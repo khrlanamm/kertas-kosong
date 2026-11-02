@@ -193,11 +193,13 @@ class Repo {
 
   /// Pantau batas waktu satu pengerjaan, supaya tambahan waktu dari admin langsung berlaku.
   /// `null` berarti admin menghapus pengerjaan ini untuk diulang dari awal.
+  ///
+  /// Data dari cache diabaikan, karena bisa berisi batas lama dari kunjungan sebelumnya.
   Stream<DateTime?> pantauBatas(String ujianId, String uid, String subtesId) => _pengerjaan(
     ujianId,
     uid,
     subtesId,
-  ).snapshots().where((d) => d.exists || !d.metadata.isFromCache).map((d) => (d.data()?['batas'] as Timestamp?)?.toDate());
+  ).snapshots().where((d) => !d.metadata.isFromCache).map((d) => (d.data()?['batas'] as Timestamp?)?.toDate());
 
   /// Simpan satu jawaban. `null` menghapus jawaban.
   Future<void> simpanJawaban(String ujianId, String uid, String subtesId, String soalId, Object? jawaban) =>

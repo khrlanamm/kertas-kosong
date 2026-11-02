@@ -239,11 +239,20 @@ Jika gambar soal tidak tampil, portal memuatnya lewat elemen `<img>` sebagai cad
 
 ### Header hosting
 
-`firebase.json` memberi semua rute portal `Cache-Control: no-cache` dan header keamanan. CSP masih `Content-Security-Policy-Report-Only`. Setelah konsol browser bersih pada alur masuk, tryout, dan unggah gambar, ganti namanya menjadi `Content-Security-Policy`.
+`firebase.json` memberi semua rute portal `Cache-Control: no-cache` dan header keamanan. CSP masih `Content-Security-Policy-Report-Only`, jadi pelanggaran hanya tercatat di konsol browser. Uji di emulator mencatat satu skrip inline yang belum dikenali sumbernya. Temukan sumbernya, izinkan lewat hash jika memang diperlukan, dan periksa alur masuk Google, tryout, dan unggah gambar di produksi sebelum mengganti nama header menjadi `Content-Security-Policy`.
 
 ### Backup
 
 Firestore memakai delete protection, Point-in-Time Recovery (7 hari), backup harian (simpan 7 hari), dan backup mingguan (simpan 14 minggu). Akun Auth dan berkas Storage tidak ikut backup Firestore.
+
+Cara memasangnya:
+
+```sh
+gcloud firestore databases update --database='(default)' --delete-protection --project kertas-kosong
+gcloud firestore databases update --database='(default)' --enable-pitr --project kertas-kosong
+gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=7d --project kertas-kosong
+gcloud firestore backups schedules create --database='(default)' --recurrence=weekly --day-of-week=SUN --retention=14w --project kertas-kosong
+```
 
 Pulihkan backup ke database baru, lalu periksa isinya sebelum dipakai:
 

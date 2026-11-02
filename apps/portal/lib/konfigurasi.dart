@@ -43,12 +43,13 @@ class Konfigurasi {
     if (appCheckKey.isNotEmpty && !pakaiEmulator) {
       await FirebaseAppCheck.instance.activate(providerWeb: ReCaptchaV3Provider(appCheckKey));
     }
-    await FirebaseAuth.instance.setLanguageCode('id');
+    // Emulator Auth harus tersambung sebelum panggilan Auth lain.
     if (pakaiEmulator) {
       await FirebaseAuth.instance.useAuthEmulator(hostEmulator, 9099);
       FirebaseFirestore.instance.useFirestoreEmulator(hostEmulator, 8080);
       FirebaseFunctions.instanceFor(region: region).useFunctionsEmulator(hostEmulator, 5001);
       await FirebaseStorage.instance.useStorageEmulator(hostEmulator, 9199);
     }
+    await FirebaseAuth.instance.setLanguageCode('id');
   }
 }
