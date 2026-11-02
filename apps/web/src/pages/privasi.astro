@@ -4,18 +4,91 @@ import { site } from "../config/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="Kebijakan Privasi" description={`Kebijakan privasi website ${site.name}.`}>
-  <PageHero eyebrow="Kebijakan Privasi" title="Privasi di website ini">
-    <p>Terakhir diperbarui 1 November 2026.</p>
+<BaseLayout title="Kebijakan Privasi" description={`Kebijakan privasi website dan Portal Bimbel ${site.name}.`}>
+  <PageHero eyebrow="Kebijakan Privasi" title="Privasi di website dan Portal Bimbel">
+    <p>Terakhir diperbarui 2 November 2026.</p>
   </PageHero>
 
   <section class="mx-auto max-w-3xl px-4 py-16 sm:px-6">
     <div class="isi-artikel text-lg text-slate-700">
-      <h2>Data yang kami kumpulkan</h2>
+      <h2>Siapa kami</h2>
       <p>
-        Website ini adalah halaman informasi. Website ini tidak memiliki formulir, tidak meminta data pribadi, dan tidak
-        memakai cookie pelacak atau iklan. Tautan pendaftaran mengarah ke formulir terpisah yang menjelaskan penggunaan
-        datanya sendiri.
+        Website ini dan Portal Bimbel dikelola oleh {site.name}. Untuk pertanyaan atau permintaan soal data pribadi, kirim
+        email ke <a href={`mailto:${site.social.email}`}>{site.social.email}</a>.
+      </p>
+
+      <h2>Website</h2>
+      <p>
+        Website ini adalah halaman informasi. Website tidak memiliki formulir, tidak meminta data pribadi, dan tidak memakai
+        cookie pelacak atau iklan. Website di-hosting di Firebase Hosting milik Google, yang dapat mencatat data teknis
+        standar seperti alamat IP untuk keperluan keamanan dan operasional server.
+      </p>
+
+      <h2>Data yang dikumpulkan Portal Bimbel</h2>
+      <ul>
+        <li><strong>Akun:</strong> nama, email, asal sekolah, kelas atau status, kota, dan nomor WhatsApp jika kamu mengisinya.</li>
+        <li><strong>Pendaftaran program:</strong> nomor HP, alamat, serta pilihan jurusan dan kampus.</li>
+        <li>
+          <strong>Pendaftaran bimbel:</strong> tanggal lahir, status eligible SNBP, dan nomor pendaftaran SNBP jika ada. Untuk
+          peserta di bawah 18 tahun, juga nama dan nomor HP orang tua atau wali.
+        </li>
+        <li>
+          <strong>Tryout:</strong> jawaban, hasil, waktu pengerjaan, dan catatan pengawasan, seperti pindah tab atau mencoba
+          menyalin soal.
+        </li>
+      </ul>
+      <p>Portal tidak meminta unggahan KTP, kartu pelajar, atau dokumen identitas lain.</p>
+
+      <h2>Untuk apa data dipakai</h2>
+      <ul>
+        <li>Memproses pendaftaran, membagi kelas, dan memberi jadwal serta tautan kelas daring.</li>
+        <li>Menyelenggarakan tryout, menghitung skor, dan menjaga kejujuran pengerjaan.</li>
+        <li>Membantu peserta, misalnya saat mengakses hasil UTBK atau mendampingi pilihan jurusan.</li>
+        <li>Menyusun laporan kegiatan dalam bentuk angka gabungan, tanpa menyebut nama peserta.</li>
+      </ul>
+      <p>
+        Dasar pemrosesan data adalah persetujuan yang kamu berikan saat melengkapi profil di portal. Kamu bisa menarik
+        persetujuan kapan saja dengan menghapus akun.
+      </p>
+
+      <h2>Peserta di bawah 18 tahun</h2>
+      <p>
+        Peserta di bawah 18 tahun membutuhkan izin orang tua atau wali. Saat melengkapi profil, peserta menyatakan sudah
+        mendapat izin itu, dan formulir bimbel meminta kontak orang tua atau wali. Orang tua atau wali bisa meminta kami
+        melihat, memperbaiki, atau menghapus data anaknya lewat email di atas.
+      </p>
+
+      <h2>Siapa yang bisa melihat data</h2>
+      <p>
+        Data kamu hanya bisa dilihat oleh kamu dan pengurus yang bertugas sebagai admin portal. Kami tidak menjual data dan
+        tidak membagikannya kepada pihak lain, kecuali jika diwajibkan hukum. Tanda air berisi nama dan email tampil di
+        layar tryout supaya bocoran soal bisa dilacak.
+      </p>
+      <p>
+        Portal berjalan di Firebase dan Google Cloud milik Google, dengan data tersimpan di pusat data Jakarta. Kelas daring
+        berlangsung di Zoom, yang memiliki kebijakan privasinya sendiri.
+      </p>
+
+      <h2>Berapa lama data disimpan</h2>
+      <ul>
+        <li>
+          <strong>Data pendaftaran</strong>, termasuk nomor HP, alamat, tanggal lahir, nomor SNBP, dan kontak wali, disimpan
+          paling lama 2 tahun setelah program selesai, lalu dihapus.
+        </li>
+        <li><strong>Profil akun dan hasil tryout</strong> disimpan sampai akun dihapus.</li>
+      </ul>
+
+      <h2>Hak kamu</h2>
+      <ul>
+        <li>Melihat dan memperbaiki data di halaman Profil portal.</li>
+        <li>Menghapus akun beserta seluruh datamu di halaman Profil portal.</li>
+        <li>Meminta salinan data, atau mengajukan keberatan, lewat email di atas.</li>
+      </ul>
+
+      <h2>Keamanan</h2>
+      <p>
+        Akses data dibatasi per pengguna, dan koneksi ke portal terenkripsi. Tidak ada sistem yang sepenuhnya aman. Jika
+        terjadi kebocoran data, kami akan memberi tahu pengguna yang terdampak.
       </p>
 
       <h2>Foto kegiatan</h2>
@@ -27,17 +100,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         Jika kamu, atau anak yang kamu wakili sebagai orang tua atau wali, ada di salah satu foto dan ingin foto itu
         diturunkan atau disamarkan, kirim email ke <a href={`mailto:${site.social.email}`}>{site.social.email}</a> dengan
         menyebutkan halaman dan foto yang dimaksud. Kami akan menindaklanjutinya secepatnya.
-      </p>
-
-      <h2>Layanan pihak ketiga</h2>
-      <p>
-        Website ini di-hosting di Firebase Hosting milik Google, yang dapat mencatat data teknis standar seperti alamat IP
-        untuk keperluan keamanan dan operasional server.
-      </p>
-
-      <h2>Kontak</h2>
-      <p>
-        Pertanyaan tentang kebijakan ini bisa dikirim ke <a href={`mailto:${site.social.email}`}>{site.social.email}</a>.
       </p>
     </div>
   </section>

@@ -89,7 +89,7 @@ Tautan di `site.ts` yang dibiarkan kosong tidak ditampilkan, misalnya WhatsApp, 
 | `/kegiatan`, `/kegiatan/<nama>` | Daftar dan detail kegiatan |
 | `/ayo-terlibat` | Pilihan peran: siswa, tentor dan fasilitator, donatur, mitra |
 | `/kontak` | Email, Instagram, LinkedIn, lokasi |
-| `/privasi` | Kebijakan privasi dan cara meminta foto diturunkan |
+| `/privasi` | Kebijakan privasi website dan Portal Bimbel, serta cara meminta foto diturunkan |
 
 Alamat portal lama `/portal-bimbel` dan `/tryout` dialihkan (301) ke `/bimbel`.
 
