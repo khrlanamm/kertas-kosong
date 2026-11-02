@@ -178,9 +178,6 @@ class Repo {
   Stream<List<Sesi>> pantauSesiSaya(String uid) =>
       _db.collection('sesi').where('uid', isEqualTo: uid).snapshots().map((s) => s.docs.map(Sesi.dariDok).toList());
 
-  Stream<Sesi?> pantauSesi(String ujianId, String uid) =>
-      _db.doc('sesi/${ujianId}_$uid').snapshots().map((d) => d.exists ? Sesi.dariDok(d) : null);
-
   Stream<List<Sesi>> pantauSesiUjian(String ujianId) => _db
       .collection('sesi')
       .where('ujianId', isEqualTo: ujianId)

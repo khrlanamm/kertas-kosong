@@ -37,11 +37,13 @@ final sesiSayaProvider = StreamProvider<List<Sesi>>((ref) {
   return ref.watch(repoProvider).pantauSesiSaya(user.uid);
 });
 
-final sesiProvider = StreamProvider.family<Sesi?, String>((ref, ujianId) {
-  final user = ref.watch(authProvider).value;
-  if (user == null) return Stream.value(null);
-  return ref.watch(repoProvider).pantauSesi(ujianId, user.uid);
-});
+/// Sesi pengguna di satu tryout, `null` jika belum mulai.
+///
+/// Diturunkan dari query `sesiSayaProvider`, bukan listener dokumen. Rules menolak pembacaan dokumen
+/// yang belum ada, dan listener yang sudah ditolak tidak pulih saat server membuat sesinya.
+final sesiProvider = Provider.family<AsyncValue<Sesi?>, String>(
+  (ref, ujianId) => ref.watch(sesiSayaProvider).whenData((daftar) => daftar.where((s) => s.ujianId == ujianId).firstOrNull),
+);
 
 /// Detak setiap 30 detik untuk memperbarui status "akan dibuka/berlangsung/ditutup".
 final detakProvider = StreamProvider<DateTime>((ref) async* {
