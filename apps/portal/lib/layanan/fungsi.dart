@@ -42,6 +42,23 @@ class LayananFungsi {
 
   Future<void> batalDaftarProgram(String programId) => _panggil('batalDaftarProgram', {'programId': programId});
 
+  /// Bantu peserta yang mengalami kendala. `menit` tidak dipakai untuk "ulang dari awal".
+  Future<void> aturPengerjaan({
+    required String ujianId,
+    required String uid,
+    required String subtesId,
+    required AksiPengerjaan aksi,
+    int menit = 0,
+  }) => _panggil('aturPengerjaan', {'ujianId': ujianId, 'uid': uid, 'subtesId': subtesId, 'aksi': aksi.name, 'menit': menit});
+
+  Future<void> hapusAkunSaya() => _panggil('hapusAkunSaya', {});
+
+  /// Mengembalikan jumlah pendaftar yang datanya dihapus.
+  Future<int> hapusPendaftarProgram(String programId) async {
+    final d = await _panggil('hapusPendaftarProgram', {'programId': programId});
+    return (d['dihapus'] as num?)?.round() ?? 0;
+  }
+
   Future<int> hitungSkor(String ujianId) async {
     final d = await _panggil('hitungSkor', {'ujianId': ujianId});
     return (d['peserta'] as num?)?.round() ?? 0;

@@ -160,6 +160,7 @@ export const hapusPendaftarProgram = onCall({ timeoutSeconds: 300 }, async (req)
     tulisan.push(
       penulis.delete(d.ref),
       penulis.update(db().doc(`pengguna/${d.id}`), {
+        noHp: kosong,
         alamat: kosong,
         tanggalLahir: kosong,
         eligibleSnbp: kosong,

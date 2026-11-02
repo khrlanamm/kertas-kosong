@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'data/providers.dart';
+import 'layanan/auth.dart';
 import 'halaman/admin/admin_shell.dart';
 import 'halaman/admin/editor_soal.dart';
 import 'halaman/admin/editor_ujian.dart';
@@ -12,6 +13,7 @@ import 'halaman/admin/daftar_ujian.dart';
 import 'halaman/admin/editor_program.dart';
 import 'halaman/auth/lengkapi_profil.dart';
 import 'halaman/auth/masuk.dart';
+import 'halaman/auth/verifikasi_email.dart';
 import 'halaman/memuat.dart';
 import 'halaman/program/detail_program.dart';
 import 'halaman/program/jadwal.dart';
@@ -26,6 +28,7 @@ final ruteProvider = Provider<GoRouter>((ref) {
   ref
     ..listen(authProvider, (_, _) => segarkan.value++)
     ..listen(penggunaProvider, (_, _) => segarkan.value++)
+    ..listen(verifikasiEmailProvider, (_, _) => segarkan.value++)
     ..onDispose(segarkan.dispose);
 
   return GoRouter(
@@ -39,7 +42,12 @@ final ruteProvider = Provider<GoRouter>((ref) {
       final lokasi = di == '/masuk' ? (state.uri.queryParameters['ke'] ?? '/') : state.uri.toString();
 
       bool layak(String? ke) =>
-          ke != null && ke.startsWith('/') && !ke.startsWith('/masuk') && !ke.startsWith('/memuat') && !ke.startsWith('/lengkapi-profil');
+          ke != null &&
+          ke.startsWith('/') &&
+          !ke.startsWith('/masuk') &&
+          !ke.startsWith('/memuat') &&
+          !ke.startsWith('/lengkapi-profil') &&
+          !ke.startsWith('/verifikasi-email');
 
       // Tunggu status masuk dan profil selesai dimuat.
       if (auth.isLoading || (auth.value != null && pengguna.isLoading)) {
@@ -51,6 +59,10 @@ final ruteProvider = Provider<GoRouter>((ref) {
         if (di == '/masuk') return null;
         return layak(tujuan) && tujuan != '/' ? '/masuk?ke=${Uri.encodeComponent(tujuan!)}' : '/masuk';
       }
+
+      final akun = ref.read(layananAuthProvider).pengguna;
+      if (akun != null && perluVerifikasiEmail(akun)) return di == '/verifikasi-email' ? null : '/verifikasi-email';
+      if (di == '/verifikasi-email') return '/';
 
       final profil = pengguna.value;
       if (profil == null) return di == '/lengkapi-profil' ? null : '/lengkapi-profil';
@@ -69,6 +81,7 @@ final ruteProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (context, state) => const HalamanMemuat()),
       GoRoute(path: '/memuat', builder: (context, state) => const HalamanMemuat()),
       GoRoute(path: '/masuk', builder: (context, state) => const HalamanMasuk()),
+      GoRoute(path: '/verifikasi-email', builder: (context, state) => const HalamanVerifikasiEmail()),
       GoRoute(path: '/lengkapi-profil', builder: (context, state) => const HalamanLengkapiProfil()),
       GoRoute(path: '/profil', builder: (context, state) => const HalamanProfil()),
       GoRoute(path: '/jadwal', builder: (context, state) => const HalamanJadwal()),

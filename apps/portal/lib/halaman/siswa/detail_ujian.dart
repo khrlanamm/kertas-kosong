@@ -114,6 +114,8 @@ class _Isi extends StatelessWidget {
               if (!admin && ujian.belumDibuka(sekarang)) _Pemberitahuan(Icons.schedule, 'Tryout dibuka ${formatTanggalJam(ujian.buka)}.'),
               if (!admin && tutup) _Pemberitahuan(Icons.lock_clock, 'Tryout sudah ditutup.'),
               if (selesaiSemua) _Pemberitahuan(Icons.verified, 'Kamu sudah menyelesaikan semua subtes. Terima kasih!', warna: Warna.benar),
+              if (sesi != null && tutup && !ujian.pengaturan.hasilSegera && ujian.skorDihitung == null)
+                _Pemberitahuan(Icons.hourglass_top, 'Hasil tryout sedang diproses panitia.'),
               if (sesi != null && tutup && ujian.pengaturan.tampilkanPembahasan) ...[
                 const SizedBox(height: 12),
                 FilledButton.icon(

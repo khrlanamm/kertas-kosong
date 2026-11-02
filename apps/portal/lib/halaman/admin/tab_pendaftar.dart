@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/fungsi.dart';
 import '../../tema.dart';
+import '../../util/csv.dart';
 import '../../util/unduh.dart';
 import '../../util/waktu.dart';
 import '../../widget/umum.dart';
@@ -95,12 +97,28 @@ class _TabPendaftarState extends ConsumerState<TabPendaftar> {
     }
   }
 
-  String _csv(List<Pendaftar> daftar) {
-    String sel(Object? v) {
-      final t = '${v ?? ''}';
-      return t.contains(RegExp('[";\n]')) ? '"${t.replaceAll('"', '""')}"' : t;
+  Future<void> _hapusData() async {
+    final ya = await konfirmasiKetik(
+      context,
+      judul: 'Hapus data pendaftar?',
+      isi:
+          'Semua data pendaftar "${_p.judul}" dihapus permanen, termasuk alamat, tanggal lahir, dan nomor SNBP di profil mereka. '
+          'Peserta juga kehilangan akses jadwal dan tryout khusus program ini. Unduh CSV dulu jika masih perlu rekap.',
+      ya: 'Hapus data',
+    );
+    if (!ya) return;
+    setState(() => _sibuk = true);
+    try {
+      final n = await ref.read(fungsiProvider).hapusPendaftarProgram(_p.id);
+      if (mounted) tampilkanPesan(context, 'Data $n pendaftar dihapus.');
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, pesanGalat(e), galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
     }
+  }
 
+  String _csv(List<Pendaftar> daftar) {
     final kepala = [
       'Nama',
       'Email',
@@ -112,7 +130,7 @@ class _TabPendaftarState extends ConsumerState<TabPendaftar> {
       'Minat 1',
       'Minat 2',
       'Minat 3',
-      if (_bimbel) ...['Tanggal lahir', 'SNBP', 'Nomor SNBP'],
+      if (_bimbel) ...['Tanggal lahir', 'SNBP', 'Nomor SNBP', 'Nama wali', 'HP wali'],
       'Status',
       if (_bimbel) 'Kelas bimbel',
       'Tanggal daftar',
@@ -129,14 +147,20 @@ class _TabPendaftarState extends ConsumerState<TabPendaftar> {
           d.data.kota,
           d.data.alamat,
           for (var i = 0; i < 3; i++) i < d.data.minat.length ? '${d.data.minat[i]}' : '',
-          if (_bimbel) ...[d.data.tanggalLahir, _labelSnbp[d.data.eligibleSnbp] ?? '', d.data.nomorSnbp],
+          if (_bimbel) ...[
+            d.data.tanggalLahir,
+            _labelSnbp[d.data.eligibleSnbp] ?? '',
+            d.data.nomorSnbp,
+            d.data.wali?.nama ?? '',
+            d.data.wali?.noHp ?? '',
+          ],
           d.status.label,
           if (_bimbel) d.kelas ?? '',
           d.dibuat == null ? '' : formatTanggalSingkat(d.dibuat!),
           d.catatanAdmin,
         ],
     ];
-    return [kepala, ...baris].map((r) => r.map(sel).join(';')).join('\n');
+    return barisCsv([kepala, ...baris]);
   }
 
   Future<void> _detail(Pendaftar d) async {
@@ -166,6 +190,7 @@ class _TabPendaftarState extends ConsumerState<TabPendaftar> {
                     ('Tanggal lahir', tanggal(data.tanggalLahir)),
                     ('SNBP', _labelSnbp[data.eligibleSnbp] ?? '-'),
                     if (data.eligibleSnbp == 'ya') ('Nomor SNBP', data.nomorSnbp),
+                    if (data.wali != null) ('Orang tua/wali', '${data.wali!.nama} · ${data.wali!.noHp}'),
                   ],
                   ('Mendaftar', d.dibuat == null ? '-' : formatTanggalJam(d.dibuat!)),
                 ])
@@ -266,6 +291,13 @@ class _TabPendaftarState extends ConsumerState<TabPendaftar> {
                   icon: const Icon(Icons.download),
                   label: const Text('Unduh CSV'),
                 ),
+                if (semua.isNotEmpty && DateTime.now().isAfter(_p.tutup))
+                  TextButton.icon(
+                    onPressed: _sibuk ? null : _hapusData,
+                    style: TextButton.styleFrom(foregroundColor: Warna.salah),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Hapus data pendaftar'),
+                  ),
               ],
             ),
             const SizedBox(height: 16),

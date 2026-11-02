@@ -7,6 +7,16 @@ List<T> _daftar<T>(Object? v, T Function(Object? e) ubah) => v is List ? v.map(u
 
 enum Peran { siswa, admin }
 
+/// Orang tua atau wali peserta bimbel yang berusia di bawah 18 tahun.
+class Wali {
+  const Wali(this.nama, this.noHp);
+
+  final String nama;
+  final String noHp;
+
+  static Wali? dariMap(Object? v) => v is Map ? Wali(v['nama'] as String? ?? '', v['noHp'] as String? ?? '') : null;
+}
+
 class Pengguna {
   const Pengguna({
     required this.uid,
@@ -22,6 +32,7 @@ class Pengguna {
     this.tanggalLahir = '',
     this.eligibleSnbp = '',
     this.nomorSnbp = '',
+    this.wali,
   });
 
   final String uid;
@@ -41,6 +52,7 @@ class Pengguna {
   /// "ya", "tidak", "belumTahu", atau kosong.
   final String eligibleSnbp;
   final String nomorSnbp;
+  final Wali? wali;
 
   bool get admin => peran == Peran.admin;
 
@@ -60,6 +72,7 @@ class Pengguna {
       tanggalLahir: m['tanggalLahir'] as String? ?? '',
       eligibleSnbp: m['eligibleSnbp'] as String? ?? '',
       nomorSnbp: m['nomorSnbp'] as String? ?? '',
+      wali: Wali.dariMap(m['wali']),
     );
   }
 }
@@ -446,6 +459,40 @@ class HasilSubtes {
   }
 }
 
+/// Tindakan admin untuk peserta yang mengalami kendala saat tryout.
+enum AksiPengerjaan {
+  tambahWaktu('Tambah waktu', 'Menambah waktu subtes yang sedang berjalan.'),
+  bukaUlang('Buka ulang', 'Membuka lagi subtes yang sudah selesai atau habis waktunya. Jawaban tetap ada.'),
+  ulangAwal('Ulang dari awal', 'Menghapus jawaban subtes ini. Peserta mengulang dengan waktu penuh.');
+
+  const AksiPengerjaan(this.label, this.keterangan);
+
+  final String label;
+  final String keterangan;
+}
+
+/// Catatan satu tindakan admin pada sesi peserta.
+class RiwayatAdmin {
+  const RiwayatAdmin({required this.aksi, required this.subtesId, this.menit = 0, this.oleh = '', this.waktu});
+
+  final String aksi;
+  final String subtesId;
+  final int menit;
+  final String oleh;
+  final DateTime? waktu;
+
+  factory RiwayatAdmin.dariMap(Object? v) {
+    final m = v is Map ? v : const {};
+    return RiwayatAdmin(
+      aksi: m['aksi'] as String? ?? '',
+      subtesId: m['subtesId'] as String? ?? '',
+      menit: (m['menit'] as num?)?.round() ?? 0,
+      oleh: m['oleh'] as String? ?? '',
+      waktu: _waktu(m['waktu']),
+    );
+  }
+}
+
 class Sesi {
   const Sesi({
     required this.id,
@@ -461,6 +508,7 @@ class Sesi {
     this.skorRata,
     this.uji = false,
     this.pelanggaran = 0,
+    this.riwayatAdmin = const [],
   });
 
   final String id;
@@ -480,6 +528,7 @@ class Sesi {
 
   /// Jumlah catatan pengawasan (keluar tab, salin, tangkap layar, ...) di semua subtes.
   final int pelanggaran;
+  final List<RiwayatAdmin> riwayatAdmin;
 
   factory Sesi.dariDok(DocumentSnapshot<Json> d) {
     final m = d.data() ?? const {};
@@ -498,6 +547,7 @@ class Sesi {
       skorRata: (m['skorRata'] as num?)?.toDouble(),
       uji: m['uji'] == true,
       pelanggaran: (m['pelanggaran'] as num?)?.round() ?? 0,
+      riwayatAdmin: _daftar(m['riwayatAdmin'], RiwayatAdmin.dariMap),
     );
   }
 }
@@ -775,6 +825,7 @@ class Pendaftar {
         tanggalLahir: data['tanggalLahir'] as String? ?? '',
         eligibleSnbp: data['eligibleSnbp'] as String? ?? '',
         nomorSnbp: data['nomorSnbp'] as String? ?? '',
+        wali: Wali.dariMap(data['wali']),
       ),
       dibuat: _waktu(m['dibuat']),
       catatanAdmin: m['catatanAdmin'] as String? ?? '',

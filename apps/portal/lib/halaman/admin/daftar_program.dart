@@ -83,6 +83,9 @@ class HalamanDaftarProgram extends ConsumerWidget {
                                               : sekarang.isBefore(p.buka)
                                               ? const Label('Terbit, belum dibuka', warna: Warna.tinta)
                                               : const Label('Pendaftaran ditutup', warna: Colors.blueGrey),
+                                          // Masa simpan data pendaftar di kebijakan privasi: 2 tahun.
+                                          if (p.jumlahPendaftar > 0 && sekarang.isAfter(p.tutup.add(const Duration(days: 730))))
+                                            const Label('Tinjau data pendaftar', warna: Warna.salah),
                                         ],
                                       ),
                                     ],

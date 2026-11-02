@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 typedef DataProfil = ({String nama, String sekolah, String kelas, String kota, String noHp});
 
@@ -42,6 +43,7 @@ class _FormProfilState extends State<FormProfil> {
   late final _noHp = TextEditingController(text: widget.noHp);
   late String? _kelas = widget.kelas.isEmpty ? null : widget.kelas;
   bool _setuju = false;
+  bool _izinWali = false;
 
   @override
   void dispose() {
@@ -112,7 +114,7 @@ class _FormProfilState extends State<FormProfil> {
           if (widget.mintaPersetujuan) ...[
             const SizedBox(height: 12),
             FormField<bool>(
-              validator: (_) => _setuju ? null : 'Centang persetujuan untuk melanjutkan.',
+              validator: (_) => _setuju && _izinWali ? null : 'Centang kedua persetujuan untuk melanjutkan.',
               builder: (field) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -121,11 +123,24 @@ class _FormProfilState extends State<FormProfil> {
                     controlAffinity: ListTileControlAffinity.leading,
                     value: _setuju,
                     onChanged: (v) => setState(() => _setuju = v ?? false),
-                    title: Text(
-                      'Saya setuju data ini digunakan Komunitas Kertas Kosong untuk keperluan bimbel, tryout, dan kegiatan komunitas.'
-                      '${widget.urlPrivasi != null ? ' Kebijakan privasi: ${widget.urlPrivasi}' : ''}',
+                    title: const Text(
+                      'Saya setuju data ini digunakan Komunitas Kertas Kosong untuk keperluan bimbel, tryout, dan kegiatan '
+                      'komunitas, sesuai kebijakan privasi.',
                     ),
                   ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: _izinWali,
+                    onChanged: (v) => setState(() => _izinWali = v ?? false),
+                    title: const Text('Saya berusia 18 tahun ke atas, atau orang tua/wali saya sudah mengizinkan.'),
+                  ),
+                  if (widget.urlPrivasi != null)
+                    TextButton.icon(
+                      onPressed: () => launchUrl(Uri.parse(widget.urlPrivasi!)),
+                      icon: const Icon(Icons.open_in_new, size: 18),
+                      label: const Text('Baca kebijakan privasi'),
+                    ),
                   if (field.hasError) Text(field.errorText!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
                 ],
               ),

@@ -109,6 +109,63 @@ void tampilkanPesan(BuildContext context, String pesan, {bool galat = false}) {
     ..showSnackBar(SnackBar(content: Text(pesan), backgroundColor: galat ? Warna.salah : null, behavior: SnackBarBehavior.floating));
 }
 
+/// Konfirmasi untuk tindakan yang tidak bisa dibatalkan: pengguna harus mengetik [kata].
+Future<bool> konfirmasiKetik(
+  BuildContext context, {
+  required String judul,
+  required String isi,
+  required String ya,
+  String kata = 'HAPUS',
+}) async {
+  final hasil = await showDialog<bool>(
+    context: context,
+    builder: (_) => _DialogKetik(judul: judul, isi: isi, ya: ya, kata: kata),
+  );
+  return hasil ?? false;
+}
+
+class _DialogKetik extends StatefulWidget {
+  const _DialogKetik({required this.judul, required this.isi, required this.ya, required this.kata});
+
+  final String judul;
+  final String isi;
+  final String ya;
+  final String kata;
+
+  @override
+  State<_DialogKetik> createState() => _DialogKetikState();
+}
+
+class _DialogKetikState extends State<_DialogKetik> {
+  bool _cocok = false;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.judul),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(widget.isi),
+        const SizedBox(height: 16),
+        TextField(
+          autofocus: true,
+          decoration: InputDecoration(labelText: 'Ketik ${widget.kata} untuk melanjutkan'),
+          onChanged: (v) => setState(() => _cocok = v.trim() == widget.kata),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+      FilledButton(
+        style: FilledButton.styleFrom(backgroundColor: Warna.salah),
+        onPressed: _cocok ? () => Navigator.pop(context, true) : null,
+        child: Text(widget.ya),
+      ),
+    ],
+  );
+}
+
 Future<bool> konfirmasi(BuildContext context, {required String judul, required String isi, String ya = 'Ya', bool bahaya = false}) async {
   final hasil = await showDialog<bool>(
     context: context,

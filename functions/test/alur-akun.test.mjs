@@ -112,5 +112,6 @@ test("data pendaftar dihapus admin setelah pendaftaran ditutup, termasuk salinan
   const profil = await baca(`pengguna/${uid}`);
   assert.equal(profil.nama, "Adik Pejuang");
   assert.equal("alamat" in profil, false);
+  assert.equal("noHp" in profil, false);
   assert.equal("minat" in profil, false);
 });

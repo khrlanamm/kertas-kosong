@@ -16,6 +16,19 @@ final fungsiProvider = Provider((ref) => LayananFungsi(FirebaseFunctions.instanc
 
 final authProvider = StreamProvider<User?>((ref) => ref.watch(layananAuthProvider).perubahan);
 
+/// Dinaikkan setelah email terverifikasi, supaya router memeriksa ulang akun.
+///
+/// `authProvider` sengaja tetap memakai `authStateChanges`. `userChanges` ikut berbunyi saat token
+/// diperbarui tiap jam, yang memuat ulang profil dan melempar peserta keluar dari halaman tryout.
+class Penghitung extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void naik() => state++;
+}
+
+final verifikasiEmailProvider = NotifierProvider<Penghitung, int>(Penghitung.new);
+
 /// Profil pengguna yang sedang masuk. `null` jika belum masuk atau profil belum dibuat.
 final penggunaProvider = StreamProvider<Pengguna?>((ref) {
   final user = ref.watch(authProvider).value;

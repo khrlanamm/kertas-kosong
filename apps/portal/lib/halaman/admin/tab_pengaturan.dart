@@ -287,7 +287,10 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                     ),
                     SwitchListTile(
                       title: const Text('Tampilkan jumlah benar segera'),
-                      subtitle: const Text('Jika mati, hasil baru terlihat setelah tryout ditutup.'),
+                      subtitle: const Text(
+                        'Jika mati, jumlah benar baru ada setelah tryout ditutup dan admin menekan Hitung skor. '
+                        'Selama tryout berjalan, admin juga belum melihatnya.',
+                      ),
                       value: _atur.hasilSegera,
                       onChanged: (v) => setState(() {
                         _atur = _atur.salin(hasilSegera: v);

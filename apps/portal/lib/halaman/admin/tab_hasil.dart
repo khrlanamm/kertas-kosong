@@ -5,10 +5,12 @@ import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/fungsi.dart';
 import '../../tema.dart';
+import '../../util/csv.dart';
 import '../../util/pengawas.dart';
 import '../../util/unduh.dart';
 import '../../util/waktu.dart';
 import '../../widget/umum.dart';
+import 'dialog_darurat.dart';
 
 class TabHasil extends ConsumerStatefulWidget {
   const TabHasil({super.key, required this.ujian});
@@ -53,11 +55,6 @@ class _TabHasilState extends ConsumerState<TabHasil> {
 
   String _csv(List<Sesi> sesi) {
     final u = widget.ujian;
-    String sel(Object? v) {
-      final t = '${v ?? ''}';
-      return t.contains(RegExp('[",;\n]')) ? '"${t.replaceAll('"', '""')}"' : t;
-    }
-
     final kepala = [
       'Peringkat',
       'Nama',
@@ -80,12 +77,12 @@ class _TabHasilState extends ConsumerState<TabHasil> {
         x.sekolah,
         x.selesai ? 'Selesai' : 'Belum selesai',
         for (final s in u.subtes) ...[x.hasil[s.id]?.benar, x.hasil[s.id]?.skor?.toStringAsFixed(2)],
-        x.totalBenar,
+        x.hasil.isEmpty ? null : x.totalBenar,
         x.skorRata?.toStringAsFixed(2),
         x.pelanggaran,
       ]);
     }
-    return [kepala, ...baris].map((r) => r.map(sel).join(';')).join('\n');
+    return barisCsv([kepala, ...baris]);
   }
 
   @override
@@ -134,8 +131,9 @@ class _TabHasilState extends ConsumerState<TabHasil> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Sebelum skor dihitung, tabel menampilkan jumlah benar. Skor berbobot memberi nilai lebih pada soal yang jarang '
-              'dijawab benar, dengan skala 200-1000 seperti laporan UTBK. Ini perkiraan, bukan IRT resmi.',
+              '${u.pengaturan.hasilSegera ? 'Sebelum skor dihitung, tabel menampilkan jumlah benar.' : 'Jumlah benar baru muncul setelah tryout ditutup dan skor dihitung, supaya hasil tidak bisa dibaca peserta.'} '
+              'Skor berbobot memberi nilai lebih pada soal yang jarang dijawab benar, dengan skala 200-1000 seperti laporan UTBK. '
+              'Subtes yang tidak dikerjakan bernilai 200. Ini perkiraan, bukan IRT resmi.',
               style: tema.textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
@@ -160,6 +158,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                       const DataColumn(label: Text('Benar'), numeric: true),
                       const DataColumn(label: Text('Skor'), numeric: true),
                       const DataColumn(label: Text('Pelanggaran'), numeric: true),
+                      const DataColumn(label: Text('Bantuan')),
                     ],
                     rows: [
                       for (var i = 0; i < terurut.length; i++)
@@ -175,12 +174,17 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                                       padding: EdgeInsets.only(left: 8),
                                       child: Label('belum selesai', warna: Warna.ragu),
                                     ),
+                                  if (terurut[i].subtesAktif != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 8),
+                                      child: Label('mengerjakan ${_namaSubtes(terurut[i].subtesAktif!)}'),
+                                    ),
                                 ],
                               ),
                             ),
                             DataCell(Text(terurut[i].sekolah)),
                             for (final s in u.subtes) DataCell(Text(_sel(terurut[i].hasil[s.id]))),
-                            DataCell(Text('${terurut[i].totalBenar}')),
+                            DataCell(Text(terurut[i].hasil.isEmpty ? '-' : '${terurut[i].totalBenar}')),
                             DataCell(Text(terurut[i].skorRata == null ? '-' : formatAngka(terurut[i].skorRata!, desimal: 2))),
                             DataCell(
                               terurut[i].pelanggaran == 0
@@ -190,6 +194,13 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                                       style: TextButton.styleFrom(foregroundColor: Warna.salah),
                                       child: Text('${terurut[i].pelanggaran}'),
                                     ),
+                            ),
+                            DataCell(
+                              IconButton(
+                                tooltip: 'Bantu peserta: tambah waktu, buka ulang, atau ulang subtes',
+                                icon: const Icon(Icons.support_outlined),
+                                onPressed: () => bukaDialogDarurat(context, ujian: u, sesi: terurut[i]),
+                              ),
                             ),
                           ],
                         ),
@@ -201,6 +212,11 @@ class _TabHasilState extends ConsumerState<TabHasil> {
         );
       },
     );
+  }
+
+  String _namaSubtes(String id) {
+    final s = widget.ujian.subtes.where((t) => t.id == id).firstOrNull;
+    return s == null ? id : (s.singkatan.isEmpty ? s.nama : s.singkatan);
   }
 
   Future<void> _rincian(Sesi sesi) async {

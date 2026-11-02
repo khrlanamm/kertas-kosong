@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/model.dart';
 import '../tema.dart';
+import '../util/waktu.dart';
 import 'form_profil.dart';
 
 /// Formulir pendaftaran seminar atau bimbel.
@@ -47,6 +48,8 @@ class _FormPendaftaranState extends ConsumerState<FormPendaftaran> {
   late final _noHp = TextEditingController(text: widget.awal.noHp);
   late final _alamat = TextEditingController(text: widget.awal.alamat);
   late final _nomorSnbp = TextEditingController(text: widget.awal.nomorSnbp);
+  late final _namaWali = TextEditingController(text: widget.awal.wali?.nama ?? '');
+  late final _hpWali = TextEditingController(text: widget.awal.wali?.noHp ?? '');
   late String? _kelas = widget.awal.kelas.isEmpty ? null : widget.awal.kelas;
   late String? _tanggalLahir = widget.awal.tanggalLahir.isEmpty ? null : widget.awal.tanggalLahir;
   late String? _eligible = widget.awal.eligibleSnbp.isEmpty ? null : widget.awal.eligibleSnbp;
@@ -56,6 +59,7 @@ class _FormPendaftaranState extends ConsumerState<FormPendaftaran> {
   ];
 
   bool get _bimbel => widget.jenis == JenisProgram.bimbel;
+  bool get _bawah18 => _bimbel && _tanggalLahir != null && usiaPada(_tanggalLahir!, DateTime.now()) < 18;
 
   @override
   void dispose() {
@@ -66,6 +70,8 @@ class _FormPendaftaranState extends ConsumerState<FormPendaftaran> {
       _noHp,
       _alamat,
       _nomorSnbp,
+      _namaWali,
+      _hpWali,
       ..._minat.expand((m) => [m.jurusan, m.kampus]),
     ]) {
       c.dispose();
@@ -107,6 +113,7 @@ class _FormPendaftaranState extends ConsumerState<FormPendaftaran> {
         'eligibleSnbp': _eligible,
         'nomorSnbp': _eligible == 'ya' ? _nomorSnbp.text.trim() : '',
       },
+      if (_bawah18) 'wali': {'nama': _namaWali.text.trim(), 'noHp': _hpWali.text.trim()},
     });
   }
 
@@ -253,6 +260,30 @@ class _FormPendaftaranState extends ConsumerState<FormPendaftaran> {
                 ),
               ),
             ),
+            if (_bawah18) ...[
+              const SizedBox(height: 16),
+              Text('Orang tua atau wali', style: judul),
+              const SizedBox(height: 4),
+              const Text('Wajib diisi karena kamu berusia di bawah 18 tahun. Pastikan orang tua atau wali sudah mengizinkan.'),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _namaWali,
+                maxLength: 100,
+                decoration: const InputDecoration(labelText: 'Nama orang tua atau wali', counterText: ''),
+                validator: (v) => _wajib(v, 'Nama orang tua atau wali'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _hpWali,
+                keyboardType: TextInputType.phone,
+                maxLength: 20,
+                decoration: const InputDecoration(labelText: 'Nomor HP orang tua atau wali', hintText: '08xxxxxxxxxx', counterText: ''),
+                validator: (v) {
+                  final n = (v ?? '').replaceAll(RegExp(r'[\s().-]'), '');
+                  return RegExp(r'^(\+62|62|0)8\d{7,12}$').hasMatch(n) ? null : 'Nomor HP tidak valid.';
+                },
+              ),
+            ],
             const SizedBox(height: 16),
             FormField<String>(
               validator: (_) => _eligible == null ? 'Pilih salah satu.' : null,

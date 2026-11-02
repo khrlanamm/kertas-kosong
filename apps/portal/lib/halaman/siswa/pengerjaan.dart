@@ -38,6 +38,10 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   Duration _selisih = Duration.zero;
   Duration _sisa = Duration.zero;
   Timer? _detik;
+
+  /// Batas waktu terbaru. Bisa berubah saat admin menambah waktu.
+  DateTime? _batas;
+  StreamSubscription<DateTime?>? _pantauBatas;
   final Map<String, Timer> _tunda = {};
   final Set<String> _antrean = {};
   _StatusSimpan _simpan = _StatusSimpan.tersimpan;
@@ -62,6 +66,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   @override
   void dispose() {
     _detik?.cancel();
+    _pantauBatas?.cancel();
     for (final t in _tunda.values) {
       t.cancel();
     }
@@ -146,6 +151,8 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
           ..clear()
           ..addAll(data.ragu);
       });
+      _batas = data.batas;
+      _pantauBatas = ref.read(repoProvider).pantauBatas(widget.ujianId, _uid, widget.subtesId).listen(_ubahBatas, onError: (_) {});
       _perbaruiSisa();
       _detik = Timer.periodic(const Duration(seconds: 1), (_) => _perbaruiSisa());
     } catch (e) {
@@ -153,10 +160,22 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     }
   }
 
+  void _ubahBatas(DateTime? baru) {
+    if (!mounted || _mengumpulkan) return;
+    if (baru == null) {
+      _detik?.cancel();
+      _selesai(pesan: 'Panitia mengatur ulang subtes ini. Mulai lagi dari halaman tryout.');
+      return;
+    }
+    final lama = _batas;
+    _batas = baru;
+    if (lama != null && baru.isAfter(lama)) tampilkanPesan(context, 'Panitia menambah waktu subtes ini.');
+  }
+
   void _perbaruiSisa() {
-    final data = _data;
-    if (data == null || !mounted) return;
-    final sisa = data.batas.difference(DateTime.now().add(_selisih));
+    final batas = _batas;
+    if (batas == null || !mounted) return;
+    final sisa = batas.difference(DateTime.now().add(_selisih));
     setState(() => _sisa = sisa);
     if (sisa <= Duration.zero && !_mengumpulkan) _kumpulkan(otomatis: true);
   }

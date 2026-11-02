@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -13,6 +14,9 @@ class Konfigurasi {
   static const storageBucket = String.fromEnvironment('FIREBASE_STORAGE_BUCKET');
   static const messagingSenderId = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
   static const measurementId = String.fromEnvironment('FIREBASE_MEASUREMENT_ID');
+
+  /// Kunci situs reCAPTCHA v3 untuk App Check. Kosong berarti App Check tidak dipakai.
+  static const appCheckKey = String.fromEnvironment('FIREBASE_APP_CHECK_KEY');
 
   static const pakaiEmulator = bool.fromEnvironment('PAKAI_EMULATOR');
   static const hostEmulator = String.fromEnvironment('HOST_EMULATOR', defaultValue: '127.0.0.1');
@@ -36,6 +40,10 @@ class Konfigurasi {
         measurementId: measurementId.isEmpty ? null : measurementId,
       ),
     );
+    if (appCheckKey.isNotEmpty && !pakaiEmulator) {
+      await FirebaseAppCheck.instance.activate(providerWeb: ReCaptchaV3Provider(appCheckKey));
+    }
+    await FirebaseAuth.instance.setLanguageCode('id');
     if (pakaiEmulator) {
       await FirebaseAuth.instance.useAuthEmulator(hostEmulator, 9099);
       FirebaseFirestore.instance.useFirestoreEmulator(hostEmulator, 8080);

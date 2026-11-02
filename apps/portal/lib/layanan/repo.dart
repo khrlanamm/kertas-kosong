@@ -5,6 +5,9 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 import '../data/model.dart';
 
+/// Versi teks persetujuan yang dicentang pengguna saat melengkapi profil.
+const versiPersetujuan = '2026-11';
+
 /// Akses Firestore dan Storage.
 class Repo {
   Repo(this._db, this._storage);
@@ -38,6 +41,8 @@ class Repo {
     'kota': kota,
     'noHp': noHp,
     'setujuData': true,
+    'setujuWali': true,
+    'versiPersetujuan': versiPersetujuan,
     'dibuat': FieldValue.serverTimestamp(),
     'diperbarui': FieldValue.serverTimestamp(),
   });
@@ -185,6 +190,14 @@ class Repo {
       .map((s) => s.docs.map(Sesi.dariDok).where((s) => !s.uji).toList());
 
   DocumentReference<Json> _pengerjaan(String ujianId, String uid, String subtesId) => _db.doc('sesi/${ujianId}_$uid/pengerjaan/$subtesId');
+
+  /// Pantau batas waktu satu pengerjaan, supaya tambahan waktu dari admin langsung berlaku.
+  /// `null` berarti admin menghapus pengerjaan ini untuk diulang dari awal.
+  Stream<DateTime?> pantauBatas(String ujianId, String uid, String subtesId) => _pengerjaan(
+    ujianId,
+    uid,
+    subtesId,
+  ).snapshots().where((d) => d.exists || !d.metadata.isFromCache).map((d) => (d.data()?['batas'] as Timestamp?)?.toDate());
 
   /// Simpan satu jawaban. `null` menghapus jawaban.
   Future<void> simpanJawaban(String ujianId, String uid, String subtesId, String soalId, Object? jawaban) =>

@@ -36,4 +36,11 @@ String formatHitungMundur(Duration d) {
   return jam > 0 ? '$jam:$menit:$detik' : '$menit:$detik';
 }
 
+/// Usia dalam tahun penuh pada waktu [sekarang]. [tanggalLahir] berformat YYYY-MM-DD.
+int usiaPada(String tanggalLahir, DateTime sekarang) {
+  final t = DateTime.parse(tanggalLahir);
+  final belumUlangTahun = sekarang.month < t.month || (sekarang.month == t.month && sekarang.day < t.day);
+  return sekarang.year - t.year - (belumUlangTahun ? 1 : 0);
+}
+
 String formatAngka(num n, {int desimal = 0}) => NumberFormat.decimalPatternDigits(locale: 'id_ID', decimalDigits: desimal).format(n);

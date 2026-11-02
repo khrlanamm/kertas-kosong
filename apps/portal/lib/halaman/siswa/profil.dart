@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../layanan/fungsi.dart';
+import '../../tema.dart';
 import '../../widget/form_profil.dart';
 import '../../widget/umum.dart';
 
@@ -26,6 +28,28 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
       if (mounted) tampilkanPesan(context, 'Gagal menyimpan: $e', galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  Future<void> _hapusAkun() async {
+    final ya = await konfirmasiKetik(
+      context,
+      judul: 'Hapus akun?',
+      isi: 'Profil, pendaftaran, dan hasil tryout kamu akan dihapus permanen dan tidak bisa dikembalikan.',
+      ya: 'Hapus akun',
+    );
+    if (!ya || !mounted) return;
+    final fungsi = ref.read(fungsiProvider);
+    final auth = ref.read(layananAuthProvider);
+    setState(() => _sibuk = true);
+    try {
+      await fungsi.hapusAkunSaya();
+      await auth.keluar();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _sibuk = false);
+        tampilkanPesan(context, pesanGalat(e), galat: true);
+      }
     }
   }
 
@@ -65,6 +89,18 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                       icon: const Icon(Icons.logout),
                       label: const Text('Keluar'),
                     ),
+                    if (!p.admin) ...[
+                      const SizedBox(height: 32),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _sibuk ? null : _hapusAkun,
+                          style: TextButton.styleFrom(foregroundColor: Warna.salah),
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('Hapus akun dan data saya'),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

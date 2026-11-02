@@ -1,9 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../layanan/auth.dart';
 import '../../tema.dart';
+import '../../util/peramban.dart';
 import '../../widget/umum.dart';
 
 class HalamanMasuk extends ConsumerStatefulWidget {
@@ -60,6 +62,11 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
     });
   }
 
+  Future<void> _salinTautan() async {
+    await Clipboard.setData(ClipboardData(text: Uri.base.toString()));
+    if (mounted) tampilkanPesan(context, 'Tautan disalin. Tempel di Chrome atau Safari.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
@@ -83,6 +90,25 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
                   const SizedBox(height: 6),
                   Text('Masuk untuk mengikuti tryout dan kegiatan bimbel.', textAlign: TextAlign.center, style: tema.textTheme.bodyMedium),
                   const SizedBox(height: 28),
+                  if (diBrowserDalamAplikasi) ...[
+                    Card(
+                      color: Warna.stabilo.withValues(alpha: 0.5),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Buka di Chrome atau Safari', style: TextStyle(fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 4),
+                            const Text('Masuk dengan Google tidak berfungsi di browser bawaan aplikasi seperti Instagram atau TikTok.'),
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(onPressed: _salinTautan, icon: const Icon(Icons.copy), label: const Text('Salin tautan')),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(20),

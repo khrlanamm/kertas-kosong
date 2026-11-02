@@ -20,10 +20,25 @@ class LayananAuth {
     await kredensial.user?.sendEmailVerification();
   }
 
+  Future<void> kirimVerifikasi() async => _auth.currentUser?.sendEmailVerification();
+
+  /// Muat ulang status akun dan perbarui token, supaya server ikut melihat email sudah terverifikasi.
+  /// Mengembalikan true jika akun tidak lagi perlu verifikasi.
+  Future<bool> muatUlang() async {
+    await _auth.currentUser?.reload();
+    final akun = _auth.currentUser;
+    if (akun == null) return false;
+    await akun.getIdToken(true);
+    return !perluVerifikasiEmail(akun);
+  }
+
   Future<void> aturUlangSandi(String email) => _auth.sendPasswordResetEmail(email: email.trim());
 
   Future<void> keluar() => _auth.signOut();
 }
+
+/// Akun email dan kata sandi harus memverifikasi emailnya. Akun Google sudah diverifikasi Google.
+bool perluVerifikasiEmail(User akun) => !akun.emailVerified && akun.providerData.any((p) => p.providerId == 'password');
 
 /// Pesan galat autentikasi dalam bahasa Indonesia.
 String pesanGalatAuth(Object e) {
