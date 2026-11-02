@@ -7,6 +7,7 @@ import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc, updateDoc 
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
+import { tandaiTerverifikasi } from "./bantu.mjs";
 
 const PROJECT = "demo-kertas-kosong";
 let env;
@@ -28,6 +29,7 @@ function klien(nama) {
 
 async function daftar(k, email, nama) {
   const { user } = await createUserWithEmailAndPassword(k.auth, email, "rahasia123");
+  await tandaiTerverifikasi(PROJECT, user);
   await setDoc(doc(k.db, `pengguna/${user.uid}`), {
     nama,
     email,

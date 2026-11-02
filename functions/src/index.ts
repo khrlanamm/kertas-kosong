@@ -6,5 +6,6 @@ initializeApp();
 // Samakan dengan lokasi Firestore (Jakarta).
 setGlobalOptions({ region: "asia-southeast2", maxInstances: 10 });
 
-export { batalDaftarProgram, daftarProgram } from "./program.js";
-export { hitungSkor, kumpulkanSubtes, mulaiSubtes, pembahasan } from "./ujian.js";
+export { hapusAkunSaya } from "./akun.js";
+export { batalDaftarProgram, daftarProgram, hapusPendaftarProgram } from "./program.js";
+export { aturPengerjaan, hitungSkor, kumpulkanSubtes, mulaiSubtes, pembahasan } from "./ujian.js";

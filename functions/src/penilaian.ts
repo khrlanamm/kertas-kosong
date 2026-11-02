@@ -143,6 +143,9 @@ export function nilaiSubtes(soal: Soal[], jawaban: Record<string, unknown>): Has
   return { benar, jumlah: soal.length, rincian };
 }
 
+/** Skor terendah pada skala UTBK, sama dengan lembar kosong. */
+const SKOR_MIN = 200;
+
 /**
  * Skor berbobot tingkat kesulitan, skala 200-1000 seperti laporan UTBK.
  *
@@ -168,11 +171,23 @@ export function skorBerbobot(
   }
   const total = soalIds.reduce((s, id) => s + bobot[id], 0);
   const skor = rincianPeserta.map((r) => {
-    if (total === 0) return 200;
+    if (total === 0) return SKOR_MIN;
     const nilai = soalIds.reduce((s, id) => s + (r[id] ? bobot[id] : 0), 0);
-    return Math.round((200 + (800 * nilai) / total) * 100) / 100;
+    return Math.round((SKOR_MIN + (800 * nilai) / total) * 100) / 100;
   });
   return { skor, bobot, proporsi };
+}
+
+/**
+ * Rata-rata skor seluruh subtes tryout. Subtes yang tidak dikerjakan bernilai 200, supaya peserta
+ * yang hanya mengerjakan sebagian tidak mengungguli peserta yang mengerjakan semuanya.
+ *
+ * @returns null jika peserta belum menyelesaikan satu subtes pun
+ */
+export function skorRataSesi(subtesIds: string[], hasil: Record<string, { skor?: number }>): number | null {
+  if (subtesIds.length === 0 || Object.keys(hasil).length === 0) return null;
+  const total = subtesIds.reduce((s, id) => s + (hasil[id]?.skor ?? SKOR_MIN), 0);
+  return Math.round((total / subtesIds.length) * 100) / 100;
 }
 
 /**

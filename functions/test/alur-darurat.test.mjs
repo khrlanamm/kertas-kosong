@@ -1,0 +1,147 @@
+// Tes kerahasiaan hasil dan alat darurat tryout. Jalankan lewat `npm run test:emulator`.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { after, before, test } from "node:test";
+import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
+import { doc, getDoc, onSnapshot, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { buatKlien, daftarAkun, tutupKlien } from "./bantu.mjs";
+
+const PROJECT = "demo-kertas-kosong";
+const menit = 60_000;
+const jam = 60 * menit;
+const aplikasi = [];
+let env, siswa, admin, uidSiswa;
+
+const seed = (fn) => env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
+const atur = (data) => admin.panggil("aturPengerjaan", { ujianId: "dar", uid: uidSiswa, ...data });
+const sesi = async () => (await getDoc(doc(siswa.db, `sesi/dar_${uidSiswa}`))).data();
+const kerja = async (id) => (await getDoc(doc(siswa.db, `sesi/dar_${uidSiswa}/pengerjaan/${id}`))).data();
+
+before(async () => {
+  const [host, port] = process.env.FIRESTORE_EMULATOR_HOST.split(":");
+  env = await initializeTestEnvironment({
+    projectId: PROJECT,
+    firestore: { rules: readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8"), host, port: Number(port) },
+  });
+  await env.clearFirestore();
+  siswa = buatKlien(PROJECT, "darurat-siswa", aplikasi);
+  admin = buatKlien(PROJECT, "darurat-admin", aplikasi);
+  uidSiswa = await daftarAkun(PROJECT, siswa, `darurat-s${Date.now()}@contoh.id`);
+  const uidAdmin = await daftarAkun(PROJECT, admin, `darurat-a${Date.now()}@contoh.id`);
+  await seed(async (db) => {
+    await setDoc(doc(db, `pengguna/${uidAdmin}`), { peran: "admin" }, { merge: true });
+    await setDoc(doc(db, "ujian/dar"), {
+      judul: "Tryout darurat",
+      status: "terbit",
+      buka: Timestamp.fromMillis(Date.now() - jam),
+      tutup: Timestamp.fromMillis(Date.now() + jam),
+      subtes: [
+        { id: "pu", nama: "PU", durasiDetik: 1800 },
+        { id: "pm", nama: "PM", durasiDetik: 1800 },
+      ],
+      pengaturan: { tampilkanHasil: "setelahTutup", tampilkanPembahasan: true },
+    });
+    const opsi = [{ id: "a", teks: "A" }, { id: "b", teks: "B" }];
+    await setDoc(doc(db, "ujian/dar/soal/pu1"), { subtesId: "pu", urutan: 1, tipe: "pg", teks: "?", opsi, kunci: "a" });
+    await setDoc(doc(db, "ujian/dar/soal/pm1"), { subtesId: "pm", urutan: 1, tipe: "pg", teks: "?", opsi, kunci: "a" });
+  });
+});
+
+after(async () => {
+  await tutupKlien(aplikasi);
+  await env?.cleanup();
+});
+
+test("hasil tidak terbaca peserta sebelum tryout ditutup", async () => {
+  await siswa.panggil("mulaiSubtes", { ujianId: "dar", subtesId: "pu" });
+  await updateDoc(doc(siswa.db, `sesi/dar_${uidSiswa}/pengerjaan/pu`), { "jawaban.pu1": "a", pelanggaran: 2 });
+  const kumpul = await siswa.panggil("kumpulkanSubtes", { ujianId: "dar", subtesId: "pu" });
+  assert.deepEqual(kumpul, { semuaSelesai: false });
+
+  const s = await sesi();
+  assert.deepEqual(s.hasil, {});
+  assert.equal(s.totalBenar, 0);
+  assert.deepEqual(s.subtesSelesai, ["pu"]);
+  assert.equal(s.pelanggaran, 2, "admin tetap melihat jumlah pelanggaran");
+  assert.equal("rincian" in (await kerja("pu")), false);
+});
+
+test("hanya admin yang bisa mengatur pengerjaan", async () => {
+  await assert.rejects(
+    siswa.panggil("aturPengerjaan", { ujianId: "dar", uid: uidSiswa, subtesId: "pu", aksi: "bukaUlang", menit: 5 }),
+    /Hanya admin/,
+  );
+  await assert.rejects(atur({ subtesId: "pu", aksi: "hapusSemua" }), /tidak dikenal/);
+  await assert.rejects(atur({ subtesId: "pu", aksi: "bukaUlang", menit: 0 }), /menit/);
+  await assert.rejects(atur({ subtesId: "pm", aksi: "bukaUlang", menit: 5 }), /belum memulai/);
+});
+
+test("buka ulang mempertahankan jawaban dan bisa dilanjutkan peserta", async () => {
+  await assert.rejects(atur({ subtesId: "pu", aksi: "tambahWaktu", menit: 5 }), /Buka ulang/);
+  const r = await atur({ subtesId: "pu", aksi: "bukaUlang", menit: 10 });
+  assert.ok(r.batas > Date.now() + 9 * menit);
+
+  const s = await sesi();
+  assert.equal(s.subtesAktif, "pu");
+  assert.deepEqual(s.subtesSelesai, []);
+  assert.equal(s.status, "berlangsung");
+  assert.equal(s.pelanggaran, 2);
+  assert.equal(s.riwayatAdmin[0].aksi, "bukaUlang");
+  assert.equal(s.riwayatAdmin[0].oleh, "Adik Pejuang");
+
+  const lanjut = await siswa.panggil("mulaiSubtes", { ujianId: "dar", subtesId: "pu" });
+  assert.equal(lanjut.status, "lanjut");
+  assert.equal(lanjut.jawaban.pu1, "a");
+  assert.equal(lanjut.batas, r.batas);
+  await updateDoc(doc(siswa.db, `sesi/dar_${uidSiswa}/pengerjaan/pu`), { "jawaban.pu1": "b" });
+});
+
+test("tambah waktu berlaku pada subtes berjalan dan tidak melewati waktu tutup", async () => {
+  await assert.rejects(atur({ subtesId: "pu", aksi: "bukaUlang", menit: 5 }), /Tambah waktu/);
+  const lama = (await kerja("pu")).batas.toMillis();
+  const r = await atur({ subtesId: "pu", aksi: "tambahWaktu", menit: 5 });
+  assert.equal(r.batas, lama + 5 * menit);
+  assert.equal((await kerja("pu")).batas.toMillis(), r.batas);
+
+  const { tutup } = (await getDoc(doc(admin.db, "ujian/dar"))).data();
+  const maksimum = await atur({ subtesId: "pu", aksi: "tambahWaktu", menit: 240 });
+  assert.equal(maksimum.batas, tutup.toMillis());
+  await assert.rejects(atur({ subtesId: "pu", aksi: "tambahWaktu", menit: 5 }), /waktu tutup/);
+});
+
+test("ulang dari awal menghapus pengerjaan, peserta mulai lagi", async () => {
+  // Halaman tryout yang masih terbuka harus tahu dokumennya dihapus.
+  let hentikan;
+  const terhapus = new Promise((selesai, gagal) => {
+    hentikan = onSnapshot(doc(siswa.db, `sesi/dar_${uidSiswa}/pengerjaan/pu`), (d) => d.exists() || selesai(true), gagal);
+  });
+  const r = await atur({ subtesId: "pu", aksi: "ulangAwal" });
+  assert.equal(await terhapus, true);
+  hentikan();
+
+  assert.equal(r.batas, null);
+  assert.equal(await kerja("pu"), undefined);
+  const s = await sesi();
+  assert.equal(s.subtesAktif, null);
+  assert.equal(s.pelanggaran, 0);
+  assert.equal(s.riwayatAdmin.length, 4);
+
+  const baru = await siswa.panggil("mulaiSubtes", { ujianId: "dar", subtesId: "pu" });
+  assert.equal(baru.status, "baru");
+  assert.deepEqual(baru.jawaban, {});
+});
+
+test("setelah tryout ditutup, admin diminta memperpanjang dan skor mengisi hasil", async () => {
+  await updateDoc(doc(siswa.db, `sesi/dar_${uidSiswa}/pengerjaan/pu`), { "jawaban.pu1": "a" });
+  await siswa.panggil("kumpulkanSubtes", { ujianId: "dar", subtesId: "pu" });
+  await seed((db) => updateDoc(doc(db, "ujian/dar"), { tutup: Timestamp.fromMillis(Date.now() - 1000) }));
+
+  await assert.rejects(atur({ subtesId: "pu", aksi: "bukaUlang", menit: 5 }), /Perpanjang/);
+
+  await admin.panggil("hitungSkor", { ujianId: "dar" });
+  const s = await sesi();
+  assert.equal(s.hasil.pu.benar, 1);
+  assert.equal(s.hasil.pu.skor, 1000);
+  assert.equal(s.skorRata, 600, "subtes PM yang tidak dikerjakan bernilai 200");
+  assert.equal("rincian" in (await kerja("pu")), false);
+});

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acakSoal, jawabanBenar, keAngka, nilaiSubtes, skorBerbobot } from "../lib/penilaian.js";
+import { acakSoal, jawabanBenar, keAngka, nilaiSubtes, skorBerbobot, skorRataSesi } from "../lib/penilaian.js";
 
 test("pilihan ganda: hanya kunci yang benar", () => {
   const soal = { tipe: "pg", kunci: "c" };
@@ -80,6 +80,15 @@ test("skor berbobot: skala 200-1000 dan soal sulit lebih berharga", () => {
   assert.ok(bobot.sulit > bobot.mudah);
   assert.ok(skor[2] > skor[1], "menjawab soal sulit dinilai lebih tinggi daripada soal mudah");
   assert.equal(skorBerbobot([{ mudah: false, sulit: false }], ids).skor[0], 200);
+});
+
+test("skor rata-rata menghitung subtes yang tidak dikerjakan sebagai 200", () => {
+  const ids = ["pu", "pk", "pm"];
+  const sebagian = skorRataSesi(ids, { pu: { skor: 1000 } });
+  const lengkap = skorRataSesi(ids, { pu: { skor: 700 }, pk: { skor: 700 }, pm: { skor: 700 } });
+  assert.equal(sebagian, 466.67);
+  assert.ok(lengkap > sebagian, "peserta lengkap mengungguli peserta satu subtes");
+  assert.equal(skorRataSesi(ids, {}), null);
 });
 
 test("acak soal menjaga soal satu bacaan tetap berdampingan", () => {

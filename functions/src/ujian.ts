@@ -1,6 +1,7 @@
 import { getFirestore, Timestamp, FieldValue, type Transaction, type DocumentReference } from "firebase-admin/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
-import { acakDaftar, acakSoal, nilaiSubtes, skorBerbobot, type Soal } from "./penilaian.js";
+import { wajibTerverifikasi } from "./akses.js";
+import { acakDaftar, acakSoal, nilaiSubtes, skorBerbobot, skorRataSesi, type Soal } from "./penilaian.js";
 
 const db = () => getFirestore();
 
@@ -63,8 +64,14 @@ interface Sesi {
   subtesAktif: string | null;
   subtesSelesai: string[];
   hasil: Record<string, HasilSesi>;
+  /** Pelanggaran per subtes. Terpisah dari `hasil`, yang kosong sampai hasil boleh dilihat peserta. */
+  pelanggaranSubtes?: Record<string, number>;
   uji: boolean;
 }
+
+/** Tindakan admin saat peserta mengalami kendala. */
+const AKSI_PENGERJAAN = ["tambahWaktu", "bukaUlang", "ulangAwal"] as const;
+type AksiPengerjaan = (typeof AKSI_PENGERJAAN)[number];
 
 /** Waktu tenggang untuk jawaban yang tersimpan tepat saat waktu habis. */
 const TENGGANG_MS = 5_000;
@@ -127,7 +134,23 @@ function soalUntukPeserta(soal: Soal, urutanOpsi?: string[]) {
   };
 }
 
-/** Tutup satu pengerjaan dan catat hasilnya ke dokumen sesi. Dipanggil di dalam transaksi. */
+/** Field dokumen sesi yang diturunkan dari hasil dan pelanggaran per subtes. */
+function ringkasanSesi(hasil: Record<string, HasilSesi>, pelanggaranSubtes: Record<string, number>) {
+  return {
+    hasil,
+    pelanggaranSubtes,
+    totalBenar: Object.values(hasil).reduce((s, h) => s + h.benar, 0),
+    pelanggaran: Object.values(pelanggaranSubtes).reduce((s, n) => s + n, 0),
+  };
+}
+
+/**
+ * Tutup satu pengerjaan dan catat hasilnya ke dokumen sesi. Dipanggil di dalam transaksi.
+ *
+ * Peserta bisa membaca dokumen sesi dan pengerjaannya sendiri, jadi hasil yang belum boleh dilihat
+ * tidak ditulis sama sekali. `hitungSkor` mengisinya setelah tryout ditutup. Rincian benar/salah per
+ * soal tidak pernah ditulis, karena bisa dipakai menyusun kunci jawaban.
+ */
 function tutupPengerjaan(
   tx: Transaction,
   refKerja: DocumentReference,
@@ -139,20 +162,19 @@ function tutupPengerjaan(
 ) {
   const terpakai = soal.filter((s) => kerja.soalIds.includes(s.id));
   const hasil = nilaiSubtes(terpakai, kerja.jawaban ?? {});
-  tx.update(refKerja, { selesai: true, ditutup: FieldValue.serverTimestamp(), rincian: hasil.rincian });
+  tx.update(refKerja, { selesai: true, ditutup: FieldValue.serverTimestamp() });
 
   const subtesSelesai = Array.from(new Set([...(sesi.subtesSelesai ?? []), kerja.subtesId]));
   const semuaSelesai = ujian.subtes.every((s) => subtesSelesai.includes(s.id));
-  const hasilSesi: Record<string, HasilSesi> = {
-    ...(sesi.hasil ?? {}),
-    [kerja.subtesId]: { benar: hasil.benar, jumlah: hasil.jumlah, pelanggaran: kerja.pelanggaran ?? 0 },
-  };
+  const hasilSesi: Record<string, HasilSesi> =
+    ujian.pengaturan?.tampilkanHasil === "segera"
+      ? { ...(sesi.hasil ?? {}), [kerja.subtesId]: { benar: hasil.benar, jumlah: hasil.jumlah, pelanggaran: kerja.pelanggaran ?? 0 } }
+      : (sesi.hasil ?? {});
+  const pelanggaranSubtes = { ...(sesi.pelanggaranSubtes ?? {}), [kerja.subtesId]: kerja.pelanggaran ?? 0 };
   tx.update(refSesiUjian, {
-    hasil: hasilSesi,
+    ...ringkasanSesi(hasilSesi, pelanggaranSubtes),
     subtesSelesai,
     subtesAktif: sesi.subtesAktif === kerja.subtesId ? null : sesi.subtesAktif,
-    totalBenar: Object.values(hasilSesi).reduce((s, h) => s + h.benar, 0),
-    pelanggaran: Object.values(hasilSesi).reduce((s, h) => s + (h.pelanggaran ?? 0), 0),
     status: semuaSelesai ? "selesai" : "berlangsung",
     ...(semuaSelesai ? { selesai: FieldValue.serverTimestamp() } : {}),
   });
@@ -171,6 +193,7 @@ async function bacaUjian(ujianId: string): Promise<Ujian> {
  */
 export const mulaiSubtes = onCall(async (req) => {
   const uid = wajibMasuk(req);
+  wajibTerverifikasi(req);
   const ujianId = teksWajib(req.data?.ujianId, "ujianId");
   const subtesId = teksWajib(req.data?.subtesId, "subtesId");
 
@@ -441,7 +464,7 @@ export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, asyn
       const sudahHabis = kerja.selesai || kerja.batas.toMillis() + TENGGANG_MS <= sekarang;
       if (!sudahHabis) return;
       const hasil = nilaiSubtes(soalSubtesIni.filter((s) => kerja.soalIds.includes(s.id)), kerja.jawaban ?? {});
-      penulis.update(kerjaDoc.ref, { selesai: true, rincian: hasil.rincian });
+      penulis.update(kerjaDoc.ref, { selesai: true });
       peserta.push({ sesiId: sesiDoc.id, rincian: hasil.rincian, benar: hasil.benar, pelanggaran: kerja.pelanggaran ?? 0 });
     });
 
@@ -458,15 +481,13 @@ export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, asyn
 
   for (const sesiDoc of sesiPeserta) {
     const hasil = hasilBaru[sesiDoc.id] ?? {};
-    const daftarSkor = Object.values(hasil).map((h) => h.skor ?? 0);
     const selesaiSemua = ujian.subtes.every((s) => hasil[s.id]);
+    const pelanggaranSubtes = Object.fromEntries(Object.entries(hasil).map(([id, h]) => [id, h.pelanggaran ?? 0]));
     penulis.update(sesiDoc.ref, {
-      hasil,
+      ...ringkasanSesi(hasil, pelanggaranSubtes),
       subtesSelesai: Object.keys(hasil),
       subtesAktif: null,
-      totalBenar: Object.values(hasil).reduce((s, h) => s + h.benar, 0),
-      pelanggaran: Object.values(hasil).reduce((s, h) => s + (h.pelanggaran ?? 0), 0),
-      skorRata: daftarSkor.length ? Math.round((daftarSkor.reduce((a, b) => a + b, 0) / daftarSkor.length) * 100) / 100 : null,
+      skorRata: skorRataSesi(ujian.subtes.map((s) => s.id), hasil),
       status: selesaiSemua ? "selesai" : sesiDoc.get("status"),
     });
   }
@@ -474,4 +495,92 @@ export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, asyn
   await penulis.close();
 
   return { peserta: sesiPeserta.length, statistik };
+});
+
+/**
+ * Admin: bantu peserta yang mengalami kendala saat tryout berjalan.
+ *
+ * - `tambahWaktu`: tambah waktu subtes yang sedang berjalan.
+ * - `bukaUlang`: buka lagi subtes yang sudah selesai atau habis waktunya. Jawaban tetap ada.
+ * - `ulangAwal`: hapus pengerjaan, peserta mengulang subtes dengan soal dan waktu baru.
+ *
+ * Batas waktu tidak pernah melewati waktu tutup tryout. Setiap tindakan dicatat di `sesi.riwayatAdmin`.
+ */
+export const aturPengerjaan = onCall(async (req) => {
+  const adminUid = wajibMasuk(req);
+  const admin = await wajibAdmin(adminUid);
+  const ujianId = teksWajib(req.data?.ujianId, "ujianId");
+  const uid = teksWajib(req.data?.uid, "uid");
+  const subtesId = teksWajib(req.data?.subtesId, "subtesId");
+  const aksi = req.data?.aksi as AksiPengerjaan;
+  if (!AKSI_PENGERJAAN.includes(aksi)) throw new HttpsError("invalid-argument", "Tindakan tidak dikenal.");
+  const menit = aksi === "ulangAwal" ? 0 : Number(req.data?.menit);
+  if (aksi !== "ulangAwal" && !(Number.isInteger(menit) && menit >= 1 && menit <= 240)) {
+    throw new HttpsError("invalid-argument", "Isi menit antara 1 dan 240.");
+  }
+
+  const ujian = await bacaUjian(ujianId);
+  const sekarang = Date.now();
+  const tutup = ujian.tutup.toMillis();
+  if (sekarang >= tutup) {
+    throw new HttpsError("failed-precondition", "Tryout sudah ditutup. Perpanjang waktu tutupnya di tab Pengaturan terlebih dahulu.");
+  }
+  const masihBerjalan = (k: Pengerjaan) => !k.selesai && k.batas.toMillis() + TENGGANG_MS > sekarang;
+
+  const refSesiUjian = refSesi(ujianId, uid);
+  const refKerja = refSesiUjian.collection("pengerjaan").doc(subtesId);
+  const riwayat = FieldValue.arrayUnion({ aksi, subtesId, menit, oleh: admin.nama, waktu: Timestamp.now() });
+
+  const batas = await db().runTransaction(async (tx) => {
+    const [snapSesi, snapKerja] = await Promise.all([tx.get(refSesiUjian), tx.get(refKerja)]);
+    if (!snapSesi.exists || !snapKerja.exists) throw new HttpsError("not-found", "Peserta belum memulai subtes ini.");
+    const sesi = snapSesi.data() as Sesi;
+    const kerja = snapKerja.data() as Pengerjaan;
+
+    if (aksi === "tambahWaktu") {
+      if (!masihBerjalan(kerja)) throw new HttpsError("failed-precondition", "Subtes ini tidak sedang berjalan. Pakai Buka ulang.");
+      const baru = Math.min(kerja.batas.toMillis() + menit * 60_000, tutup);
+      if (baru <= kerja.batas.toMillis()) throw new HttpsError("failed-precondition", "Waktu subtes sudah sampai waktu tutup tryout.");
+      tx.update(refKerja, { batas: Timestamp.fromMillis(baru) });
+      tx.update(refSesiUjian, { riwayatAdmin: riwayat });
+      return baru;
+    }
+
+    const { [subtesId]: _hasilLama, ...hasil } = sesi.hasil ?? {};
+    const sesiTerbuka = {
+      subtesSelesai: (sesi.subtesSelesai ?? []).filter((id) => id !== subtesId),
+      status: "berlangsung",
+      selesai: FieldValue.delete(),
+      riwayatAdmin: riwayat,
+    };
+
+    if (aksi === "ulangAwal") {
+      const { [subtesId]: _pelanggaranLama, ...pelanggaranSubtes } = sesi.pelanggaranSubtes ?? {};
+      tx.delete(refKerja);
+      tx.update(refSesiUjian, {
+        ...ringkasanSesi(hasil, pelanggaranSubtes),
+        ...sesiTerbuka,
+        subtesAktif: sesi.subtesAktif === subtesId ? null : sesi.subtesAktif,
+      });
+      return null;
+    }
+
+    if (masihBerjalan(kerja)) throw new HttpsError("failed-precondition", "Subtes ini masih berjalan. Pakai Tambah waktu.");
+    if (sesi.subtesAktif && sesi.subtesAktif !== subtesId) {
+      const snapLain = await tx.get(refSesiUjian.collection("pengerjaan").doc(sesi.subtesAktif));
+      if (snapLain.exists && masihBerjalan(snapLain.data() as Pengerjaan)) {
+        throw new HttpsError("failed-precondition", "Peserta sedang mengerjakan subtes lain.");
+      }
+    }
+    const baru = Math.min(sekarang + menit * 60_000, tutup);
+    tx.update(refKerja, { selesai: false, batas: Timestamp.fromMillis(baru), ditutup: FieldValue.delete() });
+    tx.update(refSesiUjian, {
+      ...ringkasanSesi(hasil, sesi.pelanggaranSubtes ?? {}),
+      ...sesiTerbuka,
+      subtesAktif: subtesId,
+    });
+    return baru;
+  });
+
+  return { batas };
 });

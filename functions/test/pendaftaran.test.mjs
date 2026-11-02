@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalNoHp, periksaPendaftaran, tanggalLahirValid } from "../lib/pendaftaran.js";
+import { normalNoHp, periksaPendaftaran, tanggalLahirValid, usiaPada } from "../lib/pendaftaran.js";
 
 const dasar = {
   nama: "  Adik   Pejuang ",
@@ -47,11 +47,35 @@ test("pendaftaran bimbel butuh tanggal lahir dan status SNBP", () => {
   const tanpaNomor = periksaPendaftaran("bimbel", { ...dasar, tanggalLahir: "2009-05-17", eligibleSnbp: "ya" }, sekarang);
   assert.match(tanpaNomor.galat, /nomor pendaftaran SNBP/);
 
-  const eligible = periksaPendaftaran("bimbel", { ...dasar, tanggalLahir: "2009-05-17", eligibleSnbp: "ya", nomorSnbp: "4270 0123 45" }, sekarang);
+  const wali = { nama: "Ibu Pejuang", noHp: "0812-1111-2222" };
+  const eligible = periksaPendaftaran("bimbel", { ...dasar, tanggalLahir: "2009-05-17", eligibleSnbp: "ya", nomorSnbp: "4270 0123 45", wali }, sekarang);
   assert.equal(eligible.galat, null);
   assert.equal(eligible.data.nomorSnbp, "4270012345");
 
-  const tidak = periksaPendaftaran("bimbel", { ...dasar, tanggalLahir: "2009-05-17", eligibleSnbp: "tidak", nomorSnbp: "abaikan" }, sekarang);
+  const tidak = periksaPendaftaran("bimbel", { ...dasar, tanggalLahir: "2009-05-17", eligibleSnbp: "tidak", nomorSnbp: "abaikan", wali }, sekarang);
   assert.equal(tidak.galat, null);
   assert.equal(tidak.data.nomorSnbp, "");
+});
+
+test("usia dihitung sampai tanggal, bukan selisih tahun", () => {
+  const sekarang = new Date("2027-02-01T00:00:00Z");
+  assert.equal(usiaPada("2009-02-01", sekarang), 18);
+  assert.equal(usiaPada("2009-02-02", sekarang), 17);
+  assert.equal(usiaPada("2009-01-31", sekarang), 18);
+  assert.equal(usiaPada("2009-03-01", sekarang), 17);
+});
+
+test("peserta bimbel di bawah 18 tahun wajib mengisi data wali", () => {
+  const sekarang = new Date("2027-02-01T00:00:00Z");
+  const anak = { ...dasar, tanggalLahir: "2009-05-17", eligibleSnbp: "tidak" };
+  assert.match(periksaPendaftaran("bimbel", anak, sekarang).galat, /Nama orang tua/);
+  assert.match(periksaPendaftaran("bimbel", { ...anak, wali: { nama: "Ibu", noHp: "123" } }, sekarang).galat, /Nomor HP orang tua/);
+
+  const ok = periksaPendaftaran("bimbel", { ...anak, wali: { nama: " Ibu  Pejuang ", noHp: "+62 812 1111 2222" } }, sekarang);
+  assert.equal(ok.galat, null);
+  assert.deepEqual(ok.data.wali, { nama: "Ibu Pejuang", noHp: "081211112222" });
+
+  const dewasa = periksaPendaftaran("bimbel", { ...dasar, tanggalLahir: "2008-05-17", eligibleSnbp: "tidak" }, sekarang);
+  assert.equal(dewasa.galat, null);
+  assert.equal("wali" in dewasa.data, false);
 });

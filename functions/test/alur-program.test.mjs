@@ -7,6 +7,7 @@ import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "fi
 import { arrayUnion, connectFirestoreEmulator, doc, getDoc, getFirestore, increment, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
+import { tandaiTerverifikasi } from "./bantu.mjs";
 
 const PROJECT = "demo-kertas-kosong";
 const jam = 3_600_000;
@@ -28,6 +29,7 @@ function klien(nama) {
 
 async function daftarAkun(k, email) {
   const { user } = await createUserWithEmailAndPassword(k.auth, email, "rahasia123");
+  await tandaiTerverifikasi(PROJECT, user);
   await setDoc(doc(k.db, `pengguna/${user.uid}`), { nama: "Calon", email, peran: "siswa", sekolah: "SMA", kelas: "Kelas XII", kota: "Gresik", setujuData: true });
   return user.uid;
 }
@@ -95,11 +97,13 @@ test("bimbel: menunggu seleksi, tryout khusus terkunci sampai diterima", async (
   await assert.rejects(a.panggil("daftarProgram", { programId: "bim", data: dataSeminar }), /Tanggal lahir/);
   const r = await a.panggil("daftarProgram", {
     programId: "bim",
-    data: { ...dataSeminar, tanggalLahir: "2009-05-17", eligibleSnbp: "ya", nomorSnbp: "4270012345" },
+    data: { ...dataSeminar, tanggalLahir: "2009-05-17", eligibleSnbp: "ya", nomorSnbp: "4270012345", wali: { nama: "Ibu Pejuang", noHp: "081211112222" } },
   });
   assert.equal(r.status, "menunggu");
   const pendaftar = (await getDoc(doc(a.db, `program/bim/pendaftar/${uidA}`))).data();
   assert.equal(pendaftar.data.nomorSnbp, "4270012345");
+  assert.equal(pendaftar.data.wali.nama, "Ibu Pejuang");
+  assert.equal((await getDoc(doc(a.db, `pengguna/${uidA}`))).data().wali.noHp, "081211112222");
   assert.equal(pendaftar.kelas, null);
 
   await assert.rejects(a.panggil("mulaiSubtes", { ujianId: "khusus", subtesId: "pu" }), /khusus peserta/);

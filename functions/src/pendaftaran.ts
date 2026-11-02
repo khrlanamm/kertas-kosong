@@ -3,7 +3,8 @@
  *
  * Seminar: nama, kelas, sekolah, nomor HP, alamat, serta minat jurusan dan kampus.
  * Bimbel: semua data seminar, ditambah tanggal lahir (untuk membantu akses hasil UTBK)
- * dan status eligible SNBP sekolah beserta nomor pendaftaran SNBP jika eligible.
+ * dan status eligible SNBP sekolah beserta nomor pendaftaran SNBP jika eligible. Peserta di bawah
+ * 18 tahun juga mengisi nama dan nomor HP orang tua atau wali.
  */
 
 export type JenisProgram = "seminar" | "bimbel";
@@ -12,6 +13,11 @@ export type EligibleSnbp = "ya" | "tidak" | "belumTahu";
 export interface Minat {
   kampus: string;
   jurusan: string;
+}
+
+export interface DataWali {
+  nama: string;
+  noHp: string;
 }
 
 export interface DataPendaftaran {
@@ -25,6 +31,7 @@ export interface DataPendaftaran {
   tanggalLahir?: string;
   eligibleSnbp?: EligibleSnbp;
   nomorSnbp?: string;
+  wali?: DataWali;
 }
 
 function teks(v: unknown, maks: number): string {
@@ -48,6 +55,14 @@ export function tanggalLahirValid(v: unknown, sekarang = new Date()): boolean {
   if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return false;
   const usia = sekarang.getUTCFullYear() - y;
   return usia >= 12 && usia <= 30;
+}
+
+/** Usia dalam tahun penuh pada waktu `sekarang`. `tanggalLahir` berformat YYYY-MM-DD. */
+export function usiaPada(tanggalLahir: string, sekarang = new Date()): number {
+  const [y, m, d] = tanggalLahir.split("-").map(Number);
+  const bulan = sekarang.getUTCMonth() + 1;
+  const belumUlangTahun = bulan < m || (bulan === m && sekarang.getUTCDate() < d);
+  return sekarang.getUTCFullYear() - y - (belumUlangTahun ? 1 : 0);
 }
 
 export function periksaPendaftaran(
@@ -92,12 +107,23 @@ export function periksaPendaftaran(
   if (eligible === "ya" && !/^[0-9A-Za-z-]{5,30}$/.test(nomorSnbp)) {
     return gagal("Isi nomor pendaftaran SNBP (5-30 karakter angka/huruf).");
   }
+  const tanggalLahir = m.tanggalLahir as string;
+  let wali: DataWali | undefined;
+  if (usiaPada(tanggalLahir, sekarang) < 18) {
+    const w = (m.wali && typeof m.wali === "object" ? m.wali : {}) as Record<string, unknown>;
+    const namaWali = teks(w.nama, 100);
+    const noHpWali = normalNoHp(w.noHp);
+    if (!namaWali) return gagal("Nama orang tua atau wali wajib diisi untuk peserta di bawah 18 tahun.");
+    if (!noHpWali) return gagal("Nomor HP orang tua atau wali tidak valid. Gunakan format 08xxxxxxxxxx.");
+    wali = { nama: namaWali, noHp: noHpWali };
+  }
   return {
     data: {
       ...data,
-      tanggalLahir: m.tanggalLahir as string,
+      tanggalLahir,
       eligibleSnbp: eligible,
       nomorSnbp: eligible === "ya" ? nomorSnbp : "",
+      ...(wali ? { wali } : {}),
     },
     galat: null,
   };
