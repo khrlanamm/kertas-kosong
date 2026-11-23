@@ -211,7 +211,17 @@ const ada = async (jalur) => (await dbA.doc(jalur).get()).exists;
 const koleksi = async (jalur) => (await dbA.collection(jalur).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 
 const jalurFoto = (pid, uid) => `foto/${pid}/${uid}/formal`;
-const unggahFoto = (pid, uid) => bucket.file(jalurFoto(pid, uid)).save(Buffer.from("foto-contoh"), { contentType: "image/jpeg", resumable: false });
+/** Emulator Storage sesekali memutus koneksi (ECONNRESET) saat suite penuh sedang berat: ulangi unggahan benih sampai 4 kali. */
+async function unggahFoto(pid, uid) {
+  for (let percobaan = 1; ; percobaan += 1) {
+    try {
+      return await bucket.file(jalurFoto(pid, uid)).save(Buffer.from("foto-contoh"), { contentType: "image/jpeg", resumable: false });
+    } catch (galat) {
+      if (percobaan >= 4) throw galat;
+      await new Promise((selesai) => setTimeout(selesai, 250 * percobaan));
+    }
+  }
+}
 const adaFoto = async (pid, uid) => (await bucket.file(jalurFoto(pid, uid)).exists())[0];
 const jumlahFoto = async (pid) => (await bucket.getFiles({ prefix: `foto/${pid}/` }))[0].length;
 const unggahFotoSemua = (pid, daftarUid) => Promise.all(daftarUid.map((uid) => unggahFoto(pid, uid)));
