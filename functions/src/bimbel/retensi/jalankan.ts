@@ -1,0 +1,132 @@
+/**
+ * Pelaksana retensi (kontrak bagian 8.9, 12; amandemen A-08, A-77): menurunkan rekaman 12 bulan dan menghapus data peserta 24
+ * bulan setelah program bimbel berakhir. Keputusan ada di `jadwalRetensi.ts` (murni); berkas ini membaca program, menjalankan
+ * tindakan, dan mengumpulkan hasil. Jam dan `Firestore` disuntik, jadi tes bisa memajukan waktu tanpa menunggu.
+ *
+ * - Program dibaca dengan query `jenis == 'bimbel'`, 200 per halaman (berhalaman supaya program ke-201 dan seterusnya tidak
+ *   terlewat diam-diam), hanya kolom yang dibutuhkan keputusan; semuanya dibaca SEBELUM ada yang ditulis.
+ * - Tiap program yang jatuh tempo diproses BERURUTAN. Butir (a) memakai `turunkanRekamanProgram` (kosongkan semua `linkRekaman`,
+ *   isi `rekamanDiturunkan`); butir (b) memakai `hapusDataPendaftarProgram`, isi yang sama dengan `hapusPendaftarProgram`
+ *   (semua entri per-uid `ENTRI_DATA_PESERTA` dan foto program, penghitung 0; TIDAK `slot`, `materi`, `bank_soal`) lalu mengisi
+ *   `dataDihapus` HANYA setelah semuanya selesai.
+ * - Idempoten: penanda `rekamanDiturunkan` dan `dataDihapus` membuat panggilan berikutnya tidak melakukan apa pun. Galat di
+ *   tengah jalan membiarkan penanda kosong, jadi panggilan berikutnya (besok) melanjutkan.
+ * - Kegagalan satu program tidak menghentikan program lain: galat dikumpulkan di `galat` dengan pesan TANPA data pribadi
+ *   (langkah dan kode galat saja; pesan asli Firestore dan Storage bisa memuat jalur berisi uid, jadi tidak dipakai).
+ *   Program yang hilang atau sedang dihapus di tengah proses dilewati, bukan galat.
+ */
+import type { DocumentData, DocumentReference, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { hapusDataPendaftarProgram } from "../hapusPendaftar.js";
+import type { Bucket } from "../kaskadeUid.js";
+import { turunkanRekamanProgram } from "../program/turunkanRekaman.js";
+import { KOLEKSI } from "../skema.js";
+import { KOLOM_RETENSI, tentukanTindakanRetensi, type TindakanRetensi } from "./jadwalRetensi.js";
+
+/** Paling banyak program per halaman query. */
+export const HALAMAN_PROGRAM = 200;
+
+export interface OpsiRetensi {
+  /** Bucket Storage; bawaan bucket proyek. Untuk tes. */
+  bucket?: Bucket;
+  /** Program per halaman query (1..`HALAMAN_PROGRAM`); bawaan 200. Untuk tes halaman. */
+  ukuranHalaman?: number;
+}
+
+export interface GalatRetensi {
+  programId: string;
+  /** Pesan pendek tanpa data pribadi: langkah yang gagal dan, bila ada, kode galat. */
+  pesan: string;
+}
+
+export interface HasilRetensi {
+  /** Jumlah program bimbel yang dibaca dan dinilai (termasuk yang tidak jatuh tempo). */
+  diperiksa: number;
+  /** Id program yang rekamannya diturunkan pada panggilan ini, urut id. */
+  rekamanDiturunkan: string[];
+  /** Id program yang data pesertanya dihapus pada panggilan ini, urut id. */
+  dataDihapus: string[];
+  galat: GalatRetensi[];
+}
+
+interface Calon {
+  ref: DocumentReference<DocumentData>;
+  program: DocumentData;
+  tindakan: TindakanRetensi;
+}
+
+const POLA_KODE = /^[A-Za-z0-9_.-]{1,40}$/;
+
+/**
+ * Pesan galat yang aman dicatat: "Gagal {langkah}." ditambah kode galat bila berupa bilangan bulat atau kata pendek (kode gRPC
+ * atau `HttpsError`). Teks pesan asli tidak pernah dipakai: pesan Firestore dan Storage bisa memuat jalur dokumen berisi uid.
+ */
+export function pesanGalat(langkah: string, galat: unknown): string {
+  const kode = typeof galat === "object" && galat !== null ? (galat as { code?: unknown }).code : undefined;
+  const sah = (typeof kode === "number" && Number.isInteger(kode)) || (typeof kode === "string" && POLA_KODE.test(kode));
+  return sah ? `Gagal ${langkah} (kode ${String(kode)}).` : `Gagal ${langkah}.`;
+}
+
+/** Program sudah hilang atau sedang dihapus (kaskade `hapusProgram` yang mengurus isinya)? Gagal membaca dianggap belum. */
+async function programHilang(ref: DocumentReference<DocumentData>): Promise<boolean> {
+  try {
+    const snap = await ref.get();
+    return !snap.exists || snap.get("status") === "dihapus";
+  } catch {
+    return false;
+  }
+}
+
+/** Baca semua program bimbel (berhalaman) dan simpan yang jatuh tempo. Tidak menulis apa pun. */
+async function kumpulkanCalon(db: Firestore, sekarangMs: number, ukuran: number, hasil: HasilRetensi): Promise<Calon[]> {
+  const calon: Calon[] = [];
+  let kursor: QueryDocumentSnapshot<DocumentData> | undefined;
+  for (;;) {
+    let kueri = db.collection(KOLEKSI.program).where("jenis", "==", "bimbel").select(...KOLOM_RETENSI).limit(ukuran);
+    if (kursor !== undefined) kueri = kueri.startAfter(kursor);
+    const halaman = await kueri.get();
+    for (const d of halaman.docs) {
+      hasil.diperiksa += 1;
+      const program = d.data();
+      const tindakan = tentukanTindakanRetensi({ program, sekarangMs });
+      if (tindakan.turunkanRekaman || tindakan.hapusDataPeserta) calon.push({ ref: d.ref, program, tindakan });
+    }
+    if (halaman.size < ukuran) return calon;
+    kursor = halaman.docs[halaman.docs.length - 1];
+  }
+}
+
+/** Jalankan tindakan satu program; butir (a) dan (b) masing-masing dicoba walau yang lain gagal. */
+async function prosesProgram(db: Firestore, c: Calon, opsi: OpsiRetensi, hasil: HasilRetensi): Promise<void> {
+  const id = c.ref.id;
+  if (c.tindakan.turunkanRekaman) {
+    try {
+      await turunkanRekamanProgram(db, c.ref, null);
+      hasil.rekamanDiturunkan.push(id);
+    } catch (galat) {
+      if (await programHilang(c.ref)) return;
+      hasil.galat.push({ programId: id, pesan: pesanGalat("menurunkan rekaman", galat) });
+    }
+  }
+  if (c.tindakan.hapusDataPeserta) {
+    try {
+      await hapusDataPendaftarProgram(db, c.ref, c.program, opsi.bucket === undefined ? {} : { bucket: opsi.bucket });
+      hasil.dataDihapus.push(id);
+    } catch (galat) {
+      if (await programHilang(c.ref)) return;
+      hasil.galat.push({ programId: id, pesan: pesanGalat("menghapus data peserta", galat) });
+    }
+  }
+}
+
+/**
+ * Jalankan retensi pada `sekarangMs` (kontrak bagian 8.9). Mengembalikan ringkasan; galat per program dikumpulkan di
+ * `galat` (pemanggil, yaitu pengendali terjadwal, yang memutuskan melempar). Galat membaca daftar program dilempar.
+ */
+export async function jalankanRetensi(db: Firestore, sekarangMs: number, opsi: OpsiRetensi = {}): Promise<HasilRetensi> {
+  const hasil: HasilRetensi = { diperiksa: 0, rekamanDiturunkan: [], dataDihapus: [], galat: [] };
+  const diminta = opsi.ukuranHalaman;
+  const ukuran = diminta !== undefined && Number.isInteger(diminta) && diminta >= 1 ? Math.min(diminta, HALAMAN_PROGRAM) : HALAMAN_PROGRAM;
+  const calon = await kumpulkanCalon(db, sekarangMs, ukuran, hasil);
+  for (const c of calon) await prosesProgram(db, c, opsi, hasil);
+  return hasil;
+}

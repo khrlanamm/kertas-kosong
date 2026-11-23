@@ -12,8 +12,12 @@ function adaRekaman(v: unknown): boolean {
   return v !== undefined && v !== null && v !== "";
 }
 
-/** Kosongkan `linkRekaman` pertemuan yang masih berisi; mengembalikan jumlah yang diubah. Satu transaksi per potongan. */
-async function kosongkanPertemuan(db: Firestore, refs: DocumentReference<DocumentData>[], uid: string): Promise<number> {
+/**
+ * Kosongkan `linkRekaman` pertemuan yang masih berisi; mengembalikan jumlah yang diubah. Satu transaksi per potongan.
+ * `uid` adalah pelaku yang dicatat di `diperbaruiOleh`; null untuk pekerjaan terjadwal (`retensi`), supaya tidak ada uid
+ * orang yang tercatat untuk tindakan sistem.
+ */
+async function kosongkanPertemuan(db: Firestore, refs: DocumentReference<DocumentData>[], uid: string | null): Promise<number> {
   return bungkusTransaksi(() =>
     db.runTransaction(async (tx) => {
       const snaps = await tx.getAll(...refs);
@@ -26,6 +30,34 @@ async function kosongkanPertemuan(db: Firestore, refs: DocumentReference<Documen
       return diubah;
     }),
   );
+}
+
+/**
+ * Turunkan rekaman SELURUH program: kosongkan `linkRekaman` semua pertemuannya (potongan 200 per transaksi) lalu isi
+ * `program.rekamanDiturunkan` dengan jam server, di dalam transaksi yang memeriksa program masih ada dan bukan `dihapus`
+ * (galat `not-found` atau `failed-precondition`). Dipakai oleh aksi `turunkanRekaman` (admin, `oleh` = uid admin) dan oleh
+ * `retensi` (terjadwal, `oleh` = null). Mengembalikan jumlah pertemuan yang tautannya benar-benar dikosongkan; panggilan
+ * ulang menghasilkan 0 (idempoten) dan hanya memperbarui penanda program.
+ */
+export async function turunkanRekamanProgram(db: Firestore, ref: DocumentReference<DocumentData>, oleh: string | null): Promise<number> {
+  const semua = await ref.collection(KOLEKSI.pertemuan).select().get();
+  let diturunkan = 0;
+  for (let i = 0; i < semua.docs.length; i += POTONGAN_PERTEMUAN) {
+    diturunkan += await kosongkanPertemuan(
+      db,
+      semua.docs.slice(i, i + POTONGAN_PERTEMUAN).map((d) => d.ref),
+      oleh,
+    );
+  }
+  await bungkusTransaksi(() =>
+    db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
+      if (snap.get("status") === "dihapus") throw new HttpsError("failed-precondition", "Program sedang dihapus.");
+      tx.update(ref, { rekamanDiturunkan: FieldValue.serverTimestamp() });
+    }),
+  );
+  return diturunkan;
 }
 
 /**
@@ -55,23 +87,6 @@ export async function turunkanRekaman(req: CallableRequest): Promise<unknown> {
     return hasil;
   }
 
-  const semua = await ref.collection(KOLEKSI.pertemuan).select().get();
-  let diturunkan = 0;
-  for (let i = 0; i < semua.docs.length; i += POTONGAN_PERTEMUAN) {
-    diturunkan += await kosongkanPertemuan(
-      db,
-      semua.docs.slice(i, i + POTONGAN_PERTEMUAN).map((d) => d.ref),
-      uid,
-    );
-  }
-  await bungkusTransaksi(() =>
-    db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
-      if (snap.get("status") === "dihapus") throw new HttpsError("failed-precondition", "Program sedang dihapus.");
-      tx.update(ref, { rekamanDiturunkan: FieldValue.serverTimestamp() });
-    }),
-  );
-  const hasil: KeluaranProgramTurunkanRekaman = { diturunkan };
+  const hasil: KeluaranProgramTurunkanRekaman = { diturunkan: await turunkanRekamanProgram(db, ref, uid) };
   return hasil;
 }

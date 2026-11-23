@@ -1,0 +1,98 @@
+/**
+ * Keputusan retensi program bimbel (kontrak bagian 3, 8.9, 12; amandemen A-08, A-77). Modul MURNI: tanpa Firebase dan
+ * tanpa jam global; waktu sekarang selalu disuntik lewat `sekarangMs`.
+ *
+ * Aturan (bagian 8.9): untuk program bimbel BUKAN uji dengan `berakhir` terisi dan status bukan `dihapus`,
+ * (a) rekaman diturunkan bila sekarang >= `berakhir` + 12 bulan dan `rekamanDiturunkan` kosong;
+ * (b) data peserta dihapus bila sekarang >= `berakhir` + 24 bulan dan `dataDihapus` kosong.
+ * Status `draf`, `terbit`, dan `selesai` sama-sama diproses: yang menentukan hanya `berakhir`. Seminar tidak diproses
+ * (tetap manual lewat `hapusPendaftarProgram`). Angka bulan dari `RETENSI` di `skema.ts`.
+ *
+ * Bulan dihitung menurut kalender UTC (bukan WIB; selisihnya paling banyak 7 jam di batas hari). Hari yang tidak ada di
+ * bulan tujuan dipangkas ke hari terakhir bulan itu (29 Feb + 12 bulan = 28 Feb), tidak melimpah ke bulan berikutnya;
+ * jam dalam hari dipertahankan.
+ */
+import { RETENSI } from "../skema.js";
+
+/** Kolom dokumen program yang dibaca keputusan ini (untuk `select()` pada query pelaksana). */
+export const KOLOM_RETENSI = ["jenis", "uji", "status", "berakhir", "rekamanDiturunkan", "dataDihapus"] as const;
+
+export interface MasukanRetensi {
+  /** Isi dokumen program (boleh longgar atau rusak; tidak pernah melempar galat). */
+  program: Readonly<Record<string, unknown>> | null | undefined;
+  /** Jam sekarang dalam milidetik (disuntik; modul ini tidak membaca jam). */
+  sekarangMs: number;
+}
+
+export interface TindakanRetensi {
+  /** Butir (a): kosongkan semua `linkRekaman` dan isi `rekamanDiturunkan`. */
+  turunkanRekaman: boolean;
+  /** Butir (b): hapus data peserta menurut registri (kontrak 8.10) dan isi `dataDihapus`. */
+  hapusDataPeserta: boolean;
+  /** Hanya ada bila tidak ada tindakan sama sekali: alasan singkat (untuk log dan tes). */
+  alasan?: string;
+}
+
+/** Milidetik dari Timestamp (objek ber-`toMillis`) atau angka terhingga; selain itu null. */
+function waktuMs(v: unknown): number | null {
+  try {
+    if (typeof v === "number") return Number.isFinite(v) ? v : null;
+    if (typeof v === "object" && v !== null && typeof (v as { toMillis?: unknown }).toMillis === "function") {
+      const n: unknown = (v as { toMillis: () => unknown }).toMillis();
+      return typeof n === "number" && Number.isFinite(n) ? n : null;
+    }
+  } catch {
+    // dokumen rusak: dianggap tidak terisi
+  }
+  return null;
+}
+
+/** Penanda "terisi": bukan undefined dan bukan null (Timestamp yang ditulis server). */
+function terisi(v: unknown): boolean {
+  return v !== undefined && v !== null;
+}
+
+/**
+ * Tambahkan `bulan` bulan kalender UTC ke `ms`. Hari dalam bulan dipangkas ke hari terakhir bulan tujuan (31 Jan + 1 bulan =
+ * 28 atau 29 Feb; 29 Feb 2028 + 12 bulan = 28 Feb 2029), jam dalam hari tetap. `bulan` boleh negatif. NaN bila `ms` bukan
+ * angka terhingga, `bulan` bukan bilangan bulat, atau hasilnya di luar jangkauan `Date`.
+ */
+export function tambahMsBulan(ms: number, bulan: number): number {
+  if (!Number.isFinite(ms) || !Number.isInteger(bulan)) return Number.NaN;
+  const hasil = new Date(ms);
+  const hari = hasil.getUTCDate();
+  // Hari ke-1 dulu: pindah bulan tidak boleh melimpah (31 Jan + 1 bulan bukan 3 Mar).
+  hasil.setUTCDate(1);
+  hasil.setUTCMonth(hasil.getUTCMonth() + bulan);
+  const akhirBulan = new Date(hasil.getTime());
+  akhirBulan.setUTCMonth(akhirBulan.getUTCMonth() + 1, 0);
+  hasil.setUTCDate(Math.min(hari, akhirBulan.getUTCDate()));
+  return hasil.getTime();
+}
+
+function tidakAda(alasan: string): TindakanRetensi {
+  return { turunkanRekaman: false, hapusDataPeserta: false, alasan };
+}
+
+/**
+ * Tindakan retensi untuk satu program pada waktu `sekarangMs` (kontrak bagian 8.9). Tidak membaca jam global dan tidak pernah
+ * melempar galat, juga untuk dokumen rusak (yang rusak dianggap tidak memenuhi syarat dan mendapat `alasan`).
+ */
+export function tentukanTindakanRetensi({ program, sekarangMs }: MasukanRetensi): TindakanRetensi {
+  if (program === null || program === undefined || program.jenis !== "bimbel") return tidakAda("bukan program bimbel");
+  if (program.uji === true) return tidakAda("program uji");
+  if (program.status === "dihapus") return tidakAda("program sedang dihapus");
+  const berakhir = waktuMs(program.berakhir);
+  if (berakhir === null) return tidakAda("berakhir kosong atau tidak sah");
+  if (!Number.isFinite(sekarangMs)) return tidakAda("waktu sekarang tidak sah");
+
+  const batasRekaman = tambahMsBulan(berakhir, RETENSI.rekamanBulan);
+  const batasData = tambahMsBulan(berakhir, RETENSI.dataPesertaBulan);
+  if (!Number.isFinite(batasRekaman) || !Number.isFinite(batasData)) return tidakAda("berakhir kosong atau tidak sah");
+
+  const turunkanRekaman = sekarangMs >= batasRekaman && !terisi(program.rekamanDiturunkan);
+  const hapusDataPeserta = sekarangMs >= batasData && !terisi(program.dataDihapus);
+  if (turunkanRekaman || hapusDataPeserta) return { turunkanRekaman, hapusDataPeserta };
+  // Tidak ada yang jatuh tempo: yang tersisa belum waktunya, atau semuanya sudah dilaksanakan.
+  return tidakAda(sekarangMs < batasData ? "belum waktunya" : "sudah dilaksanakan");
+}
