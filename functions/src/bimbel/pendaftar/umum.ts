@@ -4,9 +4,10 @@
  * Hampir semuanya MURNI (tanpa Firestore, tanpa jam) supaya cabang-cabangnya bisa diuji unit tanpa emulator:
  * rencana satu keputusan, pembagian kelas seimbang, susunan dan pembersihan slot, himpunan mapel staf, peringatan
  * penempatan, dan kolam kerja berbatas. Hanya `refPendaftar`, `refKeanggotaan`, dan `koleksiSlot` yang menyentuh Firestore
- * (cuma menyusun referensi).
+ * (cuma menyusun referensi). `petakanTransaksiTertutup` juga dipakai `simpan` dan `buatPertemuan`.
  */
 import { type CollectionReference, type DocumentData, type DocumentReference, type Firestore } from "firebase-admin/firestore";
+import { HttpsError } from "firebase-functions/v2/https";
 import { bebasDuplikat, idDokumen } from "../../akses.js";
 import { refProgram } from "../program/umum.js";
 import { peranValid } from "../peran.js";
@@ -139,6 +140,37 @@ export function rencanaPutusan(m: MasukanRencanaPutusan): HasilRencanaPutusan {
       cekAbsen: bimbel && peserta && !diterima,
     },
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Transaksi yang ditutup backend saat berebut kunci
+// ---------------------------------------------------------------------------------------------
+
+/** Pesan galat transaksi yang dibatalkan karena berebut dokumen (sama dengan yang dipetakan `bungkusTransaksi`). */
+export const PESAN_SIBUK = "Server sedang sibuk. Coba lagi.";
+
+/**
+ * Transaksi yang ditutup backend di tengah jalan saat berebut kunci: emulator Firestore membalas INVALID_ARGUMENT "Transaction
+ * is invalid or closed" pada pembacaan berikutnya, dan SDK tidak mengulangnya (hanya ABORTED yang diulang). Itu kegagalan
+ * berebut dokumen yang sama dengan transaksi yang dibatalkan, bukan galat tak terduga.
+ */
+export function transaksiTertutup(galat: unknown): boolean {
+  if (typeof galat !== "object" || galat === null) return false;
+  const { code, message } = galat as { code?: unknown; message?: unknown };
+  return (code === 3 || code === "invalid-argument") && typeof message === "string" && /transaction is invalid or closed/i.test(message);
+}
+
+/**
+ * Jalankan `kerja` (satu `runTransaction`); transaksi yang ditutup backend dilaporkan sebagai `aborted`
+ * ("Server sedang sibuk. Coba lagi.") seperti transaksi yang dibatalkan. Galat lain dan hasilnya diteruskan apa adanya.
+ */
+export async function petakanTransaksiTertutup<T>(kerja: () => Promise<T>): Promise<T> {
+  try {
+    return await kerja();
+  } catch (galat) {
+    if (transaksiTertutup(galat)) throw new HttpsError("aborted", PESAN_SIBUK);
+    throw galat;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

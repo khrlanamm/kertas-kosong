@@ -6,7 +6,7 @@ import { rencanaPertemuan, type Struktur } from "../struktur.js";
 import { MS_HARI, susunPerubahanSalinan } from "./bawaan.js";
 import { periksaItemJadwal } from "./jadwalPembantu.js";
 import { periksaProgram, petakanWaktuProgram } from "./periksaProgram.js";
-import { sinkronkanPertemuan, strukturProgram } from "./sinkron.js";
+import { bersihkanProgramSetengahJadi, sinkronkanPertemuan, strukturProgram } from "./sinkron.js";
 import { muatProgram, ms } from "./umum.js";
 
 /**
@@ -97,7 +97,8 @@ export async function salin(req: CallableRequest): Promise<unknown> {
       // penanda dipasang terakhir supaya program setengah jadi tidak pernah tampak lengkap
       await ref.update({ pertemuanDibuat: true, diperbarui: FieldValue.serverTimestamp(), diperbaruiOleh: uid });
     } catch (galatSalin) {
-      await db.recursiveDelete(ref).catch(() => undefined);
+      // Kegagalan membersihkan tidak menutupi galat asli, tetapi dicatat (tanpa data pribadi) supaya sisanya bisa dihapus.
+      await bersihkanProgramSetengahJadi(db, ref);
       throw galatSalin;
     }
   }

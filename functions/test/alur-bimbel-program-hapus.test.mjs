@@ -23,6 +23,10 @@ import { after, before, describe, test } from "node:test";
 import { PROYEK, fixtureSah, galatDari, siapkanAlur } from "./bantu-alur-bimbel.mjs";
 
 const S = await import("../lib/bimbel/skema.js");
+const K = await import("../lib/bimbel/kaskade.js");
+
+// Pesan diperluas (amandemen draf kosong): menyebut tiga jalur yang layak. Awalannya tetap kalimat lama.
+const PESAN_BELUM_LAYAK = "Program ini belum bisa dihapus. Yang bisa dihapus: program uji, draf tanpa pendaftar, atau program selesai yang datanya sudah dihapus.";
 
 const NAMA_BUCKET = process.env.BUCKET_UJI ?? `${PROYEK}.appspot.com`;
 const sekarang = () => Timestamp.now();
@@ -421,11 +425,11 @@ describe("hapusProgram: penolakan tidak menyentuh apa pun", () => {
     assert.equal(sebelum.program.status, "terbit");
   });
 
-  test("program bukan uji yang masih terbit, draf, atau selesai tanpa dataDihapus ditolak", async () => {
+  test("program bukan uji yang masih terbit, atau draf dan selesai yang berisi (pendaftar dan keanggotaan, tanpa dataDihapus), ditolak", async () => {
     for (const [status, dataDihapus] of [["terbit", false], ["draf", false], ["selesai", false], ["terbit", true], ["draf", true]]) {
       const s = await semaiProgram(idProgram(), { uji: false, status, dataDihapus });
       const sebelum = await potret(s);
-      await harapGalat(hapus(admin, { programId: s.pid, konfirmasi: s.judul }), "failed-precondition", "Program ini belum bisa dihapus.");
+      await harapGalat(hapus(admin, { programId: s.pid, konfirmasi: s.judul }), "failed-precondition", PESAN_BELUM_LAYAK);
       assert.deepEqual(await potret(s), sebelum, `${status} dataDihapus=${dataDihapus}`);
     }
   });
@@ -609,7 +613,7 @@ describe("hapusProgram: melanjutkan dari status dihapus", () => {
 
   test("program bukan uji berstatus dihapus TANPA dataDihapus tidak layak (keadaan rusak tidak dilanjutkan)", async () => {
     const s = await semaiProgram(idProgram(), { uji: false, status: "dihapus", dataDihapus: false });
-    await harapGalat(hapus(admin, { programId: s.pid, konfirmasi: s.judul }), "failed-precondition", "Program ini belum bisa dihapus.");
+    await harapGalat(hapus(admin, { programId: s.pid, konfirmasi: s.judul }), "failed-precondition", PESAN_BELUM_LAYAK);
     assert.equal(await ada(`program/${s.pid}`), true);
   });
 
@@ -626,6 +630,200 @@ describe("hapusProgram: melanjutkan dari status dihapus", () => {
     const s = await semaiProgram(idProgram(), { status: "dihapus" });
     await harapGalat(hapus(admin, { programId: s.pid, konfirmasi: "salah" }), "invalid-argument", "Ketik judul program dengan benar untuk menghapus.");
     assert.equal((await data(`program/${s.pid}`)).status, "dihapus");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// (c2) hapusProgram: draf non-uji yang masih kosong (tinjauan independen, temuan 8) dan penulis yang terlambat (temuan 3)
+
+/**
+ * Program draf bukan uji TANPA pendaftar dan keanggotaan, berisi struktur (slot, pertemuan, rahasia, meet, materi) dan satu berkas
+ * materi di Storage. `ubah` menimpa kolom program (mis. penghitung atau status).
+ */
+async function semaiDraf(pid, ubah = {}) {
+  const judul = `Draf ${pid}`;
+  const dasar = fixtureSah("program", "bimbel lengkap 7 mapel 2 kelas 3 fase").data;
+  await alur.seed(async (db) => {
+    const tulis = (jalur, nilai) => setDoc(doc(db, jalur), nilai);
+    await tulis(`program/${pid}`, { ...dasar, judul, status: "draf", uji: false, pertemuanDibuat: true, jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0, ...ubah });
+    await tulis(`program/${pid}/slot/A_pu`, { kelas: "A", mapel: "pu", tentor: [], tentorUid: [], fasilitator: [], fasilitatorUid: [], diperbarui: sekarang() });
+    await tulis(`program/${pid}/pertemuan/A_pu_1`, { kelas: "A", mapel: "pu", fase: 1, judul: "A pu 1", mulai: null, selesai: null, linkRekaman: "", catatan: "", absenDibuka: false, absenSampai: null, bukaKe: 0, dibuat: sekarang(), diperbarui: sekarang(), diperbaruiOleh: null });
+    await tulis(`program/${pid}/pertemuan/A_pu_1/rahasia/kunci`, { kunci: "a".repeat(64), bukaKe: 0, periodeDetik: 60, dibuat: sekarang() });
+    await tulis(`program/${pid}/meet/A_pu_1`, { tautan: "https://meet.google.com/abc-defg-hij", diperbarui: sekarang(), diperbaruiOleh: "uid-admin-1" });
+    await tulis(`program/${pid}/materi/A_pu_1_1`, { pertemuanId: "A_pu_1", jenis: "catatan", judul: "Catatan", teks: "isi", penulisUid: "uid-tentor-lama", dibuat: sekarang(), diperbarui: sekarang() });
+  });
+  await unggah(`materi/${pid}/A_pu_1/A_pu_1_1.pdf`, "pdf", "application/pdf");
+  return { pid, judul };
+}
+const potretDraf = async (s) => ({ program: await data(`program/${s.pid}`), jalur: await semuaJalur(dbAdmin.doc(`program/${s.pid}`)), materi: await berkas(`materi/${s.pid}/`) });
+const dokPendaftarDraf = (pid, uid, status = "ditolak") => ({ uid, programId: pid, jenis: "bimbel", peran: "peserta", status, kelas: null, data: { nama: "Contoh" }, dibuat: sekarang() });
+
+describe("hapusProgram: draf non-uji yang masih kosong (hasil salin yang keliru)", () => {
+  test("draf tanpa penghitung, pendaftar, dan keanggotaan terhapus bersih: dokumen, struktur, materi, dan berkas Storage", async () => {
+    const s = await semaiDraf(idProgram());
+    const sebelum = await potretDraf(s);
+    assert.ok(sebelum.jalur.length >= 5, "ada struktur yang harus ikut terhapus");
+    assert.deepEqual(sebelum.materi, [`materi/${s.pid}/A_pu_1/A_pu_1_1.pdf`]);
+    const hasil = await hapus(admin, { programId: s.pid, konfirmasi: s.judul });
+    assert.deepEqual(S.periksaKeluaran("hapusProgram", hasil), []);
+    assert.deepEqual(hasil, { dihapus: true, dilepas: [], anggota: [] });
+    assert.equal(await ada(`program/${s.pid}`), false);
+    assert.deepEqual(await semuaJalur(dbAdmin.doc(`program/${s.pid}`)), []);
+    assert.deepEqual(await berkas(`materi/${s.pid}/`), []);
+  });
+
+  test("draf yang hanya dokumen program (tanpa struktur) juga terhapus; penghitung yang hilang dibaca nol", async () => {
+    const pid = idProgram();
+    await alur.seed((db) => setDoc(doc(db, `program/${pid}`), { jenis: "bimbel", judul: "Hanya dokumen", status: "draf", dibuat: sekarang(), diperbarui: sekarang() }));
+    const hasil = await hapus(admin, { programId: pid, konfirmasi: "Hanya dokumen" });
+    assert.equal(hasil.dihapus, true);
+    assert.equal(await ada(`program/${pid}`), false);
+  });
+
+  test("konfirmasi judul tetap wajib dan diperiksa lebih dulu; draf utuh bila salah", async () => {
+    const s = await semaiDraf(idProgram());
+    const sebelum = await potretDraf(s);
+    await harapGalat(hapus(admin, { programId: s.pid, konfirmasi: "salah" }), "invalid-argument", "Ketik judul program dengan benar untuk menghapus.");
+    assert.deepEqual(await potretDraf(s), sebelum);
+  });
+
+  for (const penghitung of ["jumlahPendaftar", "jumlahTentor", "jumlahFasilitator"]) {
+    test(`draf dengan ${penghitung} > 0 ditolak walau tanpa dokumen pendaftar; setelah penghitung 0 boleh`, async () => {
+      const s = await semaiDraf(idProgram(), { [penghitung]: 2 });
+      const sebelum = await potretDraf(s);
+      await harapGalat(hapus(admin, { programId: s.pid, konfirmasi: s.judul }), "failed-precondition", PESAN_BELUM_LAYAK);
+      assert.deepEqual(await potretDraf(s), sebelum, "tidak ada yang tersentuh, status tetap draf");
+      assert.equal(sebelum.program.status, "draf");
+      await alur.seed((db) => setDoc(doc(db, `program/${s.pid}`), { [penghitung]: 0 }, { merge: true }));
+      assert.equal((await hapus(admin, { programId: s.pid, konfirmasi: s.judul })).dihapus, true);
+      assert.equal(await ada(`program/${s.pid}`), false);
+    });
+  }
+
+  test("draf dengan dokumen pendaftar ditolak walau semua penghitung 0 (mis. hanya pendaftar yang ditolak)", async () => {
+    const s = await semaiDraf(idProgram());
+    await alur.seed((db) => setDoc(doc(db, `program/${s.pid}/pendaftar/ditolak-1`), dokPendaftarDraf(s.pid, "ditolak-1")));
+    const sebelum = await potretDraf(s);
+    await harapGalat(hapus(admin, { programId: s.pid, konfirmasi: s.judul }), "failed-precondition", PESAN_BELUM_LAYAK);
+    assert.deepEqual(await potretDraf(s), sebelum);
+    await dbAdmin.doc(`program/${s.pid}/pendaftar/ditolak-1`).delete();
+    assert.equal((await hapus(admin, { programId: s.pid, konfirmasi: s.judul })).dihapus, true);
+  });
+
+  test("draf dengan keanggotaan ber-programId program ini ditolak; keanggotaan program lain tidak menghalangi dan tidak tersentuh", async () => {
+    const s = await semaiDraf(idProgram());
+    const lain = await semaiDraf(idProgram());
+    const anggota = (uid, programId) => ({ uid, programId, peran: "peserta", status: "menunggu", kelas: null, mapel: [], nama: "Contoh", dibuat: sekarang(), diperbarui: sekarang() });
+    await alur.seed(async (db) => {
+      await setDoc(doc(db, `keanggotaan/anggota-${s.pid}`), anggota(`anggota-${s.pid}`, s.pid));
+      await setDoc(doc(db, `keanggotaan/anggota-${lain.pid}`), anggota(`anggota-${lain.pid}`, lain.pid));
+    });
+    await harapGalat(hapus(admin, { programId: s.pid, konfirmasi: s.judul }), "failed-precondition", PESAN_BELUM_LAYAK);
+    assert.equal(await ada(`program/${s.pid}`), true);
+    assert.equal(await ada(`keanggotaan/anggota-${s.pid}`), true, "tidak ada yang terhapus");
+    // keanggotaan milik program lain saja: program ini kosong
+    await dbAdmin.doc(`keanggotaan/anggota-${s.pid}`).delete();
+    const hasil = await hapus(admin, { programId: s.pid, konfirmasi: s.judul });
+    assert.deepEqual(hasil.anggota, []);
+    assert.equal(await ada(`keanggotaan/anggota-${lain.pid}`), true, "keanggotaan program lain utuh");
+    assert.equal(await ada(`program/${lain.pid}`), true);
+  });
+
+  test("terbit atau selesai (bukan uji, tanpa dataDihapus) tetap ditolak walau kosong", async () => {
+    for (const status of ["terbit", "selesai"]) {
+      const s = await semaiDraf(idProgram(), { status });
+      const sebelum = await potretDraf(s);
+      await harapGalat(hapus(admin, { programId: s.pid, konfirmasi: s.judul }), "failed-precondition", PESAN_BELUM_LAYAK);
+      assert.deepEqual(await potretDraf(s), sebelum, status);
+    }
+  });
+
+  test("draf kosong berstatus dihapus (penghapusan yang terputus) dilanjutkan; yang berisi pendaftar tidak", async () => {
+    const terputus = await semaiDraf(idProgram(), { status: "dihapus" });
+    await dbAdmin.recursiveDelete(dbAdmin.doc(`program/${terputus.pid}/pertemuan/A_pu_1`)); // sisa setengah jalan
+    const hasil = await hapus(admin, { programId: terputus.pid, konfirmasi: terputus.judul });
+    assert.equal(hasil.dihapus, true);
+    assert.equal(await ada(`program/${terputus.pid}`), false);
+    assert.deepEqual(await semuaJalur(dbAdmin.doc(`program/${terputus.pid}`)), []);
+
+    const berisi = await semaiDraf(idProgram(), { status: "dihapus" });
+    await alur.seed((db) => setDoc(doc(db, `program/${berisi.pid}/pendaftar/p1`), dokPendaftarDraf(berisi.pid, "p1", "diterima")));
+    await harapGalat(hapus(admin, { programId: berisi.pid, konfirmasi: berisi.judul }), "failed-precondition", PESAN_BELUM_LAYAK);
+    assert.equal(await ada(`program/${berisi.pid}`), true);
+  });
+
+  test("pratinjauHapus program draf kosong mengembalikan hitungan seperti biasa (materi dihitung, lainnya nol)", async () => {
+    const s = await semaiDraf(idProgram());
+    const r = await pratinjau(admin, s.pid);
+    assert.deepEqual(S.periksaKeluaran("kelolaProgram", r, "pratinjauHapus"), []);
+    assert.deepEqual(r, { hitungan: { pendaftar: 0, keanggotaan: 0, foto: 0, materi: 1, absen: 0 }, tryout: [], jumlahBankSoal: 0 });
+  });
+
+  test("pendaftar yang masuk sesudah pemeriksaan awal tetapi sebelum penandaan menggagalkan penghapusan (diperiksa ulang di dalam transaksi)", async () => {
+    const s = await semaiDraf(idProgram());
+    let disisipkan = false;
+    // Kait: tepat sebelum transaksi pertama (penandaan `dihapus`), satu pendaftar muncul.
+    const db = new Proxy(dbAdmin, {
+      get(sasaran, nama) {
+        if (nama === "runTransaction") {
+          return async (...argumen) => {
+            if (!disisipkan) {
+              disisipkan = true;
+              // Admin SDK: waktu sebagai Date (Timestamp milik Web SDK tidak diterima)
+              await dbAdmin.doc(`program/${s.pid}/pendaftar/telat-1`).set({ ...dokPendaftarDraf(s.pid, "telat-1", "menunggu"), dibuat: new Date() });
+            }
+            return sasaran.runTransaction(...argumen);
+          };
+        }
+        const nilai = sasaran[nama];
+        return typeof nilai === "function" ? nilai.bind(sasaran) : nilai;
+      },
+    });
+    await assert.rejects(
+      K.hapusProgramLengkap(db, bucket, { programId: s.pid, konfirmasi: s.judul, hapusUjianIds: [], olehUid: "uid-admin-uji" }),
+      (e) => e.code === "failed-precondition" && e.message === PESAN_BELUM_LAYAK,
+    );
+    assert.equal(disisipkan, true);
+    assert.equal((await data(`program/${s.pid}`)).status, "draf", "tidak ditandai dihapus");
+    assert.equal(await ada(`program/${s.pid}/pendaftar/telat-1`), true);
+    assert.deepEqual(await berkas(`materi/${s.pid}/`), [`materi/${s.pid}/A_pu_1/A_pu_1_1.pdf`], "Storage tidak tersentuh");
+  });
+});
+
+describe("hapusProgram: penulis keanggotaan yang terlambat", () => {
+  test("keanggotaan yang ditulis sesudah sapuan pertama tetapi sebelum pohon dihapus ikut disapu dan dilaporkan (satu sapuan lagi)", async () => {
+    const s = await semaiProgram(idProgram());
+    const telat = `telat-${s.pid}`;
+    let disisipkan = false;
+    // Kait: batch yang melepas tryout berjalan SESUDAH sapuan keanggotaan pertama dan SEBELUM `hapusPohon`; di situ penulis terlambat muncul.
+    const db = new Proxy(dbAdmin, {
+      get(sasaran, nama) {
+        if (nama === "batch") {
+          return () => {
+            const batch = sasaran.batch();
+            const asli = batch.commit.bind(batch);
+            batch.commit = async () => {
+              if (!disisipkan) {
+                disisipkan = true;
+                // Admin SDK: waktu sebagai Date (Timestamp milik Web SDK tidak diterima)
+                await dbAdmin.doc(`keanggotaan/${telat}`).set({ uid: telat, programId: s.pid, peran: "peserta", status: "menunggu", kelas: null, mapel: [], nama: "Terlambat", dibuat: new Date(), diperbarui: new Date() });
+              }
+              return asli();
+            };
+            return batch;
+          };
+        }
+        const nilai = sasaran[nama];
+        return typeof nilai === "function" ? nilai.bind(sasaran) : nilai;
+      },
+    });
+    const hasil = await K.hapusProgramLengkap(db, bucket, { programId: s.pid, konfirmasi: s.judul, hapusUjianIds: [], olehUid: "uid-admin-uji" });
+    assert.equal(disisipkan, true, "kait terpicu (ada tryout yang dilepas)");
+    assert.equal(await ada(`keanggotaan/${telat}`), false, "penulis terlambat tidak meninggalkan keanggotaan yatim");
+    assert.deepEqual(hasil.anggota, [s.uidA, s.uidB, s.uidT, telat].sort());
+    assert.deepEqual(S.periksaKeluaran("hapusProgram", hasil), []);
+    assert.equal(await ada(`program/${s.pid}`), false);
+    assert.equal(await ada(`keanggotaan/${s.uidLain}`), true, "program lain utuh");
   });
 });
 

@@ -9,7 +9,7 @@
  * Butir `peringatan` berisi gabungan gerbang `bukaPendaftaran` dan `mulaiKelas`, tidak pernah memblokir.
  */
 
-import { periksaStrukturPerBagian } from "./struktur.js";
+import { periksaStrukturPerBagian, rencanaPertemuan, type Struktur } from "./struktur.js";
 import {
   BATAS,
   POIN_BAWAAN,
@@ -155,8 +155,24 @@ export function gerbangTerbit(m: MasukanKesiapan): ButirKesiapan[] {
     }
   }
 
-  if (!p.pertemuanDibuat) hasil.push(butir("pertemuanBelumDibuat", "Pertemuan belum dibuat dari struktur program.", "struktur"));
+  if (!p.pertemuanDibuat) {
+    hasil.push(butir("pertemuanBelumDibuat", "Pertemuan belum dibuat dari struktur program.", "struktur"));
+  } else if (data !== null && !dokumenMenutupiRencana(data, m)) {
+    // Penanda `pertemuanDibuat` hanya berarti "pernah dibuat": struktur yang bertambah sesudahnya (atau dokumen yang hilang) tidak
+    // mengubahnya, jadi kesesuaian slot dan pertemuan dengan struktur sekarang dinilai di sini.
+    hasil.push(butir("pertemuanTidakSinkron", "Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.", "struktur"));
+  }
   return hasil;
+}
+
+/**
+ * Setiap pertemuan dalam rencana struktur punya dokumen pertemuan, dan slot-nya punya dokumen slot. Dokumen yang berlebih
+ * (yatim, mis. kelas yang dibuang tetapi sudah berdata) tidak dihitung.
+ */
+function dokumenMenutupiRencana(struktur: Struktur, m: MasukanKesiapan): boolean {
+  const pertemuanAda = new Set(m.pertemuan.map((x) => x.id));
+  const slotAda = new Set(m.slot.map((x) => x.id));
+  return rencanaPertemuan(struktur).every((r) => pertemuanAda.has(r.id) && slotAda.has(r.slotId));
 }
 
 /** Gerbang `bukaPendaftaran`: peringatan sebelum pendaftaran dibuka. */

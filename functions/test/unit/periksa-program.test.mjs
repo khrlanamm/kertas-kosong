@@ -822,6 +822,27 @@ describe("periksaProgram: transisi status", () => {
       assert.equal(PESAN_BELUM_LEWAT_FASE, "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.");
     });
 
+    test("syarat fase terakhir memakai fase TERSIMPAN: mengubah fase di panggilan yang sama tidak melewatinya", () => {
+      const lama = dariTerbit(); // fase terakhir tersimpan selesai 2027-04-11, jauh di depan SEKARANG (2026-11-23)
+      const k = { konfirmasi: lama.judul };
+      // Fase baru sudah lewat; berakhir lama (2027-04-26) tetap sah untuk fase yang lebih awal, jadi satu-satunya penghalang
+      // adalah syarat selesai, dan syarat itu menilai fase yang sudah tersimpan.
+      const faseLampau = [faseNomor(1, "2026-01-01", "2026-01-07")];
+      harusGagal(periksa(lama, { status: "selesai", fase: faseLampau }, k), PESAN_BELUM_LEWAT_FASE, "failed-precondition");
+      // Fase diperpendek lebih dulu (panggilan terpisah); sesudah tersimpan, selesai boleh.
+      harusOk(periksa({ ...lama, fase: faseLampau }, { status: "selesai" }, k));
+    });
+
+    test("fase tersimpan yang sudah lewat tidak dihalangi fase lain di panggilan yang sama; uji tetap bebas", () => {
+      const lama = dariTerbit({ fase: [faseNomor(1, "2026-01-01", "2026-01-07")], berakhir: stempel("2026-02-01T00:00:00Z") });
+      const k = { konfirmasi: lama.judul };
+      harusOk(periksa(lama, { status: "selesai" }, k));
+      const faseDepan = [faseNomor(1, "2027-03-01", "2027-03-07")];
+      harusOk(periksa(lama, { status: "selesai", fase: faseDepan, berakhir: BATAS_BERAKHIR }, k));
+      const uji = dariTerbit({ uji: true });
+      harusOk(periksa(uji, { status: "selesai", fase: [faseNomor(1, "2027-06-01", "2027-06-07")], berakhir: Date.parse("2027-07-30T00:00:00Z") }, { konfirmasi: uji.judul }));
+    });
+
     test("program uji bebas dari syarat tanggal tetapi tetap butuh konfirmasi", () => {
       const lama = dariTerbit({ uji: true });
       harusOk(periksa(lama, { status: "selesai" }, { konfirmasi: lama.judul }));

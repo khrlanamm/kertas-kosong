@@ -678,3 +678,158 @@ describe("bangunMasukanKesiapan dengan hitungKesiapan", () => {
     assert.ok(kode(kelebihan.blokir).includes("kelasTidakSah"));
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// Perbaikan-B (tinjauan independen): gerbang terbit memeriksa kesesuaian dokumen, struktur yang hilang, pembacaan bentrok
+// yang gagal tidak menggagalkan jadwal yang sudah tersimpan, dan pembersihan salinan setengah jadi dicatat.
+// Fungsi baru diakses lewat namespace supaya satu fungsi yang belum ada hanya menggagalkan tesnya sendiri.
+// ---------------------------------------------------------------------------------------------
+
+const Sinkron = await import("../../lib/bimbel/program/sinkron.js");
+const Jadwal = await import("../../lib/bimbel/program/jadwalPembantu.js");
+
+describe("bangunMasukanKesiapan dengan hitungKesiapan: dokumen harus menutupi rencana struktur (pertemuanTidakSinkron)", () => {
+  const kode = (daftar) => daftar.map((b) => b.kode);
+  const hitung = (program, d) => hitungKesiapan(bangunMasukanKesiapan(program, d.slotDocs, d.pertemuanDocs, d.idMeet, []));
+
+  test("kelas ditambah sesudah pertemuan dibuat: blokir sampai dokumen kelas baru ada", () => {
+    const program = fixtureProgram(PROGRAM_LENGKAP);
+    const d = dokumenLengkap(program);
+    const dengan = { ...program, kelas: ["A", "B", "C"] };
+    const h = hitung(dengan, d);
+    assert.deepEqual(kode(h.blokir), ["pertemuanTidakSinkron"]);
+    assert.equal(h.blokir[0].pesan, "Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.");
+    assert.equal(h.blokir[0].langkah, "struktur");
+    assert.equal(h.tahap, "terbit");
+    assert.deepEqual(periksaKeluaran("kelolaProgram", h, "kesiapan"), []);
+    // sesudah sinkron (dokumen untuk kelas C dibuat dari rencana) bersih lagi
+    assert.deepEqual(kode(hitung(dengan, dokumenLengkap(dengan)).blokir), []);
+  });
+
+  test("fase ditambah sesudah pertemuan dibuat: blokir; pertemuan fase lama tidak cukup", () => {
+    const program = fixtureProgram(PROGRAM_LENGKAP);
+    const d = dokumenLengkap(program);
+    const fase4 = { no: 4, nama: "Fase 4", mulai: "2027-04-12", selesai: "2027-04-18" };
+    const dengan = { ...program, fase: [...program.fase, fase4], berakhir: stempel("2027-05-30T00:00:00Z") };
+    assert.deepEqual(kode(hitung(dengan, d).blokir), ["pertemuanTidakSinkron"]);
+    assert.deepEqual(kode(hitung(dengan, dokumenLengkap(dengan)).blokir), []);
+  });
+
+  test("slot yang hilang walau semua pertemuan ada diblokir; slot berstaf yang yatim tidak", () => {
+    const program = fixtureProgram(PROGRAM_LENGKAP);
+    const d = dokumenLengkap(program);
+    const tanpaSlot = { ...d, slotDocs: d.slotDocs.filter((s) => s.id !== "A_pk") };
+    assert.deepEqual(kode(hitung(program, tanpaSlot).blokir), ["pertemuanTidakSinkron"]);
+    const yatim = { ...d, slotDocs: [...d.slotDocs, { id: "C_pu", data: { tentorUid: ["t"], fasilitatorUid: [] } }] };
+    assert.deepEqual(kode(hitung(program, yatim).blokir), []);
+  });
+});
+
+describe("dimensiHilang (kelas dan mapel yang ada di struktur lama tetapi tidak di yang baru)", () => {
+  const mapel = (...ids) => ids.map((id) => ({ id, nama: `Mapel ${id}`, singkatan: id.toUpperCase() }));
+
+  test("yang hilang dilaporkan menurut urutan struktur lama; penambahan dan urutan baru tidak dihitung", () => {
+    const lama = { kelas: ["A", "B", "C"], mapel: mapel("pu", "pk", "pm") };
+    assert.deepEqual(Sinkron.dimensiHilang(lama, { kelas: ["C", "A"], mapel: mapel("pm", "pu", "lbi") }), { kelas: ["B"], mapel: ["pk"] });
+    assert.deepEqual(Sinkron.dimensiHilang(lama, { kelas: ["A", "B", "C", "D"], mapel: mapel("pu", "pk", "pm", "bi") }), { kelas: [], mapel: [] });
+    assert.deepEqual(Sinkron.dimensiHilang(lama, { kelas: [], mapel: [] }), { kelas: ["A", "B", "C"], mapel: ["pu", "pk", "pm"] });
+  });
+
+  test("kolom yang hilang atau rusak dibaca kosong, tidak melempar galat", () => {
+    assert.deepEqual(Sinkron.dimensiHilang({}, { kelas: ["A"] }), { kelas: [], mapel: [] });
+    assert.deepEqual(Sinkron.dimensiHilang({ kelas: "A", mapel: 5 }, {}), { kelas: [], mapel: [] });
+    assert.deepEqual(Sinkron.dimensiHilang({ kelas: ["A", 7, null, "", "B"], mapel: [null, "pu", { id: 3 }, { id: "" }, { id: "pk" }] }, {}), { kelas: ["A", "B"], mapel: ["pk"] });
+    // struktur baru yang rusak membuat semuanya tampak hilang (pemeriksa struktur sudah menolaknya lebih dulu)
+    assert.deepEqual(Sinkron.dimensiHilang({ kelas: ["A"], mapel: mapel("pu") }, { kelas: "A", mapel: null }), { kelas: ["A"], mapel: ["pu"] });
+  });
+
+  test("tidak mengubah masukan", () => {
+    const lama = Object.freeze({ kelas: Object.freeze(["A", "B"]), mapel: Object.freeze(mapel("pu")) });
+    const baru = Object.freeze({ kelas: Object.freeze(["A"]), mapel: Object.freeze(mapel("pu")) });
+    assert.deepEqual(Sinkron.dimensiHilang(lama, baru), { kelas: ["B"], mapel: [] });
+  });
+});
+
+describe("peringatanBentrokAman: pembacaan peringatan yang gagal tidak menggagalkan jadwal yang sudah tersimpan", () => {
+  const dbGagal = (galat) => ({
+    collection: () => ({ doc: () => ({ collection: () => ({ get: () => Promise.reject(galat) }) }) }),
+  });
+  const dbSehat = (pertemuan, slot) => ({
+    collection: () => ({
+      doc: () => ({
+        collection: (nama) => ({
+          get: async () => ({ docs: (nama === "pertemuan" ? pertemuan : slot).map(({ id, data }) => ({ id, data: () => data })) }),
+        }),
+      }),
+    }),
+  });
+
+  test("galat baca: daftar kosong, tidak melempar, dicatat tanpa data pribadi (hanya id program, kode, dan pesan)", async () => {
+    const catatan = [];
+    const galat = Object.assign(new Error("Layanan tidak tersedia"), { code: 14 });
+    const hasil = await Jadwal.peringatanBentrokAman(dbGagal(galat), "prog-1", (pesan, data) => catatan.push({ pesan, data }));
+    assert.deepEqual(hasil, []);
+    assert.equal(catatan.length, 1);
+    assert.match(catatan[0].pesan, /peringatan bentrok/);
+    assert.deepEqual(catatan[0].data, { programId: "prog-1", kode: 14, pesan: "Layanan tidak tersedia" });
+  });
+
+  test("galat yang bukan Error (teks atau objek polos) tetap tidak melempar", async () => {
+    const catatan = [];
+    assert.deepEqual(await Jadwal.peringatanBentrokAman(dbGagal("mati"), "prog-1", (p, d) => catatan.push(d)), []);
+    assert.deepEqual(await Jadwal.peringatanBentrokAman(dbGagal({ code: "unavailable" }), "prog-1", (p, d) => catatan.push(d)), []);
+    assert.equal(catatan.length, 2);
+    assert.equal(catatan[0].pesan, "mati");
+    assert.equal(catatan[1].kode, "unavailable");
+  });
+
+  test("baca berhasil: hasilnya sama dengan hitungPeringatanBentrok dan tidak ada catatan", async () => {
+    const T = Date.UTC(2027, 2, 1, 2, 0, 0);
+    const pertemuan = ["A_pu_1", "A_pk_1"].map((id) => ({
+      id,
+      data: { kelas: "A", mapel: id.split("_")[1], mulai: stempel(new Date(T).toISOString()), selesai: stempel(new Date(T + 2 * JAM).toISOString()) },
+    }));
+    const catatan = [];
+    const db = dbSehat(pertemuan, []);
+    const hasil = await Jadwal.peringatanBentrokAman(db, "prog-1", (p, d) => catatan.push(d));
+    assert.deepEqual(hasil, await Jadwal.hitungPeringatanBentrok(db, "prog-1"));
+    assert.deepEqual(hasil, [{ jenis: "kelas", ids: ["A_pk_1", "A_pu_1"] }]);
+    assert.deepEqual(catatan, []);
+  });
+});
+
+describe("bersihkanProgramSetengahJadi: kegagalan pembersihan tidak menutupi galat asli dan tidak diam", () => {
+  const ref = { id: "prog-salin-1", path: "program/prog-salin-1" };
+
+  test("pembersihan berhasil: pohon program dihapus dan tidak ada catatan", async () => {
+    const dihapus = [];
+    const catatan = [];
+    await Sinkron.bersihkanProgramSetengahJadi({ recursiveDelete: async (r) => void dihapus.push(r) }, ref, (p, d) => catatan.push(d));
+    assert.deepEqual(dihapus, [ref]);
+    assert.deepEqual(catatan, []);
+  });
+
+  test("pembersihan gagal: tidak melempar, dicatat tanpa data pribadi", async () => {
+    const catatan = [];
+    const galat = Object.assign(new Error("Penghapusan ditolak"), { code: 7 });
+    await Sinkron.bersihkanProgramSetengahJadi({ recursiveDelete: async () => Promise.reject(galat) }, ref, (pesan, data) => catatan.push({ pesan, data }));
+    assert.equal(catatan.length, 1);
+    assert.match(catatan[0].pesan, /setengah jadi/);
+    assert.deepEqual(catatan[0].data, { programId: "prog-salin-1", kode: 7, pesan: "Penghapusan ditolak" });
+  });
+
+  test("galat sinkron dari recursiveDelete (bukan janji) juga tidak melempar", async () => {
+    const catatan = [];
+    await Sinkron.bersihkanProgramSetengahJadi(
+      {
+        recursiveDelete: () => {
+          throw new Error("langsung gagal");
+        },
+      },
+      ref,
+      (p, d) => catatan.push(d),
+    );
+    assert.equal(catatan.length, 1);
+    assert.equal(catatan[0].pesan, "langsung gagal");
+  });
+});

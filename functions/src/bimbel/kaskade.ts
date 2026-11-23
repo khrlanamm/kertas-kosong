@@ -12,7 +12,7 @@
 //   dokumennya sendiri (`hapusPohon`).
 // - Penulisan massal berhalaman (<= 400 per transaksi atau batch; batas Firestore 500) dan memakai query satu kolom yang
 //   terindeks otomatis (tanpa indeks komposit dan tanpa collection-group).
-import { FieldValue, type DocumentData, type DocumentReference, type Firestore } from "firebase-admin/firestore";
+import { FieldValue, type DocumentData, type DocumentReference, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi } from "../akses.js";
@@ -29,7 +29,8 @@ import {
 // ---------------------------------------------------------------------------------------------
 
 export const GALAT_KONFIRMASI = "Ketik judul program dengan benar untuk menghapus.";
-export const GALAT_BELUM_LAYAK = "Program ini belum bisa dihapus.";
+export const GALAT_BELUM_LAYAK =
+  "Program ini belum bisa dihapus. Yang bisa dihapus: program uji, draf tanpa pendaftar, atau program selesai yang datanya sudah dihapus.";
 export const GALAT_TRYOUT_ASING = "Tryout tidak terkait program ini.";
 export const GALAT_HAPUS_TERHENTI = "Penghapusan program belum selesai. Jalankan lagi untuk melanjutkan.";
 
@@ -71,14 +72,61 @@ export function awalanStorageUjian(ujianId: string): string {
   return `soal/${ujianId}/`;
 }
 
+/** Bagian dokumen program yang menentukan kelayakan hapus. */
+export interface BerkasProgramHapus {
+  uji?: unknown;
+  dataDihapus?: unknown;
+  status?: unknown;
+  jumlahPendaftar?: unknown;
+  jumlahTentor?: unknown;
+  jumlahFasilitator?: unknown;
+}
+
+/** Isi program yang butuh bacaan database: ada dokumen pendaftar, ada dokumen keanggotaan ber-`programId` program ini. */
+export interface IsiProgramHapus {
+  adaPendaftar: boolean;
+  adaKeanggotaan: boolean;
+}
+
+/** Penghitung yang hilang atau null dibaca 0; apa pun selain 0 (angka lain, teks, NaN) dianggap berisi. */
+const penghitungNol = (v: unknown): boolean => v === undefined || v === null || v === 0;
+
+const semuaPenghitungNol = (p: BerkasProgramHapus): boolean =>
+  penghitungNol(p.jumlahPendaftar) && penghitungNol(p.jumlahTentor) && penghitungNol(p.jumlahFasilitator);
+
 /**
- * Kelayakan hapus (kontrak 8.4, A-31): program `uji`, ATAU `dataDihapus` terisi dan status `selesai` atau `dihapus`.
- * Status `dihapus` tetap layak supaya panggilan ulang bisa melanjutkan kaskade yang terputus.
+ * Kelayakan hapus (kontrak 8.4, A-31 dan amandemen draf kosong): program `uji`; ATAU `dataDihapus` terisi dan status `selesai`
+ * atau `dihapus`; ATAU program yang masih KOSONG (status `draf`, mis. hasil salin yang keliru): ketiga penghitung 0 dan tidak ada
+ * dokumen pendaftar maupun keanggotaan ber-program ini. Status `dihapus` tetap layak supaya panggilan ulang bisa melanjutkan
+ * kaskade yang terputus: untuk penghapusan draf kosong, syarat "kosong" yang sama berlaku bagi status `dihapus`.
+ *
+ * `isi` hanya bisa diketahui dari database. Tanpa keterangan, program dianggap berisi (condong menolak).
  */
-export function layakDihapus(program: { uji?: unknown; dataDihapus?: unknown; status?: unknown }): boolean {
+export function layakDihapus(program: BerkasProgramHapus, isi: IsiProgramHapus = { adaPendaftar: true, adaKeanggotaan: true }): boolean {
   if (program.uji === true) return true;
   const dataDihapusTerisi = program.dataDihapus !== undefined && program.dataDihapus !== null;
-  return dataDihapusTerisi && (program.status === "selesai" || program.status === "dihapus");
+  if (dataDihapusTerisi && (program.status === "selesai" || program.status === "dihapus")) return true;
+  const drafAtauMelanjutkan = program.status === "draf" || program.status === "dihapus";
+  return drafAtauMelanjutkan && semuaPenghitungNol(program) && !isi.adaPendaftar && !isi.adaKeanggotaan;
+}
+
+/**
+ * Kelayakan program ini masih bergantung pada isi database: belum layak menurut dokumennya sendiri, berstatus `draf` atau
+ * `dihapus`, dan penghitungnya nol. Selain itu pembacaan isi tidak mengubah jawaban, jadi tidak perlu dilakukan.
+ */
+export function perluBacaIsi(program: BerkasProgramHapus): boolean {
+  return !layakDihapus(program) && (program.status === "draf" || program.status === "dihapus") && semuaPenghitungNol(program);
+}
+
+/**
+ * Baca isi program (paling banyak satu dokumen pendaftar dan satu dokumen keanggotaan, `limit(1)`): di dalam transaksi bila
+ * `tx` diberikan, selain itu bacaan biasa.
+ */
+export async function bacaIsiProgram(ref: DocumentReference<DocumentData>, tx?: Transaction): Promise<IsiProgramHapus> {
+  const pendaftar = ref.collection(KOLEKSI.pendaftar).limit(1);
+  const keanggotaan = ref.firestore.collection(KOLEKSI.keanggotaan).where("programId", "==", ref.id).limit(1);
+  const [p, a] = tx === undefined ? await Promise.all([pendaftar.get(), keanggotaan.get()]) : await Promise.all([tx.get(pendaftar), tx.get(keanggotaan)]);
+  return { adaPendaftar: !p.empty, adaKeanggotaan: !a.empty };
 }
 
 /** Konfirmasi harus SAMA PERSIS dengan judul program (tanpa pangkas spasi dan tanpa beda huruf besar-kecil). */
@@ -87,9 +135,9 @@ export function konfirmasiCocok(konfirmasi: unknown, judul: unknown): boolean {
 }
 
 /** Periksa program terhadap konfirmasi dan kelayakan. Konfirmasi lebih dulu, lalu kelayakan (urutan kontrak). */
-export function periksaProgramHapus(program: DocumentData, konfirmasi: unknown): void {
+export function periksaProgramHapus(program: DocumentData, konfirmasi: unknown, isi?: IsiProgramHapus): void {
   if (!konfirmasiCocok(konfirmasi, program.judul)) throw new HttpsError("invalid-argument", GALAT_KONFIRMASI);
-  if (!layakDihapus(program)) throw new HttpsError("failed-precondition", GALAT_BELUM_LAYAK);
+  if (!layakDihapus(program, isi)) throw new HttpsError("failed-precondition", GALAT_BELUM_LAYAK);
 }
 
 export type NasibButirBank = "hapus" | "lepas";
@@ -442,7 +490,8 @@ export interface MasukanHapusLengkap {
 
 /**
  * Tandai program `dihapus` (idempoten) di dalam transaksi yang memeriksa ulang konfirmasi dan kelayakan terhadap keadaan
- * terbaru. Program yang sudah `dihapus` tidak ditulis ulang.
+ * terbaru, termasuk isi program bagi draf yang "kosong" (pendaftar dan keanggotaan dibaca di dalam transaksi ini, jadi yang
+ * masuk sesudah pemeriksaan awal tetap menggagalkan penghapusan). Program yang sudah `dihapus` tidak ditulis ulang.
  */
 async function tandaiDihapus(db: Firestore, ref: DocumentReference<DocumentData>, m: MasukanHapusLengkap): Promise<void> {
   await bungkusTransaksi(() =>
@@ -450,7 +499,8 @@ async function tandaiDihapus(db: Firestore, ref: DocumentReference<DocumentData>
       const snap = await tx.get(ref);
       if (!snap.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
       const data = snap.data() ?? {};
-      periksaProgramHapus(data, m.konfirmasi);
+      const isi = konfirmasiCocok(m.konfirmasi, data.judul) && perluBacaIsi(data) ? await bacaIsiProgram(ref, tx) : undefined;
+      periksaProgramHapus(data, m.konfirmasi, isi);
       if (data.status !== "dihapus") {
         tx.update(ref, { status: "dihapus", diperbarui: FieldValue.serverTimestamp(), diperbaruiOleh: m.olehUid });
       }
@@ -460,10 +510,12 @@ async function tandaiDihapus(db: Firestore, ref: DocumentReference<DocumentData>
 
 /**
  * Hapus program beserta isinya (kontrak 8.4), berurutan:
- * (0) periksa konfirmasi, kelayakan, dan `hapusUjianIds` TANPA mengubah apa pun;
+ * (0) periksa konfirmasi, kelayakan (termasuk isi bagi draf kosong), dan `hapusUjianIds` TANPA mengubah apa pun;
  * (1) tandai `dihapus`; (2) Storage `foto/{pid}/` dan `materi/{pid}/`; (3) `keanggotaan` ber-`programId` ini;
  * (4) tryout: yang di `hapusUjianIds` dihapus, sisanya dilepas; (5) `bank_soal`: draf dan perlu_revisi dihapus, sisanya dilepas;
- * (6) seluruh subpohon dokumen program, lalu dokumen program (rahasia dan coba di bawah pertemuan ikut).
+ * (6) SATU sapuan `keanggotaan` lagi untuk penulis yang terlambat (keanggotaan ada di luar subpohon program, jadi tidak ikut
+ * terhapus oleh langkah berikutnya); (7) seluruh subpohon dokumen program, lalu dokumen program (rahasia dan coba di bawah
+ * pertemuan ikut).
  * Program yang tidak ada: `not-found` ("Program tidak ditemukan."): dokumen program dihapus paling akhir, jadi bila sudah tidak
  * ada maka seluruh isinya sudah terhapus. Tidak menghapus akun Auth.
  */
@@ -473,7 +525,8 @@ export async function hapusProgramLengkap(
   m: MasukanHapusLengkap,
 ): Promise<KeluaranHapusProgram> {
   const { ref, data } = await muatProgram(db, m.programId);
-  periksaProgramHapus(data, m.konfirmasi);
+  const isi = konfirmasiCocok(m.konfirmasi, data.judul) && perluBacaIsi(data) ? await bacaIsiProgram(ref) : undefined;
+  periksaProgramHapus(data, m.konfirmasi, isi);
   await periksaUjianTerkait(db, m.programId, m.hapusUjianIds, { izinkanHilang: data.status === "dihapus" });
 
   await tandaiDihapus(db, ref, m);
@@ -482,7 +535,10 @@ export async function hapusProgramLengkap(
   const anggota = await hapusKeanggotaanProgram(db, m.programId);
   const { dilepas } = await lepasAtauHapusUjian(db, bucket, m.programId, m.hapusUjianIds);
   await urusBankSoalProgram(db, m.programId);
+  // Penulis yang terlambat (mis. `putuskan` yang sudah membaca program sebelum ditandai `dihapus`) bisa menulis keanggotaan
+  // sesudah sapuan pertama; sapuan terakhir tepat sebelum pohon dihapus menutup celahnya.
+  const terlambat = await hapusKeanggotaanProgram(db, m.programId);
   await hapusPohon(db, ref);
 
-  return { dihapus: true, dilepas, anggota: anggota.sort() };
+  return { dihapus: true, dilepas, anggota: [...new Set([...anggota, ...terlambat])].sort() };
 }

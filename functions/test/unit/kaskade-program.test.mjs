@@ -180,6 +180,72 @@ describe("layakDihapus", () => {
   });
 });
 
+// Amandemen (tinjauan independen): draf non-uji yang masih kosong (mis. hasil salin yang keliru) boleh dihapus. "Kosong" =
+// ketiga penghitung 0 DAN tidak ada dokumen pendaftar maupun keanggotaan; dua yang terakhir butuh bacaan database, jadi
+// diberikan pemanggil lewat argumen kedua (tanpa keterangan, isi dianggap ada: condong menolak).
+describe("layakDihapus: draf yang masih kosong", () => {
+  const kosong = { adaPendaftar: false, adaKeanggotaan: false };
+  const stempel = { toMillis: () => 1 };
+
+  test("draf tanpa penghitung, pendaftar, dan keanggotaan layak (penghitung 0, hilang, atau null)", () => {
+    assert.equal(K.layakDihapus({ status: "draf" }, kosong), true);
+    assert.equal(K.layakDihapus({ status: "draf", uji: false, jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0 }, kosong), true);
+    assert.equal(K.layakDihapus({ status: "draf", jumlahPendaftar: null, jumlahTentor: undefined }, kosong), true);
+  });
+
+  test("satu penghitung saja yang bukan nol, atau penghitung yang bukan angka, membuat draf tidak layak", () => {
+    for (const k of ["jumlahPendaftar", "jumlahTentor", "jumlahFasilitator"]) {
+      for (const nilai of [1, 7, -1, "0", "1", NaN, {}, []]) {
+        assert.equal(K.layakDihapus({ status: "draf", [k]: nilai }, kosong), false, `${k}=${JSON.stringify(nilai)}`);
+      }
+    }
+  });
+
+  test("ada dokumen pendaftar (walau penghitung 0) atau keanggotaan ber-program ini: tidak layak", () => {
+    assert.equal(K.layakDihapus({ status: "draf" }, { adaPendaftar: true, adaKeanggotaan: false }), false);
+    assert.equal(K.layakDihapus({ status: "draf" }, { adaPendaftar: false, adaKeanggotaan: true }), false);
+    assert.equal(K.layakDihapus({ status: "draf" }, { adaPendaftar: true, adaKeanggotaan: true }), false);
+  });
+
+  test("tanpa keterangan isi: dianggap berisi, jadi draf tidak layak (condong menolak)", () => {
+    assert.equal(K.layakDihapus({ status: "draf" }), false);
+    assert.equal(K.layakDihapus({ status: "draf", jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0 }), false);
+  });
+
+  test("status lain tidak ikut: terbit dan selesai (tanpa dataDihapus) tetap tidak layak walau kosong; uji dan dataDihapus tetap layak", () => {
+    assert.equal(K.layakDihapus({ status: "terbit" }, kosong), false);
+    assert.equal(K.layakDihapus({ status: "selesai" }, kosong), false);
+    assert.equal(K.layakDihapus({}, kosong), false);
+    assert.equal(K.layakDihapus({ status: "terbit", uji: true, jumlahPendaftar: 9 }, { adaPendaftar: true, adaKeanggotaan: true }), true);
+    assert.equal(K.layakDihapus({ status: "selesai", dataDihapus: stempel, jumlahPendaftar: 9 }, { adaPendaftar: true, adaKeanggotaan: true }), true);
+  });
+
+  test("status dihapus (melanjutkan penghapusan yang terputus) layak bila program masih kosong; tidak bila berisi atau tanpa keterangan", () => {
+    assert.equal(K.layakDihapus({ status: "dihapus" }, kosong), true);
+    assert.equal(K.layakDihapus({ status: "dihapus", jumlahTentor: 2 }, kosong), false);
+    assert.equal(K.layakDihapus({ status: "dihapus" }, { adaPendaftar: true, adaKeanggotaan: false }), false);
+    assert.equal(K.layakDihapus({ status: "dihapus" }), false, "keadaan rusak tanpa keterangan tidak dilanjutkan");
+  });
+});
+
+describe("perluBacaIsi: bacaan isi program hanya bila menentukan kelayakan", () => {
+  test("hanya draf atau dihapus yang belum layak dan penghitungnya nol", () => {
+    assert.equal(K.perluBacaIsi({ status: "draf" }), true);
+    assert.equal(K.perluBacaIsi({ status: "draf", jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0 }), true);
+    assert.equal(K.perluBacaIsi({ status: "dihapus" }), true);
+    assert.equal(K.perluBacaIsi({ status: "draf", jumlahTentor: 1 }), false, "penghitung sudah menolak");
+    assert.equal(K.perluBacaIsi({ status: "terbit" }), false);
+    assert.equal(K.perluBacaIsi({ status: "selesai" }), false);
+    assert.equal(K.perluBacaIsi({}), false);
+  });
+
+  test("yang sudah layak tanpa bacaan (uji, atau dataDihapus pada selesai atau dihapus) tidak membaca apa pun", () => {
+    assert.equal(K.perluBacaIsi({ status: "draf", uji: true }), false);
+    assert.equal(K.perluBacaIsi({ status: "dihapus", dataDihapus: { toMillis: () => 1 } }), false);
+    assert.equal(K.perluBacaIsi({ status: "selesai", dataDihapus: { toMillis: () => 1 } }), false);
+  });
+});
+
 describe("konfirmasi dan periksaProgramHapus", () => {
   test("konfirmasiCocok: harus sama persis dengan judul", () => {
     assert.equal(K.konfirmasiCocok("Bimbel A", "Bimbel A"), true);
@@ -200,17 +266,40 @@ describe("konfirmasi dan periksaProgramHapus", () => {
     assert.equal(K.GALAT_KONFIRMASI, "Ketik judul program dengan benar untuk menghapus.");
   });
 
+  // Pesan diperluas (amandemen): menyebut tiga jalur yang layak supaya admin tahu apa yang harus dilakukan.
+  const PESAN_BELUM_LAYAK = "Program ini belum bisa dihapus. Yang bisa dihapus: program uji, draf tanpa pendaftar, atau program selesai yang datanya sudah dihapus.";
+
   test("periksaProgramHapus: konfirmasi benar tetapi belum layak ditolak dengan pesan kontrak", () => {
     assert.throws(
       () => K.periksaProgramHapus({ judul: "Bimbel A", status: "terbit" }, "Bimbel A"),
-      galatHttps("failed-precondition", "Program ini belum bisa dihapus."),
+      galatHttps("failed-precondition", PESAN_BELUM_LAYAK),
     );
-    assert.equal(K.GALAT_BELUM_LAYAK, "Program ini belum bisa dihapus.");
+    assert.equal(K.GALAT_BELUM_LAYAK, PESAN_BELUM_LAYAK);
+    assert.ok(K.GALAT_BELUM_LAYAK.startsWith("Program ini belum bisa dihapus."));
   });
 
   test("periksaProgramHapus: layak dan cocok lolos", () => {
     K.periksaProgramHapus({ judul: "Bimbel A", status: "terbit", uji: true }, "Bimbel A");
     K.periksaProgramHapus({ judul: "Bimbel A", status: "dihapus", dataDihapus: { toMillis: () => 1 } }, "Bimbel A");
+  });
+
+  test("periksaProgramHapus: draf kosong lolos hanya dengan keterangan isi yang kosong; berisi atau tanpa keterangan ditolak", () => {
+    const draf = { judul: "Bimbel A", status: "draf", uji: false, jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0 };
+    K.periksaProgramHapus(draf, "Bimbel A", { adaPendaftar: false, adaKeanggotaan: false });
+    for (const isi of [{ adaPendaftar: true, adaKeanggotaan: false }, { adaPendaftar: false, adaKeanggotaan: true }, undefined]) {
+      assert.throws(() => K.periksaProgramHapus(draf, "Bimbel A", isi), galatHttps("failed-precondition", PESAN_BELUM_LAYAK), JSON.stringify(isi));
+    }
+    assert.throws(
+      () => K.periksaProgramHapus({ ...draf, jumlahPendaftar: 1 }, "Bimbel A", { adaPendaftar: false, adaKeanggotaan: false }),
+      galatHttps("failed-precondition", PESAN_BELUM_LAYAK),
+    );
+  });
+
+  test("periksaProgramHapus: konfirmasi tetap diperiksa lebih dulu daripada kelayakan, juga untuk draf kosong", () => {
+    assert.throws(
+      () => K.periksaProgramHapus({ judul: "Bimbel A", status: "draf" }, "salah", { adaPendaftar: false, adaKeanggotaan: false }),
+      galatHttps("invalid-argument", "Ketik judul program dengan benar untuk menghapus."),
+    );
   });
 });
 

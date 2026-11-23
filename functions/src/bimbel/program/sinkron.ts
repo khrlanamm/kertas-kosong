@@ -1,4 +1,5 @@
 import { FieldValue, Timestamp, type DocumentData, type DocumentReference, type Firestore } from "firebase-admin/firestore";
+import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi } from "../../akses.js";
 import { KOLEKSI, idSlot, uraiIdPertemuan } from "../skema.js";
@@ -156,6 +157,57 @@ export function strukturProgram(program: DocumentData, opsi: { tidakKosong?: boo
     if (struktur.fase.length === 0) throw new HttpsError("failed-precondition", "Belum ada fase. Tambahkan minimal satu fase.");
   }
   return struktur;
+}
+
+const teksTakKosong = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : []);
+
+/** Id mapel dari larik `[{id, nama, singkatan}]`; unsur tanpa id teks dibuang. */
+function idMapelDari(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const hasil: string[] = [];
+  for (const m of v) {
+    const id: unknown = typeof m === "object" && m !== null ? (m as { id?: unknown }).id : undefined;
+    if (typeof id === "string" && id !== "") hasil.push(id);
+  }
+  return hasil;
+}
+
+/**
+ * Kelas dan mapel yang ada di struktur `lama` tetapi tidak di struktur `baru` (dibaca longgar dari dokumen program: kolom yang
+ * hilang atau rusak dibaca kosong). Urutan mengikuti struktur lama. Penambahan dan perubahan urutan tidak dihitung.
+ */
+export function dimensiHilang(lama: DocumentData, baru: DocumentData): { kelas: string[]; mapel: string[] } {
+  const kelasBaru = new Set(teksTakKosong(baru.kelas));
+  const mapelBaru = new Set(idMapelDari(baru.mapel));
+  return {
+    kelas: teksTakKosong(lama.kelas).filter((k) => !kelasBaru.has(k)),
+    mapel: idMapelDari(lama.mapel).filter((m) => !mapelBaru.has(m)),
+  };
+}
+
+/** Penulis catatan peringatan (bawaan: `logger.warn`); disuntik supaya bisa diuji. */
+export type CatatPeringatan = (pesan: string, data: Record<string, unknown>) => void;
+
+/**
+ * Hapus program setengah jadi (hasil `salin` yang gagal di tengah jalan) beserta seluruh isinya. Kegagalan pembersihan tidak
+ * boleh menutupi galat asli pemanggil, jadi tidak dilempar; tetapi tidak boleh diam: dicatat tanpa data pribadi (hanya id
+ * program, kode, dan pesan galat) supaya program sisa bisa dicari dan dihapus admin.
+ */
+export async function bersihkanProgramSetengahJadi(
+  db: Pick<Firestore, "recursiveDelete">,
+  ref: Pick<DocumentReference, "id">,
+  catat: CatatPeringatan = logger.warn,
+): Promise<void> {
+  try {
+    await db.recursiveDelete(ref as DocumentReference);
+  } catch (galat) {
+    const kode: unknown = typeof galat === "object" && galat !== null ? (galat as { code?: unknown }).code : undefined;
+    catat("salin: program setengah jadi gagal dibersihkan; hapus lewat hapusProgram.", {
+      programId: ref.id,
+      kode: typeof kode === "string" || typeof kode === "number" ? kode : null,
+      pesan: galat instanceof Error ? galat.message : String(galat),
+    });
+  }
 }
 
 /** Nilai waktu dokumen baru: `serverTimestamp()` atau `Timestamp` bila jam disuntik. */

@@ -233,6 +233,108 @@ describe("gerbang terbit (blokir)", () => {
   });
 });
 
+describe("gerbang terbit: slot dan pertemuan sesuai struktur (pertemuanTidakSinkron)", () => {
+  const PESAN = "Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.";
+  const FASE_4 = { no: 4, nama: "Fase 4", mulai: "2027-03-22", selesai: "2027-03-28" };
+  const BERAKHIR_FASE_4 = batasBerakhirMinimalMs("2027-03-28", 14);
+
+  test("dokumen sesuai rencana: tidak ada butir", () => {
+    assert.deepEqual(gerbangTerbit(siap()), []);
+  });
+
+  test("kelas ditambah sesudah pertemuan dibuat: blokir dengan pesan persis, langkah struktur, tahap terbit", () => {
+    const m = ubah((x) => (x.program.kelas = ["A", "B", "C"]));
+    const b = gerbangTerbit(m);
+    assert.deepEqual(kode(b), ["pertemuanTidakSinkron"]);
+    assert.equal(b[0].pesan, PESAN);
+    assert.equal(b[0].langkah, "struktur");
+    const h = hitungKesiapan(m);
+    assert.equal(h.tahap, "terbit");
+    assert.deepEqual(kode(h.blokir), ["pertemuanTidakSinkron"]);
+  });
+
+  test("fase ditambah dan mapel ditambah sesudah pertemuan dibuat juga memblokir", () => {
+    const fase = gerbangTerbit(
+      ubah((x) => {
+        x.program.fase.push({ ...FASE_4 });
+        x.program.berakhirMs = BERAKHIR_FASE_4;
+      }),
+    );
+    assert.deepEqual(kode(fase), ["pertemuanTidakSinkron"]);
+    const mapel = gerbangTerbit(ubah((x) => x.program.mapel.push({ id: "bi", nama: "Mapel bi", singkatan: "BI" })));
+    assert.deepEqual(kode(mapel), ["pertemuanTidakSinkron"]);
+  });
+
+  test("satu slot hilang walau semua pertemuan ada, atau satu pertemuan hilang walau semua slot ada", () => {
+    const tanpaSlot = gerbangTerbit(ubah((x) => (x.slot = x.slot.filter((s) => s.id !== "B_pm"))));
+    assert.deepEqual(kode(tanpaSlot), ["pertemuanTidakSinkron"]);
+    const tanpaPertemuan = gerbangTerbit(ubah((x) => (x.pertemuan = x.pertemuan.filter((p) => p.id !== "B_pm_3"))));
+    assert.deepEqual(kode(tanpaPertemuan), ["pertemuanTidakSinkron"]);
+  });
+
+  test("ditandai dibuat tetapi tanpa satu pun dokumen: tetap blokir", () => {
+    const b = gerbangTerbit(
+      ubah((x) => {
+        x.slot = [];
+        x.pertemuan = [];
+      }),
+    );
+    assert.deepEqual(kode(b), ["pertemuanTidakSinkron"]);
+  });
+
+  test("dokumen yatim (lebih banyak dari rencana) bukan blokir; hanya yang kurang yang dihitung", () => {
+    const b = gerbangTerbit(
+      ubah((x) => {
+        x.slot.push({ id: "C_pu", jumlahTentor: 1, jumlahFasilitator: 0 });
+        x.pertemuan.push({ id: "C_pu_1", fase: 1, mulaiMs: null, selesaiMs: null, adaMeet: false });
+        x.pertemuan.push({ id: "bukan-id-pertemuan", fase: 0, mulaiMs: null, selesaiMs: null, adaMeet: false });
+      }),
+    );
+    assert.deepEqual(b, []);
+  });
+
+  test("belum ditandai dibuat: hanya pertemuanBelumDibuat (tidak ganda walau dokumen kurang)", () => {
+    const b = gerbangTerbit(
+      ubah((x) => {
+        x.program.pertemuanDibuat = false;
+        x.program.kelas = ["A", "B", "C"];
+        x.slot = [];
+        x.pertemuan = [];
+      }),
+    );
+    assert.deepEqual(kode(b), ["pertemuanBelumDibuat"]);
+  });
+
+  test("struktur kosong atau tidak sah: butir struktur biasa saja, tanpa butir sinkron", () => {
+    assert.deepEqual(kode(gerbangTerbit(ubah((x) => (x.program.kelas = [])))), ["kelasKosong"]);
+    assert.deepEqual(kode(gerbangTerbit(ubah((x) => (x.program.kelas = ["A", "A"])))), ["kelasTidakSah"]);
+  });
+
+  test("urutan: sesudah butir struktur dan berakhir, paling akhir", () => {
+    const b = gerbangTerbit(
+      ubah((x) => {
+        x.program.kelas = ["A", "B", "C"];
+        x.program.berakhirMs = null;
+      }),
+    );
+    assert.deepEqual(kode(b), ["berakhirKosong", "pertemuanTidakSinkron"]);
+  });
+
+  test("seminar tidak punya gerbang ini", () => {
+    const seminar = ubah((x) => {
+      x.program.jenis = "seminar";
+      x.program.kelas = ["A", "B", "C"];
+    });
+    assert.deepEqual(hitungKesiapan(seminar), { tahap: "mulaiKelas", blokir: [], peringatan: [] });
+  });
+
+  test("butir ini hanya memblokir: peringatan gerbang lain tidak berubah", () => {
+    const sebelum = hitungKesiapan(siap());
+    const sesudah = hitungKesiapan(ubah((x) => (x.program.kelas = ["A", "B", "C"])));
+    assert.deepEqual(sesudah.peringatan.map((p) => p.kode).filter((k) => !kode(sebelum.peringatan).includes(k)), []);
+  });
+});
+
 describe("gerbang bukaPendaftaran (peringatan)", () => {
   for (const [peran, Peran] of [
     ["peserta", "Peserta"],

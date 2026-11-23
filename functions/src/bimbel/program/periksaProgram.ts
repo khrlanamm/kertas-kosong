@@ -323,7 +323,9 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     if (gabung.status === "selesai") {
       if (lama.status !== "terbit") return gagal("Program harus diterbitkan dulu sebelum diselesaikan.", "failed-precondition");
       if (m.konfirmasi !== gabung.judul) return gagal("Konfirmasi harus sama dengan judul program.");
-      if (lama.uji !== true && akhirFase !== null && sekarangMs < akhirFaseMs(akhirFase)) {
+      // Syarat fase terakhir menilai fase yang TERSIMPAN: fase di panggilan yang sama (gabungan) tidak boleh melewatinya.
+      const akhirFaseTersimpan = selesaiFaseTerakhir(lama.fase);
+      if (lama.uji !== true && akhirFaseTersimpan !== null && sekarangMs < akhirFaseMs(akhirFaseTersimpan)) {
         return gagal(PESAN_BELUM_LEWAT_FASE, "failed-precondition");
       }
     } else if (gabung.status === "draf" && jenis === "bimbel" && punyaPendaftar(lama)) {

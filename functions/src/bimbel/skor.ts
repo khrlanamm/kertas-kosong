@@ -32,7 +32,8 @@ export interface DokumenSkor extends Skor {
   kelas: string | null;
 }
 
-export type AlasanDilewati = "kosong" | "skorUji" | "bukanAnggota";
+/** Alasan tidak menulis: tanpa sumber (`kosong`), skor contoh (`skorUji`), bukan anggota, atau sudah sama (`tidakBerubah`, hanya bila diminta). */
+export type AlasanDilewati = "kosong" | "skorUji" | "bukanAnggota" | "tidakBerubah";
 
 export type HasilSusunSkor = { aksi: "tulis"; dokumen: DokumenSkor } | { aksi: "lewati"; alasan: AlasanDilewati };
 
@@ -122,6 +123,17 @@ export interface OpsiBangunSkor {
    * transaksi yang sama. Tanpa ini, `keanggotaan/{uid}` dibaca dan harus menunjuk program ini.
    */
   anggota?: { nama: string; kelas: string | null };
+  /**
+   * Jangan menulis bila hasil bangun ulang sama dengan skor yang tersimpan (`berubah` false): hasilnya dilewati dengan alasan
+   * `tidakBerubah`. Bawaan: selalu menulis, supaya `hitungUlangSkor` mengganti dokumen yang rusak secara utuh.
+   */
+  lewatiBilaSama?: boolean;
+}
+
+/** Opsi tulis `terapkanSkor`. */
+export interface OpsiTerapkanSkor {
+  /** Lewati tulisan bila rencana melaporkan `berubah` false. */
+  lewatiBilaSama?: boolean;
 }
 
 /** Keputusan yang sudah dihitung (hasil `siapkanSkor`), belum ditulis. */
@@ -205,10 +217,14 @@ export async function siapkanSkor(
   return { ref: refSkor, skorLama, hasil, berubah: hasil.aksi === "tulis" && skorBerubah(hasil.dokumen, skorLama) };
 }
 
-/** Fase tulis: menulis rencana dengan `tx.set` (mengganti seluruh dokumen). Dipanggil setelah semua bacaan selesai. */
-export function terapkanSkor(tx: Transaction, rencana: RencanaSkor): HasilBangunSkor {
+/**
+ * Fase tulis: menulis rencana dengan `tx.set` (mengganti seluruh dokumen). Dipanggil setelah semua bacaan selesai. Dengan
+ * `lewatiBilaSama`, rencana yang tidak mengubah apa pun tidak ditulis ulang (menghemat tulisan saat `putuskan` mengulang keputusan).
+ */
+export function terapkanSkor(tx: Transaction, rencana: RencanaSkor, opsi: OpsiTerapkanSkor = {}): HasilBangunSkor {
   const { hasil } = rencana;
   if (hasil.aksi === "lewati") return { aksi: "dilewati", alasan: hasil.alasan, berubah: false };
+  if (opsi.lewatiBilaSama === true && !rencana.berubah) return { aksi: "dilewati", alasan: "tidakBerubah", berubah: false };
   tx.set(rencana.ref, { ...hasil.dokumen, diperbarui: FieldValue.serverTimestamp() });
   return { aksi: "ditulis", skor: hasil.dokumen, berubah: rencana.berubah };
 }
@@ -225,5 +241,5 @@ export async function bangunSkorUntuk(
   uid: string,
   opsi: OpsiBangunSkor = {},
 ): Promise<HasilBangunSkor> {
-  return terapkanSkor(tx, await siapkanSkor(tx, db, programId, uid, opsi));
+  return terapkanSkor(tx, await siapkanSkor(tx, db, programId, uid, opsi), { lewatiBilaSama: opsi.lewatiBilaSama === true });
 }

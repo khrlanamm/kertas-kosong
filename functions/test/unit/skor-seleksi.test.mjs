@@ -259,6 +259,52 @@ describe("skorBerubah", () => {
   });
 });
 
+// `putuskan` tidak menulis ulang skor yang tidak berubah (tinjauan independen, biaya tulis); `hitungUlangSkor` tetap memakai
+// bawaan (selalu menulis, supaya dokumen yang rusak diganti utuh).
+describe("terapkanSkor: lewatiBilaSama", () => {
+  const dok = { uid: "u1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0 };
+  const txPalsu = () => {
+    const tulis = [];
+    return { tulis, set: (ref, data) => void tulis.push({ ref, data }) };
+  };
+  const rencanaTulis = (berubah) => ({ ref: { path: "program/p1/skor/u1" }, skorLama: berubah ? null : { ...dok }, hasil: { aksi: "tulis", dokumen: dok }, berubah });
+
+  test("bawaan: selalu menulis, juga bila tidak berubah (dokumen diganti utuh)", () => {
+    const tx = txPalsu();
+    const hasil = K.terapkanSkor(tx, rencanaTulis(false));
+    assert.equal(tx.tulis.length, 1);
+    assert.deepEqual(tx.tulis[0].data.uid, "u1");
+    assert.ok("diperbarui" in tx.tulis[0].data, "diperbarui ditulis");
+    assert.deepEqual([hasil.aksi, hasil.berubah], ["ditulis", false]);
+  });
+
+  test("lewatiBilaSama dan tidak berubah: tidak ada tulisan, aksi dilewati dengan alasan tidakBerubah", () => {
+    const tx = txPalsu();
+    const hasil = K.terapkanSkor(tx, rencanaTulis(false), { lewatiBilaSama: true });
+    assert.equal(tx.tulis.length, 0, "tidak ada tx.set");
+    assert.deepEqual([hasil.aksi, hasil.alasan, hasil.berubah], ["dilewati", "tidakBerubah", false]);
+  });
+
+  test("lewatiBilaSama tetapi berubah: tetap menulis", () => {
+    const tx = txPalsu();
+    const hasil = K.terapkanSkor(tx, rencanaTulis(true), { lewatiBilaSama: true });
+    assert.equal(tx.tulis.length, 1);
+    assert.deepEqual([hasil.aksi, hasil.berubah], ["ditulis", true]);
+  });
+
+  test("opsi lain atau tanpa opsi tidak mengubah perilaku; rencana yang sudah dilewati tetap dilewati", () => {
+    for (const opsi of [undefined, {}, { lewatiBilaSama: false }]) {
+      const tx = txPalsu();
+      K.terapkanSkor(tx, rencanaTulis(false), opsi);
+      assert.equal(tx.tulis.length, 1, JSON.stringify(opsi));
+    }
+    const tx = txPalsu();
+    const lewati = { ref: { path: "x" }, skorLama: null, hasil: { aksi: "lewati", alasan: "skorUji" }, berubah: false };
+    assert.deepEqual(K.terapkanSkor(tx, lewati, { lewatiBilaSama: true }), { aksi: "dilewati", alasan: "skorUji", berubah: false });
+    assert.equal(tx.tulis.length, 0);
+  });
+});
+
 // ---------------------------------------------------------------------------------------------
 // umum.ts: pembacaan longgar
 // ---------------------------------------------------------------------------------------------
@@ -845,6 +891,49 @@ describe("bebasDuplikatBila", () => {
     }
     assert.doesNotThrow(() => U.bebasDuplikatBila([{ uid: 1 }, { uid: 1 }], "uid"));
     assert.doesNotThrow(() => U.bebasDuplikatBila(["a", 1, "a"]));
+  });
+});
+
+// Transaksi yang ditutup backend saat berebut kunci (emulator membalas INVALID_ARGUMENT "Transaction is invalid or closed"; SDK
+// tidak mengulangnya) dilaporkan sama dengan transaksi yang dibatalkan, bukan sebagai galat tak terduga.
+describe("transaksiTertutup dan petakanTransaksiTertutup", () => {
+  const tertutup = { code: 3, message: "3 INVALID_ARGUMENT: Transaction is invalid or closed." };
+
+  test("PESAN_SIBUK sama dengan pesan transaksi yang dibatalkan", () => {
+    assert.equal(U.PESAN_SIBUK, "Server sedang sibuk. Coba lagi.");
+  });
+
+  test("hanya INVALID_ARGUMENT dengan pesan transaksi tertutup yang dikenali", () => {
+    assert.equal(U.transaksiTertutup(tertutup), true);
+    assert.equal(U.transaksiTertutup({ code: "invalid-argument", message: "transaction is invalid or closed" }), true);
+    assert.equal(U.transaksiTertutup(Object.assign(new Error("3 INVALID_ARGUMENT: Transaction is invalid or closed."), { code: 3 })), true);
+    for (const lain of [
+      { code: 3, message: "3 INVALID_ARGUMENT: Nilai tidak sah." },
+      { code: 10, message: "10 ABORTED: Transaction is invalid or closed." },
+      { code: 14, message: "Transaction is invalid or closed" },
+      { code: 3 },
+      { message: "Transaction is invalid or closed" },
+      {},
+      new Error("Transaction is invalid or closed"),
+      "Transaction is invalid or closed",
+      null,
+      undefined,
+      42,
+    ]) {
+      assert.equal(U.transaksiTertutup(lain), false, JSON.stringify(lain) ?? String(lain));
+    }
+  });
+
+  test("transaksi tertutup menjadi aborted dengan pesan sibuk; hasil dan galat lain diteruskan apa adanya", async () => {
+    await assert.rejects(
+      () => U.petakanTransaksiTertutup(() => Promise.reject(tertutup)),
+      (e) => e instanceof HttpsError && e.code === "aborted" && e.message === "Server sedang sibuk. Coba lagi.",
+    );
+    assert.equal(await U.petakanTransaksiTertutup(async () => 42), 42);
+    const asli = new HttpsError("failed-precondition", "Program sedang dihapus.");
+    await assert.rejects(() => U.petakanTransaksiTertutup(() => Promise.reject(asli)), (e) => e === asli);
+    const lain = Object.assign(new Error("lain"), { code: 5 });
+    await assert.rejects(() => U.petakanTransaksiTertutup(() => Promise.reject(lain)), (e) => e === lain);
   });
 });
 

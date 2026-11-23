@@ -3,7 +3,7 @@ import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, idDokumen, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { KOLEKSI, periksaMasukan, uraiIdPertemuan, type KeluaranProgramAturJadwal, type MasukanProgramAturJadwal } from "../skema.js";
 import { rencanaPertemuan } from "../struktur.js";
-import { hitungPeringatanBentrok, periksaItemJadwal } from "./jadwalPembantu.js";
+import { peringatanBentrokAman, periksaItemJadwal } from "./jadwalPembantu.js";
 import { strukturProgram } from "./sinkron.js";
 import { muatProgram, wajibBimbel, wajibBisaDiubah } from "./umum.js";
 
@@ -23,7 +23,8 @@ function periksaDuplikat(data: unknown): void {
 /**
  * `kelolaProgram.aturJadwal` (kontrak 8.3, A-28, admin): isi atau kosongkan jam pertemuan. Semua item diperiksa dulu;
  * satu galat menghentikan seluruhnya (tanpa penerapan sebagian). Sesudah menulis, peringatan bentrok dihitung atas semua
- * pertemuan terjadwal program dan tidak pernah memblokir.
+ * pertemuan terjadwal program dan tidak pernah memblokir: bila pembacaannya gagal, jadwal yang sudah tersimpan tetap
+ * dilaporkan berhasil dengan daftar peringatan kosong (galatnya dicatat tanpa data pribadi).
  */
 export async function aturJadwal(req: CallableRequest): Promise<unknown> {
   const uid = wajibMasuk(req);
@@ -66,6 +67,6 @@ export async function aturJadwal(req: CallableRequest): Promise<unknown> {
     }),
   );
 
-  const keluaran: KeluaranProgramAturJadwal = { diterapkan: daftar.length, peringatan: await hitungPeringatanBentrok(db, programId) };
+  const keluaran: KeluaranProgramAturJadwal = { diterapkan: daftar.length, peringatan: await peringatanBentrokAman(db, programId) };
   return keluaran;
 }

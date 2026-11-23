@@ -12,6 +12,7 @@ import { PROYEK, fixtureSah, galatDari as galatMentah, siapkanAlur } from "./ban
 
 const S = await import("../lib/bimbel/skema.js");
 const KS = await import("../lib/bimbel/skor.js");
+const PU = await import("../lib/bimbel/pendaftar/putuskan.js");
 
 const MAPEL = ["pu", "ppu", "pbm", "pk", "lbi", "lbe", "pm"];
 const SEMUA_SLOT = ["A", "B"].flatMap((k) => MAPEL.map((m) => `${k}_${m}`));
@@ -272,6 +273,17 @@ function periksaKonsistensi(k, pid, { penghitung = true } = {}) {
     else if (k.skor[uid] !== undefined) assert.equal(k.skor[uid].kelas ?? null, p.kelas ?? null, `${uid}: skor.kelas mengikuti pendaftar`);
   }
   for (const [uid, s] of Object.entries(k.skor)) assert.deepEqual(S.periksaBentukDokumen("skor", s, uid), [], `skor ${uid}: bentuk`);
+
+  // Kelas yang menempel pada pendaftar, keanggotaan, dan skor harus ada di `program.kelas` (tinjauan independen, temuan 1 dan 3):
+  // tidak boleh ada kelas yang menggantung karena dibuang dari struktur atau ditulis sesudah dibuang.
+  const kelasProgram = new Set(Array.isArray(k.program.kelas) ? k.program.kelas : []);
+  const kelasSah = (dok, label) => {
+    const kelas = dok.kelas ?? null;
+    assert.ok(kelas === null || kelasProgram.has(kelas), `${label}: kelas ${kelas} tidak ada di program.kelas [${[...kelasProgram]}]`);
+  };
+  for (const [uid, p] of Object.entries(k.pendaftar)) kelasSah(p, `pendaftar ${uid}`);
+  for (const [uid, a] of Object.entries(k.keanggotaan)) kelasSah(a, `keanggotaan ${uid}`);
+  for (const [uid, s] of Object.entries(k.skor)) kelasSah(s, `skor ${uid}`);
 }
 
 /** Salinan keadaan tanpa kolom `diperbarui` (untuk membandingkan "tidak ada perubahan bermakna"). */
@@ -990,6 +1002,176 @@ test("putuskan seminar: hanya status dan penghitung; kelas diabaikan; tanpa kean
 });
 
 // ---------------------------------------------------------------------------------------------
+// putuskan: perbaikan dari tinjauan independen (temuan 3, 4, 7)
+// ---------------------------------------------------------------------------------------------
+
+// `proses` (transaksi satu uid, `PU.proses`) dipanggil langsung dengan bacaan luar yang BASI, seperti blok transaksi langsung pada tes daftar.
+const prosesLangsung = (pid, programBasi, k) => dbAdmin.runTransaction((tx) => PU.proses(tx, dbAdmin, "uid-admin-uji", pid, programBasi, k));
+const galatKode = (kode, pesan) => (e) => {
+  assert.equal(e.code, kode, `${e.code}: ${e.message}`);
+  if (pesan !== undefined) assert.equal(e.message, pesan);
+  return true;
+};
+
+test("proses: program yang sudah dihapus atau selesai menurut bacaan terbaru ditolak di dalam transaksi, walau bacaan luar masih terbit (temuan 3)", async () => {
+  const P = "sel-tx-status";
+  await semai(P, { pendaftar: [{ uid: "tx1" }, { uid: "tx2", status: "diterima", kelas: "A" }] });
+  const basi = await alur.baca(`program/${P}`);
+  assert.equal(basi.status, "terbit");
+  for (const [status, pesan] of [
+    ["dihapus", "Program sedang dihapus."],
+    ["selesai", "Program yang sudah selesai tidak bisa diubah."],
+  ]) {
+    await tulis([[`program/${P}`, { ...basi, status }]]);
+    const awal = await keadaan(P);
+    for (const k of [
+      { uid: "tx1", status: "diterima", kelas: "A" },
+      { uid: "tx1", status: "menunggu" },
+      { uid: "tx2", status: "diterima" },
+    ]) {
+      await assert.rejects(prosesLangsung(P, basi, k), galatKode("failed-precondition", pesan), `${status} ${JSON.stringify(k)}`);
+    }
+    assert.deepEqual(await keadaan(P), awal, `${status}: tidak ada yang ditulis ke keanggotaan, skor, atau pendaftar`);
+  }
+  // kontrol: program terbit lagi, transaksi yang sama berhasil
+  await tulis([[`program/${P}`, basi]]);
+  await prosesLangsung(P, basi, { uid: "tx1", status: "diterima", kelas: "A" });
+  const k = await keadaan(P);
+  assert.equal(k.pendaftar.tx1.status, "diterima");
+  assert.equal(k.keanggotaan.tx1.kelas, "A");
+  periksaKonsistensi(k, P);
+});
+
+test("proses: kelas yang sudah dibuang dari program ditolak ('Kelas tidak dikenal.'), dan kelas lama tanpa kiriman kelas dikosongkan, menurut program terbaru (temuan 3)", async () => {
+  const P = "sel-tx-kelas";
+  await semai(P, {
+    pendaftar: [{ uid: "tk1" }, { uid: "tk2", status: "diterima", kelas: "B" }],
+    skor: [{ uid: "tk2", nama: "Siti A.", kelas: "B" }],
+  });
+  const basi = await alur.baca(`program/${P}`);
+  assert.deepEqual(basi.kelas, ["A", "B"]);
+  await tulis([[`program/${P}`, { ...basi, kelas: ["A"] }]]); // kelas B dibuang sesudah bacaan luar
+
+  const awal = await keadaan(P);
+  await assert.rejects(prosesLangsung(P, basi, { uid: "tk1", status: "diterima", kelas: "B" }), galatKode("invalid-argument", "Kelas tidak dikenal."));
+  assert.deepEqual(await keadaan(P), awal, "kelas tak dikenal: tidak ada yang ditulis");
+
+  await prosesLangsung(P, basi, { uid: "tk1", status: "diterima", kelas: "A" });
+  // peserta berkelas B yang diputuskan ulang tanpa kelas: kelas lama sudah tidak dikenal, jadi null di ketiga tempat
+  await prosesLangsung(P, basi, { uid: "tk2", status: "diterima" });
+  const k = await keadaan(P);
+  assert.equal(k.pendaftar.tk1.kelas, "A");
+  assert.equal(k.pendaftar.tk2.kelas, null);
+  assert.equal(k.keanggotaan.tk2.kelas, null);
+  assert.equal(k.skor.tk2.kelas, null);
+  periksaKonsistensi(k, P);
+});
+
+test("proses: jalur tolak (hanya menghapus) tidak bergantung pada bacaan program yang segar, jadi tetap berhasil dengan bacaan luar basi", async () => {
+  const P = "sel-tx-tolak";
+  await semai(P, { pendaftar: [{ uid: "tt1", status: "diterima", kelas: "A" }, { uid: "tt2", status: "menunggu" }] });
+  const basi = await alur.baca(`program/${P}`);
+  await prosesLangsung(P, basi, { uid: "tt1", status: "ditolak" });
+  await prosesLangsung(P, basi, { uid: "tt2", status: "ditolak" });
+  const k = await keadaan(P);
+  assert.deepEqual([k.pendaftar.tt1.status, k.pendaftar.tt2.status], ["ditolak", "ditolak"]);
+  assert.equal(k.program.jumlahPendaftar, 0);
+  periksaKonsistensi(k, P);
+});
+
+test("balapan: simpan menghapus kelas B serentak dengan putuskan menerima ke kelas B; keadaan akhir tidak pernah menyisakan kelas yang sudah dibuang (temuan 1 dan 3)", async () => {
+  for (let ronde = 0; ronde < 4; ronde++) {
+    const P = `sel-balap-kelas-${ronde}`;
+    const u = `bk${ronde}x`;
+    await semai(P, { pendaftar: [{ uid: u }] });
+    const hasil = await Promise.allSettled([
+      putuskan(P, [{ uid: u, status: "diterima", kelas: "B" }], admin),
+      admin2.panggil("kelolaProgram", { aksi: "simpan", programId: P, perubahan: { kelas: ["A"] } }),
+    ]);
+    for (const h of hasil) {
+      if (h.status === "rejected") assert.ok(["failed-precondition", "aborted"].includes(kodeGalat(h)), `ronde ${ronde}: galat tak terduga ${h.reason}`);
+    }
+    const k = await keadaan(P);
+    // apa pun pemenangnya: kelas yang menempel pada pendaftar, keanggotaan, dan skor selalu ada di program.kelas
+    periksaKonsistensi(k, P);
+    if (!k.program.kelas.includes("B")) assert.notEqual(k.pendaftar[u].kelas, "B", `ronde ${ronde}: kelas B sudah dibuang`);
+    if (k.pendaftar[u].kelas === "B") assert.ok(k.program.kelas.includes("B"), `ronde ${ronde}: kelas B masih dipakai`);
+  }
+});
+
+test("putuskan dari ditolak: kuota null atau 0 pada bimbel berarti penuh (sama dengan daftarProgram); seminar kuota 0 tetap tanpa batas (temuan 4)", async () => {
+  const pesanPenuh = "Kuota penuh; naikkan kuota dulu.";
+  for (const [nama, kuota] of [["nol", 0], ["null", null]]) {
+    const P = `sel-kuota-${nama}-nol`;
+    await semai(P, { program: { kuota }, pendaftar: [{ uid: `kn1${nama}`, status: "ditolak" }, { uid: `kn2${nama}`, status: "ditolak" }] });
+    const r = await putuskan(P, [{ uid: `kn1${nama}`, status: "diterima", kelas: "A" }, { uid: `kn2${nama}`, status: "menunggu" }]);
+    keluaranSah("putuskan", r);
+    assert.deepEqual(r.hasil, [
+      { uid: `kn1${nama}`, ok: false, galat: pesanPenuh },
+      { uid: `kn2${nama}`, ok: false, galat: pesanPenuh },
+    ]);
+    const k = await keadaan(P);
+    assert.equal(k.program.jumlahPendaftar, 0, "penghitung tidak berubah");
+    assert.deepEqual([k.pendaftar[`kn1${nama}`].status, k.pendaftar[`kn2${nama}`].status], ["ditolak", "ditolak"]);
+    periksaKonsistensi(k, P);
+  }
+
+  // staf: kuota tentor null atau 0 juga penuh
+  for (const [nama, kuota] of [["nol", 0], ["null", null]]) {
+    const P = `sel-kuota-staf-${nama}`;
+    const p = dokProgram();
+    await semai(P, { program: { pendaftaran: { ...p.pendaftaran, tentor: { ...p.pendaftaran.tentor, kuota } } }, pendaftar: [{ uid: `kt${nama}`, peran: "tentor", status: "ditolak" }] });
+    const r = await putuskan(P, [{ uid: `kt${nama}`, status: "diterima" }]);
+    assert.deepEqual(r.hasil, [{ uid: `kt${nama}`, ok: false, galat: pesanPenuh }], `kuota tentor ${nama}`);
+  }
+
+  // kuota yang cukup tetap meloloskan; kuota sama dengan terpakai penuh
+  const P = "sel-kuota-cukup";
+  await semai(P, { program: { kuota: 1 }, pendaftar: [{ uid: "kc1", status: "diterima", kelas: "A" }, { uid: "kc2", status: "ditolak" }] });
+  assert.deepEqual((await putuskan(P, [{ uid: "kc2", status: "diterima", kelas: "A" }])).hasil, [{ uid: "kc2", ok: false, galat: pesanPenuh }]);
+  await tulis([["program/" + P, { ...dokProgram(), kuota: 2, jumlahPendaftar: 1 }]]);
+  assert.deepEqual((await putuskan(P, [{ uid: "kc2", status: "diterima", kelas: "A" }])).hasil, [{ uid: "kc2", ok: true }]);
+
+  // seminar: kuota 0 atau kosong tetap tanpa batas (perilaku lama)
+  for (const [nama, kuota] of [["nol", 0], ["kosong", undefined]]) {
+    const S2 = `sel-kuota-seminar-${nama}`;
+    await semai(S2, { seminar: true, program: kuota === undefined ? { kuota: null } : { kuota }, pendaftar: [{ uid: `ks${nama}`, status: "ditolak" }] });
+    const r = await putuskan(S2, [{ uid: `ks${nama}`, status: "diterima" }]);
+    assert.deepEqual(r.hasil, [{ uid: `ks${nama}`, ok: true }], `seminar kuota ${nama}`);
+    assert.equal((await keadaan(S2)).program.jumlahPendaftar, 1);
+  }
+});
+
+test("putuskan terima: skor yang tidak berubah tidak ditulis ulang; skor yang berubah ditulis (temuan 7)", async () => {
+  const P = "sel-skor-sama";
+  await semai(P, {
+    pendaftar: [{ uid: "ss1", status: "diterima", kelas: "A", nama: "Siti Aminah" }],
+    absen: [{ uid: "ss1", pertemuanId: "A_pu_1", poinDasar: 10 }],
+    skor: [{ uid: "ss1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1 }],
+  });
+  const sebelum = await alur.baca(`program/${P}/skor/ss1`);
+  const r = await putuskan(P, [{ uid: "ss1", status: "diterima", kelas: "A" }]);
+  assert.deepEqual(r.hasil, [{ uid: "ss1", ok: true }]);
+  const sesudah = await alur.baca(`program/${P}/skor/ss1`);
+  assert.equal(ms(sesudah.diperbarui), ms(sebelum.diperbarui), "skor yang sama tidak ditulis ulang (diperbarui tidak bergerak)");
+  assert.deepEqual(pilih(sesudah, ["nama", "kelas", "poin", "hadir"]), { nama: "Siti A.", kelas: "A", poin: 10, hadir: 1 });
+
+  // kelas berpindah: skor.kelas ikut berubah, jadi ditulis ulang
+  const pindah = await putuskan(P, [{ uid: "ss1", status: "diterima", kelas: "B" }]);
+  assert.deepEqual(pindah.hasil, [{ uid: "ss1", ok: true }]);
+  const dipindah = await alur.baca(`program/${P}/skor/ss1`);
+  assert.equal(dipindah.kelas, "B");
+  assert.notEqual(ms(dipindah.diperbarui), ms(sebelum.diperbarui), "skor yang berubah ditulis ulang");
+  periksaKonsistensi(await keadaan(P), P);
+
+  // sumber bertambah (absen baru): angka berubah, jadi ditulis ulang
+  await tulis([[`program/${P}/absen/B_pk_1_ss1`, dokAbsen(P, { uid: "ss1", pertemuanId: "B_pk_1", poinDasar: 10 })]]);
+  await putuskan(P, [{ uid: "ss1", status: "diterima", kelas: "B" }]);
+  const dihitung = await alur.baca(`program/${P}/skor/ss1`);
+  assert.deepEqual(pilih(dihitung, ["poin", "hadir"]), { poin: 20, hadir: 2 });
+});
+
+// ---------------------------------------------------------------------------------------------
 // bagiKelas
 // ---------------------------------------------------------------------------------------------
 
@@ -1335,6 +1517,29 @@ test("bangunSkorUntuk: poinDasar yang hilang di dokumen absen dihitung dari peng
   assert.equal(h.skor.poin, 12 + 15, "hadir 12 dan lintas kelas 12 + 3");
   assert.equal(h.skor.hadir, 2);
   assert.equal(h.skor.lintas, 1);
+});
+
+test("bangunSkorUntuk: lewatiBilaSama melewati tulisan yang tidak mengubah apa pun; bawaan tetap menulis (hitungUlangSkor memperbaiki)", async () => {
+  const P = "sel-bs-sama";
+  await semai(P, {
+    pendaftar: [{ uid: "bz1", status: "diterima", kelas: "A", nama: "Siti Aminah" }],
+    absen: [{ uid: "bz1", pertemuanId: "A_pu_1", poinDasar: 10 }],
+    skor: [{ uid: "bz1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1 }],
+  });
+  const awal = await bacaSkor(P, "bz1");
+  const lewat = await bangunSkor(P, "bz1", { lewatiBilaSama: true });
+  assert.deepEqual(pilih(lewat, ["aksi", "alasan", "berubah"]), { aksi: "dilewati", alasan: "tidakBerubah", berubah: false });
+  assert.equal(ms((await bacaSkor(P, "bz1")).diperbarui), ms(awal.diperbarui), "tidak ditulis");
+
+  const bawaan = await bangunSkor(P, "bz1");
+  assert.deepEqual(pilih(bawaan, ["aksi", "berubah"]), { aksi: "ditulis", berubah: false });
+  assert.notEqual(ms((await bacaSkor(P, "bz1")).diperbarui), ms(awal.diperbarui), "bawaan menulis ulang");
+
+  // angka berubah: lewatiBilaSama tetap menulis
+  await tulis([[`program/${P}/koreksi/k-bz1-x`, dokKoreksi("bz1", 4)]]);
+  const berubah = await bangunSkor(P, "bz1", { lewatiBilaSama: true });
+  assert.deepEqual(pilih(berubah, ["aksi", "berubah"]), { aksi: "ditulis", berubah: true });
+  assert.equal((await bacaSkor(P, "bz1")).poin, 14);
 });
 
 // ---------------------------------------------------------------------------------------------

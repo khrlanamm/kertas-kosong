@@ -9,6 +9,7 @@ import {
 import { error as catatGalat } from "firebase-functions/logger";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
+import { kuotaPenuhBimbel } from "../daftar/aturan.js";
 import { muatProgram, refProgram, wajibBisaDiubah } from "../program/umum.js";
 import { konfigPeran, putusanKunci, type KeanggotaanLama, type Putusan, type ProgramPeran } from "../peran.js";
 import { siapkanSkor, terapkanSkor } from "../skor.js";
@@ -33,6 +34,7 @@ import {
   koleksiSlot,
   namaLengkap,
   peranDari,
+  petakanTransaksiTertutup,
   potongTeks,
   refKeanggotaan,
   refPendaftar,
@@ -61,12 +63,17 @@ function pesanGalat(galat: unknown): string {
 
 /**
  * Satu transaksi untuk satu uid. Semua bacaan dulu, baru tulisan (syarat transaksi Firestore). Mengembalikan
- * peringatan lunak (atau undefined). Program dibaca SEKALI di luar transaksi (`program`); dokumen program hanya dibaca
- * di dalam transaksi saat kuota harus diperiksa (keluar dari `ditolak`; jalur itu berjalan satu per satu, lihat
- * `keluarDariDitolak`), supaya keputusan massal tidak saling mengunci lewat dokumen program: penghitung ditulis dengan
- * `increment` tanpa dibaca.
+ * peringatan lunak (atau undefined).
+ *
+ * `program` adalah bacaan LUAR transaksi dan bisa basi (program baru dihapus, atau kelasnya baru dibuang). Karena itu keputusan
+ * bimbel yang menulis atau memperbarui keanggotaan dan skor (semua status selain `ditolak`) membaca dokumen program SEGAR di dalam
+ * transaksi ini: status harus masih bisa diubah (`wajibBisaDiubah`) dan kelas divalidasi terhadap `program.kelas` terbaru.
+ * Penolakan (`ditolak`) hanya menghapus, jadi tidak membaca dokumen program: penolakan massal menulis penghitung dengan
+ * `increment` tanpa membacanya, dan membacanya akan membuat belasan transaksi serentak saling membatalkan. Seminar tidak
+ * menulis keanggotaan atau skor; dokumen programnya hanya dibaca saat kuota diperiksa (keluar dari `ditolak`; jalur itu
+ * berjalan satu per satu, lihat `keluarDariDitolak`).
  */
-async function proses(
+export async function proses(
   tx: Transaction,
   db: Firestore,
   adminUid: string,
@@ -78,12 +85,27 @@ async function proses(
   const refPend = refPendaftar(db, programId, k.uid);
   const refAng = refKeanggotaan(db, k.uid);
   const refProg = refProgram(db, programId);
+  const bacaProgramSegar = bimbel && k.status !== "ditolak";
 
   // --- bacaan ---
   let snapPend: DocumentSnapshot;
   let snapAng: DocumentSnapshot | null = null;
-  if (bimbel) [snapPend, snapAng] = await tx.getAll(refPend, refAng);
-  else snapPend = await tx.get(refPend);
+  let snapProgramSegar: DocumentSnapshot | null = null;
+  if (bimbel) {
+    const baca = await tx.getAll(refPend, refAng, ...(bacaProgramSegar ? [refProg] : []));
+    snapPend = baca[0];
+    snapAng = baca[1];
+    snapProgramSegar = bacaProgramSegar ? baca[2] : null;
+  } else {
+    snapPend = await tx.get(refPend);
+  }
+
+  let programKini = program;
+  if (snapProgramSegar !== null) {
+    if (!snapProgramSegar.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
+    programKini = snapProgramSegar.data() ?? {};
+    wajibBisaDiubah(programKini);
+  }
   if (!snapPend.exists) throw new HttpsError("not-found", "Pendaftar tidak ditemukan.");
 
   const pend = snapPend.data() ?? {};
@@ -96,7 +118,7 @@ async function proses(
     kelasLama: kelasDari(pend),
     statusBaru: k.status,
     kelasMasukan: k.kelas,
-    kelasProgram: kelasProgram(program),
+    kelasProgram: kelasProgram(programKini),
   });
   if ("galat" in hasilRencana) throw new HttpsError("invalid-argument", hasilRencana.galat);
   const rencana = hasilRencana.rencana;
@@ -106,23 +128,29 @@ async function proses(
   const bacaProgramLama = rencana.perluKunci && idProgramLama !== null && idProgramLama !== programId && idDokumenAman(idProgramLama);
   const nama = namaLengkap(pend, typeof lama?.nama === "string" && lama.nama !== "" ? lama.nama : "Tanpa nama");
 
-  const [snapProgramKini, snapProgramLama, snapSlot, rencanaSkor, snapAbsen] = await Promise.all([
-    rencana.periksaKuota ? tx.get(refProg) : null,
+  const [snapProgramKuota, snapProgramLama, snapSlot, rencanaSkor, snapAbsen] = await Promise.all([
+    rencana.periksaKuota && snapProgramSegar === null ? tx.get(refProg) : null,
     bacaProgramLama ? tx.get(refProgram(db, idProgramLama)) : null,
     rencana.keluarkanDariSlot ? tx.get(koleksiSlot(db, programId)) : null,
-    rencana.bangunSkor ? siapkanSkor(tx, db, programId, k.uid, { program, anggota: { nama, kelas: rencana.kelasAkhir } }) : null,
+    rencana.bangunSkor ? siapkanSkor(tx, db, programId, k.uid, { program: programKini, anggota: { nama, kelas: rencana.kelasAkhir } }) : null,
     rencana.cekAbsen ? tx.get(refProg.collection(KOLEKSI.absen).where("uid", "==", k.uid).limit(1)) : null,
   ]);
 
   // --- keputusan (kuota dulu, lalu kunci: urutan yang sama dengan daftarProgram) ---
-  const konfig = konfigPeran(program as ProgramPeran, peran);
+  const konfig = konfigPeran(programKini as ProgramPeran, peran);
   if (rencana.periksaKuota) {
-    if (snapProgramKini === null || !snapProgramKini.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
-    const kini = snapProgramKini.data() ?? {};
-    const { kuota } = konfigPeran(kini as ProgramPeran, peran);
-    if (kuota !== null && kuota > 0 && angkaAman(kini[konfig.penghitung]) >= kuota) {
-      throw new HttpsError("resource-exhausted", "Kuota penuh; naikkan kuota dulu.");
+    let kini: DocumentData = programKini; // bimbel: sudah segar
+    if (snapProgramSegar === null) {
+      // seminar: dokumen program dibaca khusus untuk kuota
+      if (snapProgramKuota === null || !snapProgramKuota.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
+      kini = snapProgramKuota.data() ?? {};
+      wajibBisaDiubah(kini);
     }
+    const { kuota } = konfigPeran(kini as ProgramPeran, peran);
+    const terpakai = kini[konfig.penghitung];
+    // Bimbel memakai aturan yang sama dengan `daftarProgram` (kuota kosong atau 0 = penuh); seminar: kosong atau 0 = tanpa batas.
+    const penuh = bimbel ? kuotaPenuhBimbel(kuota, terpakai) : kuota !== null && kuota > 0 && angkaAman(terpakai) >= kuota;
+    if (penuh) throw new HttpsError("resource-exhausted", "Kuota penuh; naikkan kuota dulu.");
   }
 
   let aksiKunci: Putusan | null = null;
@@ -196,7 +224,8 @@ async function proses(
 
   if (rencana.hapusSkor) tx.delete(refProg.collection(KOLEKSI.skor).doc(k.uid));
   if (rencanaSkor !== null) {
-    const hasil = terapkanSkor(tx, rencanaSkor);
+    // Skor yang hasil bangun ulangnya sama dengan yang tersimpan tidak ditulis ulang (keputusan yang diulang tidak membayar tulisan).
+    const hasil = terapkanSkor(tx, rencanaSkor, { lewatiBilaSama: true });
     // Skor data contoh (`uji: true`) tidak dibangun ulang, tetapi kelasnya tetap mengikuti keanggotaan.
     if (hasil.alasan === "skorUji" && rencanaSkor.skorLama !== null && rencanaSkor.skorLama.kelas !== rencana.kelasAkhir) {
       tx.update(rencanaSkor.ref, { kelas: rencana.kelasAkhir, diperbarui: FieldValue.serverTimestamp() });
@@ -217,7 +246,7 @@ async function putuskanSatu(
 ): Promise<HasilUid> {
   try {
     const peringatan = await bungkusTransaksi(() =>
-      db.runTransaction((tx) => proses(tx, db, adminUid, programId, program, k), { maxAttempts: MAKS_PERCOBAAN }),
+      petakanTransaksiTertutup(() => db.runTransaction((tx) => proses(tx, db, adminUid, programId, program, k), { maxAttempts: MAKS_PERCOBAAN })),
     );
     return peringatan === undefined ? { uid: k.uid, ok: true } : { uid: k.uid, ok: true, peringatan };
   } catch (galat) {

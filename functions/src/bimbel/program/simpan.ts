@@ -2,10 +2,11 @@ import { FieldValue, Timestamp, getFirestore, type DocumentData, type DocumentRe
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { KOLEKSI, periksaMasukan, type KeluaranProgramSimpan, type MasukanProgramSimpan } from "../skema.js";
+import { mapelSlot, petakanTransaksiTertutup } from "../pendaftar/umum.js";
 import { perubahanStruktur, rencanaPertemuan } from "../struktur.js";
 import { hitungKesiapanProgram } from "./kumpulKesiapan.js";
 import { peringatanJadwalLuarFase, periksaProgram, petakanWaktuProgram, type DokumenProgram } from "./periksaProgram.js";
-import { batasiPeringatanTeks, pertemuanKosong, strukturProgram } from "./sinkron.js";
+import { batasiPeringatanTeks, dimensiHilang, pertemuanKosong, slotKosong, strukturProgram } from "./sinkron.js";
 import { muatProgram, ms, refProgram, wajibBisaDiubah } from "./umum.js";
 
 /**
@@ -81,18 +82,71 @@ async function petaKosong(tx: Transaction, program: DocumentReference, ids: read
 }
 
 /**
- * Setelah `pertemuanDibuat`, struktur hanya boleh bertambah, kecuali kelas, mapel, atau fase yang semua pertemuannya
- * kosong (kontrak 8.3). Semua pembacaan terjadi di dalam transaksi sebelum penulisan. Dokumen pertemuan dan slot TIDAK
- * diubah di sini: admin menyelaraskannya lewat `buatPertemuan`, jadi struktur yang berubah menghasilkan peringatan.
+ * Kelas (dari `kelas`) yang masih punya orang: ada pendaftar program ini, keanggotaan ber-`programId` ini, atau skor yang
+ * ber-kelas itu (query `limit(1)` di dalam transaksi). Kelas dibagi sebelum jadwal diisi, jadi pemeriksaan "pertemuan
+ * kosong" saja tidak cukup: pendaftar, keanggotaan, dan skor akan menggantung bila kelasnya hilang dari struktur.
+ */
+async function kelasBerpenghuni(tx: Transaction, ref: DocumentReference, kelas: readonly string[]): Promise<Set<string>> {
+  const keanggotaan = ref.firestore.collection(KOLEKSI.keanggotaan);
+  const berpenghuni = new Set<string>();
+  const hasil = await Promise.all(
+    kelas.map(async (k) => {
+      const [pendaftar, anggota, skor] = await Promise.all([
+        tx.get(ref.collection(KOLEKSI.pendaftar).where("kelas", "==", k).limit(1)),
+        tx.get(keanggotaan.where("programId", "==", ref.id).where("kelas", "==", k).limit(1)),
+        tx.get(ref.collection(KOLEKSI.skor).where("kelas", "==", k).limit(1)),
+      ]);
+      return !pendaftar.empty || !anggota.empty || !skor.empty;
+    }),
+  );
+  kelas.forEach((k, i) => {
+    if (hasil[i]) berpenghuni.add(k);
+  });
+  return berpenghuni;
+}
+
+/** Mapel (dari `mapel`) yang slotnya masih punya tentor atau fasilitator. Satu pembacaan koleksi `slot` (paling banyak 40 dokumen). */
+async function mapelBerstaf(tx: Transaction, ref: DocumentReference, mapel: readonly string[]): Promise<Set<string>> {
+  const berstaf = new Set<string>();
+  if (mapel.length === 0) return berstaf;
+  const hilang = new Set(mapel);
+  const snap = await tx.get(ref.collection(KOLEKSI.slot));
+  for (const d of snap.docs) {
+    const data = d.data();
+    const id = mapelSlot({ id: d.id, data });
+    if (hilang.has(id) && !slotKosong(data)) berstaf.add(id);
+  }
+  return berstaf;
+}
+
+/**
+ * Penjagaan struktur saat `kelas`, `mapel`, atau `fase` berubah. Semua pembacaan terjadi di dalam transaksi sebelum penulisan.
+ *
+ * Berlaku SELALU (juga sebelum `pertemuanDibuat`, karena kelas bisa dibagi dan staf ditempatkan pada dokumen sisa
+ * sinkronisasi yang belum ditandai): kelas yang dibuang tidak boleh masih punya pendaftar, keanggotaan, atau skor
+ * ("Kelas {k} tidak bisa dihapus karena sudah punya data."), dan mapel yang dibuang tidak boleh masih punya slot berstaf
+ * ("Mapel {m} tidak bisa dihapus karena sudah punya tim pengajar."). Kelas dilaporkan lebih dulu daripada mapel.
+ *
+ * Setelah `pertemuanDibuat`, struktur juga hanya boleh bertambah, kecuali kelas, mapel, atau fase yang semua pertemuannya
+ * kosong (kontrak 8.3). Dokumen pertemuan dan slot TIDAK diubah di sini: admin menyelaraskannya lewat `buatPertemuan`,
+ * jadi struktur yang berubah menghasilkan peringatan.
  */
 async function jagaStruktur(tx: Transaction, ref: DocumentReference, lama: DocumentData, baru: DokumenProgram, peringatan: string[]): Promise<void> {
+  const hilang = dimensiHilang(lama, baru);
+  const [kelasAda, mapelAda] = await Promise.all([kelasBerpenghuni(tx, ref, hilang.kelas), mapelBerstaf(tx, ref, hilang.mapel)]);
+  const kelasTertahan = hilang.kelas.find((k) => kelasAda.has(k));
+  if (kelasTertahan !== undefined) throw new HttpsError("failed-precondition", `Kelas ${kelasTertahan} tidak bisa dihapus karena sudah punya data.`);
+  const mapelTertahan = hilang.mapel.find((m) => mapelAda.has(m));
+  if (mapelTertahan !== undefined) throw new HttpsError("failed-precondition", `Mapel ${mapelTertahan} tidak bisa dihapus karena sudah punya tim pengajar.`);
+
+  if (lama.pertemuanDibuat !== true) return;
   const sebelum = strukturProgram(lama);
   const sesudah = strukturProgram(baru);
   const idBaru = new Set(rencanaPertemuan(sesudah).map((p) => p.id));
-  const hilang = rencanaPertemuan(sebelum)
+  const idHilang = rencanaPertemuan(sebelum)
     .map((p) => p.id)
     .filter((id) => !idBaru.has(id));
-  const kosong = await petaKosong(tx, ref, hilang);
+  const kosong = await petaKosong(tx, ref, idHilang);
   const beda = perubahanStruktur(sebelum, sesudah, (id) => kosong.get(id) === true);
   if (!beda.ok) throw new HttpsError("failed-precondition", beda.galat?.[0] ?? "Struktur tidak bisa diubah karena sudah punya data.");
   if (beda.tambah.length > 0 || beda.hapus.length > 0) peringatan.push(PESAN_SINKRON);
@@ -135,33 +189,35 @@ async function buat(db: Firestore, uid: string, m: MasukanProgramSimpan): Promis
 
 async function ubah(db: Firestore, uid: string, m: MasukanProgramSimpan, programId: string): Promise<KeluaranProgramSimpan> {
   const hasil = await bungkusTransaksi(() =>
-    db.runTransaction(async (tx) => {
-      const sekarangMs = Date.now();
-      const { ref, data: lama } = await muatProgram(db, programId, tx);
-      wajibBisaDiubah(lama);
-      if (m.diperbaruiMs !== undefined && m.diperbaruiMs !== ms(lama.diperbarui)) throw new HttpsError("failed-precondition", PESAN_BASI);
+    petakanTransaksiTertutup(() =>
+      db.runTransaction(async (tx) => {
+        const sekarangMs = Date.now();
+        const { ref, data: lama } = await muatProgram(db, programId, tx);
+        wajibBisaDiubah(lama);
+        if (m.diperbaruiMs !== undefined && m.diperbaruiMs !== ms(lama.diperbarui)) throw new HttpsError("failed-precondition", PESAN_BASI);
 
-      const periksa = periksaProgram({ lama, perubahan: m.perubahan, jenis: m.jenis, sekarangMs, konfirmasi: m.konfirmasi });
-      if (!periksa.ok) throw new HttpsError(periksa.kode, periksa.galat);
-      const peringatan = [...periksa.peringatan];
+        const periksa = periksaProgram({ lama, perubahan: m.perubahan, jenis: m.jenis, sekarangMs, konfirmasi: m.konfirmasi });
+        if (!periksa.ok) throw new HttpsError(periksa.kode, periksa.galat);
+        const peringatan = [...periksa.peringatan];
 
-      if (lama.pertemuanDibuat === true && KUNCI_STRUKTUR.some((k) => m.perubahan[k] !== undefined)) {
-        await jagaStruktur(tx, ref, lama, periksa.dokumenBaru, peringatan);
-      }
-      if (lama.jenis === "bimbel" && lama.status !== "terbit" && periksa.dokumenBaru.status === "terbit") {
-        const kesiapan = await hitungKesiapanProgram(db, programId, periksa.dokumenBaru, sekarangMs);
-        const pertama = kesiapan.blokir[0];
-        if (pertama !== undefined) throw new HttpsError("failed-precondition", `Program belum siap diterbitkan: ${pertama.pesan}`);
-      }
+        if (KUNCI_STRUKTUR.some((k) => m.perubahan[k] !== undefined)) {
+          await jagaStruktur(tx, ref, lama, periksa.dokumenBaru, peringatan);
+        }
+        if (lama.jenis === "bimbel" && lama.status !== "terbit" && periksa.dokumenBaru.status === "terbit") {
+          const kesiapan = await hitungKesiapanProgram(db, programId, periksa.dokumenBaru, sekarangMs);
+          const pertama = kesiapan.blokir[0];
+          if (pertama !== undefined) throw new HttpsError("failed-precondition", `Program belum siap diterbitkan: ${pertama.pesan}`);
+        }
 
-      const data: DocumentData = {
-        ...petakanWaktuProgram(periksa.tulis, keStempel),
-        diperbarui: FieldValue.serverTimestamp(),
-        diperbaruiOleh: uid,
-      };
-      tx.update(ref, data);
-      return { periksa, peringatan, lama };
-    }),
+        const data: DocumentData = {
+          ...petakanWaktuProgram(periksa.tulis, keStempel),
+          diperbarui: FieldValue.serverTimestamp(),
+          diperbaruiOleh: uid,
+        };
+        tx.update(ref, data);
+        return { periksa, peringatan, lama };
+      }),
+    ),
   );
 
   const { periksa, lama } = hasil;

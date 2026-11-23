@@ -844,6 +844,109 @@ describe("simpan: struktur sesudah pertemuan dibuat", () => {
     assert.deepEqual((await bacaProgram(id)).kelas, ["A"]);
   });
 
+  // ------------------------------------------------------------------------- kelas dan mapel yang masih berpenghuni
+  // (tinjauan independen, temuan 1): kelas dibagi sebelum jadwal diisi, jadi semua pertemuannya "kosong", tetapi pendaftar,
+  // keanggotaan, atau skor masih menunjuk kelas itu; mapel yang slotnya masih berstaf juga tidak boleh hilang.
+  const PESAN_KELAS_B = "Kelas B tidak bisa dihapus karena sudah punya data.";
+  const PESAN_MAPEL_PK = "Mapel pk tidak bisa dihapus karena sudah punya tim pengajar.";
+  const ORANG_KELAS_B = {
+    pendaftar: (uid, pid) => [`program/${pid}/pendaftar/${uid}`, { uid, programId: pid, jenis: "bimbel", peran: "peserta", status: "diterima", kelas: "B" }],
+    keanggotaan: (uid, pid) => [`keanggotaan/${uid}`, { uid, programId: pid, peran: "peserta", status: "diterima", kelas: "B", mapel: [], nama: "Siti Aminah" }],
+    skor: (uid, pid) => [`program/${pid}/skor/${uid}`, { uid, nama: "Siti A.", kelas: "B", poin: 0, hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0 }],
+  };
+  const tanpaMapel = async (id, hapusId) => (await bacaProgram(id)).mapel.filter((m) => m.id !== hapusId);
+  const KOSONGKAN_SLOT = { tentor: [], tentorUid: [], fasilitator: [], fasilitatorUid: [] };
+
+  for (const tempat of Object.keys(ORANG_KELAS_B)) {
+    test(`kelas yang masih punya peserta berkelas (${tempat}) tidak bisa dihapus walau semua pertemuannya kosong; kelas lain bebas; sesudah orangnya pergi boleh`, async () => {
+      const id = await programSiap(`struktur-orang-${tempat}`);
+      const [jalur, isi] = ORANG_KELAS_B[tempat](`uid-b-${tempat}-${id}`, id);
+      await tulis(jalur, isi);
+      const sebelum = await bacaProgram(id);
+      await harapkan(simpan(admin, { programId: id, perubahan: { kelas: ["A"] } }), "failed-precondition", PESAN_KELAS_B);
+      assert.deepEqual(await bacaProgram(id), sebelum, "program tidak berubah");
+      assert.equal((await bacaDok(id, "pertemuan")).length, 42, "pertemuan tidak tersentuh");
+
+      // kelas A tanpa orang boleh dibuang; kelas B yang berpenghuni tetap
+      sah("simpan", await simpan(admin, { programId: id, perubahan: { kelas: ["B"] } }));
+      assert.deepEqual((await bacaProgram(id)).kelas, ["B"]);
+      await harapkan(simpan(admin, { programId: id, perubahan: { kelas: [] } }), "failed-precondition", PESAN_KELAS_B);
+
+      // orangnya pergi: kelas B boleh dibuang
+      await hapus(jalur);
+      sah("simpan", await simpan(admin, { programId: id, perubahan: { kelas: [] } }));
+      assert.deepEqual((await bacaProgram(id)).kelas, []);
+    });
+  }
+
+  test("pemeriksaan kelas tidak bergantung pada pertemuanDibuat: program yang belum ditandai pun menolak; tanpa orang tetap bebas", async () => {
+    const id = await semaiProgram(idBaru("struktur-orang-bebas"));
+    assert.equal((await bacaProgram(id)).pertemuanDibuat, false);
+    const [jalur, isi] = ORANG_KELAS_B.pendaftar(`uid-b-bebas-${id}`, id);
+    await tulis(jalur, isi);
+    await harapkan(simpan(admin, { programId: id, perubahan: { kelas: ["A"] } }), "failed-precondition", PESAN_KELAS_B);
+    assert.deepEqual((await bacaProgram(id)).kelas, ["A", "B"]);
+    await hapus(jalur);
+    sah("simpan", await simpan(admin, { programId: id, perubahan: { kelas: ["A"] } }));
+  });
+
+  test("keanggotaan atau skor kelas B milik program LAIN tidak menahan kelas B di program ini", async () => {
+    const id = await programSiap("struktur-orang-lain");
+    const lain = await programSiap("struktur-orang-lain-b");
+    const uid = `uid-b-lain-${id}`;
+    await tulis(...ORANG_KELAS_B.keanggotaan(uid, lain));
+    await tulis(...ORANG_KELAS_B.pendaftar(uid, lain));
+    await tulis(...ORANG_KELAS_B.skor(uid, lain));
+    sah("simpan", await simpan(admin, { programId: id, perubahan: { kelas: ["A"] } }));
+    assert.deepEqual((await bacaProgram(id)).kelas, ["A"]);
+    assert.deepEqual((await bacaProgram(lain)).kelas, ["A", "B"], "program lain tidak tersentuh");
+  });
+
+  test("kelas yang dibuang bersama kelas lain: satu kelas berpenghuni menahan seluruh perubahan", async () => {
+    const id = await programSiap("struktur-orang-dua");
+    await tulis(...ORANG_KELAS_B.pendaftar(`uid-b-dua-${id}`, id));
+    const sebelum = await bacaProgram(id);
+    await harapkan(simpan(admin, { programId: id, perubahan: { kelas: [], deskripsi: "ikut berubah?" } }), "failed-precondition", PESAN_KELAS_B);
+    assert.deepEqual(await bacaProgram(id), sebelum, "deskripsi tidak ikut tersimpan");
+  });
+
+  test("mapel yang slotnya masih berstaf tidak bisa dihapus (tentor atau fasilitator); sesudah staf dikeluarkan boleh", async () => {
+    const id = await programSiap("struktur-mapel-staf");
+    const mapelBaru = await tanpaMapel(id, "pk");
+    for (const [bidang, bidangUid, nama] of [
+      ["tentor", "tentorUid", "Tentor Contoh"],
+      ["fasilitator", "fasilitatorUid", "Fasilitator Contoh"],
+    ]) {
+      await tulis(`program/${id}/slot/B_pk`, { [bidang]: [{ uid: "uid-staf-1", nama }], [bidangUid]: ["uid-staf-1"] });
+      const sebelum = await bacaProgram(id);
+      await harapkan(simpan(admin, { programId: id, perubahan: { mapel: mapelBaru } }), "failed-precondition", PESAN_MAPEL_PK, bidang);
+      assert.deepEqual(await bacaProgram(id), sebelum, `${bidang}: program tidak berubah`);
+      await tulis(`program/${id}/slot/B_pk`, KOSONGKAN_SLOT);
+    }
+    const r = await simpan(admin, { programId: id, perubahan: { mapel: mapelBaru } });
+    sah("simpan", r);
+    assert.equal((await bacaProgram(id)).mapel.length, 6);
+  });
+
+  test("staf di slot mapel lain tidak menghalangi penghapusan mapel yang kosong; slot yang tidak ada dianggap kosong", async () => {
+    const id = await programSiap("struktur-mapel-staf-lain");
+    await tulis(`program/${id}/slot/A_pu`, { tentor: [{ uid: "uid-staf-2", nama: "Tentor Contoh" }], tentorUid: ["uid-staf-2"] });
+    await hapus(`program/${id}/slot/B_pm`);
+    const r = await simpan(admin, { programId: id, perubahan: { mapel: await tanpaMapel(id, "pm") } });
+    sah("simpan", r);
+    assert.equal((await bacaProgram(id)).mapel.length, 6);
+  });
+
+  test("mapel berstaf tetap ditolak walau pertemuanDibuat masih false (slot sisa sinkronisasi); urutan: kelas lebih dulu daripada mapel", async () => {
+    const id = await semaiProgram(idBaru("struktur-mapel-staf-bebas"));
+    await tulis(`program/${id}/slot/A_pk`, { kelas: "A", mapel: "pk", tentor: [{ uid: "uid-staf-3", nama: "Tentor Contoh" }], tentorUid: ["uid-staf-3"], fasilitator: [], fasilitatorUid: [] });
+    const mapelBaru = await tanpaMapel(id, "pk");
+    await harapkan(simpan(admin, { programId: id, perubahan: { mapel: mapelBaru } }), "failed-precondition", PESAN_MAPEL_PK);
+    await tulis(...ORANG_KELAS_B.pendaftar(`uid-b-urut-${id}`, id));
+    await harapkan(simpan(admin, { programId: id, perubahan: { kelas: ["A"], mapel: mapelBaru } }), "failed-precondition", PESAN_KELAS_B);
+    assert.equal((await bacaProgram(id)).mapel.length, 7);
+  });
+
   test("perubahan tanggal fase yang membuat pertemuan terjadwal di luar rentang baru memberi peringatan; jadwal tidak diubah", async () => {
     const id = await programSiap("fase-jadwal");
     const jadwal = [
@@ -931,6 +1034,34 @@ describe("simpan: transisi status", () => {
       assert.equal(data.pertemuanDibuat, true);
       // terbit ke terbit (ubah kolom lain) tidak menjalankan gerbang lagi
       sah("simpan", await simpan(admin, { programId: id, perubahan: { status: "terbit", deskripsi: "Masih terbit" } }));
+    });
+
+    test("ditolak bila struktur bertambah sesudah pertemuan dibuat (slot dan pertemuan belum sesuai); lolos sesudah buatPertemuan", async () => {
+      const pesan = "Program belum siap diterbitkan: Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.";
+      const id = await programSiap("terbit-tidak-sinkron", { kuota: 200 });
+      // kelas C ditambah sesudah penanda: diterima dengan peringatan sinkronisasi (perilaku lama), tetapi gerbang terbit menahan
+      const tambah = await simpan(admin, { programId: id, perubahan: { kelas: ["A", "B", "C"] } });
+      sah("simpan", tambah);
+      assert.match(tambah.peringatan[0], /^Struktur berubah setelah pertemuan dibuat\./);
+      const sebelum = await bacaProgram(id);
+      await harapkan(simpan(admin, { programId: id, perubahan: { status: "terbit" } }), "failed-precondition", pesan);
+      assert.deepEqual(await bacaProgram(id), sebelum, "status tetap draf dan tidak ada yang berubah");
+
+      await aksi(admin, "buatPertemuan", { programId: id });
+      sah("simpan", await simpan(admin, { programId: id, perubahan: { status: "terbit" } }));
+      assert.equal((await bacaProgram(id)).status, "terbit");
+    });
+
+    test("gerbang memakai struktur yang akan disimpan: kelas baru bersamaan dengan terbit tetap ditolak sampai dokumennya dibuat", async () => {
+      const id = await programSiap("terbit-tidak-sinkron-bersamaan", { kuota: 200 });
+      await harapkan(
+        simpan(admin, { programId: id, perubahan: { status: "terbit", kelas: ["A", "B", "C"] } }),
+        "failed-precondition",
+        "Program belum siap diterbitkan: Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.",
+      );
+      const data = await bacaProgram(id);
+      assert.equal(data.status, "draf");
+      assert.deepEqual(data.kelas, ["A", "B"], "kelas baru ikut ditolak bersama perubahan statusnya (satu transaksi)");
     });
 
     test("seminar bisa terbit tanpa gerbang bimbel", async () => {
