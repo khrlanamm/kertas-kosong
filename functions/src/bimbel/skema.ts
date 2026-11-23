@@ -11,7 +11,7 @@
 // 1. Versi dan enum
 // ---------------------------------------------------------------------------------------------
 
-export const VERSI_KONTRAK = "1.1";
+export const VERSI_KONTRAK = "1.2";
 
 /** Versi teks persetujuan; `data.setuju.versi` harus SAMA PERSIS (bagian 3). */
 export const VERSI_KEBIJAKAN = "2026-12";
@@ -176,6 +176,10 @@ const MiB = 1024 * 1024;
 export const BATAS = {
   idKelasMaks: 10,
   idMapelMaks: 12,
+  mapelNamaMaks: 100,
+  mapelSingkatanMaks: 12,
+  faseNamaMaks: 60,
+  waliHubunganMaks: 40,
   kelasMaks: 4,
   mapelMaks: 10,
   pertemuanProgramMaks: 100,
@@ -1437,11 +1441,11 @@ const KOLOM_PROGRAM: Record<string, Pemeriksa> = {
   jumlahFasilitator: opsi(nol),
   kelas: opsi(larik(tKelas, 0, BATAS.kelasMaks, true)),
   mapel: opsi(
-    larik(objek({ id: tMapel, nama: teks(1, 100), singkatan: teks(1, 12) }), 0, BATAS.mapelMaks, "id"),
+    larik(objek({ id: tMapel, nama: teks(1, BATAS.mapelNamaMaks), singkatan: teks(1, BATAS.mapelSingkatanMaks) }), 0, BATAS.mapelMaks, "id"),
   ),
   fase: opsi(
     larik(
-      objek({ no: bulat(BATAS.faseMin, BATAS.faseMaks), nama: teks(1, 60), mulai: tanggal, selesai: tanggal }),
+      objek({ no: bulat(BATAS.faseMin, BATAS.faseMaks), nama: teks(1, BATAS.faseNamaMaks), mulai: tanggal, selesai: tanggal }),
       0,
       BATAS.faseMaks,
       "no",
@@ -1487,7 +1491,7 @@ const spekDataPeserta = objek({
   tanggalLahir: tanggal,
   eligibleSnbp: pilihan(ENUM.eligibleSnbp),
   nomorSnbp: teks(0, BATAS.nomorSnbpMaks),
-  wali: opsi(objek({ nama: teks(1, BATAS.namaMaks), noHp: tHp, hubungan: teks(1, 40) })),
+  wali: opsi(objek({ nama: teks(1, BATAS.namaMaks), noHp: tHp, hubungan: teks(1, BATAS.waliHubunganMaks) })),
   motivasi: kustom(suratMotivasiValid, `harus ${BATAS.suratMotivasiMin}..${BATAS.suratMotivasiMaks} karakter`),
   tambahan: opsi(petaTeks(BATAS.pertanyaanJawabanMaks, re("idPertanyaan"))),
   setuju: objek({ ...setujuCommon, kontrak: benar, waliRekaman: opsi(benar), waliFoto: opsi(benar) }),

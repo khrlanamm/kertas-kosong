@@ -684,7 +684,7 @@ void main() {
   group('pendaftar', () {
     test('semua fixture sah terbaca menurut peran', () {
       for (final k in sah('pendaftar')) {
-        final p = Pendaftar.dariMap(k.id, k.data);
+        final p = PendaftarProgram.dariMap(k.id, k.data);
         expect(p.uid, k.id, reason: k.nama);
         expect(p.programId, k.data['programId'], reason: k.nama);
         expect(p.email, k.data['email'], reason: k.nama);
@@ -699,7 +699,7 @@ void main() {
     });
 
     test('peserta di bawah 18 dengan wali dan persetujuan wali', () {
-      final p = Pendaftar.dariMap('uid-peserta-1', satu('pendaftar', 'peserta di bawah 18 dengan wali').data);
+      final p = PendaftarProgram.dariMap('uid-peserta-1', satu('pendaftar', 'peserta di bawah 18 dengan wali').data);
       final d = p.data as DataPeserta;
       expect(p.peran, PeranProgram.peserta);
       expect(p.status, StatusPendaftar.menunggu);
@@ -724,7 +724,7 @@ void main() {
     });
 
     test('peserta dewasa diterima berkelas', () {
-      final p = Pendaftar.dariMap('uid-peserta-2', satu('pendaftar', 'peserta dewasa tanpa wali, diterima berkelas').data);
+      final p = PendaftarProgram.dariMap('uid-peserta-2', satu('pendaftar', 'peserta dewasa tanpa wali, diterima berkelas').data);
       expect(p.status, StatusPendaftar.diterima);
       expect(p.diterima, isTrue);
       expect(p.kelas, 'A');
@@ -734,10 +734,10 @@ void main() {
     });
 
     test('peran kosong dibaca sebagai peserta; seminar tanpa peran dan foto', () {
-      final kosong = Pendaftar.dariMap('u', satu('pendaftar', 'peran kosong dibaca sebagai peserta').data);
+      final kosong = PendaftarProgram.dariMap('u', satu('pendaftar', 'peran kosong dibaca sebagai peserta').data);
       expect(kosong.peran, PeranProgram.peserta);
       expect(kosong.data, isA<DataPeserta>());
-      final seminar = Pendaftar.dariMap('u', satu('pendaftar', 'seminar tanpa foto dan tanpa peran').data);
+      final seminar = PendaftarProgram.dariMap('u', satu('pendaftar', 'seminar tanpa foto dan tanpa peran').data);
       expect(seminar.peran, PeranProgram.peserta);
       expect(seminar.fotoPath, isEmpty);
       expect(seminar.data, isA<DataPeserta>());
@@ -745,7 +745,7 @@ void main() {
     });
 
     test('staf: tentor, fasilitator, dan persetujuan tampil di tim', () {
-      final t = Pendaftar.dariMap('uid-tentor-1', satu('pendaftar', 'tentor menunggu').data);
+      final t = PendaftarProgram.dariMap('uid-tentor-1', satu('pendaftar', 'tentor menunggu').data);
       final dt = t.data as DataStaf;
       expect(t.peran, PeranProgram.tentor);
       expect(dt.pilihanMapel, ['pk', 'pm']);
@@ -753,23 +753,23 @@ void main() {
       expect(dt.kesanggupan, isTrue);
       expect(dt.setuju.tampilTim, isTrue);
       expect(dt.pengalaman, isNotEmpty);
-      final f = Pendaftar.dariMap('uid-fasil-1', satu('pendaftar', 'fasilitator diterima').data);
+      final f = PendaftarProgram.dariMap('uid-fasil-1', satu('pendaftar', 'fasilitator diterima').data);
       expect(f.peran, PeranProgram.fasilitator);
       expect(f.data.peran, PeranProgram.fasilitator);
       expect(f.diterima, isTrue);
-      final tanpa = Pendaftar.dariMap('u', satu('pendaftar', 'staf tidak setuju tampil di tim').data);
+      final tanpa = PendaftarProgram.dariMap('u', satu('pendaftar', 'staf tidak setuju tampil di tim').data);
       expect((tanpa.data as DataStaf).setuju.tampilTim, isFalse);
     });
 
     test('programId diambil dari induk bila dokumen tidak memuatnya', () {
-      final p = Pendaftar.dariMap('u', {'peran': 'tentor'}, programIdInduk: 'prog-1');
+      final p = PendaftarProgram.dariMap('u', {'peran': 'tentor'}, programIdInduk: 'prog-1');
       expect(p.programId, 'prog-1');
-      expect(Pendaftar.dariMap('u', {'programId': 'lain'}, programIdInduk: 'prog-1').programId, 'lain');
+      expect(PendaftarProgram.dariMap('u', {'programId': 'lain'}, programIdInduk: 'prog-1').programId, 'lain');
     });
 
     test('keMap untuk daftarProgram: bentuk kontrak, tanpa setuju.pada, dan putaran stabil', () {
       for (final k in sah('pendaftar')) {
-        final p = Pendaftar.dariMap(k.id, k.data);
+        final p = PendaftarProgram.dariMap(k.id, k.data);
         final peta = p.data.keMap();
         final setuju = peta['setuju'] as Map;
         expect(setuju.containsKey('pada'), isFalse, reason: '${k.nama}: server yang menulis setuju.pada');
@@ -784,7 +784,7 @@ void main() {
 
     test('keMap meneruskan isi fixture untuk kolom yang dikirim', () {
       final k = satu('pendaftar', 'peserta di bawah 18 dengan wali');
-      final peta = (Pendaftar.dariMap(k.id, k.data).data as DataPeserta).keMap();
+      final peta = (PendaftarProgram.dariMap(k.id, k.data).data as DataPeserta).keMap();
       final sumber = k.data['data'] as Map<String, dynamic>;
       for (final kunci in ['nama', 'sekolah', 'kelas', 'kota', 'noHp', 'alamat', 'minat', 'tanggalLahir', 'eligibleSnbp', 'nomorSnbp', 'wali', 'motivasi', 'tambahan']) {
         expect(peta[kunci], sumber[kunci], reason: kunci);
@@ -793,7 +793,7 @@ void main() {
       expect(setuju, {'data': true, 'rekaman': true, 'kontrak': true, 'versi': '2026-12', 'waliRekaman': true, 'waliFoto': true});
 
       final t = satu('pendaftar', 'tentor menunggu');
-      final petaT = (Pendaftar.dariMap(t.id, t.data).data as DataStaf).keMap();
+      final petaT = (PendaftarProgram.dariMap(t.id, t.data).data as DataStaf).keMap();
       final sumberT = t.data['data'] as Map<String, dynamic>;
       for (final kunci in ['nama', 'noHp', 'alamat', 'kota', 'kampus', 'jurusan', 'angkatan', 'pilihanMapel', 'pengalaman', 'kesanggupan']) {
         expect(petaT[kunci], sumberT[kunci], reason: kunci);
@@ -983,7 +983,7 @@ void main() {
       'ProgramBimbel': ProgramBimbel.dariMap,
       'Keanggotaan': Keanggotaan.dariMap,
       'Slot': Slot.dariMap,
-      'Pendaftar': Pendaftar.dariMap,
+      'PendaftarProgram': PendaftarProgram.dariMap,
       'Pertemuan': Pertemuan.dariMap,
       'Meet': Meet.dariMap,
       'Materi': Materi.dariMap,
@@ -1033,7 +1033,7 @@ void main() {
       expect(p.keMap()['buka'], isNull);
       expect(p.keMap()['berakhir'], isNull);
 
-      final pert = Pendaftar.dariMap('u', const {});
+      final pert = PendaftarProgram.dariMap('u', const {});
       expect(pert.peran, PeranProgram.peserta);
       expect(pert.status, StatusPendaftar.menunggu);
       expect(pert.dibuat, isNull);

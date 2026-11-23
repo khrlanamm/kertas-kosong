@@ -168,8 +168,6 @@ const GALAT_VERSI = "Setujui kebijakan privasi terbaru lebih dulu.";
 const GALAT_SETUJU = "Semua persetujuan wajib dicentang.";
 const GALAT_WALI_SETUJU = "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.";
 const GALAT_MAPEL_TIDAK_ADA = "Mapel tidak tersedia di program ini.";
-/** Batas `wali.hubungan` di kontrak bagian 3 ("wali.hubungan 40"); `skema.ts` memakai angka 40 itu langsung. */
-const HUBUNGAN_MAKS = 40;
 /** Tahun angkatan masuk akal: dari sini sampai tahun `sekarang`. */
 const ANGKATAN_MIN = 2000;
 
@@ -243,7 +241,7 @@ function periksaPeserta(m: Rekam, ctx: KonteksPeran, sekarang: Date): HasilPerik
   const batasWali: Array<readonly [unknown, string, number]> = anak
     ? [
         [mw.nama, "Nama orang tua atau wali", BATAS.namaMaks],
-        [mw.hubungan, "Hubungan wali", HUBUNGAN_MAKS],
+        [mw.hubungan, "Hubungan wali", BATAS.waliHubunganMaks],
       ]
     : [];
   const panjang = periksaBatasPanjang([

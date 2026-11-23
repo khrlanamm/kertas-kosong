@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-const F = await import("../../lib/bimbel/foto.js");
+const F = await import("../../lib/bimbel/berkasFoto.js");
 const S = await import("../../lib/bimbel/skema.js");
 
 const MAKS = 1572864;

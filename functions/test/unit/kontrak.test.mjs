@@ -64,7 +64,7 @@ const daftarFixtureDokumen = () =>
 
 describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
   test("versi dan kebijakan", () => {
-    assert.equal(S.VERSI_KONTRAK, "1.1");
+    assert.equal(S.VERSI_KONTRAK, "1.2");
     assert.equal(S.VERSI_KEBIJAKAN, "2026-12");
   });
 
@@ -115,6 +115,10 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.limitDaftar100, 100);
     assert.equal(B.putuskanMaks, 300);
     assert.equal(B.aturJadwalMaks, 100);
+    assert.equal(B.mapelNamaMaks, 100);
+    assert.equal(B.mapelSingkatanMaks, 12);
+    assert.equal(B.faseNamaMaks, 60);
+    assert.equal(B.waliHubunganMaks, 40);
     assert.equal(B.kelasMaks, 4);
     assert.equal(B.mapelMaks, 10);
     assert.equal(B.pertemuanProgramMaks, 100);

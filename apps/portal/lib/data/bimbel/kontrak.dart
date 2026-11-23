@@ -1,5 +1,5 @@
 // BERKAS HASIL GENERASI. JANGAN DIEDIT TANGAN.
-// Sumber: functions/src/bimbel/skema.ts (kontrak program bimbel versi 1.1, docs/program-bimbel.md).
+// Sumber: functions/src/bimbel/skema.ts (kontrak program bimbel versi 1.2, docs/program-bimbel.md).
 // Perbarui dengan: cd functions && npm run kontrak:dart
 // Tes paritas functions/test/unit/kontrak.test.mjs memastikan berkas ini sama dengan hasil generator.
 
@@ -13,7 +13,7 @@ abstract final class Kontrak {
   // ------------------------------------------------------------------------------------------
   // Versi
   // ------------------------------------------------------------------------------------------
-  static const String versi = r'1.1';
+  static const String versi = r'1.2';
   static const String versiKebijakan = r'2026-12';
 
   // ------------------------------------------------------------------------------------------
@@ -167,6 +167,10 @@ abstract final class Kontrak {
   // ------------------------------------------------------------------------------------------
   static const int batasIdKelasMaks = 10;
   static const int batasIdMapelMaks = 12;
+  static const int batasMapelNamaMaks = 100;
+  static const int batasMapelSingkatanMaks = 12;
+  static const int batasFaseNamaMaks = 60;
+  static const int batasWaliHubunganMaks = 40;
   static const int batasKelasMaks = 4;
   static const int batasMapelMaks = 10;
   static const int batasPertemuanProgramMaks = 100;

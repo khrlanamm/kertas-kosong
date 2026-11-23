@@ -120,8 +120,8 @@ HasilPenempatan periksaPenempatan({
   for (final e in mapelFasilitator.entries) {
     if (e.value.length > 1) {
       peringatan.add(_p(JenisPeringatanPenempatan.fasilitatorLebihDariSatuMapel,
-          '${sebut(e.key)} memegang ${e.value.length} mapel (${e.value.join(', ')}); satu fasilitator hanya untuk satu mapel.',
-          lunak: false, uid: e.key));
+          '${sebut(e.key)} memegang ${e.value.length} mapel (${e.value.join(', ')}); biasanya satu fasilitator untuk satu mapel.',
+          uid: e.key));
     }
   }
 

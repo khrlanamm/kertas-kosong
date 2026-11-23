@@ -506,7 +506,7 @@ void main() {
       );
       final p = h.peringatan.singleWhere((e) => e.jenis == JenisPeringatanPenempatan.fasilitatorLebihDariSatuMapel);
       expect(p.uid, 'f1');
-      expect(p.lunak, isFalse);
+      expect(p.lunak, isTrue);
       expect(p.pesan, contains('pu, pk'));
     });
 

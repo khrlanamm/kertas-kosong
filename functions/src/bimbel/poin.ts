@@ -87,7 +87,8 @@ export function hapusAbsen(skor: Skor, absen: AbsenPoin): Skor {
 export function tambahKoreksi(skor: Skor, delta: number): Skor {
   const d = wajibBulat("delta", delta, false);
   const hasil = { ...skor, koreksi: skor.koreksi + d, poin: skor.poin + d };
-  if (hasil.poin < 0) throw new RangeError("Koreksi ini membuat poin peserta menjadi negatif.");
+  // Hanya koreksi negatif yang tidak boleh membuat poin di bawah 0; koreksi positif selalu boleh (A-61).
+  if (d < 0 && hasil.poin < 0) throw new RangeError("Koreksi ini membuat poin peserta menjadi negatif.");
   return hasil;
 }
 
@@ -139,15 +140,15 @@ export function urutkanPapan<T extends BarisPapan>(daftar: readonly T[]): T[] {
 }
 
 /**
- * Peringkat kompetisi standar (1, 2, 2, 4): seri bila `poin` DAN `hadir` sama (nama hanya mengatur urutan tampil).
- * Hasil berurutan seperti `urutkanPapan`.
+ * Peringkat kompetisi standar (1, 2, 2, 4): seri bila `poin` sama (A-61). `hadir` lalu nama hanya mengatur urutan tampil di
+ * antara yang seri, sama dengan peringkat server (1 + jumlah peserta ber-poin lebih besar). Hasil berurutan seperti `urutkanPapan`.
  */
 export function hitungPeringkat<T extends BarisPapan>(daftar: readonly T[]): (T & { peringkat: number })[] {
   const urut = urutkanPapan(daftar);
   const hasil: (T & { peringkat: number })[] = [];
   urut.forEach((baris, i) => {
     const sebelum = hasil[i - 1];
-    const seri = sebelum !== undefined && sebelum.poin === baris.poin && sebelum.hadir === baris.hadir;
+    const seri = sebelum !== undefined && sebelum.poin === baris.poin;
     hasil.push({ ...baris, peringkat: seri ? sebelum.peringkat : i + 1 });
   });
   return hasil;

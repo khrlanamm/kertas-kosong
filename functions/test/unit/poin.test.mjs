@@ -163,6 +163,13 @@ describe("tambahKoreksi", () => {
     assert.throws(() => P.tambahKoreksi(P.SKOR_KOSONG, -1), RangeError);
   });
 
+  test("koreksi positif selalu boleh, walau skor sudah negatif (hanya koreksi negatif yang dijaga)", () => {
+    const negatif = { ...P.SKOR_KOSONG, koreksi: -5, poin: -5 };
+    assert.deepEqual(P.tambahKoreksi(negatif, 3), { ...P.SKOR_KOSONG, koreksi: -2, poin: -2 });
+    assert.deepEqual(P.tambahKoreksi(negatif, 5), { ...P.SKOR_KOSONG, koreksi: 0, poin: 0 });
+    assert.throws(() => P.tambahKoreksi(negatif, -1), RangeError);
+  });
+
   test("delta bukan bilangan bulat melempar", () => {
     for (const v of [0.5, NaN, Infinity, "3", null, undefined]) assert.throws(() => P.tambahKoreksi(dasar, v), RangeError);
   });
@@ -265,7 +272,7 @@ describe("invarian: bangunSkor sama dengan hasil bertahap", () => {
           log.push(`koreksi ${delta}`);
         } catch (e) {
           assert.ok(e instanceof RangeError);
-          assert.ok(skor.poin + delta < 0, "hanya ditolak bila hasil negatif");
+          assert.ok(delta < 0 && skor.poin + delta < 0, "hanya koreksi negatif yang membuat hasil negatif ditolak");
           log.push(`koreksi-ditolak ${delta}`);
         }
       } else if (aksi === 3) {
@@ -354,9 +361,9 @@ describe("hitungPeringkat", () => {
     assert.deepEqual(hasil.map((b) => [b.nama, b.peringkat]), [["A", 1], ["B", 2], ["C", 2], ["D", 4]]);
   });
 
-  test("poin sama tetapi hadir berbeda tidak seri (hadir memutus seri)", () => {
+  test("poin sama tetapi hadir berbeda tetap seri; hadir hanya mengatur urutan tampil (A-61)", () => {
     const hasil = P.hitungPeringkat([baris("A", 20, 1), baris("B", 20, 2)]);
-    assert.deepEqual(hasil.map((b) => [b.nama, b.peringkat]), [["B", 1], ["A", 2]]);
+    assert.deepEqual(hasil.map((b) => [b.nama, b.peringkat]), [["B", 1], ["A", 1]]);
   });
 
   test("seri banyak: 1, 1, 1, 4, 4, 6", () => {
@@ -380,13 +387,13 @@ describe("hitungPeringkat", () => {
     assert.equal("peringkat" in daftar[0], false);
   });
 
-  test("sifat acak: peringkat = 1 + jumlah baris yang lebih tinggi (poin, lalu hadir)", () => {
+  test("sifat acak: peringkat = 1 + jumlah baris ber-poin lebih besar (sama dengan peringkat server)", () => {
     const rnd = acak(7);
     for (let uji = 0; uji < 100; uji++) {
       const n = 1 + Math.floor(rnd() * 40);
       const daftar = Array.from({ length: n }, (_, i) => baris(`N${i}`, Math.floor(rnd() * 5) * 5 - 5, Math.floor(rnd() * 3)));
       for (const b of P.hitungPeringkat(daftar)) {
-        const lebihTinggi = daftar.filter((x) => x.poin > b.poin || (x.poin === b.poin && x.hadir > b.hadir)).length;
+        const lebihTinggi = daftar.filter((x) => x.poin > b.poin).length;
         assert.equal(b.peringkat, lebihTinggi + 1);
       }
     }

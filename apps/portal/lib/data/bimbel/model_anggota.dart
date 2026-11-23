@@ -411,10 +411,10 @@ class DataStaf extends DataPendaftar {
   };
 }
 
-/// Dokumen `program/{pid}/pendaftar/{uid}` untuk program bimbel. Berbeda dari `Pendaftar` di data/model.dart (seminar dan
-/// bimbel lama): impor salah satunya dengan `hide Pendaftar` atau awalan bila perlu keduanya.
-class Pendaftar {
-  const Pendaftar({
+/// Dokumen `program/{pid}/pendaftar/{uid}` untuk program bimbel. Dinamai `PendaftarProgram` supaya tidak bentrok dengan
+/// `PendaftarProgram` di data/model.dart (seminar dan bimbel lama; dipensiunkan setelah M3).
+class PendaftarProgram {
+  const PendaftarProgram({
     required this.uid,
     required this.programId,
     this.email = '',
@@ -455,12 +455,12 @@ class Pendaftar {
   final DateTime? diputuskanPada;
 
   /// [programIdInduk] dipakai bila dokumen tidak memuat `programId` (id program dari jalur dokumen).
-  factory Pendaftar.dariDok(DocumentSnapshot<Json> d) => Pendaftar.dariMap(d.id, d.data(), programIdInduk: d.reference.parent.parent?.id ?? '');
+  factory PendaftarProgram.dariDok(DocumentSnapshot<Json> d) => PendaftarProgram.dariMap(d.id, d.data(), programIdInduk: d.reference.parent.parent?.id ?? '');
 
-  factory Pendaftar.dariMap(String id, Object? data, {String programIdInduk = ''}) {
+  factory PendaftarProgram.dariMap(String id, Object? data, {String programIdInduk = ''}) {
     final m = petaDari(data);
     final peran = PeranProgram.dari(m['peran']);
-    return Pendaftar(
+    return PendaftarProgram(
       uid: id,
       programId: teksDari(m['programId'], programIdInduk),
       email: teksDari(m['email']),

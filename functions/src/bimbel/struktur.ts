@@ -18,10 +18,9 @@ import {
   type Mapel,
 } from "./skema.js";
 
-// Panjang teks ini dipasang inline di `KOLOM_PROGRAM` (skema.ts) dan tidak diekspor; tes paritas menjaga kesamaannya.
-const NAMA_MAPEL_MAKS = 100;
-const SINGKATAN_MAPEL_MAKS = 12;
-const NAMA_FASE_MAKS = 60;
+const NAMA_MAPEL_MAKS = BATAS.mapelNamaMaks;
+const SINGKATAN_MAPEL_MAKS = BATAS.mapelSingkatanMaks;
+const NAMA_FASE_MAKS = BATAS.faseNamaMaks;
 
 export interface Struktur {
   kelas: string[];
