@@ -6,6 +6,40 @@ import PageHero from "../components/PageHero.astro";
 import PortalSegera from "../components/PortalSegera.astro";
 import { site } from "../config/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+/** Fitur Portal Bimbel. Tangkapan layar portal akan menyusul, jadi sementara berupa daftar fitur. */
+const fiturPortal = [
+  {
+    ikon: "ClipboardCheck",
+    judul: "Pendaftaran tiga peran",
+    isi: "Daftar sebagai peserta, tentor, atau fasilitator. Data wajib dan foto formal diisi di portal, lalu panitia menyeleksi.",
+  },
+  {
+    ikon: "LayoutDashboard",
+    judul: "Dashboard per peran",
+    isi: "Peserta, tentor, dan fasilitator melihat jadwal, tautan Google Meet, rekaman, dan materi sesuai perannya.",
+  },
+  {
+    ikon: "QrCode",
+    judul: "Absen dengan kode QR",
+    isi: "Fasilitator menampilkan kode QR yang berganti berkala. Peserta memindainya dari ponsel, atau mengetik kode 6 digit.",
+  },
+  {
+    ikon: "Trophy",
+    judul: "Poin dan papan peringkat",
+    isi: "Setiap hadir memberi poin. Papan peringkat menampilkan nama depan dan inisial peserta.",
+  },
+  {
+    ikon: "Library",
+    judul: "Rekaman dan materi",
+    isi: "Akun yang sudah masuk bisa membuka rekaman dan materi semua kelas. Peserta yang berhalangan mengirim abstrak.",
+  },
+  {
+    ikon: "PenLine",
+    judul: "Tryout dan bank soal",
+    isi: "Tryout langsung dari portal, lengkap dengan pembahasan. Tentor menulis soal ke bank soal yang ditinjau panitia.",
+  },
+] as const;
 ---
 
 <BaseLayout title="Karya Digital" description="Aplikasi yang dibangun Komunitas Kertas Kosong: Portal Bimbel Ayo Kuliah, Mandu (Teman Ngadu), dan Sabu Saku.">
@@ -17,19 +51,37 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <section id="portal-bimbel" class="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
     <div>
       <p class="text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">Portal Bimbel Ayo Kuliah</p>
-      <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Portal peserta bimbel</h2>
+      <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Satu portal untuk seluruh program bimbel</h2>
       <p class="mt-4 text-lg leading-relaxed text-slate-600">
-        Portal peserta Bimbel Ayo Kuliah 2026 berisi rekaman kelas per minggu dan materi, rekap kehadiran, serta jadwal
-        tryout. Peserta yang tidak hadir menonton rekaman di YouTube Komunitas Kertas Kosong, lalu mengunggah abstrak
-        lewat tautan yang tersedia.
+        Portal Bimbel Ayo Kuliah mengurus program bimbel dari pendaftaran sampai penutupan. Peserta, tentor, dan
+        fasilitator masuk dengan akun Google atau email yang sudah diverifikasi, lalu mendapat dashboard sendiri berisi
+        jadwal tiga fase, tautan Google Meet, rekaman, dan materi.
       </p>
-      <p class="mt-4 text-slate-600">Versi barunya sudah bisa dipakai di web, dan versi Android menyusul.</p>
-      <a href={site.links.portal} class="tombol-utama mt-6">Masuk Portal <Icon name="ArrowRight" class="size-4" /></a>
+      <p class="mt-4 text-slate-600">Versi web sudah bisa dipakai, dan versi Android menyusul.</p>
+      {
+        site.links.portal && (
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href={site.links.portal} class="tombol-utama">
+              Masuk Portal <Icon name="ArrowRight" class="size-4" />
+            </a>
+            <a href="/bimbel" class="tombol-kedua">Tentang bimbel</a>
+          </div>
+        )
+      }
     </div>
-    <div data-urut class="grid gap-3">
-      <Foto src="digital/portal-bimbel-rekaman-kelas.png" alt="Portal Bimbel: tab rekaman kelas" class="w-full rounded-xl border border-tinta-100 shadow-md" />
-      <Foto src="digital/portal-bimbel-jadwal-tryout.png" alt="Portal Bimbel: jadwal tryout" class="w-full rounded-xl border border-tinta-100 shadow-md" />
-    </div>
+    <ul data-urut class="grid gap-3 sm:grid-cols-2">
+      {
+        fiturPortal.map(({ ikon, judul, isi }) => (
+          <li class="rounded-2xl border border-tinta-100 bg-white p-5 shadow-sm">
+            <span class="grid size-11 place-items-center rounded-xl bg-tinta-50 text-tinta-600">
+              <Icon name={ikon} class="size-5" />
+            </span>
+            <h3 class="mt-3 font-bold text-tinta-950">{judul}</h3>
+            <p class="mt-1 text-slate-600">{isi}</p>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
   <!-- Mandu -->
@@ -50,7 +102,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </p>
         <p class="mt-4 text-slate-600">
           Siswa bisa melapor, curhat, menyampaikan aspirasi, meminta bantuan, dan mendapat edukasi, dan identitasnya bisa
-          dirahasiakan saat melapor. Pihak sekolah memantau laporan lewat dasbor
+          dirahasiakan saat melapor. Pihak sekolah memantau laporan lewat dasbor{" "}
           <a href="https://teman-ngadu.web.app" target="_blank" rel="noopener noreferrer" class="font-medium text-tinta-700 underline underline-offset-2">teman-ngadu.web.app</a>.
         </p>
       </div>

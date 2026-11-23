@@ -23,6 +23,16 @@
           "source": "/tryout",
           "destination": "/bimbel",
           "type": 301
+        },
+        {
+          "source": "/cbt",
+          "destination": "https://kertas-kosong-portal.web.app",
+          "type": 302
+        },
+        {
+          "source": "/cbt/**",
+          "destination": "https://kertas-kosong-portal.web.app",
+          "type": 302
         }
       ],
       "headers": [

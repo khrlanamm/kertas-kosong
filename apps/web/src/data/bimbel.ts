@@ -44,20 +44,27 @@ export const angkatan = [
   },
 ];
 
+/** Cara kerja program, satu butir per baris. Alur tiga fase untuk stepper ada di `alurFase`. */
 export const caraKerja = [
-  "Setiap tentor mengampu satu materi sesuai keahliannya, satu kali seminggu.",
-  "Minggu 1 sampai 4 berisi penjelasan dan pembahasan soal seluruh submateri. Minggu 5 berfokus pada pembahasan dan latihan soal UTBK.",
-  "Fasilitator mendampingi setiap kelas, mencatat presensi, dan menjaga komunikasi di grup.",
-  "Kelas direkam, sehingga peserta yang berhalangan bisa menonton ulang lalu mengumpulkan abstrak.",
+  "Ada dua kelas dan tujuh mapel UTBK. Setiap mapel di tiap kelas diampu tentor relawan dan didampingi fasilitator.",
+  "Kelas berlangsung daring lewat Google Meet. Tautannya dipasang fasilitator dan hanya terlihat oleh peserta dan staf program yang sudah diterima.",
+  "Peserta absen dengan memindai kode QR yang ditampilkan fasilitator, atau mengetik kode 6 digit di portal. Setiap hadir memberi poin untuk papan peringkat.",
+  "Peserta boleh ikut kelas lain dan tetap mendapat poin. Rekaman dan materi semua kelas bisa dibuka oleh akun yang sudah masuk ke portal.",
+  "Peserta yang berhalangan menonton rekaman lalu mengirim abstrak, yang bisa menambah poin.",
+  "Tentor menulis soal ke bank soal. Panitia meninjaunya, lalu soal yang disetujui bisa dipakai di tryout.",
   "Tryout diadakan di awal dan menjelang akhir program untuk melihat perkembangan.",
-  "Program ditutup dengan acara Graduation & Gear Up, berisi apresiasi dan penguatan mental sebelum tes.",
   "Peserta menyepakati kontrak belajar, termasuk ketentuan kehadiran.",
 ];
 
-/** Alur program untuk stepper. Isinya sama dengan `caraKerja`. */
-export const alurLimaMinggu = [
-  { judul: "Minggu 1-4", isi: "Penjelasan dan pembahasan soal seluruh submateri. Setiap tentor mengampu satu materi sesuai keahliannya, satu kali seminggu.", lebar: 4 },
-  { judul: "Minggu 5", isi: "Fokus pada pembahasan dan latihan soal UTBK.", lebar: 1 },
+/** Alur program untuk stepper: tiga fase bertanggal, lalu penutupan. Tanggalnya data per angkatan, jadi tidak ditulis di sini. */
+export const alurFase = [
+  {
+    judul: "Fase 1",
+    isi: "Pertemuan pertama untuk ketujuh mapel di kedua kelas. Tanggal setiap fase ditetapkan panitia, diumumkan untuk tiap angkatan, dan bisa dilihat di portal.",
+    lebar: 1,
+  },
+  { judul: "Fase 2", isi: "Pertemuan kedua untuk ketujuh mapel di kedua kelas, di dalam rentang tanggal fase kedua.", lebar: 1 },
+  { judul: "Fase 3", isi: "Pertemuan ketiga untuk ketujuh mapel di kedua kelas, di dalam rentang tanggal fase ketiga.", lebar: 1 },
   { judul: "Penutupan", isi: "Graduation & Gear Up, berisi apresiasi dan penguatan mental sebelum tes.", lebar: 1 },
 ];
 
@@ -140,36 +147,97 @@ export const kampusLolos = [
 export const pesertaBimbel = {
   sasaran: "Siswa kelas XII SMA, SMK, dan sederajat, serta alumni yang ingin mengikuti UTBK-SNBT.",
   syarat: [
-    "Mengikuti Instagram @komunitaskertaskosong.",
-    "Mengisi formulir pendaftaran.",
-    "Mengunggah surat motivasi atau esai.",
-    "Berkomitmen mengikuti rangkaian bimbingan sampai selesai.",
+    "Punya akun Google atau email yang sudah diverifikasi untuk masuk ke Portal Bimbel.",
+    "Mengisi data wajib: alamat, nomor HP, dan foto formal. Peserta di bawah 18 tahun juga mengisi data orang tua atau wali.",
+    "Menulis surat motivasi.",
+    "Berkomitmen mengikuti rangkaian bimbingan sampai selesai dan menyepakati kontrak belajar.",
   ],
   didapat: [
-    "Program belajar intensif lebih dari satu bulan.",
+    "Belajar intensif dalam tiga fase, untuk tujuh mapel UTBK.",
     "Tentor UTBK berpengalaman dari seluruh Indonesia.",
+    "Rekaman kelas dan materi, termasuk dari kelas lain.",
     "Soal latihan lengkap.",
     "Tryout.",
+    "Poin kehadiran dan papan peringkat.",
     "Jejaring.",
   ],
-  jadwal: "Pendaftaran biasanya dibuka Februari. Kami tidak menerima pendaftaran setelah pengumuman SNBP, jadi daftarkan dirimu lebih awal.",
+  seleksi:
+    "Seleksi dilakukan panitia. Tergantung programnya, pendaftar peserta ditinjau panitia satu per satu atau diterima otomatis selama kuota masih ada.",
+  jadwal:
+    "Tanggal buka dan tutup pendaftaran ditetapkan panitia untuk tiap angkatan dan diumumkan di Instagram @komunitaskertaskosong dan di portal. Kami tidak menerima pendaftaran setelah pengumuman SNBP, jadi daftarkan dirimu lebih awal.",
+};
+
+/**
+ * Pertanyaan umum. Dipecah per butir supaya halaman Ayo Terlibat memakai teks yang sama persis
+ * untuk butir yang juga ditanyakan calon peserta.
+ */
+export const faqGratis = {
+  q: "Apakah bimbel dan seminarnya gratis?",
+  a: "Ya. Seminar dan bimbel diselenggarakan gratis, tanpa biaya apa pun.",
+};
+
+export const faqSiapaBoleh = {
+  q: "Siapa yang boleh ikut bimbel?",
+  a: "Siswa kelas XII SMA, SMK, dan sederajat, juga alumni yang akan mengikuti UTBK-SNBT, dari mana saja, karena kelasnya daring.",
+};
+
+export const faqKapanDibuka = {
+  q: "Kapan pendaftaran dibuka?",
+  a: "Tanggal buka dan tutup pendaftaran ditetapkan panitia untuk tiap angkatan dan diumumkan di Instagram @komunitaskertaskosong dan di portal. Kami tidak menerima pendaftaran setelah pengumuman SNBP.",
+};
+
+export const faqCaraDaftar = {
+  q: "Bagaimana cara mendaftar dan apa saja yang diisi?",
+  a: "Semua pendaftaran, untuk peserta, tentor, dan fasilitator, lewat Portal Bimbel dengan akun Google atau email yang sudah diverifikasi. Semua peran mengisi alamat, nomor HP, dan foto formal. Peserta juga menulis surat motivasi, dan yang berusia di bawah 18 tahun mengisi data orang tua atau wali. Tentor dan fasilitator mengisi kampus, jurusan, angkatan, dan memilih mapel. Foto formal hanya bisa dilihat kamu dan panitia.",
+};
+
+export const faqSeleksi = {
+  q: "Bagaimana proses seleksinya?",
+  a: "Seleksi dilakukan panitia. Tentor dan fasilitator selalu ditinjau panitia satu per satu. Untuk peserta, tergantung programnya: ada yang ditinjau panitia, ada yang diterima otomatis selama kuota masih ada. Statusmu bisa kamu lihat di portal.",
+};
+
+export const faqSatuPeran = {
+  q: "Bisakah saya ikut lebih dari satu program atau peran?",
+  a: "Tidak pada saat yang sama. Satu orang hanya bisa terdaftar di satu program bimbel dan satu peran, misalnya hanya sebagai peserta atau hanya sebagai tentor. Kalau ingin berganti, keluar dulu dari program yang sedang diikuti atau hubungi panitia.",
+};
+
+export const faqRekaman = {
+  q: "Siapa yang bisa melihat rekaman kelas?",
+  a: "Semua akun yang sudah masuk ke portal dengan email terverifikasi, termasuk yang bukan peserta program. Dengan begitu peserta bisa belajar dari kelas lain. Rekaman memuat wajah dan suara pengajar dan peserta, jadi kami meminta persetujuan saat pendaftaran, dan persetujuan orang tua atau wali untuk peserta di bawah 18 tahun. Rekaman diturunkan paling lambat 12 bulan setelah program berakhir. Ingin rekaman diturunkan lebih awal? Hubungi panitia lewat email.",
+};
+
+export const faqHapusData = {
+  q: "Bagaimana cara menghapus data saya?",
+  a: "Buka halaman Profil di portal lalu hapus akunmu. Pendaftaran, absen, poin, abstrak, koreksi poin, dan foto formalmu ikut terhapus. Kamu juga bisa keluar dari program tanpa menghapus akun. Rekaman kelas disimpan di Google Drive atau YouTube, jadi untuk menurunkannya hubungi panitia. Rinciannya ada di halaman Kebijakan Privasi.",
 };
 
 export const faqBimbel = [
+  faqGratis,
+  faqSiapaBoleh,
+  faqKapanDibuka,
+  faqCaraDaftar,
+  faqSeleksi,
+  faqSatuPeran,
   {
-    q: "Apakah bimbel dan seminarnya gratis?",
-    a: "Ya. Seminar dan bimbel diselenggarakan gratis, tanpa biaya apa pun.",
+    q: "Kelasnya lewat apa dan bagaimana jadwalnya?",
+    a: "Kelas berlangsung daring lewat Google Meet. Ada dua kelas dan tujuh mapel, dan setiap mapel punya tiga pertemuan, satu di tiap fase. Jadwal ada di portal, dan tautan Meet muncul setelah kamu diterima.",
   },
   {
-    q: "Siapa yang boleh ikut?",
-    a: "Siswa kelas XII SMA, SMK, dan sederajat, juga alumni yang akan mengikuti UTBK-SNBT, dari mana saja, karena kelasnya daring.",
+    q: "Bagaimana cara absen di kelas?",
+    a: "Fasilitator menampilkan kode QR di layar kelas. Pindai dengan kamera ponselmu, masuk ke portal bila diminta, dan absenmu tercatat. Kalau tidak bisa memindai, misalnya karena kamu mengikuti kelas dari ponsel yang sama, ketik kode 6 digit yang tampil di sebelah QR di halaman absen portal. Kodenya berganti secara berkala, jadi absen selagi kode masih tampil.",
+  },
+  {
+    q: "Untuk apa poin dan papan peringkat?",
+    a: "Setiap hadir memberi poin. Fasilitator bisa menambah poin bonus, dan abstrak yang diterima juga menambah poin. Papan peringkat menampilkan poin semua peserta dengan nama depan dan inisial, misalnya \"Siti A.\", dan bisa dilihat akun yang sudah masuk ke portal.",
+  },
+  {
+    q: "Boleh ikut kelas lain?",
+    a: "Boleh. Kamu bisa hadir di kelas lain dan tetap mendapat poin kehadiran. Rekaman dan materi semua kelas juga bisa kamu buka, jadi kamu bisa belajar dari kelas lain kapan saja.",
   },
   {
     q: "Bagaimana kalau tidak bisa hadir di kelas?",
-    a: "Sampaikan izin kepada fasilitator, lalu tonton rekaman dan kumpulkan abstrak. Peserta yang berkali-kali tidak hadir tanpa keterangan bisa dikeluarkan sesuai kontrak belajar.",
+    a: "Sampaikan izin kepada fasilitator, lalu tonton rekaman dan kirim abstrak lewat portal sebelum batas waktunya. Abstrak yang diterima menambah poin. Peserta yang berkali-kali tidak hadir tanpa keterangan bisa dikeluarkan sesuai kontrak belajar.",
   },
-  {
-    q: "Kapan pendaftaran dibuka?",
-    a: "Pendaftaran biasanya dibuka Februari dan diumumkan di Instagram @komunitaskertaskosong. Kami tidak menerima pendaftaran setelah pengumuman SNBP.",
-  },
+  faqRekaman,
+  faqHapusData,
 ];

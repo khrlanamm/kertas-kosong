@@ -44,8 +44,20 @@ const peran = [
             ))
           }
         </ol>
-        <p class="mt-4 text-slate-600">{pesertaBimbel.jadwal}</p>
-        <a href="/bimbel#daftar" class="tombol-utama mt-6">Syarat dan pendaftaran <Icon name="ArrowRight" class="size-4" /></a>
+        <p class="mt-4 text-slate-600">{pesertaBimbel.seleksi}</p>
+        <p class="mt-2 text-slate-600">{pesertaBimbel.jadwal}</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          {
+            site.links.pendaftaranPeserta && (
+              <a href={site.links.pendaftaranPeserta} class="tombol-utama">
+                Daftar jadi peserta <Icon name="ArrowRight" class="size-4" />
+              </a>
+            )
+          }
+          <a href="/bimbel#daftar" class:list={[site.links.pendaftaranPeserta ? "tombol-kedua" : "tombol-utama"]}>
+            Syarat dan pendaftaran <Icon name="ArrowRight" class="size-4" />
+          </a>
+        </div>
       </div>
       <div class="bingkai-foto selotip relative self-start rotate-1">
         <Foto src="bimbel/bimbel-2024-peserta-menyimak.jpg" alt="Peserta mengikuti pembahasan soal di kelas luring" widths={[400, 800]} sizes="(min-width: 1024px) 35vw, 100vw" class="aspect-[4/3] w-full object-cover" />
@@ -90,19 +102,58 @@ const peran = [
         </div>
       </div>
       {
-        site.links.pendaftaranRelawan && (
-          <a href={site.links.pendaftaranRelawan} target="_blank" rel="noopener noreferrer" class="tombol-utama mt-6">
-            Daftar jadi tentor <Icon name="ExternalLink" class="size-4" />
+        site.links.pendaftaranTentor && (
+          <a href={site.links.pendaftaranTentor} class="tombol-utama mt-6">
+            Daftar jadi tentor <Icon name="ArrowRight" class="size-4" />
           </a>
         )
       }
     </div>
-    <div id="fasilitator" class="mt-10 grid scroll-mt-52 gap-8 border-t border-tinta-100 pt-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
-      <div>
-        <h2 class="text-2xl font-extrabold">Menjadi fasilitator</h2>
-        <p class="mt-2 text-lg text-slate-600">{fasilitator}</p>
+    <div id="fasilitator" class="mt-10 scroll-mt-52 border-t border-tinta-100 pt-8">
+      <div class="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+        <div>
+          <h2 class="text-2xl font-extrabold">Menjadi fasilitator</h2>
+          <p class="mt-2 text-lg text-slate-600">{fasilitator.ajakan}</p>
+        </div>
+        <Foto src="relawan/relawan-dan-roll-banner-sman1-dukun.jpg" alt="Relawan Komunitas Kertas Kosong di samping roll banner, SMAN 1 Dukun" widths={[400, 800]} sizes="(min-width: 1024px) 35vw, 100vw" class="aspect-[4/3] w-full rounded-xl object-cover" />
       </div>
-      <Foto src="relawan/relawan-dan-roll-banner-sman1-dukun.jpg" alt="Relawan Komunitas Kertas Kosong di samping roll banner, SMAN 1 Dukun" widths={[400, 800]} sizes="(min-width: 1024px) 35vw, 100vw" class="aspect-[4/3] w-full rounded-xl object-cover" />
+      <div class="mt-6 grid gap-5 lg:grid-cols-3">
+        <div class="rounded-2xl bg-kertas p-5">
+          <h3 class="font-bold text-tinta-950">Tugas</h3>
+          <ul class="mt-3 space-y-2 text-slate-700">
+            {fasilitator.tugas.map((t) => <li class="flex gap-2"><Icon name="UserCheck" class="mt-0.5 size-4 shrink-0 text-tinta-500" />{t}</li>)}
+          </ul>
+        </div>
+        <div class="rounded-2xl bg-kertas p-5">
+          <h3 class="font-bold text-tinta-950">Syarat</h3>
+          <ul class="mt-3 space-y-2 text-slate-700">
+            {fasilitator.syarat.map((s) => <li class="flex gap-2"><Icon name="ClipboardCheck" class="mt-0.5 size-4 shrink-0 text-tinta-500" />{s}</li>)}
+          </ul>
+        </div>
+        <div class="rounded-2xl bg-kertas p-5">
+          <h3 class="font-bold text-tinta-950">Yang didapat</h3>
+          <p class="mt-3 text-slate-700">{fasilitator.didapat}</p>
+          <h3 class="mt-5 font-bold text-tinta-950">Alur</h3>
+          <ol class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            {
+              fasilitator.alur.map((a, i) => (
+                <li class="flex items-center gap-2">
+                  <span class="rounded-full bg-white px-3 py-1 font-medium text-tinta-800">{a}</span>
+                  {i < fasilitator.alur.length - 1 && <Icon name="ArrowRight" class="size-3.5 text-tinta-300" />}
+                </li>
+              ))
+            }
+          </ol>
+          <p class="mt-3 text-sm text-slate-600">{fasilitator.jadwal}</p>
+        </div>
+      </div>
+      {
+        site.links.pendaftaranFasilitator && (
+          <a href={site.links.pendaftaranFasilitator} class="tombol-utama mt-6">
+            Daftar jadi fasilitator <Icon name="ArrowRight" class="size-4" />
+          </a>
+        )
+      }
     </div>
   </div>
 

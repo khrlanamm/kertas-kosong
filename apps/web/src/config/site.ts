@@ -4,6 +4,10 @@
  * Tautan yang dibiarkan kosong ("") tidak ditampilkan di website,
  * jadi aman diisi bertahap.
  */
+
+/** Alamat Portal Bimbel. Kosong = tombol menuju portal dan semua tombol daftar tidak tampil. */
+const portal: string = "https://kertas-kosong-portal.web.app";
+
 export const site = {
   name: "Komunitas Kertas Kosong",
   shortName: "Kertas Kosong",
@@ -21,12 +25,15 @@ export const site = {
   },
 
   links: {
-    /** Portal Bimbel baru (Flutter, web + Android). Isi setelah portal rilis. */
-    portal: "https://kertas-kosong-portal.web.app",
-    /** Formulir pendaftaran bimbel. Kosong = pendaftaran belum dibuka. */
-    pendaftaranBimbel: "",
-    /** Formulir pendaftaran tentor relawan. Kosong = belum dibuka. */
-    pendaftaranRelawan: "",
+    /** Portal Bimbel (Flutter, web dulu, Android menyusul). */
+    portal,
+    /**
+     * Halaman daftar di portal, satu per peran. Masing-masing kosong = tombol daftar peran itu tidak tampil,
+     * jadi isi "" untuk menutup pendaftaran satu peran tanpa mengubah halaman lain.
+     */
+    pendaftaranPeserta: portal && `${portal}/daftar/peserta`,
+    pendaftaranTentor: portal && `${portal}/daftar/tentor`,
+    pendaftaranFasilitator: portal && `${portal}/daftar/fasilitator`,
   },
 
   /** Media sosial dan kontak. Yang kosong tidak ditampilkan. */

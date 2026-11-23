@@ -6,7 +6,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 <BaseLayout title="Kebijakan Privasi" description={`Kebijakan privasi website dan Portal Bimbel ${site.name}.`}>
   <PageHero eyebrow="Kebijakan Privasi" title="Privasi di website dan Portal Bimbel">
-    <p>Terakhir diperbarui 2 November 2026.</p>
+    <p>Terakhir diperbarui Desember 2026. Versi persetujuan: 2026-12.</p>
   </PageHero>
 
   <section class="mx-auto max-w-3xl px-4 py-16 sm:px-6">
@@ -20,75 +20,289 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <h2>Website</h2>
       <p>
         Website ini adalah halaman informasi. Website tidak memiliki formulir, tidak meminta data pribadi, dan tidak memakai
-        cookie pelacak atau iklan. Website di-hosting di Firebase Hosting milik Google, yang dapat mencatat data teknis
-        standar seperti alamat IP untuk keperluan keamanan dan operasional server.
+        cookie pelacak atau iklan. Pendaftaran program dilakukan di Portal Bimbel, bukan di website. Website di-hosting di
+        Firebase Hosting milik Google, yang dapat mencatat data teknis standar seperti alamat IP untuk keperluan keamanan dan
+        operasional server.
       </p>
 
       <h2>Data yang dikumpulkan Portal Bimbel</h2>
+      <p>Portal meminta data yang berbeda untuk tiap peran. Berikut semuanya.</p>
+
+      <h3>Akun dan profil</h3>
       <ul>
         <li><strong>Akun:</strong> nama, email, asal sekolah, kelas atau status, kota, dan nomor WhatsApp jika kamu mengisinya.</li>
-        <li><strong>Pendaftaran program:</strong> nomor HP, alamat, serta pilihan jurusan dan kampus.</li>
         <li>
-          <strong>Pendaftaran bimbel:</strong> tanggal lahir, status eligible SNBP, dan nomor pendaftaran SNBP jika ada. Untuk
-          peserta di bawah 18 tahun, juga nama dan nomor HP orang tua atau wali.
-        </li>
-        <li>
-          <strong>Tryout:</strong> jawaban, hasil, waktu pengerjaan, dan catatan pengawasan, seperti pindah tab atau mencoba
-          menyalin soal.
+          <strong>Salinan di profil:</strong> saat kamu mendaftar ke program, nama, nomor HP, alamat, dan kota dari pendaftaran
+          disalin ke profilmu supaya tidak perlu diisi ulang.
         </li>
       </ul>
-      <p>Portal tidak meminta unggahan KTP, kartu pelajar, atau dokumen identitas lain.</p>
+
+      <h3>Saat mendaftar</h3>
+      <ul>
+        <li><strong>Semua peran bimbel:</strong> foto formal, alamat, nomor HP, dan kota.</li>
+        <li>
+          <strong>Peserta:</strong> tanggal lahir, asal sekolah, kelas, pilihan jurusan dan kampus, status eligible SNBP,
+          nomor pendaftaran SNBP jika ada, dan surat motivasi. Untuk peserta di bawah 18 tahun, juga nama, nomor HP, dan
+          hubungan orang tua atau wali.
+        </li>
+        <li>
+          <strong>Tentor dan fasilitator:</strong> kampus, jurusan, angkatan, pilihan mapel, pengalaman jika kamu
+          mengisinya, dan jawaban atas pertanyaan tambahan dari panitia.
+        </li>
+        <li><strong>Seminar:</strong> nomor HP, alamat, serta pilihan jurusan dan kampus, tanpa foto formal.</li>
+        <li>
+          <strong>Persetujuan:</strong> hal-hal yang kamu setujui saat mendaftar, waktu persetujuannya, dan versi kebijakan
+          ini (2026-12).
+        </li>
+      </ul>
+      <p>Selain foto formal, portal tidak meminta unggahan KTP, kartu pelajar, atau dokumen identitas lain.</p>
+
+      <h3>Selama program berjalan</h3>
+      <ul>
+        <li>
+          <strong>Keanggotaan program:</strong> program, peran, status, kelas, mapel, dan nama lengkapmu. Dengan ini satu
+          orang hanya terdaftar di satu program dan satu peran pada satu waktu.
+        </li>
+        <li><strong>Nama tampil, kelas, dan poin</strong> untuk papan peringkat.</li>
+        <li>
+          <strong>Kehadiran:</strong> waktu hadir, hadir yang dicatat manual oleh fasilitator, dan poin bonus. Semuanya
+          membentuk daftar hadir. Percobaan memasukkan kode absen yang salah juga dihitung, untuk mencegah tebak-tebakan
+          kode.
+        </li>
+        <li><strong>Abstrak</strong> yang kamu kirim, dan <strong>koreksi poin</strong> dari panitia beserta alasannya.</li>
+        <li><strong>Catatan internal panitia</strong> saat seleksi. Hanya panitia yang bisa membacanya.</li>
+        <li><strong>Tentor:</strong> soal yang kamu tulis ke bank soal, serta materi dan catatan tentor yang kamu unggah.</li>
+        <li><strong>Fasilitator:</strong> tautan Google Meet dan tautan rekaman yang kamu pasang.</li>
+        <li>
+          <strong>Rekaman kelas:</strong> video kelas yang memuat wajah dan suara pengajar dan peserta. Berkasnya ada di
+          Google Drive atau YouTube, dan portal hanya menyimpan tautannya.
+        </li>
+      </ul>
+
+      <h3>Tryout</h3>
+      <ul>
+        <li>
+          Jawaban, hasil, waktu pengerjaan, dan catatan pengawasan, seperti pindah tab atau mencoba menyalin soal.
+        </li>
+      </ul>
 
       <h2>Untuk apa data dipakai</h2>
       <ul>
-        <li>Memproses pendaftaran, membagi kelas, dan memberi jadwal serta tautan kelas daring.</li>
-        <li>Menyelenggarakan tryout, menghitung skor, dan menjaga kejujuran pengerjaan.</li>
+        <li>
+          Memproses pendaftaran, menyeleksi pendaftar, membagi kelas, menempatkan tentor dan fasilitator, serta memberi
+          jadwal dan tautan Google Meet.
+        </li>
+        <li>Mengenali pendaftar dan staf program, antara lain lewat foto formal.</li>
+        <li>Mencatat kehadiran, menghitung poin, dan menampilkan papan peringkat.</li>
+        <li>Merekam kelas supaya peserta yang berhalangan, atau yang ingin belajar dari kelas lain, bisa menontonnya.</li>
+        <li>
+          Menyelenggarakan tryout, menghitung skor, dan menjaga kejujuran pengerjaan. Soal yang ditulis tentor ditinjau
+          panitia, lalu soal yang disetujui bisa dipakai di tryout.
+        </li>
         <li>Membantu peserta, misalnya saat mengakses hasil UTBK atau mendampingi pilihan jurusan.</li>
         <li>Menyusun laporan kegiatan dalam bentuk angka gabungan, tanpa menyebut nama peserta.</li>
       </ul>
       <p>
-        Dasar pemrosesan data adalah persetujuan yang kamu berikan saat melengkapi profil di portal. Kamu bisa menarik
-        persetujuan kapan saja dengan menghapus akun.
+        Dasar pemrosesan data adalah persetujuan yang kamu berikan saat melengkapi profil dan saat mendaftar ke program.
+        Persetujuan dicatat bersama waktunya dan versi kebijakan ini (2026-12). Kamu bisa menarik persetujuan kapan saja
+        dengan keluar dari program atau menghapus akun.
       </p>
 
       <h2>Peserta di bawah 18 tahun</h2>
       <p>
         Peserta di bawah 18 tahun membutuhkan izin orang tua atau wali. Saat melengkapi profil, peserta menyatakan sudah
-        mendapat izin itu, dan formulir bimbel meminta kontak orang tua atau wali. Orang tua atau wali bisa meminta kami
-        melihat, memperbaiki, atau menghapus data anaknya lewat email di atas.
+        berusia 18 tahun ke atas atau sudah mendapat izin itu. Saat mendaftar ke bimbel, peserta di bawah 18 tahun mengisi
+        nama, nomor HP, dan hubungan orang tua atau wali, serta menyatakan bahwa orang tua atau wali mengizinkan foto
+        formalnya disimpan dan rekaman kelas yang memuat wajah dan suaranya dapat dilihat akun lain di portal. Usia
+        dihitung dari tanggal lahir yang diisi.
+      </p>
+      <p>
+        Orang tua atau wali bisa meminta kami melihat, memperbaiki, atau menghapus data anaknya, atau menurunkan rekaman
+        yang memuat anaknya, lewat email di atas.
       </p>
 
       <h2>Siapa yang bisa melihat data</h2>
       <p>
-        Data kamu hanya bisa dilihat oleh kamu dan pengurus yang bertugas sebagai admin portal. Kami tidak menjual data dan
-        tidak membagikannya kepada pihak lain, kecuali jika diwajibkan hukum. Tanda air berisi nama dan email tampil di
-        layar tryout supaya bocoran soal bisa dilacak.
-      </p>
-      <p>
-        Portal berjalan di Firebase dan Google Cloud milik Google, dengan data tersimpan di pusat data Jakarta. Kelas daring
-        berlangsung di Zoom, yang memiliki kebijakan privasinya sendiri.
+        Kami tidak menjual data. Selain yang dijelaskan di sini, kami tidak membagikan data kepada pihak lain, kecuali jika
+        diwajibkan hukum. Tanda air berisi nama dan email tampil di layar tryout supaya bocoran soal bisa dilacak.
       </p>
 
-      <h2>Berapa lama data disimpan</h2>
+      <h3>Hanya kamu dan panitia (admin portal)</h3>
       <ul>
         <li>
-          <strong>Data pendaftaran</strong>, termasuk nomor HP, alamat, tanggal lahir, nomor SNBP, dan kontak wali, disimpan
-          paling lama 2 tahun setelah program selesai, lalu dihapus.
+          <strong>Foto formal.</strong> Foto tidak bisa dibuka langsung dari browser. Hanya server yang menyimpan dan
+          membukanya, dan hanya untuk pemilik foto atau admin.
         </li>
-        <li><strong>Profil akun dan hasil tryout</strong> disimpan sampai akun dihapus.</li>
+        <li>
+          Alamat, nomor HP, tanggal lahir, data orang tua atau wali, surat motivasi, data kampus dan jurusan tentor dan
+          fasilitator, dan jawaban pendaftaran lainnya.
+        </li>
+        <li>Status pendaftaran, keanggotaan program, dan koreksi poin beserta alasannya.</li>
       </ul>
+
+      <h3>Hanya panitia</h3>
+      <ul>
+        <li>Catatan internal seleksi. Kamu sendiri tidak melihatnya.</li>
+      </ul>
+
+      <h3>Terbatas pada pihak yang terkait</h3>
+      <ul>
+        <li><strong>Abstrak:</strong> kamu sebagai pengirim, panitia, serta tentor dan fasilitator kelas itu.</li>
+        <li><strong>Soal di bank soal:</strong> penulisnya dan panitia.</li>
+        <li><strong>Tautan Google Meet:</strong> anggota program yang sudah diterima dan panitia.</li>
+      </ul>
+
+      <h3>Semua akun yang sudah masuk ke portal, termasuk yang bukan peserta</h3>
+      <p>
+        Siapa pun bisa membuat akun portal dengan Google atau email yang sudah diverifikasi. Karena itu, anggap bagian
+        berikut bisa dilihat orang yang tidak kamu kenal.
+      </p>
+      <ul>
+        <li>
+          <strong>Rekaman kelas</strong>, yang memuat wajah dan suara pengajar dan peserta. Rekaman bisa dibuka semua akun
+          yang sudah masuk, tidak hanya peserta program itu, supaya peserta bisa belajar dari kelas lain.
+        </li>
+        <li>
+          <strong>Daftar hadir dan papan peringkat:</strong> nama tampil, kelas, poin, dan waktu hadir. Secara bawaan nama
+          tampil adalah nama depan dan inisial nama berikutnya, misalnya "Siti A.". Panitia dapat memilih nama lengkap
+          untuk satu program tertentu.
+        </li>
+        <li>
+          <strong>Tim pengajar:</strong> tentor dan fasilitator tampil dengan nama lengkap bila setuju tampil di tim.
+        </li>
+        <li><strong>Materi dan catatan tentor</strong>, serta jadwal dan susunan kelas program.</li>
+      </ul>
+
+      <h2>Layanan yang kami pakai</h2>
+      <ul>
+        <li>
+          <strong>Firebase milik Google:</strong> Firestore menyimpan data, Storage menyimpan berkas seperti foto formal dan
+          materi, Authentication mengurus akun dan login, dan Cloud Functions menjalankan proses di server. Data, berkas,
+          dan fungsi server berada di pusat data Jakarta.
+        </li>
+        <li><strong>Google Drive atau YouTube:</strong> tempat berkas rekaman kelas. Portal hanya menyimpan tautannya.</li>
+        <li><strong>Google Meet:</strong> tempat kelas daring berlangsung. Portal menyimpan tautan kelasnya.</li>
+      </ul>
+      <p>Setiap layanan itu memiliki kebijakan privasinya sendiri.</p>
+
+      <h2>Berapa lama data disimpan</h2>
+      <div class="overflow-x-auto rounded-2xl border border-tinta-100">
+        <table class="w-full min-w-[34rem] text-left text-base">
+          <thead class="bg-tinta-50 text-tinta-900">
+            <tr>
+              <th scope="col" class="px-4 py-3 font-semibold">Data</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Lama disimpan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-tinta-100 bg-white">
+            <tr class="align-top">
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+                Foto formal dan data pendaftar: alamat, nomor HP, tanggal lahir, data orang tua atau wali, surat motivasi,
+                dan data tentor dan fasilitator
+              </th>
+              <td class="px-4 py-3 text-slate-700">2 tahun setelah program berakhir, lalu dihapus.</td>
+            </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+                Catatan internal seleksi, abstrak, koreksi poin, keanggotaan program, dan catatan percobaan kode absen
+              </th>
+              <td class="px-4 py-3 text-slate-700">2 tahun setelah program berakhir, lalu dihapus.</td>
+            </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+                Nama tampil, kelas, poin, dan waktu hadir (papan peringkat dan daftar hadir)
+              </th>
+              <td class="px-4 py-3 text-slate-700">
+                Selama program berjalan, dan tetap tampil sesudahnya sebagai peringkat akhir. Lalu dihapus bersama data
+                pendaftar, 2 tahun setelah program berakhir.
+              </td>
+            </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Rekaman kelas</th>
+              <td class="px-4 py-3 text-slate-700">
+                Diturunkan paling lambat 12 bulan setelah program berakhir. Tautannya dicabut dari portal, dan berkasnya
+                dihapus panitia di Google Drive atau YouTube.
+              </td>
+            </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Tautan Google Meet dan nama tim pengajar</th>
+              <td class="px-4 py-3 text-slate-700">Selama program.</td>
+            </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Materi dan catatan tentor</th>
+              <td class="px-4 py-3 text-slate-700">
+                Selama program. Bila akun penulisnya dihapus, materinya tetap ada tanpa nama penulis.
+              </td>
+            </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Soal di bank soal</th>
+              <td class="px-4 py-3 text-slate-700">
+                Sampai dihapus. Bila akun penulisnya dihapus, draf soal ikut terhapus, sedangkan soal yang sudah diajukan
+                atau disetujui tetap ada tanpa nama penulis.
+              </td>
+            </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+                Salinan data pendaftaran di profil (nama, nomor HP, alamat, kota)
+              </th>
+              <td class="px-4 py-3 text-slate-700">Sampai akunmu atau data pendaftaranmu dihapus.</td>
+            </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Profil akun dan hasil tryout</th>
+              <td class="px-4 py-3 text-slate-700">Sampai akun dihapus.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h2>Hak kamu</h2>
       <ul>
-        <li>Melihat dan memperbaiki data di halaman Profil portal.</li>
-        <li>Menghapus akun beserta seluruh datamu di halaman Profil portal.</li>
-        <li>Meminta salinan data, atau mengajukan keberatan, lewat email di atas.</li>
+        <li>Melihat dan memperbaiki data profil di halaman Profil portal.</li>
+        <li>
+          <strong>Keluar dari program</strong> kapan saja tanpa menghapus akun. Pendaftaran, keanggotaan, absen, poin,
+          abstrak, koreksi poin, dan foto formalmu di program itu ikut terhapus.
+        </li>
+        <li>
+          <strong>Menghapus akun</strong> beserta seluruh datamu di halaman Profil portal. Pendaftaran, absen, poin,
+          abstrak, koreksi poin, foto formal, profil, dan hasil tryout ikut terhapus.
+        </li>
+        <li>
+          <strong>Meminta rekaman diturunkan.</strong> Kirim email ke panitia dengan menyebutkan program dan pertemuan yang
+          dimaksud. Kami akan menindaklanjutinya secepatnya.
+        </li>
+        <li>Meminta salinan data, mengajukan keberatan, atau menarik persetujuan lewat email di atas.</li>
       </ul>
+      <p>Yang tetap ada setelah akunmu dihapus:</p>
+      <ul>
+        <li>
+          Rekaman kelas yang memuat dirimu. Berkasnya ada di Google Drive atau YouTube dan memuat banyak orang, jadi
+          minta panitia menurunkannya.
+        </li>
+        <li>Materi dan catatan yang kamu tulis sebagai tentor, tanpa namamu.</li>
+        <li>Soal di bank soal yang sudah diajukan atau disetujui, tanpa namamu. Draf soal ikut terhapus.</li>
+        <li>Jejak tindakan pengurus, seperti dijelaskan di bawah.</li>
+      </ul>
+
+      <h2>Jejak tindakan pengurus</h2>
+      <p>
+        Admin, tentor, atau fasilitator yang melakukan suatu tindakan, misalnya memutuskan pendaftaran, memberi bonus,
+        mencatat hadir manual, atau meninjau abstrak, meninggalkan kode akunnya (bukan namanya) di dokumen peserta yang
+        bersangkutan sebagai jejak siapa yang bertindak. Jejak itu tidak dihapus satu per satu dari dokumen milik orang
+        lain. Setelah akun, profil, dan pendaftaran pengurus itu dihapus, kode tersebut tidak bisa lagi ditautkan ke
+        orangnya.
+      </p>
 
       <h2>Keamanan</h2>
       <p>
-        Akses data dibatasi per pengguna, dan koneksi ke portal terenkripsi. Tidak ada sistem yang sepenuhnya aman. Jika
-        terjadi kebocoran data, kami akan memberi tahu pengguna yang terdampak.
+        Akses data diatur lewat aturan akses di server, sehingga tiap jenis data hanya bisa dibuka oleh pihak yang
+        disebutkan di atas, dan koneksi ke portal terenkripsi. Tidak ada sistem yang sepenuhnya aman. Jika terjadi
+        kebocoran data, kami akan memberi tahu pengguna yang terdampak.
+      </p>
+
+      <h2>Perubahan kebijakan</h2>
+      <p>
+        Kalau kebijakan ini berubah, tanggal di bagian atas halaman dan versi persetujuannya ikut berubah. Sebelum
+        mendaftar ke program baru, kamu diminta menyetujui versi terbaru.
       </p>
 
       <h2>Foto kegiatan</h2>
