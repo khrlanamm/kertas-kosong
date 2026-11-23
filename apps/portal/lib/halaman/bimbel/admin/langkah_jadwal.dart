@@ -1,12 +1,468 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Langkah "Jadwal" editor program (grid fase x mapel x kelas). Kerangka: isinya ditulis di gelombang antarmuka M2.
-class LangkahJadwal extends ConsumerWidget {
+import '../../../data/bimbel/model_anggota.dart' show Slot;
+import '../../../data/bimbel/model_kelas.dart' show Pertemuan;
+import '../../../data/bimbel/model_program.dart' show Fase, ProgramBimbel, StatusProgram;
+import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../layanan/bimbel/fungsi_bimbel.dart' show ItemJadwal;
+import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../tema.dart';
+import '../../../util/bimbel/jadwal_grid.dart';
+import '../../../widget/umum.dart';
+import 'jadwal/editor_sel.dart';
+import 'jadwal/grid_fase.dart';
+import 'jadwal/isian_cepat.dart';
+import 'jadwal/model_jadwal.dart';
+import 'jadwal/pindah_langkah.dart';
+
+/// Batas item per panggilan `aturJadwal` (kontrak bagian 8.3).
+const int _batasSekali = 100;
+
+/// Langkah "Jadwal" editor program: grid fase x mapel x kelas. Perubahan dikumpulkan di layar ini (ditandai
+/// "Belum disimpan"), lalu "Simpan" mengirim hanya sel yang berubah lewat `kelolaProgram.aturJadwal`.
+class LangkahJadwal extends ConsumerStatefulWidget {
   const LangkahJadwal({super.key, required this.programId});
 
   final String programId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => const Center(child: Text('Jadwal belum tersedia.'));
+  ConsumerState<LangkahJadwal> createState() => _LangkahJadwalState();
+}
+
+class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
+  /// Perubahan lokal per id pertemuan.
+  final Map<String, UbahanSel> _ubahan = {};
+
+  /// Peringatan dari server setelah penyimpanan terakhir; dibersihkan saat ada perubahan lokal baru.
+  List<PeringatanBentrok> _peringatanServer = const [];
+  Set<String> _sorot = {};
+  int? _faseNo;
+  bool _menyimpan = false;
+  final Map<String, GlobalKey> _kunci = {};
+
+  GlobalKey _kunciSel(String id) => _kunci.putIfAbsent(id, GlobalKey.new);
+
+  Map<String, Pertemuan> _peta(List<Pertemuan> daftar) => {for (final p in daftar) p.id: p};
+
+  /// Buang perubahan yang sudah sama dengan data server (sudah tersimpan atau dikembalikan ke semula).
+  void _pangkas(Map<String, Pertemuan> server) {
+    _ubahan.removeWhere((id, u) {
+      final p = server[id];
+      if (p == null) return true;
+      final sama = samaWaktu(u.mulai, p.mulai) && samaWaktu(u.selesai, p.selesai) && u.judul == p.judul;
+      return sama;
+    });
+  }
+
+  bool _hanyaBaca(ProgramBimbel p) => p.status == StatusProgram.selesai || p.status == StatusProgram.dihapus;
+
+  void _setUbahan(String id, DateTime? mulai, DateTime? selesai, String judul) {
+    _ubahan[id] = (mulai: mulai, selesai: selesai, judul: judul, tersimpan: false);
+  }
+
+  Future<void> _ubahSel(ProgramBimbel program, Fase fase, Map<String, Pertemuan> server, String id) async {
+    final keadaan = keadaanSel(id, server[id], _ubahan[id]);
+    final hasil = await tampilkanEditorSel(
+      context,
+      judulDialog: namaSel(program, id),
+      fase: faseJadwal(fase),
+      rentangFase: teksRentangFase(fase),
+      sel: keadaan,
+    );
+    if (hasil == null || !mounted) return;
+    setState(() {
+      _setUbahan(id, hasil.mulai, hasil.selesai, hasil.judul);
+      _peringatanServer = const [];
+    });
+  }
+
+  Future<void> _isianCepat(ProgramBimbel program, Fase fase, Map<String, Pertemuan> server) async {
+    final jadwal = jadwalEfektif(server, {for (final e in _ubahan.entries) e.key: e.value});
+    final usulan = await tampilkanIsianCepat(
+      context,
+      program: program,
+      fase: faseJadwal(fase),
+      jadwal: jadwal,
+      idAda: server.keys.toSet(),
+    );
+    if (usulan == null || usulan.isEmpty || !mounted) return;
+    setState(() {
+      for (final u in usulan) {
+        final judul = keadaanSel(u.pertemuanId, server[u.pertemuanId], _ubahan[u.pertemuanId]).judul;
+        _setUbahan(u.pertemuanId, u.mulai, u.selesai, judul);
+      }
+      _peringatanServer = const [];
+    });
+    tampilkanPesan(context, '${usulan.length} pertemuan diisi. Tekan "Simpan" untuk menyimpannya.');
+  }
+
+  List<String> _idBerubah(Map<String, Pertemuan> server) => [
+    for (final e in _ubahan.entries)
+      if (keadaanSel(e.key, server[e.key], e.value).berubah) e.key,
+  ];
+
+  Future<void> _simpan(ProgramBimbel program, Map<String, Pertemuan> server) async {
+    final ids = _idBerubah(server);
+    if (ids.isEmpty || _menyimpan) return;
+    final item = <ItemJadwal>[];
+    for (final id in ids) {
+      final u = _ubahan[id]!;
+      final p = server[id]!;
+      final mulai = u.mulai;
+      final selesai = u.selesai;
+      if (mulai != null && selesai != null) {
+        final u2 = uraiPertemuan(id);
+        final fase = u2 == null ? null : program.faseNomor(u2.fase);
+        final galat = fase == null ? null : periksaWaktu(faseJadwal(fase), mulai, selesai);
+        if (galat != null) {
+          tampilkanPesan(context, '${namaSel(program, id)}: $galat', galat: true);
+          setState(() => _sorot = {id});
+          return;
+        }
+      }
+      item.add(ItemJadwal(id: id, mulai: mulai, selesai: selesai, judul: u.judul == p.judul ? null : u.judul));
+    }
+    setState(() => _menyimpan = true);
+    final fungsi = ref.read(fungsiBimbelProvider);
+    final peringatan = <PeringatanBentrok>[];
+    var diterapkan = 0;
+    try {
+      for (var i = 0; i < item.length; i += _batasSekali) {
+        final potong = item.sublist(i, i + _batasSekali > item.length ? item.length : i + _batasSekali);
+        final hasil = await fungsi.aturJadwal(widget.programId, potong);
+        diterapkan += hasil.diterapkan;
+        peringatan.addAll(hasil.peringatan);
+        for (final it in potong) {
+          final u = _ubahan[it.id];
+          if (u != null) _ubahan[it.id] = (mulai: u.mulai, selesai: u.selesai, judul: u.judul, tersimpan: true);
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _menyimpan = false);
+      tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _menyimpan = false;
+      _peringatanServer = peringatan;
+      _pangkas(_peta(ref.read(pertemuanProgramProvider(widget.programId)).value ?? const []));
+    });
+    tampilkanPesan(
+      context,
+      peringatan.isEmpty ? 'Jadwal tersimpan ($diterapkan pertemuan).' : 'Jadwal tersimpan ($diterapkan pertemuan). Periksa peringatan jadwal bertabrakan.',
+    );
+  }
+
+  Future<void> _buang(int jumlah) async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Buang perubahan?',
+      isi: '$jumlah perubahan jadwal yang belum disimpan akan dibuang.',
+      ya: 'Buang',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    setState(() {
+      _ubahan.removeWhere((_, u) => !u.tersimpan);
+      _peringatanServer = const [];
+      _sorot = {};
+    });
+  }
+
+  void _sorotBentrok(PeringatanBentrok b) {
+    final ids = b.ids.toSet();
+    final u = b.ids.isEmpty ? null : uraiPertemuan(b.ids.first);
+    setState(() {
+      _sorot = ids;
+      if (u != null) _faseNo = u.fase;
+    });
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      for (final id in b.ids) {
+        final ctx = _kunci[id]?.currentContext;
+        if (ctx != null && ctx.mounted) {
+          Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 250), alignment: 0.3);
+          break;
+        }
+      }
+    });
+  }
+
+  /// Gulirkan isi bila tinggi terbatas (layar sempit dan teks besar tidak boleh meluap); bila editor sudah menggulir
+  /// seluruh langkah (tinggi tak terbatas), isi dipakai apa adanya.
+  @override
+  Widget build(BuildContext context) {
+    final isi = _isi(context);
+    return LayoutBuilder(
+      builder: (context, c) => c.hasBoundedHeight ? SingleChildScrollView(padding: const EdgeInsets.only(bottom: 24), child: isi) : isi,
+    );
+  }
+
+  Widget _isi(BuildContext context) {
+    final id = widget.programId;
+    ref.listen(pertemuanProgramProvider(id), (_, baru) {
+      final data = baru.value;
+      if (data == null) return;
+      final peta = _peta(data);
+      if (_ubahan.entries.any((e) => e.value.tersimpan || peta[e.key] == null)) {
+        setState(() => _pangkas(peta));
+      }
+    });
+    final program = ref.watch(programBimbelProvider(id));
+    final pertemuan = ref.watch(pertemuanProgramProvider(id));
+    final slot = ref.watch(slotProgramProvider(id)).value ?? const <Slot>[];
+
+    void ulangi() {
+      ref.invalidate(programBimbelProvider(id));
+      ref.invalidate(pertemuanProgramProvider(id));
+    }
+
+    if (program.hasError && !program.hasValue) {
+      return PesanGalat(GalatBimbel.dari(program.error!).pesan, ulangi: ulangi);
+    }
+    if (pertemuan.hasError && !pertemuan.hasValue) {
+      return PesanGalat(GalatBimbel.dari(pertemuan.error!).pesan, ulangi: ulangi);
+    }
+    if (!program.hasValue || !pertemuan.hasValue) return const Padding(padding: EdgeInsets.all(32), child: Memuat(pesan: 'Memuat jadwal...'));
+    final p = program.value;
+    if (p == null) return const Kosong(ikon: Icons.search_off, judul: 'Program tidak ditemukan', pesan: 'Program ini mungkin sudah dihapus.');
+    if (!p.bimbel) {
+      return const Kosong(ikon: Icons.event_busy_outlined, judul: 'Jadwal hanya untuk program bimbel', pesan: 'Seminar memakai waktu acara, bukan jadwal pertemuan.');
+    }
+    if (!p.pertemuanDibuat) {
+      return Kosong(
+        ikon: Icons.view_agenda_outlined,
+        judul: 'Pertemuan belum dibuat',
+        pesan: 'Atur kelas, mapel, dan fase di langkah Struktur, lalu buat pertemuannya. Setelah itu jadwalnya bisa diisi di sini.',
+        aksi: FilledButton.icon(
+          onPressed: () => const PindahLangkahNotification('struktur').dispatch(context),
+          icon: const Icon(Icons.arrow_forward),
+          label: const Text('Ke langkah Struktur'),
+        ),
+      );
+    }
+    final fases = [for (final f in p.fase) if (f.rentangSah) f];
+    if (fases.isEmpty) {
+      return Kosong(
+        ikon: Icons.event_note_outlined,
+        judul: 'Fase belum diatur',
+        pesan: 'Isi tanggal setiap fase di langkah Struktur dulu.',
+        aksi: FilledButton.icon(
+          onPressed: () => const PindahLangkahNotification('struktur').dispatch(context),
+          icon: const Icon(Icons.arrow_forward),
+          label: const Text('Ke langkah Struktur'),
+        ),
+      );
+    }
+    final server = _peta(pertemuan.value!);
+    final fase = fases.firstWhere((f) => f.no == _faseNo, orElse: () => fases.first);
+    final hanyaBaca = _hanyaBaca(p);
+    final keadaan = {for (final s in server.keys) s: keadaanSel(s, server[s], _ubahan[s])};
+    final jadwal = jadwalEfektif(server, _ubahan);
+    final peringatan = _gabung(peringatanLokal(jadwal, slot), _peringatanServer);
+    final berubah = _idBerubah(server);
+    final papanSorot = _sorot.where(server.containsKey).toSet();
+
+    final isi = <Widget>[
+      _Ringkasan(
+        program: p,
+        fases: fases,
+        fase: fase,
+        jadwal: jadwal,
+        padaFase: (no) => setState(() => _faseNo = no),
+      ),
+      const SizedBox(height: 12),
+      if (hanyaBaca)
+        const _Catatan(ikon: Icons.lock_outline, teks: 'Program ini sudah selesai atau sedang dihapus, jadi jadwal hanya bisa dibaca.')
+      else
+        _BarisAksi(
+          jumlahBerubah: berubah.length,
+          menyimpan: _menyimpan,
+          padaSimpan: () => _simpan(p, server),
+          padaBuang: () => _buang(berubah.length),
+          padaIsianCepat: () => _isianCepat(p, fase, server),
+        ),
+      if (!hanyaBaca) const SizedBox(height: 12),
+      if (peringatan.isNotEmpty) ...[
+        DaftarPeringatan(
+          peringatan: peringatan,
+          teks: (b) => teksBentrok(b, p, slot),
+          padaTekan: _sorotBentrok,
+          sorot: papanSorot,
+        ),
+        const SizedBox(height: 12),
+      ],
+      Semantics(
+        header: true,
+        child: Text('${fase.nama}: ${teksRentangFase(fase)}', style: Theme.of(context).textTheme.titleMedium),
+      ),
+      const SizedBox(height: 8),
+      GridFase(
+        program: p,
+        fase: fase,
+        keadaan: keadaan,
+        sorot: papanSorot,
+        kunciSel: _kunciSel,
+        padaSel: (hanyaBaca || _menyimpan) ? null : (sel) => _ubahSel(p, fase, server, sel),
+      ),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: isi);
+  }
+
+  List<PeringatanBentrok> _gabung(List<PeringatanBentrok> lokal, List<PeringatanBentrok> server) {
+    final lihat = <String>{};
+    return [
+      for (final b in [...lokal, ...server])
+        if (lihat.add(kunciBentrok(b))) b,
+    ];
+  }
+}
+
+/// Ringkasan kelengkapan dan pemilih fase.
+class _Ringkasan extends StatelessWidget {
+  const _Ringkasan({required this.program, required this.fases, required this.fase, required this.jadwal, required this.padaFase});
+
+  final ProgramBimbel program;
+  final List<Fase> fases;
+  final Fase fase;
+  final List<JadwalPertemuan> jadwal;
+  final void Function(int no) padaFase;
+
+  KelengkapanJadwal _hitung(int no) =>
+      ringkasanKelengkapan([for (final j in jadwal) if (uraiPertemuan(j.pertemuanId)?.fase == no) j]);
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final semua = ringkasanKelengkapan(jadwal);
+    final lengkap = semua.total > 0 && semua.terisi == semua.total;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(lengkap ? Icons.check_circle_outline : Icons.pending_outlined, color: lengkap ? Warna.benar : Warna.raguTeks),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      semua.total == 0
+                          ? 'Belum ada pertemuan.'
+                          : '${semua.terisi} dari ${semua.total} pertemuan sudah berjadwal${lengkap ? '. Lengkap.' : '.'}',
+                      key: const Key('ringkasan-jadwal'),
+                      style: tema.titleSmall,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final f in fases)
+                  Builder(
+                    builder: (context) {
+                      final k = _hitung(f.no);
+                      return ChoiceChip(
+                        key: Key('fase-${f.no}'),
+                        selected: f.no == fase.no,
+                        onSelected: (_) => padaFase(f.no),
+                        label: Text('${f.nama} (${k.terisi}/${k.total})'),
+                        tooltip: 'Buka ${f.nama}: ${k.terisi} dari ${k.total} berjadwal',
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BarisAksi extends StatelessWidget {
+  const _BarisAksi({
+    required this.jumlahBerubah,
+    required this.menyimpan,
+    required this.padaSimpan,
+    required this.padaBuang,
+    required this.padaIsianCepat,
+  });
+
+  final int jumlahBerubah;
+  final bool menyimpan;
+  final VoidCallback padaSimpan;
+  final VoidCallback padaBuang;
+  final VoidCallback padaIsianCepat;
+
+  @override
+  Widget build(BuildContext context) {
+    final ada = jumlahBerubah > 0;
+    final minimal = const Size(48, 48);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        FilledButton.icon(
+          key: const Key('simpan-jadwal'),
+          style: FilledButton.styleFrom(minimumSize: minimal),
+          onPressed: (ada && !menyimpan) ? padaSimpan : null,
+          icon: menyimpan
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.save_outlined),
+          label: Text(menyimpan ? 'Menyimpan...' : (ada ? 'Simpan ($jumlahBerubah perubahan)' : 'Simpan')),
+        ),
+        OutlinedButton.icon(
+          key: const Key('isian-cepat'),
+          style: OutlinedButton.styleFrom(minimumSize: minimal),
+          onPressed: menyimpan ? null : padaIsianCepat,
+          icon: const Icon(Icons.auto_fix_high_outlined),
+          label: const Text('Isian cepat'),
+        ),
+        if (ada)
+          TextButton(
+            key: const Key('buang-perubahan'),
+            style: TextButton.styleFrom(minimumSize: minimal),
+            onPressed: menyimpan ? null : padaBuang,
+            child: const Text('Buang perubahan'),
+          ),
+        if (ada)
+          const Label('Belum disimpan', warna: Warna.raguTeks),
+      ],
+    );
+  }
+}
+
+class _Catatan extends StatelessWidget {
+  const _Catatan({required this.ikon, required this.teks});
+
+  final IconData ikon;
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(ikon, size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text(teks)),
+        ],
+      ),
+    ),
+  );
 }

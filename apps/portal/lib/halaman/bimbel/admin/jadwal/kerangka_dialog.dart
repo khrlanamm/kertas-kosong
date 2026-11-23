@@ -1,0 +1,88 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Kerangka dialog yang aman di ponsel dan pada skala teks besar: judul dan isi bisa digulir bersama, tombol aksi tetap
+/// di bawah dan turun baris bila sempit.
+class KerangkaDialog extends StatelessWidget {
+  const KerangkaDialog({super.key, required this.judul, this.subjudul, required this.isi, required this.aksi});
+
+  final String judul;
+  final String? subjudul;
+  final Widget isi;
+  final List<Widget> aksi;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    return Dialog(
+      insetPadding: const EdgeInsets.all(12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(header: true, child: Text(judul, style: tema.titleLarge)),
+                      if (subjudul != null) ...[const SizedBox(height: 4), Text(subjudul!, style: tema.bodySmall)],
+                      const SizedBox(height: 12),
+                      isi,
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: aksi),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol isian dengan nilai di dalamnya (tanggal atau jam), tinggi minimal 48 dp.
+class TombolIsian extends StatelessWidget {
+  const TombolIsian({super.key, required this.label, required this.nilai, required this.ikon, required this.padaTekan});
+
+  final String label;
+  final String? nilai;
+  final IconData ikon;
+  final VoidCallback? padaTekan;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '$label: ${nilai ?? 'belum dipilih'}',
+    excludeSemantics: true,
+    child: OutlinedButton(
+      onPressed: padaTekan,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        alignment: Alignment.centerLeft,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: Row(
+        children: [
+          Icon(ikon, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label, style: Theme.of(context).textTheme.labelSmall),
+                Text(nilai ?? 'Pilih', style: const TextStyle(fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

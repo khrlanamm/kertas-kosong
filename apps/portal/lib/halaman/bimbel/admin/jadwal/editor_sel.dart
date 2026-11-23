@@ -1,0 +1,204 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../tema.dart';
+import '../../../../util/bimbel/jadwal_grid.dart';
+import '../../../../util/waktu.dart';
+import 'kerangka_dialog.dart';
+import 'model_jadwal.dart';
+import 'pemilih_waktu.dart';
+
+/// Hasil editor sel. [mulai] dan [selesai] null keduanya = kosongkan jadwal.
+class HasilEditorSel {
+  const HasilEditorSel({this.mulai, this.selesai, this.judul = ''});
+
+  final DateTime? mulai;
+  final DateTime? selesai;
+  final String judul;
+}
+
+/// Buka editor satu sel jadwal. Null bila dibatalkan.
+Future<HasilEditorSel?> tampilkanEditorSel(
+  BuildContext context, {
+  required String judulDialog,
+  required FaseJadwal fase,
+  required String rentangFase,
+  required KeadaanSel sel,
+}) => showDialog<HasilEditorSel>(
+  context: context,
+  builder: (_) => _EditorSel(judulDialog: judulDialog, fase: fase, rentangFase: rentangFase, sel: sel),
+);
+
+class _EditorSel extends ConsumerStatefulWidget {
+  const _EditorSel({required this.judulDialog, required this.fase, required this.rentangFase, required this.sel});
+
+  final String judulDialog;
+  final FaseJadwal fase;
+  final String rentangFase;
+  final KeadaanSel sel;
+
+  @override
+  ConsumerState<_EditorSel> createState() => _EditorSelState();
+}
+
+class _EditorSelState extends ConsumerState<_EditorSel> {
+  late final TextEditingController _judul = TextEditingController(text: widget.sel.judul);
+  DateTime? _tanggal;
+  TimeOfDay? _jamMulai;
+  TimeOfDay? _jamSelesai;
+
+  /// Jam selesai jatuh pada 00:00 hari berikutnya (batas akhir hari terakhir fase yang masih sah).
+  bool _hariBerikut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final m = widget.sel.mulai;
+    final s = widget.sel.selesai;
+    if (m != null && s != null) {
+      final wm = keWib(m);
+      final ws = keWib(s);
+      _tanggal = DateTime.utc(wm.year, wm.month, wm.day);
+      _jamMulai = TimeOfDay(hour: wm.hour, minute: wm.minute);
+      _jamSelesai = TimeOfDay(hour: ws.hour, minute: ws.minute);
+      _hariBerikut = DateTime.utc(ws.year, ws.month, ws.day).isAfter(_tanggal!);
+    }
+  }
+
+  @override
+  void dispose() {
+    _judul.dispose();
+    super.dispose();
+  }
+
+  bool get _kosongSemua => _tanggal == null && _jamMulai == null && _jamSelesai == null;
+  bool get _lengkap => _tanggal != null && _jamMulai != null && _jamSelesai != null;
+
+  DateTime? get _mulaiDt => _lengkap ? dariWib(_tanggal!, _jamMulai!) : null;
+
+  DateTime? get _selesaiDt {
+    if (!_lengkap) return null;
+    final t = _hariBerikut ? DateTime.utc(_tanggal!.year, _tanggal!.month, _tanggal!.day + 1) : _tanggal!;
+    return dariWib(t, _jamSelesai!);
+  }
+
+  String? get _galat {
+    final m = _mulaiDt;
+    final s = _selesaiDt;
+    if (m == null || s == null) return null;
+    return periksaWaktu(widget.fase, m, s);
+  }
+
+  String _teksJam(TimeOfDay j) => '${j.hour.toString().padLeft(2, '0')}.${j.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _pilihTanggal() async {
+    final f = widget.fase;
+    final pilih = ref.read(pemilihWaktuProvider).pilihTanggal;
+    final t = await pilih(
+      context,
+      pertama: tanggalDariTeks(f.mulai),
+      terakhir: tanggalDariTeks(f.selesai),
+      awal: _tanggal ?? tanggalDariTeks(f.mulai),
+      bantuan: 'Tanggal pertemuan (${f.nama})',
+    );
+    if (t != null && mounted) setState(() => _tanggal = t);
+  }
+
+  Future<void> _pilihMulai() async {
+    final j = await ref.read(pemilihWaktuProvider).pilihJam(
+      context,
+      awal: _jamMulai ?? const TimeOfDay(hour: 8, minute: 0),
+      bantuan: 'Jam mulai (WIB)',
+    );
+    if (j != null && mounted) setState(() => _jamMulai = j);
+  }
+
+  Future<void> _pilihSelesai() async {
+    final j = await ref.read(pemilihWaktuProvider).pilihJam(
+      context,
+      awal: _jamSelesai ?? _jamMulai ?? const TimeOfDay(hour: 10, minute: 0),
+      bantuan: 'Jam selesai (WIB)',
+    );
+    if (j == null || !mounted) return;
+    setState(() {
+      _jamSelesai = j;
+      // 00.00 berarti tengah malam di akhir hari itu; jam lain di hari yang sama.
+      _hariBerikut = j.hour == 0 && j.minute == 0 && _jamMulai != null && (_jamMulai!.hour != 0 || _jamMulai!.minute != 0);
+    });
+  }
+
+  void _kosongkan() => Navigator.pop(context, HasilEditorSel(judul: _judul.text.trim()));
+
+  void _simpan() => Navigator.pop(context, HasilEditorSel(mulai: _mulaiDt, selesai: _selesaiDt, judul: _judul.text.trim()));
+
+  @override
+  Widget build(BuildContext context) {
+    final galat = _galat;
+    final m = _mulaiDt;
+    final s = _selesaiDt;
+    final durasi = (m != null && s != null && s.isAfter(m)) ? formatDurasi(s.difference(m).inSeconds) : null;
+    final bolehSimpan = _kosongSemua || (_lengkap && galat == null);
+    final sebagian = !_kosongSemua && !_lengkap;
+    return KerangkaDialog(
+      judul: widget.judulDialog,
+      subjudul: '${widget.fase.nama}: ${widget.rentangFase}',
+      isi: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TombolIsian(
+            label: 'Tanggal',
+            nilai: _tanggal == null ? null : teksTanggalKalender(_tanggal!),
+            ikon: Icons.event_outlined,
+            padaTekan: _pilihTanggal,
+          ),
+          const SizedBox(height: 12),
+          TombolIsian(
+            label: 'Jam mulai (WIB)',
+            nilai: _jamMulai == null ? null : _teksJam(_jamMulai!),
+            ikon: Icons.schedule,
+            padaTekan: _pilihMulai,
+          ),
+          const SizedBox(height: 12),
+          TombolIsian(
+            label: 'Jam selesai (WIB)',
+            nilai: _jamSelesai == null ? null : '${_teksJam(_jamSelesai!)}${_hariBerikut ? ' (tengah malam)' : ''}',
+            ikon: Icons.schedule,
+            padaTekan: _pilihSelesai,
+          ),
+          const SizedBox(height: 12),
+          if (durasi != null) Text('Durasi: $durasi', key: const Key('durasi-sel')),
+          if (galat != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.error_outline, size: 20, color: Warna.salah),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(galat, key: const Key('galat-sel'), style: const TextStyle(color: Warna.salah)),
+                  ),
+                ],
+              ),
+            ),
+          if (sebagian)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('Lengkapi tanggal, jam mulai, dan jam selesai, atau tekan "Kosongkan".'),
+            ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _judul,
+            maxLength: 120,
+            decoration: const InputDecoration(labelText: 'Judul pertemuan (opsional)'),
+          ),
+        ],
+      ),
+      aksi: [
+        if (!_kosongSemua || widget.sel.terjadwal) TextButton(onPressed: _kosongkan, child: const Text('Kosongkan')),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+        FilledButton(onPressed: bolehSimpan ? _simpan : null, child: const Text('Terapkan')),
+      ],
+    );
+  }
+}
