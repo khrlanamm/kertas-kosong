@@ -157,7 +157,7 @@ async function transaksiSalin(
             tx.update(refUjian, { [`jumlahSoal.${m.subtesId}`]: FieldValue.increment(rencana.soal.length) });
           }
           return rencana;
-        }),
+        }, { maxAttempts: 10 }),
       );
     } catch (galat) {
       // Panggilan serentak yang kalah balapan: ulang supaya membaca dokumen pemenang dan melewatinya.
