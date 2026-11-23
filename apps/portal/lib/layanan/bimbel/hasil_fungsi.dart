@@ -1,0 +1,291 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../../data/bimbel/dasar.dart';
+import '../../util/bimbel/jadwal_grid.dart' show PeringatanBentrok;
+
+// Keluaran callable bimbel (kontrak bagian 8 dan 8.12) sebagai tipe berketik. Semua parser lunak: bidang yang hilang atau
+// bertipe salah menjadi nilai bawaan yang aman dan tidak pernah melempar. Keluaran `absen` dan `kelolaPresensi.manual`
+// memakai `HasilAbsen`, `kodeAbsen` memakai `KodeAbsen` (keduanya di data/bimbel/model_presensi.dart).
+export '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen;
+export '../../util/bimbel/kesiapan_ui.dart' show ButirKesiapan, HasilKesiapan, hasilKesiapanDariPeta;
+
+/// Satu bentrok jadwal dari `aturJadwal`: `jenis` `kelas` atau `orang`, `ids` dua id pertemuan, `uid` untuk jenis `orang`.
+typedef Bentrok = PeringatanBentrok;
+
+Bentrok bentrokDariMap(Object? v) {
+  final m = petaDari(v);
+  return (jenis: teksDari(m['jenis']), ids: daftarTeks(m['ids']), uid: teksAtauNull(m['uid']));
+}
+
+/// Keluaran `kelolaProgram.simpan`.
+class HasilSimpanProgram {
+  const HasilSimpanProgram({required this.programId, this.peringatan = const [], this.perluHitungUlang = false});
+
+  final String programId;
+  final List<String> peringatan;
+
+  /// `tampilNama` berubah: panggil `hitungUlangSkor` sampai selesai.
+  final bool perluHitungUlang;
+
+  factory HasilSimpanProgram.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilSimpanProgram(programId: teksDari(m['programId']), peringatan: daftarTeks(m['peringatan']), perluHitungUlang: boolDari(m['perluHitungUlang']));
+  }
+}
+
+/// Jumlah data yang ikut terhapus bersama program.
+class HitunganHapus {
+  const HitunganHapus({this.pendaftar = 0, this.keanggotaan = 0, this.foto = 0, this.materi = 0, this.absen = 0});
+
+  final int pendaftar;
+  final int keanggotaan;
+  final int foto;
+  final int materi;
+  final int absen;
+
+  factory HitunganHapus.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HitunganHapus(
+      pendaftar: intDari(m['pendaftar']),
+      keanggotaan: intDari(m['keanggotaan']),
+      foto: intDari(m['foto']),
+      materi: intDari(m['materi']),
+      absen: intDari(m['absen']),
+    );
+  }
+}
+
+/// Tryout yang merujuk program yang akan dihapus.
+class TryoutTerkait {
+  const TryoutTerkait({required this.ujianId, this.judul = '', this.jumlahSoal = 0});
+
+  final String ujianId;
+  final String judul;
+  final int jumlahSoal;
+
+  factory TryoutTerkait.dariMap(Object? v) {
+    final m = petaDari(v);
+    return TryoutTerkait(ujianId: teksDari(m['ujianId']), judul: teksDari(m['judul']), jumlahSoal: intDari(m['jumlahSoal']));
+  }
+}
+
+/// Keluaran `kelolaProgram.pratinjauHapus` (hanya baca).
+class HasilPratinjauHapus {
+  const HasilPratinjauHapus({this.hitungan = const HitunganHapus(), this.tryout = const [], this.jumlahBankSoal = 0});
+
+  final HitunganHapus hitungan;
+  final List<TryoutTerkait> tryout;
+  final int jumlahBankSoal;
+
+  factory HasilPratinjauHapus.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilPratinjauHapus(
+      hitungan: HitunganHapus.dariMap(m['hitungan']),
+      tryout: daftarDari(m['tryout'], TryoutTerkait.dariMap),
+      jumlahBankSoal: intDari(m['jumlahBankSoal']),
+    );
+  }
+}
+
+/// Keluaran `kelolaProgram.buatPertemuan`.
+class HasilBuatPertemuan {
+  const HasilBuatPertemuan({this.dibuat = 0, this.ada = 0, this.peringatan = const []});
+
+  final int dibuat;
+
+  /// Pertemuan yang sudah ada dan dipertahankan.
+  final int ada;
+  final List<String> peringatan;
+
+  factory HasilBuatPertemuan.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilBuatPertemuan(dibuat: intDari(m['dibuat']), ada: intDari(m['ada']), peringatan: daftarTeks(m['peringatan']));
+  }
+}
+
+/// Keluaran `kelolaProgram.aturJadwal`. Peringatan bentrok tidak pernah memblokir.
+class HasilAturJadwal {
+  const HasilAturJadwal({this.diterapkan = 0, this.peringatan = const []});
+
+  final int diterapkan;
+  final List<Bentrok> peringatan;
+
+  factory HasilAturJadwal.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilAturJadwal(diterapkan: intDari(m['diterapkan']), peringatan: daftarDari(m['peringatan'], bentrokDariMap));
+  }
+}
+
+/// Hasil satu uid pada `kelolaPendaftar.putuskan`.
+class HasilPutusanUid {
+  const HasilPutusanUid({required this.uid, this.ok = false, this.galat, this.peringatan});
+
+  final String uid;
+  final bool ok;
+
+  /// Pesan Indonesia bila [ok] false.
+  final String? galat;
+  final String? peringatan;
+
+  factory HasilPutusanUid.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilPutusanUid(uid: teksDari(m['uid']), ok: boolDari(m['ok']), galat: teksAtauNull(m['galat']), peringatan: teksAtauNull(m['peringatan']));
+  }
+}
+
+/// Keluaran `kelolaPendaftar.putuskan`: satu hasil per uid (sebagian bisa gagal tanpa menggagalkan yang lain).
+class HasilPutuskan {
+  const HasilPutuskan({this.hasil = const []});
+
+  final List<HasilPutusanUid> hasil;
+
+  factory HasilPutuskan.dariMap(Object? v) => HasilPutuskan(hasil: daftarDari(petaDari(v)['hasil'], HasilPutusanUid.dariMap));
+
+  List<HasilPutusanUid> get berhasil => [for (final h in hasil) if (h.ok) h];
+  List<HasilPutusanUid> get gagal => [for (final h in hasil) if (!h.ok) h];
+  bool get semuaBerhasil => hasil.every((h) => h.ok);
+}
+
+/// Keluaran `kelolaPendaftar.aturSlot`.
+class HasilAturSlot {
+  const HasilAturSlot({this.diperbarui = 0, this.peringatan = const []});
+
+  /// Jumlah slot yang ditulis.
+  final int diperbarui;
+  final List<String> peringatan;
+
+  factory HasilAturSlot.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilAturSlot(diperbarui: intDari(m['diperbarui']), peringatan: daftarTeks(m['peringatan']));
+  }
+}
+
+/// Keluaran `hapusProgram`.
+class HasilHapusProgram {
+  const HasilHapusProgram({this.dihapus = false, this.dilepas = const [], this.anggota = const []});
+
+  final bool dihapus;
+
+  /// Id tryout yang hanya dilepas dari program (tidak dihapus).
+  final List<String> dilepas;
+
+  /// Uid anggota yang datanya ikut terhapus.
+  final List<String> anggota;
+
+  factory HasilHapusProgram.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilHapusProgram(dihapus: boolDari(m['dihapus']), dilepas: daftarTeks(m['dilepas']), anggota: daftarTeks(m['anggota']));
+  }
+}
+
+/// Keluaran `kelolaPresensi.buka`.
+class HasilBukaAbsen {
+  const HasilBukaAbsen({this.absenDibuka = false, this.absenSampaiMs, this.bukaKe = 0});
+
+  final bool absenDibuka;
+  final int? absenSampaiMs;
+  final int bukaKe;
+
+  factory HasilBukaAbsen.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilBukaAbsen(absenDibuka: boolDari(m['absenDibuka']), absenSampaiMs: intAtauNull(m['absenSampaiMs']), bukaKe: intDari(m['bukaKe']));
+  }
+
+  DateTime? get absenSampai => waktuDari(absenSampaiMs);
+}
+
+/// Keluaran `kelolaPresensi.koreksi`.
+class HasilKoreksi {
+  const HasilKoreksi({this.poin = 0, this.sudah = false});
+
+  /// Total poin peserta setelah koreksi.
+  final int poin;
+
+  /// Koreksi dengan id yang sama sudah pernah diterapkan (idempoten); tidak diterapkan dua kali.
+  final bool sudah;
+
+  factory HasilKoreksi.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilKoreksi(poin: intDari(m['poin']), sudah: boolDari(m['sudah']));
+  }
+}
+
+/// Satu hasil `kelolaPresensi.cariPeserta`: nama tampil, bukan nama lengkap.
+class PesertaCari {
+  const PesertaCari({required this.uid, this.nama = '', this.kelas});
+
+  final String uid;
+  final String nama;
+  final String? kelas;
+
+  factory PesertaCari.dariMap(Object? v) {
+    final m = petaDari(v);
+    return PesertaCari(uid: teksDari(m['uid']), nama: teksDari(m['nama']), kelas: teksAtauNull(m['kelas']));
+  }
+}
+
+/// Keluaran `hitungUlangSkor` (berhalaman): ulangi dengan `setelahUid: lanjut` sampai [lanjut] null.
+class HasilHitungUlang {
+  const HasilHitungUlang({this.diperiksa = 0, this.diperbaiki = 0, this.lanjut});
+
+  final int diperiksa;
+  final int diperbaiki;
+  final String? lanjut;
+
+  factory HasilHitungUlang.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilHitungUlang(diperiksa: intDari(m['diperiksa']), diperbaiki: intDari(m['diperbaiki']), lanjut: teksAtauNull(m['lanjut']));
+  }
+
+  bool get selesai => lanjut == null;
+}
+
+/// Butir bank soal yang dilewati saat `salinKeTryout`, beserta alasannya.
+class ButirDilewati {
+  const ButirDilewati({required this.id, this.alasan = ''});
+
+  final String id;
+  final String alasan;
+
+  factory ButirDilewati.dariMap(Object? v) {
+    final m = petaDari(v);
+    return ButirDilewati(id: teksDari(m['id']), alasan: teksDari(m['alasan']));
+  }
+}
+
+/// Keluaran `kelolaBankSoal.salinKeTryout`.
+class HasilSalinKeTryout {
+  const HasilSalinKeTryout({this.disalin = 0, this.dilewati = const []});
+
+  final int disalin;
+  final List<ButirDilewati> dilewati;
+
+  factory HasilSalinKeTryout.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilSalinKeTryout(disalin: intDari(m['disalin']), dilewati: daftarDari(m['dilewati'], ButirDilewati.dariMap));
+  }
+}
+
+/// Keluaran `ambilFoto`: foto formal pendaftar (JPEG, PNG, atau WebP) sebagai base64.
+class FotoFormal {
+  const FotoFormal({required this.tipe, required this.base64});
+
+  final String tipe;
+  final String base64;
+
+  factory FotoFormal.dariMap(Object? v) {
+    final m = petaDari(v);
+    return FotoFormal(tipe: teksDari(m['tipe']), base64: teksDari(m['base64']));
+  }
+
+  /// Byte gambar untuk `Image.memory`, atau null bila base64 kosong atau rusak.
+  Uint8List? get bytes {
+    if (base64.isEmpty) return null;
+    try {
+      return base64Decode(base64);
+    } on FormatException {
+      return null;
+    }
+  }
+}

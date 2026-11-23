@@ -1,0 +1,413 @@
+import 'dart:convert';
+
+import 'package:cloud_functions/cloud_functions.dart';
+
+import '../../data/bimbel/dasar.dart';
+import '../../data/bimbel/kontrak.dart';
+import '../../data/bimbel/model_anggota.dart' show DataPendaftar;
+import '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen, StatusAbstrak;
+import '../../data/bimbel/model_program.dart' show PeranProgram;
+import '../../data/model.dart' show JenisProgram, StatusPendaftar;
+import '../../util/bimbel/gambar.dart' show FotoSiap;
+import 'galat_bimbel.dart';
+import 'hasil_fungsi.dart';
+
+/// Memanggil satu callable dan mengembalikan `data` jawabannya sebagai peta. [batas] = batas waktu panggilan.
+/// Dipisahkan dari Firebase supaya [FungsiBimbel] bisa diuji tanpa jaringan.
+typedef PemanggilFungsi = Future<Map<String, Object?>> Function(String nama, Map<String, Object?> data, {Duration? batas});
+
+/// Batas waktu klien per callable (kontrak bagian 8.0; sedikit di bawah atau sama dengan batas server).
+abstract final class BatasWaktu {
+  static const Duration absen = Duration(seconds: 20);
+  static const Duration kodeAbsen = Duration(seconds: 15);
+  static const Duration waktuServer = Duration(seconds: 10);
+  static const Duration hapusProgram = Duration(seconds: 540);
+  static const Duration kelolaProgram = Duration(seconds: 300);
+  static const Duration kelolaPendaftar = Duration(seconds: 300);
+  static const Duration kelolaPresensi = Duration(seconds: 60);
+  static const Duration hitungUlangSkor = Duration(seconds: 120);
+  static const Duration kelolaAbstrak = Duration(seconds: 60);
+  static const Duration kelolaBankSoal = Duration(seconds: 120);
+  static const Duration daftarProgram = Duration(seconds: 120);
+  static const Duration batalDaftarProgram = Duration(seconds: 60);
+  static const Duration keluarProgram = Duration(seconds: 120);
+  static const Duration ambilFoto = Duration(seconds: 60);
+}
+
+/// Satu keputusan untuk `kelolaPendaftar.putuskan`.
+class KeputusanPendaftar {
+  const KeputusanPendaftar({required this.uid, required this.status, this.kelas, this.kosongkanKelas = false});
+
+  /// Terima peserta ke [kelas] (null bila belum dibagi).
+  const KeputusanPendaftar.terima(this.uid, {this.kelas}) : status = StatusPendaftar.diterima, kosongkanKelas = false;
+
+  const KeputusanPendaftar.tolak(this.uid) : status = StatusPendaftar.ditolak, kelas = null, kosongkanKelas = false;
+
+  /// Kembalikan ke menunggu; [kelas] ikut dikosongkan.
+  const KeputusanPendaftar.menunggu(this.uid) : status = StatusPendaftar.menunggu, kelas = null, kosongkanKelas = true;
+
+  final String uid;
+  final StatusPendaftar status;
+  final String? kelas;
+
+  /// Kirim `kelas: null` secara eksplisit (mengosongkan kelas). Tanpa ini dan tanpa [kelas], kunci `kelas` tidak dikirim.
+  final bool kosongkanKelas;
+
+  Map<String, Object?> keMap() => {'uid': uid, 'status': status.name, if (kelas != null || kosongkanKelas) 'kelas': kelas};
+}
+
+/// Satu pertemuan pada `kelolaProgram.aturJadwal`. [mulai] dan [selesai] null keduanya mengosongkan jadwal.
+class ItemJadwal {
+  const ItemJadwal({required this.id, this.mulai, this.selesai, this.judul});
+
+  final String id;
+  final DateTime? mulai;
+  final DateTime? selesai;
+
+  /// Null = judul tidak diubah.
+  final String? judul;
+
+  Map<String, Object?> keMap() => {'id': id, 'mulaiMs': keMs(mulai), 'selesaiMs': keMs(selesai), if (judul != null) 'judul': judul};
+}
+
+/// Satu slot pada `kelolaPendaftar.aturSlot`: daftar uid tentor dan fasilitator (daftar kosong mengosongkan tim).
+class ItemSlot {
+  const ItemSlot({required this.slotId, this.tentor = const [], this.fasilitator = const []});
+
+  final String slotId;
+  final List<String> tentor;
+  final List<String> fasilitator;
+
+  Map<String, Object?> keMap() => {'slotId': slotId, 'tentor': tentor, 'fasilitator': fasilitator};
+}
+
+/// Satu nilai bonus pada `kelolaPresensi.bonus`. Nilai MUTLAK (0..bonusMaks), bukan selisih.
+class BonusPeserta {
+  const BonusPeserta({required this.uid, required this.bonus});
+
+  final String uid;
+  final int bonus;
+
+  Map<String, Object?> keMap() => {'uid': uid, 'bonus': bonus};
+}
+
+/// Semua pemanggilan Cloud Functions fitur bimbel, satu metode berketik per callable atau aksi (kontrak bagian 8).
+/// Nama callable dan aksi hanya dari [Kontrak]. Semua galat dibungkus [GalatBimbel]. Klien tidak pernah mengirim jam
+/// (`sekarang`, `waktuMs`): jam hanya dari server.
+class FungsiBimbel {
+  const FungsiBimbel(this._panggil);
+
+  /// Memakai Cloud Functions asli (`httpsCallable`).
+  factory FungsiBimbel.firebase(FirebaseFunctions fungsi) => FungsiBimbel((nama, data, {batas}) async {
+    final callable = fungsi.httpsCallable(nama, options: HttpsCallableOptions(timeout: batas ?? const Duration(seconds: 120)));
+    final hasil = await callable.call<Object?>(data);
+    return petaDari(hasil.data);
+  });
+
+  final PemanggilFungsi _panggil;
+
+  Future<Map<String, Object?>> _kirim(String nama, Map<String, Object?> data, Duration batas) async {
+    try {
+      return await _panggil(nama, data, batas: batas);
+    } catch (e, st) {
+      Error.throwWithStackTrace(GalatBimbel.dari(e), st);
+    }
+  }
+
+  Future<Map<String, Object?>> _program(String aksi, Map<String, Object?> data) =>
+      _kirim(Kontrak.callableKelolaProgram, {'aksi': aksi, ...data}, BatasWaktu.kelolaProgram);
+
+  Future<Map<String, Object?>> _pendaftar(String aksi, Map<String, Object?> data) =>
+      _kirim(Kontrak.callableKelolaPendaftar, {'aksi': aksi, ...data}, BatasWaktu.kelolaPendaftar);
+
+  Future<Map<String, Object?>> _presensi(String aksi, Map<String, Object?> data) =>
+      _kirim(Kontrak.callableKelolaPresensi, {'aksi': aksi, ...data}, BatasWaktu.kelolaPresensi);
+
+  static GalatBimbel _tolakArgumen(String pesan) => GalatBimbel(kode: 'invalid-argument', pesan: pesan);
+
+  // ---------------------------------------------------------------------------------------------
+  // Pendaftaran (8.1, 8.2)
+
+  /// Daftar atau ubah pendaftaran dari isian formulir. [data] menentukan peran. Foto bimbel wajib saat pertama kali.
+  Future<StatusPendaftar> daftarProgram({required String programId, required DataPendaftar data, FotoSiap? foto}) =>
+      daftarProgramPeta(programId: programId, peran: data.peran, data: data.keMap(), foto: foto);
+
+  /// Bentuk mentah [daftarProgram]; [data] sudah berupa `DataPendaftar.keMap()`.
+  Future<StatusPendaftar> daftarProgramPeta({required String programId, required PeranProgram peran, required Map<String, Object?> data, FotoSiap? foto}) async {
+    final d = await _kirim(Kontrak.callableDaftarProgram, {
+      'programId': programId,
+      'peran': peran.nilai,
+      'data': data,
+      if (foto != null) 'foto': {'tipe': foto.tipe, 'base64': base64Encode(foto.bytes)},
+    }, BatasWaktu.daftarProgram);
+    return StatusPendaftar.dari(d['status']);
+  }
+
+  /// Batalkan pendaftaran sendiri. True bila server membatalkan.
+  Future<bool> batalDaftarProgram(String programId) async {
+    final d = await _kirim(Kontrak.callableBatalDaftarProgram, {'programId': programId}, BatasWaktu.batalDaftarProgram);
+    return boolDari(d['dibatalkan']);
+  }
+
+  /// Keluar dari program (semua peran, walau sudah diterima). Idempoten.
+  Future<bool> keluarProgram(String programId) async {
+    final d = await _kirim(Kontrak.callableKeluarProgram, {'programId': programId}, BatasWaktu.keluarProgram);
+    return boolDari(d['keluar']);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // kelolaProgram (8.3, admin)
+
+  /// Buat (tanpa [programId]) atau ubah program. [perubahan] hanya boleh berisi kunci `Kontrak.daftarKunciPerubahanProgram`
+  /// (waktu sebagai milidetik atau null). [diperbaruiMs] = `ProgramBimbel.tokenKonkurensi`. [konfirmasi] = judul, untuk `selesai`.
+  Future<HasilSimpanProgram> simpanProgram({
+    String? programId,
+    JenisProgram? jenis,
+    required Map<String, Object?> perubahan,
+    int? diperbaruiMs,
+    String? konfirmasi,
+  }) async {
+    final asing = [for (final k in perubahan.keys) if (!Kontrak.daftarKunciPerubahanProgram.contains(k)) k];
+    if (asing.isNotEmpty) throw _tolakArgumen('Kolom ${asing.join(', ')} tidak bisa diubah.');
+    final d = await _program(Kontrak.aksiKelolaProgramSimpan, {
+      'programId': ?programId,
+      if (jenis != null) 'jenis': jenis.name,
+      'perubahan': perubahan,
+      'diperbaruiMs': ?diperbaruiMs,
+      'konfirmasi': ?konfirmasi,
+    });
+    return HasilSimpanProgram.dariMap(d);
+  }
+
+  /// Salin program ke angkatan baru; mengembalikan id program baru. [salinJadwal] dan [uji] yang null tidak dikirim
+  /// (server memakai bawaan: jadwal disalin, bukan program uji).
+  Future<String> salinProgram({
+    required String sumberId,
+    required String judul,
+    required String mulaiFase1Baru,
+    bool? salinJadwal,
+    bool? uji,
+  }) async {
+    final d = await _program(Kontrak.aksiKelolaProgramSalin, {
+      'sumberId': sumberId,
+      'judul': judul,
+      'mulaiFase1Baru': mulaiFase1Baru,
+      'salinJadwal': ?salinJadwal,
+      'uji': ?uji,
+    });
+    return teksDari(d['programId']);
+  }
+
+  /// Hitungan data yang akan terhapus bersama program (hanya baca).
+  Future<HasilPratinjauHapus> pratinjauHapus(String programId) async =>
+      HasilPratinjauHapus.dariMap(await _program(Kontrak.aksiKelolaProgramPratinjauHapus, {'programId': programId}));
+
+  /// Sinkronkan slot dan pertemuan dari struktur program (idempoten).
+  Future<HasilBuatPertemuan> buatPertemuan(String programId) async =>
+      HasilBuatPertemuan.dariMap(await _program(Kontrak.aksiKelolaProgramBuatPertemuan, {'programId': programId}));
+
+  /// Atur jadwal banyak pertemuan sekaligus (1..100). Bentrok hanya peringatan.
+  Future<HasilAturJadwal> aturJadwal(String programId, List<ItemJadwal> pertemuan) async => HasilAturJadwal.dariMap(
+    await _program(Kontrak.aksiKelolaProgramAturJadwal, {'programId': programId, 'pertemuan': [for (final p in pertemuan) p.keMap()]}),
+  );
+
+  /// Kesiapan program menurut tahap (hanya baca).
+  Future<HasilKesiapan> kesiapan(String programId) async =>
+      hasilKesiapanDariPeta(await _program(Kontrak.aksiKelolaProgramKesiapan, {'programId': programId}));
+
+  /// Isi program uji dengan pendaftar palsu; mengembalikan jumlah yang dibuat.
+  Future<int> isiDataUji(String programId, {int? jumlah}) async {
+    final d = await _program(Kontrak.aksiKelolaProgramIsiDataUji, {'programId': programId, 'jumlah': ?jumlah});
+    return intDari(d['dibuat']);
+  }
+
+  /// Kosongkan tautan rekaman satu pertemuan atau seluruh program; mengembalikan jumlah yang diturunkan.
+  Future<int> turunkanRekaman(String programId, {String? pertemuanId}) async {
+    final d = await _program(Kontrak.aksiKelolaProgramTurunkanRekaman, {'programId': programId, 'pertemuanId': ?pertemuanId});
+    return intDari(d['diturunkan']);
+  }
+
+  /// Hapus program beserta datanya (8.4). [konfirmasi] harus sama dengan judul. Hanya id di [hapusUjianIds] yang dihapus
+  /// tryout-nya; sisanya dilepas dari program.
+  Future<HasilHapusProgram> hapusProgram({required String programId, required String konfirmasi, List<String>? hapusUjianIds}) async =>
+      HasilHapusProgram.dariMap(
+        await _kirim(Kontrak.callableHapusProgram, {'programId': programId, 'konfirmasi': konfirmasi, 'hapusUjianIds': ?hapusUjianIds}, BatasWaktu.hapusProgram),
+      );
+
+  // ---------------------------------------------------------------------------------------------
+  // kelolaPendaftar (8.5, admin)
+
+  /// Putuskan banyak pendaftar sekaligus (1..300). Tiap uid punya hasil sendiri; sebagian boleh gagal.
+  Future<HasilPutuskan> putuskan(String programId, List<KeputusanPendaftar> keputusan) async => HasilPutuskan.dariMap(
+    await _pendaftar(Kontrak.aksiKelolaPendaftarPutuskan, {'programId': programId, 'keputusan': [for (final k in keputusan) k.keMap()]}),
+  );
+
+  /// Bagi peserta diterima yang belum berkelas secara seimbang; mengembalikan jumlah yang dibagi.
+  Future<int> bagiKelas(String programId) async {
+    final d = await _pendaftar(Kontrak.aksiKelolaPendaftarBagiKelas, {'programId': programId});
+    return intDari(d['dibagi']);
+  }
+
+  /// Hapus seluruh data satu orang di program (kaskade per uid).
+  Future<bool> hapusPendaftar(String programId, String uid) async {
+    final d = await _pendaftar(Kontrak.aksiKelolaPendaftarHapus, {'programId': programId, 'uid': uid});
+    return boolDari(d['dihapus']);
+  }
+
+  /// Tulis tim tentor dan fasilitator banyak slot (1..40, semua-atau-tidak).
+  Future<HasilAturSlot> aturSlot(String programId, List<ItemSlot> slot) async => HasilAturSlot.dariMap(
+    await _pendaftar(Kontrak.aksiKelolaPendaftarAturSlot, {'programId': programId, 'slot': [for (final s in slot) s.keMap()]}),
+  );
+
+  // ---------------------------------------------------------------------------------------------
+  // Presensi (8.6)
+
+  /// Buka absen satu pertemuan (fasilitator slot atau admin). [rotasi] true memutar rahasia walau sudah terbuka.
+  Future<HasilBukaAbsen> bukaAbsen(String programId, String pertemuanId, {bool? rotasi}) async => HasilBukaAbsen.dariMap(
+    await _presensi(Kontrak.aksiKelolaPresensiBuka, {'programId': programId, 'pertemuanId': pertemuanId, 'rotasi': ?rotasi}),
+  );
+
+  Future<bool> tutupAbsen(String programId, String pertemuanId) async {
+    final d = await _presensi(Kontrak.aksiKelolaPresensiTutup, {'programId': programId, 'pertemuanId': pertemuanId});
+    return boolDari(d['ditutup']);
+  }
+
+  /// Atur bonus banyak peserta (1..100, nilai mutlak); mengembalikan jumlah yang diperbarui.
+  Future<int> beriBonus(String programId, String pertemuanId, List<BonusPeserta> daftar) async {
+    final d = await _presensi(Kontrak.aksiKelolaPresensiBonus, {
+      'programId': programId,
+      'pertemuanId': pertemuanId,
+      'daftar': [for (final b in daftar) b.keMap()],
+    });
+    return intDari(d['diperbarui']);
+  }
+
+  /// Catat hadir secara manual untuk satu peserta.
+  Future<HasilAbsen> absenManual(String programId, String pertemuanId, String uid) async =>
+      HasilAbsen.dariMap(await _presensi(Kontrak.aksiKelolaPresensiManual, {'programId': programId, 'pertemuanId': pertemuanId, 'uid': uid}));
+
+  /// Hapus catatan hadir satu peserta; true bila ada yang dihapus.
+  Future<bool> hapusHadir(String programId, String pertemuanId, String uid) async {
+    final d = await _presensi(Kontrak.aksiKelolaPresensiHapusHadir, {'programId': programId, 'pertemuanId': pertemuanId, 'uid': uid});
+    return boolDari(d['dihapus']);
+  }
+
+  /// Cari peserta menurut awalan nama tampil ([kueri] minimal 2 karakter); paling banyak 20 hasil.
+  Future<List<PesertaCari>> cariPeserta(String programId, String kueri) async {
+    final d = await _presensi(Kontrak.aksiKelolaPresensiCariPeserta, {'programId': programId, 'kueri': kueri});
+    return daftarDari(d['hasil'], PesertaCari.dariMap);
+  }
+
+  /// Koreksi poin oleh admin. [idKoreksi] dibuat klien sebagai kunci idempoten: kirim ulang dengan id sama tidak
+  /// menerapkan dua kali (`sudah` true).
+  Future<HasilKoreksi> koreksiPoin({
+    required String programId,
+    required String uid,
+    required int delta,
+    required String alasan,
+    required String idKoreksi,
+  }) async => HasilKoreksi.dariMap(
+    await _presensi(Kontrak.aksiKelolaPresensiKoreksi, {'programId': programId, 'uid': uid, 'delta': delta, 'alasan': alasan, 'idKoreksi': idKoreksi}),
+  );
+
+  /// Hapus kunci percobaan kode satu peserta atau semua; mengembalikan jumlah yang direset.
+  Future<int> resetCoba(String programId, String pertemuanId, {String? uid}) async {
+    final d = await _presensi(Kontrak.aksiKelolaPresensiResetCoba, {'programId': programId, 'pertemuanId': pertemuanId, 'uid': ?uid});
+    return intDari(d['direset']);
+  }
+
+  /// Hitung ulang skor satu halaman (40 peserta). Ulangi dengan `setelahUid: hasil.lanjut` sampai `selesai`.
+  Future<HasilHitungUlang> hitungUlangSkor(String programId, {String? setelahUid}) async => HasilHitungUlang.dariMap(
+    await _kirim(Kontrak.callableHitungUlangSkor, {'programId': programId, 'setelahUid': ?setelahUid}, BatasWaktu.hitungUlangSkor),
+  );
+
+  /// Ulangi [hitungUlangSkor] sampai selesai dan jumlahkan hasilnya. [saatHalaman] dipanggil setelah tiap halaman
+  /// (untuk indikator kemajuan). Halaman yang gagal menghentikan proses dengan [GalatBimbel].
+  Future<HasilHitungUlang> hitungUlangSkorSemua(String programId, {void Function(HasilHitungUlang halaman)? saatHalaman}) async {
+    var diperiksa = 0;
+    var diperbaiki = 0;
+    String? setelah;
+    final terlihat = <String>{};
+    while (true) {
+      final h = await hitungUlangSkor(programId, setelahUid: setelah);
+      diperiksa += h.diperiksa;
+      diperbaiki += h.diperbaiki;
+      saatHalaman?.call(h);
+      final lanjut = h.lanjut;
+      // Pelindung: kursor yang berulang berarti server tidak maju; hentikan daripada berputar tanpa akhir.
+      if (lanjut == null || !terlihat.add(lanjut)) break;
+      setelah = lanjut;
+    }
+    return HasilHitungUlang(diperiksa: diperiksa, diperbaiki: diperbaiki);
+  }
+
+  /// Kode QR dan kode 6 digit untuk jendela sekarang dan lima berikutnya (absen harus terbuka).
+  Future<KodeAbsen> kodeAbsen(String programId, String pertemuanId) async =>
+      KodeAbsen.dariMap(await _kirim(Kontrak.callableKodeAbsen, {'programId': programId, 'pertemuanId': pertemuanId}, BatasWaktu.kodeAbsen));
+
+  /// Absen peserta dengan tepat satu dari [token] (QR) atau [kode] (6 digit; spasi dan strip dibuang server).
+  Future<HasilAbsen> absen({required String programId, required String pertemuanId, String? token, String? kode}) async {
+    if ((token == null) == (kode == null)) throw _tolakArgumen('Isi kode absen dari layar fasilitator.');
+    return HasilAbsen.dariMap(
+      await _kirim(Kontrak.callableAbsen, {'programId': programId, 'pertemuanId': pertemuanId, 'token': ?token, 'kode': ?kode}, BatasWaktu.absen),
+    );
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Abstrak, bank soal, foto, jam (8.7 sampai 8.9)
+
+  /// Kirim atau ubah abstrak (peserta yang tidak hadir). Mengembalikan status abstrak.
+  Future<StatusAbstrak> kirimAbstrak({required String programId, required String pertemuanId, required String teks, String? tautan}) async {
+    final d = await _kirim(Kontrak.callableKelolaAbstrak, {
+      'aksi': Kontrak.aksiKelolaAbstrakKirim,
+      'programId': programId,
+      'pertemuanId': pertemuanId,
+      'teks': teks,
+      'tautan': ?tautan,
+    }, BatasWaktu.kelolaAbstrak);
+    return StatusAbstrak.dari(d['status']);
+  }
+
+  /// Tinjau abstrak: [status] hanya `diterima` atau `ditolak`. Mengembalikan poin yang diberikan.
+  Future<int> tinjauAbstrak({
+    required String programId,
+    required String pertemuanId,
+    required String uid,
+    required StatusAbstrak status,
+    String? catatan,
+  }) async {
+    if (status == StatusAbstrak.diajukan) throw _tolakArgumen('Pilih diterima atau ditolak.');
+    final d = await _kirim(Kontrak.callableKelolaAbstrak, {
+      'aksi': Kontrak.aksiKelolaAbstrakTinjau,
+      'programId': programId,
+      'pertemuanId': pertemuanId,
+      'uid': uid,
+      'status': status.nilai,
+      'catatan': ?catatan,
+    }, BatasWaktu.kelolaAbstrak);
+    return intDari(d['poin']);
+  }
+
+  /// Salin butir bank soal yang disetujui ke subtes tryout (maks. 100 butir).
+  Future<HasilSalinKeTryout> salinKeTryout({required String ujianId, required String subtesId, required List<String> soalIds}) async => HasilSalinKeTryout.dariMap(
+    await _kirim(Kontrak.callableKelolaBankSoal, {
+      'aksi': Kontrak.aksiKelolaBankSoalSalinKeTryout,
+      'ujianId': ujianId,
+      'subtesId': subtesId,
+      'soalIds': soalIds,
+    }, BatasWaktu.kelolaBankSoal),
+  );
+
+  /// Foto formal pendaftar (pemilik untuk dirinya, admin untuk siapa pun).
+  Future<FotoFormal> ambilFoto(String programId, {String? uid}) async =>
+      FotoFormal.dariMap(await _kirim(Kontrak.callableAmbilFoto, {'programId': programId, 'uid': ?uid}, BatasWaktu.ambilFoto));
+
+  /// Jam server dalam milidetik sejak epoch. Jawaban tanpa angka dianggap rusak dan dilempar sebagai [GalatBimbel]
+  /// supaya jam klien tidak diselaraskan ke nilai palsu.
+  Future<int> waktuServer() async {
+    final d = await _kirim(Kontrak.callableWaktuServer, <String, Object?>{}, BatasWaktu.waktuServer);
+    final ms = intAtauNull(d['sekarangMs']);
+    if (ms == null) throw const GalatBimbel(kode: 'internal', pesan: 'Terjadi kesalahan di server. Coba lagi.');
+    return ms;
+  }
+}

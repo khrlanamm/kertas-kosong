@@ -1,0 +1,665 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_presensi.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show JenisProgram, StatusPendaftar;
+import 'package:portal/layanan/bimbel/fungsi_bimbel.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/layanan/bimbel/hasil_fungsi.dart';
+
+import 'bantu/fake_fungsi_bimbel.dart';
+import 'bantu/fixture_bimbel.dart' show muatFixture;
+
+class _GalatFungsi extends FirebaseFunctionsException {
+  _GalatFungsi(String code, String message, {super.details}) : super(code: code, message: message);
+}
+
+typedef Contoh = ({String nama, String callable, String? aksi, Map<String, dynamic> data});
+
+List<Contoh> contoh(String arah) => [
+  for (final e in (muatFixture('callable')['sah'] as List).cast<Map<String, dynamic>>())
+    if (e['arah'] == arah)
+      (
+        nama: e['nama'] as String,
+        callable: e['callable'] as String,
+        aksi: arah == 'masukan' ? (e['data'] as Map)['aksi'] as String? : e['aksi'] as String?,
+        data: Map<String, dynamic>.from(e['data'] as Map),
+      ),
+];
+
+String kunci(Contoh c) => kunciFungsi(c.callable, c.aksi);
+
+// Callable lama yang tetap dilayani LayananFungsi (lib/layanan/fungsi.dart), bukan FungsiBimbel.
+const callableLama = {'hapusPendaftarProgram', 'hapusAkunSaya'};
+
+List<String> daftarString(Object? v) => [for (final e in v as List) e as String];
+
+/// Panggil metode FungsiBimbel yang sepadan dengan contoh masukan, dengan argumen yang DIBACA dari contoh itu.
+final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> d)> dispatcherMasukan = {
+  'daftarProgram': (f, d) {
+    final foto = d['foto'] as Map<String, dynamic>?;
+    return f.daftarProgramPeta(
+      programId: d['programId'] as String,
+      peran: PeranProgram.dariTepat(d['peran'])!,
+      data: Map<String, Object?>.from(d['data'] as Map),
+      foto: foto == null ? null : (bytes: base64Decode(foto['base64'] as String), lebar: 0, tinggi: 0, tipe: foto['tipe'] as String),
+    );
+  },
+  'batalDaftarProgram': (f, d) => f.batalDaftarProgram(d['programId'] as String),
+  'keluarProgram': (f, d) => f.keluarProgram(d['programId'] as String),
+  'hapusProgram': (f, d) =>
+      f.hapusProgram(programId: d['programId'] as String, konfirmasi: d['konfirmasi'] as String, hapusUjianIds: d['hapusUjianIds'] == null ? null : daftarString(d['hapusUjianIds'])),
+  'kelolaProgram.simpan': (f, d) => f.simpanProgram(
+    programId: d['programId'] as String?,
+    jenis: d['jenis'] == null ? null : JenisProgram.dari(d['jenis']),
+    perubahan: Map<String, Object?>.from(d['perubahan'] as Map),
+    diperbaruiMs: d['diperbaruiMs'] as int?,
+    konfirmasi: d['konfirmasi'] as String?,
+  ),
+  'kelolaProgram.salin': (f, d) => f.salinProgram(
+    sumberId: d['sumberId'] as String,
+    judul: d['judul'] as String,
+    mulaiFase1Baru: d['mulaiFase1Baru'] as String,
+    salinJadwal: d['salinJadwal'] as bool?,
+    uji: d['uji'] as bool?,
+  ),
+  'kelolaProgram.pratinjauHapus': (f, d) => f.pratinjauHapus(d['programId'] as String),
+  'kelolaProgram.buatPertemuan': (f, d) => f.buatPertemuan(d['programId'] as String),
+  'kelolaProgram.aturJadwal': (f, d) => f.aturJadwal(d['programId'] as String, [
+    for (final p in d['pertemuan'] as List)
+      ItemJadwal(
+        id: (p as Map)['id'] as String,
+        mulai: p['mulaiMs'] == null ? null : DateTime.fromMillisecondsSinceEpoch(p['mulaiMs'] as int),
+        selesai: p['selesaiMs'] == null ? null : DateTime.fromMillisecondsSinceEpoch(p['selesaiMs'] as int),
+        judul: p['judul'] as String?,
+      ),
+  ]),
+  'kelolaProgram.kesiapan': (f, d) => f.kesiapan(d['programId'] as String),
+  'kelolaProgram.isiDataUji': (f, d) => f.isiDataUji(d['programId'] as String, jumlah: d['jumlah'] as int?),
+  'kelolaProgram.turunkanRekaman': (f, d) => f.turunkanRekaman(d['programId'] as String, pertemuanId: d['pertemuanId'] as String?),
+  'kelolaPendaftar.putuskan': (f, d) => f.putuskan(d['programId'] as String, [
+    for (final k in d['keputusan'] as List)
+      KeputusanPendaftar(
+        uid: (k as Map)['uid'] as String,
+        status: StatusPendaftar.dari(k['status']),
+        kelas: k['kelas'] as String?,
+        kosongkanKelas: k.containsKey('kelas') && k['kelas'] == null,
+      ),
+  ]),
+  'kelolaPendaftar.bagiKelas': (f, d) => f.bagiKelas(d['programId'] as String),
+  'kelolaPendaftar.hapus': (f, d) => f.hapusPendaftar(d['programId'] as String, d['uid'] as String),
+  'kelolaPendaftar.aturSlot': (f, d) => f.aturSlot(d['programId'] as String, [
+    for (final s in d['slot'] as List)
+      ItemSlot(slotId: (s as Map)['slotId'] as String, tentor: daftarString(s['tentor']), fasilitator: daftarString(s['fasilitator'])),
+  ]),
+  'kelolaPresensi.buka': (f, d) => f.bukaAbsen(d['programId'] as String, d['pertemuanId'] as String, rotasi: d['rotasi'] as bool?),
+  'kelolaPresensi.tutup': (f, d) => f.tutupAbsen(d['programId'] as String, d['pertemuanId'] as String),
+  'kelolaPresensi.bonus': (f, d) => f.beriBonus(d['programId'] as String, d['pertemuanId'] as String, [
+    for (final b in d['daftar'] as List) BonusPeserta(uid: (b as Map)['uid'] as String, bonus: b['bonus'] as int),
+  ]),
+  'kelolaPresensi.manual': (f, d) => f.absenManual(d['programId'] as String, d['pertemuanId'] as String, d['uid'] as String),
+  'kelolaPresensi.hapusHadir': (f, d) => f.hapusHadir(d['programId'] as String, d['pertemuanId'] as String, d['uid'] as String),
+  'kelolaPresensi.cariPeserta': (f, d) => f.cariPeserta(d['programId'] as String, d['kueri'] as String),
+  'kelolaPresensi.koreksi': (f, d) => f.koreksiPoin(
+    programId: d['programId'] as String,
+    uid: d['uid'] as String,
+    delta: d['delta'] as int,
+    alasan: d['alasan'] as String,
+    idKoreksi: d['idKoreksi'] as String,
+  ),
+  'kelolaPresensi.resetCoba': (f, d) => f.resetCoba(d['programId'] as String, d['pertemuanId'] as String, uid: d['uid'] as String?),
+  'hitungUlangSkor': (f, d) => f.hitungUlangSkor(d['programId'] as String, setelahUid: d['setelahUid'] as String?),
+  'kodeAbsen': (f, d) => f.kodeAbsen(d['programId'] as String, d['pertemuanId'] as String),
+  'absen': (f, d) => f.absen(programId: d['programId'] as String, pertemuanId: d['pertemuanId'] as String, token: d['token'] as String?, kode: d['kode'] as String?),
+  'kelolaAbstrak.kirim': (f, d) => f.kirimAbstrak(
+    programId: d['programId'] as String,
+    pertemuanId: d['pertemuanId'] as String,
+    teks: d['teks'] as String,
+    tautan: d['tautan'] as String?,
+  ),
+  'kelolaAbstrak.tinjau': (f, d) => f.tinjauAbstrak(
+    programId: d['programId'] as String,
+    pertemuanId: d['pertemuanId'] as String,
+    uid: d['uid'] as String,
+    status: StatusAbstrak.dari(d['status']),
+    catatan: d['catatan'] as String?,
+  ),
+  'kelolaBankSoal.salinKeTryout': (f, d) =>
+      f.salinKeTryout(ujianId: d['ujianId'] as String, subtesId: d['subtesId'] as String, soalIds: daftarString(d['soalIds'])),
+  'ambilFoto': (f, d) => f.ambilFoto(d['programId'] as String, uid: d['uid'] as String?),
+  'waktuServer': (f, d) => f.waktuServer(),
+};
+
+/// Periksa hasil parse terhadap contoh keluaran [o]; nilai yang diharapkan DIBACA dari contoh itu.
+final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriksaKeluaran = {
+  'daftarProgram': (h, o) => expect(h, StatusPendaftar.dari(o['status'])),
+  'batalDaftarProgram': (h, o) => expect(h, o['dibatalkan']),
+  'keluarProgram': (h, o) => expect(h, o['keluar']),
+  'hapusProgram': (h, o) {
+    final r = h as HasilHapusProgram;
+    expect(r.dihapus, o['dihapus']);
+    expect(r.dilepas, o['dilepas']);
+    expect(r.anggota, o['anggota']);
+  },
+  'kelolaProgram.simpan': (h, o) {
+    final r = h as HasilSimpanProgram;
+    expect(r.programId, o['programId']);
+    expect(r.peringatan, o['peringatan']);
+    expect(r.perluHitungUlang, o['perluHitungUlang'] ?? false);
+  },
+  'kelolaProgram.salin': (h, o) => expect(h, o['programId']),
+  'kelolaProgram.pratinjauHapus': (h, o) {
+    final r = h as HasilPratinjauHapus;
+    final hit = o['hitungan'] as Map<String, dynamic>;
+    expect(r.hitungan.pendaftar, hit['pendaftar']);
+    expect(r.hitungan.keanggotaan, hit['keanggotaan']);
+    expect(r.hitungan.foto, hit['foto']);
+    expect(r.hitungan.materi, hit['materi']);
+    expect(r.hitungan.absen, hit['absen']);
+    final tryout = o['tryout'] as List;
+    expect(r.tryout, hasLength(tryout.length));
+    for (var i = 0; i < tryout.length; i++) {
+      expect(r.tryout[i].ujianId, (tryout[i] as Map)['ujianId']);
+      expect(r.tryout[i].judul, tryout[i]['judul']);
+      expect(r.tryout[i].jumlahSoal, tryout[i]['jumlahSoal']);
+    }
+    expect(r.jumlahBankSoal, o['jumlahBankSoal']);
+  },
+  'kelolaProgram.buatPertemuan': (h, o) {
+    final r = h as HasilBuatPertemuan;
+    expect(r.dibuat, o['dibuat']);
+    expect(r.ada, o['ada']);
+    expect(r.peringatan, o['peringatan']);
+  },
+  'kelolaProgram.aturJadwal': (h, o) {
+    final r = h as HasilAturJadwal;
+    expect(r.diterapkan, o['diterapkan']);
+    final p = o['peringatan'] as List;
+    expect(r.peringatan, hasLength(p.length));
+    for (var i = 0; i < p.length; i++) {
+      expect(r.peringatan[i].jenis, (p[i] as Map)['jenis']);
+      expect(r.peringatan[i].ids, p[i]['ids']);
+      expect(r.peringatan[i].uid, p[i]['uid']);
+    }
+  },
+  'kelolaProgram.kesiapan': (h, o) {
+    final r = h as HasilKesiapan;
+    expect(r.tahap, o['tahap']);
+    for (final (daftar, asli) in [(r.blokir, o['blokir'] as List), (r.peringatan, o['peringatan'] as List)]) {
+      expect(daftar, hasLength(asli.length));
+      for (var i = 0; i < asli.length; i++) {
+        expect(daftar[i].kode, (asli[i] as Map)['kode']);
+        expect(daftar[i].pesan, asli[i]['pesan']);
+        expect(daftar[i].langkah, asli[i]['langkah']);
+      }
+    }
+  },
+  'kelolaProgram.isiDataUji': (h, o) => expect(h, o['dibuat']),
+  'kelolaProgram.turunkanRekaman': (h, o) => expect(h, o['diturunkan']),
+  'kelolaPendaftar.putuskan': (h, o) {
+    final r = h as HasilPutuskan;
+    final asli = o['hasil'] as List;
+    expect(r.hasil, hasLength(asli.length));
+    for (var i = 0; i < asli.length; i++) {
+      expect(r.hasil[i].uid, (asli[i] as Map)['uid']);
+      expect(r.hasil[i].ok, asli[i]['ok']);
+      expect(r.hasil[i].galat, asli[i]['galat']);
+      expect(r.hasil[i].peringatan, asli[i]['peringatan']);
+    }
+    expect(r.gagal.length, asli.where((e) => (e as Map)['ok'] != true).length);
+  },
+  'kelolaPendaftar.bagiKelas': (h, o) => expect(h, o['dibagi']),
+  'kelolaPendaftar.hapus': (h, o) => expect(h, o['dihapus']),
+  'kelolaPendaftar.aturSlot': (h, o) {
+    final r = h as HasilAturSlot;
+    expect(r.diperbarui, o['diperbarui']);
+    expect(r.peringatan, o['peringatan']);
+  },
+  'kelolaPresensi.buka': (h, o) {
+    final r = h as HasilBukaAbsen;
+    expect(r.absenDibuka, o['absenDibuka']);
+    expect(r.absenSampaiMs, o['absenSampaiMs']);
+    expect(r.absenSampai!.millisecondsSinceEpoch, o['absenSampaiMs']);
+    expect(r.bukaKe, o['bukaKe']);
+  },
+  'kelolaPresensi.tutup': (h, o) => expect(h, o['ditutup']),
+  'kelolaPresensi.bonus': (h, o) => expect(h, o['diperbarui']),
+  'kelolaPresensi.manual': (h, o) {
+    final r = h as HasilAbsen;
+    expect(r.status.nilai, o['status']);
+    expect(r.poin, o['poin']);
+    expect(r.totalPoin, isNull);
+  },
+  'kelolaPresensi.hapusHadir': (h, o) => expect(h, o['dihapus']),
+  'kelolaPresensi.cariPeserta': (h, o) {
+    final r = h as List<PesertaCari>;
+    final asli = o['hasil'] as List;
+    expect(r, hasLength(asli.length));
+    for (var i = 0; i < asli.length; i++) {
+      expect(r[i].uid, (asli[i] as Map)['uid']);
+      expect(r[i].nama, asli[i]['nama']);
+      expect(r[i].kelas, asli[i]['kelas']);
+    }
+  },
+  'kelolaPresensi.koreksi': (h, o) {
+    final r = h as HasilKoreksi;
+    expect(r.poin, o['poin']);
+    expect(r.sudah, o['sudah'] ?? false);
+  },
+  'kelolaPresensi.resetCoba': (h, o) => expect(h, o['direset']),
+  'hitungUlangSkor': (h, o) {
+    final r = h as HasilHitungUlang;
+    expect(r.diperiksa, o['diperiksa']);
+    expect(r.diperbaiki, o['diperbaiki']);
+    expect(r.lanjut, o['lanjut']);
+    expect(r.selesai, o['lanjut'] == null);
+  },
+  'kodeAbsen': (h, o) {
+    final r = h as KodeAbsen;
+    expect(r.sekarangMs, o['sekarangMs']);
+    expect(r.periodeDetik, o['periodeDetik']);
+    expect(r.bukaKe, o['bukaKe']);
+    expect(r.absenSampaiMs, o['absenSampaiMs']);
+    final asli = o['daftar'] as List;
+    expect(r.daftar, hasLength(asli.length));
+    expect(r.daftar, hasLength(Kontrak.batasKodeBerlakuDepan + 1));
+    for (var i = 0; i < asli.length; i++) {
+      expect(r.daftar[i].mulaiMs, (asli[i] as Map)['mulaiMs']);
+      expect(r.daftar[i].berlakuSampaiMs, asli[i]['berlakuSampaiMs']);
+      expect(r.daftar[i].token, asli[i]['token']);
+      expect(r.daftar[i].kode, asli[i]['kode']);
+    }
+  },
+  'absen': (h, o) {
+    final r = h as HasilAbsen;
+    expect(r.status.nilai, o['status']);
+    expect(r.sudahAbsen, o['status'] == 'sudahAbsen');
+    expect(r.poin, o['poin']);
+    expect(r.lintas, o['lintas']);
+    expect(r.totalPoin, o['totalPoin']);
+    expect(r.peringkat, o['peringkat']);
+    expect(r.waktuMs, o['waktuMs']);
+    expect(r.sekarangMs, o['sekarangMs']);
+  },
+  'kelolaAbstrak.kirim': (h, o) => expect((h as StatusAbstrak).nilai, o['status']),
+  'kelolaAbstrak.tinjau': (h, o) => expect(h, o['poin']),
+  'kelolaBankSoal.salinKeTryout': (h, o) {
+    final r = h as HasilSalinKeTryout;
+    expect(r.disalin, o['disalin']);
+    final asli = o['dilewati'] as List;
+    expect(r.dilewati, hasLength(asli.length));
+    for (var i = 0; i < asli.length; i++) {
+      expect(r.dilewati[i].id, (asli[i] as Map)['id']);
+      expect(r.dilewati[i].alasan, asli[i]['alasan']);
+    }
+  },
+  'ambilFoto': (h, o) {
+    final r = h as FotoFormal;
+    expect(r.tipe, o['tipe']);
+    expect(r.base64, o['base64']);
+    expect(r.bytes, base64Decode(o['base64'] as String));
+  },
+  'waktuServer': (h, o) => expect(h, o['sekarangMs']),
+};
+
+/// Argumen sembarang untuk memanggil metode saat yang diuji adalah keluarannya.
+final Map<String, Future<Object?> Function(FungsiBimbel f)> dispatcherSembarang = {
+  for (final e in dispatcherMasukan.entries)
+    e.key: (f) async {
+      final contohMasukan = contoh('masukan').firstWhere((c) => kunci(c) == e.key);
+      return e.value(f, contohMasukan.data);
+    },
+};
+
+void main() {
+  group('masukan: payload sama persis dengan contoh sah callable.json', () {
+    final semua = contoh('masukan');
+
+    test('fixture memuat contoh masukan', () => expect(semua.length, greaterThan(40)));
+
+    test('setiap contoh punya metode yang sepadan (kecuali callable lama)', () {
+      final tanpaMetode = [for (final c in semua) if (!callableLama.contains(c.callable) && !dispatcherMasukan.containsKey(kunci(c))) '${c.nama} (${kunci(c)})'];
+      expect(tanpaMetode, isEmpty);
+    });
+
+    test('callable lama hanya dua dan tidak dilayani FungsiBimbel', () {
+      expect({for (final c in semua) if (!dispatcherMasukan.containsKey(kunci(c))) c.callable}, callableLama);
+    });
+
+    for (final c in semua.where((c) => dispatcherMasukan.containsKey(kunci(c)))) {
+      test('${kunci(c)}: ${c.nama}', () async {
+        final fake = FakeFungsiBimbel();
+        await dispatcherMasukan[kunci(c)]!(fake, c.data);
+        expect(fake.panggilan, hasLength(1));
+        final p = fake.panggilan.single;
+        expect(p.nama, c.callable);
+        expect(p.aksi, c.aksi);
+        expect(p.data, equals(c.data), reason: 'payload harus sama persis dengan contoh yang lolos periksaMasukan');
+      });
+    }
+  });
+
+  group('keluaran: contoh sah diparse menjadi tipe hasil dengan nilai benar', () {
+    final semua = contoh('keluaran');
+
+    test('fixture memuat contoh keluaran', () => expect(semua.length, greaterThan(30)));
+
+    test('setiap contoh punya pemeriksa dan metode (kecuali callable lama)', () {
+      final tanpa = [for (final c in semua) if (!callableLama.contains(c.callable) && !pemeriksaKeluaran.containsKey(kunci(c))) kunci(c)];
+      expect(tanpa, isEmpty);
+    });
+
+    for (final c in semua.where((c) => pemeriksaKeluaran.containsKey(kunci(c)))) {
+      test('${kunci(c)}: ${c.nama}', () async {
+        final fake = FakeFungsiBimbel()..atur(c.callable, Map<String, Object?>.from(c.data), aksi: c.aksi);
+        final hasil = await dispatcherSembarang[kunci(c)]!(fake);
+        pemeriksaKeluaran[kunci(c)]!(hasil, c.data);
+      });
+    }
+  });
+
+  group('parser lunak: bidang hilang tidak melempar', () {
+    test('peta kosong dan tipe salah menjadi nilai bawaan', () async {
+      for (final jawaban in <Map<String, Object?>>[
+        {},
+        {'programId': 5, 'peringatan': 'bukan larik', 'hasil': 3, 'daftar': 'x', 'hitungan': 'x', 'dilewati': 1},
+      ]) {
+        final fake = FakeFungsiBimbel();
+        for (final k in dispatcherMasukan.keys) {
+          if (k == 'waktuServer') continue; // jam rusak sengaja dilempar sebagai galat (diuji terpisah)
+          final bagian = k.split('.');
+          fake.atur(bagian.first, jawaban, aksi: bagian.length > 1 ? bagian.last : null);
+        }
+        for (final e in dispatcherSembarang.entries) {
+          if (e.key == 'waktuServer') continue;
+          await e.value(fake);
+        }
+      }
+    });
+
+    test('nilai bawaan masuk akal', () async {
+      final f = FakeFungsiBimbel();
+      expect((await f.simpanProgram(perubahan: {'judul': 'x'})).perluHitungUlang, isFalse);
+      expect((await f.kesiapan('p')).blokir, isEmpty);
+      expect((await f.absen(programId: 'p', pertemuanId: 'A_pu_1', kode: '123456')).status, StatusAbsen.sudahAbsen);
+      expect(await f.daftarProgramPeta(programId: 'p', peran: PeranProgram.peserta, data: {}), StatusPendaftar.menunggu);
+      expect((await f.hitungUlangSkor('p')).selesai, isTrue);
+      expect((await f.ambilFoto('p')).bytes, isNull);
+      expect((await f.putuskan('p', [const KeputusanPendaftar.tolak('u')])).hasil, isEmpty);
+    });
+
+    test('base64 rusak menjadi null, bukan melempar', () {
+      expect(const FotoFormal(tipe: 'image/png', base64: '***bukan base64***').bytes, isNull);
+    });
+  });
+
+  group('nama callable dan aksi hanya dari Kontrak', () {
+    test('setiap aksi di Kontrak punya satu metode (jejak panggilan)', () async {
+      final dipakai = <String>{};
+      for (final c in contoh('masukan')) {
+        if (callableLama.contains(c.callable)) continue;
+        final fake = FakeFungsiBimbel();
+        await dispatcherMasukan[kunci(c)]!(fake, c.data);
+        dipakai.add(kunci(c));
+      }
+      final harapan = <String>{
+        Kontrak.callableDaftarProgram,
+        Kontrak.callableBatalDaftarProgram,
+        Kontrak.callableKeluarProgram,
+        Kontrak.callableHapusProgram,
+        Kontrak.callableHitungUlangSkor,
+        Kontrak.callableKodeAbsen,
+        Kontrak.callableAbsen,
+        Kontrak.callableAmbilFoto,
+        Kontrak.callableWaktuServer,
+        for (final a in Kontrak.daftarAksiKelolaProgram) '${Kontrak.callableKelolaProgram}.$a',
+        for (final a in Kontrak.daftarAksiKelolaPendaftar) '${Kontrak.callableKelolaPendaftar}.$a',
+        for (final a in Kontrak.daftarAksiKelolaPresensi) '${Kontrak.callableKelolaPresensi}.$a',
+        for (final a in Kontrak.daftarAksiKelolaAbstrak) '${Kontrak.callableKelolaAbstrak}.$a',
+        for (final a in Kontrak.daftarAksiKelolaBankSoal) '${Kontrak.callableKelolaBankSoal}.$a',
+      };
+      expect(dipakai, harapan, reason: 'tiap callable dan aksi kontrak harus punya metode dan contoh masukan');
+    });
+
+    test('tidak ada panggilan yang mengirim jam klien', () async {
+      final fake = FakeFungsiBimbel();
+      for (final c in contoh('masukan')) {
+        if (callableLama.contains(c.callable)) continue;
+        await dispatcherMasukan[kunci(c)]!(fake, c.data);
+      }
+      for (final p in fake.panggilan) {
+        for (final k in ['sekarang', 'waktuMs', 'waktu', 'jam', 'sekarangMs']) {
+          expect(p.data.containsKey(k), isFalse, reason: '${p.kunci} mengirim $k');
+        }
+      }
+    });
+  });
+
+  group('batas waktu per panggilan', () {
+    test('sesuai kontrak', () async {
+      final fake = FakeFungsiBimbel();
+      for (final c in contoh('masukan')) {
+        if (callableLama.contains(c.callable)) continue;
+        await dispatcherMasukan[kunci(c)]!(fake, c.data);
+      }
+      final batas = {for (final p in fake.panggilan) p.nama: p.batas};
+      expect(batas[Kontrak.callableAbsen], const Duration(seconds: 20));
+      expect(batas[Kontrak.callableKodeAbsen], const Duration(seconds: 15));
+      expect(batas[Kontrak.callableWaktuServer], const Duration(seconds: 10));
+      expect(batas[Kontrak.callableHapusProgram], const Duration(seconds: 540));
+      expect(batas[Kontrak.callableKelolaProgram], const Duration(seconds: 300));
+      expect(batas[Kontrak.callableKelolaPendaftar], const Duration(seconds: 300));
+      for (final n in [
+        Kontrak.callableDaftarProgram,
+        Kontrak.callableBatalDaftarProgram,
+        Kontrak.callableKeluarProgram,
+        Kontrak.callableKelolaPresensi,
+        Kontrak.callableHitungUlangSkor,
+        Kontrak.callableKelolaAbstrak,
+        Kontrak.callableKelolaBankSoal,
+        Kontrak.callableAmbilFoto,
+      ]) {
+        final b = batas[n]!;
+        expect(b >= const Duration(seconds: 60) && b <= const Duration(seconds: 120), isTrue, reason: '$n: $b');
+      }
+    });
+  });
+
+  group('galat dibungkus GalatBimbel', () {
+    test('FirebaseFunctionsException menjadi GalatBimbel Indonesia', () async {
+      final fake = FakeFungsiBimbel()..aturGalat(Kontrak.callableKelolaProgram, _GalatFungsi('aborted', 'ABORTED'), aksi: Kontrak.aksiKelolaProgramSimpan);
+      await expectLater(
+        fake.simpanProgram(perubahan: {'judul': 'x'}),
+        throwsA(isA<GalatBimbel>().having((g) => g.pesan, 'pesan', 'Server sedang sibuk. Coba lagi.').having((g) => g.kode, 'kode', 'aborted')),
+      );
+    });
+
+    test('pesan server Indonesia dipertahankan', () async {
+      final fake = FakeFungsiBimbel()..aturGalat(Kontrak.callableDaftarProgram, _GalatFungsi('failed-precondition', 'Kuota pendaftaran sudah penuh.'));
+      await expectLater(
+        fake.daftarProgramPeta(programId: 'p', peran: PeranProgram.peserta, data: {}),
+        throwsA(isA<GalatBimbel>().having((g) => g.pesan, 'pesan', 'Kuota pendaftaran sudah penuh.')),
+      );
+    });
+
+    test('galat absen membawa alasan', () async {
+      final fake = FakeFungsiBimbel()
+        ..aturGalat(Kontrak.callableAbsen, _GalatFungsi('failed-precondition', 'Kode tidak valid atau sudah kedaluwarsa.', details: {'alasan': 'kodeTidakValid'}));
+      await expectLater(
+        fake.absen(programId: 'p', pertemuanId: 'A_pu_1', kode: '123456'),
+        throwsA(isA<GalatBimbel>().having((g) => g.alasan, 'alasan', AlasanAbsen.kodeTidakValid)),
+      );
+    });
+
+    test('galat apa pun (bukan Firebase) tetap GalatBimbel', () async {
+      final fake = FakeFungsiBimbel()..aturGalat(Kontrak.callableWaktuServer, StateError('jaringan putus'));
+      await expectLater(fake.waktuServer(), throwsA(isA<GalatBimbel>().having((g) => g.pesan, 'pesan', GalatBimbel.pesanUmum)));
+    });
+
+    test('setiap metode membungkus galat', () async {
+      for (final c in contoh('masukan')) {
+        if (callableLama.contains(c.callable)) continue;
+        final fake = FakeFungsiBimbel()..aturGalat(c.callable, _GalatFungsi('unavailable', 'UNAVAILABLE'), aksi: c.aksi);
+        await expectLater(dispatcherMasukan[kunci(c)]!(fake, c.data), throwsA(isA<GalatBimbel>()), reason: kunci(c));
+      }
+    });
+
+    test('waktuServer tanpa angka dilempar sebagai galat', () async {
+      final fake = FakeFungsiBimbel()..atur(Kontrak.callableWaktuServer, {'sekarangMs': 'besok'});
+      await expectLater(fake.waktuServer(), throwsA(isA<GalatBimbel>()));
+    });
+  });
+
+  group('masukan khusus', () {
+    test('absen wajib tepat satu dari token dan kode', () async {
+      final fake = FakeFungsiBimbel();
+      await expectLater(fake.absen(programId: 'p', pertemuanId: 'A_pu_1'), throwsA(isA<GalatBimbel>()));
+      await expectLater(fake.absen(programId: 'p', pertemuanId: 'A_pu_1', token: 'abcdefghijklmnop', kode: '123456'), throwsA(isA<GalatBimbel>()));
+      expect(fake.panggilan, isEmpty, reason: 'tidak boleh menelepon server dengan masukan salah');
+    });
+
+    test('kode dikirim apa adanya (server yang membuang spasi)', () async {
+      final fake = FakeFungsiBimbel();
+      await fake.absen(programId: 'p', pertemuanId: 'A_pu_1', kode: '123 456');
+      expect(fake.terakhir!.data['kode'], '123 456');
+      expect(fake.terakhir!.data.containsKey('token'), isFalse);
+    });
+
+    test('simpanProgram menolak kunci yang bukan kunci perubahan', () async {
+      final fake = FakeFungsiBimbel();
+      await expectLater(fake.simpanProgram(programId: 'p', perubahan: {'jumlahPendaftar': 0}), throwsA(isA<GalatBimbel>()));
+      await expectLater(fake.simpanProgram(programId: 'p', perubahan: {'pertemuanDibuat': true}), throwsA(isA<GalatBimbel>()));
+      expect(fake.panggilan, isEmpty);
+    });
+
+    test('simpanProgram menerima semua kunci dari ProgramBimbel.keMap', () async {
+      final fake = FakeFungsiBimbel();
+      final program = ProgramBimbel(id: 'p', judul: 'Judul', kelas: const ['A'], mapel: Mapel.bawaan);
+      await fake.simpanProgram(programId: 'p', perubahan: program.keMap(), diperbaruiMs: 1);
+      expect(fake.terakhir!.data['perubahan'], program.keMap());
+      expect(program.keMap().keys.toSet(), Kontrak.daftarKunciPerubahanProgram.toSet());
+    });
+
+    test('tinjauAbstrak menolak status diajukan', () async {
+      final fake = FakeFungsiBimbel();
+      await expectLater(
+        fake.tinjauAbstrak(programId: 'p', pertemuanId: 'A_pu_1', uid: 'u', status: StatusAbstrak.diajukan),
+        throwsA(isA<GalatBimbel>()),
+      );
+      expect(fake.panggilan, isEmpty);
+    });
+
+    test('daftarProgram dari DataPeserta dan DataStaf mengirim peran dan keMap', () async {
+      final fake = FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'diterima'});
+      const peserta = DataPeserta(nama: 'Siti Aminah', motivasi: 'x');
+      expect(await fake.daftarProgram(programId: 'p', data: peserta), StatusPendaftar.diterima);
+      expect(fake.terakhir!.data, {'programId': 'p', 'peran': 'peserta', 'data': peserta.keMap()});
+
+      const staf = DataStaf(peran: PeranProgram.fasilitator, nama: 'Budi', pilihanMapel: ['pu']);
+      await fake.daftarProgram(programId: 'p', data: staf);
+      expect(fake.terakhir!.data, {'programId': 'p', 'peran': 'fasilitator', 'data': staf.keMap()});
+    });
+
+    test('foto dikirim sebagai tipe dan base64', () async {
+      final fake = FakeFungsiBimbel();
+      final bytes = Uint8List.fromList([1, 2, 3, 4, 5]);
+      await fake.daftarProgramPeta(
+        programId: 'p',
+        peran: PeranProgram.peserta,
+        data: {},
+        foto: (bytes: bytes, lebar: 10, tinggi: 10, tipe: 'image/jpeg'),
+      );
+      expect(fake.terakhir!.data['foto'], {'tipe': 'image/jpeg', 'base64': base64Encode(bytes)});
+    });
+
+    test('KeputusanPendaftar: kelas hanya dikirim bila ada atau dikosongkan eksplisit', () {
+      expect(const KeputusanPendaftar.terima('u', kelas: 'A').keMap(), {'uid': 'u', 'status': 'diterima', 'kelas': 'A'});
+      expect(const KeputusanPendaftar.terima('u').keMap(), {'uid': 'u', 'status': 'diterima'});
+      expect(const KeputusanPendaftar.tolak('u').keMap(), {'uid': 'u', 'status': 'ditolak'});
+      expect(const KeputusanPendaftar.menunggu('u').keMap(), {'uid': 'u', 'status': 'menunggu', 'kelas': null});
+    });
+
+    test('ItemJadwal mengosongkan jadwal dengan null dan memakai milidetik', () {
+      expect(const ItemJadwal(id: 'A_pu_1').keMap(), {'id': 'A_pu_1', 'mulaiMs': null, 'selesaiMs': null});
+      final m = DateTime.fromMillisecondsSinceEpoch(1803862800000);
+      final s = DateTime.fromMillisecondsSinceEpoch(1803870000000);
+      expect(ItemJadwal(id: 'A_pu_1', mulai: m, selesai: s, judul: 'J').keMap(), {'id': 'A_pu_1', 'mulaiMs': 1803862800000, 'selesaiMs': 1803870000000, 'judul': 'J'});
+    });
+  });
+
+  group('hitungUlangSkorSemua', () {
+    test('mengulang sampai lanjut null dan menjumlahkan', () async {
+      final fake = FakeFungsiBimbel()
+        ..aturDengan(Kontrak.callableHitungUlangSkor, (d) {
+          return switch (d['setelahUid']) {
+            null => {'diperiksa': 40, 'diperbaiki': 2, 'lanjut': 'uid-40'},
+            'uid-40' => {'diperiksa': 40, 'diperbaiki': 1, 'lanjut': 'uid-80'},
+            _ => {'diperiksa': 10, 'diperbaiki': 0, 'lanjut': null},
+          };
+        });
+      final halaman = <int>[];
+      final h = await fake.hitungUlangSkorSemua('p', saatHalaman: (x) => halaman.add(x.diperiksa));
+      expect(h.diperiksa, 90);
+      expect(h.diperbaiki, 3);
+      expect(h.selesai, isTrue);
+      expect(halaman, [40, 40, 10]);
+      expect(fake.panggilan.map((p) => p.data['setelahUid']), [null, 'uid-40', 'uid-80']);
+    });
+
+    test('kursor yang berulang menghentikan putaran tanpa akhir', () async {
+      final fake = FakeFungsiBimbel()..atur(Kontrak.callableHitungUlangSkor, {'diperiksa': 1, 'diperbaiki': 0, 'lanjut': 'sama'});
+      final h = await fake.hitungUlangSkorSemua('p');
+      expect(fake.panggilan.length, lessThan(5));
+      expect(h.diperiksa, fake.panggilan.length);
+    });
+
+    test('galat di tengah menghentikan dengan GalatBimbel', () async {
+      var n = 0;
+      final fake = FakeFungsiBimbel()
+        ..aturDengan(Kontrak.callableHitungUlangSkor, (d) {
+          if (++n == 2) throw _GalatFungsi('aborted', 'ABORTED');
+          return {'diperiksa': 40, 'diperbaiki': 0, 'lanjut': 'uid-$n'};
+        });
+      await expectLater(fake.hitungUlangSkorSemua('p'), throwsA(isA<GalatBimbel>()));
+    });
+  });
+
+  group('FakeFungsiBimbel', () {
+    test('mencatat panggilan, aksi, dan batas; panggilanUntuk menyaring', () async {
+      final fake = FakeFungsiBimbel();
+      await fake.bagiKelas('p');
+      await fake.buatPertemuan('p');
+      await fake.waktuServer().catchError((_) => 0);
+      expect(fake.panggilanUntuk(Kontrak.callableKelolaPendaftar), hasLength(1));
+      expect(fake.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramBuatPertemuan), hasLength(1));
+      expect(fake.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan), isEmpty);
+      expect(fake.terakhir!.nama, Kontrak.callableWaktuServer);
+      fake.bersihkan();
+      expect(fake.panggilan, isEmpty);
+    });
+
+    test('mode ketat melempar pada panggilan yang belum diprogram', () async {
+      final fake = FakeFungsiBimbel(ketat: true);
+      await expectLater(fake.bagiKelas('p'), throwsA(isA<GalatBimbel>()));
+    });
+
+    test('tahan menunda jawaban sampai diselesaikan', () async {
+      final fake = FakeFungsiBimbel();
+      final c = fake.tahan(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarBagiKelas);
+      var selesai = false;
+      final f = fake.bagiKelas('p').then((n) {
+        selesai = true;
+        return n;
+      });
+      await Future<void>.delayed(Duration.zero);
+      expect(selesai, isFalse);
+      c.complete({'dibagi': 7});
+      expect(await f, 7);
+    });
+  });
+}
