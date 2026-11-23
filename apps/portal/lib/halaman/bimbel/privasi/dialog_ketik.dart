@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../tema.dart';
+import '../../../widget/umum.dart' show KolomKetikKonfirmasi, ketikanCocok;
 
-/// Konfirmasi tindakan yang tidak bisa dibatalkan: pengguna harus mengetik [kata] persis (spasi di tepi diabaikan).
+/// Konfirmasi tindakan yang tidak bisa dibatalkan: pengguna harus mengetik [kata] (huruf besar atau kecil sama saja,
+/// spasi di tepi diabaikan).
 ///
 /// Serupa `konfirmasiKetik` di widget/umum.dart, tetapi isinya bisa digulir dan kata yang harus diketik ditampilkan
-/// sebagai teks tersendiri. Dengan begitu dialog tetap muat di layar kecil dengan teks besar, dan nama program yang
-/// panjang tidak terpotong di label kolom isian.
+/// sebagai kalimat petunjuk tersendiri. Dengan begitu dialog tetap muat di layar kecil dengan teks besar, dan kata yang
+/// panjang tidak terpotong di label kolom isian. Pemakai di Data saya memakai kata pendek tetap (KELUAR, HAPUS).
 Future<bool> konfirmasiKetikGulir(
   BuildContext context, {
   required String judul,
@@ -34,7 +36,7 @@ class _DialogKetikGulir extends StatefulWidget {
 }
 
 class _DialogKetikGulirState extends State<_DialogKetikGulir> {
-  bool _cocok = false;
+  String _ketikan = '';
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -46,15 +48,20 @@ class _DialogKetikGulirState extends State<_DialogKetikGulir> {
       children: [
         Text(widget.isi),
         const SizedBox(height: 16),
-        const Text('Untuk melanjutkan, ketik persis:'),
-        const SizedBox(height: 4),
-        SelectableText(widget.kata, style: const TextStyle(fontWeight: FontWeight.w700, color: Warna.tintaTua)),
-        const SizedBox(height: 12),
-        TextField(
-          autofocus: true,
-          decoration: const InputDecoration(labelText: 'Ketik di sini'),
-          onChanged: (v) => setState(() => _cocok = v.trim() == widget.kata),
+        SelectableText.rich(
+          TextSpan(
+            children: [
+              const TextSpan(text: 'Ketik '),
+              TextSpan(
+                text: widget.kata,
+                style: const TextStyle(fontWeight: FontWeight.w700, color: Warna.tintaTua),
+              ),
+              const TextSpan(text: ' untuk melanjutkan.'),
+            ],
+          ),
         ),
+        const SizedBox(height: 12),
+        KolomKetikKonfirmasi(kata: widget.kata, ketikan: _ketikan, label: 'Ketik di sini', padaUbah: (v) => setState(() => _ketikan = v)),
       ],
     ),
     actions: [
@@ -65,7 +72,7 @@ class _DialogKetikGulirState extends State<_DialogKetikGulir> {
       ),
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: Warna.salah, minimumSize: const Size(48, 48)),
-        onPressed: _cocok ? () => Navigator.pop(context, true) : null,
+        onPressed: ketikanCocok(_ketikan, widget.kata) ? () => Navigator.pop(context, true) : null,
         child: Text(widget.ya),
       ),
     ],

@@ -4,3 +4,5 @@ String? bacaDrafPlatform(String kunci) => null;
 void tulisDrafPlatform(String kunci, String nilai) {}
 
 void hapusDrafPlatform(String kunci) {}
+
+void hapusDrafBerawalanPlatform(String awalan) {}

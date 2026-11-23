@@ -115,6 +115,12 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   late final String _kunciDraf;
 
   bool _sibuk = false;
+
+  /// Ada draf tersimpan di browser untuk formulir ini (dipulihkan saat dibuka, atau baru diketik). Catatan dan tombol
+  /// "Hapus draf" tampil selama ini true.
+  bool _adaDraf = false;
+
+  /// Draf itu sudah ada sebelum formulir dibuka dan isinya dipulihkan.
   bool _drafDipulihkan = false;
   List<String> _ringkasan = const [];
   String? _galatServer;
@@ -137,9 +143,10 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (_ubah && saya != null) _isian.isiDariPendaftar(saya);
 
     _kunciDraf = kunciDrafForm(uid: widget.uid, programId: _program.id, peran: widget.peran.nilai);
-    final draf = bacaDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
+    final draf = bacaDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, sekarang: _sekarang);
     if (draf != null && _isian.daripadaDraf(draf)) {
       _drafDipulihkan = true;
+      _adaDraf = true;
       _isian.pilihanMapel.removeWhere((id) => _program.mapelId(id) == null);
     }
 
@@ -147,10 +154,13 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     _isian.addListener(_berubah);
   }
 
+  /// Jam server: stempel dan umur draf memakai jam yang sama dengan hitungan usia di formulir.
+  DateTime get _sekarang => ref.read(jamServerProvider).sekarang();
+
   void _berubah() {
     if (!mounted) return;
+    if (_hasil == null) _adaDraf = tulisDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, _isian.keDraf(), sekarang: _sekarang);
     setState(() {});
-    if (_hasil == null) tulisDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, _isian.keDraf());
   }
 
   @override
@@ -162,7 +172,10 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
 
   void _hapusDraf() {
     hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
-    setState(() => _drafDipulihkan = false);
+    setState(() {
+      _adaDraf = false;
+      _drafDipulihkan = false;
+    });
     tampilkanPesan(context, 'Draf dihapus dari browser ini.');
   }
 
@@ -194,6 +207,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
         status = await fungsi.daftarProgram(programId: _program.id, data: _isian.buatPeserta(), foto: _isian.foto);
       }
       hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
+      _adaDraf = false;
       if (mounted) setState(() => _hasil = status);
     } catch (e) {
       final galat = GalatBimbel.dari(e);
@@ -378,19 +392,27 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
                 if (_ubah && saya != null) ...[const SizedBox(height: 16), KartuStatusDaftar(saya: saya, jenis: p.jenis)],
                 const SizedBox(height: 12),
                 const Text('Data diisi otomatis dari profil atau pendaftaran sebelumnya. Periksa dan lengkapi sebelum mengirim.'),
-                if (_drafDipulihkan) ...[
+                if (_adaDraf) ...[
                   const SizedBox(height: 12),
                   Card(
                     key: const ValueKey('banner-draf'),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Isian terakhirmu dipulihkan dari draf di browser ini.'),
-                          TextButton(onPressed: nonaktif ? null : _hapusDraf, child: const Text('Hapus draf')),
+                          Text(
+                            _drafDipulihkan ? 'Isian terakhirmu dipulihkan dari draf di browser ini.' : 'Draf disimpan di browser ini.',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Hapus draf bila kamu memakai komputer bersama. Draf juga hilang saat kamu keluar dari akun, dan otomatis setelah ${umurDrafMaks.inDays} hari.',
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(onPressed: nonaktif ? null : _hapusDraf, child: const Text('Hapus draf')),
+                          ),
                         ],
                       ),
                     ),

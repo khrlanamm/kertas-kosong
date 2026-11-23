@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../konfigurasi.dart';
+import '../util/bimbel/tautan.dart' show hostBerbentukAngka;
 
 /// Aturan keamanan Markdown di [Konten]; satu aturan untuk semua pemakai (soal, pembahasan, deskripsi, materi, panduan).
 ///
@@ -30,12 +31,13 @@ abstract final class KebijakanKonten {
   static const List<String> hostGambarTambahan = <String>[];
 
   static final RegExp _terlarang = RegExp(r'[^\x21-\x7e]|[\\"<>`]');
-  static final RegExp _angka = RegExp(r'^[0-9.]+$');
+  static final RegExp _punycode = RegExp(r'(^|\.)xn--', caseSensitive: false);
   static final RegExp _ekstensiAset = RegExp(r'^assets/[A-Za-z0-9_./-]{1,200}$');
 
   /// Uraikan [url] menjadi alamat https yang aman dibuka, atau null. Menolak skema lain (termasuk skema ganda seperti
   /// `https://https://x`, `javascript:...https://x`), karakter di luar ASCII tercetak (spasi, kontrol, huruf non-Latin
-  /// penyamar), kredensial `user@`, port, host tanpa titik, dan alamat IP.
+  /// penyamar), kredensial `user@`, port, host tanpa titik, alamat IP (termasuk bentuk yang dibaca peramban sebagai IPv4,
+  /// seperti `0x7f.0.0.1`), dan host punycode (`xn--`).
   static Uri? tautanAman(String? url) {
     if (url == null || url.isEmpty || url.length > batasUrl) return null;
     if (_terlarang.hasMatch(url)) return null;
@@ -45,7 +47,7 @@ abstract final class KebijakanKonten {
     if (u.userInfo.isNotEmpty || u.hasPort) return null;
     final host = u.host;
     if (host.isEmpty || !host.contains('.') || host.startsWith('.') || host.endsWith('.')) return null;
-    if (host.contains(':') || host.contains('%') || host.contains('@') || _angka.hasMatch(host)) return null;
+    if (host.contains(':') || host.contains('%') || host.contains('@') || hostBerbentukAngka(host) || _punycode.hasMatch(host)) return null;
     return u;
   }
 

@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/model.dart';
@@ -282,7 +283,13 @@ class IsiPendaftaran extends StatelessWidget {
         BarisData('Dikirim pada', p.dibuat == null ? '' : formatTanggalJam(p.dibuat!), tampilBilaKosong: false),
         BarisData('Diputuskan panitia pada', p.diputuskanPada == null ? '' : formatTanggalJam(p.diputuskanPada!), tampilBilaKosong: false),
         BarisData('Catatan dari panitia', p.catatanAdmin, tampilBilaKosong: false),
-        BarisData('Foto formal', p.fotoPath.isEmpty ? 'Tidak ada' : 'Tersimpan (lihat bagian Foto formal)'),
+        BarisData(
+          'Foto formal',
+          p.fotoPath.isEmpty
+              ? 'Tidak ada'
+              // Pendaftaran di program lain tidak punya kartu Foto formal; fotonya ikut terhapus bersama pendaftarannya.
+              : (tampilJudul ? 'Tersimpan di server. Ikut terhapus bila pendaftaran ini dihapus.' : 'Tersimpan (lihat bagian Foto formal)'),
+        ),
         const _JudulKecil('Data yang kamu kirim'),
         ...switch (data) {
           DataPeserta d => _dataPeserta(d),
@@ -309,13 +316,16 @@ class _JudulKecil extends StatelessWidget {
 // Poin, hadir, koreksi, abstrak
 
 class IsiPoin extends StatelessWidget {
-  const IsiPoin({super.key, required this.skor, required this.posisi, required this.peringkatGagal});
+  const IsiPoin({super.key, required this.skor, required this.posisi, required this.peringkatGagal, this.padaPerbarui});
 
   final Skor? skor;
 
   /// Null bila peringkat belum bisa dihitung.
   final PosisiSaya? posisi;
   final bool peringkatGagal;
+
+  /// Membaca ulang daftar skor untuk menghitung peringkat; null menyembunyikan tombol "Perbarui peringkat".
+  final VoidCallback? padaPerbarui;
 
   @override
   Widget build(BuildContext context) {
@@ -332,6 +342,16 @@ class IsiPoin extends StatelessWidget {
       children: [
         BarisData('Total poin', '${s.poinTampil}'),
         BarisData('Peringkat', peringkat),
+        if (padaPerbarui != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: padaPerbarui,
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Perbarui peringkat'),
+            ),
+          ),
         BarisData('Nama di papan peringkat', s.nama),
         BarisData('Kelas', s.kelas ?? '', tampilBilaKosong: false),
         BarisData('Kali hadir', '${s.hadir}'),
@@ -446,6 +466,62 @@ class IsiAbstrak extends StatelessWidget {
               ),
             ),
           ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tentor dan fasilitator
+
+/// Nama saya di daftar tim pengajar: satu baris per slot yang memuat [uid]. Nama itu terbaca semua akun portal.
+class IsiTimPengajar extends StatelessWidget {
+  const IsiTimPengajar({super.key, required this.slot, required this.uid, this.program});
+
+  final List<Slot> slot;
+  final String? uid;
+  final ProgramBimbel? program;
+
+  Widget _baris(Slot s) {
+    final tentor = uid != null && s.tentornya(uid!);
+    final saya = (tentor ? s.tentor : s.fasilitator).where((o) => o.uid == uid);
+    final nama = saya.isEmpty || saya.first.nama.trim().isEmpty ? 'tanpa nama' : saya.first.nama.trim();
+    final peran = tentor ? PeranProgram.tentor : PeranProgram.fasilitator;
+    return BarisData('Kelas ${s.kelas}, ${namaMapel(s.mapel, program)}', 'Tampil sebagai "$nama" (${peran.label})');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (slot.isEmpty) return const PesanKosong('Namamu belum ada di daftar tim pengajar mana pun.');
+    final urut = [...slot]..sort((a, b) => a.kelas != b.kelas ? a.kelas.compareTo(b.kelas) : a.mapel.compareTo(b.mapel));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final s in urut) _baris(s)]);
+  }
+}
+
+/// Ringkasan soal bank milik saya: jumlah dan rincian per status. Isi lengkapnya ikut berkas unduhan.
+class IsiSoalBank extends StatelessWidget {
+  const IsiSoalBank({super.key, required this.daftar});
+
+  final List<SoalBank> daftar;
+
+  @override
+  Widget build(BuildContext context) {
+    if (daftar.isEmpty) return const PesanKosong('Kamu belum menulis soal bank.');
+    final hitung = {for (final st in StatusBank.values) st: 0};
+    for (final s in daftar) {
+      hitung[s.status] = (hitung[s.status] ?? 0) + 1;
+    }
+    final rincian = [
+      for (final st in StatusBank.values)
+        if ((hitung[st] ?? 0) > 0) '${st.label} ${hitung[st]}',
+    ].join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Total ${daftar.length} soal', style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(rincian, style: const TextStyle(color: _teksRedup)),
+        const SizedBox(height: 8),
+        const Text('Isi lengkap soalmu ada di halaman Soal saya dan ikut dalam berkas unduhan.', style: TextStyle(color: _teksRedup)),
       ],
     );
   }

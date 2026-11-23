@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_presensi.dart';
+import '../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../data/model.dart';
 import '../../../util/waktu.dart';
 import 'data_saya_provider.dart';
 
 // Membangun berkas JSON "Unduh data saya" di klien dari data yang sudah termuat. Murni (tanpa jaringan). Foto formal tidak
 // ikut: ia hanya terbaca lewat server dan tidak boleh tersimpan di berkas yang mudah dibagikan. Uid pengurus (jejak tindakan)
-// juga tidak disertakan.
+// juga tidak disertakan. Materi yang ditulis tentor belum ikut: rules hanya mengizinkan membaca materi per pertemuan, jadi
+// materi per penulis tidak bisa dikumpulkan di sini.
 
 String? _waktu(DateTime? t) => t?.toUtc().toIso8601String();
 
@@ -110,6 +113,30 @@ Map<String, Object?> _abstrak(Abstrak a) => {
   'ditinjauPada': _waktu(a.ditinjauPada),
 };
 
+/// Satu slot tim pengajar tempat nama saya tampil: kelas, mapel, peran saya, dan nama yang terlihat semua akun portal.
+Map<String, Object?> _slotStaf(Slot s, String? uid) {
+  final tentor = uid != null && s.tentornya(uid);
+  final saya = (tentor ? s.tentor : s.fasilitator).where((o) => o.uid == uid);
+  return {
+    'slotId': s.id,
+    'kelas': s.kelas,
+    'mapel': s.mapel,
+    'peran': tentor ? PeranProgram.tentor.nilai : PeranProgram.fasilitator.nilai,
+    'namaTampil': saya.isEmpty ? '' : saya.first.nama,
+  };
+}
+
+/// Satu soal bank milik saya dengan isi lengkapnya (kolom isi yang saya tulis). Uid dan nama penulis tidak diulang.
+Map<String, Object?> _soalBank(SoalBank s) => {
+  'id': s.id,
+  'status': s.status.nilai,
+  'mapel': s.mapel,
+  'catatanDariPanitia': s.catatanAdmin,
+  'dibuat': _waktu(s.dibuat),
+  'diperbarui': _waktu(s.diperbarui),
+  ...s.keMap(),
+};
+
 Map<String, Object?> _sesi(Sesi s, Map<String, String> judul) => {
   'ujianId': s.ujianId,
   'judul': judul[s.ujianId],
@@ -140,6 +167,8 @@ String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String 
     if (d.absen.hasValue) 'riwayatHadir': [for (final a in d.absen.value!) _absen(a)],
     if (d.koreksi.hasValue) 'koreksiPoin': [for (final k in d.koreksi.value!) _koreksi(k)],
     if (d.abstrak.hasValue) 'abstrak': [for (final a in d.abstrak.value!) _abstrak(a)],
+    if (d.slotStaf.hasValue) 'namaDiTimPengajar': [for (final s in d.slotStaf.value!) _slotStaf(s, d.uid)],
+    if (d.soalBank.hasValue) 'soalBank': [for (final s in d.soalBank.value!) _soalBank(s)],
     if (d.tryout.hasValue) 'tryout': [for (final s in d.tryout.value!) _sesi(s, d.judulUjian)],
     if (d.pendaftaranLain.hasValue) 'pendaftaranLain': [for (final p in d.pendaftaranLain.value!) _pendaftaran(p)],
     'bagianGagalDimuat': d.bagianGagal,

@@ -109,7 +109,49 @@ void tampilkanPesan(BuildContext context, String pesan, {bool galat = false}) {
     ..showSnackBar(SnackBar(content: Text(pesan), backgroundColor: galat ? Warna.salah : null, behavior: SnackBarBehavior.floating));
 }
 
-/// Konfirmasi untuk tindakan yang tidak bisa dibatalkan: pengguna harus mengetik [kata].
+/// Ketikan konfirmasi cocok dengan [kata]: spasi di tepi dan huruf besar atau kecil diabaikan. Dipakai semua dialog
+/// "ketik kata untuk melanjutkan": orang yang mengetik "hapus" atau " Hapus " jelas bermaksud HAPUS.
+bool ketikanCocok(String ketikan, String kata) => ketikan.trim().toLowerCase() == kata.trim().toLowerCase();
+
+/// Pesan untuk ketikan konfirmasi yang sudah menyimpang dari [kata], atau null. Kosong dan ketikan yang masih berupa awalan
+/// [kata] belum salah, jadi tidak ada pesan merah selama orang masih mengetik dengan benar; petunjuknya sudah selalu terlihat.
+String? galatKetikan(String ketikan, String kata) {
+  final k = ketikan.trim().toLowerCase();
+  final tujuan = kata.trim();
+  if (k.isEmpty || tujuan.toLowerCase().startsWith(k)) return null;
+  return 'Belum sama dengan "$tujuan". Periksa lagi ketikanmu.';
+}
+
+/// Kolom ketik untuk konfirmasi tindakan yang tidak bisa dibatalkan: petunjuk "Ketik [kata] untuk melanjutkan", huruf besar atau
+/// kecil sama saja, dan pesan bila ketikan menyimpang. Keyboard ponsel memakai huruf besar bila [kata] berhuruf besar semua
+/// (HAPUS, KELUAR); judul campuran huruf dibiarkan apa adanya. [ketikan] = isi kolom saat ini, dipegang oleh dialog pemakai.
+class KolomKetikKonfirmasi extends StatelessWidget {
+  const KolomKetikKonfirmasi({super.key, required this.kata, required this.ketikan, required this.padaUbah, this.label});
+
+  final String kata;
+  final String ketikan;
+  final ValueChanged<String> padaUbah;
+
+  /// Label kolom; bawaannya petunjuk "Ketik [kata] untuk melanjutkan".
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final tujuan = kata.trim();
+    return TextField(
+      autofocus: true,
+      textCapitalization: tujuan == tujuan.toUpperCase() ? TextCapitalization.characters : TextCapitalization.none,
+      decoration: InputDecoration(
+        labelText: label ?? 'Ketik $tujuan untuk melanjutkan',
+        helperText: 'Huruf besar atau kecil sama saja.',
+        errorText: galatKetikan(ketikan, kata),
+      ),
+      onChanged: padaUbah,
+    );
+  }
+}
+
+/// Konfirmasi untuk tindakan yang tidak bisa dibatalkan: pengguna harus mengetik [kata] (huruf besar atau kecil sama saja).
 Future<bool> konfirmasiKetik(
   BuildContext context, {
   required String judul,
@@ -137,7 +179,7 @@ class _DialogKetik extends StatefulWidget {
 }
 
 class _DialogKetikState extends State<_DialogKetik> {
-  bool _cocok = false;
+  String _ketikan = '';
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -149,18 +191,14 @@ class _DialogKetikState extends State<_DialogKetik> {
       children: [
         Text(widget.isi),
         const SizedBox(height: 16),
-        TextField(
-          autofocus: true,
-          decoration: InputDecoration(labelText: 'Ketik ${widget.kata} untuk melanjutkan'),
-          onChanged: (v) => setState(() => _cocok = v.trim() == widget.kata),
-        ),
+        KolomKetikKonfirmasi(kata: widget.kata, ketikan: _ketikan, padaUbah: (v) => setState(() => _ketikan = v)),
       ],
     ),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: Warna.salah),
-        onPressed: _cocok ? () => Navigator.pop(context, true) : null,
+        onPressed: ketikanCocok(_ketikan, widget.kata) ? () => Navigator.pop(context, true) : null,
         child: Text(widget.ya),
       ),
     ],

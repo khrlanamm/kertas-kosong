@@ -238,3 +238,103 @@ describe("privasi.astro: klaim yang wajib ada", () => {
     assert.doesNotMatch(teks, /2 November 2026/, "tanggal pembaruan lama masih ada");
   });
 });
+
+// ------------------------------------------------------------------ pemirsa di teks persetujuan Dart
+// Persetujuan hanya sah bila orang tahu siapa yang bisa melihat datanya. Teks persetujuan di aplikasi
+// (apps/portal/lib/data/bimbel/teks_persetujuan.dart) harus menyebut pemirsa yang sama dengan inventaris dan halaman ini.
+
+const sumberDart = (berkas) => readFileSync(join(akar, "apps/portal/lib", berkas), "utf8");
+
+/** Isi konstanta `static const String nama = '...' '...';` di teks_persetujuan.dart: literal berurutan digabung. */
+function teksPersetujuan(nama) {
+  const m = sumberDart("data/bimbel/teks_persetujuan.dart").match(
+    new RegExp(`static const String ${nama} =\\s*((?:'(?:[^'\\\\]|\\\\.)*'\\s*)+);`),
+  );
+  assert.ok(m, `konstanta ${nama} tidak ditemukan di teks_persetujuan.dart`);
+  return [...m[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((x) => x[1]).join("");
+}
+
+describe("teks persetujuan Dart: pemirsa sama dengan inventaris dan halaman privasi", () => {
+  test("pembaca konstanta Dart bekerja (uji diri)", () => {
+    const t = teksPersetujuan("stafTampilTimJudul");
+    assert.match(t, /^Namaku boleh tampil di tim pengajar/);
+  });
+
+  test("persetujuan tampil di tim pengajar: semua akun yang masuk ke portal, bukan hanya peserta program", () => {
+    const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("tim pengajar"));
+    assert.ok(baris, "inventaris tidak punya baris tim pengajar");
+    assert.match(baris.siapaMelihat, /semua akun portal/);
+    const t = teksPersetujuan("stafTampilTim");
+    assert.match(t, /semua akun yang masuk ke portal ini/);
+    assert.match(t, /bukan hanya peserta program/);
+    assert.doesNotMatch(t, /semua peserta program/);
+  });
+
+  test("persetujuan rekaman: pemirsa sama dengan inventaris rekaman", () => {
+    const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("rekaman"));
+    assert.match(baris.siapaMelihat, /semua akun portal/);
+    for (const nama of ["pesertaRekaman", "stafRekaman", "waliRekaman"]) {
+      assert.match(teksPersetujuan(nama), /semua akun yang masuk ke portal ini/, nama);
+    }
+  });
+
+  test("tidak ada persetujuan yang menyebut pemirsa 'semua peserta' padahal rules membuka untuk semua akun portal", () => {
+    for (const nama of [
+      "pesertaData",
+      "pesertaRekaman",
+      "pesertaKontrak",
+      "waliRekaman",
+      "waliFoto",
+      "stafData",
+      "stafRekaman",
+      "stafTampilTim",
+      "stafKesanggupan",
+    ]) {
+      assert.doesNotMatch(teksPersetujuan(nama), /semua peserta/i, nama);
+    }
+  });
+
+  test("halaman privasi menaruh tim pengajar di bagian 'semua akun yang sudah masuk ke portal'", () => {
+    const awal = teks.indexOf("Semua akun yang sudah masuk ke portal");
+    const tim = teks.indexOf("Tim pengajar:");
+    const akhir = teks.indexOf("Layanan yang kami pakai");
+    assert.ok(awal >= 0 && tim > awal && tim < akhir, '"Tim pengajar:" harus berada di bawah judul "Semua akun yang sudah masuk ke portal"');
+  });
+});
+
+// ------------------------------------------------------------------ draf formulir di peramban
+
+describe("privasi.astro: draf formulir pendaftaran di peramban perangkat", () => {
+  const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("draf formulir"));
+
+  test("inventaris punya baris untuk draf di peramban, dan halaman menyebutnya", () => {
+    assert.ok(baris, "inventaris tidak punya baris draf formulir");
+    assert.equal(baris.dihapusSaatAkunDihapus, "ya");
+    assert.ok(adaKata("draf formulir pendaftaran"), 'halaman harus menyebut "draf formulir pendaftaran"');
+    assert.ok(adaKata("peramban perangkat"), 'halaman harus menyebut "peramban perangkat"');
+  });
+
+  test("halaman bilang draf bukan di server dan dihapus saat keluar, hapus akun, atau keluar program", () => {
+    const kalimat = [...teks.matchAll(/Draf formulir pendaftaran[^.]*\./gi)].map((m) => m[0]);
+    assert.ok(kalimat.length > 0, 'halaman harus punya kalimat "Draf formulir pendaftaran ..."');
+    const k = kalimat.join(" ").toLowerCase();
+    for (const frasa of ["bukan di server", "keluar", "menghapus akun", "keluar dari program"]) {
+      assert.ok(k.includes(frasa), `kalimat draf harus menyebut "${frasa}": ${k}`);
+    }
+  });
+
+  test("umur draf di aplikasi (umurDrafMaks) sama dengan yang tertulis di halaman dan inventaris", () => {
+    const m = sumberDart("util/bimbel/draf_form.dart").match(/const Duration umurDrafMaks = Duration\(days: (\d+)\);/);
+    assert.ok(m, "umurDrafMaks tidak ditemukan di draf_form.dart");
+    const hari = m[1];
+    assert.ok(adaKata(`${hari} hari`), `halaman harus menyebut "${hari} hari" untuk umur draf`);
+    assert.match(baris.retensi, new RegExp(`${hari} hari`));
+    assert.ok(berdekatan("draf formulir pendaftaran", `${hari} hari`, 300), `"${hari} hari" harus berdekatan dengan kalimat draf`);
+  });
+
+  test("awalan kunci draf di aplikasi sesuai yang dihapus saat keluar", () => {
+    const dart = sumberDart("util/bimbel/draf_form.dart");
+    assert.match(dart, /const String awalanKunciDraf = 'draf-daftar\/';/);
+    assert.match(dart, /String kunciDrafForm\([^)]*\) => '\$awalanKunciDraf\$uid\/\$programId\/\$peran';/);
+  });
+});

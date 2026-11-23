@@ -13,13 +13,21 @@ final RegExp _punycode = RegExp(Kontrak.polaHostPunycode);
 final RegExp _rapat = RegExp(Kontrak.polaTautanRapatAbaikanKapital, caseSensitive: false);
 final RegExp _pemisahHost = RegExp(r'[/?#]');
 
+/// Label terakhir berupa angka (desimal atau oktal) atau berawalan `0x`.
+final RegExp _labelAkhirAngka = RegExp(r'(^|\.)(0x[0-9a-f]*|[0-9]+)$', caseSensitive: false);
+
+/// Peramban (aturan WHATWG) membaca host yang label terakhirnya angka atau berawalan `0x` sebagai alamat IPv4, mis.
+/// `0x7f.0.0.1` menjadi 127.0.0.1 dan `127.1` juga. Host seperti itu tidak boleh jadi tautan. Pemeriksaan ini hanya ada di
+/// sisi klien: pola server (`polaHostSemuaAngka` di `skema.ts`) hanya menolak host yang seluruhnya angka dan titik.
+bool hostBerbentukAngka(String host) => _labelAkhirAngka.hasMatch(host);
+
 /// Bagian tautan https yang lolos pemeriksaan bentuk dasar.
 /// [jalur] dimulai dari `/` pertama setelah host (jalur, query, fragmen); kosong bila tidak ada.
 typedef TautanUrai = ({String host, String jalur});
 
 /// Pemeriksaan bentuk dasar SEMUA tautan: hanya ASCII tercetak (0x21..0x7e), tanpa `\ " < > ` ``, awalan `https://`
 /// huruf kecil, host berupa nama DNS huruf kecil dengan minimal satu titik (tanpa `@`, port, `%`, titik di akhir,
-/// alamat angka, label `xn--`), panjang paling banyak [maks] (UTF-16, sama dengan `.length` JS).
+/// alamat angka termasuk bentuk `0x7f.0.0.1`, label `xn--`), panjang paling banyak [maks] (UTF-16, sama dengan `.length` JS).
 TautanUrai? uraiTautanHttps(Object? v, {int maks = Kontrak.batasTautanMaks}) {
   if (v is! String || v.isEmpty || v.length > maks) return null;
   if (!_karakterTautan.hasMatch(v) || _terlarang.hasMatch(v)) return null;
@@ -29,7 +37,7 @@ TautanUrai? uraiTautanHttps(Object? v, {int maks = Kontrak.batasTautanMaks}) {
   final batas = sisa.indexOf(_pemisahHost);
   final host = batas < 0 ? sisa : sisa.substring(0, batas);
   final jalur = batas >= 0 && sisa[batas] == '/' ? sisa.substring(batas) : '';
-  if (!_host.hasMatch(host) || _hostAngka.hasMatch(host) || _punycode.hasMatch(host)) return null;
+  if (!_host.hasMatch(host) || _hostAngka.hasMatch(host) || hostBerbentukAngka(host) || _punycode.hasMatch(host)) return null;
   return (host: host, jalur: jalur);
 }
 

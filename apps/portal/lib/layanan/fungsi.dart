@@ -7,8 +7,15 @@ class LayananFungsi {
 
   final FirebaseFunctions _f;
 
-  Future<Map<Object?, Object?>> _panggil(String nama, Map<String, Object?> data) async {
-    final hasil = await _f.httpsCallable(nama, options: HttpsCallableOptions(timeout: const Duration(seconds: 120))).call<Object?>(data);
+  /// Batas waktu klien untuk callable biasa.
+  static const Duration batasBiasa = Duration(seconds: 120);
+
+  /// Batas waktu `hapusAkunSaya`: sama dengan batas server (`timeoutSeconds: 300`, kontrak 8.11). Kaskadenya menelusuri semua
+  /// program, slot, soal bank, gambar, dan sesi. Dengan batas klien yang lebih pendek, klien menyerah padahal server masih bekerja.
+  static const Duration batasHapusAkun = Duration(seconds: 300);
+
+  Future<Map<Object?, Object?>> _panggil(String nama, Map<String, Object?> data, {Duration batas = batasBiasa}) async {
+    final hasil = await _f.httpsCallable(nama, options: HttpsCallableOptions(timeout: batas)).call<Object?>(data);
     final d = hasil.data;
     return d is Map ? d : const {};
   }
@@ -51,7 +58,7 @@ class LayananFungsi {
     int menit = 0,
   }) => _panggil('aturPengerjaan', {'ujianId': ujianId, 'uid': uid, 'subtesId': subtesId, 'aksi': aksi.name, 'menit': menit});
 
-  Future<void> hapusAkunSaya() => _panggil('hapusAkunSaya', {});
+  Future<void> hapusAkunSaya() => _panggil('hapusAkunSaya', {}, batas: batasHapusAkun);
 
   /// Mengembalikan jumlah pendaftar yang datanya dihapus.
   Future<int> hapusPendaftarProgram(String programId) async {

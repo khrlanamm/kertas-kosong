@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_anggota.dart' show Slot;
+import '../../../data/bimbel/model_bank.dart' show SoalBank;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../konfigurasi.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -11,6 +13,7 @@ import '../../../util/versi_portal.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/umum.dart';
 import 'aksi_akun.dart';
+import 'aksi_pendaftaran.dart';
 import 'bagian_data.dart';
 import 'data_saya_provider.dart';
 import 'ekspor_data.dart';
@@ -90,8 +93,10 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Di sini kamu bisa melihat semua data tentangmu yang tersimpan di Portal Bimbel, mengunduh salinannya, dan menghapusnya. '
-                      'Kebijakan privasi versi ${Kontrak.versiKebijakan}.',
+                      'Di sini kamu bisa melihat data akunmu yang tersimpan di Portal Bimbel, mengunduh salinannya, dan menghapusnya: profil, '
+                      'keanggotaan, pendaftaran, poin, riwayat hadir, koreksi poin, abstrak, dan hasil tryout. Bagi tentor dan fasilitator ada juga '
+                      'nama di daftar tim pengajar dan soal bank. Materi yang kamu tulis sebagai tentor belum tampil di sini; lihat di halaman Materi '
+                      'tiap pertemuan. Kebijakan privasi versi ${Kontrak.versiKebijakan}.',
                     ),
                     const SizedBox(height: 12),
                     Wrap(
@@ -153,7 +158,12 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                     judul: 'Poin dan peringkat',
                     ikon: Icons.emoji_events_outlined,
                     keterangan: 'Nama, kelas, dan poinmu tampil di papan peringkat untuk semua akun portal.',
-                    isi: (_) => IsiPoin(skor: d.skor.value, posisi: d.posisi, peringkatGagal: d.peringkat.hasError),
+                    isi: (_) => IsiPoin(
+                      skor: d.skor.value,
+                      posisi: d.posisi,
+                      peringkatGagal: d.peringkat.hasError,
+                      padaPerbarui: () => muatUlangPeringkat(ref, pid),
+                    ),
                   ),
                   jarak,
                   _bagian<List<dynamic>>(d, d.absen, judul: 'Riwayat hadir', ikon: Icons.event_available_outlined, isi: (_) => IsiAbsen(daftar: d.absen.value ?? const [], program: d.program)),
@@ -163,13 +173,28 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                   _bagian<List<dynamic>>(d, d.abstrak, judul: 'Abstrak', ikon: Icons.description_outlined, isi: (_) => IsiAbstrak(daftar: d.abstrak.value ?? const [], program: d.program)),
                 ],
               ],
+              if (d.staf) ...[
+                jarak,
+                _bagian<List<Slot>>(
+                  d,
+                  d.slotStaf,
+                  judul: 'Nama di tim pengajar',
+                  ikon: Icons.badge_outlined,
+                  keterangan: 'Nama lengkapmu tampil di daftar tim pengajar kelas yang kamu pegang, dan terlihat oleh semua akun portal.',
+                  isi: (slot) => IsiTimPengajar(slot: slot, uid: d.uid, program: d.program),
+                ),
+              ],
+              if (d.tentor) ...[
+                jarak,
+                _bagian<List<SoalBank>>(d, d.soalBank, judul: 'Soal bank yang kamu tulis', ikon: Icons.library_books_outlined, isi: (soal) => IsiSoalBank(daftar: soal)),
+              ],
               jarak,
               _bagian<List<dynamic>>(
                 d,
                 d.pendaftaranLain,
                 judul: 'Pendaftaran di program lain',
                 ikon: Icons.event_note_outlined,
-                keterangan: 'Termasuk seminar dan pendaftaran yang tidak diterima.',
+                keterangan: 'Termasuk seminar dan pendaftaran yang tidak diterima. Pendaftaran dan datanya bisa dihapus dari sini.',
                 isi: (_) {
                   final lain = d.pendaftaranLain.value ?? const [];
                   if (lain.isEmpty) return const PesanKosong('Tidak ada pendaftaran di program lain.');
@@ -179,6 +204,14 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                       for (var i = 0; i < lain.length; i++) ...[
                         if (i > 0) const Divider(height: 32),
                         IsiPendaftaran(pendaftar: lain[i], program: d.programLain[lain[i].programId], tampilJudul: true),
+                        AksiHapusPendaftaran(
+                          key: ValueKey('hapus-pendaftaran-${lain[i].programId}'),
+                          pendaftar: lain[i],
+                          program: d.programLain[lain[i].programId],
+                          padaSelesai: () {
+                            if (mounted) muatUlangPendaftaran(ref, uid: lain[i].uid, programId: lain[i].programId);
+                          },
+                        ),
                       ],
                     ],
                   );

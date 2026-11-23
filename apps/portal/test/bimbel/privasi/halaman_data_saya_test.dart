@@ -304,19 +304,23 @@ void main() {
   });
 
   group('keluar dari program', () {
-    testWidgets('konfirmasi dengan nama program, memanggil keluarProgram, lalu ke /daftar', (tester) async {
+    testWidgets('konfirmasi dengan kata pendek KELUAR (nama program ada di isi dialog), memanggil keluarProgram, lalu ke /daftar', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKeluarProgram, {'keluar': true});
       final h = await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
 
       await _tekan(tester, _tombol('Keluar dari program'));
       expect(find.text('Keluar dari program?'), findsOneWidget);
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(_judulProgram)), findsOneWidget);
+      expect(find.textContaining('Ketik KELUAR untuk melanjutkan', findRichText: true), findsWidgets);
       expect(fungsi.panggilanUntuk(Kontrak.callableKeluarProgram), isEmpty);
 
-      // Kata yang salah belum membuka tombol; nama program yang tepat membukanya.
+      // Kata yang salah (juga judul program, yang dulu diminta) belum membuka tombol; KELUAR membukanya, huruf kecil pun boleh.
       final dialogYa = find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton));
       await _isiKonfirmasi(tester, 'HAPUS');
       expect(tester.widget<FilledButton>(dialogYa).onPressed, isNull);
       await _isiKonfirmasi(tester, _judulProgram);
+      expect(tester.widget<FilledButton>(dialogYa).onPressed, isNull);
+      await _isiKonfirmasi(tester, ' keluar ');
       expect(tester.widget<FilledButton>(dialogYa).onPressed, isNotNull);
       await tester.tap(dialogYa);
       await tester.pumpAndSettle();
@@ -342,7 +346,7 @@ void main() {
       final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableKeluarProgram, const GalatBimbel(kode: 'aborted', pesan: 'Server sedang sibuk. Coba lagi.'));
       final h = await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
       await _tekan(tester, _tombol('Keluar dari program'));
-      await _isiKonfirmasi(tester, _judulProgram);
+      await _isiKonfirmasi(tester, 'KELUAR');
       await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
       await tester.pumpAndSettle();
       expect(find.text('Server sedang sibuk. Coba lagi.'), findsOneWidget);
@@ -355,7 +359,7 @@ void main() {
       final tahan = fungsi.tahan(Kontrak.callableKeluarProgram);
       await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
       await _tekan(tester, _tombol('Keluar dari program'));
-      await _isiKonfirmasi(tester, _judulProgram);
+      await _isiKonfirmasi(tester, 'KELUAR');
       await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
       await tester.pump();
       await tester.pump();

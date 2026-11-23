@@ -11,6 +11,7 @@ import '../../../konfigurasi.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/draf_form.dart';
 import '../../../widget/umum.dart' show tampilkanPesan;
 import 'dialog_ketik.dart';
 
@@ -19,8 +20,12 @@ const Color _teksRedup = Color(0xFF475569);
 /// Kata yang harus diketik untuk menghapus akun.
 const String kataHapusAkun = 'HAPUS';
 
-/// Kata pengganti nama program bila judul program tidak terbaca.
+/// Kata yang harus diketik untuk keluar dari program. Pendek dan tetap: nama program cukup ada di isi dialog, supaya siswa
+/// tidak perlu mengetik judul panjang karakter demi karakter.
 const String kataKeluarProgram = 'KELUAR';
+
+/// Pesan saat penghapusan akun tidak terkonfirmasi: batas waktu atau login hilang sesudah panggilan terkirim.
+const String pesanHapusDiproses = 'Penghapusan sedang diproses. Kamu dikeluarkan dari portal. Bila akunmu masih bisa dipakai masuk nanti, ulangi penghapusannya.';
 
 /// Aksi yang mengubah atau menghapus data: keluar dari program, hapus akun, dan permintaan menurunkan rekaman. Tiap aksi
 /// menjelaskan dengan bahasa awam apa yang dihapus dan apa yang tidak, sejalan dengan kebijakan privasi.
@@ -55,15 +60,18 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
           'Kamu akan keluar dari $nama. Pendaftaran, keanggotaan, poin, riwayat hadir, abstrak, koreksi poin, dan foto formalmu di program ini '
           'dihapus permanen dan tidak bisa dikembalikan. Akunmu tetap ada.',
       ya: 'Keluar dari program',
-      kata: judul.isEmpty ? kataKeluarProgram : judul,
+      kata: kataKeluarProgram,
     );
     if (!ya || !mounted) return;
     final router = GoRouter.of(context);
     final fungsi = ref.read(fungsiBimbelProvider);
+    final draf = ref.read(penyimpanDrafProvider);
     setState(() => _sibuk = true);
     try {
       final berhasil = await fungsi.keluarProgram(k.programId);
       if (!berhasil) throw const GalatBimbel(kode: 'unknown', pesan: 'Belum berhasil keluar dari program. Coba lagi.');
+      // Draf formulir program ini di browser (semua peran) ikut dihapus: isinya data pribadi yang baru dihapus dari server.
+      hapusDrafFormProgram(draf, uid: k.uid, programId: k.programId);
       if (mounted) tampilkanPesan(context, 'Kamu sudah keluar dari program.');
       router.go(Rute.daftar);
     } catch (e) {
@@ -87,9 +95,22 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
     final router = GoRouter.of(context);
     final fungsi = ref.read(fungsiProvider);
     final auth = ref.read(layananAuthProvider);
+    final draf = ref.read(penyimpanDrafProvider);
     setState(() => _sibuk = true);
     try {
-      await fungsi.hapusAkunSaya();
+      var mungkinTerhapus = false;
+      try {
+        await fungsi.hapusAkunSaya();
+      } catch (e) {
+        // Server diberi 300 detik dan tetap bekerja walau klien menyerah. Batas waktu atau login yang hilang SESUDAH panggilan
+        // terkirim berarti akunnya kemungkinan sudah (atau sedang) terhapus: akun Auth yang sudah hilang membuat panggilan
+        // ulang ditolak sebagai belum masuk. Galat lain berarti akunnya masih ada, jadi dibiarkan menjadi galat biasa.
+        if (!_kemungkinanTerhapus(e)) rethrow;
+        mungkinTerhapus = true;
+      }
+      // Draf formulir di browser ikut hilang sebelum keluar: isinya data pribadi yang baru saja dihapus dari server.
+      hapusSemuaDrafForm(draf);
+      if (mungkinTerhapus && mounted) tampilkanPesan(context, pesanHapusDiproses);
       await auth.keluar();
       router.go(Rute.masukHalaman);
     } catch (e) {
@@ -98,6 +119,11 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
         tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
       }
     }
+  }
+
+  static bool _kemungkinanTerhapus(Object e) {
+    final kode = GalatBimbel.dari(e).kode;
+    return kode == 'deadline-exceeded' || kode == 'unauthenticated';
   }
 
   Future<void> _bukaKontak() async {

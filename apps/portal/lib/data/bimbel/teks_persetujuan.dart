@@ -75,8 +75,8 @@ abstract final class TeksPersetujuan {
 
   static const String stafTampilTimJudul = 'Namaku boleh tampil di tim pengajar (tidak wajib)';
   static const String stafTampilTim =
-      'Nama lengkapku tampil di daftar tim pengajar kelas yang kupegang, dan bisa dilihat semua peserta program. Boleh dikosongkan; '
-      'pendaftaranmu tetap diproses.';
+      'Nama lengkapku tampil di daftar tim pengajar kelas yang kupegang dan bisa dilihat semua akun yang masuk ke portal ini, bukan '
+      'hanya peserta program. Boleh dikosongkan; pendaftaranmu tetap diproses.';
 
   static const String stafKesanggupanJudul = 'Aku sanggup mengikuti seluruh rangkaian program';
   static const String stafKesanggupan =

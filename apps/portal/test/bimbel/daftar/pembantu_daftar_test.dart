@@ -21,6 +21,9 @@ class _PenyimpanRusak extends PenyimpanDraf {
 
   @override
   void hapus(String kunci) => throw StateError('diblokir');
+
+  @override
+  void hapusBerawalan(String awalan) => throw StateError('diblokir');
 }
 
 IsianForm _peserta({DateTime? sekarang}) => IsianForm(peran: PeranProgram.peserta, seminar: false, sekarang: () => sekarang ?? DateTime.utc(2027, 2, 1, 5));
@@ -36,6 +39,7 @@ void main() {
       expect(bacaDrafForm(rusak, 'k'), isNull);
       expect(() => tulisDrafForm(rusak, 'k', {'a': 1}), returnsNormally);
       expect(() => hapusDrafForm(rusak, 'k'), returnsNormally);
+      expect(() => hapusSemuaDrafForm(rusak), returnsNormally);
     });
 
     test('baca: kosong, bukan JSON, dan bukan peta dibaca sebagai tidak ada', () {

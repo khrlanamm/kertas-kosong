@@ -2505,6 +2505,17 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     retensi: "selama dokumen induk ada",
     dihapusSaatAkunDihapus: "tidak",
   },
+  // Bukan data di server: draf isian formulir pendaftaran di peramban perangkat (localStorage), dihapus oleh klien. Umur 7 hari =
+  // `umurDrafMaks` di apps/portal/lib/util/bimbel/draf_form.dart (dijaga tes privasi-konsisten).
+  {
+    data: "Draf formulir pendaftaran yang belum dikirim (nama, nomor HP, alamat, data wali, surat motivasi; di peramban perangkat)",
+    pemroses: "Peramban perangkat (localStorage)",
+    siapaMelihat: "siapa pun yang memakai peramban itu (kunci draf memuat uid akun)",
+    kataKunci: ["draf formulir"],
+    istilahTeks: ["draf formulir pendaftaran", "peramban perangkat"],
+    retensi: "sampai keluar akun, hapus akun, atau keluar program; paling lama 7 hari",
+    dihapusSaatAkunDihapus: "ya",
+  },
 ];
 
 /** Jalur Storage dan baris inventaris terkait (`kataKunci`), atau null bila bukan data pribadi. */

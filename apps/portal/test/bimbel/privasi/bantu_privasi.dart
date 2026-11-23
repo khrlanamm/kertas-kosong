@@ -207,6 +207,7 @@ Future<HasilPasang> pasangDataSaya(
   List<Pendaftar> pendaftaranLama = const [],
   FakeFungsiBimbel? fungsi,
   FungsiLamaPalsu? lama,
+  AuthLayananPalsu? auth,
   double lebar = 390,
   double tinggi = 844,
   double skala = 1.0,
@@ -214,13 +215,14 @@ Future<HasilPasang> pasangDataSaya(
   Pengguna? pengguna,
   bool tanpaProfil = false,
   bool profilMemuat = false,
+  List<Override> tambahan = const [],
 }) async {
   final repo = FakeRepoBimbel();
   addTearDown(repo.tutup);
   isi?.call(repo);
   final f = fungsi ?? FakeFungsiBimbel();
   final l = lama ?? FungsiLamaPalsu();
-  final auth = AuthLayananPalsu();
+  final a = auth ?? AuthLayananPalsu();
   final unduhan = PencatatUnduhan();
   final router = routerData();
   await pasangRouter(
@@ -233,15 +235,16 @@ Future<HasilPasang> pasangDataSaya(
       ujianPalsu(ujian),
       pendaftaranLamaPalsu(pendaftaranLama),
       fungsiProvider.overrideWithValue(l),
-      layananAuthProvider.overrideWithValue(auth),
+      layananAuthProvider.overrideWithValue(a),
       pengunduhProvider.overrideWithValue(unduhan.panggil),
+      ...tambahan,
     ],
     lebar: lebar,
     tinggi: tinggi,
     skala: skala,
     tunggu: tunggu,
   );
-  return HasilPasang(repo: repo, fungsi: f, lama: l, auth: auth, unduhan: unduhan, router: router);
+  return HasilPasang(repo: repo, fungsi: f, lama: l, auth: a, unduhan: unduhan, router: router);
 }
 
 /// Gulir [teks] sampai terlihat di dalam daftar utama.

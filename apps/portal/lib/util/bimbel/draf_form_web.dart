@@ -26,3 +26,21 @@ void hapusDrafPlatform(String kunci) {
     // Diabaikan.
   }
 }
+
+/// Hapus semua kunci `localStorage` yang berawalan [awalan]. Kunci dikumpulkan dulu baru dihapus: menghapus sambil
+/// mengiterasi menggeser nomor urut kunci, sehingga sebagian kunci terlewat.
+void hapusDrafBerawalanPlatform(String awalan) {
+  try {
+    final simpan = web.window.localStorage;
+    final kunci = <String>[];
+    for (var i = 0; i < simpan.length; i++) {
+      final k = simpan.key(i);
+      if (k != null && k.startsWith(awalan)) kunci.add(k);
+    }
+    for (final k in kunci) {
+      simpan.removeItem(k);
+    }
+  } catch (_) {
+    // Diabaikan.
+  }
+}

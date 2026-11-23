@@ -69,6 +69,35 @@ void main() {
     test('menolak alamat yang terlalu panjang', () {
       expect(KebijakanKonten.tautanAman('https://contoh.id/${'a' * 2000}'), isNull);
     });
+
+    // Peramban (aturan WHATWG) membaca host yang label terakhirnya angka atau berawalan 0x sebagai alamat IPv4:
+    // 0x7f.0.0.1 menjadi 127.0.0.1. Tanpa pemeriksaan ini tautan "materi" bisa membuka layanan lokal pembaca.
+    test('menolak alamat IP dalam bentuk heksadesimal, oktal, dan angka pendek', () {
+      for (final u in [
+        'https://0x7f.0.0.1/admin',
+        'https://0xc0.0xa8.0.1/',
+        'https://0X7F.0.0.1/',
+        'https://0177.0.0.1/',
+        'https://127.1/',
+        'https://192.168.0.0x1/',
+        'https://contoh.0x7f/',
+        'https://a.b.123/',
+      ]) {
+        expect(KebijakanKonten.tautanAman(u), isNull, reason: u);
+      }
+    });
+
+    test('menolak host punycode (xn--) seperti uraiTautanHttps', () {
+      for (final u in ['https://xn--pple-43d.com/', 'https://XN--pple-43d.com/', 'https://sub.xn--e1afmkfd.xn--p1ai/', 'https://www.xn--pple-43d.com/x']) {
+        expect(KebijakanKonten.tautanAman(u), isNull, reason: u);
+      }
+    });
+
+    test('host biasa yang memuat angka atau awalan 0x di label lain tetap diterima', () {
+      for (final u in ['https://0x7f.contoh.id/x', 'https://127.contoh.id/', 'https://s3.contoh.id/a', 'https://contoh2.id/', 'https://a1.b2.c3d.id/', 'https://contoh.id/0x7f.0.0.1']) {
+        expect(KebijakanKonten.tautanAman(u), isNotNull, reason: u);
+      }
+    });
   });
 
   group('KebijakanKonten.gambarTepercaya', () {
@@ -102,6 +131,11 @@ void main() {
       expect(ok('https://storage.googleapis.com/$_bucket'), isFalse);
       expect(ok('https://storage.googleapis.com@evil.com/$_bucket/a.png'), isFalse);
       expect(ok('https://kertas-kosong.web.app.evil.com/a.png'), isFalse);
+    });
+
+    test('menolak gambar dari host berbentuk alamat IP atau punycode', () {
+      expect(ok('https://0x7f.0.0.1/a.png'), isFalse);
+      expect(ok('https://xn--pple-43d.com/a.png'), isFalse);
     });
 
     test('menolak lompat folder dan skema lain', () {
@@ -211,13 +245,23 @@ void main() {
       expect(dibuka.map((u) => u.toString()), ['https://contoh.id/materi']);
     });
 
-    for (final url in ['javascript:alert(1)', 'data:text/html,x', 'http://contoh.id', 'https://https://evil.com', 'mailto:a@contoh.id']) {
+    for (final url in [
+      'javascript:alert(1)',
+      'data:text/html,x',
+      'http://contoh.id',
+      'https://https://evil.com',
+      'mailto:a@contoh.id',
+      'https://0x7f.0.0.1/admin',
+      'https://xn--pple-43d.com/',
+    ]) {
       testWidgets('tautan $url tidak dibuka dan tanpa host', (tester) async {
         await sentuhAwal(tester, '[klik saya]($url) lalu.');
         expect(dibuka, isEmpty);
         expect(find.textContaining('klik saya', findRichText: true), findsOneWidget);
         expect(find.textContaining('(evil.com)', findRichText: true), findsNothing);
         expect(find.textContaining('(contoh.id)', findRichText: true), findsNothing);
+        expect(find.textContaining('(0x7f.0.0.1)', findRichText: true), findsNothing);
+        expect(find.textContaining('(xn--pple-43d.com)', findRichText: true), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }

@@ -1,11 +1,23 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../util/bimbel/draf_form.dart';
+
 class LayananAuth {
-  LayananAuth(this._auth);
+  LayananAuth(this._auth, {this.penyimpanDraf = const PenyimpanDrafBrowser()});
 
   final FirebaseAuth _auth;
 
-  Stream<User?> get perubahan => _auth.authStateChanges();
+  /// Tempat draf formulir pendaftaran; bawaannya `localStorage` browser. Dipakai [keluar] dan [perubahan] untuk menghapus
+  /// semua draf (isinya data pribadi) begitu tidak ada akun yang masuk.
+  final PenyimpanDraf penyimpanDraf;
+
+  /// Perubahan status masuk. Begitu tidak ada akun yang masuk, semua draf formulir di browser ini dihapus juga: sesi bisa
+  /// berakhir tanpa tombol Keluar (token dicabut, akun dihapus dari perangkat lain, keluar di tab lain).
+  Stream<User?> get perubahan => _auth.authStateChanges().map((akun) {
+    if (akun == null) hapusSemuaDrafForm(penyimpanDraf);
+    return akun;
+  });
+
   User? get pengguna => _auth.currentUser;
 
   Future<void> masukGoogle() async {
@@ -34,7 +46,12 @@ class LayananAuth {
 
   Future<void> aturUlangSandi(String email) => _auth.sendPasswordResetEmail(email: email.trim());
 
-  Future<void> keluar() => _auth.signOut();
+  /// Keluar dari akun. Semua draf formulir pendaftaran di browser ini dihapus lebih dulu: isinya data pribadi (nama, nomor
+  /// HP, alamat, data wali) dan komputer bisa dipakai orang berikutnya. Semua jalur keluar lewat sini, jadi satu tempat cukup.
+  Future<void> keluar() {
+    hapusSemuaDrafForm(penyimpanDraf);
+    return _auth.signOut();
+  }
 }
 
 /// Akun email dan kata sandi harus memverifikasi emailnya. Akun Google sudah diverifikasi Google.
