@@ -1,0 +1,488 @@
+// Kaskade tingkat PROGRAM: pratinjau dan penghapusan program beserta isinya (kontrak bagian 4.15, 8.3 `pratinjauHapus`,
+// 8.4 `hapusProgram`, 8.10, 12; amandemen A-09, A-31, A-56). Kaskade per-uid (registri `KOLEKSI_DATA_PER_UID`) ada di berkas
+// lain; berkas ini tidak menyentuhnya.
+//
+// Modul BERAT (Storage, penghapusan massal): diimpor malas di dalam pengendali (`await import("../kaskade.js")`), bukan
+// di tingkat atas, supaya fungsi panas seperti `kelolaProgram` tidak membayar biayanya saat cold start.
+//
+// Prinsip:
+// - Semua langkah IDEMPOTEN dan boleh diulang dari awal: panggilan ulang `hapusProgram` melanjutkan pekerjaan yang terputus.
+// - Dokumen induk dihapus PALING AKHIR (setelah seluruh subpohonnya), jadi "dokumen hilang" berarti "isinya sudah hilang".
+//   `recursiveDelete(dokumen)` bawaan SDK menghapus akar walau ada anak yang gagal, jadi pohon dihapus per subkoleksi lalu
+//   dokumennya sendiri (`hapusPohon`).
+// - Penulisan massal berhalaman (<= 400 per transaksi atau batch; batas Firestore 500) dan memakai query satu kolom yang
+//   terindeks otomatis (tanpa indeks komposit dan tanpa collection-group).
+import { FieldValue, type DocumentData, type DocumentReference, type Firestore } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
+import { HttpsError } from "firebase-functions/v2/https";
+import { bungkusTransaksi } from "../akses.js";
+import { muatProgram } from "./program/umum.js";
+import {
+  idDokumenAman,
+  KOLEKSI,
+  type KeluaranHapusProgram,
+  type KeluaranProgramPratinjauHapus,
+} from "./skema.js";
+
+// ---------------------------------------------------------------------------------------------
+// Pesan dan konstanta
+// ---------------------------------------------------------------------------------------------
+
+export const GALAT_KONFIRMASI = "Ketik judul program dengan benar untuk menghapus.";
+export const GALAT_BELUM_LAYAK = "Program ini belum bisa dihapus.";
+export const GALAT_TRYOUT_ASING = "Tryout tidak terkait program ini.";
+export const GALAT_HAPUS_TERHENTI = "Penghapusan program belum selesai. Jalankan lagi untuk melanjutkan.";
+
+/** Ukuran halaman penulisan massal. Di bawah batas 500 penulisan per transaksi atau batch. */
+const HALAMAN_TULIS = 400;
+/** Pengaman putaran halaman: 1000 halaman jauh melampaui program mana pun (kuota <= 300 per peran). */
+const HALAMAN_MAKS = 1000;
+const HALAMAN_STORAGE = 500;
+const HALAMAN_HITUNG_STORAGE = 1000;
+/** Jumlah hapus berkas atau dokumen yang berjalan serentak. */
+const PARALEL = 10;
+/** Batas daftar tryout pada pratinjau (sama dengan batas larik keluaran di `skema.ts`). */
+const TRYOUT_PRATINJAU_MAKS = 1000;
+
+// ---------------------------------------------------------------------------------------------
+// Pembantu murni
+// ---------------------------------------------------------------------------------------------
+
+/** Awalan Storage yang boleh dihapus: kategori, id dokumen aman, dan garis miring penutup (bukan `foto/` atau `foto//`). */
+const POLA_AWALAN_STORAGE = /^(foto|materi|soal)\/[A-Za-z0-9][A-Za-z0-9_-]{0,127}\/$/;
+
+export function awalanStorageSah(awalan: unknown): awalan is string {
+  return typeof awalan === "string" && POLA_AWALAN_STORAGE.test(awalan);
+}
+
+function wajibAwalanSah(awalan: string): void {
+  if (!awalanStorageSah(awalan)) throw new Error(`Awalan Storage tidak sah: ${JSON.stringify(awalan)}.`);
+}
+
+/** Awalan Storage milik program: [foto formal, materi]. Garis miring penutup mencegah `prog1` ikut menghapus `prog10`. */
+export function awalanStorageProgram(programId: string): [foto: string, materi: string] {
+  if (!idDokumenAman(programId)) throw new Error("Id program tidak valid.");
+  return [`foto/${programId}/`, `materi/${programId}/`];
+}
+
+/** Awalan Storage gambar soal satu tryout. */
+export function awalanStorageUjian(ujianId: string): string {
+  if (!idDokumenAman(ujianId)) throw new Error("Id tryout tidak valid.");
+  return `soal/${ujianId}/`;
+}
+
+/**
+ * Kelayakan hapus (kontrak 8.4, A-31): program `uji`, ATAU `dataDihapus` terisi dan status `selesai` atau `dihapus`.
+ * Status `dihapus` tetap layak supaya panggilan ulang bisa melanjutkan kaskade yang terputus.
+ */
+export function layakDihapus(program: { uji?: unknown; dataDihapus?: unknown; status?: unknown }): boolean {
+  if (program.uji === true) return true;
+  const dataDihapusTerisi = program.dataDihapus !== undefined && program.dataDihapus !== null;
+  return dataDihapusTerisi && (program.status === "selesai" || program.status === "dihapus");
+}
+
+/** Konfirmasi harus SAMA PERSIS dengan judul program (tanpa pangkas spasi dan tanpa beda huruf besar-kecil). */
+export function konfirmasiCocok(konfirmasi: unknown, judul: unknown): boolean {
+  return typeof konfirmasi === "string" && typeof judul === "string" && judul.length > 0 && konfirmasi === judul;
+}
+
+/** Periksa program terhadap konfirmasi dan kelayakan. Konfirmasi lebih dulu, lalu kelayakan (urutan kontrak). */
+export function periksaProgramHapus(program: DocumentData, konfirmasi: unknown): void {
+  if (!konfirmasiCocok(konfirmasi, program.judul)) throw new HttpsError("invalid-argument", GALAT_KONFIRMASI);
+  if (!layakDihapus(program)) throw new HttpsError("failed-precondition", GALAT_BELUM_LAYAK);
+}
+
+export type NasibButirBank = "hapus" | "lepas";
+
+/**
+ * Nasib satu butir `bank_soal` milik program yang dihapus (kontrak 8.4): `draf` dan `perlu_revisi` dihapus; `diajukan` dan
+ * `disetujui` dipertahankan dengan `programId` dikosongkan. Butir yang tercatat `dipakaiDi` (dipakai tryout) dan status yang
+ * tidak dikenal juga dipertahankan: yang tidak jelas tidak dihapus.
+ */
+export function nasibButirBank(butir: { status?: unknown; dipakaiDi?: unknown }): NasibButirBank {
+  if (Array.isArray(butir.dipakaiDi) && butir.dipakaiDi.length > 0) return "lepas";
+  return butir.status === "draf" || butir.status === "perlu_revisi" ? "hapus" : "lepas";
+}
+
+export interface RencanaUjian {
+  /** Tryout yang merujuk program DAN ada di `hapusUjianIds`: dihapus beserta isinya. */
+  hapus: string[];
+  /** Tryout yang merujuk program tetapi tidak diminta dihapus: `programId` dikosongkan. */
+  lepas: string[];
+  /** Id yang diminta dihapus tetapi tidak merujuk program ini (tidak boleh disentuh). */
+  asing: string[];
+}
+
+/** Bagi tryout yang merujuk program menjadi yang dihapus dan yang dilepas. Hasil terurut supaya keluaran deterministik. */
+export function rencanakanUjian(merujuk: readonly string[], hapusUjianIds: readonly string[]): RencanaUjian {
+  const diminta = new Set(hapusUjianIds);
+  const ada = new Set(merujuk);
+  return {
+    hapus: merujuk.filter((id) => diminta.has(id)).sort(),
+    lepas: merujuk.filter((id) => !diminta.has(id)).sort(),
+    asing: hapusUjianIds.filter((id) => !ada.has(id)),
+  };
+}
+
+/** Jumlah soal dari `ujian.jumlahSoal` (peta subtes ke bilangan): jumlah nilainya; null bila bukan peta. */
+export function jumlahSoalDariPeta(peta: unknown): number | null {
+  if (typeof peta !== "object" || peta === null || Array.isArray(peta)) return null;
+  let total = 0;
+  for (const nilai of Object.values(peta)) {
+    if (typeof nilai === "number" && Number.isFinite(nilai) && nilai > 0) total += Math.trunc(nilai);
+  }
+  return total;
+}
+
+/** Potong daftar menjadi kelompok berukuran paling banyak `ukuran`. */
+export function potong<T>(daftar: readonly T[], ukuran: number): T[][] {
+  if (!Number.isInteger(ukuran) || ukuran < 1) throw new RangeError("Ukuran potongan harus bilangan bulat positif.");
+  const hasil: T[][] = [];
+  for (let i = 0; i < daftar.length; i += ukuran) hasil.push(daftar.slice(i, i + ukuran));
+  return hasil;
+}
+
+/** Jalankan `kerja` untuk tiap unsur dengan paling banyak `batas` yang berjalan serentak. Galat pertama dilempar. */
+export async function jalankanParalel<T>(
+  daftar: readonly T[],
+  batas: number,
+  kerja: (unsur: T) => Promise<unknown>,
+): Promise<void> {
+  let berikut = 0;
+  let gagal = false;
+  let sebab: unknown;
+  const pekerja = Array.from({ length: Math.min(Math.max(1, batas), daftar.length) }, async () => {
+    while (!gagal) {
+      const i = berikut++;
+      if (i >= daftar.length) return;
+      try {
+        await kerja(daftar[i] as T);
+      } catch (e) {
+        if (!gagal) {
+          gagal = true;
+          sebab = e;
+        }
+        return;
+      }
+    }
+  });
+  await Promise.all(pekerja);
+  if (gagal) throw sebab;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Storage
+// ---------------------------------------------------------------------------------------------
+
+/** Bagian berkas Cloud Storage yang dipakai (supaya bisa diuji dengan bucket palsu). */
+export interface BerkasStorage {
+  readonly name: string;
+  delete(opsi?: { ignoreNotFound?: boolean }): Promise<unknown>;
+}
+
+export interface OpsiDaftarBerkas {
+  prefix: string;
+  maxResults: number;
+  autoPaginate: false;
+  pageToken?: string;
+}
+
+/** Bagian `Bucket` Cloud Storage yang dipakai kaskade. `Bucket` Admin SDK memenuhinya apa adanya. */
+export interface BucketStorage {
+  getFiles(opsi: OpsiDaftarBerkas): Promise<readonly [BerkasStorage[], { pageToken?: string } | null | undefined, unknown?]>;
+}
+
+/** Bucket bawaan proyek (nama dari konfigurasi aplikasi; di emulator `{proyek}.appspot.com`). */
+export function bucketBawaan(): BucketStorage {
+  return getStorage().bucket();
+}
+
+/**
+ * Hapus SEMUA berkas berawalan `awalan` (harus berbentuk `foto|materi|soal/{id}/`). Daftar-hapus-ulang sampai kosong, jadi
+ * tidak bergantung pada token halaman; berkas yang sudah hilang dilewati. Mengembalikan jumlah berkas yang dihapus.
+ */
+export async function hapusStoragePrefix(bucket: BucketStorage, awalan: string): Promise<number> {
+  wajibAwalanSah(awalan);
+  let terhapus = 0;
+  for (let putaran = 0; putaran < HALAMAN_MAKS; putaran++) {
+    const [berkas] = await bucket.getFiles({ prefix: awalan, maxResults: HALAMAN_STORAGE, autoPaginate: false });
+    if (berkas.length === 0) return terhapus;
+    await jalankanParalel(berkas, PARALEL, (b) => b.delete({ ignoreNotFound: true }));
+    terhapus += berkas.length;
+  }
+  throw new Error(`Penghapusan berkas ${awalan} tidak selesai.`);
+}
+
+/** Hitung berkas berawalan `awalan` (berhalaman). */
+export async function hitungBerkasStorage(bucket: BucketStorage, awalan: string): Promise<number> {
+  wajibAwalanSah(awalan);
+  let jumlah = 0;
+  let token: string | undefined;
+  for (let putaran = 0; putaran < HALAMAN_MAKS; putaran++) {
+    const opsi: OpsiDaftarBerkas = { prefix: awalan, maxResults: HALAMAN_HITUNG_STORAGE, autoPaginate: false };
+    if (token !== undefined) opsi.pageToken = token;
+    const [berkas, berikut] = await bucket.getFiles(opsi);
+    jumlah += berkas.length;
+    token = berikut?.pageToken;
+    if (token === undefined || token === "") return jumlah;
+  }
+  throw new Error(`Penghitungan berkas ${awalan} tidak selesai.`);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Firestore
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Hapus seluruh subpohon dokumen (subkoleksi bertingkat, termasuk dokumen yang induknya sudah tidak ada) lalu dokumen itu
+ * sendiri, DENGAN URUTAN ITU. Bila ada anak yang gagal, galat dilempar dan dokumen tetap ada sehingga bisa dilanjutkan.
+ */
+export async function hapusPohon(db: Firestore, ref: DocumentReference<DocumentData>): Promise<void> {
+  for (const koleksi of await ref.listCollections()) {
+    await db.recursiveDelete(koleksi);
+  }
+  await ref.delete();
+}
+
+/**
+ * Hapus dokumen `keanggotaan` ber-`programId` ini (invarian 2.3: hanya yang menunjuk program ini). Tiap halaman satu
+ * transaksi yang membaca query-nya sekaligus, jadi dokumen yang dalam sela itu dialihkan ke program lain tidak terhapus.
+ * Mengembalikan uid yang dihapus.
+ */
+export async function hapusKeanggotaanProgram(db: Firestore, programId: string): Promise<string[]> {
+  const uid: string[] = [];
+  for (let halaman = 0; halaman < HALAMAN_MAKS; halaman++) {
+    const terhapus = await bungkusTransaksi(() =>
+      db.runTransaction(async (tx) => {
+        const snap = await tx.get(db.collection(KOLEKSI.keanggotaan).where("programId", "==", programId).limit(HALAMAN_TULIS));
+        for (const d of snap.docs) tx.delete(d.ref);
+        return snap.docs.map((d) => d.id);
+      }),
+    );
+    if (terhapus.length === 0) return uid;
+    uid.push(...terhapus);
+  }
+  throw new Error("Penghapusan keanggotaan program tidak selesai.");
+}
+
+/**
+ * Periksa `hapusUjianIds` TANPA mengubah apa pun: tiap id harus tryout yang merujuk program ini (`ujian.programId`).
+ * Id yang tidak ada ditolak, kecuali `izinkanHilang` (melanjutkan kaskade yang terputus: tryout yang sudah terhapus pada
+ * putaran sebelumnya tidak boleh menggagalkan putaran berikutnya).
+ */
+export async function periksaUjianTerkait(
+  db: Firestore,
+  programId: string,
+  hapusUjianIds: readonly string[],
+  opsi: { izinkanHilang: boolean },
+): Promise<void> {
+  if (hapusUjianIds.length === 0) return;
+  for (const id of hapusUjianIds) {
+    if (!idDokumenAman(id)) throw new HttpsError("invalid-argument", "Parameter hapusUjianIds tidak valid.");
+  }
+  const snaps = await db.getAll(...hapusUjianIds.map((id) => db.collection(KOLEKSI.ujian).doc(id)));
+  for (const s of snaps) {
+    const terkait = s.exists && s.get("programId") === programId;
+    const sudahHilang = !s.exists && opsi.izinkanHilang;
+    if (!terkait && !sudahHilang) throw new HttpsError("invalid-argument", GALAT_TRYOUT_ASING);
+  }
+}
+
+/**
+ * Hapus satu tryout beserta isinya: `sesi` dan `pengerjaan` peserta, gambar `soal/{ujianId}/`, lalu `soal`, `stimulus`, dan
+ * dokumen `ujian` sendiri (paling akhir).
+ */
+export async function hapusUjianLengkap(db: Firestore, bucket: BucketStorage, ujianId: string): Promise<void> {
+  const sesi = await db.collection("sesi").where("ujianId", "==", ujianId).get();
+  await jalankanParalel(sesi.docs, PARALEL, (d) => hapusPohon(db, d.ref));
+  await hapusStoragePrefix(bucket, awalanStorageUjian(ujianId));
+  await hapusPohon(db, db.collection(KOLEKSI.ujian).doc(ujianId));
+}
+
+export interface HasilUjian {
+  dilepas: string[];
+  dihapus: string[];
+}
+
+/**
+ * Tryout yang merujuk program (kontrak 8.4): yang id-nya ada di `hapusUjianIds` dihapus beserta isinya, sisanya dilepas
+ * (`ujian.programId` menjadi null, sama dengan bentuk yang ditulis layar pengaturan tryout). Ulangi sampai tidak ada lagi
+ * tryout yang merujuk program. Id yang tidak merujuk program ini dilewati (pemeriksaan ada di `periksaUjianTerkait`).
+ */
+export async function lepasAtauHapusUjian(
+  db: Firestore,
+  bucket: BucketStorage,
+  programId: string,
+  hapusUjianIds: readonly string[],
+): Promise<HasilUjian> {
+  const dilepas: string[] = [];
+  const dihapus: string[] = [];
+  for (let halaman = 0; halaman < HALAMAN_MAKS; halaman++) {
+    const snap = await db.collection(KOLEKSI.ujian).where("programId", "==", programId).limit(HALAMAN_TULIS).get();
+    if (snap.empty) break;
+    const rencana = rencanakanUjian(
+      snap.docs.map((d) => d.id),
+      hapusUjianIds,
+    );
+    for (const kelompok of potong(rencana.lepas, HALAMAN_TULIS)) {
+      const batch = db.batch();
+      for (const id of kelompok) {
+        batch.update(db.collection(KOLEKSI.ujian).doc(id), { programId: null, diperbarui: FieldValue.serverTimestamp() });
+      }
+      await batch.commit();
+    }
+    for (const id of rencana.hapus) await hapusUjianLengkap(db, bucket, id);
+    dilepas.push(...rencana.lepas);
+    dihapus.push(...rencana.hapus);
+  }
+  return { dilepas: dilepas.sort(), dihapus: dihapus.sort() };
+}
+
+export interface HasilBankSoal {
+  dihapus: number;
+  dilepas: number;
+}
+
+/**
+ * Butir `bank_soal` ber-`programId` ini (kontrak 8.4): hapus yang `draf` atau `perlu_revisi`, lepaskan sisanya
+ * (`programId` null). Tiap halaman satu transaksi; butir yang diproses tidak lagi cocok dengan query sehingga putaran berhenti.
+ * Entri `dipakaiDi` pada butir yang dipertahankan dibiarkan apa adanya, juga bila tryout-nya ikut dihapus (hanya petunjuk
+ * tampilan; keadaan "sudah disalin" ditentukan dari dokumen target, kontrak 8.8).
+ */
+export async function urusBankSoalProgram(db: Firestore, programId: string): Promise<HasilBankSoal> {
+  let dihapus = 0;
+  let dilepas = 0;
+  for (let halaman = 0; halaman < HALAMAN_MAKS; halaman++) {
+    const hasil = await bungkusTransaksi(() =>
+      db.runTransaction(async (tx) => {
+        const snap = await tx.get(db.collection(KOLEKSI.bankSoal).where("programId", "==", programId).limit(HALAMAN_TULIS));
+        let hapus = 0;
+        let lepas = 0;
+        for (const d of snap.docs) {
+          if (nasibButirBank(d.data()) === "hapus") {
+            tx.delete(d.ref);
+            hapus += 1;
+          } else {
+            tx.update(d.ref, { programId: null, diperbarui: FieldValue.serverTimestamp() });
+            lepas += 1;
+          }
+        }
+        return { jumlah: snap.size, hapus, lepas };
+      }),
+    );
+    if (hasil.jumlah === 0) return { dihapus, dilepas };
+    dihapus += hasil.hapus;
+    dilepas += hasil.lepas;
+  }
+  throw new Error("Pengurusan bank soal program tidak selesai.");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pratinjau
+// ---------------------------------------------------------------------------------------------
+
+async function jumlahSoalUjian(db: Firestore, ujianId: string, data: DocumentData): Promise<number> {
+  const dariPeta = jumlahSoalDariPeta(data.jumlahSoal);
+  if (dariPeta !== null) return dariPeta;
+  const hitung = await db.collection(KOLEKSI.ujian).doc(ujianId).collection("soal").count().get();
+  return hitung.data().count;
+}
+
+/**
+ * Pratinjau penghapusan (hanya baca, kontrak 8.3 dan 8.12): hitungan yang akan terhapus, tryout yang merujuk program, dan
+ * jumlah butir bank soal berkaitan. `foto` = jumlah berkas Storage `foto/{pid}/`.
+ */
+export async function pratinjauKaskade(
+  db: Firestore,
+  bucket: BucketStorage,
+  programId: string,
+): Promise<KeluaranProgramPratinjauHapus> {
+  const ref = db.collection(KOLEKSI.program).doc(programId);
+  const [pendaftar, keanggotaan, materi, absen, bank, ujian, foto] = await Promise.all([
+    ref.collection(KOLEKSI.pendaftar).count().get(),
+    db.collection(KOLEKSI.keanggotaan).where("programId", "==", programId).count().get(),
+    ref.collection(KOLEKSI.materi).count().get(),
+    ref.collection(KOLEKSI.absen).count().get(),
+    db.collection(KOLEKSI.bankSoal).where("programId", "==", programId).count().get(),
+    db.collection(KOLEKSI.ujian).where("programId", "==", programId).limit(TRYOUT_PRATINJAU_MAKS).get(),
+    hitungBerkasStorage(bucket, awalanStorageProgram(programId)[0]),
+  ]);
+  const tryout = await Promise.all(
+    ujian.docs.map(async (d) => ({
+      ujianId: d.id,
+      judul: typeof d.get("judul") === "string" ? (d.get("judul") as string).slice(0, 200) : "",
+      jumlahSoal: await jumlahSoalUjian(db, d.id, d.data()),
+    })),
+  );
+  tryout.sort((a, b) => a.judul.localeCompare(b.judul, "id") || (a.ujianId < b.ujianId ? -1 : a.ujianId > b.ujianId ? 1 : 0));
+  return {
+    hitungan: {
+      pendaftar: pendaftar.data().count,
+      keanggotaan: keanggotaan.data().count,
+      foto,
+      materi: materi.data().count,
+      absen: absen.data().count,
+    },
+    tryout,
+    jumlahBankSoal: bank.data().count,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Penghapusan program
+// ---------------------------------------------------------------------------------------------
+
+export interface MasukanHapusLengkap {
+  programId: string;
+  konfirmasi: string;
+  hapusUjianIds: readonly string[];
+  /** Uid admin pemanggil (dicatat di `diperbaruiOleh` saat program ditandai `dihapus`). */
+  olehUid: string;
+}
+
+/**
+ * Tandai program `dihapus` (idempoten) di dalam transaksi yang memeriksa ulang konfirmasi dan kelayakan terhadap keadaan
+ * terbaru. Program yang sudah `dihapus` tidak ditulis ulang.
+ */
+async function tandaiDihapus(db: Firestore, ref: DocumentReference<DocumentData>, m: MasukanHapusLengkap): Promise<void> {
+  await bungkusTransaksi(() =>
+    db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
+      const data = snap.data() ?? {};
+      periksaProgramHapus(data, m.konfirmasi);
+      if (data.status !== "dihapus") {
+        tx.update(ref, { status: "dihapus", diperbarui: FieldValue.serverTimestamp(), diperbaruiOleh: m.olehUid });
+      }
+    }),
+  );
+}
+
+/**
+ * Hapus program beserta isinya (kontrak 8.4), berurutan:
+ * (0) periksa konfirmasi, kelayakan, dan `hapusUjianIds` TANPA mengubah apa pun;
+ * (1) tandai `dihapus`; (2) Storage `foto/{pid}/` dan `materi/{pid}/`; (3) `keanggotaan` ber-`programId` ini;
+ * (4) tryout: yang di `hapusUjianIds` dihapus, sisanya dilepas; (5) `bank_soal`: draf dan perlu_revisi dihapus, sisanya dilepas;
+ * (6) seluruh subpohon dokumen program, lalu dokumen program (rahasia dan coba di bawah pertemuan ikut).
+ * Program yang tidak ada: `not-found` ("Program tidak ditemukan."): dokumen program dihapus paling akhir, jadi bila sudah tidak
+ * ada maka seluruh isinya sudah terhapus. Tidak menghapus akun Auth.
+ */
+export async function hapusProgramLengkap(
+  db: Firestore,
+  bucket: BucketStorage,
+  m: MasukanHapusLengkap,
+): Promise<KeluaranHapusProgram> {
+  const { ref, data } = await muatProgram(db, m.programId);
+  periksaProgramHapus(data, m.konfirmasi);
+  await periksaUjianTerkait(db, m.programId, m.hapusUjianIds, { izinkanHilang: data.status === "dihapus" });
+
+  await tandaiDihapus(db, ref, m);
+
+  for (const awalan of awalanStorageProgram(m.programId)) await hapusStoragePrefix(bucket, awalan);
+  const anggota = await hapusKeanggotaanProgram(db, m.programId);
+  const { dilepas } = await lepasAtauHapusUjian(db, bucket, m.programId, m.hapusUjianIds);
+  await urusBankSoalProgram(db, m.programId);
+  await hapusPohon(db, ref);
+
+  return { dihapus: true, dilepas, anggota: anggota.sort() };
+}
