@@ -1,5 +1,5 @@
 /**
- * Skema dan kontrak mesin Program Bimbel (kontrak versi 1.1, docs/program-bimbel.md).
+ * Skema dan kontrak mesin Program Bimbel (kontrak versi 1.2, docs/program-bimbel.md).
  *
  * Modul ini MURNI: tanpa Firebase, tanpa jam global, tanpa efek samping. Semua nama koleksi, nama callable,
  * aksi, enum, batas, pola, registri, dan pembantu validasi ada di sini. `apps/portal/lib/data/bimbel/kontrak.dart`
