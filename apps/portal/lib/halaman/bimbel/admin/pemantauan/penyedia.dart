@@ -1,0 +1,53 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../data/bimbel/providers_bimbel.dart';
+import '../../../../util/unduh.dart';
+import '../../../../widget/umum.dart';
+
+// Penyedia kecil untuk langkah Pemantauan dan Peringkat: pengunduh berkas dan pembuat id koreksi (keduanya diganti di tes),
+// dan detak menit untuk status pertemuan.
+
+/// Mengunduh satu berkas teks. Di luar web tidak didukung (melempar [UnsupportedError]).
+typedef Pengunduh = Future<void> Function(String namaBerkas, String isi, {String mime});
+
+final pengunduhProvider = Provider<Pengunduh>((ref) => unduhTeks);
+
+/// Pembuat id koreksi baru. Id harus unik dan lolos pola id dokumen aman (`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`).
+final pembuatIdKoreksiProvider = Provider<String Function()>((ref) => _idAcak);
+
+final math.Random _acak = math.Random.secure();
+
+String _idAcak() {
+  final waktu = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
+  final acak = [for (var i = 0; i < 3; i++) _acak.nextInt(1 << 30).toRadixString(36)].join();
+  return 'kor-$waktu-$acak';
+}
+
+/// Berganti tiap menit menurut jam server; layar yang memantau status pertemuan memakainya supaya tidak dibangun ulang
+/// tiap detik. Nilai waktunya sendiri dibaca dari `jamServerProvider`.
+final menitServerProvider = Provider.autoDispose<int>((ref) {
+  final jam = ref.read(jamServerProvider);
+  return ref.watch(detakDetikProvider.select((a) => (a.value ?? jam.sekarang()).millisecondsSinceEpoch ~/ 60000));
+});
+
+/// Nama berkas aman dari judul program: huruf dan angka, selain itu tanda hubung.
+String namaBerkasAman(String judul) {
+  final aman = judul.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+  return aman.isEmpty ? 'program' : aman;
+}
+
+/// Unduh CSV lewat [pengunduhProvider]. Mengembalikan true bila berhasil; bila gagal (mis. bukan web) menampilkan pesan.
+Future<bool> unduhCsv(BuildContext context, WidgetRef ref, String namaBerkas, String isi) async {
+  try {
+    await ref.read(pengunduhProvider)(namaBerkas, isi, mime: 'text/csv');
+    return true;
+  } on UnsupportedError {
+    if (context.mounted) tampilkanPesan(context, 'Unduh berkas hanya tersedia di versi web.', galat: true);
+  } catch (_) {
+    if (context.mounted) tampilkanPesan(context, 'Berkas belum bisa diunduh. Coba lagi.', galat: true);
+  }
+  return false;
+}

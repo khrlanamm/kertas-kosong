@@ -1,0 +1,505 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_kelas.dart';
+import 'package:portal/data/bimbel/model_presensi.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_pemantauan.dart';
+import 'package:portal/halaman/bimbel/admin/pemantauan/baris_pertemuan.dart';
+import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/rute_bimbel/rute_path.dart';
+
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import 'bantu_langkah.dart';
+
+// Tes langkah Pemantauan: hitungan kesiapan, tabel kehadiran (memuat malas, saring, CSV), reset kunci percobaan, keadaan
+// memuat dan galat, dan tampilan pada empat ukuran layar dan dua skala teks.
+
+/// 1 Maret 2027 12.00 WIB.
+final DateTime _sekarang = DateTime.utc(2027, 3, 1, 5);
+const String _pid = idProgramContoh;
+
+Pertemuan _pt(
+  String kelas,
+  String mapel,
+  int fase, {
+  bool jadwal = true,
+  bool dibuka = false,
+  DateTime? absenSampai,
+  int bukaKe = 0,
+  String rekaman = '',
+}) {
+  final mulai = _sekarang.add(Duration(days: (fase - 1) * 14, hours: kelas == 'A' ? -1 : 2));
+  return Pertemuan.dariMap('${kelas}_${mapel}_$fase', {
+    'kelas': kelas,
+    'mapel': mapel,
+    'fase': fase,
+    'judul': '',
+    if (jadwal) 'mulai': ts(mulai),
+    if (jadwal) 'selesai': ts(mulai.add(const Duration(hours: 2))),
+    'linkRekaman': rekaman,
+    'absenDibuka': dibuka,
+    if (absenSampai != null) 'absenSampai': ts(absenSampai),
+    'bukaKe': bukaKe,
+  });
+}
+
+Absen _absen(String pertemuanId, String uid, {bool lintas = false, bool manual = false, int bonus = 0, int menit = 0}) => Absen.dariMap('${pertemuanId}_$uid', {
+  'uid': uid,
+  'programId': _pid,
+  'pertemuanId': pertemuanId,
+  'kelasAsal': lintas ? 'B' : 'A',
+  'kelasPertemuan': 'A',
+  'lintasKelas': lintas,
+  'waktu': ts(_sekarang.add(Duration(minutes: menit))),
+  'poinDasar': 10,
+  'poinBonus': bonus,
+  if (manual) 'manual': true,
+});
+
+Skor _skor(String uid, String nama, int poin) => Skor.dariMap(uid, {'nama': nama, 'kelas': 'A', 'poin': poin, 'hadir': 1});
+
+/// Enam pertemuan (kelas A dan B, mapel pu dan ppu, fase 1 dan 2) dengan keadaan berbeda-beda.
+List<Pertemuan> _daftar() => [
+  _pt('A', 'pu', 1, bukaKe: 1, rekaman: 'https://youtu.be/abcdefghijk'),
+  _pt('A', 'ppu', 1, dibuka: true, absenSampai: _sekarang.add(const Duration(hours: 1)), bukaKe: 1),
+  _pt('B', 'pu', 1, bukaKe: 2),
+  _pt('B', 'ppu', 1, jadwal: false),
+  _pt('A', 'pu', 2),
+  _pt('B', 'pu', 2, jadwal: false),
+];
+
+FakeRepoBimbel _repo({List<Pertemuan>? pertemuan, List<Meet>? meet, bool isiAbsen = true}) {
+  final r = FakeRepoBimbel()
+    ..isiProgram(_pid, programContoh())
+    ..isiPertemuan(_pid, pertemuan ?? _daftar())
+    ..isiMeet(_pid, meet ?? [Meet.dariMap('A_pu_1', {'tautan': 'https://meet.google.com/abc-defg-hij'}), Meet.dariMap('A_ppu_1', {'tautan': 'https://meet.google.com/xyz-defg-hij'}), Meet.dariMap('B_pu_1', {'tautan': ''})]);
+  if (isiAbsen) {
+    r
+      ..isiAbsenPertemuan(_pid, 'A_pu_1', [_absen('A_pu_1', 'u1', menit: 1), _absen('A_pu_1', 'u2', lintas: true, menit: 2), _absen('A_pu_1', 'u3', manual: true, menit: 3)])
+      ..isiAbsenPertemuan(_pid, 'A_ppu_1', [_absen('A_ppu_1', 'u1')])
+      ..isiAbsenPertemuan(_pid, 'B_pu_1', const [])
+      ..isiAbsenPertemuan(_pid, 'B_ppu_1', const [])
+      ..isiAbsenPertemuan(_pid, 'A_pu_2', const [])
+      ..isiAbsenPertemuan(_pid, 'B_pu_2', const []);
+  }
+  return r;
+}
+
+class _Unduhan {
+  final List<({String nama, String isi, String mime})> berkas = [];
+
+  Future<void> panggil(String nama, String isi, {String mime = 'text/plain'}) async => berkas.add((nama: nama, isi: isi, mime: mime));
+
+  List<String> baris(int i) => berkas[i].isi.split('\n');
+}
+
+Future<GoRouter> _pasang(
+  WidgetTester tester, {
+  required FakeRepoBimbel repo,
+  FakeFungsiBimbel? fungsi,
+  _Unduhan? unduhan,
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1.0,
+  bool tunggu = true,
+}) async {
+  aturLayar(tester, lebar, tinggi);
+  addTearDown(repo.tutup);
+  final router = GoRouter(
+    initialLocation: '/uji',
+    routes: [
+      GoRoute(path: '/uji', builder: (context, state) => const Scaffold(body: LangkahPemantauan(programId: _pid))),
+      GoRoute(path: '/pertemuan/:p/:s/qr', builder: (context, state) => Scaffold(body: Text('Layar QR palsu ${state.pathParameters['s']}'))),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: [
+        ...overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: _sekarang),
+        if (unduhan != null) pengunduhProvider.overrideWithValue(unduhan.panggil),
+      ],
+      child: MaterialApp.router(
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
+      ),
+    ),
+  );
+  if (tunggu) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  return router;
+}
+
+Finder _baris(String id) => find.byKey(ValueKey('baris-$id'));
+Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+
+Future<void> _buka(WidgetTester tester, String id) => ketuk(tester, find.descendant(of: _baris(id), matching: find.byType(ListTile)));
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  group('ringkasan kesiapan', () {
+    testWidgets('menghitung terjadwal, Meet, rekaman, dan absen pernah dibuka', (tester) async {
+      await _pasang(tester, repo: _repo());
+      expect(find.text('Kesiapan operasional'), findsOneWidget);
+      expect(find.text('4 dari 6'), findsOneWidget, reason: 'terjadwal');
+      expect(find.text('2 dari 6'), findsOneWidget, reason: 'Meet terisi (satu dokumen Meet kosong tidak dihitung)');
+      expect(find.text('1 dari 6'), findsOneWidget, reason: 'rekaman');
+      expect(find.text('3 dari 6'), findsOneWidget, reason: 'absen pernah dibuka');
+    });
+
+    testWidgets('galat membaca Meet tidak menghalangi layar: angka Meet tampil "-"', (tester) async {
+      final repo = _repo();
+      repo.gagal(KunciRepo.meet(_pid), GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+      await _pasang(tester, repo: repo);
+      expect(find.text('-'), findsOneWidget);
+      expect(find.text('4 dari 6'), findsOneWidget);
+      expect(find.byType(BarisPertemuan), findsNWidgets(6));
+    });
+  });
+
+  group('tabel kehadiran', () {
+    testWidgets('baris mengikuti urutan dari repo (sudah diurut repo asli); belum ada hitungan dimuat', (tester) async {
+      await _pasang(tester, repo: _repo());
+      final judul = [for (final t in tester.widgetList<ListTile>(find.byType(ListTile))) (t.title as Text).data];
+      expect(judul, [
+        'Kelas A · Penalaran Umum · Fase 1',
+        'Kelas A · Pengetahuan dan Pemahaman Umum · Fase 1',
+        'Kelas B · Penalaran Umum · Fase 1',
+        'Kelas B · Pengetahuan dan Pemahaman Umum · Fase 1',
+        'Kelas A · Penalaran Umum · Fase 2',
+        'Kelas B · Penalaran Umum · Fase 2',
+      ]);
+      expect(find.text('Hitungan belum dimuat'), findsNWidgets(6));
+      expect(find.text('Belum dijadwalkan'), findsNWidgets(4), reason: 'teks jadwal dan label status, dua pertemuan');
+    });
+
+    testWidgets('membuka baris memuat hitungan hanya untuk baris itu', (tester) async {
+      await _pasang(tester, repo: _repo());
+      await _buka(tester, 'A_pu_1');
+      expect(find.text('Hadir 3 · Lintas kelas 1 · Manual 1'), findsOneWidget);
+      expect(find.text('Dicatat manual'), findsOneWidget);
+      expect(find.text('Hitungan belum dimuat'), findsNWidgets(5));
+    });
+
+    testWidgets('Muat hitungan membaca semua pertemuan berurutan dengan kemajuan; yang macet kena batas waktu', (tester) async {
+      // B_pu_1 (urutan ke-3) tidak pernah dijawab: pembacaan berikutnya menunggu, jadi bacaan memang berurutan.
+      final repo = _repo(isiAbsen: false)
+        ..isiAbsenPertemuan(_pid, 'A_pu_1', [_absen('A_pu_1', 'u1')])
+        ..isiAbsenPertemuan(_pid, 'A_ppu_1', [_absen('A_ppu_1', 'u1'), _absen('A_ppu_1', 'u2')])
+        ..isiAbsenPertemuan(_pid, 'B_ppu_1', const [])
+        ..isiAbsenPertemuan(_pid, 'A_pu_2', const [])
+        ..isiAbsenPertemuan(_pid, 'B_pu_2', const []);
+      await _pasang(tester, repo: repo);
+      await ketuk(tester, _tombol('Muat hitungan'));
+      await tester.pump();
+      expect(find.text('Memuat hitungan: 2 dari 6 pertemuan'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Muat hitungan')).onPressed, isNull, reason: 'tombol mati selama proses');
+      expect(find.text('Hadir 1 · Lintas kelas 0 · Manual 0'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 26));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Memuat hitungan:'), findsNothing);
+      expect(find.text('Hitungan gagal dimuat'), findsOneWidget);
+      expect(find.text('Hadir 2 · Lintas kelas 0 · Manual 0'), findsOneWidget);
+      expect(find.text('Hadir 0 · Lintas kelas 0 · Manual 0'), findsNWidgets(3));
+      expect(find.textContaining('Sebagian hitungan belum bisa dimuat'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Muat hitungan')).onPressed, isNotNull);
+    });
+
+    testWidgets('galat membaca satu baris tampil di baris itu dengan Coba lagi', (tester) async {
+      final repo = _repo();
+      repo.gagal(KunciRepo.absenPertemuan(_pid, 'A_pu_1'), GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+      await _pasang(tester, repo: repo);
+      await _buka(tester, 'A_pu_1');
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      repo.isiAbsenPertemuan(_pid, 'A_pu_1', [_absen('A_pu_1', 'u1')]);
+      await ketuk(tester, find.text('Coba lagi'));
+      expect(find.text('Hadir 1 · Lintas kelas 0 · Manual 0'), findsOneWidget);
+    });
+
+    testWidgets('saring menurut fase, kelas, dan mapel', (tester) async {
+      await _pasang(tester, repo: _repo());
+      Future<void> pilih(String kunci, String teks) async {
+        await ketuk(tester, find.byKey(ValueKey(kunci)));
+        await tester.tap(find.text(teks).last);
+        await tester.pumpAndSettle();
+      }
+
+      await pilih('saring-fase-null', 'Fase 2');
+      expect(find.byType(BarisPertemuan), findsNWidgets(2));
+      await pilih('saring-kelas-null', 'Kelas A');
+      expect(find.byType(BarisPertemuan), findsOneWidget);
+      expect(find.text('Kelas A · Penalaran Umum · Fase 2'), findsOneWidget);
+      await pilih('saring-fase-2', 'Semua fase');
+      expect(find.byType(BarisPertemuan), findsNWidgets(3));
+      await pilih('saring-mapel-null', 'Pengetahuan dan Pemahaman Umum');
+      expect(find.byType(BarisPertemuan), findsOneWidget);
+      await pilih('saring-kelas-A', 'Kelas B');
+      expect(find.byType(BarisPertemuan), findsOneWidget);
+      expect(find.text('Kelas B · Pengetahuan dan Pemahaman Umum · Fase 1'), findsOneWidget);
+      await pilih('saring-mapel-ppu', 'Semua mapel');
+      await pilih('saring-fase-null', 'Fase 2');
+      expect(find.byType(BarisPertemuan), findsOneWidget);
+      expect(find.text('Kelas B · Penalaran Umum · Fase 2'), findsOneWidget);
+    });
+
+    testWidgets('saringan tanpa hasil menampilkan keadaan kosong dan mematikan tombol', (tester) async {
+      final repo = _repo(pertemuan: [_pt('A', 'pu', 1), _pt('B', 'ppu', 2)]);
+      await _pasang(tester, repo: repo);
+      await ketuk(tester, find.byKey(const ValueKey('saring-kelas-null')));
+      await tester.tap(find.text('Kelas A').last);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const ValueKey('saring-fase-null')));
+      await tester.tap(find.text('Fase 2').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada pertemuan yang cocok'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Muat hitungan')).onPressed, isNull);
+    });
+
+    testWidgets('pertemuan dengan absen terbuka ditandai dan menaut ke layar QR', (tester) async {
+      final router = await _pasang(tester, repo: _repo());
+      expect(find.text('Absen terbuka'), findsOneWidget, reason: 'tanda di baris yang absennya terbuka');
+      expect(find.text('Absen terbuka sekarang'), findsOneWidget, reason: 'ringkasan');
+      expect(find.byIcon(Icons.qr_code_2), findsOneWidget);
+      await _buka(tester, 'A_pu_1');
+      expect(find.text('Buka layar QR'), findsNothing, reason: 'absen pertemuan lain tidak terbuka');
+      await _buka(tester, 'A_ppu_1');
+      await ketuk(tester, find.text('Buka layar QR'));
+      expect(router.state.uri.path, Rute.qrAbsen(_pid, 'A_ppu_1'));
+      expect(find.text('Layar QR palsu A_ppu_1'), findsOneWidget);
+    });
+
+    testWidgets('absen yang sudah lewat batas dianggap tertutup', (tester) async {
+      final repo = _repo(pertemuan: [_pt('A', 'pu', 1, dibuka: true, absenSampai: _sekarang.subtract(const Duration(minutes: 5)), bukaKe: 1)]);
+      await _pasang(tester, repo: repo);
+      expect(find.text('Absen terbuka'), findsNothing);
+      await _buka(tester, 'A_pu_1');
+      expect(find.text('Buka layar QR'), findsNothing);
+    });
+
+    testWidgets('lebih dari 300 absen: hitungan ditandai terpotong', (tester) async {
+      final banyak = [for (var i = 0; i < 300; i++) _absen('A_pu_1', 'u$i')];
+      final repo = _repo(pertemuan: [_pt('A', 'pu', 1)], isiAbsen: false)..isiAbsenPertemuan(_pid, 'A_pu_1', banyak);
+      await _pasang(tester, repo: repo);
+      await _buka(tester, 'A_pu_1');
+      expect(find.text('300+'), findsOneWidget);
+      expect(find.textContaining('Hanya 300 absen pertama'), findsOneWidget);
+    });
+  });
+
+  group('ekspor CSV', () {
+    testWidgets('CSV pertemuan: satu baris per pertemuan dengan hitungan', (tester) async {
+      final unduh = _Unduhan();
+      await _pasang(tester, repo: _repo(), unduhan: unduh);
+      await ketuk(tester, _tombol('Ekspor CSV pertemuan'));
+      expect(unduh.berkas, hasLength(1));
+      expect(unduh.berkas.single.nama, 'pertemuan-Bimbel-UTBK-Angkatan-Contoh.csv');
+      expect(unduh.berkas.single.mime, 'text/csv');
+      final baris = unduh.baris(0);
+      expect(baris, hasLength(7));
+      expect(baris.first, 'Kelas;Mapel;Fase;Judul;Mulai;Selesai;Status;Absen pernah dibuka;Hadir;Lintas kelas;Manual');
+      expect(baris[1], startsWith('A;Penalaran Umum;1;;'));
+      expect(baris[1], endsWith(';Ya;3;1;1'));
+      expect(baris[2], contains(';Absen terbuka;Ya;1;0;0'));
+      expect(baris[3], endsWith(';Ya;0;0;0'));
+      expect(baris[4], contains(';Belum dijadwalkan;Tidak;0;0;0'));
+    });
+
+    testWidgets('CSV pertemuan mengikuti saringan dan memuat yang belum terbaca lebih dulu', (tester) async {
+      final unduh = _Unduhan();
+      await _pasang(tester, repo: _repo(), unduhan: unduh);
+      await ketuk(tester, find.byKey(const ValueKey('saring-fase-null')));
+      await tester.tap(find.text('Fase 2').last);
+      await tester.pumpAndSettle();
+      await ketuk(tester, _tombol('Ekspor CSV pertemuan'));
+      expect(unduh.baris(0), hasLength(3));
+      expect(unduh.baris(0).skip(1).every((b) => b.contains(';2;')), isTrue);
+    });
+
+    testWidgets('Ekspor kehadiran: per peserta per pertemuan dengan nama tampil dan sel berbahaya diberi tanda petik', (tester) async {
+      final unduh = _Unduhan();
+      final repo = _repo()
+        ..isiPeringkat(_pid, [_skor('u1', 'Siti A.', 30), _skor('u2', '=HYPERLINK("x")', 20)]);
+      await _pasang(tester, repo: repo, unduhan: unduh);
+      await ketuk(tester, _tombol('Ekspor kehadiran'));
+      expect(unduh.berkas.single.nama, 'kehadiran-Bimbel-UTBK-Angkatan-Contoh.csv');
+      final baris = unduh.baris(0);
+      expect(baris.first, 'Kelas pertemuan;Mapel;Fase;Nama;Kelas peserta;Lintas kelas;Cara hadir;Waktu hadir;Poin dasar;Bonus');
+      // 3 absen A_pu_1 + 1 absen A_ppu_1.
+      expect(baris, hasLength(5));
+      expect(baris[1], startsWith('A;Penalaran Umum;1;Siti A.;A;Tidak;Kode;'));
+      expect(baris[2], contains(';"\'=HYPERLINK(""x"")";B;Ya;Kode;'));
+      expect(baris[3], contains(';(tanpa nama);A;Tidak;Dicatat panitia;'));
+      expect(baris[4], contains('Pengetahuan dan Pemahaman Umum;1;Siti A.;'));
+      expect(baris.join('\n'), isNot(contains('uid')), reason: 'uid tidak ikut diekspor');
+    });
+
+    testWidgets('Ekspor kehadiran tanpa satu pun absen tidak mengunduh', (tester) async {
+      final unduh = _Unduhan();
+      final repo = _repo(pertemuan: [_pt('A', 'pu', 1)], isiAbsen: false)..isiAbsenPertemuan(_pid, 'A_pu_1', const []);
+      await _pasang(tester, repo: repo, unduhan: unduh);
+      await ketuk(tester, _tombol('Ekspor kehadiran'));
+      expect(unduh.berkas, isEmpty);
+      expect(find.text('Belum ada kehadiran untuk diekspor.'), findsOneWidget);
+    });
+
+    testWidgets('unduh yang tidak didukung menampilkan pesan, bukan crash', (tester) async {
+      // Tanpa override pengunduh: di tes (bukan web) fungsi asli melempar UnsupportedError.
+      await _pasang(tester, repo: _repo());
+      await ketuk(tester, _tombol('Ekspor CSV pertemuan'));
+      expect(find.text('Unduh berkas hanya tersedia di versi web.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('reset kunci percobaan', () {
+    testWidgets('tanpa uid: mereset semua peserta setelah konfirmasi', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'direset': 3}, aksi: Kontrak.aksiKelolaPresensiResetCoba);
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await _buka(tester, 'A_pu_1');
+      await ketuk(tester, find.text('Reset kunci percobaan'));
+      expect(find.text('Reset kunci'), findsOneWidget);
+      expect(fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiResetCoba), isEmpty, reason: 'belum dikirim sebelum konfirmasi');
+      await ketuk(tester, find.text('Reset kunci'));
+      final p = fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiResetCoba).single;
+      expect(p.data['programId'], _pid);
+      expect(p.data['pertemuanId'], 'A_pu_1');
+      expect(p.data.containsKey('uid'), isFalse, reason: 'kunci opsional kosong dihilangkan');
+      expect(find.text('3 kunci percobaan direset.'), findsOneWidget);
+    });
+
+    testWidgets('dengan uid peserta: uid dikirim', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'direset': 1}, aksi: Kontrak.aksiKelolaPresensiResetCoba);
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await _buka(tester, 'A_ppu_1');
+      await ketuk(tester, find.text('Reset kunci percobaan'));
+      await isi(tester, find.widgetWithText(TextField, 'ID peserta (boleh kosong)'), '  uid-peserta-2 ');
+      await ketuk(tester, find.text('Reset kunci'));
+      final p = fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiResetCoba).single;
+      expect(p.data['pertemuanId'], 'A_ppu_1');
+      expect(p.data['uid'], 'uid-peserta-2');
+      expect(find.text('1 kunci percobaan direset.'), findsOneWidget);
+    });
+
+    testWidgets('tidak ada yang direset: pesan jelas', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'direset': 0}, aksi: Kontrak.aksiKelolaPresensiResetCoba);
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await _buka(tester, 'A_pu_1');
+      await ketuk(tester, find.text('Reset kunci percobaan'));
+      await ketuk(tester, find.text('Reset kunci'));
+      expect(find.text('Tidak ada kunci percobaan yang perlu direset.'), findsOneWidget);
+    });
+
+    testWidgets('Batal tidak mengirim apa pun', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await _buka(tester, 'A_pu_1');
+      await ketuk(tester, find.text('Reset kunci percobaan'));
+      await ketuk(tester, find.text('Batal'));
+      expect(fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi), isEmpty);
+    });
+
+    testWidgets('galat server ditampilkan dan tombol aktif kembali; tombol mati selama proses', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiResetCoba);
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await _buka(tester, 'A_pu_1');
+      await ketuk(tester, find.text('Reset kunci percobaan'));
+      await tester.tap(find.text('Reset kunci'));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.widget<ButtonStyleButton>(_tombol('Reset kunci percobaan')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Muat hitungan')).onPressed, isNull);
+      tahan.completeError(const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Reset kunci percobaan')).onPressed, isNotNull);
+    });
+  });
+
+  group('keadaan memuat, galat, dan kosong', () {
+    testWidgets('memuat program', (tester) async {
+      final repo = FakeRepoBimbel();
+      await _pasang(tester, repo: repo, tunggu: false);
+      expect(find.text('Memuat pemantauan...'), findsOneWidget);
+    });
+
+    testWidgets('memuat pertemuan', (tester) async {
+      final repo = FakeRepoBimbel()..isiProgram(_pid, programContoh());
+      await _pasang(tester, repo: repo, tunggu: false);
+      expect(find.text('Memuat pertemuan...'), findsOneWidget);
+    });
+
+    testWidgets('galat program dengan Coba lagi yang memuat ulang', (tester) async {
+      final repo = FakeRepoBimbel()..isiPertemuan(_pid, _daftar());
+      repo.gagal(KunciRepo.program(_pid), GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+      await _pasang(tester, repo: repo);
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+    });
+
+    testWidgets('galat pertemuan', (tester) async {
+      final repo = FakeRepoBimbel()..isiProgram(_pid, programContoh());
+      repo.gagal(KunciRepo.pertemuan(_pid), GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      await _pasang(tester, repo: repo);
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+    });
+
+    testWidgets('program tidak ada', (tester) async {
+      final repo = FakeRepoBimbel()
+        ..isiProgram(_pid, null)
+        ..isiPertemuan(_pid, const []);
+      await _pasang(tester, repo: repo);
+      expect(find.text('Program tidak ditemukan'), findsOneWidget);
+    });
+
+    testWidgets('belum ada pertemuan', (tester) async {
+      await _pasang(tester, repo: _repo(pertemuan: const []));
+      expect(find.text('Belum ada pertemuan'), findsOneWidget);
+      expect(find.byType(BarisPertemuan), findsNothing);
+    });
+  });
+
+  for (final (lebar, tinggi) in ukuranLayar) {
+    for (final skala in skalaTeks) {
+      testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
+        final unduh = _Unduhan();
+        final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'direset': 1}, aksi: Kontrak.aksiKelolaPresensiResetCoba);
+        final repo = _repo()..isiPeringkat(_pid, [_skor('u1', 'Siti Aminah Rahmawati Sekali Panjangnya', 30)]);
+        await _pasang(tester, repo: repo, fungsi: fungsi, unduhan: unduh, lebar: lebar, tinggi: tinggi, skala: skala);
+        expect(tester.takeException(), isNull);
+        await ketuk(tester, _tombol('Muat hitungan'));
+        // Biarkan pesan di bawah layar hilang supaya tidak menutupi baris yang diketuk berikutnya.
+        await tester.pump(const Duration(seconds: 8));
+        await tester.pumpAndSettle();
+        await _buka(tester, 'A_pu_1');
+        await _buka(tester, 'A_ppu_1');
+        expect(find.text('Buka layar QR'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await ketuk(tester, find.text('Reset kunci percobaan').first);
+        expect(tester.takeException(), isNull);
+        await ketuk(tester, find.text('Batal'));
+        await ketuk(tester, _tombol('Ekspor kehadiran'));
+        expect(unduh.berkas, isNotEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('sasaran sentuh tombol aksi minimal 48 dp', (tester) async {
+    await _pasang(tester, repo: _repo());
+    for (final teks in ['Muat hitungan', 'Ekspor CSV pertemuan', 'Ekspor kehadiran']) {
+      final ukuran = tester.getSize(_tombol(teks));
+      expect(ukuran.height, greaterThanOrEqualTo(48), reason: teks);
+    }
+  });
+}

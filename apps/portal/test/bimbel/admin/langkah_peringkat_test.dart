@@ -1,0 +1,540 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_presensi.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
+import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart';
+import 'package:portal/halaman/bimbel/admin/peringkat/baris_peringkat.dart';
+import 'package:portal/halaman/bimbel/admin/peringkat/susunan_peringkat.dart';
+import 'package:portal/data/bimbel/model_program.dart' show TampilNama;
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import 'bantu_langkah.dart';
+
+// Tes langkah Peringkat: papan (urut, seri, pencarian, kelas), koreksi poin (payload, id idempoten, galat), hitung ulang
+// berhalaman, catatan nama tampil, CSV, keadaan memuat dan galat, dan tampilan pada empat ukuran dan dua skala teks.
+
+const String _pid = idProgramContoh;
+final DateTime _sekarang = DateTime.utc(2027, 3, 1, 5);
+
+Skor _skor(String uid, String nama, int poin, {int hadir = 1, String kelas = 'A', int lintas = 0, int bonus = 0, int abstrak = 0, int koreksi = 0}) =>
+    Skor.dariMap(uid, {'nama': nama, 'kelas': kelas, 'poin': poin, 'hadir': hadir, 'lintas': lintas, 'bonus': bonus, 'abstrak': abstrak, 'koreksi': koreksi});
+
+/// Papan contoh: Budi dan Citra seri di peringkat 2 (Citra lebih sering hadir, jadi tampil lebih dulu), Dewi di peringkat 4.
+List<Skor> _papan() => [
+  _skor('u-dewi', 'Dewi K.', 10, hadir: 1, kelas: 'B'),
+  _skor('u-budi', 'Budi S.', 40, hadir: 3, lintas: 1, bonus: 5, koreksi: -5),
+  _skor('u-ani', 'Ani P.', 55, hadir: 4, abstrak: 5),
+  _skor('u-citra', 'Citra R.', 40, hadir: 4, kelas: 'B'),
+];
+
+class _Unduhan {
+  final List<({String nama, String isi, String mime})> berkas = [];
+
+  Future<void> panggil(String nama, String isi, {String mime = 'text/plain'}) async => berkas.add((nama: nama, isi: isi, mime: mime));
+}
+
+FakeRepoBimbel _repo({List<Skor>? skor, Map<String, List<Skor>> perKelas = const {}, Map<String, Object?> programTimpa = const {}}) {
+  final r = FakeRepoBimbel()
+    ..isiProgram(_pid, programUbah(timpa: programTimpa))
+    ..isiPeringkat(_pid, skor ?? _papan());
+  for (final e in perKelas.entries) {
+    r.isiPeringkat(_pid, e.value, kelas: e.key);
+  }
+  return r;
+}
+
+/// Pembuat id berurutan supaya tes bisa membedakan id baru dari id yang dipakai ulang.
+String Function() _idBerurutan() {
+  var n = 0;
+  return () => 'id-tes-${++n}';
+}
+
+Future<void> _pasang(
+  WidgetTester tester, {
+  required FakeRepoBimbel repo,
+  FakeFungsiBimbel? fungsi,
+  _Unduhan? unduhan,
+  String Function()? pembuatId,
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1.0,
+  bool tunggu = true,
+}) async {
+  aturLayar(tester, lebar, tinggi);
+  addTearDown(repo.tutup);
+  final router = GoRouter(
+    initialLocation: '/uji',
+    routes: [GoRoute(path: '/uji', builder: (context, state) => const Scaffold(body: LangkahPeringkat(programId: _pid)))],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: [
+        ...overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: _sekarang),
+        if (unduhan != null) pengunduhProvider.overrideWithValue(unduhan.panggil),
+        pembuatIdKoreksiProvider.overrideWithValue(pembuatId ?? _idBerurutan()),
+      ],
+      child: MaterialApp.router(
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
+      ),
+    ),
+  );
+  if (tunggu) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+Finder _kolom(String label) => find.widgetWithText(TextField, label);
+
+/// Urutan nama pada baris papan yang tampil.
+List<String> _urutanNama(WidgetTester tester) {
+  final hasil = <String>[];
+  for (final b in tester.widgetList<BarisPeringkat>(find.byType(BarisPeringkat))) {
+    hasil.add(b.baris.skor.nama);
+  }
+  return hasil;
+}
+
+/// Tombol "Koreksi poin" milik baris [uid].
+Finder _koreksiUntuk(String uid) => find.descendant(of: find.byKey(ValueKey('peringkat-$uid')), matching: find.text('Koreksi poin'));
+
+PanggilanFungsi _panggilanKoreksi(FakeFungsiBimbel f, int i) => f.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiKoreksi)[i];
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  group('papan peringkat', () {
+    testWidgets('urut menurut poin, seri berbagi peringkat dan diurut hadir lalu nama', (tester) async {
+      await _pasang(tester, repo: _repo());
+      expect(_urutanNama(tester), ['Ani P.', 'Citra R.', 'Budi S.', 'Dewi K.']);
+      final peringkat = [for (final b in tester.widgetList<BarisPeringkat>(find.byType(BarisPeringkat))) b.baris.peringkat];
+      expect(peringkat, [1, 2, 2, 4]);
+      expect(find.text('Menampilkan 4 dari 4 peserta.'), findsOneWidget);
+    });
+
+    testWidgets('baris memuat nama, kelas, poin, dan rincian', (tester) async {
+      await _pasang(tester, repo: _repo());
+      final budi = find.byKey(const ValueKey('peringkat-u-budi'));
+      for (final teks in ['Budi S.', 'Kelas A', '40 poin', 'Hadir 3', 'Lintas kelas 1', 'Bonus 5', 'Abstrak 0', 'Koreksi -5']) {
+        expect(find.descendant(of: budi, matching: find.text(teks)), findsOneWidget, reason: teks);
+      }
+      final ani = find.byKey(const ValueKey('peringkat-u-ani'));
+      expect(find.descendant(of: ani, matching: find.text('Abstrak 5')), findsOneWidget);
+      expect(find.descendant(of: ani, matching: find.text('Koreksi 0')), findsOneWidget);
+    });
+
+    testWidgets('poin negatif tampil 0 dengan nilai aslinya', (tester) async {
+      await _pasang(tester, repo: _repo(skor: [_skor('u1', 'Eka L.', -3)]));
+      expect(find.text('(asli -3)'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('peringkat-u1')), matching: find.text('0 poin')), findsOneWidget);
+    });
+
+    testWidgets('nama kosong tampil "(tanpa nama)" dan kelas kosong "Tanpa kelas"', (tester) async {
+      await _pasang(tester, repo: _repo(skor: [Skor.dariMap('u1', {'nama': '  ', 'poin': 5})]));
+      expect(find.text('(tanpa nama)'), findsOneWidget);
+      expect(find.text('Kelas Tanpa kelas'), findsOneWidget);
+    });
+
+    testWidgets('pencarian menyaring menurut nama tanpa mengubah nomor peringkat', (tester) async {
+      await _pasang(tester, repo: _repo());
+      await isi(tester, _kolom('Cari nama peserta'), 'dEw');
+      expect(_urutanNama(tester), ['Dewi K.']);
+      expect(tester.widget<BarisPeringkat>(find.byType(BarisPeringkat)).baris.peringkat, 4);
+      expect(find.text('Menampilkan 1 dari 4 peserta.'), findsOneWidget);
+      await isi(tester, _kolom('Cari nama peserta'), 'zzz');
+      expect(find.text('Tidak ada nama yang cocok'), findsOneWidget);
+      await ketuk(tester, find.byTooltip('Hapus pencarian'));
+      expect(find.byType(BarisPeringkat), findsNWidgets(4));
+    });
+
+    testWidgets('memilih kelas membaca papan kelas itu', (tester) async {
+      final repo = _repo(perKelas: {'B': [_skor('u-citra', 'Citra R.', 40, kelas: 'B'), _skor('u-dewi', 'Dewi K.', 10, kelas: 'B')]});
+      await _pasang(tester, repo: repo);
+      await ketuk(tester, find.widgetWithText(ChoiceChip, 'Kelas B'));
+      expect(_urutanNama(tester), ['Citra R.', 'Dewi K.']);
+      expect(tester.widget<BarisPeringkat>(find.byType(BarisPeringkat).first).baris.peringkat, 1);
+      await ketuk(tester, find.widgetWithText(ChoiceChip, 'Semua kelas'));
+      expect(find.byType(BarisPeringkat), findsNWidgets(4));
+    });
+
+    testWidgets('belum ada skor: keadaan kosong', (tester) async {
+      await _pasang(tester, repo: _repo(skor: const []));
+      expect(find.text('Belum ada skor'), findsOneWidget);
+    });
+
+    testWidgets('300 baris: ada catatan batas baca', (tester) async {
+      final banyak = [for (var i = 0; i < 300; i++) _skor('u$i', 'Peserta $i', 300 - i)];
+      await _pasang(tester, repo: _repo(skor: banyak));
+      expect(find.textContaining('Hanya 300 peringkat teratas'), findsOneWidget);
+    });
+  });
+
+  group('koreksi poin', () {
+    testWidgets('mengirim delta, alasan, dan idKoreksi; menampilkan poin hasilnya dan menyegarkan papan', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'poin': 45}, aksi: Kontrak.aksiKelolaPresensiKoreksi);
+      final repo = _repo();
+      await _pasang(tester, repo: repo, fungsi: fungsi);
+      await ketuk(tester, _koreksiUntuk('u-budi'));
+      expect(find.text('Koreksi poin'), findsWidgets);
+      await isi(tester, _kolom('Perubahan poin'), '+5');
+      await isi(tester, _kolom('Alasan'), '  Bonus kegiatan  ');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      final p = _panggilanKoreksi(fungsi, 0);
+      expect(p.data, {'aksi': Kontrak.aksiKelolaPresensiKoreksi, 'programId': _pid, 'uid': 'u-budi', 'delta': 5, 'alasan': 'Bonus kegiatan', 'idKoreksi': 'id-tes-1'});
+      expect(find.text('Koreksi disimpan. Poin Budi S. sekarang 45.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('delta negatif diterima', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'poin': 37}, aksi: Kontrak.aksiKelolaPresensiKoreksi);
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _koreksiUntuk('u-budi'));
+      await isi(tester, _kolom('Perubahan poin'), '-3');
+      await isi(tester, _kolom('Alasan'), 'Salah catat');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(_panggilanKoreksi(fungsi, 0).data['delta'], -3);
+    });
+
+    testWidgets('validasi: delta bukan bilangan bulat, nol, di luar 1000; alasan kurang dari 3 karakter; tidak ada panggilan', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _koreksiUntuk('u-budi'));
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(find.text('Isi bilangan bulat, mis. 5 atau -3.'), findsOneWidget);
+      expect(find.text('Alasan minimal 3 karakter.'), findsOneWidget);
+      await isi(tester, _kolom('Perubahan poin'), '0');
+      expect(find.text('Perubahan poin tidak boleh 0.'), findsOneWidget);
+      await isi(tester, _kolom('Perubahan poin'), '1001');
+      expect(find.text('Perubahan poin paling banyak 1000 (naik atau turun).'), findsOneWidget);
+      await isi(tester, _kolom('Perubahan poin'), '-1001');
+      expect(find.text('Perubahan poin paling banyak 1000 (naik atau turun).'), findsOneWidget);
+      await isi(tester, _kolom('Perubahan poin'), '5-');
+      expect(find.text('Isi bilangan bulat, mis. 5 atau -3.'), findsOneWidget);
+      await isi(tester, _kolom('Alasan'), 'ab');
+      expect(find.text('Alasan minimal 3 karakter.'), findsOneWidget);
+      await isi(tester, _kolom('Alasan'), '   a ');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi), isEmpty);
+      // Batas: 1000 dan -1000 sah.
+      await isi(tester, _kolom('Perubahan poin'), '1000');
+      await isi(tester, _kolom('Alasan'), 'abc');
+      expect(find.text('Perubahan poin paling banyak 1000 (naik atau turun).'), findsNothing);
+      expect(find.text('Alasan minimal 3 karakter.'), findsNothing);
+    });
+
+    testWidgets('alasan dibatasi 200 karakter', (tester) async {
+      await _pasang(tester, repo: _repo());
+      await ketuk(tester, _koreksiUntuk('u-budi'));
+      await isi(tester, _kolom('Alasan'), 'a' * 250);
+      expect(tester.widget<TextField>(_kolom('Alasan')).controller!.text.length, 200);
+    });
+
+    testWidgets('galat server (poin jadi negatif) tampil di dialog; mengulang memakai idKoreksi yang sama', (tester) async {
+      final fungsi = FakeFungsiBimbel()
+        ..aturGalat(
+          Kontrak.callableKelolaPresensi,
+          const GalatBimbel(kode: 'failed-precondition', pesan: 'Koreksi ini membuat poin peserta menjadi negatif.'),
+          aksi: Kontrak.aksiKelolaPresensiKoreksi,
+        );
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _koreksiUntuk('u-dewi'));
+      await isi(tester, _kolom('Perubahan poin'), '-50');
+      await isi(tester, _kolom('Alasan'), 'Pelanggaran');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(find.text('Koreksi ini membuat poin peserta menjadi negatif.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget, reason: 'dialog tetap terbuka supaya bisa diulang');
+      // Ulangi persis sama.
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiKoreksi), hasLength(2));
+      expect(_panggilanKoreksi(fungsi, 0).data['idKoreksi'], 'id-tes-1');
+      expect(_panggilanKoreksi(fungsi, 1).data['idKoreksi'], 'id-tes-1', reason: 'percobaan ulang yang sama memakai id yang sama (idempoten)');
+    });
+
+    testWidgets('isi diubah setelah gagal: id koreksi baru', (tester) async {
+      final fungsi = FakeFungsiBimbel()
+        ..aturGalat(Kontrak.callableKelolaPresensi, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaPresensiKoreksi);
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _koreksiUntuk('u-dewi'));
+      await isi(tester, _kolom('Perubahan poin'), '5');
+      await isi(tester, _kolom('Alasan'), 'Bonus');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      await isi(tester, _kolom('Perubahan poin'), '7');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      await isi(tester, _kolom('Alasan'), 'Bonus lomba');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      final id = [for (var i = 0; i < 3; i++) _panggilanKoreksi(fungsi, i).data['idKoreksi']];
+      expect(id, ['id-tes-1', 'id-tes-2', 'id-tes-3']);
+    });
+
+    testWidgets('koreksi baru pada peserta lain memakai id baru', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'poin': 10}, aksi: Kontrak.aksiKelolaPresensiKoreksi);
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      for (final uid in ['u-dewi', 'u-ani']) {
+        await ketuk(tester, _koreksiUntuk(uid));
+        await isi(tester, _kolom('Perubahan poin'), '5');
+        await isi(tester, _kolom('Alasan'), 'Bonus');
+        await ketuk(tester, find.text('Simpan koreksi'));
+      }
+      expect([for (var i = 0; i < 2; i++) _panggilanKoreksi(fungsi, i).data['idKoreksi']], ['id-tes-1', 'id-tes-2']);
+    });
+
+    testWidgets('server menjawab sudah: pesan koreksi sudah pernah diterapkan', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'poin': 45, 'sudah': true}, aksi: Kontrak.aksiKelolaPresensiKoreksi);
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _koreksiUntuk('u-budi'));
+      await isi(tester, _kolom('Perubahan poin'), '5');
+      await isi(tester, _kolom('Alasan'), 'Bonus');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(find.text('Koreksi ini sudah pernah diterapkan. Poin Budi S. sekarang 45.'), findsOneWidget);
+    });
+
+    testWidgets('tombol dan kolom mati selama proses; Batal mati; tidak bisa ditutup', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiKoreksi);
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _koreksiUntuk('u-budi'));
+      await isi(tester, _kolom('Perubahan poin'), '5');
+      await isi(tester, _kolom('Alasan'), 'Bonus');
+      await tester.tap(find.text('Simpan koreksi'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Menyimpan...'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Menyimpan...')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Batal')).onPressed, isNull);
+      expect(tester.widget<TextField>(_kolom('Alasan')).enabled, isFalse);
+      tahan.complete({'poin': 45});
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('Batal menutup dialog tanpa panggilan', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _koreksiUntuk('u-budi'));
+      await ketuk(tester, find.text('Batal'));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(fungsi.panggilan.where((p) => p.nama == Kontrak.callableKelolaPresensi), isEmpty);
+    });
+  });
+
+  group('hitung ulang peringkat', () {
+    testWidgets('berhalaman: mengulang sampai lanjut null dan menampilkan jumlah {diperiksa, diperbaiki}', (tester) async {
+      var halaman = 0;
+      final fungsi = FakeFungsiBimbel()
+        ..aturDengan(Kontrak.callableHitungUlangSkor, (data) {
+          halaman++;
+          return switch (halaman) {
+            1 => {'diperiksa': 40, 'diperbaiki': 2, 'lanjut': 'uid-040'},
+            2 => {'diperiksa': 40, 'diperbaiki': 0, 'lanjut': 'uid-080'},
+            _ => {'diperiksa': 7, 'diperbaiki': 1, 'lanjut': null},
+          };
+        });
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _tombol('Hitung ulang peringkat'));
+      expect(find.text('Hitung ulang peringkat?'), findsOneWidget);
+      expect(fungsi.panggilanUntuk(Kontrak.callableHitungUlangSkor), isEmpty, reason: 'menunggu konfirmasi');
+      await ketuk(tester, find.text('Hitung ulang'));
+      final p = fungsi.panggilanUntuk(Kontrak.callableHitungUlangSkor);
+      expect(p, hasLength(3));
+      expect(p[0].data, {'programId': _pid});
+      expect(p[1].data, {'programId': _pid, 'setelahUid': 'uid-040'});
+      expect(p[2].data, {'programId': _pid, 'setelahUid': 'uid-080'});
+      expect(find.text('Hasil hitung ulang: 87 peserta diperiksa, 3 diperbaiki.'), findsOneWidget);
+      expect(find.text('Selesai: 87 peserta diperiksa, 3 diperbaiki.'), findsOneWidget);
+    });
+
+    testWidgets('kemajuan per halaman tampil dan tombol mati selama berjalan', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableHitungUlangSkor);
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _tombol('Hitung ulang peringkat'));
+      await tester.tap(find.text('Hitung ulang'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Menghitung ulang: 0 peserta diperiksa (halaman 0).'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Hitung ulang peringkat')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Segarkan')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Ekspor CSV')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(find.ancestor(of: _koreksiUntuk('u-ani'), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton))).onPressed, isNull);
+      tahan.complete({'diperiksa': 4, 'diperbaiki': 0});
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Menghitung ulang:'), findsNothing);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Hitung ulang peringkat')).onPressed, isNotNull);
+    });
+
+    testWidgets('galat di tengah jalan: pesan server tampil apa adanya dengan jumlah yang sudah diperiksa', (tester) async {
+      var halaman = 0;
+      final fungsi = FakeFungsiBimbel()
+        ..aturDengan(Kontrak.callableHitungUlangSkor, (data) {
+          halaman++;
+          if (halaman == 2) throw const GalatBimbel(kode: 'failed-precondition', pesan: 'Program ini sudah selesai.');
+          return {'diperiksa': 40, 'diperbaiki': 1, 'lanjut': 'uid-040'};
+        });
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _tombol('Hitung ulang peringkat'));
+      await ketuk(tester, find.text('Hitung ulang'));
+      expect(find.textContaining('Perhitungan berhenti setelah 40 peserta diperiksa. Program ini sudah selesai.'), findsOneWidget);
+      expect(find.textContaining('Hasil hitung ulang:'), findsNothing);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Hitung ulang peringkat')).onPressed, isNotNull);
+    });
+
+    testWidgets('Batal pada konfirmasi tidak memanggil server', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _tombol('Hitung ulang peringkat'));
+      await ketuk(tester, find.text('Batal'));
+      expect(fungsi.panggilanUntuk(Kontrak.callableHitungUlangSkor), isEmpty);
+    });
+
+    testWidgets('catatan hitung ulang selalu tampil, dan peringatan khusus bila nama tidak sesuai tampilNama', (tester) async {
+      // Program singkat dengan nama lengkap di skor: perlu hitung ulang.
+      await _pasang(tester, repo: _repo(skor: [_skor('u1', 'Siti Aminah', 10)]));
+      expect(find.textContaining('Setelah mengganti pengaturan nama tampil'), findsOneWidget);
+      expect(find.textContaining('Perlu hitung ulang'), findsOneWidget);
+    });
+
+    testWidgets('tanpa peringatan bila nama sudah sesuai', (tester) async {
+      await _pasang(tester, repo: _repo());
+      expect(find.textContaining('Perlu hitung ulang'), findsNothing);
+    });
+  });
+
+  group('ekspor CSV', () {
+    testWidgets('mengunduh semua baris berurutan dengan poin tampil', (tester) async {
+      final unduh = _Unduhan();
+      final repo = _repo(skor: [..._papan(), _skor('u-x', '=SUM(1)', -2, hadir: 0)]);
+      await _pasang(tester, repo: repo, unduhan: unduh);
+      await ketuk(tester, _tombol('Ekspor CSV'));
+      expect(unduh.berkas.single.nama, 'peringkat-Bimbel-UTBK-Angkatan-Contoh.csv');
+      expect(unduh.berkas.single.mime, 'text/csv');
+      final baris = unduh.berkas.single.isi.split('\n');
+      expect(baris, [
+        'Peringkat;Nama;Kelas;Poin;Hadir;Lintas kelas;Bonus;Abstrak;Koreksi',
+        '1;Ani P.;A;55;4;0;0;5;0',
+        '2;Citra R.;B;40;4;0;0;0;0',
+        '2;Budi S.;A;40;3;1;5;0;-5',
+        '4;Dewi K.;B;10;1;0;0;0;0',
+        "5;'=SUM(1);A;0;0;0;0;0;0",
+      ]);
+    });
+
+    testWidgets('ekspor tidak terpengaruh pencarian', (tester) async {
+      final unduh = _Unduhan();
+      await _pasang(tester, repo: _repo(), unduhan: unduh);
+      await isi(tester, _kolom('Cari nama peserta'), 'Ani');
+      await ketuk(tester, _tombol('Ekspor CSV'));
+      expect(unduh.berkas.single.isi.split('\n'), hasLength(5));
+    });
+  });
+
+  group('keadaan memuat, galat, dan kosong', () {
+    testWidgets('memuat program', (tester) async {
+      await _pasang(tester, repo: FakeRepoBimbel(), tunggu: false);
+      expect(find.text('Memuat peringkat...'), findsOneWidget);
+    });
+
+    testWidgets('memuat skor', (tester) async {
+      final repo = FakeRepoBimbel()..isiProgram(_pid, programUbah());
+      await _pasang(tester, repo: repo, tunggu: false);
+      expect(find.text('Memuat peringkat...'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Ekspor CSV')).onPressed, isNull);
+    });
+
+    testWidgets('galat skor dengan Coba lagi yang memuat ulang', (tester) async {
+      final repo = FakeRepoBimbel()..isiProgram(_pid, programUbah());
+      repo.gagal(KunciRepo.peringkat(_pid), GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+      await _pasang(tester, repo: repo);
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      repo.isiPeringkat(_pid, _papan());
+      await ketuk(tester, find.text('Coba lagi'));
+      expect(find.byType(BarisPeringkat), findsNWidgets(4));
+    });
+
+    testWidgets('galat program', (tester) async {
+      final repo = FakeRepoBimbel();
+      repo.gagal(KunciRepo.program(_pid), GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      await _pasang(tester, repo: repo);
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+    });
+
+    testWidgets('program tidak ada', (tester) async {
+      final repo = FakeRepoBimbel()..isiProgram(_pid, null);
+      await _pasang(tester, repo: repo);
+      expect(find.text('Program tidak ditemukan'), findsOneWidget);
+    });
+
+    testWidgets('Segarkan membaca ulang papan', (tester) async {
+      final repo = _repo();
+      await _pasang(tester, repo: repo);
+      expect(find.byType(BarisPeringkat), findsNWidgets(4));
+      repo.isiPeringkat(_pid, [_skor('u-baru', 'Fajar T.', 99)]);
+      await ketuk(tester, _tombol('Segarkan'));
+      expect(_urutanNama(tester), ['Fajar T.']);
+    });
+  });
+
+  group('susunan murni', () {
+    test('susunPapan: peringkat kompetisi standar dan urutan seri', () {
+      final papan = susunPapan(_papan());
+      expect([for (final b in papan) '${b.peringkat}:${b.skor.uid}'], ['1:u-ani', '2:u-citra', '2:u-budi', '4:u-dewi']);
+    });
+
+    test('namaPerluHitungUlang: mode singkat dan lengkap', () {
+      expect(namaPerluHitungUlang(TampilNama.singkat, [_skor('1', 'Siti A.', 1), _skor('2', 'Budi', 1)]), isFalse);
+      expect(namaPerluHitungUlang(TampilNama.singkat, [_skor('1', 'Siti Aminah', 1)]), isTrue);
+      expect(namaPerluHitungUlang(TampilNama.singkat, [_skor('1', 'Muhammad R.', 1), _skor('2', 'Muhammad Rizky Pratama', 1)]), isTrue);
+      expect(namaPerluHitungUlang(TampilNama.lengkap, [_skor('1', 'Siti Aminah', 1), _skor('2', 'Budi S.', 1)]), isFalse);
+      expect(namaPerluHitungUlang(TampilNama.lengkap, [_skor('1', 'Siti A.', 1), _skor('2', 'Budi S.', 1)]), isTrue);
+      expect(namaPerluHitungUlang(TampilNama.lengkap, [_skor('1', 'Budi', 1)]), isFalse);
+      expect(namaPerluHitungUlang(TampilNama.singkat, const []), isFalse);
+    });
+  });
+
+  for (final (lebar, tinggi) in ukuranLayar) {
+    for (final skala in skalaTeks) {
+      testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
+        final fungsi = FakeFungsiBimbel()
+          ..atur(Kontrak.callableKelolaPresensi, {'poin': 45}, aksi: Kontrak.aksiKelolaPresensiKoreksi)
+          ..atur(Kontrak.callableHitungUlangSkor, {'diperiksa': 4, 'diperbaiki': 1});
+        final panjang = [
+          _skor('u-panjang', 'Wolfeschlegelsteinhausenbergerdorff Muhammad Abdurrahman Panjang Sekali', -7, kelas: 'KelasSangatPanjang', hadir: 12, lintas: 3, bonus: 15, abstrak: 10, koreksi: -1000),
+          ..._papan(),
+        ];
+        await _pasang(tester, repo: _repo(skor: panjang), fungsi: fungsi, lebar: lebar, tinggi: tinggi, skala: skala);
+        expect(tester.takeException(), isNull);
+        await ketuk(tester, _koreksiUntuk('u-panjang'));
+        await isi(tester, _kolom('Perubahan poin'), '0');
+        await ketuk(tester, find.text('Simpan koreksi'));
+        expect(tester.takeException(), isNull);
+        await ketuk(tester, find.text('Batal'));
+        await ketuk(tester, _tombol('Hitung ulang peringkat'));
+        expect(tester.takeException(), isNull);
+        await ketuk(tester, find.text('Hitung ulang'));
+        expect(find.textContaining('Hasil hitung ulang'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('sasaran sentuh tombol dan chip minimal 48 dp', (tester) async {
+    await _pasang(tester, repo: _repo());
+    for (final teks in ['Hitung ulang peringkat', 'Ekspor CSV', 'Segarkan']) {
+      expect(tester.getSize(_tombol(teks)).height, greaterThanOrEqualTo(48), reason: teks);
+    }
+    expect(tester.getSize(_koreksiUntuk('u-ani')).height, greaterThan(0));
+    final tombolKoreksi = find.ancestor(of: _koreksiUntuk('u-ani'), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+    expect(tester.getSize(tombolKoreksi).height, greaterThanOrEqualTo(48));
+  });
+}
