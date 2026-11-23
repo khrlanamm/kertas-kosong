@@ -92,14 +92,25 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
 
   DateTime get _sekarang => ref.read(jamServerProvider).sekarang();
 
-  /// Keadaan absen yang berlaku: dokumen pertemuan, kecuali hasil buka/tutup terbaru belum sampai di stream.
+  /// Hasil buka atau tutup lokal belum tercermin di dokumen pertemuan [p].
+  /// - Buka: belum, selama `bukaKe` dokumen lebih kecil. `bukaKe` yang sama atau lebih besar berarti pembukaan itu sudah
+  ///   terlihat, jadi `absenDibuka == false` di sana berarti sudah ditutup sesudahnya (mis. dari perangkat lain).
+  /// - Tutup: belum, selama `bukaKe` dokumen lebih kecil, atau sama tetapi dokumen masih `absenDibuka`.
+  static bool _lokalBelumTersusul(Pertemuan p, _Lokal l) => p.bukaKe < l.bukaKe || (p.bukaKe == l.bukaKe && !l.terbuka && p.absenDibuka);
+
+  /// Keadaan absen yang berlaku: dokumen pertemuan, kecuali hasil buka/tutup terbaru belum sampai di stream. Begitu
+  /// dokumen menyusul, hasil lokal dibuang: sejak itu dokumen yang benar, termasuk bila ditutup dari perangkat lain.
   ({bool terbuka, int bukaKe}) _keadaan(Pertemuan p, DateTime sekarang) {
     var terbuka = p.absenTerbuka(sekarang);
     var bukaKe = p.bukaKe;
     final l = _lokal;
-    if (l != null && (p.bukaKe < l.bukaKe || (p.bukaKe == l.bukaKe && p.absenDibuka != l.terbuka))) {
-      bukaKe = l.bukaKe;
-      terbuka = l.terbuka && (l.sampai == null || sekarang.isBefore(l.sampai!));
+    if (l != null) {
+      if (_lokalBelumTersusul(p, l)) {
+        bukaKe = l.bukaKe;
+        terbuka = l.terbuka && (l.sampai == null || sekarang.isBefore(l.sampai!));
+      } else {
+        _lokal = null;
+      }
     }
     final k = _kode;
     if (terbuka && k != null && k.bukaKe == bukaKe && k.habis(sekarang.millisecondsSinceEpoch)) terbuka = false;
@@ -139,7 +150,12 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     if (_mengambil) return;
     setState(() => _mengambil = true);
     try {
-      final kode = await ref.read(fungsiBimbelProvider).kodeAbsen(widget.programId, widget.pertemuanId);
+      // Jawaban kodeAbsen membawa jam server: kalibrasi jam dari situ (tanpa panggilan tambahan). Tanpa ini perangkat yang
+      // jamnya meleset atau penyelarasan awal yang gagal membuat QR memakai jendela kode yang salah sampai penyelarasan berikutnya.
+      final kode = await ref.read(jamServerProvider.notifier).ukurDari(
+        () => ref.read(fungsiBimbelProvider).kodeAbsen(widget.programId, widget.pertemuanId),
+        (k) => k.sekarangMs,
+      );
       if (!mounted) return;
       setState(() {
         _kode = kode;
@@ -254,7 +270,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
       } else {
         final akses = ref.watch(aksesFasilitatorProvider((programId: pid, slotId: slotDari(p))));
         if (akses.hasError) {
-          badan = PesanGalat(GalatBimbel.dari(akses.error!).pesan, ulangi: () => ref.invalidate(konteksSayaProvider));
+          badan = PesanGalat(GalatBimbel.dari(akses.error!).pesan, ulangi: _ulangiAkses);
           _diizinkan = false;
         } else if (!akses.hasValue) {
           badan = const _MemuatDiam('Memeriksa akses...');
@@ -289,10 +305,22 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     if (_bersama && _diizinkan) {
       return Scaffold(body: SafeArea(child: badan));
     }
+    // Tombol kembali bawaan selalu ada: rute `qr` bersarang di bawah `/pertemuan/:programId/:id`, jadi tumpukan halaman (juga
+    // saat dibuka langsung lewat tautan atau markah) memuat halaman pertemuan, yang sendiri punya ikon ke beranda.
     return Scaffold(
       appBar: AppBar(title: const Text('Layar QR absen'), actions: const [MenuAkun()]),
       body: badan,
     );
+  }
+
+  /// "Coba lagi" pada galat akses: buka ulang sumber aslinya (keanggotaan, program, slot). Provider turunan seperti
+  /// `konteksSayaProvider` hanya menghitung ulang dari sumber yang masih galat, karena stream Firestore yang sudah berakhir
+  /// dengan galat tidak menyala lagi sebelum di-invalidate.
+  void _ulangiAkses() {
+    final pid = widget.programId;
+    ref.invalidate(keanggotaanSayaProvider);
+    ref.invalidate(programBimbelProvider(pid));
+    ref.invalidate(slotProgramProvider(pid));
   }
 
   Widget _badanUtama(BuildContext context, ProgramBimbel program, Pertemuan p) {

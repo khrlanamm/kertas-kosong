@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show AppLifecycleState, Directionality, SizedBox, Text, TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
@@ -81,6 +82,14 @@ void main() {
       await j.selaraskan(() async => 10000);
       await j.selaraskan(() async => 25000);
       expect(j.selisih, const Duration(seconds: 25));
+    });
+
+    test('terapkanUkuran memakai rumus titik tengah yang sama dan perangkatMs membaca jam mentah', () {
+      final j = JamServer(JamPalsu(7000).baca, selisihAwal: const Duration(seconds: 90));
+      expect(j.perangkatMs, 7000, reason: 'jam perangkat tanpa selisih');
+      j.terapkanUkuran(serverMs: 5000, t0Ms: 1000, t1Ms: 1200);
+      expect(j.selisih, const Duration(milliseconds: 3900));
+      expect(j.sudahSelaras, isTrue);
     });
   });
 
@@ -179,6 +188,165 @@ void main() {
       fungsi.atur(Kontrak.callableWaktuServer, {'sekarangMs': 1000000 + 4000});
       await c.read(jamServerProvider.notifier).selaraskanSekarang();
       expect(c.read(jamServerProvider).selisih, const Duration(seconds: 4));
+      c.dispose();
+    });
+
+    testWidgets('pembaca ref.watch membangun ulang setelah selisih terukur (tidak membeku di jam perangkat)', (tester) async {
+      final jam = JamPalsu(1000000);
+      // Jam laptop mundur dua hari: server dua hari di depan jam perangkat.
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableWaktuServer, {'sekarangMs': 1000000 + const Duration(days: 2).inMilliseconds});
+      var dibangun = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [fungsiBimbelProvider.overrideWithValue(fungsi), jamPerangkatProvider.overrideWithValue(jam.baca)],
+          child: Consumer(
+            builder: (context, ref, _) {
+              dibangun++;
+              return Directionality(textDirection: TextDirection.ltr, child: Text('selisih ${ref.watch(jamServerProvider).selisih.inHours} jam'));
+            },
+          ),
+        ),
+      );
+      expect(find.text('selisih 0 jam'), findsOneWidget, reason: 'bangunan pertama memakai jam perangkat, penyelarasan belum selesai');
+      await tester.pump();
+      expect(find.text('selisih 48 jam'), findsOneWidget, reason: 'pembaca dibangun ulang setelah selisih terukur');
+      expect(dibangun, 2);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('pendengar diberi tahu tiap penyelarasan berhasil, bukan saat gagal', (tester) async {
+      final jam = JamPalsu(1000000);
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableWaktuServer, {'sekarangMs': 1000000});
+      final c = buat(fungsi, jam);
+      var kabar = 0;
+      c.listen(jamServerProvider, (_, _) => kabar++);
+      await tester.pump();
+      expect(kabar, 1);
+      await tester.pump(jedaSelarasJam);
+      expect(kabar, 2);
+      fungsi.aturGalat(Kontrak.callableWaktuServer, const GalatBimbel(kode: 'unavailable', pesan: 'x'));
+      await tester.pump(jedaSelarasJam);
+      expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(3));
+      expect(kabar, 2, reason: 'gagal: selisih tidak berubah, tidak ada kabar');
+      c.dispose();
+    });
+
+    testWidgets('penyelarasan awal yang gagal diulang 5, 15, 30 detik sampai berhasil lalu turun ke 10 menit', (tester) async {
+      final jam = JamPalsu(1000000);
+      final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableWaktuServer, const GalatBimbel(kode: 'unavailable', pesan: 'x'));
+      final c = buat(fungsi, jam);
+      int panggilan() => fungsi.panggilanUntuk(Kontrak.callableWaktuServer).length;
+      final j = c.read(jamServerProvider);
+      await tester.pump();
+      expect(panggilan(), 1);
+      expect(j.sudahSelaras, isFalse);
+
+      await tester.pump(const Duration(seconds: 4));
+      expect(panggilan(), 1, reason: 'jeda pertama 5 detik');
+      await tester.pump(const Duration(seconds: 1));
+      expect(panggilan(), 2);
+      await tester.pump(const Duration(seconds: 14));
+      expect(panggilan(), 2, reason: 'jeda kedua 15 detik');
+      await tester.pump(const Duration(seconds: 1));
+      expect(panggilan(), 3);
+      await tester.pump(const Duration(seconds: 29));
+      expect(panggilan(), 3, reason: 'jeda ketiga 30 detik');
+      await tester.pump(const Duration(seconds: 1));
+      expect(panggilan(), 4);
+      await tester.pump(const Duration(seconds: 30));
+      expect(panggilan(), 5, reason: 'jeda tetap 30 detik selama belum berhasil');
+      expect(j.sudahSelaras, isFalse);
+
+      // Server pulih: begitu berhasil, jadwal turun ke 10 menit.
+      fungsi.atur(Kontrak.callableWaktuServer, {'sekarangMs': 1000000 + 180000});
+      await tester.pump(const Duration(seconds: 30));
+      expect(panggilan(), 6);
+      expect(j.sudahSelaras, isTrue);
+      expect(j.selisih, const Duration(minutes: 3), reason: 'jam yang meleset 3 menit terkoreksi');
+      await tester.pump(const Duration(minutes: 9, seconds: 59));
+      expect(panggilan(), 6);
+      await tester.pump(const Duration(seconds: 1));
+      expect(panggilan(), 7);
+      c.dispose();
+    });
+
+    testWidgets('kembali ke tab menyelaraskan ulang di luar jadwal', (tester) async {
+      final jam = JamPalsu(1000000);
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableWaktuServer, {'sekarangMs': 1000000});
+      final c = buat(fungsi, jam);
+      c.read(jamServerProvider);
+      await tester.pump();
+      expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(1));
+
+      // Selagi tab tersembunyi jam perangkat melompat 4 menit (tidur, sinkron NTP).
+      jam.sekarangMs += 240000;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(1), reason: 'tersembunyi: tidak ada panggilan');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(2));
+      expect(c.read(jamServerProvider).sekarangMs, 1000000, reason: 'selisih -4 menit mengembalikan jam server');
+      c.dispose();
+
+      // Sesudah dibuang tidak lagi mendengarkan siklus hidup.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(2));
+    });
+
+    testWidgets('penyelarasan tidak tumpang tindih: panggilan bersamaan berbagi satu permintaan', (tester) async {
+      final jam = JamPalsu(1000000);
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableWaktuServer);
+      final c = buat(fungsi, jam);
+      c.read(jamServerProvider);
+      final a = c.read(jamServerProvider.notifier).selaraskanSekarang();
+      final b = c.read(jamServerProvider.notifier).selaraskanSekarang();
+      await tester.pump();
+      expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(1));
+      tahan.complete({'sekarangMs': 1000000 + 5000});
+      await a;
+      await b;
+      expect(c.read(jamServerProvider).selisih, const Duration(seconds: 5));
+      expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(1));
+      c.dispose();
+    });
+
+    testWidgets('ukurDari mengkalibrasi dari jawaban callable tanpa panggilan waktuServer tambahan', (tester) async {
+      final jam = JamPalsu(1000);
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableWaktuServer, {'sekarangMs': 1000});
+      final c = buat(fungsi, jam);
+      c.read(jamServerProvider);
+      await tester.pump();
+      expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(1));
+
+      var kabar = 0;
+      c.listen(jamServerProvider, (_, _) => kabar++);
+      jam.antrean.addAll([1000, 1200]); // t0 dan t1 putaran callable: 200 ms
+      final hasil = await c.read(jamServerProvider.notifier).ukurDari(() async => 'jawaban', (_) => 5000);
+      expect(hasil, 'jawaban');
+      expect(c.read(jamServerProvider).selisih, const Duration(milliseconds: 3900)); // 5000 - (1000 + 1200) / 2
+      expect(kabar, 1);
+      expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(1));
+      c.dispose();
+    });
+
+    testWidgets('ukurDari meneruskan galat dan mempertahankan selisih lama; jam server tidak sah diabaikan', (tester) async {
+      final jam = JamPalsu(1000000);
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableWaktuServer, {'sekarangMs': 1000000 + 7000});
+      final c = buat(fungsi, jam);
+      c.read(jamServerProvider);
+      await tester.pump();
+      expect(c.read(jamServerProvider).selisih, const Duration(seconds: 7));
+      final notifier = c.read(jamServerProvider.notifier);
+
+      await expectLater(notifier.ukurDari<int>(() async => throw const GalatBimbel(kode: 'unavailable', pesan: 'x'), (_) => 1), throwsA(isA<GalatBimbel>()));
+      expect(c.read(jamServerProvider).selisih, const Duration(seconds: 7));
+
+      // Jawaban tanpa jam server (parser lunak memberi 0) tidak boleh menggeser jam ke tahun 1970.
+      expect(await notifier.ukurDari(() async => 'kosong', (_) => 0), 'kosong');
+      expect(c.read(jamServerProvider).selisih, const Duration(seconds: 7));
       c.dispose();
     });
   });

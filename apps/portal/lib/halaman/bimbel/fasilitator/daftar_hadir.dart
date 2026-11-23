@@ -50,6 +50,15 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
   /// Kunci kumpulan uid tanpa nama yang sudah pernah memicu pembacaan ulang skor (mencegah putaran tanpa akhir).
   String _kunciNamaDicoba = '';
 
+  /// Uid yang kolom bonusnya sedang berfokus.
+  final Set<String> _fokusBonus = {};
+
+  /// Urutan uid yang sedang tampil, diperbarui tiap bangunan. Selama ada bonus yang sedang diisi, urutan ini ditahan.
+  List<String> _urutanTampil = const [];
+
+  /// Jumlah hadir baru yang ditaruh di bawah karena urutan sedang ditahan.
+  int _tertahan = 0;
+
   KunciPertemuan get _kunci => (programId: widget.program.id, pertemuanId: widget.pertemuan.id);
   int get _bonusMaks => widget.program.poin.bonusMaks;
 
@@ -58,6 +67,40 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     for (final a in daftar)
       if (_teksBonus[a.uid] != null && _teksBonus[a.uid]!.trim() != '${a.poinBonus}') a,
   ];
+
+  void _padaFokusBonus(String uid, bool fokus) {
+    // Tanpa setState: daftar tidak boleh bergeser tepat saat fokus berpindah (mis. ke tombol Hapus hadir). Urutan terbaru
+    // dipakai lagi pada bangunan berikutnya.
+    if (fokus) {
+      _fokusBonus.add(uid);
+    } else {
+      _fokusBonus.remove(uid);
+    }
+  }
+
+  /// Urutan tampil: terbaru di atas. Selama ada bonus yang sedang diisi (berfokus atau belum disimpan), baris yang sudah
+  /// tampil tetap di tempatnya dan yang baru hadir ditaruh di bawah. Tanpa ini tiap peserta yang memindai menyisip di indeks
+  /// 0, mendorong kolom yang sedang diketik keluar dari jangkauan dan menggeser tombol Hapus hadir di bawah jari.
+  List<Absen> _urutkan(List<Absen> daftar) {
+    final terbaruDulu = [...daftar]..sort((a, b) {
+      final c = (b.waktu?.millisecondsSinceEpoch ?? 0).compareTo(a.waktu?.millisecondsSinceEpoch ?? 0);
+      return c != 0 ? c : a.uid.compareTo(b.uid);
+    });
+    final mengedit = _fokusBonus.isNotEmpty || _berubah(daftar).isNotEmpty;
+    if (!mengedit) {
+      _urutanTampil = [for (final a in terbaruDulu) a.uid];
+      _tertahan = 0;
+      return terbaruDulu;
+    }
+    final menurutUid = {for (final a in daftar) a.uid: a};
+    final lama = [for (final uid in _urutanTampil) ?menurutUid[uid]];
+    final sudahAda = {for (final a in lama) a.uid};
+    final baru = [for (final a in terbaruDulu) if (!sudahAda.contains(a.uid)) a];
+    final hasil = [...lama, ...baru];
+    _urutanTampil = [for (final a in hasil) a.uid];
+    _tertahan = baru.length;
+    return hasil;
+  }
 
   Future<void> _simpanBonus(List<Absen> daftar) async {
     final ubahan = _berubah(daftar);
@@ -135,11 +178,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
       data: (daftar) {
         final nama = {for (final s in skor.value ?? const <Skor>[]) s.uid: s.nama};
         _periksaNama(daftar, nama);
-        final urut = [...daftar]..sort((a, b) {
-          final c = (b.waktu?.millisecondsSinceEpoch ?? 0).compareTo(a.waktu?.millisecondsSinceEpoch ?? 0);
-          return c != 0 ? c : a.uid.compareTo(b.uid);
-        });
-        return _isi(context, urut, nama);
+        return _isi(context, _urutkan(daftar), nama);
       },
     );
   }
@@ -217,9 +256,13 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
                   _teksBonus[a.uid] = teks;
                   _galatBonus = null;
                 }),
+                padaFokus: (fokus) => _padaFokusBonus(a.uid, fokus),
                 padaHapus: () => _hapus(a, labelNama(nama[a.uid] ?? '')),
               ),
             ),
+        // Di bawah daftar, bukan di atasnya: catatan ini tidak boleh menggeser baris yang sedang diisi.
+        if (_tertahan > 0)
+          Text('$_tertahan hadir baru ada di baris paling bawah. Urutan ditahan sampai bonus selesai diisi.', style: tema.textTheme.bodySmall),
       ],
     );
   }
@@ -235,6 +278,7 @@ class _BarisHadir extends StatefulWidget {
     required this.sibuk,
     required this.menghapus,
     required this.padaUbah,
+    required this.padaFokus,
     required this.padaHapus,
   });
 
@@ -246,6 +290,9 @@ class _BarisHadir extends StatefulWidget {
   final bool sibuk;
   final bool menghapus;
   final ValueChanged<String> padaUbah;
+
+  /// Kolom bonus baris ini mendapat atau kehilangan fokus.
+  final ValueChanged<bool> padaFokus;
   final VoidCallback padaHapus;
 
   @override
@@ -254,6 +301,15 @@ class _BarisHadir extends StatefulWidget {
 
 class _BarisHadirState extends State<_BarisHadir> {
   late final TextEditingController _pengendali = TextEditingController(text: widget.teksAwal ?? '${widget.absen.poinBonus}');
+  final FocusNode _fokus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _fokus.addListener(_saatFokusBerubah);
+  }
+
+  void _saatFokusBerubah() => widget.padaFokus(_fokus.hasFocus);
 
   @override
   void didUpdateWidget(_BarisHadir lama) {
@@ -266,6 +322,12 @@ class _BarisHadirState extends State<_BarisHadir> {
 
   @override
   void dispose() {
+    final berfokus = _fokus.hasFocus;
+    _fokus
+      ..removeListener(_saatFokusBerubah)
+      ..dispose();
+    // Baris hilang saat berfokus: induk tidak boleh menahan urutan karena kolom yang sudah tidak ada.
+    if (berfokus) widget.padaFokus(false);
     _pengendali.dispose();
     super.dispose();
   }
@@ -305,6 +367,7 @@ class _BarisHadirState extends State<_BarisHadir> {
                     width: 120,
                     child: TextField(
                       controller: _pengendali,
+                      focusNode: _fokus,
                       enabled: !widget.sibuk,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],

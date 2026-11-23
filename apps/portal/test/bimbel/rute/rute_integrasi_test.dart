@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_program.dart';
@@ -300,7 +301,7 @@ void main() {
   group('tujuan asli terpelihara', () {
     const absen = '/absen?p=prog-uji-2027&s=A_pu_1&k=abcdefghijklmnop';
 
-    testWidgets('/absen lewat masuk: kembali persis ke alamat QR', (tester) async {
+    testWidgets('/absen lewat masuk: kembali ke alamat QR, token dikirim, lalu alamat diganti tanpa k', (tester) async {
       final dunia = await _mulai(tester);
       await _ke(tester, absen);
       expect(_jalur(tester), '/masuk');
@@ -308,11 +309,16 @@ void main() {
       dunia.siapkan(_peserta, anggota: anggotaDiterima(PeranProgram.peserta));
       dunia.masuk(_peserta);
       await tester.pumpAndSettle();
-      expect(_lokasi(tester), absen);
+      // Token terbawa lewat gerbang masuk sampai halaman absen. Halaman itu memindahkannya ke memori dan mengganti alamat
+      // tanpa k, supaya token tidak tinggal di bilah alamat dan riwayat peramban (kontrak bagian 9).
+      expect(_lokasi(tester), '/absen?p=prog-uji-2027&s=A_pu_1');
       final halaman = tester.widget<HalamanAbsen>(find.byType(HalamanAbsen));
       expect(halaman.programId, 'prog-uji-2027');
       expect(halaman.pertemuanId, 'A_pu_1');
-      expect(halaman.token, 'abcdefghijklmnop');
+      expect(halaman.token, isNull);
+      final kiriman = dunia.fungsi.panggilanUntuk(Kontrak.callableAbsen);
+      expect(kiriman, hasLength(1), reason: 'dikirim satu kali, dengan token dari alamat QR');
+      expect(kiriman.single.data, {'programId': 'prog-uji-2027', 'pertemuanId': 'A_pu_1', 'token': 'abcdefghijklmnop'});
     });
 
     testWidgets('/absen tanpa token (kode 6 digit) juga terjaga', (tester) async {

@@ -234,11 +234,27 @@ void main() {
       expect(find.textContaining('Kode belum bisa dimuat'), findsNothing);
     });
 
-    testWidgets('wake lock dinyalakan saat terbuka dan dilepas saat ditutup', (tester) async {
+    // Nama lama ("dilepas saat ditutup") menyiratkan pelepasan saat absen ditutup. Yang diuji dan memang dikehendaki:
+    // wake lock menyala selama layar QR terbuka dan dimatikan hanya saat halamannya ditutup (dispose).
+    testWidgets('wake lock dinyalakan saat layar QR dibuka dan dimatikan saat halamannya ditutup', (tester) async {
       final env = _terbuka();
       await env.pasang(tester);
       expect(env.layar.dinyalakan, 1);
       expect(env.layar.dimatikan, 0);
+      await tester.pumpWidget(const SizedBox());
+      expect(env.layar.dimatikan, 1);
+    });
+
+    testWidgets('wake lock tetap menyala saat absen ditutup karena layarnya masih dipakai', (tester) async {
+      final env = _terbuka();
+      env.fungsi.atur(Kontrak.callableKelolaPresensi, {'ditutup': true}, aksi: Kontrak.aksiKelolaPresensiTutup);
+      await env.pasang(tester);
+      await ketuk(tester, find.text('Tutup absensi'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Tutup absensi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Buka absensi lagi'), findsOneWidget);
+      expect(env.layar.dinyalakan, 1);
+      expect(env.layar.dimatikan, 0, reason: 'fasilitator masih bisa membuka lagi di layar yang sama');
       await tester.pumpWidget(const SizedBox());
       expect(env.layar.dimatikan, 1);
     });

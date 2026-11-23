@@ -15,8 +15,10 @@ import '../../../util/waktu.dart';
 import '../../../widget/umum.dart';
 import 'penyedia_fasilitator.dart';
 
-/// Abstrak yang masih menunggu tinjauan pada satu pertemuan: teks, tautan, catatan peninjau, dan tombol Terima atau Tolak.
-/// Hanya untuk fasilitator slot dan admin (rules membatasi pembacaan abstrak).
+/// Abstrak pada satu pertemuan: yang masih menunggu tinjauan (teks, tautan, catatan peninjau, tombol Terima atau Tolak),
+/// dan di seksi "Sudah ditinjau" yang diterima atau ditolak, dengan tombol "Ubah keputusan" (server mengembalikan atau
+/// memberikan poinnya, dan menolak menerima abstrak peserta yang sudah hadir). Hanya untuk fasilitator slot dan admin
+/// (rules membatasi pembacaan abstrak).
 class DaftarAbstrak extends ConsumerStatefulWidget {
   const DaftarAbstrak({super.key, required this.program, required this.pertemuan, this.bacaSaja = false});
 
@@ -61,7 +63,10 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
             _periksaNama(semua, nama);
             final menunggu = [for (final a in semua) if (a.status == StatusAbstrak.diajukan) a]
               ..sort((a, b) => (a.dibuat?.millisecondsSinceEpoch ?? 0).compareTo(b.dibuat?.millisecondsSinceEpoch ?? 0));
-            final selesai = semua.length - menunggu.length;
+            // Yang paling baru ditinjau di atas: salah tekan paling mungkin terjadi pada yang barusan.
+            final ditinjau = [for (final a in semua) if (a.status != StatusAbstrak.diajukan) a]
+              ..sort((a, b) => (b.ditinjauPada?.millisecondsSinceEpoch ?? 0).compareTo(a.ditinjauPada?.millisecondsSinceEpoch ?? 0));
+            final selesai = ditinjau.length;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -88,6 +93,28 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
                         bacaSaja: widget.bacaSaja,
                       ),
                     ),
+                if (ditinjau.isNotEmpty)
+                  // Tertutup bawaan supaya antrean yang menunggu tetap yang utama.
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: EdgeInsets.zero,
+                    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                    title: Text('Sudah ditinjau ($selesai)', style: tema.textTheme.titleMedium),
+                    children: [
+                      for (final a in ditinjau)
+                        Padding(
+                          key: ValueKey(a.id),
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _KartuAbstrak(
+                            abstrak: a,
+                            nama: labelNama(nama[a.uid] ?? ''),
+                            program: widget.program,
+                            pertemuanId: widget.pertemuan.id,
+                            bacaSaja: widget.bacaSaja,
+                          ),
+                        ),
+                    ],
+                  ),
               ],
             );
           },
@@ -111,13 +138,33 @@ class _KartuAbstrak extends ConsumerStatefulWidget {
 }
 
 class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
-  final TextEditingController _catatan = TextEditingController();
+  // Catatan peninjau yang sudah ada ikut terisi: mengubah keputusan tanpa menyentuhnya tidak boleh menghapus catatan lama
+  // (server membaca catatan yang tidak dikirim sebagai kosong).
+  late final TextEditingController _catatan = TextEditingController(text: widget.abstrak.catatan);
   StatusAbstrak? _memproses;
+
+  bool get _sudahDitinjau => widget.abstrak.status != StatusAbstrak.diajukan;
 
   @override
   void dispose() {
     _catatan.dispose();
     super.dispose();
+  }
+
+  /// Balikkan keputusan (diterima menjadi ditolak dan sebaliknya) setelah konfirmasi, karena poin peserta ikut berubah.
+  Future<void> _ubahKeputusan() async {
+    final jadiTolak = widget.abstrak.status == StatusAbstrak.diterima;
+    final ya = await konfirmasi(
+      context,
+      judul: 'Ubah keputusan?',
+      isi: jadiTolak
+          ? 'Abstrak ${widget.nama} akan ditolak dan poin abstraknya dikembalikan.'
+          : 'Abstrak ${widget.nama} akan diterima dan peserta mendapat +${widget.program.poin.abstrak} poin.',
+      ya: jadiTolak ? 'Tolak' : 'Terima',
+      bahaya: jadiTolak,
+    );
+    if (!ya || !mounted) return;
+    await _tinjau(jadiTolak ? StatusAbstrak.ditolak : StatusAbstrak.diterima);
   }
 
   Future<void> _tinjau(StatusAbstrak status) async {
@@ -126,6 +173,7 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
       tampilkanPesan(context, 'Catatan terlalu panjang (maksimal ${Kontrak.batasCatatanAbstrakMaks} karakter).', galat: true);
       return;
     }
+    final sebelumnya = widget.abstrak.status;
     setState(() => _memproses = status);
     try {
       final poin = await ref.read(fungsiBimbelProvider).tinjauAbstrak(
@@ -136,7 +184,14 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
         catatan: catatan.isEmpty ? null : catatan,
       );
       if (!mounted) return;
-      tampilkanPesan(context, status == StatusAbstrak.diterima ? 'Abstrak ${widget.nama} diterima (+$poin poin).' : 'Abstrak ${widget.nama} ditolak.');
+      tampilkanPesan(
+        context,
+        status == StatusAbstrak.diterima
+            ? 'Abstrak ${widget.nama} diterima (+$poin poin).'
+            : sebelumnya == StatusAbstrak.diterima
+            ? 'Abstrak ${widget.nama} ditolak. Poinnya dikembalikan.'
+            : 'Abstrak ${widget.nama} ditolak.',
+      );
     } on GalatBimbel catch (e) {
       if (!mounted) return;
       tampilkanPesan(context, e.pesan, galat: true);
@@ -166,6 +221,11 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(widget.nama, style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            if (_sudahDitinjau)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Align(alignment: Alignment.centerLeft, child: Label(a.status.label, warna: a.status == StatusAbstrak.diterima ? Warna.benar : Warna.salah)),
+              ),
             if (a.dibuat != null) Text('Dikirim ${formatTanggalSingkat(a.dibuat!)}', style: tema.textTheme.bodySmall),
             const SizedBox(height: 8),
             SelectableText(a.teks, style: tema.textTheme.bodyMedium),
@@ -197,27 +257,37 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
                 decoration: InputDecoration(labelText: 'Catatan untuk ${widget.nama} (boleh kosong)'),
               ),
               const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    onPressed: sibuk ? null : () => _tinjau(StatusAbstrak.diterima),
-                    icon: _memproses == StatusAbstrak.diterima
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.check),
-                    label: Text('Terima (+${widget.program.poin.abstrak} poin)'),
+              if (_sudahDitinjau)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: sibuk ? null : _ubahKeputusan,
+                    icon: sibuk ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.undo),
+                    label: const Text('Ubah keputusan'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: sibuk ? null : () => _tinjau(StatusAbstrak.ditolak),
-                    icon: _memproses == StatusAbstrak.ditolak
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.close),
-                    label: const Text('Tolak'),
-                    style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
-                  ),
-                ],
-              ),
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: sibuk ? null : () => _tinjau(StatusAbstrak.diterima),
+                      icon: _memproses == StatusAbstrak.diterima
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.check),
+                      label: Text('Terima (+${widget.program.poin.abstrak} poin)'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: sibuk ? null : () => _tinjau(StatusAbstrak.ditolak),
+                      icon: _memproses == StatusAbstrak.ditolak
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.close),
+                      label: const Text('Tolak'),
+                      style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
+                    ),
+                  ],
+                ),
             ],
           ],
         ),

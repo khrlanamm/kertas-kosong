@@ -279,12 +279,15 @@ class PilihanPertemuan extends StatelessWidget {
   final bool terpilih;
   final VoidCallback? onPilih;
 
+  // `ExcludeSemantics` membuang semantik InkWell di bawahnya, termasuk aksi ketuknya (supaya label tidak terbaca ganda), jadi
+  // pembungkus ini wajib memasang `onTap` sendiri. Tanpa itu pembaca layar, kontrol suara, dan Switch Access tidak bisa memilih.
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: terpilih,
     inMutuallyExclusiveGroup: true,
     label: '$judul. $keterangan',
+    onTap: onPilih,
     child: ExcludeSemantics(
       child: InkWell(
         borderRadius: BorderRadius.circular(12),

@@ -14,6 +14,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/providers.dart' show authProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../util/bimbel/titipan_token_absen.dart';
 import '../../../util/bimbel/validasi.dart';
 import '../../../util/peramban.dart' show adalahBrowserDalamAplikasi;
 import '../../../util/waktu.dart';
@@ -22,11 +23,14 @@ import '../../../widget/umum.dart';
 import 'panel_absen.dart';
 import 'provider_peserta.dart';
 
-/// Berapa kali kiriman otomatis diulang bila galatnya jaringan (setelah percobaan pertama).
+/// Berapa kali kiriman otomatis diulang bila galatnya sementara (setelah percobaan pertama).
 const int maksUlangAbsen = 3;
 
-/// Kode galat Firebase yang dianggap galat jaringan dan boleh diulang. Galat kontrak tidak pernah diulang.
-bool galatJaringan(GalatBimbel g) => g.kode == 'unavailable' || g.kode == 'deadline-exceeded';
+/// Galat sementara yang boleh diulang otomatis pada jalur token: jaringan putus (`unavailable`, `deadline-exceeded`) dan
+/// transaksi yang dibatalkan Firestore karena beban (`aborted`, hasil sah saat banyak peserta memindai bersamaan). Kiriman
+/// token idempoten (`sudahAbsen`) dan transaksi yang dibatalkan tidak menulis apa pun, jadi aman diulang. Galat kontrak
+/// tidak pernah diulang.
+bool galatJaringan(GalatBimbel g) => g.kode == 'unavailable' || g.kode == 'deadline-exceeded' || g.kode == 'aborted';
 
 /// Kunci sementara bila server tidak menyebut sisa waktunya.
 const Duration kunciBawaan = Duration(minutes: 5);
@@ -37,10 +41,17 @@ final RegExp _polaToken = RegExp(Kontrak.polaToken);
 
 bool _sah(String? v, RegExp pola) => v != null && pola.hasMatch(v);
 
+String _labelPertemuan(ProgramBimbel? program, String id) {
+  final urai = Pertemuan.uraiId(id);
+  if (urai == null) return 'Pertemuan';
+  final mapel = program?.namaMapel(urai.mapel) ?? urai.mapel.toUpperCase();
+  return '$mapel, Fase ${urai.fase}, Kelas ${urai.kelas}';
+}
+
 /// Halaman absen (`/absen?p&s&k`). Bila p, s, dan k ada dan pengguna sudah masuk, absen dikirim OTOMATIS satu kali
-/// (percobaan ulang 3x untuk galat jaringan; "sudah absen" dianggap sukses). Tanpa k, peserta mengetik kode 6 digit
+/// (percobaan ulang 3x untuk galat sementara; "sudah absen" dianggap sukses). Tanpa k, peserta mengetik kode 6 digit
 /// dengan pertemuan dari parameter s atau dipilih dari absensi yang sedang dibuka. Token tidak pernah ditampilkan,
-/// dicatat, atau disimpan.
+/// dicatat, atau disimpan: begitu terbaca ke memori, alamat diganti menjadi `/absen?p&s` tanpa k (juga di riwayat peramban).
 class HalamanAbsen extends ConsumerStatefulWidget {
   const HalamanAbsen({super.key, this.programId, this.pertemuanId, this.token});
 
@@ -67,17 +78,28 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
   DateTime? _terkunciSampai;
   String? _pertemuanDipilih;
 
+  /// Token QR di memori, dipakai untuk kirim dan kirim ulang. Dibaca dari alamat (`k`) atau, bila alamat sudah diganti
+  /// tanpa `k` dan halaman dibangun ulang, dari titipan ([titipanTokenAbsenProvider]).
+  String? _token;
+
+  /// Alamat sudah diminta berganti tanpa `k` dan halaman ini menunggu hasilnya: dibangun ulang (halaman baru mengambil token
+  /// dari titipan lalu mengirim), atau bila rute tidak memberi kunci dari alamat penuh, tetap hidup dan lanjut di
+  /// [didUpdateWidget].
+  bool _menungguGantiAlamat = false;
+
   // Terakhir dihitung saat membangun; dipakai kiriman formulir.
   String? _programIdEfektif;
   String? _pertemuanIdEfektif;
 
-  bool get _adaToken => (widget.token ?? '').isNotEmpty;
+  bool get _adaToken => (_token ?? '').isNotEmpty;
+  bool get _tokenDiAlamat => (widget.token ?? '').isNotEmpty;
   bool get _tujuanSah => _sah(widget.programId, _polaIdProgram) && _sah(widget.pertemuanId, _polaIdPertemuan);
-  bool get _bisaOtomatis => _adaToken && _tujuanSah && _sah(widget.token, _polaToken);
+  bool get _bisaOtomatis => _adaToken && _tujuanSah && _sah(_token, _polaToken);
 
   @override
   void initState() {
     super.initState();
+    _token = _tokenDiAlamat ? widget.token : ref.read(titipanTokenAbsenProvider).ambil(widget.programId, widget.pertemuanId);
     _modeForm = !_adaToken;
     if (_adaToken && !_bisaOtomatis) {
       // Tautan rusak atau terpotong: perlakukan seperti kode kedaluwarsa, jangan mengirim apa pun.
@@ -89,20 +111,58 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
   }
 
   @override
+  void didUpdateWidget(HalamanAbsen lama) {
+    super.didUpdateWidget(lama);
+    if (_menungguGantiAlamat && !_tokenDiAlamat) {
+      // Alamat sudah tanpa `k` dan halaman ini tetap hidup (rute tanpa kunci alamat): lanjutkan dengan token di memori.
+      _menungguGantiAlamat = false;
+      ref.read(titipanTokenAbsenProvider).bersihkan();
+      scheduleMicrotask(() {
+        if (mounted) _kirimToken();
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _langgananAuth?.close();
     _kontrolKode.dispose();
     super.dispose();
   }
 
-  /// Kirim otomatis satu kali, hanya setelah pengguna masuk.
+  /// Kirim otomatis satu kali, hanya setelah pengguna masuk. Selama token masih ada di alamat, alamat diganti dulu
+  /// (lihat [_gantiAlamatTanpaToken]); pengiriman dilakukan halaman yang menggantikannya.
   void _cobaMulaiOtomatis(Object? pengguna) {
     if (_otomatisMulai || pengguna == null || !_bisaOtomatis) return;
     _otomatisMulai = true;
     scheduleMicrotask(() {
-      if (mounted) _kirim(programId: widget.programId!, pertemuanId: widget.pertemuanId!, token: widget.token);
+      if (!mounted) return;
+      if (_tokenDiAlamat) {
+        _gantiAlamatTanpaToken();
+      } else {
+        _kirimToken();
+      }
     });
   }
+
+  /// Token QR tidak boleh tinggal di bilah alamat dan riwayat peramban: titipkan ke memori lalu ganti alamat menjadi
+  /// `/absen?p&s` tanpa `k`. `Router.neglect` membuat alamat lama diganti, bukan ditambah satu entri riwayat lagi.
+  void _gantiAlamatTanpaToken() {
+    final pid = widget.programId!;
+    final sid = widget.pertemuanId!;
+    final titipan = ref.read(titipanTokenAbsenProvider)..titip(programId: pid, pertemuanId: sid, token: _token!);
+    _menungguGantiAlamat = true;
+    try {
+      Router.neglect(context, () => context.replace(Rute.absen(programId: pid, pertemuanId: sid)));
+    } catch (_) {
+      // Tanpa router di atas halaman ini: kirim di tempat, token terpaksa tetap di alamat.
+      _menungguGantiAlamat = false;
+      titipan.bersihkan();
+      _kirimToken();
+    }
+  }
+
+  void _kirimToken() => unawaited(_kirim(programId: widget.programId!, pertemuanId: widget.pertemuanId!, token: _token));
 
   /// Satu kiriman. Tombol dan kirim ulang manual tidak menggandakan karena [_mengirim] diperiksa dan diset sebelum await.
   Future<void> _kirim({required String programId, required String pertemuanId, String? token, String? kode}) async {
@@ -139,7 +199,7 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
     }
   }
 
-  /// Ulangi [kirim] untuk galat jaringan sampai [maksUlangAbsen] kali, dengan jeda singkat yang membesar.
+  /// Ulangi [kirim] untuk galat sementara ([galatJaringan]) sampai [maksUlangAbsen] kali, dengan jeda singkat yang membesar.
   Future<HasilAbsen> _denganUlang(Future<HasilAbsen> Function() kirim) async {
     final jeda = ref.read(jedaUlangAbsenProvider);
     for (var ke = 0;; ke++) {
@@ -150,12 +210,15 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
         if (!galatJaringan(g) || ke >= maksUlangAbsen || !mounted) rethrow;
         setState(() => _ulangKe = ke + 1);
         await Future<void>.delayed(jeda(ke + 1));
+        // Halaman ditinggalkan selama jeda: jangan mengirim lagi. Kiriman yang tak terlihat pengguna bisa mencatat poin tanpa
+        // konfirmasi, atau dihitung server sebagai percobaan salah (kunci sementara) bila tokennya sudah berganti.
+        if (!mounted) rethrow;
       }
     }
   }
 
   void _kirimUlangToken() {
-    if (_bisaOtomatis) _kirim(programId: widget.programId!, pertemuanId: widget.pertemuanId!, token: widget.token);
+    if (_bisaOtomatis) _kirimToken();
   }
 
   void _bukaForm() => setState(() {
@@ -174,13 +237,6 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
       return;
     }
     await _kirim(programId: pid, pertemuanId: sid, kode: normalKodeEnamDigit(_kontrolKode.text));
-  }
-
-  String _labelPertemuan(ProgramBimbel? program, String id) {
-    final urai = Pertemuan.uraiId(id);
-    if (urai == null) return 'Pertemuan';
-    final mapel = program?.namaMapel(urai.mapel) ?? urai.mapel.toUpperCase();
-    return '$mapel, Fase ${urai.fase}, Kelas ${urai.kelas}';
   }
 
   @override
@@ -202,7 +258,14 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Absen'), actions: const [MenuAkun()]),
+      appBar: AppBar(
+        title: const Text('Absen'),
+        // Peserta tiba dari kamera ponsel di tab baru: tidak ada riwayat untuk tombol kembali, jadi beri jalan pulang ke beranda.
+        leading: context.canPop()
+            ? null
+            : IconButton(tooltip: 'Ke beranda', icon: const Icon(Icons.home_outlined), onPressed: () => context.go(Rute.beranda)),
+        actions: const [MenuAkun()],
+      ),
       body: ListView(
         children: [
           Lebar(
@@ -226,7 +289,7 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
     judul: 'Masuk dulu untuk absen',
     pesan: 'Absen dicatat atas nama akunmu. Masuk, lalu halaman ini akan membuka absenmu.',
     aksi: FilledButton(
-      onPressed: () => context.go(Rute.masuk(ke: Rute.absen(programId: widget.programId, pertemuanId: widget.pertemuanId, token: widget.token))),
+      onPressed: () => context.go(Rute.masuk(ke: Rute.absen(programId: widget.programId, pertemuanId: widget.pertemuanId, token: _token))),
       child: const Text('Masuk'),
     ),
   );
@@ -242,38 +305,31 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
     return _formKode(pid, program, anggota);
   }
 
-  /// Keadaan kiriman otomatis lewat QR: mengirim, atau galat dengan tindakan menurut alasannya.
+  /// Keadaan kiriman otomatis lewat QR: mengirim, atau galat dengan tindakan menurut alasannya. Sebelum kiriman dimulai
+  /// (sesaat setelah masuk atau setelah alamat diganti) yang tampil sama dengan saat mengirim.
   Widget _kirimOtomatis() {
-    if (_mengirim) {
-      final pesan = _ulangKe == 0 ? 'Mengirim absenmu' : 'Koneksi terganggu. Mencoba lagi ($_ulangKe dari $maksUlangAbsen)';
+    final g = _galat;
+    if (_mengirim || g == null) {
+      final pesan = !_mengirim || _ulangKe == 0 ? 'Mengirim absenmu' : 'Koneksi terganggu. Mencoba lagi ($_ulangKe dari $maksUlangAbsen)';
       return Padding(padding: const EdgeInsets.symmetric(vertical: 32), child: Memuat(pesan: pesan));
     }
-    final g = _galat;
-    if (g == null) return const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: Memuat(pesan: 'Menyiapkan absenmu'));
-    return PanelGalatAbsen(
-      galat: g,
-      dariToken: _galatDariToken,
-      dalamForm: false,
-      mengirim: _mengirim,
-      sisaKunci: _sisaKunci(),
-      cobaLagi: _bisaOtomatis ? _kirimUlangToken : null,
-      bukaForm: _bukaForm,
+    return _DenganSisaKunci(
+      sampai: _terkunciSampai,
+      pembangun: (sisa) => PanelGalatAbsen(
+        galat: g,
+        dariToken: _galatDariToken,
+        dalamForm: false,
+        mengirim: _mengirim,
+        sisaKunci: sisa,
+        cobaLagi: _bisaOtomatis ? _kirimUlangToken : null,
+        bukaForm: _bukaForm,
+      ),
     );
-  }
-
-  /// Sisa kunci sementara menurut jam server; null bila tidak sedang terkunci. Hanya berdetak saat terkunci.
-  Duration? _sisaKunci() {
-    final sampai = _terkunciSampai;
-    if (sampai == null) return null;
-    final sisa = sampai.difference(ref.watch(sekarangServerProvider));
-    return sisa.isNegative ? Duration.zero : sisa;
   }
 
   Widget _formKode(String? pid, ProgramBimbel? program, Keanggotaan? anggota) {
     final tema = Theme.of(context).textTheme;
     final g = _galat;
-    final sisa = _sisaKunci();
-    final terkunci = sisa != null && sisa > Duration.zero;
     final sSudahAda = _sah(widget.pertemuanId, _polaIdPertemuan);
 
     Widget pilihan;
@@ -296,10 +352,17 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
         ],
       );
     } else {
-      pilihan = _pilihPertemuan(pid, program, anggota);
+      pilihan = _DaftarPertemuanTerbuka(
+        programId: pid,
+        program: program,
+        anggota: anggota,
+        dipilih: _pertemuanDipilih,
+        mengirim: _mengirim,
+        padaPilih: (id) => setState(() => _pertemuanDipilih = id),
+        padaEfektif: (id) => _pertemuanIdEfektif = id,
+      );
     }
 
-    final bisaKirim = pid != null && !_mengirim && !terkunci;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -329,30 +392,92 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
                   onFieldSubmitted: (_) => _kirimForm(),
                 ),
                 const SizedBox(height: 12),
-                if (g != null) PanelGalatAbsen(galat: g, dariToken: false, dalamForm: true, mengirim: _mengirim, sisaKunci: sisa),
-                if (_mengirim) const Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator()),
-                FilledButton(onPressed: bisaKirim ? _kirimForm : null, child: const Text('Kirim')),
+                // Hanya bagian yang bergantung pada sisa kunci yang berdetak tiap detik, bukan seluruh halaman dan formulir.
+                _DenganSisaKunci(
+                  sampai: _terkunciSampai,
+                  pembangun: (sisa) {
+                    final terkunci = sisa != null && sisa > Duration.zero;
+                    final bisaKirim = !_mengirim && !terkunci;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (g != null) PanelGalatAbsen(galat: g, dariToken: false, dalamForm: true, mengirim: _mengirim, sisaKunci: sisa),
+                        if (_mengirim) const Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator()),
+                        FilledButton(onPressed: bisaKirim ? _kirimForm : null, child: const Text('Kirim')),
+                      ],
+                    );
+                  },
+                ),
               ],
+              const SizedBox(height: 4),
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: () => context.go(Rute.beranda),
+                child: const Text('Ke beranda'),
+              ),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  /// Daftar pertemuan yang absennya sedang dibuka (kelas apa pun: peserta boleh absen lintas kelas).
-  Widget _pilihPertemuan(String pid, ProgramBimbel? program, Keanggotaan? anggota) {
-    final pertemuan = ref.watch(pertemuanProgramProvider(pid));
+/// Membangun [pembangun] dengan sisa waktu kunci sementara menurut jam server, yang berdetak tiap detik. Detak hanya
+/// diikuti selama [sampai] ada (sedang terkunci), dan hanya bagian di dalam [pembangun] yang dibangun ulang.
+class _DenganSisaKunci extends ConsumerWidget {
+  const _DenganSisaKunci({required this.sampai, required this.pembangun});
+
+  final DateTime? sampai;
+  final Widget Function(Duration? sisa) pembangun;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final batas = sampai;
+    if (batas == null) return pembangun(null);
+    final sisa = batas.difference(ref.watch(sekarangServerProvider));
+    return pembangun(sisa.isNegative ? Duration.zero : sisa);
+  }
+}
+
+/// Daftar pertemuan yang absennya sedang dibuka (kelas apa pun: peserta boleh absen lintas kelas). Widget sendiri supaya
+/// detak jam server tiap detik (absen tutup sesuai waktu) hanya membangun ulang daftar ini, bukan seluruh halaman.
+class _DaftarPertemuanTerbuka extends ConsumerWidget {
+  const _DaftarPertemuanTerbuka({
+    required this.programId,
+    required this.program,
+    required this.anggota,
+    required this.dipilih,
+    required this.mengirim,
+    required this.padaPilih,
+    required this.padaEfektif,
+  });
+
+  final String programId;
+  final ProgramBimbel? program;
+  final Keanggotaan? anggota;
+
+  /// Pilihan peserta; null bila belum memilih.
+  final String? dipilih;
+  final bool mengirim;
+  final ValueChanged<String> padaPilih;
+
+  /// Melaporkan pertemuan yang akan dikirim ke halaman induk: pilihan peserta, atau satu-satunya yang terbuka.
+  final ValueChanged<String?> padaEfektif;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pertemuan = ref.watch(pertemuanProgramProvider(programId));
     final sekarang = ref.watch(sekarangServerProvider);
     return pertemuan.when(
       skipLoadingOnReload: true,
       loading: () {
-        _pertemuanIdEfektif = _pertemuanDipilih;
+        padaEfektif(dipilih);
         return const Memuat(pesan: 'Memuat absensi yang dibuka');
       },
       error: (e, _) {
-        _pertemuanIdEfektif = _pertemuanDipilih;
-        return PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(pertemuanProgramProvider(pid)));
+        padaEfektif(dipilih);
+        return PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(pertemuanProgramProvider(programId)));
       },
       data: (daftar) {
         final kelasSaya = anggota?.kelas;
@@ -365,15 +490,15 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
             if (x != y) return x.compareTo(y);
             return (a.mulai?.millisecondsSinceEpoch ?? 0).compareTo(b.mulai?.millisecondsSinceEpoch ?? 0);
           });
-        final dipilih = _pertemuanDipilih ?? (terbuka.length == 1 ? terbuka.first.id : null);
-        _pertemuanIdEfektif = dipilih;
+        final terpilih = dipilih ?? (terbuka.length == 1 ? terbuka.first.id : null);
+        padaEfektif(terpilih);
         if (terbuka.isEmpty) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('Belum ada absensi yang dibuka. Tunggu fasilitator membuka absen, lalu muat ulang daftar ini.'),
               const SizedBox(height: 8),
-              OutlinedButton.icon(onPressed: () => ref.invalidate(pertemuanProgramProvider(pid)), icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
+              OutlinedButton.icon(onPressed: () => ref.invalidate(pertemuanProgramProvider(programId)), icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
             ],
           );
         }
@@ -385,8 +510,8 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
               PilihanPertemuan(
                 judul: _labelPertemuan(program, p.id),
                 keterangan: p.kelas == kelasSaya ? 'Kelasmu · absen sampai ${formatJam(p.absenSampai!)}' : 'Lintas kelas · absen sampai ${formatJam(p.absenSampai!)}',
-                terpilih: dipilih == p.id,
-                onPilih: _mengirim ? null : () => setState(() => _pertemuanDipilih = p.id),
+                terpilih: terpilih == p.id,
+                onPilih: mengirim ? null : () => padaPilih(p.id),
               ),
           ],
         );

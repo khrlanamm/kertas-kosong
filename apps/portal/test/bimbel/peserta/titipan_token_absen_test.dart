@@ -1,0 +1,35 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:portal/util/bimbel/titipan_token_absen.dart';
+
+void main() {
+  group('TitipanTokenAbsen', () {
+    test('token yang dititip diambil sekali saja', () {
+      final t = TitipanTokenAbsen()..titip(programId: 'prog-1', pertemuanId: 'A_pu_1', token: 'AbCdEfGh12345678');
+      expect(t.ambil('prog-1', 'A_pu_1'), 'AbCdEfGh12345678');
+      expect(t.ambil('prog-1', 'A_pu_1'), isNull, reason: 'sekali pakai: kiriman ulang tidak boleh memakai token lama');
+    });
+
+    test('titipan milik pertemuan atau program lain tidak diambil dan tetap tersimpan', () {
+      final t = TitipanTokenAbsen()..titip(programId: 'prog-1', pertemuanId: 'A_pu_1', token: 'AbCdEfGh12345678');
+      expect(t.ambil('prog-2', 'A_pu_1'), isNull);
+      expect(t.ambil('prog-1', 'B_pu_1'), isNull);
+      expect(t.ambil(null, null), isNull);
+      expect(t.ambil('prog-1', 'A_pu_1'), 'AbCdEfGh12345678');
+    });
+
+    test('titipan baru menimpa yang lama dan bersihkan membuangnya', () {
+      final t = TitipanTokenAbsen()
+        ..titip(programId: 'prog-1', pertemuanId: 'A_pu_1', token: 'AAAAAAAAAAAAAAAA')
+        ..titip(programId: 'prog-1', pertemuanId: 'A_pu_1', token: 'BBBBBBBBBBBBBBBB');
+      expect(t.ambil('prog-1', 'A_pu_1'), 'BBBBBBBBBBBBBBBB');
+      t
+        ..titip(programId: 'prog-1', pertemuanId: 'A_pu_1', token: 'CCCCCCCCCCCCCCCC')
+        ..bersihkan();
+      expect(t.ambil('prog-1', 'A_pu_1'), isNull);
+    });
+
+    test('tanpa titipan tidak ada yang diambil', () {
+      expect(TitipanTokenAbsen().ambil('prog-1', 'A_pu_1'), isNull);
+    });
+  });
+}

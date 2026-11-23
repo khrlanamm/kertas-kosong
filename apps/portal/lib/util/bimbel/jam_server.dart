@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider;
@@ -28,51 +30,124 @@ class JamServer {
 
   int get sekarangMs => sekarang().millisecondsSinceEpoch;
 
-  /// Ukur selisih dengan [ambilSekarangMs] (jam server dalam milidetik). Putaran jaringan diukur dan dianggap simetris: jam
-  /// server dibaca di titik tengah antara t0 (sebelum kirim) dan t1 (setelah terima), jadi
-  /// `selisih = server - (t0 + t1) / 2`. Galat dari [ambilSekarangMs] diteruskan dan selisih lama dipertahankan.
-  Future<void> selaraskan(Future<int> Function() ambilSekarangMs) async {
-    final t0 = _jam().millisecondsSinceEpoch;
-    final server = await ambilSekarangMs();
-    final t1 = _jam().millisecondsSinceEpoch;
-    _selisih = Duration(milliseconds: (server - (t0 + t1) / 2).round());
+  /// Jam perangkat mentah (milidetik), tanpa selisih: titik ukur putaran jaringan.
+  int get perangkatMs => _jam().millisecondsSinceEpoch;
+
+  /// Terapkan satu ukuran. Putaran jaringan dianggap simetris: jam server ([serverMs]) dibaca di titik tengah antara
+  /// [t0Ms] (jam perangkat sebelum kirim) dan [t1Ms] (setelah terima), jadi `selisih = server - (t0 + t1) / 2`.
+  void terapkanUkuran({required int serverMs, required int t0Ms, required int t1Ms}) {
+    _selisih = Duration(milliseconds: (serverMs - (t0Ms + t1Ms) / 2).round());
     _selaras = true;
+  }
+
+  /// Ukur selisih dengan [ambilSekarangMs] (jam server dalam milidetik), lihat [terapkanUkuran]. Galat dari
+  /// [ambilSekarangMs] diteruskan dan selisih lama dipertahankan.
+  Future<void> selaraskan(Future<int> Function() ambilSekarangMs) async {
+    final t0 = perangkatMs;
+    final server = await ambilSekarangMs();
+    terapkanUkuran(serverMs: server, t0Ms: t0, t1Ms: perangkatMs);
   }
 }
 
-/// Seberapa sering jam diselaraskan ulang.
+/// Seberapa sering jam diselaraskan ulang selama semuanya lancar.
 const Duration jedaSelarasJam = Duration(minutes: 10);
+
+/// Jeda sebelum mencoba lagi bila penyelarasan gagal: 5, 15, lalu 30 detik (seterusnya 30 detik) sampai berhasil.
+/// Sesudah berhasil jadwalnya kembali ke [jedaSelarasJam]. Tanpa ini satu kegagalan awal (cold start fungsi, jaringan
+/// buruk) membiarkan jam perangkat yang meleset dipakai sampai 10 menit.
+const List<Duration> jedaUlangSelarasJam = [Duration(seconds: 5), Duration(seconds: 15), Duration(seconds: 30)];
 
 /// Jam perangkat; diganti di tes.
 final jamPerangkatProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// Menyimpan [JamServer] dan menyelaraskannya sekali saat pertama dibaca, lalu tiap [jedaSelarasJam]. Galat jaringan
-/// menjaga selisih lama (dicoba lagi pada putaran berikut). Timer dibatalkan saat provider dibuang.
+/// Menyelaraskan ulang jam saat tab atau aplikasi kembali aktif: selama tersembunyi timer ditahan peramban, dan jam
+/// perangkat bisa melompat (tidur, sinkron NTP).
+class _PemantauSiklus with WidgetsBindingObserver {
+  _PemantauSiklus(this._saatKembali);
+
+  final void Function() _saatKembali;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _saatKembali();
+  }
+}
+
+/// Menyimpan [JamServer] dan menyelaraskannya sekali saat pertama dibaca, lalu tiap [jedaSelarasJam]. Penyelarasan yang
+/// gagal diulang dengan [jedaUlangSelarasJam] sampai berhasil, dan diulang juga saat tab kembali aktif. Satu
+/// penyelarasan berjalan pada satu waktu. Timer dibatalkan saat provider dibuang.
 ///
-/// State-nya satu objek [JamServer] yang berubah di tempat; pembaca memanggil `sekarang()` pada saat dipakai, jadi tidak perlu
-/// membangun ulang saat selisih berubah. `ref.read(jamServerProvider).sekarang()` selalu terkini.
+/// State-nya satu objek [JamServer] yang berubah di tempat, jadi `ref.read(jamServerProvider).sekarang()` selalu terkini.
+/// Setelah tiap penyelarasan berhasil pendengar diberi tahu (`ref.notifyListeners`): pembaca yang memakai `ref.watch`
+/// membangun ulang dengan selisih yang baru, bukan membeku di jam perangkat yang belum selaras.
 class JamServerNotifier extends Notifier<JamServer> {
   Timer? _timer;
+  Future<void>? _sedangJalan;
+  int _gagalBerturut = 0;
 
   @override
   JamServer build() {
     final jam = JamServer(ref.read(jamPerangkatProvider));
     ref.onDispose(() => _timer?.cancel());
-    _timer = Timer.periodic(jedaSelarasJam, (_) => _selaraskan(jam));
-    _selaraskan(jam);
+    _pantauSiklus();
+    unawaited(_selaraskan(jam));
     return jam;
   }
 
-  Future<void> _selaraskan(JamServer jam) async {
+  void _pantauSiklus() {
     try {
-      await jam.selaraskan(() => ref.read(fungsiBimbelProvider).waktuServer());
+      final pemantau = _PemantauSiklus(() => unawaited(selaraskanSekarang()));
+      WidgetsBinding.instance.addObserver(pemantau);
+      ref.onDispose(() => WidgetsBinding.instance.removeObserver(pemantau));
     } catch (_) {
-      // Jaringan putus atau server menolak: pertahankan selisih lama, coba lagi pada putaran berikutnya.
+      // Tanpa binding Flutter (uji unit murni) tidak ada siklus hidup yang perlu dipantau.
     }
   }
 
-  /// Selaraskan sekarang juga (mis. setelah koneksi pulih). Tidak melempar.
+  Future<void> _selaraskan(JamServer jam) => _sedangJalan ??= _kerjakan(jam).whenComplete(() => _sedangJalan = null);
+
+  Future<void> _kerjakan(JamServer jam) async {
+    var berhasil = false;
+    try {
+      await jam.selaraskan(() => ref.read(fungsiBimbelProvider).waktuServer());
+      berhasil = true;
+    } catch (_) {
+      // Jaringan putus atau server menolak: pertahankan selisih lama dan coba lagi sebentar lagi.
+    }
+    if (!ref.mounted) return;
+    if (berhasil) {
+      _gagalBerturut = 0;
+      ref.notifyListeners();
+    } else {
+      _gagalBerturut++;
+    }
+    _jadwalkan();
+  }
+
+  void _jadwalkan() {
+    _timer?.cancel();
+    final jeda = _gagalBerturut == 0 ? jedaSelarasJam : jedaUlangSelarasJam[math.min(_gagalBerturut, jedaUlangSelarasJam.length) - 1];
+    _timer = Timer(jeda, () => unawaited(_selaraskan(state)));
+  }
+
+  /// Selaraskan sekarang juga (mis. setelah koneksi pulih atau tab kembali aktif). Tidak melempar. Dipanggil saat
+  /// penyelarasan sedang berjalan: menunggu yang itu, tidak mengirim permintaan kedua.
   Future<void> selaraskanSekarang() => _selaraskan(state);
+
+  /// Panggil [panggil], lalu bila jawabannya memuat jam server ([jamServerMs] > 0) pakai itu menyelaraskan jam dengan
+  /// cara yang sama seperti `waktuServer`. Berguna untuk callable yang jawabannya sudah membawa jam server (mis. `kodeAbsen`):
+  /// kalibrasi tanpa panggilan tambahan. Galat dari [panggil] diteruskan dan selisih lama dipertahankan.
+  Future<T> ukurDari<T>(Future<T> Function() panggil, int Function(T hasil) jamServerMs) async {
+    final jam = state;
+    final t0 = jam.perangkatMs;
+    final hasil = await panggil();
+    final ms = jamServerMs(hasil);
+    if (ms > 0 && ref.mounted) {
+      jam.terapkanUkuran(serverMs: ms, t0Ms: t0, t1Ms: jam.perangkatMs);
+      ref.notifyListeners();
+    }
+    return hasil;
+  }
 }
 
 final jamServerProvider = NotifierProvider<JamServerNotifier, JamServer>(JamServerNotifier.new);
