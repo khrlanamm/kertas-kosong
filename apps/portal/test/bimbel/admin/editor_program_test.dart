@@ -21,7 +21,9 @@ Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
 
 FakeRepoBimbel _repo(ProgramBimbel p) => FakeRepoBimbel()
   ..isiProgram(p.id, p)
-  ..isiProgramAdmin([p]);
+  ..isiProgramAdmin([p])
+  ..isiPertemuan(p.id, [])
+  ..isiSlot(p.id, []);
 
 Future<GoRouterHasil> _buka(
   WidgetTester tester,
