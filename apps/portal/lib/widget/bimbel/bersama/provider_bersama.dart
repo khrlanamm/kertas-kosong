@@ -1,0 +1,147 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_kelas.dart';
+import '../../../data/bimbel/model_presensi.dart';
+import '../../../data/bimbel/model_program.dart';
+import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/providers.dart' show authProvider, penggunaProvider;
+
+// Provider milik layar bersama (jadwal, perpustakaan, pertemuan, peringkat). Semuanya dapat di-override di tes.
+// Provider data per pertemuan memakai `autoDispose` supaya materi dan daftar hadir dimuat malas: hanya pertemuan yang
+// sedang dibuka yang membaca repo, dan langganannya dilepas begitu layar ditutup.
+
+Duration? _tanpaUlang(int percobaan, Object galat) => null;
+
+/// Kunci provider per pertemuan.
+typedef KunciPertemuan = ({String pid, String pertemuanId});
+
+/// Kunci provider per orang di satu program.
+typedef KunciSaya = ({String pid, String uid});
+
+/// Pembuka tautan luar di tab baru. Diganti di tes supaya tidak menyentuh platform.
+final pembukaTautanProvider = Provider<Future<bool> Function(String url)>(
+  (ref) =>
+      (url) => launchUrl(Uri.parse(url), webOnlyWindowName: '_blank'),
+);
+
+/// Pengambil URL unduhan berkas materi dari Storage (`getDownloadURL`). Diganti di tes.
+final urlUnduhMateriProvider = Provider<Future<String> Function(String path)>((ref) {
+  final repo = ref.read(repoBimbelProvider);
+  return (path) => repo.storage.ref(path).getDownloadURL();
+});
+
+/// Materi satu pertemuan (maks. 100). Dimuat hanya saat ada yang menonton.
+final materiPertemuanProvider = StreamProvider.autoDispose.family<List<Materi>, KunciPertemuan>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauMateri(k.pid, k.pertemuanId),
+  retry: _tanpaUlang,
+);
+
+/// Semua absen satu pertemuan (maks. 300).
+final absenPertemuanProvider = StreamProvider.autoDispose.family<List<Absen>, KunciPertemuan>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauAbsenPertemuan(k.pid, k.pertemuanId),
+  retry: _tanpaUlang,
+);
+
+/// Tautan Meet satu pertemuan; null bila belum diisi. Hanya untuk anggota diterima dan admin.
+final meetPertemuanProvider = StreamProvider.autoDispose.family<Meet?, KunciPertemuan>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauMeetPertemuan(k.pid, k.pertemuanId),
+  retry: _tanpaUlang,
+);
+
+/// Absen milik satu orang di program (maks. 100).
+final absenSayaProvider = StreamProvider.autoDispose.family<List<Absen>, KunciSaya>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauAbsenSaya(k.pid, k.uid),
+  retry: _tanpaUlang,
+);
+
+/// Abstrak milik satu orang di program.
+final abstrakSayaProvider = StreamProvider.autoDispose.family<List<Abstrak>, KunciSaya>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauAbstrakSaya(k.pid, k.uid),
+  retry: _tanpaUlang,
+);
+
+/// Semua skor program (sumber nama tampil untuk daftar hadir), diambil sekali.
+final skorSemuaProvider = FutureProvider.autoDispose.family<List<Skor>, String>(
+  (ref, pid) => ref.watch(repoBimbelProvider).ambilPeringkat(pid),
+  retry: _tanpaUlang,
+);
+
+/// Jam server dibulatkan ke menit. Hanya berganti sekali semenit, jadi layar yang bergantung padanya tidak dibangun ulang
+/// tiap detik. Cukup halus untuk status pertemuan, Meet (15 menit sebelum), dan jendela abstrak (hari).
+final sekarangMenitProvider = Provider<DateTime>((ref) {
+  final detak = ref.watch(
+    detakDetikProvider.select((a) {
+      final t = a.value;
+      return t == null ? null : DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch ~/ 60000 * 60000);
+    }),
+  );
+  return detak ?? ref.read(jamServerProvider).sekarang();
+});
+
+/// Siapa yang melihat program: akunnya, perannya (bila anggota program ini), dan apakah admin.
+class TampilProgram {
+  const TampilProgram({required this.program, required this.uid, required this.admin, this.anggota});
+
+  final ProgramBimbel program;
+  final String uid;
+  final bool admin;
+
+  /// Keanggotaan akun ini HANYA bila menunjuk program yang sama; selain itu null.
+  final Keanggotaan? anggota;
+
+  String get programId => program.id;
+  bool get diterima => anggota?.diterima ?? false;
+  PeranProgram? get peran => diterima ? anggota!.peran : null;
+  bool get peserta => peran == PeranProgram.peserta;
+  bool get tentor => peran == PeranProgram.tentor;
+  bool get fasilitator => peran == PeranProgram.fasilitator;
+  bool get staf => peran?.staf ?? false;
+
+  /// Kelas peserta diterima; null bila bukan peserta atau belum dibagi.
+  String? get kelas => peserta ? anggota!.kelas : null;
+
+  /// Tautan Meet hanya untuk anggota diterima dan admin (rules `meet`).
+  bool get bolehMeet => diterima || admin;
+}
+
+bool _tolakIzin(Object galat) => galat is FirebaseException && galat.code == 'permission-denied';
+
+/// Tampilan satu program untuk akun ini. Null bila program tidak ada atau tidak terbaca (draf atau sedang dihapus bagi non-admin).
+final tampilProgramProvider = Provider.family<AsyncValue<TampilProgram?>, String>((ref, pid) {
+  final program = ref.watch(programBimbelProvider(pid));
+  final anggota = ref.watch(keanggotaanSayaProvider);
+  final pengguna = ref.watch(penggunaProvider);
+  final auth = ref.watch(authProvider);
+
+  if (program.isLoading && !program.hasValue && !program.hasError) return const AsyncLoading<TampilProgram?>();
+  if (anggota.isLoading && !anggota.hasValue && !anggota.hasError) return const AsyncLoading<TampilProgram?>();
+  if (pengguna.isLoading && !pengguna.hasValue && !pengguna.hasError) return const AsyncLoading<TampilProgram?>();
+  if (auth.isLoading && !auth.hasValue && !auth.hasError) return const AsyncLoading<TampilProgram?>();
+
+  if (program.hasError) {
+    final e = program.error!;
+    if (_tolakIzin(e)) return const AsyncData<TampilProgram?>(null);
+    return AsyncError<TampilProgram?>(e, program.stackTrace ?? StackTrace.empty);
+  }
+  final p = program.value;
+  if (p == null) return const AsyncData<TampilProgram?>(null);
+  // Galat membaca keanggotaan tidak menghalangi layar: akun dianggap bukan anggota (hanya Meet dan abstrak yang hilang).
+  final k = anggota.value;
+  final uid = auth.value?.uid ?? pengguna.value?.uid ?? '';
+  return AsyncData(
+    TampilProgram(program: p, uid: uid, admin: pengguna.value?.admin ?? false, anggota: k != null && k.programId == pid ? k : null),
+  );
+});
+
+/// Program yang dipilih admin bila akunnya tidak punya keanggotaan (null = program pertama).
+class PilihanProgramAdmin extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void pilih(String? id) => state = id;
+}
+
+final pilihanProgramAdminProvider = NotifierProvider<PilihanProgramAdmin, String?>(PilihanProgramAdmin.new);

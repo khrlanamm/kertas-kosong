@@ -1,0 +1,313 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_kelas.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/bimbel/bersama/halaman_jadwal.dart';
+
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import 'bantu_bersama.dart';
+
+Meet _meet(String id) => Meet(id: id, tautan: tautanMeet);
+
+Future<Lingkungan> _pasang(
+  WidgetTester tester, {
+  Keanggotaan? anggota,
+  bool admin = false,
+  List<Pertemuan>? pertemuan,
+  List<Meet>? meet,
+  List<Slot>? slot,
+  DateTime? sekarang,
+  bool programKosong = false,
+  ProgramBimbel? program,
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1.0,
+  bool tunggu = true,
+  void Function(RepoPengintai repo)? siapkan,
+}) => pasangHalaman(
+  tester,
+  const HalamanJadwalProgram(),
+  anggota: anggota ?? (admin ? null : anggotaUji(PeranProgram.peserta)),
+  admin: admin,
+  pertemuan: pertemuan ?? pertemuanLengkap(),
+  meet: meet,
+  slot: slot,
+  sekarang: sekarang,
+  programKosong: programKosong,
+  program: program,
+  lebar: lebar,
+  tinggi: tinggi,
+  skala: skala,
+  tunggu: tunggu,
+  siapkan: siapkan,
+);
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  group('isi jadwal', () {
+    testWidgets('bagian per fase dengan rentang tanggal dan kartu per mapel', (tester) async {
+      await _pasang(tester);
+      expect(find.text('Fase 1'), findsOneWidget);
+      expect(find.text('Fase 2'), findsOneWidget);
+      expect(find.textContaining('1 Maret 2027 sampai 14 Maret 2027'), findsOneWidget);
+      expect(find.textContaining('15 Maret 2027 sampai 28 Maret 2027'), findsOneWidget);
+      expect(find.textContaining('Sedang berjalan'), findsOneWidget);
+      // Satu kartu mapel per fase per mapel.
+      expect(find.text('Penalaran Umum'), findsNWidgets(2));
+      expect(find.text('Pengetahuan Kuantitatif'), findsNWidgets(2));
+      // Kedua kelas tampil.
+      expect(find.text('Kelas A'), findsWidgets);
+      expect(find.text('Kelas B'), findsWidgets);
+    });
+
+    testWidgets('semua status tampil dengan teks', (tester) async {
+      await _pasang(tester);
+      for (final s in ['Belum dijadwalkan', 'Terjadwal', 'Berlangsung', 'Absen terbuka', 'Selesai']) {
+        expect(find.text(s), findsWidgets, reason: s);
+      }
+      expect(find.text('Jadwal belum ditentukan'), findsOneWidget);
+    });
+
+    testWidgets('jam ditampilkan dalam WIB', (tester) async {
+      await _pasang(tester);
+      // A_pu_2 mulai 05.30 UTC = 12.30 WIB sampai 14.00 WIB.
+      expect(find.textContaining('12.30 WIB - 14.00 WIB'), findsOneWidget);
+    });
+
+    testWidgets('kelas sendiri disorot dan kelas lain berlabel lintas kelas', (tester) async {
+      await _pasang(tester);
+      // Empat pertemuan kelas A (satu belum dijadwalkan) dan empat kelas B.
+      expect(find.text('Kelasmu'), findsNWidgets(4));
+      expect(find.text('Lintas kelas — boleh ikut'), findsNWidgets(4));
+    });
+
+    testWidgets('kelas sendiri ditempatkan lebih dulu dalam kartu mapel', (tester) async {
+      await _pasang(tester, anggota: anggotaUji(PeranProgram.peserta, kelas: 'B'));
+      final a = tester.getTopLeft(find.text('Kelas A').first).dy;
+      final b = tester.getTopLeft(find.text('Kelas B').first).dy;
+      expect(b, lessThan(a));
+    });
+
+    testWidgets('peserta menunggu dan tanpa kelas tidak mendapat sorotan atau label lintas', (tester) async {
+      await _pasang(tester, anggota: anggotaUji(PeranProgram.peserta, tanpaKelas: true));
+      expect(find.text('Kelasmu'), findsNothing);
+      expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
+    });
+
+    testWidgets('ketuk Lihat detail membuka halaman pertemuan', (tester) async {
+      final l = await _pasang(tester);
+      await tester.ensureVisible(find.text('Lihat detail').first);
+      await tester.pump();
+      await tester.tap(find.text('Lihat detail').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('detail '), findsOneWidget);
+      expect(l.lokasi, startsWith('/pertemuan/$idProgramContoh/'));
+    });
+  });
+
+  group('tombol Meet', () {
+    // A_pu_2 mulai 12.30 WIB; Meet aktif 12.15 WIB.
+    testWidgets('sebelum 15 menit: tombol nonaktif dengan jam aktif', (tester) async {
+      await _pasang(tester, meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 14));
+      expect(find.text('Meet aktif pukul 12.15 WIB'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(tombol('Meet aktif pukul 12.15 WIB')).onPressed, isNull);
+      expect(find.text('Gabung Meet'), findsNothing);
+    });
+
+    testWidgets('mulai 15 menit sebelum: tombol aktif membuka tautan', (tester) async {
+      final l = await _pasang(tester, meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 15));
+      expect(find.text('Gabung Meet'), findsOneWidget);
+      await tester.ensureVisible(find.text('Gabung Meet'));
+      await tester.pump();
+      await tester.tap(find.text('Gabung Meet'));
+      await tester.pump();
+      expect(l.dibuka, [tautanMeet]);
+    });
+
+    testWidgets('tautan belum diisi: ada keterangan', (tester) async {
+      await _pasang(tester, meet: const []);
+      // A_pu_2, B_pu_2, A_pk_2, B_pk_2 dan sebagainya yang belum selesai dan terjadwal.
+      expect(find.text('Tautan Meet belum diisi'), findsWidgets);
+      expect(find.text('Gabung Meet'), findsNothing);
+    });
+
+    testWidgets('pertemuan selesai tidak punya tombol Meet', (tester) async {
+      await _pasang(tester, meet: [_meet('A_pu_1'), _meet('B_pu_1')]);
+      expect(find.text('Gabung Meet'), findsNothing);
+    });
+
+    testWidgets('anggota yang masih menunggu tidak melihat Meet sama sekali', (tester) async {
+      await _pasang(tester, anggota: anggotaUji(PeranProgram.peserta, diterima: false), meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 20));
+      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.textContaining('Meet aktif'), findsNothing);
+      expect(find.text('Tautan Meet belum diisi'), findsNothing);
+    });
+
+    testWidgets('tautan Meet yang tidak sah tidak dibuka', (tester) async {
+      await _pasang(tester, meet: [const Meet(id: 'A_pu_2', tautan: 'http://evil.example.com/x')], sekarang: DateTime.utc(2027, 3, 15, 5, 20));
+      expect(find.text('Gabung Meet'), findsNothing);
+    });
+
+    testWidgets('admin melihat tombol Meet', (tester) async {
+      await _pasang(tester, admin: true, meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 20));
+      expect(find.text('Gabung Meet'), findsOneWidget);
+    });
+  });
+
+  group('filter', () {
+    Future<void> pilih(WidgetTester tester, String label, String teks) async {
+      await tester.tap(find.widgetWithText(DropdownButtonFormField<String>, label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(teks).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('filter kelas menyisakan satu kelas', (tester) async {
+      await _pasang(tester);
+      await pilih(tester, 'Semua kelas', 'Kelas B');
+      expect(find.text('Kelasmu'), findsNothing);
+      expect(find.text('Lintas kelas — boleh ikut'), findsNWidgets(4));
+    });
+
+    testWidgets('filter mapel menyisakan satu mapel', (tester) async {
+      await _pasang(tester);
+      await pilih(tester, 'Semua mapel', 'Pengetahuan Kuantitatif');
+      expect(find.text('Penalaran Umum'), findsNothing);
+      // Dua judul kartu dan satu nilai terpilih di pemilih mapel.
+      expect(find.text('Pengetahuan Kuantitatif'), findsNWidgets(3));
+    });
+
+    testWidgets('tanpa hasil: kosong ramah dan hapus filter memulihkan', (tester) async {
+      // Hanya A_pu_1 dan B_pu_1 pada mapel pu: filter kelas B + mapel pk fase 2 tetap ada, jadi buang dulu pertemuan B pk.
+      await _pasang(tester, pertemuan: [pertemuanUji('A', 'pu', 1, mulai: DateTime.utc(2027, 3, 2, 3), selesai: DateTime.utc(2027, 3, 2, 4))]);
+      await pilih(tester, 'Semua kelas', 'Kelas B');
+      expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+      await tester.tap(find.text('Hapus filter'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada yang cocok'), findsNothing);
+      expect(find.text('Penalaran Umum'), findsOneWidget);
+    });
+
+    testWidgets('satu kelas: tanpa filter kelas', (tester) async {
+      await _pasang(
+        tester,
+        program: programUji(kelas: const ['A']),
+        pertemuan: [pertemuanUji('A', 'pu', 1, mulai: DateTime.utc(2027, 3, 2, 3), selesai: DateTime.utc(2027, 3, 2, 4))],
+      );
+      expect(find.widgetWithText(DropdownButtonFormField<String>, 'Semua kelas'), findsNothing);
+      expect(find.widgetWithText(DropdownButtonFormField<String>, 'Semua mapel'), findsOneWidget);
+    });
+  });
+
+  group('keadaan', () {
+    testWidgets('memuat sebelum data pertemuan datang', (tester) async {
+      final repo = RepoPengintai();
+      isiRepo(repo, uid: uidPesertaContoh, anggota: anggotaUji(PeranProgram.peserta));
+      await pasangHalaman(tester, const HalamanJadwalProgram(), anggota: anggotaUji(PeranProgram.peserta), repoLain: repo, tunggu: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Memuat jadwal'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      repo.isiPertemuan(idProgramContoh, pertemuanLengkap());
+      await tester.pumpAndSettle();
+      expect(find.text('Fase 1'), findsOneWidget);
+    });
+
+    testWidgets('kosong: jadwal belum tersedia', (tester) async {
+      await _pasang(tester, pertemuan: const []);
+      expect(find.text('Jadwal belum tersedia'), findsOneWidget);
+    });
+
+    testWidgets('galat: pesan Indonesia dan coba lagi', (tester) async {
+      final repo = RepoPengintai();
+      await pasangHalaman(
+        tester,
+        const HalamanJadwalProgram(),
+        anggota: anggotaUji(PeranProgram.peserta),
+        repoLain: repo,
+        siapkan: (r) => r.gagal(KunciRepo.pertemuan(idProgramContoh), FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')),
+      );
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      repo.isiPertemuan(idProgramContoh, pertemuanLengkap());
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fase 1'), findsOneWidget);
+    });
+
+    testWidgets('akun bukan anggota: belum terdaftar', (tester) async {
+      await pasangHalaman(tester, const HalamanJadwalProgram(), pertemuan: pertemuanLengkap());
+      expect(find.text('Belum terdaftar'), findsOneWidget);
+      await tester.tap(find.text('Lihat program'));
+      await tester.pumpAndSettle();
+      expect(find.text('tujuan /daftar'), findsOneWidget);
+    });
+
+    testWidgets('program tidak terbaca', (tester) async {
+      await _pasang(tester, programKosong: true);
+      expect(find.text('Program belum bisa dibuka'), findsOneWidget);
+    });
+  });
+
+  group('peran', () {
+    testWidgets('tentor: kelas yang diampu disorot, tanpa label lintas kelas', (tester) async {
+      await _pasang(
+        tester,
+        anggota: anggotaUji(PeranProgram.tentor),
+        slot: [
+          slotUji('A', 'pu', tentor: [uidPesertaContoh]),
+        ],
+      );
+      // A_pu_1 dan A_pu_2.
+      expect(find.text('Kelas yang kamu ampu'), findsNWidgets(2));
+      expect(find.text('Kelasmu'), findsNothing);
+      expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
+    });
+
+    testWidgets('fasilitator melihat tombol Meet', (tester) async {
+      await _pasang(
+        tester,
+        anggota: anggotaUji(PeranProgram.fasilitator),
+        meet: [_meet('A_pu_2')],
+        slot: [
+          slotUji('A', 'pu', fasilitator: [uidPesertaContoh]),
+        ],
+        sekarang: DateTime.utc(2027, 3, 15, 5, 20),
+      );
+      expect(find.text('Gabung Meet'), findsOneWidget);
+    });
+
+    testWidgets('admin tanpa keanggotaan: pemilih program, semua kelas, tanpa sorotan', (tester) async {
+      await _pasang(tester, admin: true);
+      expect(find.text('Program yang dilihat (admin)'), findsOneWidget);
+      expect(find.text('Bimbel UTBK Uji'), findsOneWidget);
+      expect(find.text('Fase 1'), findsOneWidget);
+      expect(find.text('Kelasmu'), findsNothing);
+      expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
+      expect(find.text('Kelas A'), findsWidgets);
+      expect(find.text('Kelas B'), findsWidgets);
+    });
+
+    testWidgets('admin tanpa program bimbel: kosong ramah', (tester) async {
+      await _pasang(tester, admin: true, programKosong: true);
+      expect(find.text('Belum ada program bimbel'), findsOneWidget);
+    });
+  });
+
+  group('ukuran layar dan skala teks', () {
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        testWidgets('${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
+          await _pasang(tester, meet: [_meet('A_pu_2'), _meet('B_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 20), lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(tester.takeException(), isNull);
+          // Gulir sampai bawah supaya semua baris ikut diukur.
+          await tester.drag(find.byType(ListView).first, const Offset(0, -4000));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+}

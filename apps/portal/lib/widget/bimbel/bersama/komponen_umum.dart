@@ -1,0 +1,324 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_kelas.dart';
+import '../../../data/bimbel/model_program.dart';
+import '../../../tema.dart';
+import '../../../util/bimbel/tautan.dart';
+import '../../../util/waktu.dart';
+import '../../umum.dart';
+import 'provider_bersama.dart';
+
+// Komponen kecil yang dipakai bersama oleh layar jadwal, perpustakaan, pertemuan, dan peringkat.
+
+/// Tinggi sasaran sentuh minimum (dp).
+const double sasaranSentuh = 48;
+
+/// Susunan filter yang menyesuaikan lebar: berjajar bila muat, bertumpuk bila sempit atau teks besar.
+class BarisFilter extends StatelessWidget {
+  const BarisFilter({super.key, required this.anak});
+
+  final List<Widget> anak;
+
+  static const double _jarak = 12;
+  static const double _lebarMin = 220;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final maks = c.maxWidth.isFinite ? c.maxWidth : 600.0;
+      final kolom = ((maks + _jarak) / (_lebarMin + _jarak)).floor().clamp(1, anak.isEmpty ? 1 : anak.length).toInt();
+      final lebar = (maks - _jarak * (kolom - 1)) / kolom;
+      return Wrap(
+        spacing: _jarak,
+        runSpacing: _jarak,
+        children: [for (final a in anak) SizedBox(width: lebar, child: a)],
+      );
+    },
+  );
+}
+
+/// Pilihan satu nilai dari daftar (kelas, mapel, fase). [opsi] berisi pasangan nilai dan teks.
+class DropdownFilter<T> extends StatelessWidget {
+  const DropdownFilter({super.key, required this.label, required this.nilai, required this.opsi, required this.padaUbah});
+
+  final String label;
+  final T nilai;
+  final List<(T, String)> opsi;
+  final ValueChanged<T> padaUbah;
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<T>(
+    key: ValueKey(nilai),
+    initialValue: nilai,
+    isExpanded: true,
+    decoration: InputDecoration(labelText: label),
+    items: [
+      for (final o in opsi) DropdownMenuItem<T>(value: o.$1, child: Text(o.$2, maxLines: 1, overflow: TextOverflow.ellipsis)),
+    ],
+    onChanged: (v) {
+      if (v != null) padaUbah(v);
+    },
+  );
+}
+
+/// Judul bagian layar (ditandai sebagai judul untuk pembaca layar).
+class JudulBagian extends StatelessWidget {
+  const JudulBagian(this.teks, {super.key, this.ikon, this.keterangan});
+
+  final String teks;
+  final IconData? ikon;
+  final String? keterangan;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        header: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (ikon != null) ...[ExcludeSemantics(child: Icon(ikon, color: Warna.tinta, size: 22)), const SizedBox(width: 8)],
+            Expanded(child: Text(teks, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          ],
+        ),
+      ),
+      if (keterangan != null) ...[
+        const SizedBox(height: 2),
+        Text(keterangan!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black87)),
+      ],
+    ],
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Waktu dan status
+
+/// Rentang tanggal fase untuk judul bagian, mis. "1 Maret 2027 sampai 14 Maret 2027"; kosong bila tanggal tidak sah.
+String rentangFase(Fase f) {
+  final a = f.awal;
+  final b = f.batasPertemuan;
+  if (a == null || b == null) return '';
+  final akhir = b.subtract(const Duration(days: 1));
+  return '${formatTanggal(a)} sampai ${formatTanggal(akhir)}';
+}
+
+/// Waktu pertemuan: "15 Maret 2027, 10.00 WIB - 11.30 WIB", atau "Jadwal belum ditentukan".
+String teksWaktuPertemuan(Pertemuan p) {
+  final a = p.mulai;
+  if (a == null) return 'Jadwal belum ditentukan';
+  final b = p.selesai;
+  return b == null ? formatTanggalJam(a) : '${formatTanggal(a)}, ${formatJam(a)} - ${formatJam(b)}';
+}
+
+/// Judul pertemuan untuk daftar: judul bila ada, selain itu "Mapel, Kelas X".
+String judulPertemuan(ProgramBimbel program, Pertemuan p) {
+  final j = p.judul.trim();
+  return j.isNotEmpty ? j : '${program.namaMapel(p.mapel)} - Kelas ${p.kelas}';
+}
+
+/// Keadaan pertemuan untuk tampilan. `berlangsung` adalah terjadwal yang sudah dimulai tetapi belum selesai.
+enum StatusTampil {
+  belumDijadwalkan('Belum dijadwalkan', Icons.event_busy_outlined, Color(0xFF616161)),
+  terjadwal('Terjadwal', Icons.schedule, Warna.tinta),
+  berlangsung('Berlangsung', Icons.play_circle_outline, Warna.benar),
+  absenTerbuka('Absen terbuka', Icons.how_to_reg_outlined, Warna.benar),
+  selesai('Selesai', Icons.check_circle_outline, Warna.tintaTua);
+
+  const StatusTampil(this.label, this.ikon, this.warna);
+
+  final String label;
+  final IconData ikon;
+  final Color warna;
+}
+
+StatusTampil statusTampil(Pertemuan p, DateTime sekarang) => switch (p.status(sekarang)) {
+  StatusPertemuan.belumDijadwalkan => StatusTampil.belumDijadwalkan,
+  StatusPertemuan.absenTerbuka => StatusTampil.absenTerbuka,
+  StatusPertemuan.selesai => StatusTampil.selesai,
+  StatusPertemuan.terjadwal => p.mulai != null && !sekarang.isBefore(p.mulai!) ? StatusTampil.berlangsung : StatusTampil.terjadwal,
+};
+
+/// Pertemuan sudah selesai menurut jam: lewat `selesai` (atau status selesai).
+bool pertemuanSelesai(Pertemuan p, DateTime sekarang) {
+  final akhir = p.selesai;
+  return akhir != null && !sekarang.isBefore(akhir);
+}
+
+/// Label status dengan ikon dan teks (tidak mengandalkan warna saja).
+class LabelStatusPertemuan extends StatelessWidget {
+  const LabelStatusPertemuan(this.status, {super.key});
+
+  final StatusTampil status;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Status: ${status.label}',
+    excludeSemantics: true,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: status.warna.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: status.warna.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(status.ikon, size: 16, color: status.warna),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              status.label,
+              style: TextStyle(color: status.warna, fontWeight: FontWeight.w600, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Meet
+
+/// Apakah tombol Meet boleh dipakai pada suatu waktu.
+enum AksesMeet { tidakDijadwalkan, tautanKosong, belumDibuka, aktif, selesai }
+
+/// Menit sebelum mulai tombol Meet aktif.
+const int menitMeetSebelumMulai = 15;
+
+/// Keadaan tombol Meet. Tautan harus lolos `tautanMeetValid`; Meet aktif mulai 15 menit sebelum `mulai` sampai pertemuan selesai
+/// (atau selama absen masih terbuka).
+AksesMeet aksesMeet(Pertemuan p, Meet? meet, DateTime sekarang) {
+  final mulai = p.mulai;
+  if (mulai == null) return AksesMeet.tidakDijadwalkan;
+  if (meet == null || !meet.ada || !tautanMeetValid(meet.tautan)) return AksesMeet.tautanKosong;
+  if (p.status(sekarang) == StatusPertemuan.selesai) return AksesMeet.selesai;
+  final buka = mulai.subtract(const Duration(minutes: menitMeetSebelumMulai));
+  return sekarang.isBefore(buka) ? AksesMeet.belumDibuka : AksesMeet.aktif;
+}
+
+/// Tombol Meet. Pemanggil hanya memasangnya untuk anggota diterima dan admin.
+class TombolMeet extends ConsumerWidget {
+  const TombolMeet({super.key, required this.pertemuan, required this.meet, required this.sekarang});
+
+  final Pertemuan pertemuan;
+  final Meet? meet;
+  final DateTime sekarang;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    switch (aksesMeet(pertemuan, meet, sekarang)) {
+      case AksesMeet.tidakDijadwalkan:
+      case AksesMeet.selesai:
+        return const SizedBox.shrink();
+      case AksesMeet.tautanKosong:
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.videocam_off_outlined, size: 18, color: Colors.black54),
+              SizedBox(width: 6),
+              Flexible(child: Text('Tautan Meet belum diisi', style: TextStyle(color: Colors.black87))),
+            ],
+          ),
+        );
+      case AksesMeet.belumDibuka:
+        final buka = pertemuan.mulai!.subtract(const Duration(minutes: menitMeetSebelumMulai));
+        return OutlinedButton.icon(
+          onPressed: null,
+          icon: const Icon(Icons.videocam_outlined),
+          label: Text('Meet aktif pukul ${formatJam(buka)}'),
+        );
+      case AksesMeet.aktif:
+        return FilledButton.icon(
+          onPressed: () async {
+            try {
+              await ref.read(pembukaTautanProvider)(meet!.tautan);
+            } catch (_) {
+              if (context.mounted) tampilkanPesan(context, 'Tautan Meet tidak bisa dibuka. Coba lagi.', galat: true);
+            }
+          },
+          icon: const Icon(Icons.videocam),
+          label: const Text('Gabung Meet'),
+        );
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rekaman dan tautan luar
+
+/// Ikon dan nama platform rekaman dari nama host tautan.
+({IconData ikon, String nama}) platformRekaman(String url) {
+  final host = hostDari(url) ?? '';
+  if (host == 'youtu.be' || host == 'youtube.com' || host.endsWith('.youtube.com')) return (ikon: Icons.smart_display_outlined, nama: 'YouTube');
+  if (host == 'drive.google.com') return (ikon: Icons.folder_open_outlined, nama: 'Google Drive');
+  if (host == Kontrak.hostRekamanZoom || host.endsWith('.${Kontrak.hostRekamanZoom}')) return (ikon: Icons.videocam_outlined, nama: 'Zoom');
+  return (ikon: Icons.link, nama: host.isEmpty ? 'Tautan' : host);
+}
+
+/// Tombol rekaman: membuka tautan di tab baru. Tautan kosong atau tidak lolos `tautanRekamanValid` tampil sebagai
+/// "Rekaman belum tersedia" (bila [tampilkanKosong]).
+class TombolRekaman extends ConsumerWidget {
+  const TombolRekaman({super.key, required this.url, this.tampilkanKosong = true});
+
+  final String url;
+  final bool tampilkanKosong;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (url.isEmpty || !tautanRekamanValid(url)) {
+      if (!tampilkanKosong) return const SizedBox.shrink();
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.videocam_off_outlined, size: 18, color: Colors.black54),
+            SizedBox(width: 6),
+            Flexible(child: Text('Rekaman belum tersedia', style: TextStyle(color: Colors.black87))),
+          ],
+        ),
+      );
+    }
+    final p = platformRekaman(url);
+    return OutlinedButton.icon(
+      onPressed: () async {
+        try {
+          await ref.read(pembukaTautanProvider)(url);
+        } catch (_) {
+          if (context.mounted) tampilkanPesan(context, 'Rekaman tidak bisa dibuka. Coba lagi.', galat: true);
+        }
+      },
+      icon: Icon(p.ikon),
+      label: Text('Tonton rekaman (${p.nama})'),
+    );
+  }
+}
+
+/// Buka tautan luar (materi, abstrak) setelah memberi peringatan dengan nama host. Tautan yang tidak lolos pemeriksaan
+/// bentuk dasar tidak dibuka.
+Future<void> bukaTautanLuar(BuildContext context, WidgetRef ref, String url) async {
+  final host = hostDari(url);
+  if (host == null) {
+    tampilkanPesan(context, 'Tautan ini tidak valid sehingga tidak dibuka.', galat: true);
+    return;
+  }
+  final lanjut = await konfirmasi(
+    context,
+    judul: 'Buka situs di luar portal?',
+    isi: 'Kamu akan membuka $host di tab baru. Situs ini bukan bagian dari portal, jadi jangan masukkan kata sandi atau data pribadi kecuali kamu mengenal pemiliknya.',
+    ya: 'Buka',
+  );
+  if (!lanjut) return;
+  try {
+    await ref.read(pembukaTautanProvider)(url);
+  } catch (_) {
+    if (context.mounted) tampilkanPesan(context, 'Tautan tidak bisa dibuka. Coba lagi.', galat: true);
+  }
+}

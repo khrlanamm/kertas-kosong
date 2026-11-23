@@ -1,0 +1,438 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_kelas.dart';
+import 'package:portal/data/bimbel/model_presensi.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show StatusPendaftar;
+import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
+
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import 'bantu_bersama.dart';
+
+/// Daftar pertemuan: A_pu_1 selesai dengan rekaman dan catatan.
+List<Pertemuan> _daftar() => [
+  pertemuanUji(
+    'A',
+    'pu',
+    1,
+    mulai: DateTime.utc(2027, 3, 2, 3),
+    selesai: DateTime.utc(2027, 3, 2, 4, 30),
+    rekaman: rekamanYoutube,
+    catatan: 'Bawa **kalkulator** ya',
+  ),
+  ...pertemuanLengkap().where((p) => p.id != 'A_pu_1'),
+];
+
+Future<Lingkungan> _pasang(
+  WidgetTester tester, {
+  String pertemuanId = 'A_pu_1',
+  Keanggotaan? anggota,
+  bool admin = false,
+  ProgramBimbel? program,
+  bool programKosong = false,
+  List<Pertemuan>? pertemuan,
+  List<Slot>? slot,
+  DateTime? sekarang,
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1.0,
+  bool tunggu = true,
+  Future<String> Function(String path)? urlUnduh,
+  RepoPengintai? repoLain,
+  List<Materi> materi = const [],
+  List<Absen> absen = const [],
+  Meet? meet,
+  List<Skor> skor = const [],
+  void Function(RepoPengintai repo)? tambahan,
+}) {
+  final a = anggota ?? (admin ? null : anggotaUji(PeranProgram.peserta));
+  return pasangPertemuan(
+    tester,
+    (pid, id) => HalamanPertemuan(programId: pid, pertemuanId: id),
+    pertemuanId: pertemuanId,
+    anggota: a,
+    admin: admin,
+    program: program,
+    programKosong: programKosong,
+    pertemuan: pertemuan ?? _daftar(),
+    slot: slot,
+    sekarang: sekarang,
+    lebar: lebar,
+    tinggi: tinggi,
+    skala: skala,
+    tunggu: tunggu,
+    urlUnduh: urlUnduh,
+    repoLain: repoLain,
+    siapkan: isiDasarPertemuan(pertemuanId, materi: materi, absen: absen, meet: meet, skor: skor, uid: a?.uid ?? (admin ? uidAdminContoh : uidPesertaContoh), tambahan: tambahan),
+  );
+}
+
+Future<void> _lihat(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.pump();
+}
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  group('rincian', () {
+    testWidgets('judul, mapel, kelas, fase, jadwal, status, catatan, dan rekaman', (tester) async {
+      await _pasang(tester);
+      expect(find.text('Sesi PU A fase 1'), findsOneWidget);
+      expect(find.text('Penalaran Umum'), findsOneWidget);
+      expect(find.text('Kelas A'), findsOneWidget);
+      expect(find.text('Fase 1'), findsWidgets);
+      expect(find.text('Selesai'), findsOneWidget);
+      expect(find.text('2 Maret 2027, 10.00 WIB - 11.30 WIB'), findsOneWidget);
+      expect(find.textContaining('1 Maret 2027 sampai 14 Maret 2027'), findsOneWidget);
+      expect(find.text('Catatan'), findsOneWidget);
+      expect(find.textContaining('kalkulator', findRichText: true), findsOneWidget);
+      expect(find.text('Tonton rekaman (YouTube)'), findsOneWidget);
+    });
+
+    testWidgets('rekaman dibuka di tab baru', (tester) async {
+      final l = await _pasang(tester);
+      await tester.tap(find.text('Tonton rekaman (YouTube)'));
+      await tester.pump();
+      expect(l.dibuka, [rekamanYoutube]);
+    });
+
+    testWidgets('belum dijadwalkan dan tanpa rekaman', (tester) async {
+      await _pasang(tester, pertemuanId: 'A_pk_1');
+      expect(find.text('Belum dijadwalkan'), findsOneWidget);
+      expect(find.text('Jadwal belum ditentukan'), findsOneWidget);
+      expect(find.text('Rekaman belum tersedia'), findsOneWidget);
+      expect(find.text('Catatan'), findsNothing);
+    });
+
+    testWidgets('peserta kelas lain diberi label lintas kelas', (tester) async {
+      await _pasang(tester, anggota: anggotaUji(PeranProgram.peserta, kelas: 'B'));
+      expect(find.text('Lintas kelas — boleh ikut'), findsOneWidget);
+    });
+
+    testWidgets('tidak ditemukan: kosong ramah dan tombol ke jadwal', (tester) async {
+      await _pasang(tester, pertemuanId: 'A_pu_9');
+      expect(find.text('Pertemuan tidak ditemukan'), findsOneWidget);
+      await tester.tap(find.text('Lihat jadwal'));
+      await tester.pumpAndSettle();
+      expect(find.text('tujuan /jadwal'), findsOneWidget);
+    });
+
+    testWidgets('dibuka langsung tanpa riwayat: tombol ke beranda', (tester) async {
+      await _pasang(tester);
+      await tester.tap(find.byTooltip('Ke beranda'));
+      await tester.pumpAndSettle();
+      expect(find.text('tujuan beranda'), findsOneWidget);
+    });
+  });
+
+  group('keadaan', () {
+    testWidgets('memuat pertemuan', (tester) async {
+      await _pasang(tester, repoLain: RepoPengintai()..tahanPertemuan = true, tunggu: false);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Memuat pertemuan'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets('galat pertemuan dan coba lagi', (tester) async {
+      final repo = RepoPengintai();
+      await _pasang(tester, repoLain: repo, tambahan: (r) => r.gagal(KunciRepo.pertemuan(idProgramContoh), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable')));
+      expect(find.text('Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.'), findsOneWidget);
+      repo.isiPertemuan(idProgramContoh, _daftar());
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sesi PU A fase 1'), findsOneWidget);
+    });
+
+    testWidgets('program tidak terbaca', (tester) async {
+      await _pasang(tester, programKosong: true);
+      expect(find.text('Program belum bisa dibuka'), findsOneWidget);
+    });
+
+    testWidgets('galat materi', (tester) async {
+      await _pasang(
+        tester,
+        tambahan: (r) => r.gagal(KunciRepo.materi(idProgramContoh, 'A_pu_1'), FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')),
+      );
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+    });
+
+    testWidgets('kehadiran memuat', (tester) async {
+      await _pasang(tester, repoLain: RepoPengintai()..tahanAbsenPertemuan = true, tunggu: false);
+      await tester.pump(const Duration(milliseconds: 200));
+      await _lihat(tester, find.text('Memuat kehadiran'));
+      expect(find.text('Memuat kehadiran'), findsOneWidget);
+    });
+
+    testWidgets('galat kehadiran dan coba lagi', (tester) async {
+      final repo = RepoPengintai();
+      await _pasang(
+        tester,
+        repoLain: repo,
+        tambahan: (r) => r.gagal(KunciRepo.absenPertemuan(idProgramContoh, 'A_pu_1'), FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')),
+      );
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+    });
+  });
+
+  group('materi', () {
+    final materi = [
+      materiUji('A_pu_1', 1, JenisMateri.tautan, judul: 'Latihan soal', url: 'https://contoh.org/soal'),
+      materiUji('A_pu_1', 2, JenisMateri.berkas, judul: 'Slide pertemuan', path: 'materi/$idProgramContoh/A_pu_1/A_pu_1_2.pdf', nama: 'slide.pdf', ukuran: 1572864),
+      materiUji('A_pu_1', 3, JenisMateri.catatan, judul: 'Rangkuman', teks: 'Ingat **rumus** dasar'),
+    ];
+
+    testWidgets('tiga jenis materi tampil dengan keterangan', (tester) async {
+      await _pasang(tester, materi: materi);
+      expect(find.text('Materi (3)'), findsOneWidget);
+      expect(find.text('Latihan soal'), findsOneWidget);
+      expect(find.text('Situs: contoh.org'), findsOneWidget);
+      expect(find.text('Slide pertemuan'), findsOneWidget);
+      expect(find.text('slide.pdf · 1,5 MB'), findsOneWidget);
+      expect(find.text('Rangkuman'), findsOneWidget);
+      expect(find.textContaining('rumus', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('tidak ada materi: keterangan ramah', (tester) async {
+      await _pasang(tester);
+      expect(find.text('Belum ada materi untuk pertemuan ini.'), findsOneWidget);
+    });
+
+    testWidgets('tautan: peringatan dengan nama host lalu dibuka di tab baru', (tester) async {
+      final l = await _pasang(tester, materi: materi);
+      await _lihat(tester, find.text('Buka tautan'));
+      await tester.tap(find.text('Buka tautan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Buka situs di luar portal?'), findsOneWidget);
+      expect(find.textContaining('contoh.org'), findsWidgets);
+      expect(l.dibuka, isEmpty);
+      await tester.tap(find.text('Buka'));
+      await tester.pumpAndSettle();
+      expect(l.dibuka, ['https://contoh.org/soal']);
+    });
+
+    testWidgets('tautan: batal tidak membuka', (tester) async {
+      final l = await _pasang(tester, materi: materi);
+      await _lihat(tester, find.text('Buka tautan'));
+      await tester.tap(find.text('Buka tautan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(l.dibuka, isEmpty);
+    });
+
+    testWidgets('tautan yang tidak sah tidak punya tombol buka', (tester) async {
+      await _pasang(tester, materi: [materiUji('A_pu_1', 1, JenisMateri.tautan, judul: 'Rusak', url: 'http://contoh.org/x')]);
+      expect(find.text('Tautan tidak valid'), findsOneWidget);
+      expect(find.text('Buka tautan'), findsNothing);
+    });
+
+    testWidgets('berkas: mengambil URL unduhan lalu membukanya', (tester) async {
+      final l = await _pasang(tester, materi: materi);
+      await _lihat(tester, find.text('Buka berkas'));
+      await tester.tap(find.text('Buka berkas'));
+      await tester.pumpAndSettle();
+      expect(l.diminta, ['materi/$idProgramContoh/A_pu_1/A_pu_1_2.pdf']);
+      expect(l.dibuka.single, startsWith('https://berkas.contoh.id/unduh'));
+    });
+
+    testWidgets('berkas: tombol dinonaktifkan selama proses', (tester) async {
+      final c = Completer<String>();
+      final l = await _pasang(tester, materi: materi, urlUnduh: (_) => c.future);
+      await _lihat(tester, find.text('Buka berkas'));
+      await tester.tap(find.text('Buka berkas'));
+      await tester.pump();
+      expect(find.text('Menyiapkan'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(tombol('Menyiapkan')).onPressed, isNull);
+      c.complete('https://berkas.contoh.id/x');
+      await tester.pumpAndSettle();
+      expect(find.text('Buka berkas'), findsOneWidget);
+      expect(l.dibuka, ['https://berkas.contoh.id/x']);
+    });
+
+    testWidgets('berkas: galat Storage tampil sebagai pesan Indonesia', (tester) async {
+      final l = await _pasang(tester, materi: materi, urlUnduh: (_) => Future.error(FirebaseException(plugin: 'firebase_storage', code: 'unavailable')));
+      await _lihat(tester, find.text('Buka berkas'));
+      await tester.tap(find.text('Buka berkas'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Berkas tidak bisa dibuka.'), findsOneWidget);
+      expect(l.dibuka, isEmpty);
+      expect(find.text('Buka berkas'), findsOneWidget);
+    });
+
+    testWidgets('berkas dengan jalur di luar folder pertemuan tidak diminta ke Storage', (tester) async {
+      final l = await _pasang(tester, materi: [materiUji('A_pu_1', 1, JenisMateri.berkas, judul: 'Curang', path: 'foto/$idProgramContoh/uid/formal', nama: 'x.png')]);
+      await _lihat(tester, find.text('Buka berkas'));
+      await tester.tap(find.text('Buka berkas'));
+      await tester.pumpAndSettle();
+      expect(l.diminta, isEmpty);
+      expect(find.text('Berkas ini tidak bisa dibuka karena alamatnya tidak sah.'), findsOneWidget);
+    });
+  });
+
+  group('kehadiran', () {
+    final absen = [
+      absenUji('A_pu_1', 'u1', waktu: DateTime.utc(2027, 3, 2, 3, 5)),
+      absenUji('A_pu_1', uidPesertaContoh, waktu: DateTime.utc(2027, 3, 2, 3, 10)),
+      absenUji('A_pu_1', 'u3', kelasAsal: 'B', lintas: true, waktu: DateTime.utc(2027, 3, 2, 3, 20)),
+    ];
+    final skor = [skorUji('u1', 'Siti Aminah', 10), skorUji(uidPesertaContoh, 'Rani Contoh', 10), skorUji('u3', 'Budi Santoso Wijaya', 10, kelas: 'B')];
+
+    testWidgets('nama tampil, kelas asal, lintas kelas, dan waktu', (tester) async {
+      await _pasang(tester, absen: absen, skor: skor);
+      await _lihat(tester, find.text('3 hadir, 1 lintas kelas'));
+      expect(find.text('3 hadir, 1 lintas kelas'), findsOneWidget);
+      expect(find.text('Siti A.'), findsOneWidget);
+      expect(find.text('Rani C.'), findsOneWidget);
+      expect(find.text('Budi S.'), findsOneWidget);
+      expect(find.text('Lintas kelas'), findsOneWidget);
+      expect(find.text('Kamu'), findsOneWidget);
+      expect(find.text('10.05 WIB'), findsOneWidget);
+      expect(find.text('10.20 WIB'), findsOneWidget);
+      // Urut menurut waktu hadir.
+      final a = tester.getTopLeft(find.text('Siti A.')).dy;
+      final b = tester.getTopLeft(find.text('Budi S.')).dy;
+      expect(a, lessThan(b));
+    });
+
+    testWidgets('nama lengkap bila program memakai tampilNama lengkap', (tester) async {
+      await _pasang(tester, absen: absen, skor: skor, program: programUji(tampilNama: TampilNama.lengkap));
+      expect(find.text('Siti Aminah'), findsOneWidget);
+      expect(find.text('Budi Santoso Wijaya'), findsOneWidget);
+    });
+
+    testWidgets('nama yang tidak ada di skor tampil sebagai tanpa nama', (tester) async {
+      await _pasang(tester, absen: absen);
+      expect(find.text('(tanpa nama)'), findsNWidgets(3));
+    });
+
+    testWidgets('nama diambil dari skor, bukan dari nama lengkap keanggotaan', (tester) async {
+      await _pasang(tester, absen: absen, skor: skor);
+      expect(find.textContaining('Lengkap'), findsNothing);
+    });
+
+    testWidgets('belum ada yang hadir', (tester) async {
+      await _pasang(tester);
+      expect(find.text('Belum ada yang hadir di pertemuan ini.'), findsOneWidget);
+    });
+
+    testWidgets('paling banyak 300 baris', (tester) async {
+      await _pasang(tester, absen: [for (var i = 0; i < 320; i++) absenUji('A_pu_1', 'u$i', waktu: DateTime.utc(2027, 3, 2, 3, 0, i % 60))], skor: const []);
+      expect(find.text('Menampilkan 300 dari 320 yang hadir.', skipOffstage: false), findsOneWidget);
+      expect(find.text('(tanpa nama)', skipOffstage: false), findsNWidgets(300));
+    });
+
+    testWidgets('galat membaca skor: daftar tetap tampil dengan catatan', (tester) async {
+      await _pasang(tester, absen: absen, tambahan: (r) => r.gagal(KunciRepo.peringkat(idProgramContoh), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable')));
+      expect(find.text('Nama peserta belum bisa dimuat.'), findsOneWidget);
+      expect(find.text('3 hadir, 1 lintas kelas'), findsOneWidget);
+    });
+  });
+
+  group('tautan Meet dan layar QR', () {
+    // A_pu_2 mulai 12.30 WIB; pada 12.20 WIB Meet sudah aktif.
+    final sekarang = DateTime.utc(2027, 3, 15, 5, 20);
+    const meet = Meet(id: 'A_pu_2', tautan: tautanMeet);
+
+    testWidgets('peserta diterima mendapat tombol Meet', (tester) async {
+      final l = await _pasang(tester, pertemuanId: 'A_pu_2', meet: meet, sekarang: sekarang);
+      expect(find.text('Gabung Meet'), findsOneWidget);
+      await tester.tap(find.text('Gabung Meet'));
+      await tester.pump();
+      expect(l.dibuka, [tautanMeet]);
+    });
+
+    testWidgets('anggota yang menunggu tidak melihat Meet', (tester) async {
+      await _pasang(tester, pertemuanId: 'A_pu_2', anggota: anggotaUji(PeranProgram.peserta, diterima: false), meet: meet, sekarang: sekarang);
+      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.textContaining('Meet'), findsNothing);
+    });
+
+    testWidgets('bukan anggota program ini tidak melihat Meet', (tester) async {
+      await _pasang(
+        tester,
+        pertemuanId: 'A_pu_2',
+        anggota: Keanggotaan(uid: uidPesertaContoh, programId: 'program-lain', peran: PeranProgram.peserta, status: StatusPendaftar.diterima, kelas: 'A'),
+        meet: meet,
+        sekarang: sekarang,
+        tambahan: (r) => r.isiProgram(idProgramContoh, programUji()),
+      );
+      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
+    });
+
+    testWidgets('admin mendapat Meet dan tombol layar QR', (tester) async {
+      await _pasang(tester, pertemuanId: 'A_pu_2', admin: true, meet: meet, sekarang: sekarang);
+      expect(find.text('Gabung Meet'), findsOneWidget);
+      expect(find.text('Buka layar QR absen'), findsOneWidget);
+    });
+
+    testWidgets('fasilitator slot ini mendapat tombol QR yang membuka layar QR', (tester) async {
+      final l = await _pasang(
+        tester,
+        pertemuanId: 'A_pu_2',
+        anggota: anggotaUji(PeranProgram.fasilitator),
+        slot: [slotUji('A', 'pu', fasilitator: [uidPesertaContoh])],
+        meet: meet,
+        sekarang: sekarang,
+      );
+      expect(find.text('Gabung Meet'), findsOneWidget);
+      await tester.tap(find.text('Buka layar QR absen'));
+      await tester.pumpAndSettle();
+      expect(l.lokasi, '/pertemuan/$idProgramContoh/A_pu_2/qr');
+      expect(find.text('qr A_pu_2'), findsOneWidget);
+    });
+
+    testWidgets('fasilitator slot lain, tentor, dan peserta tidak mendapat tombol QR', (tester) async {
+      await _pasang(
+        tester,
+        pertemuanId: 'A_pu_2',
+        anggota: anggotaUji(PeranProgram.fasilitator),
+        slot: [slotUji('B', 'pu', fasilitator: [uidPesertaContoh])],
+      );
+      expect(find.text('Buka layar QR absen'), findsNothing);
+      await _pasang(tester, pertemuanId: 'A_pu_2', anggota: anggotaUji(PeranProgram.tentor), slot: [slotUji('A', 'pu', tentor: [uidPesertaContoh])]);
+      expect(find.text('Buka layar QR absen'), findsNothing);
+      await _pasang(tester, pertemuanId: 'A_pu_2');
+      expect(find.text('Buka layar QR absen'), findsNothing);
+    });
+
+    testWidgets('meninjau abstrak tidak ada di layar ini', (tester) async {
+      await _pasang(tester, admin: true);
+      expect(find.textContaining('Tinjau'), findsNothing);
+      expect(find.text('Tidak sempat hadir? Kirim abstrak'), findsNothing);
+    });
+  });
+
+  group('ukuran layar dan skala teks', () {
+    final materi = [
+      materiUji('A_pu_1', 1, JenisMateri.tautan, judul: 'Latihan soal penalaran umum yang judulnya cukup panjang sekali', url: 'https://contoh.org/soal'),
+      materiUji('A_pu_1', 2, JenisMateri.berkas, judul: 'Slide', path: 'materi/$idProgramContoh/A_pu_1/A_pu_1_2.pdf', nama: 'slide-penalaran-umum-pertemuan-pertama.pdf', ukuran: 1500000),
+      materiUji('A_pu_1', 3, JenisMateri.catatan, judul: 'Rangkuman', teks: 'Isi **rangkuman** pertemuan.'),
+    ];
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        testWidgets('${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
+          await _pasang(
+            tester,
+            lebar: lebar,
+            tinggi: tinggi,
+            skala: skala,
+            materi: materi,
+            absen: [for (var i = 0; i < 5; i++) absenUji('A_pu_1', 'u$i', lintas: i == 2)],
+            skor: [for (var i = 0; i < 5; i++) skorUji('u$i', 'Muhammad Rizky Pratama Nugraha $i', 10)],
+          );
+          expect(tester.takeException(), isNull);
+          await tester.drag(find.byType(ListView).first, const Offset(0, -5000));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+}

@@ -1,11 +1,196 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_kelas.dart';
+import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../rute_bimbel/rute_path.dart';
+import '../../../widget/bimbel/bersama/baris_jadwal.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart';
+import '../../../widget/bimbel/bersama/latar_program.dart';
+import '../../../widget/bimbel/bersama/provider_bersama.dart';
+import '../../../widget/umum.dart';
 
-// KERANGKA: diisi oleh agen bersama
-/// Jadwal program. Kerangka: isinya dibuat pada tahap berikutnya, nama kelas dan konstruktor tetap.
+/// Jadwal program (`/jadwal`): pertemuan KEDUA kelas per fase, lalu per mapel. Kelas sendiri disorot, kelas lain berlabel
+/// "Lintas kelas — boleh ikut". Filter kelas dan mapel. Tombol Meet untuk anggota diterima dan admin (aktif 15 menit
+/// sebelum mulai). Tanpa Scaffold sendiri: bilah atas dan menu disediakan `AnggotaShell`. Admin tanpa keanggotaan
+/// memilih program lewat pemilih di atas layar dan melihat semua kelas.
 class HalamanJadwalProgram extends StatelessWidget {
   const HalamanJadwalProgram({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(child: Text('Jadwal program belum tersedia.'));
+  Widget build(BuildContext context) => LatarProgram(pembangun: (context, tampil) => IsiJadwal(tampil: tampil));
+}
+
+/// Isi jadwal untuk satu program yang sudah dimuat.
+class IsiJadwal extends ConsumerStatefulWidget {
+  const IsiJadwal({super.key, required this.tampil});
+
+  final TampilProgram tampil;
+
+  @override
+  ConsumerState<IsiJadwal> createState() => _IsiJadwalState();
+}
+
+class _IsiJadwalState extends ConsumerState<IsiJadwal> {
+  // Kosong = semua.
+  String _kelas = '';
+  String _mapel = '';
+
+  void _hapusFilter() => setState(() {
+    _kelas = '';
+    _mapel = '';
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tampil = widget.tampil;
+    final program = tampil.program;
+    final pertemuan = ref.watch(pertemuanProgramProvider(program.id));
+    return pertemuan.when(
+      loading: () => const Memuat(pesan: 'Memuat jadwal'),
+      error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(pertemuanProgramProvider(program.id))),
+      data: (daftar) => _bangun(context, daftar),
+    );
+  }
+
+  Widget _bangun(BuildContext context, List<Pertemuan> daftar) {
+    final tampil = widget.tampil;
+    final program = tampil.program;
+    final sekarang = ref.watch(sekarangMenitProvider);
+
+    final meet = tampil.bolehMeet ? ref.watch(meetProgramProvider(program.id)) : const AsyncData<List<Meet>>([]);
+    final petaMeet = {for (final m in meet.value ?? const <Meet>[]) m.id: m};
+    final slot = tampil.staf ? ref.watch(slotProgramProvider(program.id)).value ?? const <Slot>[] : const <Slot>[];
+    final idSlotSaya = {
+      for (final s in slot)
+        if (s.memuat(tampil.uid)) s.id,
+    };
+
+    final tersaring = [
+      for (final p in daftar)
+        if ((_kelas.isEmpty || p.kelas == _kelas) && (_mapel.isEmpty || p.mapel == _mapel)) p,
+    ];
+
+    final anak = <Widget>[
+      Text(
+        'Jadwal semua kelas per fase. Kamu boleh ikut kelas lain; kehadiranmu tetap dihitung.',
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.black87),
+      ),
+      const SizedBox(height: 12),
+      BarisFilter(
+        anak: [
+          if (program.kelas.length > 1)
+            DropdownFilter<String>(
+              label: 'Kelas',
+              nilai: program.kelas.contains(_kelas) ? _kelas : '',
+              opsi: [('', 'Semua kelas'), for (final k in program.kelas) (k, 'Kelas $k')],
+              padaUbah: (v) => setState(() => _kelas = v),
+            ),
+          if (program.mapel.length > 1)
+            DropdownFilter<String>(
+              label: 'Mapel',
+              nilai: program.mapel.any((m) => m.id == _mapel) ? _mapel : '',
+              opsi: [('', 'Semua mapel'), for (final m in program.mapel) (m.id, m.nama)],
+              padaUbah: (v) => setState(() => _mapel = v),
+            ),
+        ],
+      ),
+      if (tampil.bolehMeet && meet.hasError) ...[
+        const SizedBox(height: 12),
+        const Text('Tautan Meet belum bisa dimuat. Muat ulang halaman bila tombol Meet tidak muncul.', style: TextStyle(color: Colors.black87)),
+      ],
+      const SizedBox(height: 16),
+    ];
+
+    if (daftar.isEmpty) {
+      anak.add(const Kosong(ikon: Icons.event_note_outlined, judul: 'Jadwal belum tersedia', pesan: 'Panitia belum membuat jadwal. Cek lagi nanti.'));
+    } else if (tersaring.isEmpty) {
+      anak.add(KosongFilter(padaHapus: _hapusFilter));
+    } else {
+      anak.addAll(_bagianFase(context, tersaring, sekarang, petaMeet, idSlotSaya));
+    }
+
+    return ListView(
+      children: [
+        Lebar(
+          maks: 960,
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: anak),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _bagianFase(BuildContext context, List<Pertemuan> semua, DateTime sekarang, Map<String, Meet> petaMeet, Set<String> idSlotSaya) {
+    final tampil = widget.tampil;
+    final program = tampil.program;
+    final nomorFase = <int>{for (final f in program.fase) f.no, for (final p in semua) p.fase}.toList()..sort();
+    final urutMapel = [for (final m in program.mapel) m.id];
+    final urutKelas = program.kelas;
+
+    int indeks(List<String> urut, String id) {
+      final i = urut.indexOf(id);
+      return i < 0 ? urut.length : i;
+    }
+
+    final hasil = <Widget>[];
+    for (final no in nomorFase) {
+      final dalamFase = [
+        for (final p in semua)
+          if (p.fase == no) p,
+      ];
+      if (dalamFase.isEmpty) continue;
+      final fase = program.faseNomor(no);
+      final judul = fase == null || fase.nama.trim().isEmpty ? 'Fase $no' : fase.nama.trim();
+      final rentang = fase == null ? '' : rentangFase(fase);
+      final berjalan = fase != null && fase.mencakup(sekarang);
+      final keterangan = [if (rentang.isNotEmpty) rentang, if (berjalan) 'Sedang berjalan'].join(' · ');
+
+      final idMapel = <String>{for (final p in dalamFase) p.mapel}.toList()
+        ..sort((a, b) {
+          final c = indeks(urutMapel, a).compareTo(indeks(urutMapel, b));
+          return c != 0 ? c : a.compareTo(b);
+        });
+
+      hasil.add(JudulBagian(judul, ikon: Icons.calendar_month_outlined, keterangan: keterangan.isEmpty ? null : keterangan));
+      hasil.add(const SizedBox(height: 8));
+      for (final mapel in idMapel) {
+        final dalamMapel = [
+          for (final p in dalamFase)
+            if (p.mapel == mapel) p,
+        ];
+        dalamMapel.sort((a, b) {
+          // Kelas sendiri lebih dulu, lalu urutan kelas program.
+          final sa = BarisJadwal.milikSaya(tampil, a, idSlotSaya) ? 0 : 1;
+          final sb = BarisJadwal.milikSaya(tampil, b, idSlotSaya) ? 0 : 1;
+          if (sa != sb) return sa.compareTo(sb);
+          final c = indeks(urutKelas, a.kelas).compareTo(indeks(urutKelas, b.kelas));
+          return c != 0 ? c : a.kelas.compareTo(b.kelas);
+        });
+        hasil.add(
+          KartuMapelFase(
+            judul: program.namaMapel(mapel),
+            baris: [
+              for (final p in dalamMapel)
+                BarisJadwal(
+                  program: program,
+                  pertemuan: p,
+                  tampil: tampil,
+                  meet: petaMeet[p.id],
+                  sekarang: sekarang,
+                  idSlotSaya: idSlotSaya,
+                  padaBuka: () => context.push(Rute.pertemuan(program.id, p.id)),
+                ),
+            ],
+          ),
+        );
+        hasil.add(const SizedBox(height: 12));
+      }
+      hasil.add(const SizedBox(height: 12));
+    }
+    return hasil;
+  }
 }
