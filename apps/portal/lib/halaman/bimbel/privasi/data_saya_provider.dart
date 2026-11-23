@@ -1,0 +1,222 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_presensi.dart';
+import '../../../data/bimbel/model_program.dart';
+import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/model.dart';
+import '../../../data/providers.dart';
+import '../../../util/bimbel/peringkat.dart';
+import '../../../util/unduh.dart';
+
+// Penyedia data layar "Data saya": satu `DataSaya` yang menggabungkan semua data milik akun yang sedang masuk. Setiap
+// bagian membawa keadaan memuat, galat, dan datanya sendiri (AsyncValue), supaya layar bisa menampilkan tiap bagian
+// secara terpisah dan unduhan hanya berisi apa yang benar-benar sudah termuat. Provider dasar semuanya di-override di tes.
+
+/// Kunci data per program milik satu akun.
+typedef KunciSaya = ({String pid, String uid});
+
+Duration? _tanpaUlang(int percobaan, Object galat) => null;
+
+/// Pendaftaran milik [KunciSaya.uid] di satu program (semua peran); null bila tidak ada.
+final pendaftarProgramSayaProvider = StreamProvider.family<PendaftarProgram?, KunciSaya>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauPendaftarSaya(k.pid, k.uid),
+  retry: _tanpaUlang,
+);
+
+final skorProgramSayaProvider = StreamProvider.family<Skor?, KunciSaya>((ref, k) => ref.watch(repoBimbelProvider).pantauSkorSaya(k.pid, k.uid), retry: _tanpaUlang);
+
+final absenProgramSayaProvider = StreamProvider.family<List<Absen>, KunciSaya>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauAbsenSaya(k.pid, k.uid),
+  retry: _tanpaUlang,
+);
+
+final koreksiProgramSayaProvider = StreamProvider.family<List<Koreksi>, KunciSaya>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauKoreksiSaya(k.pid, k.uid),
+  retry: _tanpaUlang,
+);
+
+final abstrakProgramSayaProvider = StreamProvider.family<List<Abstrak>, KunciSaya>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauAbstrakSaya(k.pid, k.uid),
+  retry: _tanpaUlang,
+);
+
+/// Daftar skor program (dibaca sekali) untuk menghitung peringkat sendiri.
+final peringkatProgramProvider = FutureProvider.family<List<Skor>, String>((ref, pid) => ref.watch(repoBimbelProvider).ambilPeringkat(pid), retry: _tanpaUlang);
+
+/// Fungsi pengunduh berkas teks; di-override di tes karena unduhan hanya ada di web.
+typedef Pengunduh = Future<void> Function(String namaBerkas, String isi, {String mime});
+
+final pengunduhProvider = Provider<Pengunduh>((ref) => unduhTeks);
+
+/// Semua data milik akun ini yang tampil di "Data saya".
+class DataSaya {
+  const DataSaya({
+    required this.uid,
+    required this.pengguna,
+    required this.keanggotaan,
+    this.program,
+    required this.pendaftar,
+    required this.skor,
+    required this.peringkat,
+    required this.absen,
+    required this.koreksi,
+    required this.abstrak,
+    required this.tryout,
+    this.judulUjian = const {},
+    required this.pendaftaranLain,
+    this.programLain = const {},
+  });
+
+  final String? uid;
+  final AsyncValue<Pengguna?> pengguna;
+  final AsyncValue<Keanggotaan?> keanggotaan;
+
+  /// Program keanggotaan; null bila tidak terbaca (mis. draf atau sedang dihapus). Tidak pernah memblokir layar.
+  final ProgramBimbel? program;
+  final AsyncValue<PendaftarProgram?> pendaftar;
+  final AsyncValue<Skor?> skor;
+  final AsyncValue<List<Skor>> peringkat;
+  final AsyncValue<List<Absen>> absen;
+  final AsyncValue<List<Koreksi>> koreksi;
+  final AsyncValue<List<Abstrak>> abstrak;
+  final AsyncValue<List<Sesi>> tryout;
+
+  /// Judul tryout menurut id, untuk label.
+  final Map<String, String> judulUjian;
+
+  /// Pendaftaran di program lain (seminar, atau yang tidak diterima sehingga tidak punya keanggotaan).
+  final AsyncValue<List<PendaftarProgram>> pendaftaranLain;
+  final Map<String, ProgramBimbel> programLain;
+
+  Keanggotaan? get anggota => keanggotaan.value;
+  bool get punyaKeanggotaan => anggota != null;
+  bool get peserta => anggota?.peran == PeranProgram.peserta;
+
+  /// Peserta yang sudah diterima: hanya mereka yang punya poin, absen, koreksi, dan abstrak.
+  bool get pesertaDiterima => peserta && (anggota?.diterima ?? false);
+
+  bool get admin => pengguna.value?.admin ?? false;
+
+  /// Posisi di papan peringkat; null bila daftar skor belum ada atau gagal dimuat.
+  PosisiSaya? get posisi {
+    final daftar = peringkat.value;
+    final id = uid;
+    if (daftar == null || id == null) return null;
+    return posisiSaya([for (final s in daftar) (uid: s.uid, nama: s.nama, poin: s.poin, hadir: s.hadir)], id);
+  }
+
+  List<(String, AsyncValue<Object?>)> get _bagian => [
+    ('profil', pengguna),
+    ('keanggotaan', keanggotaan),
+    ('pendaftaran', pendaftar),
+    ('poin', skor),
+    ('riwayatHadir', absen),
+    ('koreksiPoin', koreksi),
+    ('abstrak', abstrak),
+    ('tryout', tryout),
+    ('pendaftaranLain', pendaftaranLain),
+  ];
+
+  /// Masih ada bagian yang memuat. Peringkat tidak dihitung: ia tidak ikut diunduh.
+  bool get masihMemuat => _bagian.any((b) => b.$2.isLoading);
+
+  /// Nama bagian yang gagal dimuat.
+  List<String> get bagianGagal => [
+    for (final b in _bagian)
+      if (b.$2.hasError) b.$1,
+  ];
+}
+
+/// Menggabungkan semua provider data milik akun ini menjadi satu [DataSaya].
+final dataSayaProvider = Provider<DataSaya>((ref) {
+  final pengguna = ref.watch(penggunaProvider);
+  final anggotaAsync = ref.watch(keanggotaanSayaProvider);
+  final k = anggotaAsync.value;
+  final uid = k?.uid ?? ref.watch(authProvider).value?.uid;
+  final pid = k != null && k.programId.isNotEmpty ? k.programId : null;
+  final kunci = pid == null || uid == null ? null : (pid: pid, uid: uid);
+  final diterimaPeserta = k != null && k.diterima && k.peran == PeranProgram.peserta;
+
+  AsyncValue<T> ambil<T>(bool aktif, AsyncValue<T> Function(KunciSaya) baca, T kosong) => aktif && kunci != null ? baca(kunci) : AsyncData<T>(kosong);
+
+  final program = pid == null ? null : ref.watch(programBimbelProvider(pid)).value;
+
+  // Pendaftaran di program lain: id program dari kueri lama (semua dokumen pendaftar milik uid), data lengkap dari model baru.
+  final semua = ref.watch(pendaftaranSayaProvider);
+  final programLain = <String, ProgramBimbel>{};
+  final AsyncValue<List<PendaftarProgram>> lain = semua.when(
+    loading: () => const AsyncLoading<List<PendaftarProgram>>(),
+    error: (e, st) => AsyncError<List<PendaftarProgram>>(e, st),
+    data: (daftar) {
+      if (uid == null) return const AsyncData<List<PendaftarProgram>>([]);
+      final idLain = ({
+        for (final p in daftar)
+          if (p.programId.isNotEmpty && p.programId != pid) p.programId,
+      }).toList()..sort();
+      final hasil = <PendaftarProgram>[];
+      Object? galat;
+      StackTrace? jejak;
+      var memuat = false;
+      for (final id in idLain) {
+        final pr = ref.watch(programBimbelProvider(id)).value;
+        if (pr != null) programLain[id] = pr;
+        final v = ref.watch(pendaftarProgramSayaProvider((pid: id, uid: uid)));
+        if (v.hasError) {
+          galat ??= v.error;
+          jejak ??= v.stackTrace;
+        } else if (v.isLoading) {
+          memuat = true;
+        } else if (v.value != null) {
+          hasil.add(v.value!);
+        }
+      }
+      if (galat != null) return AsyncError<List<PendaftarProgram>>(galat, jejak ?? StackTrace.empty);
+      if (memuat) return const AsyncLoading<List<PendaftarProgram>>();
+      return AsyncData<List<PendaftarProgram>>(hasil);
+    },
+  );
+
+  return DataSaya(
+    uid: uid,
+    pengguna: pengguna,
+    keanggotaan: anggotaAsync,
+    program: program,
+    pendaftar: ambil<PendaftarProgram?>(true, (c) => ref.watch(pendaftarProgramSayaProvider(c)), null),
+    skor: ambil<Skor?>(diterimaPeserta, (c) => ref.watch(skorProgramSayaProvider(c)), null),
+    peringkat: diterimaPeserta && pid != null ? ref.watch(peringkatProgramProvider(pid)) : const AsyncData<List<Skor>>([]),
+    absen: ambil<List<Absen>>(diterimaPeserta, (c) => ref.watch(absenProgramSayaProvider(c)), const []),
+    koreksi: ambil<List<Koreksi>>(diterimaPeserta, (c) => ref.watch(koreksiProgramSayaProvider(c)), const []),
+    abstrak: ambil<List<Abstrak>>(diterimaPeserta, (c) => ref.watch(abstrakProgramSayaProvider(c)), const []),
+    tryout: ref.watch(sesiSayaProvider),
+    judulUjian: {
+      for (final u in ref.watch(ujianTerbitProvider).value ?? const <Ujian>[]) u.id: u.judul,
+    },
+    pendaftaranLain: lain,
+    programLain: programLain,
+  );
+});
+
+/// Muat ulang semua bagian (dipakai tombol "Coba lagi").
+void muatUlangDataSaya(WidgetRef ref, DataSaya d) {
+  ref.invalidate(penggunaProvider);
+  ref.invalidate(keanggotaanSayaProvider);
+  ref.invalidate(sesiSayaProvider);
+  ref.invalidate(pendaftaranSayaProvider);
+  final id = d.uid;
+  final pid = d.anggota?.programId;
+  if (id != null && pid != null && pid.isNotEmpty) {
+    final c = (pid: pid, uid: id);
+    ref.invalidate(pendaftarProgramSayaProvider(c));
+    ref.invalidate(skorProgramSayaProvider(c));
+    ref.invalidate(absenProgramSayaProvider(c));
+    ref.invalidate(koreksiProgramSayaProvider(c));
+    ref.invalidate(abstrakProgramSayaProvider(c));
+    ref.invalidate(peringkatProgramProvider(pid));
+  }
+  if (id != null) {
+    for (final p in d.pendaftaranLain.value ?? const <PendaftarProgram>[]) {
+      ref.invalidate(pendaftarProgramSayaProvider((pid: p.programId, uid: id)));
+    }
+  }
+}

@@ -1,15 +1,214 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../konfigurasi.dart';
+import '../../../rute_bimbel/rute_path.dart';
+import '../../../util/versi_portal.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/umum.dart';
+import 'aksi_akun.dart';
+import 'bagian_data.dart';
+import 'data_saya_provider.dart';
+import 'ekspor_data.dart';
+import 'foto_saya.dart';
 
-// KERANGKA: diisi oleh agen privasi
-/// Data saya. Kerangka: isinya dibuat pada tahap berikutnya, nama kelas dan konstruktor tetap.
-class HalamanDataSaya extends StatelessWidget {
+/// Data saya (`/data-saya`): ringkasan semua data milik akun di portal, unduhan salinannya, dan aksi untuk keluar dari
+/// program, menghapus akun, atau meminta rekaman diturunkan (kontrak bagian 8.2, 8.9, 8.11, 12).
+class HalamanDataSaya extends ConsumerStatefulWidget {
   const HalamanDataSaya({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Data saya'), actions: const [MenuAkun()]),
-    body: const Center(child: Text('Data saya belum tersedia.')),
+  ConsumerState<HalamanDataSaya> createState() => _HalamanDataSayaState();
+}
+
+class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
+  bool _mengunduh = false;
+
+  Future<void> _unduh(DataSaya d) async {
+    setState(() => _mengunduh = true);
+    try {
+      // Tanggal unduhan memakai jam server, bukan jam perangkat.
+      final waktu = ref.read(jamServerProvider).sekarang();
+      final isi = bangunJsonDataSaya(d, waktu: waktu, versiPortal: versiPortal);
+      await ref.read(pengunduhProvider)(namaBerkasDataSaya(waktu), isi, mime: 'application/json');
+      if (mounted) tampilkanPesan(context, 'Data kamu sudah diunduh.');
+    } catch (_) {
+      if (mounted) tampilkanPesan(context, 'Data belum bisa diunduh. Coba lagi lewat browser.', galat: true);
+    } finally {
+      if (mounted) setState(() => _mengunduh = false);
+    }
+  }
+
+  Future<void> _bukaKebijakan() async {
+    try {
+      await launchUrl(Uri.parse('${Konfigurasi.urlWebsite}/privasi'));
+    } catch (_) {
+      if (mounted) tampilkanPesan(context, 'Halaman kebijakan privasi tidak bisa dibuka.', galat: true);
+    }
+  }
+
+  /// Satu bagian dengan keadaan memuat, galat, dan data sendiri.
+  Widget _bagian<T>(DataSaya d, AsyncValue<T> nilai, {required String judul, required IconData ikon, String? keterangan, required Widget Function(T) isi}) {
+    return KartuBagian(
+      judul: judul,
+      ikon: ikon,
+      keterangan: keterangan,
+      child: nilai.when(
+        loading: () => const MemuatBagian(),
+        error: (e, st) => PesanGalat('Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.', ulangi: () => muatUlangDataSaya(ref, d)),
+        data: isi,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = ref.watch(dataSayaProvider);
+    final k = d.anggota;
+    final pid = k?.programId ?? '';
+    const jarak = SizedBox(height: 16);
+    return Scaffold(
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.canPop() ? context.pop() : context.go(Rute.beranda)),
+        title: const Text('Data saya'),
+        actions: const [MenuAkun()],
+      ),
+      body: SingleChildScrollView(
+        child: Lebar(
+          maks: 720,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              KartuBagian(
+                judul: 'Semua datamu di portal',
+                ikon: Icons.privacy_tip_outlined,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Di sini kamu bisa melihat semua data tentangmu yang tersimpan di Portal Bimbel, mengunduh salinannya, dan menghapusnya. '
+                      'Kebijakan privasi versi ${Kontrak.versiKebijakan}.',
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: d.masihMemuat || _mengunduh ? null : () => _unduh(d),
+                          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                          icon: _mengunduh ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.download_outlined),
+                          label: Text(_mengunduh ? 'Menyiapkan...' : 'Unduh data saya'),
+                        ),
+                        TextButton.icon(
+                          onPressed: _bukaKebijakan,
+                          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                          icon: const Icon(Icons.open_in_new, size: 18),
+                          label: const Text('Baca kebijakan privasi'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Text('Unduhan berupa berkas JSON dari data yang tampil di halaman ini. Foto formal tidak ikut diunduh.'),
+                    if (d.masihMemuat) const Padding(padding: EdgeInsets.only(top: 4), child: Text('Tombol unduh aktif setelah semua bagian selesai dimuat.')),
+                    if (!d.masihMemuat && d.bagianGagal.isNotEmpty)
+                      const Padding(padding: EdgeInsets.only(top: 4), child: Text('Ada bagian yang gagal dimuat dan tidak ikut diunduh.')),
+                  ],
+                ),
+              ),
+              jarak,
+              _bagian<Object?>(d, d.pengguna, judul: 'Profil', ikon: Icons.person_outline, keterangan: 'Data akunmu. Ubah lewat halaman Profil.', isi: (p) => IsiProfil(d.pengguna.value)),
+              jarak,
+              _bagian<Object?>(
+                d,
+                d.keanggotaan,
+                judul: 'Keanggotaan program',
+                ikon: Icons.groups_outlined,
+                keterangan: 'Program bimbel yang kamu ikuti.',
+                isi: (_) => IsiKeanggotaan(anggota: k, program: d.program),
+              ),
+              if (k != null) ...[
+                jarak,
+                _bagian<Object?>(
+                  d,
+                  d.pendaftar,
+                  judul: 'Pendaftaran',
+                  ikon: Icons.assignment_outlined,
+                  keterangan: 'Data yang kamu kirim saat mendaftar. Catatan internal panitia tidak ditampilkan karena hanya bisa dibaca panitia.',
+                  isi: (_) => d.pendaftar.value == null
+                      ? const PesanKosong('Data pendaftaran tidak ditemukan.')
+                      : IsiPendaftaran(pendaftar: d.pendaftar.value!, program: d.program),
+                ),
+                jarak,
+                KartuBagian(judul: 'Foto formal', ikon: Icons.photo_camera_outlined, child: _fotoIsi(d, pid)),
+                if (d.pesertaDiterima) ...[
+                  jarak,
+                  _bagian<Object?>(
+                    d,
+                    d.skor,
+                    judul: 'Poin dan peringkat',
+                    ikon: Icons.emoji_events_outlined,
+                    keterangan: 'Nama, kelas, dan poinmu tampil di papan peringkat untuk semua akun portal.',
+                    isi: (_) => IsiPoin(skor: d.skor.value, posisi: d.posisi, peringkatGagal: d.peringkat.hasError),
+                  ),
+                  jarak,
+                  _bagian<List<dynamic>>(d, d.absen, judul: 'Riwayat hadir', ikon: Icons.event_available_outlined, isi: (_) => IsiAbsen(daftar: d.absen.value ?? const [], program: d.program)),
+                  jarak,
+                  _bagian<List<dynamic>>(d, d.koreksi, judul: 'Koreksi poin', ikon: Icons.rule_outlined, isi: (_) => IsiKoreksi(daftar: d.koreksi.value ?? const [])),
+                  jarak,
+                  _bagian<List<dynamic>>(d, d.abstrak, judul: 'Abstrak', ikon: Icons.description_outlined, isi: (_) => IsiAbstrak(daftar: d.abstrak.value ?? const [], program: d.program)),
+                ],
+              ],
+              jarak,
+              _bagian<List<dynamic>>(
+                d,
+                d.pendaftaranLain,
+                judul: 'Pendaftaran di program lain',
+                ikon: Icons.event_note_outlined,
+                keterangan: 'Termasuk seminar dan pendaftaran yang tidak diterima.',
+                isi: (_) {
+                  final lain = d.pendaftaranLain.value ?? const [];
+                  if (lain.isEmpty) return const PesanKosong('Tidak ada pendaftaran di program lain.');
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < lain.length; i++) ...[
+                        if (i > 0) const Divider(height: 32),
+                        IsiPendaftaran(pendaftar: lain[i], program: d.programLain[lain[i].programId], tampilJudul: true),
+                      ],
+                    ],
+                  );
+                },
+              ),
+              jarak,
+              _bagian<List<dynamic>>(
+                d,
+                d.tryout,
+                judul: 'Hasil tryout',
+                ikon: Icons.quiz_outlined,
+                isi: (_) => IsiTryout(daftar: d.tryout.value ?? const [], judul: d.judulUjian),
+              ),
+              jarak,
+              KartuBagian(
+                judul: 'Kelola datamu',
+                ikon: Icons.manage_accounts_outlined,
+                keterangan: 'Tindakan di bawah ini tidak bisa dibatalkan.',
+                child: AksiAkun(anggota: k, program: d.program, admin: d.admin, profilMemuat: d.pengguna.isLoading),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _fotoIsi(DataSaya d, String pid) => d.pendaftar.when(
+    loading: () => const MemuatBagian(),
+    error: (e, st) => PesanGalat('Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.', ulangi: () => muatUlangDataSaya(ref, d)),
+    data: (p) => FotoSaya(programId: pid, ada: p != null && p.fotoPath.isNotEmpty),
   );
 }

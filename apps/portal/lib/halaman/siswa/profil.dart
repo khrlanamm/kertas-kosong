@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
 import '../../layanan/fungsi.dart';
+import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
+import '../../util/versi_portal.dart';
+import '../../widget/bilah_atas.dart';
 import '../../widget/form_profil.dart';
 import '../../widget/umum.dart';
 
@@ -57,7 +61,11 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
   Widget build(BuildContext context) {
     final p = ref.watch(penggunaProvider).value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.canPop() ? context.pop() : context.go(Rute.beranda)),
+        title: const Text('Profil'),
+        actions: const [MenuAkun()],
+      ),
       body: p == null
           ? const Memuat()
           : SingleChildScrollView(
@@ -84,6 +92,16 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                       onSimpan: _simpan,
                     ),
                     const SizedBox(height: 24),
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined),
+                        title: const Text('Data saya'),
+                        subtitle: const Text('Lihat, unduh, atau hapus data yang tersimpan tentangmu'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(Rute.dataSaya),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     OutlinedButton.icon(
                       onPressed: () => ref.read(layananAuthProvider).keluar(),
                       icon: const Icon(Icons.logout),
@@ -101,6 +119,13 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                         ),
                       ),
                     ],
+                    const SizedBox(height: 24),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.info_outline),
+                      title: const Text('Versi portal'),
+                      subtitle: const Text(versiPortal),
+                    ),
                   ],
                 ),
               ),

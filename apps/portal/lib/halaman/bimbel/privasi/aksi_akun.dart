@@ -1,0 +1,210 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_program.dart';
+import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/providers.dart';
+import '../../../konfigurasi.dart';
+import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
+import '../../../widget/umum.dart' show tampilkanPesan;
+import 'dialog_ketik.dart';
+
+const Color _teksRedup = Color(0xFF475569);
+
+/// Kata yang harus diketik untuk menghapus akun.
+const String kataHapusAkun = 'HAPUS';
+
+/// Kata pengganti nama program bila judul program tidak terbaca.
+const String kataKeluarProgram = 'KELUAR';
+
+/// Aksi yang mengubah atau menghapus data: keluar dari program, hapus akun, dan permintaan menurunkan rekaman. Tiap aksi
+/// menjelaskan dengan bahasa awam apa yang dihapus dan apa yang tidak, sejalan dengan kebijakan privasi.
+class AksiAkun extends ConsumerStatefulWidget {
+  const AksiAkun({super.key, required this.anggota, this.program, required this.admin, this.profilMemuat = false});
+
+  final Keanggotaan? anggota;
+  final ProgramBimbel? program;
+
+  /// Akun admin tidak bisa dihapus dari sini.
+  final bool admin;
+
+  /// Jenis akun belum diketahui: hapus akun belum boleh ditekan.
+  final bool profilMemuat;
+
+  @override
+  ConsumerState<AksiAkun> createState() => _AksiAkunState();
+}
+
+class _AksiAkunState extends ConsumerState<AksiAkun> {
+  bool _sibuk = false;
+
+  Future<void> _keluarProgram() async {
+    final k = widget.anggota;
+    if (k == null) return;
+    final judul = widget.program?.judul.trim() ?? '';
+    final nama = judul.isEmpty ? 'program ini' : judul;
+    final ya = await konfirmasiKetikGulir(
+      context,
+      judul: 'Keluar dari program?',
+      isi:
+          'Kamu akan keluar dari $nama. Pendaftaran, keanggotaan, poin, riwayat hadir, abstrak, koreksi poin, dan foto formalmu di program ini '
+          'dihapus permanen dan tidak bisa dikembalikan. Akunmu tetap ada.',
+      ya: 'Keluar dari program',
+      kata: judul.isEmpty ? kataKeluarProgram : judul,
+    );
+    if (!ya || !mounted) return;
+    final router = GoRouter.of(context);
+    final fungsi = ref.read(fungsiBimbelProvider);
+    setState(() => _sibuk = true);
+    try {
+      final berhasil = await fungsi.keluarProgram(k.programId);
+      if (!berhasil) throw const GalatBimbel(kode: 'unknown', pesan: 'Belum berhasil keluar dari program. Coba lagi.');
+      if (mounted) tampilkanPesan(context, 'Kamu sudah keluar dari program.');
+      router.go(Rute.daftar);
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  Future<void> _hapusAkun() async {
+    final ya = await konfirmasiKetikGulir(
+      context,
+      judul: 'Hapus akun?',
+      isi:
+          'Akun, profil, semua pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, foto formal, dan hasil tryoutmu dihapus permanen '
+          'dan tidak bisa dikembalikan.',
+      ya: 'Hapus akun saya',
+      kata: kataHapusAkun,
+    );
+    if (!ya || !mounted) return;
+    final router = GoRouter.of(context);
+    final fungsi = ref.read(fungsiProvider);
+    final auth = ref.read(layananAuthProvider);
+    setState(() => _sibuk = true);
+    try {
+      await fungsi.hapusAkunSaya();
+      await auth.keluar();
+      router.go(Rute.masukHalaman);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _sibuk = false);
+        tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+      }
+    }
+  }
+
+  Future<void> _bukaKontak() async {
+    try {
+      final ok = await launchUrl(Uri.parse('${Konfigurasi.urlWebsite}/kontak'));
+      if (!ok && mounted) tampilkanPesan(context, 'Halaman kontak tidak bisa dibuka. Coba lagi nanti.', galat: true);
+    } catch (_) {
+      if (mounted) tampilkanPesan(context, 'Halaman kontak tidak bisa dibuka. Coba lagi nanti.', galat: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = widget.anggota;
+    final nama = widget.program?.judul.trim() ?? '';
+    final tema = Theme.of(context).textTheme;
+    final hapusDinonaktifkan = _sibuk || widget.admin || widget.profilMemuat;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (k != null) ...[
+          _Blok(
+            judul: 'Keluar dari program',
+            judulStyle: tema.titleSmall,
+            penjelasan:
+                'Kamu keluar dari ${nama.isEmpty ? 'program ini' : nama} tanpa menghapus akunmu. Yang dihapus di program itu: pendaftaran, keanggotaan, '
+                'riwayat hadir, poin, abstrak, koreksi poin, dan foto formalmu. Jejak tindakan pengurus tidak ikut dihapus; isinya hanya kode akun '
+                'pengurus, bukan namamu.',
+            tombol: OutlinedButton.icon(
+              onPressed: _sibuk ? null : _keluarProgram,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: Warna.salah),
+              icon: const Icon(Icons.logout),
+              label: const Text('Keluar dari program'),
+            ),
+          ),
+          const Divider(height: 32),
+        ],
+        _Blok(
+          judul: 'Hapus akun saya',
+          judulStyle: tema.titleSmall,
+          penjelasan:
+              'Akun dan seluruh datamu dihapus permanen: profil, pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, foto formal, dan hasil tryout. '
+              'Yang tetap ada: rekaman kelas yang memuat dirimu (lihat "Minta rekaman diturunkan" di bawah), materi dan soal bank yang kamu tulis sebagai '
+              'tentor tanpa namamu (draf soal ikut terhapus), dan jejak tindakan pengurus.',
+          catatan: widget.admin ? 'Akun admin tidak bisa dihapus dari sini. Hubungi pengelola portal bila akun ini memang perlu dihapus.' : null,
+          tombol: FilledButton.icon(
+            onPressed: hapusDinonaktifkan ? null : _hapusAkun,
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: Warna.salah, foregroundColor: Colors.white),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Hapus akun saya'),
+          ),
+        ),
+        const Divider(height: 32),
+        _Blok(
+          judul: 'Minta rekaman diturunkan',
+          judulStyle: tema.titleSmall,
+          penjelasan:
+              'Rekaman kelas ada di Google Drive atau YouTube dan memuat wajah dan suara banyak orang, jadi tidak ikut terhapus saat kamu keluar dari '
+              'program atau menghapus akun. Untuk memintanya diturunkan, hubungi panitia lewat halaman kontak di situs, sebutkan program dan '
+              'pertemuan yang dimaksud. Portal belum punya tombol permintaan otomatis.',
+          tombol: OutlinedButton.icon(
+            onPressed: _bukaKontak,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Buka halaman kontak'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Blok extends StatelessWidget {
+  const _Blok({required this.judul, this.judulStyle, required this.penjelasan, this.catatan, required this.tombol});
+
+  final String judul;
+  final TextStyle? judulStyle;
+  final String penjelasan;
+  final String? catatan;
+  final Widget tombol;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        container: true,
+        header: true,
+        child: Text(judul, style: judulStyle?.copyWith(fontWeight: FontWeight.w700, color: Warna.tintaTua)),
+      ),
+      const SizedBox(height: 6),
+      Text(penjelasan),
+      if (catatan != null) ...[
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline, size: 18, color: _teksRedup)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(catatan!, style: const TextStyle(color: _teksRedup, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 12),
+      Align(alignment: Alignment.centerLeft, child: tombol),
+    ],
+  );
+}

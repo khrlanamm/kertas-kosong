@@ -1,0 +1,488 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show StatusPendaftar;
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import '../rute/bantu_rute.dart';
+import 'bantu_privasi.dart';
+
+const String _teksGagal = 'Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.';
+final String _judulProgram = programContoh().judul;
+
+void _isiSemua(FakeRepoBimbel repo) {
+  isiLengkap(repo);
+  repo
+    ..isiProgram('seminar-1', programContoh(nama: 'seminar lama dengan kuota besar'))
+    ..isiPendaftarSaya('seminar-1', uidSaya, pendaftarPeserta(pid: 'seminar-1', status: StatusPendaftar.menunggu, foto: ''));
+}
+
+Future<HasilPasang> _pasangLengkap(WidgetTester tester, {double lebar = 390, double tinggi = 844, double skala = 1.0}) => pasangDataSaya(
+  tester,
+  isi: _isiSemua,
+  sesi: [sesiContoh()],
+  ujian: [ujianContoh()],
+  pendaftaranLama: [pendaftarLama('seminar-1'), pendaftarLama(idProgramContoh)],
+  lebar: lebar,
+  tinggi: tinggi,
+  skala: skala,
+);
+
+Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+
+Future<void> _tekan(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f.first);
+  await tester.pump();
+  await tester.tap(f.first);
+  await tester.pumpAndSettle();
+}
+
+bool _aktif(WidgetTester tester, Finder f) => tester.widget<ButtonStyleButton>(f.first).onPressed != null;
+
+Future<void> _isiKonfirmasi(WidgetTester tester, String kata) async {
+  await tester.enterText(find.byType(TextField), kata);
+  await tester.pump();
+}
+
+void main() {
+  setUpAll(() => initializeDateFormatting('id_ID'));
+
+  group('semua bagian', () {
+    testWidgets('peserta diterima melihat semua datanya', (tester) async {
+      await _pasangLengkap(tester);
+
+      expect(tester.takeException(), isNull);
+      // Profil dan keanggotaan.
+      expect(find.text('Profil'), findsOneWidget);
+      expect(find.text('rani@contoh.id'), findsWidgets);
+      expect(find.text(_judulProgram), findsWidgets);
+      expect(find.text('Peserta'), findsWidgets);
+      expect(find.text('Diterima'), findsWidgets);
+      // Pendaftaran lengkap: surat motivasi, wali, persetujuan, versi, waktu.
+      expect(find.textContaining('SURAT-MOTIVASI-LENGKAP'), findsWidgets);
+      expect(find.text('Bapak Contoh'), findsWidgets);
+      expect(find.text('2026-12'), findsWidgets);
+      expect(find.textContaining('Disetujui pada'), findsWidgets);
+      expect(find.text('Silakan cek jadwal kelas.'), findsWidgets);
+      expect(find.text('17 Mei 2009'), findsWidgets);
+      // Poin dan peringkat.
+      expect(find.text('42'), findsOneWidget);
+      expect(find.text('2 dari 3'), findsOneWidget);
+      // Riwayat hadir, koreksi, abstrak.
+      expect(find.text('Total 2 kali hadir'), findsOneWidget);
+      expect(find.textContaining('dicatat manual oleh panitia'), findsOneWidget);
+      expect(find.textContaining('KOREKSI-ALASAN'), findsOneWidget);
+      expect(find.textContaining('ABSTRAK-TEKS'), findsOneWidget);
+      expect(find.textContaining('Status: Diterima (5 poin)'), findsOneWidget);
+      // Tryout dan pendaftaran lain.
+      expect(find.text('Tryout UTBK Contoh'), findsOneWidget);
+      expect(find.text('Pendaftaran di program lain'), findsOneWidget);
+      expect(find.text('Seminar Contoh'), findsOneWidget);
+      // Aksi dan keterangan.
+      expect(find.text('Keluar dari program'), findsWidgets);
+      expect(find.text('Hapus akun saya'), findsWidgets);
+      expect(find.text('Minta rekaman diturunkan'), findsOneWidget);
+      expect(find.text('Buka halaman kontak'), findsOneWidget);
+      expect(find.textContaining('jejak tindakan pengurus', findRichText: true, skipOffstage: false), findsWidgets);
+    });
+
+    testWidgets('tentor hanya melihat bagian yang berlaku untuk staf', (tester) async {
+      await pasangDataSaya(
+        tester,
+        isi: (repo) => isiLengkap(
+          repo,
+          anggota: anggotaDiterima(PeranProgram.tentor, uid: uidSaya),
+          pendaftar: pendaftarTentor(),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Tentor'), findsWidgets);
+      expect(find.text('Matematika'), findsOneWidget);
+      expect(find.text('Poin dan peringkat'), findsNothing);
+      expect(find.text('Riwayat hadir'), findsNothing);
+      expect(find.text('Abstrak'), findsNothing);
+      expect(find.text('Foto formal'), findsWidgets);
+    });
+
+    testWidgets('peserta yang masih menunggu belum punya poin dan hadir', (tester) async {
+      await pasangDataSaya(
+        tester,
+        isi: (repo) => isiLengkap(repo, anggota: anggotaMenunggu(PeranProgram.peserta), pendaftar: pendaftarPeserta(status: StatusPendaftar.menunggu)),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Menunggu verifikasi'), findsWidgets);
+      expect(find.text('Poin dan peringkat'), findsNothing);
+      expect(find.text('Riwayat hadir'), findsNothing);
+    });
+  });
+
+  group('kosong, memuat, galat', () {
+    testWidgets('tanpa keanggotaan: pesan kosong tiap bagian dan tanpa tombol keluar program', (tester) async {
+      await pasangDataSaya(tester, isi: (repo) => isiKosong(repo));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Kamu belum bergabung di program bimbel mana pun.'), findsOneWidget);
+      expect(find.text('Tidak ada pendaftaran di program lain.'), findsOneWidget);
+      expect(find.text('Belum ada tryout yang kamu kerjakan.'), findsOneWidget);
+      expect(find.text('Pendaftaran'), findsNothing);
+      expect(find.text('Keluar dari program'), findsNothing);
+      expect(find.text('Hapus akun saya'), findsWidgets);
+      // Profil tetap tampil.
+      expect(find.text('Rani Contoh'), findsOneWidget);
+    });
+
+    testWidgets('profil belum dibuat tampil sebagai kosong', (tester) async {
+      await pasangDataSaya(tester, isi: (repo) => isiKosong(repo), tanpaProfil: true);
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Profil belum dibuat'), findsOneWidget);
+    });
+
+    testWidgets('memuat: penanda memuat tampil dan unduhan dinonaktifkan', (tester) async {
+      await pasangDataSaya(tester, tunggu: false);
+      expect(find.text('Memuat...'), findsWidgets);
+      expect(_aktif(tester, _tombol('Unduh data saya')), isFalse);
+      expect(find.text('Tombol unduh aktif setelah semua bagian selesai dimuat.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('galat membaca keanggotaan: pesan dan tombol coba lagi', (tester) async {
+      await pasangDataSaya(
+        tester,
+        isi: (repo) => repo.gagal(KunciRepo.keanggotaan(uidSaya), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable')),
+      );
+      expect(find.text(_teksGagal), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+      expect(find.text('Rani Contoh'), findsOneWidget);
+      expect(find.text('Ada bagian yang gagal dimuat dan tidak ikut diunduh.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('galat satu bagian tidak mematikan bagian lain', (tester) async {
+      await pasangDataSaya(
+        tester,
+        isi: (repo) {
+          isiLengkap(repo);
+          repo.gagal(KunciRepo.skorSaya(idProgramContoh, uidSaya), FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+        },
+      );
+      expect(find.text(_teksGagal), findsOneWidget);
+      expect(find.textContaining('SURAT-MOTIVASI-LENGKAP'), findsWidgets);
+      expect(find.text('Total 2 kali hadir'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('peringkat gagal dimuat: poin tetap tampil', (tester) async {
+      await pasangDataSaya(
+        tester,
+        isi: (repo) {
+          isiLengkap(repo);
+          repo.gagal(KunciRepo.peringkat(idProgramContoh), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'));
+        },
+      );
+      expect(find.text('42'), findsOneWidget);
+      expect(find.text('Belum bisa dimuat'), findsOneWidget);
+    });
+  });
+
+  group('foto formal', () {
+    testWidgets('tombol memanggil ambilFoto lalu menampilkan dan menyembunyikan foto', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'tipe': 'image/png', 'base64': pngKecilBase64});
+      await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
+
+      expect(find.byType(Image), findsNothing);
+      await _tekan(tester, find.text('Tampilkan foto saya'));
+
+      final panggilan = fungsi.panggilanUntuk(Kontrak.callableAmbilFoto);
+      expect(panggilan, hasLength(1));
+      expect(panggilan.single.data['programId'], idProgramContoh);
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.bySemanticsLabel('Foto formal milikmu'), findsOneWidget);
+
+      await _tekan(tester, find.text('Sembunyikan foto'));
+      expect(find.byType(Image), findsNothing);
+      expect(find.text('Tampilkan foto saya'), findsOneWidget);
+    });
+
+    testWidgets('galat ambilFoto menampilkan pesan dan tombol bisa dicoba lagi', (tester) async {
+      final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableAmbilFoto, const GalatBimbel(kode: 'not-found', pesan: 'Foto tidak ditemukan.'));
+      await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
+      await _tekan(tester, find.text('Tampilkan foto saya'));
+      expect(find.text('Foto tidak ditemukan.'), findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+      expect(_aktif(tester, _tombol('Tampilkan foto saya')), isTrue);
+    });
+
+    testWidgets('tombol dinonaktifkan selama foto dimuat', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableAmbilFoto);
+      await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
+      final f = find.text('Tampilkan foto saya');
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pump();
+      expect(find.text('Memuat foto...'), findsOneWidget);
+      expect(_aktif(tester, _tombol('Memuat foto...')), isFalse);
+      tahan.complete({'tipe': 'image/png', 'base64': pngKecilBase64});
+      await tester.pumpAndSettle();
+      expect(find.byType(Image), findsOneWidget);
+    });
+
+    testWidgets('pendaftaran tanpa foto tidak menawarkan tombol', (tester) async {
+      await pasangDataSaya(tester, isi: (repo) => isiLengkap(repo, pendaftar: pendaftarPeserta(foto: '')));
+      expect(find.text('Tampilkan foto saya'), findsNothing);
+      expect(find.textContaining('Tidak ada foto formal'), findsOneWidget);
+    });
+  });
+
+  group('unduh data saya', () {
+    testWidgets('berkas JSON berisi data yang termuat dan tidak memuat foto', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'tipe': 'image/png', 'base64': pngKecilBase64});
+      final h = await pasangDataSaya(tester, isi: _isiSemua, fungsi: fungsi, sesi: [sesiContoh()], ujian: [ujianContoh()]);
+      // Tampilkan foto lebih dulu: byte foto ada di memori layar, tetapi tidak boleh masuk berkas.
+      await _tekan(tester, find.text('Tampilkan foto saya'));
+      expect(find.byType(Image), findsOneWidget);
+
+      expect(_aktif(tester, _tombol('Unduh data saya')), isTrue);
+      await _tekan(tester, find.text('Unduh data saya'));
+
+      expect(h.unduhan.daftar, hasLength(1));
+      final u = h.unduhan.daftar.single;
+      expect(u.nama, 'data-saya-2027-03-15.json');
+      expect(u.mime, 'application/json');
+      expect(u.isi, isNot(contains(pngKecilBase64)));
+      expect(u.isi.toLowerCase(), isNot(contains('base64')));
+
+      final j = jsonDecode(u.isi) as Map<String, dynamic>;
+      expect(j['judul'], 'Data saya di Portal Bimbel');
+      expect(j['diunduhPada'], '2027-03-15T05:00:00.000Z');
+      expect(j['versiKebijakan'], Kontrak.versiKebijakan);
+      expect(j['profil']['email'], 'rani@contoh.id');
+      expect(j['keanggotaan']['peran'], 'peserta');
+      expect(j['pendaftaran']['adaFoto'], isTrue);
+      expect(j['pendaftaran'].containsKey('fotoPath'), isFalse);
+      expect(j['pendaftaran']['data']['motivasi'], contains('SURAT-MOTIVASI-LENGKAP'));
+      expect(j['pendaftaran']['data']['setuju']['versi'], '2026-12');
+      expect(j['pendaftaran']['data']['setuju']['pada'], '2027-01-10T03:00:00.000Z');
+      expect(j['poin']['poin'], 42);
+      expect(j['riwayatHadir'], hasLength(2));
+      expect(j['koreksiPoin'], hasLength(1));
+      expect(j['abstrak'].single['status'], 'diterima');
+      expect(j['tryout'].single['judul'], 'Tryout UTBK Contoh');
+      expect(j['bagianGagalDimuat'], isEmpty);
+      expect(find.text('Data kamu sudah diunduh.'), findsOneWidget);
+    });
+
+    testWidgets('unduhan gagal menampilkan pesan galat', (tester) async {
+      final h = await pasangDataSaya(tester, isi: isiLengkap);
+      h.unduhan.galat = UnsupportedError('hanya web');
+      await _tekan(tester, find.text('Unduh data saya'));
+      expect(find.text('Data belum bisa diunduh. Coba lagi lewat browser.'), findsOneWidget);
+      expect(h.unduhan.daftar, isEmpty);
+    });
+
+    testWidgets('bagian yang gagal dimuat dicatat dan tidak ikut', (tester) async {
+      final h = await pasangDataSaya(
+        tester,
+        isi: (repo) {
+          isiLengkap(repo);
+          repo.gagal(KunciRepo.koreksiSaya(idProgramContoh, uidSaya), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'));
+        },
+      );
+      await _tekan(tester, find.text('Unduh data saya'));
+      final j = jsonDecode(h.unduhan.daftar.single.isi) as Map<String, dynamic>;
+      expect(j.containsKey('koreksiPoin'), isFalse);
+      expect(j['bagianGagalDimuat'], ['koreksiPoin']);
+      expect(j['riwayatHadir'], hasLength(2));
+    });
+  });
+
+  group('keluar dari program', () {
+    testWidgets('konfirmasi dengan nama program, memanggil keluarProgram, lalu ke /daftar', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKeluarProgram, {'keluar': true});
+      final h = await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
+
+      await _tekan(tester, _tombol('Keluar dari program'));
+      expect(find.text('Keluar dari program?'), findsOneWidget);
+      expect(fungsi.panggilanUntuk(Kontrak.callableKeluarProgram), isEmpty);
+
+      // Kata yang salah belum membuka tombol; nama program yang tepat membukanya.
+      final dialogYa = find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton));
+      await _isiKonfirmasi(tester, 'HAPUS');
+      expect(tester.widget<FilledButton>(dialogYa).onPressed, isNull);
+      await _isiKonfirmasi(tester, _judulProgram);
+      expect(tester.widget<FilledButton>(dialogYa).onPressed, isNotNull);
+      await tester.tap(dialogYa);
+      await tester.pumpAndSettle();
+
+      final panggilan = fungsi.panggilanUntuk(Kontrak.callableKeluarProgram);
+      expect(panggilan, hasLength(1));
+      expect(panggilan.single.data, {'programId': idProgramContoh});
+      expect(h.router.state.uri.path, '/daftar');
+      expect(find.text('tujuan /daftar'), findsOneWidget);
+    });
+
+    testWidgets('batal tidak memanggil fungsi', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final h = await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
+      await _tekan(tester, _tombol('Keluar dari program'));
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(fungsi.panggilan, isEmpty);
+      expect(h.router.state.uri.path, '/data-saya');
+    });
+
+    testWidgets('galat server tampil sebagai pesan dan halaman tetap', (tester) async {
+      final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableKeluarProgram, const GalatBimbel(kode: 'aborted', pesan: 'Server sedang sibuk. Coba lagi.'));
+      final h = await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
+      await _tekan(tester, _tombol('Keluar dari program'));
+      await _isiKonfirmasi(tester, _judulProgram);
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+      await tester.pumpAndSettle();
+      expect(find.text('Server sedang sibuk. Coba lagi.'), findsOneWidget);
+      expect(h.router.state.uri.path, '/data-saya');
+      expect(_aktif(tester, _tombol('Keluar dari program')), isTrue);
+    });
+
+    testWidgets('tombol dinonaktifkan selama proses', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableKeluarProgram);
+      await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
+      await _tekan(tester, _tombol('Keluar dari program'));
+      await _isiKonfirmasi(tester, _judulProgram);
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+      await tester.pump();
+      await tester.pump();
+      expect(_aktif(tester, _tombol('Keluar dari program')), isFalse);
+      expect(_aktif(tester, _tombol('Hapus akun saya')), isFalse);
+      tahan.complete({'keluar': true});
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('hapus akun', () {
+    testWidgets('mengetik HAPUS memanggil fungsi lama, keluar, lalu ke /masuk', (tester) async {
+      final h = await pasangDataSaya(tester, isi: isiLengkap);
+      await _tekan(tester, _tombol('Hapus akun saya'));
+      expect(find.text('Hapus akun?'), findsOneWidget);
+      await _isiKonfirmasi(tester, 'HAPUS');
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+      await tester.pumpAndSettle();
+
+      expect(h.lama.hapusDipanggil, 1);
+      expect(h.auth.keluarDipanggil, 1);
+      expect(h.router.state.uri.path, '/masuk');
+    });
+
+    testWidgets('galat membatalkan keluar dan menampilkan pesan', (tester) async {
+      final lama = FungsiLamaPalsu()..galat = const GalatBimbel(kode: 'internal', pesan: 'Terjadi kesalahan di server. Coba lagi.');
+      final h = await pasangDataSaya(tester, isi: isiLengkap, lama: lama);
+      await _tekan(tester, _tombol('Hapus akun saya'));
+      await _isiKonfirmasi(tester, 'HAPUS');
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+      await tester.pumpAndSettle();
+      expect(lama.hapusDipanggil, 1);
+      expect(h.auth.keluarDipanggil, 0);
+      expect(find.text('Terjadi kesalahan di server. Coba lagi.'), findsOneWidget);
+      expect(h.router.state.uri.path, '/data-saya');
+    });
+
+    testWidgets('batal tidak menghapus apa pun', (tester) async {
+      final h = await pasangDataSaya(tester, isi: isiLengkap);
+      await _tekan(tester, _tombol('Hapus akun saya'));
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(h.lama.hapusDipanggil, 0);
+    });
+
+    testWidgets('admin tidak bisa menghapus akun dan melihat penjelasannya', (tester) async {
+      await pasangDataSaya(tester, isi: (repo) => isiKosong(repo), admin: true);
+      expect(_aktif(tester, _tombol('Hapus akun saya')), isFalse);
+      expect(find.textContaining('Akun admin tidak bisa dihapus dari sini'), findsOneWidget);
+    });
+
+    testWidgets('selama jenis akun belum diketahui, hapus akun tidak bisa ditekan', (tester) async {
+      await pasangDataSaya(tester, isi: (repo) => isiKosong(repo), profilMemuat: true, tunggu: false);
+      expect(_aktif(tester, _tombol('Hapus akun saya')), isFalse);
+    });
+  });
+
+  group('rekaman', () {
+    testWidgets('petunjuk menghubungi panitia tanpa fungsi atau tautan palsu', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
+      expect(find.textContaining('hubungi panitia lewat halaman kontak'), findsOneWidget);
+      expect(find.text('Buka halaman kontak'), findsOneWidget);
+      expect(fungsi.panggilan, isEmpty);
+    });
+  });
+
+  group('ukuran layar dan skala teks', () {
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        testWidgets('data lengkap ${lebar.toInt()}x${tinggi.toInt()} skala $skala tanpa overflow', (tester) async {
+          await _pasangLengkap(tester, lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(tester.takeException(), isNull);
+          expect(find.textContaining('SURAT-MOTIVASI-LENGKAP'), findsWidgets);
+        });
+
+        testWidgets('kosong ${lebar.toInt()}x${tinggi.toInt()} skala $skala tanpa overflow', (tester) async {
+          await pasangDataSaya(tester, isi: (repo) => isiKosong(repo), lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('galat ${lebar.toInt()}x${tinggi.toInt()} skala $skala tanpa overflow', (tester) async {
+          await pasangDataSaya(
+            tester,
+            isi: (repo) => repo.gagal(KunciRepo.keanggotaan(uidSaya), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable')),
+            lebar: lebar,
+            tinggi: tinggi,
+            skala: skala,
+          );
+          expect(tester.takeException(), isNull);
+          expect(find.text(_teksGagal), findsOneWidget);
+        });
+      }
+    }
+
+    testWidgets('dialog konfirmasi muat di layar terkecil dengan teks terbesar', (tester) async {
+      await pasangDataSaya(tester, isi: isiLengkap, lebar: 360, tinggi: 640, skala: 2.0);
+      await _tekan(tester, _tombol('Keluar dari program'));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('memuat 360x640 skala 2.0 tanpa overflow', (tester) async {
+      await pasangDataSaya(tester, tunggu: false, lebar: 360, tinggi: 640, skala: 2.0);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('aksesibilitas', () {
+    testWidgets('tombol utama memenuhi sasaran sentuh 48 dp', (tester) async {
+      await _pasangLengkap(tester);
+      for (final teks in ['Unduh data saya', 'Keluar dari program', 'Hapus akun saya', 'Buka halaman kontak', 'Tampilkan foto saya']) {
+        final f = _tombol(teks).first;
+        await tester.ensureVisible(f);
+        await tester.pump();
+        final ukuran = tester.getSize(f);
+        expect(ukuran.height, greaterThanOrEqualTo(48), reason: teks);
+        expect(ukuran.width, greaterThanOrEqualTo(48), reason: teks);
+      }
+    });
+
+    testWidgets('judul bagian ditandai sebagai header', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pasangLengkap(tester);
+      expect(tester.getSemantics(find.text('Profil').first), isSemantics(isHeader: true, label: 'Profil'));
+      expect(tester.getSemantics(find.text('Keanggotaan program')), isSemantics(isHeader: true, label: 'Keanggotaan program'));
+      handle.dispose();
+    });
+  });
+}
