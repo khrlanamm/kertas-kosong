@@ -1,6 +1,134 @@
-import { type CallableRequest } from "firebase-functions/v2/https";
-import { belumDiimplementasikan } from "../kirim.js";
+import { FieldValue, getFirestore, type DocumentData, type DocumentReference, type Transaction } from "firebase-admin/firestore";
+import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
+import { idDokumen, wajibMasuk } from "../../akses.js";
+import { jalankanTransaksi } from "../kaskadeUid.js";
+import { programAktif, type ProgramPeran } from "../peran.js";
+import { adalahAdmin, fasilitatorDiSlot, idSlotDariPertemuan, uraiPertemuanAtauGalat } from "../peranSlot.js";
+import { refProgram, wajibBimbel } from "../program/umum.js";
+import { skorBerubah, terapkanSkor } from "../skor.js";
+import { KOLEKSI, type KeluaranAbstrakTinjau, type MasukanAbstrakTinjau } from "../skema.js";
+import {
+  PESAN,
+  galatMasukanTinjau,
+  idAbstrak,
+  pesertaDiterima,
+  poinAbstrakProgram,
+  rencanaTinjau,
+  skorBertahapSetelahTinjau,
+  skorDariDokumen,
+  susunSkorSetelahTinjau,
+  ubahanTinjau,
+  type SumberMentahSkor,
+} from "./umum.js";
 
-export async function tinjau(_req: CallableRequest): Promise<unknown> {
-  return belumDiimplementasikan();
+/** Sumber skor satu peserta (`absen`, `koreksi`, `abstrak` where uid), dibaca di dalam transaksi SEBELUM tulisan pertama. */
+async function bacaSumberSkor(tx: Transaction, refProg: DocumentReference<DocumentData>, uid: string): Promise<SumberMentahSkor> {
+  const [absen, koreksi, abstrak] = await Promise.all([
+    tx.get(refProg.collection(KOLEKSI.absen).where("uid", "==", uid)),
+    tx.get(refProg.collection(KOLEKSI.koreksi).where("uid", "==", uid)),
+    tx.get(refProg.collection(KOLEKSI.abstrak).where("uid", "==", uid)),
+  ]);
+  return {
+    absen: absen.docs.map((d) => d.data()),
+    koreksi: koreksi.docs.map((d) => d.data()),
+    abstrak: abstrak.docs.map((d) => ({ id: d.id, data: d.data() })),
+  };
+}
+
+/**
+ * kelolaAbstrak.tinjau `{programId, pertemuanId, uid, status, catatan?}` (fasilitator slot pertemuan itu atau admin;
+ * kontrak bagian 8.7). `status` hanya `diterima` atau `ditolak`.
+ *
+ * Satu transaksi membaca abstrak, `keanggotaan` target, program, slot, dan skor, lalu menulis abstrak dan skor:
+ * - `diterima` memberi `poin.abstrak` (abstrak.poin dan skor.abstrak, lewat `ubahAbstrak`); dari `diterima` ke
+ *   `diterima` tidak menambah dua kali (poin tersimpan dipertahankan); `ditolak` mengembalikan poin (poin menjadi 0);
+ * - skor yang belum ada, rusak, atau yang hitungan bertahapnya tidak konsisten (`RangeError`, A-61) dibangun ulang dari
+ *   sumbernya, dengan abstrak ini sudah dalam keadaan barunya;
+ * - target harus peserta diterima program ini (yang ditolak atau keluar: "Peserta tidak ditemukan.");
+ * - hak pemanggil diperiksa sebelum abstrak dibaca, supaya orang luar tidak bisa menguji keberadaan abstrak.
+ * Keluaran `{poin}`: poin abstrak setelah tinjau.
+ */
+export async function tinjau(req: CallableRequest): Promise<unknown> {
+  const uid = wajibMasuk(req);
+  const galat = galatMasukanTinjau(req.data);
+  if (galat !== null) throw new HttpsError("invalid-argument", galat);
+  const masukan = req.data as MasukanAbstrakTinjau;
+  const programId = idDokumen(masukan.programId, "programId");
+  const pertemuanId = uraiPertemuanAtauGalat(masukan.pertemuanId).id;
+  const targetUid = idDokumen(masukan.uid, "uid");
+  const statusBaru = masukan.status;
+  if (statusBaru !== "diterima" && statusBaru !== "ditolak") throw new HttpsError("invalid-argument", "Status tinjauan tidak sah.");
+  const idSlotIni = idSlotDariPertemuan(pertemuanId);
+
+  const db = getFirestore();
+  const admin = await adalahAdmin(db, uid);
+
+  const poin = await jalankanTransaksi(db, async (tx) => {
+    const sekarangMs = Date.now();
+    const refProg = refProgram(db, programId);
+    const refAbstrak = refProg.collection(KOLEKSI.abstrak).doc(idAbstrak(pertemuanId, targetUid));
+    const refSkor = refProg.collection(KOLEKSI.skor).doc(targetUid);
+    const [sProgram, sAbstrak, sAnggota, sSkor, sSlot] = await tx.getAll(
+      refProg,
+      refAbstrak,
+      db.collection(KOLEKSI.keanggotaan).doc(targetUid),
+      refSkor,
+      refProg.collection(KOLEKSI.slot).doc(idSlotIni),
+    );
+
+    if (!sProgram.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
+    const program = sProgram.data() ?? {};
+    wajibBimbel(program);
+    if (!programAktif(program as ProgramPeran, sekarangMs)) throw new HttpsError("failed-precondition", PESAN.programTidakAktif);
+
+    // Hak pemanggil sebelum keberadaan abstrak dan peserta: orang luar tidak mendapat petunjuk apa pun.
+    if (!admin && !fasilitatorDiSlot(sSlot.exists ? sSlot.data() : null, uid)) {
+      throw new HttpsError("permission-denied", PESAN.bukanPeninjau);
+    }
+    if (!sAbstrak.exists) throw new HttpsError("not-found", PESAN.abstrakTidakAda);
+    const target = pesertaDiterima(sAnggota.exists ? sAnggota.data() : null, programId);
+    if (target === null) throw new HttpsError("not-found", PESAN.pesertaTidakAda);
+
+    const lama = sAbstrak.data() ?? {};
+    const rencana = rencanaTinjau({ status: lama.status, poin: lama.poin }, statusBaru, poinAbstrakProgram(program));
+    const skorLama = sSkor.exists ? (sSkor.data() ?? {}) : null;
+    const awal = skorDariDokumen(skorLama);
+    const bertahap = skorBertahapSetelahTinjau(skorLama, rencana);
+
+    // --- bacaan tambahan (hanya bila skor harus dibangun ulang), semuanya sebelum tulisan pertama ---
+    const hasilBangun =
+      bertahap === null
+        ? susunSkorSetelahTinjau({
+            uid: targetUid,
+            nama: target.nama,
+            kelas: target.kelas,
+            program,
+            mentah: await bacaSumberSkor(tx, refProg, targetUid),
+            idAbstrak: refAbstrak.id,
+            rencana,
+            skorLama,
+          })
+        : null;
+
+    // --- tulisan ---
+    tx.update(
+      refAbstrak,
+      ubahanTinjau({ rencana, catatan: masukan.catatan, peninjauUid: uid, ditinjauPada: FieldValue.serverTimestamp() }),
+    );
+    if (hasilBangun !== null) {
+      terapkanSkor(tx, {
+        ref: refSkor,
+        skorLama,
+        hasil: hasilBangun,
+        berubah: hasilBangun.aksi === "tulis" && skorBerubah(hasilBangun.dokumen, skorLama),
+      });
+    } else if (bertahap !== null && awal !== null && (bertahap.abstrak !== awal.abstrak || bertahap.poin !== awal.poin)) {
+      // Tidak ada perubahan poin (mis. `diterima` ke `diterima`): skor tidak ditulis. Selain itu hanya dua kolom ini yang berubah.
+      tx.update(refSkor, { abstrak: bertahap.abstrak, poin: bertahap.poin, diperbarui: FieldValue.serverTimestamp() });
+    }
+    return rencana.poin;
+  });
+
+  const keluaran: KeluaranAbstrakTinjau = { poin };
+  return keluaran;
 }
