@@ -149,10 +149,16 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
   Map<String, Object?> _staf(_EditPeran e) => {
     'buka': keMs(e.buka),
     'tutup': keMs(e.tutup),
-    'kuota': int.tryParse(e.kuota.text.trim()) ?? 0,
+    // Kuota kosong atau 0 berarti belum diatur: dikirim null (server hanya menerima 1..300 atau null untuk staf).
+    'kuota': _kuotaStaf(e.kuota.text),
     'info': e.info.text.trim(),
     ..._pertanyaan(e),
   };
+
+  static int? _kuotaStaf(String teks) {
+    final n = int.tryParse(teks.trim());
+    return n != null && n > 0 ? n : null;
+  }
 
   Future<void> _simpan() async {
     final semua = [for (final e in _peran) ..._galat(e)];

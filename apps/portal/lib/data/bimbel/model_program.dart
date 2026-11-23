@@ -288,7 +288,14 @@ class AturanPeran {
   bool penuh(int terisi) => kuota > 0 && terisi >= kuota;
 
   /// Bentuk `pendaftaran.{peran}` untuk staf (waktu milidetik).
-  Json keMapStaf() => {'buka': keMs(buka), 'tutup': keMs(tutup), 'kuota': kuota, 'info': info, 'pertanyaan': [for (final p in pertanyaan) p.keMap()]};
+  Json keMapStaf() => {
+    'buka': keMs(buka),
+    'tutup': keMs(tutup),
+    // Kuota 0 berarti belum diatur: server (skema) hanya menerima 1..300 atau null untuk staf.
+    'kuota': kuota > 0 ? kuota : null,
+    'info': info,
+    'pertanyaan': [for (final p in pertanyaan) p.keMap()],
+  };
 
   /// Bentuk `pendaftaran.peserta`; buka, tutup, kuota, dan seleksi peserta ada di tingkat atas program.
   Json keMapPeserta() => {'info': info, 'pertanyaan': [for (final p in pertanyaan) p.keMap()]};
