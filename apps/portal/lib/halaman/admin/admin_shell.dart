@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 
 class AdminShell extends StatelessWidget {
@@ -10,9 +11,10 @@ class AdminShell extends StatelessWidget {
   final Widget child;
 
   static const _menu = [
-    (ikon: Icons.edit_note, label: 'Tryout', rute: '/admin/ujian'),
-    (ikon: Icons.app_registration, label: 'Program', rute: '/admin/program'),
-    (ikon: Icons.people_outline, label: 'Pengguna', rute: '/admin/pengguna'),
+    (ikon: Icons.app_registration, label: 'Program', rute: Rute.adminProgram),
+    (ikon: Icons.edit_note, label: 'Tryout', rute: Rute.adminUjian),
+    (ikon: Icons.quiz_outlined, label: 'Bank soal', rute: Rute.adminBankSoal),
+    (ikon: Icons.people_outline, label: 'Pengguna', rute: Rute.adminPengguna),
   ];
 
   int get _terpilih => _menu.indexWhere((m) => lokasi.startsWith(m.rute)).clamp(0, _menu.length - 1);

@@ -1,0 +1,505 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart';
+import 'package:portal/data/providers.dart';
+import 'package:portal/halaman/auth/masuk.dart';
+import 'package:portal/halaman/bimbel/anggota_shell.dart';
+import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
+import 'package:portal/halaman/bimbel/peserta/halaman_absen.dart';
+import 'package:portal/layanan/auth.dart';
+import 'package:portal/widget/form_profil.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/rute.dart';
+import 'package:portal/rute_bimbel/rute_path.dart';
+
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import 'bantu_rute.dart';
+
+// Uji integrasi rute: GoRouter nyata (`ruteProvider`) dengan semua halaman nyata dan provider diganti palsu. Login digerakkan
+// lewat aliran yang dikendalikan tes, jadi pengalihan sesudah masuk, verifikasi email, dan profil berjalan seperti di aplikasi.
+
+/// Akun email dan sandi yang belum memverifikasi emailnya.
+class _UserBelumVerifikasi implements User {
+  _UserBelumVerifikasi(this.uid);
+
+  @override
+  final String uid;
+
+  @override
+  String? get email => 'baru@contoh.id';
+
+  @override
+  bool get emailVerified => false;
+
+  @override
+  List<UserInfo> get providerData => [_InfoSandi()];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _InfoSandi implements UserInfo {
+  @override
+  String get providerId => 'password';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _LayananAuthPalsu implements LayananAuth {
+  _LayananAuthPalsu(this._dunia);
+
+  final _Dunia _dunia;
+
+  @override
+  User? get pengguna => _dunia.akun;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Keadaan dunia palsu: akun, profil, keanggotaan, dan sumber datanya.
+class _Dunia {
+  _Dunia() {
+    repo = FakeRepoBimbel();
+    fungsi = FakeFungsiBimbel();
+  }
+
+  late final FakeRepoBimbel repo;
+  late final FakeFungsiBimbel fungsi;
+  final StreamController<User?> _auth = StreamController<User?>.broadcast();
+  User? akun;
+  Pengguna? profil;
+
+  List<Override> get overrides => [
+    ...overrideBimbel(repo: repo, fungsi: fungsi, akun: false, sekarang: waktuAktif),
+    authProvider.overrideWith((ref) async* {
+      yield akun;
+      yield* _auth.stream;
+    }),
+    penggunaProvider.overrideWith((ref) {
+      final u = ref.watch(authProvider).value;
+      return Stream<Pengguna?>.value(u == null ? null : profil);
+    }),
+    layananAuthProvider.overrideWithValue(_LayananAuthPalsu(this)),
+  ];
+
+  /// Isi data untuk satu orang. [anggota] null berarti bukan anggota; [admin] memberi hak admin.
+  void siapkan(User user, {Keanggotaan? anggota, bool admin = false, bool punyaProfil = true, List<Slot> slot = const []}) {
+    akun = user;
+    profil = punyaProfil ? penggunaContoh(admin: admin, uid: user.uid) : null;
+    repo.isiKeanggotaan(user.uid, anggota);
+    if (anggota != null) {
+      repo
+        ..isiProgram(anggota.programId, programContoh())
+        ..isiSlot(anggota.programId, slot);
+    }
+    if (admin) {
+      repo
+        ..isiProgramAdmin([programContoh()])
+        ..isiProgram(idProgramContoh, programContoh())
+        ..isiPertemuan(idProgramContoh, [])
+        ..isiSlot(idProgramContoh, []);
+    }
+  }
+
+  /// Masuk: aliran login mengeluarkan [user].
+  void masuk(User user) => _auth.add(user);
+
+  void keluar() {
+    akun = null;
+    _auth.add(null);
+  }
+
+  Future<void> tutup() => _auth.close();
+}
+
+Future<_Dunia> _mulai(
+  WidgetTester tester, {
+  User? user,
+  Keanggotaan? anggota,
+  bool admin = false,
+  bool punyaProfil = true,
+  List<Slot> slot = const [],
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1.0,
+}) async {
+  // Halaman masuk dan formulir profil lama (bukan bagian tugas ini) meluap pada font uji Ahem yang lebar. Hanya laporan itu yang diabaikan.
+  final penangan = FlutterError.onError;
+  FlutterError.onError = (details) {
+    final teks = details.toString();
+    if (teks.contains('overflowed') && (teks.contains('halaman/auth/masuk.dart') || tester.any(find.byType(HalamanMasuk)) || tester.any(find.byType(FormProfil)))) return;
+    penangan?.call(details);
+  };
+  addTearDown(() => FlutterError.onError = penangan);
+  final dunia = _Dunia();
+  addTearDown(dunia.repo.tutup);
+  addTearDown(dunia.tutup);
+  if (user != null) dunia.siapkan(user, anggota: anggota, admin: admin, punyaProfil: punyaProfil, slot: slot);
+  aturLayar(tester, lebar, tinggi);
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      retry: (jumlah, galat) => null,
+      overrides: dunia.overrides,
+      child: Consumer(
+        builder: (context, ref, _) => MaterialApp.router(routerConfig: ref.watch(ruteProvider), builder: skalaBuilder(skala)),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return dunia;
+}
+
+ProviderContainer _wadah(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+
+GoRouter _router(WidgetTester tester) => _wadah(tester).read(ruteProvider);
+
+String _lokasi(WidgetTester tester) => _router(tester).state.uri.toString();
+
+String _jalur(WidgetTester tester) => _router(tester).state.uri.path;
+
+Future<void> _ke(WidgetTester tester, String lokasi) async {
+  _router(tester).go(lokasi);
+  await tester.pumpAndSettle();
+}
+
+/// Akun palsu yang juga tahu nama tampil (dibaca halaman lengkapi profil).
+class _AkunUji extends UserPalsu {
+  _AkunUji(super.uid);
+
+  @override
+  String? get displayName => 'Pengguna Contoh';
+
+  @override
+  String? get photoURL => null;
+}
+
+final _peserta = _AkunUji(uidPesertaContoh);
+final _tentor = _AkunUji(uidTentorContoh);
+final _admin = _AkunUji(uidAdminContoh);
+
+void main() {
+  setUpAll(() => initializeDateFormatting('id_ID'));
+
+  group('alur masuk', () {
+    testWidgets('belum masuk: /masuk', (tester) async {
+      await _mulai(tester);
+      expect(_jalur(tester), '/masuk');
+      expect(find.byType(HalamanMasuk), findsOneWidget);
+    });
+
+    testWidgets('anggota peserta masuk: /beranda dengan cangkang anggota', (tester) async {
+      final dunia = await _mulai(tester);
+      dunia.siapkan(_peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/beranda');
+      expect(find.byType(AnggotaShell), findsOneWidget);
+      expect(find.text('Beranda peserta belum tersedia.'), findsOneWidget);
+      expect(find.byType(HalamanMasuk), findsNothing);
+    });
+
+    testWidgets('tentor dengan slot masuk: beranda tentor, menu tentor', (tester) async {
+      final dunia = await _mulai(tester);
+      dunia.siapkan(_tentor, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), slot: [slotContoh(nama: 'slot lengkap')]);
+      dunia.masuk(_tentor);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/beranda');
+      expect(find.text('Beranda tentor belum tersedia.'), findsOneWidget);
+      expect(find.text('Soal saya'), findsOneWidget);
+    });
+
+    testWidgets('admin masuk: /admin/program', (tester) async {
+      final dunia = await _mulai(tester);
+      dunia.siapkan(_admin, admin: true);
+      dunia.masuk(_admin);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/admin/program');
+      expect(find.text('Program'), findsWidgets);
+      expect(find.byType(AnggotaShell), findsNothing);
+    });
+
+    testWidgets('bukan anggota masuk: /daftar', (tester) async {
+      final dunia = await _mulai(tester);
+      dunia.siapkan(_peserta);
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/daftar');
+      expect(find.text('Halaman daftar program belum tersedia.'), findsOneWidget);
+    });
+
+    testWidgets('sudah masuk saat aplikasi dibuka: langsung ke tujuan menurut peran', (tester) async {
+      await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      expect(_jalur(tester), '/beranda');
+    });
+
+    testWidgets('keluar dari beranda: kembali ke /masuk', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      expect(_jalur(tester), '/beranda');
+      dunia.keluar();
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/masuk');
+      expect(find.byType(HalamanMasuk), findsOneWidget);
+    });
+
+    testWidgets('galat membaca keanggotaan: tetap ke /beranda yang menampilkan galat dan Coba lagi', (tester) async {
+      final dunia = await _mulai(tester);
+      dunia.siapkan(_peserta);
+      dunia.repo.gagal(KunciRepo.keanggotaan(uidPesertaContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/beranda');
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+    });
+  });
+
+  group('tujuan asli terpelihara', () {
+    const absen = '/absen?p=prog-uji-2027&s=A_pu_1&k=abcdefghijklmnop';
+
+    testWidgets('/absen lewat masuk: kembali persis ke alamat QR', (tester) async {
+      final dunia = await _mulai(tester);
+      await _ke(tester, absen);
+      expect(_jalur(tester), '/masuk');
+      expect(Uri.parse(_lokasi(tester)).queryParameters['ke'], absen);
+      dunia.siapkan(_peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), absen);
+      final halaman = tester.widget<HalamanAbsen>(find.byType(HalamanAbsen));
+      expect(halaman.programId, 'prog-uji-2027');
+      expect(halaman.pertemuanId, 'A_pu_1');
+      expect(halaman.token, 'abcdefghijklmnop');
+    });
+
+    testWidgets('/absen tanpa token (kode 6 digit) juga terjaga', (tester) async {
+      final dunia = await _mulai(tester);
+      await _ke(tester, '/absen?p=prog-uji-2027&s=A_pu_1');
+      dunia.siapkan(_peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/absen?p=prog-uji-2027&s=A_pu_1');
+      expect(tester.widget<HalamanAbsen>(find.byType(HalamanAbsen)).token, isNull);
+    });
+
+    testWidgets('/daftar/tentor lewat masuk bagi akun tanpa profil: masuk, lengkapi profil, lalu /daftar/tentor', (tester) async {
+      final dunia = await _mulai(tester);
+      await _ke(tester, '/daftar/tentor');
+      expect(_jalur(tester), '/masuk');
+      dunia.siapkan(_peserta, punyaProfil: false);
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/lengkapi-profil');
+      expect(Uri.parse(_lokasi(tester)).queryParameters['ke'], '/daftar/tentor');
+      // Profil selesai dibuat: provider profil menerima data baru.
+      dunia.profil = penggunaContoh();
+      _wadah(tester).invalidate(penggunaProvider);
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/daftar/tentor');
+      expect(find.text('Halaman daftar peran belum tersedia.'), findsOneWidget);
+    });
+
+    testWidgets('verifikasi email: ke terbawa dan dipakai setelah terverifikasi', (tester) async {
+      final dunia = await _mulai(tester);
+      await _ke(tester, '/program/prog-uji-2027/daftar/tentor');
+      final belum = _UserBelumVerifikasi(uidPesertaContoh);
+      dunia.siapkan(belum);
+      dunia.masuk(belum);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/verifikasi-email');
+      expect(Uri.parse(_lokasi(tester)).queryParameters['ke'], '/program/prog-uji-2027/daftar/tentor');
+      // Email terverifikasi: akun diganti dan penghitung verifikasi dinaikkan, seperti tombol "Saya sudah verifikasi".
+      dunia.akun = _AkunUji(uidPesertaContoh);
+      _wadah(tester).read(verifikasiEmailProvider.notifier).naik();
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/program/prog-uji-2027/daftar/tentor');
+      expect(find.text('Formulir pendaftaran belum tersedia.'), findsOneWidget);
+    });
+
+    testWidgets('/pertemuan lewat masuk bagi anggota', (tester) async {
+      final dunia = await _mulai(tester);
+      await _ke(tester, '/pertemuan/prog-uji-2027/A_pu_1');
+      expect(_jalur(tester), '/masuk');
+      dunia.siapkan(_peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/pertemuan/prog-uji-2027/A_pu_1');
+    });
+
+    testWidgets('tujuan jahat di ke diabaikan: ke //evil.com berakhir di beranda', (tester) async {
+      final dunia = await _mulai(tester);
+      await _ke(tester, '/masuk?ke=${Uri.encodeComponent('//evil.com')}');
+      dunia.siapkan(_peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/beranda');
+    });
+  });
+
+  group('penjagaan rute', () {
+    testWidgets('bukan anggota: rute anggota dan admin dialihkan ke /daftar', (tester) async {
+      await _mulai(tester, user: _peserta);
+      expect(_jalur(tester), '/daftar');
+      for (final lokasi in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya', '/soal-saya/s1', '/pertemuan/p/A_pu_1', '/admin/program', '/admin/bank-soal']) {
+        await _ke(tester, lokasi);
+        expect(_jalur(tester), '/daftar', reason: lokasi);
+      }
+    });
+
+    testWidgets('bukan anggota: rute terbuka tetap terbuka', (tester) async {
+      await _mulai(tester, user: _peserta);
+      for (final lokasi in ['/daftar/tentor', '/program/p1', '/program/p1/daftar/peserta', '/profil', '/data-saya', '/ujian', '/absen?p=p&s=A_pu_1']) {
+        await _ke(tester, lokasi);
+        expect(_lokasi(tester), lokasi);
+      }
+    });
+
+    testWidgets('anggota: /admin dialihkan ke /beranda, rute anggota terbuka', (tester) async {
+      await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      for (final lokasi in ['/admin', '/admin/program', '/admin/bank-soal/s1']) {
+        await _ke(tester, lokasi);
+        expect(_jalur(tester), '/beranda', reason: lokasi);
+      }
+      for (final lokasi in ['/jadwal', '/perpustakaan', '/peringkat', '/pertemuan/p/A_pu_1']) {
+        await _ke(tester, lokasi);
+        expect(_jalur(tester), lokasi, reason: lokasi);
+      }
+    });
+
+    testWidgets('admin: semua rute tanpa keanggotaan', (tester) async {
+      await _mulai(tester, user: _admin, admin: true);
+      expect(_jalur(tester), '/admin/program');
+      for (final lokasi in ['/admin/bank-soal', '/admin/bank-soal/s1', '/beranda', '/jadwal', '/pertemuan/p/A_pu_1', '/pertemuan/p/A_pu_1/qr', '/daftar']) {
+        await _ke(tester, lokasi);
+        expect(_jalur(tester), lokasi, reason: lokasi);
+      }
+    });
+
+    testWidgets('/admin dialihkan ke /admin/program', (tester) async {
+      await _mulai(tester, user: _admin, admin: true);
+      await _ke(tester, '/admin');
+      expect(_jalur(tester), '/admin/program');
+    });
+
+    testWidgets('/cbt dan /cbt/* kembali ke / lalu ke beranda', (tester) async {
+      await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      await _ke(tester, '/cbt');
+      expect(_jalur(tester), '/beranda');
+      await _ke(tester, '/cbt/ujian/1');
+      expect(_jalur(tester), '/beranda');
+    });
+
+    testWidgets('tab asing di editor program: info tampil dan alamat tidak berubah', (tester) async {
+      await _mulai(tester, user: _admin, admin: true);
+      await _ke(tester, '/admin/program/$idProgramContoh?tab=tidakada');
+      expect(find.text('Deskripsi dan syarat (mendukung Markdown)'), findsOneWidget);
+      expect(_lokasi(tester), '/admin/program/$idProgramContoh?tab=tidakada');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('langkah pendaftar, penempatan, pemantauan, dan peringkat tampil lewat tab', (tester) async {
+      await _mulai(tester, user: _admin, admin: true);
+      for (final tab in ['pendaftar', 'penempatan', 'pemantauan', 'peringkat']) {
+        await _ke(tester, Rute.adminProgramEditor(idProgramContoh, langkah: tab));
+        expect(find.text('Tersedia pada tahap berikutnya'), findsOneWidget, reason: tab);
+      }
+    });
+  });
+
+  group('cangkang dan jalur', () {
+    testWidgets('rute anggota memakai cangkang; rute tanpa shell tidak', (tester) async {
+      await _mulai(tester, user: _tentor, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), slot: [slotContoh(nama: 'slot lengkap')]);
+      for (final lokasi in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya']) {
+        await _ke(tester, lokasi);
+        expect(find.byType(AnggotaShell), findsOneWidget, reason: lokasi);
+      }
+      for (final lokasi in ['/soal-saya/s1', '/pertemuan/prog/A_pu_1', '/pertemuan/prog/A_pu_1/qr', '/profil', '/data-saya', '/ujian']) {
+        await _ke(tester, lokasi);
+        expect(find.byType(AnggotaShell), findsNothing, reason: lokasi);
+      }
+    });
+
+    testWidgets('komponen jalur ter-encode didekode dengan benar oleh router', (tester) async {
+      await _mulai(tester, user: _admin, admin: true);
+      await _ke(tester, Rute.pertemuan('prog 1', 'A_pu/1'));
+      final halaman = tester.widget<HalamanPertemuan>(find.byType(HalamanPertemuan));
+      expect(halaman.programId, 'prog 1');
+      expect(halaman.pertemuanId, 'A_pu/1');
+    });
+
+    testWidgets('menu cangkang menavigasi dengan router nyata', (tester) async {
+      await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Peringkat')));
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/peringkat');
+      expect(find.text('Peringkat belum tersedia.'), findsOneWidget);
+      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Beranda')));
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/beranda');
+    });
+
+    testWidgets('tryout: daftar di luar shell, tombol Beranda kembali ke beranda', (tester) async {
+      await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Tryout')));
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/ujian');
+    });
+  });
+
+  group('halaman tidak ditemukan', () {
+    testWidgets('pesan Indonesia dan tombol Ke beranda', (tester) async {
+      await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      await _ke(tester, '/tidak-ada-halaman-ini');
+      expect(find.text('Halaman tidak ditemukan'), findsOneWidget);
+      await tester.tap(find.text('Ke beranda'));
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/beranda');
+    });
+
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
+          await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta), lebar: lebar, tinggi: tinggi, skala: skala);
+          await _ke(tester, '/tidak-ada');
+          expect(find.text('Halaman tidak ditemukan'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+
+  group('router tidak membocorkan pendengar', () {
+    testWidgets('setelah ProviderScope dibuang, perubahan login tidak melempar apa pun', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      expect(_jalur(tester), '/beranda');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      dunia.keluar();
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('perubahan keanggotaan memutakhirkan tujuan: pendaftaran dibatalkan di beranda menuju /daftar', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaMenunggu(PeranProgram.peserta));
+      expect(_jalur(tester), '/beranda');
+      expect(find.text('Pendaftaranmu sedang ditinjau panitia'), findsOneWidget);
+      dunia.repo.isiKeanggotaan(uidPesertaContoh, null);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/daftar');
+    });
+  });
+}

@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_jadwal.dart';
-import 'package:portal/halaman/bimbel/admin/langkah_segera.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_pemantauan.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_penempatan.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -95,9 +98,16 @@ void main() {
     expect(find.byType(LangkahJadwal), findsNothing);
     await ketuk(tester, _langkah('jadwal'));
     expect(find.byType(LangkahJadwal), findsOneWidget);
-    await ketuk(tester, _langkah('peringkat'));
-    expect(find.byType(LangkahSegera), findsOneWidget);
-    expect(find.text('Tersedia pada tahap berikutnya'), findsOneWidget);
+    // Empat langkah yang belum dibuat tersambung ke kerangkanya masing-masing.
+    final kerangka = {'pendaftar': find.byType(LangkahPendaftar), 'penempatan': find.byType(LangkahPenempatan), 'pemantauan': find.byType(LangkahPemantauan), 'peringkat': find.byType(LangkahPeringkat)};
+    for (final e in kerangka.entries) {
+      await ketuk(tester, _langkah(e.key));
+      expect(e.value, findsOneWidget, reason: e.key);
+      for (final lain in kerangka.entries.where((x) => x.key != e.key)) {
+        expect(lain.value, findsNothing, reason: '${e.key} tidak boleh menampilkan ${lain.key}');
+      }
+      expect(find.text('Tersedia pada tahap berikutnya'), findsOneWidget);
+    }
 
     await _buka(tester, programUbah(), tab: 'poin');
     expect(_kolom('Poin hadir'), findsOneWidget);

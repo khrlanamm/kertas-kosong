@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
+import '../rute_bimbel/rute_path.dart';
 
 /// Menu akun di pojok kanan atas.
 class MenuAkun extends ConsumerWidget {
@@ -18,13 +19,13 @@ class MenuAkun extends ConsumerWidget {
       onSelected: (v) async {
         switch (v) {
           case 'profil':
-            context.push('/profil');
-          case 'jadwal':
-            context.push('/jadwal');
-          case 'ujian':
-            context.go('/ujian');
+            context.push(Rute.profil);
+          case 'dataSaya':
+            context.push(Rute.dataSaya);
+          case 'anggota':
+            context.go(Rute.beranda);
           case 'admin':
-            context.go('/admin/ujian');
+            context.go(Rute.adminProgram);
           case 'keluar':
             await ref.read(layananAuthProvider).keluar();
         }
@@ -37,17 +38,17 @@ class MenuAkun extends ConsumerWidget {
           child: ListTile(leading: Icon(Icons.person_outline), title: Text('Profil')),
         ),
         const PopupMenuItem(
-          value: 'jadwal',
-          child: ListTile(leading: Icon(Icons.calendar_month), title: Text('Jadwal bimbel')),
+          value: 'dataSaya',
+          child: ListTile(leading: Icon(Icons.privacy_tip_outlined), title: Text('Data saya')),
         ),
         if (pengguna?.admin ?? false) ...[
           const PopupMenuItem(
-            value: 'ujian',
-            child: ListTile(leading: Icon(Icons.school_outlined), title: Text('Tampilan siswa')),
-          ),
-          const PopupMenuItem(
             value: 'admin',
             child: ListTile(leading: Icon(Icons.admin_panel_settings_outlined), title: Text('Panel admin')),
+          ),
+          const PopupMenuItem(
+            value: 'anggota',
+            child: ListTile(leading: Icon(Icons.school_outlined), title: Text('Tampilan anggota')),
           ),
         ],
         const PopupMenuItem(
@@ -55,9 +56,13 @@ class MenuAkun extends ConsumerWidget {
           child: ListTile(leading: Icon(Icons.logout), title: Text('Keluar')),
         ),
       ],
+      // Sasaran sentuh 48 dp.
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: CircleAvatar(radius: 18, child: Text(inisial)),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: SizedBox.square(
+          dimension: 48,
+          child: Center(child: CircleAvatar(radius: 18, child: Text(inisial))),
+        ),
       ),
     );
   }

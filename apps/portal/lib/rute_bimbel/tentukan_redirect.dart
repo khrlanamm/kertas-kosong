@@ -1,0 +1,135 @@
+// Keputusan pengalihan rute sebagai fungsi murni: tanpa Riverpod, tanpa Firebase, tanpa Flutter. `rute.dart` mengubah keadaan
+// provider menjadi enum di bawah, lalu menyerahkan keputusannya ke sini supaya semua cabang teruji tanpa emulator.
+
+/// Keadaan login.
+enum StatusAuth { memuat, belumMasuk, masuk }
+
+/// Keadaan konteks keanggotaan bimbel (`konteksSayaProvider`). Galat membaca konteks dilaporkan sebagai [ada]: halaman beranda
+/// menampilkan galatnya dengan tombol "Coba lagi", daripada router menahan pengguna di layar memuat atau melemparnya ke `/daftar`.
+enum StatusKonteks { memuat, tidakAda, ada }
+
+enum JenisProfil { memuat, tidakAda, ada }
+
+/// Keadaan profil akun (`penggunaProvider`). Pakai [StatusProfil.memuat], [StatusProfil.tidakAda], atau `StatusProfil.ada(admin: ...)`.
+class StatusProfil {
+  const StatusProfil._(this.jenis, this.admin);
+
+  const StatusProfil.ada({required bool admin}) : this._(JenisProfil.ada, admin);
+
+  static const memuat = StatusProfil._(JenisProfil.memuat, false);
+  static const tidakAda = StatusProfil._(JenisProfil.tidakAda, false);
+
+  final JenisProfil jenis;
+
+  /// Hanya berarti bila [jenis] adalah [JenisProfil.ada].
+  final bool admin;
+
+  @override
+  bool operator ==(Object other) => other is StatusProfil && other.jenis == jenis && other.admin == admin;
+
+  @override
+  int get hashCode => Object.hash(jenis, admin);
+
+  @override
+  String toString() => jenis == JenisProfil.ada ? 'StatusProfil.ada(admin: $admin)' : 'StatusProfil.${jenis.name}';
+}
+
+/// Halaman gerbang: tempat pengguna ditahan sampai syaratnya terpenuhi. Mereka membawa tujuan asli lewat parameter `ke`.
+const Set<String> _halamanGerbang = {'/masuk', '/memuat', '/verifikasi-email', '/lengkapi-profil'};
+
+/// Panjang maksimum `ke` yang diterima.
+const int panjangKeMaks = 500;
+
+/// Awalan jalur yang hanya untuk anggota program (admin boleh semuanya).
+const List<String> _awalanAnggota = ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya', '/pertemuan'];
+
+/// Jalur tanpa garis miring penutup (kecuali `/`) dan tanpa query.
+String _jalur(Uri lokasi) {
+  final p = lokasi.path.isEmpty ? '/' : lokasi.path;
+  return p.length > 1 && p.endsWith('/') ? p.substring(0, p.length - 1) : p;
+}
+
+bool _awalan(String jalur, String awalan) => jalur == awalan || jalur.startsWith('$awalan/');
+
+/// Apakah [ke] aman dipakai sebagai tujuan kembali (cegah open redirect dan putaran gerbang).
+///
+/// Syarat: diawali `/` tetapi bukan `//`; tanpa `\`, karakter kontrol, atau skema (`://`, atau `:` sebelum `/` pertama);
+/// bukan halaman gerbang (`/masuk`, `/memuat`, `/lengkapi-profil`, `/verifikasi-email`); panjang paling banyak [panjangKeMaks].
+bool layak(String? ke) {
+  if (ke == null || ke.isEmpty || ke.length > panjangKeMaks) return false;
+  if (!ke.startsWith('/') || ke.startsWith('//')) return false;
+  if (ke.contains(r'\')) return false;
+  for (final unit in ke.codeUnits) {
+    // Peramban membuang tab dan baris baru di dalam URL, jadi `/\t/evil.com` bisa menjadi `//evil.com`.
+    if (unit < 0x20 || unit == 0x7f) return false;
+  }
+  if (ke.contains('://')) return false;
+  final titikDua = ke.indexOf(':');
+  final garis = ke.indexOf('/');
+  if (titikDua != -1 && titikDua < garis) return false;
+  final uri = Uri.tryParse(ke);
+  if (uri == null) return false;
+  // Bentuk ter-encode yang menjadi `//` atau `\` setelah didekode.
+  try {
+    final dekode = Uri.decodeComponent(uri.path);
+    if (dekode.startsWith('//') || dekode.contains(r'\')) return false;
+  } on FormatException {
+    return false;
+  }
+  return !_halamanGerbang.contains(_jalur(uri));
+}
+
+/// Alamat halaman gerbang dengan tujuan [tujuan] terbawa (hanya bila layak dan bukan `/`).
+String _gerbang(String halaman, String? tujuan) =>
+    layak(tujuan) && tujuan != '/' ? '$halaman?ke=${Uri.encodeComponent(tujuan!)}' : halaman;
+
+/// Tentukan ke mana [lokasi] harus dialihkan, atau null bila boleh tetap di sana.
+///
+/// Urutan: `/cbt` ke `/`; tunggu login dan profil (dan konteks untuk non-admin); belum masuk ke `/masuk`; email belum
+/// terverifikasi ke `/verifikasi-email`; profil belum ada ke `/lengkapi-profil`; keluar dari halaman gerbang ke tujuan asli
+/// (`ke`) bila layak; `/` ke beranda menurut peran; lalu pembatasan rute admin dan rute khusus anggota.
+String? tentukanRedirect({
+  required Uri lokasi,
+  required StatusAuth auth,
+  required bool perluVerifikasiEmail,
+  required StatusProfil profil,
+  required StatusKonteks konteks,
+}) {
+  final di = _jalur(lokasi);
+
+  // Alamat lama portal CBT.
+  if (_awalan(di, '/cbt')) return '/';
+
+  final gerbang = _halamanGerbang.contains(di);
+  final ke = lokasi.queryParameters['ke'];
+  // Dari halaman gerbang yang diingat adalah tujuan aslinya, bukan halaman gerbang itu sendiri.
+  final tujuan = gerbang ? ke : lokasi.toString();
+
+  if (auth == StatusAuth.memuat || (auth == StatusAuth.masuk && profil.jenis == JenisProfil.memuat)) {
+    return di == '/memuat' ? null : '/memuat?ke=${Uri.encodeComponent(layak(tujuan) ? tujuan! : '/')}';
+  }
+
+  if (auth == StatusAuth.belumMasuk) return di == '/masuk' ? null : _gerbang('/masuk', tujuan);
+
+  if (perluVerifikasiEmail) return di == '/verifikasi-email' ? null : _gerbang('/verifikasi-email', tujuan);
+
+  if (profil.jenis == JenisProfil.tidakAda) return di == '/lengkapi-profil' ? null : _gerbang('/lengkapi-profil', tujuan);
+
+  final admin = profil.admin;
+
+  // Non-admin menunggu konteks keanggotaan supaya keputusan di bawah tidak berkedip ke `/daftar`.
+  if (!admin && konteks == StatusKonteks.memuat) {
+    return di == '/memuat' ? null : '/memuat?ke=${Uri.encodeComponent(layak(tujuan) ? tujuan! : '/')}';
+  }
+
+  // Gerbang sudah lolos: kembali ke tujuan asli.
+  if (gerbang) return layak(ke) ? ke : '/';
+
+  final anggota = konteks == StatusKonteks.ada;
+  final rumah = anggota ? '/beranda' : '/daftar';
+
+  if (di == '/') return admin ? '/admin/program' : rumah;
+  if (!admin && _awalan(di, '/admin')) return rumah;
+  if (!admin && !anggota && _awalanAnggota.any((a) => _awalan(di, a))) return '/daftar';
+  return null;
+}

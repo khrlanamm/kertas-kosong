@@ -1,0 +1,358 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/bimbel/beranda/halaman_beranda.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import 'bantu_rute.dart';
+
+GoRouter _router() => GoRouter(
+  initialLocation: '/beranda',
+  routes: [
+    GoRoute(path: '/beranda', builder: (context, state) => const Scaffold(body: HalamanBeranda())),
+    for (final p in ['/daftar', '/peringkat', '/perpustakaan', '/admin/program', '/program/:id'])
+      GoRoute(path: p, builder: (context, state) => Scaffold(appBar: AppBar(leading: const BackButton()), body: Center(child: Text('tujuan ${state.uri.path}')))),
+  ],
+);
+
+class _Hasil {
+  _Hasil(this.router, this.repo, this.fungsi);
+
+  final GoRouter router;
+  final FakeRepoBimbel repo;
+  final FakeFungsiBimbel fungsi;
+}
+
+/// Pasang beranda. [isiKeanggotaan] false membiarkan keanggotaan belum terisi (keadaan memuat).
+Future<_Hasil> _pasang(
+  WidgetTester tester, {
+  Keanggotaan? anggota,
+  ProgramBimbel? program,
+  bool programKosong = false,
+  List<Slot>? slot,
+  bool admin = false,
+  bool isiKeanggotaan = true,
+  DateTime? waktu,
+  FakeFungsiBimbel? fungsi,
+  FakeRepoBimbel? repoLain,
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1.0,
+  bool tunggu = true,
+}) async {
+  final uid = anggota?.uid ?? (admin ? uidAdminContoh : uidPesertaContoh);
+  final repo = repoLain ?? FakeRepoBimbel();
+  addTearDown(repo.tutup);
+  if (isiKeanggotaan && repoLain == null) repo.isiKeanggotaan(uid, anggota);
+  if (anggota != null && repoLain == null) {
+    if (program != null || programKosong) repo.isiProgram(anggota.programId, programKosong ? null : program);
+    if (slot != null) repo.isiSlot(anggota.programId, slot);
+  }
+  final f = fungsi ?? FakeFungsiBimbel();
+  final router = _router();
+  await pasangRouter(
+    tester,
+    router,
+    [
+      ...overrideBimbel(repo: repo, fungsi: f, uid: uid, sekarang: waktu ?? waktuAktif),
+      penggunaPalsu(penggunaContoh(admin: admin, uid: uid)),
+    ],
+    lebar: lebar,
+    tinggi: tinggi,
+    skala: skala,
+    tunggu: tunggu,
+  );
+  return _Hasil(router, repo, f);
+}
+
+Keanggotaan _pesertaTanpaKelas() => anggotaDiterima(PeranProgram.peserta, tanpaKelas: true);
+
+/// Tombol (apa pun jenisnya) yang bertuliskan [teks]. `find.widgetWithText` mencocokkan tipe persis, jadi dipakai predikat.
+Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+
+void main() {
+  group('keadaan data', () {
+    testWidgets('memuat: pesan memuat', (tester) async {
+      await _pasang(tester, isiKeanggotaan: false, tunggu: false);
+      expect(find.text('Memuat berandamu'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('keanggotaan sudah ada tetapi program masih memuat: tetap memuat', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.peserta), tunggu: false);
+      expect(find.text('Memuat berandamu'), findsOneWidget);
+    });
+
+    testWidgets('galat: pesan Indonesia dan Coba lagi memuat ulang', (tester) async {
+      final repo = FakeRepoBimbel()..gagal(KunciRepo.keanggotaan(uidPesertaContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      final h = await _pasang(tester, repoLain: repo);
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+      // Setelah koneksi pulih, "Coba lagi" memuat ulang dari awal.
+      h.repo
+        ..isiKeanggotaan(uidPesertaContoh, null)
+        ..isiProgramTerbit([]);
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
+      expect(find.text('Belum terdaftar'), findsOneWidget);
+    });
+
+    testWidgets('galat membaca program: pesan dan Coba lagi', (tester) async {
+      final repo = FakeRepoBimbel()
+        ..isiKeanggotaan(uidPesertaContoh, anggotaDiterima(PeranProgram.peserta))
+        ..gagal(KunciRepo.program(idProgramContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      final h = await _pasang(tester, repoLain: repo, anggota: anggotaDiterima(PeranProgram.peserta));
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      h.repo.isiProgram(idProgramContoh, programContoh());
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Beranda peserta belum tersedia.'), findsOneWidget);
+    });
+  });
+
+  group('tanpa konteks', () {
+    testWidgets('bukan anggota: kartu Belum terdaftar dengan tombol ke /daftar', (tester) async {
+      final h = await _pasang(tester);
+      expect(find.text('Belum terdaftar'), findsOneWidget);
+      await tester.tap(_tombol('Lihat program'));
+      await tester.pumpAndSettle();
+      expect(h.router.state.uri.path, '/daftar');
+    });
+
+    testWidgets('admin: kartu penjelasan dengan tombol ke panel admin', (tester) async {
+      final h = await _pasang(tester, admin: true);
+      expect(find.text('Kamu masuk sebagai admin'), findsOneWidget);
+      expect(find.text('Belum terdaftar'), findsNothing);
+      await tester.tap(_tombol('Buka panel admin'));
+      await tester.pumpAndSettle();
+      expect(h.router.state.uri.path, '/admin/program');
+    });
+  });
+
+  group('menunggu', () {
+    testWidgets('kartu memuat nama program, peran, dan dua tombol', (tester) async {
+      await _pasang(tester, anggota: anggotaMenunggu(PeranProgram.tentor), program: programContoh());
+      expect(find.text('Pendaftaranmu sedang ditinjau panitia'), findsOneWidget);
+      expect(find.textContaining('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
+      expect(find.textContaining('Peran: Tentor'), findsOneWidget);
+      expect(_tombol('Lihat program'), findsOneWidget);
+      expect(_tombol('Batalkan pendaftaran'), findsOneWidget);
+    });
+
+    testWidgets('Lihat program membuka halaman program', (tester) async {
+      final h = await _pasang(tester, anggota: anggotaMenunggu(PeranProgram.peserta), program: programContoh());
+      await tester.tap(_tombol('Lihat program'));
+      await tester.pumpAndSettle();
+      expect(h.router.state.uri.path, '/program/$idProgramContoh');
+    });
+
+    testWidgets('program tidak terbaca: tetap tampil dengan nama umum', (tester) async {
+      await _pasang(tester, anggota: anggotaMenunggu(PeranProgram.peserta), programKosong: true);
+      expect(find.text('Pendaftaranmu sedang ditinjau panitia'), findsOneWidget);
+      expect(find.textContaining('Program bimbel'), findsOneWidget);
+    });
+
+    testWidgets('Batalkan pendaftaran: konfirmasi lalu memanggil batalDaftarProgram', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableBatalDaftarProgram, {'dibatalkan': true});
+      await _pasang(tester, anggota: anggotaMenunggu(PeranProgram.peserta), program: programContoh(), fungsi: fungsi);
+      await tester.tap(_tombol('Batalkan pendaftaran'));
+      await tester.pumpAndSettle();
+      expect(find.text('Batalkan pendaftaran?'), findsOneWidget);
+      expect(fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram), isEmpty);
+      await tester.tap(find.widgetWithText(FilledButton, 'Batalkan pendaftaran'));
+      await tester.pumpAndSettle();
+      final panggilan = fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram);
+      expect(panggilan, hasLength(1));
+      expect(panggilan.single.data['programId'], idProgramContoh);
+      expect(find.text('Pendaftaran dibatalkan.'), findsOneWidget);
+    });
+
+    testWidgets('membatalkan konfirmasi: tidak memanggil fungsi', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      await _pasang(tester, anggota: anggotaMenunggu(PeranProgram.peserta), program: programContoh(), fungsi: fungsi);
+      await tester.tap(_tombol('Batalkan pendaftaran'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram), isEmpty);
+      expect(find.text('Pendaftaranmu sedang ditinjau panitia'), findsOneWidget);
+    });
+
+    testWidgets('selama diproses: tombol dinonaktifkan dan tidak bisa dipanggil dua kali', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableBatalDaftarProgram);
+      await _pasang(tester, anggota: anggotaMenunggu(PeranProgram.peserta), program: programContoh(), fungsi: fungsi);
+      await tester.tap(_tombol('Batalkan pendaftaran'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Batalkan pendaftaran'));
+      await tester.pump();
+      expect(tester.widget<ButtonStyleButton>(_tombol('Membatalkan...')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Lihat program')).onPressed, isNull);
+      tahan.complete({'dibatalkan': true});
+      await tester.pumpAndSettle();
+      expect(fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram), hasLength(1));
+      expect(tester.widget<ButtonStyleButton>(_tombol('Batalkan pendaftaran')).onPressed, isNotNull);
+    });
+
+    testWidgets('galat server: pesan Indonesia tampil dan tombol aktif lagi', (tester) async {
+      final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableBatalDaftarProgram, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      await _pasang(tester, anggota: anggotaMenunggu(PeranProgram.peserta), program: programContoh(), fungsi: fungsi);
+      await tester.tap(_tombol('Batalkan pendaftaran'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Batalkan pendaftaran'));
+      await tester.pumpAndSettle();
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Batalkan pendaftaran')).onPressed, isNotNull);
+    });
+
+    testWidgets('server tidak membatalkan (sudah diproses): pesan galat', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableBatalDaftarProgram, {'dibatalkan': false});
+      await _pasang(tester, anggota: anggotaMenunggu(PeranProgram.peserta), program: programContoh(), fungsi: fungsi);
+      await tester.tap(_tombol('Batalkan pendaftaran'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Batalkan pendaftaran'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('tidak bisa dibatalkan lagi'), findsOneWidget);
+    });
+
+    testWidgets('setelah berhasil, keanggotaan hilang dan beranda berubah ke Belum terdaftar', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableBatalDaftarProgram, {'dibatalkan': true});
+      final h = await _pasang(tester, anggota: anggotaMenunggu(PeranProgram.peserta), program: programContoh(), fungsi: fungsi);
+      await tester.tap(_tombol('Batalkan pendaftaran'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Batalkan pendaftaran'));
+      h.repo.isiKeanggotaan(uidPesertaContoh, null);
+      await tester.pumpAndSettle();
+      expect(find.text('Belum terdaftar'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('program selesai', () {
+    testWidgets('lewat batas berakhir menurut jam server', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh(), waktu: waktuSesudahBerakhir);
+      expect(find.text('Program sudah selesai'), findsOneWidget);
+      expect(find.textContaining('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
+    });
+
+    testWidgets('status selesai walau belum lewat batas', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh(nama: 'tampilNama lengkap dan rekaman diturunkan'));
+      expect(find.text('Program sudah selesai'), findsOneWidget);
+    });
+
+    testWidgets('masih berjalan menurut jam server: bukan kartu selesai', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh());
+      expect(find.text('Program sudah selesai'), findsNothing);
+    });
+
+    testWidgets('tautan: peringkat, perpustakaan, daftar program baru', (tester) async {
+      final h = await _pasang(tester, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh(), waktu: waktuSesudahBerakhir);
+      for (final (tombol, jalur) in [('Lihat peringkat', '/peringkat'), ('Buka perpustakaan', '/perpustakaan'), ('Daftar program baru', '/daftar')]) {
+        await tester.tap(_tombol(tombol));
+        await tester.pumpAndSettle();
+        expect(h.router.state.uri.path, jalur, reason: tombol);
+        h.router.go('/beranda');
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('berlaku juga untuk staf', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), waktu: waktuSesudahBerakhir);
+      expect(find.text('Program sudah selesai'), findsOneWidget);
+    });
+  });
+
+  group('diterima tetapi belum ditempatkan', () {
+    testWidgets('peserta tanpa kelas', (tester) async {
+      await _pasang(tester, anggota: _pesertaTanpaKelas(), program: programContoh());
+      expect(find.text('Kelasmu belum ditentukan panitia'), findsOneWidget);
+    });
+
+    testWidgets('tentor tanpa slot', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), slot: const []);
+      expect(find.text('Penempatanmu belum ditentukan'), findsOneWidget);
+    });
+
+    testWidgets('fasilitator tanpa slot', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.fasilitator, uid: uidFasilitatorContoh), program: programContoh(), slot: [slotContoh(nama: 'slot lengkap')].where((s) => false).toList());
+      expect(find.text('Penempatanmu belum ditentukan'), findsOneWidget);
+    });
+
+    testWidgets('slot milik orang lain tidak dihitung', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.tentor, uid: 'uid-tentor-lain'), program: programContoh(), slot: [slotContoh(nama: 'slot lengkap')]);
+      expect(find.text('Penempatanmu belum ditentukan'), findsOneWidget);
+    });
+
+    testWidgets('slot masih memuat: pesan memuat', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), tunggu: false);
+      expect(find.text('Memuat penempatanmu'), findsOneWidget);
+    });
+
+    testWidgets('galat membaca slot: pesan dan Coba lagi', (tester) async {
+      final repo = FakeRepoBimbel()
+        ..isiKeanggotaan(uidTentorContoh, anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh))
+        ..isiProgram(idProgramContoh, programContoh())
+        ..gagal(KunciRepo.slot(idProgramContoh), const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+      final h = await _pasang(tester, repoLain: repo, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh));
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      h.repo.isiSlot(idProgramContoh, [slotContoh(nama: 'slot lengkap')]);
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Beranda tentor belum tersedia.'), findsOneWidget);
+    });
+
+    testWidgets('program tidak terbaca bagi anggota diterima', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.peserta), programKosong: true);
+      expect(find.text('Program belum bisa dibuka'), findsOneWidget);
+    });
+  });
+
+  group('beranda sesuai peran', () {
+    testWidgets('peserta berkelas', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh());
+      expect(find.text('Beranda peserta belum tersedia.'), findsOneWidget);
+    });
+
+    testWidgets('tentor dengan slot', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), slot: [slotContoh(nama: 'slot lengkap')]);
+      expect(find.text('Beranda tentor belum tersedia.'), findsOneWidget);
+    });
+
+    testWidgets('fasilitator dengan slot', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.fasilitator, uid: uidFasilitatorContoh), program: programContoh(), slot: [slotContoh(nama: 'slot lengkap')]);
+      expect(find.text('Beranda fasilitator belum tersedia.'), findsOneWidget);
+    });
+  });
+
+  group('tanpa overflow', () {
+    final varian = <String, Future<void> Function(WidgetTester, double, double, double)>{
+      'memuat': (t, w, h, s) => _pasang(t, isiKeanggotaan: false, tunggu: false, lebar: w, tinggi: h, skala: s),
+      'belum terdaftar': (t, w, h, s) => _pasang(t, lebar: w, tinggi: h, skala: s),
+      'admin': (t, w, h, s) => _pasang(t, admin: true, lebar: w, tinggi: h, skala: s),
+      'menunggu': (t, w, h, s) => _pasang(t, anggota: anggotaMenunggu(PeranProgram.fasilitator), program: programContoh(), lebar: w, tinggi: h, skala: s),
+      'selesai': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh(), waktu: waktuSesudahBerakhir, lebar: w, tinggi: h, skala: s),
+      'tanpa kelas': (t, w, h, s) => _pasang(t, anggota: _pesertaTanpaKelas(), program: programContoh(), lebar: w, tinggi: h, skala: s),
+      'tanpa slot': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), slot: const [], lebar: w, tinggi: h, skala: s),
+      'program tidak terbaca': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), programKosong: true, lebar: w, tinggi: h, skala: s),
+      'peserta': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh(), lebar: w, tinggi: h, skala: s),
+    };
+
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        testWidgets('$lebar x $tinggi, skala teks $skala (semua varian)', (tester) async {
+          for (final e in varian.entries) {
+            await e.value(tester, lebar, tinggi, skala);
+            expect(tester.takeException(), isNull, reason: e.key);
+          }
+        });
+      }
+    }
+  });
+}

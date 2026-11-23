@@ -1,0 +1,234 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/rute.dart';
+import 'package:portal/rute_bimbel/rute_path.dart';
+
+/// Pola jalur lengkap semua rute di tabel (anak digabung dengan induknya; shell tidak menambah jalur).
+List<String> _pola(List<RouteBase> rute, [String awal = '']) {
+  final hasil = <String>[];
+  for (final r in rute) {
+    if (r is GoRoute) {
+      final penuh = r.path.startsWith('/') ? r.path : '${awal == '/' ? '' : awal}/${r.path}';
+      hasil.add(penuh);
+      hasil.addAll(_pola(r.routes, penuh));
+    } else if (r is ShellRouteBase) {
+      hasil.addAll(_pola(r.routes, awal));
+    }
+  }
+  return hasil;
+}
+
+bool _cocok(String pola, String jalur) {
+  final a = pola.split('/');
+  final b = jalur.split('/');
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i].startsWith(':')) {
+      if (b[i].isEmpty) return false;
+    } else if (a[i] != b[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// Komponen yang sengaja nakal: garis miring, tanda tanya, pagar, spasi, persen, dan huruf non-ASCII. Titik tunggal dan ganda
+/// tidak ikut: `Uri.parse` membuang segmen titik walau ter-encode (`%2E%2E`), jadi id seperti itu memang tidak bisa dibawa lewat
+/// alamat (id dokumen sah menolaknya, kontrak bagian 3); yang dijaga hanya bahwa `Rute` tidak menulisnya mentah.
+const _nakal = ['a/b', 'a?b=c', 'a#b', 'a b', '100%', 'é/ü', 'x&y=z', 'p1', '../x', 'a/../b'];
+
+void main() {
+  final pola = _pola(tabelRute());
+
+  /// Semua jalur yang bisa dibangun `Rute`, sebagai (nama, jalur).
+  final contoh = <String, String>{
+    'akar': Rute.akar,
+    'memuat': Rute.memuat,
+    'masuk': Rute.masukHalaman,
+    'masuk(ke)': Rute.masuk(ke: '/absen?p=1'),
+    'verifikasiEmail': Rute.verifikasiEmail,
+    'lengkapiProfil': Rute.lengkapiProfil,
+    'profil': Rute.profil,
+    'dataSaya': Rute.dataSaya,
+    'beranda': Rute.beranda,
+    'jadwal': Rute.jadwal,
+    'perpustakaan': Rute.perpustakaan,
+    'peringkat': Rute.peringkat,
+    'soalSaya': Rute.soalSaya,
+    'soalSayaDetail': Rute.soalSayaDetail('s1'),
+    'pertemuan': Rute.pertemuan('p1', 'A_pu_1'),
+    'qrAbsen': Rute.qrAbsen('p1', 'A_pu_1'),
+    'absen': Rute.absen(programId: 'p1', pertemuanId: 'A_pu_1', token: 'abcdefghijklmnop'),
+    'absen(tanpa token)': Rute.absen(programId: 'p1', pertemuanId: 'A_pu_1'),
+    'absen()': Rute.absen(),
+    'daftar': Rute.daftar,
+    for (final p in PeranProgram.values) 'daftarPeran(${p.nilai})': Rute.daftarPeran(p),
+    'program': Rute.program('p1'),
+    for (final p in PeranProgram.values) 'formDaftar(${p.nilai})': Rute.formDaftar('p1', p),
+    'ujian': Rute.ujian,
+    'ujianDetail': Rute.ujianDetail('u1'),
+    'ujianKerjakan': Rute.ujianKerjakan('u1', 'pu'),
+    'ujianPembahasan': Rute.ujianPembahasan('u1'),
+    'adminProgram': Rute.adminProgram,
+    'adminProgramEditor': Rute.adminProgramEditor('p1'),
+    'adminProgramEditor(langkah)': Rute.adminProgramEditor('p1', langkah: 'jadwal'),
+    'adminUjian': Rute.adminUjian,
+    'adminUjianDetail': Rute.adminUjianDetail('u1'),
+    'adminUjianDetail(tab)': Rute.adminUjianDetail('u1', tab: 'soal', subtes: 'pu'),
+    'adminUjianSoal': Rute.adminUjianSoal('u1', 's1', subtes: 'pu'),
+    'adminBankSoal': Rute.adminBankSoal,
+    'adminBankSoalDetail': Rute.adminBankSoalDetail('s1'),
+    'adminPengguna': Rute.adminPengguna,
+  };
+
+  group('setiap Rute.* cocok dengan tepat satu rute di tabel', () {
+    for (final e in contoh.entries) {
+      test(e.key, () {
+        final jalur = Uri.parse(e.value).path;
+        final cocok = pola.where((p) => _cocok(p, jalur)).toList();
+        expect(cocok, hasLength(1), reason: '${e.value} cocok dengan $cocok dari $pola');
+      });
+    }
+
+    test('tabel tidak punya dua rute yang bentrok untuk jalur contoh', () {
+      // Jalur literal dan jalur berparameter tidak boleh sama-sama cocok (mis. /soal-saya/:soalId vs /soal-saya).
+      for (final jalur in contoh.values.map((v) => Uri.parse(v).path)) {
+        expect(pola.where((p) => _cocok(p, jalur)).length, lessThanOrEqualTo(1), reason: jalur);
+      }
+    });
+
+    test('jalur bimbel baru dari rencana semuanya ada di tabel', () {
+      for (final p in [
+        '/',
+        '/memuat',
+        '/masuk',
+        '/verifikasi-email',
+        '/lengkapi-profil',
+        '/profil',
+        '/data-saya',
+        '/daftar',
+        '/daftar/:peran',
+        '/program/:id',
+        '/program/:id/daftar/:peran',
+        '/absen',
+        '/pertemuan/:programId/:id',
+        '/pertemuan/:programId/:id/qr',
+        '/ujian',
+        '/ujian/:id',
+        '/ujian/:id/kerjakan/:subtes',
+        '/ujian/:id/pembahasan',
+        '/beranda',
+        '/jadwal',
+        '/perpustakaan',
+        '/peringkat',
+        '/soal-saya',
+        '/soal-saya/:soalId',
+        '/admin',
+        '/admin/ujian',
+        '/admin/ujian/:id',
+        '/admin/ujian/:id/soal/:soal',
+        '/admin/program',
+        '/admin/program/:id',
+        '/admin/bank-soal',
+        '/admin/bank-soal/:soalId',
+        '/admin/pengguna',
+      ]) {
+        expect(pola, contains(p));
+      }
+    });
+  });
+
+  group('encode: komponen nakal tidak bocor menjadi jalur atau query', () {
+    for (final h in _nakal) {
+      test('komponen "$h"', () {
+        // (pembangun, jumlah segmen jalur, indeks segmen yang memuat komponen)
+        final kasus = <(String, int, int)>[
+          (Rute.program(h), 2, 1),
+          (Rute.soalSayaDetail(h), 2, 1),
+          (Rute.pertemuan(h, 'x'), 3, 1),
+          (Rute.pertemuan('x', h), 3, 2),
+          (Rute.qrAbsen(h, 'x'), 4, 1),
+          (Rute.qrAbsen('x', h), 4, 2),
+          (Rute.formDaftar(h, PeranProgram.tentor), 4, 1),
+          (Rute.ujianDetail(h), 2, 1),
+          (Rute.ujianKerjakan(h, 'pu'), 4, 1),
+          (Rute.ujianKerjakan('u', h), 4, 3),
+          (Rute.ujianPembahasan(h), 3, 1),
+          (Rute.adminProgramEditor(h), 3, 2),
+          (Rute.adminBankSoalDetail(h), 3, 2),
+          (Rute.adminUjianDetail(h), 3, 2),
+          (Rute.adminUjianSoal(h, 'x'), 5, 2),
+          (Rute.adminUjianSoal('x', h), 5, 4),
+        ];
+        for (final (jalur, jumlah, indeks) in kasus) {
+          final uri = Uri.parse(jalur);
+          expect(uri.hasQuery, isFalse, reason: jalur);
+          expect(uri.hasFragment, isFalse, reason: jalur);
+          expect(uri.pathSegments, hasLength(jumlah), reason: jalur);
+          expect(uri.pathSegments[indeks], h, reason: jalur);
+          // Segmen titik mentah akan dibaca sebagai direktori induk atau saat ini: harus sudah di-encode.
+          expect(jalur.contains('/../'), isFalse, reason: jalur);
+          expect(jalur.endsWith('/..'), isFalse, reason: jalur);
+          expect(jalur.contains('/./'), isFalse, reason: jalur);
+        }
+      });
+    }
+
+    test('hasil encode memakai satu komponen per segmen dan cocok dengan tabel', () {
+      for (final h in _nakal) {
+        for (final jalur in [Rute.pertemuan(h, h), Rute.qrAbsen(h, h), Rute.program(h), Rute.formDaftar(h, PeranProgram.fasilitator), Rute.ujianKerjakan(h, h)]) {
+          expect(pola.where((p) => _cocok(p, Uri.parse(jalur).path)), hasLength(1), reason: jalur);
+        }
+      }
+    });
+  });
+
+  group('bentuk jalur', () {
+    test('jalur dasar', () {
+      expect(Rute.pertemuan('p1', 'A_pu_1'), '/pertemuan/p1/A_pu_1');
+      expect(Rute.qrAbsen('p1', 'A_pu_1'), '/pertemuan/p1/A_pu_1/qr');
+      expect(Rute.soalSayaDetail('s1'), '/soal-saya/s1');
+      expect(Rute.program('p1'), '/program/p1');
+      expect(Rute.formDaftar('p1', PeranProgram.tentor), '/program/p1/daftar/tentor');
+      expect(Rute.daftarPeran(PeranProgram.fasilitator), '/daftar/fasilitator');
+      expect(Rute.daftarPeran(PeranProgram.peserta), '/daftar/peserta');
+      expect(Rute.ujianDetail('u1'), '/ujian/u1');
+      expect(Rute.ujianKerjakan('u1', 'pu'), '/ujian/u1/kerjakan/pu');
+      expect(Rute.ujianPembahasan('u1'), '/ujian/u1/pembahasan');
+      expect(Rute.adminBankSoalDetail('s1'), '/admin/bank-soal/s1');
+      expect(Rute.adminProgramEditor('p1'), '/admin/program/p1');
+      expect(Rute.adminProgramEditor('p1', langkah: 'jadwal'), '/admin/program/p1?tab=jadwal');
+      expect(Rute.adminProgramEditor('p1', langkah: ''), '/admin/program/p1');
+    });
+
+    test('titik tunggal dan ganda di-encode', () {
+      expect(Rute.program('..'), '/program/%2E%2E');
+      expect(Rute.program('.'), '/program/%2E');
+    });
+
+    test('/absen: bagian kosong dibuang, nilai ter-encode, bisa dibaca kembali', () {
+      expect(Rute.absen(), '/absen');
+      expect(Rute.absen(programId: '', pertemuanId: null, token: ''), '/absen');
+      expect(Rute.absen(programId: 'p1', pertemuanId: 'A_pu_1'), '/absen?p=p1&s=A_pu_1');
+      expect(Rute.absen(programId: 'p1', pertemuanId: 'A_pu_1', token: 'abc_-DEF'), '/absen?p=p1&s=A_pu_1&k=abc_-DEF');
+      final uri = Uri.parse(Rute.absen(programId: 'a&b', pertemuanId: 'c d', token: 'e=f'));
+      expect(uri.path, '/absen');
+      expect(uri.queryParameters, {'p': 'a&b', 's': 'c d', 'k': 'e=f'});
+    });
+
+    test('/masuk(ke) mengencode tujuan penuh dengan query-nya', () {
+      expect(Rute.masuk(), '/masuk');
+      expect(Rute.masuk(ke: ''), '/masuk');
+      final uri = Uri.parse(Rute.masuk(ke: '/absen?p=1&s=2'));
+      expect(uri.queryParameters, {'ke': '/absen?p=1&s=2'});
+    });
+
+    test('adminUjianDetail dan adminUjianSoal membawa query', () {
+      expect(Uri.parse(Rute.adminUjianDetail('u1', tab: 'soal', subtes: 'pu')).queryParameters, {'tab': 'soal', 'subtes': 'pu'});
+      expect(Rute.adminUjianDetail('u1'), '/admin/ujian/u1');
+      expect(Rute.adminUjianSoal('u1', 's1', subtes: 'pu'), '/admin/ujian/u1/soal/s1?subtes=pu');
+      expect(Rute.adminUjianSoal('u1', 'baru'), '/admin/ujian/u1/soal/baru');
+    });
+  });
+}

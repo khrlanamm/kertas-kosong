@@ -1,158 +1,257 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'data/bimbel/providers_bimbel.dart';
 import 'data/providers.dart';
-import 'layanan/auth.dart';
 import 'halaman/admin/admin_shell.dart';
-import 'halaman/admin/editor_soal.dart';
-import 'halaman/admin/editor_ujian.dart';
 import 'halaman/admin/daftar_pengguna.dart';
 import 'halaman/admin/daftar_ujian.dart';
-import 'halaman/bimbel/admin/daftar_program.dart';
-import 'halaman/bimbel/admin/editor_program.dart';
+import 'halaman/admin/editor_soal.dart';
+import 'halaman/admin/editor_ujian.dart';
 import 'halaman/auth/lengkapi_profil.dart';
 import 'halaman/auth/masuk.dart';
 import 'halaman/auth/verifikasi_email.dart';
+import 'halaman/bimbel/admin/daftar_program.dart';
+import 'halaman/bimbel/admin/editor_program.dart';
+import 'halaman/bimbel/admin/halaman_bank_soal.dart';
+import 'halaman/bimbel/admin/halaman_tinjau_soal.dart';
+import 'halaman/bimbel/anggota_shell.dart';
+import 'halaman/bimbel/banksoal/halaman_editor_soal_saya.dart';
+import 'halaman/bimbel/banksoal/halaman_soal_saya.dart';
+import 'halaman/bimbel/bersama/halaman_jadwal.dart';
+import 'halaman/bimbel/bersama/halaman_perpustakaan.dart';
+import 'halaman/bimbel/bersama/halaman_peringkat.dart';
+import 'halaman/bimbel/bersama/halaman_pertemuan.dart';
+import 'halaman/bimbel/beranda/halaman_beranda.dart';
+import 'halaman/bimbel/daftar/halaman_daftar.dart';
+import 'halaman/bimbel/daftar/halaman_daftar_peran.dart';
+import 'halaman/bimbel/daftar/halaman_form_daftar.dart';
+import 'halaman/bimbel/daftar/halaman_program.dart';
+import 'halaman/bimbel/fasilitator/halaman_qr_absen.dart';
+import 'halaman/bimbel/peserta/halaman_absen.dart';
+import 'halaman/bimbel/privasi/halaman_data_saya.dart';
 import 'halaman/memuat.dart';
-import 'halaman/program/detail_program.dart';
-import 'halaman/program/jadwal.dart';
-import 'halaman/siswa/beranda.dart';
+import 'halaman/siswa/daftar_tryout.dart';
 import 'halaman/siswa/detail_ujian.dart';
 import 'halaman/siswa/pembahasan.dart';
 import 'halaman/siswa/pengerjaan.dart';
 import 'halaman/siswa/profil.dart';
+import 'layanan/auth.dart';
+import 'rute_bimbel/rute_path.dart';
+import 'rute_bimbel/tentukan_redirect.dart';
 
+/// Router portal. Keputusan pengalihan ada di `tentukanRedirect` (fungsi murni); di sini keadaan provider hanya diubah menjadi
+/// masukannya. Router disegarkan setiap login, profil, verifikasi email, atau konteks keanggotaan berubah.
+///
+/// Peta rute (jalur tanpa shell tampil layar penuh; pembangun jalurnya ada di `Rute`):
+/// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
+/// - Tanpa shell: `/profil`, `/data-saya`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran`,
+///   `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/soal-saya/:soalId` (editor soal butuh layar
+///   penuh, jadi di luar shell), serta tryout `/ujian`, `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`. Daftar tryout
+///   tetap tanpa shell karena akun yang bukan anggota (tanpa konteks) juga memakainya; menu "Tryout" di `AnggotaShell` membukanya,
+///   dan halamannya punya tombol Beranda.
+/// - `AnggotaShell`: `/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/soal-saya`.
+/// - `AdminShell`: `/admin/program`, `/admin/ujian`, `/admin/bank-soal`, `/admin/pengguna` beserta anaknya.
 final ruteProvider = Provider<GoRouter>((ref) {
   final segarkan = ValueNotifier(0);
   ref
     ..listen(authProvider, (_, _) => segarkan.value++)
     ..listen(penggunaProvider, (_, _) => segarkan.value++)
     ..listen(verifikasiEmailProvider, (_, _) => segarkan.value++)
-    ..onDispose(segarkan.dispose);
+    ..listen(konteksSayaProvider, (_, _) => segarkan.value++);
 
-  return GoRouter(
-    initialLocation: '/',
+  final router = GoRouter(
+    initialLocation: Rute.akar,
     refreshListenable: segarkan,
     redirect: (context, state) {
       final auth = ref.read(authProvider);
+      final statusAuth = auth.isLoading
+          ? StatusAuth.memuat
+          : auth.value == null
+          ? StatusAuth.belumMasuk
+          : StatusAuth.masuk;
+
       final pengguna = ref.read(penggunaProvider);
-      final di = state.matchedLocation;
-      // Dari halaman masuk, yang perlu diingat adalah tujuan aslinya, bukan halaman masuk itu sendiri.
-      final lokasi = di == '/masuk' ? (state.uri.queryParameters['ke'] ?? '/') : state.uri.toString();
+      final statusProfil = pengguna.isLoading
+          ? StatusProfil.memuat
+          : pengguna.value == null
+          ? StatusProfil.tidakAda
+          : StatusProfil.ada(admin: pengguna.value!.admin);
 
-      bool layak(String? ke) =>
-          ke != null &&
-          ke.startsWith('/') &&
-          !ke.startsWith('/masuk') &&
-          !ke.startsWith('/memuat') &&
-          !ke.startsWith('/lengkapi-profil') &&
-          !ke.startsWith('/verifikasi-email');
+      final konteks = ref.read(konteksSayaProvider);
+      // Galat dibaca "ada": beranda menampilkan galatnya dengan tombol "Coba lagi" (lihat StatusKonteks).
+      final statusKonteks = konteks.isLoading
+          ? StatusKonteks.memuat
+          : !konteks.hasError && konteks.value == null
+          ? StatusKonteks.tidakAda
+          : StatusKonteks.ada;
 
-      // Tunggu status masuk dan profil selesai dimuat.
-      if (auth.isLoading || (auth.value != null && pengguna.isLoading)) {
-        return di == '/memuat' ? null : '/memuat?ke=${Uri.encodeComponent(lokasi)}';
-      }
-      final tujuan = di == '/memuat' ? state.uri.queryParameters['ke'] : lokasi;
+      final akun = statusAuth == StatusAuth.masuk ? ref.read(layananAuthProvider).pengguna : null;
 
-      if (auth.value == null) {
-        if (di == '/masuk') return null;
-        return layak(tujuan) && tujuan != '/' ? '/masuk?ke=${Uri.encodeComponent(tujuan!)}' : '/masuk';
-      }
-
-      final akun = ref.read(layananAuthProvider).pengguna;
-      if (akun != null && perluVerifikasiEmail(akun)) return di == '/verifikasi-email' ? null : '/verifikasi-email';
-      if (di == '/verifikasi-email') return '/';
-
-      final profil = pengguna.value;
-      if (profil == null) return di == '/lengkapi-profil' ? null : '/lengkapi-profil';
-
-      if (di == '/masuk') {
-        final ke = state.uri.queryParameters['ke'];
-        return layak(ke) ? ke : '/';
-      }
-      if (di == '/memuat') return layak(tujuan) ? tujuan : '/';
-      if (di == '/lengkapi-profil') return '/';
-      if (di == '/') return profil.admin ? '/admin/ujian' : '/ujian';
-      if (di.startsWith('/admin') && !profil.admin) return '/ujian';
-      return null;
+      return tentukanRedirect(
+        lokasi: state.uri,
+        auth: statusAuth,
+        perluVerifikasiEmail: akun != null && perluVerifikasiEmail(akun),
+        profil: statusProfil,
+        konteks: statusKonteks,
+      );
     },
+    routes: tabelRute(),
+    errorBuilder: (context, state) => const _HalamanTidakDitemukan(),
+  );
+  // Urutan: router dilepas dari notifier dulu, baru notifier dibuang.
+  ref.onDispose(router.dispose);
+  ref.onDispose(segarkan.dispose);
+  return router;
+});
+
+/// Tabel rute tanpa pengalihan; dipisah supaya tes bisa memeriksa kecocokannya dengan `Rute.*`.
+List<RouteBase> tabelRute() => [
+  GoRoute(path: Rute.akar, builder: (context, state) => const HalamanMemuat()),
+  GoRoute(path: Rute.memuat, builder: (context, state) => const HalamanMemuat()),
+  GoRoute(path: Rute.masukHalaman, builder: (context, state) => const HalamanMasuk()),
+  GoRoute(path: Rute.verifikasiEmail, builder: (context, state) => const HalamanVerifikasiEmail()),
+  GoRoute(path: Rute.lengkapiProfil, builder: (context, state) => const HalamanLengkapiProfil()),
+  GoRoute(path: Rute.profil, builder: (context, state) => const HalamanProfil()),
+  GoRoute(path: Rute.dataSaya, builder: (context, state) => const HalamanDataSaya()),
+  GoRoute(
+    path: Rute.daftar,
+    builder: (context, state) => const HalamanDaftar(),
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const HalamanMemuat()),
-      GoRoute(path: '/memuat', builder: (context, state) => const HalamanMemuat()),
-      GoRoute(path: '/masuk', builder: (context, state) => const HalamanMasuk()),
-      GoRoute(path: '/verifikasi-email', builder: (context, state) => const HalamanVerifikasiEmail()),
-      GoRoute(path: '/lengkapi-profil', builder: (context, state) => const HalamanLengkapiProfil()),
-      GoRoute(path: '/profil', builder: (context, state) => const HalamanProfil()),
-      GoRoute(path: '/jadwal', builder: (context, state) => const HalamanJadwal()),
+      GoRoute(path: ':peran', builder: (context, state) => HalamanDaftarPeran(peran: state.pathParameters['peran']!)),
+    ],
+  ),
+  GoRoute(
+    path: '/program/:id',
+    builder: (context, state) => HalamanProgram(programId: state.pathParameters['id']!),
+    routes: [
       GoRoute(
-        path: '/program/:id',
-        builder: (context, state) => HalamanDetailProgram(programId: state.pathParameters['id']!),
+        path: 'daftar/:peran',
+        builder: (context, state) => HalamanFormDaftar(programId: state.pathParameters['id']!, peran: state.pathParameters['peran']!),
       ),
+    ],
+  ),
+  GoRoute(
+    path: '/absen',
+    builder: (context, state) => HalamanAbsen(
+      key: ValueKey(state.uri.toString()),
+      programId: state.uri.queryParameters['p'],
+      pertemuanId: state.uri.queryParameters['s'],
+      token: state.uri.queryParameters['k'],
+    ),
+  ),
+  GoRoute(
+    path: '/pertemuan/:programId/:id',
+    builder: (context, state) => HalamanPertemuan(programId: state.pathParameters['programId']!, pertemuanId: state.pathParameters['id']!),
+    routes: [
       GoRoute(
-        path: '/ujian',
-        builder: (context, state) => const HalamanBeranda(),
+        path: 'qr',
+        builder: (context, state) => HalamanQrAbsen(programId: state.pathParameters['programId']!, pertemuanId: state.pathParameters['id']!),
+      ),
+    ],
+  ),
+  GoRoute(path: '${Rute.soalSaya}/:soalId', builder: (context, state) => HalamanEditorSoalSaya(soalId: state.pathParameters['soalId']!)),
+  ShellRoute(
+    builder: (context, state, child) => AnggotaShell(lokasi: state.matchedLocation, child: child),
+    routes: [
+      GoRoute(path: Rute.beranda, builder: (context, state) => const HalamanBeranda()),
+      GoRoute(path: Rute.jadwal, builder: (context, state) => const HalamanJadwalProgram()),
+      GoRoute(path: Rute.perpustakaan, builder: (context, state) => const HalamanPerpustakaan()),
+      GoRoute(path: Rute.peringkat, builder: (context, state) => const HalamanPeringkat()),
+      GoRoute(path: Rute.soalSaya, builder: (context, state) => const HalamanSoalSaya()),
+    ],
+  ),
+  GoRoute(
+    path: Rute.ujian,
+    builder: (context, state) => const HalamanDaftarTryout(),
+    routes: [
+      GoRoute(
+        path: ':id',
+        builder: (context, state) => HalamanDetailUjian(ujianId: state.pathParameters['id']!),
         routes: [
           GoRoute(
-            path: ':id',
-            builder: (context, state) => HalamanDetailUjian(ujianId: state.pathParameters['id']!),
-            routes: [
-              GoRoute(
-                path: 'kerjakan/:subtes',
-                builder: (context, state) =>
-                    HalamanPengerjaan(ujianId: state.pathParameters['id']!, subtesId: state.pathParameters['subtes']!),
-              ),
-              GoRoute(
-                path: 'pembahasan',
-                builder: (context, state) => HalamanPembahasan(ujianId: state.pathParameters['id']!),
-              ),
-            ],
+            path: 'kerjakan/:subtes',
+            builder: (context, state) =>
+                HalamanPengerjaan(ujianId: state.pathParameters['id']!, subtesId: state.pathParameters['subtes']!),
           ),
-        ],
-      ),
-      ShellRoute(
-        builder: (context, state, child) => AdminShell(lokasi: state.matchedLocation, child: child),
-        routes: [
-          GoRoute(path: '/admin', redirect: (context, state) => state.matchedLocation == '/admin' ? '/admin/ujian' : null),
-          GoRoute(
-            path: '/admin/ujian',
-            builder: (context, state) => const HalamanDaftarUjian(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                builder: (context, state) => HalamanEditorUjian(
-                  ujianId: state.pathParameters['id']!,
-                  tab: state.uri.queryParameters['tab'],
-                  subtes: state.uri.queryParameters['subtes'],
-                ),
-                routes: [
-                  GoRoute(
-                    path: 'soal/:soal',
-                    builder: (context, state) => HalamanEditorSoal(
-                      key: ValueKey(state.uri.toString()),
-                      ujianId: state.pathParameters['id']!,
-                      soalId: state.pathParameters['soal']!,
-                      subtesId: state.uri.queryParameters['subtes'],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          GoRoute(
-            path: '/admin/program',
-            builder: (context, state) => const HalamanDaftarProgram(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                builder: (context, state) =>
-                    HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab']),
-              ),
-            ],
-          ),
-          GoRoute(path: '/admin/pengguna', builder: (context, state) => const HalamanDaftarPengguna()),
+          GoRoute(path: 'pembahasan', builder: (context, state) => HalamanPembahasan(ujianId: state.pathParameters['id']!)),
         ],
       ),
     ],
+  ),
+  ShellRoute(
+    builder: (context, state, child) => AdminShell(lokasi: state.matchedLocation, child: child),
+    routes: [
+      GoRoute(path: '/admin', redirect: (context, state) => state.matchedLocation == '/admin' ? Rute.adminProgram : null),
+      GoRoute(
+        path: Rute.adminUjian,
+        builder: (context, state) => const HalamanDaftarUjian(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => HalamanEditorUjian(
+              ujianId: state.pathParameters['id']!,
+              tab: state.uri.queryParameters['tab'],
+              subtes: state.uri.queryParameters['subtes'],
+            ),
+            routes: [
+              GoRoute(
+                path: 'soal/:soal',
+                builder: (context, state) => HalamanEditorSoal(
+                  key: ValueKey(state.uri.toString()),
+                  ujianId: state.pathParameters['id']!,
+                  soalId: state.pathParameters['soal']!,
+                  subtesId: state.uri.queryParameters['subtes'],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Rute.adminProgram,
+        builder: (context, state) => const HalamanDaftarProgram(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab']),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Rute.adminBankSoal,
+        builder: (context, state) => const HalamanBankSoalAdmin(),
+        routes: [
+          GoRoute(path: ':soalId', builder: (context, state) => HalamanTinjauSoal(soalId: state.pathParameters['soalId']!)),
+        ],
+      ),
+      GoRoute(path: Rute.adminPengguna, builder: (context, state) => const HalamanDaftarPengguna()),
+    ],
+  ),
+];
+
+class _HalamanTidakDitemukan extends StatelessWidget {
+  const _HalamanTidakDitemukan();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.search_off, size: 48),
+            const SizedBox(height: 12),
+            Text('Halaman tidak ditemukan', style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 4),
+            const Text('Alamat yang kamu buka tidak ada atau sudah dipindahkan.', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: () => context.go(Rute.akar), child: const Text('Ke beranda')),
+          ],
+        ),
+      ),
+    ),
   );
-});
+}

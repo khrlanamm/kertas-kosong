@@ -1,0 +1,92 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart';
+import 'package:portal/data/providers.dart';
+import 'package:portal/halaman/bimbel/anggota_shell.dart';
+
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+
+// Pembantu bersama tes rute dan cangkang anggota: ukuran layar, akun palsu, dan aplikasi kecil dengan router.
+
+/// Empat ukuran layar wajib (lebar, tinggi) dan dua skala teks.
+const List<(double, double)> ukuranLayar = [(360, 640), (390, 844), (768, 1024), (1280, 800)];
+const List<double> skalaTeks = [1.0, 2.0];
+
+/// Waktu server tetap di tengah program contoh (sebelum `berakhir` 2027-04-26) dan sesudahnya.
+final DateTime waktuAktif = DateTime.utc(2027, 3, 15, 5);
+final DateTime waktuSesudahBerakhir = DateTime.utc(2027, 6, 1, 5);
+
+void aturLayar(WidgetTester tester, double lebar, double tinggi) {
+  tester.view.physicalSize = Size(lebar, tinggi);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+Pengguna penggunaContoh({bool admin = false, String uid = uidPesertaContoh, String nama = 'Rani Contoh'}) =>
+    Pengguna(uid: uid, nama: nama, email: 'rani@contoh.id', peran: admin ? Peran.admin : Peran.siswa);
+
+Override penggunaPalsu(Pengguna? pengguna) => penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(pengguna));
+
+/// Peserta diterima berkelas A (atau [kelas]); [tanpaKelas] true membuatnya belum dibagi kelas.
+Keanggotaan anggotaDiterima(PeranProgram peran, {String? kelas, bool tanpaKelas = false, String uid = uidPesertaContoh}) => Keanggotaan(
+  uid: uid,
+  programId: idProgramContoh,
+  peran: peran,
+  status: StatusPendaftar.diterima,
+  kelas: peran == PeranProgram.peserta && !tanpaKelas ? (kelas ?? 'A') : null,
+  nama: 'Rani Contoh',
+);
+
+Keanggotaan anggotaMenunggu(PeranProgram peran, {String uid = uidPesertaContoh}) =>
+    Keanggotaan(uid: uid, programId: idProgramContoh, peran: peran, status: StatusPendaftar.menunggu, nama: 'Rani Contoh');
+
+/// Builder `MaterialApp.router` yang mengatur skala teks.
+Widget Function(BuildContext, Widget?) skalaBuilder(double skala) => (context, child) =>
+    MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!);
+
+/// Pasang [router] dengan `ProviderScope` berisi [overrides] dan skala teks [skala].
+Future<void> pasangRouter(WidgetTester tester, GoRouter router, List<Override> overrides, {double lebar = 390, double tinggi = 844, double skala = 1.0, bool tunggu = true}) async {
+  aturLayar(tester, lebar, tinggi);
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: overrides,
+      child: MaterialApp.router(routerConfig: router, builder: skalaBuilder(skala)),
+    ),
+  );
+  if (tunggu) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// Router kecil: `AnggotaShell` membungkus lima halaman anggota palsu, ditambah `/ujian` di luar shell.
+GoRouter routerShell({String lokasi = '/beranda'}) => GoRouter(
+  initialLocation: lokasi,
+  routes: [
+    ShellRoute(
+      builder: (context, state, child) => AnggotaShell(lokasi: state.matchedLocation, child: child),
+      routes: [
+        for (final p in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya'])
+          GoRoute(path: p, builder: (context, state) => Center(child: Text('isi $p'))),
+      ],
+    ),
+    GoRoute(path: '/ujian', builder: (context, state) => const Scaffold(body: Center(child: Text('halaman tryout')))),
+    GoRoute(path: '/profil', builder: (context, state) => const Scaffold(body: Center(child: Text('halaman profil')))),
+  ],
+);
+
+/// Isi repo palsu dengan keanggotaan [anggota] (atau tanpa keanggotaan bila null) dan [program] bila ada.
+FakeRepoBimbel repoUntuk({Keanggotaan? anggota, ProgramBimbel? program, String uid = uidPesertaContoh}) {
+  final repo = FakeRepoBimbel()..isiKeanggotaan(uid, anggota);
+  if (anggota != null && anggota.programId.isNotEmpty) repo.isiProgram(anggota.programId, program);
+  return repo;
+}

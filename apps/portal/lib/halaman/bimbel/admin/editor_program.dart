@@ -11,9 +11,12 @@ import '../../../widget/umum.dart';
 import 'langkah_info.dart';
 import 'langkah_jadwal.dart';
 import 'langkah_lanjutan.dart';
+import 'langkah_pemantauan.dart';
+import 'langkah_pendaftar.dart';
 import 'langkah_pendaftaran.dart';
+import 'langkah_penempatan.dart';
+import 'langkah_peringkat.dart';
 import 'langkah_poin.dart';
-import 'langkah_segera.dart';
 import 'langkah_struktur.dart';
 import 'panel_kesiapan.dart';
 import 'widget_program.dart';
@@ -194,10 +197,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
       'jadwal' => LangkahJadwal(key: kunci, programId: p.id),
       'poin' => LangkahPoin(key: kunci, konteks: konteks),
       'lanjutan' => LangkahLanjutan(key: kunci, konteks: konteks),
-      'pendaftar' => LangkahSegera(key: kunci, nama: 'Pendaftar'),
-      'penempatan' => LangkahSegera(key: kunci, nama: 'Penempatan'),
-      'pemantauan' => LangkahSegera(key: kunci, nama: 'Pemantauan'),
-      'peringkat' => LangkahSegera(key: kunci, nama: 'Peringkat'),
+      'pendaftar' => LangkahPendaftar(key: kunci, programId: p.id),
+      'penempatan' => LangkahPenempatan(key: kunci, programId: p.id),
+      'pemantauan' => LangkahPemantauan(key: kunci, programId: p.id),
+      'peringkat' => LangkahPeringkat(key: kunci, programId: p.id),
       _ => LangkahInfo(key: kunci, konteks: konteks),
     };
   }

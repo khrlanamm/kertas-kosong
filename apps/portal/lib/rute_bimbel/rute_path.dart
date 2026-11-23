@@ -1,0 +1,94 @@
+import '../data/bimbel/model_program.dart' show PeranProgram;
+
+/// Pembangun jalur terpusat. Semua layar memakai `Rute.*`, bukan string mentah, supaya komponen jalur selalu ter-encode
+/// dan setiap jalur punya satu tempat untuk diubah. Setiap pembangun di sini cocok dengan satu rute di `rute.dart`
+/// (dijaga `test/bimbel/rute/rute_path_test.dart`).
+abstract final class Rute {
+  // Gerbang dan umum
+  static const String akar = '/';
+  static const String masukHalaman = '/masuk';
+  static const String memuat = '/memuat';
+  static const String verifikasiEmail = '/verifikasi-email';
+  static const String lengkapiProfil = '/lengkapi-profil';
+  static const String profil = '/profil';
+  static const String dataSaya = '/data-saya';
+
+  // Anggota (dengan AnggotaShell)
+  static const String beranda = '/beranda';
+  static const String jadwal = '/jadwal';
+  static const String perpustakaan = '/perpustakaan';
+  static const String peringkat = '/peringkat';
+  static const String soalSaya = '/soal-saya';
+
+  // Pendaftaran
+  static const String daftar = '/daftar';
+
+  // Tryout
+  static const String ujian = '/ujian';
+
+  // Admin
+  static const String adminProgram = '/admin/program';
+  static const String adminUjian = '/admin/ujian';
+  static const String adminBankSoal = '/admin/bank-soal';
+  static const String adminPengguna = '/admin/pengguna';
+
+  /// Encode satu komponen jalur. Titik tunggal dan ganda ikut di-encode supaya tidak dibaca sebagai `.` atau `..`.
+  static String _k(String komponen) {
+    final e = Uri.encodeComponent(komponen);
+    return e == '.' || e == '..' ? e.replaceAll('.', '%2E') : e;
+  }
+
+  /// `/masuk` dengan tujuan kembali [ke] (hanya bila diberikan).
+  static String masuk({String? ke}) => ke == null || ke.isEmpty ? masukHalaman : '$masukHalaman?ke=${Uri.encodeComponent(ke)}';
+
+  static String soalSayaDetail(String soalId) => '$soalSaya/${_k(soalId)}';
+
+  static String pertemuan(String programId, String pertemuanId) => '/pertemuan/${_k(programId)}/${_k(pertemuanId)}';
+
+  /// Layar QR fasilitator (dan admin).
+  static String qrAbsen(String programId, String pertemuanId) => '${pertemuan(programId, pertemuanId)}/qr';
+
+  /// `/absen` dengan query `p` (program), `s` (pertemuan), dan `k` (token QR). Bagian yang null atau kosong dibuang;
+  /// tanpa `k` halaman meminta kode 6 digit. Bentuk ini sama dengan URL di kode QR (kontrak bagian 9).
+  static String absen({String? programId, String? pertemuanId, String? token}) {
+    final query = <String, String>{
+      if (programId != null && programId.isNotEmpty) 'p': programId,
+      if (pertemuanId != null && pertemuanId.isNotEmpty) 's': pertemuanId,
+      if (token != null && token.isNotEmpty) 'k': token,
+    };
+    return query.isEmpty ? '/absen' : Uri(path: '/absen', queryParameters: query).toString();
+  }
+
+  static String daftarPeran(PeranProgram peran) => '$daftar/${_k(peran.nilai)}';
+
+  static String program(String id) => '/program/${_k(id)}';
+
+  static String formDaftar(String programId, PeranProgram peran) => '${program(programId)}/daftar/${_k(peran.nilai)}';
+
+  static String ujianDetail(String id) => '$ujian/${_k(id)}';
+
+  static String ujianKerjakan(String id, String subtesId) => '${ujianDetail(id)}/kerjakan/${_k(subtesId)}';
+
+  static String ujianPembahasan(String id) => '${ujianDetail(id)}/pembahasan';
+
+  /// Editor program. [langkah] jadi query `tab` (info, struktur, pendaftaran, pendaftar, penempatan, jadwal, poin,
+  /// pemantauan, peringkat, lanjutan); null berarti langkah pertama.
+  static String adminProgramEditor(String id, {String? langkah}) =>
+      langkah == null || langkah.isEmpty ? '$adminProgram/${_k(id)}' : '$adminProgram/${_k(id)}?tab=${Uri.encodeQueryComponent(langkah)}';
+
+  static String adminBankSoalDetail(String id) => '$adminBankSoal/${_k(id)}';
+
+  static String adminUjianDetail(String id, {String? tab, String? subtes}) {
+    final query = <String, String>{
+      if (tab != null && tab.isNotEmpty) 'tab': tab,
+      if (subtes != null && subtes.isNotEmpty) 'subtes': subtes,
+    };
+    final dasar = '$adminUjian/${_k(id)}';
+    return query.isEmpty ? dasar : Uri.parse(dasar).replace(queryParameters: query).toString();
+  }
+
+  static String adminUjianSoal(String ujianId, String soalId, {String? subtes}) {
+    final dasar = '${adminUjianDetail(ujianId)}/soal/${_k(soalId)}';
+    return subtes == null || subtes.isEmpty ? dasar : '$dasar?subtes=${Uri.encodeQueryComponent(subtes)}';
+  }
+}
