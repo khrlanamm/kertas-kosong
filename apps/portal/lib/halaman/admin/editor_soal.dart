@@ -24,48 +24,137 @@ class HalamanEditorSoal extends ConsumerStatefulWidget {
   ConsumerState<HalamanEditorSoal> createState() => _HalamanEditorSoalState();
 }
 
-class _BarisTeks {
-  _BarisTeks(this.id, String teks) : c = TextEditingController(text: teks);
+/// Satu baris teks berid (pilihan jawaban atau pernyataan) beserta pengendali kolomnya.
+class BarisTeks {
+  BarisTeks(this.id, String teks) : c = TextEditingController(text: teks);
 
   final String id;
   final TextEditingController c;
 }
 
+/// Keadaan formulir soal yang dipakai bersama editor tryout dan editor bank soal: tipe, pertanyaan, pilihan, kunci,
+/// pembahasan. Setiap perubahan memberi tahu pendengar dan menandai [berubah]. Pemilik wajib memanggil [dispose].
+class KontrolSoal extends ChangeNotifier {
+  TipeSoal tipe = TipeSoal.pg;
+  final teks = TextEditingController();
+  final pembahasan = TextEditingController();
+  final List<BarisTeks> opsi = [];
+  final List<BarisTeks> pernyataan = [];
+  List<String> labelBs = const ['Benar', 'Salah'];
+  String? kunciPg;
+  final Set<String> kunciPgk = {};
+  final Map<String, bool> kunciBs = {};
+  final isian = TextEditingController();
+  bool isianAngka = true;
+  final toleransi = TextEditingController(text: '0');
+
+  /// Ada perubahan sejak dimuat atau terakhir disimpan.
+  bool berubah = false;
+
+  /// Isi kolom kosong untuk soal baru: lima pilihan A-E dan tiga pernyataan.
+  void siapkanBaru() {
+    for (var i = 0; i < 5; i++) {
+      opsi.add(BarisTeks(String.fromCharCode(97 + i), ''));
+    }
+    pernyataan.addAll([BarisTeks(idAcak('p'), ''), BarisTeks(idAcak('p'), ''), BarisTeks(idAcak('p'), '')]);
+  }
+
+  /// Isi dari soal yang sudah ada. Tidak menandai perubahan dan tidak memberi tahu pendengar.
+  void isiDari(Soal s) {
+    tipe = s.tipe;
+    teks.text = s.teks;
+    pembahasan.text = s.pembahasan;
+    opsi.addAll(s.opsi.map((o) => BarisTeks(o.id, o.teks)));
+    if (opsi.isEmpty) {
+      for (var i = 0; i < 5; i++) {
+        opsi.add(BarisTeks(String.fromCharCode(97 + i), ''));
+      }
+    }
+    pernyataan.addAll(s.pernyataan.map((p) => BarisTeks(p.id, p.teks)));
+    if (pernyataan.isEmpty) pernyataan.addAll([BarisTeks(idAcak('p'), ''), BarisTeks(idAcak('p'), '')]);
+    labelBs = s.labelBs;
+    kunciPg = s.kunciPg;
+    kunciPgk.addAll(s.kunciPgk);
+    kunciBs.addAll(s.kunciBs);
+    isian.text = s.kunciIsian.jawaban.join('\n');
+    isianAngka = s.tipe == TipeSoal.isian ? s.kunciIsian.numerik : true;
+    toleransi.text = s.kunciIsian.toleransi == 0 ? '0' : s.kunciIsian.toleransi.toString().replaceAll('.', ',');
+  }
+
+  /// Tandai berubah dan beri tahu pendengar (dipanggil setiap kali isian berubah, supaya pratinjau ikut diperbarui).
+  void tandai() {
+    berubah = true;
+    notifyListeners();
+  }
+
+  /// Jalankan [ubah] lalu [tandai].
+  void ubah(VoidCallback ubah) {
+    ubah();
+    tandai();
+  }
+
+  /// Soal dari isi formulir saat ini; [id], [subtesId], [urutan], dan [stimulusId] ditentukan pemilik formulir.
+  Soal bentuk({required String id, required String subtesId, required int urutan, String? stimulusId}) => Soal(
+    id: id,
+    subtesId: subtesId,
+    urutan: urutan,
+    tipe: tipe,
+    stimulusId: stimulusId,
+    teks: teks.text.trim(),
+    opsi: opsi.map((o) => Opsi(o.id, o.c.text.trim())).toList(),
+    pernyataan: pernyataan.map((p) => Opsi(p.id, p.c.text.trim())).toList(),
+    labelBs: labelBs,
+    kunciPg: kunciPg,
+    kunciPgk: opsi.map((o) => o.id).where(kunciPgk.contains).toList(),
+    kunciBs: {
+      for (final p in pernyataan)
+        if (kunciBs.containsKey(p.id)) p.id: kunciBs[p.id]!,
+    },
+    kunciIsian: KunciIsian(
+      jawaban: isian.text.split('\n').map((j) => j.trim()).where((j) => j.isNotEmpty).toList(),
+      numerik: isianAngka,
+      toleransi: double.tryParse(toleransi.text.trim().replaceAll(',', '.'))?.abs() ?? 0,
+    ),
+    pembahasan: pembahasan.text.trim(),
+  );
+
+  @override
+  void dispose() {
+    for (final c in [teks, pembahasan, isian, toleransi, ...opsi.map((o) => o.c), ...pernyataan.map((p) => p.c)]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+}
+
 class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   bool _siap = false;
   bool _sibuk = false;
-  bool _berubah = false;
   String? _galat;
 
   late String _subtesId;
   int _urutan = 0;
-  TipeSoal _tipe = TipeSoal.pg;
   String? _stimulusId;
-  final _teks = TextEditingController();
-  final _pembahasan = TextEditingController();
-  final List<_BarisTeks> _opsi = [];
-  final List<_BarisTeks> _pernyataan = [];
-  List<String> _labelBs = const ['Benar', 'Salah'];
-  String? _kunciPg;
-  final Set<String> _kunciPgk = {};
-  final Map<String, bool> _kunciBs = {};
-  final _isian = TextEditingController();
-  bool _isianAngka = true;
-  final _toleransi = TextEditingController(text: '0');
+  final _kontrol = KontrolSoal();
 
   bool get _baru => widget.soalId == 'baru';
 
   @override
   void initState() {
     super.initState();
+    _kontrol.addListener(_perbarui);
     _muat();
+  }
+
+  void _perbarui() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    for (final c in [_teks, _pembahasan, _isian, _toleransi, ..._opsi.map((o) => o.c), ..._pernyataan.map((p) => p.c)]) {
-      c.dispose();
-    }
+    _kontrol
+      ..removeListener(_perbarui)
+      ..dispose();
     super.dispose();
   }
 
@@ -76,10 +165,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
         final semua = await ref.read(repoProvider).pantauSoal(widget.ujianId).first;
         final di = semua.where((s) => s.subtesId == _subtesId);
         _urutan = di.isEmpty ? 1 : di.map((s) => s.urutan).reduce((a, b) => a > b ? a : b) + 1;
-        for (var i = 0; i < 5; i++) {
-          _opsi.add(_BarisTeks(String.fromCharCode(97 + i), ''));
-        }
-        _pernyataan.addAll([_BarisTeks(idAcak('p'), ''), _BarisTeks(idAcak('p'), ''), _BarisTeks(idAcak('p'), '')]);
+        _kontrol.siapkanBaru();
       } else {
         final s = await ref.read(repoProvider).ambilSoal(widget.ujianId, widget.soalId);
         if (s == null) {
@@ -88,25 +174,8 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
         }
         _subtesId = s.subtesId;
         _urutan = s.urutan;
-        _tipe = s.tipe;
         _stimulusId = s.stimulusId;
-        _teks.text = s.teks;
-        _pembahasan.text = s.pembahasan;
-        _opsi.addAll(s.opsi.map((o) => _BarisTeks(o.id, o.teks)));
-        if (_opsi.isEmpty) {
-          for (var i = 0; i < 5; i++) {
-            _opsi.add(_BarisTeks(String.fromCharCode(97 + i), ''));
-          }
-        }
-        _pernyataan.addAll(s.pernyataan.map((p) => _BarisTeks(p.id, p.teks)));
-        if (_pernyataan.isEmpty) _pernyataan.addAll([_BarisTeks(idAcak('p'), ''), _BarisTeks(idAcak('p'), '')]);
-        _labelBs = s.labelBs;
-        _kunciPg = s.kunciPg;
-        _kunciPgk.addAll(s.kunciPgk);
-        _kunciBs.addAll(s.kunciBs);
-        _isian.text = s.kunciIsian.jawaban.join('\n');
-        _isianAngka = s.tipe == TipeSoal.isian ? s.kunciIsian.numerik : true;
-        _toleransi.text = s.kunciIsian.toleransi == 0 ? '0' : s.kunciIsian.toleransi.toString().replaceAll('.', ',');
+        _kontrol.isiDari(s);
       }
       setState(() => _siap = true);
     } catch (e) {
@@ -114,32 +183,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     }
   }
 
-  /// Dipanggil setiap kali isian berubah, supaya pratinjau ikut diperbarui.
-  void _tandai() => setState(() => _berubah = true);
-
-  Soal _bentukSoal() => Soal(
-    id: _baru ? '' : widget.soalId,
-    subtesId: _subtesId,
-    urutan: _urutan,
-    tipe: _tipe,
-    stimulusId: _stimulusId,
-    teks: _teks.text.trim(),
-    opsi: _opsi.map((o) => Opsi(o.id, o.c.text.trim())).toList(),
-    pernyataan: _pernyataan.map((p) => Opsi(p.id, p.c.text.trim())).toList(),
-    labelBs: _labelBs,
-    kunciPg: _kunciPg,
-    kunciPgk: _opsi.map((o) => o.id).where(_kunciPgk.contains).toList(),
-    kunciBs: {
-      for (final p in _pernyataan)
-        if (_kunciBs.containsKey(p.id)) p.id: _kunciBs[p.id]!,
-    },
-    kunciIsian: KunciIsian(
-      jawaban: _isian.text.split('\n').map((j) => j.trim()).where((j) => j.isNotEmpty).toList(),
-      numerik: _isianAngka,
-      toleransi: double.tryParse(_toleransi.text.trim().replaceAll(',', '.'))?.abs() ?? 0,
-    ),
-    pembahasan: _pembahasan.text.trim(),
-  );
+  Soal _bentukSoal() => _kontrol.bentuk(id: _baru ? '' : widget.soalId, subtesId: _subtesId, urutan: _urutan, stimulusId: _stimulusId);
 
   Future<void> _simpan({bool lanjut = false}) async {
     final soal = _bentukSoal();
@@ -167,7 +211,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   }
 
   Future<void> _kembali() async {
-    if (_berubah) {
+    if (_kontrol.berubah) {
       final ya = await konfirmasi(
         context,
         judul: 'Buang perubahan?',
@@ -192,8 +236,8 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     final subtes = ujian?.subtes.where((s) => s.id == _subtesId).firstOrNull;
     final lebar = MediaQuery.sizeOf(context).width >= 1200;
 
-    final form = _formulir(context, stimulus);
-    final pratinjau = _Pratinjau(soal: _bentukSoal(), stimulus: stimulus.where((s) => s.id == _stimulusId).firstOrNull);
+    final form = FormulirSoal(kontrol: _kontrol, ujianId: widget.ujianId, bagianBacaan: _bagianBacaan(context, stimulus));
+    final pratinjau = PratinjauSoal(soal: _bentukSoal(), stimulus: stimulus.where((s) => s.id == _stimulusId).firstOrNull);
 
     return Scaffold(
       appBar: AppBar(
@@ -229,32 +273,12 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     );
   }
 
-  Widget _formulir(BuildContext context, List<Stimulus> stimulus) {
-    final tema = Theme.of(context);
-    final judulBagian = tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+  /// Pilihan bacaan (stimulus) tryout; bagian yang hanya ada di editor tryout.
+  Widget _bagianBacaan(BuildContext context, List<Stimulus> stimulus) {
+    final judulBagian = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Tipe soal', style: judulBagian),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final t in TipeSoal.values)
-              ChoiceChip(
-                label: Text(t.label),
-                selected: _tipe == t,
-                onSelected: (_) => setState(() {
-                  _tipe = t;
-                  _berubah = true;
-                }),
-              ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(_keteranganTipe(_tipe), style: tema.textTheme.bodySmall),
-        const SizedBox(height: 20),
         Text('Bacaan / stimulus (opsional)', style: judulBagian),
         const SizedBox(height: 8),
         Row(
@@ -271,10 +295,10 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
                       child: Text(s.judul, overflow: TextOverflow.ellipsis),
                     ),
                 ],
-                onChanged: (v) => setState(() {
+                onChanged: (v) {
                   _stimulusId = v;
-                  _berubah = true;
-                }),
+                  _kontrol.tandai();
+                },
               ),
             ),
             const SizedBox(width: 8),
@@ -284,27 +308,91 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
               onPressed: () async {
                 final id = await bukaDialogStimulus(context, ref, ujianId: widget.ujianId, subtesId: _subtesId);
                 if (id != null) {
-                  setState(() {
-                    _stimulusId = id;
-                    _berubah = true;
-                  });
+                  _stimulusId = id;
+                  _kontrol.tandai();
                 }
               },
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// Bagian formulir soal yang dipakai ulang: tipe, [bagianBacaan] (opsional, ditentukan pemilik), pertanyaan, pilihan dan
+/// kunci menurut tipe, pembahasan, lalu [bagianTambahan]. Gambar diunggah lewat [unggah] bila diberikan, selain itu ke
+/// `soal/{ujianId}/`.
+class FormulirSoal extends StatelessWidget {
+  const FormulirSoal({
+    super.key,
+    required this.kontrol,
+    this.ujianId = '',
+    this.bagianBacaan,
+    this.bagianTambahan,
+    this.labelPembahasan = 'Pembahasan (dibuka setelah tryout ditutup)',
+    this.unggah,
+    this.periksaGambar,
+    this.pemilihGambar,
+    this.sasaranBesar = false,
+  });
+
+  final KontrolSoal kontrol;
+  final String ujianId;
+  final Widget? bagianBacaan;
+  final Widget? bagianTambahan;
+  final String labelPembahasan;
+  final UnggahGambar? unggah;
+  final PeriksaGambar? periksaGambar;
+  final PemilihGambar? pemilihGambar;
+  final bool sasaranBesar;
+
+  EditorKonten _editor(TextEditingController c, String label, int minBaris, {bool ringkas = false}) => EditorKonten(
+    controller: c,
+    label: label,
+    ujianId: ujianId,
+    minBaris: minBaris,
+    ringkas: ringkas,
+    onChanged: kontrol.tandai,
+    unggah: unggah,
+    periksa: periksaGambar,
+    pemilih: pemilihGambar,
+    sasaranBesar: sasaranBesar,
+  );
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: kontrol, builder: (context, _) => _isi(context));
+
+  Widget _isi(BuildContext context) {
+    final tema = Theme.of(context);
+    final judulBagian = tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Tipe soal', style: judulBagian),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final t in TipeSoal.values)
+              ChoiceChip(
+                label: Text(t.label),
+                selected: kontrol.tipe == t,
+                onSelected: (_) => kontrol.ubah(() => kontrol.tipe = t),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(_keteranganTipe(kontrol.tipe), style: tema.textTheme.bodySmall),
         const SizedBox(height: 20),
-        EditorKonten(controller: _teks, label: 'Pertanyaan', ujianId: widget.ujianId, minBaris: 4, onChanged: _tandai),
+        if (bagianBacaan != null) ...[bagianBacaan!, const SizedBox(height: 20)],
+        _editor(kontrol.teks, 'Pertanyaan', 4),
         const SizedBox(height: 20),
         ..._bagianJawaban(context, judulBagian),
         const SizedBox(height: 20),
-        EditorKonten(
-          controller: _pembahasan,
-          label: 'Pembahasan (dibuka setelah tryout ditutup)',
-          ujianId: widget.ujianId,
-          minBaris: 3,
-          onChanged: _tandai,
-        ),
+        _editor(kontrol.pembahasan, labelPembahasan, 3),
+        if (bagianTambahan != null) ...[const SizedBox(height: 20), bagianTambahan!],
       ],
     );
   }
@@ -318,15 +406,89 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     TipeSoal.isian => 'Jawaban singkat berupa angka, kata, atau frasa, biasanya di PK dan Penalaran Matematika.',
   };
 
+  /// Satu baris pernyataan tabel benar/salah. Di layar sempit kunci dan tombol hapus turun ke baris di bawah kolom teks,
+  /// supaya kolom teks tidak terjepit.
+  Widget _barisPernyataan(KontrolSoal k, int i) {
+    final nomor = Padding(
+      padding: const EdgeInsets.only(top: 18, right: 8),
+      child: Text('${i + 1}.', style: const TextStyle(fontWeight: FontWeight.w700)),
+    );
+    final kunci = SegmentedButton<bool>(
+      emptySelectionAllowed: true,
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(value: true, label: Text(k.labelBs[0])),
+        ButtonSegment(value: false, label: Text(k.labelBs[1])),
+      ],
+      selected: {if (k.kunciBs.containsKey(k.pernyataan[i].id)) k.kunciBs[k.pernyataan[i].id]!},
+      onSelectionChanged: (v) => k.ubah(() {
+        v.isEmpty ? k.kunciBs.remove(k.pernyataan[i].id) : k.kunciBs[k.pernyataan[i].id] = v.first;
+      }),
+    );
+    final hapus = IconButton(
+      tooltip: 'Hapus pernyataan',
+      icon: const Icon(Icons.close),
+      onPressed: k.pernyataan.length <= 1
+          ? null
+          : () => k.ubah(() {
+              final p = k.pernyataan.removeAt(i);
+              k.kunciBs.remove(p.id);
+            }),
+    );
+    final editor = _editor(k.pernyataan[i].c, 'Pernyataan ${i + 1}', 1, ringkas: true);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // Ambang melebar bersama skala teks, karena tombol kunci ikut membesar.
+          if (c.maxWidth >= 600 * MediaQuery.textScalerOf(context).scale(1)) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                nomor,
+                Expanded(child: editor),
+                const SizedBox(width: 8),
+                Padding(padding: const EdgeInsets.only(top: 6), child: kunci),
+                hapus,
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  nomor,
+                  Expanded(child: editor),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: kunci),
+                  ),
+                  hapus,
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   List<Widget> _bagianJawaban(BuildContext context, TextStyle? judulBagian) {
-    switch (_tipe) {
+    final k = kontrol;
+    switch (k.tipe) {
       case TipeSoal.pg:
       case TipeSoal.pgk:
-        final jamak = _tipe == TipeSoal.pgk;
+        final jamak = k.tipe == TipeSoal.pgk;
         return [
           Text(jamak ? 'Pilihan jawaban (centang semua yang benar)' : 'Pilihan jawaban (pilih satu kunci)', style: judulBagian),
           const SizedBox(height: 8),
-          for (var i = 0; i < _opsi.length; i++)
+          for (var i = 0; i < k.opsi.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
@@ -336,61 +498,42 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
                     padding: const EdgeInsets.only(top: 6),
                     child: jamak
                         ? Checkbox(
-                            value: _kunciPgk.contains(_opsi[i].id),
-                            onChanged: (v) => setState(() {
-                              v == true ? _kunciPgk.add(_opsi[i].id) : _kunciPgk.remove(_opsi[i].id);
-                              _berubah = true;
-                            }),
+                            value: k.kunciPgk.contains(k.opsi[i].id),
+                            onChanged: (v) => k.ubah(() => v == true ? k.kunciPgk.add(k.opsi[i].id) : k.kunciPgk.remove(k.opsi[i].id)),
                           )
                         : IconButton(
                             tooltip: 'Jadikan kunci',
                             icon: Icon(
-                              _kunciPg == _opsi[i].id ? Icons.radio_button_checked : Icons.radio_button_off,
-                              color: _kunciPg == _opsi[i].id ? Warna.benar : null,
+                              k.kunciPg == k.opsi[i].id ? Icons.radio_button_checked : Icons.radio_button_off,
+                              color: k.kunciPg == k.opsi[i].id ? Warna.benar : null,
                             ),
-                            onPressed: () => setState(() {
-                              _kunciPg = _opsi[i].id;
-                              _berubah = true;
-                            }),
+                            onPressed: () => k.ubah(() => k.kunciPg = k.opsi[i].id),
                           ),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 18, right: 8),
                     child: Text(hurufOpsi(i), style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
-                  Expanded(
-                    child: EditorKonten(
-                      controller: _opsi[i].c,
-                      label: 'Pilihan ${hurufOpsi(i)}',
-                      ujianId: widget.ujianId,
-                      minBaris: 1,
-                      ringkas: true,
-                      onChanged: _tandai,
-                    ),
-                  ),
+                  Expanded(child: _editor(k.opsi[i].c, 'Pilihan ${hurufOpsi(i)}', 1, ringkas: true)),
                   IconButton(
                     tooltip: 'Hapus pilihan',
                     icon: const Icon(Icons.close),
-                    onPressed: _opsi.length <= 2
+                    onPressed: k.opsi.length <= 2
                         ? null
-                        : () => setState(() {
-                            final o = _opsi.removeAt(i);
-                            _kunciPgk.remove(o.id);
-                            if (_kunciPg == o.id) _kunciPg = null;
-                            _berubah = true;
+                        : () => k.ubah(() {
+                            final o = k.opsi.removeAt(i);
+                            k.kunciPgk.remove(o.id);
+                            if (k.kunciPg == o.id) k.kunciPg = null;
                           }),
                   ),
                 ],
               ),
             ),
-          if (_opsi.length < 8)
+          if (k.opsi.length < 8)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: () => setState(() {
-                  _opsi.add(_BarisTeks(idAcak('o'), ''));
-                  _berubah = true;
-                }),
+                onPressed: () => k.ubah(() => k.opsi.add(BarisTeks(idAcak('o'), ''))),
                 icon: const Icon(Icons.add),
                 label: const Text('Tambah pilihan'),
               ),
@@ -401,77 +544,25 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
           Text('Pernyataan dan kunci', style: judulBagian),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            initialValue: _labelBs.join('|'),
+            initialValue: k.labelBs.join('|'),
+            isExpanded: true,
             decoration: const InputDecoration(labelText: 'Label kolom'),
             items: [
-              for (final l in {...pilihanLabelBs.map((p) => p.join('|')), _labelBs.join('|')})
-                DropdownMenuItem(value: l, child: Text(l.replaceAll('|', ' / '))),
+              for (final l in {...pilihanLabelBs.map((p) => p.join('|')), k.labelBs.join('|')})
+                DropdownMenuItem(
+                  value: l,
+                  child: Text(l.replaceAll('|', ' / '), overflow: TextOverflow.ellipsis),
+                ),
             ],
-            onChanged: (v) => setState(() {
-              _labelBs = v!.split('|');
-              _berubah = true;
-            }),
+            onChanged: (v) => k.ubah(() => k.labelBs = v!.split('|')),
           ),
           const SizedBox(height: 12),
-          for (var i = 0; i < _pernyataan.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18, right: 8),
-                    child: Text('${i + 1}.', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ),
-                  Expanded(
-                    child: EditorKonten(
-                      controller: _pernyataan[i].c,
-                      label: 'Pernyataan ${i + 1}',
-                      ujianId: widget.ujianId,
-                      minBaris: 1,
-                      ringkas: true,
-                      onChanged: _tandai,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: SegmentedButton<bool>(
-                      emptySelectionAllowed: true,
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(value: true, label: Text(_labelBs[0])),
-                        ButtonSegment(value: false, label: Text(_labelBs[1])),
-                      ],
-                      selected: {if (_kunciBs.containsKey(_pernyataan[i].id)) _kunciBs[_pernyataan[i].id]!},
-                      onSelectionChanged: (v) => setState(() {
-                        v.isEmpty ? _kunciBs.remove(_pernyataan[i].id) : _kunciBs[_pernyataan[i].id] = v.first;
-                        _berubah = true;
-                      }),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Hapus pernyataan',
-                    icon: const Icon(Icons.close),
-                    onPressed: _pernyataan.length <= 1
-                        ? null
-                        : () => setState(() {
-                            final p = _pernyataan.removeAt(i);
-                            _kunciBs.remove(p.id);
-                            _berubah = true;
-                          }),
-                  ),
-                ],
-              ),
-            ),
-          if (_pernyataan.length < 8)
+          for (var i = 0; i < k.pernyataan.length; i++) _barisPernyataan(k, i),
+          if (k.pernyataan.length < 8)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: () => setState(() {
-                  _pernyataan.add(_BarisTeks(idAcak('p'), ''));
-                  _berubah = true;
-                }),
+                onPressed: () => k.ubah(() => k.pernyataan.add(BarisTeks(idAcak('p'), ''))),
                 icon: const Icon(Icons.add),
                 label: const Text('Tambah pernyataan'),
               ),
@@ -485,33 +576,30 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
             contentPadding: EdgeInsets.zero,
             title: const Text('Jawaban berupa angka'),
             subtitle: const Text('Dinilai sebagai bilangan: "2,5", "2.5", dan "5/2" dianggap sama.'),
-            value: _isianAngka,
-            onChanged: (v) => setState(() {
-              _isianAngka = v;
-              _berubah = true;
-            }),
+            value: k.isianAngka,
+            onChanged: (v) => k.ubah(() => k.isianAngka = v),
           ),
           const SizedBox(height: 8),
           TextField(
-            controller: _isian,
+            controller: k.isian,
             minLines: 2,
             maxLines: 6,
             decoration: InputDecoration(
               labelText: 'Jawaban yang diterima (satu per baris)',
-              hintText: _isianAngka ? '12\n12,0' : 'fotosintesis\nfoto sintesis',
+              hintText: k.isianAngka ? '12\n12,0' : 'fotosintesis\nfoto sintesis',
               alignLabelWithHint: true,
-              helperText: _isianAngka ? null : 'Tidak membedakan huruf besar/kecil dan spasi berlebih.',
+              helperText: k.isianAngka ? null : 'Tidak membedakan huruf besar/kecil dan spasi berlebih.',
             ),
-            onChanged: (_) => _tandai(),
+            onChanged: (_) => k.tandai(),
           ),
-          if (_isianAngka) ...[
+          if (k.isianAngka) ...[
             const SizedBox(height: 12),
             SizedBox(
               width: 220,
               child: TextField(
-                controller: _toleransi,
+                controller: k.toleransi,
                 decoration: const InputDecoration(labelText: 'Toleransi (±)', helperText: 'Isi 0 jika harus persis.'),
-                onChanged: (_) => _tandai(),
+                onChanged: (_) => k.tandai(),
               ),
             ),
           ],
@@ -520,11 +608,13 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   }
 }
 
-class _Pratinjau extends StatelessWidget {
-  const _Pratinjau({required this.soal, required this.stimulus});
+/// Pratinjau soal seperti dilihat peserta, lengkap dengan bacaan, kunci, dan pembahasan.
+class PratinjauSoal extends StatelessWidget {
+  const PratinjauSoal({super.key, required this.soal, required this.stimulus, this.judul = 'Pratinjau (seperti dilihat peserta, dengan kunci)'});
 
   final Soal soal;
   final Stimulus? stimulus;
+  final String judul;
 
   @override
   Widget build(BuildContext context) {
@@ -533,7 +623,7 @@ class _Pratinjau extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Pratinjau (seperti dilihat peserta, dengan kunci)', style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text(judul, style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
         if (stimulus != null)
           Card(

@@ -1,17 +1,375 @@
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/bimbel/model_bank.dart';
+import '../../../data/bimbel/providers_bimbel.dart' show keanggotaanSayaProvider;
+import '../../../data/model.dart' show Stimulus;
+import '../../../data/providers.dart' show authProvider, penggunaProvider;
+import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../layanan/bimbel/tulis_bank.dart';
+import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/umum.dart';
+import '../../admin/editor_soal.dart' show PratinjauSoal;
+import 'formulir_bank.dart';
+import 'penyedia_bank.dart';
+import 'tampilan_bank.dart';
 
-// KERANGKA: diisi oleh agen banksoal
-/// Editor soal. Kerangka: isinya dibuat pada tahap berikutnya, nama kelas dan konstruktor tetap.
-class HalamanEditorSoalSaya extends StatelessWidget {
+/// Editor soal tentor (rute /soal-saya/:soalId; "baru" membuat). Draf dan soal yang perlu revisi bisa diubah, disimpan sebagai
+/// draf, atau diajukan; soal yang sudah diajukan atau disetujui hanya bisa dilihat. Tulis dokumen mengikuti firestore.rules.
+class HalamanEditorSoalSaya extends ConsumerStatefulWidget {
   const HalamanEditorSoalSaya({super.key, required this.soalId});
 
   final String soalId;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Editor soal'), actions: const [MenuAkun()]),
-    body: const Center(child: Text('Editor soal belum tersedia.')),
+  ConsumerState<HalamanEditorSoalSaya> createState() => _HalamanEditorSoalSayaState();
+}
+
+class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
+  final _kontrol = KontrolBank();
+  bool _diisi = false;
+  bool _sibuk = false;
+  String? _mapel;
+
+  bool get _baru => widget.soalId == 'baru';
+
+  @override
+  void initState() {
+    super.initState();
+    _kontrol.addListener(_perbarui);
+  }
+
+  void _perbarui() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _kontrol
+      ..removeListener(_perbarui)
+      ..dispose();
+    super.dispose();
+  }
+
+  Future<String> _unggah(Uint8List data, String nama, String mime) async {
+    final uid = (await ref.read(authProvider.future))?.uid;
+    if (uid == null) throw const GalatBimbel(kode: 'unauthenticated', pesan: 'Silakan masuk terlebih dahulu.');
+    return ref.read(tulisBankProvider).unggahGambar(uid, data, nama);
+  }
+
+  Future<void> _kembali() async {
+    if (_kontrol.berubah) {
+      final ya = await konfirmasi(
+        context,
+        judul: 'Buang perubahan?',
+        isi: 'Perubahan pada soal ini belum disimpan.',
+        ya: 'Buang',
+        bahaya: true,
+      );
+      if (!ya || !mounted) return;
+    }
+    context.go(Rute.soalSaya);
+  }
+
+  /// Simpan sebagai draf, atau ajukan ([ajukan] true). Pemeriksaan lokal mengikuti kontrak; rules tetap penentu akhir.
+  Future<void> _simpan(AksesTentor akses, SoalBank? lama, {required bool ajukan}) async {
+    final mapel = _baru ? _mapel : lama?.mapel;
+    if (mapel == null || mapel.isEmpty) {
+      tampilkanPesan(context, 'Pilih mapel soal dulu.', galat: true);
+      return;
+    }
+    final status = ajukan ? StatusBank.diajukan : StatusBank.draf;
+    final butir = _kontrol.bentuk(id: lama?.id ?? '', mapel: mapel, status: status);
+    final masalah = periksaSebelumSimpanBank(butir, lengkap: ajukan);
+    if (masalah != null) {
+      tampilkanPesan(context, masalah, galat: true);
+      return;
+    }
+    if (ajukan) {
+      final ya = await konfirmasi(
+        context,
+        judul: 'Ajukan soal ini?',
+        isi: 'Setelah diajukan, soal tidak bisa diubah sampai admin selesai memeriksanya.',
+        ya: 'Ajukan',
+      );
+      if (!ya || !mounted) return;
+    }
+    setState(() => _sibuk = true);
+    try {
+      final tulis = ref.read(tulisBankProvider);
+      if (lama == null) {
+        var nama = akses.nama.trim();
+        if (nama.isEmpty) nama = ref.read(penggunaProvider).value?.nama.trim() ?? '';
+        await tulis.buat(uid: akses.uid, nama: nama, programId: akses.programId, mapel: mapel, isi: butir, status: status);
+      } else {
+        await tulis.ubahPenulis(lama.id, butir, status);
+      }
+      if (!mounted) return;
+      _kontrol.soal.berubah = false;
+      tampilkanPesan(context, ajukan ? 'Soal diajukan ke admin.' : 'Draf tersimpan.');
+      context.go(Rute.soalSaya);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sibuk = false);
+      tampilkanPesan(context, 'Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
+    }
+  }
+
+  Future<void> _hapus(SoalBank soal) async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Hapus soal ini?',
+      isi: 'Soal yang dihapus tidak bisa dikembalikan.',
+      ya: 'Hapus',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    setState(() => _sibuk = true);
+    try {
+      await ref.read(tulisBankProvider).hapus(soal.id);
+      if (!mounted) return;
+      _kontrol.soal.berubah = false;
+      tampilkanPesan(context, 'Soal dihapus.');
+      context.go(Rute.soalSaya);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sibuk = false);
+      tampilkanPesan(context, 'Gagal menghapus: ${GalatBimbel.dari(e).pesan}', galat: true);
+    }
+  }
+
+  Scaffold _rangka(Widget isi, {String judul = 'Soal', List<Widget> aksi = const [], Widget? bawah}) => Scaffold(
+    appBar: AppBar(
+      leading: BackButton(onPressed: _kembali),
+      title: Text(judul),
+      actions: [...aksi, const MenuAkun()],
+    ),
+    body: isi,
+    bottomNavigationBar: bawah,
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final akses = ref.watch(aksesTentorProvider);
+    return akses.when(
+      loading: () => _rangka(const Memuat(pesan: 'Memuat data tentor')),
+      error: (e, _) => _rangka(PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(keanggotaanSayaProvider))),
+      data: (a) {
+        if (a == null) {
+          return _rangka(
+            const Lebar(
+              child: Kosong(
+                ikon: Icons.quiz_outlined,
+                judul: 'Halaman ini untuk tentor',
+                pesan: 'Soal ditulis oleh tentor yang sudah diterima di program.',
+              ),
+            ),
+          );
+        }
+        if (_baru) return _tampilkan(a, null);
+        final soal = ref.watch(bankSoalSayaProvider);
+        return soal.when(
+          loading: () => _rangka(const Memuat(pesan: 'Memuat soal')),
+          error: (e, _) => _rangka(PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(bankSoalSayaProvider))),
+          data: (daftar) {
+            final lama = daftar.where((s) => s.id == widget.soalId).firstOrNull;
+            if (lama == null) return _rangka(const PesanGalat('Soal tidak ditemukan.'));
+            return _tampilkan(a, lama);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _tampilkan(AksesTentor akses, SoalBank? lama) {
+    if (!_diisi) {
+      _diisi = true;
+      if (lama == null) {
+        _kontrol.siapkanBaru();
+        if (akses.mapel.length == 1) _mapel = akses.mapel.first.id;
+      } else {
+        _kontrol.isiDari(lama);
+      }
+    }
+    final bisaUbah = akses.bisaMenulis && (lama == null || lama.bisaDiubahPenulis);
+    final mapel = lama?.mapel ?? _mapel;
+    final judul = lama == null ? 'Soal baru' : (bisaUbah ? 'Ubah soal' : 'Lihat soal');
+
+    final butir = _kontrol.bentuk(id: lama?.id ?? '', mapel: mapel ?? '');
+    final pratinjau = PratinjauSoal(
+      soal: butir.soal,
+      stimulus: butir.stimulus == null ? null : Stimulus(id: '', subtesId: '', judul: butir.stimulus!.judul, teks: butir.stimulus!.teks),
+      judul: 'Pratinjau (seperti dilihat peserta, dengan kunci)',
+    );
+    final lebar = MediaQuery.sizeOf(context).width >= 1200;
+
+    final kepala = <Widget>[
+      if (lama != null)
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [LabelStatusBank(lama.status), Text(akses.namaMapel(lama.mapel), style: Theme.of(context).textTheme.labelLarge)],
+        ),
+      if (lama != null && lama.status == StatusBank.perluRevisi && lama.catatanAdmin.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        KotakCatatanAdmin(lama.catatanAdmin),
+      ],
+      if (lama != null && !bisaUbah) ...[
+        const SizedBox(height: 12),
+        _Banner(
+          lama.bisaDiubahPenulis
+              ? 'Program sudah selesai, jadi soal ini tidak bisa diubah lagi.'
+              : lama.status == StatusBank.disetujui
+              ? 'Soal ini sudah disetujui admin dan tidak bisa diubah.'
+              : 'Soal ini sedang diperiksa admin dan tidak bisa diubah dulu.',
+        ),
+      ],
+      if (lama == null && !akses.bisaMenulis) ...[
+        _Banner(akses.berakhir ? 'Program sudah selesai, jadi soal baru tidak bisa dibuat.' : 'Kamu belum punya mapel di slot mana pun.'),
+      ],
+      if (lama == null && akses.bisaMenulis) ...[_PilihMapel(akses: akses, nilai: _mapel, ubah: (m) => setState(() => _mapel = m))],
+      if (bisaUbah) const SizedBox(height: 16),
+    ];
+
+    final form = bisaUbah
+        ? FormulirBank(
+            kontrol: _kontrol,
+            unggah: _unggah,
+            periksaGambar: periksaGambarBank,
+            pemilihGambar: ref.watch(pemilihGambarBankProvider),
+          )
+        : null;
+
+    final Widget isi;
+    if (form == null) {
+      isi = ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Lebar(
+            padding: EdgeInsets.zero,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...kepala, const SizedBox(height: 12), pratinjau]),
+          ),
+        ],
+      );
+    } else if (lebar) {
+      isi = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [...kepala, form],
+            ),
+          ),
+          const VerticalDivider(width: 1),
+          SizedBox(
+            width: 480,
+            child: ListView(padding: const EdgeInsets.all(20), children: [pratinjau]),
+          ),
+        ],
+      );
+    } else {
+      isi = ListView(
+        padding: const EdgeInsets.all(16),
+        children: [...kepala, form, const SizedBox(height: 24), pratinjau, const SizedBox(height: 24)],
+      );
+    }
+
+    final bool bisaHapus = lama != null && bisaUbah;
+    return _rangka(
+      isi,
+      judul: judul,
+      aksi: [
+        if (bisaHapus)
+          IconButton(
+            tooltip: 'Hapus soal',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: _sibuk ? null : () => _hapus(lama),
+          ),
+      ],
+      bawah: bisaUbah
+          ? Material(
+              elevation: 8,
+              color: Theme.of(context).colorScheme.surface,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_sibuk) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.end,
+                        children: [
+                          OutlinedButton(onPressed: _sibuk ? null : () => _simpan(akses, lama, ajukan: false), child: const Text('Simpan draf')),
+                          FilledButton(onPressed: _sibuk ? null : () => _simpan(akses, lama, ajukan: true), child: const Text('Ajukan')),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : null,
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner(this.teks);
+
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: Warna.tintaMuda, borderRadius: BorderRadius.circular(12)),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.lock_outline, size: 20, color: Warna.tintaTua, semanticLabel: 'Hanya baca'),
+        const SizedBox(width: 10),
+        Expanded(child: Text(teks)),
+      ],
+    ),
+  );
+}
+
+/// Pilihan mapel untuk soal baru: dropdown bila lebih dari satu mapel, teks bila hanya satu.
+class _PilihMapel extends StatelessWidget {
+  const _PilihMapel({required this.akses, required this.nilai, required this.ubah});
+
+  final AksesTentor akses;
+  final String? nilai;
+  final ValueChanged<String?> ubah;
+
+  @override
+  Widget build(BuildContext context) {
+    if (akses.mapel.length == 1) {
+      return Text('Mapel: ${akses.mapel.first.nama}', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700));
+    }
+    return DropdownButtonFormField<String>(
+      initialValue: nilai,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Mapel soal', helperText: 'Pilih dari mapel yang kamu ampu. Tidak bisa diubah setelah disimpan.', helperMaxLines: 3),
+      items: [
+        for (final m in akses.mapel)
+          DropdownMenuItem(
+            value: m.id,
+            child: Text(m.nama, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: ubah,
+    );
+  }
 }

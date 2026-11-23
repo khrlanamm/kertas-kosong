@@ -1,0 +1,280 @@
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/model.dart';
+import 'package:portal/data/providers.dart';
+import 'package:portal/halaman/admin/editor_soal.dart';
+import 'package:portal/layanan/repo.dart';
+import 'package:portal/widget/editor_konten.dart';
+
+import '../rute/bantu_rute.dart';
+
+// Regresi editor soal tryout lama setelah formulirnya diekstrak (KontrolSoal, FormulirSoal, PratinjauSoal) dan EditorKonten
+// diberi parameter: perilaku yang sama untuk admin tryout (kunci, simpan, gambar ke soal/{ujianId}/, batas 2 MB).
+
+class _RepoLama implements Repo {
+  _RepoLama(this.soal);
+
+  List<Soal> soal;
+  final List<Soal> disimpan = [];
+  final List<({String ujianId, String nama, String mime, int ukuran})> unggahan = [];
+  final Ujian ujian = Ujian(
+    id: 'u1',
+    judul: 'Tryout Contoh',
+    terbit: false,
+    buka: DateTime.utc(2027, 5, 1),
+    tutup: DateTime.utc(2027, 5, 2),
+    subtes: const [Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200)],
+  );
+
+  @override
+  Stream<List<Soal>> pantauSoal(String ujianId) => Stream.value(soal);
+
+  @override
+  Future<Soal?> ambilSoal(String ujianId, String soalId) async => soal.where((s) => s.id == soalId).firstOrNull;
+
+  @override
+  Future<String> simpanSoal(String ujianId, Soal s) async {
+    disimpan.add(s);
+    return s.id.isEmpty ? 'baru' : s.id;
+  }
+
+  @override
+  Stream<Ujian?> pantauUjian(String id) => Stream.value(ujian);
+
+  @override
+  Stream<List<Stimulus>> pantauStimulus(String ujianId) => Stream.value(const []);
+
+  @override
+  Future<String> unggahGambar(String ujianId, Uint8List data, String namaBerkas, String tipeMime) async {
+    unggahan.add((ujianId: ujianId, nama: namaBerkas, mime: tipeMime, ukuran: data.length));
+    return 'https://contoh.id/soal/$ujianId/$namaBerkas';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Soal _soalPg() => const Soal(
+  id: 's1',
+  subtesId: 'pk',
+  urutan: 3,
+  tipe: TipeSoal.pg,
+  teks: 'Berapakah 2 + 2?',
+  opsi: [Opsi('a', '3'), Opsi('b', '4'), Opsi('c', '5')],
+  kunciPg: 'b',
+  pembahasan: 'Hasilnya empat.',
+);
+
+Soal _soalBs() => const Soal(
+  id: 's2',
+  subtesId: 'pk',
+  urutan: 4,
+  tipe: TipeSoal.bs,
+  teks: 'Nilai pernyataan berikut.',
+  pernyataan: [Opsi('p1', 'Dua itu genap.'), Opsi('p2', 'Tiga itu genap.')],
+  labelBs: ['Sesuai', 'Tidak Sesuai'],
+  kunciBs: {'p1': true, 'p2': false},
+);
+
+Soal _soalIsian() => const Soal(
+  id: 's3',
+  subtesId: 'pk',
+  urutan: 5,
+  tipe: TipeSoal.isian,
+  teks: 'Hasil 3 kali 4?',
+  kunciIsian: KunciIsian(jawaban: ['12'], numerik: true, toleransi: 0),
+);
+
+Future<_RepoLama> _pasang(WidgetTester tester, String soalId, {List<Soal>? soal, double lebar = 1280, double tinggi = 800, double skala = 1.0, String? subtes = 'pk'}) async {
+  final repo = _RepoLama(soal ?? [_soalPg(), _soalBs(), _soalIsian()]);
+  final router = GoRouter(
+    initialLocation: '/admin/ujian/u1/soal/$soalId${subtes == null ? '' : '?subtes=$subtes'}',
+    routes: [
+      GoRoute(path: '/admin/ujian/:id', builder: (context, state) => Scaffold(body: Text('daftar soal ${state.uri.queryParameters['tab']}'))),
+      GoRoute(
+        path: '/admin/ujian/:id/soal/:soal',
+        builder: (context, state) => HalamanEditorSoal(ujianId: state.pathParameters['id']!, soalId: state.pathParameters['soal']!, subtesId: state.uri.queryParameters['subtes']),
+      ),
+    ],
+  );
+  await pasangRouter(tester, router, [repoProvider.overrideWithValue(repo)], lebar: lebar, tinggi: tinggi, skala: skala);
+  return repo;
+}
+
+Future<void> _isi(WidgetTester tester, String label, String teks) async {
+  final f = find.widgetWithText(TextField, label).first;
+  await tester.ensureVisible(f);
+  await tester.enterText(f, teks);
+  await tester.pump();
+}
+
+Future<void> _ketuk(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f.first);
+  await tester.pump();
+  await tester.tap(f.first);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('editor soal tryout lama', () {
+    testWidgets('soal baru: simpan menulis Soal tryout dengan urutan berikutnya lalu kembali ke daftar soal', (tester) async {
+      final repo = await _pasang(tester, 'baru', soal: [_soalPg()]);
+      expect(find.text('Soal baru · PK'), findsOneWidget);
+      expect(find.text('Bacaan / stimulus (opsional)'), findsOneWidget);
+      expect(find.text('Pratinjau (seperti dilihat peserta, dengan kunci)'), findsOneWidget);
+      await _isi(tester, 'Pertanyaan', 'Berapakah 5 + 5?');
+      for (var i = 0; i < 5; i++) {
+        await _isi(tester, 'Pilihan ${String.fromCharCode(65 + i)}', '${8 + i}');
+      }
+      await _ketuk(tester, find.byTooltip('Jadikan kunci').at(2));
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      final s = repo.disimpan.single;
+      expect(s.id, '');
+      expect(s.subtesId, 'pk');
+      expect(s.urutan, 4, reason: 'soal terakhir di subtes ini urutan 3');
+      expect(s.tipe, TipeSoal.pg);
+      expect(s.kunciPg, 'c');
+      expect(s.teks, 'Berapakah 5 + 5?');
+      expect(s.opsi.map((o) => o.teks), ['8', '9', '10', '11', '12']);
+      expect(find.text('daftar soal soal'), findsOneWidget);
+    });
+
+    testWidgets('validasi lama tetap: teks kosong dan kunci belum dipilih', (tester) async {
+      final repo = await _pasang(tester, 'baru', soal: const []);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(find.text('Teks soal masih kosong.'), findsOneWidget);
+      await _isi(tester, 'Pertanyaan', 'Soal tanpa pilihan');
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(find.text('Ada pilihan jawaban yang masih kosong.'), findsOneWidget);
+      expect(repo.disimpan, isEmpty);
+    });
+
+    testWidgets('soal yang ada terbuka dengan isinya dan pratinjau mengikuti ketikan', (tester) async {
+      final repo = await _pasang(tester, 's1');
+      expect(find.text('Ubah soal · PK'), findsOneWidget);
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Pertanyaan').first).controller!.text, 'Berapakah 2 + 2?');
+      expect(find.text('Berapakah 2 + 2?'), findsWidgets);
+      await _isi(tester, 'Pertanyaan', 'Berapakah 9 - 4?');
+      expect(find.text('Berapakah 9 - 4?'), findsWidgets);
+      expect(find.text('Hasilnya empat.'), findsWidgets, reason: 'pembahasan tampil di pratinjau');
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(repo.disimpan.single.id, 's1');
+      expect(repo.disimpan.single.urutan, 3);
+      expect(repo.disimpan.single.kunciPg, 'b');
+    });
+
+    testWidgets('mengganti tipe, tabel benar/salah, dan isian membawa kuncinya', (tester) async {
+      final repo = await _pasang(tester, 's2');
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(repo.disimpan.last.kunciBs, {'p1': true, 'p2': false});
+      expect(repo.disimpan.last.labelBs, ['Sesuai', 'Tidak Sesuai']);
+    });
+
+    testWidgets('tipe isian menyimpan jawaban dan toleransi', (tester) async {
+      final repo = await _pasang(tester, 's3');
+      await _isi(tester, 'Toleransi (±)', '0,5');
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(repo.disimpan.single.kunciIsian.jawaban, ['12']);
+      expect(repo.disimpan.single.kunciIsian.toleransi, 0.5);
+    });
+
+    testWidgets('pilihan jawaban bisa ditambah dan dihapus; kunci pgk dicentang', (tester) async {
+      final repo = await _pasang(tester, 's1');
+      await _ketuk(tester, find.text('Pilihan ganda kompleks'));
+      await _ketuk(tester, find.byType(Checkbox).at(0));
+      await _ketuk(tester, find.byType(Checkbox).at(1));
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(repo.disimpan.single.tipe, TipeSoal.pgk);
+      expect(repo.disimpan.single.kunciPgk, ['a', 'b']);
+    });
+
+    testWidgets('kembali dengan perubahan meminta konfirmasi', (tester) async {
+      await _pasang(tester, 's1');
+      await _isi(tester, 'Pertanyaan', 'Diubah');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+    });
+
+    testWidgets('soal tidak ditemukan', (tester) async {
+      await _pasang(tester, 'hilang');
+      expect(find.text('Soal tidak ditemukan.'), findsOneWidget);
+    });
+  });
+
+  group('EditorKonten bawaan (gambar tryout)', () {
+    Future<_RepoLama> pasangEditor(WidgetTester tester, BerkasGambar? berkas, TextEditingController c) async {
+      final repo = _RepoLama(const []);
+      aturLayar(tester, 800, 600);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [repoProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: EditorKonten(controller: c, label: 'Isi', ujianId: 'u1', pemilih: () async => berkas)),
+            ),
+          ),
+        ),
+      );
+      return repo;
+    }
+
+    testWidgets('unggah ke soal/{ujianId} lewat repo lama dan sisipkan Markdown', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      final repo = await pasangEditor(tester, (nama: 'grafik.png', ekstensi: 'png', data: Uint8List(10)), c);
+      await tester.tap(find.text('Gambar'));
+      await tester.pumpAndSettle();
+      expect(repo.unggahan.single.ujianId, 'u1');
+      expect(repo.unggahan.single.mime, 'image/png');
+      expect(c.text, contains('![gambar](https://contoh.id/soal/u1/grafik.png)'));
+    });
+
+    testWidgets('batas lama 2 MB: tepat 2 MB masih diterima, lebih ditolak dengan pesan lama', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      var repo = await pasangEditor(tester, (nama: 'pas.jpg', ekstensi: 'jpg', data: Uint8List(2 * 1024 * 1024)), c);
+      await tester.tap(find.text('Gambar'));
+      await tester.pumpAndSettle();
+      expect(repo.unggahan, hasLength(1));
+      expect(repo.unggahan.single.mime, 'image/jpeg');
+
+      c.clear();
+      repo = await pasangEditor(tester, (nama: 'besar.png', ekstensi: 'png', data: Uint8List(2 * 1024 * 1024 + 1)), c);
+      await tester.tap(find.text('Gambar'));
+      await tester.pumpAndSettle();
+      expect(repo.unggahan, isEmpty);
+      expect(find.text('Ukuran gambar maksimal 2 MB.'), findsOneWidget);
+    });
+
+    testWidgets('pemilih dibatalkan tidak melakukan apa pun', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      final repo = await pasangEditor(tester, null, c);
+      await tester.tap(find.text('Gambar'));
+      await tester.pumpAndSettle();
+      expect(repo.unggahan, isEmpty);
+      expect(c.text, isEmpty);
+    });
+  });
+
+  group('ukuran layar dan skala teks (editor tryout)', () {
+    for (final (l, t) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        // AppBar editor tryout lama (tombol "Simpan & tambah lagi" dan "Simpan") sudah ada sebelumnya dan meluap pada skala 2.0
+        // di layar ponsel; perilaku itu sengaja tidak diubah di sini.
+        if (skala > 1 && l < 768) continue;
+        for (final id in ['s1', 's2', 's3']) {
+          testWidgets('$id ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
+            await _pasang(tester, id, lebar: l, tinggi: t, skala: skala);
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+  });
+}

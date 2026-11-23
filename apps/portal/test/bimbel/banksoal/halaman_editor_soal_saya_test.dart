@@ -1,0 +1,424 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/model_anggota.dart' show Keanggotaan;
+import 'package:portal/data/bimbel/model_bank.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show StatusPendaftar;
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/layanan/bimbel/tulis_bank.dart';
+import 'package:portal/widget/editor_konten.dart';
+
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import '../rute/bantu_rute.dart';
+import 'bantu_bank.dart';
+
+Future<HasilPasang> _pasang(
+  WidgetTester tester,
+  String soalId, {
+  List<SoalBank>? soal,
+  Keanggotaan? anggota,
+  FakeTulisBank? tulis,
+  PemilihGambar? pemilih,
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1.0,
+  bool tunggu = true,
+  String? programContohNama,
+}) {
+  final a = anggota ?? keanggotaanTentorContoh();
+  return pasangBank(
+    tester,
+    awal: '/soal-saya/$soalId',
+    anggota: a,
+    program: programContohNama == null ? null : programContoh(nama: programContohNama),
+    tulis: tulis,
+    pemilih: pemilih,
+    lebar: lebar,
+    tinggi: tinggi,
+    skala: skala,
+    tunggu: tunggu,
+    isi: (repo) {
+      if (soal != null) repo.isiBankSoalSaya(a.uid, soal);
+    },
+  );
+}
+
+Keanggotaan _tentorSatuMapel() => Keanggotaan(
+  uid: uidTentorContoh,
+  programId: idProgramContoh,
+  peran: PeranProgram.tentor,
+  status: StatusPendaftar.diterima,
+  mapel: const ['pk'],
+  nama: 'Budi Contoh',
+);
+
+SoalBank _draf() => butirBank('pilihan ganda draf', id: 's1');
+SoalBank _diajukan() => butirBank('pilihan ganda kompleks diajukan', id: 's2');
+SoalBank _disetujui() => butirBank('disetujui dengan stimulus dan jejak pemakaian', id: 's5');
+SoalBank _revisi() => butirBank('pilihan ganda draf', id: 's7', timpa: {'status': 'perlu_revisi', 'catatanAdmin': 'Pembahasan kurang lengkap.'});
+
+Future<void> _isiPilihan(WidgetTester tester, List<String> teks) async {
+  for (var i = 0; i < teks.length; i++) {
+    await isiKolom(tester, 'Pilihan ${String.fromCharCode(65 + i)}', teks[i]);
+  }
+}
+
+Finder get _kolomTeks => find.byType(TextField);
+
+void main() {
+  setUpAll(() => initializeDateFormatting('id_ID'));
+
+  group('keadaan data', () {
+    testWidgets('memuat soal yang belum datang', (tester) async {
+      await _pasang(tester, 's1', tunggu: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Memuat soal'), findsOneWidget);
+    });
+
+    testWidgets('galat membaca soal tampil dengan Coba lagi', (tester) async {
+      final h = await _pasang(tester, 's1', tunggu: false);
+      h.repo.gagal(KunciRepo.bankSoalSaya(uidTentorContoh), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'));
+      await tester.pumpAndSettle();
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+    });
+
+    testWidgets('soal tidak ditemukan', (tester) async {
+      await _pasang(tester, 'tidak-ada', soal: [_draf()]);
+      expect(find.text('Soal tidak ditemukan.'), findsOneWidget);
+    });
+
+    testWidgets('bukan tentor: halaman dijelaskan', (tester) async {
+      await _pasang(tester, 'baru', anggota: keanggotaanPesertaContoh());
+      expect(find.text('Halaman ini untuk tentor'), findsOneWidget);
+      expect(tombolBank('Simpan draf'), findsNothing);
+    });
+  });
+
+  group('soal baru', () {
+    testWidgets('dua mapel: mapel wajib dipilih', (tester) async {
+      final h = await _pasang(tester, 'baru', soal: const []);
+      expect(find.text('Soal baru'), findsOneWidget);
+      expect(find.byType(DropdownButtonFormField<String>), findsWidgets);
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
+      await ketuk(tester, tombolBank('Simpan draf'));
+      expect(find.text('Pilih mapel soal dulu.'), findsOneWidget);
+      expect(h.tulis.tulisan, isEmpty);
+    });
+
+    testWidgets('simpan draf: payload persis kunci rules, status draf, lalu kembali ke daftar', (tester) async {
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel());
+      expect(find.text('Mapel: Pengetahuan Kuantitatif'), findsOneWidget);
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
+      await ketuk(tester, tombolBank('Simpan draf'));
+
+      expect(h.tulis.tulisan, hasLength(1));
+      final t = h.tulis.tulisan.single;
+      expect(t.aksi, 'buat');
+      expect(t.payload.keys.toSet(), kunciBuatBank.toSet());
+      expect(t.payload['status'], 'draf');
+      expect(t.payload['mapel'], 'pk');
+      expect(t.payload['programId'], idProgramContoh);
+      expect(t.payload['penulisUid'], uidTentorContoh);
+      expect(t.payload['penulisNama'], 'Budi Contoh');
+      expect(t.payload['teks'], 'Berapakah 3 + 4?');
+      expect(t.payload['tipe'], 'pg');
+      expect(t.payload['kunci'], '', reason: 'pilihan ganda tanpa kunci dikirim sebagai teks kosong');
+      expect(t.payload['stimulus'], isNull);
+      for (final k in ['catatanAdmin', 'ditinjauOleh', 'ditinjauPada', 'dipakaiDi']) {
+        expect(t.payload.containsKey(k), isFalse);
+      }
+      expect(h.lokasi, '/soal-saya');
+      expect(find.text('Draf tersimpan.'), findsOneWidget);
+    });
+
+    testWidgets('validasi: teks kosong ditolak untuk draf; ajukan menuntut soal lengkap', (tester) async {
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel());
+      await ketuk(tester, tombolBank('Simpan draf'));
+      expect(find.text('Teks soal masih kosong.'), findsOneWidget);
+
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
+      await ketuk(tester, tombolBank('Ajukan'));
+      expect(find.text('Ada pilihan jawaban yang masih kosong.'), findsOneWidget);
+
+      await _isiPilihan(tester, ['5', '6', '7', '8', '9']);
+      await ketuk(tester, tombolBank('Ajukan'));
+      expect(find.text('Pilih kunci jawaban.'), findsOneWidget);
+      expect(h.tulis.tulisan, isEmpty);
+    });
+
+    testWidgets('batas panjang: teks soal lebih dari 5000 karakter ditolak', (tester) async {
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel());
+      await isiKolom(tester, 'Pertanyaan', 'a' * 5001);
+      await ketuk(tester, tombolBank('Simpan draf'));
+      expect(find.textContaining('Teks soal terlalu panjang'), findsOneWidget);
+      expect(h.tulis.tulisan, isEmpty);
+    });
+
+    testWidgets('ajukan lengkap: konfirmasi lalu dokumen berstatus diajukan', (tester) async {
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel());
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
+      await _isiPilihan(tester, ['5', '6', '7', '8', '9']);
+      await isiKolom(tester, 'Pembahasan', '3 + 4 = 7');
+      await isiKolom(tester, 'Kelompok (opsional)', 'aritmetika');
+      await ketuk(tester, find.byTooltip('Jadikan kunci').at(2));
+      await ketuk(tester, tombolBank('Ajukan'));
+      expect(find.text('Ajukan soal ini?'), findsOneWidget);
+      expect(h.tulis.tulisan, isEmpty, reason: 'belum menulis sebelum dikonfirmasi');
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan, isEmpty);
+
+      await ketuk(tester, tombolBank('Ajukan'));
+      await tester.tap(tombolBank('Ajukan').last);
+      await tester.pumpAndSettle();
+      final t = h.tulis.tulisan.single;
+      expect(t.aksi, 'buat');
+      expect(t.payload['status'], 'diajukan');
+      expect(t.payload.keys.toSet(), kunciBuatBank.toSet());
+      expect(t.payload['kunci'], 'c', reason: 'kunci memakai id pilihan ketiga');
+      expect(t.payload['kelompok'], 'aritmetika');
+      expect(t.payload['pembahasan'], '3 + 4 = 7');
+      expect(((t.payload['opsi'] as List).map((o) => (o as Map)['teks'])), ['5', '6', '7', '8', '9']);
+      expect(h.lokasi, '/soal-saya');
+      expect(find.text('Soal diajukan ke admin.'), findsOneWidget);
+    });
+
+    testWidgets('bacaan diisi menjadi stimulus {judul, teks}', (tester) async {
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel());
+      await isiKolom(tester, 'Pertanyaan', 'Apa ide pokok bacaan?');
+      await isiKolom(tester, 'Judul bacaan', 'Hutan Kota');
+      await isiKolom(tester, 'Isi bacaan', 'Hutan kota menyerap polusi udara.');
+      await ketuk(tester, tombolBank('Simpan draf'));
+      expect(h.tulis.tulisan.single.payload['stimulus'], {'judul': 'Hutan Kota', 'teks': 'Hutan kota menyerap polusi udara.'});
+    });
+
+    testWidgets('galat tulis: pesan Indonesia, tombol aktif lagi, tetap di editor', (tester) async {
+      final tulis = FakeTulisBank()..galat = const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel(), tulis: tulis);
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
+      await ketuk(tester, tombolBank('Simpan draf'));
+      expect(find.text('Gagal menyimpan: Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(h.lokasi, '/soal-saya/baru');
+      expect(tester.widget<ButtonStyleButton>(tombolBank('Simpan draf')).onPressed, isNotNull);
+    });
+
+    testWidgets('tombol dinonaktifkan selama proses simpan', (tester) async {
+      final tulis = FakeTulisBank()..tahan = Completer<void>();
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel(), tulis: tulis);
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
+      await tester.ensureVisible(tombolBank('Simpan draf'));
+      await tester.tap(tombolBank('Simpan draf'));
+      await tester.pump();
+      expect(tester.widget<ButtonStyleButton>(tombolBank('Simpan draf')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(tombolBank('Ajukan')).onPressed, isNull);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      tulis.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan, hasLength(1));
+      expect(h.lokasi, '/soal-saya');
+    });
+
+    testWidgets('kembali dengan perubahan meminta konfirmasi', (tester) async {
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel());
+      await isiKolom(tester, 'Pertanyaan', 'Setengah jadi');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya/baru');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya');
+      expect(h.tulis.tulisan, isEmpty);
+    });
+
+    testWidgets('program selesai: soal baru tidak bisa dibuat', (tester) async {
+      await _pasang(tester, 'baru', soal: const [], programContohNama: 'tampilNama lengkap dan rekaman diturunkan');
+      expect(find.text('Program sudah selesai, jadi soal baru tidak bisa dibuat.'), findsOneWidget);
+      expect(tombolBank('Simpan draf'), findsNothing);
+    });
+  });
+
+  group('ubah soal yang ada', () {
+    testWidgets('draf terbuka dengan isinya; simpan draf memakai kunci ubah rules saja', (tester) async {
+      final h = await _pasang(tester, 's1', soal: [_draf()]);
+      expect(find.text('Ubah soal'), findsOneWidget);
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Pertanyaan').first).controller!.text, 'Berapakah 2 + 2?');
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 2 + 3?');
+      await ketuk(tester, tombolBank('Simpan draf'));
+      final t = h.tulis.tulisan.single;
+      expect(t.aksi, 'ubahPenulis');
+      expect(t.id, 's1');
+      expect(t.payload.keys.toSet(), kunciUbahBank.toSet());
+      expect(t.payload['status'], 'draf');
+      expect(t.payload['teks'], 'Berapakah 2 + 3?');
+      expect(t.payload['kunci'], 'B');
+      expect(t.payload.containsKey('mapel'), isFalse);
+      expect(h.lokasi, '/soal-saya');
+    });
+
+    testWidgets('perlu revisi: catatan admin tampil dan soal bisa diajukan ulang', (tester) async {
+      final h = await _pasang(tester, 's7', soal: [_revisi()]);
+      expect(find.text('Perlu revisi'), findsOneWidget);
+      expect(find.text('Pembahasan kurang lengkap.'), findsOneWidget);
+      await ketuk(tester, tombolBank('Ajukan'));
+      await tester.tap(tombolBank('Ajukan').last);
+      await tester.pumpAndSettle();
+      final t = h.tulis.tulisan.single;
+      expect(t.aksi, 'ubahPenulis');
+      expect(t.payload['status'], 'diajukan');
+      expect(t.payload.keys.toSet(), kunciUbahBank.toSet());
+    });
+
+    for (final (nama, butir, pesan) in [
+      ('diajukan', _diajukan, 'Soal ini sedang diperiksa admin dan tidak bisa diubah dulu.'),
+      ('disetujui', _disetujui, 'Soal ini sudah disetujui admin dan tidak bisa diubah.'),
+    ]) {
+      testWidgets('$nama: hanya baca, tanpa tombol simpan, ajukan, dan hapus', (tester) async {
+        final b = butir();
+        await _pasang(tester, b.id, soal: [b]);
+        expect(find.text('Lihat soal'), findsOneWidget);
+        expect(find.text(pesan), findsOneWidget);
+        expect(tombolBank('Simpan draf'), findsNothing);
+        expect(tombolBank('Ajukan'), findsNothing);
+        expect(find.byTooltip('Hapus soal'), findsNothing);
+        expect(_kolomTeks, findsNothing, reason: 'tidak ada kolom isian');
+        expect(find.textContaining('Pratinjau'), findsOneWidget);
+      });
+    }
+
+    testWidgets('program selesai membekukan draf juga', (tester) async {
+      await _pasang(tester, 's1', soal: [_draf()], programContohNama: 'tampilNama lengkap dan rekaman diturunkan');
+      expect(find.text('Program sudah selesai, jadi soal ini tidak bisa diubah lagi.'), findsOneWidget);
+      expect(tombolBank('Simpan draf'), findsNothing);
+    });
+
+    testWidgets('hapus draf: konfirmasi lalu dokumen dihapus', (tester) async {
+      final h = await _pasang(tester, 's1', soal: [_draf()]);
+      await tester.tap(find.byTooltip('Hapus soal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hapus soal ini?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan, isEmpty);
+      await tester.tap(find.byTooltip('Hapus soal'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus').last);
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan.single.aksi, 'hapus');
+      expect(h.tulis.tulisan.single.id, 's1');
+      expect(h.lokasi, '/soal-saya');
+    });
+
+    testWidgets('hapus gagal: pesan galat dan tetap di editor', (tester) async {
+      final tulis = FakeTulisBank()..galat = const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+      final h = await _pasang(tester, 's1', soal: [_draf()], tulis: tulis);
+      await tester.tap(find.byTooltip('Hapus soal'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Gagal menghapus: Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(h.lokasi, '/soal-saya/s1');
+    });
+
+    testWidgets('tipe lain (tabel benar/salah dan isian) memakai kunci masing-masing', (tester) async {
+      final bs = butirBank('benar-salah', id: 's3');
+      final isian = butirBank('isian numerik', id: 's4');
+      final h = await _pasang(tester, 's3', soal: [bs, isian]);
+      await ketuk(tester, tombolBank('Simpan draf'));
+      expect(h.tulis.tulisan.single.payload['kunci'], {'p1': true, 'p2': false});
+      expect(h.tulis.tulisan.single.payload['labelBs'], ['Benar', 'Salah']);
+      h.router.go('/soal-saya/s4');
+      await tester.pumpAndSettle();
+      await ketuk(tester, tombolBank('Simpan draf'));
+      final k = h.tulis.tulisan.last.payload['kunci'] as Map;
+      expect(k.keys.toSet(), {'jawaban', 'numerik', 'toleransi'});
+      expect(h.tulis.tulisan.last.payload['opsi'], isEmpty);
+    });
+  });
+
+  group('gambar', () {
+    Future<void> pilihGambar(WidgetTester tester, BerkasGambar berkas) async {
+      _terakhir = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel(), pemilih: () async => berkas);
+    }
+
+    testWidgets('gambar png valid diunggah ke penulis bank dan disisipkan sebagai Markdown', (tester) async {
+      await pilihGambar(tester, (nama: 'diagram.png', ekstensi: 'png', data: pngKecil()));
+      await ketuk(tester, find.text('Gambar').at(1));
+      expect(_terakhir!.tulis.unggahan, hasLength(1));
+      expect(_terakhir!.tulis.unggahan.single.uid, uidTentorContoh);
+      expect(_terakhir!.tulis.unggahan.single.nama, 'diagram.png');
+      final teks = tester.widget<TextField>(find.widgetWithText(TextField, 'Pertanyaan').first).controller!.text;
+      expect(teks, contains('![gambar](https://contoh.id/bank/gambar.png)'));
+    });
+
+    testWidgets('jpeg dan webp valid juga diterima', (tester) async {
+      await pilihGambar(tester, (nama: 'foto.JPG', ekstensi: 'JPG', data: jpegKecil()));
+      await ketuk(tester, find.text('Gambar').at(1));
+      expect(_terakhir!.tulis.unggahan, hasLength(1));
+    });
+
+    for (final (nama, berkas, pesan) in <(String, BerkasGambar, String)>[
+      ('gif', (nama: 'anim.gif', ekstensi: 'gif', data: pngKecil()), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
+      ('svg', (nama: 'bagan.svg', ekstensi: 'svg', data: pngKecil()), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
+      ('isi bukan gambar', (nama: 'palsu.png', ekstensi: 'png', data: Uint8List.fromList([1, 2, 3, 4, 5])), 'Isi berkas bukan gambar JPEG, PNG, atau WebP yang sah.'),
+      ('tepat 2 MiB', (nama: 'besar.png', ekstensi: 'png', data: Uint8List(batasGambarBankByte)..setRange(0, 8, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])), 'Ukuran gambar harus kurang dari 2 MB.'),
+      ('kosong', (nama: 'kosong.png', ekstensi: 'png', data: Uint8List(0)), 'Berkas gambar kosong.'),
+    ]) {
+      testWidgets('gambar tidak valid ditolak ($nama): pesan tampil dan tidak ada unggahan', (tester) async {
+        await pilihGambar(tester, berkas);
+        await ketuk(tester, find.text('Gambar').at(1));
+        expect(find.text(pesan), findsOneWidget);
+        expect(_terakhir!.tulis.unggahan, isEmpty);
+        final teks = tester.widget<TextField>(find.widgetWithText(TextField, 'Pertanyaan').first).controller!.text;
+        expect(teks, isEmpty);
+      });
+    }
+
+    testWidgets('unggahan gagal: pesan galat, teks tidak berubah', (tester) async {
+      final tulis = FakeTulisBank()..galat = const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel(), tulis: tulis, pemilih: () async => (nama: 'a.png', ekstensi: 'png', data: pngKecil()));
+      await ketuk(tester, find.text('Gambar').at(1));
+      expect(find.text('Gagal mengunggah gambar: Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(h.tulis.unggahan, isEmpty);
+    });
+  });
+
+  group('ukuran layar dan skala teks', () {
+    for (final (l, t) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        for (final id in ['s1', 's3', 's4']) {
+          testWidgets('editor draf $id ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
+            await _pasang(tester, id, soal: [_draf(), butirBank('benar-salah', id: 's3'), butirBank('isian numerik', id: 's4')], lebar: l, tinggi: t, skala: skala);
+            expect(tester.takeException(), isNull);
+            expect(tombolBank('Ajukan'), findsOneWidget);
+          });
+        }
+        testWidgets('editor pilihan ganda kompleks ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
+          await _pasang(tester, 's9', soal: [butirBank('pilihan ganda kompleks diajukan', id: 's9', timpa: {'status': 'draf'})], lebar: l, tinggi: t, skala: skala);
+          expect(tester.takeException(), isNull);
+        });
+        testWidgets('editor baru ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
+          await _pasang(tester, 'baru', soal: const [], lebar: l, tinggi: t, skala: skala);
+          expect(tester.takeException(), isNull);
+        });
+        testWidgets('hanya baca ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
+          await _pasang(tester, 's5', soal: [_disetujui()], lebar: l, tinggi: t, skala: skala);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+}
+
+HasilPasang? _terakhir;

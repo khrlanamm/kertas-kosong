@@ -1,0 +1,129 @@
+import 'dart:typed_data';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:portal/data/bimbel/model_bank.dart';
+import 'package:portal/data/model.dart' show TipeSoal;
+import 'package:portal/layanan/bimbel/tulis_bank.dart';
+
+import 'bantu_bank.dart';
+
+void main() {
+  group('payload sesuai firestore.rules', () {
+    final isi = butirLengkap('x', StatusBank.draf);
+
+    test('buat: kunci persis daftar rules, tanpa kolom khusus admin', () {
+      final p = PayloadBank.buat(uid: 'u1', nama: 'Budi Contoh', programId: 'prog', mapel: 'pk', isi: isi, status: StatusBank.diajukan);
+      expect(p.keys.toSet(), kunciBuatBank.toSet());
+      for (final dilarang in ['catatanAdmin', 'ditinjauOleh', 'ditinjauPada', 'dipakaiDi']) {
+        expect(p.containsKey(dilarang), isFalse, reason: dilarang);
+      }
+      expect(p['status'], 'diajukan');
+      expect(p['penulisUid'], 'u1');
+      expect(p['mapel'], 'pk');
+      expect(p['programId'], 'prog');
+      expect(p['dibuat'], isA<FieldValue>());
+      expect(p['diperbarui'], isA<FieldValue>());
+    });
+
+    test('ubah penulis: persis kunci isi, tanpa mapel dan programId', () {
+      final p = PayloadBank.ubahPenulis(isi, StatusBank.draf);
+      expect(p.keys.toSet(), kunciUbahBank.toSet());
+      expect(p.containsKey('mapel'), isFalse);
+      expect(p.containsKey('programId'), isFalse);
+      expect(p['diperbarui'], isA<FieldValue>());
+    });
+
+    test('nama penulis dipotong 100 karakter', () {
+      final p = PayloadBank.buat(uid: 'u', nama: 'N' * 150, programId: 'p', mapel: 'pk', isi: isi, status: StatusBank.draf);
+      expect((p['penulisNama'] as String).length, 100);
+    });
+
+    test('bentuk kunci menurut tipe', () {
+      expect(PayloadBank.ubahPenulis(butirBank('pilihan ganda draf'), StatusBank.draf)['kunci'], 'B');
+      expect(PayloadBank.ubahPenulis(butirBank('pilihan ganda kompleks diajukan'), StatusBank.draf)['kunci'], ['A', 'C']);
+      expect(PayloadBank.ubahPenulis(butirBank('benar-salah'), StatusBank.draf)['kunci'], {'p1': true, 'p2': false});
+      final isian = PayloadBank.ubahPenulis(butirBank('isian numerik'), StatusBank.draf);
+      expect(isian['kunci'], isA<Map>());
+      expect(isian['opsi'], isEmpty);
+      expect(isian['labelBs'], isEmpty);
+    });
+
+    test('pilihan ganda tanpa kunci dikirim sebagai teks kosong, bukan null', () {
+      final tanpaKunci = butirBank('pilihan ganda draf', timpa: {'kunci': ''});
+      expect(tanpaKunci.soal.tipe, TipeSoal.pg);
+      expect(PayloadBank.ubahPenulis(tanpaKunci, StatusBank.draf)['kunci'], '');
+    });
+
+    test('stimulus kosong menjadi null', () {
+      expect(PayloadBank.ubahPenulis(butirBank('pilihan ganda draf'), StatusBank.draf)['stimulus'], isNull);
+      expect(PayloadBank.ubahPenulis(butirBank('disetujui dengan stimulus dan jejak pemakaian'), StatusBank.draf)['stimulus'], {'judul': 'Bacaan', 'teks': 'Teks bacaan contoh.'});
+    });
+
+    test('tindakan admin', () {
+      final setuju = PayloadBank.setujui('adm');
+      expect(setuju.keys.toSet(), {'status', 'catatanAdmin', 'ditinjauOleh', 'ditinjauPada', 'diperbarui'});
+      expect(setuju['status'], 'disetujui');
+      expect(setuju['catatanAdmin'], '');
+      expect(setuju['ditinjauOleh'], 'adm');
+
+      final revisi = PayloadBank.mintaRevisi('adm', 'Perbaiki kunci.');
+      expect(revisi['status'], 'perlu_revisi');
+      expect(revisi['catatanAdmin'], 'Perbaiki kunci.');
+
+      expect(PayloadBank.kembalikanKeDiajukan().keys.toSet(), {'status', 'diperbarui'});
+      expect(PayloadBank.kembalikanKeDiajukan()['status'], 'diajukan');
+
+      final ubah = PayloadBank.ubahAdmin(isi);
+      expect(ubah.containsKey('status'), isFalse);
+      expect(ubah['diperbarui'], isA<FieldValue>());
+    });
+  });
+
+  group('pemeriksaan gambar', () {
+    test('jenis dari byte awal', () {
+      expect(jenisGambarBank(pngKecil()), 'image/png');
+      expect(jenisGambarBank(jpegKecil()), 'image/jpeg');
+      expect(jenisGambarBank(webpKecil()), 'image/webp');
+      expect(jenisGambarBank(Uint8List.fromList([0x47, 0x49, 0x46, 0x38, 0x39, 0x61])), isNull, reason: 'GIF ditolak');
+      expect(jenisGambarBank(Uint8List(0)), isNull);
+    });
+
+    test('gambar sah lolos', () {
+      expect(periksaGambarBank('a.png', 'png', pngKecil()), isNull);
+      expect(periksaGambarBank('a.JPG', '.JPG', jpegKecil()), isNull);
+      expect(periksaGambarBank('a.webp', null, webpKecil()), isNull);
+    });
+
+    test('format, isi, dan ukuran yang salah ditolak dengan pesan', () {
+      expect(periksaGambarBank('a.gif', 'gif', pngKecil()), 'Gambar harus berformat JPEG, PNG, atau WebP.');
+      expect(periksaGambarBank('a.svg', 'svg', pngKecil()), contains('JPEG, PNG, atau WebP'));
+      expect(periksaGambarBank('a.png', 'png', Uint8List(0)), 'Berkas gambar kosong.');
+      expect(periksaGambarBank('a.png', 'png', Uint8List.fromList([1, 2, 3, 4])), contains('bukan gambar'));
+      final besar = Uint8List(batasGambarBankByte)..setRange(0, 8, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+      expect(periksaGambarBank('a.png', 'png', besar), 'Ukuran gambar harus kurang dari 2 MB.', reason: 'tepat 2 MiB ditolak');
+      final cukup = Uint8List(batasGambarBankByte - 1)..setRange(0, 8, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+      expect(periksaGambarBank('a.png', 'png', cukup), isNull);
+    });
+  });
+
+  group('pemeriksaan isi', () {
+    test('draf hanya butuh teks; ajukan butuh soal lengkap', () {
+      final kosong = butirBank('pilihan ganda draf', timpa: {'teks': '   ', 'kunci': ''});
+      expect(periksaSebelumSimpanBank(kosong, lengkap: false), 'Teks soal masih kosong.');
+      final tanpaKunci = butirBank('pilihan ganda draf', timpa: {'kunci': ''});
+      expect(periksaSebelumSimpanBank(tanpaKunci, lengkap: false), isNull);
+      expect(periksaSebelumSimpanBank(tanpaKunci, lengkap: true), 'Pilih kunci jawaban.');
+      expect(periksaSebelumSimpanBank(butirBank('pilihan ganda draf'), lengkap: true), isNull);
+    });
+
+    test('batas panjang kontrak', () {
+      expect(periksaBatasBank(butirBank('pilihan ganda draf', timpa: {'teks': 'a' * 5001})), contains('Teks soal terlalu panjang'));
+      expect(periksaBatasBank(butirBank('pilihan ganda draf', timpa: {'pembahasan': 'a' * 5001})), contains('Pembahasan terlalu panjang'));
+      expect(periksaBatasBank(butirBank('pilihan ganda draf', timpa: {'kelompok': 'a' * 101})), contains('kelompok'));
+      expect(periksaBatasBank(butirBank('pilihan ganda draf', timpa: {'tingkat': 'a' * 51})), contains('Tingkat'));
+      expect(periksaBatasBank(butirBank('pilihan ganda draf', timpa: {'stimulus': {'judul': 'j' * 201, 'teks': ''}})), contains('Judul bacaan'));
+      expect(periksaBatasBank(butirBank('pilihan ganda draf')), isNull);
+    });
+  });
+}
