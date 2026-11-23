@@ -204,7 +204,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.deepEqual([...S.ENUM.statusAbstrak], ["diajukan", "diterima", "ditolak"]);
     assert.deepEqual([...S.ENUM.statusBank], ["draf", "diajukan", "perlu_revisi", "disetujui"]);
     assert.deepEqual([...S.ENUM.tampilNama], ["singkat", "lengkap"]);
-    assert.deepEqual([...S.ENUM.alasanAbsen], ["programTidakAktif", "bukanAnggota", "bukanPeserta", "belumDapatKelas", "absenTutup", "terlaluBanyak", "kodeTidakValid"]);
+    assert.deepEqual([...S.ENUM.alasanAbsen], ["programTidakAktif", "bukanAnggota", "bukanPeserta", "belumDapatKelas", "absenTutup", "terlaluBanyak", "terkunci", "kodeTidakValid"]);
     for (const [grup, daftar] of Object.entries(S.ENUM)) assert.equal(new Set(daftar).size, daftar.length, `${grup} memuat nilai ganda`);
   });
 

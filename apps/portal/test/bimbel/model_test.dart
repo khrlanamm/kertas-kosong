@@ -953,7 +953,8 @@ void main() {
         expect(AlasanAbsen.dari(a.nilai), a);
         expect(a.pesan, isNotEmpty);
       }
-      expect(AlasanAbsen.dari({'alasan': 'terlaluBanyak'})?.perluTunggu, isTrue);
+      expect(AlasanAbsen.dari({'alasan': 'terkunci'})?.perluTunggu, isTrue);
+      expect(AlasanAbsen.dari({'alasan': 'terlaluBanyak'})?.perluTunggu, isFalse);
       expect(AlasanAbsen.dari({'alasan': 'kodeTidakValid'})?.perluTunggu, isFalse);
       expect(AlasanAbsen.dari({'alasan': 'aneh'}), isNull);
       expect(AlasanAbsen.dari({'lain': 'x'}), isNull);

@@ -386,7 +386,8 @@ enum AlasanAbsen {
   bukanPeserta(Kontrak.alasanAbsenBukanPeserta, 'Hanya peserta program ini yang bisa absen.'),
   belumDapatKelas(Kontrak.alasanAbsenBelumDapatKelas, 'Kelasmu belum ditentukan panitia.'),
   absenTutup(Kontrak.alasanAbsenAbsenTutup, 'Absensi belum dibuka atau sudah ditutup.'),
-  terlaluBanyak(Kontrak.alasanAbsenTerlaluBanyak, 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.'),
+  terlaluBanyak(Kontrak.alasanAbsenTerlaluBanyak, 'Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.'),
+  terkunci(Kontrak.alasanAbsenTerkunci, 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.'),
   kodeTidakValid(Kontrak.alasanAbsenKodeTidakValid, 'Kode tidak valid atau sudah kedaluwarsa.');
 
   const AlasanAbsen(this.nilai, this.pesan);
@@ -405,6 +406,7 @@ enum AlasanAbsen {
     return null;
   }
 
-  /// Peserta dikunci karena terlalu banyak tebakan; pesan server memuat lama tunggunya ("... dalam {n} menit.").
-  bool get perluTunggu => this == terlaluBanyak;
+  /// Peserta dikunci sementara karena terlalu banyak tebakan; pesan server memuat lama tunggunya ("... dalam {n} menit.")
+  /// dan `details.sisaDetik`. `terlaluBanyak` menetap sampai fasilitator membuka ulang absensi atau admin mereset.
+  bool get perluTunggu => this == terkunci;
 }

@@ -35,6 +35,7 @@ export const ENUM = {
     "belumDapatKelas",
     "absenTutup",
     "terlaluBanyak",
+    "terkunci",
     "kodeTidakValid",
   ],
   tipeSoal: ["pg", "pgk", "bs", "isian"],
