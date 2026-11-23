@@ -21,7 +21,7 @@ import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 const akar = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const asliFirestore = resolve(akar, "../firestore.rules");
 const asliStorage = resolve(akar, "../storage.rules");
-const TES_FIRESTORE = ["test/rules-bimbel-matriks.test.mjs"];
+const TES_FIRESTORE = ["test/rules-bimbel-matriks.test.mjs", "test/rules-bimbel-id.test.mjs"];
 const TES_STORAGE = ["test/rules-storage.test.mjs"];
 const BATAS_DETIK_PER_MUTAN = 900;
 
@@ -149,9 +149,9 @@ const MUTAN = [
   {
     id: "F14-rekaman-zoom-jalur-bebas",
     target: "firestore",
-    deskripsi: "hostRekaman menerima zoom.us dengan jalur apa pun (tautan rapat /j/ lolos sebagai rekaman)",
-    cari: String.raw`|| v.matches('https://zoom\\.us/rec/' + karakterTautan() + '+'))`,
-    ganti: String.raw`|| v.matches('https://zoom\\.us/.*'))`,
+    deskripsi: "hostRekaman menerima zoom.us dan subdomainnya dengan jalur apa pun (tautan rapat /j/ lolos sebagai rekaman)",
+    cari: String.raw`|| (v.matches('https://(zoom\\.us|(' + labelDns() + '\\.)+zoom\\.us)/rec/' + karakterTautan() + '+')`,
+    ganti: String.raw`|| (v.matches('https://(zoom\\.us|(' + labelDns() + '\\.)+zoom\\.us)/.*')`,
   },
   {
     id: "F15-meet-tulis-tanpa-pertemuan",
@@ -324,6 +324,27 @@ const MUTAN = [
     deskripsi: "bank_soal read: pemeriksaan penulis dilepas (kunci jawaban soal orang lain terbaca)",
     cari: "allow read: if (portalSah() && resource.data.penulisUid == request.auth.uid) || admin();",
     ganti: "allow read: if portalSah() || admin();",
+  },
+  {
+    id: "F32-rekaman-zoom-punycode",
+    target: "firestore",
+    deskripsi: "hostRekaman: pemeriksaan label xn-- dilepas pada subdomain zoom.us",
+    cari: "&& tanpaPunycode(v)));",
+    ganti: "&& true));",
+  },
+  {
+    id: "F33-rekaman-zoom-akhiran-longgar",
+    target: "firestore",
+    deskripsi: "hostRekaman: host zoom.us dicocokkan sebagai akhiran bebas (evilzoom.us/rec/ lolos)",
+    cari: String.raw`(zoom\\.us|(' + labelDns() + '\\.)+zoom\\.us)/rec/`,
+    ganti: String.raw`.*zoom\\.us/rec/`,
+  },
+  {
+    id: "F34-id-pertemuan-fase-longgar",
+    target: "firestore",
+    deskripsi: "polaPertemuan: fase boleh 0, 00..99 (id tidak kanonik lolos)",
+    cari: "_([1-9]|1[0-2])';",
+    ganti: "_[0-9]{1,2}';",
   },
   // --- Storage
   {
