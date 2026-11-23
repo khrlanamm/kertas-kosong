@@ -1,6 +1,277 @@
-import { type CallableRequest } from "firebase-functions/v2/https";
-import { belumDiimplementasikan } from "../kirim.js";
+import {
+  FieldValue,
+  getFirestore,
+  type DocumentData,
+  type DocumentSnapshot,
+  type Firestore,
+  type Transaction,
+} from "firebase-admin/firestore";
+import { error as catatGalat } from "firebase-functions/logger";
+import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
+import { bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
+import { muatProgram, refProgram, wajibBisaDiubah } from "../program/umum.js";
+import { konfigPeran, putusanKunci, type KeanggotaanLama, type Putusan, type ProgramPeran } from "../peran.js";
+import { siapkanSkor, terapkanSkor } from "../skor.js";
+import {
+  CALLABLE,
+  KOLEKSI,
+  idDokumenAman,
+  periksaMasukan,
+  type KeluaranPendaftarPutuskan,
+  type KeputusanPendaftar,
+  type MasukanPendaftarPutuskan,
+} from "../skema.js";
+import {
+  adaDiSlot,
+  angkaAman,
+  bebasDuplikatBila,
+  jalankanBerbatas,
+  type HasilKerja,
+  kelasDari,
+  kelasProgram,
+  keluarkanDariSlot,
+  koleksiSlot,
+  namaLengkap,
+  peranDari,
+  potongTeks,
+  refKeanggotaan,
+  refPendaftar,
+  rencanaPutusan,
+  statusDari,
+} from "./umum.js";
 
-export async function putuskan(_req: CallableRequest): Promise<unknown> {
-  return belumDiimplementasikan();
+/** Transaksi per uid yang berjalan serentak (kontrak bagian 8.5). */
+const KONKURENSI = 10;
+
+/** Percobaan ulang transaksi per uid saat berebut dokumen (bawaan Firestore: 5). */
+const MAKS_PERCOBAAN = 8;
+
+type HasilUid = KeluaranPendaftarPutuskan["hasil"][number];
+
+/** Pesan untuk admin: galat kontrak apa adanya, galat tak terduga dicatat dan diganti pesan umum. */
+function pesanGalat(galat: unknown): string {
+  if (galat instanceof HttpsError) return potongTeks(galat.message);
+  const kode = typeof galat === "object" && galat !== null ? (galat as { code?: unknown }).code : undefined;
+  catatGalat("kelolaPendaftar.putuskan: galat tak terduga", {
+    kode: typeof kode === "string" || typeof kode === "number" ? kode : null,
+    pesan: galat instanceof Error ? galat.message : String(galat),
+  });
+  return "Terjadi kesalahan. Coba lagi.";
+}
+
+/**
+ * Satu transaksi untuk satu uid. Semua bacaan dulu, baru tulisan (syarat transaksi Firestore). Mengembalikan
+ * peringatan lunak (atau undefined). Program dibaca SEKALI di luar transaksi (`program`); dokumen program hanya dibaca
+ * di dalam transaksi saat kuota harus diperiksa (keluar dari `ditolak`; jalur itu berjalan satu per satu, lihat
+ * `keluarDariDitolak`), supaya keputusan massal tidak saling mengunci lewat dokumen program: penghitung ditulis dengan
+ * `increment` tanpa dibaca.
+ */
+async function proses(
+  tx: Transaction,
+  db: Firestore,
+  adminUid: string,
+  programId: string,
+  program: DocumentData,
+  k: KeputusanPendaftar,
+): Promise<string | undefined> {
+  const bimbel = program.jenis === "bimbel";
+  const refPend = refPendaftar(db, programId, k.uid);
+  const refAng = refKeanggotaan(db, k.uid);
+  const refProg = refProgram(db, programId);
+
+  // --- bacaan ---
+  let snapPend: DocumentSnapshot;
+  let snapAng: DocumentSnapshot | null = null;
+  if (bimbel) [snapPend, snapAng] = await tx.getAll(refPend, refAng);
+  else snapPend = await tx.get(refPend);
+  if (!snapPend.exists) throw new HttpsError("not-found", "Pendaftar tidak ditemukan.");
+
+  const pend = snapPend.data() ?? {};
+  const peran = bimbel ? peranDari(pend) : "peserta";
+  const statusLama = statusDari(pend);
+  const hasilRencana = rencanaPutusan({
+    jenis: bimbel ? "bimbel" : "seminar",
+    peran,
+    statusLama,
+    kelasLama: kelasDari(pend),
+    statusBaru: k.status,
+    kelasMasukan: k.kelas,
+    kelasProgram: kelasProgram(program),
+  });
+  if ("galat" in hasilRencana) throw new HttpsError("invalid-argument", hasilRencana.galat);
+  const rencana = hasilRencana.rencana;
+
+  const lama = snapAng !== null && snapAng.exists ? (snapAng.data() ?? {}) : null;
+  const idProgramLama = typeof lama?.programId === "string" ? lama.programId : null;
+  const bacaProgramLama = rencana.perluKunci && idProgramLama !== null && idProgramLama !== programId && idDokumenAman(idProgramLama);
+  const nama = namaLengkap(pend, typeof lama?.nama === "string" && lama.nama !== "" ? lama.nama : "Tanpa nama");
+
+  const [snapProgramKini, snapProgramLama, snapSlot, rencanaSkor, snapAbsen] = await Promise.all([
+    rencana.periksaKuota ? tx.get(refProg) : null,
+    bacaProgramLama ? tx.get(refProgram(db, idProgramLama)) : null,
+    rencana.keluarkanDariSlot ? tx.get(koleksiSlot(db, programId)) : null,
+    rencana.bangunSkor ? siapkanSkor(tx, db, programId, k.uid, { program, anggota: { nama, kelas: rencana.kelasAkhir } }) : null,
+    rencana.cekAbsen ? tx.get(refProg.collection(KOLEKSI.absen).where("uid", "==", k.uid).limit(1)) : null,
+  ]);
+
+  // --- keputusan (kuota dulu, lalu kunci: urutan yang sama dengan daftarProgram) ---
+  const konfig = konfigPeran(program as ProgramPeran, peran);
+  if (rencana.periksaKuota) {
+    if (snapProgramKini === null || !snapProgramKini.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
+    const kini = snapProgramKini.data() ?? {};
+    const { kuota } = konfigPeran(kini as ProgramPeran, peran);
+    if (kuota !== null && kuota > 0 && angkaAman(kini[konfig.penghitung]) >= kuota) {
+      throw new HttpsError("resource-exhausted", "Kuota penuh; naikkan kuota dulu.");
+    }
+  }
+
+  let aksiKunci: Putusan | null = null;
+  if (rencana.perluKunci) {
+    const keanggotaanLama: KeanggotaanLama | null =
+      lama === null
+        ? null
+        : {
+            programId: idProgramLama ?? "",
+            program: snapProgramLama !== null && snapProgramLama.exists ? (snapProgramLama.data() as ProgramPeran) : null,
+          };
+    const putusan = putusanKunci({ programBaru: programId, lama: keanggotaanLama, sekarangMs: Date.now() });
+    if (putusan.aksi === "tolak") throw new HttpsError("failed-precondition", "Orang ini sudah terdaftar di program lain.");
+    aksiKunci = putusan.aksi;
+  }
+
+  // --- tulisan ---
+  const ubahPendaftar: DocumentData = { status: k.status, diperbarui: FieldValue.serverTimestamp() };
+  if (bimbel) ubahPendaftar.kelas = rencana.kelasAkhir;
+  if (k.status === "menunggu") {
+    ubahPendaftar.diputuskanOleh = null;
+    ubahPendaftar.diputuskanPada = null;
+  } else if (statusLama !== k.status || pend.diputuskanPada === undefined || pend.diputuskanPada === null) {
+    ubahPendaftar.diputuskanOleh = adminUid;
+    ubahPendaftar.diputuskanPada = FieldValue.serverTimestamp();
+  }
+  tx.update(refPend, ubahPendaftar);
+
+  if (rencana.deltaPenghitung !== 0) {
+    tx.update(refProg, { [konfig.penghitung]: FieldValue.increment(rencana.deltaPenghitung) });
+  }
+
+  if (rencana.hapusKeanggotaan) {
+    // Hanya keanggotaan milik program ini (invarian 3).
+    if (lama !== null && idProgramLama === programId) tx.delete(refAng);
+  } else if (aksiKunci === "sama") {
+    tx.update(refAng, {
+      peran,
+      status: k.status,
+      kelas: rencana.kelasAkhir,
+      nama,
+      // Staf yang kembali ke `menunggu` sudah keluar dari semua slot, jadi tanpa mapel.
+      ...(peran !== "peserta" && k.status === "menunggu" ? { mapel: [] } : {}),
+      diperbarui: FieldValue.serverTimestamp(),
+    });
+  } else if (aksiKunci === "buat" || aksiKunci === "timpa") {
+    const dokumen = {
+      uid: k.uid,
+      programId,
+      peran,
+      status: k.status,
+      kelas: rencana.kelasAkhir,
+      mapel: [] as string[],
+      nama,
+      dibuat: FieldValue.serverTimestamp(),
+      diperbarui: FieldValue.serverTimestamp(),
+    };
+    if (aksiKunci === "buat") tx.create(refAng, dokumen);
+    else tx.set(refAng, dokumen);
+  }
+
+  const keluar: string[] = [];
+  if (snapSlot !== null) {
+    for (const d of snapSlot.docs) {
+      const data = d.data();
+      if (!adaDiSlot(data, k.uid)) continue;
+      tx.update(d.ref, { ...keluarkanDariSlot(data, k.uid), diperbarui: FieldValue.serverTimestamp() });
+      keluar.push(d.id);
+    }
+  }
+
+  if (rencana.hapusSkor) tx.delete(refProg.collection(KOLEKSI.skor).doc(k.uid));
+  if (rencanaSkor !== null) {
+    const hasil = terapkanSkor(tx, rencanaSkor);
+    // Skor data contoh (`uji: true`) tidak dibangun ulang, tetapi kelasnya tetap mengikuti keanggotaan.
+    if (hasil.alasan === "skorUji" && rencanaSkor.skorLama !== null && rencanaSkor.skorLama.kelas !== rencana.kelasAkhir) {
+      tx.update(rencanaSkor.ref, { kelas: rencana.kelasAkhir, diperbarui: FieldValue.serverTimestamp() });
+    }
+  }
+
+  if (keluar.length > 0) return potongTeks(`Dikeluarkan dari slot ${keluar.join(", ")}.`);
+  if (snapAbsen !== null && !snapAbsen.empty) return "Orang ini punya absen.";
+  return undefined;
+}
+
+async function putuskanSatu(
+  db: Firestore,
+  adminUid: string,
+  programId: string,
+  program: DocumentData,
+  k: KeputusanPendaftar,
+): Promise<HasilUid> {
+  try {
+    const peringatan = await bungkusTransaksi(() =>
+      db.runTransaction((tx) => proses(tx, db, adminUid, programId, program, k), { maxAttempts: MAKS_PERCOBAAN }),
+    );
+    return peringatan === undefined ? { uid: k.uid, ok: true } : { uid: k.uid, ok: true, peringatan };
+  } catch (galat) {
+    return { uid: k.uid, ok: false, galat: pesanGalat(galat) };
+  }
+}
+
+/**
+ * Penjadwalan saja: uid mana yang saat ini `ditolak` dan akan dikeluarkan dari sana. Transaksi mereka membaca dokumen
+ * program (kuota) lalu menaikkan penghitungnya; belasan transaksi seperti itu serentak saling membatalkan (baca lalu
+ * tulis pada dokumen yang sama) dan sebagian kehabisan percobaan. Karena itu mereka dijalankan satu per satu, SESUDAH
+ * keputusan lain, sehingga penolakan dalam permintaan yang sama membebaskan kuota lebih dulu dan yang masuk lebih dulu
+ * di daftar mendapat kuota lebih dulu. Pembacaan ini bukan syarat kebenaran: transaksi tiap uid membaca ulang statusnya.
+ */
+async function keluarDariDitolak(db: Firestore, programId: string, keputusan: readonly KeputusanPendaftar[]): Promise<boolean[]> {
+  const snap = await db.getAll(...keputusan.map((k) => refPendaftar(db, programId, k.uid)));
+  return keputusan.map((k, i) => k.status !== "ditolak" && snap[i].exists && statusDari(snap[i].data()) === "ditolak");
+}
+
+/**
+ * `putuskan` (admin): terima, tolak, atau kembalikan ke menunggu, satu transaksi per uid (maksimal 10 serentak).
+ * Kegagalan satu uid tidak membatalkan yang lain. Keadaan akhir mutlak, jadi mengulang permintaan aman
+ * (kontrak bagian 8.5).
+ */
+export async function putuskan(req: CallableRequest): Promise<unknown> {
+  const uid = wajibMasuk(req);
+  await wajibAdmin(uid);
+  const data: unknown = req.data;
+  // Duplikat ditolak dengan pesan kontrak sebelum pemeriksaan bentuk (yang juga menolaknya, dengan awalan jalur).
+  bebasDuplikatBila(typeof data === "object" && data !== null ? (data as { keputusan?: unknown }).keputusan : undefined, "uid");
+  const galat = periksaMasukan(CALLABLE.kelolaPendaftar, data);
+  if (galat.length > 0) throw new HttpsError("invalid-argument", galat[0]);
+  const masukan = data as MasukanPendaftarPutuskan;
+
+  const db = getFirestore();
+  const { data: program } = await muatProgram(db, masukan.programId);
+  wajibBisaDiubah(program);
+
+  // Dua jalur: yang biasa berjalan serentak (maksimal 10); yang keluar dari `ditolak` satu per satu sesudahnya.
+  const { keputusan } = masukan;
+  const lewatKuota = await keluarDariDitolak(db, masukan.programId, keputusan);
+  const hasil = new Array<HasilKerja<HasilUid>>(keputusan.length);
+  const kerjakan = async (indeks: number[], batas: number): Promise<void> => {
+    const selesai = await jalankanBerbatas(indeks, batas, (i) => putuskanSatu(db, uid, masukan.programId, program, keputusan[i]));
+    indeks.forEach((nomor, j) => {
+      hasil[nomor] = selesai[j];
+    });
+  };
+  const semua = keputusan.map((_, i) => i);
+  await kerjakan(semua.filter((i) => !lewatKuota[i]), KONKURENSI);
+  await kerjakan(semua.filter((i) => lewatKuota[i]), 1);
+
+  const keluaran: KeluaranPendaftarPutuskan = {
+    hasil: hasil.map((h, i): HasilUid => (h.ok ? h.nilai : { uid: keputusan[i].uid, ok: false, galat: pesanGalat(h.galat) })),
+  };
+  return keluaran;
 }
