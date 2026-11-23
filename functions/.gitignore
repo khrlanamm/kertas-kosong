@@ -1,3 +1,6 @@
 lib/
 node_modules/
 *.local
+
+# Berkas param emulator proyek demo ikut dilacak (tanpa rahasia)
+!.env.demo-kertas-kosong

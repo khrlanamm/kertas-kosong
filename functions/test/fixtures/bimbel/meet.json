@@ -1,0 +1,101 @@
+{
+  "dokumen": "meet",
+  "sah": [
+    {
+      "nama": "Google Meet",
+      "id": "A_pu_1",
+      "data": {
+        "tautan": "https://meet.google.com/abc-defg-hij",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1"
+      }
+    },
+    {
+      "nama": "Zoom subdomain",
+      "id": "A_pu_1",
+      "data": {
+        "tautan": "https://us02web.zoom.us/j/1234567890?pwd=abc",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1"
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "tautan kosong",
+      "id": "A_pu_1",
+      "galat": "tautan",
+      "data": {
+        "tautan": "",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1"
+      }
+    },
+    {
+      "nama": "host mirip",
+      "id": "A_pu_1",
+      "galat": "tautan",
+      "data": {
+        "tautan": "https://meet.google.com.evil.com/abc",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1"
+      }
+    },
+    {
+      "nama": "kredensial",
+      "id": "A_pu_1",
+      "galat": "tautan",
+      "data": {
+        "tautan": "https://meet.google.com@evil.com/abc",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1"
+      }
+    },
+    {
+      "nama": "host rekaman bukan Meet",
+      "id": "A_pu_1",
+      "galat": "tautan",
+      "data": {
+        "tautan": "https://youtu.be/abc",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1"
+      }
+    },
+    {
+      "nama": "diperbaruiOleh hilang",
+      "id": "A_pu_1",
+      "galat": "diperbaruiOleh",
+      "data": {
+        "tautan": "https://meet.google.com/abc-defg-hij",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kolom tidak dikenal",
+      "id": "A_pu_1",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "tautan": "https://meet.google.com/abc-defg-hij",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1",
+        "kataSandi": "rahasia"
+      }
+    }
+  ]
+}

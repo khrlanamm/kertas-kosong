@@ -1,0 +1,293 @@
+// Tes rules Firebase Storage program bimbel: foto, materi, bank, soal.
+// Diturunkan HANYA dari kontrak docs/program-bimbel.md versi 1.1 (bagian 4.15, 6, 7, 13), bukan dari storage.rules.
+// Memakai emulator Storage dan Firestore: rules materi dan bank membaca dokumen Firestore lewat firestore.get,
+// jadi data seed Firestore yang sama dengan tes matriks dipakai di sini.
+import { after, before, beforeEach, test } from "node:test";
+import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
+import { deleteObject, getBytes, listAll, ref, uploadBytes } from "firebase/storage";
+import { AKTOR, buatLingkungan, ID, LABEL, semai, storageAktor, tentorSlot } from "./bantu-bimbel.mjs";
+
+let env;
+let kotor = false;
+
+const MIB = 1024 * 1024;
+const isi = (ukuran) => new Uint8Array(ukuran).fill(7);
+
+/** Unggah dengan rules menyala (sebagai `st`). */
+const unggah = (st, jalur, { tipe, pemilik, ukuran = 1024 } = {}) =>
+  uploadBytes(ref(st, jalur), isi(ukuran), {
+    ...(tipe ? { contentType: tipe } : {}),
+    ...(pemilik ? { customMetadata: { pemilik } } : {}),
+  });
+
+async function semaiStorage() {
+  await env.clearStorage();
+  await env.withSecurityRulesDisabled(async (konteks) => {
+    const st = konteks.storage();
+    await Promise.all([
+      unggah(st, `foto/${ID.utama}/pesertaA/formal`, { tipe: "image/jpeg" }),
+      unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_1.pdf`, { tipe: "application/pdf", pemilik: "tentorApu" }),
+      unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_2.pdf`, { tipe: "application/pdf", pemilik: "tentorBpu" }),
+      unggah(st, `bank/tentorApu/g1.png`, { tipe: "image/png" }),
+      unggah(st, `soal/u1/s1.png`, { tipe: "image/png" }),
+    ]);
+  });
+}
+
+before(async () => {
+  env = await buatLingkungan({ storage: true });
+  await semai(env); // dokumen Firestore untuk firestore.get di rules Storage
+  await semaiStorage();
+});
+beforeEach(async () => {
+  if (kotor) {
+    await semaiStorage();
+    kotor = false;
+  }
+});
+after(async () => env?.cleanup());
+
+const SEMUA = Object.keys(AKTOR);
+const SAH = SEMUA.filter((a) => a !== "tamu" && a !== "sandiBelum");
+const u = (a) => AKTOR[a].uid;
+const uidIsi = (a) => u(a) ?? "tamu";
+const admin = (a) => a === "admin";
+
+let cacah = 100;
+const baru = () => ++cacah; // nomor berkas unik agar penulisan sukses tidak saling menimpa
+
+function kasus(grup, aktor, op, harap, jalankan, { sasaran = "", tulis = false, alasan = "kontrak tidak menegaskan sel ini" } = {}) {
+  const nama = `matriks: storage ${grup} | ${LABEL[aktor]} | ${op}${sasaran ? ` [${sasaran}]` : ""} | ${harap === null ? "tidak ditegaskan" : harap ? "boleh" : "ditolak"}`;
+  if (harap === null) {
+    test(nama, { skip: alasan }, () => {});
+    return;
+  }
+  test(nama, async () => {
+    const st = storageAktor(env, aktor);
+    try {
+      if (harap) await assertSucceeds(jalankan(st, aktor));
+      else await assertFails(jalankan(st, aktor));
+    } catch (galat) {
+      if (tulis) kotor = true;
+      throw galat;
+    }
+    if (tulis && harap) kotor = true;
+  });
+}
+
+/** `aktor`: kunci di AKTOR, atau {label, st: (env) => Storage} untuk keadaan khusus. */
+function serangan(nama, aktor, harap, jalankan, { tulis = true } = {}) {
+  const label = typeof aktor === "string" ? LABEL[aktor] : aktor.label;
+  test(`redteam: storage ${nama} | ${label} | ${harap ? "boleh" : "ditolak"}`, async () => {
+    const st = typeof aktor === "string" ? storageAktor(env, aktor) : aktor.st(env);
+    try {
+      if (harap) await assertSucceeds(jalankan(st, aktor));
+      else await assertFails(jalankan(st, aktor));
+    } catch (galat) {
+      if (tulis) kotor = true;
+      throw galat;
+    }
+    if (tulis && harap) kotor = true;
+  });
+}
+
+const FOTO = `foto/${ID.utama}/pesertaA/formal`;
+const MATERI_1 = `materi/${ID.utama}/A_pu_1/A_pu_1_1.pdf`; // pemilik tentorApu
+const MATERI_2 = `materi/${ID.utama}/A_pu_1/A_pu_1_2.pdf`; // pemilik tentorBpu (bukan tentor slot A_pu)
+const PDF = "application/pdf";
+
+// ---------------------------------------------------------------------------------------------
+// foto/**: ditolak untuk semua aktor, termasuk pemilik dan admin
+
+for (const a of SEMUA) {
+  kasus("foto", a, "get", false, (st) => getBytes(ref(st, FOTO)), { sasaran: "foto formal pesertaA" });
+  kasus("foto", a, "list", false, (st) => listAll(ref(st, `foto/${ID.utama}/pesertaA`)));
+  kasus("foto", a, "list", false, (st) => listAll(ref(st, `foto/${ID.utama}`)), { sasaran: "folder program" });
+  kasus("foto", a, "create", false, (st) => unggah(st, `foto/${ID.utama}/${uidIsi(a)}/formal`, { tipe: "image/jpeg" }), { tulis: true, sasaran: "foto sendiri" });
+  kasus("foto", a, "update", false, (st) => unggah(st, FOTO, { tipe: "image/jpeg" }), { tulis: true, sasaran: "menimpa foto pesertaA" });
+  kasus("foto", a, "delete", false, (st) => deleteObject(ref(st, FOTO)), { tulis: true });
+}
+for (const a of ["peserta", "admin"]) {
+  serangan("foto: pemilik/admin tidak bisa menulis dengan metadata pemilik", a, false, (st) => unggah(st, `foto/${ID.utama}/${uidIsi(a)}/formal`, { tipe: "image/png", pemilik: uidIsi(a) }));
+  serangan("foto: path berlapis tidak bisa ditulis", a, false, (st) => unggah(st, `foto/${ID.utama}/${uidIsi(a)}/formal/x.png`, { tipe: "image/png" }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// materi/{pid}/{pertemuanId}/{berkas}
+
+for (const a of SEMUA) {
+  kasus("materi", a, "get", SAH.includes(a), (st) => getBytes(ref(st, MATERI_1)), { sasaran: "A_pu_1_1.pdf" });
+  kasus("materi", a, "create", admin(a) || tentorSlot(u(a), "A_pu_1"), (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: uidIsi(a) }), {
+    tulis: true,
+    sasaran: "folder A_pu_1 (slot tentor)",
+  });
+  kasus("materi", a, "create", admin(a) || tentorSlot(u(a), "A_pk_1"), (st) => unggah(st, `materi/${ID.utama}/A_pk_1/A_pk_1_${baru()}.pdf`, { tipe: PDF, pemilik: uidIsi(a) }), {
+    tulis: true,
+    sasaran: "folder A_pk_1 (slot tanpa tentor)",
+  });
+  kasus("materi", a, "create", admin(a) || tentorSlot(u(a), "B_pu_1"), (st) => unggah(st, `materi/${ID.utama}/B_pu_1/B_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: uidIsi(a) }), {
+    tulis: true,
+    sasaran: "folder B_pu_1 (slot tentor lain)",
+  });
+  kasus("materi", a, "create", admin(a) || tentorSlot(u(a), "A_pu_1"), (st) => unggah(st, `materi/${ID.lain}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: uidIsi(a) }), {
+    tulis: true,
+    sasaran: "folder program lain (slot di sana tanpa tentor)",
+  });
+  kasus("materi", a, "update", admin(a) || tentorSlot(u(a), "A_pu_1"), (st) => unggah(st, MATERI_1, { tipe: PDF, pemilik: uidIsi(a) }), { tulis: true, sasaran: "menimpa A_pu_1_1.pdf" });
+  kasus("materi", a, "delete", admin(a) || a === "tentor", (st) => deleteObject(ref(st, MATERI_1)), { tulis: true, sasaran: "milik tentorApu" });
+  kasus("materi", a, "delete", admin(a) || a === "tentorLain", (st) => deleteObject(ref(st, MATERI_2)), { tulis: true, sasaran: "milik tentorBpu" });
+}
+// Cadangan: kontrak bagian 4.15 menyebut "tentor slot itu atau admin" tanpa membahas program selesai. Dilewati.
+test("matriks: storage materi | tentor slot ini | create [program selesai] | tidak ditegaskan", { skip: "kontrak 4.15 tidak menyebut pembekuan program selesai untuk Storage" }, () => {});
+
+// Jenis konten
+{
+  const T = "tentor";
+  const diizinkan = [
+    ["application/pdf", "pdf"],
+    ["image/jpeg", "jpg"],
+    ["image/png", "png"],
+    ["image/webp", "webp"],
+    ["text/plain", "txt"],
+    ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"],
+    ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "pptx"],
+    ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"],
+  ];
+  const ditolak = [
+    ["text/html", "html"],
+    ["image/svg+xml", "svg"],
+    ["application/javascript", "js"],
+    ["text/javascript", "js"],
+    ["application/x-sh", "sh"],
+    ["application/octet-stream", "bin"],
+    ["application/zip", "zip"],
+    ["application/xhtml+xml", "xhtml"],
+    ["text/xml", "xml"],
+  ];
+  for (const [tipe, ekstensi] of diizinkan) {
+    serangan(`materi: contentType ${tipe} diizinkan`, T, true, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.${ekstensi}`, { tipe, pemilik: "tentorApu" }));
+  }
+  for (const [tipe, ekstensi] of ditolak) {
+    serangan(`materi: contentType ${tipe} ditolak`, T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.${ekstensi}`, { tipe, pemilik: "tentorApu" }));
+  }
+  serangan("materi: contentType HTML disamarkan dengan ekstensi pdf ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: "text/html", pemilik: "tentorApu" }));
+  serangan("materi: contentType SVG disamarkan dengan ekstensi png ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.png`, { tipe: "image/svg+xml", pemilik: "tentorApu" }));
+  serangan("materi: contentType HTML dengan parameter charset ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.html`, { tipe: "text/html; charset=utf-8", pemilik: "tentorApu" }));
+  serangan("materi: contentType HTML huruf besar ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.html`, { tipe: "TEXT/HTML", pemilik: "tentorApu" }));
+  serangan("materi: admin pun tidak bisa mengunggah HTML", "admin", false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.html`, { tipe: "text/html", pemilik: "admin1" }));
+  serangan("materi: admin pun tidak bisa mengunggah SVG", "admin", false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.svg`, { tipe: "image/svg+xml", pemilik: "admin1" }));
+  serangan("materi: admin pun tidak bisa mengunggah javascript", "admin", false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.js`, { tipe: "application/javascript", pemilik: "admin1" }));
+  serangan("materi: tanpa contentType ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.bin`, { pemilik: "tentorApu" }));
+
+  // Ukuran
+  serangan("materi: berkas 1 MiB diterima", T, true, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu", ukuran: MIB }));
+  serangan("materi: berkas 19 MiB diterima (di bawah 20 MB)", T, true, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu", ukuran: 19 * MIB }));
+  serangan("materi: berkas 21 MiB ditolak (lebih dari 20 MB)", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu", ukuran: 21 * MIB }));
+  serangan("materi: berkas 21 MiB ditolak untuk admin juga", "admin", false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "admin1", ukuran: 21 * MIB }));
+
+  // Metadata pemilik
+  serangan("materi: tanpa metadata pemilik ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF }));
+  serangan("materi: metadata pemilik orang lain ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorBpu" }));
+  serangan("materi: metadata pemilik kosong ditolak", T, false, (st) => uploadBytes(ref(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`), isi(10), { contentType: PDF, customMetadata: { pemilik: "" } }));
+  serangan("materi: metadata pemilik wajib untuk admin juga", "admin", false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF }));
+  serangan("materi: metadata pemilik == uid untuk admin diterima", "admin", true, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "admin1" }));
+
+  // Nama berkas harus berawalan pertemuanId
+  serangan("materi: nama berkas tanpa awalan pertemuanId ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/foto.pdf`, { tipe: PDF, pemilik: "tentorApu" }));
+  serangan("materi: nama berkas berawalan pertemuan lain ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_2_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu" }));
+  serangan("materi: nama berkas berawalan slot lain ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/B_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu" }));
+  serangan("materi: nama berkas sama dengan folder tanpa nomor ditolak untuk admin juga", "admin", false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/lampiran.pdf`, { tipe: PDF, pemilik: "admin1" }));
+  serangan("materi: path berlapis ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/sub/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu" }));
+  serangan("materi: path traversal ke folder foto ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/../../../foto/${ID.utama}/pesertaA/formal`, { tipe: PDF, pemilik: "tentorApu" }));
+  serangan("materi: path traversal ke slot lain ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/../B_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu" }));
+  serangan("materi: berkas di akar materi/{pid} ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu" }));
+  serangan("materi: tentor tidak bisa menghapus berkas materi tentor lain", T, false, (st) => deleteObject(ref(st, MATERI_2)));
+  serangan("materi: tentor slot lain tidak bisa menimpa berkas pertemuan ini", "tentorLain", false, (st) => unggah(st, MATERI_1, { tipe: PDF, pemilik: "tentorBpu" }));
+  serangan("materi: peserta tidak bisa menimpa berkas", "peserta", false, (st) => unggah(st, MATERI_1, { tipe: PDF, pemilik: "pesertaA" }));
+  serangan("materi: akun sandi belum verifikasi tidak membaca", "sandiBelum", false, (st) => getBytes(ref(st, MATERI_1)), { tulis: false });
+  const tentorSandi = { label: "tentor slot dengan email belum terverifikasi", st: (e) => e.authenticatedContext("tentorApu", { email: "tentorApu@contoh.id", email_verified: false }).storage() };
+  serangan("materi: akun sandi belum verifikasi (tentor slot) tidak menulis", tentorSandi, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu" }));
+  serangan("materi: akun sandi belum verifikasi (tentor slot) tidak membaca", tentorSandi, false, (st) => getBytes(ref(st, MATERI_1)), { tulis: false });
+  serangan("materi: tamu tidak membaca", "tamu", false, (st) => getBytes(ref(st, MATERI_1)), { tulis: false });
+  serangan("materi: peserta program lain tetap membaca (akun portal sah)", "pesertaLain", true, (st) => getBytes(ref(st, MATERI_1)), { tulis: false });
+  serangan("materi: pendaftar menunggu membaca (akun portal sah)", "menunggu", true, (st) => getBytes(ref(st, MATERI_1)), { tulis: false });
+}
+
+// ---------------------------------------------------------------------------------------------
+// bank/{uid}/{berkas}: penulis (tentor) <= 2 MiB jpeg/png/webp; baca pemilik dan admin
+
+for (const a of SEMUA) {
+  const tentorPenulis = a === "tentor" || a === "tentorLain";
+  kasus("bank", a, "create", admin(a) ? null : tentorPenulis, (st) => unggah(st, `bank/${uidIsi(a)}/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder sendiri", alasan: "kontrak hanya menyebut penulis (tentor) untuk tulis bank" });
+  kasus("bank", a, "create", admin(a) ? null : a === "tentor", (st) => unggah(st, `bank/tentorApu/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder tentorApu", alasan: "kontrak hanya menyebut penulis (tentor) untuk tulis bank" });
+  kasus("bank", a, "get", admin(a) || a === "tentor", (st) => getBytes(ref(st, "bank/tentorApu/g1.png")), { sasaran: "milik tentorApu" });
+  // Hapus = hak tulis folder: hanya pemilik folder. Admin tidak ditegaskan kontrak (4.15 hanya menyebut penulis).
+  kasus("bank", a, "delete", admin(a) ? null : a === "tentor", (st) => deleteObject(ref(st, "bank/tentorApu/g1.png")), { tulis: true, sasaran: "milik tentorApu", alasan: "kontrak hanya menyebut penulis (tentor) untuk tulis bank" });
+}
+{
+  const T = "tentor";
+  for (const [tipe, ekstensi] of [["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"]]) {
+    serangan(`bank: ${tipe} diizinkan`, T, true, (st) => unggah(st, `bank/tentorApu/g${baru()}.${ekstensi}`, { tipe }));
+  }
+  for (const [tipe, ekstensi] of [["image/svg+xml", "svg"], ["image/gif", "gif"], ["text/html", "html"], ["application/pdf", "pdf"], ["application/javascript", "js"]]) {
+    serangan(`bank: ${tipe} ditolak`, T, false, (st) => unggah(st, `bank/tentorApu/g${baru()}.${ekstensi}`, { tipe }));
+  }
+  serangan("bank: 1 MiB diterima", T, true, (st) => unggah(st, `bank/tentorApu/g${baru()}.png`, { tipe: "image/png", ukuran: MIB }));
+  serangan("bank: 2 MiB + 1 byte ditolak", T, false, (st) => unggah(st, `bank/tentorApu/g${baru()}.png`, { tipe: "image/png", ukuran: 2 * MIB + 1 }));
+  serangan("bank: 3 MiB ditolak", T, false, (st) => unggah(st, `bank/tentorApu/g${baru()}.png`, { tipe: "image/png", ukuran: 3 * MIB }));
+  serangan("bank: tanpa contentType ditolak", T, false, (st) => unggah(st, `bank/tentorApu/g${baru()}.png`));
+  serangan("bank: tentor menulis ke folder tentor lain ditolak", T, false, (st) => unggah(st, `bank/tentorBpu/g${baru()}.png`, { tipe: "image/png" }));
+  serangan("bank: path berlapis ditolak", T, false, (st) => unggah(st, `bank/tentorApu/sub/g${baru()}.png`, { tipe: "image/png" }));
+  serangan("bank: path traversal ke folder tentor lain ditolak", T, false, (st) => unggah(st, `bank/tentorApu/../tentorBpu/g${baru()}.png`, { tipe: "image/png" }));
+  serangan("bank: tentor lain tidak membaca gambar tentor ini", "tentorLain", false, (st) => getBytes(ref(st, "bank/tentorApu/g1.png")), { tulis: false });
+  serangan("bank: peserta tidak membaca", "peserta", false, (st) => getBytes(ref(st, "bank/tentorApu/g1.png")), { tulis: false });
+  serangan("bank: list folder tentor oleh tentor lain ditolak", "tentorLain", false, (st) => listAll(ref(st, "bank/tentorApu")), { tulis: false });
+  serangan("bank: list folder tentor oleh peserta ditolak", "peserta", false, (st) => listAll(ref(st, "bank/tentorApu")), { tulis: false });
+  const tentorMenunggu = { label: "tentor yang keanggotaannya masih menunggu", st: (e) => e.authenticatedContext("tentorMenunggu", { email: "tentorMenunggu@contoh.id", email_verified: true }).storage() };
+  serangan("bank: tentor yang keanggotaannya menunggu tidak bisa menulis", tentorMenunggu, false, (st) => unggah(st, `bank/tentorMenunggu/g${baru()}.png`, { tipe: "image/png" }));
+  const tentorSandiBank = { label: "tentor dengan email belum terverifikasi", st: (e) => e.authenticatedContext("tentorApu", { email: "tentorApu@contoh.id", email_verified: false }).storage() };
+  serangan("bank: email belum terverifikasi tidak bisa menulis walau tentor", tentorSandiBank, false, (st) => unggah(st, `bank/tentorApu/g${baru()}.png`, { tipe: "image/png" }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// soal/{ujianId}/{berkas}: admin tulis <= 2 MiB jpeg/png/webp; get akun login; list hanya admin
+
+for (const a of SEMUA) {
+  kasus("soal", a, "get", a === "tamu" ? false : a === "sandiBelum" ? null : true, (st) => getBytes(ref(st, "soal/u1/s1.png")), { alasan: "kontrak menyebut 'akun login'; apakah sandi belum verifikasi termasuk tidak tegas" });
+  kasus("soal", a, "list", admin(a), (st) => listAll(ref(st, "soal/u1")));
+  kasus("soal", a, "create", admin(a), (st) => unggah(st, `soal/u1/g${baru()}.png`, { tipe: "image/png" }), { tulis: true });
+  kasus("soal", a, "update", admin(a), (st) => unggah(st, "soal/u1/s1.png", { tipe: "image/png" }), { tulis: true, sasaran: "menimpa gambar soal" });
+}
+{
+  const A = "admin";
+  for (const [tipe, ekstensi] of [["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"]]) {
+    serangan(`soal: ${tipe} diizinkan`, A, true, (st) => unggah(st, `soal/u1/g${baru()}.${ekstensi}`, { tipe }));
+  }
+  for (const [tipe, ekstensi] of [["image/svg+xml", "svg"], ["image/gif", "gif"], ["text/html", "html"], ["application/pdf", "pdf"], ["application/javascript", "js"]]) {
+    serangan(`soal: ${tipe} ditolak`, A, false, (st) => unggah(st, `soal/u1/g${baru()}.${ekstensi}`, { tipe }));
+  }
+  serangan("soal: SVG disamarkan dengan ekstensi png ditolak", A, false, (st) => unggah(st, `soal/u1/g${baru()}.png`, { tipe: "image/svg+xml" }));
+  serangan("soal: 1 MiB diterima", A, true, (st) => unggah(st, `soal/u1/g${baru()}.png`, { tipe: "image/png", ukuran: MIB }));
+  serangan("soal: tepat 2 MiB ditolak (harus < 2 * 1024 * 1024)", A, false, (st) => unggah(st, `soal/u1/g${baru()}.png`, { tipe: "image/png", ukuran: 2 * MIB }));
+  serangan("soal: 2 MiB - 1 byte diterima", A, true, (st) => unggah(st, `soal/u1/g${baru()}.png`, { tipe: "image/png", ukuran: 2 * MIB - 1 }));
+  serangan("soal: tanpa contentType ditolak", A, false, (st) => unggah(st, `soal/u1/g${baru()}.png`));
+  serangan("soal: tentor tidak bisa menulis", "tentor", false, (st) => unggah(st, `soal/u1/g${baru()}.png`, { tipe: "image/png" }));
+  serangan("soal: peserta tidak bisa menulis", "peserta", false, (st) => unggah(st, `soal/u1/g${baru()}.png`, { tipe: "image/png" }));
+  serangan("soal: tentor tidak bisa list", "tentor", false, (st) => listAll(ref(st, "soal/u1")), { tulis: false });
+  serangan("soal: peserta tidak bisa list seluruh folder soal", "peserta", false, (st) => listAll(ref(st, "soal")), { tulis: false });
+  serangan("soal: peserta membaca gambar soal (akun login)", "peserta", true, (st) => getBytes(ref(st, "soal/u1/s1.png")), { tulis: false });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Jalur tak dikenal: ditolak untuk semua (termasuk admin)
+
+for (const a of ["peserta", "tentor", "admin"]) {
+  serangan("jalur tak dikenal ditolak (tulis)", a, false, (st) => unggah(st, `lain/${uidIsi(a)}/x.png`, { tipe: "image/png" }));
+  serangan("jalur tak dikenal ditolak (baca)", a, false, (st) => getBytes(ref(st, `lain/x.png`)), { tulis: false });
+  serangan("akar bucket tidak bisa di-list", a, false, (st) => listAll(ref(st, "")), { tulis: false });
+}
+
+// Fasilitator tidak mendapat hak unggah materi (hanya tentor slot atau admin).
+for (const a of ["fasilitator", "fasilitatorLain"]) {
+  serangan("materi: fasilitator tidak menulis ke folder pertemuan slotnya", a, false, (st) => unggah(st, `materi/${ID.utama}/A_pk_1/A_pk_1_${baru()}.pdf`, { tipe: PDF, pemilik: uidIsi(a) }));
+}

@@ -1,7 +1,20 @@
 rules_version = '2';
 
-// Gambar soal (grafik, tabel, ilustrasi) diunggah admin ke soal/{ujianId}/.
-// Peserta melihatnya lewat URL unduhan yang tertanam di teks soal.
+// Aturan Firebase Storage untuk Portal Bimbel (kontrak docs/program-bimbel.md, bagian 4.15).
+//
+// - soal/{ujianId}/: gambar soal (grafik, tabel, ilustrasi) diunggah admin. Peserta melihatnya lewat URL
+//   unduhan yang tertanam di teks soal.
+// - materi/{pid}/{pertemuanId}/: berkas materi tentor slot itu atau admin. Dibaca akun portal sah.
+// - bank/{uid}/: gambar soal bank milik tentor.
+// - foto/**: TIDAK ADA aturan, jadi ditolak untuk semua klien. Foto formal hanya ditulis dan dibaca
+//   server (Admin SDK) lewat Cloud Function daftarProgram dan ambilFoto.
+//
+// Batas rules Storage: paling banyak 2 pencarian firestore.get per permintaan (dikonfirmasi pengumuman
+// Firebase). admin() memakai 1, pencarian slot atau keanggotaan memakai 1.
+//
+// Yang tidak bisa dipaksa rules: tipe berkas sebenarnya (hanya contentType yang diklaim klien), dimensi
+// gambar, EXIF, jumlah berkas, kebenaran metadata `pemilik`, dan pencabutan URL bertoken yang sudah terbit.
+// Program yang sudah berakhir juga tidak diperiksa di sini (butuh pencarian ketiga).
 service firebase.storage {
   match /b/{bucket}/o {
     function admin() {
@@ -9,12 +22,60 @@ service firebase.storage {
         && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.peran == 'admin';
     }
 
+    // Akun portal sah: login dengan email terverifikasi. Tanpa pencarian dokumen.
+    function portalSah() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // Gambar soal: jpeg, png, atau webp di bawah 2 MiB (SVG dan lainnya ditolak).
+    function gambarSoal() {
+      return request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
     match /soal/{ujianId}/{namaBerkas} {
-      allow read: if request.auth != null;
-      allow create, update: if admin()
-        && request.resource.size < 2 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+      allow get: if request.auth != null;
+      allow list: if admin();
+      allow create, update: if gambarSoal() && admin();
       allow delete: if admin();
+    }
+
+    // Berkas materi. Id pertemuan {kelas}_{mapel}_{fase}; slot {kelas}_{mapel}. Tulis oleh admin atau tentor slot itu
+    // (admin 1 + slot 1 = tepat 2 pencarian). Hapus oleh admin atau pemilik berkas (metadata `pemilik`).
+    match /materi/{pid}/{pertemuanId}/{namaBerkas} {
+      function tentorSlotIni() {
+        return request.auth.uid in firestore.get(/databases/(default)/documents/program/$(pid)/slot/$(pertemuanId.split('_')[0] + '_' + pertemuanId.split('_')[1])).data.tentorUid;
+      }
+
+      // Hanya jenis berkas yang diizinkan (tanpa HTML, SVG, atau JavaScript), paling besar 20 MiB, nama berkas
+      // berawalan {pertemuanId}_, dan metadata `pemilik` sama dengan uid penulis.
+      function berkasMateriSah() {
+        return pertemuanId.matches('[A-Za-z0-9]{1,10}_[a-z0-9]{1,12}_[0-9]{1,2}')
+          && namaBerkas.matches(pertemuanId + '_[A-Za-z0-9._-]+')
+          && request.resource.size <= 20 * 1024 * 1024
+          && request.resource.contentType.matches('(application/pdf|image/jpeg|image/png|image/webp|text/plain|application/vnd\\.openxmlformats-officedocument\\.[a-z0-9.+-]+)')
+          && request.resource.metadata.pemilik == request.auth.uid;
+      }
+
+      allow get: if portalSah();
+      allow create: if berkasMateriSah() && ((portalSah() && tentorSlotIni()) || admin());
+      // Menimpa berkas: penulis hanya boleh menimpa berkasnya sendiri; admin bebas.
+      allow update: if berkasMateriSah()
+        && ((portalSah() && resource.metadata.pemilik == request.auth.uid && tentorSlotIni()) || admin());
+      allow delete: if (portalSah() && resource.metadata.pemilik == request.auth.uid) || admin();
+    }
+
+    // Gambar soal bank milik tentor. Tulis oleh tentor diterima (keanggotaan) ke folder sendiri; baca pemilik dan admin.
+    match /bank/{uid}/{namaBerkas} {
+      function tentorDiterima() {
+        let k = firestore.get(/databases/(default)/documents/keanggotaan/$(request.auth.uid)).data;
+        return k.peran == 'tentor' && k.status == 'diterima';
+      }
+
+      allow read: if request.auth != null && (request.auth.uid == uid || admin());
+      allow create, update: if request.auth != null && request.auth.uid == uid && gambarSoal()
+        && portalSah() && tentorDiterima();
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
     match /{allPaths=**} {

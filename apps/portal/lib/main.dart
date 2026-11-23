@@ -19,5 +19,6 @@ Future<void> main() async {
     return;
   }
   await Konfigurasi.siapkanFirebase();
-  runApp(const ProviderScope(child: PortalApp()));
+  // Tanpa percobaan ulang otomatis: Riverpod 3 mengulang provider yang gagal sampai 10 kali secara bawaan.
+  runApp(ProviderScope(retry: (jumlah, galat) => null, child: const PortalApp()));
 }

@@ -11,6 +11,8 @@ class Warna {
   static const benar = Color(0xFF15803D);
   static const salah = Color(0xFFB91C1C);
   static const ragu = Color(0xFFF59E0B);
+  /// Versi gelap dari [ragu] untuk teks di atas putih (kontras >= 4,5:1).
+  static const raguTeks = Color(0xFFB45309);
 }
 
 ThemeData buatTema() {

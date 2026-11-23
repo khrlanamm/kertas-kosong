@@ -1,0 +1,416 @@
+{
+  "dokumen": "absen",
+  "sah": [
+    {
+      "nama": "absen biasa",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0
+      }
+    },
+    {
+      "nama": "lintas kelas",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "B",
+        "kelasPertemuan": "A",
+        "lintasKelas": true,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0
+      }
+    },
+    {
+      "nama": "dengan bonus dan jejak bonus",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 5,
+        "bonusOlehUid": "uid-fasil-1",
+        "bonusPada": {
+          "_t": "2027-03-01T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "hadir manual dengan jejak",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0,
+        "manual": true,
+        "manualOlehUid": "uid-fasil-1",
+        "manualPada": {
+          "_t": "2027-03-01T02:10:00Z"
+        }
+      }
+    },
+    {
+      "nama": "absen program uji",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0,
+        "uji": true
+      }
+    },
+    {
+      "nama": "bonus dikosongkan",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0,
+        "bonusOlehUid": null,
+        "bonusPada": null
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "lintasKelas tidak sesuai kelas",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "lintasKelas",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "B",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0
+      }
+    },
+    {
+      "nama": "lintasKelas true padahal sekelas",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "lintasKelas",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": true,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0
+      }
+    },
+    {
+      "nama": "id tidak sama dengan pertemuanId_uid",
+      "id": "A_pu_1_uid-lain",
+      "galat": "id",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0
+      }
+    },
+    {
+      "nama": "kelasPertemuan tidak cocok pertemuanId",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "kelasPertemuan",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "B",
+        "kelasPertemuan": "B",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0
+      }
+    },
+    {
+      "nama": "mapel tidak cocok pertemuanId",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "mapel",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pk",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0
+      }
+    },
+    {
+      "nama": "fase tidak cocok pertemuanId",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "fase",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 2,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0
+      }
+    },
+    {
+      "nama": "pertemuanId bentuk salah",
+      "id": "A-pu-1_uid-peserta-2",
+      "galat": "pertemuanId",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A-pu-1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0
+      }
+    },
+    {
+      "nama": "poinBonus 51",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "poinBonus",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 51
+      }
+    },
+    {
+      "nama": "poinBonus negatif",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "poinBonus",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": -1
+      }
+    },
+    {
+      "nama": "poinBonus teks",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "poinBonus",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": "5"
+      }
+    },
+    {
+      "nama": "poinDasar negatif",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "poinDasar",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": -1,
+        "poinBonus": 0
+      }
+    },
+    {
+      "nama": "absen menyimpan nama",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0,
+        "nama": "Rani Contoh"
+      }
+    },
+    {
+      "nama": "catatanBonus sudah dihapus dari kontrak",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0,
+        "catatanBonus": "bagus"
+      }
+    },
+    {
+      "nama": "jejak manual tanpa manual=true",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "manual",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mapel": "pu",
+        "fase": 1,
+        "kelasAsal": "A",
+        "kelasPertemuan": "A",
+        "lintasKelas": false,
+        "waktu": {
+          "_t": "2027-03-01T01:05:00Z"
+        },
+        "poinDasar": 10,
+        "poinBonus": 0,
+        "manualOlehUid": "uid-fasil-1"
+      }
+    }
+  ]
+}

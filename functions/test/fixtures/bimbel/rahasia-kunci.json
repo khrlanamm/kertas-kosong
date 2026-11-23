@@ -1,0 +1,96 @@
+{
+  "dokumen": "rahasiaKunci",
+  "sah": [
+    {
+      "nama": "kunci heksadesimal 32 byte",
+      "id": "kunci",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 60,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "periode 20 detik",
+      "id": "kunci",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 20,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "kunci 63 karakter",
+      "id": "kunci",
+      "galat": "kunci",
+      "data": {
+        "kunci": "123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 60,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kunci huruf besar",
+      "id": "kunci",
+      "galat": "kunci",
+      "data": {
+        "kunci": "AAAAAAAAAAABCDEFAAAAAAAAAAABCDEFAAAAAAAAAAABCDEFAAAAAAAAAAABCDEF",
+        "bukaKe": 1,
+        "periodeDetik": 60,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "periode 19 detik",
+      "id": "kunci",
+      "galat": "periodeDetik",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 19,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "periode 301 detik",
+      "id": "kunci",
+      "galat": "periodeDetik",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 301,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "bukaKe nol",
+      "id": "kunci",
+      "galat": "bukaKe",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 0,
+        "periodeDetik": 60,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ]
+}

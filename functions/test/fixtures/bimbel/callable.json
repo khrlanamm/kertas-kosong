@@ -1,0 +1,4864 @@
+{
+  "keterangan": "Contoh permintaan (arah masukan) dan respons (arah keluaran) callable. `aksi` pada baris keluaran menunjuk aksi callable berparameter aksi.",
+  "sah": [
+    {
+      "nama": "daftar peserta dengan foto",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah"
+        },
+        "foto": {
+          "tipe": "image/jpeg",
+          "base64": "AAAA"
+        }
+      }
+    },
+    {
+      "nama": "daftar staf tanpa foto",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peran": "tentor",
+        "data": {
+          "nama": "Budi"
+        }
+      }
+    },
+    {
+      "nama": "batal daftar",
+      "callable": "batalDaftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "keluar program",
+      "callable": "keluarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "hapus PII pendaftar program",
+      "callable": "hapusPendaftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "hapus akun sendiri",
+      "callable": "hapusAkunSaya",
+      "arah": "masukan",
+      "data": {}
+    },
+    {
+      "nama": "hapus program",
+      "callable": "hapusProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "konfirmasi": "Bimbel UTBK Angkatan Contoh"
+      }
+    },
+    {
+      "nama": "hapus program dengan daftar tryout",
+      "callable": "hapusProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "konfirmasi": "Bimbel UTBK Angkatan Contoh",
+        "hapusUjianIds": [
+          "ujian-1",
+          "ujian-2"
+        ]
+      }
+    },
+    {
+      "nama": "simpan: buat program",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "jenis": "bimbel",
+        "perubahan": {
+          "judul": "Bimbel UTBK Angkatan Contoh",
+          "deskripsi": "Deskripsi.",
+          "buka": 1799110800000,
+          "tutup": 1803142740000,
+          "kuota": 200,
+          "seleksi": "manual",
+          "kelas": [
+            "A",
+            "B"
+          ],
+          "mapel": [
+            {
+              "id": "pu",
+              "nama": "Penalaran Umum",
+              "singkatan": "PU"
+            },
+            {
+              "id": "ppu",
+              "nama": "Pengetahuan dan Pemahaman Umum",
+              "singkatan": "PPU"
+            },
+            {
+              "id": "pbm",
+              "nama": "Pemahaman Bacaan dan Menulis",
+              "singkatan": "PBM"
+            },
+            {
+              "id": "pk",
+              "nama": "Pengetahuan Kuantitatif",
+              "singkatan": "PK"
+            },
+            {
+              "id": "lbi",
+              "nama": "Literasi dalam Bahasa Indonesia",
+              "singkatan": "LBI"
+            },
+            {
+              "id": "lbe",
+              "nama": "Literasi dalam Bahasa Inggris",
+              "singkatan": "LBE"
+            },
+            {
+              "id": "pm",
+              "nama": "Penalaran Matematika",
+              "singkatan": "PM"
+            }
+          ],
+          "fase": [
+            {
+              "no": 1,
+              "nama": "Fase 1",
+              "mulai": "2027-03-01",
+              "selesai": "2027-03-14"
+            },
+            {
+              "no": 2,
+              "nama": "Fase 2",
+              "mulai": "2027-03-15",
+              "selesai": "2027-03-28"
+            },
+            {
+              "no": 3,
+              "nama": "Fase 3",
+              "mulai": "2027-03-29",
+              "selesai": "2027-04-11"
+            }
+          ],
+          "berakhir": 1808697600000,
+          "poin": {
+            "hadir": 10,
+            "lintasKelas": 0,
+            "bonusMaks": 5,
+            "kodeDetik": 60,
+            "absenMenit": 120,
+            "abstrak": 5,
+            "abstrakHari": 14
+          },
+          "tampilNama": "singkat"
+        }
+      }
+    },
+    {
+      "nama": "simpan: ubah dengan token konkurensi",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "judul": "Baru",
+          "kuota": null
+        },
+        "diperbaruiMs": 1798858800000
+      }
+    },
+    {
+      "nama": "simpan: selesai dengan konfirmasi",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "status": "selesai"
+        },
+        "konfirmasi": "Bimbel UTBK Angkatan Contoh"
+      }
+    },
+    {
+      "nama": "simpan: program uji saat dibuat",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "jenis": "bimbel",
+        "perubahan": {
+          "judul": "[UJI]",
+          "uji": true
+        }
+      }
+    },
+    {
+      "nama": "salin",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "salin",
+        "sumberId": "prog-uji-2027",
+        "judul": "Bimbel 2028",
+        "mulaiFase1Baru": "2028-03-06",
+        "salinJadwal": true,
+        "uji": false
+      }
+    },
+    {
+      "nama": "salin minimal",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "salin",
+        "sumberId": "prog-uji-2027",
+        "judul": "Bimbel 2028",
+        "mulaiFase1Baru": "2028-03-06"
+      }
+    },
+    {
+      "nama": "pratinjau hapus",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "pratinjauHapus",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "buat pertemuan",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "buatPertemuan",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "atur jadwal dan kosongkan jadwal",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuan": [
+          {
+            "id": "A_pu_1",
+            "mulaiMs": 1803862800000,
+            "selesaiMs": 1803870000000,
+            "judul": "Pengantar"
+          },
+          {
+            "id": "B_pu_1",
+            "mulaiMs": null,
+            "selesaiMs": null
+          }
+        ]
+      }
+    },
+    {
+      "nama": "kesiapan",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kesiapan",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "isi data uji",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "isiDataUji",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "isi data uji dengan jumlah",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "isiDataUji",
+        "programId": "prog-uji-2027",
+        "jumlah": 50
+      }
+    },
+    {
+      "nama": "turunkan rekaman seluruh program",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "turunkanRekaman",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "turunkan rekaman satu pertemuan",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "turunkanRekaman",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1"
+      }
+    },
+    {
+      "nama": "putuskan",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "putuskan",
+        "programId": "prog-uji-2027",
+        "keputusan": [
+          {
+            "uid": "uid-peserta-1",
+            "status": "diterima",
+            "kelas": "A"
+          },
+          {
+            "uid": "uid-peserta-2",
+            "status": "ditolak"
+          },
+          {
+            "uid": "uid-peserta-3",
+            "status": "menunggu",
+            "kelas": null
+          }
+        ]
+      }
+    },
+    {
+      "nama": "bagi kelas",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bagiKelas",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "hapus pendaftar",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hapus",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1"
+      }
+    },
+    {
+      "nama": "atur slot",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturSlot",
+        "programId": "prog-uji-2027",
+        "slot": [
+          {
+            "slotId": "A_pu",
+            "tentor": [
+              "uid-tentor-1"
+            ],
+            "fasilitator": [
+              "uid-fasil-1"
+            ]
+          },
+          {
+            "slotId": "B_pu",
+            "tentor": [],
+            "fasilitator": []
+          }
+        ]
+      }
+    },
+    {
+      "nama": "buka absen",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "buka",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1"
+      }
+    },
+    {
+      "nama": "buka absen dengan rotasi",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "buka",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "rotasi": true
+      }
+    },
+    {
+      "nama": "tutup absen",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "tutup",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1"
+      }
+    },
+    {
+      "nama": "bonus",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "uid-peserta-1",
+            "bonus": 5
+          },
+          {
+            "uid": "uid-peserta-2",
+            "bonus": 0
+          }
+        ]
+      }
+    },
+    {
+      "nama": "hadir manual",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "manual",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "uid": "uid-peserta-1"
+      }
+    },
+    {
+      "nama": "hapus hadir",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hapusHadir",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "uid": "uid-peserta-1"
+      }
+    },
+    {
+      "nama": "cari peserta",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "cariPeserta",
+        "programId": "prog-uji-2027",
+        "kueri": "si"
+      }
+    },
+    {
+      "nama": "koreksi poin",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "koreksi",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "delta": -5,
+        "alasan": "Salah catat.",
+        "idKoreksi": "koreksi-abc123"
+      }
+    },
+    {
+      "nama": "reset coba satu peserta",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "resetCoba",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "uid": "uid-peserta-1"
+      }
+    },
+    {
+      "nama": "reset coba semua peserta",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "resetCoba",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1"
+      }
+    },
+    {
+      "nama": "hitung ulang skor",
+      "callable": "hitungUlangSkor",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "hitung ulang skor halaman berikutnya",
+      "callable": "hitungUlangSkor",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "setelahUid": "uid-40"
+      }
+    },
+    {
+      "nama": "kode absen",
+      "callable": "kodeAbsen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1"
+      }
+    },
+    {
+      "nama": "absen dengan token QR",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "token": "abcdefghijklmnop"
+      }
+    },
+    {
+      "nama": "absen dengan kode 6 digit",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "kode": "123456"
+      }
+    },
+    {
+      "nama": "absen dengan kode berspasi",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "kode": "123 456"
+      }
+    },
+    {
+      "nama": "kirim abstrak",
+      "callable": "kelolaAbstrak",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kirim",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "tautan": "https://contoh.id/catatan"
+      }
+    },
+    {
+      "nama": "kirim abstrak tanpa tautan",
+      "callable": "kelolaAbstrak",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kirim",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "nama": "tinjau abstrak",
+      "callable": "kelolaAbstrak",
+      "arah": "masukan",
+      "data": {
+        "aksi": "tinjau",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "uid": "uid-peserta-1",
+        "status": "diterima",
+        "catatan": "Bagus."
+      }
+    },
+    {
+      "nama": "salin bank soal ke tryout",
+      "callable": "kelolaBankSoal",
+      "arah": "masukan",
+      "data": {
+        "aksi": "salinKeTryout",
+        "ujianId": "ujian-1",
+        "subtesId": "pk",
+        "soalIds": [
+          "soal-1",
+          "soal-2"
+        ]
+      }
+    },
+    {
+      "nama": "ambil foto sendiri",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "ambil foto orang lain (admin)",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1"
+      }
+    },
+    {
+      "nama": "waktu server",
+      "callable": "waktuServer",
+      "arah": "masukan",
+      "data": {}
+    },
+    {
+      "nama": "status pendaftaran",
+      "callable": "daftarProgram",
+      "arah": "keluaran",
+      "data": {
+        "status": "menunggu"
+      }
+    },
+    {
+      "nama": "batal",
+      "callable": "batalDaftarProgram",
+      "arah": "keluaran",
+      "data": {
+        "dibatalkan": true
+      }
+    },
+    {
+      "nama": "keluar",
+      "callable": "keluarProgram",
+      "arah": "keluaran",
+      "data": {
+        "keluar": true
+      }
+    },
+    {
+      "nama": "hapus PII pendaftar",
+      "callable": "hapusPendaftarProgram",
+      "arah": "keluaran",
+      "data": {
+        "dihapus": 120
+      }
+    },
+    {
+      "nama": "hapus akun",
+      "callable": "hapusAkunSaya",
+      "arah": "keluaran",
+      "data": {
+        "dihapus": true
+      }
+    },
+    {
+      "nama": "hapus program",
+      "callable": "hapusProgram",
+      "arah": "keluaran",
+      "data": {
+        "dihapus": true,
+        "dilepas": [
+          "ujian-2"
+        ],
+        "anggota": [
+          "uid-peserta-1"
+        ]
+      }
+    },
+    {
+      "nama": "simpan",
+      "callable": "kelolaProgram",
+      "aksi": "simpan",
+      "arah": "keluaran",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peringatan": [
+          "Jadwal fase 2 belum diisi."
+        ],
+        "perluHitungUlang": true
+      }
+    },
+    {
+      "nama": "simpan tanpa perluHitungUlang",
+      "callable": "kelolaProgram",
+      "aksi": "simpan",
+      "arah": "keluaran",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peringatan": []
+      }
+    },
+    {
+      "nama": "salin",
+      "callable": "kelolaProgram",
+      "aksi": "salin",
+      "arah": "keluaran",
+      "data": {
+        "programId": "prog-baru"
+      }
+    },
+    {
+      "nama": "pratinjau hapus",
+      "callable": "kelolaProgram",
+      "aksi": "pratinjauHapus",
+      "arah": "keluaran",
+      "data": {
+        "hitungan": {
+          "pendaftar": 120,
+          "keanggotaan": 118,
+          "foto": 120,
+          "materi": 40,
+          "absen": 3000
+        },
+        "tryout": [
+          {
+            "ujianId": "ujian-1",
+            "judul": "Tryout 1",
+            "jumlahSoal": 160
+          }
+        ],
+        "jumlahBankSoal": 12
+      }
+    },
+    {
+      "nama": "buat pertemuan",
+      "callable": "kelolaProgram",
+      "aksi": "buatPertemuan",
+      "arah": "keluaran",
+      "data": {
+        "dibuat": 42,
+        "ada": 0,
+        "peringatan": []
+      }
+    },
+    {
+      "nama": "atur jadwal dengan peringatan bentrok",
+      "callable": "kelolaProgram",
+      "aksi": "aturJadwal",
+      "arah": "keluaran",
+      "data": {
+        "diterapkan": 2,
+        "peringatan": [
+          {
+            "jenis": "kelas",
+            "ids": [
+              "A_pu_1",
+              "A_pk_1"
+            ]
+          },
+          {
+            "jenis": "orang",
+            "ids": [
+              "A_pu_1",
+              "B_pu_1"
+            ],
+            "uid": "uid-fasil-1"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "kesiapan",
+      "callable": "kelolaProgram",
+      "aksi": "kesiapan",
+      "arah": "keluaran",
+      "data": {
+        "tahap": "terbit",
+        "blokir": [
+          {
+            "kode": "tanpa-kelas",
+            "pesan": "Belum ada kelas.",
+            "langkah": "struktur"
+          }
+        ],
+        "peringatan": []
+      }
+    },
+    {
+      "nama": "isi data uji",
+      "callable": "kelolaProgram",
+      "aksi": "isiDataUji",
+      "arah": "keluaran",
+      "data": {
+        "dibuat": 50
+      }
+    },
+    {
+      "nama": "turunkan rekaman",
+      "callable": "kelolaProgram",
+      "aksi": "turunkanRekaman",
+      "arah": "keluaran",
+      "data": {
+        "diturunkan": 3
+      }
+    },
+    {
+      "nama": "putuskan",
+      "callable": "kelolaPendaftar",
+      "aksi": "putuskan",
+      "arah": "keluaran",
+      "data": {
+        "hasil": [
+          {
+            "uid": "uid-peserta-1",
+            "ok": true
+          },
+          {
+            "uid": "uid-peserta-2",
+            "ok": false,
+            "galat": "Kuota penuh; naikkan kuota dulu."
+          },
+          {
+            "uid": "uid-peserta-3",
+            "ok": true,
+            "peringatan": "Orang ini punya absen."
+          }
+        ]
+      }
+    },
+    {
+      "nama": "bagi kelas",
+      "callable": "kelolaPendaftar",
+      "aksi": "bagiKelas",
+      "arah": "keluaran",
+      "data": {
+        "dibagi": 100
+      }
+    },
+    {
+      "nama": "hapus pendaftar",
+      "callable": "kelolaPendaftar",
+      "aksi": "hapus",
+      "arah": "keluaran",
+      "data": {
+        "dihapus": true
+      }
+    },
+    {
+      "nama": "atur slot",
+      "callable": "kelolaPendaftar",
+      "aksi": "aturSlot",
+      "arah": "keluaran",
+      "data": {
+        "diperbarui": 14,
+        "peringatan": [
+          "Slot B_pu belum punya tentor."
+        ]
+      }
+    },
+    {
+      "nama": "buka absen",
+      "callable": "kelolaPresensi",
+      "aksi": "buka",
+      "arah": "keluaran",
+      "data": {
+        "absenDibuka": true,
+        "absenSampaiMs": 1803870000000,
+        "bukaKe": 1
+      }
+    },
+    {
+      "nama": "tutup absen",
+      "callable": "kelolaPresensi",
+      "aksi": "tutup",
+      "arah": "keluaran",
+      "data": {
+        "ditutup": true
+      }
+    },
+    {
+      "nama": "bonus",
+      "callable": "kelolaPresensi",
+      "aksi": "bonus",
+      "arah": "keluaran",
+      "data": {
+        "diperbarui": 2
+      }
+    },
+    {
+      "nama": "hadir manual",
+      "callable": "kelolaPresensi",
+      "aksi": "manual",
+      "arah": "keluaran",
+      "data": {
+        "status": "berhasil",
+        "poin": 10
+      }
+    },
+    {
+      "nama": "hapus hadir",
+      "callable": "kelolaPresensi",
+      "aksi": "hapusHadir",
+      "arah": "keluaran",
+      "data": {
+        "dihapus": true
+      }
+    },
+    {
+      "nama": "cari peserta",
+      "callable": "kelolaPresensi",
+      "aksi": "cariPeserta",
+      "arah": "keluaran",
+      "data": {
+        "hasil": [
+          {
+            "uid": "uid-peserta-1",
+            "nama": "Siti A.",
+            "kelas": "A"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "koreksi",
+      "callable": "kelolaPresensi",
+      "aksi": "koreksi",
+      "arah": "keluaran",
+      "data": {
+        "poin": 20
+      }
+    },
+    {
+      "nama": "koreksi sudah pernah",
+      "callable": "kelolaPresensi",
+      "aksi": "koreksi",
+      "arah": "keluaran",
+      "data": {
+        "poin": 20,
+        "sudah": true
+      }
+    },
+    {
+      "nama": "reset coba",
+      "callable": "kelolaPresensi",
+      "aksi": "resetCoba",
+      "arah": "keluaran",
+      "data": {
+        "direset": 1
+      }
+    },
+    {
+      "nama": "hitung ulang skor ada lanjutan",
+      "callable": "hitungUlangSkor",
+      "arah": "keluaran",
+      "data": {
+        "diperiksa": 40,
+        "diperbaiki": 2,
+        "lanjut": "uid-40"
+      }
+    },
+    {
+      "nama": "hitung ulang skor selesai",
+      "callable": "hitungUlangSkor",
+      "arah": "keluaran",
+      "data": {
+        "diperiksa": 10,
+        "diperbaiki": 0,
+        "lanjut": null
+      }
+    },
+    {
+      "nama": "kode absen: jendela sekarang dan 5 berikutnya",
+      "callable": "kodeAbsen",
+      "arah": "keluaran",
+      "data": {
+        "sekarangMs": 1803863100000,
+        "periodeDetik": 60,
+        "bukaKe": 1,
+        "absenSampaiMs": 1803870000000,
+        "daftar": [
+          {
+            "mulaiMs": 1803863100000,
+            "berlakuSampaiMs": 1803863220000,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          },
+          {
+            "mulaiMs": 1803863160000,
+            "berlakuSampaiMs": 1803863280000,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          },
+          {
+            "mulaiMs": 1803863220000,
+            "berlakuSampaiMs": 1803863340000,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          },
+          {
+            "mulaiMs": 1803863280000,
+            "berlakuSampaiMs": 1803863400000,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          },
+          {
+            "mulaiMs": 1803863340000,
+            "berlakuSampaiMs": 1803863460000,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          },
+          {
+            "mulaiMs": 1803863400000,
+            "berlakuSampaiMs": 1803863520000,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "absen berhasil",
+      "callable": "absen",
+      "arah": "keluaran",
+      "data": {
+        "status": "berhasil",
+        "poin": 10,
+        "lintas": false,
+        "totalPoin": 25,
+        "peringkat": 3,
+        "waktuMs": 1803863100000,
+        "sekarangMs": 1803863101000
+      }
+    },
+    {
+      "nama": "absen sudah tercatat",
+      "callable": "absen",
+      "arah": "keluaran",
+      "data": {
+        "status": "sudahAbsen",
+        "poin": 10,
+        "lintas": false,
+        "totalPoin": 25,
+        "peringkat": 3,
+        "waktuMs": 1803863100000,
+        "sekarangMs": 1803863101000
+      }
+    },
+    {
+      "nama": "kirim abstrak",
+      "callable": "kelolaAbstrak",
+      "aksi": "kirim",
+      "arah": "keluaran",
+      "data": {
+        "status": "diajukan"
+      }
+    },
+    {
+      "nama": "tinjau abstrak",
+      "callable": "kelolaAbstrak",
+      "aksi": "tinjau",
+      "arah": "keluaran",
+      "data": {
+        "poin": 5
+      }
+    },
+    {
+      "nama": "salin ke tryout dengan butir dilewati",
+      "callable": "kelolaBankSoal",
+      "aksi": "salinKeTryout",
+      "arah": "keluaran",
+      "data": {
+        "disalin": 1,
+        "dilewati": [
+          {
+            "id": "soal-2",
+            "alasan": "Gambar harus diunggah ulang di editor tryout."
+          }
+        ]
+      }
+    },
+    {
+      "nama": "ambil foto",
+      "callable": "ambilFoto",
+      "arah": "keluaran",
+      "data": {
+        "tipe": "image/jpeg",
+        "base64": "AAAA"
+      }
+    },
+    {
+      "nama": "waktu server",
+      "callable": "waktuServer",
+      "arah": "keluaran",
+      "data": {
+        "sekarangMs": 1803863100000
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "callable tidak dikenal",
+      "galat": "tidak dikenal",
+      "callable": "kelolaProgramLama",
+      "arah": "masukan",
+      "data": {}
+    },
+    {
+      "nama": "aksi tidak dikenal",
+      "galat": "aksi tidak dikenal",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hapusSemua",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "aksi hilang",
+      "galat": "aksi tidak dikenal",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "aksi milik callable lain",
+      "galat": "aksi tidak dikenal",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "putuskan",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "programId berupa path",
+      "galat": "programId",
+      "callable": "keluarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "program/abc"
+      }
+    },
+    {
+      "nama": "programId titik dua",
+      "galat": "programId",
+      "callable": "keluarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": ".."
+      }
+    },
+    {
+      "nama": "programId berbentuk __x__",
+      "galat": "programId",
+      "callable": "batalDaftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "__x__"
+      }
+    },
+    {
+      "nama": "programId kosong",
+      "galat": "programId",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "programId": ""
+      }
+    },
+    {
+      "nama": "daftar: foto SVG",
+      "galat": "tipe",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah"
+        },
+        "foto": {
+          "tipe": "image/svg+xml",
+          "base64": "AAAA"
+        }
+      }
+    },
+    {
+      "nama": "daftar: peran admin",
+      "galat": "peran",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peran": "admin",
+        "data": {
+          "nama": "Siti Aminah"
+        },
+        "foto": {
+          "tipe": "image/jpeg",
+          "base64": "AAAA"
+        }
+      }
+    },
+    {
+      "nama": "daftar: data bukan objek",
+      "galat": "data",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "data": "teks",
+        "foto": {
+          "tipe": "image/jpeg",
+          "base64": "AAAA"
+        }
+      }
+    },
+    {
+      "nama": "daftar: kunci tak dikenal",
+      "galat": "kunci tidak dikenal",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah"
+        },
+        "foto": {
+          "tipe": "image/jpeg",
+          "base64": "AAAA"
+        },
+        "sekarang": 1
+      }
+    },
+    {
+      "nama": "hapus program tanpa konfirmasi",
+      "galat": "konfirmasi",
+      "callable": "hapusProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "hapus program: id tryout ganda",
+      "galat": "duplikat",
+      "callable": "hapusProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "konfirmasi": "x",
+        "hapusUjianIds": [
+          "u1",
+          "u1"
+        ]
+      }
+    },
+    {
+      "nama": "simpan: kolom server-only jumlahPendaftar",
+      "galat": "jumlahPendaftar",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "jumlahPendaftar": 0
+        }
+      }
+    },
+    {
+      "nama": "simpan: kolom server-only pertemuanDibuat",
+      "galat": "pertemuanDibuat",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "pertemuanDibuat": true
+        }
+      }
+    },
+    {
+      "nama": "simpan: tanggal fase tidak sah",
+      "galat": "tanggal",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "fase": [
+            {
+              "no": 1,
+              "nama": "F",
+              "mulai": "2027-02-30",
+              "selesai": "2027-03-01"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nama": "simpan: kuota negatif",
+      "galat": "kuota",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "kuota": -1
+        }
+      }
+    },
+    {
+      "nama": "simpan: poin di luar rentang",
+      "galat": "kodeDetik",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "poin": {
+            "hadir": 10,
+            "lintasKelas": 0,
+            "bonusMaks": 5,
+            "kodeDetik": 5,
+            "absenMenit": 120,
+            "abstrak": 5,
+            "abstrakHari": 14
+          }
+        }
+      }
+    },
+    {
+      "nama": "simpan: perubahan bukan objek",
+      "galat": "perubahan",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": []
+      }
+    },
+    {
+      "nama": "simpan: diperbaruiMs bukan angka",
+      "galat": "diperbaruiMs",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {},
+        "diperbaruiMs": "kemarin"
+      }
+    },
+    {
+      "nama": "salin: tanggal bukan WIB harian",
+      "galat": "mulaiFase1Baru",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "salin",
+        "sumberId": "prog-uji-2027",
+        "judul": "x",
+        "mulaiFase1Baru": "2028-02-30"
+      }
+    },
+    {
+      "nama": "salin: judul kosong",
+      "galat": "judul",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "salin",
+        "sumberId": "prog-uji-2027",
+        "judul": "",
+        "mulaiFase1Baru": "2028-03-06"
+      }
+    },
+    {
+      "nama": "salin: kunci id baru dari klien",
+      "galat": "kunci tidak dikenal",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "salin",
+        "sumberId": "prog-uji-2027",
+        "judul": "x",
+        "mulaiFase1Baru": "2028-03-06",
+        "programId": "paksa"
+      }
+    },
+    {
+      "nama": "aturJadwal: 101 pertemuan",
+      "galat": "jumlah",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuan": [
+          {
+            "id": "A_pu_0",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_1",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_2",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_3",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_4",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_5",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_6",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_7",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_8",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_9",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_10",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_11",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_12",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_13",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_14",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_15",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_16",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_17",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_18",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_19",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_20",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_21",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_22",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_23",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_24",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_25",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_26",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_27",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_28",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_29",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_30",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_31",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_32",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_33",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_34",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_35",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_36",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_37",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_38",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_39",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_40",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_41",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_42",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_43",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_44",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_45",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_46",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_47",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_48",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_49",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_50",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_51",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_52",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_53",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_54",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_55",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_56",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_57",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_58",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_59",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_60",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_61",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_62",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_63",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_64",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_65",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_66",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_67",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_68",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_69",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_70",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_71",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_72",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_73",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_74",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_75",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_76",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_77",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_78",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_79",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_80",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_81",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_82",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_83",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_84",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_85",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_86",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_87",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_88",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_89",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_90",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_91",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_92",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_93",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_94",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_95",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_96",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_97",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_98",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_99",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_100",
+            "mulaiMs": null,
+            "selesaiMs": null
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturJadwal: id ganda",
+      "galat": "duplikat",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuan": [
+          {
+            "id": "A_pu_1",
+            "mulaiMs": null,
+            "selesaiMs": null
+          },
+          {
+            "id": "A_pu_1",
+            "mulaiMs": null,
+            "selesaiMs": null
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturJadwal: mulai teks",
+      "galat": "mulaiMs",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuan": [
+          {
+            "id": "A_pu_1",
+            "mulaiMs": "08:00",
+            "selesaiMs": null
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturJadwal: mulai negatif",
+      "galat": "mulaiMs",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuan": [
+          {
+            "id": "A_pu_1",
+            "mulaiMs": -1,
+            "selesaiMs": null
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturJadwal: kosong",
+      "galat": "jumlah",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuan": []
+      }
+    },
+    {
+      "nama": "isiDataUji: jumlah 0",
+      "galat": "jumlah",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "isiDataUji",
+        "programId": "prog-uji-2027",
+        "jumlah": 0
+      }
+    },
+    {
+      "nama": "isiDataUji: jumlah desimal",
+      "galat": "jumlah",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "isiDataUji",
+        "programId": "prog-uji-2027",
+        "jumlah": 1.5
+      }
+    },
+    {
+      "nama": "turunkanRekaman: pertemuanId salah",
+      "galat": "pertemuanId",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "turunkanRekaman",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu"
+      }
+    },
+    {
+      "nama": "putuskan: uid ganda",
+      "galat": "duplikat",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "putuskan",
+        "programId": "prog-uji-2027",
+        "keputusan": [
+          {
+            "uid": "u1",
+            "status": "diterima"
+          },
+          {
+            "uid": "u1",
+            "status": "ditolak"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "putuskan: status dihapus",
+      "galat": "status",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "putuskan",
+        "programId": "prog-uji-2027",
+        "keputusan": [
+          {
+            "uid": "u1",
+            "status": "dihapus"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "putuskan: 301 keputusan",
+      "galat": "jumlah",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "putuskan",
+        "programId": "prog-uji-2027",
+        "keputusan": [
+          {
+            "uid": "uid-1",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-2",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-3",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-4",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-5",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-6",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-7",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-8",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-9",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-10",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-11",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-12",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-13",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-14",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-15",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-16",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-17",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-18",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-19",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-20",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-21",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-22",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-23",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-24",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-25",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-26",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-27",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-28",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-29",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-30",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-31",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-32",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-33",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-34",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-35",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-36",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-37",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-38",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-39",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-40",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-41",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-42",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-43",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-44",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-45",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-46",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-47",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-48",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-49",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-50",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-51",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-52",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-53",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-54",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-55",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-56",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-57",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-58",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-59",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-60",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-61",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-62",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-63",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-64",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-65",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-66",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-67",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-68",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-69",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-70",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-71",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-72",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-73",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-74",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-75",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-76",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-77",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-78",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-79",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-80",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-81",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-82",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-83",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-84",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-85",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-86",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-87",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-88",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-89",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-90",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-91",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-92",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-93",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-94",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-95",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-96",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-97",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-98",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-99",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-100",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-101",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-102",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-103",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-104",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-105",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-106",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-107",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-108",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-109",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-110",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-111",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-112",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-113",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-114",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-115",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-116",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-117",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-118",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-119",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-120",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-121",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-122",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-123",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-124",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-125",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-126",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-127",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-128",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-129",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-130",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-131",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-132",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-133",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-134",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-135",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-136",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-137",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-138",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-139",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-140",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-141",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-142",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-143",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-144",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-145",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-146",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-147",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-148",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-149",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-150",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-151",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-152",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-153",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-154",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-155",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-156",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-157",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-158",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-159",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-160",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-161",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-162",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-163",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-164",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-165",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-166",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-167",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-168",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-169",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-170",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-171",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-172",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-173",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-174",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-175",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-176",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-177",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-178",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-179",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-180",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-181",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-182",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-183",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-184",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-185",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-186",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-187",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-188",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-189",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-190",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-191",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-192",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-193",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-194",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-195",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-196",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-197",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-198",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-199",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-200",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-201",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-202",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-203",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-204",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-205",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-206",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-207",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-208",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-209",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-210",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-211",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-212",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-213",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-214",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-215",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-216",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-217",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-218",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-219",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-220",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-221",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-222",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-223",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-224",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-225",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-226",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-227",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-228",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-229",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-230",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-231",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-232",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-233",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-234",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-235",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-236",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-237",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-238",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-239",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-240",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-241",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-242",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-243",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-244",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-245",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-246",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-247",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-248",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-249",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-250",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-251",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-252",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-253",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-254",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-255",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-256",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-257",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-258",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-259",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-260",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-261",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-262",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-263",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-264",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-265",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-266",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-267",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-268",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-269",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-270",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-271",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-272",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-273",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-274",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-275",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-276",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-277",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-278",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-279",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-280",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-281",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-282",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-283",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-284",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-285",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-286",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-287",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-288",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-289",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-290",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-291",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-292",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-293",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-294",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-295",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-296",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-297",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-298",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-299",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-300",
+            "status": "diterima"
+          },
+          {
+            "uid": "uid-301",
+            "status": "diterima"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "putuskan: kosong",
+      "galat": "jumlah",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "putuskan",
+        "programId": "prog-uji-2027",
+        "keputusan": []
+      }
+    },
+    {
+      "nama": "putuskan: kelas tidak sah",
+      "galat": "kelas",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "putuskan",
+        "programId": "prog-uji-2027",
+        "keputusan": [
+          {
+            "uid": "u1",
+            "status": "diterima",
+            "kelas": "A_1"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturSlot: 41 slot",
+      "galat": "jumlah",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturSlot",
+        "programId": "prog-uji-2027",
+        "slot": [
+          {
+            "slotId": "A_m0",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m1",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m2",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m3",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m4",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m5",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m6",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m7",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m8",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m9",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m10",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m11",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m12",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m13",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m14",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m15",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m16",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m17",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m18",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m19",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m20",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m21",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m22",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m23",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m24",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m25",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m26",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m27",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m28",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m29",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m30",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m31",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m32",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m33",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m34",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m35",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m36",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m37",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m38",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m39",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_m40",
+            "tentor": [],
+            "fasilitator": []
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturSlot: kosong",
+      "galat": "jumlah",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturSlot",
+        "programId": "prog-uji-2027",
+        "slot": []
+      }
+    },
+    {
+      "nama": "aturSlot: uid ganda dalam satu slot",
+      "galat": "duplikat",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturSlot",
+        "programId": "prog-uji-2027",
+        "slot": [
+          {
+            "slotId": "A_pu",
+            "tentor": [
+              "u1",
+              "u1"
+            ],
+            "fasilitator": []
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturSlot: slotId ganda",
+      "galat": "duplikat",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturSlot",
+        "programId": "prog-uji-2027",
+        "slot": [
+          {
+            "slotId": "A_pu",
+            "tentor": [],
+            "fasilitator": []
+          },
+          {
+            "slotId": "A_pu",
+            "tentor": [],
+            "fasilitator": []
+          }
+        ]
+      }
+    },
+    {
+      "nama": "hapus pendaftar: tanpa uid",
+      "galat": "uid",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hapus",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "bonus: negatif",
+      "galat": "bonus",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "u1",
+            "bonus": -1
+          }
+        ]
+      }
+    },
+    {
+      "nama": "bonus: 51",
+      "galat": "bonus",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "u1",
+            "bonus": 51
+          }
+        ]
+      }
+    },
+    {
+      "nama": "bonus: teks",
+      "galat": "bonus",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "u1",
+            "bonus": "5"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "bonus: desimal",
+      "galat": "bonus",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "u1",
+            "bonus": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "nama": "bonus: NaN dikirim sebagai null",
+      "galat": "bonus",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "u1",
+            "bonus": null
+          }
+        ]
+      }
+    },
+    {
+      "nama": "bonus: uid ganda",
+      "galat": "duplikat",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "u1",
+            "bonus": 1
+          },
+          {
+            "uid": "u1",
+            "bonus": 2
+          }
+        ]
+      }
+    },
+    {
+      "nama": "bonus: 101 butir",
+      "galat": "jumlah",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "uid-1",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-2",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-3",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-4",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-5",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-6",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-7",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-8",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-9",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-10",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-11",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-12",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-13",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-14",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-15",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-16",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-17",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-18",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-19",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-20",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-21",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-22",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-23",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-24",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-25",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-26",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-27",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-28",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-29",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-30",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-31",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-32",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-33",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-34",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-35",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-36",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-37",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-38",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-39",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-40",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-41",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-42",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-43",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-44",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-45",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-46",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-47",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-48",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-49",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-50",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-51",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-52",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-53",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-54",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-55",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-56",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-57",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-58",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-59",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-60",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-61",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-62",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-63",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-64",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-65",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-66",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-67",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-68",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-69",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-70",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-71",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-72",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-73",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-74",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-75",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-76",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-77",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-78",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-79",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-80",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-81",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-82",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-83",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-84",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-85",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-86",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-87",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-88",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-89",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-90",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-91",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-92",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-93",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-94",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-95",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-96",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-97",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-98",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-99",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-100",
+            "bonus": 1
+          },
+          {
+            "uid": "uid-101",
+            "bonus": 1
+          }
+        ]
+      }
+    },
+    {
+      "nama": "bonus: tanpa catatan teks",
+      "galat": "catatan",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "u1",
+            "bonus": 1,
+            "catatan": "bagus"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "manual: tanpa uid",
+      "galat": "uid",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "manual",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1"
+      }
+    },
+    {
+      "nama": "cariPeserta: kueri 1 karakter",
+      "galat": "kueri",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "cariPeserta",
+        "programId": "prog-uji-2027",
+        "kueri": "s"
+      }
+    },
+    {
+      "nama": "koreksi: delta nol",
+      "galat": "delta",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "koreksi",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "delta": 0,
+        "alasan": "Salah catat.",
+        "idKoreksi": "koreksi-abc123"
+      }
+    },
+    {
+      "nama": "koreksi: delta 1001",
+      "galat": "delta",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "koreksi",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "delta": 1001,
+        "alasan": "Salah catat.",
+        "idKoreksi": "koreksi-abc123"
+      }
+    },
+    {
+      "nama": "koreksi: delta desimal",
+      "galat": "delta",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "koreksi",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "delta": 0.5,
+        "alasan": "Salah catat.",
+        "idKoreksi": "koreksi-abc123"
+      }
+    },
+    {
+      "nama": "koreksi: alasan 2 karakter",
+      "galat": "alasan",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "koreksi",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "delta": -5,
+        "alasan": "ab",
+        "idKoreksi": "koreksi-abc123"
+      }
+    },
+    {
+      "nama": "koreksi: alasan 201 karakter",
+      "galat": "alasan",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "koreksi",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "delta": -5,
+        "alasan": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "idKoreksi": "koreksi-abc123"
+      }
+    },
+    {
+      "nama": "koreksi: idKoreksi hilang",
+      "galat": "idKoreksi",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "koreksi",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "delta": -5,
+        "alasan": "Salah catat."
+      }
+    },
+    {
+      "nama": "koreksi: idKoreksi berbentuk path",
+      "galat": "idKoreksi",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "koreksi",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "delta": -5,
+        "alasan": "Salah catat.",
+        "idKoreksi": "a/b"
+      }
+    },
+    {
+      "nama": "buka: pertemuanId salah",
+      "galat": "pertemuanId",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "buka",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_01x"
+      }
+    },
+    {
+      "nama": "buka: rotasi bukan boolean",
+      "galat": "rotasi",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "buka",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "rotasi": "ya"
+      }
+    },
+    {
+      "nama": "buka: jam klien dikirim",
+      "galat": "kunci tidak dikenal",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "buka",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "sekarang": 1800000000000
+      }
+    },
+    {
+      "nama": "absen: token dan kode sekaligus",
+      "galat": "tepat satu",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "token": "abcdefghijklmnop",
+        "kode": "123456"
+      }
+    },
+    {
+      "nama": "absen: tanpa token dan kode",
+      "galat": "tepat satu",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1"
+      }
+    },
+    {
+      "nama": "absen: token 15 karakter",
+      "galat": "tepat satu",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "token": "abcdefghijklmno"
+      }
+    },
+    {
+      "nama": "absen: token 17 karakter",
+      "galat": "tepat satu",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "token": "abcdefghijklmnopq"
+      }
+    },
+    {
+      "nama": "absen: token berkarakter terlarang",
+      "galat": "tepat satu",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "token": "abcdefghijklmn!!"
+      }
+    },
+    {
+      "nama": "absen: kode 5 digit",
+      "galat": "tepat satu",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "kode": "12345"
+      }
+    },
+    {
+      "nama": "absen: kode 7 digit",
+      "galat": "tepat satu",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "kode": "1234567"
+      }
+    },
+    {
+      "nama": "absen: kode bukan angka",
+      "galat": "tepat satu",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "kode": "12345a"
+      }
+    },
+    {
+      "nama": "absen: kode berupa angka JSON",
+      "galat": "tepat satu",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "kode": 123456
+      }
+    },
+    {
+      "nama": "absen: pertemuanId salah",
+      "galat": "pertemuanId",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "../x",
+        "token": "abcdefghijklmnop"
+      }
+    },
+    {
+      "nama": "absen: waktu klien dikirim",
+      "galat": "kunci tidak dikenal",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "token": "abcdefghijklmnop",
+        "waktuMs": 1
+      }
+    },
+    {
+      "nama": "kodeAbsen: tanpa pertemuanId",
+      "galat": "pertemuanId",
+      "callable": "kodeAbsen",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "kirim abstrak: 99 karakter",
+      "galat": "teks",
+      "callable": "kelolaAbstrak",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kirim",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "tautan": "https://contoh.id/catatan"
+      }
+    },
+    {
+      "nama": "kirim abstrak: 1501 karakter",
+      "galat": "teks",
+      "callable": "kelolaAbstrak",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kirim",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "tautan": "https://contoh.id/catatan"
+      }
+    },
+    {
+      "nama": "kirim abstrak: tautan http",
+      "galat": "tautan",
+      "callable": "kelolaAbstrak",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kirim",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "tautan": "http://contoh.id/x"
+      }
+    },
+    {
+      "nama": "kirim abstrak: tautan javascript",
+      "galat": "tautan",
+      "callable": "kelolaAbstrak",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kirim",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "tautan": "javascript:alert(1)"
+      }
+    },
+    {
+      "nama": "tinjau: status diajukan",
+      "galat": "status",
+      "callable": "kelolaAbstrak",
+      "arah": "masukan",
+      "data": {
+        "aksi": "tinjau",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "uid": "uid-peserta-1",
+        "status": "diajukan",
+        "catatan": "Bagus."
+      }
+    },
+    {
+      "nama": "tinjau: tanpa uid",
+      "galat": "uid",
+      "callable": "kelolaAbstrak",
+      "arah": "masukan",
+      "data": {
+        "aksi": "tinjau",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "status": "diterima",
+        "catatan": "Bagus."
+      }
+    },
+    {
+      "nama": "salinKeTryout: 101 butir",
+      "galat": "jumlah",
+      "callable": "kelolaBankSoal",
+      "arah": "masukan",
+      "data": {
+        "aksi": "salinKeTryout",
+        "ujianId": "ujian-1",
+        "subtesId": "pk",
+        "soalIds": [
+          "uid-1",
+          "uid-2",
+          "uid-3",
+          "uid-4",
+          "uid-5",
+          "uid-6",
+          "uid-7",
+          "uid-8",
+          "uid-9",
+          "uid-10",
+          "uid-11",
+          "uid-12",
+          "uid-13",
+          "uid-14",
+          "uid-15",
+          "uid-16",
+          "uid-17",
+          "uid-18",
+          "uid-19",
+          "uid-20",
+          "uid-21",
+          "uid-22",
+          "uid-23",
+          "uid-24",
+          "uid-25",
+          "uid-26",
+          "uid-27",
+          "uid-28",
+          "uid-29",
+          "uid-30",
+          "uid-31",
+          "uid-32",
+          "uid-33",
+          "uid-34",
+          "uid-35",
+          "uid-36",
+          "uid-37",
+          "uid-38",
+          "uid-39",
+          "uid-40",
+          "uid-41",
+          "uid-42",
+          "uid-43",
+          "uid-44",
+          "uid-45",
+          "uid-46",
+          "uid-47",
+          "uid-48",
+          "uid-49",
+          "uid-50",
+          "uid-51",
+          "uid-52",
+          "uid-53",
+          "uid-54",
+          "uid-55",
+          "uid-56",
+          "uid-57",
+          "uid-58",
+          "uid-59",
+          "uid-60",
+          "uid-61",
+          "uid-62",
+          "uid-63",
+          "uid-64",
+          "uid-65",
+          "uid-66",
+          "uid-67",
+          "uid-68",
+          "uid-69",
+          "uid-70",
+          "uid-71",
+          "uid-72",
+          "uid-73",
+          "uid-74",
+          "uid-75",
+          "uid-76",
+          "uid-77",
+          "uid-78",
+          "uid-79",
+          "uid-80",
+          "uid-81",
+          "uid-82",
+          "uid-83",
+          "uid-84",
+          "uid-85",
+          "uid-86",
+          "uid-87",
+          "uid-88",
+          "uid-89",
+          "uid-90",
+          "uid-91",
+          "uid-92",
+          "uid-93",
+          "uid-94",
+          "uid-95",
+          "uid-96",
+          "uid-97",
+          "uid-98",
+          "uid-99",
+          "uid-100",
+          "uid-101"
+        ]
+      }
+    },
+    {
+      "nama": "salinKeTryout: kosong",
+      "galat": "jumlah",
+      "callable": "kelolaBankSoal",
+      "arah": "masukan",
+      "data": {
+        "aksi": "salinKeTryout",
+        "ujianId": "ujian-1",
+        "subtesId": "pk",
+        "soalIds": []
+      }
+    },
+    {
+      "nama": "salinKeTryout: butir ganda",
+      "galat": "duplikat",
+      "callable": "kelolaBankSoal",
+      "arah": "masukan",
+      "data": {
+        "aksi": "salinKeTryout",
+        "ujianId": "ujian-1",
+        "subtesId": "pk",
+        "soalIds": [
+          "s1",
+          "s1"
+        ]
+      }
+    },
+    {
+      "nama": "hitungUlangSkor: setelahUid berupa path",
+      "galat": "setelahUid",
+      "callable": "hitungUlangSkor",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "setelahUid": "a/b"
+      }
+    },
+    {
+      "nama": "ambilFoto: uid berupa path",
+      "galat": "uid",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "uid": "../x"
+      }
+    },
+    {
+      "nama": "waktuServer: dengan isi",
+      "galat": "kunci tidak dikenal",
+      "callable": "waktuServer",
+      "arah": "masukan",
+      "data": {
+        "sekarang": 1
+      }
+    },
+    {
+      "nama": "keluaran: absen status tidak dikenal",
+      "galat": "status",
+      "callable": "absen",
+      "arah": "keluaran",
+      "data": {
+        "status": "gagal",
+        "poin": 10,
+        "lintas": false,
+        "totalPoin": 25,
+        "peringkat": 3,
+        "waktuMs": 1803863100000,
+        "sekarangMs": 1803863101000
+      }
+    },
+    {
+      "nama": "keluaran: absen tanpa totalPoin",
+      "galat": "totalPoin",
+      "callable": "absen",
+      "arah": "keluaran",
+      "data": {
+        "status": "berhasil",
+        "poin": 10,
+        "lintas": false,
+        "peringkat": 3,
+        "waktuMs": 1803863100000,
+        "sekarangMs": 1803863101000
+      }
+    },
+    {
+      "nama": "keluaran: kodeAbsen hanya 5 butir",
+      "galat": "jumlah",
+      "callable": "kodeAbsen",
+      "arah": "keluaran",
+      "data": {
+        "sekarangMs": 1,
+        "periodeDetik": 60,
+        "bukaKe": 1,
+        "absenSampaiMs": 2,
+        "daftar": [
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          },
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          },
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          },
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          },
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "012345"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "keluaran: kodeAbsen kode 5 digit",
+      "galat": "kode",
+      "callable": "kodeAbsen",
+      "arah": "keluaran",
+      "data": {
+        "sekarangMs": 1,
+        "periodeDetik": 60,
+        "bukaKe": 1,
+        "absenSampaiMs": 2,
+        "daftar": [
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "01234"
+          },
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "01234"
+          },
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "01234"
+          },
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "01234"
+          },
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "01234"
+          },
+          {
+            "mulaiMs": 1,
+            "berlakuSampaiMs": 2,
+            "token": "abcdefghijklmnop",
+            "kode": "01234"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "keluaran: putuskan tanpa ok",
+      "galat": "ok",
+      "callable": "kelolaPendaftar",
+      "aksi": "putuskan",
+      "arah": "keluaran",
+      "data": {
+        "hasil": [
+          {
+            "uid": "u1"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "keluaran: kesiapan tahap tidak dikenal",
+      "galat": "tahap",
+      "callable": "kelolaProgram",
+      "aksi": "kesiapan",
+      "arah": "keluaran",
+      "data": {
+        "tahap": "selesai",
+        "blokir": [],
+        "peringatan": []
+      }
+    },
+    {
+      "nama": "keluaran: bentrok dengan satu id",
+      "galat": "ids",
+      "callable": "kelolaProgram",
+      "aksi": "aturJadwal",
+      "arah": "keluaran",
+      "data": {
+        "diterapkan": 1,
+        "peringatan": [
+          {
+            "jenis": "kelas",
+            "ids": [
+              "A_pu_1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nama": "keluaran: aksi tidak dikenal",
+      "galat": "aksi tidak dikenal",
+      "callable": "kelolaProgram",
+      "aksi": "hapusSemua",
+      "arah": "keluaran",
+      "data": {}
+    },
+    {
+      "nama": "keluaran: hitungUlangSkor lanjut undefined",
+      "galat": "lanjut",
+      "callable": "hitungUlangSkor",
+      "arah": "keluaran",
+      "data": {
+        "diperiksa": 1,
+        "diperbaiki": 0
+      }
+    },
+    {
+      "nama": "keluaran: ambilFoto tipe SVG",
+      "galat": "tipe",
+      "callable": "ambilFoto",
+      "arah": "keluaran",
+      "data": {
+        "tipe": "image/svg+xml",
+        "base64": "AAAA"
+      }
+    }
+  ]
+}

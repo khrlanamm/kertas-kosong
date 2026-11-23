@@ -1,0 +1,690 @@
+// Tes matriks rules Firestore program bimbel.
+// Diturunkan HANYA dari kontrak docs/program-bimbel.md versi 1.1 (bagian 2, 3, 4, 6, 7, 13),
+// bukan dari firestore.rules. Setiap koleksi baru x setiap aktor x operasi.
+// Nama tes berawalan "matriks:" (generator) atau "redteam:" (serangan, bagian 13).
+import { after, before, beforeEach, test } from "node:test";
+import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
+import {
+  collection,
+  collectionGroup,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit as batas,
+  query,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+} from "firebase/firestore";
+import {
+  AKTOR,
+  buatLingkungan,
+  dbAktor,
+  fasilitatorSlot,
+  ID,
+  LABEL,
+  materiBerkas,
+  materiCatatan,
+  materiTautan,
+  muatVektorTautan,
+  sebagai,
+  semai,
+  soalBaru,
+  stafSlot,
+  stempel,
+  tamu,
+  tautanPanjang,
+  tentorSlot,
+} from "./bantu-bimbel.mjs";
+
+let env;
+let kotor = false;
+
+before(async () => {
+  env = await buatLingkungan();
+  await semai(env);
+});
+beforeEach(async () => {
+  if (kotor) {
+    await semai(env);
+    kotor = false;
+  }
+});
+after(async () => env?.cleanup());
+
+// ---------------------------------------------------------------------------------------------
+// Mesin pembangkit tes
+
+const u = (a) => AKTOR[a].uid;
+const uidIsi = (a) => u(a) ?? "tamu";
+const SEMUA = Object.keys(AKTOR);
+const SAH = SEMUA.filter((a) => a !== "tamu" && a !== "sandiBelum");
+const PUNYA_DOKUMEN = SEMUA.filter((a) => a !== "tamu" && a !== "admin"); // aktor yang punya dokumen "milik sendiri"
+const ANGGOTA = ["peserta", "tentor", "tentorLain", "fasilitator", "fasilitatorLain"];
+const pidMilik = (a) => (a === "pesertaLain" ? ID.lain : ID.utama);
+const P = (pid, sub) => `program/${pid}/${sub}`;
+const admin = (a) => a === "admin";
+
+const namaKasus = (koleksi, aktor, op, sasaran, harap) =>
+  `matriks: ${koleksi} | ${LABEL[aktor]} | ${op}${sasaran ? ` [${sasaran}]` : ""} | ${harap === null ? "tidak ditegaskan" : harap ? "boleh" : "ditolak"}`;
+
+/** Satu kasus. `harap`: true = assertSucceeds, false = assertFails, null = kontrak tidak menegaskan (dilewati). */
+function kasus(koleksi, aktor, op, harap, jalankan, { sasaran = "", tulis = false, alasan = "kontrak tidak menegaskan sel ini" } = {}) {
+  const nama = namaKasus(koleksi, aktor, op, sasaran, harap);
+  if (harap === null) {
+    test(nama, { skip: alasan }, () => {});
+    return;
+  }
+  test(nama, async () => {
+    const db = dbAktor(env, aktor);
+    try {
+      if (harap) await assertSucceeds(jalankan(db));
+      else await assertFails(jalankan(db));
+    } catch (galat) {
+      if (tulis) kotor = true;
+      throw galat;
+    }
+    if (tulis && harap) kotor = true;
+  });
+}
+
+/** Satu kasus serangan bebas (bukan dari matriks). `jalankan(db)` menerima Firestore aktor. */
+function serangan(nama, aktor, harap, jalankan, { tulis = true } = {}) {
+  const label = typeof aktor === "string" ? LABEL[aktor] : "keadaan khusus";
+  test(`redteam: ${nama} | ${label} | ${harap ? "boleh" : "ditolak"}`, async () => {
+    const db = typeof aktor === "string" ? dbAktor(env, aktor) : aktor(env);
+    try {
+      if (harap) await assertSucceeds(jalankan(db));
+      else await assertFails(jalankan(db));
+    } catch (galat) {
+      if (tulis) kotor = true;
+      throw galat;
+    }
+    if (tulis && harap) kotor = true;
+  });
+}
+
+const baca = (jalur) => (db) => getDoc(doc(db, jalur));
+const daftar = (jalur, ...kendala) => (db) => getDocs(query(collection(db, jalur), ...kendala));
+const buat = (jalur, data) => (db) => setDoc(doc(db, jalur), typeof data === "function" ? data(db) : data);
+const ubah = (jalur, data) => (db) => updateDoc(doc(db, jalur), data);
+const hapus = (jalur) => (db) => deleteDoc(doc(db, jalur));
+
+/** Cakupan operasi baca untuk koleksi yang bacanya dibatasi. */
+function bacaDanDaftar({ koleksi, jalurKoleksi, jalurDok, bolehBaca, bolehDaftar = bolehBaca, batasMaks = 300, kendala = [], adminTanpaBatas = true }) {
+  for (const a of SEMUA) {
+    kasus(koleksi, a, "get", bolehBaca(a), baca(jalurDok));
+    kasus(koleksi, a, `list limit ${batasMaks}`, bolehDaftar(a), daftar(jalurKoleksi, ...kendala, batas(batasMaks)));
+    kasus(koleksi, a, "list tanpa limit", admin(a) ? (adminTanpaBatas ? true : null) : false, daftar(jalurKoleksi, ...kendala), { alasan: "kontrak tidak menegaskan apakah admin wajib memakai limit" });
+    kasus(koleksi, a, `list limit ${batasMaks + 1}`, admin(a) ? (adminTanpaBatas ? true : null) : false, daftar(jalurKoleksi, ...kendala, batas(batasMaks + 1)), {
+      alasan: "kontrak tidak menegaskan apakah admin wajib memakai limit",
+    });
+  }
+}
+
+/** Koleksi yang semua tulis klien ditolak, termasuk admin (kecuali `bolehTulis`). */
+function tulisDitolak({ koleksi, jalurBaru, dataBaru, jalurAda, dataUbah, bolehTulis = () => false }) {
+  for (const a of SEMUA) {
+    kasus(koleksi, a, "create", bolehTulis(a, "create"), (db) => setDoc(doc(db, jalurBaru), typeof dataBaru === "function" ? dataBaru(a) : dataBaru), { tulis: true });
+    kasus(koleksi, a, "update", bolehTulis(a, "update"), (db) => updateDoc(doc(db, jalurAda), typeof dataUbah === "function" ? dataUbah(a) : dataUbah), { tulis: true });
+    kasus(koleksi, a, "delete", bolehTulis(a, "delete"), (db) => deleteDoc(doc(db, jalurAda)), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// keanggotaan/{uid}: baca milik sendiri atau admin; tulis false untuk semua
+
+{
+  const K = "keanggotaan";
+  for (const a of SEMUA) {
+    if (PUNYA_DOKUMEN.includes(a)) kasus(K, a, "get", true, baca(`keanggotaan/${u(a)}`), { sasaran: "milik sendiri" });
+    kasus(K, a, "get", admin(a) || a === "peserta", baca("keanggotaan/pesertaA"), { sasaran: "milik peserta program ini" });
+    kasus(K, a, "get", admin(a) || a === "tentor", baca("keanggotaan/tentorApu"), { sasaran: "milik tentor program ini" });
+    kasus(K, a, "list limit 300", admin(a), daftar(K, batas(300)));
+    kasus(K, a, "list tanpa limit", admin(a), daftar(K));
+    kasus(K, a, "create", false, (db) => setDoc(doc(db, `keanggotaan/baru-${uidIsi(a)}`), { uid: `baru-${uidIsi(a)}`, programId: ID.utama, peran: "peserta", status: "diterima", kelas: "A" }), { tulis: true });
+    kasus(K, a, "update", false, (db) => updateDoc(doc(db, `keanggotaan/${PUNYA_DOKUMEN.includes(a) ? u(a) : "pesertaA"}`), { peran: "tentor", status: "diterima" }), { tulis: true });
+    kasus(K, a, "delete", false, (db) => deleteDoc(doc(db, `keanggotaan/${PUNYA_DOKUMEN.includes(a) ? u(a) : "pesertaA"}`)), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// program/{pid}: baca admin atau akun sah untuk status terbit/selesai; tulis false untuk semua
+
+{
+  const K = "program";
+  const statusSah = ["terbit", "selesai"];
+  for (const a of SEMUA) {
+    kasus(K, a, "get", SAH.includes(a), baca(`program/${ID.utama}`), { sasaran: "terbit" });
+    kasus(K, a, "get", SAH.includes(a), baca(`program/${ID.selesai}`), { sasaran: "selesai" });
+    kasus(K, a, "get", admin(a), baca(`program/${ID.draf}`), { sasaran: "draf" });
+    kasus(K, a, "get", admin(a), baca(`program/${ID.dihapus}`), { sasaran: "dihapus" });
+    kasus(K, a, "list limit 300", SAH.includes(a), daftar("program", where("status", "in", statusSah), batas(300)), { sasaran: "hanya terbit/selesai" });
+    kasus(K, a, "list tanpa limit", SAH.includes(a), daftar("program", where("status", "in", statusSah)), { sasaran: "hanya terbit/selesai" });
+    kasus(K, a, "list limit 300", admin(a), daftar("program", batas(300)), { sasaran: "tanpa saringan status (memuat draf)" });
+    kasus(K, a, "create", false, buat("program/baru", { jenis: "bimbel", judul: "Baru", status: "terbit" }), { tulis: true });
+    kasus(K, a, "update", false, ubah(`program/${ID.utama}`, { judul: "Diubah klien" }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(`program/${ID.utama}`), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// program/{pid}/pendaftar/{uid}: baca milik sendiri atau admin; admin hanya menulis catatanAdmin
+
+{
+  const K = "pendaftar";
+  const pemilikSah = (a) => SAH.includes(a) && a !== "admin"; // sandi belum verifikasi ditolak menurut matriks
+  for (const a of SEMUA) {
+    if (PUNYA_DOKUMEN.includes(a)) {
+      kasus(K, a, "get", pemilikSah(a), baca(P(pidMilik(a), `pendaftar/${u(a)}`)), { sasaran: "milik sendiri" });
+      kasus(K, a, "list limit 300", pemilikSah(a), daftar(P(pidMilik(a), "pendaftar"), where("uid", "==", u(a)), batas(300)), { sasaran: "where uid == saya" });
+      kasus(K, a, "list tanpa limit", pemilikSah(a), daftar(P(pidMilik(a), "pendaftar"), where("uid", "==", u(a))), { sasaran: "where uid == saya" });
+    }
+    kasus(K, a, "get", admin(a) || a === "peserta", baca(P(ID.utama, "pendaftar/pesertaA")), { sasaran: "milik peserta program ini" });
+    kasus(K, a, "get", admin(a) || a === "tentor", baca(P(ID.utama, "pendaftar/tentorApu")), { sasaran: "milik tentor" });
+    kasus(K, a, "list limit 300", admin(a) || a === "peserta", daftar(P(ID.utama, "pendaftar"), where("uid", "==", "pesertaA"), batas(300)), { sasaran: "where uid == peserta" });
+    kasus(K, a, "list limit 300", admin(a), daftar(P(ID.utama, "pendaftar"), batas(300)), { sasaran: "semua pendaftar" });
+    kasus(K, a, "list tanpa limit", admin(a), daftar(P(ID.utama, "pendaftar")), { sasaran: "semua pendaftar" });
+    kasus(K, a, "create", false, buat(P(ID.utama, `pendaftar/baru-${uidIsi(a)}`), { uid: uidIsi(a), status: "diterima", peran: "peserta", kelas: "A" }), { tulis: true });
+    kasus(K, a, "update", admin(a), ubah(P(ID.utama, "pendaftar/pesertaA"), { catatanAdmin: "Catatan untuk pendaftar.", diperbarui: stempel() }), { tulis: true, sasaran: "catatanAdmin" });
+    kasus(K, a, "update", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { status: "diterima", kelas: "B", diperbarui: stempel() }), { tulis: true, sasaran: "status dan kelas" });
+    kasus(K, a, "delete", false, hapus(P(ID.utama, "pendaftar/pesertaA")), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// program/{pid}/catatanInternal/{uid}: hanya admin (baca dan tulis)
+
+{
+  const K = "catatanInternal";
+  for (const a of SEMUA) {
+    const ya = admin(a);
+    kasus(K, a, "get", ya, baca(P(ID.utama, "catatanInternal/pesertaA")));
+    kasus(K, a, "list limit 300", ya, daftar(P(ID.utama, "catatanInternal"), batas(300)));
+    kasus(K, a, "list tanpa limit", ya, daftar(P(ID.utama, "catatanInternal")));
+    kasus(K, a, "create", ya, buat(P(ID.utama, "catatanInternal/menunggu1"), { uid: "menunggu1", teks: "Catatan seleksi.", diperbarui: stempel() }), { tulis: true });
+    kasus(K, a, "update", ya, ubah(P(ID.utama, "catatanInternal/pesertaA"), { teks: "Catatan diubah.", diperbarui: stempel() }), { tulis: true });
+    kasus(K, a, "delete", ya, hapus(P(ID.utama, "catatanInternal/pesertaA")), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// slot: baca akun sah, tulis false untuk semua
+
+{
+  const K = "slot";
+  for (const a of SEMUA) {
+    kasus(K, a, "get", SAH.includes(a), baca(P(ID.utama, "slot/A_pu")));
+    kasus(K, a, "list limit 300", SAH.includes(a), daftar(P(ID.utama, "slot"), batas(300)));
+    kasus(K, a, "list tanpa limit", SAH.includes(a), daftar(P(ID.utama, "slot")));
+    kasus(K, a, "create", false, buat(P(ID.utama, "slot/C_pu"), { kelas: "C", mapel: "pu", tentor: [], tentorUid: [], fasilitator: [], fasilitatorUid: [], diperbarui: stempel() }), { tulis: true });
+    kasus(K, a, "update", false, ubah(P(ID.utama, "slot/A_pu"), { tentorUid: [uidIsi(a)], diperbarui: stempel() }), { tulis: true, sasaran: "memasukkan diri ke slot" });
+    kasus(K, a, "delete", false, hapus(P(ID.utama, "slot/A_pu")), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// pertemuan: baca akun sah; create/delete false; update admin dan fasilitator slot (kolom terbatas)
+
+const isiPertemuan = (a) => ({ catatan: "Catatan pertemuan.", linkRekaman: "https://youtu.be/abc123", diperbarui: stempel(), diperbaruiOleh: uidIsi(a) });
+{
+  const K = "pertemuan";
+  for (const a of SEMUA) {
+    kasus(K, a, "get", SAH.includes(a), baca(P(ID.utama, "pertemuan/A_pu_1")));
+    kasus(K, a, "list limit 300", SAH.includes(a), daftar(P(ID.utama, "pertemuan"), batas(300)));
+    kasus(K, a, "list tanpa limit", SAH.includes(a), daftar(P(ID.utama, "pertemuan")));
+    kasus(K, a, "create", false, (db) => setDoc(doc(db, P(ID.utama, "pertemuan/A_pu_3")), { kelas: "A", mapel: "pu", fase: 3, judul: "Baru", mulai: null, selesai: null, linkRekaman: "", catatan: "", absenDibuka: false, absenSampai: null, bukaKe: 0 }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(P(ID.utama, "pertemuan/A_pu_2")), { tulis: true });
+    for (const pertemuanId of ["A_pu_1", "A_pk_1", "A_pk_2", "B_pk_1"]) {
+      kasus(K, a, "update", admin(a) || fasilitatorSlot(u(a), pertemuanId), (db) => updateDoc(doc(db, P(ID.utama, `pertemuan/${pertemuanId}`)), isiPertemuan(a)), {
+        tulis: true,
+        sasaran: `catatan/linkRekaman ${pertemuanId}`,
+      });
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// meet/{pertemuanId}: baca admin atau anggota diterima; tulis admin atau fasilitator slot sendiri
+
+const isiMeet = (a) => ({ tautan: "https://meet.google.com/xyz-abcd-efg", diperbarui: stempel(), diperbaruiOleh: uidIsi(a) });
+{
+  const K = "meet";
+  const bolehBaca = (a) => admin(a) || ANGGOTA.includes(a);
+  for (const a of SEMUA) {
+    kasus(K, a, "get", bolehBaca(a), baca(P(ID.utama, "meet/A_pu_1")), { sasaran: "A_pu_1" });
+    kasus(K, a, "get", bolehBaca(a), baca(P(ID.utama, "meet/A_pk_1")), { sasaran: "A_pk_1" });
+    kasus(K, a, "list limit 100", bolehBaca(a), daftar(P(ID.utama, "meet"), batas(100)));
+    kasus(K, a, "list limit 300", admin(a) ? null : false, daftar(P(ID.utama, "meet"), batas(300)), { sasaran: "melebihi batas 100" });
+    kasus(K, a, "list tanpa limit", admin(a) ? null : false, daftar(P(ID.utama, "meet")));
+    for (const pertemuanId of ["A_pu_1", "A_pk_1"]) {
+      const bolehTulis = admin(a) || fasilitatorSlot(u(a), pertemuanId);
+      kasus(K, a, "update", bolehTulis, (db) => updateDoc(doc(db, P(ID.utama, `meet/${pertemuanId}`)), isiMeet(a)), { tulis: true, sasaran: pertemuanId });
+    }
+    for (const pertemuanId of ["A_pu_2", "A_pk_2"]) {
+      const bolehTulis = admin(a) || fasilitatorSlot(u(a), pertemuanId);
+      kasus(K, a, "create", bolehTulis, (db) => setDoc(doc(db, P(ID.utama, `meet/${pertemuanId}`)), isiMeet(a)), { tulis: true, sasaran: pertemuanId });
+    }
+    kasus(K, a, "delete", admin(a) ? true : fasilitatorSlot(u(a), "A_pk_1") ? null : false, hapus(P(ID.utama, "meet/A_pk_1")), {
+      tulis: true,
+      alasan: "kontrak tidak menyebut hapus meet oleh fasilitator slot",
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// materi/{pertemuanId}_{n}: baca akun sah (where pertemuanId, limit <= 100); tulis admin atau tentor slot
+
+{
+  const K = "materi";
+  const kendala = [where("pertemuanId", "==", "A_pu_1")];
+  for (const a of SEMUA) {
+    kasus(K, a, "get", SAH.includes(a), baca(P(ID.utama, "materi/A_pu_1_1")));
+    kasus(K, a, "list limit 100", SAH.includes(a), daftar(P(ID.utama, "materi"), ...kendala, batas(100)), { sasaran: "where pertemuanId" });
+    kasus(K, a, "list limit 300", admin(a) ? null : false, daftar(P(ID.utama, "materi"), ...kendala, batas(300)), { sasaran: "melebihi batas 100" });
+    kasus(K, a, "list tanpa limit", admin(a) ? null : false, daftar(P(ID.utama, "materi"), ...kendala));
+    kasus(K, a, "list limit 100", admin(a) ? null : false, daftar(P(ID.utama, "materi"), batas(100)), { sasaran: "tanpa where pertemuanId" });
+    kasus(K, a, "create", admin(a) || tentorSlot(u(a), "A_pu_1"), (db) => setDoc(doc(db, P(ID.utama, "materi/A_pu_1_3")), materiTautan({ pertemuanId: "A_pu_1", uid: uidIsi(a) })), { tulis: true, sasaran: "A_pu_1_3" });
+    kasus(K, a, "create", admin(a) || tentorSlot(u(a), "A_pk_1"), (db) => setDoc(doc(db, P(ID.utama, "materi/A_pk_1_1")), materiTautan({ pertemuanId: "A_pk_1", uid: uidIsi(a) })), { tulis: true, sasaran: "A_pk_1_1 (slot tanpa tentor)" });
+    // Ubah dan hapus: penulis DAN tentor slot; admin bebas.
+    kasus(K, a, "update", admin(a) || a === "tentor", ubah(P(ID.utama, "materi/A_pu_1_1"), { judul: "Judul diperbarui", diperbarui: stempel() }), { tulis: true, sasaran: "milik tentorApu (masih tentor slot)" });
+    kasus(K, a, "update", admin(a), ubah(P(ID.utama, "materi/A_pu_1_2"), { judul: "Judul diperbarui", diperbarui: stempel() }), { tulis: true, sasaran: "milik tentorBpu (bukan tentor slot A_pu lagi)" });
+    kasus(K, a, "delete", admin(a) || a === "tentor", hapus(P(ID.utama, "materi/A_pu_1_1")), { tulis: true, sasaran: "milik tentorApu (masih tentor slot)" });
+    kasus(K, a, "delete", admin(a), hapus(P(ID.utama, "materi/A_pu_1_2")), { tulis: true, sasaran: "milik tentorBpu (bukan tentor slot A_pu lagi)" });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// absen dan skor: get akun sah; list akun sah dengan limit <= 300; tulis false (admin juga)
+
+for (const [K, jalurDok, jalurKoleksi, jalurBaru] of [
+  ["absen", P(ID.utama, "absen/A_pu_1_pesertaA"), P(ID.utama, "absen"), P(ID.utama, "absen/A_pu_2_pesertaA")],
+  ["skor", P(ID.utama, "skor/pesertaA"), P(ID.utama, "skor"), P(ID.utama, "skor/menunggu1")],
+]) {
+  bacaDanDaftar({ koleksi: K, jalurKoleksi, jalurDok, bolehBaca: (a) => SAH.includes(a) });
+  tulisDitolak({
+    koleksi: K,
+    jalurBaru,
+    dataBaru: (a) => ({ uid: uidIsi(a), poin: 999, programId: ID.utama }),
+    jalurAda: jalurDok,
+    dataUbah: { poin: 999 },
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// koreksi: milik sendiri atau admin (limit <= 300); tulis false
+
+{
+  const K = "koreksi";
+  const pemilikSah = (a) => SAH.includes(a) && a !== "admin";
+  for (const a of SEMUA) {
+    if (PUNYA_DOKUMEN.includes(a)) {
+      kasus(K, a, "get", pemilikSah(a), baca(P(pidMilik(a), `koreksi/k-${u(a)}`)), { sasaran: "milik sendiri" });
+      kasus(K, a, "list limit 300", pemilikSah(a), daftar(P(pidMilik(a), "koreksi"), where("uid", "==", u(a)), batas(300)), { sasaran: "where uid == saya" });
+      kasus(K, a, "list tanpa limit", admin(a) ? null : false, daftar(P(pidMilik(a), "koreksi"), where("uid", "==", u(a))), { sasaran: "where uid == saya" });
+      kasus(K, a, "list limit 301", false, daftar(P(pidMilik(a), "koreksi"), where("uid", "==", u(a)), batas(301)), { sasaran: "where uid == saya, melebihi batas" });
+    }
+    kasus(K, a, "get", admin(a) || a === "peserta", baca(P(ID.utama, "koreksi/k-pesertaA")), { sasaran: "milik peserta program ini" });
+    kasus(K, a, "list limit 300", admin(a) || a === "peserta", daftar(P(ID.utama, "koreksi"), where("uid", "==", "pesertaA"), batas(300)), { sasaran: "where uid == peserta" });
+    kasus(K, a, "list limit 300", admin(a), daftar(P(ID.utama, "koreksi"), batas(300)), { sasaran: "semua koreksi" });
+    kasus(K, a, "list tanpa limit", admin(a) ? null : false, daftar(P(ID.utama, "koreksi")), { sasaran: "semua koreksi" });
+    kasus(K, a, "create", false, buat(P(ID.utama, "koreksi/k-baru"), { uid: uidIsi(a), delta: 1000, alasan: "Koreksi sendiri", olehUid: uidIsi(a), waktu: stempel() }), { tulis: true });
+    kasus(K, a, "update", false, ubah(P(ID.utama, "koreksi/k-pesertaA"), { delta: 1000 }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(P(ID.utama, "koreksi/k-pesertaA")), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// abstrak: pemilik, admin, atau staf slot; tulis false
+
+{
+  const K = "abstrak";
+  for (const a of SEMUA) {
+    for (const pertemuanId of ["A_pu_1", "A_pk_1"]) {
+      kasus(K, a, "get", admin(a) || a === "peserta" || stafSlot(u(a), pertemuanId), baca(P(ID.utama, `abstrak/${pertemuanId}_pesertaA`)), { sasaran: pertemuanId });
+      kasus(K, a, "list limit 300", admin(a) || stafSlot(u(a), pertemuanId), daftar(P(ID.utama, "abstrak"), where("pertemuanId", "==", pertemuanId), batas(300)), { sasaran: `where pertemuanId == ${pertemuanId}` });
+    }
+    kasus(K, a, "list limit 300", admin(a) || a === "peserta", daftar(P(ID.utama, "abstrak"), where("uid", "==", "pesertaA"), batas(300)), { sasaran: "where uid == peserta" });
+    kasus(K, a, "list limit 300", admin(a), daftar(P(ID.utama, "abstrak"), batas(300)), { sasaran: "semua abstrak" });
+    kasus(K, a, "list tanpa limit", admin(a) ? null : false, daftar(P(ID.utama, "abstrak"), where("uid", "==", "pesertaA")), { sasaran: "where uid == peserta" });
+    kasus(K, a, "list limit 301", admin(a) ? null : false, daftar(P(ID.utama, "abstrak"), where("uid", "==", "pesertaA"), batas(301)), { sasaran: "where uid == peserta, melebihi batas" });
+    kasus(K, a, "create", false, buat(P(ID.utama, "abstrak/A_pu_2_pesertaA"), { uid: "pesertaA", pertemuanId: "A_pu_2", teks: "x".repeat(120), tautan: "", status: "diterima", poin: 5 }), { tulis: true });
+    kasus(K, a, "update", false, ubah(P(ID.utama, "abstrak/A_pu_1_pesertaA"), { status: "diterima", poin: 5 }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(P(ID.utama, "abstrak/A_pu_1_pesertaA")), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// rahasia dan coba: tidak terbaca atau tertulis siapa pun, termasuk admin
+
+for (const [K, jalurKoleksi, jalurDok, jalurBaru] of [
+  ["rahasia", P(ID.utama, "pertemuan/A_pu_1/rahasia"), P(ID.utama, "pertemuan/A_pu_1/rahasia/kunci"), P(ID.utama, "pertemuan/A_pu_1/rahasia/baru")],
+  ["coba", P(ID.utama, "pertemuan/A_pu_1/coba"), P(ID.utama, "pertemuan/A_pu_1/coba/pesertaA"), P(ID.utama, "pertemuan/A_pu_1/coba/menunggu1")],
+]) {
+  for (const a of SEMUA) {
+    kasus(K, a, "get", false, baca(jalurDok));
+    kasus(K, a, "list limit 300", false, daftar(jalurKoleksi, batas(300)));
+    kasus(K, a, "list tanpa limit", false, daftar(jalurKoleksi));
+    kasus(K, a, "create", false, buat(jalurBaru, { uid: uidIsi(a), gagalBeruntun: 0, totalTebakan: 0, jumlahKunci: 0 }), { tulis: true });
+    kasus(K, a, "update", false, ubah(jalurDok, { totalTebakan: 0, gagalBeruntun: 0, jumlahKunci: 0 }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(jalurDok), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// bank_soal: tentor menulis soal miliknya; admin penuh; baca penulis atau admin
+
+{
+  const K = "bank_soal";
+  const penulis = (a) => a === "tentor" || a === "tentorLain";
+  const miliknya = (a, uid) => admin(a) || u(a) === uid;
+  for (const a of SEMUA) {
+    kasus(K, a, "get", miliknya(a, "tentorApu"), baca("bank_soal/b-tentorApu-draf"), { sasaran: "milik tentorApu" });
+    kasus(K, a, "get", miliknya(a, "tentorBpu"), baca("bank_soal/b-tentorBpu-draf"), { sasaran: "milik tentorBpu" });
+    kasus(K, a, "list limit 300", miliknya(a, "tentorApu"), daftar("bank_soal", where("penulisUid", "==", "tentorApu"), batas(300)), { sasaran: "where penulisUid == tentorApu" });
+    kasus(K, a, "list tanpa limit", miliknya(a, "tentorApu"), daftar("bank_soal", where("penulisUid", "==", "tentorApu")), { sasaran: "where penulisUid == tentorApu" });
+    kasus(K, a, "list limit 300", admin(a), daftar("bank_soal", batas(300)), { sasaran: "semua soal" });
+    kasus(K, a, "list tanpa limit", admin(a), daftar("bank_soal"), { sasaran: "semua soal" });
+    kasus(K, a, "create", admin(a) || penulis(a), (db) => setDoc(doc(db, `bank_soal/baru-${uidIsi(a)}`), soalBaru({ uid: uidIsi(a) })), { tulis: true, sasaran: "status draf, mapel pu, program ini" });
+    kasus(K, a, "create", admin(a) || penulis(a), (db) => setDoc(doc(db, `bank_soal/baru2-${uidIsi(a)}`), soalBaru({ uid: uidIsi(a), status: "diajukan" })), { tulis: true, sasaran: "status diajukan" });
+    kasus(K, a, "update", miliknya(a, "tentorApu"), ubah("bank_soal/b-tentorApu-draf", { teks: "Teks soal direvisi.", diperbarui: stempel() }), { tulis: true, sasaran: "draf milik tentorApu" });
+    kasus(K, a, "update", miliknya(a, "tentorApu"), ubah("bank_soal/b-tentorApu-revisi", { teks: "Teks soal direvisi.", status: "diajukan", diperbarui: stempel() }), { tulis: true, sasaran: "perlu_revisi -> diajukan milik tentorApu" });
+    kasus(K, a, "update", admin(a), ubah("bank_soal/b-tentorApu-diajukan", { teks: "Diubah setelah diajukan.", diperbarui: stempel() }), { tulis: true, sasaran: "sudah diajukan (terkunci untuk penulis)" });
+    kasus(K, a, "update", admin(a), ubah("bank_soal/b-tentorApu-disetujui", { teks: "Diubah setelah disetujui.", diperbarui: stempel() }), { tulis: true, sasaran: "sudah disetujui (terkunci untuk penulis)" });
+    kasus(K, a, "update", admin(a), ubah("bank_soal/b-tentorApu-draf", { status: "disetujui", diperbarui: stempel() }), { tulis: true, sasaran: "set status disetujui" });
+    kasus(K, a, "delete", miliknya(a, "tentorApu"), hapus("bank_soal/b-tentorApu-draf"), { tulis: true, sasaran: "draf milik tentorApu" });
+    kasus(K, a, "delete", miliknya(a, "tentorApu"), hapus("bank_soal/b-tentorApu-revisi"), { tulis: true, sasaran: "perlu_revisi milik tentorApu" });
+    kasus(K, a, "delete", admin(a), hapus("bank_soal/b-tentorApu-diajukan"), { tulis: true, sasaran: "diajukan" });
+    kasus(K, a, "delete", admin(a), hapus("bank_soal/b-tentorApu-disetujui"), { tulis: true, sasaran: "disetujui" });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// ujian/*/soal dan stimulus: hanya admin (tidak berubah)
+
+for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
+  ["ujian/soal", "ujian/u1/soal", "ujian/u1/soal/s1", "ujian/u1/soal/s2", { subtesId: "pu", urutan: 2, tipe: "pg", teks: "Soal baru", opsi: [{ id: "A", teks: "Satu" }], kunci: "A" }],
+  ["ujian/stimulus", "ujian/u1/stimulus", "ujian/u1/stimulus/st1", "ujian/u1/stimulus/st2", { subtesId: "pu", judul: "Bacaan baru", teks: "Teks bacaan baru" }],
+]) {
+  for (const a of SEMUA) {
+    const ya = admin(a);
+    kasus(K, a, "get", ya, baca(jalurDok));
+    kasus(K, a, "list limit 300", ya, daftar(jalurKoleksi, batas(300)));
+    kasus(K, a, "list tanpa limit", ya, daftar(jalurKoleksi));
+    kasus(K, a, "create", ya, buat(jalurBaru, dataBaru), { tulis: true });
+    kasus(K, a, "update", ya, ubah(jalurDok, { teks: "Diubah" }), { tulis: true });
+    kasus(K, a, "delete", ya, hapus(jalurDok), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Serangan: pertemuan (kolom terlarang, jam klien, batas fasilitator, program berakhir)
+
+{
+  const dasar = (a) => ({ diperbarui: stempel(), diperbaruiOleh: uidIsi(a) });
+  const pt = (id, pid = ID.utama) => P(pid, `pertemuan/${id}`);
+  const terlarang = {
+    mulai: Timestamp.fromMillis(Date.now() + 5 * 86_400_000),
+    selesai: Timestamp.fromMillis(Date.now() + 6 * 86_400_000),
+    absenDibuka: true,
+    absenSampai: Timestamp.fromMillis(Date.now() + 86_400_000),
+    bukaKe: 99,
+    kelas: "B",
+    mapel: "pu",
+    fase: 2,
+  };
+  for (const a of ["admin", "fasilitator"]) {
+    for (const [kolom, nilai] of Object.entries(terlarang)) {
+      serangan(`pertemuan: kolom ${kolom} tidak bisa diubah klien`, a, false, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "Catatan.", ...dasar(a), [kolom]: nilai }));
+    }
+    serangan("pertemuan: diperbarui bukan request.time (waktu klien) ditolak", a, false, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "Catatan.", diperbarui: Timestamp.fromMillis(Date.now() - 86_400_000), diperbaruiOleh: uidIsi(a) }));
+    serangan("pertemuan: diperbarui tidak ditulis ditolak", a, false, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "Catatan.", diperbaruiOleh: uidIsi(a) }));
+    serangan("pertemuan: catatan memuat tautan Meet ditolak", a, false, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "Gabung di https://meet.google.com/abc-defg-hij ya", ...dasar(a) }));
+    serangan("pertemuan: catatan memuat tautan Zoom rapat ditolak", a, false, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "Gabung di https://zoom.us/j/123456789", ...dasar(a) }));
+    serangan("pertemuan: catatan memuat zoom.us/wc ditolak", a, false, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "Buka zoom.us/wc/123456789/join", ...dasar(a) }));
+    serangan("pertemuan: catatan memuat zoom.us/my ditolak", a, false, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "Ruang pribadi zoom.us/my/contoh", ...dasar(a) }));
+    serangan("pertemuan: catatan 1001 karakter ditolak", a, false, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "a".repeat(1001), ...dasar(a) }));
+    serangan("pertemuan: catatan 1000 karakter diterima", a, true, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "a".repeat(1000), ...dasar(a) }));
+    serangan("pertemuan: linkRekaman host Meet ditolak", a, false, (db) => updateDoc(doc(db, pt("A_pk_1")), { linkRekaman: "https://meet.google.com/abc-defg-hij", ...dasar(a) }));
+    serangan("pertemuan: linkRekaman dikosongkan diterima", a, true, (db) => updateDoc(doc(db, pt("A_pk_1")), { linkRekaman: "", ...dasar(a) }));
+    serangan("pertemuan: kolom tak dikenal ditolak", a, false, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "x", rahasia: "x", ...dasar(a) }));
+  }
+  serangan("pertemuan: fasilitator tidak bisa mengubah judul", "fasilitator", false, (db) => updateDoc(doc(db, pt("A_pk_1")), { judul: "Judul palsu", ...dasar("fasilitator") }));
+  serangan("pertemuan: admin boleh mengubah judul", "admin", true, (db) => updateDoc(doc(db, pt("A_pk_1")), { judul: "Judul resmi", ...dasar("admin") }));
+  serangan("pertemuan: diperbaruiOleh orang lain ditolak untuk fasilitator", "fasilitator", false, (db) => updateDoc(doc(db, pt("A_pk_1")), { catatan: "x", diperbarui: stempel(), diperbaruiOleh: "orang-lain" }));
+  serangan("pertemuan: fasilitator slot boleh mengubah fase lain di slot yang sama", "fasilitator", true, (db) => updateDoc(doc(db, pt("A_pk_2")), { catatan: "Fase dua.", ...dasar("fasilitator") }));
+  serangan("pertemuan: fasilitator slot lain tidak bisa (kelas B)", "fasilitator", false, (db) => updateDoc(doc(db, pt("B_pk_1")), { catatan: "x", ...dasar("fasilitator") }));
+  serangan("pertemuan: tentor tidak bisa mengubah catatan pertemuan slotnya", "tentor", false, (db) => updateDoc(doc(db, pt("A_pu_1")), { catatan: "x", ...dasar("tentor") }));
+  for (const [nama, pid] of [["selesai", ID.selesai], ["berakhir terlewat", ID.lewat]]) {
+    serangan(`pertemuan: program ${nama} membekukan fasilitator`, "fasilitator", false, (db) => updateDoc(doc(db, pt("A_pk_1", pid)), { catatan: "x", ...dasar("fasilitator") }));
+    serangan(`meet: program ${nama} membekukan fasilitator`, "fasilitator", false, (db) => updateDoc(doc(db, P(pid, "meet/A_pk_1")), isiMeet("fasilitator")));
+    serangan(`materi: program ${nama} membekukan tentor (buat)`, "tentor", false, (db) => setDoc(doc(db, P(pid, "materi/A_pu_1_3")), materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
+    serangan(`materi: program ${nama} membekukan tentor (ubah)`, "tentor", false, (db) => updateDoc(doc(db, P(pid, "materi/A_pu_1_1")), { judul: "Diubah", diperbarui: stempel() }));
+    serangan(`materi: program ${nama} membekukan tentor (hapus)`, "tentor", false, (db) => deleteDoc(doc(db, P(pid, "materi/A_pu_1_1"))));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Serangan: meet
+
+{
+  for (const a of ["admin", "fasilitator"]) {
+    serangan("meet: pertemuan tidak ada ditolak", a, false, (db) => setDoc(doc(db, P(ID.utama, "meet/A_pk_9")), isiMeet(a)));
+    serangan("meet: id tak berpola ditolak", a, false, (db) => setDoc(doc(db, P(ID.utama, "meet/sembarang")), isiMeet(a)));
+    serangan("meet: kolom tak dikenal ditolak", a, false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pk_1")), { ...isiMeet(a), catatan: "x" }));
+    serangan("meet: diperbarui bukan request.time ditolak", a, false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pk_1")), { tautan: "https://meet.google.com/abc-defg-hij", diperbarui: Timestamp.fromMillis(1000), diperbaruiOleh: uidIsi(a) }));
+  }
+  serangan("meet: fasilitator slot lain tidak bisa menulis", "fasilitatorLain", false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pk_1")), isiMeet("fasilitatorLain")));
+  serangan("meet: fasilitator tidak bisa menulis meet slot tentor", "fasilitator", false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pu_1")), isiMeet("fasilitator")));
+  serangan("meet: tentor tidak bisa menulis meet", "tentor", false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pu_1")), isiMeet("tentor")));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Serangan: materi
+
+{
+  const m = (id) => P(ID.utama, `materi/${id}`);
+  const T = "tentor";
+  const tentorBuat = (id, data) => (db) => setDoc(doc(db, m(id)), data);
+  serangan("materi: id n=20 diterima", T, true, tentorBuat("A_pu_1_20", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
+  serangan("materi: id n=21 ditolak (maksimal 20)", T, false, tentorBuat("A_pu_1_21", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
+  serangan("materi: id n=0 ditolak", T, false, tentorBuat("A_pu_1_0", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
+  serangan("materi: id n=100 ditolak", T, false, tentorBuat("A_pu_1_100", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
+  serangan("materi: id tanpa awalan pertemuanId ditolak", T, false, tentorBuat("sembarang", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
+  serangan("materi: id berawalan pertemuan lain ditolak", T, false, tentorBuat("A_pu_2_1", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
+  serangan("materi: id n bukan angka ditolak", T, false, tentorBuat("A_pu_1_x", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
+  serangan("materi: penulisUid orang lain ditolak", T, false, tentorBuat("A_pu_1_3", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorBpu" })));
+  serangan("materi: penulisUid kosong ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" }), penulisUid: null }));
+  serangan("materi: pertemuan tidak ada ditolak", "admin", false, tentorBuat("A_pu_9_1", materiTautan({ pertemuanId: "A_pu_9", uid: "admin1" })));
+  serangan("materi: kolom tak dikenal ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" }), rahasia: "x" }));
+  serangan("materi: kolom tak dikenal ditolak untuk admin juga", "admin", false, tentorBuat("A_pu_1_3", { ...materiTautan({ pertemuanId: "A_pu_1", uid: "admin1" }), rahasia: "x" }));
+  serangan("materi: jenis tak sah ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" }), jenis: "skrip" }));
+  serangan("materi: judul 120 diterima", T, true, tentorBuat("A_pu_1_3", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu", judul: "j".repeat(120) })));
+  serangan("materi: judul 121 ditolak", T, false, tentorBuat("A_pu_1_3", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu", judul: "j".repeat(121) })));
+  serangan("materi: judul kosong ditolak", T, false, tentorBuat("A_pu_1_3", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu", judul: "" })));
+  serangan("materi: tautan http ditolak", T, false, tentorBuat("A_pu_1_3", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu", url: "http://contoh.id/x" })));
+  serangan("materi: tautan 500 karakter diterima", T, true, tentorBuat("A_pu_1_3", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu", url: tautanPanjang("https://contoh.id/", 500) })));
+  serangan("materi: tautan 501 karakter ditolak", T, false, tentorBuat("A_pu_1_3", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu", url: tautanPanjang("https://contoh.id/", 501) })));
+  serangan("materi: berkas dengan path di folder pertemuannya diterima", T, true, tentorBuat("A_pu_1_3", materiBerkas({ pertemuanId: "A_pu_1", uid: "tentorApu", n: 3 })));
+  serangan("materi: berkas dengan path di folder pertemuan lain ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiBerkas({ pertemuanId: "A_pu_1", uid: "tentorApu", n: 3 }), path: "materi/prog1/A_pu_2/A_pu_1_3.pdf" }));
+  serangan("materi: berkas dengan path di program lain ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiBerkas({ pertemuanId: "A_pu_1", uid: "tentorApu", n: 3 }), path: "materi/prog2/A_pu_1/A_pu_1_3.pdf" }));
+  serangan("materi: berkas dengan path traversal ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiBerkas({ pertemuanId: "A_pu_1", uid: "tentorApu", n: 3 }), path: "materi/prog1/A_pu_1/../../../foto/prog1/pesertaA/formal" }));
+  serangan("materi: berkas dengan path ke foto ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiBerkas({ pertemuanId: "A_pu_1", uid: "tentorApu", n: 3 }), path: "foto/prog1/pesertaA/formal" }));
+  serangan("materi: berkas dengan nama id materi lain di path ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiBerkas({ pertemuanId: "A_pu_1", uid: "tentorApu", n: 3 }), path: "materi/prog1/A_pu_1/A_pu_1_4.pdf" }));
+  serangan("materi: ukuran 20 MB melebihi ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiBerkas({ pertemuanId: "A_pu_1", uid: "tentorApu", n: 3 }), ukuran: 21 * 1024 * 1024 }));
+  serangan("materi: ukuran pecahan ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiBerkas({ pertemuanId: "A_pu_1", uid: "tentorApu", n: 3 }), ukuran: 10.5 }));
+  serangan("materi: ukuran teks ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiBerkas({ pertemuanId: "A_pu_1", uid: "tentorApu", n: 3 }), ukuran: "1024" }));
+  serangan("materi: catatan memuat tautan Meet ditolak", T, false, tentorBuat("A_pu_1_3", materiCatatan({ pertemuanId: "A_pu_1", uid: "tentorApu", teks: "Gabung https://meet.google.com/abc-defg-hij" })));
+  serangan("materi: catatan memuat tautan Zoom rapat ditolak", T, false, tentorBuat("A_pu_1_3", materiCatatan({ pertemuanId: "A_pu_1", uid: "tentorApu", teks: "Gabung https://zoom.us/j/123456789" })));
+  serangan("materi: catatan biasa diterima", T, true, tentorBuat("A_pu_1_3", materiCatatan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
+  serangan("materi: catatan 5000 karakter diterima", T, true, tentorBuat("A_pu_1_3", materiCatatan({ pertemuanId: "A_pu_1", uid: "tentorApu", teks: "a".repeat(5000) })));
+  serangan("materi: catatan 5001 karakter ditolak", T, false, tentorBuat("A_pu_1_3", materiCatatan({ pertemuanId: "A_pu_1", uid: "tentorApu", teks: "a".repeat(5001) })));
+  serangan("materi: tentor slot lain tidak bisa menulis di pertemuan slot ini", "tentorLain", false, tentorBuat("A_pu_1_3", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorBpu" })));
+  serangan("materi: tentor tidak bisa menulis dengan pertemuanId slot lain", T, false, tentorBuat("B_pu_1_1", materiTautan({ pertemuanId: "B_pu_1", uid: "tentorApu" })));
+  serangan("materi: tentor tidak bisa memindahkan materi ke pertemuan lain (ubah pertemuanId)", T, false, ubah(m("A_pu_1_1"), { pertemuanId: "A_pu_2", diperbarui: stempel() }));
+  serangan("materi: tentor tidak bisa mengganti penulisUid", T, false, ubah(m("A_pu_1_1"), { penulisUid: "tentorBpu", diperbarui: stempel() }));
+  serangan("materi: tentor tidak bisa mengubah jenis ke berkas dengan path liar", T, false, ubah(m("A_pu_1_1"), { jenis: "berkas", path: "foto/prog1/pesertaA/formal", diperbarui: stempel() }));
+  serangan("materi: kolom tak dikenal saat ubah ditolak", T, false, ubah(m("A_pu_1_1"), { rahasia: "x", diperbarui: stempel() }));
+  serangan("materi: ubah dengan diperbarui waktu klien ditolak", T, false, ubah(m("A_pu_1_1"), { judul: "Baru", diperbarui: Timestamp.fromMillis(1000) }));
+  serangan("materi: menghapus materi orang lain (tentor slot sama, bukan penulis) ditolak", T, false, hapus(m("A_pu_1_2")));
+  serangan("materi: penulis yang sudah bukan tentor slot tidak bisa menghapus", "tentorLain", false, hapus(m("A_pu_1_2")));
+  serangan("materi: peserta tidak bisa menghapus", "peserta", false, hapus(m("A_pu_1_1")));
+  serangan("materi: penulis boleh menghapus materinya sendiri", T, true, hapus(m("A_pu_1_1")));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Serangan: bank_soal
+
+{
+  const T = "tentor";
+  const buatSoal = (id, data) => (db) => setDoc(doc(db, `bank_soal/${id}`), data);
+  serangan("bank_soal: tentor tidak bisa memakai mapel yang bukan miliknya", T, false, buatSoal("x1", soalBaru({ uid: "tentorApu", mapel: "pk" })));
+  serangan("bank_soal: tentor tidak bisa membuat dengan status disetujui", T, false, buatSoal("x2", soalBaru({ uid: "tentorApu", status: "disetujui" })));
+  serangan("bank_soal: tentor tidak bisa membuat dengan status perlu_revisi", T, false, buatSoal("x3", soalBaru({ uid: "tentorApu", status: "perlu_revisi" })));
+  serangan("bank_soal: tentor tidak bisa memakai penulisUid orang lain", T, false, buatSoal("x4", soalBaru({ uid: "tentorBpu" })));
+  serangan("bank_soal: tentor tidak bisa memakai programId program lain", T, false, buatSoal("x5", soalBaru({ uid: "tentorApu", programId: ID.lain })));
+  serangan("bank_soal: tentor tidak bisa menulis kolom tak dikenal", T, false, buatSoal("x6", { ...soalBaru({ uid: "tentorApu" }), ditinjauOleh: "admin1" }));
+  serangan("bank_soal: tentor tidak bisa mengisi catatanAdmin", T, false, buatSoal("x7", { ...soalBaru({ uid: "tentorApu" }), catatanAdmin: "disetujui" }));
+  serangan("bank_soal: tentor tidak bisa mengisi dipakaiDi", T, false, buatSoal("x8", { ...soalBaru({ uid: "tentorApu" }), dipakaiDi: [{ ujianId: "u1", soalId: "s1" }] }));
+  serangan("bank_soal: diperbarui waktu klien ditolak", T, false, buatSoal("x9", { ...soalBaru({ uid: "tentorApu" }), diperbarui: Timestamp.fromMillis(1000) }));
+  serangan("bank_soal: tentor boleh membuat soal sah", T, true, buatSoal("x10", soalBaru({ uid: "tentorApu" })));
+  serangan("bank_soal: tentor draf boleh diajukan", T, true, ubah("bank_soal/b-tentorApu-draf", { status: "diajukan", diperbarui: stempel() }));
+  serangan("bank_soal: tentor tidak bisa menyetujui sendiri (draf -> disetujui)", T, false, ubah("bank_soal/b-tentorApu-draf", { status: "disetujui", diperbarui: stempel() }));
+  serangan("bank_soal: tentor tidak bisa menyetujui sendiri (perlu_revisi -> disetujui)", T, false, ubah("bank_soal/b-tentorApu-revisi", { status: "disetujui", diperbarui: stempel() }));
+  serangan("bank_soal: tentor tidak bisa menarik soal diajukan kembali ke draf", T, false, ubah("bank_soal/b-tentorApu-diajukan", { status: "draf", diperbarui: stempel() }));
+  serangan("bank_soal: tentor tidak bisa mengubah mapel", T, false, ubah("bank_soal/b-tentorApu-draf", { mapel: "pk", diperbarui: stempel() }));
+  serangan("bank_soal: tentor tidak bisa mengubah programId", T, false, ubah("bank_soal/b-tentorApu-draf", { programId: ID.lain, diperbarui: stempel() }));
+  serangan("bank_soal: tentor tidak bisa mengubah penulisUid", T, false, ubah("bank_soal/b-tentorApu-draf", { penulisUid: "tentorBpu", diperbarui: stempel() }));
+  serangan("bank_soal: tentor tidak bisa mengubah catatanAdmin", T, false, ubah("bank_soal/b-tentorApu-draf", { catatanAdmin: "lolos", diperbarui: stempel() }));
+  serangan("bank_soal: tentor tidak bisa mengubah soal orang lain", T, false, ubah("bank_soal/b-tentorBpu-draf", { teks: "dibajak", diperbarui: stempel() }));
+  serangan("bank_soal: tentor tidak bisa menghapus soal orang lain", T, false, hapus("bank_soal/b-tentorBpu-draf"));
+  serangan("bank_soal: tentor tidak bisa membaca soal orang lain", T, false, baca("bank_soal/b-tentorBpu-draf"), { tulis: false });
+  serangan("bank_soal: tentor tidak bisa membaca soal disetujui milik orang lain lewat query", T, false, daftar("bank_soal", where("penulisUid", "==", "tentorBpu"), batas(300)), { tulis: false });
+  serangan("bank_soal: tentor tidak bisa list tanpa saringan", T, false, daftar("bank_soal", batas(300)), { tulis: false });
+  serangan("bank_soal: penulis yang keanggotaannya menunggu tidak bisa mengubah", (e) => sebagai(e, "tentorMenunggu"), false, ubah("bank_soal/b-tentorMenunggu-draf", { teks: "x", diperbarui: stempel() }));
+  serangan("bank_soal: penulis yang keanggotaannya menunggu tidak bisa membuat", (e) => sebagai(e, "tentorMenunggu"), false, buatSoal("x11", soalBaru({ uid: "tentorMenunggu" })));
+  serangan("bank_soal: tentor program selesai tidak bisa membuat", (e) => sebagai(e, "tentorBeku"), false, buatSoal("x12", soalBaru({ uid: "tentorBeku", programId: ID.selesai })));
+  serangan("bank_soal: tentor program selesai tidak bisa mengubah drafnya", (e) => sebagai(e, "tentorBeku"), false, ubah("bank_soal/b-tentorBeku-draf", { teks: "x", diperbarui: stempel() }));
+  serangan("bank_soal: tentor program selesai tidak bisa memakai program utama", (e) => sebagai(e, "tentorBeku"), false, buatSoal("x13", soalBaru({ uid: "tentorBeku", programId: ID.utama })));
+  serangan("bank_soal: tentor program selesai tidak bisa menghapus drafnya", (e) => sebagai(e, "tentorBeku"), false, hapus("bank_soal/b-tentorBeku-draf"));
+  serangan("bank_soal: fasilitator tidak bisa membuat", "fasilitator", false, buatSoal("x14", soalBaru({ uid: "fasA", mapel: "pk" })));
+  serangan("bank_soal: peserta tidak bisa membuat", "peserta", false, buatSoal("x15", soalBaru({ uid: "pesertaA" })));
+  serangan("bank_soal: admin boleh menyetujui", "admin", true, ubah("bank_soal/b-tentorApu-diajukan", { status: "disetujui", ditinjauOleh: "admin1", diperbarui: stempel() }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Serangan: kebocoran lintas program, sandi belum verifikasi, tulis absen/skor, eskalasi, collection-group
+
+{
+  serangan("kebocoran lintas program: peserta program lain tidak membaca meet program ini", "pesertaLain", false, baca(P(ID.utama, "meet/A_pu_1")), { tulis: false });
+  serangan("kebocoran lintas program: peserta program lain membaca meet programnya sendiri", "pesertaLain", true, baca(P(ID.lain, "meet/A_pu_1")), { tulis: false });
+  serangan("kebocoran lintas program: peserta program ini tidak membaca meet program lain", "peserta", false, baca(P(ID.lain, "meet/A_pu_1")), { tulis: false });
+  serangan("kebocoran lintas program: peserta tidak membaca pendaftar program lain", "peserta", false, baca(P(ID.lain, "pendaftar/pesertaP2")), { tulis: false });
+  serangan("kebocoran lintas program: peserta tidak membaca koreksi program lain", "peserta", false, baca(P(ID.lain, "koreksi/k-pesertaP2")), { tulis: false });
+  serangan("kebocoran lintas program: peserta program lain tidak membaca keanggotaan peserta ini", "pesertaLain", false, baca("keanggotaan/pesertaA"), { tulis: false });
+  serangan("kebocoran lintas program: peserta tidak membaca catatan internal", "peserta", false, baca(P(ID.utama, "catatanInternal/pesertaA")), { tulis: false });
+  serangan("kebocoran lintas program: pendaftar menunggu tidak membaca pendaftar peserta lain", "menunggu", false, baca(P(ID.utama, "pendaftar/pesertaA")), { tulis: false });
+  serangan("kebocoran lintas program: pendaftar menunggu tidak membaca meet", "menunggu", false, baca(P(ID.utama, "meet/A_pu_1")), { tulis: false });
+  serangan("kebocoran lintas program: pendaftar menunggu tidak membaca daftar meet", "menunggu", false, daftar(P(ID.utama, "meet"), batas(100)), { tulis: false });
+  serangan("kebocoran lintas program: akun sah non-anggota tidak membaca meet", "sahBukanAnggota", false, baca(P(ID.utama, "meet/A_pu_1")), { tulis: false });
+
+  const kontenProgram = [
+    P(ID.utama, "pertemuan/A_pu_1"),
+    P(ID.utama, "slot/A_pu"),
+    P(ID.utama, "materi/A_pu_1_1"),
+    P(ID.utama, "absen/A_pu_1_pesertaA"),
+    P(ID.utama, "skor/pesertaA"),
+    P(ID.utama, "meet/A_pu_1"),
+    P(ID.utama, "abstrak/A_pu_1_pesertaA"),
+    P(ID.utama, "koreksi/k-sandi1"),
+    P(ID.utama, "pendaftar/sandi1"),
+    `program/${ID.utama}`,
+  ];
+  for (const jalur of kontenProgram) {
+    serangan(`akun sandi belum verifikasi tidak membaca ${jalur}`, "sandiBelum", false, baca(jalur), { tulis: false });
+    serangan(`tamu tidak membaca ${jalur}`, "tamu", false, baca(jalur), { tulis: false });
+  }
+  serangan("akun sandi belum verifikasi tidak menulis materi walau slot cocok", (e) => sebagai(e, "tentorApu", { emailVerified: false }), false, buat(P(ID.utama, "materi/A_pu_1_3"), materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
+  serangan("akun sandi belum verifikasi tidak menulis meet walau fasilitator slot", (e) => sebagai(e, "fasA", { emailVerified: false }), false, ubah(P(ID.utama, "meet/A_pk_1"), isiMeet("fasilitator")));
+  serangan("akun sandi belum verifikasi tidak menulis pertemuan walau fasilitator slot", (e) => sebagai(e, "fasA", { emailVerified: false }), false, ubah(P(ID.utama, "pertemuan/A_pk_1"), { catatan: "x", diperbarui: stempel(), diperbaruiOleh: "fasA" }));
+  serangan("akun sandi belum verifikasi tidak membaca meet walau anggota diterima", (e) => sebagai(e, "pesertaA", { emailVerified: false }), false, baca(P(ID.utama, "meet/A_pu_1")), { tulis: false });
+  serangan("akun sandi belum verifikasi tidak membaca pertemuan walau anggota diterima", (e) => sebagai(e, "pesertaA", { emailVerified: false }), false, baca(P(ID.utama, "pertemuan/A_pu_1")), { tulis: false });
+  serangan("akun sandi belum verifikasi tidak membuat soal bank walau tentor", (e) => sebagai(e, "tentorApu", { emailVerified: false }), false, buat("bank_soal/xv1", soalBaru({ uid: "tentorApu" })));
+  serangan("akun sandi belum verifikasi boleh membaca keanggotaan sendiri", (e) => sebagai(e, "sandi1", { emailVerified: false }), true, baca("keanggotaan/sandi1"), { tulis: false });
+  serangan("akun sandi belum verifikasi tidak membaca keanggotaan orang lain", "sandiBelum", false, baca("keanggotaan/pesertaA"), { tulis: false });
+
+  serangan("klien tidak menulis absen sendiri", "peserta", false, buat(P(ID.utama, "absen/A_pu_2_pesertaA"), { uid: "pesertaA", programId: ID.utama, pertemuanId: "A_pu_2", poinDasar: 10, poinBonus: 0 }));
+  serangan("klien tidak mengubah poin absen sendiri", "peserta", false, ubah(P(ID.utama, "absen/A_pu_1_pesertaA"), { poinBonus: 50 }));
+  serangan("klien tidak menghapus absen sendiri", "peserta", false, hapus(P(ID.utama, "absen/A_pu_1_pesertaA")));
+  serangan("klien tidak menulis skor sendiri", "peserta", false, ubah(P(ID.utama, "skor/pesertaA"), { poin: 99999 }));
+  serangan("klien tidak membuat skor sendiri", "menunggu", false, buat(P(ID.utama, "skor/menunggu1"), { uid: "menunggu1", poin: 99999 }));
+  serangan("klien tidak menghapus skor sendiri", "peserta", false, hapus(P(ID.utama, "skor/pesertaA")));
+  serangan("klien tidak menulis koreksi", "peserta", false, buat(P(ID.utama, "koreksi/k-saya"), { uid: "pesertaA", delta: 1000, alasan: "x", olehUid: "pesertaA", waktu: stempel() }));
+  serangan("fasilitator tidak menulis absen", "fasilitator", false, buat(P(ID.utama, "absen/A_pk_1_pesertaA"), { uid: "pesertaA", programId: ID.utama, pertemuanId: "A_pk_1", poinDasar: 10, poinBonus: 5 }));
+  serangan("admin tidak menulis absen langsung", "admin", false, buat(P(ID.utama, "absen/A_pk_1_pesertaA"), { uid: "pesertaA", programId: ID.utama, pertemuanId: "A_pk_1", poinDasar: 10, poinBonus: 5 }));
+
+  serangan("eskalasi: peserta tidak mengubah peran di keanggotaan", "peserta", false, ubah("keanggotaan/pesertaA", { peran: "tentor" }));
+  serangan("eskalasi: menunggu tidak mengubah status di keanggotaan", "menunggu", false, ubah("keanggotaan/menunggu1", { status: "diterima", kelas: "A" }));
+  serangan("eskalasi: tentor tidak menambah mapel di keanggotaan", "tentor", false, ubah("keanggotaan/tentorApu", { mapel: ["pu", "pk", "pm"] }));
+  serangan("eskalasi: tentor tidak memindahkan programId di keanggotaan", "tentor", false, ubah("keanggotaan/tentorApu", { programId: ID.lain }));
+  serangan("eskalasi: akun baru tidak membuat keanggotaan diterima", "sahBukanAnggota", false, buat("keanggotaan/sah1", { uid: "sah1", programId: ID.utama, peran: "tentor", status: "diterima", mapel: ["pu"] }));
+  serangan("eskalasi: peserta tidak menjadikan diri admin lewat pengguna", "peserta", false, ubah("pengguna/pesertaA", { peran: "admin" }));
+  serangan("eskalasi: kunci baru di pengguna ditolak", "peserta", false, ubah("pengguna/pesertaA", { keanggotaan: { programId: ID.utama, peran: "tentor" } }));
+  serangan("eskalasi: kunci slot di pengguna ditolak", "tentor", false, ubah("pengguna/tentorApu", { slot: ["A_pu", "B_pu"] }));
+  serangan("eskalasi: peserta tidak memasukkan diri ke slot", "peserta", false, ubah(P(ID.utama, "slot/A_pu"), { tentorUid: ["tentorApu", "pesertaA"] }));
+  serangan("eskalasi: tentor tidak memasukkan diri ke slot lain", "tentor", false, ubah(P(ID.utama, "slot/B_pu"), { tentorUid: ["tentorBpu", "tentorApu"] }));
+  serangan("eskalasi: peserta tidak mengubah status pendaftarnya", "peserta", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { status: "diterima", kelas: "B" }));
+  serangan("eskalasi: menunggu tidak menerima dirinya sendiri", "menunggu", false, ubah(P(ID.utama, "pendaftar/menunggu1"), { status: "diterima", kelas: "A" }));
+  serangan("eskalasi: pendaftar tidak menulis catatanAdmin sendiri", "peserta", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { catatanAdmin: "lolos", diperbarui: stempel() }));
+  serangan("pendaftar admin: catatanAdmin 500 karakter diterima", "admin", true, ubah(P(ID.utama, "pendaftar/pesertaA"), { catatanAdmin: "c".repeat(500), diperbarui: stempel() }));
+  serangan("pendaftar admin: catatanAdmin 501 karakter ditolak", "admin", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { catatanAdmin: "c".repeat(501), diperbarui: stempel() }));
+  serangan("pendaftar admin: tidak bisa mengubah data pendaftar", "admin", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { "data.nama": "Diubah admin", diperbarui: stempel() }));
+  serangan("pendaftar admin: tidak bisa mengubah status lewat klien", "admin", false, ubah(P(ID.utama, "pendaftar/menunggu1"), { status: "diterima", diperbarui: stempel() }));
+  serangan("pendaftar admin: tidak bisa mengubah fotoPath", "admin", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { fotoPath: "foto/prog1/lain/formal", diperbarui: stempel() }));
+  serangan("pendaftar admin: diperbarui waktu klien ditolak", "admin", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { catatanAdmin: "x", diperbarui: Timestamp.fromMillis(1000) }));
+  serangan("catatanInternal: teks 2000 karakter diterima", "admin", true, ubah(P(ID.utama, "catatanInternal/pesertaA"), { teks: "t".repeat(2000), diperbarui: stempel() }));
+  serangan("catatanInternal: teks 2001 karakter ditolak", "admin", false, ubah(P(ID.utama, "catatanInternal/pesertaA"), { teks: "t".repeat(2001), diperbarui: stempel() }));
+  serangan("catatanInternal: kolom tak dikenal ditolak", "admin", false, buat(P(ID.utama, "catatanInternal/menunggu1"), { uid: "menunggu1", teks: "x", diperbarui: stempel(), rahasia: "x" }));
+  serangan("catatanInternal: diperbarui waktu klien ditolak", "admin", false, buat(P(ID.utama, "catatanInternal/menunggu1"), { uid: "menunggu1", teks: "x", diperbarui: Timestamp.fromMillis(1000) }));
+
+  // Collection-group: hanya `pendaftar` (milik sendiri, plus admin). Tidak ada rule untuk lainnya.
+  serangan("collection-group pendaftar: peserta where uid == sendiri diterima", "peserta", true, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "pesertaA"))), { tulis: false });
+  serangan("collection-group pendaftar: peserta where uid == orang lain ditolak", "peserta", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "menunggu1"))), { tulis: false });
+  serangan("collection-group pendaftar: peserta tanpa saringan ditolak", "peserta", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), batas(300))), { tulis: false });
+  serangan("collection-group pendaftar: tentor where uid == peserta ditolak", "tentor", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "pesertaA"))), { tulis: false });
+  serangan("collection-group pendaftar: tamu ditolak", "tamu", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "pesertaA"))), { tulis: false });
+  serangan("collection-group pendaftar: admin tanpa saringan diterima", "admin", true, (db) => getDocs(query(collectionGroup(db, "pendaftar"), batas(300))), { tulis: false });
+  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "abstrak", "slot", "rahasia", "coba", "catatanInternal"]) {
+    for (const a of ["peserta", "tentor", "fasilitator", "sahBukanAnggota", "admin"]) {
+      serangan(`collection-group ${nama}: tidak ada rule collection-group`, a, false, (db) => getDocs(query(collectionGroup(db, nama), batas(100))), { tulis: false });
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vektor tautan lewat penulisan klien non-admin (dan admin): meet.tautan, pertemuan.linkRekaman, materi.url
+
+{
+  const { vektor, sumber } = muatVektorTautan();
+  const sing = (url) => JSON.stringify(url).slice(0, 90);
+  test(`redteam: vektor tautan memuat sedikitnya 30 butir (${sumber})`, () => {
+    if (vektor.length < 30) throw new Error(`hanya ${vektor.length} vektor`);
+  });
+  for (const x of vektor) {
+    const harap = x.valid;
+    const nama = (kolom, aktor) => `vektor tautan ${x.jenis} (${kolom}): ${harap ? "sah" : "tidak sah"} ${sing(x.url)}`;
+    if (x.jenis === "meet") {
+      for (const a of ["fasilitator", "admin"]) {
+        serangan(nama("meet.tautan", a), a, harap, ubah(P(ID.utama, "meet/A_pk_1"), { tautan: x.url, diperbarui: stempel(), diperbaruiOleh: uidIsi(a) }));
+      }
+    } else if (x.jenis === "rekaman") {
+      for (const a of ["fasilitator", "admin"]) {
+        serangan(nama("pertemuan.linkRekaman", a), a, harap, ubah(P(ID.utama, "pertemuan/A_pk_1"), { linkRekaman: x.url, diperbarui: stempel(), diperbaruiOleh: uidIsi(a) }));
+      }
+    } else if (x.jenis === "materi") {
+      serangan(nama("materi.url", "tentor"), "tentor", harap, buat(P(ID.utama, "materi/A_pu_1_3"), materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu", url: x.url })));
+    }
+  }
+}

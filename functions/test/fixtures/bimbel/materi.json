@@ -1,0 +1,546 @@
+{
+  "dokumen": "materi",
+  "sah": [
+    {
+      "nama": "tautan https",
+      "id": "A_pu_1_1",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Slide pengantar",
+        "url": "https://docs.google.com/presentation/d/abc",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "berkas PDF",
+      "id": "A_pu_1_2",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "berkas",
+        "judul": "Modul PDF",
+        "path": "materi/prog-uji-2027/A_pu_1/A_pu_1_2.pdf",
+        "nama": "modul.pdf",
+        "tipe": "application/pdf",
+        "ukuran": 1048576,
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "catatan Markdown",
+      "id": "A_pu_1_3",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "catatan",
+        "judul": "Ringkasan",
+        "teks": "## Ringkasan\n\nPoin penting pertemuan ini.",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "materi ke-20 (batas atas)",
+      "id": "A_pu_1_20",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "catatan",
+        "judul": "Ringkasan",
+        "teks": "## Ringkasan\n\nPoin penting pertemuan ini.",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "penulis dikosongkan setelah akun dihapus",
+      "id": "A_pu_1_1",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Slide pengantar",
+        "url": "https://docs.google.com/presentation/d/abc",
+        "penulisUid": null,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "ukuran tepat 20 MiB",
+      "id": "A_pu_1_2",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "berkas",
+        "judul": "Modul PDF",
+        "path": "materi/prog-uji-2027/A_pu_1/A_pu_1_2.pdf",
+        "nama": "modul.pdf",
+        "tipe": "application/pdf",
+        "ukuran": 20971520,
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "id materi ke-21",
+      "id": "A_pu_1_21",
+      "galat": "id",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "catatan",
+        "judul": "Ringkasan",
+        "teks": "## Ringkasan\n\nPoin penting pertemuan ini.",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "id materi ke-0",
+      "id": "A_pu_1_0",
+      "galat": "id",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "catatan",
+        "judul": "Ringkasan",
+        "teks": "## Ringkasan\n\nPoin penting pertemuan ini.",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "id materi tidak kanonik",
+      "id": "A_pu_1_01",
+      "galat": "id",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "catatan",
+        "judul": "Ringkasan",
+        "teks": "## Ringkasan\n\nPoin penting pertemuan ini.",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "id materi bukan milik pertemuan",
+      "id": "A_pu_2_1",
+      "galat": "id",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "catatan",
+        "judul": "Ringkasan",
+        "teks": "## Ringkasan\n\nPoin penting pertemuan ini.",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "jenis tidak dikenal",
+      "id": "A_pu_1_1",
+      "galat": "jenis",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "video",
+        "judul": "Slide pengantar",
+        "url": "https://docs.google.com/presentation/d/abc",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tautan http",
+      "id": "A_pu_1_1",
+      "galat": "url",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Slide pengantar",
+        "url": "http://contoh.id/slide",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tautan javascript",
+      "id": "A_pu_1_1",
+      "galat": "url",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Slide pengantar",
+        "url": "javascript:alert(1)",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tautan berkredensial",
+      "id": "A_pu_1_1",
+      "galat": "url",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Slide pengantar",
+        "url": "https://user:pass@contoh.id/slide",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tautan 501 karakter",
+      "id": "A_pu_1_1",
+      "galat": "url",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Slide pengantar",
+        "url": "https://contoh.id/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tautan tanpa url",
+      "id": "A_pu_1_1",
+      "galat": "url",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Slide pengantar",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "berkas tanpa path",
+      "id": "A_pu_1_2",
+      "galat": "path",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "berkas",
+        "judul": "Modul PDF",
+        "nama": "modul.pdf",
+        "tipe": "application/pdf",
+        "ukuran": 1048576,
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "path traversal",
+      "id": "A_pu_1_2",
+      "galat": "path",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "berkas",
+        "judul": "Modul PDF",
+        "path": "materi/prog-uji-2027/A_pu_1/../../x/A_pu_1_2.pdf",
+        "nama": "modul.pdf",
+        "tipe": "application/pdf",
+        "ukuran": 1048576,
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "path pertemuan lain",
+      "id": "A_pu_1_2",
+      "galat": "path",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "berkas",
+        "judul": "Modul PDF",
+        "path": "materi/prog-uji-2027/B_pu_1/A_pu_1_2.pdf",
+        "nama": "modul.pdf",
+        "tipe": "application/pdf",
+        "ukuran": 1048576,
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "path nama berkas bukan id materi",
+      "id": "A_pu_1_2",
+      "galat": "path",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "berkas",
+        "judul": "Modul PDF",
+        "path": "materi/prog-uji-2027/A_pu_1/modul.pdf",
+        "nama": "modul.pdf",
+        "tipe": "application/pdf",
+        "ukuran": 1048576,
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "ukuran lebih dari 20 MiB",
+      "id": "A_pu_1_2",
+      "galat": "ukuran",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "berkas",
+        "judul": "Modul PDF",
+        "path": "materi/prog-uji-2027/A_pu_1/A_pu_1_2.pdf",
+        "nama": "modul.pdf",
+        "tipe": "application/pdf",
+        "ukuran": 20971521,
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "ukuran desimal",
+      "id": "A_pu_1_2",
+      "galat": "ukuran",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "berkas",
+        "judul": "Modul PDF",
+        "path": "materi/prog-uji-2027/A_pu_1/A_pu_1_2.pdf",
+        "nama": "modul.pdf",
+        "tipe": "application/pdf",
+        "ukuran": 10.5,
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "catatan memuat tautan Meet",
+      "id": "A_pu_1_3",
+      "galat": "teks",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "catatan",
+        "judul": "Ringkasan",
+        "teks": "Gabung: meet.google.com/abc-defg-hij",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "catatan memuat tautan Zoom rapat",
+      "id": "A_pu_1_3",
+      "galat": "teks",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "catatan",
+        "judul": "Ringkasan",
+        "teks": "https://zoom.us/j/123",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "catatan kosong",
+      "id": "A_pu_1_3",
+      "galat": "teks",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "catatan",
+        "judul": "Ringkasan",
+        "teks": "",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "catatan 5001 karakter",
+      "id": "A_pu_1_3",
+      "galat": "teks",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "catatan",
+        "judul": "Ringkasan",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "judul kosong",
+      "id": "A_pu_1_1",
+      "galat": "judul",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "",
+        "url": "https://docs.google.com/presentation/d/abc",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "judul 121 karakter",
+      "id": "A_pu_1_1",
+      "galat": "judul",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "url": "https://docs.google.com/presentation/d/abc",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kolom tidak dikenal",
+      "id": "A_pu_1_1",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Slide pengantar",
+        "url": "https://docs.google.com/presentation/d/abc",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "namaPenulis": "Budi"
+      }
+    }
+  ]
+}

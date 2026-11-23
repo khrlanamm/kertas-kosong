@@ -1,0 +1,2129 @@
+{
+  "dokumen": "pendaftar",
+  "sah": [
+    {
+      "nama": "peserta di bawah 18 dengan wali",
+      "id": "uid-peserta-1",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "peserta dewasa tanpa wali, diterima berkelas",
+      "id": "uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "email": "uid-peserta-2@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2005-01-20",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-2/formal",
+        "status": "diterima",
+        "kelas": "A",
+        "catatanAdmin": "Dokumen lengkap.",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "peran kosong dibaca sebagai peserta",
+      "id": "uid-peserta-3",
+      "data": {
+        "uid": "uid-peserta-3",
+        "email": "uid-peserta-3@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2005-01-20",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-3/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tentor menunggu",
+      "id": "uid-tentor-1",
+      "data": {
+        "uid": "uid-tentor-1",
+        "email": "uid-tentor-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "tentor",
+        "data": {
+          "nama": "Budi Contoh",
+          "noHp": "081211112222",
+          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "kota": "Kota Contoh",
+          "kampus": "Universitas Contoh",
+          "jurusan": "Matematika",
+          "angkatan": "2023",
+          "pilihanMapel": [
+            "pk",
+            "pm"
+          ],
+          "pengalaman": "Pernah mengajar privat dua tahun.",
+          "kesanggupan": true,
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "tampilTim": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-tentor-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "fasilitator diterima",
+      "id": "uid-fasil-1",
+      "data": {
+        "uid": "uid-fasil-1",
+        "email": "uid-fasil-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "fasilitator",
+        "data": {
+          "nama": "Dewi Contoh",
+          "noHp": "081211112222",
+          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "kota": "Kota Contoh",
+          "kampus": "Universitas Contoh",
+          "jurusan": "Matematika",
+          "angkatan": "2023",
+          "pilihanMapel": [
+            "pu"
+          ],
+          "pengalaman": "Pernah mengajar privat dua tahun.",
+          "kesanggupan": true,
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "tampilTim": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-fasil-1/formal",
+        "status": "diterima",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "staf tidak setuju tampil di tim",
+      "id": "uid-tentor-1",
+      "data": {
+        "uid": "uid-tentor-1",
+        "email": "uid-tentor-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "tentor",
+        "data": {
+          "nama": "Budi Contoh",
+          "noHp": "081211112222",
+          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "kota": "Kota Contoh",
+          "kampus": "Universitas Contoh",
+          "jurusan": "Matematika",
+          "angkatan": "2023",
+          "pilihanMapel": [
+            "pk",
+            "pm"
+          ],
+          "pengalaman": "Pernah mengajar privat dua tahun.",
+          "kesanggupan": true,
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "tampilTim": false,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-tentor-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "seminar tanpa foto dan tanpa peran",
+      "id": "uid-peserta-4",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "status": "menunggu",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "alamat peserta 9 karakter",
+      "id": "uid-peserta-1",
+      "galat": "alamat",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jl. Mawar",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "surat motivasi 99 karakter",
+      "id": "uid-peserta-1",
+      "galat": "motivasi",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "surat motivasi 3001 karakter",
+      "id": "uid-peserta-1",
+      "galat": "motivasi",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "surat motivasi hanya spasi di tepi",
+      "id": "uid-peserta-1",
+      "galat": "motivasi",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "                                                  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx                                                  ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "nomor HP tidak ternormalisasi",
+      "id": "uid-peserta-1",
+      "galat": "noHp",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "+6281234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "nomor HP terlalu pendek",
+      "id": "uid-peserta-1",
+      "galat": "noHp",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "0812345",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tanggal lahir tidak ada",
+      "id": "uid-peserta-1",
+      "galat": "tanggalLahir",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-02-30",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kontrak belajar tidak disetujui",
+      "id": "uid-peserta-1",
+      "galat": "kontrak",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": false,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "rekaman tidak disetujui",
+      "id": "uid-peserta-1",
+      "galat": "rekaman",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": false,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "versi kebijakan salah format",
+      "id": "uid-peserta-1",
+      "galat": "versi",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "26-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tidak ada minat",
+      "id": "uid-peserta-1",
+      "galat": "minat",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "empat minat",
+      "id": "uid-peserta-1",
+      "galat": "minat",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            },
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            },
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            },
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "eligible SNBP tidak dikenal",
+      "id": "uid-peserta-1",
+      "galat": "eligibleSnbp",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "mungkin",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kunci data tidak dikenal",
+      "id": "uid-peserta-1",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          },
+          "nik": "1234567890123456"
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kunci tambahan huruf besar",
+      "id": "uid-peserta-1",
+      "galat": "tambahan",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "Asal": "x"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "jawaban tambahan 1001 karakter",
+      "id": "uid-peserta-1",
+      "galat": "tambahan",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tentor memilih empat mapel",
+      "id": "uid-tentor-1",
+      "galat": "pilihanMapel",
+      "data": {
+        "uid": "uid-tentor-1",
+        "email": "uid-tentor-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "tentor",
+        "data": {
+          "nama": "Budi Contoh",
+          "noHp": "081211112222",
+          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "kota": "Kota Contoh",
+          "kampus": "Universitas Contoh",
+          "jurusan": "Matematika",
+          "angkatan": "2023",
+          "pilihanMapel": [
+            "pu",
+            "ppu",
+            "pk",
+            "pm"
+          ],
+          "pengalaman": "Pernah mengajar privat dua tahun.",
+          "kesanggupan": true,
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "tampilTim": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-tentor-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tentor tanpa pilihan mapel",
+      "id": "uid-tentor-1",
+      "galat": "pilihanMapel",
+      "data": {
+        "uid": "uid-tentor-1",
+        "email": "uid-tentor-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "tentor",
+        "data": {
+          "nama": "Budi Contoh",
+          "noHp": "081211112222",
+          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "kota": "Kota Contoh",
+          "kampus": "Universitas Contoh",
+          "jurusan": "Matematika",
+          "angkatan": "2023",
+          "pilihanMapel": [],
+          "pengalaman": "Pernah mengajar privat dua tahun.",
+          "kesanggupan": true,
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "tampilTim": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-tentor-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "pilihan mapel ganda",
+      "id": "uid-tentor-1",
+      "galat": "duplikat",
+      "data": {
+        "uid": "uid-tentor-1",
+        "email": "uid-tentor-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "tentor",
+        "data": {
+          "nama": "Budi Contoh",
+          "noHp": "081211112222",
+          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "kota": "Kota Contoh",
+          "kampus": "Universitas Contoh",
+          "jurusan": "Matematika",
+          "angkatan": "2023",
+          "pilihanMapel": [
+            "pk",
+            "pk"
+          ],
+          "pengalaman": "Pernah mengajar privat dua tahun.",
+          "kesanggupan": true,
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "tampilTim": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-tentor-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kesanggupan tidak true",
+      "id": "uid-tentor-1",
+      "galat": "kesanggupan",
+      "data": {
+        "uid": "uid-tentor-1",
+        "email": "uid-tentor-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "tentor",
+        "data": {
+          "nama": "Budi Contoh",
+          "noHp": "081211112222",
+          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "kota": "Kota Contoh",
+          "kampus": "Universitas Contoh",
+          "jurusan": "Matematika",
+          "angkatan": "2023",
+          "pilihanMapel": [
+            "pk",
+            "pm"
+          ],
+          "pengalaman": "Pernah mengajar privat dua tahun.",
+          "kesanggupan": false,
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "tampilTim": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-tentor-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "angkatan bukan empat digit",
+      "id": "uid-tentor-1",
+      "galat": "angkatan",
+      "data": {
+        "uid": "uid-tentor-1",
+        "email": "uid-tentor-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "tentor",
+        "data": {
+          "nama": "Budi Contoh",
+          "noHp": "081211112222",
+          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "kota": "Kota Contoh",
+          "kampus": "Universitas Contoh",
+          "jurusan": "Matematika",
+          "angkatan": "23",
+          "pilihanMapel": [
+            "pk",
+            "pm"
+          ],
+          "pengalaman": "Pernah mengajar privat dua tahun.",
+          "kesanggupan": true,
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "tampilTim": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-tentor-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "staf dengan kunci peserta",
+      "id": "uid-tentor-1",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "uid": "uid-tentor-1",
+        "email": "uid-tentor-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "tentor",
+        "data": {
+          "nama": "Budi Contoh",
+          "noHp": "081211112222",
+          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "kota": "Kota Contoh",
+          "kampus": "Universitas Contoh",
+          "jurusan": "Matematika",
+          "angkatan": "2023",
+          "pilihanMapel": [
+            "pk",
+            "pm"
+          ],
+          "pengalaman": "Pernah mengajar privat dua tahun.",
+          "kesanggupan": true,
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "tampilTim": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. "
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-tentor-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "fotoPath bukan jalur server",
+      "id": "uid-peserta-1",
+      "galat": "fotoPath",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/uid-peserta-1/prog/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "fotoPath milik orang lain",
+      "id": "uid-peserta-1",
+      "galat": "fotoPath",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-lain/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "fotoPath path traversal",
+      "id": "uid-peserta-1",
+      "galat": "fotoPath",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/../uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "seminar dengan foto",
+      "id": "uid-peserta-4",
+      "galat": "fotoPath",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "fotoPath": "foto/seminar-1/uid-peserta-4/formal",
+        "status": "menunggu",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "id tidak sama dengan uid",
+      "id": "uid-lain",
+      "galat": "id",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "status tidak dikenal",
+      "id": "uid-peserta-1",
+      "galat": "status",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "batal",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "peran admin tidak sah",
+      "id": "uid-peserta-1",
+      "galat": "peran",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "admin",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "ditolak masih berkelas",
+      "id": "uid-peserta-1",
+      "galat": "kelas",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "ditolak",
+        "kelas": "A",
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "catatanAdmin 501 karakter",
+      "id": "uid-peserta-1",
+      "galat": "catatanAdmin",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kunci tingkat atas tidak dikenal",
+      "id": "uid-peserta-1",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2008-05-17",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "wali": {
+            "nama": "Aminah Contoh",
+            "noHp": "081298765432",
+            "hubungan": "Ibu"
+          },
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "waliRekaman": true,
+            "waliFoto": true,
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "fotoUrl": "https://contoh.id/foto.jpg"
+      }
+    }
+  ]
+}

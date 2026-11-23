@@ -1,0 +1,299 @@
+{
+  "dokumen": "keanggotaan",
+  "sah": [
+    {
+      "nama": "peserta diterima berkelas",
+      "id": "uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "status": "diterima",
+        "kelas": "A",
+        "mapel": [],
+        "nama": "Rani Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "peserta menunggu belum berkelas",
+      "id": "uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "status": "menunggu",
+        "kelas": null,
+        "mapel": [],
+        "nama": "Rani Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tentor diterima dengan mapel dari slot",
+      "id": "uid-tentor-1",
+      "data": {
+        "uid": "uid-tentor-1",
+        "programId": "prog-uji-2027",
+        "peran": "tentor",
+        "status": "diterima",
+        "kelas": null,
+        "mapel": [
+          "pk",
+          "pm"
+        ],
+        "nama": "Budi Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "fasilitator menunggu tanpa mapel",
+      "id": "uid-fasil-1",
+      "data": {
+        "uid": "uid-fasil-1",
+        "programId": "prog-uji-2027",
+        "peran": "fasilitator",
+        "status": "menunggu",
+        "kelas": null,
+        "mapel": [],
+        "nama": "Budi Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "status ditolak tidak ada di keanggotaan",
+      "id": "uid-peserta-2",
+      "galat": "status",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "status": "ditolak",
+        "kelas": "A",
+        "mapel": [],
+        "nama": "Rani Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "peran tidak dikenal",
+      "id": "uid-peserta-2",
+      "galat": "peran",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "peran": "admin",
+        "status": "diterima",
+        "kelas": "A",
+        "mapel": [],
+        "nama": "Rani Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "staf punya kelas",
+      "id": "uid-tentor-1",
+      "galat": "kelas",
+      "data": {
+        "uid": "uid-tentor-1",
+        "programId": "prog-uji-2027",
+        "peran": "tentor",
+        "status": "diterima",
+        "kelas": "A",
+        "mapel": [
+          "pk",
+          "pm"
+        ],
+        "nama": "Budi Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kelas tidak sah",
+      "id": "uid-peserta-2",
+      "galat": "kelas",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "status": "diterima",
+        "kelas": "A_B",
+        "mapel": [],
+        "nama": "Rani Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "nama kosong",
+      "id": "uid-peserta-2",
+      "galat": "nama",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "status": "diterima",
+        "kelas": "A",
+        "mapel": [],
+        "nama": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "mapel ganda",
+      "id": "uid-tentor-1",
+      "galat": "duplikat",
+      "data": {
+        "uid": "uid-tentor-1",
+        "programId": "prog-uji-2027",
+        "peran": "tentor",
+        "status": "diterima",
+        "kelas": null,
+        "mapel": [
+          "pk",
+          "pk"
+        ],
+        "nama": "Budi Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "mapel huruf besar",
+      "id": "uid-tentor-1",
+      "galat": "mapel",
+      "data": {
+        "uid": "uid-tentor-1",
+        "programId": "prog-uji-2027",
+        "peran": "tentor",
+        "status": "diterima",
+        "kelas": null,
+        "mapel": [
+          "PK"
+        ],
+        "nama": "Budi Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "id tidak sama dengan uid",
+      "id": "uid-lain",
+      "galat": "id",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "status": "diterima",
+        "kelas": "A",
+        "mapel": [],
+        "nama": "Rani Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "larik slot tidak ada di kontrak",
+      "id": "uid-tentor-1",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "uid": "uid-tentor-1",
+        "programId": "prog-uji-2027",
+        "peran": "tentor",
+        "status": "diterima",
+        "kelas": null,
+        "mapel": [
+          "pk",
+          "pm"
+        ],
+        "nama": "Budi Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "slot": [
+          "A_pk"
+        ]
+      }
+    },
+    {
+      "nama": "programId hilang",
+      "id": "uid-peserta-2",
+      "galat": "programId",
+      "data": {
+        "uid": "uid-peserta-2",
+        "peran": "peserta",
+        "status": "diterima",
+        "kelas": "A",
+        "mapel": [],
+        "nama": "Rani Contoh",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ]
+}

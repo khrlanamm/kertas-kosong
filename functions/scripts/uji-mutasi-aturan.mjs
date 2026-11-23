@@ -1,0 +1,608 @@
+// Uji mutasi rules program bimbel.
+//
+// Menyalin firestore.rules dan storage.rules ke folder sementara, menerapkan pelonggaran terencana
+// satu per satu (mutan), lalu menjalankan tes matriks terhadap tiap mutan lewat variabel lingkungan
+// RULES_FIRESTORE dan RULES_STORAGE (dibaca test/bantu-bimbel.mjs). Skrip GAGAL (keluar 1) bila:
+//   - kontrol (rules asli) tidak lulus,
+//   - jangkar mutan tidak ditemukan tepat sekali (rules berubah; perbarui daftar di bawah),
+//   - mutan tidak lolos kompilasi rules (mutan tidak sah),
+//   - ada mutan yang bertahan (semua tes tetap lulus) -> tes kurang ketat.
+//
+// Skrip membutuhkan emulator Firestore dan Storage yang sudah hidup (FIRESTORE_EMULATOR_HOST). Pakai:
+//   cd functions && npm run uji:mutasi
+// Opsi: --lewati-kontrol, --hanya=<id,id,...>, --daftar
+import { spawn } from "node:child_process";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
+
+const akar = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const asliFirestore = resolve(akar, "../firestore.rules");
+const asliStorage = resolve(akar, "../storage.rules");
+const TES_FIRESTORE = ["test/rules-bimbel-matriks.test.mjs"];
+const TES_STORAGE = ["test/rules-storage.test.mjs"];
+const BATAS_DETIK_PER_MUTAN = 900;
+
+const baris = (...b) => b.join("\n");
+
+/**
+ * Daftar mutan. `cari` harus muncul tepat sekali (atau `semua: true` = semua kemunculan, minimal satu).
+ * `tes` bawaan: matriks Firestore untuk target firestore, tes Storage untuk target storage.
+ */
+const MUTAN = [
+  // --- Firestore: akun dan keanggotaan
+  {
+    id: "F01-portalSah-tanpa-verifikasi-email",
+    target: "firestore",
+    deskripsi: "portalSah() selalu benar untuk akun masuk: akun sandi belum verifikasi lolos",
+    cari: "return request.auth != null && request.auth.token.email_verified == true;",
+    ganti: "return request.auth != null;",
+  },
+  {
+    id: "F02-anggotaDiterima-lintas-program",
+    target: "firestore",
+    deskripsi: "anggotaDiterima(pid) tidak memeriksa program: anggota program lain membaca meet",
+    cari: "return k.programId == pid && k.status == 'diterima';",
+    ganti: "return k.status == 'diterima';",
+  },
+  {
+    id: "F03-anggotaDiterima-tanpa-status",
+    target: "firestore",
+    deskripsi: "anggotaDiterima(pid) tidak memeriksa status: pendaftar menunggu membaca meet",
+    cari: "return k.programId == pid && k.status == 'diterima';",
+    ganti: "return k.programId == pid;",
+  },
+  {
+    id: "F04-meet-baca-masuk",
+    target: "firestore",
+    deskripsi: "meet get: anggotaDiterima diganti masuk() (akun sah mana pun membaca tautan rapat)",
+    cari: "allow get: if (portalSah() && anggotaDiterima(pid)) || admin();",
+    ganti: "allow get: if portalSah() || admin();",
+  },
+  {
+    id: "F05-keanggotaan-tulis-admin",
+    target: "firestore",
+    deskripsi: "keanggotaan bisa ditulis klien admin (eskalasi peran lewat klien)",
+    cari: baris(
+      "      allow read: if masuk() && (request.auth.uid == uid || admin());",
+      "      allow write: if false;",
+    ),
+    ganti: baris(
+      "      allow read: if masuk() && (request.auth.uid == uid || admin());",
+      "      allow write: if masuk();",
+    ),
+  },
+  // --- Firestore: program dan pendaftar
+  {
+    id: "F06-program-baca-admin-jadi-masuk",
+    target: "firestore",
+    deskripsi: "program read: admin() diganti masuk() (draf dan program dihapus terbaca semua orang masuk)",
+    cari: "allow read: if (portalSah() && resource.data.status in ['terbit', 'selesai']) || admin();",
+    ganti: "allow read: if (portalSah() && resource.data.status in ['terbit', 'selesai']) || masuk();",
+  },
+  {
+    id: "F07-program-tulis-klien",
+    target: "firestore",
+    deskripsi: "program bisa ditulis admin lewat klien (seharusnya hanya Cloud Function)",
+    cari: baris(
+      "      allow write: if false;",
+      "",
+      "      // Pendaftar: dibaca pemilik",
+    ),
+    ganti: baris(
+      "      allow write: if admin();",
+      "",
+      "      // Pendaftar: dibaca pemilik",
+    ),
+  },
+  {
+    id: "F08-pendaftar-admin-semua-kolom",
+    target: "firestore",
+    deskripsi: "admin boleh mengubah kolom pendaftar selain catatanAdmin (status, kelas)",
+    cari: "request.resource.data.diff(resource.data).affectedKeys().hasOnly(['catatanAdmin', 'diperbarui'])",
+    ganti: "true",
+  },
+  {
+    id: "F09-pendaftar-collection-group-semua",
+    target: "firestore",
+    deskripsi: "collection group pendaftar tanpa filter pemilik: akun sah membaca pendaftar orang lain",
+    cari: baris(
+      "    match /{jalur=**}/pendaftar/{uid} {",
+      "      allow read: if (portalSah() && resource.data.uid == request.auth.uid) || admin();",
+    ),
+    ganti: baris(
+      "    match /{jalur=**}/pendaftar/{uid} {",
+      "      allow read: if portalSah() || admin();",
+    ),
+  },
+  // --- Firestore: pertemuan, meet, materi
+  {
+    id: "F10-pertemuan-tanpa-fasilitator",
+    target: "firestore",
+    deskripsi: "pertemuan: pemeriksaan fasilitatorSlot dilepas (akun sah mengubah catatan pertemuan mana pun)",
+    cari: "&& portalSah() && fasilitatorSlot(pid, pertemuanId) && programBerjalan(pid))",
+    ganti: "&& portalSah() && programBerjalan(pid))",
+  },
+  {
+    id: "F11-pertemuan-kolom-bebas",
+    target: "firestore",
+    deskripsi: "pertemuan: daftar kolom yang boleh diubah fasilitator dilepas (mulai, selesai, absen bisa diubah)",
+    cari: "(request.resource.data.diff(resource.data).affectedKeys().hasOnly(['catatan', 'linkRekaman', 'diperbarui', 'diperbaruiOleh'])",
+    ganti: "(true",
+  },
+  {
+    id: "F12-pertemuan-tautan-rapat-di-catatan",
+    target: "firestore",
+    deskripsi: "pertemuan: bukanTautanRapat dilepas dari catatan",
+    cari: "&& teks(d.get('catatan', ''), 1000) && bukanTautanRapat(d.get('catatan', ''))",
+    ganti: "&& teks(d.get('catatan', ''), 1000)",
+  },
+  {
+    id: "F13-meet-host-bebas",
+    target: "firestore",
+    deskripsi: "hostMeet menerima host mana pun (pembatas host tautan Meet dilepas)",
+    cari: String.raw`v.matches('https://(meet\\.google\\.com|zoom\\.us|(' + labelDns() + '\\.)+zoom\\.us)' + akhiranTautan())`,
+    ganti: "v.matches('https://.*')",
+  },
+  {
+    id: "F14-rekaman-zoom-jalur-bebas",
+    target: "firestore",
+    deskripsi: "hostRekaman menerima zoom.us dengan jalur apa pun (tautan rapat /j/ lolos sebagai rekaman)",
+    cari: String.raw`|| v.matches('https://zoom\\.us/rec/' + karakterTautan() + '+'))`,
+    ganti: String.raw`|| v.matches('https://zoom\\.us/.*'))`,
+  },
+  {
+    id: "F15-meet-tulis-tanpa-pertemuan",
+    target: "firestore",
+    deskripsi: "meet create/update: exists(pertemuan) dilepas (meet yatim)",
+    cari: "&& exists(dokPertemuan(pid, pertemuanId))",
+    ganti: "&& true",
+  },
+  {
+    id: "F16-materi-list-tanpa-limit",
+    target: "firestore",
+    deskripsi: "materi list: batas limit <= 100 dilepas",
+    cari: "allow list: if portalSah() && request.query.limit <= 100\n          && resource.data.pertemuanId",
+    ganti: "allow list: if portalSah()\n          && resource.data.pertemuanId",
+  },
+  {
+    id: "F17-materi-create-tanpa-penulisUid",
+    target: "firestore",
+    deskripsi: "materi create: penulisUid == uid dilepas (memalsukan penulis)",
+    cari: baris(
+      "allow create: if materiValid(request.resource.data, pid, materiId)",
+      "          && request.resource.data.penulisUid == request.auth.uid",
+    ),
+    ganti: "allow create: if materiValid(request.resource.data, pid, materiId)",
+  },
+  {
+    id: "F18-materi-create-tanpa-tentor-slot",
+    target: "firestore",
+    deskripsi: "materi create: tentorSlot dilepas (siapa pun yang sah menulis materi)",
+    cari: "tentorSlot(pid, request.resource.data.pertemuanId) && programBerjalan(pid)) || admin());",
+    ganti: "programBerjalan(pid)) || admin());",
+  },
+  {
+    id: "F19-materi-hapus-bukan-penulis",
+    target: "firestore",
+    deskripsi: "materi delete: pemeriksaan penulis dilepas (tentor slot menghapus materi tentor lain)",
+    cari: baris(
+      "      allow delete: if (resource.data.penulisUid == request.auth.uid",
+      "            && portalSah() && tentorSlot(pid, resource.data.pertemuanId) && programBerjalan(pid))",
+    ),
+    ganti: baris(
+      "      allow delete: if (true",
+      "            && portalSah() && tentorSlot(pid, resource.data.pertemuanId) && programBerjalan(pid))",
+    ),
+  },
+  {
+    id: "F20-materi-path-bebas",
+    target: "firestore",
+    deskripsi: "materi: bentuk path berkas dilepas (path ke folder program atau pengguna lain)",
+    cari: String.raw`|| d.path.matches('materi/' + pid + '/' + d.pertemuanId + '/' + materiId + '\\.[a-z0-9]{1,8}'))`,
+    ganti: "|| true)",
+  },
+  // --- Firestore: waktu program
+  {
+    id: "F21-programBerjalan-tanpa-berakhir",
+    target: "firestore",
+    deskripsi: "programBerjalan: tenggat berakhir diabaikan (tulis setelah program berakhir)",
+    cari: "&& (p.get('berakhir', null) == null || request.time < p.berakhir)",
+    ganti: "",
+  },
+  // --- Firestore: absen, skor, koreksi, abstrak, rahasia
+  {
+    id: "F22-absen-tulis-klien",
+    target: "firestore",
+    deskripsi: "absen bisa ditulis klien akun sah (absen palsu)",
+    cari: baris(
+      "        allow list: if (portalSah() && request.query.limit <= 300) || admin();",
+      "        allow write: if false;",
+      "      }",
+      "",
+      "      match /skor/{uid} {",
+    ),
+    ganti: baris(
+      "        allow list: if (portalSah() && request.query.limit <= 300) || admin();",
+      "        allow write: if portalSah();",
+      "      }",
+      "",
+      "      match /skor/{uid} {",
+    ),
+  },
+  {
+    id: "F23-absen-list-tanpa-limit",
+    target: "firestore",
+    deskripsi: "absen list: batas limit <= 300 dilepas",
+    cari: baris(
+      "      match /absen/{absenId} {",
+      "        allow get: if portalSah();",
+      "        allow list: if (portalSah() && request.query.limit <= 300) || admin();",
+    ),
+    ganti: baris(
+      "      match /absen/{absenId} {",
+      "        allow get: if portalSah();",
+      "        allow list: if portalSah() || admin();",
+    ),
+  },
+  {
+    id: "F24-skor-list-tanpa-limit",
+    target: "firestore",
+    deskripsi: "skor list: batas limit <= 300 dilepas",
+    cari: baris(
+      "      match /skor/{uid} {",
+      "        allow get: if portalSah();",
+      "        allow list: if (portalSah() && request.query.limit <= 300) || admin();",
+    ),
+    ganti: baris(
+      "      match /skor/{uid} {",
+      "        allow get: if portalSah();",
+      "        allow list: if portalSah() || admin();",
+    ),
+  },
+  {
+    id: "F25-koreksi-baca-semua",
+    target: "firestore",
+    deskripsi: "koreksi get: pemeriksaan pemilik dilepas (koreksi poin orang lain terbaca)",
+    cari: "allow get: if (portalSah() && resource.data.uid == request.auth.uid) || admin();",
+    ganti: "allow get: if portalSah() || admin();",
+  },
+  {
+    id: "F26-abstrak-baca-semua",
+    target: "firestore",
+    deskripsi: "abstrak get/list: pemilik atau staf slot diganti siapa pun (abstrak orang lain terbaca)",
+    cari: "(resource.data.uid == request.auth.uid || stafSlot(pid, resource.data.pertemuanId))",
+    ganti: "true",
+    semua: true,
+  },
+  {
+    id: "F27-rahasia-terbuka",
+    target: "firestore",
+    deskripsi: "subkoleksi rahasia (kode absen) terbaca akun sah",
+    cari: "      // Slot (kelas x mapel) dengan tim pengajar",
+    ganti: baris(
+      "      match /pertemuan/{pertemuanId}/rahasia/{rid} {",
+      "        allow read: if portalSah();",
+      "      }",
+      "",
+      "      // Slot (kelas x mapel) dengan tim pengajar",
+    ),
+  },
+  {
+    id: "F28-coba-tulis-terbuka",
+    target: "firestore",
+    deskripsi: "subkoleksi coba (percobaan kode absen) bisa ditulis akun sah",
+    cari: "      // Slot (kelas x mapel) dengan tim pengajar",
+    ganti: baris(
+      "      match /pertemuan/{pertemuanId}/coba/{cid} {",
+      "        allow read, write: if portalSah();",
+      "      }",
+      "",
+      "      // Slot (kelas x mapel) dengan tim pengajar",
+    ),
+  },
+  // --- Firestore: bank soal
+  {
+    id: "F29-bank-tanpa-pemeriksaan-mapel",
+    target: "firestore",
+    deskripsi: "bank_soal create: pemeriksaan mapel tentor dilepas",
+    cari: "        && d.mapel in k.mapel\n",
+    ganti: "",
+  },
+  {
+    id: "F30-bank-status-bebas",
+    target: "firestore",
+    deskripsi: "bank_soal create: tentor boleh langsung membuat soal berstatus disetujui",
+    cari: "&& request.resource.data.status in ['draf', 'diajukan']\n          && request.resource.data.dibuat",
+    ganti: "&& request.resource.data.dibuat",
+  },
+  {
+    id: "F31-bank-baca-semua",
+    target: "firestore",
+    deskripsi: "bank_soal read: pemeriksaan penulis dilepas (kunci jawaban soal orang lain terbaca)",
+    cari: "allow read: if (portalSah() && resource.data.penulisUid == request.auth.uid) || admin();",
+    ganti: "allow read: if portalSah() || admin();",
+  },
+  // --- Storage
+  {
+    id: "S01-storage-portalSah-tanpa-verifikasi",
+    target: "storage",
+    deskripsi: "Storage portalSah() tanpa verifikasi email",
+    cari: "return request.auth != null && request.auth.token.email_verified == true;",
+    ganti: "return request.auth != null;",
+  },
+  {
+    id: "S02-storage-admin-semua-akun",
+    target: "storage",
+    deskripsi: "Storage admin() benar untuk semua akun masuk",
+    cari: baris(
+      "      return request.auth != null",
+      "        && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.peran == 'admin';",
+    ),
+    ganti: "      return request.auth != null;",
+  },
+  {
+    id: "S03-foto-terbuka",
+    target: "storage",
+    deskripsi: "foto formal peserta bisa dibaca akun masuk",
+    cari: "    match /{allPaths=**} {",
+    ganti: baris(
+      "    match /foto/{semuaFoto=**} {",
+      "      allow read: if request.auth != null;",
+      "    }",
+      "",
+      "    match /{allPaths=**} {",
+    ),
+  },
+  {
+    id: "S04-materi-tanpa-pemilik",
+    target: "storage",
+    deskripsi: "materi: metadata pemilik == uid dilepas",
+    cari: "\n          && request.resource.metadata.pemilik == request.auth.uid;",
+    ganti: ";",
+  },
+  {
+    id: "S05-materi-html-diizinkan",
+    target: "storage",
+    deskripsi: "materi: text/html (XSS tersimpan) diizinkan",
+    cari: "matches('(application/pdf|",
+    ganti: "matches('(text/html|application/pdf|",
+  },
+  {
+    id: "S06-materi-ukuran-besar",
+    target: "storage",
+    deskripsi: "materi: batas ukuran 20 MiB dinaikkan menjadi 200 MiB",
+    cari: "request.resource.size <= 20 * 1024 * 1024",
+    ganti: "request.resource.size <= 200 * 1024 * 1024",
+  },
+  {
+    id: "S07-materi-tanpa-tentor-slot",
+    target: "storage",
+    deskripsi: "materi create: tentorSlotIni dilepas (akun sah mengunggah ke slot mana pun)",
+    cari: "allow create: if berkasMateriSah() && ((portalSah() && tentorSlotIni()) || admin());",
+    ganti: "allow create: if berkasMateriSah() && (portalSah() || admin());",
+  },
+  {
+    id: "S08-materi-hapus-semua",
+    target: "storage",
+    deskripsi: "materi delete: pemeriksaan pemilik berkas dilepas",
+    cari: "allow delete: if (portalSah() && resource.metadata.pemilik == request.auth.uid) || admin();",
+    ganti: "allow delete: if portalSah() || admin();",
+  },
+  {
+    id: "S09-bank-hapus-semua",
+    target: "storage",
+    deskripsi: "bank delete: pemeriksaan folder milik sendiri dilepas",
+    cari: "allow delete: if request.auth != null && request.auth.uid == uid;",
+    ganti: "allow delete: if request.auth != null;",
+  },
+  {
+    id: "S10-bank-tanpa-tentor",
+    target: "storage",
+    deskripsi: "bank create: keanggotaan tentor diterima dilepas",
+    cari: "&& portalSah() && tentorDiterima();",
+    ganti: "&& portalSah();",
+  },
+  {
+    id: "S11-gambar-svg-diizinkan",
+    target: "storage",
+    deskripsi: "gambarSoal: SVG (skrip) diizinkan",
+    cari: "contentType.matches('image/(jpeg|png|webp)')",
+    ganti: "contentType.matches('image/(jpeg|png|webp|svg.*)')",
+  },
+  {
+    id: "S12-soal-list-semua",
+    target: "storage",
+    deskripsi: "soal list: admin diganti masuk()",
+    cari: "allow list: if admin();\n      allow create, update: if gambarSoal() && admin();",
+    ganti: "allow list: if request.auth != null;\n      allow create, update: if gambarSoal() && admin();",
+  },
+];
+
+// ---------------------------------------------------------------------------------------------
+
+function hitung(teks, cari) {
+  let n = 0;
+  for (let i = teks.indexOf(cari); i !== -1; i = teks.indexOf(cari, i + cari.length)) n += 1;
+  return n;
+}
+
+function terapkan(teks, mutan) {
+  const n = hitung(teks, mutan.cari);
+  if (n === 0) throw new Error(`jangkar tidak ditemukan di ${mutan.target}.rules`);
+  if (n > 1 && !mutan.semua) throw new Error(`jangkar muncul ${n} kali di ${mutan.target}.rules (harus tepat sekali)`);
+  return teks.split(mutan.cari).join(mutan.ganti);
+}
+
+/** Muat rules ke emulator; gagal bila rules tidak terkompilasi. */
+async function periksaKompilasi(berkasFirestore, berkasStorage) {
+  const [hostFs, portFs] = process.env.FIRESTORE_EMULATOR_HOST.split(":");
+  const [hostSt, portSt] = (process.env.FIREBASE_STORAGE_EMULATOR_HOST ?? "127.0.0.1:9199").split(":");
+  const env = await initializeTestEnvironment({
+    projectId: "demo-kertas-kosong",
+    firestore: { rules: await readFile(berkasFirestore, "utf8"), host: hostFs, port: Number(portFs) },
+    storage: { rules: await readFile(berkasStorage, "utf8"), host: hostSt, port: Number(portSt) },
+  });
+  await env.cleanup();
+}
+
+/**
+ * Jalankan `node --test` pada berkas tes sampai selesai (tidak dihentikan paksa: proses yang dimatikan
+ * di tengah jalan meninggalkan sisa data di emulator dan membuat mutan berikutnya gagal semu).
+ * `pembunuh` = tes bernama matriks:/redteam: pertama yang gagal karena asersi; `jumlahGagal` = jumlahnya.
+ */
+function jalankanTes(berkasTes, lingkungan) {
+  return new Promise((selesai) => {
+    const anak = spawn(process.execPath, ["--test", "--test-concurrency=1", "--test-reporter=tap", ...berkasTes], {
+      cwd: akar,
+      env: { ...process.env, ...lingkungan },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let sisa = "";
+    let keluaran = "";
+    let pengumpul = null; // { nama, baris: [] } untuk blok YAML sebuah "not ok"
+    let pembunuh = null;
+    let jumlahGagal = 0;
+    let berhenti = false;
+    const batas = setTimeout(() => {
+      berhenti = true;
+      anak.kill("SIGKILL");
+    }, BATAS_DETIK_PER_MUTAN * 1000);
+
+    const proses = (baris) => {
+      const gagal = baris.match(/^\s*not ok \d+ - (.*)$/);
+      if (gagal && /^(matriks|redteam):/.test(gagal[1])) pengumpul = { nama: gagal[1], baris: [] };
+      else if (pengumpul) {
+        if (/^\s*\.\.\.\s*$/.test(baris)) {
+          const asersi = pengumpul.baris.some((b) => /failureType: 'testCodeFailure'/.test(b));
+          if (asersi) {
+            jumlahGagal += 1;
+            pembunuh ??= pengumpul.nama;
+          }
+          pengumpul = null;
+        } else pengumpul.baris.push(baris);
+      }
+    };
+    const terima = (potongan) => {
+      keluaran += potongan;
+      sisa += potongan;
+      const bagian = sisa.split("\n");
+      sisa = bagian.pop();
+      bagian.forEach(proses);
+    };
+    anak.stdout.on("data", (d) => terima(d.toString()));
+    anak.stderr.on("data", (d) => {
+      keluaran += d.toString();
+    });
+    anak.on("close", (kode) => {
+      clearTimeout(batas);
+      if (sisa) proses(sisa);
+      selesai({ kode, pembunuh, jumlahGagal, keluaran, dihentikan: berhenti });
+    });
+  });
+}
+
+const ringkasGagal = (keluaran) =>
+  keluaran
+    .split("\n")
+    .filter((b) => /^\s*not ok /.test(b))
+    .slice(0, 5)
+    .join("\n");
+
+async function utama() {
+  const argumen = process.argv.slice(2);
+  if (argumen.includes("--daftar")) {
+    for (const m of MUTAN) console.log(`${m.id}\t${m.deskripsi}`);
+    return 0;
+  }
+  if (!process.env.FIRESTORE_EMULATOR_HOST) {
+    console.error("FIRESTORE_EMULATOR_HOST tidak diset. Jalankan lewat: npm run uji:mutasi");
+    return 2;
+  }
+  const hanya = argumen.find((a) => a.startsWith("--hanya="))?.slice(8).split(",");
+  const terpilih = hanya ? MUTAN.filter((m) => hanya.some((h) => m.id.startsWith(h))) : MUTAN;
+  if (terpilih.length === 0) {
+    console.error("tidak ada mutan terpilih");
+    return 2;
+  }
+
+  const dir = await mkdtemp(join(tmpdir(), "mutasi-rules-"));
+  const salinanFirestore = join(dir, "firestore.rules");
+  const salinanStorage = join(dir, "storage.rules");
+  await cp(asliFirestore, salinanFirestore);
+  await cp(asliStorage, salinanStorage);
+  const asli = {
+    firestore: await readFile(salinanFirestore, "utf8"),
+    storage: await readFile(salinanStorage, "utf8"),
+  };
+
+  const hasil = [];
+  let tidakSah = 0;
+  try {
+    if (!argumen.includes("--lewati-kontrol")) {
+      console.log("Kontrol: rules asli harus lulus seluruh tes ...");
+      const k = await jalankanTes([...TES_FIRESTORE, ...TES_STORAGE], { RULES_FIRESTORE: salinanFirestore, RULES_STORAGE: salinanStorage });
+      if (k.kode !== 0) {
+        console.error("KONTROL GAGAL: rules asli tidak lulus tes, uji mutasi tidak bermakna.");
+        console.error(ringkasGagal(k.keluaran) || k.keluaran.slice(-2000));
+        return 1;
+      }
+      console.log("Kontrol lulus.");
+    }
+
+    for (const m of terpilih) {
+      const dok = { firestore: asli.firestore, storage: asli.storage };
+      try {
+        dok[m.target] = terapkan(asli[m.target], m);
+      } catch (galat) {
+        console.error(`TIDAK SAH  ${m.id}: ${galat.message}`);
+        hasil.push({ m, status: "tidak-sah" });
+        tidakSah += 1;
+        continue;
+      }
+      await writeFile(salinanFirestore, dok.firestore);
+      await writeFile(salinanStorage, dok.storage);
+      try {
+        await periksaKompilasi(salinanFirestore, salinanStorage);
+      } catch (galat) {
+        console.error(`TIDAK SAH  ${m.id}: rules mutan tidak terkompilasi (${String(galat.message).slice(0, 300)})`);
+        hasil.push({ m, status: "tidak-sah" });
+        tidakSah += 1;
+        continue;
+      }
+      const tes = m.tes ?? (m.target === "firestore" ? TES_FIRESTORE : TES_STORAGE);
+      const mulai = Date.now();
+      const r = await jalankanTes(tes, { RULES_FIRESTORE: salinanFirestore, RULES_STORAGE: salinanStorage });
+      const detik = ((Date.now() - mulai) / 1000).toFixed(0);
+      if (r.pembunuh) {
+        console.log(`TERBUNUH   ${m.id} (${detik} dtk, ${r.jumlahGagal} tes gagal) mis. ${r.pembunuh}`);
+        hasil.push({ m, status: "terbunuh", oleh: r.pembunuh });
+      } else {
+        console.error(`BERTAHAN   ${m.id} (${detik} dtk): ${m.deskripsi}`);
+        if (r.kode !== 0) console.error(`           tes keluar ${r.kode} tanpa kegagalan asersi:\n${ringkasGagal(r.keluaran)}`);
+        hasil.push({ m, status: "bertahan" });
+      }
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+
+  const bertahan = hasil.filter((h) => h.status === "bertahan");
+  const terbunuh = hasil.filter((h) => h.status === "terbunuh").length;
+  console.log(`\nRingkasan: ${hasil.length} mutan, ${terbunuh} terbunuh, ${bertahan.length} bertahan, ${tidakSah} tidak sah.`);
+  if (bertahan.length > 0) {
+    console.error("Mutan bertahan (tes kurang ketat):");
+    for (const b of bertahan) console.error(`  - ${b.m.id}: ${b.m.deskripsi}`);
+  }
+  return bertahan.length > 0 || tidakSah > 0 ? 1 : 0;
+}
+
+utama().then(
+  (kode) => process.exit(kode),
+  (galat) => {
+    console.error(galat);
+    process.exit(2);
+  },
+);

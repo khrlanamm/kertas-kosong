@@ -1,0 +1,899 @@
+{
+  "dokumen": "bankSoal",
+  "sah": [
+    {
+      "nama": "pilihan ganda draf",
+      "id": "soal-1",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pg",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "pilihan ganda kompleks diajukan",
+      "id": "soal-2",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pgk",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": [
+          "A",
+          "C"
+        ],
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "diajukan",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "benar-salah",
+      "id": "soal-3",
+      "data": {
+        "mapel": "pk",
+        "tipe": "bs",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [],
+        "pernyataan": [
+          {
+            "id": "p1",
+            "teks": "Dua adalah bilangan genap."
+          },
+          {
+            "id": "p2",
+            "teks": "Tiga adalah bilangan genap."
+          }
+        ],
+        "labelBs": [
+          "Benar",
+          "Salah"
+        ],
+        "kunci": {
+          "p1": true,
+          "p2": false
+        },
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "isian numerik",
+      "id": "soal-4",
+      "data": {
+        "mapel": "pk",
+        "tipe": "isian",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": {
+          "jawaban": [
+            "4"
+          ],
+          "numerik": true,
+          "toleransi": 0
+        },
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "disetujui dengan stimulus dan jejak pemakaian",
+      "id": "soal-5",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pg",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "disetujui",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": "uid-admin-1",
+        "ditinjauPada": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dipakaiDi": [
+          {
+            "ujianId": "ujian-1",
+            "soalId": "b-soal-5"
+          }
+        ],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "stimulus": {
+          "judul": "Bacaan",
+          "teks": "Teks bacaan contoh."
+        },
+        "kelompok": "g1",
+        "tingkat": "sedang"
+      }
+    },
+    {
+      "nama": "dianonimkan setelah penulis menghapus akun",
+      "id": "soal-6",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pg",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "disetujui",
+        "penulisUid": null,
+        "penulisNama": "",
+        "programId": null,
+        "catatanAdmin": "",
+        "ditinjauOleh": "uid-admin-1",
+        "ditinjauPada": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "tipe tidak dikenal",
+      "id": "soal-1",
+      "galat": "tipe",
+      "data": {
+        "mapel": "pk",
+        "tipe": "esai",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "pilihan ganda dengan kunci larik",
+      "id": "soal-1",
+      "galat": "kunci",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pg",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": [
+          "B"
+        ],
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "pgk dengan kunci teks",
+      "id": "soal-1",
+      "galat": "kunci",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pgk",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "bs dengan kunci bukan boolean",
+      "id": "soal-1",
+      "galat": "kunci",
+      "data": {
+        "mapel": "pk",
+        "tipe": "bs",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": {
+          "p1": "benar"
+        },
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "isian tanpa numerik",
+      "id": "soal-1",
+      "galat": "kunci",
+      "data": {
+        "mapel": "pk",
+        "tipe": "isian",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": {
+          "jawaban": [
+            "4"
+          ]
+        },
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "disetujui tanpa peninjau",
+      "id": "soal-1",
+      "galat": "ditinjauOleh",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pg",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "disetujui",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "status tidak dikenal",
+      "id": "soal-1",
+      "galat": "status",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pg",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "ditolak",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "mapel huruf besar",
+      "id": "soal-1",
+      "galat": "mapel",
+      "data": {
+        "mapel": "PK",
+        "tipe": "pg",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "teks kosong",
+      "id": "soal-1",
+      "galat": "teks",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pg",
+        "teks": "",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "opsi id ganda",
+      "id": "soal-1",
+      "galat": "duplikat",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pg",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "1"
+          },
+          {
+            "id": "A",
+            "teks": "2"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "dipakaiDi tidak lengkap",
+      "id": "soal-1",
+      "galat": "soalId",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pg",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [
+          {
+            "ujianId": "ujian-1"
+          }
+        ],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kolom tidak dikenal",
+      "id": "soal-1",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "mapel": "pk",
+        "tipe": "pg",
+        "teks": "Berapakah 2 + 2?",
+        "opsi": [
+          {
+            "id": "A",
+            "teks": "3"
+          },
+          {
+            "id": "B",
+            "teks": "4"
+          },
+          {
+            "id": "C",
+            "teks": "5"
+          },
+          {
+            "id": "D",
+            "teks": "6"
+          },
+          {
+            "id": "E",
+            "teks": "7"
+          }
+        ],
+        "pernyataan": [],
+        "labelBs": [],
+        "kunci": "B",
+        "pembahasan": "Dua ditambah dua sama dengan empat.",
+        "status": "draf",
+        "penulisUid": "uid-tentor-1",
+        "penulisNama": "Budi Contoh",
+        "programId": "prog-uji-2027",
+        "catatanAdmin": "",
+        "ditinjauOleh": null,
+        "ditinjauPada": null,
+        "dipakaiDi": [],
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "tingkatKesulitan": 3
+      }
+    }
+  ]
+}

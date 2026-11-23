@@ -1,0 +1,119 @@
+{
+  "dokumen": "coba",
+  "sah": [
+    {
+      "nama": "dua gagal beruntun",
+      "id": "uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "bukaKe": 1,
+        "gagalBeruntun": 2,
+        "totalTebakan": 3,
+        "jumlahKunci": 0,
+        "sampai": null,
+        "terakhir": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "terkunci",
+      "id": "uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "bukaKe": 1,
+        "gagalBeruntun": 5,
+        "totalTebakan": 5,
+        "jumlahKunci": 1,
+        "sampai": {
+          "_t": "2027-03-01T01:10:00Z"
+        },
+        "terakhir": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "batas 15 tebakan",
+      "id": "uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "bukaKe": 1,
+        "gagalBeruntun": 2,
+        "totalTebakan": 15,
+        "jumlahKunci": 3,
+        "sampai": null,
+        "terakhir": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "tebakan 16",
+      "id": "uid-peserta-2",
+      "galat": "totalTebakan",
+      "data": {
+        "uid": "uid-peserta-2",
+        "bukaKe": 1,
+        "gagalBeruntun": 2,
+        "totalTebakan": 16,
+        "jumlahKunci": 0,
+        "sampai": null,
+        "terakhir": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "gagal beruntun 6",
+      "id": "uid-peserta-2",
+      "galat": "gagalBeruntun",
+      "data": {
+        "uid": "uid-peserta-2",
+        "bukaKe": 1,
+        "gagalBeruntun": 6,
+        "totalTebakan": 3,
+        "jumlahKunci": 0,
+        "sampai": null,
+        "terakhir": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "jumlahKunci negatif",
+      "id": "uid-peserta-2",
+      "galat": "jumlahKunci",
+      "data": {
+        "uid": "uid-peserta-2",
+        "bukaKe": 1,
+        "gagalBeruntun": 2,
+        "totalTebakan": 3,
+        "jumlahKunci": -1,
+        "sampai": null,
+        "terakhir": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kolom tidak dikenal",
+      "id": "uid-peserta-2",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "uid": "uid-peserta-2",
+        "bukaKe": 1,
+        "gagalBeruntun": 2,
+        "totalTebakan": 3,
+        "jumlahKunci": 0,
+        "sampai": null,
+        "terakhir": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "kode": "123456"
+      }
+    }
+  ]
+}

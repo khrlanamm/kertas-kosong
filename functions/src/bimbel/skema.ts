@@ -1,0 +1,2554 @@
+/**
+ * Skema dan kontrak mesin Program Bimbel (kontrak versi 1.1, docs/program-bimbel.md).
+ *
+ * Modul ini MURNI: tanpa Firebase, tanpa jam global, tanpa efek samping. Semua nama koleksi, nama callable,
+ * aksi, enum, batas, pola, registri, dan pembantu validasi ada di sini. `apps/portal/lib/data/bimbel/kontrak.dart`
+ * DIHASILKAN dari berkas ini (`npm run kontrak:dart`); jangan menulis angka kembar di tempat lain.
+ * Bila angka di sini berbeda dari dokumen kontrak, dokumen yang benar.
+ */
+
+// ---------------------------------------------------------------------------------------------
+// 1. Versi dan enum
+// ---------------------------------------------------------------------------------------------
+
+export const VERSI_KONTRAK = "1.1";
+
+/** Versi teks persetujuan; `data.setuju.versi` harus SAMA PERSIS (bagian 3). */
+export const VERSI_KEBIJAKAN = "2026-12";
+
+export const ENUM = {
+  peran: ["peserta", "tentor", "fasilitator"],
+  jenisProgram: ["seminar", "bimbel"],
+  statusProgram: ["draf", "terbit", "selesai", "dihapus"],
+  statusPendaftar: ["menunggu", "diterima", "ditolak"],
+  statusKeanggotaan: ["menunggu", "diterima"],
+  statusAbstrak: ["diajukan", "diterima", "ditolak"],
+  statusBank: ["draf", "diajukan", "perlu_revisi", "disetujui"],
+  tampilNama: ["singkat", "lengkap"],
+  seleksi: ["manual", "otomatis"],
+  jenisMateri: ["tautan", "berkas", "catatan"],
+  statusAbsen: ["berhasil", "sudahAbsen"],
+  alasanAbsen: [
+    "programTidakAktif",
+    "bukanAnggota",
+    "bukanPeserta",
+    "belumDapatKelas",
+    "absenTutup",
+    "terlaluBanyak",
+    "kodeTidakValid",
+  ],
+  tipeSoal: ["pg", "pgk", "bs", "isian"],
+  tahapKesiapan: ["terbit", "bukaPendaftaran", "mulaiKelas"],
+  jenisBentrok: ["kelas", "orang"],
+  eligibleSnbp: ["ya", "tidak", "belumTahu"],
+  jenisTautan: ["meet", "rekaman", "materi"],
+} as const;
+
+type NilaiEnum<K extends keyof typeof ENUM> = (typeof ENUM)[K][number];
+export type Peran = NilaiEnum<"peran">;
+export type JenisProgram = NilaiEnum<"jenisProgram">;
+export type StatusProgram = NilaiEnum<"statusProgram">;
+export type StatusPendaftar = NilaiEnum<"statusPendaftar">;
+export type StatusKeanggotaan = NilaiEnum<"statusKeanggotaan">;
+export type StatusAbstrak = NilaiEnum<"statusAbstrak">;
+export type StatusBank = NilaiEnum<"statusBank">;
+export type TampilNama = NilaiEnum<"tampilNama">;
+export type Seleksi = NilaiEnum<"seleksi">;
+export type JenisMateri = NilaiEnum<"jenisMateri">;
+export type StatusAbsen = NilaiEnum<"statusAbsen">;
+export type AlasanAbsen = NilaiEnum<"alasanAbsen">;
+export type TipeSoalBank = NilaiEnum<"tipeSoal">;
+export type TahapKesiapan = NilaiEnum<"tahapKesiapan">;
+export type JenisTautan = NilaiEnum<"jenisTautan">;
+
+// ---------------------------------------------------------------------------------------------
+// 2. Nama koleksi, callable, aksi
+// ---------------------------------------------------------------------------------------------
+
+export const KOLEKSI = {
+  pengguna: "pengguna",
+  ujian: "ujian",
+  program: "program",
+  keanggotaan: "keanggotaan",
+  bankSoal: "bank_soal",
+  // anak `program/{pid}`
+  pendaftar: "pendaftar",
+  catatanInternal: "catatanInternal",
+  slot: "slot",
+  pertemuan: "pertemuan",
+  meet: "meet",
+  materi: "materi",
+  absen: "absen",
+  skor: "skor",
+  koreksi: "koreksi",
+  abstrak: "abstrak",
+  // anak `program/{pid}/pertemuan/{id}`
+  rahasia: "rahasia",
+  coba: "coba",
+} as const;
+
+/** Subkoleksi langsung `program/{pid}`. Dipakai kaskade hapus program dan hapus akun. */
+export const KOLEKSI_ANAK_PROGRAM = [
+  "pendaftar",
+  "catatanInternal",
+  "slot",
+  "pertemuan",
+  "meet",
+  "materi",
+  "absen",
+  "skor",
+  "koreksi",
+  "abstrak",
+] as const;
+
+/** Subkoleksi `program/{pid}/pertemuan/{id}` (dokumen server-only, tidak terbaca klien). */
+export const KOLEKSI_ANAK_PERTEMUAN = ["rahasia", "coba"] as const;
+
+/** Id dokumen tunggal di `rahasia`. */
+export const DOKUMEN_KUNCI = "kunci";
+
+/** Nama koleksi lama yang datanya masih ada di produksi: tidak boleh dipakai ulang (invarian 10). */
+export const KOLEKSI_LAMA = ["rekaman", "kehadiran", "jadwal_tryout", "tautan_penting", "tryout"] as const;
+
+/** Subkoleksi lama yang dipensiunkan (rule dihapus). */
+export const KOLEKSI_DIPENSIUNKAN = ["jadwal"] as const;
+
+export const CALLABLE = {
+  // baru
+  kelolaProgram: "kelolaProgram",
+  hapusProgram: "hapusProgram",
+  kelolaPendaftar: "kelolaPendaftar",
+  kelolaPresensi: "kelolaPresensi",
+  hitungUlangSkor: "hitungUlangSkor",
+  kodeAbsen: "kodeAbsen",
+  absen: "absen",
+  kelolaAbstrak: "kelolaAbstrak",
+  kelolaBankSoal: "kelolaBankSoal",
+  ambilFoto: "ambilFoto",
+  keluarProgram: "keluarProgram",
+  waktuServer: "waktuServer",
+  // lama yang berubah
+  daftarProgram: "daftarProgram",
+  batalDaftarProgram: "batalDaftarProgram",
+  hapusPendaftarProgram: "hapusPendaftarProgram",
+  hapusAkunSaya: "hapusAkunSaya",
+} as const;
+export type NamaCallable = keyof typeof CALLABLE;
+
+/** Fungsi terjadwal (bukan callable). */
+export const FUNGSI_TERJADWAL = { retensi: "retensi" } as const;
+
+/** Callable berparameter `aksi` dan daftar aksinya (bagian 8). */
+export const AKSI = {
+  kelolaProgram: ["simpan", "salin", "pratinjauHapus", "buatPertemuan", "aturJadwal", "kesiapan", "isiDataUji", "turunkanRekaman"],
+  kelolaPendaftar: ["putuskan", "bagiKelas", "hapus", "aturSlot"],
+  kelolaPresensi: ["buka", "tutup", "bonus", "manual", "hapusHadir", "cariPeserta", "koreksi", "resetCoba"],
+  kelolaAbstrak: ["kirim", "tinjau"],
+  kelolaBankSoal: ["salinKeTryout"],
+} as const;
+
+/**
+ * Konfigurasi runtime per fungsi (bagian 8.0). `minInstances: null` = parameter deploy (`MIN_ABSEN`, bawaan 0).
+ * `cpu: 1` wajib untuk concurrency > 1 (firebase-functions menolak cpu pecahan dengan concurrency lebih dari 1).
+ */
+export const KONFIGURASI_FUNGSI = {
+  kelolaProgram: { timeoutSeconds: 300, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
+  hapusProgram: { timeoutSeconds: 540, memori: "512MiB", cpu: null, concurrency: 1, maxInstances: 3, minInstances: 0 },
+  kelolaPendaftar: { timeoutSeconds: 300, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
+  kelolaPresensi: { timeoutSeconds: 60, memori: "256MiB", cpu: 1, concurrency: 20, maxInstances: 20, minInstances: 0 },
+  hitungUlangSkor: { timeoutSeconds: 300, memori: "512MiB", cpu: null, concurrency: 1, maxInstances: 3, minInstances: 0 },
+  kodeAbsen: { timeoutSeconds: 30, memori: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10, minInstances: 0 },
+  absen: { timeoutSeconds: 30, memori: "512MiB", cpu: 1, concurrency: 40, maxInstances: 30, minInstances: null },
+  kelolaAbstrak: { timeoutSeconds: 60, memori: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10, minInstances: 0 },
+  kelolaBankSoal: { timeoutSeconds: 300, memori: "512MiB", cpu: 1, concurrency: 10, maxInstances: 5, minInstances: 0 },
+  ambilFoto: { timeoutSeconds: 60, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
+  keluarProgram: { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 10, maxInstances: 5, minInstances: 0 },
+  waktuServer: { timeoutSeconds: 10, memori: "256MiB", cpu: 1, concurrency: 80, maxInstances: 10, minInstances: 0 },
+  retensi: { timeoutSeconds: 540, memori: "512MiB", cpu: null, concurrency: null, maxInstances: 1, minInstances: null },
+} as const;
+
+// ---------------------------------------------------------------------------------------------
+// 3. Batas, pola, nilai bawaan
+// ---------------------------------------------------------------------------------------------
+
+const MiB = 1024 * 1024;
+
+export const BATAS = {
+  idKelasMaks: 10,
+  idMapelMaks: 12,
+  kelasMaks: 4,
+  mapelMaks: 10,
+  pertemuanProgramMaks: 100,
+  slotProgramMaks: 40,
+  idDokumenMaks: 128,
+  faseMin: 1,
+  faseMaks: 12,
+  judulProgramMin: 1,
+  judulProgramMaks: 120,
+  deskripsiMaks: 5000,
+  panduanMaks: 5000,
+  infoPendaftaranMaks: 5000,
+  kuotaMin: 1,
+  kuotaMaks: 300,
+  pertanyaanMaks: 5,
+  pertanyaanLabelMin: 1,
+  pertanyaanLabelMaks: 120,
+  pertanyaanJawabanMin: 20,
+  pertanyaanJawabanMaks: 1000,
+  pertanyaanJawabanBawaan: 300,
+  berakhirMinHari: 7,
+  bukaAbsenSebelumMenit: 60,
+  bukaAbsenSesudahMenit: 180,
+  durasiPertemuanMinMenit: 15,
+  durasiPertemuanMaksMenit: 360,
+  kodeGagalBeruntunKunci: 5,
+  kodeKunciMenit: 5,
+  kodeJumlahKunciMenetap: 3,
+  kodeTebakanMaks: 15,
+  kodeDigit: 6,
+  tokenPanjang: 16,
+  kodeBerlakuDepan: 5,
+  alamatMin: 10,
+  alamatMaks: 300,
+  alamatSeminarMin: 5,
+  suratMotivasiMin: 100,
+  suratMotivasiMaks: 3000,
+  abstrakMin: 100,
+  abstrakMaks: 1500,
+  tautanMaks: 500,
+  catatanPertemuanMaks: 1000,
+  judulPertemuanMaks: 120,
+  materiPerPertemuanMaks: 20,
+  materiJudulMin: 1,
+  materiJudulMaks: 120,
+  materiTeksMaks: 5000,
+  materiUrlMaks: 500,
+  materiNamaMaks: 200,
+  materiTipeMaks: 100,
+  materiUkuranMaksByte: 20 * MiB,
+  fotoMaksByte: 1.5 * MiB,
+  ambilFotoMaksByte: 2 * MiB,
+  catatanAdminMaks: 500,
+  catatanInternalMaks: 2000,
+  catatanAbstrakMaks: 1000,
+  koreksiDeltaMaks: 1000,
+  koreksiAlasanMin: 3,
+  koreksiAlasanMaks: 200,
+  limitDaftar300: 300,
+  limitDaftar100: 100,
+  limitPertemuan: 100,
+  limitSlot: 40,
+  limitMeet: 100,
+  putuskanMaks: 300,
+  aturJadwalMaks: 100,
+  aturSlotMin: 1,
+  aturSlotMaks: 40,
+  bonusDaftarMaks: 100,
+  bonusPotonganTransaksi: 20,
+  cariPesertaKueriMin: 2,
+  cariPesertaHasilMaks: 20,
+  hitungUlangHalaman: 40,
+  salinKeTryoutMaks: 100,
+  isiDataUjiMaks: 300,
+  usiaDewasa: 18,
+  namaMaks: 100,
+  sekolahMaks: 150,
+  kelasSekolahMaks: 50,
+  kotaMaks: 100,
+  minatMin: 1,
+  minatMaks: 3,
+  pilihanMapelMin: 1,
+  pilihanMapelMaks: 3,
+  nomorSnbpMaks: 30,
+  pengalamanMaks: 1000,
+  bankTeksMaks: 5000,
+  bankOpsiMaks: 1000,
+  bankPembahasanMaks: 5000,
+  bankDipakaiDiMaks: 500,
+} as const;
+
+export const POIN_BAWAAN = {
+  hadir: 10,
+  lintasKelas: 0,
+  bonusMaks: 5,
+  kodeDetik: 60,
+  absenMenit: 120,
+  abstrak: 5,
+  abstrakHari: 14,
+} as const;
+
+/** Rentang sah tiap pengaturan poin: [min, maks] inklusif. */
+export const POIN_RENTANG = {
+  hadir: [0, 100],
+  lintasKelas: [0, 100],
+  bonusMaks: [0, 50],
+  kodeDetik: [20, 300],
+  absenMenit: [15, 480],
+  abstrak: [0, 100],
+  abstrakHari: [1, 60],
+} as const;
+
+/** Sumber regex sebagai teks supaya bisa disalin ke Dart apa adanya. Kunci berakhiran `AbaikanKapital` dipakai tanpa beda huruf. */
+export const POLA = {
+  idKelas: String.raw`^[A-Za-z0-9]{1,10}$`,
+  idMapel: String.raw`^[a-z0-9]{1,12}$`,
+  idPertanyaan: String.raw`^[a-z0-9]{1,12}$`,
+  idDokumenAman: String.raw`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`,
+  idPertemuan: String.raw`^([A-Za-z0-9]{1,10})_([a-z0-9]{1,12})_([0-9]{1,2})$`,
+  tanggalWib: String.raw`^\d{4}-\d{2}-\d{2}$`,
+  noHp: String.raw`^08\d{7,12}$`,
+  versiKebijakan: String.raw`^\d{4}-\d{2}$`,
+  token: String.raw`^[A-Za-z0-9_-]{16}$`,
+  kode: String.raw`^\d{6}$`,
+  kunciHex: String.raw`^[0-9a-f]{64}$`,
+  angkatan: String.raw`^\d{4}$`,
+  // tautan (bagian 3 dan 13)
+  hostTautan: String.raw`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`,
+  karakterTautan: String.raw`^[\x21-\x7e]+$`,
+  karakterTautanTerlarang: "[\\\\\"<>`]",
+  hostSemuaAngka: String.raw`^[0-9.]+$`,
+  hostPunycode: String.raw`(^|\.)xn--`,
+  tautanRapatAbaikanKapital: String.raw`meet\.google\.com|zoom\.us/(j|wc|my)/`,
+} as const;
+
+function re(kunci: keyof typeof POLA, bendera = ""): RegExp {
+  return new RegExp(POLA[kunci], bendera);
+}
+const RE_ID_KELAS = re("idKelas");
+const RE_ID_MAPEL = re("idMapel");
+const RE_ID_AMAN = re("idDokumenAman");
+const RE_ID_PERTEMUAN = re("idPertemuan");
+const RE_TANGGAL = re("tanggalWib");
+const RE_HP = re("noHp");
+const RE_TOKEN = re("token");
+const RE_KODE = re("kode");
+const RE_HOST = re("hostTautan");
+const RE_KARAKTER_TAUTAN = re("karakterTautan");
+const RE_TERLARANG = re("karakterTautanTerlarang");
+const RE_HOST_ANGKA = re("hostSemuaAngka");
+const RE_PUNYCODE = re("hostPunycode");
+const RE_RAPAT = re("tautanRapatAbaikanKapital", "i");
+
+/** Mapel bawaan program bimbel: nama dan singkatan sama dengan `apps/portal/lib/util/template.dart`. */
+export const MAPEL_BAWAAN: readonly Mapel[] = [
+  { id: "pu", nama: "Penalaran Umum", singkatan: "PU" },
+  { id: "ppu", nama: "Pengetahuan dan Pemahaman Umum", singkatan: "PPU" },
+  { id: "pbm", nama: "Pemahaman Bacaan dan Menulis", singkatan: "PBM" },
+  { id: "pk", nama: "Pengetahuan Kuantitatif", singkatan: "PK" },
+  { id: "lbi", nama: "Literasi dalam Bahasa Indonesia", singkatan: "LBI" },
+  { id: "lbe", nama: "Literasi dalam Bahasa Inggris", singkatan: "LBE" },
+  { id: "pm", nama: "Penalaran Matematika", singkatan: "PM" },
+];
+
+/** Host tautan Meet: tepat ini, atau subdomain `.zoom.us`. */
+export const HOST_MEET = { tepat: ["meet.google.com", "zoom.us"], akhiran: [".zoom.us"] } as const;
+
+/**
+ * Host tautan rekaman. `zoom.us` dan subdomainnya (`us02web.zoom.us`, dst.) hanya sah dengan jalur berawalan `/rec/`
+ * (tautan rekaman Zoom asli memakai subdomain regional). Host Meet DITOLAK.
+ */
+export const HOST_REKAMAN = {
+  tepat: ["drive.google.com", "youtube.com", "www.youtube.com", "youtu.be"],
+  zoomHost: "zoom.us",
+  zoomAkhiran: ".zoom.us",
+  zoomAwalanJalur: "/rec/",
+} as const;
+
+/** Waktu retensi (bulan setelah program berakhir). */
+export const RETENSI = { rekamanBulan: 12, dataPesertaBulan: 24 } as const;
+
+// ---------------------------------------------------------------------------------------------
+// 4. Tipe dokumen (bagian 4)
+// ---------------------------------------------------------------------------------------------
+
+/** Timestamp Firestore tanpa mengimpor Firebase. Fungsi mengembalikan milidetik. */
+export interface Stempel {
+  toMillis(): number;
+}
+
+export interface Mapel {
+  id: string;
+  nama: string;
+  singkatan: string;
+}
+
+export interface Fase {
+  no: number;
+  nama: string;
+  mulai: string;
+  selesai: string;
+}
+
+export interface PertanyaanTambahan {
+  id: string;
+  label: string;
+  wajib: boolean;
+  maks?: number;
+}
+
+export interface KonfigurasiPeserta {
+  info: string;
+  pertanyaan: PertanyaanTambahan[];
+}
+
+export interface KonfigurasiStaf {
+  buka: Stempel | null;
+  tutup: Stempel | null;
+  kuota: number | null;
+  info: string;
+  pertanyaan: PertanyaanTambahan[];
+}
+
+export interface PengaturanPoin {
+  hadir: number;
+  lintasKelas: number;
+  bonusMaks: number;
+  kodeDetik: number;
+  absenMenit: number;
+  abstrak: number;
+  abstrakHari: number;
+}
+
+export interface DokProgram {
+  jenis: JenisProgram;
+  judul: string;
+  deskripsi: string;
+  status: StatusProgram;
+  uji?: boolean;
+  buka?: Stempel | null;
+  tutup?: Stempel | null;
+  kuota?: number | null;
+  seleksi?: Seleksi;
+  jumlahPendaftar?: number;
+  waktuAcara?: string;
+  tempat?: string;
+  pendaftaran?: { peserta: KonfigurasiPeserta; tentor: KonfigurasiStaf; fasilitator: KonfigurasiStaf };
+  jumlahTentor?: number;
+  jumlahFasilitator?: number;
+  kelas?: string[];
+  mapel?: Mapel[];
+  fase?: Fase[];
+  berakhir?: Stempel | null;
+  panduan?: { peserta: string; tentor: string; fasilitator: string };
+  poin?: PengaturanPoin;
+  tampilNama?: TampilNama;
+  pertemuanDibuat?: boolean;
+  rekamanDiturunkan?: Stempel;
+  dataDihapus?: Stempel;
+  dibuatOleh?: string;
+  dibuat: Stempel;
+  diperbarui: Stempel;
+  diperbaruiOleh?: string;
+}
+
+export interface Wali {
+  nama: string;
+  noHp: string;
+  hubungan: string;
+}
+
+export interface Minat {
+  kampus: string;
+  jurusan: string;
+}
+
+export interface SetujuPeserta {
+  data: boolean;
+  rekaman: boolean;
+  kontrak: boolean;
+  versi: string;
+  waliRekaman?: boolean;
+  waliFoto?: boolean;
+  pada: Stempel;
+}
+
+export interface SetujuStaf {
+  data: boolean;
+  rekaman: boolean;
+  tampilTim: boolean;
+  versi: string;
+  pada: Stempel;
+}
+
+export interface DataSeminar {
+  nama: string;
+  sekolah: string;
+  kelas: string;
+  kota: string;
+  noHp: string;
+  alamat: string;
+  minat: Minat[];
+}
+
+export interface DataPeserta extends DataSeminar {
+  tanggalLahir: string;
+  eligibleSnbp: NilaiEnum<"eligibleSnbp">;
+  nomorSnbp: string;
+  wali?: Wali;
+  motivasi: string;
+  tambahan?: Record<string, string>;
+  setuju: SetujuPeserta;
+}
+
+export interface DataStaf {
+  nama: string;
+  noHp: string;
+  alamat: string;
+  kota: string;
+  kampus: string;
+  jurusan: string;
+  angkatan: string;
+  pilihanMapel: string[];
+  pengalaman?: string;
+  kesanggupan: true;
+  tambahan?: Record<string, string>;
+  setuju: SetujuStaf;
+}
+
+export interface DokPendaftar {
+  uid: string;
+  email: string;
+  programId: string;
+  jenis: JenisProgram;
+  peran?: Peran | "";
+  data: DataSeminar | DataPeserta | DataStaf;
+  fotoPath?: string;
+  status: StatusPendaftar;
+  kelas?: string | null;
+  catatanAdmin?: string;
+  dibuat: Stempel;
+  diperbarui: Stempel;
+  diputuskanOleh?: string | null;
+  diputuskanPada?: Stempel | null;
+}
+
+export interface DokCatatanInternal {
+  uid: string;
+  teks: string;
+  diperbarui: Stempel;
+}
+
+export interface DokKeanggotaan {
+  uid: string;
+  programId: string;
+  peran: Peran;
+  status: StatusKeanggotaan;
+  kelas: string | null;
+  mapel: string[];
+  nama: string;
+  dibuat: Stempel;
+  diperbarui: Stempel;
+}
+
+export interface AnggotaSlot {
+  uid: string;
+  nama: string;
+}
+
+export interface DokSlot {
+  kelas: string;
+  mapel: string;
+  tentor: AnggotaSlot[];
+  tentorUid: string[];
+  fasilitator: AnggotaSlot[];
+  fasilitatorUid: string[];
+  diperbarui: Stempel;
+}
+
+export interface DokPertemuan {
+  kelas: string;
+  mapel: string;
+  fase: number;
+  judul: string;
+  mulai: Stempel | null;
+  selesai: Stempel | null;
+  linkRekaman: string;
+  catatan: string;
+  absenDibuka: boolean;
+  absenSampai: Stempel | null;
+  bukaKe: number;
+  dibuat: Stempel;
+  diperbarui: Stempel;
+  diperbaruiOleh: string | null;
+}
+
+export interface DokMeet {
+  tautan: string;
+  diperbarui: Stempel;
+  diperbaruiOleh: string;
+}
+
+export interface DokMateri {
+  pertemuanId: string;
+  jenis: JenisMateri;
+  judul: string;
+  url?: string;
+  path?: string;
+  nama?: string;
+  tipe?: string;
+  ukuran?: number;
+  teks?: string;
+  penulisUid: string | null;
+  dibuat: Stempel;
+  diperbarui: Stempel;
+}
+
+export interface DokAbsen {
+  uid: string;
+  programId: string;
+  pertemuanId: string;
+  mapel: string;
+  fase: number;
+  kelasAsal: string;
+  kelasPertemuan: string;
+  lintasKelas: boolean;
+  waktu: Stempel;
+  poinDasar: number;
+  poinBonus: number;
+  bonusOlehUid?: string | null;
+  bonusPada?: Stempel | null;
+  manual?: boolean;
+  manualOlehUid?: string;
+  manualPada?: Stempel;
+  uji?: boolean;
+}
+
+export interface DokSkor {
+  uid: string;
+  nama: string;
+  kelas: string | null;
+  poin: number;
+  hadir: number;
+  lintas: number;
+  bonus: number;
+  abstrak: number;
+  koreksi: number;
+  uji?: boolean;
+  diperbarui: Stempel;
+}
+
+export interface DokKoreksi {
+  uid: string;
+  delta: number;
+  alasan: string;
+  olehUid: string | null;
+  waktu: Stempel;
+}
+
+export interface DokAbstrak {
+  uid: string;
+  pertemuanId: string;
+  teks: string;
+  tautan: string;
+  status: StatusAbstrak;
+  catatan: string;
+  poin: number;
+  dibuat: Stempel;
+  ditinjauOlehUid: string | null;
+  ditinjauPada: Stempel | null;
+}
+
+export interface DokRahasiaKunci {
+  kunci: string;
+  bukaKe: number;
+  periodeDetik: number;
+  dibuat: Stempel;
+}
+
+export interface DokCoba {
+  uid: string;
+  bukaKe: number;
+  gagalBeruntun: number;
+  totalTebakan: number;
+  jumlahKunci: number;
+  sampai: Stempel | null;
+  terakhir: Stempel | null;
+}
+
+export interface DokSoalBank {
+  mapel: string;
+  tipe: TipeSoalBank;
+  teks: string;
+  opsi: { id: string; teks: string }[];
+  pernyataan: { id: string; teks: string }[];
+  labelBs: string[];
+  kunci: unknown;
+  pembahasan: string;
+  stimulus?: { judul: string; teks: string } | null;
+  kelompok?: string;
+  tingkat?: string;
+  status: StatusBank;
+  penulisUid: string | null;
+  penulisNama: string;
+  programId: string | null;
+  catatanAdmin: string;
+  ditinjauOleh: string | null;
+  ditinjauPada: Stempel | null;
+  dipakaiDi: { ujianId: string; soalId: string }[];
+  dibuat: Stempel;
+  diperbarui: Stempel;
+}
+
+export interface DokumenSkema {
+  program: DokProgram;
+  pendaftar: DokPendaftar;
+  catatanInternal: DokCatatanInternal;
+  keanggotaan: DokKeanggotaan;
+  slot: DokSlot;
+  pertemuan: DokPertemuan;
+  meet: DokMeet;
+  materi: DokMateri;
+  absen: DokAbsen;
+  skor: DokSkor;
+  koreksi: DokKoreksi;
+  abstrak: DokAbstrak;
+  rahasiaKunci: DokRahasiaKunci;
+  coba: DokCoba;
+  bankSoal: DokSoalBank;
+}
+export type NamaDokumen = keyof DokumenSkema;
+
+// ---------------------------------------------------------------------------------------------
+// 5. Tipe masukan dan keluaran callable (bagian 8). Waktu selalu milidetik.
+// ---------------------------------------------------------------------------------------------
+
+export interface MasukanDaftarProgram {
+  programId: string;
+  peran?: Peran;
+  data: Record<string, unknown>;
+  foto?: { tipe: string; base64: string };
+}
+export interface KeluaranDaftarProgram {
+  status: StatusPendaftar;
+}
+export interface MasukanProgramSaja {
+  programId: string;
+}
+export interface KeluaranBatalDaftarProgram {
+  dibatalkan: true;
+}
+export interface KeluaranKeluarProgram {
+  keluar: true;
+}
+
+/** Kunci tingkat atas `perubahan` yang boleh dikirim ke `kelolaProgram.simpan` (kolom server-only tidak termasuk). */
+export const KUNCI_PERUBAHAN_PROGRAM = [
+  "judul",
+  "deskripsi",
+  "status",
+  "uji",
+  "buka",
+  "tutup",
+  "kuota",
+  "seleksi",
+  "waktuAcara",
+  "tempat",
+  "pendaftaran",
+  "kelas",
+  "mapel",
+  "fase",
+  "berakhir",
+  "panduan",
+  "poin",
+  "tampilNama",
+] as const;
+
+export interface MasukanProgramSimpan {
+  aksi: "simpan";
+  programId?: string;
+  jenis?: JenisProgram;
+  perubahan: Record<string, unknown>;
+  diperbaruiMs?: number;
+  konfirmasi?: string;
+}
+export interface MasukanProgramSalin {
+  aksi: "salin";
+  sumberId: string;
+  judul: string;
+  mulaiFase1Baru: string;
+  salinJadwal?: boolean;
+  uji?: boolean;
+}
+export interface MasukanProgramPratinjauHapus {
+  aksi: "pratinjauHapus";
+  programId: string;
+}
+export interface MasukanProgramBuatPertemuan {
+  aksi: "buatPertemuan";
+  programId: string;
+}
+export interface ItemJadwal {
+  id: string;
+  mulaiMs: number | null;
+  selesaiMs: number | null;
+  judul?: string;
+}
+export interface MasukanProgramAturJadwal {
+  aksi: "aturJadwal";
+  programId: string;
+  pertemuan: ItemJadwal[];
+}
+export interface MasukanProgramKesiapan {
+  aksi: "kesiapan";
+  programId: string;
+}
+export interface MasukanProgramIsiDataUji {
+  aksi: "isiDataUji";
+  programId: string;
+  jumlah?: number;
+}
+export interface MasukanProgramTurunkanRekaman {
+  aksi: "turunkanRekaman";
+  programId: string;
+  pertemuanId?: string;
+}
+export type MasukanKelolaProgram =
+  | MasukanProgramSimpan
+  | MasukanProgramSalin
+  | MasukanProgramPratinjauHapus
+  | MasukanProgramBuatPertemuan
+  | MasukanProgramAturJadwal
+  | MasukanProgramKesiapan
+  | MasukanProgramIsiDataUji
+  | MasukanProgramTurunkanRekaman;
+
+export interface KeluaranProgramSimpan {
+  programId: string;
+  peringatan: string[];
+  perluHitungUlang?: boolean;
+}
+export interface KeluaranProgramSalin {
+  programId: string;
+}
+export interface KeluaranProgramPratinjauHapus {
+  hitungan: { pendaftar: number; keanggotaan: number; foto: number; materi: number; absen: number };
+  tryout: { ujianId: string; judul: string; jumlahSoal: number }[];
+  jumlahBankSoal: number;
+}
+export interface KeluaranProgramBuatPertemuan {
+  dibuat: number;
+  ada: number;
+  peringatan: string[];
+}
+export interface PeringatanBentrok {
+  jenis: NilaiEnum<"jenisBentrok">;
+  ids: string[];
+  uid?: string;
+}
+export interface KeluaranProgramAturJadwal {
+  diterapkan: number;
+  peringatan: PeringatanBentrok[];
+}
+export interface ButirKesiapan {
+  kode: string;
+  pesan: string;
+  langkah: string;
+}
+export interface KeluaranProgramKesiapan {
+  tahap: TahapKesiapan;
+  blokir: ButirKesiapan[];
+  peringatan: ButirKesiapan[];
+}
+export interface KeluaranProgramIsiDataUji {
+  dibuat: number;
+}
+export interface KeluaranProgramTurunkanRekaman {
+  diturunkan: number;
+}
+
+export interface MasukanHapusProgram {
+  programId: string;
+  konfirmasi: string;
+  hapusUjianIds?: string[];
+}
+export interface KeluaranHapusProgram {
+  dihapus: true;
+  dilepas: string[];
+  anggota: string[];
+}
+
+export interface KeputusanPendaftar {
+  uid: string;
+  status: StatusPendaftar;
+  kelas?: string | null;
+}
+export interface MasukanPendaftarPutuskan {
+  aksi: "putuskan";
+  programId: string;
+  keputusan: KeputusanPendaftar[];
+}
+export interface MasukanPendaftarBagiKelas {
+  aksi: "bagiKelas";
+  programId: string;
+}
+export interface MasukanPendaftarHapus {
+  aksi: "hapus";
+  programId: string;
+  uid: string;
+}
+export interface MasukanSlot {
+  slotId: string;
+  tentor: string[];
+  fasilitator: string[];
+}
+export interface MasukanPendaftarAturSlot {
+  aksi: "aturSlot";
+  programId: string;
+  slot: MasukanSlot[];
+}
+export type MasukanKelolaPendaftar =
+  | MasukanPendaftarPutuskan
+  | MasukanPendaftarBagiKelas
+  | MasukanPendaftarHapus
+  | MasukanPendaftarAturSlot;
+
+export interface KeluaranPendaftarPutuskan {
+  hasil: { uid: string; ok: boolean; galat?: string; peringatan?: string }[];
+}
+export interface KeluaranPendaftarBagiKelas {
+  dibagi: number;
+}
+export interface KeluaranPendaftarHapus {
+  dihapus: true;
+}
+export interface KeluaranPendaftarAturSlot {
+  diperbarui: number;
+  peringatan: string[];
+}
+
+export interface MasukanPresensiBuka {
+  aksi: "buka";
+  programId: string;
+  pertemuanId: string;
+  rotasi?: boolean;
+}
+export interface MasukanPresensiTutup {
+  aksi: "tutup";
+  programId: string;
+  pertemuanId: string;
+}
+export interface MasukanPresensiBonus {
+  aksi: "bonus";
+  programId: string;
+  pertemuanId: string;
+  daftar: { uid: string; bonus: number }[];
+}
+export interface MasukanPresensiManual {
+  aksi: "manual" | "hapusHadir";
+  programId: string;
+  pertemuanId: string;
+  uid: string;
+}
+export interface MasukanPresensiCariPeserta {
+  aksi: "cariPeserta";
+  programId: string;
+  kueri: string;
+}
+export interface MasukanPresensiKoreksi {
+  aksi: "koreksi";
+  programId: string;
+  uid: string;
+  delta: number;
+  alasan: string;
+  idKoreksi: string;
+}
+export interface MasukanPresensiResetCoba {
+  aksi: "resetCoba";
+  programId: string;
+  pertemuanId: string;
+  uid?: string;
+}
+export type MasukanKelolaPresensi =
+  | MasukanPresensiBuka
+  | MasukanPresensiTutup
+  | MasukanPresensiBonus
+  | MasukanPresensiManual
+  | MasukanPresensiCariPeserta
+  | MasukanPresensiKoreksi
+  | MasukanPresensiResetCoba;
+
+export interface KeluaranPresensiBuka {
+  absenDibuka: boolean;
+  absenSampaiMs: number;
+  bukaKe: number;
+}
+export interface KeluaranPresensiTutup {
+  ditutup: true;
+}
+export interface KeluaranPresensiBonus {
+  diperbarui: number;
+}
+export interface KeluaranPresensiManual {
+  status: StatusAbsen;
+  poin: number;
+}
+export interface KeluaranPresensiHapusHadir {
+  dihapus: boolean;
+}
+export interface KeluaranPresensiCariPeserta {
+  hasil: { uid: string; nama: string; kelas: string }[];
+}
+export interface KeluaranPresensiKoreksi {
+  poin: number;
+  sudah?: true;
+}
+export interface KeluaranPresensiResetCoba {
+  direset: number;
+}
+
+export interface MasukanHitungUlangSkor {
+  programId: string;
+  setelahUid?: string;
+}
+export interface KeluaranHitungUlangSkor {
+  diperiksa: number;
+  diperbaiki: number;
+  lanjut: string | null;
+}
+
+export interface MasukanKodeAbsen {
+  programId: string;
+  pertemuanId: string;
+}
+export interface KeluaranKodeAbsen {
+  sekarangMs: number;
+  periodeDetik: number;
+  bukaKe: number;
+  absenSampaiMs: number;
+  daftar: { mulaiMs: number; berlakuSampaiMs: number; token: string; kode: string }[];
+}
+
+export interface MasukanAbsen {
+  programId: string;
+  pertemuanId: string;
+  token?: string;
+  kode?: string;
+}
+export interface KeluaranAbsen {
+  status: StatusAbsen;
+  poin: number;
+  lintas: boolean;
+  totalPoin: number;
+  peringkat: number;
+  waktuMs: number;
+  sekarangMs: number;
+}
+
+export interface MasukanAbstrakKirim {
+  aksi: "kirim";
+  programId: string;
+  pertemuanId: string;
+  teks: string;
+  tautan?: string;
+}
+export interface MasukanAbstrakTinjau {
+  aksi: "tinjau";
+  programId: string;
+  pertemuanId: string;
+  uid: string;
+  status: StatusAbstrak;
+  catatan?: string;
+}
+export type MasukanKelolaAbstrak = MasukanAbstrakKirim | MasukanAbstrakTinjau;
+export interface KeluaranAbstrakKirim {
+  status: StatusAbstrak;
+}
+export interface KeluaranAbstrakTinjau {
+  poin: number;
+}
+
+export interface MasukanBankSalinKeTryout {
+  aksi: "salinKeTryout";
+  ujianId: string;
+  subtesId: string;
+  soalIds: string[];
+}
+export type MasukanKelolaBankSoal = MasukanBankSalinKeTryout;
+export interface KeluaranBankSalinKeTryout {
+  disalin: number;
+  dilewati: { id: string; alasan: string }[];
+}
+
+export interface MasukanAmbilFoto {
+  programId: string;
+  uid?: string;
+}
+export interface KeluaranAmbilFoto {
+  tipe: string;
+  base64: string;
+}
+
+export type MasukanWaktuServer = Record<string, never>;
+export interface KeluaranWaktuServer {
+  sekarangMs: number;
+}
+
+// ---------------------------------------------------------------------------------------------
+// 6. Pembantu murni: id, tautan, nama, nomor HP, karakter, tanggal WIB
+// ---------------------------------------------------------------------------------------------
+
+export function idKelasValid(v: unknown): v is string {
+  return typeof v === "string" && RE_ID_KELAS.test(v);
+}
+
+export function idMapelValid(v: unknown): v is string {
+  return typeof v === "string" && RE_ID_MAPEL.test(v);
+}
+
+/** Id dokumen aman: menolak `.`, `..`, `__x__`, garis miring, dan awalan tanda hubung. */
+export function idDokumenAman(v: unknown): v is string {
+  return typeof v === "string" && RE_ID_AMAN.test(v);
+}
+
+export function idSlot(kelas: string, mapel: string): string {
+  return `${kelas}_${mapel}`;
+}
+
+export function idPertemuan(kelas: string, mapel: string, fase: number): string {
+  return `${kelas}_${mapel}_${fase}`;
+}
+
+/** Urai `{kelas}_{mapel}_{fase}`. Null bila bentuk salah, atau fase di luar 1..12 atau tidak kanonik ("01"). */
+export function uraiIdPertemuan(id: unknown): { kelas: string; mapel: string; fase: number } | null {
+  if (typeof id !== "string") return null;
+  const m = RE_ID_PERTEMUAN.exec(id);
+  if (!m) return null;
+  const fase = Number(m[3]);
+  if (String(fase) !== m[3] || fase < BATAS.faseMin || fase > BATAS.faseMaks) return null;
+  return { kelas: m[1], mapel: m[2], fase };
+}
+
+/** Id materi `{pertemuanId}_{n}` dengan n bilangan bulat kanonik 1..20 dan pertemuanId yang sah. */
+export function idMateriValid(pertemuanId: unknown, id: unknown): boolean {
+  if (typeof pertemuanId !== "string" || typeof id !== "string") return false;
+  if (!uraiIdPertemuan(pertemuanId)) return false;
+  const awalan = `${pertemuanId}_`;
+  if (!id.startsWith(awalan)) return false;
+  const sisa = id.slice(awalan.length);
+  if (!/^[0-9]{1,2}$/.test(sisa)) return false;
+  const n = Number(sisa);
+  return String(n) === sisa && n >= 1 && n <= BATAS.materiPerPertemuanMaks;
+}
+
+/** Bagian-bagian tautan https yang lolos pemeriksaan bentuk dasar. */
+export interface TautanUrai {
+  host: string;
+  /** Dari `/` pertama setelah host (jalur, query, fragmen); kosong bila tidak ada. */
+  jalur: string;
+}
+
+/**
+ * Pemeriksaan bentuk dasar SEMUA tautan: hanya ASCII tercetak (tanpa spasi, tab, newline, karakter kontrol, Unicode),
+ * tanpa `\ " < > ` ``, awalan `https://` huruf kecil, host sebelum `/`, `?`, atau `#` yang berupa nama DNS huruf kecil
+ * dengan minimal satu titik (tanpa `@`, port, `%`, titik di akhir, alamat angka, label `xn--`).
+ */
+export function uraiTautanHttps(v: unknown, maks: number = BATAS.tautanMaks): TautanUrai | null {
+  if (typeof v !== "string" || v.length === 0 || v.length > maks) return null;
+  if (!RE_KARAKTER_TAUTAN.test(v) || RE_TERLARANG.test(v)) return null;
+  const awalan = "https://";
+  if (!v.startsWith(awalan)) return null;
+  const sisa = v.slice(awalan.length);
+  const batas = sisa.search(/[/?#]/);
+  const host = batas < 0 ? sisa : sisa.slice(0, batas);
+  const jalur = batas >= 0 && sisa[batas] === "/" ? sisa.slice(batas) : "";
+  if (!RE_HOST.test(host) || RE_HOST_ANGKA.test(host) || RE_PUNYCODE.test(host)) return null;
+  return { host, jalur };
+}
+
+/** `https://` apa saja, tanpa kredensial, panjang <= maks. */
+export function tautanHttps(v: unknown, maks: number = BATAS.tautanMaks): boolean {
+  return uraiTautanHttps(v, maks) !== null;
+}
+
+/** Tautan materi dan abstrak: `tautanHttps` biasa. Tidak boleh kosong. */
+export function tautanMateriValid(v: unknown): boolean {
+  return tautanHttps(v, BATAS.materiUrlMaks);
+}
+
+/** Tautan Meet: `meet.google.com`, `zoom.us`, atau `*.zoom.us`. Tidak boleh kosong. */
+export function tautanMeetValid(v: unknown): boolean {
+  const u = uraiTautanHttps(v, BATAS.tautanMaks);
+  if (!u) return false;
+  return HOST_MEET.tepat.some((h) => h === u.host) || HOST_MEET.akhiran.some((a) => u.host.endsWith(a));
+}
+
+/** Tautan rekaman: kosong boleh; host Meet ditolak; `zoom.us` dan `*.zoom.us` hanya dengan jalur `/rec/...`. */
+export function tautanRekamanValid(v: unknown): boolean {
+  if (v === "") return true;
+  const u = uraiTautanHttps(v, BATAS.tautanMaks);
+  if (!u) return false;
+  if (HOST_REKAMAN.tepat.some((h) => h === u.host)) return true;
+  return (
+    (u.host === HOST_REKAMAN.zoomHost || u.host.endsWith(HOST_REKAMAN.zoomAkhiran)) &&
+    u.jalur.startsWith(HOST_REKAMAN.zoomAwalanJalur) &&
+    u.jalur.length > HOST_REKAMAN.zoomAwalanJalur.length
+  );
+}
+
+/** Tautan abstrak opsional: kosong atau `tautanHttps`. */
+export function tautanAbstrakValid(v: unknown): boolean {
+  return v === "" || tautanHttps(v, BATAS.tautanMaks);
+}
+
+/** Catatan pertemuan dan teks materi ditolak bila memuat tautan rapat (pengurangan risiko, bukan jaminan). */
+export function bukanTautanRapat(v: unknown): boolean {
+  return typeof v === "string" && !RE_RAPAT.test(v);
+}
+
+/** Nama tampil publik. `singkat`: nama depan + inisial kata kedua ("Siti Aminah" menjadi "Siti A."). Mode tak dikenal dianggap `singkat`. */
+export function namaTampil(nama: string, mode: TampilNama): string {
+  const kata = nama.normalize("NFC").trim().split(/\s+/).filter((k) => k.length > 0);
+  if (kata.length === 0) return "";
+  if (mode === "lengkap" || kata.length === 1) return kata.join(" ");
+  const inisial = (Array.from(kata[1])[0] ?? "").toLocaleUpperCase("id-ID");
+  return `${kata[0]} ${inisial}.`;
+}
+
+/** Normalkan nomor HP Indonesia ke 08xxxxxxxxxx; null bila tidak valid. Sama dengan `normalNoHp` di pendaftaran.ts. */
+export function normalNoHpSkema(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  let n = v.replace(/[\s().-]/g, "");
+  if (n.startsWith("+62")) n = "0" + n.slice(3);
+  else if (n.startsWith("62")) n = "0" + n.slice(2);
+  return RE_HP.test(n) ? n : null;
+}
+
+/** Normalisasi teks panjang (surat motivasi, abstrak): `\r\n` jadi `\n`, tepi dipangkas, spasi tengah TIDAK digabung. */
+export function normalTeksPanjang(v: string): string {
+  return v.replace(/\r\n/g, "\n").trim();
+}
+
+/** Jumlah karakter = panjang UTF-16 (`.length`, sama dengan Dart `String.length`) setelah `normalTeksPanjang`. */
+export function hitungKarakter(v: string): number {
+  return normalTeksPanjang(v).length;
+}
+
+export function suratMotivasiValid(v: unknown): boolean {
+  if (typeof v !== "string") return false;
+  const n = hitungKarakter(v);
+  return n >= BATAS.suratMotivasiMin && n <= BATAS.suratMotivasiMaks;
+}
+
+export function abstrakValid(v: unknown): boolean {
+  if (typeof v !== "string") return false;
+  const n = hitungKarakter(v);
+  return n >= BATAS.abstrakMin && n <= BATAS.abstrakMaks;
+}
+
+/** Kode 6 digit setelah membuang spasi dan strip; null bila bentuk salah. */
+export function normalKodeEnamDigit(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const k = v.replace(/[\s-]/g, "");
+  return RE_KODE.test(k) ? k : null;
+}
+
+/** Bentuk masukan `absen`: tepat satu dari `token` (16 karakter) atau `kode` (6 digit). */
+export function bentukMasukanKodeValid(m: { token?: unknown; kode?: unknown }): boolean {
+  const adaToken = m.token !== undefined && m.token !== null;
+  const adaKode = m.kode !== undefined && m.kode !== null;
+  if (adaToken === adaKode) return false;
+  if (adaToken) return typeof m.token === "string" && RE_TOKEN.test(m.token);
+  return normalKodeEnamDigit(m.kode) !== null;
+}
+
+/** Tanggal `YYYY-MM-DD` yang benar-benar ada. */
+export function tanggalWibValid(v: unknown): v is string {
+  if (typeof v !== "string" || !RE_TANGGAL.test(v)) return false;
+  const [y, m, d] = v.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}
+
+const MS_JAM = 3600_000;
+const MS_HARI = 24 * MS_JAM;
+const OFFSET_WIB_JAM = 7;
+
+/** Milidetik awal hari (00:00 WIB) untuk tanggal WIB. */
+export function awalHariWibMs(tanggal: string): number {
+  const [y, m, d] = tanggal.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) - OFFSET_WIB_JAM * MS_JAM;
+}
+
+/** Geser tanggal `YYYY-MM-DD` sebanyak `hari` hari kalender. */
+export function geserTanggal(tanggal: string, hari: number): string {
+  const [y, m, d] = tanggal.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + hari)).toISOString().slice(0, 10);
+}
+
+/** Akhir fase = 23:59 WIB pada tanggal `selesai` (bagian 3, 5). */
+export function akhirFaseMs(selesai: string): number {
+  return awalHariWibMs(selesai) + MS_HARI - 60_000;
+}
+
+/** Batas `berakhir` terkecil: akhir fase terakhir + max(7, abstrakHari) hari. Juga nilai bawaan `berakhir`. */
+export function batasBerakhirMinimalMs(selesaiFaseTerakhir: string, abstrakHari: number): number {
+  return akhirFaseMs(selesaiFaseTerakhir) + Math.max(BATAS.berakhirMinHari, abstrakHari) * MS_HARI;
+}
+
+/** Pertemuan sah bila `mulaiMs >= WIB(fase.mulai 00:00)` dan `selesaiMs <= WIB(fase.selesai + 1 hari 00:00)`. */
+export function pertemuanDalamFase(fase: Pick<Fase, "mulai" | "selesai">, mulaiMs: number, selesaiMs: number): boolean {
+  return mulaiMs >= awalHariWibMs(fase.mulai) && selesaiMs <= awalHariWibMs(geserTanggal(fase.selesai, 1));
+}
+
+/** Durasi pertemuan 15 menit..6 jam dan selesai setelah mulai. */
+export function durasiPertemuanValid(mulaiMs: number, selesaiMs: number): boolean {
+  const menit = (selesaiMs - mulaiMs) / 60_000;
+  return menit >= BATAS.durasiPertemuanMinMenit && menit <= BATAS.durasiPertemuanMaksMenit;
+}
+
+// ---------------------------------------------------------------------------------------------
+// 7. Pemeriksa deklaratif (bentuk dokumen dan masukan/keluaran callable)
+// ---------------------------------------------------------------------------------------------
+
+type Pemeriksa = ((v: unknown, jalur: string, galat: string[]) => void) & { opsional?: boolean };
+
+const adalahObjek = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function opsi(p: Pemeriksa): Pemeriksa {
+  return Object.assign((v: unknown, j: string, g: string[]) => p(v, j, g), { opsional: true });
+}
+function atauNull(p: Pemeriksa): Pemeriksa {
+  const f: Pemeriksa = (v, j, g) => {
+    if (v !== null) p(v, j, g);
+  };
+  if (p.opsional) f.opsional = true;
+  return f;
+}
+const teks = (min: number, maks: number, pola?: RegExp): Pemeriksa => (v, j, g) => {
+  if (typeof v !== "string") return void g.push(`${j}: harus teks`);
+  if (v.length < min || v.length > maks) g.push(`${j}: panjang harus ${min}..${maks}`);
+  else if (pola && !pola.test(v)) g.push(`${j}: bentuk tidak sah`);
+};
+const bulat = (min: number, maks: number): Pemeriksa => (v, j, g) => {
+  if (typeof v !== "number" || !Number.isInteger(v)) return void g.push(`${j}: harus bilangan bulat`);
+  if (v < min || v > maks) g.push(`${j}: harus ${min}..${maks}`);
+};
+const pilihan = (daftar: readonly string[]): Pemeriksa => (v, j, g) => {
+  if (typeof v !== "string" || !daftar.includes(v)) g.push(`${j}: nilai tidak dikenal`);
+};
+const bool: Pemeriksa = (v, j, g) => {
+  if (typeof v !== "boolean") g.push(`${j}: harus true atau false`);
+};
+const benar: Pemeriksa = (v, j, g) => {
+  if (v !== true) g.push(`${j}: harus true`);
+};
+const waktu: Pemeriksa = (v, j, g) => {
+  const ok =
+    (typeof v === "number" && Number.isFinite(v) && v >= 0) ||
+    (adalahObjek(v) && typeof (v as { toMillis?: unknown }).toMillis === "function");
+  if (!ok) g.push(`${j}: harus waktu`);
+};
+const ms: Pemeriksa = (v, j, g) => {
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 0) g.push(`${j}: harus milidetik bilangan bulat`);
+};
+const tanggal: Pemeriksa = (v, j, g) => {
+  if (!tanggalWibValid(v)) g.push(`${j}: tanggal WIB tidak sah`);
+};
+const kustom = (f: (v: unknown) => boolean, pesan: string): Pemeriksa => (v, j, g) => {
+  if (!f(v)) g.push(`${j}: ${pesan}`);
+};
+const apa: Pemeriksa = () => undefined;
+
+function larik(item: Pemeriksa, min: number, maks: number, kunciUnik?: string | true): Pemeriksa {
+  return (v, j, g) => {
+    if (!Array.isArray(v)) return void g.push(`${j}: harus larik`);
+    if (v.length < min || v.length > maks) g.push(`${j}: jumlah harus ${min}..${maks}`);
+    v.forEach((x, i) => item(x, `${j}[${i}]`, g));
+    if (kunciUnik !== undefined) {
+      const kunci = v.map((x) => (kunciUnik === true ? x : adalahObjek(x) ? x[kunciUnik] : undefined));
+      const unik = new Set(kunci.map((k) => JSON.stringify(k)));
+      if (unik.size !== kunci.length) g.push(`${j}: Daftar memuat duplikat.`);
+    }
+  };
+}
+function objek(kolom: Record<string, Pemeriksa>): Pemeriksa {
+  return (v, j, g) => {
+    if (!adalahObjek(v)) return void g.push(`${j}: harus objek`);
+    for (const [k, p] of Object.entries(kolom)) {
+      if (v[k] === undefined) {
+        if (!p.opsional) g.push(`${j}.${k}: wajib`);
+      } else p(v[k], `${j}.${k}`, g);
+    }
+    for (const k of Object.keys(v)) if (!(k in kolom)) g.push(`${j}.${k}: kunci tidak dikenal`);
+  };
+}
+const petaTeks = (maks: number, kunci: RegExp): Pemeriksa => (v, j, g) => {
+  if (!adalahObjek(v)) return void g.push(`${j}: harus objek`);
+  for (const [k, x] of Object.entries(v)) {
+    if (!kunci.test(k)) g.push(`${j}.${k}: kunci tidak sah`);
+    teks(0, maks)(x, `${j}.${k}`, g);
+  }
+};
+
+const tId = teks(1, BATAS.idDokumenMaks, RE_ID_AMAN);
+const tKelas = teks(1, BATAS.idKelasMaks, RE_ID_KELAS);
+const tMapel = teks(1, BATAS.idMapelMaks, RE_ID_MAPEL);
+const tHp = teks(1, 20, RE_HP);
+const nol = bulat(0, Number.MAX_SAFE_INTEGER);
+const bulatApa = bulat(-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
+
+const poinSpek: Record<string, Pemeriksa> = Object.fromEntries(
+  Object.entries(POIN_RENTANG).map(([k, [a, b]]) => [k, bulat(a, b)]),
+);
+
+const pertanyaanSpek = larik(
+  objek({
+    id: teks(1, BATAS.idMapelMaks, re("idPertanyaan")),
+    label: teks(BATAS.pertanyaanLabelMin, BATAS.pertanyaanLabelMaks),
+    wajib: bool,
+    maks: opsi(bulat(BATAS.pertanyaanJawabanMin, BATAS.pertanyaanJawabanMaks)),
+  }),
+  0,
+  BATAS.pertanyaanMaks,
+  "id",
+);
+
+const kuotaSpek = atauNull(bulat(0, Number.MAX_SAFE_INTEGER));
+const stafSpek = objek({
+  buka: atauNull(waktu),
+  tutup: atauNull(waktu),
+  kuota: atauNull(bulat(BATAS.kuotaMin, BATAS.kuotaMaks)),
+  info: teks(0, BATAS.infoPendaftaranMaks),
+  pertanyaan: pertanyaanSpek,
+});
+
+/** Spesifikasi kolom `program`; dipakai juga untuk memeriksa nilai `perubahan` di `kelolaProgram.simpan`. */
+const KOLOM_PROGRAM: Record<string, Pemeriksa> = {
+  jenis: pilihan(ENUM.jenisProgram),
+  judul: teks(BATAS.judulProgramMin, BATAS.judulProgramMaks),
+  deskripsi: teks(0, BATAS.deskripsiMaks),
+  status: pilihan(ENUM.statusProgram),
+  uji: opsi(bool),
+  buka: opsi(atauNull(waktu)),
+  tutup: opsi(atauNull(waktu)),
+  kuota: opsi(kuotaSpek),
+  seleksi: opsi(pilihan(ENUM.seleksi)),
+  jumlahPendaftar: opsi(nol),
+  waktuAcara: opsi(teks(0, 500)),
+  tempat: opsi(teks(0, 500)),
+  pendaftaran: opsi(
+    objek({
+      peserta: objek({ info: teks(0, BATAS.infoPendaftaranMaks), pertanyaan: pertanyaanSpek }),
+      tentor: stafSpek,
+      fasilitator: stafSpek,
+    }),
+  ),
+  jumlahTentor: opsi(nol),
+  jumlahFasilitator: opsi(nol),
+  kelas: opsi(larik(tKelas, 0, BATAS.kelasMaks, true)),
+  mapel: opsi(
+    larik(objek({ id: tMapel, nama: teks(1, 100), singkatan: teks(1, 12) }), 0, BATAS.mapelMaks, "id"),
+  ),
+  fase: opsi(
+    larik(
+      objek({ no: bulat(BATAS.faseMin, BATAS.faseMaks), nama: teks(1, 60), mulai: tanggal, selesai: tanggal }),
+      0,
+      BATAS.faseMaks,
+      "no",
+    ),
+  ),
+  berakhir: opsi(atauNull(waktu)),
+  panduan: opsi(
+    objek({
+      peserta: teks(0, BATAS.panduanMaks),
+      tentor: teks(0, BATAS.panduanMaks),
+      fasilitator: teks(0, BATAS.panduanMaks),
+    }),
+  ),
+  poin: opsi(objek(poinSpek)),
+  tampilNama: opsi(pilihan(ENUM.tampilNama)),
+  pertemuanDibuat: opsi(bool),
+  rekamanDiturunkan: opsi(waktu),
+  dataDihapus: opsi(waktu),
+  dibuatOleh: opsi(tId),
+  dibuat: waktu,
+  diperbarui: waktu,
+  diperbaruiOleh: opsi(tId),
+};
+
+const setujuCommon = { data: benar, rekaman: benar, versi: teks(7, 7, re("versiKebijakan")), pada: waktu };
+const dataSeminarKolom: Record<string, Pemeriksa> = {
+  nama: teks(1, BATAS.namaMaks),
+  sekolah: teks(1, BATAS.sekolahMaks),
+  kelas: teks(1, BATAS.kelasSekolahMaks),
+  kota: teks(1, BATAS.kotaMaks),
+  noHp: tHp,
+  alamat: teks(BATAS.alamatSeminarMin, BATAS.alamatMaks),
+  minat: larik(
+    objek({ kampus: teks(1, 100), jurusan: teks(1, 100) }),
+    BATAS.minatMin,
+    BATAS.minatMaks,
+  ),
+};
+const spekDataSeminar = objek(dataSeminarKolom);
+const spekDataPeserta = objek({
+  ...dataSeminarKolom,
+  alamat: teks(BATAS.alamatMin, BATAS.alamatMaks),
+  tanggalLahir: tanggal,
+  eligibleSnbp: pilihan(ENUM.eligibleSnbp),
+  nomorSnbp: teks(0, BATAS.nomorSnbpMaks),
+  wali: opsi(objek({ nama: teks(1, BATAS.namaMaks), noHp: tHp, hubungan: teks(1, 40) })),
+  motivasi: kustom(suratMotivasiValid, `harus ${BATAS.suratMotivasiMin}..${BATAS.suratMotivasiMaks} karakter`),
+  tambahan: opsi(petaTeks(BATAS.pertanyaanJawabanMaks, re("idPertanyaan"))),
+  setuju: objek({ ...setujuCommon, kontrak: benar, waliRekaman: opsi(benar), waliFoto: opsi(benar) }),
+});
+const spekDataStaf = objek({
+  nama: teks(1, BATAS.namaMaks),
+  noHp: tHp,
+  alamat: teks(BATAS.alamatMin, BATAS.alamatMaks),
+  kota: teks(1, BATAS.kotaMaks),
+  kampus: teks(1, 100),
+  jurusan: teks(1, 100),
+  angkatan: teks(4, 4, re("angkatan")),
+  pilihanMapel: larik(tMapel, BATAS.pilihanMapelMin, BATAS.pilihanMapelMaks, true),
+  pengalaman: opsi(teks(0, BATAS.pengalamanMaks)),
+  kesanggupan: benar,
+  tambahan: opsi(petaTeks(BATAS.pertanyaanJawabanMaks, re("idPertanyaan"))),
+  setuju: objek({ ...setujuCommon, tampilTim: bool }),
+});
+
+const spekAnggotaSlot = larik(objek({ uid: tId, nama: teks(1, BATAS.namaMaks) }), 0, 50, "uid");
+const spekSoalOpsi = larik(objek({ id: teks(1, 20), teks: teks(0, BATAS.bankOpsiMaks) }), 0, 20, "id");
+
+const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
+  program: objek(KOLOM_PROGRAM),
+  pendaftar: objek({
+    uid: tId,
+    email: teks(3, 320),
+    programId: tId,
+    jenis: pilihan(ENUM.jenisProgram),
+    peran: opsi(pilihan(["", ...ENUM.peran])),
+    data: apa,
+    fotoPath: opsi(teks(1, 400)),
+    status: pilihan(ENUM.statusPendaftar),
+    kelas: opsi(atauNull(tKelas)),
+    catatanAdmin: opsi(teks(0, BATAS.catatanAdminMaks)),
+    dibuat: waktu,
+    diperbarui: waktu,
+    diputuskanOleh: opsi(atauNull(tId)),
+    diputuskanPada: opsi(atauNull(waktu)),
+  }),
+  catatanInternal: objek({ uid: tId, teks: teks(0, BATAS.catatanInternalMaks), diperbarui: waktu }),
+  keanggotaan: objek({
+    uid: tId,
+    programId: tId,
+    peran: pilihan(ENUM.peran),
+    status: pilihan(ENUM.statusKeanggotaan),
+    kelas: atauNull(tKelas),
+    mapel: larik(tMapel, 0, 20, true),
+    nama: teks(1, BATAS.namaMaks),
+    dibuat: waktu,
+    diperbarui: waktu,
+  }),
+  slot: objek({
+    kelas: tKelas,
+    mapel: tMapel,
+    tentor: spekAnggotaSlot,
+    tentorUid: larik(tId, 0, 50, true),
+    fasilitator: spekAnggotaSlot,
+    fasilitatorUid: larik(tId, 0, 50, true),
+    diperbarui: waktu,
+  }),
+  pertemuan: objek({
+    kelas: tKelas,
+    mapel: tMapel,
+    fase: bulat(BATAS.faseMin, BATAS.faseMaks),
+    judul: teks(0, BATAS.judulPertemuanMaks),
+    mulai: atauNull(waktu),
+    selesai: atauNull(waktu),
+    linkRekaman: kustom(tautanRekamanValid, "tautan rekaman tidak sah"),
+    catatan: kustom(
+      (v) => typeof v === "string" && v.length <= BATAS.catatanPertemuanMaks && bukanTautanRapat(v),
+      "harus teks <= 1000 tanpa tautan rapat",
+    ),
+    absenDibuka: bool,
+    absenSampai: atauNull(waktu),
+    bukaKe: nol,
+    dibuat: waktu,
+    diperbarui: waktu,
+    diperbaruiOleh: atauNull(tId),
+  }),
+  meet: objek({
+    tautan: kustom(tautanMeetValid, "tautan Meet tidak sah"),
+    diperbarui: waktu,
+    diperbaruiOleh: tId,
+  }),
+  materi: objek({
+    pertemuanId: teks(1, 40, RE_ID_PERTEMUAN),
+    jenis: pilihan(ENUM.jenisMateri),
+    judul: teks(BATAS.materiJudulMin, BATAS.materiJudulMaks),
+    url: opsi(teks(0, BATAS.materiUrlMaks)),
+    path: opsi(teks(0, 400)),
+    nama: opsi(teks(0, BATAS.materiNamaMaks)),
+    tipe: opsi(teks(0, BATAS.materiTipeMaks)),
+    ukuran: opsi(bulat(0, BATAS.materiUkuranMaksByte)),
+    teks: opsi(teks(0, BATAS.materiTeksMaks)),
+    penulisUid: atauNull(tId),
+    dibuat: waktu,
+    diperbarui: waktu,
+  }),
+  absen: objek({
+    uid: tId,
+    programId: tId,
+    pertemuanId: teks(1, 40, RE_ID_PERTEMUAN),
+    mapel: tMapel,
+    fase: bulat(BATAS.faseMin, BATAS.faseMaks),
+    kelasAsal: tKelas,
+    kelasPertemuan: tKelas,
+    lintasKelas: bool,
+    waktu,
+    poinDasar: bulat(0, POIN_RENTANG.hadir[1] + POIN_RENTANG.lintasKelas[1]),
+    poinBonus: bulat(0, POIN_RENTANG.bonusMaks[1]),
+    bonusOlehUid: opsi(atauNull(tId)),
+    bonusPada: opsi(atauNull(waktu)),
+    manual: opsi(bool),
+    manualOlehUid: opsi(tId),
+    manualPada: opsi(waktu),
+    uji: opsi(bool),
+  }),
+  skor: objek({
+    uid: tId,
+    nama: teks(0, BATAS.namaMaks),
+    kelas: atauNull(tKelas),
+    poin: bulatApa,
+    hadir: nol,
+    lintas: nol,
+    bonus: nol,
+    abstrak: nol,
+    koreksi: bulatApa,
+    uji: opsi(bool),
+    diperbarui: waktu,
+  }),
+  koreksi: objek({
+    uid: tId,
+    delta: kustom(
+      (v) => Number.isInteger(v) && v !== 0 && Math.abs(v as number) <= BATAS.koreksiDeltaMaks,
+      `harus bilangan bulat tak nol, maksimal ${BATAS.koreksiDeltaMaks}`,
+    ),
+    alasan: teks(BATAS.koreksiAlasanMin, BATAS.koreksiAlasanMaks),
+    olehUid: atauNull(tId),
+    waktu,
+  }),
+  abstrak: objek({
+    uid: tId,
+    pertemuanId: teks(1, 40, RE_ID_PERTEMUAN),
+    teks: kustom(abstrakValid, `harus ${BATAS.abstrakMin}..${BATAS.abstrakMaks} karakter`),
+    tautan: kustom(tautanAbstrakValid, "tautan tidak sah"),
+    status: pilihan(ENUM.statusAbstrak),
+    catatan: teks(0, BATAS.catatanAbstrakMaks),
+    poin: bulat(0, POIN_RENTANG.abstrak[1]),
+    dibuat: waktu,
+    ditinjauOlehUid: atauNull(tId),
+    ditinjauPada: atauNull(waktu),
+  }),
+  rahasiaKunci: objek({
+    kunci: teks(64, 64, re("kunciHex")),
+    bukaKe: bulat(1, Number.MAX_SAFE_INTEGER),
+    periodeDetik: bulat(POIN_RENTANG.kodeDetik[0], POIN_RENTANG.kodeDetik[1]),
+    dibuat: waktu,
+  }),
+  coba: objek({
+    uid: tId,
+    bukaKe: nol,
+    gagalBeruntun: bulat(0, BATAS.kodeGagalBeruntunKunci),
+    totalTebakan: bulat(0, BATAS.kodeTebakanMaks),
+    jumlahKunci: nol,
+    sampai: atauNull(waktu),
+    terakhir: atauNull(waktu),
+  }),
+  bankSoal: objek({
+    mapel: tMapel,
+    tipe: pilihan(ENUM.tipeSoal),
+    teks: teks(1, BATAS.bankTeksMaks),
+    opsi: spekSoalOpsi,
+    pernyataan: spekSoalOpsi,
+    labelBs: larik(teks(1, 50), 0, 2),
+    kunci: apa,
+    pembahasan: teks(0, BATAS.bankPembahasanMaks),
+    stimulus: opsi(atauNull(objek({ judul: teks(0, 200), teks: teks(0, BATAS.bankTeksMaks) }))),
+    kelompok: opsi(teks(0, 100)),
+    tingkat: opsi(teks(0, 50)),
+    status: pilihan(ENUM.statusBank),
+    penulisUid: atauNull(tId),
+    penulisNama: teks(0, BATAS.namaMaks),
+    programId: atauNull(tId),
+    catatanAdmin: teks(0, BATAS.catatanAdminMaks),
+    ditinjauOleh: atauNull(tId),
+    ditinjauPada: atauNull(waktu),
+    dipakaiDi: larik(objek({ ujianId: tId, soalId: tId }), 0, BATAS.bankDipakaiDiMaks),
+    dibuat: waktu,
+    diperbarui: waktu,
+  }),
+};
+
+function ms_(v: unknown): number | null {
+  if (typeof v === "number") return v;
+  if (adalahObjek(v) && typeof (v as { toMillis?: unknown }).toMillis === "function") return (v as unknown as Stempel).toMillis();
+  return null;
+}
+
+function periksaFase(fase: unknown, galat: string[], jalur: string) {
+  if (!Array.isArray(fase)) return;
+  let sebelumnya: string | null = null;
+  fase.forEach((f, i) => {
+    if (!adalahObjek(f)) return;
+    if (f.no !== i + 1) galat.push(`${jalur}[${i}].no: nomor fase harus berurutan dari 1`);
+    if (typeof f.mulai !== "string" || typeof f.selesai !== "string") return;
+    if (f.mulai > f.selesai) galat.push(`${jalur}[${i}]: mulai harus <= selesai`);
+    if (sebelumnya !== null && f.mulai <= sebelumnya) galat.push(`${jalur}[${i}]: fase tidak boleh tumpang tindih`);
+    sebelumnya = f.selesai;
+  });
+}
+
+function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | undefined, g: string[]) {
+  const cek = (ok: boolean, pesan: string) => {
+    if (!ok) g.push(pesan);
+  };
+  switch (nama) {
+    case "program": {
+      periksaFase(d.fase, g, "fase");
+      if (Array.isArray(d.kelas) && Array.isArray(d.mapel) && Array.isArray(d.fase)) {
+        cek(
+          d.kelas.length * d.mapel.length * d.fase.length <= BATAS.pertemuanProgramMaks,
+          `struktur: kelas x mapel x fase maksimal ${BATAS.pertemuanProgramMaks} pertemuan`,
+        );
+      }
+      if (d.jenis === "bimbel" && typeof d.kuota === "number") {
+        cek(d.kuota >= BATAS.kuotaMin && d.kuota <= BATAS.kuotaMaks, "kuota: harus 1..300 untuk bimbel");
+      }
+      const buka = ms_(d.buka);
+      const tutup = ms_(d.tutup);
+      if (buka !== null && tutup !== null) cek(tutup > buka, "tutup: Tutup harus setelah buka.");
+      if (Array.isArray(d.fase) && d.fase.length > 0 && adalahObjek(d.fase[d.fase.length - 1])) {
+        const akhir = (d.fase[d.fase.length - 1] as Record<string, unknown>).selesai;
+        const berakhir = ms_(d.berakhir);
+        const abstrakHari = adalahObjek(d.poin) && typeof d.poin.abstrakHari === "number" ? d.poin.abstrakHari : POIN_BAWAAN.abstrakHari;
+        if (berakhir !== null && tanggalWibValid(akhir)) {
+          cek(berakhir >= batasBerakhirMinimalMs(akhir, abstrakHari), "berakhir: lebih awal dari akhir fase terakhir + masa abstrak");
+        }
+      }
+      break;
+    }
+    case "pendaftar": {
+      const peran = d.peran === undefined || d.peran === "" ? "peserta" : d.peran;
+      const spek = d.jenis === "seminar" ? spekDataSeminar : peran === "peserta" ? spekDataPeserta : spekDataStaf;
+      spek(d.data, "data", g);
+      if (typeof d.uid === "string" && id !== undefined) cek(id === d.uid, "id: harus sama dengan uid");
+      if (d.jenis === "seminar") cek(d.fotoPath === undefined, "fotoPath: seminar tanpa foto");
+      if (d.jenis === "bimbel" && typeof d.programId === "string" && typeof d.uid === "string") {
+        cek(d.fotoPath === `foto/${d.programId}/${d.uid}/formal`, "fotoPath: harus foto/{programId}/{uid}/formal");
+      }
+      if (d.status === "ditolak") cek(d.kelas === undefined || d.kelas === null, "kelas: pendaftar ditolak tanpa kelas");
+      break;
+    }
+    case "catatanInternal":
+    case "keanggotaan":
+      if (typeof d.uid === "string" && id !== undefined) cek(id === d.uid, "id: harus sama dengan uid");
+      if (nama === "keanggotaan" && d.peran !== "peserta" && d.kelas !== null) g.push("kelas: hanya peserta yang punya kelas");
+      break;
+    case "slot": {
+      if (typeof d.kelas === "string" && typeof d.mapel === "string" && id !== undefined) {
+        cek(id === idSlot(d.kelas, d.mapel), "id: harus {kelas}_{mapel}");
+      }
+      for (const [daftar, uids] of [["tentor", "tentorUid"], ["fasilitator", "fasilitatorUid"]] as const) {
+        if (Array.isArray(d[daftar]) && Array.isArray(d[uids])) {
+          const a = (d[daftar] as unknown[]).map((x) => (adalahObjek(x) ? x.uid : undefined));
+          cek(JSON.stringify(a) === JSON.stringify(d[uids]), `${uids}: harus sama dengan uid di ${daftar}`);
+        }
+      }
+      break;
+    }
+    case "pertemuan": {
+      if (id !== undefined && typeof d.kelas === "string" && typeof d.mapel === "string" && typeof d.fase === "number") {
+        cek(id === idPertemuan(d.kelas, d.mapel, d.fase), "id: harus {kelas}_{mapel}_{fase}");
+      }
+      const mulai = ms_(d.mulai);
+      const selesai = ms_(d.selesai);
+      cek((mulai === null) === (selesai === null), "mulai/selesai: keduanya terisi atau keduanya null");
+      if (mulai !== null && selesai !== null) cek(durasiPertemuanValid(mulai, selesai), "selesai: durasi harus 15 menit sampai 6 jam");
+      if (d.absenDibuka === true) cek(ms_(d.absenSampai) !== null, "absenSampai: wajib saat absen dibuka");
+      break;
+    }
+    case "materi": {
+      const j = d.jenis;
+      if (j === "tautan") cek(tautanMateriValid(d.url), "url: tautan materi tidak sah");
+      if (j === "catatan") {
+        cek(typeof d.teks === "string" && d.teks.length > 0, "teks: wajib untuk catatan");
+        cek(bukanTautanRapat(d.teks ?? ""), "teks: memuat tautan rapat");
+      }
+      if (j === "berkas") {
+        cek(typeof d.path === "string" && d.path.length > 0, "path: wajib untuk berkas");
+        cek(typeof d.nama === "string" && d.nama.length > 0, "nama: wajib untuk berkas");
+        cek(typeof d.ukuran === "number", "ukuran: wajib untuk berkas");
+        if (typeof d.path === "string" && typeof d.pertemuanId === "string" && id !== undefined) {
+          cek(
+            new RegExp(`^materi/${POLA.idDokumenAman.slice(1, -1)}/${d.pertemuanId}/${id}\\.[a-z0-9]{1,8}$`).test(d.path),
+            "path: harus materi/{programId}/{pertemuanId}/{id}.{ekstensi}",
+          );
+        }
+      }
+      if (typeof d.pertemuanId === "string" && id !== undefined) cek(idMateriValid(d.pertemuanId, id), "id: harus {pertemuanId}_{n}, n 1..20");
+      break;
+    }
+    case "absen": {
+      const u = uraiIdPertemuan(d.pertemuanId);
+      if (typeof d.pertemuanId === "string" && typeof d.uid === "string" && id !== undefined) {
+        cek(id === `${d.pertemuanId}_${d.uid}`, "id: harus {pertemuanId}_{uid}");
+      }
+      if (u) {
+        cek(u.kelas === d.kelasPertemuan, "kelasPertemuan: tidak cocok dengan pertemuanId");
+        cek(u.mapel === d.mapel, "mapel: tidak cocok dengan pertemuanId");
+        cek(u.fase === d.fase, "fase: tidak cocok dengan pertemuanId");
+      } else if (typeof d.pertemuanId === "string") g.push("pertemuanId: bentuk tidak sah");
+      cek(d.lintasKelas === (d.kelasAsal !== d.kelasPertemuan), "lintasKelas: harus kelasAsal != kelasPertemuan");
+      if (d.manual !== true) cek(d.manualOlehUid === undefined && d.manualPada === undefined, "manual: jejak manual tanpa manual=true");
+      break;
+    }
+    case "skor":
+      if (typeof d.uid === "string" && id !== undefined) cek(id === d.uid, "id: harus sama dengan uid");
+      break;
+    case "abstrak":
+      if (typeof d.pertemuanId === "string" && typeof d.uid === "string" && id !== undefined) {
+        cek(id === `${d.pertemuanId}_${d.uid}`, "id: harus {pertemuanId}_{uid}");
+      }
+      if (typeof d.pertemuanId === "string") cek(uraiIdPertemuan(d.pertemuanId) !== null, "pertemuanId: bentuk tidak sah");
+      if (d.status === "diajukan") cek(d.poin === 0, "poin: abstrak diajukan belum berpoin");
+      break;
+    case "bankSoal": {
+      const k = d.kunci;
+      const salah = (p: string) => g.push(`kunci: ${p}`);
+      if (d.tipe === "pg" && typeof k !== "string") salah("pg harus teks");
+      if (d.tipe === "pgk" && !(Array.isArray(k) && k.every((x) => typeof x === "string"))) salah("pgk harus larik teks");
+      if (d.tipe === "bs" && !(adalahObjek(k) && Object.values(k).every((x) => typeof x === "boolean"))) salah("bs harus peta true/false");
+      if (d.tipe === "isian") {
+        const ok = adalahObjek(k) && Array.isArray(k.jawaban) && k.jawaban.every((x) => typeof x === "string") && typeof k.numerik === "boolean";
+        if (!ok) salah("isian harus {jawaban[], numerik}");
+      }
+      if (d.status === "disetujui" && d.ditinjauOleh === null) g.push("ditinjauOleh: soal disetujui harus punya peninjau");
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+/**
+ * Periksa bentuk satu dokumen terhadap kontrak. Mengembalikan daftar galat (kosong = sah). `id` (id dokumen) opsional;
+ * bila diberikan, ikut diperiksa silang. Timestamp boleh berupa angka (ms) atau objek ber-`toMillis`.
+ */
+export function periksaBentukDokumen(nama: NamaDokumen, data: unknown, id?: string): string[] {
+  const galat: string[] = [];
+  SPEK_DOKUMEN[nama](data, nama, galat);
+  if (galat.length === 0 && adalahObjek(data)) silang(nama, data, id, galat);
+  return galat;
+}
+
+// --- masukan dan keluaran callable ---
+
+const tPid = tId;
+const spekItemJadwal = objek({
+  id: tId,
+  mulaiMs: atauNull(ms),
+  selesaiMs: atauNull(ms),
+  judul: opsi(teks(0, BATAS.judulPertemuanMaks)),
+});
+const spekPeringatanTeks = larik(teks(0, 500), 0, 200);
+const spekButirKesiapan = larik(objek({ kode: teks(1, 60), pesan: teks(1, 300), langkah: teks(0, 60) }), 0, 100);
+
+interface PasanganSpek {
+  masukan: Pemeriksa;
+  keluaran: Pemeriksa;
+}
+
+const aksiLiteral = (a: string): Pemeriksa => pilihan([a]);
+
+function perubahanProgram(v: unknown, j: string, g: string[]) {
+  if (!adalahObjek(v)) return void g.push(`${j}: harus objek`);
+  for (const [k, x] of Object.entries(v)) {
+    if (!(KUNCI_PERUBAHAN_PROGRAM as readonly string[]).includes(k)) {
+      g.push(`${j}.${k}: kunci tidak dikenal`);
+      continue;
+    }
+    KOLOM_PROGRAM[k](x, `${j}.${k}`, g);
+  }
+}
+
+export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
+  daftarProgram: {
+    masukan: objek({
+      programId: tPid,
+      peran: opsi(pilihan(ENUM.peran)),
+      data: kustom(adalahObjek, "harus objek"),
+      foto: opsi(objek({ tipe: pilihan(["image/jpeg", "image/png", "image/webp"]), base64: teks(1, 4 * MiB) })),
+    }),
+    keluaran: objek({ status: pilihan(ENUM.statusPendaftar) }),
+  },
+  batalDaftarProgram: { masukan: objek({ programId: tPid }), keluaran: objek({ dibatalkan: benar }) },
+  hapusPendaftarProgram: { masukan: objek({ programId: tPid }), keluaran: objek({ dihapus: nol }) },
+  hapusAkunSaya: { masukan: objek({}), keluaran: objek({ dihapus: benar }) },
+  keluarProgram: { masukan: objek({ programId: tPid }), keluaran: objek({ keluar: benar }) },
+  hapusProgram: {
+    masukan: objek({
+      programId: tPid,
+      konfirmasi: teks(1, BATAS.judulProgramMaks),
+      hapusUjianIds: opsi(larik(tId, 0, 100, true)),
+    }),
+    keluaran: objek({ dihapus: benar, dilepas: larik(tId, 0, 1000), anggota: larik(tId, 0, 5000) }),
+  },
+  "kelolaProgram.simpan": {
+    masukan: objek({
+      aksi: aksiLiteral("simpan"),
+      programId: opsi(tPid),
+      jenis: opsi(pilihan(ENUM.jenisProgram)),
+      perubahan: perubahanProgram,
+      diperbaruiMs: opsi(ms),
+      konfirmasi: opsi(teks(0, BATAS.judulProgramMaks)),
+    }),
+    keluaran: objek({ programId: tPid, peringatan: spekPeringatanTeks, perluHitungUlang: opsi(bool) }),
+  },
+  "kelolaProgram.salin": {
+    masukan: objek({
+      aksi: aksiLiteral("salin"),
+      sumberId: tPid,
+      judul: teks(BATAS.judulProgramMin, BATAS.judulProgramMaks),
+      mulaiFase1Baru: tanggal,
+      salinJadwal: opsi(bool),
+      uji: opsi(bool),
+    }),
+    keluaran: objek({ programId: tPid }),
+  },
+  "kelolaProgram.pratinjauHapus": {
+    masukan: objek({ aksi: aksiLiteral("pratinjauHapus"), programId: tPid }),
+    keluaran: objek({
+      hitungan: objek({ pendaftar: nol, keanggotaan: nol, foto: nol, materi: nol, absen: nol }),
+      tryout: larik(objek({ ujianId: tId, judul: teks(0, 200), jumlahSoal: nol }), 0, 1000),
+      jumlahBankSoal: nol,
+    }),
+  },
+  "kelolaProgram.buatPertemuan": {
+    masukan: objek({ aksi: aksiLiteral("buatPertemuan"), programId: tPid }),
+    keluaran: objek({ dibuat: nol, ada: nol, peringatan: spekPeringatanTeks }),
+  },
+  "kelolaProgram.aturJadwal": {
+    masukan: objek({
+      aksi: aksiLiteral("aturJadwal"),
+      programId: tPid,
+      pertemuan: larik(spekItemJadwal, 1, BATAS.aturJadwalMaks, "id"),
+    }),
+    keluaran: objek({
+      diterapkan: nol,
+      peringatan: larik(
+        objek({ jenis: pilihan(ENUM.jenisBentrok), ids: larik(tId, 2, 2), uid: opsi(tId) }),
+        0,
+        1000,
+      ),
+    }),
+  },
+  "kelolaProgram.kesiapan": {
+    masukan: objek({ aksi: aksiLiteral("kesiapan"), programId: tPid }),
+    keluaran: objek({ tahap: pilihan(ENUM.tahapKesiapan), blokir: spekButirKesiapan, peringatan: spekButirKesiapan }),
+  },
+  "kelolaProgram.isiDataUji": {
+    masukan: objek({ aksi: aksiLiteral("isiDataUji"), programId: tPid, jumlah: opsi(bulat(1, BATAS.isiDataUjiMaks)) }),
+    keluaran: objek({ dibuat: nol }),
+  },
+  "kelolaProgram.turunkanRekaman": {
+    masukan: objek({ aksi: aksiLiteral("turunkanRekaman"), programId: tPid, pertemuanId: opsi(teks(1, 40, RE_ID_PERTEMUAN)) }),
+    keluaran: objek({ diturunkan: nol }),
+  },
+  "kelolaPendaftar.putuskan": {
+    masukan: objek({
+      aksi: aksiLiteral("putuskan"),
+      programId: tPid,
+      keputusan: larik(
+        objek({ uid: tId, status: pilihan(ENUM.statusPendaftar), kelas: opsi(atauNull(tKelas)) }),
+        1,
+        BATAS.putuskanMaks,
+        "uid",
+      ),
+    }),
+    keluaran: objek({
+      hasil: larik(
+        objek({ uid: tId, ok: bool, galat: opsi(teks(0, 500)), peringatan: opsi(teks(0, 500)) }),
+        0,
+        BATAS.putuskanMaks,
+      ),
+    }),
+  },
+  "kelolaPendaftar.bagiKelas": {
+    masukan: objek({ aksi: aksiLiteral("bagiKelas"), programId: tPid }),
+    keluaran: objek({ dibagi: nol }),
+  },
+  "kelolaPendaftar.hapus": {
+    masukan: objek({ aksi: aksiLiteral("hapus"), programId: tPid, uid: tId }),
+    keluaran: objek({ dihapus: benar }),
+  },
+  "kelolaPendaftar.aturSlot": {
+    masukan: objek({
+      aksi: aksiLiteral("aturSlot"),
+      programId: tPid,
+      slot: larik(
+        objek({ slotId: tId, tentor: larik(tId, 0, 50, true), fasilitator: larik(tId, 0, 50, true) }),
+        BATAS.aturSlotMin,
+        BATAS.aturSlotMaks,
+        "slotId",
+      ),
+    }),
+    keluaran: objek({ diperbarui: nol, peringatan: spekPeringatanTeks }),
+  },
+  "kelolaPresensi.buka": {
+    masukan: objek({
+      aksi: aksiLiteral("buka"),
+      programId: tPid,
+      pertemuanId: teks(1, 40, RE_ID_PERTEMUAN),
+      rotasi: opsi(bool),
+    }),
+    keluaran: objek({ absenDibuka: bool, absenSampaiMs: ms, bukaKe: nol }),
+  },
+  "kelolaPresensi.tutup": {
+    masukan: objek({ aksi: aksiLiteral("tutup"), programId: tPid, pertemuanId: teks(1, 40, RE_ID_PERTEMUAN) }),
+    keluaran: objek({ ditutup: benar }),
+  },
+  "kelolaPresensi.bonus": {
+    masukan: objek({
+      aksi: aksiLiteral("bonus"),
+      programId: tPid,
+      pertemuanId: teks(1, 40, RE_ID_PERTEMUAN),
+      daftar: larik(
+        objek({ uid: tId, bonus: bulat(0, POIN_RENTANG.bonusMaks[1]) }),
+        1,
+        BATAS.bonusDaftarMaks,
+        "uid",
+      ),
+    }),
+    keluaran: objek({ diperbarui: nol }),
+  },
+  "kelolaPresensi.manual": {
+    masukan: objek({ aksi: aksiLiteral("manual"), programId: tPid, pertemuanId: teks(1, 40, RE_ID_PERTEMUAN), uid: tId }),
+    keluaran: objek({ status: pilihan(ENUM.statusAbsen), poin: nol }),
+  },
+  "kelolaPresensi.hapusHadir": {
+    masukan: objek({ aksi: aksiLiteral("hapusHadir"), programId: tPid, pertemuanId: teks(1, 40, RE_ID_PERTEMUAN), uid: tId }),
+    keluaran: objek({ dihapus: bool }),
+  },
+  "kelolaPresensi.cariPeserta": {
+    masukan: objek({
+      aksi: aksiLiteral("cariPeserta"),
+      programId: tPid,
+      kueri: teks(BATAS.cariPesertaKueriMin, BATAS.namaMaks),
+    }),
+    keluaran: objek({
+      hasil: larik(objek({ uid: tId, nama: teks(0, BATAS.namaMaks), kelas: tKelas }), 0, BATAS.cariPesertaHasilMaks),
+    }),
+  },
+  "kelolaPresensi.koreksi": {
+    masukan: objek({
+      aksi: aksiLiteral("koreksi"),
+      programId: tPid,
+      uid: tId,
+      delta: kustom(
+        (v) => Number.isInteger(v) && v !== 0 && Math.abs(v as number) <= BATAS.koreksiDeltaMaks,
+        `harus bilangan bulat tak nol, maksimal ${BATAS.koreksiDeltaMaks}`,
+      ),
+      alasan: teks(BATAS.koreksiAlasanMin, BATAS.koreksiAlasanMaks),
+      idKoreksi: tId,
+    }),
+    keluaran: objek({ poin: bulatApa, sudah: opsi(benar) }),
+  },
+  "kelolaPresensi.resetCoba": {
+    masukan: objek({
+      aksi: aksiLiteral("resetCoba"),
+      programId: tPid,
+      pertemuanId: teks(1, 40, RE_ID_PERTEMUAN),
+      uid: opsi(tId),
+    }),
+    keluaran: objek({ direset: nol }),
+  },
+  hitungUlangSkor: {
+    masukan: objek({ programId: tPid, setelahUid: opsi(tId) }),
+    keluaran: objek({ diperiksa: nol, diperbaiki: nol, lanjut: atauNull(tId) }),
+  },
+  kodeAbsen: {
+    masukan: objek({ programId: tPid, pertemuanId: teks(1, 40, RE_ID_PERTEMUAN) }),
+    keluaran: objek({
+      sekarangMs: ms,
+      periodeDetik: bulat(POIN_RENTANG.kodeDetik[0], POIN_RENTANG.kodeDetik[1]),
+      bukaKe: bulat(1, Number.MAX_SAFE_INTEGER),
+      absenSampaiMs: ms,
+      daftar: larik(
+        objek({ mulaiMs: ms, berlakuSampaiMs: ms, token: teks(16, 16, RE_TOKEN), kode: teks(6, 6, RE_KODE) }),
+        BATAS.kodeBerlakuDepan + 1,
+        BATAS.kodeBerlakuDepan + 1,
+      ),
+    }),
+  },
+  absen: {
+    masukan: (v, j, g) => {
+      objek({
+        programId: tPid,
+        pertemuanId: teks(1, 40, RE_ID_PERTEMUAN),
+        token: opsi(apa),
+        kode: opsi(apa),
+      })(v, j, g);
+      if (adalahObjek(v) && !bentukMasukanKodeValid(v)) g.push(`${j}: harus tepat satu token (16 karakter) atau kode (6 digit)`);
+    },
+    keluaran: objek({
+      status: pilihan(ENUM.statusAbsen),
+      poin: nol,
+      lintas: bool,
+      totalPoin: bulatApa,
+      peringkat: bulat(1, Number.MAX_SAFE_INTEGER),
+      waktuMs: ms,
+      sekarangMs: ms,
+    }),
+  },
+  "kelolaAbstrak.kirim": {
+    masukan: objek({
+      aksi: aksiLiteral("kirim"),
+      programId: tPid,
+      pertemuanId: teks(1, 40, RE_ID_PERTEMUAN),
+      teks: kustom(abstrakValid, `harus ${BATAS.abstrakMin}..${BATAS.abstrakMaks} karakter`),
+      tautan: opsi(kustom(tautanAbstrakValid, "tautan tidak sah")),
+    }),
+    keluaran: objek({ status: pilihan(ENUM.statusAbstrak) }),
+  },
+  "kelolaAbstrak.tinjau": {
+    masukan: objek({
+      aksi: aksiLiteral("tinjau"),
+      programId: tPid,
+      pertemuanId: teks(1, 40, RE_ID_PERTEMUAN),
+      uid: tId,
+      status: pilihan(["diterima", "ditolak"]),
+      catatan: opsi(teks(0, BATAS.catatanAbstrakMaks)),
+    }),
+    keluaran: objek({ poin: nol }),
+  },
+  "kelolaBankSoal.salinKeTryout": {
+    masukan: objek({
+      aksi: aksiLiteral("salinKeTryout"),
+      ujianId: tId,
+      subtesId: tMapel,
+      soalIds: larik(tId, 1, BATAS.salinKeTryoutMaks, true),
+    }),
+    keluaran: objek({ disalin: nol, dilewati: larik(objek({ id: tId, alasan: teks(0, 300) }), 0, BATAS.salinKeTryoutMaks) }),
+  },
+  ambilFoto: {
+    masukan: objek({ programId: tPid, uid: opsi(tId) }),
+    keluaran: objek({ tipe: pilihan(["image/jpeg", "image/png", "image/webp"]), base64: teks(1, 4 * MiB) }),
+  },
+  waktuServer: { masukan: objek({}), keluaran: objek({ sekarangMs: ms }) },
+};
+
+function kunciCallable(callable: string, aksi?: string): string {
+  return aksi === undefined ? callable : `${callable}.${aksi}`;
+}
+
+function periksaSpekCallable(arah: "masukan" | "keluaran", callable: string, data: unknown, aksi?: string): string[] {
+  const daftarAksi = (AKSI as Record<string, readonly string[]>)[callable];
+  let a = aksi;
+  if (a === undefined && daftarAksi && arah === "masukan" && adalahObjek(data) && typeof data.aksi === "string") a = data.aksi;
+  if (daftarAksi && (a === undefined || !daftarAksi.includes(a))) return [`${callable}: aksi tidak dikenal`];
+  const spek = SKEMA_CALLABLE[kunciCallable(callable, daftarAksi ? a : undefined)];
+  if (!spek) return [`${callable}: callable tidak dikenal`];
+  const galat: string[] = [];
+  spek[arah](data, arah, galat);
+  return galat;
+}
+
+/** Periksa masukan callable. Untuk callable berparameter `aksi`, aksi dibaca dari `data.aksi`. */
+export function periksaMasukan(callable: string, data: unknown): string[] {
+  return periksaSpekCallable("masukan", callable, data);
+}
+
+/** Periksa keluaran callable (`aksi` wajib untuk callable berparameter `aksi`). */
+export function periksaKeluaran(callable: string, data: unknown, aksi?: string): string[] {
+  return periksaSpekCallable("keluaran", callable, data, aksi);
+}
+
+// ---------------------------------------------------------------------------------------------
+// 8. Registri: kaskade data pribadi, matriks akses, inventaris, query klien, indeks
+// ---------------------------------------------------------------------------------------------
+
+export type CaraJangkau =
+  | "dokumenUid" // dokumen berid uid di jalur tetap
+  | "kueriUid" // query `where kolom == uid` (collection-group untuk lintas program)
+  | "larikSlot" // hapus uid dari larik `slot`
+  | "kolomPelaku" // kolom berisi uid pelaku, diisi null
+  | "bankSoal" // `bank_soal where penulisUid == uid`
+  | "prefixStorage" // hapus berkas berawalan jalur
+  | "profil"; // salinan data di `pengguna/{uid}`
+
+export type Tindakan = "hapus" | "isiNull" | "keluarkan" | "hapusDrafAnonimkan" | "bersihkanSalinan";
+
+export interface EntriDataPerUid {
+  nama: string;
+  jangkau: CaraJangkau;
+  jalur: string;
+  /** Kolom yang dicocokkan (untuk `kueriUid`, `kolomPelaku`, `bankSoal`). */
+  kolom?: string;
+  tindakan: Tindakan;
+}
+
+/** Registri tunggal data pribadi per uid (bagian 8.10). Dipakai semua jalur penghapusan. */
+export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
+  { nama: "pendaftar", jangkau: "dokumenUid", jalur: "program/{pid}/pendaftar/{uid}", tindakan: "hapus" },
+  { nama: "catatanInternal", jangkau: "dokumenUid", jalur: "program/{pid}/catatanInternal/{uid}", tindakan: "hapus" },
+  { nama: "keanggotaan", jangkau: "dokumenUid", jalur: "keanggotaan/{uid}", tindakan: "hapus" },
+  { nama: "skor", jangkau: "dokumenUid", jalur: "program/{pid}/skor/{uid}", tindakan: "hapus" },
+  { nama: "absen", jangkau: "kueriUid", jalur: "program/{pid}/absen", kolom: "uid", tindakan: "hapus" },
+  { nama: "abstrak", jangkau: "kueriUid", jalur: "program/{pid}/abstrak", kolom: "uid", tindakan: "hapus" },
+  { nama: "koreksi", jangkau: "kueriUid", jalur: "program/{pid}/koreksi", kolom: "uid", tindakan: "hapus" },
+  { nama: "coba", jangkau: "dokumenUid", jalur: "program/{pid}/pertemuan/{pertemuanId}/coba/{uid}", tindakan: "hapus" },
+  { nama: "slot", jangkau: "larikSlot", jalur: "program/{pid}/slot", kolom: "tentorUid|fasilitatorUid", tindakan: "keluarkan" },
+  { nama: "materi.penulisUid", jangkau: "kolomPelaku", jalur: "program/{pid}/materi", kolom: "penulisUid", tindakan: "isiNull" },
+  { nama: "pertemuan.diperbaruiOleh", jangkau: "kolomPelaku", jalur: "program/{pid}/pertemuan", kolom: "diperbaruiOleh", tindakan: "isiNull" },
+  { nama: "meet.diperbaruiOleh", jangkau: "kolomPelaku", jalur: "program/{pid}/meet", kolom: "diperbaruiOleh", tindakan: "isiNull" },
+  { nama: "koreksi.olehUid", jangkau: "kolomPelaku", jalur: "program/{pid}/koreksi", kolom: "olehUid", tindakan: "isiNull" },
+  { nama: "bank_soal", jangkau: "bankSoal", jalur: "bank_soal", kolom: "penulisUid", tindakan: "hapusDrafAnonimkan" },
+  { nama: "foto", jangkau: "prefixStorage", jalur: "foto/{pid}/{uid}/formal", tindakan: "hapus" },
+  { nama: "profil", jangkau: "profil", jalur: "pengguna/{uid}", tindakan: "bersihkanSalinan" },
+];
+
+export const AKTOR_MATRIKS = [
+  "tamu",
+  "sandiBelumVerifikasi",
+  "sahBukanAnggota",
+  "peserta",
+  "menunggu",
+  "tentor",
+  "fasilitator",
+  "admin",
+] as const;
+export type AktorMatriks = (typeof AKTOR_MATRIKS)[number];
+
+/**
+ * `tidak` ditolak; `semua` baca get dan list; `get` hanya get; `sendiri` dokumen miliknya; `slotSendiri` hanya slot/pertemuan
+ * miliknya; `lewatFungsi` hanya lewat callable (klien tidak menulis langsung).
+ */
+export type AksesBaca = "tidak" | "semua" | "get" | "sendiri" | "slotSendiri";
+export type AksesTulis = "tidak" | "langsung" | "sendiri" | "slotSendiri" | "lewatFungsi";
+
+export interface SelMatriks {
+  baca: AksesBaca;
+  tulis: AksesTulis;
+  /** Batas `limit()` pada list (bila ada). */
+  limit?: number;
+  /** Syarat atau kolom yang boleh ditulis, mengikuti teks kontrak. */
+  catatan?: string;
+}
+
+const X: SelMatriks = { baca: "tidak", tulis: "tidak" };
+const sel = (baca: AksesBaca, tulis: AksesTulis = "tidak", catatan?: string, limit?: number): SelMatriks => ({
+  baca,
+  tulis,
+  ...(catatan !== undefined ? { catatan } : {}),
+  ...(limit !== undefined ? { limit } : {}),
+});
+const baris = (...sel8: SelMatriks[]): Record<AktorMatriks, SelMatriks> =>
+  Object.fromEntries(AKTOR_MATRIKS.map((a, i) => [a, sel8[i]])) as Record<AktorMatriks, SelMatriks>;
+
+/** Matriks akses bagian 6. Urutan sel: tamu, sandi belum verifikasi, sah bukan anggota, peserta, menunggu, tentor, fasilitator, admin. */
+export const MATRIKS_AKSES = {
+  "keanggotaan/{uid}": baris(X, sel("sendiri"), sel("sendiri"), sel("sendiri"), sel("sendiri"), sel("sendiri"), sel("sendiri"), sel("semua")),
+  program: baris(
+    X, X,
+    sel("semua", "tidak", "hanya status terbit atau selesai"),
+    sel("semua", "tidak", "hanya status terbit atau selesai"),
+    sel("semua", "tidak", "hanya status terbit atau selesai"),
+    sel("semua", "tidak", "hanya status terbit atau selesai"),
+    sel("semua", "tidak", "hanya status terbit atau selesai"),
+    sel("semua", "lewatFungsi", "semua status"),
+  ),
+  "program/{pid}/pendaftar/{uid}": baris(
+    X, X, sel("sendiri"), sel("sendiri"), sel("sendiri"), sel("sendiri"), sel("sendiri"),
+    sel("semua", "langsung", "hanya catatanAdmin dan diperbarui"),
+  ),
+  "program/{pid}/catatanInternal/{uid}": baris(X, X, X, X, X, X, X, sel("semua", "langsung")),
+  "program/{pid}/slot/{id}": baris(X, X, sel("semua"), sel("semua"), sel("semua"), sel("semua"), sel("semua"), sel("semua")),
+  "program/{pid}/pertemuan/{id}": baris(
+    X, X, sel("semua"), sel("semua"), sel("semua"), sel("semua"),
+    sel("semua", "slotSendiri", "linkRekaman dan catatan"),
+    sel("semua", "langsung", "judul, catatan, linkRekaman"),
+  ),
+  "program/{pid}/meet/{pertemuanId}": baris(
+    X, X, X,
+    sel("semua", "tidak", "anggota diterima; list limit <= 100", 100),
+    X,
+    sel("semua", "tidak", "anggota diterima; list limit <= 100", 100),
+    sel("semua", "slotSendiri", "tautan; list limit <= 100", 100),
+    sel("semua", "langsung"),
+  ),
+  "program/{pid}/materi/{id}": baris(
+    X, X,
+    sel("semua", "tidak", "list limit <= 100 dan where pertemuanId", 100),
+    sel("semua", "tidak", "list limit <= 100 dan where pertemuanId", 100),
+    sel("semua", "tidak", "list limit <= 100 dan where pertemuanId", 100),
+    sel("semua", "slotSendiri", "list limit <= 100 dan where pertemuanId", 100),
+    sel("semua", "tidak", "list limit <= 100 dan where pertemuanId", 100),
+    sel("semua", "langsung"),
+  ),
+  "program/{pid}/absen/{id}": baris(
+    X, X,
+    sel("semua", "tidak", "list wajib limit <= 300", 300),
+    sel("semua", "tidak", "list wajib limit <= 300", 300),
+    sel("semua", "tidak", "list wajib limit <= 300", 300),
+    sel("semua", "tidak", "list wajib limit <= 300", 300),
+    sel("semua", "tidak", "list wajib limit <= 300", 300),
+    sel("semua", "lewatFungsi"),
+  ),
+  "program/{pid}/skor/{uid}": baris(
+    X, X,
+    sel("semua", "tidak", "list wajib limit <= 300", 300),
+    sel("semua", "tidak", "list wajib limit <= 300", 300),
+    sel("semua", "tidak", "list wajib limit <= 300", 300),
+    sel("semua", "tidak", "list wajib limit <= 300", 300),
+    sel("semua", "tidak", "list wajib limit <= 300", 300),
+    sel("semua", "lewatFungsi"),
+  ),
+  "program/{pid}/koreksi/{id}": baris(
+    X, X,
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("semua"),
+  ),
+  "program/{pid}/abstrak/{id}": baris(
+    X, X, X,
+    sel("sendiri"),
+    X,
+    sel("slotSendiri"),
+    sel("slotSendiri"),
+    sel("semua"),
+  ),
+  "program/{pid}/pertemuan/{id}/rahasia|coba": baris(X, X, X, X, X, X, X, X),
+  bank_soal: baris(X, X, X, X, X, sel("sendiri", "sendiri", "buat dan ubah milik sendiri"), X, sel("semua", "langsung")),
+  "ujian/{id}/soal|stimulus": baris(X, X, X, X, X, X, X, sel("semua", "langsung", "tidak berubah dari rules lama")),
+  "storage:foto/**": baris(X, X, X, X, X, X, X, X),
+} as const satisfies Record<string, Record<AktorMatriks, SelMatriks>>;
+export type JalurMatriks = keyof typeof MATRIKS_AKSES;
+
+export interface BarisInventaris {
+  data: string;
+  pemroses: string;
+  siapaMelihat: string;
+  /** Kata kunci pencocokan: nama entri `KOLEKSI_DATA_PER_UID`, jalur Storage, dan istilah untuk `privasi.astro`. */
+  kataKunci: string[];
+  retensi: string;
+  dihapusSaatAkunDihapus: "ya" | "tidak" | "sebagian" | "tidakBerlaku";
+}
+
+const DUA_TAHUN = "2 tahun setelah program berakhir";
+
+/** Inventaris data dan retensi (bagian 12); sumber kebijakan privasi. */
+export const INVENTARIS_DATA: readonly BarisInventaris[] = [
+  {
+    data: "Foto formal",
+    pemroses: "Firebase Storage (server)",
+    siapaMelihat: "pemilik, admin",
+    kataKunci: ["foto", "foto formal"],
+    retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Alamat, nomor HP, tanggal lahir, wali, surat motivasi, data staf",
+    pemroses: "Firestore",
+    siapaMelihat: "pemilik, admin",
+    kataKunci: ["pendaftar", "alamat", "nomor HP", "tanggal lahir", "wali", "surat motivasi", "data staf"],
+    retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Catatan internal seleksi",
+    pemroses: "Firestore",
+    siapaMelihat: "admin",
+    kataKunci: ["catatanInternal", "catatan internal"],
+    retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Nama tampil, kelas, poin (leaderboard)",
+    pemroses: "Firestore",
+    siapaMelihat: "semua akun portal sah",
+    kataKunci: ["skor", "nama tampil", "leaderboard", "peringkat"],
+    retensi: "selama program; dihapus 2 tahun setelah berakhir",
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Waktu hadir, hadir manual, bonus",
+    pemroses: "Firestore",
+    siapaMelihat: "semua akun portal sah (tanpa nama; nama dari skor)",
+    kataKunci: ["absen", "daftar hadir", "waktu hadir"],
+    retensi: "selama program; dihapus 2 tahun setelah berakhir",
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Koreksi poin (alasan)",
+    pemroses: "Firestore",
+    siapaMelihat: "pemilik, admin",
+    kataKunci: ["koreksi", "koreksi.olehUid", "koreksi poin"],
+    retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Nama tim pengajar (tentor, fasilitator)",
+    pemroses: "Firestore (slot)",
+    siapaMelihat: "semua akun portal sah",
+    kataKunci: ["slot", "tim pengajar"],
+    retensi: "selama program",
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Rekaman (tautan; berisi wajah dan suara)",
+    pemroses: "Google Drive / YouTube",
+    siapaMelihat: "semua akun portal sah",
+    kataKunci: ["rekaman", "linkRekaman"],
+    retensi: "diturunkan 12 bulan setelah program berakhir",
+    dihapusSaatAkunDihapus: "tidak",
+  },
+  {
+    data: "Tautan Meet",
+    pemroses: "Firestore",
+    siapaMelihat: "admin dan anggota program",
+    kataKunci: ["meet", "meet.diperbaruiOleh", "tautan Meet", "pertemuan.diperbaruiOleh"],
+    retensi: "selama program",
+    dihapusSaatAkunDihapus: "tidakBerlaku",
+  },
+  {
+    data: "Materi, catatan tentor",
+    pemroses: "Firestore, Storage",
+    siapaMelihat: "semua akun portal sah",
+    kataKunci: ["materi", "materi.penulisUid", "catatan tentor"],
+    retensi: "selama program",
+    dihapusSaatAkunDihapus: "sebagian",
+  },
+  {
+    data: "Abstrak",
+    pemroses: "Firestore",
+    siapaMelihat: "pemilik, admin, staf slot",
+    kataKunci: ["abstrak"],
+    retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Soal bank",
+    pemroses: "Firestore",
+    siapaMelihat: "penulis, admin",
+    kataKunci: ["bank_soal", "soal bank", "bank"],
+    retensi: "sampai dihapus",
+    dihapusSaatAkunDihapus: "sebagian",
+  },
+  // Baris tambahan agar setiap entri `KOLEKSI_DATA_PER_UID` punya baris (lihat contractQuestions K1).
+  {
+    data: "Keanggotaan program (nama lengkap, peran, kelas, mapel)",
+    pemroses: "Firestore",
+    siapaMelihat: "pemilik, admin",
+    kataKunci: ["keanggotaan", "peran", "nama lengkap"],
+    retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Penghitung percobaan kode absen",
+    pemroses: "Firestore",
+    siapaMelihat: "tidak ada (hanya server)",
+    kataKunci: ["coba", "percobaan kode"],
+    retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Salinan data pendaftaran di profil (nama, nomor HP, alamat, kota)",
+    pemroses: "Firestore (pengguna)",
+    siapaMelihat: "pemilik, admin",
+    kataKunci: ["profil", "pengguna"],
+    retensi: "sampai akun dihapus atau data pendaftar dihapus",
+    dihapusSaatAkunDihapus: "ya",
+  },
+];
+
+/** Jalur Storage dan baris inventaris terkait (`kataKunci`), atau null bila bukan data pribadi. */
+export const JALUR_STORAGE = [
+  { pola: "foto/{pid}/{uid}/formal", tulis: "server", baca: "server", inventaris: "foto" },
+  { pola: "materi/{pid}/{pertemuanId}/{berkas}", tulis: "tentor slot atau admin", baca: "akun portal sah", inventaris: "materi" },
+  { pola: "bank/{uid}/{berkas}", tulis: "penulis (tentor)", baca: "pemilik, admin", inventaris: "bank" },
+  { pola: "soal/{ujianId}/{berkas}", tulis: "admin", baca: "akun login", inventaris: null },
+] as const;
+
+/** Pernyataan satu query klien (bagian 11). `filter` berbentuk `kolom op`; `urutan` berbentuk `kolom asc|desc`. */
+export interface KueriKlien {
+  id: string;
+  jalur: string;
+  filter: string[];
+  urutan: string[];
+  limit: number;
+  /** Komposit yang dibutuhkan: `kolom:ASC|DESC` dipisah koma. Kosong = cukup indeks bawaan satu bidang. */
+  indeks: string;
+}
+
+/** Registri query klien. Tidak ada `.where(`/`.orderBy(` di kode Dart bimbel di luar entri ini. */
+export const KUERI_KLIEN: readonly KueriKlien[] = [
+  { id: "pertemuanProgram", jalur: "program/{pid}/pertemuan", filter: [], urutan: [], limit: BATAS.limitPertemuan, indeks: "" },
+  { id: "slotProgram", jalur: "program/{pid}/slot", filter: [], urutan: [], limit: BATAS.limitSlot, indeks: "" },
+  { id: "meetProgram", jalur: "program/{pid}/meet", filter: [], urutan: [], limit: BATAS.limitMeet, indeks: "" },
+  { id: "materiPertemuan", jalur: "program/{pid}/materi", filter: ["pertemuanId =="], urutan: [], limit: BATAS.limitDaftar100, indeks: "" },
+  { id: "absenSaya", jalur: "program/{pid}/absen", filter: ["uid =="], urutan: [], limit: 100, indeks: "" },
+  { id: "absenPertemuan", jalur: "program/{pid}/absen", filter: ["pertemuanId =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
+  { id: "peringkatSemua", jalur: "program/{pid}/skor", filter: [], urutan: ["poin desc"], limit: BATAS.limitDaftar300, indeks: "" },
+  {
+    id: "peringkatKelas",
+    jalur: "program/{pid}/skor",
+    filter: ["kelas =="],
+    urutan: ["poin desc"],
+    limit: BATAS.limitDaftar300,
+    indeks: "kelas:ASC,poin:DESC",
+  },
+  { id: "koreksiSaya", jalur: "program/{pid}/koreksi", filter: ["uid =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
+  { id: "abstrakSaya", jalur: "program/{pid}/abstrak", filter: ["uid =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
+  { id: "abstrakPertemuan", jalur: "program/{pid}/abstrak", filter: ["pertemuanId =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
+  { id: "programTerbit", jalur: "program", filter: ["status in"], urutan: [], limit: 100, indeks: "" },
+  { id: "programAdmin", jalur: "program", filter: [], urutan: [], limit: 200, indeks: "" },
+  { id: "pendaftarProgram", jalur: "program/{pid}/pendaftar", filter: [], urutan: [], limit: 3 * BATAS.kuotaMaks, indeks: "" },
+  {
+    id: "bankSoalSaya",
+    jalur: "bank_soal",
+    filter: ["penulisUid =="],
+    urutan: ["diperbarui desc"],
+    limit: BATAS.limitDaftar300,
+    indeks: "penulisUid:ASC,diperbarui:DESC",
+  },
+  { id: "bankSoalSemua", jalur: "bank_soal", filter: [], urutan: ["diperbarui desc"], limit: BATAS.limitDaftar300, indeks: "" },
+  {
+    id: "bankSoalStatus",
+    jalur: "bank_soal",
+    filter: ["status =="],
+    urutan: ["diperbarui desc"],
+    limit: BATAS.limitDaftar300,
+    indeks: "status:ASC,diperbarui:DESC",
+  },
+  {
+    id: "bankSoalMapelStatus",
+    jalur: "bank_soal",
+    filter: ["mapel ==", "status =="],
+    urutan: ["diperbarui desc"],
+    limit: BATAS.limitDaftar300,
+    indeks: "mapel:ASC,status:ASC,diperbarui:DESC",
+  },
+];
+
+/** Indeks Firestore yang wajib ada (bagian 11): override collection-group (dua lingkup) dan komposit. */
+export const INDEKS_FIRESTORE = {
+  overrideCollectionGroup: [
+    { koleksi: "pendaftar", bidang: "uid" },
+    { koleksi: "absen", bidang: "uid" },
+    { koleksi: "skor", bidang: "uid" },
+    { koleksi: "abstrak", bidang: "uid" },
+    { koleksi: "koreksi", bidang: "uid" },
+    { koleksi: "materi", bidang: "penulisUid" },
+  ],
+  komposit: [
+    { koleksi: "skor", bidang: "kelas:ASC,poin:DESC" },
+    { koleksi: "bank_soal", bidang: "penulisUid:ASC,diperbarui:DESC" },
+    { koleksi: "bank_soal", bidang: "status:ASC,diperbarui:DESC" },
+    { koleksi: "bank_soal", bidang: "mapel:ASC,status:ASC,diperbarui:DESC" },
+  ],
+} as const;

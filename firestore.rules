@@ -8,10 +8,25 @@ rules_version = '2';
 //
 // Soal, kunci jawaban, dan bacaan hanya bisa dibaca admin. Peserta menerima soal tanpa kunci
 // lewat Cloud Function mulaiSubtes, dan nilai dihitung di server.
+//
+// Program bimbel: sumber kebenaran docs/program-bimbel.md (kontrak 1.1, bagian 6 dan 7). Klien hanya
+// menulis langsung konten satu pemilik tanpa invarian lintas-dokumen (catatanAdmin, catatanInternal,
+// pertemuan.catatan/linkRekaman, meet, materi, isi bank_soal). Semua tulis lain lewat Cloud Function.
+//
+// Aturan kerja: cek murah (tanpa pencarian dokumen) lebih dulu; satu permintaan memakai paling banyak
+// 5 pencarian dokumen (get/exists), dihitung terburuk tanpa cache: admin() = 2, tiap get() atau
+// exists() lain = 1. Hasil get() yang dipakai lebih dari sekali disimpan dengan `let`.
 service cloud.firestore {
   match /databases/{database}/documents {
     function masuk() {
       return request.auth != null;
+    }
+
+    // Akun portal sah: login dengan email terverifikasi (Google, atau sandi yang sudah diverifikasi).
+    // Tanpa pencarian dokumen. Dipakai untuk semua baca konten program; masuk() tetap untuk hal milik
+    // sendiri (profil, keanggotaan sendiri) dan aturan lama.
+    function portalSah() {
+      return request.auth != null && request.auth.token.email_verified == true;
     }
 
     function dokPengguna() {
@@ -49,6 +64,194 @@ service cloud.firestore {
         && (!('setujuWali' in d) || d.setujuWali is bool)
         && d.setujuData == true;
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Pembantu program bimbel (kontrak bagian 7.5)
+
+    // Dokumen keanggotaan milik pemanggil (kunci unik satu orang di satu program bimbel).
+    function dokKeanggotaan() {
+      return /databases/$(database)/documents/keanggotaan/$(request.auth.uid);
+    }
+
+    function dokProgram(pid) {
+      return /databases/$(database)/documents/program/$(pid);
+    }
+
+    function dokPertemuan(pid, pertemuanId) {
+      return /databases/$(database)/documents/program/$(pid)/pertemuan/$(pertemuanId);
+    }
+
+    // Id pertemuan {kelas}_{mapel}_{fase}; id slot {kelas}_{mapel}. Kelas dan mapel tanpa garis bawah.
+    function dokSlot(pid, pertemuanId) {
+      return /databases/$(database)/documents/program/$(pid)/slot/$(pertemuanId.split('_')[0] + '_' + pertemuanId.split('_')[1]);
+    }
+
+    function polaPertemuan() {
+      return '[A-Za-z0-9]{1,10}_[a-z0-9]{1,12}_([1-9]|1[0-2])';
+    }
+
+    function idPertemuanValid(v) {
+      return v is string && v.matches(polaPertemuan());
+    }
+
+    // Anggota diterima program ini (1 pencarian).
+    function anggotaDiterima(pid) {
+      let k = get(dokKeanggotaan()).data;
+      return k.programId == pid && k.status == 'diterima';
+    }
+
+    // Program aktif (kontrak bagian 1): status bukan selesai/dihapus, dan berakhir kosong atau belum lewat (1 pencarian).
+    function programBerjalan(pid) {
+      let p = get(dokProgram(pid)).data;
+      return p.status != 'selesai' && p.status != 'dihapus'
+        && (p.get('berakhir', null) == null || request.time < p.berakhir);
+    }
+
+    // uid ada di larik slot (1 pencarian). Larik *Uid ada karena rules tidak bisa mencocokkan uid di dalam larik map.
+    function tentorSlot(pid, pertemuanId) {
+      return request.auth.uid in get(dokSlot(pid, pertemuanId)).data.get('tentorUid', []);
+    }
+
+    function fasilitatorSlot(pid, pertemuanId) {
+      return request.auth.uid in get(dokSlot(pid, pertemuanId)).data.get('fasilitatorUid', []);
+    }
+
+    // Tentor atau fasilitator slot, dengan satu pencarian.
+    function stafSlot(pid, pertemuanId) {
+      let s = get(dokSlot(pid, pertemuanId)).data;
+      return request.auth.uid in s.get('tentorUid', []) || request.auth.uid in s.get('fasilitatorUid', []);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Pembatas tautan (kontrak bagian 3 dan 13). Harus lolos vektor yang sama dengan skema.ts dan Dart;
+    // bila berbeda, rules yang menang (TS dan Dart harus sama atau lebih ketat).
+    //
+    // Karakter tautan: ASCII tercetak tanpa spasi, kontrol, Unicode, dan tanpa \ " < > `
+    // Host: nama DNS huruf kecil, tanpa @, port, %, titik di akhir, alamat angka, atau label xn--.
+
+    function karakterTautan() {
+      return '[\\x21\\x23-\\x3b\\x3d\\x3f-\\x5b\\x5d-\\x5f\\x61-\\x7e]';
+    }
+
+    // Setelah host: kosong, atau / ? # diikuti karakter tautan.
+    function akhiranTautan() {
+      return '([/?#]' + karakterTautan() + '*)?';
+    }
+
+    function labelDns() {
+      return '[a-z0-9]([a-z0-9-]*[a-z0-9])?';
+    }
+
+    // Tidak ada label host berawalan xn--.
+    function tanpaPunycode(v) {
+      return !v.matches('https://([^/?#]*\\.)?xn--.*');
+    }
+
+    // Tautan Meet: meet.google.com, zoom.us, atau *.zoom.us. Tidak boleh kosong.
+    function hostMeet(v) {
+      return v is string && v.size() <= 500
+        && v.matches('https://(meet\\.google\\.com|zoom\\.us|(' + labelDns() + '\\.)+zoom\\.us)' + akhiranTautan())
+        && tanpaPunycode(v);
+    }
+
+    // Tautan rekaman: drive.google.com, youtube.com, www.youtube.com, youtu.be, atau zoom.us dan *.zoom.us dengan
+    // jalur /rec/... Host Meet ditolak. Kosong ditangani pemanggil.
+    function hostRekaman(v) {
+      return v is string && v.size() <= 500
+        && (v.matches('https://(drive\\.google\\.com|youtube\\.com|www\\.youtube\\.com|youtu\\.be)' + akhiranTautan())
+          || (v.matches('https://(zoom\\.us|(' + labelDns() + '\\.)+zoom\\.us)/rec/' + karakterTautan() + '+')
+            && tanpaPunycode(v)));
+    }
+
+    // Tautan materi: https apa saja, tanpa kredensial, panjang <= maks.
+    function tautanHttps(v, maks) {
+      return v is string && v.size() <= maks
+        && v.matches('https://(' + labelDns() + '\\.)+' + labelDns() + akhiranTautan())
+        && !v.matches('https://[0-9.]+([/?#].*)?')
+        && tanpaPunycode(v);
+    }
+
+    // Catatan dan teks materi ditolak bila memuat tautan rapat (pengurangan risiko, bukan jaminan).
+    function bukanTautanRapat(v) {
+      return v is string && !v.matches('(?is).*(meet\\.google\\.com|zoom\\.us/(j|wc|my)/).*');
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Pembantu isi dokumen
+
+    function pertemuanIsiValid(d) {
+      return teks(d.get('judul', ''), 120)
+        && teks(d.get('catatan', ''), 1000) && bukanTautanRapat(d.get('catatan', ''))
+        && (d.get('linkRekaman', '') == '' || hostRekaman(d.linkRekaman));
+    }
+
+    function meetValid(d) {
+      return d.keys().hasOnly(['tautan', 'diperbarui', 'diperbaruiOleh'])
+        && d.keys().hasAll(['tautan', 'diperbarui', 'diperbaruiOleh'])
+        && hostMeet(d.tautan)
+        && d.diperbarui == request.time
+        && d.diperbaruiOleh == request.auth.uid;
+    }
+
+    // Isi materi (dipakai saat buat dan ubah). Id materi {pertemuanId}_{n}, n 1..20.
+    function materiValid(d, pid, materiId) {
+      return d.keys().hasOnly(['pertemuanId', 'jenis', 'judul', 'url', 'path', 'nama', 'tipe', 'ukuran', 'teks',
+          'penulisUid', 'dibuat', 'diperbarui'])
+        && d.keys().hasAll(['pertemuanId', 'jenis', 'judul', 'penulisUid', 'dibuat', 'diperbarui'])
+        && idPertemuanValid(d.pertemuanId)
+        && materiId.matches(d.pertemuanId + '_([1-9]|1[0-9]|20)')
+        && d.jenis in ['tautan', 'berkas', 'catatan']
+        && teks(d.judul, 120) && d.judul.size() >= 1
+        && (d.penulisUid is string || d.penulisUid == null)
+        && opsional(d, 'nama', 200)
+        && opsional(d, 'tipe', 100)
+        && opsional(d, 'teks', 5000)
+        && (!('teks' in d) || bukanTautanRapat(d.teks))
+        && (!('url' in d) || d.url == '' || tautanHttps(d.url, 500))
+        && (!('ukuran' in d) || (d.ukuran is int && d.ukuran >= 0 && d.ukuran <= 20 * 1024 * 1024))
+        && (!('path' in d) || d.path == ''
+          || d.path.matches('materi/' + pid + '/' + d.pertemuanId + '/' + materiId + '\\.[a-z0-9]{1,8}'))
+        && (d.jenis != 'tautan' || ('url' in d && d.url != ''))
+        && (d.jenis != 'catatan' || ('teks' in d && d.teks.size() >= 1))
+        && (d.jenis != 'berkas' || ('path' in d && d.path != '' && 'nama' in d && d.nama.size() >= 1 && 'ukuran' in d));
+    }
+
+    // Isi soal bank (bentuk soal tryout, lihat penilaian.ts). Kolom lain (admin) tidak diperiksa di sini.
+    function bankIsiValid(d) {
+      return d.tipe in ['pg', 'pgk', 'bs', 'isian']
+        && teks(d.teks, 5000) && d.teks.size() >= 1
+        && ((d.tipe == 'pg' && d.kunci is string)
+          || (d.tipe == 'pgk' && d.kunci is list)
+          || (d.tipe in ['bs', 'isian'] && d.kunci is map))
+        && (!('opsi' in d) || (d.opsi is list && d.opsi.size() <= 20))
+        && (!('pernyataan' in d) || (d.pernyataan is list && d.pernyataan.size() <= 20))
+        && (!('labelBs' in d) || (d.labelBs is list && d.labelBs.size() <= 2))
+        && opsional(d, 'pembahasan', 5000)
+        && opsional(d, 'kelompok', 100)
+        && opsional(d, 'tingkat', 50)
+        && opsional(d, 'penulisNama', 100)
+        && (!('stimulus' in d) || d.stimulus == null
+          || (d.stimulus is map && d.stimulus.keys().hasOnly(['judul', 'teks'])
+            && teks(d.stimulus.get('judul', ''), 200) && teks(d.stimulus.get('teks', ''), 5000)));
+    }
+
+    // Tentor aktif: keanggotaan tentor diterima dan program keanggotaannya berjalan (2 pencarian).
+    function tentorAktif() {
+      let k = get(dokKeanggotaan()).data;
+      return k.peran == 'tentor' && k.status == 'diterima' && programBerjalan(k.programId);
+    }
+
+    // Buat soal bank oleh tentor aktif: programId sama dengan keanggotaan dan mapel milik tentor (2 pencarian).
+    function tentorBolehBuatSoal(d) {
+      let k = get(dokKeanggotaan()).data;
+      return k.peran == 'tentor' && k.status == 'diterima'
+        && d.programId == k.programId
+        && d.mapel in k.mapel
+        && programBerjalan(k.programId);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Aturan lama (tidak berubah)
 
     match /pengguna/{uid} {
       allow read: if masuk() && (request.auth.uid == uid || admin());
@@ -118,40 +321,172 @@ service cloud.firestore {
       }
     }
 
-    // Program (seminar, bimbel). Pendaftaran ditulis Cloud Function daftarProgram supaya
-    // periode dan kuota terjaga; admin mengubah status dan kelas langsung dari portal.
-    match /program/{programId} {
-      allow read: if admin() || (masuk() && resource.data.status == 'terbit');
-      allow write: if admin();
+    // ---------------------------------------------------------------------------------------------
+    // Keanggotaan program bimbel: kunci unik satu orang di satu program (id dokumen = uid).
+    // Pakai variabel path, bukan resource.data.uid: listener yang ditolak karena dokumen belum ada
+    // tidak pulih saat server membuatnya. Ditulis hanya oleh Cloud Function.
+    match /keanggotaan/{uid} {
+      allow read: if masuk() && (request.auth.uid == uid || admin());
+      allow write: if false;
+    }
 
-      function pendaftarSaya() {
-        return /databases/$(database)/documents/program/$(programId)/pendaftar/$(request.auth.uid);
-      }
+    // Program (seminar, bimbel). Semua tulis lewat Cloud Function (kelolaProgram, daftarProgram,
+    // kelolaPendaftar); klien tidak menulis, admin pun tidak. Subkoleksi lama `jadwal` dipensiunkan:
+    // aturannya dihapus dan jatuh ke penolakan bawaan.
+    match /program/{pid} {
+      allow read: if (portalSah() && resource.data.status in ['terbit', 'selesai']) || admin();
+      allow write: if false;
 
-      function pesertaDiterima() {
-        return masuk() && exists(pendaftarSaya()) && get(pendaftarSaya()).data.status == 'diterima';
-      }
-
+      // Pendaftar: dibaca pemilik (akun sah) atau admin. Admin hanya boleh menulis catatanAdmin (terlihat pendaftar).
       match /pendaftar/{uid} {
-        allow read: if admin() || (masuk() && request.auth.uid == uid);
+        allow read: if (portalSah() && request.auth.uid == uid) || admin();
         allow create, delete: if false;
-        allow update: if admin()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'kelas', 'catatanAdmin', 'diperbarui'])
-          && request.resource.data.status in ['menunggu', 'diterima', 'ditolak']
-          && (request.resource.data.get('kelas', null) == null || teks(request.resource.data.kelas, 20))
-          && teks(request.resource.data.get('catatanAdmin', ''), 500);
+        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['catatanAdmin', 'diperbarui'])
+          && teks(request.resource.data.get('catatanAdmin', ''), 500)
+          && request.resource.data.diperbarui == request.time
+          && admin();
       }
 
-      // Jadwal kelas hanya untuk peserta yang diterima (berisi tautan kelas daring).
-      match /jadwal/{jadwalId} {
-        allow read: if admin() || pesertaDiterima();
-        allow write: if admin();
+      // Catatan seleksi internal: hanya admin, tidak terlihat pendaftar.
+      match /catatanInternal/{uid} {
+        allow read, delete: if admin();
+        allow create, update: if request.resource.data.keys().hasOnly(['uid', 'teks', 'diperbarui'])
+          && request.resource.data.keys().hasAll(['uid', 'teks', 'diperbarui'])
+          && request.resource.data.uid == uid
+          && teks(request.resource.data.teks, 2000)
+          && request.resource.data.diperbarui == request.time
+          && admin();
+      }
+
+      // Slot (kelas x mapel) dengan tim pengajar: dibaca akun sah, ditulis server.
+      match /slot/{slotId} {
+        allow read: if portalSah();
+        allow write: if false;
+      }
+
+      // Pertemuan: dibaca akun sah, dibuat dan dihapus server. Klien hanya mengubah judul (admin),
+      // catatan, dan linkRekaman. mulai, selesai, absen*, bukaKe tidak bisa diubah klien.
+      // Subkoleksi rahasia dan coba tanpa aturan: ditolak untuk semua klien, termasuk admin.
+      match /pertemuan/{pertemuanId} {
+        allow read: if portalSah();
+        allow create, delete: if false;
+        allow update: if request.resource.data.diperbarui == request.time
+          && request.resource.data.diperbaruiOleh == request.auth.uid
+          && pertemuanIsiValid(request.resource.data)
+          && (
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['catatan', 'linkRekaman', 'diperbarui', 'diperbaruiOleh'])
+              && portalSah() && fasilitatorSlot(pid, pertemuanId) && programBerjalan(pid))
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['judul', 'catatan', 'linkRekaman', 'diperbarui', 'diperbaruiOleh'])
+              && admin())
+          );
+      }
+
+      // Tautan Meet: hanya anggota diterima program ini dan admin. Ditulis admin atau fasilitator slot.
+      match /meet/{pertemuanId} {
+        allow get: if (portalSah() && anggotaDiterima(pid)) || admin();
+        allow list: if (portalSah() && request.query.limit <= 100 && anggotaDiterima(pid)) || admin();
+        allow create, update: if meetValid(request.resource.data)
+          && idPertemuanValid(pertemuanId)
+          && exists(dokPertemuan(pid, pertemuanId))
+          && ((portalSah() && fasilitatorSlot(pid, pertemuanId) && programBerjalan(pid)) || admin());
+        allow delete: if (portalSah() && fasilitatorSlot(pid, pertemuanId) && programBerjalan(pid)) || admin();
+      }
+
+      // Materi: dibaca akun sah (list wajib limit <= 100 dan where pertemuanId ==). Dibuat admin atau
+      // tentor slot (program berjalan). Diubah dan dihapus admin atau penulisnya selama masih tentor slot.
+      match /materi/{materiId} {
+        allow get: if portalSah();
+        allow list: if portalSah() && request.query.limit <= 100
+          && resource.data.pertemuanId.matches(polaPertemuan());
+        allow create: if materiValid(request.resource.data, pid, materiId)
+          && request.resource.data.penulisUid == request.auth.uid
+          && request.resource.data.dibuat == request.time
+          && request.resource.data.diperbarui == request.time
+          && exists(dokPertemuan(pid, request.resource.data.pertemuanId))
+          && ((portalSah() && tentorSlot(pid, request.resource.data.pertemuanId) && programBerjalan(pid)) || admin());
+        allow update: if request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['jenis', 'judul', 'url', 'path', 'nama', 'tipe', 'ukuran', 'teks', 'diperbarui'])
+          && request.resource.data.diperbarui == request.time
+          && materiValid(request.resource.data, pid, materiId)
+          && ((resource.data.penulisUid == request.auth.uid
+              && portalSah() && tentorSlot(pid, resource.data.pertemuanId) && programBerjalan(pid))
+            || admin());
+        allow delete: if (resource.data.penulisUid == request.auth.uid
+            && portalSah() && tentorSlot(pid, resource.data.pertemuanId) && programBerjalan(pid))
+          || admin();
+      }
+
+      // Absen dan skor: dibaca akun sah (list wajib limit <= 300, kecuali admin). Ditulis hanya server.
+      match /absen/{absenId} {
+        allow get: if portalSah();
+        allow list: if (portalSah() && request.query.limit <= 300) || admin();
+        allow write: if false;
+      }
+
+      match /skor/{uid} {
+        allow get: if portalSah();
+        allow list: if (portalSah() && request.query.limit <= 300) || admin();
+        allow write: if false;
+      }
+
+      // Koreksi poin: pemilik (resource.data.uid) atau admin. Ditulis hanya server.
+      match /koreksi/{koreksiId} {
+        allow get: if (portalSah() && resource.data.uid == request.auth.uid) || admin();
+        allow list: if (portalSah() && request.query.limit <= 300 && resource.data.uid == request.auth.uid) || admin();
+        allow write: if false;
+      }
+
+      // Abstrak: pemilik, staf slot dari pertemuannya, atau admin. Ditulis hanya server.
+      match /abstrak/{abstrakId} {
+        allow get: if (portalSah()
+            && (resource.data.uid == request.auth.uid || stafSlot(pid, resource.data.pertemuanId)))
+          || admin();
+        allow list: if (portalSah() && request.query.limit <= 300
+            && (resource.data.uid == request.auth.uid || stafSlot(pid, resource.data.pertemuanId)))
+          || admin();
+        allow write: if false;
       }
     }
 
-    // Daftar pendaftaran milik sendiri di semua program (collection group query).
+    // Bank soal: penulis (tentor) membaca dan mengubah soal miliknya; admin penuh. Penulis hanya mengubah
+    // isi dan mengajukan (draf atau perlu_revisi menjadi draf atau diajukan); persetujuan hanya admin.
+    // Penulis harus akun sah (email terverifikasi) dan, untuk menulis, tentor aktif di program yang berjalan.
+    match /bank_soal/{soalId} {
+      allow read: if (portalSah() && resource.data.penulisUid == request.auth.uid) || admin();
+
+      allow create: if (request.resource.data.keys().hasOnly(['mapel', 'programId', 'penulisUid', 'penulisNama', 'tipe', 'teks',
+              'opsi', 'pernyataan', 'labelBs', 'kunci', 'pembahasan', 'stimulus', 'kelompok', 'tingkat', 'status',
+              'dibuat', 'diperbarui'])
+          && request.resource.data.keys().hasAll(['mapel', 'programId', 'penulisUid', 'tipe', 'teks', 'kunci', 'status',
+              'dibuat', 'diperbarui'])
+          && request.resource.data.penulisUid == request.auth.uid
+          && request.resource.data.status in ['draf', 'diajukan']
+          && request.resource.data.dibuat == request.time
+          && request.resource.data.diperbarui == request.time
+          && bankIsiValid(request.resource.data)
+          && portalSah() && tentorBolehBuatSoal(request.resource.data))
+        || admin();
+
+      allow update: if (resource.data.penulisUid == request.auth.uid
+          && resource.data.status in ['draf', 'perlu_revisi']
+          && request.resource.data.status in ['draf', 'diajukan']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tipe', 'teks', 'opsi', 'pernyataan', 'labelBs',
+              'kunci', 'pembahasan', 'stimulus', 'kelompok', 'tingkat', 'status', 'diperbarui'])
+          && request.resource.data.diperbarui == request.time
+          && bankIsiValid(request.resource.data)
+          && portalSah() && tentorAktif())
+        || admin();
+
+      allow delete: if (resource.data.penulisUid == request.auth.uid
+          && resource.data.status in ['draf', 'perlu_revisi']
+          && portalSah() && tentorAktif())
+        || admin();
+    }
+
+    // Daftar pendaftaran milik sendiri di semua program (collection group query). Admin ikut diizinkan.
+    // Satu-satunya aturan collection group; nama subkoleksi `pendaftar` tidak dipakai di tempat lain.
     match /{jalur=**}/pendaftar/{uid} {
-      allow read: if masuk() && resource.data.uid == request.auth.uid;
+      allow read: if (portalSah() && resource.data.uid == request.auth.uid) || admin();
     }
 
     match /{document=**} {

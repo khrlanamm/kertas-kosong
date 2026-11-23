@@ -1,0 +1,303 @@
+{
+  "dokumen": "slot",
+  "sah": [
+    {
+      "nama": "slot lengkap",
+      "id": "A_pk",
+      "data": {
+        "kelas": "A",
+        "mapel": "pk",
+        "tentor": [
+          {
+            "uid": "uid-tentor-1",
+            "nama": "Budi Contoh"
+          }
+        ],
+        "tentorUid": [
+          "uid-tentor-1"
+        ],
+        "fasilitator": [
+          {
+            "uid": "uid-fasil-1",
+            "nama": "Dewi Contoh"
+          }
+        ],
+        "fasilitatorUid": [
+          "uid-fasil-1"
+        ],
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "slot kosong",
+      "id": "A_pk",
+      "data": {
+        "kelas": "A",
+        "mapel": "pk",
+        "tentor": [],
+        "tentorUid": [],
+        "fasilitator": [],
+        "fasilitatorUid": [],
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "dua tentor satu slot",
+      "id": "A_pk",
+      "data": {
+        "kelas": "A",
+        "mapel": "pk",
+        "tentor": [
+          {
+            "uid": "uid-tentor-1",
+            "nama": "Budi Contoh"
+          },
+          {
+            "uid": "uid-tentor-2",
+            "nama": "Sari Contoh"
+          }
+        ],
+        "tentorUid": [
+          "uid-tentor-1",
+          "uid-tentor-2"
+        ],
+        "fasilitator": [
+          {
+            "uid": "uid-fasil-1",
+            "nama": "Dewi Contoh"
+          }
+        ],
+        "fasilitatorUid": [
+          "uid-fasil-1"
+        ],
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "id slot tidak cocok kelas dan mapel",
+      "id": "B_pk",
+      "galat": "id",
+      "data": {
+        "kelas": "A",
+        "mapel": "pk",
+        "tentor": [
+          {
+            "uid": "uid-tentor-1",
+            "nama": "Budi Contoh"
+          }
+        ],
+        "tentorUid": [
+          "uid-tentor-1"
+        ],
+        "fasilitator": [
+          {
+            "uid": "uid-fasil-1",
+            "nama": "Dewi Contoh"
+          }
+        ],
+        "fasilitatorUid": [
+          "uid-fasil-1"
+        ],
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tentorUid tidak sama dengan tentor",
+      "id": "A_pk",
+      "galat": "tentorUid",
+      "data": {
+        "kelas": "A",
+        "mapel": "pk",
+        "tentor": [
+          {
+            "uid": "uid-tentor-1",
+            "nama": "Budi Contoh"
+          }
+        ],
+        "tentorUid": [],
+        "fasilitator": [
+          {
+            "uid": "uid-fasil-1",
+            "nama": "Dewi Contoh"
+          }
+        ],
+        "fasilitatorUid": [
+          "uid-fasil-1"
+        ],
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "fasilitatorUid urutan berbeda",
+      "id": "A_pk",
+      "galat": "fasilitatorUid",
+      "data": {
+        "kelas": "A",
+        "mapel": "pk",
+        "tentor": [
+          {
+            "uid": "uid-tentor-1",
+            "nama": "Budi Contoh"
+          }
+        ],
+        "tentorUid": [
+          "uid-tentor-1"
+        ],
+        "fasilitator": [
+          {
+            "uid": "uid-fasil-1",
+            "nama": "Dewi Contoh"
+          },
+          {
+            "uid": "uid-fasil-2",
+            "nama": "Rina Contoh"
+          }
+        ],
+        "fasilitatorUid": [
+          "uid-fasil-2",
+          "uid-fasil-1"
+        ],
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "uid ganda di tentor",
+      "id": "A_pk",
+      "galat": "duplikat",
+      "data": {
+        "kelas": "A",
+        "mapel": "pk",
+        "tentor": [
+          {
+            "uid": "uid-tentor-1",
+            "nama": "Budi Contoh"
+          },
+          {
+            "uid": "uid-tentor-1",
+            "nama": "Budi Contoh"
+          }
+        ],
+        "tentorUid": [
+          "uid-tentor-1",
+          "uid-tentor-1"
+        ],
+        "fasilitator": [
+          {
+            "uid": "uid-fasil-1",
+            "nama": "Dewi Contoh"
+          }
+        ],
+        "fasilitatorUid": [
+          "uid-fasil-1"
+        ],
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kelas memuat garis bawah",
+      "id": "A__pk",
+      "galat": "kelas",
+      "data": {
+        "kelas": "A_",
+        "mapel": "pk",
+        "tentor": [
+          {
+            "uid": "uid-tentor-1",
+            "nama": "Budi Contoh"
+          }
+        ],
+        "tentorUid": [
+          "uid-tentor-1"
+        ],
+        "fasilitator": [
+          {
+            "uid": "uid-fasil-1",
+            "nama": "Dewi Contoh"
+          }
+        ],
+        "fasilitatorUid": [
+          "uid-fasil-1"
+        ],
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "mapel huruf besar",
+      "id": "A_PK",
+      "galat": "mapel",
+      "data": {
+        "kelas": "A",
+        "mapel": "PK",
+        "tentor": [
+          {
+            "uid": "uid-tentor-1",
+            "nama": "Budi Contoh"
+          }
+        ],
+        "tentorUid": [
+          "uid-tentor-1"
+        ],
+        "fasilitator": [
+          {
+            "uid": "uid-fasil-1",
+            "nama": "Dewi Contoh"
+          }
+        ],
+        "fasilitatorUid": [
+          "uid-fasil-1"
+        ],
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "nama anggota kosong",
+      "id": "A_pk",
+      "galat": "nama",
+      "data": {
+        "kelas": "A",
+        "mapel": "pk",
+        "tentor": [
+          {
+            "uid": "uid-tentor-1",
+            "nama": ""
+          }
+        ],
+        "tentorUid": [
+          "uid-tentor-1"
+        ],
+        "fasilitator": [
+          {
+            "uid": "uid-fasil-1",
+            "nama": "Dewi Contoh"
+          }
+        ],
+        "fasilitatorUid": [
+          "uid-fasil-1"
+        ],
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ]
+}

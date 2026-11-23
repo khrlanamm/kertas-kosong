@@ -1,0 +1,693 @@
+{
+  "dokumen": "pertemuan",
+  "sah": [
+    {
+      "nama": "belum dijadwalkan",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "",
+        "mulai": null,
+        "selesai": null,
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "terjadwal dua jam",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "absen terbuka",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": true,
+        "absenSampai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "bukaKe": 1,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1"
+      }
+    },
+    {
+      "nama": "rekaman YouTube dan catatan",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "https://youtu.be/abc123",
+        "catatan": "Bahan: bab 1 sampai 3.",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1"
+      }
+    },
+    {
+      "nama": "durasi tepat 15 menit",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T01:15:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "durasi tepat 6 jam",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T07:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "fase 3 kelas B mapel lbe",
+      "id": "B_lbe_3",
+      "data": {
+        "kelas": "B",
+        "mapel": "lbe",
+        "fase": 3,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "durasi 14 menit",
+      "id": "A_pu_1",
+      "galat": "durasi",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T01:14:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "durasi lebih dari 6 jam",
+      "id": "A_pu_1",
+      "galat": "durasi",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T07:01:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "selesai sebelum mulai",
+      "id": "A_pu_1",
+      "galat": "durasi",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T00:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "hanya mulai terisi",
+      "id": "A_pu_1",
+      "galat": "mulai/selesai",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": null,
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "rekaman memakai host Meet",
+      "id": "A_pu_1",
+      "galat": "linkRekaman",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "https://meet.google.com/abc-defg-hij",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "rekaman http",
+      "id": "A_pu_1",
+      "galat": "linkRekaman",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "http://youtu.be/abc",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "rekaman javascript",
+      "id": "A_pu_1",
+      "galat": "linkRekaman",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "javascript:alert(1)",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "catatan memuat tautan Meet",
+      "id": "A_pu_1",
+      "galat": "catatan",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "Gabung di https://meet.google.com/abc-defg-hij",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "catatan memuat tautan Zoom rapat",
+      "id": "A_pu_1",
+      "galat": "catatan",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "https://us02web.zoom.us/j/123456",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "catatan 1001 karakter",
+      "id": "A_pu_1",
+      "galat": "catatan",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "judul 121 karakter",
+      "id": "A_pu_1",
+      "galat": "judul",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "id tidak cocok kolom",
+      "id": "A_pu_2",
+      "galat": "id",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "fase 13",
+      "id": "A_pu_13",
+      "galat": "fase",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 13,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "fase 0",
+      "id": "A_pu_0",
+      "galat": "fase",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 0,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "absen dibuka tanpa absenSampai",
+      "id": "A_pu_1",
+      "galat": "absenSampai",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": true,
+        "absenSampai": null,
+        "bukaKe": 1,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "jumlah hadir tidak ada lagi di kontrak",
+      "id": "A_pu_1",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null,
+        "jumlahHadir": 10
+      }
+    },
+    {
+      "nama": "bukaKe negatif",
+      "id": "A_pu_1",
+      "galat": "bukaKe",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-01T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": -1,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": null
+      }
+    }
+  ]
+}

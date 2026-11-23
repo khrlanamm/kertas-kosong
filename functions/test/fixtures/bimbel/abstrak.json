@@ -1,0 +1,310 @@
+{
+  "dokumen": "abstrak",
+  "sah": [
+    {
+      "nama": "diajukan tanpa tautan",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "diajukan dengan tautan https",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "https://contoh.id/catatan",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "diterima dengan poin",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "",
+        "status": "diterima",
+        "catatan": "",
+        "poin": 5,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": "uid-fasil-1",
+        "ditinjauPada": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "ditolak dengan catatan",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "",
+        "status": "ditolak",
+        "catatan": "Terlalu singkat.",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": "uid-fasil-1",
+        "ditinjauPada": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "teks tepat 100 karakter",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "tautan": "",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "teks tepat 1500 karakter",
+      "id": "A_pu_1_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "tautan": "",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "teks 99 karakter",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "teks",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "tautan": "",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "teks 1501 karakter",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "teks",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "tautan": "",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "tautan http",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "tautan",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "http://contoh.id/x",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "tautan javascript",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "tautan",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "javascript:alert(1)",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "tautan 501 karakter",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "tautan",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "https://contoh.id/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "status tidak dikenal",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "status",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "",
+        "status": "ditinjau",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "id tidak sama dengan pertemuanId_uid",
+      "id": "A_pu_1_uid-lain",
+      "galat": "id",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "diajukan sudah berpoin",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "poin",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 5,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    },
+    {
+      "nama": "abstrak menyimpan nama",
+      "id": "A_pu_1_uid-peserta-2",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu_1",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null,
+        "nama": "Rani Contoh"
+      }
+    },
+    {
+      "nama": "pertemuanId bentuk salah",
+      "id": "A_pu_uid-peserta-2",
+      "galat": "pertemuanId",
+      "data": {
+        "uid": "uid-peserta-2",
+        "pertemuanId": "A_pu",
+        "teks": "Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. Ringkasan pertemuan dengan kata-kata sendiri. ",
+        "tautan": "",
+        "status": "diajukan",
+        "catatan": "",
+        "poin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "ditinjauOlehUid": null,
+        "ditinjauPada": null
+      }
+    }
+  ]
+}

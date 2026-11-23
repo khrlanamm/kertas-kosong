@@ -9,3 +9,4 @@ setGlobalOptions({ region: "asia-southeast2", maxInstances: 10 });
 export { hapusAkunSaya } from "./akun.js";
 export { batalDaftarProgram, daftarProgram, hapusPendaftarProgram } from "./program.js";
 export { aturPengerjaan, hitungSkor, kumpulkanSubtes, mulaiSubtes, pembahasan } from "./ujian.js";
+export * from "./bimbel/index.js";

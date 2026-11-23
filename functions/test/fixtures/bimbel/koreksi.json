@@ -1,0 +1,156 @@
+{
+  "dokumen": "koreksi",
+  "sah": [
+    {
+      "nama": "koreksi positif",
+      "id": "koreksi-1",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": 5,
+        "alasan": "Salah catat kehadiran.",
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "koreksi negatif",
+      "id": "koreksi-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": -3,
+        "alasan": "Salah catat kehadiran.",
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "batas atas 1000",
+      "id": "koreksi-3",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": 1000,
+        "alasan": "Salah catat kehadiran.",
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "pelaku dikosongkan",
+      "id": "koreksi-4",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": 5,
+        "alasan": "Salah catat kehadiran.",
+        "olehUid": null,
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "delta nol",
+      "id": "koreksi-1",
+      "galat": "delta",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": 0,
+        "alasan": "Salah catat kehadiran.",
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "delta 1001",
+      "id": "koreksi-1",
+      "galat": "delta",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": 1001,
+        "alasan": "Salah catat kehadiran.",
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "delta -1001",
+      "id": "koreksi-1",
+      "galat": "delta",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": -1001,
+        "alasan": "Salah catat kehadiran.",
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "delta desimal",
+      "id": "koreksi-1",
+      "galat": "delta",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": 1.5,
+        "alasan": "Salah catat kehadiran.",
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "alasan 2 karakter",
+      "id": "koreksi-1",
+      "galat": "alasan",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": 5,
+        "alasan": "ab",
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "alasan 201 karakter",
+      "id": "koreksi-1",
+      "galat": "alasan",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": 5,
+        "alasan": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "olehUid hilang",
+      "id": "koreksi-1",
+      "galat": "olehUid",
+      "data": {
+        "uid": "uid-peserta-2",
+        "delta": 5,
+        "alasan": "Salah catat kehadiran.",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ]
+}

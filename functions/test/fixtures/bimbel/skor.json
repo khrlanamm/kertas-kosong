@@ -1,0 +1,193 @@
+{
+  "dokumen": "skor",
+  "sah": [
+    {
+      "nama": "skor biasa",
+      "id": "uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A",
+        "poin": 25,
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 5,
+        "koreksi": 0,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "skor negatif setelah koreksi (tanpa klem)",
+      "id": "uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A",
+        "poin": -5,
+        "hadir": 0,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 0,
+        "koreksi": -5,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "peserta program uji tanpa kelas",
+      "id": "uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": null,
+        "poin": 25,
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 5,
+        "koreksi": 0,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "uji": true
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "poin berupa teks",
+      "id": "uid-peserta-2",
+      "galat": "poin",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A",
+        "poin": "25",
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 5,
+        "koreksi": 0,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "poin desimal",
+      "id": "uid-peserta-2",
+      "galat": "poin",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A",
+        "poin": 2.5,
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 5,
+        "koreksi": 0,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kelas tidak sah",
+      "id": "uid-peserta-2",
+      "galat": "kelas",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A_B",
+        "poin": 25,
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 5,
+        "koreksi": 0,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "peringkat tidak disimpan",
+      "id": "uid-peserta-2",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A",
+        "poin": 25,
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 5,
+        "koreksi": 0,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "peringkat": 1
+      }
+    },
+    {
+      "nama": "id tidak sama dengan uid",
+      "id": "uid-lain",
+      "galat": "id",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A",
+        "poin": 25,
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 5,
+        "koreksi": 0,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "bonus negatif",
+      "id": "uid-peserta-2",
+      "galat": "bonus",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A",
+        "poin": 25,
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": -1,
+        "abstrak": 5,
+        "koreksi": 0,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "diperbarui hilang",
+      "id": "uid-peserta-2",
+      "galat": "diperbarui",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A",
+        "poin": 25,
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 5,
+        "koreksi": 0
+      }
+    }
+  ]
+}

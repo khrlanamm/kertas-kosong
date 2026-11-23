@@ -1,0 +1,662 @@
+[
+  {
+    "url": "https://meet.google.com/abc-defg-hij",
+    "jenis": "meet",
+    "valid": true,
+    "catatan": "Meet biasa"
+  },
+  {
+    "url": "https://meet.google.com/",
+    "jenis": "meet",
+    "valid": true,
+    "catatan": "Meet tanpa kode ruang"
+  },
+  {
+    "url": "https://meet.google.com",
+    "jenis": "meet",
+    "valid": true,
+    "catatan": "Meet tanpa garis miring"
+  },
+  {
+    "url": "https://zoom.us/j/1234567890",
+    "jenis": "meet",
+    "valid": true,
+    "catatan": "zoom.us"
+  },
+  {
+    "url": "https://us02web.zoom.us/j/1234567890?pwd=abc",
+    "jenis": "meet",
+    "valid": true,
+    "catatan": "subdomain zoom.us"
+  },
+  {
+    "url": "https://x.zoom.us/wc/123",
+    "jenis": "meet",
+    "valid": true,
+    "catatan": "subdomain zoom.us jalur wc"
+  },
+  {
+    "url": "https://meet.google.com/abc-defg-hij?authuser=0#x",
+    "jenis": "meet",
+    "valid": true,
+    "catatan": "query dan fragmen"
+  },
+  {
+    "url": "https://meet.google.com/%2e%2e/x",
+    "jenis": "meet",
+    "valid": true,
+    "catatan": "persen di jalur tidak masalah"
+  },
+  {
+    "url": "https://zoom.us/rec/share/abc",
+    "jenis": "meet",
+    "valid": true,
+    "catatan": "host zoom.us sah untuk Meet walau jalur rekaman"
+  },
+  {
+    "url": "https://meet.google.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "jenis": "meet",
+    "valid": true,
+    "catatan": "panjang tepat 500"
+  },
+  {
+    "url": "https://meet.google.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "panjang 501"
+  },
+  {
+    "url": "HTTPS://meet.google.com/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "skema huruf besar"
+  },
+  {
+    "url": "https://MEET.GOOGLE.COM/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "host huruf besar"
+  },
+  {
+    "url": "https://Meet.google.com/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "satu huruf besar pada host"
+  },
+  {
+    "url": "https://meet.google.com:443/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "port 443"
+  },
+  {
+    "url": "https://meet.google.com./abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "titik di akhir host"
+  },
+  {
+    "url": "https://meet.google.com\\evil.com/x",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "backslash"
+  },
+  {
+    "url": "https://meet.google%2ecom/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "%2e di host"
+  },
+  {
+    "url": "https://meet.google.com/abc def",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "spasi"
+  },
+  {
+    "url": "https://meet.google.com/abc\nSet-Cookie: x=1",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "newline"
+  },
+  {
+    "url": "https://meet.google.com/abc\tx",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "tab"
+  },
+  {
+    "url": " https://meet.google.com/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "spasi di depan"
+  },
+  {
+    "url": "https://meet.google.com/abc ",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "spasi di belakang"
+  },
+  {
+    "url": "https://evilzoom.us/j/1",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "evilzoom.us"
+  },
+  {
+    "url": "https://x.zoom.us.evil.com/j/1",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "x.zoom.us.evil.com"
+  },
+  {
+    "url": "https://zoom.us@evil.com/j/1",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "zoom.us@evil.com"
+  },
+  {
+    "url": "https://meet.google.com@evil.com",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "kredensial meet.google.com@evil.com"
+  },
+  {
+    "url": "https://meet.google.com.evil.com/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "meet.google.com.evil.com"
+  },
+  {
+    "url": "https://evil.com/meet.google.com",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "Meet hanya di jalur"
+  },
+  {
+    "url": "http://meet.google.com/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "http"
+  },
+  {
+    "url": "javascript:alert(1)",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "javascript:"
+  },
+  {
+    "url": "data:text/html,<script>alert(1)</script>",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "data:"
+  },
+  {
+    "url": "https://mеet.google.com/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "host Unicode mirip (Cyrillic e)"
+  },
+  {
+    "url": "https://xn--meet-google-com.example/",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "punycode xn--"
+  },
+  {
+    "url": "https://xn--zoom-8ve.us/j/1",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "punycode di label zoom"
+  },
+  {
+    "url": "https://user:pass@meet.google.com/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "user dan sandi"
+  },
+  {
+    "url": "https://notzoom.us/j/1",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "notzoom.us"
+  },
+  {
+    "url": "https://.zoom.us/j/1",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "label kosong sebelum zoom.us"
+  },
+  {
+    "url": "https://drive.google.com/file/d/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "host rekaman bukan Meet"
+  },
+  {
+    "url": "https://127.0.0.1/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "alamat angka"
+  },
+  {
+    "url": "https://[::1]/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "alamat IPv6"
+  },
+  {
+    "url": "//meet.google.com/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "tanpa skema"
+  },
+  {
+    "url": "meet.google.com/abc",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "tanpa skema dan garis miring"
+  },
+  {
+    "url": "https://meet.google.com/abc<script>",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "tanda kurung sudut"
+  },
+  {
+    "url": "https://meet.google.com/ab\u0000c",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "karakter kontrol NUL"
+  },
+  {
+    "url": "https://",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "tanpa host"
+  },
+  {
+    "url": "",
+    "jenis": "meet",
+    "valid": false,
+    "catatan": "kosong"
+  },
+  {
+    "url": "",
+    "jenis": "rekaman",
+    "valid": true,
+    "catatan": "kosong boleh"
+  },
+  {
+    "url": "https://drive.google.com/file/d/abc/view",
+    "jenis": "rekaman",
+    "valid": true,
+    "catatan": "Drive"
+  },
+  {
+    "url": "https://www.youtube.com/watch?v=abc",
+    "jenis": "rekaman",
+    "valid": true,
+    "catatan": "YouTube www"
+  },
+  {
+    "url": "https://youtube.com/watch?v=abc",
+    "jenis": "rekaman",
+    "valid": true,
+    "catatan": "YouTube"
+  },
+  {
+    "url": "https://youtu.be/abc",
+    "jenis": "rekaman",
+    "valid": true,
+    "catatan": "youtu.be"
+  },
+  {
+    "url": "https://zoom.us/rec/share/abc",
+    "jenis": "rekaman",
+    "valid": true,
+    "catatan": "zoom.us/rec/ sah untuk rekaman"
+  },
+  {
+    "url": "https://drive.google.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "jenis": "rekaman",
+    "valid": true,
+    "catatan": "panjang tepat 500"
+  },
+  {
+    "url": "https://drive.google.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "panjang 501"
+  },
+  {
+    "url": "https://meet.google.com/abc-defg-hij",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "host Meet ditolak untuk rekaman"
+  },
+  {
+    "url": "https://zoom.us/j/123",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "zoom.us tanpa /rec/"
+  },
+  {
+    "url": "https://zoom.us/rec",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "/rec tanpa garis miring akhir"
+  },
+  {
+    "url": "https://zoom.us/rec/",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "/rec/ tanpa isi"
+  },
+  {
+    "url": "https://zoom.us/?x=/rec/abc",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "/rec/ hanya di query"
+  },
+  {
+    "url": "https://m.youtube.com/watch?v=abc",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "host tidak ada di daftar"
+  },
+  {
+    "url": "https://docs.google.com/x",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "docs.google.com tidak diizinkan"
+  },
+  {
+    "url": "https://evil.com/youtube.com",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "host di jalur"
+  },
+  {
+    "url": "https://youtube.com.evil.com/x",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "youtube.com.evil.com"
+  },
+  {
+    "url": "https://youtu.be@evil.com/abc",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "youtu.be@evil.com"
+  },
+  {
+    "url": "http://youtu.be/abc",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "http"
+  },
+  {
+    "url": "HTTPS://YOUTU.BE/abc",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "huruf besar"
+  },
+  {
+    "url": "https://YouTube.com/x",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "huruf besar pada host"
+  },
+  {
+    "url": "https://drive.google.com:443/x",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "port"
+  },
+  {
+    "url": "https://drive.google.com./x",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "titik di akhir host"
+  },
+  {
+    "url": "https://zoom.us/rec/share/a b",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "spasi"
+  },
+  {
+    "url": "https://drive.google.com/x\\y",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "backslash"
+  },
+  {
+    "url": "https://xn--drive-google.com/x",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "punycode"
+  },
+  {
+    "url": " ",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "hanya spasi"
+  },
+  {
+    "url": "javascript:alert(1)",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "javascript:"
+  },
+  {
+    "url": "https://example.com/a.pdf",
+    "jenis": "materi",
+    "valid": true,
+    "catatan": "host bebas"
+  },
+  {
+    "url": "https://docs.google.com/document/d/abc",
+    "jenis": "materi",
+    "valid": true,
+    "catatan": "Google Docs"
+  },
+  {
+    "url": "https://sub.example.co.id/path?q=1#x",
+    "jenis": "materi",
+    "valid": true,
+    "catatan": "subdomain dan query"
+  },
+  {
+    "url": "https://example.com/%2e%2e/x",
+    "jenis": "materi",
+    "valid": true,
+    "catatan": "persen di jalur"
+  },
+  {
+    "url": "https://example.com/@user",
+    "jenis": "materi",
+    "valid": true,
+    "catatan": "@ setelah jalur bukan kredensial"
+  },
+  {
+    "url": "https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "jenis": "materi",
+    "valid": true,
+    "catatan": "panjang tepat 500"
+  },
+  {
+    "url": "https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "panjang 501"
+  },
+  {
+    "url": "http://example.com/a",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "http"
+  },
+  {
+    "url": "javascript:alert(1)",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "javascript:"
+  },
+  {
+    "url": "data:text/html;base64,AAAA",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "data:"
+  },
+  {
+    "url": "https://user:pass@example.com/a",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "kredensial"
+  },
+  {
+    "url": "https://example.com@evil.com/a",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "kredensial berbentuk host"
+  },
+  {
+    "url": "https://example.com:8443/x",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "port"
+  },
+  {
+    "url": "https://example.com:443/x",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "port 443"
+  },
+  {
+    "url": "https://EXAMPLE.com/x",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "host huruf besar"
+  },
+  {
+    "url": "https://example.com./x",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "titik di akhir host"
+  },
+  {
+    "url": "https://example%2ecom/x",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "%2e di host"
+  },
+  {
+    "url": "https://localhost/x",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "tanpa titik"
+  },
+  {
+    "url": "https://192.168.0.1/x",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "alamat angka"
+  },
+  {
+    "url": "ftp://example.com/x",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "ftp"
+  },
+  {
+    "url": "https://example.com/a b",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "spasi"
+  },
+  {
+    "url": "https://example.com/a\nb",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "newline"
+  },
+  {
+    "url": "https://example.com\\evil",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "backslash"
+  },
+  {
+    "url": "https://example.com/\"onmouseover=\"x",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "tanda kutip"
+  },
+  {
+    "url": "https://exаmple.com/",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "host Unicode mirip (Cyrillic a)"
+  },
+  {
+    "url": "https://xn--e1afmkfd.xn--p1ai/",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "punycode"
+  },
+  {
+    "url": "",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "kosong"
+  },
+  {
+    "url": "https://us02web.zoom.us/rec/share/abc",
+    "jenis": "rekaman",
+    "valid": true,
+    "catatan": "subdomain regional zoom.us/rec/ sah untuk rekaman"
+  },
+  {
+    "url": "https://us06web.zoom.us/rec/play/abc?pwd=x",
+    "jenis": "rekaman",
+    "valid": true,
+    "catatan": "subdomain zoom.us/rec/play dengan query"
+  },
+  {
+    "url": "https://us02web.zoom.us/j/123",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "subdomain zoom.us tanpa /rec/"
+  },
+  {
+    "url": "https://us02web.zoom.us/rec/",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "subdomain /rec/ tanpa isi"
+  },
+  {
+    "url": "https://evilzoom.us/rec/share/abc",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "evilzoom.us bukan subdomain zoom.us"
+  },
+  {
+    "url": "https://x.zoom.us.evil.com/rec/share/abc",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "zoom.us di tengah host"
+  },
+  {
+    "url": "https://xn--abc.zoom.us/rec/share/abc",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "label punycode di subdomain rekaman"
+  },
+  {
+    "url": "https://zoom.us@evil.com/rec/share/abc",
+    "jenis": "rekaman",
+    "valid": false,
+    "catatan": "kredensial menyamar zoom.us/rec"
+  }
+]
