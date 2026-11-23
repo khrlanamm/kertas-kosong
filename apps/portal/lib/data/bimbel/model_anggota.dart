@@ -310,8 +310,9 @@ class DataPeserta extends DataPendaftar {
     );
   }
 
-  /// Usia pada [sekarang]; null bila `tanggalLahir` bukan tanggal sah. Server menghitung ulang; ini hanya untuk tampilan formulir.
-  int? usia(DateTime sekarang) => Fase.tanggal(tanggalLahir) == null ? null : usiaPada(tanggalLahir, keWib(sekarang));
+  /// Usia pada [sekarang]; null bila `tanggalLahir` bukan tanggal sah. Memakai tanggal UTC seperti server (selalu sama atau
+  /// lebih ketat daripada tanggal WIB; A-66). Server menghitung ulang; ini hanya untuk tampilan formulir.
+  int? usia(DateTime sekarang) => Fase.tanggal(tanggalLahir) == null ? null : usiaPada(tanggalLahir, sekarang.toUtc());
 
   /// Wajib wali bila usia di bawah `Kontrak.batasUsiaDewasa`. Tanggal lahir tidak sah dianggap wajib (sisi aman).
   bool perluWali(DateTime sekarang) => (usia(sekarang) ?? 0) < Kontrak.batasUsiaDewasa;

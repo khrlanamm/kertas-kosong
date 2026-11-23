@@ -131,6 +131,9 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.hitungUlangHalaman, 40);
     assert.equal(B.salinKeTryoutMaks, 100);
     assert.equal(B.usiaDewasa, 18);
+    assert.equal(B.usiaPesertaMin, 12);
+    assert.equal(B.usiaPesertaMaks, 30);
+    assert.equal(B.angkatanMin, 2000);
   });
 
   test("poin bawaan dan rentang", () => {

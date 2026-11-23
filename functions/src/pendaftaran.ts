@@ -69,7 +69,7 @@ export function tanggalLahirValid(v: unknown, sekarang = new Date()): boolean {
   const t = new Date(Date.UTC(y, m - 1, d));
   if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return false;
   const usia = sekarang.getUTCFullYear() - y;
-  return usia >= 12 && usia <= 30;
+  return usia >= BATAS.usiaPesertaMin && usia <= BATAS.usiaPesertaMaks;
 }
 
 /** Usia dalam tahun penuh pada waktu `sekarang`. `tanggalLahir` berformat YYYY-MM-DD. */
@@ -169,7 +169,7 @@ const GALAT_SETUJU = "Semua persetujuan wajib dicentang.";
 const GALAT_WALI_SETUJU = "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.";
 const GALAT_MAPEL_TIDAK_ADA = "Mapel tidak tersedia di program ini.";
 /** Tahun angkatan masuk akal: dari sini sampai tahun `sekarang`. */
-const ANGKATAN_MIN = 2000;
+const ANGKATAN_MIN = BATAS.angkatanMin;
 
 type Rekam = Record<string, unknown>;
 

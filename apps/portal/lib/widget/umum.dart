@@ -141,6 +141,7 @@ class _DialogKetikState extends State<_DialogKetik> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: Text(widget.judul),
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -170,6 +171,7 @@ Future<bool> konfirmasi(BuildContext context, {required String judul, required S
   final hasil = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
+      scrollable: true,
       title: Text(judul),
       content: Text(isi),
       actions: [

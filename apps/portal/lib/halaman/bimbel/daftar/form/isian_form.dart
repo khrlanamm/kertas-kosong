@@ -12,7 +12,7 @@ import '../../../../widget/form_profil.dart' show pilihanKelas;
 // Batas yang hanya ada di server (`tanggalLahirValid` dan `ANGKATAN_MIN` di functions/src/pendaftaran.ts), belum ada di kontrak.dart.
 const int _usiaPesertaMin = 12;
 const int _usiaPesertaMaks = 30;
-const int _angkatanMin = 2000;
+final int _angkatanMin = Kontrak.batasAngkatanMin;
 
 /// Satu pilihan kampus dan jurusan.
 class BarisMinat {

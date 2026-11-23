@@ -247,6 +247,9 @@ abstract final class Kontrak {
   static const int batasSalinKeTryoutMaks = 100;
   static const int batasIsiDataUjiMaks = 300;
   static const int batasUsiaDewasa = 18;
+  static const int batasUsiaPesertaMin = 12;
+  static const int batasUsiaPesertaMaks = 30;
+  static const int batasAngkatanMin = 2000;
   static const int batasNamaMaks = 100;
   static const int batasSekolahMaks = 150;
   static const int batasKelasSekolahMaks = 50;
