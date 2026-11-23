@@ -1,0 +1,136 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_info.dart';
+import 'package:portal/util/bimbel/jadwal_grid.dart' show awalHariWib;
+import 'package:portal/util/waktu.dart';
+import 'package:portal/widget/konten.dart';
+
+import 'bantu_langkah.dart';
+
+Finder _kolom(String label) => find.widgetWithText(TextField, label);
+Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  testWidgets('bimbel: menampilkan isian, nama tampil, dan batas berakhir', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
+    expect(tester.widget<TextField>(_kolom('Judul')).controller!.text, 'Bimbel UTBK Angkatan Contoh');
+    expect(find.textContaining('Deskripsi dan syarat (mendukung Markdown)'), findsOneWidget);
+    expect(find.text('Singkat (Siti A.)'), findsOneWidget);
+    expect(find.text('Lengkap'), findsOneWidget);
+    expect(find.textContaining('Paling cepat 25 April 2027'), findsOneWidget);
+    expect(find.textContaining('Berakhir: 26 April 2027'), findsOneWidget);
+    expect(_kolom('Waktu acara'), findsNothing);
+  });
+
+  testWidgets('program uji ditandai', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programUbah())));
+    expect(find.textContaining('Ini program uji coba'), findsOneWidget);
+  });
+
+  testWidgets('simpan mengirim kunci Info saja untuk bimbel', (tester) async {
+    final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
+    expect(tester.widget<FilledButton>(_simpan).onPressed, isNull);
+    await isi(tester, _kolom('Judul'), '  Bimbel Baru  ');
+    await isi(tester, _kolom('Deskripsi dan syarat (mendukung Markdown)'), '**Syarat** kelas 12');
+    await ketuk(tester, find.text('Lengkap'));
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, hasLength(1));
+    final p = r.panggilan.single.perubahan;
+    expect(p.keys.toSet(), {'judul', 'deskripsi', 'tampilNama', 'berakhir'});
+    expect(p['judul'], 'Bimbel Baru');
+    expect(p['deskripsi'], '**Syarat** kelas 12');
+    expect(p['tampilNama'], 'lengkap');
+    expect(p['berakhir'], programDraf().berakhir!.millisecondsSinceEpoch);
+    expect(find.text('Tersimpan'), findsOneWidget);
+    expect(r.perubahanBerganti, [true, false]);
+  });
+
+  testWidgets('mengubah nama tampil memunculkan catatan hitung ulang peringkat', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
+    expect(find.textContaining('perlu hitung ulang peringkat'), findsNothing);
+    await ketuk(tester, find.text('Lengkap'));
+    expect(find.textContaining('perlu hitung ulang peringkat'), findsOneWidget);
+    await ketuk(tester, find.text('Singkat (Siti A.)'));
+    expect(find.textContaining('perlu hitung ulang peringkat'), findsNothing);
+  });
+
+  testWidgets('judul kosong ditolak tanpa memanggil simpan', (tester) async {
+    final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
+    await isi(tester, _kolom('Judul'), '   ');
+    expect(find.text('Judul wajib diisi.'), findsWidgets);
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, isEmpty);
+  });
+
+  testWidgets('berakhir sebelum batas minimal ditolak; Pakai bawaan memulihkannya', (tester) async {
+    final program = programDraf(timpa: {'berakhir': ts(DateTime.utc(2027, 3, 1))});
+    final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(program)));
+    expect(find.text('• Tanggal berakhir harus minimal 2027-04-25.'), findsOneWidget);
+    await isi(tester, _kolom('Judul'), 'Judul lain');
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, isEmpty);
+    await ketuk(tester, find.text('Pakai bawaan'));
+    expect(find.text('• Tanggal berakhir harus minimal 2027-04-25.'), findsNothing);
+    await ketuk(tester, _simpan);
+    expect(r.panggilan.single.perubahan['berakhir'], program.fase.last.akhir!.add(const Duration(days: 14)).millisecondsSinceEpoch);
+  });
+
+  testWidgets('berakhir kosong memakai bawaan terhitung', (tester) async {
+    final program = programDraf(timpa: {'berakhir': null});
+    expect(program.berakhir, isNull);
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(program)));
+    expect(find.textContaining('Berakhir: 25 April 2027'), findsOneWidget);
+    expect(formatTanggal(awalHariWib('2027-04-25')), '25 April 2027');
+  });
+
+  testWidgets('pratinjau Markdown memakai widget Konten', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
+    expect(find.byType(Konten), findsNothing);
+    await ketuk(tester, find.text('Pratinjau'));
+    expect(find.byType(Konten), findsOneWidget);
+    await ketuk(tester, find.text('Tulis'));
+    expect(find.byType(Konten), findsNothing);
+  });
+
+  testWidgets('seminar: waktu acara dan tempat tampil dan dikirim; tanpa nama tampil dan berakhir', (tester) async {
+    final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programSeminar())));
+    expect(_kolom('Waktu acara'), findsOneWidget);
+    expect(_kolom('Tempat'), findsOneWidget);
+    expect(find.text('Nama di papan peringkat'), findsNothing);
+    expect(find.text('Program berakhir'), findsNothing);
+    await isi(tester, _kolom('Waktu acara'), 'Sabtu, 23 Januari 2027');
+    await isi(tester, _kolom('Tempat'), 'Aula SMAN 1');
+    await ketuk(tester, _simpan);
+    expect(r.panggilan.single.perubahan.keys.toSet(), {'judul', 'deskripsi', 'waktuAcara', 'tempat'});
+    expect(r.panggilan.single.perubahan['waktuAcara'], 'Sabtu, 23 Januari 2027');
+  });
+
+  testWidgets('simpan gagal: tetap belum disimpan', (tester) async {
+    final r = PerekamSimpan()..hasil = 'Data sudah diubah orang lain. Muat ulang.';
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())), perekam: r);
+    await isi(tester, _kolom('Judul'), 'Judul lain');
+    await ketuk(tester, _simpan);
+    expect(find.text('Belum disimpan'), findsOneWidget);
+  });
+
+  testWidgets('hanya-baca: semua isian nonaktif dan tanpa tombol Simpan', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'), bacaSaja: true)));
+    expect(tester.widget<TextField>(_kolom('Judul')).enabled, isFalse);
+    expect(_simpan, findsNothing);
+    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Pakai bawaan')).onPressed, isNull);
+  });
+
+  for (final (lebar, tinggi) in ukuranLayar) {
+    for (final skala in skalaTeks) {
+      testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala (bimbel dan seminar)', (tester) async {
+        await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programUbah())), lebar: lebar, tinggi: tinggi, skala: skala);
+        await isi(tester, _kolom('Judul'), '');
+        expect(tester.takeException(), isNull);
+        await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programSeminar())), lebar: lebar, tinggi: tinggi, skala: skala);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

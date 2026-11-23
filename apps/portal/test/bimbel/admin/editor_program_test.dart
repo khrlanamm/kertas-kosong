@@ -1,0 +1,315 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_jadwal.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_segera.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+
+import 'bantu_langkah.dart';
+
+const _bimbel = ['info', 'struktur', 'pendaftaran', 'pendaftar', 'penempatan', 'jadwal', 'poin', 'pemantauan', 'peringkat', 'lanjutan'];
+const _seminar = ['info', 'pendaftaran', 'pendaftar', 'lanjutan'];
+
+Finder _langkah(String id) => find.byKey(ValueKey('langkah-$id'));
+Finder _kolom(String label) => find.widgetWithText(TextField, label);
+Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
+
+FakeRepoBimbel _repo(ProgramBimbel p) => FakeRepoBimbel()
+  ..isiProgram(p.id, p)
+  ..isiProgramAdmin([p]);
+
+Future<GoRouterHasil> _buka(
+  WidgetTester tester,
+  ProgramBimbel p, {
+  String? tab,
+  FakeFungsiBimbel? fungsi,
+  FakeRepoBimbel? repo,
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1,
+}) async {
+  final r = repo ?? _repo(p);
+  final f = fungsi ?? FakeFungsiBimbel();
+  final router = await pasangAdmin(tester, repo: r, fungsi: f, lokasi: '/admin/program/${p.id}${tab == null ? '' : '?tab=$tab'}', lebar: lebar, tinggi: tinggi, skala: skala);
+  return (router: router, repo: r, fungsi: f);
+}
+
+typedef GoRouterHasil = ({dynamic router, FakeRepoBimbel repo, FakeFungsiBimbel fungsi});
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  testWidgets('memuat: pesan memuat tampil selama program belum datang', (tester) async {
+    final repo = FakeRepoBimbel();
+    await pasangAdmin(tester, repo: repo, lokasi: '/admin/program/$idProgramContoh', tunggu: false);
+    expect(find.text('Memuat program'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('galat: pesan Indonesia dan tombol Coba lagi', (tester) async {
+    final repo = FakeRepoBimbel()..gagal(KunciRepo.program(idProgramContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+    await pasangAdmin(tester, repo: repo, lokasi: '/admin/program/$idProgramContoh');
+    expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+    expect(find.text('Coba lagi'), findsOneWidget);
+  });
+
+  testWidgets('program tidak ada: pesan tidak ditemukan', (tester) async {
+    final repo = FakeRepoBimbel()..isiProgram(idProgramContoh, null);
+    await pasangAdmin(tester, repo: repo, lokasi: '/admin/program/$idProgramContoh');
+    expect(find.text('Program tidak ditemukan.'), findsOneWidget);
+  });
+
+  testWidgets('kerangka: judul, status, jenis, penanda uji, dan semua langkah bimbel', (tester) async {
+    await _buka(tester, programUbah());
+    expect(find.text('Bimbel UTBK Angkatan Contoh'), findsWidgets);
+    expect(find.text('Terbit'), findsOneWidget);
+    expect(find.text('Bimbel'), findsOneWidget);
+    expect(find.text('Uji'), findsOneWidget);
+    for (final id in _bimbel) {
+      expect(_langkah(id), findsOneWidget, reason: id);
+    }
+    expect(find.text('Judul'), findsOneWidget);
+  });
+
+  testWidgets('seminar: hanya empat langkah', (tester) async {
+    await _buka(tester, programSeminar());
+    for (final id in _bimbel) {
+      expect(_langkah(id), _seminar.contains(id) ? findsOneWidget : findsNothing, reason: id);
+    }
+  });
+
+  testWidgets('navigasi langkah lewat chip memperbarui alamat; query tab dihormati; tab asing menjadi Info', (tester) async {
+    final h = await _buka(tester, programUbah());
+    await ketuk(tester, _langkah('poin'));
+    expect(_kolom('Poin hadir'), findsOneWidget);
+    expect(h.router.state.uri.queryParameters['tab'], 'poin');
+    await ketuk(tester, _langkah('struktur'));
+    expect(find.text('Kelas'), findsWidgets);
+    expect(find.byType(LangkahJadwal), findsNothing);
+    await ketuk(tester, _langkah('jadwal'));
+    expect(find.byType(LangkahJadwal), findsOneWidget);
+    await ketuk(tester, _langkah('peringkat'));
+    expect(find.byType(LangkahSegera), findsOneWidget);
+    expect(find.text('Tersedia pada tahap berikutnya'), findsOneWidget);
+
+    await _buka(tester, programUbah(), tab: 'poin');
+    expect(_kolom('Poin hadir'), findsOneWidget);
+    await _buka(tester, programUbah(), tab: 'tidakada');
+    expect(find.text('Deskripsi dan syarat (mendukung Markdown)'), findsOneWidget);
+    expect(_kolom('Poin hadir'), findsNothing);
+    await _buka(tester, programSeminar(), tab: 'struktur');
+    expect(_kolom('Judul'), findsOneWidget);
+  });
+
+  testWidgets('layar lebar memakai rail vertikal untuk berpindah langkah', (tester) async {
+    await _buka(tester, programUbah(), lebar: 1280, tinggi: 800);
+    expect(find.descendant(of: _langkah('poin'), matching: find.byType(Icon)), findsOneWidget);
+    expect(tester.widget(_langkah('poin')), isA<ListTile>());
+    await ketuk(tester, _langkah('poin'));
+    expect(_kolom('Poin hadir'), findsOneWidget);
+  });
+
+  testWidgets('tombol Simpan mengirim hanya kunci langkahnya dengan token diperbaruiMs', (tester) async {
+    final program = programUbah();
+    final h = await _buka(tester, program, tab: 'poin');
+    await isi(tester, _kolom('Poin hadir'), '30');
+    await ketuk(tester, _simpan);
+    final panggilan = h.fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan);
+    expect(panggilan, hasLength(1));
+    expect(panggilan.single.data['programId'], program.id);
+    expect((panggilan.single.data['perubahan'] as Map).keys, ['poin']);
+    expect(panggilan.single.data['diperbaruiMs'], program.tokenKonkurensi);
+    expect(find.text('Perubahan disimpan.'), findsOneWidget);
+    expect(find.text('Tersimpan'), findsOneWidget);
+  });
+
+  testWidgets('konflik token: pesan server, tombol Muat ulang, dan konfirmasi sebelum membuang perubahan', (tester) async {
+    final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableKelolaProgram, const GalatBimbel(kode: 'aborted', pesan: 'Data sudah diubah orang lain. Muat ulang.'), aksi: Kontrak.aksiKelolaProgramSimpan);
+    await _buka(tester, programUbah(), tab: 'poin', fungsi: fungsi);
+    await isi(tester, _kolom('Poin hadir'), '30');
+    await ketuk(tester, _simpan);
+    expect(find.text('Data sudah diubah orang lain. Muat ulang.'), findsWidgets);
+    expect(find.widgetWithText(OutlinedButton, 'Muat ulang'), findsOneWidget);
+    expect(find.text('Belum disimpan'), findsWidgets);
+
+    await ketuk(tester, find.widgetWithText(OutlinedButton, 'Muat ulang'));
+    expect(find.text('Muat ulang program?'), findsOneWidget);
+    await ketuk(tester, find.text('Batal'));
+    expect(tester.widget<TextField>(_kolom('Poin hadir')).controller!.text, '30');
+    await ketuk(tester, find.widgetWithText(OutlinedButton, 'Muat ulang'));
+    await ketuk(tester, find.text('Buang dan muat ulang'));
+    expect(find.widgetWithText(OutlinedButton, 'Muat ulang'), findsNothing);
+    expect(tester.widget<TextField>(_kolom('Poin hadir')).controller!.text, '10');
+    expect(find.text('Belum disimpan'), findsNothing);
+  });
+
+  testWidgets('program diubah orang lain saat dibuka: spanduk Muat ulang; simpanan sendiri tidak memicunya', (tester) async {
+    final program = programUbah();
+    final h = await _buka(tester, program, tab: 'poin');
+    await isi(tester, _kolom('Poin hadir'), '30');
+    await ketuk(tester, _simpan);
+    // Server menerbitkan versi baru hasil simpanan kita: token diadopsi tanpa spanduk.
+    h.repo.isiProgram(program.id, programUbah(timpa: {'diperbarui': ts(DateTime.utc(2027, 1, 2, 4))}));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('baru saja diubah orang lain'), findsNothing);
+    // Simpan lagi memakai token baru.
+    await isi(tester, _kolom('Poin hadir'), '31');
+    await ketuk(tester, _simpan);
+    final panggilan = h.fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan);
+    expect(panggilan.last.data['diperbaruiMs'], DateTime.utc(2027, 1, 2, 4).millisecondsSinceEpoch);
+    // Simpanan kedua: kemunculan berikutnya dianggap hasil simpanan kita; yang sesudahnya berarti orang lain mengubahnya.
+    h.repo.isiProgram(program.id, programUbah(timpa: {'diperbarui': ts(DateTime.utc(2027, 1, 2, 5))}));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('baru saja diubah orang lain'), findsNothing);
+    h.repo.isiProgram(program.id, programUbah(timpa: {'diperbarui': ts(DateTime.utc(2027, 1, 2, 6))}));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('baru saja diubah orang lain'), findsOneWidget);
+  });
+
+  testWidgets('orang lain mengubah program tanpa simpanan kita: spanduk muncul dan Muat ulang menyembunyikannya', (tester) async {
+    final program = programUbah();
+    final h = await _buka(tester, program, tab: 'poin');
+    h.repo.isiProgram(program.id, programUbah(timpa: {'diperbarui': ts(DateTime.utc(2027, 1, 2, 9))}));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('baru saja diubah orang lain'), findsOneWidget);
+    await ketuk(tester, find.widgetWithText(OutlinedButton, 'Muat ulang'));
+    expect(find.textContaining('baru saja diubah orang lain'), findsNothing);
+    await isi(tester, _kolom('Poin hadir'), '30');
+    await ketuk(tester, _simpan);
+    final p = h.fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan).single;
+    expect(p.data['diperbaruiMs'], DateTime.utc(2027, 1, 2, 9).millisecondsSinceEpoch);
+  });
+
+  testWidgets('peringatan server ditampilkan dan bisa ditutup', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaProgram, {'programId': idProgramContoh, 'peringatan': ['Pertemuan 3 jatuh di luar rentang fase baru.']}, aksi: Kontrak.aksiKelolaProgramSimpan);
+    await _buka(tester, programUbah(), tab: 'poin', fungsi: fungsi);
+    await isi(tester, _kolom('Poin hadir'), '30');
+    await ketuk(tester, _simpan);
+    expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsOneWidget);
+    expect(find.textContaining('Pertemuan 3 jatuh di luar rentang fase baru.'), findsOneWidget);
+    await ketuk(tester, find.text('Tutup catatan'));
+    expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsNothing);
+  });
+
+  testWidgets('ganti nama tampil: server meminta hitung ulang, editor memanggil hitungUlangSkor', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaProgram, {'programId': idProgramContoh, 'perluHitungUlang': true}, aksi: Kontrak.aksiKelolaProgramSimpan)
+      ..atur(Kontrak.callableHitungUlangSkor, {'diperiksa': 3, 'diperbaiki': 3});
+    await _buka(tester, programUbah(), fungsi: fungsi);
+    await ketuk(tester, find.text('Lengkap'));
+    await ketuk(tester, _simpan);
+    expect(fungsi.panggilanUntuk(Kontrak.callableHitungUlangSkor), hasLength(1));
+    expect(find.text('Nama di peringkat sudah diperbarui.'), findsOneWidget);
+  });
+
+  testWidgets('hitung ulang gagal: simpanan tetap sah dan pesan galat tampil', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaProgram, {'programId': idProgramContoh, 'perluHitungUlang': true}, aksi: Kontrak.aksiKelolaProgramSimpan)
+      ..aturGalat(Kontrak.callableHitungUlangSkor, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+    await _buka(tester, programUbah(), fungsi: fungsi);
+    await ketuk(tester, find.text('Lengkap'));
+    await ketuk(tester, _simpan);
+    expect(find.textContaining('peringkat belum dihitung ulang'), findsOneWidget);
+    expect(find.text('Tersimpan'), findsOneWidget);
+  });
+
+  testWidgets('selesai: banner, semua isian nonaktif, dan tanpa tombol Simpan', (tester) async {
+    await _buka(tester, programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'));
+    expect(find.textContaining('sudah selesai dan tidak bisa diubah lagi'), findsOneWidget);
+    expect(tester.widget<TextField>(_kolom('Judul')).enabled, isFalse);
+    expect(_simpan, findsNothing);
+    await ketuk(tester, _langkah('poin'));
+    expect(tester.widget<TextField>(_kolom('Poin hadir')).enabled, isFalse);
+    await ketuk(tester, _langkah('struktur'));
+    expect(tester.widget<TextField>(_kolom('Nama mapel 1')).enabled, isFalse);
+    await ketuk(tester, _langkah('pendaftaran'));
+    expect(_simpan, findsNothing);
+  });
+
+  testWidgets('sedang dihapus: banner hanya-baca', (tester) async {
+    await _buka(tester, programUbah(timpa: {'status': 'dihapus'}));
+    expect(find.textContaining('Program sedang dihapus. Isian tidak bisa diubah.'), findsOneWidget);
+    expect(find.text('Sedang dihapus'), findsOneWidget);
+    expect(tester.widget<TextField>(_kolom('Judul')).enabled, isFalse);
+  });
+
+  testWidgets('pindah langkah dengan perubahan: konfirmasi, batal bertahan, buang berpindah', (tester) async {
+    final h = await _buka(tester, programUbah(), tab: 'poin');
+    await isi(tester, _kolom('Poin hadir'), '30');
+    expect(find.text('Belum disimpan'), findsNWidgets(2));
+    await ketuk(tester, _langkah('info'));
+    expect(find.text('Pindah langkah?'), findsOneWidget);
+    expect(find.textContaining('belum disimpan dan akan hilang'), findsOneWidget);
+    await ketuk(tester, find.text('Batal'));
+    expect(tester.widget<TextField>(_kolom('Poin hadir')).controller!.text, '30');
+    expect(h.router.state.uri.queryParameters['tab'], 'poin');
+    await ketuk(tester, _langkah('info'));
+    await ketuk(tester, find.text('Buang dan pindah'));
+    expect(_kolom('Judul'), findsOneWidget);
+    expect(find.text('Belum disimpan'), findsNothing);
+    expect(h.router.state.uri.queryParameters['tab'], 'info');
+  });
+
+  testWidgets('pindah langkah tanpa perubahan langsung tanpa konfirmasi', (tester) async {
+    await _buka(tester, programUbah());
+    await ketuk(tester, _langkah('poin'));
+    expect(find.text('Pindah langkah?'), findsNothing);
+    expect(_kolom('Poin hadir'), findsOneWidget);
+  });
+
+  testWidgets('tombol kembali: langsung bila tersimpan, konfirmasi bila ada perubahan', (tester) async {
+    final h = await _buka(tester, programUbah(), tab: 'poin');
+    await isi(tester, _kolom('Poin hadir'), '30');
+    await ketuk(tester, find.byType(BackButton));
+    expect(find.text('Tinggalkan halaman?'), findsOneWidget);
+    await ketuk(tester, find.text('Batal'));
+    expect(h.router.state.uri.path, '/admin/program/$idProgramContoh');
+    await ketuk(tester, find.byType(BackButton));
+    await ketuk(tester, find.text('Buang dan keluar'));
+    expect(h.router.state.uri.path, '/admin/program');
+
+    final h2 = await _buka(tester, programUbah(), tab: 'poin');
+    await ketuk(tester, find.byType(BackButton));
+    expect(find.text('Tinggalkan halaman?'), findsNothing);
+    expect(h2.router.state.uri.path, '/admin/program');
+  });
+
+  testWidgets('lihat sebagai siswa membuka halaman program', (tester) async {
+    final h = await _buka(tester, programUbah());
+    await ketuk(tester, find.byTooltip('Lihat sebagai siswa'));
+    expect(h.router.state.uri.path, '/program/$idProgramContoh');
+    expect(find.text('Halaman siswa'), findsOneWidget);
+  });
+
+  for (final (lebar, tinggi) in ukuranLayar) {
+    for (final skala in skalaTeks) {
+      testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala (semua langkah)', (tester) async {
+        final peringatan = FakeFungsiBimbel()
+          ..atur(Kontrak.callableKelolaProgram, {'programId': idProgramContoh, 'peringatan': ['Catatan satu.', 'Catatan dua yang agak panjang supaya terbungkus.']}, aksi: Kontrak.aksiKelolaProgramSimpan);
+        await _buka(tester, programUbah(), tab: 'poin', fungsi: peringatan, lebar: lebar, tinggi: tinggi, skala: skala);
+        await isi(tester, _kolom('Poin hadir'), '30');
+        await ketuk(tester, _simpan);
+        await isi(tester, _kolom('Poin hadir'), '31');
+        expect(tester.takeException(), isNull);
+        for (final id in _bimbel) {
+          await ketuk(tester, _langkah(id));
+          if (find.text('Buang dan pindah').evaluate().isNotEmpty) await ketuk(tester, find.text('Buang dan pindah'));
+          expect(tester.takeException(), isNull, reason: id);
+        }
+        await _buka(tester, programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'), lebar: lebar, tinggi: tinggi, skala: skala);
+        expect(tester.takeException(), isNull);
+        await _buka(tester, programSeminar(), lebar: lebar, tinggi: tinggi, skala: skala);
+        for (final id in _seminar) {
+          await ketuk(tester, _langkah(id));
+          expect(tester.takeException(), isNull, reason: id);
+        }
+      });
+    }
+  }
+}

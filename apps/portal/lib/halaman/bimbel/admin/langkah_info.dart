@@ -1,0 +1,240 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_program.dart';
+import '../../../tema.dart';
+import '../../../util/waktu.dart';
+import '../../../widget/umum.dart';
+import 'widget_program.dart';
+
+/// Langkah "Info": judul, deskripsi, nama tampil, tanggal berakhir, dan kolom khusus seminar.
+class LangkahInfo extends ConsumerStatefulWidget {
+  const LangkahInfo({super.key, required this.konteks});
+
+  final KonteksLangkah konteks;
+
+  @override
+  ConsumerState<LangkahInfo> createState() => _LangkahInfoState();
+}
+
+class _LangkahInfoState extends ConsumerState<LangkahInfo> {
+  late final TextEditingController _judul;
+  late final TextEditingController _deskripsi;
+  late final TextEditingController _waktuAcara;
+  late final TextEditingController _tempat;
+  late TampilNama _tampilNama;
+  DateTime? _berakhir;
+  bool _berubah = false;
+  bool _sibuk = false;
+
+  ProgramBimbel get _p => widget.konteks.program;
+  bool get _aktif => !widget.konteks.bacaSaja && !_sibuk;
+
+  @override
+  void initState() {
+    super.initState();
+    _judul = TextEditingController(text: _p.judul);
+    _deskripsi = TextEditingController(text: _p.deskripsi);
+    _waktuAcara = TextEditingController(text: _p.waktuAcara);
+    _tempat = TextEditingController(text: _p.tempat);
+    _tampilNama = _p.tampilNama;
+    _berakhir = _p.berakhir ?? batasBerakhirMinimal(_p.fase, _p.poin.abstrakHari);
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_judul, _deskripsi, _waktuAcara, _tempat]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _tandai() {
+    if (_berubah) {
+      setState(() {});
+      return;
+    }
+    setState(() => _berubah = true);
+    widget.konteks.padaBerubah(true);
+  }
+
+  /// Galat berakhir; null bila sah atau tidak berlaku.
+  String? _galatBerakhir() {
+    final b = _berakhir;
+    final min = batasBerakhirMinimal(_p.fase, _p.poin.abstrakHari);
+    if (!_p.bimbel || b == null || min == null || !b.isBefore(min)) return null;
+    return 'Tanggal berakhir harus minimal ${tanggalBatasBerakhir(_p.fase, _p.poin.abstrakHari)}.';
+  }
+
+  String? _galatJudul() {
+    final j = _judul.text.trim();
+    if (j.isEmpty) return 'Judul wajib diisi.';
+    if (j.length > Kontrak.batasJudulProgramMaks) return 'Judul maksimal ${Kontrak.batasJudulProgramMaks} karakter.';
+    return null;
+  }
+
+  Future<void> _simpan() async {
+    final galat = _galatJudul() ?? _galatBerakhir();
+    if (galat != null) {
+      tampilkanPesan(context, galat, galat: true);
+      return;
+    }
+    setState(() => _sibuk = true);
+    final perubahan = <String, Object?>{
+      'judul': _judul.text.trim(),
+      'deskripsi': _deskripsi.text.trim(),
+      if (_p.bimbel) 'tampilNama': _tampilNama.nilai,
+      if (_p.bimbel && _berakhir != null) 'berakhir': _berakhir!.millisecondsSinceEpoch,
+      if (!_p.bimbel) 'waktuAcara': _waktuAcara.text.trim(),
+      if (!_p.bimbel) 'tempat': _tempat.text.trim(),
+    };
+    final hasil = await widget.konteks.simpan(perubahan);
+    if (!mounted) return;
+    setState(() {
+      _sibuk = false;
+      if (hasil == null) _berubah = false;
+    });
+    if (hasil == null) widget.konteks.padaBerubah(false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bimbel = _p.bimbel;
+    final galatJudul = _berubah ? _galatJudul() : null;
+    final galatBerakhir = _galatBerakhir();
+    final batas = tanggalBatasBerakhir(_p.fase, _p.poin.abstrakHari);
+    return ListView(
+      children: [
+        Lebar(
+          maks: 760,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_p.uji) ...[
+                const SpandukPesan(ikon: Icons.science_outlined, pesan: 'Ini program uji coba. Datanya bisa dihapus bersih dari langkah Lanjutan.', warna: Warna.raguTeks),
+                const SizedBox(height: 12),
+              ],
+              KartuBagian(
+                judul: 'Judul dan deskripsi',
+                anak: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _judul,
+                      enabled: _aktif,
+                      maxLength: Kontrak.batasJudulProgramMaks,
+                      decoration: InputDecoration(labelText: 'Judul', errorText: galatJudul),
+                      onChanged: (_) => _tandai(),
+                    ),
+                    const SizedBox(height: 12),
+                    EditorMarkdown(controller: _deskripsi, label: 'Deskripsi dan syarat', maks: Kontrak.batasDeskripsiMaks, aktif: _aktif, padaUbah: _tandai, minBaris: 5),
+                  ],
+                ),
+              ),
+              if (!bimbel) ...[
+                const SizedBox(height: 16),
+                KartuBagian(
+                  judul: 'Acara',
+                  anak: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: _waktuAcara,
+                        enabled: _aktif,
+                        maxLength: 500,
+                        decoration: const InputDecoration(labelText: 'Waktu acara', hintText: 'Sabtu, 23 Januari 2027, 08.00-12.00 WIB'),
+                        onChanged: (_) => _tandai(),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _tempat,
+                        enabled: _aktif,
+                        maxLength: 500,
+                        decoration: const InputDecoration(labelText: 'Tempat', hintText: 'Aula SMAN 1 Dukun, Gresik'),
+                        onChanged: (_) => _tandai(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (bimbel) ...[
+                const SizedBox(height: 16),
+                KartuBagian(
+                  judul: 'Nama di papan peringkat',
+                  keterangan: 'Menentukan cara nama peserta tampil ke sesama peserta.',
+                  anak: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      RadioGroup<TampilNama>(
+                        groupValue: _tampilNama,
+                        onChanged: (v) {
+                          if (!_aktif || v == null) return;
+                          _tampilNama = v;
+                          _tandai();
+                        },
+                        child: Column(
+                          children: [
+                            for (final t in TampilNama.values) RadioListTile<TampilNama>(value: t, enabled: _aktif, title: Text(t.label), contentPadding: EdgeInsets.zero),
+                          ],
+                        ),
+                      ),
+                      if (_tampilNama != _p.tampilNama)
+                        const SpandukPesan(ikon: Icons.info_outline, pesan: 'Mengubah ini perlu hitung ulang peringkat setelah disimpan.', warna: Warna.raguTeks),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                KartuBagian(
+                  judul: 'Program berakhir',
+                  keterangan: batas == null
+                      ? 'Tanggal berakhir dihitung setelah fase diatur di langkah Struktur.'
+                      : 'Setelah tanggal ini program tidak lagi aktif. Paling cepat ${tanggalIndonesia(batas)} (akhir fase terakhir ditambah masa abstrak, minimal ${Kontrak.batasBerakhirMinHari} hari).',
+                  anak: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          TombolTanggal(
+                            label: 'Berakhir',
+                            nilai: _berakhir == null ? null : teksTanggalWib(keWib(_berakhir!)),
+                            aktif: _aktif,
+                            padaPilih: () async {
+                              final t = await pilihTanggalWib(context, awal: _berakhir == null ? null : teksTanggalWib(keWib(_berakhir!)), bantuan: 'Tanggal program berakhir (WIB)');
+                              if (t == null || !mounted) return;
+                              _berakhir = dariWib(Fase.tanggal(t)!, const TimeOfDay(hour: 23, minute: 59));
+                              _tandai();
+                            },
+                          ),
+                          if (batas != null)
+                            TextButton(
+                              onPressed: _aktif
+                                  ? () {
+                                      _berakhir = batasBerakhirMinimal(_p.fase, _p.poin.abstrakHari);
+                                      _tandai();
+                                    }
+                                  : null,
+                              child: const Text('Pakai bawaan'),
+                            ),
+                        ],
+                      ),
+                      if (galatBerakhir != null) ...[
+                        const SizedBox(height: 8),
+                        DaftarGalat([galatBerakhir]),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),
+              const SizedBox(height: 40),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

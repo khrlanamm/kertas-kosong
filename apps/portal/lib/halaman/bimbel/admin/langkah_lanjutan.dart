@@ -1,0 +1,450 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_program.dart';
+import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../layanan/bimbel/hasil_fungsi.dart' show ButirKesiapan, HasilPratinjauHapus;
+import '../../../tema.dart';
+import '../../../widget/umum.dart';
+import 'widget_program.dart';
+
+/// Aturan layak tombol hapus (kontrak bagian 8.4): program uji, atau selesai/sedang dihapus dengan data peserta sudah dibersihkan.
+bool layakDihapus(ProgramBimbel p) => p.uji || (p.dataDihapus != null && (p.status == StatusProgram.selesai || p.status == StatusProgram.dihapus));
+
+/// Alasan program belum layak dihapus, atau null bila layak.
+String? alasanBelumLayakDihapus(ProgramBimbel p) {
+  if (layakDihapus(p)) return null;
+  if (p.status != StatusProgram.selesai) {
+    return 'Program yang bukan uji coba hanya bisa dihapus setelah selesai dan datanya dibersihkan otomatis oleh sistem.';
+  }
+  return 'Program sudah selesai, tetapi data pesertanya belum dibersihkan otomatis oleh sistem (sekitar ${Kontrak.retensiDataPesertaBulan} bulan setelah berakhir).';
+}
+
+/// Langkah "Lanjutan": terbitkan, selesai, salin, data contoh, turunkan rekaman, dan hapus program.
+class LangkahLanjutan extends ConsumerStatefulWidget {
+  const LangkahLanjutan({super.key, required this.konteks});
+
+  final KonteksLangkah konteks;
+
+  @override
+  ConsumerState<LangkahLanjutan> createState() => _LangkahLanjutanState();
+}
+
+class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
+  bool _sibuk = false;
+
+  ProgramBimbel get _p => widget.konteks.program;
+
+  /// Jalankan [aksi] dengan semua tombol dinonaktifkan selama proses.
+  Future<T?> _jalankan<T>(Future<T?> Function() aksi) async {
+    setState(() => _sibuk = true);
+    try {
+      return await aksi();
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Status
+
+  Future<void> _terbitkan() async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Terbitkan program?',
+      isi: 'Program akan tampil di portal dan pendaftaran mengikuti tanggal buka dan tutup yang sudah diatur. Kamu masih bisa mengembalikannya ke draf selama belum ada pendaftar.',
+      ya: 'Terbitkan',
+    );
+    if (!ya || !mounted) return;
+    final galat = await _jalankan(() => widget.konteks.simpan({'status': Kontrak.statusProgramTerbit}, diam: true));
+    if (!mounted) return;
+    if (galat == null) {
+      tampilkanPesan(context, 'Program diterbitkan.');
+    } else {
+      await _dialogDitolak(galat);
+    }
+  }
+
+  /// Dialog penolakan terbit: pesan server dan, bila bisa diambil, daftar blokir dari `kesiapan`.
+  Future<void> _dialogDitolak(String pesan) async {
+    var blokir = <ButirKesiapan>[];
+    if (pesan != pesanKonflikSimpan) {
+      try {
+        blokir = (await ref.read(fungsiBimbelProvider).kesiapan(_p.id)).blokir;
+      } catch (_) {
+        // Daftar blokir hanya pelengkap; pesan server tetap ditampilkan.
+      }
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        scrollable: true,
+        title: const Text('Program belum bisa diterbitkan'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(pesan),
+            if (blokir.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text('Yang perlu dibereskan dulu:', style: TextStyle(fontWeight: FontWeight.w700)),
+              for (final b in blokir) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• ${b.pesan}')),
+            ],
+          ],
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Mengerti'))],
+      ),
+    );
+  }
+
+  Future<void> _kembaliDraf() async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Kembalikan ke draf?',
+      isi: 'Program tidak lagi tampil di portal dan pendaftaran tidak bisa dilakukan sampai diterbitkan lagi.',
+      ya: 'Kembalikan ke draf',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    final galat = await _jalankan(() => widget.konteks.simpan({'status': Kontrak.statusProgramDraf}, diam: true));
+    if (!mounted) return;
+    tampilkanPesan(context, galat ?? 'Program dikembalikan ke draf.', galat: galat != null);
+  }
+
+  Future<void> _selesai() async {
+    final ya = await konfirmasiKetik(
+      context,
+      judul: 'Tandai program selesai?',
+      isi:
+          'Program yang selesai tidak bisa diubah atau dibuka lagi. Pendaftaran ditutup dan semua isian menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir.',
+      ya: 'Tandai selesai',
+      kata: _p.judul,
+    );
+    if (!ya || !mounted) return;
+    final galat = await _jalankan(() => widget.konteks.simpan({'status': Kontrak.statusProgramSelesai}, konfirmasi: _p.judul, diam: true));
+    if (!mounted) return;
+    tampilkanPesan(context, galat ?? 'Program ditandai selesai.', galat: galat != null);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Aksi lain
+
+  Future<void> _salin() async {
+    final id = await dialogSalinProgram(context, _p);
+    if (id == null || id.isEmpty || !mounted) return;
+    tampilkanPesan(context, 'Program disalin sebagai draf.');
+    context.go('/admin/program/$id');
+  }
+
+  Future<void> _isiDataUji() async {
+    final jumlah = await showDialog<int>(context: context, builder: (_) => const _DialogJumlahUji());
+    if (jumlah == null || !mounted) return;
+    final dibuat = await _jalankan(() => cobaAksi(context, () => ref.read(fungsiBimbelProvider).isiDataUji(_p.id, jumlah: jumlah)));
+    if (dibuat != null && mounted) tampilkanPesan(context, '$dibuat data contoh dibuat.');
+  }
+
+  Future<void> _turunkanRekaman() async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Turunkan semua rekaman?',
+      isi: 'Tautan rekaman di semua pertemuan program ini dikosongkan dari portal. Peserta tidak bisa lagi menontonnya dan tautan tidak bisa dikembalikan otomatis.',
+      ya: 'Turunkan rekaman',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    final n = await _jalankan(() => cobaAksi(context, () => ref.read(fungsiBimbelProvider).turunkanRekaman(_p.id)));
+    if (n != null && mounted) tampilkanPesan(context, n == 0 ? 'Tidak ada rekaman yang perlu diturunkan.' : '$n rekaman diturunkan.');
+  }
+
+  Future<void> _hapus() async {
+    final fungsi = ref.read(fungsiBimbelProvider);
+    final pratinjau = await _jalankan(() => cobaAksi(context, () => fungsi.pratinjauHapus(_p.id)));
+    if (pratinjau == null || !mounted) return;
+    final ujianIds = await showDialog<List<String>>(context: context, builder: (_) => _DialogPratinjauHapus(program: _p, pratinjau: pratinjau));
+    if (ujianIds == null || !mounted) return;
+    final ya = await konfirmasiKetik(
+      context,
+      judul: 'Hapus program "${_p.judul}"?',
+      isi: 'Program dan semua datanya dihapus permanen: pendaftar, anggota, foto, materi, dan absen. Tindakan ini tidak bisa dibatalkan.',
+      ya: 'Hapus program',
+      kata: _p.judul,
+    );
+    if (!ya || !mounted) return;
+    final hasil = await _jalankan(() => cobaAksi(context, () => fungsi.hapusProgram(programId: _p.id, konfirmasi: _p.judul, hapusUjianIds: ujianIds)));
+    if (hasil == null || !mounted) return;
+    tampilkanPesan(context, 'Program dihapus.');
+    context.go('/admin/program');
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Tampilan
+
+  Widget _blok({required String judul, required String keterangan, Widget? tombol, String? alasan}) => Padding(
+    padding: const EdgeInsets.only(bottom: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(judul, style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 4),
+        Text(keterangan),
+        if (alasan != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.info_outline, size: 20, color: Warna.raguTeks),
+              const SizedBox(width: 8),
+              Expanded(child: Text(alasan, style: const TextStyle(color: Warna.raguTeks, fontWeight: FontWeight.w600))),
+            ],
+          ),
+        ],
+        if (tombol != null) ...[const SizedBox(height: 10), Align(alignment: Alignment.centerLeft, child: tombol)],
+      ],
+    ),
+  );
+
+  Widget _kartuStatus() {
+    final p = _p;
+    final bacaSaja = widget.konteks.bacaSaja;
+    final sekarang = ref.read(jamServerProvider).sekarang();
+    final akhir = p.fase.isEmpty ? null : p.fase.last.akhir;
+    final belumLewat = !p.uji && p.bimbel && akhir != null && sekarang.isBefore(akhir);
+    final adaPendaftar = p.bimbel && !p.penghitung.kosong;
+    return KartuBagian(
+      judul: 'Status program',
+      anak: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [const Text('Status sekarang:'), LabelStatusProgram(p.status)]),
+          ),
+          if (p.status == StatusProgram.draf && !bacaSaja)
+            _blok(
+              judul: 'Terbitkan',
+              keterangan: 'Program tampil di portal dan pendaftaran dibuka sesuai jadwalnya. Server memeriksa kesiapan lebih dulu.',
+              tombol: FilledButton.icon(onPressed: _sibuk ? null : _terbitkan, icon: const Icon(Icons.publish), label: const Text('Terbitkan')),
+            ),
+          if (p.status == StatusProgram.terbit && !bacaSaja) ...[
+            _blok(
+              judul: 'Kembalikan ke draf',
+              keterangan: 'Program disembunyikan lagi dari portal.',
+              alasan: adaPendaftar ? 'Sudah ada pendaftar, jadi program tidak bisa dikembalikan ke draf.' : null,
+              tombol: OutlinedButton.icon(onPressed: _sibuk || adaPendaftar ? null : _kembaliDraf, icon: const Icon(Icons.undo), label: const Text('Kembalikan ke draf')),
+            ),
+            _blok(
+              judul: 'Tandai selesai',
+              keterangan: 'Menutup program untuk selamanya: tidak bisa diubah atau dibuka lagi. Anggota tetap bisa melihat peringkat akhir.',
+              alasan: belumLewat ? 'Program belum melewati fase terakhir (${tanggalIndonesia(p.fase.last.selesai)}). Ubah tanggal fase atau tanggal berakhir bila ingin menutup lebih awal.' : null,
+              tombol: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: Warna.salah),
+                onPressed: _sibuk || belumLewat ? null : _selesai,
+                icon: const Icon(Icons.flag_outlined),
+                label: const Text('Tandai selesai'),
+              ),
+            ),
+          ],
+          if (p.status == StatusProgram.selesai) const Text('Program sudah selesai. Statusnya tidak bisa diubah lagi.'),
+          if (p.status == StatusProgram.dihapus) const Text('Program sedang dihapus. Lanjutkan penghapusan di bagian bawah.'),
+        ],
+      ),
+    );
+  }
+
+  Widget _kartuAksi() {
+    final p = _p;
+    final bacaSaja = widget.konteks.bacaSaja;
+    final dihapus = p.status == StatusProgram.dihapus;
+    return KartuBagian(
+      judul: 'Aksi lain',
+      anak: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (p.bimbel && !dihapus)
+            _blok(
+              judul: 'Salin program',
+              keterangan: 'Membuat draf angkatan baru dengan struktur, pengaturan, dan tanggal yang digeser. Orang, materi, tautan, dan absen tidak ikut disalin.',
+              tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _salin, icon: const Icon(Icons.copy_all), label: const Text('Salin program')),
+            ),
+          if (p.uji && !bacaSaja)
+            _blok(
+              judul: 'Isi data contoh',
+              keterangan: 'Menambahkan pendaftar, anggota, dan skor palsu (tanpa akun) supaya layar bisa dicoba. Hanya untuk program uji coba, dan ikut terhapus bersama program.',
+              tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _isiDataUji, icon: const Icon(Icons.science_outlined), label: const Text('Isi data contoh')),
+            ),
+          if (p.bimbel && !dihapus)
+            _blok(
+              judul: 'Turunkan rekaman',
+              keterangan: 'Mengosongkan tautan rekaman semua pertemuan dari portal. Tidak bisa dikembalikan otomatis.',
+              tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _turunkanRekaman, icon: const Icon(Icons.videocam_off_outlined), label: const Text('Turunkan rekaman')),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kartuHapus() {
+    final p = _p;
+    final alasan = alasanBelumLayakDihapus(p);
+    return KartuBagian(
+      judul: 'Hapus program',
+      anak: _blok(
+        judul: p.status == StatusProgram.dihapus ? 'Lanjutkan penghapusan' : 'Hapus program beserta datanya',
+        keterangan: 'Menghapus program, pendaftar, anggota, foto, materi, dan absen secara permanen. Sebelum dihapus kamu akan melihat hitungannya dan harus mengetik judul program.',
+        alasan: alasan,
+        tombol: alasan != null
+            ? null
+            : FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: Warna.salah),
+                onPressed: _sibuk ? null : _hapus,
+                icon: const Icon(Icons.delete_forever_outlined),
+                label: Text(p.status == StatusProgram.dihapus ? 'Lanjutkan penghapusan' : 'Hapus program'),
+              ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    children: [
+      Lebar(
+        maks: 760,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_sibuk) ...[const LinearProgressIndicator(semanticsLabel: 'Sedang memproses'), const SizedBox(height: 12)],
+            _kartuStatus(),
+            const SizedBox(height: 16),
+            _kartuAksi(),
+            const SizedBox(height: 16),
+            _kartuHapus(),
+            const SizedBox(height: 40),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// Dialog jumlah data contoh. Mengembalikan jumlah (1..300) atau null bila dibatalkan.
+class _DialogJumlahUji extends StatefulWidget {
+  const _DialogJumlahUji();
+
+  @override
+  State<_DialogJumlahUji> createState() => _DialogJumlahUjiState();
+}
+
+class _DialogJumlahUjiState extends State<_DialogJumlahUji> {
+  final _jumlah = TextEditingController(text: '30');
+  String? _galat;
+
+  @override
+  void dispose() {
+    _jumlah.dispose();
+    super.dispose();
+  }
+
+  void _lanjut() {
+    final n = int.tryParse(_jumlah.text.trim());
+    if (n == null || n < 1 || n > Kontrak.batasIsiDataUjiMaks) {
+      setState(() => _galat = 'Isi angka 1 sampai ${Kontrak.batasIsiDataUjiMaks}.');
+      return;
+    }
+    Navigator.pop(context, n);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: const Text('Isi data contoh'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Pendaftar palsu akan ditambahkan ke program uji coba ini. Datanya ikut terhapus saat program dihapus.'),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _jumlah,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: 'Jumlah data contoh', errorText: _galat),
+          onSubmitted: (_) => _lanjut(),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+      FilledButton(onPressed: _lanjut, child: const Text('Isi data')),
+    ],
+  );
+}
+
+/// Pratinjau penghapusan: hitungan data, tryout terkait dengan kotak centang, dan bank soal. Mengembalikan id tryout yang
+/// ikut dihapus (boleh kosong) atau null bila dibatalkan.
+class _DialogPratinjauHapus extends StatefulWidget {
+  const _DialogPratinjauHapus({required this.program, required this.pratinjau});
+
+  final ProgramBimbel program;
+  final HasilPratinjauHapus pratinjau;
+
+  @override
+  State<_DialogPratinjauHapus> createState() => _DialogPratinjauHapusState();
+}
+
+class _DialogPratinjauHapusState extends State<_DialogPratinjauHapus> {
+  final Set<String> _dipilih = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final h = widget.pratinjau.hitungan;
+    final tryout = widget.pratinjau.tryout;
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Yang ikut terhapus'),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Program "${widget.program.judul}" akan dihapus bersama:'),
+            const SizedBox(height: 8),
+            Text('• ${h.pendaftar} pendaftar'),
+            Text('• ${h.keanggotaan} keanggotaan'),
+            Text('• ${h.foto} foto'),
+            Text('• ${h.materi} materi'),
+            Text('• ${h.absen} catatan absen'),
+            if (widget.pratinjau.jumlahBankSoal > 0) ...[
+              const SizedBox(height: 12),
+              Text(
+                '${widget.pratinjau.jumlahBankSoal} butir bank soal terkait: yang masih draf atau perlu revisi ikut dihapus, yang sudah diajukan atau disetujui dipertahankan.',
+              ),
+            ],
+            if (tryout.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const Text('Tryout yang terhubung dengan program ini', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              const Text('Centang tryout yang ikut dihapus bersama soal dan hasil pengerjaannya. Yang tidak dicentang hanya dilepas dari program.'),
+              for (final t in tryout)
+                CheckboxListTile(
+                  value: _dipilih.contains(t.ujianId),
+                  onChanged: (v) => setState(() => v == true ? _dipilih.add(t.ujianId) : _dipilih.remove(t.ujianId)),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t.judul.isEmpty ? t.ujianId : t.judul),
+                  subtitle: Text('${t.jumlahSoal} soal'),
+                ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: Warna.salah), onPressed: () => Navigator.pop(context, _dipilih.toList()), child: const Text('Lanjut')),
+      ],
+    );
+  }
+}

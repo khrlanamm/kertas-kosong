@@ -1,0 +1,183 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_pendaftaran.dart';
+
+import 'bantu_langkah.dart';
+
+Finder _kolom(String label) => find.widgetWithText(TextField, label);
+Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
+const _asal = 'https://portal.contoh.id';
+
+Future<PerekamSimpan> _pasang(WidgetTester tester, ProgramBimbel p, {double lebar = 390, double tinggi = 844, double skala = 1, bool bacaSaja = false}) =>
+    pasangLangkah(tester, (r) => LangkahPendaftaran(konteks: r.konteks(p, bacaSaja: bacaSaja), asalTautan: _asal), lebar: lebar, tinggi: tinggi, skala: skala);
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  testWidgets('bimbel: tiga kartu peran dengan isian dari program', (tester) async {
+    await _pasang(tester, programUbah());
+    expect(find.text('Pendaftaran Peserta'), findsOneWidget);
+    expect(find.text('Pendaftaran Tentor'), findsOneWidget);
+    expect(find.text('Pendaftaran Fasilitator'), findsOneWidget);
+    expect(tester.widget<TextField>(_kolom('Kuota peserta (1 sampai 300)')).controller!.text, '200');
+    expect(tester.widget<TextField>(_kolom('Kuota tentor (1 sampai 300)')).controller!.text, '14');
+    expect(find.text('Seleksi manual'), findsOneWidget);
+    expect(find.text('Seleksi tentor dan fasilitator selalu manual oleh panitia.'), findsNWidgets(2));
+    expect(tester.widget<TextField>(_kolom('Pertanyaan peserta 1')).controller!.text, 'Dari mana kamu tahu program ini?');
+  });
+
+  testWidgets('seminar: hanya kartu peserta, tanpa panduan, kuota boleh lebih dari 300', (tester) async {
+    final r = await _pasang(tester, programSeminar());
+    expect(find.text('Pendaftaran Peserta'), findsOneWidget);
+    expect(find.text('Pendaftaran Tentor'), findsNothing);
+    expect(find.textContaining('Panduan peserta'), findsNothing);
+    expect(tester.widget<TextField>(_kolom('Kuota peserta (kosong atau 0 = tanpa batas)')).controller!.text, '1000');
+    await isi(tester, _kolom('Kuota peserta (kosong atau 0 = tanpa batas)'), '1200');
+    await ketuk(tester, _simpan);
+    final p = r.panggilan.single.perubahan;
+    expect(p.keys.toSet(), {'buka', 'tutup', 'kuota', 'seleksi', 'pendaftaran'});
+    expect(p['kuota'], 1200);
+    expect(p['seleksi'], 'otomatis');
+    final pendaftaran = p['pendaftaran'] as Map;
+    expect(pendaftaran['tentor'], programSeminar().aturan(PeranProgram.tentor).keMapStaf());
+  });
+
+  testWidgets('tautan pendaftaran per peran tampil lengkap dan bisa disalin', (tester) async {
+    final disalin = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') disalin.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await _pasang(tester, programUbah());
+    expect(find.text('$_asal/program/prog-uji-2027/daftar/peserta'), findsOneWidget);
+    expect(find.text('$_asal/program/prog-uji-2027/daftar/tentor'), findsOneWidget);
+    expect(find.text('$_asal/program/prog-uji-2027/daftar/fasilitator'), findsOneWidget);
+    await ketuk(tester, find.text('Salin tautan tentor'));
+    expect(disalin, ['$_asal/program/prog-uji-2027/daftar/tentor']);
+    expect(find.text('Tautan disalin.'), findsOneWidget);
+  });
+
+  testWidgets('tanpa asal http(s) (mis. di tes) tautan berupa jalur saja; seminar memakai halaman program', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahPendaftaran(konteks: r.konteks(programDraf())));
+    expect(find.text('/program/prog-uji-2027/daftar/peserta'), findsOneWidget);
+    expect(find.text('Tautan baru bisa dipakai peserta setelah program diterbitkan.'), findsNWidgets(3));
+    await pasangLangkah(tester, (r) => LangkahPendaftaran(konteks: r.konteks(programSeminar())));
+    expect(find.text('/program/seminar-1'), findsOneWidget);
+    expect(jalurTautanDaftar(programSeminar(), PeranProgram.peserta), '/program/seminar-1');
+  });
+
+  testWidgets('simpan mengirim kunci pendaftaran dan panduan saja, dengan seleksi otomatis', (tester) async {
+    final program = programUbah();
+    final r = await _pasang(tester, program);
+    await ketuk(tester, find.text('Otomatis'));
+    await isi(tester, _kolom('Kuota tentor (1 sampai 300)'), '20');
+    await ketuk(tester, _simpan);
+    final p = r.panggilan.single.perubahan;
+    expect(p.keys.toSet(), {'buka', 'tutup', 'kuota', 'seleksi', 'pendaftaran', 'panduan'});
+    expect(p['seleksi'], 'otomatis');
+    expect(p['kuota'], 200);
+    expect(p['buka'], program.aturan(PeranProgram.peserta).buka!.millisecondsSinceEpoch);
+    final pendaftaran = p['pendaftaran'] as Map;
+    expect((pendaftaran['peserta'] as Map).keys.toSet(), {'info', 'pertanyaan'});
+    expect((pendaftaran['tentor'] as Map)['kuota'], 20);
+    expect((pendaftaran['tentor'] as Map).keys.toSet(), {'buka', 'tutup', 'kuota', 'info', 'pertanyaan'});
+    expect((pendaftaran['fasilitator'] as Map)['kuota'], 14);
+    expect(p['panduan'], {'peserta': 'Panduan peserta.', 'tentor': 'Panduan tentor.', 'fasilitator': 'Panduan fasilitator.'});
+    expect(find.text('Tersimpan'), findsOneWidget);
+  });
+
+  testWidgets('kuota di luar 1..300 ditolak; kosong ditolak bila program sudah terbit, boleh saat draf', (tester) async {
+    final r = await _pasang(tester, programUbah());
+    await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '301');
+    expect(find.text('• Kuota harus 1 sampai 300.'), findsOneWidget);
+    await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '0');
+    expect(find.text('• Kuota harus 1 sampai 300.'), findsOneWidget);
+    await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '');
+    expect(find.text('• Kuota wajib diisi, 1 sampai 300.'), findsOneWidget);
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, isEmpty);
+
+    final r2 = await _pasang(tester, programDraf(timpa: {'kuota': 0}));
+    await isi(tester, _kolom('Pertanyaan peserta 1'), 'Pertanyaan baru?');
+    expect(find.textContaining('Kuota wajib diisi'), findsNothing);
+    await ketuk(tester, _simpan);
+    expect(r2.panggilan.single.perubahan['kuota'], 0);
+  });
+
+  testWidgets('tutup harus setelah buka, dan buka-tutup harus terisi sekaligus', (tester) async {
+    final terbalik = programUbah(timpa: {'buka': ts(DateTime.utc(2027, 2, 1)), 'tutup': ts(DateTime.utc(2027, 1, 1))});
+    final r = await _pasang(tester, terbalik);
+    await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '150');
+    expect(find.text('• Tutup harus setelah buka.'), findsOneWidget);
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, isEmpty);
+
+    final r2 = await _pasang(tester, programUbah());
+    await ketuk(tester, find.byTooltip('Kosongkan Tutup').first);
+    expect(find.text('• Isi tanggal buka dan tanggal tutup sekaligus.'), findsOneWidget);
+    await ketuk(tester, find.byTooltip('Kosongkan Buka').first);
+    expect(find.text('• Isi tanggal buka dan tanggal tutup sekaligus.'), findsNothing);
+    await ketuk(tester, _simpan);
+    expect(r2.panggilan.single.perubahan['buka'], isNull);
+    expect(r2.panggilan.single.perubahan['tutup'], isNull);
+  });
+
+  testWidgets('pertanyaan tambahan: tambah, validasi label dan panjang, hapus, dan batas lima', (tester) async {
+    final r = await _pasang(tester, programUbah());
+    await ketuk(tester, find.widgetWithText(OutlinedButton, 'Tambah pertanyaan').first);
+    expect(find.text('Pertanyaan tambahan (2 dari 5)'), findsOneWidget);
+    expect(find.textContaining('Pertanyaan 2: tulis pertanyaannya'), findsOneWidget);
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, isEmpty);
+    await isi(tester, _kolom('Pertanyaan peserta 2'), 'Kelas berapa kamu?');
+    await isi(tester, _kolom('Panjang jawaban maksimal 2'), '5000');
+    expect(find.textContaining('Pertanyaan 2: panjang jawaban 20 sampai 1000 karakter.'), findsOneWidget);
+    await isi(tester, _kolom('Panjang jawaban maksimal 2'), '120');
+    await ketuk(tester, find.text('Wajib dijawab (pertanyaan peserta 2)'));
+    await ketuk(tester, _simpan);
+    final tanya = (((r.panggilan.single.perubahan['pendaftaran'] as Map)['peserta']) as Map)['pertanyaan'] as List;
+    expect(tanya, hasLength(2));
+    expect((tanya[1] as Map)['label'], 'Kelas berapa kamu?');
+    expect((tanya[1] as Map)['maks'], 120);
+    expect((tanya[1] as Map)['wajib'], isTrue);
+    expect((tanya[1] as Map)['id'], matches(RegExp(r'^[a-z0-9]{1,12}$')));
+
+    final lima = programUbah(nama: 'lima pertanyaan tambahan');
+    await _pasang(tester, lima);
+    expect(find.text('Pertanyaan tambahan (5 dari 5)'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Tambah pertanyaan').first).onPressed, isNull);
+    await ketuk(tester, find.byTooltip('Hapus pertanyaan 5 untuk peserta'));
+    expect(find.text('Pertanyaan tambahan (4 dari 5)'), findsOneWidget);
+  });
+
+  testWidgets('simpan gagal: tetap belum disimpan', (tester) async {
+    final r = PerekamSimpan()..hasil = 'Terjadi kesalahan. Coba lagi.';
+    await pasangLangkah(tester, (r) => LangkahPendaftaran(konteks: r.konteks(programUbah()), asalTautan: _asal), perekam: r);
+    await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '100');
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, hasLength(1));
+    expect(find.text('Belum disimpan'), findsOneWidget);
+  });
+
+  testWidgets('hanya-baca: isian nonaktif dan tanpa Simpan, tautan tetap bisa disalin', (tester) async {
+    await _pasang(tester, programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'), bacaSaja: true);
+    expect(tester.widget<TextField>(_kolom('Kuota peserta (1 sampai 300)')).enabled, isFalse);
+    expect(_simpan, findsNothing);
+    expect(find.text('Salin tautan peserta'), findsOneWidget);
+  });
+
+  for (final (lebar, tinggi) in ukuranLayar) {
+    for (final skala in skalaTeks) {
+      testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
+        await _pasang(tester, programUbah(), lebar: lebar, tinggi: tinggi, skala: skala);
+        await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '999');
+        expect(tester.takeException(), isNull);
+        await _pasang(tester, programSeminar(), lebar: lebar, tinggi: tinggi, skala: skala);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

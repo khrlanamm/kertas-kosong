@@ -1,0 +1,155 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import 'bantu_langkah.dart';
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  testWidgets('memuat: indikator dan pesan tampil selama data belum datang', (tester) async {
+    final repo = FakeRepoBimbel();
+    await pasangAdmin(tester, repo: repo, tunggu: false);
+    expect(find.text('Memuat program'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('kosong: pesan dan tombol Program baru', (tester) async {
+    final repo = FakeRepoBimbel()..isiProgramAdmin([]);
+    await pasangAdmin(tester, repo: repo);
+    expect(find.text('Belum ada program'), findsOneWidget);
+    expect(find.text('Program baru'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('galat: pesan Indonesia dan Coba lagi memuat ulang', (tester) async {
+    final repo = FakeRepoBimbel()..gagal(KunciRepo.programAdmin, const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+    await pasangAdmin(tester, repo: repo);
+    expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+    expect(find.text('Coba lagi'), findsOneWidget);
+    // Coba lagi berlangganan ulang; selama sumber masih gagal, galat yang sama tampil lagi tanpa melempar.
+    await ketuk(tester, find.text('Coba lagi'));
+    expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+    repo.isiProgramAdmin([programContoh()]);
+    await tester.pumpAndSettle();
+    expect(find.text('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
+    expect(find.text('Coba lagi'), findsNothing);
+  });
+
+  testWidgets('berisi: kartu menampilkan judul, jenis, status, penanda Uji, dan ringkasan', (tester) async {
+    final lama = programUbah(id: 'prog-lama', timpa: {'judul': 'Program lama', 'dibuat': ts(DateTime.utc(2026, 1, 1)), 'uji': false, 'status': 'draf'});
+    final baru = programUbah(id: 'prog-baru', timpa: {'judul': 'Program baru uji', 'dibuat': ts(DateTime.utc(2027, 1, 1)), 'jumlahPendaftar': 12, 'jumlahTentor': 3, 'jumlahFasilitator': 2});
+    final seminar = programSeminar();
+    final repo = FakeRepoBimbel()..isiProgramAdmin([lama, baru, seminar]);
+    await pasangAdmin(tester, repo: repo);
+    expect(find.text('Program baru uji'), findsOneWidget);
+    expect(find.text('Program lama'), findsOneWidget);
+    expect(find.text('Terbit'), findsWidgets);
+    expect(find.text('Draf'), findsWidgets);
+    expect(find.text('Uji'), findsOneWidget);
+    expect(find.text('Bimbel'), findsWidgets);
+    expect(find.text('Seminar'), findsOneWidget);
+    expect(find.text('2 kelas · 7 mapel · 3 fase'), findsWidgets);
+    expect(find.text('12 pendaftar, 3 tentor, 2 fasilitator'), findsOneWidget);
+    expect(find.textContaining('Fase 1 Maret 2027 sampai 11 April 2027'), findsWidgets);
+    // Urutan terbaru dulu: program baru di atas program lama.
+    expect(tester.getTopLeft(find.text('Program baru uji')).dy, lessThan(tester.getTopLeft(find.text('Program lama')).dy));
+  });
+
+  testWidgets('buka program lewat kartu membawa ke editor', (tester) async {
+    final repo = FakeRepoBimbel()
+      ..isiProgramAdmin([programContoh()])
+      ..isiProgram(idProgramContoh, programContoh());
+    final router = await pasangAdmin(tester, repo: repo);
+    await ketuk(tester, find.text('Bimbel UTBK Angkatan Contoh'));
+    expect(router.state.uri.path, '/admin/program/$idProgramContoh');
+  });
+
+  testWidgets('dialog Program baru: judul wajib, lalu memanggil simpan dan membuka editor', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'programId': 'prog-baru-1'}, aksi: Kontrak.aksiKelolaProgramSimpan);
+    final repo = FakeRepoBimbel()
+      ..isiProgramAdmin([])
+      ..isiProgram('prog-baru-1', programDraf());
+    final router = await pasangAdmin(tester, repo: repo, fungsi: fungsi);
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Program baru'));
+    expect(find.text('Program uji coba (bisa dihapus bersih)'), findsOneWidget);
+
+    // Tanpa judul: galat, tidak memanggil server.
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Buat'));
+    expect(find.textContaining('Judul harus 1 sampai 120 karakter'), findsOneWidget);
+    expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram), isEmpty);
+
+    await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Bimbel Ayo Kuliah 2027');
+    await ketuk(tester, find.text('Program uji coba (bisa dihapus bersih)'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Buat'));
+
+    final panggilan = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan);
+    expect(panggilan, hasLength(1));
+    expect(panggilan.single.data['jenis'], 'bimbel');
+    expect(panggilan.single.data['perubahan'], {'judul': 'Bimbel Ayo Kuliah 2027', 'uji': true});
+    expect(panggilan.single.data.containsKey('programId'), isFalse);
+    expect(router.state.uri.path, '/admin/program/prog-baru-1');
+  });
+
+  testWidgets('dialog Program baru: seminar dikirim sebagai jenis seminar', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'programId': 'sem-1'}, aksi: Kontrak.aksiKelolaProgramSimpan);
+    final repo = FakeRepoBimbel()
+      ..isiProgramAdmin([])
+      ..isiProgram('sem-1', programSeminar());
+    await pasangAdmin(tester, repo: repo, fungsi: fungsi);
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Program baru'));
+    await ketuk(tester, find.text('Seminar'));
+    await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Seminar Ayo Kuliah 2027');
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Buat'));
+    final p = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram).single;
+    expect(p.data['jenis'], 'seminar');
+    expect((p.data['perubahan'] as Map)['uji'], false);
+  });
+
+  testWidgets('dialog Program baru: galat server ditampilkan dan dialog tetap terbuka', (tester) async {
+    final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableKelolaProgram, const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+    final repo = FakeRepoBimbel()..isiProgramAdmin([]);
+    await pasangAdmin(tester, repo: repo, fungsi: fungsi);
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Program baru'));
+    await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Judul sah');
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Buat'));
+    expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Buat'), findsOneWidget);
+  });
+
+  testWidgets('menu Salin: dialog menawarkan tanggal bergeser dan memanggil salin', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'programId': 'salinan-1'}, aksi: Kontrak.aksiKelolaProgramSalin);
+    final repo = FakeRepoBimbel()
+      ..isiProgramAdmin([programContoh()])
+      ..isiProgram('salinan-1', programDraf());
+    final router = await pasangAdmin(tester, repo: repo, fungsi: fungsi);
+    await ketuk(tester, find.byTooltip('Menu program Bimbel UTBK Angkatan Contoh'));
+    await ketuk(tester, find.text('Salin'));
+    expect(find.text('Salin program'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Judul program baru'), findsOneWidget);
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Salin'));
+    final p = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSalin).single;
+    expect(p.data['sumberId'], idProgramContoh);
+    expect(p.data['judul'], 'Bimbel UTBK Angkatan Contoh (salinan)');
+    expect(p.data['mulaiFase1Baru'], '2028-02-28');
+    expect(router.state.uri.path, '/admin/program/salinan-1');
+  });
+
+  for (final (lebar, tinggi) in ukuranLayar) {
+    for (final skala in skalaTeks) {
+      testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
+        final repo = FakeRepoBimbel()..isiProgramAdmin([programContoh(), programSeminar(), programDraf()]);
+        await pasangAdmin(tester, repo: repo, lebar: lebar, tinggi: tinggi, skala: skala);
+        expect(tester.takeException(), isNull);
+        await ketuk(tester, find.widgetWithText(FloatingActionButton, 'Program baru'));
+        expect(find.text('Program uji coba (bisa dihapus bersih)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

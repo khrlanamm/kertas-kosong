@@ -1,0 +1,326 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_lanjutan.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fixture_bimbel.dart' show idProgramContoh;
+import 'bantu_langkah.dart';
+
+Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.bySubtype<ButtonStyleButton>());
+bool _aktif(WidgetTester tester, String teks) => tester.widget<ButtonStyleButton>(_tombol(teks)).onPressed != null;
+final _akhirProgram = DateTime.utc(2027, 6, 1);
+final _sebelumAkhir = DateTime.utc(2027, 3, 20);
+
+Future<PerekamSimpan> _pasang(
+  WidgetTester tester,
+  ProgramBimbel p, {
+  FakeFungsiBimbel? fungsi,
+  PerekamSimpan? perekam,
+  bool bacaSaja = false,
+  DateTime? sekarang,
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1,
+}) => pasangLangkah(
+  tester,
+  (r) => LangkahLanjutan(konteks: r.konteks(p, bacaSaja: bacaSaja)),
+  fungsi: fungsi,
+  perekam: perekam,
+  sekarang: sekarang ?? _akhirProgram,
+  lebar: lebar,
+  tinggi: tinggi,
+  skala: skala,
+);
+
+ProgramBimbel get _terbitAsli => programUbah(timpa: {'uji': false, 'status': 'terbit'});
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  group('aturan layak hapus', () {
+    test('uji selalu layak; selain itu perlu selesai atau dihapus dengan data dibersihkan', () {
+      expect(layakDihapus(programUbah()), isTrue);
+      expect(layakDihapus(_terbitAsli), isFalse);
+      expect(layakDihapus(programUbah(timpa: {'uji': false, 'status': 'selesai'})), isFalse);
+      expect(layakDihapus(programUbah(timpa: {'uji': false, 'status': 'selesai', 'dataDihapus': ts(DateTime.utc(2029, 1, 1))})), isTrue);
+      expect(layakDihapus(programUbah(timpa: {'uji': false, 'status': 'terbit', 'dataDihapus': ts(DateTime.utc(2029, 1, 1))})), isFalse);
+      expect(alasanBelumLayakDihapus(_terbitAsli), contains('setelah selesai'));
+      expect(alasanBelumLayakDihapus(programUbah(timpa: {'uji': false, 'status': 'selesai'})), contains('belum dibersihkan'));
+      expect(alasanBelumLayakDihapus(programUbah()), isNull);
+    });
+  });
+
+  testWidgets('draf: Terbitkan meminta konfirmasi lalu mengirim status terbit', (tester) async {
+    final r = await _pasang(tester, programDraf());
+    expect(find.text('Status sekarang:'), findsOneWidget);
+    expect(_tombol('Kembalikan ke draf'), findsNothing);
+    await ketuk(tester, _tombol('Terbitkan'));
+    expect(find.text('Terbitkan program?'), findsOneWidget);
+    await ketuk(tester, find.text('Batal'));
+    expect(r.panggilan, isEmpty);
+    await ketuk(tester, _tombol('Terbitkan'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Terbitkan').last);
+    expect(r.panggilan.single.perubahan, {'status': 'terbit'});
+    expect(r.panggilan.single.diam, isTrue);
+    expect(find.text('Program diterbitkan.'), findsOneWidget);
+  });
+
+  testWidgets('terbit ditolak: dialog menampilkan pesan server dan blokir dari kesiapan', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaProgram, {
+        'tahap': 'terbit',
+        'blokir': [
+          {'kode': 'pertemuan', 'pesan': 'Pertemuan belum dibuat.', 'langkah': 'struktur'},
+        ],
+        'peringatan': [],
+      }, aksi: Kontrak.aksiKelolaProgramKesiapan);
+    final r = PerekamSimpan()..hasil = 'Program belum siap diterbitkan.';
+    await _pasang(tester, programDraf(), fungsi: fungsi, perekam: r);
+    await ketuk(tester, _tombol('Terbitkan'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Terbitkan').last);
+    expect(find.text('Program belum bisa diterbitkan'), findsOneWidget);
+    expect(find.text('Program belum siap diterbitkan.'), findsOneWidget);
+    expect(find.text('• Pertemuan belum dibuat.'), findsOneWidget);
+    await ketuk(tester, find.text('Mengerti'));
+    expect(find.text('Program belum bisa diterbitkan'), findsNothing);
+  });
+
+  testWidgets('terbit ditolak karena konflik: tidak memanggil kesiapan', (tester) async {
+    final fungsi = FakeFungsiBimbel();
+    final r = PerekamSimpan()..hasil = 'Data sudah diubah orang lain. Muat ulang.';
+    await _pasang(tester, programDraf(), fungsi: fungsi, perekam: r);
+    await ketuk(tester, _tombol('Terbitkan'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Terbitkan').last);
+    expect(find.text('Data sudah diubah orang lain. Muat ulang.'), findsOneWidget);
+    expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramKesiapan), isEmpty);
+  });
+
+  testWidgets('terbit dengan pendaftar: tidak bisa kembali ke draf dan alasannya tampil', (tester) async {
+    await _pasang(tester, programUbah(timpa: {'jumlahPendaftar': 4}));
+    expect(find.text('Sudah ada pendaftar, jadi program tidak bisa dikembalikan ke draf.'), findsOneWidget);
+    expect(_aktif(tester, 'Kembalikan ke draf'), isFalse);
+  });
+
+  testWidgets('terbit tanpa pendaftar: kembali ke draf setelah konfirmasi', (tester) async {
+    final r = await _pasang(tester, programUbah());
+    expect(_aktif(tester, 'Kembalikan ke draf'), isTrue);
+    await ketuk(tester, _tombol('Kembalikan ke draf'));
+    expect(find.text('Kembalikan ke draf?'), findsOneWidget);
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Kembalikan ke draf'));
+    expect(r.panggilan.single.perubahan, {'status': 'draf'});
+    expect(find.text('Program dikembalikan ke draf.'), findsOneWidget);
+  });
+
+  testWidgets('tandai selesai: ditolak sebelum fase terakhir selesai (bukan uji) dengan alasan', (tester) async {
+    await _pasang(tester, _terbitAsli, sekarang: _sebelumAkhir);
+    expect(_aktif(tester, 'Tandai selesai'), isFalse);
+    expect(find.textContaining('Program belum melewati fase terakhir (11 April 2027)'), findsOneWidget);
+  });
+
+  testWidgets('tandai selesai: harus mengetik judul, lalu mengirim status dan konfirmasi', (tester) async {
+    final r = await _pasang(tester, _terbitAsli);
+    expect(_aktif(tester, 'Tandai selesai'), isTrue);
+    await ketuk(tester, _tombol('Tandai selesai'));
+    expect(find.text('Tandai program selesai?'), findsOneWidget);
+    final ya = find.widgetWithText(FilledButton, 'Tandai selesai').last;
+    expect(tester.widget<FilledButton>(ya).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).last, 'judul salah');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(ya).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).last, 'Bimbel UTBK Angkatan Contoh');
+    await tester.pumpAndSettle();
+    await tester.tap(ya);
+    await tester.pumpAndSettle();
+    expect(r.panggilan.single.perubahan, {'status': 'selesai'});
+    expect(r.panggilan.single.konfirmasi, 'Bimbel UTBK Angkatan Contoh');
+    expect(find.text('Program ditandai selesai.'), findsOneWidget);
+  });
+
+  testWidgets('program uji boleh ditandai selesai kapan saja', (tester) async {
+    await _pasang(tester, programUbah(), sekarang: _sebelumAkhir);
+    expect(_aktif(tester, 'Tandai selesai'), isTrue);
+  });
+
+  testWidgets('selesai: tanpa tombol status; salin tetap ada; hapus belum layak dengan alasan', (tester) async {
+    final selesai = programUbah(timpa: {'uji': false, 'status': 'selesai'});
+    await _pasang(tester, selesai, bacaSaja: true);
+    expect(find.text('Program sudah selesai. Statusnya tidak bisa diubah lagi.'), findsOneWidget);
+    expect(_tombol('Terbitkan'), findsNothing);
+    expect(_tombol('Tandai selesai'), findsNothing);
+    expect(_tombol('Salin program'), findsOneWidget);
+    expect(_tombol('Hapus program'), findsNothing);
+    expect(find.textContaining('data pesertanya belum dibersihkan'), findsOneWidget);
+  });
+
+  testWidgets('salin program: dialog lalu membuka program hasil salinan', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'programId': 'salinan-9'}, aksi: Kontrak.aksiKelolaProgramSalin);
+    await _pasang(tester, programUbah(), fungsi: fungsi);
+    await ketuk(tester, _tombol('Salin program'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Salin'));
+    final p = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSalin).single;
+    expect(p.data['sumberId'], idProgramContoh);
+    expect(find.text('Editor palsu salinan-9'), findsOneWidget);
+  });
+
+  testWidgets('isi data contoh: hanya program uji; mengirim jumlah dan melaporkan hasil', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'dibuat': 25}, aksi: Kontrak.aksiKelolaProgramIsiDataUji);
+    await _pasang(tester, programUbah(), fungsi: fungsi);
+    await ketuk(tester, _tombol('Isi data contoh'));
+    await tester.enterText(find.widgetWithText(TextField, 'Jumlah data contoh'), '500');
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Isi data'));
+    expect(find.text('Isi angka 1 sampai 300.'), findsOneWidget);
+    expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramIsiDataUji), isEmpty);
+    await tester.enterText(find.widgetWithText(TextField, 'Jumlah data contoh'), '25');
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Isi data'));
+    expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramIsiDataUji).single.data['jumlah'], 25);
+    expect(find.text('25 data contoh dibuat.'), findsOneWidget);
+
+    await _pasang(tester, _terbitAsli);
+    expect(_tombol('Isi data contoh'), findsNothing);
+  });
+
+  testWidgets('turunkan rekaman: konfirmasi menyebut akibat, lalu melaporkan jumlah', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'diturunkan': 5}, aksi: Kontrak.aksiKelolaProgramTurunkanRekaman);
+    await _pasang(tester, programUbah(), fungsi: fungsi);
+    await ketuk(tester, _tombol('Turunkan rekaman'));
+    expect(find.textContaining('tidak bisa lagi menontonnya'), findsOneWidget);
+    await ketuk(tester, find.text('Batal'));
+    expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramTurunkanRekaman), isEmpty);
+    await ketuk(tester, _tombol('Turunkan rekaman'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Turunkan rekaman').last);
+    final p = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramTurunkanRekaman).single;
+    expect(p.data['programId'], idProgramContoh);
+    expect(p.data.containsKey('pertemuanId'), isFalse);
+    expect(find.text('5 rekaman diturunkan.'), findsOneWidget);
+  });
+
+  testWidgets('galat server pada aksi ditampilkan sebagai pesan Indonesia', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..aturGalat(Kontrak.callableKelolaProgram, const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'), aksi: Kontrak.aksiKelolaProgramTurunkanRekaman);
+    await _pasang(tester, programUbah(), fungsi: fungsi);
+    await ketuk(tester, _tombol('Turunkan rekaman'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Turunkan rekaman').last);
+    expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+  });
+
+  testWidgets('selama proses semua tombol dinonaktifkan dan ada indikator', (tester) async {
+    final fungsi = FakeFungsiBimbel();
+    final tahan = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramTurunkanRekaman);
+    await _pasang(tester, programUbah(), fungsi: fungsi);
+    await ketuk(tester, _tombol('Turunkan rekaman'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Turunkan rekaman').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(_aktif(tester, 'Salin program'), isFalse);
+    expect(_aktif(tester, 'Isi data contoh'), isFalse);
+    expect(_aktif(tester, 'Hapus program'), isFalse);
+    tahan.complete({'diturunkan': 0});
+    await tester.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('Tidak ada rekaman yang perlu diturunkan.'), findsOneWidget);
+    expect(_aktif(tester, 'Salin program'), isTrue);
+  });
+
+  testWidgets('hapus: program asli belum layak menampilkan alasan tanpa tombol', (tester) async {
+    await _pasang(tester, _terbitAsli);
+    expect(_tombol('Hapus program'), findsNothing);
+    expect(find.textContaining('hanya bisa dihapus setelah selesai'), findsOneWidget);
+  });
+
+  testWidgets('hapus program uji: pratinjau, pilih tryout, ketik judul, lalu hapus dan kembali ke daftar', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaProgram, {
+        'hitungan': {'pendaftar': 40, 'keanggotaan': 38, 'foto': 40, 'materi': 6, 'absen': 120},
+        'tryout': [
+          {'ujianId': 'ujian-1', 'judul': 'Tryout Satu', 'jumlahSoal': 160},
+          {'ujianId': 'ujian-2', 'judul': 'Tryout Dua', 'jumlahSoal': 80},
+        ],
+        'jumlahBankSoal': 3,
+      }, aksi: Kontrak.aksiKelolaProgramPratinjauHapus)
+      ..atur(Kontrak.callableHapusProgram, {'dihapus': true, 'dilepas': ['ujian-2'], 'anggota': []});
+    await _pasang(tester, programUbah(), fungsi: fungsi);
+    await ketuk(tester, _tombol('Hapus program'));
+    expect(find.text('Yang ikut terhapus'), findsOneWidget);
+    expect(find.text('• 40 pendaftar'), findsOneWidget);
+    expect(find.text('• 120 catatan absen'), findsOneWidget);
+    expect(find.textContaining('3 butir bank soal terkait'), findsOneWidget);
+    expect(find.text('Tryout Satu'), findsOneWidget);
+    await ketuk(tester, find.text('Tryout Satu'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Lanjut'));
+    expect(find.textContaining('Hapus program "Bimbel UTBK Angkatan Contoh"?'), findsOneWidget);
+    expect(fungsi.panggilanUntuk(Kontrak.callableHapusProgram), isEmpty);
+    await tester.enterText(find.byType(TextField).last, 'Bimbel UTBK Angkatan Contoh');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus program').last);
+    await tester.pumpAndSettle();
+    final p = fungsi.panggilanUntuk(Kontrak.callableHapusProgram).single;
+    expect(p.data['programId'], idProgramContoh);
+    expect(p.data['konfirmasi'], 'Bimbel UTBK Angkatan Contoh');
+    expect(p.data['hapusUjianIds'], ['ujian-1']);
+    expect(find.text('Daftar program palsu'), findsOneWidget);
+  });
+
+  testWidgets('hapus: batal di pratinjau tidak memanggil hapus; galat hapus ditampilkan', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaProgram, {'hitungan': {}, 'tryout': [], 'jumlahBankSoal': 0}, aksi: Kontrak.aksiKelolaProgramPratinjauHapus)
+      ..aturGalat(Kontrak.callableHapusProgram, const GalatBimbel(kode: 'failed-precondition', pesan: 'Tindakan ini belum bisa dilakukan saat ini.'));
+    await _pasang(tester, programUbah(), fungsi: fungsi);
+    await ketuk(tester, _tombol('Hapus program'));
+    await ketuk(tester, find.text('Batal'));
+    expect(fungsi.panggilanUntuk(Kontrak.callableHapusProgram), isEmpty);
+    await ketuk(tester, _tombol('Hapus program'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Lanjut'));
+    await tester.enterText(find.byType(TextField).last, 'Bimbel UTBK Angkatan Contoh');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus program').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Tindakan ini belum bisa dilakukan saat ini.'), findsOneWidget);
+    expect(find.text('Daftar program palsu'), findsNothing);
+  });
+
+  testWidgets('selesai dengan data dibersihkan layak dihapus; program sedang dihapus bisa dilanjutkan', (tester) async {
+    await _pasang(tester, programUbah(timpa: {'uji': false, 'status': 'selesai', 'dataDihapus': ts(DateTime.utc(2029, 1, 1))}), bacaSaja: true);
+    expect(_tombol('Hapus program'), findsOneWidget);
+    await _pasang(tester, programUbah(timpa: {'status': 'dihapus'}), bacaSaja: true);
+    expect(find.text('Program sedang dihapus. Lanjutkan penghapusan di bagian bawah.'), findsOneWidget);
+    expect(_tombol('Lanjutkan penghapusan'), findsOneWidget);
+    expect(_tombol('Salin program'), findsNothing);
+  });
+
+  testWidgets('seminar: tanpa salin dan turunkan rekaman; boleh kembali ke draf walau ada pendaftar', (tester) async {
+    await _pasang(tester, programSeminar());
+    expect(_tombol('Salin program'), findsNothing);
+    expect(_tombol('Turunkan rekaman'), findsNothing);
+    expect(_aktif(tester, 'Kembalikan ke draf'), isTrue);
+    expect(_tombol('Tandai selesai'), findsOneWidget);
+    expect(_aktif(tester, 'Tandai selesai'), isTrue);
+  });
+
+  for (final (lebar, tinggi) in ukuranLayar) {
+    for (final skala in skalaTeks) {
+      testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
+        final fungsi = FakeFungsiBimbel()
+          ..atur(Kontrak.callableKelolaProgram, {
+            'hitungan': {'pendaftar': 40},
+            'tryout': [
+              {'ujianId': 'ujian-1', 'judul': 'Tryout dengan judul yang cukup panjang untuk diuji pada layar sempit', 'jumlahSoal': 160},
+            ],
+            'jumlahBankSoal': 3,
+          }, aksi: Kontrak.aksiKelolaProgramPratinjauHapus);
+        await _pasang(tester, programUbah(), fungsi: fungsi, lebar: lebar, tinggi: tinggi, skala: skala);
+        expect(tester.takeException(), isNull);
+        await ketuk(tester, _tombol('Hapus program'));
+        expect(find.text('Yang ikut terhapus'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await ketuk(tester, find.text('Batal'));
+        await _pasang(tester, _terbitAsli, lebar: lebar, tinggi: tinggi, skala: skala);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+}
