@@ -1,6 +1,187 @@
-import { type CallableRequest } from "firebase-functions/v2/https";
-import { belumDiimplementasikan } from "../kirim.js";
+import { FieldValue, Timestamp, getFirestore, type DocumentData, type DocumentReference, type Firestore, type Transaction } from "firebase-admin/firestore";
+import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
+import { bebasDuplikat, bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
+import { KOLEKSI, periksaMasukan, type KeluaranProgramSimpan, type MasukanProgramSimpan } from "../skema.js";
+import { perubahanStruktur, rencanaPertemuan } from "../struktur.js";
+import { hitungKesiapanProgram } from "./kumpulKesiapan.js";
+import { peringatanJadwalLuarFase, periksaProgram, petakanWaktuProgram, type DokumenProgram } from "./periksaProgram.js";
+import { batasiPeringatanTeks, pertemuanKosong, strukturProgram } from "./sinkron.js";
+import { muatProgram, ms, refProgram, wajibBisaDiubah } from "./umum.js";
 
-export async function simpan(_req: CallableRequest): Promise<unknown> {
-  return belumDiimplementasikan();
+/**
+ * `kelolaProgram.simpan` (kontrak 8.3, 5, A-04, A-10, A-11, A-29, A-58, A-64, admin): buat program (tanpa `programId`) atau
+ * ubah. Aturan lintas-kolom ada di `periksaProgram` (murni); di sini: pemeriksaan masukan, token konkurensi
+ * `diperbaruiMs`, penjagaan struktur yang sudah berdata, gerbang kesiapan saat terbit, dan penulisan lewat `tx.update`
+ * eksplisit (kolom lain, termasuk penghitung, tidak tertimpa).
+ */
+
+const PESAN_BASI = "Data sudah diubah orang lain. Muat ulang.";
+const PESAN_SINKRON =
+  "Struktur berubah setelah pertemuan dibuat. Jalankan buat atau sinkron pertemuan agar slot dan pertemuan mengikuti struktur baru.";
+const KUNCI_STRUKTUR = ["kelas", "mapel", "fase"] as const;
+const KELOMPOK_BACA = 10;
+
+/** Waktu masukan (milidetik) ke Timestamp; nilai lain (null, teks) dibiarkan. */
+const keStempel = (v: unknown): unknown => (typeof v === "number" ? Timestamp.fromMillis(v) : v);
+
+const adalahObjek = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * Daftar bebas duplikat pada kunci identitasnya (kelas, id mapel, nomor fase, id pertanyaan) dan diperiksa SEBELUM
+ * validasi bentuk, supaya pesannya persis kontrak ("Daftar memuat duplikat."). Daftar yang bentuknya salah dibiarkan
+ * untuk `periksaMasukan`.
+ */
+function periksaDuplikat(data: unknown): void {
+  if (!adalahObjek(data) || !adalahObjek(data.perubahan)) return;
+  const p = data.perubahan;
+  const teks = (daftar: unknown) => {
+    if (Array.isArray(daftar) && daftar.every((x) => typeof x === "string")) bebasDuplikat(daftar);
+  };
+  const objek = (daftar: unknown, kunci: string) => {
+    if (Array.isArray(daftar) && daftar.every((x) => adalahObjek(x) && (typeof x[kunci] === "string" || typeof x[kunci] === "number"))) {
+      bebasDuplikat(daftar, kunci);
+    }
+  };
+  teks(p.kelas);
+  objek(p.mapel, "id");
+  objek(p.fase, "no");
+  if (adalahObjek(p.pendaftaran)) {
+    for (const peran of ["peserta", "tentor", "fasilitator"]) {
+      const konfigurasi = p.pendaftaran[peran];
+      if (adalahObjek(konfigurasi)) objek(konfigurasi.pertanyaan, "id");
+    }
+  }
+}
+
+/**
+ * Pertemuan satu id "kosong" menurut kontrak 4.6, dibaca di dalam transaksi: isinya kosong (atau dokumennya tidak ada) DAN
+ * tidak ada `meet/{id}` serta dokumen `materi`, `absen`, `abstrak` dengan `pertemuanId` itu (query `limit(1)`).
+ */
+async function kosongSatu(tx: Transaction, program: DocumentReference, id: string): Promise<boolean> {
+  const terkait = (koleksi: string) => tx.get(program.collection(koleksi).where("pertemuanId", "==", id).limit(1));
+  const [dok, meet, materi, absen, abstrak] = await Promise.all([
+    tx.get(program.collection(KOLEKSI.pertemuan).doc(id)),
+    tx.get(program.collection(KOLEKSI.meet).doc(id)),
+    terkait(KOLEKSI.materi),
+    terkait(KOLEKSI.absen),
+    terkait(KOLEKSI.abstrak),
+  ]);
+  if (meet.exists || !materi.empty || !absen.empty || !abstrak.empty) return false;
+  return !dok.exists || pertemuanKosong(dok.data());
+}
+
+async function petaKosong(tx: Transaction, program: DocumentReference, ids: readonly string[]): Promise<Map<string, boolean>> {
+  const hasil = new Map<string, boolean>();
+  for (let i = 0; i < ids.length; i += KELOMPOK_BACA) {
+    const kelompok = ids.slice(i, i + KELOMPOK_BACA);
+    const nilai = await Promise.all(kelompok.map((id) => kosongSatu(tx, program, id)));
+    kelompok.forEach((id, j) => hasil.set(id, nilai[j]));
+  }
+  return hasil;
+}
+
+/**
+ * Setelah `pertemuanDibuat`, struktur hanya boleh bertambah, kecuali kelas, mapel, atau fase yang semua pertemuannya
+ * kosong (kontrak 8.3). Semua pembacaan terjadi di dalam transaksi sebelum penulisan. Dokumen pertemuan dan slot TIDAK
+ * diubah di sini: admin menyelaraskannya lewat `buatPertemuan`, jadi struktur yang berubah menghasilkan peringatan.
+ */
+async function jagaStruktur(tx: Transaction, ref: DocumentReference, lama: DocumentData, baru: DokumenProgram, peringatan: string[]): Promise<void> {
+  const sebelum = strukturProgram(lama);
+  const sesudah = strukturProgram(baru);
+  const idBaru = new Set(rencanaPertemuan(sesudah).map((p) => p.id));
+  const hilang = rencanaPertemuan(sebelum)
+    .map((p) => p.id)
+    .filter((id) => !idBaru.has(id));
+  const kosong = await petaKosong(tx, ref, hilang);
+  const beda = perubahanStruktur(sebelum, sesudah, (id) => kosong.get(id) === true);
+  if (!beda.ok) throw new HttpsError("failed-precondition", beda.galat?.[0] ?? "Struktur tidak bisa diubah karena sudah punya data.");
+  if (beda.tambah.length > 0 || beda.hapus.length > 0) peringatan.push(PESAN_SINKRON);
+}
+
+const faseBerbeda = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? []) !== JSON.stringify(b ?? []);
+
+/**
+ * Peringatan jadwal untuk perubahan fase. Dibaca sesudah transaksi dan bersifat saran: galat baca tidak menggagalkan
+ * penyimpanan yang sudah berhasil.
+ */
+async function peringatanJadwal(db: Firestore, programId: string, faseLama: unknown, faseBaru: unknown): Promise<string[]> {
+  try {
+    const snap = await refProgram(db, programId).collection(KOLEKSI.pertemuan).select("fase", "mulai", "selesai").get();
+    const pertemuan = snap.docs.map((d) => {
+      const fase: unknown = d.get("fase");
+      return { id: d.id, fase: typeof fase === "number" ? fase : undefined, mulaiMs: ms(d.get("mulai")), selesaiMs: ms(d.get("selesai")) };
+    });
+    return peringatanJadwalLuarFase(Array.isArray(faseLama) ? faseLama : [], Array.isArray(faseBaru) ? faseBaru : [], pertemuan);
+  } catch {
+    return [];
+  }
+}
+
+async function buat(db: Firestore, uid: string, m: MasukanProgramSimpan): Promise<KeluaranProgramSimpan> {
+  const hasil = periksaProgram({ lama: null, perubahan: m.perubahan, jenis: m.jenis, sekarangMs: Date.now() });
+  if (!hasil.ok) throw new HttpsError(hasil.kode, hasil.galat);
+  const ref = db.collection(KOLEKSI.program).doc();
+  await bungkusTransaksi(() =>
+    ref.create({
+      ...petakanWaktuProgram(hasil.dokumenBaru, keStempel),
+      dibuatOleh: uid,
+      diperbaruiOleh: uid,
+      dibuat: FieldValue.serverTimestamp(),
+      diperbarui: FieldValue.serverTimestamp(),
+    }),
+  );
+  return { programId: ref.id, peringatan: batasiPeringatanTeks(hasil.peringatan) };
+}
+
+async function ubah(db: Firestore, uid: string, m: MasukanProgramSimpan, programId: string): Promise<KeluaranProgramSimpan> {
+  const hasil = await bungkusTransaksi(() =>
+    db.runTransaction(async (tx) => {
+      const sekarangMs = Date.now();
+      const { ref, data: lama } = await muatProgram(db, programId, tx);
+      wajibBisaDiubah(lama);
+      if (m.diperbaruiMs !== undefined && m.diperbaruiMs !== ms(lama.diperbarui)) throw new HttpsError("failed-precondition", PESAN_BASI);
+
+      const periksa = periksaProgram({ lama, perubahan: m.perubahan, jenis: m.jenis, sekarangMs, konfirmasi: m.konfirmasi });
+      if (!periksa.ok) throw new HttpsError(periksa.kode, periksa.galat);
+      const peringatan = [...periksa.peringatan];
+
+      if (lama.pertemuanDibuat === true && KUNCI_STRUKTUR.some((k) => m.perubahan[k] !== undefined)) {
+        await jagaStruktur(tx, ref, lama, periksa.dokumenBaru, peringatan);
+      }
+      if (lama.jenis === "bimbel" && lama.status !== "terbit" && periksa.dokumenBaru.status === "terbit") {
+        const kesiapan = await hitungKesiapanProgram(db, programId, periksa.dokumenBaru, sekarangMs);
+        const pertama = kesiapan.blokir[0];
+        if (pertama !== undefined) throw new HttpsError("failed-precondition", `Program belum siap diterbitkan: ${pertama.pesan}`);
+      }
+
+      const data: DocumentData = {
+        ...petakanWaktuProgram(periksa.tulis, keStempel),
+        diperbarui: FieldValue.serverTimestamp(),
+        diperbaruiOleh: uid,
+      };
+      tx.update(ref, data);
+      return { periksa, peringatan, lama };
+    }),
+  );
+
+  const { periksa, lama } = hasil;
+  const peringatan = [...hasil.peringatan];
+  if (lama.jenis === "bimbel" && faseBerbeda(lama.fase, periksa.dokumenBaru.fase)) {
+    peringatan.push(...(await peringatanJadwal(db, programId, lama.fase, periksa.dokumenBaru.fase)));
+  }
+  const keluaran: KeluaranProgramSimpan = { programId, peringatan: batasiPeringatanTeks(peringatan) };
+  if (periksa.perluHitungUlang) keluaran.perluHitungUlang = true;
+  return keluaran;
+}
+
+export async function simpan(req: CallableRequest): Promise<unknown> {
+  const uid = wajibMasuk(req);
+  await wajibAdmin(uid);
+  periksaDuplikat(req.data);
+  const galat = periksaMasukan("kelolaProgram", req.data);
+  if (galat.length > 0) throw new HttpsError("invalid-argument", galat[0]);
+  const masukan = req.data as MasukanProgramSimpan;
+
+  const db = getFirestore();
+  return masukan.programId === undefined ? buat(db, uid, masukan) : ubah(db, uid, masukan, masukan.programId);
 }
