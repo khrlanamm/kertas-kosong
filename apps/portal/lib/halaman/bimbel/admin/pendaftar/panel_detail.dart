@@ -1,0 +1,414 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../data/bimbel/kontrak.dart';
+import '../../../../data/bimbel/model_anggota.dart';
+import '../../../../data/bimbel/model_program.dart';
+import '../../../../data/bimbel/providers_bimbel.dart';
+import '../../../../data/model.dart' show StatusPendaftar;
+import '../../../../layanan/bimbel/fungsi_bimbel.dart' show KeputusanPendaftar;
+import '../../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../../tema.dart';
+import '../../../../util/waktu.dart';
+import '../../../../widget/umum.dart';
+import '../widget_program.dart' show SpandukPesan, programBacaSaja;
+import 'bagian_detail.dart';
+import 'chip_status.dart';
+import 'dialog_hapus.dart';
+import 'editor_catatan.dart';
+import 'foto_pendaftar.dart';
+import 'providers_pendaftar.dart';
+import 'ringkasan_keputusan.dart';
+import 'saring.dart';
+
+/// Buka panel detail satu pendaftar. [urutan] = uid menurut tampilan daftar, dipakai oleh "Terima & berikutnya".
+Future<void> bukaPanelDetail(BuildContext context, {required String programId, required String uid, required List<String> urutan}) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => PanelDetailPendaftar(programId: programId, uidAwal: uid, urutan: urutan),
+    );
+
+/// Dialog detail pendaftar: semua data menurut peran, foto (dimuat atas permintaan), catatan, keputusan, dan hapus.
+class PanelDetailPendaftar extends ConsumerStatefulWidget {
+  const PanelDetailPendaftar({super.key, required this.programId, required this.uidAwal, required this.urutan});
+
+  final String programId;
+  final String uidAwal;
+  final List<String> urutan;
+
+  @override
+  ConsumerState<PanelDetailPendaftar> createState() => _PanelDetailPendaftarState();
+}
+
+class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
+  late String _uid = widget.uidAwal;
+  String? _kelasPilihan;
+  String? _uidKelas;
+  bool _sibuk = false;
+  String? _info;
+  bool _infoGalat = false;
+
+  PendaftarProgram? _cari(List<PendaftarProgram> semua, String uid) {
+    for (final d in semua) {
+      if (d.uid == uid) return d;
+    }
+    return null;
+  }
+
+  void _kabar(String pesan, {bool galat = false}) {
+    if (!mounted) return;
+    setState(() {
+      _info = pesan;
+      _infoGalat = galat;
+    });
+  }
+
+  Future<void> _putuskan(PendaftarProgram d, KeputusanPendaftar k, String aksi, {bool lanjut = false}) async {
+    setState(() {
+      _sibuk = true;
+      _info = null;
+    });
+    try {
+      final hasil = await ref.read(fungsiBimbelProvider).putuskan(widget.programId, [k]);
+      final r = ringkasKeputusan(aksi, hasil, [d.uid], (_) => d.nama);
+      if (!mounted) return;
+      if (r.galat.isNotEmpty) {
+        _kabar(r.galat.first.pesan, galat: true);
+        return;
+      }
+      final catatan = r.peringatan.isEmpty ? '' : ' Catatan dari server: ${r.peringatan.first.pesan}';
+      _kabar('$aksi: ${d.nama} berhasil.$catatan');
+      if (lanjut) _lanjutKe(d.uid);
+    } catch (e) {
+      _kabar(GalatBimbel.dari(e).pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  void _lanjutKe(String uid) {
+    final semua = ref.read(pendaftarProgramProvider(widget.programId)).value ?? const <PendaftarProgram>[];
+    final berikut = menungguBerikutnya(widget.urutan, uid, (u) => _cari(semua, u)?.status);
+    if (berikut == null) {
+      _kabar('Pendaftar ini sudah diterima. Tidak ada pendaftar menunggu lainnya.');
+      return;
+    }
+    setState(() {
+      _uid = berikut;
+      _kelasPilihan = null;
+      _uidKelas = null;
+    });
+  }
+
+  Future<void> _terima(PendaftarProgram d, ProgramBimbel p, {bool lanjut = false}) {
+    final pilih = d.peran == PeranProgram.peserta && p.bimbel ? (_uidKelas == d.uid ? _kelasPilihan : d.kelas) : null;
+    final k = KeputusanPendaftar(uid: d.uid, status: StatusPendaftar.diterima, kelas: pilih, kosongkanKelas: pilih == null && d.kelas != null && d.peran == PeranProgram.peserta);
+    return _putuskan(d, k, 'Terima', lanjut: lanjut);
+  }
+
+  Future<void> _tolak(PendaftarProgram d) async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Tolak ${d.nama}?',
+      isi: d.status == StatusPendaftar.diterima
+          ? '${d.nama} akan dikeluarkan dari ${d.peran == PeranProgram.peserta ? 'kelas dan peringkat' : 'slot penempatan'} dan menerima pemberitahuan "tidak diterima".'
+          : '${d.nama} akan ditandai tidak diterima. Keputusan ini masih bisa diubah lagi nanti.',
+      ya: 'Tolak',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    await _putuskan(d, KeputusanPendaftar.tolak(d.uid), 'Tolak');
+  }
+
+  Future<void> _kembalikan(PendaftarProgram d) async {
+    if (d.status == StatusPendaftar.diterima) {
+      final ya = await konfirmasi(
+        context,
+        judul: 'Kembalikan ke menunggu?',
+        isi: d.peran == PeranProgram.peserta
+            ? '${d.nama} kehilangan kelas dan aksesnya sampai diterima lagi.'
+            : '${d.nama} dikeluarkan dari slot penempatan sampai diterima lagi.',
+        ya: 'Kembalikan',
+        bahaya: true,
+      );
+      if (!ya || !mounted) return;
+    }
+    await _putuskan(d, KeputusanPendaftar.menunggu(d.uid), 'Kembalikan ke menunggu');
+  }
+
+  Future<void> _hapus(PendaftarProgram d) async {
+    final ya = await konfirmasiHapusPendaftar(
+      context,
+      judul: 'Hapus data ${d.nama}?',
+      isi: 'Semua data ${d.nama} di program ini dihapus permanen: pendaftaran, foto, keanggotaan, absen, dan poin. Ini tidak bisa dibatalkan.',
+    );
+    if (!ya || !mounted) return;
+    setState(() {
+      _sibuk = true;
+      _info = null;
+    });
+    try {
+      await ref.read(fungsiBimbelProvider).hapusPendaftar(widget.programId, d.uid);
+      if (!mounted) return;
+      final pesan = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      pesan
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Data ${d.nama} dihapus.'), behavior: SnackBarBehavior.floating));
+    } catch (e) {
+      _kabar(GalatBimbel.dari(e).pesan, galat: true);
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  Future<String?> _tulis(Future<void> Function() aksi, String berhasil) async {
+    try {
+      await aksi();
+      _kabar(berhasil);
+      return null;
+    } catch (e) {
+      return GalatBimbel.dari(e).pesan;
+    }
+  }
+
+  Widget _keputusan(PendaftarProgram d, ProgramBimbel p, bool bacaSaja) {
+    final aktif = !bacaSaja && !_sibuk;
+    final peserta = d.peran == PeranProgram.peserta && p.bimbel && p.kelas.isNotEmpty;
+    final kelasNilai = _uidKelas == d.uid ? _kelasPilihan : d.kelas;
+    final tombol = <Widget>[
+      if (d.status != StatusPendaftar.diterima)
+        FilledButton.icon(onPressed: aktif ? () => _terima(d, p) : null, icon: const Icon(Icons.check), label: const Text('Terima')),
+      if (d.status == StatusPendaftar.menunggu)
+        FilledButton.tonalIcon(onPressed: aktif ? () => _terima(d, p, lanjut: true) : null, icon: const Icon(Icons.skip_next), label: const Text('Terima & berikutnya')),
+      if (d.status != StatusPendaftar.menunggu)
+        OutlinedButton.icon(onPressed: aktif ? () => _kembalikan(d) : null, icon: const Icon(Icons.undo), label: const Text('Kembalikan ke menunggu')),
+      if (d.status != StatusPendaftar.ditolak)
+        OutlinedButton.icon(
+          onPressed: aktif ? () => _tolak(d) : null,
+          style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
+          icon: const Icon(Icons.close),
+          label: const Text('Tolak'),
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (bacaSaja)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: SpandukPesan(ikon: Icons.lock_outline, pesan: 'Program sudah selesai. Keputusan tidak bisa diubah lagi.'),
+          ),
+        if (peserta && d.status != StatusPendaftar.ditolak) ...[
+          DropdownButtonFormField<String?>(
+            key: ValueKey('kelas-${d.uid}-${d.kelas}'),
+            initialValue: p.kelas.contains(kelasNilai) ? kelasNilai : null,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Kelas bimbel'),
+            items: [
+              const DropdownMenuItem<String?>(value: null, child: Text('Belum dibagi')),
+              for (final k in p.kelas) DropdownMenuItem<String?>(value: k, child: Text('Kelas $k')),
+            ],
+            onChanged: aktif
+                ? (v) => setState(() {
+                    _kelasPilihan = v;
+                    _uidKelas = d.uid;
+                  })
+                : null,
+          ),
+          const SizedBox(height: 8),
+          if (d.status == StatusPendaftar.diterima && kelasNilai != d.kelas)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(onPressed: aktif ? () => _terima(d, p) : null, icon: const Icon(Icons.save_outlined), label: const Text('Simpan kelas')),
+            ),
+          const SizedBox(height: 8),
+        ],
+        Wrap(spacing: 8, runSpacing: 8, children: tombol),
+        if (_sibuk)
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                SizedBox(width: 12),
+                Flexible(child: Text('Memproses')),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _blokData(BagianDetail b) => Padding(
+    padding: const EdgeInsets.only(top: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(header: true, child: Text(b.judul, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: Warna.tintaTua))),
+        const SizedBox(height: 8),
+        for (final r in b.baris)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r.label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+                SelectableText(r.isi),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final program = ref.watch(programBimbelProvider(widget.programId)).value;
+    final semua = ref.watch(pendaftarProgramProvider(widget.programId)).value ?? const <PendaftarProgram>[];
+    final d = _cari(semua, _uid);
+    final sempit = MediaQuery.sizeOf(context).width < 600;
+
+    Widget kerangka(Widget isi) => sempit
+        ? Dialog.fullscreen(child: isi)
+        : Dialog(
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: isi),
+          );
+
+    if (program == null || d == null) {
+      return kerangka(
+        Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Pendaftar tidak ditemukan. Mungkin datanya sudah dihapus.'),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Tutup')),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final bacaSaja = programBacaSaja(program);
+    final dihapus = program.status == StatusProgram.dihapus;
+    final bagian = bagianDetail(d, program);
+    return kerangka(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(d.nama.isEmpty ? '(tanpa nama)' : d.nama, style: Theme.of(context).textTheme.titleLarge, maxLines: 3, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+                IconButton(tooltip: 'Tutup', constraints: const BoxConstraints(minWidth: 48, minHeight: 48), onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      ChipStatusPendaftar(d.status),
+                      Label(d.peran.label, warna: Warna.tintaTua),
+                      if (d.kelas != null) Label('Kelas ${d.kelas}', warna: Warna.tintaTua),
+                      if (d.dibuat != null) Text('Mendaftar ${formatTanggalSingkat(d.dibuat!)}', style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                  ),
+                  if (_info != null) ...[
+                    const SizedBox(height: 12),
+                    Semantics(
+                      liveRegion: true,
+                      child: SpandukPesan(
+                        ikon: _infoGalat ? Icons.error_outline : Icons.check_circle_outline,
+                        warna: _infoGalat ? Warna.salah : Warna.benar,
+                        pesan: _info!,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  _keputusan(d, program, bacaSaja),
+                  const SizedBox(height: 20),
+                  Semantics(header: true, child: Text('Foto formal', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: Warna.tintaTua))),
+                  const SizedBox(height: 8),
+                  FotoPendaftar(key: ValueKey('foto-${d.uid}'), programId: widget.programId, uid: d.uid, nama: d.nama, adaFoto: d.fotoPath.isNotEmpty),
+                  for (final b in bagian) _blokData(b),
+                  const SizedBox(height: 24),
+                  EditorCatatan(
+                    key: ValueKey('catatan-admin-${d.uid}'),
+                    judul: 'Catatan untuk pendaftar',
+                    keterangan: 'Terlihat oleh pendaftar di halaman programnya.',
+                    awal: d.catatanAdmin,
+                    maks: Kontrak.batasCatatanAdminMaks,
+                    aktif: !bacaSaja,
+                    simpan: (teks) => _tulis(() => ref.read(repoBimbelProvider).tulisCatatanAdmin(widget.programId, d.uid, teks), 'Catatan untuk pendaftar disimpan.'),
+                  ),
+                  const SizedBox(height: 24),
+                  _catatanInternal(d, bacaSaja),
+                  const SizedBox(height: 24),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: dihapus || _sibuk ? null : () => _hapus(d),
+                      style: TextButton.styleFrom(foregroundColor: Warna.salah),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Hapus pendaftar'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _catatanInternal(PendaftarProgram d, bool bacaSaja) {
+    final kunci = (programId: widget.programId, uid: d.uid);
+    final catatan = ref.watch(catatanInternalPendaftarProvider(kunci));
+    return catatan.when(
+      loading: () => const Row(
+        children: [
+          SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+          SizedBox(width: 12),
+          Flexible(child: Text('Memuat catatan internal')),
+        ],
+      ),
+      error: (e, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Catatan internal belum bisa dimuat: ${GalatBimbel.dari(e).pesan}', style: const TextStyle(color: Warna.salah)),
+          const SizedBox(height: 8),
+          OutlinedButton(onPressed: () => ref.invalidate(catatanInternalPendaftarProvider(kunci)), child: const Text('Coba lagi')),
+        ],
+      ),
+      data: (c) => EditorCatatan(
+        key: ValueKey('catatan-internal-${d.uid}'),
+        judul: 'Catatan internal',
+        keterangan: 'Hanya terlihat oleh admin. Pendaftar tidak bisa melihatnya.',
+        awal: c?.teks ?? '',
+        maks: Kontrak.batasCatatanInternalMaks,
+        aktif: !bacaSaja,
+        labelSimpan: 'Simpan catatan internal',
+        simpan: (teks) => _tulis(() => ref.read(repoBimbelProvider).tulisCatatanInternal(widget.programId, d.uid, teks), 'Catatan internal disimpan.'),
+      ),
+    );
+  }
+}

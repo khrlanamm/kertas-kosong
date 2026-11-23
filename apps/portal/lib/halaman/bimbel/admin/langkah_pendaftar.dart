@@ -1,21 +1,563 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_program.dart';
+import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/model.dart' show StatusPendaftar;
+import '../../../layanan/bimbel/fungsi_bimbel.dart' show KeputusanPendaftar;
+import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../tema.dart';
 import '../../../widget/umum.dart';
+import 'pendaftar/baris_pendaftar.dart';
+import 'pendaftar/chip_status.dart';
+import 'pendaftar/panel_detail.dart';
+import 'pendaftar/providers_pendaftar.dart';
+import 'pendaftar/ringkasan_keputusan.dart';
+import 'pendaftar/saring.dart';
+import 'widget_program.dart' show SpandukPesan, programBacaSaja;
 
-// KERANGKA: diisi oleh agen admin
-/// Pendaftar. Kerangka: isinya dibuat pada tahap berikutnya, nama kelas dan konstruktor tetap.
-class LangkahPendaftar extends StatelessWidget {
+/// Langkah "Pendaftar": daftar pendaftar per peran dengan pencarian dan saringan, panel detail, keputusan tunggal dan massal,
+/// pembagian kelas otomatis, dan ekspor CSV. Program seminar menampilkan satu daftar.
+class LangkahPendaftar extends ConsumerStatefulWidget {
   const LangkahPendaftar({super.key, required this.programId});
 
   final String programId;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    children: const [
-      Lebar(
-        maks: 760,
-        child: Kosong(ikon: Icons.schedule, judul: 'Tersedia pada tahap berikutnya', pesan: 'Pendaftar belum tersedia.'),
+  ConsumerState<LangkahPendaftar> createState() => _LangkahPendaftarState();
+}
+
+class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
+  final TextEditingController _cariCtl = TextEditingController();
+  PeranProgram _peran = PeranProgram.peserta;
+  StatusPendaftar? _status;
+  String _kelas = kelasSemua;
+  UrutanPendaftar _urutan = UrutanPendaftar.terlama;
+  final Set<String> _dipilih = {};
+  bool _sibuk = false;
+
+  RingkasanKeputusan? _hasil;
+  String? _kabar;
+  bool _kabarGalat = false;
+
+  @override
+  void dispose() {
+    _cariCtl.dispose();
+    super.dispose();
+  }
+
+  void _pilihPeran(PeranProgram p) {
+    if (p == _peran) return;
+    setState(() {
+      _peran = p;
+      _kelas = kelasSemua;
+      _dipilih.clear();
+      _hasil = null;
+      _kabar = null;
+    });
+  }
+
+  void _ubahPilihan(String uid) {
+    if (_dipilih.contains(uid)) {
+      setState(() => _dipilih.remove(uid));
+      return;
+    }
+    if (_dipilih.length >= Kontrak.batasPutuskanMaks) {
+      tampilkanPesan(context, 'Paling banyak ${Kontrak.batasPutuskanMaks} pendaftar sekali proses.', galat: true);
+      return;
+    }
+    setState(() => _dipilih.add(uid));
+  }
+
+  void _pilihSemua(List<PendaftarProgram> daftar, bool semua) {
+    setState(() {
+      if (!semua) {
+        _dipilih.removeAll([for (final d in daftar) d.uid]);
+        return;
+      }
+      for (final d in daftar) {
+        if (_dipilih.length >= Kontrak.batasPutuskanMaks) break;
+        _dipilih.add(d.uid);
+      }
+    });
+    if (semua && daftar.length > Kontrak.batasPutuskanMaks) {
+      tampilkanPesan(context, 'Yang dipilih hanya ${Kontrak.batasPutuskanMaks} pertama, batas sekali proses.');
+    }
+  }
+
+  String _nama(List<PendaftarProgram> semua, String uid) {
+    for (final d in semua) {
+      if (d.uid == uid) return d.nama.isEmpty ? uid : d.nama;
+    }
+    return uid;
+  }
+
+  /// Kirim [keputusan] sekaligus dan tampilkan hasil per orang. Galat satu orang tidak membatalkan yang lain.
+  Future<void> _kirim(String aksi, List<PendaftarProgram> semua, List<KeputusanPendaftar> keputusan) async {
+    setState(() {
+      _sibuk = true;
+      _hasil = null;
+      _kabar = null;
+    });
+    try {
+      final hasil = await ref.read(fungsiBimbelProvider).putuskan(widget.programId, keputusan);
+      final r = ringkasKeputusan(aksi, hasil, [for (final k in keputusan) k.uid], (u) => _nama(semua, u));
+      if (!mounted) return;
+      setState(() {
+        _hasil = r;
+        _dipilih
+          ..clear()
+          ..addAll(r.uidGalat);
+      });
+      tampilkanPesan(context, r.kalimat, galat: !r.semuaBerhasil);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _kabar = GalatBimbel.dari(e).pesan;
+        _kabarGalat = true;
+      });
+      tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  Future<void> _terimaMassal(List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
+    final sasaran = [for (final d in sasaranTampil) if (d.status != StatusPendaftar.diterima) d];
+    if (sasaran.isEmpty) {
+      tampilkanPesan(context, 'Semua yang dipilih sudah diterima.');
+      return;
+    }
+    final ya = await konfirmasi(
+      context,
+      judul: 'Terima ${sasaran.length} pendaftar?',
+      isi: 'Mereka akan menjadi anggota program dan menerima pemberitahuan. Kuota ikut diperiksa untuk yang sebelumnya ditolak.',
+      ya: 'Terima',
+    );
+    if (!ya || !mounted) return;
+    await _kirim('Terima', semua, [for (final d in sasaran) KeputusanPendaftar.terima(d.uid)]);
+  }
+
+  Future<void> _tolakMassal(List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
+    final sasaran = [for (final d in sasaranTampil) if (d.status != StatusPendaftar.ditolak) d];
+    if (sasaran.isEmpty) {
+      tampilkanPesan(context, 'Semua yang dipilih sudah ditolak.');
+      return;
+    }
+    final ya = await konfirmasi(
+      context,
+      judul: 'Tolak ${sasaran.length} pendaftar?',
+      isi: 'Mereka yang sudah diterima akan dikeluarkan dari kelas, peringkat, atau slot penempatan. Keputusan ini masih bisa diubah lagi.',
+      ya: 'Tolak',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    await _kirim('Tolak', semua, [for (final d in sasaran) KeputusanPendaftar.tolak(d.uid)]);
+  }
+
+  Future<void> _kelasMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
+    final sasaran = [for (final d in sasaranTampil) if (d.status == StatusPendaftar.diterima && d.peran == PeranProgram.peserta) d];
+    if (sasaran.isEmpty) {
+      tampilkanPesan(context, 'Kelas hanya bisa ditentukan untuk peserta yang sudah diterima.', galat: true);
+      return;
+    }
+    final kelas = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text('Tentukan kelas untuk ${sasaran.length} peserta'),
+        children: [
+          if (sasaran.length < sasaranTampil.length)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text('${sasaranTampil.length - sasaran.length} pilihan lain dilewati karena belum diterima.'),
+            ),
+          for (final k in p.kelas) SimpleDialogOption(onPressed: () => Navigator.pop(context, k), child: Text('Kelas $k')),
+          SimpleDialogOption(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+        ],
       ),
-    ],
+    );
+    if (kelas == null || !mounted) return;
+    await _kirim('Tentukan kelas', semua, [for (final d in sasaran) KeputusanPendaftar.terima(d.uid, kelas: kelas)]);
+  }
+
+  Future<void> _bagiKelas(ProgramBimbel p, List<PendaftarProgram> semua) async {
+    if (p.kelas.isEmpty) {
+      tampilkanPesan(context, 'Tambahkan kelas di langkah Struktur terlebih dahulu.', galat: true);
+      return;
+    }
+    final belum = [for (final d in semua) if (d.peran == PeranProgram.peserta && d.status == StatusPendaftar.diterima && d.kelas == null) d];
+    if (belum.isEmpty) {
+      tampilkanPesan(context, 'Semua peserta yang diterima sudah punya kelas.');
+      return;
+    }
+    final ya = await konfirmasi(
+      context,
+      judul: 'Bagi ${belum.length} peserta ke kelas?',
+      isi:
+          'Peserta diterima yang belum punya kelas dibagi seimbang ke Kelas ${p.kelas.join(', ')} menurut urutan mendaftar. '
+          'Setelah itu kelas tiap peserta tetap bisa diubah satu per satu.',
+      ya: 'Bagi kelas',
+    );
+    if (!ya || !mounted) return;
+    setState(() {
+      _sibuk = true;
+      _hasil = null;
+      _kabar = null;
+    });
+    try {
+      final dibagi = await ref.read(fungsiBimbelProvider).bagiKelas(widget.programId);
+      if (!mounted) return;
+      final pesan = dibagi == 0 ? 'Tidak ada peserta yang perlu dibagi.' : '$dibagi peserta dibagi ke kelas.';
+      setState(() {
+        _kabar = pesan;
+        _kabarGalat = false;
+      });
+      tampilkanPesan(context, pesan);
+    } catch (e) {
+      if (!mounted) return;
+      final pesan = GalatBimbel.dari(e).pesan;
+      setState(() {
+        _kabar = pesan;
+        _kabarGalat = true;
+      });
+      tampilkanPesan(context, pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  Future<void> _unduh(ProgramBimbel p, List<PendaftarProgram> daftar) async {
+    try {
+      await ref.read(unduhTeksProvider)(namaBerkasCsv(p.judul, p.bimbel ? _peran.label : null), csvPendaftar(daftar), mime: 'text/csv');
+      if (mounted) tampilkanPesan(context, 'Berkas CSV diunduh (${daftar.length} baris).');
+    } catch (_) {
+      if (mounted) tampilkanPesan(context, 'Berkas CSV belum bisa diunduh di perangkat ini. Coba dari peramban web.', galat: true);
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Tampilan
+
+  Widget _kolom(Widget anak) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 1000),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: anak),
+    ),
   );
+
+  Widget _tab(ProgramBimbel p, List<PendaftarProgram> semua) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final r in PeranProgram.values)
+          ChoiceChip(
+            key: ValueKey('tab-peran-${r.nilai}'),
+            label: Text('${r.label} (${semua.where((d) => d.peran == r).length})'),
+            selected: r == _peran,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            onSelected: (_) => _pilihPeran(r),
+          ),
+      ],
+    );
+  }
+
+  Widget _hitungan(ProgramBimbel p, List<PendaftarProgram> peranIni) {
+    final h = hitungPendaftar(peranIni);
+    final kuota = p.aturan(_peran).kuota;
+    final penuh = kuota > 0 && h.terpakai >= kuota;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Label('${h.total} pendaftar', warna: Warna.tintaTua),
+        Label('${h.menunggu} menunggu', warna: Warna.raguTeks),
+        Label('${h.diterima} diterima', warna: Warna.benar),
+        Label('${h.ditolak} tidak diterima', warna: Warna.salah),
+        Semantics(
+          label: kuota > 0 ? 'Kuota terpakai ${h.terpakai} dari $kuota, dihitung dari diterima ditambah menunggu' : 'Kuota belum diatur',
+          child: ExcludeSemantics(
+            child: Label(kuota > 0 ? 'Kuota ${h.terpakai}/$kuota' : (p.bimbel ? 'Kuota belum diatur' : 'Tanpa batas kuota'), warna: Warna.tintaTua),
+          ),
+        ),
+        if (penuh) const Label('Kuota penuh', warna: Warna.salah),
+      ],
+    );
+  }
+
+  Widget _saringan(ProgramBimbel p) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final lebar = c.maxWidth >= 640 ? 200.0 : c.maxWidth;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            SizedBox(
+              width: c.maxWidth >= 640 ? 320 : c.maxWidth,
+              child: TextField(
+                controller: _cariCtl,
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Cari nama, email, sekolah, atau kampus'),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            SizedBox(
+              width: lebar,
+              child: DropdownButtonFormField<StatusPendaftar?>(
+                key: const ValueKey('saring-status'),
+                initialValue: _status,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Status'),
+                items: [
+                  const DropdownMenuItem<StatusPendaftar?>(value: null, child: Text('Semua status')),
+                  for (final s in StatusPendaftar.values) DropdownMenuItem<StatusPendaftar?>(value: s, child: Text(teksStatusPendaftar(s))),
+                ],
+                onChanged: (v) => setState(() => _status = v),
+              ),
+            ),
+            if (p.bimbel && _peran == PeranProgram.peserta)
+              SizedBox(
+                width: lebar,
+                child: DropdownButtonFormField<String>(
+                  key: const ValueKey('saring-kelas'),
+                  initialValue: _kelas,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Kelas'),
+                  items: [
+                    const DropdownMenuItem(value: kelasSemua, child: Text('Semua kelas')),
+                    const DropdownMenuItem(value: kelasBelumDibagi, child: Text('Belum dibagi')),
+                    for (final k in p.kelas) DropdownMenuItem(value: k, child: Text('Kelas $k')),
+                  ],
+                  onChanged: (v) => setState(() => _kelas = v ?? kelasSemua),
+                ),
+              ),
+            SizedBox(
+              width: lebar,
+              child: DropdownButtonFormField<UrutanPendaftar>(
+                key: const ValueKey('saring-urutan'),
+                initialValue: _urutan,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Urutan'),
+                items: [for (final u in UrutanPendaftar.values) DropdownMenuItem(value: u, child: Text(u.label))],
+                onChanged: (v) => setState(() => _urutan = v ?? UrutanPendaftar.terlama),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _spandukHasil() {
+    final r = _hasil;
+    if (r == null && _kabar == null) return const SizedBox.shrink();
+    final tutup = TextButton(
+      onPressed: () => setState(() {
+        _hasil = null;
+        _kabar = null;
+      }),
+      child: const Text('Tutup'),
+    );
+    if (r == null) {
+      return Semantics(
+        liveRegion: true,
+        child: SpandukPesan(ikon: _kabarGalat ? Icons.error_outline : Icons.check_circle_outline, warna: _kabarGalat ? Warna.salah : Warna.benar, pesan: _kabar!, aksi: tutup),
+      );
+    }
+    const batas = 20;
+    final baris = <String>[
+      r.kalimat,
+      for (final g in r.galat.take(batas)) '• ${g.nama}: ${g.pesan}',
+      if (r.galat.length > batas) '… dan ${r.galat.length - batas} lainnya.',
+      for (final g in r.peringatan.take(batas)) '• Catatan untuk ${g.nama}: ${g.pesan}',
+    ];
+    return Semantics(
+      liveRegion: true,
+      child: SpandukPesan(
+        key: const ValueKey('hasil-massal'),
+        ikon: r.semuaBerhasil ? Icons.check_circle_outline : Icons.warning_amber_rounded,
+        warna: r.semuaBerhasil ? Warna.benar : Warna.raguTeks,
+        pesan: baris.join('\n'),
+        aksi: r.galat.isEmpty ? tutup : Wrap(spacing: 8, children: [const Text('Yang gagal tetap terpilih supaya bisa dicoba lagi.'), tutup]),
+      ),
+    );
+  }
+
+  Widget _batang(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> daftar, bool bacaSaja) {
+    final aktif = !bacaSaja && !_sibuk;
+    final sasaran = [for (final d in daftar) if (_dipilih.contains(d.uid)) d];
+    final semuaTerpilih = daftar.isNotEmpty && daftar.every((d) => _dipilih.contains(d.uid));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!bacaSaja && daftar.isNotEmpty)
+          Semantics(
+            container: true,
+            checked: semuaTerpilih,
+            label: 'Pilih semua yang tampil',
+            child: InkWell(
+              key: const ValueKey('pilih-semua'),
+              onTap: _sibuk ? null : () => _pilihSemua(daftar, !semuaTerpilih),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(child: IgnorePointer(child: Checkbox(value: semuaTerpilih, onChanged: (_) {}))),
+                    const Expanded(child: ExcludeSemantics(child: Text('Pilih semua yang tampil'))),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (sasaran.isNotEmpty && !bacaSaja)
+          Card(
+            key: const ValueKey('batang-massal'),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${sasaran.length} dipilih', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(onPressed: aktif ? () => _terimaMassal(semua, sasaran) : null, icon: const Icon(Icons.check), label: const Text('Terima')),
+                      OutlinedButton.icon(
+                        onPressed: aktif ? () => _tolakMassal(semua, sasaran) : null,
+                        style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
+                        icon: const Icon(Icons.close),
+                        label: const Text('Tolak'),
+                      ),
+                      if (p.bimbel && _peran == PeranProgram.peserta)
+                        OutlinedButton.icon(onPressed: aktif ? () => _kelasMassal(p, semua, sasaran) : null, icon: const Icon(Icons.class_outlined), label: const Text('Tentukan kelas')),
+                      TextButton(onPressed: _sibuk ? null : () => setState(_dipilih.clear), child: const Text('Kosongkan pilihan')),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _kepala(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> peranIni, List<PendaftarProgram> daftar, bool bacaSaja) {
+    final aktif = !bacaSaja && !_sibuk;
+    final peserta = p.bimbel && _peran == PeranProgram.peserta;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        Semantics(header: true, child: Text('Pendaftar', style: Theme.of(context).textTheme.titleLarge)),
+        const SizedBox(height: 4),
+        Text(p.bimbel ? 'Pilih peran, baca pendaftarnya, lalu terima atau tolak. Ketuk satu baris untuk melihat semua datanya.' : 'Ketuk satu baris untuk melihat semua datanya, lalu terima atau tolak.'),
+        if (bacaSaja) ...[
+          const SizedBox(height: 12),
+          const SpandukPesan(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Daftar pendaftar hanya bisa dibaca, keputusan tidak bisa diubah lagi.'),
+        ],
+        if (p.bimbel) ...[const SizedBox(height: 16), _tab(p, semua)],
+        const SizedBox(height: 16),
+        _hitungan(p, peranIni),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (peserta)
+              OutlinedButton.icon(onPressed: aktif ? () => _bagiKelas(p, semua) : null, icon: const Icon(Icons.call_split), label: const Text('Bagi kelas otomatis')),
+            OutlinedButton.icon(onPressed: daftar.isEmpty ? null : () => _unduh(p, daftar), icon: const Icon(Icons.download), label: Text('Unduh CSV (${daftar.length})')),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _saringan(p),
+        const SizedBox(height: 12),
+        if (_sibuk)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                SizedBox(width: 12),
+                Flexible(child: Text('Memproses')),
+              ],
+            ),
+          ),
+        _spandukHasil(),
+        _batang(p, semua, daftar, bacaSaja),
+        const SizedBox(height: 8),
+        Text('Menampilkan ${daftar.length} dari ${peranIni.length} pendaftar.', style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final program = ref.watch(programBimbelProvider(widget.programId));
+    final pendaftar = ref.watch(pendaftarProgramProvider(widget.programId));
+    return program.when(
+      loading: () => const Memuat(pesan: 'Memuat program'),
+      error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programBimbelProvider(widget.programId))),
+      data: (p) {
+        if (p == null) return const PesanGalat('Program tidak ditemukan.');
+        return pendaftar.when(
+          loading: () => const Memuat(pesan: 'Memuat pendaftar'),
+          error: (e, _) => PesanGalat('Pendaftar belum bisa dimuat. ${GalatBimbel.dari(e).pesan}', ulangi: () => ref.invalidate(pendaftarProgramProvider(widget.programId))),
+          data: (semua) => _isi(p, semua),
+        );
+      },
+    );
+  }
+
+  Widget _isi(ProgramBimbel p, List<PendaftarProgram> semua) {
+    final bacaSaja = programBacaSaja(p);
+    final peranIni = [for (final d in semua) if (!p.bimbel || d.peran == _peran) d];
+    final daftar = saringPendaftar(
+      semua,
+      peran: p.bimbel ? _peran : null,
+      status: _status,
+      kelas: p.bimbel && _peran == PeranProgram.peserta ? _kelas : kelasSemua,
+      cari: _cariCtl.text,
+      urutan: _urutan,
+    );
+    final urutanUid = [for (final d in daftar) d.uid];
+    final tampilKelas = p.bimbel && _peran == PeranProgram.peserta;
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 32),
+      itemCount: 2 + daftar.length,
+      itemBuilder: (context, i) {
+        if (i == 0) return _kolom(_kepala(p, semua, peranIni, daftar, bacaSaja));
+        if (i == 1) {
+          if (daftar.isNotEmpty) return const SizedBox.shrink();
+          return _kolom(
+            peranIni.isEmpty
+                ? Kosong(
+                    ikon: Icons.groups_outlined,
+                    judul: 'Belum ada pendaftar',
+                    pesan: p.bimbel ? 'Pendaftar ${_peran.label.toLowerCase()} muncul di sini setelah mereka mendaftar lewat portal.' : 'Pendaftar muncul di sini setelah siswa mendaftar lewat portal.',
+                  )
+                : const Kosong(ikon: Icons.search_off, judul: 'Tidak ada yang cocok', pesan: 'Ubah kata kunci atau saringan untuk melihat pendaftar lain.'),
+          );
+        }
+        final d = daftar[i - 2];
+        return _kolom(
+          BarisPendaftar(
+            key: ValueKey('baris-${d.uid}'),
+            pendaftar: d,
+            dipilih: _dipilih.contains(d.uid),
+            bisaPilih: !bacaSaja && !_sibuk,
+            tampilKelas: tampilKelas,
+            padaPilih: () => _ubahPilihan(d.uid),
+            padaBuka: () => bukaPanelDetail(context, programId: widget.programId, uid: d.uid, urutan: urutanUid),
+          ),
+        );
+      },
+    );
+  }
 }

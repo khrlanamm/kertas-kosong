@@ -1,21 +1,450 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_program.dart';
+import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/model.dart' show StatusPendaftar;
+import '../../../layanan/bimbel/fungsi_bimbel.dart' show ItemSlot;
+import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilAturSlot;
+import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
+import '../../../util/bimbel/penempatan.dart';
 import '../../../widget/umum.dart';
+import 'penempatan/panel_peringatan.dart';
+import 'penempatan/papan.dart';
+import 'penempatan/pemilih_orang.dart';
+import 'penempatan/sel_penempatan.dart';
+import 'widget_program.dart' show SpandukPesan, programBacaSaja;
 
-// KERANGKA: diisi oleh agen admin
-/// Penempatan. Kerangka: isinya dibuat pada tahap berikutnya, nama kelas dan konstruktor tetap.
-class LangkahPenempatan extends StatelessWidget {
+/// Langkah "Penempatan" (bimbel): matriks mapel x [tentor tiap kelas, fasilitator]. Isian disimpan sekaligus lewat `aturSlot`
+/// (semua-atau-tidak). Hanya tersedia setelah pertemuan dibuat di langkah Struktur.
+class LangkahPenempatan extends ConsumerStatefulWidget {
   const LangkahPenempatan({super.key, required this.programId});
 
   final String programId;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    children: const [
-      Lebar(
-        maks: 760,
-        child: Kosong(ikon: Icons.schedule, judul: 'Tersedia pada tahap berikutnya', pesan: 'Penempatan belum tersedia.'),
+  ConsumerState<LangkahPenempatan> createState() => _LangkahPenempatanState();
+}
+
+class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
+  /// Isi yang sedang diedit dan isi yang dianggap tersimpan di server, per id slot.
+  Map<String, SlotPenempatan> _lokal = {};
+  Map<String, SlotPenempatan> _dasar = {};
+  List<Slot>? _slotTerakhir;
+
+  /// Isi sebelum "Saran penempatan"; ada selama belum ada perubahan lain (hanya pengisian awal yang bisa dibatalkan).
+  Map<String, SlotPenempatan>? _sebelumSaran;
+  int _jumlahSaran = 0;
+  String? _infoSaran;
+
+  bool _sibuk = false;
+  String? _galat;
+  HasilAturSlot? _hasilSimpan;
+
+  /// Gabungkan slot dari server: slot yang belum diubah admin mengikuti server, yang sudah diubah dipertahankan.
+  void _sinkron(List<Slot> slot) {
+    final baru = {for (final s in slotPenempatanDari(slot)) s.id: s};
+    final lokalBaru = <String, SlotPenempatan>{};
+    for (final e in baru.entries) {
+      final lama = _dasar[e.key];
+      final lok = _lokal[e.key];
+      lokalBaru[e.key] = (lama != null && lok != null && !samaSlot(lok, lama)) ? lok : e.value;
+    }
+    _dasar = baru;
+    _lokal = lokalBaru;
+  }
+
+  void _terapkan(List<SlotPenempatan> baru) {
+    setState(() {
+      _lokal = {for (final s in baru) s.id: s};
+      _sebelumSaran = null;
+      _infoSaran = null;
+      _hasilSimpan = null;
+      _galat = null;
+    });
+  }
+
+  void _bukaStruktur() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) router.go(Rute.adminProgramEditor(widget.programId, langkah: 'struktur'));
+  }
+
+  Future<void> _pilih(
+    ProgramBimbel p,
+    SelMatriks sel,
+    String mapelId,
+    String judul,
+    List<SlotPenempatan> urut,
+    List<KandidatPenempatan> kandidat,
+    List<PendaftarProgram> pendaftar,
+  ) async {
+    if (sel.slotIds.isEmpty) return;
+    final tersedia = kandidatTersedia(urut, kandidat, (slotId: sel.slotIds.first, peran: sel.jenis));
+    final calon = [for (final k in tersedia) if (!sel.uid.contains(k.uid)) k];
+    final menunggu = pendaftar.where((d) => d.peran.nilai == sel.jenis && d.status == StatusPendaftar.menunggu).length;
+    final peranLabel = PeranProgram.dari(sel.jenis).label;
+    final uid = await pilihOrangPenempatan(
+      context,
+      judul: sel.uid.length > 1 ? 'Tambah $peranLabel untuk $judul' : 'Pilih $peranLabel untuk $judul',
+      mapelId: mapelId,
+      program: p,
+      kandidat: calon,
+      peranLabel: peranLabel,
+      jumlahMenunggu: menunggu,
+    );
+    if (uid == null || !mounted) return;
+    final baru = sel.uid.length <= 1 ? [uid] : [...sel.uid, uid];
+    _terapkan(aturSel(urut, peran: sel.jenis, slotIds: sel.slotIds, uid: baru));
+  }
+
+  void _hapus(List<SlotPenempatan> urut, SelMatriks sel, String uid) {
+    _terapkan(aturSel(urut, peran: sel.jenis, slotIds: sel.slotIds, uid: [for (final u in sel.uid) if (u != uid) u]));
+  }
+
+  void _saran(List<SlotPenempatan> urut, List<KandidatPenempatan> kandidat) {
+    final hasil = saranPenempatan(urut, kandidat);
+    if (hasil.terisi == 0) {
+      setState(() => _infoSaran = 'Belum ada saran: tidak ada kandidat diterima yang cocok dengan sel yang masih kosong.');
+      return;
+    }
+    final sebelum = Map<String, SlotPenempatan>.of(_lokal);
+    setState(() {
+      _lokal = {for (final s in hasil.slot) s.id: s};
+      _sebelumSaran = sebelum;
+      _jumlahSaran = hasil.terisi;
+      _infoSaran = null;
+      _hasilSimpan = null;
+      _galat = null;
+    });
+  }
+
+  void _batalkanSaran() {
+    final sebelum = _sebelumSaran;
+    if (sebelum == null) return;
+    setState(() {
+      _lokal = sebelum;
+      _sebelumSaran = null;
+    });
+  }
+
+  void _buang() {
+    setState(() {
+      _lokal = Map.of(_dasar);
+      _sebelumSaran = null;
+      _infoSaran = null;
+      _galat = null;
+      _hasilSimpan = null;
+    });
+  }
+
+  Future<void> _simpan(List<SlotPenempatan> urut, List<String> berubah) async {
+    final peta = {for (final s in urut) s.id: s};
+    final item = [for (final id in berubah) ItemSlot(slotId: id, tentor: peta[id]!.tentor, fasilitator: peta[id]!.fasilitator)];
+    setState(() {
+      _sibuk = true;
+      _galat = null;
+      _hasilSimpan = null;
+    });
+    try {
+      final hasil = await ref.read(fungsiBimbelProvider).aturSlot(widget.programId, item);
+      if (!mounted) return;
+      setState(() {
+        _dasar = {..._dasar, for (final id in berubah) id: peta[id]!};
+        _hasilSimpan = hasil;
+        _sebelumSaran = null;
+        _infoSaran = null;
+      });
+      tampilkanPesan(context, 'Penempatan disimpan: ${hasil.diperbarui} slot diperbarui.');
+    } catch (e) {
+      if (!mounted) return;
+      final pesan = GalatBimbel.dari(e).pesan;
+      setState(() => _galat = pesan);
+      tampilkanPesan(context, pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Tampilan
+
+  Widget _kolom(Widget anak) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 1100),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: anak),
+    ),
+  );
+
+  Widget _arahan() => ListView(
+    children: [
+      _kolom(
+        Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Kosong(
+            ikon: Icons.account_tree_outlined,
+            judul: 'Buat pertemuan dulu',
+            pesan: 'Penempatan memakai slot kelas dan mapel yang dibuat bersama pertemuan. Buka langkah Struktur, lalu tekan tombol buat pertemuan.',
+            aksi: FilledButton.icon(onPressed: _bukaStruktur, icon: const Icon(Icons.account_tree_outlined), label: const Text('Buka langkah Struktur')),
+          ),
+        ),
       ),
     ],
   );
+
+  Widget _hitungan(HasilPenempatan hasil, int targetTentor, int targetFasilitator) {
+    Widget chip(String teks, bool lengkap) {
+      final warna = lengkap ? Warna.benar : Warna.raguTeks;
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(color: warna.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(lengkap ? Icons.check_circle_outline : Icons.pending_outlined, size: 18, color: warna),
+            const SizedBox(width: 6),
+            Flexible(child: Text(teks, style: TextStyle(color: warna, fontWeight: FontWeight.w700))),
+          ],
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        chip('Tentor ${hasil.hitungTentor}/$targetTentor', hasil.hitungTentor == targetTentor),
+        chip('Fasilitator ${hasil.hitungFasilitator}/$targetFasilitator', hasil.hitungFasilitator == targetFasilitator),
+      ],
+    );
+  }
+
+  Widget _baris(
+    ProgramBimbel p,
+    BarisMatriks baris,
+    List<String> kelasUrut,
+    List<SlotPenempatan> urut,
+    List<KandidatPenempatan> kandidat,
+    List<PendaftarProgram> pendaftar,
+    Map<String, String> nama,
+    Set<String> berubahIds,
+    bool aktif,
+  ) {
+    final mapel = baris.mapel;
+    final namaMapel = p.mapelId(mapel)?.nama ?? mapel;
+    final peta = {for (final k in kandidat) k.uid: k};
+    final lebarLayar = MediaQuery.textScalerOf(context).scale(14) / 14;
+    Widget sel(int i) {
+      final s = baris.sel[i];
+      final tentor = s.jenis == Kontrak.peranTentor;
+      final judul = tentor ? 'Tentor kelas ${s.kelas}' : 'Fasilitator';
+      return SelPenempatan(
+        kunci: tentor ? '${s.kelas}_$mapel' : 'fasilitator_$mapel',
+        judul: judul,
+        adaSlot: s.slotIds.isNotEmpty,
+        berubah: s.slotIds.any(berubahIds.contains),
+        aktif: aktif && s.slotIds.isNotEmpty,
+        tidakSeragam: !tentor && !s.seragam,
+        orang: [
+          for (final uid in s.uid)
+            (
+              uid: uid,
+              nama: nama[uid] ?? uid,
+              cocok: peta[uid] == null || peta[uid]!.status != 'diterima' ? null : cocokPreferensi(peta[uid]!, mapel),
+            ),
+        ],
+        padaPilih: () => _pilih(p, s, mapel, '$judul, $namaMapel', urut, kandidat, pendaftar),
+        padaHapus: (uid) => _hapus(urut, s, uid),
+      );
+    }
+
+    return Card(
+      key: ValueKey('baris-mapel-$mapel'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(header: true, child: Text(namaMapel, style: Theme.of(context).textTheme.titleMedium)),
+            const SizedBox(height: 8),
+            LayoutBuilder(
+              builder: (context, c) {
+                final lebar = c.maxWidth >= 720 && lebarLayar <= 1.3;
+                final anak = [for (var i = 0; i < baris.sel.length; i++) sel(i)];
+                if (lebar) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < anak.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: anak[i])],
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < anak.length; i++) ...[if (i > 0) const SizedBox(height: 8), anak[i]],
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final program = ref.watch(programBimbelProvider(widget.programId));
+    final slotAsync = ref.watch(slotProgramProvider(widget.programId));
+    final pendaftarAsync = ref.watch(pendaftarProgramProvider(widget.programId));
+    return program.when(
+      loading: () => const Memuat(pesan: 'Memuat program'),
+      error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programBimbelProvider(widget.programId))),
+      data: (p) {
+        if (p == null) return const PesanGalat('Program tidak ditemukan.');
+        if (!p.bimbel) {
+          return ListView(children: [_kolom(const Padding(padding: EdgeInsets.only(top: 16), child: Kosong(ikon: Icons.grid_view, judul: 'Tidak berlaku untuk seminar', pesan: 'Penempatan tentor dan fasilitator hanya untuk program bimbel.')))]);
+        }
+        if (!p.pertemuanDibuat) return _arahan();
+        return slotAsync.when(
+          loading: () => const Memuat(pesan: 'Memuat penempatan'),
+          error: (e, _) => PesanGalat('Penempatan belum bisa dimuat. ${GalatBimbel.dari(e).pesan}', ulangi: () => ref.invalidate(slotProgramProvider(widget.programId))),
+          data: (slot) => slot.isEmpty ? _arahan() : pendaftarAsync.when(
+            loading: () => const Memuat(pesan: 'Memuat pendaftar'),
+            error: (e, _) => PesanGalat('Pendaftar belum bisa dimuat. ${GalatBimbel.dari(e).pesan}', ulangi: () => ref.invalidate(pendaftarProgramProvider(widget.programId))),
+            data: (pendaftar) => _isi(p, slot, pendaftar),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _isi(ProgramBimbel p, List<Slot> slot, List<PendaftarProgram> pendaftar) {
+    if (!identical(slot, _slotTerakhir)) {
+      _sinkron(slot);
+      _slotTerakhir = slot;
+    }
+
+    // Urutan tampilan: mapel lalu kelas menurut program, ditambah yang hanya ada di slot.
+    final kelasUrut = {...p.kelas, for (final s in _lokal.values) s.kelas}.toList();
+    final mapelUrut = {for (final m in p.mapel) m.id, for (final s in _lokal.values) s.mapel}.toList();
+    final urut = [
+      for (final m in mapelUrut)
+        for (final k in kelasUrut)
+          if (_lokal.values.any((s) => s.kelas == k && s.mapel == m)) _lokal.values.firstWhere((s) => s.kelas == k && s.mapel == m),
+    ];
+    final kandidat = kandidatDari(pendaftar, slot);
+    final nama = {for (final k in kandidat) k.uid: k.nama};
+    final bacaSaja = programBacaSaja(p);
+    final targetTentor = urut.length;
+    final targetFasilitator = mapelUnik(urut).length;
+    final hasil = periksaPenempatan(slot: urut, kandidat: kandidat, targetTentor: targetTentor, targetFasilitator: targetFasilitator);
+    final berubah = slotBerubah(urut, _dasar);
+    final berubahIds = berubah.toSet();
+    final adaKeras = hasil.peringatan.any((x) => !x.lunak);
+    final aktif = !bacaSaja && !_sibuk;
+    final matriksBaris = matriks(urut, kelasUrut: kelasUrut, mapelUrut: mapelUrut);
+    final bisaSaran = aktif && hitungSelKosong(urut) > 0;
+    String ramah(String pesan) => pesanRamah(pesan, urut, p);
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        _kolom(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 16),
+              Semantics(header: true, child: Text('Penempatan', style: Theme.of(context).textTheme.titleLarge)),
+              const SizedBox(height: 4),
+              const Text('Pilih tentor tiap kelas dan fasilitator tiap mapel dari pendaftar yang sudah diterima. Fasilitator berlaku untuk semua kelas pada mapel itu.'),
+              if (bacaSaja) ...[
+                const SizedBox(height: 12),
+                const SpandukPesan(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Penempatan hanya bisa dibaca.'),
+              ],
+              const SizedBox(height: 16),
+              _hitungan(hasil, targetTentor, targetFasilitator),
+              const SizedBox(height: 16),
+              PanelPeringatanPenempatan(peringatan: hasil.peringatan, ramah: ramah),
+              const SizedBox(height: 16),
+              if (!bacaSaja)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const ValueKey('tombol-saran'),
+                      onPressed: bisaSaran ? () => _saran(urut, kandidat) : null,
+                      icon: const Icon(Icons.auto_fix_high),
+                      label: const Text('Saran penempatan'),
+                    ),
+                    if (berubah.isNotEmpty) OutlinedButton.icon(onPressed: aktif ? _buang : null, icon: const Icon(Icons.undo), label: const Text('Buang perubahan')),
+                    FilledButton.icon(
+                      key: const ValueKey('tombol-simpan'),
+                      onPressed: aktif && berubah.isNotEmpty && !adaKeras ? () => _simpan(urut, berubah) : null,
+                      icon: _sibuk ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save_outlined),
+                      label: Text(_sibuk ? 'Menyimpan' : 'Simpan penempatan'),
+                    ),
+                    if (berubah.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.edit_note, size: 20, color: Warna.raguTeks),
+                          const SizedBox(width: 4),
+                          Flexible(child: Text('Belum disimpan (${berubah.length} slot)', style: const TextStyle(color: Warna.raguTeks, fontWeight: FontWeight.w600))),
+                        ],
+                      ),
+                  ],
+                ),
+              if (adaKeras && !bacaSaja)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('Simpan dinonaktifkan sampai peringatan yang harus diperbaiki selesai.'),
+                ),
+              if (_sebelumSaran != null) ...[
+                const SizedBox(height: 12),
+                SpandukPesan(
+                  key: const ValueKey('spanduk-saran'),
+                  ikon: Icons.auto_fix_high,
+                  pesan: 'Saran diterapkan di $_jumlahSaran sel. Periksa dulu, lalu simpan. Isian yang sudah kamu pilih tidak diubah.',
+                  aksi: OutlinedButton.icon(onPressed: aktif ? _batalkanSaran : null, icon: const Icon(Icons.undo), label: const Text('Batalkan saran')),
+                ),
+              ],
+              if (_infoSaran != null) ...[const SizedBox(height: 12), SpandukPesan(ikon: Icons.info_outline, pesan: _infoSaran!)],
+              if (_galat != null) ...[
+                const SizedBox(height: 12),
+                Semantics(liveRegion: true, child: SpandukPesan(key: const ValueKey('galat-simpan'), ikon: Icons.error_outline, warna: Warna.salah, pesan: _galat!)),
+              ],
+              if (_hasilSimpan != null) ...[
+                const SizedBox(height: 12),
+                Semantics(
+                  liveRegion: true,
+                  child: SpandukPesan(
+                    key: const ValueKey('hasil-simpan'),
+                    ikon: Icons.check_circle_outline,
+                    warna: Warna.benar,
+                    pesan: [
+                      'Tersimpan: ${_hasilSimpan!.diperbarui} slot diperbarui.',
+                      if (_hasilSimpan!.peringatan.isNotEmpty) 'Catatan dari server:',
+                      for (final w in _hasilSimpan!.peringatan) '• ${ramah(w)}',
+                    ].join('\n'),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+        for (final b in matriksBaris) _kolom(_baris(p, b, kelasUrut, urut, kandidat, pendaftar, nama, berubahIds, aktif)),
+      ],
+    );
+  }
 }
