@@ -1,0 +1,384 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/model_kelas.dart' show Meet;
+import 'package:portal/data/bimbel/model_presensi.dart' show StatusAbstrak;
+import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/widget/bimbel/kode_qr.dart';
+
+import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
+import '../bantu/fixture_bimbel.dart';
+import 'bantu_fasilitator.dart';
+
+const String _meetSah = 'https://meet.google.com/abc-defg-hij';
+
+/// Fasilitator mapel pu di kelas A dan B; tiga fase; hanya pertemuan pu yang miliknya.
+LingkunganUji _dasar({List<Meet> meet = const [], DateTime? sekarang}) {
+  final env = LingkunganUji(sekarang: sekarang);
+  env.isiDasar(
+    pertemuan: [
+      buatPertemuan(),
+      buatPertemuan(kelas: 'B', mulai: mulaiUji, selesai: selesaiUji),
+      buatPertemuan(mapel: 'pk'),
+      buatPertemuan(fase: 2, mulai: DateTime.utc(2027, 3, 15, 1), selesai: DateTime.utc(2027, 3, 15, 3)),
+    ],
+  );
+  env.repo.isiMeet(idProgramContoh, meet);
+  for (final id in ['A_pu_1', 'B_pu_1', 'A_pu_2']) {
+    env.isiPertemuanSaya(id);
+  }
+  return env;
+}
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  group('kartu pertemuan', () {
+    testWidgets('hanya pertemuan slot sendiri pada fase berjalan', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.text('Beranda fasilitator'), findsOneWidget);
+      expect(find.text('Kamu memegang Penalaran Umum di kelas A dan B.'), findsOneWidget);
+      expect(find.text('Penalaran Umum, kelas A'), findsOneWidget);
+      expect(find.text('Penalaran Umum, kelas B'), findsOneWidget);
+      // Mapel lain dan fase lain tidak tampil.
+      expect(find.textContaining('Pengetahuan Kuantitatif'), findsNothing);
+      expect(find.textContaining('Fase 2 · '), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Buka layar QR'), findsNWidgets(2));
+      expect(find.widgetWithText(OutlinedButton, 'Detail'), findsNWidgets(2));
+    });
+
+    testWidgets('pilih fase lain menampilkan pertemuannya', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.widgetWithText(ChoiceChip, 'Fase 2: Fase 2'));
+      expect(find.text('Penalaran Umum, kelas A'), findsOneWidget);
+      expect(find.text('Penalaran Umum, kelas B'), findsNothing);
+      expect(find.textContaining('Fase 2 · '), findsOneWidget);
+    });
+
+    testWidgets('daftar periksa: jadwal, Meet, rekaman, absen, bonus, abstrak', (tester) async {
+      final env = _dasar(meet: [const Meet(id: 'A_pu_1', tautan: _meetSah)]);
+      env.repo.isiPertemuan(idProgramContoh, [
+        buatPertemuan(absenDibuka: true, absenSampai: selesaiUji, bukaKe: 1, linkRekaman: 'https://youtu.be/abc123'),
+        buatPertemuan(kelas: 'B'),
+      ]);
+      env.isiPertemuanSaya(
+        'A_pu_1',
+        absen: [buatAbsen('uid-peserta-1', bonus: 2), buatAbsen('uid-peserta-2'), buatAbsen('uid-peserta-3', bonus: 0)],
+        abstrak: [buatAbstrak('uid-peserta-4'), buatAbstrak('uid-peserta-5', status: StatusAbstrak.diterima)],
+      );
+      await env.pasang(tester, lokasi: '/beranda', lebar: 1280, tinggi: 800);
+
+      expect(find.textContaining('Senin, 1 Maret 2027, 08.00 WIB sampai 10.00 WIB'), findsWidgets);
+      expect(find.text('Absen terbuka'), findsOneWidget);
+      expect(find.textContaining('Sudah dipasang (meet.google.com)'), findsOneWidget);
+      expect(find.textContaining('Sudah dipasang (youtu.be)'), findsOneWidget);
+      expect(find.textContaining('Terbuka, 3 hadir'), findsOneWidget);
+      expect(find.textContaining('1 dari 3 peserta hadir sudah diberi bonus'), findsOneWidget);
+      expect(find.textContaining('1 abstrak menunggu tinjauan'), findsOneWidget);
+      // Kartu kelas B: belum ada apa-apa.
+      expect(find.textContaining('Belum dipasang'), findsOneWidget);
+      expect(find.textContaining('Tertutup, 0 hadir'), findsOneWidget);
+      expect(find.textContaining('Belum ada peserta hadir'), findsOneWidget);
+      expect(find.textContaining('Tidak ada yang menunggu'), findsOneWidget);
+      expect(find.text('Pasang Meet'), findsOneWidget);
+      expect(find.text('Ubah Meet'), findsOneWidget);
+      expect(find.text('Ubah rekaman'), findsOneWidget);
+      expect(find.text('Pasang rekaman'), findsOneWidget);
+    });
+
+    testWidgets('pertemuan belum berjadwal', (tester) async {
+      final env = _dasar();
+      env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(jadwal: false)]);
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.text('Jadwal belum diatur admin'), findsOneWidget);
+      expect(find.text('Belum dijadwalkan'), findsOneWidget);
+    });
+
+    testWidgets('panduan fasilitator program', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.text('Panduan fasilitator'), findsOneWidget);
+      await ketuk(tester, find.text('Panduan fasilitator'));
+      expect(find.textContaining('Panduan fasilitator.'), findsOneWidget);
+    });
+
+    testWidgets('belum ditempatkan di slot', (tester) async {
+      final env = _dasar();
+      env.repo.isiSlot(idProgramContoh, [buatSlot(fasilitator: ['uid-lain'])]);
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.text('Kamu belum ditempatkan di kelas'), findsOneWidget);
+      expect(find.text('Buka layar QR'), findsNothing);
+    });
+
+    testWidgets('slot ada tetapi pertemuan belum dibuat', (tester) async {
+      final env = _dasar();
+      env.repo.isiPertemuan(idProgramContoh, const []);
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.text('Belum ada pertemuan'), findsOneWidget);
+    });
+
+    testWidgets('galat memuat pertemuan dengan coba lagi', (tester) async {
+      final env = _dasar();
+      env.repo.gagal(KunciRepo.pertemuan(idProgramContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+    });
+
+    testWidgets('memuat', (tester) async {
+      final env = LingkunganUji();
+      env.repo.isiProgram(idProgramContoh, programContoh());
+      env.repo.isiKeanggotaan(uidFasilitatorContoh, keanggotaanFasilitator());
+      await env.pasang(tester, lokasi: '/beranda', tunggu: false);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(CircularProgressIndicator).evaluate().isNotEmpty || find.text('Memuat konteks').evaluate().isNotEmpty, isTrue);
+    });
+
+    testWidgets('galat tautan Meet tidak membuat kartu menyesatkan', (tester) async {
+      final env = _dasar();
+      env.repo.gagal(KunciRepo.meet(idProgramContoh), const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.textContaining('Tautan Meet belum bisa dimuat'), findsOneWidget);
+    });
+
+    testWidgets('program selesai: hanya dibaca', (tester) async {
+      final env = _dasar(sekarang: DateTime.utc(2027, 6, 1, 5));
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.textContaining('Program ini sudah selesai'), findsOneWidget);
+      expect(find.text('Pasang Meet'), findsNothing);
+      expect(find.text('Pasang rekaman'), findsNothing);
+      expect(find.text('Buka layar QR'), findsWidgets);
+    });
+
+    testWidgets('tombol membuka layar QR dan detail', (tester) async {
+      final env = _dasar();
+      env.programKode(absenSampai: selesaiUji);
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.widgetWithText(OutlinedButton, 'Detail').first);
+      expect(find.text('Detail palsu A_pu_1'), findsOneWidget);
+      env.router.pop();
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Buka layar QR').first);
+      expect(find.byType(HalamanQrAbsen), findsOneWidget);
+      expect(find.text('Absensi belum dibuka'), findsOneWidget);
+      expect(find.byType(KodeQr), findsNothing);
+    });
+  });
+
+  group('ubah Meet', () {
+    testWidgets('tautan sah disimpan dengan argumen yang benar', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      expect(find.textContaining('Tautan Meet: Penalaran Umum, kelas A'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), ' $_meetSah ');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(env.penulis.meet, hasLength(1));
+      final m = env.penulis.meet.single;
+      expect(m.programId, idProgramContoh);
+      expect(m.pertemuanId, 'A_pu_1');
+      expect(m.uid, uidFasilitatorContoh);
+      expect(m.tautan.trim(), _meetSah);
+      expect(find.text('Tautan Meet disimpan.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('tautan yang sudah ada terisi di kolom', (tester) async {
+      final env = _dasar(meet: [const Meet(id: 'A_pu_1', tautan: _meetSah)]);
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Ubah Meet').first);
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Tautan Meet')).controller!.text, _meetSah);
+    });
+
+    testWidgets('tautan tidak valid: pesan jelas menyebut host dan tanpa panggilan', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      for (final salah in ['https://example.com/rapat', 'meet.google.com/abc', 'http://meet.google.com/abc-defg-hij']) {
+        await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), salah);
+        await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Google Meet (meet.google.com) atau Zoom (zoom.us)'), findsOneWidget, reason: salah);
+      }
+      expect(env.penulis.meet, isEmpty);
+      expect(find.byType(AlertDialog), findsOneWidget);
+    });
+
+    testWidgets('kosong ditolak', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tautan Meet belum diisi.'), findsOneWidget);
+      expect(env.penulis.meet, isEmpty);
+    });
+
+    testWidgets('galat server ditampilkan dan dialog tetap terbuka', (tester) async {
+      final env = _dasar();
+      env.penulis.galat = const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), _meetSah);
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Simpan')).onPressed, isNotNull);
+    });
+
+    testWidgets('tombol dinonaktifkan selama proses', (tester) async {
+      final env = _dasar();
+      env.penulis.tahan = Completer<void>();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), _meetSah);
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pump();
+      expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Batal')).onPressed, isNull);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      env.penulis.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('batal tidak menyimpan', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(env.penulis.meet, isEmpty);
+    });
+  });
+
+  group('ubah rekaman dan catatan', () {
+    testWidgets('simpan tautan rekaman dan catatan', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang rekaman').first);
+      await tester.enterText(find.widgetWithText(TextField, 'Tautan rekaman'), 'https://youtu.be/abc123');
+      await tester.enterText(find.widgetWithText(TextField, 'Catatan pertemuan'), 'Bahan: bab 1 sampai 3.');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(env.penulis.rekaman, hasLength(1));
+      final r = env.penulis.rekaman.single;
+      expect(r.programId, idProgramContoh);
+      expect(r.pertemuanId, 'A_pu_1');
+      expect(r.uid, uidFasilitatorContoh);
+      expect(r.linkRekaman, 'https://youtu.be/abc123');
+      expect(r.catatan, 'Bahan: bab 1 sampai 3.');
+      expect(find.text('Rekaman dan catatan disimpan.'), findsOneWidget);
+    });
+
+    testWidgets('tautan Meet ditolak sebagai rekaman', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang rekaman').first);
+      await tester.enterText(find.widgetWithText(TextField, 'Tautan rekaman'), _meetSah);
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Itu tautan rapat, bukan rekaman'), findsOneWidget);
+      expect(env.penulis.rekaman, isEmpty);
+    });
+
+    testWidgets('host lain ditolak dengan pesan host rekaman', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang rekaman').first);
+      await tester.enterText(find.widgetWithText(TextField, 'Tautan rekaman'), 'https://example.com/video');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Google Drive, YouTube, atau rekaman Zoom'), findsWidgets);
+      expect(env.penulis.rekaman, isEmpty);
+    });
+
+    testWidgets('catatan memuat tautan rapat ditolak', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang rekaman').first);
+      await tester.enterText(find.widgetWithText(TextField, 'Catatan pertemuan'), 'Gabung lewat meet.google.com/abc-defg-hij');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Catatan tidak boleh memuat tautan rapat'), findsOneWidget);
+      expect(env.penulis.rekaman, isEmpty);
+    });
+
+    testWidgets('tautan kosong boleh (menghapus rekaman)', (tester) async {
+      final env = _dasar();
+      env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(linkRekaman: 'https://youtu.be/abc123', catatan: 'Lama')]);
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Ubah rekaman').first);
+      expect(find.widgetWithText(TextField, 'https://youtu.be/abc123'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'https://youtu.be/abc123'), '');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(env.penulis.rekaman.single.linkRekaman, '');
+      expect(env.penulis.rekaman.single.catatan, 'Lama');
+    });
+
+    testWidgets('galat server ditampilkan', (tester) async {
+      final env = _dasar();
+      env.penulis.galat = const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang rekaman').first);
+      await tester.enterText(find.widgetWithText(TextField, 'Catatan pertemuan'), 'Halo');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+    });
+  });
+
+  group('ukuran layar dan skala teks', () {
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        final nama = '${lebar.toInt()}x${tinggi.toInt()} skala $skala';
+
+        testWidgets('beranda dengan kartu penuh, $nama', (tester) async {
+          final env = _dasar(meet: [const Meet(id: 'A_pu_1', tautan: _meetSah)]);
+          env.repo.isiPertemuan(idProgramContoh, [
+            buatPertemuan(absenDibuka: true, absenSampai: selesaiUji, bukaKe: 1, linkRekaman: 'https://drive.google.com/file/d/1/view', catatan: 'Catatan'),
+            buatPertemuan(kelas: 'B'),
+          ]);
+          env.isiPertemuanSaya('A_pu_1', absen: [buatAbsen('uid-peserta-1', bonus: 1)], abstrak: [buatAbstrak('uid-peserta-4')]);
+          await env.pasang(tester, lokasi: '/beranda', lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(tester.takeException(), isNull);
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('dialog Meet dan rekaman, $nama', (tester) async {
+          final env = _dasar();
+          await env.pasang(tester, lokasi: '/beranda', lebar: lebar, tinggi: tinggi, skala: skala);
+          await ketuk(tester, find.text('Pasang Meet').first);
+          await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), 'https://example.com');
+          await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.text('Batal'));
+          await tester.pumpAndSettle();
+          await ketuk(tester, find.text('Pasang rekaman').first);
+          await tester.enterText(find.widgetWithText(TextField, 'Tautan rekaman'), _meetSah);
+          await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('keadaan kosong dan galat, $nama', (tester) async {
+          final env = _dasar();
+          env.repo.isiSlot(idProgramContoh, const []);
+          await env.pasang(tester, lokasi: '/beranda', lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(tester.takeException(), isNull);
+          expect(find.text('Kamu belum ditempatkan di kelas'), findsOneWidget);
+        });
+      }
+    }
+  });
+}

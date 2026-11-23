@@ -1,0 +1,345 @@
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_kelas.dart' show Pertemuan;
+import '../../../data/bimbel/model_presensi.dart';
+import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
+import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider;
+import '../../../layanan/bimbel/fungsi_bimbel.dart' show BonusPeserta;
+import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../tema.dart';
+import '../../../util/bimbel/peringkat.dart' show labelNama;
+import '../../../util/waktu.dart';
+import '../../../widget/umum.dart';
+import 'dialog_tambah_hadir.dart';
+import 'penyedia_fasilitator.dart';
+
+/// Pesan galat bonus, sama dengan pesan server (kontrak 8.6).
+String pesanBonusSalah(int maks) => 'Bonus harus bilangan bulat 0 sampai $maks.';
+
+/// Bonus dari [teks] bila bilangan bulat 0..[maks], selain itu null.
+int? uraiBonus(String teks, int maks) {
+  final n = int.tryParse(teks.trim());
+  return n != null && n >= 0 && n <= maks ? n : null;
+}
+
+/// Daftar hadir langsung satu pertemuan: nama, kelas asal, penanda lintas kelas dan manual, waktu, poin dasar, editor bonus
+/// per baris, tambah hadir manual, dan hapus hadir. Hanya untuk fasilitator slot dan admin; jangan dibagikan lewat Meet.
+class DaftarHadir extends ConsumerStatefulWidget {
+  const DaftarHadir({super.key, required this.program, required this.pertemuan, this.bacaSaja = false});
+
+  final ProgramBimbel program;
+  final Pertemuan pertemuan;
+
+  /// Program selesai: hanya tampil, tanpa aksi.
+  final bool bacaSaja;
+
+  @override
+  ConsumerState<DaftarHadir> createState() => _DaftarHadirState();
+}
+
+class _DaftarHadirState extends ConsumerState<DaftarHadir> {
+  /// Isi kolom bonus yang sedang diketik, per uid.
+  final Map<String, String> _teksBonus = {};
+  bool _menyimpan = false;
+  String? _uidDihapus;
+  String? _galatBonus;
+
+  /// Kunci kumpulan uid tanpa nama yang sudah pernah memicu pembacaan ulang skor (mencegah putaran tanpa akhir).
+  String _kunciNamaDicoba = '';
+
+  KunciPertemuan get _kunci => (programId: widget.program.id, pertemuanId: widget.pertemuan.id);
+  int get _bonusMaks => widget.program.poin.bonusMaks;
+
+  /// Baris yang bonusnya sudah diubah dari nilai tersimpan.
+  List<Absen> _berubah(List<Absen> daftar) => [
+    for (final a in daftar)
+      if (_teksBonus[a.uid] != null && _teksBonus[a.uid]!.trim() != '${a.poinBonus}') a,
+  ];
+
+  Future<void> _simpanBonus(List<Absen> daftar) async {
+    final ubahan = _berubah(daftar);
+    final kirim = <BonusPeserta>[];
+    for (final a in ubahan) {
+      final n = uraiBonus(_teksBonus[a.uid]!, _bonusMaks);
+      if (n == null) {
+        final pesan = pesanBonusSalah(_bonusMaks);
+        setState(() => _galatBonus = pesan);
+        tampilkanPesan(context, pesan, galat: true);
+        return;
+      }
+      kirim.add(BonusPeserta(uid: a.uid, bonus: n));
+    }
+    if (kirim.isEmpty) return;
+    setState(() {
+      _menyimpan = true;
+      _galatBonus = null;
+    });
+    final fungsi = ref.read(fungsiBimbelProvider);
+    var tersimpan = 0;
+    try {
+      for (var i = 0; i < kirim.length; i += Kontrak.batasBonusDaftarMaks) {
+        final potong = kirim.sublist(i, (i + Kontrak.batasBonusDaftarMaks).clamp(0, kirim.length));
+        await fungsi.beriBonus(widget.program.id, widget.pertemuan.id, potong);
+        tersimpan += potong.length;
+      }
+      if (!mounted) return;
+      tampilkanPesan(context, 'Bonus disimpan untuk $tersimpan peserta.');
+    } on GalatBimbel catch (e) {
+      if (!mounted) return;
+      tampilkanPesan(context, e.pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _menyimpan = false);
+    }
+  }
+
+  Future<void> _hapus(Absen a, String nama) async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Hapus catatan hadir?',
+      isi: '$nama akan dicatat tidak hadir di pertemuan ini. Poin dasar dan bonusnya dari pertemuan ini ikut dikurangkan.',
+      ya: 'Hapus',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    setState(() => _uidDihapus = a.uid);
+    try {
+      final ada = await ref.read(fungsiBimbelProvider).hapusHadir(widget.program.id, widget.pertemuan.id, a.uid);
+      if (!mounted) return;
+      _teksBonus.remove(a.uid);
+      tampilkanPesan(context, ada ? 'Catatan hadir $nama dihapus.' : 'Catatan hadir $nama sudah tidak ada.');
+    } on GalatBimbel catch (e) {
+      if (!mounted) return;
+      tampilkanPesan(context, e.pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _uidDihapus = null);
+    }
+  }
+
+  Future<void> _tambah() async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => DialogTambahHadir(programId: widget.program.id, pertemuanId: widget.pertemuan.id),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final absen = ref.watch(absenPertemuanProvider(_kunci));
+    final skor = ref.watch(skorSemuaProvider(widget.program.id));
+    return absen.when(
+      loading: () => const Padding(padding: EdgeInsets.all(24), child: Memuat(pesan: 'Memuat daftar hadir...')),
+      error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(absenPertemuanProvider(_kunci))),
+      data: (daftar) {
+        final nama = {for (final s in skor.value ?? const <Skor>[]) s.uid: s.nama};
+        _periksaNama(daftar, nama);
+        final urut = [...daftar]..sort((a, b) {
+          final c = (b.waktu?.millisecondsSinceEpoch ?? 0).compareTo(a.waktu?.millisecondsSinceEpoch ?? 0);
+          return c != 0 ? c : a.uid.compareTo(b.uid);
+        });
+        return _isi(context, urut, nama);
+      },
+    );
+  }
+
+  /// Peserta yang baru absen belum tentu ada di skor yang dibaca sebelumnya: baca ulang sekali per kumpulan uid.
+  void _periksaNama(List<Absen> daftar, Map<String, String> nama) {
+    final hilang = [for (final a in daftar) if (!nama.containsKey(a.uid)) a.uid]..sort();
+    final kunci = hilang.join(',');
+    if (hilang.isEmpty || kunci == _kunciNamaDicoba) return;
+    _kunciNamaDicoba = kunci;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(skorSemuaProvider(widget.program.id));
+    });
+  }
+
+  Widget _isi(BuildContext context, List<Absen> daftar, Map<String, String> nama) {
+    final tema = Theme.of(context);
+    final lintas = daftar.where((a) => a.lintasKelas).length;
+    final berubah = _berubah(daftar);
+    final sibuk = _menyimpan || _uidDihapus != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Daftar hadir', style: tema.textTheme.titleLarge),
+        const SizedBox(height: 4),
+        Semantics(
+          liveRegion: true,
+          child: Text('${daftar.length} hadir, $lintas dari kelas lain', style: tema.textTheme.bodyMedium),
+        ),
+        const SizedBox(height: 12),
+        if (!widget.bacaSaja)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: sibuk ? null : _tambah,
+                icon: const Icon(Icons.person_add_alt_1_outlined),
+                label: const Text('Tambah hadir manual'),
+              ),
+              FilledButton.icon(
+                onPressed: sibuk || berubah.isEmpty ? null : () => _simpanBonus(daftar),
+                icon: _menyimpan
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.save_outlined),
+                label: Text(berubah.isEmpty ? 'Simpan bonus' : 'Simpan bonus (${berubah.length})'),
+              ),
+            ],
+          ),
+        if (!widget.bacaSaja) ...[
+          const SizedBox(height: 8),
+          Text('Bonus per peserta: 0 sampai $_bonusMaks poin.', style: tema.textTheme.bodySmall),
+        ],
+        if (_galatBonus != null) ...[
+          const SizedBox(height: 4),
+          Text(_galatBonus!, style: tema.textTheme.bodyMedium?.copyWith(color: Warna.salah, fontWeight: FontWeight.w600)),
+        ],
+        const SizedBox(height: 12),
+        if (daftar.isEmpty)
+          const Kosong(ikon: Icons.how_to_reg_outlined, judul: 'Belum ada yang hadir', pesan: 'Peserta yang absen akan muncul di sini secara langsung.')
+        else
+          for (final a in daftar)
+            Padding(
+              key: ValueKey(a.uid),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _BarisHadir(
+                absen: a,
+                nama: labelNama(nama[a.uid] ?? ''),
+                bonusMaks: _bonusMaks,
+                teksAwal: _teksBonus[a.uid],
+                bacaSaja: widget.bacaSaja,
+                sibuk: sibuk,
+                menghapus: _uidDihapus == a.uid,
+                padaUbah: (teks) => setState(() {
+                  _teksBonus[a.uid] = teks;
+                  _galatBonus = null;
+                }),
+                padaHapus: () => _hapus(a, labelNama(nama[a.uid] ?? '')),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class _BarisHadir extends StatefulWidget {
+  const _BarisHadir({
+    required this.absen,
+    required this.nama,
+    required this.bonusMaks,
+    required this.teksAwal,
+    required this.bacaSaja,
+    required this.sibuk,
+    required this.menghapus,
+    required this.padaUbah,
+    required this.padaHapus,
+  });
+
+  final Absen absen;
+  final String nama;
+  final int bonusMaks;
+  final String? teksAwal;
+  final bool bacaSaja;
+  final bool sibuk;
+  final bool menghapus;
+  final ValueChanged<String> padaUbah;
+  final VoidCallback padaHapus;
+
+  @override
+  State<_BarisHadir> createState() => _BarisHadirState();
+}
+
+class _BarisHadirState extends State<_BarisHadir> {
+  late final TextEditingController _pengendali = TextEditingController(text: widget.teksAwal ?? '${widget.absen.poinBonus}');
+
+  @override
+  void didUpdateWidget(_BarisHadir lama) {
+    super.didUpdateWidget(lama);
+    // Bonus tersimpan berubah dari server (mis. setelah disimpan) dan pengguna tidak sedang mengubahnya: ikuti server.
+    if (lama.absen.poinBonus != widget.absen.poinBonus && _pengendali.text.trim() == '${lama.absen.poinBonus}') {
+      _pengendali.text = '${widget.absen.poinBonus}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _pengendali.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final a = widget.absen;
+    final salah = uraiBonus(_pengendali.text, widget.bonusMaks) == null;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.nama, style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                Label(a.kelasAsal.isEmpty ? 'Kelas -' : 'Kelas ${a.kelasAsal}', warna: Warna.tintaTua),
+                if (a.lintasKelas) const Label('Lintas kelas', warna: Warna.raguTeks),
+                if (a.manual) const Label('Dicatat manual', warna: Warna.tinta),
+                Label(a.waktu == null ? 'Waktu -' : formatJam(a.waktu!), warna: Warna.tintaTua),
+                Label('Poin dasar ${a.poinDasar}', warna: Warna.benar),
+              ],
+            ),
+            if (!widget.bacaSaja) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 120,
+                    child: TextField(
+                      controller: _pengendali,
+                      enabled: !widget.sibuk,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      maxLength: 3,
+                      decoration: InputDecoration(
+                        labelText: 'Bonus',
+                        counterText: '',
+                        isDense: false,
+                        enabledBorder: salah ? OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Warna.salah, width: 2)) : null,
+                        suffixIcon: salah ? const Icon(Icons.error_outline, color: Warna.salah, semanticLabel: 'Bonus tidak valid') : null,
+                      ),
+                      onChanged: (v) {
+                        setState(() {});
+                        widget.padaUbah(v);
+                      },
+                    ),
+                  ),
+                  if (widget.menghapus)
+                    const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                  else
+                    TextButton.icon(
+                      onPressed: widget.sibuk ? null : widget.padaHapus,
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Hapus hadir'),
+                      style: TextButton.styleFrom(foregroundColor: Warna.salah, minimumSize: const Size(48, 48)),
+                    ),
+                ],
+              ),
+            ] else ...[
+              const SizedBox(height: 6),
+              Text('Bonus ${a.poinBonus}', style: tema.textTheme.bodyMedium),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
