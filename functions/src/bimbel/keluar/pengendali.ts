@@ -9,7 +9,8 @@ import { periksaMasukan } from "../skema.js";
  *
  * Menjalankan kaskade per-uid (registri 8.10) untuk uid pemanggil sendiri: pendaftar, keanggotaan (bila menunjuk program
  * ini), skor, absen, abstrak, koreksi, catatan internal, coba, foto, keluar dari slot, kolom pelaku, butir bank soal
- * program ini, dan penghitung.
+ * program ini, dan penghitung. Gambar soal bank (`bank/{uid}/`) milik akun, bukan program, jadi tidak disentuh di sini;
+ * hanya `hapusAkunSaya` yang menghapusnya.
  *
  * Idempoten: tidak terdaftar, atau program yang tidak ada, tetap berhasil (`{keluar: true}`) tanpa mengubah apa pun.
  * Pengirim tunggal (kirim.ts) sudah menjalankan `wajibMasuk` dan `wajibTerverifikasi`.

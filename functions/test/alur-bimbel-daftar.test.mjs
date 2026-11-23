@@ -8,7 +8,7 @@ import { deleteApp, initializeApp as inisialisasiAdmin } from "firebase-admin/ap
 import { getStorage } from "firebase-admin/storage";
 import { getFirestore as firestoreAdmin } from "firebase-admin/firestore";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { deleteField, doc, getDoc, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { deleteDoc, deleteField, doc, getDoc, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { buatKlien, tandaiTerverifikasi, tutupKlien } from "./bantu.mjs";
 import { fixtureSah, galatDari as galatMentah, PROYEK, siapkanAlur } from "./bantu-alur-bimbel.mjs";
 
@@ -288,6 +288,40 @@ async function tidakAdaJejak(pid, uid, { anggotaAwal = undefined } = {}) {
 }
 
 const ms = (t) => t.toMillis();
+
+/** Semua pasangan [jalurKolom, teks] di dalam nilai dokumen (rekursif; kunci peta ikut diperiksa). */
+function* aplatkan(nilai, jalur = "") {
+  if (nilai === null || nilai === undefined) return;
+  if (typeof nilai === "string") {
+    yield [jalur, nilai];
+  } else if (Array.isArray(nilai)) {
+    for (const [i, x] of nilai.entries()) yield* aplatkan(x, `${jalur}[${i}]`);
+  } else if (typeof nilai === "object") {
+    for (const [k, v] of Object.entries(nilai)) {
+      yield [jalur === "" ? k : `${jalur}.${k}`, k];
+      yield* aplatkan(v, jalur === "" ? k : `${jalur}.${k}`);
+    }
+  }
+}
+
+/**
+ * Cari teks `cari` (uid) di seluruh pohon dokumen `program/{pid}` (semua subkoleksi, termasuk dokumen hilang yang masih punya
+ * anak) dan di `keanggotaan`: jalur dokumen dan isi kolom. Kembalikan daftar `{jalur, kolom}`.
+ */
+async function pindaiJejakProgram(pid, cari) {
+  const db = firestoreAdmin(appAdmin);
+  const hasil = [];
+  const periksa = async (ref) => {
+    if (ref.path.includes(cari)) hasil.push({ jalur: ref.path, kolom: "(id)" });
+    const snap = await ref.get();
+    if (snap.exists) for (const [kolom, teks] of aplatkan(snap.data())) if (teks.includes(cari)) hasil.push({ jalur: ref.path, kolom });
+    for (const sub of await ref.listCollections()) for (const anak of await sub.listDocuments()) await periksa(anak);
+  };
+  await periksa(db.doc(`program/${pid}`));
+  const anggota = await db.doc(`keanggotaan/${cari}`).get();
+  if (anggota.exists) hasil.push({ jalur: anggota.ref.path, kolom: "(id)" });
+  return hasil;
+}
 
 // ---------------------------------------------------------------------------------------------
 // Peserta
@@ -808,6 +842,101 @@ describe("jendela pendaftaran", () => {
     await daftarPeserta(a, pid);
     await ubahProgram(pid, { tutup: waktu(-MENIT) });
     await harapGalat(daftarPeserta(a, pid), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Program berakhir menutup pendaftaran (A-72): diperiksa SEBELUM foto ditulis, jadi penolakan tidak menimpa foto lama
+
+describe("program berakhir menutup pendaftaran (A-72)", () => {
+  /** Program terbit yang jendela semua perannya masih terbuka (tutup besok) tetapi `berakhir` sudah lewat. */
+  const semaiBerakhir = (lebih = {}, staf = {}) => semaiProgram({ berakhir: waktu(-MENIT), ...lebih }, staf);
+  const PERAN = [
+    ["peserta", (a, pid, lebih) => daftarPeserta(a, pid, lebih)],
+    ["tentor", (a, pid, lebih) => daftarStaf(a, pid, "tentor", lebih)],
+    ["fasilitator", (a, pid, lebih) => daftarStaf(a, pid, "fasilitator", lebih)],
+  ];
+
+  test("pendaftar baru ditolak untuk semua peran: tanpa foto, pendaftar, keanggotaan, atau penghitung yang tersisa", async () => {
+    const pid = await semaiBerakhir();
+    for (const [peran, daftar] of PERAN) {
+      const a = await alur.akun(`berakhir-baru-${peran}`);
+      await harapGalat(daftar(a, pid), "failed-precondition", `Pendaftaran ${peran} sudah ditutup.`, peran);
+      await tidakAdaJejak(pid, a.uid);
+    }
+    const program = await bacaProgram(pid);
+    assert.deepEqual([program.jumlahPendaftar, program.jumlahTentor, program.jumlahFasilitator], [0, 0, 0]);
+    assert.equal((await alur.bacaKoleksi(`program/${pid}/pendaftar`)).length, 0);
+  });
+
+  test("pendaftar lama yang mengirim foto baru ditolak dan fotonya TIDAK tertimpa (peserta, tentor, fasilitator)", async () => {
+    const pid = await semaiProgram();
+    for (const [peran, daftar] of PERAN) {
+      const a = await alur.akun(`berakhir-lama-${peran}`);
+      await daftar(a, pid, { foto: fotoJpeg(2048, 1) });
+      const sebelum = await ambilFoto(a, { programId: pid });
+      const dokSebelum = await bacaPendaftar(pid, a.uid);
+      const anggotaSebelum = await bacaAnggota(a.uid);
+      assert.ok(Buffer.from(sebelum.base64, "base64").equals(buatBerkas(JPEG, 2048, 1)), `${peran}: prasyarat foto pertama`);
+
+      await ubahProgram(pid, { berakhir: waktu(-MENIT) }); // program berakhir, jendela peran tetap terbuka (tutup besok)
+      const alamatBaru = "Jalan Contoh Nomor 9, Kota Contoh";
+      await harapGalat(
+        daftar(a, pid, { foto: fotoJpeg(2048, 2), data: peran === "peserta" ? dataPeserta({ alamat: alamatBaru }) : dataStaf({ alamat: alamatBaru }) }),
+        "failed-precondition",
+        `Pendaftaran ${peran} sudah ditutup.`,
+        peran,
+      );
+
+      const sesudah = await ambilFoto(a, { programId: pid });
+      assert.deepEqual(sesudah, sebelum, `${peran}: foto lama (diambil lewat ambilFoto) tidak berubah`);
+      assert.ok((await unduhFoto(pid, a.uid)).equals(buatBerkas(JPEG, 2048, 1)), `${peran}: byte di Storage utuh`);
+      const dokSesudah = await bacaPendaftar(pid, a.uid);
+      assert.deepEqual(dokSesudah, dokSebelum, `${peran}: dokumen pendaftar tidak ditulis`);
+      assert.deepEqual(await bacaAnggota(a.uid), anggotaSebelum, `${peran}: keanggotaan tidak ditulis`);
+      await ubahProgram(pid, { berakhir: waktu(90 * HARI) }); // pulihkan untuk peran berikutnya
+    }
+  });
+
+  test("penolakan tidak menulis apa pun ke Storage: foto yang sudah ada tanpa pendaftar pun tidak tersentuh", async () => {
+    const pid = await semaiBerakhir();
+    const a = await alur.akun("berakhir-yatim");
+    await simpanFotoSeed(pid, a.uid, buatBerkas(JPEG, 3000, 7));
+    await harapGalat(daftarPeserta(a, pid, { foto: fotoJpeg(2048, 2) }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
+    assert.equal(await adaFoto(pid, a.uid), true, "foto yatim tidak dihapus oleh pembersihan karena tidak pernah ditimpa");
+    assert.ok((await unduhFoto(pid, a.uid)).equals(buatBerkas(JPEG, 3000, 7)), "isinya sama persis dengan sebelum panggilan");
+    assert.equal(await bacaPendaftar(pid, a.uid), undefined);
+  });
+
+  test("kirim ulang tanpa foto ke program yang sudah berakhir juga ditolak dan datanya tidak berubah", async () => {
+    const pid = await semaiProgram();
+    const a = await alur.akun("berakhir-tanpa-foto");
+    await daftarPeserta(a, pid);
+    const sebelum = await bacaPendaftar(pid, a.uid);
+    await ubahProgram(pid, { berakhir: waktu(-MENIT) });
+    await harapGalat(
+      daftarPeserta(a, pid, { data: dataPeserta({ alamat: "Jalan Contoh Nomor 9, Kota Contoh" }), foto: undefined }),
+      "failed-precondition",
+      "Pendaftaran peserta sudah ditutup.",
+    );
+    assert.deepEqual(await bacaPendaftar(pid, a.uid), sebelum);
+  });
+
+  test("jendela yang sudah tutup tetap lebih dulu daripada berakhir (urutan galat: periode)", async () => {
+    const pid = await semaiBerakhir({ buka: waktu(-3 * HARI), tutup: waktu(-HARI) });
+    const belum = await semaiBerakhir({ buka: waktu(2 * HARI), tutup: waktu(3 * HARI) });
+    const a = await alur.akun("berakhir-urutan");
+    await harapGalat(daftarPeserta(a, pid), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
+    await harapGalat(daftarPeserta(a, belum), "failed-precondition", "Pendaftaran peserta belum dibuka.", "belum dibuka didahulukan atas berakhir");
+  });
+
+  test("program yang belum berakhir (berakhir di masa depan atau kosong) tetap menerima pendaftaran", async () => {
+    const depan = await semaiProgram({ berakhir: waktu(MENIT) });
+    const kosong = await semaiProgram({ berakhir: null });
+    const a = await alur.akun("berakhir-belum-a");
+    const b = await alur.akun("berakhir-belum-b");
+    assert.deepEqual(await daftarPeserta(a, depan), { status: "menunggu" });
+    assert.deepEqual(await daftarPeserta(b, kosong), { status: "menunggu" });
   });
 });
 
@@ -1379,11 +1508,11 @@ describe("batalDaftarProgram", () => {
     const pid = await semaiProgram();
     const selesai = await semaiProgram({ status: "selesai" });
     const lewat = await semaiProgram({ berakhir: waktu(-HARI) });
-    const dihapus = await semaiProgram({ status: "dihapus" });
     const a = await alur.akun("batal-galat");
     await harapGalat(batal(a, pid), "not-found", "Kamu belum terdaftar di program ini.", "belum terdaftar");
     await harapGalat(batal(a, "program-tidak-ada"), "not-found", "Program tidak ditemukan.", "program tidak ada");
-    for (const [nama, id] of [["selesai", selesai], ["berakhir terlewat", lewat], ["dihapus", dihapus]]) {
+    // Program draf atau dihapus dijawab seperti id yang tidak ada (tes "draf dan dihapus tersembunyi" di bawah).
+    for (const [nama, id] of [["selesai", selesai], ["berakhir terlewat", lewat]]) {
       await semaiPendaftar(id, a.uid, { status: "menunggu" });
       await harapGalat(batal(a, id), "failed-precondition", "Program sudah tidak aktif. Pendaftaran tidak bisa dibatalkan.", nama);
       assert.ok(await bacaPendaftar(id, a.uid), `${nama}: pendaftar tidak dihapus`);
@@ -1391,6 +1520,139 @@ describe("batalDaftarProgram", () => {
     await daftarPeserta(a, pid);
     await batal(a, pid);
     await harapGalat(batal(a, pid), "not-found", "Kamu belum terdaftar di program ini.", "batal kedua");
+  });
+
+  test("program draf atau dihapus dijawab 'Program tidak ditemukan.' persis seperti id yang tidak ada; selesai dan berakhir tetap 'tidak aktif'", async () => {
+    const draf = await semaiProgram({ status: "draf" });
+    const drafBerakhir = await semaiProgram({ status: "draf", berakhir: waktu(-HARI) });
+    const dihapus = await semaiProgram({ status: "dihapus" });
+    const dihapusBerakhir = await semaiProgram({ status: "dihapus", berakhir: waktu(-HARI) });
+    const selesai = await semaiProgram({ status: "selesai" });
+    const lewat = await semaiProgram({ berakhir: waktu(-HARI) });
+    const a = await alur.akun("batal-tersembunyi");
+    const kosong = await alur.akun("batal-tersembunyi-kosong");
+
+    const tidakAda = await harapGalat(batal(a, "program-tidak-ada"), "not-found", "Program tidak ditemukan.", "id tidak ada");
+    for (const [nama, id] of [["draf", draf], ["draf berakhir", drafBerakhir], ["dihapus", dihapus], ["dihapus berakhir", dihapusBerakhir]]) {
+      // Tanpa pendaftar (tidak boleh membocorkan lewat "Kamu belum terdaftar di program ini.") dan dengan sisa pendaftar.
+      const tanpaPendaftar = await harapGalat(batal(kosong, id), "not-found", "Program tidak ditemukan.", `${nama}, tanpa pendaftar`);
+      assert.deepEqual(tanpaPendaftar, tidakAda, `${nama}: tak bisa dibedakan dari id yang tidak ada`);
+      await semaiPendaftar(id, a.uid, { status: "menunggu" });
+      const denganPendaftar = await harapGalat(batal(a, id), "not-found", "Program tidak ditemukan.", `${nama}, dengan pendaftar`);
+      assert.deepEqual(denganPendaftar, tidakAda, `${nama}: sama dengan id yang tidak ada`);
+      assert.ok(await bacaPendaftar(id, a.uid), `${nama}: pendaftar tidak disentuh`);
+    }
+    for (const [nama, id] of [["selesai", selesai], ["berakhir terlewat", lewat]]) {
+      await semaiPendaftar(id, a.uid, { status: "menunggu" });
+      await harapGalat(batal(a, id), "failed-precondition", "Program sudah tidak aktif. Pendaftaran tidak bisa dibatalkan.", nama);
+    }
+  });
+
+  test("setelah batal: catatan internal admin dan salinan profil hilang; pendaftar, keanggotaan, foto, dan penghitung seperti semula", async () => {
+    const pid = await semaiProgram();
+    const lain = await semaiProgram({ judul: "Bimbel Lain Catatan" });
+    const a = await alur.akun("batal-sisa");
+    const kontrol = await alur.akun("batal-sisa-kontrol");
+    await daftarPeserta(a, pid, { data: dataPesertaAnak() }); // memuat wali
+    await daftarPeserta(kontrol, pid);
+    const catatan = { uid: a.uid, teks: "Catatan rahasia seleksi: kurang aktif", diperbarui: waktu(-MENIT) };
+    await alur.seed(async (db) => {
+      await setDoc(doc(db, `program/${pid}/catatanInternal/${a.uid}`), catatan);
+      await setDoc(doc(db, `program/${pid}/catatanInternal/${kontrol.uid}`), { ...catatan, uid: kontrol.uid });
+      // Catatan di program LAIN tentang orang yang sama bukan urusan pembatalan di program ini.
+      await setDoc(doc(db, `program/${lain}/catatanInternal/${a.uid}`), catatan);
+    });
+    const profil = await alur.baca(`pengguna/${a.uid}`);
+    for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali"]) assert.ok(kolom in profil, `prasyarat: salinan ${kolom} ada`);
+    assert.equal((await pindaiJejakProgram(pid, a.uid)).length > 0, true, "prasyarat: pemindai menemukan jejak sebelum batal");
+
+    assert.deepEqual(await batal(a, pid), { dibatalkan: true });
+
+    await tidakAdaJejak(pid, a.uid);
+    assert.equal(await alur.baca(`program/${pid}/catatanInternal/${a.uid}`), undefined, "catatan internal dihapus");
+    assert.deepEqual(await pindaiJejakProgram(pid, a.uid), [], "tidak ada jejak uid di dokumen program itu dan keanggotaan");
+    const sesudah = await alur.baca(`pengguna/${a.uid}`);
+    for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali"]) assert.equal(kolom in sesudah, false, `salinan ${kolom} dibersihkan`);
+    for (const kolom of ["nama", "email", "peran", "sekolah", "kelas", "kota"]) assert.equal(sesudah[kolom], profil[kolom], `isian profil milik pengguna tetap: ${kolom}`);
+    assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1, "penghitung turun tepat satu (tidak dua kali)");
+    assert.ok(await alur.baca(`program/${lain}/catatanInternal/${a.uid}`), "catatan di program lain tidak tersentuh");
+    // Orang lain di program yang sama tidak tersentuh.
+    assert.ok(await alur.baca(`program/${pid}/catatanInternal/${kontrol.uid}`));
+    assert.ok(await bacaPendaftar(pid, kontrol.uid));
+    assert.equal((await alur.baca(`pengguna/${kontrol.uid}`)).noHp, "081234567890");
+  });
+
+  test("salinan profil dipertahankan selama orang itu masih terdaftar di program lain (seminar); dibersihkan setelah pendaftaran terakhir batal", async () => {
+    const bimbel = await semaiProgram();
+    const seminar = await semaiSeminar();
+    const a = await alur.akun("batal-profil-lain");
+    await daftarPeserta(a, bimbel);
+    await daftarSeminar(a, seminar);
+    await alur.seed(async (db) => {
+      await setDoc(doc(db, `program/${bimbel}/catatanInternal/${a.uid}`), { uid: a.uid, teks: "Catatan bimbel", diperbarui: waktu(-MENIT) });
+      await setDoc(doc(db, `program/${seminar}/catatanInternal/${a.uid}`), { uid: a.uid, teks: "Catatan seminar", diperbarui: waktu(-MENIT) });
+    });
+
+    await batal(a, bimbel);
+    assert.equal(await alur.baca(`program/${bimbel}/catatanInternal/${a.uid}`), undefined, "catatan program yang dibatalkan hilang");
+    const masihTerdaftar = await alur.baca(`pengguna/${a.uid}`);
+    assert.equal(masihTerdaftar.noHp, "081234567890", "masih terdaftar di seminar: salinan profil tetap");
+    assert.ok("alamat" in masihTerdaftar && "minat" in masihTerdaftar);
+    assert.ok(await alur.baca(`program/${seminar}/catatanInternal/${a.uid}`), "catatan seminar tidak tersentuh");
+
+    await batal(a, seminar);
+    assert.equal(await alur.baca(`program/${seminar}/catatanInternal/${a.uid}`), undefined, "seminar juga dibersihkan setelah batal");
+    const bersih = await alur.baca(`pengguna/${a.uid}`);
+    for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali"]) assert.equal(kolom in bersih, false, `salinan ${kolom} dibersihkan setelah pendaftaran terakhir batal`);
+    assert.equal(bersih.nama, "Adik Pejuang", "nama dan isian profil lain milik pengguna tetap (salinan terakhir dari pendaftaran seminar)");
+    assert.deepEqual(await pindaiJejakProgram(seminar, a.uid), []);
+    assert.deepEqual(await pindaiJejakProgram(bimbel, a.uid), []);
+  });
+
+  test("seminar: batal membersihkan catatan internal dan salinan profil", async () => {
+    const seminar = await semaiSeminar({ seleksi: "manual" });
+    const a = await alur.akun("batal-seminar-sisa");
+    await daftarSeminar(a, seminar);
+    await alur.seed((db) => setDoc(doc(db, `program/${seminar}/catatanInternal/${a.uid}`), { uid: a.uid, teks: "Catatan seminar", diperbarui: waktu(-MENIT) }));
+    assert.equal((await alur.baca(`pengguna/${a.uid}`)).noHp, "081234567890", "prasyarat: salinan ada");
+
+    assert.deepEqual(await batal(a, seminar), { dibatalkan: true });
+    assert.equal(await bacaPendaftar(seminar, a.uid), undefined);
+    assert.equal(await alur.baca(`program/${seminar}/catatanInternal/${a.uid}`), undefined);
+    const profil = await alur.baca(`pengguna/${a.uid}`);
+    for (const kolom of ["noHp", "alamat", "minat"]) assert.equal(kolom in profil, false, `salinan ${kolom} dibersihkan`);
+    assert.equal(profil.sekolah, "SMAN 1 Dukun", "isian profil milik pengguna tetap");
+    assert.equal((await bacaProgram(seminar)).jumlahPendaftar, 0);
+    assert.deepEqual(await pindaiJejakProgram(seminar, a.uid), []);
+  });
+
+  test("profil yang sudah hilang atau tanpa salinan: batal tetap berhasil dan tidak membuat profil", async () => {
+    const pid = await semaiProgram({ jumlahPendaftar: 1 });
+    const a = await alur.akun("batal-tanpa-salinan");
+    await semaiPendaftar(pid, a.uid, { status: "menunggu" });
+    assert.equal("noHp" in (await alur.baca(`pengguna/${a.uid}`)), false, "prasyarat: profil tanpa salinan");
+    assert.deepEqual(await batal(a, pid), { dibatalkan: true });
+    assert.equal(await bacaPendaftar(pid, a.uid), undefined);
+
+    const b = await alur.akun("batal-profil-hilang");
+    await semaiPendaftar(pid, b.uid, { status: "menunggu" });
+    await alur.seed((db) => deleteDoc(doc(db, `pengguna/${b.uid}`)));
+    assert.deepEqual(await batal(b, pid), { dibatalkan: true });
+    assert.equal(await alur.baca(`pengguna/${b.uid}`), undefined, "profil tidak dibuat diam-diam oleh pembersihan");
+  });
+
+  test("batal dua kali berturut-turut: yang kedua ditolak 'belum terdaftar' dan pembersihan tidak mengurangi apa pun lagi", async () => {
+    const pid = await semaiProgram();
+    const a = await alur.akun("batal-ulang-bersih");
+    const lain = await alur.akun("batal-ulang-bersih-lain");
+    await daftarPeserta(a, pid);
+    await daftarPeserta(lain, pid);
+    await alur.seed((db) => setDoc(doc(db, `program/${pid}/catatanInternal/${a.uid}`), { uid: a.uid, teks: "Catatan", diperbarui: waktu(-MENIT) }));
+    await batal(a, pid);
+    await harapGalat(batal(a, pid), "not-found", "Kamu belum terdaftar di program ini.");
+    assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
+    assert.ok(await bacaPendaftar(pid, lain.uid));
+    assert.equal(await adaFoto(pid, lain.uid), true);
   });
 
   test("seminar: semantik lama (periode buka; menunggu atau diterima otomatis); keanggotaan tidak disentuh", async () => {
@@ -1845,6 +2107,63 @@ describe("transaksi memeriksa ulang keadaan terbaru", () => {
     );
     assert.equal((await bacaAnggota(a.uid)).programId, lain);
     assert.equal(await bacaPendaftar(bebas, a.uid), undefined);
+  });
+
+  test("program yang sudah berakhir menutup pendaftaran walau jendela perannya terbuka (A-72), untuk setiap peran", async () => {
+    const pid = await semaiProgram({ berakhir: waktu(-MENIT) });
+    const dataStafSah = (peran) =>
+      P.periksaPendaftaranPeran(peran, dataStaf(), {
+        mapelIds: ["pk", "pm"],
+        pertanyaan: [],
+        versiKebijakan: S.VERSI_KEBIJAKAN,
+        sekarang: new Date(),
+      }).data;
+    const a = await alur.akun("langsung-berakhir-peserta");
+    await harapGalat(langsung({ uid: a.uid, programId: pid }), "failed-precondition", "Pendaftaran peserta sudah ditutup.", "peserta");
+    for (const peran of ["tentor", "fasilitator"]) {
+      const s = await alur.akun(`langsung-berakhir-${peran}`);
+      await harapGalat(
+        langsung({ uid: s.uid, programId: pid, peran, data: dataStafSah(peran) }),
+        "failed-precondition",
+        `Pendaftaran ${peran} sudah ditutup.`,
+        peran,
+      );
+      assert.equal(await bacaPendaftar(pid, s.uid), undefined, `${peran}: tidak ada pendaftar`);
+    }
+    assert.equal(await bacaPendaftar(pid, a.uid), undefined);
+    assert.equal(await bacaAnggota(a.uid), undefined);
+    const program = await bacaProgram(pid);
+    assert.deepEqual([program.jumlahPendaftar, program.jumlahTentor, program.jumlahFasilitator], [0, 0, 0]);
+  });
+
+  test("pendaftar lama di program yang berakhir: transaksi menolak kirim ulang tanpa menulis (juga tanpa foto baru)", async () => {
+    const pid = await semaiProgram();
+    const a = await alur.akun("langsung-berakhir-lama");
+    await daftarPeserta(a, pid);
+    const sebelum = await bacaPendaftar(pid, a.uid);
+    await ubahProgram(pid, { berakhir: waktu(-MENIT) });
+    await harapGalat(langsung({ uid: a.uid, programId: pid, fotoDikirim: false }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
+    await harapGalat(langsung({ uid: a.uid, programId: pid, fotoDikirim: true }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
+    assert.deepEqual(await bacaPendaftar(pid, a.uid), sebelum);
+    assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
+  });
+
+  test("batal: program draf atau dihapus tidak ditemukan di dalam transaksi, selesai dan berakhir tidak aktif; pendaftar tidak disentuh", async () => {
+    const langsungBatal = (uid, programId) => T.batalkanPendaftaran({ db: firestoreAdmin(appAdmin), uid, programId });
+    const a = await alur.akun("langsung-batal");
+    for (const status of ["draf", "dihapus"]) {
+      const id = await semaiProgram({ status });
+      await semaiPendaftar(id, a.uid, { status: "menunggu" });
+      await harapGalat(langsungBatal(a.uid, id), "not-found", "Program tidak ditemukan.", status);
+      assert.ok(await bacaPendaftar(id, a.uid), `${status}: pendaftar tidak dihapus`);
+    }
+    const selesai = await semaiProgram({ status: "selesai" });
+    const lewat = await semaiProgram({ berakhir: waktu(-HARI) });
+    for (const [nama, id] of [["selesai", selesai], ["berakhir", lewat]]) {
+      await semaiPendaftar(id, a.uid, { status: "menunggu" });
+      await harapGalat(langsungBatal(a.uid, id), "failed-precondition", "Program sudah tidak aktif. Pendaftaran tidak bisa dibatalkan.", nama);
+      assert.ok(await bacaPendaftar(id, a.uid), `${nama}: pendaftar tidak dihapus`);
+    }
   });
 });
 

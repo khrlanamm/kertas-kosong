@@ -2215,6 +2215,10 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "pertemuan.diperbaruiOleh", jangkau: "kolomPelaku", jalur: "program/{pid}/pertemuan", kolom: "diperbaruiOleh", tindakan: "isiNull" },
   { nama: "meet.diperbaruiOleh", jangkau: "kolomPelaku", jalur: "program/{pid}/meet", kolom: "diperbaruiOleh", tindakan: "isiNull" },
   { nama: "koreksi.olehUid", jangkau: "kolomPelaku", jalur: "program/{pid}/koreksi", kolom: "olehUid", tindakan: "isiNull" },
+  // Gambar soal bank milik akun (bukan program): hanya dijalankan saat hapus akun (`programId` null), tidak oleh `keluarProgram`.
+  // Berkas yang masih dirujuk butir `diajukan`/`disetujui` penulis itu dipertahankan; urutannya SEBELUM `bank_soal` supaya
+  // rujukan dibaca sebelum butirnya dianonimkan.
+  { nama: "bank", jangkau: "prefixStorage", jalur: "bank/{uid}/", tindakan: "hapus" },
   { nama: "bank_soal", jangkau: "bankSoal", jalur: "bank_soal", kolom: "penulisUid", tindakan: "hapusDrafAnonimkan" },
   { nama: "foto", jangkau: "prefixStorage", jalur: "foto/{pid}/{uid}/formal", tindakan: "hapus" },
   { nama: "profil", jangkau: "profil", jalur: "pengguna/{uid}", tindakan: "bersihkanSalinan" },
@@ -2457,7 +2461,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
   },
   {
     data: "Soal bank",
-    pemroses: "Firestore",
+    pemroses: "Firestore, Storage",
     siapaMelihat: "penulis, admin",
     kataKunci: ["bank_soal", "soal bank", "bank"],
     istilahTeks: ["bank soal"],

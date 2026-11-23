@@ -76,10 +76,41 @@ describe("registri dibaca dari skema.ts", () => {
     for (const n of ["absen", "skor", "abstrak", "koreksi", "coba", "slot"]) assert.ok(!K.ENTRI_PII_PENDAFTAR.includes(n), n);
   });
 
+  test("ENTRI_DATA_PESERTA: seluruh data peserta (butir b retensi), tanpa slot, materi, kolom pelaku, bank soal, dan gambar bank", () => {
+    const nama = new Set(S.KOLEKSI_DATA_PER_UID.map((e) => e.nama));
+    for (const n of K.ENTRI_DATA_PESERTA) assert.ok(nama.has(n), n);
+    assert.deepEqual(
+      [...K.ENTRI_DATA_PESERTA].sort(),
+      ["absen", "abstrak", "catatanInternal", "coba", "foto", "keanggotaan", "koreksi", "pendaftar", "profil", "skor"],
+    );
+    for (const n of ["slot", "materi.penulisUid", "pertemuan.diperbaruiOleh", "meet.diperbaruiOleh", "koreksi.olehUid", "bank_soal", "bank"]) {
+      assert.ok(!K.ENTRI_DATA_PESERTA.includes(n), `${n} tidak boleh ikut: tim pengajar, materi, dan pertemuan tetap`);
+    }
+    // Seminar tetap hanya PII pendaftar: ENTRI_PII_PENDAFTAR adalah himpunan bagian dari data peserta.
+    for (const n of K.ENTRI_PII_PENDAFTAR) assert.ok(K.ENTRI_DATA_PESERTA.includes(n), n);
+    // Urutan eksekusi tetap menaruh pendaftar paling akhir (penghapusan massal yang bisa dilanjutkan) dan profil sebelum itu.
+    const urut = K.urutkanEntri(K.rencanaEntri({ hanya: K.ENTRI_DATA_PESERTA, kecuali: ["foto"] }), true).map((e) => e.nama);
+    assert.deepEqual(urut, ["catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "coba", "profil", "pendaftar"]);
+  });
+
+  test("entri bank: gambar soal milik akun, dijalankan sebelum bank_soal dianonimkan dan sebelum profil", () => {
+    const e = S.KOLEKSI_DATA_PER_UID.find((x) => x.nama === "bank");
+    assert.deepEqual({ ...e }, { nama: "bank", jangkau: "prefixStorage", jalur: "bank/{uid}/", tindakan: "hapus" });
+    assert.equal(K.TINDAKAN_JANGKAU[e.jangkau], e.tindakan);
+    assert.ok(!K.jalurMemuat(e.jalur, "pid"), "tanpa {pid}: milik akun, bukan program");
+    assert.ok(e.jalur.endsWith("/"), "garis miring penutup mencegah u1 menghapus u10");
+    const nama = S.KOLEKSI_DATA_PER_UID.map((x) => x.nama);
+    assert.ok(nama.indexOf("bank") < nama.indexOf("bank_soal"), "rujukan dibaca sebelum butirnya dianonimkan");
+    assert.ok(nama.indexOf("bank") < nama.indexOf("profil"));
+    assert.equal(S.JALUR_STORAGE.find((j) => j.pola === "bank/{uid}/{berkas}")?.inventaris, "bank");
+    const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("bank"));
+    assert.match(baris.pemroses, /Storage/, "inventaris Soal bank menyebut Storage sebagai pemroses gambarnya");
+  });
+
   test("hanya entri dengan indeks collection-group yang dipakai untuk menemukan program", () => {
     const ditemukan = Object.fromEntries(S.KOLEKSI_DATA_PER_UID.map((e) => [e.nama, K.penemuProgram(e)]));
     for (const n of ["pendaftar", "skor", "absen", "abstrak", "koreksi", "materi.penulisUid"]) assert.ok(ditemukan[n], `${n} punya penemu`);
-    for (const n of ["catatanInternal", "coba", "slot", "pertemuan.diperbaruiOleh", "meet.diperbaruiOleh", "koreksi.olehUid", "keanggotaan", "bank_soal", "foto", "profil"]) {
+    for (const n of ["catatanInternal", "coba", "slot", "pertemuan.diperbaruiOleh", "meet.diperbaruiOleh", "koreksi.olehUid", "keanggotaan", "bank", "bank_soal", "foto", "profil"]) {
       assert.equal(ditemukan[n], null, `${n} tidak punya indeks collection-group`);
     }
     for (const p of Object.values(ditemukan)) {
@@ -221,6 +252,7 @@ describe("jalur registri", () => {
       "pertemuan.diperbaruiOleh": "pertemuan",
       "meet.diperbaruiOleh": "meet",
       "koreksi.olehUid": "koreksi",
+      bank: "bank",
       bank_soal: "bank_soal",
       foto: "formal",
       profil: "pengguna",
@@ -598,5 +630,201 @@ describe("pesertaTryoutProgram (gating tryout program)", () => {
     for (const status of ["menunggu", "ditolak", undefined, null, "", "Diterima", 1]) {
       for (const peran of ["peserta", undefined, "tentor"]) assert.ok(!pesertaTryoutProgram(status, peran), `${status}/${peran}`);
     }
+  });
+});
+
+describe("gambar bank soal: rujukan dari teks butir (namaBerkasBankDirujuk)", () => {
+  const UID = "uidTentor1";
+  const unduhan = (uid, nama, token = "tok1") =>
+    `https://firebasestorage.googleapis.com/v0/b/demo.appspot.com/o/${encodeURIComponent(`bank/${uid}/${nama}`)}?alt=media&token=${token}`;
+  const rujukan = (butir, uid = UID) => [...K.namaBerkasBankDirujuk(butir, uid)].sort();
+
+  test("URL unduhan terenkode (bank%2F{uid}%2F{nama}) dibaca dari teks, opsi, pernyataan, pembahasan, dan stimulus", () => {
+    const butir = {
+      teks: `Perhatikan ![gambar](${unduhan(UID, "1-soal.png")}) berikut.`,
+      opsi: [
+        { id: "A", teks: `![](${unduhan(UID, "2-opsi.webp")})` },
+        { id: "B", teks: "Tanpa gambar" },
+      ],
+      pernyataan: [{ id: "p1", teks: `![x](${unduhan(UID, "3-pernyataan.jpg")})` }],
+      pembahasan: `Lihat ![](${unduhan(UID, "4-bahas.png")}).`,
+      stimulus: { judul: `Bacaan ![](${unduhan(UID, "6-judul.png")})`, teks: `![](${unduhan(UID, "5-stimulus.png")})` },
+    };
+    assert.deepEqual(rujukan(butir), ["1-soal.png", "2-opsi.webp", "3-pernyataan.jpg", "4-bahas.png", "5-stimulus.png", "6-judul.png"]);
+  });
+
+  test("jalur polos bank/{uid}/{nama} dan %2f huruf kecil dikenali; pembatas Markdown, tanda kutip, dan query tidak ikut", () => {
+    assert.deepEqual(rujukan({ teks: `![](bank/${UID}/polos.png) dan <img src="bank/${UID}/html.png">` }), ["html.png", "polos.png"]);
+    assert.deepEqual(rujukan({ teks: `https://x/o/bank%2f${UID}%2fkecil.png?alt=media&token=t` }), ["kecil.png"]);
+    assert.deepEqual(rujukan({ teks: `![](bank/${UID}/a.png "judul") ![](bank/${UID}/b.png?alt=media#hash)` }), ["a.png", "b.png"]);
+  });
+
+  test("nama berkas dengan karakter terenkode dibaca mentah dan terdekode; tanda baca di ujung kalimat tidak ikut", () => {
+    assert.deepEqual(rujukan({ teks: `bank/${UID}/foto%20satu.png` }), ["foto satu.png", "foto%20satu.png"]);
+    assert.deepEqual(rujukan({ teks: `Lihat bank/${UID}/grafik.png.` }), ["grafik.png", "grafik.png."]);
+    assert.deepEqual(rujukan({ teks: `rusak bank/${UID}/%E0%A4%A.png` }), ["%E0%A4%A.png"], "enkode rusak tidak melempar");
+  });
+
+  test("hanya folder uid itu: uid lain, uid berawalan sama, dan karakter khusus regex tidak ikut", () => {
+    assert.deepEqual(rujukan({ teks: `![](${unduhan("uidLain", "milik-lain.png")}) ![](${unduhan(`${UID}0`, "awalan-sama.png")})` }), []);
+    assert.deepEqual(rujukan({ teks: `![](${unduhan(UID, "milik-sendiri.png")}) ![](${unduhan("uidTentor10", "bukan.png")})` }), ["milik-sendiri.png"]);
+    assert.deepEqual(rujukan({ teks: "bank/aXb/f.png" }, "a.b"), [], "titik di uid bukan karakter bebas");
+    assert.deepEqual(rujukan({ teks: "bank/a.b/f.png" }, "a.b"), ["f.png"]);
+    assert.deepEqual(rujukan({ teks: `foto/p1/${UID}/formal soal/uj1/${UID}.png` }), [], "jalur Storage lain bukan rujukan bank");
+  });
+
+  test("kolom di luar teks soal diabaikan; bentuk aneh tidak melempar", () => {
+    const url = unduhan(UID, "tersembunyi.png");
+    assert.deepEqual(rujukan({ catatanAdmin: url, kunci: { jawaban: [url] }, labelBs: [url], kelompok: url, penulisNama: url }), []);
+    assert.deepEqual(rujukan({}), []);
+    assert.deepEqual(rujukan({ teks: null, opsi: 5, pernyataan: [null, 3, {}], pembahasan: undefined, stimulus: null }), []);
+    assert.deepEqual(rujukan({ opsi: ["bank/uidTentor1/dari-string.png", { teks: "bank/uidTentor1/dari-peta.png" }] }), ["dari-peta.png", "dari-string.png"]);
+  });
+
+  test("tidak mengubah masukan dan nama kosong tidak pernah menjadi rujukan", () => {
+    const butir = { teks: `bank/${UID}/` };
+    const salinan = structuredClone(butir);
+    assert.deepEqual(rujukan(butir), []);
+    assert.deepEqual(butir, salinan);
+  });
+});
+
+describe("hapusBerkasAwalan: pengecualian berkas yang dipertahankan", () => {
+  function bucketPalsu(nama) {
+    const dihapus = [];
+    const berkas = nama.map((n) => ({
+      name: n,
+      delete: async (opsi) => {
+        assert.deepEqual(opsi, { ignoreNotFound: true });
+        dihapus.push(n);
+      },
+    }));
+    return {
+      dihapus,
+      bucket: { getFiles: async ({ prefix }) => [berkas.filter((b) => b.name.startsWith(prefix))] },
+    };
+  }
+
+  test("tanpa pengecualian: semua berkas berawalan itu dihapus, berkas lain (juga uid berawalan sama) tidak", async () => {
+    const { bucket, dihapus } = bucketPalsu(["bank/u1/a.png", "bank/u1/b.png", "bank/u10/c.png", "foto/p/u1/formal"]);
+    assert.equal(await K.hapusBerkasAwalan(bucket, "bank/u1/"), 2);
+    assert.deepEqual(dihapus.sort(), ["bank/u1/a.png", "bank/u1/b.png"]);
+  });
+
+  test("himpunan pengecualian memakai nama setelah awalan; yang dikembalikan hanya jumlah yang dihapus", async () => {
+    const { bucket, dihapus } = bucketPalsu(["bank/u1/a.png", "bank/u1/b.png", "bank/u1/c.png"]);
+    assert.equal(await K.hapusBerkasAwalan(bucket, "bank/u1/", new Set(["b.png", "tidak-ada.png"])), 2);
+    assert.deepEqual(dihapus.sort(), ["bank/u1/a.png", "bank/u1/c.png"]);
+  });
+
+  test("semua berkas dipertahankan: tidak ada yang dihapus", async () => {
+    const { bucket, dihapus } = bucketPalsu(["bank/u1/a.png"]);
+    assert.equal(await K.hapusBerkasAwalan(bucket, "bank/u1/", new Set(["a.png"])), 0);
+    assert.deepEqual(dihapus, []);
+  });
+
+  test("pengecualian berupa fungsi dipanggil hanya bila ada berkasnya (akun tanpa gambar tidak membaca Firestore)", async () => {
+    const kosong = bucketPalsu(["bank/u2/x.png"]);
+    let dibaca = 0;
+    const baca = async () => {
+      dibaca += 1;
+      return new Set(["a.png"]);
+    };
+    assert.equal(await K.hapusBerkasAwalan(kosong.bucket, "bank/u1/", baca), 0);
+    assert.equal(dibaca, 0, "tanpa berkas tidak ada pembacaan rujukan");
+
+    const ada = bucketPalsu(["bank/u1/a.png", "bank/u1/b.png"]);
+    assert.equal(await K.hapusBerkasAwalan(ada.bucket, "bank/u1/", baca), 1);
+    assert.equal(dibaca, 1);
+    assert.deepEqual(ada.dihapus, ["bank/u1/b.png"]);
+  });
+
+  test("galat saat membaca rujukan dilempar sebelum ada berkas yang dihapus", async () => {
+    const { bucket, dihapus } = bucketPalsu(["bank/u1/a.png"]);
+    await assert.rejects(
+      K.hapusBerkasAwalan(bucket, "bank/u1/", async () => {
+        throw new Error("gagal baca");
+      }),
+      /gagal baca/,
+    );
+    assert.deepEqual(dihapus, [], "lebih baik gambar tersisa daripada gambar yang masih dirujuk hilang");
+  });
+});
+
+describe("uidDataPendaftar dengan kegiatan: uid dari skor, absen, abstrak, koreksi, dan coba", () => {
+  /** Firestore palsu: subkoleksi program dan `keanggotaan`; mencatat subkoleksi yang dibaca. */
+  function dbPalsu({ pendaftar = [], catatan = [], anggota = [], skor = [], absen = [], abstrak = [], koreksi = [], coba = {} }) {
+    const diakses = [];
+    const snap = (docs) => ({ docs, size: docs.length });
+    const dokId = (ids) => ids.map((id) => ({ id, get: () => undefined }));
+    const dokUid = (uids) => uids.map((u, i) => ({ id: `d${i}`, get: (k) => (k === "uid" ? u : undefined) }));
+    const kueri = (docs) => ({ select: () => ({ get: async () => snap(docs) }), where: () => kueri(docs) });
+    const anak = {
+      pendaftar: kueri(dokId(pendaftar)),
+      catatanInternal: kueri(dokId(catatan)),
+      skor: kueri(dokId(skor)),
+      absen: kueri(dokUid(absen)),
+      abstrak: kueri(dokUid(abstrak)),
+      koreksi: kueri(dokUid(koreksi)),
+      pertemuan: {
+        listDocuments: async () =>
+          Object.keys(coba).map((id) => ({ id, collection: () => ({ listDocuments: async () => coba[id].map((u) => ({ id: u })) }) })),
+      },
+    };
+    const db = {
+      collection: (nama) =>
+        nama === "program"
+          ? {
+              doc: () => ({
+                collection: (n) => {
+                  diakses.push(n);
+                  return anak[n] ?? assert.fail(`subkoleksi tak terduga: ${n}`);
+                },
+              }),
+            }
+          : nama === "keanggotaan"
+            ? kueri(dokId(anggota))
+            : assert.fail(`koleksi tak terduga: ${nama}`),
+    };
+    return { db, diakses };
+  }
+
+  test("tanpa kegiatan (seminar, atau PII saja): skor, absen, abstrak, koreksi, dan pertemuan tidak dibaca", async () => {
+    const { db, diakses } = dbPalsu({ pendaftar: ["a"], catatan: ["b"], skor: ["z"], absen: ["z"] });
+    const hasil = await K.uidDataPendaftar(db, "p1", { keanggotaan: false });
+    assert.deepEqual([...hasil.uid].sort(), ["a", "b"]);
+    assert.deepEqual(diakses.sort(), ["catatanInternal", "pendaftar"]);
+  });
+
+  test("dengan kegiatan: gabungan semua sumber tanpa duplikat, dan 'dihapus' tetap jumlah dokumen pendaftar", async () => {
+    const { db } = dbPalsu({
+      pendaftar: ["a", "b"],
+      catatan: ["b"],
+      anggota: ["a", "c"],
+      skor: ["c", "d"],
+      absen: ["d", "e", "e"],
+      abstrak: ["f"],
+      koreksi: ["g", "a"],
+      coba: { A_pu_1: ["h", "a"], A_pu_2: ["h", "i"], B_pu_1: [] },
+    });
+    const hasil = await K.uidDataPendaftar(db, "p1", { keanggotaan: true, kegiatan: true });
+    assert.deepEqual([...hasil.uid].sort(), ["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
+    assert.equal(hasil.pendaftar, 2);
+  });
+
+  test("uid rusak di kolom data (bukan segmen jalur yang aman atau bukan teks) disaring supaya pelaksana tidak melempar", async () => {
+    const { db } = dbPalsu({
+      absen: ["ok-1", "a/b", "..", "__x__", "", 7, null, "x".repeat(1501)],
+      abstrak: [undefined],
+      skor: ["ok-2"],
+      coba: { A_pu_1: ["../coba"] },
+    });
+    const hasil = await K.uidDataPendaftar(db, "p1", { keanggotaan: false, kegiatan: true });
+    assert.deepEqual([...hasil.uid].sort(), ["ok-1", "ok-2"]);
+  });
+
+  test("program tanpa pertemuan dan tanpa data kegiatan", async () => {
+    const { db } = dbPalsu({ pendaftar: ["a"] });
+    assert.deepEqual(await K.uidDataPendaftar(db, "p1", { keanggotaan: true, kegiatan: true }), { uid: ["a"], pendaftar: 1 });
   });
 });

@@ -15,7 +15,8 @@ function akunSudahHilang(galat: unknown): boolean {
  *
  * Urutan: (1) tolak admin; (2) kaskade per-uid untuk SEMUA program dan bagian global (registri 8.10: pendaftar dengan
  * penghitung, keanggotaan, skor, absen, abstrak, koreksi, catatan internal, coba, keluar dari slot, kolom pelaku,
- * bank soal, foto); (3) `sesi` tryout; (4) profil `pengguna`; (5) akun Auth; (6) sapuan akhir: sisa pendaftar, profil
+ * bank soal, gambar soal bank `bank/{uid}/` yang tidak lagi dirujuk butir yang dipertahankan, foto); (3) `sesi` tryout;
+ * (4) profil `pengguna`; (5) akun Auth; (6) sapuan akhir: sisa pendaftar, profil
  * yang hidup lagi, dan `foto/*`. Akun Auth dihapus paling akhir, supaya pengguna masih bisa mengulang bila ada langkah
  * yang gagal.
  *

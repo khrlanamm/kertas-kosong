@@ -8,6 +8,7 @@ import { idDokumenAman, KOLEKSI, type JenisProgram, type Peran } from "../skema.
 import {
   galatJendela,
   galatPendaftarLama,
+  galatProgramBerakhir,
   galatProgramLain,
   GALAT_BELUM_TERDAFTAR,
   GALAT_DIPUTUSKAN,
@@ -20,6 +21,7 @@ import {
   kuotaPenuhBimbel,
   kuotaPenuhSeminar,
   peranPendaftar,
+  programTersembunyi,
   putusanBatal,
   salinanProfil,
   statusAwal,
@@ -31,8 +33,13 @@ import {
  * keadaan terbaru. Tidak ada efek samping di luar Firestore di dalam transaksi: foto ditangani pemanggil.
  */
 
-/** Admin SDK mencoba ulang transaksi yang bentrok 5 kali; pendaftaran serentak ke satu program sering berebut penghitung. */
-const OPSI_TRANSAKSI = { maxAttempts: 10 } as const;
+/**
+ * Pendaftaran serentak ke satu program berebut penghitung, jadi percobaan ulang bawaan Admin SDK (5) dinaikkan sedikit.
+ * Jangan lebih tinggi tanpa menghitung jeda: SDK menunggu 1 detik x 1,5^k (jitter +-50%) sebelum percobaan ke-(k+2), jadi
+ * 10 percobaan butuh sekitar 75 detik, melampaui timeout 60 detik fungsi, jadi percobaan terakhirnya praktis tak pernah
+ * tercapai (hanya menyesatkan). 6 percobaan butuh sekitar 13 detik. `test/unit/transaksi-percobaan.test.mjs` menjaga batas ini.
+ */
+export const OPSI_TRANSAKSI = { maxAttempts: 6 } as const;
 
 export interface HasilDaftar {
   status: "menunggu" | "diterima";
@@ -99,8 +106,9 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
       const konfig = konfigPeran(program, peran);
       const galatWaktu = galatJendela(jendelaDaftar(konfig, sekarangMs), peran);
       if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
-      // Program yang sudah berakhir menutup pendaftaran walau jendela peran masih terbuka (A-72).
-      if (!programAktif(program, sekarangMs)) throw new HttpsError("failed-precondition", galatJendela("tutup", peran) ?? GALAT_PROGRAM_TIDAK_AKTIF);
+      // Program yang sudah berakhir menutup pendaftaran walau jendela peran masih terbuka (A-72). Pengendali memeriksanya
+      // lebih dulu, sebelum foto ditulis; ini pemeriksaan ulang pada keadaan terbaru.
+      if (!programAktif(program, sekarangMs)) throw new HttpsError("failed-precondition", galatProgramBerakhir(peran));
       if (!sPengguna.exists) throw new HttpsError("failed-precondition", GALAT_PROFIL);
 
       const lama = sPendaftar.exists ? (sPendaftar.data() ?? {}) : null;
@@ -279,8 +287,10 @@ export async function batalkanPendaftaran(m: MasukanBatal): Promise<{ jenis: Jen
         if (program.status !== "terbit") throw new HttpsError("not-found", GALAT_PROGRAM_TIDAK_ADA);
         const galatWaktu = galatJendela(jendelaDaftar(konfigPeran(program, "peserta"), sekarangMs), null);
         if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
-      } else if (!programAktif(program, sekarangMs)) {
-        throw new HttpsError("failed-precondition", GALAT_PROGRAM_TIDAK_AKTIF);
+      } else {
+        // Draf dan dihapus tidak terlihat oleh peserta: tak bisa dibedakan dari id yang tidak ada (tidak membocorkan keberadaannya).
+        if (programTersembunyi(program.status)) throw new HttpsError("not-found", GALAT_PROGRAM_TIDAK_ADA);
+        if (!programAktif(program, sekarangMs)) throw new HttpsError("failed-precondition", GALAT_PROGRAM_TIDAK_AKTIF);
       }
 
       if (!sPendaftar.exists) throw new HttpsError("not-found", GALAT_BELUM_TERDAFTAR);

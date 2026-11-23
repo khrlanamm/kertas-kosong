@@ -39,10 +39,16 @@ export function periksaBolehHapusPendaftar(program: Record<string, unknown>, sek
 /**
  * Admin: hapus data pendaftar program, sesuai masa simpan di kebijakan privasi (kontrak bagian 8.11).
  *
- * Hanya PII pendaftar: `pendaftar`, `catatanInternal`, foto, `keanggotaan` (bila menunjuk program ini), dan salinan di
- * profil (hanya untuk orang yang tidak terdaftar di program lain yang masih ada). Absen, skor, abstrak, dan koreksi
- * tetap sampai `retensi` atau `hapusProgram`. Tiga penghitung program diatur ulang ke 0 dan `dataDihapus` diisi (nilai
- * pertama dipertahankan bila panggilan diulang). Pengguna yang sudah hilang tidak membuat gagal. Aman diulang.
+ * Bimbel: SEMUA data peserta per uid, sama dengan butir (b) `retensi`: `pendaftar`, `catatanInternal`, `keanggotaan` (bila
+ * menunjuk program ini), `skor`, `absen`, `abstrak`, `koreksi`, `coba`, foto, dan salinan di profil (hanya untuk orang yang
+ * tidak terdaftar di program lain yang masih ada). Tim pengajar (`slot`), materi, bank soal, kolom pelaku, dan dokumen
+ * pertemuan tidak disentuh. Alasannya: `dataDihapus` yang terisi membuat `retensi` melewati program ini, jadi data yang
+ * tidak dihapus di sini tidak akan pernah dibersihkan otomatis. Seminar: semantik lama, hanya PII pendaftar (`pendaftar`,
+ * `catatanInternal`, foto, `keanggotaan`, salinan profil).
+ *
+ * Penghitung program diatur ulang ke 0 dan `dataDihapus` diisi HANYA setelah semua uid selesai (nilai pertama dipertahankan
+ * bila panggilan diulang); galat di tengah jalan melempar dan panggilan ulang melanjutkan. Pengguna yang sudah hilang tidak
+ * membuat gagal. Aman diulang.
  */
 export const hapusPendaftarProgram = onCall({ timeoutSeconds: 300 }, async (req) => {
   const adminUid = wajibMasuk(req);
@@ -57,14 +63,15 @@ export const hapusPendaftarProgram = onCall({ timeoutSeconds: 300 }, async (req)
   if (galat !== null) throw new HttpsError(galat.kode, galat.pesan);
   const bimbel = program.jenis === "bimbel";
 
-  const { hapusDataUid, hapusFotoProgram, jalankanBerbatas, uidDataPendaftar, ENTRI_PII_PENDAFTAR } = await import("./kaskadeUid.js");
-  const { uid: uids, pendaftar } = await uidDataPendaftar(db, ref.id, { keanggotaan: bimbel });
+  const { hapusDataUid, hapusFotoProgram, jalankanBerbatas, uidDataPendaftar, ENTRI_DATA_PESERTA, ENTRI_PII_PENDAFTAR } = await import("./kaskadeUid.js");
+  const { uid: uids, pendaftar } = await uidDataPendaftar(db, ref.id, { keanggotaan: bimbel, kegiatan: bimbel });
+  const entri = bimbel ? ENTRI_DATA_PESERTA : ENTRI_PII_PENDAFTAR;
 
   // Penghitung diatur ulang sekali di akhir (bukan dikurangi per orang: ratusan penulisan ke satu dokumen).
   // `pendaftar` dihapus paling akhir per orang: proses yang terputus tetap menemukan sisanya pada panggilan ulang.
   // Foto dihapus per program di akhir, supaya foto yatim tanpa pendaftar ikut terhapus.
   await jalankanBerbatas(uids, PENDAFTAR_SERENTAK, async (uid) => {
-    await hapusDataUid(db, uid, { programId: ref.id, hanya: ENTRI_PII_PENDAFTAR, kecuali: ["foto"], penghitung: false, pendaftarTerakhir: true });
+    await hapusDataUid(db, uid, { programId: ref.id, hanya: entri, kecuali: ["foto"], penghitung: false, pendaftarTerakhir: true });
   });
 
   if (bimbel) await hapusFotoProgram(ref.id);

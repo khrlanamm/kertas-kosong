@@ -5,6 +5,7 @@ import { idDokumen, wajibMasuk, wajibTerverifikasi } from "./akses.js";
 import {
   galatJendela,
   galatPendaftarLama,
+  galatProgramBerakhir,
   GALAT_FOTO_BELUM,
   GALAT_PROFIL,
   GALAT_PROGRAM_TIDAK_ADA,
@@ -13,10 +14,11 @@ import {
   idMapelProgram,
   siapkanFoto,
 } from "./bimbel/daftar/aturan.js";
+import { bersihkanSetelahBatal } from "./bimbel/daftar/bersihkan.js";
 import { fotoAda, hapusFotoYatim, simpanFoto } from "./bimbel/daftar/foto.js";
 import { batalkanPendaftaran, daftarBimbel, daftarSeminar } from "./bimbel/daftar/transaksi.js";
 import type { TipeFoto } from "./bimbel/berkasFoto.js";
-import { jendelaDaftar, konfigPeran } from "./bimbel/peran.js";
+import { jendelaDaftar, konfigPeran, programAktif } from "./bimbel/peran.js";
 import { muatProgram } from "./bimbel/program/umum.js";
 import { KOLEKSI, periksaMasukan, VERSI_KEBIJAKAN, type MasukanDaftarProgram, type Peran } from "./bimbel/skema.js";
 import { periksaPendaftaran, periksaPendaftaranPeran } from "./pendaftaran.js";
@@ -76,6 +78,9 @@ export const daftarProgram = onCall({ timeoutSeconds: 60, memory: "512MiB", cpu:
   const konfig = konfigPeran(program, peran);
   const galatWaktu = galatJendela(jendelaDaftar(konfig, sekarangMs), peran);
   if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
+  // Program yang sudah berakhir menutup pendaftaran walau jendela perannya masih terbuka (A-72). Diperiksa DI SINI, sebelum
+  // foto ditulis: penolakan di dalam transaksi datang terlambat dan sudah menimpa foto pendaftar lama (transaksi memeriksa ulang).
+  if (!programAktif(program, sekarangMs)) throw new HttpsError("failed-precondition", galatProgramBerakhir(peran));
 
   const refPendaftar = db.collection(KOLEKSI.program).doc(programId).collection(KOLEKSI.pendaftar).doc(uid);
   const [sPengguna, sPendaftar] = await db.getAll(db.collection(KOLEKSI.pengguna).doc(uid), refPendaftar);
@@ -130,7 +135,8 @@ export const daftarProgram = onCall({ timeoutSeconds: 60, memory: "512MiB", cpu:
 /**
  * Batalkan pendaftaran sendiri. Kontrak 8.2. Bimbel: `menunggu` boleh batal kapan saja selama program aktif; peserta
  * yang diterima otomatis hanya selama periode buka. Seminar: semantik lama. Menghapus pendaftar, mengurangi penghitung,
- * menghapus keanggotaan (bila menunjuk program ini) dan foto.
+ * menghapus keanggotaan (bila menunjuk program ini) dan foto, lalu membersihkan catatan internal dan salinan profil
+ * (kaskade per-uid, hanya dua entri itu). Program draf atau dihapus dijawab "Program tidak ditemukan." seperti id yang tidak ada.
  */
 export const batalDaftarProgram = onCall({ timeoutSeconds: 60, memory: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10 }, async (req) => {
   const uid = wajibMasuk(req);
@@ -139,8 +145,12 @@ export const batalDaftarProgram = onCall({ timeoutSeconds: 60, memory: "256MiB",
   const programId = idDokumen(req.data?.programId, "programId");
   galatMasukan("batalDaftarProgram", req.data);
 
-  const { jenis } = await batalkanPendaftaran({ db: getFirestore(), uid, programId });
+  const db = getFirestore();
+  const { jenis } = await batalkanPendaftaran({ db, uid, programId });
   // Dibaca ulang dulu: pendaftaran ulang serentak (klik ganda) yang sudah menulis fotonya tidak boleh kehilangan foto itu.
   if (jenis === "bimbel") await hapusFotoYatim(programId, uid);
+  // Sisa data pribadi yang tidak disentuh transaksi (catatan internal admin dan salinan profil), bimbel DAN seminar. Upaya
+  // terbaik: galatnya dicatat tanpa data pribadi dan tidak menggagalkan pembatalan yang sudah berhasil.
+  await bersihkanSetelahBatal(db, uid, programId);
   return { dibatalkan: true };
 });

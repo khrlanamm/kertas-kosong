@@ -1,10 +1,14 @@
 /**
  * Kaskade penghapusan data pribadi per uid (kontrak bagian 8.10 dan 12; amandemen A-06, A-34, A-36, A-56).
  *
- * SATU pelaksana untuk `kelolaPendaftar.hapus`, `keluarProgram`, `hapusPendaftarProgram`, dan `hapusAkunSaya`. Daftar
+ * SATU pelaksana untuk `kelolaPendaftar.hapus`, `keluarProgram`, `hapusPendaftarProgram`, dan `hapusAkunSaya`, serta
+ * `batalDaftarProgram` (hanya sisa catatan internal dan salinan profil, lihat `daftar/bersihkan.ts`). Daftar
  * tempat data pribadi TIDAK ditulis ulang di sini: pelaksana membaca `KOLEKSI_DATA_PER_UID` (skema.ts) dan
  * menjalankan tindakan tiap entri menurut `jangkau`-nya. Entri baru dengan `jangkau` atau `tindakan` yang belum
  * dikenal membuat pelaksana MELEMPAR galat (bukan melewatkannya diam-diam), karena data pribadi tidak boleh tertinggal.
+ *
+ * Entri tanpa `{pid}` di jalurnya (`keanggotaan`, `bank`, `bank_soal`, `profil`) jalan sekali setelah semua program. Entri
+ * `bank` (gambar soal bank milik akun) hanya jalan untuk hapus akun, tidak untuk keluar dari satu program.
  *
  * Urutan entri mengikuti registri, dan itu penting: `pendaftar` dan `keanggotaan` (pintu masuk) dihapus lebih dulu,
  * sehingga `aturSlot`, `absen`, dan pendaftaran ulang yang serentak tidak bisa memasukkan uid itu lagi sebelum
@@ -70,8 +74,28 @@ export interface RingkasanHapusUid {
   entri: Record<string, number>;
 }
 
-/** Entri registri untuk menghapus PII pendaftar saja (`hapusPendaftarProgram`, bagian 8.11). */
+/** Entri registri untuk menghapus PII pendaftar saja (`hapusPendaftarProgram` untuk seminar, bagian 8.11). */
 export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan", "foto", "profil"] as const;
+
+/**
+ * Entri registri untuk menghapus SEMUA data peserta satu program bimbel (`hapusPendaftarProgram` untuk bimbel; sama dengan
+ * butir (b) `retensi`, bagian 8.9): pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, coba, foto, dan
+ * salinan profil. Tidak memuat `slot`, `materi.penulisUid`, kolom pelaku `pertemuan`/`meet`/`koreksi.olehUid`, dan
+ * `bank_soal`: tim pengajar, materi, dan dokumen pertemuan tetap. Yang tidak dihapus di sini tidak akan dibersihkan otomatis:
+ * `dataDihapus` yang terisi membuat `retensi` melewati program itu.
+ */
+export const ENTRI_DATA_PESERTA = [
+  "pendaftar",
+  "catatanInternal",
+  "keanggotaan",
+  "skor",
+  "absen",
+  "abstrak",
+  "koreksi",
+  "coba",
+  "foto",
+  "profil",
+] as const;
 
 /**
  * Kolom salinan data pendaftaran di `pengguna/{uid}` yang dibersihkan (sama dengan daftar `hapusPendaftarProgram`
@@ -160,6 +184,51 @@ export function keluarkanUidDariSlot(slot: Record<string, unknown>, uid: string,
 /** Nasib butir bank soal milik uid: `hapus` untuk draf dan perlu revisi, selain itu `anonimkan`. */
 export function rencanaBankSoal(status: unknown): "hapus" | "anonimkan" {
   return typeof status === "string" && STATUS_BANK_DIHAPUS.includes(status) ? "hapus" : "anonimkan";
+}
+
+/** Kolom butir `bank_soal` yang memuat teks bergambar (bagian 4.14): soal, pilihan, pernyataan, pembahasan, dan bacaan. */
+const KOLOM_TEKS_BANK_SOAL = ["teks", "opsi", "pernyataan", "pembahasan", "stimulus"] as const;
+
+/** Semua teks di dalam nilai: string itu sendiri, unsur larik, dan nilai peta (kunci tidak ikut), dengan batas kedalaman. */
+function kumpulkanTeks(nilai: unknown, hasil: string[] = [], kedalaman = 0): string[] {
+  if (typeof nilai === "string") hasil.push(nilai);
+  else if (kedalaman < 6 && Array.isArray(nilai)) for (const x of nilai) kumpulkanTeks(x, hasil, kedalaman + 1);
+  else if (kedalaman < 6 && typeof nilai === "object" && nilai !== null) for (const x of Object.values(nilai)) kumpulkanTeks(x, hasil, kedalaman + 1);
+  return hasil;
+}
+
+function dekodeUrl(teks: string): string {
+  try {
+    return decodeURIComponent(teks);
+  } catch {
+    return teks;
+  }
+}
+
+/**
+ * Nama berkas `bank/{uid}/{nama}` yang disebut teks butir bank soal (`teks`, `opsi`, `pernyataan`, `pembahasan`, `stimulus`).
+ * URL unduhan Storage memuat `bank%2F{uid}%2F{nama}` (terenkode), jalur polos memuat `bank/{uid}/{nama}`; keduanya dikenali,
+ * dan nama diambil sampai pembatas URL atau Markdown (`?`, `&`, `#`, `)`, tanda kutip, spasi). Hanya folder uid itu yang
+ * dihitung: uid lain, juga yang berawalan sama (`u1` dan `u10`), tidak. Nama diperiksa mentah dan terdekode, dan tanpa tanda
+ * baca di ujungnya; kelebihan kecocokan hanya membuat satu berkas dipertahankan lebih lama, tidak pernah menghapus yang dirujuk.
+ */
+export function namaBerkasBankDirujuk(butir: Readonly<Record<string, unknown>>, uid: string): Set<string> {
+  const hasil = new Set<string>();
+  const awalan = uid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pola = new RegExp(`bank(?:%2[Ff]|/)${awalan}(?:%2[Ff]|/)([^\\s"'()<>\\[\\]?&#\\\\]+)`, "g");
+  for (const kolom of KOLOM_TEKS_BANK_SOAL) {
+    for (const teks of kumpulkanTeks(butir[kolom])) {
+      for (const cocok of teks.matchAll(pola)) {
+        const mentah = cocok[1] as string;
+        for (const nama of [mentah, dekodeUrl(mentah)]) {
+          hasil.add(nama);
+          hasil.add(nama.replace(/[.,;:!]+$/, ""));
+        }
+      }
+    }
+  }
+  hasil.delete("");
+  return hasil;
 }
 
 /** Isi `{kunci}` pada templat jalur registri. Melempar `Error` bila ada `{kunci}` tanpa nilai. */
@@ -389,13 +458,22 @@ async function bucketBawaan(): Promise<Bucket> {
   return getStorage().bucket();
 }
 
-/** Hapus semua berkas berawalan `awalan`. Mengembalikan jumlah berkas. Berkas yang sudah hilang diabaikan. */
-export async function hapusBerkasAwalan(bucket: Bucket, awalan: string): Promise<number> {
+/** Nama berkas (relatif terhadap awalan) yang dipertahankan: himpunan, atau fungsi yang dipanggil hanya bila ada berkasnya. */
+export type Pertahankan = ReadonlySet<string> | (() => Promise<ReadonlySet<string>>);
+
+/**
+ * Hapus semua berkas berawalan `awalan` kecuali yang namanya (setelah awalan) ada di `pertahankan`. Mengembalikan jumlah
+ * berkas yang dihapus. Berkas yang sudah hilang diabaikan. `pertahankan` berupa fungsi hanya dipanggil bila ada berkas.
+ */
+export async function hapusBerkasAwalan(bucket: Bucket, awalan: string, pertahankan?: Pertahankan): Promise<number> {
   const [berkas] = await bucket.getFiles({ prefix: awalan });
-  await jalankanBerbatas(berkas, 10, async (b) => {
+  if (berkas.length === 0) return 0;
+  const simpan = typeof pertahankan === "function" ? await pertahankan() : pertahankan;
+  const hapus = simpan === undefined ? berkas : berkas.filter((b) => !simpan.has(b.name.slice(awalan.length)));
+  await jalankanBerbatas(hapus, 10, async (b) => {
     await b.delete({ ignoreNotFound: true });
   });
-  return berkas.length;
+  return hapus.length;
 }
 
 function entriFoto(): EntriDataPerUid {
@@ -426,23 +504,59 @@ export async function sapuFotoUid(uid: string, bucket?: Bucket): Promise<number>
 }
 
 /**
+ * Uid yang punya data kegiatan di satu program: dokumen `skor` (id = uid), kolom `uid` di `absen`, `abstrak`, dan `koreksi`,
+ * dan dokumen `coba` (id = uid) di semua pertemuan. Hanya uid yang aman sebagai segmen jalur; dokumen dengan `uid` rusak tidak
+ * bisa dijangkau per-uid.
+ */
+async function uidKegiatanProgram(ref: DocumentReference): Promise<string[]> {
+  const [skor, absen, abstrak, koreksi, pertemuan] = await Promise.all([
+    ref.collection(KOLEKSI.skor).select().get(),
+    ref.collection(KOLEKSI.absen).select("uid").get(),
+    ref.collection(KOLEKSI.abstrak).select("uid").get(),
+    ref.collection(KOLEKSI.koreksi).select("uid").get(),
+    ref.collection(KOLEKSI.pertemuan).listDocuments(),
+  ]);
+  const uid = new Set<string>();
+  for (const d of skor.docs) uid.add(d.id);
+  for (const kumpulan of [absen, abstrak, koreksi]) {
+    for (const d of kumpulan.docs) {
+      const nilai: unknown = d.get("uid");
+      if (typeof nilai === "string") uid.add(nilai);
+    }
+  }
+  for (const kumpulan of await Promise.all(pertemuan.map((p) => p.collection(KOLEKSI.coba).listDocuments()))) {
+    for (const d of kumpulan) uid.add(d.id);
+  }
+  return [...uid].filter((u) => segmenAman(u));
+}
+
+/**
  * Semua uid yang menyimpan data pendaftar di satu program, untuk penghapusan massal (`hapusPendaftarProgram`): dokumen
  * `pendaftar`, dokumen `catatanInternal`, dan (bimbel) `keanggotaan` yang menunjuk program ini. Sumbernya ganda supaya
  * panggilan ulang setelah proses terputus tetap menemukan sisa data orang yang dokumen `pendaftar`-nya sudah terhapus.
- * `pendaftar` adalah jumlah dokumen `pendaftar` (yang dilaporkan sebagai `dihapus`).
+ * `kegiatan` (bimbel, penghapusan SEMUA data peserta) menambah uid dari skor, absen, abstrak, koreksi, dan coba: orang yang
+ * membatalkan pendaftaran atau proses yang terputus bisa meninggalkan data itu tanpa dokumen `pendaftar`, dan karena
+ * `dataDihapus` kemudian terisi tidak ada lagi yang membersihkannya. `pendaftar` adalah jumlah dokumen `pendaftar` (yang
+ * dilaporkan sebagai `dihapus`).
  */
-export async function uidDataPendaftar(db: Firestore, pid: string, opsi: { keanggotaan: boolean }): Promise<{ uid: string[]; pendaftar: number }> {
+export async function uidDataPendaftar(
+  db: Firestore,
+  pid: string,
+  opsi: { keanggotaan: boolean; kegiatan?: boolean },
+): Promise<{ uid: string[]; pendaftar: number }> {
   if (!segmenAman(pid)) throw new Error("programId tidak valid");
   const ref = db.collection(KOLEKSI.program).doc(pid);
-  const [pendaftar, catatan, anggota] = await Promise.all([
+  const [pendaftar, catatan, anggota, kegiatan] = await Promise.all([
     ref.collection(KOLEKSI.pendaftar).select().get(),
     ref.collection(KOLEKSI.catatanInternal).select().get(),
     opsi.keanggotaan ? db.collection(KOLEKSI.keanggotaan).where("programId", "==", pid).select().get() : null,
+    opsi.kegiatan === true ? uidKegiatanProgram(ref) : [],
   ]);
   const uid = new Set<string>();
   for (const d of pendaftar.docs) uid.add(d.id);
   for (const d of catatan.docs) uid.add(d.id);
   for (const d of anggota?.docs ?? []) uid.add(d.id);
+  for (const u of kegiatan) uid.add(u);
   return { uid: [...uid], pendaftar: pendaftar.size };
 }
 
@@ -606,6 +720,47 @@ async function jalankanPrefixStorage(k: Konteks, e: EntriDataPerUid, pid: string
   tambah(k, e.nama, await hapusBerkasAwalan(await k.bucket(), isiJalur(e.jalur, { pid, uid: k.uid })));
 }
 
+/** Kolom penulis di `bank_soal` menurut registri (entri `bank_soal`). */
+function kolomPenulisBank(): string {
+  const kolom = KOLEKSI_DATA_PER_UID.find((x) => x.jangkau === "bankSoal")?.kolom;
+  if (!kolom) throw new Error("Registri tidak memuat kolom penulis bank soal");
+  return kolom;
+}
+
+/**
+ * Nama berkas `bank/{uid}/` yang HARUS dipertahankan: yang dirujuk butir `diajukan`/`disetujui` penulis itu (butir ini
+ * dipertahankan dan dianonimkan, dan butir yang disetujui masih membutuhkan gambarnya sampai disalin ke tryout). Rujukan
+ * butir `draf` dan `perlu_revisi` tidak dihitung karena butirnya dihapus. Butir yang SUDAH dianonimkan oleh panggilan
+ * sebelumnya yang terputus tidak lagi menunjuk uid (`penulisUid` null), tetapi teksnya masih merujuk berkas itu, jadi
+ * dibaca juga: tanpa itu panggilan ulang akan menghapus gambar yang masih dipakai.
+ */
+async function berkasBankDipertahankan(db: Firestore, uid: string): Promise<Set<string>> {
+  const koleksi = db.collection(KOLEKSI.bankSoal);
+  const penulis = kolomPenulisBank();
+  const kolom = ["status", ...KOLOM_TEKS_BANK_SOAL];
+  const [milik, yatim] = await Promise.all([
+    koleksi.where(penulis, "==", uid).select(...kolom).get(),
+    koleksi.where(penulis, "==", null).select(...kolom).get(),
+  ]);
+  const hasil = new Set<string>();
+  for (const d of milik.docs) {
+    if (rencanaBankSoal(d.get("status")) !== "anonimkan") continue;
+    for (const nama of namaBerkasBankDirujuk(d.data(), uid)) hasil.add(nama);
+  }
+  for (const d of yatim.docs) for (const nama of namaBerkasBankDirujuk(d.data(), uid)) hasil.add(nama);
+  return hasil;
+}
+
+/**
+ * Prefix Storage milik AKUN (tanpa `{pid}`), mis. `bank/{uid}/`. Hanya untuk hapus akun (`pid` null): berkas ini milik orang
+ * itu, bukan milik program, jadi `keluarProgram` dan `kelolaPendaftar.hapus` tidak menyentuhnya. Berkas yang masih dirujuk
+ * butir bank soal yang dipertahankan tidak dihapus (`berkasBankDipertahankan`); rujukan hanya dibaca bila memang ada berkasnya.
+ */
+async function jalankanPrefixStorageAkun(k: Konteks, e: EntriDataPerUid, pid: string | null): Promise<void> {
+  if (pid !== null || !idDokumenAman(k.uid)) return;
+  tambah(k, e.nama, await hapusBerkasAwalan(await k.bucket(), isiJalur(e.jalur, { uid: k.uid }), () => berkasBankDipertahankan(k.db, k.uid)));
+}
+
 /**
  * Masih terdaftar di program LAIN (selain `kecualiPid`) yang dokumennya ada? Pendaftar yatim (program hilang) tidak
  * dihitung. Program yang sedang diproses dikecualikan supaya hasilnya tidak bergantung pada urutan penghapusan.
@@ -647,7 +802,7 @@ async function jalankanEntri(k: Konteks, e: EntriDataPerUid, pid: string | null)
     case "bankSoal":
       return jalankanBankSoal(k, e, pid);
     case "prefixStorage":
-      return jalankanPrefixStorage(k, e, wajibPid(e, pid));
+      return perluPid(e) ? jalankanPrefixStorage(k, e, wajibPid(e, pid)) : jalankanPrefixStorageAkun(k, e, pid);
     case "profil":
       return jalankanProfil(k, e, pid);
   }
@@ -687,7 +842,8 @@ async function temukanIdProgram(db: Firestore, uid: string, entri: readonly Entr
  * - `programId` string: hanya program itu (keanggotaan hanya bila menunjuk program itu; butir bank soal hanya yang
  *   dibuat untuk program itu; salinan profil dibersihkan bila orang itu tidak terdaftar di program lain yang masih ada).
  * - `programId` null: SEMUA program (hapus akun); keanggotaan dihapus apa pun program yang ditunjuk dan semua butir
- *   bank soal milik uid diproses.
+ *   bank soal milik uid diproses. Hanya di sini gambar `bank/{uid}/` dihapus (milik akun, bukan program), kecuali yang
+ *   masih dirujuk butir bank soal yang dipertahankan.
  *
  * Idempoten dan tahan terhadap dokumen, program, dan pengguna yang hilang. Galat penulisan dilempar setelah semua
  * penulisan selesai; panggilan ulang melanjutkan sisanya.

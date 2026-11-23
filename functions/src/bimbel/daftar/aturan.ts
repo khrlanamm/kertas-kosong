@@ -37,6 +37,14 @@ export function galatJendela(jendela: JendelaDaftar, peran: Peran | null): strin
   return jendela === "belum" ? `Pendaftaran${sebut} belum dibuka.` : `Pendaftaran${sebut} sudah ditutup.`;
 }
 
+/**
+ * Pesan untuk program bimbel yang sudah berakhir (A-72): pendaftaran ditutup walau jendela perannya masih terbuka.
+ * Dipakai pengendali (sebelum foto ditulis) dan transaksi (pemeriksaan ulang), jadi keduanya selalu sama.
+ */
+export function galatProgramBerakhir(peran: Peran): string {
+  return galatJendela("tutup", peran) ?? GALAT_PROGRAM_TIDAK_AKTIF;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Status dan kuota
 // ---------------------------------------------------------------------------------------------
@@ -95,6 +103,15 @@ export function idMapelProgram(program: { mapel?: unknown }): string[] {
 // ---------------------------------------------------------------------------------------------
 // Pembatalan
 // ---------------------------------------------------------------------------------------------
+
+/**
+ * Status program bimbel yang tidak terlihat oleh peserta (`draf`, `dihapus`): pembatalan memperlakukannya persis seperti id
+ * yang tidak ada ("Program tidak ditemukan."), supaya keberadaan program yang belum terbit atau sedang dihapus tidak bocor
+ * lewat selisih pesan galat. Program `selesai` atau yang sudah berakhir pernah terbit, jadi tetap mendapat pesan "tidak aktif".
+ */
+export function programTersembunyi(status: unknown): boolean {
+  return status === "draf" || status === "dihapus";
+}
 
 export type PutusanBatal = "boleh" | "diputuskan";
 
