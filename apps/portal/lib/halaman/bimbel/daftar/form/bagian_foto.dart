@@ -28,6 +28,7 @@ class _BagianFotoState extends ConsumerState<BagianFoto> {
   String? _galat;
 
   static const String _pesanFormat = 'Berkas harus berupa gambar JPEG, PNG, atau WebP.';
+  static const String _pesanTerlaluBesar = 'Berkas terlalu besar. Pilih foto yang ukurannya di bawah 20 MB.';
 
   Future<void> _pilih() async {
     setState(() => _galat = null);
@@ -36,6 +37,10 @@ class _BagianFotoState extends ConsumerState<BagianFoto> {
       berkas = await ref.read(pilihFotoProvider)();
     } on UnsupportedError {
       if (mounted) setState(() => _galat = 'Memilih foto belum bisa di perangkat ini. Buka portal lewat browser.');
+      return;
+    } on BerkasFotoTerlaluBesar {
+      // Pemilih menolak berkas besar sebelum membacanya ke memori.
+      if (mounted) setState(() => _galat = _pesanTerlaluBesar);
       return;
     } catch (_) {
       if (mounted) setState(() => _galat = 'Berkas tidak bisa dibaca. Coba pilih foto lain.');
@@ -48,7 +53,7 @@ class _BagianFotoState extends ConsumerState<BagianFoto> {
       return;
     }
     if (bytes.length > masukanMaksByte) {
-      setState(() => _galat = 'Berkas terlalu besar. Pilih foto yang ukurannya di bawah 20 MB.');
+      setState(() => _galat = _pesanTerlaluBesar);
       return;
     }
     setState(() => _memproses = true);
@@ -136,6 +141,9 @@ class _BagianFotoState extends ConsumerState<BagianFoto> {
                         ? null
                         : () async {
                             await _pilih();
+                            // Memperkecil foto besar memakan beberapa detik; halaman bisa sudah ditinggalkan selama itu, dan
+                            // FormFieldState ikut dibuang bersamanya (didChange sesudah dispose melempar galat setState).
+                            if (!f.mounted) return;
                             f.didChange(widget.isian.foto);
                           },
                     icon: _memproses

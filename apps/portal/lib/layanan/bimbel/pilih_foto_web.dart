@@ -6,7 +6,8 @@ import 'package:web/web.dart' as web;
 
 import 'pilih_foto.dart';
 
-/// Buka pemilih berkas browser (hanya JPEG, PNG, WebP; tanpa kamera aplikasi). Mengembalikan null bila dibatalkan.
+/// Buka pemilih berkas browser (hanya JPEG, PNG, WebP; tanpa kamera aplikasi). Mengembalikan null bila dibatalkan, dan
+/// melempar [BerkasFotoTerlaluBesar] (tanpa membaca isi berkas) bila berkas melewati batas ukuran.
 Future<BerkasFoto?> pilihFotoPlatform() async {
   final selesai = Completer<BerkasFoto?>();
   final input = web.HTMLInputElement()
@@ -15,9 +16,16 @@ Future<BerkasFoto?> pilihFotoPlatform() async {
 
   Future<void> baca(web.File berkas) async {
     try {
-      final buf = await berkas.arrayBuffer().toDart;
-      final bytes = Uint8List.fromList(buf.toDart.asUint8List());
-      if (!selesai.isCompleted) selesai.complete((nama: berkas.name, bytes: bytes));
+      // Ukuran diperiksa sebelum arrayBuffer: berkas besar tidak pernah dibaca ke memori.
+      final hasil = await bacaBerkasFoto(
+        nama: berkas.name,
+        ukuran: berkas.size,
+        baca: () async {
+          final buf = await berkas.arrayBuffer().toDart;
+          return Uint8List.fromList(buf.toDart.asUint8List());
+        },
+      );
+      if (!selesai.isCompleted) selesai.complete(hasil);
     } catch (e) {
       if (!selesai.isCompleted) selesai.completeError(e);
     }

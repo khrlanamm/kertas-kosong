@@ -215,8 +215,17 @@ abstract class PenyimpanMateri {
   Future<String> urlUnduh(String path);
 }
 
+/// Kemampuan tambahan penyimpan: memeriksa apakah objek Storage di [path] sudah ada (metadata berkas target). Penulis memakainya
+/// sebelum mengunggah supaya berkas yang sudah ada (milik orang lain, milik materi lain di tab lain, atau sisa materi yang
+/// dihapus) tidak ditimpa atau ditolak diam-diam. Antarmuka terpisah dari [PenyimpanMateri]: penyimpan yang tidak
+/// mengimplementasikannya dianggap tidak punya berkas di jalur mana pun, dan penolakan Storage tetap ditangani sebagai balapan.
+abstract interface class PemeriksaBerkasMateri {
+  /// True bila objek di [path] ada. Galat selain "tidak ditemukan" diteruskan.
+  Future<bool> berkasAda(String path);
+}
+
 /// Penyimpan nyata di atas Firestore dan Storage.
-class PenyimpanMateriFirebase implements PenyimpanMateri {
+class PenyimpanMateriFirebase implements PenyimpanMateri, PemeriksaBerkasMateri {
   PenyimpanMateriFirebase(FirebaseFirestore db, this._storage) : _kueri = PelaksanaKueri(db);
 
   final PelaksanaKueri _kueri;
@@ -260,6 +269,19 @@ class PenyimpanMateriFirebase implements PenyimpanMateri {
 
   @override
   Future<String> urlUnduh(String path) => _storage.ref(path).getDownloadURL();
+
+  /// Baca metadata objek (storage.rules mengizinkan `get` bagi akun portal sah). Objek yang tidak ada melempar
+  /// `object-not-found`, itu berarti jalurnya kosong.
+  @override
+  Future<bool> berkasAda(String path) async {
+    try {
+      await _storage.ref(path).getMetadata();
+      return true;
+    } on FirebaseException catch (e) {
+      if (e.plugin == 'firebase_storage' && e.code == 'object-not-found') return false;
+      rethrow;
+    }
+  }
 }
 
 /// Antarmuka penulis materi untuk layar tentor. Dipalsukan di tes layar.
@@ -313,7 +335,9 @@ class TulisMateriNyata implements TulisMateri {
 
   final PenyimpanMateri _simpan;
 
-  /// Percobaan paling banyak saat id yang dipilih keburu dipakai orang lain.
+  /// Percobaan menulis paling banyak saat id yang dipilih keburu dipakai orang lain: dokumennya sudah dibuat, atau Storage
+  /// menolak unggahan karena jalur berkasnya milik orang lain. Nomor yang jalur berkasnya sudah ada sebelum unggah dilewati
+  /// tanpa menghabiskan percobaan (hanya pembacaan metadata).
   static const int percobaanMaks = 3;
 
   static GalatBimbel _tolak(String pesan) => GalatBimbel(kode: 'invalid-argument', pesan: pesan);
@@ -350,21 +374,56 @@ class TulisMateriNyata implements TulisMateri {
     return GalatBimbel.dari(e);
   }
 
+  /// Storage menolak unggahan karena pemilik berkas di jalur itu orang lain (`storage.rules`: menimpa hanya boleh bagi
+  /// pemilik metadata `pemilik`). Pada materi berarti nomor itu dipegang tentor lain, atau tidak boleh sama sekali.
+  static bool _ditolakIzinStorage(Object e) => e is FirebaseException && e.plugin == 'firebase_storage' && e.code == 'unauthorized';
+
+  /// Apakah jalur Storage [path] sudah berisi berkas. Penyimpan yang tidak bisa memeriksa dianggap tidak berisi.
+  Future<bool> _berkasAda(String path) async {
+    if (_simpan case final PemeriksaBerkasMateri pemeriksa) return pemeriksa.berkasAda(path);
+    return false;
+  }
+
+  /// Nomor bebas terkecil (dari dokumen) yang berkasnya juga belum ada di Storage, atau null bila penuh. Nomor yang berkasnya
+  /// sudah ada ikut dimasukkan ke [dipakai]: mengunggah ke sana menimpa berkas tab lain atau ditolak Storage.
+  Future<int?> _pilihNomor(Set<int> dipakai, String pertemuanId, Future<bool> Function(String id)? berkasTerisi) async {
+    while (true) {
+      final n = nomorBebas(dipakai);
+      if (n == null || berkasTerisi == null) return n;
+      if (!await _jalankan(() => berkasTerisi(Materi.buatId(pertemuanId, n)))) return n;
+      dipakai.add(n);
+    }
+  }
+
   /// Satu putaran tambah: pilih nomor, siapkan isi (mungkin mengunggah), buat dokumen; ulangi bila nomor keburu dipakai.
+  /// [berkasTerisi] (materi berkas) memeriksa jalur Storage sebuah id sebelum unggah. Unggahan yang ditolak Storage dengan
+  /// `unauthorized` diperlakukan sebagai balapan juga: nomor itu ditandai terpakai dan nomor berikutnya dicoba. Bila semua
+  /// percobaan gagal, yang dilempar adalah galat percobaan terakhir.
   Future<String> _tambah({
     required String programId,
     required String pertemuanId,
     required Iterable<int> terpakai,
     required Future<({Json data, String? path})> Function(String id) siapkan,
     Future<void> Function(String path)? bersihkan,
+    Future<bool> Function(String id)? berkasTerisi,
   }) async {
     final dipakai = terpakai.toSet();
     if (nomorBebas(dipakai) == null) throw _galatPenuh;
+    var galatAkhir = _galatBalapan;
     for (var percobaan = 0; percobaan < percobaanMaks; percobaan++) {
-      final n = nomorBebas(dipakai);
+      final n = await _pilihNomor(dipakai, pertemuanId, berkasTerisi);
       if (n == null) throw _galatPenuh;
       final id = Materi.buatId(pertemuanId, n);
-      final isi = await _jalankan(() => siapkan(id));
+      final ({Json data, String? path}) isi;
+      try {
+        isi = await siapkan(id);
+      } catch (e) {
+        if (!_ditolakIzinStorage(e)) throw _galat(e);
+        // Berkasnya milik orang lain: tidak ada yang perlu dibersihkan (itu bukan berkas kita), coba nomor berikutnya.
+        galatAkhir = _galat(e);
+        dipakai.add(n);
+        continue;
+      }
       try {
         await _simpan.buat(programId, id, isi.data);
         return id;
@@ -383,10 +442,11 @@ class TulisMateriNyata implements TulisMateri {
         }
         // Balapan: nomor ini keburu dipakai. Berkas kita dibuang kecuali dokumen itu menunjuk jalur yang sama.
         if (path != null && bersihkan != null && ada.path != path) await _tanpaGalat(() => bersihkan(path));
+        galatAkhir = _galatBalapan;
         dipakai.add(n);
       }
     }
-    throw _galatBalapan;
+    throw galatAkhir;
   }
 
   static Future<T> _jalankan<T>(Future<T> Function() f) async {
@@ -469,6 +529,7 @@ class TulisMateriNyata implements TulisMateri {
       pertemuanId: pertemuanId,
       terpakai: terpakai,
       bersihkan: _simpan.hapusBerkas,
+      berkasTerisi: (id) => _berkasAda(DokumenMateri.jalurBerkas(programId, pertemuanId, id, ekstensi)),
       siapkan: (id) async {
         if (batal?.dibatalkan ?? false) throw const GalatBimbel(kode: 'canceled', pesan: 'Unggahan dibatalkan.');
         final path = DokumenMateri.jalurBerkas(programId, pertemuanId, id, ekstensi);

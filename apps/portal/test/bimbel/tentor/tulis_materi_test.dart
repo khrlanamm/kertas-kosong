@@ -10,6 +10,7 @@ import 'package:portal/layanan/bimbel/tulis_materi.dart';
 
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_tentor.dart';
+import 'bantu_unggah_materi.dart';
 
 // Penulis materi: kunci dokumen harus persis yang diizinkan firestore.rules, jalur dan metadata Storage harus lolos
 // storage.rules, dan logika nomor, balapan, serta pembersihan harus benar.
@@ -320,6 +321,156 @@ void main() {
       final g = await _galat(() => berkas());
       expect(g.pesan, contains('Kamu tidak boleh mengunggah'));
       expect(simpan.dokumen, isEmpty);
+    });
+  });
+
+  group('berkas yang sudah ada di Storage (daftar nomor basi, berkas sisa, balapan antar tentor)', () {
+    const lain = 'uid-tentor-lain';
+    late PenyimpanBerpemilikPemeriksa sim;
+    late TulisMateriNyata penulis;
+
+    setUp(() {
+      sim = PenyimpanBerpemilikPemeriksa();
+      penulis = TulisMateriNyata(sim);
+    });
+
+    String jalur(int n, [String ekstensi = 'pdf']) => DokumenMateri.jalurBerkas(_pid, _pertemuan, 'A_pk_1_$n', ekstensi);
+
+    Future<String> tambah(TulisMateriNyata oleh, {Iterable<int> terpakai = const []}) => oleh.tambahBerkas(
+      programId: _pid,
+      pertemuanId: _pertemuan,
+      uid: _uid,
+      terpakai: terpakai,
+      judul: 'Modul',
+      namaBerkas: 'modul.pdf',
+      data: Uint8List.fromList(List.filled(64, 7)),
+    );
+
+    List<String> unggahan(PenyimpanPalsu s) => s.log.where((l) => l.startsWith('unggah:')).toList();
+
+    test('daftar basi: berkas tab lain milik sendiri sudah ada di nomor itu, tidak ditimpa dan nomor berikutnya dipakai', () async {
+      sim.pasangBerkas(jalur(3), uid: _uid, isi: [1, 2, 3]);
+      final id = await tambah(penulis, terpakai: [1, 2]); // daftar basi mengira nomor 3 bebas
+      expect(id, 'A_pk_1_4');
+      expect(sim.berkas[jalur(3)], [1, 2, 3], reason: 'isi berkas lama utuh');
+      expect(unggahan(sim), ['unggah:${jalur(4)}'], reason: 'tidak pernah mengunggah ke jalur yang sudah terisi');
+      expect(sim.diperiksa, [jalur(3), jalur(4)]);
+      expect(sim.dokumen.keys, ['$_pid/A_pk_1_4']);
+      expect(sim.dokumen['$_pid/A_pk_1_4']!['path'], jalur(4));
+      expect(sim.log.where((l) => l.startsWith('hapusBerkas')), isEmpty);
+    });
+
+    test('berkas sisa milik tentor lain (hapus berkas gagal): dilewati, bukan galat "tidak boleh mengunggah"', () async {
+      sim.pasangBerkas(jalur(1), uid: lain, isi: [4, 5, 6]);
+      final id = await tambah(penulis);
+      expect(id, 'A_pk_1_2');
+      expect(sim.berkas[jalur(1)], [4, 5, 6]);
+      expect(sim.metaBerkas[jalur(1)]!.uid, lain);
+      expect(sim.metaBerkas[jalur(2)]!.uid, _uid);
+      expect(sim.log.where((l) => l.startsWith('hapusBerkas')), isEmpty, reason: 'berkas orang lain tidak pernah dihapus');
+    });
+
+    test('nomor yang dilewati tidak menghabiskan percobaan: empat berkas sisa berturut-turut tetap berhasil', () async {
+      for (var n = 1; n <= 4; n++) {
+        sim.pasangBerkas(jalur(n), uid: lain);
+      }
+      expect(TulisMateriNyata.percobaanMaks, lessThan(4));
+      final id = await tambah(penulis);
+      expect(id, 'A_pk_1_5');
+      expect(unggahan(sim), ['unggah:${jalur(5)}']);
+      expect(sim.diperiksa, [for (var n = 1; n <= 5; n++) jalur(n)]);
+    });
+
+    test('semua nomor terisi berkas sisa: berhenti dengan pesan penuh, tidak berputar dan tidak mengunggah', () async {
+      for (var n = 1; n <= 20; n++) {
+        sim.pasangBerkas(jalur(n), uid: lain);
+      }
+      final g = await _galat(() => tambah(penulis));
+      expect(g.kode, 'resource-exhausted');
+      expect(g.pesan, contains('20 materi'));
+      expect(unggahan(sim), isEmpty);
+      expect(sim.diperiksa, hasLength(20));
+    });
+
+    test('penyimpan tanpa pemeriksa: unggahan ditolak Storage (unauthorized) dianggap balapan, nomor berikutnya dicoba', () async {
+      final tanpa = PenyimpanBerpemilik();
+      tanpa.pasangBerkas(jalur(1), uid: lain, isi: [4, 5, 6]);
+      final id = await tambah(TulisMateriNyata(tanpa));
+      expect(id, 'A_pk_1_2');
+      expect(unggahan(tanpa), ['unggah:${jalur(1)}', 'unggah:${jalur(2)}']);
+      expect(tanpa.berkas[jalur(1)], [4, 5, 6], reason: 'berkas orang lain tidak disentuh');
+      expect(tanpa.log.where((l) => l.startsWith('hapusBerkas')), isEmpty);
+      expect(tanpa.dokumen.keys, ['$_pid/A_pk_1_2']);
+    });
+
+    test('berkas lawan muncul di antara pemeriksaan dan unggahan: ditolak Storage, nomor berikutnya dipakai', () async {
+      sim.sebelumUnggah = (path) {
+        if (path == jalur(1)) sim.pasangBerkas(path, uid: lain, isi: [7, 7]);
+      };
+      final id = await tambah(penulis);
+      expect(id, 'A_pk_1_2');
+      expect(sim.berkas[jalur(1)], [7, 7]);
+      expect(sim.metaBerkas[jalur(2)]!.uid, _uid);
+    });
+
+    test('ditolak terus (bukan tentor slot ini): sesudah percobaan habis galat izin yang jelas, bukan pesan balapan', () async {
+      final ditolak = PenyimpanBerpemilik()..galatUnggah = FirebaseException(plugin: 'firebase_storage', code: 'unauthorized');
+      final g = await _galat(() => tambah(TulisMateriNyata(ditolak)));
+      expect(g.kode, 'permission-denied');
+      expect(g.pesan, contains('Kamu tidak boleh mengunggah'));
+      expect(unggahan(ditolak), hasLength(TulisMateriNyata.percobaanMaks));
+      expect(ditolak.dokumen, isEmpty);
+    });
+
+    test('galat terakhir yang dilaporkan: penolakan izin lalu dua balapan dokumen berakhir sebagai pesan balapan', () async {
+      final s = PenyimpanBerpemilik()
+        ..pasangBerkas(jalur(1), uid: lain)
+        ..bentrokId.addAll(['A_pk_1_2', 'A_pk_1_3']);
+      final g = await _galat(() => tambah(TulisMateriNyata(s)));
+      expect(g.kode, 'aborted');
+      expect(s.percobaanBuat, ['A_pk_1_2', 'A_pk_1_3']);
+      expect(s.berkas.containsKey(jalur(1)), isTrue);
+    });
+
+    test('balapan dokumen tetap membuang berkas yang baru kita unggah, juga saat pemeriksa dipakai', () async {
+      sim.bentrokId.add('A_pk_1_1');
+      final id = await tambah(penulis);
+      expect(id, 'A_pk_1_2');
+      expect(sim.berkas.keys, [jalur(2)]);
+      expect(sim.log, contains('hapusBerkas:${jalur(1)}'));
+      expect(sim.diperiksa, [jalur(1), jalur(2)]);
+    });
+
+    test('pemeriksaan gagal (jaringan putus): galat Indonesia dan tidak ada yang diunggah', () async {
+      sim.galatPeriksa = FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded');
+      final g = await _galat(() => tambah(penulis));
+      expect(g.kode, 'unavailable');
+      expect(g.pesan, GalatBimbel.pesanTakTerjangkau);
+      expect(unggahan(sim), isEmpty);
+      expect(sim.dokumen, isEmpty);
+    });
+
+    test('jalur kosong: diperiksa sekali lalu diunggah sekali, dengan metadata pemilik', () async {
+      final id = await tambah(penulis, terpakai: [1]);
+      expect(id, 'A_pk_1_2');
+      expect(sim.diperiksa, [jalur(2)]);
+      expect(unggahan(sim), ['unggah:${jalur(2)}']);
+      expect(sim.metaBerkas[jalur(2)], (tipe: 'application/pdf', uid: _uid));
+    });
+
+    test('tautan dan catatan tidak menyentuh Storage', () async {
+      await penulis.tambahTautan(programId: _pid, pertemuanId: _pertemuan, uid: _uid, terpakai: const [], judul: 'Modul', url: 'https://contoh.id/modul');
+      await penulis.tambahCatatan(programId: _pid, pertemuanId: _pertemuan, uid: _uid, terpakai: const [1], judul: 'Ringkasan', teks: 'Isi catatan.');
+      expect(sim.diperiksa, isEmpty);
+      expect(unggahan(sim), isEmpty);
+      expect(sim.dokumen.keys, ['$_pid/A_pk_1_1', '$_pid/A_pk_1_2']);
+    });
+
+    test('berkas sisa dengan ekstensi lain tidak bertabrakan dengan jalur yang akan diunggah', () async {
+      sim.pasangBerkas(jalur(1, 'docx'), uid: lain, tipe: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      final id = await tambah(penulis);
+      expect(id, 'A_pk_1_1', reason: 'jalurnya berbeda (.docx lawan .pdf), jadi nomor 1 masih bebas');
+      expect(sim.berkas.containsKey(jalur(1, 'docx')), isTrue);
     });
   });
 

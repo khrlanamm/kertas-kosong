@@ -248,13 +248,16 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
     );
   }
 
-  Widget _bagianAtas(ProgramBimbel p, {required bool diubahLain}) {
+  /// Header editor: status dan penanda "Belum disimpan", lalu spanduk dan panel kesiapan. [ringkas] (layar sempit saat keyboard
+  /// terbuka) hanya menampilkan baris status: sisanya disembunyikan tetapi tetap hidup, jadi panel kesiapan tidak kehilangan
+  /// keadaan buka-tutupnya dan datanya tidak dimuat ulang tiap keyboard muncul.
+  Widget _bagianAtas(ProgramBimbel p, {required bool diubahLain, required bool ringkas}) {
     final selesai = p.status == StatusProgram.selesai;
     final dihapus = p.status == StatusProgram.dihapus;
     final bentrok = _konflik || diubahLain;
     return Lebar(
       maks: 1100,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: ringkas ? const EdgeInsets.fromLTRB(16, 4, 16, 4) : const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -277,32 +280,40 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
                 ),
             ],
           ),
-          if (selesai || dihapus) ...[
-            const SizedBox(height: 8),
-            SpandukPesan(
-              ikon: Icons.lock_outline,
-              pesan: selesai ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Semua isian hanya bisa dibaca.' : 'Program sedang dihapus. Isian tidak bisa diubah.',
+          Offstage(
+            offstage: ringkas,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (selesai || dihapus) ...[
+                  const SizedBox(height: 8),
+                  SpandukPesan(
+                    ikon: Icons.lock_outline,
+                    pesan: selesai ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Semua isian hanya bisa dibaca.' : 'Program sedang dihapus. Isian tidak bisa diubah.',
+                  ),
+                ],
+                if (bentrok) ...[
+                  const SizedBox(height: 8),
+                  SpandukPesan(
+                    ikon: Icons.sync_problem,
+                    warna: Warna.salah,
+                    pesan: _konflik ? pesanKonflikSimpan : 'Program ini baru saja diubah orang lain. Muat ulang untuk melihat versi terbaru.',
+                    aksi: OutlinedButton.icon(onPressed: _muatUlang, icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
+                  ),
+                ],
+                if (_peringatan.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  SpandukPesan(
+                    ikon: Icons.warning_amber_rounded,
+                    warna: Warna.raguTeks,
+                    pesan: 'Tersimpan, dengan catatan dari server:\n${_peringatan.map((e) => '• $e').join('\n')}',
+                    aksi: TextButton(onPressed: () => setState(() => _peringatan = const []), child: const Text('Tutup catatan')),
+                  ),
+                ],
+                if (!selesai && !dihapus) PanelKesiapan(programId: p.id, padaLangkah: (l) => _pilih(p, l)),
+              ],
             ),
-          ],
-          if (bentrok) ...[
-            const SizedBox(height: 8),
-            SpandukPesan(
-              ikon: Icons.sync_problem,
-              warna: Warna.salah,
-              pesan: _konflik ? pesanKonflikSimpan : 'Program ini baru saja diubah orang lain. Muat ulang untuk melihat versi terbaru.',
-              aksi: OutlinedButton.icon(onPressed: _muatUlang, icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
-            ),
-          ],
-          if (_peringatan.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            SpandukPesan(
-              ikon: Icons.warning_amber_rounded,
-              warna: Warna.raguTeks,
-              pesan: 'Tersimpan, dengan catatan dari server:\n${_peringatan.map((e) => '• $e').join('\n')}',
-              aksi: TextButton(onPressed: () => setState(() => _peringatan = const []), child: const Text('Tutup catatan')),
-            ),
-          ],
-          if (!selesai && !dihapus) PanelKesiapan(programId: p.id, padaLangkah: (l) => _pilih(p, l)),
+          ),
         ],
       ),
     );
@@ -321,6 +332,12 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
     final aktif = _langkahAktif(p);
     final ukuran = MediaQuery.sizeOf(context);
     final lebar = ukuran.width >= 900;
+    // Body Scaffold mengecil saat keyboard layar terbuka, tetapi MediaQuery.sizeOf tidak. Di ponsel header yang tinggi
+    // (spanduk dan panel kesiapan) menghabiskan ruang isian, jadi saat mengetik header diciutkan ke baris status dan batas
+    // tingginya dihitung dari ruang yang tersisa di atas keyboard.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final ringkas = !lebar && keyboard > 0;
+    final tinggiHeaderMaks = (ukuran.height - keyboard) * (ringkas ? 0.2 : 0.4);
     final isi = _isi(p, aktif);
     return PopScope(
       canPop: !_berubah,
@@ -345,7 +362,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
         ),
         body: Column(
           children: [
-            ConstrainedBox(constraints: BoxConstraints(maxHeight: ukuran.height * 0.4), child: SingleChildScrollView(child: _bagianAtas(p, diubahLain: diubahLain))),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: tinggiHeaderMaks),
+              child: SingleChildScrollView(child: _bagianAtas(p, diubahLain: diubahLain, ringkas: ringkas)),
+            ),
             if (!lebar) _navigasi(p, aktif, rail: false),
             const Divider(height: 1),
             Expanded(

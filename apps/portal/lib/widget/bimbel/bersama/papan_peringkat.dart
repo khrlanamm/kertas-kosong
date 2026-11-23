@@ -54,11 +54,14 @@ class BarisPapan extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: 48,
+            // Lebar minimal 48 dp yang ikut melebar bersama teks: kotak lebar tetap membuat "300+" pecah per karakter pada skala teks besar.
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48),
               child: Text(
                 tampilPeringkat,
                 textAlign: TextAlign.center,
+                maxLines: 1,
+                softWrap: false,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: Warna.tintaTua),
               ),
             ),

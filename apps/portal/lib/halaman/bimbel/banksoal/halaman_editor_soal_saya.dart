@@ -62,6 +62,18 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     return ref.read(tulisBankProvider).unggahGambar(uid, data, nama);
   }
 
+  /// Keluar dari editor. Editor yang dibuka dengan push (dari daftar atau beranda) di-pop supaya riwayat dan posisi halaman
+  /// sebelumnya utuh; editor yang dibuka langsung lewat tautan tidak punya halaman sebelumnya, jadi menuju daftar.
+  void _keluar() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Rute.soalSaya);
+    }
+  }
+
+  /// Dipakai tombol kembali di bilah atas dan penjaga [PopScope] (tombol kembali sistem, gestur kembali): perubahan yang
+  /// belum disimpan tidak dibuang tanpa konfirmasi.
   Future<void> _kembali() async {
     if (_kontrol.berubah) {
       final ya = await konfirmasi(
@@ -73,7 +85,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       );
       if (!ya || !mounted) return;
     }
-    context.go(Rute.soalSaya);
+    _keluar();
   }
 
   /// Simpan sebagai draf, atau ajukan ([ajukan] true). Pemeriksaan lokal mengikuti kontrak; rules tetap penentu akhir.
@@ -143,14 +155,22 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     }
   }
 
-  Scaffold _rangka(Widget isi, {String judul = 'Soal', List<Widget> aksi = const [], Widget? bawah}) => Scaffold(
-    appBar: AppBar(
-      leading: BackButton(onPressed: _kembali),
-      title: Text(judul),
-      actions: [...aksi, const MenuAkun()],
+  /// Kerangka halaman. [PopScope] menahan kembali sistem selama ada perubahan yang belum disimpan dan meminta konfirmasi lewat
+  /// [_kembali] (pola yang sama dengan editor program admin).
+  Widget _rangka(Widget isi, {String judul = 'Soal', List<Widget> aksi = const [], Widget? bawah}) => PopScope(
+    canPop: !_kontrol.berubah,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _kembali();
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        leading: BackButton(onPressed: _kembali),
+        title: Text(judul),
+        actions: [...aksi, const MenuAkun()],
+      ),
+      body: isi,
+      bottomNavigationBar: bawah,
     ),
-    body: isi,
-    bottomNavigationBar: bawah,
   );
 
   @override

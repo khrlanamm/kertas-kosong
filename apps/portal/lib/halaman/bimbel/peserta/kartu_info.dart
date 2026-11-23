@@ -195,7 +195,11 @@ class PanelCaraAbsen extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(width: 28, child: Text('${i + 1}.', style: const TextStyle(fontWeight: FontWeight.w700))),
+              // Lebar minimal yang ikut melebar bersama teks supaya nomor tidak pecah pada skala teks besar.
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 28),
+                child: Text('${i + 1}.', maxLines: 1, softWrap: false, style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
               Expanded(child: Text(langkah[i])),
             ],
           ),

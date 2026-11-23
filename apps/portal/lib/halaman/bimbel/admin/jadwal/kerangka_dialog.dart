@@ -60,6 +60,9 @@ class TombolIsian extends StatelessWidget {
     button: true,
     label: '$label: ${nilai ?? 'belum dipilih'}',
     excludeSemantics: true,
+    // excludeSemantics membuang aksi tap dan status aktif milik tombol, jadi keduanya dipasang lagi di sini.
+    enabled: padaTekan != null,
+    onTap: padaTekan,
     child: OutlinedButton(
       onPressed: padaTekan,
       style: OutlinedButton.styleFrom(

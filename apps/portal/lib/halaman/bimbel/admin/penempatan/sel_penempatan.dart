@@ -120,10 +120,12 @@ class SelPenempatan extends StatelessWidget {
               ),
             if (aktif) ...[
               const SizedBox(height: 8),
+              // excludeSemantics membuang aksi tap milik tombol, jadi aksinya dipasang lagi lewat onTap.
               Semantics(
                 button: true,
                 label: '$label orang untuk $judul',
                 excludeSemantics: true,
+                onTap: padaPilih,
                 child: OutlinedButton.icon(
                   key: ValueKey('pilih-$kunci'),
                   onPressed: padaPilih,

@@ -394,6 +394,93 @@ void main() {
     });
   });
 
+  group('tombol kembali sistem (PopScope)', () {
+    /// Editor yang dibuka dengan push dari daftar, seperti lewat tombol "Soal baru": riwayat profil, daftar, editor.
+    Future<HasilPasang> pasangDariDaftar(WidgetTester tester, String soalId, {List<SoalBank> soal = const []}) async {
+      final a = _tentorSatuMapel();
+      final h = await pasangBank(tester, awal: '/profil', anggota: a, isi: (repo) => repo.isiBankSoalSaya(a.uid, soal));
+      h.router.push('/soal-saya');
+      await tester.pumpAndSettle();
+      h.router.push('/soal-saya/$soalId');
+      await tester.pumpAndSettle();
+      return h;
+    }
+
+    Future<void> kembaliSistem(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    String isiPertanyaan(WidgetTester tester) => tester.widget<TextField>(find.widgetWithText(TextField, 'Pertanyaan').first).controller!.text;
+
+    testWidgets('dengan perubahan: konfirmasi dulu, Batal menjaga isian, Buang kembali ke daftar lewat pop', (tester) async {
+      final h = await pasangDariDaftar(tester, 'baru');
+      await isiKolom(tester, 'Pertanyaan', 'Soal panjang yang belum disimpan');
+
+      await kembaliSistem(tester);
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya/baru');
+      expect(isiPertanyaan(tester), 'Soal panjang yang belum disimpan');
+
+      await kembaliSistem(tester);
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya');
+      expect(h.router.canPop(), isTrue, reason: 'editor dibuka dengan push, jadi keluarnya pop: riwayat di bawahnya (profil) tetap ada');
+      expect(h.tulis.tulisan, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('soal yang ada: mengubah teks lalu kembali sistem juga meminta konfirmasi', (tester) async {
+      final h = await pasangDariDaftar(tester, 's1', soal: [_draf()]);
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 2 + 3?');
+      await kembaliSistem(tester);
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      expect(h.lokasi, '/soal-saya/s1');
+    });
+
+    testWidgets('tanpa perubahan: kembali sistem langsung keluar tanpa konfirmasi', (tester) async {
+      final h = await pasangDariDaftar(tester, 'baru');
+      await kembaliSistem(tester);
+      expect(find.text('Buang perubahan?'), findsNothing);
+      expect(h.lokasi, '/soal-saya');
+      expect(h.router.canPop(), isTrue);
+    });
+
+    testWidgets('dibuka langsung tanpa riwayat: Buang menuju daftar lewat go', (tester) async {
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel());
+      await isiKolom(tester, 'Pertanyaan', 'Setengah jadi');
+      await kembaliSistem(tester);
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      expect(h.lokasi, '/soal-saya/baru');
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tombol kembali di bilah atas ikut memakai pop bila editor dibuka dengan push', (tester) async {
+      final h = await pasangDariDaftar(tester, 'baru');
+      await isiKolom(tester, 'Pertanyaan', 'Setengah jadi');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya');
+      expect(h.router.canPop(), isTrue);
+    });
+
+    testWidgets('soal hanya baca: kembali sistem langsung keluar', (tester) async {
+      final h = await pasangDariDaftar(tester, 's5', soal: [_disetujui()]);
+      await kembaliSistem(tester);
+      expect(find.text('Buang perubahan?'), findsNothing);
+      expect(h.lokasi, '/soal-saya');
+    });
+  });
+
   group('ukuran layar dan skala teks', () {
     for (final (l, t) in ukuranLayar) {
       for (final skala in skalaTeks) {
