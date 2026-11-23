@@ -1,0 +1,364 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_kelas.dart';
+import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../layanan/bimbel/tulis_materi.dart';
+import '../../../tema.dart';
+import '../../../util/bimbel/tautan.dart';
+import '../../../util/waktu.dart' show formatTanggalSingkat;
+import '../../../widget/konten.dart';
+import '../../../widget/umum.dart';
+import 'form_materi.dart';
+import 'providers_tentor.dart';
+
+/// Buka layar kelola materi satu pertemuan (layar penuh). [penulis] memetakan uid ke nama dari `slot`.
+Future<void> bukaKelolaMateri(
+  BuildContext context, {
+  required String programId,
+  required String pertemuanId,
+  required String judulPertemuan,
+  required String uid,
+  Map<String, String> penulis = const {},
+  bool bacaSaja = false,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    builder: (_) => HalamanKelolaMateri(
+      programId: programId,
+      pertemuanId: pertemuanId,
+      judulPertemuan: judulPertemuan,
+      uid: uid,
+      penulis: penulis,
+      bacaSaja: bacaSaja,
+    ),
+  ),
+);
+
+/// Nama penulis materi dari daftar tim slot; tanpa nama (akun sudah dihapus atau bukan tim) memakai kata umum.
+Map<String, String> penulisDariSlot(Slot? slot) => {
+  if (slot != null)
+    for (final o in [...slot.tentor, ...slot.fasilitator])
+      if (o.uid.isNotEmpty) o.uid: o.nama,
+};
+
+/// Kelola materi satu pertemuan: daftar materi, tambah tautan, catatan, atau berkas, serta ubah dan hapus materi milik sendiri.
+/// [bacaSaja] (program selesai) menyembunyikan semua aksi tulis; unduh dan buka tetap ada.
+class HalamanKelolaMateri extends ConsumerStatefulWidget {
+  const HalamanKelolaMateri({
+    super.key,
+    required this.programId,
+    required this.pertemuanId,
+    required this.judulPertemuan,
+    required this.uid,
+    this.penulis = const {},
+    this.bacaSaja = false,
+  });
+
+  final String programId;
+  final String pertemuanId;
+  final String judulPertemuan;
+  final String uid;
+  final Map<String, String> penulis;
+  final bool bacaSaja;
+
+  @override
+  ConsumerState<HalamanKelolaMateri> createState() => _HalamanKelolaMateriState();
+}
+
+class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
+  final Set<String> _sibuk = {};
+
+  KunciPertemuan get _kunci => (programId: widget.programId, pertemuanId: widget.pertemuanId);
+
+  Future<void> _tambah(ModeMateri mode) async {
+    final ok = await tampilkanFormMateri(context, programId: widget.programId, pertemuanId: widget.pertemuanId, uid: widget.uid, mode: mode);
+    if (ok && mounted) tampilkanPesan(context, mode == ModeMateri.berkas ? 'Berkas diunggah.' : 'Materi ditambahkan.');
+  }
+
+  Future<void> _ubah(Materi m) async {
+    final ok = await tampilkanFormMateri(
+      context,
+      programId: widget.programId,
+      pertemuanId: widget.pertemuanId,
+      uid: widget.uid,
+      mode: ModeMateri.dari(m.jenis),
+      ubah: m,
+    );
+    if (ok && mounted) tampilkanPesan(context, 'Perubahan disimpan.');
+  }
+
+  Future<void> _hapus(Materi m) async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Hapus materi ini?',
+      isi: m.jenis == JenisMateri.berkas
+          ? '"${m.judul}" beserta berkasnya akan dihapus dan tidak bisa dikembalikan.'
+          : '"${m.judul}" akan dihapus dan tidak bisa dikembalikan.',
+      ya: 'Hapus',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    setState(() => _sibuk.add(m.id));
+    try {
+      final hasil = await ref.read(tulisMateriProvider).hapus(widget.programId, m);
+      if (!mounted) return;
+      if (hasil.peringatanBerkas) {
+        tampilkanPesan(context, 'Materi dihapus, tetapi berkasnya belum bisa dibersihkan dari penyimpanan. Panitia akan membersihkannya nanti.', galat: true);
+      } else {
+        tampilkanPesan(context, 'Materi dihapus.');
+      }
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk.remove(m.id));
+    }
+  }
+
+  Future<void> _unduh(Materi m) async {
+    setState(() => _sibuk.add(m.id));
+    try {
+      final url = await ref.read(tulisMateriProvider).urlUnduh(m.path);
+      final uri = Uri.tryParse(url);
+      if (uri == null || uri.scheme != 'https') throw const GalatBimbel(kode: 'unknown', pesan: 'Alamat unduhan tidak valid.');
+      await ref.read(pembukaTautanProvider)(uri);
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, 'Berkas belum bisa diunduh. ${GalatBimbel.dari(e).pesan}', galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk.remove(m.id));
+    }
+  }
+
+  Future<void> _bukaTautan(Materi m) async {
+    final uri = Uri.tryParse(m.url);
+    if (uri == null || !tautanMateriValid(m.url)) {
+      tampilkanPesan(context, 'Tautan ini tidak valid dan tidak dibuka.', galat: true);
+      return;
+    }
+    try {
+      await ref.read(pembukaTautanProvider)(uri);
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, 'Tautan tidak bisa dibuka.', galat: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final materi = ref.watch(materiTentorProvider(_kunci));
+    return Scaffold(
+      appBar: AppBar(title: Text('Materi: ${widget.judulPertemuan}')),
+      body: materi.when(
+        loading: () => const Memuat(pesan: 'Memuat materi'),
+        error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(materiTentorProvider(_kunci))),
+        data: (daftar) => _Isi(
+          daftar: daftar,
+          uid: widget.uid,
+          penulis: widget.penulis,
+          bacaSaja: widget.bacaSaja,
+          sibuk: _sibuk,
+          onTambah: _tambah,
+          onUbah: _ubah,
+          onHapus: _hapus,
+          onUnduh: _unduh,
+          onBuka: _bukaTautan,
+        ),
+      ),
+    );
+  }
+}
+
+class _Isi extends StatelessWidget {
+  const _Isi({
+    required this.daftar,
+    required this.uid,
+    required this.penulis,
+    required this.bacaSaja,
+    required this.sibuk,
+    required this.onTambah,
+    required this.onUbah,
+    required this.onHapus,
+    required this.onUnduh,
+    required this.onBuka,
+  });
+
+  final List<Materi> daftar;
+  final String uid;
+  final Map<String, String> penulis;
+  final bool bacaSaja;
+  final Set<String> sibuk;
+  final void Function(ModeMateri) onTambah;
+  final void Function(Materi) onUbah;
+  final void Function(Materi) onHapus;
+  final void Function(Materi) onUnduh;
+  final void Function(Materi) onBuka;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final penuh = daftar.length >= Kontrak.batasMateriPerPertemuanMaks;
+    return ListView(
+      children: [
+        Lebar(
+          maks: 720,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('${daftar.length} dari ${Kontrak.batasMateriPerPertemuanMaks} materi', style: tema.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                bacaSaja
+                    ? 'Program sudah selesai, jadi materi hanya bisa dilihat.'
+                    : 'Bagikan tautan, catatan, atau berkas untuk peserta pertemuan ini. Kamu hanya bisa mengubah dan menghapus materi buatanmu sendiri.',
+              ),
+              if (!bacaSaja) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final mode in ModeMateri.values)
+                      FilledButton.tonalIcon(
+                        onPressed: penuh ? null : () => onTambah(mode),
+                        icon: Icon(mode.ikon),
+                        label: Text(mode.judul),
+                      ),
+                  ],
+                ),
+                if (penuh) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Pertemuan ini sudah punya ${Kontrak.batasMateriPerPertemuanMaks} materi, batas maksimal. Hapus materi lama untuk menambah yang baru.',
+                    style: tema.bodyMedium?.copyWith(color: Warna.raguTeks),
+                  ),
+                ],
+              ],
+              const SizedBox(height: 16),
+              if (daftar.isEmpty)
+                const Kosong(ikon: Icons.folder_open_outlined, judul: 'Belum ada materi', pesan: 'Materi yang kamu tambahkan akan muncul di sini dan di perpustakaan peserta.')
+              else
+                for (final m in daftar)
+                  _KartuMateri(
+                    materi: m,
+                    milikSaya: m.penulisUid == uid,
+                    bacaSaja: bacaSaja,
+                    namaPenulis: m.penulisUid == null ? 'Akun penulis sudah dihapus' : (penulis[m.penulisUid] ?? 'Tentor'),
+                    sibuk: sibuk.contains(m.id),
+                    onUbah: () => onUbah(m),
+                    onHapus: () => onHapus(m),
+                    onUnduh: () => onUnduh(m),
+                    onBuka: () => onBuka(m),
+                  ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _KartuMateri extends StatelessWidget {
+  const _KartuMateri({
+    required this.materi,
+    required this.milikSaya,
+    required this.bacaSaja,
+    required this.namaPenulis,
+    required this.sibuk,
+    required this.onUbah,
+    required this.onHapus,
+    required this.onUnduh,
+    required this.onBuka,
+  });
+
+  final Materi materi;
+  final bool milikSaya;
+  final bool bacaSaja;
+  final String namaPenulis;
+  final bool sibuk;
+  final VoidCallback onUbah;
+  final VoidCallback onHapus;
+  final VoidCallback onUnduh;
+  final VoidCallback onBuka;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final m = materi;
+    final ikon = switch (m.jenis) {
+      JenisMateri.tautan => Icons.link,
+      JenisMateri.berkas => Icons.insert_drive_file_outlined,
+      JenisMateri.catatan => Icons.notes,
+    };
+    final host = m.jenis == JenisMateri.tautan ? hostDari(m.url) : null;
+    final waktu = m.diperbarui ?? m.dibuat;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(child: Icon(ikon, color: Warna.tinta)),
+                const SizedBox(width: 10),
+                Expanded(child: Text(m.judul.isEmpty ? '(tanpa judul)' : m.judul, style: tema.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Label(m.jenis.label),
+                if (milikSaya) const Label('Buatanmu', warna: Warna.benar),
+                Text('oleh $namaPenulis', style: tema.bodySmall),
+                if (waktu != null) Text(formatTanggalSingkat(waktu), style: tema.bodySmall),
+              ],
+            ),
+            const SizedBox(height: 8),
+            switch (m.jenis) {
+              JenisMateri.tautan => Text(host == null ? 'Tautan tidak valid.' : 'Tautan ke $host'),
+              JenisMateri.berkas => Text('${m.nama.isEmpty ? 'Berkas' : m.nama} (${formatUkuranBerkas(m.ukuran)})'),
+              JenisMateri.catatan => ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Lihat catatan'),
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [Konten(m.teks)],
+              ),
+            },
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (m.jenis == JenisMateri.tautan && host != null)
+                  OutlinedButton.icon(onPressed: onBuka, icon: const Icon(Icons.open_in_new), label: const Text('Buka tautan')),
+                if (m.jenis == JenisMateri.berkas && m.path.isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: sibuk ? null : onUnduh,
+                    icon: const Icon(Icons.download_outlined),
+                    label: Text(sibuk ? 'Menyiapkan...' : 'Unduh'),
+                  ),
+                if (milikSaya && !bacaSaja) ...[
+                  TextButton.icon(onPressed: sibuk ? null : onUbah, icon: const Icon(Icons.edit_outlined), label: const Text('Ubah')),
+                  TextButton.icon(
+                    onPressed: sibuk ? null : onHapus,
+                    style: TextButton.styleFrom(foregroundColor: Warna.salah),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Hapus'),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,37 +1,233 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../konfigurasi.dart';
+
+/// Aturan keamanan Markdown di [Konten]; satu aturan untuk semua pemakai (soal, pembahasan, deskripsi, materi, panduan).
+///
+/// Konten ditulis admin dan tentor tetapi dibaca banyak orang, jadi Markdown diperlakukan seperti masukan tak tepercaya:
+///
+/// - Gambar HANYA dimuat bila `https` dan berasal dari tempat sendiri: bucket Storage proyek ini
+///   (`firebasestorage.googleapis.com/v0/b/{bucket}/...` atau `storage.googleapis.com/{bucket}/...`), situs portal sendiri,
+///   aset bawaan (`assets/...`), atau host pada [hostGambarTambahan]. Gambar dari tempat lain TIDAK dimuat (gambar pelacak
+///   dan gambar yang bisa diganti diam-diam oleh pihak luar); pembaca hanya melihat pemberitahuan dan, bila alamatnya
+///   `https`, tombol untuk membukanya sendiri.
+/// - Tautan HANYA skema `https` (bukan `javascript:`, `data:`, `http:`, `mailto:`), host ditampilkan di samping teks tautan,
+///   dan dibuka di tab baru.
+/// - HTML mentah tidak ditafsirkan; tampil sebagai teks.
+/// - Teks lebih panjang dari [batasPanjang] dipotong.
+abstract final class KebijakanKonten {
+  /// Karakter (UTF-16) paling banyak yang ditampilkan.
+  static const int batasPanjang = 30000;
+
+  /// Panjang alamat paling banyak yang dianggap sah.
+  static const int batasUrl = 2000;
+
+  /// Daftar host gambar tepercaya tambahan, satu-satunya tempat melonggarkan aturan gambar. Isi hanya nama host persis
+  /// (huruf kecil, tanpa subdomain bebas). Kosong: konten lama admin hanya memakai gambar yang diunggah lewat editor
+  /// (bucket Storage proyek ini).
+  static const List<String> hostGambarTambahan = <String>[];
+
+  static final RegExp _terlarang = RegExp(r'[^\x21-\x7e]|[\\"<>`]');
+  static final RegExp _angka = RegExp(r'^[0-9.]+$');
+  static final RegExp _ekstensiAset = RegExp(r'^assets/[A-Za-z0-9_./-]{1,200}$');
+
+  /// Uraikan [url] menjadi alamat https yang aman dibuka, atau null. Menolak skema lain (termasuk skema ganda seperti
+  /// `https://https://x`, `javascript:...https://x`), karakter di luar ASCII tercetak (spasi, kontrol, huruf non-Latin
+  /// penyamar), kredensial `user@`, port, host tanpa titik, dan alamat IP.
+  static Uri? tautanAman(String? url) {
+    if (url == null || url.isEmpty || url.length > batasUrl) return null;
+    if (_terlarang.hasMatch(url)) return null;
+    if (!url.toLowerCase().startsWith('https://')) return null;
+    final u = Uri.tryParse(url);
+    if (u == null || u.scheme != 'https') return null;
+    if (u.userInfo.isNotEmpty || u.hasPort) return null;
+    final host = u.host;
+    if (host.isEmpty || !host.contains('.') || host.startsWith('.') || host.endsWith('.')) return null;
+    if (host.contains(':') || host.contains('%') || host.contains('@') || _angka.hasMatch(host)) return null;
+    return u;
+  }
+
+  /// Ada segmen `.` atau `..` (setelah dekode) yang dapat dipakai menyeberang folder.
+  static bool _adaSegmenLompat(Uri u) => u.pathSegments.any((s) => s == '.' || s == '..');
+
+  /// Gambar dari tempat sendiri: https dengan host dan jalur yang cocok persis. [bucket] bawaan [Konfigurasi.storageBucket].
+  static bool gambarTepercaya(String url, {String? bucket}) {
+    final u = tautanAman(url);
+    if (u == null) return false;
+    final host = u.host.toLowerCase();
+    final nama = (bucket ?? Konfigurasi.storageBucket).trim();
+    final segmen = u.pathSegments;
+    if (_adaSegmenLompat(u)) return false;
+    if (nama.isNotEmpty) {
+      // https://firebasestorage.googleapis.com/v0/b/{bucket}/o/{objek}?alt=media&token=...
+      if (host == 'firebasestorage.googleapis.com' && segmen.length >= 5 && segmen[0] == 'v0' && segmen[1] == 'b' && segmen[2] == nama && segmen[3] == 'o') {
+        return true;
+      }
+      // https://storage.googleapis.com/{bucket}/{objek}
+      if (host == 'storage.googleapis.com' && segmen.length >= 2 && segmen[0] == nama) return true;
+    }
+    final situs = Uri.tryParse(Konfigurasi.urlWebsite);
+    if (situs != null && situs.scheme == 'https' && situs.host.isNotEmpty && host == situs.host.toLowerCase()) return true;
+    return hostGambarTambahan.contains(host);
+  }
+
+  /// Jalur aset bawaan (`assets/...`) tanpa `..`, atau null bila [url] bukan aset sendiri.
+  static String? asetSendiri(String url) {
+    if (!_ekstensiAset.hasMatch(url)) return null;
+    if (url.split('/').any((s) => s == '.' || s == '..' || s.isEmpty)) return null;
+    return url;
+  }
+}
 
 /// Menampilkan teks soal, bacaan, atau pembahasan: Markdown, tabel, gambar, dan rumus LaTeX.
 ///
 /// Rumus ditulis di antara tanda dolar: `$\frac{a}{b}$` untuk rumus dalam kalimat,
 /// atau `$$x^2 + y^2 = r^2$$` untuk rumus di baris sendiri.
+///
+/// Aman untuk masukan tak tepercaya: lihat [KebijakanKonten].
 class Konten extends StatelessWidget {
-  const Konten(this.teks, {super.key, this.style});
+  const Konten(this.teks, {super.key, this.style, this.bucket});
 
   final String teks;
   final TextStyle? style;
 
+  /// Bucket Storage yang dianggap milik sendiri; bawaan [Konfigurasi.storageBucket]. Diubah hanya di tes.
+  final String? bucket;
+
+  /// Pembuka tautan. Bawaan membuka di tab baru (aplikasi luar di luar web); diganti di tes.
+  @visibleForTesting
+  static Future<bool> Function(Uri) pembuka = _bukaDiTabBaru;
+
+  static Future<bool> _bukaDiTabBaru(Uri u) => launchUrl(u, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+
+  static void _bukaTautan(String url) {
+    final u = KebijakanKonten.tautanAman(url);
+    if (u == null) return;
+    pembuka(u);
+  }
+
+  static String _potong(String s) {
+    if (s.length <= KebijakanKonten.batasPanjang) return s;
+    var akhir = KebijakanKonten.batasPanjang;
+    // Jangan memotong di tengah pasangan surrogate (emoji).
+    final c = s.codeUnitAt(akhir);
+    if (c >= 0xDC00 && c <= 0xDFFF) akhir--;
+    return s.substring(0, akhir);
+  }
+
+  Widget _gambar(BuildContext context, String url, double? lebar, double? tinggi) {
+    final aset = KebijakanKonten.asetSendiri(url);
+    final Widget isi;
+    if (aset != null) {
+      isi = Image.asset(
+        aset,
+        width: lebar,
+        height: tinggi,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stack) => const Text('[Gambar tidak dapat dimuat]'),
+      );
+    } else if (KebijakanKonten.gambarTepercaya(url, bucket: bucket)) {
+      isi = Image.network(
+        url,
+        width: lebar,
+        height: tinggi,
+        fit: BoxFit.contain,
+        // Gambar dari Firebase Storage dimuat lewat elemen <img> jika CORS belum diatur.
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+        errorBuilder: (context, error, stack) => const Text('[Gambar tidak dapat dimuat]'),
+      );
+    } else {
+      return _GambarLuar(url: url);
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 420), child: isi),
+    );
+  }
+
+  InlineSpan _tautan(LinkBuildDetails d) {
+    final u = KebijakanKonten.tautanAman(d.url);
+    // Skema selain https: hanya teksnya (gaya biasa, bukan tautan). Pengait kosong diperlukan karena gpt_markdown menegaskan
+    // bahwa setiap tautan punya sasaran sentuh; sentuhannya tidak melakukan apa pun.
+    if (u == null) {
+      final biasa = d.config.style ?? DefaultTextStyle.of(d.context).style;
+      // Label yang memuat gambar dipertahankan (gambarnya tetap lewat pemeriksaan sendiri); label teks digambar biasa.
+      final adaWidget = d.labelSpans.any((s) => s.toPlainText() != s.toPlainText(includePlaceholders: false));
+      if (adaWidget) {
+        return TappableTextSpan.wrapping(children: d.labelSpans, style: biasa, mouseCursor: SystemMouseCursors.basic, onTap: () {});
+      }
+      return TappableTextSpan(text: d.label, style: biasa, mouseCursor: SystemMouseCursors.basic, onTap: () {});
+    }
+    final span = d.defaultSpan();
+    // Tautan otomatis sudah menampilkan alamatnya sendiri.
+    if (d.isAutolink) return span;
+    final dasar = d.style;
+    return TextSpan(
+      children: [
+        span,
+        TextSpan(
+          text: ' (${u.host})',
+          style: dasar.copyWith(
+            fontSize: (dasar.fontSize ?? 14) * 0.85,
+            color: Theme.of(d.context).colorScheme.onSurfaceVariant,
+            decoration: TextDecoration.none,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final gaya = style ?? Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.6);
-    return GptMarkdown(
-      teks,
+    final terpotong = teks.length > KebijakanKonten.batasPanjang;
+    final markdown = GptMarkdown(
+      _potong(teks),
       style: gaya,
       useDollarSignsForLatex: true,
-      imageBuilder: (context, url, lebar, tinggi) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 420),
-          child: Image.network(
-            url,
-            width: lebar,
-            height: tinggi,
-            fit: BoxFit.contain,
-            // Gambar dari Firebase Storage dimuat lewat elemen <img> jika CORS belum diatur.
-            webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-            errorBuilder: (context, error, stack) => const Text('[Gambar tidak dapat dimuat]'),
-          ),
-        ),
+      // HTML mentah tidak ditafsirkan: tampil sebagai teks.
+      html: false,
+      onLinkTap: (url, judul) => _bukaTautan(url),
+      inlineLinkBuilder: _tautan,
+      imageBuilder: _gambar,
+    );
+    if (!terpotong) return markdown;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        markdown,
+        const SizedBox(height: 8),
+        Text('Teks terlalu panjang, sebagian tidak ditampilkan.', style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+/// Pengganti gambar dari situs luar: pemberitahuan dan, bila alamatnya https yang sah, tombol untuk membukanya sendiri.
+class _GambarLuar extends StatelessWidget {
+  const _GambarLuar({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    final aman = KebijakanKonten.tautanAman(url);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Icon(Icons.image_not_supported_outlined, size: 20),
+          const Text('Gambar dari situs luar tidak ditampilkan'),
+          if (aman != null)
+            TextButton(
+              onPressed: () => Konten.pembuka(aman),
+              child: Text('Buka gambar di ${aman.host}'),
+            ),
+        ],
       ),
     );
   }

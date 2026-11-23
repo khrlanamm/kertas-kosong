@@ -1,0 +1,275 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/widget/konten.dart';
+
+// Pengerasan Konten (Markdown tak tepercaya): kebijakan murni dan perilaku widget.
+
+const String _bucket = 'proyek-uji.appspot.com';
+
+Widget _bungkus(Widget anak, {double skala = 1.0}) => MaterialApp(
+  builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
+  home: Scaffold(body: SingleChildScrollView(child: Padding(padding: const EdgeInsets.all(16), child: anak))),
+);
+
+void main() {
+  group('KebijakanKonten.tautanAman', () {
+    test('menerima https biasa', () {
+      expect(KebijakanKonten.tautanAman('https://contoh.id/materi?a=1#b'), isNotNull);
+      expect(KebijakanKonten.tautanAman('https://sub.contoh.id/x')!.host, 'sub.contoh.id');
+      expect(KebijakanKonten.tautanAman('HTTPS://Contoh.ID/x')!.host, 'contoh.id');
+    });
+
+    test('menolak skema selain https', () {
+      for (final u in [
+        'javascript:alert(1)',
+        'JaVaScRiPt:alert(1)',
+        'data:text/html;base64,PHNjcmlwdD4=',
+        'data:image/png;base64,AAAA',
+        'http://contoh.id/x',
+        'mailto:a@contoh.id',
+        'ftp://contoh.id/x',
+        'file:///etc/passwd',
+        '//contoh.id/x',
+        '/relatif/saja',
+        'contoh.id/x',
+        'https:/contoh.id',
+        'https:contoh.id',
+        '',
+      ]) {
+        expect(KebijakanKonten.tautanAman(u), isNull, reason: u);
+      }
+      expect(KebijakanKonten.tautanAman(null), isNull);
+    });
+
+    test('menolak skema ganda dan penyamaran', () {
+      for (final u in [
+        'https://https://evil.com',
+        'https://http://evil.com',
+        'javascript:void(0)//https://contoh.id',
+        'https://contoh.id@evil.com/x',
+        'https://user:pw@contoh.id/x',
+        'https://contoh.id:8443/x',
+        ' https://contoh.id/x',
+        'https://contoh.id/x y',
+        'https://contoh.id/x\ny',
+        'https://contoh.id/${String.fromCharCode(0x202E)}evil',
+        'https://ex${String.fromCharCode(0xE4)}mple.com/x',
+        'https://contoh.id\\@evil.com',
+        'https://contoh.id/x"onmouseover="a',
+        'https://localhost/x',
+        'https://127.0.0.1/x',
+        'https://[::1]/x',
+        'https://contoh.id./x',
+        'https://.contoh.id/x',
+      ]) {
+        expect(KebijakanKonten.tautanAman(u), isNull, reason: u);
+      }
+    });
+
+    test('menolak alamat yang terlalu panjang', () {
+      expect(KebijakanKonten.tautanAman('https://contoh.id/${'a' * 2000}'), isNull);
+    });
+  });
+
+  group('KebijakanKonten.gambarTepercaya', () {
+    bool ok(String u, {String bucket = _bucket}) => KebijakanKonten.gambarTepercaya(u, bucket: bucket);
+
+    test('menerima bucket Storage proyek sendiri', () {
+      expect(ok('https://firebasestorage.googleapis.com/v0/b/$_bucket/o/soal%2Fa.png?alt=media&token=abc'), isTrue);
+      expect(ok('https://storage.googleapis.com/$_bucket/soal/a.png'), isTrue);
+    });
+
+    test('menerima situs portal sendiri', () {
+      expect(ok('https://kertas-kosong.web.app/gambar/a.png'), isTrue);
+    });
+
+    test('menolak gambar pelacak dan host lain', () {
+      expect(ok('https://tracker.evil.com/pixel.gif?uid=123'), isFalse);
+      expect(ok('https://i.imgur.com/a.png'), isFalse);
+      expect(ok('https://evil.com/https://storage.googleapis.com/$_bucket/a.png'), isFalse);
+    });
+
+    test('menolak host dan bucket yang menyerupai', () {
+      expect(ok('https://$_bucket.evil.com/a.png'), isFalse);
+      expect(ok('https://bucket.evil.com/a.png', bucket: 'bucket'), isFalse);
+      expect(ok('https://storage.googleapis.com.evil.com/$_bucket/a.png'), isFalse);
+      expect(ok('https://firebasestorage.googleapis.com.evil.com/v0/b/$_bucket/o/a.png'), isFalse);
+      expect(ok('https://storage.googleapis.com/$_bucket.evil.com/a.png'), isFalse);
+      expect(ok('https://storage.googleapis.com/${_bucket}x/a.png'), isFalse);
+      expect(ok('https://firebasestorage.googleapis.com/v0/b/$_bucket.evil.com/o/a.png'), isFalse);
+      expect(ok('https://firebasestorage.googleapis.com/v0/b/bucket-lain/o/a.png'), isFalse);
+      expect(ok('https://firebasestorage.googleapis.com/v0/b/$_bucket'), isFalse);
+      expect(ok('https://storage.googleapis.com/$_bucket'), isFalse);
+      expect(ok('https://storage.googleapis.com@evil.com/$_bucket/a.png'), isFalse);
+      expect(ok('https://kertas-kosong.web.app.evil.com/a.png'), isFalse);
+    });
+
+    test('menolak lompat folder dan skema lain', () {
+      expect(ok('https://storage.googleapis.com/$_bucket/../evil/a.png'), isFalse);
+      expect(ok('https://storage.googleapis.com/$_bucket/%2e%2e/evil/a.png'), isFalse);
+      expect(ok('http://storage.googleapis.com/$_bucket/a.png'), isFalse);
+      expect(ok('data:image/png;base64,AAAA'), isFalse);
+      expect(ok('javascript:alert(1)'), isFalse);
+      expect(ok('https://https://storage.googleapis.com/$_bucket/a.png'), isFalse);
+    });
+
+    test('tanpa bucket tidak ada host Storage yang dipercaya', () {
+      expect(ok('https://storage.googleapis.com/$_bucket/a.png', bucket: ''), isFalse);
+      expect(ok('https://firebasestorage.googleapis.com/v0/b/$_bucket/o/a.png', bucket: ''), isFalse);
+    });
+  });
+
+  group('KebijakanKonten.asetSendiri', () {
+    test('hanya jalur assets yang rapi', () {
+      expect(KebijakanKonten.asetSendiri('assets/gambar/a.png'), 'assets/gambar/a.png');
+      expect(KebijakanKonten.asetSendiri('assets/../rahasia.png'), isNull);
+      expect(KebijakanKonten.asetSendiri('assets//a.png'), isNull);
+      expect(KebijakanKonten.asetSendiri('/assets/a.png'), isNull);
+      expect(KebijakanKonten.asetSendiri('http://assets/a.png'), isNull);
+      expect(KebijakanKonten.asetSendiri('lain/a.png'), isNull);
+    });
+  });
+
+  group('Konten (widget)', () {
+    final dibuka = <Uri>[];
+    final asli = Konten.pembuka;
+
+    setUp(() {
+      dibuka.clear();
+      Konten.pembuka = (u) async {
+        dibuka.add(u);
+        return true;
+      };
+    });
+    tearDown(() => Konten.pembuka = asli);
+
+    const pesanLuar = 'Gambar dari situs luar tidak ditampilkan';
+
+    testWidgets('gambar pelacak tidak dimuat dan diganti pemberitahuan dengan tautan manual', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten('Teks ![x](https://tracker.evil.com/pixel.gif?uid=1) selesai', bucket: _bucket)));
+      await tester.pump();
+      expect(find.byType(Image), findsNothing);
+      expect(find.text(pesanLuar), findsOneWidget);
+      expect(find.text('Buka gambar di tracker.evil.com'), findsOneWidget);
+      await tester.tap(find.text('Buka gambar di tracker.evil.com'));
+      expect(dibuka.single.toString(), 'https://tracker.evil.com/pixel.gif?uid=1');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('gambar bucket sendiri dimuat', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten('![a](https://storage.googleapis.com/$_bucket/soal/a.png)', bucket: _bucket)));
+      await tester.pump();
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.text(pesanLuar), findsNothing);
+    });
+
+    testWidgets('gambar bersarang di dalam tautan: gambar luar diganti, tautan tetap diperiksa', (tester) async {
+      await tester.pumpWidget(
+        _bungkus(
+          const Konten(
+            '[![p](https://tracker.evil.com/p.gif)](https://contoh.id/x)\n\n[![q](https://storage.googleapis.com/$_bucket/a.png)](javascript:alert(1))',
+            bucket: _bucket,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text(pesanLuar), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('gambar data: dan javascript: tidak pernah dimuat dan tidak diberi tombol buka', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten('![a](data:image/png;base64,AAAA)\n\n![b](javascript:alert(1))', bucket: _bucket)));
+      await tester.pump();
+      expect(find.byType(Image), findsNothing);
+      expect(find.text(pesanLuar), findsNWidgets(2));
+      expect(find.byType(TextButton), findsNothing);
+    });
+
+    testWidgets('HTML mentah tidak ditafsirkan', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten('<img src="https://tracker.evil.com/p.gif"> dan <script>alert(1)</script>', bucket: _bucket)));
+      await tester.pump();
+      expect(find.byType(Image), findsNothing);
+      expect(find.textContaining('<img', findRichText: true), findsOneWidget);
+      expect(find.textContaining('<script>', findRichText: true), findsOneWidget);
+    });
+
+    // Sentuh awal paragraf: tautan ditaruh di awal teks supaya titik sentuh pasti mengenainya.
+    Future<void> sentuhAwal(WidgetTester tester, String markdown) async {
+      await tester.pumpWidget(_bungkus(Konten(markdown, bucket: _bucket)));
+      await tester.pump();
+      final paragraf = find.textContaining('lalu', findRichText: true).evaluate().isNotEmpty
+          ? find.textContaining('klik', findRichText: true).first
+          : find.textContaining('materi lengkap', findRichText: true).first;
+      await tester.tapAt(tester.getTopLeft(paragraf) + const Offset(6, 8));
+      await tester.pump();
+    }
+
+    testWidgets('tautan https menampilkan host dan dibuka di tab baru', (tester) async {
+      await sentuhAwal(tester, '[materi lengkap](https://contoh.id/materi) sekarang.');
+      expect(find.textContaining('(contoh.id)', findRichText: true), findsOneWidget);
+      expect(dibuka.map((u) => u.toString()), ['https://contoh.id/materi']);
+    });
+
+    for (final url in ['javascript:alert(1)', 'data:text/html,x', 'http://contoh.id', 'https://https://evil.com', 'mailto:a@contoh.id']) {
+      testWidgets('tautan $url tidak dibuka dan tanpa host', (tester) async {
+        await sentuhAwal(tester, '[klik saya]($url) lalu.');
+        expect(dibuka, isEmpty);
+        expect(find.textContaining('klik saya', findRichText: true), findsOneWidget);
+        expect(find.textContaining('(evil.com)', findRichText: true), findsNothing);
+        expect(find.textContaining('(contoh.id)', findRichText: true), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('tautan referensi dengan skema berbahaya tetap ditolak', (tester) async {
+      await sentuhAwal(tester, '[klik][1] lalu\n\n[1]: javascript:alert(1)');
+      expect(dibuka, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Markdown bertingkat (daftar, kutipan, tebal) tetap tampil', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten('- satu\n  - dua **tebal**\n    > kutipan [tautan](https://contoh.id/a)\n\n| a | b |\n|---|---|\n| 1 | 2 |', bucket: _bucket)));
+      await tester.pump();
+      expect(find.textContaining('tebal', findRichText: true), findsWidgets);
+      expect(find.textContaining('(contoh.id)', findRichText: true), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('teks terlalu panjang dipotong dengan keterangan', (tester) async {
+      final panjang = 'a' * (KebijakanKonten.batasPanjang + 500);
+      await tester.pumpWidget(_bungkus(Konten(panjang, bucket: _bucket)));
+      await tester.pump();
+      expect(find.text('Teks terlalu panjang, sebagian tidak ditampilkan.'), findsOneWidget);
+    });
+
+    testWidgets('rumus LaTeX tetap tampil', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten(r'Nilai $\frac{a}{b}$ dan $$x^2$$', bucket: _bucket)));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (lebar, tinggi) in const [(360.0, 640.0), (390.0, 844.0), (768.0, 1024.0), (1280.0, 800.0)]) {
+      for (final skala in const [1.0, 2.0]) {
+        testWidgets('tanpa overflow pada ${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
+          tester.view.physicalSize = Size(lebar, tinggi);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            _bungkus(
+              const Konten(
+                '# Judul\n\nParagraf dengan [tautan panjang sekali](https://sub.domain-yang-panjang.contoh.id/jalur/yang/panjang/sekali?x=1) '
+                'dan ![luar](https://tracker.evil.com/a-very-long-path/for/a/pixel/that/is/blocked.gif) selesai.\n\n'
+                '| kolom 1 | kolom 2 | kolom 3 |\n|---|---|---|\n| isi yang agak panjang | b | c |\n',
+                bucket: _bucket,
+              ),
+              skala: skala,
+            ),
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+}
