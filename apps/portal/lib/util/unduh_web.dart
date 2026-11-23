@@ -1,12 +1,12 @@
-import 'dart:convert';
 import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
+import 'unduh_isi.dart';
+
 /// Unduh berkas teks lewat browser.
 Future<void> unduhTeks(String namaBerkas, String isi, {String mime = 'text/plain'}) async {
-  // BOM supaya Excel membaca UTF-8 dengan benar.
-  final data = utf8.encode('﻿$isi');
+  final data = byteUnduhan(isi, mime);
   final blob = web.Blob([data.toJS].toJS, web.BlobPropertyBag(type: '$mime;charset=utf-8'));
   final url = web.URL.createObjectURL(blob);
   final a = web.HTMLAnchorElement()
