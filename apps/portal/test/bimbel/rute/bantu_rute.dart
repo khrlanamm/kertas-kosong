@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_bank.dart';
+import 'package:portal/data/bimbel/model_kelas.dart';
+import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
@@ -89,4 +92,26 @@ FakeRepoBimbel repoUntuk({Keanggotaan? anggota, ProgramBimbel? program, String u
   final repo = FakeRepoBimbel()..isiKeanggotaan(uid, anggota);
   if (anggota != null && anggota.programId.isNotEmpty) repo.isiProgram(anggota.programId, program);
   return repo;
+}
+
+/// Isi sumber data layar anggota dengan keadaan kosong (daftar kosong atau null) supaya halaman sungguhan di rute anggota
+/// selesai memuat: aliran yang belum diisi memuat selamanya, dan spinner abadi membuat `pumpAndSettle` kehabisan waktu.
+/// Mencakup beranda tiga peran, jadwal, perpustakaan, peringkat, pertemuan, Soal saya, dan Data saya untuk program dan akun
+/// [anggota]. Hanya sumber yang belum terisi dan tidak sedang gagal yang diisi, jadi panggil sesudah mengatur data khusus.
+/// Program tidak ikut diisi (tes yang menentukannya). [slot] false membiarkan slot program tetap memuat, untuk menguji
+/// keadaan "Memuat penempatanmu".
+void isiKosongAnggota(FakeRepoBimbel repo, Keanggotaan anggota, {bool slot = true}) {
+  final pid = anggota.programId;
+  final uid = anggota.uid;
+  if (pid.isEmpty) return;
+  repo
+    ..isiBilaBelum(KunciRepo.pertemuan(pid), const <Pertemuan>[])
+    ..isiBilaBelum(KunciRepo.meet(pid), const <Meet>[])
+    ..isiBilaBelum(KunciRepo.pendaftarSaya(pid, uid), null)
+    ..isiBilaBelum(KunciRepo.skorSaya(pid, uid), null)
+    ..isiBilaBelum(KunciRepo.absenSaya(pid, uid), const <Absen>[])
+    ..isiBilaBelum(KunciRepo.koreksiSaya(pid, uid), const <Koreksi>[])
+    ..isiBilaBelum(KunciRepo.abstrakSaya(pid, uid), const <Abstrak>[])
+    ..isiBilaBelum(KunciRepo.bankSoalSaya(uid), const <SoalBank>[]);
+  if (slot) repo.isiBilaBelum(KunciRepo.slot(pid), const <Slot>[]);
 }

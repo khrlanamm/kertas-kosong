@@ -5,6 +5,9 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/beranda/halaman_beranda.dart';
+import 'package:portal/halaman/bimbel/fasilitator/beranda_fasilitator.dart';
+import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
+import 'package:portal/halaman/bimbel/tentor/beranda_tentor.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -29,7 +32,9 @@ class _Hasil {
   final FakeFungsiBimbel fungsi;
 }
 
-/// Pasang beranda. [isiKeanggotaan] false membiarkan keanggotaan belum terisi (keadaan memuat).
+/// Pasang beranda. [isiKeanggotaan] false membiarkan keanggotaan belum terisi (keadaan memuat). Beranda peran sungguhan
+/// memuat banyak sumber (pertemuan, skor, absen, dan seterusnya): yang belum diatur tes diisi kosong lewat [isiKosongAnggota],
+/// kecuali slot staf, yang sengaja dibiarkan memuat bila [slot] null (tes keadaan memuat penempatan).
 Future<_Hasil> _pasang(
   WidgetTester tester, {
   Keanggotaan? anggota,
@@ -54,6 +59,7 @@ Future<_Hasil> _pasang(
     if (program != null || programKosong) repo.isiProgram(anggota.programId, programKosong ? null : program);
     if (slot != null) repo.isiSlot(anggota.programId, slot);
   }
+  if (anggota != null) isiKosongAnggota(repo, anggota, slot: anggota.peran == PeranProgram.peserta);
   final f = fungsi ?? FakeFungsiBimbel();
   final router = _router();
   await pasangRouter(
@@ -113,7 +119,8 @@ void main() {
       h.repo.isiProgram(idProgramContoh, programContoh());
       await tester.tap(find.text('Coba lagi'));
       await tester.pumpAndSettle();
-      expect(find.text('Beranda peserta belum tersedia.'), findsOneWidget);
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
+      expect(find.byType(BerandaPeserta), findsOneWidget);
     });
   });
 
@@ -250,6 +257,7 @@ void main() {
     testWidgets('masih berjalan menurut jam server: bukan kartu selesai', (tester) async {
       await _pasang(tester, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh());
       expect(find.text('Program sudah selesai'), findsNothing);
+      expect(find.byType(BerandaPeserta), findsOneWidget);
     });
 
     testWidgets('tautan: peringkat, perpustakaan, daftar program baru', (tester) async {
@@ -305,7 +313,8 @@ void main() {
       h.repo.isiSlot(idProgramContoh, [slotContoh(nama: 'slot lengkap')]);
       await tester.tap(find.text('Coba lagi'));
       await tester.pumpAndSettle();
-      expect(find.text('Beranda tentor belum tersedia.'), findsOneWidget);
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsNothing);
+      expect(find.byType(BerandaTentor), findsOneWidget);
     });
 
     testWidgets('program tidak terbaca bagi anggota diterima', (tester) async {
@@ -317,17 +326,23 @@ void main() {
   group('beranda sesuai peran', () {
     testWidgets('peserta berkelas', (tester) async {
       await _pasang(tester, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh());
-      expect(find.text('Beranda peserta belum tersedia.'), findsOneWidget);
+      expect(find.byType(BerandaPeserta), findsOneWidget);
+      expect(find.byType(BerandaTentor), findsNothing);
+      expect(find.byType(BerandaFasilitator), findsNothing);
     });
 
     testWidgets('tentor dengan slot', (tester) async {
       await _pasang(tester, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), slot: [slotContoh(nama: 'slot lengkap')]);
-      expect(find.text('Beranda tentor belum tersedia.'), findsOneWidget);
+      expect(find.byType(BerandaTentor), findsOneWidget);
+      expect(find.byType(BerandaPeserta), findsNothing);
+      expect(find.byType(BerandaFasilitator), findsNothing);
     });
 
     testWidgets('fasilitator dengan slot', (tester) async {
       await _pasang(tester, anggota: anggotaDiterima(PeranProgram.fasilitator, uid: uidFasilitatorContoh), program: programContoh(), slot: [slotContoh(nama: 'slot lengkap')]);
-      expect(find.text('Beranda fasilitator belum tersedia.'), findsOneWidget);
+      expect(find.byType(BerandaFasilitator), findsOneWidget);
+      expect(find.byType(BerandaPeserta), findsNothing);
+      expect(find.byType(BerandaTentor), findsNothing);
     });
   });
 
@@ -342,6 +357,15 @@ void main() {
       'tanpa slot': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), slot: const [], lebar: w, tinggi: h, skala: s),
       'program tidak terbaca': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), programKosong: true, lebar: w, tinggi: h, skala: s),
       'peserta': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh(), lebar: w, tinggi: h, skala: s),
+      'tentor': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), slot: [slotContoh(nama: 'slot lengkap')], lebar: w, tinggi: h, skala: s),
+      'fasilitator': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.fasilitator, uid: uidFasilitatorContoh), program: programContoh(), slot: [slotContoh(nama: 'slot lengkap')], lebar: w, tinggi: h, skala: s),
+    };
+
+    // Varian peran harus benar-benar menampilkan beranda sungguhannya, bukan keadaan memuat atau galat yang lolos tanpa luapan.
+    final tampil = <String, Finder>{
+      'peserta': find.byType(BerandaPeserta),
+      'tentor': find.byType(BerandaTentor),
+      'fasilitator': find.byType(BerandaFasilitator),
     };
 
     for (final (lebar, tinggi) in ukuranLayar) {
@@ -350,6 +374,8 @@ void main() {
           for (final e in varian.entries) {
             await e.value(tester, lebar, tinggi, skala);
             expect(tester.takeException(), isNull, reason: e.key);
+            final finder = tampil[e.key];
+            if (finder != null) expect(finder, findsOneWidget, reason: e.key);
           }
         });
       }

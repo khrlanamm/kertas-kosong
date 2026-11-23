@@ -8,13 +8,21 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/auth/masuk.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_pemantauan.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_penempatan.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/halaman/bimbel/anggota_shell.dart';
+import 'package:portal/halaman/bimbel/bersama/halaman_peringkat.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
+import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
 import 'package:portal/halaman/bimbel/peserta/halaman_absen.dart';
+import 'package:portal/halaman/bimbel/tentor/beranda_tentor.dart';
 import 'package:portal/layanan/auth.dart';
 import 'package:portal/widget/form_profil.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
@@ -28,6 +36,10 @@ import 'bantu_rute.dart';
 
 // Uji integrasi rute: GoRouter nyata (`ruteProvider`) dengan semua halaman nyata dan provider diganti palsu. Login digerakkan
 // lewat aliran yang dikendalikan tes, jadi pengalihan sesudah masuk, verifikasi email, dan profil berjalan seperti di aplikasi.
+//
+// Halaman nyata menunggu aliran repo palsu, dan aliran yang belum diisi memuat selamanya (spinner abadi, `pumpAndSettle`
+// kehabisan waktu). Karena itu `_Dunia` mengisi semua sumber yang dibaca halaman yang dibuka: keadaan kosong secukupnya untuk
+// anggota (`isiKosongAnggota`), admin, dan id program asing yang hanya dipakai sebagai tujuan rute.
 
 /// Akun email dan sandi yang belum memverifikasi emailnya.
 class _UserBelumVerifikasi implements User {
@@ -69,11 +81,20 @@ class _LayananAuthPalsu implements LayananAuth {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Id program yang dipakai tes hanya sebagai tujuan rute dan tidak ada di dunia palsu: halaman pertemuan, QR, program, dan
+/// formulir memuat program (dan pertemuannya) dulu, lalu menampilkan keadaan "tidak ditemukan".
+const _programAsing = ['p', 'p1', 'prog', 'prog 1'];
+
 /// Keadaan dunia palsu: akun, profil, keanggotaan, dan sumber datanya.
 class _Dunia {
   _Dunia() {
-    // Daftar program terbit kosong: halaman /daftar nyata memuat data ini (bukan lagi kerangka).
+    // Daftar program terbit kosong: halaman /daftar nyata memuat data ini.
     repo = FakeRepoBimbel()..isiProgramTerbit(const []);
+    for (final id in _programAsing) {
+      repo
+        ..isiProgram(id, null)
+        ..isiPertemuan(id, const []);
+    }
     fungsi = FakeFungsiBimbel();
   }
 
@@ -105,13 +126,20 @@ class _Dunia {
       repo
         ..isiProgram(anggota.programId, programContoh())
         ..isiSlot(anggota.programId, slot);
+      isiKosongAnggota(repo, anggota);
     }
     if (admin) {
       repo
         ..isiProgramAdmin([programContoh()])
         ..isiProgram(idProgramContoh, programContoh())
         ..isiPertemuan(idProgramContoh, [])
-        ..isiSlot(idProgramContoh, []);
+        ..isiSlot(idProgramContoh, [])
+        // Langkah Pendaftar, Penempatan, dan Pemantauan di editor program, serta tautan Meet di jadwal dan pertemuan.
+        ..isiPendaftarProgram(idProgramContoh, [])
+        ..isiMeet(idProgramContoh, [])
+        // Bank soal admin: antrean tab pertama (Diajukan) dan layar tinjau yang membaca semua butir.
+        ..isiBankSoalStatus(StatusBank.diajukan, [])
+        ..isiBankSoalSemua([]);
     }
   }
 
@@ -209,7 +237,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_jalur(tester), '/beranda');
       expect(find.byType(AnggotaShell), findsOneWidget);
-      expect(find.text('Beranda peserta belum tersedia.'), findsOneWidget);
+      expect(find.byType(BerandaPeserta), findsOneWidget);
       expect(find.byType(HalamanMasuk), findsNothing);
     });
 
@@ -219,8 +247,9 @@ void main() {
       dunia.masuk(_tentor);
       await tester.pumpAndSettle();
       expect(_jalur(tester), '/beranda');
-      expect(find.text('Beranda tentor belum tersedia.'), findsOneWidget);
-      expect(find.text('Soal saya'), findsOneWidget);
+      expect(find.byType(BerandaTentor), findsOneWidget);
+      // Beranda tentor punya kartu "Soal saya" sendiri, jadi menu tentor dicari di bilah navigasi.
+      expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Soal saya')), findsOneWidget);
     });
 
     testWidgets('admin masuk: /admin/program', (tester) async {
@@ -415,9 +444,18 @@ void main() {
 
     testWidgets('langkah pendaftar, penempatan, pemantauan, dan peringkat tampil lewat tab', (tester) async {
       await _mulai(tester, user: _admin, admin: true);
-      for (final tab in ['pendaftar', 'penempatan', 'pemantauan', 'peringkat']) {
-        await _ke(tester, Rute.adminProgramEditor(idProgramContoh, langkah: tab));
-        expect(find.text('Tersedia pada tahap berikutnya'), findsOneWidget, reason: tab);
+      final langkah = {
+        'pendaftar': find.byType(LangkahPendaftar),
+        'penempatan': find.byType(LangkahPenempatan),
+        'pemantauan': find.byType(LangkahPemantauan),
+        'peringkat': find.byType(LangkahPeringkat),
+      };
+      for (final e in langkah.entries) {
+        await _ke(tester, Rute.adminProgramEditor(idProgramContoh, langkah: e.key));
+        expect(e.value, findsOneWidget, reason: e.key);
+        for (final lain in langkah.entries.where((x) => x.key != e.key)) {
+          expect(lain.value, findsNothing, reason: '${e.key} tidak boleh menampilkan ${lain.key}');
+        }
       }
     });
   });
@@ -448,7 +486,7 @@ void main() {
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Peringkat')));
       await tester.pumpAndSettle();
       expect(_jalur(tester), '/peringkat');
-      expect(find.text('Peringkat belum tersedia.'), findsOneWidget);
+      expect(find.byType(HalamanPeringkat), findsOneWidget);
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Beranda')));
       await tester.pumpAndSettle();
       expect(_jalur(tester), '/beranda');

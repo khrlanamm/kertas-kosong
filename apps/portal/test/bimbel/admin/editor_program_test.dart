@@ -22,11 +22,15 @@ Finder _langkah(String id) => find.byKey(ValueKey('langkah-$id'));
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
 
+/// Repo palsu dengan semua sumber yang dibaca langkah editor: program, pertemuan, slot, pendaftar, dan tautan Meet. Langkah
+/// Pendaftar, Penempatan, Pemantauan, dan Peringkat memuat datanya sendiri; sumber yang belum diisi membuat spinner abadi.
 FakeRepoBimbel _repo(ProgramBimbel p) => FakeRepoBimbel()
   ..isiProgram(p.id, p)
   ..isiProgramAdmin([p])
   ..isiPertemuan(p.id, [])
-  ..isiSlot(p.id, []);
+  ..isiSlot(p.id, [])
+  ..isiPendaftarProgram(p.id, [])
+  ..isiMeet(p.id, []);
 
 Future<GoRouterHasil> _buka(
   WidgetTester tester,
@@ -98,15 +102,15 @@ void main() {
     expect(find.byType(LangkahJadwal), findsNothing);
     await ketuk(tester, _langkah('jadwal'));
     expect(find.byType(LangkahJadwal), findsOneWidget);
-    // Empat langkah yang belum dibuat tersambung ke kerangkanya masing-masing.
-    final kerangka = {'pendaftar': find.byType(LangkahPendaftar), 'penempatan': find.byType(LangkahPenempatan), 'pemantauan': find.byType(LangkahPemantauan), 'peringkat': find.byType(LangkahPeringkat)};
-    for (final e in kerangka.entries) {
+    // Empat langkah lainnya tersambung ke halaman aslinya masing-masing, dan alamat mengikuti langkah yang dibuka.
+    final langkah = {'pendaftar': find.byType(LangkahPendaftar), 'penempatan': find.byType(LangkahPenempatan), 'pemantauan': find.byType(LangkahPemantauan), 'peringkat': find.byType(LangkahPeringkat)};
+    for (final e in langkah.entries) {
       await ketuk(tester, _langkah(e.key));
       expect(e.value, findsOneWidget, reason: e.key);
-      for (final lain in kerangka.entries.where((x) => x.key != e.key)) {
+      for (final lain in langkah.entries.where((x) => x.key != e.key)) {
         expect(lain.value, findsNothing, reason: '${e.key} tidak boleh menampilkan ${lain.key}');
       }
-      expect(find.text('Tersedia pada tahap berikutnya'), findsOneWidget);
+      expect(h.router.state.uri.queryParameters['tab'], e.key);
     }
 
     await _buka(tester, programUbah(), tab: 'poin');

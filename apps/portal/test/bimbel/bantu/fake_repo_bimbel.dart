@@ -110,6 +110,14 @@ class FakeRepoBimbel implements RepoBimbel {
   /// Isi sumber [kunci] (lihat [KunciRepo]) dan siarkan ke pendengar. Tipe nilai harus sama dengan keluaran metode repo.
   void isi(String kunci, Object? nilai) => _ambil(kunci).isi(nilai);
 
+  /// Isi sumber [kunci] dengan [nilai] hanya bila belum pernah diisi dan tidak sedang gagal, untuk isian bawaan yang tidak boleh
+  /// menimpa data atau galat yang sudah diatur tes. Tipe nilai harus sama dengan keluaran metode repo, jadi pakai daftar
+  /// bertipe (mis. `const <Slot>[]`), bukan `const []`.
+  void isiBilaBelum(String kunci, Object? nilai) {
+    final s = _ambil(kunci);
+    if (!s.terisi && s.galat == null) s.isi(nilai);
+  }
+
   /// Buat sumber [kunci] mengeluarkan galat (mis. `FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')`).
   void gagal(String kunci, Object galat) => _ambil(kunci).gagal(galat);
 
