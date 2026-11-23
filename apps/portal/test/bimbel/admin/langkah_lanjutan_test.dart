@@ -41,7 +41,7 @@ void main() {
   setUpAll(siapkanLokal);
 
   group('aturan layak hapus', () {
-    test('uji selalu layak; selain itu perlu selesai atau dihapus dengan data dibersihkan', () {
+    test('uji selalu layak; draf kosong layak; selain itu perlu selesai atau dihapus dengan data dibersihkan', () {
       expect(layakDihapus(programUbah()), isTrue);
       expect(layakDihapus(_terbitAsli), isFalse);
       expect(layakDihapus(programUbah(timpa: {'uji': false, 'status': 'selesai'})), isFalse);
@@ -50,6 +50,21 @@ void main() {
       expect(alasanBelumLayakDihapus(_terbitAsli), contains('setelah selesai'));
       expect(alasanBelumLayakDihapus(programUbah(timpa: {'uji': false, 'status': 'selesai'})), contains('belum dibersihkan'));
       expect(alasanBelumLayakDihapus(programUbah()), isNull);
+    });
+
+    test('draf non-uji: layak hanya selama ketiga penghitung nol (A-78)', () {
+      final kosong = programUbah(timpa: {'uji': false, 'status': 'draf', 'jumlahPendaftar': 0, 'jumlahTentor': 0, 'jumlahFasilitator': 0});
+      expect(layakDihapus(kosong), isTrue);
+      expect(alasanBelumLayakDihapus(kosong), isNull);
+      for (final kunci in ['jumlahPendaftar', 'jumlahTentor', 'jumlahFasilitator']) {
+        final berisi = programUbah(timpa: {'uji': false, 'status': 'draf', 'jumlahPendaftar': 0, 'jumlahTentor': 0, 'jumlahFasilitator': 0, kunci: 1});
+        expect(layakDihapus(berisi), isFalse, reason: kunci);
+        expect(alasanBelumLayakDihapus(berisi), contains('sudah punya pendaftar'), reason: kunci);
+      }
+    });
+
+    test('program terbit tidak layak walau penghitung nol', () {
+      expect(layakDihapus(programUbah(timpa: {'uji': false, 'status': 'terbit', 'jumlahPendaftar': 0, 'jumlahTentor': 0, 'jumlahFasilitator': 0})), isFalse);
     });
   });
 

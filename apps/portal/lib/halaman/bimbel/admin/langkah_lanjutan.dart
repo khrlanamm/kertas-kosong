@@ -10,14 +10,22 @@ import '../../../tema.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
-/// Aturan layak tombol hapus (kontrak bagian 8.4): program uji, atau selesai/sedang dihapus dengan data peserta sudah dibersihkan.
-bool layakDihapus(ProgramBimbel p) => p.uji || (p.dataDihapus != null && (p.status == StatusProgram.selesai || p.status == StatusProgram.dihapus));
+/// Aturan layak tombol hapus (kontrak bagian 8.4, A-78): program uji; atau selesai/sedang dihapus dengan data peserta sudah
+/// dibersihkan; atau draf yang masih kosong (ketiga penghitung nol, mis. salinan yang keliru). Server memeriksa ulang isinya
+/// (dokumen pendaftar dan keanggotaan) sebelum menghapus.
+bool layakDihapus(ProgramBimbel p) =>
+    p.uji ||
+    (p.dataDihapus != null && (p.status == StatusProgram.selesai || p.status == StatusProgram.dihapus)) ||
+    (p.status == StatusProgram.draf && p.penghitung.kosong);
 
 /// Alasan program belum layak dihapus, atau null bila layak.
 String? alasanBelumLayakDihapus(ProgramBimbel p) {
   if (layakDihapus(p)) return null;
+  if (p.status == StatusProgram.draf) {
+    return 'Draf ini sudah punya pendaftar. Draf hanya bisa dihapus selama masih kosong; hapus dulu pendaftarnya di langkah Pendaftar.';
+  }
   if (p.status != StatusProgram.selesai) {
-    return 'Program yang bukan uji coba hanya bisa dihapus setelah selesai dan datanya dibersihkan otomatis oleh sistem.';
+    return 'Program yang bukan uji coba atau draf kosong hanya bisa dihapus setelah selesai dan datanya dibersihkan otomatis oleh sistem.';
   }
   return 'Program sudah selesai, tetapi data pesertanya belum dibersihkan otomatis oleh sistem (sekitar ${Kontrak.retensiDataPesertaBulan} bulan setelah berakhir).';
 }
