@@ -94,16 +94,17 @@ describe("privasi.astro: pembacaan halaman", () => {
 describe("privasi.astro: inventaris data (docs/program-bimbel.md bagian 12)", () => {
   test("INVENTARIS_DATA terbaca dan setiap baris punya kata kunci", () => {
     assert.ok(S.INVENTARIS_DATA.length > 0);
-    for (const baris of S.INVENTARIS_DATA) assert.ok(baris.kataKunci.length > 0, `baris "${baris.data}" tanpa kata kunci`);
+    for (const baris of S.INVENTARIS_DATA) {
+      assert.ok(baris.kataKunci.length > 0, `baris "${baris.data}" tanpa kata kunci`);
+      assert.ok(baris.istilahTeks.length > 0, `baris "${baris.data}" tanpa istilah teks`);
+    }
   });
 
   for (const baris of S.INVENTARIS_DATA) {
     test(`"${baris.data}" punya kalimat di halaman`, () => {
-      const cocok = baris.kataKunci.filter(adaKata);
-      assert.ok(
-        cocok.length > 0,
-        `halaman tidak menyebut data ini. Tidak ada kata kunci yang muncul: ${JSON.stringify(baris.kataKunci)}`,
-      );
+      // Semua frasa baris harus tampil (kataKunci hanya untuk memetakan registri, bukan untuk halaman).
+      const hilang = baris.istilahTeks.filter((x) => !adaKata(x));
+      assert.deepEqual(hilang, [], `halaman tidak menyebut frasa ini untuk data "${baris.data}"`);
     });
   }
 

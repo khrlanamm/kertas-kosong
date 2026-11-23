@@ -2338,8 +2338,10 @@ export interface BarisInventaris {
   data: string;
   pemroses: string;
   siapaMelihat: string;
-  /** Kata kunci pencocokan: nama entri `KOLEKSI_DATA_PER_UID`, jalur Storage, dan istilah untuk `privasi.astro`. */
+  /** Kata kunci pencocokan ke registri: nama entri `KOLEKSI_DATA_PER_UID` dan jalur Storage. */
   kataKunci: string[];
+  /** Frasa yang HARUS tampil di `privasi.astro` untuk baris ini (tes `privasi-konsisten` memeriksa semuanya). */
+  istilahTeks: string[];
   retensi: string;
   dihapusSaatAkunDihapus: "ya" | "tidak" | "sebagian" | "tidakBerlaku";
 }
@@ -2353,6 +2355,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firebase Storage (server)",
     siapaMelihat: "pemilik, admin",
     kataKunci: ["foto", "foto formal"],
+    istilahTeks: ["foto formal"],
     retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2361,6 +2364,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore",
     siapaMelihat: "pemilik, admin",
     kataKunci: ["pendaftar", "alamat", "nomor HP", "tanggal lahir", "wali", "surat motivasi", "data staf"],
+    istilahTeks: ["alamat", "nomor HP", "tanggal lahir", "surat motivasi"],
     retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2369,6 +2373,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore",
     siapaMelihat: "admin",
     kataKunci: ["catatanInternal", "catatan internal"],
+    istilahTeks: ["catatan internal"],
     retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2377,6 +2382,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore",
     siapaMelihat: "semua akun portal sah",
     kataKunci: ["skor", "nama tampil", "leaderboard", "peringkat"],
+    istilahTeks: ["nama tampil", "papan peringkat"],
     retensi: "selama program; dihapus 2 tahun setelah berakhir",
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2385,6 +2391,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore",
     siapaMelihat: "semua akun portal sah (tanpa nama; nama dari skor)",
     kataKunci: ["absen", "daftar hadir", "waktu hadir"],
+    istilahTeks: ["daftar hadir", "waktu hadir"],
     retensi: "selama program; dihapus 2 tahun setelah berakhir",
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2393,6 +2400,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore",
     siapaMelihat: "pemilik, admin",
     kataKunci: ["koreksi", "koreksi.olehUid", "koreksi poin"],
+    istilahTeks: ["koreksi poin"],
     retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2401,6 +2409,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore (slot)",
     siapaMelihat: "semua akun portal sah",
     kataKunci: ["slot", "tim pengajar"],
+    istilahTeks: ["tim pengajar"],
     retensi: "selama program",
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2409,6 +2418,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Google Drive / YouTube",
     siapaMelihat: "semua akun portal sah",
     kataKunci: ["rekaman", "linkRekaman"],
+    istilahTeks: ["rekaman"],
     retensi: "diturunkan 12 bulan setelah program berakhir",
     dihapusSaatAkunDihapus: "tidak",
   },
@@ -2417,6 +2427,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore",
     siapaMelihat: "admin dan anggota program",
     kataKunci: ["meet", "meet.diperbaruiOleh", "tautan Meet", "pertemuan.diperbaruiOleh"],
+    istilahTeks: ["Google Meet"],
     retensi: "selama program",
     dihapusSaatAkunDihapus: "tidakBerlaku",
   },
@@ -2425,6 +2436,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore, Storage",
     siapaMelihat: "semua akun portal sah",
     kataKunci: ["materi", "materi.penulisUid", "catatan tentor"],
+    istilahTeks: ["catatan tentor", "materi"],
     retensi: "selama program",
     dihapusSaatAkunDihapus: "sebagian",
   },
@@ -2433,6 +2445,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore",
     siapaMelihat: "pemilik, admin, staf slot",
     kataKunci: ["abstrak"],
+    istilahTeks: ["abstrak"],
     retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2441,6 +2454,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore",
     siapaMelihat: "penulis, admin",
     kataKunci: ["bank_soal", "soal bank", "bank"],
+    istilahTeks: ["bank soal"],
     retensi: "sampai dihapus",
     dihapusSaatAkunDihapus: "sebagian",
   },
@@ -2450,6 +2464,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore",
     siapaMelihat: "pemilik, admin",
     kataKunci: ["keanggotaan", "peran", "nama lengkap"],
+    istilahTeks: ["keanggotaan program", "nama lengkap"],
     retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2458,6 +2473,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore",
     siapaMelihat: "tidak ada (hanya server)",
     kataKunci: ["coba", "percobaan kode"],
+    istilahTeks: ["percobaan kode"],
     retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2466,8 +2482,18 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     pemroses: "Firestore (pengguna)",
     siapaMelihat: "pemilik, admin",
     kataKunci: ["profil", "pengguna"],
+    istilahTeks: ["salinan data pendaftaran"],
     retensi: "sampai akun dihapus atau data pendaftar dihapus",
     dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Jejak pelaku tindakan (uid pengurus di absen.bonusOlehUid, absen.manualOlehUid, abstrak.ditinjauOlehUid, pendaftar.diputuskanOleh, program.dibuatOleh, program.diperbaruiOleh)",
+    pemroses: "Firestore",
+    siapaMelihat: "sesuai dokumen induknya",
+    kataKunci: ["jejak tindakan"],
+    istilahTeks: ["jejak tindakan pengurus"],
+    retensi: "selama dokumen induk ada",
+    dihapusSaatAkunDihapus: "tidak",
   },
 ];
 

@@ -4,7 +4,7 @@ Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Bi
 
 Pendamping mesin: `functions/src/bimbel/skema.ts` (nama, batas, validator murni, registri), `apps/portal/lib/data/bimbel/kontrak.dart` (konstanta kembar yang DIHASILKAN dari `skema.ts` oleh `npm run kontrak:dart`), `functions/test/fixtures/bimbel/` (contoh dokumen, vektor tautan, vektor validasi), dan tes paritas `functions/test/unit/kontrak.test.mjs`.
 
-Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-69 di bagian 16). Dibekukan sebagai tag `kontrak-v1`.
+Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-70 di bagian 16). Dibekukan sebagai tag `kontrak-v1`.
 
 ## 1. Istilah
 
@@ -402,7 +402,7 @@ Keluaran `{status}`. Galat: "Program tidak ditemukan.", "Pendaftaran {peran} bel
 | Salinan profil dari pendaftaran (`pengguna`: nama, nomor HP, alamat, kota) | Firestore | pemilik, admin | sampai akun atau data pendaftar dihapus | ya |
 | Jejak pelaku tindakan (uid pengurus di `absen.bonusOlehUid`, `absen.manualOlehUid`, `abstrak.ditinjauOlehUid`, `pendaftar.diputuskanOleh`, `program.dibuatOleh`, `program.diperbaruiOleh`) | Firestore | sesuai dokumen induknya | selama dokumen induk ada | tidak dibersihkan satu per satu; uid yatim tidak bisa ditautkan ke orang setelah akun, profil, pendaftar, dan keanggotaan dihapus (dianggap anonim; A-56) |
 
-Konstanta retensi dan kata kunci inventaris ada di `skema.ts` (`INVENTARIS_DATA`, `RETENSI`). Tes `privasi-konsisten` memastikan setiap entri `KOLEKSI_DATA_PER_UID` dan setiap jalur Storage punya satu baris inventaris, dan setiap baris punya kalimat yang cocok di `privasi.astro` serta konstanta persetujuan di Dart.
+Konstanta retensi dan kata kunci inventaris ada di `skema.ts` (`INVENTARIS_DATA`, `RETENSI`). Tes `privasi-konsisten` memastikan setiap entri `KOLEKSI_DATA_PER_UID` dan setiap jalur Storage punya satu baris inventaris, dan setiap baris punya kalimat yang cocok di `privasi.astro` serta konstanta persetujuan di Dart. Tiap baris punya `kataKunci` (memetakan entri registri) dan `istilahTeks` (frasa yang wajib tampil di `privasi.astro`; semuanya diperiksa).
 
 ## 13. Pemetaan serangan ke tes
 
@@ -511,3 +511,4 @@ Amandemen dari tinjauan independen M1 (`wue7067hy`): 34 temuan bertahan dari 36 
 | A-67 | `periksaStruktur` dan `perubahanStruktur` mengembalikan galat sebagai `string[]` (pengendali memakai galat pertama sebagai pesan); `ok: false` tidak mengubah apa pun; konstanta panjang nama mapel, singkatan, nama fase, dan hubungan wali menjadi `BATAS.mapelNamaMaks`, `mapelSingkatanMaks`, `faseNamaMaks`, `waliHubunganMaks` | satu sumber angka |
 | A-68 | Dart: `PendaftarProgram`; `seleksi` yang hilang dibaca `manual`; `ProgramBimbel` berdiri sendiri (tanggal hilang = null); `VERSI_KONTRAK` 1.2 | bentrok nama; keamanan bawaan |
 | A-69 | `alasan` galat `absen` memuat `terkunci` (kunci sementara, dengan `details.sisaDetik`) di samping `terlaluBanyak` (menetap) | enum dan perilaku server tidak sinkron |
+| A-70 | `INVENTARIS_DATA` punya 16 baris (baris jejak pelaku tindakan ditambah) dan kolom `istilahTeks`; kata kunci generik tidak lagi dipakai untuk mencocokkan halaman privasi | tes privasi bisa lolos kebetulan |
