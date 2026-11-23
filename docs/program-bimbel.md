@@ -1,0 +1,470 @@
+# Program Bimbel: kontrak data, aturan akses, dan fungsi
+
+Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Bimbel: data apa yang disimpan, siapa boleh membaca dan menulis, fungsi apa yang ada, dan batas-batasnya. Kode, rules, dan tes harus sesuai dengan dokumen ini. Kalau kode dan dokumen berbeda, perbaiki salah satunya lewat amandemen (bagian 16), jangan diam-diam.
+
+Pendamping mesin: `functions/src/bimbel/skema.ts` (nama, batas, validator murni, registri), `apps/portal/lib/data/bimbel/kontrak.dart` (konstanta kembar yang DIHASILKAN dari `skema.ts` oleh `npm run kontrak:dart`), `functions/test/fixtures/bimbel/` (contoh dokumen, vektor tautan, vektor validasi), dan tes paritas `functions/test/unit/kontrak.test.mjs`.
+
+Status: versi 1.1 (setelah tinjauan independen M1; amandemen A-01 sampai A-40 di bagian 16). Dibekukan sebagai tag `kontrak-v1`.
+
+## 1. Istilah
+
+| Istilah | Arti |
+|---|---|
+| Program | Satu angkatan kegiatan (`program/{pid}`). Jenis `bimbel` atau `seminar`. |
+| Kelas | Rombongan belajar program bimbel, id seperti `A`, `B`. Bukan jenjang sekolah (`pengguna.kelas`). |
+| Mapel | Mata ujian, id seperti `pu`, `pk`. Bukan `Subtes` tryout, tetapi memakai id yang sama (`pu, ppu, pbm, pk, lbi, lbe, pm`). |
+| Fase | Rentang tanggal tempat sesi ke-n semua mapel dijadwalkan. Sesi ke-n = fase ke-n. |
+| Pertemuan | Satu sesi: satu kelas, satu mapel, satu fase. Id `{kelas}_{mapel}_{fase}`, mis. `A_pu_1`. Rencana: 7 mapel × 2 kelas × 3 fase = 42. |
+| Slot | Pasangan kelas dan mapel (`A_pu`) yang punya tentor dan fasilitator. Rencana: 14. |
+| Peran | `peserta`, `tentor`, `fasilitator`. Hanya berlaku di dalam satu program; bukan `pengguna.peran` (yang tetap `siswa` atau `admin`). Tentor dan fasilitator disebut staf. |
+| Keanggotaan | Kunci unik satu orang di satu program bimbel (`keanggotaan/{uid}`). |
+| Admin | `pengguna.peran == 'admin'`. Admin = superadmin, tidak ada tingkat lain. |
+| Program berakhir | `status == 'selesai'` ATAU (`berakhir` terisi dan sekarang ≥ `berakhir`). Dipakai persis begini di semua bagian. |
+| Program aktif | Kebalikan "berakhir" dan status bukan `dihapus`. |
+| Akun portal sah | Akun login dengan email terverifikasi (Google, atau sandi yang sudah diverifikasi). Di rules: `portalSah()`. |
+| Absen / presensi | Catatan hadir satu peserta di satu pertemuan. |
+| Skor | Total poin satu peserta di satu program. |
+
+Bahasa UI: "Materi" boleh dipakai untuk mapel di layar siswa; di kode selalu `mapel`.
+
+## 2. Invarian
+
+1. Satu `keanggotaan/{uid}` per uid (id dokumen = uid). Program bimbel saja; seminar tidak menyentuhnya.
+2. Seseorang hanya punya satu pendaftaran berstatus `menunggu`/`diterima` di program bimbel yang aktif. `draf` tetap aktif. `selesai` final: tidak bisa dibuka lagi. `keanggotaan` TIDAK dihapus saat program selesai (supaya dashboard "selesai", perpustakaan, dan peringkat akhir tetap punya sumber); pendaftaran baru boleh menimpa keanggotaan program yang sudah berakhir.
+3. `keanggotaan` hanya dihapus jika `programId`-nya sama dengan program yang sedang diproses.
+4. Jam yang berlaku hanya jam server. Semua tanggal fase adalah tanggal WIB. Dokumen yang ditulis klien lewat rules wajib memakai `request.time` untuk `diperbarui`/`dibuat`.
+5. Tidak ada kunci baru di `pengguna` (whitelist `profilValid` akan memblokir edit profil). Data pendaftaran tinggal di `program/{pid}/pendaftar/{uid}`.
+6. Tidak ada penghitung panas di jalur absen: absen menulis hanya dokumen per pengguna (`absen/{pertemuanId}_{uid}`, `skor/{uid}`, `coba/{uid}`).
+7. Semua penulisan oleh non-admin ke data yang punya invarian lintas-dokumen lewat fungsi (callable). Admin tidak menulis `program`, `pendaftar` (kecuali `catatanAdmin`), `slot`, `pertemuan` (kecuali kolom yang diizinkan) langsung.
+8. Rahasia kode QR dan penghitung percobaan tidak pernah terbaca klien, termasuk admin.
+9. Tidak ada rule collection-group baru untuk `pertemuan`, `materi`, `meet`, `absen`. Nama subcollection `pendaftar` tidak dipakai di tempat lain.
+10. Nama koleksi lama (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) tidak dipakai ulang. Subkoleksi lama `program/{pid}/jadwal` dipensiunkan: rule-nya dihapus (produksi tidak punya datanya).
+11. `skor.poin = Σ(absen.poinDasar + absen.poinBonus) + skor.abstrak + skor.koreksi`, disimpan tanpa klem (tampilan memakai `max(0, poin)`). `hitungUlangSkor` dan `putuskan` (terima) membangun ulang angka ini dengan fungsi bersama `bangunSkorUntuk(uid)`.
+12. Nama tampil publik hanya tersimpan di `skor/{uid}.nama` (dan nama tim pengajar di `slot`). `absen` dan `abstrak` tidak menyimpan nama; layar menggabungkannya dari `skor`. Mengubah `tampilNama` memaksa `hitungUlangSkor`.
+13. Seorang uid hanya ada di larik `slot` jika `pendaftar.status == 'diterima'` dengan peran yang cocok. Transisi staf dari `diterima` ke `menunggu` atau `ditolak` mengeluarkan uid dari slot dalam transaksi yang sama.
+14. Foto formal hanya ditulis dan dibaca oleh server (Admin SDK). Klien tidak punya akses Storage ke `foto/`. Foto tidak pernah ada tanpa pendaftar (diunggah di dalam `daftarProgram`, dihapus kembali bila pendaftaran gagal).
+15. Setiap daftar masukan fungsi bebas duplikat pada kunci identitasnya (`uid`, `slotId`, `id`, `soalId`); duplikat ditolak sebelum menulis apa pun.
+
+## 3. Konstanta dan batas
+
+Semua ada di `skema.ts`; angka di sini adalah nilai awal.
+
+| Nama | Nilai |
+|---|---|
+| id kelas | `^[A-Za-z0-9]{1,10}$` (tanpa `_`) |
+| id mapel | `^[a-z0-9]{1,12}$` (tanpa `_`); mapel bawaan: `pu ppu pbm pk lbi lbe pm` |
+| nomor fase | bilangan bulat 1..12, berurutan dari 1; tanggal `YYYY-MM-DD` WIB; `mulai <= selesai`; tidak tumpang tindih |
+| id dokumen aman | `^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$` (menolak `.`, `..`, `__x__`) |
+| judul program | 1..120 karakter; deskripsi ≤ 5000 |
+| `tampilNama` | `'singkat'` (bawaan) atau `'lengkap'`; "Siti Aminah" menjadi "Siti A." |
+| `kuota` (peserta, tentor, fasilitator di bimbel) | bilangan bulat 1..300 (tidak ada "tanpa batas"); menghitung pendaftar `menunggu` + `diterima` |
+| `poin.hadir` | 0..100, bawaan 10 |
+| `poin.lintasKelas` | 0..100, tambahan untuk absen di kelas lain, bawaan 0 |
+| `poin.bonusMaks` | 0..50, bawaan 5 |
+| `poin.kodeDetik` | 20..300, bawaan 60; nilainya di-snapshot ke `rahasia/kunci` saat `buka` |
+| `poin.absenMenit` | 15..480, bawaan 120 |
+| `poin.abstrak` | 0..100, bawaan 5 |
+| `poin.abstrakHari` | 1..60, bawaan 14 |
+| `berakhir` | wajib ≥ akhir fase terakhir (23:59 WIB) + `max(7, poin.abstrakHari)` hari; bawaan = batas itu |
+| jendela buka absen fasilitator | `mulai − 60` menit sampai `selesai + 180` menit; admin tanpa batas |
+| jendela `manual`/`hapusHadir`/`bonus` fasilitator | dari `mulai` sampai `selesai + poin.abstrakHari` hari; admin tanpa batas; sebelum `mulai` ditolak |
+| durasi pertemuan | 15 menit..6 jam; sah bila `mulaiMs >= WIB(fase.mulai 00:00)` dan `selesaiMs <= WIB(fase.selesai + 1 hari 00:00)` |
+| kunci percobaan kode 6 digit | 5 gagal berturut-turut → kunci 5 menit (`jumlahKunci`+1); `jumlahKunci >= 3` menetap sampai absen dibuka ulang atau admin mereset; maksimal 15 tebakan per pembukaan. Hanya kegagalan KODE 6 digit yang dihitung; token QR salah/kedaluwarsa tidak dihitung |
+| bentuk masukan kode | tepat satu dari `token` (`^[A-Za-z0-9_-]{16}$`) atau `kode` (`^\d{6}$` setelah buang spasi/strip); bentuk salah → `invalid-argument` tanpa dihitung |
+| versi kebijakan | `VERSI_KEBIJAKAN = '2026-12'` (format `^\d{4}-\d{2}$`); `data.setuju.versi` harus SAMA PERSIS |
+| alamat | 10..300 karakter (seminar lama tetap ≥ 5); nomor HP `^08\d{7,12}$` setelah normalisasi |
+| surat motivasi | 100..3000 karakter (`\r\n` jadi `\n`, tanpa menggabung spasi) |
+| abstrak | 100..1500 karakter; `tautan` opsional, `tautanHttps` ≤ 500 |
+| catatan pertemuan | ≤ 1000; judul pertemuan ≤ 120 |
+| materi | id `{pertemuanId}_{n}` dengan n 1..20 (maks. 20 per pertemuan); judul 1..120; `teks` ≤ 5000; `url` ≤ 500; `nama` ≤ 200; `tipe` ≤ 100; `ukuran` bilangan bulat ≤ 20 MB; kunci tak dikenal ditolak |
+| foto formal | ≤ 1,5 MB (setelah decode base64); `image/jpeg`, `image/png`, `image/webp`; tanda tangan berkas diperiksa server |
+| tautan Meet (`meet.tautan`) | `https://` + host: `meet.google.com`, `zoom.us`, `*.zoom.us`; tanpa `@`, spasi, karakter kontrol, `xn--`; ≤ 500 |
+| tautan rekaman (`linkRekaman`) | `https://` + host: `drive.google.com`, `youtube.com`, `www.youtube.com`, `youtu.be`, atau `zoom.us/rec/...`; MENOLAK host Meet; kosong boleh; ≤ 500 |
+| tautan materi dan abstrak | `https://` apa saja, tanpa kredensial, ≤ 500; layar menampilkan nama host dan membuka di tab baru dengan peringatan |
+| catatan pertemuan / teks materi | ditolak bila memuat tautan rapat (`meet.google.com`, `zoom.us/(j|wc|my)/`) (pengurangan risiko, bukan jaminan) |
+| list klien | `absen`, `skor`, `koreksi`, `abstrak`: `limit()` ≤ 300; `materi`, `meet`: ≤ 100. Tanpa `limit` ditolak. Agregasi klien (`count()`/`sum()`) tidak dipakai |
+| retensi pendaftar | 2 tahun setelah program berakhir (dihapus otomatis oleh `retensi`) |
+| retensi rekaman di portal | 12 bulan setelah program berakhir (diturunkan otomatis oleh `retensi`) |
+
+## 4. Model data
+
+Semua waktu `Timestamp` kecuali `fase.mulai/selesai` (teks tanggal WIB). Fungsi mengembalikan milidetik. Server menulis `diperbarui` dengan `FieldValue.serverTimestamp()`; klien yang menulis lewat rules memakai `request.time` (rules memeriksa).
+
+### 4.1 `program/{pid}`
+
+| Kolom | Tipe | Catatan |
+|---|---|---|
+| `jenis` | `'seminar'\|'bimbel'` | tidak bisa diubah |
+| `judul`, `deskripsi` | teks | deskripsi Markdown |
+| `status` | `'draf'\|'terbit'\|'selesai'` | `dihapus` sementara saat kaskade hapus; `selesai` final |
+| `uji` | bool | hanya saat dibuat; program uji coba |
+| `buka`, `tutup`, `kuota`, `seleksi`, `jumlahPendaftar` | | pendaftaran PESERTA (dan seminar). `seleksi` `'manual'\|'otomatis'`. `jumlahPendaftar` hanya server (menghitung `menunggu`+`diterima` untuk bimbel) |
+| `waktuAcara`, `tempat` | teks | seminar |
+| `pendaftaran` | map | `{peserta:{info,pertanyaan[]}, tentor:{buka,tutup,kuota,info,pertanyaan[]}, fasilitator:{...}}`. `pertanyaan` ≤ 5 butir `{id ^[a-z0-9]{1,12}$, label 1..120, wajib, maks 20..1000 (bawaan 300)}`; seleksi staf selalu manual |
+| `jumlahTentor`, `jumlahFasilitator` | int | hanya server |
+| `kelas` | `string[]` | id kelas |
+| `mapel` | `[{id,nama,singkatan}]` | bawaan 7 mapel UTBK |
+| `fase` | `[{no,nama,mulai,selesai}]` | tanggal WIB |
+| `berakhir` | Timestamp | lihat bagian 3 |
+| `panduan` | `{peserta,tentor,fasilitator}` | Markdown ≤ 5000 per peran |
+| `poin` | `{hadir,lintasKelas,bonusMaks,kodeDetik,absenMenit,abstrak,abstrakHari}` | bagian 3 |
+| `tampilNama` | `'singkat'\|'lengkap'` | bawaan `singkat` |
+| `pertemuanDibuat` | bool | hanya server |
+| `rekamanDiturunkan`, `dataDihapus` | Timestamp | ditulis `retensi`/penghapusan |
+| `dibuatOleh`, `dibuat`, `diperbarui`, `diperbaruiOleh` | | metadata; `diperbarui` dipakai sebagai token konkurensi `simpan` |
+
+Aturan pendaftaran per peran dibaca lewat `konfigPeran(program, peran)`: peserta dari kolom tingkat atas, staf dari `pendaftaran.{peran}`.
+
+### 4.2 `program/{pid}/pendaftar/{uid}`
+
+`uid, email, programId, jenis, peran` (kosong = `peserta`), `data{}`, `fotoPath` (selalu `foto/{pid}/{uid}/formal`, dihitung server), `status` (`menunggu|diterima|ditolak`), `kelas` (peserta, atau null), `catatanAdmin` (terlihat pendaftar), `dibuat, diperbarui, diputuskanOleh, diputuskanPada`.
+
+`data` peserta: data bimbel yang ada (`nama, sekolah, kelas, kota, noHp, alamat, minat[], tanggalLahir, eligibleSnbp, nomorSnbp, wali?`) + `motivasi` + `setuju{data, rekaman, kontrak, versi, waliRekaman?, waliFoto?, pada}`. Untuk peserta berusia < 18 pada tanggal daftar (dihitung server dari `tanggalLahir`): `wali{nama, noHp, hubungan}` wajib, `setuju.waliRekaman` dan `setuju.waliFoto` wajib true. `data` staf: `nama, noHp, alamat, kota, kampus, jurusan, angkatan, pilihanMapel[1..3], pengalaman?, kesanggupan: true, setuju{data, rekaman, tampilTim, versi, pada}`. Pertanyaan tambahan di `data.tambahan{id: teks}`. `setuju.pada` dan `setuju.versi` ditulis/diverifikasi server.
+
+### 4.3 `program/{pid}/catatanInternal/{uid}`
+
+`uid, teks (≤ 2000), diperbarui`. Hanya admin. Terpisah dari `catatanAdmin` supaya tidak terlihat pendaftar.
+
+### 4.4 `keanggotaan/{uid}`
+
+`uid, programId, peran, status` (`menunggu|diterima`), `kelas` (peserta), `mapel[]` (staf; diturunkan dari slot), `nama` (nama lengkap; hanya pemilik dan admin yang membaca), `dibuat, diperbarui`. Ada hanya untuk program bimbel. Tidak ada `slot[]`.
+
+### 4.5 `program/{pid}/slot/{kelas_mapel}`
+
+`kelas, mapel, tentor[{uid,nama}], tentorUid[], fasilitator[{uid,nama}], fasilitatorUid[], diperbarui`. `nama` staf = nama lengkap, dengan persetujuan `setuju.tampilTim`. Larik `*Uid` ada karena rules tidak bisa mencocokkan uid di dalam larik map.
+
+### 4.6 `program/{pid}/pertemuan/{kelas_mapel_fase}`
+
+`kelas, mapel, fase (int), judul, mulai|null, selesai|null, linkRekaman (''), catatan (''), absenDibuka (bool), absenSampai|null, bukaKe (int), dibuat, diperbarui, diperbaruiOleh`. Tidak ada kolom jumlah hadir: jumlah dihitung dari dokumen `absen`.
+
+Pertemuan "kosong" (boleh dihapus saat struktur berubah): `mulai == null && linkRekaman == '' && catatan == '' && absenDibuka == false && bukaKe == 0` DAN tidak ada dokumen `meet`, `materi`, `absen`, `abstrak` miliknya (diperiksa lewat query `limit(1)`).
+
+### 4.7 `program/{pid}/meet/{pertemuanId}`
+
+`tautan` (host Meet), `diperbarui`, `diperbaruiOleh`. Terpisah dari `pertemuan` karena `pertemuan` terbaca semua akun portal sah. Dibuat hanya bila `pertemuan/{pertemuanId}` ada dan id cocok `^[A-Za-z0-9]{1,10}_[a-z0-9]{1,12}_[0-9]{1,2}$`.
+
+### 4.8 `program/{pid}/materi/{pertemuanId}_{n}`
+
+`pertemuanId, jenis ('tautan'|'berkas'|'catatan'), judul, url, path, nama, tipe, ukuran, teks, penulisUid, dibuat, diperbarui`. Tidak menyimpan nama penulis: layar mengambilnya dari `slot`. Berkas di Storage bernama `materi/{pid}/{pertemuanId}/{pertemuanId}_{n}.{ekstensi}`.
+
+### 4.9 `program/{pid}/absen/{pertemuanId}_{uid}`
+
+`uid, programId, pertemuanId, mapel, fase, kelasAsal, kelasPertemuan, lintasKelas, waktu, poinDasar, poinBonus (0), bonusOlehUid, bonusPada, manual?, manualOlehUid?, manualPada?, uji?`. TANPA nama (nama dari `skor`) dan TANPA catatan bebas. `poinDasar` tidak pernah ditulis ulang saat konfigurasi poin berubah.
+
+### 4.10 `program/{pid}/skor/{uid}`
+
+`uid, nama (tampil menurut tampilNama), kelas, poin, hadir, lintas, bonus, abstrak, koreksi, uji?, diperbarui`. Dibuat saat absen atau koreksi pertama; dihapus saat peserta ditolak/dikeluarkan dan dibangun ulang saat diterima kembali.
+
+### 4.11 `program/{pid}/koreksi/{idKoreksi}`
+
+`uid, delta, alasan, olehUid, waktu`. Id disuplai klien (kunci idempoten).
+
+### 4.12 `program/{pid}/abstrak/{pertemuanId}_{uid}`
+
+`uid, pertemuanId, teks, tautan, status ('diajukan'|'diterima'|'ditolak'), catatan, poin, dibuat, ditinjauOlehUid, ditinjauPada`. TANPA nama (nama dari `skor`).
+
+### 4.13 `program/{pid}/pertemuan/{id}/rahasia/kunci` dan `.../coba/{uid}`
+
+`rahasia/kunci`: `{kunci: hex 32 byte, bukaKe, periodeDetik, dibuat}` (snapshot periode saat `buka`). `coba/{uid}`: `{uid, bukaKe, gagalBeruntun, totalTebakan, jumlahKunci, sampai, terakhir}`; bila `coba.bukaKe != pertemuan.bukaKe` semua penghitung dianggap nol (reset implisit tanpa menghapus dokumen). Tidak ada rule yang cocok, jadi ditolak untuk semua klien.
+
+### 4.14 `bank_soal/{id}`
+
+`mapel, tipe, teks, opsi[], pernyataan[], labelBs[], kunci, pembahasan, stimulus?{judul,teks}, kelompok?, tingkat?, status ('draf'|'diajukan'|'perlu_revisi'|'disetujui'), penulisUid, penulisNama, programId, catatanAdmin, ditinjauOleh, ditinjauPada, dipakaiDi[{ujianId,soalId}], dibuat, diperbarui`. Bentuk soal sama dengan `ujian/{id}/soal` (lihat `penilaian.ts`). Kolom isi: `tipe, teks, opsi, pernyataan, labelBs, kunci, pembahasan, stimulus, kelompok, tingkat, status, diperbarui`.
+
+### 4.15 Storage
+
+| Jalur | Tulis | Baca |
+|---|---|---|
+| `foto/{pid}/{uid}/formal` | HANYA server (Admin SDK) di dalam `daftarProgram` | HANYA server lewat `ambilFoto` (admin atau pemilik); klien tidak punya akses |
+| `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin; ≤ 20 MB; `contentType` salah satu `application/pdf`, `image/jpeg`, `image/png`, `image/webp`, `text/plain`, `application/vnd.openxmlformats-officedocument.*` (docx, pptx, xlsx); DITOLAK `text/html`, `image/svg+xml`, `application/javascript`; metadata `pemilik == uid`; nama berkas = `{id materi}.{ekstensi}` | akun portal sah (`get`) |
+| `bank/{uid}/{berkas}` | penulis (tentor) ≤ 2 MiB jpeg/png/webp | pemilik, admin |
+| `soal/{ujianId}/{berkas}` | admin ≤ 2 MiB (`< 2 * 1024 * 1024`), jpeg/png/webp | akun login (`get`); `list` hanya admin |
+
+URL unduhan bertoken tidak pernah disimpan di Firestore (kecuali gambar soal tryout, yang memang tertanam di teks soal seperti sekarang). Rules Storage memakai maksimal 2 pencarian `firestore.get` per evaluasi.
+
+## 5. Mesin status
+
+- Program: `draf → terbit → selesai`. `terbit → draf` hanya bila semua penghitung 0 (bimbel); seminar boleh `draf` kapan saja (perilaku lama). `selesai` final dan beku (rules dan `simpan` menolak ubah status atau `berakhir`); `selesai` memerlukan `konfirmasi == judul` dan, untuk program bukan `uji`, sekarang ≥ akhir fase terakhir (WIB). `dihapus` sementara selama kaskade; `simpan` pada program `dihapus` ditolak ("Program sedang dihapus."), `hapusProgram` pada `dihapus` melanjutkan.
+- Pendaftar: `menunggu → diterima | ditolak`; admin boleh membalik; `ditolak` lengket per program (orangnya bebas di program lain); `hapus` melepas semuanya.
+- Keanggotaan: mengikuti pendaftar: `menunggu`, `diterima`; tidak ada saat `ditolak` atau tanpa pendaftar. Tidak dihapus saat program selesai.
+- Pertemuan: `belum dijadwalkan` (`mulai` null) → `terjadwal` → `absen terbuka` (`absenDibuka` dan sekarang < `absenSampai`) → `selesai`. Pertemuan dengan `absenSampai` lewat dianggap tertutup walau `absenDibuka` masih true.
+- Abstrak: `diajukan → diterima | ditolak`; peserta boleh mengubah selama belum `diterima`.
+- Bank soal: `draf → diajukan → disetujui | perlu_revisi → diajukan`.
+- Kesiapan program (hanya baca, dihitung `kesiapan`): tahap `terbit` (blokir), `bukaPendaftaran` (peringatan), `mulaiKelas` (peringatan).
+
+## 6. Matriks akses
+
+Singkatan: R = baca (get dan list), r = get saja, W = tulis langsung, F = hanya lewat fungsi, `-` = ditolak. "Anggota" = anggota diterima program itu. "Sah" = akun portal sah. Kolom "Sandi belum verifikasi" = akun email/sandi yang belum diverifikasi.
+
+| Jalur | Tamu | Sandi belum verifikasi | Sah bukan anggota | Peserta | Menunggu | Tentor | Fasilitator | Admin |
+|---|---|---|---|---|---|---|---|---|
+| `keanggotaan/{uid}` | - | milik sendiri | milik sendiri | milik sendiri | milik sendiri | milik sendiri | milik sendiri | R |
+| `program` | - | - | R (terbit/selesai) | sama | sama | sama | sama | R semua; tulis F |
+| `pendaftar` | - | - | milik sendiri | milik sendiri | milik sendiri | milik sendiri | milik sendiri | R; W `catatanAdmin` |
+| `catatanInternal` | - | - | - | - | - | - | - | R, W |
+| `slot` | - | - | R | R | R | R | R | R |
+| `pertemuan` | - | - | R | R | R | R | R; W `linkRekaman`/`catatan` slot sendiri | R; W `judul`/`catatan`/`linkRekaman` |
+| `meet` | - | - | - | R | - | R | R; W slot sendiri | R, W |
+| `materi` | - | - | R | R | R | R; W slot sendiri | R | R, W |
+| `absen`, `skor` | - | - | R (limit ≤ 300) | R | R | R | R | R; tulis F |
+| `koreksi` | - | - | milik sendiri | milik sendiri | milik sendiri | milik sendiri | milik sendiri | R |
+| `abstrak` | - | - | - | milik sendiri | - | slot sendiri | slot sendiri | R |
+| `rahasia`, `coba` | - | - | - | - | - | - | - | - |
+| `bank_soal` | - | - | - | - | - | milik sendiri (buat/ubah) | - | R, W |
+| `ujian/*/soal`, `stimulus` | - | - | - | - | - | - | - | R, W (tidak berubah) |
+| Storage `foto/**` | - | - | - | - | - | - | - | - (hanya server) |
+
+Matriks ini menghasilkan tes rules (`functions/test/rules-bimbel-matriks.test.mjs`). Perubahan matriks = amandemen.
+
+## 7. Rules
+
+Rules ditulis di `firestore.rules` dan `storage.rules`; bagian ini menetapkan perilaku wajibnya.
+
+1. `portalSah()` = `request.auth != null && request.auth.token.email_verified == true` (tanpa pencarian dokumen; Google dan sandi terverifikasi lolos, anonim dan sandi belum terverifikasi tidak). Semua BACA konten program (pertemuan, slot, materi, absen, skor, abstrak, koreksi, meet) dan Storage `materi` memakai `portalSah()`. `masuk()` lama tetap untuk hal milik sendiri (profil, keanggotaan sendiri, pendaftar sendiri) dan rules lama.
+2. `keanggotaan/{uid}`: baca `masuk() && (request.auth.uid == uid || admin())`. Wajib memakai variabel path, bukan `resource.data.uid`: listener yang ditolak karena dokumen belum ada tidak pulih saat server membuatnya. Tulis `false`.
+3. `program/{pid}`: baca `admin() || (portalSah() && resource.data.status in ['terbit','selesai'])`; tulis `false` (semua lewat `kelolaProgram`, `daftarProgram`, `kelolaPendaftar`). Aturan `jadwal` lama DIHAPUS.
+4. `pendaftar/{uid}`: baca pemilik atau admin; admin hanya boleh mengubah `catatanAdmin` dan `diperbarui` (`catatanAdmin` ≤ 500).
+5. Pembantu: `dokKeanggotaan()`, `dokProgram(pid)`, `dokSlot(pid, pertemuanId)` (id slot dari `pertemuanId.split('_')`), `anggotaDiterima(pid)`, `programBerjalan(pid)` (program aktif menurut bagian 1), `tentorSlot`, `fasilitatorSlot` (uid ada di `tentorUid`/`fasilitatorUid`), `hostMeet(v)`, `hostRekaman(v)`, `tautanHttps(v, maks)`, `bukanTautanRapat(v)`.
+6. `pertemuan/{id}`: baca `portalSah()`. `create` dan `delete` `false`. `update`: admin untuk `judul, catatan, linkRekaman, diperbarui, diperbaruiOleh`; fasilitator slot (program berjalan) untuk `catatan, linkRekaman, diperbarui, diperbaruiOleh` dengan `diperbaruiOleh == uid`; `diperbarui == request.time`; `linkRekaman` kosong atau `hostRekaman`; `catatan` ≤ 1000 dan `bukanTautanRapat`. `mulai`, `selesai`, `absen*`, `bukaKe` tidak bisa diubah klien.
+7. `meet/{pertemuanId}`: baca admin atau `anggotaDiterima(pid)` (`list` dengan `limit ≤ 100`); tulis oleh admin atau fasilitator slot (program berjalan), kolom hanya `tautan, diperbarui, diperbaruiOleh`, `hostMeet`, `exists(pertemuan)` dan id berpola.
+8. `materi/{materiId}`: baca `portalSah()` (`list` `limit ≤ 100`, query wajib `where pertemuanId ==`); buat oleh admin atau tentor slot dari `request.resource.data.pertemuanId` (program berjalan, `penulisUid == uid`, id cocok `{pertemuanId}_{n}` n 1..20); `materiValid`: kolom diizinkan, panjang sesuai bagian 3, `jenis` sah, `tautan` https tanpa kredensial, `berkas` dengan `path` `materi/{pid}/{pertemuanId}/{id}.{ekstensi}`, `catatan` ≤ 5000 dan `bukanTautanRapat`, pertemuan ada. Ubah/hapus oleh admin atau (penulis DAN `tentorSlot` DAN `programBerjalan`), hanya kolom isi.
+9. `absen/{id}`, `skor/{uid}`: `get` untuk `portalSah()`; `list` untuk admin atau `portalSah()` dengan `request.query.limit <= 300`; tulis `false`. Uji: list tanpa `limit` ditolak.
+10. `koreksi/{id}`: baca admin atau `resource.data.uid == uid` (`limit ≤ 300`); tulis `false`.
+11. `abstrak/{id}`: baca pemilik (`resource.data.uid == uid`), admin, atau staf slot dari `resource.data.pertemuanId`; tulis `false`.
+12. `bank_soal/{id}`: baca admin atau `penulisUid == uid`. `create`: admin, atau tentor aktif (`keanggotaan.peran == 'tentor'`, `diterima`, program berjalan) dengan `penulisUid == uid`, `programId == keanggotaan.programId`, `mapel in keanggotaan.mapel`, status `draf|diajukan`, kolom diizinkan, isi valid. `update`: penulis saat status `draf|perlu_revisi` menjadi `draf|diajukan` DAN keanggotaan tentor `diterima` DAN `mapel`/`programId` tidak berubah, hanya kolom isi; admin bebas. `delete`: penulis saat `draf|perlu_revisi`, atau admin.
+13. `slot/{id}`: baca `portalSah()`, tulis `false`. `catatanInternal/{uid}`: baca/tulis admin, kolom `uid, teks, diperbarui` saja, `teks` ≤ 2000. `koreksi`, `abstrak`, `absen`, `skor`: lihat di atas.
+14. Rule collection-group `pendaftar` dipertahankan (milik sendiri) dan ditambah izin admin. Tidak ada rule collection-group lain.
+15. Subcollection tidak memeriksa status program induk (id program otomatis dan tidak bisa ditebak; `salin` tidak menerima id dari klien); disengaja.
+16. Urutkan cek murah dulu; semua rule baru ≤ 5 pencarian dokumen per permintaan.
+17. Pembatasan tautan ada di TIGA tempat (rules, TS, Dart) dan harus lolos vektor yang sama (bagian 13). Bila berbeda, rules yang menang; TS dan Dart harus sama atau lebih ketat.
+
+Storage: bagian 4.15. Yang tidak bisa dipaksa rules: tipe berkas sebenarnya, dimensi gambar, EXIF, jumlah berkas, kebenaran metadata `pemilik`, pencabutan URL bertoken yang sudah terbit. Foto tidak lewat rules sama sekali: tidak ada aturan yang cocok `foto/**`, jadi ditolak.
+
+## 8. Fungsi
+
+Semua `onCall`, region `asia-southeast2`, `wajibMasuk`, `wajibTerverifikasi` (kecuali `waktuServer`). Galat `HttpsError(kode, pesan)` berbahasa Indonesia pendek; pesan ikut kontrak (tes mencocokkannya). Fungsi dengan banyak tindakan menerima `aksi` (preseden `aturPengerjaan`). Waktu dalam milidetik. Transaksi yang dibatalkan Firestore dipetakan ke `aborted` ("Server sedang sibuk. Coba lagi."). Daftar masukan bebas duplikat ("Daftar memuat duplikat."). Jam hanya dari server: payload `sekarang`/`waktuMs` diabaikan.
+
+Bersama (`functions/src/akses.ts`): `wajibMasuk`, `wajibAdmin(uid)`, `idDokumen(v, nama)` ketat, pembungkus transaksi. Modul murni (jam disuntik lewat parameter `sekarang`) di `functions/src/bimbel/`: `skema`, `peran`, `struktur`, `jadwal`, `kesiapan`, `kodeabsen`, `batasCoba`, `poin`, `tautan`, `foto`, `kaskade` (registri), dan perluasan `pendaftaran.ts`.
+
+### 8.0 Konfigurasi runtime per fungsi
+
+| Fungsi | timeout | memori | concurrency | maxInstances | minInstances |
+|---|---|---|---|---|---|
+| `kelolaProgram` | 300 | 512MiB | 20 | 10 | 0 |
+| `hapusProgram` | 540 | 512MiB | 1 | 3 | 0 |
+| `kelolaPendaftar` | 300 | 512MiB | 20 | 10 | 0 |
+| `kelolaPresensi` | 60 | 256MiB | 20 | 20 | 0 |
+| `hitungUlangSkor` | 300 | 512MiB | 1 | 3 | 0 |
+| `kodeAbsen` | 30 | 256MiB | 40 | 10 | 0 |
+| `absen` | 30 | 512MiB, cpu 1 | 40 | 30 | `defineInt('MIN_ABSEN')` bawaan 0 |
+| `kelolaAbstrak` | 60 | 256MiB | 40 | 10 | 0 |
+| `kelolaBankSoal` | 300 | 512MiB | 10 | 5 | 0 |
+| `ambilFoto` | 60 | 512MiB | 20 | 10 | 0 |
+| `keluarProgram` | 120 | 512MiB | 10 | 5 | 0 |
+| `waktuServer` | 10 | 128MiB | 80 | 10 | 0 |
+| `retensi` (terjadwal) | 540 | 512MiB | - | 1 | - |
+
+`minInstances` bersifat waktu-deploy: panduan rilis menyetel `MIN_ABSEN=1` sebelum program berjalan dan 0 setelah selesai. Modul berat (`ujian`, `kaskade`, `banksoal`) diimpor malas di dalam pengendali yang butuh. Kriteria uji Desember: 150 peserta memindai dalam 60 detik, p95 < 5 detik, tanpa 429.
+
+### 8.1 `daftarProgram` (berubah)
+
+Masukan `{programId, peran?='peserta', data, foto?: {tipe, base64}}`. Seminar hanya peserta dan tanpa foto. Program harus `terbit` ("Program tidak ditemukan."). Syarat: profil ada; `data.setuju.versi == VERSI_KEBIJAKAN` ("Setujui kebijakan privasi terbaru lebih dulu."); peserta < 18 tahun (dihitung server dari `tanggalLahir` pada hari panggilan) wajib `wali{nama,noHp,hubungan}` dan `setuju.waliRekaman`/`waliFoto` true ("Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun."); jawaban `tambahan` divalidasi terhadap `pendaftaran.{peran}.pertanyaan` (id tak dikenal ditolak). Periode dibaca lewat `konfigPeran` dan diperiksa ulang di dalam transaksi.
+
+Foto (bimbel): wajib saat pendaftaran pertama (opsional saat ubah bila foto sudah ada). Server memeriksa ukuran decode ≤ 1,5 MB, tipe, dan 12 byte pertama cocok tanda tangan JPEG/PNG/WebP; bila tidak, ditolak ("Foto formal tidak valid."). Server menulis ke `foto/{pid}/{uid}/formal` dengan Admin SDK SEBELUM transaksi; bila transaksi gagal dan belum ada `pendaftar`, foto dihapus kembali.
+
+Transaksi membaca program, `pendaftar/{uid}`, `keanggotaan/{uid}` dan, bila kunci menunjuk program lain, program itu; keputusan kunci lewat `putusanKunci` (`buat`/`timpa`/`sama`/`tolak`). Kuota diperiksa terhadap penghitung peran (menghitung `menunggu`+`diterima`). Status awal: `diterima` hanya untuk peserta dengan `seleksi` otomatis, selain itu `menunggu`. Menulis `pendaftar`, `keanggotaan` (`tx.create` untuk `buat`, `tx.set` untuk `timpa`, tanpa tulis untuk `sama`), penghitung, dan menggabungkan subset aman ke profil (`nama, noHp, alamat, kota` dan bidang lama peserta). Idempoten: kirim ulang = ubah data (selama bukan `ditolak`). Urutan pemeriksaan galat: id, program, periode, persetujuan, data, foto, kuota, kunci.
+Keluaran `{status}`. Galat: "Program tidak ditemukan.", "Pendaftaran {peran} belum dibuka.", "Pendaftaran {peran} sudah ditutup.", "Kuota pendaftaran sudah penuh.", "Kamu masih terdaftar di program lain: {judul}.", "Pendaftaranmu di program ini tidak diterima.", "Kamu sudah mendaftar sebagai {peran} di program ini.", "Foto formal belum diunggah.", "Foto formal tidak valid.", "Surat motivasi minimal 100 karakter.", "Setujui kebijakan privasi terbaru lebih dulu.", "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.". Tanda tangan `periksaPendaftaran(jenis, masukan, sekarang)` yang lama dipertahankan untuk seminar dan jalur peserta; validasi peran baru ada di `periksaPendaftaranPeran`.
+
+### 8.2 `batalDaftarProgram` dan `keluarProgram`
+
+`batalDaftarProgram` (pemilik, `wajibTerverifikasi`): bimbel: status `menunggu` boleh batal kapan saja selama program aktif; peserta `otomatis` hanya selama periode buka. Seminar: semantik lama. Menghapus `pendaftar`, menyesuaikan penghitung, menghapus `keanggotaan` (bila menunjuk program ini) dan foto. Galat: "Kamu belum terdaftar di program ini.", "Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan."
+
+`keluarProgram` `{programId}` (pemilik semua peran; boleh walau `diterima`; tidak menghapus akun): menjalankan kaskade per-uid (registri 8.10) untuk dirinya: `pendaftar`, `keanggotaan`, `skor`, `absen`, `abstrak`, `koreksi`, `catatanInternal`, `coba`, foto, keluar dari `slot`, penghitung. Idempoten. Keluaran `{keluar: true}`.
+
+### 8.3 `kelolaProgram` (baru, admin)
+
+- `simpan` `{programId?, jenis?, perubahan, diperbaruiMs?}`: buat (tanpa `programId`; id otomatis) atau ubah. `perubahan` = peta kunci tingkat atas; kunci yang ada menggantikan nilainya SELURUHNYA (larik diganti utuh), kunci absen tidak diubah; waktu = milidetik int atau null; tanggal fase teks. `diperbaruiMs` (token konkurensi): bila tidak sama dengan `program.diperbarui` sekarang → "Data sudah diubah orang lain. Muat ulang." Divalidasi `periksaProgram`: judul; setiap `tutup > buka`; struktur lewat `periksaStruktur`; rentang `poin`; kuota 1..300; `uji` hanya saat dibuat; `berakhir` ≥ batas bagian 3 ("Tanggal berakhir harus minimal {tanggal}."). Perubahan `fase` tanpa `berakhir` baru menghitung ulang `berakhir` bila masih sama dengan bawaan lama, atau mengembalikan peringatan. Transisi: `draf→terbit` butuh `kesiapan.blokir` kosong (bimbel); `terbit→draf` hanya bila semua penghitung 0 (bimbel); `selesai` final dan butuh `konfirmasi == judul` dan (bukan `uji`) sekarang ≥ akhir fase terakhir ("Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal."); `selesai` TIDAK menghapus `keanggotaan`. Setelah `pertemuanDibuat`, struktur hanya boleh bertambah, kecuali kelas/mapel/fase yang semua pertemuannya "kosong" (bagian 4.6). Perubahan `tampilNama` mengembalikan `perluHitungUlang: true`. Menulis dengan `tx.update` eksplisit supaya penghitung tidak tertimpa. Nilai awal per jenis meniru `buatProgram` ditambah 7 mapel UTBK. Keluaran `{programId, peringatan[], perluHitungUlang?}`. Galat: "Tutup harus setelah buka.", "Program yang sudah selesai tidak bisa diubah.", "Program sedang dihapus.", "Kelas {k} tidak bisa dihapus karena sudah punya data."
+- `salin` `{sumberId, judul, mulaiFase1Baru: 'YYYY-MM-DD', salinJadwal?=true, uji?=false}`: id baru dibuat server. Menyalin jenis, deskripsi, kelas, mapel, fase, konfigurasi pendaftaran SEMUA peran (termasuk bidang peserta tingkat atas), `poin`, `tampilNama`, `panduan`; semua tanggal (`fase`, `buka/tutup` semua peran, `berakhir`, jadwal) digeser sebesar selisih hari antara `fase[0].mulai` sumber dan `mulaiFase1Baru` (jam tetap, hari ikut bergeser); status `draf`; penghitung 0; tanpa orang, materi, tautan, absen; membuat ulang slot dan pertemuan. Boleh dari program `uji`. Keluaran `{programId}`.
+- `pratinjauHapus` `{programId}`: hanya baca. Mengembalikan hitungan yang akan terhapus (pendaftar, keanggotaan, foto, materi, absen) dan daftar tryout yang merujuk program (`{ujianId, judul, jumlahSoal}`) serta jumlah butir bank soal berkaitan.
+- `buatPertemuan` `{programId}`: sinkronisasi idempoten slot dan pertemuan dari `rencanaPertemuan`; menghapus yatim yang "kosong", melaporkan yang tidak; mengisi `pertemuanDibuat`. Keluaran `{dibuat, ada, peringatan[]}`.
+- `aturJadwal` `{programId, pertemuan:[{id, mulaiMs|null, selesaiMs|null, judul?}]}` (≤ 42): tiap item di dalam rentang fase (bagian 3), `selesai > mulai`, durasi 15 menit..6 jam; `null` pada keduanya mengosongkan jadwal. Lalu `cariTumpangTindih` (kelas yang sama, atau orang yang sama termasuk fasilitator satu mapel di dua kelas). Peringatan TIDAK pernah memblokir. Keluaran `{diterapkan, peringatan:[{jenis:'kelas'|'orang', ids:[a,b], uid?}]}`. Galat: "Waktu di luar rentang {nama fase}.", "Jam selesai harus setelah jam mulai."
+- `kesiapan` `{programId}`: hanya baca, mengembalikan `{tahap, blokir[], peringatan[]}`; tiap butir `{kode, pesan, langkah}` (langkah = nama langkah editor untuk tombol "perbaiki"). Gerbang `terbit` (blokir): ≥ 1 kelas, ≥ 1 mapel, fase sah dan berurutan, `berakhir` sah, `pertemuanDibuat`. Gerbang `bukaPendaftaran` (peringatan): tiap peran punya `buka`/`tutup`, `panduan` terisi, kuota. Gerbang `mulaiKelas` (peringatan): slot tanpa tentor atau fasilitator, pertemuan fase 1 belum berjadwal atau tanpa Meet, peserta diterima tanpa kelas, pendaftar `menunggu` menumpuk.
+- `isiDataUji` `{programId, jumlah?}`: hanya program `uji`; membuat pendaftar, keanggotaan (uid `uji-{pid}-{n}`; akun Auth TIDAK dibuat), dan skor palsu. Keluaran `{dibuat}`.
+- `turunkanRekaman` `{programId, pertemuanId?}`: mengosongkan `linkRekaman` (satu pertemuan atau seluruh program). Keluaran `{diturunkan}`.
+
+### 8.4 `hapusProgram` (baru, admin)
+
+`{programId, konfirmasi, hapusUjianIds?: string[]}`: `konfirmasi` harus sama dengan judul. Layak bila `uji == true` ATAU (`dataDihapus` terisi DAN status `selesai` atau `dihapus`). Menandai `dihapus` dulu (pemulihan bila timeout; memanggil ulang melanjutkan), lalu menghapus Storage (`foto/{pid}/`, `materi/{pid}/`), `keanggotaan` ber-`programId` ini, lalu `recursiveDelete`. Tryout yang merujuk program: HANYA yang id-nya ada di `hapusUjianIds` dihapus (beserta soal, stimulus, `sesi`, `pengerjaan`, `soal/{ujianId}/`); sisanya `ujian.programId` dikosongkan. Butir `bank_soal` ber-`programId` ini: yang berstatus `draf`/`perlu_revisi` dihapus; `diajukan`/`disetujui`/`dipakaiDi` dipertahankan dengan `programId` dikosongkan. Tidak menghapus akun Auth. Keluaran `{dihapus: true, dilepas:[ujianId], anggota:[uid]}`.
+
+### 8.5 `kelolaPendaftar` (baru, admin)
+
+- `putuskan` `{programId, keputusan:[{uid, status, kelas?}]}` (≤ 300; satu transaksi per uid, ±10 serentak). Terima: set status dan kelas (harus ada di `program.kelas` atau null); dari `ditolak` mengulang pengambilan kunci dan memeriksa kuota ("Kuota penuh; naikkan kuota dulu."); membangun ulang `skor` dengan `bangunSkorUntuk(uid)` bila ada `absen`. Tolak: hapus `keanggotaan` (bila menunjuk program ini), keluarkan dari larik slot (staf) dan hitung ulang `keanggotaan.mapel` semua yang terkena, hapus `skor` peserta; `absen`, materi, rekaman tetap. `diterima → menunggu` untuk staf juga mengeluarkan dari slot (invarian 13). Penghitung kuota: ke `ditolak` −1, kembali dari `ditolak` +1. Mengubah kelas juga mengubah `skor.kelas`. Idempoten (keadaan mutlak). Keluaran `{hasil:[{uid, ok, galat?, peringatan?}]}`. Galat: "Pendaftar tidak ditemukan.", "Orang ini sudah terdaftar di program lain.", "Kelas tidak dikenal."
+- `bagiKelas` `{programId}`: membaca semua pendaftar program dan menyaring di memori (tanpa indeks komposit): peserta diterima tanpa kelas dibagi seimbang menurut urutan pendaftaran. Keluaran `{dibagi}`.
+- `hapus` `{programId, uid}`: menjalankan kaskade per-uid (registri 8.10) untuk orang itu. Idempoten.
+- `aturSlot` `{programId, slot:[{slotId, tentor:[uid], fasilitator:[uid]}]}` (1..28, semua-atau-tidak; uid tidak boleh duplikat di satu slot): setiap uid harus punya `pendaftar` dengan peran cocok dan status `diterima`. Satu transaksi: menulis slot (larik dan `*Uid`) dan menghitung ulang `keanggotaan.mapel`. Peringatan lunak: tentor memegang lebih dari satu slot, slot tanpa tentor. Keluaran `{diperbarui, peringatan[]}`.
+
+### 8.6 Presensi
+
+`kelolaPresensi`, pemanggil fasilitator slot atau admin kecuali dinyatakan lain; program aktif; pertemuan terjadwal. Aksi yang memodifikasi absen (`manual`, `bonus`, `hapusHadir`) membaca `keanggotaan/{uid}` target DI DALAM transaksi dan memeriksa ulang `status`, `peran`, `kelas`.
+
+- `buka` `{programId, pertemuanId, rotasi?}`: jendela fasilitator [`mulai−60 mnt`, `selesai+180 mnt`], admin bebas. Satu transaksi yang membaca `pertemuan` dan `rahasia/kunci`: bila sudah terbuka dan belum kedaluwarsa dan bukan `rotasi`, mengembalikan keadaan sekarang tanpa memutar rahasia (aman klik ganda); selain itu membuat rahasia `crypto.randomBytes(32)` baru, `bukaKe += 1`, snapshot `periodeDetik = poin.kodeDetik`, `absenDibuka=true`, `absenSampai = sekarang + poin.absenMenit`. Keluaran `{absenDibuka, absenSampaiMs, bukaKe}`. Galat: "Hanya fasilitator kelas ini yang bisa membuka absensi.", "Jadwal pertemuan belum diatur admin.", "Absensi baru bisa dibuka 60 menit sebelum kelas."
+- `tutup` `{programId, pertemuanId}`: `absenDibuka=false`, `absenSampai=sekarang`. Keluaran `{ditutup: true}`.
+- `bonus` `{programId, pertemuanId, daftar:[{uid, bonus}]}` (≤ 100, potongan 20 per transaksi; jendela manual): `bonus` bilangan bulat 0..`bonusMaks`, nilai MUTLAK; peserta harus sudah punya `absen` pertemuan itu; selisih dihitung dari `poinBonus` sekarang sehingga idempoten; memperbarui `absen` dan `skor`. Tanpa catatan teks. Galat: "Bonus harus bilangan bulat 0 sampai {maks}.", "Peserta ini belum absen di pertemuan ini."
+- `manual` `{programId, pertemuanId, uid}`: mencatat hadir untuk peserta program (diterima dan berkelas; jendela manual: tidak sebelum `mulai`); sama dengan `absen` tetapi `manual: true`, `manualOlehUid`, `manualPada`; idempoten. Keluaran `{status, poin}`.
+- `hapusHadir` `{programId, pertemuanId, uid}` (jendela manual): menghapus `absen` dan mengembalikan poin dasar dan bonus ke `skor`. Idempoten.
+- `cariPeserta` `{programId, kueri}` (≥ 2 karakter): sumber `keanggotaan where programId == pid` disaring server ke peserta diterima berkelas; pencocokan awalan pada NAMA TAMPIL (bukan nama lengkap); mengembalikan ≤ 20 `{uid, nama (tampil), kelas}`.
+- `koreksi` (admin) `{programId, uid, delta, alasan, idKoreksi}`: `delta` bilangan bulat tak nol ±1000, `alasan` 3..200 karakter, hasil ≥ 0 saat koreksi; `tx.create` `koreksi/{idKoreksi}` lalu ubah `skor`; kunci sama = `{sudah:true}`.
+- `resetCoba` (admin) `{programId, pertemuanId, uid?}`: menghapus kunci percobaan.
+
+`hitungUlangSkor` (admin) `{programId, setelahUid?}`: berhalaman 40 uid per panggilan; per peserta diterima, satu transaksi memanggil `bangunSkorUntuk(uid)` (baca `absen where uid`, koreksi, abstrak diterima, `keanggotaan`; tulis total dan nama tampil); menghapus `skor` yang uid-nya bukan peserta diterima. Keluaran `{diperiksa, diperbaiki, lanjut: uid|null}`; UI mengulang sampai `lanjut` null.
+
+`kodeAbsen` `{programId, pertemuanId}` (fasilitator slot atau admin; absen harus terbuka): mengembalikan `{sekarangMs, periodeDetik, bukaKe, absenSampaiMs, daftar:[{mulaiMs, berlakuSampaiMs, token, kode}]}` untuk jendela sekarang dan 5 berikutnya, memakai `periodeDetik` snapshot. Tanpa penulisan. Layar QR membandingkan `bukaKe` dengan `pertemuan.bukaKe` dan memuat ulang bila beda; berhenti menampilkan QR bila `absenSampaiMs` lewat.
+
+`absen` `{programId, pertemuanId, token? | kode?}` (peserta; admin hanya di program `uji`): urutan pemeriksaan (1) login terverifikasi, (2) id dan bentuk kode (bagian 3), (3) program aktif, (4) pemanggil: admin hanya bila `program.uji` (kelasAsal = kelas pertemuan, tidak lintas, tetap mendapat poin), selain itu `keanggotaan.programId == pid`, `peran == 'peserta'`, `status == 'diterima'`, `kelas != null`; semua DIPERIKSA SEBELUM kode sehingga orang luar tidak mendapat petunjuk, (5) absen terbuka dan sekarang < `absenSampai`. Lalu SATU transaksi: baca `pertemuan` (periksa ulang buka dan `bukaKe`), `rahasia/kunci`, `coba/{uid}`, `keanggotaan/{uid}` (periksa ulang status/peran/kelas; `kelas` untuk `kelasAsal` dan `skor.kelas` diambil dari bacaan ini), `absen/{pertemuanId}_{uid}`, `skor/{uid}`. Bila `coba` terkunci atau `totalTebakan >= 15` → ditolak (`terlaluBanyak`). Periksa kode (jendela sekarang dan sebelumnya, `timingSafeEqual`, murni di dalam transaksi). Token salah → tolak `kodeTidakValid` tanpa menghitung. Kode 6 digit salah → TULIS `coba` (`gagalBeruntun`+1, `totalTebakan`+1, kunci bila 5, `jumlahKunci`) lalu transaksi selesai dan galat dilempar SETELAH commit. Benar: bila `absen` sudah ada kembalikan `sudahAbsen` tanpa tulis; selain itu `tx.create(absen)` (`poinDasar = hadir + (lintas ? lintasKelas : 0)`, `lintas = kelasPeserta != kelasPertemuan`), perbarui `skor` (buat bila belum ada, `nama` tampil), reset `coba`. Keluaran `{status:'berhasil'|'sudahAbsen', poin, lintas, totalPoin, peringkat, waktuMs, sekarangMs}`; `peringkat` dihitung server dengan `count()` Admin SDK atas `skor` dengan `poin` lebih besar. Galat memakai `details.alasan`: `programTidakAktif`, `bukanAnggota`, `bukanPeserta`, `belumDapatKelas`, `absenTutup`, `terlaluBanyak`, `kodeTidakValid`. Pesan: "Hanya peserta program ini yang bisa absen.", "Kelasmu belum ditentukan panitia.", "Absensi belum dibuka atau sudah ditutup.", "Kode tidak valid atau sudah kedaluwarsa.", "Terlalu banyak percobaan. Coba lagi dalam {n} menit." Tidak ada penulisan ke dokumen bersama (hanya `absen`, `skor`, `coba` milik pengguna itu).
+
+### 8.7 `kelolaAbstrak`
+
+- `kirim` (peserta) `{programId, pertemuanId, teks, tautan?}`: pertemuan kelas sendiri, sudah selesai, `linkRekaman` terisi, belum ada `absen`, dalam `poin.abstrakHari` hari sejak `selesai`; `teks` 100..1500; `tautan` lolos `tautanHttps`; satu dokumen per (pertemuan, uid), boleh diubah selama belum `diterima`. Keluaran `{status}`.
+- `tinjau` (fasilitator slot atau admin) `{programId, pertemuanId, uid, status, catatan?}`: membaca `keanggotaan` target di dalam transaksi; `diterima` memberi `poin.abstrak` lewat transaksi `skor` (`skor.abstrak`); mengubah dari `diterima` ke `ditolak` mengembalikan poin. Keluaran `{poin}`.
+
+### 8.8 `kelolaBankSoal` (admin)
+
+`salinKeTryout` `{ujianId, subtesId, soalIds[≤100]}`: semua butir harus `disetujui`; validasi bentuk dan kunci mengikuti semantik `penilaian.ts`; satu transaksi membuat `ujian/{ujianId}/soal/b-{bankId}` dengan `tx.create` (butir yang sudah ada dilewati; keadaan "sudah disalin" ditentukan dari dokumen target, bukan dari `dipakaiDi`), stimulus dari `stimulus` (digabung per `kelompok`), menambah `dipakaiDi` (petunjuk tampilan), dan menaikkan `ujian.jumlahSoal.{subtesId}` dengan `FieldValue.increment(n)` (jalur bertitik). Gambar `bank/{uid}/` pada teks soal disalin server (Admin SDK) ke `soal/{ujianId}/` dan URL ditulis ulang; butir yang gambarnya gagal disalin dilewati dengan pesan "Gambar harus diunggah ulang di editor tryout." Keluaran `{disalin, dilewati:[{id, alasan}]}`.
+
+### 8.9 Fungsi kecil dan terjadwal
+
+- `ambilFoto` `{programId, uid?}` (pemilik untuk dirinya, admin untuk siapa pun): membaca `foto/{pid}/{uid}/formal` dengan Admin SDK dan mengembalikan `{tipe, base64}` (≤ 2 MB). Tidak ada URL bertoken. Galat: "Foto tidak ditemukan.", "Hanya admin atau pemilik yang boleh melihat foto."
+- `waktuServer` `{}` → `{sekarangMs}`. Tidak butuh verifikasi email. Klien menghitung selisih jam dan semua logika UI waktu memakai `DateTime.now() + selisih`.
+- `retensi` (`onSchedule` harian 03:00 WIB, region `asia-southeast2`): untuk setiap program bimbel bukan `uji` dengan `berakhir` terisi: (a) sekarang ≥ `berakhir` + 12 bulan dan `rekamanDiturunkan` kosong → kosongkan semua `linkRekaman`, set `rekamanDiturunkan`; (b) sekarang ≥ `berakhir` + 24 bulan dan `dataDihapus` kosong → hapus data peserta menurut registri 8.10 (pendaftar, catatanInternal, foto prefix program, keanggotaan, absen, skor, abstrak, koreksi, coba) dan set `dataDihapus`. Idempoten, jam disuntik di modul murni. Seminar tetap manual lewat `hapusPendaftarProgram`.
+
+### 8.10 Registri penghapusan (satu sumber)
+
+`KOLEKSI_DATA_PER_UID` di `skema.ts` memuat tiap tempat yang menyimpan data pribadi, dengan cara menjangkaunya: `pendaftar` (per program), `catatanInternal` (per program, dokumen berid uid), `keanggotaan`, `skor`, `absen` (`where uid`), `abstrak` (`where uid`), `koreksi` (`where uid`), `coba` (per pertemuan program, dokumen berid uid), `slot` (hapus uid dari larik), `materi.penulisUid` (diisi null; isi materi tetap), `pertemuan/meet.diperbaruiOleh` dan `koreksi.olehUid` (diisi null), `bank_soal` (draf/revisi dihapus; `diajukan`/`disetujui` dianonimkan: `penulisUid: null`, `penulisNama: ''`, `catatanAdmin` dikosongkan), foto (`foto/{pid}/{uid}/formal`), profil (`pengguna` salinan data pendaftaran). Registri yang sama dipakai oleh `kelolaPendaftar.hapus`, `keluarProgram`, `hapusPendaftarProgram`, `hapusAkunSaya`, `hapusProgram`, dan `retensi`. Tes generik `redteam: tidak ada jejak setelah hapus` mengisi data yang menyentuh SETIAP entri registri lalu menjalankan penghapusan dan memindai seluruh emulator mencari uid itu.
+
+### 8.11 Perubahan fungsi lama
+
+- `hapusPendaftarProgram` (admin): bimbel hanya bila program berakhir (bagian 1) dan `berakhir` terisi (galat jelas, bukan crash); menghapus PII pendaftar saja: `pendaftar`, `catatanInternal`, foto, `keanggotaan` (bila menunjuk program ini), salinan profil hanya untuk yang tidak terdaftar di program lain; toleran `pengguna` hilang; mengatur ulang tiga penghitung. `absen`, `skor`, `abstrak`, `koreksi` tetap sampai `retensi` atau penghapusan program. Seminar: semantik lama (setelah `tutup`).
+- `hapusAkunSaya`: urut: keluarkan dari slot (satu transaksi per program), hapus `pendaftar` dengan penghitung (lewati program yang sudah hilang), seluruh registri 8.10, lalu `sesi`, `pengguna`, akun Auth; setelah `deleteUser` memanggil `revokeRefreshTokens` bila perlu dan menyapu `foto/*` sekali lagi. Timeout 300 detik, aman diulang.
+- `ujian.ts` (`mulaiSubtes` ~baris 207): pendaftar harus `diterima` dan `(peran ?? 'peserta') == 'peserta'`. Tetap membaca `pendaftar`, bukan `keanggotaan`.
+- `wajibTerverifikasi` ditambahkan ke `batalDaftarProgram`, `kumpulkanSubtes`, `pembahasan`; `idValid`/`teksWajib` memakai `idDokumen`; `hitungSkor` menunggu semua janji BulkWriter.
+
+## 9. Protokol kode QR
+
+- Rahasia: 32 byte acak (hex) per pembukaan di `rahasia/kunci`, dengan `bukaKe` dan `periodeDetik`.
+- Periode `P = periodeDetik` (snapshot saat `buka`, bawaan 60). Jendela `w = floor(nowMs / (P·1000))`.
+- Token QR = `base64url(HMAC-SHA256(rahasia, "qr|pertemuanId|bukaKe|w")[0..12])` (16 karakter). Kode manual = `uint32BE(HMAC(rahasia, "kode|pertemuanId|bukaKe|w")[0..4]) mod 1.000.000`, diisi nol di kiri menjadi 6 digit.
+- Server menerima `w` dan `w−1`: kode berlaku antara P dan 2P detik setelah terbit. Hanya jam server dipakai.
+- URL QR: `{origin}/absen?p={programId}&s={pertemuanId}&k={token}`; tanpa `k` halaman meminta kode 6 digit.
+- Batas percobaan: bagian 3 dan 8.6. Peluang menebak: dua kode sah dari sejuta, 15 tebakan per pembukaan ≈ 3×10⁻⁵ per peserta per pertemuan; penghitung dicadangkan atomik dalam transaksi `absen` sehingga tebakan paralel tidak melewati batas.
+- Yang bisa dilakukan penyerang: meneruskan tangkapan layar atau membacakan kode secara langsung selama jendela masih sah (peserta yang hadir selalu bisa; diterima). Yang tidak bisa: meneruskan tangkapan layar setelah lebih dari 2P detik, memakai ulang token untuk pertemuan atau pembukaan lain, memalsukan token tanpa rahasia, menebak dalam praktik, absen dari luar program atau sebagai tentor/fasilitator.
+
+## 10. Alur penting
+
+- Pendaftaran: (1) pengguna melengkapi profil; (2) mengisi formulir dan menyetujui kebijakan terbaru (foto diperkecil di browser); (3) memanggil `daftarProgram` (foto ikut dalam panggilan); (4) admin meninjau (`putuskan`) dan, untuk staf, menempatkan (`aturSlot`); (5) dashboard membaca `keanggotaan`.
+- Hari kelas: fasilitator `buka` → layar QR memanggil `kodeAbsen` dan memutar kode lokal → peserta `absen` → fasilitator memberi `bonus`, menambah/menghapus hadir → `tutup`.
+- Penutupan: admin `simpan` status `selesai` (dengan konfirmasi) → program berakhir, keanggotaan tetap; rekaman diturunkan dan data pendaftar dihapus otomatis oleh `retensi`.
+
+## 11. Indeks dan query
+
+- Override collection-group (hanya Admin SDK; HARUS memuat dua entri per kolom: `{ASCENDING, COLLECTION}` dan `{ASCENDING, COLLECTION_GROUP}`, persis pola `pendaftar.uid` yang ada, supaya indeks koleksi untuk query klien tidak terhapus): `pendaftar.uid` (ada), `absen.uid`, `skor.uid`, `abstrak.uid`, `koreksi.uid`, `materi.penulisUid`.
+- Komposit: `skor(kelas ASC, poin DESC)`; `bank_soal(penulisUid, diperbarui DESC)`, `(status, diperbarui DESC)`, `(mapel, status, diperbarui DESC)`.
+- Registri query klien `KUERI_KLIEN` di `skema.ts` dan `kontrak.dart` (koleksi, filter, urutan, limit, indeks yang dibutuhkan); tes paritas memeriksa tiap entri terhadap `firestore.indexes.json` dan memindai kode Dart agar semua `.where(`/`.orderBy(` baru hanya lewat registri. Tidak ada `orderBy` bersama `where` selain yang bertanda komposit; urut di klien. Query Admin SDK di fungsi membaca koleksi program (≤ 300) lalu menyaring/mengurutkan di memori.
+- Klien: `pertemuan` (list ≤ 42), `slot` (≤ 14), `meet` (≤ 42, anggota, limit ≤ 100), `materi where pertemuanId == X` (limit ≤ 100), `absen where uid == saya` (limit 100), `absen where pertemuanId == X` limit 300 (layar fasilitator: langsung), peringkat: SEKALI `skor orderBy poin desc limit 300` (Semua) dan `where kelas == X orderBy poin desc limit 300` (per kelas); peringkat sendiri, baris "kamu", dan klasemen kelas (jumlah, total poin) dihitung di klien; di atas 300 tampil "300+". Kuota peserta bimbel ≤ 300 menjamin semua daftar tidak terpotong. Emulator tidak menegakkan indeks, jadi setiap query baru dicatat di sini dan diperiksa manual.
+
+## 12. Inventaris data dan retensi (sumber untuk kebijakan privasi)
+
+| Data | Pemroses | Siapa melihat | Retensi | Dihapus saat akun dihapus |
+|---|---|---|---|---|
+| Foto formal | Firebase Storage (server) | pemilik, admin | 2 tahun setelah program berakhir | ya |
+| Alamat, nomor HP, tanggal lahir, wali, surat motivasi, data staf | Firestore | pemilik, admin | 2 tahun setelah program berakhir | ya |
+| Catatan internal seleksi | Firestore | admin | 2 tahun setelah program berakhir | ya |
+| Nama tampil, kelas, poin (leaderboard) | Firestore | semua akun portal sah | selama program; dihapus 2 tahun setelah berakhir | ya |
+| Waktu hadir, hadir manual, bonus | Firestore | semua akun portal sah (tanpa nama; nama dari skor) | selama program; dihapus 2 tahun setelah berakhir | ya |
+| Koreksi poin (alasan) | Firestore | pemilik, admin | 2 tahun setelah program berakhir | ya |
+| Nama tim pengajar (tentor, fasilitator) | Firestore (`slot`) | semua akun portal sah | selama program | ya |
+| Rekaman (tautan; berisi wajah dan suara) | Google Drive / YouTube | semua akun portal sah | diturunkan 12 bulan setelah program berakhir | tidak (berkas di sumber; admin menghapus di sana) |
+| Tautan Meet | Firestore | admin dan anggota program | selama program | tidak berlaku |
+| Materi, catatan tentor | Firestore, Storage | semua akun portal sah | selama program | `penulisUid` dikosongkan; isi tetap |
+| Abstrak | Firestore | pemilik, admin, staf slot | 2 tahun setelah program berakhir | ya |
+| Soal bank | Firestore | penulis, admin | sampai dihapus | draf dihapus; sisanya dianonimkan |
+
+Konstanta retensi dan kata kunci inventaris ada di `skema.ts` (`INVENTARIS_DATA`, `RETENSI`). Tes `privasi-konsisten` memastikan setiap entri `KOLEKSI_DATA_PER_UID` dan setiap jalur Storage punya satu baris inventaris, dan setiap baris punya kalimat yang cocok di `privasi.astro` serta konstanta persetujuan di Dart.
+
+## 13. Pemetaan serangan ke tes
+
+Setiap butir punya tes bernama (awalan `redteam:` di `functions/test/alur-bimbel-redteam-*.test.mjs` atau `rules-*`): relay/replay QR; tebak kode 6 digit (satu akun, banyak akun, 40 tebakan paralel dari satu akun → paling banyak 15 dievaluasi dan `totalTebakan` tepat 15); kebocoran lintas program; akun sandi belum verifikasi membaca konten program; tentor membaca kunci tryout atau memanggil `pembahasan/hitungSkor/aturPengerjaan/mulaiSubtes`; bypass rules foto/alamat/telepon; eskalasi lewat `keanggotaan` atau kunci baru di `pengguna`; balapan satu-program; kuota terlampaui; bonus negatif/besar/NaN/string; URL berbahaya (`javascript:`, `data:`, `http:`, `meet.google.com.evil.com`, `https://meet.google.com@evil.com`, `evilzoom.us`, `x.zoom.us.evil.com`, punycode, karakter kontrol, huruf besar pada host, port, titik di akhir host, `%2e`, panjang 500/501); Meet di `linkRekaman`/`catatan`; Markdown/XSS dan gambar pelacak di catatan; path traversal Storage; pemalsuan tipe berkas (SVG, HTML); menghapus materi orang lain; staf yang dikembalikan ke `menunggu` kehilangan akses tulis; fungsi lama dipakai pada program baru; dokumen server-only terbaca siapa pun; jam klien tidak berpengaruh (payload `sekarang` diabaikan; `diperbarui` bukan `request.time` ditolak); klien menulis absen/skor; tidak ada jejak setelah hapus.
+
+Vektor tautan (`fixtures/bimbel/vektor-tautan.json`, ≥ 60 butir `{url, jenis: meet|rekaman|materi, valid}`) dijalankan TIGA kali: unit TS, tes rules (tulis `meet.tautan` dan `pertemuan.linkRekaman` lewat klien non-admin), dan `flutter test`. Vektor validasi lain (`fixtures/bimbel/vektor-validasi.json`): hitung karakter (surat, abstrak), batas tanggal WIB, normalisasi nomor HP, nama tampil.
+
+## 14. Peta berkas dan kepemilikan
+
+Kode baru masuk lewat berkas baru; berkas bersama hanya disentuh oleh pemilik yang ditunjuk per milestone.
+
+Backend (`functions/`): `src/bimbel/{skema,peran,struktur,jadwal,kesiapan,kodeabsen,batasCoba,poin,tautan,foto,kaskade}.ts`; callable `src/bimbel/{program,pendaftar,presensi,abstrak,banksoal,foto,keluar,waktu,retensi}.ts` dengan pengendali per aksi di `src/bimbel/<callable>/<aksi>.ts`; barrel `src/bimbel/index.ts` (satu baris `export *` di `src/index.ts`); bersama `src/akses.ts`; perubahan lama di `src/{program,ujian,akun,pendaftaran}.ts`. Skrip: `scripts/buat-kontrak-dart.mjs` (`npm run kontrak:dart`, `--cek`), `scripts/uji-mutasi-aturan.mjs`. Tes: `test/unit/*.test.mjs` (murni), `test/rules-*.test.mjs`, `test/alur-bimbel-*.test.mjs`, `test/fixtures/bimbel/*.json`, `test/bantu-bimbel.mjs` (pembantu: `buatPeserta(n)` dengan Auth nyata terverifikasi, `semai(programUji)`, klien per peran, unggah foto uji).
+
+Portal (`apps/portal/lib/`): `data/bimbel/*`, `layanan/bimbel/*`, `util/bimbel/*`, `halaman/bimbel/{admin,daftar,peserta,tentor,fasilitator,bersama,banksoal}/*`, `widget/bimbel/*`, `rute_bimbel/*`; tes `test/bimbel/*`. Nama tipe Dart yang mengikat: `PeranProgram` (bukan `Peran`), `StatusProgram {draf, terbit, selesai, dihapus}`, `Mapel`, `Fase`, `Slot`, `Pertemuan`, `Keanggotaan`, `Absen`, `Skor`, `SoalBank`, `DataPendaftar` (sealed: `DataPeserta`, `DataStaf`), `KodeAbsen`, `HasilAbsen`, `AlasanAbsen`. Berkas bersama: `rute.dart`, `data/model.dart`, `data/providers.dart`, `layanan/repo.dart`, `layanan/fungsi.dart`, `widget/bilah_atas.dart`, `halaman/admin/admin_shell.dart`, `main.dart`, `pubspec.yaml`.
+
+Berkas lama yang diganti, dihapus, atau dimigrasi (dengan milestone pemilik):
+
+| Berkas | Nasib | Milestone |
+|---|---|---|
+| `functions/test/rules-program.test.mjs` | dimigrasi ke perilaku baru (tulis klien/admin langsung ditolak; `catatanAdmin` boleh), tidak dihapus | M1 (bersama rules) |
+| `functions/test/alur-program.test.mjs`, `alur-akun.test.mjs` | disesuaikan (foto, persetujuan, peran) | M3 |
+| `layanan/repo.dart`: `perbaruiProgram`, `hapusProgram`, `aturPendaftar`, `aturBanyakPendaftar`, `buatProgram`, `simpanJadwal`, `hapusJadwal`, `pantauJadwal`, `pantauPendaftaranSaya` | diganti callable | M2/M3 |
+| `halaman/admin/editor_program.dart`, `tab_pendaftar.dart`, `tab_jadwal.dart`, `daftar_program.dart` | diganti editor langkah | M2/M3 |
+| `halaman/program/detail_program.dart`, `widget/form_pendaftaran.dart`, `halaman/program/jadwal.dart`, `Jadwal`, `jadwalProvider`, `jadwalSayaProvider`, `pendaftaranSayaProvider` | diganti/dipensiunkan | M3/M4 |
+| `halaman/siswa/beranda.dart` | diganti nama `daftar_tryout.dart`, bagian program dihapus | M3 |
+| rules `program/{pid}/jadwal` | dihapus | M1 |
+
+Perilaku seminar yang berubah: seminar boleh `draf` walau berpendaftar (perilaku lama dipertahankan; penghitung nol hanya untuk bimbel); program seminar berpendaftar dihapus lewat `hapusPendaftarProgram` (setelah `tutup`) lalu `hapusProgram` (setelah `selesai`); `program` tidak bisa ditulis klien lagi sehingga UI seminar memakai `kelolaProgram`.
+
+## 15. Rencana jaminan mutu
+
+Perilaku wajib yang diuji (ringkas; daftar lengkap ada di rencana induk dan bagian 13): matriks rules per aktor; uji mutasi rules (15-20 pelonggaran harus terbunuh); alur emulator (siklus penuh, absen paralel 30-50, kunci percobaan atomik, konkurensi satu-program, kuota, hapus bersih); tes balapan menegaskan KEADAAN AKHIR dan himpunan galat sah (`berhasil`, `sudahAbsen`, `aborted`; `ALREADY_EXISTS` di dalam transaksi `absen` dipetakan ke `sudahAbsen`), bukan siapa yang menang; widget test per layar pada empat ukuran dan dua skala teks.
+
+## 16. Log amandemen
+
+Amandemen dari tinjauan independen M1 (`wue7067hy`): 34 temuan bertahan dari 36 yang diperiksa skeptis; temuan menengah di luar batas pemeriksaan dilipat bila konsisten.
+
+| Nomor | Perubahan | Alasan |
+|---|---|---|
+| A-01 | `portalSah()` (email terverifikasi) untuk semua baca konten program dan Storage `materi`; kolom "Sandi belum verifikasi" di matriks; `salin` tidak menerima id dari klien | rules lebih longgar daripada fungsi; id bisa ditebak |
+| A-02 | Penghitung percobaan kode atomik di dalam transaksi `absen` (`coba` memuat `bukaKe`, `gagalBeruntun`, `totalTebakan`, `jumlahKunci`); hanya kode 6 digit yang dihitung; bentuk masukan divalidasi; reset implisit lewat `bukaKe` | tebakan paralel melewati batas 15 |
+| A-03 | `keanggotaan` tidak dihapus saat program selesai; rute arsip; program `selesai` terbaca | dashboard selesai, perpustakaan, peringkat akhir butuh sumber |
+| A-04 | Peringkat: baca sekali `limit 300` dan hitung di klien; tanpa `count()/sum()` klien; kuota bimbel 1..300 | agregasi tanpa limit ditolak rules; kuota 0 memotong diam-diam |
+| A-05 | Persetujuan orang tua (rekaman, foto) untuk peserta < 18 dihitung server; kontrak belajar | persetujuan anak |
+| A-06 | Registri tunggal `KOLEKSI_DATA_PER_UID` dan kaskade lengkap (`catatanInternal`, `koreksi`, `coba`, penulis materi, bank soal); override `koreksi.uid`, `materi.penulisUid` | kaskade melewatkan data |
+| A-07 | Foto hanya lewat server: `daftarProgram` menerima base64 dan menulis `foto/{pid}/{uid}/formal`; Storage menolak semua akses klien; `ambilFoto` mengembalikan byte; tanpa URL bertoken | foto yatim, TOCTOU, token permanen, hapus per prefix program |
+| A-08 | Fungsi terjadwal `retensi` (rekaman 12 bulan, data peserta 24 bulan); `hapusPendaftarProgram` hanya PII pendaftar | janji retensi tanpa penegak |
+| A-09 | `hapusProgram` terpisah dengan `pratinjauHapus` dan `hapusUjianIds` eksplisit; bank soal disetujui dilepas bukan dihapus | hapus program uji menghapus tryout nyata |
+| A-10 | `selesai` butuh konfirmasi judul dan, bukan `uji`, sudah lewat fase terakhir | satu salah klik mematikan program |
+| A-11 | `berakhir` ≥ akhir fase terakhir + max(7, abstrakHari) hari; bawaan dihitung; `salin` menggeser | program berhenti diam-diam |
+| A-12 | `kesiapan` (blokir/peringatan) dan modul `kesiapan.ts` | kontrak kesiapan tidak ada |
+| A-13 | Konfigurasi runtime per fungsi (concurrency, maxInstances, `MIN_ABSEN`); `hapusProgram` dan `hitungUlangSkor` fungsi sendiri; `hitungUlangSkor` berhalaman | lonjakan scan, timeout per aksi |
+| A-14 | Vektor tautan bersama dijalankan tiga kali; host Meet dan rekaman dipisah; catatan/materi menolak tautan rapat | tiga implementasi validator; Meet bocor lewat rekaman/catatan |
+| A-15 | Staf `diterima → menunggu` keluar dari slot; invarian 13 | hak tulis tersisa |
+| A-16 | Daftar berkas dan tes lama yang diganti (bagian 14) | rules baru mematahkan tes dan UI lama |
+| A-17 | `abstrak.tautan` divalidasi; `contentType` materi diizinkan eksplisit (tanpa HTML/SVG/JS); `bank`/`soal` jpeg/png/webp | phishing dan berkas aktif di domain kita |
+| A-18 | `catatanBonus` dihapus; nama hanya di `skor` dan `slot`; `absen`/`abstrak` tanpa nama; `tampilNama` berubah memaksa `hitungUlangSkor` | data publik di luar inventaris, nama basi |
+| A-19 | `jumlahHadir/jumlahLintas` dihapus dari `pertemuan`; jumlah dari dokumen `absen` | angka basi/null |
+| A-20 | Jendela `manual`/`hapusHadir`/`bonus` dan jejak pelaku (`manualOlehUid`, `manualPada`) | hadir manual tanpa batas |
+| A-21 | `absen`, `manual`, `bonus`, `hapusHadir`, `tinjau` membaca `keanggotaan` di dalam transaksi; `bangunSkorUntuk` bersama | balapan dengan putuskan |
+| A-22 | Id materi `{pertemuanId}_{n}` (≤ 20), `meet` hanya untuk pertemuan yang ada; batas panjang kolom | spam dokumen/berkas |
+| A-23 | Daftar masukan bebas duplikat | selisih dihitung dari keadaan basi |
+| A-24 | Persetujuan: server membandingkan `data.setuju.versi == VERSI_KEBIJAKAN` dan menulis `setuju.pada`; bukan `pengguna.versiPersetujuan` | bidang profil bisa ditulis klien |
+| A-25 | `salinKeTryout`: id target deterministik, `jumlahSoal.{subtes}` dengan increment, gambar bank disalin server | idempotensi dan URL gambar |
+| A-26 | Kuota menghitung `menunggu`+`diterima`; `putuskan` menyesuaikan penghitung | seleksi staf bisa macet |
+| A-27 | `pendaftaran.{peran}.pertanyaan` (≤ 5) dan validasi jawaban | form reuse tahunan |
+| A-28 | `aturJadwal`: batas fase didefinisikan, peringatan tidak memblokir, jadwal bisa dikosongkan | ambigu |
+| A-29 | `simpan`: bentuk masukan, token konkurensi `diperbaruiMs` | editor 10 langkah |
+| A-30 | `skor.poin` tanpa klem; `koreksi` menolak hasil < 0 saat koreksi | invarian tidak terjaga |
+| A-31 | `hapusProgram` layak bila `uji` atau (`dataDihapus` dan `selesai`/`dihapus`); `dihapus` bisa dilanjutkan | percobaan ulang gagal |
+| A-32 | Definisi mekanis pertemuan "kosong" | struktur setelah buat ambigu |
+| A-33 | `salin` memakai `mulaiFase1Baru`, menyalin konfigurasi semua peran dan `berakhir` | pergeseran 364 hari salah dari program uji |
+| A-34 | `keluarProgram` dan `ambilFoto` | jalan keluar mandiri, foto aman |
+| A-35 | `kodeAbsen` mengembalikan `bukaKe`/`absenSampaiMs`; periode di-snapshot | QR basi, `kodeDetik` berubah saat buka |
+| A-36 | Inventaris diperluas (pemroses, dihapus saat akun dihapus); tes memetakan registri ke baris inventaris | inventaris bolong |
+| A-37 | `waktuServer` dan aturan jam klien; rules memakai `request.time` | UI peserta bergantung jam perangkat |
+| A-38 | Registri indeks `KUERI_KLIEN`, override memuat dua lingkup, query server tanpa komposit | emulator buta indeks |
+| A-39 | Tes balapan menegaskan keadaan akhir; uid uji `uji-{pid}-{n}`; `kontrak.dart` dihasilkan dari `skema.ts` | tes bergantung perilaku emulator, bentrok uid |
+| A-40 | Perilaku seminar dan `jadwal` lama dicatat; `jadwal` lama dipensiunkan | perubahan tidak tercatat |
