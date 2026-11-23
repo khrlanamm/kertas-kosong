@@ -127,7 +127,7 @@ Pendaftaran pindah dari Google Form ke portal. Keputusan pengurus:
 - Pembagian kelas (biasanya A dan B) dilakukan admin di portal, jadwal diatur admin, dan siswa melihatnya di portal.
 - Sesuai UU Pelindungan Data Pribadi, portal tidak meminta unggahan berkas identitas. Data pendaftar hanya bisa dibaca admin dan pemiliknya.
 
-Masa simpan menurut kebijakan privasi: data pendaftar dan data peserta (termasuk foto formal, surat motivasi, absen, poin, dan abstrak) 2 tahun setelah program berakhir, dan tautan rekaman di portal 12 bulan setelah program berakhir. Pemilik data bisa menghapus datanya kapan saja lewat **Data saya**, dan admin menghapus data satu orang lewat **Hapus pendaftar** di langkah **Pendaftar**. Penegakan otomatis oleh fungsi terjadwal `retensi` belum aktif (fungsi itu masih kerangka); lihat [rilis-bimbel.md](rilis-bimbel.md).
+Masa simpan menurut kebijakan privasi: data pendaftar dan data peserta (termasuk foto formal, surat motivasi, absen, poin, dan abstrak) 2 tahun setelah program berakhir, dan tautan rekaman di portal 12 bulan setelah program berakhir. Pemilik data bisa menghapus datanya kapan saja lewat **Data saya**, dan admin menghapus data satu orang lewat **Hapus pendaftar** di langkah **Pendaftar**. Penegakan otomatis dikerjakan fungsi terjadwal `retensi` (harian 03:00 WIB); lihat [rilis-bimbel.md](rilis-bimbel.md).
 
 Data Firestore portal lama (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) masih tersimpan, tetapi terkunci oleh rules dan tidak dipakai portal baru.
 

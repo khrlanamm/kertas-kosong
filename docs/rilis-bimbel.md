@@ -20,7 +20,7 @@ Butir 1 sampai 9 bukan soal kode: jawabannya menentukan teks dan kebijakan yang 
 
 Status kode yang memengaruhi rilis (hasil pemeriksaan dokumen ini terhadap kode, perlu keputusan atau pekerjaan sebelum janji kebijakan bisa ditepati):
 
-- Fungsi terjadwal `retensi` (harian 03:00 WIB) sudah terpasang tetapi isinya masih kerangka: ia hanya mencatat "belum diimplementasikan" dan tidak menurunkan rekaman maupun menghapus data. Janji kebijakan (rekaman diturunkan 12 bulan, data peserta dihapus 24 bulan setelah program berakhir) belum ditegakkan kode. Pilihannya: selesaikan fungsi itu sebelum rilis, atau rilis dengan prosedur manual dan pengingat jadwal, atau sesuaikan teks kebijakan.
+- Fungsi terjadwal `retensi` (harian 03:00 WIB) menegakkan masa simpan: 12 bulan setelah program berakhir ia menurunkan tautan rekaman, dan 24 bulan setelah program berakhir ia menghapus data peserta (slot, materi, dan bank soal tetap). Batas bulan dihitung dari `berakhir` dalam kalender UTC, jadi selisihnya dengan jam WIB paling banyak 7 jam di batas hari. Pemilik perlu memastikan angka 12 dan 24 bulan sesuai teks kebijakan, dan bahwa deploy pertama fungsi terjadwal ini diizinkan mengaktifkan Cloud Scheduler.
 - Penghapusan data seluruh program sekaligus ada di server (`hapusPendaftarProgram`) tetapi tidak punya tombol di editor program. Karena program asli baru boleh dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli belum bisa dipakai. Program uji tidak terpengaruh.
 - Contoh uji beban 150 akun belum punya alat di repo (lihat [uji-coba-desember.md](uji-coba-desember.md), bagian uji beban).
 
@@ -193,7 +193,7 @@ Lalu lihat log:
 firebase functions:log --project kertas-kosong --lines 100
 ```
 
-Tidak boleh ada galat tak terduga. Satu baris dari `retensi` yang menyatakan belum diimplementasikan wajar selama fungsi itu masih kerangka.
+Tidak boleh ada galat tak terduga. Fungsi `retensi` mencatat tiap hari pukul 03:00 WIB hanya jumlah dan id program yang diproses; galat muncul bila satu program gagal diproses dan dicoba lagi keesokan harinya.
 
 ### Website dan portal
 
@@ -248,7 +248,7 @@ Cara mundur per bagian:
 
 Hal yang tidak bisa dipastikan dari kode atau butuh keputusan kontrak:
 
-1. `retensi` masih kerangka, dan penghapusan seluruh data program tidak punya tombol (bagian 1).
+1. Penghapusan data seluruh program sekaligus (`hapusPendaftarProgram`) belum punya tombol di editor; `retensi` menjalankannya sendiri 24 bulan setelah program berakhir (bagian 1).
 2. Tombol **Hapus program** hanya layak untuk program uji, atau program selesai yang datanya sudah dibersihkan. Kontrak (A-78) juga mengizinkan menghapus program draf tanpa pendaftar, tetapi layar belum menawarkannya, sehingga salinan draf yang keliru belum bisa dibuang dari portal.
 3. Kontrak (A-79) menyebut gerbang terbit `pertemuanTidakSinkron`, tetapi kode kesiapan belum punya butir itu.
 4. Butir kesiapan "pertemuan fase 1 belum punya tautan Meet" menyuruh membuka langkah Jadwal, padahal tautan Meet dipasang fasilitator dari berandanya, dan admin tidak punya layar untuk itu.

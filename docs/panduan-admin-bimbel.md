@@ -257,7 +257,7 @@ Mengosongkan tautan di portal tidak menghapus berkas di sumbernya. Siapa pun yan
 
 Masa simpan rekaman di portal yang dijanjikan kebijakan privasi: 12 bulan setelah program berakhir.
 
-> Batasan saat ini: penurunan otomatis setelah 12 bulan dikerjakan fungsi terjadwal `retensi`, yang di cabang ini masih berupa kerangka dan belum menurunkan apa pun. Sampai fungsi itu aktif, tekan **Turunkan rekaman** sendiri pada waktunya.
+> Penurunan otomatis: fungsi terjadwal `retensi` mengosongkan tautan rekaman setiap hari pukul 03:00 WIB, 12 bulan setelah program berakhir. Tombol **Turunkan rekaman** tetap berguna bila rekaman perlu diturunkan lebih awal, dan berkas di Drive atau YouTube tetap harus dihapus sendiri.
 
 ## 12. Menghapus data peserta setelah masa simpan
 
@@ -269,7 +269,7 @@ Cara yang tersedia di portal sekarang:
 - Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), atau **Hapus akun saya** (ketik HAPUS).
 - Yang tetap ada setelah itu: rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
 
-> Batasan saat ini: penghapusan otomatis 24 bulan setelah program berakhir dikerjakan fungsi `retensi` yang masih berupa kerangka. Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli belum bisa dipakai. Pemilik perlu memutuskan cara menegakkan masa simpan sebelum data peserta pertama mencapai batas dua tahun (lihat bagian "Keputusan pemilik" di rilis-bimbel.md).
+> Penghapusan otomatis: fungsi `retensi` menghapus data peserta setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi, slot, dan bank soal tetap). Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
 
 ## 13. Menyalin program ke tahun berikutnya
 
