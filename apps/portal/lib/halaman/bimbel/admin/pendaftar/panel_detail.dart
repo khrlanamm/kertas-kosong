@@ -111,7 +111,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
       context,
       judul: 'Tolak ${d.nama}?',
       isi: d.status == StatusPendaftar.diterima
-          ? '${d.nama} akan dikeluarkan dari ${d.peran == PeranProgram.peserta ? 'kelas dan peringkat' : 'slot penempatan'} dan menerima pemberitahuan "tidak diterima".'
+          ? '${d.nama} akan dikeluarkan dari ${d.peran == PeranProgram.peserta ? 'kelas dan peringkat' : 'slot penempatan'} dan melihat status "tidak diterima" saat membuka portal (portal tidak mengirim email).'
           : '${d.nama} akan ditandai tidak diterima. Keputusan ini masih bisa diubah lagi nanti.',
       ya: 'Tolak',
       bahaya: true,

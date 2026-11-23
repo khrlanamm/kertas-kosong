@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show Pengguna, Peran;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/fake_repo_bimbel.dart';
@@ -65,6 +66,18 @@ void main() {
     expect(find.text('Kuota 200 orang, tersisa 200.'), findsOneWidget);
     expect(find.text('Kuota 14 orang, tersisa 14.'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('program uji disembunyikan dari akun biasa dan tampil bagi admin', (tester) async {
+    final uji = programDaftar(id: 'prog-uji', timpa: {'judul': '[UJI] Percobaan', 'uji': true});
+    await pasangDaftar(tester, repo: _repoDengan([programDaftar(), uji]));
+    expect(find.text('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
+    expect(find.text('[UJI] Percobaan'), findsNothing);
+
+    final admin = Pengguna(uid: 'admin-1', nama: 'Admin Contoh', email: 'admin@contoh.id', peran: Peran.admin);
+    await pasangDaftar(tester, repo: _repoDengan([programDaftar(), uji]), pengguna: admin);
+    expect(find.text('[UJI] Percobaan'), findsOneWidget);
+    expect(find.text('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
   });
 
   testWidgets('keadaan jendela per peran: belum dibuka dengan tanggal, ditutup, dan penuh tanpa tombol daftar', (tester) async {

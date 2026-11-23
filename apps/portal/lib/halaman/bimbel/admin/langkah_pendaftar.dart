@@ -137,7 +137,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     final ya = await konfirmasi(
       context,
       judul: 'Terima ${sasaran.length} pendaftar?',
-      isi: 'Mereka akan menjadi anggota program dan menerima pemberitahuan. Kuota ikut diperiksa untuk yang sebelumnya ditolak.',
+      isi: 'Mereka akan menjadi anggota program dan melihat statusnya saat membuka portal (portal tidak mengirim email). Kuota ikut diperiksa untuk yang sebelumnya ditolak.',
       ya: 'Terima',
     );
     if (!ya || !mounted) return;

@@ -79,9 +79,10 @@ String ringkasanStruktur(ProgramBimbel program) {
   return bagian.join(', ');
 }
 
-/// Program bimbel yang terbit dan masih berjalan, yang terbaru lebih dulu.
-List<ProgramBimbel> programBimbelTerbuka(List<ProgramBimbel> semua, DateTime sekarang) {
-  final hasil = [for (final p in semua) if (p.bimbel && p.terbit && p.aktif(sekarang)) p];
+/// Program bimbel yang terbit dan masih berjalan, yang terbaru lebih dulu. Program uji coba hanya muncul bagi admin
+/// ([sertakanUji]); penguji membukanya lewat tautan pendaftaran langsung supaya pendaftar asli tidak tersasar ke sana.
+List<ProgramBimbel> programBimbelTerbuka(List<ProgramBimbel> semua, DateTime sekarang, {bool sertakanUji = false}) {
+  final hasil = [for (final p in semua) if (p.bimbel && p.terbit && p.aktif(sekarang) && (sertakanUji || !p.uji)) p];
   final nol = DateTime.fromMillisecondsSinceEpoch(0);
   hasil.sort((a, b) => (b.dibuat ?? nol).compareTo(a.dibuat ?? nol));
   return hasil;

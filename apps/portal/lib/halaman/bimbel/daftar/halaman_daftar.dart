@@ -6,6 +6,7 @@ import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/model.dart' show JenisProgram, StatusPendaftar;
+import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../widget/bilah_atas.dart';
@@ -26,13 +27,14 @@ class HalamanDaftar extends ConsumerWidget {
     final program = ref.watch(programTerbitBimbelProvider);
     // Jam menit: jendela pendaftaran tidak butuh detik, dan seluruh daftar tidak perlu dibangun ulang tiap detik.
     final sekarang = ref.watch(sekarangMenitProvider);
+    final admin = ref.watch(penggunaProvider).value?.admin ?? false;
     return Scaffold(
       appBar: AppBar(title: const Text('Daftar program'), actions: const [MenuAkun()]),
       body: program.when(
         loading: () => const Memuat(pesan: 'Memuat program'),
         error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programTerbitBimbelProvider)),
         data: (semua) {
-          final daftar = programBimbelTerbuka(semua, sekarang);
+          final daftar = programBimbelTerbuka(semua, sekarang, sertakanUji: admin);
           return ListView(
             children: [
               Lebar(

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../util/waktu.dart';
@@ -37,11 +38,12 @@ class HalamanDaftarPeran extends ConsumerWidget {
     final program = ref.watch(programTerbitBimbelProvider);
     // Jam menit: jendela pendaftaran tidak butuh detik, dan halaman tidak perlu dibangun ulang tiap detik.
     final sekarang = ref.watch(sekarangMenitProvider);
+    final admin = ref.watch(penggunaProvider).value?.admin ?? false;
     return program.when(
       loading: () => const _Kerangka(judul: 'Daftar', isi: Memuat(pesan: 'Mencari pendaftaran yang dibuka')),
       error: (e, _) => _Kerangka(judul: 'Daftar', isi: PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programTerbitBimbelProvider))),
       data: (semua) {
-        final terbuka = programBimbelTerbuka(semua, sekarang);
+        final terbuka = programBimbelTerbuka(semua, sekarang, sertakanUji: admin);
         final dibuka = [for (final p in terbuka) if (p.aturan(dikenal).sedangDibuka(sekarang)) p];
         final namaPeran = dikenal.label.toLowerCase();
 

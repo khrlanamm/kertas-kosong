@@ -9,7 +9,7 @@ rules_version = '2';
 // Soal, kunci jawaban, dan bacaan hanya bisa dibaca admin. Peserta menerima soal tanpa kunci
 // lewat Cloud Function mulaiSubtes, dan nilai dihitung di server.
 //
-// Program bimbel: sumber kebenaran docs/program-bimbel.md (kontrak 1.1, bagian 6 dan 7). Klien hanya
+// Program bimbel: sumber kebenaran docs/program-bimbel.md (kontrak 1.2, bagian 6 dan 7). Klien hanya
 // menulis langsung konten satu pemilik tanpa invarian lintas-dokumen (catatanAdmin, catatanInternal,
 // pertemuan.catatan/linkRekaman, meet, materi, isi bank_soal). Semua tulis lain lewat Cloud Function.
 //

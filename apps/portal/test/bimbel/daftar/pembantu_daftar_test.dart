@@ -125,6 +125,13 @@ void main() {
       // Lewat `berakhir` (26 April 2027): tidak lagi tampil.
       expect(programBimbelTerbuka([programDaftar()], DateTime.utc(2027, 5, 1)), isEmpty);
     });
+
+    test('program uji hanya tampil bila diminta (admin)', () {
+      final uji = programDaftar(id: 'prog-uji', timpa: {'uji': true, 'judul': '[UJI] Percobaan'});
+      expect([for (final p in programBimbelTerbuka([programDaftar(), uji], waktuBuka)) p.id], [idProgramContoh]);
+      expect([for (final p in programBimbelTerbuka([programDaftar(), uji], waktuBuka, sertakanUji: true)) p.id], unorderedEquals([idProgramContoh, 'prog-uji']));
+      expect(programBimbelTerbuka([uji], waktuBuka), isEmpty);
+    });
   });
 
   group('IsianForm', () {

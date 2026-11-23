@@ -67,7 +67,10 @@ Pengguna penggunaLengkap({String nama = 'Rani Contoh', String tanggalLahir = '20
 /// Program contoh (terbit, tiga peran dibuka 5 Jan sampai 20 Feb 2027) dengan kolom yang ditimpa.
 ProgramBimbel programDaftar({String? id, Map<String, Object?> timpa = const {}}) {
   final kasus = kasusSah('program').firstWhere((k) => k.nama.startsWith('bimbel lengkap'));
-  final data = Map<String, dynamic>.from(kasus.data)..addAll(timpa);
+  // Fixture bersama berstatus uji; program pendaftaran asli bukan uji (program uji disembunyikan dari akun biasa).
+  final data = Map<String, dynamic>.from(kasus.data)
+    ..['uji'] = false
+    ..addAll(timpa);
   return ProgramBimbel.dariMap(id ?? idProgramContoh, data);
 }
 
