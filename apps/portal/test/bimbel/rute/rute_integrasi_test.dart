@@ -72,7 +72,8 @@ class _LayananAuthPalsu implements LayananAuth {
 /// Keadaan dunia palsu: akun, profil, keanggotaan, dan sumber datanya.
 class _Dunia {
   _Dunia() {
-    repo = FakeRepoBimbel();
+    // Daftar program terbit kosong: halaman /daftar nyata memuat data ini (bukan lagi kerangka).
+    repo = FakeRepoBimbel()..isiProgramTerbit(const []);
     fungsi = FakeFungsiBimbel();
   }
 
@@ -238,7 +239,7 @@ void main() {
       dunia.masuk(_peserta);
       await tester.pumpAndSettle();
       expect(_jalur(tester), '/daftar');
-      expect(find.text('Halaman daftar program belum tersedia.'), findsOneWidget);
+      expect(find.text('Belum ada pendaftaran yang dibuka.'), findsOneWidget);
     });
 
     testWidgets('sudah masuk saat aplikasi dibuka: langsung ke tujuan menurut peran', (tester) async {
@@ -309,11 +310,12 @@ void main() {
       _wadah(tester).invalidate(penggunaProvider);
       await tester.pumpAndSettle();
       expect(_lokasi(tester), '/daftar/tentor');
-      expect(find.text('Halaman daftar peran belum tersedia.'), findsOneWidget);
+      expect(find.text('Pendaftaran tentor belum dibuka'), findsOneWidget);
     });
 
     testWidgets('verifikasi email: ke terbawa dan dipakai setelah terverifikasi', (tester) async {
       final dunia = await _mulai(tester);
+      dunia.repo.isiProgram(idProgramContoh, null);
       await _ke(tester, '/program/prog-uji-2027/daftar/tentor');
       final belum = _UserBelumVerifikasi(uidPesertaContoh);
       dunia.siapkan(belum);
@@ -326,7 +328,7 @@ void main() {
       _wadah(tester).read(verifikasiEmailProvider.notifier).naik();
       await tester.pumpAndSettle();
       expect(_lokasi(tester), '/program/prog-uji-2027/daftar/tentor');
-      expect(find.text('Formulir pendaftaran belum tersedia.'), findsOneWidget);
+      expect(find.text('Program tidak ditemukan'), findsOneWidget);
     });
 
     testWidgets('/pertemuan lewat masuk bagi anggota', (tester) async {
@@ -360,7 +362,8 @@ void main() {
     });
 
     testWidgets('bukan anggota: rute terbuka tetap terbuka', (tester) async {
-      await _mulai(tester, user: _peserta);
+      final dunia = await _mulai(tester, user: _peserta);
+      dunia.repo.isiProgram('p1', null);
       for (final lokasi in ['/daftar/tentor', '/program/p1', '/program/p1/daftar/peserta', '/profil', '/data-saya', '/ujian', '/absen?p=p&s=A_pu_1']) {
         await _ke(tester, lokasi);
         expect(_lokasi(tester), lokasi);
