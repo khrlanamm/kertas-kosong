@@ -22,7 +22,7 @@ import {
   rencanaDariHasil,
   skorDariDokumen,
   susunUlangSkor,
-  wajibProgramAktif,
+  wajibProgramBimbelBelumDihapus,
 } from "./umum.js";
 
 /**
@@ -51,7 +51,7 @@ export async function koreksi(req: CallableRequest): Promise<unknown> {
   const db = getFirestore();
   const refKor = refKoreksi(db, programId, masukan.idKoreksi);
   const { data: program } = await muatProgram(db, programId);
-  wajibProgramAktif(program, Date.now());
+  wajibProgramBimbelBelumDihapus(program);
   const isi = { uid: sasaran, delta: masukan.delta, alasan };
 
   const keluaran = await jalankanTransaksi(db, async (tx): Promise<KeluaranPresensiKoreksi> => {

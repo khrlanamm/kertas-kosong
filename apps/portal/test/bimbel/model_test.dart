@@ -715,11 +715,11 @@ void main() {
       expect(d.tambahan, {'asal': 'Dari teman'});
       expect(d.minat.single.kampus, 'Universitas Contoh');
       expect(d.tanggalLahir, '2008-05-17');
-      // Lahir 17 Mei 2008: genap 18 tahun pada 00.00 WIB 17 Mei 2026 (= 16 Mei 17.00 UTC).
-      expect(d.usia(DateTime.utc(2026, 5, 16, 16)), 17, reason: '23.00 WIB 16 Mei: belum ulang tahun');
-      expect(d.usia(DateTime.utc(2026, 5, 16, 17)), 18, reason: '00.00 WIB 17 Mei');
-      expect(d.perluWali(DateTime.utc(2026, 5, 16, 16)), isTrue);
-      expect(d.perluWali(DateTime.utc(2026, 5, 16, 17)), isFalse);
+      // Lahir 17 Mei 2008: usia dihitung dari tanggal UTC seperti server (A-66; sama atau lebih ketat daripada WIB).
+      expect(d.usia(DateTime.utc(2026, 5, 16, 23, 59)), 17, reason: '23.59 UTC 16 Mei: belum ulang tahun');
+      expect(d.usia(DateTime.utc(2026, 5, 17)), 18, reason: '00.00 UTC 17 Mei');
+      expect(d.perluWali(DateTime.utc(2026, 5, 16, 23, 59)), isTrue);
+      expect(d.perluWali(DateTime.utc(2026, 5, 17)), isFalse);
       expect(const DataPeserta(tanggalLahir: 'rusak').perluWali(DateTime.utc(2027)), isTrue, reason: 'tanggal rusak: sisi aman');
     });
 

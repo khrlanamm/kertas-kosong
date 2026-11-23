@@ -68,12 +68,13 @@ export async function tinjau(req: CallableRequest): Promise<unknown> {
     const refProg = refProgram(db, programId);
     const refAbstrak = refProg.collection(KOLEKSI.abstrak).doc(idAbstrak(pertemuanId, targetUid));
     const refSkor = refProg.collection(KOLEKSI.skor).doc(targetUid);
-    const [sProgram, sAbstrak, sAnggota, sSkor, sSlot] = await tx.getAll(
+    const [sProgram, sAbstrak, sAnggota, sSkor, sSlot, sAbsen] = await tx.getAll(
       refProg,
       refAbstrak,
       db.collection(KOLEKSI.keanggotaan).doc(targetUid),
       refSkor,
       refProg.collection(KOLEKSI.slot).doc(idSlotIni),
+      refProg.collection(KOLEKSI.absen).doc(`${pertemuanId}_${targetUid}`),
     );
 
     if (!sProgram.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
@@ -90,6 +91,10 @@ export async function tinjau(req: CallableRequest): Promise<unknown> {
     if (target === null) throw new HttpsError("not-found", PESAN.pesertaTidakAda);
 
     const lama = sAbstrak.data() ?? {};
+    // Peserta yang sudah hadir tidak boleh mendapat poin abstrak untuk pertemuan yang sama (kirim dan absen bisa bersilang; A-80).
+    if (statusBaru === "diterima" && lama.status !== "diterima" && sAbsen.exists) {
+      throw new HttpsError("failed-precondition", "Peserta ini sudah hadir di pertemuan ini, jadi abstraknya tidak perlu diterima.");
+    }
     const rencana = rencanaTinjau({ status: lama.status, poin: lama.poin }, statusBaru, poinAbstrakProgram(program));
     const skorLama = sSkor.exists ? (sSkor.data() ?? {}) : null;
     const awal = skorDariDokumen(skorLama);

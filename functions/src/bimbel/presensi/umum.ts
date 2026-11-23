@@ -115,6 +115,15 @@ export function wajibProgramAktif(program: DocumentData, sekarangMs: number): vo
 }
 
 /**
+ * Operasi poin khusus admin (`koreksi`, `resetCoba`, `hitungUlangSkor`): program harus bimbel dan belum dihapus, tetapi
+ * BOLEH sudah selesai atau berakhir (memperbaiki papan akhir; A-80). Konfigurasi program tetap beku di `simpan`.
+ */
+export function wajibProgramBimbelBelumDihapus(program: DocumentData): void {
+  wajibBimbel(program);
+  if (program.status === "dihapus") throw new HttpsError("failed-precondition", "Program sedang dihapus.");
+}
+
+/**
  * Jendela `manual`/`hapusHadir`/`bonus` (bagian 3, A-20, A-63): fasilitator tidak sebelum `mulai` dan sampai
  * `selesai + abstrakHari` hari (inklusif); admin tanpa batas; pertemuan tanpa jadwal ditolak untuk semua.
  */

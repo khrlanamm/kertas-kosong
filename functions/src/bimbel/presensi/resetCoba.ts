@@ -5,7 +5,7 @@ import { idDokumen, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { muatPertemuanProgram, uraiPertemuanAtauGalat } from "../peranSlot.js";
 import { muatProgram } from "../program/umum.js";
 import { CALLABLE, periksaMasukan, type KeluaranPresensiResetCoba, type MasukanPresensiResetCoba } from "../skema.js";
-import { koleksiCoba, potong, wajibProgramAktif } from "./umum.js";
+import { koleksiCoba, potong, wajibProgramBimbelBelumDihapus } from "./umum.js";
 
 /** Dokumen per batch hapus (batas Firestore 500 tulisan per batch). */
 const UKURAN_BATCH = 400;
@@ -32,7 +32,7 @@ export async function resetCoba(req: CallableRequest): Promise<unknown> {
 
   const db = getFirestore();
   const { data: program } = await muatProgram(db, programId);
-  wajibProgramAktif(program, Date.now());
+  wajibProgramBimbelBelumDihapus(program);
   const pertemuanId = idDokumen(uraiPertemuanAtauGalat(masukan.pertemuanId).id, "pertemuanId");
   await muatPertemuanProgram(db, programId, pertemuanId);
   const koleksi = koleksiCoba(db, programId, pertemuanId);

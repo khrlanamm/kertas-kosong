@@ -474,7 +474,7 @@ test("validasi masukan admin: koreksi, resetCoba, dan hitungUlangSkor menolak be
 // Keadaan program dan pertemuan
 // ---------------------------------------------------------------------------------------------
 
-test("program: tidak aktif (selesai, dihapus, berakhir) atau seminar ditolak untuk semua aksi dengan pesan kontrak; tidak ada yang berubah", async () => {
+test("program: aksi staf ditolak bila selesai, dihapus, atau berakhir; operasi poin admin hanya ditolak bila dihapus; seminar ditolak untuk semua", async () => {
   const kasus = [
     ["pr-st-selesai", { status: "selesai" }, "Program yang sudah selesai tidak bisa diubah."],
     ["pr-st-dihapus", { status: "dihapus" }, "Program sedang dihapus."],
@@ -493,10 +493,21 @@ test("program: tidak aktif (selesai, dihapus, berakhir) atau seminar ditolak unt
       await diTolak(jalan(fasil), "failed-precondition", pesan, `${P} ${aksi} fasilitator`);
       await diTolak(jalan(admin), "failed-precondition", pesan, `${P} ${aksi} admin`);
     }
-    await diTolak(koreksi(admin, P, "ps1", 5, "Salah catat", "k-st"), "failed-precondition", pesan, `${P} koreksi`);
-    await diTolak(resetCoba(admin, P, "A_pu_1"), "failed-precondition", pesan, `${P} resetCoba`);
-    await diTolak(hitungUlang(admin, P), "failed-precondition", pesan, `${P} hitungUlangSkor`);
-    assert.deepEqual(await keadaan(P), awal, `${P}: tidak ada yang berubah`);
+    if (P === "pr-st-dihapus") {
+      // Program sedang dihapus: operasi poin admin juga ditolak.
+      await diTolak(koreksi(admin, P, "ps1", 5, "Salah catat", "k-st"), "failed-precondition", pesan, `${P} koreksi`);
+      await diTolak(resetCoba(admin, P, "A_pu_1"), "failed-precondition", pesan, `${P} resetCoba`);
+      await diTolak(hitungUlang(admin, P), "failed-precondition", pesan, `${P} hitungUlangSkor`);
+      assert.deepEqual(await keadaan(P), awal, `${P}: tidak ada yang berubah`);
+    } else {
+      // Program selesai atau berakhir: aksi staf ditolak dan tidak mengubah apa pun (A-80)...
+      assert.deepEqual(await keadaan(P), awal, `${P}: aksi staf tidak mengubah apa pun`);
+      // ...tetapi operasi poin admin tetap boleh, untuk memperbaiki papan akhir (A-80).
+      const k = await koreksi(admin, P, "ps1", 5, "Salah catat", "k-st");
+      assert.equal(typeof k.poin, "number", `${P} koreksi diterima`);
+      assert.ok(Number.isInteger((await resetCoba(admin, P, "A_pu_1")).direset), `${P} resetCoba diterima`);
+      assert.ok(Number.isInteger((await hitungUlang(admin, P)).diperiksa), `${P} hitungUlangSkor diterima`);
+    }
   }
 
   await semai("pr-st-seminar", { seminar: true, peserta: [{ uid: "ps2" }] });

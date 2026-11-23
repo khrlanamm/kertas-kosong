@@ -3,7 +3,7 @@ import { error as catatGalat } from "firebase-functions/logger";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { idDokumen, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { jalankanBerbatas } from "../pendaftar/umum.js";
-import { LIMIT_KEANGGOTAAN, halamanUid, jalankanTransaksi, pesertaDiterima, refKeanggotaan, refSkor, wajibProgramAktif } from "../presensi/umum.js";
+import { LIMIT_KEANGGOTAAN, halamanUid, jalankanTransaksi, pesertaDiterima, refKeanggotaan, refSkor, wajibProgramBimbelBelumDihapus } from "../presensi/umum.js";
 import { muatProgram, refProgram } from "../program/umum.js";
 import { siapkanSkor, terapkanSkor } from "../skor.js";
 import {
@@ -43,7 +43,7 @@ async function kumpulkanUid(db: Firestore, programId: string): Promise<string[]>
 /**
  * Satu uid, satu transaksi. Peserta `diterima` program ini: skor dibangun ulang dari sumbernya (`siapkanSkor`, lalu
  * `terapkanSkor` hanya bila hasilnya berbeda dari dokumen yang ada, jadi dokumen yang sudah benar tidak ditulis ulang);
- * skor `uji: true` tanpa sumber tidak ditimpa. Selain itu (bukan peserta diterima program ini): `skor` yang ada dihapus.
+ * skor `uji: true` tanpa sumber tidak ditimpa. Selain itu (bukan peserta diterima program ini): `skor` yang ada dihapus, kecuali skor `uji: true` (data uji).
  * Mengembalikan true bila ada yang diperbaiki (dokumen berbeda dibangun ulang atau skor liar dihapus).
  */
 function hitungSatu(db: Firestore, programId: string, program: DocumentData, uid: string): Promise<boolean> {
@@ -54,6 +54,8 @@ function hitungSatu(db: Firestore, programId: string, program: DocumentData, uid
       const refSkorDok = refSkor(db, programId, uid);
       const snapSkor = await tx.get(refSkorDok);
       if (!snapSkor.exists) return false;
+      // Skor data uji (uji: true, mis. admin yang mencoba absen di program uji) bukan milik peserta mana pun: dibiarkan.
+      if (snapSkor.get("uji") === true) return false;
       tx.delete(refSkorDok);
       return true;
     }
@@ -82,7 +84,7 @@ export async function pengendali(req: CallableRequest): Promise<unknown> {
 
   const db = getFirestore();
   const { data: program } = await muatProgram(db, programId);
-  wajibProgramAktif(program, Date.now());
+  wajibProgramBimbelBelumDihapus(program);
 
   const setelah = masukan.setelahUid === undefined ? undefined : idDokumen(masukan.setelahUid, "setelahUid");
   const { halaman, lanjut } = halamanUid(await kumpulkanUid(db, programId), setelah, BATAS.hitungUlangHalaman);
