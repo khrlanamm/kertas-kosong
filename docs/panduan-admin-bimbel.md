@@ -1,0 +1,376 @@
+# Panduan admin: program bimbel
+
+Panduan untuk panitia yang menyiapkan, menjalankan, dan menutup program bimbel (dan seminar) di Portal Bimbel. Tidak perlu paham teknis. Nama tombol, menu, dan langkah ditulis tebal persis seperti di layar; tulisan tebal hanya dipakai untuk itu.
+
+Aturan lengkap sistem ada di [program-bimbel.md](program-bimbel.md), gambaran teknisnya di [architecture.md](architecture.md), urutan rilis untuk pemilik di [rilis-bimbel.md](rilis-bimbel.md), dan rencana uji Desember di [uji-coba-desember.md](uji-coba-desember.md). Panduan ini mengikuti portal pada cabang ini. Hal yang belum bisa dilakukan portal ditulis sebagai "Batasan saat ini".
+
+## 1. Gambaran singkat
+
+Alur satu angkatan:
+
+1. Buat program, atur Struktur (kelas, mapel, fase), lalu buat pertemuan.
+2. Atur Pendaftaran untuk tiga peran dan terbitkan program.
+3. Seleksi pendaftar, bagi kelas peserta, dan tempatkan tentor dan fasilitator.
+4. Isi jadwal tiap pertemuan.
+5. Kelas berjalan: fasilitator memasang tautan Meet, membuka absen QR, memberi bonus, dan memasang rekaman. Tentor mengunggah materi.
+6. Pantau kehadiran dan peringkat, koreksi bila perlu.
+7. Tutup program, turunkan rekaman, dan hapus data sesuai masa simpan.
+8. Tahun berikutnya, salin program.
+
+Istilah yang dipakai:
+
+| Istilah | Arti |
+|---|---|
+| Program | Satu angkatan kegiatan. Jenisnya Bimbel atau Seminar. |
+| Kelas | Rombongan belajar di dalam program bimbel, misalnya A dan B. Bukan kelas di sekolah. |
+| Mapel | Mata pelajaran. Bawaannya tujuh mapel UTBK: PU, PPU, PBM, PK, LBI, LBE, dan PM. |
+| Fase | Rentang tanggal tempat satu sesi untuk semua mapel dijadwalkan. Fase ke-n berisi pertemuan ke-n semua mapel. |
+| Pertemuan | Satu sesi untuk satu kelas, satu mapel, dan satu fase. Rencana awal: 2 kelas x 7 mapel x 3 fase = 42 pertemuan. |
+| Slot | Pasangan kelas dan mapel yang punya tentor dan fasilitator. Rencana awal: 14 slot. |
+| Peran | Peserta, tentor, atau fasilitator, hanya berlaku di dalam satu program. Admin adalah peran akun, bukan peran program. |
+
+Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**.
+
+Menu admin di portal: **Program**, **Tryout**, **Bank soal**, dan **Pengguna**. Panduan ini membahas Program dan Bank soal.
+
+## 2. Membuat program (bimbel dan seminar)
+
+1. Buka menu **Program**, lalu tekan **Program baru**.
+2. Pilih **Bimbel** (beberapa kelas, mapel, dan fase dengan absen QR) atau **Seminar** (satu acara dengan pendaftaran sederhana).
+3. Isi **Judul**, misalnya "Bimbel Ayo Kuliah 2027".
+4. Centang **Program uji coba (bisa dihapus bersih)** hanya untuk latihan atau uji coba. Pilihan ini tidak bisa diubah setelah program dibuat. Lihat bagian 14.
+5. Tekan **Buat**. Editor program terbuka.
+
+Program baru berstatus Draf dan belum terlihat oleh peserta. Untuk seminar, isi **Waktu acara** dan **Tempat** di langkah **Info**. Program bimbel baru langsung berisi kelas A dan B, tujuh mapel UTBK, dan pengaturan poin bawaan. Tanggal buka pendaftaran peserta diisi saat program dibuat dan tanggal tutupnya 14 hari kemudian; ubah di langkah **Pendaftaran** bila tidak cocok.
+
+Cara memakai editor:
+
+- Program bimbel punya sepuluh langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, dan **Lanjutan**. Seminar hanya punya **Info**, **Pendaftaran**, **Pendaftar**, dan **Lanjutan**. Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
+- Langkah yang berisi isian punya tombol **Simpan** sendiri. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**.
+- Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa.
+- Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang.
+
+## 3. Mengisi Struktur (bimbel)
+
+Buka langkah **Info** dulu:
+
+- **Judul** dan **Deskripsi dan syarat** (boleh Markdown; ada tab **Tulis** dan **Pratinjau**).
+- **Nama di papan peringkat**: **Singkat (Siti A.)** atau **Lengkap**. Mengganti pilihan ini setelah ada skor memerlukan **Hitung ulang peringkat** (bagian 10.2).
+- **Program berakhir**: tanggal program tidak lagi aktif. Paling cepat sama dengan akhir fase terakhir ditambah masa abstrak (paling sedikit 7 hari). Tekan **Pakai bawaan** untuk tanggal paling cepat itu. Setelah tanggal ini peserta tidak bisa lagi absen atau mendaftar.
+
+Lalu buka langkah **Struktur**:
+
+1. Kelas: tampil sebagai "Kelas A" dan "Kelas B". Ketik **Id kelas baru** (huruf atau angka, tanpa spasi) lalu tekan **Tambah kelas**. Paling banyak 4 kelas.
+2. Mata pelajaran: tekan **Pakai 7 mapel UTBK** untuk mengisi tujuh mapel bawaan, atau **Tambah mapel** untuk mapel sendiri (isi **Nama mapel**, **Singkatan**, dan **Id** huruf kecil). Paling banyak 10 mapel.
+3. Fase: tekan **Tambah fase**, beri nama, lalu pilih tanggal **Mulai** dan **Selesai**. Fase harus berurutan dan tidak boleh tumpang tindih. Fase baru otomatis diisi untuk sepekan, mulai sehari setelah fase sebelumnya selesai. Paling banyak 12 fase.
+4. Periksa ringkasan di bawahnya, misalnya "2 kelas x 7 mapel x 3 fase = 42 pertemuan". Batasnya 100 pertemuan.
+5. Tekan **Simpan**.
+6. Pada kartu Pertemuan, tekan **Buat pertemuan**. Sistem membuat satu pertemuan untuk setiap kombinasi kelas, mapel, dan fase, juga 14 slot untuk penempatan. Tombol harus ditekan setelah struktur disimpan; sebelum itu tombolnya mati.
+
+Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus.
+
+## 4. Pendaftaran: tiga peran
+
+Buka langkah **Pendaftaran**. Ada satu kartu untuk tiap peran, berjudul "Pendaftaran Peserta", "Pendaftaran Tentor", dan "Pendaftaran Fasilitator".
+
+| Isian | Keterangan |
+|---|---|
+| **Buka** dan **Tutup** | Waktu dalam WIB. Isi keduanya atau kosongkan keduanya. Tutup harus setelah buka. Pendaftaran tentor dan fasilitator tertutup selama kedua waktunya kosong. Pendaftaran selesai tepat pada waktu Tutup. |
+| Kuota | Bilangan 1 sampai 300. Yang dihitung adalah pendaftar yang menunggu ditambah yang diterima. Kuota peserta wajib terisi sebelum program bimbel diterbitkan. Seminar: kosong atau 0 berarti tanpa batas. |
+| **Seleksi manual** atau **Otomatis** | Hanya untuk peserta. Manual: panitia menerima atau menolak satu per satu. Otomatis: langsung diterima selama kuota masih ada. Tentor dan fasilitator selalu diseleksi manual. |
+| Info untuk pendaftar | Teks Markdown yang tampil di halaman program untuk peran itu. |
+| Panduan | Teks Markdown untuk peran itu (khusus bimbel). Tampil di halaman program sebagai bagian yang bisa dibuka, dan di beranda tentor, fasilitator, dan peserta sesudah diterima. |
+| Pertanyaan tambahan | Tekan **Tambah pertanyaan**, tulis pertanyaannya, atur panjang jawaban (20 sampai 1000 karakter), dan nyalakan **Wajib dijawab** bila perlu. Paling banyak 5 per peran. Jawabannya muncul di panel detail pendaftar. |
+
+Tekan **Simpan** setelah mengisi semua kartu.
+
+Tautan pendaftaran untuk dibagikan ada di bawah tiap kartu, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
+
+Pendaftar bimbel mengisi data pribadi, memilih foto formal, dan menyetujui kebijakan privasi. Peserta juga menulis surat motivasi, dan peserta di bawah 18 tahun mengisi data orang tua atau wali dengan persetujuan tambahan.
+
+## 5. Kesiapan dan menerbitkan program
+
+Panel **Kesiapan program** di atas editor memeriksa program bimbel dan menunjukkan apa yang masih kurang. Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **Siap terbit, ada peringatan**. Tiap butir diawali "Harus diperbaiki" (menghalangi terbit) atau "Sebaiknya diperbaiki" (hanya saran) dan punya tombol berlabel "Perbaiki: Struktur", "Perbaiki: Jadwal", dan seterusnya sesuai langkahnya, yang membuka langkah terkait. Tekan **Segarkan** untuk memeriksa ulang.
+
+Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat. Selain itu server menolak terbit bila kuota peserta belum diisi (1 sampai 300), walaupun panel hanya menandainya sebagai peringatan.
+
+Yang hanya peringatan: tanggal buka atau tutup, panduan, atau kuota sebuah peran belum diisi; slot tanpa tentor atau fasilitator; pertemuan fase 1 belum berjadwal atau belum punya tautan Meet; peserta diterima tanpa kelas; lebih dari 10 pendaftar masih menunggu keputusan.
+
+Untuk menerbitkan:
+
+1. Buka langkah **Lanjutan**.
+2. Pada kartu Status program, tekan **Terbitkan** lalu **Terbitkan** lagi di jendela konfirmasi.
+3. Bila ditolak, jendela "Program belum bisa diterbitkan" menjelaskan apa yang harus dibereskan dulu.
+
+Program terbit tampil di portal bagi semua akun yang sudah memverifikasi email, dan pendaftaran mengikuti tanggal buka dan tutup tiap peran. **Kembalikan ke draf** hanya bisa selama belum ada pendaftar (untuk bimbel).
+
+## 6. Menyeleksi pendaftar
+
+Buka langkah **Pendaftar**.
+
+1. Pilih peran: **Peserta**, **Tentor**, atau **Fasilitator**. Angka di sebelahnya adalah jumlah pendaftar peran itu.
+2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, tidak diterima, dan pemakaian kuota. Gunakan pencarian dan saringan **Status**, **Kelas**, dan **Urutan**.
+3. Ketuk satu baris untuk membuka panel detail. Isinya:
+   - **Foto formal**. Foto tidak langsung dimuat; tekan **Tampilkan foto**. Foto hanya terlihat oleh admin dan pemiliknya.
+   - Data diri, sekolah atau kampus, pilihan mapel (tentor dan fasilitator), data wali bila di bawah 18 tahun, jawaban pertanyaan tambahan, dan persetujuan.
+   - **Surat motivasi** (peserta): baca isi suratnya.
+4. Putuskan dengan tombol di panel:
+   - **Terima**, atau **Terima & berikutnya** untuk menerima lalu pindah ke pendaftar yang masih menunggu berikutnya.
+   - **Tolak**. Pendaftar yang sudah diterima akan keluar dari kelas, peringkat, atau slot.
+   - **Kembalikan ke menunggu**.
+   - Untuk peserta, pilih **Kelas bimbel** lalu tekan **Simpan kelas** bila kelas diubah pada peserta yang sudah diterima.
+5. Isi catatan bila perlu:
+   - **Catatan untuk pendaftar** terlihat oleh pendaftar di halaman programnya.
+   - **Catatan internal** hanya terlihat oleh admin (untuk hasil wawancara atau penilaian).
+
+Untuk banyak pendaftar sekaligus: centang baris atau **Pilih semua yang tampil**, lalu tekan **Terima**, **Tolak**, atau **Tentukan kelas**. Paling banyak 300 pendaftar sekali proses. Hasilnya dirinci per orang, dan yang gagal tetap terpilih supaya bisa dicoba lagi. **Bagi kelas otomatis** membagi peserta diterima yang belum berkelas secara seimbang menurut urutan mendaftar; kelas tiap peserta tetap bisa diubah sesudahnya. **Unduh CSV** mengunduh daftar yang sedang tampil, tanpa foto.
+
+Aturan yang perlu diingat:
+
+- Kuota menghitung pendaftar yang menunggu dan yang diterima. Bila kuota penuh, pendaftar baru ditolak sistem dengan pesan "Kuota pendaftaran sudah penuh." dan menerima kembali pendaftar yang pernah ditolak meminta kuota dinaikkan dulu.
+- Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama. Untuk membukanya, tekan **Hapus pendaftar** di panel detail (ketik HAPUS untuk konfirmasi), atau orangnya sendiri keluar dari program atau menghapus akunnya. Penghapusan ini membersihkan seluruh data orang itu di program tersebut dan tidak bisa dibatalkan.
+- Portal tidak mengirim email atau WhatsApp. Pendaftar melihat status dan catatan di halaman program atau berandanya, jadi kabari mereka lewat kanal lain bila perlu.
+
+## 7. Menempatkan tentor dan fasilitator
+
+Buka langkah **Penempatan**. Langkah ini baru terisi setelah pertemuan dibuat.
+
+- Tabelnya berisi satu kartu per mapel dengan sel "Tentor kelas A", "Tentor kelas B", dan **Fasilitator**. Fasilitator berlaku untuk semua kelas pada mapel itu. Hitungan di atas menunjukkan kemajuan, misalnya "Tentor 14/14" dan "Fasilitator 7/7".
+- Tekan **Pilih** (atau **Ganti**, **Tambah**) pada satu sel, lalu pilih orangnya dari daftar. Daftar hanya memuat tentor atau fasilitator yang sudah diterima dan belum ditempatkan di tempat lain. Tiap nama diberi tanda "Cocok preferensi" bila mapel itu termasuk pilihan mapelnya.
+- **Saran penempatan** mengisi sel kosong dengan kandidat yang cocok. Periksa hasilnya; **Batalkan saran** mengembalikan isiannya.
+- Tekan **Simpan penempatan**. Semua perubahan disimpan sekaligus: bila ada yang gagal, tidak ada yang tersimpan. **Buang perubahan** mengembalikan ke yang tersimpan.
+- Peringatan keras (misalnya orang yang belum diterima, atau nama ganda di satu slot) harus dibereskan sebelum menyimpan. Peringatan lunak hanya saran: tentor di lebih dari satu slot, fasilitator memegang lebih dari satu mapel, slot tanpa tentor, atau mapel yang bukan pilihan orangnya.
+
+Menolak atau mengembalikan ke menunggu tentor atau fasilitator yang sudah ditempatkan otomatis mengeluarkannya dari slot.
+
+## 8. Mengatur jadwal 42 pertemuan
+
+Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan; fasilitator tidak bisa mengubahnya.
+
+1. Ringkasan di atas menunjukkan berapa pertemuan yang sudah berjadwal, misalnya "30 dari 42 pertemuan sudah berjadwal". Pilih fase dengan tombol di bawahnya.
+2. Satu fase tampil sebagai tabel mapel kali kelas. Ketuk satu sel untuk mengisi **Tanggal**, **Jam mulai (WIB)**, **Jam selesai (WIB)**, dan **Judul pertemuan (opsional)**. Tekan **Terapkan**; **Kosongkan** menghapus jadwal sel itu.
+3. Aturannya: pertemuan harus berada di dalam rentang tanggal fasenya dan lamanya 15 menit sampai 6 jam.
+4. **Isian cepat** mengisi banyak sel sekaligus, dengan tiga alat:
+   - **Berurutan**: satu mapel per hari mulai tanggal awal, kelas berurutan tanpa jeda. Isi **Tanggal awal**, **Jam mulai (WIB)**, **Durasi per pertemuan (menit)**, dan hari libur yang dilewati.
+   - **Salin dari fase lain**: menyalin jadwal fase lain dengan jam tetap dan tanggal bergeser (bawaannya selisih tanggal mulai kedua fase).
+   - **Samakan kelas**: menyalin jadwal satu kelas ke kelas lain, dengan selisih menit bila perlu.
+
+   Tekan **Lihat pratinjau**, periksa hasilnya, lalu **Terapkan**. Yang jatuh di luar rentang fase tidak diisi dan dilaporkan.
+5. Tekan **Simpan**. Perubahan baru tersimpan setelah tombol ini ditekan.
+
+Sistem memberi peringatan "Ada N jadwal yang bertabrakan" bila satu kelas punya dua pertemuan bersamaan atau satu pengajar mengajar dua pertemuan pada waktu yang sama. Perhatikan bahwa fasilitator satu mapel memegang kedua kelas, jadi mapel yang sama di kelas A dan B tidak boleh bersamaan; alat **Berurutan** sudah menghindarinya. Peringatan tidak menghalangi penyimpanan. Ketuk barisnya untuk menyorot sel yang bertabrakan.
+
+Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang barunya menghasilkan catatan "Tersimpan, dengan catatan dari server". Jadwal tidak diubah otomatis; atur ulang pertemuan yang disebut.
+
+## 9. Hari kelas
+
+Fasilitator mengerjakan sebagian besar langkah ini dari **Beranda fasilitator**. Admin bisa membantu lewat layar QR (bagian 9.3), tetapi admin tidak punya layar untuk memasang tautan Meet atau rekaman. Bila fasilitator berhalangan, tempatkan fasilitator pengganti di langkah **Penempatan**.
+
+### 9.1 Sebelum kelas: tautan Meet
+
+Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan hanya terlihat oleh peserta, tentor, dan fasilitator yang sudah diterima di program itu, dan admin. Peserta melihat tombol **Buka Google Meet** yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai.
+
+### 9.2 Setelah kelas: rekaman dan catatan
+
+Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan tautan rekaman (Google Drive, YouTube, atau rekaman Zoom), dan boleh menulis catatan pertemuan. Tautan Meet tidak diterima di kolom rekaman maupun catatan. Rekaman terlihat oleh semua akun portal yang sudah masuk, jadi pastikan peserta di rekaman sudah menyetujui perekaman. Bagian 11 membahas cara menurunkan rekaman.
+
+### 9.3 Absen QR
+
+1. Di kartu pertemuan tekan **Buka layar QR**. Admin bisa membukanya dari langkah **Pemantauan**.
+2. Tekan **Buka absensi** (setelah ditutup: **Buka absensi lagi**). Fasilitator bisa membukanya mulai 60 menit sebelum kelas dimulai sampai 3 jam setelah kelas selesai; admin tanpa batas waktu. Pertemuan yang belum berjadwal tidak bisa dibuka.
+3. Layar menampilkan kode QR besar, kode 6 digit di bawahnya ("Atau ketik kode ini"), dan hitung mundur pergantian kode. Kode berganti tiap 60 detik (bawaan, bisa diubah di langkah **Poin**). Absen tetap terbuka 120 menit sejak dibuka (bawaan).
+4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen lalu mengetik kode 6 digit.
+5. **Mode layar bersama** hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol, jadi aman dibagikan lewat layar Meet. Keluar dengan ikon di pojok kanan atas ("Keluar dari mode layar bersama").
+6. **Putar ulang kode** mematikan kode yang sedang tampil. Pakai bila kode bocor atau peserta terkunci karena terlalu banyak percobaan. Yang sudah absen tidak terpengaruh.
+7. **Tutup absensi** menghentikan absen. Yang sudah absen tetap tercatat.
+
+### 9.4 Daftar hadir, bonus, dan hadir manual
+
+Di bawah QR ada **Daftar hadir** yang terisi langsung:
+
+- Tiap baris menunjukkan nama, kelas asal, waktu absen, dan poin dasar, dengan label "Lintas kelas" bila peserta absen di kelas lain dan "Dicatat manual" bila ditambahkan panitia.
+- Isi kolom **Bonus** (0 sampai bonus maksimal, bawaan 5), lalu tekan **Simpan bonus**. Nilai bonus bersifat mutlak: mengisi 3 berarti bonusnya 3, bukan ditambah 3.
+- **Tambah hadir manual**: ketik awal nama peserta (paling sedikit 2 huruf), tekan **Cari**, lalu **Catat hadir** pada nama yang tepat. Pakai hanya untuk peserta yang tidak bisa memindai.
+- **Hapus hadir** menghapus catatan hadir yang salah dan mengembalikan poinnya.
+
+Fasilitator bisa menambah hadir manual, memberi bonus, dan menghapus hadir dari saat kelas dimulai sampai 14 hari setelah kelas selesai (sama dengan masa abstrak). Admin tanpa batas waktu.
+
+### 9.5 Abstrak
+
+Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima.
+
+## 10. Memantau program
+
+### 10.1 Pemantauan
+
+Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada tautan Meet, sudah ada rekaman, absen pernah dibuka, dan absen terbuka sekarang. Di bawahnya tabel **Kehadiran per pertemuan**:
+
+- Saring dengan **Fase**, **Kelas**, dan **Mapel**.
+- Tekan **Muat hitungan** untuk membaca jumlah hadir semua pertemuan yang tampil, atau ketuk satu baris untuk memuat satu pertemuan. Hitungan membaca paling banyak 300 absen per pertemuan.
+- **Ekspor CSV pertemuan** dan **Ekspor kehadiran** mengunduh berkas CSV. Ekspor kehadiran memuat waktu absen tiap peserta.
+- Di tiap baris: **Buka layar QR**, **Muat ulang hitungan**, dan **Reset kunci percobaan**. Reset menghapus kunci peserta yang terkunci karena terlalu banyak salah kode. Kolom ID peserta boleh dikosongkan: kosong berarti semua peserta di pertemuan itu.
+
+### 10.2 Peringkat dan koreksi poin
+
+Langkah **Peringkat** menampilkan papan peringkat dengan saringan **Semua kelas**, **Kelas A**, dan seterusnya.
+
+- **Koreksi poin** pada satu peserta: isi **Perubahan poin** (bilangan bulat selain 0, misalnya 5 atau -3, paling banyak 1000) dan **Alasan** (paling sedikit 3 karakter), lalu **Simpan koreksi**. Koreksi tercatat dan terlihat oleh peserta itu. Koreksi tidak boleh membuat poin menjadi negatif.
+- **Hitung ulang peringkat** memeriksa ulang poin semua peserta dari catatan absen, koreksi, dan abstrak, memperbaiki yang tidak cocok, dan menyegarkan nama tampil. Pakai setelah mengganti **Nama di papan peringkat** atau bila angka terlihat janggal. Prosesnya bisa memakan beberapa menit; jangan tutup halaman.
+- **Ekspor CSV** dan **Segarkan** ada di atas daftar. Poin yang sama berarti peringkat yang sama.
+
+### 10.3 Pengaturan poin
+
+Langkah **Poin** mengatur angka berikut. Tekan **Kembalikan bawaan** untuk mengisi semuanya dengan nilai bawaan lalu **Simpan**.
+
+| Pengaturan | Bawaan | Rentang |
+|---|---|---|
+| Poin hadir | 10 | 0 sampai 100 |
+| Tambahan lintas kelas | 0 | 0 sampai 100 |
+| Bonus maksimal | 5 | 0 sampai 50 |
+| Pergantian kode QR (detik) | 60 | 20 sampai 300 |
+| Lama absen terbuka (menit) | 120 | 15 sampai 480 |
+| Poin abstrak | 5 | 0 sampai 100 |
+| Masa abstrak (hari) | 14 | 1 sampai 60 |
+
+Poin absen yang sudah tercatat tidak berubah bila pengaturan diubah belakangan.
+
+## 11. Menutup program dan menurunkan rekaman
+
+### 11.1 Menutup program
+
+1. Buka langkah **Lanjutan**. Pada kartu Status program tekan **Tandai selesai**.
+2. Ketik judul program persis untuk konfirmasi, lalu tekan **Tandai selesai**.
+
+Syaratnya: program berstatus Terbit dan sudah melewati akhir fase terakhir. Program uji coba boleh ditutup kapan saja. Bila terlalu awal, tombolnya mati dan alasannya ditulis di bawahnya; ubah tanggal fase atau tanggal berakhir bila memang ingin menutup lebih awal.
+
+Program selesai tidak bisa diubah atau dibuka lagi, dan semua isian menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir dan perpustakaan. Yang masih bisa dilakukan admin sesudah selesai: koreksi poin, hitung ulang peringkat, reset kunci percobaan, mengunduh CSV, dan menurunkan rekaman.
+
+### 11.2 Menurunkan rekaman
+
+Rekaman kelas memuat wajah dan suara. Portal hanya menyimpan tautannya; berkasnya ada di Google Drive, YouTube, atau Zoom milik panitia.
+
+- Untuk satu rekaman: fasilitator menekan **Ubah rekaman** pada pertemuannya, mengosongkan kolom tautan, dan menyimpan. Admin tidak punya layar untuk satu rekaman saja; bila fasilitatornya tidak ada, pakai **Turunkan rekaman** untuk seluruh program.
+- Untuk semua rekaman satu program: di langkah **Lanjutan** tekan **Turunkan rekaman** dan konfirmasi **Turunkan rekaman**. Semua tautan rekaman program itu dikosongkan dan tidak bisa dikembalikan otomatis.
+- Peserta bisa meminta rekaman diturunkan lewat halaman **Data saya** (tombol **Buka halaman kontak**) atau langsung lewat email panitia. Tindak lanjutnya dilakukan admin dengan cara di atas.
+
+Mengosongkan tautan di portal tidak menghapus berkas di sumbernya. Siapa pun yang sudah menyimpan tautan, atau bila berkasnya dibagikan ke "siapa saja yang memiliki tautan", masih bisa membukanya. Karena itu, sesudah menurunkan rekaman, buka Google Drive, YouTube, atau Zoom dan hapus berkasnya atau batasi aksesnya, secara manual. Sistem tidak bisa melakukannya.
+
+Masa simpan rekaman di portal yang dijanjikan kebijakan privasi: 12 bulan setelah program berakhir.
+
+> Batasan saat ini: penurunan otomatis setelah 12 bulan dikerjakan fungsi terjadwal `retensi`, yang di cabang ini masih berupa kerangka dan belum menurunkan apa pun. Sampai fungsi itu aktif, tekan **Turunkan rekaman** sendiri pada waktunya.
+
+## 12. Menghapus data peserta setelah masa simpan
+
+Masa simpan data peserta (foto formal, data pendaftaran, catatan internal, kunci keanggotaan, skor, absen, abstrak, dan koreksi poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya.
+
+Cara yang tersedia di portal sekarang:
+
+- Per orang: buka panel detail di langkah **Pendaftar**, tekan **Hapus pendaftar**, ketik HAPUS, lalu tekan **Hapus data**. Seluruh data orang itu di program tersebut terhapus, termasuk foto, absen, dan poin.
+- Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), atau **Hapus akun saya** (ketik HAPUS).
+- Yang tetap ada setelah itu: rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
+
+> Batasan saat ini: penghapusan otomatis 24 bulan setelah program berakhir dikerjakan fungsi `retensi` yang masih berupa kerangka. Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli belum bisa dipakai. Pemilik perlu memutuskan cara menegakkan masa simpan sebelum data peserta pertama mencapai batas dua tahun (lihat bagian "Keputusan pemilik" di rilis-bimbel.md).
+
+## 13. Menyalin program ke tahun berikutnya
+
+1. Di menu **Program**, buka menu titik tiga pada kartu program lalu pilih **Salin**; atau di langkah **Lanjutan** tekan **Salin program**.
+2. Ubah **Judul program baru** (bawaannya judul lama diberi "(salinan)").
+3. Pilih **Mulai fase 1 baru**. Bawaannya tepat 364 hari setelah fase 1 program sumber, supaya hari dalam pekan sama. Semua tanggal bergeser sebanyak selisih itu: fase, tanggal buka dan tutup semua peran, tanggal berakhir, dan jadwal pertemuan (jamnya tetap).
+4. Tekan **Salin**. Program baru berstatus Draf dan langsung terbuka di editor.
+
+Yang ikut disalin: jenis, deskripsi, kelas, mapel, fase, aturan pendaftaran semua peran (termasuk pertanyaan tambahan), pengaturan poin, nama tampil, panduan, dan jadwal pertemuan. Struktur dan pertemuan dibuat otomatis. Yang tidak disalin: orang (pendaftar, anggota, penempatan), materi, tautan Meet, rekaman, dan absen. Hanya program bimbel yang bisa disalin; program yang sudah selesai atau program uji boleh disalin.
+
+Sesudah menyalin: periksa tanggal buka dan tutup pendaftaran, tanggal berakhir, dan jadwal; isi ulang penempatan dan tautan Meet; lalu lewati lagi bagian 5 sampai program siap diterbitkan.
+
+## 14. Program uji: membuat, mengisi, dan menghapus
+
+Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersih)** saat **Program baru**. Beri judul berawalan "[UJI]" supaya tidak tertukar. Program uji ditandai "Uji" di daftar dan editor, dan program uji yang sudah diterbitkan tetap terlihat oleh semua akun yang sudah memverifikasi email, jadi jangan bagikan tautannya dan hapus sebelum pendaftaran asli dibuka.
+
+- **Isi data contoh** (langkah **Lanjutan**): menambah pendaftar, anggota, dan skor palsu tanpa akun, 1 sampai 300 sekaligus, supaya layar admin bisa dicoba. Data contoh tidak bisa dipakai untuk absen karena tidak punya akun.
+- Admin yang sedang masuk boleh absen sendiri di program uji (tanpa kelas) lewat tautan di kode QR, untuk mencoba alurnya. Tombol **Absen** di beranda tidak tersedia bagi admin karena admin tidak punya keanggotaan program.
+- **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus; yang tidak dicentang hanya dilepas dari program. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Akun login peserta uji tidak ikut terhapus.
+
+## 15. Bank soal
+
+Tentor menulis soal di menu **Soal saya** (**Soal baru**), menyimpannya sebagai **Simpan draf**, lalu **Ajukan**. Soal yang sudah diajukan tidak bisa diubah sampai admin selesai memeriksanya. Tentor hanya menulis untuk mapel slotnya dan hanya melihat soal buatannya sendiri.
+
+Admin memeriksa di menu **Bank soal**:
+
+1. Saring dengan **Diajukan**, **Perlu revisi**, **Disetujui**, atau **Semua**, dan dengan **Mapel**.
+2. Ketuk satu soal untuk membuka **Tinjau soal**. Bagian "Tampilan peserta (dengan kunci dan pembahasan)" menunjukkan soalnya seperti yang dilihat peserta.
+3. Putuskan:
+   - **Setujui**. Soal yang belum lengkap tidak bisa disetujui.
+   - **Minta revisi**: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya dan bisa mengajukan lagi.
+   - **Ubah isi** lalu **Simpan perubahan**: admin bebas mengubah isi, tetapi tidak bisa mengunggah gambar baru; minta penulis menggantinya.
+   - **Kembalikan ke diajukan** untuk soal yang sudah diputuskan.
+4. Untuk memakai soal di tryout: di daftar, tekan **Pilih yang disetujui** (atau centang satu per satu), lalu **Salin ke tryout**. Pilih **Tryout tujuan** dan **Subtes tujuan** (tryout harus sudah dibuat di menu **Tryout**), lalu tekan **Salin ke tryout** lagi. Paling banyak 100 soal sekali salin. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya; gambar pada soal disalin otomatis, dan soal yang gambarnya gagal disalin dilewati. Soal yang sudah pernah disalin ke tryout itu dilewati.
+
+Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengubah salinan di tryout.
+
+## 16. Batas dan peringatan absen QR
+
+Absen QR dirancang supaya sulit disalahgunakan, tetapi tidak bisa menutup semua celah. Sampaikan hal berikut kepada panitia dan fasilitator:
+
+- Peserta yang sedang hadir selalu bisa meneruskan tangkapan layar atau membacakan kode kepada temannya selama kodenya masih berlaku. Ini tidak bisa dicegah sepenuhnya.
+- Yang dilakukan sistem: kode berganti tiap 60 detik (bawaan) dan hanya berlaku sekitar 1 sampai 2 menit sejak tampil; kode tiap pembukaan berbeda dan tidak bisa dipakai di pertemuan lain; setelah 5 kali salah kode 6 digit berturut-turut, peserta dikunci 5 menit, dan paling banyak 15 tebakan per pembukaan; hanya peserta diterima berkelas yang bisa absen. Salah memindai QR (token) tidak dihitung sebagai tebakan.
+- Yang bisa dilakukan panitia: **Putar ulang kode**, **Tutup absensi**, **Tambah hadir manual**, **Hapus hadir**, dan memeriksa waktu absen di **Ekspor kehadiran** untuk mencari yang janggal.
+- Peserta yang belum login akan diminta masuk dulu, lalu otomatis kembali ke halaman absen. Minta peserta membuka portal dan masuk sebelum kelas dimulai.
+- Browser di dalam aplikasi lain (misalnya Instagram, TikTok, atau WhatsApp) sering menolak login Google. Bila itu terjadi, salin tautan halaman lalu buka di Chrome atau Safari. Portal tidak punya pemindai kamera di dalam aplikasi: pakai kamera ponsel bawaan.
+- Peserta yang mengikuti Meet dari ponsel yang sama tidak bisa memindai layar yang sama. Mereka memakai tombol **Absen** di berandanya dan mengetik kode 6 digit yang dibacakan atau ditampilkan di Meet.
+
+## 17. Pemecahan masalah umum
+
+### Peserta tidak bisa absen
+
+Lihat pesan yang tampil di layar peserta:
+
+| Pesan | Penyebab dan tindakan |
+|---|---|
+| Absensi belum dibuka atau sudah ditutup. | Fasilitator belum membuka, sudah menutup, atau waktu absen sudah habis. Buka lewat **Buka absensi** atau **Buka absensi lagi**. |
+| Kode tidak valid atau sudah kedaluwarsa. | Kode sudah berganti, tangkapan layar lama (lebih dari 2 menit), atau salah ketik. Pindai atau ketik kode yang sedang tampil. |
+| Terlalu banyak percobaan. Coba lagi dalam N menit. | Kunci sementara 5 menit setelah 5 kali salah. Tunggu, atau reset lewat **Reset kunci percobaan** di langkah **Pemantauan**. |
+| Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi. | Kunci menetap. Fasilitator menekan **Putar ulang kode**, atau admin reset di langkah **Pemantauan**. |
+| Hanya peserta program ini yang bisa absen. | Akun bukan peserta yang diterima di program ini: belum diterima, di program lain, atau tentor atau fasilitator. |
+| Kelasmu belum ditentukan panitia. | Peserta sudah diterima tetapi belum punya kelas. Atur kelas di langkah **Pendaftar** (**Bagi kelas otomatis** atau **Simpan kelas**). |
+| Program ini sudah tidak aktif. | Program sudah selesai atau melewati tanggal berakhir. |
+| Verifikasi email kamu terlebih dahulu. | Email akun belum diverifikasi. Peserta membuka tautan di email verifikasi. |
+
+Bila masalahnya login: periksa apakah peserta membuka dari browser di dalam aplikasi lain (bagian 16), atau belum melengkapi profil. Layar absen mencoba kirim ulang sampai 3 kali bila jaringan terganggu.
+
+### Tombol Meet tidak aktif
+
+Tombol **Buka Google Meet** punya keterangan di bawahnya:
+
+- "Tombol aktif 15 menit sebelum kelas dimulai." Belum waktunya.
+- "Kelas ini sudah selesai." Jadwalnya sudah lewat.
+- "Tautan belum dipasang fasilitator." Minta fasilitator menekan **Pasang Meet**.
+- "Tautan Meet tidak valid. Hubungi fasilitator." Tautan bukan dari meet.google.com atau zoom.us. Fasilitator memasang ulang.
+- Tombol tidak muncul sama sekali: akun bukan anggota yang diterima di program itu, atau pertemuannya belum berjadwal.
+
+### Pendaftaran tidak terbuka
+
+- Program masih Draf: peserta melihat "Program tidak ditemukan." Terbitkan di langkah **Lanjutan**.
+- Periksa **Buka** dan **Tutup** untuk perannya di langkah **Pendaftaran** (waktu WIB). Pendaftaran tentor dan fasilitator tertutup selama kedua waktunya kosong. Pesannya "Pendaftaran peserta belum dibuka." atau "Pendaftaran peserta sudah ditutup.", dengan nama peran yang sesuai.
+- Program sudah melewati tanggal berakhir: pendaftaran ditutup walau jendela peran masih terbuka.
+- Pendaftar masih terdaftar di program lain: "Kamu masih terdaftar di program lain: <judul>." Mereka perlu keluar dari program itu dulu, atau admin menghapus pendaftarannya.
+- Pendaftar sudah pernah ditolak di program ini: "Pendaftaranmu di program ini tidak diterima." Lihat bagian 6.
+- Foto formal belum diunggah atau tidak valid (harus JPEG, PNG, atau WebP, paling besar 1,5 MB setelah diperkecil), atau persetujuan kebijakan privasi terbaru belum dicentang.
+
+### Kuota penuh
+
+Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Kuota menghitung yang menunggu dan yang diterima. Naikkan kuota di langkah **Pendaftaran** lalu **Simpan**, atau tolak pendaftar yang tidak jadi. Program dengan seleksi **Otomatis** berhenti menerima otomatis saat kuota habis. Saat menerima kembali pendaftar yang pernah ditolak, sistem menolak dengan "Kuota penuh; naikkan kuota dulu." bila kuota habis.
+
+### Lain-lain
+
+- "Data sudah diubah orang lain. Muat ulang.": tekan **Muat ulang** di editor.
+- Tombol **Simpan penempatan** mati: masih ada peringatan keras di langkah **Penempatan**.
+- Tombol **Buat pertemuan** mati: simpan struktur dulu dan pastikan kelas, mapel, dan fase terisi.
+- Tombol **Tandai selesai** mati: program belum melewati fase terakhir.
+- Nama di peringkat belum sesuai pengaturan: tekan **Hitung ulang peringkat**.
+
+## 18. Kontak dan eskalasi
+
+1. Masalah operasional harian (pendaftar, jadwal, tautan, absen): panitia program lebih dulu, memakai panduan ini.
+2. Masalah yang tidak terpecahkan: kirim laporan ke pemilik portal atau pengembang dengan format di bagian akhir [uji-coba-desember.md](uji-coba-desember.md) (judul, langkah, harapan, kenyataan, perangkat, jam, tangkapan layar tanpa data pribadi). Sebutkan program, pertemuan, jam kejadian (WIB), dan pesan galat yang tampil.
+3. Permintaan peserta atau wali (salinan data, koreksi, penghapusan, atau penurunan rekaman): terima lewat email komunitas yang tercantum di halaman Kontak website (diatur di `apps/web/src/config/site.ts`), catat program dan pertemuannya, lalu tindak lanjuti dengan bagian 11 dan 12. Kebijakan privasi di halaman `/privasi` menjadi acuan.
+4. Dugaan kebocoran data atau penyalahgunaan akun: hentikan dulu aksesnya (**Tutup absensi**, **Turunkan rekaman**, atau kembalikan pendaftar ke menunggu), lalu segera hubungi pemilik portal.

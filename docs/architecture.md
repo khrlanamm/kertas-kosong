@@ -1,117 +1,313 @@
 # Arsitektur
 
-Catatan keputusan dan rencana untuk website Komunitas Kertas Kosong dan Portal Bimbel.
+Gambaran arsitektur website Komunitas Kertas Kosong dan Portal Bimbel, termasuk fitur program bimbel multi-fase. Dokumen ini meringkas keputusan dan isi sistem. Aturan rinci (kolom tiap dokumen, matriks akses, galat, batas angka) ada di kontrak [program-bimbel.md](program-bimbel.md), yang menjadi sumber kebenaran bila ada perbedaan. Fitur portal dijelaskan di [portal.md](portal.md), cara memakainya di [panduan-admin-bimbel.md](panduan-admin-bimbel.md), dan urutan rilis di [rilis-bimbel.md](rilis-bimbel.md).
 
-## Kebutuhan dan skala
+Beberapa tabel di dokumen ini dicocokkan dengan kode oleh tes `functions/test/unit/dokumen.test.mjs` (konfigurasi fungsi, daftar aksi, indeks), jadi perubahan kode yang tidak diikuti dokumen akan menggagalkan `npm test`.
 
-- Website komunitas yang menjelaskan komunitas dan programnya secara lengkap.
-- Portal Bimbel, untuk web dan Android:
-  - tryout (fitur utama)
-  - pendaftaran bimbel
-  - pendaftaran seminar
-  - rekaman kelas dan kehadiran
-- Peserta bimbel sekitar 100 sampai 200 orang per tahun.
+## 1. Kebutuhan dan skala
+
+- Website komunitas yang menjelaskan komunitas dan programnya.
+- Portal Bimbel (web dulu, Android menyusul) dengan:
+  - tryout UTBK (fitur lama dan tetap utama);
+  - pendaftaran seminar dan bimbel;
+  - program bimbel multi-fase: kelas, mapel, fase bertanggal, pertemuan, tentor dan fasilitator, absen QR, poin dan peringkat, abstrak, rekaman dan materi, bank soal.
+- Peserta bimbel sekitar 100 sampai 200 orang per angkatan, dengan sekitar 21 tentor dan fasilitator, 42 pertemuan, dan 14 slot (kelas dikali mapel).
 - Tryout biasanya dua kali setahun, di bulan Maret dan Mei.
-- Semua program gratis, jadi tidak perlu payment gateway.
+- Semua program gratis, jadi tidak ada payment gateway.
+- Beban puncak: sekitar 150 peserta memindai kode absen dalam satu menit di awal kelas.
 
-## Keputusan
+Dengan skala ini, prioritasnya adalah kesederhanaan dan keamanan data pribadi (termasuk anak di bawah 18 tahun), bukan optimasi skala.
+
+## 2. Keputusan dasar
 
 ### Firebase sebagai backend
 
-Satu project Firebase (`kertas-kosong`) dengan paket Blaze sudah lebih dari cukup:
+Satu project Firebase (`kertas-kosong`) dengan paket Blaze, region `asia-southeast2` (Jakarta) untuk Firestore, Storage, dan Functions.
 
 | Kebutuhan | Layanan |
 |---|---|
-| Hosting website dan portal web | Firebase Hosting, dua site dalam satu project |
-| Login peserta dan admin | Firebase Authentication: Google serta Email/Password |
-| Data (kegiatan, pendaftaran, tryout) | Cloud Firestore |
-| Logika yang tidak boleh di klien (penilaian tryout, peran admin) | Cloud Functions, TypeScript |
-| Poster, sertifikat, lampiran | Cloud Storage |
-| Notifikasi (pengingat tryout, info kelas) | Firebase Cloud Messaging |
+| Hosting website dan portal web | Firebase Hosting, dua situs dalam satu project (`kertas-kosong` dan `kertas-kosong-portal`) |
+| Login | Firebase Authentication: Google serta email dan kata sandi |
+| Data | Cloud Firestore |
+| Logika yang tidak boleh di klien | Cloud Functions generasi 2 (TypeScript, Node 22) |
+| Foto formal, materi, gambar soal, media website | Cloud Storage |
+| Jam resmi, penjadwalan harian | Fungsi `waktuServer` dan fungsi terjadwal `retensi` |
 
-Perkiraan biaya hampir nol, karena paket Blaze tetap memakai kuota gratis harian dan bulanan:
+Notifikasi (FCM, email, WhatsApp) belum ada. Pengurus memberi kabar lewat kanal lain.
+
+### Satu repo (monorepo)
+
+Website, portal, Functions, dan rules memakai project yang sama dan sering berubah bersamaan. Dalam satu repo, perubahan lintas bagian cukup satu PR, dan `firebase.json` mengatur semuanya dari satu tempat.
+
+```
+apps/web/        website komunitas (Astro, statis)                 → situs hosting "kertas-kosong"
+apps/portal/     Portal Bimbel (Flutter web, Android menyusul)     → situs hosting "kertas-kosong-portal"
+functions/       Cloud Functions (TypeScript) dan skrip admin
+firestore.rules, storage.rules, firestore.indexes.json, firebase.json
+docs/            dokumentasi (kontrak, arsitektur, portal, panduan, rilis, uji coba)
+```
+
+### Website: Astro, statis
+
+Website perlu tampil baik di mesin pencari dan saat tautan dibagikan di WhatsApp atau Instagram. Astro menghasilkan HTML statis, jadi tiap halaman membawa judul, deskripsi, dan gambar pratinjau tanpa JavaScript. Website tidak membaca Firestore. Media (foto) disimpan di Storage folder `website/`, bukan di git, dan ditarik saat build lewat `functions/scripts/media.mjs`.
+
+### Portal: Flutter, web dulu
+
+Satu kode Flutter (Riverpod dan go_router) untuk web, lalu Android dari kode yang sama. Layar admin (program, tryout, bank soal, pengguna) ada di portal yang sama dan dibatasi oleh peran admin (bagian 3), bukan oleh aplikasi terpisah.
+
+## 3. Peran
+
+### Peran akun: siswa dan admin
+
+Peran akun disimpan di dokumen `pengguna/{uid}`, kolom `peran`, bernilai `siswa` atau `admin`. Akun baru otomatis siswa. Admin pertama ditetapkan dengan `functions/scripts/jadikan-admin.mjs`; setelah itu admin lain diatur dari menu Pengguna di portal.
+
+Admin ditentukan oleh dokumen itu, bukan oleh custom claim. Rules Firestore dan Storage (fungsi `admin()`) dan fungsi di server (`wajibAdmin` di `functions/src/akses.ts`) membaca dokumen `pengguna/{uid}` pada setiap pemeriksaan. Akibatnya perubahan peran berlaku langsung tanpa keluar-masuk, dan pemeriksaan admin memakai satu atau dua pembacaan dokumen. Hanya ada satu tingkat admin (superadmin).
+
+Dokumen `pengguna` tidak diberi kunci baru untuk fitur bimbel: aturan profil memakai daftar kunci tertutup, dan kunci tambahan akan memblokir edit profil.
+
+### Peran dalam program: peserta, tentor, fasilitator
+
+Peran ini hanya berlaku di dalam satu program bimbel. Ia disimpan di `program/{pid}/pendaftar/{uid}` (kolom `peran`) dan di kunci unik `keanggotaan/{uid}`, dan tidak pernah di `pengguna.peran`. Satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran; seminar tidak ikut aturan ini. Tentor dan fasilitator disebut staf.
+
+### Akun portal sah
+
+Hampir semua baca konten program memakai `portalSah()` di rules dan `wajibTerverifikasi` di fungsi: akun yang masuk dengan email yang sudah diverifikasi (Google, atau email dan sandi yang sudah diverifikasi). Akun anonim dan akun sandi yang belum diverifikasi tidak lolos.
+
+### Ringkasan akses
+
+Matriks lengkap (delapan aktor dikali semua jalur) ada di bagian 6 kontrak dan dijaga tes rules. Ringkasannya:
+
+| Data | Tamu | Akun sah bukan anggota | Peserta | Tentor | Fasilitator | Admin |
+|---|---|---|---|---|---|---|
+| Program terbit atau selesai | tidak | baca | baca | baca | baca | baca semua |
+| Tautan Meet (`meet`) | tidak | tidak | baca (diterima) | baca (diterima) | baca dan tulis slot sendiri | baca dan tulis |
+| Pertemuan, slot, materi, absen, skor | tidak | baca | baca | baca; tulis materi slot sendiri | baca; tulis rekaman dan catatan slot sendiri | baca |
+| Foto formal | tidak | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | lewat fungsi |
+| Soal bank | tidak | tidak | tidak | milik sendiri | tidak | semua |
+| Soal dan kunci tryout | tidak | tidak | tidak, hanya lewat fungsi saat sesi berjalan | tidak | tidak | semua |
+
+## 4. Koleksi dan subkoleksi
+
+Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis langsung hanya untuk konten satu pemilik (ditandai di kolom Tulis).
+
+| Jalur | Isi | Baca | Tulis |
+|---|---|---|---|
+| `pengguna/{uid}` | profil: nama, sekolah, kelas, kota, kontak, `peran` | pemilik, admin | pemilik (bukan `peran`, `email`); admin hanya `peran` |
+| `ujian/{ujianId}` | tryout: subtes, jadwal, aturan, `programId` opsional | admin; akun masuk bila terbit | admin |
+| `ujian/{ujianId}/soal/{soalId}` dan `stimulus/{stimulusId}` | soal, kunci, bacaan | admin | admin |
+| `sesi/{sesiId}` dan `sesi/{sesiId}/pengerjaan/{subtesId}` | sesi tryout dan jawaban | pemilik, admin | fungsi; pemilik hanya jawaban, tanda ragu, dan catatan pengawasan |
+| `keanggotaan/{uid}` | kunci unik satu orang di satu program: `programId`, `peran`, `status`, `kelas`, `mapel`, `nama` | pemilik, admin | fungsi |
+| `program/{pid}` | satu angkatan: jenis, judul, status, buka dan tutup, kuota, seleksi, struktur (`kelas`, `mapel`, `fase`), `poin`, `tampilNama`, `berakhir`, panduan, penghitung | akun sah bila terbit atau selesai; admin semua | fungsi |
+| `program/{pid}/pendaftar/{uid}` | data pendaftaran, `fotoPath`, status, kelas, `catatanAdmin` | pemilik, admin | fungsi; admin hanya `catatanAdmin` |
+| `program/{pid}/catatanInternal/{uid}` | catatan seleksi untuk admin | admin | admin |
+| `program/{pid}/slot/{kelas_mapel}` | tentor dan fasilitator satu kelas dan mapel | akun sah | fungsi |
+| `program/{pid}/pertemuan/{kelas_mapel_fase}` | jadwal, `linkRekaman`, `catatan`, keadaan absen | akun sah | fungsi; admin judul, catatan, rekaman; fasilitator slot catatan dan rekaman |
+| `program/{pid}/meet/{pertemuanId}` | tautan Meet, terpisah dari `pertemuan` | admin, anggota diterima | admin, fasilitator slot |
+| `program/{pid}/materi/{pertemuanId_n}` | tautan, catatan, atau berkas materi | akun sah | admin, tentor slot (milik sendiri) |
+| `program/{pid}/absen/{pertemuanId_uid}` | satu catatan hadir | akun sah (dengan `limit`) | fungsi |
+| `program/{pid}/skor/{uid}` | poin, hadir, bonus, abstrak, koreksi, nama tampil | akun sah (dengan `limit`) | fungsi |
+| `program/{pid}/koreksi/{id}` | koreksi poin beralasan | pemilik, admin | fungsi |
+| `program/{pid}/abstrak/{pertemuanId_uid}` | ringkasan pertemuan dari peserta | pemilik, staf slot, admin | fungsi |
+| `program/{pid}/pertemuan/{id}/rahasia/kunci` | rahasia HMAC kode QR per pembukaan | tidak ada | fungsi |
+| `program/{pid}/pertemuan/{id}/coba/{uid}` | penghitung percobaan kode 6 digit | tidak ada | fungsi |
+| `bank_soal/{id}` | soal buatan tentor, status tinjauan | penulis, admin | penulis (draf dan revisi), admin |
+
+Koleksi lama portal sebelumnya (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) masih berisi data tetapi terkunci oleh rules dan tidak dipakai portal baru; namanya tidak boleh dipakai ulang. Subkoleksi lama `program/{pid}/jadwal` dipensiunkan dan rule-nya dihapus. Nama subkoleksi `pendaftar` hanya dipakai di bawah `program`, karena satu-satunya rule collection-group di Firestore menyasar nama itu.
+
+Semua waktu adalah `Timestamp` dari jam server, kecuali tanggal fase yang berupa teks tanggal WIB (`YYYY-MM-DD`). Id pertemuan berbentuk `{kelas}_{mapel}_{fase}` (misalnya `A_pu_1`) dan id slot `{kelas}_{mapel}`.
+
+## 5. Cloud Storage
+
+| Jalur | Tulis | Baca | Catatan |
+|---|---|---|---|
+| `foto/{pid}/{uid}/formal` | server saja | server saja, lewat fungsi `ambilFoto` | tidak ada rule yang cocok, jadi klien ditolak; paling besar 1,5 MB; tipe diperiksa dari tanda tangan berkas |
+| `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin | akun sah | paling besar 20 MiB; PDF, gambar, teks polos, dan dokumen Office; HTML, SVG, dan JavaScript ditolak |
+| `bank/{uid}/{berkas}` | pemilik folder yang tentor diterima | pemilik, admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
+| `soal/{ujianId}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
+| `website/` | skrip media (Admin SDK) | tidak ada akses klien | media website, ditarik saat build lewat `functions/scripts/media.mjs` |
+
+Tidak ada URL unduhan bertoken yang disimpan di Firestore, kecuali gambar soal tryout yang memang tertanam di teks soal. Rules Storage dibatasi paling banyak dua pencarian dokumen per permintaan, jadi pemeriksaan program berjalan tidak dilakukan di Storage; dokumen `materi` di Firestore tetap yang membeku. Berkas yatim dibersihkan oleh penghapusan program.
+
+## 6. Fungsi
+
+### 6.1 Daftar fungsi dan konfigurasi runtime
+
+Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi` (terjadwal), semuanya `onCall`. Kolom bernilai "bawaan" berarti tidak diatur di kode. `maxInstances` bawaan global adalah 10 (`setGlobalOptions` di `functions/src/index.ts`). `cpu: 1` wajib bila concurrency lebih dari 1 (firebase-functions menolak cpu pecahan dengan concurrency lebih dari 1).
+
+| Fungsi | Jenis | Timeout | Memori | CPU | Concurrency | Maks instans | Min instans | Keterangan |
+|---|---|---|---|---|---|---|---|---|
+| `absen` | callable | 30 | 512MiB | 1 | 40 | 30 | MIN_ABSEN | peserta mencatat hadir dengan token QR atau kode 6 digit |
+| `ambilFoto` | callable | 60 | 512MiB | 1 | 20 | 10 | 0 | mengembalikan foto formal kepada pemilik atau admin |
+| `aturPengerjaan` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | admin membantu peserta tryout (tambah waktu, buka ulang, ulang) |
+| `batalDaftarProgram` | callable | 60 | 256MiB | 1 | 40 | 10 | bawaan | pemilik membatalkan pendaftaran |
+| `daftarProgram` | callable | 60 | 512MiB | 1 | 20 | 10 | bawaan | mendaftar: peran, foto, kunci satu program, kuota |
+| `hapusAkunSaya` | callable | 300 | bawaan | bawaan | bawaan | 10 | bawaan | pemilik menghapus akun dan seluruh datanya |
+| `hapusPendaftarProgram` | callable | 300 | bawaan | bawaan | bawaan | 10 | bawaan | admin menghapus data pendaftar satu program |
+| `hapusProgram` | callable | 540 | 512MiB | bawaan | 1 | 3 | 0 | admin menghapus program beserta datanya |
+| `hitungSkor` | callable | 300 | 512MiB | bawaan | bawaan | 10 | bawaan | admin menutup pengerjaan tryout dan menghitung skor berbobot |
+| `hitungUlangSkor` | callable | 300 | 512MiB | bawaan | 1 | 3 | 0 | admin membangun ulang skor peringkat program (berhalaman) |
+| `kelolaAbstrak` | callable | 60 | 256MiB | 1 | 40 | 10 | 0 | peserta mengirim abstrak, peninjau menilai |
+| `kelolaBankSoal` | callable | 300 | 512MiB | 1 | 10 | 5 | 0 | admin menyalin soal bank yang disetujui ke tryout |
+| `kelolaPendaftar` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin memutuskan pendaftar, membagi kelas, dan mengatur slot |
+| `kelolaPresensi` | callable | 60 | 256MiB | 1 | 20 | 20 | 0 | buka dan tutup absen, bonus, hadir manual, koreksi poin |
+| `kelolaProgram` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin membuat, mengubah, menyalin, dan menjadwalkan program |
+| `keluarProgram` | callable | 120 | 512MiB | 1 | 10 | 5 | 0 | pemilik keluar dari program tanpa menghapus akun |
+| `kodeAbsen` | callable | 30 | 256MiB | 1 | 40 | 10 | 0 | fasilitator atau admin mengambil kode QR dan kode 6 digit |
+| `kumpulkanSubtes` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | peserta mengumpulkan subtes tryout |
+| `mulaiSubtes` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | peserta memulai atau melanjutkan subtes tryout |
+| `pembahasan` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | soal lengkap dengan kunci setelah tryout ditutup |
+| `retensi` | terjadwal | 540 | 512MiB | bawaan | bawaan | 1 | bawaan | harian 03:00 WIB; masa simpan rekaman dan data peserta |
+| `waktuServer` | callable | 10 | 256MiB | 1 | 80 | 10 | 0 | jam server dalam milidetik untuk selisih jam klien |
+
+Catatan konfigurasi:
+
+- `MIN_ABSEN` adalah parameter deploy (`defineInt`) dengan bawaan 0. Nilai 1 membuat satu instans `absen` selalu hangat dan dipakai selama program berjalan dan saat uji beban; kembalikan ke 0 sesudahnya. Emulator menunggu input interaktif bila parameter tanpa nilai, jadi `functions/.env.demo-kertas-kosong` (berisi `MIN_ABSEN=0`) ikut dilacak git.
+- `hapusProgram` dan `hitungUlangSkor` fungsi tersendiri dengan concurrency 1 supaya pemindaian dan penghapusan besar tidak mengganggu jalur absen yang panas.
+- Kombinasi `cpu: 1` dengan concurrency lebih dari 1 belum pernah diverifikasi lewat deploy sungguhan; bila CLI menolak, turunkan concurrency fungsi itu ke 1 (lihat [rilis-bimbel.md](rilis-bimbel.md)).
+- Modul berat (tryout, kaskade hapus, bank soal) diimpor malas di dalam pengendali yang membutuhkannya, supaya cold start tetap ringan.
+- Status `retensi`: terpasang tetapi masih kerangka (hanya mencatat "belum diimplementasikan"). Janji masa simpan dalam kebijakan privasi belum ditegakkan fungsi ini.
+
+### 6.2 Callable berparameter aksi
+
+Lima callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masing (preseden `aturPengerjaan`). Pengirim aksi hanya menjalankan pemeriksaan masuk dan terverifikasi; tiap pengendali khusus admin atau staf wajib memanggil pemeriksaan perannya sendiri, dan tiap aksi punya tes bahwa non-admin ditolak.
+
+| Callable | Aksi |
+|---|---|
+| `kelolaProgram` | `simpan`, `salin`, `pratinjauHapus`, `buatPertemuan`, `aturJadwal`, `kesiapan`, `isiDataUji`, `turunkanRekaman` |
+| `kelolaPendaftar` | `putuskan`, `bagiKelas`, `hapus`, `aturSlot` |
+| `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba` |
+| `kelolaAbstrak` | `kirim`, `tinjau` |
+| `kelolaBankSoal` | `salinKeTryout` |
+
+### 6.3 Ketentuan umum
+
+- Galat berupa `HttpsError` dengan pesan Indonesia pendek; pesan ikut kontrak karena tes mencocokkannya. Galat absen membawa `details.alasan`.
+- Jam hanya dari server: kunci `sekarang` atau `waktuMs` pada payload diabaikan. Modul murni menerima jam lewat parameter supaya teruji tanpa menunggu waktu.
+- Transaksi yang dibatalkan Firestore menjadi galat `aborted` ("Server sedang sibuk. Coba lagi."), dan dokumen yang sudah ada menjadi `already-exists`.
+- Daftar masukan bebas duplikat pada kunci identitasnya; duplikat ditolak sebelum menulis apa pun.
+- Semua penghapusan data pribadi memakai satu registri (`KOLEKSI_DATA_PER_UID` di `functions/src/bimbel/skema.ts`) yang dipakai `hapusAkunSaya`, `keluarProgram`, `hapusPendaftarProgram`, dan aksi `hapus` pada `kelolaPendaftar`.
+
+## 7. Rules
+
+`firestore.rules` dan `storage.rules` menolak semuanya secara bawaan dan hanya membuka yang tercantum. Prinsipnya:
+
+- Pemeriksaan murah (tanpa pencarian dokumen) lebih dulu. Satu permintaan memakai paling banyak lima pencarian dokumen (`get()` atau `exists()`) menurut perancangan; batas Firestore adalah 10 (20 untuk batch dan transaksi), dan Storage hanya 2.
+- Pembantu utama: `masuk()` (sudah login), `portalSah()` (email terverifikasi, tanpa pencarian), `admin()` (membaca `pengguna`), `anggotaDiterima(pid)`, `programBerjalan(pid)` (program aktif menurut kontrak), `tentorSlot`, `fasilitatorSlot`, dan `stafSlot` (uid ada di larik `tentorUid` atau `fasilitatorUid` slot, karena rules tidak bisa mencocokkan uid di dalam larik peta), serta pemeriksa tautan (`hostMeet`, `hostRekaman`, `tautanHttps`, `bukanTautanRapat`).
+- `keanggotaan/{uid}` dibaca dengan variabel jalur, bukan `resource.data.uid`: pendengar yang ditolak karena dokumen belum ada tidak pulih saat server membuatnya.
+- Semua tulis klien wajib memakai `request.time` untuk `diperbarui` dan `dibuat`.
+- Daftar `absen`, `skor`, `koreksi`, `abstrak` untuk non-admin wajib memakai `limit()` (paling banyak 300), dan daftar `materi` dan `meet` paling banyak 100. Tanpa `limit` ditolak.
+- Tidak ada rule collection-group selain `pendaftar` (milik sendiri dan admin).
+- Pembatasan tautan ada di tiga tempat (rules, `skema.ts`, dan Dart) dan harus lolos vektor yang sama. Bila berbeda, rules yang menang.
+- Gerbang rules: `npm run test:rules` (matriks akses dan id) dan `npm run uji:mutasi` (melonggarkan rules satu per satu; tes harus gagal untuk tiap pelonggaran).
+- Yang tidak bisa dipaksa rules: tipe berkas sebenarnya, dimensi dan EXIF gambar, jumlah berkas, kebenaran metadata `pemilik`, dan pencabutan URL bertoken yang sudah terbit.
+
+## 8. Indeks Firestore
+
+Indeks dideklarasikan di `firestore.indexes.json`. Override collection-group dipakai query Admin SDK lintas program (kaskade hapus, hapus akun) dan memuat dua entri per kolom (lingkup koleksi dan collection-group), persis pola `pendaftar.uid` yang sudah ada, supaya indeks koleksi untuk query klien tidak terhapus. Query klien terdaftar di registri `KUERI_KLIEN` (`functions/src/bimbel/skema.ts` dan `apps/portal/lib/data/bimbel/kontrak.dart`), dan emulator tidak menegakkan indeks, jadi tiap query baru dicatat di kontrak dan diperiksa manual.
+
+| Jenis | Koleksi | Bidang |
+|---|---|---|
+| override collection-group | `pendaftar` | `uid` |
+| override collection-group | `absen` | `uid` |
+| override collection-group | `skor` | `uid` |
+| override collection-group | `abstrak` | `uid` |
+| override collection-group | `koreksi` | `uid` |
+| override collection-group | `materi` | `penulisUid` |
+| komposit | `skor` | `kelas ASC, poin DESC` |
+| komposit | `bank_soal` | `penulisUid ASC, diperbarui DESC` |
+| komposit | `bank_soal` | `status ASC, diperbarui DESC` |
+| komposit | `bank_soal` | `mapel ASC, status ASC, diperbarui DESC` |
+
+Query Admin SDK di fungsi membaca koleksi program (paling banyak 300 dokumen) lalu menyaring dan mengurutkan di memori, tanpa indeks komposit.
+
+## 9. Biaya dan skala
+
+Paket Blaze tetap memakai kuota gratis harian dan bulanan:
 
 | Kuota gratis | Batas |
 |---|---|
 | Firestore | 50 ribu baca dan 20 ribu tulis per hari |
 | Functions | 2 juta panggilan per bulan |
 
-Satu tryout dengan 200 peserta × ±160 soal, jika jawaban disimpan otomatis per soal, menghasilkan sekitar 32 ribu tulis yang tersebar selama periode tryout. Kalaupun melewati kuota, biayanya hanya beberapa sen dolar. Tetap pasang budget alert di Google Cloud Billing, karena Blaze tidak punya batas biaya otomatis.
+Perkiraan perancang untuk satu program (200 peserta, 21 staf, 42 pertemuan), belum diukur di produksi:
 
-Dengan skala ini, prioritasnya adalah kesederhanaan, bukan optimasi skala.
+- Satu absen memakai sekitar 8 sampai 10 pembacaan dokumen dan 2 sampai 3 penulisan (catatan hadir, skor, dan penghitung percobaan), ditambah satu hitungan peringkat. Dengan paling banyak sekitar 8.400 absen per program, absen saja sekitar 80 ribu baca dan 20 sampai 25 ribu tulis.
+- Sebagian besar baca berasal dari layar: tiap sesi membaca daftar pertemuan (paling banyak 100 dokumen), slot, tautan Meet, keanggotaan, dan skor. Total seluruh program sekitar 2 sampai 3,5 juta baca dan 25 sampai 30 ribu tulis, yang berarti biaya hanya beberapa dolar.
+- Satu tryout dengan 200 peserta dan sekitar 160 soal, jika jawaban disimpan otomatis per soal, menghasilkan sekitar 32 ribu tulis yang tersebar selama periode tryout.
 
-### Satu repo (monorepo)
+Cara menjaga biaya dan kecepatan: daftar selalu memakai `limit()`, peringkat dibaca sekali (bukan stream) dan dihitung di klien (klien tidak memakai agregasi `count()` atau `sum()`), tanpa penghitung panas di jalur absen (absen hanya menulis dokumen milik pemanggil), dan penghitung percobaan serta hitungan peringkat dikerjakan di server. Untuk lonjakan 150 pemindai dalam semenit, `absen` boleh sampai 30 instans dengan concurrency 40 dan `MIN_ABSEN=1` menghilangkan cold start pertama. Kriteria uji: 150 peserta memindai dalam 60 detik, p95 di bawah 5 detik, dan tanpa respons 429 (lihat [uji-coba-desember.md](uji-coba-desember.md)).
 
-Website, portal, Functions, dan rules memakai project Firebase yang sama dan sering berubah bersamaan. Contohnya, fitur pendaftaran menyentuh rules, Function, dan portal sekaligus. Dalam satu repo, perubahan seperti itu cukup satu PR, dan `firebase.json` mengatur semuanya dari satu tempat. Dengan tim kecil, memecah repo hanya menambah risiko rules dan kode tidak sinkron.
+Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak punya batas biaya otomatis.
 
-Target strukturnya:
+## 10. Alur data
 
-```
-apps/web/        website komunitas (Astro)          → site hosting "kertas-kosong"
-apps/portal/     Portal Bimbel (Flutter web+Android) → site hosting kedua, mis. "kertas-kosong-portal"
-functions/       Cloud Functions (TypeScript)
-firestore.rules, storage.rules, firestore.indexes.json, firebase.json
-```
+### Pendaftaran
 
-### Website: Astro, statis
+1. Pengguna melengkapi profil, lalu memilih program (`/daftar`, `/daftar/<peran>`, atau `/program/<id>`).
+2. Formulir menyetujui kebijakan privasi terbaru dan memperkecil foto di peramban.
+3. Fungsi `daftarProgram` memeriksa program terbit, jendela pendaftaran peran, persetujuan (versi harus sama persis dengan `VERSI_KEBIJAKAN`), data per peran, foto (ukuran dan tanda tangan berkas), dan kuota. Foto ditulis ke `foto/{pid}/{uid}/formal` oleh server sebelum transaksi, dan dihapus kembali bila transaksi gagal.
+4. Satu transaksi menulis `pendaftar`, kunci `keanggotaan` (keputusan buat, timpa, sama, atau tolak), penghitung, dan salinan data yang aman ke profil.
+5. Admin memutuskan lewat `kelolaPendaftar` (`putuskan`, `bagiKelas`), lalu menempatkan staf (`aturSlot`). Beranda anggota membaca `keanggotaan`.
 
-Website komunitas perlu tampil baik di mesin pencari dan saat link dibagikan di WhatsApp atau Instagram. Astro menghasilkan HTML statis, sehingga setiap halaman membawa judul, deskripsi, dan gambar pratinjaunya sendiri tanpa JavaScript. Website sengaja tidak dibuat dengan Flutter, karena Flutter web berat di awal dan lemah untuk SEO.
+### Hari kelas
 
-Saat ini isi website, termasuk kegiatan, disimpan sebagai file di repo. Setelah portal punya data kegiatan di Firestore, website bisa membacanya saat build supaya data tidak dobel.
+1. Admin mengisi jadwal (`aturJadwal`). Fasilitator memasang tautan Meet (`meet`) dan, sesudah kelas, rekaman (`pertemuan.linkRekaman`).
+2. Fasilitator memanggil `kelolaPresensi` dengan aksi `buka`: server membuat rahasia acak baru di `rahasia/kunci`.
+3. Layar QR memanggil `kodeAbsen` dan memutar kode secara lokal menurut jam server.
+4. Peserta memindai QR atau mengetik kode 6 digit; `absen` memeriksa pemanggil, jendela waktu, dan kode, lalu satu transaksi membuat catatan hadir dan menambah skor.
+5. Fasilitator memberi bonus, menambah atau menghapus hadir manual, lalu menutup absen.
 
-### Portal: Flutter, web dulu lalu Android
+### Penutupan dan masa simpan
 
-Satu kode Flutter untuk web dan Android. Rilis web lebih dulu supaya bisa langsung dipakai dari browser mana pun. Versi Android menyusul dari kode yang sama.
+1. Admin menandai program selesai lewat `kelolaProgram` (aksi `simpan`, dengan konfirmasi judul): program menjadi beku, keanggotaan tetap, dan peserta masih melihat peringkat akhir.
+2. Rekaman diturunkan lewat aksi `turunkanRekaman`; berkas di Drive atau YouTube dihapus manual.
+3. Data pendaftar dan data peserta dibersihkan sesuai masa simpan: 2 tahun setelah program berakhir, dan rekaman di portal 12 bulan. Penegakan otomatisnya adalah tugas `retensi`, yang masih kerangka; sampai selesai, penghapusan dilakukan manual per orang (`kelolaPendaftar` aksi `hapus`) atau oleh pemilik data (`keluarProgram`, `hapusAkunSaya`).
 
-Fitur admin (kelola kegiatan, pendaftar, soal tryout) dibuat sebagai halaman khusus admin di portal yang sama. Aksesnya dibatasi dengan custom claim `admin`.
+### Tahun berikutnya
 
-### Region
+`kelolaProgram` aksi `salin` membuat program draf baru dari program lama dengan semua tanggal digeser (bawaan 364 hari), tanpa orang, materi, tautan, atau absen.
 
-Firestore berada di `asia-southeast2` (Jakarta). Functions harus diletakkan di region yang sama.
+### Bank soal ke tryout
 
-## Rancangan data portal
+Tentor menulis soal (`bank_soal`), mengajukannya, dan admin menyetujui atau meminta revisi. `kelolaBankSoal` aksi `salinKeTryout` menyalin butir yang disetujui ke `ujian/{ujianId}/soal` (idempoten), menyalin gambar `bank/{uid}/` ke `soal/{ujianId}/`, dan menambah jumlah soal subtes.
 
-> Rancangan awal di bawah ini sudah diwujudkan dengan nama koleksi `pengguna`, `ujian` (beserta `soal` dan `stimulus`), dan `sesi` (beserta `pengerjaan`). Detail yang berlaku ada di [portal.md](portal.md) dan `firestore.rules`.
+## 11. Keputusan keamanan
 
-Koleksi lama (`rekaman`, `kehadiran`, `jadwal_tryout`, `tryout`, `tautan_penting`) milik portal lama. Datanya tetap ada, tapi tidak lagi bisa dibaca klien sejak rules baru di-deploy. Portal baru memakai koleksi baru:
+- Admin ditentukan oleh `pengguna/{uid}.peran`, bukan custom claim (bagian 3). Semua cek admin di fungsi lewat `wajibAdmin`.
+- Admin tidak menulis `program`, `slot`, atau data pendaftar langsung dari klien; semuanya lewat fungsi yang menjaga kuota, kunci satu program, dan penghitung. Admin hanya menulis `catatanAdmin`, `catatanInternal`, dan beberapa kolom konten lewat rules.
+- `keanggotaan/{uid}` adalah kunci unik satu program, dibuat dan diperiksa di dalam transaksi pendaftaran, dan hanya dihapus bila menunjuk program yang sedang diproses.
+- Foto formal tidak pernah menyentuh rules: ditulis dan dibaca server saja, dikembalikan sebagai byte lewat `ambilFoto`, tanpa URL bertoken. Foto tidak pernah ada tanpa pendaftar.
+- Kode QR memakai HMAC dengan rahasia acak per pembukaan yang tidak pernah terbaca klien, termasuk admin. Kode berganti tiap 60 detik (bawaan), dan server menerima jendela sekarang dan sebelumnya. Percobaan kode 6 digit dibatasi secara atomik di dalam transaksi `absen` (5 gagal berturut-turut mengunci 5 menit, paling banyak 15 tebakan per pembukaan). Pengiriman ulang tangkapan layar oleh peserta yang hadir tidak bisa dicegah penuh; kontrol yang ada: pergantian kode, batas percobaan, fasilitator bisa memutar ulang kode dan menutup absen, hadir manual, dan jejak waktu absen.
+- Anggota dicek sebelum kode, supaya orang luar tidak mendapat petunjuk apakah kodenya benar.
+- Tautan dibatasi ketat: Meet hanya `meet.google.com` dan Zoom, rekaman hanya Drive, YouTube, dan rekaman Zoom, selalu `https` tanpa kredensial, port, atau alamat angka. Tautan materi dan abstrak boleh `https` apa saja, ditampilkan dengan nama host dan dibuka di tab baru. Catatan dan teks materi menolak tautan rapat.
+- Konten Markdown diperlakukan seperti masukan tak tepercaya: gambar hanya dimuat dari bucket Storage sendiri, situs portal sendiri, dan aset bawaan (mencegah gambar pelacak), tautan hanya `https`, dan HTML mentah tidak ditafsirkan.
+- Berkas materi dibatasi jenis dan ukurannya, dan HTML, SVG, serta JavaScript ditolak, supaya berkas aktif tidak disajikan dari domain sendiri.
+- Jam resmi hanya jam server. Klien menyelaraskan jam lewat `waktuServer` dan semua logika waktu di layar memakai selisih itu.
+- Minimisasi data: nama tampil singkat secara bawaan ("Siti A."), dan `absen` serta `abstrak` tidak menyimpan nama (nama diambil dari `skor`).
+- Hak peserta: unduh data, keluar dari program, dan hapus akun lewat halaman Data saya. Registri `KOLEKSI_DATA_PER_UID` dan inventaris `INVENTARIS_DATA` memetakan semua tempat data pribadi dan diuji agar sesuai dengan halaman kebijakan privasi di website.
+- Tryout: soal, kunci, dan bacaan hanya terbaca admin. Peserta menerima soal tanpa kunci lewat `mulaiSubtes`, hanya saat subtesnya berjalan; penilaian dan kunci ada di server; waktu mulai dan batas waktu dari server; rules menolak jawaban setelah batas (tenggang 5 detik). Tentor dan fasilitator tidak boleh mengerjakan tryout program sebagai siswa.
+- Belum ditegakkan: App Check (opsional, bisa diaktifkan lewat konfigurasi build), Content-Security-Policy (masih mode lapor), pembatasan IP atau perangkat untuk absen, dan `FLAG_SECURE` di Android (aplikasi Android belum ada).
 
-| Koleksi | Isi | Akses |
-|---|---|---|
-| `pengguna/{uid}` | Profil: nama, sekolah, kelas, nomor HP | Hanya pemilik; admin bisa membaca |
-| `kegiatan/{id}` | Bimbel, seminar, dan tryout: jadwal, kuota, status pendaftaran | Publik membaca; hanya admin menulis |
-| `pendaftaran/{kegiatanId}_{uid}` | Data pendaftaran dan statusnya. ID gabungan mencegah daftar dua kali | Pemilik membuat dan membaca; admin mengubah status |
-| `tryout/{id}` | Paket tryout: subtes, durasi, waktu buka dan tutup | Peserta terdaftar membaca |
-| `tryout/{id}/soal/{subtes}` | Soal satu subtes dalam satu dokumen, tanpa kunci jawaban | Hanya saat sesi subtes berjalan |
-| `kunci_tryout/{id}` | Kunci jawaban | Tertutup untuk klien; hanya dibaca Functions |
-| `sesi_tryout/{tryoutId}_{uid}` | Waktu mulai dari server, batas waktu, dan jawaban yang tersimpan otomatis | Pemilik menulis selama waktu belum habis |
-| `hasil_tryout/{tryoutId}_{uid}` | Nilai | Ditulis Functions; pemilik membaca |
+## 12. Tahapan
 
-### Keamanan tryout
+1. Website komunitas: selesai (Astro, hosting baru).
+2. Portal: akun dan tryout: selesai (versi web).
+3. Portal: pendaftaran, jadwal, dan pengawasan tryout: selesai (versi web).
+4. Program bimbel multi-fase (kontrak 1.2): kode, rules, indeks, tes, dan dokumen ada di cabang fitur; belum dideploy. Berikutnya: keputusan pemilik dan penyelesaian `retensi` ([rilis-bimbel.md](rilis-bimbel.md)), uji coba Desember ([uji-coba-desember.md](uji-coba-desember.md)), lalu rilis.
+5. Android: rilis ke Play Store, notifikasi FCM, dan `FLAG_SECURE` di layar tryout.
+6. Setelahnya: impor soal massal dari spreadsheet, notifikasi email atau WhatsApp, dan penegakan App Check dan CSP.
 
-- Kunci jawaban tidak pernah dikirim ke aplikasi. Penilaian dilakukan di Cloud Functions.
-- Waktu mulai dicatat dengan waktu server, bukan jam HP peserta. Rules menolak jawaban setelah batas waktu.
-- Jawaban disimpan otomatis per soal. Kalau koneksi putus, peserta bisa melanjutkan dari jawaban terakhir.
-- Soal hanya bisa dibaca selama sesi subtes peserta sedang berjalan.
-- Di Android, layar tryout bisa diberi `FLAG_SECURE` supaya tidak bisa di-screenshot.
-- Nilai berbasis IRT (jika dipakai) dihitung setelah tryout ditutup oleh satu Function, karena butuh semua jawaban peserta. Untuk 200 peserta, proses ini hanya beberapa detik.
+## 13. Firebase Console
 
-## Tahapan
+Blaze, Authentication, Firestore, Storage, dan kedua situs hosting sudah aktif. Detailnya ada di [portal.md](portal.md).
 
-1. **Website komunitas (selesai).** Astro, isi dari materi komunitas, hosting baru.
-2. **Portal: akun dan tryout (selesai, versi web).** Login Google/email, peran siswa/admin, penyusun tryout dengan empat tipe soal UTBK, pengerjaan berwaktu, penilaian di Functions, hasil, skor berbobot, dan pembahasan. Lihat [portal.md](portal.md).
-3. **Portal: pendaftaran, jadwal, dan pengawasan (selesai, versi web).** Pendaftaran seminar dan bimbel, pembagian kelas A/B, jadwal bimbel, tryout khusus peserta, dan pengawasan saat tryout. Lihat [portal.md](portal.md).
-4. **Android.** Rilis ke Play Store, notifikasi FCM, dan `FLAG_SECURE` di layar tryout.
-5. **Rekaman dan kehadiran** pindah ke portal, menggantikan tautan di portal lama.
+Yang masih perlu dipastikan atau disiapkan:
 
-## Firebase Console
-
-Blaze, Authentication, Firestore, Storage, dan kedua situs hosting sudah aktif. Detailnya ada di [portal.md](portal.md#menayangkan).
-
-Yang masih perlu disiapkan nanti:
-
-- [ ] Pasang budget alert di Google Cloud Billing, jika belum.
+- [ ] Peringatan anggaran di Google Cloud Billing.
+- [ ] Peran `roles/firebaserules.firestoreServiceAgent` untuk akun layanan Storage (rules Storage membaca Firestore).
+- [ ] Cloud Scheduler dan API pendukungnya aktif untuk fungsi `retensi` (CLI dapat meminta mengaktifkannya saat deploy).
 - [ ] Jalankan `flutterfire configure` untuk mendaftarkan app Android.
-- [ ] Tambahkan SHA-1 dan SHA-256 kunci signing Android di Project settings. Ini wajib untuk login Google di Android.
-- [ ] Cloud Messaging → buat Web Push certificate (VAPID key) untuk notifikasi di web.
+- [ ] Tambahkan SHA-1 dan SHA-256 kunci signing Android di Project settings (wajib untuk login Google di Android).
+- [ ] Cloud Messaging: buat Web Push certificate (VAPID key) untuk notifikasi di web.
 - [ ] App Check untuk melindungi tryout dari akses di luar aplikasi.
-- [ ] Domain sendiri di Hosting. Tambahkan juga ke Authentication → Settings → Authorized domains.
+- [ ] Domain sendiri di Hosting, dan tambahkan juga ke Authentication, Settings, Authorized domains.

@@ -2,107 +2,136 @@
 
 Aplikasi Flutter di `apps/portal`, versi web dulu, lalu Android dari kode yang sama. Backend-nya Firebase: Authentication, Firestore, Cloud Functions (`functions/`), dan Storage.
 
-## Fitur tahap ini
+Portal punya dua bagian besar: program bimbel multi-fase (pendaftaran tiga peran, kelas, absen QR, poin, rekaman, materi, bank soal) dan tryout UTBK. Satu akun dipakai untuk semuanya. Dokumen terkait: [architecture.md](architecture.md) (data, rules, fungsi), [program-bimbel.md](program-bimbel.md) (kontrak aturan), [panduan-admin-bimbel.md](panduan-admin-bimbel.md) (cara memakai untuk panitia), [rilis-bimbel.md](rilis-bimbel.md) (rilis), dan [uji-coba-desember.md](uji-coba-desember.md) (rencana uji).
 
-**Akun**
+## 1. Akun, profil, dan peran
+
 - Masuk dengan Google atau email dan kata sandi, termasuk daftar akun dan lupa kata sandi.
-- Akun email dan kata sandi wajib memverifikasi email sebelum melanjutkan, dengan tombol kirim ulang. Akun Google tidak perlu. Server juga memeriksanya di `daftarProgram` dan `mulaiSubtes`.
-- Pengguna baru wajib melengkapi profil: nama, asal sekolah, kelas atau status, kota, nomor WhatsApp (opsional), persetujuan penggunaan data, dan pernyataan 18 tahun ke atas atau sudah diizinkan orang tua/wali.
-- Peserta bisa menghapus akun beserta profil, pendaftaran, dan hasil tryout-nya dari halaman Profil. Akun admin harus diturunkan perannya dulu.
-- Halaman masuk memberi peringatan di browser bawaan aplikasi seperti Instagram dan TikTok, karena Google menolak login dari sana.
-- Dua peran, yaitu **siswa** dan **admin**, disimpan di `pengguna/{uid}.peran`. Semua akun baru otomatis menjadi siswa.
+- Akun email dan kata sandi wajib memverifikasi email sebelum melanjutkan, dengan tombol kirim ulang. Akun Google tidak perlu. Server juga memeriksanya pada fungsi pendaftaran, pengerjaan tryout, dan program bimbel (kecuali jam server dan penghapusan akun sendiri).
+- Pengguna baru wajib melengkapi profil: nama lengkap, asal sekolah, kelas atau status, kota atau kabupaten, nomor WhatsApp (opsional), persetujuan penggunaan data, dan pernyataan 18 tahun ke atas atau sudah diizinkan orang tua atau wali.
+- Halaman masuk dan halaman absen memberi peringatan di browser bawaan aplikasi seperti Instagram dan TikTok, karena Google menolak login dari sana.
+- Dua peran akun, yaitu siswa dan admin, disimpan di `pengguna/{uid}.peran`. Semua akun baru otomatis siswa. Peran di dalam program (peserta, tentor, fasilitator) terpisah dari peran akun dan berasal dari keanggotaan program (lihat [architecture.md](architecture.md)).
+- Halaman **Profil** (`/profil`) berisi email dan peran, formulir profil dengan tombol **Simpan perubahan**, tautan **Data saya**, tombol **Keluar**, tombol **Hapus akun dan data saya**, dan baris **Versi portal**.
+- Halaman **Data saya** (`/data-saya`) menampilkan semua data tentang pemilik akun yang tersimpan di portal: profil, keanggotaan, pendaftaran, foto formal, poin dan peringkat, riwayat hadir, koreksi poin, abstrak, pendaftaran di program lain, dan hasil tryout. Dari sana pengguna bisa **Unduh data saya** (berkas JSON, tanpa foto), **Keluar dari program** (menghapus datanya di program itu tanpa menghapus akun), **Hapus akun saya**, dan **Minta rekaman diturunkan** (membuka halaman kontak website). Akun admin tidak bisa dihapus dari portal; admin diturunkan perannya dulu.
 
-**Admin**
+## 2. Peta rute
+
+Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk anggota program, dan `/daftar` untuk yang lain. Pengguna yang belum masuk dialihkan ke `/masuk`, yang belum memverifikasi email ke `/verifikasi-email`, dan yang belum punya profil ke `/lengkapi-profil`; tujuan asli dibawa lewat parameter `ke` dan dipulihkan setelahnya, termasuk untuk `/absen`. Non-admin tidak bisa membuka rute di bawah `/admin`. Rute khusus anggota dialihkan ke `/daftar` bagi yang bukan anggota. Alamat lama `/cbt` dialihkan ke `/` (dan website mengalihkan `/cbt` ke portal).
+
+| Rute | Untuk | Isi |
+|---|---|---|
+| `/masuk`, `/verifikasi-email`, `/lengkapi-profil`, `/memuat` | semua | gerbang login, verifikasi email, profil, dan layar muat |
+| `/profil`, `/data-saya` | akun masuk | profil dan data saya |
+| `/daftar` | akun masuk | daftar program yang pendaftarannya dibuka |
+| `/daftar/<peran>` | akun masuk | tujuan tombol daftar di website: satu program terbuka langsung membuka formulirnya, beberapa program menampilkan pilihan |
+| `/program/<id>` | akun masuk | halaman program: struktur, tiga kartu peran, panduan, daftar, ubah data, batalkan |
+| `/program/<id>/daftar/<peran>` | akun masuk | formulir pendaftaran satu peran |
+| `/absen` | peserta | absen dengan parameter `p`, `s`, dan `k` dari kode QR; tanpa `k` meminta kode 6 digit |
+| `/beranda` | anggota | beranda sesuai peran |
+| `/jadwal`, `/perpustakaan`, `/peringkat` | anggota | jadwal dua kelas, rekaman dan materi, peringkat dan klasemen |
+| `/soal-saya`, `/soal-saya/<soalId>` | tentor | daftar dan editor soal bank |
+| `/pertemuan/<programId>/<id>` | anggota | detail pertemuan: jadwal, Meet, rekaman, materi, kehadiran, abstrak |
+| `/pertemuan/<programId>/<id>/qr` | fasilitator slot itu, admin | layar QR absen |
+| `/ujian`, `/ujian/<id>` | akun masuk | daftar dan detail tryout |
+| `/ujian/<id>/kerjakan/<subtes>`, `/ujian/<id>/pembahasan` | peserta tryout | pengerjaan dan pembahasan |
+| `/admin/program`, `/admin/program/<id>` | admin | daftar program dan editor program (parameter `tab` memilih langkah) |
+| `/admin/ujian`, `/admin/ujian/<id>`, `/admin/ujian/<id>/soal/<soal>` | admin | tryout, editor tryout, dan editor soal |
+| `/admin/bank-soal`, `/admin/bank-soal/<soalId>` | admin | antrean dan peninjauan soal bank |
+| `/admin/pengguna` | admin | daftar pengguna dan peran |
+
+Anggota memakai kerangka navigasi bawah (layar sempit) atau samping (layar lebar) dengan menu menurut peran: **Beranda**, **Jadwal**, **Perpustakaan**, **Peringkat**, **Tryout**, dan **Soal saya** untuk tentor. Admin memakai menu **Program**, **Tryout**, **Bank soal**, dan **Pengguna**.
+
+## 3. Admin
+
+### Program
+
+Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Editor program bimbel punya sepuluh langkah, seminar empat:
+
+| Langkah | Isi |
+|---|---|
+| **Info** | judul, deskripsi Markdown, nama di papan peringkat (singkat atau lengkap), tanggal berakhir; seminar: waktu dan tempat acara |
+| **Struktur** | kelas, mapel (preset 7 mapel UTBK), fase bertanggal, dan pembuatan pertemuan |
+| **Pendaftaran** | per peran: buka, tutup, kuota, seleksi, info, panduan, pertanyaan tambahan, dan tautan pendaftaran yang bisa disalin |
+| **Pendaftar** | daftar per peran, foto dan surat motivasi, terima, tolak, bagi kelas, catatan, CSV, hapus pendaftar |
+| **Penempatan** | menempatkan tentor dan fasilitator di slot kelas dan mapel |
+| **Jadwal** | jadwal tiap pertemuan, isian cepat, dan peringatan bentrok |
+| **Poin** | poin hadir, lintas kelas, bonus, kode QR, lama absen, abstrak |
+| **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan, reset kunci percobaan |
+| **Peringkat** | papan peringkat, koreksi poin, hitung ulang |
+| **Lanjutan** | terbitkan, kembalikan ke draf, tandai selesai, salin, isi data contoh, turunkan rekaman, hapus |
+
+Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih kurang sebelum terbit, dan ikon untuk melihat halaman program seperti yang dilihat siswa. Setiap langkah punya tombol **Simpan** sendiri dan peringatan bila ada perubahan yang belum disimpan. Penjelasan langkah demi langkah ada di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
+
+### Tryout
+
 - Membuat tryout dari template UTBK-SNBT 2026 atau dari nol.
-- Mengatur status draf/terbit, jadwal buka dan tutup dalam WIB, serta aturan pengerjaan:
+- Mengatur status draf atau terbit, jadwal buka dan tutup dalam WIB, dan aturan pengerjaan:
   - acak urutan soal;
   - acak urutan pilihan jawaban;
   - urutan subtes tetap atau bebas;
   - hasil langsung tampil, atau baru ada setelah tryout ditutup dan skor dihitung;
   - pembahasan dibuka setelah tryout ditutup.
+- Membatasi siapa yang boleh mengerjakan: semua siswa yang punya akun, atau hanya peserta yang diterima di satu program (diperiksa di server; tentor dan fasilitator tidak ikut sebagai siswa).
 - Mengelola subtes: nama, durasi (boleh desimal, misalnya 42,5 menit), target jumlah soal, dan urutan.
-- Menyusun soal dalam empat tipe (lihat di bawah).
-- Membuat bacaan atau stimulus yang dipakai beberapa soal sekaligus.
+- Menyusun soal dalam empat tipe (lihat bagian 6) dan bacaan atau stimulus yang dipakai beberapa soal.
 - Editor soal mendukung Markdown, tabel, rumus LaTeX, dan unggah gambar, dengan pratinjau langsung beserta kuncinya.
-- Tab Hasil:
-  - jumlah benar per subtes;
-  - subtes yang sedang dikerjakan tiap peserta;
-  - hitung skor berbobot;
-  - hitung ulang setelah kunci diperbaiki;
-  - unduh CSV;
-  - bantu peserta yang mengalami kendala (lihat di bawah).
-- Mengatur peran pengguna.
-- Mencoba tryout sebagai peserta kapan saja. Percobaan admin tidak ikut dinilai.
+- Tab Hasil: jumlah benar per subtes, subtes yang sedang dikerjakan tiap peserta, **Hitung skor** atau **Hitung ulang skor** (setelah kunci diperbaiki), **Unduh CSV**, dan bantuan untuk peserta yang mengalami kendala (bagian 7).
+- **Coba sebagai peserta** kapan saja. Percobaan admin tidak ikut dinilai.
 
-**Program, pendaftaran, dan jadwal**
-- Admin membuat program **Seminar** atau **Bimbel** dengan pengaturan berikut:
-  - periode pendaftaran (WIB) dan kuota;
-  - verifikasi panitia, atau langsung diterima;
-  - waktu dan tempat acara (seminar);
-  - daftar kelas (bimbel, bawaan A dan B).
-- Data pendaftaran sesuai permintaan:
+### Bank soal
 
-  | Program | Data |
-  |---|---|
-  | Seminar | nama, kelas, sekolah, email, nomor HP, alamat, kota, serta 1-3 pilihan jurusan dan kampus |
-  | Bimbel | semua data seminar, ditambah tanggal lahir dan pertanyaan apakah siswa eligible SNBP. Nomor pendaftaran SNBP wajib diisi jika jawabannya "ya". Peserta di bawah 18 tahun wajib mengisi nama dan nomor HP orang tua atau wali |
+Tentor menulis soal untuk mapel slotnya; admin meninjau, meminta revisi, menyetujui, dan menyalin soal yang disetujui ke tryout (gambar ikut disalin otomatis). Detailnya ada di panduan admin.
 
-- Data yang sudah pernah diisi dipakai ulang. Siswa yang sudah mendaftar seminar mendapati formulir bimbelnya sudah terisi, dan cukup menambah data pelengkap.
-- Pendaftaran diproses Cloud Function `daftarProgram`, yang menjaga periode, kuota, dan validasi data. Siswa bisa mengubah data atau membatalkan pendaftaran selama periode masih dibuka dan panitia belum memutuskan.
-- Admin mengelola pendaftar di satu tabel:
-  - terima atau tolak, satu per satu atau "Terima semua yang menunggu";
-  - pilih kelas per siswa, atau tekan **Bagi kelas otomatis** untuk membagi rata ke kelas A/B sesuai urutan mendaftar;
-  - beri catatan panitia yang terlihat oleh siswa;
-  - unduh CSV;
-  - hapus data pendaftar setelah pendaftaran ditutup.
-- Admin mengatur jadwal bimbel per pertemuan: materi, tanggal, jam (WIB), kelas (semua, A, atau B), tautan Zoom, dan catatan.
-- Siswa yang diterima melihat jadwal kelasnya di beranda (pertemuan terdekat) dan di halaman **Jadwal bimbel**, lengkap dengan tombol masuk kelas daring. Siswa yang belum diterima tidak bisa membaca jadwal, karena isinya tautan kelas.
-- Tryout bisa dibatasi untuk peserta yang diterima di program tertentu, dan dicek di server.
+### Pengguna
 
-**Bantuan saat tryout berjalan**
+Menu **Pengguna** mencari pengguna dan mengatur peran siswa atau admin. Dari sinilah admin tambahan diangkat.
 
-Tombol bantuan di tab Hasil menjalankan Cloud Function `aturPengerjaan`, hanya untuk admin:
+## 4. Anggota program
 
-| Tindakan | Untuk | Efek |
-|---|---|---|
-| Tambah waktu | Subtes yang sedang berjalan | Hitung mundur peserta langsung berubah |
-| Buka ulang | Subtes yang selesai atau habis waktunya | Jawaban tetap ada, peserta menekan Lanjutkan |
-| Ulang dari awal | Subtes mana pun yang sudah dimulai | Jawaban dihapus, peserta mengulang dengan waktu penuh |
+### Pendaftaran
 
-Waktu tidak bisa melewati waktu tutup tryout. Jika tryout sudah tutup, perpanjang waktu tutupnya dulu di tab Pengaturan. Setiap tindakan dicatat di `sesi.riwayatAdmin` dan terlihat di dialog bantuan. Setelah membuka ulang subtes pada tryout yang skornya sudah dihitung, tekan **Hitung ulang skor**.
+- Halaman program (`/program/<id>`) menampilkan struktur program dan tiga kartu peran dengan aturan, kuota, dan panduannya. Tombolnya berbunyi "Daftar sebagai Peserta", "Daftar sebagai Tentor", atau "Daftar sebagai Fasilitator" (untuk seminar "Daftar seminar"); sesudah mendaftar tersedia **Ubah data** dan **Batalkan pendaftaran**.
+- Satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini.
+- Semua peran mengisi nama, nomor HP, alamat, kota, memilih foto formal (diperkecil di peramban lebih dulu, paling besar 1,5 MB, JPEG, PNG, atau WebP), dan menyetujui kebijakan privasi versi terbaru. Foto hanya terlihat oleh pemilik dan admin.
+- Peserta juga mengisi sekolah, kelas, minat jurusan dan kampus, tanggal lahir, status eligible SNBP (dan nomor SNBP bila eligible), surat motivasi (100 sampai 3000 karakter), persetujuan rekaman kelas, dan kontrak belajar. Peserta di bawah 18 tahun wajib mengisi nama, nomor HP, dan hubungan orang tua atau wali, dengan persetujuan wali untuk rekaman dan foto.
+- Tentor dan fasilitator mengisi kampus, jurusan, angkatan, pilihan mapel (1 sampai 3), pengalaman (opsional), kesanggupan mengikuti seluruh rangkaian, dan persetujuan tampil di tim pengajar dan rekaman.
+- Admin dapat menambahkan sampai lima pertanyaan tambahan per peran.
+- Data yang sudah pernah diisi dipakai ulang; draf formulir dipulihkan di peramban yang sama.
+- Pendaftaran diproses fungsi `daftarProgram`, yang menjaga periode, kuota, kunci satu program, dan validasi. Peserta bisa mengubah data atau membatalkan selama panitia belum memutuskan.
+- Seminar: pendaftaran sederhana untuk peserta saja, tanpa foto; seleksi otomatis atau manual sesuai pengaturan admin.
 
-**Pengawasan saat mengerjakan tryout** (bisa diatur per tryout)
-- **Tanda air** berisi nama, email, dan waktu peserta di seluruh area soal, sehingga foto atau screenshot yang tersebar bisa dilacak.
-- **Soal tidak bisa disalin:**
-  - teks tidak bisa diblok;
-  - salin (Ctrl+C) dan klik kanan diblokir;
-  - cetak (Ctrl+P) diblokir, dan halaman tetap kosong jika dicetak lewat menu browser.
-- **Soal ditutup** saat peserta pindah tab, pindah aplikasi, atau meninggalkan jendela. Untuk melanjutkan, peserta harus menekan tombol, dan kejadiannya tercatat.
-- **Dicatat sebagai pelanggaran:**
-  - pindah tab atau jendela;
-  - mencoba menyalin;
-  - menekan tombol Print Screen (clipboard juga dikosongkan, jika browser mengizinkan);
-  - membuka alat pengembang;
-  - keluar dari layar penuh (jika layar penuh diwajibkan).
-- **Opsi wajib layar penuh**, dan **kumpulkan otomatis** setelah 3, 5, atau 10 pelanggaran.
-- **Admin melihat jumlah pelanggaran** setiap peserta di tab Hasil (juga di CSV), beserta rincian jenis dan waktu tiap kejadian.
-- **Catatan tidak bisa dihapus** peserta: rules hanya mengizinkan jumlahnya bertambah.
+### Beranda sesuai peran
 
-Batasannya: di browser, tangkapan layar tidak bisa diblokir sepenuhnya, karena itu fitur sistem operasi. Begitu juga foto dari HP lain. Pengawasan web menyulitkan, mendeteksi, dan membuat bocoran bisa dilacak. Aplikasi Android yang direncanakan bisa memblokir sepenuhnya lewat `FLAG_SECURE`.
+Beranda anggota (`/beranda`) bergantung pada keadaan akun: belum terdaftar, menunggu keputusan, diterima tetapi belum berkelas atau belum ditempatkan, program selesai, atau beranda lengkap.
 
-**Siswa**
-- Daftar tryout dengan statusnya: akan dibuka, bisa dikerjakan, sedang dikerjakan, selesai, atau ditutup.
-- Halaman pengerjaan bergaya CBT UTBK:
-  - hitung mundur berdasarkan jam server;
-  - bacaan di samping soal (di HP bisa dilipat);
-  - daftar nomor soal;
-  - tanda ragu-ragu;
-  - jawaban tersimpan otomatis;
-  - pengumpulan otomatis saat waktu habis.
-- Subtes dikerjakan berurutan. Jika koneksi putus, peserta bisa melanjutkan dengan sisa waktu yang tetap berjalan.
-- Hasil per subtes dan halaman pembahasan: jawaban peserta, kunci, dan penjelasan.
+- Peserta: pertemuan berikutnya (hitung mundur dan tombol **Buka Google Meet** yang aktif 15 menit sebelum mulai), kelas lain yang sedang berlangsung (boleh ikut dan absen, ditandai lintas kelas), poin dan peringkat, **Lencana** (tujuh lencana kehadiran), jadwal terdekat, tim pengajar, rekaman terbaru, riwayat poin, cara absen, dan panduan program. Peserta juga mengirim abstrak bila tidak sempat hadir.
+- Tentor: slot mengajar dengan pertemuan per fase, **Kelola materi** (tautan, catatan Markdown, atau berkas), ringkasan soal, dan panduan tentor.
+- Fasilitator: daftar periksa per pertemuan (jadwal, tautan Meet, rekaman, absen, bonus, abstrak menunggu), tombol **Buka layar QR**, dan panduan fasilitator.
 
-## Tipe soal
+Semua anggota memakai `/jadwal` (jadwal kedua kelas dengan kelas sendiri disorot), `/perpustakaan` (rekaman, materi, dan daftar hadir, dikelompokkan menurut mapel, kelas, atau fase), `/peringkat` (**Semua** atau per kelas, baris "Kamu", dan klasemen kelas), dan halaman pertemuan.
+
+### Absen
+
+Peserta absen dengan memindai QR di layar fasilitator memakai kamera ponsel (tautan `/absen` terbuka dan langsung mengirim), atau dengan tombol **Absen** di beranda dan mengetik kode 6 digit. Tidak ada pemindai kamera di dalam portal: header `Permissions-Policy` memblokir kamera, jadi pindai dengan aplikasi kamera ponsel. Aturan kode dan batasnya ada di bagian 11 dan di [architecture.md](architecture.md).
+
+### Soal saya
+
+Tentor memakai `/soal-saya` untuk menulis soal (**Soal baru**, **Simpan draf**, **Ajukan**), membaca catatan revisi dari admin, dan mengajukan ulang.
+
+## 5. Pendaftaran seminar dan bimbel: keputusan yang diambil
+
+Pendaftaran pindah dari Google Form ke portal. Keputusan pengurus:
+
+- Seminar dan bimbel didaftarkan lewat portal. Seminar secara bawaan langsung diterima; bimbel diseleksi panitia, dan tentor dan fasilitator selalu diseleksi manual.
+- Data seminar: nama, kelas, sekolah, email, nomor HP, alamat, serta minat jurusan dan kampus. Data bimbel menambah tanggal lahir dan status SNBP, foto formal, dan surat motivasi untuk peserta.
+- Pembagian kelas (biasanya A dan B) dilakukan admin di portal, jadwal diatur admin, dan siswa melihatnya di portal.
+- Sesuai UU Pelindungan Data Pribadi, portal tidak meminta unggahan berkas identitas. Data pendaftar hanya bisa dibaca admin dan pemiliknya.
+
+Masa simpan menurut kebijakan privasi: data pendaftar dan data peserta (termasuk foto formal, surat motivasi, absen, poin, dan abstrak) 2 tahun setelah program berakhir, dan tautan rekaman di portal 12 bulan setelah program berakhir. Pemilik data bisa menghapus datanya kapan saja lewat **Data saya**, dan admin menghapus data satu orang lewat **Hapus pendaftar** di langkah **Pendaftar**. Penegakan otomatis oleh fungsi terjadwal `retensi` belum aktif (fungsi itu masih kerangka); lihat [rilis-bimbel.md](rilis-bimbel.md).
+
+Data Firestore portal lama (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) masih tersimpan, tetapi terkunci oleh rules dan tidak dipakai portal baru.
+
+## 6. Tipe soal
 
 Format UTBK-SNBT 2026 memakai tiga bentuk soal: pilihan ganda lima opsi, pilihan majemuk kompleks dalam bentuk tabel dua pilihan, dan isian singkat. Portal mendukung ketiganya, ditambah pilihan ganda kompleks berbentuk centang yang banyak dipakai di latihan soal.
 
@@ -146,29 +175,81 @@ Cara menghitung bobot setiap soal: `bobot = 0,1 + 0,9 × (1 - p)`, dengan `p` ad
 
 Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak dikerjakan bernilai 200, sama dengan lembar kosong, supaya peserta yang hanya mengerjakan sebagian tidak mengungguli peserta yang mengerjakan semuanya.
 
-## Keamanan
+## 7. Tryout untuk siswa, bantuan, dan pengawasan
 
-- Soal, kunci, dan bacaan hanya bisa dibaca admin (`firestore.rules`).
-- Peserta menerima soal tanpa kunci lewat Cloud Function `mulaiSubtes`, dan hanya saat subtesnya berjalan.
+### Siswa
+
+- Daftar tryout dengan statusnya: akan dibuka, bisa dikerjakan, sedang dikerjakan, selesai, atau ditutup.
+- Halaman pengerjaan bergaya CBT UTBK:
+  - hitung mundur berdasarkan jam server;
+  - bacaan di samping soal (di HP bisa dilipat);
+  - daftar nomor soal;
+  - tanda ragu-ragu;
+  - jawaban tersimpan otomatis;
+  - pengumpulan otomatis saat waktu habis.
+- Subtes dikerjakan berurutan. Jika koneksi putus, peserta bisa melanjutkan dengan sisa waktu yang tetap berjalan.
+- Hasil per subtes dan halaman pembahasan: jawaban peserta, kunci, dan penjelasan.
+
+### Bantuan saat tryout berjalan
+
+Tombol bantuan di tab Hasil menjalankan Cloud Function `aturPengerjaan`, hanya untuk admin:
+
+| Tindakan | Untuk | Efek |
+|---|---|---|
+| Tambah waktu | Subtes yang sedang berjalan | Hitung mundur peserta langsung berubah |
+| Buka ulang | Subtes yang selesai atau habis waktunya | Jawaban tetap ada, peserta menekan Lanjutkan |
+| Ulang dari awal | Subtes mana pun yang sudah dimulai | Jawaban dihapus, peserta mengulang dengan waktu penuh |
+
+Waktu tidak bisa melewati waktu tutup tryout. Jika tryout sudah tutup, perpanjang waktu tutupnya dulu di tab Pengaturan. Setiap tindakan dicatat di `sesi.riwayatAdmin` dan terlihat di dialog bantuan. Setelah membuka ulang subtes pada tryout yang skornya sudah dihitung, tekan **Hitung ulang skor**.
+
+### Pengawasan saat mengerjakan tryout (bisa diatur per tryout)
+
+- Tanda air berisi nama, email, dan waktu peserta di seluruh area soal, sehingga foto atau screenshot yang tersebar bisa dilacak.
+- Soal tidak bisa disalin:
+  - teks tidak bisa diblok;
+  - salin (Ctrl+C) dan klik kanan diblokir;
+  - cetak (Ctrl+P) diblokir, dan halaman tetap kosong jika dicetak lewat menu browser.
+- Soal ditutup saat peserta pindah tab, pindah aplikasi, atau meninggalkan jendela. Untuk melanjutkan, peserta harus menekan tombol, dan kejadiannya tercatat.
+- Dicatat sebagai pelanggaran:
+  - pindah tab atau jendela;
+  - mencoba menyalin;
+  - menekan tombol Print Screen (clipboard juga dikosongkan, jika browser mengizinkan);
+  - membuka alat pengembang;
+  - keluar dari layar penuh (jika layar penuh diwajibkan).
+- Opsi wajib layar penuh, dan kumpulkan otomatis setelah 3, 5, atau 10 pelanggaran.
+- Admin melihat jumlah pelanggaran setiap peserta di tab Hasil (juga di CSV), beserta rincian jenis dan waktu tiap kejadian.
+- Catatan tidak bisa dihapus peserta: rules hanya mengizinkan jumlahnya bertambah.
+
+Batasannya: di browser, tangkapan layar tidak bisa diblokir sepenuhnya, karena itu fitur sistem operasi. Begitu juga foto dari HP lain. Pengawasan web menyulitkan, mendeteksi, dan membuat bocoran bisa dilacak. Aplikasi Android yang direncanakan bisa memblokir sepenuhnya lewat `FLAG_SECURE`.
+
+## 8. Keamanan
+
+Gambaran lengkap ada di [architecture.md](architecture.md), bagian Keputusan keamanan. Ringkasnya:
+
+- Soal, kunci, dan bacaan tryout hanya bisa dibaca admin (`firestore.rules`). Peserta menerima soal tanpa kunci lewat Cloud Function `mulaiSubtes`, dan hanya saat subtesnya berjalan.
 - Waktu mulai dan batas waktu ditentukan server. Rules menolak jawaban setelah batas waktu (dengan tenggang 5 detik) dan menolak jawaban untuk soal di luar sesinya.
-- Jawaban dinilai di server (`kumpulkanSubtes`, `hitungSkor`). Kunci baru dikirim ke peserta lewat `pembahasan` setelah tryout ditutup, dan hanya jika admin mengizinkan.
-- Rincian benar/salah per soal tidak disimpan di dokumen yang bisa dibaca peserta.
+- Jawaban dinilai di server (`kumpulkanSubtes`, `hitungSkor`). Kunci baru dikirim ke peserta lewat `pembahasan` setelah tryout ditutup, dan hanya jika admin mengizinkan. Rincian benar/salah per soal tidak disimpan di dokumen yang bisa dibaca peserta.
+- Data program (program, pendaftar, slot, pertemuan, absen, skor, keanggotaan) hanya ditulis lewat Cloud Function. Admin hanya menulis langsung catatan, tautan Meet, rekaman, dan konten sejenis.
+- Foto formal hanya ditulis dan dibaca server; tidak ada akses langsung dari klien.
+- Admin ditentukan oleh dokumen `pengguna/{uid}.peran`, bukan custom claim.
 
-- Data pendaftar hanya bisa dibaca pemiliknya dan admin. Pendaftar hanya bisa ditulis lewat Cloud Function, dan admin hanya bisa mengubah status, kelas, dan catatan.
-
-Tes otomatisnya ada di `functions/test`:
+Tes otomatisnya ada di `functions/test` dan `apps/portal/test`:
 
 | Tes | Isi | Perintah |
 |---|---|---|
-| Penilaian dan validasi | Logika penilaian dan validasi data pendaftaran (unit test) | `npm test` |
-| Rules dan alur | Rules Firestore, alur ujian, pendaftaran, akses jadwal, catatan pelanggaran, bantuan tryout, verifikasi email, dan penghapusan data di emulator | `npm run test:emulator` |
+| Unit, paritas kontrak, dan dokumen | logika murni, paritas konstanta TypeScript dan Dart, dan klaim dokumen terhadap kode (tanpa emulator) | `npm test` di `functions` |
+| Rules dan alur | rules Firestore dan Storage, matriks akses, serta alur fungsi di emulator | `npm run test:emulator` di `functions` |
+| Rules saja | matriks akses rules tanpa alur fungsi | `npm run test:rules` di `functions` |
+| Uji mutasi rules | melonggarkan rules satu per satu dan memastikan tes gagal | `npm run uji:mutasi` di `functions` |
+| Kontrak Dart | membangkitkan `apps/portal/lib/data/bimbel/kontrak.dart` dari `skema.ts` (tambah `-- --cek` untuk memeriksa saja) | `npm run kontrak:dart` di `functions` |
+| Portal | analisis statis dan tes widget | `flutter analyze` dan `flutter test` di `apps/portal` |
 
-## Menjalankan di komputer
+## 9. Menjalankan di komputer
 
 Kebutuhan:
 - Node.js 22;
 - Flutter 3.47 atau lebih baru;
-- Java (untuk emulator Firestore);
+- Java 21 (untuk emulator Firestore dan Storage);
 - Firebase CLI.
 
 ```sh
@@ -176,7 +257,7 @@ cd functions && npm install && cd ..
 firebase emulators:start --project demo-kertas-kosong
 ```
 
-Di terminal lain:
+Fungsi yang memakai parameter butuh berkas `functions/.env.demo-kertas-kosong` (berisi `MIN_ABSEN=0`), yang sudah masuk git; tanpa itu emulator menunggu input. Di terminal lain:
 
 ```sh
 cd apps/portal
@@ -196,9 +277,25 @@ Untuk mencoba sebagai admin:
 2. Buka Emulator UI → Firestore → `pengguna/<uid>`.
 3. Ubah `peran` menjadi `admin`.
 
-## Menayangkan
+### Satu emulator pada satu waktu
 
-Portal sudah tayang di [kertas-kosong-portal.web.app](https://kertas-kosong-portal.web.app). Konfigurasi Firebase yang sudah diterapkan:
+Emulator memakai port tetap (Auth 9099, Firestore 8080, Functions 5001, Storage 9199, Hosting 5002, UI 4000), jadi hanya satu emulator boleh hidup pada satu waktu, termasuk saat `npm run test:emulator`, `npm run test:rules`, dan `npm run uji:mutasi`. Emulator Firestore dan Storage membutuhkan Java; di Mac dengan Homebrew, atur `JAVA_HOME` ke JDK 21 dan tambahkan `bin`-nya ke `PATH`, lalu kunci pemakaiannya dengan `lockf` (di Linux padanannya `flock`):
+
+```sh
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+export PATH="$JAVA_HOME/bin:$PATH"
+
+cd functions
+mkdir -p ../.firebase
+lsof -nP -iTCP:8080 -iTCP:9099 -iTCP:5001 -iTCP:9199 -iTCP:4000 -iTCP:5002 -sTCP:LISTEN   # harus tidak mencetak apa pun
+lockf -t 2400 ../.firebase/emulator.lock npm run test:emulator
+```
+
+`lockf` membuat proses berikutnya menunggu sampai yang sedang berjalan selesai (batas tunggu 2400 detik pada contoh di atas). Folder `.firebase` sudah diabaikan git. Untuk menjaga agar proses tidak menggantung, bungkus juga dengan `timeout` bila tersedia. `npm test` tidak memerlukan emulator maupun Java.
+
+## 10. Menayangkan
+
+Portal tayang di [kertas-kosong-portal.web.app](https://kertas-kosong-portal.web.app). Konfigurasi Firebase yang sudah diterapkan:
 
 | Layanan | Pengaturan |
 |---|---|
@@ -210,20 +307,18 @@ Portal sudah tayang di [kertas-kosong-portal.web.app](https://kertas-kosong-port
 | Functions | `asia-southeast2`, Node.js 22 |
 | App Check | Opsional. Isi `FIREBASE_APP_CHECK_KEY` di `env/produksi.json` untuk mengaktifkan. Portal belum menegakkannya |
 
-Untuk deploy dari komputer baru:
+Untuk menyiapkan komputer baru:
 
 1. Masuk dengan akun pemilik project: `firebase login`.
-2. Salin `apps/portal/env/produksi.contoh.json` menjadi `apps/portal/env/produksi.json`, lalu isi dari Project settings → Your apps → Web app. Berkas ini tidak masuk git.
+2. Salin `apps/portal/env/produksi.contoh.json` menjadi `apps/portal/env/produksi.json`, lalu isi dari Project settings → Your apps → Web app. Berkas ini tidak masuk git dan isinya tidak boleh ditampilkan atau dibagikan.
 3. Taruh `secrets/firebase-adminsdk.json` untuk media website.
 4. Pasang dependensi: `npm --prefix functions install` dan `npm --prefix apps/web install`.
 5. Bangun portal sekali, karena Firebase memeriksa foldernya sebelum deploy:
    ```sh
    cd apps/portal && flutter build web --release --dart-define-from-file=env/produksi.json && cd ../..
    ```
-6. Deploy:
-   ```sh
-   firebase deploy --only functions,firestore,storage,hosting
-   ```
+
+Urutan deploy untuk rilis program bimbel (indeks lebih dulu, lalu fungsi, lalu rules, Storage, dan portal bersamaan, website terakhir), pemeriksaan sebelum dan sesudahnya, dan pembatalannya ada di [rilis-bimbel.md](rilis-bimbel.md). Jangan memakai `firebase deploy --only functions,firestore,storage,hosting` sekaligus untuk rilis itu: rules baru memblokir tulis admin dari portal lama, jadi portal baru harus naik bersamaan dengan rules, dan website baru naik paling akhir.
 
 Admin pertama: masuk ke portal, lengkapi profil, lalu jalankan:
 
@@ -231,15 +326,19 @@ Admin pertama: masuk ke portal, lengkapi profil, lalu jalankan:
 node functions/scripts/jadikan-admin.mjs email@contoh.id
 ```
 
-Setelah itu admin lain bisa diatur dari menu Pengguna di portal.
+Setelah itu admin lain bisa diatur dari menu **Pengguna** di portal.
 
-`storage.rules` membaca peran admin dari Firestore, jadi service agent Storage butuh peran `roles/firebaserules.firestoreServiceAgent`. Tanpa peran itu, unggah gambar soal gagal.
+`storage.rules` membaca peran admin dan keanggotaan dari Firestore, jadi service agent Storage butuh peran `roles/firebaserules.firestoreServiceAgent`. Tanpa peran itu, unggah gambar soal dan berkas materi gagal.
 
 Jika gambar soal tidak tampil, portal memuatnya lewat elemen `<img>` sebagai cadangan. Untuk performa terbaik, atur CORS bucket Storage seperti dijelaskan di [dokumentasi Firebase](https://firebase.google.com/docs/storage/web/download-files#cors_configuration).
 
+### Versi portal
+
+Halaman **Profil** menampilkan **Versi portal**, nilai `VERSI_PORTAL` yang dibaca saat build (`--dart-define=VERSI_PORTAL=<tanggal-atau-sha>`, atau kuncinya di `apps/portal/env/produksi.json`). Bila tertulis "dev", build tidak membawa versi. Penguji memakainya untuk memastikan build yang tayang. Catatan: hook `predeploy` di `firebase.json` membangun portal dari `env/produksi.json` tanpa `--dart-define=VERSI_PORTAL`, jadi isi kuncinya di berkas itu (lihat [rilis-bimbel.md](rilis-bimbel.md)).
+
 ### Header hosting
 
-`firebase.json` memberi semua rute portal `Cache-Control: no-cache` dan header keamanan. CSP masih `Content-Security-Policy-Report-Only`, jadi pelanggaran hanya tercatat di konsol browser. Uji di emulator mencatat satu skrip inline yang belum dikenali sumbernya. Temukan sumbernya, izinkan lewat hash jika memang diperlukan, dan periksa alur masuk Google, tryout, dan unggah gambar di produksi sebelum mengganti nama header menjadi `Content-Security-Policy`.
+`firebase.json` memberi semua rute portal `Cache-Control: no-cache` dan header keamanan, termasuk `Permissions-Policy` yang menolak kamera, mikrofon, dan lokasi di dalam portal. CSP masih `Content-Security-Policy-Report-Only`, jadi pelanggaran hanya tercatat di konsol browser. Uji di emulator mencatat satu skrip inline yang belum dikenali sumbernya. Temukan sumbernya, izinkan lewat hash jika memang diperlukan, dan periksa alur masuk Google, tryout, unggah gambar, dan absen di produksi sebelum mengganti nama header menjadi `Content-Security-Policy`. Website menyajikan HTML dengan cache satu jam, jadi peramban yang baru berkunjung bisa menampilkan versi lama sampai dimuat ulang paksa.
 
 ### Backup
 
@@ -261,26 +360,14 @@ gcloud firestore backups list --project kertas-kosong
 gcloud firestore databases restore --source-backup=<nama-backup> --destination-database=pemulihan --project kertas-kosong
 ```
 
-## Pendaftaran: keputusan yang diambil
+## 11. Absen QR, ringkas
 
-Pendaftaran pindah dari Google Form ke portal. Keputusan pengurus:
+Fasilitator membuka absen di layar QR; QR berganti tiap 60 detik (bawaan, diatur di langkah Poin) dan kode 6 digit di bawahnya berganti bersamaan. Server menerima kode jendela sekarang dan sebelumnya, jadi sebuah kode berlaku sekitar 1 sampai 2 menit. Lima kode 6 digit salah berturut-turut mengunci peserta lima menit, dengan paling banyak 15 tebakan per pembukaan; salah memindai QR tidak dihitung. Peserta yang hadir tetap bisa meneruskan tangkapan layar atau membacakan kode selama masih berlaku; ini tidak bisa dicegah sepenuhnya, dan pengendalinya (putar ulang kode, tutup absen, hadir manual, waktu absen di ekspor) dijelaskan di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
 
-- **Seminar dan bimbel didaftarkan lewat portal.** Seminar langsung diterima, bimbel diverifikasi panitia.
-- **Data seminar:** nama, kelas, sekolah, email, nomor HP, alamat, serta minat jurusan dan kampus.
-- **Data bimbel:** data seminar, ditambah tanggal lahir dan status eligible SNBP. Nomor SNBP diisi jika eligible.
-- **Pembagian kelas** (biasanya A dan B) dilakukan admin di portal.
-- **Jadwal bimbel** diatur admin dan dilihat siswa di portal.
+## 12. Rencana berikutnya
 
-Sesuai UU Pelindungan Data Pribadi, portal tidak meminta unggahan berkas identitas. Data pendaftar hanya bisa dibaca admin dan pemiliknya.
-
-**Masa simpan:** data pendaftar disimpan paling lama 2 tahun setelah program selesai, sesuai `/privasi`. Daftar program memberi label **Tinjau data pendaftar** 2 tahun setelah pendaftaran ditutup. Admin menghapusnya dengan tombol **Hapus data pendaftar** di tab Pendaftar, yang juga mengosongkan salinannya di profil. Setelah itu program bisa dihapus jika sudah tidak diperlukan.
-
-Data Firestore portal lama (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) masih tersimpan, tetapi terkunci oleh rules dan tidak dipakai portal baru.
-
-## Rencana berikutnya
-
-1. Impor soal massal dari spreadsheet, supaya 160 soal tidak diketik satu per satu.
-2. Notifikasi email atau WhatsApp saat pendaftaran diterima.
-3. Rekaman kelas dan presensi, menggantikan tautan di portal lama.
+1. Rilis program bimbel: keputusan pemilik, penyelesaian `retensi`, uji coba Desember, lalu deploy ([rilis-bimbel.md](rilis-bimbel.md)).
+2. Impor soal massal dari spreadsheet, supaya 160 soal tidak diketik satu per satu.
+3. Notifikasi email atau WhatsApp saat pendaftaran diterima.
 4. Versi Android, notifikasi FCM (pengingat tryout), dan `FLAG_SECURE` di layar tryout.
-5. Tegakkan App Check dan CSP setelah tryout uji.
+5. Tegakkan App Check dan CSP setelah uji coba.

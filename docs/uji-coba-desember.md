@@ -1,0 +1,424 @@
+# Rencana uji coba Desember
+
+Rencana uji dengan data dummy untuk Portal Bimbel sebelum pendaftaran asli dibuka. Semua skenario dijalankan di produksi, di dalam satu program uji yang ditandai "[UJI]", dengan akun uji milik panitia. Hasilnya menentukan apakah rilis boleh dilanjutkan. Cara memakai fitur dijelaskan di [panduan-admin-bimbel.md](panduan-admin-bimbel.md); urutan rilis dan pembersihan akhir ada di [rilis-bimbel.md](rilis-bimbel.md).
+
+Nama tombol ditulis tebal persis seperti di layar. Setiap skenario punya langkah, hasil yang diharapkan, dan kotak centang untuk dicatat penguji.
+
+## 1. Persiapan
+
+### Akun
+
+Empat akun cukup: satu admin dan satu akun untuk tiap peran (peserta, tentor, fasilitator).
+
+- Semua akun harus bisa masuk dengan Google, atau email dan sandi yang sudah diverifikasi lewat tautan di email, dan sudah melengkapi profil. Pakai kotak surat milik panitia (misalnya alias plus dari email pengurus). Jangan menulis alamat email sungguhan di lembar hasil.
+- Akun admin adalah akun pemilik yang sudah dijadikan admin. Cara menjadikan admin ada di [portal.md](portal.md).
+- Satu akun bisa berputar memerankan tiga peran. Aturannya satu program satu peran pada satu waktu, jadi agar akun yang sama bisa mendaftar lagi sebagai peran lain, admin harus lebih dulu menekan **Hapus pendaftar** pada pendaftarannya. Cara ini juga dipakai di S3 dan S11.
+- Pakai gambar netral (bukan foto orang sungguhan) untuk foto formal uji.
+- Siapkan satu ponsel Android (Chrome) dan satu iPhone (Safari) untuk S6 dan daftar periksa ponsel.
+
+### Program uji
+
+1. Admin membuat program dari menu **Program**: pilih **Bimbel**, judul "[UJI] Bimbel Desember", centang **Program uji coba (bisa dihapus bersih)**, tekan **Buat**.
+2. Program uji yang sudah diterbitkan tetap terlihat oleh semua akun yang sudah memverifikasi email. Jangan membagikan tautannya dan jangan mengundang peserta asli. Hapus programnya (S12) sebelum pendaftaran asli dibuka: tombol daftar di website membuka `/daftar/peserta` di portal, yang langsung memakai program uji bila itu satu-satunya program yang pendaftarannya dibuka (bila ada beberapa program, pendaftar diminta memilih dan program uji ikut tampil).
+3. Fase 1 sebaiknya sudah dimulai beberapa hari sebelum hari uji dan masih berlangsung pada hari uji, supaya ada pertemuan yang sudah selesai (untuk S10) dan yang berlangsung sekarang (untuk S6 dan S7).
+
+### Sebelum mulai
+
+- [ ] Jalankan pemeriksaan baca-saja produksi dan simpan hasilnya (lihat [rilis-bimbel.md](rilis-bimbel.md)): `node functions/scripts/periksa-produksi.mjs --proyek=<id-proyek>`.
+- [ ] Pastikan Firestore punya Point-in-Time Recovery dan backup (perintahnya ada di [portal.md](portal.md)).
+- [ ] Catat versi portal yang diuji: **Profil**, bagian "Versi portal". Bila tertulis "dev", build produksi belum membawa versi.
+- [ ] Siapkan lembar hasil (bagian 6) dan folder tangkapan layar yang aman (tanpa data pribadi).
+- [ ] Untuk uji beban (bagian 4): atur `MIN_ABSEN=1` dan terapkan fungsinya lebih dulu.
+
+## 2. Skenario
+
+### S1. Membuat program
+
+Langkah:
+
+1. Admin membuka `/admin/program` dan membuat program uji seperti di atas.
+2. Langkah **Struktur**: tekan **Pakai 7 mapel UTBK**, isi tiga fase bertanggal, tekan **Simpan**, lalu **Buat pertemuan**.
+3. Langkah **Pendaftaran**: isi **Buka** dan **Tutup** untuk tiga peran, kuota, **Seleksi manual**, info, panduan, dan satu **Tambah pertanyaan** untuk peserta. Tekan **Simpan**.
+4. Langkah **Info**: pastikan tanggal berakhir terisi (**Pakai bawaan**). Langkah **Poin**: biarkan bawaan.
+5. Baca panel **Kesiapan program**, lalu di langkah **Lanjutan** tekan **Terbitkan**.
+
+Hasil yang diharapkan:
+
+- Ringkasan struktur tertulis "2 kelas x 7 mapel x 3 fase = 42 pertemuan" dan tombol berubah menjadi **Selaraskan pertemuan** setelah pertemuan dibuat.
+- Sebelum terbit, akun peserta melihat "Program tidak ditemukan." untuk tautan program. Sesudah terbit, program muncul di `/daftar`.
+- Negatif: menerbitkan tanpa kuota peserta ditolak dengan pesan kuota 1 sampai 300; menerbitkan sebelum **Buat pertemuan** ditolak dan jendela "Program belum bisa diterbitkan" menyebut alasannya.
+- Setelah ada pendaftar (S2), **Kembalikan ke draf** tidak bisa dipakai.
+
+Centang:
+
+- [ ] Program uji dibuat dan ditandai "Uji"
+- [ ] 42 pertemuan dan 14 slot terbentuk
+- [ ] Panel kesiapan sesuai kenyataan
+- [ ] Terbit berhasil dan program terlihat oleh peserta
+- [ ] Penolakan terbit tanpa kuota atau tanpa pertemuan benar
+
+### S2. Mendaftar tiga peran dengan foto
+
+Langkah:
+
+1. Akun peserta membuka tautan pendaftaran dari langkah **Pendaftaran** (`/program/<id>/daftar/peserta`), atau `/daftar/peserta`. Isi data, pilih foto formal, tulis surat motivasi (paling sedikit 100 karakter), centang semua persetujuan, dan kirim.
+2. Ulangi untuk tentor dengan akun tentor (`/daftar/tentor`) dan fasilitator dengan akun fasilitator (`/daftar/fasilitator`).
+3. Uji sekali dengan tanggal lahir di bawah 18 tahun: formulir meminta data wali dan dua persetujuan tambahan.
+4. Admin memeriksa langkah **Pendaftar**: tiga pendaftar berstatus Menunggu, foto tampil lewat **Tampilkan foto**, surat motivasi terbaca, dan pemakaian kuota benar.
+
+Hasil yang diharapkan: pendaftaran berhasil dan peserta melihat statusnya di halaman program. Pendaftaran tidak mengirim email.
+
+Negatif:
+
+- Akun peserta mencoba mendaftar sebagai tentor di program yang sama: ditolak dengan pesan "Kamu sudah mendaftar sebagai peserta di program ini."
+- Dua tab dengan akun yang sama menekan kirim hampir bersamaan (misalnya sebagai peserta dan sebagai tentor): tepat satu pendaftaran tersimpan, yang lain ditolak (dengan pesan peran lain atau "Server sedang sibuk. Coba lagi."). Periksa di **Pendaftar** bahwa hanya ada satu dokumen dan kuota hanya bertambah satu.
+- Berkas foto bukan gambar (misalnya PDF): ditolak dengan "Berkas harus berupa gambar JPEG, PNG, atau WebP."
+- Mendaftar sebelum **Buka** atau sesudah **Tutup**: "Pendaftaran peserta belum dibuka." dan "Pendaftaran peserta sudah ditutup."
+- Mengirim tanpa mencentang persetujuan: formulir menolak.
+- Peserta menekan **Batalkan pendaftaran** saat masih Menunggu: berhasil, dan bisa mendaftar lagi.
+
+Centang:
+
+- [ ] Tiga peran mendaftar dengan foto
+- [ ] Peserta di bawah 18 tahun diminta data wali
+- [ ] Peran kedua di program yang sama ditolak
+- [ ] Dua tab serentak menghasilkan satu pendaftaran
+- [ ] Foto non-gambar ditolak
+- [ ] Jendela buka dan tutup ditegakkan
+- [ ] Pembatalan pendaftaran berfungsi
+
+### S3. Seleksi dan penempatan
+
+Langkah:
+
+1. Admin menerima peserta dan memilih **Kelas bimbel**, atau menekan **Bagi kelas otomatis**. Terima tentor dan fasilitator.
+2. Langkah **Penempatan**: tekan **Saran penempatan** atau pilih manual (tentor di kelas A mapel PU, fasilitator mapel PU), lalu **Simpan penempatan**.
+3. Masuk sebagai tiap peran dan buka `/beranda`: peserta melihat kelasnya, tentor melihat "Slot mengajarmu", fasilitator melihat "Beranda fasilitator".
+4. Admin menekan **Tolak** pada fasilitator yang sudah ditempatkan, lalu cek langkah **Penempatan**: slotnya kosong lagi. Terima kembali dan tempatkan lagi.
+5. Uji kuota: turunkan kuota peserta sama dengan jumlah pendaftar, lalu minta akun lain mendaftar.
+6. Uji "ditolak lengket": **Tolak** satu peserta, biarkan akun itu mendaftar ulang. Lalu admin menekan **Hapus pendaftar** (ketik HAPUS) dan akun itu mendaftar ulang.
+
+Hasil yang diharapkan:
+
+- Peserta berkelas melihat kelasnya; tentor dan fasilitator melihat slotnya.
+- Menolak orang yang sudah ditempatkan mengeluarkannya dari slot dan dari akses kelas.
+- Kuota penuh menolak pendaftar baru dengan "Kuota pendaftaran sudah penuh."
+- Peserta yang ditolak mendapat "Pendaftaranmu di program ini tidak diterima." saat mendaftar ulang; setelah **Hapus pendaftar** ia bisa mendaftar lagi.
+- Bagian "Kesiapan program" mengurangi peringatan seiring penempatan selesai.
+
+Centang:
+
+- [ ] Terima, tolak, dan bagi kelas berfungsi
+- [ ] Penempatan tersimpan dan terlihat di beranda tentor dan fasilitator
+- [ ] Penolakan mengeluarkan dari slot
+- [ ] Kuota penuh ditegakkan
+- [ ] "Ditolak lengket" dan pembebasannya benar
+
+### S4. Jadwal 42 pertemuan dan peringatan bentrok
+
+Langkah:
+
+1. Langkah **Jadwal**: tekan **Isian cepat**, pilih **Berurutan** untuk fase 1 (tanggal awal, jam mulai, durasi), **Lihat pratinjau**, **Terapkan**, lalu **Simpan**.
+2. Isi fase 2 dan 3 dengan **Salin dari fase lain**, dan coba **Samakan kelas**.
+3. Pastikan ringkasan menunjukkan "42 dari 42 pertemuan sudah berjadwal".
+4. Buat bentrok sengaja: jadwalkan mapel yang sama di kelas A dan kelas B pada jam yang sama, lalu dua mapel di kelas yang sama bersamaan. Tekan **Simpan**.
+5. Atur satu pertemuan fase 1 pada waktu sekarang (mulai sedikit lebih awal dari sekarang dan selesai beberapa jam lagi) untuk S5 sampai S7.
+
+Hasil yang diharapkan:
+
+- Muncul "Ada N jadwal yang bertabrakan" dengan dua jenis kalimat: kelas yang sama punya dua pertemuan bersamaan, dan seorang pengajar mengajar dua pertemuan pada waktu yang sama. Penyimpanan tetap berhasil dan mengetuk barisnya menyorot sel terkait.
+- Negatif: tanggal di luar rentang fase ditolak dengan "Waktu di luar rentang <nama fase>."; jam selesai sebelum jam mulai ditolak dengan "Jam selesai harus setelah jam mulai."; durasi di bawah 15 menit atau di atas 6 jam ditolak dengan "Durasi pertemuan harus 15 menit sampai 6 jam."
+- Mengubah tanggal fase sehingga pertemuan terjadwal keluar rentang menghasilkan catatan "Tersimpan, dengan catatan dari server" dan jadwal tidak berubah otomatis.
+
+Centang:
+
+- [ ] Isian cepat (tiga alat) menghasilkan jadwal benar
+- [ ] 42 pertemuan berjadwal
+- [ ] Peringatan bentrok kelas dan orang muncul dan tidak memblokir
+- [ ] Penolakan jadwal tidak sah benar
+
+### S5. Meet dan rekaman
+
+Langkah:
+
+1. Fasilitator membuka kartu pertemuan di `/beranda` dan menekan **Pasang Meet**. Tempel tautan berbentuk `https://meet.google.com/abc-defg-hij` (bentuknya saja yang diperiksa; tidak perlu rapat sungguhan).
+2. Peserta memeriksa tombol **Buka Google Meet** pada tiga keadaan: sebelum 15 menit sebelum mulai, selama jendela aktif, dan setelah pertemuan selesai.
+3. Fasilitator menekan **Pasang rekaman** dan menempel tautan Google Drive, YouTube, atau rekaman Zoom, serta catatan pertemuan.
+4. Akun lain yang sudah memverifikasi email tetapi bukan anggota program membuka halaman pertemuan.
+
+Hasil yang diharapkan:
+
+- Tombol Meet aktif mulai 15 menit sebelum mulai sampai selesai, dengan keterangan "Tombol aktif 15 menit sebelum kelas dimulai." dan "Kelas ini sudah selesai." di luar jendela itu.
+- Rekaman terlihat oleh akun yang bukan anggota; tautan Meet tidak.
+- Negatif, tautan Meet yang ditolak: yang berawalan `http://`, `https://meet.google.com.evil.example/x`, `https://evilzoom.us/j/1`, `https://meet.google.com@evil.example`, dan alamat dengan spasi atau tanda kutip.
+- Negatif, tautan rekaman yang ditolak: tautan Meet atau Zoom rapat (bukan rekaman), host `docs.google.com`, dan `http://`. Yang diterima: `drive.google.com`, `youtube.com`, `youtu.be`, dan `us02web.zoom.us` dengan jalur rekaman.
+- Catatan pertemuan yang memuat tautan Meet atau Zoom ditolak.
+
+Centang:
+
+- [ ] Tautan Meet dipasang dan jendela 15 menit benar
+- [ ] Rekaman dipasang dan terlihat oleh non-anggota
+- [ ] Tautan Meet tidak terlihat oleh non-anggota
+- [ ] Semua tautan tidak sah ditolak
+- [ ] Catatan dengan tautan rapat ditolak
+
+### S6. Absen QR
+
+Pertemuan yang dipakai adalah yang berlangsung sekarang (S4 langkah 5). Fasilitator membuka `/pertemuan/<id-program>/<id-pertemuan>/qr` lewat **Buka layar QR** lalu menekan **Buka absensi**, dan layarnya dibagikan ke laptop atau proyektor.
+
+Langkah dan hasil:
+
+| Uji | Langkah | Hasil yang diharapkan |
+|---|---|---|
+| Kamera ponsel, sudah login | Peserta memindai QR dengan kamera bawaan ponsel | Halaman absen terbuka dan langsung mengirim: "Absen berhasil", poin bertambah sebanyak poin hadir, dan peringkat tampil. Memindai lagi menghasilkan "Kamu sudah absen". |
+| Belum login | Buka tautan QR di peramban baru tanpa sesi login | Diarahkan ke halaman masuk. Setelah masuk, kembali ke halaman absen dan absen terkirim otomatis. |
+| Browser dalam aplikasi | Kirim tautan absen ke diri sendiri lewat Instagram atau WhatsApp, lalu buka di dalam aplikasi | Muncul peringatan "Buka di Chrome/Safari bila login gagal". Setelah tautan disalin dan dibuka di Chrome atau Safari, absen berhasil. |
+| Kode 6 digit | Peserta membuka tombol **Absen** di berandanya (atau `/absen`), memilih pertemuan, dan mengetik kode dengan spasi atau strip | Absen berhasil. |
+| Kode kedaluwarsa | Simpan tangkapan layar kode, tunggu lebih dari 2 menit, lalu pindai atau ketik | "Kode tidak valid atau sudah kedaluwarsa." |
+| Absen ditutup | Fasilitator menekan **Tutup absensi**; peserta lain mencoba | "Absensi belum dibuka atau sudah ditutup." Setelah **Buka absensi lagi**, peserta lain bisa absen. |
+| Lintas kelas | Peserta kelas A memindai pertemuan kelas B | Berhasil, ditandai "lintas kelas", poin sebesar poin hadir ditambah tambahan lintas kelas, dan lencana Lintas kelas terbuka. |
+| Kunci percobaan | Ketik 5 kode 6 digit yang salah berturut-turut | "Terlalu banyak percobaan. Coba lagi dalam 5 menit." Kode yang benar pun ditolak selama kunci. Admin menekan **Reset kunci percobaan** (kolom ID dikosongkan) di langkah **Pemantauan**, dan peserta bisa absen lagi. |
+| Kunci menetap | Ulangi 5 tebakan salah sebanyak tiga kali pada satu pembukaan, menunggu tiap jeda kunci 5 menit (sekitar 10 menit) | "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi." Fasilitator menekan **Putar ulang kode**, dan peserta bisa absen lagi. |
+| Bukan peserta | Akun tentor atau fasilitator, atau akun tanpa kelas, mencoba absen | "Hanya peserta program ini yang bisa absen." dan "Kelasmu belum ditentukan panitia." |
+| Mode layar bersama | Fasilitator menekan **Mode layar bersama** dan berbagi layar di Meet | Layar hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol. |
+
+Catatan: salah memindai QR (token) tidak dihitung sebagai tebakan; hanya kode 6 digit yang dihitung. Kode berlaku sekitar 1 sampai 2 menit sejak tampil (kode berganti tiap 60 detik).
+
+Centang:
+
+- [ ] Pindai kamera, sudah login
+- [ ] Pindai kamera, belum login
+- [ ] Browser dalam aplikasi: peringatan dan jalan keluar
+- [ ] Kode 6 digit
+- [ ] Kode kedaluwarsa ditolak
+- [ ] Absen ditutup ditolak, dibuka lagi diterima
+- [ ] Lintas kelas
+- [ ] Kunci percobaan dan reset
+- [ ] Kunci menetap dan putar ulang kode
+- [ ] Akun bukan peserta ditolak
+- [ ] Mode layar bersama
+
+### S7. Bonus, peringkat, klasemen, lencana
+
+Langkah:
+
+1. Di layar QR, fasilitator mengisi **Bonus** 3 untuk satu peserta dan menekan **Simpan bonus**. Coba nilai di atas bonus maksimal.
+2. Fasilitator menambah peserta lain lewat **Tambah hadir manual**, lalu menekan **Hapus hadir** pada satu catatan.
+3. Peserta membuka `/peringkat`: tab **Semua**, kelas A, kelas B, baris "Kamu", dan **Klasemen kelas**. Peserta membuka `/beranda` untuk melihat poin dan **Lencana**.
+4. Admin memberi **Koreksi poin** positif lalu mencoba koreksi yang membuat poin negatif. Lalu menekan **Hitung ulang peringkat**.
+5. Admin mengganti **Nama di papan peringkat** menjadi **Lengkap**, menyimpan, menunggu hitung ulang selesai, lalu mengembalikannya.
+6. Opsional: tekan **Isi data contoh** untuk mengisi peringkat dengan peserta palsu.
+
+Hasil yang diharapkan:
+
+- Bonus tersimpan dan poin peserta bertambah; nilai di atas maksimal ditolak dengan "Bonus harus bilangan bulat 0 sampai 5." Menyimpan angka yang sama dua kali tidak menambah poin dua kali.
+- Hadir manual ditandai "Dicatat manual"; **Hapus hadir** mengembalikan poin.
+- Peringkat dan klasemen kelas sesuai penjumlahan poin; poin yang sama berarti peringkat yang sama.
+- Lencana yang relevan terbuka: Hadir perdana, Dapat bonus, dan Lintas kelas.
+- Koreksi positif tampil di riwayat peserta; koreksi yang membuat poin negatif ditolak. **Hitung ulang peringkat** melaporkan peserta yang diperiksa dan diperbaiki.
+- Mengganti pengaturan nama mengubah nama di peringkat menjadi lengkap setelah hitung ulang.
+
+Centang:
+
+- [ ] Bonus mutlak dan batas maksimal
+- [ ] Hadir manual dan hapus hadir
+- [ ] Peringkat, baris "Kamu", dan klasemen kelas
+- [ ] Lencana terbuka sesuai kejadian
+- [ ] Koreksi poin dan hitung ulang
+- [ ] Pengaturan nama tampil
+
+### S8. Materi tentor
+
+Langkah:
+
+1. Tentor membuka kartu slotnya di `/beranda`, menekan **Kelola materi**, lalu menambahkan satu **Tambah tautan** (https), satu **Tambah catatan** (Markdown), dan satu **Unggah berkas** (PDF).
+2. Peserta membuka `/perpustakaan` dan halaman pertemuan: materi tampil dan berkas bisa diunduh.
+3. Tentor lain (atau akun lain) mencoba mengubah materi itu.
+
+Hasil yang diharapkan:
+
+- Materi tampil di perpustakaan dan halaman pertemuan semua akun yang sudah masuk, dengan nama tentor penulisnya.
+- Tentor hanya bisa mengubah dan menghapus materinya sendiri, dan hanya pada slotnya.
+- Negatif: catatan yang memuat tautan Meet atau Zoom ditolak ("Catatan tidak boleh memuat tautan rapat"); tautan `http://` ditolak; pertemuan yang sudah punya 20 materi menolak yang ke-21; berkas di atas 20 MB atau berjenis HTML atau SVG ditolak.
+
+Centang:
+
+- [ ] Tautan, catatan, dan berkas ditambahkan
+- [ ] Materi terlihat dan berkas terunduh oleh peserta
+- [ ] Tentor lain tidak bisa mengubah
+- [ ] Semua penolakan di atas benar
+
+### S9. Bank soal
+
+Langkah:
+
+1. Tentor membuka **Soal saya**, menekan **Soal baru**, menulis satu soal pilihan ganda (dengan satu gambar), menekan **Simpan draf**, lalu **Ajukan**.
+2. Admin membuka menu **Bank soal** dan saringan **Diajukan**, membuka **Tinjau soal**, lalu menekan **Minta revisi** dengan catatan.
+3. Tentor membaca catatannya, memperbaiki, dan menekan **Ajukan** lagi. Admin menekan **Setujui**.
+4. Admin membuat tryout di menu **Tryout** (dengan satu subtes), lalu di **Bank soal** menekan **Pilih yang disetujui** dan **Salin ke tryout**. Pilih **Tryout tujuan** dan **Subtes tujuan**.
+5. Buka tryout itu: soalnya ada, bergambar, dan kuncinya benar saat dikerjakan sebagai peserta.
+
+Hasil yang diharapkan:
+
+- Soal yang diajukan tidak bisa diubah tentor sampai ditinjau; catatan revisi terbaca penulis.
+- Salin ke tryout menghasilkan "1 soal disalin"; menyalin lagi melewati soal yang sudah ada. Gambar muncul di tryout.
+- Tentor tidak melihat soal tentor lain maupun kunci tryout. Admin tidak bisa mengunggah gambar ke bank soal.
+- Soal yang sudah diajukan atau disetujui tidak ikut terhapus saat program uji dihapus (S12); catat soal uji ini untuk dibersihkan.
+
+Centang:
+
+- [ ] Draf, ajukan, revisi, dan setujui
+- [ ] Soal tersalin ke tryout dengan gambar
+- [ ] Soal bank bekerja saat tryout dikerjakan
+- [ ] Batas akses tentor benar
+
+### S10. Abstrak
+
+Langkah:
+
+1. Pilih pertemuan yang sudah selesai (sebelum hari ini) dan pasang rekamannya lewat **Pasang rekaman**.
+2. Peserta yang tidak hadir di pertemuan itu membuka halamannya: bagian "Tidak sempat hadir? Kirim abstrak". Isi ringkasan (paling sedikit 100 karakter) dan tekan **Kirim abstrak**.
+3. Fasilitator membuka layar QR pertemuan itu, bagian **Abstrak menunggu tinjauan**, lalu menekan **Terima**.
+4. Uji **Tolak** dengan catatan pada abstrak lain, lalu peserta menekan **Perbaiki dan kirim ulang**.
+
+Hasil yang diharapkan:
+
+- Setelah diterima, status peserta menjadi "Diterima, +5 poin" dan total poin bertambah 5. Abstrak yang ditolak bisa diperbaiki dan dikirim ulang.
+- Negatif: ringkasan di bawah 100 karakter ditolak; peserta yang hadir di pertemuan itu tidak ditawari abstrak; sesudah masa abstrak lewat tombol kirim hilang ("Batas waktu mengubah abstrak sudah lewat."). Untuk menguji batas waktu, ubah **Masa abstrak (hari)** menjadi 1 pada program uji dan pakai pertemuan yang selesai lebih dari sehari lalu.
+
+Centang:
+
+- [ ] Kirim abstrak dan terima
+- [ ] Poin abstrak masuk skor
+- [ ] Tolak, perbaiki, dan kirim ulang
+- [ ] Batas waktu dan batas karakter benar
+
+### S11. Hapus data dan akun, lalu cek foto hilang
+
+Langkah:
+
+1. Admin menekan **Hapus pendaftar** pada akun tentor (ketik HAPUS, tekan **Hapus data**).
+2. Peserta membuka `/data-saya`: tekan **Unduh data saya**, lalu **Keluar dari program** (ketik judul program).
+3. Akun lain (peserta kedua atau fasilitator) menekan **Hapus akun saya** (ketik HAPUS).
+4. Di Firebase Console, buka Storage dan telusuri folder `foto/<id program>/`: berkas formal milik ketiga akun tadi harus hilang. Cek juga di Firestore bahwa `keanggotaan` dan `skor` milik mereka hilang.
+5. Admin mencoba menghapus akunnya sendiri.
+
+Hasil yang diharapkan:
+
+- Akun yang datanya dihapus kehilangan akses program dan keluar dari peringkat; slotnya kosong; hitungan program berkurang.
+- Berkas foto formal tidak ada lagi di Storage untuk akun yang dihapus (satu per satu).
+- Yang tetap ada, sesuai kebijakan privasi: rekaman, materi tentor tanpa nama, dan soal bank yang sudah diajukan atau disetujui tanpa nama.
+- Akun admin tidak bisa dihapus dari portal: "Akun admin tidak bisa dihapus. Minta admin lain menurunkan peranmu terlebih dahulu."
+
+Centang:
+
+- [ ] Hapus pendaftar membersihkan data dan slot
+- [ ] Keluar dari program membersihkan data peserta
+- [ ] Hapus akun menghapus akun dan data
+- [ ] Foto formal hilang dari Storage
+- [ ] Admin tidak bisa menghapus dirinya
+
+### S12. Menyalin program lalu menghapus program uji
+
+Langkah:
+
+1. Di menu **Program**, buka menu titik tiga pada program uji lalu pilih **Salin**. Beri judul "[UJI] Salinan" dan pilih **Mulai fase 1 baru** beberapa pekan setelah fase 1 sumber.
+2. Buka salinannya: periksa fase, tanggal buka dan tutup, tanggal berakhir, dan jadwal yang bergeser; pertemuan 42 dan slot ada; tidak ada pendaftar, penempatan, materi, tautan Meet, atau absen.
+3. Hapus kedua program uji: di langkah **Lanjutan** tekan **Hapus program**, baca "Yang ikut terhapus", centang tryout uji bila ada, ketik judul, dan tekan **Hapus program**.
+4. Periksa Storage: folder `foto/<id program>/` dan `materi/<id program>/` hilang.
+5. Bersihkan sisa yang tidak ikut terhapus: tryout uji dari S9 (menu **Tryout**, tab Pengaturan, **Hapus tryout**) bila belum ikut terhapus, dan butir bank soal uji yang sudah diajukan atau disetujui (penghapusan program hanya melepaskannya dari program; hapus lewat Firebase Console, koleksi `bank_soal`).
+6. Hapus akun uji yang tersisa lewat **Hapus akun saya** atau lewat Firebase Console (Authentication).
+7. Jalankan lagi `node functions/scripts/periksa-produksi.mjs --proyek=<id-proyek>` dan bandingkan dengan hasil awal.
+
+Hasil yang diharapkan:
+
+- Salinan berstatus Draf dengan semua tanggal bergeser sebanyak selisih hari yang dipilih (jam pertemuan tetap), tanpa data orang.
+- Penghapusan program uji menghapus semua datanya; butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah disetujui dipertahankan tanpa program.
+- Hasil pemeriksaan produksi sesudah pembersihan kembali sama dengan sebelum uji: semua koleksi baru bernilai 0 dan tidak ada ujian uji yang tersisa. Selama butir bank soal uji masih ada, pemeriksaan melaporkan `bank_soal` tidak kosong; itu bukan kegagalan penghapusan program, melainkan sisa yang harus dihapus manual (langkah 5).
+- Program asli (bukan uji) tidak menawarkan **Hapus program** sebelum datanya dibersihkan.
+
+Centang:
+
+- [ ] Salinan benar (tanggal bergeser, tanpa orang)
+- [ ] Program uji dan salinannya terhapus bersih
+- [ ] Storage bersih dari foto dan materi program
+- [ ] Sisa tryout dan bank soal uji dibersihkan
+- [ ] Hasil periksa-produksi kembali ke awal
+
+## 3. Daftar periksa ponsel
+
+Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
+
+- [ ] Chrome Android: masuk dengan Google, memindai QR dengan kamera dan Google Lens, memilih foto dari galeri dan kamera, mengunduh materi
+- [ ] Safari iOS: masuk dengan Google, memindai QR dari aplikasi Kamera, memilih foto dari pustaka foto (termasuk foto HEIC), absen
+- [ ] Layar kecil (sekitar 360 x 640): semua tombol terjangkau, tidak ada teks terpotong, QR tetap terpindai
+- [ ] Teks sistem diperbesar (200 persen): formulir pendaftaran dan layar absen tetap bisa dipakai
+- [ ] Mode hemat data (Data Saver di Chrome atau Low Data Mode di iOS): halaman dan foto tetap termuat
+- [ ] Peramban dalam aplikasi (Instagram, TikTok, WhatsApp): peringatan tampil dan jalan keluarnya jelas
+- [ ] Jaringan putus saat absen: layar mencoba kirim ulang sampai 3 kali dengan pesan "Koneksi terganggu. Mencoba lagi (1 dari 3)."
+- [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
+
+## 4. Uji beban sederhana
+
+Kriteria dari kontrak (bagian 8.0): 150 peserta memindai dalam 60 detik, p95 waktu respons absen di bawah 5 detik, dan tanpa respons 429.
+
+Prasyarat:
+
+1. Atur `MIN_ABSEN=1` sebelum uji supaya fungsi `absen` selalu punya satu instans hangat (tanpa itu, lonjakan pertama menanggung cold start). Caranya ada di [rilis-bimbel.md](rilis-bimbel.md): tulis di `functions/.env.<project>` lalu `firebase deploy --only functions:absen`. Kembalikan ke 0 sesudah uji.
+2. Hanya di program "[UJI]". Data absen dan skor program uji ikut terhapus di S12.
+3. Pilih waktu di luar jam pakai peserta, dan beri tahu pengurus.
+
+Cara menjalankan:
+
+- Gladi resik dengan orang sungguhan (utama): kumpulkan sebanyak mungkin relawan (paling sedikit 30), minta masuk lebih dulu, dan terima mereka sebagai peserta uji berkelas. Fasilitator membuka absensi dan membagikan QR lewat **Mode layar bersama**; semua memindai bersamaan setelah hitungan mundur.
+- Simulasi dengan akun uji: butuh akun uji sungguhan yang emailnya sudah terverifikasi, diterima sebagai peserta berkelas di program uji. Program uji tidak membantu di sini: **Isi data contoh** hanya membuat data palsu tanpa akun, jadi tidak bisa dipakai untuk memanggil absen. Karena itu simulasi 150 akun memerlukan skrip yang membuat akun uji dan memanggil fungsi `absen` secara serentak. Skrip itu belum ada di repo dan harus ditulis dan ditinjau dulu sebelum dipakai (lihat pertanyaan terbuka di akhir rilis-bimbel.md). Pembuktian logika paralel di emulator sudah ada di `functions/test/alur-bimbel-absen-balapan.test.mjs` (40 akun paralel); itu membuktikan kebenaran data, bukan latensi produksi.
+
+Yang diukur:
+
+- Konsol Google Cloud, Cloud Run, layanan `absen` (wilayah asia-southeast2), tab Metrics: Request latencies (lihat persentil ke-95), Request count menurut kelas kode respons (cari 429 dan 5xx), dan jumlah instans.
+- Dari **Ekspor kehadiran**: selisih waktu hadir pertama dan terakhir dan jumlah yang tercatat.
+- Dari layar peserta: berapa yang melihat "Server sedang sibuk. Coba lagi." atau percobaan ulang.
+
+Lulus bila semua pemindai tercatat dalam 60 detik, p95 di bawah 5 detik, dan tidak ada 429. Catat hasil dan kondisinya (jumlah perangkat, jaringan, nilai `MIN_ABSEN`) di lembar hasil.
+
+## 5. Format laporan bug
+
+Salin templat ini ke pesan atau isu:
+
+```
+Judul: ringkas, memuat layar dan gejalanya
+Skenario: S6 (atau "di luar skenario")
+Langkah:
+  1. ...
+  2. ...
+Harapan: ...
+Kenyataan: ... (salin pesan galat persis)
+Perangkat: model, sistem operasi, peramban dan versinya, ukuran layar
+Jam kejadian: tanggal dan jam (WIB), sampai detik bila bisa
+Versi portal: dari Profil, bagian "Versi portal"
+Akun: peran uji (admin, peserta, tentor, atau fasilitator), bukan alamat email
+Program dan pertemuan: judul program uji dan id pertemuan (mis. A_pu_1)
+Tangkapan layar: terlampir, tanpa data pribadi
+Tingkat: menghalangi rilis / mengganggu / kosmetik
+```
+
+Aturan tangkapan layar: tutup nama, email, nomor telepon, dan wajah. Jangan menempel isi berkas konfigurasi atau kredensial.
+
+## 6. Lembar hasil
+
+| Skenario | Penguji | Tanggal | Lulus | Catatan atau nomor laporan |
+|---|---|---|---|---|
+| S1 Membuat program | | | | |
+| S2 Mendaftar tiga peran dengan foto | | | | |
+| S3 Seleksi dan penempatan | | | | |
+| S4 Jadwal dan peringatan bentrok | | | | |
+| S5 Meet dan rekaman | | | | |
+| S6 Absen QR | | | | |
+| S7 Bonus, peringkat, klasemen, lencana | | | | |
+| S8 Materi tentor | | | | |
+| S9 Bank soal | | | | |
+| S10 Abstrak | | | | |
+| S11 Hapus data dan akun | | | | |
+| S12 Salin dan hapus program uji | | | | |
+| Daftar periksa ponsel | | | | |
+| Uji beban | | | | |
