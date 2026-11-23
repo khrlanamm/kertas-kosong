@@ -1376,7 +1376,8 @@ function objek(kolom: Record<string, Pemeriksa>): Pemeriksa {
         if (!p.opsional) g.push(`${j}.${k}: wajib`);
       } else p(v[k], `${j}.${k}`, g);
     }
-    for (const k of Object.keys(v)) if (!(k in kolom)) g.push(`${j}.${k}: kunci tidak dikenal`);
+    // Object.hasOwn, bukan `in`: kunci seperti constructor, toString, dan __proto__ tidak boleh lolos sebagai kunci dikenal.
+    for (const k of Object.keys(v)) if (!Object.hasOwn(kolom, k)) g.push(`${j}.${k}: kunci tidak dikenal`);
   };
 }
 const petaTeks = (maks: number, kunci: RegExp): Pemeriksa => (v, j, g) => {

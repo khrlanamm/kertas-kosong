@@ -204,6 +204,18 @@ test("opsi runtime sesuai tabel kontrak bagian 8.0", () => {
     if (konkurensi > 1) assert.equal(barrel[nama].__endpoint.cpu, 1, `${nama} cpu`);
   }
   assert.equal(barrel.absen.__endpoint.cpu, 1);
+
+  // Fungsi lama yang berubah (diekspor lewat index akar): daftarProgram dan batalDaftarProgram ada di tabel 8.0.
+  const tabelAkar = { daftarProgram: [60, 512, 20, 10], batalDaftarProgram: [60, 256, 40, 10] };
+  for (const [nama, [timeout, memori, konkurensi, maks]] of Object.entries(tabelAkar)) {
+    const ep = akar[nama].__endpoint;
+    assert.equal(ep.timeoutSeconds, timeout, `${nama} timeout`);
+    assert.equal(ep.availableMemoryMb, memori, `${nama} memori`);
+    assert.equal(ep.concurrency, konkurensi, `${nama} concurrency`);
+    assert.equal(ep.maxInstances, maks, `${nama} maxInstances`);
+    assert.equal(ep.cpu, 1, `${nama} cpu`);
+  }
+
   const rt = barrel.retensi.__endpoint;
   assert.equal(rt.timeoutSeconds, 540);
   assert.equal(rt.availableMemoryMb, 512);

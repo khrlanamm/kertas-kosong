@@ -363,6 +363,17 @@ describe("(b) fixture callable", () => {
     }
   });
 
+  test("kunci prototipe (constructor, toString, __proto__) ditolak sebagai kunci tidak dikenal", () => {
+    const dasar = isi.sah.find((b) => b.arah === "masukan" && b.callable === "kelolaProgram" && b.data.aksi === "kesiapan");
+    assert.ok(dasar);
+    for (const kunci of ["constructor", "toString", "hasOwnProperty", "valueOf"]) {
+      const galat = S.periksaMasukan("kelolaProgram", { ...hidrasi(dasar.data), [kunci]: 1 });
+      assert.ok(galat.some((g) => g.includes("kunci tidak dikenal")), `${kunci} lolos sebagai kunci dikenal`);
+    }
+    const dgnProto = JSON.parse(`{"aksi":"kesiapan","programId":"p1","__proto__":{"x":1}}`);
+    assert.ok(S.periksaMasukan("kelolaProgram", dgnProto).some((g) => g.includes("kunci tidak dikenal")));
+  });
+
   test("callable tidak menerima jam dari klien", () => {
     for (const k of Object.keys(S.SKEMA_CALLABLE)) {
       const [nama, a] = k.split(".");
@@ -637,12 +648,29 @@ describe("(e) indeks Firestore dan registri query klien", () => {
   test("setiap collectionGroup(x).where(y) di functions/src punya fieldOverrides dua entri", (t) => {
     const f = bacaIndeks();
     const kebutuhan = new Map();
+    const dinamis = [];
+    // Argumen boleh berupa literal string atau KOLEKSI.nama; selain itu dianggap dinamis dan harus ada di daftar putih.
+    const resolusi = (ekspr) => {
+      const lit = /^(["'`])([\w.]+)\1$/.exec(ekspr);
+      if (lit) return lit[2];
+      const k = /^KOLEKSI\.(\w+)$/.exec(ekspr);
+      return k && S.KOLEKSI[k[1]] ? S.KOLEKSI[k[1]] : null;
+    };
     for (const b of berkasRekursif(join(folderFunctions, "src"), (j) => j.endsWith(".ts"))) {
       const isi = readFileSync(b, "utf8");
-      for (const m of isi.matchAll(/collectionGroup\(\s*(["'`])(\w+)\1\s*\)((?:(?!;)[\s\S]){0,200}?)\.where\(\s*(["'`])([\w.]+)\4/g)) {
-        kebutuhan.set(`${m[2]}.${m[5]}`, relative(folderFunctions, b));
+      const rel = relative(folderFunctions, b);
+      for (const m of isi.matchAll(/collectionGroup\(\s*([^)]*?)\s*\)((?:(?!;)[\s\S]){0,200}?)\.where\(\s*([^,)]+?)\s*[,)]/g)) {
+        const koleksi = resolusi(m[1]);
+        const bidang = resolusi(m[3]);
+        if (koleksi === null || bidang === null) dinamis.push(`${rel}: collectionGroup(${m[1]}).where(${m[3]})`);
+        else kebutuhan.set(`${koleksi}.${bidang}`, rel);
       }
     }
+    // Satu-satunya query collection-group dinamis: pelaksana registri per-uid, yang hanya memakai pasangan di registri
+    // (dijaga oleh tes kaskade-uid terhadap INDEKS_FIRESTORE.overrideCollectionGroup).
+    const diizinkan = new Set(["src/bimbel/kaskadeUid.ts: collectionGroup(p.koleksi).where(p.bidang)"]);
+    assert.deepEqual(dinamis.filter((d) => !diizinkan.has(d)), [], "query collection-group dinamis tak terdaftar");
+    assert.ok(kebutuhan.size > 0, "pemindai tidak menemukan satu pun collectionGroup().where()");
     const hilang = [...kebutuhan].filter(([k]) => {
       const [koleksi, bidang] = k.split(".");
       return !overrideLengkap(f, koleksi, bidang);
