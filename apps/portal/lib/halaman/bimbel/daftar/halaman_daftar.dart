@@ -9,6 +9,8 @@ import '../../../data/model.dart' show JenisProgram, StatusPendaftar;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/umum.dart';
 import 'form/baris_peran.dart';
 import 'form/kartu_status.dart';
@@ -22,7 +24,8 @@ class HalamanDaftar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final program = ref.watch(programTerbitBimbelProvider);
-    final sekarang = ref.watch(detakDetikProvider).value ?? ref.read(jamServerProvider).sekarang();
+    // Jam menit: jendela pendaftaran tidak butuh detik, dan seluruh daftar tidak perlu dibangun ulang tiap detik.
+    final sekarang = ref.watch(sekarangMenitProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Daftar program'), actions: const [MenuAkun()]),
       body: program.when(
@@ -67,7 +70,8 @@ class _KartuProgram extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final saya = ref.watch(pendaftarSayaProvider(program.id)).value;
+    final sayaAsync = ref.watch(pendaftarSayaProvider(program.id));
+    final saya = sayaAsync.value;
     final tema = Theme.of(context);
     final struktur = ringkasanStruktur(program);
     return Card(
@@ -88,6 +92,11 @@ class _KartuProgram extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 12),
+            // Status pendaftaran yang gagal dimuat bukan "belum mendaftar": diberi tahu dengan "Coba lagi".
+            if (sayaAsync.hasError) ...[
+              GalatSebaris('Status pendaftaranmu belum bisa dimuat.', ulangi: () => ref.invalidate(pendaftarSayaProvider(program.id))),
+              const SizedBox(height: 8),
+            ],
             if (saya != null)
               _StatusSaya(program: program, saya: saya, sekarang: sekarang)
             else

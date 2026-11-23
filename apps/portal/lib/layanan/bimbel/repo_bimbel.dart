@@ -93,12 +93,17 @@ class RepoBimbel {
   // ---------------------------------------------------------------------------------------------
   // Pendaftar
 
-  /// Semua pendaftar program (hanya admin), paling banyak 900 (3 x kuota maksimum), menurut waktu daftar.
+  /// Status pendaftar yang dihitung kuota: isi filter `in` kueri `pendaftarAktif`.
+  static const List<Object?> statusPendaftarAktif = [Kontrak.statusPendaftarMenunggu, Kontrak.statusPendaftarDiterima];
+
+  /// Pendaftar AKTIF program (hanya admin): `menunggu` dan `diterima`, paling banyak 900 (kuota maksimum 300 x tiga peran),
+  /// menurut waktu daftar. Pendaftar `ditolak` tidak ada di sini: jumlahnya tidak dibatasi kuota, jadi dibaca terpisah oleh
+  /// [PembacaPendaftarDitolak] dan tidak mengisi batas 900 ini. Hasil sebanyak batas berarti sisanya tidak terbaca.
   Stream<List<PendaftarProgram>> pantauPendaftarProgram(String pid) =>
-      _kueri.pantau(Kontrak.kueriPendaftarProgram, PendaftarProgram.dariDok, parameter: {'pid': pid}).map(_urutPendaftar);
+      _kueri.pantau(Kontrak.kueriPendaftarAktif, PendaftarProgram.dariDok, parameter: {'pid': pid}, nilai: const [statusPendaftarAktif]).map(_urutPendaftar);
 
   Future<List<PendaftarProgram>> ambilPendaftarProgram(String pid) async =>
-      _urutPendaftar(await _kueri.ambil(Kontrak.kueriPendaftarProgram, PendaftarProgram.dariDok, parameter: {'pid': pid}));
+      _urutPendaftar(await _kueri.ambil(Kontrak.kueriPendaftarAktif, PendaftarProgram.dariDok, parameter: {'pid': pid}, nilai: const [statusPendaftarAktif]));
 
   static List<PendaftarProgram> _urutPendaftar(List<PendaftarProgram> daftar) {
     final salinan = [...daftar];
@@ -240,4 +245,20 @@ class RepoBimbel {
   static void _periksaPanjang(String teks, int maks) {
     if (teks.length > maks) throw GalatBimbel(kode: 'invalid-argument', pesan: 'Catatan terlalu panjang (maksimal $maks karakter).');
   }
+}
+
+/// Pendaftar program yang DITOLAK (hanya admin), paling banyak 300 (kueri `pendaftarDitolak`), menurut waktu daftar. Hasil
+/// sebanyak batas berarti sisanya tidak terbaca.
+///
+/// Dipisah dari [RepoBimbel.pantauPendaftarProgram] (pendaftar aktif) karena `ditolak` tidak dihitung kuota dan menetap sampai
+/// retensi, jadi jumlahnya bisa besar dan hanya dibaca saat dibutuhkan (saringan "Tidak diterima" dibuka). Berdiri sendiri
+/// supaya pengganti [RepoBimbel] di tes tetap sah; tes mengganti `pembacaPendaftarDitolakProvider`.
+class PembacaPendaftarDitolak {
+  PembacaPendaftarDitolak(FirebaseFirestore db) : _kueri = PelaksanaKueri(db);
+
+  final PelaksanaKueri _kueri;
+
+  Stream<List<PendaftarProgram>> pantau(String pid) => _kueri
+      .pantau(Kontrak.kueriPendaftarDitolak, PendaftarProgram.dariDok, parameter: {'pid': pid}, nilai: const [Kontrak.statusPendaftarDitolak])
+      .map(RepoBimbel._urutPendaftar);
 }

@@ -7,6 +7,7 @@ import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/jendela_meet.dart' show meetAktif;
 import '../../../util/waktu.dart';
 import '../../../widget/umum.dart';
 import 'logika_peserta.dart';

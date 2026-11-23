@@ -4,6 +4,7 @@ import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_program.dart' show Mapel, PeranProgram, ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/providers.dart' show authProvider;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/editor_konten.dart' show PemilihGambar;
 
 // Provider khusus layar bank soal. Semua bergantung pada `repoBimbelProvider` sehingga bisa diganti fake di tes.
@@ -20,8 +21,11 @@ final bankSoalSayaProvider = StreamProvider<List<SoalBank>>((ref) async* {
   yield* ref.watch(repoBimbelProvider).pantauBankSoalSaya(user.uid);
 }, retry: _tanpaUlang);
 
-/// Semua butir (admin), terbaru dulu, paling banyak 300.
-final bankSoalSemuaProvider = StreamProvider<List<SoalBank>>((ref) => ref.watch(repoBimbelProvider).pantauBankSoalSemua(), retry: _tanpaUlang);
+/// Semua butir (admin), terbaru dulu, paling banyak 300. Dilepas saat layarnya ditutup dan dibangun ulang saat akun berganti.
+final bankSoalSemuaProvider = StreamProvider.autoDispose<List<SoalBank>>(
+  (ref) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauBankSoalSemua()),
+  retry: _tanpaUlang,
+);
 
 /// Saringan antrean admin. [status] null berarti semua status; [mapel] null berarti semua mapel.
 class SaringanBank {
@@ -39,14 +43,19 @@ class SaringanBank {
 
 /// Daftar antrean admin menurut [SaringanBank]. Memakai kueri registri yang cocok: status saja, mapel dan status, atau semua.
 /// Mapel tanpa status (tab Semua) disaring di klien karena registri tidak punya kueri itu.
-final bankSoalAntreanProvider = StreamProvider.family<List<SoalBank>, SaringanBank>((ref, f) {
-  final repo = ref.watch(repoBimbelProvider);
-  final status = f.status;
-  final mapel = f.mapel;
-  if (status != null && mapel != null) return repo.pantauBankSoalMapelStatus(mapel, status);
-  if (status != null) return repo.pantauBankSoalStatus(status);
-  if (mapel != null) return repo.pantauBankSoalSemua().map((d) => [for (final s in d) if (s.mapel == mapel) s]);
-  return repo.pantauBankSoalSemua();
+///
+/// `autoDispose`: tiap kombinasi saringan punya pendengar sendiri, jadi pendengar kombinasi yang sudah ditinggalkan admin harus
+/// dilepas (bukan menumpuk sampai tab ditutup). Dibangun ulang saat akun berganti.
+final bankSoalAntreanProvider = StreamProvider.autoDispose.family<List<SoalBank>, SaringanBank>((ref, f) {
+  return alirAkun(ref, () {
+    final repo = ref.watch(repoBimbelProvider);
+    final status = f.status;
+    final mapel = f.mapel;
+    if (status != null && mapel != null) return repo.pantauBankSoalMapelStatus(mapel, status);
+    if (status != null) return repo.pantauBankSoalStatus(status);
+    if (mapel != null) return repo.pantauBankSoalSemua().map((d) => [for (final s in d) if (s.mapel == mapel) s]);
+    return repo.pantauBankSoalSemua();
+  });
 }, retry: _tanpaUlang);
 
 /// Pemilih gambar pengganti untuk tes (null memakai dialog berkas sistem).
@@ -84,10 +93,11 @@ class AksesTentor {
   String namaMapel(String id) => namaMapelBank(id, [if (konteks.program != null) konteks.program!]);
 }
 
-/// Akses tentor akun ini; null bila bukan tentor yang diterima. Jam server dipakai untuk menentukan program berakhir.
+/// Akses tentor akun ini; null bila bukan tentor yang diterima. Jam server (menit) dipakai untuk menentukan program berakhir;
+/// bergantung pada detak, jadi layar yang terbuka saat program berakhir ikut membeku penulisannya.
 final aksesTentorProvider = Provider<AsyncValue<AksesTentor?>>((ref) {
   final konteks = ref.watch(konteksSayaProvider);
-  final sekarang = ref.watch(jamServerProvider).sekarang();
+  final sekarang = ref.watch(sekarangMenitProvider);
   return konteks.whenData((k) {
     if (k == null || k.peran != PeranProgram.tentor || !k.diterima) return null;
     final program = k.program;

@@ -10,6 +10,7 @@ import '../../../layanan/bimbel/fungsi_bimbel.dart' show ItemJadwal;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/jadwal_grid.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
 import '../../../widget/umum.dart';
 import 'jadwal/editor_sel.dart';
 import 'jadwal/grid_fase.dart';
@@ -213,7 +214,10 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
     });
     final program = ref.watch(programBimbelProvider(id));
     final pertemuan = ref.watch(pertemuanProgramProvider(id));
-    final slot = ref.watch(slotProgramProvider(id)).value ?? const <Slot>[];
+    // Slot yang gagal dimuat bukan "tidak ada slot": tanpa slot, bentrok tentor dan fasilitator tidak terdeteksi. Diberi tahu
+    // dengan "Coba lagi" (di bawah), bukan dibiarkan seolah-olah jadwalnya bebas bentrok.
+    final slotAsync = ref.watch(slotProgramProvider(id));
+    final slot = slotAsync.value ?? const <Slot>[];
 
     void ulangi() {
       ref.invalidate(programBimbelProvider(id));
@@ -286,6 +290,13 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
           padaIsianCepat: () => _isianCepat(p, fase, server),
         ),
       if (!hanyaBaca) const SizedBox(height: 12),
+      if (slotAsync.hasError) ...[
+        GalatSebaris(
+          'Daftar slot belum bisa dimuat, jadi bentrok tentor dan fasilitator belum diperiksa.',
+          ulangi: () => ref.invalidate(slotProgramProvider(id)),
+        ),
+        const SizedBox(height: 12),
+      ],
       if (peringatan.isNotEmpty) ...[
         DaftarPeringatan(
           peringatan: peringatan,

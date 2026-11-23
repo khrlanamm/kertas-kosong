@@ -73,6 +73,9 @@ Future<void> tampil(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await tester.pumpWidget(
     ProviderScope(
+      // Seperti ProviderScope aplikasi (main.dart): tanpa percobaan ulang otomatis. Tanpa ini Riverpod 3 mengulang pembacaan yang
+      // gagal sesudah 200 ms, dan hitungan panggilan tes bergantung pada berapa lama `pumpAndSettle` berjalan.
+      retry: (jumlah, galat) => null,
       overrides: overrideBimbel(repo: s.repo, fungsi: s.fungsi, uid: uidAdminContoh),
       child: MaterialApp(
         theme: buatTema(),

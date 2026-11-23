@@ -263,9 +263,14 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
 
   @override
   Widget build(BuildContext context) {
-    final program = ref.watch(programBimbelProvider(widget.programId)).value;
-    final semua = ref.watch(pendaftarProgramProvider(widget.programId)).value ?? const <PendaftarProgram>[];
-    final d = _cari(semua, _uid);
+    final programAsync = ref.watch(programBimbelProvider(widget.programId));
+    final aktifAsync = ref.watch(pendaftarProgramProvider(widget.programId));
+    final program = programAsync.value;
+    final dAktif = _cari(aktifAsync.value ?? const <PendaftarProgram>[], _uid);
+    // Pendaftar yang baru ditolak keluar dari daftar aktif (kueri terpisah) dan masuk ke daftar ditolak, yang baru dimuat
+    // saat dibutuhkan: dari saringan "Tidak diterima", atau tepat setelah admin menolak pendaftar di panel ini.
+    final ditolakAsync = dAktif == null && aktifAsync.hasValue && !aktifAsync.hasError ? ref.watch(pendaftarDitolakProgramProvider(widget.programId)) : null;
+    final d = dAktif ?? _cari(ditolakAsync?.value ?? const <PendaftarProgram>[], _uid);
     final sempit = MediaQuery.sizeOf(context).width < 600;
 
     Widget kerangka(Widget isi) => sempit
@@ -275,6 +280,24 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
           );
 
     if (program == null || d == null) {
+      // Memuat dan galat dibedakan dari "tidak ditemukan": bacaan yang gagal bukan berarti datanya hilang.
+      final Widget keadaan;
+      if (aktifAsync.hasError) {
+        keadaan = PesanGalat('Pendaftar belum bisa dimuat. ${GalatBimbel.dari(aktifAsync.error!).pesan}', ulangi: () => ref.invalidate(pendaftarProgramProvider(widget.programId)));
+      } else if (!aktifAsync.hasValue || (ditolakAsync != null && !ditolakAsync.hasValue && !ditolakAsync.hasError)) {
+        keadaan = const Memuat(pesan: 'Memuat pendaftar');
+      } else if (ditolakAsync != null && ditolakAsync.hasError) {
+        keadaan = PesanGalat(
+          'Pendaftar yang tidak diterima belum bisa dimuat. ${GalatBimbel.dari(ditolakAsync.error!).pesan}',
+          ulangi: () => ref.invalidate(pendaftarDitolakProgramProvider(widget.programId)),
+        );
+      } else if (programAsync.hasError) {
+        keadaan = PesanGalat(GalatBimbel.dari(programAsync.error!).pesan, ulangi: () => ref.invalidate(programBimbelProvider(widget.programId)));
+      } else if (!programAsync.hasValue) {
+        keadaan = const Memuat(pesan: 'Memuat program');
+      } else {
+        keadaan = const Text('Pendaftar tidak ditemukan. Mungkin datanya sudah dihapus.');
+      }
       return kerangka(
         Padding(
           padding: const EdgeInsets.all(24),
@@ -282,7 +305,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Pendaftar tidak ditemukan. Mungkin datanya sudah dihapus.'),
+              keadaan,
               const SizedBox(height: 16),
               FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Tutup')),
             ],

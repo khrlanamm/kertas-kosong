@@ -110,14 +110,21 @@ class _Isi extends ConsumerWidget {
 
     final Widget meetBagian;
     if (tampil.bolehMeet) {
-      final meet = ref.watch(meetPertemuanProvider((pid: program.id, pertemuanId: p.id)));
-      meetBagian = TombolMeet(pertemuan: p, meet: meet.value, sekarang: sekarang);
+      final kunciMeet = (pid: program.id, pertemuanId: p.id);
+      final meet = ref.watch(meetPertemuanProvider(kunciMeet));
+      // Galat dibedakan dari "belum diisi": tautan yang gagal dimuat bukan tautan yang belum dipasang fasilitator.
+      meetBagian = meet.hasError
+          ? GalatSebaris('Tautan Meet belum bisa dimuat.', ulangi: () => ref.invalidate(meetPertemuanProvider(kunciMeet)))
+          : TombolMeet(pertemuan: p, meet: meet.value, sekarang: sekarang);
     } else {
       meetBagian = const SizedBox.shrink();
     }
 
-    final slot = tampil.fasilitator ? ref.watch(slotProgramProvider(program.id)).value : null;
+    final slotAsync = tampil.fasilitator ? ref.watch(slotProgramProvider(program.id)) : null;
+    final slot = slotAsync?.value;
     final bolehQr = tampil.admin || (slot?.any((s) => s.kelas == p.kelas && s.mapel == p.mapel && s.fasilitatornya(tampil.uid)) ?? false);
+    // Slot yang gagal dimuat menyembunyikan tombol QR tanpa kabar bila tidak diberi tahu.
+    final slotGagal = !bolehQr && (slotAsync?.hasError ?? false);
 
     return ListView(
       children: [
@@ -164,6 +171,10 @@ class _Isi extends ConsumerWidget {
                           label: const Text('Buka layar QR absen'),
                         ),
                       ),
+                    ],
+                    if (slotGagal) ...[
+                      const SizedBox(height: 8),
+                      GalatSebaris('Daftar slot belum bisa dimuat, jadi tombol layar QR absen belum tampil.', ulangi: () => ref.invalidate(slotProgramProvider(program.id))),
                     ],
                   ],
                 ),

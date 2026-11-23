@@ -2548,7 +2548,11 @@ export const KUERI_KLIEN: readonly KueriKlien[] = [
   { id: "abstrakPertemuan", jalur: "program/{pid}/abstrak", filter: ["pertemuanId =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
   { id: "programTerbit", jalur: "program", filter: ["status in"], urutan: [], limit: 100, indeks: "" },
   { id: "programAdmin", jalur: "program", filter: [], urutan: [], limit: 200, indeks: "" },
-  { id: "pendaftarProgram", jalur: "program/{pid}/pendaftar", filter: [], urutan: [], limit: 3 * BATAS.kuotaMaks, indeks: "" },
+  // Pendaftar untuk admin dibaca dua kueri. Aktif (`menunggu` + `diterima`) dihitung kuota: paling banyak kuota maksimum per
+  // peran x tiga peran. `ditolak` tidak dihitung kuota dan menetap sampai retensi, jadi jumlahnya tak terbatas dan dibaca
+  // terpisah, hanya saat saringan "Tidak diterima" dibuka. `in` dan `==` pada satu bidang memakai indeks otomatis (tanpa komposit).
+  { id: "pendaftarAktif", jalur: "program/{pid}/pendaftar", filter: ["status in"], urutan: [], limit: 3 * BATAS.kuotaMaks, indeks: "" },
+  { id: "pendaftarDitolak", jalur: "program/{pid}/pendaftar", filter: ["status =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
   {
     id: "bankSoalSaya",
     jalur: "bank_soal",

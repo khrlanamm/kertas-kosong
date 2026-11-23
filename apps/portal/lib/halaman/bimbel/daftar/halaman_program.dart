@@ -11,6 +11,8 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/konten.dart';
 import '../../../widget/umum.dart';
 import 'form/baris_peran.dart';
@@ -56,7 +58,9 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
   @override
   Widget build(BuildContext context) {
     final program = ref.watch(programBimbelProvider(widget.programId));
-    final sekarang = ref.watch(detakDetikProvider).value ?? ref.read(jamServerProvider).sekarang();
+    // Jam menit, bukan detik: yang butuh jam di sini hanya jendela pendaftaran dan program berakhir. Detak per detik
+    // membangun ulang seluruh halaman tiap detik (termasuk markdown deskripsi) di ponsel ratusan calon peserta sekaligus.
+    final sekarang = ref.watch(sekarangMenitProvider);
     final appBar = AppBar(
       leading: BackButton(onPressed: _kembali),
       title: const Text('Program'),
@@ -89,7 +93,8 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
             ),
       data: (p) {
         if (p == null) return tidakAda();
-        final saya = ref.watch(pendaftarSayaProvider(p.id)).value;
+        final sayaAsync = ref.watch(pendaftarSayaProvider(p.id));
+        final saya = sayaAsync.value;
         return Scaffold(
           appBar: appBar,
           body: ListView(
@@ -100,6 +105,11 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ..._kepala(context, p),
+                    // Status pendaftaran yang gagal dimuat bukan "belum mendaftar": diberi tahu dengan "Coba lagi".
+                    if (sayaAsync.hasError) ...[
+                      const SizedBox(height: 16),
+                      GalatSebaris('Status pendaftaranmu belum bisa dimuat.', ulangi: () => ref.invalidate(pendaftarSayaProvider(p.id))),
+                    ],
                     if (saya != null) ...[const SizedBox(height: 16), _statusSaya(context, p, saya, sekarang)],
                     const SizedBox(height: 16),
                     if (p.bimbel) ..._isiBimbel(context, p, saya, sekarang) else ..._isiSeminar(context, p, saya, sekarang),

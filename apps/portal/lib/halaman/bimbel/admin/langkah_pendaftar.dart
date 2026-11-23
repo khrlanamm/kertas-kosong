@@ -20,6 +20,10 @@ import 'widget_program.dart' show SpandukPesan, programBacaSaja;
 
 /// Langkah "Pendaftar": daftar pendaftar per peran dengan pencarian dan saringan, panel detail, keputusan tunggal dan massal,
 /// pembagian kelas otomatis, dan ekspor CSV. Program seminar menampilkan satu daftar.
+///
+/// Pendaftar dibaca dua kueri terpisah (kontrak bagian 11). Daftar utama berisi pendaftar AKTIF (menunggu dan diterima; paling
+/// banyak 900), yang dihitung kuota. Pendaftar yang ditolak tidak dibatasi kuota dan bisa banyak, jadi hanya dimuat (paling
+/// banyak 300) saat saringan "Tidak diterima" dibuka. Hasil yang memenuhi batas berarti sisanya tidak terbaca; spanduk memberi tahu.
 class LangkahPendaftar extends ConsumerStatefulWidget {
   const LangkahPendaftar({super.key, required this.programId});
 
@@ -265,8 +269,10 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     );
   }
 
-  Widget _hitungan(ProgramBimbel p, List<PendaftarProgram> peranIni) {
-    final h = hitungPendaftar(peranIni);
+  /// [dibaca] = pendaftar aktif ditambah yang ditolak bila daftar ditolak sudah dimuat. Jumlah "tidak diterima" hanya tampil
+  /// bila daftar itu sudah dimuat (sebanyak batas berarti "N+"); selain itu jumlahnya tidak diketahui, bukan nol.
+  Widget _hitungan(ProgramBimbel p, List<PendaftarProgram> dibaca, {required bool ditolakDimuat, bool ditolakTerpotong = false}) {
+    final h = hitungPendaftar(dibaca);
     final kuota = p.aturan(_peran).kuota;
     final penuh = kuota > 0 && h.terpakai >= kuota;
     return Wrap(
@@ -277,7 +283,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
         Label('${h.total} pendaftar', warna: Warna.tintaTua),
         Label('${h.menunggu} menunggu', warna: Warna.raguTeks),
         Label('${h.diterima} diterima', warna: Warna.benar),
-        Label('${h.ditolak} tidak diterima', warna: Warna.salah),
+        if (ditolakDimuat) Label('${h.ditolak}${ditolakTerpotong ? '+' : ''} tidak diterima', warna: Warna.salah),
         Semantics(
           label: kuota > 0 ? 'Kuota terpakai ${h.terpakai} dari $kuota, dihitung dari diterima ditambah menunggu' : 'Kuota belum diatur',
           child: ExcludeSemantics(
@@ -313,7 +319,8 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Status'),
                 items: [
-                  const DropdownMenuItem<StatusPendaftar?>(value: null, child: Text('Semua status')),
+                  // Tanpa saringan = pendaftar aktif. Yang tidak diterima dibaca terpisah, hanya saat dipilih di sini.
+                  const DropdownMenuItem<StatusPendaftar?>(value: null, child: Text('Menunggu dan diterima')),
                   for (final s in StatusPendaftar.values) DropdownMenuItem<StatusPendaftar?>(value: s, child: Text(teksStatusPendaftar(s))),
                 ],
                 onChanged: (v) => setState(() => _status = v),
@@ -447,9 +454,10 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     );
   }
 
-  Widget _kepala(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> peranIni, List<PendaftarProgram> daftar, bool bacaSaja) {
+  Widget _kepala(ProgramBimbel p, _Bacaan bacaan, List<PendaftarProgram> peranIni, List<PendaftarProgram> daftar, bool bacaSaja) {
     final aktif = !bacaSaja && !_sibuk;
     final peserta = p.bimbel && _peran == PeranProgram.peserta;
+    final dibaca = bacaan.dibaca;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -461,16 +469,39 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
           const SizedBox(height: 12),
           const SpandukPesan(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Daftar pendaftar hanya bisa dibaca, keputusan tidak bisa diubah lagi.'),
         ],
-        if (p.bimbel) ...[const SizedBox(height: 16), _tab(p, semua)],
+        if (bacaan.aktifTerpotong) ...[
+          const SizedBox(height: 12),
+          SpandukPesan(
+            key: const ValueKey('terpotong-aktif'),
+            ikon: Icons.warning_amber_rounded,
+            warna: Warna.raguTeks,
+            pesan: 'Hanya ${Kontrak.kueriPendaftarAktif.limit} pendaftar pertama yang dibaca. Sisanya belum tampil di daftar ini.',
+          ),
+        ],
+        if (bacaan.ditolakTerpotong) ...[
+          const SizedBox(height: 12),
+          SpandukPesan(
+            key: const ValueKey('terpotong-ditolak'),
+            ikon: Icons.warning_amber_rounded,
+            warna: Warna.raguTeks,
+            pesan: 'Hanya ${Kontrak.kueriPendaftarDitolak.limit} pendaftar tidak diterima pertama yang dibaca. Sisanya belum tampil di daftar ini.',
+          ),
+        ],
+        if (p.bimbel) ...[const SizedBox(height: 16), _tab(p, dibaca)],
         const SizedBox(height: 16),
-        _hitungan(p, peranIni),
+        _hitungan(
+          p,
+          [for (final d in dibaca) if (!p.bimbel || d.peran == _peran) d],
+          ditolakDimuat: bacaan.ditolakDimuat,
+          ditolakTerpotong: bacaan.ditolakTerpotong,
+        ),
         const SizedBox(height: 16),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             if (peserta)
-              OutlinedButton.icon(onPressed: aktif ? () => _bagiKelas(p, semua) : null, icon: const Icon(Icons.call_split), label: const Text('Bagi kelas otomatis')),
+              OutlinedButton.icon(onPressed: aktif ? () => _bagiKelas(p, bacaan.aktif) : null, icon: const Icon(Icons.call_split), label: const Text('Bagi kelas otomatis')),
             OutlinedButton.icon(onPressed: daftar.isEmpty ? null : () => _unduh(p, daftar), icon: const Icon(Icons.download), label: Text('Unduh CSV (${daftar.length})')),
           ],
         ),
@@ -489,7 +520,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
             ),
           ),
         _spandukHasil(),
-        _batang(p, semua, daftar, bacaSaja),
+        _batang(p, dibaca, daftar, bacaSaja),
         const SizedBox(height: 8),
         Text('Menampilkan ${daftar.length} dari ${peranIni.length} pendaftar.', style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 8),
@@ -501,6 +532,8 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
   Widget build(BuildContext context) {
     final program = ref.watch(programBimbelProvider(widget.programId));
     final pendaftar = ref.watch(pendaftarProgramProvider(widget.programId));
+    // Pendaftar ditolak dibaca terpisah dan hanya dimuat selama saringan "Tidak diterima" dibuka.
+    final ditolak = _status == StatusPendaftar.ditolak ? ref.watch(pendaftarDitolakProgramProvider(widget.programId)) : null;
     return program.when(
       loading: () => const Memuat(pesan: 'Memuat program'),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programBimbelProvider(widget.programId))),
@@ -509,17 +542,19 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
         return pendaftar.when(
           loading: () => const Memuat(pesan: 'Memuat pendaftar'),
           error: (e, _) => PesanGalat('Pendaftar belum bisa dimuat. ${GalatBimbel.dari(e).pesan}', ulangi: () => ref.invalidate(pendaftarProgramProvider(widget.programId))),
-          data: (semua) => _isi(p, semua),
+          data: (aktif) => _isi(p, _Bacaan(aktif: aktif, ditolak: ditolak)),
         );
       },
     );
   }
 
-  Widget _isi(ProgramBimbel p, List<PendaftarProgram> semua) {
+  Widget _isi(ProgramBimbel p, _Bacaan bacaan) {
     final bacaSaja = programBacaSaja(p);
-    final peranIni = [for (final d in semua) if (!p.bimbel || d.peran == _peran) d];
+    // Daftar yang disaring dan ditampilkan: pendaftar aktif, atau yang ditolak bila saringan "Tidak diterima" dibuka.
+    final sumber = bacaan.sumber;
+    final peranIni = [for (final d in sumber) if (!p.bimbel || d.peran == _peran) d];
     final daftar = saringPendaftar(
-      semua,
+      sumber,
       peran: p.bimbel ? _peran : null,
       status: _status,
       kelas: p.bimbel && _peran == PeranProgram.peserta ? _kelas : kelasSemua,
@@ -528,19 +563,28 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     );
     final urutanUid = [for (final d in daftar) d.uid];
     final tampilKelas = p.bimbel && _peran == PeranProgram.peserta;
+    final ditolakDibuka = _status == StatusPendaftar.ditolak;
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 32),
       itemCount: 2 + daftar.length,
       itemBuilder: (context, i) {
-        if (i == 0) return _kolom(_kepala(p, semua, peranIni, daftar, bacaSaja));
+        if (i == 0) return _kolom(_kepala(p, bacaan, peranIni, daftar, bacaSaja));
         if (i == 1) {
+          // Daftar ditolak belum bisa tampil: dibedakan dari "tidak ada" (memuat, atau galat dengan Coba lagi).
+          final ganti = bacaan.gantiDaftar(
+            ulangi: () => ref.invalidate(pendaftarDitolakProgramProvider(widget.programId)),
+            pesanGalat: (e) => 'Pendaftar yang tidak diterima belum bisa dimuat. ${GalatBimbel.dari(e).pesan}',
+          );
+          if (ganti != null) return _kolom(ganti);
           if (daftar.isNotEmpty) return const SizedBox.shrink();
           return _kolom(
             peranIni.isEmpty
                 ? Kosong(
                     ikon: Icons.groups_outlined,
-                    judul: 'Belum ada pendaftar',
-                    pesan: p.bimbel ? 'Pendaftar ${_peran.label.toLowerCase()} muncul di sini setelah mereka mendaftar lewat portal.' : 'Pendaftar muncul di sini setelah siswa mendaftar lewat portal.',
+                    judul: ditolakDibuka ? 'Tidak ada yang tidak diterima' : 'Belum ada pendaftar',
+                    pesan: ditolakDibuka
+                        ? 'Pendaftar yang ditolak muncul di sini.'
+                        : (p.bimbel ? 'Pendaftar ${_peran.label.toLowerCase()} muncul di sini setelah mereka mendaftar lewat portal.' : 'Pendaftar muncul di sini setelah siswa mendaftar lewat portal.'),
                   )
                 : const Kosong(ikon: Icons.search_off, judul: 'Tidak ada yang cocok', pesan: 'Ubah kata kunci atau saringan untuk melihat pendaftar lain.'),
           );
@@ -559,5 +603,43 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
         );
       },
     );
+  }
+}
+
+/// Hasil pembacaan pendaftar untuk satu pembangunan layar: pendaftar aktif dan, selama saringan "Tidak diterima" dibuka,
+/// keadaan pembacaan pendaftar ditolak.
+class _Bacaan {
+  const _Bacaan({required this.aktif, this.ditolak});
+
+  /// Pendaftar aktif (menunggu dan diterima).
+  final List<PendaftarProgram> aktif;
+
+  /// Keadaan pembacaan pendaftar ditolak; null bila saringan "Tidak diterima" tidak dibuka.
+  final AsyncValue<List<PendaftarProgram>>? ditolak;
+
+  /// Daftar ditolak sudah termuat tanpa galat.
+  bool get ditolakDimuat => ditolak != null && ditolak!.hasValue && !ditolak!.hasError;
+
+  /// Pendaftar ditolak yang sudah termuat; kosong bila belum.
+  List<PendaftarProgram> get daftarDitolak => ditolakDimuat ? ditolak!.requireValue : const <PendaftarProgram>[];
+
+  /// Semua pendaftar yang termuat, aktif dan ditolak: dasar tab peran, hitungan, dan nama pada hasil keputusan.
+  List<PendaftarProgram> get dibaca => [...aktif, ...daftarDitolak];
+
+  /// Daftar yang disaring dan ditampilkan: pendaftar aktif, atau yang ditolak bila saringan "Tidak diterima" dibuka.
+  List<PendaftarProgram> get sumber => ditolak != null ? daftarDitolak : aktif;
+
+  /// Pendaftar aktif sebanyak batas kueri: sisanya tidak terbaca.
+  bool get aktifTerpotong => aktif.length >= Kontrak.kueriPendaftarAktif.limit;
+
+  /// Pendaftar ditolak sebanyak batas kueri: sisanya tidak terbaca.
+  bool get ditolakTerpotong => ditolakDimuat && daftarDitolak.length >= Kontrak.kueriPendaftarDitolak.limit;
+
+  /// Pengganti isi daftar selama daftar ditolak belum bisa tampil (memuat, atau galat dengan "Coba lagi"); null bila tidak perlu.
+  Widget? gantiDaftar({required VoidCallback ulangi, required String Function(Object galat) pesanGalat}) {
+    final d = ditolak;
+    if (d == null || ditolakDimuat) return null;
+    if (d.hasError) return PesanGalat(pesanGalat(d.error!), ulangi: ulangi);
+    return const Memuat(pesan: 'Memuat pendaftar yang tidak diterima');
   }
 }

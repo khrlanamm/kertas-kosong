@@ -12,6 +12,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart' show formatTanggalJam;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/konten.dart';
 import '../../../widget/umum.dart';
 import 'halaman_kelola_materi.dart';
@@ -31,7 +32,7 @@ class BerandaTentor extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final program = konteks.program;
     final uid = konteks.keanggotaan.uid;
-    final sekarang = ref.watch(jamServerProvider).sekarang();
+    final sekarang = ref.watch(sekarangMenitProvider);
     final bacaSaja = program == null || program.sudahBerakhir(sekarang);
     final slot = ref.watch(slotSayaProvider);
     final pertemuan = ref.watch(pertemuanProgramProvider(konteks.programId));

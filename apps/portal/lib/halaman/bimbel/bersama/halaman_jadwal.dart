@@ -63,11 +63,18 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
 
     final meet = tampil.bolehMeet ? ref.watch(meetProgramProvider(program.id)) : const AsyncData<List<Meet>>([]);
     final petaMeet = {for (final m in meet.value ?? const <Meet>[]) m.id: m};
-    final slot = tampil.staf ? ref.watch(slotProgramProvider(program.id)).value ?? const <Slot>[] : const <Slot>[];
+    // Galat dibedakan dari kosong: daftar Meet yang gagal dimuat bukan "tautan belum diisi", dan slot yang gagal dimuat bukan
+    // "bukan kelas yang kamu ampu". Keduanya diberi tahu dengan "Coba lagi" yang membuka langganan baru ke sumbernya.
+    final meetGagal = tampil.bolehMeet && meet.hasError;
+    final slotAsync = tampil.staf ? ref.watch(slotProgramProvider(program.id)) : null;
+    final slotGagal = slotAsync?.hasError ?? false;
+    final slot = slotAsync?.value ?? const <Slot>[];
     final idSlotSaya = {
       for (final s in slot)
         if (s.memuat(tampil.uid)) s.id,
     };
+    // Baris jadwal menampilkan tombol Meet bila `bolehMeet`; selama daftar Meet gagal dimuat tombolnya disembunyikan.
+    final tampilBaris = meetGagal ? tampil.denganMeetGagalDimuat() : tampil;
 
     final tersaring = [
       for (final p in daftar)
@@ -98,9 +105,13 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
             ),
         ],
       ),
-      if (tampil.bolehMeet && meet.hasError) ...[
+      if (meetGagal) ...[
         const SizedBox(height: 12),
-        const Text('Tautan Meet belum bisa dimuat. Muat ulang halaman bila tombol Meet tidak muncul.', style: TextStyle(color: Colors.black87)),
+        GalatSebaris('Tautan Meet belum bisa dimuat.', ulangi: () => ref.invalidate(meetProgramProvider(program.id))),
+      ],
+      if (slotGagal) ...[
+        const SizedBox(height: 12),
+        GalatSebaris('Daftar slot belum bisa dimuat, jadi kelas yang kamu ampu belum ditandai.', ulangi: () => ref.invalidate(slotProgramProvider(program.id))),
       ],
       const SizedBox(height: 16),
     ];
@@ -110,7 +121,7 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
     } else if (tersaring.isEmpty) {
       anak.add(KosongFilter(padaHapus: _hapusFilter));
     } else {
-      anak.addAll(_bagianFase(context, tersaring, sekarang, petaMeet, idSlotSaya));
+      anak.addAll(_bagianFase(context, tampilBaris, tersaring, sekarang, petaMeet, idSlotSaya));
     }
 
     return ListView(
@@ -124,8 +135,7 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
     );
   }
 
-  List<Widget> _bagianFase(BuildContext context, List<Pertemuan> semua, DateTime sekarang, Map<String, Meet> petaMeet, Set<String> idSlotSaya) {
-    final tampil = widget.tampil;
+  List<Widget> _bagianFase(BuildContext context, TampilProgram tampil, List<Pertemuan> semua, DateTime sekarang, Map<String, Meet> petaMeet, Set<String> idSlotSaya) {
     final program = tampil.program;
     final nomorFase = <int>{for (final f in program.fase) f.no, for (final p in semua) p.fase}.toList()..sort();
     final urutMapel = [for (final m in program.mapel) m.id];

@@ -8,6 +8,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/umum.dart';
 import 'form/penyedia_daftar.dart';
 
@@ -34,7 +35,8 @@ class HalamanDaftarPeran extends ConsumerWidget {
     }
 
     final program = ref.watch(programTerbitBimbelProvider);
-    final sekarang = ref.watch(detakDetikProvider).value ?? ref.read(jamServerProvider).sekarang();
+    // Jam menit: jendela pendaftaran tidak butuh detik, dan halaman tidak perlu dibangun ulang tiap detik.
+    final sekarang = ref.watch(sekarangMenitProvider);
     return program.when(
       loading: () => const _Kerangka(judul: 'Daftar', isi: Memuat(pesan: 'Mencari pendaftaran yang dibuka')),
       error: (e, _) => _Kerangka(judul: 'Daftar', isi: PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programTerbitBimbelProvider))),

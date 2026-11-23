@@ -7,6 +7,7 @@ import '../../../data/bimbel/model_program.dart' show PeranProgram, ProgramBimbe
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/konten.dart';
 import '../../../widget/umum.dart';
 import 'kartu_pertemuan.dart';
@@ -60,7 +61,9 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
     final slotSaya = ref.watch(slotSayaProvider);
     final pertemuan = ref.watch(pertemuanProgramProvider(pid));
     final meet = ref.watch(meetProgramProvider(pid));
-    final sekarang = ref.watch(detakDetikProvider).value ?? ref.read(jamServerProvider).sekarang();
+    // Jam menit: status pertemuan, fase berjalan, dan program berakhir tidak butuh detik. Detak per detik membangun ulang
+    // semua kartu (masing-masing dengan dua pendengar) tiap detik.
+    final sekarang = ref.watch(sekarangMenitProvider);
 
     if (slotSaya.hasError || pertemuan.hasError) {
       final e = slotSaya.error ?? pertemuan.error!;
@@ -110,7 +113,15 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
         const SizedBox(height: 12),
       ],
       if (meet.hasError) ...[
-        const _Pengumuman(ikon: Icons.link_off, pesan: 'Tautan Meet belum bisa dimuat, jadi statusnya mungkin tampil "belum dipasang". Muat ulang halaman bila perlu.'),
+        _Pengumuman(
+          ikon: Icons.link_off,
+          pesan: 'Tautan Meet belum bisa dimuat, jadi statusnya mungkin tampil "belum dipasang".',
+          aksi: TextButton(
+            onPressed: () => ref.invalidate(meetProgramProvider(program.id)),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            child: const Text('Coba lagi'),
+          ),
+        ),
         const SizedBox(height: 12),
       ],
       if (panduan.isNotEmpty) ...[
@@ -210,10 +221,13 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
 }
 
 class _Pengumuman extends StatelessWidget {
-  const _Pengumuman({required this.ikon, required this.pesan});
+  const _Pengumuman({required this.ikon, required this.pesan, this.aksi});
 
   final IconData ikon;
   final String pesan;
+
+  /// Tombol opsional di bawah pesan (mis. "Coba lagi").
+  final Widget? aksi;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -224,7 +238,15 @@ class _Pengumuman extends StatelessWidget {
       children: [
         Icon(ikon, color: Warna.tintaTua, semanticLabel: 'Pemberitahuan'),
         const SizedBox(width: 12),
-        Expanded(child: Text(pesan, style: const TextStyle(color: Warna.tintaTua))),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(pesan, style: const TextStyle(color: Warna.tintaTua)),
+              ?aksi,
+            ],
+          ),
+        ),
       ],
     ),
   );

@@ -616,6 +616,33 @@ describe("(e) indeks Firestore dan registri query klien", () => {
     assert.equal(ada("slotProgram").limit, 40);
   });
 
+  test("pendaftar admin dibaca dua kueri: aktif (status in, 900) dan ditolak (status ==, 300), tanpa indeks komposit", () => {
+    const ada = (id) => S.KUERI_KLIEN.find((k) => k.id === id);
+    // Satu kueri tanpa filter dan tanpa urutan memotong 900 dokumen pertama menurut id (acak) dan menghitung `ditolak`
+    // (tidak dihitung kuota, menetap sampai retensi) ke dalam batas itu: pendaftar menunggu bisa hilang diam-diam.
+    assert.equal(ada("pendaftarProgram"), undefined, "kueri tunggal pendaftarProgram tidak boleh kembali");
+    const aktif = ada("pendaftarAktif");
+    const ditolak = ada("pendaftarDitolak");
+    assert.ok(aktif && ditolak, "pendaftarAktif dan pendaftarDitolak harus terdaftar");
+    for (const k of [aktif, ditolak]) {
+      assert.equal(k.jalur, "program/{pid}/pendaftar", k.id);
+      assert.deepEqual(k.urutan, [], `${k.id}: tanpa orderBy (orderBy bersama where menuntut indeks komposit)`);
+      assert.equal(k.indeks, "", `${k.id}: in dan == pada satu bidang memakai indeks otomatis`);
+    }
+    assert.deepEqual(aktif.filter, ["status in"]);
+    assert.deepEqual(ditolak.filter, ["status =="]);
+    // Aktif = menunggu + diterima = hitungan kuota: paling banyak kuota maksimum per peran, tiga peran.
+    assert.equal(aktif.limit, 3 * S.BATAS.kuotaMaks);
+    assert.equal(ditolak.limit, S.BATAS.limitDaftar300);
+    // Status yang dibaca kueri aktif = status yang dihitung kuota = status keanggotaan (semua status pendaftar selain ditolak).
+    const dihitungKuota = S.ENUM.statusPendaftar.filter((s) => s !== "ditolak");
+    assert.deepEqual(dihitungKuota, S.ENUM.statusKeanggotaan);
+    const dart = readFileSync(join(folderPortal, "data/bimbel/kontrak.dart"), "utf8");
+    assert.match(dart, /static const KueriKlien kueriPendaftarAktif = \(id: r'pendaftarAktif', .*limit: 900, indeks: r''\);/);
+    assert.match(dart, /static const KueriKlien kueriPendaftarDitolak = \(id: r'pendaftarDitolak', .*limit: 300, indeks: r''\);/);
+    assert.doesNotMatch(dart, /kueriPendaftarProgram/);
+  });
+
   test("tiap indeks komposit yang dibutuhkan registri ada di INDEKS_FIRESTORE, dan sebaliknya", () => {
     const dariKueri = new Set(S.KUERI_KLIEN.filter((k) => k.indeks !== "").map((k) => `${k.jalur.split("/").pop()}|${k.indeks}`));
     const deklarasi = new Set(S.INDEKS_FIRESTORE.komposit.map((k) => `${k.koleksi}|${k.bidang}`));

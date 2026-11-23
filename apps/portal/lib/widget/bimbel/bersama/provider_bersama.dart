@@ -69,21 +69,20 @@ final skorSemuaProvider = FutureProvider.autoDispose.family<List<Skor>, String>(
   retry: _tanpaUlang,
 );
 
+DateTime _bulatkanMenit(DateTime t) => DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch ~/ 60000 * 60000);
+
 /// Jam server dibulatkan ke menit. Hanya berganti sekali semenit, jadi layar yang bergantung padanya tidak dibangun ulang
-/// tiap detik. Cukup halus untuk status pertemuan, Meet (15 menit sebelum), dan jendela abstrak (hari).
+/// tiap detik. Cukup halus untuk status pertemuan, Meet (15 menit sebelum), jendela pendaftaran, program berakhir, dan
+/// jendela abstrak (hari). Layar yang memutuskan sesuatu menurut waktu memakai provider ini (bukan `sekarang()` sekali baca
+/// di `build`, yang tidak pernah diperbarui), dan hanya hitung mundur per detik yang memakai `detakDetikProvider`.
 final sekarangMenitProvider = Provider<DateTime>((ref) {
-  final detak = ref.watch(
-    detakDetikProvider.select((a) {
-      final t = a.value;
-      return t == null ? null : DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch ~/ 60000 * 60000);
-    }),
-  );
-  return detak ?? ref.read(jamServerProvider).sekarang();
+  final detak = ref.watch(detakDetikProvider.select((a) => a.value == null ? null : _bulatkanMenit(a.value!)));
+  return detak ?? _bulatkanMenit(ref.read(jamServerProvider).sekarang());
 });
 
 /// Siapa yang melihat program: akunnya, perannya (bila anggota program ini), dan apakah admin.
 class TampilProgram {
-  const TampilProgram({required this.program, required this.uid, required this.admin, this.anggota});
+  const TampilProgram({required this.program, required this.uid, required this.admin, this.anggota, this.meetGagalDimuat = false});
 
   final ProgramBimbel program;
   final String uid;
@@ -91,6 +90,14 @@ class TampilProgram {
 
   /// Keanggotaan akun ini HANYA bila menunjuk program yang sama; selain itu null.
   final Keanggotaan? anggota;
+
+  /// Daftar Meet program ini gagal dimuat. Dipasang layar jadwal pada salinan yang dioper ke barisnya: tombol Meet
+  /// disembunyikan (layar menampilkan satu galat dengan "Coba lagi"), supaya tautan yang hanya gagal dimuat tidak tampil
+  /// sebagai "Tautan Meet belum diisi" di tiap baris.
+  final bool meetGagalDimuat;
+
+  /// Salinan dengan [meetGagalDimuat] true.
+  TampilProgram denganMeetGagalDimuat() => TampilProgram(program: program, uid: uid, admin: admin, anggota: anggota, meetGagalDimuat: true);
 
   String get programId => program.id;
   bool get diterima => anggota?.diterima ?? false;
@@ -103,14 +110,15 @@ class TampilProgram {
   /// Kelas peserta diterima; null bila bukan peserta atau belum dibagi.
   String? get kelas => peserta ? anggota!.kelas : null;
 
-  /// Tautan Meet hanya untuk anggota diterima dan admin (rules `meet`).
-  bool get bolehMeet => diterima || admin;
+  /// Tautan Meet hanya untuk anggota diterima dan admin (rules `meet`), dan hanya selama daftar Meet berhasil dimuat.
+  bool get bolehMeet => (diterima || admin) && !meetGagalDimuat;
 }
 
 bool _tolakIzin(Object galat) => galat is FirebaseException && galat.code == 'permission-denied';
 
 /// Tampilan satu program untuk akun ini. Null bila program tidak ada atau tidak terbaca (draf atau sedang dihapus bagi non-admin).
-final tampilProgramProvider = Provider.family<AsyncValue<TampilProgram?>, String>((ref, pid) {
+/// Galat membaca program atau keanggotaan diteruskan sebagai galat; layar menampilkan "Coba lagi".
+final tampilProgramProvider = Provider.autoDispose.family<AsyncValue<TampilProgram?>, String>((ref, pid) {
   final program = ref.watch(programBimbelProvider(pid));
   final anggota = ref.watch(keanggotaanSayaProvider);
   final pengguna = ref.watch(penggunaProvider);
@@ -128,7 +136,9 @@ final tampilProgramProvider = Provider.family<AsyncValue<TampilProgram?>, String
   }
   final p = program.value;
   if (p == null) return const AsyncData<TampilProgram?>(null);
-  // Galat membaca keanggotaan tidak menghalangi layar: akun dianggap bukan anggota (hanya Meet dan abstrak yang hilang).
+  // Galat membaca keanggotaan tidak boleh menyamar sebagai "bukan anggota": peran menentukan Meet, abstrak, dan tombol QR,
+  // jadi yang hilang tanpa kabar akan tampak seperti kelas tanpa Meet. Layar menampilkan galat dan tombol "Coba lagi".
+  if (anggota.hasError) return AsyncError<TampilProgram?>(anggota.error!, anggota.stackTrace ?? StackTrace.empty);
   final k = anggota.value;
   final uid = auth.value?.uid ?? pengguna.value?.uid ?? '';
   return AsyncData(

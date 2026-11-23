@@ -9,6 +9,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/model.dart' show Json;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/pelaksana_kueri.dart';
+import 'package:portal/layanan/bimbel/repo_bimbel.dart' show RepoBimbel;
 
 /// Query palsu yang mencatat setiap pemanggilan `where`, `orderBy`, dan `limit` sebagai teks. `Query` bertanda sealed,
 /// tetapi tidak ada cara lain membangunnya tanpa inisialisasi Firebase; hanya dipakai di tes ini.
@@ -39,9 +40,9 @@ void main() {
   final pelaksana = PelaksanaKueri(_FirestorePalsu());
 
   group('registri Kontrak.daftarKueriKlien', () {
-    test('memuat 18 kueri dengan id unik dan limit positif', () {
-      expect(Kontrak.daftarKueriKlien, hasLength(18));
-      expect(Kontrak.daftarKueriKlien.map((k) => k.id).toSet(), hasLength(18));
+    test('memuat 19 kueri dengan id unik dan limit positif', () {
+      expect(Kontrak.daftarKueriKlien, hasLength(19));
+      expect(Kontrak.daftarKueriKlien.map((k) => k.id).toSet(), hasLength(19));
       for (final k in Kontrak.daftarKueriKlien) {
         expect(k.limit, greaterThan(0), reason: k.id);
       }
@@ -196,6 +197,29 @@ void main() {
       for (final id in ['prog-uji-2027', 'abc123', 'a_b-c', 'Xy9', 'uji-prog-uji-2027-7']) {
         expect(jalurKueri(Kontrak.kueriPertemuanProgram, {'pid': id}), 'program/$id/pertemuan');
       }
+    });
+  });
+
+  group('pendaftar admin dibaca dua kueri (temuan 23)', () {
+    test('aktif: status in [menunggu, diterima] dibatasi 900; ditolak: status == ditolak dibatasi 300; tanpa orderBy', () {
+      expect(RepoBimbel.statusPendaftarAktif, ['menunggu', 'diterima'], reason: 'sama dengan status yang dihitung kuota (kontrak bagian 3)');
+      expect(rencanaKueri(Kontrak.kueriPendaftarAktif, nilai: [RepoBimbel.statusPendaftarAktif]), const [
+        LangkahFilter('status', 'in', ['menunggu', 'diterima']),
+        LangkahBatas(900),
+      ]);
+      expect(rencanaKueri(Kontrak.kueriPendaftarDitolak, nilai: [Kontrak.statusPendaftarDitolak]), const [LangkahFilter('status', '==', 'ditolak'), LangkahBatas(300)]);
+      // orderBy bersama where menuntut indeks komposit baru; kedua kueri memakai indeks otomatis satu bidang.
+      expect(Kontrak.kueriPendaftarAktif.urutan, isEmpty);
+      expect(Kontrak.kueriPendaftarDitolak.urutan, isEmpty);
+      expect(Kontrak.kueriPendaftarAktif.indeks, isEmpty);
+      expect(Kontrak.kueriPendaftarDitolak.indeks, isEmpty);
+    });
+
+    test('batas aktif cukup untuk kuota maksimum tiga peran, dan kueri tunggal lama sudah tidak ada', () {
+      expect(Kontrak.kueriPendaftarAktif.limit, 3 * Kontrak.batasKuotaMaks);
+      expect(Kontrak.daftarKueriKlien.map((k) => k.id), isNot(contains('pendaftarProgram')));
+      final sumber = File('lib/layanan/bimbel/repo_bimbel.dart').readAsStringSync();
+      expect(sumber, isNot(contains('kueriPendaftarProgram')));
     });
   });
 

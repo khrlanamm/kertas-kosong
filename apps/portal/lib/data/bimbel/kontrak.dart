@@ -353,7 +353,8 @@ abstract final class Kontrak {
   static const KueriKlien kueriAbstrakPertemuan = (id: r'abstrakPertemuan', jalur: r'program/{pid}/abstrak', filter: [r'pertemuanId =='], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriProgramTerbit = (id: r'programTerbit', jalur: r'program', filter: [r'status in'], urutan: [], limit: 100, indeks: r'');
   static const KueriKlien kueriProgramAdmin = (id: r'programAdmin', jalur: r'program', filter: [], urutan: [], limit: 200, indeks: r'');
-  static const KueriKlien kueriPendaftarProgram = (id: r'pendaftarProgram', jalur: r'program/{pid}/pendaftar', filter: [], urutan: [], limit: 900, indeks: r'');
+  static const KueriKlien kueriPendaftarAktif = (id: r'pendaftarAktif', jalur: r'program/{pid}/pendaftar', filter: [r'status in'], urutan: [], limit: 900, indeks: r'');
+  static const KueriKlien kueriPendaftarDitolak = (id: r'pendaftarDitolak', jalur: r'program/{pid}/pendaftar', filter: [r'status =='], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriBankSoalSaya = (id: r'bankSoalSaya', jalur: r'bank_soal', filter: [r'penulisUid =='], urutan: [r'diperbarui desc'], limit: 300, indeks: r'penulisUid:ASC,diperbarui:DESC');
   static const KueriKlien kueriBankSoalSemua = (id: r'bankSoalSemua', jalur: r'bank_soal', filter: [], urutan: [r'diperbarui desc'], limit: 300, indeks: r'');
   static const KueriKlien kueriBankSoalStatus = (id: r'bankSoalStatus', jalur: r'bank_soal', filter: [r'status =='], urutan: [r'diperbarui desc'], limit: 300, indeks: r'status:ASC,diperbarui:DESC');
@@ -372,7 +373,8 @@ abstract final class Kontrak {
     kueriAbstrakPertemuan,
     kueriProgramTerbit,
     kueriProgramAdmin,
-    kueriPendaftarProgram,
+    kueriPendaftarAktif,
+    kueriPendaftarDitolak,
     kueriBankSoalSaya,
     kueriBankSoalSemua,
     kueriBankSoalStatus,

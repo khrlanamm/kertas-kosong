@@ -1,10 +1,8 @@
 import '../../../data/bimbel/model_kelas.dart';
 
-// Aturan murni untuk beranda peserta: memilih pertemuan, jendela Meet, kelas lain, dan rekaman. Semua waktu berasal dari
-// jam server yang dioper pemanggil; tidak ada akses jam perangkat di sini.
-
-/// Tombol Meet aktif mulai sekian menit sebelum kelas dimulai.
-const Duration jendelaMeetSebelum = Duration(minutes: 15);
+// Aturan murni untuk beranda peserta: memilih pertemuan, kelas lain, dan rekaman. Semua waktu berasal dari jam server yang
+// dioper pemanggil; tidak ada akses jam perangkat di sini. Jendela Meet ada di util/bimbel/jendela_meet.dart (satu aturan
+// untuk beranda, jadwal, dan halaman pertemuan).
 
 /// Jumlah rekaman yang ditampilkan di beranda.
 const int jumlahRekamanBeranda = 5;
@@ -18,17 +16,6 @@ bool sedangBerlangsung(Pertemuan p, DateTime sekarang) {
   final b = p.selesai;
   if (a == null || b == null) return false;
   return !sekarang.isBefore(a) && sekarang.isBefore(b);
-}
-
-/// Awal jendela Meet (`mulai - 15 menit`), atau null tanpa jadwal.
-DateTime? awalMeet(Pertemuan p) => p.mulai?.subtract(jendelaMeetSebelum);
-
-/// Tombol Meet aktif dari 15 menit sebelum mulai sampai selesai (akhir eksklusif).
-bool meetAktif(Pertemuan p, DateTime sekarang) {
-  final awal = awalMeet(p);
-  final akhir = p.selesai;
-  if (awal == null || akhir == null) return false;
-  return !sekarang.isBefore(awal) && sekarang.isBefore(akhir);
 }
 
 /// Pertemuan yang masih relevan: belum selesai, atau absennya masih terbuka.

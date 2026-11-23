@@ -7,6 +7,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/umum.dart';
 import '../fasilitator/beranda_fasilitator.dart';
 import '../peserta/beranda_peserta.dart';
@@ -102,7 +103,7 @@ class _DenganKonteks extends ConsumerWidget {
         aksi: [FilledButton(onPressed: () => context.go(Rute.daftar), child: const Text('Daftar program baru'))],
       );
     }
-    if (program.sudahBerakhir(ref.watch(jamServerProvider).sekarang())) {
+    if (program.sudahBerakhir(ref.watch(sekarangMenitProvider))) {
       return _KartuPengarah(
         ikon: Icons.flag_outlined,
         judul: 'Program sudah selesai',

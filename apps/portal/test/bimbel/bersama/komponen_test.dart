@@ -52,10 +52,12 @@ void main() {
       expect(aksesMeet(p, _meet, _mulai), AksesMeet.aktif);
     });
 
-    test('selesai: tidak ada tombol, kecuali absen masih terbuka', () {
+    test('selesai: tidak ada tombol, juga bila absen dibuka lagi sesudah selesai (satu aturan dengan beranda peserta)', () {
       expect(aksesMeet(p, _meet, _selesai), AksesMeet.selesai);
+      // Sebelumnya Meet tetap aktif selama absen terbuka, sedangkan beranda peserta mematikannya di jam selesai; sekarang
+      // keduanya memakai jendela mulai - 15 menit sampai selesai (tabel lengkap di jendela_meet_test.dart).
       final terbuka = _p(mulai: _mulai, selesai: _selesai, absen: true, absenSampai: _selesai.add(const Duration(hours: 1)));
-      expect(aksesMeet(terbuka, _meet, _selesai.add(const Duration(minutes: 5))), AksesMeet.aktif);
+      expect(aksesMeet(terbuka, _meet, _selesai.add(const Duration(minutes: 5))), AksesMeet.selesai);
     });
   });
 

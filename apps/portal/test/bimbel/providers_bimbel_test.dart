@@ -43,6 +43,42 @@ void main() {
   const pid = idProgramContoh;
   const uidPeserta = uidPesertaContoh;
 
+  group('uidAktifProvider', () {
+    test('null selama status login belum diketahui, uid setelah masuk, null lagi setelah keluar', () async {
+      final repo = FakeRepoBimbel();
+      final auth = StreamController<User?>.broadcast();
+      addTearDown(auth.close);
+      final c = ProviderContainer(overrides: [repoBimbelProvider.overrideWithValue(repo), authProvider.overrideWith((ref) => auth.stream)]);
+      addTearDown(c.dispose);
+      final baca = pantau(c, uidAktifProvider);
+      await tunggu();
+      expect(baca(), isNull, reason: 'login belum diketahui');
+      auth.add(UserPalsu(uidPeserta));
+      await tunggu();
+      expect(baca(), uidPeserta);
+      auth.add(null);
+      await tunggu();
+      expect(baca(), isNull);
+    });
+
+    test('tidak berubah saat aliran login mengeluarkan akun yang sama lagi (data tidak dibaca ulang tanpa perlu)', () async {
+      final repo = FakeRepoBimbel();
+      final auth = StreamController<User?>.broadcast();
+      addTearDown(auth.close);
+      final c = ProviderContainer(overrides: [repoBimbelProvider.overrideWithValue(repo), authProvider.overrideWith((ref) => auth.stream)]);
+      addTearDown(c.dispose);
+      var berubah = 0;
+      final langganan = c.listen(uidAktifProvider, (_, _) => berubah++);
+      addTearDown(langganan.close);
+      auth.add(UserPalsu(uidPeserta));
+      await tunggu();
+      expect(berubah, 1);
+      auth.add(UserPalsu(uidPeserta));
+      await tunggu();
+      expect(berubah, 1);
+    });
+  });
+
   group('keanggotaanSayaProvider', () {
     test('tetap memuat selama status login belum diketahui', () async {
       final repo = FakeRepoBimbel();
@@ -323,7 +359,8 @@ void main() {
       final repo = FakeRepoBimbel()
         ..isiProgram('p1', ProgramBimbel(id: 'p1', judul: 'Satu'))
         ..isiProgram('p2', ProgramBimbel(id: 'p2', judul: 'Dua'));
-      final c = buat(repo);
+      // Provider data per-akun tidak membuka pendengar tanpa akun (rules menolaknya), jadi tes ini butuh akun yang masuk.
+      final c = buat(repo, uid: uidPesertaContoh);
       final satu = pantau(c, programBimbelProvider('p1'));
       final dua = pantau(c, programBimbelProvider('p2'));
       await tunggu();

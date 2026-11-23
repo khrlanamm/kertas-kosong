@@ -5,6 +5,7 @@ import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/jendela_meet.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart';
 import '../../umum.dart';
@@ -60,6 +61,32 @@ class DropdownFilter<T> extends StatelessWidget {
     onChanged: (v) {
       if (v != null) padaUbah(v);
     },
+  );
+}
+
+/// Galat kecil untuk satu bagian layar yang gagal dimuat padahal layarnya masih berguna (tautan Meet, daftar slot): ikon,
+/// kalimat, dan tombol "Coba lagi" yang harus membaca ulang SUMBER datanya (`ref.invalidate` provider streamnya, bukan
+/// provider turunan). Berbeda dari `PesanGalat` yang memenuhi layar. Galat dibedakan dari "kosong": bagian yang gagal tidak
+/// boleh tampil seperti bagian yang memang tidak punya isi.
+class GalatSebaris extends StatelessWidget {
+  const GalatSebaris(this.pesan, {super.key, required this.ulangi});
+
+  final String pesan;
+  final VoidCallback ulangi;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    child: Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        const ExcludeSemantics(child: Icon(Icons.error_outline, size: 18, color: Warna.salah)),
+        Text(pesan, style: const TextStyle(color: Colors.black87)),
+        TextButton(onPressed: ulangi, style: TextButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)), child: const Text('Coba lagi')),
+      ],
+    ),
   );
 }
 
@@ -187,18 +214,18 @@ class LabelStatusPertemuan extends StatelessWidget {
 /// Apakah tombol Meet boleh dipakai pada suatu waktu.
 enum AksesMeet { tidakDijadwalkan, tautanKosong, belumDibuka, aktif, selesai }
 
-/// Menit sebelum mulai tombol Meet aktif.
-const int menitMeetSebelumMulai = 15;
-
-/// Keadaan tombol Meet. Tautan harus lolos `tautanMeetValid`; Meet aktif mulai 15 menit sebelum `mulai` sampai pertemuan selesai
-/// (atau selama absen masih terbuka).
+/// Keadaan tombol Meet. Tautan harus lolos `tautanMeetValid`. Jendela waktunya dari `jendelaMeet` (util/bimbel/jendela_meet.dart),
+/// aturan yang sama dengan beranda peserta: aktif dari 15 menit sebelum `mulai` sampai `selesai` (tidak termasuk), tidak peduli
+/// absen dibuka lagi atau tidak.
 AksesMeet aksesMeet(Pertemuan p, Meet? meet, DateTime sekarang) {
-  final mulai = p.mulai;
-  if (mulai == null) return AksesMeet.tidakDijadwalkan;
-  if (meet == null || !meet.ada || !tautanMeetValid(meet.tautan)) return AksesMeet.tautanKosong;
-  if (p.status(sekarang) == StatusPertemuan.selesai) return AksesMeet.selesai;
-  final buka = mulai.subtract(const Duration(minutes: menitMeetSebelumMulai));
-  return sekarang.isBefore(buka) ? AksesMeet.belumDibuka : AksesMeet.aktif;
+  final jendela = jendelaMeet(p, sekarang);
+  if (jendela != JendelaMeet.tanpaJadwal && (meet == null || !meet.ada || !tautanMeetValid(meet.tautan))) return AksesMeet.tautanKosong;
+  return switch (jendela) {
+    JendelaMeet.tanpaJadwal => AksesMeet.tidakDijadwalkan,
+    JendelaMeet.belumDibuka => AksesMeet.belumDibuka,
+    JendelaMeet.terbuka => AksesMeet.aktif,
+    JendelaMeet.selesai => AksesMeet.selesai,
+  };
 }
 
 /// Tombol Meet. Pemanggil hanya memasangnya untuk anggota diterima dan admin.
@@ -228,7 +255,7 @@ class TombolMeet extends ConsumerWidget {
           ),
         );
       case AksesMeet.belumDibuka:
-        final buka = pertemuan.mulai!.subtract(const Duration(minutes: menitMeetSebelumMulai));
+        final buka = awalMeet(pertemuan)!;
         return OutlinedButton.icon(
           onPressed: null,
           icon: const Icon(Icons.videocam_outlined),

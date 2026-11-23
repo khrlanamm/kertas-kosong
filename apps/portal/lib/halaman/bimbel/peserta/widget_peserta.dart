@@ -6,8 +6,10 @@ import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../util/bimbel/jendela_meet.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
 import '../../../widget/umum.dart';
 import 'logika_peserta.dart';
 import 'provider_peserta.dart';
@@ -105,8 +107,9 @@ Future<void> bukaTautanAman(BuildContext context, WidgetRef ref, String url, {re
   if (!berhasil && context.mounted) tampilkanPesan(context, '$nama tidak bisa dibuka. Salin tautannya atau coba lagi.', galat: true);
 }
 
-/// Tombol "Buka Google Meet" satu pertemuan. Aktif hanya dari 15 menit sebelum mulai sampai selesai dan bila tautannya ada
-/// dan sah; selain itu dinonaktifkan dengan keterangan alasannya.
+/// Tombol "Buka Google Meet" satu pertemuan. Aktif hanya di dalam jendela Meet (`jendelaMeet`: dari 15 menit sebelum mulai
+/// sampai selesai) dan bila tautannya ada dan sah; selain itu dinonaktifkan dengan keterangan alasannya. Tautan yang gagal
+/// dimuat dibedakan dari tautan yang belum dipasang: ada tombol "Coba lagi" yang membaca ulang daftar Meet program.
 class TombolMeet extends ConsumerWidget {
   const TombolMeet({super.key, required this.programId, required this.pertemuan, required this.sekarang, this.label = 'Buka Google Meet'});
 
@@ -119,14 +122,16 @@ class TombolMeet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     String? tautan;
     String? keterangan;
-    if (!meetAktif(pertemuan, sekarang)) {
-      final awal = awalMeet(pertemuan);
-      keterangan = awal != null && sekarang.isBefore(awal) ? 'Tombol aktif ${jendelaMeetSebelum.inMinutes} menit sebelum kelas dimulai.' : 'Kelas ini sudah selesai.';
+    var gagalMemuat = false;
+    final jendela = jendelaMeet(pertemuan, sekarang);
+    if (jendela != JendelaMeet.terbuka) {
+      keterangan = jendela == JendelaMeet.belumDibuka ? 'Tombol aktif ${jendelaMeetSebelum.inMinutes} menit sebelum kelas dimulai.' : 'Kelas ini sudah selesai.';
     } else {
       final meet = ref.watch(meetProgramProvider(programId));
-      final daftar = meet.value;
-      if (daftar != null) {
-        final m = meetUntuk(daftar, pertemuan.id);
+      if (meet.hasError) {
+        gagalMemuat = true;
+      } else if (meet.hasValue) {
+        final m = meetUntuk(meet.requireValue, pertemuan.id);
         if (m == null || !m.ada) {
           keterangan = 'Tautan belum dipasang fasilitator';
         } else if (!tautanMeetValid(m.tautan)) {
@@ -134,8 +139,6 @@ class TombolMeet extends ConsumerWidget {
         } else {
           tautan = m.tautan;
         }
-      } else if (meet.hasError) {
-        keterangan = 'Tautan Meet belum bisa dimuat. Muat ulang halaman ini.';
       } else {
         keterangan = 'Memuat tautan Meet.';
       }
@@ -151,6 +154,7 @@ class TombolMeet extends ConsumerWidget {
           label: Text(label),
         ),
         if (keterangan != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(keterangan, style: Theme.of(context).textTheme.bodySmall)),
+        if (gagalMemuat) GalatSebaris('Tautan Meet belum bisa dimuat.', ulangi: () => ref.invalidate(meetProgramProvider(programId))),
       ],
     );
   }

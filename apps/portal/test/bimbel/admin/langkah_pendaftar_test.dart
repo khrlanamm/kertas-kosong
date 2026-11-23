@@ -142,7 +142,9 @@ void main() {
       expect(find.text('3 pendaftar'), findsOneWidget);
       expect(find.text('2 menunggu'), findsOneWidget);
       expect(find.text('1 diterima'), findsOneWidget);
-      expect(find.text('0 tidak diterima'), findsOneWidget);
+      // Pendaftar ditolak dibaca terpisah dan baru dimuat saat saringan "Tidak diterima" dibuka: sebelum itu jumlahnya tidak
+      // diketahui, jadi tidak ditampilkan sebagai "0".
+      expect(find.textContaining('tidak diterima'), findsNothing);
       expect(find.text('Kuota 3/200'), findsOneWidget);
       expect(baris('p1'), findsOneWidget);
       expect(baris('t1'), findsNothing);
@@ -205,7 +207,7 @@ void main() {
       expect(baris('p3'), findsNothing);
 
       await ketukDi(tester, find.byKey(const ValueKey('saring-status')));
-      await tester.tap(find.text('Semua status').last);
+      await tester.tap(find.text('Menunggu dan diterima').last);
       await tester.pumpAndSettle();
       await ketukDi(tester, find.byKey(const ValueKey('saring-kelas')));
       await tester.tap(find.text('Belum dibagi').last);
