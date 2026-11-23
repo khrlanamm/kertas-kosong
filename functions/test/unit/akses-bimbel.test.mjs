@@ -104,16 +104,12 @@ const semuaPeta = [
 ];
 
 for (const [nama, daftar, peta, kontrak] of semuaPeta) {
-  test(`${nama}: aksi sesuai kontrak dan semuanya belum diimplementasikan`, async () => {
+  // Tes unit TIDAK boleh memanggil pengendali nyata: wajibAdmin membaca Firestore sungguhan. Perilaku tiap aksi diuji di
+  // tes alur emulator (test/alur-bimbel-*.test.mjs); di sini hanya kecocokan daftar aksi dengan kontrak.
+  test(`${nama}: aksi sesuai kontrak dan setiap aksi punya pengendali`, () => {
     assert.deepEqual([...daftar], kontrak);
     assert.deepEqual(Object.keys(peta).sort(), [...kontrak].sort());
-    for (const aksi of kontrak) {
-      await assert.rejects(
-        kirimAksi(peta, reqMasuk({ aksi })),
-        kodeDan("unimplemented", "Belum diimplementasikan."),
-        `${nama}.${aksi}`,
-      );
-    }
+    for (const aksi of kontrak) assert.equal(typeof peta[aksi], "function", `${nama}.${aksi}`);
   });
 }
 
@@ -125,14 +121,16 @@ test("callable ber-aksi: harus masuk, terverifikasi, lalu aksi dicek", async () 
     kodeDan("failed-precondition", "Verifikasi email kamu terlebih dahulu."),
   );
   await assert.rejects(fn.run(reqMasuk({ aksi: "tidakAda" })), kodeDan("invalid-argument", "Aksi tidak dikenal."));
-  await assert.rejects(fn.run(reqMasuk({ aksi: "simpan" })), kodeDan("unimplemented", "Belum diimplementasikan."));
-  await assert.rejects(barrel.kelolaPresensi.run(reqMasuk({ aksi: "buka" })), kodeDan("unimplemented"));
 });
 
-test("callable tanpa aksi: kerangka melempar unimplemented", async () => {
+test("callable tanpa aksi: harus masuk dan terverifikasi sebelum pengendali berjalan", async () => {
   for (const nama of ["hapusProgram", "hitungUlangSkor", "kodeAbsen", "absen", "ambilFoto", "keluarProgram"]) {
     await assert.rejects(barrel[nama].run({ data: {} }), kodeDan("unauthenticated"), nama);
-    await assert.rejects(barrel[nama].run(reqMasuk({})), kodeDan("unimplemented", "Belum diimplementasikan."), nama);
+    await assert.rejects(
+      barrel[nama].run(reqMasuk({}, { firebase: { sign_in_provider: "password" }, email_verified: false })),
+      kodeDan("failed-precondition", "Verifikasi email kamu terlebih dahulu."),
+      nama,
+    );
   }
 });
 

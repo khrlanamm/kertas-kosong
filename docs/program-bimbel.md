@@ -4,7 +4,7 @@ Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Bi
 
 Pendamping mesin: `functions/src/bimbel/skema.ts` (nama, batas, validator murni, registri), `apps/portal/lib/data/bimbel/kontrak.dart` (konstanta kembar yang DIHASILKAN dari `skema.ts` oleh `npm run kontrak:dart`), `functions/test/fixtures/bimbel/` (contoh dokumen, vektor tautan, vektor validasi), dan tes paritas `functions/test/unit/kontrak.test.mjs`.
 
-Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-70 di bagian 16). Dibekukan sebagai tag `kontrak-v1`.
+Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-71 di bagian 16). Dibekukan sebagai tag `kontrak-v1`.
 
 ## 1. Istilah
 
@@ -335,7 +335,7 @@ Keluaran `{status}`. Galat: "Program tidak ditemukan.", "Pendaftaran {peran} bel
 
 ### 8.8 `kelolaBankSoal` (admin)
 
-`salinKeTryout` `{ujianId, subtesId, soalIds[≤100]}`: semua butir harus `disetujui`; validasi bentuk dan kunci mengikuti semantik `penilaian.ts`; satu transaksi membuat `ujian/{ujianId}/soal/b-{bankId}` dengan `tx.create` (butir yang sudah ada dilewati; keadaan "sudah disalin" ditentukan dari dokumen target, bukan dari `dipakaiDi`), stimulus dari `stimulus` (digabung per `kelompok`), menambah `dipakaiDi` (petunjuk tampilan), dan menaikkan `ujian.jumlahSoal.{subtesId}` dengan `FieldValue.increment(n)` (jalur bertitik). Gambar `bank/{uid}/` pada teks soal disalin server (Admin SDK) ke `soal/{ujianId}/` dan URL ditulis ulang; butir yang gambarnya gagal disalin dilewati dengan pesan "Gambar harus diunggah ulang di editor tryout." Keluaran `{disalin, dilewati:[{id, alasan}]}`.
+`salinKeTryout` `{ujianId, subtesId, soalIds[≤100]}`: semua butir harus `disetujui`; validasi bentuk dan kunci mengikuti semantik `penilaian.ts`; satu transaksi membuat `ujian/{ujianId}/soal/b-{bankId}` dengan `tx.create` (butir yang sudah ada dilewati; keadaan "sudah disalin" ditentukan dari dokumen target, bukan dari `dipakaiDi`), stimulus dari `stimulus` (digabung per `kelompok`), menambah `dipakaiDi` (petunjuk tampilan), dan menaikkan `ujian.jumlahSoal.{subtesId}` dengan `FieldValue.increment(n)` (jalur bertitik). Gambar `bank/{uid}/` pada teks soal disalin server (Admin SDK) ke `soal/{ujianId}/` dan URL ditulis ulang; butir yang gambarnya gagal disalin dilewati dengan pesan "Gambar harus diunggah ulang di editor tryout." Keluaran `{disalin, dilewati:[{id, alasan}]}`. Rincian pelaksanaan (A-71): kunci stimulus = `b-` + hash dari (subtesId, kelompok, judul, teks) sehingga bacaan berbeda tidak tertukar walau nama kelompok sama; butir tanpa kelompok mendapat stimulus sendiri bila punya bacaan; validasi butir mengikuti `Soal.periksa()` editor tryout (pg/pgk minimal 2 pilihan berteks, bs minimal 1 pernyataan dengan kunci boolean per pernyataan, isian numerik minimal satu angka sah); butir tak sah dilewati dengan alasan Indonesia pendek; hanya gambar Markdown `![](url)` dari bucket sendiri jalur `bank/` yang disalin (host https lain dibiarkan, tautan bukan https membuat butir dilewati, berkas bucket sendiri di luar `bank/` tidak pernah disentuh, tipe dari byte awal, < 2 MiB, maksimal 20 gambar per butir); mapel butir tidak dicocokkan dengan subtes tujuan; `dipakaiDi` tidak ditambah bila sudah 500 entri.
 
 ### 8.9 Fungsi kecil dan terjadwal
 
@@ -512,3 +512,4 @@ Amandemen dari tinjauan independen M1 (`wue7067hy`): 34 temuan bertahan dari 36 
 | A-68 | Dart: `PendaftarProgram`; `seleksi` yang hilang dibaca `manual`; `ProgramBimbel` berdiri sendiri (tanggal hilang = null); `VERSI_KONTRAK` 1.2 | bentrok nama; keamanan bawaan |
 | A-69 | `alasan` galat `absen` memuat `terkunci` (kunci sementara, dengan `details.sisaDetik`) di samping `terlaluBanyak` (menetap) | enum dan perilaku server tidak sinkron |
 | A-70 | `INVENTARIS_DATA` punya 16 baris (baris jejak pelaku tindakan ditambah) dan kolom `istilahTeks`; kata kunci generik tidak lagi dipakai untuk mencocokkan halaman privasi | tes privasi bisa lolos kebetulan |
+| A-71 | `salinKeTryout`: kunci stimulus berhash, alasan dilewati, validasi sama dengan editor tryout, aturan penyalinan gambar (lihat 8.8) | kontrak diam; mencegah pertukaran bacaan dan penyalinan berkas liar |
