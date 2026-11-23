@@ -1,4 +1,6 @@
 // Tes alur pendaftaran program, akses tryout khusus peserta, dan catatan pelanggaran.
+// Seminar tetap seperti semula. Bimbel kini butuh foto formal, persetujuan kebijakan versi terbaru, surat motivasi, dan
+// data wali yang lengkap untuk peserta di bawah 18 tahun; rincian tiap peran ada di alur-bimbel-daftar.test.mjs.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
@@ -45,6 +47,27 @@ const dataSeminar = {
   minat: [{ kampus: "UNESA", jurusan: "Pendidikan Matematika" }],
 };
 
+const { VERSI_KEBIJAKAN } = await import("../lib/bimbel/skema.js");
+const tahunIni = new Date().getUTCFullYear();
+/** Tanggal lahir yang selalu berusia tepat `usia` tahun (lahir 1 Januari), supaya tes tidak basi saat tahun berganti. */
+const lahirUsia = (usia) => `${tahunIni - usia}-01-01`;
+const setuju = { data: true, rekaman: true, kontrak: true, versi: VERSI_KEBIJAKAN };
+const motivasi = "Saya ingin belajar bersama dan bertumbuh di program ini. ".repeat(3);
+const waliLengkap = { nama: "Ibu Pejuang", noHp: "081211112222", hubungan: "Ibu" };
+/** Foto JPEG kecil (tanda tangan JPEG + isi) dalam bentuk kiriman callable. */
+const BYTE_FOTO = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]), Buffer.alloc(1024, 7)]);
+const foto = { tipe: "image/jpeg", base64: BYTE_FOTO.toString("base64") };
+/** Data peserta bimbel dewasa; `lebih` menimpa. */
+const dataBimbel = (lebih = {}) => ({
+  ...dataSeminar,
+  tanggalLahir: lahirUsia(20),
+  eligibleSnbp: "belumTahu",
+  nomorSnbp: "",
+  motivasi,
+  setuju,
+  ...lebih,
+});
+
 let a, b, uidA, uidB;
 before(async () => {
   const [host, port] = process.env.FIRESTORE_EMULATOR_HOST.split(":");
@@ -61,7 +84,19 @@ before(async () => {
     const buka = Timestamp.fromMillis(Date.now() - jam);
     const tutup = Timestamp.fromMillis(Date.now() + jam);
     await setDoc(doc(db, "program/sem"), { jenis: "seminar", judul: "Seminar", status: "terbit", buka, tutup, kuota: 1, seleksi: "otomatis", jumlahPendaftar: 0 });
-    await setDoc(doc(db, "program/bim"), { jenis: "bimbel", judul: "Bimbel", status: "terbit", buka, tutup, kuota: 0, seleksi: "manual", jumlahPendaftar: 0 });
+    // Kuota bimbel 1..300 (kuota 0 berarti penuh, tidak ada "tanpa batas").
+    await setDoc(doc(db, "program/bim"), {
+      jenis: "bimbel",
+      judul: "Bimbel",
+      status: "terbit",
+      buka,
+      tutup,
+      kuota: 10,
+      seleksi: "manual",
+      jumlahPendaftar: 0,
+      jumlahTentor: 0,
+      jumlahFasilitator: 0,
+    });
     await setDoc(doc(db, "program/lama"), { jenis: "seminar", judul: "Lama", status: "terbit", buka, tutup: Timestamp.fromMillis(Date.now() - 1000), seleksi: "otomatis" });
     await setDoc(doc(db, "ujian/khusus"), {
       judul: "Tryout khusus",
@@ -91,20 +126,43 @@ test("seminar: langsung diterima, profil terisi, dan kuota dijaga", async () => 
   await assert.rejects(b.panggil("daftarProgram", { programId: "sem", data: dataSeminar }), /Kuota/);
   await assert.rejects(a.panggil("daftarProgram", { programId: "lama", data: dataSeminar }), /sudah ditutup/);
   await assert.rejects(a.panggil("daftarProgram", { programId: "sem", data: { ...dataSeminar, alamat: "" } }), /Alamat/);
+
+  // Seminar tidak memakai foto dan tidak membuat keanggotaan.
+  await assert.rejects(a.panggil("daftarProgram", { programId: "sem", data: dataSeminar, foto }), /Seminar tidak memakai foto/);
+  assert.equal((await getDoc(doc(a.db, `keanggotaan/${uidA}`))).exists(), false);
+  assert.equal((await getDoc(doc(a.db, `program/sem/pendaftar/${uidA}`))).data().peran, undefined);
 });
 
-test("bimbel: menunggu seleksi, tryout khusus terkunci sampai diterima", async () => {
-  await assert.rejects(a.panggil("daftarProgram", { programId: "bim", data: dataSeminar }), /Tanggal lahir/);
-  const r = await a.panggil("daftarProgram", {
-    programId: "bim",
-    data: { ...dataSeminar, tanggalLahir: "2009-05-17", eligibleSnbp: "ya", nomorSnbp: "4270012345", wali: { nama: "Ibu Pejuang", noHp: "081211112222" } },
-  });
+test("bimbel: butuh persetujuan, data lengkap, dan foto; menunggu seleksi; tryout khusus terkunci sampai diterima", async () => {
+  // Formulir seminar saja tidak cukup: persetujuan kebijakan terbaru diperiksa lebih dulu, lalu data bimbel.
+  await assert.rejects(a.panggil("daftarProgram", { programId: "bim", data: dataSeminar, foto }), /Setujui kebijakan privasi/);
+  await assert.rejects(a.panggil("daftarProgram", { programId: "bim", data: { ...dataSeminar, setuju }, foto }), /Tanggal lahir/);
+
+  // Peserta di bawah 18 tahun butuh persetujuan wali; foto formal wajib pada pendaftaran pertama.
+  const anak = dataBimbel({ tanggalLahir: lahirUsia(16), eligibleSnbp: "ya", nomorSnbp: "4270012345", wali: waliLengkap });
+  await assert.rejects(a.panggil("daftarProgram", { programId: "bim", data: anak, foto }), /Persetujuan orang tua atau wali/);
+  const dataAnak = { ...anak, setuju: { ...setuju, waliRekaman: true, waliFoto: true } };
+  await assert.rejects(a.panggil("daftarProgram", { programId: "bim", data: dataAnak }), /Foto formal belum diunggah/);
+  assert.equal((await getDoc(doc(a.db, `program/bim/pendaftar/${uidA}`))).exists(), false);
+
+  const r = await a.panggil("daftarProgram", { programId: "bim", data: dataAnak, foto });
   assert.equal(r.status, "menunggu");
   const pendaftar = (await getDoc(doc(a.db, `program/bim/pendaftar/${uidA}`))).data();
+  assert.equal(pendaftar.peran, "peserta");
   assert.equal(pendaftar.data.nomorSnbp, "4270012345");
   assert.equal(pendaftar.data.wali.nama, "Ibu Pejuang");
+  assert.equal(pendaftar.data.wali.hubungan, "Ibu");
+  assert.equal(pendaftar.data.setuju.waliFoto, true);
+  assert.equal(pendaftar.fotoPath, `foto/bim/${uidA}/formal`);
   assert.equal((await getDoc(doc(a.db, `pengguna/${uidA}`))).data().wali.noHp, "081211112222");
   assert.equal(pendaftar.kelas, null);
+  assert.equal((await getDoc(doc(a.db, `keanggotaan/${uidA}`))).data().programId, "bim");
+
+  // Foto hanya terbaca lewat server: pemilik mengambilnya dengan ambilFoto, orang lain ditolak.
+  const kembali = await a.panggil("ambilFoto", { programId: "bim" });
+  assert.equal(kembali.tipe, "image/jpeg");
+  assert.ok(Buffer.from(kembali.base64, "base64").equals(BYTE_FOTO));
+  await assert.rejects(b.panggil("ambilFoto", { programId: "bim", uid: uidA }), /Hanya admin atau pemilik/);
 
   await assert.rejects(a.panggil("mulaiSubtes", { ujianId: "khusus", subtesId: "pu" }), /khusus peserta/);
   await seed((db) => updateDoc(doc(db, `program/bim/pendaftar/${uidA}`), { status: "diterima", kelas: "A" }));
@@ -121,12 +179,19 @@ test("bimbel: menunggu seleksi, tryout khusus terkunci sampai diterima", async (
   assert.equal(sesi.hasil.pu.benar, 1);
 });
 
-test("pendaftaran bisa dibatalkan selama masih menunggu", async () => {
-  await b.panggil("daftarProgram", {
-    programId: "bim",
-    data: { ...dataSeminar, tanggalLahir: "2008-01-31", eligibleSnbp: "belumTahu" },
-  });
-  await b.panggil("batalDaftarProgram", { programId: "bim" });
+test("pendaftaran bisa dibatalkan selama masih menunggu; foto, keanggotaan, dan penghitung ikut dibersihkan", async () => {
+  await b.panggil("daftarProgram", { programId: "bim", data: dataBimbel(), foto });
+  assert.equal((await getDoc(doc(b.db, "program/bim"))).data().jumlahPendaftar, 2);
+  assert.equal((await b.panggil("ambilFoto", { programId: "bim" })).tipe, "image/jpeg");
+
+  assert.deepEqual(await b.panggil("batalDaftarProgram", { programId: "bim" }), { dibatalkan: true });
   assert.equal((await getDoc(doc(b.db, `program/bim/pendaftar/${uidB}`))).exists(), false);
+  assert.equal((await getDoc(doc(b.db, `keanggotaan/${uidB}`))).exists(), false);
+  assert.equal((await getDoc(doc(b.db, "program/bim"))).data().jumlahPendaftar, 1);
+  await assert.rejects(b.panggil("ambilFoto", { programId: "bim" }), /Foto tidak ditemukan/);
+
+  // Yang sudah diterima panitia tidak bisa membatalkan sendiri, dan datanya tetap utuh.
   await assert.rejects(a.panggil("batalDaftarProgram", { programId: "bim" }), /sudah diputuskan/);
+  assert.equal((await getDoc(doc(a.db, `program/bim/pendaftar/${uidA}`))).data().status, "diterima");
+  assert.equal((await a.panggil("ambilFoto", { programId: "bim" })).tipe, "image/jpeg");
 });

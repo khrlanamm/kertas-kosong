@@ -1,0 +1,174 @@
+/**
+ * Aturan MURNI pendaftaran dan pembatalan program (kontrak bagian 8.1 dan 8.2). Tanpa Firebase dan tanpa jam global:
+ * waktu dan keadaan dokumen disuntik pemanggil. Semua pesan galat kontrak ada di sini supaya pengendali, transaksi,
+ * dan tes memakai satu sumber.
+ */
+import { dekodeFotoBase64, periksaFoto, type TipeFoto } from "../berkasFoto.js";
+import { peranValid, type JendelaDaftar } from "../peran.js";
+import type { JenisProgram, Peran, Seleksi } from "../skema.js";
+
+// ---------------------------------------------------------------------------------------------
+// Pesan galat (persis kontrak 8.1 dan 8.2)
+// ---------------------------------------------------------------------------------------------
+
+export const GALAT_PROGRAM_TIDAK_ADA = "Program tidak ditemukan.";
+export const GALAT_PROFIL = "Lengkapi profil terlebih dahulu.";
+export const GALAT_FOTO_BELUM = "Foto formal belum diunggah.";
+export const GALAT_DITOLAK = "Pendaftaranmu di program ini tidak diterima.";
+export const GALAT_KUOTA = "Kuota pendaftaran sudah penuh.";
+export const GALAT_BELUM_TERDAFTAR = "Kamu belum terdaftar di program ini.";
+export const GALAT_DIPUTUSKAN = "Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan.";
+/** Kontrak 8.1: "Seminar hanya peserta dan tanpa foto". */
+export const GALAT_SEMINAR_FOTO = "Seminar tidak memakai foto.";
+export const GALAT_SEMINAR_PERAN = "Seminar hanya untuk peserta.";
+/** Kontrak 8.2 tidak menyebut pesan untuk program yang sudah tidak aktif; kalimat ini dipilih sendiri. */
+export const GALAT_PROGRAM_TIDAK_AKTIF = "Program sudah tidak aktif. Pendaftaran tidak bisa dibatalkan.";
+
+export const galatPeranLain = (peranLama: Peran): string => `Kamu sudah mendaftar sebagai ${peranLama} di program ini.`;
+export const galatProgramLain = (judul: string): string => `Kamu masih terdaftar di program lain: ${judul}.`;
+
+/**
+ * Pesan untuk jendela pendaftaran yang belum atau sudah tidak terbuka; null bila terbuka. Bimbel menyebut perannya
+ * ("Pendaftaran tentor belum dibuka."); seminar memakai kalimat lama tanpa peran (`peran` null).
+ */
+export function galatJendela(jendela: JendelaDaftar, peran: Peran | null): string | null {
+  if (jendela === "buka") return null;
+  const sebut = peran === null ? "" : ` ${peran}`;
+  return jendela === "belum" ? `Pendaftaran${sebut} belum dibuka.` : `Pendaftaran${sebut} sudah ditutup.`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Status dan kuota
+// ---------------------------------------------------------------------------------------------
+
+/** Status awal: `diterima` hanya untuk peserta dengan seleksi otomatis; selain itu `menunggu` (seleksi staf selalu manual). */
+export function statusAwal(peran: Peran, seleksi: Seleksi): "menunggu" | "diterima" {
+  return peran === "peserta" && seleksi === "otomatis" ? "diterima" : "menunggu";
+}
+
+/** Angka penghitung dari dokumen program; apa pun selain bilangan terhingga bukan negatif dihitung 0. */
+export function jumlahDari(nilai: unknown): number {
+  return typeof nilai === "number" && Number.isFinite(nilai) && nilai > 0 ? nilai : 0;
+}
+
+/**
+ * Kuota bimbel (1..300, tidak ada "tanpa batas"): penuh bila penghitung sudah mencapai kuota. Kuota hilang, nol, atau
+ * bukan angka dianggap penuh (condong menutup) supaya pendaftaran tidak terbuka tanpa batas karena data kosong.
+ */
+export function kuotaPenuhBimbel(kuota: number | null, penghitung: unknown): boolean {
+  if (kuota === null || !Number.isFinite(kuota) || kuota < 1) return true;
+  return jumlahDari(penghitung) >= kuota;
+}
+
+/** Semantik lama seminar: kuota kosong atau 0 berarti tanpa batas; kuota > 0 menjaga penghitung. */
+export function kuotaPenuhSeminar(kuota: unknown, penghitung: unknown): boolean {
+  return typeof kuota === "number" && kuota > 0 && jumlahDari(penghitung) >= kuota;
+}
+
+/** Peran yang tersimpan di dokumen pendaftar; kosong atau tak dikenal dibaca `peserta` (dokumen lama). */
+export function peranPendaftar(dok: { peran?: unknown } | null | undefined): Peran {
+  const p = dok?.peran;
+  return peranValid(p) ? p : "peserta";
+}
+
+/**
+ * Galat bila pendaftar yang sudah ada tidak boleh diubah lewat `daftarProgram`: `ditolak` bersifat lengket per program,
+ * dan satu orang hanya punya satu peran per program. Null bila boleh (kirim ulang = ubah data).
+ */
+export function galatPendaftarLama(lama: { status?: unknown; peran?: unknown }, peran: Peran): string | null {
+  if (lama.status === "ditolak") return GALAT_DITOLAK;
+  const peranLama = peranPendaftar(lama);
+  return peranLama === peran ? null : galatPeranLain(peranLama);
+}
+
+/** Id mapel program (`program.mapel[].id`) untuk validasi pilihan mapel staf; entri yang rusak dilewati. */
+export function idMapelProgram(program: { mapel?: unknown }): string[] {
+  if (!Array.isArray(program.mapel)) return [];
+  const hasil: string[] = [];
+  for (const m of program.mapel) {
+    const id = typeof m === "object" && m !== null ? (m as { id?: unknown }).id : undefined;
+    if (typeof id === "string") hasil.push(id);
+  }
+  return hasil;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pembatalan
+// ---------------------------------------------------------------------------------------------
+
+export type PutusanBatal = "boleh" | "diputuskan";
+
+/**
+ * Boleh batal sendiri bila `menunggu`, atau peserta yang diterima otomatis selama periode pendaftaran masih buka.
+ * Selain itu (diterima oleh panitia, atau otomatis di luar periode, atau status lain) sudah diputuskan. Untuk seminar
+ * pemanggil sudah menolak jendela yang tidak buka sebelum sampai sini (semantik lama).
+ */
+export function putusanBatal(p: {
+  status: unknown;
+  peran: Peran;
+  seleksi: Seleksi;
+  jendela: JendelaDaftar;
+}): PutusanBatal {
+  if (p.status === "menunggu") return "boleh";
+  if (p.status === "diterima" && p.peran === "peserta" && p.seleksi === "otomatis" && p.jendela === "buka") return "boleh";
+  return "diputuskan";
+}
+
+// ---------------------------------------------------------------------------------------------
+// Salinan aman ke profil pengguna (whitelist `profilValid` di firestore.rules; tidak boleh menambah kunci baru)
+// ---------------------------------------------------------------------------------------------
+
+export interface SalinanProfil {
+  /** Bidang yang digabungkan ke `pengguna/{uid}`. */
+  isi: Record<string, unknown>;
+  /** Bidang yang dihapus dari profil (pemanggil memakai `FieldValue.delete()`). */
+  hapus: string[];
+}
+
+/**
+ * Subset aman data pendaftaran untuk profil: nama, noHp, alamat, kota untuk semua; bidang lama peserta (sekolah, kelas,
+ * minat) untuk seminar dan peserta bimbel; tanggal lahir, SNBP, dan wali hanya untuk peserta bimbel. Staf tidak
+ * menyentuh bidang sekolah. Semua kunci ada di whitelist `profilValid`.
+ */
+export function salinanProfil(jenis: JenisProgram, peran: Peran, data: Readonly<Record<string, unknown>>): SalinanProfil {
+  const isi: Record<string, unknown> = { nama: data.nama, noHp: data.noHp, alamat: data.alamat };
+  const hapus: string[] = [];
+  // Seminar lama: kota hanya disalin bila terisi (kolom itu opsional di formulir lama).
+  if (data.kota) isi.kota = data.kota;
+  if (jenis === "seminar" || peran === "peserta") {
+    isi.sekolah = data.sekolah;
+    isi.kelas = data.kelas;
+    isi.minat = data.minat;
+  }
+  if (jenis === "bimbel" && peran === "peserta") {
+    isi.tanggalLahir = data.tanggalLahir;
+    isi.eligibleSnbp = data.eligibleSnbp;
+    isi.nomorSnbp = data.nomorSnbp ?? "";
+    if (data.wali) isi.wali = data.wali;
+    else hapus.push("wali");
+  }
+  return { isi, hapus };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Foto
+// ---------------------------------------------------------------------------------------------
+
+/** Jumlah byte awal berkas yang diperiksa tanda tangannya (kontrak bagian 3). */
+const BYTE_AWAL = 12;
+
+export type HasilSiapFoto =
+  | { galat: null; byte: Buffer; tipe: TipeFoto }
+  | { galat: string; byte: null; tipe: null };
+
+/**
+ * Dekode dan periksa foto dari klien: base64 baku, ukuran <= 1,5 MiB setelah decode, tipe yang dinyatakan cocok dengan
+ * 12 byte pertama. Galat selalu "Foto formal tidak valid.".
+ */
+export function siapkanFoto(foto: { tipe: unknown; base64: unknown }): HasilSiapFoto {
+  const d = dekodeFotoBase64(foto.base64);
+  if (d.galat !== null) return { galat: d.galat, byte: null, tipe: null };
+  const galat = periksaFoto({ ukuranByte: d.byte.length, tipe: foto.tipe, byteAwal: d.byte.subarray(0, BYTE_AWAL) });
+  if (galat !== null) return { galat, byte: null, tipe: null };
+  return { galat: null, byte: d.byte, tipe: d.tipe };
+}
