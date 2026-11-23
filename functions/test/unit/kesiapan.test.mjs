@@ -1,0 +1,436 @@
+// Tes kesiapan program bimbel (kontrak bagian 8.3, aksi `kesiapan`). Modul murni, tanpa emulator.
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import {
+  AMBANG_PENDAFTAR_MENUNGGU,
+  gerbangBukaPendaftaran,
+  gerbangMulaiKelas,
+  gerbangTerbit,
+  hitungKesiapan,
+} from "../../lib/bimbel/kesiapan.js";
+import { ENUM, batasBerakhirMinimalMs, geserTanggal } from "../../lib/bimbel/skema.js";
+import { rencanaPertemuan } from "../../lib/bimbel/struktur.js";
+
+const HARI = 24 * 3600_000;
+const LANGKAH = ["info", "struktur", "pendaftaran", "pendaftar", "penempatan", "jadwal", "poin"];
+
+const MAPEL_7 = ["pu", "ppu", "pbm", "pk", "lbi", "lbe", "pm"].map((id) => ({ id, nama: `Mapel ${id}`, singkatan: id.toUpperCase() }));
+const FASE_3 = [
+  { no: 1, nama: "Fase 1", mulai: "2027-03-01", selesai: "2027-03-07" },
+  { no: 2, nama: "Fase 2", mulai: "2027-03-08", selesai: "2027-03-14" },
+  { no: 3, nama: "Fase 3", mulai: "2027-03-15", selesai: "2027-03-21" },
+];
+const BERAKHIR_MIN = batasBerakhirMinimalMs("2027-03-21", 14);
+
+const staf = (o = {}) => ({ bukaMs: 1, tutupMs: 2, kuota: 14, ...o });
+
+/** Masukan yang sepenuhnya siap: tidak ada blokir dan tidak ada peringatan. */
+function siap() {
+  const program = {
+    jenis: "bimbel",
+    kelas: ["A", "B"],
+    mapel: structuredClone(MAPEL_7),
+    fase: structuredClone(FASE_3),
+    berakhirMs: BERAKHIR_MIN,
+    abstrakHari: 14,
+    pertemuanDibuat: true,
+    peserta: staf({ kuota: 200 }),
+    tentor: staf(),
+    fasilitator: staf(),
+    panduan: { peserta: "Panduan peserta", tentor: "Panduan tentor", fasilitator: "Panduan fasilitator" },
+  };
+  const rencana = rencanaPertemuan({ kelas: program.kelas, mapel: program.mapel, fase: program.fase });
+  const slot = [...new Set(rencana.map((p) => p.slotId))].map((id) => ({ id, jumlahTentor: 1, jumlahFasilitator: 1 }));
+  const pertemuan = rencana.map((p, i) => ({
+    id: p.id,
+    fase: p.fase,
+    mulaiMs: 1_800_000_000_000 + i * HARI,
+    selesaiMs: 1_800_000_000_000 + i * HARI + 3600_000,
+    adaMeet: true,
+  }));
+  return { program, slot, pertemuan, jumlah: { menunggu: 0, diterima: 20, ditolak: 1, pesertaDiterimaTanpaKelas: 0 } };
+}
+const ubah = (f) => {
+  const m = siap();
+  f(m);
+  return m;
+};
+const kode = (daftar) => daftar.map((b) => b.kode);
+const cari = (daftar, k) => daftar.find((b) => b.kode === k);
+
+describe("hitungKesiapan: program siap", () => {
+  test("rencana 2 x 7 x 3 lengkap: tidak ada blokir dan peringatan, tahap mulaiKelas", () => {
+    const m = siap();
+    assert.equal(m.slot.length, 14);
+    assert.equal(m.pertemuan.length, 42);
+    assert.deepEqual(hitungKesiapan(m), { tahap: "mulaiKelas", blokir: [], peringatan: [] });
+  });
+
+  test("bentuk butir: kode, pesan tidak kosong, langkah dari daftar sah", () => {
+    const m = ubah((x) => {
+      x.program.kelas = [];
+      x.program.pertemuanDibuat = false;
+      x.program.panduan.peserta = "";
+      x.slot[0].jumlahTentor = 0;
+      x.jumlah.menunggu = 99;
+    });
+    const h = hitungKesiapan(m);
+    for (const b of [...h.blokir, ...h.peringatan]) {
+      assert.equal(typeof b.kode, "string");
+      assert.ok(b.kode.length > 0 && b.kode.length <= 60);
+      assert.ok(b.pesan.length > 0 && b.pesan.length <= 300);
+      assert.ok(LANGKAH.includes(b.langkah), `langkah ${b.langkah}`);
+      assert.deepEqual(Object.keys(b).sort(), ["kode", "langkah", "pesan"]);
+    }
+  });
+
+  test("tahap sah menurut enum kontrak", () => {
+    for (const m of [siap(), ubah((x) => (x.program.kelas = [])), ubah((x) => (x.program.panduan.peserta = ""))]) {
+      assert.ok(ENUM.tahapKesiapan.includes(hitungKesiapan(m).tahap));
+    }
+  });
+});
+
+describe("gerbang terbit (blokir)", () => {
+  test("kelasKosong", () => {
+    const b = gerbangTerbit(ubah((m) => (m.program.kelas = [])));
+    assert.deepEqual(kode(b), ["kelasKosong"]);
+    assert.equal(b[0].langkah, "struktur");
+  });
+
+  test("mapelKosong", () => {
+    const b = gerbangTerbit(ubah((m) => (m.program.mapel = [])));
+    assert.deepEqual(kode(b), ["mapelKosong"]);
+    assert.equal(b[0].langkah, "struktur");
+  });
+
+  test("faseKosong", () => {
+    const b = gerbangTerbit(ubah((m) => (m.program.fase = [])));
+    assert.deepEqual(kode(b), ["faseKosong"]);
+    assert.equal(b[0].langkah, "struktur");
+  });
+
+  test("struktur kosong seluruhnya: semua butir kosong plus berakhir tidak dinilai terhadap fase", () => {
+    const b = gerbangTerbit(
+      ubah((m) => {
+        m.program.kelas = [];
+        m.program.mapel = [];
+        m.program.fase = [];
+      }),
+    );
+    assert.deepEqual(kode(b), ["kelasKosong", "mapelKosong", "faseKosong"]);
+  });
+
+  test("kelasTidakSah: dobel, id buruk", () => {
+    assert.deepEqual(kode(gerbangTerbit(ubah((m) => (m.program.kelas = ["A", "A"])))), ["kelasTidakSah"]);
+    assert.deepEqual(kode(gerbangTerbit(ubah((m) => (m.program.kelas = ["A_1"])))), ["kelasTidakSah"]);
+  });
+
+  test("mapelTidakSah: id dobel", () => {
+    const b = gerbangTerbit(ubah((m) => m.program.mapel.push({ ...m.program.mapel[0] })));
+    assert.deepEqual(kode(b), ["mapelTidakSah"]);
+    assert.match(b[0].pesan, /Mapel pu muncul lebih dari sekali/);
+  });
+
+  test("faseTidakSah: tanggal tidak ada, bertumpuk, terbalik, nomor loncat", () => {
+    for (const f of [
+      (m) => (m.program.fase[0].mulai = "2027-02-30"),
+      (m) => (m.program.fase[1].mulai = m.program.fase[0].selesai),
+      (m) => (m.program.fase = [m.program.fase[1], m.program.fase[0]].map((x, i) => ({ ...x, no: i + 1 }))),
+      (m) => (m.program.fase[2].no = 4),
+    ]) {
+      const b = gerbangTerbit(ubah(f));
+      assert.ok(kode(b).includes("faseTidakSah"), JSON.stringify(b));
+      assert.equal(cari(b, "faseTidakSah").langkah, "struktur");
+    }
+  });
+
+  test("faseTidakSah merangkum banyak masalah dengan pesan <= 300 karakter", () => {
+    const b = gerbangTerbit(
+      ubah((m) => {
+        m.program.fase = Array.from({ length: 12 }, (_, i) => ({ no: 99, nama: "", mulai: "x", selesai: "y" }));
+      }),
+    );
+    const f = cari(b, "faseTidakSah");
+    assert.ok(f);
+    assert.ok(f.pesan.length <= 300);
+    assert.match(f.pesan, /masalah lain/);
+  });
+
+  test("strukturMelebihiBatas: lebih dari 100 pertemuan", () => {
+    const b = gerbangTerbit(
+      ubah((m) => {
+        m.program.kelas = ["A", "B", "C", "D"];
+        m.program.mapel = Array.from({ length: 10 }, (_, i) => ({ id: `m${i}`, nama: `M${i}`, singkatan: `M${i}` }));
+      }),
+    );
+    assert.ok(kode(b).includes("strukturMelebihiBatas"));
+  });
+
+  test("berakhirKosong", () => {
+    const b = gerbangTerbit(ubah((m) => (m.program.berakhirMs = null)));
+    assert.deepEqual(kode(b), ["berakhirKosong"]);
+    assert.equal(b[0].langkah, "info");
+  });
+
+  test("berakhirTidakSah: bukan bilangan bulat tidak negatif", () => {
+    for (const buruk of [-1, 1.5, NaN, Infinity]) {
+      assert.deepEqual(kode(gerbangTerbit(ubah((m) => (m.program.berakhirMs = buruk)))), ["berakhirTidakSah"]);
+    }
+  });
+
+  test("berakhirTerlaluAwal: tepat batas sah, 1 ms lebih awal tidak", () => {
+    assert.deepEqual(gerbangTerbit(ubah((m) => (m.program.berakhirMs = BERAKHIR_MIN))), []);
+    const b = gerbangTerbit(ubah((m) => (m.program.berakhirMs = BERAKHIR_MIN - 1)));
+    assert.deepEqual(kode(b), ["berakhirTerlaluAwal"]);
+    assert.equal(b[0].pesan, `Tanggal berakhir harus minimal ${geserTanggal("2027-03-21", 14)}.`);
+    assert.equal(b[0].pesan, "Tanggal berakhir harus minimal 2027-04-04.");
+  });
+
+  test("berakhirTerlaluAwal: masa abstrak kurang dari 7 hari memakai minimal 7 hari", () => {
+    const min7 = batasBerakhirMinimalMs("2027-03-21", 3);
+    assert.equal(min7, batasBerakhirMinimalMs("2027-03-21", 7));
+    assert.deepEqual(gerbangTerbit(ubah((m) => ((m.program.abstrakHari = 3), (m.program.berakhirMs = min7)))), []);
+    const b = gerbangTerbit(ubah((m) => ((m.program.abstrakHari = 3), (m.program.berakhirMs = min7 - 1))));
+    assert.equal(b[0].pesan, "Tanggal berakhir harus minimal 2027-03-28.");
+  });
+
+  test("berakhirTerlaluAwal: abstrakHari tidak sah diganti bawaan 14 hari", () => {
+    const b = gerbangTerbit(ubah((m) => ((m.program.abstrakHari = Number.NaN), (m.program.berakhirMs = BERAKHIR_MIN - 1))));
+    assert.deepEqual(kode(b), ["berakhirTerlaluAwal"]);
+  });
+
+  test("berakhir tidak dinilai terhadap fase bila fase tidak sah (sudah ada butir fase)", () => {
+    const b = gerbangTerbit(ubah((m) => ((m.program.fase[0].mulai = "2027-02-30"), (m.program.berakhirMs = 1))));
+    assert.deepEqual(kode(b), ["faseTidakSah"]);
+  });
+
+  test("pertemuanBelumDibuat", () => {
+    const b = gerbangTerbit(ubah((m) => (m.program.pertemuanDibuat = false)));
+    assert.deepEqual(kode(b), ["pertemuanBelumDibuat"]);
+    assert.equal(b[0].langkah, "struktur");
+  });
+
+  test("seminar tidak punya gerbang terbit, pendaftaran, atau kelas", () => {
+    const m = ubah((x) => {
+      x.program.jenis = "seminar";
+      x.program.kelas = [];
+      x.program.pertemuanDibuat = false;
+    });
+    assert.deepEqual(hitungKesiapan(m), { tahap: "mulaiKelas", blokir: [], peringatan: [] });
+  });
+
+  test("beberapa blokir sekaligus, urut: struktur, berakhir, pertemuan", () => {
+    const b = gerbangTerbit(
+      ubah((m) => {
+        m.program.kelas = [];
+        m.program.berakhirMs = null;
+        m.program.pertemuanDibuat = false;
+      }),
+    );
+    assert.deepEqual(kode(b), ["kelasKosong", "berakhirKosong", "pertemuanBelumDibuat"]);
+  });
+});
+
+describe("gerbang bukaPendaftaran (peringatan)", () => {
+  for (const [peran, Peran] of [
+    ["peserta", "Peserta"],
+    ["tentor", "Tentor"],
+    ["fasilitator", "Fasilitator"],
+  ]) {
+    test(`${peran}: buka kosong, tutup kosong`, () => {
+      for (const kolom of ["bukaMs", "tutupMs"]) {
+        const b = gerbangBukaPendaftaran(ubah((m) => (m.program[peran][kolom] = null)));
+        assert.deepEqual(kode(b), [`waktuDaftar${Peran}`]);
+        assert.equal(b[0].langkah, "pendaftaran");
+      }
+    });
+
+    test(`${peran}: panduan kosong atau hanya spasi`, () => {
+      for (const kosong of ["", "   \n\t"]) {
+        const b = gerbangBukaPendaftaran(ubah((m) => (m.program.panduan[peran] = kosong)));
+        assert.deepEqual(kode(b), [`panduan${Peran}`]);
+      }
+    });
+
+    test(`${peran}: kuota 1..300 sah, di luar itu atau bukan bulat tidak`, () => {
+      for (const sah of [1, 300, 150]) {
+        assert.deepEqual(gerbangBukaPendaftaran(ubah((m) => (m.program[peran].kuota = sah))), []);
+      }
+      for (const buruk of [null, 0, 301, -1, 1.5, NaN]) {
+        const b = gerbangBukaPendaftaran(ubah((m) => (m.program[peran].kuota = buruk)));
+        assert.deepEqual(kode(b), [`kuota${Peran}`], `kuota=${buruk}`);
+        assert.match(b[0].pesan, /1 sampai 300/);
+      }
+    });
+  }
+
+  test("semua peran bermasalah: sembilan butir", () => {
+    const b = gerbangBukaPendaftaran(
+      ubah((m) => {
+        for (const peran of ["peserta", "tentor", "fasilitator"]) {
+          m.program[peran] = { bukaMs: null, tutupMs: null, kuota: null };
+          m.program.panduan[peran] = "";
+        }
+      }),
+    );
+    assert.equal(b.length, 9);
+    assert.equal(new Set(kode(b)).size, 9);
+  });
+});
+
+describe("gerbang mulaiKelas (peringatan)", () => {
+  test("slotTanpaTentor dan slotTanpaFasilitator disebut idnya", () => {
+    const b = gerbangMulaiKelas(
+      ubah((m) => {
+        m.slot.find((s) => s.id === "A_pu").jumlahTentor = 0;
+        m.slot.find((s) => s.id === "B_pm").jumlahFasilitator = 0;
+      }),
+    );
+    assert.deepEqual(kode(b), ["slotTanpaTentor", "slotTanpaFasilitator"]);
+    assert.match(b[0].pesan, /1 slot belum punya tentor: A_pu\./);
+    assert.match(b[1].pesan, /1 slot belum punya fasilitator: B_pm\./);
+    assert.equal(b[0].langkah, "penempatan");
+    assert.equal(b[1].langkah, "penempatan");
+  });
+
+  test("banyak slot tanpa staf diringkas dan pesan <= 300 karakter", () => {
+    const b = gerbangMulaiKelas(ubah((m) => m.slot.forEach((s) => (s.jumlahTentor = 0))));
+    assert.equal(b.length, 1);
+    assert.match(b[0].pesan, /^14 slot belum punya tentor: .* dan 9 lainnya\.$/);
+    assert.ok(b[0].pesan.length <= 300);
+  });
+
+  test("pertemuanBelumBerjadwal hanya menilai fase 1; sebagian jadwal (mulai saja) juga belum berjadwal", () => {
+    const b = gerbangMulaiKelas(
+      ubah((m) => {
+        m.pertemuan.find((p) => p.id === "A_pu_1").mulaiMs = null;
+        m.pertemuan.find((p) => p.id === "A_ppu_1").selesaiMs = null;
+        m.pertemuan.find((p) => p.id === "A_pu_2").mulaiMs = null; // fase 2: tidak dinilai
+        m.pertemuan.find((p) => p.id === "A_pu_2").selesaiMs = null;
+      }),
+    );
+    assert.deepEqual(kode(b), ["pertemuanBelumBerjadwal"]);
+    assert.match(b[0].pesan, /^2 pertemuan fase 1 belum berjadwal: A_pu_1, A_ppu_1\.$/);
+    assert.equal(b[0].langkah, "jadwal");
+  });
+
+  test("pertemuanTanpaMeet hanya menilai fase 1", () => {
+    const b = gerbangMulaiKelas(
+      ubah((m) => {
+        m.pertemuan.find((p) => p.id === "B_pk_1").adaMeet = false;
+        m.pertemuan.find((p) => p.id === "B_pk_3").adaMeet = false; // fase 3: tidak dinilai
+      }),
+    );
+    assert.deepEqual(kode(b), ["pertemuanTanpaMeet"]);
+    assert.match(b[0].pesan, /1 pertemuan fase 1 belum punya tautan Meet: B_pk_1\./);
+    assert.equal(b[0].langkah, "jadwal");
+  });
+
+  test("pertemuan fase 2 dan 3 yang belum berjadwal tidak memicu peringatan", () => {
+    const b = gerbangMulaiKelas(
+      ubah((m) => {
+        for (const p of m.pertemuan.filter((x) => x.fase > 1)) {
+          p.mulaiMs = null;
+          p.selesaiMs = null;
+          p.adaMeet = false;
+        }
+      }),
+    );
+    assert.deepEqual(b, []);
+  });
+
+  test("pesertaTanpaKelas", () => {
+    const b = gerbangMulaiKelas(ubah((m) => (m.jumlah.pesertaDiterimaTanpaKelas = 3)));
+    assert.deepEqual(kode(b), ["pesertaTanpaKelas"]);
+    assert.match(b[0].pesan, /^3 peserta diterima belum mendapat kelas\.$/);
+    assert.equal(b[0].langkah, "penempatan");
+  });
+
+  test("pendaftarMenumpuk: tepat ambang tidak, di atas ambang ya", () => {
+    assert.equal(AMBANG_PENDAFTAR_MENUNGGU, 10);
+    assert.deepEqual(gerbangMulaiKelas(ubah((m) => (m.jumlah.menunggu = AMBANG_PENDAFTAR_MENUNGGU))), []);
+    const b = gerbangMulaiKelas(ubah((m) => (m.jumlah.menunggu = AMBANG_PENDAFTAR_MENUNGGU + 1)));
+    assert.deepEqual(kode(b), ["pendaftarMenumpuk"]);
+    assert.equal(b[0].langkah, "pendaftar");
+  });
+
+  test("tanpa slot dan tanpa pertemuan (sebelum pertemuan dibuat): tidak ada peringatan kelas", () => {
+    assert.deepEqual(gerbangMulaiKelas(ubah((m) => ((m.slot = []), (m.pertemuan = [])))), []);
+  });
+});
+
+describe("hitungKesiapan: tahap dan gabungan", () => {
+  test("blokir ada: tahap terbit, peringatan tetap dihitung dan tidak memblokir", () => {
+    const h = hitungKesiapan(
+      ubah((m) => {
+        m.program.pertemuanDibuat = false;
+        m.program.panduan.tentor = "";
+        m.jumlah.pesertaDiterimaTanpaKelas = 1;
+      }),
+    );
+    assert.equal(h.tahap, "terbit");
+    assert.deepEqual(kode(h.blokir), ["pertemuanBelumDibuat"]);
+    assert.deepEqual(kode(h.peringatan), ["panduanTentor", "pesertaTanpaKelas"]);
+  });
+
+  test("tanpa blokir tetapi pendaftaran belum siap: tahap bukaPendaftaran", () => {
+    const h = hitungKesiapan(ubah((m) => (m.program.peserta.bukaMs = null)));
+    assert.equal(h.tahap, "bukaPendaftaran");
+    assert.deepEqual(h.blokir, []);
+    assert.deepEqual(kode(h.peringatan), ["waktuDaftarPeserta"]);
+  });
+
+  test("hanya peringatan kelas: tahap mulaiKelas", () => {
+    const h = hitungKesiapan(ubah((m) => (m.slot[0].jumlahFasilitator = 0)));
+    assert.equal(h.tahap, "mulaiKelas");
+    assert.deepEqual(h.blokir, []);
+    assert.deepEqual(kode(h.peringatan), ["slotTanpaFasilitator"]);
+  });
+
+  test("peringatan gabungan berurut: pendaftaran dulu, baru kelas", () => {
+    const h = hitungKesiapan(
+      ubah((m) => {
+        m.program.fasilitator.kuota = null;
+        m.jumlah.menunggu = 50;
+      }),
+    );
+    assert.deepEqual(kode(h.peringatan), ["kuotaFasilitator", "pendaftarMenumpuk"]);
+  });
+
+  test("kode butir unik dalam satu hasil, dan hasil tidak mengubah masukan", () => {
+    const m = ubah((x) => {
+      x.program.kelas = [];
+      x.program.mapel = [];
+      x.program.fase = [];
+      x.program.berakhirMs = null;
+      x.program.pertemuanDibuat = false;
+      x.jumlah.menunggu = 99;
+    });
+    const salinan = structuredClone(m);
+    const h = hitungKesiapan(m);
+    const semua = kode([...h.blokir, ...h.peringatan]);
+    assert.equal(new Set(semua).size, semua.length);
+    assert.deepEqual(m, salinan);
+  });
+
+  test("jumlah butir tidak melebihi batas 100 pada kasus terburuk", () => {
+    const h = hitungKesiapan(
+      ubah((m) => {
+        m.program.kelas = ["A", "A", "bad_"];
+        m.program.mapel = [{ id: "A", nama: "", singkatan: "" }, 1];
+        m.program.fase = Array.from({ length: 13 }, () => ({ no: 0 }));
+        m.program.berakhirMs = -1;
+        m.program.pertemuanDibuat = false;
+        for (const p of ["peserta", "tentor", "fasilitator"]) {
+          m.program[p] = { bukaMs: null, tutupMs: null, kuota: 0 };
+          m.program.panduan[p] = "";
+        }
+        m.jumlah = { menunggu: 500, diterima: 0, ditolak: 0, pesertaDiterimaTanpaKelas: 20 };
+      }),
+    );
+    assert.ok(h.blokir.length + h.peringatan.length <= 100);
+    for (const b of [...h.blokir, ...h.peringatan]) assert.ok(b.pesan.length <= 300);
+  });
+});
