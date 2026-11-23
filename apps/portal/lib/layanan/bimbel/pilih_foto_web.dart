@@ -13,21 +13,26 @@ Future<BerkasFoto?> pilihFotoPlatform() async {
     ..type = 'file'
     ..accept = 'image/jpeg,image/png,image/webp';
 
+  Future<void> baca(web.File berkas) async {
+    try {
+      final buf = await berkas.arrayBuffer().toDart;
+      final bytes = Uint8List.fromList(buf.toDart.asUint8List());
+      if (!selesai.isCompleted) selesai.complete((nama: berkas.name, bytes: bytes));
+    } catch (e) {
+      if (!selesai.isCompleted) selesai.completeError(e);
+    }
+  }
+
+  // Pendengar JS harus mengembalikan void (bukan Future), jadi pembacaan berkas dijalankan terpisah.
   input.addEventListener(
     'change',
-    ((web.Event _) async {
+    ((web.Event _) {
       final berkas = input.files?.item(0);
       if (berkas == null) {
         if (!selesai.isCompleted) selesai.complete(null);
         return;
       }
-      try {
-        final buf = await berkas.arrayBuffer().toDart;
-        final bytes = Uint8List.fromList(buf.toDart.asUint8List());
-        if (!selesai.isCompleted) selesai.complete((nama: berkas.name, bytes: bytes));
-      } catch (e) {
-        if (!selesai.isCompleted) selesai.completeError(e);
-      }
+      unawaited(baca(berkas));
     }).toJS,
   );
   input.addEventListener(
