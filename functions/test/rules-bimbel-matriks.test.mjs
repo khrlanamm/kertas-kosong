@@ -1,5 +1,5 @@
 // Tes matriks rules Firestore program bimbel.
-// Diturunkan HANYA dari kontrak docs/program-bimbel.md versi 1.1 (bagian 2, 3, 4, 6, 7, 13),
+// Diturunkan HANYA dari kontrak docs/program-bimbel.md versi 1.2 (bagian 2, 3, 4, 6, 7, 13 dan amandemen A-41 sampai A-46),
 // bukan dari firestore.rules. Setiap koleksi baru x setiap aktor x operasi.
 // Nama tes berawalan "matriks:" (generator) atau "redteam:" (serangan, bagian 13).
 import { after, before, beforeEach, test } from "node:test";
@@ -70,7 +70,11 @@ const admin = (a) => a === "admin";
 const namaKasus = (koleksi, aktor, op, sasaran, harap) =>
   `matriks: ${koleksi} | ${LABEL[aktor]} | ${op}${sasaran ? ` [${sasaran}]` : ""} | ${harap === null ? "tidak ditegaskan" : harap ? "boleh" : "ditolak"}`;
 
-/** Satu kasus. `harap`: true = assertSucceeds, false = assertFails, null = kontrak tidak menegaskan (dilewati). */
+/**
+ * Satu kasus. `harap`: true = assertSucceeds, false = assertFails, null = kontrak tidak menegaskan (dilewati).
+ * Kontrak v1.2 memutuskan semua sel, jadi tidak ada sel null saat ini. `null` dipertahankan supaya celah kontrak
+ * berikutnya tampil sebagai "skipped" di ringkasan tes, bukan lolos diam-diam.
+ */
 function kasus(koleksi, aktor, op, harap, jalankan, { sasaran = "", tulis = false, alasan = "kontrak tidak menegaskan sel ini" } = {}) {
   const nama = namaKasus(koleksi, aktor, op, sasaran, harap);
   if (harap === null) {
@@ -112,15 +116,13 @@ const buat = (jalur, data) => (db) => setDoc(doc(db, jalur), typeof data === "fu
 const ubah = (jalur, data) => (db) => updateDoc(doc(db, jalur), data);
 const hapus = (jalur) => (db) => deleteDoc(doc(db, jalur));
 
-/** Cakupan operasi baca untuk koleksi yang bacanya dibatasi. */
-function bacaDanDaftar({ koleksi, jalurKoleksi, jalurDok, bolehBaca, bolehDaftar = bolehBaca, batasMaks = 300, kendala = [], adminTanpaBatas = true }) {
+/** Cakupan operasi baca untuk koleksi yang bacanya dibatasi. Admin dibebaskan dari batas limit (7.9); akun lain wajib limit. */
+function bacaDanDaftar({ koleksi, jalurKoleksi, jalurDok, bolehBaca, bolehDaftar = bolehBaca, batasMaks = 300, kendala = [] }) {
   for (const a of SEMUA) {
     kasus(koleksi, a, "get", bolehBaca(a), baca(jalurDok));
     kasus(koleksi, a, `list limit ${batasMaks}`, bolehDaftar(a), daftar(jalurKoleksi, ...kendala, batas(batasMaks)));
-    kasus(koleksi, a, "list tanpa limit", admin(a) ? (adminTanpaBatas ? true : null) : false, daftar(jalurKoleksi, ...kendala), { alasan: "kontrak tidak menegaskan apakah admin wajib memakai limit" });
-    kasus(koleksi, a, `list limit ${batasMaks + 1}`, admin(a) ? (adminTanpaBatas ? true : null) : false, daftar(jalurKoleksi, ...kendala, batas(batasMaks + 1)), {
-      alasan: "kontrak tidak menegaskan apakah admin wajib memakai limit",
-    });
+    kasus(koleksi, a, "list tanpa limit", admin(a), daftar(jalurKoleksi, ...kendala));
+    kasus(koleksi, a, `list limit ${batasMaks + 1}`, admin(a), daftar(jalurKoleksi, ...kendala, batas(batasMaks + 1)));
   }
 }
 
@@ -257,8 +259,9 @@ const isiMeet = (a) => ({ tautan: "https://meet.google.com/xyz-abcd-efg", diperb
     kasus(K, a, "get", bolehBaca(a), baca(P(ID.utama, "meet/A_pu_1")), { sasaran: "A_pu_1" });
     kasus(K, a, "get", bolehBaca(a), baca(P(ID.utama, "meet/A_pk_1")), { sasaran: "A_pk_1" });
     kasus(K, a, "list limit 100", bolehBaca(a), daftar(P(ID.utama, "meet"), batas(100)));
-    kasus(K, a, "list limit 300", admin(a) ? null : false, daftar(P(ID.utama, "meet"), batas(300)), { sasaran: "melebihi batas 100" });
-    kasus(K, a, "list tanpa limit", admin(a) ? null : false, daftar(P(ID.utama, "meet")));
+    // Anggota wajib limit <= 100; admin dibebaskan dari batas limit (7.7).
+    kasus(K, a, "list limit 300", admin(a), daftar(P(ID.utama, "meet"), batas(300)), { sasaran: "melebihi batas 100" });
+    kasus(K, a, "list tanpa limit", admin(a), daftar(P(ID.utama, "meet")));
     for (const pertemuanId of ["A_pu_1", "A_pk_1"]) {
       const bolehTulis = admin(a) || fasilitatorSlot(u(a), pertemuanId);
       kasus(K, a, "update", bolehTulis, (db) => updateDoc(doc(db, P(ID.utama, `meet/${pertemuanId}`)), isiMeet(a)), { tulis: true, sasaran: pertemuanId });
@@ -267,10 +270,8 @@ const isiMeet = (a) => ({ tautan: "https://meet.google.com/xyz-abcd-efg", diperb
       const bolehTulis = admin(a) || fasilitatorSlot(u(a), pertemuanId);
       kasus(K, a, "create", bolehTulis, (db) => setDoc(doc(db, P(ID.utama, `meet/${pertemuanId}`)), isiMeet(a)), { tulis: true, sasaran: pertemuanId });
     }
-    kasus(K, a, "delete", admin(a) ? true : fasilitatorSlot(u(a), "A_pk_1") ? null : false, hapus(P(ID.utama, "meet/A_pk_1")), {
-      tulis: true,
-      alasan: "kontrak tidak menyebut hapus meet oleh fasilitator slot",
-    });
+    // A-44: hapus mengikuti hak tulis (admin, atau fasilitator slot ini saat program berjalan).
+    kasus(K, a, "delete", admin(a) || fasilitatorSlot(u(a), "A_pk_1"), hapus(P(ID.utama, "meet/A_pk_1")), { tulis: true });
   }
 }
 
@@ -283,9 +284,10 @@ const isiMeet = (a) => ({ tautan: "https://meet.google.com/xyz-abcd-efg", diperb
   for (const a of SEMUA) {
     kasus(K, a, "get", SAH.includes(a), baca(P(ID.utama, "materi/A_pu_1_1")));
     kasus(K, a, "list limit 100", SAH.includes(a), daftar(P(ID.utama, "materi"), ...kendala, batas(100)), { sasaran: "where pertemuanId" });
-    kasus(K, a, "list limit 300", admin(a) ? null : false, daftar(P(ID.utama, "materi"), ...kendala, batas(300)), { sasaran: "melebihi batas 100" });
-    kasus(K, a, "list tanpa limit", admin(a) ? null : false, daftar(P(ID.utama, "materi"), ...kendala));
-    kasus(K, a, "list limit 100", admin(a) ? null : false, daftar(P(ID.utama, "materi"), batas(100)), { sasaran: "tanpa where pertemuanId" });
+    // A-43: list wajib limit <= 100 dan where pertemuanId == untuk SEMUA akun, admin juga.
+    kasus(K, a, "list limit 300", false, daftar(P(ID.utama, "materi"), ...kendala, batas(300)), { sasaran: "melebihi batas 100" });
+    kasus(K, a, "list tanpa limit", false, daftar(P(ID.utama, "materi"), ...kendala));
+    kasus(K, a, "list limit 100", false, daftar(P(ID.utama, "materi"), batas(100)), { sasaran: "tanpa where pertemuanId" });
     kasus(K, a, "create", admin(a) || tentorSlot(u(a), "A_pu_1"), (db) => setDoc(doc(db, P(ID.utama, "materi/A_pu_1_3")), materiTautan({ pertemuanId: "A_pu_1", uid: uidIsi(a) })), { tulis: true, sasaran: "A_pu_1_3" });
     kasus(K, a, "create", admin(a) || tentorSlot(u(a), "A_pk_1"), (db) => setDoc(doc(db, P(ID.utama, "materi/A_pk_1_1")), materiTautan({ pertemuanId: "A_pk_1", uid: uidIsi(a) })), { tulis: true, sasaran: "A_pk_1_1 (slot tanpa tentor)" });
     // Ubah dan hapus: penulis DAN tentor slot; admin bebas.
@@ -323,13 +325,14 @@ for (const [K, jalurDok, jalurKoleksi, jalurBaru] of [
     if (PUNYA_DOKUMEN.includes(a)) {
       kasus(K, a, "get", pemilikSah(a), baca(P(pidMilik(a), `koreksi/k-${u(a)}`)), { sasaran: "milik sendiri" });
       kasus(K, a, "list limit 300", pemilikSah(a), daftar(P(pidMilik(a), "koreksi"), where("uid", "==", u(a)), batas(300)), { sasaran: "where uid == saya" });
-      kasus(K, a, "list tanpa limit", admin(a) ? null : false, daftar(P(pidMilik(a), "koreksi"), where("uid", "==", u(a))), { sasaran: "where uid == saya" });
+      kasus(K, a, "list tanpa limit", false, daftar(P(pidMilik(a), "koreksi"), where("uid", "==", u(a))), { sasaran: "where uid == saya" });
       kasus(K, a, "list limit 301", false, daftar(P(pidMilik(a), "koreksi"), where("uid", "==", u(a)), batas(301)), { sasaran: "where uid == saya, melebihi batas" });
     }
     kasus(K, a, "get", admin(a) || a === "peserta", baca(P(ID.utama, "koreksi/k-pesertaA")), { sasaran: "milik peserta program ini" });
     kasus(K, a, "list limit 300", admin(a) || a === "peserta", daftar(P(ID.utama, "koreksi"), where("uid", "==", "pesertaA"), batas(300)), { sasaran: "where uid == peserta" });
     kasus(K, a, "list limit 300", admin(a), daftar(P(ID.utama, "koreksi"), batas(300)), { sasaran: "semua koreksi" });
-    kasus(K, a, "list tanpa limit", admin(a) ? null : false, daftar(P(ID.utama, "koreksi")), { sasaran: "semua koreksi" });
+    // Admin dibebaskan dari batas limit (7.10).
+    kasus(K, a, "list tanpa limit", admin(a), daftar(P(ID.utama, "koreksi")), { sasaran: "semua koreksi" });
     kasus(K, a, "create", false, buat(P(ID.utama, "koreksi/k-baru"), { uid: uidIsi(a), delta: 1000, alasan: "Koreksi sendiri", olehUid: uidIsi(a), waktu: stempel() }), { tulis: true });
     kasus(K, a, "update", false, ubah(P(ID.utama, "koreksi/k-pesertaA"), { delta: 1000 }), { tulis: true });
     kasus(K, a, "delete", false, hapus(P(ID.utama, "koreksi/k-pesertaA")), { tulis: true });
@@ -348,8 +351,9 @@ for (const [K, jalurDok, jalurKoleksi, jalurBaru] of [
     }
     kasus(K, a, "list limit 300", admin(a) || a === "peserta", daftar(P(ID.utama, "abstrak"), where("uid", "==", "pesertaA"), batas(300)), { sasaran: "where uid == peserta" });
     kasus(K, a, "list limit 300", admin(a), daftar(P(ID.utama, "abstrak"), batas(300)), { sasaran: "semua abstrak" });
-    kasus(K, a, "list tanpa limit", admin(a) ? null : false, daftar(P(ID.utama, "abstrak"), where("uid", "==", "pesertaA")), { sasaran: "where uid == peserta" });
-    kasus(K, a, "list limit 301", admin(a) ? null : false, daftar(P(ID.utama, "abstrak"), where("uid", "==", "pesertaA"), batas(301)), { sasaran: "where uid == peserta, melebihi batas" });
+    // Admin dibebaskan dari batas limit (7.11); pemilik dan staf slot wajib limit <= 300.
+    kasus(K, a, "list tanpa limit", admin(a), daftar(P(ID.utama, "abstrak"), where("uid", "==", "pesertaA")), { sasaran: "where uid == peserta" });
+    kasus(K, a, "list limit 301", admin(a), daftar(P(ID.utama, "abstrak"), where("uid", "==", "pesertaA"), batas(301)), { sasaran: "where uid == peserta, melebihi batas" });
     kasus(K, a, "create", false, buat(P(ID.utama, "abstrak/A_pu_2_pesertaA"), { uid: "pesertaA", pertemuanId: "A_pu_2", teks: "x".repeat(120), tautan: "", status: "diterima", poin: 5 }), { tulis: true });
     kasus(K, a, "update", false, ubah(P(ID.utama, "abstrak/A_pu_1_pesertaA"), { status: "diterima", poin: 5 }), { tulis: true });
     kasus(K, a, "delete", false, hapus(P(ID.utama, "abstrak/A_pu_1_pesertaA")), { tulis: true });
@@ -460,6 +464,7 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   for (const [nama, pid] of [["selesai", ID.selesai], ["berakhir terlewat", ID.lewat]]) {
     serangan(`pertemuan: program ${nama} membekukan fasilitator`, "fasilitator", false, (db) => updateDoc(doc(db, pt("A_pk_1", pid)), { catatan: "x", ...dasar("fasilitator") }));
     serangan(`meet: program ${nama} membekukan fasilitator`, "fasilitator", false, (db) => updateDoc(doc(db, P(pid, "meet/A_pk_1")), isiMeet("fasilitator")));
+    serangan(`meet: program ${nama} membekukan fasilitator (hapus, A-44)`, "fasilitator", false, (db) => deleteDoc(doc(db, P(pid, "meet/A_pk_1"))));
     serangan(`materi: program ${nama} membekukan tentor (buat)`, "tentor", false, (db) => setDoc(doc(db, P(pid, "materi/A_pu_1_3")), materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
     serangan(`materi: program ${nama} membekukan tentor (ubah)`, "tentor", false, (db) => updateDoc(doc(db, P(pid, "materi/A_pu_1_1")), { judul: "Diubah", diperbarui: stempel() }));
     serangan(`materi: program ${nama} membekukan tentor (hapus)`, "tentor", false, (db) => deleteDoc(doc(db, P(pid, "materi/A_pu_1_1"))));

@@ -1,5 +1,5 @@
 // Tes rules Firebase Storage program bimbel: foto, materi, bank, soal.
-// Diturunkan HANYA dari kontrak docs/program-bimbel.md versi 1.1 (bagian 4.15, 6, 7, 13), bukan dari storage.rules.
+// Diturunkan HANYA dari kontrak docs/program-bimbel.md versi 1.2 (bagian 4.15, 6, 7, 13 dan amandemen A-46), bukan dari storage.rules.
 // Memakai emulator Storage dan Firestore: rules materi dan bank membaca dokumen Firestore lewat firestore.get,
 // jadi data seed Firestore yang sama dengan tes matriks dipakai di sini.
 import { after, before, beforeEach, test } from "node:test";
@@ -56,6 +56,11 @@ const admin = (a) => a === "admin";
 let cacah = 100;
 const baru = () => ++cacah; // nomor berkas unik agar penulisan sukses tidak saling menimpa
 
+/**
+ * Satu kasus. `harap`: true = assertSucceeds, false = assertFails, null = kontrak tidak menegaskan (dilewati).
+ * Kontrak v1.2 memutuskan semua sel, jadi tidak ada sel null saat ini. `null` dipertahankan supaya celah kontrak
+ * berikutnya tampil sebagai "skipped" di ringkasan tes, bukan lolos diam-diam.
+ */
 function kasus(grup, aktor, op, harap, jalankan, { sasaran = "", tulis = false, alasan = "kontrak tidak menegaskan sel ini" } = {}) {
   const nama = `matriks: storage ${grup} | ${LABEL[aktor]} | ${op}${sasaran ? ` [${sasaran}]` : ""} | ${harap === null ? "tidak ditegaskan" : harap ? "boleh" : "ditolak"}`;
   if (harap === null) {
@@ -137,8 +142,13 @@ for (const a of SEMUA) {
   kasus("materi", a, "delete", admin(a) || a === "tentor", (st) => deleteObject(ref(st, MATERI_1)), { tulis: true, sasaran: "milik tentorApu" });
   kasus("materi", a, "delete", admin(a) || a === "tentorLain", (st) => deleteObject(ref(st, MATERI_2)), { tulis: true, sasaran: "milik tentorBpu" });
 }
-// Cadangan: kontrak bagian 4.15 menyebut "tentor slot itu atau admin" tanpa membahas program selesai. Dilewati.
-test("matriks: storage materi | tentor slot ini | create [program selesai] | tidak ditegaskan", { skip: "kontrak 4.15 tidak menyebut pembekuan program selesai untuk Storage" }, () => {});
+// A-46: status program TIDAK diperiksa di Storage (butuh pencarian ketiga); hanya dokumen `materi` di Firestore yang beku.
+// Slot A_pu di program selesai dan program berakhir-terlewat masih memuat tentorApu (data seed bersama).
+kasus("materi", "tentor", "create", true, (st) => unggah(st, `materi/${ID.selesai}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu" }), {
+  tulis: true,
+  sasaran: "program selesai",
+});
+serangan("materi: program berakhir terlewat tetap menerima unggahan tentor slot (A-46)", "tentor", true, (st) => unggah(st, `materi/${ID.lewat}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu" }));
 
 // Jenis konten
 {
@@ -217,12 +227,13 @@ test("matriks: storage materi | tentor slot ini | create [program selesai] | tid
 // bank/{uid}/{berkas}: penulis (tentor) <= 2 MiB jpeg/png/webp; baca pemilik dan admin
 
 for (const a of SEMUA) {
+  // A-46: admin tidak menulis atau menghapus bank (folder sendiri maupun folder tentor); admin hanya membaca.
   const tentorPenulis = a === "tentor" || a === "tentorLain";
-  kasus("bank", a, "create", admin(a) ? null : tentorPenulis, (st) => unggah(st, `bank/${uidIsi(a)}/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder sendiri", alasan: "kontrak hanya menyebut penulis (tentor) untuk tulis bank" });
-  kasus("bank", a, "create", admin(a) ? null : a === "tentor", (st) => unggah(st, `bank/tentorApu/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder tentorApu", alasan: "kontrak hanya menyebut penulis (tentor) untuk tulis bank" });
+  kasus("bank", a, "create", tentorPenulis, (st) => unggah(st, `bank/${uidIsi(a)}/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder sendiri" });
+  kasus("bank", a, "create", a === "tentor", (st) => unggah(st, `bank/tentorApu/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder tentorApu" });
   kasus("bank", a, "get", admin(a) || a === "tentor", (st) => getBytes(ref(st, "bank/tentorApu/g1.png")), { sasaran: "milik tentorApu" });
-  // Hapus = hak tulis folder: hanya pemilik folder. Admin tidak ditegaskan kontrak (4.15 hanya menyebut penulis).
-  kasus("bank", a, "delete", admin(a) ? null : a === "tentor", (st) => deleteObject(ref(st, "bank/tentorApu/g1.png")), { tulis: true, sasaran: "milik tentorApu", alasan: "kontrak hanya menyebut penulis (tentor) untuk tulis bank" });
+  // Hapus = hak tulis folder: hanya pemilik folder (admin ditolak).
+  kasus("bank", a, "delete", a === "tentor", (st) => deleteObject(ref(st, "bank/tentorApu/g1.png")), { tulis: true, sasaran: "milik tentorApu" });
 }
 {
   const T = "tentor";
@@ -253,7 +264,8 @@ for (const a of SEMUA) {
 // soal/{ujianId}/{berkas}: admin tulis <= 2 MiB jpeg/png/webp; get akun login; list hanya admin
 
 for (const a of SEMUA) {
-  kasus("soal", a, "get", a === "tamu" ? false : a === "sandiBelum" ? null : true, (st) => getBytes(ref(st, "soal/u1/s1.png")), { alasan: "kontrak menyebut 'akun login'; apakah sandi belum verifikasi termasuk tidak tegas" });
+  // A-46: get hanya butuh masuk(); akun sandi belum verifikasi pun boleh (tamu ditolak).
+  kasus("soal", a, "get", a !== "tamu", (st) => getBytes(ref(st, "soal/u1/s1.png")));
   kasus("soal", a, "list", admin(a), (st) => listAll(ref(st, "soal/u1")));
   kasus("soal", a, "create", admin(a), (st) => unggah(st, `soal/u1/g${baru()}.png`, { tipe: "image/png" }), { tulis: true });
   kasus("soal", a, "update", admin(a), (st) => unggah(st, "soal/u1/s1.png", { tipe: "image/png" }), { tulis: true, sasaran: "menimpa gambar soal" });
