@@ -1,10 +1,10 @@
 import { getFirestore } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 
-/** Akun email dan kata sandi harus terverifikasi. Akun Google sudah diverifikasi Google. */
+/** Email akun harus terverifikasi (Google sudah diverifikasi Google; akun sandi lewat tautan verifikasi; anonim ditolak). */
 export function wajibTerverifikasi(req: CallableRequest) {
   const token = req.auth?.token;
-  if (token?.firebase?.sign_in_provider === "password" && token.email_verified !== true) {
+  if (token?.email_verified !== true) {
     throw new HttpsError("failed-precondition", "Verifikasi email kamu terlebih dahulu.");
   }
 }

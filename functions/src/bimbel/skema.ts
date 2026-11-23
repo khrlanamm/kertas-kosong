@@ -165,6 +165,8 @@ export const KONFIGURASI_FUNGSI = {
   ambilFoto: { timeoutSeconds: 60, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
   keluarProgram: { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 10, maxInstances: 5, minInstances: 0 },
   waktuServer: { timeoutSeconds: 10, memori: "256MiB", cpu: 1, concurrency: 80, maxInstances: 10, minInstances: 0 },
+  daftarProgram: { timeoutSeconds: 60, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
+  batalDaftarProgram: { timeoutSeconds: 60, memori: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10, minInstances: 0 },
   retensi: { timeoutSeconds: 540, memori: "512MiB", cpu: null, concurrency: null, maxInstances: 1, minInstances: null },
 } as const;
 
@@ -2478,7 +2480,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Salinan data pendaftaran di profil (nama, nomor HP, alamat, kota)",
+    data: "Salinan data pendaftaran di profil (nomor HP, alamat, tanggal lahir, wali, minat, nomor SNBP)",
     pemroses: "Firestore (pengguna)",
     siapaMelihat: "pemilik, admin",
     kataKunci: ["profil", "pengguna"],

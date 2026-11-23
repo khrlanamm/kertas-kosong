@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRequire } from "node:module";
-import { bebasDuplikat, bungkusTransaksi, idDokumen, wajibMasuk } from "../../lib/akses.js";
+import { bebasDuplikat, bungkusTransaksi, idDokumen, wajibMasuk, wajibTerverifikasi } from "../../lib/akses.js";
 import { kirimAksi, pilihPengendali } from "../../lib/bimbel/kirim.js";
 import { petaAksiKelolaProgram, AKSI_PROGRAM } from "../../lib/bimbel/program/aksi.js";
 import { petaAksiKelolaPendaftar, AKSI_PENDAFTAR } from "../../lib/bimbel/pendaftar/aksi.js";
@@ -22,7 +22,7 @@ const kodeDan = (kode, pesan) => (e) => {
   return true;
 };
 
-const reqMasuk = (data, token = { firebase: { sign_in_provider: "google.com" } }) => ({
+const reqMasuk = (data, token = { firebase: { sign_in_provider: "google.com" }, email_verified: true }) => ({
   auth: { uid: "uid-contoh", token },
   data,
 });
@@ -112,6 +112,23 @@ for (const [nama, daftar, peta, kontrak] of semuaPeta) {
     for (const aksi of kontrak) assert.equal(typeof peta[aksi], "function", `${nama}.${aksi}`);
   });
 }
+
+test("wajibTerverifikasi: hanya email terverifikasi yang lolos (anonim dan tanpa email_verified ditolak)", () => {
+  const ditolak = kodeDan("failed-precondition", "Verifikasi email kamu terlebih dahulu.");
+  assert.doesNotThrow(() => wajibTerverifikasi(reqMasuk({})));
+  assert.doesNotThrow(() => wajibTerverifikasi(reqMasuk({}, { firebase: { sign_in_provider: "password" }, email_verified: true })));
+  for (const token of [
+    { firebase: { sign_in_provider: "password" }, email_verified: false },
+    { firebase: { sign_in_provider: "password" } },
+    { firebase: { sign_in_provider: "anonymous" } },
+    { firebase: { sign_in_provider: "google.com" } },
+    { firebase: { sign_in_provider: "google.com" }, email_verified: "true" },
+    {},
+  ]) {
+    assert.throws(() => wajibTerverifikasi(reqMasuk({}, token)), ditolak, JSON.stringify(token));
+  }
+  assert.throws(() => wajibTerverifikasi({ data: {} }), ditolak);
+});
 
 test("callable ber-aksi: harus masuk, terverifikasi, lalu aksi dicek", async () => {
   const fn = barrel.kelolaProgram;

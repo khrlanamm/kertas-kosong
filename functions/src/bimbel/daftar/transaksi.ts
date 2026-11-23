@@ -99,6 +99,8 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
       const konfig = konfigPeran(program, peran);
       const galatWaktu = galatJendela(jendelaDaftar(konfig, sekarangMs), peran);
       if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
+      // Program yang sudah berakhir menutup pendaftaran walau jendela peran masih terbuka (A-72).
+      if (!programAktif(program, sekarangMs)) throw new HttpsError("failed-precondition", galatJendela("tutup", peran) ?? GALAT_PROGRAM_TIDAK_AKTIF);
       if (!sPengguna.exists) throw new HttpsError("failed-precondition", GALAT_PROFIL);
 
       const lama = sPendaftar.exists ? (sPendaftar.data() ?? {}) : null;

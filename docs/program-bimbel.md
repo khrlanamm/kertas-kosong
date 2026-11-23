@@ -4,7 +4,7 @@ Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Bi
 
 Pendamping mesin: `functions/src/bimbel/skema.ts` (nama, batas, validator murni, registri), `apps/portal/lib/data/bimbel/kontrak.dart` (konstanta kembar yang DIHASILKAN dari `skema.ts` oleh `npm run kontrak:dart`), `functions/test/fixtures/bimbel/` (contoh dokumen, vektor tautan, vektor validasi), dan tes paritas `functions/test/unit/kontrak.test.mjs`.
 
-Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-71 di bagian 16). Dibekukan sebagai tag `kontrak-v1`.
+Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-75 di bagian 16). Dibekukan sebagai tag `kontrak-v1`.
 
 ## 1. Istilah
 
@@ -266,6 +266,8 @@ Bersama (`functions/src/akses.ts`): `wajibMasuk`, `wajibAdmin(uid)`, `idDokumen(
 | `ambilFoto` | 60 | 512MiB | 1 | 20 | 10 | 0 |
 | `keluarProgram` | 120 | 512MiB | 1 | 10 | 5 | 0 |
 | `waktuServer` | 10 | 256MiB | 1 | 80 | 10 | 0 |
+| `daftarProgram` | 60 | 512MiB | 1 | 20 | 10 | 0 |
+| `batalDaftarProgram` | 60 | 256MiB | 1 | 40 | 10 | 0 |
 | `retensi` (terjadwal) | 540 | 512MiB | bawaan | - | 1 | - |
 
 `cpu: 1` wajib bila concurrency > 1 (firebase-functions menolak cpu pecahan dengan concurrency lebih dari 1; A-53). Belum diverifikasi lewat deploy: bila CLI menolak, turunkan concurrency fungsi itu ke 1 dan catat. `MIN_ABSEN` adalah `defineInt('MIN_ABSEN', {default: 0})`; emulator berhenti menunggu input tanpa nilai, jadi `functions/.env.demo-kertas-kosong` (`MIN_ABSEN=0`) ikut dilacak; deploy produksi memakai bawaan 0 kecuali `functions/.env.<project>` menimpa.
@@ -350,7 +352,7 @@ Keluaran `{status}`. Galat: "Program tidak ditemukan.", "Pendaftaran {peran} bel
 ### 8.11 Perubahan fungsi lama
 
 - `hapusPendaftarProgram` (admin): bimbel hanya bila program berakhir (bagian 1) dan `berakhir` terisi (galat jelas, bukan crash); menghapus PII pendaftar saja: `pendaftar`, `catatanInternal`, foto, `keanggotaan` (bila menunjuk program ini), salinan profil hanya untuk yang tidak terdaftar di program lain; toleran `pengguna` hilang; mengatur ulang tiga penghitung. `absen`, `skor`, `abstrak`, `koreksi` tetap sampai `retensi` atau penghapusan program. Seminar: semantik lama (setelah `tutup`).
-- `hapusAkunSaya`: urut: keluarkan dari slot (satu transaksi per program), hapus `pendaftar` dengan penghitung (lewati program yang sudah hilang), seluruh registri 8.10, lalu `sesi`, `pengguna`, akun Auth; setelah `deleteUser` memanggil `revokeRefreshTokens` bila perlu dan menyapu `foto/*` sekali lagi. Timeout 300 detik, aman diulang.
+- `hapusAkunSaya`: urut mengikuti registri 8.10 (pendaftar dan keanggotaan lebih dulu supaya `aturSlot` tidak bisa memasukkan uid itu lagi; slot dikeluarkan per program dalam transaksi; program yang sudah hilang dilewati; seluruh program ditelusuri), lalu `sesi`, `pengguna`, akun Auth; setelah `deleteUser` memanggil `revokeRefreshTokens` bila perlu dan menyapu `foto/*` sekali lagi. Timeout 300 detik, aman diulang.
 - `ujian.ts` (`mulaiSubtes` ~baris 207): pendaftar harus `diterima` dan `(peran ?? 'peserta') == 'peserta'`. Tetap membaca `pendaftar`, bukan `keanggotaan`.
 - `wajibTerverifikasi` ditambahkan ke `batalDaftarProgram`, `kumpulkanSubtes`, `pembahasan`; `idValid`/`teksWajib` memakai `idDokumen`; `hitungSkor` menunggu semua janji BulkWriter.
 
@@ -399,7 +401,7 @@ Keluaran `{status}`. Galat: "Program tidak ditemukan.", "Pendaftaran {peran} bel
 | Soal bank | Firestore | penulis, admin | sampai dihapus | draf dihapus; sisanya dianonimkan |
 | Kunci keanggotaan (program, peran, status, kelas, nama) | Firestore (`keanggotaan`) | pemilik, admin | 2 tahun setelah program berakhir | ya |
 | Penghitung percobaan kode (`coba`) | Firestore (hanya server) | tidak ada | 2 tahun setelah program berakhir | ya |
-| Salinan profil dari pendaftaran (`pengguna`: nama, nomor HP, alamat, kota) | Firestore | pemilik, admin | sampai akun atau data pendaftar dihapus | ya |
+| Salinan profil dari pendaftaran (`pengguna`: nomor HP, alamat, tanggal lahir, data wali, minat, nomor SNBP; nama, sekolah, kelas, dan kota adalah isian profil milik pengguna) | Firestore | pemilik, admin | sampai akun atau data pendaftar dihapus | ya |
 | Jejak pelaku tindakan (uid pengurus di `absen.bonusOlehUid`, `absen.manualOlehUid`, `abstrak.ditinjauOlehUid`, `pendaftar.diputuskanOleh`, `program.dibuatOleh`, `program.diperbaruiOleh`) | Firestore | sesuai dokumen induknya | selama dokumen induk ada | tidak dibersihkan satu per satu; uid yatim tidak bisa ditautkan ke orang setelah akun, profil, pendaftar, dan keanggotaan dihapus (dianggap anonim; A-56) |
 
 Konstanta retensi dan kata kunci inventaris ada di `skema.ts` (`INVENTARIS_DATA`, `RETENSI`). Tes `privasi-konsisten` memastikan setiap entri `KOLEKSI_DATA_PER_UID` dan setiap jalur Storage punya satu baris inventaris, dan setiap baris punya kalimat yang cocok di `privasi.astro` serta konstanta persetujuan di Dart. Tiap baris punya `kataKunci` (memetakan entri registri) dan `istilahTeks` (frasa yang wajib tampil di `privasi.astro`; semuanya diperiksa).
@@ -513,3 +515,7 @@ Amandemen dari tinjauan independen M1 (`wue7067hy`): 34 temuan bertahan dari 36 
 | A-69 | `alasan` galat `absen` memuat `terkunci` (kunci sementara, dengan `details.sisaDetik`) di samping `terlaluBanyak` (menetap) | enum dan perilaku server tidak sinkron |
 | A-70 | `INVENTARIS_DATA` punya 16 baris (baris jejak pelaku tindakan ditambah) dan kolom `istilahTeks`; kata kunci generik tidak lagi dipakai untuk mencocokkan halaman privasi | tes privasi bisa lolos kebetulan |
 | A-71 | `salinKeTryout`: kunci stimulus berhash, alasan dilewati, validasi sama dengan editor tryout, aturan penyalinan gambar (lihat 8.8) | kontrak diam; mencegah pertukaran bacaan dan penyalinan berkas liar |
+| A-72 | `daftarProgram` menolak program bimbel yang sudah berakhir walau jendela peran masih terbuka ("Pendaftaran {peran} sudah ditutup."); `wajibTerverifikasi` mensyaratkan `email_verified === true` untuk semua penyedia (anonim ditolak); opsi runtime `daftarProgram` 512MiB, concurrency 20 dan `batalDaftarProgram` 256MiB, concurrency 40 (tabel 8.0) | lonjakan pendaftaran dengan foto; pendaftaran di program usai |
+| A-73 | Pendaftaran: seminar dengan peran selain peserta ditolak ("Seminar hanya untuk peserta."); batal pada program tidak aktif ("Program sudah tidak aktif. Pendaftaran tidak bisa dibatalkan."); kode galat: foto belum/tidak valid `invalid-argument`, jendela/ditolak/peran lain/kunci `failed-precondition`, kuota `resource-exhausted`; kuota bimbel 0 berarti penuh; kirim ulang tidak memperbarui `keanggotaan.nama` (disegarkan saat `putuskan` atau `hitungUlangSkor`); foto baru saat ubah menggantikan foto lama; klien TIDAK boleh mengirim kunci opsional bernilai null (SDK mengubah undefined menjadi null dan skema menolaknya) | kontrak diam |
+| A-74 | `putuskan`: `kelas` yang tidak dikirim mempertahankan kelas lama, `null` mengosongkan; `menunggu`/`ditolak` mengosongkan kelas; kunci diambil untuk semua target bukan-ditolak; keluar dari `ditolak` dijalankan satu per satu setelah keputusan lain (kuota deterministik); seminar ikut aturan penghitung; program selesai/dihapus ditolak; `aturSlot`: 'Slot tidak ditemukan.' (`not-found`), '{nama} belum diterima sebagai {peran}.' (`failed-precondition`); `bangunSkorUntuk` menulis skor nol untuk non-uji tanpa sumber, tidak menimpa skor `uji: true` (kelasnya mengikuti keanggotaan; dihapus bila ditolak); dua `bagiKelas` serentak boleh berselisih sampai 2 antar kelas | kontrak diam |
+| A-75 | Kaskade per-uid: urutan registri; peran kosong dibaca peserta; `keluarProgram` dan `hapus` idempoten (sukses untuk yang tidak ada); penghitung tidak dikurangi untuk pendaftar `ditolak`; `hapusAkunSaya` tanpa `wajibTerverifikasi` (akun belum verifikasi boleh menarik datanya) dan menelusuri semua program; salinan profil yang dibersihkan: noHp, alamat, tanggalLahir, eligibleSnbp, nomorSnbp, minat, wali; `hapusPendaftarProgram` memakai `wajibTerverifikasi` dan tidak menyentuh slot | kontrak diam; selisih urutan 8.11 |

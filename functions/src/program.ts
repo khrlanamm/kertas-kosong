@@ -40,7 +40,7 @@ async function wajibProfil(db: Firestore, uid: string): Promise<void> {
  * wajib saat pendaftaran pertama, kunci satu program lewat `keanggotaan`. Data yang bisa dipakai ulang disalin ke profil.
  * Jam hanya dari server.
  */
-export const daftarProgram = onCall(async (req) => {
+export const daftarProgram = onCall({ timeoutSeconds: 60, memory: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10 }, async (req) => {
   const uid = wajibMasuk(req);
   wajibTerverifikasi(req);
 
@@ -132,7 +132,7 @@ export const daftarProgram = onCall(async (req) => {
  * yang diterima otomatis hanya selama periode buka. Seminar: semantik lama. Menghapus pendaftar, mengurangi penghitung,
  * menghapus keanggotaan (bila menunjuk program ini) dan foto.
  */
-export const batalDaftarProgram = onCall(async (req) => {
+export const batalDaftarProgram = onCall({ timeoutSeconds: 60, memory: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10 }, async (req) => {
   const uid = wajibMasuk(req);
   wajibTerverifikasi(req);
 
