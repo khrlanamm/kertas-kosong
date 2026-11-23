@@ -1,0 +1,1497 @@
+// Tes alur kaskade per-uid (kontrak bagian 2, 4, 8.2, 8.5, 8.10, 8.11, 12; amandemen A-06, A-08, A-34, A-36, A-56):
+// keluarProgram, kelolaPendaftar.hapus, hapusPendaftarProgram, hapusAkunSaya, tes generik "redteam: tidak ada jejak
+// setelah hapus" (memindai seluruh Firestore dan Storage), pelaksana `hapusDataUid` yang dipanggil langsung, tes skala,
+// dan gating tryout program di ujian.ts. Butuh emulator auth, firestore, functions, dan storage:
+//   npm run build && firebase emulators:exec --project demo-kertas-kosong --only auth,firestore,functions,storage \
+//     "node --test --test-concurrency=1 test/alur-bimbel-kaskade.test.mjs"
+// Data uji palsu (@contoh.id). Tes balapan menegaskan KEADAAN AKHIR (bukan siapa yang menang) dan himpunan galat sah.
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+import { deleteApp as tutupAplikasiAdmin, initializeApp as mulaiAplikasiAdmin } from "firebase-admin/app";
+import { getAuth as authAdmin } from "firebase-admin/auth";
+import { getFirestore as firestoreAdmin } from "firebase-admin/firestore";
+import { getStorage as storageAdmin } from "firebase-admin/storage";
+import { doc, setDoc, Timestamp, writeBatch } from "firebase/firestore";
+import { buatKlien, tutupKlien } from "./bantu.mjs";
+import { fixtureSah, galatDari as galatMentah, PROYEK, siapkanAlur } from "./bantu-alur-bimbel.mjs";
+
+const S = await import("../lib/bimbel/skema.js");
+const K = await import("../lib/bimbel/kaskadeUid.js");
+
+/** Seperti `galatDari`, tetapi tanpa akhiran status HTTP ` [404]` yang ditambahkan SDK klien pada pesan galat. */
+async function galatDari(janji) {
+  const g = await galatMentah(janji);
+  return g === null ? null : { ...g, message: g.message.replace(/ \[\d{3}\]$/, "") };
+}
+
+const HARI = 86_400_000;
+const BUCKET = `${PROYEK}.appspot.com`;
+const PERTEMUAN = ["A_pu_1", "A_pu_2"];
+
+let alur, admin, appAdmin, dbA, authA, bucket;
+const aplikasiTamu = [];
+let urutId = 0;
+const idBaru = (awalan) => `${awalan}-${++urutId}`;
+
+// ---------------------------------------------------------------------------------------------
+// Pembantu: akses data
+// ---------------------------------------------------------------------------------------------
+
+const T = (ms) => Timestamp.fromMillis(ms);
+const tulis = (jalur, data) => alur.seed((db) => setDoc(doc(db, jalur), data));
+const gabung = (jalur, data) => alur.seed((db) => setDoc(doc(db, jalur), data, { merge: true }));
+const baca = (jalur) => alur.baca(jalur);
+const ada = async (jalur) => (await baca(jalur)) !== undefined;
+const koleksi = (jalur) => alur.bacaKoleksi(jalur);
+
+const F = (berkas, nama) => fixtureSah(berkas, nama).data;
+const DASAR = {
+  program: F("program", "bimbel lengkap 7 mapel 2 kelas 3 fase"),
+  pendaftarPeserta: F("pendaftar", "peserta dewasa tanpa wali, diterima berkelas"),
+  pendaftarTentor: F("pendaftar", "tentor menunggu"),
+  pendaftarFasilitator: F("pendaftar", "fasilitator diterima"),
+  pendaftarSeminar: F("pendaftar", "seminar tanpa foto dan tanpa peran"),
+  keanggotaanPeserta: F("keanggotaan", "peserta diterima berkelas"),
+  keanggotaanTentor: F("keanggotaan", "tentor diterima dengan mapel dari slot"),
+  skor: F("skor", "skor biasa"),
+  absen: F("absen", "dengan bonus dan jejak bonus"),
+  abstrak: F("abstrak", "diterima dengan poin"),
+  koreksi: F("koreksi", "koreksi positif"),
+  coba: F("coba", "dua gagal beruntun"),
+  catatan: F("catatan-internal", "catatan biasa"),
+  materi: F("materi", "tautan https"),
+  meet: F("meet", "Google Meet"),
+  pertemuan: F("pertemuan", "terjadwal dua jam"),
+  soal: F("bank-soal", "disetujui dengan stimulus dan jejak pemakaian"),
+};
+
+/** Salinan data pendaftaran di `pengguna/{uid}` (kolom yang dibersihkan, sama dengan hapusPendaftarProgram lama). */
+const SALINAN_PROFIL = {
+  noHp: "081234567890",
+  alamat: "Jalan Contoh Nomor 1, Kota Contoh",
+  tanggalLahir: "2005-01-20",
+  eligibleSnbp: "tidak",
+  nomorSnbp: "",
+  minat: [{ kampus: "Universitas Contoh", jurusan: "Teknik Contoh" }],
+  wali: { nama: "Ibu Contoh", noHp: "081211112222", hubungan: "Ibu" },
+};
+const KOLOM_SALINAN = Object.keys(SALINAN_PROFIL);
+
+// ---------------------------------------------------------------------------------------------
+// Pembantu: data seed
+// ---------------------------------------------------------------------------------------------
+
+/** Program bimbel contoh (fixture). Bawaan: belum berakhir (fase Maret 2027) dan berpenghitung 10. */
+const dataProgram = (patch = {}) => ({
+  ...DASAR.program,
+  uji: false,
+  jumlahPendaftar: 10,
+  jumlahTentor: 10,
+  jumlahFasilitator: 10,
+  ...patch,
+});
+const berakhirLalu = () => T(Date.now() - HARI);
+const berakhirNanti = () => T(Date.now() + 30 * HARI);
+
+async function semaiProgram(pid, patch = {}) {
+  await tulis(`program/${pid}`, dataProgram(patch));
+  for (const id of PERTEMUAN) await tulis(`program/${pid}/pertemuan/${id}`, { ...DASAR.pertemuan, judul: id });
+}
+
+function dokPendaftar(pid, uid, { peran = "peserta", status = "diterima", kelas = "A", tanpaPeran = false } = {}) {
+  const dasar = peran === "tentor" ? DASAR.pendaftarTentor : peran === "fasilitator" ? DASAR.pendaftarFasilitator : DASAR.pendaftarPeserta;
+  const hasil = {
+    ...dasar,
+    uid,
+    email: `${uid}@contoh.id`,
+    programId: pid,
+    peran,
+    status,
+    kelas: peran === "peserta" ? kelas : null,
+    fotoPath: `foto/${pid}/${uid}/formal`,
+  };
+  if (tanpaPeran) delete hasil.peran;
+  return hasil;
+}
+
+const dokKeanggotaan = (pid, uid, { peran = "peserta", status = "diterima", kelas = "A" } = {}) => ({
+  ...(peran === "peserta" ? DASAR.keanggotaanPeserta : DASAR.keanggotaanTentor),
+  uid,
+  programId: pid,
+  peran,
+  status,
+  kelas: peran === "peserta" ? kelas : null,
+});
+
+const unggahFoto = (pid, uid) =>
+  bucket.file(`foto/${pid}/${uid}/formal`).save(Buffer.from("foto-contoh"), { contentType: "image/jpeg", resumable: false });
+const adaFoto = async (pid, uid) => (await bucket.file(`foto/${pid}/${uid}/formal`).exists())[0];
+
+/** Peserta lengkap di satu program: pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, coba, foto, salinan profil. */
+async function semaiPeserta(pid, uid, opsi = {}) {
+  await tulis(`program/${pid}/pendaftar/${uid}`, dokPendaftar(pid, uid, opsi));
+  await tulis(`program/${pid}/catatanInternal/${uid}`, { ...DASAR.catatan, uid });
+  await tulis(`keanggotaan/${uid}`, dokKeanggotaan(pid, uid, opsi));
+  await tulis(`program/${pid}/skor/${uid}`, { ...DASAR.skor, uid });
+  for (const id of PERTEMUAN) {
+    await tulis(`program/${pid}/absen/${id}_${uid}`, { ...DASAR.absen, uid, programId: pid, pertemuanId: id, bonusOlehUid: "uid-pengurus-1" });
+    await tulis(`program/${pid}/pertemuan/${id}/coba/${uid}`, { ...DASAR.coba, uid });
+  }
+  await tulis(`program/${pid}/abstrak/A_pu_1_${uid}`, { ...DASAR.abstrak, uid, ditinjauOlehUid: "uid-pengurus-1" });
+  await tulis(`program/${pid}/koreksi/k-${uid}`, { ...DASAR.koreksi, uid, olehUid: "uid-pengurus-1" });
+  await unggahFoto(pid, uid);
+  await gabung(`pengguna/${uid}`, SALINAN_PROFIL);
+}
+
+/** Staf di satu program: pendaftar, keanggotaan, foto, salinan profil. */
+async function semaiStaf(pid, uid, peran, opsi = {}) {
+  await tulis(`program/${pid}/pendaftar/${uid}`, dokPendaftar(pid, uid, { peran, ...opsi }));
+  await tulis(`keanggotaan/${uid}`, dokKeanggotaan(pid, uid, { peran, ...opsi }));
+  await unggahFoto(pid, uid);
+  await gabung(`pengguna/${uid}`, SALINAN_PROFIL);
+}
+
+const larikSlot = (uids) => uids.map((uid) => ({ uid, nama: `Nama ${uid.slice(0, 4)}` }));
+const semaiSlot = (pid, id, { tentor = [], fasilitator = [] }) =>
+  tulis(`program/${pid}/slot/${id}`, {
+    kelas: id.split("_")[0],
+    mapel: id.split("_")[1],
+    tentor: larikSlot(tentor),
+    tentorUid: [...tentor],
+    fasilitator: larikSlot(fasilitator),
+    fasilitatorUid: [...fasilitator],
+    diperbarui: T(Date.now()),
+  });
+
+const soalBank = (id, { status, penulisUid, programId }) =>
+  tulis(`bank_soal/${id}`, { ...DASAR.soal, status, penulisUid, penulisNama: "Budi Contoh", programId, catatanAdmin: "Catatan rahasia admin" });
+
+// ---------------------------------------------------------------------------------------------
+// Pembantu: keadaan
+// ---------------------------------------------------------------------------------------------
+
+const JEJAK_ADA = { pendaftar: true, catatanInternal: true, keanggotaan: true, skor: true, absen: 2, abstrak: true, koreksi: true, coba: 2, foto: true };
+const JEJAK_TIADA = { pendaftar: false, catatanInternal: false, keanggotaan: false, skor: false, absen: 0, abstrak: false, koreksi: false, coba: 0, foto: false };
+
+/** Jejak peserta (dari `semaiPeserta`) di satu program. `keanggotaan` benar hanya bila menunjuk program itu. */
+async function jejakPeserta(pid, uid) {
+  const absen = (await koleksi(`program/${pid}/absen`)).filter((d) => d.uid === uid).length;
+  let coba = 0;
+  for (const id of PERTEMUAN) if (await ada(`program/${pid}/pertemuan/${id}/coba/${uid}`)) coba += 1;
+  return {
+    pendaftar: await ada(`program/${pid}/pendaftar/${uid}`),
+    catatanInternal: await ada(`program/${pid}/catatanInternal/${uid}`),
+    keanggotaan: (await baca(`keanggotaan/${uid}`))?.programId === pid,
+    skor: await ada(`program/${pid}/skor/${uid}`),
+    absen,
+    abstrak: await ada(`program/${pid}/abstrak/A_pu_1_${uid}`),
+    koreksi: await ada(`program/${pid}/koreksi/k-${uid}`),
+    coba,
+    foto: await adaFoto(pid, uid),
+  };
+}
+
+const salinanAda = async (uid) => {
+  const p = await baca(`pengguna/${uid}`);
+  return p !== undefined && KOLOM_SALINAN.every((k) => k in p);
+};
+const salinanTiada = async (uid) => {
+  const p = await baca(`pengguna/${uid}`);
+  return p !== undefined && KOLOM_SALINAN.every((k) => !(k in p));
+};
+
+const penghitung = async (pid) => {
+  const p = await baca(`program/${pid}`);
+  return { peserta: p.jumlahPendaftar, tentor: p.jumlahTentor, fasilitator: p.jumlahFasilitator };
+};
+
+const periksaKeluaran = (callable, hasil, aksi) => assert.deepEqual(S.periksaKeluaran(callable, hasil, aksi), [], `keluaran ${callable}${aksi ? `.${aksi}` : ""}`);
+
+/** Akun Auth sudah tidak ada (Admin SDK Auth di emulator). */
+async function akunHilang(uid) {
+  try {
+    await authA.getUser(uid);
+    return false;
+  } catch (e) {
+    assert.equal(e.code, "auth/user-not-found");
+    return true;
+  }
+}
+
+const KODE_SAH_BALAPAN = new Set(["aborted"]);
+/** Hasil panggilan serentak: setiap penolakan harus galat sah (`aborted`); kembalikan jumlah yang berhasil. */
+async function jalankanBalapan(janji) {
+  const hasil = await Promise.allSettled(janji);
+  let berhasil = 0;
+  for (const h of hasil) {
+    if (h.status === "fulfilled") berhasil += 1;
+    else {
+      const kode = String(h.reason?.code ?? "").replace(/^functions\//, "");
+      assert.ok(KODE_SAH_BALAPAN.has(kode), `galat balapan tidak sah: ${kode} ${h.reason?.message}`);
+    }
+  }
+  return berhasil;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pembantu: pemindaian seluruh emulator (redteam)
+// ---------------------------------------------------------------------------------------------
+
+/** Semua pasangan [jalurKolom, nilaiTeks] dalam nilai dokumen (rekursif; larik memakai `[i]`; kunci peta ikut diperiksa). */
+function* aplatkan(nilai, jalur = "") {
+  if (nilai === null || nilai === undefined) return;
+  if (typeof nilai === "string") {
+    yield [jalur, nilai];
+    return;
+  }
+  if (Array.isArray(nilai)) {
+    for (const [i, x] of nilai.entries()) yield* aplatkan(x, `${jalur}[${i}]`);
+    return;
+  }
+  if (typeof nilai === "object") {
+    if (typeof nilai.path === "string" && nilai.firestore !== undefined) {
+      yield [jalur, nilai.path];
+      return;
+    }
+    for (const [k, v] of Object.entries(nilai)) {
+      const sub = jalur === "" ? k : `${jalur}.${k}`;
+      yield [sub, k];
+      yield* aplatkan(v, sub);
+    }
+  }
+}
+
+/** Pindai SELURUH Firestore (semua koleksi dan subkoleksi, termasuk dokumen hilang yang masih punya subkoleksi). */
+async function pindaiFirestore(cari) {
+  const hasil = [];
+  const telusuri = async (kol) => {
+    for (const ref of await kol.listDocuments()) {
+      if (ref.path.includes(cari)) hasil.push({ jalur: ref.path, kolom: "(id)" });
+      const snap = await ref.get();
+      if (snap.exists) {
+        for (const [kolom, teks] of aplatkan(snap.data())) if (teks.includes(cari)) hasil.push({ jalur: ref.path, kolom });
+      }
+      for (const sub of await ref.listCollections()) await telusuri(sub);
+    }
+  };
+  for (const kol of await dbA.listCollections()) await telusuri(kol);
+  return hasil;
+}
+
+/** Pindai SEMUA objek Storage (nama dan metadata). */
+async function pindaiStorage(cari) {
+  const hasil = [];
+  const [berkas] = await bucket.getFiles();
+  for (const b of berkas) {
+    if (b.name.includes(cari)) hasil.push({ jalur: b.name, kolom: "(nama berkas)" });
+    else if (JSON.stringify(b.metadata ?? {}).includes(cari)) hasil.push({ jalur: b.name, kolom: "(metadata)" });
+  }
+  return hasil;
+}
+
+/**
+ * Jejak pelaku di dokumen MILIK ORANG LAIN yang diizinkan tersisa (inventaris bagian 12, baris jejak pelaku; A-56).
+ * Daftar putih eksplisit: pola jalur dokumen dan nama kolom.
+ */
+const DAFTAR_PUTIH = [
+  { nama: "absen.bonusOlehUid", pola: /^program\/[^/]+\/absen\/[^/]+$/, kolom: "bonusOlehUid" },
+  { nama: "absen.manualOlehUid", pola: /^program\/[^/]+\/absen\/[^/]+$/, kolom: "manualOlehUid" },
+  { nama: "abstrak.ditinjauOlehUid", pola: /^program\/[^/]+\/abstrak\/[^/]+$/, kolom: "ditinjauOlehUid" },
+  { nama: "pendaftar.diputuskanOleh", pola: /^program\/[^/]+\/pendaftar\/[^/]+$/, kolom: "diputuskanOleh" },
+  { nama: "program.dibuatOleh", pola: /^program\/[^/]+$/, kolom: "dibuatOleh" },
+  { nama: "program.diperbaruiOleh", pola: /^program\/[^/]+$/, kolom: "diperbaruiOleh" },
+];
+const diizinkan = (h, tambahan = []) => [...DAFTAR_PUTIH, ...tambahan].some((w) => w.pola.test(h.jalur) && w.kolom === h.kolom);
+
+// ---------------------------------------------------------------------------------------------
+// Persiapan
+// ---------------------------------------------------------------------------------------------
+
+before(async () => {
+  alur = await siapkanAlur();
+  admin = await alur.akun("kas-admin", { admin: true });
+  if (!process.env.STORAGE_EMULATOR_HOST && process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
+    process.env.STORAGE_EMULATOR_HOST = `http://${process.env.FIREBASE_STORAGE_EMULATOR_HOST}`;
+  }
+  appAdmin = mulaiAplikasiAdmin({ projectId: PROYEK, storageBucket: BUCKET }, "uji-kaskade");
+  dbA = firestoreAdmin(appAdmin);
+  authA = authAdmin(appAdmin);
+  bucket = storageAdmin(appAdmin).bucket();
+});
+
+after(async () => {
+  await tutupKlien(aplikasiTamu);
+  await alur?.bersihkan();
+  if (appAdmin) await tutupAplikasiAdmin(appAdmin);
+});
+
+const tamu = () => buatKlien(PROYEK, `kas-tamu-${++urutId}`, aplikasiTamu);
+
+// ---------------------------------------------------------------------------------------------
+// keluarProgram
+// ---------------------------------------------------------------------------------------------
+
+describe("keluarProgram", () => {
+  test("peserta diterima keluar: semua jejaknya di program itu hilang, penghitung berkurang, orang lain utuh", async () => {
+    const pid = idBaru("kl-peserta");
+    const u = await alur.akun("kl-peserta");
+    await semaiProgram(pid, { jumlahPendaftar: 3 });
+    await semaiPeserta(pid, u.uid);
+    await semaiPeserta(pid, "uid-kontrol-1");
+    assert.deepEqual(await jejakPeserta(pid, u.uid), JEJAK_ADA, "prasyarat: seed lengkap");
+    assert.ok(await salinanAda(u.uid), "prasyarat: salinan profil ada");
+
+    const hasil = await u.panggil("keluarProgram", { programId: pid });
+    assert.deepEqual(hasil, { keluar: true });
+    periksaKeluaran("keluarProgram", hasil);
+
+    assert.deepEqual(await jejakPeserta(pid, u.uid), JEJAK_TIADA);
+    assert.deepEqual(await penghitung(pid), { peserta: 2, tentor: 10, fasilitator: 10 });
+    assert.ok(await salinanTiada(u.uid), "salinan profil dibersihkan: tidak terdaftar di program lain");
+    const profil = await baca(`pengguna/${u.uid}`);
+    assert.equal(profil.nama, "Adik Pejuang", "isian profil milik pengguna tetap");
+    assert.equal(profil.kota, "Gresik");
+    assert.equal(profil.peran, "siswa", "akun tidak dihapus");
+    assert.deepEqual(await jejakPeserta(pid, "uid-kontrol-1"), JEJAK_ADA, "orang lain tidak tersentuh");
+    assert.equal((await baca("keanggotaan/uid-kontrol-1")).programId, pid);
+  });
+
+  test("keluar berulang: idempoten, penghitung tidak berkurang dua kali", async () => {
+    const pid = idBaru("kl-ulang");
+    const u = await alur.akun("kl-ulang");
+    await semaiProgram(pid, { jumlahPendaftar: 4 });
+    await semaiPeserta(pid, u.uid);
+    for (let i = 0; i < 3; i++) assert.deepEqual(await u.panggil("keluarProgram", { programId: pid }), { keluar: true });
+    assert.deepEqual(await jejakPeserta(pid, u.uid), JEJAK_TIADA);
+    assert.equal((await penghitung(pid)).peserta, 3);
+  });
+
+  test("keluar dari satu program tidak menyentuh program lain; keanggotaan program lain dan salinan profil dipertahankan", async () => {
+    const [p1, p2] = [idBaru("kl-dua-a"), idBaru("kl-dua-b")];
+    const u = await alur.akun("kl-dua");
+    await semaiProgram(p1, { jumlahPendaftar: 2 });
+    await semaiProgram(p2, { jumlahPendaftar: 2 });
+    await semaiPeserta(p1, u.uid);
+    await semaiPeserta(p2, u.uid); // keanggotaan menunjuk p2 (ditulis terakhir)
+    assert.equal((await baca(`keanggotaan/${u.uid}`)).programId, p2);
+
+    await u.panggil("keluarProgram", { programId: p1 });
+    const sisaP1 = await jejakPeserta(p1, u.uid);
+    assert.deepEqual({ ...sisaP1, keanggotaan: false }, JEJAK_TIADA);
+    assert.deepEqual(await jejakPeserta(p2, u.uid), JEJAK_ADA, "p2 utuh, termasuk keanggotaan yang menunjuk p2 (invarian 3)");
+    assert.ok(await salinanAda(u.uid), "masih terdaftar di p2: salinan profil dipertahankan");
+    assert.deepEqual(await penghitung(p1), { peserta: 1, tentor: 10, fasilitator: 10 });
+    assert.deepEqual(await penghitung(p2), { peserta: 2, tentor: 10, fasilitator: 10 });
+
+    await u.panggil("keluarProgram", { programId: p2 });
+    assert.deepEqual(await jejakPeserta(p2, u.uid), JEJAK_TIADA);
+    assert.ok(await salinanTiada(u.uid), "tidak terdaftar di mana pun: salinan profil dibersihkan");
+  });
+
+  test("keanggotaan yang menunjuk program lain tidak dihapus walau pendaftaran di program ini ada", async () => {
+    const [lama, baru] = [idBaru("kl-lama"), idBaru("kl-baru")];
+    const u = await alur.akun("kl-anggota");
+    await semaiProgram(lama);
+    await semaiProgram(baru);
+    await tulis(`program/${lama}/pendaftar/${u.uid}`, dokPendaftar(lama, u.uid, { status: "diterima" }));
+    await tulis(`keanggotaan/${u.uid}`, dokKeanggotaan(baru, u.uid));
+    await u.panggil("keluarProgram", { programId: lama });
+    assert.equal(await ada(`program/${lama}/pendaftar/${u.uid}`), false);
+    assert.equal((await baca(`keanggotaan/${u.uid}`)).programId, baru, "keanggotaan program lain tetap");
+  });
+
+  test("tentor di slot: keluar dari slot, butir bank soal program itu (draf dihapus, diajukan/disetujui dianonimkan), penulis materi dikosongkan", async () => {
+    const pid = idBaru("kl-tentor");
+    const [lainProgram, t, tLain, fas] = [idBaru("kl-tentor-lain"), await alur.akun("kl-tentor"), "uid-tentor-lain", "uid-fasil-lain"];
+    await semaiProgram(pid, { jumlahTentor: 3 });
+    await semaiProgram(lainProgram);
+    await semaiStaf(pid, t.uid, "tentor");
+    await semaiSlot(pid, "A_pu", { tentor: [t.uid, tLain], fasilitator: [fas] });
+    await semaiSlot(pid, "A_pk", { tentor: [t.uid] });
+    await semaiSlot(pid, "B_pu", { tentor: [tLain] });
+    await tulis(`program/${pid}/materi/A_pu_1_1`, { ...DASAR.materi, penulisUid: t.uid });
+    await tulis(`program/${pid}/pertemuan/A_pu_1`, { ...DASAR.pertemuan, diperbaruiOleh: t.uid });
+    await tulis(`program/${pid}/meet/A_pu_1`, { ...DASAR.meet, diperbaruiOleh: t.uid });
+    await soalBank("kl-soal-draf", { status: "draf", penulisUid: t.uid, programId: pid });
+    await soalBank("kl-soal-revisi", { status: "perlu_revisi", penulisUid: t.uid, programId: pid });
+    await soalBank("kl-soal-ajuan", { status: "diajukan", penulisUid: t.uid, programId: pid });
+    await soalBank("kl-soal-setuju", { status: "disetujui", penulisUid: t.uid, programId: pid });
+    await soalBank("kl-soal-program-lain", { status: "disetujui", penulisUid: t.uid, programId: lainProgram });
+    await soalBank("kl-soal-tanpa-program", { status: "draf", penulisUid: t.uid, programId: null });
+    await soalBank("kl-soal-orang-lain", { status: "draf", penulisUid: tLain, programId: pid });
+
+    assert.deepEqual(await t.panggil("keluarProgram", { programId: pid }), { keluar: true });
+
+    const a = await baca(`program/${pid}/slot/A_pu`);
+    assert.deepEqual(a.tentorUid, [tLain]);
+    assert.deepEqual(a.tentor.map((x) => x.uid), [tLain], "larik peta ikut dikeluarkan");
+    assert.deepEqual(a.fasilitatorUid, [fas], "fasilitator lain tetap");
+    assert.equal(a.fasilitator.length, 1);
+    const b = await baca(`program/${pid}/slot/A_pk`);
+    assert.deepEqual([b.tentorUid, b.tentor], [[], []]);
+    assert.deepEqual((await baca(`program/${pid}/slot/B_pu`)).tentorUid, [tLain], "slot yang tidak memuat uid tidak berubah");
+
+    assert.equal(await ada("bank_soal/kl-soal-draf"), false, "draf dihapus");
+    assert.equal(await ada("bank_soal/kl-soal-revisi"), false, "perlu_revisi dihapus");
+    for (const id of ["kl-soal-ajuan", "kl-soal-setuju"]) {
+      const s = await baca(`bank_soal/${id}`);
+      assert.equal(s.penulisUid, null, id);
+      assert.equal(s.penulisNama, "", id);
+      assert.equal(s.catatanAdmin, "", id);
+      assert.equal(s.teks, DASAR.soal.teks, `${id}: isi soal tetap`);
+      assert.equal(s.programId, pid);
+    }
+    assert.deepEqual((await baca("bank_soal/kl-soal-setuju")).dipakaiDi, DASAR.soal.dipakaiDi, "jejak pemakaian tryout tetap");
+    assert.equal((await baca("bank_soal/kl-soal-program-lain")).penulisUid, t.uid, "butir program lain tidak tersentuh");
+    assert.equal((await baca("bank_soal/kl-soal-tanpa-program")).penulisUid, t.uid, "butir tanpa program tidak tersentuh");
+    assert.equal((await baca("bank_soal/kl-soal-orang-lain")).penulisUid, tLain);
+
+    const materi = await baca(`program/${pid}/materi/A_pu_1_1`);
+    assert.equal(materi.penulisUid, null, "penulis dikosongkan");
+    assert.equal(materi.judul, DASAR.materi.judul, "isi materi tetap");
+    assert.equal((await baca(`program/${pid}/pertemuan/A_pu_1`)).diperbaruiOleh, null);
+    assert.equal((await baca(`program/${pid}/meet/A_pu_1`)).diperbaruiOleh, null);
+    assert.equal((await baca(`program/${pid}/meet/A_pu_1`)).tautan, DASAR.meet.tautan);
+
+    assert.deepEqual(await penghitung(pid), { peserta: 10, tentor: 2, fasilitator: 10 }, "hanya penghitung tentor yang berkurang");
+    assert.equal(await ada(`program/${pid}/pendaftar/${t.uid}`), false);
+    assert.equal(await ada(`keanggotaan/${t.uid}`), false);
+    assert.equal(await adaFoto(pid, t.uid), false);
+
+    // Ulang: tidak ada perubahan lagi.
+    await t.panggil("keluarProgram", { programId: pid });
+    assert.equal((await penghitung(pid)).tentor, 2);
+    assert.deepEqual((await baca(`program/${pid}/slot/A_pu`)).tentorUid, [tLain]);
+  });
+
+  test("fasilitator di slot: keluar dari slot; jejak pelaku di absen orang lain tetap (inventaris bagian 12)", async () => {
+    const pid = idBaru("kl-fasil");
+    const f = await alur.akun("kl-fasil");
+    await semaiProgram(pid, { jumlahFasilitator: 2 });
+    await semaiStaf(pid, f.uid, "fasilitator");
+    await semaiSlot(pid, "A_pu", { tentor: ["uid-tentor-lain"], fasilitator: [f.uid, "uid-fasil-lain"] });
+    await tulis(`program/${pid}/meet/A_pu_1`, { ...DASAR.meet, diperbaruiOleh: f.uid });
+    await tulis(`program/${pid}/absen/A_pu_1_uid-kontrol-2`, { ...DASAR.absen, uid: "uid-kontrol-2", bonusOlehUid: f.uid, manualOlehUid: f.uid });
+    await tulis(`program/${pid}/abstrak/A_pu_1_uid-kontrol-2`, { ...DASAR.abstrak, uid: "uid-kontrol-2", ditinjauOlehUid: f.uid });
+
+    await f.panggil("keluarProgram", { programId: pid });
+
+    assert.deepEqual((await baca(`program/${pid}/slot/A_pu`)).fasilitatorUid, ["uid-fasil-lain"]);
+    assert.deepEqual((await baca(`program/${pid}/slot/A_pu`)).tentorUid, ["uid-tentor-lain"]);
+    assert.equal((await baca(`program/${pid}/meet/A_pu_1`)).diperbaruiOleh, null);
+    assert.deepEqual(await penghitung(pid), { peserta: 10, tentor: 10, fasilitator: 1 });
+    const absen = await baca(`program/${pid}/absen/A_pu_1_uid-kontrol-2`);
+    assert.equal(absen.bonusOlehUid, f.uid, "jejak pelaku di dokumen milik orang lain tetap (anonim setelah akun dihapus)");
+    assert.equal(absen.manualOlehUid, f.uid);
+    assert.equal((await baca(`program/${pid}/abstrak/A_pu_1_uid-kontrol-2`)).ditinjauOlehUid, f.uid);
+  });
+
+  test("penghitung: status ditolak tidak mengurangi, pendaftar lama tanpa peran dibaca peserta, tidak pernah di bawah 0", async () => {
+    const pid = idBaru("kl-hitung");
+    const [ditolak, lama, kosong] = [await alur.akun("kl-ditolak"), await alur.akun("kl-lama-peran"), await alur.akun("kl-nol")];
+    await semaiProgram(pid, { jumlahPendaftar: 5, jumlahTentor: 3, jumlahFasilitator: 0 });
+    await tulis(`program/${pid}/pendaftar/${ditolak.uid}`, dokPendaftar(pid, ditolak.uid, { status: "ditolak" }));
+    await tulis(`program/${pid}/pendaftar/${lama.uid}`, dokPendaftar(pid, lama.uid, { status: "menunggu", tanpaPeran: true }));
+    await tulis(`program/${pid}/pendaftar/${kosong.uid}`, dokPendaftar(pid, kosong.uid, { peran: "fasilitator", status: "diterima" }));
+
+    await ditolak.panggil("keluarProgram", { programId: pid });
+    assert.equal((await penghitung(pid)).peserta, 5, "ditolak tidak ikut dihitung, jadi tidak dikurangi");
+    assert.equal(await ada(`program/${pid}/pendaftar/${ditolak.uid}`), false);
+
+    await lama.panggil("keluarProgram", { programId: pid });
+    assert.equal((await penghitung(pid)).peserta, 4, "tanpa peran dibaca peserta");
+
+    await kosong.panggil("keluarProgram", { programId: pid });
+    assert.equal((await penghitung(pid)).fasilitator, 0, "penghitung 0 tidak menjadi negatif");
+    assert.equal((await penghitung(pid)).tentor, 3);
+  });
+
+  test("tidak terdaftar, atau program tidak ada: berhasil tanpa mengubah atau membuat apa pun", async () => {
+    const pid = idBaru("kl-kosong");
+    const u = await alur.akun("kl-kosong");
+    await semaiProgram(pid, { jumlahPendaftar: 7 });
+    assert.deepEqual(await u.panggil("keluarProgram", { programId: pid }), { keluar: true });
+    assert.equal((await penghitung(pid)).peserta, 7);
+
+    const hilang = idBaru("kl-tidak-ada");
+    assert.deepEqual(await u.panggil("keluarProgram", { programId: hilang }), { keluar: true });
+    assert.equal(await ada(`program/${hilang}`), false, "tidak membuat dokumen program");
+    assert.equal((await koleksi(`program/${hilang}/pendaftar`)).length, 0);
+  });
+
+  test("pendaftar yatim (dokumen program sudah hilang) tetap bisa keluar", async () => {
+    const pid = idBaru("kl-yatim");
+    const u = await alur.akun("kl-yatim");
+    await tulis(`program/${pid}/pendaftar/${u.uid}`, dokPendaftar(pid, u.uid));
+    await unggahFoto(pid, u.uid);
+    assert.deepEqual(await u.panggil("keluarProgram", { programId: pid }), { keluar: true });
+    assert.equal(await ada(`program/${pid}/pendaftar/${u.uid}`), false);
+    assert.equal(await adaFoto(pid, u.uid), false);
+    assert.equal(await ada(`program/${pid}`), false, "program tidak dibuat ulang oleh pengurangan penghitung");
+  });
+
+  test("masukan tidak sah ditolak invalid-argument", async () => {
+    const u = await alur.akun("kl-masukan");
+    for (const masukan of [{}, { programId: "" }, { programId: ".." }, { programId: "." }, { programId: "a/b" }, { programId: "__x__" }, { programId: 5 }, { programId: null }, { programId: "p1", lain: 1 }, { programId: "x".repeat(129) }]) {
+      const g = await galatDari(u.panggil("keluarProgram", masukan));
+      assert.equal(g?.code, "invalid-argument", JSON.stringify(masukan));
+    }
+  });
+
+  test("tamu ditolak unauthenticated, akun belum verifikasi ditolak failed-precondition", async () => {
+    const pid = idBaru("kl-gerbang");
+    await semaiProgram(pid, { jumlahPendaftar: 3 });
+    const belum = await alur.akun("kl-belum", { terverifikasi: false });
+    await tulis(`program/${pid}/pendaftar/${belum.uid}`, dokPendaftar(pid, belum.uid));
+    assert.equal((await galatDari(tamu().panggil("keluarProgram", { programId: pid })))?.code, "unauthenticated");
+    const g = await galatDari(belum.panggil("keluarProgram", { programId: pid }));
+    assert.equal(g?.code, "failed-precondition");
+    assert.match(g.message, /Verifikasi email/);
+    assert.equal(await ada(`program/${pid}/pendaftar/${belum.uid}`), true, "tidak ada yang dihapus");
+    assert.equal((await penghitung(pid)).peserta, 3);
+  });
+
+  test("balapan: keluar serentak berkali-kali memberi keadaan akhir yang sama dan penghitung berkurang tepat sekali", async () => {
+    const pid = idBaru("kl-balap");
+    const u = await alur.akun("kl-balap");
+    await semaiProgram(pid, { jumlahPendaftar: 5 });
+    await semaiPeserta(pid, u.uid);
+    await semaiPeserta(pid, "uid-kontrol-3");
+    const berhasil = await jalankanBalapan(Array.from({ length: 6 }, () => u.panggil("keluarProgram", { programId: pid })));
+    assert.ok(berhasil >= 1, "paling tidak satu panggilan berhasil");
+    await u.panggil("keluarProgram", { programId: pid }); // menuntaskan bila ada yang aborted
+    assert.deepEqual(await jejakPeserta(pid, u.uid), JEJAK_TIADA);
+    assert.equal((await penghitung(pid)).peserta, 4, "tepat satu pengurangan");
+    assert.deepEqual(await jejakPeserta(pid, "uid-kontrol-3"), JEJAK_ADA);
+  });
+
+  test("balapan: peserta keluar dan admin menghapus orang yang sama serentak", async () => {
+    const pid = idBaru("kl-balap-admin");
+    const u = await alur.akun("kl-balap-admin");
+    await semaiProgram(pid, { jumlahPendaftar: 5 });
+    await semaiPeserta(pid, u.uid);
+    await jalankanBalapan([
+      u.panggil("keluarProgram", { programId: pid }),
+      admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: pid, uid: u.uid }),
+      u.panggil("keluarProgram", { programId: pid }),
+      admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: pid, uid: u.uid }),
+    ]);
+    await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: pid, uid: u.uid });
+    assert.deepEqual(await jejakPeserta(pid, u.uid), JEJAK_TIADA);
+    assert.equal((await penghitung(pid)).peserta, 4, "tepat satu pengurangan");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// kelolaPendaftar.hapus (admin)
+// ---------------------------------------------------------------------------------------------
+
+describe("kelolaPendaftar.hapus", () => {
+  test("admin melepas peserta diterima: kaskade lengkap, keluaran sesuai kontrak, idempoten", async () => {
+    const pid = idBaru("hp-peserta");
+    const u = await alur.akun("hp-peserta");
+    await semaiProgram(pid, { jumlahPendaftar: 3 });
+    await semaiPeserta(pid, u.uid);
+    await semaiPeserta(pid, "uid-kontrol-4");
+
+    const hasil = await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: pid, uid: u.uid });
+    assert.deepEqual(hasil, { dihapus: true });
+    periksaKeluaran("kelolaPendaftar", hasil, "hapus");
+    assert.deepEqual(await jejakPeserta(pid, u.uid), JEJAK_TIADA);
+    assert.deepEqual(await penghitung(pid), { peserta: 2, tentor: 10, fasilitator: 10 });
+    assert.ok(await salinanTiada(u.uid));
+    assert.deepEqual(await jejakPeserta(pid, "uid-kontrol-4"), JEJAK_ADA, "orang lain utuh");
+
+    assert.deepEqual(await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: pid, uid: u.uid }), { dihapus: true });
+    assert.deepEqual(await penghitung(pid), { peserta: 2, tentor: 10, fasilitator: 10 }, "ulang tidak mengurangi lagi");
+  });
+
+  test("admin melepas staf: keluar dari slot, penghitung perannya berkurang", async () => {
+    const pid = idBaru("hp-staf");
+    const [f, t] = [await alur.akun("hp-fasil"), await alur.akun("hp-tentor")];
+    await semaiProgram(pid, { jumlahTentor: 2, jumlahFasilitator: 2 });
+    await semaiStaf(pid, f.uid, "fasilitator");
+    await semaiStaf(pid, t.uid, "tentor");
+    await semaiSlot(pid, "A_pu", { tentor: [t.uid], fasilitator: [f.uid] });
+    await semaiSlot(pid, "B_pu", { tentor: [t.uid], fasilitator: [] });
+
+    await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: pid, uid: f.uid });
+    assert.deepEqual((await baca(`program/${pid}/slot/A_pu`)).fasilitatorUid, []);
+    assert.deepEqual((await baca(`program/${pid}/slot/A_pu`)).tentorUid, [t.uid], "tentor tidak ikut keluar");
+    assert.deepEqual(await penghitung(pid), { peserta: 10, tentor: 2, fasilitator: 1 });
+
+    await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: pid, uid: t.uid });
+    assert.deepEqual((await baca(`program/${pid}/slot/A_pu`)).tentorUid, []);
+    assert.deepEqual((await baca(`program/${pid}/slot/B_pu`)).tentorUid, []);
+    assert.deepEqual(await penghitung(pid), { peserta: 10, tentor: 1, fasilitator: 1 });
+  });
+
+  test("pendaftar ditolak bisa dihapus (orangnya bebas lagi) tanpa mengurangi penghitung", async () => {
+    const pid = idBaru("hp-ditolak");
+    const u = await alur.akun("hp-ditolak");
+    await semaiProgram(pid, { jumlahPendaftar: 6 });
+    await tulis(`program/${pid}/pendaftar/${u.uid}`, dokPendaftar(pid, u.uid, { status: "ditolak" }));
+    assert.deepEqual(await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: pid, uid: u.uid }), { dihapus: true });
+    assert.equal(await ada(`program/${pid}/pendaftar/${u.uid}`), false);
+    assert.equal((await penghitung(pid)).peserta, 6);
+  });
+
+  test("orang atau program yang tidak ada: tetap berhasil dan tidak membuat apa pun", async () => {
+    const pid = idBaru("hp-kosong");
+    await semaiProgram(pid, { jumlahPendaftar: 2 });
+    assert.deepEqual(await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: pid, uid: "uid-tidak-ada" }), { dihapus: true });
+    assert.deepEqual(await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: idBaru("hp-hilang"), uid: "uid-tidak-ada" }), { dihapus: true });
+    assert.equal((await penghitung(pid)).peserta, 2);
+  });
+
+  test("non-admin ditolak permission-denied, akun belum verifikasi ditolak, tamu ditolak; data tidak berubah", async () => {
+    const pid = idBaru("hp-gerbang");
+    const [biasa, belum, korban] = [await alur.akun("hp-biasa"), await alur.akun("hp-belum", { terverifikasi: false }), await alur.akun("hp-korban")];
+    await semaiProgram(pid, { jumlahPendaftar: 2 });
+    await semaiPeserta(pid, korban.uid);
+    const masukan = { aksi: "hapus", programId: pid, uid: korban.uid };
+    const g1 = await galatDari(biasa.panggil("kelolaPendaftar", masukan));
+    assert.equal(g1?.code, "permission-denied");
+    assert.match(g1.message, /Hanya admin/);
+    assert.equal((await galatDari(korban.panggil("kelolaPendaftar", masukan)))?.code, "permission-denied", "pemilik data pun bukan admin");
+    assert.equal((await galatDari(belum.panggil("kelolaPendaftar", masukan)))?.code, "failed-precondition");
+    assert.equal((await galatDari(tamu().panggil("kelolaPendaftar", masukan)))?.code, "unauthenticated");
+    assert.deepEqual(await jejakPeserta(pid, korban.uid), JEJAK_ADA);
+    assert.equal((await penghitung(pid)).peserta, 2);
+  });
+
+  test("masukan tidak sah ditolak invalid-argument", async () => {
+    const pid = idBaru("hp-masukan");
+    for (const masukan of [
+      { aksi: "hapus" },
+      { aksi: "hapus", programId: pid },
+      { aksi: "hapus", uid: "u1" },
+      { aksi: "hapus", programId: "", uid: "u1" },
+      { aksi: "hapus", programId: pid, uid: "" },
+      { aksi: "hapus", programId: pid, uid: ".." },
+      { aksi: "hapus", programId: pid, uid: "a/b" },
+      { aksi: "hapus", programId: "..", uid: "u1" },
+      { aksi: "hapus", programId: pid, uid: "__x__" },
+      { aksi: "hapus", programId: pid, uid: 5 },
+      { aksi: "hapus", programId: pid, uid: "u1", sekarang: 1 },
+    ]) {
+      const g = await galatDari(admin.panggil("kelolaPendaftar", masukan));
+      assert.equal(g?.code, "invalid-argument", JSON.stringify(masukan));
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// hapusPendaftarProgram (admin)
+// ---------------------------------------------------------------------------------------------
+
+describe("hapusPendaftarProgram", () => {
+  test("non-admin, akun belum verifikasi, dan tamu ditolak; masukan tidak sah dan program tidak ada ditolak", async () => {
+    const pid = idBaru("hpp-gerbang");
+    await semaiProgram(pid, { berakhir: berakhirLalu() });
+    const [biasa, belum] = [await alur.akun("hpp-biasa"), await alur.akun("hpp-belum", { terverifikasi: false })];
+    const g1 = await galatDari(biasa.panggil("hapusPendaftarProgram", { programId: pid }));
+    assert.equal(g1?.code, "permission-denied");
+    assert.match(g1.message, /Hanya admin/);
+    assert.equal((await galatDari(belum.panggil("hapusPendaftarProgram", { programId: pid })))?.code, "failed-precondition");
+    assert.equal((await galatDari(tamu().panggil("hapusPendaftarProgram", { programId: pid })))?.code, "unauthenticated");
+    assert.equal((await baca(`program/${pid}`)).dataDihapus, undefined, "tidak ada yang berubah");
+
+    for (const masukan of [{}, { programId: "" }, { programId: ".." }, { programId: "a/b" }, { programId: 5 }, { programId: pid, sekarang: 1 }]) {
+      assert.equal((await galatDari(admin.panggil("hapusPendaftarProgram", masukan)))?.code, "invalid-argument", JSON.stringify(masukan));
+    }
+    const g2 = await galatDari(admin.panggil("hapusPendaftarProgram", { programId: idBaru("hpp-tidak-ada") }));
+    assert.equal(g2?.code, "not-found");
+    assert.equal(g2.message, "Program tidak ditemukan.");
+  });
+
+  test("bimbel sebelum berakhir ditolak; berakhir kosong memberi galat jelas; program dihapus ditolak; status selesai boleh", async () => {
+    const u = "uid-hpp-1";
+    const sebelum = idBaru("hpp-sebelum");
+    await semaiProgram(sebelum, { berakhir: berakhirNanti(), jumlahPendaftar: 1 });
+    await tulis(`program/${sebelum}/pendaftar/${u}`, dokPendaftar(sebelum, u));
+    const g1 = await galatDari(admin.panggil("hapusPendaftarProgram", { programId: sebelum }));
+    assert.equal(g1?.code, "failed-precondition");
+    assert.equal(g1.message, "Data pendaftar bisa dihapus setelah program berakhir.");
+    assert.equal(await ada(`program/${sebelum}/pendaftar/${u}`), true);
+    assert.equal((await baca(`program/${sebelum}`)).dataDihapus, undefined);
+
+    const kosong = idBaru("hpp-kosong");
+    await semaiProgram(kosong, { berakhir: null });
+    const g2 = await galatDari(admin.panggil("hapusPendaftarProgram", { programId: kosong }));
+    assert.equal(g2?.code, "failed-precondition", "galat jelas, bukan internal");
+    assert.equal(g2.message, "Tanggal berakhir program belum diisi.");
+    const tanpaKolom = idBaru("hpp-tanpa-kolom");
+    await tulis(`program/${tanpaKolom}`, (({ berakhir, ...sisa }) => sisa)(dataProgram()));
+    assert.equal((await galatDari(admin.panggil("hapusPendaftarProgram", { programId: tanpaKolom })))?.code, "failed-precondition");
+
+    const dihapus = idBaru("hpp-dihapus");
+    await semaiProgram(dihapus, { berakhir: berakhirLalu(), status: "dihapus" });
+    const g3 = await galatDari(admin.panggil("hapusPendaftarProgram", { programId: dihapus }));
+    assert.equal(g3?.code, "failed-precondition");
+    assert.equal(g3.message, "Program sedang dihapus.");
+
+    const selesai = idBaru("hpp-selesai");
+    await semaiProgram(selesai, { berakhir: berakhirNanti(), status: "selesai", jumlahPendaftar: 1 });
+    await tulis(`program/${selesai}/pendaftar/${u}`, dokPendaftar(selesai, u));
+    const hasil = await admin.panggil("hapusPendaftarProgram", { programId: selesai });
+    assert.deepEqual(hasil, { dihapus: 1 }, "status selesai berarti berakhir");
+    periksaKeluaran("hapusPendaftarProgram", hasil);
+  });
+
+  test("bimbel setelah berakhir: hanya PII pendaftar yang hilang; absen, skor, abstrak, koreksi, slot tetap; penghitung nol; salinan profil menurut program lain", async () => {
+    const pid = idBaru("hpp-bimbel");
+    const lainProgram = idBaru("hpp-lain");
+    const [p1, p2, tentor, fasil, ditolak, di_lain] = await Promise.all(
+      ["hpp-p1", "hpp-p2", "hpp-tentor", "hpp-fasil", "hpp-ditolak", "hpp-dilain"].map((n) => alur.akun(n)),
+    );
+    await semaiProgram(pid, { berakhir: berakhirLalu(), jumlahPendaftar: 4, jumlahTentor: 2, jumlahFasilitator: 2 });
+    await semaiProgram(lainProgram, { berakhir: berakhirNanti(), jumlahPendaftar: 1 });
+    await semaiPeserta(pid, p1.uid);
+    await semaiPeserta(pid, p2.uid);
+    await semaiStaf(pid, tentor.uid, "tentor");
+    await semaiStaf(pid, fasil.uid, "fasilitator");
+    await semaiSlot(pid, "A_pu", { tentor: [tentor.uid], fasilitator: [fasil.uid] });
+    await tulis(`program/${pid}/pendaftar/${ditolak.uid}`, dokPendaftar(pid, ditolak.uid, { status: "ditolak" }));
+    await gabung(`pengguna/${ditolak.uid}`, SALINAN_PROFIL);
+    // Orang yang masih terdaftar di program lain yang masih ada: salinan profil dipertahankan.
+    await semaiPeserta(pid, di_lain.uid);
+    await tulis(`program/${lainProgram}/pendaftar/${di_lain.uid}`, dokPendaftar(lainProgram, di_lain.uid));
+    await tulis(`keanggotaan/${di_lain.uid}`, dokKeanggotaan(lainProgram, di_lain.uid)); // keanggotaan menunjuk program lain
+    // Pengguna yang sudah hilang (tanpa dokumen `pengguna`), foto yatim tanpa pendaftar, dan sisa proses terputus.
+    await tulis(`program/${pid}/pendaftar/uid-tanpa-profil`, dokPendaftar(pid, "uid-tanpa-profil"));
+    await unggahFoto(pid, "uid-foto-yatim");
+    await tulis(`program/${pid}/catatanInternal/uid-catatan-yatim`, { ...DASAR.catatan, uid: "uid-catatan-yatim" });
+    await tulis("keanggotaan/uid-anggota-yatim", dokKeanggotaan(pid, "uid-anggota-yatim"));
+    await unggahFoto(lainProgram, "uid-foto-lain");
+    const jumlahPendaftar = (await koleksi(`program/${pid}/pendaftar`)).length;
+    const slotSebelum = await baca(`program/${pid}/slot/A_pu`);
+
+    const hasil = await admin.panggil("hapusPendaftarProgram", { programId: pid });
+    assert.deepEqual(hasil, { dihapus: jumlahPendaftar });
+    periksaKeluaran("hapusPendaftarProgram", hasil);
+
+    assert.equal((await koleksi(`program/${pid}/pendaftar`)).length, 0, "semua pendaftar terhapus");
+    assert.equal((await koleksi(`program/${pid}/catatanInternal`)).length, 0, "termasuk catatan internal yatim");
+    for (const uid of [p1.uid, p2.uid, tentor.uid, fasil.uid, ditolak.uid, di_lain.uid, "uid-tanpa-profil", "uid-foto-yatim", "uid-anggota-yatim"]) {
+      assert.equal(await adaFoto(pid, uid), false, `foto ${uid}`);
+      assert.notEqual((await baca(`keanggotaan/${uid}`))?.programId, pid, `keanggotaan ${uid} tidak lagi menunjuk program ini`);
+    }
+    assert.equal((await baca(`keanggotaan/${di_lain.uid}`)).programId, lainProgram, "keanggotaan program lain tetap");
+    assert.equal(await adaFoto(lainProgram, "uid-foto-lain"), true, "foto program lain tetap");
+
+    // PII pendaftar saja: data kegiatan tetap sampai retensi atau hapusProgram.
+    for (const uid of [p1.uid, p2.uid, di_lain.uid]) {
+      const j = await jejakPeserta(pid, uid);
+      assert.equal(j.absen, 2, `absen ${uid} tetap`);
+      assert.equal(j.skor, true, `skor ${uid} tetap`);
+      assert.equal(j.abstrak, true, `abstrak ${uid} tetap`);
+      assert.equal(j.koreksi, true, `koreksi ${uid} tetap`);
+      assert.equal(j.coba, 2, `coba ${uid} tetap`);
+    }
+    const slotSesudah = await baca(`program/${pid}/slot/A_pu`);
+    assert.deepEqual(slotSesudah.tentorUid, slotSebelum.tentorUid, "slot tidak disentuh");
+
+    // Salinan profil.
+    for (const u of [p1, p2, tentor, fasil, ditolak]) assert.ok(await salinanTiada(u.uid), `salinan profil ${u.nama} dibersihkan`);
+    assert.ok(await salinanAda(di_lain.uid), "terdaftar di program lain yang masih ada: salinan profil dipertahankan");
+    assert.equal((await baca(`pengguna/${p1.uid}`)).nama, "Adik Pejuang");
+
+    const program = await baca(`program/${pid}`);
+    assert.deepEqual([program.jumlahPendaftar, program.jumlahTentor, program.jumlahFasilitator], [0, 0, 0], "tiga penghitung diatur ulang");
+    assert.ok(program.dataDihapus, "dataDihapus terisi");
+    assert.equal((await baca(`program/${lainProgram}`)).jumlahPendaftar, 1, "program lain tidak tersentuh");
+
+    // Ulang: aman, tidak ada yang berubah, nilai dataDihapus pertama dipertahankan.
+    const pertama = program.dataDihapus.toMillis();
+    assert.deepEqual(await admin.panggil("hapusPendaftarProgram", { programId: pid }), { dihapus: 0 });
+    assert.equal((await baca(`program/${pid}`)).dataDihapus.toMillis(), pertama);
+  });
+
+  test("seminar: semantik lama (setelah tutup); tutup kosong memberi galat jelas; foto dan keanggotaan tidak dipakai", async () => {
+    const pid = idBaru("hpp-seminar");
+    const u = await alur.akun("hpp-seminar");
+    const buka = T(Date.now() - 3 * HARI);
+    await tulis(`program/${pid}`, { jenis: "seminar", judul: "Seminar", status: "terbit", buka, tutup: T(Date.now() + HARI), seleksi: "otomatis", jumlahPendaftar: 1 });
+    await tulis(`program/${pid}/pendaftar/${u.uid}`, { ...DASAR.pendaftarSeminar, uid: u.uid, programId: pid });
+    await gabung(`pengguna/${u.uid}`, SALINAN_PROFIL);
+    const g1 = await galatDari(admin.panggil("hapusPendaftarProgram", { programId: pid }));
+    assert.equal(g1?.code, "failed-precondition");
+    assert.equal(g1.message, "Data pendaftar bisa dihapus setelah pendaftaran ditutup.");
+
+    const tanpaTutup = idBaru("hpp-seminar-kosong");
+    await tulis(`program/${tanpaTutup}`, { jenis: "seminar", judul: "Seminar", status: "terbit", buka, seleksi: "otomatis", jumlahPendaftar: 0 });
+    const g2 = await galatDari(admin.panggil("hapusPendaftarProgram", { programId: tanpaTutup }));
+    assert.equal(g2?.code, "failed-precondition", "dulu crash");
+    assert.equal(g2.message, "Tanggal tutup pendaftaran belum diisi.");
+
+    await gabung(`program/${pid}`, { tutup: T(Date.now() - 1000) });
+    assert.deepEqual(await admin.panggil("hapusPendaftarProgram", { programId: pid }), { dihapus: 1 });
+    assert.equal(await ada(`program/${pid}/pendaftar/${u.uid}`), false);
+    const program = await baca(`program/${pid}`);
+    assert.equal(program.jumlahPendaftar, 0);
+    assert.ok(program.dataDihapus);
+    assert.equal("jumlahTentor" in program, false, "seminar tidak mendapat penghitung bimbel");
+    assert.ok(await salinanTiada(u.uid));
+  });
+
+  test("balapan: dua admin menghapus serentak memberi keadaan akhir yang sama", async () => {
+    const pid = idBaru("hpp-balap");
+    const [u1, u2] = [await alur.akun("hpp-balap-1"), await alur.akun("hpp-balap-2")];
+    await semaiProgram(pid, { berakhir: berakhirLalu(), jumlahPendaftar: 2 });
+    await semaiPeserta(pid, u1.uid);
+    await semaiPeserta(pid, u2.uid);
+    const admin2 = await alur.akun("kas-admin-2", { admin: true });
+    const berhasil = await jalankanBalapan([
+      admin.panggil("hapusPendaftarProgram", { programId: pid }),
+      admin2.panggil("hapusPendaftarProgram", { programId: pid }),
+      admin.panggil("hapusPendaftarProgram", { programId: pid }),
+    ]);
+    assert.ok(berhasil >= 1);
+    await admin.panggil("hapusPendaftarProgram", { programId: pid });
+    assert.equal((await koleksi(`program/${pid}/pendaftar`)).length, 0);
+    for (const u of [u1, u2]) {
+      const j = await jejakPeserta(pid, u.uid);
+      assert.deepEqual([j.pendaftar, j.catatanInternal, j.keanggotaan, j.foto], [false, false, false, false]);
+      assert.equal(j.skor, true);
+      assert.ok(await salinanTiada(u.uid));
+    }
+    assert.equal((await baca(`program/${pid}`)).jumlahPendaftar, 0);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// hapusAkunSaya
+// ---------------------------------------------------------------------------------------------
+
+describe("hapusAkunSaya", () => {
+  test("peserta berisi pendaftar, absen, skor, abstrak, koreksi, keanggotaan, foto, sesi: semua hilang, penghitung berkurang, akun Auth terhapus", async () => {
+    const [bimbel, seminar] = [idBaru("ha-bimbel"), idBaru("ha-seminar")];
+    const u = await alur.akun("ha-peserta");
+    await semaiProgram(bimbel, { jumlahPendaftar: 3 });
+    await semaiProgram(seminar, { jenis: "seminar", jumlahPendaftar: 5 });
+    await semaiPeserta(bimbel, u.uid);
+    await semaiPeserta(bimbel, "uid-kontrol-5");
+    await tulis(`program/${seminar}/pendaftar/${u.uid}`, { ...DASAR.pendaftarSeminar, uid: u.uid, programId: seminar });
+    await tulis(`sesi/to-1_${u.uid}`, { ujianId: "to-1", uid: u.uid, status: "berjalan" });
+    await tulis(`sesi/to-1_${u.uid}/pengerjaan/pu`, { uid: u.uid, jawaban: {} });
+    await tulis("sesi/to-1_uid-kontrol-5", { ujianId: "to-1", uid: "uid-kontrol-5", status: "berjalan" });
+
+    const hasil = await u.panggil("hapusAkunSaya", {});
+    assert.deepEqual(hasil, { dihapus: true });
+    periksaKeluaran("hapusAkunSaya", hasil);
+
+    assert.deepEqual(await jejakPeserta(bimbel, u.uid), JEJAK_TIADA);
+    assert.equal(await ada(`program/${seminar}/pendaftar/${u.uid}`), false);
+    assert.equal(await ada(`pengguna/${u.uid}`), false);
+    assert.equal(await ada(`sesi/to-1_${u.uid}`), false);
+    assert.equal(await ada(`sesi/to-1_${u.uid}/pengerjaan/pu`), false);
+    assert.equal(await akunHilang(u.uid), true, "akun Auth terhapus");
+    assert.equal((await baca(`program/${bimbel}`)).jumlahPendaftar, 2);
+    assert.equal((await baca(`program/${seminar}`)).jumlahPendaftar, 4);
+    assert.deepEqual(await jejakPeserta(bimbel, "uid-kontrol-5"), JEJAK_ADA, "orang lain utuh");
+    assert.equal(await ada("sesi/to-1_uid-kontrol-5"), true);
+
+    // Ulang dengan token yang sama: aman, tidak ada yang berkurang lagi.
+    assert.deepEqual(await u.panggil("hapusAkunSaya", {}), { dihapus: true });
+    assert.equal((await baca(`program/${bimbel}`)).jumlahPendaftar, 2);
+    assert.equal((await baca(`program/${seminar}`)).jumlahPendaftar, 4);
+  });
+
+  test("tentor dengan slot, bank soal (draf dan disetujui), materi, dan jejak pelaku: dibersihkan di semua program", async () => {
+    const [p1, p2] = [idBaru("ha-tentor-a"), idBaru("ha-tentor-b")];
+    const t = await alur.akun("ha-tentor");
+    await semaiProgram(p1, { jumlahTentor: 2 });
+    await semaiProgram(p2, { jumlahTentor: 2 });
+    await semaiStaf(p1, t.uid, "tentor");
+    await tulis(`program/${p2}/pendaftar/${t.uid}`, dokPendaftar(p2, t.uid, { peran: "tentor" }));
+    await semaiSlot(p1, "A_pu", { tentor: [t.uid, "uid-tentor-lain"] });
+    await semaiSlot(p2, "A_pk", { tentor: ["uid-tentor-lain", t.uid] });
+    await tulis(`program/${p1}/materi/A_pu_1_1`, { ...DASAR.materi, penulisUid: t.uid });
+    await soalBank("ha-soal-draf", { status: "draf", penulisUid: t.uid, programId: p1 });
+    await soalBank("ha-soal-tanpa-program", { status: "draf", penulisUid: t.uid, programId: null });
+    await soalBank("ha-soal-setuju", { status: "disetujui", penulisUid: t.uid, programId: p2 });
+    await soalBank("ha-soal-ajuan-lepas", { status: "diajukan", penulisUid: t.uid, programId: null });
+    await soalBank("ha-soal-lain", { status: "disetujui", penulisUid: "uid-tentor-lain", programId: p1 });
+
+    assert.deepEqual(await t.panggil("hapusAkunSaya", {}), { dihapus: true });
+
+    assert.deepEqual((await baca(`program/${p1}/slot/A_pu`)).tentorUid, ["uid-tentor-lain"]);
+    assert.deepEqual((await baca(`program/${p2}/slot/A_pk`)).tentorUid, ["uid-tentor-lain"]);
+    assert.deepEqual((await baca(`program/${p2}/slot/A_pk`)).tentor.map((x) => x.uid), ["uid-tentor-lain"]);
+    assert.equal(await ada("bank_soal/ha-soal-draf"), false);
+    assert.equal(await ada("bank_soal/ha-soal-tanpa-program"), false, "draf tanpa program ikut dihapus pada hapus akun");
+    for (const id of ["ha-soal-setuju", "ha-soal-ajuan-lepas"]) {
+      const s = await baca(`bank_soal/${id}`);
+      assert.deepEqual([s.penulisUid, s.penulisNama, s.catatanAdmin], [null, "", ""], id);
+      assert.equal(s.teks, DASAR.soal.teks);
+    }
+    assert.equal((await baca("bank_soal/ha-soal-lain")).penulisUid, "uid-tentor-lain");
+    assert.equal((await baca(`program/${p1}/materi/A_pu_1_1`)).penulisUid, null);
+    assert.equal((await baca(`program/${p1}/materi/A_pu_1_1`)).judul, DASAR.materi.judul);
+    assert.equal((await baca(`program/${p1}`)).jumlahTentor, 1);
+    assert.equal((await baca(`program/${p2}`)).jumlahTentor, 1);
+    assert.equal(await akunHilang(t.uid), true);
+    assert.equal(await adaFoto(p1, t.uid), false);
+
+    assert.deepEqual(await t.panggil("hapusAkunSaya", {}), { dihapus: true }, "ulang aman");
+    assert.equal((await baca(`program/${p1}`)).jumlahTentor, 1);
+  });
+
+  test("program yang sudah hilang tidak membuat gagal; sisa pendaftar dan foto yatim ikut terhapus", async () => {
+    const [hilang, ada1] = [idBaru("ha-hilang"), idBaru("ha-ada")];
+    const u = await alur.akun("ha-yatim");
+    await semaiProgram(ada1, { jumlahPendaftar: 2 });
+    await tulis(`program/${ada1}/pendaftar/${u.uid}`, dokPendaftar(ada1, u.uid));
+    await tulis(`program/${hilang}/pendaftar/${u.uid}`, dokPendaftar(hilang, u.uid)); // dokumen program tidak ada
+    await tulis(`program/${hilang}/skor/${u.uid}`, { ...DASAR.skor, uid: u.uid });
+    await tulis(`keanggotaan/${u.uid}`, dokKeanggotaan(hilang, u.uid));
+    await unggahFoto(hilang, u.uid);
+    await unggahFoto(idBaru("ha-foto-yatim"), u.uid); // tanpa program dan tanpa pendaftar: hanya tersapu pada sapuan akhir
+
+    assert.deepEqual(await u.panggil("hapusAkunSaya", {}), { dihapus: true });
+    assert.equal(await ada(`program/${hilang}/pendaftar/${u.uid}`), false);
+    assert.equal(await ada(`program/${hilang}/skor/${u.uid}`), false);
+    assert.equal(await ada(`program/${hilang}`), false, "dokumen program yang hilang tidak dibuat");
+    assert.equal(await ada(`keanggotaan/${u.uid}`), false);
+    assert.equal((await pindaiStorage(u.uid)).length, 0, "tidak ada berkas bernama uid ini di Storage");
+    assert.equal((await baca(`program/${ada1}`)).jumlahPendaftar, 1);
+    assert.equal(await akunHilang(u.uid), true);
+  });
+
+  test("hanya yang masuk boleh; akun belum verifikasi boleh menghapus dirinya; admin ditolak dan tidak ada yang berubah", async () => {
+    const g = await galatDari(tamu().panggil("hapusAkunSaya", {}));
+    assert.equal(g?.code, "unauthenticated");
+    assert.equal(g.message, "Silakan masuk terlebih dahulu.");
+
+    const pid = idBaru("ha-belum");
+    await semaiProgram(pid, { jumlahPendaftar: 2 });
+    const belum = await alur.akun("ha-belum", { terverifikasi: false });
+    await tulis(`program/${pid}/pendaftar/${belum.uid}`, dokPendaftar(pid, belum.uid, { status: "menunggu" }));
+    assert.deepEqual(await belum.panggil("hapusAkunSaya", {}), { dihapus: true });
+    assert.equal(await ada(`program/${pid}/pendaftar/${belum.uid}`), false);
+    assert.equal((await baca(`program/${pid}`)).jumlahPendaftar, 1);
+    assert.equal(await akunHilang(belum.uid), true);
+
+    const gAdmin = await galatDari(admin.panggil("hapusAkunSaya", {}));
+    assert.equal(gAdmin?.code, "failed-precondition");
+    assert.match(gAdmin.message, /Akun admin tidak bisa dihapus/);
+    assert.equal(await akunHilang(admin.uid), false);
+    assert.equal(await ada(`pengguna/${admin.uid}`), true);
+  });
+
+  test("balapan: dua panggilan serentak memberi keadaan akhir yang sama dan penghitung berkurang tepat sekali", async () => {
+    const [p1, p2] = [idBaru("ha-balap-a"), idBaru("ha-balap-b")];
+    const u = await alur.akun("ha-balap");
+    await semaiProgram(p1, { jumlahPendaftar: 4 });
+    await semaiProgram(p2, { jumlahTentor: 4 });
+    await semaiPeserta(p1, u.uid);
+    await tulis(`program/${p2}/pendaftar/${u.uid}`, dokPendaftar(p2, u.uid, { peran: "tentor" }));
+    await semaiSlot(p2, "A_pu", { tentor: [u.uid, "uid-tentor-lain"] });
+    const berhasil = await jalankanBalapan([u.panggil("hapusAkunSaya", {}), u.panggil("hapusAkunSaya", {}), u.panggil("hapusAkunSaya", {})]);
+    assert.ok(berhasil >= 1);
+    await u.panggil("hapusAkunSaya", {});
+    assert.deepEqual(await jejakPeserta(p1, u.uid), JEJAK_TIADA);
+    assert.equal((await baca(`program/${p1}`)).jumlahPendaftar, 3, "tepat satu pengurangan di p1");
+    assert.equal((await baca(`program/${p2}`)).jumlahTentor, 3, "tepat satu pengurangan di p2");
+    assert.deepEqual((await baca(`program/${p2}/slot/A_pu`)).tentorUid, ["uid-tentor-lain"]);
+    assert.equal(await ada(`pengguna/${u.uid}`), false);
+    assert.equal(await akunHilang(u.uid), true);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// redteam: tidak ada jejak setelah hapus
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Penyemai SETIAP entri `KOLEKSI_DATA_PER_UID` untuk satu uid. `ps` = id program: `utama` (peserta), `staf`, `pelaku`
+ * (program yang hanya memuat jejak pelaku, tanpa pendaftar), dan `hilang` (dokumen program tidak ada; null = tidak dipakai).
+ * `ada()` benar bila ada SATU SAJA jejak entri itu.
+ */
+function penyemaiRegistri(uid, lain, ps) {
+  const sama = (x, y) => x === y;
+  return {
+    pendaftar: {
+      semai: async () => {
+        await tulis(`program/${ps.utama}/pendaftar/${uid}`, dokPendaftar(ps.utama, uid));
+        if (!sama(ps.staf, ps.utama)) await tulis(`program/${ps.staf}/pendaftar/${uid}`, dokPendaftar(ps.staf, uid, { peran: "tentor" }));
+        if (ps.hilang) await tulis(`program/${ps.hilang}/pendaftar/${uid}`, dokPendaftar(ps.hilang, uid));
+      },
+      ada: async () => (await ada(`program/${ps.utama}/pendaftar/${uid}`)) || (await ada(`program/${ps.staf}/pendaftar/${uid}`)) || (ps.hilang ? ada(`program/${ps.hilang}/pendaftar/${uid}`) : false),
+    },
+    catatanInternal: {
+      semai: async () => {
+        await tulis(`program/${ps.utama}/catatanInternal/${uid}`, { ...DASAR.catatan, uid });
+        await tulis(`program/${ps.pelaku}/catatanInternal/${uid}`, { ...DASAR.catatan, uid });
+      },
+      ada: async () => (await ada(`program/${ps.utama}/catatanInternal/${uid}`)) || (await ada(`program/${ps.pelaku}/catatanInternal/${uid}`)),
+    },
+    keanggotaan: {
+      semai: () => tulis(`keanggotaan/${uid}`, dokKeanggotaan(ps.utama, uid)),
+      ada: () => ada(`keanggotaan/${uid}`),
+    },
+    skor: {
+      semai: () => tulis(`program/${ps.utama}/skor/${uid}`, { ...DASAR.skor, uid }),
+      ada: () => ada(`program/${ps.utama}/skor/${uid}`),
+    },
+    absen: {
+      semai: async () => {
+        for (const id of PERTEMUAN) await tulis(`program/${ps.utama}/absen/${id}_${uid}`, { ...DASAR.absen, uid, programId: ps.utama, pertemuanId: id, bonusOlehUid: lain });
+      },
+      ada: async () => (await koleksi(`program/${ps.utama}/absen`)).some((d) => d.uid === uid),
+    },
+    abstrak: {
+      semai: () => tulis(`program/${ps.utama}/abstrak/A_pu_1_${uid}`, { ...DASAR.abstrak, uid, ditinjauOlehUid: lain }),
+      ada: () => ada(`program/${ps.utama}/abstrak/A_pu_1_${uid}`),
+    },
+    koreksi: {
+      semai: () => tulis(`program/${ps.utama}/koreksi/k-${uid}`, { ...DASAR.koreksi, uid, olehUid: lain }),
+      ada: () => ada(`program/${ps.utama}/koreksi/k-${uid}`),
+    },
+    coba: {
+      semai: async () => {
+        await tulis(`program/${ps.utama}/pertemuan/A_pu_1/coba/${uid}`, { ...DASAR.coba, uid });
+        await tulis(`program/${ps.pelaku}/pertemuan/A_pu_1/coba/${uid}`, { ...DASAR.coba, uid }); // program tanpa pendaftar uid ini
+      },
+      ada: async () => (await ada(`program/${ps.utama}/pertemuan/A_pu_1/coba/${uid}`)) || (await ada(`program/${ps.pelaku}/pertemuan/A_pu_1/coba/${uid}`)),
+    },
+    slot: {
+      semai: () => semaiSlot(ps.staf, "A_pu", { tentor: [uid, lain], fasilitator: [uid] }),
+      ada: async () => {
+        const s = await baca(`program/${ps.staf}/slot/A_pu`);
+        return [s.tentorUid, s.fasilitatorUid].some((l) => l.includes(uid)) || [s.tentor, s.fasilitator].some((l) => l.some((x) => x.uid === uid));
+      },
+    },
+    "materi.penulisUid": {
+      semai: () => tulis(`program/${ps.staf}/materi/A_pu_1_1`, { ...DASAR.materi, penulisUid: uid }),
+      ada: async () => (await baca(`program/${ps.staf}/materi/A_pu_1_1`)).penulisUid === uid,
+    },
+    "pertemuan.diperbaruiOleh": {
+      semai: async () => {
+        await gabung(`program/${ps.pelaku}/pertemuan/A_pu_1`, { diperbaruiOleh: uid });
+        await tulis(`program/${ps.staf}/pertemuan/B_pu_1`, { ...DASAR.pertemuan, diperbaruiOleh: uid });
+      },
+      ada: async () => (await baca(`program/${ps.pelaku}/pertemuan/A_pu_1`)).diperbaruiOleh === uid || (await baca(`program/${ps.staf}/pertemuan/B_pu_1`)).diperbaruiOleh === uid,
+    },
+    "meet.diperbaruiOleh": {
+      semai: () => tulis(`program/${ps.pelaku}/meet/A_pu_1`, { ...DASAR.meet, diperbaruiOleh: uid }),
+      ada: async () => (await baca(`program/${ps.pelaku}/meet/A_pu_1`)).diperbaruiOleh === uid,
+    },
+    "koreksi.olehUid": {
+      semai: () => tulis(`program/${ps.pelaku}/koreksi/k-oleh-pengurus`, { ...DASAR.koreksi, uid: lain, olehUid: uid }),
+      ada: async () => (await baca(`program/${ps.pelaku}/koreksi/k-oleh-pengurus`)).olehUid === uid,
+    },
+    bank_soal: {
+      semai: async () => {
+        // Id butir tidak memuat uid: butir yang dianonimkan tetap ada dan tidak boleh membocorkan uid lewat id-nya.
+        await soalBank(`rt-draf-${ps.utama}`, { status: "draf", penulisUid: uid, programId: ps.staf });
+        await soalBank(`rt-revisi-${ps.utama}`, { status: "perlu_revisi", penulisUid: uid, programId: ps.lepas ? null : ps.staf });
+        await soalBank(`rt-ajuan-${ps.utama}`, { status: "diajukan", penulisUid: uid, programId: ps.lepas ? null : ps.staf });
+        await soalBank(`rt-setuju-${ps.utama}`, { status: "disetujui", penulisUid: uid, programId: ps.staf });
+      },
+      ada: async () => (await koleksi("bank_soal")).some((d) => d.penulisUid === uid),
+    },
+    foto: {
+      semai: async () => {
+        await unggahFoto(ps.utama, uid);
+        await unggahFoto(ps.staf, uid);
+        if (ps.hilang) await unggahFoto(ps.hilang, uid);
+        // Tanpa program dan tanpa pendaftar: hanya tersapu oleh sapuan akhir hapus akun.
+        if (ps.lepas) await unggahFoto("rt-program-tanpa-dokumen", uid);
+      },
+      ada: async () => (await bucket.getFiles({ prefix: "foto/" }))[0].some((b) => b.name.includes(`/${uid}/`)),
+    },
+    profil: {
+      semai: () => gabung(`pengguna/${uid}`, SALINAN_PROFIL),
+      ada: async () => {
+        const p = await baca(`pengguna/${uid}`);
+        return p !== undefined && KOLOM_SALINAN.some((k) => k in p);
+      },
+    },
+  };
+}
+
+/** Jejak pelaku di dokumen milik orang lain (daftar putih): kolom, bukan data uid itu sendiri. */
+async function semaiJejakPelaku(uid, lain, ps) {
+  await tulis(`program/${ps.utama}/absen/A_pu_2_${lain}`, { ...DASAR.absen, uid: lain, programId: ps.utama, pertemuanId: "A_pu_2", bonusOlehUid: uid, manualOlehUid: uid });
+  await tulis(`program/${ps.utama}/abstrak/A_pu_1_${lain}`, { ...DASAR.abstrak, uid: lain, ditinjauOlehUid: uid });
+  await tulis(`program/${ps.utama}/pendaftar/${lain}`, { ...dokPendaftar(ps.utama, lain), diputuskanOleh: uid });
+  await gabung(`program/${ps.pelaku}`, { dibuatOleh: uid, diperbaruiOleh: uid });
+}
+
+async function semaiProgramRedteam(ps) {
+  const unik = [...new Set([ps.utama, ps.staf, ps.pelaku])];
+  for (const pid of unik) await semaiProgram(pid, { jumlahPendaftar: 5, jumlahTentor: 5, jumlahFasilitator: 5 });
+}
+
+describe("redteam: tidak ada jejak setelah hapus", () => {
+  test("redteam: tidak ada jejak setelah hapus akun (satu uid menyentuh SETIAP entri registri)", async () => {
+    const u = await alur.akun("rt-akun");
+    const lain = "uid-rt-lain";
+    const ps = { utama: idBaru("rt-utama"), staf: idBaru("rt-staf"), pelaku: idBaru("rt-pelaku"), hilang: idBaru("rt-hilang"), lepas: true };
+    await semaiProgramRedteam(ps);
+    const penyemai = penyemaiRegistri(u.uid, lain, ps);
+
+    // Setiap entri registri punya penyemai, dan sebaliknya (entri baru tanpa penyemai membuat tes ini gagal).
+    assert.deepEqual(Object.keys(penyemai).sort(), S.KOLEKSI_DATA_PER_UID.map((e) => e.nama).sort(), "penyemai mencakup seluruh registri");
+
+    for (const p of Object.values(penyemai)) await p.semai();
+    await semaiJejakPelaku(u.uid, lain, ps);
+    await tulis(`sesi/rt-to_${u.uid}`, { ujianId: "rt-to", uid: u.uid, status: "berjalan" });
+    await tulis(`sesi/rt-to_${u.uid}/pengerjaan/pu`, { uid: u.uid, jawaban: {} });
+    for (const [nama, p] of Object.entries(penyemai)) assert.equal(await p.ada(), true, `prasyarat: jejak ${nama} ada`);
+
+    const sebelum = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))];
+    assert.ok(sebelum.length >= 25, `pemindai menemukan jejak sebelum dihapus (${sebelum.length})`);
+    assert.ok(sebelum.some((h) => h.jalur.startsWith("foto/")), "pemindai menjangkau Storage");
+
+    const hasil = await u.panggil("hapusAkunSaya", {});
+    assert.deepEqual(hasil, { dihapus: true });
+
+    for (const [nama, p] of Object.entries(penyemai)) assert.equal(await p.ada(), false, `jejak ${nama} masih ada setelah hapus akun`);
+
+    const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))];
+    const liar = sisa.filter((h) => !diizinkan(h));
+    assert.deepEqual(liar, [], `uid masih tersisa di luar daftar putih: ${JSON.stringify(liar)}`);
+    // Daftar putih tidak kosong semu: keenam jejak pelaku memang masih ada (dokumen milik orang lain tidak dihapus).
+    assert.deepEqual(
+      sisa.map((h) => DAFTAR_PUTIH.find((w) => w.pola.test(h.jalur) && w.kolom === h.kolom).nama).sort(),
+      DAFTAR_PUTIH.map((w) => w.nama).sort(),
+      "tepat enam jejak pelaku tersisa",
+    );
+    // Dokumen milik orang lain tidak ikut terhapus.
+    assert.equal((await baca(`program/${ps.utama}/pendaftar/${lain}`)).diputuskanOleh, u.uid);
+    assert.equal((await baca(`program/${ps.utama}/absen/A_pu_2_${lain}`)).uid, lain);
+    assert.equal((await baca(`program/${ps.pelaku}/koreksi/k-oleh-pengurus`)).uid, lain, "dokumen koreksi tetap, hanya pelakunya dikosongkan");
+    assert.equal((await baca(`program/${ps.staf}/slot/A_pu`)).tentorUid.includes(lain), true);
+    assert.equal(await akunHilang(u.uid), true);
+    // Penghitung: peserta di `utama`, tentor di `staf`.
+    assert.equal((await baca(`program/${ps.utama}`)).jumlahPendaftar, 4);
+    assert.equal((await baca(`program/${ps.staf}`)).jumlahTentor, 4);
+  });
+
+  test("redteam: tidak ada jejak setelah keluar dari program (satu program memuat SETIAP entri registri)", async () => {
+    const u = await alur.akun("rt-keluar");
+    const lain = "uid-rt-lain-2";
+    const q = idBaru("rt-satu");
+    const ps = { utama: q, staf: q, pelaku: q, hilang: null, lepas: false };
+    await semaiProgramRedteam(ps);
+    const penyemai = penyemaiRegistri(u.uid, lain, ps);
+    for (const p of Object.values(penyemai)) await p.semai();
+    await semaiJejakPelaku(u.uid, lain, ps);
+    for (const [nama, p] of Object.entries(penyemai)) assert.equal(await p.ada(), true, `prasyarat: jejak ${nama} ada`);
+
+    assert.deepEqual(await u.panggil("keluarProgram", { programId: q }), { keluar: true });
+
+    // Akun tetap ada, jadi dokumen `pengguna/{uid}` (isian profil milik pengguna) boleh tersisa; salinan pendaftarannya tidak.
+    const tambahan = [{ pola: new RegExp(`^pengguna/${u.uid}$`), kolom: "(id)" }];
+    const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))];
+    const liar = sisa.filter((h) => !diizinkan(h, tambahan));
+    assert.deepEqual(liar, [], `uid masih tersisa setelah keluar program: ${JSON.stringify(liar)}`);
+    assert.ok(await salinanTiada(u.uid), "salinan data pendaftaran di profil dibersihkan");
+    for (const nama of Object.keys(penyemai)) {
+      if (nama === "profil") continue;
+      assert.equal(await penyemai[nama].ada(), false, `jejak ${nama} masih ada setelah keluar program`);
+    }
+    assert.equal((await baca(`program/${q}`)).jumlahPendaftar, 4);
+  });
+
+  test("redteam: tidak ada jejak setelah admin menghapus pendaftar (hapus)", async () => {
+    const u = await alur.akun("rt-hapus");
+    const lain = "uid-rt-lain-3";
+    const q = idBaru("rt-hapus");
+    const ps = { utama: q, staf: q, pelaku: q, hilang: null, lepas: false };
+    await semaiProgramRedteam(ps);
+    const penyemai = penyemaiRegistri(u.uid, lain, ps);
+    for (const p of Object.values(penyemai)) await p.semai();
+    await semaiJejakPelaku(u.uid, lain, ps);
+
+    assert.deepEqual(await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: q, uid: u.uid }), { dihapus: true });
+
+    const tambahan = [{ pola: new RegExp(`^pengguna/${u.uid}$`), kolom: "(id)" }];
+    const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))];
+    const liar = sisa.filter((h) => !diizinkan(h, tambahan));
+    assert.deepEqual(liar, [], `uid masih tersisa setelah hapus: ${JSON.stringify(liar)}`);
+    assert.ok(await salinanTiada(u.uid));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// hapusDataUid dipanggil langsung (pelaksana yang juga dipakai retensi dan hapusProgram)
+// ---------------------------------------------------------------------------------------------
+
+describe("hapusDataUid: pelaksana dipanggil langsung", () => {
+  const SEMUA_NOL = Object.fromEntries(S.KOLEKSI_DATA_PER_UID.map((e) => [e.nama, 0]));
+
+  test("ringkasan memuat setiap entri registri dengan jumlah yang dihapus, dan program yang diproses; ulang memberi nol", async () => {
+    const pid = idBaru("hd-ringkasan");
+    const uid = "uid-hd-1";
+    await semaiProgram(pid, { jumlahPendaftar: 3 });
+    await semaiPeserta(pid, uid);
+    await tulis(`program/${pid}/meet/A_pu_1`, { ...DASAR.meet, diperbaruiOleh: uid });
+
+    const r = await K.hapusDataUid(dbA, uid, { programId: pid, bucket });
+    assert.equal(r.uid, uid);
+    assert.equal(r.programId, pid);
+    assert.deepEqual(r.program, [pid]);
+    assert.deepEqual(r.entri, {
+      ...SEMUA_NOL,
+      pendaftar: 1,
+      catatanInternal: 1,
+      keanggotaan: 1,
+      skor: 1,
+      absen: 2,
+      abstrak: 1,
+      koreksi: 1,
+      coba: 2,
+      "meet.diperbaruiOleh": 1,
+      foto: 1,
+      profil: 1,
+    });
+    assert.deepEqual(await jejakPeserta(pid, uid), JEJAK_TIADA);
+    assert.equal((await penghitung(pid)).peserta, 2);
+
+    const ulang = await K.hapusDataUid(dbA, uid, { programId: pid, bucket });
+    assert.deepEqual(ulang.entri, SEMUA_NOL, "panggilan kedua tidak mengubah apa pun");
+    assert.equal((await penghitung(pid)).peserta, 2);
+  });
+
+  test("opsi hanya, kecuali, dan penghitung:false", async () => {
+    const pid = idBaru("hd-opsi");
+    const uid = "uid-hd-2";
+    await semaiProgram(pid, { jumlahPendaftar: 5 });
+    await semaiPeserta(pid, uid);
+
+    await K.hapusDataUid(dbA, uid, { programId: pid, hanya: ["foto"], bucket });
+    assert.deepEqual(await jejakPeserta(pid, uid), { ...JEJAK_ADA, foto: false }, "hanya foto");
+
+    await K.hapusDataUid(dbA, uid, { programId: pid, kecuali: ["profil", "pendaftar", "keanggotaan"], bucket });
+    assert.deepEqual(await jejakPeserta(pid, uid), { ...JEJAK_TIADA, pendaftar: true, keanggotaan: true }, "kecuali pendaftar dan keanggotaan");
+    assert.ok(await salinanAda(uid), "kecuali profil: salinan tetap");
+    assert.equal((await penghitung(pid)).peserta, 5);
+
+    await K.hapusDataUid(dbA, uid, { programId: pid, penghitung: false, bucket });
+    assert.deepEqual(await jejakPeserta(pid, uid), JEJAK_TIADA);
+    assert.equal((await penghitung(pid)).peserta, 5, "penghitung:false tidak menyentuh penghitung program");
+    assert.ok(await salinanTiada(uid));
+  });
+
+  test("semua program (programId null): program ditemukan dari dokumen program dan dari sisa subkoleksi; keanggotaan dihapus apa pun programnya", async () => {
+    const [p1, p2, hilang] = [idBaru("hd-semua-a"), idBaru("hd-semua-b"), idBaru("hd-semua-hilang")];
+    const uid = "uid-hd-3";
+    await semaiProgram(p1, { jumlahPendaftar: 2 });
+    await semaiProgram(p2, { jumlahTentor: 2 });
+    await tulis(`program/${p1}/pendaftar/${uid}`, dokPendaftar(p1, uid));
+    await tulis(`program/${p2}/pendaftar/${uid}`, dokPendaftar(p2, uid, { peran: "tentor" }));
+    await tulis(`program/${hilang}/pendaftar/${uid}`, dokPendaftar(hilang, uid));
+    await tulis(`keanggotaan/${uid}`, dokKeanggotaan(p2, uid, { peran: "tentor" }));
+    await soalBank("hd-soal-1", { status: "diajukan", penulisUid: uid, programId: null });
+
+    const r = await K.hapusDataUid(dbA, uid, { programId: null, bucket });
+    assert.equal(r.programId, null);
+    for (const pid of [p1, p2, hilang]) assert.ok(r.program.includes(pid), `program ${pid} diproses`);
+    assert.equal(r.entri.pendaftar, 3);
+    assert.equal(r.entri.keanggotaan, 1);
+    assert.equal(r.entri.bank_soal, 1);
+    assert.equal((await baca(`program/${p1}`)).jumlahPendaftar, 1);
+    assert.equal((await baca(`program/${p2}`)).jumlahTentor, 1);
+    assert.equal(await ada(`program/${hilang}`), false, "program hilang tidak dibuat");
+    assert.equal(await ada(`keanggotaan/${uid}`), false);
+    assert.equal((await baca("bank_soal/hd-soal-1")).penulisUid, null);
+
+    const ulang = await K.hapusDataUid(dbA, uid, { programId: null, bucket });
+    assert.deepEqual(ulang.entri, SEMUA_NOL);
+  });
+
+  test("hapusFotoProgram dan sapuFotoUid", async () => {
+    const [p1, p2] = [idBaru("hd-foto-a"), idBaru("hd-foto-b")];
+    for (const uid of ["uid-ft-1", "uid-ft-2", "uid-ft-10"]) {
+      await unggahFoto(p1, uid);
+      await unggahFoto(p2, uid);
+    }
+    assert.equal(await K.sapuFotoUid("uid-ft-1", bucket), 2, "dua foto milik uid-ft-1; uid-ft-10 tidak ikut");
+    assert.equal(await adaFoto(p1, "uid-ft-10"), true);
+    assert.equal(await K.hapusFotoProgram(p1, bucket), 2, "sisa foto di p1");
+    assert.equal(await adaFoto(p2, "uid-ft-2"), true, "foto program lain tidak tersentuh");
+    assert.equal(await K.hapusFotoProgram("..", bucket), 0, "id tidak aman diabaikan");
+    assert.equal(await K.hapusFotoProgram(p1, bucket), 0, "ulang aman");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Skala
+// ---------------------------------------------------------------------------------------------
+
+describe("skala", () => {
+  test("hapusPendaftarProgram: 150 pendaftar (ratusan penulisan) tanpa ada yang tertinggal", async () => {
+    const pid = idBaru("skala-hpp");
+    await semaiProgram(pid, { berakhir: berakhirLalu(), jumlahPendaftar: 150 });
+    const uids = Array.from({ length: 150 }, (_, i) => `uid-skala-${i}`);
+    await alur.seed(async (db) => {
+      const kelompok = writeBatch(db);
+      for (const uid of uids) {
+        kelompok.set(doc(db, `program/${pid}/pendaftar/${uid}`), dokPendaftar(pid, uid));
+        kelompok.set(doc(db, `program/${pid}/catatanInternal/${uid}`), { ...DASAR.catatan, uid });
+        kelompok.set(doc(db, `keanggotaan/${uid}`), dokKeanggotaan(pid, uid));
+      }
+      await kelompok.commit();
+      // Sebagian punya profil dengan salinan, sebagian terdaftar di program lain.
+      const profil = writeBatch(db);
+      for (const uid of uids.slice(0, 40)) profil.set(doc(db, `pengguna/${uid}`), { nama: "Calon Contoh", ...SALINAN_PROFIL });
+      await profil.commit();
+    });
+    for (const uid of uids.slice(0, 5)) await unggahFoto(pid, uid);
+
+    const hasil = await admin.panggil("hapusPendaftarProgram", { programId: pid });
+    assert.deepEqual(hasil, { dihapus: 150 });
+    assert.equal((await koleksi(`program/${pid}/pendaftar`)).length, 0);
+    assert.equal((await koleksi(`program/${pid}/catatanInternal`)).length, 0);
+    assert.equal((await koleksi("keanggotaan")).filter((d) => d.programId === pid).length, 0);
+    assert.equal((await bucket.getFiles({ prefix: `foto/${pid}/` }))[0].length, 0);
+    for (const uid of uids.slice(0, 40)) assert.ok(await salinanTiada(uid), `salinan ${uid}`);
+    assert.deepEqual(await penghitung(pid), { peserta: 0, tentor: 0, fasilitator: 0 });
+  });
+
+  test("hapusAkunSaya: pendaftar di 25 program dengan slot masing-masing (diproses beberapa program serentak)", async () => {
+    const u = await alur.akun("skala-akun");
+    const program = Array.from({ length: 25 }, () => idBaru("skala-akun"));
+    for (const pid of program) {
+      await semaiProgram(pid, { jumlahTentor: 3 });
+      await tulis(`program/${pid}/pendaftar/${u.uid}`, dokPendaftar(pid, u.uid, { peran: "tentor" }));
+      await semaiSlot(pid, "A_pu", { tentor: [u.uid, "uid-tentor-lain"] });
+    }
+    assert.deepEqual(await u.panggil("hapusAkunSaya", {}), { dihapus: true });
+    for (const pid of program) {
+      assert.equal(await ada(`program/${pid}/pendaftar/${u.uid}`), false, pid);
+      assert.deepEqual((await baca(`program/${pid}/slot/A_pu`)).tentorUid, ["uid-tentor-lain"], pid);
+      assert.equal((await baca(`program/${pid}`)).jumlahTentor, 2, pid);
+    }
+    assert.equal(await akunHilang(u.uid), true);
+    assert.deepEqual(await pindaiFirestore(u.uid), [], "tidak ada jejak uid di seluruh Firestore");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Gating tryout program (ujian.ts)
+// ---------------------------------------------------------------------------------------------
+
+describe("ujian.ts: tryout program", () => {
+  const ujianId = "kas-tryout";
+  const programId = "kas-tryout-program";
+  before(async () => {
+    await semaiProgram(programId);
+    await tulis(`ujian/${ujianId}`, {
+      judul: "Tryout program",
+      status: "terbit",
+      programId,
+      buka: T(Date.now() - 3_600_000),
+      tutup: T(Date.now() + 3_600_000),
+      subtes: [{ id: "pu", nama: "PU", durasiDetik: 600 }],
+      pengaturan: { tampilkanHasil: "segera" },
+    });
+    await tulis(`ujian/${ujianId}/soal/s1`, { subtesId: "pu", urutan: 1, tipe: "pg", teks: "?", opsi: [{ id: "a", teks: "A" }, { id: "b", teks: "B" }], kunci: "a" });
+  });
+
+  const mulai = (u) => u.panggil("mulaiSubtes", { ujianId, subtesId: "pu" });
+
+  test("peserta diterima boleh; pendaftar lama tanpa peran dan peran kosong dibaca peserta", async () => {
+    const [peserta, lama, kosong] = [await alur.akun("tp-peserta"), await alur.akun("tp-lama"), await alur.akun("tp-kosong")];
+    await tulis(`program/${programId}/pendaftar/${peserta.uid}`, dokPendaftar(programId, peserta.uid, { peran: "peserta", status: "diterima" }));
+    await tulis(`program/${programId}/pendaftar/${lama.uid}`, dokPendaftar(programId, lama.uid, { status: "diterima", tanpaPeran: true }));
+    await tulis(`program/${programId}/pendaftar/${kosong.uid}`, { ...dokPendaftar(programId, kosong.uid, { status: "diterima" }), peran: "" });
+    for (const [nama, u] of Object.entries({ peserta, lama, kosong })) {
+      const r = await mulai(u);
+      assert.equal(r.status, "baru", nama);
+      assert.equal(r.soal.length, 1, nama);
+    }
+  });
+
+  test("tentor dan fasilitator diterima ditolak (khusus peserta), walau pendaftarannya diterima", async () => {
+    for (const peran of ["tentor", "fasilitator"]) {
+      const u = await alur.akun(`tp-${peran}`);
+      await tulis(`program/${programId}/pendaftar/${u.uid}`, dokPendaftar(programId, u.uid, { peran, status: "diterima" }));
+      await tulis(`keanggotaan/${u.uid}`, dokKeanggotaan(programId, u.uid, { peran, status: "diterima" }));
+      const g = await galatDari(mulai(u));
+      assert.equal(g?.code, "permission-denied", peran);
+      assert.equal(g.message, "Tryout ini khusus peserta bimbel yang sudah diterima.", peran);
+      assert.equal(await ada(`sesi/${ujianId}_${u.uid}`), false, `${peran}: tidak ada sesi yang dibuat`);
+    }
+  });
+
+  test("peserta menunggu, ditolak, peran tak dikenal, dan yang tidak terdaftar ditolak", async () => {
+    const kasus = {
+      menunggu: (u) => dokPendaftar(programId, u.uid, { status: "menunggu" }),
+      ditolak: (u) => dokPendaftar(programId, u.uid, { status: "ditolak" }),
+      "peran tak dikenal": (u) => ({ ...dokPendaftar(programId, u.uid, { status: "diterima" }), peran: "admin" }),
+      "tidak terdaftar": () => null,
+    };
+    for (const [nama, buat] of Object.entries(kasus)) {
+      const u = await alur.akun(`tp-${nama.replace(/\s/g, "")}`);
+      const dok = buat(u);
+      if (dok) await tulis(`program/${programId}/pendaftar/${u.uid}`, dok);
+      const g = await galatDari(mulai(u));
+      assert.equal(g?.code, "permission-denied", nama);
+      assert.match(g.message, /khusus peserta/, nama);
+    }
+  });
+
+  test("tryout yang gating-nya bergantung pada pendaftar, bukan keanggotaan", async () => {
+    // Keanggotaan peserta diterima tetapi tidak ada dokumen pendaftar: ditolak (tetap membaca pendaftar).
+    const u = await alur.akun("tp-hanya-anggota");
+    await tulis(`keanggotaan/${u.uid}`, dokKeanggotaan(programId, u.uid, { peran: "peserta", status: "diterima" }));
+    assert.equal((await galatDari(mulai(u)))?.code, "permission-denied");
+  });
+
+  test("kumpulkanSubtes dan pembahasan menolak akun sandi belum verifikasi", async () => {
+    const belum = await alur.akun("tp-belum", { terverifikasi: false });
+    for (const [nama, masukan] of [
+      ["kumpulkanSubtes", { ujianId, subtesId: "pu" }],
+      ["pembahasan", { ujianId }],
+      ["mulaiSubtes", { ujianId, subtesId: "pu" }],
+    ]) {
+      const g = await galatDari(belum.panggil(nama, masukan));
+      assert.equal(g?.code, "failed-precondition", nama);
+      assert.match(g.message, /Verifikasi email/, nama);
+    }
+    // Akun terverifikasi tidak terhalang gerbang ini (galat berikutnya bukan soal verifikasi).
+    const sah = await alur.akun("tp-sah");
+    const g = await galatDari(sah.panggil("kumpulkanSubtes", { ujianId, subtesId: "pu" }));
+    assert.ok(g === null || !/Verifikasi email/.test(g.message));
+  });
+
+  test("id ujian dan subtes memakai idDokumen: '.', '..', '__x__', dan jalur ditolak invalid-argument", async () => {
+    const u = await alur.akun("tp-id");
+    const buruk = ["", ".", "..", "__x__", "a/b", " x", "x".repeat(129), 5, null];
+    for (const id of buruk) {
+      for (const [nama, masukan] of [
+        ["mulaiSubtes", { ujianId: id, subtesId: "pu" }],
+        ["mulaiSubtes", { ujianId, subtesId: id }],
+        ["kumpulkanSubtes", { ujianId: id, subtesId: "pu" }],
+        ["kumpulkanSubtes", { ujianId, subtesId: id }],
+        ["pembahasan", { ujianId: id }],
+      ]) {
+        const g = await galatDari(u.panggil(nama, masukan));
+        assert.equal(g?.code, "invalid-argument", `${nama} ${JSON.stringify(masukan)}`);
+        assert.match(g.message, /tidak valid/);
+      }
+      assert.equal((await galatDari(admin.panggil("hitungSkor", { ujianId: id })))?.code, "invalid-argument", `hitungSkor ${String(id)}`);
+      assert.equal(
+        (await galatDari(admin.panggil("aturPengerjaan", { ujianId: id, uid: "u1", subtesId: "pu", aksi: "tambahWaktu", menit: 5 })))?.code,
+        "invalid-argument",
+        `aturPengerjaan ujianId ${String(id)}`,
+      );
+      assert.equal(
+        (await galatDari(admin.panggil("aturPengerjaan", { ujianId, uid: id, subtesId: "pu", aksi: "tambahWaktu", menit: 5 })))?.code,
+        "invalid-argument",
+        `aturPengerjaan uid ${String(id)}`,
+      );
+    }
+  });
+
+  test("admin tetap boleh mencoba tryout program tanpa pendaftaran", async () => {
+    const r = await mulai(admin);
+    assert.equal(r.status, "baru");
+    assert.equal((await baca(`sesi/${ujianId}_${admin.uid}`)).uji, true);
+  });
+});

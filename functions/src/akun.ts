@@ -1,37 +1,59 @@
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { wajibMasuk } from "./akses.js";
 
 const db = () => getFirestore();
 
+/** Galat Auth karena akunnya memang sudah tidak ada (penghapusan sebelumnya sudah sampai ke akun). */
+function akunSudahHilang(galat: unknown): boolean {
+  return typeof galat === "object" && galat !== null && (galat as { code?: unknown }).code === "auth/user-not-found";
+}
+
 /**
- * Hapus akun pengguna beserta profil, pendaftaran, dan hasil tryout-nya. Akun Auth dihapus paling
- * akhir, supaya pengguna masih bisa mengulang jika ada langkah yang gagal.
+ * Hapus akun pengguna beserta profil, pendaftaran, dan hasil tryout-nya (kontrak bagian 8.11).
+ *
+ * Urutan: (1) tolak admin; (2) kaskade per-uid untuk SEMUA program dan bagian global (registri 8.10: pendaftar dengan
+ * penghitung, keanggotaan, skor, absen, abstrak, koreksi, catatan internal, coba, keluar dari slot, kolom pelaku,
+ * bank soal, foto); (3) `sesi` tryout; (4) profil `pengguna`; (5) akun Auth; (6) sapuan akhir: sisa pendaftar, profil
+ * yang hidup lagi, dan `foto/*`. Akun Auth dihapus paling akhir, supaya pengguna masih bisa mengulang bila ada langkah
+ * yang gagal.
+ *
+ * Aman diulang: langkah yang sudah selesai tidak mengubah apa pun, program yang sudah hilang tidak membuat gagal, dan
+ * akun yang sudah terhapus dianggap berhasil. Tidak butuh email terverifikasi: akun yang belum diverifikasi pun boleh
+ * menghapus dirinya.
  */
-export const hapusAkunSaya = onCall({ timeoutSeconds: 120 }, async (req) => {
-  if (!req.auth) throw new HttpsError("unauthenticated", "Silakan masuk terlebih dahulu.");
-  const uid = req.auth.uid;
+export const hapusAkunSaya = onCall({ timeoutSeconds: 300 }, async (req) => {
+  const uid = wajibMasuk(req);
 
   const refPengguna = db().doc(`pengguna/${uid}`);
   if ((await refPengguna.get()).get("peran") === "admin") {
     throw new HttpsError("failed-precondition", "Akun admin tidak bisa dihapus. Minta admin lain menurunkan peranmu terlebih dahulu.");
   }
 
-  const [pendaftaran, sesi] = await Promise.all([
-    db().collectionGroup("pendaftar").where("uid", "==", uid).get(),
-    db().collection("sesi").where("uid", "==", uid).get(),
-  ]);
+  // Salinan profil tidak perlu dibersihkan satu per satu: dokumen `pengguna` dihapus utuh di bawah.
+  const { hapusDataUid, sapuFotoUid } = await import("./bimbel/kaskadeUid.js");
+  await hapusDataUid(db(), uid, { programId: null, kecuali: ["profil"] });
 
-  const batch = db().batch();
-  for (const d of pendaftaran.docs) {
-    batch.delete(d.ref);
-    const program = d.ref.parent.parent;
-    if (program) batch.update(program, { jumlahPendaftar: FieldValue.increment(-1) });
-  }
-  await batch.commit();
-
+  const sesi = await db().collection("sesi").where("uid", "==", uid).get();
   await Promise.all(sesi.docs.map((d) => db().recursiveDelete(d.ref)));
   await refPengguna.delete();
-  await getAuth().deleteUser(uid);
+
+  try {
+    await getAuth().deleteUser(uid);
+  } catch (galat) {
+    if (!akunSudahHilang(galat)) throw galat;
+  }
+  // Token penyegar akun yang terhapus sudah ditolak Auth; pencabutan eksplisit hanya jaring pengaman (galat diabaikan).
+  await getAuth()
+    .revokeRefreshTokens(uid)
+    .catch(() => undefined);
+
+  // Sapuan akhir untuk pendaftaran yang baru selesai serentak selama penghapusan berlangsung (yang baru dimulai setelah
+  // ini ditolak: profil dan akunnya sudah hilang): sisa pendaftar beserta turunannya, profil yang hidup lagi, dan foto.
+  const sisa = await db().collectionGroup("pendaftar").where("uid", "==", uid).select().get();
+  if (!sisa.empty) await hapusDataUid(db(), uid, { programId: null, kecuali: ["profil"] });
+  await refPengguna.delete();
+  await sapuFotoUid(uid);
   return { dihapus: true };
 });

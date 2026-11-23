@@ -109,9 +109,21 @@ test("data pendaftar dihapus admin setelah pendaftaran ditutup, termasuk salinan
 
   assert.equal(await baca(`program/sem/pendaftar/${uid}`), undefined);
   assert.equal((await baca("program/sem")).jumlahPendaftar, 0);
+  assert.ok((await baca("program/sem")).dataDihapus, "penanda data dihapus terisi");
   const profil = await baca(`pengguna/${uid}`);
   assert.equal(profil.nama, "Adik Pejuang");
   assert.equal("alamat" in profil, false);
   assert.equal("noHp" in profil, false);
   assert.equal("minat" in profil, false);
+});
+
+test("hapusPendaftarProgram: tanggal tutup yang kosong memberi galat yang jelas, bukan galat internal", async () => {
+  await seed((db) => setDoc(doc(db, "program/sem-tanpa-tutup"), { jenis: "seminar", judul: "Seminar", status: "terbit", jumlahPendaftar: 0 }));
+  await assert.rejects(admin.panggil("hapusPendaftarProgram", { programId: "sem-tanpa-tutup" }), /Tanggal tutup pendaftaran belum diisi/);
+  await assert.rejects(admin.panggil("hapusPendaftarProgram", { programId: "tidak-ada" }), /Program tidak ditemukan/);
+});
+
+test("hapusAkunSaya: hanya yang sudah masuk boleh menghapus akun", async () => {
+  const tamu = buatKlien(PROJECT, "akun-tamu", aplikasi);
+  await assert.rejects(tamu.panggil("hapusAkunSaya", {}), /Silakan masuk/);
 });

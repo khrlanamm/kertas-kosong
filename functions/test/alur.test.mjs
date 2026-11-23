@@ -169,3 +169,19 @@ test("peserta tidak bisa memulai setelah ujian ditutup, admin tetap bisa mencoba
   const sesiAdmin = (await getDoc(doc(admin.db, `sesi/to1_${uidAdmin}`))).data();
   assert.equal(sesiAdmin.uji, true, "percobaan admin ditandai uji dan tidak ikut dinilai");
 });
+
+test("akun sandi belum verifikasi ditolak di kumpulkanSubtes dan pembahasan", async () => {
+  const belum = klien("belum-verifikasi");
+  await createUserWithEmailAndPassword(belum.auth, `belum${Date.now()}@contoh.id`, "rahasia123");
+  await assert.rejects(belum.panggil("kumpulkanSubtes", { ujianId: "to1", subtesId: "pu" }), /Verifikasi email/);
+  await assert.rejects(belum.panggil("pembahasan", { ujianId: "to1" }), /Verifikasi email/);
+});
+
+test("id ujian dan subtes yang tidak aman ditolak sebelum menyentuh data", async () => {
+  for (const id of ["..", ".", "__x__", "a/b"]) {
+    await assert.rejects(siswa.panggil("mulaiSubtes", { ujianId: id, subtesId: "pu" }), /Parameter ujianId tidak valid/);
+    await assert.rejects(siswa.panggil("mulaiSubtes", { ujianId: "to1", subtesId: id }), /Parameter subtesId tidak valid/);
+    await assert.rejects(siswa.panggil("kumpulkanSubtes", { ujianId: id, subtesId: "pu" }), /Parameter ujianId tidak valid/);
+    await assert.rejects(siswa.panggil("pembahasan", { ujianId: id }), /Parameter ujianId tidak valid/);
+  }
+});

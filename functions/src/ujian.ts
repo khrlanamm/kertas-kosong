@@ -1,6 +1,6 @@
 import { getFirestore, Timestamp, FieldValue, type Transaction, type DocumentReference } from "firebase-admin/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
-import { wajibTerverifikasi } from "./akses.js";
+import { idDokumen, wajibTerverifikasi } from "./akses.js";
 import { acakDaftar, acakSoal, nilaiSubtes, skorBerbobot, skorRataSesi, type Soal } from "./penilaian.js";
 
 const db = () => getFirestore();
@@ -79,13 +79,6 @@ const TENGGANG_MS = 5_000;
 function wajibMasuk(req: CallableRequest): string {
   if (!req.auth) throw new HttpsError("unauthenticated", "Silakan masuk terlebih dahulu.");
   return req.auth.uid;
-}
-
-function teksWajib(nilai: unknown, nama: string): string {
-  if (typeof nilai !== "string" || nilai.length === 0 || nilai.length > 200 || nilai.includes("/")) {
-    throw new HttpsError("invalid-argument", `Parameter ${nama} tidak valid.`);
-  }
-  return nilai;
 }
 
 async function ambilPengguna(uid: string): Promise<Pengguna> {
@@ -181,6 +174,16 @@ function tutupPengerjaan(
   return { benar: hasil.benar, jumlah: hasil.jumlah, semuaSelesai };
 }
 
+/**
+ * Boleh mengerjakan tryout khusus program? Hanya pendaftar `diterima` yang berperan peserta. Peran kosong atau hilang
+ * (pendaftar lama, sebelum ada peran) dibaca peserta; tentor, fasilitator, dan nilai yang tidak dikenal ditolak.
+ * Tentor dan fasilitator tidak boleh ikut tryout program sebagai siswa (kontrak bagian 8.11).
+ */
+export function pesertaTryoutProgram(status: unknown, peran: unknown): boolean {
+  if (status !== "diterima") return false;
+  return peran === undefined || peran === null || peran === "" || peran === "peserta";
+}
+
 async function bacaUjian(ujianId: string): Promise<Ujian> {
   const snap = await db().doc(`ujian/${ujianId}`).get();
   if (!snap.exists) throw new HttpsError("not-found", "Ujian tidak ditemukan.");
@@ -194,8 +197,8 @@ async function bacaUjian(ujianId: string): Promise<Ujian> {
 export const mulaiSubtes = onCall(async (req) => {
   const uid = wajibMasuk(req);
   wajibTerverifikasi(req);
-  const ujianId = teksWajib(req.data?.ujianId, "ujianId");
-  const subtesId = teksWajib(req.data?.subtesId, "subtesId");
+  const ujianId = idDokumen(req.data?.ujianId, "ujianId");
+  const subtesId = idDokumen(req.data?.subtesId, "subtesId");
 
   const pengguna = await ambilPengguna(uid);
   const ujian = await bacaUjian(ujianId);
@@ -206,7 +209,7 @@ export const mulaiSubtes = onCall(async (req) => {
     if (ujian.status !== "terbit") throw new HttpsError("failed-precondition", "Ujian ini belum dibuka.");
     if (ujian.programId) {
       const pendaftar = await db().doc(`program/${ujian.programId}/pendaftar/${uid}`).get();
-      if (!pendaftar.exists || pendaftar.get("status") !== "diterima") {
+      if (!pendaftar.exists || !pesertaTryoutProgram(pendaftar.get("status"), pendaftar.get("peran"))) {
         throw new HttpsError("permission-denied", "Tryout ini khusus peserta bimbel yang sudah diterima.");
       }
     }
@@ -354,8 +357,9 @@ export const mulaiSubtes = onCall(async (req) => {
 /** Kumpulkan subtes yang sedang dikerjakan. Aman dipanggil berulang. */
 export const kumpulkanSubtes = onCall(async (req) => {
   const uid = wajibMasuk(req);
-  const ujianId = teksWajib(req.data?.ujianId, "ujianId");
-  const subtesId = teksWajib(req.data?.subtesId, "subtesId");
+  wajibTerverifikasi(req);
+  const ujianId = idDokumen(req.data?.ujianId, "ujianId");
+  const subtesId = idDokumen(req.data?.subtesId, "subtesId");
   const ujian = await bacaUjian(ujianId);
 
   const refSesiUjian = refSesi(ujianId, uid);
@@ -387,7 +391,8 @@ export const kumpulkanSubtes = onCall(async (req) => {
  */
 export const pembahasan = onCall(async (req) => {
   const uid = wajibMasuk(req);
-  const ujianId = teksWajib(req.data?.ujianId, "ujianId");
+  wajibTerverifikasi(req);
+  const ujianId = idDokumen(req.data?.ujianId, "ujianId");
   const pengguna = await ambilPengguna(uid);
   const ujian = await bacaUjian(ujianId);
   const admin = pengguna.peran === "admin";
@@ -432,7 +437,7 @@ export const pembahasan = onCall(async (req) => {
 export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, async (req) => {
   const uid = wajibMasuk(req);
   await wajibAdmin(uid);
-  const ujianId = teksWajib(req.data?.ujianId, "ujianId");
+  const ujianId = idDokumen(req.data?.ujianId, "ujianId");
   const ujian = await bacaUjian(ujianId);
   if (Date.now() < ujian.tutup.toMillis()) {
     throw new HttpsError("failed-precondition", "Skor dihitung setelah ujian ditutup, supaya peserta yang masih mengerjakan tidak terganggu.");
@@ -448,7 +453,9 @@ export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, asyn
 
   const kerjaPerSesi = await Promise.all(sesiPeserta.map((d) => d.ref.collection("pengerjaan").get()));
 
+  // Semua janji BulkWriter ditunggu: penulisan yang gagal harus menggagalkan panggilan, bukan hilang diam-diam.
   const penulis = db().bulkWriter();
+  const tulisan: Promise<unknown>[] = [];
   const hasilBaru: Record<string, Record<string, HasilSesi>> = {};
   const statistik: Record<string, { peserta: number; rataSkor: number }> = {};
 
@@ -464,7 +471,7 @@ export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, asyn
       const sudahHabis = kerja.selesai || kerja.batas.toMillis() + TENGGANG_MS <= sekarang;
       if (!sudahHabis) return;
       const hasil = nilaiSubtes(soalSubtesIni.filter((s) => kerja.soalIds.includes(s.id)), kerja.jawaban ?? {});
-      penulis.update(kerjaDoc.ref, { selesai: true });
+      tulisan.push(penulis.update(kerjaDoc.ref, { selesai: true }));
       peserta.push({ sesiId: sesiDoc.id, rincian: hasil.rincian, benar: hasil.benar, pelanggaran: kerja.pelanggaran ?? 0 });
     });
 
@@ -483,16 +490,21 @@ export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, asyn
     const hasil = hasilBaru[sesiDoc.id] ?? {};
     const selesaiSemua = ujian.subtes.every((s) => hasil[s.id]);
     const pelanggaranSubtes = Object.fromEntries(Object.entries(hasil).map(([id, h]) => [id, h.pelanggaran ?? 0]));
-    penulis.update(sesiDoc.ref, {
-      ...ringkasanSesi(hasil, pelanggaranSubtes),
-      subtesSelesai: Object.keys(hasil),
-      subtesAktif: null,
-      skorRata: skorRataSesi(ujian.subtes.map((s) => s.id), hasil),
-      status: selesaiSemua ? "selesai" : sesiDoc.get("status"),
-    });
+    tulisan.push(
+      penulis.update(sesiDoc.ref, {
+        ...ringkasanSesi(hasil, pelanggaranSubtes),
+        subtesSelesai: Object.keys(hasil),
+        subtesAktif: null,
+        skorRata: skorRataSesi(ujian.subtes.map((s) => s.id), hasil),
+        status: selesaiSemua ? "selesai" : sesiDoc.get("status"),
+      }),
+    );
   }
-  penulis.update(db().doc(`ujian/${ujianId}`), { skorDihitung: FieldValue.serverTimestamp(), statistik });
-  await penulis.close();
+  tulisan.push(penulis.update(db().doc(`ujian/${ujianId}`), { skorDihitung: FieldValue.serverTimestamp(), statistik }));
+  // `allSettled`: tunggu SEMUA penulisan selesai (juga yang gagal) sebelum melapor, lalu lempar galat pertama.
+  const hasilTulis = await Promise.allSettled([...tulisan, penulis.close()]);
+  const gagal = hasilTulis.find((h): h is PromiseRejectedResult => h.status === "rejected");
+  if (gagal) throw gagal.reason;
 
   return { peserta: sesiPeserta.length, statistik };
 });
@@ -509,9 +521,9 @@ export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, asyn
 export const aturPengerjaan = onCall(async (req) => {
   const adminUid = wajibMasuk(req);
   const admin = await wajibAdmin(adminUid);
-  const ujianId = teksWajib(req.data?.ujianId, "ujianId");
-  const uid = teksWajib(req.data?.uid, "uid");
-  const subtesId = teksWajib(req.data?.subtesId, "subtesId");
+  const ujianId = idDokumen(req.data?.ujianId, "ujianId");
+  const uid = idDokumen(req.data?.uid, "uid");
+  const subtesId = idDokumen(req.data?.subtesId, "subtesId");
   const aksi = req.data?.aksi as AksiPengerjaan;
   if (!AKSI_PENGERJAAN.includes(aksi)) throw new HttpsError("invalid-argument", "Tindakan tidak dikenal.");
   const menit = aksi === "ulangAwal" ? 0 : Number(req.data?.menit);
