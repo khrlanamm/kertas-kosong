@@ -17,6 +17,7 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_daftar.dart';
+import '../bantu/bantu_telusur.dart';
 
 const String _pid = idProgramContoh;
 const String _kasusDewasa = 'peserta dewasa tanpa wali, diterima berkelas';
@@ -800,26 +801,82 @@ void main() {
           await pasangForm(tester, tanggalLahir: '2010-05-17', lebar: lebar, tinggi: tinggi, skala: skala, profilLengkap: false);
           await kirim(tester);
           expect(find.byKey(const ValueKey('ringkasan-galat')), findsOneWidget);
-          expect(tester.takeException(), isNull);
+          // Telusuri seluruh formulir bertahap: tiap bagian dan pesan galatnya sampai tombol kirim di paling bawah.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Bimbel UTBK Angkatan Contoh',
+            'Foto formal belum diunggah.',
+            'Data diri',
+            'Nomor HP tidak valid.',
+            'Sekolah dan minat',
+            'Asal sekolah wajib diisi.',
+            'Data pelengkap bimbel',
+            'Orang tua atau wali',
+            'Nama orang tua atau wali wajib diisi untuk peserta di bawah 18 tahun.',
+            'Surat motivasi',
+            'Persetujuan',
+            'Kirim pendaftaran',
+          ]));
         });
         testWidgets('tentor dengan galat dan foto: $nama', (tester) async {
           await pasangForm(tester, peran: 'tentor', lebar: lebar, tinggi: tinggi, skala: skala);
           await pilihFoto(tester);
           await kirim(tester);
           expect(find.byKey(const ValueKey('ringkasan-galat')), findsOneWidget);
-          expect(tester.takeException(), isNull);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Bimbel UTBK Angkatan Contoh',
+            'foto-formal.png',
+            'Data diri',
+            'Kuliah',
+            'Kampus wajib diisi.',
+            'Mapel yang kamu pilih',
+            'Penalaran Umum',
+            'Penalaran Matematika',
+            'Pilih 1 sampai 3 mapel.',
+            'Persetujuan',
+            'Kirim pendaftaran',
+          ]));
         });
         testWidgets('mode ubah, halangan, dan seminar: $nama', (tester) async {
           await pasangForm(tester, saya: pendaftarContoh(nama: _kasusDewasa), lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
+          final a = await telusuriSemua(tester);
+          expect(a.teks, containsAll([
+            'Bimbel UTBK Angkatan Contoh',
+            'Diterima',
+            'Kamu diterima di Kelas A.',
+            'Foto formal (tidak wajib diganti)',
+            'Data diri',
+            'Sekolah dan minat',
+            'Data pelengkap bimbel',
+            'Surat motivasi',
+            'Pertanyaan dari panitia',
+            'Persetujuan',
+            'Simpan perubahan',
+          ]));
           await pasangForm(tester, sekarang: waktuSebelumBuka, lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
+          final b = await telusuriSemua(tester);
+          expect(b.teks, containsAll([
+            'Pendaftaran peserta belum dibuka',
+            'Pendaftaran dibuka 5 Jan 2027, 08.00 WIB.',
+            'Lihat program lain',
+          ]));
           final seminar = seminarDaftar();
           final repo = FakeRepoBimbel()
             ..isiProgram(seminar.id, seminar)
             ..isiPendaftarSaya(seminar.id, uidPesertaContoh, null);
           await pasangDaftar(tester, lokasi: '/program/${seminar.id}/daftar/peserta', repo: repo, lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
+          final c = await telusuriSemua(tester);
+          expect(c.teks, containsAll([
+            'Seminar Contoh',
+            'Data diri',
+            'Nama lengkap',
+            'Sekolah dan minat',
+            'Minat jurusan dan kampus',
+            'Tambah pilihan',
+            'Daftar seminar',
+          ]));
+          expect(c.ada('Surat motivasi'), isFalse, reason: 'seminar tidak meminta surat motivasi');
         });
       }
     }

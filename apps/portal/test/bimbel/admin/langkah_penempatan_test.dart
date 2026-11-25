@@ -13,6 +13,7 @@ import '../bantu/fake_repo_bimbel.dart';
 import 'bantu_langkah.dart' show programSeminar, skalaTeks, ukuranLayar;
 import 'pendaftar/bantu_penempatan.dart';
 import 'pendaftar/bantu_seleksi.dart';
+import '../bantu/bantu_telusur.dart';
 
 const _widget = LangkahPenempatan(programId: pid);
 
@@ -446,9 +447,24 @@ void main() {
         testWidgets('penempatan penuh ${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
           final d = penempatanPenuh();
           await pasang(tester, _widget, siapkan: isi(slot: d.slot, pendaftar: d.pendaftar), lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
-          await gulirKe(tester, find.byKey(const ValueKey('baris-mapel-pm')));
-          expect(tester.takeException(), isNull);
+// Telusuri ketujuh mapel bertahap: mapel pertama sampai terakhir dengan tentor dan fasilitatornya.
+final h = await telusuriSemua(tester);
+expect(h.teks, containsAll([
+  'Penempatan',
+  'Tentor 14/14',
+  'Fasilitator 7/7',
+  'Tidak ada peringatan. Penempatan sudah lengkap.',
+  'Simpan penempatan',
+  'Penalaran Umum',
+  'Tentor 00',
+  'Fasil 0',
+  'Pengetahuan Kuantitatif',
+  'Tentor 10',
+  'Penalaran Matematika',
+  'Tentor 13',
+  'Fasil 6',
+]));
+expect(find.byKey(const ValueKey('baris-mapel-pm')), findsOneWidget);
         });
 
         testWidgets('slot kosong, saran, peringatan, dan pemilih ${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {

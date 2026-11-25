@@ -13,6 +13,7 @@ import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_bersama.dart';
+import '../bantu/bantu_telusur.dart';
 
 /// Daftar pertemuan: A_pu_1 selesai dengan rekaman dan catatan.
 List<Pertemuan> _daftar() => [
@@ -427,10 +428,24 @@ void main() {
             absen: [for (var i = 0; i < 5; i++) absenUji('A_pu_1', 'u$i', lintas: i == 2)],
             skor: [for (var i = 0; i < 5; i++) skorUji('u$i', 'Muhammad Rizky Pratama Nugraha $i', 10)],
           );
-          expect(tester.takeException(), isNull);
-          await tester.drag(find.byType(ListView).first, const Offset(0, -5000));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
+// Telusuri seluruh halaman bertahap: kepala, formulir abstrak, ketiga materi, dan daftar hadir sampai baris terakhir.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Sesi PU A fase 1',
+            'Jadwal',
+            'Bawa kalkulator ya',
+            'Tonton rekaman (YouTube)',
+            'Kirim abstrak',
+            'Materi (3)',
+            'Latihan soal penalaran umum yang judulnya cukup panjang sekali',
+            'slide-penalaran-umum-pertemuan-pertama.pdf · 1,4 MB',
+            'Rangkuman',
+            'Kehadiran',
+            '5 hadir, 1 lintas kelas',
+            'Muhammad R.',
+            'Lintas kelas',
+          ]));
+          expect(h.posisiAkhir, h.maksimum);
         });
       }
     }

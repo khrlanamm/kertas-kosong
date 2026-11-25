@@ -7,6 +7,7 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart';
+import '../bantu/bantu_telusur.dart';
 
 void main() {
   setUpAll(siapkanLokal);
@@ -65,9 +66,13 @@ void main() {
     final repo = FakeRepoBimbel()
       ..isiProgramAdmin([programContoh()])
       ..isiProgram(idProgramContoh, programContoh());
-    final router = await pasangAdmin(tester, repo: repo);
+    final fungsi = fungsiEditor();
+    final router = await pasangAdmin(tester, repo: repo, fungsi: fungsi);
+    expect(fungsi.kunciPanggilan, isEmpty, reason: 'daftar program tidak memanggil callable apa pun');
     await ketuk(tester, find.text('Bimbel UTBK Angkatan Contoh'));
     expect(router.state.uri.path, '/admin/program/$idProgramContoh');
+    // Membuka editor hanya membaca kesiapan; tidak ada simpan atau aksi lain.
+    expect(fungsi.kunciPanggilan.toSet(), {'${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramKesiapan}'});
   });
 
   testWidgets('dialog Program baru: judul wajib, lalu memanggil simpan dan membuka editor', (tester) async {
@@ -145,7 +150,18 @@ void main() {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
         final repo = FakeRepoBimbel()..isiProgramAdmin([programContoh(), programSeminar(), programDraf()]);
         await pasangAdmin(tester, repo: repo, lebar: lebar, tinggi: tinggi, skala: skala);
-        expect(tester.takeException(), isNull);
+        // Telusuri daftar bertahap: kartu program pertama sampai terakhir.
+        final h = await telusuriSemua(tester);
+        expect(h.teks, containsAll([
+          'Program',
+          'Bimbel UTBK Angkatan Contoh',
+          '2 kelas · 7 mapel · 3 fase',
+          'Seminar Contoh',
+          '3 pendaftar',
+          'Draf',
+          'Program baru',
+        ]));
+        await gulirKeAwal(tester);
         await ketuk(tester, find.widgetWithText(FloatingActionButton, 'Program baru'));
         expect(find.text('Program uji coba (bisa dihapus bersih)'), findsOneWidget);
         expect(tester.takeException(), isNull);

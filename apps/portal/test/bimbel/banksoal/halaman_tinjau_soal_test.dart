@@ -9,6 +9,7 @@ import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import '../rute/bantu_rute.dart';
 import 'bantu_bank.dart';
+import '../bantu/bantu_telusur.dart';
 
 SoalBank _diajukan() => butirBank('pilihan ganda draf', id: 'd1', timpa: {'status': 'diajukan', 'teks': 'Berapakah hasil 6 kali 7?', 'pembahasan': 'Enam kali tujuh sama dengan empat puluh dua.'});
 SoalBank _diajukanTanpaKunci() => butirBank('pilihan ganda draf', id: 'd2', timpa: {'status': 'diajukan', 'kunci': ''});
@@ -301,25 +302,51 @@ void main() {
   });
 
   group('ukuran layar dan skala teks', () {
+    // Isi khas tiap soal contoh: d1 diajukan, s5 disetujui dan sudah dipakai, r1 perlu revisi.
+    const isiStatus = <String, List<String>>{
+      'd1': ['Diajukan', 'Berapakah hasil 6 kali 7?', 'Enam kali tujuh sama dengan empat puluh dua.', 'Minta revisi', 'Setujui'],
+      's5': ['Disetujui', 'Sudah dipakai di 1 tryout: Tryout UTBK 1', 'Berapakah 2 + 2?', 'Kembalikan ke diajukan', 'Minta revisi'],
+      'r1': ['Perlu revisi', 'Catatan dari admin', 'Kunci jawaban keliru.', 'Berapakah 2 + 2?', 'Kembalikan ke diajukan'],
+    };
     for (final (l, t) in ukuranLayar) {
       for (final skala in skalaTeks) {
         for (final id in ['d1', 's5', 'r1']) {
           testWidgets('tinjau $id ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
             await _pasang(tester, id, soal: _semua, lebar: l, tinggi: t, skala: skala);
-            expect(tester.takeException(), isNull);
+            // Telusuri halaman tinjau bertahap: kepala, tampilan peserta, dan tombol keputusan yang sesuai statusnya.
+            final h = await telusuriSemua(tester);
+            expect(h.teks, containsAll(['Tinjau soal', 'Penulis: Budi Contoh', 'Tampilan peserta (dengan kunci dan pembahasan)', 'Pembahasan', 'Ubah isi', ...isiStatus[id]!]), reason: id);
           });
         }
         testWidgets('ubah isi ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, 's5', soal: _semua, lebar: l, tinggi: t, skala: skala);
           await tester.tap(tombolBank('Ubah isi'));
           await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Admin bebas mengubah isi soal. Gambar baru tidak bisa diunggah dari sini; minta penulis menggantinya bila perlu.',
+            'Tipe soal',
+            'Pilihan A',
+            'Pilihan E',
+            'Pengelompokan',
+            'Tingkat kesulitan (opsional)',
+            'Pratinjau (seperti dilihat peserta, dengan kunci)',
+            'Dua ditambah dua sama dengan empat.',
+            'Batal',
+            'Simpan perubahan',
+          ]));
         });
         testWidgets('dialog revisi ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, 'd1', soal: _semua, lebar: l, tinggi: t, skala: skala);
           await tester.tap(tombolBank('Minta revisi'));
           await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Tulis bagian yang perlu diperbaiki. Penulis akan membaca catatan ini.',
+            'Catatan revisi',
+            'Batal',
+            'Kirim revisi',
+          ]));
         });
       }
     }

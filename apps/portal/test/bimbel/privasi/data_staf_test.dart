@@ -12,6 +12,7 @@ import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import '../rute/bantu_rute.dart';
 import 'bantu_privasi.dart';
+import '../bantu/bantu_telusur.dart';
 
 // Data saya menjanjikan "semua data tentangmu". Untuk tentor dan fasilitator itu juga berarti namanya di daftar tim
 // pengajar (terbaca semua akun portal) dan soal bank yang ditulisnya (kontrak bagian 12). Keduanya tampil dan ikut diunduh.
@@ -160,9 +161,17 @@ void main() {
     for (final (lebar, tinggi) in ukuranLayar) {
       testWidgets('tanpa overflow ${lebar.toInt()}x${tinggi.toInt()} skala 2.0', (tester) async {
         await pasangDataSaya(tester, isi: _isiTentor, lebar: lebar, tinggi: tinggi, skala: 2.0);
-        expect(tester.takeException(), isNull);
-        expect(find.text(judulTim), findsOneWidget);
-        expect(find.text(judulSoal), findsOneWidget);
+        // Telusuri seluruh halaman bertahap: bagian khusus staf ada di tengah, tindakan di paling bawah.
+        final h = await telusuriSemua(tester);
+        expect(h.teks, containsAll([
+          'Semua datamu di portal',
+          'Keanggotaan program',
+          'Tentor',
+          judulTim,
+          judulSoal,
+          'Kelola datamu',
+          'Hapus akun saya',
+        ]));
       });
     }
   });

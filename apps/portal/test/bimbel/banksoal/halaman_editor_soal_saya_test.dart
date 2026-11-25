@@ -17,6 +17,7 @@ import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import '../rute/bantu_rute.dart';
 import 'bantu_bank.dart';
+import '../bantu/bantu_telusur.dart';
 
 Future<HasilPasang> _pasang(
   WidgetTester tester,
@@ -482,26 +483,70 @@ void main() {
   });
 
   group('ukuran layar dan skala teks', () {
+    // Isi khas tiap soal contoh: s1 pilihan ganda, s3 tabel benar/salah, s4 isian numerik.
+    const isiTipe = <String, List<String>>{
+      's1': ['Pilihan jawaban (pilih satu kunci)', 'Pilihan A', 'Pilihan E', 'Tambah pilihan'],
+      's3': ['Pernyataan dan kunci', 'Benar / Salah', 'Pernyataan 2', 'Tambah pernyataan'],
+      's4': ['Kunci jawaban isian', 'Jawaban berupa angka', 'Jawaban yang diterima (satu per baris)'],
+    };
     for (final (l, t) in ukuranLayar) {
       for (final skala in skalaTeks) {
         for (final id in ['s1', 's3', 's4']) {
           testWidgets('editor draf $id ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
             await _pasang(tester, id, soal: [_draf(), butirBank('benar-salah', id: 's3'), butirBank('isian numerik', id: 's4')], lebar: l, tinggi: t, skala: skala);
-            expect(tester.takeException(), isNull);
+            // Telusuri seluruh editor bertahap sampai tombol di paling bawah; isi khas tiap tipe soal harus tampil.
+            final h = await telusuriSemua(tester);
+            expect(h.teks, containsAll(['Draf', 'Pengetahuan Kuantitatif', 'Tipe soal', 'Bacaan (opsional)', 'Pertanyaan', 'Pembahasan', 'Pengelompokan', 'Kelompok (opsional)', 'Simpan draf', 'Ajukan', ...isiTipe[id]!]), reason: id);
             expect(tombolBank('Ajukan'), findsOneWidget);
           });
         }
         testWidgets('editor pilihan ganda kompleks ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, 's9', soal: [butirBank('pilihan ganda kompleks diajukan', id: 's9', timpa: {'status': 'draf'})], lebar: l, tinggi: t, skala: skala);
-          expect(tester.takeException(), isNull);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Draf',
+            'Tipe soal',
+            'Bacaan (opsional)',
+            'Pertanyaan',
+            'Pilihan jawaban (centang semua yang benar)',
+            'Pilihan A',
+            'Pilihan E',
+            'Tambah pilihan',
+            'Pembahasan',
+            'Pengelompokan',
+            'Kelompok (opsional)',
+            'Simpan draf',
+            'Ajukan',
+          ]));
         });
         testWidgets('editor baru ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, 'baru', soal: const [], lebar: l, tinggi: t, skala: skala);
-          expect(tester.takeException(), isNull);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Mapel soal',
+            'Pilih dari mapel yang kamu ampu. Tidak bisa diubah setelah disimpan.',
+            'Tipe soal',
+            'Bacaan (opsional)',
+            'Pertanyaan',
+            'Pilihan jawaban (pilih satu kunci)',
+            'Pilihan E',
+            'Pembahasan',
+            'Pengelompokan',
+            'Kelompok (opsional)',
+            'Simpan draf',
+          ]));
         });
         testWidgets('hanya baca ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, 's5', soal: [_disetujui()], lebar: l, tinggi: t, skala: skala);
-          expect(tester.takeException(), isNull);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Disetujui',
+            'Soal ini sudah disetujui admin dan tidak bisa diubah.',
+            'Pratinjau (seperti dilihat peserta, dengan kunci)',
+            'Berapakah 2 + 2?',
+            'Dua ditambah dua sama dengan empat.',
+          ]));
+          expect(h.ada('Simpan draf'), isFalse, reason: 'soal disetujui hanya bisa dibaca');
         });
       }
     }

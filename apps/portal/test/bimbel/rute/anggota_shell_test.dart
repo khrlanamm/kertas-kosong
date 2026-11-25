@@ -8,6 +8,7 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_rute.dart';
+import '../bantu/bantu_telusur.dart';
 
 const _semua = ['Beranda', 'Jadwal', 'Perpustakaan', 'Peringkat', 'Tryout', 'Soal saya'];
 
@@ -256,7 +257,9 @@ void main() {
         testWidgets('$lebar x $tinggi, skala teks $skala (semua peran)', (tester) async {
           for (final k in _kasus) {
             await _buka(tester, k, lebar: lebar, tinggi: tinggi, skala: skala);
-            expect(tester.takeException(), isNull, reason: k.nama);
+            // Isi halaman dan seluruh menu peran itu harus tampil; isi yang bisa digulir ditelusuri bertahap.
+            final h = await telusuriSemua(tester);
+            expect(h.teks, containsAll(['isi /beranda', ...k.menu]), reason: k.nama);
             expect(find.byType(NavigationBar).evaluate().isNotEmpty || find.byType(NavigationRail).evaluate().isNotEmpty, isTrue, reason: k.nama);
           }
         });

@@ -6,6 +6,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_daftar.dart';
+import '../bantu/bantu_telusur.dart';
 
 const String _pid = idProgramContoh;
 
@@ -123,7 +124,12 @@ void main() {
           final dua = _repo([programDaftar(), programDaftar(id: 'prog-dua', timpa: {'judul': 'Bimbel Gelombang Dua dengan Judul yang Cukup Panjang'})]);
           await pasangDaftar(tester, lokasi: '/daftar/peserta', repo: dua, lebar: lebar, tinggi: tinggi, skala: skala);
           expect(find.text('Pilih program'), findsOneWidget);
-          expect(tester.takeException(), isNull);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Pilih program',
+            'Daftar di Bimbel UTBK Angkatan Contoh',
+            'Daftar di Bimbel Gelombang Dua dengan Judul yang Cukup Panjang',
+          ]));
           // Kosong dan peran tidak dikenal.
           await pasangDaftar(tester, lokasi: '/daftar/tentor', repo: _repo([]), lebar: lebar, tinggi: tinggi, skala: skala);
           expect(find.text('Pendaftaran tentor belum dibuka'), findsOneWidget);

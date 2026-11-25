@@ -14,6 +14,7 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_rute.dart';
+import '../bantu/bantu_telusur.dart';
 
 GoRouter _router() => GoRouter(
   initialLocation: '/beranda',
@@ -178,6 +179,7 @@ void main() {
       final panggilan = fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram);
       expect(panggilan, hasLength(1));
       expect(panggilan.single.data['programId'], idProgramContoh);
+      expect(fungsi.kunciPanggilan, [Kontrak.callableBatalDaftarProgram], reason: 'hanya batal daftar; keluarProgram tidak ikut terpanggil');
       expect(find.text('Pendaftaran dibatalkan.'), findsOneWidget);
     });
 
@@ -188,7 +190,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
-      expect(fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram), isEmpty);
+      expect(fungsi.kunciPanggilan, isEmpty);
       expect(find.text('Pendaftaranmu sedang ditinjau panitia'), findsOneWidget);
     });
 
@@ -368,12 +370,32 @@ void main() {
       'fasilitator': find.byType(BerandaFasilitator),
     };
 
+    // Teks yang pasti ada di tiap varian (awal dan akhir isinya).
+    const isi = <String, List<String>>{
+      'memuat': ['Memuat berandamu'],
+      'belum terdaftar': ['Belum terdaftar', 'Lihat program'],
+      'admin': ['Kamu masuk sebagai admin', 'Buka panel admin'],
+      'menunggu': ['Pendaftaranmu sedang ditinjau panitia', 'Bimbel UTBK Angkatan Contoh', 'Batalkan pendaftaran'],
+      'selesai': ['Program sudah selesai', 'Lihat peringkat', 'Buka perpustakaan', 'Daftar program baru'],
+      'tanpa kelas': ['Kelasmu belum ditentukan panitia'],
+      'tanpa slot': ['Penempatanmu belum ditentukan', 'Kamu akan melihat jadwalmu di sini setelah ditempatkan.'],
+      'program tidak terbaca': ['Program belum bisa dibuka', 'Daftar program baru'],
+      'peserta': ['Halo, Rani!', 'Pertemuan berikutnya', 'Poin dan peringkat', 'Lencana', 'Jadwal terdekat', 'Tim pengajar kelas A', 'Panduan program'],
+      'tentor': ['Beranda tentor', 'Slot mengajarmu', 'Kelas A · Pengetahuan Kuantitatif', 'Buka Soal saya', 'Yang bisa kamu lakukan sebagai tentor'],
+      'fasilitator': ['Beranda fasilitator', 'Kamu memegang Pengetahuan Kuantitatif di kelas A.', 'Belum ada pertemuan'],
+    };
+
     for (final (lebar, tinggi) in ukuranLayar) {
       for (final skala in skalaTeks) {
         testWidgets('$lebar x $tinggi, skala teks $skala (semua varian)', (tester) async {
+          expect(isi.keys, varian.keys, reason: 'setiap varian punya isi yang ditegaskan');
           for (final e in varian.entries) {
             await e.value(tester, lebar, tinggi, skala);
-            expect(tester.takeException(), isNull, reason: e.key);
+            // Tiap varian ditelusuri bertahap dan harus menampilkan isinya sendiri, bukan layar kosong.
+            final h = await telusuriSemua(tester);
+            for (final bagian in isi[e.key]!) {
+              expect(h.memuat(bagian), isTrue, reason: '${e.key}: "$bagian" tidak ada di ${h.teks}');
+            }
             final finder = tampil[e.key];
             if (finder != null) expect(finder, findsOneWidget, reason: e.key);
           }

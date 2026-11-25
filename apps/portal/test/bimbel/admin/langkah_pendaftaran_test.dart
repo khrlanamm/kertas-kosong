@@ -5,6 +5,7 @@ import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftaran.dart';
 
 import 'bantu_langkah.dart';
+import '../bantu/bantu_telusur.dart';
 
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
@@ -174,9 +175,24 @@ void main() {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
         await _pasang(tester, programUbah(), lebar: lebar, tinggi: tinggi, skala: skala);
         await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '999');
-        expect(tester.takeException(), isNull);
+        // Telusuri ketiga bagian peran bertahap sampai tombol Simpan di paling bawah.
+        final h = await telusuriSemua(tester);
+        expect(h.teks, containsAll([
+          'Pendaftaran Peserta',
+          'Pertanyaan tambahan (1 dari 5)',
+          'Salin tautan peserta',
+          '• Kuota harus 1 sampai 300.',
+          'Pendaftaran Tentor',
+          'Salin tautan tentor',
+          'Pendaftaran Fasilitator',
+          'Salin tautan fasilitator',
+          'Simpan',
+          'Belum disimpan',
+        ]));
         await _pasang(tester, programSeminar(), lebar: lebar, tinggi: tinggi, skala: skala);
-        expect(tester.takeException(), isNull);
+        final s = await telusuriSemua(tester);
+        expect(s.teks, containsAll(['Pendaftaran Peserta', 'Siswa yang ikut acara.', 'Kuota peserta (kosong atau 0 = tanpa batas)', 'Salin tautan peserta', 'Simpan']));
+        expect(s.ada('Pendaftaran Tentor'), isFalse, reason: 'seminar hanya menerima peserta');
       });
     }
   }

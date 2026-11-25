@@ -9,6 +9,7 @@ import 'package:portal/halaman/bimbel/bersama/halaman_jadwal.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_bersama.dart';
+import '../bantu/bantu_telusur.dart';
 
 Meet _meet(String id) => Meet(id: id, tautan: tautanMeet);
 
@@ -301,11 +302,10 @@ void main() {
       for (final skala in skalaTeks) {
         testWidgets('${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
           await _pasang(tester, meet: [_meet('A_pu_2'), _meet('B_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 20), lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
-          // Gulir sampai bawah supaya semua baris ikut diukur.
-          await tester.drag(find.byType(ListView).first, const Offset(0, -4000));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
+// Telusuri seluruh jadwal bertahap supaya setiap baris dibangun dan diukur, lalu tegaskan isinya memang ada.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll(['Fase 1', 'Sesi PU A fase 1', 'Sesi PK A fase 1', 'Kelasmu', 'Lintas kelas — boleh ikut', 'Fase 2', 'Gabung Meet', 'Absen terbuka', 'Sesi PK B fase 2']));
+          expect(h.posisiAkhir, h.maksimum);
         });
       }
     }

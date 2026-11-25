@@ -13,6 +13,7 @@ import 'package:portal/layanan/bimbel/tulis_materi.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_tentor.dart';
+import '../bantu/bantu_telusur.dart';
 
 const String _pid = idProgramContoh;
 
@@ -487,7 +488,23 @@ void main() {
       for (final skala in skalaTeks) {
         testWidgets('daftar dan dialog tanpa overflow ${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
           await _buka(tester, lebar: lebar, tinggi: tinggi, skala: skala, pemilih: _pemilih('modul-dengan-nama-yang-sangat-panjang-sekali-untuk-menguji-tata-letak.pdf'));
-          expect(tester.takeException(), isNull);
+          // Telusuri daftar materi bertahap: materi pertama sampai terakhir.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            '3 dari 20 materi',
+            'Tambah tautan',
+            'Tambah catatan',
+            'Unggah berkas',
+            'Tautan saya',
+            'Buatanmu',
+            'Buka tautan',
+            'Berkas saya',
+            'modul.pdf (2,0 MB)',
+            'Unduh',
+            'Catatan tentor lain',
+            'Lihat catatan',
+          ]));
+          await gulirKeAwal(tester);
           await _bukaForm(tester, 'Tambah tautan');
           await _isi(tester, 'Judul materi', 'Judul yang cukup panjang untuk menguji pembungkusan baris pada layar kecil');
           await _isi(tester, 'Tautan (https://...)', 'https://sub.domain-yang-panjang.contoh.id/jalur/panjang/sekali');

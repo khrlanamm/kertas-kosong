@@ -11,6 +11,7 @@ import 'package:portal/halaman/bimbel/bersama/halaman_peringkat.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_bersama.dart';
+import '../bantu/bantu_telusur.dart';
 
 /// Lima skor dengan seri: 100, 100, 80, 60, 60 jadi peringkat 1, 1, 3, 4, 4.
 List<Skor> _lima() => [
@@ -388,14 +389,25 @@ void main() {
       for (final skala in skalaTeks) {
         testWidgets('${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
           await _pasang(tester, semua: banyak, kelasA: banyak.where((s) => s.kelas == 'A').toList(), lebar: lebar, tinggi: tinggi, skala: skala, absenSaya: [absenUji('A_pu_1', uidPesertaContoh)]);
-          expect(tester.takeException(), isNull);
+// Tab Semua: 50 teratas, baris sendiri yang disematkan, lencana, dan penjelasan poin; ditelusuri bertahap.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll(['Klasemen kelas', 'Posisimu', 'Rani C.', 'Muhammad R.', '1.000', '760', '510', 'Tampilkan semua (60)', 'Lencanamu', 'Cara poin dihitung']));
+          expect(h.ada('420'), isFalse, reason: 'baris ke-59 belum tampil sebelum daftar dibuka penuh');
+          // Buka daftar penuh: baris 51 sampai 60 ikut dibangun dan diukur.
+          await _lihat(tester, find.text('Tampilkan semua (60)'));
+          await tester.tap(find.text('Tampilkan semua (60)'));
+          await tester.pumpAndSettle();
+          await gulirKeAwal(tester);
+          final penuh = await telusuriSemua(tester);
+          expect(penuh.teks, containsAll(['1.000', '510', '500', '59', '420', '60', 'Rani C.', 'Tampilkan 50 teratas saja']));
+          // Tab Kelas A: 30 peserta kelas A dan baris sendiri di urutan terakhir.
+          await gulirKeAwal(tester);
           await _lihat(tester, find.widgetWithText(Tab, 'Kelas A'));
           await tester.tap(find.widgetWithText(Tab, 'Kelas A'));
           await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          await tester.drag(find.byType(ListView).first, const Offset(0, -6000));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
+          final a = await telusuriSemua(tester);
+          expect(a.teks, containsAll(['1.000', '720', '420', '31', 'Rani C.', 'Kamu', 'Cara poin dihitung']));
+          expect(a.ada('990'), isFalse, reason: 'peserta kelas B tidak tampil di tab Kelas A');
         });
       }
     }

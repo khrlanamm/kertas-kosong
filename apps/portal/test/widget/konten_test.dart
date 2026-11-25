@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/widget/konten.dart';
+import '../bimbel/bantu/bantu_telusur.dart';
 
 // Pengerasan Konten (Markdown tak tepercaya): kebijakan murni dan perilaku widget.
 
@@ -311,7 +312,11 @@ void main() {
             ),
           );
           await tester.pump();
-          expect(tester.takeException(), isNull);
+          // Isinya harus benar-benar tergambar (judul, paragraf bertautan, dan tabel), ditelusuri sampai ujung.
+          final h = await telusuriSemua(tester);
+          for (final bagian in ['Judul', 'tautan panjang sekali', 'kolom 3', 'isi yang agak panjang']) {
+            expect(h.memuat(bagian), isTrue, reason: '$bagian tidak ada di ${h.teks}');
+          }
         });
       }
     }

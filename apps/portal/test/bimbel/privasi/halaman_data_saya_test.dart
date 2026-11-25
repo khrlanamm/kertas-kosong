@@ -14,6 +14,7 @@ import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import '../rute/bantu_rute.dart';
 import 'bantu_privasi.dart';
+import '../bantu/bantu_telusur.dart';
 
 const String _teksGagal = 'Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.';
 final String _judulProgram = programContoh().judul;
@@ -328,6 +329,10 @@ void main() {
       final panggilan = fungsi.panggilanUntuk(Kontrak.callableKeluarProgram);
       expect(panggilan, hasLength(1));
       expect(panggilan.single.data, {'programId': idProgramContoh});
+      // Daftar lengkap: keluar program bukan hapus akun dan bukan keluar akun, dan tidak ada callable lain yang ikut terpanggil.
+      expect(fungsi.kunciPanggilan, [Kontrak.callableKeluarProgram]);
+      expect(h.lama.hapusDipanggil, 0, reason: 'hapusAkunSaya tidak boleh terpanggil');
+      expect(h.auth.keluarDipanggil, 0, reason: 'keluar akun tidak boleh terpanggil');
       expect(h.router.state.uri.path, '/daftar');
       expect(find.text('tujuan /daftar'), findsOneWidget);
     });
@@ -339,6 +344,8 @@ void main() {
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
       expect(fungsi.panggilan, isEmpty);
+      expect(h.lama.hapusDipanggil, 0);
+      expect(h.auth.keluarDipanggil, 0);
       expect(h.router.state.uri.path, '/data-saya');
     });
 
@@ -352,6 +359,9 @@ void main() {
       expect(find.text('Server sedang sibuk. Coba lagi.'), findsOneWidget);
       expect(h.router.state.uri.path, '/data-saya');
       expect(_aktif(tester, _tombol('Keluar dari program')), isTrue);
+      expect(fungsi.kunciPanggilan, [Kontrak.callableKeluarProgram]);
+      expect(h.lama.hapusDipanggil, 0);
+      expect(h.auth.keluarDipanggil, 0);
     });
 
     testWidgets('tombol dinonaktifkan selama proses', (tester) async {
@@ -381,6 +391,7 @@ void main() {
 
       expect(h.lama.hapusDipanggil, 1);
       expect(h.auth.keluarDipanggil, 1);
+      expect(h.fungsi.kunciPanggilan, isEmpty, reason: 'hapus akun lewat fungsi lama saja; tidak ada callable bimbel (mis. keluarProgram) yang ikut terpanggil');
       expect(h.router.state.uri.path, '/masuk');
     });
 
@@ -393,6 +404,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(lama.hapusDipanggil, 1);
       expect(h.auth.keluarDipanggil, 0);
+      expect(h.fungsi.kunciPanggilan, isEmpty);
       expect(find.text('Terjadi kesalahan di server. Coba lagi.'), findsOneWidget);
       expect(h.router.state.uri.path, '/data-saya');
     });
@@ -403,6 +415,8 @@ void main() {
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
       expect(h.lama.hapusDipanggil, 0);
+      expect(h.auth.keluarDipanggil, 0);
+      expect(h.fungsi.kunciPanggilan, isEmpty);
     });
 
     testWidgets('admin tidak bisa menghapus akun dan melihat penjelasannya', (tester) async {
@@ -432,13 +446,43 @@ void main() {
       for (final skala in skalaTeks) {
         testWidgets('data lengkap ${lebar.toInt()}x${tinggi.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasangLengkap(tester, lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
-          expect(find.textContaining('SURAT-MOTIVASI-LENGKAP'), findsWidgets);
+          // Telusuri seluruh halaman bertahap: dari kepala sampai tindakan di paling bawah.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Semua datamu di portal',
+            'Unduh data saya',
+            'Profil',
+            'rani@contoh.id',
+            'Keanggotaan program',
+            _judulProgram,
+            'Pendaftaran',
+            'Silakan cek jadwal kelas.',
+            'Bapak Contoh',
+            'Hasil tryout',
+            'Kelola datamu',
+            'Keluar dari program',
+            'Hapus akun saya',
+            'Buka halaman kontak',
+          ]));
+          expect(h.memuat('SURAT-MOTIVASI-LENGKAP'), isTrue);
         });
 
         testWidgets('kosong ${lebar.toInt()}x${tinggi.toInt()} skala $skala tanpa overflow', (tester) async {
           await pasangDataSaya(tester, isi: (repo) => isiKosong(repo), lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Semua datamu di portal',
+            'Unduh data saya',
+            'Profil',
+            'rani@contoh.id',
+            'Kamu belum bergabung di program bimbel mana pun.',
+            'Tidak ada pendaftaran di program lain.',
+            'Belum ada tryout yang kamu kerjakan.',
+            'Kelola datamu',
+            'Hapus akun saya',
+            'Buka halaman kontak',
+          ]));
+          expect(h.ada('Keluar dari program'), isFalse, reason: 'tanpa keanggotaan tidak ada program untuk ditinggalkan');
         });
 
         testWidgets('galat ${lebar.toInt()}x${tinggi.toInt()} skala $skala tanpa overflow', (tester) async {
@@ -464,7 +508,16 @@ void main() {
 
     testWidgets('memuat 360x640 skala 2.0 tanpa overflow', (tester) async {
       await pasangDataSaya(tester, tunggu: false, lebar: 360, tinggi: 640, skala: 2.0);
-      expect(tester.takeException(), isNull);
+      final h = await telusuriSemua(tester);
+      expect(h.teks, containsAll([
+        'Semua datamu di portal',
+        'Tombol unduh aktif setelah semua bagian selesai dimuat.',
+        'Profil',
+        'Keanggotaan program',
+        'Memuat...',
+        'Kelola datamu',
+        'Hapus akun saya',
+      ]));
     });
   });
 

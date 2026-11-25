@@ -10,6 +10,7 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../rute/bantu_rute.dart';
 import 'bantu_bank.dart';
+import '../bantu/bantu_telusur.dart';
 
 SoalBank _b(String id, StatusBank status, String teks, int menit, {String mapel = 'pk', String penulis = 'Budi Contoh', List<Map<String, String>> dipakai = const []}) => butirLengkap(
   id,
@@ -285,11 +286,33 @@ void main() {
       for (final skala in skalaTeks) {
         testWidgets('antrean ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, lebar: l, tinggi: t, skala: skala);
-          expect(tester.takeException(), isNull);
+          // Tiap tab ditelusuri bertahap: butir pertama dan terakhir antrean harus tampil.
+          final a = await telusuriSemua(tester);
+          expect(a.teks, containsAll([
+            'Bank soal',
+            '2 soal',
+            'Soal diajukan tentang pecahan',
+            'Soal diajukan tentang peluang',
+          ]));
           await _buka(tester, 'Disetujui');
-          expect(tester.takeException(), isNull);
+          final b = await telusuriSemua(tester);
+          expect(b.teks, containsAll([
+            '3 soal',
+            'Pilih yang disetujui (3)',
+            'Soal disetujui tentang statistika',
+            'Soal disetujui tentang barisan',
+            'Dipakai di 1 tryout',
+            'Soal disetujui tentang logaritma',
+          ]));
           await _buka(tester, 'Semua');
-          expect(tester.takeException(), isNull);
+          final c = await telusuriSemua(tester);
+          expect(c.teks, containsAll([
+            '7 soal',
+            'Soal draf tentang vektor',
+            'Soal diajukan tentang pecahan',
+            'Soal perlu revisi tentang grafik',
+            'Soal disetujui tentang logaritma',
+          ]));
         });
         testWidgets('dialog salin ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, lebar: l, tinggi: t, skala: skala);
@@ -303,7 +326,17 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           await isiTujuan(tester);
-          expect(tester.takeException(), isNull);
+          // Isi dialog ditelusuri sampai tombolnya.
+          final d = await telusuriSemua(tester, gulir: find.byType(Dialog));
+          expect(d.teks, containsAll([
+            'Salin ke tryout',
+            '1 soal disetujui akan disalin.',
+            'Tryout UTBK 1',
+            'Tryout tujuan',
+            'Pengetahuan Kuantitatif (PK)',
+            'Subtes tujuan',
+            'Batal',
+          ]));
         });
         testWidgets('antrean kosong ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, semua: false, isi: (r) {
@@ -312,7 +345,8 @@ void main() {
             }
             r.isiBankSoalSemua(const []);
           }, lebar: l, tinggi: t, skala: skala);
-          expect(tester.takeException(), isNull);
+          final k = await telusuriSemua(tester);
+          expect(k.teks, containsAll(['Bank soal', 'Tidak ada soal yang menunggu', 'Soal dari tentor muncul di sini.']));
           expect(find.text('Tidak ada soal yang menunggu'), findsOneWidget);
         });
       }

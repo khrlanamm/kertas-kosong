@@ -15,6 +15,7 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart';
+import '../bantu/bantu_telusur.dart';
 
 // Tes langkah Pemantauan: hitungan kesiapan, tabel kehadiran (memuat malas, saring, CSV), reset kunci percobaan, keadaan
 // memuat dan galat, dan tampilan pada empat ukuran layar dan dua skala teks.
@@ -374,6 +375,7 @@ void main() {
       expect(p.data['programId'], _pid);
       expect(p.data['pertemuanId'], 'A_pu_1');
       expect(p.data.containsKey('uid'), isFalse, reason: 'kunci opsional kosong dihilangkan');
+      expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPresensi}.${Kontrak.aksiKelolaPresensiResetCoba}'], reason: 'hanya reset kunci; tidak ada tutup, hapus hadir, atau callable lain');
       expect(find.text('3 kunci percobaan direset.'), findsOneWidget);
     });
 
@@ -476,7 +478,20 @@ void main() {
         final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'direset': 1}, aksi: Kontrak.aksiKelolaPresensiResetCoba);
         final repo = _repo()..isiPeringkat(_pid, [_skor('u1', 'Siti Aminah Rahmawati Sekali Panjangnya', 30)]);
         await _pasang(tester, repo: repo, fungsi: fungsi, unduhan: unduh, lebar: lebar, tinggi: tinggi, skala: skala);
-        expect(tester.takeException(), isNull);
+        // Telusuri bertahap: ringkasan kesiapan, lalu pertemuan pertama sampai terakhir.
+        final h = await telusuriSemua(tester);
+        expect(h.teks, containsAll([
+          'Kesiapan operasional',
+          'Pertemuan terjadwal',
+          'Kehadiran per pertemuan',
+          'Muat hitungan',
+          'Ekspor CSV pertemuan',
+          'Ekspor kehadiran',
+          'Kelas A · Penalaran Umum · Fase 1',
+          'Kelas B · Pengetahuan dan Pemahaman Umum · Fase 1',
+          'Kelas B · Penalaran Umum · Fase 2',
+        ]));
+        await gulirKeAwal(tester);
         await ketuk(tester, _tombol('Muat hitungan'));
         // Biarkan pesan di bawah layar hilang supaya tidak menutupi baris yang diketuk berikutnya.
         await tester.pump(const Duration(seconds: 8));

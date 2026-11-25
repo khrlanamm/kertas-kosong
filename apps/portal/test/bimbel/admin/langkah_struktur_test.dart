@@ -7,6 +7,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fixture_bimbel.dart' show idProgramContoh;
 import 'bantu_langkah.dart';
+import '../bantu/bantu_telusur.dart';
 
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
@@ -203,7 +204,22 @@ void main() {
         await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())), lebar: lebar, tinggi: tinggi, skala: skala);
         await ketuk(tester, find.widgetWithText(OutlinedButton, 'Tambah fase'));
         await isi(tester, _kolom('Id 1'), 'PU!');
-        expect(tester.takeException(), isNull);
+        // Telusuri kelas, ketujuh mapel, keempat fase (satu baru ditambah), ringkasan galat, dan bagian Pertemuan di paling bawah.
+        final h = await telusuriSemua(tester);
+        expect(h.teks, containsAll([
+          'Kelas A',
+          'Kelas B',
+          'Mata pelajaran',
+          'Mapel 1',
+          'Mapel 7',
+          'Fase 1',
+          'Fase 4',
+          '2 kelas x 7 mapel x 4 fase = 56 pertemuan',
+          '• Mapel 1: id 1 sampai 12 huruf kecil atau angka, tanpa spasi.',
+          'Belum disimpan',
+          'Selaraskan pertemuan',
+          'Simpan struktur dulu sebelum membuat pertemuan.',
+        ]));
       });
     }
   }

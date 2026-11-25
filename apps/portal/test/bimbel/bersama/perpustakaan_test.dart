@@ -9,6 +9,7 @@ import 'package:portal/halaman/bimbel/bersama/halaman_perpustakaan.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_bersama.dart';
+import '../bantu/bantu_telusur.dart';
 
 Future<Lingkungan> _pasang(
   WidgetTester tester, {
@@ -285,10 +286,23 @@ void main() {
             },
           );
           await _bukaBagian(tester, 'Sesi PU A fase 1');
-          expect(tester.takeException(), isNull);
-          await tester.drag(find.byType(ListView).first, const Offset(0, -4000));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
+// Telusuri seluruh perpustakaan bertahap: bagian yang dibuka (materi dan kehadiran) dan semua kelompok sesudahnya.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Penalaran Umum (2)',
+            'Sesi PU A fase 1',
+            'Tonton rekaman (YouTube)',
+            'Materi (3)',
+            'Latihan soal penalaran umum yang judulnya cukup panjang sekali',
+            'slide-penalaran-umum-pertemuan-pertama.pdf · 1,4 MB',
+            'Rangkuman',
+            '1 hadir',
+            'Sesi PU B fase 1',
+            'Rekaman belum tersedia',
+            'Pengetahuan Kuantitatif (2)',
+            'Sesi PK B fase 2',
+          ]));
+          expect(h.posisiAkhir, h.maksimum);
         });
       }
     }

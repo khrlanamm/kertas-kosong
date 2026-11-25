@@ -6,6 +6,7 @@ import 'package:portal/util/waktu.dart';
 import 'package:portal/widget/konten.dart';
 
 import 'bantu_langkah.dart';
+import '../bantu/bantu_telusur.dart';
 
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
@@ -127,9 +128,13 @@ void main() {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala (bimbel dan seminar)', (tester) async {
         await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programUbah())), lebar: lebar, tinggi: tinggi, skala: skala);
         await isi(tester, _kolom('Judul'), '');
-        expect(tester.takeException(), isNull);
+        // Telusuri seluruh formulir bertahap; isi kunci dari atas sampai tombol Simpan harus tampil.
+        final h = await telusuriSemua(tester);
+        expect(h.teks, containsAll(['Judul dan deskripsi', 'Judul wajib diisi.', 'Deskripsi dan syarat (mendukung Markdown)', 'Nama di papan peringkat', 'Program berakhir', 'Pakai bawaan', 'Simpan', 'Belum disimpan']));
         await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programSeminar())), lebar: lebar, tinggi: tinggi, skala: skala);
-        expect(tester.takeException(), isNull);
+        final s = await telusuriSemua(tester);
+        expect(s.teks, containsAll(['Judul dan deskripsi', 'Acara', 'Waktu acara', 'Tempat', 'Simpan', 'Tersimpan']));
+        expect(s.ada('Nama di papan peringkat'), isFalse, reason: 'seminar tidak punya papan peringkat');
       });
     }
   }

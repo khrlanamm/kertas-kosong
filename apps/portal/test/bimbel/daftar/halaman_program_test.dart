@@ -9,6 +9,7 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_daftar.dart';
+import '../bantu/bantu_telusur.dart';
 
 const String _pid = idProgramContoh;
 
@@ -130,6 +131,7 @@ void main() {
       final panggilan = fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram);
       expect(panggilan, hasLength(1));
       expect(panggilan.single.data, {'programId': _pid});
+      expect(fungsi.kunciPanggilan, [Kontrak.callableBatalDaftarProgram], reason: 'hanya batal daftar; keluarProgram tidak ikut terpanggil');
       expect(find.text('Pendaftaran dibatalkan.'), findsOneWidget);
     });
 
@@ -212,14 +214,59 @@ void main() {
       for (final skala in skalaTeks) {
         testWidgets('${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
           await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar(), saya: pendaftarStatus('ditolak', catatan: 'Berkas belum lengkap.')), lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
+          // Tiap keadaan ditelusuri bertahap dari kartu status sampai peran terakhir.
+          final a = await telusuriSemua(tester);
+          expect(a.teks, containsAll([
+            'Bimbel UTBK Angkatan Contoh',
+            'Tidak diterima',
+            'Catatan panitia: Berkas belum lengkap.',
+            'Struktur program',
+            'Kelas A',
+            'Penalaran Umum',
+            'Penalaran Matematika',
+            'Fase 3: 29 Maret 2027 sampai 11 April 2027',
+            'Peran dan pendaftaran',
+            'Panduan peserta',
+            'Tentor',
+            'Fasilitator',
+            'Panduan fasilitator',
+          ]));
           await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar(), saya: pendaftarStatus('menunggu', peran: 'tentor')), lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
+          final b = await telusuriSemua(tester);
+          expect(b.teks, containsAll([
+            'Menunggu verifikasi',
+            'Pendaftaranmu sebagai tentor sudah masuk dan sedang ditinjau panitia.',
+            'Ubah data',
+            'Batalkan pendaftaran',
+            'Struktur program',
+            'Kelas A',
+            'Penalaran Umum',
+            'Penalaran Matematika',
+            'Fase 3: 29 Maret 2027 sampai 11 April 2027',
+            'Peran dan pendaftaran',
+            'Panduan peserta',
+            'Tentor',
+            'Fasilitator',
+            'Panduan fasilitator',
+          ]));
           final s = seminarDaftar();
           await pasangDaftar(tester, lokasi: '/program/${s.id}', repo: _repo(s, saya: pendaftarStatus('menunggu')), lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
+          final c = await telusuriSemua(tester);
+          expect(c.teks, containsAll([
+            'Seminar Contoh',
+            'Menunggu verifikasi',
+            'Ubah data',
+            'Batalkan pendaftaran',
+            'Aula Contoh',
+            'Kuota 1000 orang, tersisa 997.',
+          ]));
           await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(null), lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
+          final d = await telusuriSemua(tester);
+          expect(d.teks, containsAll([
+            'Program tidak ditemukan',
+            'Program ini tidak ada atau belum dibuka.',
+            'Lihat program lain',
+          ]));
         });
       }
     }

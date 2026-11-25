@@ -9,6 +9,7 @@ import 'package:portal/widget/bilah_atas.dart';
 import '../bantu/fixture_bimbel.dart';
 import '../rute/bantu_rute.dart';
 import 'bantu_privasi.dart';
+import '../bantu/bantu_telusur.dart';
 
 GoRouter _router() => GoRouter(
   initialLocation: '/profil',
@@ -114,8 +115,18 @@ void main() {
       for (final skala in skalaTeks) {
         _uji('profil ${lebar.toInt()}x${tinggi.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
-          expect(find.text('Versi portal'), findsOneWidget);
+          // Telusuri seluruh halaman profil bertahap sampai versi portal di paling bawah.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'rani@contoh.id',
+            'Nama lengkap',
+            'Asal sekolah',
+            'Simpan perubahan',
+            'Data saya',
+            'Keluar',
+            'Hapus akun dan data saya',
+            'Versi portal',
+          ]));
         });
       }
     }

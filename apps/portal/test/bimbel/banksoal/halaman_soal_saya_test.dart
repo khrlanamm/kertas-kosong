@@ -11,6 +11,7 @@ import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import '../rute/bantu_rute.dart';
 import 'bantu_bank.dart';
+import '../bantu/bantu_telusur.dart';
 
 SoalBank _butir(String id, StatusBank status, String teks, int menit, {String mapel = 'pk', String catatan = ''}) => butirLengkap(
   id,
@@ -165,12 +166,31 @@ void main() {
       for (final skala in skalaTeks) {
         testWidgets('daftar ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, soal: _contoh(), lebar: l, tinggi: t, skala: skala);
-          expect(tester.takeException(), isNull);
+          // Telusuri daftar bertahap: soal pertama sampai terakhir.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Soal saya',
+            'Soal baru',
+            'Semua (4)',
+            'Soal draf tentang pecahan',
+            'Soal diajukan tentang aljabar',
+            'Soal revisi tentang geometri',
+            'Catatan dari admin',
+            'Kunci jawaban keliru, periksa lagi.',
+            'Soal disetujui tentang statistika',
+          ]));
           expect(find.text('Soal draf tentang pecahan'), findsOneWidget);
         });
         testWidgets('kosong ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, soal: const [], lebar: l, tinggi: t, skala: skala);
-          expect(tester.takeException(), isNull);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Soal saya',
+            'Soal baru',
+            'Semua (0)',
+            'Belum ada soal',
+            'Tulis soal pertamamu. Simpan sebagai draf dulu, ajukan kalau sudah siap.',
+          ]));
         });
       }
     }

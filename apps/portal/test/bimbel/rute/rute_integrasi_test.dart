@@ -130,6 +130,8 @@ class _Dunia {
       isiKosongAnggota(repo, anggota);
     }
     if (admin) {
+      // Editor program memanggil kesiapan saat dibuka (panel kesiapan); fungsi palsu ketat menolak yang belum diprogram.
+      fungsi.atur(Kontrak.callableKelolaProgram, {'tahap': Kontrak.tahapKesiapanMulaiKelas, 'blokir': <Object?>[], 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaProgramKesiapan);
       repo
         ..isiProgramAdmin([programContoh()])
         ..isiProgram(idProgramContoh, programContoh())
@@ -307,6 +309,7 @@ void main() {
       expect(_jalur(tester), '/masuk');
       expect(Uri.parse(_lokasi(tester)).queryParameters['ke'], absen);
       dunia.siapkan(_peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.fungsi.atur(Kontrak.callableAbsen, {'status': 'berhasil', 'poin': 10, 'lintas': false, 'totalPoin': 40, 'peringkat': 3});
       dunia.masuk(_peserta);
       await tester.pumpAndSettle();
       // Token terbawa lewat gerbang masuk sampai halaman absen. Halaman itu memindahkannya ke memori dan mengganti alamat
@@ -319,6 +322,7 @@ void main() {
       final kiriman = dunia.fungsi.panggilanUntuk(Kontrak.callableAbsen);
       expect(kiriman, hasLength(1), reason: 'dikirim satu kali, dengan token dari alamat QR');
       expect(kiriman.single.data, {'programId': 'prog-uji-2027', 'pertemuanId': 'A_pu_1', 'token': 'abcdefghijklmnop'});
+      expect({...dunia.fungsi.kunciPanggilan}..remove(Kontrak.callableWaktuServer), {Kontrak.callableAbsen}, reason: 'tidak ada callable lain yang terpanggil');
     });
 
     testWidgets('/absen tanpa token (kode 6 digit) juga terjaga', (tester) async {

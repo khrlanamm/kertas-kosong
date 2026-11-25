@@ -9,6 +9,7 @@ import 'package:portal/widget/umum.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_peserta.dart';
+import '../bantu/bantu_telusur.dart';
 
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.bySubtype<ButtonStyleButton>());
 
@@ -51,7 +52,13 @@ void main() {
       isiBeranda(repo);
       await pasangBeranda(tester, repo: repo, lebar: lebar, tinggi: tinggi, skala: 2.0);
       expect(find.text('Pertemuan berikutnya'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      // Pada ukuran asli isi di bawah layar pertama hanya terbangun saat digulir: telusuri bertahap sampai kartu terakhir.
+      final h = await telusuriSemua(tester);
+      expect(
+        h.teks,
+        containsAll(['Pertemuan berikutnya', 'Buka Google Meet', 'Kelas lain sedang berlangsung', 'Poin dan peringkat', 'Lencana', 'Jadwal terdekat', 'Tim pengajar kelas A', 'Rekaman terbaru', 'Riwayat poin', 'Cara absen', 'Panduan program']),
+        reason: '$lebar x $tinggi',
+      );
     }
   });
 

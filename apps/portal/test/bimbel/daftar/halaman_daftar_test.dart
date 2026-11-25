@@ -7,6 +7,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_daftar.dart';
+import '../bantu/bantu_telusur.dart';
 
 const String _pid = idProgramContoh;
 
@@ -183,7 +184,17 @@ void main() {
             ..isiPendaftarSaya(_pid, uidPesertaContoh, pendaftarStatus('ditolak', catatan: 'Berkas belum lengkap, mohon lengkapi data sekolah dan foto.'));
           await pasangDaftar(tester, repo: repo, lebar: lebar, tinggi: tinggi, skala: skala);
           expect(find.text('Bimbel UTBK Angkatan Contoh'), findsWidgets);
-          expect(tester.takeException(), isNull);
+          // Telusuri bertahap: kartu program pertama (dengan status ditolak) sampai peran terakhir kartu kedua.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Pilih programmu',
+            'Bimbel UTBK Angkatan Contoh',
+            'Tidak diterima',
+            'Catatan panitia: Berkas belum lengkap, mohon lengkapi data sekolah dan foto.',
+            'Lihat detail program',
+            'Kuota sudah penuh.',
+            'Daftar sebagai Fasilitator',
+          ]));
         });
       }
     }

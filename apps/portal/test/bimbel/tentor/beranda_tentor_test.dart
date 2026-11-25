@@ -8,6 +8,7 @@ import 'package:portal/data/bimbel/model_kelas.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_tentor.dart';
+import '../bantu/bantu_telusur.dart';
 
 void main() {
   setUpAll(siapkanLokal);
@@ -197,10 +198,25 @@ void main() {
       for (final skala in skalaTeks) {
         testWidgets('tanpa overflow ${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
           await pasangBeranda(tester, repo: repoLengkap(), lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
-          await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
-          await tester.pump();
-          expect(tester.takeException(), isNull);
+// Telusuri seluruh beranda bertahap: kedua slot dengan semua fasenya, Soal saya, dan penjelasan di paling bawah.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Beranda tentor',
+            'Slot mengajarmu',
+            'Kelas A · Pengetahuan Kuantitatif',
+            'Fase 1: Fase 1',
+            '2 materi',
+            'Hadir: 3 peserta',
+            'Kelola materi',
+            'Fase 3: Fase 3',
+            'Kelas B · Penalaran Matematika',
+            'Pertemuan ini belum disiapkan panitia.',
+            'Buka Soal saya',
+            'Panduan tentor',
+            'Yang bisa kamu lakukan sebagai tentor',
+            'Jadwal, tautan rapat, dan rekaman diatur oleh panitia dan fasilitator.',
+          ]));
+          expect(h.posisiAkhir, h.maksimum);
         });
       }
     }
@@ -211,7 +227,17 @@ void main() {
       repo.isiProgram(pid, programUji());
       repo.gagal(KunciRepo.slot(pid), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'));
       await pasangBeranda(tester, repo: repo, lebar: 360, tinggi: 640, skala: 2.0);
-      expect(tester.takeException(), isNull);
+      final h = await telusuriSemua(tester);
+      expect(h.teks, containsAll([
+        'Beranda tentor',
+        'Slot mengajarmu',
+        'Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.',
+        'Coba lagi',
+        'Soal saya',
+        'Memuat ringkasan soalmu...',
+        'Panduan tentor',
+        'Jadwal, tautan rapat, dan rekaman diatur oleh panitia dan fasilitator.',
+      ]));
     });
   });
 

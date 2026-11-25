@@ -316,6 +316,12 @@ final Map<String, Future<Object?> Function(FungsiBimbel f)> dispatcherSembarang 
     },
 };
 
+/// Fungsi palsu LONGGAR (callable yang belum diprogram dijawab peta kosong). Alasan: tes lapisan di berkas ini memanggil
+/// metode [FungsiBimbel] satu per satu untuk memeriksa PAYLOAD yang dikirim (nama, aksi, data, batas waktu) atau nilai bawaan
+/// parser lunak atas jawaban kosong; jawabannya sendiri bukan yang diuji, dan tidak ada layar yang bisa menyelipkan panggilan
+/// tambahan. Tes layar tetap memakai `FakeFungsiBimbel()` yang ketat.
+FakeFungsiBimbel _fakeLonggar() => FakeFungsiBimbel(longgar: true);
+
 void main() {
   group('masukan: payload sama persis dengan contoh sah callable.json', () {
     final semua = contoh('masukan');
@@ -333,7 +339,7 @@ void main() {
 
     for (final c in semua.where((c) => dispatcherMasukan.containsKey(kunci(c)))) {
       test('${kunci(c)}: ${c.nama}', () async {
-        final fake = FakeFungsiBimbel();
+        final fake = _fakeLonggar();
         await dispatcherMasukan[kunci(c)]!(fake, c.data);
         expect(fake.panggilan, hasLength(1));
         final p = fake.panggilan.single;
@@ -383,7 +389,7 @@ void main() {
     });
 
     test('nilai bawaan masuk akal', () async {
-      final f = FakeFungsiBimbel();
+      final f = _fakeLonggar();
       expect((await f.simpanProgram(perubahan: {'judul': 'x'})).perluHitungUlang, isFalse);
       expect((await f.kesiapan('p')).blokir, isEmpty);
       expect((await f.absen(programId: 'p', pertemuanId: 'A_pu_1', kode: '123456')).status, StatusAbsen.sudahAbsen);
@@ -403,7 +409,7 @@ void main() {
       final dipakai = <String>{};
       for (final c in contoh('masukan')) {
         if (callableLama.contains(c.callable)) continue;
-        final fake = FakeFungsiBimbel();
+        final fake = _fakeLonggar();
         await dispatcherMasukan[kunci(c)]!(fake, c.data);
         dipakai.add(kunci(c));
       }
@@ -427,7 +433,7 @@ void main() {
     });
 
     test('tidak ada panggilan yang mengirim jam klien', () async {
-      final fake = FakeFungsiBimbel();
+      final fake = _fakeLonggar();
       for (final c in contoh('masukan')) {
         if (callableLama.contains(c.callable)) continue;
         await dispatcherMasukan[kunci(c)]!(fake, c.data);
@@ -442,7 +448,7 @@ void main() {
 
   group('batas waktu per panggilan', () {
     test('sesuai kontrak', () async {
-      final fake = FakeFungsiBimbel();
+      final fake = _fakeLonggar();
       for (final c in contoh('masukan')) {
         if (callableLama.contains(c.callable)) continue;
         await dispatcherMasukan[kunci(c)]!(fake, c.data);
@@ -524,7 +530,7 @@ void main() {
     });
 
     test('kode dikirim apa adanya (server yang membuang spasi)', () async {
-      final fake = FakeFungsiBimbel();
+      final fake = _fakeLonggar();
       await fake.absen(programId: 'p', pertemuanId: 'A_pu_1', kode: '123 456');
       expect(fake.terakhir!.data['kode'], '123 456');
       expect(fake.terakhir!.data.containsKey('token'), isFalse);
@@ -538,7 +544,7 @@ void main() {
     });
 
     test('simpanProgram menerima semua kunci dari ProgramBimbel.keMap', () async {
-      final fake = FakeFungsiBimbel();
+      final fake = _fakeLonggar();
       final program = ProgramBimbel(id: 'p', judul: 'Judul', kelas: const ['A'], mapel: Mapel.bawaan);
       await fake.simpanProgram(programId: 'p', perubahan: program.keMap(), diperbaruiMs: 1);
       expect(fake.terakhir!.data['perubahan'], program.keMap());
@@ -566,7 +572,7 @@ void main() {
     });
 
     test('foto dikirim sebagai tipe dan base64', () async {
-      final fake = FakeFungsiBimbel();
+      final fake = _fakeLonggar();
       final bytes = Uint8List.fromList([1, 2, 3, 4, 5]);
       await fake.daftarProgramPeta(
         programId: 'p',
@@ -631,7 +637,7 @@ void main() {
 
   group('FakeFungsiBimbel', () {
     test('mencatat panggilan, aksi, dan batas; panggilanUntuk menyaring', () async {
-      final fake = FakeFungsiBimbel();
+      final fake = _fakeLonggar();
       await fake.bagiKelas('p');
       await fake.buatPertemuan('p');
       await fake.waktuServer().catchError((_) => 0);
@@ -644,8 +650,46 @@ void main() {
     });
 
     test('mode ketat melempar pada panggilan yang belum diprogram', () async {
-      final fake = FakeFungsiBimbel(ketat: true);
+      final fake = FakeFungsiBimbel();
       await expectLater(fake.bagiKelas('p'), throwsA(isA<GalatBimbel>()));
+      // Catatan panggilan tak diprogram berisi kuncinya; mengambilnya berarti mengakui (tanpa itu tes gagal saat selesai).
+      expect(fake.ambilTakDiprogram(), ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarBagiKelas}']);
+      expect(fake.ambilTakDiprogram(), isEmpty);
+      expect(fake.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarBagiKelas}']);
+    });
+
+    test('bawaan ketat: pemanggil mentah melempar StateError yang menyebut callable dan aksi', () async {
+      final fake = FakeFungsiBimbel();
+      await expectLater(
+        fake.pemanggil(Kontrak.callableKelolaPresensi, {'aksi': Kontrak.aksiKelolaPresensiTutup, 'programId': 'p'}),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'pesan',
+            allOf(contains('callable "${Kontrak.callableKelolaPresensi}"'), contains('aksi "${Kontrak.aksiKelolaPresensiTutup}"'), contains('belum diprogram')),
+          ),
+        ),
+      );
+      await expectLater(
+        fake.pemanggil(Kontrak.callableKeluarProgram, {'programId': 'p'}),
+        throwsA(isA<StateError>().having((e) => e.message, 'pesan', allOf(contains('callable "${Kontrak.callableKeluarProgram}"'), contains('aksi tidak ada')))),
+      );
+      expect(fake.ambilTakDiprogram(), ['${Kontrak.callableKelolaPresensi}.${Kontrak.aksiKelolaPresensiTutup}', Kontrak.callableKeluarProgram]);
+    });
+
+    test('program satu aksi tidak menjawab aksi lain dari callable yang sama', () async {
+      final fake = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPendaftar, {'ditempatkan': 3}, aksi: Kontrak.aksiKelolaPendaftarBagiKelas);
+      await fake.bagiKelas('p');
+      await expectLater(fake.hapusPendaftar('p', 'u'), throwsA(isA<GalatBimbel>()));
+      expect(fake.ambilTakDiprogram(), ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarHapus}']);
+    });
+
+    test('longgar: panggilan yang belum diprogram dijawab peta kosong dan tidak dicatat sebagai pelanggaran', () async {
+      // Longgar disengaja: inilah perilaku opsi longgar yang diuji.
+      final fake = FakeFungsiBimbel(longgar: true);
+      expect(await fake.pemanggil(Kontrak.callableKeluarProgram, {'programId': 'p'}), isEmpty);
+      expect(fake.ambilTakDiprogram(), isEmpty);
+      expect(fake.kunciPanggilan, [Kontrak.callableKeluarProgram]);
     });
 
     test('tahan menunda jawaban sampai diselesaikan', () async {

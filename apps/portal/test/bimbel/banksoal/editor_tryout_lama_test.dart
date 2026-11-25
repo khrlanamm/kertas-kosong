@@ -11,6 +11,7 @@ import 'package:portal/layanan/repo.dart';
 import 'package:portal/widget/editor_konten.dart';
 
 import '../rute/bantu_rute.dart';
+import '../bantu/bantu_telusur.dart';
 
 // Regresi editor soal tryout lama setelah formulirnya diekstrak (KontrolSoal, FormulirSoal, PratinjauSoal) dan EditorKonten
 // diberi parameter: perilaku yang sama untuk admin tryout (kunci, simpan, gambar ke soal/{ujianId}/, batas 2 MB).
@@ -263,6 +264,12 @@ void main() {
   });
 
   group('ukuran layar dan skala teks (editor tryout)', () {
+    // Isi khas tiap soal contoh: s1 pilihan ganda, s2 tabel benar/salah, s3 isian singkat.
+    const isiTipe = <String, List<String>>{
+      's1': ['Pilihan jawaban (pilih satu kunci)', 'Pilihan C', 'Tambah pilihan', 'Berapakah 2 + 2?', 'Hasilnya empat.'],
+      's2': ['Pernyataan dan kunci', 'Pernyataan 2', 'Tambah pernyataan', 'Nilai pernyataan berikut.', 'Tiga itu genap.'],
+      's3': ['Kunci jawaban isian', 'Jawaban berupa angka', 'Jawaban yang diterima (satu per baris)'],
+    };
     for (final (l, t) in ukuranLayar) {
       for (final skala in skalaTeks) {
         // AppBar editor tryout lama (tombol "Simpan & tambah lagi" dan "Simpan") sudah ada sebelumnya dan meluap pada skala 2.0
@@ -271,7 +278,9 @@ void main() {
         for (final id in ['s1', 's2', 's3']) {
           testWidgets('$id ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
             await _pasang(tester, id, lebar: l, tinggi: t, skala: skala);
-            expect(tester.takeException(), isNull);
+            // Telusuri editor dan pratinjaunya bertahap; isi khas tiap tipe soal harus tampil.
+            final h = await telusuriSemua(tester);
+            expect(h.teks, containsAll(['Tipe soal', 'Pertanyaan', 'Pembahasan (dibuka setelah tryout ditutup)', 'Simpan', 'Pratinjau (seperti dilihat peserta, dengan kunci)', ...isiTipe[id]!]), reason: id);
           });
         }
       }

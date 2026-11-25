@@ -8,6 +8,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fixture_bimbel.dart' show idProgramContoh;
 import 'bantu_langkah.dart';
+import '../bantu/bantu_telusur.dart';
 
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.bySubtype<ButtonStyleButton>());
 bool _aktif(WidgetTester tester, String teks) => tester.widget<ButtonStyleButton>(_tombol(teks)).onPressed != null;
@@ -209,6 +210,7 @@ void main() {
     final p = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramTurunkanRekaman).single;
     expect(p.data['programId'], idProgramContoh);
     expect(p.data.containsKey('pertemuanId'), isFalse);
+    expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramTurunkanRekaman}'], reason: 'hanya turunkan rekaman');
     expect(find.text('5 rekaman diturunkan.'), findsOneWidget);
   });
 
@@ -276,6 +278,8 @@ void main() {
     expect(p.data['programId'], idProgramContoh);
     expect(p.data['konfirmasi'], 'Bimbel UTBK Angkatan Contoh');
     expect(p.data['hapusUjianIds'], ['ujian-1']);
+    // Daftar lengkap: satu pratinjau lalu satu hapus; tidak ada simpan, turunkan rekaman, atau callable lain.
+    expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramPratinjauHapus}', Kontrak.callableHapusProgram]);
     expect(find.text('Daftar program palsu'), findsOneWidget);
   });
 
@@ -286,7 +290,7 @@ void main() {
     await _pasang(tester, programUbah(), fungsi: fungsi);
     await ketuk(tester, _tombol('Hapus program'));
     await ketuk(tester, find.text('Batal'));
-    expect(fungsi.panggilanUntuk(Kontrak.callableHapusProgram), isEmpty);
+    expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramPratinjauHapus}'], reason: 'batal di pratinjau: hanya pratinjau yang terpanggil');
     await ketuk(tester, _tombol('Hapus program'));
     await ketuk(tester, find.widgetWithText(FilledButton, 'Lanjut'));
     await tester.enterText(find.byType(TextField).last, 'Bimbel UTBK Angkatan Contoh');
@@ -295,6 +299,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tindakan ini belum bisa dilakukan saat ini.'), findsOneWidget);
     expect(find.text('Daftar program palsu'), findsNothing);
+    expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramPratinjauHapus}', '${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramPratinjauHapus}', Kontrak.callableHapusProgram], reason: 'satu percobaan hapus, tanpa pengulangan otomatis');
   });
 
   testWidgets('selesai dengan data dibersihkan layak dihapus; program sedang dihapus bisa dilanjutkan', (tester) async {
@@ -327,13 +332,33 @@ void main() {
             'jumlahBankSoal': 3,
           }, aksi: Kontrak.aksiKelolaProgramPratinjauHapus);
         await _pasang(tester, programUbah(), fungsi: fungsi, lebar: lebar, tinggi: tinggi, skala: skala);
-        expect(tester.takeException(), isNull);
+        // Telusuri semua kartu aksi bertahap sampai Hapus program di paling bawah.
+        final a = await telusuriSemua(tester);
+        expect(a.teks, containsAll([
+          'Status program',
+          'Kembalikan ke draf',
+          'Tandai selesai',
+          'Aksi lain',
+          'Salin program',
+          'Isi data contoh',
+          'Turunkan rekaman',
+          'Hapus program beserta datanya',
+        ]));
+        await gulirKeAwal(tester);
         await ketuk(tester, _tombol('Hapus program'));
         expect(find.text('Yang ikut terhapus'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await ketuk(tester, find.text('Batal'));
         await _pasang(tester, _terbitAsli, lebar: lebar, tinggi: tinggi, skala: skala);
-        expect(tester.takeException(), isNull);
+        final b = await telusuriSemua(tester);
+        expect(b.teks, containsAll([
+          'Status program',
+          'Tandai selesai',
+          'Salin program',
+          'Turunkan rekaman',
+          'Program yang bukan uji coba atau draf kosong hanya bisa dihapus setelah selesai dan datanya dibersihkan otomatis oleh sistem.',
+        ]));
+        expect(b.ada('Isi data contoh'), isFalse, reason: 'data contoh hanya untuk program uji');
       });
     }
   }

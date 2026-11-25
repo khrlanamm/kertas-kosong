@@ -14,11 +14,25 @@ import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 
 import 'bantu_langkah.dart';
+import '../bantu/bantu_telusur.dart';
 
 const _bimbel = ['info', 'struktur', 'pendaftaran', 'pendaftar', 'penempatan', 'jadwal', 'poin', 'pemantauan', 'peringkat', 'lanjutan'];
 const _seminar = ['info', 'pendaftaran', 'pendaftar', 'lanjutan'];
 
 Finder _langkah(String id) => find.byKey(ValueKey('langkah-$id'));
+
+/// Buka langkah [id] dari daftar langkah yang sudah digulir kembali ke awal. Di layar lebar daftar langkah adalah ListView
+/// malas, jadi butir yang jauh di bawah (terutama pada skala teks besar) belum dibangun sampai daftarnya digulir.
+Future<void> _keLangkah(WidgetTester tester, String id) async {
+  if (_langkah(id).evaluate().isEmpty) {
+    final posisi = Scrollable.of(tester.element(_langkah('info'))).position;
+    while (_langkah(id).evaluate().isEmpty && posisi.pixels < posisi.maxScrollExtent) {
+      posisi.jumpTo((posisi.pixels + 120).clamp(0, posisi.maxScrollExtent).toDouble());
+      await tester.pump();
+    }
+  }
+  await ketuk(tester, _langkah(id));
+}
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
 
@@ -43,7 +57,7 @@ Future<GoRouterHasil> _buka(
   double skala = 1,
 }) async {
   final r = repo ?? _repo(p);
-  final f = fungsi ?? FakeFungsiBimbel();
+  final f = fungsiEditor(fungsi);
   final router = await pasangAdmin(tester, repo: r, fungsi: f, lokasi: '/admin/program/${p.id}${tab == null ? '' : '?tab=$tab'}', lebar: lebar, tinggi: tinggi, skala: skala);
   return (router: router, repo: r, fungsi: f);
 }
@@ -132,7 +146,7 @@ void main() {
 
   testWidgets('tombol Simpan mengirim hanya kunci langkahnya dengan token diperbaruiMs', (tester) async {
     final program = programUbah();
-    final h = await _buka(tester, program, tab: 'poin');
+    final h = await _buka(tester, program, tab: 'poin', fungsi: fungsiEditorSimpan(program.id));
     await isi(tester, _kolom('Poin hadir'), '30');
     await ketuk(tester, _simpan);
     final panggilan = h.fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan);
@@ -142,6 +156,8 @@ void main() {
     expect(panggilan.single.data['diperbaruiMs'], program.tokenKonkurensi);
     expect(find.text('Perubahan disimpan.'), findsOneWidget);
     expect(find.text('Tersimpan'), findsOneWidget);
+    // Daftar lengkap: selain membaca kesiapan (saat dibuka dan sesudah simpan), hanya satu simpan yang terkirim.
+    expect([for (final k in h.fungsi.kunciPanggilan) if (k != '${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramKesiapan}') k], ['${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramSimpan}']);
   });
 
   testWidgets('konflik token: pesan server, tombol Muat ulang, dan konfirmasi sebelum membuang perubahan', (tester) async {
@@ -166,7 +182,7 @@ void main() {
 
   testWidgets('program diubah orang lain saat dibuka: spanduk Muat ulang; simpanan sendiri tidak memicunya', (tester) async {
     final program = programUbah();
-    final h = await _buka(tester, program, tab: 'poin');
+    final h = await _buka(tester, program, tab: 'poin', fungsi: fungsiEditorSimpan(program.id));
     await isi(tester, _kolom('Poin hadir'), '30');
     await ketuk(tester, _simpan);
     // Server menerbitkan versi baru hasil simpanan kita: token diadopsi tanpa spanduk.
@@ -189,7 +205,7 @@ void main() {
 
   testWidgets('orang lain mengubah program tanpa simpanan kita: spanduk muncul dan Muat ulang menyembunyikannya', (tester) async {
     final program = programUbah();
-    final h = await _buka(tester, program, tab: 'poin');
+    final h = await _buka(tester, program, tab: 'poin', fungsi: fungsiEditorSimpan(program.id));
     h.repo.isiProgram(program.id, programUbah(timpa: {'diperbarui': ts(DateTime.utc(2027, 1, 2, 9))}));
     await tester.pumpAndSettle();
     expect(find.textContaining('baru saja diubah orang lain'), findsOneWidget);
@@ -303,6 +319,26 @@ void main() {
     expect(find.text('Halaman siswa'), findsOneWidget);
   });
 
+  // Isi yang pasti ada di tiap langkah (dari awal sampai akhir halaman) untuk program contoh tanpa pendaftar dan pertemuan.
+  const isiBimbel = <String, List<String>>{
+    'info': ['Judul dan deskripsi', 'Nama di papan peringkat', 'Program berakhir', 'Pakai bawaan'],
+    'struktur': ['Kelas A', 'Mata pelajaran', 'Mapel 1', 'Mapel 7', 'Fase 3', '2 kelas x 7 mapel x 3 fase = 42 pertemuan', 'Selaraskan pertemuan'],
+    'pendaftaran': ['Pendaftaran Peserta', 'Salin tautan peserta', 'Pendaftaran Tentor', 'Pendaftaran Fasilitator', 'Salin tautan fasilitator'],
+    'pendaftar': ['Peserta (0)', 'Bagi kelas otomatis', 'Belum ada pendaftar'],
+    'penempatan': ['Buat pertemuan dulu', 'Buka langkah Struktur'],
+    'jadwal': ['Belum ada pertemuan.', 'Isian cepat', 'Fase 1 (0/0)'],
+    'poin': ['Poin dan absen', 'Poin hadir', 'Masa abstrak (hari)', 'Kembalikan bawaan'],
+    'pemantauan': ['Belum ada pertemuan'],
+    'peringkat': ['Peringkat peserta', 'Hitung ulang peringkat', 'Belum ada skor'],
+    'lanjutan': ['Status program', 'Tandai selesai', 'Salin program', 'Turunkan rekaman', 'Hapus program beserta datanya'],
+  };
+  const isiSeminar = <String, List<String>>{
+    'info': ['Judul dan deskripsi', 'Acara', 'Waktu acara', 'Tempat'],
+    'pendaftaran': ['Pendaftaran Peserta', 'Kuota peserta (kosong atau 0 = tanpa batas)', 'Salin tautan peserta'],
+    'pendaftar': ['0 pendaftar', 'Belum ada pendaftar'],
+    'lanjutan': ['Status program', 'Tandai selesai', 'Hapus program beserta datanya'],
+  };
+
   for (final (lebar, tinggi) in ukuranLayar) {
     for (final skala in skalaTeks) {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala (semua langkah)', (tester) async {
@@ -311,19 +347,28 @@ void main() {
         await _buka(tester, programUbah(), tab: 'poin', fungsi: peringatan, lebar: lebar, tinggi: tinggi, skala: skala);
         await isi(tester, _kolom('Poin hadir'), '30');
         await ketuk(tester, _simpan);
+        expect(find.textContaining('Catatan dua yang agak panjang supaya terbungkus.'), findsOneWidget);
         await isi(tester, _kolom('Poin hadir'), '31');
         expect(tester.takeException(), isNull);
+        expect(find.text('Belum disimpan'), findsWidgets);
+        expect(isiBimbel.keys, _bimbel, reason: 'setiap langkah bimbel punya isi yang ditegaskan');
+        expect(isiSeminar.keys, _seminar, reason: 'setiap langkah seminar punya isi yang ditegaskan');
         for (final id in _bimbel) {
-          await ketuk(tester, _langkah(id));
+          await _keLangkah(tester, id);
           if (find.text('Buang dan pindah').evaluate().isNotEmpty) await ketuk(tester, find.text('Buang dan pindah'));
-          expect(tester.takeException(), isNull, reason: id);
+          // Tiap langkah ditelusuri bertahap sampai ujung, dan isi kuncinya (awal dan akhir) harus benar-benar tampil.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll(isiBimbel[id]!), reason: id);
+          await gulirKeAwal(tester);
         }
         await _buka(tester, programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'), lebar: lebar, tinggi: tinggi, skala: skala);
-        expect(tester.takeException(), isNull);
+        expect((await telusuriSemua(tester)).teks, containsAll(['Judul dan deskripsi', 'Nama di papan peringkat', 'Program berakhir']));
         await _buka(tester, programSeminar(), lebar: lebar, tinggi: tinggi, skala: skala);
         for (final id in _seminar) {
-          await ketuk(tester, _langkah(id));
-          expect(tester.takeException(), isNull, reason: id);
+          await _keLangkah(tester, id);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll(isiSeminar[id]!), reason: id);
+          await gulirKeAwal(tester);
         }
       });
     }

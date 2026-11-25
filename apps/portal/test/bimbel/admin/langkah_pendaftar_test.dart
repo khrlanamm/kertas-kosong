@@ -17,6 +17,7 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import 'bantu_langkah.dart' show programSeminar, skalaTeks, ukuranLayar;
 import 'pendaftar/bantu_seleksi.dart';
+import '../bantu/bantu_telusur.dart';
 
 const _widget = LangkahPendaftar(programId: pid);
 
@@ -422,6 +423,7 @@ void main() {
       expect(putusan(p.fungsi).data, payloadPutuskan([
         {'uid': 'p1', 'status': 'ditolak'},
       ]));
+      expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarPutuskan}'], reason: 'satu putusan saja; tidak ada hapus atau callable lain');
     });
 
     testWidgets('kembalikan yang diterima ke menunggu mengosongkan kelas', (tester) async {
@@ -527,6 +529,7 @@ void main() {
         'programId': pid,
         'uid': 'p1',
       });
+      expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarHapus}'], reason: 'hanya hapus pendaftar itu; tidak ada putusan, hapus program, atau callable lain');
       expect(find.byType(PanelDetailPendaftar), findsNothing);
       expect(find.text('Data Siti Aminah dihapus.'), findsOneWidget);
     });
@@ -542,6 +545,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PanelDetailPendaftar), findsOneWidget);
       expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarHapus}'], reason: 'satu percobaan hapus, tanpa pengulangan otomatis');
     });
   });
 
@@ -560,6 +564,7 @@ void main() {
         {'uid': 'p1', 'status': 'diterima'},
         {'uid': 'p3', 'status': 'diterima'},
       ]));
+      expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarPutuskan}'], reason: 'terima massal = satu panggilan putuskan; tidak ada bagi kelas, hapus, atau callable lain');
       expect(find.textContaining('Terima: 2 pendaftar berhasil diproses.'), findsWidgets);
       expect(find.text('2 dipilih'), findsNothing);
     });
@@ -593,6 +598,7 @@ void main() {
         {'uid': 'p1', 'status': 'ditolak'},
         {'uid': 'p2', 'status': 'ditolak'},
       ]));
+      expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarPutuskan}'], reason: 'tolak massal = satu panggilan putuskan saja');
     });
 
     testWidgets('tentukan kelas hanya untuk peserta diterima', (tester) async {
@@ -649,6 +655,7 @@ void main() {
         'aksi': Kontrak.aksiKelolaPendaftarBagiKelas,
         'programId': pid,
       });
+      expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarBagiKelas}']);
       expect(find.text('1 peserta dibagi ke kelas.'), findsWidgets);
     });
 
@@ -759,7 +766,19 @@ void main() {
       for (final skala in skalaTeks) {
         testWidgets('daftar, pilihan massal, dan panel detail ${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
           final p = await pasang(tester, _widget, siapkan: isiDasar(), lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
+          // Telusuri bertahap: ringkasan, saringan, lalu pendaftar pertama sampai terakhir.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Peserta (3)',
+            'Tentor (1)',
+            '3 pendaftar',
+            'Bagi kelas otomatis',
+            'Menampilkan 3 dari 3 pendaftar.',
+            'Siti Aminah',
+            'Rudi Hartono',
+            'Dewi Lestari',
+          ]));
+          await gulirKeAwal(tester);
           await gulirKe(tester, baris('p1'));
           await tester.tap(pilih('p1'));
           await tester.pumpAndSettle();
@@ -786,7 +805,7 @@ void main() {
           await pasang(tester, _widget, siapkan: isiDasar(daftar: const []), lebar: lebar, tinggi: tinggi, skala: skala);
           await gulirKe(tester, find.text('Belum ada pendaftar'));
           expect(find.text('Belum ada pendaftar'), findsOneWidget);
-          expect(tester.takeException(), isNull);
+          expect((await telusuriSemua(tester)).teks, containsAll(['Belum ada pendaftar', 'Pendaftar peserta muncul di sini setelah mereka mendaftar lewat portal.']));
         });
       }
     }

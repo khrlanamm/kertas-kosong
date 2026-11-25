@@ -185,6 +185,7 @@ void main() {
 
       expect(h.lama.hapusDipanggil, 1);
       expect(auth.keluarDipanggil, 1);
+      expect(h.fungsi.kunciPanggilan, isEmpty, reason: 'hapus akun tidak memanggil callable bimbel');
       expect(auth.drafSaatKeluar, 0, reason: 'draf harus sudah hilang saat keluar dipanggil');
       expect(draf.isi, isEmpty);
       expect(h.router.state.uri.path, '/masuk');
@@ -234,11 +235,13 @@ void main() {
     testWidgets('draf semua peran di program itu dihapus; program lain dan akun lain tetap', (tester) async {
       final draf = _drafBanyak();
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKeluarProgram, {'keluar': true});
-      await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi, tambahan: [penyimpanDrafProvider.overrideWithValue(draf)]);
+      final h = await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi, tambahan: [penyimpanDrafProvider.overrideWithValue(draf)]);
       await _tekan(tester, _tombol('Keluar dari program'));
       await _konfirmasi(tester, 'KELUAR');
 
-      expect(fungsi.panggilanUntuk(Kontrak.callableKeluarProgram), hasLength(1));
+      expect(fungsi.kunciPanggilan, [Kontrak.callableKeluarProgram]);
+      expect(h.lama.hapusDipanggil, 0);
+      expect(h.auth.keluarDipanggil, 0);
       expect(draf.isi.keys, unorderedEquals([_kunci(uidSaya, 'prog-lain'), _kunci('uid-lain', idProgramContoh)]));
     });
 

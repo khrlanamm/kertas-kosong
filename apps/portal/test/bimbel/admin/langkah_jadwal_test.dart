@@ -20,6 +20,7 @@ import 'package:portal/util/waktu.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
+import '../bantu/bantu_telusur.dart';
 
 const pid = idProgramContoh;
 
@@ -676,10 +677,19 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(find.byKey(const Key('ringkasan-jadwal')), findsOneWidget);
-          // Gulir sampai bawah supaya seluruh grid ikut diukur.
-          await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -3000));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
+// Telusuri seluruh grid bertahap: ringkasan, peringatan tabrakan, baris mapel pertama sampai terakhir.
+final h = await telusuriSemua(tester);
+expect(h.teks, containsAll([
+  '3 dari 42 pertemuan sudah berjadwal.',
+  'Fase 1 (3/14)',
+  'Isian cepat',
+  'Ada 1 jadwal yang bertabrakan',
+  'Pertemuan pembuka dengan judul yang cukup panjang untuk menguji pembungkusan teks',
+  'Mapel PU',
+  'Mapel PK',
+  'Mapel PM',
+  'Belum dijadwalkan',
+]));
         });
 
         testWidgets('dialog editor sel dan isian cepat, ${lebar.toInt()}x${tinggi.toInt()}, skala $skala', (tester) async {

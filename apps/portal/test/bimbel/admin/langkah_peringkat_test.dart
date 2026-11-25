@@ -15,6 +15,7 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart';
+import '../bantu/bantu_telusur.dart';
 
 // Tes langkah Peringkat: papan (urut, seri, pencarian, kelas), koreksi poin (payload, id idempoten, galat), hitung ulang
 // berhalaman, catatan nama tampil, CSV, keadaan memuat dan galat, dan tampilan pada empat ukuran dan dua skala teks.
@@ -351,6 +352,7 @@ void main() {
       expect(p[0].data, {'programId': _pid});
       expect(p[1].data, {'programId': _pid, 'setelahUid': 'uid-040'});
       expect(p[2].data, {'programId': _pid, 'setelahUid': 'uid-080'});
+      expect(fungsi.kunciPanggilan, List.filled(3, Kontrak.callableHitungUlangSkor), reason: 'hanya hitung ulang; tidak ada callable lain');
       expect(find.text('Hasil hitung ulang: 87 peserta diperiksa, 3 diperbaiki.'), findsOneWidget);
       expect(find.text('Selesai: 87 peserta diperiksa, 3 diperbaiki.'), findsOneWidget);
     });
@@ -395,7 +397,7 @@ void main() {
       await _pasang(tester, repo: _repo(), fungsi: fungsi);
       await ketuk(tester, _tombol('Hitung ulang peringkat'));
       await ketuk(tester, find.text('Batal'));
-      expect(fungsi.panggilanUntuk(Kontrak.callableHitungUlangSkor), isEmpty);
+      expect(fungsi.kunciPanggilan, isEmpty, reason: 'batal: tidak ada callable apa pun yang terpanggil');
     });
 
     testWidgets('catatan hitung ulang selalu tampil, dan peringatan khusus bila nama tidak sesuai tampilNama', (tester) async {
@@ -513,7 +515,22 @@ void main() {
           ..._papan(),
         ];
         await _pasang(tester, repo: _repo(skor: panjang), fungsi: fungsi, lebar: lebar, tinggi: tinggi, skala: skala);
-        expect(tester.takeException(), isNull);
+        // Telusuri papan bertahap: peringkat pertama sampai baris terakhir yang namanya sangat panjang.
+        final h = await telusuriSemua(tester);
+        expect(h.teks, containsAll([
+          'Peringkat peserta',
+          'Hitung ulang peringkat',
+          'Ekspor CSV',
+          'Menampilkan 5 dari 5 peserta.',
+          'Ani P.',
+          '55 poin',
+          'Dewi K.',
+          'Wolfeschlegelsteinhausenbergerdorff Muhammad Abdurrahman Panjang Sekali',
+          'Kelas KelasSangatPanjang',
+          '(asli -7)',
+          'Koreksi -1000',
+        ]));
+        await gulirKeAwal(tester);
         await ketuk(tester, _koreksiUntuk('u-panjang'));
         await isi(tester, _kolom('Perubahan poin'), '0');
         await ketuk(tester, find.text('Simpan koreksi'));

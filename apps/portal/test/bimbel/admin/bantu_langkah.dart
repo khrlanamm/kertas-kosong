@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/daftar_program.dart';
 import 'package:portal/halaman/bimbel/admin/editor_program.dart';
@@ -40,6 +41,19 @@ ProgramBimbel programDraf({Map<String, Object?> timpa = const {}}) => programUba
 ProgramBimbel programSeminar() => programUbah(nama: 'seminar lama dengan kuota besar');
 
 Timestamp ts(DateTime t) => Timestamp.fromDate(t);
+
+/// Jawaban `kesiapan` tanpa penghalang dan peringatan.
+Map<String, Object?> kesiapanSiap() => {'tahap': Kontrak.tahapKesiapanMulaiKelas, 'blokir': <Object?>[], 'peringatan': <Object?>[]};
+
+/// Fungsi palsu untuk tes yang memasang editor program utuh: editor memanggil `kesiapan` saat dibuka dan sesudah menyimpan
+/// (panel kesiapan), dan fungsi palsu bawaan menolak callable yang belum diprogram, jadi jawabannya diprogram siap di sini.
+/// [fungsi] (bila diberikan) menambahkan program kesiapan di atas yang sudah ada; program jawaban lain sesudah ini.
+FakeFungsiBimbel fungsiEditor([FakeFungsiBimbel? fungsi]) =>
+    (fungsi ?? FakeFungsiBimbel())..atur(Kontrak.callableKelolaProgram, kesiapanSiap(), aksi: Kontrak.aksiKelolaProgramKesiapan);
+
+/// Fungsi palsu editor yang juga menjawab `simpan` dengan sukses polos (tanpa peringatan dan tanpa hitung ulang).
+FakeFungsiBimbel fungsiEditorSimpan([String programId = idProgramContoh]) =>
+    fungsiEditor()..atur(Kontrak.callableKelolaProgram, {'programId': programId}, aksi: Kontrak.aksiKelolaProgramSimpan);
 
 /// Aplikasi kecil dengan router: daftar program, editor, dan halaman siswa palsu.
 /// [lokasi] = alamat awal. Mengembalikan router supaya tes bisa memeriksa alamat.

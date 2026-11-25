@@ -4,6 +4,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_poin.dart';
 
 import 'bantu_langkah.dart';
+import '../bantu/bantu_telusur.dart';
 
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
@@ -84,7 +85,9 @@ void main() {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
         await pasangLangkah(tester, (r) => LangkahPoin(konteks: r.konteks(programDraf())), lebar: lebar, tinggi: tinggi, skala: skala);
         await isi(tester, _kolom('Poin hadir'), '999');
-        expect(tester.takeException(), isNull);
+        // Telusuri seluruh isian bertahap: dari isian pertama (dengan pesan galatnya) sampai tombol di paling bawah.
+        final h = await telusuriSemua(tester);
+        expect(h.teks, containsAll(['Poin dan absen', 'Poin hadir', 'Isi angka antara 0 dan 100.', 'Bonus maksimal', 'Lama absen terbuka (menit)', 'Masa abstrak (hari)', 'Kembalikan bawaan', 'Simpan', 'Belum disimpan']));
       });
     }
   }

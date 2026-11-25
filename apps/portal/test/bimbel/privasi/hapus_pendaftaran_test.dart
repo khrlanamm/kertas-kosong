@@ -89,7 +89,7 @@ void main() {
         kunciDrafForm(uid: uidSaya, programId: _pidTolak, peran: 'peserta'): '{"v":1}',
         kunciDrafForm(uid: uidSaya, programId: 'prog-lain', peran: 'peserta'): '{"v":1}',
       });
-      await _pasangDitolak(tester, fungsi: fungsi, draf: draf);
+      final h = await _pasangDitolak(tester, fungsi: fungsi, draf: draf);
 
       await _tekan(tester, _tombol('Hapus pendaftaran ini'));
       expect(find.text('Hapus pendaftaran ini?'), findsOneWidget);
@@ -105,6 +105,9 @@ void main() {
       expect(panggilan, hasLength(1));
       expect(panggilan.single.data, {'programId': _pidTolak});
       expect(fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram), isEmpty);
+      expect(fungsi.kunciPanggilan, [Kontrak.callableKeluarProgram], reason: 'hanya keluarProgram');
+      expect(h.lama.hapusDipanggil, 0, reason: 'hapusAkunSaya tidak boleh terpanggil');
+      expect(h.auth.keluarDipanggil, 0, reason: 'keluar akun tidak boleh terpanggil');
       expect(find.text('Pendaftaranmu dan datanya di program ini sudah dihapus.'), findsOneWidget);
       expect(draf.isi.keys, [kunciDrafForm(uid: uidSaya, programId: 'prog-lain', peran: 'peserta')]);
     });
@@ -196,7 +199,7 @@ void main() {
       final fungsi = FakeFungsiBimbel()
         ..atur(Kontrak.callableBatalDaftarProgram, {'dibatalkan': true})
         ..atur(Kontrak.callableKeluarProgram, {'keluar': true});
-      await pasangBanyak(tester, fungsi);
+      final h = await pasangBanyak(tester, fungsi);
       expect(find.text('Hapus pendaftaran ini'), findsNWidgets(2));
 
       // Urutan daftar menurut id program: prog-tolak lalu seminar-1.
@@ -213,6 +216,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(fungsi.panggilanUntuk(Kontrak.callableKeluarProgram).single.data, {'programId': _pidTolak});
       expect(fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram), hasLength(1));
+      expect(fungsi.kunciPanggilan, [Kontrak.callableBatalDaftarProgram, Kontrak.callableKeluarProgram]);
+      expect(h.lama.hapusDipanggil, 0);
+      expect(h.auth.keluarDipanggil, 0);
     });
 
     testWidgets('seminar yang sudah diputuskan panitia tidak punya tombol hapus', (tester) async {

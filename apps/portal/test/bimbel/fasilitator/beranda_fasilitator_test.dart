@@ -11,6 +11,7 @@ import 'package:portal/widget/bimbel/kode_qr.dart';
 import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_fasilitator.dart';
+import '../bantu/bantu_telusur.dart';
 
 const String _meetSah = 'https://meet.google.com/abc-defg-hij';
 
@@ -348,10 +349,25 @@ void main() {
           ]);
           env.isiPertemuanSaya('A_pu_1', absen: [buatAbsen('uid-peserta-1', bonus: 1)], abstrak: [buatAbstrak('uid-peserta-4')]);
           await env.pasang(tester, lokasi: '/beranda', lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
-          await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
+// Telusuri seluruh beranda bertahap: kartu kelas A yang penuh sampai kartu kelas B di bawahnya.
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Beranda fasilitator',
+            'Penalaran Umum, kelas A',
+            'Absen terbuka',
+            'Tautan Meet: Sudah dipasang (meet.google.com)',
+            'Ubah Meet',
+            'Rekaman: Sudah dipasang (drive.google.com)',
+            'Absen: Terbuka, 1 hadir',
+            'Bonus: 1 dari 1 peserta hadir sudah diberi bonus',
+            'Abstrak: 1 abstrak menunggu tinjauan',
+            'Buka layar QR',
+            'Penalaran Umum, kelas B',
+            'Pasang Meet',
+            'Pasang rekaman',
+            'Abstrak: Tidak ada yang menunggu',
+          ]));
+          expect(h.posisiAkhir, h.maksimum);
         });
 
         testWidgets('dialog Meet dan rekaman, $nama', (tester) async {
@@ -362,6 +378,10 @@ void main() {
           await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          // Tautan yang bukan Meet ditolak: dialog tetap terbuka dengan isian dan kedua tombolnya.
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.widgetWithText(TextField, 'Tautan Meet'), findsOneWidget);
+          expect(find.widgetWithText(FilledButton, 'Simpan'), findsOneWidget);
           await tester.tap(find.text('Batal'));
           await tester.pumpAndSettle();
           await ketuk(tester, find.text('Pasang rekaman').first);
@@ -369,13 +389,23 @@ void main() {
           await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          // Tautan Meet ditolak sebagai rekaman: dialog tetap terbuka dengan kedua isiannya.
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.widgetWithText(TextField, 'Tautan rekaman'), findsOneWidget);
+          expect(find.widgetWithText(TextField, 'Catatan pertemuan'), findsOneWidget);
         });
 
         testWidgets('keadaan kosong dan galat, $nama', (tester) async {
           final env = _dasar();
           env.repo.isiSlot(idProgramContoh, const []);
           await env.pasang(tester, lokasi: '/beranda', lebar: lebar, tinggi: tinggi, skala: skala);
-          expect(tester.takeException(), isNull);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([
+            'Beranda fasilitator',
+            'Panduan fasilitator',
+            'Kamu belum ditempatkan di kelas',
+            'Panitia akan menempatkanmu di kelas dan mapel tertentu. Setelah itu pertemuannya tampil di sini.',
+          ]));
           expect(find.text('Kamu belum ditempatkan di kelas'), findsOneWidget);
         });
       }
