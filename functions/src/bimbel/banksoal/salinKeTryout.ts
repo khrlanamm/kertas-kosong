@@ -24,6 +24,7 @@ import {
 } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, idDokumen, wajibAdmin, wajibMasuk } from "../../akses.js";
+import { transaksiTertutup } from "../kaskadeUid.js";
 import { KOLEKSI, periksaMasukan, type KeluaranBankSalinKeTryout, type MasukanBankSalinKeTryout, type StatusBank } from "../skema.js";
 import { buatKonteksGambar, type KonteksGambar } from "./salin/gambar.js";
 import { idSoalTarget, perluTandaiPakai } from "./salin/pemeta.js";
@@ -36,6 +37,8 @@ const DISETUJUI: StatusBank = "disetujui";
 
 /** Percobaan ulang bila dua panggilan serentak berebut membuat dokumen yang sama (`already-exists` saat commit). */
 const PERCOBAAN_MAKS = 3;
+/** Paling banyak percobaan bila transaksi ditutup Firestore karena rebutan. */
+const PERCOBAAN_TUTUP = 5;
 
 interface Masukan {
   ujianId: string;
@@ -162,6 +165,13 @@ async function transaksiSalin(
     } catch (galat) {
       // Panggilan serentak yang kalah balapan: ulang supaya membaca dokumen pemenang dan melewatinya.
       if (galat instanceof HttpsError && galat.code === "already-exists" && percobaan < PERCOBAAN_MAKS) continue;
+      // Transaksi ditutup Firestore karena rebutan (emulator: INVALID_ARGUMENT "Transaction is invalid or closed"): ulang
+      // dari awal dengan jeda acak; isi transaksi hanya membaca dan menulis lewat `tx`, jadi aman diulang.
+      if (transaksiTertutup(galat)) {
+        if (percobaan >= PERCOBAAN_TUTUP) throw new HttpsError("aborted", "Server sedang sibuk. Coba lagi.");
+        await new Promise<void>((selesai) => setTimeout(selesai, 30 * percobaan + Math.floor(Math.random() * 30)));
+        continue;
+      }
       throw galat;
     }
   }
