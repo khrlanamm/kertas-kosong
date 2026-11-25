@@ -1,7 +1,7 @@
 import { getFirestore } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { idDokumen, wajibMasuk } from "../../akses.js";
-import { keHttpsError } from "../absen/galat.js";
+import { keHttpsError, tanpaGalatMentah } from "../absen/galat.js";
 import { siapkanKodeAbsen } from "../absen/pembukaan.js";
 import { bacaKonteksStaf } from "../absen/staf.js";
 import { uraiPertemuanAtauGalat } from "../peranSlot.js";
@@ -12,9 +12,12 @@ import { CALLABLE, periksaMasukan, type MasukanKodeAbsen } from "../skema.js";
  * 6 digit untuk jendela sekarang dan 5 berikutnya, dengan periode snapshot dari saat `buka`. Absen harus terbuka sekarang
  * (selain itu `failed-precondition` dengan `details.alasan` `absenTutup`). TANPA penulisan; rahasia tidak pernah ikut keluar.
  * Semua dokumen dibaca dalam satu `getAll` (satu pembacaan konsisten), jadi `bukaKe` rahasia dan pertemuan tidak bisa
- * terbaca dari dua pembukaan berbeda. Jam hanya dari server.
+ * terbaca dari dua pembukaan berbeda. Jam hanya dari server. Galat yang bukan galat kontrak keluar sebagai `internal` tanpa pesan
+ * mentah di log (`tanpaGalatMentah`).
  */
-export async function pengendali(req: CallableRequest): Promise<unknown> {
+export const pengendali = tanpaGalatMentah("kodeAbsen", pengendaliKodeAbsen);
+
+async function pengendaliKodeAbsen(req: CallableRequest): Promise<unknown> {
   const uid = wajibMasuk(req);
   const galat = periksaMasukan(CALLABLE.kodeAbsen, req.data);
   if (galat.length > 0) throw new HttpsError("invalid-argument", galat[0] as string);

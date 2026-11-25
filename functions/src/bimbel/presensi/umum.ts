@@ -31,6 +31,7 @@ import { skorBerubah, sumberDariDokumen, susunDokumenSkor, type HasilSusunSkor, 
 import {
   BATAS,
   KOLEKSI,
+  KONFIGURASI_FUNGSI,
   POIN_BAWAAN,
   POIN_RENTANG,
   idKelasValid,
@@ -51,10 +52,27 @@ export const GALAT_BELUM_BERKELAS = "Peserta ini belum dibagi ke kelas.";
 export const GALAT_KOREKSI_NEGATIF = "Koreksi ini membuat poin peserta menjadi negatif.";
 export const GALAT_ID_KOREKSI = "Id koreksi sudah dipakai untuk koreksi lain.";
 export const GALAT_KUERI_PENDEK = `Kata kunci pencarian minimal ${BATAS.cariPesertaKueriMin} karakter.`;
+/** Kueri lebih panjang dari batas skema (`BATAS.namaMaks`): pesan Indonesia, bukan galat skema mentah. */
+export const GALAT_KUERI_PANJANG = `Kata kunci pencarian maksimal ${BATAS.namaMaks} karakter.`;
 export const GALAT_ALASAN_PENDEK = `Alasan koreksi minimal ${BATAS.koreksiAlasanMin} karakter.`;
+/** A-108: satu pertemuan, satu jenis poin. `manual` menolak peserta yang abstraknya untuk pertemuan itu sudah diterima. */
+export const GALAT_ABSTRAK_DITERIMA = "Abstrak peserta ini sudah diterima untuk pertemuan ini. Tolak abstraknya dulu bila peserta ternyata hadir.";
+/** `bonus` berhenti sebelum memulai potongan baru yang tidak akan sempat selesai (lihat `TENGGAT_ULANG_MS`). */
+export const GALAT_BONUS_TENGGAT = "Sebagian bonus belum tersimpan. Kirim ulang.";
 
-/** Percobaan ulang transaksi saat berebut dokumen (bawaan Firestore: 5). */
-const MAKS_PERCOBAAN = 8;
+/**
+ * Opsi transaksi Firestore (bawaan SDK: 5 percobaan). Jeda backoff SDK 1 detik, lalu x1,5 tiap percobaan: lima percobaan makan
+ * sekitar 8 detik (12 detik terburuk dengan jitter +50%). Delapan percobaan makan sekitar 32 detik (48 detik terburuk) PER
+ * transaksi, melampaui timeout 60 detik `kelolaPresensi` begitu `bonus` mengerjakan beberapa potongan berurutan.
+ */
+export const OPSI_TRANSAKSI = { maxAttempts: 5 } as const;
+
+/**
+ * Setengah timeout `kelolaPresensi`: setelah titik ini TIDAK ada potongan `bonus` baru dan tidak ada putaran ulang transaksi
+ * yang dimulai. Satu putaran terakhir masih bisa makan sekitar 12 detik (`OPSI_TRANSAKSI`), jadi tetap selesai sebelum fungsi
+ * dihentikan, dan klien menerima galat yang jelas yang aman diulang (nilai bonus mutlak).
+ */
+export const TENGGAT_ULANG_MS = (KONFIGURASI_FUNGSI.kelolaPresensi.timeoutSeconds * 1000) / 2;
 
 /** Batas bacaan `keanggotaan where programId`: tiga peran kali kuota maksimum (kontrak bagian 11). */
 export const LIMIT_KEANGGOTAAN = 3 * BATAS.kuotaMaks;
@@ -144,6 +162,11 @@ export function wajibJendelaManual(pertemuan: DocumentData, program: DocumentDat
 /** `absen/{pertemuanId}_{uid}`. `pertemuanId` harus sudah lolos `uraiPertemuanAtauGalat`. */
 export function refAbsen(db: Firestore, programId: string, pertemuanId: string, uid: string): DocumentReference<DocumentData> {
   return refProgram(db, programId).collection(KOLEKSI.absen).doc(`${pertemuanId}_${idDokumen(uid, "uid")}`);
+}
+
+/** `abstrak/{pertemuanId}_{uid}` (hanya dibaca di sini, A-108). `pertemuanId` harus sudah lolos `uraiPertemuanAtauGalat`. */
+export function refAbstrak(db: Firestore, programId: string, pertemuanId: string, uid: string): DocumentReference<DocumentData> {
+  return refProgram(db, programId).collection(KOLEKSI.abstrak).doc(`${pertemuanId}_${idDokumen(uid, "uid")}`);
 }
 
 export function refSkor(db: Firestore, programId: string, uid: string): DocumentReference<DocumentData> {
@@ -512,10 +535,15 @@ export function cariDiAnggota(
   return kandidat.slice(0, BATAS.cariPesertaHasilMaks);
 }
 
-/** Galat skema pada `kueri` yang terlalu pendek diganti pesan kontrak yang ramah (kueri minimal 2 karakter); galat lain apa adanya. */
+/**
+ * Galat skema pada panjang `kueri` diganti pesan Indonesia yang jelas: terlalu pendek (minimal 2 karakter) atau terlalu panjang
+ * (maksimal `BATAS.namaMaks`). Panjang dihitung mentah, persis seperti skema; galat lain apa adanya.
+ */
 export function pesanGalatKueri(pesanSkema: string, kueri: unknown): string {
-  const pendek = typeof kueri === "string" && kueri.length < BATAS.cariPesertaKueriMin;
-  return pendek && /^masukan\.kueri: panjang harus/.test(pesanSkema) ? GALAT_KUERI_PENDEK : pesanSkema;
+  if (typeof kueri !== "string" || !/^masukan\.kueri: panjang harus/.test(pesanSkema)) return pesanSkema;
+  if (kueri.length < BATAS.cariPesertaKueriMin) return GALAT_KUERI_PENDEK;
+  if (kueri.length > BATAS.namaMaks) return GALAT_KUERI_PANJANG;
+  return pesanSkema;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -567,25 +595,31 @@ export function transaksiTertutup(galat: unknown): boolean {
 const jeda = (ms: number): Promise<void> => new Promise((selesai) => setTimeout(selesai, ms));
 
 /**
- * Jalankan transaksi dengan pemetaan galat kontrak (`bungkusTransaksi`). Dua keadaan diulang dari awal:
+ * Jalankan transaksi dengan pemetaan galat kontrak (`bungkusTransaksi`), `OPSI_TRANSAKSI.maxAttempts` percobaan SDK per putaran.
+ * Dua keadaan diulang dari awal:
  * - dokumen yang dibuat pihak lain di antara bacaan dan commit (`already-exists`): SEKALI, supaya bacaan ulang melihat dokumen
  *   itu dan memberi jawaban idempoten;
- * - transaksi tertutup di tengah jalan (`transaksiTertutup`): sampai tiga kali dengan jeda acak; bila tetap gagal menjadi
- *   `aborted` ("Server sedang sibuk. Coba lagi.").
+ * - transaksi tertutup di tengah jalan (`transaksiTertutup`): sampai tiga kali dengan jeda acak, dan hanya sebelum `tenggatMs`
+ *   (bawaan: `TENGGAT_ULANG_MS` sejak dipanggil); bila tetap gagal atau tenggat lewat menjadi `aborted` ("Server sedang sibuk.
+ *   Coba lagi."). `bonus` memberi tenggat bersama untuk semua potongannya, supaya jumlah potongan tidak melampaui timeout.
  * Galat lain diteruskan apa adanya.
  */
-export async function jalankanTransaksi<T>(db: Firestore, kerja: (tx: Transaction) => Promise<T>): Promise<T> {
+export async function jalankanTransaksi<T>(
+  db: Firestore,
+  kerja: (tx: Transaction) => Promise<T>,
+  tenggatMs: number = Date.now() + TENGGAT_ULANG_MS,
+): Promise<T> {
   let sudahAda = 0;
   for (let tertutup = 0; ; ) {
     try {
-      return await bungkusTransaksi(() => db.runTransaction(kerja, { maxAttempts: MAKS_PERCOBAAN }));
+      return await bungkusTransaksi(() => db.runTransaction(kerja, OPSI_TRANSAKSI));
     } catch (galat) {
       if (galat instanceof HttpsError && galat.code === "already-exists" && galat.message === "Data sudah ada." && sudahAda === 0) {
         sudahAda += 1;
         continue;
       }
       if (!transaksiTertutup(galat)) throw galat;
-      if (tertutup >= MAKS_ULANG_TERTUTUP) throw new HttpsError("aborted", "Server sedang sibuk. Coba lagi.");
+      if (tertutup >= MAKS_ULANG_TERTUTUP || Date.now() >= tenggatMs) throw new HttpsError("aborted", "Server sedang sibuk. Coba lagi.");
       tertutup += 1;
       await jeda(20 + Math.floor(Math.random() * 100) * tertutup);
     }

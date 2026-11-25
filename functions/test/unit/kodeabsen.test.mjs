@@ -1,7 +1,13 @@
 // Tes unit kode absen QR dan 6 digit (kontrak bagian 9). Tanpa emulator; jam disuntik.
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { describe, test } from "node:test";
+
+// lib/ berformat CommonJS dan memanggil `node_crypto.timingSafeEqual` lewat objek modulnya, jadi mata-mata harus dipasang pada
+// objek modul yang sama (hasil require), bukan pada impor ESM.
+const kripto = createRequire(import.meta.url)("node:crypto");
 
 const K = await import("../../lib/bimbel/kodeJendela.js");
 
@@ -393,5 +399,63 @@ describe("tanpa tabrakan fatal", () => {
     // 10.000 nilai dari 1.000.000: harapan tabrakan ~ 50 (ulang tahun); pastikan tersebar luas, bukan menumpuk.
     assert.ok(tabrakan < 200, `kode terlalu menumpuk: ${tabrakan} tabrakan`);
     assert.ok(lihat.size > 9_700);
+  });
+});
+
+describe("periksaKode: pembandingan waktu-tetap", () => {
+  const W = 5;
+  const sekarangMs = W * PMS + 1000;
+  const turunan = (w) => K.turunkanKode(RAHASIA, PERTEMUAN, 1, w);
+  /** Jalankan `fn` dengan `timingSafeEqual` dimata-matai (tetap memanggil yang asli); kembalikan panggilannya. */
+  function mataMatai(t, fn) {
+    const mata = t.mock.method(kripto, "timingSafeEqual");
+    const hasil = fn();
+    const panggilan = mata.mock.calls.map((c) => c.arguments.map((b) => Buffer.from(b).toString("utf8")));
+    mata.mock.restore();
+    return { hasil, panggilan };
+  }
+
+  test("token: kedua jendela (w dan w-1) SELALU dibandingkan dengan timingSafeEqual, juga saat jendela pertama sudah cocok", (t) => {
+    for (const [w, sah] of [[W, true], [W - 1, true], [W - 2, false], [W + 1, false]]) {
+      const token = turunan(w).token;
+      const { hasil, panggilan } = mataMatai(t, () => periksa({ sekarangMs, token }));
+      assert.equal(hasil.sah, sah, `jendela ${w}`);
+      assert.deepEqual(panggilan, [[token, turunan(W).token], [token, turunan(W - 1).token]], `jendela ${w}: dua pembandingan, tanpa hubung-singkat`);
+    }
+  });
+
+  test("kode 6 digit: sama, dua pembandingan waktu-tetap terhadap kode w dan w-1", (t) => {
+    for (const kode of [turunan(W).kode, turunan(W - 1).kode, "000000"]) {
+      const { panggilan } = mataMatai(t, () => periksa({ sekarangMs, kode }));
+      assert.deepEqual(panggilan, [[kode, turunan(W).kode], [kode, turunan(W - 1).kode]]);
+    }
+  });
+
+  test("token salah sepanjang token sah tetap dibandingkan dua kali (bukan dengan ===)", (t) => {
+    const { hasil, panggilan } = mataMatai(t, () => periksa({ sekarangMs, token: "x".repeat(turunan(W).token.length) }));
+    assert.equal(hasil.sah, false);
+    assert.equal(panggilan.length, 2);
+  });
+
+  test("panjang berbeda: ditolak tanpa melempar dan tanpa memanggil timingSafeEqual dengan panjang yang tak sama", (t) => {
+    const mata = t.mock.method(kripto, "timingSafeEqual");
+    const pendek = "x".repeat(8);
+    const hasil = K.periksaKode({ rahasiaHex: RAHASIA, pertemuanId: PERTEMUAN, bukaKe: 1, periodeDetik: P, sekarangMs, token: pendek });
+    assert.equal(hasil.sah, false);
+    for (const c of mata.mock.calls) assert.equal(c.arguments[0].length, c.arguments[1].length, "timingSafeEqual hanya untuk panjang sama");
+    assert.equal(mata.mock.calls.filter((c) => c.error !== undefined).length, 0);
+  });
+
+  test("jendela 0: hanya satu kandidat (w-1 negatif dilewati)", (t) => {
+    const token = K.turunkanKode(RAHASIA, PERTEMUAN, 1, 0).token;
+    const { hasil, panggilan } = mataMatai(t, () => periksa({ sekarangMs: 0, token }));
+    assert.equal(hasil.sah, true);
+    assert.equal(panggilan.length, 1);
+  });
+
+  test("sumber: pembandingan kode memakai timingSafeEqual dan tidak pernah === pada token atau kode turunan", () => {
+    const sumber = readFileSync(new URL("../../src/bimbel/kodeJendela.ts", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    assert.match(sumber, /return timingSafeEqual\(x, y\);/);
+    assert.doesNotMatch(sumber, /turunan\.(token|kode)\s*[!=]==|[!=]==\s*turunan\.(token|kode)|bentuk\.nilai\s*[!=]==/);
   });
 });

@@ -5,11 +5,13 @@
  * Alur `jalankanAbsen`:
  * 1. Pra-periksa (langkah 3 sampai 5 kontrak) dengan pembacaan biasa: orang luar atau absen tertutup ditolak tanpa
  *    transaksi, tanpa membaca rahasia atau `coba`.
- * 2. SATU transaksi: baca semua dokumen (pertemuan, program, rahasia, coba, keanggotaan, absen, skor), putuskan ulang
- *    dengan keadaan itu, lalu tulis. Hanya dokumen milik pengguna yang ditulis (`absen`, `skor`, `coba`).
+ * 2. SATU transaksi: baca semua dokumen (pertemuan, program, rahasia, coba, keanggotaan, absen, skor, abstrak), putuskan
+ *    ulang dengan keadaan itu, lalu tulis. Hanya dokumen milik pengguna yang ditulis (`absen`, `skor`, `coba`); `abstrak`
+ *    hanya dibaca (A-108).
  * 3. Kode 6 digit salah: `coba` ditulis dan transaksi commit; galatnya dilempar pemanggil SETELAH commit (hasil
  *    transaksi berupa nilai `galat`, bukan lemparan, karena lemparan membatalkan penulisan `coba`).
- * 4. Peringkat dihitung setelah commit dengan `count()`; kegagalannya tidak menggagalkan absen.
+ * 4. Peringkat dihitung setelah commit dengan `count()` paling lama `BATAS_WAKTU_PERINGKAT_MS`; kegagalannya atau
+ *    keterlambatannya tidak menggagalkan absen.
  */
 import {
   FieldValue,
@@ -25,16 +27,30 @@ import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi, idDokumen } from "../../akses.js";
 import type { KeadaanCoba } from "../batasCoba.js";
 import type { JenisKode } from "../kodeJendela.js";
+import { kodeGalat } from "../daftar/bersihkan.js";
 import { refProgram } from "../program/umum.js";
-import { DOKUMEN_KUNCI, KOLEKSI, type KeluaranAbsen, type StatusAbsen } from "../skema.js";
+import { DOKUMEN_KUNCI, KONFIGURASI_FUNGSI, KOLEKSI, type KeluaranAbsen, type StatusAbsen } from "../skema.js";
 import { hasilSudahAbsen, periksaPrasyarat, putuskanAbsen, type GalatAbsen } from "./murni.js";
 
 // ---------------------------------------------------------------------------------------------
 // Penjalan transaksi
 // ---------------------------------------------------------------------------------------------
 
-/** Paling banyak percobaan satu transaksi yang ditutup Firestore karena rebutan (di luar percobaan ulang bawaan SDK). */
+/**
+ * Percobaan ulang SDK untuk satu putaran transaksi (ABORTED). Sama dengan bawaan SDK (5), dibuat eksplisit supaya anggaran
+ * waktunya bisa diuji: jeda backoff kumulatif sekitar 8 detik (12 detik terburuk dengan jitter).
+ */
+export const OPSI_TRANSAKSI_ABSEN = { maxAttempts: 5 } as const;
+
+/** Paling banyak putaran satu transaksi yang ditutup Firestore karena rebutan (di luar percobaan ulang bawaan SDK). */
 const PERCOBAAN_TERTUTUP = 4;
+
+/**
+ * Putaran ulang baru TIDAK dimulai lagi setelah setengah timeout fungsi `absen` (15 detik): satu putaran penuh masih bisa makan
+ * sekitar 12 detik, jadi putaran terakhir pun selesai sebelum fungsi dihentikan dan klien menerima `aborted` yang bisa
+ * diulang, bukan `deadline-exceeded`.
+ */
+export const TENGGAT_ULANG_MS = (KONFIGURASI_FUNGSI.absen.timeoutSeconds * 1000) / 2;
 
 const jeda = (ms: number) => new Promise<void>((selesai) => setTimeout(selesai, ms));
 
@@ -56,16 +72,20 @@ export function galatSudahAda(galat: unknown): boolean {
 }
 
 /**
- * Jalankan transaksi (SDK sudah mengulang ABORTED sampai 5 kali) dan ulangi yang ditutup karena rebutan. Tanpa pemetaan
- * galat kontrak: pemanggil membungkusnya dengan `bungkusTransaksi` (atau memakai `jalankanTransaksi`).
+ * Jalankan transaksi (SDK mengulang ABORTED sampai `OPSI_TRANSAKSI_ABSEN.maxAttempts` kali) dan ulangi yang ditutup karena
+ * rebutan, selama belum lewat `PERCOBAAN_TERTUTUP` putaran dan `TENGGAT_ULANG_MS`. Tanpa pemetaan galat kontrak: pemanggil
+ * membungkusnya dengan `bungkusTransaksi` (atau memakai `jalankanTransaksi`).
  */
 export async function jalankanMentah<T>(db: Firestore, fn: (tx: Transaction) => Promise<T>): Promise<T> {
+  const mulai = Date.now();
   for (let percobaan = 1; ; percobaan += 1) {
     try {
-      return await db.runTransaction(fn);
+      return await db.runTransaction(fn, OPSI_TRANSAKSI_ABSEN);
     } catch (galat) {
       if (!transaksiTertutup(galat)) throw galat;
-      if (percobaan >= PERCOBAAN_TERTUTUP) throw new HttpsError("aborted", "Server sedang sibuk. Coba lagi.");
+      if (percobaan >= PERCOBAAN_TERTUTUP || Date.now() - mulai >= TENGGAT_ULANG_MS) {
+        throw new HttpsError("aborted", "Server sedang sibuk. Coba lagi.");
+      }
       await jeda(30 * percobaan + Math.floor(Math.random() * 30));
     }
   }
@@ -110,6 +130,8 @@ function rujukan(db: Firestore, programId: string, pertemuanId: string, uidMenta
     anggota: db.collection(KOLEKSI.keanggotaan).doc(uid),
     absen: program.collection(KOLEKSI.absen).doc(`${pertemuanId}_${uid}`),
     skor: program.collection(KOLEKSI.skor).doc(uid),
+    /** `abstrak/{pertemuanId}_{uid}`: hanya dibaca (A-108), tidak pernah ditulis di sini. */
+    abstrak: program.collection(KOLEKSI.abstrak).doc(`${pertemuanId}_${uid}`),
     pengguna: db.collection(KOLEKSI.pengguna).doc(uid),
   };
 }
@@ -150,8 +172,9 @@ async function praPeriksa(db: Firestore, m: MasukanAbsen): Promise<{ galat: Gala
 async function isiTransaksi(tx: Transaction, db: Firestore, m: MasukanAbsen, uji: boolean): Promise<HasilTransaksi> {
   const sekarang = Date.now();
   const r = rujukan(db, m.programId, m.pertemuanId, m.uid);
-  // Semua bacaan dulu (syarat transaksi Firestore), satu putaran jaringan.
-  const daftar: DocumentReference[] = [r.program, r.pertemuan, r.rahasia, r.coba, r.anggota, r.absen, r.skor];
+  // Semua bacaan dulu (syarat transaksi Firestore), satu putaran jaringan. `abstrak` dibaca di transaksi yang sama supaya
+  // penerimaan abstrak yang bersamaan dengan absen tidak bisa sama-sama lolos (A-108).
+  const daftar: DocumentReference[] = [r.program, r.pertemuan, r.rahasia, r.coba, r.anggota, r.absen, r.skor, r.abstrak];
   if (uji) daftar.push(r.pengguna);
   const s = await tx.getAll(...daftar);
 
@@ -171,7 +194,8 @@ async function isiTransaksi(tx: Transaction, db: Firestore, m: MasukanAbsen, uji
     anggota: dok(s[4]),
     absen: dok(s[5]),
     skor: dok(s[6]),
-    profil: uji ? dok(s[7]) : null,
+    abstrak: dok(s[7]),
+    profil: uji ? dok(s[8]) : null,
   });
 
   switch (keputusan.jenis) {
@@ -238,18 +262,31 @@ async function transaksiAbsen(db: Firestore, m: MasukanAbsen, uji: boolean): Pro
   }
 }
 
+/** Paling lama menunggu `count()` peringkat; lewat dari ini absen tetap berhasil dengan peringkat cadangan 1 (A-81). */
+export const BATAS_WAKTU_PERINGKAT_MS = 2000;
+
 /**
  * Peringkat = 1 + jumlah skor program dengan `poin` lebih besar (`count()` Admin SDK; seri berarti peringkat sama, A-61).
- * Dihitung setelah commit; bila gagal, absen tetap berhasil dan dipakai nilai terbaik (1) dengan catatan di log.
+ * Dihitung setelah commit; bila gagal atau lebih lama dari `BATAS_WAKTU_PERINGKAT_MS`, absen tetap berhasil dan dipakai nilai
+ * terbaik (1). Log hanya memuat id program dan kode galat: pesan galat Firestore bisa memuat jalur dokumen yang berisi uid.
  */
 export async function hitungPeringkat(db: Firestore, programId: string, totalPoin: number): Promise<number> {
+  let pewaktu: ReturnType<typeof setTimeout> | undefined;
   try {
-    const hasil = await refProgram(db, programId).collection(KOLEKSI.skor).where("poin", ">", totalPoin).count().get();
+    const hitung = refProgram(db, programId).collection(KOLEKSI.skor).where("poin", ">", totalPoin).count().get();
+    // Bila kalah balapan lalu menolak belakangan, penolakannya tidak boleh menjadi galat tanpa penangkap.
+    hitung.catch(() => undefined);
+    const batas = new Promise<never>((_, tolak) => {
+      pewaktu = setTimeout(() => tolak(Object.assign(new Error("peringkat lewat batas waktu"), { code: "batas-waktu" })), BATAS_WAKTU_PERINGKAT_MS);
+    });
+    const hasil = await Promise.race([hitung, batas]);
     const lebih = hasil.data().count;
     if (typeof lebih === "number" && Number.isSafeInteger(lebih) && lebih >= 0) return lebih + 1;
     logger.warn("absen: hitungan peringkat tidak berbentuk bilangan, dipakai peringkat 1", { programId });
   } catch (galat) {
-    logger.warn("absen: peringkat gagal dihitung, dipakai peringkat 1", { programId, galat: galat instanceof Error ? galat.message : String(galat) });
+    logger.warn("absen: peringkat gagal dihitung, dipakai peringkat 1", { programId, kode: kodeGalat(galat) });
+  } finally {
+    clearTimeout(pewaktu);
   }
   return 1;
 }

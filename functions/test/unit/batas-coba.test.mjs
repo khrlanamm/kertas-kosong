@@ -188,11 +188,16 @@ describe("catatKodeSalah", () => {
     let k = null;
     let ms = T0;
     const alasan = [];
+    // Batas langkah: bila kunci tidak pernah habis (mis. operator batas berubah dan sisaDetik tetap 0), tes GAGAL dengan
+    // pesan jelas, bukan menggantung CI dalam putaran tanpa akhir. Jalan yang sah: 15 tebakan + 2 lompatan kunci = 17 langkah.
+    let langkah = 0;
     for (let i = 1; i <= 15; i++) {
+      assert.ok(++langkah <= 40, `loop tak berhenti setelah ${langkah} langkah: kunci sementara tidak pernah habis (i=${i}, ms=${ms - T0})`);
       const h = B.putuskan(k, 1, ms);
       if (!h.izin) {
         // lompat melewati kunci sementara
         assert.equal(h.alasan, "terkunci");
+        assert.ok(h.sisaDetik >= 1, `sisaDetik harus positif agar lompatan maju (dapat ${h.sisaDetik})`);
         ms += h.sisaDetik * 1000;
         i--;
         continue;

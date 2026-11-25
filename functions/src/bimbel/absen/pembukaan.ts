@@ -1,11 +1,13 @@
 /**
  * Keputusan staf atas absen sebuah pertemuan: `buka`, `tutup`, dan `kodeAbsen` (kontrak bagian 3, 8.6, 9; A-35, A-63).
- * Modul MURNI: tanpa I/O dan tanpa jam global (waktu disuntik lewat `sekarangMs`). Lapisan Firestore (`staf.ts` dan
- * pengendali) membaca dokumen, memanggil fungsi di sini, lalu menulis apa yang diputuskan.
+ * Modul MURNI: tanpa I/O dan tanpa jam global (waktu disuntik lewat `sekarangMs`; pembangkit acak lewat `acak`, bawaannya
+ * `crypto.randomBytes`). Lapisan Firestore (`staf.ts` dan pengendali) membaca dokumen, memanggil fungsi di sini, lalu menulis
+ * apa yang diputuskan.
  *
  * Urutan pemeriksaan sama untuk ketiganya: pemanggil (fasilitator slot atau admin) lebih dulu, lalu program (ada, bimbel,
  * aktif), lalu pertemuan (ada). Orang yang bukan staf selalu mendapat `permission-denied`, apa pun keadaan programnya.
  */
+import { randomBytes } from "node:crypto";
 import { absenTerbuka, jendelaBukaAbsen } from "../jadwal.js";
 import { kodeBerjalan } from "../kodeJendela.js";
 import { programAktif, type ProgramPeran } from "../peran.js";
@@ -14,6 +16,23 @@ import { BATAS, type AlasanAbsen, type KeluaranKodeAbsen } from "../skema.js";
 import { PESAN_ABSEN, poinProgram, rahasiaSah, type Dok } from "./murni.js";
 
 export type AksiStaf = "buka" | "tutup" | "kodeAbsen";
+
+/** Pembangkit byte acak: bawaan `crypto.randomBytes`; tes menyuntik pembangkit palsu. */
+export type PembangkitAcak = (jumlah: number) => Buffer;
+
+/** Panjang rahasia per pembukaan: 32 byte (kontrak bagian 9). */
+export const BYTE_RAHASIA = 32;
+
+/**
+ * Rahasia baru untuk satu pembukaan absen: 32 byte acak dalam heksadesimal (64 karakter, kontrak bagian 9). Sengaja TIDAK
+ * diturunkan dari id program, id pertemuan, atau `bukaKe`: id itu mudah ditebak (`A_pu_1`), dan rahasia turunan membuat siapa
+ * pun yang mengenalnya bisa menghitung token QR dan kode 6 digit tanpa hadir.
+ */
+export function kunciRahasiaBaru(acak: PembangkitAcak = randomBytes): string {
+  const byte = acak(BYTE_RAHASIA);
+  if (byte.length !== BYTE_RAHASIA) throw new RangeError(`Pembangkit acak harus mengembalikan ${BYTE_RAHASIA} byte.`);
+  return byte.toString("hex");
+}
 
 /** Pesan untuk yang bukan fasilitator slot dan bukan admin. `buka` persis kontrak 8.6; dua lainnya mengikuti. */
 export const PESAN_BUKAN_STAF: Readonly<Record<AksiStaf, string>> = {

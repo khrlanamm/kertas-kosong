@@ -4,7 +4,7 @@ import { idDokumen, wajibMasuk } from "../../akses.js";
 import { GALAT_BENTUK_KODE, bentukMasukan } from "../kodeJendela.js";
 import { uraiPertemuanAtauGalat } from "../peranSlot.js";
 import { berurutan } from "./antrian.js";
-import { keHttpsError } from "./galat.js";
+import { keHttpsError, tanpaGalatMentah } from "./galat.js";
 import { jalankanAbsen } from "./transaksi.js";
 
 /**
@@ -14,9 +14,12 @@ import { jalankanAbsen } from "./transaksi.js";
  * (3) program aktif, (4) pemanggil, (5) absen terbuka, lalu satu transaksi, di `jalankanAbsen`.
  * Galat absen membawa `details.alasan` (dan `sisaDetik` untuk `terkunci`). Jam hanya dari server: kunci lain di payload
  * (mis. `sekarang`) diabaikan. Permintaan serentak dari akun yang sama diurutkan (antrean di dalam proses) supaya tidak
- * saling mengunci dokumen miliknya sendiri; kebenaran tetap dijaga transaksi (`create` untuk dokumen absen).
+ * saling mengunci dokumen miliknya sendiri; kebenaran tetap dijaga transaksi (`create` untuk dokumen absen). Galat yang bukan galat
+ * kontrak keluar sebagai `internal` tanpa pesan mentah di log (`tanpaGalatMentah`).
  */
-export async function pengendali(req: CallableRequest): Promise<unknown> {
+export const pengendali = tanpaGalatMentah("absen", pengendaliAbsen);
+
+async function pengendaliAbsen(req: CallableRequest): Promise<unknown> {
   const uid = wajibMasuk(req);
   const data: Record<string, unknown> = typeof req.data === "object" && req.data !== null ? (req.data as Record<string, unknown>) : {};
   const programId = idDokumen(data.programId, "programId");

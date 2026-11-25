@@ -755,6 +755,98 @@ test("manual: skor yang ada dinaikkan; skor hilang, rusak, atau tidak masuk akal
   }
 });
 
+test("manual: abstrak yang sudah diterima untuk pertemuan itu menolak hadir manual (satu pertemuan, satu jenis poin; A-108); diajukan, ditolak, dan pertemuan lain tidak menghalangi", async () => {
+  const P = "pr-manual-abstrak";
+  const MSG_ABSTRAK = "Abstrak peserta ini sudah diterima untuk pertemuan ini. Tolak abstraknya dulu bila peserta ternyata hadir.";
+  await semai(P, {
+    peserta: ["ma-terima", "ma-ajukan", "ma-tolak", "ma-lain", "ma-lama"].map((uid) => ({ uid })),
+    abstrak: [
+      { uid: "ma-terima", pertemuanId: "A_pu_5", status: "diterima", poin: 5 },
+      { uid: "ma-ajukan", pertemuanId: "A_pu_5", status: "diajukan", poin: 0 },
+      { uid: "ma-tolak", pertemuanId: "A_pu_5", status: "ditolak", poin: 0 },
+      { uid: "ma-lain", pertemuanId: "A_pu_3", status: "diterima", poin: 5 },
+      // Data lama dari sebelum aturan ini: hadir DAN abstrak diterima untuk pertemuan yang sama. Dibiarkan, tetap idempoten.
+      { uid: "ma-lama", pertemuanId: "A_pu_5", status: "diterima", poin: 5 },
+    ],
+    absen: [{ uid: "ma-lama", pertemuanId: "A_pu_5" }],
+  });
+  const sebelum = await keadaan(P);
+  assert.deepEqual(hitungan(sebelum.skor["ma-terima"]), { hadir: 0, lintas: 0, bonus: 0, abstrak: 5, koreksi: 0, poin: 5 });
+
+  // Fasilitator slot (dalam jendela: A_pu_5 selesai 2 hari lalu) maupun admin sama-sama ditolak, tanpa satu tulisan pun.
+  for (const [nama, pelaku] of [["fasilitator", fasil], ["admin", admin]]) {
+    await diTolak(manual(pelaku, P, "A_pu_5", "ma-terima"), "failed-precondition", MSG_ABSTRAK, nama);
+  }
+  assert.deepEqual(await keadaan(P), sebelum, "penolakan tidak menulis absen maupun skor");
+  assert.equal(await alur.baca(`program/${P}/absen/A_pu_5_ma-terima`), undefined);
+  await periksaSkorKonsisten(P, "ma-terima");
+
+  // Abstrak yang belum diputuskan atau ditolak tidak menghalangi hadir.
+  for (const uid of ["ma-ajukan", "ma-tolak"]) {
+    assert.deepEqual(await manual(fasil, P, "A_pu_5", uid), { status: "berhasil", poin: 10 }, uid);
+    assert.deepEqual(hitungan(await alur.baca(`program/${P}/skor/${uid}`)), { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 10 }, uid);
+  }
+  // Abstrak diterima untuk pertemuan LAIN tidak menghalangi: dua pertemuan, dua poin.
+  assert.deepEqual(await manual(fasil, P, "A_pu_5", "ma-lain"), { status: "berhasil", poin: 10 });
+  assert.deepEqual(hitungan(await alur.baca(`program/${P}/skor/ma-lain`)), { hadir: 1, lintas: 0, bonus: 0, abstrak: 5, koreksi: 0, poin: 15 });
+  // ma-terima sendiri tetap bisa hadir di pertemuan lain yang abstraknya tidak ada.
+  assert.deepEqual(await manual(fasil, P, "A_pu_1", "ma-terima"), { status: "berhasil", poin: 10 });
+  assert.deepEqual(hitungan(await alur.baca(`program/${P}/skor/ma-terima`)), { hadir: 1, lintas: 0, bonus: 0, abstrak: 5, koreksi: 0, poin: 15 });
+  // Data lama: absen sudah ada, jadi jawabannya tetap sudahAbsen (bukan galat) dan skor tidak berubah.
+  assert.deepEqual(await manual(fasil, P, "A_pu_5", "ma-lama"), { status: "sudahAbsen", poin: 10 });
+  assert.deepEqual(hitungan(await alur.baca(`program/${P}/skor/ma-lama`)), hitungan(sebelum.skor["ma-lama"]));
+  for (const uid of ["ma-terima", "ma-ajukan", "ma-tolak", "ma-lain", "ma-lama"]) await periksaSkorKonsisten(P, uid);
+});
+
+test("manual setelah abstrak diterima: jalan keluarnya menolak abstrak dulu; sesudah itu hadir tercatat dan poin abstrak sudah dicabut (10, bukan 15)", async () => {
+  const P = "pr-manual-abstrak-tolak";
+  await semai(P, { peserta: [{ uid: "mt-1" }], abstrak: [{ uid: "mt-1", pertemuanId: "A_pu_5", status: "diajukan", poin: 0 }] });
+  const tinjau = (status) => fasil.panggil("kelolaAbstrak", { aksi: "tinjau", programId: P, pertemuanId: "A_pu_5", uid: "mt-1", status });
+  assert.deepEqual(await tinjau("diterima"), { poin: 5 });
+  await diTolak(manual(fasil, P, "A_pu_5", "mt-1"), "failed-precondition", undefined, "sesudah diterima");
+  assert.deepEqual(hitungan(await alur.baca(`program/${P}/skor/mt-1`)), { hadir: 0, lintas: 0, bonus: 0, abstrak: 5, koreksi: 0, poin: 5 }, "tetap 5, tidak pernah 15");
+  assert.deepEqual(await tinjau("ditolak"), { poin: 0 });
+  assert.deepEqual(await manual(fasil, P, "A_pu_5", "mt-1"), { status: "berhasil", poin: 10 });
+  assert.deepEqual(hitungan(await alur.baca(`program/${P}/skor/mt-1`)), { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 10 });
+  await periksaSkorKonsisten(P, "mt-1");
+  // Arah sebaliknya (A-80): sesudah hadir, abstrak tidak bisa diterima lagi.
+  await diTolak(tinjau("diterima"), "failed-precondition", "Peserta ini sudah hadir di pertemuan ini, jadi abstraknya tidak perlu diterima.", "A-80");
+  assert.deepEqual(hitungan(await alur.baca(`program/${P}/skor/mt-1`)), { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 10 });
+});
+
+test("balapan: hadir manual dan penerimaan abstrak serentak untuk peserta dan pertemuan yang sama tidak pernah sama-sama lolos (poin 10 atau 5, tidak 15)", async () => {
+  const menang = { manual: 0, abstrak: 0 };
+  for (let ronde = 0; ronde < 6; ronde++) {
+    const P = `pr-balap-abstrak-${ronde}`;
+    const uid = `ba-${ronde}`;
+    await semai(P, { peserta: [{ uid }], abstrak: [{ uid, pertemuanId: "A_pu_5", status: "diajukan", poin: 0 }] });
+    const terima = () => admin.panggil("kelolaAbstrak", { aksi: "tinjau", programId: P, pertemuanId: "A_pu_5", uid, status: "diterima" });
+    const urut = ronde % 2 === 0 ? [() => manual(fasil, P, "A_pu_5", uid), terima] : [terima, () => manual(fasil, P, "A_pu_5", uid)];
+    const hasil = await Promise.allSettled(urut.map((f) => f()));
+    const [hManual, hAbstrak] = ronde % 2 === 0 ? hasil : [hasil[1], hasil[0]];
+    for (const h of hasil) {
+      if (h.status === "rejected") assert.ok(["aborted", "failed-precondition"].includes(kodeGalat(h)), `ronde ${ronde}: galat sah: ${h.reason}`);
+    }
+    const absen = await alur.baca(`program/${P}/absen/A_pu_5_${uid}`);
+    const abstrak = await alur.baca(`program/${P}/abstrak/A_pu_5_${uid}`);
+    const skor = await periksaSkorKonsisten(P, uid);
+    assert.ok(!(absen !== undefined && abstrak.status === "diterima"), `ronde ${ronde}: hadir dan abstrak diterima tidak boleh dua-duanya`);
+    assert.ok([0, 5, 10].includes(skor.poin), `ronde ${ronde}: poin ${skor.poin}`);
+    assert.equal(skor.poin, (absen !== undefined ? 10 : 0) + (abstrak.status === "diterima" ? 5 : 0), `ronde ${ronde}`);
+    if (hManual.status === "fulfilled") {
+      assert.deepEqual(hManual.value, { status: "berhasil", poin: 10 });
+      assert.notEqual(absen, undefined);
+      menang.manual += 1;
+    }
+    if (hAbstrak.status === "fulfilled") {
+      assert.equal(abstrak.status, "diterima");
+      menang.abstrak += 1;
+    }
+    assert.ok(!(hManual.status === "fulfilled" && hAbstrak.status === "fulfilled"), `ronde ${ronde}: paling banyak satu pemenang`);
+  }
+  assert.ok(menang.manual + menang.abstrak >= 1, `setidaknya satu ronde punya pemenang: ${JSON.stringify(menang)}`);
+});
+
 // ---------------------------------------------------------------------------------------------
 // bonus
 // ---------------------------------------------------------------------------------------------

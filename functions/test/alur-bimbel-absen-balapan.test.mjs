@@ -13,6 +13,8 @@ import { PROYEK, fixtureSah, siapkanAlur } from "./bantu-alur-bimbel.mjs";
 const S = await import("../lib/bimbel/skema.js");
 const KJ = await import("../lib/bimbel/kodeJendela.js");
 const TR = await import("../lib/bimbel/absen/transaksi.js");
+const BK = await import("../lib/bimbel/presensi/buka.js");
+const TT = await import("../lib/bimbel/presensi/tutup.js");
 
 const MENIT = 60_000;
 const HARI = 24 * 60 * MENIT;
@@ -199,7 +201,7 @@ function ringkas(hasil) {
       h.lempar !== undefined
         ? `lempar:${h.lempar.code}`
         : h.ok !== undefined
-          ? (h.ok.status ?? h.ok.keluaran?.status ?? "ok")
+          ? (h.ok.status ?? h.ok.keluaran?.status ?? h.ok.galat?.alasan ?? h.ok.jenis ?? "ok")
           : (h.galat.details?.alasan ?? h.galat.code);
     peta[kunci] = (peta[kunci] ?? 0) + 1;
   }
@@ -570,6 +572,152 @@ test("rebutan nyata: transaksi absen dijalankan langsung (tanpa antrean) serenta
   assert.equal(ulang.ok.keluaran.totalPoin, 20);
 });
 
+/** Hasil pemanggilan langsung ke lapisan transaksi (tanpa callable): `{ok: nilai}` atau `{lempar: galat}`. */
+const langsung = (janji) =>
+  janji.then(
+    (r) => ({ ok: r }),
+    (e) => ({ lempar: e }),
+  );
+
+/** Satu-satunya lemparan yang sah dari lapisan transaksi saat berebut: `aborted` "Server sedang sibuk. Coba lagi.". */
+function harusSibuk(h, ket) {
+  assert.equal(h.lempar?.code, "aborted", `${ket}: satu-satunya galat sah adalah aborted, dapat ${h.lempar?.code}: ${h.lempar?.message}`);
+  assert.equal(h.lempar.message, SIBUK, ket);
+}
+
+/**
+ * Tebakan kode 6 digit SALAH ditembakkan serentak LANGSUNG ke `jalankanAbsen` (Admin SDK), tanpa callable dan karena itu tanpa
+ * antrean per-uid di dalam proses: yang menjaga penghitung hanyalah transaksi Firestore, seperti di produksi saat permintaan
+ * jatuh ke instance berbeda. `aborted` sah dan diulang satu per satu (seperti klien). Invarian yang tidak bergantung urutan
+ * ditegaskan di sini; mengembalikan alasan akhir tiap tebakan dan dokumen `coba` akhir.
+ */
+async function tebakLangsung(t, nama, P, peserta, jumlah, awal = { totalTebakan: 0, jumlahKunci: 0 }) {
+  const salah = await kodeSalah();
+  const m = { uid: peserta.uid, programId: P, pertemuanId: "A_pu_1", kelas: "A", mapel: "pu", fase: 1, bentuk: { jenis: "kode", nilai: salah } };
+  const tembak = () => langsung(TR.jalankanAbsen(dbAdmin, m));
+  const sah = ["kodeTidakValid", "terkunci", "terlaluBanyak"];
+  const periksa = (h, ket) => {
+    if (h.lempar !== undefined) return harusSibuk(h, ket);
+    assert.equal(h.ok.jenis, "galat", `${ket}: tebakan salah tidak pernah berhasil: ${JSON.stringify(h.ok)}`);
+    assert.ok(sah.includes(h.ok.galat.alasan), `${ket}: alasan ${h.ok.galat.alasan}`);
+  };
+  const dievaluasi = (hasil) => hasil.filter((h) => h.ok?.galat?.alasan === "kodeTidakValid").length;
+
+  const gelombang = await serentak(t, nama, Array.from({ length: jumlah }, tembak));
+  gelombang.forEach((h, i) => periksa(h, `${nama} #${i}`));
+  // Di tengah rebutan (sebelum ada yang diulang): tiap jawaban kodeTidakValid tercatat TEPAT sekali, yang aborted tidak tercatat.
+  const tengah = await baca.coba(P, peserta.uid);
+  assert.equal((tengah?.totalTebakan ?? awal.totalTebakan) - awal.totalTebakan, dievaluasi(gelombang), `${nama}: tanpa pembaruan hilang dan tanpa hitungan ganda`);
+
+  const akhir = [...gelombang];
+  for (let putaran = 0; putaran < 4 && akhir.some((h) => h.lempar !== undefined); putaran++) {
+    for (const [i, h] of akhir.entries()) {
+      if (h.lempar === undefined) continue;
+      akhir[i] = await tembak();
+      periksa(akhir[i], `${nama} #${i} ulang`);
+    }
+  }
+  assert.deepEqual(akhir.filter((h) => h.lempar !== undefined), [], `${nama}: semua akhirnya terjawab`);
+  t.diagnostic(`${nama}: gelombang pertama ${gelombang.filter((h) => h.lempar !== undefined).length} aborted; akhir ${ringkas(akhir)}`);
+
+  const c = await baca.coba(P, peserta.uid);
+  const n = dievaluasi(akhir);
+  assert.equal(c.totalTebakan, awal.totalTebakan + n, `${nama}: totalTebakan = awal + jumlah jawaban kodeTidakValid`);
+  assert.ok(c.totalTebakan <= 15, `${nama}: totalTebakan ${c.totalTebakan} tidak pernah melewati 15`);
+  assert.ok(c.gagalBeruntun >= 0 && c.gagalBeruntun <= 4, `${nama}: gagalBeruntun ${c.gagalBeruntun}`);
+  assert.equal(c.jumlahKunci, awal.jumlahKunci + Math.floor(n / 5), `${nama}: satu kunci tiap lima tebakan yang dievaluasi`);
+  assert.ok(c.jumlahKunci <= 3, `${nama}: jumlahKunci ${c.jumlahKunci}`);
+  assert.equal((await baca.absenSemua(P)).length, 0, `${nama}: tidak ada absen`);
+  assert.equal(await baca.skor(P, peserta.uid), undefined, `${nama}: tidak ada skor`);
+  return { alasan: akhir.map((h) => h.ok.galat.alasan), coba: c, dievaluasi: n };
+}
+
+const hitung = (daftar, nilai) => daftar.filter((x) => x === nilai).length;
+
+test("rebutan nyata: 40 kode salah langsung ke transaksi (tanpa antrean) dari keadaan segar: tepat 5 dievaluasi, satu kunci, sisanya terkunci", async (t) => {
+  const P = "bal-langsung-tebak-segar";
+  const peserta = akun[7];
+  await semai(P, { anggota: [{ uid: peserta.uid }] });
+  const { alasan, coba, dievaluasi } = await tebakLangsung(t, "40 kode salah langsung (segar)", P, peserta, 40);
+  assert.equal(dievaluasi, 5, "kunci pertama menahan tebakan paralel: tidak ada tebakan keenam yang lolos lewat celah transaksi");
+  assert.equal(coba.totalTebakan, 5);
+  assert.equal(coba.jumlahKunci, 1);
+  assert.equal(coba.gagalBeruntun, 0);
+  assert.ok(ms(coba.sampai) > Date.now() + 3 * MENIT, "kunci 5 menit aktif");
+  assert.equal(hitung(alasan, "terkunci"), 35);
+});
+
+test("rebutan nyata: 40 kode salah langsung ke transaksi satu langkah dari batas (14 tebakan): tepat satu dievaluasi, totalTebakan tepat 15", async (t) => {
+  const P = "bal-langsung-tebak-satu";
+  const peserta = akun[8];
+  const awal = { totalTebakan: 14, jumlahKunci: 2 };
+  await semai(P, { anggota: [{ uid: peserta.uid }], coba: [{ uid: peserta.uid, data: { ...awal, gagalBeruntun: 4, sampai: ts(Date.now() - MENIT) } }] });
+  const salah = await kodeSalah();
+  const m = { uid: peserta.uid, programId: P, pertemuanId: "A_pu_1", kelas: "A", mapel: "pu", fase: 1, bentuk: { jenis: "kode", nilai: salah } };
+  const tembak = () => langsung(TR.jalankanAbsen(dbAdmin, m));
+  const gelombang = await serentak(t, "40 kode salah langsung (14 tebakan)", Array.from({ length: 40 }, tembak));
+  const akhir = [...gelombang];
+  for (let putaran = 0; putaran < 4; putaran++) {
+    for (const [i, h] of akhir.entries()) {
+      if (h.lempar === undefined) continue;
+      harusSibuk(h, `#${i}`);
+      akhir[i] = await tembak();
+    }
+  }
+  assert.deepEqual(akhir.filter((h) => h.ok?.jenis !== "galat"), [], "semua terjawab dengan galat absen");
+  const alasan = akhir.map((h) => h.ok.galat.alasan);
+  assert.equal(hitung(alasan, "kodeTidakValid"), 1, "tepat satu tebakan (yang ke-15) dievaluasi, walau 40 transaksi membaca penghitung 14 bersamaan");
+  assert.equal(hitung(alasan, "terlaluBanyak"), 39);
+  const c = await baca.coba(P, peserta.uid);
+  assert.equal(c.totalTebakan, 15, "penghitung atomik: tidak pernah melewati batas");
+  assert.equal(c.jumlahKunci, 3);
+  assert.equal((await baca.absenSemua(P)).length, 0);
+});
+
+test("rebutan nyata: 40 kode salah langsung ke transaksi dari dua kunci terlewat (10 tebakan): tepat 5 dievaluasi lalu menetap di 15", async (t) => {
+  const P = "bal-langsung-tebak-batas";
+  const peserta = akun[9];
+  const awal = { totalTebakan: 10, jumlahKunci: 2 };
+  await semai(P, { anggota: [{ uid: peserta.uid }], coba: [{ uid: peserta.uid, data: { ...awal, gagalBeruntun: 0, sampai: ts(Date.now() - MENIT) } }] });
+  const { alasan, coba, dievaluasi } = await tebakLangsung(t, "40 kode salah langsung (10 tebakan, dua kunci)", P, peserta, 40, awal);
+  assert.equal(dievaluasi, 5);
+  assert.equal(coba.totalTebakan, 15, "tepat 15, tidak pernah lebih");
+  assert.equal(coba.jumlahKunci, 3);
+  assert.equal(hitung(alasan, "terlaluBanyak"), 35);
+  // Sesudah menetap, kode BENAR pun ditolak tanpa absen (lewat jalur langsung yang sama).
+  const benar = await langsung(TR.jalankanAbsen(dbAdmin, { uid: peserta.uid, programId: P, pertemuanId: "A_pu_1", kelas: "A", mapel: "pu", fase: 1, bentuk: { jenis: "kode", nilai: (await kode()).kode } }));
+  assert.equal(benar.ok?.galat?.alasan, "terlaluBanyak");
+  assert.equal((await baca.absenSemua(P)).length, 0);
+});
+
+test("rebutan nyata: 20 kode salah dan 20 token benar langsung ke transaksi untuk satu akun: paling banyak satu absen, dan tebakan sebelum absen terhitung tepat", async (t) => {
+  const P = "bal-langsung-tebak-campur";
+  const peserta = akun[10];
+  await semai(P, { anggota: [{ uid: peserta.uid }] });
+  const salah = await kodeSalah();
+  const token = (await kode()).token;
+  const m = (bentuk) => ({ uid: peserta.uid, programId: P, pertemuanId: "A_pu_1", kelas: "A", mapel: "pu", fase: 1, bentuk });
+  const hasil = await serentak(
+    t,
+    "20 kode salah + 20 token benar langsung",
+    Array.from({ length: 40 }, (_, i) => langsung(TR.jalankanAbsen(dbAdmin, m(i % 2 === 0 ? { jenis: "kode", nilai: salah } : { jenis: "token", nilai: token })))),
+  );
+  for (const [i, h] of hasil.entries()) {
+    if (h.lempar !== undefined) harusSibuk(h, `#${i}`);
+    else if (h.ok.jenis === "selesai") assert.ok(["berhasil", "sudahAbsen"].includes(h.ok.keluaran.status));
+    else assert.ok(["kodeTidakValid", "terkunci"].includes(h.ok.galat.alasan), `#${i}: ${h.ok.galat.alasan}`);
+  }
+  assert.ok(hasil.filter((h) => h.ok?.keluaran?.status === "berhasil").length <= 1, "paling banyak satu transaksi yang membuat absen");
+  const semua = await baca.absenSemua(P);
+  assert.ok(semua.length <= 1);
+  const s = await baca.skor(P, peserta.uid);
+  assert.equal(s?.hadir ?? 0, semua.length, "skor.hadir = jumlah dokumen absen");
+  assert.equal(s?.poin ?? 0, semua.length * 10);
+  const c = await baca.coba(P, peserta.uid);
+  assert.ok((c?.totalTebakan ?? 0) <= hasil.filter((h) => h.ok?.galat?.alasan === "kodeTidakValid").length, "penghitung tidak pernah lebih dari tebakan yang dijawab salah");
+  assert.ok((c?.totalTebakan ?? 0) <= 5 && (c?.jumlahKunci ?? 0) <= 1);
+});
+
 // ---------------------------------------------------------------------------------------------
 // Pembukaan, penutupan, dan pemindaian serentak
 // ---------------------------------------------------------------------------------------------
@@ -630,24 +778,177 @@ test("balapan: buka dan tutup bergantian serentak: keadaan akhir konsisten dan r
   assert.ok(p.bukaKe >= 1 && p.bukaKe <= 4, `bukaKe ${p.bukaKe}: paling banyak jumlah tutup + 1 pembukaan nyata`);
 });
 
-/**
- * Pemindai ke-i mulai i x 3 ms sesudah putaran dimulai; aksi staf (tutup atau rotasi) mulai sesudah jeda di bawah ini, jadi jatuh di
- * antara pemindai pertama dan terakhir. Putaran dengan jeda berbeda menghasilkan pembagian "sempat" dan "terlambat" yang berbeda;
- * tes tidak mengandalkan pembagian tertentu, hanya keadaan akhirnya.
- */
-const JEDA_AKSI_STAF = [0, 8, 16, 24, 32, 45];
+// ---------------------------------------------------------------------------------------------
+// Rebutan nyata buka dan tutup (transaksi dipanggil langsung, tanpa antrean per-pertemuan di dalam proses)
+// ---------------------------------------------------------------------------------------------
 
-test("balapan: 12 pemindai dan penutupan serentak (enam putaran dengan jeda berbeda): tiap pemindai berhasil atau absenTutup, absen tepat untuk yang berhasil", async (t) => {
+const PERTEMUAN_A = { id: "A_pu_1", kelas: "A", mapel: "pu" };
+/** Pembangkit rahasia milik pemanggil ke-i: kunci yang tertulis menunjukkan transaksi siapa yang menulisnya. */
+const kunciKe = (i) => Buffer.alloc(32, i + 1);
+const heksKe = (i) => kunciKe(i).toString("hex");
+const pembuka = (i) => (i % 2 === 0 ? fasilitator.uid : admin.uid);
+
+/** Ulangi satu per satu (seperti klien) pemanggilan langsung yang `aborted`; selain `aborted` tidak ada lemparan yang sah. */
+async function ulangiLangsung(hasil, ulang, ket) {
+  const akhir = [...hasil];
+  for (let putaran = 0; putaran < 4 && akhir.some((h) => h.lempar !== undefined); putaran++) {
+    for (const [i, h] of akhir.entries()) {
+      if (h.lempar === undefined) continue;
+      harusSibuk(h, `${ket} #${i}`);
+      akhir[i] = await ulang(i);
+    }
+  }
+  assert.deepEqual(akhir.filter((h) => h.lempar !== undefined).map((h) => h.lempar.message), [], `${ket}: semua akhirnya terjawab`);
+  return akhir;
+}
+
+test("rebutan nyata: enam buka langsung ke transaksi (tanpa antrean) pada pertemuan tertutup menghasilkan TEPAT satu pembukaan; rahasia milik pemenangnya", async (t) => {
+  for (let ronde = 0; ronde < 3; ronde++) {
+    const P = `bal-langsung-buka-${ronde}`;
+    await semai(P, { pertemuan: { A_pu_1: {} } });
+    const buka = (i) => langsung(BK.jalankanBuka(dbAdmin, { uid: pembuka(i), programId: P, pertemuan: PERTEMUAN_A, rotasi: false }, () => kunciKe(i)));
+    const gelombang = await serentak(t, `enam buka langsung (ronde ${ronde})`, Array.from({ length: 6 }, (_, i) => buka(i)));
+    // Sebelum ada yang diulang: yang sudah terjawab tidak boleh memuat dua pembukaan.
+    assert.ok(gelombang.filter((h) => h.ok?.jenis === "buka").length <= 1, `ronde ${ronde}: dua transaksi sama-sama merasa membuka`);
+    const hasil = await ulangiLangsung(gelombang, buka, `buka ronde ${ronde}`);
+    for (const h of hasil) assert.ok(["buka", "kembalikan"].includes(h.ok.jenis), JSON.stringify(h.ok));
+    const pemenang = hasil.map((h, i) => (h.ok.jenis === "buka" ? i : -1)).filter((i) => i >= 0);
+    assert.equal(pemenang.length, 1, `ronde ${ronde}: tepat satu pembukaan nyata, sisanya mengembalikan keadaan yang ada`);
+    const p = await baca.pertemuan(P);
+    const k = await baca.rahasia(P);
+    assert.equal(p.absenDibuka, true);
+    assert.equal(p.bukaKe, 1, "bukaKe naik tepat sekali");
+    assert.equal(k.bukaKe, 1, "bukaKe rahasia = bukaKe pertemuan");
+    assert.equal(k.kunci, heksKe(pemenang[0]), "rahasia yang tersimpan ditulis transaksi yang sama dengan pembukaannya");
+    assert.equal(p.diperbaruiOleh, pembuka(pemenang[0]));
+    for (const h of hasil) {
+      assert.equal(h.ok.bukaKe, 1);
+      assert.equal(h.ok.absenSampaiMs, ms(p.absenSampai), "semua mendapat keadaan yang sama");
+    }
+    assert.deepEqual(S.periksaBentukDokumen("rahasiaKunci", k), []);
+    assert.deepEqual(S.periksaBentukDokumen("pertemuan", p, "A_pu_1"), []);
+  }
+});
+
+test("rebutan nyata: enam rotasi langsung ke transaksi (tanpa antrean): bukaKe naik tepat enam kali tanpa nomor kembar, rahasia akhir milik rotasi terakhir", async (t) => {
+  const P = "bal-langsung-rotasi";
+  await semai(P, { pertemuan: { A_pu_1: {} } });
+  const rotasi = (i) => langsung(BK.jalankanBuka(dbAdmin, { uid: pembuka(i), programId: P, pertemuan: PERTEMUAN_A, rotasi: true }, () => kunciKe(i)));
+  const gelombang = await serentak(t, "enam rotasi langsung", Array.from({ length: 6 }, (_, i) => rotasi(i)));
+  const nomorAwal = gelombang.filter((h) => h.ok !== undefined).map((h) => h.ok.bukaKe);
+  assert.equal(new Set(nomorAwal).size, nomorAwal.length, `nomor bukaKe kembar di gelombang pertama: ${nomorAwal}`);
+  const tengah = await baca.pertemuan(P);
+  assert.equal(tengah.bukaKe, nomorAwal.length, "tiap rotasi yang terjawab menaikkan bukaKe tepat satu (tanpa pembaruan hilang)");
+  assert.equal((await baca.rahasia(P)).bukaKe, tengah.bukaKe);
+
+  const hasil = await ulangiLangsung(gelombang, rotasi, "rotasi");
+  for (const h of hasil) assert.equal(h.ok.jenis, "buka", JSON.stringify(h.ok));
+  assert.deepEqual(hasil.map((h) => h.ok.bukaKe).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6], "enam rotasi, enam nomor berurutan");
+  const terakhir = hasil.findIndex((h) => h.ok.bukaKe === 6);
+  const p = await baca.pertemuan(P);
+  const k = await baca.rahasia(P);
+  assert.equal(p.bukaKe, 6);
+  assert.equal(k.bukaKe, 6);
+  assert.equal(k.kunci, heksKe(terakhir), "rahasia akhir ditulis rotasi bernomor terakhir (rahasia dan bukaKe satu transaksi)");
+  assert.equal(ms(p.absenSampai), hasil[terakhir].ok.absenSampaiMs);
+  assert.equal(p.diperbaruiOleh, pembuka(terakhir));
+});
+
+test("rebutan nyata: rotasi melawan tutup langsung ke transaksi (tanpa antrean): rahasia selalu sinkron dengan bukaKe dan keadaan akhir milik satu transaksi utuh", async (t) => {
+  const sebaran = { terbuka: 0, tertutup: 0 };
+  for (let ronde = 0; ronde < 4; ronde++) {
+    const P = `bal-langsung-buka-tutup-${ronde}`;
+    await semai(P, {}); // terbuka, bukaKe 1, rahasia disemai
+    // Urutan pengiriman digilir supaya bukan selalu jenis yang sama yang berangkat lebih dulu.
+    const jenis = Array.from({ length: 8 }, (_, i) => ((i + ronde) % 2 === 0 ? "rotasi" : "tutup"));
+    const kirim = (i) =>
+      jenis[i] === "rotasi"
+        ? langsung(BK.jalankanBuka(dbAdmin, { uid: pembuka(i), programId: P, pertemuan: PERTEMUAN_A, rotasi: true }, () => kunciKe(i)))
+        : langsung(TT.jalankanTutup(dbAdmin, { uid: pembuka(i), programId: P, pertemuan: PERTEMUAN_A }));
+    const sebelum = Date.now();
+    const hasil = await serentak(t, `empat rotasi lawan empat tutup langsung (ronde ${ronde})`, jenis.map((_, i) => kirim(i)));
+    const sesudah = Date.now();
+    hasil.forEach((h, i) => {
+      if (h.lempar !== undefined) return harusSibuk(h, `ronde ${ronde} #${i}`);
+      if (jenis[i] === "rotasi") assert.equal(h.ok.jenis, "buka", JSON.stringify(h.ok));
+      else assert.ok(["tutup", "sudahTutup"].includes(h.ok.jenis), JSON.stringify(h.ok));
+    });
+    const rotasiJadi = hasil.map((h, i) => ({ i, h })).filter(({ i, h }) => jenis[i] === "rotasi" && h.ok !== undefined);
+    const nomor = rotasiJadi.map(({ h }) => h.ok.bukaKe).sort((a, b) => a - b);
+    assert.deepEqual(nomor, rotasiJadi.map((_, n) => n + 2), `ronde ${ronde}: nomor bukaKe berurutan dari 2 tanpa kembar: ${nomor}`);
+
+    const p = await baca.pertemuan(P);
+    const k = await baca.rahasia(P);
+    assert.equal(p.bukaKe, 1 + rotasiJadi.length, `ronde ${ronde}: bukaKe = 1 + rotasi yang terjawab (tutup tidak menyentuh bukaKe)`);
+    assert.equal(k.bukaKe, p.bukaKe, `ronde ${ronde}: rahasia sinkron dengan bukaKe pertemuan`);
+    const terakhir = rotasiJadi.find(({ h }) => h.ok.bukaKe === p.bukaKe);
+    assert.equal(k.kunci, terakhir === undefined ? RAHASIA : heksKe(terakhir.i), `ronde ${ronde}: rahasia milik rotasi bernomor terakhir`);
+    assert.deepEqual(S.periksaBentukDokumen("rahasiaKunci", k), []);
+    assert.deepEqual(S.periksaBentukDokumen("pertemuan", p, "A_pu_1"), []);
+    if (p.absenDibuka) {
+      // Penulis terakhir adalah rotasi: absenSampai harus persis milik rotasi bernomor terakhir (bukan campuran dengan tutup).
+      assert.notEqual(terakhir, undefined);
+      assert.equal(ms(p.absenSampai), terakhir.h.ok.absenSampaiMs, `ronde ${ronde}: absenSampai milik rotasi terakhir`);
+      assert.ok(ms(p.absenSampai) > sesudah);
+      sebaran.terbuka += 1;
+    } else {
+      // Penulis terakhir adalah tutup: absenSampai persis milik salah satu tutup yang terjawab, dan sudah lewat.
+      const tutupJadi = hasil.filter((h, i) => jenis[i] === "tutup" && h.ok?.jenis === "tutup").map((h) => h.ok.absenSampaiMs);
+      assert.ok(tutupJadi.includes(ms(p.absenSampai)), `ronde ${ronde}: absenSampai ${ms(p.absenSampai)} milik salah satu tutup ${tutupJadi}`);
+      assert.ok(ms(p.absenSampai) >= sebelum - 1000 && ms(p.absenSampai) <= sesudah + 1000);
+      sebaran.tertutup += 1;
+    }
+  }
+  t.diagnostic(`keadaan akhir per ronde: ${JSON.stringify(sebaran)}`);
+});
+
+/**
+ * Pemindai ke-i mulai `awalPindai + i x 3` ms sesudah putaran dimulai; aksi staf (tutup atau rotasi) mulai sesudah `tunda` ms, jadi
+ * pada enam putaran dasar jatuh di antara pemindai pertama dan terakhir. Tes tidak mengandalkan pembagian "sempat" dan
+ * "terlambat" tertentu per putaran (itu ditentukan latensi emulator), tetapi MENEGASKAN bahwa gabungan semua putaran memuat
+ * keduanya: tanpa itu tes bisa hijau tanpa pernah menguji batasnya (mis. semua pemindai selalu mendahului aksi staf).
+ */
+const JEDA_AKSI_STAF = [0, 8, 16, 24, 32, 45].map((tunda) => ({ tunda, awalPindai: 0 }));
+/** Paling banyak putaran tambahan untuk mengisi sisi yang belum pernah muncul. */
+const PUTARAN_TAMBAHAN_MAKS = 6;
+
+/**
+ * Jalankan `putaran({tunda, awalPindai}, nomor)` untuk enam putaran dasar; `putaran` mengembalikan `{sempat, terlambat}` (jumlah
+ * pemindai yang lolos dan yang ditolak karena aksi staf). Bila sesudah itu salah satu sisi masih nol, tambah putaran yang menggeser
+ * waktunya ke arah sisi itu (aksi staf makin awal atau makin lambat terhadap pemindai), paling banyak `PUTARAN_TAMBAHAN_MAKS`
+ * kali. Gagal bila sampai akhir salah satu sisi tetap nol.
+ */
+async function putaranBerbatas(t, nama, putaran) {
+  const jumlah = { sempat: 0, terlambat: 0, campur: 0 };
+  const catat = (h) => {
+    jumlah.sempat += h.sempat;
+    jumlah.terlambat += h.terlambat;
+    if (h.sempat > 0 && h.terlambat > 0) jumlah.campur += 1;
+  };
+  let nomor = 0;
+  for (const jeda of JEDA_AKSI_STAF) catat(await putaran(jeda, nomor++));
+  for (let tambahan = 1; tambahan <= PUTARAN_TAMBAHAN_MAKS && (jumlah.sempat === 0 || jumlah.terlambat === 0); tambahan++) {
+    // Belum ada yang terlambat: pemindai ditahan makin lama sesudah aksi staf. Belum ada yang sempat: aksi staf ditahan makin lama.
+    const jeda = jumlah.terlambat === 0 ? { tunda: 0, awalPindai: 60 * tambahan } : { tunda: 150 * tambahan, awalPindai: 0 };
+    t.diagnostic(`${nama}: putaran tambahan ${tambahan} ${JSON.stringify(jeda)} (sejauh ini ${JSON.stringify(jumlah)})`);
+    catat(await putaran(jeda, nomor++));
+  }
+  t.diagnostic(`${nama}: ${nomor} putaran; ${JSON.stringify(jumlah)}`);
+  assert.ok(jumlah.sempat > 0, `${nama}: tidak ada satu pun pemindai yang lolos sebelum aksi staf, jadi sisi "sempat" tidak teruji`);
+  assert.ok(jumlah.terlambat > 0, `${nama}: tidak ada satu pun pemindai yang ditolak karena aksi staf, jadi sisi "terlambat" tidak teruji`);
+}
+
+test("balapan: 12 pemindai dan penutupan serentak (enam putaran dengan jeda berbeda): tiap pemindai berhasil atau absenTutup, absen tepat untuk yang berhasil; kedua sisi batas benar-benar terjadi", async (t) => {
   const peserta = akun.slice(0, 12);
-  for (const [putaran, tunda] of JEDA_AKSI_STAF.entries()) {
+  await putaranBerbatas(t, "pemindai lawan tutup", async ({ tunda, awalPindai }, putaran) => {
     const P = `bal-absen-tutup-${putaran}`;
     await semai(P, { anggota: peserta.map((a) => ({ uid: a.uid })) });
     const token = (await kode()).token;
     const permintaan = [
-      ...peserta.map((a, i) => tidur(i * 3).then(() => selesaikan(absen(a, P, { token })))),
+      ...peserta.map((a, i) => tidur(awalPindai + i * 3).then(() => selesaikan(absen(a, P, { token })))),
       tidur(tunda).then(() => selesaikan(presensi(fasilitator, "tutup", P))),
     ];
-    const hasil = await serentak(t, `pemindai dan tutup (tutup pada ${tunda} ms)`, permintaan);
+    const hasil = await serentak(t, `pemindai dan tutup (tutup pada ${tunda} ms, pemindai mulai ${awalPindai} ms)`, permintaan);
     const pindai = hasil.slice(0, 12);
     let tutup = hasil[12];
     if (sibuk(tutup)) tutup = await selesaikan(presensi(fasilitator, "tutup", P)); // klien mengulang
@@ -668,20 +969,21 @@ test("balapan: 12 pemindai dan penutupan serentak (enam putaran dengan jeda berb
     for (const a of peserta.filter((x) => !berhasilUid.includes(x.uid)).slice(0, 2)) {
       assert.equal((await galatDari(absen(a, P, { token })))?.details?.alasan, "absenTutup");
     }
-  }
+    return { sempat: berhasilUid.length, terlambat: pindai.filter((h) => h.galat?.details?.alasan === "absenTutup").length };
+  });
 });
 
-test("balapan: pemindai dengan token lama dan rotasi serentak (enam putaran): yang lolos tercatat tepat, yang terlambat ditolak tanpa dihitung", async (t) => {
+test("balapan: pemindai dengan token lama dan rotasi serentak (enam putaran): yang lolos tercatat tepat, yang terlambat ditolak tanpa dihitung; kedua sisi batas benar-benar terjadi", async (t) => {
   const peserta = akun.slice(12, 22);
-  for (const [putaran, tunda] of JEDA_AKSI_STAF.entries()) {
+  await putaranBerbatas(t, "pemindai lawan rotasi", async ({ tunda, awalPindai }, putaran) => {
     const P = `bal-absen-rotasi-${putaran}`;
     await semai(P, { anggota: peserta.map((a) => ({ uid: a.uid })) });
     const lama = (await kode()).token;
     const permintaan = [
-      ...peserta.map((a, i) => tidur(i * 3).then(() => selesaikan(absen(a, P, { token: lama })))),
+      ...peserta.map((a, i) => tidur(awalPindai + i * 3).then(() => selesaikan(absen(a, P, { token: lama })))),
       tidur(tunda).then(() => selesaikan(presensi(fasilitator, "buka", P, { rotasi: true }))),
     ];
-    const hasil = await serentak(t, `pemindai dan rotasi (rotasi pada ${tunda} ms)`, permintaan);
+    const hasil = await serentak(t, `pemindai dan rotasi (rotasi pada ${tunda} ms, pemindai mulai ${awalPindai} ms)`, permintaan);
     const pindai = hasil.slice(0, 10);
     let rotasi = hasil[10];
     if (sibuk(rotasi)) rotasi = await selesaikan(presensi(fasilitator, "buka", P, { rotasi: true })); // klien mengulang
@@ -698,5 +1000,6 @@ test("balapan: pemindai dengan token lama dan rotasi serentak (enam putaran): ya
     // setelah rotasi, token lama selalu ditolak
     const sisa = peserta.find((x) => !berhasilUid.includes(x.uid));
     if (sisa !== undefined) assert.equal((await galatDari(absen(sisa, P, { token: lama })))?.details?.alasan, "kodeTidakValid");
-  }
+    return { sempat: berhasilUid.length, terlambat: pindai.filter((h) => h.galat?.details?.alasan === "kodeTidakValid").length };
+  });
 });

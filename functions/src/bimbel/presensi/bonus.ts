@@ -8,7 +8,9 @@ import { terapkanSkor } from "../skor.js";
 import { BATAS, CALLABLE, periksaMasukan, type KeluaranPresensiBonus, type MasukanPresensiBonus } from "../skema.js";
 import {
   GALAT_BELUM_ABSEN,
+  GALAT_BONUS_TENGGAT,
   POLA_GALAT_BONUS,
+  TENGGAT_ULANG_MS,
   angkaTerhingga,
   bacaSumberMentah,
   gerbangPeranPertemuan,
@@ -64,7 +66,7 @@ async function galatMasukan(g: GerbangPeran, pesan: string): Promise<HttpsError>
  * Semua bacaan (absen, keanggotaan, skor, dan sumber skor untuk yang perlu dibangun ulang) dilakukan sebelum tulisan pertama.
  * Mengembalikan jumlah peserta yang bonusnya benar-benar berubah.
  */
-async function terapkanPotongan(g: GerbangPeran, program: DocumentData, potongan: readonly Butir[]): Promise<number> {
+async function terapkanPotongan(g: GerbangPeran, program: DocumentData, potongan: readonly Butir[], tenggatMs: number): Promise<number> {
   const { db, programId, pertemuanId, uid } = g;
   return jalankanTransaksi(db, async (tx) => {
     const waktu = Timestamp.fromMillis(Date.now());
@@ -123,7 +125,26 @@ async function terapkanPotongan(g: GerbangPeran, program: DocumentData, potongan
       }
     });
     return rencana.length;
-  });
+  }, tenggatMs);
+}
+
+/**
+ * Terapkan `daftar` potongan demi potongan (paling banyak `BATAS.bonusPotonganTransaksi` per transaksi), BERURUTAN, dan berhenti
+ * di galat pertama. Sebelum tiap potongan dimulai tenggat diperiksa: setelah `tenggatMs` (setengah timeout fungsi) tidak ada
+ * potongan baru, dan galatnya `deadline-exceeded` ("Sebagian bonus belum tersimpan. Kirim ulang."). Potongan yang sudah selesai
+ * tetap tertulis dan nilainya mutlak, jadi klien aman mengirim ulang seluruh daftar. Mengembalikan jumlah peserta yang berubah.
+ */
+export async function terapkanBerurutan<T>(
+  daftar: readonly T[],
+  tenggatMs: number,
+  terapkan: (potongan: readonly T[]) => Promise<number>,
+): Promise<number> {
+  let diperbarui = 0;
+  for (const potongan of potong(daftar, BATAS.bonusPotonganTransaksi)) {
+    if (Date.now() >= tenggatMs) throw new HttpsError("deadline-exceeded", GALAT_BONUS_TENGGAT);
+    diperbarui += await terapkan(potongan);
+  }
+  return diperbarui;
 }
 
 /**
@@ -135,9 +156,12 @@ async function terapkanPotongan(g: GerbangPeran, program: DocumentData, potongan
  * Semua nilai diperiksa dulu (satu nilai tak sah menolak seluruh permintaan sebelum ada tulisan). Daftar dipotong 20 peserta
  * per transaksi (`BATAS.bonusPotonganTransaksi`); tiap potongan semua-atau-tidak. Potongan diproses BERURUTAN dan berhenti di
  * galat pertama: potongan sebelumnya tetap tertulis (aman diulang, nilainya mutlak), potongan yang gagal dan sesudahnya tidak
- * disentuh, dan galat itu dilempar apa adanya (tidak ditelan).
+ * disentuh, dan galat itu dilempar apa adanya (tidak ditelan). Seluruh permintaan punya satu tenggat, setengah timeout
+ * `kelolaPresensi` (`TENGGAT_ULANG_MS` sejak permintaan dimulai): potongan baru tidak dimulai sesudahnya (`deadline-exceeded`),
+ * dan putaran ulang transaksi tiap potongan pun berhenti di tenggat yang sama (`terapkanBerurutan`, `jalankanTransaksi`).
  */
 export async function bonus(req: CallableRequest): Promise<unknown> {
+  const tenggatMs = Date.now() + TENGGAT_ULANG_MS;
   const uid = wajibMasuk(req);
   const gerbang = await gerbangPeranPertemuan(req, uid);
   const data: unknown = req.data;
@@ -151,10 +175,7 @@ export async function bonus(req: CallableRequest): Promise<unknown> {
   const { bonusMaks } = konfigPoin(program);
   for (const b of masukan.daftar) periksaBonus(b.bonus, bonusMaks);
 
-  let diperbarui = 0;
-  for (const potongan of potong(masukan.daftar, BATAS.bonusPotonganTransaksi)) {
-    diperbarui += await terapkanPotongan(gerbang, program, potongan);
-  }
+  const diperbarui = await terapkanBerurutan(masukan.daftar, tenggatMs, (potongan) => terapkanPotongan(gerbang, program, potongan, tenggatMs));
   const keluaran: KeluaranPresensiBonus = { diperbarui };
   return keluaran;
 }

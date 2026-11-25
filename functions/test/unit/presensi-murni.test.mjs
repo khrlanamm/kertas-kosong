@@ -613,10 +613,13 @@ describe("cariDiAnggota", () => {
 });
 
 describe("pesanGalatKueri", () => {
-  test("kueri terlalu pendek (mentah) memakai pesan kontrak; galat lain dan kueri panjang apa adanya", () => {
+  test("kueri terlalu pendek atau terlalu panjang (mentah) memakai pesan Indonesia; galat lain apa adanya", () => {
     const skema = "masukan.kueri: panjang harus 2..100";
     for (const kueri of ["", "s", "é"]) assert.equal(U.pesanGalatKueri(skema, kueri), "Kata kunci pencarian minimal 2 karakter.");
-    assert.equal(U.pesanGalatKueri(skema, "a".repeat(101)), skema, "terlalu panjang: pesan skema");
+    // Tepat di batas atas lolos skema, jadi tidak ada galat panjang yang perlu diganti; 101 ke atas diganti pesan Indonesia.
+    for (const panjang of [101, 150, 5000]) {
+      assert.equal(U.pesanGalatKueri(skema, "a".repeat(panjang)), "Kata kunci pencarian maksimal 100 karakter.", `${panjang} karakter`);
+    }
     assert.equal(U.pesanGalatKueri("masukan.kueri: harus teks", 12), "masukan.kueri: harus teks");
     assert.equal(U.pesanGalatKueri("masukan.kueri: harus teks", undefined), "masukan.kueri: harus teks");
     assert.equal(U.pesanGalatKueri("masukan.programId: wajib", "s"), "masukan.programId: wajib");
@@ -625,6 +628,22 @@ describe("pesanGalatKueri", () => {
   test("cocok dengan pesan skema yang sebenarnya untuk kueri satu karakter", () => {
     const galat = S.periksaMasukan("kelolaPresensi", { aksi: "cariPeserta", programId: "p1", kueri: "s" });
     assert.equal(U.pesanGalatKueri(galat[0], "s"), U.GALAT_KUERI_PENDEK);
+  });
+
+  test("kueri 101 karakter: pesan skema yang sebenarnya diganti pesan Indonesia, tanpa teks skema mentah", () => {
+    const kueri = "a".repeat(S.BATAS.namaMaks + 1);
+    const galat = S.periksaMasukan("kelolaPresensi", { aksi: "cariPeserta", programId: "p1", kueri });
+    assert.match(galat[0], /^masukan\.kueri: panjang harus 2\.\.100$/, "pesan skema mentah (yang dulu sampai ke fasilitator)");
+    const pesan = U.pesanGalatKueri(galat[0], kueri);
+    assert.equal(pesan, U.GALAT_KUERI_PANJANG);
+    assert.equal(pesan, "Kata kunci pencarian maksimal 100 karakter.");
+    assert.doesNotMatch(pesan, /masukan\.|\.\./, "tanpa jalur skema");
+    // Tepat 100 karakter lolos skema sehingga tidak ada galat sama sekali.
+    assert.deepEqual(S.periksaMasukan("kelolaPresensi", { aksi: "cariPeserta", programId: "p1", kueri: "a".repeat(S.BATAS.namaMaks) }), []);
+  });
+
+  test("batas panjang memakai BATAS.namaMaks (sumber tunggal), bukan angka kembar", () => {
+    assert.equal(U.GALAT_KUERI_PANJANG, `Kata kunci pencarian maksimal ${S.BATAS.namaMaks} karakter.`);
   });
 });
 
@@ -717,21 +736,26 @@ describe("halamanUid", () => {
 // ---------------------------------------------------------------------------------------------
 
 describe("jalankanTransaksi", () => {
+  // Paling banyak yang sah: satu percobaan awal, satu ulangan ALREADY_EXISTS, dan tiga ulangan transaksi tertutup (empat sudah
+  // cukup untuk tes mana pun di sini). Lebih dari itu berarti batas ulangan hilang: gagal cepat, jangan menggantung.
+  const BATAS_PANGGILAN = 8;
   const dbPalsu = (perilaku) => {
     const panggilan = [];
     return {
       panggilan,
       runTransaction: async (kerja, opsi) => {
         panggilan.push(opsi);
+        if (panggilan.length > BATAS_PANGGILAN) assert.fail(`transaksi diulang tanpa batas (${panggilan.length} panggilan)`);
         return perilaku(panggilan.length, kerja);
       },
     };
   };
 
-  test("hasil diteruskan dan percobaan ulang transaksi diperbesar (8)", async () => {
+  test("hasil diteruskan dan percobaan ulang transaksi diturunkan ke 5 (anggaran waktu; tes anggaran di anggaran-percobaan-m5.test.mjs)", async () => {
     const db = dbPalsu(async (_n, kerja) => kerja({}));
     assert.equal(await U.jalankanTransaksi(db, async () => 42), 42);
-    assert.deepEqual(db.panggilan, [{ maxAttempts: 8 }]);
+    assert.deepEqual(db.panggilan, [{ maxAttempts: 5 }]);
+    assert.deepEqual(U.OPSI_TRANSAKSI, { maxAttempts: 5 });
   });
 
   test("ALREADY_EXISTS diulang sekali: bacaan ulang melihat dokumen yang dibuat pihak lain", async () => {

@@ -964,6 +964,11 @@ void main() {
       expect(AlasanAbsen.belumDapatKelas.pesan, 'Kelasmu belum ditentukan panitia.');
       expect(AlasanAbsen.absenTutup.pesan, 'Absensi belum dibuka atau sudah ditutup.');
       expect(AlasanAbsen.bukanPeserta.pesan, 'Hanya peserta program ini yang bisa absen.');
+      // A-108: nilai baru dari server, ejaan dan pesannya persis kontrak.
+      expect(AlasanAbsen.dari({'alasan': 'abstrakDiterima'}), AlasanAbsen.abstrakDiterima);
+      expect(AlasanAbsen.abstrakDiterima.nilai, 'abstrakDiterima');
+      expect(AlasanAbsen.abstrakDiterima.perluTunggu, isFalse);
+      expect(AlasanAbsen.abstrakDiterima.pesan, 'Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.');
     });
   });
 

@@ -3,8 +3,9 @@
  * global (waktu disuntik lewat `sekarangMs`), jadi urutan keputusan diuji tanpa emulator. Lapisan transaksi (`transaksi.ts`)
  * hanya membaca dokumen, memanggil fungsi di sini, lalu menulis apa yang diputuskan.
  *
- * Urutan pemeriksaan (kontrak 8.6): (3) program aktif, (4) pemanggil, (5) absen terbuka, lalu kunci percobaan, lalu kode.
- * Semua pemeriksaan pemanggil mendahului pemeriksaan kode, jadi orang luar tidak mendapat petunjuk tentang kode.
+ * Urutan pemeriksaan (kontrak 8.6): (3) program aktif, (4) pemanggil, (5) absen terbuka, lalu abstrak yang sudah diterima
+ * (A-108), lalu kunci percobaan, lalu kode. Semua pemeriksaan pemanggil mendahului pemeriksaan kode, jadi orang luar tidak
+ * mendapat petunjuk tentang kode.
  */
 import { catatBerhasil, catatKodeSalah, putuskan as putuskanCoba, type KeadaanCoba } from "../batasCoba.js";
 import { absenTerbuka } from "../jadwal.js";
@@ -48,6 +49,7 @@ export const PESAN_ABSEN: Readonly<Record<AlasanTetap, string>> = {
   absenTutup: "Absensi belum dibuka atau sudah ditutup.",
   terlaluBanyak: "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.",
   kodeTidakValid: "Kode tidak valid atau sudah kedaluwarsa.",
+  abstrakDiterima: "Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.",
 };
 
 /** Kode `HttpsError` per alasan. Klien memetakan menurut `details.alasan`; kode ini untuk log dan tes. */
@@ -60,6 +62,7 @@ export const KODE_GALAT_ABSEN: Readonly<Record<AlasanAbsen, KodeGalatAbsen>> = {
   terlaluBanyak: "resource-exhausted",
   terkunci: "resource-exhausted",
   kodeTidakValid: "failed-precondition",
+  abstrakDiterima: "failed-precondition",
 };
 
 /** "Terlalu banyak percobaan. Coba lagi dalam {n} menit." dengan n = sisa detik dibulatkan ke atas ke menit (minimal 1). */
@@ -219,6 +222,8 @@ export interface MasukanKeputusanAbsen extends MasukanPrasyarat {
   /** Dokumen `absen/{pertemuanId}_{uid}` yang sudah ada, atau null. */
   absen: Dok | null;
   skor: Dok | null;
+  /** Dokumen `abstrak/{pertemuanId}_{uid}` bila ada (A-108); hilang atau null berarti tanpa abstrak. */
+  abstrak?: Dok | null;
 }
 
 export interface HasilAbsenAda {
@@ -293,9 +298,9 @@ export function susunAbsen(m: {
 
 /**
  * Seluruh keputusan `absen` pada keadaan yang dibaca di dalam transaksi (kontrak 8.6):
- * langkah 3 sampai 5, rahasia sah, kunci percobaan (`terlaluBanyak` didahulukan atas `terkunci`), lalu kode.
- * Token salah ditolak tanpa menghitung; kode 6 digit salah dicatat (`catatSalah`) dan galatnya dilempar setelah commit.
- * Kode benar: `sudahAbsen` bila dokumen absen sudah ada (tanpa tulis), selain itu `berhasil` dengan rencana tulis.
+ * langkah 3 sampai 5, abstrak yang sudah diterima (A-108), rahasia sah, kunci percobaan (`terlaluBanyak` didahulukan atas
+ * `terkunci`), lalu kode. Token salah ditolak tanpa menghitung; kode 6 digit salah dicatat (`catatSalah`) dan galatnya dilempar
+ * setelah commit. Kode benar: `sudahAbsen` bila dokumen absen sudah ada (tanpa tulis), selain itu `berhasil` dengan rencana tulis.
  */
 export function putuskanAbsen(m: MasukanKeputusanAbsen): KeputusanAbsen {
   const pra = periksaPrasyarat(m);
@@ -303,6 +308,11 @@ export function putuskanAbsen(m: MasukanKeputusanAbsen): KeputusanAbsen {
   const { pemanggil } = pra;
   const program = m.program as Dok;
   const pertemuan = m.pertemuan as Dok;
+
+  // A-108: satu pertemuan, satu jenis poin. Abstrak yang sudah diterima menggantikan hadir, jadi absen BARU ditolak sebelum kunci
+  // dan kode (sehingga tebakan tidak dihitung). Peserta yang sudah punya absen (data lama sebelum A-108) tidak disentuh: jawabannya
+  // tetap `sudahAbsen`, dan tebakannya dihitung seperti biasa. Abstrak `diajukan` atau `ditolak` tidak menghalangi hadir.
+  if (m.absen === null && m.abstrak?.status === "diterima") return { jenis: "tolak", galat: galatAbsen("abstrakDiterima") };
 
   const rahasia = rahasiaSah(m.rahasia, pertemuan);
   if (rahasia === null) return { jenis: "tolak", galat: galatAbsen("absenTutup") };

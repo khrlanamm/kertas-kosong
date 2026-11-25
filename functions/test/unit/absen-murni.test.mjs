@@ -2,8 +2,13 @@
 // pemeta galat, keputusan `buka`/`tutup`/`kodeAbsen`, antrean per kunci, dan lapisan transaksi dengan Firestore palsu (urutan
 // baca lalu tulis, ALREADY_EXISTS, ABORTED, peringkat). Tanpa emulator; jam disuntik.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { describe, mock, test } from "node:test";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
+
+// lib/ berformat CommonJS: logger dan galat diambil lewat require supaya objek modulnya sama dengan yang dipakai lib.
+const logger = createRequire(import.meta.url)("firebase-functions/logger");
 
 const M = await import("../../lib/bimbel/absen/murni.js");
 const P = await import("../../lib/bimbel/absen/pembukaan.js");
@@ -118,6 +123,10 @@ describe("katalog galat absen", () => {
     assert.equal(M.PESAN_ABSEN.belumDapatKelas, "Kelasmu belum ditentukan panitia.");
     assert.equal(M.PESAN_ABSEN.absenTutup, "Absensi belum dibuka atau sudah ditutup.");
     assert.equal(M.PESAN_ABSEN.kodeTidakValid, "Kode tidak valid atau sudah kedaluwarsa.");
+    // A-108: nilai baru; failed-precondition seperti kodeTidakValid, pesan persis kontrak.
+    assert.equal(M.PESAN_ABSEN.abstrakDiterima, "Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.");
+    assert.equal(M.KODE_GALAT_ABSEN.abstrakDiterima, "failed-precondition");
+    assert.ok(S.ENUM.alasanAbsen.includes("abstrakDiterima"));
     assert.equal(M.PESAN_ABSEN.terlaluBanyak, "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.");
     assert.equal(M.PESAN_ABSEN.programTidakAktif, "Program ini sudah tidak aktif.");
   });
@@ -430,6 +439,90 @@ describe("putuskanAbsen: sudahAbsen", () => {
     const k = M.putuskanAbsen(masukan({ absen: absenAda, coba }));
     assert.equal(k.jenis, "sudahAbsen");
     assert.equal("tulis" in k, false);
+  });
+});
+
+describe("putuskanAbsen: abstrak yang sudah diterima (A-108)", () => {
+  const abstrak = (status) => ({ uid: "u1", pertemuanId: PERTEMUAN, status, poin: 5 });
+  const absenAda = { uid: "u1", poinDasar: 10, poinBonus: 0, lintasKelas: false, waktu: stempel(T0 - 3000) };
+  const PESAN = "Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.";
+
+  test("diterima menolak absen baru dengan token atau kode benar: failed-precondition abstrakDiterima, pesan persis kontrak, tanpa tulis", () => {
+    for (const bentuk of [tokenSah(), kodeSah()]) {
+      const k = M.putuskanAbsen(masukan({ abstrak: abstrak("diterima"), bentuk }));
+      assert.equal(k.jenis, "tolak", `${bentuk.jenis}: bukan berhasil`);
+      assert.deepEqual(k.galat, { kode: "failed-precondition", pesan: PESAN, alasan: "abstrakDiterima" });
+      assert.deepEqual(G.keHttpsError(k.galat).details, { alasan: "abstrakDiterima" }, "details.alasan untuk klien");
+    }
+  });
+
+  test("tebakan salah TIDAK dihitung: kode 6 digit atau token salah pada abstrak diterima tetap abstrakDiterima, bukan catatSalah", () => {
+    for (const bentuk of [kodeSalah(), tokenSalah()]) {
+      const k = M.putuskanAbsen(masukan({ abstrak: abstrak("diterima"), bentuk }));
+      assert.equal(k.jenis, "tolak", `${bentuk.jenis}: tanpa catatSalah`);
+      assert.equal(k.galat.alasan, "abstrakDiterima");
+      assert.equal("coba" in k, false, "tidak ada keadaan coba yang akan ditulis");
+    }
+  });
+
+  test("mendahului kunci percobaan: peserta terkunci atau terlaluBanyak tetap mendapat abstrakDiterima dan penghitungnya tidak bertambah", () => {
+    const terkunci = cobaDok({ bukaKe: 1, gagalBeruntun: 0, totalTebakan: 5, jumlahKunci: 1, sampaiMs: T0 + 2 * MENIT });
+    const menetap = cobaDok({ bukaKe: 1, gagalBeruntun: 0, totalTebakan: 15, jumlahKunci: 3, sampaiMs: null });
+    for (const coba of [terkunci, menetap]) {
+      for (const bentuk of [tokenSah(), kodeSah(), kodeSalah()]) {
+        const k = M.putuskanAbsen(masukan({ abstrak: abstrak("diterima"), coba, bentuk }));
+        assert.equal(k.jenis, "tolak");
+        assert.equal(k.galat.alasan, "abstrakDiterima");
+      }
+    }
+  });
+
+  test("didahului pemeriksaan program, pemanggil, dan absen terbuka: orang luar tidak mendapat petunjuk tentang abstrak", () => {
+    const diterima = abstrak("diterima");
+    const kasus = [
+      [{ program: program({ status: "selesai" }) }, "programTidakAktif"],
+      [{ program: null }, "programTidakAktif"],
+      [{ anggota: null }, "bukanAnggota"],
+      [{ anggota: anggota({ programId: "prog2" }) }, "bukanAnggota"],
+      [{ anggota: anggota({ peran: "tentor", kelas: null }) }, "bukanPeserta"],
+      [{ anggota: anggota({ kelas: null }) }, "belumDapatKelas"],
+      [{ pertemuan: pertemuan({ absenDibuka: false }) }, "absenTutup"],
+      [{ pertemuan: null }, "absenTutup"],
+    ];
+    for (const [keadaan, alasan] of kasus) {
+      for (const bentuk of [tokenSah(), kodeSalah()]) {
+        const k = M.putuskanAbsen(masukan({ ...keadaan, abstrak: diterima, bentuk }));
+        assert.equal(k.jenis, "tolak");
+        assert.equal(k.galat.alasan, alasan, JSON.stringify(Object.keys(keadaan)));
+      }
+    }
+  });
+
+  test("abstrak diajukan, ditolak, tanpa abstrak, atau dokumen tanpa status tidak menghalangi hadir", () => {
+    for (const a of [abstrak("diajukan"), abstrak("ditolak"), null, undefined, {}, { status: "Diterima" }, { status: null }]) {
+      const k = M.putuskanAbsen(masukan({ abstrak: a }));
+      assert.equal(k.jenis, "berhasil", JSON.stringify(a));
+      assert.equal(k.tulis.poinDasar, 10);
+    }
+    // Pemanggil lama yang tidak mengirim `abstrak` sama sekali (tes lain di berkas ini) juga tetap berhasil.
+    assert.equal(M.putuskanAbsen(masukan()).jenis, "berhasil");
+  });
+
+  test("kode salah pada abstrak yang BUKAN diterima tetap dihitung seperti biasa", () => {
+    for (const status of ["diajukan", "ditolak"]) {
+      const k = M.putuskanAbsen(masukan({ abstrak: abstrak(status), bentuk: kodeSalah() }));
+      assert.equal(k.jenis, "catatSalah", status);
+      assert.equal(k.coba.totalTebakan, 1);
+    }
+  });
+
+  test("data lama yang sudah punya absen DAN abstrak diterima dibiarkan: kode benar sudahAbsen, kode 6 digit salah dicatat, token salah ditolak biasa", () => {
+    const lama = { absen: absenAda, skor: { poin: 15 }, abstrak: abstrak("diterima") };
+    assert.deepEqual(M.putuskanAbsen(masukan({ ...lama })), { jenis: "sudahAbsen", hasil: { poin: 10, lintas: false, totalPoin: 15, waktuMs: T0 - 3000 } });
+    assert.equal(M.putuskanAbsen(masukan({ ...lama, bentuk: kodeSalah() })).jenis, "catatSalah");
+    const t = M.putuskanAbsen(masukan({ ...lama, bentuk: tokenSalah() }));
+    assert.equal(t.jenis, "tolak");
+    assert.equal(t.galat.alasan, "kodeTidakValid");
   });
 });
 
@@ -921,10 +1014,25 @@ describe("pengenal galat Firestore", () => {
  * Firestore palsu seperlunya: rujukan berjalur (`collection().doc().collection().doc()`), `getAll`, `get`, query `count()`, dan
  * `runTransaction` dengan transaksi yang merekam tulisan. `dok`: peta jalur ke data (boleh diubah tes di tengah jalan).
  * `jalankan(fn, tx, ke)` menimpa perilaku `runTransaction` (mis. melempar galat Firestore); bawaannya menjalankan `fn(tx)`.
+ *
+ * Query peringkat TIDAK lagi diabaikan: `where(kolom, operator, nilai)` dicatat di `catatan.kueri` bersama jalur koleksinya,
+ * dan bila `skorPeringkat` (daftar `{poin}`) diberikan, `count()` menghitung dokumen yang BENAR-BENAR memenuhi operatornya
+ * (operator yang tak dikenal melempar), sehingga mengubah `>` menjadi `>=` atau salah kolom mengubah peringkat dan menggagalkan tes.
+ * Tanpa `skorPeringkat`, `count()` memberi `lebihBesar` tetap. `hitungMenggantung` membuat `count().get()` tidak pernah selesai
+ * (nilai `tolakHitung` di `catatan` bisa dipakai tes untuk menolaknya belakangan); `galatHitung` menentukan galat `hitungGagal`.
+ * `catatan.urutan` merekam urutan "baca" dan "tulis" di dalam transaksi.
  */
+const OPERATOR_QUERY = {
+  ">": (a, b) => a > b,
+  ">=": (a, b) => a >= b,
+  "<": (a, b) => a < b,
+  "<=": (a, b) => a <= b,
+  "==": (a, b) => a === b,
+};
+
 function dbPalsu(opsi = {}) {
-  const { dok = {}, lebihBesar = 0, hitungGagal = false, jalankan } = opsi;
-  const catatan = { runTransaction: 0, getAll: 0, tulis: [], bacaTx: [] };
+  const { dok = {}, lebihBesar = 0, hitungGagal = false, hitungMenggantung = false, galatHitung, skorPeringkat, jalankan } = opsi;
+  const catatan = { runTransaction: 0, getAll: 0, tulis: [], bacaTx: [], urutan: [], kueri: [], tolakHitung: null };
   const snap = (jalur) => {
     const ada = Object.hasOwn(dok, jalur);
     return { id: jalur.split("/").at(-1), exists: ada, ref: { path: jalur }, data: () => (ada ? dok[jalur] : undefined), get: (k) => (ada ? dok[jalur][k] : undefined) };
@@ -935,24 +1043,46 @@ function dbPalsu(opsi = {}) {
     get: async () => snap(jalur),
     collection: (nama) => ({
       doc: (id) => ref(`${jalur}/${nama}/${id}`),
-      where: () => ({
-        count: () => ({
-          get: async () => {
-            if (hitungGagal) throw new Error("hitung gagal");
-            return { data: () => ({ count: Object.hasOwn(opsi, "hitungAneh") ? opsi.hitungAneh : lebihBesar }) };
-          },
-        }),
-      }),
+      where: (kolom, operator, nilai) => {
+        catatan.kueri.push({ koleksi: `${jalur}/${nama}`, kolom, operator, nilai });
+        return {
+          count: () => ({
+            get: () => {
+              if (hitungMenggantung) return new Promise((_, tolak) => (catatan.tolakHitung = tolak));
+              return (async () => {
+                if (hitungGagal) throw galatHitung ?? new Error("hitung gagal");
+                let hitungan = lebihBesar;
+                if (skorPeringkat !== undefined) {
+                  const bandingkan = OPERATOR_QUERY[operator];
+                  if (bandingkan === undefined) throw new Error(`operator query tidak didukung fake: ${operator}`);
+                  hitungan = skorPeringkat.filter((d) => bandingkan(d[kolom], nilai)).length;
+                }
+                return { data: () => ({ count: Object.hasOwn(opsi, "hitungAneh") ? opsi.hitungAneh : hitungan }) };
+              })();
+            },
+          }),
+        };
+      },
     }),
   });
   const tx = {
     getAll: async (...refs) => {
       catatan.bacaTx.push(refs.map((r) => r.path));
+      catatan.urutan.push("baca");
       return refs.map((r) => snap(r.path));
     },
-    create: (r, data) => catatan.tulis.push({ jenis: "create", jalur: r.path, data }),
-    set: (r, data) => catatan.tulis.push({ jenis: "set", jalur: r.path, data }),
-    update: (r, data) => catatan.tulis.push({ jenis: "update", jalur: r.path, data }),
+    create: (r, data) => {
+      catatan.urutan.push("tulis");
+      catatan.tulis.push({ jenis: "create", jalur: r.path, data });
+    },
+    set: (r, data) => {
+      catatan.urutan.push("tulis");
+      catatan.tulis.push({ jenis: "set", jalur: r.path, data });
+    },
+    update: (r, data) => {
+      catatan.urutan.push("tulis");
+      catatan.tulis.push({ jenis: "update", jalur: r.path, data });
+    },
   };
   const db = {
     collection: (nama) => ({ doc: (id) => ref(`${nama}/${id}`) }),
@@ -960,10 +1090,14 @@ function dbPalsu(opsi = {}) {
       catatan.getAll += 1;
       return refs.map((r) => snap(r.path));
     },
-    runTransaction: async (fn) => {
+    runTransaction: async (fn, opsiTx) => {
       catatan.runTransaction += 1;
+      // Batas: kode yang kehilangan batas ulangan harus GAGAL cepat di sini, bukan menggantung tes dalam putaran tanpa akhir.
+      if (catatan.runTransaction > 20) assert.fail(`transaksi diulang tanpa batas (${catatan.runTransaction} kali)`);
+      catatan.opsiTransaksi = opsiTx;
       catatan.tulis.length = 0; // tiap percobaan mulai bersih, seperti SDK
       catatan.bacaTx.length = 0;
+      catatan.urutan.length = 0;
       if (jalankan) return jalankan(fn, tx, catatan.runTransaction);
       return fn(tx);
     },
@@ -975,6 +1109,7 @@ const jProgram = `program/${PID}`;
 const jPertemuan = `${jProgram}/pertemuan/${PERTEMUAN}`;
 const jAbsen = `${jProgram}/absen/${PERTEMUAN}_u1`;
 const jSkor = `${jProgram}/skor/u1`;
+const jAbstrak = `${jProgram}/abstrak/${PERTEMUAN}_u1`;
 const jCoba = `${jPertemuan}/coba/u1`;
 const dokDasar = (u = {}) => ({
   [jProgram]: program(),
@@ -995,8 +1130,19 @@ describe("jalankanAbsen dengan Firestore palsu", () => {
     assert.deepEqual(h.keluaran, { status: "berhasil", poin: 10, lintas: false, totalPoin: 10, peringkat: 4, waktuMs: T0, sekarangMs: T0 });
     assert.deepEqual(S.periksaKeluaran("absen", h.keluaran), []);
     assert.equal(catatan.runTransaction, 1);
-    assert.deepEqual(catatan.bacaTx, [[jProgram, jPertemuan, `${jPertemuan}/rahasia/kunci`, jCoba, "keanggotaan/u1", jAbsen, jSkor]], "semua bacaan sekaligus, tanpa pengguna");
-    assert.deepEqual(ringkasTulis(catatan), [["create", jAbsen], ["set", jSkor]], "tanpa tulisan ke coba, pertemuan, program, atau rahasia");
+    assert.deepEqual(
+      catatan.bacaTx,
+      [[jProgram, jPertemuan, `${jPertemuan}/rahasia/kunci`, jCoba, "keanggotaan/u1", jAbsen, jSkor, jAbstrak]],
+      "semua bacaan sekaligus (termasuk abstrak, A-108), tanpa pengguna",
+    );
+    assert.deepEqual(catatan.urutan, ["baca", "tulis", "tulis"], "satu putaran baca, semua tulisan sesudahnya (abstrak dibaca sebelum tulisan pertama)");
+    assert.deepEqual(catatan.opsiTransaksi, T.OPSI_TRANSAKSI_ABSEN, "opsi transaksi eksplisit (anggaran waktu)");
+    assert.deepEqual(
+      catatan.kueri,
+      [{ koleksi: `${jProgram}/skor`, kolom: "poin", operator: ">", nilai: h.keluaran.totalPoin }],
+      "peringkat = skor dengan poin LEBIH BESAR dari total peserta ini (seri berarti peringkat sama, A-61)",
+    );
+    assert.deepEqual(ringkasTulis(catatan), [["create", jAbsen], ["set", jSkor]], "tanpa tulisan ke coba, pertemuan, program, rahasia, atau abstrak");
     const { waktu, ...absen } = catatan.tulis[0].data;
     assert.ok(waktu.isEqual(FieldValue.serverTimestamp()), "waktu memakai stempel server");
     assert.deepEqual(absen, { uid: "u1", programId: PID, pertemuanId: PERTEMUAN, mapel: "pu", fase: 1, kelasAsal: "A", kelasPertemuan: "A", lintasKelas: false, poinDasar: 10, poinBonus: 0 });
@@ -1069,6 +1215,44 @@ describe("jalankanAbsen dengan Firestore palsu", () => {
     const banyak = dbPalsu({ dok: dokDasar({ [jCoba]: cobaDok({ bukaKe: 1, gagalBeruntun: 0, totalTebakan: 15, jumlahKunci: 3, sampaiMs: null }) }) });
     assert.deepEqual((await T.jalankanAbsen(banyak.db, masukanTr())).galat, M.galatAbsen("terlaluBanyak"));
     assert.deepEqual(banyak.catatan.tulis, []);
+  });
+
+  test("abstrak diterima (A-108): dibaca di getAll yang sama, absen ditolak abstrakDiterima tanpa satu tulisan pun (juga untuk kode salah)", async (t) => {
+    t.mock.method(Date, "now", () => T0);
+    const dok = dokDasar({ [jAbstrak]: { uid: "u1", pertemuanId: PERTEMUAN, status: "diterima", poin: 5 } });
+    for (const bentuk of [tokenSah(), kodeSah(), kodeSalah(), tokenSalah()]) {
+      const { db, catatan } = dbPalsu({ dok });
+      const h = await T.jalankanAbsen(db, masukanTr({ bentuk }));
+      assert.deepEqual(h, { jenis: "galat", galat: M.galatAbsen("abstrakDiterima") }, bentuk.jenis);
+      assert.equal(catatan.runTransaction, 1);
+      assert.equal(catatan.bacaTx.length, 1, "abstrak dibaca di getAll transaksi yang sama, bukan bacaan terpisah");
+      assert.ok(catatan.bacaTx[0].includes(jAbstrak));
+      assert.deepEqual(catatan.tulis, [], `${bentuk.jenis}: tanpa absen, skor, maupun coba (tebakan tidak dihitung)`);
+      assert.deepEqual(catatan.urutan, ["baca"]);
+      assert.deepEqual(catatan.kueri, [], "tanpa hitung peringkat untuk absen yang ditolak");
+    }
+  });
+
+  test("abstrak diajukan atau ditolak tidak menghalangi; abstrak diterima milik pertemuan lain tidak ikut dibaca", async (t) => {
+    t.mock.method(Date, "now", () => T0);
+    for (const status of ["diajukan", "ditolak"]) {
+      const { db, catatan } = dbPalsu({ dok: dokDasar({ [jAbstrak]: { uid: "u1", pertemuanId: PERTEMUAN, status, poin: 0 } }) });
+      const h = await T.jalankanAbsen(db, masukanTr());
+      assert.equal(h.keluaran.status, "berhasil", status);
+      assert.deepEqual(ringkasTulis(catatan), [["create", jAbsen], ["set", jSkor]], "abstrak hanya dibaca, tidak pernah ditulis");
+    }
+    const lain = dokDasar({ [`${jProgram}/abstrak/A_pu_2_u1`]: { status: "diterima" }, [`${jProgram}/abstrak/${PERTEMUAN}_u2`]: { status: "diterima" } });
+    const { db } = dbPalsu({ dok: lain });
+    assert.equal((await T.jalankanAbsen(db, masukanTr())).keluaran.status, "berhasil", "abstrak pertemuan lain dan peserta lain tidak menghalangi");
+  });
+
+  test("abstrak diterima pada admin di program uji juga dibaca setelah dokumen utama (profil tetap di posisi terakhir)", async (t) => {
+    t.mock.method(Date, "now", () => T0);
+    const dok = dokDasar({ [jProgram]: program({ uji: true }), "pengguna/u1": profilAdmin() });
+    delete dok["keanggotaan/u1"];
+    const { db, catatan } = dbPalsu({ dok });
+    await T.jalankanAbsen(db, masukanTr());
+    assert.deepEqual(catatan.bacaTx[0].slice(-2), [jAbstrak, "pengguna/u1"]);
   });
 
   test("orang luar, program tidak aktif, dan absen tertutup ditolak oleh pra-periksa: tanpa transaksi sama sekali", async (t) => {
@@ -1164,6 +1348,41 @@ describe("jalankanAbsen dengan Firestore palsu", () => {
     assert.equal(gagal.catatan.runTransaction, 4);
   });
 
+  test("putaran ulang transaksi tertutup berhenti setelah setengah timeout (15 detik), jauh sebelum empat putaran", async (t) => {
+    let jam = T0;
+    t.mock.method(Date, "now", () => jam);
+    assert.equal(T.TENGGAT_ULANG_MS, (S.KONFIGURASI_FUNGSI.absen.timeoutSeconds * 1000) / 2, "setengah timeout fungsi absen, dari satu sumber");
+    assert.equal(T.TENGGAT_ULANG_MS, 15_000);
+    let panggilan = 0;
+    const db = {
+      runTransaction: async () => {
+        panggilan += 1;
+        if (panggilan > 8) assert.fail("transaksi diulang tanpa batas");
+        jam += 10_000; // satu putaran penuh (percobaan ulang SDK dengan jeda) memakan 10 detik
+        throw Object.assign(new Error("3 INVALID_ARGUMENT: Transaction is invalid or closed."), { code: 3 });
+      },
+    };
+    await assert.rejects(T.jalankanMentah(db, async () => 1), (e) => e.code === "aborted" && e.message === "Server sedang sibuk. Coba lagi.");
+    assert.equal(panggilan, 2, "putaran kedua berakhir di detik ke-20 (lewat tenggat 15 detik): tidak ada putaran ketiga dan keempat");
+  });
+
+  test("tenggat tidak mengubah jalur cepat: putaran ulang yang cepat tetap sampai empat putaran, dan opsi transaksi diteruskan", async (t) => {
+    t.mock.method(Date, "now", () => T0);
+    const opsiDiterima = [];
+    let panggilan = 0;
+    const db = {
+      runTransaction: async (_fn, opsiTx) => {
+        opsiDiterima.push(opsiTx);
+        panggilan += 1;
+        throw Object.assign(new Error("3 INVALID_ARGUMENT: Transaction is invalid or closed."), { code: 3 });
+      },
+    };
+    await assert.rejects(T.jalankanMentah(db, async () => 1), (e) => e.code === "aborted");
+    assert.equal(panggilan, 4);
+    assert.deepEqual(opsiDiterima, Array(4).fill({ maxAttempts: 5 }));
+    assert.deepEqual(T.OPSI_TRANSAKSI_ABSEN, { maxAttempts: 5 });
+  });
+
   test("peringkat gagal dihitung: absen tetap berhasil dengan peringkat terbaik (1)", async (t) => {
     t.mock.method(Date, "now", () => T0);
     const { db } = dbPalsu({ dok: dokDasar(), hitungGagal: true });
@@ -1219,5 +1438,105 @@ describe("hitungPeringkat dan penjalan transaksi", () => {
     await assert.rejects(T.jalankanTransaksi(lempar(biasa), async () => 1), (e) => e === biasa);
     await assert.rejects(T.jalankanMentah(lempar({ code: 10 }), async () => 1), (e) => e.code === 10, "jalankanMentah tidak memetakan");
     assert.equal(await T.jalankanTransaksi({ runTransaction: async (fn) => fn({}) }, async () => 7), 7);
+  });
+});
+
+describe("hitungPeringkat: operator, batas waktu, dan isi log", () => {
+  const skorPeringkat = [{ poin: 30 }, { poin: 20 }, { poin: 20 }, { poin: 10 }, { poin: 0 }];
+
+  test("fake menghitung sungguhan: hanya poin yang LEBIH BESAR dihitung, jadi seri mendapat peringkat yang sama (A-61)", async () => {
+    for (const [poin, harapan] of [[40, 1], [30, 1], [20, 2], [10, 4], [5, 5], [0, 5]]) {
+      const { db, catatan } = dbPalsu({ skorPeringkat });
+      assert.equal(await T.hitungPeringkat(db, PID, poin), harapan, `poin ${poin}`);
+      assert.deepEqual(catatan.kueri, [{ koleksi: `${jProgram}/skor`, kolom: "poin", operator: ">", nilai: poin }]);
+    }
+  });
+
+  test("jalankanAbsen memakai total sesudah absen untuk peringkat: tiga skor di atas 10 berarti peringkat 4, seri di 10 tidak dihitung", async (t) => {
+    t.mock.method(Date, "now", () => T0);
+    const { db, catatan } = dbPalsu({ dok: dokDasar(), skorPeringkat: [{ poin: 30 }, { poin: 20 }, { poin: 11 }, { poin: 10 }, { poin: 10 }] });
+    const h = await T.jalankanAbsen(db, masukanTr());
+    assert.equal(h.keluaran.totalPoin, 10);
+    assert.equal(h.keluaran.peringkat, 4);
+    assert.equal(catatan.kueri.length, 1);
+  });
+
+  test("count() yang menggantung: jatuh ke peringkat 1 setelah batas 2 detik, dan penolakan yang datang belakangan tidak bocor", async (t) => {
+    assert.equal(T.BATAS_WAKTU_PERINGKAT_MS, 2000);
+    const catat = t.mock.method(logger, "warn", () => undefined);
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { db, catatan } = dbPalsu({ hitungMenggantung: true });
+    let selesai = false;
+    const janji = T.hitungPeringkat(db, PID, 10).then((n) => {
+      selesai = true;
+      return n;
+    });
+    t.mock.timers.tick(T.BATAS_WAKTU_PERINGKAT_MS - 1);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(selesai, false, "sebelum batas waktu masih menunggu count()");
+    t.mock.timers.tick(1);
+    assert.equal(await janji, 1, "peringkat cadangan (A-81)");
+    assert.equal(catat.mock.callCount(), 1);
+    assert.deepEqual(catat.mock.calls[0].arguments[1], { programId: PID, kode: "batas-waktu" });
+    // count() yang kalah balapan lalu gagal belakangan tidak boleh menjadi unhandledRejection (yang mematikan proses tes).
+    catatan.tolakHitung(Object.assign(new Error("14 UNAVAILABLE"), { code: 14 }));
+    await new Promise((r) => setImmediate(r));
+  });
+
+  test("count() yang cepat tidak meninggalkan pewaktu: jawaban langsung tanpa menunggu batas waktu", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    assert.equal(await T.hitungPeringkat(dbPalsu({ lebihBesar: 2 }).db, PID, 10), 3);
+    assert.equal(await T.hitungPeringkat(dbPalsu({ hitungGagal: true }).db, PID, 10), 1);
+  });
+
+  test("log kegagalan hanya memuat id program dan KODE galat: pesan Firestore (jalur dokumen berisi uid) tidak ikut", async (t) => {
+    const catat = t.mock.method(logger, "warn", () => undefined);
+    const jalurRahasia = "projects/demo/databases/(default)/documents/program/prog1/skor/uid-rahasia-123";
+    const galatHitung = Object.assign(new Error(`7 PERMISSION_DENIED: ${jalurRahasia}`), { code: 7 });
+    assert.equal(await T.hitungPeringkat(dbPalsu({ hitungGagal: true, galatHitung }).db, PID, 10), 1);
+    assert.equal(catat.mock.callCount(), 1);
+    assert.deepEqual(catat.mock.calls[0].arguments[1], { programId: PID, kode: "7" });
+    assert.doesNotMatch(JSON.stringify(catat.mock.calls[0].arguments), /uid-rahasia|documents|PERMISSION_DENIED/);
+  });
+});
+
+describe("kunciRahasiaBaru: rahasia per pembukaan (kontrak bagian 9)", () => {
+  test("meminta tepat 32 byte dari pembangkit dan mengembalikannya sebagai 64 heksadesimal, tanpa campuran lain", () => {
+    const diminta = [];
+    const kunci = P.kunciRahasiaBaru((n) => {
+      diminta.push(n);
+      return Buffer.alloc(n, 0xab);
+    });
+    assert.deepEqual(diminta, [32], "satu permintaan, 32 byte");
+    assert.equal(P.BYTE_RAHASIA, 32);
+    assert.equal(kunci, "ab".repeat(32), "keluaran = byte pembangkit apa adanya");
+    const urut = Buffer.from(Array.from({ length: 32 }, (_, i) => i));
+    assert.equal(P.kunciRahasiaBaru(() => urut), urut.toString("hex"));
+  });
+
+  test("pembangkit yang mengembalikan panjang lain ditolak (rahasia pendek tidak pernah ditulis)", () => {
+    for (const n of [0, 16, 31, 33, 64]) assert.throws(() => P.kunciRahasiaBaru(() => Buffer.alloc(n, 1)), RangeError, `${n} byte`);
+  });
+
+  test("bawaan memakai pembangkit acak kriptografis: 64 heksadesimal, dan 200 rahasia semuanya berbeda", () => {
+    const semua = Array.from({ length: 200 }, () => P.kunciRahasiaBaru());
+    for (const k of semua) assert.match(k, /^[0-9a-f]{64}$/);
+    assert.equal(new Set(semua).size, semua.length);
+    // Tiap posisi karakter harus bervariasi: turunan dengan awalan tetap (mis. hash id pertemuan + penghitung) gagal di sini.
+    for (let i = 0; i < 64; i++) assert.ok(new Set(semua.map((k) => k[i])).size >= 8, `posisi ${i} hampir tetap`);
+  });
+
+  test("sumber: rahasia tidak diturunkan dari hash atau id, dan buka menulis kunci HANYA lewat kunciRahasiaBaru dengan bawaan randomBytes", () => {
+    const sumber = (jalur) => readFileSync(new URL(`../../src/bimbel/${jalur}.ts`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const pembukaan = sumber("absen/pembukaan");
+    const buka = sumber("presensi/buka");
+    assert.match(pembukaan, /import \{ randomBytes \} from "node:crypto";/);
+    assert.match(pembukaan, /export function kunciRahasiaBaru\(acak: PembangkitAcak = randomBytes\): string/);
+    for (const [nama, teks] of [["pembukaan", pembukaan], ["buka", buka]]) {
+      assert.doesNotMatch(teks, /createHash|createHmac|Math\.random|pbkdf|scrypt/, `${nama}: rahasia tidak boleh diturunkan`);
+    }
+    assert.deepEqual(buka.match(/kunci: [^,\n]+/g), ["kunci: kunciRahasiaBaru(acak)"], "satu-satunya penulisan kunci");
+    assert.match(buka, /acak: PembangkitAcak = randomBytes\)/, "bawaan jalankanBuka adalah crypto.randomBytes");
+    assert.match(buka, /jalankanBuka\(db, \{ uid, programId, pertemuan, rotasi \}\)\)/, "callable buka tidak menyuntik pembangkit lain");
   });
 });

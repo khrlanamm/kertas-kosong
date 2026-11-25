@@ -124,6 +124,14 @@ void main() {
           case AlasanAbsen.programTidakAktif:
             expect(find.textContaining('Program ini sudah tidak aktif'), findsOneWidget);
             expect(find.text('Ke beranda'), findsOneWidget);
+          case AlasanAbsen.abstrakDiterima:
+            // A-108: abstrak sudah diterima, jadi tidak ada yang bisa dicoba lagi; hanya jalan pulang ke beranda.
+            expect(find.text('Abstrakmu sudah diterima'), findsOneWidget);
+            expect(find.textContaining('Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.'), findsOneWidget);
+            expect(find.text('Coba lagi'), findsNothing);
+            expect(find.text('Masukkan kode 6 digit'), findsNothing);
+            expect(find.text('Lihat program'), findsNothing);
+            expect(find.text('Ke beranda'), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       });
@@ -342,6 +350,18 @@ void main() {
       await ketuk(tester, _kirim());
       expect(find.textContaining('Coba lagi dalam 02:00'), findsOneWidget);
       expect(tester.widget<FilledButton>(_kirim()).onPressed, isNull);
+      expect(tester.widget<TextFormField>(find.byType(TextFormField)).controller!.text, '123456');
+    });
+
+    testWidgets('abstrakDiterima pada formulir: pesan tampil, tanpa Coba lagi, dan isian tidak dihapus', (tester) async {
+      final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableAbsen, _galat(AlasanAbsen.abstrakDiterima));
+      await pasangAbsen(tester, lokasi: lokasiAbsenKode, fungsi: fungsi);
+      await tester.enterText(find.byType(TextFormField), '123456');
+      await ketuk(tester, _kirim());
+      expect(fungsi.panggilanUntuk(Kontrak.callableAbsen), hasLength(1), reason: 'galat kontrak tidak boleh diulang');
+      expect(find.text('Abstrakmu sudah diterima'), findsOneWidget);
+      expect(find.textContaining('kamu tidak perlu absen'), findsOneWidget);
+      expect(find.text('Coba lagi'), findsNothing);
       expect(tester.widget<TextFormField>(find.byType(TextFormField)).controller!.text, '123456');
     });
 

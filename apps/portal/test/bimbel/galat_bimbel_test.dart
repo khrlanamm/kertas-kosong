@@ -111,6 +111,17 @@ void main() {
       expect(GalatBimbel.dari(_GalatFungsi('failed-precondition', 'Gagal.')).alasan, isNull);
     });
 
+    test('abstrak sudah diterima (A-108): alasan dikenali dan pesan server Indonesia dipakai apa adanya', () {
+      const pesan = 'Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.';
+      final g = GalatBimbel.dari(_GalatFungsi('failed-precondition', pesan, details: {'alasan': 'abstrakDiterima'}));
+      expect(g.alasan, AlasanAbsen.abstrakDiterima);
+      expect(g.pesan, pesan);
+      expect(g.terkunciSementara, isFalse);
+      // Pesan hadir manual (fasilitator) lolos penyaring pesan Indonesia pendek, jadi tampil apa adanya.
+      const manual = 'Abstrak peserta ini sudah diterima untuk pertemuan ini. Tolak abstraknya dulu bila peserta ternyata hadir.';
+      expect(GalatBimbel.dari(_GalatFungsi('failed-precondition', manual)).pesan, manual);
+    });
+
     test('terlalu banyak percobaan: alasan dan pesan menetap', () {
       final g = GalatBimbel.dari(
         _GalatFungsi('resource-exhausted', 'Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.', details: {'alasan': 'terlaluBanyak'}),

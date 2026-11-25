@@ -37,6 +37,7 @@ export const ENUM = {
     "terlaluBanyak",
     "terkunci",
     "kodeTidakValid",
+    "abstrakDiterima",
   ],
   tipeSoal: ["pg", "pgk", "bs", "isian"],
   tahapKesiapan: ["terbit", "bukaPendaftaran", "mulaiKelas"],

@@ -4,6 +4,7 @@
 // disemai atau dibaca (kodeJendela.turunkanKode/nomorJendela), tanpa menunggu waktu nyata. Tes balapan ada di
 // alur-bimbel-absen-balapan.test.mjs. Jalankan lewat `npm run test:emulator` (ikut pola test/alur*.test.mjs).
 import assert from "node:assert/strict";
+import { createHash, createHmac } from "node:crypto";
 import { after, before, test } from "node:test";
 import { deleteDoc, doc, getDoc, setDoc, Timestamp, writeBatch } from "firebase/firestore";
 import { buatKlien, tutupKlien } from "./bantu.mjs";
@@ -280,6 +281,36 @@ test("buka dengan rotasi memutar rahasia, menaikkan bukaKe, dan menyegarkan abse
   assert.equal((await absen(peserta, P, { token: baru.token })).status, "berhasil");
   const r3 = await presensi(fasilitator, "buka", P, { rotasi: false });
   assert.equal(r3.bukaKe, 2, "rotasi false tidak memutar");
+});
+
+test("rahasia per pembukaan acak: dua program dengan id pertemuan dan bukaKe yang sama mendapat kunci berbeda, dan kunci bukan turunan dari id yang bisa ditebak", async () => {
+  const kunci = [];
+  for (const P of ["ab-rahasia-acak-1", "ab-rahasia-acak-2"]) {
+    await semai(P, { pertemuan: { A_pu_1: {} }, rahasia: {}, slot: { A_pu: { fasilitator: [fasilitator.uid] } } });
+    assert.equal((await presensi(fasilitator, "buka", P)).bukaKe, 1);
+    const k = await baca.rahasia(P);
+    assert.match(k.kunci, /^[0-9a-f]{64}$/);
+    // Turunan deterministik dari yang diketahui siapa pun (id program, id pertemuan, bukaKe, uid pembuka) tidak boleh cocok.
+    const bahan = [P, "A_pu_1", "1", fasilitator.uid];
+    const kandidat = [];
+    for (const pemisah of ["|", ":", "/", "_", ""]) {
+      for (const urutan of [bahan.slice(0, 3), bahan.slice(1, 3), bahan, [P, "A_pu_1"], ["A_pu_1"], [P]]) {
+        const teks = urutan.join(pemisah);
+        kandidat.push(createHash("sha256").update(teks).digest("hex"), createHmac("sha256", P).update(teks).digest("hex"));
+      }
+    }
+    assert.ok(!kandidat.includes(k.kunci), "kunci bukan hash id");
+    kunci.push(k.kunci);
+  }
+  assert.notEqual(kunci[0], kunci[1], "program berbeda, pertemuan dan bukaKe sama: rahasia tetap berbeda");
+  // Mengembalikan program yang sama ke keadaan awal (pertemuan tertutup, rahasia dihapus) lalu membuka lagi: bukaKe kembali 1,
+  // jadi semua masukan persis sama dengan pembukaan pertama, tetapi kuncinya tetap baru.
+  await semai("ab-rahasia-acak-1", { pertemuan: { A_pu_1: {} }, rahasia: {}, slot: { A_pu: { fasilitator: [fasilitator.uid] } } });
+  await alur.seed((db) => deleteDoc(doc(db, "program/ab-rahasia-acak-1/pertemuan/A_pu_1/rahasia/kunci")));
+  await presensi(fasilitator, "buka", "ab-rahasia-acak-1");
+  const ulang = await baca.rahasia("ab-rahasia-acak-1");
+  assert.equal(ulang.bukaKe, 1);
+  assert.ok(!kunci.includes(ulang.kunci), "masukan yang persis sama tidak menghasilkan kunci yang sama");
 });
 
 test("buka: jendela fasilitator (60 menit sebelum mulai sampai 180 menit sesudah selesai); admin bebas jendela", async () => {
@@ -834,6 +865,111 @@ test("sudahAbsen: absen kedua mengembalikan data yang ada tanpa menggandakan poi
   assert.equal(r3.totalPoin, 13);
 });
 
+const dokAbstrak = (uid, pertemuanId, status, nilai) => ({
+  uid,
+  pertemuanId,
+  teks: "Ringkasan pertemuan dengan kata-kata sendiri. ".repeat(4),
+  tautan: "",
+  status,
+  catatan: "",
+  poin: nilai,
+  dibuat: ts(Date.now() - HARI),
+  ditinjauOlehUid: null,
+  ditinjauPada: null,
+});
+
+test("abstrak sudah diterima (A-108): absen dengan token maupun kode ditolak abstrakDiterima, tanpa absen, tanpa poin hadir, dan tanpa menghitung tebakan salah", async () => {
+  const P = "ab-abstrak-diterima";
+  const peserta = await akunKe(1);
+  const PESAN = "Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.";
+  await semai(P, { anggota: [{ uid: peserta.uid }], skor: [{ uid: peserta.uid, abstrak: 5, poin: 5 }] });
+  await tulis([[`program/${P}/abstrak/A_pu_1_${peserta.uid}`, dokAbstrak(peserta.uid, "A_pu_1", "diterima", 5)]]);
+  const k = await kode();
+  const salah = await kodeSalah();
+  const bentuk = [
+    ["token benar", { token: k.token }],
+    ["kode benar", { kode: k.kode }],
+    ["kode salah", { kode: salah }],
+    ["token salah", { token: "AAAAAAAAAAAAAAAA" }],
+  ];
+  // Kode salah dikirim berkali-kali: bila ikut dihitung, tebakan kelima akan mengunci dan jawabannya berubah menjadi terkunci.
+  for (const [nama, data] of [...bentuk, ...Array.from({ length: 6 }, () => bentuk[2])]) {
+    harusGalat(await galatDari(absen(peserta, P, data)), { code: "failed-precondition", pesan: PESAN, alasan: "abstrakDiterima", ket: nama });
+  }
+  assert.equal(await baca.absen(P, peserta.uid), undefined, "tanpa dokumen absen");
+  assert.equal(await baca.coba(P, peserta.uid), undefined, "tebakan salah tidak dihitung");
+  const s = await baca.skor(P, peserta.uid);
+  assert.deepEqual([s.poin, s.hadir, s.abstrak], [5, 0, 5], "skor tetap 5: satu pertemuan, satu jenis poin");
+
+  // Penghitung yang sudah terisi (bahkan terkunci) tidak berubah dan tidak mengubah jawabannya.
+  const terkunci = { totalTebakan: 5, jumlahKunci: 1, gagalBeruntun: 0, sampai: ts(Date.now() + 4 * MENIT) };
+  await tulis([[`program/${P}/pertemuan/A_pu_1/coba/${peserta.uid}`, dokCoba(peserta.uid, terkunci)]]);
+  for (const [nama, data] of bentuk) {
+    harusGalat(await galatDari(absen(peserta, P, data)), { code: "failed-precondition", pesan: PESAN, alasan: "abstrakDiterima", ket: `terkunci, ${nama}` });
+  }
+  const c = await baca.coba(P, peserta.uid);
+  assert.deepEqual([c.totalTebakan, c.jumlahKunci, c.gagalBeruntun], [5, 1, 0]);
+  assert.equal(await baca.absen(P, peserta.uid), undefined);
+});
+
+test("abstrak diajukan, ditolak, atau diterima untuk pertemuan lain tidak menghalangi absen; abstrak ditolak sesudah diterima membuka absen lagi", async () => {
+  const P = "ab-abstrak-lain";
+  const [ajukan, tolak, lain, balik] = [await akunKe(1), await akunKe(2), await akunKe(3), await akunKe(4)];
+  await semai(P, {
+    pertemuan: { A_pu_1: terbuka(), A_pu_2: {} },
+    slot: { A_pu: { fasilitator: [fasilitator.uid] } },
+    anggota: [ajukan, tolak, lain, balik].map((a) => ({ uid: a.uid })),
+    skor: [{ uid: lain.uid, abstrak: 5, poin: 5 }],
+  });
+  await tulis([
+    [`program/${P}/abstrak/A_pu_1_${ajukan.uid}`, dokAbstrak(ajukan.uid, "A_pu_1", "diajukan", 0)],
+    [`program/${P}/abstrak/A_pu_1_${tolak.uid}`, dokAbstrak(tolak.uid, "A_pu_1", "ditolak", 0)],
+    [`program/${P}/abstrak/A_pu_2_${lain.uid}`, dokAbstrak(lain.uid, "A_pu_2", "diterima", 5)],
+    [`program/${P}/abstrak/A_pu_1_${balik.uid}`, dokAbstrak(balik.uid, "A_pu_1", "diajukan", 0)],
+  ]);
+  const k = await kode();
+  assert.equal((await absen(ajukan, P, { token: k.token })).status, "berhasil");
+  assert.equal((await absen(tolak, P, { kode: k.kode })).status, "berhasil");
+  const rLain = await absen(lain, P, { token: k.token });
+  assert.equal(rLain.status, "berhasil");
+  assert.equal(rLain.totalPoin, 15, "abstrak pertemuan lain (5) + hadir pertemuan ini (10)");
+  // Kode salah pada abstrak yang bukan diterima tetap dihitung seperti biasa.
+  harusGalat(await galatDari(absen(balik, P, { kode: await kodeSalah() })), {
+    code: "failed-precondition",
+    pesan: "Kode tidak valid atau sudah kedaluwarsa.",
+    alasan: "kodeTidakValid",
+    ket: "diajukan, kode salah",
+  });
+  assert.equal((await baca.coba(P, balik.uid)).totalTebakan, 1);
+
+  // Lewat callable asli: fasilitator menerima abstrak (absen tertolak), lalu menolaknya (absen boleh, poin abstrak dicabut).
+  const tinjau = (status) => fasilitator.panggil("kelolaAbstrak", { aksi: "tinjau", programId: P, pertemuanId: "A_pu_1", uid: balik.uid, status });
+  assert.deepEqual(await tinjau("diterima"), { poin: 5 });
+  assert.equal((await galatDari(absen(balik, P, { token: (await kode()).token })))?.details?.alasan, "abstrakDiterima");
+  assert.deepEqual(await tinjau("ditolak"), { poin: 0 });
+  const r = await absen(balik, P, { token: (await kode()).token });
+  assert.equal(r.status, "berhasil");
+  assert.equal(r.totalPoin, 10, "10, bukan 15");
+  const s = await baca.skor(P, balik.uid);
+  assert.deepEqual([s.poin, s.hadir, s.abstrak], [10, 1, 0]);
+});
+
+test("data lama (absen DAN abstrak diterima untuk pertemuan yang sama) dibiarkan: absen ulang tetap sudahAbsen tanpa mengubah skor", async () => {
+  const P = "ab-abstrak-data-lama";
+  const peserta = await akunKe(1);
+  await semai(P, { anggota: [{ uid: peserta.uid }] });
+  const k = await kode();
+  assert.equal((await absen(peserta, P, { token: k.token })).status, "berhasil");
+  await tulis([
+    [`program/${P}/abstrak/A_pu_1_${peserta.uid}`, dokAbstrak(peserta.uid, "A_pu_1", "diterima", 5)],
+    [`program/${P}/skor/${peserta.uid}`, dokSkor(peserta.uid, { poin: 15, hadir: 1, abstrak: 5 })],
+  ]);
+  const r = await absen(peserta, P, { kode: k.kode });
+  assert.equal(r.status, "sudahAbsen");
+  assert.equal(r.totalPoin, 15);
+  assert.equal((await baca.absenSemua(P)).length, 1);
+});
+
 test("lintas kelas: kelasAsal dari keanggotaan, poinDasar memuat poin.lintasKelas, skor.lintas naik", async () => {
   const P = "ab-lintas";
   const [satu, dua] = [await akunKe(1), await akunKe(2)];
@@ -1156,14 +1292,23 @@ test("terlaluBanyak: 15 tebakan atau tiga kunci; menetap, mendahului terkunci, b
 test("terkunci: sisaDetik dibulatkan ke atas, menit di pesan; token benar tidak melewati kunci; kunci lewat berarti boleh lagi", async () => {
   const P = "ab-terkunci";
   const peserta = await akunKe(1);
+  // Semua kode dihitung DULU: `kode()` bisa menunggu sampai 8 detik di ujung jendela, dan penantian itu tidak boleh memakan sisa
+  // kunci yang diukur di bawah. Batas kunci disemai sesudahnya dan sisaDetik dibandingkan dengan jam di sekitar tiap panggilan.
+  const bentukSemua = [{ token: (await kode()).token }, { kode: (await kode()).kode }, { kode: await kodeSalah() }];
   const sampai = Date.now() + 4 * MENIT + 30_000;
   await semai(P, { anggota: [{ uid: peserta.uid }], coba: [{ uid: peserta.uid, data: { totalTebakan: 5, jumlahKunci: 1, sampai: ts(sampai) } }] });
-  for (const bentuk of [{ token: (await kode()).token }, { kode: (await kode()).kode }, { kode: await kodeSalah() }]) {
+  for (const bentuk of bentukSemua) {
+    const sebelum = Date.now();
     const g = await galatDari(absen(peserta, P, bentuk));
+    const sesudah = Date.now();
     assert.equal(g?.code, "resource-exhausted");
     assert.equal(g.message, "Terlalu banyak percobaan. Coba lagi dalam 5 menit.");
     assert.equal(g.details.alasan, "terkunci");
-    assert.ok(g.details.sisaDetik >= 260 && g.details.sisaDetik <= 271, `sisaDetik ${g.details.sisaDetik}`);
+    // Jam server ada di antara `sebelum` dan `sesudah` (mesin yang sama), jadi sisa = ceil((sampai - jam) / 1000) terjepit keduanya.
+    const bawah = Math.ceil((sampai - sesudah) / 1000);
+    const atas = Math.ceil((sampai - sebelum) / 1000);
+    assert.ok(g.details.sisaDetik >= bawah && g.details.sisaDetik <= atas, `sisaDetik ${g.details.sisaDetik} di luar ${bawah}..${atas}`);
+    assert.ok(g.details.sisaDetik > 240 && g.details.sisaDetik <= 270, `sisaDetik ${g.details.sisaDetik}: masih dibulatkan ke 5 menit`);
   }
   assert.equal(await baca.absen(P, peserta.uid), undefined);
   // kunci sudah lewat: kode benar diterima dan penghitung direset

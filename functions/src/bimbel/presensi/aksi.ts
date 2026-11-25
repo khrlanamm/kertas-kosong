@@ -1,3 +1,4 @@
+import { tanpaGalatMentah } from "../absen/galat.js";
 import type { Pengendali } from "../kirim.js";
 import { AKSI } from "../skema.js";
 import { buka } from "./buka.js";
@@ -14,8 +15,7 @@ export const AKSI_PRESENSI = AKSI.kelolaPresensi;
 
 export type AksiKelolaPresensi = (typeof AKSI_PRESENSI)[number];
 
-/** Satu aksi, satu pengendali. */
-export const petaAksiKelolaPresensi: Readonly<Record<AksiKelolaPresensi, Pengendali>> = {
+const pengendaliMentah: Readonly<Record<AksiKelolaPresensi, Pengendali>> = {
   buka,
   tutup,
   bonus,
@@ -25,3 +25,11 @@ export const petaAksiKelolaPresensi: Readonly<Record<AksiKelolaPresensi, Pengend
   koreksi,
   resetCoba,
 };
+
+/**
+ * Satu aksi, satu pengendali. Tiap pengendali dibungkus `tanpaGalatMentah`: galat yang bukan galat kontrak keluar sebagai `internal`
+ * dan lognya hanya memuat nama aksi dan kode galat, bukan pesan mentah Firestore (yang bisa memuat jalur dokumen berisi uid).
+ */
+export const petaAksiKelolaPresensi: Readonly<Record<AksiKelolaPresensi, Pengendali>> = Object.freeze(
+  Object.fromEntries(Object.entries(pengendaliMentah).map(([aksi, f]) => [aksi, tanpaGalatMentah(`kelolaPresensi.${aksi}`, f)])) as Record<AksiKelolaPresensi, Pengendali>,
+);

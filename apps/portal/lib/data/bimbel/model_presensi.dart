@@ -388,7 +388,10 @@ enum AlasanAbsen {
   absenTutup(Kontrak.alasanAbsenAbsenTutup, 'Absensi belum dibuka atau sudah ditutup.'),
   terlaluBanyak(Kontrak.alasanAbsenTerlaluBanyak, 'Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.'),
   terkunci(Kontrak.alasanAbsenTerkunci, 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.'),
-  kodeTidakValid(Kontrak.alasanAbsenKodeTidakValid, 'Kode tidak valid atau sudah kedaluwarsa.');
+  kodeTidakValid(Kontrak.alasanAbsenKodeTidakValid, 'Kode tidak valid atau sudah kedaluwarsa.'),
+
+  /// Abstrak peserta untuk pertemuan ini sudah diterima (A-108: satu pertemuan, satu jenis poin). Tidak bisa dicoba lagi.
+  abstrakDiterima(Kontrak.alasanAbsenAbstrakDiterima, 'Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.');
 
   const AlasanAbsen(this.nilai, this.pesan);
 

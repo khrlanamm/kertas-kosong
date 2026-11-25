@@ -141,7 +141,8 @@ abstract final class Kontrak {
   static const String alasanAbsenTerlaluBanyak = r'terlaluBanyak';
   static const String alasanAbsenTerkunci = r'terkunci';
   static const String alasanAbsenKodeTidakValid = r'kodeTidakValid';
-  static const List<String> daftarAlasanAbsen = [r'programTidakAktif', r'bukanAnggota', r'bukanPeserta', r'belumDapatKelas', r'absenTutup', r'terlaluBanyak', r'terkunci', r'kodeTidakValid'];
+  static const String alasanAbsenAbstrakDiterima = r'abstrakDiterima';
+  static const List<String> daftarAlasanAbsen = [r'programTidakAktif', r'bukanAnggota', r'bukanPeserta', r'belumDapatKelas', r'absenTutup', r'terlaluBanyak', r'terkunci', r'kodeTidakValid', r'abstrakDiterima'];
   static const String tipeSoalPg = r'pg';
   static const String tipeSoalPgk = r'pgk';
   static const String tipeSoalBs = r'bs';
