@@ -18,6 +18,7 @@ import 'package:portal/layanan/bimbel/tulis_bank.dart';
 import 'package:portal/rute.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 
+import 'admin/bantu_langkah.dart' show fungsiEditor;
 import 'banksoal/bantu_bank.dart';
 import 'bantu/fake_fungsi_bimbel.dart';
 import 'bantu/fake_repo_bimbel.dart';
@@ -45,7 +46,8 @@ class _LayananAuthPalsu implements LayananAuth {
 
 class _Dunia {
   final FakeRepoBimbel repo = FakeRepoBimbel()..isiProgramTerbit(const []);
-  final FakeFungsiBimbel fungsi = FakeFungsiBimbel();
+  // Editor program memanggil `kesiapan` saat dibuka; fungsi palsu ketat menolak callable yang belum diprogram.
+  final FakeFungsiBimbel fungsi = fungsiEditor();
   final FakeTulisBank tulis = FakeTulisBank();
   final StreamController<User?> _auth = StreamController<User?>.broadcast();
   User? akun;
