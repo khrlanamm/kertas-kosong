@@ -1626,6 +1626,44 @@ describe("batalDaftarProgram", () => {
     assert.deepEqual(await pindaiJejakProgram(seminar, a.uid), []);
   });
 
+  test("peserta diterima otomatis yang punya skor, absen, abstrak, koreksi, dan kunci percobaan lalu batal: semuanya hilang (tidak tertinggal di papan peringkat); peserta lain dan seminar tidak terdampak", async () => {
+    const pid = await semaiProgram({ seleksi: "otomatis" });
+    const seminar = await semaiSeminar();
+    const a = await alur.akun("batal-kegiatan");
+    const kontrol = await alur.akun("batal-kegiatan-kontrol");
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "diterima" });
+    assert.deepEqual(await daftarPeserta(kontrol, pid), { status: "diterima" });
+    await daftarSeminar(kontrol, seminar);
+    const kegiatan = (uid) => [
+      [`program/${pid}/skor/${uid}`, { uid, nama: "Adik P.", kelas: null, poin: 19, hadir: 1, lintas: 0, bonus: 2, abstrak: 5, koreksi: 2, diperbarui: waktu(-MENIT) }],
+      [`program/${pid}/absen/A_pu_1_${uid}`, { uid, programId: pid, pertemuanId: "A_pu_1", mapel: "pu", fase: 1, kelasAsal: "A", kelasPertemuan: "A", lintasKelas: false, waktu: waktu(-MENIT), poinDasar: 10, poinBonus: 2 }],
+      [`program/${pid}/abstrak/A_pu_2_${uid}`, { uid, pertemuanId: "A_pu_2", teks: "Ringkasan pertemuan. ".repeat(6), tautan: "", status: "diterima", catatan: "", poin: 5, dibuat: waktu(-MENIT), ditinjauOlehUid: null, ditinjauPada: waktu(-MENIT) }],
+      [`program/${pid}/koreksi/k-${uid}`, { uid, delta: 2, alasan: "Koreksi contoh", olehUid: null, waktu: waktu(-MENIT) }],
+      [`program/${pid}/pertemuan/A_pu_1/coba/${uid}`, { uid, bukaKe: 1, gagalBeruntun: 2, totalTebakan: 3, jumlahKunci: 0, sampai: null, terakhir: waktu(-MENIT) }],
+    ];
+    await alur.seed(async (db) => {
+      await setDoc(doc(db, `program/${pid}/pertemuan/A_pu_1`), { kelas: "A", mapel: "pu", fase: 1, judul: "Pertemuan contoh" });
+      for (const [jalur, data] of [...kegiatan(a.uid), ...kegiatan(kontrol.uid)]) await setDoc(doc(db, jalur), data);
+    });
+    for (const [jalur] of kegiatan(a.uid)) assert.ok(await alur.baca(jalur), `prasyarat: ${jalur} ada`);
+
+    // Membatalkan seminar tidak menyentuh data kegiatan orang itu di bimbel.
+    assert.deepEqual(await batal(kontrol, seminar), { dibatalkan: true });
+    for (const [jalur] of kegiatan(kontrol.uid)) assert.ok(await alur.baca(jalur), `batal seminar: ${jalur} bimbel utuh`);
+    assert.equal((await bacaAnggota(kontrol.uid)).programId, pid, "keanggotaan bimbel utuh");
+
+    assert.deepEqual(await batal(a, pid), { dibatalkan: true });
+    await tidakAdaJejak(pid, a.uid);
+    for (const [jalur] of kegiatan(a.uid)) assert.equal(await alur.baca(jalur), undefined, `${jalur} dihapus`);
+    assert.deepEqual((await alur.bacaKoleksi(`program/${pid}/skor`)).map((d) => d.id), [kontrol.uid], "papan peringkat hanya memuat peserta yang masih terdaftar");
+    assert.deepEqual(await pindaiJejakProgram(pid, a.uid), [], "tidak ada jejak uid di program itu");
+    // Peserta lain dan dokumen pertemuan tidak tersentuh; penghitung turun tepat satu.
+    for (const [jalur, data] of kegiatan(kontrol.uid)) assert.equal((await alur.baca(jalur))?.uid, data.uid, `${jalur} milik peserta lain utuh`);
+    assert.ok(await alur.baca(`program/${pid}/pertemuan/A_pu_1`), "dokumen pertemuan utuh");
+    assert.ok(await bacaPendaftar(pid, kontrol.uid));
+    assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
+  });
+
   test("profil yang sudah hilang atau tanpa salinan: batal tetap berhasil dan tidak membuat profil", async () => {
     const pid = await semaiProgram({ jumlahPendaftar: 1 });
     const a = await alur.akun("batal-tanpa-salinan");

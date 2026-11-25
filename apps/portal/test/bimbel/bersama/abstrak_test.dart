@@ -341,10 +341,12 @@ void main() {
       expect(find.text('Batas waktu mengubah abstrak sudah lewat.'), findsNothing);
     });
 
-    testWidgets('diterima tanpa poin tersimpan memakai poin program', (tester) async {
+    testWidgets('diterima dengan poin tersimpan 0: tampil +0, bukan poin program sekarang (5)', (tester) async {
+      // Abstrak diterima saat poin.abstrak masih 0, lalu pengaturan diubah menjadi 5: yang diberikan tetap 0.
       await _pasang(tester, abstrak: [_abstrak(status: StatusAbstrak.diterima)]);
       await _lihat(tester, find.text('Abstrakmu'));
-      expect(find.text('Diterima, +5 poin'), findsOneWidget);
+      expect(find.text('Diterima, +0 poin'), findsOneWidget);
+      expect(find.textContaining('+5 poin'), findsNothing);
     });
 
     testWidgets('ditolak: catatan peninjau dan kirim ulang', (tester) async {

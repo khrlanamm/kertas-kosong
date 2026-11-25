@@ -41,12 +41,33 @@ describe("programTersembunyi (batal pada program yang tidak terlihat peserta)", 
 });
 
 describe("ENTRI_SISA_BATAL", () => {
-  test("hanya catatan internal dan salinan profil: pendaftar, keanggotaan, foto, dan penghitung sudah diurus transaksi batal", () => {
-    assert.deepEqual([...B.ENTRI_SISA_BATAL], ["catatanInternal", "profil"]);
+  test("seluruh data peserta program itu selain yang sudah diurus transaksi batal (pendaftar, keanggotaan, penghitung) dan pengendali (foto)", () => {
+    assert.deepEqual([...B.ENTRI_SISA_BATAL], ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "coba", "profil"]);
     const nama = new Set(S.KOLEKSI_DATA_PER_UID.map((e) => e.nama));
     for (const n of B.ENTRI_SISA_BATAL) assert.ok(nama.has(n), `${n} tidak ada di registri`);
-    assert.deepEqual(K.rencanaEntri({ hanya: B.ENTRI_SISA_BATAL }).map((e) => e.nama), ["catatanInternal", "profil"]);
-    for (const n of ["pendaftar", "keanggotaan", "foto", "skor", "absen", "slot", "bank", "bank_soal"]) assert.ok(!B.ENTRI_SISA_BATAL.includes(n), n);
+    // Urutan eksekusi mengikuti registri: salinan profil paling akhir (sesudah semua data yang menyebabkan orang itu terdaftar).
+    assert.deepEqual(K.rencanaEntri({ hanya: B.ENTRI_SISA_BATAL }).map((e) => e.nama), [...B.ENTRI_SISA_BATAL]);
+    assert.equal(B.ENTRI_SISA_BATAL.at(-1), "profil");
+  });
+
+  test("sama dengan ENTRI_DATA_PESERTA dikurangi pendaftar, keanggotaan, dan foto (peserta yang diterima otomatis tidak boleh tertinggal di papan)", () => {
+    const diurusLain = ["pendaftar", "keanggotaan", "foto"];
+    assert.deepEqual([...B.ENTRI_SISA_BATAL].sort(), K.ENTRI_DATA_PESERTA.filter((n) => !diurusLain.includes(n)).sort());
+    // Papan peringkat dibaca dari `skor`; kegiatan peserta dari absen, abstrak, koreksi, dan kunci percobaan (`coba`).
+    for (const n of ["skor", "absen", "abstrak", "koreksi", "coba"]) assert.ok(B.ENTRI_SISA_BATAL.includes(n), n);
+  });
+
+  test("tidak memuat yang sudah diurus transaksi batal atau pengendali (tidak boleh dikurangi atau dihapus dua kali), tim pengajar, dan data akun", () => {
+    // `pendaftar` dan `keanggotaan` ikut ditulis ulang oleh pendaftaran serentak (klik ganda); `foto` ditangani `hapusFotoYatim`.
+    for (const n of ["pendaftar", "keanggotaan", "foto", "slot", "materi.penulisUid", "pertemuan.diperbaruiOleh", "meet.diperbaruiOleh", "koreksi.olehUid", "bank", "bank_soal"]) {
+      assert.ok(!B.ENTRI_SISA_BATAL.includes(n), n);
+    }
+  });
+
+  test("setiap entri bisa dijalankan pelaksana kaskade (rencanaEntri tidak melempar) dan hanya menyentuh data program itu", () => {
+    const rencana = K.rencanaEntri({ hanya: B.ENTRI_SISA_BATAL });
+    assert.equal(rencana.length, B.ENTRI_SISA_BATAL.length);
+    for (const e of rencana.filter((x) => x.nama !== "profil")) assert.ok(K.jalurMemuat(e.jalur, "pid"), `${e.nama} dibatasi ke program itu`);
   });
 });
 
@@ -73,7 +94,7 @@ describe("kodeGalat: hanya kode, tidak pernah pesan", () => {
 describe("bersihkanSetelahBatal", () => {
   const db = { penanda: "db palsu" };
 
-  test("memanggil kaskade per-uid untuk program itu saja, hanya dua entri, tanpa menyentuh penghitung", async () => {
+  test("memanggil kaskade per-uid untuk program itu saja, hanya entri sisa (data kegiatan, catatan, salinan profil), tanpa menyentuh penghitung", async () => {
     const panggilan = [];
     const hasil = await B.bersihkanSetelahBatal(db, "uid-1", "prog-1", {
       hapus: async (...argumen) => void panggilan.push(argumen),
@@ -84,7 +105,10 @@ describe("bersihkanSetelahBatal", () => {
     const [dbDipakai, uid, opsi] = panggilan[0];
     assert.equal(dbDipakai, db);
     assert.equal(uid, "uid-1");
-    assert.deepEqual({ ...opsi, hanya: [...opsi.hanya] }, { programId: "prog-1", hanya: ["catatanInternal", "profil"], penghitung: false });
+    assert.deepEqual(
+      { ...opsi, hanya: [...opsi.hanya] },
+      { programId: "prog-1", hanya: ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "coba", "profil"], penghitung: false },
+    );
   });
 
   test("galat pembersihan tidak dilempar: dicatat dengan id program dan kode saja, tanpa uid, pesan, atau data pribadi", async () => {

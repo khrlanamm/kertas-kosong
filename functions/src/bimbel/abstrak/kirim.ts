@@ -23,8 +23,8 @@ import {
 /**
  * kelolaAbstrak.kirim `{programId, pertemuanId, teks, tautan?}` (peserta diterima berkelas; kontrak bagian 8.7).
  *
- * Syarat, dalam urutan: masukan sah (teks 100..1500 karakter, tautan https opsional); program bimbel aktif; pemanggil
- * peserta diterima dengan kelas; pertemuan ada dan kelas sendiri, sudah selesai, rekaman terisi, pemanggil belum
+ * Syarat, dalam urutan: masukan sah (teks 100..1500 karakter, tautan https opsional); pemanggil peserta diterima program
+ * ini; program bimbel aktif; pemanggil berkelas; pertemuan ada dan kelas sendiri, sudah selesai, rekaman terisi, pemanggil belum
  * absen, dan masih dalam `poin.abstrakHari` hari sejak selesai. Satu dokumen per (pertemuan, uid) dengan id
  * `{pertemuanId}_{uid}`: dibuat bila belum ada, diubah selama belum `diterima` (yang `ditolak` kembali `diajukan`).
  *
@@ -56,14 +56,15 @@ export async function kirim(req: CallableRequest): Promise<unknown> {
       refAbstrak,
     );
 
+    // Pemanggil diperiksa PALING DULU, dari dokumen yang sudah dibaca: orang luar mendapat jawaban yang sama apa pun keadaan
+    // programnya (tidak ada, seminar, draf, selesai, dihapus), dan tidak mendapat petunjuk tentang isi program.
+    const peserta = pesertaDiterima(sAnggota.exists ? sAnggota.data() : null, programId);
+    if (peserta === null) throw new HttpsError("permission-denied", PESAN.bukanPeserta);
+
     if (!sProgram.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
     const program = sProgram.data() ?? {};
     wajibBimbel(program);
     if (!programAktif(program as ProgramPeran, sekarangMs)) throw new HttpsError("failed-precondition", PESAN.programTidakAktif);
-
-    // Pemanggil diperiksa SEBELUM pertemuan dibaca, supaya orang luar tidak mendapat petunjuk tentang isi program.
-    const peserta = pesertaDiterima(sAnggota.exists ? sAnggota.data() : null, programId);
-    if (peserta === null) throw new HttpsError("permission-denied", PESAN.bukanPeserta);
     if (peserta.kelas === null) throw new HttpsError("failed-precondition", PESAN.belumBerkelas);
 
     if (!sPertemuan.exists) throw new HttpsError("not-found", "Pertemuan tidak ditemukan.");

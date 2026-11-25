@@ -10,7 +10,9 @@ import { KOLEKSI, type KeluaranAbstrakTinjau, type MasukanAbstrakTinjau } from "
 import {
   PESAN,
   galatMasukanTinjau,
+  idAbsen,
   idAbstrak,
+  periksaBolehTerima,
   pesertaDiterima,
   poinAbstrakProgram,
   rencanaTinjau,
@@ -22,12 +24,12 @@ import {
 } from "./umum.js";
 
 /** Sumber skor satu peserta (`absen`, `koreksi`, `abstrak` where uid), dibaca di dalam transaksi SEBELUM tulisan pertama. */
-async function bacaSumberSkor(tx: Transaction, refProg: DocumentReference<DocumentData>, uid: string): Promise<SumberMentahSkor> {
-  const [absen, koreksi, abstrak] = await Promise.all([
-    tx.get(refProg.collection(KOLEKSI.absen).where("uid", "==", uid)),
-    tx.get(refProg.collection(KOLEKSI.koreksi).where("uid", "==", uid)),
-    tx.get(refProg.collection(KOLEKSI.abstrak).where("uid", "==", uid)),
-  ]);
+export async function bacaSumberSkor(tx: Transaction, refProg: DocumentReference<DocumentData>, uid: string): Promise<SumberMentahSkor> {
+  // BERURUTAN, bukan `Promise.all`: bila transaksi dibatalkan karena berebut dokumen, bacaan paralel yang masih berjalan
+  // dijawab "Transaction is invalid or closed" (INVALID_ARGUMENT) dan bisa mengalahkan ABORTED yang sebenarnya.
+  const absen = await tx.get(refProg.collection(KOLEKSI.absen).where("uid", "==", uid));
+  const koreksi = await tx.get(refProg.collection(KOLEKSI.koreksi).where("uid", "==", uid));
+  const abstrak = await tx.get(refProg.collection(KOLEKSI.abstrak).where("uid", "==", uid));
   return {
     absen: absen.docs.map((d) => d.data()),
     koreksi: koreksi.docs.map((d) => d.data()),
@@ -45,7 +47,7 @@ async function bacaSumberSkor(tx: Transaction, refProg: DocumentReference<Docume
  * - skor yang belum ada, rusak, atau yang hitungan bertahapnya tidak konsisten (`RangeError`, A-61) dibangun ulang dari
  *   sumbernya, dengan abstrak ini sudah dalam keadaan barunya;
  * - target harus peserta diterima program ini (yang ditolak atau keluar: "Peserta tidak ditemukan.");
- * - hak pemanggil diperiksa sebelum abstrak dibaca, supaya orang luar tidak bisa menguji keberadaan abstrak.
+ * - hak pemanggil diperiksa sebelum keadaan program, abstrak, dan peserta, supaya orang luar tidak bisa menguji apa pun.
  * Keluaran `{poin}`: poin abstrak setelah tinjau.
  */
 export async function tinjau(req: CallableRequest): Promise<unknown> {
@@ -74,27 +76,27 @@ export async function tinjau(req: CallableRequest): Promise<unknown> {
       db.collection(KOLEKSI.keanggotaan).doc(targetUid),
       refSkor,
       refProg.collection(KOLEKSI.slot).doc(idSlotIni),
-      refProg.collection(KOLEKSI.absen).doc(`${pertemuanId}_${targetUid}`),
+      refProg.collection(KOLEKSI.absen).doc(idAbsen(pertemuanId, targetUid)),
     );
 
+    // Hak pemanggil PALING DULU, dari dokumen yang sudah dibaca: orang luar mendapat jawaban yang sama apa pun keadaan
+    // programnya (tidak ada, seminar, selesai, dihapus) dan tidak mendapat petunjuk tentang abstrak atau peserta.
+    if (!admin && !fasilitatorDiSlot(sSlot.exists ? sSlot.data() : null, uid)) {
+      throw new HttpsError("permission-denied", PESAN.bukanPeninjau);
+    }
     if (!sProgram.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
     const program = sProgram.data() ?? {};
     wajibBimbel(program);
     if (!programAktif(program as ProgramPeran, sekarangMs)) throw new HttpsError("failed-precondition", PESAN.programTidakAktif);
 
-    // Hak pemanggil sebelum keberadaan abstrak dan peserta: orang luar tidak mendapat petunjuk apa pun.
-    if (!admin && !fasilitatorDiSlot(sSlot.exists ? sSlot.data() : null, uid)) {
-      throw new HttpsError("permission-denied", PESAN.bukanPeninjau);
-    }
     if (!sAbstrak.exists) throw new HttpsError("not-found", PESAN.abstrakTidakAda);
     const target = pesertaDiterima(sAnggota.exists ? sAnggota.data() : null, programId);
     if (target === null) throw new HttpsError("not-found", PESAN.pesertaTidakAda);
 
     const lama = sAbstrak.data() ?? {};
     // Peserta yang sudah hadir tidak boleh mendapat poin abstrak untuk pertemuan yang sama (kirim dan absen bisa bersilang; A-80).
-    if (statusBaru === "diterima" && lama.status !== "diterima" && sAbsen.exists) {
-      throw new HttpsError("failed-precondition", "Peserta ini sudah hadir di pertemuan ini, jadi abstraknya tidak perlu diterima.");
-    }
+    const terhalang = periksaBolehTerima({ statusBaru, statusLama: lama.status, sudahHadir: sAbsen.exists });
+    if (terhalang !== null) throw new HttpsError(terhalang.kode, terhalang.pesan);
     const rencana = rencanaTinjau({ status: lama.status, poin: lama.poin }, statusBaru, poinAbstrakProgram(program));
     const skorLama = sSkor.exists ? (sSkor.data() ?? {}) : null;
     const awal = skorDariDokumen(skorLama);

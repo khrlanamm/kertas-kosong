@@ -34,7 +34,8 @@ export interface Pelanggaran {
 
 /** Semua pesan galat abstrak. Pesan yang tidak disebut kontrak mengikuti pola pesan presensi (bagian 8.6). */
 export const PESAN = {
-  programTidakAktif: "Program sudah tidak aktif.",
+  /** Kalimat yang sama dengan absen, kodeAbsen, buka, dan tutup (A-81). */
+  programTidakAktif: "Program ini sudah tidak aktif.",
   bukanPeserta: "Hanya peserta program ini yang bisa mengirim abstrak.",
   belumBerkelas: "Kelasmu belum ditentukan panitia.",
   bukanKelasSendiri: "Abstrak hanya untuk pertemuan kelasmu.",
@@ -49,6 +50,7 @@ export const PESAN = {
   bukanPeninjau: "Hanya fasilitator kelas ini yang bisa meninjau abstrak.",
   abstrakTidakAda: "Abstrak tidak ditemukan.",
   pesertaTidakAda: "Peserta tidak ditemukan.",
+  sudahHadirTinjau: "Peserta ini sudah hadir di pertemuan ini, jadi abstraknya tidak perlu diterima.",
 } as const;
 
 /** Status hasil tinjau: `diajukan` tidak boleh dikirim penulis tinjau (A-58). */
@@ -183,6 +185,16 @@ export function periksaSyaratKirim(m: MasukanSyaratKirim): Pelanggaran | null {
 /** Abstrak yang sudah `diterima` terkunci: tidak bisa diubah penulisnya. Null bila boleh diubah atau belum ada. */
 export function periksaBolehUbah(statusLama: unknown): Pelanggaran | null {
   return statusLama === "diterima" ? { kode: "failed-precondition", pesan: PESAN.sudahDiterima } : null;
+}
+
+/**
+ * Tinjau: penerimaan BARU (status lama bukan `diterima`) ditolak bila peserta sudah hadir di pertemuan itu, supaya satu
+ * pertemuan tidak memberi poin hadir dan poin abstrak sekaligus (kirim dan absen bisa bersilang; A-80). `diterima` ke
+ * `diterima` tetap idempoten (data lama) dan `ditolak` selalu boleh.
+ */
+export function periksaBolehTerima(m: { statusBaru: StatusTinjau; statusLama: unknown; sudahHadir: boolean }): Pelanggaran | null {
+  if (m.statusBaru !== "diterima" || m.statusLama === "diterima" || !m.sudahHadir) return null;
+  return { kode: "failed-precondition", pesan: PESAN.sudahHadirTinjau };
 }
 
 // ---------------------------------------------------------------------------------------------

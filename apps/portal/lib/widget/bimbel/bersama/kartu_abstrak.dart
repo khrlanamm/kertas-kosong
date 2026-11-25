@@ -141,7 +141,7 @@ class _IsiKartuState extends State<_IsiKartu> {
       children: [
         const JudulBagian('Abstrakmu', ikon: Icons.edit_note),
         const SizedBox(height: 8),
-        _StatusAbstrak(abstrak: a, poinProgram: poin.abstrak),
+        _StatusAbstrak(abstrak: a),
         const SizedBox(height: 8),
         Text(a.teks),
         if (a.tautan.isNotEmpty) _TautanAbstrak(url: a.tautan),
@@ -173,16 +173,16 @@ class _IsiKartuState extends State<_IsiKartu> {
 }
 
 class _StatusAbstrak extends StatelessWidget {
-  const _StatusAbstrak({required this.abstrak, required this.poinProgram});
+  const _StatusAbstrak({required this.abstrak});
 
   final Abstrak abstrak;
-  final int poinProgram;
 
   @override
   Widget build(BuildContext context) {
     final (ikon, teks, warna) = switch (abstrak.status) {
       StatusAbstrak.diajukan => (Icons.hourglass_top, 'Diajukan, menunggu tinjauan', Warna.tinta),
-      StatusAbstrak.diterima => (Icons.check_circle_outline, 'Diterima, +${abstrak.poin > 0 ? abstrak.poin : poinProgram} poin', Warna.benar),
+      // Poin yang BENAR-BENAR diberikan saat diterima (tersimpan di dokumen), bukan pengaturan poin program sekarang.
+      StatusAbstrak.diterima => (Icons.check_circle_outline, 'Diterima, +${abstrak.poin} poin', Warna.benar),
       StatusAbstrak.ditolak => (Icons.cancel_outlined, 'Ditolak', Warna.salah),
     };
     return Semantics(

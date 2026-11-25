@@ -170,14 +170,15 @@ export async function siapkanSkor(
   const idUid = idDokumen(uid, "uid");
   const refSkor = refProg.collection(KOLEKSI.skor).doc(idUid);
   const refAnggota = db.collection(KOLEKSI.keanggotaan).doc(idUid);
-  const [snapProgram, snapAnggota, snapSkor, snapAbsen, snapKoreksi, snapAbstrak] = await Promise.all([
-    opsi.program === undefined ? tx.get(refProg) : null,
-    opsi.anggota === undefined ? tx.get(refAnggota) : null,
-    tx.get(refSkor),
-    tx.get(refProg.collection(KOLEKSI.absen).where("uid", "==", idUid)),
-    tx.get(refProg.collection(KOLEKSI.koreksi).where("uid", "==", idUid)),
-    tx.get(refProg.collection(KOLEKSI.abstrak).where("uid", "==", idUid)),
-  ]);
+  // BERURUTAN, bukan `Promise.all`: bila transaksi dibatalkan karena berebut dokumen, bacaan paralel yang masih berjalan
+  // dijawab "Transaction is invalid or closed" (INVALID_ARGUMENT) dan bisa mengalahkan ABORTED yang sebenarnya, sehingga
+  // transaksi tidak diulang (lihat `bacaSumberMentah` di presensi/umum.ts).
+  const snapProgram = opsi.program === undefined ? await tx.get(refProg) : null;
+  const snapAnggota = opsi.anggota === undefined ? await tx.get(refAnggota) : null;
+  const snapSkor = await tx.get(refSkor);
+  const snapAbsen = await tx.get(refProg.collection(KOLEKSI.absen).where("uid", "==", idUid));
+  const snapKoreksi = await tx.get(refProg.collection(KOLEKSI.koreksi).where("uid", "==", idUid));
+  const snapAbstrak = await tx.get(refProg.collection(KOLEKSI.abstrak).where("uid", "==", idUid));
 
   let program: DocumentData;
   if (opsi.program !== undefined) program = opsi.program;

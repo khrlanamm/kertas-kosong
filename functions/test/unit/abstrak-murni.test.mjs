@@ -1,12 +1,14 @@
 // Tes unit bagian murni abstrak: masukan, syarat kirim, dokumen, rencana tinjau, dan skor (kontrak bagian 3, 4.12, 5, 8.7,
 // 8.12; amandemen A-30, A-58, A-61). Tanpa emulator; jam disuntik lewat `sekarangMs`.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { createRequire } from "node:module";
 
 const U = await import("../../lib/bimbel/abstrak/umum.js");
 const S = await import("../../lib/bimbel/skema.js");
 const P = await import("../../lib/bimbel/poin.js");
+const { PESAN_ABSEN } = await import("../../lib/bimbel/absen/murni.js");
 const { kirim } = await import("../../lib/bimbel/abstrak/kirim.js");
 const { tinjau } = await import("../../lib/bimbel/abstrak/tinjau.js");
 const { petaAksiKelolaAbstrak } = await import("../../lib/bimbel/abstrak/aksi.js");
@@ -34,8 +36,16 @@ describe("kontrak dasar", () => {
     assert.equal(U.PESAN.sudahDiterima, "Abstrak yang sudah diterima tidak bisa diubah.");
     assert.equal(U.PESAN.abstrakTidakAda, "Abstrak tidak ditemukan.");
     assert.equal(U.PESAN.pesertaTidakAda, "Peserta tidak ditemukan.");
+    assert.equal(U.PESAN.bukanPeserta, "Hanya peserta program ini yang bisa mengirim abstrak.");
+    assert.equal(U.PESAN.bukanPeninjau, "Hanya fasilitator kelas ini yang bisa meninjau abstrak.");
+    assert.equal(U.PESAN.sudahHadirTinjau, "Peserta ini sudah hadir di pertemuan ini, jadi abstraknya tidak perlu diterima.");
     assert.equal(S.BATAS.abstrakMin, 100);
     assert.equal(S.BATAS.abstrakMaks, 1500);
+  });
+
+  test("R12: keadaan program tidak aktif memakai kalimat yang sama dengan absen, kodeAbsen, buka, dan tutup (A-81)", () => {
+    assert.equal(U.PESAN.programTidakAktif, "Program ini sudah tidak aktif.");
+    assert.equal(U.PESAN.programTidakAktif, PESAN_ABSEN.programTidakAktif);
   });
 
   test("id abstrak dan id absen berbentuk {pertemuanId}_{uid}", () => {
@@ -313,6 +323,71 @@ describe("periksaBolehUbah", () => {
   test("hanya status `diterima` yang terkunci", () => {
     assert.deepEqual(U.periksaBolehUbah("diterima"), { kode: "failed-precondition", pesan: "Abstrak yang sudah diterima tidak bisa diubah." });
     for (const ok of ["diajukan", "ditolak", undefined, null, "", "lain"]) assert.equal(U.periksaBolehUbah(ok), null, String(ok));
+  });
+});
+
+describe("periksaBolehTerima (A-80: tinjau menolak menerima abstrak peserta yang sudah hadir di pertemuan itu)", () => {
+  const SUDAH_HADIR = { kode: "failed-precondition", pesan: "Peserta ini sudah hadir di pertemuan ini, jadi abstraknya tidak perlu diterima." };
+
+  test("penerimaan BARU (diajukan atau ditolak menjadi diterima) pada peserta yang sudah hadir ditolak dengan pesan kontrak", () => {
+    for (const statusLama of ["diajukan", "ditolak"]) {
+      assert.deepEqual(U.periksaBolehTerima({ statusBaru: "diterima", statusLama, sudahHadir: true }), SUDAH_HADIR, statusLama);
+    }
+  });
+
+  test("status lama yang hilang atau tidak dikenal dihitung penerimaan baru (keputusan hati-hati: tidak memberi poin)", () => {
+    for (const statusLama of [undefined, null, "", "lain", 5]) {
+      assert.deepEqual(U.periksaBolehTerima({ statusBaru: "diterima", statusLama, sudahHadir: true }), SUDAH_HADIR, String(statusLama));
+    }
+  });
+
+  test("belum hadir: boleh diterima dari status apa pun", () => {
+    for (const statusLama of ["diajukan", "ditolak", "diterima", undefined]) {
+      assert.equal(U.periksaBolehTerima({ statusBaru: "diterima", statusLama, sudahHadir: false }), null, String(statusLama));
+    }
+  });
+
+  test("diterima ke diterima tetap idempoten walau sudah hadir (data lama yang memuat absen dan abstrak diterima)", () => {
+    assert.equal(U.periksaBolehTerima({ statusBaru: "diterima", statusLama: "diterima", sudahHadir: true }), null);
+  });
+
+  test("ditolak selalu boleh, juga bagi yang sudah hadir (mengembalikan poin)", () => {
+    for (const statusLama of ["diajukan", "ditolak", "diterima"]) {
+      for (const sudahHadir of [true, false]) assert.equal(U.periksaBolehTerima({ statusBaru: "ditolak", statusLama, sudahHadir }), null, `${statusLama} ${sudahHadir}`);
+    }
+  });
+
+  test("tidak mengubah masukan dan galatnya termasuk kode yang dilempar pengendali", () => {
+    const m = Object.freeze({ statusBaru: "diterima", statusLama: "diajukan", sudahHadir: true });
+    const g = U.periksaBolehTerima(m);
+    assert.equal(g.kode, "failed-precondition");
+    assert.equal(g.pesan, U.PESAN.sudahHadirTinjau);
+  });
+});
+
+describe("urutan pemeriksaan kirim dan tinjau: pemanggil lebih dulu dari program (R0, A-90)", () => {
+  // Penjaga kerangka: orang luar tidak boleh mendapat jawaban yang berbeda menurut keberadaan, jenis, atau status program.
+  const sumber = (jalur) =>
+    readFileSync(new URL(`../../src/bimbel/abstrak/${jalur}.ts`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+  test("kirim: peserta diterima diperiksa sebelum program dicari, jenisnya diperiksa, atau statusnya diperiksa", () => {
+    const src = sumber("kirim");
+    const iPemanggil = src.indexOf("PESAN.bukanPeserta");
+    for (const nanti of ['"Program tidak ditemukan."', "wajibBimbel(program)", "PESAN.programTidakAktif"]) {
+      const i = src.indexOf(nanti);
+      assert.ok(i >= 0, `${nanti} ada`);
+      assert.ok(iPemanggil >= 0 && iPemanggil < i, `bukanPeserta harus sebelum ${nanti}`);
+    }
+  });
+
+  test("tinjau: hak peninjau diperiksa sebelum program dicari, jenisnya diperiksa, atau statusnya diperiksa", () => {
+    const src = sumber("tinjau");
+    const iPemanggil = src.indexOf("PESAN.bukanPeninjau");
+    for (const nanti of ['"Program tidak ditemukan."', "wajibBimbel(program)", "PESAN.programTidakAktif", "PESAN.abstrakTidakAda", "PESAN.pesertaTidakAda"]) {
+      const i = src.indexOf(nanti);
+      assert.ok(i >= 0, `${nanti} ada`);
+      assert.ok(iPemanggil >= 0 && iPemanggil < i, `bukanPeninjau harus sebelum ${nanti}`);
+    }
   });
 });
 

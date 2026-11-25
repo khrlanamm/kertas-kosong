@@ -3,16 +3,21 @@ import * as logger from "firebase-functions/logger";
 import type { OpsiHapusDataUid } from "../kaskadeUid.js";
 
 /**
- * Pembersihan sisa data pribadi setelah pendaftaran dibatalkan sendiri (kontrak 8.2 dan 8.10). Transaksi batal sudah
- * menghapus `pendaftar`, `keanggotaan`, dan mengurangi penghitung, dan pengendali menghapus foto. Yang masih tertinggal
- * tanpa langkah ini: catatan internal admin tentang orang itu (`catatanInternal/{uid}`) dan salinan data pendaftaran di
- * profil (`pengguna/{uid}`: noHp, alamat, tanggalLahir, dan seterusnya). Keduanya dibersihkan lewat kaskade per-uid
- * bersama (satu sumber: registri `KOLEKSI_DATA_PER_UID`), hanya dua entri itu: penghitung dan dokumen lain sudah
- * ditangani transaksi batal dan tidak boleh dikurangi dua kali.
+ * Pembersihan sisa data setelah pendaftaran dibatalkan sendiri (kontrak 8.2 dan 8.10). Transaksi batal sudah menghapus
+ * `pendaftar`, `keanggotaan`, dan mengurangi penghitung, dan pengendali menghapus foto. Yang masih tertinggal tanpa langkah
+ * ini: catatan internal admin tentang orang itu (`catatanInternal/{uid}`), salinan data pendaftaran di profil
+ * (`pengguna/{uid}`: noHp, alamat, tanggalLahir, dan seterusnya), dan, bagi peserta bimbel yang diterima otomatis lalu
+ * membatalkan, data kegiatannya (`skor`, `absen`, `abstrak`, `koreksi`, kunci percobaan `coba`), yang membuatnya tetap
+ * tampil di papan peringkat. Semuanya dibersihkan lewat kaskade per-uid bersama (satu sumber: registri
+ * `KOLEKSI_DATA_PER_UID`). `pendaftar`, `keanggotaan`, `foto`, dan penghitung sudah ditangani dan tidak boleh dihapus atau
+ * dikurangi dua kali (pendaftaran ulang serentak bisa sudah menulisnya lagi).
  */
 
-/** Entri registri yang dijalankan setelah transaksi batal (nama persis `KOLEKSI_DATA_PER_UID[].nama`). */
-export const ENTRI_SISA_BATAL = ["catatanInternal", "profil"] as const;
+/**
+ * Entri registri yang dijalankan setelah transaksi batal (nama persis `KOLEKSI_DATA_PER_UID[].nama`): `ENTRI_DATA_PESERTA`
+ * dikurangi `pendaftar`, `keanggotaan`, dan `foto`. Urutan mengikuti registri; salinan profil paling akhir.
+ */
+export const ENTRI_SISA_BATAL = ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "coba", "profil"] as const;
 
 /** Bentuk pelaksana kaskade yang dipakai; tes menyuntik pengganti tanpa Firestore. */
 export type PelaksanaBersih = (db: Firestore, uid: string, opsi: OpsiHapusDataUid) => Promise<unknown>;
@@ -39,7 +44,8 @@ export function kodeGalat(galat: unknown): string {
 }
 
 /**
- * Bersihkan `catatanInternal` dan salinan profil orang itu di program yang baru dibatalkan. Salinan profil dibiarkan
+ * Bersihkan catatan internal, data kegiatan (skor, absen, abstrak, koreksi, kunci percobaan), dan salinan profil orang itu
+ * di program yang baru dibatalkan (seminar tidak punya data kegiatan, jadi di sana tidak ada yang terhapus). Salinan profil dibiarkan
  * bila orang itu masih terdaftar di program lain yang ada (aturan kaskade). Upaya terbaik: galat apa pun dicatat tanpa
  * data pribadi (hanya id program dan kode galat) dan TIDAK dilempar, karena pembatalannya sendiri sudah berhasil dan
  * pengguna tidak boleh melihat pembatalan gagal hanya karena pembersihan sisa. Mengembalikan true bila pembersihan selesai.
