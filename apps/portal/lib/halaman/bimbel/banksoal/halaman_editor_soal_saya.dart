@@ -12,6 +12,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_bank.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/umum.dart';
 import '../../admin/editor_soal.dart' show PratinjauSoal;
@@ -35,21 +36,26 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
   bool _diisi = false;
   bool _sibuk = false;
   String? _mapel;
+  late final PenandaSuntingan _penanda;
 
   bool get _baru => widget.soalId == 'baru';
 
   @override
   void initState() {
     super.initState();
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
     _kontrol.addListener(_perbarui);
   }
 
   void _perbarui() {
+    // Penjaga rute (onExit di rute.dart) membaca tanda ini untuk Back peramban dan navigasi lain di luar tombol kembali.
+    _penanda.atur(this, _kontrol.berubah);
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _penanda.lepas(this);
     _kontrol
       ..removeListener(_perbarui)
       ..dispose();
@@ -84,6 +90,8 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
         bahaya: true,
       );
       if (!ya || !mounted) return;
+      // Sudah dikonfirmasi di sini: penjaga rute tidak perlu bertanya lagi.
+      _penanda.lepas(this);
     }
     _keluar();
   }
@@ -123,6 +131,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       }
       if (!mounted) return;
       _kontrol.soal.berubah = false;
+      _penanda.lepas(this);
       tampilkanPesan(context, ajukan ? 'Soal diajukan ke admin.' : 'Draf tersimpan.');
       context.go(Rute.soalSaya);
     } catch (e) {
@@ -146,6 +155,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       await ref.read(tulisBankProvider).hapus(soal.id);
       if (!mounted) return;
       _kontrol.soal.berubah = false;
+      _penanda.lepas(this);
       tampilkanPesan(context, 'Soal dihapus.');
       context.go(Rute.soalSaya);
     } catch (e) {

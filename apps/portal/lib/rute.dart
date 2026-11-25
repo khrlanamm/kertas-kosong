@@ -40,6 +40,7 @@ import 'halaman/siswa/profil.dart';
 import 'layanan/auth.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'rute_bimbel/tentukan_redirect.dart';
+import 'util/bimbel/suntingan_belum_disimpan.dart';
 
 /// Router portal. Keputusan pengalihan ada di `tentukanRedirect` (fungsi murni); di sini keadaan provider hanya diubah menjadi
 /// masukannya. Router disegarkan setiap login, profil, verifikasi email, atau konteks keanggotaan berubah.
@@ -151,7 +152,12 @@ List<RouteBase> tabelRute() => [
       ),
     ],
   ),
-  GoRoute(path: '${Rute.soalSaya}/:soalId', builder: (context, state) => HalamanEditorSoalSaya(soalId: state.pathParameters['soalId']!)),
+  GoRoute(
+    path: '${Rute.soalSaya}/:soalId',
+    // Back peramban dan go() tidak lewat PopScope; hanya onExit yang bisa menahan saat ada perubahan belum disimpan.
+    onExit: tanyaBuangSuntingan,
+    builder: (context, state) => HalamanEditorSoalSaya(soalId: state.pathParameters['soalId']!),
+  ),
   ShellRoute(
     builder: (context, state, child) => AnggotaShell(lokasi: state.matchedLocation, child: child),
     routes: [
@@ -215,6 +221,7 @@ List<RouteBase> tabelRute() => [
         routes: [
           GoRoute(
             path: ':id',
+            onExit: tanyaBuangSuntingan,
             builder: (context, state) => HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab']),
           ),
         ],

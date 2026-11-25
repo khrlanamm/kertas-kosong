@@ -6,6 +6,7 @@ import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/umum.dart';
 import 'langkah_info.dart';
@@ -59,7 +60,17 @@ class HalamanEditorProgram extends ConsumerStatefulWidget {
 
 class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
   late String _langkah;
-  bool _berubah = false;
+  late final PenandaSuntingan _penanda;
+  bool _nilaiBerubah = false;
+
+  bool get _berubah => _nilaiBerubah;
+
+  /// Setiap perubahan tanda diteruskan ke penjaga rute (onExit di rute.dart), yang menahan Back peramban dan navigasi lain
+  /// di luar tombol kembali halaman ini.
+  set _berubah(bool nilai) {
+    _nilaiBerubah = nilai;
+    _penanda.atur(this, nilai);
+  }
 
   /// Dinaikkan saat "Muat ulang" supaya langkah dibangun ulang dari data terbaru.
   int _versi = 0;
@@ -77,7 +88,14 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
   @override
   void initState() {
     super.initState();
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
     _langkah = widget.tab ?? 'info';
+  }
+
+  @override
+  void dispose() {
+    _penanda.lepas(this);
+    super.dispose();
   }
 
   @override
