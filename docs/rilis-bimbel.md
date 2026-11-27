@@ -248,11 +248,7 @@ Cara mundur per bagian:
 
 Hal yang tidak bisa dipastikan dari kode atau butuh keputusan kontrak:
 
-1. Penghapusan data seluruh program sekaligus (`hapusPendaftarProgram`) belum punya tombol di editor; `retensi` menjalankannya sendiri 24 bulan setelah program berakhir (bagian 1).
-2. Tombol **Hapus program** hanya layak untuk program uji, atau program selesai yang datanya sudah dibersihkan. Kontrak (A-78) juga mengizinkan menghapus program draf tanpa pendaftar, tetapi layar belum menawarkannya, sehingga salinan draf yang keliru belum bisa dibuang dari portal.
-3. Kontrak (A-79) menyebut gerbang terbit `pertemuanTidakSinkron`, tetapi kode kesiapan belum punya butir itu.
-4. Butir kesiapan "pertemuan fase 1 belum punya tautan Meet" menyuruh membuka langkah Jadwal, padahal tautan Meet dipasang fasilitator dari berandanya, dan admin tidak punya layar untuk itu.
-5. Program uji yang diterbitkan terlihat semua akun yang sudah memverifikasi email. Rencana awal menyebut program uji disembunyikan dari daftar non-admin; kode belum menyembunyikannya.
-6. Dialog keputusan pendaftar menyebut pendaftar "menerima pemberitahuan", padahal portal tidak mengirim email atau WhatsApp.
-7. Uji beban 150 akun butuh alat yang belum ada di repo (akun uji dengan email terverifikasi, penerimaan ke program uji, dan pemanggil serentak).
-8. Cloud Scheduler (API yang mungkin diminta deploy) dan langkah memulihkan data dari Point-in-Time Recovery belum bisa diverifikasi dari kode; periksa dokumentasi Firebase dan Google Cloud saat dibutuhkan.
+1. Penghapusan data seluruh program sekaligus (`hapusPendaftarProgram`) belum punya tombol di editor; `retensi` menjalankannya sendiri 24 bulan setelah program berakhir (bagian 1). Tombol **Hapus program** untuk program asli baru muncul sesudah datanya dibersihkan; untuk draf non-uji tanpa pendaftar dan keanggotaan tombolnya sudah ada (A-78, A-106).
+2. Uji beban 150 akun butuh alat yang belum ada di repo (akun uji dengan email terverifikasi, penerimaan ke program uji, dan pemanggil serentak).
+3. Cloud Scheduler (API yang mungkin diminta deploy) dan langkah memulihkan data dari Point-in-Time Recovery belum bisa diverifikasi dari kode; periksa dokumentasi Firebase dan Google Cloud saat dibutuhkan.
+4. Kombinasi `cpu: 1` dengan concurrency lebih dari 1 belum pernah diverifikasi lewat deploy sungguhan (bagian 4, langkah 2).
