@@ -124,6 +124,7 @@ Website tersedia di http://127.0.0.1:5002 dengan aturan hosting yang sama sepert
 npm --prefix functions test                 # unit, paritas kontrak, dan tes dokumen (tanpa emulator)
 npm --prefix functions run test:emulator    # rules dan alur di emulator (lewat lockf, lihat docs/portal.md)
 npm --prefix functions run uji:mutasi       # uji mutasi rules (sekitar 15 menit)
+npm --prefix functions run uji:beban:emulator -- --akun=150   # uji beban absen QR dan tryout serentak (docs/uji-coba-desember.md bagian 4)
 (cd apps/portal && flutter analyze && flutter test)
 ```
 

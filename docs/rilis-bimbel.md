@@ -22,7 +22,7 @@ Status kode yang memengaruhi rilis (hasil pemeriksaan dokumen ini terhadap kode,
 
 - Fungsi terjadwal `retensi` (harian 03:00 WIB) menegakkan masa simpan: 12 bulan setelah program berakhir ia menurunkan tautan rekaman, dan 24 bulan setelah program berakhir ia menghapus data peserta (slot, materi, dan bank soal tetap). Batas bulan dihitung dari `berakhir` dalam kalender UTC, jadi selisihnya dengan jam WIB paling banyak 7 jam di batas hari. Pemilik perlu memastikan angka 12 dan 24 bulan sesuai teks kebijakan, dan bahwa deploy pertama fungsi terjadwal ini diizinkan mengaktifkan Cloud Scheduler.
 - Penghapusan data seluruh program sekaligus ada di server (`hapusPendaftarProgram`) tetapi tidak punya tombol di editor program. Karena program asli baru boleh dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli belum bisa dipakai. Program uji tidak terpengaruh.
-- Contoh uji beban 150 akun belum punya alat di repo (lihat [uji-coba-desember.md](uji-coba-desember.md), bagian uji beban).
+- Uji beban 150 akun (absen QR dan tryout serentak) memakai `functions/scripts/uji-beban.mjs`; cara dan kriterianya di [uji-coba-desember.md](uji-coba-desember.md), bagian 4.
 
 ## 2. Pra-syarat
 
@@ -251,6 +251,6 @@ Cara mundur per bagian:
 Hal yang tidak bisa dipastikan dari kode atau butuh keputusan kontrak:
 
 1. Penghapusan data seluruh program sekaligus (`hapusPendaftarProgram`) belum punya tombol di editor; `retensi` menjalankannya sendiri 24 bulan setelah program berakhir (bagian 1). Tombol **Hapus program** untuk program asli baru muncul sesudah datanya dibersihkan; untuk draf non-uji tanpa pendaftar dan keanggotaan tombolnya sudah ada (A-78, A-106).
-2. Uji beban 150 akun butuh alat yang belum ada di repo (akun uji dengan email terverifikasi, penerimaan ke program uji, dan pemanggil serentak).
+2. Uji beban 150 akun sudah punya alat (`functions/scripts/uji-beban.mjs`, [uji-coba-desember.md](uji-coba-desember.md) bagian 4). Alat itu tidak mewakili ponsel dan jaringan peserta yang beragam, jadi gladi resik dengan orang sungguhan tetap disarankan.
 3. Langkah memulihkan data dari Point-in-Time Recovery belum pernah dicoba; periksa dokumentasi Google Cloud saat dibutuhkan. Cloud Scheduler sudah terverifikasi: deploy 3 Desember 2026 mengaktifkan API-nya sendiri dan membuat job `firebase-schedule-retensi-asia-southeast2` (03:00 Asia/Jakarta).
 4. Kuota CPU Cloud Run 20 vCPU di asia-southeast2 (bagian 4, langkah 2) cukup untuk lalu lintas program, tetapi membatasi deploy semua fungsi sekaligus dan lonjakan `absen` bersamaan dengan fungsi lain. Kombinasi `cpu: 1` dengan concurrency lebih dari 1 sudah diterima deploy sungguhan.

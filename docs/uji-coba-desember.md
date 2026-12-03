@@ -28,7 +28,7 @@ Empat akun cukup: satu admin dan satu akun untuk tiap peran (peserta, tentor, fa
 - [ ] Pastikan Firestore punya Point-in-Time Recovery dan backup (perintahnya ada di [portal.md](portal.md)).
 - [ ] Catat versi portal yang diuji: **Profil**, bagian "Versi portal". Bila tertulis "dev", build produksi belum membawa versi.
 - [ ] Siapkan lembar hasil (bagian 6) dan folder tangkapan layar yang aman (tanpa data pribadi).
-- [ ] Untuk uji beban (bagian 4): atur `MIN_ABSEN=1` dan terapkan fungsinya lebih dulu.
+- [ ] Untuk uji beban (bagian 4): putuskan nilai `MIN_ABSEN` dan terapkan fungsinya lebih dulu bila diubah.
 
 ## 2. Skenario
 
@@ -358,28 +358,63 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Jaringan putus saat absen: layar mencoba kirim ulang sampai 3 kali dengan pesan "Koneksi terganggu. Mencoba lagi (1 dari 3)."
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 
-## 4. Uji beban sederhana
+## 4. Uji beban
 
-Kriteria dari kontrak (bagian 8.0): 150 peserta memindai dalam 60 detik, p95 waktu respons absen di bawah 5 detik, dan tanpa respons 429.
+Kriteria lulus:
+
+- Absen QR (kontrak bagian 8.0): 150 peserta memindai dalam 60 detik, p95 waktu respons absen di bawah 5 detik, dan tanpa respons 429.
+- Tryout (ditetapkan Desember 2026): 150 siswa menekan Mulai dalam 5 detik dan dikumpulkan serentak saat waktu habis. p95 `mulaiSubtes` dan `kumpulkanSubtes` di bawah 5 detik, tanpa 429 dan tanpa galat server (5xx), semua subtes terkumpul dalam 30 detik sesudah batas, dan tidak ada jawaban yang hilang.
 
 Prasyarat:
 
-1. Atur `MIN_ABSEN=1` sebelum uji supaya fungsi `absen` selalu punya satu instans hangat (tanpa itu, lonjakan pertama menanggung cold start). Caranya ada di [rilis-bimbel.md](rilis-bimbel.md): tulis di `functions/.env.<project>` lalu `firebase deploy --only functions:absen`. Kembalikan ke 0 sesudah uji.
-2. Hanya di program "[UJI]". Data absen dan skor program uji ikut terhapus di S12.
-3. Pilih waktu di luar jam pakai peserta, dan beri tahu pengurus.
+1. Pilih waktu di luar jam pakai peserta, dan beri tahu pengurus.
+2. `MIN_ABSEN`: dengan nilai 0, lonjakan pertama menanggung cold start (kasus terburuk). Untuk mengukur kondisi saat program berjalan, atur `MIN_ABSEN=1` lebih dulu. Caranya ada di [rilis-bimbel.md](rilis-bimbel.md): tulis di `functions/.env.<project>` lalu `firebase deploy --only functions:absen`. Kembalikan ke 0 sesudah uji.
+3. Untuk produksi: kredensial `secrets/firebase-adminsdk.json` dan konfigurasi klien `apps/portal/env/produksi.json`, keduanya untuk proyek yang sama.
 
-Cara menjalankan:
+### Alat uji beban
 
-- Gladi resik dengan orang sungguhan (utama): kumpulkan sebanyak mungkin relawan (paling sedikit 30), minta masuk lebih dulu, dan terima mereka sebagai peserta uji berkelas. Fasilitator membuka absensi dan membagikan QR lewat **Mode layar bersama**; semua memindai bersamaan setelah hitungan mundur.
-- Simulasi dengan akun uji: butuh akun uji sungguhan yang emailnya sudah terverifikasi, diterima sebagai peserta berkelas di program uji. Program uji tidak membantu di sini: **Isi data contoh** hanya membuat data palsu tanpa akun, jadi tidak bisa dipakai untuk memanggil absen. Karena itu simulasi 150 akun memerlukan skrip yang membuat akun uji dan memanggil fungsi `absen` secara serentak. Skrip itu belum ada di repo dan harus ditulis dan ditinjau dulu sebelum dipakai (lihat pertanyaan terbuka di akhir rilis-bimbel.md). Pembuktian logika paralel di emulator sudah ada di `functions/test/alur-bimbel-absen-balapan.test.mjs` (40 akun paralel); itu membuktikan kebenaran data, bukan latensi produksi.
+`functions/scripts/uji-beban.mjs` mensimulasikan 150 ponsel peserta dari satu komputer. Alat ini:
 
-Yang diukur:
+- membuat 150 akun Auth `beban-<runId>-NNN@example.com` dengan email terverifikasi; sandinya acak dan hanya ada di memori;
+- membuat satu program uji (`uji: true`, berstatus draf, pendaftaran sudah tutup), menerima semua akun sebagai peserta kelas A dan B, dan membuka absen di pertemuan `A_pu_1`, `B_pu_1`, `A_pk_1`, dan `B_pk_1`;
+- membuat tryout khusus program itu dengan dua subtes, sehingga tryout tidak tampil di akun lain;
+- menjalankan skenario, memeriksa keadaan akhir Firestore, lalu menghapus semua yang dibuatnya. Pembersihan juga berjalan saat Ctrl-C.
 
-- Konsol Google Cloud, Cloud Run, layanan `absen` (wilayah asia-southeast2), tab Metrics: Request latencies (lihat persentil ke-95), Request count menurut kelas kode respons (cari 429 dan 5xx), dan jumlah instans.
-- Dari **Ekspor kehadiran**: selisih waktu hadir pertama dan terakhir dan jumlah yang tercatat.
-- Dari layar peserta: berapa yang melihat "Server sedang sibuk. Coba lagi." atau percobaan ulang.
+Semua yang dibuat dicatat lebih dulu di manifest `functions/.uji-beban/<runId>.json`. Laporan lengkapnya ada di `functions/.uji-beban/<runId>-hasil.json`. Folder ini tidak masuk git.
 
-Lulus bila semua pemindai tercatat dalam 60 detik, p95 di bawah 5 detik, dan tidak ada 429. Catat hasil dan kondisinya (jumlah perangkat, jaringan, nilai `MIN_ABSEN`) di lembar hasil.
+Skenario:
+
+- **absen**: 150 akun memindai QR dalam rentang 10 detik. Sekitar 3% memakai kode 6 digit dan 10% memindai dua kali bersamaan. Klien mengulang seperti portal: 3 kali dengan jeda 1, 2, dan 3 detik untuk `aborted`, `unavailable`, dan `deadline-exceeded`.
+- **tryout**: 150 akun menekan Mulai subtes 1 dalam 5 detik. Tiap akun menjawab 20 soal dengan jeda acak; sebagian mengganti, menghapus, atau menandai ragu jawabannya. Semua mengumpulkan tepat saat batas, dan klien mengulang tiap 3 detik seperti portal. Lalu subtes 2 dimulai. Batasnya terpotong `tutup`, jadi semua dikumpulkan pada detik yang sama. Sekitar 3% akun tidak mengumpulkan subtes 1. Akun ini mencoba menyimpan jawaban 8 detik sesudah batas (rules harus menolak), lalu memulai subtes 2, yang menutup subtes 1 otomatis.
+- **gabungan**: skenario tryout dengan lonjakan absen di pertemuan lain pada detik yang sama dengan lonjakan Mulai. Skenario ini memperlihatkan perebutan kuota CPU Cloud Run (20 vCPU).
+
+Pemeriksaan kebenaran sesudah tiap skenario:
+
+- absen: tepat satu dokumen absen per akun, tiap akun tepat satu "berhasil" (pindai ganda menjadi "sudahAbsen"), skor sama dengan jumlah absen, dan tanpa dokumen tebakan salah;
+- tryout: satu sesi per akun, semua sesi selesai, jawaban tersimpan sama dengan jawaban terakhir yang ditulis, tanda ragu tersimpan, nilai benar sesuai kunci, batas subtes 2 sama dengan `tutup`, dan jawaban sesudah batas ditolak.
+
+Cara menjalankan, dari folder `functions`:
+
+```
+npm run uji:beban:emulator -- --akun=150                       # kebenaran data di emulator (butuh JDK 21)
+npm run uji:beban -- --proyek=kertas-kosong --saya-paham       # produksi, sekitar 15 menit
+node scripts/uji-beban.mjs --target=produksi --proyek=kertas-kosong --saya-paham --bersihkan=<runId>
+```
+
+Perintah ketiga hanya untuk menghapus sisa bila proses terputus sebelum pembersihan. Opsi lain: `--skenario=absen,tryout,gabungan`, `--sebaran=10` (detik), `--durasi-subtes=180` (detik), `--soal=20`, dan `--simpan` (jangan hapus data, untuk diperiksa). Target produksi menolak berjalan tanpa `--proyek` dan `--saya-paham`, saat variabel emulator aktif, dan bila kredensial atau konfigurasi klien untuk proyek lain. `functions/test/alur-uji-beban.test.mjs` menjalankan alat ini dengan 20 akun di `npm run test:emulator`.
+
+Yang perlu dibaca dari hasil:
+
+- Ringkasan di terminal: latensi p50, p95, p99, dan maksimum per panggilan, kode galat, pemeriksaan kebenaran, dan kriteria. Latensi diukur dari komputer penguji, jadi termasuk jaringan ke asia-southeast2.
+- Jeda event loop generator. Bila p99 di atas 200 ms, komputer penguji sendiri yang lambat dan angka latensi tidak bisa dipercaya.
+- Konsol Google Cloud, Cloud Run, layanan `absen`, `mulaisubtes`, dan `kumpulkansubtes` (wilayah asia-southeast2), tab Metrics: jumlah instans, Request count menurut kelas kode respons, dan Request latencies.
+- Di emulator, angka latensi hanya informasi. Emulator Firestore mengunci transaksi secara pesimistis, jadi 150 `kumpulkanSubtes` serentak bisa mendapat `internal` ("Transaction lock timeout" di `firestore-debug.log`). Klien mengulang dan datanya tetap benar.
+
+### Gladi resik dengan orang sungguhan
+
+Alat di atas tidak mewakili ponsel dan jaringan peserta yang beragam. Untuk itu kumpulkan sebanyak mungkin relawan (paling sedikit 30), minta masuk lebih dulu, dan terima mereka sebagai peserta uji berkelas di program "[UJI]". Fasilitator membuka absensi dan membagikan QR lewat **Mode layar bersama**; semua memindai bersamaan setelah hitungan mundur. Dari layar peserta, catat berapa yang melihat "Server sedang sibuk. Coba lagi." atau percobaan ulang. Dari **Ekspor kehadiran**, catat selisih waktu hadir pertama dan terakhir dan jumlah yang tercatat.
+
+Catat hasil dan kondisinya (jumlah perangkat atau akun, jaringan, nilai `MIN_ABSEN`) di lembar hasil.
 
 ## 5. Format laporan bug
 
