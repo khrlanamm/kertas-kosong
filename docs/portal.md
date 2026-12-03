@@ -334,7 +334,7 @@ Jika gambar soal tidak tampil, portal memuatnya lewat elemen `<img>` sebagai cad
 
 ### Versi portal
 
-Halaman **Profil** menampilkan **Versi portal**, nilai `VERSI_PORTAL` yang dibaca saat build (`--dart-define=VERSI_PORTAL=<tanggal-atau-sha>`, atau kuncinya di `apps/portal/env/produksi.json`). Bila tertulis "dev", build tidak membawa versi. Penguji memakainya untuk memastikan build yang tayang. Catatan: hook `predeploy` di `firebase.json` membangun portal dari `env/produksi.json` tanpa `--dart-define=VERSI_PORTAL`, jadi isi kuncinya di berkas itu (lihat [rilis-bimbel.md](rilis-bimbel.md)).
+Halaman **Profil** menampilkan **Versi portal**, nilai `VERSI_PORTAL` yang dibaca saat build (`--dart-define=VERSI_PORTAL=<tanggal-atau-sha>`). Bila tertulis "dev", build tidak membawa versi. Penguji memakainya untuk memastikan build yang tayang. Build produksi dibuat `apps/portal/tool/build-produksi.sh` (hook `predeploy` situs portal), yang mengisi versinya dengan tanggal dan sha pendek (lihat [rilis-bimbel.md](rilis-bimbel.md)).
 
 ### Header hosting
 

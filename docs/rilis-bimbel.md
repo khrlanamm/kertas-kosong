@@ -67,7 +67,7 @@ git tag rilis-bimbel-<tanggal>
 - Anggaran billing: pastikan ada peringatan anggaran (Google Cloud Console, Billing, Budgets and alerts). Paket Blaze tidak punya batas biaya otomatis.
 - Peran Storage: akun layanan Storage butuh `roles/firebaserules.firestoreServiceAgent` supaya rules Storage bisa membaca Firestore (lihat [portal.md](portal.md)); sudah diberikan sebelumnya, cek bila deploy rules Storage gagal.
 - Konfigurasi portal produksi: berkas `apps/portal/env/produksi.json` harus ada di komputer pemilik (dibuat dari `apps/portal/env/produksi.contoh.json`, tidak masuk git). Periksa hanya keberadaannya dan bahwa ia tidak terlacak: `ls apps/portal/env` dan `git check-ignore -v apps/portal/env/produksi.json`. Jangan menampilkan, menempel, atau memotret isi berkas ini.
-- Versi portal: tambahkan satu kunci `VERSI_PORTAL` berisi tanggal atau sha pendek rilis ke `apps/portal/env/produksi.json` (hanya kuncinya, jangan mengubah yang lain). Alasannya ada di bagian 4, langkah 3.
+- Versi portal: skrip build portal (`apps/portal/tool/build-produksi.sh`, bagian 4 langkah 3) mengisi `VERSI_PORTAL` sendiri dengan tanggal dan sha pendek. Jangan menaruh kunci itu di `apps/portal/env/produksi.json`.
 - Parameter `MIN_ABSEN`: bawaannya 0. Bagian 4 langkah 2 menjelaskan kapan diubah.
 
 ## 3. Pemeriksaan baca-saja produksi
@@ -135,11 +135,10 @@ Catatan:
 Rules baru memblokir tulis langsung admin dari klien ke `program`, `pendaftar` (selain catatan admin), `slot`, dan jadwal lama. Portal lama memakai tulis langsung itu, jadi UI admin portal lama rusak bila rules naik sendirian. Karena itu rules, Storage, dan portal baru harus naik dalam satu perintah:
 
 ```sh
-(cd apps/portal && flutter build web --release --dart-define-from-file=env/produksi.json --dart-define=VERSI_PORTAL=<tanggal-atau-sha>)
 firebase deploy --only firestore:rules,storage,hosting:kertas-kosong-portal
 ```
 
-Perintah build pertama memastikan portal terkompilasi dan folder `apps/portal/build/web` ada. Perhatikan: `firebase deploy` menjalankan sendiri perintah `predeploy` di `firebase.json` untuk situs portal, yaitu `flutter build web --release --dart-define-from-file=env/produksi.json` tanpa `--dart-define=VERSI_PORTAL`. Artinya build yang akhirnya diunggah memakai nilai `VERSI_PORTAL` dari berkas `produksi.json`, bukan dari perintah di atas. Itu sebabnya kunci `VERSI_PORTAL` harus diisi di berkas itu (bagian 2); bila tidak, halaman Profil menampilkan "dev".
+`firebase deploy` menjalankan `predeploy` situs portal, yaitu `apps/portal/tool/build-produksi.sh`. Skrip itu menolak `produksi.json` yang menyalakan `PAKAI_EMULATOR`, menghapus `apps/portal/build/web`, lalu membangun portal dengan `VERSI_PORTAL` berisi tanggal dan sha pendek. Pastikan log deploy memuat keluaran `flutter build` dan baris "Portal produksi siap"; bila tidak ada, portal yang terunggah bukan build baru. Jangan menulis perintah predeploy yang memuat `=` langsung di `firebase.json`: Firebase CLI melewatinya tanpa galat, dan pada 3 Desember 2026 build emulator lama dari `build/web` ikut terunggah sehingga portal produksi tersambung ke emulator.
 
 ### Langkah 4: verifikasi
 

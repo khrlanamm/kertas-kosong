@@ -68,7 +68,7 @@
       "site": "kertas-kosong-portal",
       "public": "apps/portal/build/web",
       "predeploy": [
-        "cd \"$PROJECT_DIR/apps/portal\" && flutter build web --release --dart-define-from-file=env/produksi.json --dart-define=VERSI_PORTAL=$(date +%Y-%m-%d-%H%M)"
+        "sh \"$PROJECT_DIR/apps/portal/tool/build-produksi.sh\""
       ],
       "ignore": [
         "firebase.json",
