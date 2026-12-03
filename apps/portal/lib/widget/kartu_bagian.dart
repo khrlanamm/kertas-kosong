@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
+import 'umum.dart' show UbinIkon;
 
 /// Kartu satu bagian halaman: kepala (ikon, judul, keterangan, aksi), isi, dan tautan opsional di bawah. Dipakai beranda
 /// peserta, data saya, dan editor program supaya semua bagian berbentuk sama.
@@ -41,15 +42,7 @@ class KartuBagian extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (ikon != null) ...[
-          ExcludeSemantics(
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(color: penekanan ? Warna.tinta600 : Warna.tinta100, borderRadius: Sudut.rKecil),
-              alignment: Alignment.center,
-              child: Icon(ikon, size: 18, color: penekanan ? Colors.white : Warna.tinta700),
-            ),
-          ),
+          UbinIkon(ikon!, penekanan: penekanan),
           const SizedBox(width: Jarak.s3),
         ],
         Expanded(

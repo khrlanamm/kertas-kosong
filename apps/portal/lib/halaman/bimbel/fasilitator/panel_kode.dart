@@ -12,8 +12,6 @@ import 'penyedia_fasilitator.dart';
 /// Jarak dalam kartu kode di sekeliling QR (zona tenang QR sendiri sudah putih, jadi ruang kosongnya tetap lega).
 const double padKartuKode = Jarak.s4;
 
-/// Sudut kartu kode: lebih bulat dari kartu biasa supaya terbaca sebagai "tiket" yang dibagikan, bukan kartu daftar.
-const double _sudutKartuKode = 24;
 
 /// Lebar kartu kode untuk QR bersisi [ukuranQr]: QR, jarak dalam, dan garis kartu.
 double lebarKartuKode(double ukuranQr) => ukuranQr + 2 * padKartuKode + 2;
@@ -31,7 +29,7 @@ class KartuKode extends StatelessWidget {
     padding: const EdgeInsets.all(padKartuKode),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(_sudutKartuKode),
+      borderRadius: BorderRadius.circular(Sudut.tiket),
       border: Border.all(color: Warna.tinta100),
     ),
     child: child,

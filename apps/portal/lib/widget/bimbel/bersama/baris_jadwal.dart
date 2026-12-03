@@ -20,23 +20,7 @@ class _Penanda extends StatelessWidget {
   final Nada nada;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: Jarak.s1),
-    decoration: BoxDecoration(color: nada.latar, borderRadius: BorderRadius.circular(999), border: Border.all(color: nada.garis)),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ExcludeSemantics(child: Icon(ikon, size: 16, color: nada.ikon)),
-        const SizedBox(width: Jarak.s1),
-        Flexible(
-          child: Text(
-            teks,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: nada.teks, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) => Label(teks, nada: nada, ikon: ikon);
 }
 
 /// Satu pertemuan di layar jadwal: kelas, waktu, status, tombol Meet, dan tautan ke detail. Kelas sendiri disorot dengan

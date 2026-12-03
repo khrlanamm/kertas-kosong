@@ -61,6 +61,9 @@ abstract final class Sudut {
   static const double besar = 16;
   static const double dialog = 20;
 
+  /// Kartu "tiket" yang berdiri sendiri di tengah layar (kode QR absen).
+  static const double tiket = 24;
+
   static const BorderRadius rKecil = BorderRadius.all(Radius.circular(kecil));
   static const BorderRadius rSedang = BorderRadius.all(Radius.circular(sedang));
   static const BorderRadius rBesar = BorderRadius.all(Radius.circular(besar));

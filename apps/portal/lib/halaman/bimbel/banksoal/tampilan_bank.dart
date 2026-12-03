@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/model_bank.dart';
 import '../../../tema.dart';
 import '../../../widget/spanduk.dart';
+import '../../../widget/umum.dart' show Label;
 
 /// Potongan teks soal untuk daftar: gambar Markdown menjadi "[gambar]", spasi dan baris baru dirapatkan, lalu dipotong.
 String potonganSoal(String teks, {int maks = 110}) {
@@ -30,34 +31,14 @@ IconData ikonStatusBank(StatusBank s) => switch (s) {
   StatusBank.disetujui => Icons.check_circle_outline,
 };
 
-/// Label status: ikon, teks, dan nada warna (jadi tidak mengandalkan warna saja). Bentuknya sama dengan `Label(nada:)`,
-/// ditambah ikon status.
+/// Label status: ikon, teks, dan nada warna (jadi tidak mengandalkan warna saja).
 class LabelStatusBank extends StatelessWidget {
   const LabelStatusBank(this.status, {super.key});
 
   final StatusBank status;
 
   @override
-  Widget build(BuildContext context) {
-    final nada = nadaStatusBank(status);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: Jarak.s1),
-      decoration: BoxDecoration(color: nada.latar, borderRadius: BorderRadius.circular(999), border: Border.all(color: nada.garis)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(ikonStatusBank(status), size: 14, color: nada.ikon),
-          const SizedBox(width: Jarak.s1),
-          Flexible(
-            child: Text(
-              status.label,
-              style: TextStyle(color: nada.teks, fontWeight: FontWeight.w600, fontSize: 12),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Label(status.label, nada: nadaStatusBank(status), ikon: ikonStatusBank(status));
 }
 
 /// Kotak catatan admin (alasan revisi) untuk penulis dan peninjau.

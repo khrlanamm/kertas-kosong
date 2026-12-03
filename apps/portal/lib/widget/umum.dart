@@ -128,18 +128,25 @@ class Kosong extends StatelessWidget {
   }
 }
 
-/// Label pil kecil. [nada] memberi warna latar, garis, dan teks yang serasi; tanpa itu dipakai [warna] dan [latar].
+/// Label pil kecil. [nada] memberi warna latar, garis, dan teks yang serasi; tanpa itu dipakai [warna] dan [latar]. [ikon]
+/// opsional tampil di depan teks (hiasan; artinya dibawa teks).
 class Label extends StatelessWidget {
-  const Label(this.teks, {super.key, this.warna = Warna.tinta, this.latar, this.nada});
+  const Label(this.teks, {super.key, this.warna = Warna.tinta, this.latar, this.nada, this.ikon});
 
   final String teks;
   final Color warna;
   final Color? latar;
   final Nada? nada;
+  final IconData? ikon;
 
   @override
   Widget build(BuildContext context) {
     final n = nada;
+    final warnaTeks = n?.teks ?? warna;
+    final tulisan = Text(
+      teks,
+      style: TextStyle(color: warnaTeks, fontWeight: FontWeight.w600, fontSize: 12),
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -147,12 +154,39 @@ class Label extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: n == null ? null : Border.all(color: n.garis),
       ),
-      child: Text(
-        teks,
-        style: TextStyle(color: n?.teks ?? warna, fontWeight: FontWeight.w600, fontSize: 12),
-      ),
+      child: ikon == null
+          ? tulisan
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(child: Icon(ikon, size: 14, color: n?.ikon ?? warna)),
+                const SizedBox(width: Jarak.s1),
+                Flexible(child: tulisan),
+              ],
+            ),
     );
   }
+}
+
+/// Ubin ikon 32 dp bersudut kecil: penanda visual di depan judul kartu, baris daftar, dan panel. [penekanan] membalik
+/// warnanya (latar tinta, ikon putih) untuk kartu terpenting.
+class UbinIkon extends StatelessWidget {
+  const UbinIkon(this.ikon, {super.key, this.ukuran = 32, this.penekanan = false});
+
+  final IconData ikon;
+  final double ukuran;
+  final bool penekanan;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: ukuran,
+      height: ukuran,
+      decoration: BoxDecoration(color: penekanan ? Warna.tinta600 : Warna.tinta100, borderRadius: Sudut.rKecil),
+      alignment: Alignment.center,
+      child: Icon(ikon, size: ukuran * 0.5625, color: penekanan ? Colors.white : Warna.tinta700),
+    ),
+  );
 }
 
 void tampilkanPesan(BuildContext context, String pesan, {bool galat = false}) {
