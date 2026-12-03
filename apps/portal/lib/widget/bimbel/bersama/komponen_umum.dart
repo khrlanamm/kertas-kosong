@@ -83,7 +83,7 @@ class GalatSebaris extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         const ExcludeSemantics(child: Icon(Icons.error_outline, size: 18, color: Warna.salah)),
-        Text(pesan, style: const TextStyle(color: Colors.black87)),
+        Text(pesan, style: const TextStyle(color: Warna.teks)),
         TextButton(onPressed: ulangi, style: TextButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)), child: const Text('Coba lagi')),
       ],
     ),
@@ -107,14 +107,30 @@ class JudulBagian extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (ikon != null) ...[ExcludeSemantics(child: Icon(ikon, color: Warna.tinta, size: 22)), const SizedBox(width: 8)],
-            Expanded(child: Text(teks, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+            if (ikon != null) ...[
+              ExcludeSemantics(
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
+                  alignment: Alignment.center,
+                  child: Icon(ikon, color: Warna.tinta700, size: 18),
+                ),
+              ),
+              const SizedBox(width: Jarak.s3),
+            ],
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: ikon != null ? 4 : 0),
+                child: Text(teks, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ),
           ],
         ),
       ),
       if (keterangan != null) ...[
         const SizedBox(height: 2),
-        Text(keterangan!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black87)),
+        Text(keterangan!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.teksRedup)),
       ],
     ],
   );
@@ -148,11 +164,11 @@ String judulPertemuan(ProgramBimbel program, Pertemuan p) {
 
 /// Keadaan pertemuan untuk tampilan. `berlangsung` adalah terjadwal yang sudah dimulai tetapi belum selesai.
 enum StatusTampil {
-  belumDijadwalkan('Belum dijadwalkan', Icons.event_busy_outlined, Color(0xFF616161)),
+  belumDijadwalkan('Belum dijadwalkan', Icons.event_busy_outlined, Warna.teksRedup),
   terjadwal('Terjadwal', Icons.schedule, Warna.tinta),
   berlangsung('Berlangsung', Icons.play_circle_outline, Warna.benar),
   absenTerbuka('Absen terbuka', Icons.how_to_reg_outlined, Warna.benar),
-  selesai('Selesai', Icons.check_circle_outline, Warna.tintaTua);
+  selesai('Selesai', Icons.check_circle_outline, Warna.tinta800);
 
   const StatusTampil(this.label, this.ikon, this.warna);
 
@@ -187,9 +203,9 @@ class LabelStatusPertemuan extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: status.warna.withValues(alpha: 0.1),
+        color: Color.alphaBlend(status.warna.withValues(alpha: 0.08), Colors.white),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: status.warna.withValues(alpha: 0.5)),
+        border: Border.all(color: status.warna.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -248,9 +264,9 @@ class TombolMeet extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.videocam_off_outlined, size: 18, color: Colors.black54),
+              Icon(Icons.videocam_off_outlined, size: 18, color: Warna.teksRedup),
               SizedBox(width: 6),
-              Flexible(child: Text('Tautan Meet belum diisi', style: TextStyle(color: Colors.black87))),
+              Flexible(child: Text('Tautan Meet belum diisi', style: TextStyle(color: Warna.teks))),
             ],
           ),
         );
@@ -306,9 +322,9 @@ class TombolRekaman extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.videocam_off_outlined, size: 18, color: Colors.black54),
+            Icon(Icons.videocam_off_outlined, size: 18, color: Warna.teksRedup),
             SizedBox(width: 6),
-            Flexible(child: Text('Rekaman belum tersedia', style: TextStyle(color: Colors.black87))),
+            Flexible(child: Text('Rekaman belum tersedia', style: TextStyle(color: Warna.teks))),
           ],
         ),
       );

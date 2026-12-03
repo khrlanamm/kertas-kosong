@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
 import '../rute_bimbel/rute_path.dart';
+import '../tema.dart';
 
 /// Menu akun di pojok kanan atas.
 class MenuAkun extends ConsumerWidget {
@@ -31,7 +32,7 @@ class MenuAkun extends ConsumerWidget {
         }
       },
       itemBuilder: (context) => [
-        PopupMenuItem(enabled: false, child: Text(pengguna?.email ?? '')),
+        PopupMenuItem(enabled: false, child: Text(pengguna?.email ?? '', style: const TextStyle(color: Warna.teksRedup))),
         const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'profil',
@@ -61,7 +62,14 @@ class MenuAkun extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: SizedBox.square(
           dimension: 48,
-          child: Center(child: CircleAvatar(radius: 18, child: Text(inisial))),
+          child: Center(
+            child: CircleAvatar(
+              radius: 18,
+              backgroundColor: Warna.tinta100,
+              foregroundColor: Warna.tinta900,
+              child: Text(inisial, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ),
         ),
       ),
     );

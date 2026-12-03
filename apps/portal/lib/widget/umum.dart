@@ -1,25 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
+import 'latar.dart';
 
-/// Lebar konten maksimum supaya nyaman dibaca di layar lebar.
+/// Lebar konten maksimum supaya nyaman dibaca di layar lebar. Tanpa [padding], jarak tepinya mengikuti layar: 16 di ponsel,
+/// 24 di layar lebar.
 class Lebar extends StatelessWidget {
-  const Lebar({super.key, required this.child, this.maks = 960, this.padding = const EdgeInsets.all(20)});
+  const Lebar({super.key, required this.child, this.maks = 960, this.padding});
 
   final Widget child;
   final double maks;
-  final EdgeInsets padding;
+  final EdgeInsets? padding;
 
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maks),
-      child: Padding(padding: padding, child: child),
+      child: Padding(padding: padding ?? EdgeInsets.all(Jarak.tepi(context)), child: child),
     ),
   );
 }
 
+/// Keadaan memuat: satu lingkaran berputar dan kalimat opsional.
 class Memuat extends StatelessWidget {
   const Memuat({super.key, this.pesan});
 
@@ -30,10 +33,31 @@ class Memuat extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const CircularProgressIndicator(),
-        if (pesan != null) ...[const SizedBox(height: 16), Text(pesan!)],
+        const SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 3)),
+        if (pesan != null) ...[
+          const SizedBox(height: Jarak.s3),
+          Text(pesan!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+        ],
       ],
     ),
+  );
+}
+
+/// Lingkaran berwarna berisi ikon, untuk keadaan kosong dan galat.
+class _IkonBulat extends StatelessWidget {
+  const _IkonBulat(this.ikon, {required this.latar, required this.warna});
+
+  final IconData ikon;
+  final Color latar;
+  final Color warna;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 64,
+    height: 64,
+    decoration: BoxDecoration(color: latar, shape: BoxShape.circle),
+    alignment: Alignment.center,
+    child: Icon(ikon, size: 32, color: warna),
   );
 }
 
@@ -46,20 +70,24 @@ class PesanGalat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.error_outline, size: 40, color: Warna.salah),
-          const SizedBox(height: 12),
-          Text(pesan, textAlign: TextAlign.center),
-          if (ulangi != null) ...[const SizedBox(height: 16), OutlinedButton(onPressed: ulangi, child: const Text('Coba lagi'))],
-        ],
+      padding: const EdgeInsets.all(Jarak.s6),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _IkonBulat(Icons.error_outline, latar: Nada.bahaya.latar, warna: Warna.salah),
+            const SizedBox(height: Jarak.s3),
+            Text(pesan, textAlign: TextAlign.center),
+            if (ulangi != null) ...[const SizedBox(height: Jarak.s4), OutlinedButton(onPressed: ulangi, child: const Text('Coba lagi'))],
+          ],
+        ),
       ),
     ),
   );
 }
 
+/// Keadaan kosong: kartu bergaris buku dengan ikon, judul, kalimat, dan aksi opsional.
 class Kosong extends StatelessWidget {
   const Kosong({super.key, required this.ikon, required this.judul, this.pesan, this.aksi});
 
@@ -69,38 +97,62 @@ class Kosong extends StatelessWidget {
   final Widget? aksi;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-      child: Column(
-        children: [
-          Icon(ikon, size: 40, color: Warna.tinta),
-          const SizedBox(height: 12),
-          Text(judul, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
-          if (pesan != null) ...[const SizedBox(height: 6), Text(pesan!, textAlign: TextAlign.center)],
-          if (aksi != null) ...[const SizedBox(height: 16), aksi!],
-        ],
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: LatarGarisBuku(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Jarak.s6, vertical: Jarak.s10),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _IkonBulat(ikon, latar: Warna.tinta100, warna: Warna.tinta700),
+                  const SizedBox(height: Jarak.s4),
+                  Text(judul, style: tema.titleMedium, textAlign: TextAlign.center),
+                  if (pesan != null) ...[
+                    const SizedBox(height: Jarak.s2),
+                    Text(pesan!, textAlign: TextAlign.center, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+                  ],
+                  if (aksi != null) ...[const SizedBox(height: Jarak.s5), aksi!],
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
+/// Label pil kecil. [nada] memberi warna latar, garis, dan teks yang serasi; tanpa itu dipakai [warna] dan [latar].
 class Label extends StatelessWidget {
-  const Label(this.teks, {super.key, this.warna = Warna.tinta, this.latar});
+  const Label(this.teks, {super.key, this.warna = Warna.tinta, this.latar, this.nada});
 
   final String teks;
   final Color warna;
   final Color? latar;
+  final Nada? nada;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: latar ?? warna.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-    child: Text(
-      teks,
-      style: TextStyle(color: warna, fontWeight: FontWeight.w600, fontSize: 12),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final n = nada;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: n?.latar ?? latar ?? warna.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: n == null ? null : Border.all(color: n.garis),
+      ),
+      child: Text(
+        teks,
+        style: TextStyle(color: n?.teks ?? warna, fontWeight: FontWeight.w600, fontSize: 12),
+      ),
+    );
+  }
 }
 
 void tampilkanPesan(BuildContext context, String pesan, {bool galat = false}) {

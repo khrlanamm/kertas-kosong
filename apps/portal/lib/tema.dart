@@ -1,47 +1,335 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Warna dari logo Komunitas Kertas Kosong.
+/// Warna dari logo Komunitas Kertas Kosong. Skala `tinta50` sampai `tinta950` sama dengan situs (`apps/web`, global.css), jadi
+/// portal dan situs terasa satu keluarga.
 class Warna {
-  static const tinta = Color(0xFF3B7186);
-  static const tintaTua = Color(0xFF1F3A46);
-  static const tintaMuda = Color(0xFFE1EEF4);
+  static const tinta50 = Color(0xFFF1F7FA);
+  static const tinta100 = Color(0xFFE1EEF4);
+  static const tinta200 = Color(0xFFC3DDE8);
+  static const tinta300 = Color(0xFF95C2D5);
+  static const tinta400 = Color(0xFF5F9DB7);
+  static const tinta500 = Color(0xFF4A87A0);
+  static const tinta600 = Color(0xFF3B7186);
+  static const tinta700 = Color(0xFF325C6D);
+  static const tinta800 = Color(0xFF2C4D5B);
+  static const tinta900 = Color(0xFF1F3A46);
+  static const tinta950 = Color(0xFF13262F);
+
+  /// Nama lama, tetap dipakai di banyak layar.
+  static const tinta = tinta600;
+  static const tintaTua = tinta900;
+  static const tintaMuda = tinta100;
+
   static const kertas = Color(0xFFFBFAF6);
   static const stabilo = Color(0xFFFFE680);
+
+  /// Teks isi dan teks keterangan (kontras >= 4,5:1 di atas putih dan kertas).
+  static const teks = Color(0xFF334155);
+  static const teksRedup = Color(0xFF475569);
+
+  /// Garis kartu dan pemisah, serta garis komponen yang harus terlihat (kolom isian, kontras >= 3:1).
+  static const garis = tinta100;
+  static const garisTegas = tinta400;
+
   static const benar = Color(0xFF15803D);
   static const salah = Color(0xFFB91C1C);
   static const ragu = Color(0xFFF59E0B);
+
   /// Versi gelap dari [ragu] untuk teks di atas putih (kontras >= 4,5:1).
   static const raguTeks = Color(0xFFB45309);
 }
 
+/// Skala jarak (dp), sama dengan skala Tailwind di situs: `s4` = 16.
+abstract final class Jarak {
+  static const double s1 = 4;
+  static const double s2 = 8;
+  static const double s3 = 12;
+  static const double s4 = 16;
+  static const double s5 = 20;
+  static const double s6 = 24;
+  static const double s8 = 32;
+  static const double s10 = 40;
+
+  /// Jarak tepi halaman: 16 di ponsel, 24 di layar lebar.
+  static double tepi(BuildContext context) => MediaQuery.sizeOf(context).width < 600 ? s4 : s6;
+}
+
+/// Skala sudut. Kartu utama besar, kolom isian, spanduk, dan ubin di dalam kartu sedang, tombol berbentuk pil.
+abstract final class Sudut {
+  static const double kecil = 8;
+  static const double sedang = 12;
+  static const double besar = 16;
+  static const double dialog = 20;
+
+  static const BorderRadius rKecil = BorderRadius.all(Radius.circular(kecil));
+  static const BorderRadius rSedang = BorderRadius.all(Radius.circular(sedang));
+  static const BorderRadius rBesar = BorderRadius.all(Radius.circular(besar));
+  static const BorderRadius rDialog = BorderRadius.all(Radius.circular(dialog));
+}
+
+/// Nada pesan dan label: info, sukses, peringatan, bahaya, dan sorot (stabilo, untuk hal yang perlu dilihat lebih dulu).
+/// Teks tiap nada berkontras >= 4,5:1 di atas latarnya; arti tidak hanya dibawa warna, selalu ada ikon atau kata.
+enum Nada {
+  info(Color(0xFFF1F7FA), Color(0xFFC3DDE8), Color(0xFF325C6D), Color(0xFF13262F), Icons.info_outline),
+  sukses(Color(0xFFF0FDF4), Color(0xFFBBF7D0), Warna.benar, Color(0xFF14532D), Icons.check_circle_outline),
+  peringatan(Color(0xFFFFFBEB), Color(0xFFFDE68A), Warna.raguTeks, Color(0xFF78350F), Icons.warning_amber_rounded),
+  bahaya(Color(0xFFFEF2F2), Color(0xFFFECACA), Warna.salah, Color(0xFF7F1D1D), Icons.error_outline),
+  sorot(Color(0xFFFFF6CC), Warna.stabilo, Warna.tinta900, Warna.tinta950, Icons.lightbulb_outline);
+
+  const Nada(this.latar, this.garis, this.ikon, this.teks, this.ikonBawaan);
+
+  final Color latar;
+  final Color garis;
+  final Color ikon;
+  final Color teks;
+  final IconData ikonBawaan;
+}
+
+/// Gaya teks tambahan di luar peran Material.
+extension GayaTeksPortal on TextTheme {
+  /// Teks kecil berhuruf kapital di atas judul ("KOMUNITAS", "BAGIAN 2 DARI 8").
+  TextStyle get eyebrow =>
+      (labelSmall ?? const TextStyle()).copyWith(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: Warna.tinta600);
+
+  /// Angka besar (poin, hitung mundur) dengan lebar digit sama supaya tidak bergoyang saat berubah.
+  TextStyle get angka => (titleLarge ?? const TextStyle()).copyWith(
+    fontWeight: FontWeight.w800,
+    color: Warna.tinta900,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+}
+
 ThemeData buatTema() {
-  final skema = ColorScheme.fromSeed(seedColor: Warna.tinta, primary: Warna.tinta, surface: Warna.kertas);
-  final dasar = ThemeData(colorScheme: skema, useMaterial3: true, scaffoldBackgroundColor: Warna.kertas);
-  return dasar.copyWith(
-    textTheme: GoogleFonts.plusJakartaSansTextTheme(dasar.textTheme),
-    appBarTheme: const AppBarTheme(backgroundColor: Colors.white, surfaceTintColor: Colors.white, elevation: 0, scrolledUnderElevation: 1),
-    cardTheme: CardThemeData(
+  final skema = ColorScheme.fromSeed(
+    seedColor: Warna.tinta,
+    primary: Warna.tinta600,
+    onPrimary: Colors.white,
+    primaryContainer: Warna.tinta100,
+    onPrimaryContainer: Warna.tinta900,
+    secondaryContainer: Warna.tinta100,
+    onSecondaryContainer: Warna.tinta900,
+    surface: Colors.white,
+    onSurface: Warna.tinta950,
+    onSurfaceVariant: Warna.teksRedup,
+    outline: Warna.tinta400,
+    outlineVariant: Warna.tinta100,
+    error: Warna.salah,
+    surfaceTint: Colors.transparent,
+  );
+  final dasar = ThemeData(colorScheme: skema, useMaterial3: true);
+  final t = GoogleFonts.plusJakartaSansTextTheme(dasar.textTheme);
+  final teks = t.copyWith(
+    headlineLarge: t.headlineLarge?.copyWith(fontWeight: FontWeight.w800, color: Warna.tinta950, letterSpacing: -0.5),
+    headlineMedium: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: Warna.tinta950, letterSpacing: -0.4),
+    headlineSmall: t.headlineSmall?.copyWith(fontSize: 24, fontWeight: FontWeight.w800, color: Warna.tinta950, letterSpacing: -0.3),
+    titleLarge: t.titleLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700, color: Warna.tinta950, letterSpacing: -0.2),
+    titleMedium: t.titleMedium?.copyWith(fontSize: 16, fontWeight: FontWeight.w700, color: Warna.tinta950),
+    titleSmall: t.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta900),
+    bodyLarge: t.bodyLarge?.copyWith(color: Warna.teks),
+    bodyMedium: t.bodyMedium?.copyWith(color: Warna.teks),
+    bodySmall: t.bodySmall?.copyWith(color: Warna.teksRedup),
+    labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+  );
+
+  const ukuranTombol = Size(64, 48);
+  const paddingTombol = EdgeInsets.symmetric(horizontal: 20, vertical: 12);
+  final gayaLabelTombol = teks.labelLarge?.copyWith(fontWeight: FontWeight.w600);
+  bool terpilih(Set<WidgetState> s) => s.contains(WidgetState.selected);
+  bool nonaktif(Set<WidgetState> s) => s.contains(WidgetState.disabled);
+
+  OutlineInputBorder garisIsian(Color warna, [double tebal = 1]) =>
+      OutlineInputBorder(borderRadius: Sudut.rSedang, borderSide: BorderSide(color: warna, width: tebal));
+
+  return ThemeData(
+    colorScheme: skema,
+    useMaterial3: true,
+    // Kepadatan dan sasaran sentuh sama di semua perangkat: di desktop pun tombol setinggi 48 dp.
+    visualDensity: VisualDensity.standard,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    scaffoldBackgroundColor: Warna.kertas,
+    textTheme: teks,
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.white,
+      foregroundColor: Warna.tinta950,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      shape: const Border(bottom: BorderSide(color: Warna.garis)),
+      titleTextStyle: teks.titleLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+      iconTheme: const IconThemeData(color: Warna.tinta800),
+      actionsIconTheme: const IconThemeData(color: Warna.tinta800),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      indicatorColor: Warna.tinta100,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => teks.labelMedium?.copyWith(
+          fontWeight: terpilih(s) ? FontWeight.w700 : FontWeight.w500,
+          color: terpilih(s) ? Warna.tinta900 : Warna.teksRedup,
+        ),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: terpilih(s) ? Warna.tinta900 : Warna.teksRedup)),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: Colors.white,
+      indicatorColor: Warna.tinta100,
+      useIndicator: true,
+      minWidth: 88,
+      selectedIconTheme: const IconThemeData(color: Warna.tinta900),
+      unselectedIconTheme: const IconThemeData(color: Warna.teksRedup),
+      selectedLabelTextStyle: teks.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta900),
+      unselectedLabelTextStyle: teks.labelMedium?.copyWith(fontWeight: FontWeight.w500, color: Warna.teksRedup),
+    ),
+    cardTheme: const CardThemeData(
       color: Colors.white,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Warna.tintaMuda),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: BorderSide(color: Warna.garis)),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      border: garisIsian(Warna.garisTegas),
+      enabledBorder: garisIsian(Warna.garisTegas),
+      focusedBorder: garisIsian(Warna.tinta600, 2),
+      errorBorder: garisIsian(Warna.salah),
+      focusedErrorBorder: garisIsian(Warna.salah, 2),
+      disabledBorder: garisIsian(Warna.tinta100),
+      hintStyle: teks.bodyLarge?.copyWith(color: Warna.teksRedup),
+      helperMaxLines: 3,
+      errorMaxLines: 3,
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16), shape: const StadiumBorder()),
+      style: FilledButton.styleFrom(
+        minimumSize: ukuranTombol,
+        padding: paddingTombol,
+        shape: const StadiumBorder(),
+        textStyle: gayaLabelTombol,
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        minimumSize: ukuranTombol,
+        padding: paddingTombol,
+        shape: const StadiumBorder(),
+        textStyle: gayaLabelTombol,
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16), shape: const StadiumBorder()),
+      style:
+          OutlinedButton.styleFrom(
+            minimumSize: ukuranTombol,
+            padding: paddingTombol,
+            shape: const StadiumBorder(),
+            foregroundColor: Warna.tinta700,
+            textStyle: gayaLabelTombol,
+            tapTargetSize: MaterialTapTargetSize.padded,
+          ).copyWith(
+            side: WidgetStateProperty.resolveWith((s) => BorderSide(color: nonaktif(s) ? Warna.tinta100 : Warna.tinta300)),
+          ),
     ),
-    chipTheme: dasar.chipTheme.copyWith(shape: const StadiumBorder()),
-    dividerTheme: const DividerThemeData(color: Warna.tintaMuda),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        foregroundColor: Warna.tinta700,
+        textStyle: gayaLabelTombol,
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: Warna.tinta100,
+        selectedForegroundColor: Warna.tinta900,
+        foregroundColor: Warna.tinta800,
+        side: const BorderSide(color: Warna.tinta300),
+        textStyle: gayaLabelTombol,
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
+    ),
+    chipTheme: dasar.chipTheme.copyWith(
+      shape: const StadiumBorder(),
+      side: const BorderSide(color: Warna.tinta200),
+      color: WidgetStateProperty.resolveWith(
+        (s) => terpilih(s)
+            ? Warna.tinta100
+            : nonaktif(s)
+            ? Warna.tinta50
+            : Colors.white,
+      ),
+      labelStyle: teks.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: Warna.tinta900),
+      checkmarkColor: Warna.tinta900,
+      iconTheme: const IconThemeData(color: Warna.tinta700, size: 18),
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: Warna.tinta800,
+      unselectedLabelColor: Warna.teksRedup,
+      indicatorColor: Warna.tinta600,
+      dividerColor: Warna.garis,
+      labelStyle: teks.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+      unselectedLabelStyle: teks.titleSmall?.copyWith(fontWeight: FontWeight.w500),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: Warna.tinta950,
+      contentTextStyle: teks.bodyMedium?.copyWith(color: Colors.white),
+      actionTextColor: Warna.stabilo,
+      behavior: SnackBarBehavior.floating,
+      shape: const RoundedRectangleBorder(borderRadius: Sudut.rSedang),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: Sudut.rDialog),
+      titleTextStyle: teks.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w800),
+      contentTextStyle: teks.bodyMedium,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Sudut.dialog))),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 3,
+      shape: const RoundedRectangleBorder(borderRadius: Sudut.rSedang, side: BorderSide(color: Warna.garis)),
+      textStyle: teks.bodyMedium,
+    ),
+    listTileTheme: const ListTileThemeData(
+      iconColor: Warna.tinta700,
+      selectedColor: Warna.tinta900,
+      selectedTileColor: Warna.tinta100,
+      shape: RoundedRectangleBorder(borderRadius: Sudut.rSedang),
+    ),
+    expansionTileTheme: const ExpansionTileThemeData(
+      shape: RoundedRectangleBorder(borderRadius: Sudut.rSedang),
+      collapsedShape: RoundedRectangleBorder(borderRadius: Sudut.rSedang),
+      iconColor: Warna.tinta700,
+      collapsedIconColor: Warna.tinta700,
+      textColor: Warna.tinta950,
+      collapsedTextColor: Warna.tinta950,
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: Warna.tinta600,
+      linearTrackColor: Warna.tinta100,
+      circularTrackColor: Colors.transparent,
+    ),
+    checkboxTheme: const CheckboxThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(4)))),
+    tooltipTheme: TooltipThemeData(
+      decoration: const BoxDecoration(color: Warna.tinta950, borderRadius: Sudut.rKecil),
+      textStyle: teks.bodySmall?.copyWith(color: Colors.white),
+    ),
+    dataTableTheme: DataTableThemeData(
+      headingRowColor: const WidgetStatePropertyAll(Warna.tinta50),
+      headingTextStyle: teks.titleSmall,
+      dividerThickness: 1,
+    ),
+    dividerTheme: const DividerThemeData(color: Warna.garis, thickness: 1),
   );
 }
