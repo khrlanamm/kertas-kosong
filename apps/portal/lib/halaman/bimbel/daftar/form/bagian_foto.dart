@@ -90,7 +90,7 @@ class _BagianFotoState extends ConsumerState<BagianFoto> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         JudulBagian(
-          widget.ubah ? 'Foto formal (tidak wajib diganti)' : 'Foto formal',
+          widget.ubah ? 'Foto formal (tidak wajib diganti)' : BagianForm.foto.judul,
           keterangan: widget.ubah
               ? 'Fotomu sudah tersimpan. Pilih foto baru hanya kalau ingin menggantinya.'
               : 'Pakai foto formal: wajah terlihat jelas, berpakaian rapi, latar polos. Foto hanya bisa dilihat olehmu dan panitia.',
@@ -102,12 +102,12 @@ class _BagianFotoState extends ConsumerState<BagianFoto> {
             children: [
               if (foto != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: Jarak.s3),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: Sudut.rSedang,
                         child: Image.memory(
                           foto.bytes,
                           key: const ValueKey('pratinjau-foto'),
@@ -118,13 +118,14 @@ class _BagianFotoState extends ConsumerState<BagianFoto> {
                           errorBuilder: (context, error, stack) => const SizedBox(width: 120, height: 120, child: Icon(Icons.image_not_supported_outlined)),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: Jarak.s3),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(widget.isian.namaFoto ?? 'Foto terpilih', style: const TextStyle(fontWeight: FontWeight.w700)),
-                            Text('Siap dikirim (${(foto.bytes.length / 1024).round()} KB).'),
+                            Text(widget.isian.namaFoto ?? 'Foto terpilih', style: Theme.of(context).textTheme.titleSmall),
+                            const SizedBox(height: 2),
+                            Text('Siap dikirim (${(foto.bytes.length / 1024).round()} KB).', style: Theme.of(context).textTheme.bodySmall),
                           ],
                         ),
                       ),
@@ -132,8 +133,8 @@ class _BagianFotoState extends ConsumerState<BagianFoto> {
                   ),
                 ),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s2,
                 children: [
                   OutlinedButton.icon(
                     key: const ValueKey('tombol-pilih-foto'),
@@ -156,13 +157,13 @@ class _BagianFotoState extends ConsumerState<BagianFoto> {
               ),
               if (_galat != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(_galat!, key: const ValueKey('galat-foto'), style: const TextStyle(color: Warna.salah)),
+                  padding: const EdgeInsets.only(top: Jarak.s2, left: Jarak.s3),
+                  child: Text(_galat!, key: const ValueKey('galat-foto'), style: gayaGalat(context)),
                 ),
               if (f.hasError)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(f.errorText!, style: const TextStyle(color: Warna.salah, fontSize: 12)),
+                  padding: const EdgeInsets.only(top: Jarak.s2, left: Jarak.s3),
+                  child: Text(f.errorText!, style: gayaGalat(context)),
                 ),
             ],
           ),

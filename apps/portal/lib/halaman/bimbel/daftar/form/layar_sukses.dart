@@ -26,23 +26,35 @@ class LayarSukses extends StatelessWidget {
         : diterima
         ? (seminar ? 'Kamu langsung terdaftar. Sampai jumpa di acara!' : 'Selamat, kamu langsung diterima. Buka beranda untuk melihat langkah berikutnya.')
         : 'Pendaftaranmu sudah masuk dan menunggu ditinjau panitia. Kamu bisa memantau statusnya di ${seminar ? 'halaman program' : 'beranda'}.';
+    final tema = Theme.of(context).textTheme;
     return Lebar(
       maks: 560,
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+          padding: const EdgeInsets.symmetric(horizontal: Jarak.s6, vertical: Jarak.s10),
           child: Column(
             children: [
-              Icon(diterima ? Icons.verified : Icons.check_circle_outline, size: 56, color: diterima ? Warna.benar : Warna.tinta, semanticLabel: 'Berhasil'),
-              const SizedBox(height: 16),
+              Container(
+                width: 80,
+                height: 80,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: diterima ? Nada.sukses.latar : Warna.tinta100, shape: BoxShape.circle),
+                child: Icon(
+                  diterima ? Icons.verified : Icons.check_circle_outline,
+                  size: 44,
+                  color: diterima ? Nada.sukses.ikon : Warna.tinta700,
+                  semanticLabel: 'Berhasil',
+                ),
+              ),
+              const SizedBox(height: Jarak.s5),
               Semantics(
                 header: true,
                 liveRegion: true,
-                child: Text(judul, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                child: Text(judul, textAlign: TextAlign.center, style: tema.headlineSmall),
               ),
-              const SizedBox(height: 8),
-              Text(pesan, textAlign: TextAlign.center),
-              const SizedBox(height: 24),
+              const SizedBox(height: Jarak.s2),
+              Text(pesan, textAlign: TextAlign.center, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+              const SizedBox(height: Jarak.s6),
               FilledButton(key: const ValueKey('tombol-lanjut'), onPressed: padaLanjut, child: Text(seminar ? 'Lihat program' : 'Ke beranda')),
             ],
           ),

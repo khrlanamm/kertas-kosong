@@ -38,32 +38,34 @@ class KartuStatusDaftar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (warna, ikon) = switch (saya.status) {
-      StatusPendaftar.diterima => (Warna.benar, Icons.verified),
-      StatusPendaftar.menunggu => (Warna.raguTeks, Icons.hourglass_top),
-      StatusPendaftar.ditolak => (Warna.salah, Icons.cancel_outlined),
+    final (nada, ikon) = switch (saya.status) {
+      StatusPendaftar.diterima => (Nada.sukses, Icons.verified),
+      StatusPendaftar.menunggu => (Nada.peringatan, Icons.hourglass_top),
+      StatusPendaftar.ditolak => (Nada.bahaya, Icons.cancel_outlined),
     };
+    final tema = Theme.of(context).textTheme;
     return Card(
-      color: Color.alphaBlend(warna.withValues(alpha: 0.07), Colors.white),
+      color: nada.latar,
+      shape: RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: BorderSide(color: nada.garis)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Jarak.s4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(ikon, color: warna, size: 28, semanticLabel: saya.status.label),
-            const SizedBox(width: 12),
+            Icon(ikon, color: nada.ikon, size: 28, semanticLabel: saya.status.label),
+            const SizedBox(width: Jarak.s3),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    saya.status.label,
-                    style: TextStyle(color: warna, fontWeight: FontWeight.w800, fontSize: 16),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(pesanStatusDaftar(saya, jenis)),
-                  if (saya.catatanAdmin.isNotEmpty) ...[const SizedBox(height: 6), Text('Catatan panitia: ${saya.catatanAdmin}')],
-                  if (aksi != null) ...[const SizedBox(height: 12), aksi!],
+                  Text(saya.status.label, style: tema.titleMedium?.copyWith(color: nada.teks)),
+                  const SizedBox(height: Jarak.s1),
+                  Text(pesanStatusDaftar(saya, jenis), style: tema.bodyMedium?.copyWith(color: nada.teks)),
+                  if (saya.catatanAdmin.isNotEmpty) ...[
+                    const SizedBox(height: Jarak.s2),
+                    Text('Catatan panitia: ${saya.catatanAdmin}', style: tema.bodyMedium?.copyWith(color: nada.teks)),
+                  ],
+                  if (aksi != null) ...[const SizedBox(height: Jarak.s3), aksi!],
                 ],
               ),
             ),

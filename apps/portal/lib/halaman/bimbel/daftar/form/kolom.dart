@@ -39,27 +39,150 @@ Widget kolomTeks({
   validator: validator,
 );
 
-/// Judul satu bagian formulir.
+/// Gaya teks galat di bawah isian yang bukan kolom teks (kotak centang, pilihan, foto, mapel): sama dengan galat kolom isian.
+TextStyle? gayaGalat(BuildContext context) {
+  final tema = Theme.of(context);
+  return tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.error);
+}
+
+/// Nomor bagian untuk [JudulBagian] di dalam [KartuBagianForm].
+class _NomorBagian extends InheritedWidget {
+  const _NomorBagian({required this.nomor, required this.jumlah, required super.child});
+
+  final int nomor;
+  final int jumlah;
+
+  static _NomorBagian? dari(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_NomorBagian>();
+
+  @override
+  bool updateShouldNotify(_NomorBagian lama) => lama.nomor != nomor || lama.jumlah != jumlah;
+}
+
+/// Kartu satu bagian formulir. [JudulBagian] utama di dalamnya menjadi kepala kartu: eyebrow "BAGIAN n DARI N", lencana
+/// nomor, dan judul. [jumlah] hanya menghitung bagian yang tampil untuk peran dan program ini.
+class KartuBagianForm extends StatelessWidget {
+  const KartuBagianForm({super.key, required this.nomor, required this.jumlah, required this.child, this.jangkar});
+
+  final int nomor;
+  final int jumlah;
+  final Widget child;
+
+  /// Kunci titik setinggi nol di tepi atas kartu, sasaran `Scrollable.ensureVisible` saat melompat ke bagian ini. Sasarannya
+  /// titik, bukan kartunya: kartu yang lebih tinggi dari layar akan diletakkan dengan kepalanya di luar layar.
+  final GlobalKey? jangkar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tepi = MediaQuery.sizeOf(context).width >= 600 ? Jarak.s6 : Jarak.s4;
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(key: jangkar, height: 0),
+          Padding(
+            padding: EdgeInsets.fromLTRB(tepi, tepi, tepi, tepi - Jarak.s1),
+            child: _NomorBagian(nomor: nomor, jumlah: jumlah, child: child),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lencana nomor bagian (kotak tinta muda berisi angka), dipakai kepala kartu bagian dan indeks bagian.
+class LencanaNomor extends StatelessWidget {
+  const LencanaNomor(this.nomor, {super.key, this.ukuran = 32});
+
+  final int nomor;
+  final double ukuran;
+
+  @override
+  Widget build(BuildContext context) {
+    // Ikut membesar bersama teks, tetapi dibatasi supaya lencana tidak mendesak judul di layar sempit.
+    final skala = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
+    return ExcludeSemantics(
+      child: Container(
+        width: ukuran * skala,
+        height: ukuran * skala,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
+        child: Text(
+          '$nomor',
+          textScaler: TextScaler.linear(skala),
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: Warna.tinta800,
+            fontWeight: FontWeight.w800,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Judul satu bagian formulir. Di dalam [KartuBagianForm] judul utama tampil bernomor ("BAGIAN 2 DARI 8" dan lencana);
+/// [sub] untuk subjudul di dalam bagian (mis. pilihan mapel, persetujuan wali).
 class JudulBagian extends StatelessWidget {
-  const JudulBagian(this.judul, {super.key, this.keterangan});
+  const JudulBagian(this.judul, {super.key, this.keterangan, this.sub = false});
 
   final String judul;
   final String? keterangan;
+  final bool sub;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 28, bottom: 12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(judul, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    if (sub) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Jarak.s6, bottom: Jarak.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(header: true, child: Text(judul, style: tema.titleSmall)),
+            if (keterangan != null) ...[const SizedBox(height: Jarak.s1), Text(keterangan!, style: tema.bodySmall)],
+          ],
         ),
-        if (keterangan != null) ...[const SizedBox(height: 4), Text(keterangan!)],
-      ],
-    ),
-  );
+      );
+    }
+    final nomor = _NomorBagian.dari(context);
+    final kepala = MergeSemantics(
+      child: Semantics(
+        header: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (nomor != null) ...[
+              Text('BAGIAN ${nomor.nomor} DARI ${nomor.jumlah}', style: tema.eyebrow, semanticsLabel: 'Bagian ${nomor.nomor} dari ${nomor.jumlah}.'),
+              const SizedBox(height: 2),
+            ],
+            Text(judul, style: tema.titleMedium),
+          ],
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Jarak.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (nomor == null)
+            kepala
+          else
+            Row(
+              children: [
+                LencanaNomor(nomor.nomor, ukuran: 36),
+                const SizedBox(width: Jarak.s3),
+                Expanded(child: kepala),
+              ],
+            ),
+          if (keterangan != null) ...[
+            const SizedBox(height: Jarak.s2),
+            Text(keterangan!, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// Kotak centang persetujuan dengan teks penjelasan dan pesan galat sendiri. Status wajib atau tidak ditulis dengan kata-kata,
@@ -100,24 +223,25 @@ class KotakSetuju extends StatelessWidget {
                 }
               : null,
           controlAffinity: ListTileControlAffinity.leading,
+          titleAlignment: ListTileTitleAlignment.top,
           contentPadding: EdgeInsets.zero,
           title: Text(judul, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: Jarak.s1),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(teks),
-                const SizedBox(height: 4),
-                Text(wajib ? 'Wajib dicentang.' : 'Tidak wajib.', style: const TextStyle(fontStyle: FontStyle.italic)),
+                const SizedBox(height: Jarak.s1),
+                Text(wajib ? 'Wajib dicentang.' : 'Tidak wajib.', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
               ],
             ),
           ),
         ),
         if (f.hasError)
           Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(f.errorText!, style: const TextStyle(color: Warna.salah, fontSize: 12)),
+            padding: const EdgeInsets.only(left: Jarak.s3, bottom: Jarak.s2),
+            child: Text(f.errorText!, style: gayaGalat(context)),
           ),
       ],
     ),

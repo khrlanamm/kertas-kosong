@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,13 +15,16 @@ import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'form/bagian_data.dart';
 import 'form/bagian_foto.dart';
 import 'form/bagian_persetujuan.dart';
 import 'form/isian_form.dart';
 import 'form/kartu_status.dart';
+import 'form/kolom.dart';
 import 'form/layar_sukses.dart';
 import 'form/penyedia_daftar.dart';
 
@@ -105,9 +110,18 @@ class _FormDaftarIsi extends ConsumerStatefulWidget {
   ConsumerState<_FormDaftarIsi> createState() => _FormDaftarIsiState();
 }
 
+/// Layar selebar ini atau lebih menampilkan indeks bagian di kanan formulir.
+const double lebarIndeksBagian = 1000;
+
+/// Ringkasan galat per bagian, seperti hasil [IsianForm.ringkasanGalatPerBagian].
+typedef GalatBagian = ({BagianForm bagian, String pesan});
+
 class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   final _form = GlobalKey<FormState>();
   late final IsianForm _isian;
+
+  /// Jangkar tiap bagian (tepi atas kartunya), untuk menggulir ke bagian yang galat.
+  final Map<BagianForm, GlobalKey> _kunciBagian = {for (final b in BagianForm.values) b: GlobalKey(debugLabel: 'bagian-${b.name}')};
 
   /// Ditetapkan sekali saat dibuka: pendaftaran yang baru terkirim tidak mengubah judul layar menjadi "Perbarui".
   late final bool _ubah;
@@ -122,7 +136,9 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
 
   /// Draf itu sudah ada sebelum formulir dibuka dan isinya dipulihkan.
   bool _drafDipulihkan = false;
-  List<String> _ringkasan = const [];
+
+  /// Sudah pernah menekan kirim. Sejak itu ringkasan galat dan tanda di indeks bagian mengikuti isian terkini.
+  bool _sudahKirim = false;
   String? _galatServer;
   StatusPendaftar? _hasil;
 
@@ -183,16 +199,18 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (_sibuk) return;
     _isian.pertanyaan = _program.aturan(widget.peran).pertanyaan;
     final okForm = _form.currentState?.validate() ?? false;
-    final ringkasan = _isian.ringkasanGalat();
-    if (!okForm || ringkasan.isNotEmpty) {
+    final galat = _isian.ringkasanGalatPerBagian();
+    if (!okForm || galat.isNotEmpty) {
       setState(() {
-        _ringkasan = ringkasan;
+        _sudahKirim = true;
         _galatServer = null;
       });
+      // Bawa ke bagian pertama yang galat setelah pesan galat di kolom-kolomnya selesai dibangun.
+      if (galat.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _keBagian(galat.first.bagian));
       return;
     }
     setState(() {
-      _ringkasan = const [];
+      _sudahKirim = true;
       _galatServer = null;
       _sibuk = true;
     });
@@ -218,6 +236,21 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
+  }
+
+  /// Gulir sampai tepi atas kartu [bagian] berada sedikit di bawah tepi atas layar, tanpa animasi bila pengguna meminta
+  /// gerakan dikurangi.
+  void _keBagian(BagianForm bagian) {
+    if (!mounted) return;
+    final konteks = _kunciBagian[bagian]?.currentContext;
+    if (konteks == null) return;
+    final redup = MediaQuery.of(context).disableAnimations;
+    Scrollable.ensureVisible(
+      konteks,
+      alignment: 0.05,
+      duration: redup ? Duration.zero : const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   String get _judul => _ubah ? 'Perbarui pendaftaran' : (_seminar ? 'Daftar seminar' : 'Daftar sebagai ${widget.peran.label}');
@@ -253,10 +286,9 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(p.judul, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 12),
+          KepalaHalaman(judul: p.judul, jarakBawah: Jarak.s4),
           KartuStatusDaftar(saya: saya, jenis: p.jenis),
-          const SizedBox(height: 16),
+          const SizedBox(height: Jarak.s4),
           Align(alignment: Alignment.centerLeft, child: keProgram),
         ],
       );
@@ -290,59 +322,47 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final Widget? aksi = kecil.contains('program lain') || kecil.contains('sudah mendaftar sebagai') || kecil.contains('tidak diterima')
         ? FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda'))
         : (kecil.contains('kuota') ? OutlinedButton(onPressed: () => context.go(Rute.daftar), child: const Text('Lihat program lain')) : null);
-    return Card(
-      key: const ValueKey('galat-server'),
-      color: Color.alphaBlend(Warna.salah.withValues(alpha: 0.07), Colors.white),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(Icons.error_outline, color: Warna.salah, semanticLabel: 'Galat'),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(pesan, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  if (aksi != null) ...[const SizedBox(height: 12), aksi],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return Spanduk(key: const ValueKey('galat-server'), nada: Nada.bahaya, umumkan: true, labelIkon: 'Galat', judul: pesan, aksi: aksi);
   }
 
-  Widget _ringkasanGalat(List<String> galat) => Card(
-    key: const ValueKey('ringkasan-galat'),
-    color: Color.alphaBlend(Warna.salah.withValues(alpha: 0.07), Colors.white),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  /// Ringkasan galat tepat di atas tombol kirim. Tiap baris adalah tombol yang membawa ke bagiannya.
+  Widget _ringkasanGalat(BuildContext context, List<GalatBagian> galat) {
+    final gaya = TextButton.styleFrom(
+      alignment: Alignment.centerLeft,
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: Jarak.s2, vertical: Jarak.s2),
+      foregroundColor: Nada.bahaya.teks,
+      textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+      shape: const RoundedRectangleBorder(borderRadius: Sudut.rKecil),
+    );
+    return Spanduk(
+      key: const ValueKey('ringkasan-galat'),
+      nada: Nada.bahaya,
+      umumkan: true,
+      judul: galat.length == 1 ? 'Ada 1 isian yang perlu diperbaiki:' : 'Ada ${galat.length} isian yang perlu diperbaiki:',
+      isi: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              galat.length == 1 ? 'Ada 1 isian yang perlu diperbaiki:' : 'Ada ${galat.length} isian yang perlu diperbaiki:',
-              style: const TextStyle(fontWeight: FontWeight.w800, color: Warna.salah),
-            ),
-          ),
-          const SizedBox(height: 8),
           for (final g in galat)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
+            TextButton(
+              style: gaya,
+              onPressed: () => _keBagian(g.bagian),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [const Text('• '), Expanded(child: Text(g))],
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(Icons.arrow_upward_rounded, size: 16, color: Nada.bahaya.ikon),
+                  ),
+                  const SizedBox(width: Jarak.s2),
+                  Expanded(child: Text(g.pesan)),
+                ],
               ),
             ),
         ],
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -370,79 +390,215 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final tema = Theme.of(context);
     final nonaktif = _sibuk;
     final saya = widget.saya;
-    return _kerangka(
-      _judul,
-      SingleChildScrollView(
-        child: Lebar(
-          maks: 760,
-          child: Form(
-            key: _form,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    final tampil = _isian.bagianTampil;
+    final galat = _sudahKirim ? _isian.ringkasanGalatPerBagian() : const <GalatBagian>[];
+    final isiBagian = <BagianForm, Widget Function()>{
+      BagianForm.foto: () => BagianFoto(isian: _isian, ubah: _ubah, nonaktif: nonaktif),
+      BagianForm.dataDiri: () => BagianDataDiri(isian: _isian, email: widget.email, nonaktif: nonaktif),
+      BagianForm.sekolahMinat: () => BagianSekolahMinat(isian: _isian, nonaktif: nonaktif),
+      BagianForm.pelengkap: () => BagianPelengkap(isian: _isian, nonaktif: nonaktif),
+      BagianForm.wali: () => BagianWali(isian: _isian, nonaktif: nonaktif),
+      BagianForm.motivasi: () => BagianMotivasi(isian: _isian, nonaktif: nonaktif),
+      BagianForm.kuliah: () => BagianStaf(isian: _isian, program: p, nonaktif: nonaktif),
+      BagianForm.pertanyaan: () => BagianTambahan(isian: _isian, pertanyaan: aturan.pertanyaan, nonaktif: nonaktif),
+      BagianForm.persetujuan: () => BagianPersetujuan(isian: _isian, tampilNama: p.tampilNama, nonaktif: nonaktif),
+    };
+
+    final formulir = Form(
+      key: _form,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KepalaHalaman(
+            judul: p.judul,
+            keterangan: _seminar
+                ? 'Pendaftaran seminar. ${teksKeadaanPeran(p, PeranProgram.peserta, sekarang)}'
+                : 'Peran: ${widget.peran.label}. ${teksKeadaanPeran(p, widget.peran, sekarang)}',
+            jarakBawah: Jarak.s4,
+          ),
+          if (aturan.info.trim().isNotEmpty) ...[Konten(aturan.info, style: tema.textTheme.bodyMedium?.copyWith(height: 1.5)), const SizedBox(height: Jarak.s2)],
+          if (_ubah && saya != null) ...[KartuStatusDaftar(saya: saya, jenis: p.jenis), const SizedBox(height: Jarak.s4)],
+          Text(
+            'Data diisi otomatis dari profil atau pendaftaran sebelumnya. Periksa dan lengkapi sebelum mengirim.',
+            style: tema.textTheme.bodyMedium?.copyWith(color: Warna.teksRedup),
+          ),
+          if (_adaDraf) ...[
+            const SizedBox(height: Jarak.s4),
+            Spanduk(
+              key: const ValueKey('banner-draf'),
+              ikon: Icons.save_outlined,
+              judul: _drafDipulihkan ? 'Isian terakhirmu dipulihkan dari draf di browser ini.' : 'Draf disimpan di browser ini.',
+              pesan:
+                  'Hapus draf bila kamu memakai komputer bersama. Draf juga hilang saat kamu keluar dari akun, dan otomatis setelah ${umurDrafMaks.inDays} hari.',
+              aksi: TextButton(onPressed: nonaktif ? null : _hapusDraf, child: const Text('Hapus draf')),
+            ),
+          ],
+          const SizedBox(height: Jarak.s6),
+          // Kunci per bagian: bagian wali yang muncul atau hilang tidak menggeser keadaan kartu lain.
+          for (final b in tampil)
+            Padding(
+              key: ValueKey(b),
+              padding: const EdgeInsets.only(bottom: Jarak.s4),
+              child: KartuBagianForm(jangkar: _kunciBagian[b], nomor: tampil.indexOf(b) + 1, jumlah: tampil.length, child: isiBagian[b]!()),
+            ),
+          const SizedBox(height: Jarak.s2),
+          if (galat.isNotEmpty) ...[_ringkasanGalat(context, galat), const SizedBox(height: Jarak.s3)],
+          if (_galatServer != null) ...[_bannerGalat(context, _galatServer!), const SizedBox(height: Jarak.s3)],
+          FilledButton(
+            key: const ValueKey('tombol-kirim'),
+            onPressed: _sibuk ? null : _kirim,
+            child: _sibuk
+                ? const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                      SizedBox(width: Jarak.s3),
+                      Text('Mengirim'),
+                    ],
+                  )
+                : Text(_ubah ? 'Simpan perubahan' : (_seminar ? 'Daftar seminar' : 'Kirim pendaftaran')),
+          ),
+          const SizedBox(height: Jarak.s10),
+        ],
+      ),
+    );
+
+    // Layar lebar: indeks bagian di kanan, di luar Scrollable formulir supaya selalu terlihat dan formulir tetap Scrollable
+    // pertama. Formulir dan indeks diletakkan bersama di tengah layar.
+    if (MediaQuery.sizeOf(context).width >= lebarIndeksBagian && tampil.length > 1) {
+      return _kerangka(
+        _judul,
+        LayoutBuilder(
+          builder: (context, batas) {
+            const lebarIsi = 712.0, celah = Jarak.s10, lebarIndeks = 240.0;
+            final tepi = math.max(Jarak.s6, (batas.maxWidth - lebarIsi - celah - lebarIndeks) / 2);
+            final jumlahGalat = <BagianForm, int>{};
+            for (final g in galat) {
+              jumlahGalat[g.bagian] = (jumlahGalat[g.bagian] ?? 0) + 1;
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(p.judul, style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text(
-                  _seminar
-                      ? 'Pendaftaran seminar. ${teksKeadaanPeran(p, PeranProgram.peserta, sekarang)}'
-                      : 'Peran: ${widget.peran.label}. ${teksKeadaanPeran(p, widget.peran, sekarang)}',
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(tepi, Jarak.s6, celah, 0),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: lebarIsi), child: formulir),
+                    ),
+                  ),
                 ),
-                if (aturan.info.trim().isNotEmpty) ...[const SizedBox(height: 12), Konten(aturan.info)],
-                if (_ubah && saya != null) ...[const SizedBox(height: 16), KartuStatusDaftar(saya: saya, jenis: p.jenis)],
-                const SizedBox(height: 12),
-                const Text('Data diisi otomatis dari profil atau pendaftaran sebelumnya. Periksa dan lengkapi sebelum mengirim.'),
-                if (_adaDraf) ...[
-                  const SizedBox(height: 12),
-                  Card(
-                    key: const ValueKey('banner-draf'),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                SizedBox(
+                  width: lebarIndeks,
+                  child: IndeksBagian(
+                    key: const ValueKey('indeks-bagian'),
+                    bagian: tampil,
+                    galat: _sudahKirim ? jumlahGalat : null,
+                    padaPilih: _keBagian,
+                  ),
+                ),
+                SizedBox(width: tepi),
+              ],
+            );
+          },
+        ),
+      );
+    }
+    return _kerangka(_judul, SingleChildScrollView(child: Lebar(maks: 760, child: formulir)));
+  }
+}
+
+/// Indeks bagian formulir di layar lebar: nomor dan judul tiap bagian; setelah mencoba mengirim, jumlah galat atau tanda
+/// centang. Mengetuk satu baris menggulir formulir ke bagian itu.
+class IndeksBagian extends StatelessWidget {
+  const IndeksBagian({super.key, required this.bagian, required this.galat, required this.padaPilih});
+
+  final List<BagianForm> bagian;
+
+  /// Jumlah galat per bagian (bagian tanpa galat boleh tidak ada); null sebelum pengguna mencoba mengirim.
+  final Map<BagianForm, int>? galat;
+  final ValueChanged<BagianForm> padaPilih;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final g = galat;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: Jarak.s6),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(Jarak.s2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Jarak.s2, Jarak.s2, Jarak.s2, Jarak.s1),
+                child: Text('BAGIAN FORMULIR', style: tema.eyebrow, semanticsLabel: 'Bagian formulir'),
+              ),
+              for (final (i, b) in bagian.indexed) _BarisIndeks(nomor: i + 1, bagian: b, galat: g == null ? null : (g[b] ?? 0), padaPilih: padaPilih),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BarisIndeks extends StatelessWidget {
+  const _BarisIndeks({required this.nomor, required this.bagian, required this.galat, required this.padaPilih});
+
+  final int nomor;
+  final BagianForm bagian;
+
+  /// Jumlah galat di bagian ini; null sebelum mencoba mengirim.
+  final int? galat;
+  final ValueChanged<BagianForm> padaPilih;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final n = galat;
+    final keadaan = n == null ? '' : (n == 0 ? ', tidak ada galat' : ', $n isian perlu diperbaiki');
+    return Semantics(
+      button: true,
+      label: 'Bagian $nomor: ${bagian.judul}$keadaan',
+      excludeSemantics: true,
+      child: InkWell(
+        key: ValueKey('indeks-${bagian.name}'),
+        onTap: () => padaPilih(bagian),
+        borderRadius: Sudut.rSedang,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.all(Jarak.s2),
+            child: Row(
+              children: [
+                LencanaNomor(nomor, ukuran: 28),
+                const SizedBox(width: Jarak.s3),
+                Expanded(child: Text(bagian.judul, style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: Warna.tinta900))),
+                if (n != null) ...[
+                  const SizedBox(width: Jarak.s2),
+                  if (n == 0)
+                    Icon(Icons.check_circle, size: 20, color: Nada.sukses.ikon)
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: Jarak.s2, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Nada.bahaya.latar,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: Nada.bahaya.garis),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            _drafDipulihkan ? 'Isian terakhirmu dipulihkan dari draf di browser ini.' : 'Draf disimpan di browser ini.',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Hapus draf bila kamu memakai komputer bersama. Draf juga hilang saat kamu keluar dari akun, dan otomatis setelah ${umurDrafMaks.inDays} hari.',
-                          ),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(onPressed: nonaktif ? null : _hapusDraf, child: const Text('Hapus draf')),
-                          ),
+                          Icon(Icons.error_outline, size: 14, color: Nada.bahaya.ikon),
+                          const SizedBox(width: 2),
+                          Text('$n', style: tema.labelMedium?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w700)),
                         ],
                       ),
                     ),
-                  ),
                 ],
-                if (!_seminar) BagianFoto(isian: _isian, ubah: _ubah, nonaktif: nonaktif),
-                BagianDataDiri(isian: _isian, email: widget.email, nonaktif: nonaktif),
-                if (_isian.peserta || _seminar) BagianSekolahMinat(isian: _isian, nonaktif: nonaktif),
-                if (_isian.peserta) ...[
-                  BagianPelengkap(isian: _isian, nonaktif: nonaktif),
-                  BagianWali(isian: _isian, nonaktif: nonaktif),
-                  BagianMotivasi(isian: _isian, nonaktif: nonaktif),
-                ],
-                if (_isian.staf) BagianStaf(isian: _isian, program: p, nonaktif: nonaktif),
-                if (!_seminar) BagianTambahan(isian: _isian, pertanyaan: aturan.pertanyaan, nonaktif: nonaktif),
-                if (!_seminar) BagianPersetujuan(isian: _isian, tampilNama: p.tampilNama, nonaktif: nonaktif),
-                const SizedBox(height: 24),
-                if (_ringkasan.isNotEmpty) ...[_ringkasanGalat(_ringkasan), const SizedBox(height: 12)],
-                if (_galatServer != null) ...[_bannerGalat(context, _galatServer!), const SizedBox(height: 12)],
-                FilledButton(
-                  key: const ValueKey('tombol-kirim'),
-                  onPressed: _sibuk ? null : _kirim,
-                  child: _sibuk
-                      ? const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)), SizedBox(width: 12), Text('Mengirim')],
-                        )
-                      : Text(_ubah ? 'Simpan perubahan' : (_seminar ? 'Daftar seminar' : 'Kirim pendaftaran')),
-                ),
-                const SizedBox(height: 40),
               ],
             ),
           ),
@@ -461,24 +617,35 @@ class _Blok extends StatelessWidget {
   final List<Widget> aksi;
 
   @override
-  Widget build(BuildContext context) => Card(
-    key: const ValueKey('blok-form'),
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Icon(Icons.info_outline, size: 40, color: Warna.tinta),
-          const SizedBox(height: 12),
-          Text(judul, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          Text(pesan, textAlign: TextAlign.center),
-          if (aksi.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: aksi),
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    return Card(
+      key: const ValueKey('blok-form'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Jarak.s6, vertical: Jarak.s8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(color: Warna.tinta100, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: const Icon(Icons.info_outline, size: 32, color: Warna.tinta700),
+              ),
+            ),
+            const SizedBox(height: Jarak.s4),
+            Text(judul, textAlign: TextAlign.center, style: tema.titleMedium),
+            const SizedBox(height: Jarak.s2),
+            Text(pesan, textAlign: TextAlign.center, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+            if (aksi.isNotEmpty) ...[
+              const SizedBox(height: Jarak.s5),
+              Wrap(alignment: WrapAlignment.center, spacing: Jarak.s2, runSpacing: Jarak.s2, children: aksi),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

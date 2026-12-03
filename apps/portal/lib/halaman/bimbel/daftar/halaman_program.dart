@@ -11,9 +11,11 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
-import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris, JudulBagian;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
+import '../../../widget/kartu_bagian.dart';
 import '../../../widget/konten.dart';
+import '../../../widget/latar.dart';
 import '../../../widget/umum.dart';
 import 'form/baris_peran.dart';
 import 'form/kartu_status.dart';
@@ -107,13 +109,13 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
                     ..._kepala(context, p),
                     // Status pendaftaran yang gagal dimuat bukan "belum mendaftar": diberi tahu dengan "Coba lagi".
                     if (sayaAsync.hasError) ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: Jarak.s4),
                       GalatSebaris('Status pendaftaranmu belum bisa dimuat.', ulangi: () => ref.invalidate(pendaftarSayaProvider(p.id))),
                     ],
-                    if (saya != null) ...[const SizedBox(height: 16), _statusSaya(context, p, saya, sekarang)],
-                    const SizedBox(height: 16),
+                    if (saya != null) ...[const SizedBox(height: Jarak.s4), _statusSaya(context, p, saya, sekarang)],
+                    const SizedBox(height: Jarak.s6),
                     if (p.bimbel) ..._isiBimbel(context, p, saya, sekarang) else ..._isiSeminar(context, p, saya, sekarang),
-                    const SizedBox(height: 40),
+                    const SizedBox(height: Jarak.s10),
                   ],
                 ),
               ),
@@ -127,10 +129,10 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
   List<Widget> _kepala(BuildContext context, ProgramBimbel p) {
     final tema = Theme.of(context);
     return [
-      Align(alignment: Alignment.centerLeft, child: Label(p.jenis.label)),
-      const SizedBox(height: 8),
-      Text(p.judul, style: tema.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-      if (p.deskripsi.trim().isNotEmpty) ...[const SizedBox(height: 12), Konten(p.deskripsi)],
+      Align(alignment: Alignment.centerLeft, child: Label(p.jenis.label, nada: Nada.info)),
+      const SizedBox(height: Jarak.s3),
+      Semantics(header: true, child: TeksStabilo(p.judul, style: tema.textTheme.headlineSmall)),
+      if (p.deskripsi.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), Konten(p.deskripsi)],
     ];
   }
 
@@ -147,8 +149,8 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
       jenis: p.jenis,
       aksi: (anggota || bisaUbah || bisaBatal)
           ? Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s2,
               children: [
                 if (anggota) FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Buka beranda')),
                 if (bisaUbah)
@@ -173,22 +175,21 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
   // Bimbel
 
   List<Widget> _isiBimbel(BuildContext context, ProgramBimbel p, PendaftarProgram? saya, DateTime sekarang) {
-    final tema = Theme.of(context);
     final aktif = p.terbit && p.aktif(sekarang);
     return [
-      _Bagian(judul: 'Struktur program', anak: _Struktur(program: p)),
-      const SizedBox(height: 20),
-      Text('Peran dan pendaftaran', style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 4),
-      Text(
-        aktif
+      KartuBagian(judul: 'Struktur program', ikon: Icons.view_module_outlined, child: _Struktur(program: p)),
+      const SizedBox(height: Jarak.s8),
+      JudulBagian(
+        'Peran dan pendaftaran',
+        ikon: Icons.how_to_reg_outlined,
+        keterangan: aktif
             ? 'Pilih satu peran. Satu akun hanya bisa terdaftar di satu program yang sedang berjalan.'
             : 'Program ini sudah tidak membuka pendaftaran.',
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: Jarak.s4),
       for (final peran in PeranProgram.values)
         Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: Jarak.s3),
           child: _KartuPeran(
             program: p,
             peran: peran,
@@ -209,35 +210,48 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     final aturan = p.aturan(PeranProgram.peserta);
     final kuota = teksKuota(p, PeranProgram.peserta);
     final keadaan = keadaanPeran(p, PeranProgram.peserta, sekarang);
+    final tema = Theme.of(context).textTheme;
     return [
       Card(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s4, Jarak.s2),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (p.waktuAcara.isNotEmpty) _Baris(Icons.event, p.waktuAcara),
+              if (p.waktuAcara.isNotEmpty) _Baris(Icons.event_outlined, p.waktuAcara),
               if (p.tempat.isNotEmpty) _Baris(Icons.place_outlined, p.tempat),
               if (aturan.periodeDiatur)
-                _Baris(Icons.how_to_reg, 'Pendaftaran ${formatTanggalSingkat(aturan.buka!)} sampai ${formatTanggalSingkat(aturan.tutup!)}'),
+                _Baris(Icons.how_to_reg_outlined, 'Pendaftaran ${formatTanggalSingkat(aturan.buka!)} sampai ${formatTanggalSingkat(aturan.tutup!)}'),
               if (kuota.isNotEmpty) _Baris(Icons.groups_outlined, kuota),
             ],
           ),
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: Jarak.s3),
       Card(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(Jarak.s4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(PeranProgram.peserta.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              if (aturan.info.trim().isNotEmpty) ...[const SizedBox(height: 8), Konten(aturan.info)],
-              const SizedBox(height: 8),
-              Text(aktif ? teksKeadaanPeran(p, PeranProgram.peserta, sekarang) : 'Pendaftaran sudah ditutup.'),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const UbinPeran(PeranProgram.peserta),
+                  const SizedBox(width: Jarak.s3),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: Jarak.s2),
+                      child: JudulPeran(peran: PeranProgram.peserta, keadaan: aktif ? keadaan : KeadaanPeran.ditutup),
+                    ),
+                  ),
+                ],
+              ),
+              if (aturan.info.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), Konten(aturan.info, style: tema.bodyMedium?.copyWith(height: 1.5))],
+              const SizedBox(height: Jarak.s3),
+              Text(aktif ? teksKeadaanPeran(p, PeranProgram.peserta, sekarang) : 'Pendaftaran sudah ditutup.', style: tema.bodyMedium),
               if (saya == null && aktif && keadaan == KeadaanPeran.dibuka) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Jarak.s4),
                 FilledButton(onPressed: () => context.push(Rute.formDaftar(p.id, PeranProgram.peserta)), child: const Text('Daftar seminar')),
               ],
             ],
@@ -248,28 +262,6 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
   }
 }
 
-class _Bagian extends StatelessWidget {
-  const _Bagian({required this.judul, required this.anak});
-
-  final String judul;
-  final Widget anak;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(judul, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          anak,
-        ],
-      ),
-    ),
-  );
-}
-
 class _Struktur extends StatelessWidget {
   const _Struktur({required this.program});
 
@@ -278,34 +270,32 @@ class _Struktur extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = program;
+    final tema = Theme.of(context).textTheme;
+    Widget sub(String teks) => Padding(
+      padding: const EdgeInsets.only(top: Jarak.s4, bottom: Jarak.s2),
+      child: Text(teks, style: tema.titleSmall),
+    );
+    Widget chip(String teks) => Chip(label: Text(teks), visualDensity: VisualDensity.compact);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (ringkasanStruktur(p).isNotEmpty) Text(ringkasanStruktur(p)),
+        if (ringkasanStruktur(p).isNotEmpty) Text(ringkasanStruktur(p), style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
         if (p.kelas.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          const Text('Kelas', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Wrap(spacing: 8, runSpacing: 4, children: [for (final k in p.kelas) Chip(label: Text('Kelas $k'), visualDensity: VisualDensity.compact)]),
+          sub('Kelas'),
+          Wrap(spacing: Jarak.s2, runSpacing: Jarak.s1, children: [for (final k in p.kelas) chip('Kelas $k')]),
         ],
         if (p.mapel.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          const Text('Mapel', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Wrap(spacing: 8, runSpacing: 4, children: [for (final m in p.mapel) Chip(label: Text(m.nama), visualDensity: VisualDensity.compact)]),
+          sub('Mapel'),
+          Wrap(spacing: Jarak.s2, runSpacing: Jarak.s1, children: [for (final m in p.mapel) chip(m.nama)]),
         ],
         if (p.fase.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          const Text('Fase', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
+          sub('Fase'),
           for (final f in p.fase)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                f.awal != null && f.akhir != null
-                    ? '${f.nama.isEmpty ? 'Fase ${f.no}' : f.nama}: ${formatTanggal(f.awal!)} sampai ${formatTanggal(f.akhir!)}'
-                    : (f.nama.isEmpty ? 'Fase ${f.no}' : f.nama),
-              ),
+            _Baris(
+              Icons.date_range_outlined,
+              f.awal != null && f.akhir != null
+                  ? '${f.nama.isEmpty ? 'Fase ${f.no}' : f.nama}: ${formatTanggal(f.awal!)} sampai ${formatTanggal(f.akhir!)}'
+                  : (f.nama.isEmpty ? 'Fase ${f.no}' : f.nama),
             ),
         ],
         if (p.kelas.isEmpty && p.mapel.isEmpty && p.fase.isEmpty) const Text('Struktur program belum diumumkan.'),
@@ -314,6 +304,9 @@ class _Struktur extends StatelessWidget {
   }
 }
 
+/// Kartu satu peran di halaman program: ubin ikon, nama dan label keadaan, info panitia, jendela pendaftaran, kuota,
+/// panduan, dan tombol daftar atau ubah data. Kartu dengan tombol bisa diketuk di mana saja (tombolnya tetap satu-satunya
+/// sasaran untuk pembaca layar dan keyboard).
 class _KartuPeran extends StatelessWidget {
   const _KartuPeran({required this.program, required this.peran, required this.sekarang, required this.saya, required this.aktif, required this.padaDaftar});
 
@@ -326,42 +319,64 @@ class _KartuPeran extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
     final aturan = program.aturan(peran);
     final panduan = program.panduan(peran);
-    final dibuka = aktif && keadaanPeran(program, peran, sekarang) == KeadaanPeran.dibuka;
+    final keadaan = aktif ? keadaanPeran(program, peran, sekarang) : KeadaanPeran.ditutup;
+    final dibuka = aktif && keadaan == KeadaanPeran.dibuka;
+    final saya = this.saya;
+    final daftar = dibuka && saya == null;
+    final ubah = dibuka && saya != null && saya.peran == peran && saya.status != StatusPendaftar.ditolak;
+    final kuota = teksKuota(program, peran);
+    final tepi = MediaQuery.sizeOf(context).width >= 600 ? Jarak.s5 : Jarak.s4;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                ExcludeSemantics(child: Icon(ikonPeran(peran), color: Warna.tinta)),
-                const SizedBox(width: 10),
-                Expanded(child: Text(peran.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
-              ],
-            ),
-            if (aturan.info.trim().isNotEmpty) ...[const SizedBox(height: 8), Konten(aturan.info)],
-            const SizedBox(height: 8),
-            if (aktif) Text(teksKeadaanPeran(program, peran, sekarang), style: const TextStyle(fontWeight: FontWeight.w600)) else const Text('Pendaftaran sudah ditutup.'),
-            if (teksKuota(program, peran).isNotEmpty && aktif) Text(teksKuota(program, peran)),
-            if (panduan.trim().isNotEmpty)
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                title: Text('Panduan ${peran.label.toLowerCase()}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                children: [Align(alignment: Alignment.centerLeft, child: Konten(panduan))],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: daftar || ubah ? padaDaftar : null,
+        excludeFromSemantics: true,
+        canRequestFocus: false,
+        child: Padding(
+          padding: EdgeInsets.all(tepi),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  UbinPeran(peran),
+                  const SizedBox(width: Jarak.s3),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: Jarak.s2),
+                      child: JudulPeran(peran: peran, keadaan: keadaan),
+                    ),
+                  ),
+                ],
               ),
-            if (dibuka && saya == null) ...[
-              const SizedBox(height: 8),
-              Align(alignment: Alignment.centerLeft, child: FilledButton(onPressed: padaDaftar, child: Text('Daftar sebagai ${peran.label}'))),
+              if (aturan.info.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), Konten(aturan.info, style: tema.bodyMedium?.copyWith(height: 1.5))],
+              const SizedBox(height: Jarak.s3),
+              if (aktif) Text(teksKeadaanPeran(program, peran, sekarang), style: tema.bodyMedium) else const Text('Pendaftaran sudah ditutup.'),
+              if (kuota.isNotEmpty && aktif) Text(kuota, style: tema.bodySmall),
+              if (panduan.trim().isNotEmpty) ...[
+                const SizedBox(height: Jarak.s2),
+                const Divider(height: 1),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: Jarak.s2),
+                  title: Text('Panduan ${peran.label.toLowerCase()}', style: tema.titleSmall),
+                  children: [Align(alignment: Alignment.centerLeft, child: Konten(panduan, style: tema.bodyMedium?.copyWith(height: 1.5)))],
+                ),
+              ],
+              if (daftar) ...[
+                const SizedBox(height: Jarak.s2),
+                Align(alignment: Alignment.centerLeft, child: FilledButton(onPressed: padaDaftar, child: Text('Daftar sebagai ${peran.label}'))),
+              ],
+              if (ubah) ...[
+                const SizedBox(height: Jarak.s2),
+                Align(alignment: Alignment.centerLeft, child: OutlinedButton(onPressed: padaDaftar, child: const Text('Ubah data'))),
+              ],
             ],
-            if (dibuka && saya != null && saya!.peran == peran && saya!.status != StatusPendaftar.ditolak) ...[
-              const SizedBox(height: 8),
-              Align(alignment: Alignment.centerLeft, child: OutlinedButton(onPressed: padaDaftar, child: const Text('Ubah data'))),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -376,12 +391,15 @@ class _Baris extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.only(bottom: Jarak.s2),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ExcludeSemantics(child: Icon(ikon, size: 18, color: Warna.tinta)),
-        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: ExcludeSemantics(child: Icon(ikon, size: 18, color: Warna.tinta600)),
+        ),
+        const SizedBox(width: Jarak.s2),
         Expanded(child: Text(teks)),
       ],
     ),

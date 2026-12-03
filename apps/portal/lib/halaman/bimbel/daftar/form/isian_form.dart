@@ -14,6 +14,24 @@ const int _usiaPesertaMin = 12;
 const int _usiaPesertaMaks = 30;
 final int _angkatanMin = Kontrak.batasAngkatanMin;
 
+/// Bagian formulir pendaftaran menurut urutan tampil. Tidak semua tampil untuk tiap peran ([IsianForm.bagianTampil]).
+enum BagianForm {
+  foto('Foto formal'),
+  dataDiri('Data diri'),
+  sekolahMinat('Sekolah dan minat'),
+  pelengkap('Data pelengkap bimbel'),
+  wali('Orang tua atau wali'),
+  motivasi('Surat motivasi'),
+  kuliah('Kuliah'),
+  pertanyaan('Pertanyaan dari panitia'),
+  persetujuan(TeksPersetujuan.judulBagian);
+
+  const BagianForm(this.judul);
+
+  /// Judul bagian, sama dengan judul di kartunya.
+  final String judul;
+}
+
 /// Satu pilihan kampus dan jurusan.
 class BarisMinat {
   BarisMinat([String kampus = '', String jurusan = '']) : kampus = TextEditingController(text: kampus), jurusan = TextEditingController(text: jurusan);
@@ -299,31 +317,59 @@ class IsianForm extends ChangeNotifier {
 
   String? cekSetujuWali() => perluWali && !(setujuWaliRekaman && setujuWaliFoto) ? 'Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.' : null;
 
-  /// Semua galat yang tersisa menurut urutan tampil di layar, untuk ringkasan di atas tombol kirim.
-  List<String> ringkasanGalat() {
-    final g = <String?>[
-      if (!seminar) cekFoto(),
-      cekNama(),
-      cekNoHp(),
-      cekAlamat(),
-      cekKota(),
-      if (peserta || seminar) ...[cekSekolah(), cekKelasSekolah(), cekMinatSemua()],
-      if (peserta) ...[
-        cekTanggalLahir(),
-        cekEligible(),
-        cekNomorSnbp(),
-        cekNamaWali(),
-        cekHpWali(),
-        cekHubunganWali(),
-        cekMotivasi(),
+  /// Bagian formulir yang tampil untuk peran ini, menurut urutan di layar. Nomor "Bagian n dari N" dihitung dari daftar ini,
+  /// jadi bagian wali ikut muncul atau hilang bersama tanggal lahir.
+  List<BagianForm> get bagianTampil => [
+    if (!seminar) BagianForm.foto,
+    BagianForm.dataDiri,
+    if (peserta || seminar) BagianForm.sekolahMinat,
+    if (peserta) ...[BagianForm.pelengkap, if (perluWali) BagianForm.wali, BagianForm.motivasi],
+    if (staf) BagianForm.kuliah,
+    if (!seminar && pertanyaan.isNotEmpty) BagianForm.pertanyaan,
+    if (!seminar) BagianForm.persetujuan,
+  ];
+
+  /// Semua galat yang tersisa beserta bagiannya, menurut urutan tampil di layar. Dipakai ringkasan di atas tombol kirim
+  /// (tiap baris melompat ke bagiannya) dan indeks bagian di layar lebar.
+  List<({BagianForm bagian, String pesan})> ringkasanGalatPerBagian() {
+    final g = <(BagianForm, String?)>[
+      if (!seminar) (BagianForm.foto, cekFoto()),
+      (BagianForm.dataDiri, cekNama()),
+      (BagianForm.dataDiri, cekNoHp()),
+      (BagianForm.dataDiri, cekAlamat()),
+      (BagianForm.dataDiri, cekKota()),
+      if (peserta || seminar) ...[
+        (BagianForm.sekolahMinat, cekSekolah()),
+        (BagianForm.sekolahMinat, cekKelasSekolah()),
+        (BagianForm.sekolahMinat, cekMinatSemua()),
       ],
-      if (staf) ...[cekKampus(), cekJurusan(), cekAngkatan(), cekMapel(), cekPengalaman(), cekKesanggupan()],
-      if (!seminar) ...[for (final q in pertanyaan) cekJawaban(q)],
-      if (!seminar) cekSetujuUmum(),
-      if (peserta) cekSetujuWali(),
+      if (peserta) ...[
+        (BagianForm.pelengkap, cekTanggalLahir()),
+        (BagianForm.pelengkap, cekEligible()),
+        (BagianForm.pelengkap, cekNomorSnbp()),
+        (BagianForm.wali, cekNamaWali()),
+        (BagianForm.wali, cekHpWali()),
+        (BagianForm.wali, cekHubunganWali()),
+        (BagianForm.motivasi, cekMotivasi()),
+      ],
+      if (staf) ...[
+        (BagianForm.kuliah, cekKampus()),
+        (BagianForm.kuliah, cekJurusan()),
+        (BagianForm.kuliah, cekAngkatan()),
+        (BagianForm.kuliah, cekMapel()),
+        (BagianForm.kuliah, cekPengalaman()),
+      ],
+      if (!seminar) ...[for (final q in pertanyaan) (BagianForm.pertanyaan, cekJawaban(q))],
+      if (!seminar) (BagianForm.persetujuan, cekSetujuUmum()),
+      // Kotak kesanggupan ada di bagian persetujuan, sesudah persetujuan data dan rekaman.
+      if (staf) (BagianForm.persetujuan, cekKesanggupan()),
+      if (peserta) (BagianForm.persetujuan, cekSetujuWali()),
     ];
-    return [for (final x in g) ?x];
+    return [for (final (bagian, pesan) in g) if (pesan != null) (bagian: bagian, pesan: pesan)];
   }
+
+  /// Semua galat yang tersisa menurut urutan tampil di layar, untuk ringkasan di atas tombol kirim.
+  List<String> ringkasanGalat() => [for (final g in ringkasanGalatPerBagian()) g.pesan];
 
   // ---------------------------------------------------------------------------------------------
   // Pembentukan data

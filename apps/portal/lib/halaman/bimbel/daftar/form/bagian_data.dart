@@ -11,7 +11,7 @@ import 'kolom.dart';
 /// Bagian-bagian isian formulir pendaftaran. Semuanya stateless: keadaan ada di [IsianForm], dan perubahan memanggil
 /// `ubah(...)` supaya layar membangun ulang dan draf tersimpan.
 
-const double _jarak = 12;
+const double _jarak = Jarak.s3;
 
 /// Data diri umum semua peran: nama, email (dari akun), nomor HP, alamat, kota.
 class BagianDataDiri extends StatelessWidget {
@@ -25,7 +25,7 @@ class BagianDataDiri extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const JudulBagian('Data diri'),
+      JudulBagian(BagianForm.dataDiri.judul),
       kolomTeks(
         kunci: const ValueKey('isian-nama'),
         controller: isian.nama,
@@ -92,7 +92,7 @@ class BagianSekolahMinat extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const JudulBagian('Sekolah dan minat'),
+      JudulBagian(BagianForm.sekolahMinat.judul),
       kolomTeks(
         kunci: const ValueKey('isian-sekolah'),
         controller: isian.sekolah,
@@ -112,22 +112,18 @@ class BagianSekolahMinat extends StatelessWidget {
         onChanged: nonaktif ? null : (v) => isian.ubah(() => isian.kelasSekolah = v),
         validator: (_) => isian.cekKelasSekolah(),
       ),
-      const SizedBox(height: 20),
-      Text('Minat jurusan dan kampus', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 4),
-      const Text('Isi 1-3 pilihan, urut dari yang paling diminati.'),
-      const SizedBox(height: 10),
+      const JudulBagian('Minat jurusan dan kampus', keterangan: 'Isi 1-3 pilihan, urut dari yang paling diminati.', sub: true),
       for (var i = 0; i < isian.minat.length; i++)
         Padding(
           key: ObjectKey(isian.minat[i]),
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: Jarak.s3),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
                   Expanded(
-                    child: Text('Pilihan ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text('Pilihan ${i + 1}', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta900)),
                   ),
                   if (isian.minat.length > 1)
                     IconButton(
@@ -146,7 +142,7 @@ class BagianSekolahMinat extends StatelessWidget {
                 validator: (_) => isian.cekMinatJurusan(i),
                 aktif: !nonaktif,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Jarak.s2),
               kolomTeks(
                 kunci: ValueKey('isian-minat-kampus-$i'),
                 controller: isian.minat[i].kampus,
@@ -201,7 +197,7 @@ class BagianPelengkap extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const JudulBagian('Data pelengkap bimbel'),
+        JudulBagian(BagianForm.pelengkap.judul),
         FormField<String>(
           key: ValueKey('isian-tanggal-lahir-${tl ?? ''}'),
           initialValue: tl,
@@ -227,7 +223,7 @@ class BagianPelengkap extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s4),
         FormField<String>(
           key: ValueKey('isian-eligible-${isian.eligible ?? ''}'),
           initialValue: isian.eligible,
@@ -250,12 +246,12 @@ class BagianPelengkap extends StatelessWidget {
                   ],
                 ),
               ),
-              if (f.hasError) Text(f.errorText!, style: const TextStyle(color: Warna.salah, fontSize: 12)),
+              if (f.hasError) Padding(padding: const EdgeInsets.only(left: Jarak.s3), child: Text(f.errorText!, style: gayaGalat(context))),
             ],
           ),
         ),
         if (isian.eligible == 'ya') ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
           kolomTeks(
             kunci: const ValueKey('isian-nomor-snbp'),
             controller: isian.nomorSnbp,
@@ -284,8 +280,8 @@ class BagianWali extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const JudulBagian(
-          'Orang tua atau wali',
+        JudulBagian(
+          BagianForm.wali.judul,
           keterangan: 'Wajib diisi karena kamu berusia di bawah 18 tahun. Pastikan orang tua atau wali sudah mengizinkan.',
         ),
         kolomTeks(
@@ -336,8 +332,8 @@ class BagianMotivasi extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const JudulBagian(
-          'Surat motivasi',
+        JudulBagian(
+          BagianForm.motivasi.judul,
           keterangan: 'Ceritakan kenapa kamu ingin ikut dan apa yang ingin kamu capai. Tulis dengan kata-katamu sendiri.',
         ),
         kolomTeks(
@@ -349,13 +345,16 @@ class BagianMotivasi extends StatelessWidget {
           validator: (_) => isian.cekMotivasi(),
           aktif: !nonaktif,
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Jarak.s1),
         Semantics(
           liveRegion: true,
-          child: Text(
-            '$n karakter (minimal ${Kontrak.batasSuratMotivasiMin}, maksimal ${Kontrak.batasSuratMotivasiMaks})${cukup ? '. Sudah cukup.' : ''}',
-            key: const ValueKey('penghitung-motivasi'),
-            style: TextStyle(color: cukup ? Warna.benar : Warna.tintaTua, fontWeight: FontWeight.w600),
+          child: Padding(
+            padding: const EdgeInsets.only(left: Jarak.s3),
+            child: Text(
+              '$n karakter (minimal ${Kontrak.batasSuratMotivasiMin}, maksimal ${Kontrak.batasSuratMotivasiMaks})${cukup ? '. Sudah cukup.' : ''}',
+              key: const ValueKey('penghitung-motivasi'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cukup ? Nada.sukses.ikon : Warna.teksRedup, fontWeight: FontWeight.w600),
+            ),
           ),
         ),
       ],
@@ -378,7 +377,7 @@ class BagianStaf extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const JudulBagian('Kuliah'),
+        JudulBagian(BagianForm.kuliah.judul),
         kolomTeks(
           kunci: const ValueKey('isian-kampus'),
           controller: isian.kampus,
@@ -409,7 +408,7 @@ class BagianStaf extends StatelessWidget {
           validator: (_) => isian.cekAngkatan(),
           aktif: !nonaktif,
         ),
-        JudulBagian('Mapel yang kamu pilih', keterangan: 'Pilih 1 sampai ${Kontrak.batasPilihanMapelMaks} mapel yang ingin kamu pegang sebagai $peran.'),
+        JudulBagian('Mapel yang kamu pilih', keterangan: 'Pilih 1 sampai ${Kontrak.batasPilihanMapelMaks} mapel yang ingin kamu pegang sebagai $peran.', sub: true),
         FormField<List<String>>(
           key: ValueKey('isian-mapel-${isian.pilihanMapel.join(',')}'),
           initialValue: isian.pilihanMapel,
@@ -432,16 +431,20 @@ class BagianStaf extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   title: Text(m.nama),
                 ),
-              if (penuh) const Padding(padding: EdgeInsets.only(top: 4), child: Text('Sudah ${Kontrak.batasPilihanMapelMaks} mapel. Lepas satu untuk memilih yang lain.')),
+              if (penuh)
+                Padding(
+                  padding: const EdgeInsets.only(top: Jarak.s1),
+                  child: Text('Sudah ${Kontrak.batasPilihanMapelMaks} mapel. Lepas satu untuk memilih yang lain.', style: Theme.of(context).textTheme.bodySmall),
+                ),
               if (f.hasError)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(f.errorText!, style: const TextStyle(color: Warna.salah, fontSize: 12)),
+                  padding: const EdgeInsets.only(top: Jarak.s1, left: Jarak.s3),
+                  child: Text(f.errorText!, style: gayaGalat(context)),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: Jarak.s5),
         kolomTeks(
           kunci: const ValueKey('isian-pengalaman'),
           controller: isian.pengalaman,
@@ -452,7 +455,6 @@ class BagianStaf extends StatelessWidget {
           validator: (_) => isian.cekPengalaman(),
           aktif: !nonaktif,
         ),
-        const SizedBox(height: _jarak),
       ],
     );
   }
@@ -472,10 +474,10 @@ class BagianTambahan extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const JudulBagian('Pertanyaan dari panitia'),
-        for (final q in pertanyaan)
+        JudulBagian(BagianForm.pertanyaan.judul),
+        for (final (i, q) in pertanyaan.indexed)
           Padding(
-            padding: const EdgeInsets.only(bottom: _jarak),
+            padding: EdgeInsets.only(top: i == 0 ? 0 : _jarak),
             child: kolomTeks(
               kunci: ValueKey('isian-tambahan-${q.id}'),
               controller: isian.jawaban(q.id),

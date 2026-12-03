@@ -7,10 +7,13 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
+import '../../../widget/kepala_halaman.dart';
 import '../../../widget/umum.dart';
+import 'form/baris_peran.dart';
 import 'form/penyedia_daftar.dart';
 
 /// Tujuan tombol "Daftar sebagai ..." di website (rute /daftar/:peran). Mencari program terbit yang pendaftaran perannya
@@ -56,28 +59,11 @@ class HalamanDaftarPeran extends ConsumerWidget {
             isi: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Pilih program', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text('Ada beberapa program yang membuka pendaftaran $namaPeran. Pilih salah satu.'),
-                const SizedBox(height: 16),
+                KepalaHalaman(judul: 'Pilih program', keterangan: 'Ada beberapa program yang membuka pendaftaran $namaPeran. Pilih salah satu.'),
                 for (final p in dibuka)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(p.judul, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                            const SizedBox(height: 4),
-                            Text(teksKeadaanPeran(p, dikenal, sekarang)),
-                            const SizedBox(height: 12),
-                            FilledButton(onPressed: () => context.go(Rute.formDaftar(p.id, dikenal)), child: Text('Daftar di ${p.judul}')),
-                          ],
-                        ),
-                      ),
-                    ),
+                    padding: const EdgeInsets.only(bottom: Jarak.s3),
+                    child: _KartuPilihan(program: p, peran: dikenal, sekarang: sekarang),
                   ),
               ],
             ),
@@ -99,6 +85,55 @@ class HalamanDaftarPeran extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Satu program pilihan untuk [peran]: kartu yang bisa diketuk di mana saja, dengan ubin ikon peran, judul program,
+/// jendela pendaftaran, kuota, dan tombol "Daftar di ...".
+class _KartuPilihan extends StatelessWidget {
+  const _KartuPilihan({required this.program, required this.peran, required this.sekarang});
+
+  final ProgramBimbel program;
+  final PeranProgram peran;
+  final DateTime sekarang;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final kuota = teksKuota(program, peran);
+    void buka() => context.go(Rute.formDaftar(program.id, peran));
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: buka,
+        excludeFromSemantics: true,
+        canRequestFocus: false,
+        child: Padding(
+          padding: const EdgeInsets.all(Jarak.s4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              UbinPeran(peran),
+              const SizedBox(width: Jarak.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 2),
+                    Text(program.judul, style: tema.titleMedium),
+                    const SizedBox(height: Jarak.s1),
+                    Text(teksKeadaanPeran(program, peran, sekarang), style: tema.bodyMedium),
+                    if (kuota.isNotEmpty) Text(kuota, style: tema.bodySmall),
+                    const SizedBox(height: Jarak.s3),
+                    FilledButton(onPressed: buka, child: Text('Daftar di ${program.judul}')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
