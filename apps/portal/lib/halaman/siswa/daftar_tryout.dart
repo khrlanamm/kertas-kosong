@@ -9,6 +9,7 @@ import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../util/waktu.dart';
 import '../../widget/bilah_atas.dart';
+import '../../widget/kepala_halaman.dart';
 import '../../widget/umum.dart';
 
 /// Daftar tryout (`/ujian`). Tryout umum tampil untuk semua akun; tryout milik program hanya untuk anggota program itu yang
@@ -23,40 +24,28 @@ class HalamanDaftarTryout extends ConsumerWidget {
     final sesi = ref.watch(sesiSayaProvider).value ?? const [];
     final konteks = ref.watch(konteksSayaProvider).value;
     final sekarang = ref.watch(detakProvider).value ?? DateTime.now();
-    final tema = Theme.of(context);
-    final judulBagian = tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700);
 
     final programDiterima = konteks != null && konteks.diterima ? konteks.programId : null;
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(tooltip: 'Beranda', icon: const Icon(Icons.home_outlined), onPressed: () => context.go(Rute.akar)),
-        title: Row(
-          children: [
-            Image.asset('assets/logo.png', height: 32),
-            const SizedBox(width: 12),
-            const Flexible(child: Text('Tryout', overflow: TextOverflow.ellipsis)),
-          ],
-        ),
+        title: const Text('Tryout', overflow: TextOverflow.ellipsis),
         actions: const [MenuAkun()],
       ),
       body: ListView(
         children: [
           Lebar(
+            maks: 800,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Halo, ${pengguna?.nama.split(' ').first ?? ''}!',
-                  style: tema.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+                KepalaHalaman(
+                  judul: 'Halo, ${pengguna?.nama.split(' ').first ?? ''}!',
+                  keterangan: 'Semangat, adik pejuang. Kerjakan tryout di sini.',
                 ),
-                const SizedBox(height: 4),
-                const Text('Semangat, adik pejuang. Kerjakan tryout di sini.'),
-                const SizedBox(height: 24),
-                Text('Tryout', style: judulBagian),
-                const SizedBox(height: 12),
                 ujian.when(
-                  loading: () => const Padding(padding: EdgeInsets.all(40), child: Memuat()),
+                  loading: () => const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat()),
                   error: (e, _) => PesanGalat('Gagal memuat daftar tryout: $e'),
                   data: (semua) {
                     final daftar = semua.where((u) => u.programId == null || u.programId == programDiterima).toList();
@@ -70,7 +59,7 @@ class HalamanDaftarTryout extends ConsumerWidget {
                             children: [
                               for (final u in daftar)
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
+                                  padding: const EdgeInsets.only(bottom: Jarak.s3),
                                   child: _KartuUjian(ujian: u, sesi: sesi.where((s) => s.ujianId == u.id).firstOrNull, sekarang: sekarang),
                                 ),
                             ],
@@ -95,40 +84,41 @@ class _KartuUjian extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, warna) = statusUjianSiswa(ujian, sesi, sekarang);
-    final tema = Theme.of(context);
+    final (label, nada) = statusUjianSiswa(ujian, sesi, sekarang);
+    final tema = Theme.of(context).textTheme;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push(Rute.ujianDetail(ujian.id)),
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(Jarak.s4),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(color: Warna.tintaMuda, borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.edit_note, color: Warna.tinta),
+                decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rSedang),
+                child: const Icon(Icons.edit_note, color: Warna.tinta700),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: Jarak.s4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ujian.judul, style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    Text('${formatTanggalSingkat(ujian.buka)} - ${formatTanggalSingkat(ujian.tutup)}', style: tema.textTheme.bodySmall),
-                    Text(
-                      '${ujian.subtes.length} subtes · ${ujian.totalSoal} soal · ${formatDurasi(ujian.totalDetik)}',
-                      style: tema.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Label(label, warna: warna),
+                    Text(ujian.judul, style: tema.titleMedium),
+                    const SizedBox(height: Jarak.s1),
+                    Text('${formatTanggalSingkat(ujian.buka)} - ${formatTanggalSingkat(ujian.tutup)}', style: tema.bodySmall),
+                    Text('${ujian.subtes.length} subtes · ${ujian.totalSoal} soal · ${formatDurasi(ujian.totalDetik)}', style: tema.bodySmall),
+                    const SizedBox(height: Jarak.s2),
+                    nada == null ? Label(label, warna: Warna.teksRedup) : Label(label, nada: nada),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right),
+              const Padding(
+                padding: EdgeInsets.only(top: Jarak.s3),
+                child: Icon(Icons.chevron_right, color: Warna.teksRedup),
+              ),
             ],
           ),
         ),
@@ -137,11 +127,11 @@ class _KartuUjian extends StatelessWidget {
   }
 }
 
-/// Label status tryout dari sudut pandang peserta.
-(String, Color) statusUjianSiswa(Ujian u, Sesi? s, DateTime sekarang) {
-  if (s?.selesai ?? false) return ('Selesai dikerjakan', Warna.benar);
-  if (u.belumDibuka(sekarang)) return ('Dibuka ${formatTanggalSingkat(u.buka)}', Colors.blueGrey);
-  if (u.sudahTutup(sekarang)) return (s == null ? 'Ditutup' : 'Ditutup, sebagian dikerjakan', Colors.blueGrey);
-  if (s != null) return ('Sedang dikerjakan', Warna.ragu);
-  return ('Bisa dikerjakan sekarang', Warna.tinta);
+/// Label status tryout dari sudut pandang peserta beserta nadanya; nada null = status netral (belum atau sudah lewat).
+(String, Nada?) statusUjianSiswa(Ujian u, Sesi? s, DateTime sekarang) {
+  if (s?.selesai ?? false) return ('Selesai dikerjakan', Nada.sukses);
+  if (u.belumDibuka(sekarang)) return ('Dibuka ${formatTanggalSingkat(u.buka)}', Nada.info);
+  if (u.sudahTutup(sekarang)) return (s == null ? 'Ditutup' : 'Ditutup, sebagian dikerjakan', null);
+  if (s != null) return ('Sedang dikerjakan', Nada.peringatan);
+  return ('Bisa dikerjakan sekarang', Nada.sorot);
 }

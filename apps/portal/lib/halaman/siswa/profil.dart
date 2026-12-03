@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/fungsi.dart';
 import '../../rute_bimbel/rute_path.dart';
@@ -9,6 +10,8 @@ import '../../tema.dart';
 import '../../util/versi_portal.dart';
 import '../../widget/bilah_atas.dart';
 import '../../widget/form_profil.dart';
+import '../../widget/kartu_bagian.dart';
+import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
 
 class HalamanProfil extends ConsumerStatefulWidget {
@@ -70,30 +73,31 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
           ? const Memuat()
           : SingleChildScrollView(
               child: Lebar(
-                maks: 560,
+                maks: 600,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.mail_outline),
-                      title: Text(p.email),
-                      subtitle: Text(p.admin ? 'Admin' : 'Siswa'),
+                    _KepalaProfil(p),
+                    const SizedBox(height: Jarak.s6),
+                    KartuBagian(
+                      judul: 'Data diri',
+                      ikon: Icons.badge_outlined,
+                      child: FormProfil(
+                        nama: p.nama,
+                        sekolah: p.sekolah,
+                        kelas: p.kelas,
+                        kota: p.kota,
+                        noHp: p.noHp,
+                        tombol: 'Simpan perubahan',
+                        sibuk: _sibuk,
+                        onSimpan: _simpan,
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    FormProfil(
-                      nama: p.nama,
-                      sekolah: p.sekolah,
-                      kelas: p.kelas,
-                      kota: p.kota,
-                      noHp: p.noHp,
-                      tombol: 'Simpan perubahan',
-                      sibuk: _sibuk,
-                      onSimpan: _simpan,
-                    ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: Jarak.s4),
                     Card(
+                      clipBehavior: Clip.antiAlias,
                       child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s1),
                         leading: const Icon(Icons.privacy_tip_outlined),
                         title: const Text('Data saya'),
                         subtitle: const Text('Lihat, unduh, atau hapus data yang tersimpan tentangmu'),
@@ -101,28 +105,35 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                         onTap: () => context.push(Rute.dataSaya),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Jarak.s4),
                     OutlinedButton.icon(
                       onPressed: () => ref.read(layananAuthProvider).keluar(),
                       icon: const Icon(Icons.logout),
                       label: const Text('Keluar'),
                     ),
                     if (!p.admin) ...[
-                      const SizedBox(height: 32),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
+                      const SizedBox(height: Jarak.s8),
+                      Spanduk(
+                        nada: Nada.bahaya,
+                        ikon: Icons.delete_outline,
+                        judul: 'Hapus akun',
+                        pesan: 'Akun dan semua datamu dihapus permanen. Tindakan ini tidak bisa dibatalkan.',
+                        aksi: TextButton.icon(
                           onPressed: _sibuk ? null : _hapusAkun,
-                          style: TextButton.styleFrom(foregroundColor: Warna.salah),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Warna.salah,
+                            backgroundColor: Colors.white,
+                            shape: StadiumBorder(side: BorderSide(color: Nada.bahaya.garis)),
+                          ),
                           icon: const Icon(Icons.delete_outline),
                           label: const Text('Hapus akun dan data saya'),
                         ),
                       ),
                     ],
-                    const SizedBox(height: 24),
+                    const SizedBox(height: Jarak.s6),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.info_outline),
+                      leading: const Icon(Icons.info_outline, color: Warna.teksRedup),
                       title: const Text('Versi portal'),
                       subtitle: const Text(versiPortal),
                     ),
@@ -130,6 +141,46 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// Kepala halaman profil: inisial besar, nama, email, dan jenis akun.
+class _KepalaProfil extends StatelessWidget {
+  const _KepalaProfil(this.p);
+
+  final Pengguna p;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final nama = p.nama.trim();
+    return Row(
+      children: [
+        ExcludeSemantics(
+          child: CircleAvatar(
+            radius: 32,
+            backgroundColor: Warna.tinta100,
+            foregroundColor: Warna.tinta900,
+            child: Text(nama.isEmpty ? '?' : nama[0].toUpperCase(), style: tema.headlineSmall?.copyWith(color: Warna.tinta900)),
+          ),
+        ),
+        const SizedBox(width: Jarak.s4),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (nama.isNotEmpty) ...[
+                Semantics(header: true, child: Text(nama, style: tema.titleLarge)),
+                const SizedBox(height: 2),
+              ],
+              Text(p.email, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+              const SizedBox(height: Jarak.s2),
+              Label(p.admin ? 'Admin' : 'Siswa', nada: p.admin ? Nada.sorot : Nada.info),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

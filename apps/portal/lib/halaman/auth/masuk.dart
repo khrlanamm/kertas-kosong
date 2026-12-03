@@ -6,10 +6,20 @@ import '../../data/providers.dart';
 import '../../layanan/auth.dart';
 import '../../tema.dart';
 import '../../util/peramban.dart';
+import '../../widget/ikon_google.dart';
+import '../../widget/latar.dart';
+import '../../widget/merek.dart';
+import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
 
+/// Lebar mulai dari mana halaman masuk tampil dua kolom: panel merek di kiri dan formulir di kanan.
+const double _lebarDuaKolom = 900;
+
 class HalamanMasuk extends ConsumerStatefulWidget {
-  const HalamanMasuk({super.key});
+  const HalamanMasuk({super.key, this.browserDalamAplikasi});
+
+  /// Paksa tampilan untuk browser bawaan aplikasi (untuk tes); null = dideteksi dari user agent.
+  final bool? browserDalamAplikasi;
 
   @override
   ConsumerState<HalamanMasuk> createState() => _HalamanMasukState();
@@ -69,121 +79,189 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
+    final lebar = MediaQuery.sizeOf(context).width >= _lebarDuaKolom;
+    final kolomForm = Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(horizontal: Jarak.tepi(context), vertical: Jarak.s8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: _isi(context, lebar: lebar),
+        ),
+      ),
+    );
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Image.asset('assets/logo.png', height: 72),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Portal Bimbel Ayo Kuliah',
-                    textAlign: TextAlign.center,
-                    style: tema.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 6),
-                  Text('Masuk untuk mengikuti tryout dan kegiatan bimbel.', textAlign: TextAlign.center, style: tema.textTheme.bodyMedium),
-                  const SizedBox(height: 28),
-                  if (diBrowserDalamAplikasi) ...[
-                    Card(
-                      color: Warna.stabilo.withValues(alpha: 0.5),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('Buka di Chrome atau Safari', style: TextStyle(fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 4),
-                            const Text('Masuk dengan Google tidak berfungsi di browser bawaan aplikasi seperti Instagram atau TikTok.'),
-                            const SizedBox(height: 8),
-                            OutlinedButton.icon(onPressed: _salinTautan, icon: const Icon(Icons.copy), label: const Text('Salin tautan')),
-                          ],
-                        ),
+      body: lebar
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Expanded(flex: 5, child: _PanelMerek()),
+                Expanded(flex: 6, child: SafeArea(child: kolomForm)),
+              ],
+            )
+          : SafeArea(child: kolomForm),
+    );
+  }
+
+  Widget _isi(BuildContext context, {required bool lebar}) {
+    final tema = Theme.of(context).textTheme;
+    final rata = lebar ? TextAlign.start : TextAlign.center;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!lebar) ...[const Center(child: MerekPortal(ukuran: 48)), const SizedBox(height: Jarak.s8)],
+        // Di layar lebar nama portal sudah ada di panel kiri; kolom formulir cukup menyebut langkahnya.
+        Semantics(
+          header: true,
+          child: Text(lebar ? (_daftar ? 'Daftar' : 'Masuk') : 'Portal Bimbel Ayo Kuliah', textAlign: rata, style: tema.headlineSmall),
+        ),
+        const SizedBox(height: Jarak.s2),
+        Text(
+          _daftar ? 'Buat akun untuk mengikuti tryout dan kegiatan bimbel.' : 'Masuk untuk mengikuti tryout dan kegiatan bimbel.',
+          textAlign: rata,
+          style: tema.bodyMedium?.copyWith(color: Warna.teksRedup),
+        ),
+        const SizedBox(height: Jarak.s6),
+        if (widget.browserDalamAplikasi ?? diBrowserDalamAplikasi) ...[
+          Spanduk(
+            nada: Nada.sorot,
+            judul: 'Buka di Chrome atau Safari',
+            pesan: 'Masuk dengan Google tidak berfungsi di browser bawaan aplikasi seperti Instagram atau TikTok.',
+            aksi: OutlinedButton.icon(onPressed: _salinTautan, icon: const Icon(Icons.copy), label: const Text('Salin tautan')),
+          ),
+          const SizedBox(height: Jarak.s4),
+        ],
+        Card(
+          child: Padding(padding: EdgeInsets.all(lebar ? Jarak.s6 : Jarak.s5), child: _formulir(context)),
+        ),
+      ],
+    );
+  }
+
+  Widget _formulir(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    return Form(
+      key: _form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            onPressed: _sibuk ? null : () => _jalankan(ref.read(layananAuthProvider).masukGoogle),
+            icon: const IkonGoogle(),
+            label: const Text('Masuk dengan Google'),
+          ),
+          const SizedBox(height: Jarak.s5),
+          // Garis pemisah di belakang teks: teks boleh turun baris pada huruf besar tanpa meluap.
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              const Divider(height: 1),
+              ColoredBox(
+                color: Colors.white,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Jarak.s3),
+                  child: Text('atau dengan email', textAlign: TextAlign.center, style: tema.bodySmall),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Jarak.s5),
+          TextFormField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            decoration: const InputDecoration(labelText: 'Email'),
+            validator: (v) => (v == null || !v.contains('@')) ? 'Masukkan email yang valid.' : null,
+          ),
+          const SizedBox(height: Jarak.s3),
+          TextFormField(
+            controller: _sandi,
+            obscureText: !_sandiTerlihat,
+            autofillHints: [_daftar ? AutofillHints.newPassword : AutofillHints.password],
+            decoration: InputDecoration(
+              labelText: 'Kata sandi',
+              suffixIcon: IconButton(
+                tooltip: _sandiTerlihat ? 'Sembunyikan' : 'Tampilkan',
+                icon: Icon(_sandiTerlihat ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _sandiTerlihat = !_sandiTerlihat),
+              ),
+            ),
+            validator: (v) =>
+                (v == null || v.length < (_daftar ? 8 : 1)) ? (_daftar ? 'Kata sandi minimal 8 karakter.' : 'Masukkan kata sandi.') : null,
+            onFieldSubmitted: (_) => _kirimEmail(),
+          ),
+          if (_galat != null) ...[const SizedBox(height: Jarak.s3), Spanduk(nada: Nada.bahaya, umumkan: true, pesan: _galat)],
+          const SizedBox(height: Jarak.s4),
+          FilledButton(
+            onPressed: _sibuk ? null : _kirimEmail,
+            child: _sibuk
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(_daftar ? 'Daftar' : 'Masuk'),
+          ),
+          const SizedBox(height: Jarak.s2),
+          // Berdampingan bila muat; bertumpuk di tengah pada layar sempit atau huruf besar.
+          OverflowBar(
+            alignment: _daftar ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
+            overflowAlignment: OverflowBarAlignment.center,
+            children: [
+              TextButton(
+                onPressed: _sibuk ? null : () => setState(() => _daftar = !_daftar),
+                child: Text(_daftar ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar', textAlign: TextAlign.center),
+              ),
+              if (!_daftar)
+                TextButton(
+                  onPressed: _sibuk ? null : _lupaSandi,
+                  child: const Text('Lupa kata sandi', textAlign: TextAlign.center),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Panel merek di kiri halaman masuk pada layar lebar: latar tinta tua bergaris buku, tanda kertas, dan nama portal.
+class _PanelMerek extends StatelessWidget {
+  const _PanelMerek();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    return ColoredBox(
+      color: Warna.tinta900,
+      child: LatarGarisBuku(
+        warna: Colors.white.withValues(alpha: 0.06),
+        child: SafeArea(
+          // Panel hanya hiasan dan ringkasan: pada jendela yang sangat pendek isinya dipotong, bukan meluap.
+          child: ClipRect(
+            child: OverflowBox(
+              minHeight: 0,
+              maxHeight: double.infinity,
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Jarak.s10 + Jarak.s8, vertical: Jarak.s10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const MerekPortal(ukuran: 64, terang: true),
+                    const SizedBox(height: Jarak.s10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Portal Bimbel Ayo Kuliah', style: tema.headlineLarge?.copyWith(color: Colors.white, height: 1.15)),
+                          const SizedBox(height: Jarak.s4),
+                          Text(
+                            'Ikuti kelas, absen dengan kode QR, dan kerjakan tryout dari satu akun.',
+                            style: tema.bodyLarge?.copyWith(color: Warna.tinta100, height: 1.5),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 12),
                   ],
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Form(
-                        key: _form,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: _sibuk ? null : () => _jalankan(ref.read(layananAuthProvider).masukGoogle),
-                              icon: const Text(
-                                'G',
-                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Warna.tinta),
-                              ),
-                              label: const Text('Masuk dengan Google'),
-                            ),
-                            const SizedBox(height: 20),
-                            const Row(
-                              children: [
-                                Expanded(child: Divider()),
-                                Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('atau dengan email')),
-                                Expanded(child: Divider()),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-                            TextFormField(
-                              controller: _email,
-                              keyboardType: TextInputType.emailAddress,
-                              autofillHints: const [AutofillHints.email],
-                              decoration: const InputDecoration(labelText: 'Email'),
-                              validator: (v) => (v == null || !v.contains('@')) ? 'Masukkan email yang valid.' : null,
-                            ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _sandi,
-                              obscureText: !_sandiTerlihat,
-                              autofillHints: [_daftar ? AutofillHints.newPassword : AutofillHints.password],
-                              decoration: InputDecoration(
-                                labelText: 'Kata sandi',
-                                suffixIcon: IconButton(
-                                  tooltip: _sandiTerlihat ? 'Sembunyikan' : 'Tampilkan',
-                                  icon: Icon(_sandiTerlihat ? Icons.visibility_off : Icons.visibility),
-                                  onPressed: () => setState(() => _sandiTerlihat = !_sandiTerlihat),
-                                ),
-                              ),
-                              validator: (v) => (v == null || v.length < (_daftar ? 8 : 1))
-                                  ? (_daftar ? 'Kata sandi minimal 8 karakter.' : 'Masukkan kata sandi.')
-                                  : null,
-                              onFieldSubmitted: (_) => _kirimEmail(),
-                            ),
-                            if (_galat != null) ...[const SizedBox(height: 12), Text(_galat!, style: const TextStyle(color: Warna.salah))],
-                            const SizedBox(height: 16),
-                            FilledButton(
-                              onPressed: _sibuk ? null : _kirimEmail,
-                              child: _sibuk
-                                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                                  : Text(_daftar ? 'Daftar' : 'Masuk'),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                TextButton(
-                                  onPressed: _sibuk ? null : () => setState(() => _daftar = !_daftar),
-                                  child: Text(_daftar ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'),
-                                ),
-                                if (!_daftar) TextButton(onPressed: _sibuk ? null : _lupaSandi, child: const Text('Lupa kata sandi')),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

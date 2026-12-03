@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../widget/spanduk.dart';
 
 /// Foto formal milik akun ini. Foto hanya terbaca lewat server (`ambilFoto`), jadi ia diminta saat tombol ditekan, ditampilkan
 /// dari memori, dan tidak disimpan di mana pun. [ada] false berarti pendaftaran tidak punya foto.
@@ -52,21 +53,21 @@ class _FotoSayaState extends ConsumerState<FotoSaya> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text('Foto formal hanya bisa dilihat olehmu dan panitia. Foto ditampilkan dari server dan tidak disimpan di perangkat.'),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         if (bytes != null) ...[
           Center(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: Sudut.rSedang,
               child: Image.memory(
                 bytes,
                 width: 220,
                 fit: BoxFit.contain,
                 semanticLabel: 'Foto formal milikmu',
-                errorBuilder: (context, error, stack) => const Padding(padding: EdgeInsets.all(16), child: Text('Foto tidak bisa ditampilkan.')),
+                errorBuilder: (context, error, stack) => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Text('Foto tidak bisa ditampilkan.')),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           OutlinedButton.icon(
             onPressed: () => setState(() => _bytes = null),
             icon: const Icon(Icons.visibility_off_outlined),
@@ -79,8 +80,8 @@ class _FotoSayaState extends ConsumerState<FotoSaya> {
             label: Text(_memuat ? 'Memuat foto...' : 'Tampilkan foto saya'),
           ),
         if (_galat != null) ...[
-          const SizedBox(height: 8),
-          Semantics(liveRegion: true, child: Text(_galat!, style: const TextStyle(color: Warna.salah))),
+          const SizedBox(height: Jarak.s2),
+          Spanduk(nada: Nada.bahaya, umumkan: true, pesan: _galat),
         ],
       ],
     );

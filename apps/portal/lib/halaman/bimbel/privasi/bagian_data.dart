@@ -13,7 +13,6 @@ import '../../../util/waktu.dart';
 // Tampilan murni tiap bagian "Data saya": menerima data yang sudah dimuat dan menampilkannya apa adanya dalam bahasa awam.
 // Tanpa provider dan tanpa jaringan, jadi mudah diuji. Teks sekunder memakai warna yang kontrasnya lolos AA di atas putih.
 
-const Color _teksRedup = Color(0xFF475569);
 
 String _tanggalLahir(String v) {
   final t = DateTime.tryParse(v);
@@ -44,48 +43,6 @@ String labelPertemuan(String id, ProgramBimbel? program) {
   return '${namaMapel(bagian[1], program)}, fase ${bagian[2]} (kelas ${bagian[0]})';
 }
 
-/// Kartu satu bagian: judul, keterangan singkat, lalu isi.
-class KartuBagian extends StatelessWidget {
-  const KartuBagian({super.key, required this.judul, required this.ikon, required this.child, this.keterangan});
-
-  final String judul;
-  final IconData ikon;
-  final String? keterangan;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(ikon, color: Warna.tinta),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Semantics(
-                  container: true,
-                  header: true,
-                  child: Text(judul, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: Warna.tintaTua)),
-                ),
-              ),
-            ],
-          ),
-          if (keterangan != null) ...[const SizedBox(height: 6), Text(keterangan!, style: const TextStyle(color: _teksRedup))],
-          const SizedBox(height: 12),
-          child,
-        ],
-      ),
-    ),
-  );
-}
-
 /// Satu pasang label dan nilai. Nilai kosong tampil "Tidak diisi" (teks, bukan hanya warna).
 class BarisData extends StatelessWidget {
   const BarisData(this.label, this.nilai, {super.key, this.tampilBilaKosong = true});
@@ -100,6 +57,7 @@ class BarisData extends StatelessWidget {
   Widget build(BuildContext context) {
     final kosong = nilai.trim().isEmpty;
     if (kosong && !tampilBilaKosong) return const SizedBox.shrink();
+    final tema = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Semantics(
@@ -107,9 +65,9 @@ class BarisData extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _teksRedup)),
+            Text(label, style: tema.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: Warna.teksRedup)),
             const SizedBox(height: 2),
-            Text(kosong ? 'Tidak diisi' : nilai, style: kosong ? const TextStyle(fontStyle: FontStyle.italic, color: _teksRedup) : null),
+            Text(kosong ? 'Tidak diisi' : nilai, style: kosong ? const TextStyle(fontStyle: FontStyle.italic, color: Warna.teksRedup) : null),
           ],
         ),
       ),
@@ -124,7 +82,7 @@ class PesanKosong extends StatelessWidget {
   final String pesan;
 
   @override
-  Widget build(BuildContext context) => Text(pesan, style: const TextStyle(color: _teksRedup));
+  Widget build(BuildContext context) => Text(pesan, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup));
 }
 
 /// Keadaan memuat di dalam kartu. Sengaja tanpa animasi tak berujung: ikon diam dan teks sudah cukup, dan layar tidak
@@ -133,11 +91,11 @@ class MemuatBagian extends StatelessWidget {
   const MemuatBagian({super.key});
 
   @override
-  Widget build(BuildContext context) => const Row(
+  Widget build(BuildContext context) => Row(
     children: [
-      Icon(Icons.hourglass_empty, size: 20, color: _teksRedup),
-      SizedBox(width: 12),
-      Expanded(child: Text('Memuat...')),
+      const Icon(Icons.hourglass_empty, size: 20, color: Warna.teksRedup),
+      const SizedBox(width: Jarak.s3),
+      Expanded(child: Text('Memuat...', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup))),
     ],
   );
 }
@@ -307,8 +265,8 @@ class _JudulKecil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 12, bottom: 2),
-    child: Semantics(container: true, header: true, child: Text(teks, style: const TextStyle(fontWeight: FontWeight.w700, color: Warna.tintaTua))),
+    padding: const EdgeInsets.only(top: Jarak.s4, bottom: 2),
+    child: Semantics(container: true, header: true, child: Text(teks, style: Theme.of(context).textTheme.titleSmall)),
   );
 }
 
@@ -394,7 +352,7 @@ class IsiAbsen extends StatelessWidget {
                       if (a.lintasKelas) 'di kelas lain',
                       '${a.poin} poin${a.poinBonus > 0 ? ' (termasuk bonus ${a.poinBonus})' : ''}',
                     ].join(' · '),
-                    style: const TextStyle(color: _teksRedup),
+                    style: const TextStyle(color: Warna.teksRedup),
                   ),
                 ],
               ),
@@ -426,7 +384,7 @@ class IsiKoreksi extends StatelessWidget {
                 children: [
                   Text(k.delta >= 0 ? 'Tambah ${k.delta} poin' : 'Kurang ${-k.delta} poin', style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text(k.alasan.isEmpty ? 'Tanpa alasan tertulis' : k.alasan),
-                  if (k.waktu != null) Text(formatTanggalSingkat(k.waktu!), style: const TextStyle(color: _teksRedup)),
+                  if (k.waktu != null) Text(formatTanggalSingkat(k.waktu!), style: const TextStyle(color: Warna.teksRedup)),
                 ],
               ),
             ),
@@ -457,7 +415,7 @@ class IsiAbstrak extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(labelPertemuan(a.pertemuanId, program), style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('Status: ${a.status.label}${a.status == StatusAbstrak.diterima ? ' (${a.poin} poin)' : ''}', style: const TextStyle(color: _teksRedup)),
+                  Text('Status: ${a.status.label}${a.status == StatusAbstrak.diterima ? ' (${a.poin} poin)' : ''}', style: const TextStyle(color: Warna.teksRedup)),
                   const SizedBox(height: 4),
                   Text(a.teks),
                   if (a.tautan.isNotEmpty) Text('Tautan: ${a.tautan}'),
@@ -519,9 +477,9 @@ class IsiSoalBank extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Total ${daftar.length} soal', style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text(rincian, style: const TextStyle(color: _teksRedup)),
+        Text(rincian, style: const TextStyle(color: Warna.teksRedup)),
         const SizedBox(height: 8),
-        const Text('Isi lengkap soalmu ada di halaman Soal saya dan ikut dalam berkas unduhan.', style: TextStyle(color: _teksRedup)),
+        const Text('Isi lengkap soalmu ada di halaman Soal saya dan ikut dalam berkas unduhan.', style: TextStyle(color: Warna.teksRedup)),
       ],
     );
   }
@@ -558,7 +516,7 @@ class IsiTryout extends StatelessWidget {
                       if (s.skorRata != null) 'skor rata-rata ${formatAngka(s.skorRata!, desimal: 1)}',
                       if (s.uji) 'percobaan admin',
                     ].join(' · '),
-                    style: const TextStyle(color: _teksRedup),
+                    style: const TextStyle(color: Warna.teksRedup),
                   ),
                 ],
               ),

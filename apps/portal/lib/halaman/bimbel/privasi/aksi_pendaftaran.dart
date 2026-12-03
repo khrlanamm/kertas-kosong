@@ -76,7 +76,7 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
   Widget build(BuildContext context) {
     if (!bisaDihapusSendiri(widget.pendaftar)) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: Jarak.s3),
       child: Align(
         alignment: Alignment.centerLeft,
         child: OutlinedButton.icon(

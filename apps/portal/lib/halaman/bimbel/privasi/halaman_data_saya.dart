@@ -9,8 +9,11 @@ import '../../../data/bimbel/model_bank.dart' show SoalBank;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../konfigurasi.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
 import '../../../util/versi_portal.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/kartu_bagian.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'aksi_akun.dart';
 import 'aksi_pendaftaran.dart';
@@ -56,7 +59,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
 
   /// Satu bagian dengan keadaan memuat, galat, dan data sendiri.
   Widget _bagian<T>(DataSaya d, AsyncValue<T> nilai, {required String judul, required IconData ikon, String? keterangan, required Widget Function(T) isi}) {
-    return KartuBagian(
+    return _Kartu(
       judul: judul,
       ikon: ikon,
       keterangan: keterangan,
@@ -73,7 +76,8 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
     final d = ref.watch(dataSayaProvider);
     final k = d.anggota;
     final pid = k?.programId ?? '';
-    const jarak = SizedBox(height: 16);
+    const jarak = SizedBox(height: Jarak.s4);
+    final catatan = Theme.of(context).textTheme.bodySmall;
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.canPop() ? context.pop() : context.go(Rute.beranda)),
@@ -86,9 +90,10 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              KartuBagian(
+              _Kartu(
                 judul: 'Semua datamu di portal',
                 ikon: Icons.privacy_tip_outlined,
+                penekanan: true,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -98,10 +103,10 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                       'nama di daftar tim pengajar dan soal bank. Materi yang kamu tulis sebagai tentor belum tampil di sini; lihat di halaman Materi '
                       'tiap pertemuan. Kebijakan privasi versi ${Kontrak.versiKebijakan}.',
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: Jarak.s4),
                     Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
+                      spacing: Jarak.s3,
+                      runSpacing: Jarak.s2,
                       children: [
                         FilledButton.icon(
                           onPressed: d.masihMemuat || _mengunduh ? null : () => _unduh(d),
@@ -117,11 +122,14 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    const Text('Unduhan berupa berkas JSON dari data yang tampil di halaman ini. Foto formal tidak ikut diunduh.'),
-                    if (d.masihMemuat) const Padding(padding: EdgeInsets.only(top: 4), child: Text('Tombol unduh aktif setelah semua bagian selesai dimuat.')),
-                    if (!d.masihMemuat && d.bagianGagal.isNotEmpty)
-                      const Padding(padding: EdgeInsets.only(top: 4), child: Text('Ada bagian yang gagal dimuat dan tidak ikut diunduh.')),
+                    const SizedBox(height: Jarak.s2),
+                    Text('Unduhan berupa berkas JSON dari data yang tampil di halaman ini. Foto formal tidak ikut diunduh.', style: catatan),
+                    if (d.masihMemuat)
+                      Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text('Tombol unduh aktif setelah semua bagian selesai dimuat.', style: catatan)),
+                    if (!d.masihMemuat && d.bagianGagal.isNotEmpty) ...[
+                      const SizedBox(height: Jarak.s3),
+                      const Spanduk(nada: Nada.peringatan, pesan: 'Ada bagian yang gagal dimuat dan tidak ikut diunduh.'),
+                    ],
                   ],
                 ),
               ),
@@ -149,7 +157,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                       : IsiPendaftaran(pendaftar: d.pendaftar.value!, program: d.program),
                 ),
                 jarak,
-                KartuBagian(judul: 'Foto formal', ikon: Icons.photo_camera_outlined, child: _fotoIsi(d, pid)),
+                _Kartu(judul: 'Foto formal', ikon: Icons.photo_camera_outlined, child: _fotoIsi(d, pid)),
                 if (d.pesertaDiterima) ...[
                   jarak,
                   _bagian<Object?>(
@@ -202,7 +210,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (var i = 0; i < lain.length; i++) ...[
-                        if (i > 0) const Divider(height: 32),
+                        if (i > 0) const Divider(height: Jarak.s8),
                         IsiPendaftaran(pendaftar: lain[i], program: d.programLain[lain[i].programId], tampilJudul: true),
                         AksiHapusPendaftaran(
                           key: ValueKey('hapus-pendaftaran-${lain[i].programId}'),
@@ -226,7 +234,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                 isi: (_) => IsiTryout(daftar: d.tryout.value ?? const [], judul: d.judulUjian),
               ),
               jarak,
-              KartuBagian(
+              _Kartu(
                 judul: 'Kelola datamu',
                 ikon: Icons.manage_accounts_outlined,
                 keterangan: 'Tindakan di bawah ini tidak bisa dibatalkan.',
@@ -243,5 +251,34 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
     loading: () => const MemuatBagian(),
     error: (e, st) => PesanGalat('Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.', ulangi: () => muatUlangDataSaya(ref, d)),
     data: (p) => FotoSaya(programId: pid, ada: p != null && p.fotoPath.isNotEmpty),
+  );
+}
+
+/// [KartuBagian] dengan keterangan dan isi di simpul semantik sendiri: judul bagian dibacakan sendiri sebagai header, tanpa
+/// ikut menggabungkan keterangan atau teks isi ke label header.
+class _Kartu extends StatelessWidget {
+  const _Kartu({required this.judul, required this.ikon, required this.child, this.keterangan, this.penekanan = false});
+
+  final String judul;
+  final IconData ikon;
+  final String? keterangan;
+  final bool penekanan;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => KartuBagian(
+    judul: judul,
+    ikon: ikon,
+    penekanan: penekanan,
+    child: Semantics(
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (keterangan != null) ...[Text(keterangan!, style: Theme.of(context).textTheme.bodySmall), const SizedBox(height: Jarak.s3)],
+          child,
+        ],
+      ),
+    ),
   );
 }

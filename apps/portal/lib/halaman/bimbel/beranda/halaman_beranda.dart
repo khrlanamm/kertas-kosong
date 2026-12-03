@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/umum.dart';
 import '../fasilitator/beranda_fasilitator.dart';
@@ -37,28 +40,68 @@ class HalamanBeranda extends ConsumerWidget {
   }
 }
 
-/// Satu kartu penjelasan di tengah halaman dengan tombol aksi.
+/// Satu kartu penjelasan di tengah halaman (mendatar dan tegak) dengan tombol aksi. [rincian] tampil di bawah pesan,
+/// mis. nama program dan peran yang sedang ditinjau. Bisa digulir bila tidak muat (layar pendek atau huruf besar).
 class _KartuPengarah extends StatelessWidget {
-  const _KartuPengarah({required this.ikon, required this.judul, this.pesan, this.aksi = const []});
+  const _KartuPengarah({required this.ikon, required this.judul, this.pesan, this.rincian, this.aksi = const []});
 
   final IconData ikon;
   final String judul;
   final String? pesan;
+  final Widget? rincian;
   final List<Widget> aksi;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    children: [
-      Lebar(
-        maks: 640,
-        child: Kosong(
-          ikon: ikon,
-          judul: judul,
-          pesan: pesan,
-          aksi: aksi.isEmpty ? null : Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: aksi),
+  Widget build(BuildContext context) {
+    final tepi = Jarak.tepi(context);
+    final bawah = [
+      ?rincian,
+      if (rincian != null && aksi.isNotEmpty) const SizedBox(height: Jarak.s5),
+      if (aksi.isNotEmpty) Wrap(spacing: Jarak.s2, runSpacing: Jarak.s2, alignment: WrapAlignment.center, children: aksi),
+    ];
+    return LayoutBuilder(
+      builder: (context, batas) => SingleChildScrollView(
+        padding: EdgeInsets.all(tepi),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: math.max(0, batas.maxHeight - tepi * 2)),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Kosong(
+                ikon: ikon,
+                judul: judul,
+                pesan: pesan,
+                aksi: bawah.isEmpty ? null : Column(mainAxisSize: MainAxisSize.min, children: bawah),
+              ),
+            ),
+          ),
         ),
       ),
-    ],
+    );
+  }
+}
+
+/// Nama program dan peran pendaftaran yang sedang ditinjau, dalam kotak tinta muda di dalam kartu pengarah.
+class _RincianPendaftaran extends StatelessWidget {
+  const _RincianPendaftaran({required this.program, required this.peran});
+
+  final String program;
+  final String peran;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.garis)),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(program, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: Jarak.s2),
+          Label('Peran: $peran', nada: Nada.info),
+        ],
+      ),
+    ),
   );
 }
 
@@ -188,7 +231,8 @@ class _MenungguState extends ConsumerState<_Menunggu> {
     return _KartuPengarah(
       ikon: Icons.hourglass_top_outlined,
       judul: 'Pendaftaranmu sedang ditinjau panitia',
-      pesan: '${judulProgram.isEmpty ? 'Program bimbel' : judulProgram}\nPeran: ${k.peran.label}\nKamu akan melihat beranda lengkap setelah diterima.',
+      pesan: 'Kamu akan melihat beranda lengkap setelah diterima.',
+      rincian: _RincianPendaftaran(program: judulProgram.isEmpty ? 'Program bimbel' : judulProgram, peran: k.peran.label),
       aksi: [
         FilledButton(onPressed: _sibuk ? null : () => context.push(Rute.program(k.programId)), child: const Text('Lihat program')),
         OutlinedButton(onPressed: _sibuk ? null : _batalkan, child: Text(_sibuk ? 'Membatalkan...' : 'Batalkan pendaftaran')),

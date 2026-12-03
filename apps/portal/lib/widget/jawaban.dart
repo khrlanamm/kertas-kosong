@@ -124,11 +124,11 @@ class _KartuOpsi extends StatelessWidget {
       child: Material(
         color: dipilih ? Warna.tintaMuda.withValues(alpha: 0.6) : Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: Sudut.rSedang,
           side: BorderSide(color: warnaTepi, width: dipilih || status != null ? 2 : 1),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: Sudut.rSedang,
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -142,8 +142,8 @@ class _KartuOpsi extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: dipilih ? Warna.tinta : Colors.white,
                     shape: jamak ? BoxShape.rectangle : BoxShape.circle,
-                    borderRadius: jamak ? BorderRadius.circular(8) : null,
-                    border: Border.all(color: dipilih ? Warna.tinta : Colors.black26),
+                    borderRadius: jamak ? Sudut.rKecil : null,
+                    border: Border.all(color: dipilih ? Warna.tinta : Warna.garisTegas),
                   ),
                   child: jamak && dipilih
                       ? const Icon(Icons.check, size: 18, color: Colors.white)
@@ -191,10 +191,10 @@ class _TabelBs extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
             decoration: const BoxDecoration(
               color: Warna.tintaMuda,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(Sudut.besar)),
             ),
             child: Row(
               children: [
@@ -259,7 +259,7 @@ class _PilihBs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tepi = kunci == true ? Warna.benar : (dipilih ? Warna.tinta : Colors.black26);
+    final tepi = kunci == true ? Warna.benar : (dipilih ? Warna.tinta : Warna.garisTegas);
     return Semantics(
       button: true,
       selected: dipilih,

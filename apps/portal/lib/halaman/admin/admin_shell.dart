@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
+import '../../widget/merek.dart';
+import '../../widget/umum.dart';
 
 class AdminShell extends StatelessWidget {
   const AdminShell({super.key, required this.lokasi, required this.child});
@@ -25,10 +27,14 @@ class AdminShell extends StatelessWidget {
     if (!lebar) {
       return Scaffold(
         body: child,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _terpilih,
-          onDestinationSelected: (i) => context.go(_menu[i].rute),
-          destinations: [for (final m in _menu) NavigationDestination(icon: Icon(m.ikon), label: m.label)],
+        bottomNavigationBar: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Warna.garis))),
+          child: NavigationBar(
+            selectedIndex: _terpilih,
+            onDestinationSelected: (i) => context.go(_menu[i].rute),
+            destinations: [for (final m in _menu) NavigationDestination(icon: Icon(m.ikon), label: m.label)],
+          ),
         ),
       );
     }
@@ -39,16 +45,13 @@ class AdminShell extends StatelessWidget {
             selectedIndex: _terpilih,
             labelType: NavigationRailLabelType.all,
             backgroundColor: Colors.white,
-            leading: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
+            leading: const Padding(
+              padding: EdgeInsets.only(top: Jarak.s1, bottom: Jarak.s6),
               child: Column(
                 children: [
-                  Image.asset('assets/logo.png', width: 72),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Admin',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: Warna.tinta),
-                  ),
+                  MerekPortal(ukuran: 32, tampilTeks: false),
+                  SizedBox(height: Jarak.s2),
+                  Label('Admin', nada: Nada.sorot),
                 ],
               ),
             ),

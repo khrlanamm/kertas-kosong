@@ -332,11 +332,11 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                 message: 'Catatan pengawasan: $_pelanggaran${data.batasPelanggaran > 0 ? ' dari batas ${data.batasPelanggaran}' : ''}',
                 child: Label('$_pelanggaran pelanggaran', warna: Warna.salah),
               ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Jarak.s2),
             _IndikatorSimpan(status: _simpan, ulangi: () => Future.wait(_antrean.toList().map(_simpanSatu))),
-            const SizedBox(width: 8),
+            const SizedBox(width: Jarak.s2),
             _Pewaktu(sisa: _sisa),
-            const SizedBox(width: 8),
+            const SizedBox(width: Jarak.s2),
             if (!lebar)
               Builder(
                 builder: (context) => IconButton(
@@ -345,7 +345,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                   onPressed: () => Scaffold.of(context).openEndDrawer(),
                 ),
               ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Jarak.s2),
           ],
         ),
         endDrawer: lebar ? null : Drawer(child: SafeArea(child: navigasi)),
@@ -403,7 +403,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                               onPressed: _indeks == 0 ? null : () => setState(() => _indeks--),
                               icon: const Icon(Icons.chevron_left),
                             ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Jarak.s2),
                       Expanded(
                         child: Center(
                           heightFactor: 1,
@@ -415,7 +415,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Jarak.s2),
                       _indeks == data.soal.length - 1
                           ? FilledButton.icon(onPressed: () => _kumpulkan(), icon: const Icon(Icons.send), label: const Text('Kumpulkan'))
                           : lebar
@@ -462,7 +462,7 @@ class _TampilanSoal extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final bagianSoal = ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(Jarak.s5),
       children: [
         Row(
           children: [
@@ -470,28 +470,28 @@ class _TampilanSoal extends StatelessWidget {
             Text('  dari $jumlah', style: tema.textTheme.bodyMedium),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Jarak.s1),
         Text(
           soal.tipe.petunjuk,
           style: tema.textTheme.bodySmall?.copyWith(color: Warna.tinta, fontWeight: FontWeight.w600),
         ),
         if (!lebar && stimulus != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           Card(
             child: ExpansionTile(
               initiallyExpanded: true,
               shape: const Border(),
               title: Text(stimulus!.judul.isEmpty ? 'Bacaan' : stimulus!.judul),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
               children: [Konten(stimulus!.teks)],
             ),
           ),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s4),
         Konten(soal.teks),
-        const SizedBox(height: 20),
+        const SizedBox(height: Jarak.s5),
         InputJawaban(soal: soal, jawaban: jawaban, onUbah: onUbah),
-        const SizedBox(height: 40),
+        const SizedBox(height: Jarak.s10),
       ],
     );
 
@@ -503,13 +503,13 @@ class _TampilanSoal extends StatelessWidget {
           child: Container(
             color: Colors.white,
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(Jarak.s5),
               children: [
                 Text(
                   stimulus!.judul.isEmpty ? 'Bacaan' : stimulus!.judul,
-                  style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  style: tema.textTheme.titleMedium,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: Jarak.s3),
                 Konten(stimulus!.teks),
               ],
             ),
@@ -535,12 +535,12 @@ class _Navigasi extends StatelessWidget {
   Widget build(BuildContext context) {
     final jumlahTerisi = soal.where(terisi).length;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(Jarak.s4),
       children: [
-        Text('Daftar soal', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
+        Text('Daftar soal', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: Jarak.s1),
         Text('$jumlahTerisi dari ${soal.length} terjawab'),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -549,7 +549,7 @@ class _Navigasi extends StatelessWidget {
               _KotakNomor(nomor: i + 1, aktif: i == indeks, terisi: terisi(soal[i]), ragu: ragu(soal[i].id), onTap: () => onPilih(i)),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s4),
         const Wrap(
           spacing: 12,
           runSpacing: 6,
@@ -579,11 +579,11 @@ class _KotakNomor extends StatelessWidget {
     return Material(
       color: latar,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: aktif ? Warna.tintaTua : Colors.black26, width: aktif ? 3 : 1),
+        borderRadius: Sudut.rKecil,
+        side: BorderSide(color: aktif ? Warna.tintaTua : Warna.garisTegas, width: aktif ? 3 : 1),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: Sudut.rKecil,
         onTap: onTap,
         child: SizedBox(
           width: 42,
@@ -617,11 +617,11 @@ class _Keterangan extends StatelessWidget {
         decoration: BoxDecoration(
           color: warna,
           borderRadius: BorderRadius.circular(4),
-          border: tepi ? Border.all(color: Colors.black26) : null,
+          border: tepi ? Border.all(color: Warna.garisTegas) : null,
         ),
       ),
       const SizedBox(width: 6),
-      Text(teks, style: const TextStyle(fontSize: 12)),
+      Text(teks, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.teks)),
     ],
   );
 }
@@ -726,15 +726,15 @@ class _BingkaiPengawasan extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(ikon, size: 48, color: Warna.tinta),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: Jarak.s3),
                   Text(
                     judul,
                     textAlign: TextAlign.center,
                     style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Jarak.s2),
                   Text(isi, textAlign: TextAlign.center),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: Jarak.s5),
                   FilledButton(onPressed: aksi, child: Text(tombol)),
                 ],
               ),
@@ -781,7 +781,7 @@ class _PelukisTandaAir extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: teks,
-        style: const TextStyle(color: Color(0x14000000), fontSize: 14, fontWeight: FontWeight.w600),
+        style: TextStyle(color: Warna.tinta950.withValues(alpha: 0.08), fontSize: 14, fontWeight: FontWeight.w600),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

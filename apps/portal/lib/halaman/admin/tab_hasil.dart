@@ -109,7 +109,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
               children: [
                 Label('${daftar.length} peserta', warna: Warna.tinta),
                 Label('$selesai selesai', warna: Warna.benar),
-                if (u.skorDihitung != null) Label('Skor dihitung ${formatTanggalSingkat(u.skorDihitung!)}', warna: Colors.deepPurple),
+                if (u.skorDihitung != null) Label('Skor dihitung ${formatTanggalSingkat(u.skorDihitung!)}', nada: Nada.info),
                 Tooltip(
                   message: tutup ? '' : 'Bisa dihitung setelah tryout ditutup (${formatTanggalSingkat(u.tutup)}).',
                   child: FilledButton.icon(

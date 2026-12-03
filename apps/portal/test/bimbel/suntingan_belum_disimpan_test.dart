@@ -70,14 +70,6 @@ Keanggotaan _tentor() => Keanggotaan(
 
 /// Pasang aplikasi dengan `ruteProvider` sebagai tentor (bawaan) atau admin, lalu buka [awal].
 Future<_Dunia> _mulai(WidgetTester tester, {bool admin = false, String? awal}) async {
-  // Halaman masuk lama meluap pada font uji Ahem yang lebar; hanya laporan itu yang diabaikan.
-  final penangan = FlutterError.onError;
-  FlutterError.onError = (details) {
-    if (details.toString().contains('overflowed') && tester.any(find.byType(HalamanMasuk))) return;
-    penangan?.call(details);
-  };
-  addTearDown(() => FlutterError.onError = penangan);
-
   final dunia = _Dunia();
   addTearDown(dunia.repo.tutup);
   addTearDown(dunia._auth.close);

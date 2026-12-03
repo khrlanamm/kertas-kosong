@@ -157,7 +157,7 @@ class _DaftarSubtes extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Subtes', style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              child: Text('Subtes', style: tema.textTheme.titleMedium),
             ),
             TextButton.icon(onPressed: onTambah, icon: const Icon(Icons.add), label: const Text('Tambah')),
           ],
@@ -205,7 +205,7 @@ class _KartuSubtes extends StatelessWidget {
         title: Text(subtes.label, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(
           '$jumlah${subtes.targetSoal > 0 ? '/${subtes.targetSoal}' : ''} soal · ${formatDurasi(subtes.durasiDetik)}',
-          style: TextStyle(color: cukup ? null : Colors.orange.shade800),
+          style: TextStyle(color: cukup ? null : Warna.raguTeks),
         ),
         trailing: PopupMenuButton<String>(
           tooltip: 'Aksi subtes',
@@ -280,7 +280,7 @@ class _DaftarSoal extends ConsumerWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(subtes.nama, style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            Text(subtes.nama, style: tema.textTheme.titleLarge),
             FilledButton.icon(
               onPressed: () => context.go('/admin/ujian/$ujianId/soal/baru?subtes=${subtes.id}'),
               icon: const Icon(Icons.add),
@@ -295,7 +295,7 @@ class _DaftarSoal extends ConsumerWidget {
         ),
         if (stimulus.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('Bacaan / stimulus', style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text('Bacaan / stimulus', style: tema.textTheme.titleSmall),
           const SizedBox(height: 8),
           for (final st in stimulus)
             Card(
@@ -320,7 +320,7 @@ class _DaftarSoal extends ConsumerWidget {
         const SizedBox(height: 16),
         Text(
           'Soal (${soal.length}${subtes.targetSoal > 0 ? '/${subtes.targetSoal}' : ''})',
-          style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          style: tema.textTheme.titleSmall,
         ),
         const SizedBox(height: 8),
         if (soal.isEmpty)
@@ -345,8 +345,8 @@ class _DaftarSoal extends ConsumerWidget {
                   runSpacing: 4,
                   children: [
                     Label(soal[i].tipe.label),
-                    if (soal[i].stimulusId != null) Label('Bacaan: ${namaStimulus[soal[i].stimulusId] ?? '?'}', warna: Colors.deepPurple),
-                    if (soal[i].pembahasan.trim().isEmpty) const Label('Tanpa pembahasan', warna: Colors.orange),
+                    if (soal[i].stimulusId != null) Label('Bacaan: ${namaStimulus[soal[i].stimulusId] ?? '?'}', nada: Nada.info),
+                    if (soal[i].pembahasan.trim().isEmpty) const Label('Tanpa pembahasan', nada: Nada.peringatan),
                   ],
                 ),
               ),

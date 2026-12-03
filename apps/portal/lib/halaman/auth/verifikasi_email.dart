@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
 import '../../layanan/auth.dart';
+import '../../tema.dart';
 import '../../widget/umum.dart';
+import 'kerangka_gerbang.dart';
 
 /// Gerbang untuk akun email dan kata sandi yang belum memverifikasi emailnya.
 class HalamanVerifikasiEmail extends ConsumerStatefulWidget {
@@ -48,31 +50,50 @@ class _HalamanVerifikasiEmailState extends ConsumerState<HalamanVerifikasiEmail>
   @override
   Widget build(BuildContext context) {
     final email = ref.watch(authProvider).value?.email ?? '-';
+    final tema = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Verifikasi email')),
-      body: SingleChildScrollView(
-        child: Lebar(
-          maks: 560,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Cek email kamu', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              Text(
-                'Kami mengirim tautan verifikasi ke $email. Tekan tautan itu, lalu kembali ke sini. '
-                'Jika tidak ada di kotak masuk, periksa folder Spam.',
+      body: KerangkaGerbang(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(color: Warna.tinta100, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: const Icon(Icons.mark_email_unread_outlined, size: 32, color: Warna.tinta700),
               ),
-              const SizedBox(height: 20),
-              FilledButton(onPressed: _sibuk ? null : _periksa, child: const Text('Saya sudah verifikasi')),
-              const SizedBox(height: 8),
-              OutlinedButton(onPressed: _sibuk ? null : _kirimUlang, child: const Text('Kirim ulang email')),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: _sibuk ? null : () => ref.read(layananAuthProvider).keluar(),
-                child: const Text('Salah email? Keluar dan daftar lagi'),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: Jarak.s4),
+            Semantics(
+              header: true,
+              child: Text('Cek email kamu', textAlign: TextAlign.center, style: tema.headlineSmall),
+            ),
+            const SizedBox(height: Jarak.s2),
+            Text(
+              'Kami mengirim tautan verifikasi ke $email. Tekan tautan itu, lalu kembali ke sini. '
+              'Jika tidak ada di kotak masuk, periksa folder Spam.',
+              textAlign: TextAlign.center,
+              style: tema.bodyMedium?.copyWith(color: Warna.teksRedup),
+            ),
+            const SizedBox(height: Jarak.s6),
+            FilledButton(
+              onPressed: _sibuk ? null : _periksa,
+              child: const Text('Saya sudah verifikasi', textAlign: TextAlign.center),
+            ),
+            const SizedBox(height: Jarak.s3),
+            OutlinedButton(
+              onPressed: _sibuk ? null : _kirimUlang,
+              child: const Text('Kirim ulang email', textAlign: TextAlign.center),
+            ),
+            const SizedBox(height: Jarak.s2),
+            TextButton(
+              onPressed: _sibuk ? null : () => ref.read(layananAuthProvider).keluar(),
+              child: const Text('Salah email? Keluar dan daftar lagi', textAlign: TextAlign.center),
+            ),
+          ],
         ),
       ),
     );

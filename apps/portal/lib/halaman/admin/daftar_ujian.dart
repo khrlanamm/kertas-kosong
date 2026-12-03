@@ -86,17 +86,17 @@ class _KartuUjianAdmin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final target = ujian.subtes.fold(0, (s, t) => s + t.targetSoal);
-    final (label, warna) = !ujian.terbit
-        ? ('Draf', Colors.blueGrey)
+    final (String label, Nada? nada) = !ujian.terbit
+        ? ('Draf', null)
         : ujian.belumDibuka(sekarang)
-        ? ('Terbit · belum dibuka', Warna.tinta)
+        ? ('Terbit · belum dibuka', Nada.info)
         : ujian.sedangBuka(sekarang)
-        ? ('Sedang berlangsung', Warna.ragu)
-        : ('Ditutup', Warna.benar);
+        ? ('Sedang berlangsung', Nada.peringatan)
+        : ('Ditutup', Nada.sukses);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s2),
         onTap: () => context.go('/admin/ujian/${ujian.id}'),
         title: Text(ujian.judul, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Padding(
@@ -109,7 +109,7 @@ class _KartuUjianAdmin extends StatelessWidget {
                 '${ujian.subtes.length} subtes · ${ujian.totalSoal}${target > 0 ? '/$target' : ''} soal · ${formatDurasi(ujian.totalDetik)}',
               ),
               const SizedBox(height: 6),
-              Label(label, warna: warna),
+              nada == null ? Label(label, warna: Warna.teksRedup) : Label(label, nada: nada),
             ],
           ),
         ),

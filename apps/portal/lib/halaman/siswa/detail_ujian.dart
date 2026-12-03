@@ -7,7 +7,9 @@ import '../../data/providers.dart';
 import '../../tema.dart';
 import '../../util/waktu.dart';
 import '../../widget/bilah_atas.dart';
+import '../../widget/kartu_bagian.dart';
 import '../../widget/konten.dart';
+import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
 
 class HalamanDetailUjian extends ConsumerWidget {
@@ -89,19 +91,17 @@ class _Isi extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (admin)
-                Card(
-                  color: Warna.stabilo.withValues(alpha: 0.5),
-                  child: const Padding(
-                    padding: EdgeInsets.all(14),
-                    child: Text('Mode uji admin: kamu bisa mencoba tryout ini kapan saja. Percobaan admin tidak ikut dinilai.'),
-                  ),
+              if (admin) ...[
+                const Spanduk(
+                  nada: Nada.sorot,
+                  pesan: 'Mode uji admin: kamu bisa mencoba tryout ini kapan saja. Percobaan admin tidak ikut dinilai.',
                 ),
-              if (admin) const SizedBox(height: 16),
-              Text(ujian.judul, style: tema.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
+                const SizedBox(height: Jarak.s4),
+              ],
+              Semantics(header: true, child: Text(ujian.judul, style: tema.textTheme.headlineSmall)),
+              const SizedBox(height: Jarak.s2),
               Wrap(
-                spacing: 16,
+                spacing: Jarak.s4,
                 runSpacing: 6,
                 children: [
                   _Info(Icons.event, '${formatTanggalJam(ujian.buka)} sampai ${formatTanggalJam(ujian.tutup)}'),
@@ -109,15 +109,15 @@ class _Isi extends StatelessWidget {
                   _Info(Icons.timer_outlined, formatDurasi(ujian.totalDetik)),
                 ],
               ),
-              if (ujian.deskripsi.trim().isNotEmpty) ...[const SizedBox(height: 16), Konten(ujian.deskripsi)],
-              const SizedBox(height: 20),
+              if (ujian.deskripsi.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s4), Konten(ujian.deskripsi)],
+              const SizedBox(height: Jarak.s4),
               if (!admin && ujian.belumDibuka(sekarang)) _Pemberitahuan(Icons.schedule, 'Tryout dibuka ${formatTanggalJam(ujian.buka)}.'),
               if (!admin && tutup) _Pemberitahuan(Icons.lock_clock, 'Tryout sudah ditutup.'),
-              if (selesaiSemua) _Pemberitahuan(Icons.verified, 'Kamu sudah menyelesaikan semua subtes. Terima kasih!', warna: Warna.benar),
+              if (selesaiSemua) _Pemberitahuan(Icons.verified, 'Kamu sudah menyelesaikan semua subtes. Terima kasih!', nada: Nada.sukses),
               if (sesi != null && tutup && !ujian.pengaturan.hasilSegera && ujian.skorDihitung == null)
                 _Pemberitahuan(Icons.hourglass_top, 'Hasil tryout sedang diproses panitia.'),
               if (sesi != null && tutup && ujian.pengaturan.tampilkanPembahasan) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Jarak.s3),
                 FilledButton.icon(
                   onPressed: () => context.push('/ujian/${ujian.id}/pembahasan'),
                   icon: const Icon(Icons.menu_book),
@@ -125,21 +125,21 @@ class _Isi extends StatelessWidget {
                 ),
               ],
               if (sesi != null && tampilHasil && sesi!.skorRata != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Jarak.s3),
                 Card(
                   child: ListTile(
-                    leading: const Icon(Icons.emoji_events_outlined, color: Warna.tinta),
+                    leading: const Icon(Icons.emoji_events_outlined, color: Warna.tinta700),
                     title: Text('Skor rata-rata: ${formatAngka(sesi!.skorRata!, desimal: 2)}'),
                     subtitle: const Text('Skor berbobot tingkat kesulitan, skala 200-1000.'),
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
-              Text('Subtes', style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 12),
+              const SizedBox(height: Jarak.s4),
+              Semantics(header: true, child: Text('Subtes', style: tema.textTheme.titleMedium)),
+              const SizedBox(height: Jarak.s3),
               for (var i = 0; i < ujian.subtes.length; i++)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: Jarak.s2),
                   child: _KartuSubtes(
                     nomor: i + 1,
                     subtes: ujian.subtes[i],
@@ -150,7 +150,7 @@ class _Isi extends StatelessWidget {
                     onMulai: (lanjut) => _mulai(context, ujian.subtes[i], lanjut: lanjut),
                   ),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               _Petunjuk(urutanBebas: ujian.pengaturan.urutanBebas),
             ],
           ),
@@ -170,7 +170,7 @@ class _Info extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(ikon, size: 18, color: Warna.tinta),
+      Icon(ikon, size: 18, color: Warna.tinta600),
       const SizedBox(width: 6),
       Flexible(child: Text(teks)),
     ],
@@ -178,21 +178,16 @@ class _Info extends StatelessWidget {
 }
 
 class _Pemberitahuan extends StatelessWidget {
-  const _Pemberitahuan(this.ikon, this.teks, {this.warna = Warna.tinta});
+  const _Pemberitahuan(this.ikon, this.teks, {this.nada = Nada.info});
 
   final IconData ikon;
   final String teks;
-  final Color warna;
+  final Nada nada;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Card(
-      child: ListTile(
-        leading: Icon(ikon, color: warna),
-        title: Text(teks),
-      ),
-    ),
+    padding: const EdgeInsets.only(bottom: Jarak.s2),
+    child: Spanduk(nada: nada, ikon: ikon, pesan: teks),
   );
 }
 
@@ -221,45 +216,45 @@ class _KartuSubtes extends StatelessWidget {
     final Widget aksi = switch (status) {
       _StatusSubtes.selesai =>
         hasil == null
-            ? const Label('Selesai', warna: Warna.benar)
+            ? const Label('Selesai', nada: Nada.sukses)
             : Label(
                 hasil!.skor != null ? 'Skor ${formatAngka(hasil!.skor!, desimal: 0)}' : '${hasil!.benar}/${hasil!.jumlah} benar',
-                warna: Warna.benar,
+                nada: Nada.sukses,
               ),
       _StatusSubtes.aktif => FilledButton(onPressed: bisa ? () => onMulai(true) : null, child: const Text('Lanjutkan')),
       _StatusSubtes.berikutnya ||
       _StatusSubtes.tersedia => FilledButton(onPressed: bisa && jumlahSoal > 0 ? () => onMulai(false) : null, child: const Text('Mulai')),
       _StatusSubtes.terkunci => const Tooltip(
         message: 'Selesaikan subtes sebelumnya dulu',
-        child: Icon(Icons.lock_outline, color: Colors.black38),
+        child: Icon(Icons.lock_outline, color: Warna.teksRedup),
       ),
     };
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
         child: Row(
           children: [
             CircleAvatar(
               radius: 18,
-              backgroundColor: status == _StatusSubtes.selesai ? Warna.benar : Warna.tintaMuda,
+              backgroundColor: status == _StatusSubtes.selesai ? Warna.benar : Warna.tinta100,
               child: status == _StatusSubtes.selesai
                   ? const Icon(Icons.check, color: Colors.white, size: 18)
                   : Text(
                       '$nomor',
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: Warna.tinta),
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: Warna.tinta800),
                     ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: Jarak.s3),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(subtes.label, style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(subtes.label, style: tema.textTheme.titleSmall),
                   Text('$jumlahSoal soal · ${formatDurasi(subtes.durasiDetik)}', style: tema.textTheme.bodySmall),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: Jarak.s3),
             aksi,
           ],
         ),
@@ -284,27 +279,24 @@ class _Petunjuk extends StatelessWidget {
       'Saat waktu habis, subtes dikumpulkan otomatis.',
       'Tidak ada pengurangan nilai untuk jawaban salah, jadi usahakan semua soal terisi.',
     ];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Petunjuk', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            for (final b in butir)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('•  '),
-                    Expanded(child: Text(b)),
-                  ],
-                ),
+    return KartuBagian(
+      judul: 'Petunjuk',
+      ikon: Icons.tips_and_updates_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final b in butir)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('•  '),
+                  Expanded(child: Text(b)),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

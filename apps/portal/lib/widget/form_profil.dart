@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../tema.dart';
+
 typedef DataProfil = ({String nama, String sekolah, String kelas, String kota, String noHp});
 
 const pilihanKelas = ['Kelas XII', 'Kelas XI', 'Kelas X', 'Alumni (lulus 1 tahun lalu)', 'Alumni (lulus 2 tahun lalu)', 'Lainnya'];
@@ -80,29 +82,33 @@ class _FormProfilState extends State<FormProfil> {
             decoration: const InputDecoration(labelText: 'Nama lengkap', counterText: ''),
             validator: (v) => _wajib(v, 'Nama'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           TextFormField(
             controller: _sekolah,
             maxLength: 150,
             decoration: const InputDecoration(labelText: 'Asal sekolah', hintText: 'Contoh: SMAN 1 Dukun', counterText: ''),
             validator: (v) => _wajib(v, 'Asal sekolah'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           DropdownButtonFormField<String>(
             initialValue: _kelas,
             decoration: const InputDecoration(labelText: 'Kelas atau status'),
+            // Pilihan terpanjang ("Alumni (lulus 2 tahun lalu)") tidak muat di layar sempit dengan huruf besar: di kolom
+            // dipotong dengan elipsis, di daftar pilihan tetap utuh.
+            isExpanded: true,
+            selectedItemBuilder: (context) => [for (final k in kelas) Text(k, maxLines: 1, overflow: TextOverflow.ellipsis)],
             items: [for (final k in kelas) DropdownMenuItem(value: k, child: Text(k))],
             onChanged: (v) => setState(() => _kelas = v),
             validator: (v) => v == null ? 'Pilih kelas atau status.' : null,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           TextFormField(
             controller: _kota,
             maxLength: 100,
             decoration: const InputDecoration(labelText: 'Kota/kabupaten', hintText: 'Contoh: Gresik', counterText: ''),
             validator: (v) => _wajib(v, 'Kota/kabupaten'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           TextFormField(
             controller: _noHp,
             maxLength: 20,
@@ -112,41 +118,63 @@ class _FormProfilState extends State<FormProfil> {
                 (v != null && v.trim().isNotEmpty && !RegExp(r'^[0-9+ -]{8,20}$').hasMatch(v.trim())) ? 'Nomor tidak valid.' : null,
           ),
           if (widget.mintaPersetujuan) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             FormField<bool>(
               validator: (_) => _setuju && _izinWali ? null : 'Centang kedua persetujuan untuk melanjutkan.',
               builder: (field) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: _setuju,
-                    onChanged: (v) => setState(() => _setuju = v ?? false),
-                    title: const Text(
-                      'Saya setuju data ini digunakan Komunitas Kertas Kosong untuk keperluan bimbel, tryout, dan kegiatan '
-                      'komunitas, sesuai kebijakan privasi.',
+                  // Persetujuan dikelompokkan dalam satu kotak supaya terbaca sebagai satu langkah sebelum menyimpan.
+                  Material(
+                    color: Warna.tinta50,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: Sudut.rSedang,
+                      side: BorderSide(color: field.hasError ? Warna.salah : Warna.garis),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(Jarak.s2, Jarak.s1, Jarak.s3, Jarak.s1),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            titleAlignment: ListTileTitleAlignment.top,
+                            value: _setuju,
+                            onChanged: (v) => setState(() => _setuju = v ?? false),
+                            title: const Text(
+                              'Saya setuju data ini digunakan Komunitas Kertas Kosong untuk keperluan bimbel, tryout, dan kegiatan '
+                              'komunitas, sesuai kebijakan privasi.',
+                            ),
+                          ),
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            titleAlignment: ListTileTitleAlignment.top,
+                            value: _izinWali,
+                            onChanged: (v) => setState(() => _izinWali = v ?? false),
+                            title: const Text('Saya berusia 18 tahun ke atas, atau orang tua/wali saya sudah mengizinkan.'),
+                          ),
+                          if (widget.urlPrivasi != null)
+                            TextButton.icon(
+                              onPressed: () => launchUrl(Uri.parse(widget.urlPrivasi!)),
+                              icon: const Icon(Icons.open_in_new, size: 18),
+                              label: const Text('Baca kebijakan privasi'),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: _izinWali,
-                    onChanged: (v) => setState(() => _izinWali = v ?? false),
-                    title: const Text('Saya berusia 18 tahun ke atas, atau orang tua/wali saya sudah mengizinkan.'),
-                  ),
-                  if (widget.urlPrivasi != null)
-                    TextButton.icon(
-                      onPressed: () => launchUrl(Uri.parse(widget.urlPrivasi!)),
-                      icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const Text('Baca kebijakan privasi'),
-                    ),
-                  if (field.hasError) Text(field.errorText!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
+                  if (field.hasError) ...[
+                    const SizedBox(height: Jarak.s2),
+                    Text(field.errorText!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.salah)),
+                  ],
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: Jarak.s5),
           FilledButton(
             onPressed: widget.sibuk ? null : _kirim,
             child: widget.sibuk

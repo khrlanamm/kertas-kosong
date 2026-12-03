@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../konfigurasi.dart';
+import '../../tema.dart';
 import '../../widget/form_profil.dart';
 import '../../widget/umum.dart';
+import 'kerangka_gerbang.dart';
 
 class HalamanLengkapiProfil extends ConsumerStatefulWidget {
   const HalamanLengkapiProfil({super.key});
@@ -42,31 +44,29 @@ class _HalamanLengkapiProfilState extends ConsumerState<HalamanLengkapiProfil> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).value;
+    final tema = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Lengkapi profil'),
         actions: [TextButton(onPressed: () => ref.read(layananAuthProvider).keluar(), child: const Text('Keluar'))],
       ),
-      body: SingleChildScrollView(
-        child: Lebar(
-          maks: 560,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Halo! Isi data diri kamu dulu.', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 4),
-              Text('Masuk sebagai ${user?.email ?? '-'}'),
-              const SizedBox(height: 20),
-              FormProfil(
-                nama: user?.displayName ?? '',
-                tombol: 'Simpan dan lanjutkan',
-                sibuk: _sibuk,
-                mintaPersetujuan: true,
-                urlPrivasi: '${Konfigurasi.urlWebsite}/privasi',
-                onSimpan: _simpan,
-              ),
-            ],
-          ),
+      body: KerangkaGerbang(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(header: true, child: Text('Halo! Isi data diri kamu dulu.', style: tema.headlineSmall)),
+            const SizedBox(height: Jarak.s1),
+            Text('Masuk sebagai ${user?.email ?? '-'}', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+            const SizedBox(height: Jarak.s6),
+            FormProfil(
+              nama: user?.displayName ?? '',
+              tombol: 'Simpan dan lanjutkan',
+              sibuk: _sibuk,
+              mintaPersetujuan: true,
+              urlPrivasi: '${Konfigurasi.urlWebsite}/privasi',
+              onSimpan: _simpan,
+            ),
+          ],
         ),
       ),
     );

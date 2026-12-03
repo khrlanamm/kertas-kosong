@@ -7,6 +7,7 @@ import '../../data/bimbel/providers_bimbel.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../widget/bilah_atas.dart';
+import '../../widget/merek.dart';
 
 class _ItemMenu {
   const _ItemMenu(this.ikon, this.label, this.rute);
@@ -59,24 +60,37 @@ class AnggotaShell extends ConsumerWidget {
     final menu = _menuUntuk(konteks);
     final terpilih = _terpilih(menu);
     final judul = konteks?.program?.judul.trim() ?? '';
+    final lebar = MediaQuery.sizeOf(context).width >= lebarRelAnggota;
+    // Di layar sempit tanda kertas ada di kiri bilah atas; di layar lebar tanda itu pindah ke puncak rel.
     final bilahAtas = AppBar(
       automaticallyImplyLeading: false,
+      leading: lebar
+          ? null
+          : const Padding(
+              padding: EdgeInsetsDirectional.only(start: Jarak.s4),
+              child: SizedBox(width: 56, child: Center(child: MerekPortal(ukuran: 28, tampilTeks: false))),
+            ),
+      leadingWidth: lebar ? null : Jarak.s4 + 56,
+      titleSpacing: lebar ? null : Jarak.s2,
       title: Text(judul.isEmpty ? 'Portal Bimbel' : judul, maxLines: 1, overflow: TextOverflow.ellipsis),
       actions: const [MenuAkun()],
     );
     void pilih(int i) => context.go(menu[i].rute);
 
-    final lebar = MediaQuery.sizeOf(context).width >= lebarRelAnggota;
     if (!lebar) {
       return Scaffold(
         appBar: bilahAtas,
         body: child,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: terpilih,
-          onDestinationSelected: pilih,
-          destinations: [
-            for (final m in menu) NavigationDestination(icon: Icon(m.ikon), label: m.label, tooltip: m.label),
-          ],
+        bottomNavigationBar: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Warna.garis))),
+          child: NavigationBar(
+            selectedIndex: terpilih,
+            onDestinationSelected: pilih,
+            destinations: [
+              for (final m in menu) NavigationDestination(icon: Icon(m.ikon), label: m.label, tooltip: m.label),
+            ],
+          ),
         ),
       );
     }
@@ -88,8 +102,8 @@ class AnggotaShell extends ConsumerWidget {
             labelType: NavigationRailLabelType.all,
             backgroundColor: Colors.white,
             leading: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Icon(Icons.school_outlined, color: Warna.tinta, size: 32, semanticLabel: 'Portal Bimbel'),
+              padding: EdgeInsets.only(top: Jarak.s1, bottom: Jarak.s6),
+              child: MerekPortal(ukuran: 32, tampilTeks: false),
             ),
             onDestinationSelected: pilih,
             destinations: [for (final m in menu) NavigationRailDestination(icon: Icon(m.ikon), label: Text(m.label))],

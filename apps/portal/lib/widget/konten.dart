@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../konfigurasi.dart';
+import '../tema.dart';
 import '../util/bimbel/tautan.dart' show hostBerbentukAngka;
 
 /// Aturan keamanan Markdown di [Konten]; satu aturan untuk semua pemakai (soal, pembahasan, deskripsi, materi, panduan).
@@ -144,7 +145,7 @@ class Konten extends StatelessWidget {
       return _GambarLuar(url: url);
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
       child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 420), child: isi),
     );
   }
@@ -200,7 +201,7 @@ class Konten extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         markdown,
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
         Text('Teks terlalu panjang, sebagian tidak ditampilkan.', style: Theme.of(context).textTheme.bodySmall),
       ],
     );
@@ -217,12 +218,12 @@ class _GambarLuar extends StatelessWidget {
   Widget build(BuildContext context) {
     final aman = KebijakanKonten.tautanAman(url);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
       child: Wrap(
-        spacing: 8,
+        spacing: Jarak.s2,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Icon(Icons.image_not_supported_outlined, size: 20),
+          const Icon(Icons.image_not_supported_outlined, size: 20, color: Warna.teksRedup),
           const Text('Gambar dari situs luar tidak ditampilkan'),
           if (aman != null)
             TextButton(

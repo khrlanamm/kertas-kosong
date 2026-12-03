@@ -15,7 +15,6 @@ import '../../../util/bimbel/draf_form.dart';
 import '../../../widget/umum.dart' show tampilkanPesan;
 import 'dialog_ketik.dart';
 
-const Color _teksRedup = Color(0xFF475569);
 
 /// Kata yang harus diketik untuk menghapus akun.
 const String kataHapusAkun = 'HAPUS';
@@ -159,9 +158,10 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
               label: const Text('Keluar dari program'),
             ),
           ),
-          const Divider(height: 32),
+          const SizedBox(height: Jarak.s5),
         ],
         _Blok(
+          bahaya: true,
           judul: 'Hapus akun saya',
           judulStyle: tema.titleSmall,
           penjelasan:
@@ -176,7 +176,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
             label: const Text('Hapus akun saya'),
           ),
         ),
-        const Divider(height: 32),
+        const SizedBox(height: Jarak.s5),
         _Blok(
           judul: 'Minta rekaman diturunkan',
           judulStyle: tema.titleSmall,
@@ -196,41 +196,51 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
   }
 }
 
+/// Satu aksi: judul, penjelasan, catatan opsional, dan tombol. [bahaya] membingkainya dengan warna nada bahaya, untuk
+/// tindakan yang menghapus seluruh akun.
 class _Blok extends StatelessWidget {
-  const _Blok({required this.judul, this.judulStyle, required this.penjelasan, this.catatan, required this.tombol});
+  const _Blok({required this.judul, this.judulStyle, required this.penjelasan, this.catatan, required this.tombol, this.bahaya = false});
 
   final String judul;
   final TextStyle? judulStyle;
   final String penjelasan;
   final String? catatan;
   final Widget tombol;
+  final bool bahaya;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Semantics(
-        container: true,
-        header: true,
-        child: Text(judul, style: judulStyle?.copyWith(fontWeight: FontWeight.w700, color: Warna.tintaTua)),
-      ),
-      const SizedBox(height: 6),
-      Text(penjelasan),
-      if (catatan != null) ...[
-        const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline, size: 18, color: _teksRedup)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(catatan!, style: const TextStyle(color: _teksRedup, fontWeight: FontWeight.w600)),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final isi = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          container: true,
+          header: true,
+          child: Text(judul, style: judulStyle?.copyWith(fontWeight: FontWeight.w700, color: bahaya ? Nada.bahaya.teks : Warna.tintaTua)),
         ),
+        const SizedBox(height: 6),
+        Text(penjelasan),
+        if (catatan != null) ...[
+          const SizedBox(height: Jarak.s2),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline, size: 18, color: Warna.teksRedup)),
+              const SizedBox(width: Jarak.s2),
+              Expanded(
+                child: Text(catatan!, style: const TextStyle(color: Warna.teksRedup, fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: Jarak.s3),
+        Align(alignment: Alignment.centerLeft, child: tombol),
       ],
-      const SizedBox(height: 12),
-      Align(alignment: Alignment.centerLeft, child: tombol),
-    ],
-  );
+    );
+    if (!bahaya) return isi;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: Nada.bahaya.latar, borderRadius: Sudut.rSedang, border: Border.all(color: Nada.bahaya.garis)),
+      child: Padding(padding: const EdgeInsets.all(Jarak.s4), child: isi),
+    );
+  }
 }

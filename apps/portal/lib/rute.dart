@@ -40,7 +40,9 @@ import 'halaman/siswa/profil.dart';
 import 'layanan/auth.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'rute_bimbel/tentukan_redirect.dart';
+import 'tema.dart';
 import 'util/bimbel/suntingan_belum_disimpan.dart';
+import 'widget/umum.dart';
 
 /// Router portal. Keputusan pengalihan ada di `tentukanRedirect` (fungsi murni); di sini keadaan provider hanya diubah menjadi
 /// masukannya. Router disegarkan setiap login, profil, verifikasi email, atau konteks keanggotaan berubah.
@@ -241,22 +243,22 @@ List<RouteBase> tabelRute() => [
 class _HalamanTidakDitemukan extends StatelessWidget {
   const _HalamanTidakDitemukan();
 
+  // Kartu kosong di tengah layar; bisa digulir bila tidak muat (layar pendek atau huruf besar).
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.search_off, size: 48),
-            const SizedBox(height: 12),
-            Text('Halaman tidak ditemukan', style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
-            const SizedBox(height: 4),
-            const Text('Alamat yang kamu buka tidak ada atau sudah dipindahkan.', textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: () => context.go(Rute.akar), child: const Text('Ke beranda')),
-          ],
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(Jarak.tepi(context)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Kosong(
+              ikon: Icons.search_off,
+              judul: 'Halaman tidak ditemukan',
+              pesan: 'Alamat yang kamu buka tidak ada atau sudah dipindahkan.',
+              aksi: FilledButton(onPressed: () => context.go(Rute.akar), child: const Text('Ke beranda')),
+            ),
+          ),
         ),
       ),
     ),

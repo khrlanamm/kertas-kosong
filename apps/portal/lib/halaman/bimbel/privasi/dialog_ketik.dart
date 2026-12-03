@@ -47,7 +47,7 @@ class _DialogKetikGulirState extends State<_DialogKetikGulir> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(widget.isi),
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s4),
         SelectableText.rich(
           TextSpan(
             children: [
@@ -60,7 +60,7 @@ class _DialogKetikGulirState extends State<_DialogKetikGulir> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         KolomKetikKonfirmasi(kata: widget.kata, ketikan: _ketikan, label: 'Ketik di sini', padaUbah: (v) => setState(() => _ketikan = v)),
       ],
     ),

@@ -275,7 +275,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
 
   /// Pilihan bacaan (stimulus) tryout; bagian yang hanya ada di editor tryout.
   Widget _bagianBacaan(BuildContext context, List<Stimulus> stimulus) {
-    final judulBagian = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+    final judulBagian = Theme.of(context).textTheme.titleSmall;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -365,7 +365,7 @@ class FormulirSoal extends StatelessWidget {
 
   Widget _isi(BuildContext context) {
     final tema = Theme.of(context);
-    final judulBagian = tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+    final judulBagian = tema.textTheme.titleSmall;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -623,7 +623,7 @@ class PratinjauSoal extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(judul, style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text(judul, style: tema.textTheme.titleSmall),
         const SizedBox(height: 12),
         if (stimulus != null)
           Card(
@@ -645,7 +645,7 @@ class PratinjauSoal extends StatelessWidget {
         InputJawaban(soal: peserta, jawaban: null, kunci: soal.kunci),
         if (soal.pembahasan.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('Pembahasan', style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text('Pembahasan', style: tema.textTheme.titleSmall),
           const SizedBox(height: 6),
           Konten(soal.pembahasan),
         ],

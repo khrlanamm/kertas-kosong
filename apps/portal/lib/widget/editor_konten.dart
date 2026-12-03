@@ -183,16 +183,16 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         kolom,
-        if (!widget.ringkas) const SizedBox(height: 4),
+        if (!widget.ringkas) const SizedBox(height: Jarak.s1),
         alat,
         if (_pratinjau)
           Container(
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.only(top: Jarak.s2),
+            padding: const EdgeInsets.all(Jarak.s4),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Warna.tintaMuda),
+              borderRadius: Sudut.rSedang,
+              border: Border.all(color: Warna.garis),
             ),
             child: widget.controller.text.trim().isEmpty ? const Text('(kosong)') : Konten(widget.controller.text),
           ),
@@ -215,7 +215,7 @@ class _Alat extends StatelessWidget {
     style: TextButton.styleFrom(
       visualDensity: besar ? VisualDensity.standard : VisualDensity.compact,
       minimumSize: besar ? const Size(48, 48) : null,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: Jarak.s2),
     ),
     icon: Icon(ikon, size: 18),
     label: Text(label),

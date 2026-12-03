@@ -25,7 +25,6 @@ import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
 import 'package:portal/halaman/bimbel/peserta/halaman_absen.dart';
 import 'package:portal/halaman/bimbel/tentor/beranda_tentor.dart';
 import 'package:portal/layanan/auth.dart';
-import 'package:portal/widget/form_profil.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
@@ -168,14 +167,6 @@ Future<_Dunia> _mulai(
   double tinggi = 844,
   double skala = 1.0,
 }) async {
-  // Halaman masuk dan formulir profil lama (bukan bagian tugas ini) meluap pada font uji Ahem yang lebar. Hanya laporan itu yang diabaikan.
-  final penangan = FlutterError.onError;
-  FlutterError.onError = (details) {
-    final teks = details.toString();
-    if (teks.contains('overflowed') && (teks.contains('halaman/auth/masuk.dart') || tester.any(find.byType(HalamanMasuk)) || tester.any(find.byType(FormProfil)))) return;
-    penangan?.call(details);
-  };
-  addTearDown(() => FlutterError.onError = penangan);
   final dunia = _Dunia();
   addTearDown(dunia.repo.tutup);
   addTearDown(dunia.tutup);

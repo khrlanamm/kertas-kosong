@@ -57,7 +57,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
                         children: [
                           for (final s in subtes)
                             Padding(
-                              padding: const EdgeInsets.only(right: 8),
+                              padding: const EdgeInsets.only(right: Jarak.s2),
                               child: ChoiceChip(
                                 label: Text(s.singkatan.isEmpty ? s.nama : s.singkatan),
                                 selected: s.id == pilihan,
@@ -67,16 +67,16 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: Jarak.s3),
                     Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
+                      spacing: Jarak.s3,
+                      runSpacing: Jarak.s2,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         if (hasil != null)
                           Label(
                             '${hasil.benar} dari ${hasil.jumlah} benar${hasil.skor != null ? ' · skor ${hasil.skor!.toStringAsFixed(0)}' : ''}',
-                            warna: Warna.benar,
+                            nada: Nada.sukses,
                           ),
                         FilterChip(
                           label: const Text('Hanya yang salah'),
@@ -85,11 +85,11 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Jarak.s4),
                     if (daftar.isEmpty) const Kosong(ikon: Icons.check_circle_outline, judul: 'Tidak ada soal untuk ditampilkan.'),
                     for (final s in daftar)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.only(bottom: Jarak.s4),
                         child: _KartuPembahasan(
                           nomor: semuaDiSubtes.indexOf(s) + 1,
                           data: s,
@@ -119,23 +119,21 @@ class _KartuPembahasan extends StatelessWidget {
     final tema = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(MediaQuery.sizeOf(context).width >= 600 ? Jarak.s5 : Jarak.s4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Text('Soal $nomor', style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(width: 12),
-                data.benar
-                    ? const Label('Benar', warna: Warna.benar)
-                    : Label(data.jawaban == null ? 'Tidak dijawab' : 'Salah', warna: Warna.salah),
-                const Spacer(),
-                Text(data.soal.tipe.label, style: tema.textTheme.bodySmall),
+                Semantics(header: true, child: Text('Soal $nomor', style: tema.textTheme.titleMedium)),
+                const SizedBox(width: Jarak.s3),
+                _LabelHasil(benar: data.benar, dijawab: data.jawaban != null),
+                const SizedBox(width: Jarak.s3),
+                Expanded(child: Text(data.soal.tipe.label, textAlign: TextAlign.end, style: tema.textTheme.bodySmall)),
               ],
             ),
             if (stimulus != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: Jarak.s2),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 shape: const Border(),
@@ -143,21 +141,27 @@ class _KartuPembahasan extends StatelessWidget {
                 children: [Konten(stimulus!.teks)],
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             Konten(data.soal.teks),
-            const SizedBox(height: 16),
+            const SizedBox(height: Jarak.s4),
             InputJawaban(soal: data.soal, jawaban: data.jawaban, kunci: data.kunci),
             if (data.pembahasan.trim().isNotEmpty) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: Warna.tintaMuda.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.all(Jarak.s4),
+                decoration: BoxDecoration(color: Nada.info.latar, borderRadius: Sudut.rSedang, border: Border.all(color: Nada.info.garis)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Pembahasan', style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(Icons.lightbulb_outline, size: 18, color: Nada.info.ikon),
+                        const SizedBox(width: Jarak.s2),
+                        Expanded(child: Text('Pembahasan', style: tema.textTheme.titleSmall)),
+                      ],
+                    ),
+                    const SizedBox(height: Jarak.s2),
                     Konten(data.pembahasan),
                   ],
                 ),
@@ -165,6 +169,34 @@ class _KartuPembahasan extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Hasil satu soal: benar (hijau, centang) atau salah dan tidak dijawab (merah, silang). Arti dibawa ikon dan kata, bukan
+/// warna saja.
+class _LabelHasil extends StatelessWidget {
+  const _LabelHasil({required this.benar, required this.dijawab});
+
+  final bool benar;
+  final bool dijawab;
+
+  @override
+  Widget build(BuildContext context) {
+    final nada = benar ? Nada.sukses : Nada.bahaya;
+    final teks = benar ? 'Benar' : (dijawab ? 'Salah' : 'Tidak dijawab');
+    final ikon = benar ? Icons.check_circle : (dijawab ? Icons.cancel : Icons.remove_circle_outline);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
+      decoration: BoxDecoration(color: nada.latar, borderRadius: BorderRadius.circular(999), border: Border.all(color: nada.garis)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(ikon, size: 16, color: nada.ikon),
+          const SizedBox(width: Jarak.s1),
+          Text(teks, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: nada.teks)),
+        ],
       ),
     );
   }

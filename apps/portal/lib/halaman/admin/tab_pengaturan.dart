@@ -183,7 +183,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
             children: [
               Card(
                 child: ListTile(
-                  leading: Icon(u.terbit ? Icons.public : Icons.edit_document, color: u.terbit ? Warna.benar : Colors.blueGrey),
+                  leading: Icon(u.terbit ? Icons.public : Icons.edit_document, color: u.terbit ? Warna.benar : Warna.teksRedup),
                   title: Text(u.terbit ? 'Terbit' : 'Draf'),
                   subtitle: Text(u.terbit ? 'Siswa bisa melihat tryout ini.' : 'Hanya admin yang bisa melihat tryout ini.'),
                   trailing: u.terbit
@@ -209,7 +209,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                 onChanged: (_) => _tandai(),
               ),
               const SizedBox(height: 20),
-              Text('Jadwal (WIB)', style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text('Jadwal (WIB)', style: tema.textTheme.titleMedium),
               const SizedBox(height: 8),
               Card(
                 child: Column(
@@ -253,7 +253,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                 style: tema.textTheme.bodySmall,
               ),
               const SizedBox(height: 20),
-              Text('Aturan pengerjaan', style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text('Aturan pengerjaan', style: tema.textTheme.titleMedium),
               const SizedBox(height: 8),
               Card(
                 child: Column(
@@ -310,7 +310,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                 ),
               ),
               const SizedBox(height: 20),
-              Text('Peserta', style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text('Peserta', style: tema.textTheme.titleMedium),
               const SizedBox(height: 8),
               _PilihProgram(
                 nilai: _programId,
@@ -320,7 +320,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                 }),
               ),
               const SizedBox(height: 20),
-              Text('Pengawasan', style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text('Pengawasan', style: tema.textTheme.titleMedium),
               const SizedBox(height: 8),
               Card(
                 child: Column(
