@@ -7,7 +7,8 @@
 //   3 Membuka portal       aplikasi Dart dijalankan
 //   4 Memeriksa akunmu     frame pertama Flutter tergambar (`flutter-first-frame`); akun, profil, dan konteks dibaca
 // Flutter mengirim `portal-siap` saat halaman tujuan pertama tampil (lib/util/siap.dart): bilah melompat ke 100%, lalu
-// layar memudar dan dihapus. `muat-gagal`, atau galat sebelum frame pertama, menampilkan pesan gagal dan tombol "Muat ulang".
+// layar memudar dan dihapus. `muat-gagal`, atau galat skrip portal sebelum frame pertama, menampilkan pesan gagal dan tombol
+// "Muat ulang".
 (() => {
   const layar = document.getElementById("layar-muat");
   if (!layar) return;
@@ -72,24 +73,26 @@
   }, LAMBAT_MS);
   let cadangan = 0;
 
-  // Galat sebelum frame pertama berarti portal tidak akan tampil. Galat muat skrip tidak menggelembung, jadi didengar pada
-  // fase capture; hanya skrip portal sendiri (flutter_bootstrap.js, main.dart.js) yang dianggap fatal, bukan skrip pihak
-  // ketiga atau gambar.
+  // Galat sebelum frame pertama dari skrip portal sendiri (flutter_bootstrap.js, main.dart.js) berarti portal tidak akan
+  // tampil. Galat skrip pihak ketiga (SDK, ekstensi browser) dan gambar diabaikan: portal tetap bisa jalan, dan kegagalan
+  // yang memang fatal dikirim sendiri sebagai `muat-gagal` (flutter_bootstrap.js, lib/main.dart). Galat muat skrip tidak
+  // menggelembung, jadi didengar pada fase capture.
+  const dariPortal = (alamat) => {
+    try {
+      return Boolean(alamat) && new URL(alamat, location.href).origin === location.origin;
+    } catch {
+      return false;
+    }
+  };
   const saatGalat = (e) => {
     if (e instanceof ErrorEvent) {
-      tampilkanGagal();
+      if (dariPortal(e.filename)) tampilkanGagal();
       return;
     }
     const sasaran = e.target;
-    if (sasaran instanceof HTMLScriptElement && sasaran.src && new URL(sasaran.src).origin === location.origin) {
-      tampilkanGagal();
-    }
+    if (sasaran instanceof HTMLScriptElement && dariPortal(sasaran.src)) tampilkanGagal();
   };
-  const saatPenolakan = () => tampilkanGagal();
-  const lepasPendengarGalat = () => {
-    window.removeEventListener("error", saatGalat, true);
-    window.removeEventListener("unhandledrejection", saatPenolakan);
-  };
+  const lepasPendengarGalat = () => window.removeEventListener("error", saatGalat, true);
 
   const saatTahap = (e) => aturTahap(Number(e.detail));
   const saatGagal = () => tampilkanGagal();
@@ -147,7 +150,6 @@
   }
 
   window.addEventListener("error", saatGalat, true);
-  window.addEventListener("unhandledrejection", saatPenolakan);
   window.addEventListener("muat-tahap", saatTahap);
   window.addEventListener("muat-gagal", saatGagal);
   window.addEventListener("portal-siap", tuntaskan);
