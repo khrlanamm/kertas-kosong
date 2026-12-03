@@ -184,7 +184,9 @@ describe("privasi.astro: alat kelas dan versi kebijakan", () => {
   test("tanggal pembaruan sesuai versi kebijakan", () => {
     const [tahun, bulan] = S.VERSI_KEBIJAKAN.split("-");
     const label = `${NAMA_BULAN[Number(bulan) - 1]} ${tahun}`;
-    assert.ok(adaKata(`Terakhir diperbarui ${label}`), `halaman harus berbunyi "Terakhir diperbarui ${label}"`);
+    // Hari terbit boleh ditulis (keputusan pemilik no. 4); bulan dan tahunnya harus sama dengan versi kebijakan.
+    const pola = new RegExp(`(?<!${HURUF_ANGKA})Terakhir diperbarui (?:(?:[1-9]|[12]\\d|3[01]) )?${label}(?!${HURUF_ANGKA})`, "iu");
+    assert.match(teks, pola, `halaman harus berbunyi "Terakhir diperbarui ${label}" atau "Terakhir diperbarui <hari> ${label}"`);
   });
 });
 

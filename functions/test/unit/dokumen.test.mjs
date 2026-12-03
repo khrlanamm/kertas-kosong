@@ -712,9 +712,10 @@ describe("angka batas di dokumen sama dengan kode", () => {
     const privasi = baca("apps/web/src/pages/privasi.astro");
     assert.ok(privasi.includes(`Versi persetujuan: ${skema.VERSI_KEBIJAKAN}`), "privasi.astro tidak menyebut versi persetujuan yang sama dengan VERSI_KEBIJAKAN");
     assert.ok(TEKS.rilis.includes(`\`${skema.VERSI_KEBIJAKAN}\``), "rilis-bimbel.md tidak menyebut VERSI_KEBIJAKAN yang berlaku");
-    // Keputusan pemilik no. 4 benar selama halaman kebijakan menulis bulan tanpa hari.
-    assert.ok(privasi.includes("Terakhir diperbarui Desember 2026"), "privasi.astro berubah: perbarui keputusan pemilik no. 4 di rilis-bimbel.md");
-    assert.ok(TEKS.rilis.includes("Terakhir diperbarui Desember 2026"), "rilis-bimbel.md tidak mengutip tanggal kebijakan yang berlaku");
+    // Keputusan pemilik no. 4 mengutip tanggal terbit yang tertulis di halaman kebijakan.
+    const tanggal = privasi.match(/Terakhir diperbarui (?:\d{1,2} )?\p{Lu}\p{Ll}+ \d{4}/u);
+    assert.ok(tanggal, "privasi.astro tidak menulis tanggal pembaruan");
+    assert.ok(TEKS.rilis.includes(`"${tanggal[0]}"`), `rilis-bimbel.md tidak mengutip tanggal kebijakan yang berlaku ("${tanggal[0]}")`);
   });
 
   test("kontak privasi adalah email umum yang diatur di site.ts", () => {
