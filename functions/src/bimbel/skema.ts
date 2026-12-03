@@ -160,7 +160,7 @@ export const KONFIGURASI_FUNGSI = {
   kelolaPresensi: { timeoutSeconds: 60, memori: "256MiB", cpu: 1, concurrency: 20, maxInstances: 20, minInstances: 0 },
   hitungUlangSkor: { timeoutSeconds: 300, memori: "512MiB", cpu: null, concurrency: 1, maxInstances: 3, minInstances: 0 },
   kodeAbsen: { timeoutSeconds: 30, memori: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10, minInstances: 0 },
-  absen: { timeoutSeconds: 30, memori: "512MiB", cpu: 1, concurrency: 40, maxInstances: 30, minInstances: null },
+  absen: { timeoutSeconds: 30, memori: "512MiB", cpu: 1, concurrency: 40, maxInstances: 20, minInstances: null },
   kelolaAbstrak: { timeoutSeconds: 60, memori: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10, minInstances: 0 },
   kelolaBankSoal: { timeoutSeconds: 300, memori: "512MiB", cpu: 1, concurrency: 10, maxInstances: 5, minInstances: 0 },
   ambilFoto: { timeoutSeconds: 60, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },

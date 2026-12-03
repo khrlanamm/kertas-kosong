@@ -16,7 +16,7 @@ export const absen = onCall(
     memory: "512MiB",
     cpu: 1,
     concurrency: 40,
-    maxInstances: 30,
+    maxInstances: 20,
     minInstances: minAbsen,
   },
   pengirimTunggal(pengendali),

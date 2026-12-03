@@ -136,7 +136,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 
 | Fungsi | Jenis | Timeout | Memori | CPU | Concurrency | Maks instans | Min instans | Keterangan |
 |---|---|---|---|---|---|---|---|---|
-| `absen` | callable | 30 | 512MiB | 1 | 40 | 30 | MIN_ABSEN | peserta mencatat hadir dengan token QR atau kode 6 digit |
+| `absen` | callable | 30 | 512MiB | 1 | 40 | 20 | MIN_ABSEN | peserta mencatat hadir dengan token QR atau kode 6 digit |
 | `ambilFoto` | callable | 60 | 512MiB | 1 | 20 | 10 | 0 | mengembalikan foto formal kepada pemilik atau admin |
 | `aturPengerjaan` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | admin membantu peserta tryout (tambah waktu, buka ulang, ulang) |
 | `batalDaftarProgram` | callable | 60 | 256MiB | 1 | 40 | 10 | bawaan | pemilik membatalkan pendaftaran |
@@ -235,7 +235,7 @@ Perkiraan perancang untuk satu program (200 peserta, 21 staf, 42 pertemuan), bel
 - Sebagian besar baca berasal dari layar: tiap sesi membaca daftar pertemuan (paling banyak 100 dokumen), slot, tautan Meet, keanggotaan, dan skor. Total seluruh program sekitar 2 sampai 3,5 juta baca dan 25 sampai 30 ribu tulis, yang berarti biaya hanya beberapa dolar.
 - Satu tryout dengan 200 peserta dan sekitar 160 soal, jika jawaban disimpan otomatis per soal, menghasilkan sekitar 32 ribu tulis yang tersebar selama periode tryout.
 
-Cara menjaga biaya dan kecepatan: daftar selalu memakai `limit()`, peringkat dibaca sekali (bukan stream) dan dihitung di klien (klien tidak memakai agregasi `count()` atau `sum()`), tanpa penghitung panas di jalur absen (absen hanya menulis dokumen milik pemanggil), dan penghitung percobaan serta hitungan peringkat dikerjakan di server. Untuk lonjakan 150 pemindai dalam semenit, `absen` boleh sampai 30 instans dengan concurrency 40 dan `MIN_ABSEN=1` menghilangkan cold start pertama. Kriteria uji: 150 peserta memindai dalam 60 detik, p95 di bawah 5 detik, dan tanpa respons 429 (lihat [uji-coba-desember.md](uji-coba-desember.md)).
+Cara menjaga biaya dan kecepatan: daftar selalu memakai `limit()`, peringkat dibaca sekali (bukan stream) dan dihitung di klien (klien tidak memakai agregasi `count()` atau `sum()`), tanpa penghitung panas di jalur absen (absen hanya menulis dokumen milik pemanggil), dan penghitung percobaan serta hitungan peringkat dikerjakan di server. Untuk lonjakan 150 pemindai dalam semenit, `absen` boleh sampai 20 instans dengan concurrency 40 (800 panggilan serentak; batas 20 berasal dari kuota CPU Cloud Run proyek di asia-southeast2, A-111) dan `MIN_ABSEN=1` menghilangkan cold start pertama. Kriteria uji: 150 peserta memindai dalam 60 detik, p95 di bawah 5 detik, dan tanpa respons 429 (lihat [uji-coba-desember.md](uji-coba-desember.md)).
 
 Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak punya batas biaya otomatis.
 

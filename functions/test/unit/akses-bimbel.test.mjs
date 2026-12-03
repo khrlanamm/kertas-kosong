@@ -185,7 +185,7 @@ test("opsi runtime sesuai tabel kontrak bagian 8.0", () => {
     kelolaPresensi: [60, 256, 20, 20],
     hitungUlangSkor: [300, 512, 1, 3],
     kodeAbsen: [30, 256, 40, 10],
-    absen: [30, 512, 40, 30],
+    absen: [30, 512, 40, 20],
     kelolaAbstrak: [60, 256, 40, 10],
     kelolaBankSoal: [300, 512, 10, 5],
     ambilFoto: [60, 512, 20, 10],
@@ -198,6 +198,8 @@ test("opsi runtime sesuai tabel kontrak bagian 8.0", () => {
     assert.equal(ep.availableMemoryMb, memori, `${nama} memori`);
     assert.equal(ep.concurrency, konkurensi, `${nama} concurrency`);
     assert.equal(ep.maxInstances, maks, `${nama} maxInstances`);
+    // A-111: Cloud Run menolak fungsi cpu 1 yang maxInstances-nya melebihi kuota CPU proyek di asia-southeast2 (20).
+    assert.ok(maks <= 20, `${nama} maxInstances ${maks} melebihi kuota CPU region (20)`);
   }
   // cpu 1 wajib untuk concurrency > 1 (firebase-functions menolak cpu pecahan dengan concurrency lebih dari 1).
   for (const [nama, [, , konkurensi]] of Object.entries(tabel)) {

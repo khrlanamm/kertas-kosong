@@ -4,7 +4,7 @@ Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Bi
 
 Pendamping mesin: `functions/src/bimbel/skema.ts` (nama, batas, validator murni, registri), `apps/portal/lib/data/bimbel/kontrak.dart` (konstanta kembar yang DIHASILKAN dari `skema.ts` oleh `npm run kontrak:dart`), `functions/test/fixtures/bimbel/` (contoh dokumen, vektor tautan, vektor validasi), dan tes paritas `functions/test/unit/kontrak.test.mjs`.
 
-Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-110 di bagian 16). Dibekukan sebagai tag `kontrak-v1`.
+Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-111 di bagian 16). Dibekukan sebagai tag `kontrak-v1`.
 
 ## 1. Istilah
 
@@ -260,7 +260,7 @@ Bersama (`functions/src/akses.ts`): `wajibMasuk`, `wajibAdmin(uid)`, `idDokumen(
 | `kelolaPresensi` | 60 | 256MiB | 1 | 20 | 20 | 0 |
 | `hitungUlangSkor` | 300 | 512MiB | bawaan | 1 | 3 | 0 |
 | `kodeAbsen` | 30 | 256MiB | 1 | 40 | 10 | 0 |
-| `absen` | 30 | 512MiB | 1 | 40 | 30 | `defineInt('MIN_ABSEN')` bawaan 0 |
+| `absen` | 30 | 512MiB | 1 | 40 | 20 | `defineInt('MIN_ABSEN')` bawaan 0 |
 | `kelolaAbstrak` | 60 | 256MiB | 1 | 40 | 10 | 0 |
 | `kelolaBankSoal` | 300 | 512MiB | 1 | 10 | 5 | 0 |
 | `ambilFoto` | 60 | 512MiB | 1 | 20 | 10 | 0 |
@@ -554,3 +554,4 @@ Amandemen dari tinjauan independen M1 (`wue7067hy`): 34 temuan bertahan dari 36 
 | A-108 | `kirimAbstrak` dan `tinjauAbstrak` memeriksa pemanggil lebih dulu: yang bukan peserta atau peninjau program itu mendapat `permission-denied` yang sama untuk program yang tidak ada, seminar, draf, selesai, atau terhapus (tanpa bocor keberadaan). Aturan A-80 (tanpa poin abstrak untuk pertemuan yang sudah dihadiri) dipusatkan di satu fungsi murni. Alasan poin `abstrakDiterima` ditambahkan ke daftar alasan supaya poin abstrak dan kehadiran tidak ganda | teks A-80 tersebar di dua pengendali; pesan galat berbeda membocorkan keberadaan program |
 | A-109 | `hitungUlangSkor` membaca peserta diterima dan dokumen skor per halaman (kursor menurut id dokumen) dan menjalankan satu transaksi per uid, 10 sekaligus, bukan membaca seluruh program dalam satu panggilan; panggilan dilanjutkan sampai kursor habis | program besar melewati batas baca satu panggilan |
 | A-110 | Galat Firestore mentah tidak pernah sampai ke log "Unhandled error" kerangka: `absen`, `kodeAbsen`, dan tiap aksi `kelolaPresensi` membungkusnya sebagai `internal` ("Terjadi kesalahan. Coba lagi.") dengan log hanya nama fungsi dan kode galat (path dokumen memuat uid). Transaksi yang ditutup Firestore karena rebutan ("Transaction is invalid or closed") diulang dari awal dengan jeda acak, lalu `aborted` bila tetap gagal; ini berlaku juga untuk `salinKeTryout` | log memuat path berisi uid; emulator menjawab rebutan dengan INVALID_ARGUMENT yang tidak diulang SDK |
+| A-111 | `absen` `maxInstances` turun dari 30 ke 20 (tabel 8.0). Kapasitas tetap 20 x concurrency 40 = 800 panggilan serentak, jauh di atas lonjakan 150 pemindai per menit | deploy produksi pertama (3 Desember 2026) ditolak Cloud Run: "Max instances must be set to 20 or fewer to set the requested total CPU", karena kuota CPU proyek di asia-southeast2 |
