@@ -125,6 +125,7 @@ npm --prefix functions test                 # unit, paritas kontrak, dan tes dok
 npm --prefix functions run test:emulator    # rules dan alur di emulator (lewat lockf, lihat docs/portal.md)
 npm --prefix functions run uji:mutasi       # uji mutasi rules (sekitar 15 menit)
 npm --prefix functions run uji:beban:emulator -- --akun=150   # uji beban absen QR dan tryout serentak (docs/uji-coba-desember.md bagian 4)
+npm --prefix functions run uji:e2e:emulator                  # data uji end-to-end siap pakai (docs/uji-coba-desember.md bagian 1)
 (cd apps/portal && flutter analyze && flutter test)
 ```
 

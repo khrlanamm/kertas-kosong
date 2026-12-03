@@ -16,6 +16,27 @@ Empat akun cukup: satu admin dan satu akun untuk tiap peran (peserta, tentor, fa
 - Pakai gambar netral (bukan foto orang sungguhan) untuk foto formal uji.
 - Siapkan satu ponsel Android (Chrome) dan satu iPhone (Safari) untuk S6 dan daftar periksa ponsel.
 
+### Data uji siap pakai (alternatif)
+
+`functions/scripts/data-uji-e2e.mjs` menyiapkan program uji lengkap di produksi dalam sekitar satu menit, supaya skenario peran bisa langsung dicoba tanpa mengisi semuanya dengan tangan. Isinya:
+
+- program "[UJI] Bimbel Desember" dengan 2 kelas, 7 mapel, dan 2 fase dua minggu yang dimulai Senin berikutnya (atau `--mulai=YYYY-MM-DD`), sehingga ada 28 pertemuan pukul 19.00 sampai 21.00 WIB;
+- 20 akun `uji.*@example.com` yang sudah terverifikasi dan memakai satu sandi bersama: 7 tentor (satu per mapel, di kelas A dan B), 2 fasilitator (satu per kelas), 8 peserta diterima, dan 3 pendaftar menunggu;
+- contoh Meet fase 1, materi, dua soal bank soal yang diajukan, dan satu tryout program.
+
+Program, jadwal, pendaftaran dengan foto, seleksi, dan penempatan dibuat lewat callable asli oleh admin penyemai sementara. Akun penyemai itu dihapus begitu selesai, dan admin penguji tetap akun pemilik.
+
+```bash
+cd functions
+node scripts/data-uji-e2e.mjs --target=emulator                                             # coba di emulator dulu
+node scripts/data-uji-e2e.mjs --target=produksi --proyek=kertas-kosong --saya-paham             # buat di produksi
+node scripts/data-uji-e2e.mjs --target=produksi --proyek=kertas-kosong --saya-paham --bersihkan=<runId>
+```
+
+Manifest `functions/.uji-e2e/<runId>.json` tidak masuk git karena memuat sandi. Pembersihan menghapus program, tryout, bank soal milik tentor uji, keanggotaan, foto, materi, profil, dan akun yang tercatat di manifest. Akun yang dibuat sendiri oleh penguji tidak ikut terhapus.
+
+Batasan: fasilitator baru bisa membuka absen 60 menit sebelum pertemuan pertama. Sebelum itu, absen hanya bisa dicoba oleh admin. Abstrak baru bisa dicoba setelah pertemuan pertama selesai.
+
 ### Program uji
 
 1. Admin membuat program dari menu **Program**: pilih **Bimbel**, judul "[UJI] Bimbel Desember", centang **Program uji coba (bisa dihapus bersih)**, tekan **Buat**.

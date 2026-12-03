@@ -14,6 +14,7 @@
     "uji:mutasi": "npm run build && firebase emulators:exec --project demo-kertas-kosong --only firestore,storage \"node scripts/uji-mutasi-aturan.mjs\"",
     "uji:beban": "npm run build && node scripts/uji-beban.mjs --target=produksi",
     "uji:beban:emulator": "npm run build && node scripts/uji-beban.mjs --target=emulator",
+    "uji:e2e:emulator": "npm run build && node scripts/data-uji-e2e.mjs --target=emulator",
     "deploy": "firebase deploy --only functions",
     "test:rules": "npm run build && firebase emulators:exec --project demo-kertas-kosong --only firestore,storage \"node --test --test-concurrency=1 test/rules*.test.mjs\""
   },

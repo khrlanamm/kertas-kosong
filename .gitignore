@@ -16,6 +16,8 @@ apps/web/public/og.jpg
 
 # Manifest dan laporan uji beban (functions/scripts/uji-beban.mjs)
 functions/.uji-beban/
+# Data uji end-to-end (memuat sandi akun dummy; functions/scripts/data-uji-e2e.mjs)
+functions/.uji-e2e/
 
 # Env and secrets
 .env
