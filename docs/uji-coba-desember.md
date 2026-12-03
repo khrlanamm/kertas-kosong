@@ -410,6 +410,25 @@ Yang perlu dibaca dari hasil:
 - Konsol Google Cloud, Cloud Run, layanan `absen`, `mulaisubtes`, dan `kumpulkansubtes` (wilayah asia-southeast2), tab Metrics: jumlah instans, Request count menurut kelas kode respons, dan Request latencies.
 - Di emulator, angka latensi hanya informasi. Emulator Firestore mengunci transaksi secara pesimistis, jadi 150 `kumpulkanSubtes` serentak bisa mendapat `internal` ("Transaction lock timeout" di `firestore-debug.log`). Klien mengulang dan datanya tetap benar.
 
+### Hasil 3 Desember 2026
+
+Jalan `beban-20261203-135649` di produksi: 150 akun, ketiga skenario, sebaran 10 detik, subtes 180 detik dengan 20 soal, `MIN_ABSEN=1`, dari satu Mac di Indonesia. Semua pemeriksaan kebenaran dan semua kriteria lulus, dan pembersihan tidak meninggalkan sisa.
+
+| Panggilan | p50 | p95 | Galat |
+|---|---|---|---|
+| `absen` (skenario absen) | 170 ms | 1,2 dtk | 0 |
+| `absen` (bersamaan dengan Mulai tryout) | 160 ms | 0,3 dtk | 0 |
+| `mulaiSubtes` (tryout, instans dingin) | 2,9 dtk | 4,2 dtk | 0 |
+| `kumpulkanSubtes` saat batas (tryout, instans dingin) | 4,0 dtk | 4,7 dtk | 0 |
+| `mulaiSubtes` (gabungan, instans hangat) | 1,9 dtk | 3,0 dtk | 0 |
+| `kumpulkanSubtes` saat batas (gabungan, instans hangat) | 0,5 sampai 1,8 dtk | 0,7 sampai 2,6 dtk | 0 |
+| Simpan jawaban (sekitar 3.700 per subtes) | 46 ms | 136 ms | 0 |
+
+- Semua 150 absen tercatat dalam 10 detik, sama dengan rentang pindai. Semua subtes terkumpul paling lama 5 detik sesudah batas.
+- Puncak instans Cloud Run: 8 (`absen` 1, `mulaiSubtes` 2, `kumpulkanSubtes` 4, `waktuServer` 1), jadi 8 dari kuota 20 vCPU.
+- Batas paling tipis ada di tryout saat instans masih dingin: p95 `kumpulkanSubtes` 4,7 detik, dekat batas 5 detik. Untuk tryout yang jauh lebih besar dari 150 peserta, panaskan fungsi tryout lebih dulu atau beri instans minimum pada hari tryout.
+- Dua masalah produksi ditemukan dan diperbaiki hari itu juga. Pertama, layanan `absen` dan `waktuServer` tidak mengizinkan panggilan publik, jadi semua pindai QR ditolak sebelum sampai ke kode (lihat [rilis-bimbel.md](rilis-bimbel.md) bagian 4). Kedua, memanggil 21 callable dalam satu menit menghabiskan kuota 20 vCPU sekitar 15 menit, dan `pembahasan` gagal dengan 503 "Rate exceeded" (lihat [rilis-bimbel.md](rilis-bimbel.md) bagian 7).
+
 ### Gladi resik dengan orang sungguhan
 
 Alat di atas tidak mewakili ponsel dan jaringan peserta yang beragam. Untuk itu kumpulkan sebanyak mungkin relawan (paling sedikit 30), minta masuk lebih dulu, dan terima mereka sebagai peserta uji berkelas di program "[UJI]". Fasilitator membuka absensi dan membagikan QR lewat **Mode layar bersama**; semua memindai bersamaan setelah hitungan mundur. Dari layar peserta, catat berapa yang melihat "Server sedang sibuk. Coba lagi." atau percobaan ulang. Dari **Ekspor kehadiran**, catat selisih waktu hadir pertama dan terakhir dan jumlah yang tercatat.
@@ -456,4 +475,4 @@ Aturan tangkapan layar: tutup nama, email, nomor telepon, dan wajah. Jangan mene
 | S11 Hapus data dan akun | | | | |
 | S12 Salin dan hapus program uji | | | | |
 | Daftar periksa ponsel | | | | |
-| Uji beban | | | | |
+| Uji beban | Alat uji beban | 3 Des 2026 | Ya | 150 akun, `MIN_ABSEN=1`, jalan `beban-20261203-135649`; rincian di bagian 4 |

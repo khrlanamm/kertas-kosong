@@ -36,7 +36,7 @@ export async function bersihkan(ling, manifest, { log = () => {} } = {}) {
     const dok = await db.doc(`ujian/${U}`).get();
     if (dok.exists && dok.get("dibuatOleh") !== PENANDA) throw new Error(`ujian/${U} bukan buatan uji beban; tidak dihapus.`);
     await db.recursiveDelete(db.doc(`ujian/${U}`), penulis);
-    log(`tryout ${U} dan ${jalur.size} sesi dihapus`);
+    log(`tryout ${U} dan ${sesi.size} sesi dihapus`);
   }
   if (programId) {
     const dok = await db.doc(`program/${programId}`).get();
