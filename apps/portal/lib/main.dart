@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'app.dart';
 import 'konfigurasi.dart';
+import 'util/siap.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,7 +19,13 @@ Future<void> main() async {
     runApp(const AplikasiTanpaKonfigurasi());
     return;
   }
-  await Konfigurasi.siapkanFirebase();
+  try {
+    await Konfigurasi.siapkanFirebase();
+  } catch (_) {
+    // Layar muat HTML menampilkan pesan gagal dan tombol "Muat ulang"; galatnya tetap dilempar supaya tercatat di konsol.
+    beriTahuPortalGagal();
+    rethrow;
+  }
   // Tanpa percobaan ulang otomatis: Riverpod 3 mengulang provider yang gagal sampai 10 kali secara bawaan.
   runApp(ProviderScope(retry: (jumlah, galat) => null, child: const PortalApp()));
 }

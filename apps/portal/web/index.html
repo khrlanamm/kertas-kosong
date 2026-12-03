@@ -18,6 +18,8 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <!-- Supaya layar muat tidak digambar selebar 980px di ponsel. Flutter menggantinya dengan viewport miliknya saat mulai. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Portal Bimbel Ayo Kuliah Komunitas Kertas Kosong: tryout UTBK-SNBT, pembahasan, dan kegiatan bimbel.">
 
   <!-- Pratinjau tautan saat dibagikan -->
@@ -40,41 +42,93 @@
 
   <title>Portal Bimbel Ayo Kuliah</title>
   <link rel="manifest" href="manifest.json">
+  <!-- CanvasKit diunduh dari www.gstatic.com; sambungannya dibuka sejak awal. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preload" as="image" href="kertas.png">
   <style>
     /* Saat tryout berlangsung: teks tidak bisa diblok dan halaman tidak bisa dicetak. */
     body.sedang-ujian { -webkit-user-select: none; user-select: none; }
     @media print { body.sedang-ujian { display: none !important; } }
 
-    /* Layar muat, dihapus web/muat.js saat Flutter siap. */
+    /* Layar muat bertahap, dikendalikan web/muat.js dan dihapus saat portal siap dipakai. */
     #layar-muat {
-      position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 12px; padding: 24px; background: #FBFAF6; color: #1F3A46; text-align: center;
-      font: 600 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center;
+      padding: 24px; box-sizing: border-box; overflow: auto; text-align: center; color: #1F3A46;
+      background-color: #FBFAF6;
+      font: 400 15px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: opacity 200ms ease-out;
     }
-    #layar-muat img { border-radius: 16px; }
-    #layar-muat p { margin: 0; max-width: 320px; }
-    #layar-muat p[hidden] { display: none; }
-    #muat-lambat { font-weight: 400; font-size: 14px; }
-    #muat-putar {
-      width: 28px; height: 28px; border-radius: 50%; border: 3px solid #E1EEF4; border-top-color: #3B7186;
-      animation: putar 0.9s linear infinite;
+    /* Garis buku tulis yang samar, memudar di sekitar isi supaya tidak memotong teks. */
+    #layar-muat::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background-image: repeating-linear-gradient(to bottom, transparent 0 35px, rgba(149, 194, 213, 0.35) 35px 36px);
+      -webkit-mask-image: radial-gradient(ellipse 320px 260px at 50% 50%, transparent 50%, #000 100%);
+      mask-image: radial-gradient(ellipse 320px 260px at 50% 50%, transparent 50%, #000 100%);
     }
-    @keyframes putar { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { #muat-putar { animation: none; } }
+    #layar-muat.tuntas { pointer-events: none; }
+    #layar-muat.pudar { opacity: 0; }
+    #layar-muat [hidden] { display: none !important; }
+    :where(#layar-muat p) { margin: 0; }
+    .muat-isi { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 320px; }
+    .muat-tanda { display: block; width: 120px; height: auto; }
+    .muat-alis {
+      margin-top: 16px; font-size: 11px; line-height: 1.2; font-weight: 700; letter-spacing: 0.2em;
+      text-transform: uppercase; color: #3B7186;
+    }
+    .muat-nama { margin-top: 4px; font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; color: #13262F; }
+    .muat-kemajuan { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: 32px; }
+    .muat-jalur { position: relative; width: 240px; max-width: 100%; height: 6px; border-radius: 999px; overflow: hidden; background: #E1EEF4; }
+    #muat-isi {
+      position: absolute; inset: 0; border-radius: inherit; background: #3B7186;
+      transform: translateX(-100%); transition: transform 300ms linear; will-change: transform;
+    }
+    #muat-label { margin-top: 14px; font-weight: 600; color: #1F3A46; }
+    #muat-langkah { margin-top: 2px; font-size: 12px; color: #4F6B78; font-variant-numeric: tabular-nums; }
+    /* Di luar alur tata letak supaya isi tidak bergeser saat pesan ini muncul. */
+    #muat-lambat {
+      position: absolute; top: calc(100% + 16px); left: 50%; width: 280px; transform: translateX(-50%);
+      font-size: 14px; color: #1F3A46; animation: muncul 300ms ease-out;
+    }
+    @keyframes muncul { from { opacity: 0; } }
+    .muat-gagal { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 32px; }
+    .muat-gagal p { font-weight: 600; }
+    #muat-ulang {
+      min-height: 44px; padding: 10px 24px; border: 0; border-radius: 999px; cursor: pointer;
+      background: #3B7186; color: #FFFFFF; font: inherit; font-weight: 600;
+    }
+    #muat-ulang:hover { background: #2F5D6E; }
+    #muat-ulang:focus-visible { outline: 3px solid #95C2D5; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      #layar-muat, #muat-isi { transition: none; }
+      #muat-lambat { animation: none; }
+    }
   </style>
 </head>
 <body>
-  <div id="layar-muat" role="status">
-    <img src="icons/Icon-192.png" alt="" width="96" height="96">
-    <div id="muat-putar"></div>
-    <p>Memuat Portal Bimbel...</p>
-    <p id="muat-lambat" hidden>Koneksimu agak lambat. Tunggu sebentar, tidak perlu memuat ulang.</p>
+  <div id="layar-muat">
+    <div class="muat-isi">
+      <img class="muat-tanda" src="kertas.png" alt="" width="120" height="60" fetchpriority="high">
+      <p class="muat-alis">Komunitas Kertas Kosong</p>
+      <p class="muat-nama">Bimbel Ayo Kuliah</p>
+      <div id="muat-kemajuan" class="muat-kemajuan">
+        <div id="muat-jalur" class="muat-jalur" role="progressbar" aria-label="Kemajuan memuat portal"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="muat-isi"></div>
+        </div>
+        <p id="muat-label" role="status" aria-live="polite">Mengunduh portal</p>
+        <p id="muat-langkah" aria-hidden="true">Langkah 1 dari 4</p>
+        <p id="muat-lambat" role="status" hidden>Koneksimu agak lambat. Tunggu sebentar, tidak perlu memuat ulang.</p>
+      </div>
+      <div id="muat-gagal" class="muat-gagal" hidden>
+        <p role="alert">Portal gagal dimuat. Periksa koneksi internetmu, lalu muat ulang.</p>
+        <button type="button" id="muat-ulang">Muat ulang</button>
+      </div>
+    </div>
   </div>
   <script src="muat.js"></script>
   <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+    flutter_bootstrap.js dibangun dari web/flutter_bootstrap.js (templat pemuat Flutter) dan mengirim tahap ke layar muat.
 
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization

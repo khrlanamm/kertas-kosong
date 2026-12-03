@@ -1,17 +1,158 @@
-// Layar muat: tampil sampai Flutter menggambar frame pertama. Berkas terpisah supaya CSP bisa
+// Layar muat bertahap: tampil sejak HTML terbuka sampai portal benar-benar siap dipakai. Berkas terpisah supaya CSP bisa
 // ditegakkan tanpa mengizinkan skrip inline.
+//
+// Tahap dikirim lewat CustomEvent `muat-tahap` (detail 1..4):
+//   1 Mengunduh portal     flutter_bootstrap.js mulai mengunduh main.dart.js
+//   2 Menyiapkan tampilan  main.dart.js termuat, mesin Flutter (CanvasKit) disiapkan
+//   3 Membuka portal       aplikasi Dart dijalankan
+//   4 Memeriksa akunmu     frame pertama Flutter tergambar (`flutter-first-frame`); akun, profil, dan konteks dibaca
+// Flutter mengirim `portal-siap` saat halaman tujuan pertama tampil (lib/util/siap.dart): bilah melompat ke 100%, lalu
+// layar memudar dan dihapus. `muat-gagal`, atau galat sebelum frame pertama, menampilkan pesan gagal dan tombol "Muat ulang".
 (() => {
-  const lambat = setTimeout(() => {
-    const pesan = document.getElementById("muat-lambat");
-    if (pesan) pesan.hidden = false;
-  }, 12000);
+  const layar = document.getElementById("layar-muat");
+  if (!layar) return;
 
-  window.addEventListener(
-    "flutter-first-frame",
-    () => {
-      clearTimeout(lambat);
-      document.getElementById("layar-muat")?.remove();
-    },
-    { once: true },
-  );
+  const ambil = (id) => document.getElementById(id);
+  const jalur = ambil("muat-jalur");
+  const isi = ambil("muat-isi");
+  const label = ambil("muat-label");
+  const langkah = ambil("muat-langkah");
+  const lambat = ambil("muat-lambat");
+  const kemajuan = ambil("muat-kemajuan");
+  const gagal = ambil("muat-gagal");
+  const tombolUlang = ambil("muat-ulang");
+
+  // Rentang persen tiap tahap. Di dalam tahap, bilah merayap mendekati batas atasnya: setiap `paruh` milidetik sisa jaraknya
+  // tinggal separuh, jadi bilah terus bergerak tanpa pernah mencapai batas sebelum tahap berikutnya datang.
+  const TAHAP = {
+    1: { label: "Mengunduh portal", dari: 0, sampai: 60, paruh: 4000 },
+    2: { label: "Menyiapkan tampilan", dari: 60, sampai: 82, paruh: 1500 },
+    3: { label: "Membuka portal", dari: 82, sampai: 92, paruh: 1000 },
+    4: { label: "Memeriksa akunmu", dari: 92, sampai: 99, paruh: 1500 },
+  };
+  const JUMLAH_TAHAP = 4;
+  const DETAK_MS = 200;
+  const LAMBAT_MS = 12000;
+  // Jika `portal-siap` tidak pernah datang, layar tetap dihapus sekian lama setelah frame pertama.
+  const CADANGAN_MS = 15000;
+  const kurangiGerak = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+
+  let tahap = 0;
+  let persen = 0;
+  let tuntas = false;
+  let galat = false;
+
+  const gambar = () => {
+    // Bilah penuh digeser, bukan diskalakan, supaya ujung bulatnya tidak gepeng.
+    isi.style.transform = `translateX(${persen - 100}%)`;
+    jalur.setAttribute("aria-valuenow", String(Math.round(persen)));
+  };
+
+  const aturTahap = (n) => {
+    const data = TAHAP[n];
+    // Tahap hanya maju; tahap yang terlambat datang diabaikan.
+    if (tuntas || galat || !data || n <= tahap) return;
+    tahap = n;
+    persen = Math.max(persen, data.dari);
+    if (label.textContent !== data.label) label.textContent = data.label;
+    langkah.textContent = `Langkah ${n} dari ${JUMLAH_TAHAP}`;
+    gambar();
+  };
+
+  const merayap = () => {
+    const data = TAHAP[tahap];
+    if (!data) return;
+    persen += (data.sampai - persen) * (1 - Math.pow(0.5, DETAK_MS / data.paruh));
+    gambar();
+  };
+
+  const detak = setInterval(merayap, DETAK_MS);
+  const pesanLambat = setTimeout(() => {
+    if (!tuntas && !galat) lambat.hidden = false;
+  }, LAMBAT_MS);
+  let cadangan = 0;
+
+  // Galat sebelum frame pertama berarti portal tidak akan tampil. Galat muat skrip tidak menggelembung, jadi didengar pada
+  // fase capture; hanya skrip portal sendiri (flutter_bootstrap.js, main.dart.js) yang dianggap fatal, bukan skrip pihak
+  // ketiga atau gambar.
+  const saatGalat = (e) => {
+    if (e instanceof ErrorEvent) {
+      tampilkanGagal();
+      return;
+    }
+    const sasaran = e.target;
+    if (sasaran instanceof HTMLScriptElement && sasaran.src && new URL(sasaran.src).origin === location.origin) {
+      tampilkanGagal();
+    }
+  };
+  const saatPenolakan = () => tampilkanGagal();
+  const lepasPendengarGalat = () => {
+    window.removeEventListener("error", saatGalat, true);
+    window.removeEventListener("unhandledrejection", saatPenolakan);
+  };
+
+  const saatTahap = (e) => aturTahap(Number(e.detail));
+  const saatGagal = () => tampilkanGagal();
+  const saatFramePertama = () => {
+    lepasPendengarGalat();
+    aturTahap(4);
+    cadangan = setTimeout(tuntaskan, CADANGAN_MS);
+  };
+
+  const lepasSemua = () => {
+    clearInterval(detak);
+    clearTimeout(pesanLambat);
+    clearTimeout(cadangan);
+    lepasPendengarGalat();
+    window.removeEventListener("muat-tahap", saatTahap);
+    window.removeEventListener("muat-gagal", saatGagal);
+    window.removeEventListener("portal-siap", tuntaskan);
+    window.removeEventListener("flutter-first-frame", saatFramePertama);
+    tombolUlang.removeEventListener("click", muatUlang);
+  };
+
+  // Portal siap: bilah penuh sebentar, layar memudar, lalu dihapus. Setelah ini tidak ada yang bisa memunculkannya lagi.
+  function tuntaskan() {
+    if (tuntas) return;
+    tuntas = true;
+    lepasSemua();
+    layar.classList.add("tuntas");
+    if (kurangiGerak) {
+      layar.remove();
+      return;
+    }
+    if (!galat) {
+      persen = 100;
+      isi.style.transitionDuration = "150ms";
+      gambar();
+    }
+    setTimeout(() => {
+      layar.classList.add("pudar");
+      setTimeout(() => layar.remove(), 220);
+    }, galat ? 0 : 180);
+  }
+
+  function tampilkanGagal() {
+    if (tuntas || galat) return;
+    galat = true;
+    clearInterval(detak);
+    clearTimeout(pesanLambat);
+    kemajuan.hidden = true;
+    gagal.hidden = false;
+    tombolUlang.focus({ preventScroll: true });
+  }
+
+  function muatUlang() {
+    location.reload();
+  }
+
+  window.addEventListener("error", saatGalat, true);
+  window.addEventListener("unhandledrejection", saatPenolakan);
+  window.addEventListener("muat-tahap", saatTahap);
+  window.addEventListener("muat-gagal", saatGagal);
+  window.addEventListener("portal-siap", tuntaskan);
+  window.addEventListener("flutter-first-frame", saatFramePertama, { once: true });
+  tombolUlang.addEventListener("click", muatUlang);
+
+  aturTahap(1);
 })();

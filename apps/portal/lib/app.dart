@@ -1,27 +1,98 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'rute.dart';
+import 'rute_bimbel/rute_path.dart';
 import 'tema.dart';
+import 'util/siap.dart';
 
-class PortalApp extends ConsumerWidget {
+class PortalApp extends ConsumerStatefulWidget {
   const PortalApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-    title: 'Portal Bimbel Ayo Kuliah',
-    debugShowCheckedModeBanner: false,
-    theme: buatTema(),
-    routerConfig: ref.watch(ruteProvider),
-    locale: const Locale('id', 'ID'),
-    supportedLocales: const [Locale('id', 'ID'), Locale('en')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-  );
+  ConsumerState<PortalApp> createState() => _PortalAppState();
+}
+
+/// Memantau router sampai halaman tujuan pertama (bukan `/` atau `/memuat`) tampil, lalu memberi tahu layar muat HTML
+/// supaya memudar. Layar muat menutupi `HalamanMemuat` selama akun dibaca, jadi pengguna hanya melihat satu layar muat.
+class _PortalAppState extends ConsumerState<PortalApp> {
+  GoRouter? _router;
+  bool _sudahSiap = false;
+
+  /// Pasang pendengar ke router yang sedang dipakai; pendengar di router lama dilepas dulu.
+  void _pantau(GoRouter router) {
+    if (_sudahSiap || identical(router, _router)) return;
+    _lepas();
+    _router = router;
+    router.routerDelegate.addListener(_periksaLokasi);
+    _periksaLokasi();
+  }
+
+  void _lepas() {
+    _router?.routerDelegate.removeListener(_periksaLokasi);
+    _router = null;
+  }
+
+  void _periksaLokasi() {
+    final router = _router;
+    if (_sudahSiap || router == null) return;
+    final konfigurasi = router.routerDelegate.currentConfiguration;
+    // Kosong tanpa galat berarti lokasi awal belum diurai.
+    if (konfigurasi.isEmpty && konfigurasi.error == null) return;
+    final jalur = konfigurasi.uri.path;
+    if (jalur.isEmpty || jalur == Rute.akar || jalur == Rute.memuat) return;
+    _sudahSiap = true;
+    _lepas();
+    unawaited(_kirimSiap());
+  }
+
+  Future<void> _kirimSiap() async {
+    // Tunggu frame yang menggambar halaman tujuan. Font portal dibundel sebagai aset dan sudah termuat sebelum frame
+    // pertama, jadi tidak ada font yang perlu ditunggu lagi.
+    await WidgetsBinding.instance.endOfFrame;
+    beriTahuPortalSiap();
+  }
+
+  @override
+  void dispose() {
+    _lepas();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final router = ref.watch(ruteProvider);
+    _pantau(router);
+    return MaterialApp.router(
+      title: 'Portal Bimbel Ayo Kuliah',
+      debugShowCheckedModeBanner: false,
+      theme: buatTema(),
+      routerConfig: router,
+      locale: const Locale('id', 'ID'),
+      supportedLocales: const [Locale('id', 'ID'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    );
+  }
 }
 
 /// Ditampilkan jika aplikasi dijalankan tanpa konfigurasi Firebase.
-class AplikasiTanpaKonfigurasi extends StatelessWidget {
+class AplikasiTanpaKonfigurasi extends StatefulWidget {
   const AplikasiTanpaKonfigurasi({super.key});
+
+  @override
+  State<AplikasiTanpaKonfigurasi> createState() => _AplikasiTanpaKonfigurasiState();
+}
+
+class _AplikasiTanpaKonfigurasiState extends State<AplikasiTanpaKonfigurasi> {
+  @override
+  void initState() {
+    super.initState();
+    // Pesannya sendiri sudah halaman akhir, jadi layar muat HTML langsung dihapus.
+    WidgetsBinding.instance.addPostFrameCallback((_) => beriTahuPortalSiap());
+  }
 
   @override
   Widget build(BuildContext context) => const MaterialApp(
