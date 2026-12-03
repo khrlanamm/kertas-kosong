@@ -125,7 +125,8 @@ firebase deploy --only functions
 Catatan:
 
 - Bila deploy berhenti karena kuota tulis (terlalu banyak fungsi sekaligus), terapkan per kelompok, misalnya `firebase deploy --only functions:kelolaProgram,functions:kelolaPendaftar,functions:kelolaPresensi`, lalu kelompok berikutnya, sampai semua fungsi di tabel bagian 5 terpasang.
-- Fungsi baru memakai `cpu: 1` dengan concurrency lebih dari 1. Kombinasi ini belum pernah diverifikasi lewat deploy sungguhan. Bila CLI menolaknya, turunkan concurrency fungsi yang ditolak menjadi 1 di berkas fungsinya (`functions/src/bimbel/<nama-fungsi>.ts`), jalankan lagi `npm --prefix functions test`, perbarui tabel konfigurasi di architecture.md, dan catat di bagian 8.0 kontrak ([program-bimbel.md](program-bimbel.md)).
+- Kuota CPU Cloud Run proyek di asia-southeast2 adalah 20 vCPU. Deploy pertama (3 Desember 2026) menolak `absen` dengan 30 instans, sehingga batasnya diturunkan ke 20 (A-111). Tiap fungsi yang baru naik juga menahan satu instans health-check (1 vCPU) sampai sekitar 15 menit menganggur. Karena itu deploy semua fungsi sekaligus bisa gagal di fungsi terakhir dengan "Quota exceeded for total allowable CPU per project per region"; tunggu 15 menit, lalu deploy ulang fungsi yang gagal satu per satu (`firebase deploy --only functions:<nama>`). Ajukan kenaikan kuota agar ini tidak terulang (bagian 7).
+- Fungsi baru memakai `cpu: 1` dengan concurrency lebih dari 1. Deploy 3 Desember 2026 menerima kombinasi ini. Bila CLI menolaknya, turunkan concurrency fungsi yang ditolak menjadi 1 di berkas fungsinya (`functions/src/bimbel/<nama-fungsi>.ts`), jalankan lagi `npm --prefix functions test`, perbarui tabel konfigurasi di architecture.md, dan catat di bagian 8.0 kontrak ([program-bimbel.md](program-bimbel.md)).
 - Parameter `MIN_ABSEN` mengatur jumlah instans minimum fungsi `absen`. Bawaannya 0. Atur ke 1 sebelum program berjalan (dan sebelum uji beban) dengan menulisnya di `functions/.env.kertas-kosong` (akan dibuat). Berkas ini tidak masuk git; buat dengan `printf 'MIN_ABSEN=1\n' > functions/.env.kertas-kosong`, lalu jalankan `firebase deploy --only functions:absen`. Kembalikan ke 0 setelah program selesai. Bila CLI menanyakan nilai parameter saat deploy interaktif, isi sesuai tahap.
 - Fungsi terjadwal `retensi` memakai Cloud Scheduler. Pada deploy pertama CLI bisa meminta mengaktifkan API yang dibutuhkan; setujui bila diminta. (Bagian ini belum bisa dipastikan dari kode.)
 
@@ -243,6 +244,7 @@ Cara mundur per bagian:
 2. Jalankan uji Desember di [uji-coba-desember.md](uji-coba-desember.md), lalu bersihkan program uji dan jalankan lagi pemeriksaan bagian 3.
 3. Sebelum pendaftaran asli dibuka: pastikan program uji sudah dihapus, kebijakan sudah ditinjau (bagian 1), dan `MIN_ABSEN=1` bila program berjalan (kembalikan ke 0 setelah selesai).
 4. Sampaikan [panduan-admin-bimbel.md](panduan-admin-bimbel.md) kepada panitia.
+5. Ajukan kenaikan kuota CPU Cloud Run di asia-southeast2 (Google Cloud Console, IAM & Admin, Quotas, layanan Cloud Run Admin API, kuota alokasi CPU per region), misalnya ke 100 vCPU, lalu pasang peringatan anggaran dan pemantauan.
 
 ## 8. Pertanyaan terbuka
 
@@ -250,5 +252,5 @@ Hal yang tidak bisa dipastikan dari kode atau butuh keputusan kontrak:
 
 1. Penghapusan data seluruh program sekaligus (`hapusPendaftarProgram`) belum punya tombol di editor; `retensi` menjalankannya sendiri 24 bulan setelah program berakhir (bagian 1). Tombol **Hapus program** untuk program asli baru muncul sesudah datanya dibersihkan; untuk draf non-uji tanpa pendaftar dan keanggotaan tombolnya sudah ada (A-78, A-106).
 2. Uji beban 150 akun butuh alat yang belum ada di repo (akun uji dengan email terverifikasi, penerimaan ke program uji, dan pemanggil serentak).
-3. Cloud Scheduler (API yang mungkin diminta deploy) dan langkah memulihkan data dari Point-in-Time Recovery belum bisa diverifikasi dari kode; periksa dokumentasi Firebase dan Google Cloud saat dibutuhkan.
-4. Kombinasi `cpu: 1` dengan concurrency lebih dari 1 belum pernah diverifikasi lewat deploy sungguhan (bagian 4, langkah 2).
+3. Langkah memulihkan data dari Point-in-Time Recovery belum pernah dicoba; periksa dokumentasi Google Cloud saat dibutuhkan. Cloud Scheduler sudah terverifikasi: deploy 3 Desember 2026 mengaktifkan API-nya sendiri dan membuat job `firebase-schedule-retensi-asia-southeast2` (03:00 Asia/Jakarta).
+4. Kuota CPU Cloud Run 20 vCPU di asia-southeast2 (bagian 4, langkah 2) cukup untuk lalu lintas program, tetapi membatasi deploy semua fungsi sekaligus dan lonjakan `absen` bersamaan dengan fungsi lain. Kombinasi `cpu: 1` dengan concurrency lebih dari 1 sudah diterima deploy sungguhan.
