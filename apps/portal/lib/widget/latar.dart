@@ -9,12 +9,12 @@ class LatarGarisBuku extends StatelessWidget {
   final Widget child;
   final double jarak;
 
-  /// Warna garis; bawaannya tinta300 tembus 35%. Di atas latar gelap, berikan warna terang yang tembus.
+  /// Warna garis; bawaannya tinta300 tembus 22% (lebih samar dari situs karena ada teks di atasnya). Di atas latar gelap, berikan warna terang yang tembus.
   final Color? warna;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _PelukisGarisBuku(jarak: jarak, warna: warna ?? Warna.tinta300.withValues(alpha: 0.35)),
+    painter: _PelukisGarisBuku(jarak: jarak, warna: warna ?? Warna.tinta300.withValues(alpha: 0.22)),
     child: child,
   );
 }

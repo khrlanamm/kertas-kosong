@@ -1,13 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
-import 'latar.dart';
 
 /// Kartu satu bagian halaman: kepala (ikon, judul, keterangan, aksi), isi, dan tautan opsional di bawah. Dipakai beranda
 /// peserta, data saya, dan editor program supaya semua bagian berbentuk sama.
 ///
-/// [penekanan] menandai kartu terpenting di halaman (mis. pertemuan berikutnya): aksen tinta di tepi kiri dan latar bergaris
-/// buku. [jarakBawah] memberi jarak setelah kartu bila kartu disusun dalam `Column` tanpa jarak.
+/// [penekanan] menandai kartu terpenting di halaman (mis. pertemuan berikutnya): aksen tinta di tepi kiri, garis kartu lebih
+/// tegas, dan latar bergradasi tinta muda. [jarakBawah] memberi jarak setelah kartu bila kartu disusun dalam `Column` tanpa jarak.
 class KartuBagian extends StatelessWidget {
   const KartuBagian({
     super.key,
@@ -56,16 +55,26 @@ class KartuBagian extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: EdgeInsets.only(top: ikon != null ? 4 : 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            // Aksi di kanan judul bila muat; di layar sempit atau teks besar aksi turun ke bawah judul.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s2,
               children: [
-                Semantics(header: true, child: Text(judul, style: tema.titleMedium)),
-                if (keterangan != null) ...[const SizedBox(height: 2), Text(keterangan!, style: tema.bodySmall)],
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(header: true, child: Text(judul, style: tema.titleMedium)),
+                    if (keterangan != null) ...[const SizedBox(height: 2), Text(keterangan!, style: tema.bodySmall)],
+                  ],
+                ),
+                ?aksi,
               ],
             ),
           ),
         ),
-        if (aksi != null) ...[const SizedBox(width: Jarak.s2), aksi!],
       ],
     );
     final isi = Padding(
@@ -85,8 +94,11 @@ class KartuBagian extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             shape: const RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: BorderSide(color: Warna.tinta200)),
             child: DecoratedBox(
-              decoration: const BoxDecoration(border: Border(left: BorderSide(color: Warna.tinta600, width: 4))),
-              child: LatarGarisBuku(warna: Warna.tinta200.withValues(alpha: 0.4), child: isi),
+              decoration: const BoxDecoration(
+                border: Border(left: BorderSide(color: Warna.tinta600, width: 4)),
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Warna.tinta50, Colors.white]),
+              ),
+              child: isi,
             ),
           )
         : Card(child: isi);

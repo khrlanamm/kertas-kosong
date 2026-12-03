@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Warna dari logo Komunitas Kertas Kosong. Skala `tinta50` sampai `tinta950` sama dengan situs (`apps/web`, global.css), jadi
 /// portal dan situs terasa satu keluarga.
@@ -100,6 +99,10 @@ extension GayaTeksPortal on TextTheme {
   );
 }
 
+/// Keluarga font portal (Plus Jakarta Sans, dibundel di assets/fonts). Tiap ketebalan punya berkasnya sendiri, jadi
+/// `copyWith(fontWeight: ...)` di layar mana pun memakai huruf tebal yang asli.
+const keluargaFont = 'PlusJakartaSans';
+
 ThemeData buatTema() {
   final skema = ColorScheme.fromSeed(
     seedColor: Warna.tinta,
@@ -117,8 +120,8 @@ ThemeData buatTema() {
     error: Warna.salah,
     surfaceTint: Colors.transparent,
   );
-  final dasar = ThemeData(colorScheme: skema, useMaterial3: true);
-  final t = GoogleFonts.plusJakartaSansTextTheme(dasar.textTheme);
+  final dasar = ThemeData(colorScheme: skema, useMaterial3: true, fontFamily: keluargaFont);
+  final t = dasar.textTheme;
   final teks = t.copyWith(
     headlineLarge: t.headlineLarge?.copyWith(fontWeight: FontWeight.w800, color: Warna.tinta950, letterSpacing: -0.5),
     headlineMedium: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: Warna.tinta950, letterSpacing: -0.4),
@@ -144,6 +147,7 @@ ThemeData buatTema() {
   return ThemeData(
     colorScheme: skema,
     useMaterial3: true,
+    fontFamily: keluargaFont,
     // Kepadatan dan sasaran sentuh sama di semua perangkat: di desktop pun tombol setinggi 48 dp.
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,
