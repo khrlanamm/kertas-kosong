@@ -72,7 +72,14 @@ class AnggotaShell extends ConsumerWidget {
             ),
       leadingWidth: lebar ? null : Jarak.s4 + 56,
       titleSpacing: lebar ? null : Jarak.s2,
-      title: Text(judul.isEmpty ? 'Portal Bimbel' : judul, maxLines: 1, overflow: TextOverflow.ellipsis),
+      // Ponsel: judul program yang panjang boleh dua baris dengan huruf sedikit lebih kecil, bukan langsung terpotong. Teks yang
+      // diperbesar tetap satu baris supaya muat di tinggi bilah.
+      title: Text(
+        judul.isEmpty ? 'Portal Bimbel' : judul,
+        maxLines: !lebar && MediaQuery.textScalerOf(context).scale(1) < 1.3 ? 2 : 1,
+        overflow: TextOverflow.ellipsis,
+        style: lebar ? null : Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
+      ),
       actions: const [MenuAkun()],
     );
     void pilih(int i) => context.go(menu[i].rute);

@@ -117,15 +117,7 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
           clipBehavior: Clip.antiAlias,
           child: ExpansionTile(
             tilePadding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s1),
-            leading: ExcludeSemantics(
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
-                alignment: Alignment.center,
-                child: const Icon(Icons.menu_book_outlined, size: 18, color: Warna.tinta700),
-              ),
-            ),
+            leading: const UbinIkon(Icons.menu_book_outlined),
             title: Text('Panduan fasilitator', style: tema.textTheme.titleMedium),
             childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,

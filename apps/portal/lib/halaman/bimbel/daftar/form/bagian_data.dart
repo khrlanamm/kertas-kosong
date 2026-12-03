@@ -449,8 +449,9 @@ class BagianStaf extends StatelessWidget {
         kolomTeks(
           kunci: const ValueKey('isian-pengalaman'),
           controller: isian.pengalaman,
-          label: 'Pengalaman mengajar atau mendampingi (tidak wajib)',
-          bantuan: 'Maksimal ${Kontrak.batasPengalamanMaks} karakter.',
+          // Label pendek supaya tidak terpotong di ponsel; cakupannya dijelaskan di teks bantuan.
+          label: 'Pengalaman mengajar (tidak wajib)',
+          bantuan: 'Termasuk pengalaman mendampingi belajar. Maksimal ${Kontrak.batasPengalamanMaks} karakter.',
           minBaris: 3,
           maksBaris: 8,
           validator: (_) => isian.cekPengalaman(),

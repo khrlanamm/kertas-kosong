@@ -73,6 +73,15 @@ abstract final class Sudut {
   static const BorderRadius rPil = BorderRadius.all(Radius.circular(999));
 }
 
+/// Kartu atau baris yang dipilih (selain kotak centangnya): latar tinta muda dan garis tepi tinta, jadi tidak hanya warna.
+abstract final class Terpilih {
+  static const Color latar = Warna.tinta50;
+  static const ShapeBorder bentuk = RoundedRectangleBorder(
+    borderRadius: Sudut.rBesar,
+    side: BorderSide(color: Warna.tinta400, width: 1.5),
+  );
+}
+
 /// Nada pesan dan label: info, sukses, peringatan, bahaya, dan sorot (stabilo, untuk hal yang perlu dilihat lebih dulu).
 /// Teks tiap nada berkontras >= 4,5:1 di atas latarnya; arti tidak hanya dibawa warna, selalu ada ikon atau kata.
 enum Nada {

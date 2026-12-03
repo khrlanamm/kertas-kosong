@@ -225,6 +225,7 @@ class KepalaLangkah extends StatelessWidget {
     final teksJudul = judul ?? info?.judul;
     if (teksJudul == null) return const SizedBox.shrink();
     return KepalaHalaman(
+      ringkas: true,
       eyebrow: info?.kelompok.toUpperCase(),
       judul: teksJudul,
       keterangan: judul == null ? info?.keterangan : keterangan,

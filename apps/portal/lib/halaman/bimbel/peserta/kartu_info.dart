@@ -12,6 +12,7 @@ import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/konten.dart';
+import '../../../widget/umum.dart' show UbinIkon;
 import 'logika_peserta.dart';
 import 'widget_peserta.dart';
 
@@ -167,15 +168,7 @@ class _PanelLipat extends StatelessWidget {
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          leading: ExcludeSemantics(
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
-              alignment: Alignment.center,
-              child: Icon(ikon, size: 18, color: Warna.tinta700),
-            ),
-          ),
+          leading: UbinIkon(ikon),
           title: Text(judul, style: Theme.of(context).textTheme.titleMedium),
           childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,

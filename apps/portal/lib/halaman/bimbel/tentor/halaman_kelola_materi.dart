@@ -273,6 +273,9 @@ class _Isi extends StatelessWidget {
 }
 
 /// Satu baris materi di dalam kartu daftar: ubin ikon jenis, judul, keterangan penulis dan waktu, isi singkat, lalu aksi.
+/// Bantalan tombol teks Ubah dan Hapus di baris materi: lebih rapat dari bawaan tema, tinggi sentuh tetap 48 dp.
+const _bantalAksi = EdgeInsetsDirectional.fromSTEB(Jarak.s2, 0, Jarak.s3, 0);
+
 class _BarisMateri extends StatelessWidget {
   const _BarisMateri({
     required this.materi,
@@ -315,15 +318,7 @@ class _BarisMateri extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ExcludeSemantics(
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
-                  alignment: Alignment.center,
-                  child: Icon(ikon, size: 18, color: Warna.tinta700),
-                ),
-              ),
+              UbinIkon(ikon),
               const SizedBox(width: Jarak.s3),
               Expanded(
                 child: Column(
@@ -367,8 +362,9 @@ class _BarisMateri extends StatelessWidget {
                   ),
                 },
                 const SizedBox(height: Jarak.s2),
+                // Jarak rapat dan tombol teks berbantalan kecil supaya tiga aksi muat sebaris di ponsel 390 dp.
                 Wrap(
-                  spacing: Jarak.s2,
+                  spacing: Jarak.s1,
                   runSpacing: Jarak.s1,
                   children: [
                     if (m.jenis == JenisMateri.tautan && host != null)
@@ -380,10 +376,15 @@ class _BarisMateri extends StatelessWidget {
                         label: Text(sibuk ? 'Menyiapkan...' : 'Unduh'),
                       ),
                     if (milikSaya && !bacaSaja) ...[
-                      TextButton.icon(onPressed: sibuk ? null : onUbah, icon: const Icon(Icons.edit_outlined), label: const Text('Ubah')),
+                      TextButton.icon(
+                        onPressed: sibuk ? null : onUbah,
+                        style: TextButton.styleFrom(padding: _bantalAksi),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const Text('Ubah'),
+                      ),
                       TextButton.icon(
                         onPressed: sibuk ? null : onHapus,
-                        style: TextButton.styleFrom(foregroundColor: Warna.salah),
+                        style: TextButton.styleFrom(foregroundColor: Warna.salah, padding: _bantalAksi),
                         icon: const Icon(Icons.delete_outline),
                         label: const Text('Hapus'),
                       ),

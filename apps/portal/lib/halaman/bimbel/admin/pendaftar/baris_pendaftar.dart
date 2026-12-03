@@ -30,8 +30,8 @@ class BarisPendaftar extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: Jarak.s2),
       clipBehavior: Clip.antiAlias,
-      color: dipilih ? Warna.tinta50 : null,
-      shape: dipilih ? RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: const BorderSide(color: Warna.tinta400, width: 1.5)) : null,
+      color: dipilih ? Terpilih.latar : null,
+      shape: dipilih ? Terpilih.bentuk : null,
       child: InkWell(
         onTap: padaBuka,
         child: Row(

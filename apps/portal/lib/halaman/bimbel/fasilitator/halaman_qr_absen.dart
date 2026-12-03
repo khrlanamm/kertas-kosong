@@ -355,9 +355,10 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Kiri dan kanan diberi ruang untuk tombol keluar di pojok kanan atas.
+                      // Ruang untuk tombol keluar di pojok kanan atas: di ponsel di atas judul (judul memakai lebar penuh dan
+                      // tidak patah baris), di layar lebar di kiri dan kanan judul.
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Jarak.s10),
+                        padding: box.maxWidth < 600 ? const EdgeInsets.only(top: Jarak.s10) : const EdgeInsets.symmetric(horizontal: Jarak.s10),
                         child: _kepala(context, program, p, tengah: true),
                       ),
                       const SizedBox(height: Jarak.s5),

@@ -139,6 +139,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
 
   /// Sudah pernah menekan kirim. Sejak itu ringkasan galat dan tanda di indeks bagian mengikuti isian terkini.
   bool _sudahKirim = false;
+
+  /// Layar lebar: Scrollable formulir, untuk menentukan bagian yang sedang dibaca.
+  final _kunciGulir = GlobalKey(debugLabel: 'gulir-formulir');
+
+  /// Bagian yang sedang dibaca, disorot di indeks bagian; null berarti bagian pertama.
+  BagianForm? _bagianAktif;
+
+  /// Bagian dipilih lewat indeks: sorotan tetap di sana selama gulir otomatis, sampai pengguna menggulir sendiri.
+  bool _aktifDisematkan = false;
   String? _galatServer;
   StatusPendaftar? _hasil;
 
@@ -244,6 +253,10 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (!mounted) return;
     final konteks = _kunciBagian[bagian]?.currentContext;
     if (konteks == null) return;
+    setState(() {
+      _bagianAktif = bagian;
+      _aktifDisematkan = true;
+    });
     final redup = MediaQuery.of(context).disableAnimations;
     Scrollable.ensureVisible(
       konteks,
@@ -251,6 +264,27 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       duration: redup ? Duration.zero : const Duration(milliseconds: 300),
       curve: Curves.easeOutCubic,
     );
+  }
+
+  /// Bagian aktif = bagian terakhir yang tepi atasnya sudah melewati seperempat atas layar formulir. Di ujung bawah gulir,
+  /// bagian terakhir yang terlihat, supaya bagian pendek di akhir formulir tetap bisa aktif.
+  bool _saatGulir(ScrollNotification n, List<BagianForm> tampil) {
+    if (n is UserScrollNotification) _aktifDisematkan = false;
+    if (_aktifDisematkan || n.depth != 0 || tampil.isEmpty) return false;
+    final layar = _kunciGulir.currentContext?.findRenderObject();
+    if (layar is! RenderBox || !layar.attached) return false;
+    final atas = layar.localToGlobal(Offset.zero).dy;
+    final tinggi = layar.size.height;
+    final diUjung = n.metrics.extentAfter <= 1;
+    var aktif = tampil.first;
+    for (final b in tampil) {
+      final kotak = _kunciBagian[b]?.currentContext?.findRenderObject();
+      if (kotak is! RenderBox || !kotak.attached) continue;
+      final y = kotak.localToGlobal(Offset.zero).dy - atas;
+      if (y <= tinggi * 0.25 || (diUjung && y < tinggi)) aktif = b;
+    }
+    if (aktif != _bagianAktif) setState(() => _bagianAktif = aktif);
+    return false;
   }
 
   String get _judul => _ubah ? 'Perbarui pendaftaran' : (_seminar ? 'Daftar seminar' : 'Daftar sebagai ${widget.peran.label}');
@@ -481,11 +515,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(tepi, Jarak.s6, celah, 0),
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: lebarIsi), child: formulir),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) => _saatGulir(n, tampil),
+                    child: SingleChildScrollView(
+                      key: _kunciGulir,
+                      padding: EdgeInsets.fromLTRB(tepi, Jarak.s6, celah, 0),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: lebarIsi), child: formulir),
+                      ),
                     ),
                   ),
                 ),
@@ -494,6 +532,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
                   child: IndeksBagian(
                     key: const ValueKey('indeks-bagian'),
                     bagian: tampil,
+                    aktif: tampil.contains(_bagianAktif) ? _bagianAktif! : tampil.first,
                     galat: _sudahKirim ? jumlahGalat : null,
                     padaPilih: _keBagian,
                   ),
@@ -510,11 +549,14 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
 }
 
 /// Indeks bagian formulir di layar lebar: nomor dan judul tiap bagian; setelah mencoba mengirim, jumlah galat atau tanda
-/// centang. Mengetuk satu baris menggulir formulir ke bagian itu.
+/// centang. Bagian yang sedang dibaca disorot. Mengetuk satu baris menggulir formulir ke bagian itu.
 class IndeksBagian extends StatelessWidget {
-  const IndeksBagian({super.key, required this.bagian, required this.galat, required this.padaPilih});
+  const IndeksBagian({super.key, required this.bagian, required this.aktif, required this.galat, required this.padaPilih});
 
   final List<BagianForm> bagian;
+
+  /// Bagian yang sedang dibaca.
+  final BagianForm aktif;
 
   /// Jumlah galat per bagian (bagian tanpa galat boleh tidak ada); null sebelum pengguna mencoba mengirim.
   final Map<BagianForm, int>? galat;
@@ -536,7 +578,8 @@ class IndeksBagian extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(Jarak.s2, Jarak.s2, Jarak.s2, Jarak.s1),
                 child: Text('BAGIAN FORMULIR', style: tema.eyebrow, semanticsLabel: 'Bagian formulir'),
               ),
-              for (final (i, b) in bagian.indexed) _BarisIndeks(nomor: i + 1, bagian: b, galat: g == null ? null : (g[b] ?? 0), padaPilih: padaPilih),
+              for (final (i, b) in bagian.indexed)
+                _BarisIndeks(nomor: i + 1, bagian: b, aktif: b == aktif, galat: g == null ? null : (g[b] ?? 0), padaPilih: padaPilih),
             ],
           ),
         ),
@@ -546,10 +589,11 @@ class IndeksBagian extends StatelessWidget {
 }
 
 class _BarisIndeks extends StatelessWidget {
-  const _BarisIndeks({required this.nomor, required this.bagian, required this.galat, required this.padaPilih});
+  const _BarisIndeks({required this.nomor, required this.bagian, required this.aktif, required this.galat, required this.padaPilih});
 
   final int nomor;
   final BagianForm bagian;
+  final bool aktif;
 
   /// Jumlah galat di bagian ini; null sebelum mencoba mengirim.
   final int? galat;
@@ -562,47 +606,64 @@ class _BarisIndeks extends StatelessWidget {
     final keadaan = n == null ? '' : (n == 0 ? ', tidak ada galat' : ', $n isian perlu diperbaiki');
     return Semantics(
       button: true,
+      selected: aktif,
       label: 'Bagian $nomor: ${bagian.judul}$keadaan',
       excludeSemantics: true,
+      // Sorotan bagian aktif: latar tinta muda dan garis tepi (bukan warna saja), judul lebih tebal.
       child: InkWell(
         key: ValueKey('indeks-${bagian.name}'),
         onTap: () => padaPilih(bagian),
         borderRadius: Sudut.rSedang,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.all(Jarak.s2),
-            child: Row(
-              children: [
-                LencanaNomor(nomor, ukuran: 28),
-                const SizedBox(width: Jarak.s3),
-                Expanded(child: Text(bagian.judul, style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: Warna.tinta900))),
-                if (n != null) ...[
-                  const SizedBox(width: Jarak.s2),
-                  if (n == 0)
-                    Icon(Icons.check_circle, size: 20, color: Nada.sukses.ikon)
-                  else
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Jarak.s2, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Nada.bahaya.latar,
-                        borderRadius: Sudut.rPil,
-                        border: Border.all(color: Nada.bahaya.garis),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.error_outline, size: 14, color: Nada.bahaya.ikon),
-                          const SizedBox(width: 2),
-                          Text('$n', style: tema.labelMedium?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w700)),
-                        ],
+        child: Ink(
+          decoration: BoxDecoration(
+            color: aktif ? Warna.tinta50 : null,
+            borderRadius: Sudut.rSedang,
+            border: Border.all(color: aktif ? Warna.tinta300 : Colors.transparent),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.all(Jarak.s2),
+              child: Row(
+                children: [
+                  LencanaNomor(nomor, ukuran: 28),
+                  const SizedBox(width: Jarak.s3),
+                  Expanded(
+                    child: Text(
+                      bagian.judul,
+                      style: tema.bodyMedium?.copyWith(
+                        fontWeight: aktif ? FontWeight.w800 : FontWeight.w600,
+                        color: aktif ? Warna.tinta950 : Warna.tinta900,
                       ),
                     ),
+                  ),
+                  if (n != null) ...[
+                    const SizedBox(width: Jarak.s2),
+                    if (n == 0)
+                      Icon(Icons.check_circle, size: 20, color: Nada.sukses.ikon)
+                    else
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: Jarak.s2, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Nada.bahaya.latar,
+                          borderRadius: Sudut.rPil,
+                          border: Border.all(color: Nada.bahaya.garis),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.error_outline, size: 14, color: Nada.bahaya.ikon),
+                            const SizedBox(width: 2),
+                            Text('$n', style: tema.labelMedium?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-        ),
+          ),
       ),
     );
   }

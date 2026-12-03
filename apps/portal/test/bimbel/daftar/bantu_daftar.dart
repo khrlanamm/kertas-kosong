@@ -156,6 +156,7 @@ Future<Pasangan> pasangDaftar(
         ...tambahan,
       ],
       child: MaterialApp.router(
+        theme: temaUji,
         routerConfig: router,
         builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
       ),

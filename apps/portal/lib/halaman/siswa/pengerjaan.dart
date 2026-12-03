@@ -781,7 +781,7 @@ class _PelukisTandaAir extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: teks,
-        style: TextStyle(color: Warna.tinta950.withValues(alpha: 0.08), fontSize: 14, fontWeight: FontWeight.w600),
+        style: TextStyle(fontFamily: keluargaFont, color: Warna.tinta950.withValues(alpha: 0.08), fontSize: 14, fontWeight: FontWeight.w600),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

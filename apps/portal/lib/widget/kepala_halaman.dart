@@ -5,7 +5,15 @@ import '../tema.dart';
 /// Kepala halaman: eyebrow opsional (teks kecil berhuruf kapital), judul halaman, keterangan, dan deretan aksi. Satu gaya
 /// untuk beranda semua peran dan halaman tanpa bilah atas. Judulnya ditandai sebagai judul untuk pembaca layar.
 class KepalaHalaman extends StatelessWidget {
-  const KepalaHalaman({super.key, required this.judul, this.keterangan, this.eyebrow, this.aksi = const [], this.jarakBawah = Jarak.s5});
+  const KepalaHalaman({
+    super.key,
+    required this.judul,
+    this.keterangan,
+    this.eyebrow,
+    this.aksi = const [],
+    this.jarakBawah = Jarak.s5,
+    this.ringkas = false,
+  });
 
   final String judul;
   final String? keterangan;
@@ -14,6 +22,9 @@ class KepalaHalaman extends StatelessWidget {
   final String? eyebrow;
   final List<Widget> aksi;
   final double jarakBawah;
+
+  /// Kepala bagian di dalam halaman yang sudah punya judul (mis. langkah editor di bawah judul program): judul lebih kecil.
+  final bool ringkas;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +35,7 @@ class KepalaHalaman extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (eyebrow != null) ...[Text(eyebrow!, style: tema.eyebrow), const SizedBox(height: Jarak.s1)],
-          Semantics(header: true, child: Text(judul, style: tema.headlineSmall)),
+          Semantics(header: true, child: Text(judul, style: ringkas ? tema.titleLarge : tema.headlineSmall)),
           if (keterangan != null) ...[
             const SizedBox(height: Jarak.s1),
             Text(keterangan!, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),

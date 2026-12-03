@@ -317,9 +317,10 @@ class _FormAbstrakState extends ConsumerState<FormAbstrak> {
             valueListenable: _teks,
             builder: (context, v, _) {
               final n = hitungKarakterTeks(v.text);
-              final wajar = n >= Kontrak.batasAbstrakMin && n <= Kontrak.batasAbstrakMaks;
+              // Kolom kosong belum salah: merah baru muncul setelah ada isi yang kurang atau melewati batas.
+              final wajar = n == 0 || (n >= Kontrak.batasAbstrakMin && n <= Kontrak.batasAbstrakMaks);
               return Padding(
-                padding: const EdgeInsets.only(top: 4, left: 4),
+                padding: const EdgeInsets.only(top: Jarak.s1, left: Jarak.s1),
                 child: Text(
                   '$n dari ${Kontrak.batasAbstrakMaks} karakter (minimal ${Kontrak.batasAbstrakMin})',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: wajar ? Warna.teksRedup : Warna.salah, fontWeight: wajar ? FontWeight.normal : FontWeight.w600),

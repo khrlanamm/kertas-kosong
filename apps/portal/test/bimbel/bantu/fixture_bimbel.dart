@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:material_ui/material_ui.dart' show ThemeData;
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
@@ -169,6 +170,10 @@ Override jamTetap(DateTime sekarang) => jamServerProvider.overrideWith(() => Jam
 
 /// Override `detakDetikProvider` menjadi satu detak di [sekarang] (tanpa timer berulang).
 Override detakTetap(DateTime sekarang) => detakDetikProvider.overrideWith((ref) => Stream<DateTime>.value(sekarang));
+
+/// Tema aplikasi untuk layar yang dipasang lewat pembantu tes (`pasang*`). Null (bawaan) memakai tema bawaan Flutter seperti
+/// sebelumnya; alat potret layar lokal mengisinya dengan `buatTema()` supaya gambar sama dengan portal asli.
+ThemeData? temaUji;
 
 /// Kumpulan override standar untuk tes layar bimbel. Semua bagian opsional; yang tidak diberikan memakai nilai asli,
 /// jadi berikan minimal [repo] dan [fungsi] agar tidak menyentuh Firebase.

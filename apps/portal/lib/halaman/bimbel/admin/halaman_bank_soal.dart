@@ -243,8 +243,8 @@ class _BarisAntrean extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       // Butir terpilih: kotak centang, latar tinta muda, dan garis tepi tinta.
-      color: dipilih ? Warna.tinta50 : null,
-      shape: dipilih ? RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: const BorderSide(color: Warna.tinta400, width: 1.5)) : null,
+      color: dipilih ? Terpilih.latar : null,
+      shape: dipilih ? Terpilih.bentuk : null,
       child: LayoutBuilder(
         builder: (context, c) {
           final lebar = c.maxWidth >= 720;

@@ -266,6 +266,7 @@ Future<Lingkungan> _pasang(
       key: UniqueKey(),
       overrides: overrides,
       child: MaterialApp.router(
+        theme: temaUji,
         routerConfig: ling.router,
         builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
       ),

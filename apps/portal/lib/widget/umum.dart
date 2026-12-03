@@ -145,10 +145,10 @@ class Label extends StatelessWidget {
     final warnaTeks = n?.teks ?? warna;
     final tulisan = Text(
       teks,
-      style: TextStyle(color: warnaTeks, fontWeight: FontWeight.w600, fontSize: 12),
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(color: warnaTeks, fontWeight: FontWeight.w600, letterSpacing: 0),
     );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: Jarak.s2, vertical: Jarak.s1),
       decoration: BoxDecoration(
         color: n?.latar ?? latar ?? warna.withValues(alpha: 0.12),
         borderRadius: Sudut.rPil,

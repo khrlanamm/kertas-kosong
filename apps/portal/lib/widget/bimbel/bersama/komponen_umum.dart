@@ -109,15 +109,7 @@ class JudulBagian extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (ikon != null) ...[
-              ExcludeSemantics(
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
-                  alignment: Alignment.center,
-                  child: Icon(ikon, color: Warna.tinta700, size: 18),
-                ),
-              ),
+              UbinIkon(ikon!),
               const SizedBox(width: Jarak.s3),
             ],
             Expanded(
@@ -202,7 +194,7 @@ class LabelStatusPertemuan extends StatelessWidget {
     label: 'Status: ${status.label}',
     excludeSemantics: true,
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: Jarak.s2, vertical: Jarak.s1),
       decoration: BoxDecoration(
         color: Color.alphaBlend(status.warna.withValues(alpha: 0.08), Colors.white),
         borderRadius: Sudut.rPil,
@@ -212,11 +204,11 @@ class LabelStatusPertemuan extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(status.ikon, size: 16, color: status.warna),
-          const SizedBox(width: 4),
+          const SizedBox(width: Jarak.s1),
           Flexible(
             child: Text(
               status.label,
-              style: TextStyle(color: status.warna, fontWeight: FontWeight.w600, fontSize: 12),
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: status.warna, fontWeight: FontWeight.w600, letterSpacing: 0),
             ),
           ),
         ],

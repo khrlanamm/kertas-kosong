@@ -212,7 +212,7 @@ Future<void> pasangRouter(
     ProviderScope(
       key: UniqueKey(),
       overrides: overrides,
-      child: MaterialApp.router(routerConfig: router, builder: skalaBuilder(skala)),
+      child: MaterialApp.router(theme: temaUji, routerConfig: router, builder: skalaBuilder(skala)),
     ),
   );
   if (tunggu) {

@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
@@ -267,6 +269,39 @@ void main() {
       expect(find.descendant(of: find.byKey(const ValueKey('indeks-dataDiri')), matching: find.text('3')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('indeks-pertanyaan')), matching: find.byIcon(Icons.check_circle)), findsOneWidget);
       expect(tester.getSize(find.byKey(const ValueKey('indeks-dataDiri'))).height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('bagian yang sedang dibaca disorot: bagian pertama, lalu ikut gulir dan ketukan', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, lebar: 1280, tinggi: 800);
+      baris(String nama) => tester.getSemantics(find.byKey(ValueKey('indeks-$nama')));
+      List<String> disorot() => [
+        for (final b in BagianForm.values)
+          if (find.byKey(ValueKey('indeks-${b.name}')).evaluate().isNotEmpty && baris(b.name).flagsCollection.isSelected == Tristate.isTrue) b.name,
+      ];
+
+      expect(disorot(), ['foto']);
+
+      // Gulir sendiri sampai kartu Surat motivasi ada di atas layar: sorotan pindah ke sana.
+      final formulir = find.byType(Scrollable).first;
+      while (_atasDiViewport(tester, _kartuBerjudul('Surat motivasi')) > 100) {
+        await tester.drag(formulir, const Offset(0, -150));
+        await tester.pump();
+      }
+      expect(disorot(), ['motivasi']);
+
+      // Ketuk baris indeks: sorotan langsung pindah dan bertahan selama gulir otomatis.
+      await tester.tap(find.byKey(const ValueKey('indeks-dataDiri')));
+      await tester.pump();
+      expect(disorot(), ['dataDiri']);
+      await tester.pumpAndSettle();
+      expect(disorot(), ['dataDiri']);
+
+      // Ujung bawah formulir: bagian terakhir disorot walau kartunya pendek.
+      await tester.drag(formulir, const Offset(0, -20000));
+      await tester.pumpAndSettle();
+      expect(disorot(), ['persetujuan']);
+      semantik.dispose();
     });
   });
 }

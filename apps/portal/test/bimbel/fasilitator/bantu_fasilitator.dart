@@ -309,6 +309,7 @@ class LingkunganUji {
         key: UniqueKey(),
         overrides: overrides(uid: uid, admin: admin),
         child: MaterialApp.router(
+          theme: temaUji,
           routerConfig: router,
           builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
         ),

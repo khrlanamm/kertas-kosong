@@ -91,6 +91,7 @@ Future<GoRouter> pasangAdmin(
       key: UniqueKey(),
       overrides: overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh),
       child: MaterialApp.router(
+        theme: temaUji,
         routerConfig: router,
         builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
       ),
@@ -150,6 +151,7 @@ Future<PerekamSimpan> pasangLangkah(
       key: UniqueKey(),
       overrides: overrideBimbel(repo: fakeRepo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: sekarang),
       child: MaterialApp.router(
+        theme: temaUji,
         routerConfig: router,
         builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
       ),

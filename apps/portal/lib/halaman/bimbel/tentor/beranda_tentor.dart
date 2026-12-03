@@ -118,24 +118,6 @@ class BerandaTentor extends ConsumerWidget {
   }
 }
 
-/// Ubin ikon kecil di kiri judul, sama dengan ubin [KartuBagian].
-class _UbinIkon extends StatelessWidget {
-  const _UbinIkon(this.ikon);
-
-  final IconData ikon;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: 32,
-      height: 32,
-      decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
-      alignment: Alignment.center,
-      child: Icon(ikon, size: 18, color: Warna.tinta700),
-    ),
-  );
-}
-
 class _KartuSlot extends StatelessWidget {
   const _KartuSlot({required this.konteks, required this.program, required this.slot, required this.pertemuan, required this.bacaSaja, required this.sekarang});
 
@@ -438,7 +420,7 @@ class _KartuPanduan extends StatelessWidget {
         tilePadding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s1),
         childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        leading: const _UbinIkon(Icons.menu_book_outlined),
+        leading: const UbinIkon(Icons.menu_book_outlined),
         title: Text('Panduan tentor', style: Theme.of(context).textTheme.titleMedium),
         children: [panduan.isEmpty ? const Text('Panitia belum menulis panduan tentor untuk program ini.') : Konten(panduan)],
       ),
