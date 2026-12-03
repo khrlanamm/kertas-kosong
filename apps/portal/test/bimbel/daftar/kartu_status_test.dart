@@ -1,0 +1,29 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/model.dart' show JenisProgram;
+import 'package:portal/halaman/bimbel/daftar/form/kartu_status.dart';
+
+// Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama (server: GALAT_DITOLAK). Keputusan pemilik
+// no. 9 di docs/rilis-bimbel.md: aturan itu diumumkan lewat pesan status, bersama jalan untuk menghubungi panitia.
+
+PendaftarProgram _pendaftar(String status, {String jenis = 'bimbel', String peran = 'peserta'}) =>
+    PendaftarProgram.dariMap('u1', {'programId': 'p1', 'jenis': jenis, 'peran': peran, 'status': status});
+
+void main() {
+  for (final (jenis, peran) in [('bimbel', 'peserta'), ('bimbel', 'tentor'), ('seminar', 'peserta')]) {
+    test('$jenis $peran ditolak: pesan menyebut tidak bisa mendaftar lagi dan meminta menghubungi panitia', () {
+      final p = _pendaftar('ditolak', jenis: jenis, peran: peran);
+      final pesan = pesanStatusDaftar(p, JenisProgram.dari(jenis));
+      expect(pesan, startsWith('Mohon maaf, pendaftaranmu'));
+      expect(pesan, contains('tidak diterima.'));
+      expect(pesan, contains('Kamu tidak bisa mendaftar lagi di program ini.'));
+      expect(pesan, contains('hubungi panitia'));
+    });
+  }
+
+  test('status lain tidak menyebut larangan mendaftar lagi', () {
+    for (final status in ['menunggu', 'diterima']) {
+      expect(pesanStatusDaftar(_pendaftar(status), JenisProgram.bimbel), isNot(contains('tidak bisa mendaftar lagi')), reason: status);
+    }
+  });
+}

@@ -55,7 +55,7 @@ Cara memakai editor:
 Buka langkah **Info** dulu:
 
 - **Judul** dan **Deskripsi dan syarat** (boleh Markdown; ada tab **Tulis** dan **Pratinjau**).
-- **Nama di papan peringkat**: **Singkat (Siti A.)** atau **Lengkap**. Mengganti pilihan ini setelah ada skor memerlukan **Hitung ulang peringkat** (bagian 10.2).
+- **Nama di papan peringkat**: **Singkat (Siti A.)** atau **Lengkap**. Mengganti pilihan ini setelah ada skor memerlukan **Hitung ulang peringkat** (bagian 10.2). Tetapkan pilihan ini sebelum pendaftaran dibuka, karena formulir menunjukkan cara nama akan tampil saat pendaftar menyetujui kebijakan. Jangan ganti sesudah pendaftaran dibuka. Bila terpaksa, umumkan dulu di grup WhatsApp program, karena portal tidak mengirim pemberitahuan.
 - **Program berakhir**: tanggal program tidak lagi aktif. Paling cepat sama dengan akhir fase terakhir ditambah masa abstrak (paling sedikit 7 hari). Tekan **Pakai bawaan** untuk tanggal paling cepat itu. Setelah tanggal ini peserta tidak bisa lagi absen atau mendaftar.
 
 Lalu buka langkah **Struktur**:
@@ -111,7 +111,7 @@ Buka langkah **Pendaftar**.
 1. Pilih peran: **Peserta**, **Tentor**, atau **Fasilitator**. Angka di sebelahnya adalah jumlah pendaftar peran itu.
 2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, tidak diterima, dan pemakaian kuota. Gunakan pencarian dan saringan **Status**, **Kelas**, dan **Urutan**.
 3. Ketuk satu baris untuk membuka panel detail. Isinya:
-   - **Foto formal**. Foto tidak langsung dimuat; tekan **Tampilkan foto**. Foto hanya terlihat oleh admin dan pemiliknya.
+   - **Foto formal**. Foto tidak langsung dimuat; tekan **Tampilkan foto**. Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta izinnya kepada orang tua atau wali (nomornya ada di data wali). Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto formal.
    - Data diri, sekolah atau kampus, pilihan mapel (tentor dan fasilitator), data wali bila di bawah 18 tahun, jawaban pertanyaan tambahan, dan persetujuan.
    - **Surat motivasi** (peserta): baca isi suratnya.
 4. Putuskan dengan tombol di panel:
@@ -128,7 +128,7 @@ Untuk banyak pendaftar sekaligus: centang baris atau **Pilih semua yang tampil**
 Aturan yang perlu diingat:
 
 - Kuota menghitung pendaftar yang menunggu dan yang diterima. Bila kuota penuh, pendaftar baru ditolak sistem dengan pesan "Kuota pendaftaran sudah penuh." dan menerima kembali pendaftar yang pernah ditolak meminta kuota dinaikkan dulu.
-- Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama. Untuk membukanya, tekan **Hapus pendaftar** di panel detail (ketik HAPUS untuk konfirmasi), atau orangnya sendiri keluar dari program atau menghapus akunnya. Penghapusan ini membersihkan seluruh data orang itu di program tersebut dan tidak bisa dibatalkan.
+- Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama. Pesan statusnya menyebut aturan ini dan memintanya menghubungi panitia bila merasa ada kekeliruan. Untuk membukanya, tekan **Hapus pendaftar** di panel detail (ketik HAPUS untuk konfirmasi), atau orangnya sendiri keluar dari program atau menghapus akunnya. Penghapusan ini membersihkan seluruh data orang itu di program tersebut dan tidak bisa dibatalkan.
 - Portal tidak mengirim email atau WhatsApp. Pendaftar melihat status dan catatan di halaman program atau berandanya, jadi kabari mereka lewat kanal lain bila perlu.
 
 ## 7. Menempatkan tentor dan fasilitator
@@ -172,7 +172,7 @@ Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan
 
 ### 9.2 Setelah kelas: rekaman dan catatan
 
-Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan tautan rekaman (Google Drive, YouTube, atau rekaman Zoom), dan boleh menulis catatan pertemuan. Tautan Meet tidak diterima di kolom rekaman maupun catatan. Rekaman terlihat oleh semua akun portal yang sudah masuk, jadi pastikan peserta di rekaman sudah menyetujui perekaman. Bagian 11 membahas cara menurunkan rekaman.
+Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan tautan rekaman, dan boleh menulis catatan pertemuan. Unggah rekaman ke Google Drive atau channel YouTube milik komunitas, bukan ke akun pribadi, supaya admin bisa menghapus berkasnya bila diminta. Admin memberi fasilitator akses unggah ke folder Drive atau channel itu. Rekaman Google Meet masuk ke Drive akun yang membuat rapat. Bila rapat dibuat dengan akun pribadi, pindahkan berkasnya ke folder komunitas sebelum memasang tautan. Tautan Meet tidak diterima di kolom rekaman maupun catatan. Rekaman terlihat oleh semua akun portal yang sudah masuk, jadi pastikan peserta di rekaman sudah menyetujui perekaman. Bagian 11 membahas cara menurunkan rekaman.
 
 ### 9.3 Absen QR
 
@@ -247,13 +247,13 @@ Program selesai tidak bisa diubah atau dibuka lagi, dan semua isian menjadi hany
 
 ### 11.2 Menurunkan rekaman
 
-Rekaman kelas memuat wajah dan suara. Portal hanya menyimpan tautannya; berkasnya ada di Google Drive, YouTube, atau Zoom milik panitia.
+Rekaman kelas memuat wajah dan suara. Portal hanya menyimpan tautannya; berkasnya ada di Google Drive atau YouTube milik komunitas.
 
 - Untuk satu rekaman: fasilitator menekan **Ubah rekaman** pada pertemuannya, mengosongkan kolom tautan, dan menyimpan. Admin tidak punya layar untuk satu rekaman saja; bila fasilitatornya tidak ada, pakai **Turunkan rekaman** untuk seluruh program.
 - Untuk semua rekaman satu program: di langkah **Lanjutan** tekan **Turunkan rekaman** dan konfirmasi **Turunkan rekaman**. Semua tautan rekaman program itu dikosongkan dan tidak bisa dikembalikan otomatis.
-- Peserta bisa meminta rekaman diturunkan lewat halaman **Data saya** (tombol **Buka halaman kontak**) atau langsung lewat email panitia. Tindak lanjutnya dilakukan admin dengan cara di atas.
+- Peserta bisa meminta rekaman diturunkan lewat halaman **Data saya** (tombol **Buka halaman kontak**) atau langsung lewat email panitia. Kebijakan privasi menjanjikan tindak lanjut paling lambat 3 × 24 jam setelah email diterima: admin yang menurunkan tautan dengan cara di atas juga menghapus berkasnya di sumbernya.
 
-Mengosongkan tautan di portal tidak menghapus berkas di sumbernya. Siapa pun yang sudah menyimpan tautan, atau bila berkasnya dibagikan ke "siapa saja yang memiliki tautan", masih bisa membukanya. Karena itu, sesudah menurunkan rekaman, buka Google Drive, YouTube, atau Zoom dan hapus berkasnya atau batasi aksesnya, secara manual. Sistem tidak bisa melakukannya.
+Mengosongkan tautan di portal tidak menghapus berkas di sumbernya. Siapa pun yang sudah menyimpan tautan, atau bila berkasnya dibagikan ke "siapa saja yang memiliki tautan", masih bisa membukanya. Karena itu, sesudah menurunkan rekaman, buka Google Drive atau YouTube komunitas dan hapus berkasnya, secara manual. Sistem tidak bisa melakukannya.
 
 Masa simpan rekaman di portal yang dijanjikan kebijakan privasi: 12 bulan setelah program berakhir.
 
@@ -372,5 +372,5 @@ Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Kuota menghitung yang me
 
 1. Masalah operasional harian (pendaftar, jadwal, tautan, absen): panitia program lebih dulu, memakai panduan ini.
 2. Masalah yang tidak terpecahkan: kirim laporan ke pemilik portal atau pengembang dengan format di bagian akhir [uji-coba-desember.md](uji-coba-desember.md) (judul, langkah, harapan, kenyataan, perangkat, jam, tangkapan layar tanpa data pribadi). Sebutkan program, pertemuan, jam kejadian (WIB), dan pesan galat yang tampil.
-3. Permintaan peserta atau wali (salinan data, koreksi, penghapusan, atau penurunan rekaman): terima lewat email komunitas yang tercantum di halaman Kontak website (diatur di `apps/web/src/config/site.ts`), catat program dan pertemuannya, lalu tindak lanjuti dengan bagian 11 dan 12. Kebijakan privasi di halaman `/privasi` menjadi acuan.
+3. Permintaan peserta atau wali (salinan data, koreksi, penghapusan, penurunan rekaman, atau penarikan izin foto): terima lewat email komunitas yang tercantum di halaman Kontak website (diatur di `apps/web/src/config/site.ts`), catat program dan pertemuannya, lalu tindak lanjuti dengan bagian 11 dan 12. Satu pengurus yang ditunjuk mengecek email ini setiap hari, karena kebijakan privasi di halaman `/privasi` menjanjikan tindak lanjut paling lambat 3 × 24 jam setelah email diterima. Bila izin foto ditarik, turunkan unggahan di media sosial komunitas dalam batas waktu yang sama.
 4. Dugaan kebocoran data atau penyalahgunaan akun: hentikan dulu aksesnya (**Tutup absensi**, **Turunkan rekaman**, atau kembalikan pendaftar ke menunggu), lalu segera hubungi pemilik portal.
