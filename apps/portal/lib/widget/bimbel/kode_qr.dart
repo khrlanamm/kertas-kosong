@@ -63,13 +63,13 @@ class _KodeQrState extends State<KodeQr> {
       return SizedBox.square(
         dimension: widget.ukuran,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: Warna.tintaMuda, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.garis)),
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(Jarak.s3),
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(pesan, textAlign: TextAlign.center, style: const TextStyle(color: Warna.tintaTua, fontWeight: FontWeight.w600)),
+                child: Text(pesan, textAlign: TextAlign.center, style: const TextStyle(color: Warna.tinta700, fontWeight: FontWeight.w600)),
               ),
             ),
           ),
@@ -115,7 +115,7 @@ class _PelukisQr extends CustomPainter {
         jalur.addRect(Rect.fromLTWH(asal.dx + (kolom + KodeQr.zonaTenang) * modul, asal.dy + (baris + KodeQr.zonaTenang) * modul, modul, modul));
       }
     }
-    canvas.drawPath(jalur, Paint()..color = Warna.tintaTua..isAntiAlias = false);
+    canvas.drawPath(jalur, Paint()..color = Warna.tinta900..isAntiAlias = false);
     canvas.restore();
   }
 

@@ -12,6 +12,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/peringkat.dart' show labelNama;
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show JudulBagian;
 import '../../../widget/umum.dart';
 import 'penyedia_fasilitator.dart';
 
@@ -53,10 +54,9 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Abstrak menunggu tinjauan', style: tema.textTheme.titleLarge),
-        const SizedBox(height: 8),
+        const JudulBagian('Abstrak menunggu tinjauan', ikon: Icons.rate_review_outlined),
         abstrak.when(
-          loading: () => const Padding(padding: EdgeInsets.all(24), child: Memuat(pesan: 'Memuat abstrak...')),
+          loading: () => const Padding(padding: EdgeInsets.all(Jarak.s6), child: Memuat(pesan: 'Memuat abstrak...')),
           error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(abstrakPertemuanProvider(_kunci))),
           data: (semua) {
             final nama = {for (final s in skor.value ?? const <Skor>[]) s.uid: s.nama};
@@ -70,21 +70,24 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    selesai == 0 ? '${menunggu.length} abstrak menunggu.' : '${menunggu.length} abstrak menunggu, $selesai sudah ditinjau.',
-                    style: tema.textTheme.bodyMedium,
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 32 + Jarak.s3),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      selesai == 0 ? '${menunggu.length} abstrak menunggu.' : '${menunggu.length} abstrak menunggu, $selesai sudah ditinjau.',
+                      style: tema.textTheme.bodyMedium?.copyWith(color: Warna.teksRedup),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: Jarak.s4),
                 if (menunggu.isEmpty)
                   const Kosong(ikon: Icons.task_alt_outlined, judul: 'Tidak ada abstrak menunggu', pesan: 'Abstrak yang dikirim peserta tidak hadir akan muncul di sini.')
                 else
                   for (final a in menunggu)
                     Padding(
                       key: ValueKey(a.id),
-                      padding: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.only(bottom: Jarak.s2),
                       child: _KartuAbstrak(
                         abstrak: a,
                         nama: labelNama(nama[a.uid] ?? ''),
@@ -104,7 +107,7 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
                       for (final a in ditinjau)
                         Padding(
                           key: ValueKey(a.id),
-                          padding: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.only(bottom: Jarak.s2),
                           child: _KartuAbstrak(
                             abstrak: a,
                             nama: labelNama(nama[a.uid] ?? ''),
@@ -216,27 +219,39 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
     final sibuk = _memproses != null;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(Jarak.s4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.nama, style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text(widget.nama, style: tema.textTheme.titleSmall),
             if (_sudahDitinjau)
               Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Align(alignment: Alignment.centerLeft, child: Label(a.status.label, warna: a.status == StatusAbstrak.diterima ? Warna.benar : Warna.salah)),
+                padding: const EdgeInsets.only(top: Jarak.s1),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Label(a.status.label, nada: a.status == StatusAbstrak.diterima ? Nada.sukses : Nada.bahaya),
+                ),
               ),
-            if (a.dibuat != null) Text('Dikirim ${formatTanggalSingkat(a.dibuat!)}', style: tema.textTheme.bodySmall),
-            const SizedBox(height: 8),
-            SelectableText(a.teks, style: tema.textTheme.bodyMedium),
+            if (a.dibuat != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text('Dikirim ${formatTanggalSingkat(a.dibuat!)}', style: tema.textTheme.bodySmall),
+              ),
+            const SizedBox(height: Jarak.s3),
+            // Teks abstrak dalam kotak kertas tipis supaya terpisah dari kendali tinjauan di bawahnya.
+            Container(
+              padding: const EdgeInsets.all(Jarak.s3),
+              decoration: const BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang),
+              child: SelectableText(a.teks, style: tema.textTheme.bodyMedium),
+            ),
             if (a.tautan.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: Jarak.s2),
               if (host == null)
-                Text('Tautan tidak valid.', style: tema.textTheme.bodySmall?.copyWith(color: Warna.salah))
+                Text('Tautan tidak valid.', style: tema.textTheme.bodySmall?.copyWith(color: Nada.bahaya.teks))
               else ...[
                 Text('Tautan dari peserta ke $host. Buka dengan hati-hati.', style: tema.textTheme.bodySmall),
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: TextButton.icon(
                     onPressed: () => _bukaTautan(a.tautan),
                     icon: const Icon(Icons.open_in_new),
@@ -247,7 +262,7 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
               ],
             ],
             if (!widget.bacaSaja) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: Jarak.s3),
               TextField(
                 controller: _catatan,
                 enabled: !sibuk,
@@ -256,10 +271,10 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
                 maxLength: Kontrak.batasCatatanAbstrakMaks,
                 decoration: InputDecoration(labelText: 'Catatan untuk ${widget.nama} (boleh kosong)'),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: Jarak.s1),
               if (_sudahDitinjau)
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: OutlinedButton.icon(
                     onPressed: sibuk ? null : _ubahKeputusan,
                     icon: sibuk ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.undo),
@@ -268,8 +283,8 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
                 )
               else
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: Jarak.s2,
+                  runSpacing: Jarak.s2,
                   children: [
                     FilledButton.icon(
                       onPressed: sibuk ? null : () => _tinjau(StatusAbstrak.diterima),

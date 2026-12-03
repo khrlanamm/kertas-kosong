@@ -14,6 +14,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import '../../admin/editor_soal.dart' show PratinjauSoal;
 import 'formulir_bank.dart';
@@ -241,17 +242,20 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     final kepala = <Widget>[
       if (lama != null)
         Wrap(
-          spacing: 8,
-          runSpacing: 6,
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s1,
           crossAxisAlignment: WrapCrossAlignment.center,
-          children: [LabelStatusBank(lama.status), Text(akses.namaMapel(lama.mapel), style: Theme.of(context).textTheme.labelLarge)],
+          children: [
+            LabelStatusBank(lama.status),
+            Text(akses.namaMapel(lama.mapel), style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Warna.tinta700)),
+          ],
         ),
       if (lama != null && lama.status == StatusBank.perluRevisi && lama.catatanAdmin.isNotEmpty) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         KotakCatatanAdmin(lama.catatanAdmin),
       ],
       if (lama != null && !bisaUbah) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         _Banner(
           lama.bisaDiubahPenulis
               ? 'Program sudah selesai, jadi soal ini tidak bisa diubah lagi.'
@@ -264,7 +268,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
         _Banner(akses.berakhir ? 'Program sudah selesai, jadi soal baru tidak bisa dibuat.' : 'Kamu belum punya mapel di slot mana pun.'),
       ],
       if (lama == null && akses.bisaMenulis) ...[_PilihMapel(akses: akses, nilai: _mapel, ubah: (m) => setState(() => _mapel = m))],
-      if (bisaUbah) const SizedBox(height: 16),
+      if (bisaUbah) const SizedBox(height: Jarak.s5),
     ];
 
     final form = bisaUbah
@@ -276,38 +280,51 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
           )
         : null;
 
+    // Pratinjau di layar sempit dan mode baca: panel kertas tipis bersudut, terpisah jelas dari formulir di atasnya.
+    final panelPratinjau = Container(
+      padding: const EdgeInsets.all(Jarak.s4),
+      decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rBesar, border: Border.all(color: Warna.garis)),
+      child: pratinjau,
+    );
+
     final Widget isi;
     if (form == null) {
       isi = ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Jarak.s4),
         children: [
           Lebar(
             padding: EdgeInsets.zero,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...kepala, const SizedBox(height: 12), pratinjau]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...kepala, const SizedBox(height: Jarak.s4), panelPratinjau]),
           ),
         ],
       );
     } else if (lebar) {
+      // Layar lebar: formulir di kiri, pratinjau 480 dp di kanan sebagai kolom kertas tipis setinggi layar.
       isi = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(Jarak.s6),
               children: [...kepala, form],
             ),
           ),
-          const VerticalDivider(width: 1),
-          SizedBox(
-            width: 480,
-            child: ListView(padding: const EdgeInsets.all(20), children: [pratinjau]),
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              color: Warna.tinta50,
+              border: BorderDirectional(start: BorderSide(color: Warna.garis)),
+            ),
+            child: SizedBox(
+              width: 480,
+              child: ListView(padding: const EdgeInsets.all(Jarak.s6), children: [pratinjau]),
+            ),
           ),
         ],
       );
     } else {
       isi = ListView(
-        padding: const EdgeInsets.all(16),
-        children: [...kepala, form, const SizedBox(height: 24), pratinjau, const SizedBox(height: 24)],
+        padding: const EdgeInsets.all(Jarak.s4),
+        children: [...kepala, form, const SizedBox(height: Jarak.s6), panelPratinjau, const SizedBox(height: Jarak.s6)],
       );
     }
 
@@ -323,22 +340,23 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
             onPressed: _sibuk ? null : () => _hapus(lama),
           ),
       ],
+      // Bilah aksi bawah: putih dengan garis rambut di atas (bukan bayangan) supaya serasi dengan bilah atas.
       bawah: bisaUbah
           ? Material(
-              elevation: 8,
-              color: Theme.of(context).colorScheme.surface,
+              color: Colors.white,
+              shape: const Border(top: BorderSide(color: Warna.garis)),
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_sibuk) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
+                      if (_sibuk) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: LinearProgressIndicator()),
                       Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
+                        spacing: Jarak.s3,
+                        runSpacing: Jarak.s2,
                         alignment: WrapAlignment.end,
                         children: [
                           OutlinedButton(onPressed: _sibuk ? null : () => _simpan(akses, lama, ajukan: false), child: const Text('Simpan draf')),
@@ -355,24 +373,14 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
   }
 }
 
+/// Pemberitahuan hanya baca (ikon gembok dengan label untuk pembaca layar).
 class _Banner extends StatelessWidget {
   const _Banner(this.teks);
 
   final String teks;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Warna.tintaMuda, borderRadius: BorderRadius.circular(12)),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(Icons.lock_outline, size: 20, color: Warna.tintaTua, semanticLabel: 'Hanya baca'),
-        const SizedBox(width: 10),
-        Expanded(child: Text(teks)),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) => Spanduk(ikon: Icons.lock_outline, labelIkon: 'Hanya baca', pesan: teks);
 }
 
 /// Pilihan mapel untuk soal baru: dropdown bila lebih dari satu mapel, teks bila hanya satu.

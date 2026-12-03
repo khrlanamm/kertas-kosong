@@ -72,7 +72,7 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text('Tautan ini hanya terlihat oleh peserta, tentor, dan fasilitator yang sudah diterima.'),
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             TextField(
               controller: _tautan,
               enabled: !_menyimpan,
@@ -91,8 +91,8 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> {
               onSubmitted: (_) => _menyimpan ? null : _simpan(),
             ),
             if (_galatServer != null) ...[
-              const SizedBox(height: 8),
-              Semantics(liveRegion: true, child: Text(_galatServer!, style: tema.textTheme.bodyMedium?.copyWith(color: Warna.salah, fontWeight: FontWeight.w600))),
+              const SizedBox(height: Jarak.s2),
+              Semantics(liveRegion: true, child: Text(_galatServer!, style: tema.textTheme.bodyMedium?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w600))),
             ],
           ],
         ),
@@ -183,7 +183,7 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text('Rekaman terlihat oleh semua akun portal yang sudah masuk. Pastikan peserta di rekaman sudah setuju.'),
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             TextField(
               controller: _rekaman,
               enabled: !_menyimpan,
@@ -200,7 +200,7 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             TextField(
               controller: _catatan,
               enabled: !_menyimpan,
@@ -217,8 +217,8 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> {
               onChanged: (_) => setState(() {}),
             ),
             if (_galatServer != null) ...[
-              const SizedBox(height: 8),
-              Semantics(liveRegion: true, child: Text(_galatServer!, style: tema.textTheme.bodyMedium?.copyWith(color: Warna.salah, fontWeight: FontWeight.w600))),
+              const SizedBox(height: Jarak.s2),
+              Semantics(liveRegion: true, child: Text(_galatServer!, style: tema.textTheme.bodyMedium?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w600))),
             ],
           ],
         ),

@@ -10,6 +10,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart' show formatTanggalSingkat;
 import '../../../widget/konten.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'form_materi.dart';
 import 'providers_tentor.dart';
@@ -202,55 +203,67 @@ class _Isi extends StatelessWidget {
       children: [
         Lebar(
           maks: 720,
-          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('${daftar.length} dari ${Kontrak.batasMateriPerPertemuanMaks} materi', style: tema.titleMedium),
-              const SizedBox(height: 4),
+              Semantics(header: true, child: Text('${daftar.length} dari ${Kontrak.batasMateriPerPertemuanMaks} materi', style: tema.titleMedium)),
+              const SizedBox(height: Jarak.s1),
               Text(
                 bacaSaja
                     ? 'Program sudah selesai, jadi materi hanya bisa dilihat.'
                     : 'Bagikan tautan, catatan, atau berkas untuk peserta pertemuan ini. Kamu hanya bisa mengubah dan menghapus materi buatanmu sendiri.',
+                style: tema.bodyMedium?.copyWith(color: Warna.teksRedup),
               ),
               if (!bacaSaja) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Jarak.s4),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: Jarak.s2,
+                  runSpacing: Jarak.s2,
                   children: [
                     for (final mode in ModeMateri.values)
-                      FilledButton.tonalIcon(
-                        onPressed: penuh ? null : () => onTambah(mode),
-                        icon: Icon(mode.ikon),
-                        label: Text(mode.judul),
-                      ),
+                      FilledButton.tonalIcon(onPressed: penuh ? null : () => onTambah(mode), icon: Icon(mode.ikon), label: Text(mode.judul)),
                   ],
                 ),
                 if (penuh) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Pertemuan ini sudah punya ${Kontrak.batasMateriPerPertemuanMaks} materi, batas maksimal. Hapus materi lama untuk menambah yang baru.',
-                    style: tema.bodyMedium?.copyWith(color: Warna.raguTeks),
+                  const SizedBox(height: Jarak.s3),
+                  Spanduk(
+                    nada: Nada.peringatan,
+                    pesan:
+                        'Pertemuan ini sudah punya ${Kontrak.batasMateriPerPertemuanMaks} materi, batas maksimal. Hapus materi lama untuk menambah yang baru.',
                   ),
                 ],
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s5),
               if (daftar.isEmpty)
-                const Kosong(ikon: Icons.folder_open_outlined, judul: 'Belum ada materi', pesan: 'Materi yang kamu tambahkan akan muncul di sini dan di perpustakaan peserta.')
+                const Kosong(
+                  ikon: Icons.folder_open_outlined,
+                  judul: 'Belum ada materi',
+                  pesan: 'Materi yang kamu tambahkan akan muncul di sini dan di perpustakaan peserta.',
+                )
               else
-                for (final m in daftar)
-                  _KartuMateri(
-                    materi: m,
-                    milikSaya: m.penulisUid == uid,
-                    bacaSaja: bacaSaja,
-                    namaPenulis: m.penulisUid == null ? 'Akun penulis sudah dihapus' : (penulis[m.penulisUid] ?? 'Tentor'),
-                    sibuk: sibuk.contains(m.id),
-                    onUbah: () => onUbah(m),
-                    onHapus: () => onHapus(m),
-                    onUnduh: () => onUnduh(m),
-                    onBuka: () => onBuka(m),
+                // Satu kartu berisi baris-baris materi yang dipisah garis tipis.
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, m) in daftar.indexed) ...[
+                        if (i > 0) const Divider(height: 1),
+                        _BarisMateri(
+                          materi: m,
+                          milikSaya: m.penulisUid == uid,
+                          bacaSaja: bacaSaja,
+                          namaPenulis: m.penulisUid == null ? 'Akun penulis sudah dihapus' : (penulis[m.penulisUid] ?? 'Tentor'),
+                          sibuk: sibuk.contains(m.id),
+                          onUbah: () => onUbah(m),
+                          onHapus: () => onHapus(m),
+                          onUnduh: () => onUnduh(m),
+                          onBuka: () => onBuka(m),
+                        ),
+                      ],
+                    ],
                   ),
+                ),
             ],
           ),
         ),
@@ -259,8 +272,9 @@ class _Isi extends StatelessWidget {
   }
 }
 
-class _KartuMateri extends StatelessWidget {
-  const _KartuMateri({
+/// Satu baris materi di dalam kartu daftar: ubin ikon jenis, judul, keterangan penulis dan waktu, isi singkat, lalu aksi.
+class _BarisMateri extends StatelessWidget {
+  const _BarisMateri({
     required this.materi,
     required this.milikSaya,
     required this.bacaSaja,
@@ -293,71 +307,93 @@ class _KartuMateri extends StatelessWidget {
     };
     final host = m.jenis == JenisMateri.tautan ? hostDari(m.url) : null;
     final waktu = m.diperbarui ?? m.dibuat;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ExcludeSemantics(child: Icon(ikon, color: Warna.tinta)),
-                const SizedBox(width: 10),
-                Expanded(child: Text(m.judul.isEmpty ? '(tanpa judul)' : m.judul, style: tema.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Label(m.jenis.label),
-                if (milikSaya) const Label('Buatanmu', warna: Warna.benar),
-                Text('oleh $namaPenulis', style: tema.bodySmall),
-                if (waktu != null) Text(formatTanggalSingkat(waktu), style: tema.bodySmall),
-              ],
-            ),
-            const SizedBox(height: 8),
-            switch (m.jenis) {
-              JenisMateri.tautan => Text(host == null ? 'Tautan tidak valid.' : 'Tautan ke $host'),
-              JenisMateri.berkas => Text('${m.nama.isEmpty ? 'Berkas' : m.nama} (${formatUkuranBerkas(m.ukuran)})'),
-              JenisMateri.catatan => ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                title: const Text('Lihat catatan'),
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                children: [Konten(m.teks)],
+    return Padding(
+      padding: const EdgeInsets.all(Jarak.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
+                  alignment: Alignment.center,
+                  child: Icon(ikon, size: 18, color: Warna.tinta700),
+                ),
               ),
-            },
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              const SizedBox(width: Jarak.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(m.judul.isEmpty ? '(tanpa judul)' : m.judul, style: tema.titleSmall),
+                    const SizedBox(height: Jarak.s1),
+                    Wrap(
+                      spacing: Jarak.s2,
+                      runSpacing: Jarak.s1,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Label(m.jenis.label, nada: Nada.info),
+                        if (milikSaya) const Label('Buatanmu', nada: Nada.sukses),
+                        Text('oleh $namaPenulis', style: tema.bodySmall),
+                        if (waktu != null) Text(formatTanggalSingkat(waktu), style: tema.bodySmall),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          // Di layar lebar isi dan aksi sejajar dengan judul (di kanan ubin ikon); di ponsel memakai lebar penuh supaya
+          // tombol muat sebaris.
+          Padding(
+            padding: EdgeInsetsDirectional.only(start: MediaQuery.sizeOf(context).width >= 600 ? 32 + Jarak.s3 : 0, top: Jarak.s3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (m.jenis == JenisMateri.tautan && host != null)
-                  OutlinedButton.icon(onPressed: onBuka, icon: const Icon(Icons.open_in_new), label: const Text('Buka tautan')),
-                if (m.jenis == JenisMateri.berkas && m.path.isNotEmpty)
-                  OutlinedButton.icon(
-                    onPressed: sibuk ? null : onUnduh,
-                    icon: const Icon(Icons.download_outlined),
-                    label: Text(sibuk ? 'Menyiapkan...' : 'Unduh'),
+                switch (m.jenis) {
+                  JenisMateri.tautan => Text(host == null ? 'Tautan tidak valid.' : 'Tautan ke $host'),
+                  JenisMateri.berkas => Text('${m.nama.isEmpty ? 'Berkas' : m.nama} (${formatUkuranBerkas(m.ukuran)})'),
+                  JenisMateri.catatan => ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text('Lihat catatan', style: tema.titleSmall?.copyWith(color: Warna.tinta700)),
+                    childrenPadding: const EdgeInsets.only(bottom: Jarak.s2),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Konten(m.teks)],
                   ),
-                if (milikSaya && !bacaSaja) ...[
-                  TextButton.icon(onPressed: sibuk ? null : onUbah, icon: const Icon(Icons.edit_outlined), label: const Text('Ubah')),
-                  TextButton.icon(
-                    onPressed: sibuk ? null : onHapus,
-                    style: TextButton.styleFrom(foregroundColor: Warna.salah),
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Hapus'),
-                  ),
-                ],
+                },
+                const SizedBox(height: Jarak.s2),
+                Wrap(
+                  spacing: Jarak.s2,
+                  runSpacing: Jarak.s1,
+                  children: [
+                    if (m.jenis == JenisMateri.tautan && host != null)
+                      OutlinedButton.icon(onPressed: onBuka, icon: const Icon(Icons.open_in_new), label: const Text('Buka tautan')),
+                    if (m.jenis == JenisMateri.berkas && m.path.isNotEmpty)
+                      OutlinedButton.icon(
+                        onPressed: sibuk ? null : onUnduh,
+                        icon: const Icon(Icons.download_outlined),
+                        label: Text(sibuk ? 'Menyiapkan...' : 'Unduh'),
+                      ),
+                    if (milikSaya && !bacaSaja) ...[
+                      TextButton.icon(onPressed: sibuk ? null : onUbah, icon: const Icon(Icons.edit_outlined), label: const Text('Ubah')),
+                      TextButton.icon(
+                        onPressed: sibuk ? null : onHapus,
+                        style: TextButton.styleFrom(foregroundColor: Warna.salah),
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('Hapus'),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

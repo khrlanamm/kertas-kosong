@@ -8,6 +8,7 @@ import '../../../data/providers.dart' show semuaUjianProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../tema.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'tampilan_bank.dart';
 
@@ -87,12 +88,12 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
             children: [
               Text('${widget.butir.length} soal disetujui akan disalin.'),
               if (terlaluBanyak) ...[
-                const SizedBox(height: 8),
-                Text('Paling banyak $salinMaksButir soal sekali salin. Kurangi pilihanmu.', style: const TextStyle(color: Warna.salah, fontWeight: FontWeight.w600)),
+                const SizedBox(height: Jarak.s2),
+                const Spanduk(nada: Nada.bahaya, pesan: 'Paling banyak $salinMaksButir soal sekali salin. Kurangi pilihanmu.'),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               ujian.when(
-                loading: () => const Padding(padding: EdgeInsets.all(16), child: Memuat(pesan: 'Memuat daftar tryout')),
+                loading: () => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat daftar tryout')),
                 error: (e, _) => PesanGalat('Daftar tryout gagal dimuat.', ulangi: () => ref.invalidate(semuaUjianProvider)),
                 data: (u) => u.isEmpty
                     ? const Text('Belum ada tryout. Buat tryout dulu di menu Tryout.')
@@ -117,7 +118,7 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
                                     _subtesId = null;
                                   }),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: Jarak.s3),
                           DropdownButtonFormField<String>(
                             key: ValueKey('subtes-$_ujianId'),
                             initialValue: _subtesId,
@@ -135,16 +136,16 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
                         ],
                       ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               const _Peringatan(
                 'Gambar di soal disalin otomatis oleh server. Soal yang gambarnya gagal disalin dilewati, '
                 'dan gambarnya harus diunggah ulang di editor tryout. Soal yang sudah ada di tryout tujuan juga dilewati.',
               ),
               if (_galat != null) ...[
-                const SizedBox(height: 12),
-                Text(_galat!, style: const TextStyle(color: Warna.salah, fontWeight: FontWeight.w600)),
+                const SizedBox(height: Jarak.s3),
+                Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true),
               ],
-              if (_sibuk) ...[const SizedBox(height: 12), const LinearProgressIndicator()],
+              if (_sibuk) ...[const SizedBox(height: Jarak.s3), const LinearProgressIndicator()],
             ],
           ),
         ),
@@ -173,18 +174,18 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(hasil.disalin > 0 ? Icons.check_circle_outline : Icons.info_outline, color: hasil.disalin > 0 ? Warna.benar : Warna.tinta, semanticLabel: 'Hasil'),
-                  const SizedBox(width: 8),
+                  Icon(hasil.disalin > 0 ? Icons.check_circle_outline : Icons.info_outline, color: hasil.disalin > 0 ? Nada.sukses.ikon : Nada.info.ikon, semanticLabel: 'Hasil'),
+                  const SizedBox(width: Jarak.s2),
                   Expanded(child: Text('${hasil.disalin} soal disalin ke $_judulTujuan.', style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
                 ],
               ),
               if (hasil.dilewati.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text('${hasil.dilewati.length} soal dilewati', style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: Warna.raguTeks)),
-                const SizedBox(height: 8),
+                const SizedBox(height: Jarak.s4),
+                Text('${hasil.dilewati.length} soal dilewati', style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: Nada.peringatan.teks)),
+                const SizedBox(height: Jarak.s2),
                 for (final d in hasil.dilewati)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: Jarak.s3),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -203,22 +204,12 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
   }
 }
 
+/// Peringatan tentang gambar dan soal yang dilewati saat menyalin.
 class _Peringatan extends StatelessWidget {
   const _Peringatan(this.teks);
 
   final String teks;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Warna.stabilo.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(12)),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(Icons.warning_amber_rounded, size: 20, color: Warna.tintaTua, semanticLabel: 'Peringatan'),
-        const SizedBox(width: 10),
-        Expanded(child: Text(teks)),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) => Spanduk(nada: Nada.peringatan, labelIkon: 'Peringatan', pesan: teks);
 }

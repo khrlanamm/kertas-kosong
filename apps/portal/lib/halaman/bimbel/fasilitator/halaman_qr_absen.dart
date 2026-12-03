@@ -12,6 +12,8 @@ import '../../../tema.dart';
 import '../../../util/bimbel/layar_nyala.dart' show LayarNyala;
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/latar.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'daftar_abstrak.dart';
 import 'daftar_hadir.dart';
@@ -263,7 +265,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
       final pr = program.value;
       if (p == null || pr == null) {
         badan = const SingleChildScrollView(
-          padding: EdgeInsets.all(20),
+          padding: EdgeInsets.all(Jarak.s5),
           child: Kosong(ikon: Icons.event_busy_outlined, judul: 'Pertemuan tidak ditemukan', pesan: 'Periksa kembali alamat halaman atau kembali ke beranda.'),
         );
         _diizinkan = false;
@@ -277,7 +279,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
           _diizinkan = false;
         } else if (akses.requireValue != true) {
           badan = const SingleChildScrollView(
-            padding: EdgeInsets.all(20),
+            padding: EdgeInsets.all(Jarak.s5),
             child: Kosong(
               ikon: Icons.lock_outline,
               judul: 'Hanya fasilitator kelas ini',
@@ -303,13 +305,17 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     }
 
     if (_bersama && _diizinkan) {
-      return Scaffold(body: SafeArea(child: badan));
+      // Mode layar bersama: latar tinta gelap supaya kartu QR putih menonjol saat dibagikan lewat Meet.
+      return Scaffold(
+        backgroundColor: Warna.tinta950,
+        body: LatarGarisBuku(warna: Colors.white.withValues(alpha: 0.05), child: SafeArea(child: badan)),
+      );
     }
     // Tombol kembali bawaan selalu ada: rute `qr` bersarang di bawah `/pertemuan/:programId/:id`, jadi tumpukan halaman (juga
     // saat dibuka langsung lewat tautan atau markah) memuat halaman pertemuan, yang sendiri punya ikon ke beranda.
     return Scaffold(
       appBar: AppBar(title: const Text('Layar QR absen'), actions: const [MenuAkun()]),
-      body: badan,
+      body: LatarGarisBuku(child: badan),
     );
   }
 
@@ -332,9 +338,12 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     return LayoutBuilder(
       builder: (context, box) {
         final lebar = box.maxWidth >= lebarDuaKolomQr;
+        // Sisi QR: di layar lebar menurut tinggi (kartu QR dan kode muat tanpa digulir), di ponsel menurut lebar layar
+        // dikurangi jarak tepi dan bingkai kartu.
+        final ruangKartu = lebarKartuKode(0);
         final ukuranQr = lebar
-            ? (box.maxHeight - 300).clamp(260.0, 480.0)
-            : (box.maxWidth - 64).clamp(200.0, 300.0);
+            ? (box.maxHeight - (_bersama ? 390 : 300)).clamp(240.0, 480.0)
+            : (box.maxWidth - 2 * Jarak.s4 - ruangKartu).clamp(180.0, 300.0);
         final kode = _bagianKode(context, program, p, keadaan, berakhir, ukuranQr);
 
         if (_bersama) {
@@ -342,18 +351,33 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             children: [
               Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [_kepala(context, program, p, tengah: true), const SizedBox(height: 16), kode]),
+                  padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s5, Jarak.s4, Jarak.s5),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Kiri dan kanan diberi ruang untuk tombol keluar di pojok kanan atas.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: Jarak.s10),
+                        child: _kepala(context, program, p, tengah: true),
+                      ),
+                      const SizedBox(height: Jarak.s5),
+                      kode,
+                    ],
+                  ),
                 ),
               ),
-              Positioned(
-                top: 4,
-                right: 4,
+              PositionedDirectional(
+                top: Jarak.s2,
+                end: Jarak.s2,
                 child: IconButton(
                   onPressed: () => setState(() => _bersama = false),
                   icon: const Icon(Icons.close_fullscreen),
                   tooltip: 'Keluar dari mode layar bersama',
-                  style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.1),
+                  ),
                 ),
               ),
             ],
@@ -364,7 +388,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
         final daftar = p.terjadwal
             ? [
                 DaftarHadir(program: program, pertemuan: p, bacaSaja: berakhir),
-                const SizedBox(height: 24),
+                const SizedBox(height: Jarak.s8),
                 DaftarAbstrak(program: program, pertemuan: p, bacaSaja: berakhir),
               ]
             : const <Widget>[];
@@ -374,18 +398,18 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: ukuranQr + 64,
+                width: lebarKartuKode(ukuranQr) + 2 * Jarak.s6,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(Jarak.s6),
                   child: Column(children: [kode]),
                 ),
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(0, 20, 20, 40),
+                  padding: const EdgeInsets.fromLTRB(0, Jarak.s6, Jarak.s6, Jarak.s10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [_kepala(context, program, p), const SizedBox(height: 12), kontrol, const SizedBox(height: 24), ...daftar],
+                    children: [_kepala(context, program, p), const SizedBox(height: Jarak.s4), kontrol, const SizedBox(height: Jarak.s8), ...daftar],
                   ),
                 ),
               ),
@@ -394,16 +418,16 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
         }
         // Bukan ListView lazy: semua bagian selalu terbangun (daftar paling banyak 300 baris).
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+          padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s4, Jarak.s10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _kepala(context, program, p),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               Center(child: kode),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               kontrol,
-              const SizedBox(height: 24),
+              const SizedBox(height: Jarak.s8),
               ...daftar,
             ],
           ),
@@ -412,33 +436,53 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     );
   }
 
+  /// Nama kelas dan mapel, fase, dan jadwal. [tengah] untuk mode layar bersama (latar gelap): rata tengah, teks terang, tanpa
+  /// jadwal.
   Widget _kepala(BuildContext context, ProgramBimbel program, Pertemuan p, {bool tengah = false}) {
-    final tema = Theme.of(context);
+    final tema = Theme.of(context).textTheme;
     final nama = 'Kelas ${p.kelas} · ${program.namaMapel(p.mapel)}';
     final fase = program.faseNomor(p.fase)?.nama;
+    final rata = tengah ? TextAlign.center : TextAlign.start;
     return Column(
       crossAxisAlignment: tengah ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
-        Text(nama, style: tema.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800), textAlign: tengah ? TextAlign.center : TextAlign.start),
+        Semantics(
+          header: true,
+          child: Text(nama, style: tema.headlineSmall?.copyWith(color: tengah ? Colors.white : null), textAlign: rata),
+        ),
+        const SizedBox(height: Jarak.s1),
         Text(
           [if (fase != null && fase.isNotEmpty) fase else 'Fase ${p.fase}', if (p.judul.isNotEmpty) p.judul].join(' · '),
-          style: tema.textTheme.bodyMedium,
-          textAlign: tengah ? TextAlign.center : TextAlign.start,
+          style: tema.bodyMedium?.copyWith(color: tengah ? Warna.tinta200 : Warna.teksRedup),
+          textAlign: rata,
         ),
-        if (p.mulai != null && p.selesai != null && !tengah)
-          Text('${formatTanggalJam(p.mulai!)} sampai ${formatJam(p.selesai!)}', style: tema.textTheme.bodySmall),
+        if (p.mulai != null && p.selesai != null && !tengah) ...[
+          const SizedBox(height: Jarak.s1),
+          Row(
+            children: [
+              const ExcludeSemantics(child: Icon(Icons.event_outlined, size: 16, color: Warna.tinta500)),
+              const SizedBox(width: Jarak.s2),
+              Expanded(child: Text('${formatTanggalJam(p.mulai!)} sampai ${formatJam(p.selesai!)}', style: tema.bodySmall)),
+            ],
+          ),
+        ],
       ],
     );
   }
 
   Widget _bagianKode(BuildContext context, ProgramBimbel program, Pertemuan p, ({bool terbuka, int bukaKe}) keadaan, bool berakhir, double ukuranQr) {
-    final tema = Theme.of(context);
     if (!p.terjadwal) {
-      return _kartuPesan(Icons.event_busy_outlined, 'Jadwal belum diatur admin', 'Absensi baru bisa dibuka setelah admin mengisi jadwal pertemuan ini.');
+      return _kartuPesan(
+        ukuranQr,
+        Icons.event_busy_outlined,
+        'Jadwal belum diatur admin',
+        'Absensi baru bisa dibuka setelah admin mengisi jadwal pertemuan ini.',
+      );
     }
     if (!keadaan.terbuka) {
       final pernah = keadaan.bukaKe > 0;
       return _kartuPesan(
+        ukuranQr,
         pernah ? Icons.lock_clock_outlined : Icons.qr_code_2,
         pernah ? 'Absensi ditutup' : 'Absensi belum dibuka',
         berakhir
@@ -455,24 +499,24 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     }
     if (_galatKode != null) {
       return SizedBox(
-        width: ukuranQr,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, size: 40, color: Warna.salah),
-            const SizedBox(height: 8),
-            Semantics(liveRegion: true, child: Text('Kode belum bisa dimuat. $_galatKode', textAlign: TextAlign.center, style: tema.textTheme.bodyMedium)),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: _mengambil ? null : () => unawaited(_ambilKode(keadaan.bukaKe)), child: const Text('Coba lagi')),
-          ],
+        width: lebarKartuKode(ukuranQr),
+        child: Spanduk(
+          nada: Nada.bahaya,
+          umumkan: true,
+          pesan: 'Kode belum bisa dimuat. $_galatKode',
+          aksi: OutlinedButton(onPressed: _mengambil ? null : () => unawaited(_ambilKode(keadaan.bukaKe)), child: const Text('Coba lagi')),
         ),
       );
     }
-    return SizedBox(width: ukuranQr, height: ukuranQr, child: const Memuat(pesan: 'Memuat kode...'));
+    return KartuKode(
+      ukuranQr: ukuranQr,
+      child: SizedBox.square(dimension: ukuranQr, child: const Memuat(pesan: 'Memuat kode...')),
+    );
   }
 
-  Widget _kartuPesan(IconData ikon, String judul, String pesan) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 420),
+  /// Pengganti kartu QR saat kode tidak tampil, selebar kartu QR supaya tata letaknya tidak melompat.
+  Widget _kartuPesan(double ukuranQr, IconData ikon, String judul, String pesan) => SizedBox(
+    width: lebarKartuKode(ukuranQr),
     child: Kosong(ikon: ikon, judul: judul, pesan: pesan),
   );
 
@@ -487,69 +531,73 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
         : keadaan.bukaKe > 0
         ? 'Absensi ditutup.'
         : 'Absensi belum dibuka.';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          liveRegion: true,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Label(keadaan.terbuka ? 'Terbuka' : 'Tertutup', warna: keadaan.terbuka ? Warna.benar : Warna.tintaTua),
-              Text(kabar, style: tema.textTheme.bodyMedium),
+    // Kendali absensi dikelompokkan dalam satu kartu: keadaan, tombol, galat, dan catatan mode layar bersama.
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Jarak.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Wrap(
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Label(keadaan.terbuka ? 'Terbuka' : 'Tertutup', nada: keadaan.terbuka ? Nada.sukses : Nada.info),
+                  Text(kabar, style: tema.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: Warna.tinta950)),
+                ],
+              ),
+            ),
+            if (!berakhir) ...[
+              const SizedBox(height: Jarak.s4),
+              Wrap(
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s2,
+                children: [
+                  if (!keadaan.terbuka)
+                    FilledButton.icon(
+                      onPressed: _sibukAksi ? null : () => _buka(p),
+                      icon: _sibukAksi
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.lock_open_outlined),
+                      label: Text(keadaan.bukaKe > 0 ? 'Buka absensi lagi' : 'Buka absensi'),
+                    )
+                  else ...[
+                    FilledButton.icon(
+                      onPressed: () => setState(() => _bersama = true),
+                      icon: const Icon(Icons.cast_outlined),
+                      label: const Text('Mode layar bersama'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _sibukAksi ? null : () => _putarUlang(p),
+                      icon: const Icon(Icons.autorenew),
+                      label: const Text('Putar ulang kode'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _sibukAksi ? null : () => _tutup(p),
+                      icon: const Icon(Icons.lock_outline),
+                      label: const Text('Tutup absensi'),
+                    ),
+                  ],
+                ],
+              ),
             ],
-          ),
+            if (_galatAksi != null) ...[
+              const SizedBox(height: Jarak.s3),
+              Spanduk(nada: Nada.bahaya, pesan: _galatAksi!, umumkan: true),
+            ],
+            if (keadaan.terbuka) ...[
+              const SizedBox(height: Jarak.s3),
+              Text('Mode layar bersama menyembunyikan daftar hadir dan tombol, jadi aman dibagikan lewat Meet.', style: tema.textTheme.bodySmall),
+            ],
+          ],
         ),
-        const SizedBox(height: 12),
-        if (!berakhir)
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (!keadaan.terbuka)
-                FilledButton.icon(
-                  onPressed: _sibukAksi ? null : () => _buka(p),
-                  icon: _sibukAksi ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.lock_open_outlined),
-                  label: Text(keadaan.bukaKe > 0 ? 'Buka absensi lagi' : 'Buka absensi'),
-                )
-              else ...[
-                OutlinedButton.icon(
-                  onPressed: _sibukAksi ? null : () => _tutup(p),
-                  icon: const Icon(Icons.lock_outline),
-                  label: const Text('Tutup absensi'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _sibukAksi ? null : () => _putarUlang(p),
-                  icon: const Icon(Icons.autorenew),
-                  label: const Text('Putar ulang kode'),
-                ),
-                FilledButton.icon(
-                  onPressed: () => setState(() => _bersama = true),
-                  icon: const Icon(Icons.cast_outlined),
-                  label: const Text('Mode layar bersama'),
-                ),
-              ],
-            ],
-          ),
-        if (_galatAksi != null) ...[
-          const SizedBox(height: 8),
-          Semantics(
-            liveRegion: true,
-            child: Text(_galatAksi!, style: tema.textTheme.bodyMedium?.copyWith(color: Warna.salah, fontWeight: FontWeight.w600)),
-          ),
-        ],
-        if (keadaan.terbuka) ...[
-          const SizedBox(height: 8),
-          Text(
-            'Mode layar bersama menyembunyikan daftar hadir dan tombol, jadi aman dibagikan lewat Meet.',
-            style: tema.textTheme.bodySmall,
-          ),
-        ],
-      ],
+      ),
     );
   }
+
 
   DateTime? _lokalSampai(Pertemuan p, ({bool terbuka, int bukaKe}) keadaan) {
     final l = _lokal;
@@ -570,13 +618,13 @@ class _MemuatDiam extends StatelessWidget {
     child: Semantics(
       liveRegion: true,
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(Jarak.s6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.hourglass_empty, size: 36, color: Warna.tinta),
-            const SizedBox(height: 12),
-            Text(pesan, textAlign: TextAlign.center),
+            const Icon(Icons.hourglass_empty, size: 36, color: Warna.tinta600),
+            const SizedBox(height: Jarak.s3),
+            Text(pesan, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
           ],
         ),
       ),

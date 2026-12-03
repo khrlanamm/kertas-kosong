@@ -10,6 +10,7 @@ import '../../../util/bimbel/tautan.dart';
 import '../../../util/bimbel/validasi.dart' show hitungKarakterTeks;
 import '../../../util/waktu.dart' show formatAngka;
 import '../../../widget/konten.dart';
+import '../../../widget/spanduk.dart';
 import 'providers_tentor.dart';
 
 /// Bentuk isian materi.
@@ -211,7 +212,7 @@ class _FormMateriState extends ConsumerState<FormMateri> {
       canPop: !_sibuk,
       child: AlertDialog(
         scrollable: true,
-        insetPadding: const EdgeInsets.all(16),
+        insetPadding: const EdgeInsets.all(Jarak.s4),
         title: Text(judulDialog),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
@@ -227,7 +228,7 @@ class _FormMateriState extends ConsumerState<FormMateri> {
                 decoration: InputDecoration(labelText: 'Judul materi', errorText: tampilSalah ? _salahJudul : null),
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Jarak.s2),
               if (widget.mode == ModeMateri.tautan) ...[
                 TextField(
                   controller: _isi,
@@ -242,8 +243,12 @@ class _FormMateriState extends ConsumerState<FormMateri> {
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
-                const SizedBox(height: 8),
-                _Peringatan(ikon: Icons.open_in_new, pesan: 'Tautan membuka situs luar. Pastikan tujuannya aman dan memang berisi materi untuk peserta.'),
+                const SizedBox(height: Jarak.s2),
+                const Spanduk(
+                  nada: Nada.peringatan,
+                  ikon: Icons.open_in_new,
+                  pesan: 'Tautan membuka situs luar. Pastikan tujuannya aman dan memang berisi materi untuk peserta.',
+                ),
               ],
               if (widget.mode == ModeMateri.catatan) ...[
                 TextField(
@@ -260,8 +265,12 @@ class _FormMateriState extends ConsumerState<FormMateri> {
                   onChanged: (_) => setState(() {}),
                 ),
                 if (rapat) ...[
-                  const SizedBox(height: 8),
-                  _Peringatan(ikon: Icons.warning_amber_rounded, pesan: 'Catatan tidak boleh memuat tautan rapat (Meet atau Zoom). Tautan rapat dibagikan fasilitator.', galat: true),
+                  const SizedBox(height: Jarak.s2),
+                  const Spanduk(
+                    nada: Nada.bahaya,
+                    ikon: Icons.warning_amber_rounded,
+                    pesan: 'Catatan tidak boleh memuat tautan rapat (Meet atau Zoom). Tautan rapat dibagikan fasilitator.',
+                  ),
                 ],
                 Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -273,8 +282,8 @@ class _FormMateriState extends ConsumerState<FormMateri> {
                 ),
                 if (_pratinjau)
                   Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Warna.tintaMuda)),
+                    padding: const EdgeInsets.all(Jarak.s3),
+                    decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.garis)),
                     child: _isi.text.trim().isEmpty ? const Text('(kosong)') : Konten(_isi.text),
                   ),
               ],
@@ -284,20 +293,20 @@ class _FormMateriState extends ConsumerState<FormMateri> {
                   icon: const Icon(Icons.attach_file),
                   label: Text(_berkas == null ? 'Pilih berkas' : 'Ganti berkas'),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: Jarak.s2),
                 if (_berkas != null)
                   Text('${_berkas!.nama} (${formatUkuranBerkas(_berkas!.ukuran)})', style: tema.bodyMedium)
                 else
                   Text('PDF, gambar (JPG, PNG, WEBP), TXT, Word, PowerPoint, atau Excel. Maksimal 20 MB.', style: tema.bodySmall),
                 if (tampilSalah && _salahIsi != null && _berkas != null) Text(_salahIsi!, style: tema.bodySmall?.copyWith(color: Warna.salah)),
                 if (_sibuk) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: Jarak.s3),
                   Semantics(
                     label: 'Kemajuan unggahan',
                     value: _kemajuan == null ? null : '${(_kemajuan! * 100).round()} persen',
                     child: LinearProgressIndicator(value: _kemajuan),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: Jarak.s1),
                   Text(_kemajuan == null ? 'Mengunggah...' : 'Mengunggah ${(_kemajuan! * 100).round()}%', style: tema.bodySmall),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
@@ -307,11 +316,8 @@ class _FormMateriState extends ConsumerState<FormMateri> {
               ],
               if (_mengubah && widget.mode == ModeMateri.berkas) Text('Berkas tidak bisa diganti. Hapus materi ini lalu unggah berkas baru bila perlu.', style: tema.bodySmall),
               if (_galat != null) ...[
-                const SizedBox(height: 12),
-                Semantics(
-                  liveRegion: true,
-                  child: _Peringatan(ikon: Icons.error_outline, pesan: _galat!, galat: true),
-                ),
+                const SizedBox(height: Jarak.s3),
+                Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: _galat!, umumkan: true),
               ],
             ],
           ),
@@ -319,35 +325,6 @@ class _FormMateriState extends ConsumerState<FormMateri> {
         actions: [
           TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context, false), child: const Text('Batal')),
           FilledButton(onPressed: _sibuk ? null : _simpan, child: Text(_mengubah ? 'Simpan perubahan' : (widget.mode == ModeMateri.berkas ? 'Unggah' : 'Simpan'))),
-        ],
-      ),
-    );
-  }
-}
-
-class _Peringatan extends StatelessWidget {
-  const _Peringatan({required this.ikon, required this.pesan, this.galat = false});
-
-  final IconData ikon;
-  final String pesan;
-  final bool galat;
-
-  @override
-  Widget build(BuildContext context) {
-    final warna = galat ? Warna.salah : Warna.raguTeks;
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: warna.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: warna.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(child: Icon(ikon, size: 20, color: warna)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(pesan)),
         ],
       ),
     );

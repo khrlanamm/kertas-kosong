@@ -8,7 +8,9 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
+import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'kartu_pertemuan.dart';
 import 'penyedia_fasilitator.dart' show slotDari;
@@ -94,48 +96,43 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
     final panduan = program.panduan(PeranProgram.fasilitator).trim();
     final peta = {for (final m in meet.value ?? const <Meet>[]) m.id: m};
 
-    final judul = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Beranda fasilitator', style: tema.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-        if (slot.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(_ringkasSlot(program, slot), style: tema.textTheme.bodyMedium),
-        ],
-      ],
-    );
-
     final depan = <Widget>[
-      judul,
-      const SizedBox(height: 16),
+      KepalaHalaman(judul: 'Beranda fasilitator', keterangan: slot.isEmpty ? null : _ringkasSlot(program, slot)),
       if (berakhir) ...[
-        const _Pengumuman(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Kamu hanya bisa melihat datanya.'),
-        const SizedBox(height: 12),
+        const Spanduk(labelIkon: 'Pemberitahuan', ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Kamu hanya bisa melihat datanya.'),
+        const SizedBox(height: Jarak.s3),
       ],
       if (meet.hasError) ...[
-        _Pengumuman(
+        Spanduk(
+          labelIkon: 'Pemberitahuan',
+          nada: Nada.peringatan,
           ikon: Icons.link_off,
           pesan: 'Tautan Meet belum bisa dimuat, jadi statusnya mungkin tampil "belum dipasang".',
-          aksi: TextButton(
-            onPressed: () => ref.invalidate(meetProgramProvider(program.id)),
-            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-            child: const Text('Coba lagi'),
-          ),
+          aksi: TextButton(onPressed: () => ref.invalidate(meetProgramProvider(program.id)), child: const Text('Coba lagi')),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
       ],
       if (panduan.isNotEmpty) ...[
         Card(
+          clipBehavior: Clip.antiAlias,
           child: ExpansionTile(
-            title: const Text('Panduan fasilitator', style: TextStyle(fontWeight: FontWeight.w700)),
-            shape: const Border(),
-            collapsedShape: const Border(),
-            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            tilePadding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s1),
+            leading: ExcludeSemantics(
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
+                alignment: Alignment.center,
+                child: const Icon(Icons.menu_book_outlined, size: 18, color: Warna.tinta700),
+              ),
+            ),
+            title: Text('Panduan fasilitator', style: tema.textTheme.titleMedium),
+            childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             children: [Konten(panduan)],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s5),
       ],
     ];
 
@@ -165,10 +162,10 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
       children: [
         ...depan,
         Text('Fase', style: tema.textTheme.titleSmall),
-        const SizedBox(height: 4),
+        const SizedBox(height: Jarak.s2),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
           children: [
             for (final f in fase)
               ChoiceChip(
@@ -178,14 +175,14 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
               ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s5),
         LayoutBuilder(
           builder: (context, box) {
             final dua = box.maxWidth >= lebarDuaKolomBeranda;
-            final lebar = dua ? (box.maxWidth - 16) / 2 : box.maxWidth;
+            final lebar = dua ? (box.maxWidth - Jarak.s4) / 2 : box.maxWidth;
             return Wrap(
-              spacing: 16,
-              runSpacing: 16,
+              spacing: Jarak.s4,
+              runSpacing: Jarak.s4,
               children: [
                 for (final p in tampil)
                   SizedBox(
@@ -218,36 +215,4 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
     1 => isi.first,
     _ => '${isi.sublist(0, isi.length - 1).join(', ')} dan ${isi.last}',
   };
-}
-
-class _Pengumuman extends StatelessWidget {
-  const _Pengumuman({required this.ikon, required this.pesan, this.aksi});
-
-  final IconData ikon;
-  final String pesan;
-
-  /// Tombol opsional di bawah pesan (mis. "Coba lagi").
-  final Widget? aksi;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Warna.tintaMuda, borderRadius: BorderRadius.circular(12)),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(ikon, color: Warna.tintaTua, semanticLabel: 'Pemberitahuan'),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(pesan, style: const TextStyle(color: Warna.tintaTua)),
-              ?aksi,
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 }

@@ -12,6 +12,8 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/peringkat.dart' show labelNama;
 import '../../../util/waktu.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show JudulBagian;
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'dialog_tambah_hadir.dart';
 import 'penyedia_fasilitator.dart';
@@ -173,7 +175,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     final absen = ref.watch(absenPertemuanProvider(_kunci));
     final skor = ref.watch(skorSemuaProvider(widget.program.id));
     return absen.when(
-      loading: () => const Padding(padding: EdgeInsets.all(24), child: Memuat(pesan: 'Memuat daftar hadir...')),
+      loading: () => const Padding(padding: EdgeInsets.all(Jarak.s6), child: Memuat(pesan: 'Memuat daftar hadir...')),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(absenPertemuanProvider(_kunci))),
       data: (daftar) {
         final nama = {for (final s in skor.value ?? const <Skor>[]) s.uid: s.nama};
@@ -202,17 +204,19 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Daftar hadir', style: tema.textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Semantics(
-          liveRegion: true,
-          child: Text('${daftar.length} hadir, $lintas dari kelas lain', style: tema.textTheme.bodyMedium),
+        const JudulBagian('Daftar hadir', ikon: Icons.how_to_reg_outlined),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 32 + Jarak.s3),
+          child: Semantics(
+            liveRegion: true,
+            child: Text('${daftar.length} hadir, $lintas dari kelas lain', style: tema.textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s4),
         if (!widget.bacaSaja)
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s2,
             children: [
               OutlinedButton.icon(
                 onPressed: sibuk ? null : _tambah,
@@ -229,21 +233,21 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
             ],
           ),
         if (!widget.bacaSaja) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
           Text('Bonus per peserta: 0 sampai $_bonusMaks poin.', style: tema.textTheme.bodySmall),
         ],
         if (_galatBonus != null) ...[
-          const SizedBox(height: 4),
-          Text(_galatBonus!, style: tema.textTheme.bodyMedium?.copyWith(color: Warna.salah, fontWeight: FontWeight.w600)),
+          const SizedBox(height: Jarak.s2),
+          Spanduk(nada: Nada.bahaya, pesan: _galatBonus!),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         if (daftar.isEmpty)
           const Kosong(ikon: Icons.how_to_reg_outlined, judul: 'Belum ada yang hadir', pesan: 'Peserta yang absen akan muncul di sini secara langsung.')
         else
           for (final a in daftar)
             Padding(
               key: ValueKey(a.uid),
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: Jarak.s2),
               child: _BarisHadir(
                 absen: a,
                 nama: labelNama(nama[a.uid] ?? ''),
@@ -337,72 +341,105 @@ class _BarisHadirState extends State<_BarisHadir> {
     final tema = Theme.of(context);
     final a = widget.absen;
     final salah = uraiBonus(_pengendali.text, widget.bonusMaks) == null;
+    // Keterangan sekunder dalam satu baris redup; hanya penanda khusus (lintas kelas, manual) yang berupa label.
+    final info = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(widget.nama, style: tema.textTheme.titleSmall),
+        const SizedBox(height: Jarak.s1),
+        Wrap(
+          spacing: Jarak.s3,
+          runSpacing: Jarak.s1,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _Keterangan(ikon: Icons.groups_outlined, teks: a.kelasAsal.isEmpty ? 'Kelas -' : 'Kelas ${a.kelasAsal}'),
+            _Keterangan(ikon: Icons.schedule, teks: a.waktu == null ? 'Waktu -' : formatJam(a.waktu!)),
+            _Keterangan(ikon: Icons.star_outline, teks: 'Poin dasar ${a.poinDasar}'),
+            if (widget.bacaSaja) _Keterangan(ikon: Icons.add_circle_outline, teks: 'Bonus ${a.poinBonus}'),
+            if (a.lintasKelas) const Label('Lintas kelas', nada: Nada.peringatan),
+            if (a.manual) const Label('Dicatat manual', nada: Nada.info),
+          ],
+        ),
+      ],
+    );
+    if (widget.bacaSaja) {
+      return Card(child: Padding(padding: const EdgeInsets.all(Jarak.s4), child: info));
+    }
+    final aksi = Wrap(
+      spacing: Jarak.s2,
+      runSpacing: Jarak.s2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        SizedBox(
+          width: 120,
+          child: TextField(
+            controller: _pengendali,
+            focusNode: _fokus,
+            enabled: !widget.sibuk,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            maxLength: 3,
+            decoration: InputDecoration(
+              labelText: 'Bonus',
+              counterText: '',
+              isDense: false,
+              enabledBorder: salah ? const OutlineInputBorder(borderRadius: Sudut.rSedang, borderSide: BorderSide(color: Warna.salah, width: 2)) : null,
+              suffixIcon: salah ? const Icon(Icons.error_outline, color: Warna.salah, semanticLabel: 'Bonus tidak valid') : null,
+            ),
+            onChanged: (v) {
+              setState(() {});
+              widget.padaUbah(v);
+            },
+          ),
+        ),
+        if (widget.menghapus)
+          const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+        else
+          TextButton.icon(
+            onPressed: widget.sibuk ? null : widget.padaHapus,
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Hapus hadir'),
+            style: TextButton.styleFrom(foregroundColor: Warna.salah, minimumSize: const Size(48, 48)),
+          ),
+      ],
+    );
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.nama, style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                Label(a.kelasAsal.isEmpty ? 'Kelas -' : 'Kelas ${a.kelasAsal}', warna: Warna.tintaTua),
-                if (a.lintasKelas) const Label('Lintas kelas', warna: Warna.raguTeks),
-                if (a.manual) const Label('Dicatat manual', warna: Warna.tinta),
-                Label(a.waktu == null ? 'Waktu -' : formatJam(a.waktu!), warna: Warna.tintaTua),
-                Label('Poin dasar ${a.poinDasar}', warna: Warna.benar),
-              ],
-            ),
-            if (!widget.bacaSaja) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 120,
-                    child: TextField(
-                      controller: _pengendali,
-                      focusNode: _fokus,
-                      enabled: !widget.sibuk,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      maxLength: 3,
-                      decoration: InputDecoration(
-                        labelText: 'Bonus',
-                        counterText: '',
-                        isDense: false,
-                        enabledBorder: salah ? OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Warna.salah, width: 2)) : null,
-                        suffixIcon: salah ? const Icon(Icons.error_outline, color: Warna.salah, semanticLabel: 'Bonus tidak valid') : null,
-                      ),
-                      onChanged: (v) {
-                        setState(() {});
-                        widget.padaUbah(v);
-                      },
-                    ),
-                  ),
-                  if (widget.menghapus)
-                    const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                  else
-                    TextButton.icon(
-                      onPressed: widget.sibuk ? null : widget.padaHapus,
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Hapus hadir'),
-                      style: TextButton.styleFrom(foregroundColor: Warna.salah, minimumSize: const Size(48, 48)),
-                    ),
-                ],
-              ),
-            ] else ...[
-              const SizedBox(height: 6),
-              Text('Bonus ${a.poinBonus}', style: tema.textTheme.bodyMedium),
-            ],
-          ],
+        padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s3, Jarak.s3, Jarak.s3),
+        // Layar lebar: nama dan keterangan di kiri, kolom bonus dan hapus di kanan. Sempit: bertumpuk.
+        child: LayoutBuilder(
+          builder: (context, box) => box.maxWidth >= MediaQuery.textScalerOf(context).scale(520)
+              ? Row(
+                  children: [
+                    Expanded(child: info),
+                    const SizedBox(width: Jarak.s3),
+                    aksi,
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [info, const SizedBox(height: Jarak.s3), aksi],
+                ),
         ),
       ),
     );
   }
+}
+
+/// Satu keterangan kecil berikon dalam baris redup daftar hadir.
+class _Keterangan extends StatelessWidget {
+  const _Keterangan({required this.ikon, required this.teks});
+
+  final IconData ikon;
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ExcludeSemantics(child: Icon(ikon, size: 14, color: Warna.teksRedup)),
+      const SizedBox(width: Jarak.s1),
+      Flexible(child: Text(teks, style: Theme.of(context).textTheme.bodySmall)),
+    ],
+  );
 }

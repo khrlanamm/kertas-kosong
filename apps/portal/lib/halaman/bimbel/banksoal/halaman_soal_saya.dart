@@ -8,6 +8,8 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/waktu.dart';
+import '../../../widget/kepala_halaman.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'penyedia_bank.dart';
 import 'tampilan_bank.dart';
@@ -71,7 +73,6 @@ class _Isi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
     // Urut menurut waktu diperbarui (terbaru dulu); kueri sudah mengurutkan, ini menjaga urutan bila data berubah lokal.
     final nol = DateTime.fromMillisecondsSinceEpoch(0);
     final urut = [...semua]..sort((a, b) => (b.diperbarui ?? nol).compareTo(a.diperbarui ?? nol));
@@ -88,13 +89,11 @@ class _Isi extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                alignment: WrapAlignment.spaceBetween,
-                children: [
-                  Text('Soal saya', style: tema.textTheme.headlineSmall),
+              KepalaHalaman(
+                judul: 'Soal saya',
+                keterangan: 'Soal yang kamu tulis diperiksa admin dulu sebelum masuk ke bank soal tryout.',
+                jarakBawah: Jarak.s4,
+                aksi: [
                   FilledButton.icon(
                     onPressed: akses.bisaMenulis ? () => context.push(Rute.soalSayaDetail('baru')) : null,
                     icon: const Icon(Icons.add),
@@ -102,20 +101,18 @@ class _Isi extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text('Soal yang kamu tulis diperiksa admin dulu sebelum masuk ke bank soal tryout.', style: tema.textTheme.bodySmall),
               if (!akses.bisaMenulis) ...[
-                const SizedBox(height: 12),
-                _Info(
-                  akses.berakhir
+                Spanduk(
+                  labelIkon: 'Informasi',
+                  pesan: akses.berakhir
                       ? 'Program sudah selesai, jadi soal hanya bisa dilihat.'
                       : 'Kamu belum punya mapel di slot mana pun. Hubungi panitia untuk menulis soal.',
                 ),
+                const SizedBox(height: Jarak.s4),
               ],
-              const SizedBox(height: 16),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s2,
                 children: [
                   for (final st in [null, ...StatusBank.values])
                     ChoiceChip(
@@ -126,7 +123,7 @@ class _Isi extends StatelessWidget {
                 ],
               ),
               if (idMapel.length > 1) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Jarak.s4),
                 DropdownButtonFormField<String?>(
                   key: ValueKey('mapel-${mapel ?? ''}'),
                   initialValue: idMapel.contains(mapel) ? mapel : null,
@@ -143,7 +140,7 @@ class _Isi extends StatelessWidget {
                   onChanged: ubahMapel,
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s5),
               if (semua.isEmpty)
                 Kosong(
                   ikon: Icons.quiz_outlined,
@@ -158,7 +155,7 @@ class _Isi extends StatelessWidget {
               else
                 for (final s in tampil)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.only(bottom: Jarak.s3),
                     child: _KartuSoal(soal: s, namaMapel: akses.namaMapel(s.mapel)),
                   ),
             ],
@@ -167,26 +164,6 @@ class _Isi extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Info extends StatelessWidget {
-  const _Info(this.teks);
-
-  final String teks;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Warna.tintaMuda, borderRadius: BorderRadius.circular(12)),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(Icons.info_outline, size: 20, color: Warna.tintaTua, semanticLabel: 'Informasi'),
-        const SizedBox(width: 10),
-        Expanded(child: Text(teks)),
-      ],
-    ),
-  );
 }
 
 class _KartuSoal extends StatelessWidget {
@@ -205,28 +182,35 @@ class _KartuSoal extends StatelessWidget {
       child: InkWell(
         onTap: () => context.push(Rute.soalSayaDetail(soal.id)),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(Jarak.s4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Baris atas: status di kiri, lalu mapel dan tipe sebagai keterangan redup.
               Wrap(
-                spacing: 8,
-                runSpacing: 6,
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s1,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   LabelStatusBank(soal.status),
-                  Text(namaMapel, style: tema.textTheme.labelLarge),
+                  Text(namaMapel, style: tema.textTheme.labelLarge?.copyWith(color: Warna.tinta700)),
                   Text('· ${soal.tipe.label}', style: tema.textTheme.bodySmall),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(potonganSoal(soal.soal.teks), style: tema.textTheme.bodyLarge),
+              const SizedBox(height: Jarak.s3),
+              Text(potonganSoal(soal.soal.teks), style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500, height: 1.4)),
               if (diperbarui != null) ...[
-                const SizedBox(height: 6),
-                Text('Diperbarui ${formatTanggalSingkat(diperbarui)}', style: tema.textTheme.bodySmall),
+                const SizedBox(height: Jarak.s2),
+                Row(
+                  children: [
+                    const ExcludeSemantics(child: Icon(Icons.schedule, size: 14, color: Warna.teksRedup)),
+                    const SizedBox(width: Jarak.s1),
+                    Expanded(child: Text('Diperbarui ${formatTanggalSingkat(diperbarui)}', style: tema.textTheme.bodySmall)),
+                  ],
+                ),
               ],
               if (soal.status == StatusBank.perluRevisi && soal.catatanAdmin.isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: Jarak.s3),
                 KotakCatatanAdmin(soal.catatanAdmin),
               ],
             ],

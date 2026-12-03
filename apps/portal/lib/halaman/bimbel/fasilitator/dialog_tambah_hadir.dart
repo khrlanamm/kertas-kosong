@@ -93,7 +93,7 @@ class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text('Cari peserta program ini dengan mengetik awal namanya. Gunakan hanya bila peserta tidak bisa memindai kode.'),
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             TextField(
               controller: _kueri,
               enabled: !sibuk,
@@ -102,7 +102,7 @@ class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
               decoration: const InputDecoration(labelText: 'Nama peserta'),
               onSubmitted: (_) => _cari(),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s2),
             Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
@@ -112,34 +112,34 @@ class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
               ),
             ),
             if (_galat != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: Jarak.s2),
               Semantics(
                 liveRegion: true,
-                child: Text(_galat!, style: tema.textTheme.bodyMedium?.copyWith(color: Warna.salah, fontWeight: FontWeight.w600)),
+                child: Text(_galat!, style: tema.textTheme.bodyMedium?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w600)),
               ),
             ],
             if (_kabar != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: Jarak.s2),
               Semantics(
                 liveRegion: true,
-                child: Text(_kabar!, style: tema.textTheme.bodyMedium?.copyWith(color: Warna.benar, fontWeight: FontWeight.w600)),
+                child: Text(_kabar!, style: tema.textTheme.bodyMedium?.copyWith(color: Nada.sukses.teks, fontWeight: FontWeight.w600)),
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s2),
             if (hasil != null && hasil.isEmpty)
               const Text('Tidak ada peserta dengan nama itu. Coba awal nama yang lain.')
             else if (hasil != null)
               for (final p in hasil)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(labelNama(p.nama), style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                       Text(p.kelas == null ? 'Belum berkelas' : 'Kelas ${labelKelas(p.kelas!)}', style: tema.textTheme.bodySmall),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: Jarak.s1),
                       if (sudahHadir.contains(p.uid))
-                        const Text('Sudah hadir', style: TextStyle(color: Warna.benar, fontWeight: FontWeight.w600))
+                        Text('Sudah hadir', style: TextStyle(color: Nada.sukses.teks, fontWeight: FontWeight.w600))
                       else if (_uidDitambah == p.uid)
                         const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
                       else

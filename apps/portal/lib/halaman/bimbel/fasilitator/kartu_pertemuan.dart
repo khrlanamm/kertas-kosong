@@ -82,80 +82,102 @@ class KartuPertemuan extends ConsumerWidget {
     final hostMeet = meet != null && meet!.ada ? hostDari(meet!.tautan) : null;
     final hostRekaman = p.adaRekaman ? hostDari(p.linkRekaman) : null;
 
+    final adaMeet = meet != null && meet!.ada;
+
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(_nama, style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 2),
-            Text(
-              [if (fase != null && fase.isNotEmpty) fase else 'Fase ${p.fase}', if (p.judul.isNotEmpty) p.judul].join(' · '),
-              style: tema.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s4, Jarak.s3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Label(status.label, warna: switch (status) {
-                  StatusPertemuan.absenTerbuka => Warna.benar,
-                  StatusPertemuan.belumDijadwalkan => Warna.raguTeks,
-                  _ => Warna.tintaTua,
-                }),
+                Semantics(header: true, child: Text(_nama, style: tema.textTheme.titleMedium)),
+                const SizedBox(height: 2),
                 Text(
-                  p.terjadwal && p.selesai != null ? '${formatTanggalJam(p.mulai!)} sampai ${formatJam(p.selesai!)}' : 'Jadwal belum diatur admin',
-                  style: tema.textTheme.bodyMedium,
+                  [if (fase != null && fase.isNotEmpty) fase else 'Fase ${p.fase}', if (p.judul.isNotEmpty) p.judul].join(' · '),
+                  style: tema.textTheme.bodySmall,
+                ),
+                const SizedBox(height: Jarak.s3),
+                Wrap(
+                  spacing: Jarak.s2,
+                  runSpacing: Jarak.s1,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    switch (status) {
+                      StatusPertemuan.absenTerbuka => Label(status.label, nada: Nada.sukses),
+                      StatusPertemuan.belumDijadwalkan => Label(status.label, nada: Nada.peringatan),
+                      StatusPertemuan.terjadwal => Label(status.label, nada: Nada.info),
+                      StatusPertemuan.selesai => Label(status.label, warna: Warna.teksRedup),
+                    },
+                    Text(
+                      p.terjadwal && p.selesai != null ? '${formatTanggalJam(p.mulai!)} sampai ${formatJam(p.selesai!)}' : 'Jadwal belum diatur admin',
+                      style: tema.textTheme.bodyMedium,
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            _BarisPeriksa(
-              selesai: meet != null && meet!.ada,
-              judul: 'Tautan Meet',
-              keterangan: meet != null && meet!.ada ? 'Sudah dipasang${hostMeet == null ? '' : ' ($hostMeet)'}' : 'Belum dipasang',
-              aksi: bacaSaja ? null : TextButton(onPressed: () => _ubahMeet(context), child: Text(meet != null && meet!.ada ? 'Ubah Meet' : 'Pasang Meet')),
+          ),
+          const Divider(height: 1),
+          // Daftar periksa: satu baris per hal yang harus beres sebelum, selama, dan sesudah kelas.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _BarisPeriksa(
+                  selesai: adaMeet,
+                  judul: 'Tautan Meet',
+                  keterangan: adaMeet ? 'Sudah dipasang${hostMeet == null ? '' : ' ($hostMeet)'}' : 'Belum dipasang',
+                  labelAksi: bacaSaja ? null : (adaMeet ? 'Ubah Meet' : 'Pasang Meet'),
+                  padaAksi: () => _ubahMeet(context),
+                ),
+                _BarisPeriksa(
+                  selesai: p.adaRekaman,
+                  judul: 'Rekaman',
+                  keterangan: p.adaRekaman ? 'Sudah dipasang${hostRekaman == null ? '' : ' ($hostRekaman)'}' : 'Belum ada',
+                  labelAksi: bacaSaja ? null : (p.adaRekaman ? 'Ubah rekaman' : 'Pasang rekaman'),
+                  padaAksi: () => _ubahRekaman(context),
+                ),
+                _BarisPeriksa(
+                  selesai: status == StatusPertemuan.absenTerbuka || (hadir ?? 0) > 0,
+                  judul: 'Absen',
+                  keterangan: [
+                    status == StatusPertemuan.absenTerbuka ? 'Terbuka' : 'Tertutup',
+                    if (absen.hasError) 'jumlah hadir belum bisa dimuat' else if (hadir == null) 'memuat jumlah hadir...' else '$hadir hadir',
+                  ].join(', '),
+                ),
+                _BarisPeriksa(
+                  selesai: (diBonus ?? 0) > 0,
+                  judul: 'Bonus',
+                  keterangan: diBonus == null || hadir == null
+                      ? 'Memuat...'
+                      : hadir == 0
+                      ? 'Belum ada peserta hadir'
+                      : '$diBonus dari $hadir peserta hadir sudah diberi bonus',
+                ),
+                _BarisPeriksa(
+                  selesai: menunggu == 0,
+                  judul: 'Abstrak',
+                  keterangan: abstrak.hasError
+                      ? 'Belum bisa dimuat'
+                      : menunggu == null
+                      ? 'Memuat...'
+                      : menunggu == 0
+                      ? 'Tidak ada yang menunggu'
+                      : '$menunggu abstrak menunggu tinjauan',
+                ),
+              ],
             ),
-            _BarisPeriksa(
-              selesai: p.adaRekaman,
-              judul: 'Rekaman',
-              keterangan: p.adaRekaman ? 'Sudah dipasang${hostRekaman == null ? '' : ' ($hostRekaman)'}' : 'Belum ada',
-              aksi: bacaSaja ? null : TextButton(onPressed: () => _ubahRekaman(context), child: Text(p.adaRekaman ? 'Ubah rekaman' : 'Pasang rekaman')),
-            ),
-            _BarisPeriksa(
-              selesai: status == StatusPertemuan.absenTerbuka || (hadir ?? 0) > 0,
-              judul: 'Absen',
-              keterangan: [
-                status == StatusPertemuan.absenTerbuka ? 'Terbuka' : 'Tertutup',
-                if (absen.hasError) 'jumlah hadir belum bisa dimuat' else if (hadir == null) 'memuat jumlah hadir...' else '$hadir hadir',
-              ].join(', '),
-            ),
-            _BarisPeriksa(
-              selesai: (diBonus ?? 0) > 0,
-              judul: 'Bonus',
-              keterangan: diBonus == null || hadir == null
-                  ? 'Memuat...'
-                  : hadir == 0
-                  ? 'Belum ada peserta hadir'
-                  : '$diBonus dari $hadir peserta hadir sudah diberi bonus',
-            ),
-            _BarisPeriksa(
-              selesai: menunggu == 0,
-              judul: 'Abstrak',
-              keterangan: abstrak.hasError
-                  ? 'Belum bisa dimuat'
-                  : menunggu == null
-                  ? 'Memuat...'
-                  : menunggu == 0
-                  ? 'Tidak ada yang menunggu'
-                  : '$menunggu abstrak menunggu tinjauan',
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(Jarak.s4),
+            child: Wrap(
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s2,
               children: [
                 FilledButton.icon(
                   onPressed: () => context.push(Rute.qrAbsen(program.id, p.id)),
@@ -165,62 +187,86 @@ class KartuPertemuan extends ConsumerWidget {
                 OutlinedButton(onPressed: () => context.push(Rute.pertemuan(program.id, p.id)), child: const Text('Detail')),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Satu baris daftar periksa: ikon sudah/belum (bentuk ikon berbeda, tidak hanya warna), judul, keterangan, dan aksi.
+/// Satu baris daftar periksa: ikon sudah/belum (bentuk ikon berbeda, tidak hanya warna), judul, keterangan, dan aksi. Bila
+/// muat, aksi berada di kanan baris; di layar sempit atau teks besar aksi turun ke bawah keterangan.
 class _BarisPeriksa extends StatelessWidget {
-  const _BarisPeriksa({required this.selesai, required this.judul, required this.keterangan, this.aksi});
+  const _BarisPeriksa({required this.selesai, required this.judul, required this.keterangan, this.labelAksi, this.padaAksi});
 
   final bool selesai;
   final String judul;
   final String keterangan;
-  final Widget? aksi;
+
+  /// Teks tombol aksi; null berarti tanpa tombol.
+  final String? labelAksi;
+  final VoidCallback? padaAksi;
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final tema = Theme.of(context).textTheme;
+    final teks = Text.rich(
+      TextSpan(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12, right: 10),
-            child: Icon(
-              selesai ? Icons.check_circle : Icons.radio_button_unchecked,
-              size: 20,
-              color: selesai ? Warna.benar : Warna.tintaTua,
-              semanticLabel: selesai ? 'Sudah' : 'Belum',
-            ),
-          ),
-          Expanded(
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '$judul: ', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        TextSpan(text: keterangan),
-                      ],
-                    ),
-                    style: tema.textTheme.bodyMedium,
-                  ),
-                ),
-                ?aksi,
-              ],
-            ),
-          ),
+          TextSpan(text: '$judul: ', style: const TextStyle(fontWeight: FontWeight.w700, color: Warna.tinta950)),
+          TextSpan(text: keterangan),
         ],
       ),
+      style: tema.bodyMedium,
+    );
+    final label = labelAksi;
+    // Tiap baris setinggi tombol (48 dp); ikon, teks, dan tombol sejajar pada baris pertama keterangan.
+    const tepi = (48 - 20) / 2;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: tepi),
+          child: Icon(
+            selesai ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 20,
+            color: selesai ? Nada.sukses.ikon : Warna.teksRedup,
+            semanticLabel: selesai ? 'Sudah' : 'Belum',
+          ),
+        ),
+        const SizedBox(width: Jarak.s3),
+        Expanded(
+          child: label == null
+              ? Padding(padding: const EdgeInsets.symmetric(vertical: tepi), child: teks)
+              : LayoutBuilder(
+                  builder: (context, box) {
+                    final sebaris = box.maxWidth >= MediaQuery.textScalerOf(context).scale(340);
+                    if (sebaris) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: tepi), child: teks)),
+                          const SizedBox(width: Jarak.s2),
+                          TextButton(onPressed: padaAksi, child: Text(label)),
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(padding: const EdgeInsets.only(top: tepi), child: teks),
+                        // Rata kiri dengan keterangan; sasaran sentuh tetap 48 dp.
+                        TextButton(
+                          onPressed: padaAksi,
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: AlignmentDirectional.centerStart),
+                          child: Text(label),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 }
