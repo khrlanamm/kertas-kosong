@@ -104,6 +104,7 @@ class BagianSekolahMinat extends StatelessWidget {
       ),
       const SizedBox(height: _jarak),
       DropdownButtonFormField<String>(
+        style: Theme.of(context).textTheme.bodyLarge,
         key: ValueKey('isian-kelas-${isian.kelasSekolah ?? ''}'),
         initialValue: isian.kelasSekolah,
         isExpanded: true,

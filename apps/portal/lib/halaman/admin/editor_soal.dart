@@ -285,6 +285,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
           children: [
             Expanded(
               child: DropdownButtonFormField<String?>(
+                style: Theme.of(context).textTheme.bodyLarge,
                 initialValue: stimulus.any((s) => s.id == _stimulusId) ? _stimulusId : null,
                 decoration: const InputDecoration(labelText: 'Bacaan yang dipakai soal ini'),
                 items: [
@@ -544,6 +545,7 @@ class FormulirSoal extends StatelessWidget {
           Text('Pernyataan dan kunci', style: judulBagian),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
+            style: Theme.of(context).textTheme.bodyLarge,
             initialValue: k.labelBs.join('|'),
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Label kolom'),

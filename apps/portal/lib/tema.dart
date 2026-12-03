@@ -68,6 +68,9 @@ abstract final class Sudut {
   static const BorderRadius rSedang = BorderRadius.all(Radius.circular(sedang));
   static const BorderRadius rBesar = BorderRadius.all(Radius.circular(besar));
   static const BorderRadius rDialog = BorderRadius.all(Radius.circular(dialog));
+
+  /// Bentuk pil untuk label dan penanda kecil.
+  static const BorderRadius rPil = BorderRadius.all(Radius.circular(999));
 }
 
 /// Nada pesan dan label: info, sukses, peringatan, bahaya, dan sorot (stabilo, untuk hal yang perlu dilihat lebih dulu).

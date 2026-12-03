@@ -586,7 +586,7 @@ class _BarisIndeks extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: Jarak.s2, vertical: 2),
                       decoration: BoxDecoration(
                         color: Nada.bahaya.latar,
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: Sudut.rPil,
                         border: Border.all(color: Nada.bahaya.garis),
                       ),
                       child: Row(

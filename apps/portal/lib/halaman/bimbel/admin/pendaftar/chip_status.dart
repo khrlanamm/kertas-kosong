@@ -34,7 +34,7 @@ class ChipStatusPendaftar extends StatelessWidget {
     final nada = nadaStatusPendaftar(status);
     return Container(
       padding: const EdgeInsets.fromLTRB(Jarak.s2, Jarak.s1, Jarak.s3, Jarak.s1),
-      decoration: BoxDecoration(color: nada.latar, border: Border.all(color: nada.garis), borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(color: nada.latar, border: Border.all(color: nada.garis), borderRadius: Sudut.rPil),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

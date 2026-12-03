@@ -638,7 +638,7 @@ class _Pewaktu extends StatelessWidget {
       label: 'Sisa waktu ${formatHitungMundur(sisa)}',
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(color: genting ? Warna.salah : Warna.tintaMuda, borderRadius: BorderRadius.circular(999)),
+        decoration: BoxDecoration(color: genting ? Warna.salah : Warna.tintaMuda, borderRadius: Sudut.rPil),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

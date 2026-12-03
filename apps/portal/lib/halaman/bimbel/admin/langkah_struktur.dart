@@ -310,7 +310,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
             for (final k in _kelas)
               Container(
                 padding: const EdgeInsets.only(left: Jarak.s4),
-                decoration: BoxDecoration(color: Warna.tinta50, borderRadius: BorderRadius.circular(999), border: Border.all(color: Warna.tinta200)),
+                decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rPil, border: Border.all(color: Warna.tinta200)),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

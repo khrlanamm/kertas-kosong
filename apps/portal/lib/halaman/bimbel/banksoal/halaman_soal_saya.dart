@@ -125,6 +125,7 @@ class _Isi extends StatelessWidget {
               if (idMapel.length > 1) ...[
                 const SizedBox(height: Jarak.s4),
                 DropdownButtonFormField<String?>(
+                  style: Theme.of(context).textTheme.bodyLarge,
                   key: ValueKey('mapel-${mapel ?? ''}'),
                   initialValue: idMapel.contains(mapel) ? mapel : null,
                   isExpanded: true,

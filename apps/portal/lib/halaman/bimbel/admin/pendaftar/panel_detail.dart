@@ -201,6 +201,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
           ),
         if (peserta && d.status != StatusPendaftar.ditolak) ...[
           DropdownButtonFormField<String?>(
+            style: Theme.of(context).textTheme.bodyLarge,
             key: ValueKey('kelas-${d.uid}-${d.kelas}'),
             initialValue: p.kelas.contains(kelasNilai) ? kelasNilai : null,
             isExpanded: true,

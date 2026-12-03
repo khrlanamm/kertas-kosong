@@ -91,6 +91,7 @@ class _FormProfilState extends State<FormProfil> {
           ),
           const SizedBox(height: Jarak.s3),
           DropdownButtonFormField<String>(
+            style: Theme.of(context).textTheme.bodyLarge,
             initialValue: _kelas,
             decoration: const InputDecoration(labelText: 'Kelas atau status'),
             // Pilihan terpanjang ("Alumni (lulus 2 tahun lalu)") tidak muat di layar sempit dengan huruf besar: di kolom

@@ -333,6 +333,7 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
         Text('Menyalin jadwal pertemuan yang sudah terisi dari fase lain ke ${widget.fase.nama}. Jam tetap, hanya tanggalnya bergeser.'),
         const SizedBox(height: Jarak.s3),
         DropdownButtonFormField<int>(
+          style: Theme.of(context).textTheme.bodyLarge,
           initialValue: _faseSumber,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Salin dari'),
@@ -363,6 +364,7 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
         const Text('Menyalin jadwal satu kelas ke kelas lain untuk mapel yang sama.'),
         const SizedBox(height: Jarak.s3),
         DropdownButtonFormField<String>(
+          style: Theme.of(context).textTheme.bodyLarge,
           initialValue: _kelasSumber,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Ikuti jadwal kelas'),
@@ -371,6 +373,7 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
         ),
         const SizedBox(height: Jarak.s3),
         DropdownButtonFormField<String>(
+          style: Theme.of(context).textTheme.bodyLarge,
           initialValue: _kelasTujuan,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Isi jadwal kelas'),

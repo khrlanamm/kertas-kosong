@@ -203,7 +203,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
       final nada = lengkap ? Nada.sukses : Nada.peringatan;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: Jarak.s2),
-        decoration: BoxDecoration(color: nada.latar, border: Border.all(color: nada.garis), borderRadius: BorderRadius.circular(999)),
+        decoration: BoxDecoration(color: nada.latar, border: Border.all(color: nada.garis), borderRadius: Sudut.rPil),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

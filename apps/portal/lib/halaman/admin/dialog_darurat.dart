@@ -89,6 +89,7 @@ class _DialogDaruratState extends ConsumerState<_DialogDarurat> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   DropdownButtonFormField<String>(
+                    style: Theme.of(context).textTheme.bodyLarge,
                     initialValue: _subtesId,
                     decoration: const InputDecoration(labelText: 'Subtes'),
                     items: [for (final s in _dimulai) DropdownMenuItem(value: s.id, child: Text(s.nama))],
@@ -111,6 +112,7 @@ class _DialogDaruratState extends ConsumerState<_DialogDarurat> {
                   if (_aksi != AksiPengerjaan.ulangAwal) ...[
                     const SizedBox(height: 8),
                     DropdownButtonFormField<int>(
+                      style: Theme.of(context).textTheme.bodyLarge,
                       initialValue: _menit,
                       decoration: InputDecoration(labelText: _aksi == AksiPengerjaan.tambahWaktu ? 'Tambahan waktu' : 'Sisa waktu baru'),
                       items: [for (final m in _pilihanMenit) DropdownMenuItem(value: m, child: Text('$m menit'))],

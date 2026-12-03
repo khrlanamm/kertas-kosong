@@ -77,6 +77,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
                           title: Text(p.nama),
                           subtitle: Text([p.email, p.sekolah, p.kelas, p.kota, p.noHp].where((x) => x.isNotEmpty).join(' · ')),
                           trailing: DropdownButton<Peran>(
+                            style: Theme.of(context).textTheme.bodyLarge,
                             value: p.peran,
                             underline: const SizedBox.shrink(),
                             items: const [

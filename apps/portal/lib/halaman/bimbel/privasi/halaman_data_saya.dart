@@ -59,7 +59,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
 
   /// Satu bagian dengan keadaan memuat, galat, dan data sendiri.
   Widget _bagian<T>(DataSaya d, AsyncValue<T> nilai, {required String judul, required IconData ikon, String? keterangan, required Widget Function(T) isi}) {
-    return _Kartu(
+    return KartuBagian(
       judul: judul,
       ikon: ikon,
       keterangan: keterangan,
@@ -90,7 +90,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Kartu(
+              KartuBagian(
                 judul: 'Semua datamu di portal',
                 ikon: Icons.privacy_tip_outlined,
                 penekanan: true,
@@ -157,7 +157,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                       : IsiPendaftaran(pendaftar: d.pendaftar.value!, program: d.program),
                 ),
                 jarak,
-                _Kartu(judul: 'Foto formal', ikon: Icons.photo_camera_outlined, child: _fotoIsi(d, pid)),
+                KartuBagian(judul: 'Foto formal', ikon: Icons.photo_camera_outlined, child: _fotoIsi(d, pid)),
                 if (d.pesertaDiterima) ...[
                   jarak,
                   _bagian<Object?>(
@@ -234,7 +234,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                 isi: (_) => IsiTryout(daftar: d.tryout.value ?? const [], judul: d.judulUjian),
               ),
               jarak,
-              _Kartu(
+              KartuBagian(
                 judul: 'Kelola datamu',
                 ikon: Icons.manage_accounts_outlined,
                 keterangan: 'Tindakan di bawah ini tidak bisa dibatalkan.',
@@ -251,34 +251,5 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
     loading: () => const MemuatBagian(),
     error: (e, st) => PesanGalat('Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.', ulangi: () => muatUlangDataSaya(ref, d)),
     data: (p) => FotoSaya(programId: pid, ada: p != null && p.fotoPath.isNotEmpty),
-  );
-}
-
-/// [KartuBagian] dengan keterangan dan isi di simpul semantik sendiri: judul bagian dibacakan sendiri sebagai header, tanpa
-/// ikut menggabungkan keterangan atau teks isi ke label header.
-class _Kartu extends StatelessWidget {
-  const _Kartu({required this.judul, required this.ikon, required this.child, this.keterangan, this.penekanan = false});
-
-  final String judul;
-  final IconData ikon;
-  final String? keterangan;
-  final bool penekanan;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => KartuBagian(
-    judul: judul,
-    ikon: ikon,
-    penekanan: penekanan,
-    child: Semantics(
-      container: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (keterangan != null) ...[Text(keterangan!, style: Theme.of(context).textTheme.bodySmall), const SizedBox(height: Jarak.s3)],
-          child,
-        ],
-      ),
-    ),
   );
 }

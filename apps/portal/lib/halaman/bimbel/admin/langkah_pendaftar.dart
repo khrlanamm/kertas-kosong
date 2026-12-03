@@ -310,6 +310,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
         BarisFilter(
           anak: [
             DropdownButtonFormField<StatusPendaftar?>(
+              style: Theme.of(context).textTheme.bodyLarge,
               key: const ValueKey('saring-status'),
               initialValue: _status,
               isExpanded: true,
@@ -323,6 +324,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
             ),
             if (p.bimbel && _peran == PeranProgram.peserta)
               DropdownButtonFormField<String>(
+                style: Theme.of(context).textTheme.bodyLarge,
                 key: const ValueKey('saring-kelas'),
                 initialValue: _kelas,
                 isExpanded: true,
@@ -335,6 +337,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
                 onChanged: (v) => setState(() => _kelas = v ?? kelasSemua),
               ),
             DropdownButtonFormField<UrutanPendaftar>(
+              style: Theme.of(context).textTheme.bodyLarge,
               key: const ValueKey('saring-urutan'),
               initialValue: _urutan,
               isExpanded: true,

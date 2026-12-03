@@ -189,7 +189,7 @@ class _LabelHasil extends StatelessWidget {
     final ikon = benar ? Icons.check_circle : (dijawab ? Icons.cancel : Icons.remove_circle_outline);
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
-      decoration: BoxDecoration(color: nada.latar, borderRadius: BorderRadius.circular(999), border: Border.all(color: nada.garis)),
+      decoration: BoxDecoration(color: nada.latar, borderRadius: Sudut.rPil, border: Border.all(color: nada.garis)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

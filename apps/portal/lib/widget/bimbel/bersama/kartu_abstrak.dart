@@ -193,7 +193,7 @@ class _StatusAbstrak extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: 6),
-        decoration: BoxDecoration(color: nada.latar, borderRadius: BorderRadius.circular(999), border: Border.all(color: nada.garis)),
+        decoration: BoxDecoration(color: nada.latar, borderRadius: Sudut.rPil, border: Border.all(color: nada.garis)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -103,7 +103,7 @@ class PanelKode extends ConsumerWidget {
           ),
           const SizedBox(height: Jarak.s3),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: Sudut.rPil,
             child: LinearProgressIndicator(
               value: 1 - tampil.kemajuan,
               minHeight: 8,

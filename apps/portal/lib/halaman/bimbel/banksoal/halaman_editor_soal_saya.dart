@@ -397,6 +397,7 @@ class _PilihMapel extends StatelessWidget {
       return Text('Mapel: ${akses.mapel.first.nama}', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700));
     }
     return DropdownButtonFormField<String>(
+      style: Theme.of(context).textTheme.bodyLarge,
       initialValue: nilai,
       isExpanded: true,
       decoration: const InputDecoration(labelText: 'Mapel soal', helperText: 'Pilih dari mapel yang kamu ampu. Tidak bisa diubah setelah disimpan.', helperMaxLines: 3),

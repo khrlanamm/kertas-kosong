@@ -51,6 +51,7 @@ class DropdownFilter<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<T>(
+    style: Theme.of(context).textTheme.bodyLarge,
     key: ValueKey(nilai),
     initialValue: nilai,
     isExpanded: true,
@@ -204,7 +205,7 @@ class LabelStatusPertemuan extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: Color.alphaBlend(status.warna.withValues(alpha: 0.08), Colors.white),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: Sudut.rPil,
         border: Border.all(color: status.warna.withValues(alpha: 0.35)),
       ),
       child: Row(

@@ -222,6 +222,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
     return BarisFilter(
       anak: [
         DropdownButtonFormField<int?>(
+          style: Theme.of(context).textTheme.bodyLarge,
           key: ValueKey('saring-fase-$_fase'),
           isExpanded: true,
           initialValue: _fase,
@@ -233,6 +234,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
           onChanged: (v) => setState(() => _fase = v),
         ),
         DropdownButtonFormField<String?>(
+          style: Theme.of(context).textTheme.bodyLarge,
           key: ValueKey('saring-kelas-$_kelas'),
           isExpanded: true,
           initialValue: _kelas,
@@ -244,6 +246,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
           onChanged: (v) => setState(() => _kelas = v),
         ),
         DropdownButtonFormField<String?>(
+          style: Theme.of(context).textTheme.bodyLarge,
           key: ValueKey('saring-mapel-$_mapel'),
           isExpanded: true,
           initialValue: _mapel,

@@ -81,7 +81,7 @@ class BarisPapan extends StatelessWidget {
                   : Center(
                       widthFactor: 1,
                       child: DecoratedBox(
-                        decoration: BoxDecoration(color: podium, borderRadius: BorderRadius.circular(999)),
+                        decoration: BoxDecoration(color: podium, borderRadius: Sudut.rPil),
                         child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3), child: angka),
                       ),
                     ),
@@ -419,7 +419,7 @@ class _KartuLencana extends StatelessWidget {
             LinearProgressIndicator(
               value: lencana.kemajuan,
               minHeight: 6,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: Sudut.rPil,
               color: diraih ? Warna.benar : Warna.tinta600,
               backgroundColor: diraih ? Nada.sukses.garis : Warna.tinta100,
             ),

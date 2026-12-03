@@ -351,6 +351,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                         title: const Text('Kumpulkan otomatis setelah'),
                         subtitle: const Text('Subtes dikumpulkan otomatis jika pelanggaran mencapai batas ini.'),
                         trailing: DropdownButton<int>(
+                          style: Theme.of(context).textTheme.bodyLarge,
                           value: [0, 3, 5, 10].contains(_atur.batasPelanggaran) ? _atur.batasPelanggaran : 0,
                           items: const [
                             DropdownMenuItem(value: 0, child: Text('Hanya dicatat')),
@@ -412,6 +413,7 @@ class _PilihProgram extends ConsumerWidget {
     final program = ref.watch(semuaProgramProvider).value ?? const <Program>[];
     final ada = nilai == null || program.any((p) => p.id == nilai);
     return DropdownButtonFormField<String?>(
+      style: Theme.of(context).textTheme.bodyLarge,
       initialValue: ada ? nilai : null,
       decoration: const InputDecoration(labelText: 'Siapa yang boleh mengerjakan'),
       items: [

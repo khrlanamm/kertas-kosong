@@ -101,6 +101,7 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           DropdownButtonFormField<String>(
+                            style: Theme.of(context).textTheme.bodyLarge,
                             initialValue: _ujianId,
                             isExpanded: true,
                             decoration: const InputDecoration(labelText: 'Tryout tujuan'),
@@ -120,6 +121,7 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
                           ),
                           const SizedBox(height: Jarak.s3),
                           DropdownButtonFormField<String>(
+                            style: Theme.of(context).textTheme.bodyLarge,
                             key: ValueKey('subtes-$_ujianId'),
                             initialValue: _subtesId,
                             isExpanded: true,

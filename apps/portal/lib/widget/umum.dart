@@ -151,7 +151,7 @@ class Label extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: n?.latar ?? latar ?? warna.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: Sudut.rPil,
         border: n == null ? null : Border.all(color: n.garis),
       ),
       child: ikon == null

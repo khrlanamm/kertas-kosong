@@ -59,7 +59,8 @@ class KartuBagian extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Semantics(header: true, child: Text(judul, style: tema.titleMedium)),
+                    // Simpul sendiri supaya label judul tidak bercampur dengan keterangan di bawahnya.
+                    Semantics(header: true, container: true, child: Text(judul, style: tema.titleMedium)),
                     if (keterangan != null) ...[const SizedBox(height: 2), Text(keterangan!, style: tema.bodySmall)],
                   ],
                 ),

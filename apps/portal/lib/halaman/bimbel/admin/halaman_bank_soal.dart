@@ -75,6 +75,7 @@ class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
               maks: 1100,
               padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s3, Jarak.s4, Jarak.s1),
               child: DropdownButtonFormField<String?>(
+                style: Theme.of(context).textTheme.bodyLarge,
                 key: ValueKey('mapel-${_mapel ?? ''}'),
                 initialValue: _mapel,
                 isExpanded: true,
