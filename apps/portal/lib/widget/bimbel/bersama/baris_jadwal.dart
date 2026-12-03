@@ -11,27 +11,27 @@ import 'provider_bersama.dart';
 /// Label kelas lain untuk peserta: boleh ikut, poin tetap dihitung.
 const String labelLintasKelas = 'Lintas kelas — boleh ikut';
 
-/// Penanda kecil dengan ikon dan teks.
+/// Penanda kecil dengan ikon dan teks, berwarna menurut [nada].
 class _Penanda extends StatelessWidget {
-  const _Penanda({required this.ikon, required this.teks, required this.warna});
+  const _Penanda({required this.ikon, required this.teks, required this.nada});
 
   final IconData ikon;
   final String teks;
-  final Color warna;
+  final Nada nada;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: warna.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: Jarak.s1),
+    decoration: BoxDecoration(color: nada.latar, borderRadius: BorderRadius.circular(999), border: Border.all(color: nada.garis)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ExcludeSemantics(child: Icon(ikon, size: 16, color: warna)),
-        const SizedBox(width: 4),
+        ExcludeSemantics(child: Icon(ikon, size: 16, color: nada.ikon)),
+        const SizedBox(width: Jarak.s1),
         Flexible(
           child: Text(
             teks,
-            style: TextStyle(color: warna, fontWeight: FontWeight.w600, fontSize: 12),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: nada.teks, fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -78,40 +78,48 @@ class BarisJadwal extends StatelessWidget {
     final lintas = tampil.peserta && tampil.kelas != null && !milik;
     final status = statusTampil(pertemuan, sekarang);
     final judul = pertemuan.judul.trim();
+    final tema = Theme.of(context).textTheme;
     return Semantics(
       container: true,
       child: Material(
-        color: milik ? Warna.tintaMuda : Colors.white,
+        color: milik ? Warna.tinta50 : Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: milik ? Warna.tinta : Warna.tintaMuda, width: milik ? 2 : 1),
+          borderRadius: Sudut.rSedang,
+          side: BorderSide(color: milik ? Warna.tinta600 : Warna.tinta100, width: milik ? 2 : 1),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: Sudut.rSedang,
           onTap: padaBuka,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, Jarak.s1),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Wrap(
-                  spacing: 8,
+                  spacing: Jarak.s2,
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text('Kelas ${pertemuan.kelas}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    if (milik) _Penanda(ikon: Icons.star_outline, teks: tampil.peserta ? 'Kelasmu' : 'Kelas yang kamu ampu', warna: Warna.tintaTua),
-                    if (lintas) const _Penanda(ikon: Icons.swap_horiz, teks: labelLintasKelas, warna: Warna.raguTeks),
+                    Text('Kelas ${pertemuan.kelas}', style: tema.titleSmall),
+                    if (milik) _Penanda(ikon: Icons.star_outline, teks: tampil.peserta ? 'Kelasmu' : 'Kelas yang kamu ampu', nada: Nada.info),
+                    if (lintas) const _Penanda(ikon: Icons.swap_horiz, teks: labelLintasKelas, nada: Nada.peringatan),
                     LabelStatusPertemuan(status),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(teksWaktuPertemuan(pertemuan)),
-                if (judul.isNotEmpty) ...[const SizedBox(height: 2), Text(judul, style: const TextStyle(color: Colors.black87))],
-                const SizedBox(height: 8),
+                const SizedBox(height: Jarak.s2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const ExcludeSemantics(child: Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.schedule, size: 18, color: Warna.tinta700))),
+                    const SizedBox(width: Jarak.s2),
+                    Expanded(child: Text(teksWaktuPertemuan(pertemuan))),
+                  ],
+                ),
+                if (judul.isNotEmpty) ...[const SizedBox(height: 2), Text(judul, style: tema.bodySmall)],
+                const SizedBox(height: Jarak.s2),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                  spacing: Jarak.s2,
+                  runSpacing: Jarak.s1,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (tampil.bolehMeet) TombolMeet(pertemuan: pertemuan, meet: meet, sekarang: sekarang),
@@ -142,15 +150,15 @@ class KartuMapelFase extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? Jarak.s3 : Jarak.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text(judul, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Jarak.s1),
+            child: Semantics(header: true, child: Text(judul, style: Theme.of(context).textTheme.titleMedium)),
           ),
-          for (final b in baris) ...[const SizedBox(height: 8), b],
+          for (final b in baris) ...[const SizedBox(height: Jarak.s2), b],
         ],
       ),
     ),

@@ -6,6 +6,7 @@ import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bimbel/bersama/baris_jadwal.dart' show labelLintasKelas;
 import '../../../widget/bimbel/bersama/daftar_kehadiran.dart';
@@ -14,6 +15,8 @@ import '../../../widget/bimbel/bersama/kartu_abstrak.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart';
 import '../../../widget/bimbel/bersama/latar_program.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart';
+import '../../../widget/kartu_bagian.dart';
+import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/umum.dart';
 
@@ -61,7 +64,7 @@ class IsiPertemuan extends ConsumerWidget {
         final p = daftar.where((x) => x.id == pertemuanId).firstOrNull;
         if (p == null) {
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(Jarak.s4),
             children: [
               Kosong(
                 ikon: Icons.event_busy_outlined,
@@ -78,6 +81,7 @@ class IsiPertemuan extends ConsumerWidget {
   }
 }
 
+/// Kartu polos dengan jarak dalam yang sama dengan [KartuBagian], untuk isi yang membawa judul bagiannya sendiri (materi).
 class _Seksi extends StatelessWidget {
   const _Seksi({required this.child});
 
@@ -86,7 +90,7 @@ class _Seksi extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width >= 600 ? Jarak.s5 : Jarak.s4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [child]),
     ),
   );
@@ -126,43 +130,40 @@ class _Isi extends ConsumerWidget {
     // Slot yang gagal dimuat menyembunyikan tombol QR tanpa kabar bila tidak diberi tahu.
     final slotGagal = !bolehQr && (slotAsync?.hasError ?? false);
 
+    final tema = Theme.of(context).textTheme;
     return ListView(
       children: [
         Lebar(
           maks: 800,
-          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(
-                header: true,
-                child: Text(judulPertemuan(program, p), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Label(program.namaMapel(p.mapel)),
-                  Label('Kelas ${p.kelas}'),
-                  Label(namaFase),
-                  if (lintas) const Label(labelLintasKelas),
+              KepalaHalaman(
+                judul: judulPertemuan(program, p),
+                aksi: [
+                  Label(program.namaMapel(p.mapel), nada: Nada.info),
+                  Label('Kelas ${p.kelas}', nada: Nada.info),
+                  Label(namaFase, nada: Nada.info),
+                  if (lintas) const Label(labelLintasKelas, nada: Nada.peringatan),
                   LabelStatusPertemuan(statusTampil(p, sekarang)),
                 ],
+                jarakBawah: Jarak.s4,
               ),
-              const SizedBox(height: 16),
-              _Seksi(
+              KartuBagian(
+                judul: 'Jadwal',
+                ikon: Icons.schedule,
+                jarakBawah: Jarak.s3,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const JudulBagian('Jadwal', ikon: Icons.schedule),
-                    const SizedBox(height: 6),
-                    Text(teksWaktuPertemuan(p)),
-                    if (fase != null && rentangFase(fase).isNotEmpty) Text('$namaFase: ${rentangFase(fase)}', style: const TextStyle(color: Colors.black87)),
-                    if (tampil.bolehMeet) ...[const SizedBox(height: 8), Align(alignment: Alignment.centerLeft, child: meetBagian)],
+                    Text(teksWaktuPertemuan(p), style: tema.titleSmall),
+                    if (fase != null && rentangFase(fase).isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text('$namaFase: ${rentangFase(fase)}', style: tema.bodySmall),
+                    ],
+                    if (tampil.bolehMeet) ...[const SizedBox(height: Jarak.s3), Align(alignment: Alignment.centerLeft, child: meetBagian)],
                     if (bolehQr) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: Jarak.s2),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: FilledButton.icon(
@@ -173,46 +174,28 @@ class _Isi extends ConsumerWidget {
                       ),
                     ],
                     if (slotGagal) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: Jarak.s2),
                       GalatSebaris('Daftar slot belum bisa dimuat, jadi tombol layar QR absen belum tampil.', ulangi: () => ref.invalidate(slotProgramProvider(program.id))),
                     ],
                   ],
                 ),
               ),
-              if (catatan.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _Seksi(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [const JudulBagian('Catatan', ikon: Icons.notes), const SizedBox(height: 8), Konten(catatan)],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              _Seksi(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const JudulBagian('Rekaman', ikon: Icons.smart_display_outlined),
-                    const SizedBox(height: 8),
-                    Align(alignment: Alignment.centerLeft, child: TombolRekaman(url: p.linkRekaman)),
-                  ],
-                ),
+              if (catatan.isNotEmpty) KartuBagian(judul: 'Catatan', ikon: Icons.notes, jarakBawah: Jarak.s3, child: Konten(catatan)),
+              KartuBagian(
+                judul: 'Rekaman',
+                ikon: Icons.smart_display_outlined,
+                jarakBawah: Jarak.s3,
+                child: TombolRekaman(url: p.linkRekaman),
               ),
-              const SizedBox(height: 12),
               KartuAbstrak(tampil: tampil, pertemuan: p),
               _Seksi(child: DaftarMateri(pid: program.id, pertemuanId: p.id)),
-              const SizedBox(height: 12),
-              _Seksi(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const JudulBagian('Kehadiran', ikon: Icons.groups_outlined),
-                    const SizedBox(height: 8),
-                    DaftarKehadiran(program: program, pertemuanId: p.id, uidSaya: tampil.uid),
-                  ],
-                ),
+              const SizedBox(height: Jarak.s3),
+              KartuBagian(
+                judul: 'Kehadiran',
+                ikon: Icons.groups_outlined,
+                child: DaftarKehadiran(program: program, pertemuanId: p.id, uidSaya: tampil.uid),
               ),
+              const SizedBox(height: Jarak.s6),
             ],
           ),
         ),

@@ -9,6 +9,7 @@ import '../../../util/bimbel/peringkat.dart' show labelKelas, labelNama;
 import '../../../util/bimbel/validasi.dart' show namaTampil;
 import '../../../util/waktu.dart';
 import '../../umum.dart';
+import 'komponen_umum.dart' show GalatSebaris;
 import 'provider_bersama.dart';
 
 /// Paling banyak baris kehadiran yang ditampilkan (sama dengan batas `limit` absen).
@@ -25,17 +26,17 @@ class JumlahHadir extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final kunci = (pid: pid, pertemuanId: pertemuanId);
     final absen = ref.watch(absenPertemuanProvider(kunci));
+    final gaya = Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup);
     return absen.when(
-      loading: () => const Text('Memuat kehadiran...', style: TextStyle(color: Colors.black87)),
-      error: (e, _) => Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
+      loading: () => Text('Memuat kehadiran...', style: gaya),
+      error: (e, _) => GalatSebaris(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(absenPertemuanProvider(kunci))),
+      data: (daftar) => Row(
         children: [
-          Text(GalatBimbel.dari(e).pesan, style: const TextStyle(color: Warna.salah)),
-          TextButton(onPressed: () => ref.invalidate(absenPertemuanProvider(kunci)), child: const Text('Coba lagi')),
+          const ExcludeSemantics(child: Icon(Icons.groups_outlined, size: 18, color: Warna.tinta700)),
+          const SizedBox(width: Jarak.s2),
+          Expanded(child: Text(teksJumlahHadir(daftar), style: gaya?.copyWith(fontWeight: FontWeight.w600, color: Warna.teks))),
         ],
       ),
-      data: (daftar) => Text(teksJumlahHadir(daftar), style: const TextStyle(color: Colors.black87)),
     );
   }
 }
@@ -64,11 +65,12 @@ class DaftarKehadiran extends ConsumerWidget {
     final absen = ref.watch(absenPertemuanProvider(kunci));
     final skor = ref.watch(skorSemuaProvider(program.id));
     return absen.when(
-      loading: () => const Padding(padding: EdgeInsets.all(16), child: Memuat(pesan: 'Memuat kehadiran')),
+      loading: () => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat kehadiran')),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(absenPertemuanProvider(kunci))),
       data: (daftar) {
+        final redup = Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup);
         if (daftar.isEmpty) {
-          return const Text('Belum ada yang hadir di pertemuan ini.', style: TextStyle(color: Colors.black87));
+          return Text('Belum ada yang hadir di pertemuan ini.', style: redup);
         }
         final nama = {for (final s in skor.value ?? const []) s.uid: s.nama};
         final urut = [...daftar]
@@ -82,16 +84,19 @@ class DaftarKehadiran extends ConsumerWidget {
           children: [
             Text(teksJumlahHadir(daftar), style: const TextStyle(fontWeight: FontWeight.w600)),
             if (skor.hasError)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text('Nama peserta belum bisa dimuat.', style: TextStyle(color: Colors.black87)),
+              Padding(
+                padding: const EdgeInsets.only(top: Jarak.s1),
+                child: Text('Nama peserta belum bisa dimuat.', style: redup),
               ),
-            const SizedBox(height: 8),
-            for (final a in tampil) _BarisHadir(absen: a, nama: _namaTampil(nama[a.uid]), saya: a.uid == uidSaya),
+            const SizedBox(height: Jarak.s2),
+            for (var i = 0; i < tampil.length; i++) ...[
+              if (i > 0) const Divider(height: 1),
+              _BarisHadir(absen: tampil[i], nama: _namaTampil(nama[tampil[i].uid]), saya: tampil[i].uid == uidSaya),
+            ],
             if (daftar.length > tampil.length)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text('Menampilkan $batasBarisKehadiran dari ${daftar.length} yang hadir.', style: const TextStyle(color: Colors.black87)),
+                padding: const EdgeInsets.only(top: Jarak.s2),
+                child: Text('Menampilkan $batasBarisKehadiran dari ${daftar.length} yang hadir.', style: redup),
               ),
           ],
         );
@@ -112,29 +117,30 @@ class _BarisHadir extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final waktu = absen.waktu;
+    final redup = Theme.of(context).textTheme.bodySmall;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 36),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
               child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s1,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(nama, style: TextStyle(fontWeight: saya ? FontWeight.w800 : FontWeight.w600)),
-                  if (saya) const Label('Kamu', warna: Warna.tintaTua),
-                  Text(absen.kelasAsal.trim().isEmpty ? labelKelas('') : 'Kelas ${absen.kelasAsal.trim()}', style: const TextStyle(color: Colors.black87)),
-                  if (absen.lintasKelas) const Label('Lintas kelas', warna: Warna.raguTeks),
+                  Text(nama, style: TextStyle(fontWeight: saya ? FontWeight.w800 : FontWeight.w600, color: Warna.tinta950)),
+                  if (saya) const Label('Kamu', nada: Nada.info),
+                  Text(absen.kelasAsal.trim().isEmpty ? labelKelas('') : 'Kelas ${absen.kelasAsal.trim()}', style: redup),
+                  if (absen.lintasKelas) const Label('Lintas kelas', nada: Nada.peringatan),
                 ],
               ),
             ),
             if (waktu != null) ...[
-              const SizedBox(width: 8),
-              Text(formatJam(waktu), style: const TextStyle(color: Colors.black87)),
+              const SizedBox(width: Jarak.s2),
+              Text(formatJam(waktu), style: redup?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
             ],
           ],
         ),

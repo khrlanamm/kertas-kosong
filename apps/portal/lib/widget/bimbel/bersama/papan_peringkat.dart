@@ -10,6 +10,7 @@ import '../../../util/bimbel/lencana.dart';
 import '../../../util/bimbel/peringkat.dart';
 import '../../../util/bimbel/validasi.dart' show namaTampil;
 import '../../../util/waktu.dart';
+import '../../kartu_bagian.dart';
 import '../../umum.dart';
 import 'komponen_umum.dart';
 import 'provider_bersama.dart';
@@ -37,58 +38,78 @@ class BarisPapan extends StatelessWidget {
   final int hadir;
   final bool saya;
 
+  /// Tiga besar mendapat lencana angka berwarna (stabilo untuk peringkat 1, tinta muda untuk 2 dan 3). Peringkatnya tetap
+  /// terbaca dari angkanya; warna hanya penegas.
+  Color? get _latarPodium => switch (tampilPeringkat) {
+    '1' => Warna.stabilo,
+    '2' || '3' => Warna.tinta100,
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
     final rincian = [if (kelas != null) 'Kelas ${labelKelas(kelas!)}', '$hadir hadir'].join(' · ');
+    final podium = _latarPodium;
+    final angka = Text(
+      tampilPeringkat,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      softWrap: false,
+      style: tema.angka.copyWith(fontSize: tema.titleMedium?.fontSize, color: Warna.tinta900),
+    );
     return Semantics(
       container: true,
       label: '${saya ? 'Kamu, ' : ''}peringkat $tampilPeringkat, $nama, ${poin < 0 ? 0 : poin} poin, $rincian',
       excludeSemantics: true,
       child: Container(
         constraints: const BoxConstraints(minHeight: sasaranSentuh),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: 10),
         decoration: BoxDecoration(
-          color: saya ? Warna.tintaMuda : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: saya ? Warna.tinta : Warna.tintaMuda, width: saya ? 2 : 1),
+          color: saya ? Warna.tinta50 : Colors.white,
+          borderRadius: Sudut.rSedang,
+          border: Border.all(color: saya ? Warna.tinta600 : Warna.tinta100, width: saya ? 2 : 1),
         ),
         child: Row(
           children: [
-            // Lebar minimal 48 dp yang ikut melebar bersama teks: kotak lebar tetap membuat "300+" pecah per karakter pada skala teks besar.
+            // Lebar minimal 48 dp yang ikut melebar bersama teks: kotak lebar tetap membuat "300+" pecah per karakter pada skala teks
+            // besar. Lencana tiga besar ada DI DALAM kotak ini (tanpa batas ukuran sendiri) supaya lebar minimalnya tetap berlaku.
             ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 48),
-              child: Text(
-                tampilPeringkat,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                softWrap: false,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: Warna.tintaTua),
-              ),
+              child: podium == null
+                  ? angka
+                  : Center(
+                      widthFactor: 1,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(color: podium, borderRadius: BorderRadius.circular(999)),
+                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3), child: angka),
+                      ),
+                    ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Jarak.s2),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Wrap(
-                    spacing: 8,
+                    spacing: Jarak.s2,
                     runSpacing: 2,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(nama, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      if (saya) const Label('Kamu', warna: Warna.tintaTua),
+                      Text(nama, style: tema.titleSmall),
+                      if (saya) const Label('Kamu', nada: Nada.info),
                     ],
                   ),
-                  Text(rincian, style: const TextStyle(color: Colors.black87)),
+                  Text(rincian, style: tema.bodySmall),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Jarak.s2),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(formatAngka(poin < 0 ? 0 : poin), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                const Text('poin', style: TextStyle(color: Colors.black87, fontSize: 12)),
+                Text(formatAngka(poin < 0 ? 0 : poin), style: tema.angka.copyWith(fontSize: tema.titleMedium?.fontSize)),
+                Text('poin', style: tema.bodySmall),
               ],
             ),
           ],
@@ -137,12 +158,12 @@ class PapanPeringkat extends StatelessWidget {
           children: [
             BarisPapan(tampilPeringkat: posisi.tampil, nama: 'Kamu', kelas: s?.kelas, poin: s?.poin ?? 0, hadir: s?.hadir ?? 0, saya: true),
             Padding(
-              padding: const EdgeInsets.only(top: 4, left: 4),
+              padding: const EdgeInsets.only(top: Jarak.s1, left: Jarak.s1),
               child: Text(
                 posisi.tampil == '-'
                     ? 'Kamu belum punya poin. Hadir di pertemuan untuk masuk peringkat.'
                     : 'Peringkatmu di luar ${posisi.total} teratas yang ditampilkan.',
-                style: const TextStyle(color: Colors.black87),
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
           ],
@@ -158,10 +179,10 @@ class PapanPeringkat extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (disematkan != null) ...[
-          Semantics(header: true, child: const Text('Posisimu', style: TextStyle(fontWeight: FontWeight.w700))),
+          Semantics(header: true, child: Text('Posisimu', style: Theme.of(context).textTheme.titleSmall)),
           const SizedBox(height: 6),
           disematkan,
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s4),
         ],
         for (final b in tampilkan) ...[
           BarisPapan(
@@ -185,9 +206,9 @@ class PapanPeringkat extends StatelessWidget {
             ),
           ),
         if (data.length >= batasPeringkat)
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: Text('Peringkat menampilkan 300 teratas.', style: TextStyle(color: Colors.black87)),
+          Padding(
+            padding: const EdgeInsets.only(top: Jarak.s1),
+            child: Text('Peringkat menampilkan 300 teratas.', style: Theme.of(context).textTheme.bodySmall),
           ),
       ],
     );
@@ -215,33 +236,31 @@ class KartuKlasemen extends StatelessWidget {
     ];
     final tertinggi = kelas.fold<int>(0, (m, k) => k.total > m ? k.total : m);
     final pemimpin = tertinggi > 0 && kelas.where((k) => k.total == tertinggi).length == 1 ? kelas.firstWhere((k) => k.total == tertinggi).kelas : null;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const JudulBagian('Klasemen kelas', ikon: Icons.emoji_events_outlined, keterangan: 'Kelas mana yang paling rajin? Poin semua peserta dijumlahkan.'),
-            const SizedBox(height: 12),
-            BarisFilter(
-              anak: [
-                for (final k in kelas)
-                  _KartuKelas(
-                    kelas: k.kelas,
-                    jumlah: k.jumlah,
-                    total: k.total,
-                    memimpin: k.kelas == pemimpin,
-                    milikku: k.kelas == kelasSaya,
-                  ),
-              ],
+    return KartuBagian(
+      judul: 'Klasemen kelas',
+      ikon: Icons.emoji_events_outlined,
+      keterangan: 'Kelas mana yang paling rajin? Poin semua peserta dijumlahkan.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          BarisFilter(
+            anak: [
+              for (final k in kelas)
+                _KartuKelas(
+                  kelas: k.kelas,
+                  jumlah: k.jumlah,
+                  total: k.total,
+                  memimpin: k.kelas == pemimpin,
+                  milikku: k.kelas == kelasSaya,
+                ),
+            ],
+          ),
+          if (data.length >= batasPeringkat)
+            Padding(
+              padding: const EdgeInsets.only(top: Jarak.s2),
+              child: Text('Dihitung dari 300 skor teratas.', style: Theme.of(context).textTheme.bodySmall),
             ),
-            if (data.length >= batasPeringkat)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: Text('Dihitung dari 300 skor teratas.', style: TextStyle(color: Colors.black87)),
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -259,30 +278,31 @@ class _KartuKelas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rata = jumlah == 0 ? 0 : total / jumlah;
+    final tema = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(Jarak.s3),
       decoration: BoxDecoration(
-        color: milikku ? Warna.tintaMuda : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: milikku ? Warna.tinta : Warna.tintaMuda, width: milikku ? 2 : 1),
+        color: milikku ? Warna.tinta50 : Colors.white,
+        borderRadius: Sudut.rSedang,
+        border: Border.all(color: milikku ? Warna.tinta600 : Warna.tinta100, width: milikku ? 2 : 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s1,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text('Kelas $kelas', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              if (memimpin) const Label('Memimpin', warna: Warna.benar),
-              if (milikku) const Label('Kelasmu', warna: Warna.tintaTua),
+              Text('Kelas $kelas', style: tema.titleMedium),
+              if (memimpin) const Label('Memimpin', nada: Nada.sukses),
+              if (milikku) const Label('Kelasmu', nada: Nada.info),
             ],
           ),
-          const SizedBox(height: 6),
-          Text('${formatAngka(total)} poin', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-          Text('$jumlah peserta', style: const TextStyle(color: Colors.black87)),
-          Text('Rata-rata ${formatAngka(rata, desimal: 1)} poin', style: const TextStyle(color: Colors.black87)),
+          const SizedBox(height: Jarak.s2),
+          Text('${formatAngka(total)} poin', style: tema.angka),
+          Text('$jumlah peserta', style: tema.bodySmall),
+          Text('Rata-rata ${formatAngka(rata, desimal: 1)} poin', style: tema.bodySmall),
         ],
       ),
     );
@@ -329,7 +349,7 @@ class PanelLencana extends ConsumerWidget {
         },
       );
     } else if (!absen.hasValue || !abstrak.hasValue || !pertemuan.hasValue) {
-      isi = const Padding(padding: EdgeInsets.all(16), child: Memuat(pesan: 'Memuat lencana'));
+      isi = const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat lencana'));
     } else {
       final daftar = hitungLencana(
         [for (final a in absen.requireValue) (pertemuanId: a.pertemuanId, mapel: a.mapel, fase: a.fase, lintas: a.lintasKelas, bonus: a.poinBonus)],
@@ -339,15 +359,7 @@ class PanelLencana extends ConsumerWidget {
       );
       isi = KisiLencana(daftar: daftar);
     }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [const JudulBagian('Lencanamu', ikon: Icons.military_tech_outlined), const SizedBox(height: 12), isi],
-        ),
-      ),
-    );
+    return KartuBagian(judul: 'Lencanamu', ikon: Icons.military_tech_outlined, child: isi);
   }
 }
 
@@ -371,38 +383,51 @@ class _KartuLencana extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final persen = (lencana.kemajuan * 100).round();
-    final warna = lencana.diraih ? Warna.benar : Colors.black54;
-    final status = lencana.diraih ? 'Diraih' : 'Belum diraih, $persen persen';
+    final diraih = lencana.diraih;
+    final status = diraih ? 'Diraih' : 'Belum diraih, $persen persen';
+    final tema = Theme.of(context).textTheme;
     return Semantics(
       container: true,
       label: '${lencana.judul}. ${lencana.deskripsi} $status',
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(Jarak.s3),
         decoration: BoxDecoration(
-          color: lencana.diraih ? Warna.benar.withValues(alpha: 0.08) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: lencana.diraih ? Warna.benar : Warna.tintaMuda, width: lencana.diraih ? 2 : 1),
+          color: diraih ? Nada.sukses.latar : Colors.white,
+          borderRadius: Sudut.rSedang,
+          border: Border.all(color: diraih ? Nada.sukses.garis : Warna.tinta100),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(lencana.diraih ? Icons.check_circle : ikonLencana(lencana.kode), color: warna),
-                const SizedBox(width: 8),
-                Expanded(child: Text(lencana.judul, style: const TextStyle(fontWeight: FontWeight.w700))),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(color: diraih ? Warna.benar : Warna.tinta50, shape: BoxShape.circle),
+                  alignment: Alignment.center,
+                  child: Icon(diraih ? Icons.check : ikonLencana(lencana.kode), size: 18, color: diraih ? Colors.white : Warna.tinta600),
+                ),
+                const SizedBox(width: Jarak.s2),
+                Expanded(child: Text(lencana.judul, style: tema.titleSmall)),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(lencana.deskripsi, style: const TextStyle(color: Colors.black87)),
-            const SizedBox(height: 8),
-            ClipRRect(
+            const SizedBox(height: Jarak.s2),
+            Text(lencana.deskripsi, style: tema.bodySmall),
+            const SizedBox(height: Jarak.s2),
+            LinearProgressIndicator(
+              value: lencana.kemajuan,
+              minHeight: 6,
               borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(value: lencana.kemajuan, minHeight: 8, color: warna, backgroundColor: Warna.tintaMuda),
+              color: diraih ? Warna.benar : Warna.tinta600,
+              backgroundColor: diraih ? Nada.sukses.garis : Warna.tinta100,
             ),
-            const SizedBox(height: 4),
-            Text(lencana.diraih ? 'Diraih' : '$persen%', style: TextStyle(color: warna, fontWeight: FontWeight.w700)),
+            const SizedBox(height: Jarak.s1),
+            Text(
+              diraih ? 'Diraih' : '$persen%',
+              style: tema.labelMedium?.copyWith(color: diraih ? Nada.sukses.teks : Warna.teksRedup, fontWeight: FontWeight.w700),
+            ),
           ],
         ),
       ),
@@ -429,27 +454,24 @@ class PenjelasanPoin extends StatelessWidget {
       'Panitia bisa mengoreksi poin bila ada yang keliru.',
       'Poin yang sama berbagi peringkat yang sama (1, 2, 2, 4). Di antara yang seri, yang lebih sering hadir tampil lebih dulu.',
     ];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const JudulBagian('Cara poin dihitung', ikon: Icons.info_outline),
-            const SizedBox(height: 8),
-            for (final b in butir)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('• '),
-                    Expanded(child: Text(b)),
-                  ],
-                ),
+    return KartuBagian(
+      judul: 'Cara poin dihitung',
+      ikon: Icons.info_outline,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final b in butir)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Jarak.s1),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('• ', style: TextStyle(color: Warna.tinta600, fontWeight: FontWeight.w700)),
+                  Expanded(child: Text(b)),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

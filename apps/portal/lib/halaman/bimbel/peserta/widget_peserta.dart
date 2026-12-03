@@ -6,6 +6,7 @@ import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
 import '../../../util/bimbel/jendela_meet.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart';
@@ -19,55 +20,33 @@ import 'provider_peserta.dart';
 /// Tombol teks dengan sasaran sentuh minimal 48 dp.
 final ButtonStyle gayaTombolTeks = TextButton.styleFrom(minimumSize: const Size(48, 48));
 
-/// Kartu satu bagian beranda: judul (dengan ikon) dan isi, plus tautan opsional di bawah. Jarak bawah 16 sudah termasuk.
-class KartuBagian extends StatelessWidget {
-  const KartuBagian({super.key, required this.judul, required this.child, this.ikon, this.tautan});
+/// Keadaan memuat, galat, atau data satu bagian, tanpa memblokir bagian lain. Memuat dan galat dibuat ringkas (satu baris)
+/// supaya kartu yang belum siap tidak lebih menonjol daripada kartu yang sudah berisi.
+Widget tampilAsync<T>(AsyncValue<T> nilai, {required Widget Function(T data) data, required VoidCallback ulangi, String pesanMemuat = 'Memuat'}) => nilai.when(
+  skipLoadingOnReload: true,
+  loading: () => _MemuatSebaris(pesanMemuat),
+  error: (e, _) => GalatSebaris(GalatBimbel.dari(e).pesan, ulangi: ulangi),
+  data: data,
+);
 
-  final String judul;
-  final IconData? ikon;
-  final Widget child;
+/// Lingkaran kecil berputar dan kalimat dalam satu baris.
+class _MemuatSebaris extends StatelessWidget {
+  const _MemuatSebaris(this.pesan);
 
-  /// Tombol tautan di bawah isi (mis. "Lihat peringkat").
-  final Widget? tautan;
+  final String pesan;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (ikon != null) ...[
-                  ExcludeSemantics(child: Icon(ikon, size: 22)),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: Semantics(header: true, child: Text(judul, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            child,
-            if (tautan != null) ...[const SizedBox(height: 8), Align(alignment: Alignment.centerLeft, child: tautan)],
-          ],
-        ),
-      ),
+    padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
+    child: Row(
+      children: [
+        const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+        const SizedBox(width: Jarak.s3),
+        Flexible(child: Text(pesan, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup))),
+      ],
     ),
   );
 }
-
-/// Keadaan memuat, galat, atau data satu bagian, tanpa memblokir bagian lain.
-Widget tampilAsync<T>(AsyncValue<T> nilai, {required Widget Function(T data) data, required VoidCallback ulangi, String pesanMemuat = 'Memuat'}) => nilai.when(
-  skipLoadingOnReload: true,
-  loading: () => Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Memuat(pesan: pesanMemuat)),
-  error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: ulangi),
-  data: data,
-);
 
 /// Teks kosong ringkas di dalam kartu (ikon dan kalimat).
 class TeksKosong extends StatelessWidget {
@@ -80,9 +59,9 @@ class TeksKosong extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      ExcludeSemantics(child: Icon(ikon, size: 20)),
-      const SizedBox(width: 8),
-      Expanded(child: Text(teks)),
+      ExcludeSemantics(child: Icon(ikon, size: 20, color: Warna.teksRedup)),
+      const SizedBox(width: Jarak.s2),
+      Expanded(child: Text(teks, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup))),
     ],
   );
 }
@@ -153,7 +132,7 @@ class TombolMeet extends ConsumerWidget {
           icon: const Icon(Icons.videocam_outlined),
           label: Text(label),
         ),
-        if (keterangan != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(keterangan, style: Theme.of(context).textTheme.bodySmall)),
+        if (keterangan != null) Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text(keterangan, style: Theme.of(context).textTheme.bodySmall)),
         if (gagalMemuat) GalatSebaris('Tautan Meet belum bisa dimuat.', ulangi: () => ref.invalidate(meetProgramProvider(programId))),
       ],
     );

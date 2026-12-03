@@ -6,6 +6,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/waktu.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 
 // Panel tampilan halaman absen: peringatan peramban, hasil berhasil, dan galat menurut alasannya. Tanpa logika kirim.
@@ -17,62 +18,59 @@ class PeringatanBrowser extends StatelessWidget {
   const PeringatanBrowser({super.key});
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: Card(
-      color: const Color(0xFFFFF7E0),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ExcludeSemantics(child: Icon(Icons.warning_amber_rounded, color: Warna.raguTeks)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Buka di Chrome/Safari bila login gagal', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: Warna.tintaTua)),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Kamu membuka halaman ini dari dalam aplikasi lain. Login sering gagal di sini. Salin tautan halaman ini lalu buka di Chrome atau Safari.',
-                    style: TextStyle(color: Warna.tintaTua),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(bottom: Jarak.s4),
+    child: Spanduk(
+      nada: Nada.sorot,
+      ikon: Icons.warning_amber_rounded,
+      judul: 'Buka di Chrome/Safari bila login gagal',
+      pesan: 'Kamu membuka halaman ini dari dalam aplikasi lain. Login sering gagal di sini. Salin tautan halaman ini lalu buka di Chrome atau Safari.',
     ),
   );
 }
 
-/// Kartu berjudul dengan ikon besar di atas, pesan, dan baris tombol.
+/// Kartu hasil absen: ikon besar dalam lingkaran bernada (sukses atau bahaya), judul, isi, dan baris tombol. Kepalanya di
+/// tengah supaya hasil langsung terbaca; isi rata kiri.
 class _KartuHasil extends StatelessWidget {
-  const _KartuHasil({required this.ikon, required this.warna, required this.judul, required this.children});
+  const _KartuHasil({required this.ikon, required this.nada, required this.judul, required this.children, this.tombol = const []});
 
   final IconData ikon;
-  final Color warna;
+  final Nada nada;
   final String judul;
   final List<Widget> children;
+  final List<Widget> tombol;
 
   @override
   Widget build(BuildContext context) => Card(
+    shape: RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: BorderSide(color: nada.garis)),
     child: Padding(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? Jarak.s5 : Jarak.s6),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ExcludeSemantics(child: Icon(ikon, size: 44, color: warna)),
-          const SizedBox(height: 8),
+          Center(
+            child: ExcludeSemantics(
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(color: nada.latar, shape: BoxShape.circle, border: Border.all(color: nada.garis, width: 2)),
+                alignment: Alignment.center,
+                child: Icon(ikon, size: 40, color: nada.ikon),
+              ),
+            ),
+          ),
+          const SizedBox(height: Jarak.s4),
           Semantics(
             header: true,
             liveRegion: true,
-            child: Text(judul, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            child: Text(judul, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
           ...children,
+          if (tombol.isNotEmpty) ...[
+            const SizedBox(height: Jarak.s5),
+            Wrap(alignment: WrapAlignment.center, spacing: Jarak.s3, runSpacing: Jarak.s2, children: tombol),
+          ],
         ],
       ),
     ),
@@ -85,18 +83,16 @@ class _BarisFakta extends StatelessWidget {
   final String label;
   final String nilai;
 
+  // Label di kiri dan nilai di kanan bila muat satu baris; bila tidak (layar sempit, teks besar), nilai turun ke bawah label.
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    padding: const EdgeInsets.symmetric(vertical: Jarak.s1),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: Jarak.s3,
       children: [
-        Expanded(flex: 4, child: Text(label)),
-        const SizedBox(width: 8),
-        Expanded(
-          flex: 5,
-          child: Text(nilai, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w700)),
-        ),
+        Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+        Text(nilai, style: const TextStyle(fontWeight: FontWeight.w700, color: Warna.tinta900, fontFeatures: [FontFeature.tabularFigures()])),
       ],
     ),
   );
@@ -114,36 +110,48 @@ class PanelBerhasilAbsen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final waktu = hasil.waktu ?? (hasil.sekarangMs == null ? null : DateTime.fromMillisecondsSinceEpoch(hasil.sekarangMs!));
+    final tema = Theme.of(context).textTheme;
     return _KartuHasil(
-      ikon: Icons.check_circle,
-      warna: Warna.benar,
+      ikon: Icons.check_rounded,
+      nada: Nada.sukses,
       judul: hasil.sudahAbsen ? 'Kamu sudah absen' : 'Absen berhasil',
+      tombol: [
+        FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
+        TextButton(style: TextButton.styleFrom(minimumSize: const Size(_sasaranMin, _sasaranMin)), onPressed: () => context.go(Rute.peringkat), child: const Text('Lihat peringkat')),
+      ],
       children: [
-        Text(hasil.sudahAbsen ? 'Absenmu di pertemuan ini sudah tercatat sebelumnya. Tidak perlu absen lagi.' : 'Absenmu sudah tercatat. Selamat belajar!'),
-        if (pertemuan != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(pertemuan!, style: const TextStyle(fontWeight: FontWeight.w600))),
+        Text(
+          hasil.sudahAbsen ? 'Absenmu di pertemuan ini sudah tercatat sebelumnya. Tidak perlu absen lagi.' : 'Absenmu sudah tercatat. Selamat belajar!',
+          textAlign: TextAlign.center,
+          style: tema.bodyMedium?.copyWith(color: Warna.teksRedup),
+        ),
+        if (pertemuan != null)
+          Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text(pertemuan!, textAlign: TextAlign.center, style: tema.titleSmall)),
         if (hasil.lintas)
           const Padding(
-            padding: EdgeInsets.only(top: 8),
+            padding: EdgeInsets.only(top: Jarak.s3),
             child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
+              alignment: WrapAlignment.center,
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
-              children: [Label('lintas kelas'), Text('Kamu absen di kelas lain. Poinnya tetap masuk.')],
+              children: [Label('lintas kelas', nada: Nada.info), Text('Kamu absen di kelas lain. Poinnya tetap masuk.', textAlign: TextAlign.center)],
             ),
           ),
-        const Divider(height: 28),
-        _BarisFakta('Poin dari absen ini', '+${hasil.poin}'),
-        if (hasil.totalPoin != null) _BarisFakta('Total poinmu', formatAngka(hasil.totalPoin! < 0 ? 0 : hasil.totalPoin!)),
-        if (hasil.peringkat != null) _BarisFakta('Peringkatmu', '${hasil.peringkat}'),
-        if (waktu != null) _BarisFakta('Waktu tercatat', formatTanggalSingkat(waktu)),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          children: [
-            FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
-            TextButton(style: TextButton.styleFrom(minimumSize: const Size(_sasaranMin, _sasaranMin)), onPressed: () => context.go(Rute.peringkat), child: const Text('Lihat peringkat')),
-          ],
+        const SizedBox(height: Jarak.s5),
+        // Rincian poin dalam kotak tinta muda, angka rata kanan.
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s2),
+          decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.tinta100)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _BarisFakta('Poin dari absen ini', '+${hasil.poin}'),
+              if (hasil.totalPoin != null) _BarisFakta('Total poinmu', formatAngka(hasil.totalPoin! < 0 ? 0 : hasil.totalPoin!)),
+              if (hasil.peringkat != null) _BarisFakta('Peringkatmu', '${hasil.peringkat}'),
+              if (waktu != null) _BarisFakta('Waktu tercatat', formatTanggalSingkat(waktu)),
+            ],
+          ),
         ),
       ],
     );
@@ -238,38 +246,30 @@ class PanelGalatAbsen extends StatelessWidget {
         tombol.add(OutlinedButton(onPressed: () => context.go(Rute.daftar), child: const Text('Lihat program')));
       }
     }
-    final isi = [
-      Text(t.pesan),
-      if (tombol.isNotEmpty) ...[const SizedBox(height: 16), Wrap(spacing: 12, runSpacing: 8, children: tombol)],
-    ];
     if (dalamForm) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: Warna.salah.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12), border: Border.all(color: Warna.salah)),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const ExcludeSemantics(child: Icon(Icons.error_outline, color: Warna.salah)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [Text(t.judul, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 2), ...isi],
-                    ),
-                  ),
+        padding: const EdgeInsets.only(bottom: Jarak.s3),
+        child: Spanduk(
+          nada: Nada.bahaya,
+          umumkan: true,
+          judul: t.judul,
+          pesan: t.pesan,
+          aksi: tombol.isEmpty
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(top: Jarak.s1),
+                  child: Wrap(spacing: Jarak.s3, runSpacing: Jarak.s2, children: tombol),
                 ),
-              ],
-            ),
-          ),
         ),
       );
     }
-    return _KartuHasil(ikon: Icons.error_outline, warna: Warna.salah, judul: t.judul, children: isi);
+    return _KartuHasil(
+      ikon: Icons.priority_high_rounded,
+      nada: Nada.bahaya,
+      judul: t.judul,
+      tombol: tombol,
+      children: [Text(t.pesan, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup))],
+    );
   }
 }
 
@@ -292,27 +292,38 @@ class PilihanPertemuan extends StatelessWidget {
     label: '$judul. $keterangan',
     onTap: onPilih,
     child: ExcludeSemantics(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPilih,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _sasaranMin),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            child: Row(
-              children: [
-                Icon(terpilih ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: Warna.tinta),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(judul, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text(keterangan, style: Theme.of(context).textTheme.bodySmall),
-                    ],
-                  ),
+      child: Padding(
+        padding: const EdgeInsets.only(top: Jarak.s2),
+        // Pilihan berbingkai; yang terpilih berlatar tinta muda dan berbingkai tegas, selain tanda radio yang terisi.
+        child: Material(
+          color: terpilih ? Warna.tinta50 : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: Sudut.rSedang,
+            side: BorderSide(color: terpilih ? Warna.tinta600 : Warna.tinta100, width: terpilih ? 2 : 1),
+          ),
+          child: InkWell(
+            borderRadius: Sudut.rSedang,
+            onTap: onPilih,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _sasaranMin),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Jarak.s3, horizontal: Jarak.s3),
+                child: Row(
+                  children: [
+                    Icon(terpilih ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: Warna.tinta600),
+                    const SizedBox(width: Jarak.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(judul, style: Theme.of(context).textTheme.titleSmall),
+                          Text(keterangan, style: Theme.of(context).textTheme.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

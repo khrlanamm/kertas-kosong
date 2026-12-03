@@ -4,11 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
-import '../../../widget/bimbel/bersama/komponen_umum.dart';
+import '../../../tema.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show sasaranSentuh;
 import '../../../widget/bimbel/bersama/latar_program.dart';
 import '../../../widget/bimbel/bersama/papan_peringkat.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart';
 import '../../../util/waktu.dart';
+import '../../../widget/kartu_bagian.dart';
+import '../../../widget/kepala_halaman.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 
 /// Peringkat (`/peringkat`): tab Semua dan satu tab per kelas program (satu kelas: tanpa tab), klasemen kelas, lencana
@@ -96,40 +100,37 @@ class _IsiPeringkatState extends ConsumerState<IsiPeringkat> {
     final semua = _muatan[''];
     final uidSaya = tampil.peserta && (kunciTab.isEmpty || kunciTab == tampil.kelas) ? tampil.uid : null;
 
+    // Satu tombol Segarkan di kepala halaman mengambil ulang papan yang tampil sekaligus klasemen (dari skor Semua).
+    final segarkan = OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
+      onPressed: muatan.memuat ? null : () => _segarkan(kunciTab),
+      icon: muatan.memuat ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh),
+      label: const Text('Segarkan'),
+    );
+
     return ListView(
       children: [
         Lebar(
           maks: 960,
-          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (adaTab) ...[_Klasemen(tampil: tampil, semua: semua, segarkan: () => _muat('')), const SizedBox(height: 16)],
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  const Expanded(child: JudulBagian('Peringkat', ikon: Icons.leaderboard_outlined)),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
-                    onPressed: muatan.memuat ? null : () => _segarkan(kunciTab),
-                    icon: muatan.memuat ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh),
-                    label: const Text('Segarkan'),
-                  ),
-                ],
+              KepalaHalaman(
+                judul: 'Peringkat',
+                keterangan: muatan.diperbarui == null ? null : 'Diperbarui pukul ${formatJam(muatan.diperbarui!)}',
+                aksi: [segarkan],
+                jarakBawah: Jarak.s4,
               ),
-              if (muatan.diperbarui != null) ...[
-                const SizedBox(height: 4),
-                Text('Diperbarui pukul ${formatJam(muatan.diperbarui!)}', style: const TextStyle(color: Colors.black87)),
-              ],
-              const SizedBox(height: 8),
-              if (adaTab)
+              if (adaTab) ...[_Klasemen(tampil: tampil, semua: semua, segarkan: () => _muat('')), const SizedBox(height: Jarak.s4)],
+              if (adaTab) ...[
                 _TabKelas(
                   key: ValueKey(program.kelas.length),
                   label: ['Semua', for (final k in program.kelas) 'Kelas $k'],
                   awal: tab,
                   padaPilih: _pilihTab,
                 ),
-              const SizedBox(height: 12),
+                const SizedBox(height: Jarak.s3),
+              ],
               _Papan(
                 tampil: tampil,
                 muatan: muatan,
@@ -138,10 +139,11 @@ class _IsiPeringkatState extends ConsumerState<IsiPeringkat> {
                 padaToggle: () => setState(() => _semuaTampil = !_semuaTampil),
                 ulangi: () => _muat(kunciTab),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s6),
               PanelLencana(tampil: tampil),
-              if (tampil.peserta && tampil.kelas != null) const SizedBox(height: 16),
+              if (tampil.peserta && tampil.kelas != null) const SizedBox(height: Jarak.s4),
               PenjelasanPoin(program: program),
+              const SizedBox(height: Jarak.s6),
             ],
           ),
         ),
@@ -165,15 +167,19 @@ class _Papan extends StatelessWidget {
     final data = muatan.data;
     if (data == null) {
       if (muatan.galat != null) return PesanGalat(GalatBimbel.dari(muatan.galat!).pesan, ulangi: ulangi);
-      return const Padding(padding: EdgeInsets.all(24), child: Memuat(pesan: 'Memuat peringkat'));
+      return const Padding(padding: EdgeInsets.all(Jarak.s6), child: Memuat(pesan: 'Memuat peringkat'));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (muatan.galat != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text('Gagal menyegarkan: ${GalatBimbel.dari(muatan.galat!).pesan} Yang tampil adalah data sebelumnya.', style: const TextStyle(color: Colors.black87)),
+            padding: const EdgeInsets.only(bottom: Jarak.s3),
+            child: Spanduk(
+              nada: Nada.peringatan,
+              umumkan: true,
+              pesan: 'Gagal menyegarkan: ${GalatBimbel.dari(muatan.galat!).pesan} Yang tampil adalah data sebelumnya.',
+            ),
           ),
         PapanPeringkat(program: tampil.program, data: data, uidSaya: uidSaya, semuaTampil: semuaTampil, padaToggle: padaToggle),
       ],
@@ -192,21 +198,12 @@ class _Klasemen extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = semua?.data;
     if (data != null) return KartuKlasemen(program: tampil.program, data: data, kelasSaya: tampil.kelas);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const JudulBagian('Klasemen kelas', ikon: Icons.emoji_events_outlined),
-            const SizedBox(height: 8),
-            if (semua?.galat != null)
-              PesanGalat(GalatBimbel.dari(semua!.galat!).pesan, ulangi: segarkan)
-            else
-              const Padding(padding: EdgeInsets.all(16), child: Memuat(pesan: 'Memuat klasemen')),
-          ],
-        ),
-      ),
+    return KartuBagian(
+      judul: 'Klasemen kelas',
+      ikon: Icons.emoji_events_outlined,
+      child: semua?.galat != null
+          ? PesanGalat(GalatBimbel.dari(semua!.galat!).pesan, ulangi: segarkan)
+          : const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat klasemen')),
     );
   }
 }

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/providers_bimbel.dart' show KonteksSaya;
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
+import '../../../widget/kepala_halaman.dart';
 import '../../../widget/umum.dart';
 import 'kartu_info.dart';
 import 'kartu_pertemuan.dart';
@@ -53,40 +55,31 @@ class BerandaPeserta extends ConsumerWidget {
     const caraAbsen = PanelCaraAbsen();
     final panduan = PanelPanduan(program: program);
 
+    // Pertemuan berikutnya adalah kartu utama: selebar halaman di atas kolom. Di layar lebar sisanya dibagi dua kolom
+    // (kegiatan kelas di kiri, poin dan panduan di kanan); di layar sempit satu kolom.
     return LayoutBuilder(
       builder: (context, batas) {
         final dua = batas.maxWidth >= lebarDuaKolomPeserta;
-        final tema = Theme.of(context).textTheme;
-        final kepala = Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(header: true, child: Text(sapaan, style: tema.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
-              Text('Kelas ${konteks.kelas ?? '-'} · ${program.judul}', style: tema.bodyMedium),
-            ],
-          ),
-        );
         return ListView(
           children: [
             Lebar(
               maks: 1100,
-              padding: const EdgeInsets.all(16),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  kepala,
+                  KepalaHalaman(judul: sapaan, keterangan: 'Kelas ${konteks.kelas ?? '-'} · ${program.judul}'),
+                  pertemuan,
                   if (dua)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Column(children: [pertemuan, kelasLain, jadwal, tim, rekaman])),
-                        const SizedBox(width: 16),
+                        Expanded(child: Column(children: [kelasLain, jadwal, tim, rekaman])),
+                        const SizedBox(width: Jarak.s4),
                         Expanded(child: Column(children: [poin, lencana, riwayat, caraAbsen, panduan])),
                       ],
                     )
                   else
-                    Column(children: [pertemuan, kelasLain, poin, lencana, jadwal, tim, rekaman, riwayat, caraAbsen, panduan]),
+                    Column(children: [kelasLain, poin, lencana, jadwal, tim, rekaman, riwayat, caraAbsen, panduan]),
                 ],
               ),
             ),

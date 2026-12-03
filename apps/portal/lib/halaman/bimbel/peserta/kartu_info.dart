@@ -10,6 +10,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart';
+import '../../../widget/kartu_bagian.dart';
 import '../../../widget/konten.dart';
 import 'logika_peserta.dart';
 import 'widget_peserta.dart';
@@ -38,6 +39,7 @@ class KartuTim extends ConsumerWidget {
     return KartuBagian(
       judul: 'Tim pengajar kelas ${konteks.kelas ?? ''}',
       ikon: Icons.groups_outlined,
+      jarakBawah: Jarak.s4,
       child: tampilAsync(
         slot,
         pesanMemuat: 'Memuat tim pengajar',
@@ -52,9 +54,9 @@ class KartuTim extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var i = 0; i < milik.length; i++) ...[
-                if (i > 0) const Divider(height: 16),
-                Text(program.namaMapel(milik[i].mapel), style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
+                if (i > 0) const Divider(height: Jarak.s5),
+                Text(program.namaMapel(milik[i].mapel), style: tema.titleSmall),
+                const SizedBox(height: Jarak.s1),
                 Text.rich(TextSpan(children: [TextSpan(text: 'Tentor: ', style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600)), TextSpan(text: _namaTim(milik[i].tentor))])),
                 Text.rich(TextSpan(children: [TextSpan(text: 'Fasilitator: ', style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600)), TextSpan(text: _namaTim(milik[i].fasilitator))])),
               ],
@@ -79,6 +81,7 @@ class KartuRekaman extends ConsumerWidget {
     return KartuBagian(
       judul: 'Rekaman terbaru',
       ikon: Icons.video_library_outlined,
+      jarakBawah: Jarak.s4,
       tautan: TextButton.icon(
         style: gayaTombolTeks,
         onPressed: () => context.go(Rute.perpustakaan),
@@ -95,7 +98,10 @@ class KartuRekaman extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final p in rekaman) _BarisRekaman(pertemuan: p, program: program, saya: konteks.kelas),
+              for (var i = 0; i < rekaman.length; i++) ...[
+                if (i > 0) const Divider(height: Jarak.s2),
+                _BarisRekaman(pertemuan: rekaman[i], program: program, saya: konteks.kelas),
+              ],
             ],
           );
         },
@@ -118,7 +124,7 @@ class _BarisRekaman extends ConsumerWidget {
     final tanggal = p.selesai ?? p.mulai;
     final judul = '${program.namaMapel(p.mapel)}, Fase ${p.fase}';
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: Jarak.s1),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -126,12 +132,13 @@ class _BarisRekaman extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(judul, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(judul, style: tema.titleSmall),
+                const SizedBox(height: 2),
                 Text('Kelas ${p.kelas}${p.kelas == saya ? '' : ' (lintas kelas)'}${tanggal == null ? '' : ' · ${formatTanggal(tanggal)}'}', style: tema.bodySmall),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: Jarak.s2),
           TextButton.icon(
             style: gayaTombolTeks,
             onPressed: () => bukaTautanAman(context, ref, p.linkRekaman, sah: tautanRekamanValid, nama: 'Tautan rekaman'),
@@ -144,7 +151,7 @@ class _BarisRekaman extends ConsumerWidget {
   }
 }
 
-/// Panel lipat dalam kartu, dengan ikon dan judul.
+/// Panel lipat dalam kartu, dengan ikon dan judul. Kepalanya sama dengan `KartuBagian` (ikon dalam ubin tinta muda).
 class _PanelLipat extends StatelessWidget {
   const _PanelLipat({required this.judul, required this.ikon, required this.children});
 
@@ -154,15 +161,23 @@ class _PanelLipat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.only(bottom: Jarak.s4),
     child: Card(
       clipBehavior: Clip.antiAlias,
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          leading: ExcludeSemantics(child: Icon(ikon, color: Warna.tinta)),
-          title: Text(judul, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          leading: ExcludeSemantics(
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
+              alignment: Alignment.center,
+              child: Icon(ikon, size: 18, color: Warna.tinta700),
+            ),
+          ),
+          title: Text(judul, style: Theme.of(context).textTheme.titleMedium),
+          childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           expandedAlignment: Alignment.centerLeft,
           children: children,
@@ -191,14 +206,14 @@ class PanelCaraAbsen extends StatelessWidget {
     children: [
       for (var i = 0; i < langkah.length; i++)
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: Jarak.s1),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Lebar minimal yang ikut melebar bersama teks supaya nomor tidak pecah pada skala teks besar.
               ConstrainedBox(
                 constraints: const BoxConstraints(minWidth: 28),
-                child: Text('${i + 1}.', maxLines: 1, softWrap: false, style: const TextStyle(fontWeight: FontWeight.w700)),
+                child: Text('${i + 1}.', maxLines: 1, softWrap: false, style: const TextStyle(fontWeight: FontWeight.w700, color: Warna.tinta700)),
               ),
               Expanded(child: Text(langkah[i])),
             ],
@@ -220,7 +235,11 @@ class PanelPanduan extends StatelessWidget {
     return _PanelLipat(
       judul: 'Panduan program',
       ikon: Icons.menu_book_outlined,
-      children: [teks.isEmpty ? const Text('Panitia belum menulis panduan untuk peserta.') : Konten(teks)],
+      children: [
+        teks.isEmpty
+            ? Text('Panitia belum menulis panduan untuk peserta.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup))
+            : Konten(teks),
+      ],
     );
   }
 }

@@ -39,17 +39,17 @@ class DaftarMateri extends ConsumerWidget {
     final kunci = (pid: pid, pertemuanId: pertemuanId);
     final materi = ref.watch(materiPertemuanProvider(kunci));
     return materi.when(
-      loading: () => const Padding(padding: EdgeInsets.all(16), child: Memuat(pesan: 'Memuat materi')),
+      loading: () => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat materi')),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(materiPertemuanProvider(kunci))),
       data: (daftar) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (tampilkanJudul) ...[JudulBagian(daftar.isEmpty ? 'Materi' : 'Materi (${daftar.length})', ikon: Icons.attach_file), const SizedBox(height: 8)],
+          if (tampilkanJudul) ...[JudulBagian(daftar.isEmpty ? 'Materi' : 'Materi (${daftar.length})', ikon: Icons.attach_file), const SizedBox(height: Jarak.s3)],
           if (daftar.isEmpty)
-            const Text('Belum ada materi untuk pertemuan ini.', style: TextStyle(color: Colors.black87))
+            Text('Belum ada materi untuk pertemuan ini.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup))
           else
             for (var i = 0; i < daftar.length; i++) ...[
-              if (i > 0) const Divider(height: 24),
+              if (i > 0) const Divider(height: Jarak.s6),
               ItemMateri(materi: daftar[i], pid: pid),
             ],
         ],
@@ -93,7 +93,7 @@ class _ItemMateriState extends ConsumerState<ItemMateri> {
   Widget build(BuildContext context) {
     final m = widget.materi;
     final judul = m.judul.trim().isEmpty ? 'Materi tanpa judul' : m.judul.trim();
-    final gaya = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+    final gaya = Theme.of(context).textTheme.titleSmall;
     switch (m.jenis) {
       case JenisMateri.tautan:
         final host = hostDari(m.url);
@@ -130,14 +130,14 @@ class _ItemMateriState extends ConsumerState<ItemMateri> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const ExcludeSemantics(child: Icon(Icons.sticky_note_2_outlined, color: Warna.tinta)),
-                const SizedBox(width: 8),
+                const _IkonMateri(Icons.sticky_note_2_outlined),
+                const SizedBox(width: Jarak.s3),
                 Expanded(child: Text(judul, style: gaya)),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s2),
             Konten(m.teks),
           ],
         );
@@ -161,20 +161,38 @@ class _Baris extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ExcludeSemantics(child: Icon(ikon, color: Warna.tinta)),
-          const SizedBox(width: 8),
+          _IkonMateri(ikon),
+          const SizedBox(width: Jarak.s3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(judul, style: gaya),
-                Text(keterangan, style: const TextStyle(color: Colors.black87)),
+                Text(keterangan, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
           ),
         ],
       ),
-      if (aksi != null) ...[const SizedBox(height: 8), aksi!],
+      if (aksi != null) ...[const SizedBox(height: Jarak.s2), Padding(padding: const EdgeInsets.only(left: 44), child: aksi!)],
     ],
+  );
+}
+
+/// Ikon jenis materi dalam ubin kecil, sejajar dengan ikon kepala kartu.
+class _IkonMateri extends StatelessWidget {
+  const _IkonMateri(this.ikon);
+
+  final IconData ikon;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: 32,
+      height: 32,
+      decoration: const BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rKecil, border: Border.fromBorderSide(BorderSide(color: Warna.tinta100))),
+      alignment: Alignment.center,
+      child: Icon(ikon, size: 18, color: Warna.tinta700),
+    ),
   );
 }

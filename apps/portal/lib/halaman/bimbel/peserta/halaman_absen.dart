@@ -14,11 +14,13 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/providers.dart' show authProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
 import '../../../util/bimbel/titipan_token_absen.dart';
 import '../../../util/bimbel/validasi.dart';
 import '../../../util/peramban.dart' show adalahBrowserDalamAplikasi;
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'panel_absen.dart';
 import 'provider_peserta.dart';
@@ -270,7 +272,6 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
         children: [
           Lebar(
             maks: 560,
-            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -343,13 +344,17 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
       _pertemuanIdEfektif = null;
     } else if (sSudahAda) {
       _pertemuanIdEfektif = widget.pertemuanId;
-      pilihan = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ExcludeSemantics(child: Icon(Icons.event_outlined)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(_labelPertemuan(program, widget.pertemuanId!), style: const TextStyle(fontWeight: FontWeight.w700))),
-        ],
+      pilihan = Container(
+        padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: Jarak.s3),
+        decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.tinta100)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ExcludeSemantics(child: Icon(Icons.event_outlined, color: Warna.tinta700)),
+            const SizedBox(width: Jarak.s2),
+            Expanded(child: Text(_labelPertemuan(program, widget.pertemuanId!), style: tema.titleSmall)),
+          ],
+        ),
       );
     } else {
       pilihan = _DaftarPertemuanTerbuka(
@@ -365,19 +370,45 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Jarak.s5),
         child: Form(
           key: _kunciForm,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(header: true, child: Text('Absen dengan kode 6 digit', style: tema.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
-              const SizedBox(height: 4),
-              const Text('Ketik kode 6 digit yang tampil di layar fasilitator. Spasi dan tanda strip boleh dipakai.'),
-              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rSedang),
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.pin_outlined, color: Warna.tinta700),
+                    ),
+                  ),
+                  const SizedBox(width: Jarak.s3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(header: true, child: Text('Absen dengan kode 6 digit', style: tema.titleMedium)),
+                        const SizedBox(height: Jarak.s1),
+                        Text(
+                          'Ketik kode 6 digit yang tampil di layar fasilitator. Spasi dan tanda strip boleh dipakai.',
+                          style: tema.bodyMedium?.copyWith(color: Warna.teksRedup),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Jarak.s5),
               pilihan,
               if (pid != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: Jarak.s5),
+                // Kode diketik besar dan di tengah dengan digit selebar sama, supaya mudah dicocokkan dengan layar fasilitator.
                 TextFormField(
                   controller: _kontrolKode,
                   enabled: !_mengirim,
@@ -386,12 +417,20 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
                   autofillHints: null,
                   enableSuggestions: false,
                   autocorrect: false,
+                  textAlign: TextAlign.center,
+                  style: tema.angka.copyWith(letterSpacing: 4),
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 \-]')), LengthLimitingTextInputFormatter(14)],
-                  decoration: const InputDecoration(labelText: 'Kode 6 digit', hintText: '123 456'),
+                  decoration: InputDecoration(
+                    labelText: 'Kode 6 digit',
+                    hintText: '123 456',
+                    hintStyle: tema.angka.copyWith(letterSpacing: 4, color: Warna.tinta300),
+                    floatingLabelAlignment: FloatingLabelAlignment.center,
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
+                  ),
                   validator: pesanKodeAbsen,
                   onFieldSubmitted: (_) => _kirimForm(),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: Jarak.s4),
                 // Hanya bagian yang bergantung pada sisa kunci yang berdetak tiap detik, bukan seluruh halaman dan formulir.
                 _DenganSisaKunci(
                   sampai: _terkunciSampai,
@@ -402,14 +441,14 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (g != null) PanelGalatAbsen(galat: g, dariToken: false, dalamForm: true, mengirim: _mengirim, sisaKunci: sisa),
-                        if (_mengirim) const Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator()),
+                        if (_mengirim) const Padding(padding: EdgeInsets.only(bottom: Jarak.s3), child: LinearProgressIndicator()),
                         FilledButton(onPressed: bisaKirim ? _kirimForm : null, child: const Text('Kirim')),
                       ],
                     );
                   },
                 ),
               ],
-              const SizedBox(height: 4),
+              const SizedBox(height: Jarak.s2),
               TextButton(
                 style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 onPressed: () => context.go(Rute.beranda),
@@ -493,19 +532,16 @@ class _DaftarPertemuanTerbuka extends ConsumerWidget {
         final terpilih = dipilih ?? (terbuka.length == 1 ? terbuka.first.id : null);
         padaEfektif(terpilih);
         if (terbuka.isEmpty) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Belum ada absensi yang dibuka. Tunggu fasilitator membuka absen, lalu muat ulang daftar ini.'),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(onPressed: () => ref.invalidate(pertemuanProgramProvider(programId)), icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
-            ],
+          return Spanduk(
+            pesan: 'Belum ada absensi yang dibuka. Tunggu fasilitator membuka absen, lalu muat ulang daftar ini.',
+            ikon: Icons.hourglass_empty_rounded,
+            aksi: OutlinedButton.icon(onPressed: () => ref.invalidate(pertemuanProgramProvider(programId)), icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
           );
         }
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Pilih pertemuan', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            Text('Pilih pertemuan', style: Theme.of(context).textTheme.titleSmall),
             for (final p in terbuka)
               PilihanPertemuan(
                 judul: _labelPertemuan(program, p.id),

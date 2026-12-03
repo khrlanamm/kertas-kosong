@@ -7,12 +7,14 @@ import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
 import '../../../widget/bimbel/bersama/baris_jadwal.dart' show KosongFilter;
 import '../../../widget/bimbel/bersama/daftar_kehadiran.dart';
 import '../../../widget/bimbel/bersama/daftar_materi.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart';
 import '../../../widget/bimbel/bersama/latar_program.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart';
+import '../../../widget/kepala_halaman.dart';
 import '../../../widget/umum.dart';
 
 /// Cara mengelompokkan perpustakaan.
@@ -78,11 +80,7 @@ class _IsiPerpustakaanState extends ConsumerState<IsiPerpustakaan> {
     ];
 
     final anak = <Widget>[
-      Text(
-        'Rekaman dan materi dari semua kelas. Kamu boleh belajar dari kelas mana pun.',
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.black87),
-      ),
-      const SizedBox(height: 12),
+      const KepalaHalaman(judul: 'Perpustakaan', keterangan: 'Rekaman dan materi dari semua kelas. Kamu boleh belajar dari kelas mana pun.', jarakBawah: Jarak.s4),
       BarisFilter(
         anak: [
           DropdownFilter<KelompokPerpustakaan>(
@@ -117,7 +115,7 @@ class _IsiPerpustakaanState extends ConsumerState<IsiPerpustakaan> {
             ),
         ],
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: Jarak.s6),
     ];
 
     if (layak.isEmpty) {
@@ -138,7 +136,6 @@ class _IsiPerpustakaanState extends ConsumerState<IsiPerpustakaan> {
       children: [
         Lebar(
           maks: 960,
-          padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: anak),
         ),
       ],
@@ -197,12 +194,12 @@ class _IsiPerpustakaanState extends ConsumerState<IsiPerpustakaan> {
     for (final k in urutan) {
       final baris = grup[k]!..sort(banding);
       hasil.add(JudulBagian('${judul[k]} (${baris.length})', ikon: _kelompok == KelompokPerpustakaan.mapel ? Icons.menu_book_outlined : Icons.calendar_month_outlined));
-      hasil.add(const SizedBox(height: 8));
+      hasil.add(const SizedBox(height: Jarak.s3));
       for (final p in baris) {
         hasil.add(BarisPerpustakaan(key: ValueKey(p.id), program: program, pertemuan: p, tampilkanMapel: _kelompok == KelompokPerpustakaan.fase));
-        hasil.add(const SizedBox(height: 8));
+        hasil.add(const SizedBox(height: Jarak.s3));
       }
-      hasil.add(const SizedBox(height: 12));
+      hasil.add(const SizedBox(height: Jarak.s3));
     }
     return hasil;
   }
@@ -234,15 +231,16 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
       'Kelas ${p.kelas}',
       if (p.mulai != null) teksWaktuPertemuan(p),
     ].join(' · ');
+    final tema = Theme.of(context).textTheme;
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             onTap: () => context.push(Rute.pertemuan(program.id, p.id)),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s3, Jarak.s2),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -250,22 +248,22 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(judulPertemuan(program, p), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(judulPertemuan(program, p), style: tema.titleMedium),
                         const SizedBox(height: 2),
-                        Text(rincian, style: const TextStyle(color: Colors.black87)),
+                        Text(rincian, style: tema.bodySmall),
                       ],
                     ),
                   ),
-                  const ExcludeSemantics(child: Icon(Icons.chevron_right)),
+                  const ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
                 ],
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: Jarak.s4),
             child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TombolRekaman(url: p.linkRekaman),
@@ -282,20 +280,22 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
             ),
           ),
           if (_terbuka)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            // Bagian yang dibuka berlatar tinta paling muda supaya jelas terpisah dari kepala kartu.
+            Container(
+              margin: const EdgeInsets.only(top: Jarak.s2),
+              padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s3, Jarak.s4, Jarak.s4),
+              decoration: const BoxDecoration(color: Warna.tinta50, border: Border(top: BorderSide(color: Warna.tinta100))),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Divider(),
                   JumlahHadir(pid: program.id, pertemuanId: p.id),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: Jarak.s3),
                   DaftarMateri(pid: program.id, pertemuanId: p.id),
                 ],
               ),
             )
           else
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s2),
         ],
       ),
     );

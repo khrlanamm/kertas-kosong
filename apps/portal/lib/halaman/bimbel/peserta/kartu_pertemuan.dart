@@ -9,6 +9,8 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/jendela_meet.dart' show meetAktif;
 import '../../../util/waktu.dart';
+import '../../../widget/kartu_bagian.dart';
+import '../../../widget/latar.dart';
 import '../../../widget/umum.dart';
 import 'logika_peserta.dart';
 import 'provider_peserta.dart';
@@ -18,10 +20,13 @@ import 'widget_peserta.dart';
 // pertemuan terdekat. Semua logika waktu memakai jam server lewat [sekarangServerProvider].
 
 Label _labelStatus(Pertemuan p, DateTime sekarang) {
-  if (p.absenTerbuka(sekarang)) return const Label('Absen terbuka', warna: Warna.raguTeks);
-  if (sedangBerlangsung(p, sekarang)) return const Label('Sedang berlangsung', warna: Warna.benar);
-  return const Label('Terjadwal');
+  if (p.absenTerbuka(sekarang)) return const Label('Absen terbuka', nada: Nada.sorot);
+  if (sedangBerlangsung(p, sekarang)) return const Label('Sedang berlangsung', nada: Nada.sukses);
+  return const Label('Terjadwal', nada: Nada.info);
 }
+
+/// Lebar isi kartu mulai dari mana tombol pertemuan berikutnya pindah ke kanan keterangan.
+const double _lebarTombolSamping = 640;
 
 /// Hitung mundur atau keterangan waktu satu pertemuan.
 String teksWaktuPertemuan(Pertemuan p, DateTime sekarang) {
@@ -33,7 +38,8 @@ String teksWaktuPertemuan(Pertemuan p, DateTime sekarang) {
   return 'Kelas sudah selesai, absen masih dibuka';
 }
 
-/// (a) Kartu pertemuan berikutnya untuk kelas sendiri.
+/// (a) Kartu pertemuan berikutnya untuk kelas sendiri. Selama ada pertemuan yang akan datang, ini kartu utama beranda
+/// (ditekankan, selebar halaman); saat memuat, galat, atau tanpa pertemuan, kartu biasa.
 class KartuPertemuanBerikutnya extends ConsumerWidget {
   const KartuPertemuanBerikutnya({super.key, required this.konteks, required this.program});
 
@@ -43,77 +49,105 @@ class KartuPertemuanBerikutnya extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pertemuan = ref.watch(pertemuanProgramProvider(konteks.programId));
-    return KartuBagian(
-      judul: 'Pertemuan berikutnya',
-      ikon: Icons.event_outlined,
-      child: tampilAsync(
-        pertemuan,
-        pesanMemuat: 'Memuat jadwal',
-        ulangi: () => ref.invalidate(pertemuanProgramProvider(konteks.programId)),
-        data: (daftar) => _IsiPertemuanBerikutnya(konteks: konteks, program: program, daftar: daftar),
-      ),
-    );
-  }
-}
-
-class _IsiPertemuanBerikutnya extends ConsumerWidget {
-  const _IsiPertemuanBerikutnya({required this.konteks, required this.program, required this.daftar});
-
-  final KonteksSaya konteks;
-  final ProgramBimbel program;
-  final List<Pertemuan> daftar;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+    final daftar = pertemuan.hasError ? null : pertemuan.value;
+    if (daftar == null) {
+      return KartuBagian(
+        judul: 'Pertemuan berikutnya',
+        ikon: Icons.event_outlined,
+        jarakBawah: Jarak.s4,
+        child: tampilAsync(
+          pertemuan,
+          pesanMemuat: 'Memuat jadwal',
+          ulangi: () => ref.invalidate(pertemuanProgramProvider(konteks.programId)),
+          data: (_) => const SizedBox.shrink(),
+        ),
+      );
+    }
     final sekarang = ref.watch(sekarangServerProvider);
     final rencana = rencanaKelasSendiri(daftar, konteks.kelas ?? '', sekarang);
     final p = rencana.utama;
     if (p == null) {
-      return TeksKosong(
-        Icons.event_busy_outlined,
-        rencana.adaPertemuan ? 'Semua pertemuan kelasmu sudah selesai. Rekamannya ada di perpustakaan.' : 'Belum ada pertemuan yang dijadwalkan untuk kelasmu.',
+      return KartuBagian(
+        judul: 'Pertemuan berikutnya',
+        ikon: Icons.event_outlined,
+        jarakBawah: Jarak.s4,
+        child: TeksKosong(
+          Icons.event_busy_outlined,
+          rencana.adaPertemuan ? 'Semua pertemuan kelasmu sudah selesai. Rekamannya ada di perpustakaan.' : 'Belum ada pertemuan yang dijadwalkan untuk kelasmu.',
+        ),
       );
     }
+    return KartuBagian(
+      judul: 'Pertemuan berikutnya',
+      ikon: Icons.event_outlined,
+      penekanan: true,
+      jarakBawah: Jarak.s4,
+      aksi: _labelStatus(p, sekarang),
+      child: _IsiPertemuanBerikutnya(konteks: konteks, program: program, p: p, sekarang: sekarang),
+    );
+  }
+}
+
+class _IsiPertemuanBerikutnya extends StatelessWidget {
+  const _IsiPertemuanBerikutnya({required this.konteks, required this.program, required this.p, required this.sekarang});
+
+  final KonteksSaya konteks;
+  final ProgramBimbel program;
+  final Pertemuan p;
+  final DateTime sekarang;
+
+  @override
+  Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
-    return Column(
+    final keterangan = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(program.namaMapel(p.mapel), style: tema.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-            _labelStatus(p, sekarang),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text('Fase ${p.fase}${p.judul.isEmpty ? '' : ': ${p.judul}'} · Kelas ${p.kelas}'),
-        const SizedBox(height: 8),
+        TeksStabilo(program.namaMapel(p.mapel), style: tema.headlineSmall),
+        const SizedBox(height: Jarak.s1),
+        Text('Fase ${p.fase}${p.judul.isEmpty ? '' : ': ${p.judul}'} · Kelas ${p.kelas}', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+        const SizedBox(height: Jarak.s3),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ExcludeSemantics(child: Icon(Icons.schedule, size: 20)),
-            const SizedBox(width: 8),
+            const ExcludeSemantics(child: Icon(Icons.schedule, size: 20, color: Warna.tinta700)),
+            const SizedBox(width: Jarak.s2),
             Expanded(child: Text(teksJadwal(p))),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
         Semantics(
           liveRegion: false,
-          child: Text(teksWaktuPertemuan(p, sekarang), style: tema.titleMedium?.copyWith(color: Warna.tintaTua, fontWeight: FontWeight.w700)),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.start,
-          children: [
-            TombolMeet(programId: konteks.programId, pertemuan: p, sekarang: sekarang),
-            if (p.absenTerbuka(sekarang)) TombolAbsen(programId: konteks.programId, pertemuanId: p.id),
-          ],
+          child: Text(teksWaktuPertemuan(p, sekarang), style: tema.angka.copyWith(color: Warna.tinta800)),
         ),
       ],
+    );
+    final tombol = Wrap(
+      spacing: Jarak.s3,
+      runSpacing: Jarak.s3,
+      crossAxisAlignment: WrapCrossAlignment.start,
+      children: [
+        TombolMeet(programId: konteks.programId, pertemuan: p, sekarang: sekarang),
+        if (p.absenTerbuka(sekarang)) TombolAbsen(programId: konteks.programId, pertemuanId: p.id),
+      ],
+    );
+    // Tombol di kanan keterangan bila kartunya lebar; di layar sempit atau teks besar tombol turun ke bawahnya.
+    return LayoutBuilder(
+      builder: (context, batas) {
+        if (batas.maxWidth >= _lebarTombolSamping) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: keterangan),
+              const SizedBox(width: Jarak.s6),
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: tombol),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [keterangan, const SizedBox(height: Jarak.s4), tombol],
+        );
+      },
     );
   }
 }
@@ -146,31 +180,33 @@ class _IsiKelasLain extends ConsumerWidget {
     final sekarang = ref.watch(sekarangServerProvider);
     final lain = kelasLainBerlangsung(daftar, konteks.kelas ?? '', sekarang);
     if (lain.isEmpty) return const SizedBox.shrink();
+    final tema = Theme.of(context).textTheme;
     return KartuBagian(
       judul: 'Kelas lain sedang berlangsung',
       ikon: Icons.swap_horiz,
+      jarakBawah: Jarak.s4,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Kamu boleh ikut dan absen di kelas lain. Poinnya tetap masuk, ditandai lintas kelas.'),
+          Text('Kamu boleh ikut dan absen di kelas lain. Poinnya tetap masuk, ditandai lintas kelas.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
           for (final p in lain) ...[
-            const Divider(height: 24),
+            const Divider(height: Jarak.s6),
             Wrap(
-              spacing: 8,
-              runSpacing: 4,
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('${program.namaMapel(p.mapel)} · Kelas ${p.kelas}', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                const Label('lintas kelas'),
+                Text('${program.namaMapel(p.mapel)} · Kelas ${p.kelas}', style: tema.titleSmall),
+                const Label('lintas kelas', nada: Nada.info),
                 _labelStatus(p, sekarang),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(teksJadwal(p)),
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s1),
+            Text(teksJadwal(p), style: tema.bodySmall),
+            const SizedBox(height: Jarak.s3),
             Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: Jarak.s3,
+              runSpacing: Jarak.s3,
               crossAxisAlignment: WrapCrossAlignment.start,
               children: [
                 if (meetAktif(p, sekarang)) TombolMeet(programId: konteks.programId, pertemuan: p, sekarang: sekarang, label: 'Ikut kelas ini'),
@@ -197,6 +233,7 @@ class KartuJadwalTerdekat extends ConsumerWidget {
     return KartuBagian(
       judul: 'Jadwal terdekat',
       ikon: Icons.calendar_month_outlined,
+      jarakBawah: Jarak.s4,
       tautan: TextButton.icon(
         style: gayaTombolTeks,
         onPressed: () => context.go(Rute.jadwal),
@@ -229,7 +266,7 @@ class _IsiJadwalTerdekat extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < berikutnya.length; i++) ...[
-          if (i > 0) const Divider(height: 8),
+          if (i > 0) const Divider(height: Jarak.s2),
           _BarisJadwal(programId: konteks.programId, p: berikutnya[i], program: program, sekarang: sekarang),
         ],
       ],
@@ -248,36 +285,38 @@ class _BarisJadwal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final absen = p.absenTerbuka(sekarang);
+    final tema = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: Sudut.rKecil,
           onTap: () => context.push(Rute.pertemuan(programId, p.id)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
               child: Row(
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(judulPertemuan(p, program.namaMapel), style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text(teksJadwal(p), style: Theme.of(context).textTheme.bodySmall),
-                        const SizedBox(height: 4),
+                        Text(judulPertemuan(p, program.namaMapel), style: tema.titleSmall),
+                        const SizedBox(height: 2),
+                        Text(teksJadwal(p), style: tema.bodySmall),
+                        const SizedBox(height: Jarak.s1),
                         _labelStatus(p, sekarang),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right),
+                  const ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
                 ],
               ),
             ),
           ),
         ),
-        if (absen) Padding(padding: const EdgeInsets.only(bottom: 8), child: TombolAbsen(programId: programId, pertemuanId: p.id)),
+        if (absen) Padding(padding: const EdgeInsets.only(bottom: Jarak.s2), child: TombolAbsen(programId: programId, pertemuanId: p.id)),
       ],
     );
   }

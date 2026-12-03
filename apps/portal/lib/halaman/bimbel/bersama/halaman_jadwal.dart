@@ -7,10 +7,12 @@ import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
 import '../../../widget/bimbel/bersama/baris_jadwal.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart';
 import '../../../widget/bimbel/bersama/latar_program.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart';
+import '../../../widget/kepala_halaman.dart';
 import '../../../widget/umum.dart';
 
 /// Jadwal program (`/jadwal`): pertemuan KEDUA kelas per fase, lalu per mapel. Kelas sendiri disorot, kelas lain berlabel
@@ -82,11 +84,7 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
     ];
 
     final anak = <Widget>[
-      Text(
-        'Jadwal semua kelas per fase. Kamu boleh ikut kelas lain; kehadiranmu tetap dihitung.',
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.black87),
-      ),
-      const SizedBox(height: 12),
+      const KepalaHalaman(judul: 'Jadwal', keterangan: 'Jadwal semua kelas per fase. Kamu boleh ikut kelas lain; kehadiranmu tetap dihitung.', jarakBawah: Jarak.s4),
       BarisFilter(
         anak: [
           if (program.kelas.length > 1)
@@ -106,14 +104,14 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
         ],
       ),
       if (meetGagal) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         GalatSebaris('Tautan Meet belum bisa dimuat.', ulangi: () => ref.invalidate(meetProgramProvider(program.id))),
       ],
       if (slotGagal) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         GalatSebaris('Daftar slot belum bisa dimuat, jadi kelas yang kamu ampu belum ditandai.', ulangi: () => ref.invalidate(slotProgramProvider(program.id))),
       ],
-      const SizedBox(height: 16),
+      const SizedBox(height: Jarak.s6),
     ];
 
     if (daftar.isEmpty) {
@@ -128,7 +126,6 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
       children: [
         Lebar(
           maks: 960,
-          padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: anak),
         ),
       ],
@@ -166,7 +163,7 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
         });
 
       hasil.add(JudulBagian(judul, ikon: Icons.calendar_month_outlined, keterangan: keterangan.isEmpty ? null : keterangan));
-      hasil.add(const SizedBox(height: 8));
+      hasil.add(const SizedBox(height: Jarak.s3));
       for (final mapel in idMapel) {
         final dalamMapel = [
           for (final p in dalamFase)
@@ -197,9 +194,9 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
             ],
           ),
         );
-        hasil.add(const SizedBox(height: 12));
+        hasil.add(const SizedBox(height: Jarak.s3));
       }
-      hasil.add(const SizedBox(height: 12));
+      hasil.add(const SizedBox(height: Jarak.s5));
     }
     return hasil;
   }

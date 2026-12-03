@@ -10,6 +10,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/bimbel/validasi.dart';
 import '../../../util/waktu.dart';
+import '../../spanduk.dart';
 import '../../umum.dart';
 import 'komponen_umum.dart';
 import 'provider_bersama.dart';
@@ -91,11 +92,12 @@ class _Bungkus extends StatelessWidget {
 
   final Widget child;
 
+  // Jarak dalam sama dengan KartuBagian supaya sejajar dengan kartu lain di layar pertemuan.
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.only(bottom: Jarak.s3),
     child: Card(
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
+      child: Padding(padding: EdgeInsets.all(MediaQuery.sizeOf(context).width >= 600 ? Jarak.s5 : Jarak.s4), child: child),
     ),
   );
 }
@@ -125,12 +127,13 @@ class _IsiKartuState extends State<_IsiKartu> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const JudulBagian('Tidak sempat hadir? Kirim abstrak', ikon: Icons.edit_note),
-          const SizedBox(height: 6),
+          const SizedBox(height: Jarak.s3),
           Text(
             'Tonton rekamannya, lalu tulis ringkasan singkat. Kalau diterima, kamu dapat ${poin.abstrak} poin.'
             '${batas == null ? '' : ' Batas kirim ${formatTanggalSingkat(batas)}.'}',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s4),
           FormAbstrak(tampil: widget.tampil, pertemuan: widget.pertemuan, awal: null, padaSelesai: () {}),
         ],
       );
@@ -140,17 +143,17 @@ class _IsiKartuState extends State<_IsiKartu> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const JudulBagian('Abstrakmu', ikon: Icons.edit_note),
-        const SizedBox(height: 8),
-        _StatusAbstrak(abstrak: a),
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s3),
+        Align(alignment: Alignment.centerLeft, child: _StatusAbstrak(abstrak: a)),
+        const SizedBox(height: Jarak.s3),
         Text(a.teks),
         if (a.tautan.isNotEmpty) _TautanAbstrak(url: a.tautan),
         if (a.status == StatusAbstrak.ditolak && a.catatan.trim().isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text('Catatan peninjau: ${a.catatan.trim()}', style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: Jarak.s3),
+          Spanduk(nada: Nada.peringatan, ikon: Icons.rate_review_outlined, pesan: 'Catatan peninjau: ${a.catatan.trim()}'),
         ],
         if (bisaUbah) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           if (!_mengubah)
             Align(
               alignment: Alignment.centerLeft,
@@ -164,8 +167,8 @@ class _IsiKartuState extends State<_IsiKartu> {
           else
             FormAbstrak(tampil: widget.tampil, pertemuan: widget.pertemuan, awal: a, padaSelesai: () => setState(() => _mengubah = false)),
         ] else if (a.status != StatusAbstrak.diterima) ...[
-          const SizedBox(height: 8),
-          const Text('Batas waktu mengubah abstrak sudah lewat.', style: TextStyle(color: Colors.black87)),
+          const SizedBox(height: Jarak.s2),
+          Text('Batas waktu mengubah abstrak sudah lewat.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
         ],
       ],
     );
@@ -179,25 +182,26 @@ class _StatusAbstrak extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (ikon, teks, warna) = switch (abstrak.status) {
-      StatusAbstrak.diajukan => (Icons.hourglass_top, 'Diajukan, menunggu tinjauan', Warna.tinta),
+    final (ikon, teks, nada) = switch (abstrak.status) {
+      StatusAbstrak.diajukan => (Icons.hourglass_top, 'Diajukan, menunggu tinjauan', Nada.info),
       // Poin yang BENAR-BENAR diberikan saat diterima (tersimpan di dokumen), bukan pengaturan poin program sekarang.
-      StatusAbstrak.diterima => (Icons.check_circle_outline, 'Diterima, +${abstrak.poin} poin', Warna.benar),
-      StatusAbstrak.ditolak => (Icons.cancel_outlined, 'Ditolak', Warna.salah),
+      StatusAbstrak.diterima => (Icons.check_circle_outline, 'Diterima, +${abstrak.poin} poin', Nada.sukses),
+      StatusAbstrak.ditolak => (Icons.cancel_outlined, 'Ditolak', Nada.bahaya),
     };
     return Semantics(
       label: 'Status abstrak: $teks',
       excludeSemantics: true,
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        children: [
-          Icon(ikon, color: warna, size: 20),
-          Text(
-            teks,
-            style: TextStyle(color: warna, fontWeight: FontWeight.w700),
-          ),
-        ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: 6),
+        decoration: BoxDecoration(color: nada.latar, borderRadius: BorderRadius.circular(999), border: Border.all(color: nada.garis)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(ikon, color: nada.ikon, size: 18),
+            const SizedBox(width: 6),
+            Flexible(child: Text(teks, style: TextStyle(color: nada.teks, fontWeight: FontWeight.w700))),
+          ],
+        ),
       ),
     );
   }
@@ -318,12 +322,12 @@ class _FormAbstrakState extends ConsumerState<FormAbstrak> {
                 padding: const EdgeInsets.only(top: 4, left: 4),
                 child: Text(
                   '$n dari ${Kontrak.batasAbstrakMaks} karakter (minimal ${Kontrak.batasAbstrakMin})',
-                  style: TextStyle(color: wajar ? Colors.black87 : Warna.salah, fontWeight: wajar ? FontWeight.normal : FontWeight.w600),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: wajar ? Warna.teksRedup : Warna.salah, fontWeight: wajar ? FontWeight.normal : FontWeight.w600),
                 ),
               );
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           TextFormField(
             controller: _tautan,
             enabled: !_sibuk,
@@ -332,7 +336,7 @@ class _FormAbstrakState extends ConsumerState<FormAbstrak> {
             decoration: const InputDecoration(labelText: 'Tautan pendukung (opsional)', hintText: 'https://'),
             validator: (v) => tautanAbstrakValid((v ?? '').trim()) ? null : 'Tautan harus diawali https:// dan berupa alamat situs yang sah.',
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Jarak.s4),
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(

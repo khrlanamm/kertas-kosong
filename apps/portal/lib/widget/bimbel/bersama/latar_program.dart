@@ -7,6 +7,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
 import '../../umum.dart';
 import 'komponen_umum.dart';
 import 'provider_bersama.dart';
@@ -68,12 +69,14 @@ class IsiProgram extends ConsumerWidget {
       ),
       data: (t) => t == null
           ? ListView(
-              padding: const EdgeInsets.all(16),
               children: const [
-                Kosong(
-                  ikon: Icons.help_outline,
-                  judul: 'Program belum bisa dibuka',
-                  pesan: 'Program ini sedang disiapkan atau sudah dihapus panitia. Coba lagi nanti.',
+                Lebar(
+                  maks: 640,
+                  child: Kosong(
+                    ikon: Icons.help_outline,
+                    judul: 'Program belum bisa dibuka',
+                    pesan: 'Program ini sedang disiapkan atau sudah dihapus panitia. Coba lagi nanti.',
+                  ),
                 ),
               ],
             )
@@ -87,13 +90,15 @@ class _BelumTerdaftar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(16),
     children: [
-      Kosong(
-        ikon: Icons.how_to_reg_outlined,
-        judul: 'Belum terdaftar',
-        pesan: 'Kamu belum terdaftar di program bimbel mana pun. Lihat program yang pendaftarannya dibuka.',
-        aksi: FilledButton(onPressed: () => context.go(Rute.daftar), child: const Text('Lihat program')),
+      Lebar(
+        maks: 640,
+        child: Kosong(
+          ikon: Icons.how_to_reg_outlined,
+          judul: 'Belum terdaftar',
+          pesan: 'Kamu belum terdaftar di program bimbel mana pun. Lihat program yang pendaftarannya dibuka.',
+          aksi: FilledButton(onPressed: () => context.go(Rute.daftar), child: const Text('Lihat program')),
+        ),
       ),
     ],
   );
@@ -117,9 +122,11 @@ class _PilihAdmin extends ConsumerWidget {
         ];
         if (program.isEmpty) {
           return ListView(
-            padding: const EdgeInsets.all(16),
             children: const [
-              Kosong(ikon: Icons.event_note_outlined, judul: 'Belum ada program bimbel', pesan: 'Buat program lewat panel admin, lalu kembali ke sini.'),
+              Lebar(
+                maks: 640,
+                child: Kosong(ikon: Icons.event_note_outlined, judul: 'Belum ada program bimbel', pesan: 'Buat program lewat panel admin, lalu kembali ke sini.'),
+              ),
             ],
           );
         }
@@ -127,8 +134,9 @@ class _PilihAdmin extends ConsumerWidget {
         final dipilih = program.any((p) => p.id == pilihan) ? pilihan! : program.first.id;
         return Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            // Pemilih sejajar dengan tepi isi halaman (Lebar 960) supaya tidak menggantung di kiri layar lebar.
+            Lebar(
+              padding: EdgeInsets.fromLTRB(Jarak.tepi(context), Jarak.s3, Jarak.tepi(context), 0),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: ConstrainedBox(
