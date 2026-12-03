@@ -169,10 +169,13 @@ ThemeData buatTema() {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       indicatorColor: Warna.tinta100,
+      // Sedikit lebih kecil dan tanpa jarak huruf tambahan supaya label terpanjang ("Perpustakaan") muat satu baris di lima menu selebar 390 dp.
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => teks.labelMedium?.copyWith(
           fontWeight: terpilih(s) ? FontWeight.w700 : FontWeight.w500,
           color: terpilih(s) ? Warna.tinta900 : Warna.teksRedup,
+          fontSize: 11.5,
+          letterSpacing: 0,
         ),
       ),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: terpilih(s) ? Warna.tinta900 : Warna.teksRedup)),
