@@ -7,6 +7,7 @@ import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../tema.dart';
 import '../../../util/template.dart' show idAcak;
+import '../../../widget/kartu_bagian.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
@@ -228,21 +229,21 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text('Tautan pendaftaran ${peran.label.toLowerCase()}', style: const TextStyle(fontWeight: FontWeight.w700))),
-        const SizedBox(height: 6),
+        Semantics(header: true, child: Text('Tautan pendaftaran ${peran.label.toLowerCase()}', style: Theme.of(context).textTheme.titleSmall)),
+        const SizedBox(height: Jarak.s2),
         Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Warna.tintaMuda.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(12)),
-          child: SelectableText(teks),
+          padding: const EdgeInsets.all(Jarak.s3),
+          decoration: BoxDecoration(color: Warna.tinta50, border: Border.all(color: Warna.garis), borderRadius: Sudut.rSedang),
+          child: SelectableText(teks, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.tinta900)),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(onPressed: () => _salinTautan(teks), icon: const Icon(Icons.copy), label: Text('Salin tautan ${peran.label.toLowerCase()}')),
         ),
         if (_p.status != StatusProgram.terbit) ...[
-          const SizedBox(height: 6),
-          const Text('Tautan baru bisa dipakai peserta setelah program diterbitkan.'),
+          const SizedBox(height: Jarak.s1),
+          Text('Tautan baru bisa dipakai peserta setelah program diterbitkan.', style: Theme.of(context).textTheme.bodySmall),
         ],
       ],
     );
@@ -254,17 +255,22 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     final peserta = peran == PeranProgram.peserta;
     return KartuBagian(
       judul: 'Pendaftaran ${peran.label}',
+      ikon: switch (peran) {
+        PeranProgram.peserta => Icons.school_outlined,
+        PeranProgram.tentor => Icons.co_present_outlined,
+        PeranProgram.fasilitator => Icons.support_agent_outlined,
+      },
       keterangan: switch (peran) {
         PeranProgram.peserta => _p.bimbel ? 'Siswa yang ikut kelas bimbel.' : 'Siswa yang ikut acara.',
         PeranProgram.tentor => 'Pengajar mapel. Dipilih dan ditempatkan oleh panitia.',
         PeranProgram.fasilitator => 'Pendamping kelas yang membuka absen. Dipilih dan ditempatkan oleh panitia.',
       },
-      anak: Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s2,
             children: [
               TombolWaktu(
                 label: 'Buka',
@@ -288,9 +294,9 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           KolomAngka(controller: e.kuota, label: _p.bimbel ? 'Kuota ${peran.label.toLowerCase()} (${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks})' : 'Kuota ${peran.label.toLowerCase()} (kosong atau 0 = tanpa batas)', aktif: _aktif, padaUbah: _tandai),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           if (peserta)
             RadioGroup<bool>(
               groupValue: e.seleksiManual,
@@ -314,21 +320,21 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
             )
           else
             const Text('Seleksi tentor dan fasilitator selalu manual oleh panitia.'),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           EditorMarkdown(controller: e.info, label: 'Info untuk pendaftar ${peran.label.toLowerCase()}', maks: Kontrak.batasInfoPendaftaranMaks, aktif: _aktif, padaUbah: _tandai, minBaris: 3),
           if (_p.bimbel) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             EditorMarkdown(controller: e.panduan, label: 'Panduan ${peran.label.toLowerCase()}', maks: Kontrak.batasPanduanMaks, aktif: _aktif, padaUbah: _tandai, minBaris: 3),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: Jarak.s4),
           Semantics(
             header: true,
-            child: Text('Pertanyaan tambahan (${e.tanya.length} dari ${Kontrak.batasPertanyaanMaks})', style: const TextStyle(fontWeight: FontWeight.w700)),
+            child: Text('Pertanyaan tambahan (${e.tanya.length} dari ${Kontrak.batasPertanyaanMaks})', style: Theme.of(context).textTheme.titleSmall),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
           for (var i = 0; i < e.tanya.length; i++) ...[
             _barisTanya(e, i),
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
           ],
           Align(
             alignment: Alignment.centerLeft,
@@ -338,10 +344,10 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
               label: const Text('Tambah pertanyaan'),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Jarak.s4),
           _tautan(peran),
           if (galat.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             DaftarGalat(galat),
           ],
         ],
@@ -352,47 +358,51 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
   Widget _barisTanya(_EditPeran e, int i) {
     final q = e.tanya[i];
     final nama = e.peran.label.toLowerCase();
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
-      decoration: BoxDecoration(border: Border.all(color: Warna.tintaMuda), borderRadius: BorderRadius.circular(12)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text('Pertanyaan ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w700))),
-              IconButton(tooltip: 'Hapus pertanyaan ${i + 1} untuk $nama', onPressed: _aktif ? () => _hapusTanya(e, i) : null, icon: const Icon(Icons.delete_outline)),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    // Material (bukan Container berwarna) supaya warna dan percikan SwitchListTile di dalamnya tetap terlihat.
+    return Material(
+      color: Warna.tinta50,
+      shape: RoundedRectangleBorder(borderRadius: Sudut.rSedang, side: const BorderSide(color: Warna.garis)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s1, Jarak.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                TextField(
-                  controller: q.label,
-                  enabled: _aktif,
-                  maxLength: Kontrak.batasPertanyaanLabelMaks,
-                  decoration: InputDecoration(labelText: 'Pertanyaan $nama ${i + 1}', counterText: ''),
-                  onChanged: (_) => _tandai(),
-                ),
-                const SizedBox(height: 8),
-                KolomAngka(controller: q.maks, label: 'Panjang jawaban maksimal ${i + 1}', aktif: _aktif, padaUbah: _tandai, bantuan: '${Kontrak.batasPertanyaanJawabanMin} sampai ${Kontrak.batasPertanyaanJawabanMaks} karakter'),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: q.wajib,
-                  onChanged: _aktif
-                      ? (v) {
-                          q.wajib = v;
-                          _tandai();
-                        }
-                      : null,
-                  title: Text('Wajib dijawab (pertanyaan $nama ${i + 1})'),
-                ),
+                Expanded(child: Text('Pertanyaan ${i + 1}', style: Theme.of(context).textTheme.titleSmall)),
+                IconButton(tooltip: 'Hapus pertanyaan ${i + 1} untuk $nama', onPressed: _aktif ? () => _hapusTanya(e, i) : null, icon: const Icon(Icons.delete_outline)),
               ],
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.only(right: Jarak.s2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: q.label,
+                    enabled: _aktif,
+                    maxLength: Kontrak.batasPertanyaanLabelMaks,
+                    decoration: InputDecoration(labelText: 'Pertanyaan $nama ${i + 1}', counterText: ''),
+                    onChanged: (_) => _tandai(),
+                  ),
+                  const SizedBox(height: Jarak.s2),
+                  KolomAngka(controller: q.maks, label: 'Panjang jawaban maksimal ${i + 1}', aktif: _aktif, padaUbah: _tandai, bantuan: '${Kontrak.batasPertanyaanJawabanMin} sampai ${Kontrak.batasPertanyaanJawabanMaks} karakter'),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: q.wajib,
+                    onChanged: _aktif
+                        ? (v) {
+                            q.wajib = v;
+                            _tandai();
+                          }
+                        : null,
+                    title: Text('Wajib dijawab (pertanyaan $nama ${i + 1})'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -405,13 +415,14 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const KepalaLangkah(),
             for (final e in _peran) ...[
               _kartuPeran(e),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
             ],
-            const SizedBox(height: 4),
+            const SizedBox(height: Jarak.s1),
             BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),
-            const SizedBox(height: 40),
+            const SizedBox(height: Jarak.s10),
           ],
         ),
       ),

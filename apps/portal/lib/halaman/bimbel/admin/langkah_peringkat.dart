@@ -11,12 +11,14 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/peringkat.dart' show labelNama;
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'pemantauan/penyedia.dart';
 import 'peringkat/baris_peringkat.dart';
 import 'peringkat/dialog_koreksi.dart';
 import 'peringkat/penyedia_peringkat.dart';
 import 'peringkat/susunan_peringkat.dart';
+import 'widget_program.dart' show KepalaLangkah;
 
 /// Langkah "Peringkat" editor program: papan peringkat seluruh peserta, koreksi poin, hitung ulang, dan ekspor CSV.
 /// Skor dibaca sekali (maksimal 300 peserta); segarkan dengan tombol "Segarkan".
@@ -131,37 +133,25 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Peringkat peserta', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text(
-          'Nama ditampilkan ${program.tampilNama == TampilNama.lengkap ? 'lengkap' : 'singkat'} sesuai pengaturan program. '
-          'Peserta dengan poin sama berbagi peringkat. Setelah mengganti pengaturan nama tampil di langkah Info, '
-          'tekan "Hitung ulang peringkat" supaya nama di peringkat ikut berubah.',
+        KepalaLangkah(
+          judul: 'Peringkat peserta',
+          keterangan:
+              'Nama ditampilkan ${program.tampilNama == TampilNama.lengkap ? 'lengkap' : 'singkat'} sesuai pengaturan program. '
+              'Peserta dengan poin sama berbagi peringkat. Setelah mengganti pengaturan nama tampil di langkah Info, '
+              'tekan "Hitung ulang peringkat" supaya nama di peringkat ikut berubah.',
         ),
         if (perluHitung) ...[
-          const SizedBox(height: 12),
-          Semantics(
-            liveRegion: true,
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Warna.stabilo.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(12)),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, size: 20),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text('Nama di peringkat sepertinya belum sesuai pengaturan nama tampil. Perlu hitung ulang: tekan "Hitung ulang peringkat".'),
-                  ),
-                ],
-              ),
-            ),
+          const Spanduk(
+            nada: Nada.sorot,
+            ikon: Icons.info_outline,
+            umumkan: true,
+            pesan: 'Nama di peringkat sepertinya belum sesuai pengaturan nama tampil. Perlu hitung ulang: tekan "Hitung ulang peringkat".',
           ),
+          const SizedBox(height: Jarak.s3),
         ],
-        const SizedBox(height: 12),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
           children: [
             FilledButton.icon(onPressed: _sibuk ? null : _hitungUlang, icon: const Icon(Icons.calculate_outlined), label: const Text('Hitung ulang peringkat')),
             OutlinedButton.icon(
@@ -173,7 +163,7 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
           ],
         ),
         if (_proses case final proses?) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           Semantics(
             liveRegion: true,
             child: Column(
@@ -182,44 +172,28 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
                 LinearProgressIndicator(
                   value: program.penghitung.peserta > 0 && proses.diperiksa > 0 ? math.min(0.98, proses.diperiksa / program.penghitung.peserta) : null,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: Jarak.s1),
                 Text('Menghitung ulang: ${proses.diperiksa} peserta diperiksa (halaman ${proses.halaman}).'),
               ],
             ),
           ),
         ],
         if (_hasil case final hasil?) ...[
-          const SizedBox(height: 12),
-          Semantics(
-            liveRegion: true,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.check_circle_outline, size: 20, color: Warna.benar),
-                const SizedBox(width: 8),
-                Expanded(child: Text('Hasil hitung ulang: ${hasil.diperiksa} peserta diperiksa, ${hasil.diperbaiki} diperbaiki.')),
-              ],
-            ),
+          const SizedBox(height: Jarak.s3),
+          Spanduk(
+            nada: Nada.sukses,
+            umumkan: true,
+            pesan: 'Hasil hitung ulang: ${hasil.diperiksa} peserta diperiksa, ${hasil.diperbaiki} diperbaiki.',
           ),
         ],
         if (_galatHitung != null) ...[
-          const SizedBox(height: 12),
-          Semantics(
-            liveRegion: true,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.error_outline, size: 20, color: Warna.salah),
-                const SizedBox(width: 8),
-                Expanded(child: Text(_galatHitung!, style: const TextStyle(color: Warna.salah))),
-              ],
-            ),
-          ),
+          const SizedBox(height: Jarak.s3),
+          Spanduk(nada: Nada.bahaya, umumkan: true, pesan: _galatHitung!),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s4),
         Wrap(
-          spacing: 8,
-          runSpacing: 4,
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s1,
           children: [
             ChoiceChip(
               label: const Text('Semua kelas'),
@@ -236,7 +210,7 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         TextField(
           controller: _cari,
           decoration: InputDecoration(
@@ -271,10 +245,10 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
       children: [
         Text('Menampilkan ${tampil.length} dari ${papan.length} peserta.'),
         if (skor.length >= Kontrak.batasLimitDaftar300) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: Jarak.s1),
           const Text('Hanya 300 peringkat teratas yang dibaca; peserta di bawahnya tidak tampil.'),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
         if (tampil.isEmpty)
           const Kosong(ikon: Icons.search_off, judul: 'Tidak ada nama yang cocok', pesan: 'Coba kata lain, atau hapus pencarian.')
         else
@@ -297,9 +271,9 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _kepala(p, skor.value),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               skor.when(
-                loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: Memuat(pesan: 'Memuat peringkat...')),
+                loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: Jarak.s8), child: Memuat(pesan: 'Memuat peringkat...')),
                 error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: _segarkan),
                 data: _daftar,
               ),

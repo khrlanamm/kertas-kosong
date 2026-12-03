@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../tema.dart';
 import '../../../../data/bimbel/model_kelas.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../rute_bimbel/rute_path.dart';
+import '../../../../widget/bimbel/bersama/komponen_umum.dart' show BarisFilter;
 import '../../../../widget/umum.dart';
 import '../widget_program.dart' show cobaAksi;
 import 'baris_pertemuan.dart';
@@ -217,60 +219,43 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
     final fase = {for (final p in widget.pertemuan) p.fase}.toList()..sort();
     final kelas = {for (final p in widget.pertemuan) p.kelas}.toList()..sort();
     final mapel = {for (final p in widget.pertemuan) p.mapel}.toList()..sort();
-    Widget kolom(double lebar, Widget anak) => SizedBox(width: lebar, child: anak);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final lebar = c.maxWidth < 560 ? c.maxWidth : (c.maxWidth - 24) / 3;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            kolom(
-              lebar,
-              DropdownButtonFormField<int?>(
-                key: ValueKey('saring-fase-$_fase'),
-                isExpanded: true,
-                initialValue: _fase,
-                decoration: const InputDecoration(labelText: 'Fase'),
-                items: [
-                  const DropdownMenuItem<int?>(value: null, child: Text('Semua fase')),
-                  for (final f in fase) DropdownMenuItem<int?>(value: f, child: Text('Fase $f', overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (v) => setState(() => _fase = v),
-              ),
-            ),
-            kolom(
-              lebar,
-              DropdownButtonFormField<String?>(
-                key: ValueKey('saring-kelas-$_kelas'),
-                isExpanded: true,
-                initialValue: _kelas,
-                decoration: const InputDecoration(labelText: 'Kelas'),
-                items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Semua kelas')),
-                  for (final k in kelas) DropdownMenuItem<String?>(value: k, child: Text('Kelas $k', overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (v) => setState(() => _kelas = v),
-              ),
-            ),
-            kolom(
-              lebar,
-              DropdownButtonFormField<String?>(
-                key: ValueKey('saring-mapel-$_mapel'),
-                isExpanded: true,
-                initialValue: _mapel,
-                decoration: const InputDecoration(labelText: 'Mapel'),
-                items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Semua mapel')),
-                  for (final m in mapel)
-                    DropdownMenuItem<String?>(value: m, child: Text(widget.program.namaMapel(m), overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (v) => setState(() => _mapel = v),
-              ),
-            ),
+    return BarisFilter(
+      anak: [
+        DropdownButtonFormField<int?>(
+          key: ValueKey('saring-fase-$_fase'),
+          isExpanded: true,
+          initialValue: _fase,
+          decoration: const InputDecoration(labelText: 'Fase'),
+          items: [
+            const DropdownMenuItem<int?>(value: null, child: Text('Semua fase')),
+            for (final f in fase) DropdownMenuItem<int?>(value: f, child: Text('Fase $f', overflow: TextOverflow.ellipsis)),
           ],
-        );
-      },
+          onChanged: (v) => setState(() => _fase = v),
+        ),
+        DropdownButtonFormField<String?>(
+          key: ValueKey('saring-kelas-$_kelas'),
+          isExpanded: true,
+          initialValue: _kelas,
+          decoration: const InputDecoration(labelText: 'Kelas'),
+          items: [
+            const DropdownMenuItem<String?>(value: null, child: Text('Semua kelas')),
+            for (final k in kelas) DropdownMenuItem<String?>(value: k, child: Text('Kelas $k', overflow: TextOverflow.ellipsis)),
+          ],
+          onChanged: (v) => setState(() => _kelas = v),
+        ),
+        DropdownButtonFormField<String?>(
+          key: ValueKey('saring-mapel-$_mapel'),
+          isExpanded: true,
+          initialValue: _mapel,
+          decoration: const InputDecoration(labelText: 'Mapel'),
+          items: [
+            const DropdownMenuItem<String?>(value: null, child: Text('Semua mapel')),
+            for (final m in mapel)
+              DropdownMenuItem<String?>(value: m, child: Text(widget.program.namaMapel(m), overflow: TextOverflow.ellipsis)),
+          ],
+          onChanged: (v) => setState(() => _mapel = v),
+        ),
+      ],
     );
   }
 
@@ -281,15 +266,15 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Kehadiran per pertemuan', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        const Text('Buka satu baris untuk melihat hitungannya, atau muat semuanya sekaligus.'),
-        const SizedBox(height: 12),
+        Semantics(header: true, child: Text('Kehadiran per pertemuan', style: Theme.of(context).textTheme.titleMedium)),
+        const SizedBox(height: Jarak.s1),
+        Text('Buka satu baris untuk melihat hitungannya, atau muat semuanya sekaligus.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+        const SizedBox(height: Jarak.s3),
         _saring(),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
           children: [
             FilledButton.icon(
               onPressed: _sibuk || tampil.isEmpty ? null : _muatSemua,
@@ -309,20 +294,20 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
           ],
         ),
         if (maju != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           Semantics(
             liveRegion: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 LinearProgressIndicator(value: maju.total == 0 ? null : maju.selesai / maju.total),
-                const SizedBox(height: 4),
+                const SizedBox(height: Jarak.s1),
                 Text('Memuat hitungan: ${maju.selesai} dari ${maju.total} pertemuan'),
               ],
             ),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         if (tampil.isEmpty)
           const Kosong(ikon: Icons.filter_alt_off, judul: 'Tidak ada pertemuan yang cocok', pesan: 'Ubah penyaring fase, kelas, atau mapel.')
         else

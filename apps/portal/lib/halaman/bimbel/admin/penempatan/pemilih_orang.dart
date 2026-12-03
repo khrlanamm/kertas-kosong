@@ -49,11 +49,11 @@ class _PemilihOrangState extends State<_PemilihOrang> {
 
   Widget _baris(KandidatPenempatan k) {
     final cocok = cocokPreferensi(k, widget.mapelId);
-    final warna = cocok ? Warna.benar : Warna.raguTeks;
+    final warna = (cocok ? Nada.sukses : Nada.peringatan).ikon;
     return ListTile(
       key: ValueKey('kandidat-${k.uid}'),
       onTap: () => Navigator.of(context).pop(k.uid),
-      title: Text(k.nama, style: const TextStyle(fontWeight: FontWeight.w600)),
+      title: Text(k.nama, style: Theme.of(context).textTheme.titleSmall),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -63,9 +63,9 @@ class _PemilihOrangState extends State<_PemilihOrang> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(cocok ? Icons.thumb_up_alt_outlined : Icons.info_outline, size: 16, color: warna),
-              const SizedBox(width: 4),
+              const SizedBox(width: Jarak.s1),
               Flexible(
-                child: Text(cocok ? 'Cocok preferensi' : 'Bukan pilihan mapel ini', style: TextStyle(color: warna, fontWeight: FontWeight.w600, fontSize: 12)),
+                child: Text(cocok ? 'Cocok preferensi' : 'Bukan pilihan mapel ini', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: warna, fontWeight: FontWeight.w600)),
               ),
             ],
           ),
@@ -87,24 +87,24 @@ class _PemilihOrangState extends State<_PemilihOrang> {
       children: [
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+            padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s4, Jarak.s5, Jarak.s2),
             child: Semantics(header: true, child: Text(widget.judul, style: tema.titleMedium)),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: Jarak.s5),
           child: TextField(
             controller: _cari,
             decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Cari nama'),
             onChanged: (_) => setState(() {}),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
         Flexible(
           flex: 3,
           child: tampil.isEmpty
               ? SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(Jarak.s5),
                   child: Text(
                     widget.kandidat.isEmpty
                         ? 'Belum ada ${widget.peranLabel.toLowerCase()} yang diterima dan masih bebas. Terima pendaftarnya di langkah Pendaftar.'
@@ -116,12 +116,12 @@ class _PemilihOrangState extends State<_PemilihOrang> {
         if (widget.jumlahMenunggu > 0)
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s1, Jarak.s5, 0),
               child: Text('${widget.jumlahMenunggu} pendaftar lain masih menunggu keputusan dan belum bisa dipilih.', style: tema.bodySmall),
             ),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s3, Jarak.s2),
           child: Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal'))),
         ),
       ],

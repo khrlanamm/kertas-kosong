@@ -36,7 +36,7 @@ class _DialogHapusState extends State<_DialogHapus> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(widget.isi),
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s4),
         KolomKetikKonfirmasi(kata: widget.kata, ketikan: _ketikan, padaUbah: (v) => setState(() => _ketikan = v)),
       ],
     ),

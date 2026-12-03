@@ -114,9 +114,9 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('$nama · poin sekarang ${widget.skor.poinTampil}'),
-            const SizedBox(height: 4),
+            const SizedBox(height: Jarak.s1),
             const Text('Koreksi tercatat dengan alasannya. Koreksi tidak boleh membuat poin peserta menjadi negatif.'),
-            const SizedBox(height: 16),
+            const SizedBox(height: Jarak.s4),
             TextField(
               controller: _delta,
               enabled: !_sibuk,
@@ -131,7 +131,7 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             TextField(
               controller: _alasan,
               enabled: !_sibuk,
@@ -148,14 +148,14 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
               onChanged: (_) => setState(() {}),
             ),
             if (_galatKirim != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: Jarak.s2),
               Semantics(
                 liveRegion: true,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(Icons.error_outline, size: 20, color: Warna.salah),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: Jarak.s2),
                     Expanded(
                       child: Text(_galatKirim!, style: const TextStyle(color: Warna.salah)),
                     ),

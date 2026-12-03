@@ -73,7 +73,7 @@ class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
           children: [
             Lebar(
               maks: 1100,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s3, Jarak.s4, Jarak.s1),
               child: DropdownButtonFormField<String?>(
                 key: ValueKey('mapel-${_mapel ?? ''}'),
                 initialValue: _mapel,
@@ -102,22 +102,22 @@ class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
         bottomNavigationBar: _terpilih.isEmpty
             ? null
             : Material(
-                elevation: 8,
                 color: Theme.of(context).colorScheme.surface,
+                shape: const Border(top: BorderSide(color: Warna.garis)),
                 child: SafeArea(
                   top: false,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
                     child: Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
+                      spacing: Jarak.s3,
+                      runSpacing: Jarak.s2,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       alignment: WrapAlignment.spaceBetween,
                       children: [
-                        Text('${_terpilih.length} soal dipilih', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                        Text('${_terpilih.length} soal dipilih', style: Theme.of(context).textTheme.titleSmall),
                         Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                          spacing: Jarak.s2,
+                          runSpacing: Jarak.s2,
                           children: [
                             TextButton(onPressed: () => setState(_terpilih.clear), child: const Text('Kosongkan')),
                             FilledButton.icon(onPressed: _salin, icon: const Icon(Icons.content_copy), label: const Text('Salin ke tryout')),
@@ -169,18 +169,19 @@ class _Antrean extends ConsumerWidget {
         }
         final bisaDipilih = [for (final b in daftar) if (b.status == StatusBank.disetujui) b];
         return ListView.builder(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: const EdgeInsets.only(bottom: Jarak.s6),
           itemCount: daftar.length + 1,
           itemBuilder: (context, i) {
             if (i == 0) {
               return Lebar(
                 maks: 1100,
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s1, Jarak.s4, Jarak.s2),
                 child: Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                  spacing: Jarak.s2,
+                  runSpacing: Jarak.s1,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  alignment: WrapAlignment.spaceBetween,
+                  // Satu anak dengan spaceBetween malah ditaruh di tengah; hitungan soal tetap rata kiri.
+                  alignment: bisaDipilih.isEmpty ? WrapAlignment.start : WrapAlignment.spaceBetween,
                   children: [
                     Text('${daftar.length} soal${daftar.length >= 300 ? ' (300 terbaru)' : ''}', style: Theme.of(context).textTheme.bodySmall),
                     if (bisaDipilih.isNotEmpty)
@@ -199,7 +200,7 @@ class _Antrean extends ConsumerWidget {
             final b = daftar[i - 1];
             return Lebar(
               maks: 1100,
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+              padding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s3),
               child: _BarisAntrean(
                 butir: b,
                 namaMapel: namaMapelBank(b.mapel, program),
@@ -240,7 +241,9 @@ class _BarisAntrean extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      color: dipilih ? Warna.tintaMuda : null,
+      // Butir terpilih: kotak centang, latar tinta muda, dan garis tepi tinta.
+      color: dipilih ? Warna.tinta50 : null,
+      shape: dipilih ? RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: const BorderSide(color: Warna.tinta400, width: 1.5)) : null,
       child: LayoutBuilder(
         builder: (context, c) {
           final lebar = c.maxWidth >= 720;
@@ -254,28 +257,28 @@ class _BarisAntrean extends StatelessWidget {
           final isi = InkWell(
             onTap: () => context.push(Rute.adminBankSoalDetail(butir.id)),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: Jarak.s3),
               child: lebar
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Expanded(flex: 5, child: potongan),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: Jarak.s4),
                         Expanded(
                           flex: 2,
                           child: Text(_penulis, maxLines: 2, overflow: TextOverflow.ellipsis),
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: Jarak.s4),
                         Expanded(
                           flex: 2,
                           child: Text('$namaMapel\n${butir.tipe.label}', maxLines: 3, overflow: TextOverflow.ellipsis, style: tema.textTheme.bodySmall),
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: Jarak.s4),
                         Expanded(
                           flex: 2,
                           child: Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
+                            spacing: Jarak.s2,
+                            runSpacing: Jarak.s1,
                             children: [
                               LabelStatusBank(butir.status),
                               ?pemakaian,
@@ -289,14 +292,14 @@ class _BarisAntrean extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
+                          spacing: Jarak.s2,
+                          runSpacing: Jarak.s1,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [LabelStatusBank(butir.status), ?pemakaian, Text(namaMapel, style: tema.textTheme.labelLarge)],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: Jarak.s2),
                         potongan,
-                        const SizedBox(height: 6),
+                        const SizedBox(height: Jarak.s2),
                         Text(
                           '$_penulis · ${butir.tipe.label}${diperbarui == null ? '' : ' · ${formatTanggalSingkat(diperbarui)}'}',
                           style: tema.textTheme.bodySmall,
@@ -308,7 +311,7 @@ class _BarisAntrean extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Padding(padding: EdgeInsets.only(left: ruangCentang ? 4 : 0), child: centang),
+              Padding(padding: EdgeInsets.only(left: ruangCentang ? Jarak.s1 : 0), child: centang),
               Expanded(child: isi),
             ],
           );

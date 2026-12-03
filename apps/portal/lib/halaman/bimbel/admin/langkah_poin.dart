@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
+import '../../../tema.dart';
+import '../../../widget/kartu_bagian.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
@@ -146,10 +148,12 @@ class _LangkahPoinState extends ConsumerState<LangkahPoin> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const KepalaLangkah(),
             KartuBagian(
               judul: 'Poin dan absen',
+              ikon: Icons.qr_code_2_outlined,
               keterangan: 'Atur berapa poin yang didapat peserta dan bagaimana absen QR berjalan. Nilai bawaan cocok untuk kebanyakan program.',
-              anak: Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final b in _bidang) ...[
@@ -161,7 +165,7 @@ class _LangkahPoinState extends ConsumerState<LangkahPoin> {
                       galat: _berubah ? _galat(b) : null,
                       bantuan: '${b.keterangan} (${b.min} sampai ${b.maks}, bawaan ${b.bawaan})',
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Jarak.s4),
                   ],
                   Align(
                     alignment: Alignment.centerLeft,
@@ -170,9 +174,9 @@ class _LangkahPoinState extends ConsumerState<LangkahPoin> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: Jarak.s5),
             BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),
-            const SizedBox(height: 40),
+            const SizedBox(height: Jarak.s10),
           ],
         ),
       ),

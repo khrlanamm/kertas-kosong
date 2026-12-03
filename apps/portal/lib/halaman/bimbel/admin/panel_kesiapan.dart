@@ -42,7 +42,7 @@ class _PanelKesiapanState extends ConsumerState<PanelKesiapan> {
         teks: 'Memeriksa kesiapan program...',
       ),
       error: (e, _) => _KartuKecil(
-        ikon: const Icon(Icons.error_outline, color: Warna.salah),
+        ikon: Icon(Icons.error_outline, color: Nada.bahaya.ikon),
         teks: 'Kesiapan program belum bisa diperiksa. ${GalatBimbel.dari(e).pesan}',
         aksi: TextButton.icon(
           key: const Key('coba-lagi-kesiapan'),
@@ -77,10 +77,10 @@ class _KartuKecil extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
       child: Wrap(
-        spacing: 12,
-        runSpacing: 4,
+        spacing: Jarak.s3,
+        runSpacing: Jarak.s1,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           ikon,
@@ -113,11 +113,11 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final t = tampilan;
-    final (ikon, warna, status) = t.siap
-        ? (Icons.check_circle, Warna.benar, 'Siap terbit')
+    final (ikon, nada, status) = t.siap
+        ? (Icons.check_circle, Nada.sukses, 'Siap terbit')
         : t.adaBlokir
-        ? (Icons.block, Warna.salah, 'Ada yang perlu diperbaiki')
-        : (Icons.warning_amber_rounded, Warna.raguTeks, 'Siap terbit, ada peringatan');
+        ? (Icons.block, Nada.bahaya, 'Ada yang perlu diperbaiki')
+        : (Icons.warning_amber_rounded, Nada.peringatan, 'Siap terbit, ada peringatan');
     final hitungan = <String>[
       if (t.jumlahBlokir > 0) '${t.jumlahBlokir} penghalang',
       if (t.jumlahPeringatan > 0) '${t.jumlahPeringatan} peringatan',
@@ -129,12 +129,12 @@ class _Panel extends StatelessWidget {
         children: [
           InkWell(
             key: const Key('lipat-kesiapan'),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: terbuka ? const BorderRadius.vertical(top: Radius.circular(Sudut.besar)) : Sudut.rBesar,
             onTap: padaLipat,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 56),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s2, Jarak.s1, Jarak.s2),
                 child: Semantics(
                   button: true,
                   expanded: terbuka,
@@ -143,19 +143,27 @@ class _Panel extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Padding(padding: const EdgeInsets.only(top: 2), child: Icon(ikon, color: warna)),
-                      const SizedBox(width: 12),
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(color: nada.latar, shape: BoxShape.circle, border: Border.all(color: nada.garis)),
+                        child: Icon(ikon, size: 20, color: nada.ikon),
+                      ),
+                      const SizedBox(width: Jarak.s3),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Kesiapan program', style: tema.titleSmall),
-                            Text(status, key: const Key('status-kesiapan'), style: tema.bodyMedium?.copyWith(color: warna, fontWeight: FontWeight.w700)),
+                            Text(status, key: const Key('status-kesiapan'), style: tema.bodyMedium?.copyWith(color: nada.teks, fontWeight: FontWeight.w700)),
                             if (hitungan.isNotEmpty) Text(hitungan, key: const Key('hitungan-kesiapan'), style: tema.bodySmall),
                           ],
                         ),
                       ),
-                      Padding(padding: const EdgeInsets.only(top: 12, right: 8), child: Icon(terbuka ? Icons.expand_less : Icons.expand_more)),
+                      Padding(
+                        padding: const EdgeInsets.only(top: Jarak.s2, right: Jarak.s2),
+                        child: Icon(terbuka ? Icons.expand_less : Icons.expand_more, color: Warna.teksRedup),
+                      ),
                     ],
                   ),
                 ),
@@ -165,14 +173,14 @@ class _Panel extends StatelessWidget {
           if (terbuka) ...[
             const Divider(height: 1),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s3, Jarak.s2),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (t.siap)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: const Text('Semua pemeriksaan sudah terpenuhi. Program siap diterbitkan.', key: Key('kesiapan-siap')),
+                    const Padding(
+                      padding: EdgeInsets.only(top: Jarak.s3, bottom: Jarak.s1),
+                      child: Text('Semua pemeriksaan sudah terpenuhi. Program siap diterbitkan.', key: Key('kesiapan-siap')),
                     )
                   else ...[
                     for (final b in t.tombol) _Butir(butir: b, padaLangkah: padaLangkah),
@@ -209,32 +217,31 @@ class _Butir extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final blokir = butir.blokir;
-    final warna = blokir ? Warna.salah : Warna.raguTeks;
+    final nada = blokir ? Nada.bahaya : Nada.peringatan;
     return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: blokir ? Warna.salah.withValues(alpha: 0.08) : Warna.stabilo.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: warna.withValues(alpha: blokir ? 0.7 : 0.4), width: blokir ? 2 : 1),
-      ),
+      margin: const EdgeInsets.only(top: Jarak.s2),
+      padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s2, Jarak.s1),
+      decoration: BoxDecoration(color: nada.latar, borderRadius: Sudut.rSedang, border: Border.all(color: nada.garis)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(blokir ? Icons.block : Icons.warning_amber_rounded, size: 20, color: warna),
-              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(blokir ? Icons.block : Icons.warning_amber_rounded, size: 20, color: nada.ikon),
+              ),
+              const SizedBox(width: Jarak.s2),
               Expanded(
                 child: Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: blokir ? 'Harus diperbaiki: ' : 'Sebaiknya diperbaiki: ', style: TextStyle(fontWeight: FontWeight.w700, color: warna)),
+                      TextSpan(text: blokir ? 'Harus diperbaiki: ' : 'Sebaiknya diperbaiki: ', style: const TextStyle(fontWeight: FontWeight.w700)),
                       TextSpan(text: butir.pesan),
                     ],
                   ),
-                  style: blokir ? tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600) : tema.bodyMedium,
+                  style: tema.bodyMedium?.copyWith(color: nada.teks),
                 ),
               ),
             ],

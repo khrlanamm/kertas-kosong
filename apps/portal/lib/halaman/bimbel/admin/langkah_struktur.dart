@@ -7,6 +7,8 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilBuatPertemuan;
 import '../../../tema.dart';
 import '../../../util/bimbel/jadwal_grid.dart' show geserTanggal;
+import '../../../widget/kartu_bagian.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
@@ -290,33 +292,37 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   // ---------------------------------------------------------------------------------------------
   // Tampilan
 
+  /// Kotak satu butir (mapel, fase) di dalam kartu.
+  static final BoxDecoration _kotakButir = BoxDecoration(color: Warna.tinta50, border: Border.all(color: Warna.garis), borderRadius: Sudut.rSedang);
+
   Widget _kartuKelas() => KartuBagian(
     judul: 'Kelas',
+    ikon: Icons.meeting_room_outlined,
     keterangan: 'Rombongan belajar, mis. A dan B. Paling banyak ${Kontrak.batasKelasMaks} kelas.',
-    anak: Column(
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_kelas.isEmpty) const Text('Belum ada kelas.'),
+        if (_kelas.isEmpty) Text('Belum ada kelas.', style: TextStyle(color: Warna.teksRedup)),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
           children: [
             for (final k in _kelas)
               Container(
-                padding: const EdgeInsets.only(left: 14),
-                decoration: BoxDecoration(color: Warna.tintaMuda, borderRadius: BorderRadius.circular(999)),
+                padding: const EdgeInsets.only(left: Jarak.s4),
+                decoration: BoxDecoration(color: Warna.tinta50, borderRadius: BorderRadius.circular(999), border: Border.all(color: Warna.tinta200)),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Kelas $k', style: const TextStyle(fontWeight: FontWeight.w600)),
-                    if (_aktif) IconButton(tooltip: 'Hapus kelas $k', onPressed: () => _hapusKelas(k), icon: const Icon(Icons.close)),
-                    if (!_aktif) const SizedBox(width: 14),
+                    Text('Kelas $k', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta900)),
+                    if (_aktif) IconButton(tooltip: 'Hapus kelas $k', onPressed: () => _hapusKelas(k), icon: const Icon(Icons.close, size: 20)),
+                    if (!_aktif) const SizedBox(width: Jarak.s4, height: 40),
                   ],
                 ),
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s4),
         TextField(
           controller: _kelasBaru,
           enabled: _aktif && _kelas.length < Kontrak.batasKelasMaks,
@@ -325,7 +331,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
           decoration: InputDecoration(labelText: 'Id kelas baru', hintText: 'A', errorText: _galatKelasBaru, errorMaxLines: 3, counterText: ''),
           onSubmitted: (_) => _tambahKelas(),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(onPressed: _aktif && _kelas.length < Kontrak.batasKelasMaks ? _tambahKelas : null, icon: const Icon(Icons.add), label: const Text('Tambah kelas')),
@@ -336,19 +342,20 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
 
   Widget _kartuMapel() => KartuBagian(
     judul: 'Mata pelajaran',
+    ikon: Icons.menu_book_outlined,
     keterangan: 'Mapel yang diajarkan di setiap kelas. Paling banyak ${Kontrak.batasMapelMaks} mapel.',
-    anak: Column(
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(onPressed: _aktif ? _pakaiPreset : null, icon: const Icon(Icons.playlist_add_check), label: const Text('Pakai 7 mapel UTBK')),
         ),
-        const SizedBox(height: 12),
-        if (_mapel.isEmpty) const Text('Belum ada mapel.'),
+        const SizedBox(height: Jarak.s3),
+        if (_mapel.isEmpty) Padding(padding: const EdgeInsets.only(bottom: Jarak.s3), child: Text('Belum ada mapel.', style: TextStyle(color: Warna.teksRedup))),
         for (var i = 0; i < _mapel.length; i++) ...[
           _barisMapel(i),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
         ],
         Align(
           alignment: Alignment.centerLeft,
@@ -361,19 +368,19 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   Widget _barisMapel(int i) {
     final m = _mapel[i];
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
-      decoration: BoxDecoration(border: Border.all(color: Warna.tintaMuda), borderRadius: BorderRadius.circular(12)),
+      padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s1, Jarak.s3),
+      decoration: _kotakButir,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Expanded(child: Text('Mapel ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w700))),
+              Expanded(child: Text('Mapel ${i + 1}', style: Theme.of(context).textTheme.titleSmall)),
               IconButton(tooltip: 'Hapus mapel ${i + 1}', onPressed: _aktif ? () => _hapusMapel(i) : null, icon: const Icon(Icons.delete_outline)),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.only(right: Jarak.s2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -384,7 +391,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
                   decoration: InputDecoration(labelText: 'Nama mapel ${i + 1}', counterText: ''),
                   onChanged: (_) => _padaSingkatan(m),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: Jarak.s3),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -397,7 +404,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
                         onChanged: (_) => _padaSingkatan(m),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: Jarak.s3),
                     Expanded(
                       child: TextField(
                         controller: m.id,
@@ -422,14 +429,15 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
 
   Widget _kartuFase() => KartuBagian(
     judul: 'Fase',
+    ikon: Icons.date_range_outlined,
     keterangan: 'Setiap fase adalah rentang tanggal untuk satu sesi semua mapel. Fase harus berurutan dan tidak boleh tumpang tindih. Paling banyak ${Kontrak.batasFaseMaks} fase.',
-    anak: Column(
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_fase.isEmpty) const Text('Belum ada fase.'),
+        if (_fase.isEmpty) Padding(padding: const EdgeInsets.only(bottom: Jarak.s3), child: Text('Belum ada fase.', style: TextStyle(color: Warna.teksRedup))),
         for (var i = 0; i < _fase.length; i++) ...[
           _barisFase(i),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
         ],
         Align(
           alignment: Alignment.centerLeft,
@@ -442,19 +450,19 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   Widget _barisFase(int i) {
     final f = _fase[i];
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
-      decoration: BoxDecoration(border: Border.all(color: Warna.tintaMuda), borderRadius: BorderRadius.circular(12)),
+      padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s1, Jarak.s3),
+      decoration: _kotakButir,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Expanded(child: Text('Fase ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w700))),
+              Expanded(child: Text('Fase ${i + 1}', style: Theme.of(context).textTheme.titleSmall)),
               IconButton(tooltip: 'Hapus fase ${i + 1}', onPressed: _aktif ? () => _hapusFase(i) : null, icon: const Icon(Icons.delete_outline)),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.only(right: Jarak.s2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -465,10 +473,10 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
                   decoration: InputDecoration(labelText: 'Nama fase ${i + 1}', counterText: ''),
                   onChanged: (_) => _tandai(),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: Jarak.s3),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: Jarak.s2,
+                  runSpacing: Jarak.s2,
                   children: [
                     TombolTanggal(label: 'Mulai', nilai: f.mulai, aktif: _aktif, padaPilih: () => _pilihTanggal(f, mulai: true)),
                     TombolTanggal(label: 'Selesai', nilai: f.selesai, aktif: _aktif, padaPilih: () => _pilihTanggal(f, mulai: false)),
@@ -489,14 +497,16 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     final h = _hasilBuat;
     return KartuBagian(
       judul: 'Pertemuan',
+      ikon: Icons.event_available_outlined,
+      penekanan: !p.pertemuanDibuat && siap && !_berubah,
       keterangan: p.pertemuanDibuat ? 'Pertemuan sudah dibuat. Tekan lagi untuk menyelaraskannya setelah struktur berubah.' : 'Pertemuan dibuat dari struktur yang sudah disimpan.',
-      anak: Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
             'Setiap kombinasi kelas, mapel, dan fase menjadi satu pertemuan. Struktur yang sudah punya data (jadwal, materi, atau absen) tidak bisa dihapus.',
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
@@ -506,17 +516,16 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
             ),
           ),
           if (_berubah) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s2),
             const Text('Simpan struktur dulu sebelum membuat pertemuan.', style: TextStyle(color: Warna.raguTeks, fontWeight: FontWeight.w600)),
           ] else if (!siap) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s2),
             const Text('Lengkapi dan simpan kelas, mapel, dan fase dulu.'),
           ],
           if (h != null) ...[
-            const SizedBox(height: 12),
-            SpandukPesan(
-              ikon: Icons.check_circle_outline,
-              warna: Warna.benar,
+            const SizedBox(height: Jarak.s3),
+            Spanduk(
+              nada: Nada.sukses,
               pesan: '${h.dibuat} pertemuan dibuat, ${h.ada} sudah ada.${h.peringatan.isEmpty ? '' : '\n${h.peringatan.join('\n')}'}',
             ),
           ],
@@ -536,28 +545,40 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const KepalaLangkah(),
               _kartuKelas(),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               _kartuMapel(),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               _kartuFase(),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               Semantics(
                 liveRegion: true,
-                child: Text(
-                  '${_kelas.length} kelas x ${_mapel.length} mapel x ${_fase.length} fase = $_jumlahPertemuan pertemuan',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: terlalu ? Warna.salah : Warna.tintaTua),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1, right: Jarak.s2),
+                      child: Icon(terlalu ? Icons.error_outline : Icons.functions, size: 20, color: terlalu ? Warna.salah : Warna.tinta700),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${_kelas.length} kelas x ${_mapel.length} mapel x ${_fase.length} fase = $_jumlahPertemuan pertemuan',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(color: terlalu ? Warna.salah : Warna.tinta900),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (galat.isNotEmpty) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Jarak.s3),
                 DaftarGalat(galat),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),
-              const SizedBox(height: 24),
+              const SizedBox(height: Jarak.s6),
               _kartuPertemuan(),
-              const SizedBox(height: 40),
+              const SizedBox(height: Jarak.s10),
             ],
           ),
         ),

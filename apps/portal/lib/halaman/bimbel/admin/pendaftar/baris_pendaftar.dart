@@ -26,9 +26,12 @@ class BarisPendaftar extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = pendaftar;
     final sub = [sekolahAtauKampus(d), kotaPendaftar(d)].where((x) => x.isNotEmpty).join(' · ');
+    // Baris terpilih ditandai tiga cara: kotak centang, latar tinta muda, dan garis tepi tinta.
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: Jarak.s2),
       clipBehavior: Clip.antiAlias,
+      color: dipilih ? Warna.tinta50 : null,
+      shape: dipilih ? RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: const BorderSide(color: Warna.tinta400, width: 1.5)) : null,
       child: InkWell(
         onTap: padaBuka,
         child: Row(
@@ -55,21 +58,21 @@ class BarisPendaftar extends StatelessWidget {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: Jarak.s3),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(d.nama.isEmpty ? '(tanpa nama)' : d.nama, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    if (sub.isNotEmpty) Text(sub),
-                    const SizedBox(height: 6),
+                    Text(d.nama.isEmpty ? '(tanpa nama)' : d.nama, style: Theme.of(context).textTheme.titleSmall),
+                    if (sub.isNotEmpty) Text(sub, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+                    const SizedBox(height: Jarak.s2),
                     Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
+                      spacing: Jarak.s2,
+                      runSpacing: Jarak.s1,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         ChipStatusPendaftar(d.status),
                         if (tampilKelas && d.kelas != null) Label('Kelas ${d.kelas}', warna: Warna.tintaTua),
-                        if (tampilKelas && d.kelas == null && d.status == StatusPendaftar.diterima) const Label('Belum dibagi', warna: Warna.raguTeks),
+                        if (tampilKelas && d.kelas == null && d.status == StatusPendaftar.diterima) const Label('Belum dibagi', nada: Nada.peringatan),
                         if (d.dibuat != null) Text(formatTanggalSingkat(d.dibuat!), style: Theme.of(context).textTheme.bodySmall),
                       ],
                     ),
@@ -78,8 +81,8 @@ class BarisPendaftar extends StatelessWidget {
               ),
             ),
             const Padding(
-              padding: EdgeInsets.only(top: 16, right: 12, left: 4),
-              child: ExcludeSemantics(child: Icon(Icons.chevron_right)),
+              padding: EdgeInsets.only(top: Jarak.s4, right: Jarak.s3, left: Jarak.s1),
+              child: ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
             ),
           ],
         ),

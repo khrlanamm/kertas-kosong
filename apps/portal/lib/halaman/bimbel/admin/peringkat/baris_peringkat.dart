@@ -20,9 +20,9 @@ class BarisPeringkat extends StatelessWidget {
     final nama = labelNama(skor.nama);
     final koreksi = skor.koreksi > 0 ? '+${skor.koreksi}' : '${skor.koreksi}';
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: Jarak.s2),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s3, Jarak.s3, Jarak.s2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -34,37 +34,37 @@ class BarisPeringkat extends StatelessWidget {
                   excludeSemantics: true,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minWidth: 40),
-                    child: Text('${baris.peringkat}', style: tema.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: Warna.tintaTua)),
+                    child: Text('${baris.peringkat}', style: tema.angka.copyWith(color: baris.peringkat <= 3 ? Warna.tinta900 : Warna.teksRedup)),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: Jarak.s2),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(nama, style: tema.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                      Text('Kelas ${labelKelas(skor.kelas ?? '')}'),
+                      Text(nama, style: tema.titleSmall),
+                      Text('Kelas ${labelKelas(skor.kelas ?? '')}', style: tema.bodySmall),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s2),
             Wrap(
-              spacing: 14,
-              runSpacing: 2,
+              spacing: Jarak.s3,
+              runSpacing: Jarak.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('${skor.poinTampil} poin', style: tema.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: Warna.tintaTua)),
-                if (skor.poin < 0) Text('(asli ${skor.poin})', style: const TextStyle(color: Warna.raguTeks)),
-                Text('Hadir ${skor.hadir}'),
-                Text('Lintas kelas ${skor.lintas}'),
-                Text('Bonus ${skor.bonus}'),
-                Text('Abstrak ${skor.abstrak}'),
-                Text('Koreksi $koreksi'),
+                Text('${skor.poinTampil} poin', style: tema.titleMedium),
+                if (skor.poin < 0) Text('(asli ${skor.poin})', style: tema.bodySmall?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w600)),
+                Text('Hadir ${skor.hadir}', style: tema.bodySmall),
+                Text('Lintas kelas ${skor.lintas}', style: tema.bodySmall),
+                Text('Bonus ${skor.bonus}', style: tema.bodySmall),
+                Text('Abstrak ${skor.abstrak}', style: tema.bodySmall),
+                Text('Koreksi $koreksi', style: tema.bodySmall),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Jarak.s1),
             Align(
               alignment: Alignment.centerRight,
               child: Semantics(

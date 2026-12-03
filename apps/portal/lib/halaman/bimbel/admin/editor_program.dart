@@ -8,6 +8,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'langkah_info.dart';
 import 'langkah_jadwal.dart';
@@ -23,26 +24,39 @@ import 'panel_kesiapan.dart';
 import 'widget_program.dart';
 
 class _DefLangkah {
-  const _DefLangkah(this.id, this.label, this.ikon);
+  const _DefLangkah(this.id, this.label, this.ikon, [this.keterangan = '']);
 
   final String id;
   final String label;
   final IconData ikon;
+
+  /// Keterangan singkat di kepala langkah. Kosong untuk langkah yang menulis kepalanya sendiri (Pendaftar, Penempatan,
+  /// Peringkat).
+  final String keterangan;
 }
 
-const _info = _DefLangkah('info', 'Info', Icons.info_outline);
-const _struktur = _DefLangkah('struktur', 'Struktur', Icons.account_tree_outlined);
-const _pendaftaran = _DefLangkah('pendaftaran', 'Pendaftaran', Icons.how_to_reg_outlined);
+const _info = _DefLangkah('info', 'Info', Icons.info_outline, 'Judul, deskripsi, cara nama tampil di papan peringkat, dan tanggal program berakhir.');
+const _struktur = _DefLangkah('struktur', 'Struktur', Icons.account_tree_outlined, 'Kelas, mata pelajaran, dan fase. Setelah disimpan, pertemuannya dibuat dari sini.');
+const _pendaftaran = _DefLangkah('pendaftaran', 'Pendaftaran', Icons.how_to_reg_outlined, 'Waktu buka dan tutup, kuota, info, dan pertanyaan tambahan untuk setiap peran.');
 const _pendaftar = _DefLangkah('pendaftar', 'Pendaftar', Icons.groups_outlined);
 const _penempatan = _DefLangkah('penempatan', 'Penempatan', Icons.grid_view);
-const _jadwal = _DefLangkah('jadwal', 'Jadwal', Icons.calendar_month_outlined);
-const _poin = _DefLangkah('poin', 'Poin', Icons.emoji_events_outlined);
-const _pemantauan = _DefLangkah('pemantauan', 'Pemantauan', Icons.monitor_heart_outlined);
+const _jadwal = _DefLangkah('jadwal', 'Jadwal', Icons.calendar_month_outlined, 'Tanggal dan jam tiap pertemuan, per fase. Jadwal yang bertabrakan diberi tanda.');
+const _poin = _DefLangkah('poin', 'Poin', Icons.emoji_events_outlined, 'Poin hadir, lintas kelas, bonus, dan abstrak, serta pergantian kode QR, lama absen, dan masa abstrak.');
+const _pemantauan = _DefLangkah('pemantauan', 'Pemantauan', Icons.monitor_heart_outlined, 'Kesiapan operasional dan kehadiran tiap pertemuan selama kelas berjalan.');
 const _peringkat = _DefLangkah('peringkat', 'Peringkat', Icons.leaderboard_outlined);
-const _lanjutan = _DefLangkah('lanjutan', 'Lanjutan', Icons.tune);
+const _lanjutan = _DefLangkah('lanjutan', 'Lanjutan', Icons.tune, 'Status program, salin ke angkatan baru, data contoh, rekaman, dan hapus program.');
+
+/// Keterangan langkah Info untuk seminar (tanpa papan peringkat dan fase).
+const _keteranganInfoSeminar = 'Judul, deskripsi, waktu, dan tempat acara.';
 
 const List<_DefLangkah> _langkahBimbel = [_info, _struktur, _pendaftaran, _pendaftar, _penempatan, _jadwal, _poin, _pemantauan, _peringkat, _lanjutan];
 const List<_DefLangkah> _langkahSeminar = [_info, _pendaftaran, _pendaftar, _lanjutan];
+
+/// Langkah persiapan, diatur sebelum pendaftaran berjalan. Langkah sesudahnya menjalankan program: memilih pendaftar,
+/// menempatkan, menjadwalkan, memantau, dan menutup program. Urutan langkah tetap seperti di panduan admin.
+const Set<String> _langkahSiapkan = {'info', 'struktur', 'pendaftaran'};
+
+String _kelompok(String id) => _langkahSiapkan.contains(id) ? 'Siapkan' : 'Jalankan';
 
 /// Editor satu program (rute `/admin/program/:id?tab=<langkah>`): kerangka dengan navigasi langkah, panel kesiapan,
 /// penyimpanan per langkah, dan penjagaan perubahan yang belum disimpan.
@@ -84,6 +98,12 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
   bool _adopsi = false;
   bool _konflik = false;
   List<String> _peringatan = const [];
+
+  /// Kunci chip langkah di ponsel, supaya chip aktif bisa digulir ke tengah deretan.
+  final Map<String, GlobalKey> _kunciChip = {};
+
+  /// Langkah yang chipnya terakhir digulir ke tengah; null = belum, atau baru kembali dari layar lebar.
+  String? _chipTengah;
 
   @override
   void initState() {
@@ -209,10 +229,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
       },
     );
     final kunci = ValueKey('$id-$_versi');
-    return switch (id) {
+    final langkah = switch (id) {
       'struktur' => LangkahStruktur(key: kunci, konteks: konteks),
       'pendaftaran' => LangkahPendaftaran(key: kunci, konteks: konteks),
-      'jadwal' => LangkahJadwal(key: kunci, programId: p.id),
+      'jadwal' => LangkahJadwal(key: kunci, programId: p.id, tepi: true),
       'poin' => LangkahPoin(key: kunci, konteks: konteks),
       'lanjutan' => LangkahLanjutan(key: kunci, konteks: konteks),
       'pendaftar' => LangkahPendaftar(key: kunci, programId: p.id),
@@ -221,79 +241,160 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
       'peringkat' => LangkahPeringkat(key: kunci, programId: p.id),
       _ => LangkahInfo(key: kunci, konteks: konteks),
     };
+    final def = _daftar(p).firstWhere((d) => d.id == id, orElse: () => _info);
+    return InfoLangkah(
+      judul: def.label,
+      keterangan: def.id == 'info' && !p.bimbel ? _keteranganInfoSeminar : def.keterangan,
+      kelompok: _kelompok(def.id),
+      child: langkah,
+    );
   }
 
-  Widget _navigasi(ProgramBimbel p, String aktif, {required bool rail}) {
+  /// Gulir chip langkah [id] ke tengah deretan chip (ponsel). Tanpa animasi saat editor baru dibuka.
+  void _tengahkanChip(String id, {required bool animasi}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _kunciChip[id]?.currentContext;
+      if (!mounted || c == null) return;
+      Scrollable.ensureVisible(c, alignment: 0.5, duration: animasi ? const Duration(milliseconds: 250) : Duration.zero, curve: Curves.easeOutCubic);
+    });
+  }
+
+  /// Daftar langkah di layar lebar: ListTile berikon dengan subjudul kelompok ("Siapkan", "Jalankan").
+  Widget _rail(ProgramBimbel p, String aktif) {
     final daftar = _daftar(p);
-    if (rail) {
-      return SizedBox(
-        width: 232,
-        child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          children: [
-            for (final d in daftar)
-              ListTile(
-                key: ValueKey('langkah-${d.id}'),
-                selected: d.id == aktif,
-                selectedTileColor: Warna.tintaMuda,
-                leading: Icon(d.ikon),
-                title: Text(d.label),
-                onTap: () => _pilih(p, d.id),
-              ),
-          ],
+    final tema = Theme.of(context).textTheme;
+    final isi = <Widget>[];
+    for (var i = 0; i < daftar.length; i++) {
+      final d = daftar[i];
+      final dipilih = d.id == aktif;
+      if (i == 0 || _kelompok(d.id) != _kelompok(daftar[i - 1].id)) {
+        isi.add(
+          Padding(
+            padding: EdgeInsets.fromLTRB(Jarak.s3, i == 0 ? Jarak.s2 : Jarak.s5, Jarak.s3, Jarak.s2),
+            child: Semantics(header: true, child: Text(_kelompok(d.id).toUpperCase(), style: tema.eyebrow)),
+          ),
+        );
+      }
+      isi.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: ListTile(
+            key: ValueKey('langkah-${d.id}'),
+            selected: dipilih,
+            leading: Icon(d.ikon),
+            title: Text(d.label),
+            titleTextStyle: tema.titleSmall?.copyWith(fontWeight: dipilih ? FontWeight.w700 : FontWeight.w500, color: dipilih ? Warna.tinta900 : Warna.teks),
+            iconColor: Warna.teksRedup,
+            contentPadding: const EdgeInsets.symmetric(horizontal: Jarak.s3),
+            horizontalTitleGap: Jarak.s3,
+            onTap: () => _pilih(p, d.id),
+          ),
         ),
       );
     }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: Row(
-        children: [
-          for (final d in daftar)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                key: ValueKey('langkah-${d.id}'),
-                label: Text(d.label),
-                avatar: Icon(d.ikon, size: 18),
-                selected: d.id == aktif,
-                materialTapTargetSize: MaterialTapTargetSize.padded,
-                onSelected: (_) => _pilih(p, d.id),
-              ),
-            ),
-        ],
+    return SizedBox(
+      width: 232,
+      child: Material(
+        color: Colors.white,
+        child: ListView(padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, Jarak.s6), children: isi),
       ),
+    );
+  }
+
+  /// Daftar langkah di ponsel: deretan chip bergulir di antara tombol langkah sebelumnya dan berikutnya. Tepi deretan memudar
+  /// supaya jelas masih ada chip di luar layar, dan chip aktif selalu digulir ke tengah. Garis tipis memisahkan kelompok.
+  Widget _deretChip(ProgramBimbel p, String aktif) {
+    final daftar = _daftar(p);
+    final i = daftar.indexWhere((d) => d.id == aktif);
+    const pudar = 20.0;
+    final chip = <Widget>[];
+    for (var j = 0; j < daftar.length; j++) {
+      final d = daftar[j];
+      if (j > 0 && _kelompok(d.id) != _kelompok(daftar[j - 1].id)) {
+        chip.add(
+          const Padding(
+            padding: EdgeInsets.only(right: Jarak.s2),
+            child: SizedBox(height: 28, child: VerticalDivider(width: 1, thickness: 1, color: Warna.tinta200)),
+          ),
+        );
+      }
+      chip.add(
+        KeyedSubtree(
+          key: _kunciChip.putIfAbsent(d.id, GlobalKey.new),
+          child: Padding(
+            padding: const EdgeInsets.only(right: Jarak.s2),
+            child: ChoiceChip(
+              key: ValueKey('langkah-${d.id}'),
+              label: Text(d.label),
+              avatar: Icon(d.ikon, size: 18),
+              selected: d.id == aktif,
+              showCheckmark: false,
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              onSelected: (_) => _pilih(p, d.id),
+            ),
+          ),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Langkah sebelumnya',
+          onPressed: i > 0 ? () => _pilih(p, daftar[i - 1].id) : null,
+          icon: const Icon(Icons.chevron_left),
+        ),
+        Expanded(
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) {
+              final t = r.width <= 0 ? 0.0 : (pudar / r.width).clamp(0.0, 0.5);
+              return LinearGradient(colors: const [Colors.transparent, Colors.white, Colors.white, Colors.transparent], stops: [0, t, 1 - t, 1]).createShader(r);
+            },
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: Jarak.s1),
+              child: Row(children: chip),
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Langkah berikutnya',
+          onPressed: i >= 0 && i < daftar.length - 1 ? () => _pilih(p, daftar[i + 1].id) : null,
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ],
     );
   }
 
   /// Header editor: status dan penanda "Belum disimpan", lalu spanduk dan panel kesiapan. [ringkas] (layar sempit saat keyboard
   /// terbuka) hanya menampilkan baris status: sisanya disembunyikan tetapi tetap hidup, jadi panel kesiapan tidak kehilangan
   /// keadaan buka-tutupnya dan datanya tidak dimuat ulang tiap keyboard muncul.
-  Widget _bagianAtas(ProgramBimbel p, {required bool diubahLain, required bool ringkas}) {
+  Widget _bagianAtas(ProgramBimbel p, {required bool diubahLain, required bool ringkas, required bool lebar}) {
     final selesai = p.status == StatusProgram.selesai;
     final dihapus = p.status == StatusProgram.dihapus;
     final bentrok = _konflik || diubahLain;
+    final tepi = Jarak.tepi(context);
     return Lebar(
-      maks: 1100,
-      padding: ringkas ? const EdgeInsets.fromLTRB(16, 4, 16, 4) : const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      maks: lebar ? 1100 : 960,
+      padding: ringkas ? EdgeInsets.fromLTRB(tepi, Jarak.s1, tepi, Jarak.s1) : EdgeInsets.fromLTRB(tepi, Jarak.s3, tepi, Jarak.s3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s2,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               LabelStatusProgram(p.status),
               Label(p.jenis.label, warna: Warna.tintaTua),
-              if (p.uji) const Label('Uji', warna: Warna.raguTeks),
+              if (p.uji) const Label('Uji', nada: Nada.peringatan),
               if (_berubah)
-                const Row(
+                Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.edit_note, size: 20, color: Warna.raguTeks),
-                    SizedBox(width: 4),
-                    Flexible(child: Text('Belum disimpan', style: TextStyle(color: Warna.raguTeks, fontWeight: FontWeight.w600))),
+                    const Icon(Icons.edit_note, size: 20, color: Warna.raguTeks),
+                    const SizedBox(width: Jarak.s1),
+                    Flexible(child: Text('Belum disimpan', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w700))),
                   ],
                 ),
             ],
@@ -304,31 +405,35 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (selesai || dihapus) ...[
-                  const SizedBox(height: 8),
-                  SpandukPesan(
+                  const SizedBox(height: Jarak.s3),
+                  Spanduk(
                     ikon: Icons.lock_outline,
                     pesan: selesai ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Semua isian hanya bisa dibaca.' : 'Program sedang dihapus. Isian tidak bisa diubah.',
                   ),
                 ],
                 if (bentrok) ...[
-                  const SizedBox(height: 8),
-                  SpandukPesan(
+                  const SizedBox(height: Jarak.s3),
+                  Spanduk(
                     ikon: Icons.sync_problem,
-                    warna: Warna.salah,
+                    nada: Nada.bahaya,
+                    umumkan: true,
                     pesan: _konflik ? pesanKonflikSimpan : 'Program ini baru saja diubah orang lain. Muat ulang untuk melihat versi terbaru.',
                     aksi: OutlinedButton.icon(onPressed: _muatUlang, icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
                   ),
                 ],
                 if (_peringatan.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  SpandukPesan(
-                    ikon: Icons.warning_amber_rounded,
-                    warna: Warna.raguTeks,
+                  const SizedBox(height: Jarak.s3),
+                  Spanduk(
+                    nada: Nada.peringatan,
                     pesan: 'Tersimpan, dengan catatan dari server:\n${_peringatan.map((e) => '• $e').join('\n')}',
                     aksi: TextButton(onPressed: () => setState(() => _peringatan = const []), child: const Text('Tutup catatan')),
                   ),
                 ],
-                if (!selesai && !dihapus) PanelKesiapan(programId: p.id, padaLangkah: (l) => _pilih(p, l)),
+                if (!selesai && !dihapus)
+                  Padding(
+                    padding: EdgeInsets.only(top: p.bimbel ? Jarak.s3 : 0),
+                    child: PanelKesiapan(programId: p.id, padaLangkah: (l) => _pilih(p, l)),
+                  ),
               ],
             ),
           ),
@@ -357,6 +462,17 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
     final ringkas = !lebar && keyboard > 0;
     final tinggiHeaderMaks = (ukuran.height - keyboard) * (ringkas ? 0.2 : 0.4);
     final isi = _isi(p, aktif);
+    final atas = ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: tinggiHeaderMaks),
+      child: SingleChildScrollView(child: _bagianAtas(p, diubahLain: diubahLain, ringkas: ringkas, lebar: lebar)),
+    );
+    // Chip aktif di ponsel digulir ke tengah saat editor dibuka dan setiap kali langkah berganti.
+    if (lebar) {
+      _chipTengah = null;
+    } else if (_chipTengah != aktif) {
+      _tengahkanChip(aktif, animasi: _chipTengah != null);
+      _chipTengah = aktif;
+    }
     return PopScope(
       canPop: !_berubah,
       onPopInvokedWithResult: (didPop, _) {
@@ -378,28 +494,31 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
             const MenuAkun(),
           ],
         ),
-        body: Column(
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: tinggiHeaderMaks),
-              child: SingleChildScrollView(child: _bagianAtas(p, diubahLain: diubahLain, ringkas: ringkas)),
-            ),
-            if (!lebar) _navigasi(p, aktif, rail: false),
-            const Divider(height: 1),
-            Expanded(
-              child: lebar
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+        body: lebar
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _rail(p, aktif),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: Column(
                       children: [
-                        _navigasi(p, aktif, rail: true),
-                        const VerticalDivider(width: 1),
+                        atas,
+                        const Divider(height: 1),
                         Expanded(child: isi),
                       ],
-                    )
-                  : isi,
-            ),
-          ],
-        ),
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                children: [
+                  atas,
+                  ColoredBox(color: Colors.white, child: _deretChip(p, aktif)),
+                  const Divider(height: 1),
+                  Expanded(child: isi),
+                ],
+              ),
       ),
     );
   }

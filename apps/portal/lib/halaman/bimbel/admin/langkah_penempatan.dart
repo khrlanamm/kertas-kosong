@@ -13,12 +13,13 @@ import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilAturSlot;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/penempatan.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'penempatan/panel_peringatan.dart';
 import 'penempatan/papan.dart';
 import 'penempatan/pemilih_orang.dart';
 import 'penempatan/sel_penempatan.dart';
-import 'widget_program.dart' show SpandukPesan, programBacaSaja;
+import 'widget_program.dart' show KepalaLangkah, programBacaSaja;
 
 /// Langkah "Penempatan" (bimbel): matriks mapel x [tentor tiap kelas, fasilitator]. Isian disimpan sekaligus lewat `aturSlot`
 /// (semua-atau-tidak). Hanya tersedia setelah pertemuan dibuat di langkah Struktur.
@@ -177,7 +178,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 1100),
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: anak),
+      child: Padding(padding: EdgeInsets.symmetric(horizontal: Jarak.tepi(context)), child: anak),
     ),
   );
 
@@ -185,7 +186,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
     children: [
       _kolom(
         Padding(
-          padding: const EdgeInsets.only(top: 16),
+          padding: EdgeInsets.only(top: Jarak.tepi(context)),
           child: Kosong(
             ikon: Icons.account_tree_outlined,
             judul: 'Buat pertemuan dulu',
@@ -199,24 +200,24 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
 
   Widget _hitungan(HasilPenempatan hasil, int targetTentor, int targetFasilitator) {
     Widget chip(String teks, bool lengkap) {
-      final warna = lengkap ? Warna.benar : Warna.raguTeks;
+      final nada = lengkap ? Nada.sukses : Nada.peringatan;
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(color: warna.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+        padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: Jarak.s2),
+        decoration: BoxDecoration(color: nada.latar, border: Border.all(color: nada.garis), borderRadius: BorderRadius.circular(999)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(lengkap ? Icons.check_circle_outline : Icons.pending_outlined, size: 18, color: warna),
-            const SizedBox(width: 6),
-            Flexible(child: Text(teks, style: TextStyle(color: warna, fontWeight: FontWeight.w700))),
+            Icon(lengkap ? Icons.check_circle_outline : Icons.pending_outlined, size: 18, color: nada.ikon),
+            const SizedBox(width: Jarak.s2),
+            Flexible(child: Text(teks, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: nada.teks, fontWeight: FontWeight.w700))),
           ],
         ),
       );
     }
 
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: Jarak.s2,
+      runSpacing: Jarak.s2,
       children: [
         chip('Tentor ${hasil.hitungTentor}/$targetTentor', hasil.hitungTentor == targetTentor),
         chip('Fasilitator ${hasil.hitungFasilitator}/$targetFasilitator', hasil.hitungFasilitator == targetFasilitator),
@@ -265,14 +266,14 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
 
     return Card(
       key: ValueKey('baris-mapel-$mapel'),
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: Jarak.s3),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(Jarak.s4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Semantics(header: true, child: Text(namaMapel, style: Theme.of(context).textTheme.titleMedium)),
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s3),
             LayoutBuilder(
               builder: (context, c) {
                 final lebar = c.maxWidth >= 720 && lebarLayar <= 1.3;
@@ -281,14 +282,14 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (var i = 0; i < anak.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: anak[i])],
+                      for (var i = 0; i < anak.length; i++) ...[if (i > 0) const SizedBox(width: Jarak.s2), Expanded(child: anak[i])],
                     ],
                   );
                 }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (var i = 0; i < anak.length; i++) ...[if (i > 0) const SizedBox(height: 8), anak[i]],
+                    for (var i = 0; i < anak.length; i++) ...[if (i > 0) const SizedBox(height: Jarak.s2), anak[i]],
                   ],
                 );
               },
@@ -310,7 +311,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
       data: (p) {
         if (p == null) return const PesanGalat('Program tidak ditemukan.');
         if (!p.bimbel) {
-          return ListView(children: [_kolom(const Padding(padding: EdgeInsets.only(top: 16), child: Kosong(ikon: Icons.grid_view, judul: 'Tidak berlaku untuk seminar', pesan: 'Penempatan tentor dan fasilitator hanya untuk program bimbel.')))]);
+          return ListView(children: [_kolom(Padding(padding: EdgeInsets.only(top: Jarak.tepi(context)), child: const Kosong(ikon: Icons.grid_view, judul: 'Tidak berlaku untuk seminar', pesan: 'Penempatan tentor dan fasilitator hanya untuk program bimbel.')))]);
         }
         if (!p.pertemuanDibuat) return _arahan();
         return slotAsync.when(
@@ -355,29 +356,29 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
     String ramah(String pesan) => pesanRamah(pesan, urut, p);
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
+      padding: const EdgeInsets.only(bottom: Jarak.s8),
       children: [
         _kolom(
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 16),
-              Semantics(header: true, child: Text('Penempatan', style: Theme.of(context).textTheme.titleLarge)),
-              const SizedBox(height: 4),
-              const Text('Pilih tentor tiap kelas dan fasilitator tiap mapel dari pendaftar yang sudah diterima. Fasilitator berlaku untuk semua kelas pada mapel itu.'),
+              SizedBox(height: Jarak.tepi(context)),
+              const KepalaLangkah(
+                judul: 'Penempatan',
+                keterangan: 'Pilih tentor tiap kelas dan fasilitator tiap mapel dari pendaftar yang sudah diterima. Fasilitator berlaku untuk semua kelas pada mapel itu.',
+              ),
               if (bacaSaja) ...[
-                const SizedBox(height: 12),
-                const SpandukPesan(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Penempatan hanya bisa dibaca.'),
+                const Spanduk(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Penempatan hanya bisa dibaca.'),
+                const SizedBox(height: Jarak.s4),
               ],
-              const SizedBox(height: 16),
               _hitungan(hasil, targetTentor, targetFasilitator),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               PanelPeringatanPenempatan(peringatan: hasil.peringatan, ramah: ramah),
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               if (!bacaSaja)
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: Jarak.s2,
+                  runSpacing: Jarak.s2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     OutlinedButton.icon(
@@ -398,39 +399,39 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(Icons.edit_note, size: 20, color: Warna.raguTeks),
-                          const SizedBox(width: 4),
-                          Flexible(child: Text('Belum disimpan (${berubah.length} slot)', style: const TextStyle(color: Warna.raguTeks, fontWeight: FontWeight.w600))),
+                          const SizedBox(width: Jarak.s1),
+                          Flexible(child: Text('Belum disimpan (${berubah.length} slot)', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w700))),
                         ],
                       ),
                   ],
                 ),
               if (adaKeras && !bacaSaja)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text('Simpan dinonaktifkan sampai peringatan yang harus diperbaiki selesai.'),
+                Padding(
+                  padding: const EdgeInsets.only(top: Jarak.s2),
+                  child: Text('Simpan dinonaktifkan sampai peringatan yang harus diperbaiki selesai.', style: Theme.of(context).textTheme.bodySmall),
                 ),
               if (_sebelumSaran != null) ...[
-                const SizedBox(height: 12),
-                SpandukPesan(
+                const SizedBox(height: Jarak.s3),
+                Spanduk(
                   key: const ValueKey('spanduk-saran'),
                   ikon: Icons.auto_fix_high,
                   pesan: 'Saran diterapkan di $_jumlahSaran sel. Periksa dulu, lalu simpan. Isian yang sudah kamu pilih tidak diubah.',
                   aksi: OutlinedButton.icon(onPressed: aktif ? _batalkanSaran : null, icon: const Icon(Icons.undo), label: const Text('Batalkan saran')),
                 ),
               ],
-              if (_infoSaran != null) ...[const SizedBox(height: 12), SpandukPesan(ikon: Icons.info_outline, pesan: _infoSaran!)],
+              if (_infoSaran != null) ...[const SizedBox(height: Jarak.s3), Spanduk(ikon: Icons.info_outline, pesan: _infoSaran!)],
               if (_galat != null) ...[
-                const SizedBox(height: 12),
-                Semantics(liveRegion: true, child: SpandukPesan(key: const ValueKey('galat-simpan'), ikon: Icons.error_outline, warna: Warna.salah, pesan: _galat!)),
+                const SizedBox(height: Jarak.s3),
+                Semantics(liveRegion: true, child: Spanduk(key: const ValueKey('galat-simpan'), ikon: Icons.error_outline, nada: Nada.bahaya, pesan: _galat!)),
               ],
               if (_hasilSimpan != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Jarak.s3),
                 Semantics(
                   liveRegion: true,
-                  child: SpandukPesan(
+                  child: Spanduk(
                     key: const ValueKey('hasil-simpan'),
                     ikon: Icons.check_circle_outline,
-                    warna: Warna.benar,
+                    nada: Nada.sukses,
                     pesan: [
                       'Tersimpan: ${_hasilSimpan!.diperbarui} slot diperbarui.',
                       if (_hasilSimpan!.peringatan.isNotEmpty) 'Catatan dari server:',
@@ -439,7 +440,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
             ],
           ),
         ),

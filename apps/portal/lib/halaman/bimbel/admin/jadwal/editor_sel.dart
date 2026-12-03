@@ -151,30 +151,30 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
             ikon: Icons.event_outlined,
             padaTekan: _pilihTanggal,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           TombolIsian(
             label: 'Jam mulai (WIB)',
             nilai: _jamMulai == null ? null : _teksJam(_jamMulai!),
             ikon: Icons.schedule,
             padaTekan: _pilihMulai,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           TombolIsian(
             label: 'Jam selesai (WIB)',
             nilai: _jamSelesai == null ? null : '${_teksJam(_jamSelesai!)}${_hariBerikut ? ' (tengah malam)' : ''}',
             ikon: Icons.schedule,
             padaTekan: _pilihSelesai,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           if (durasi != null) Text('Durasi: $durasi', key: const Key('durasi-sel')),
           if (galat != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: Jarak.s2),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(Icons.error_outline, size: 20, color: Warna.salah),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Jarak.s2),
                   Expanded(
                     child: Text(galat, key: const Key('galat-sel'), style: const TextStyle(color: Warna.salah)),
                   ),
@@ -183,10 +183,10 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
             ),
           if (sebagian)
             const Padding(
-              padding: EdgeInsets.only(top: 8),
+              padding: EdgeInsets.only(top: Jarak.s2),
               child: Text('Lengkapi tanggal, jam mulai, dan jam selesai, atau tekan "Kosongkan".'),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Jarak.s4),
           TextField(
             controller: _judul,
             maxLength: 120,

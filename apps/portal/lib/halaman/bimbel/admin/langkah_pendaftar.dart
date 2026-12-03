@@ -9,6 +9,8 @@ import '../../../data/model.dart' show StatusPendaftar;
 import '../../../layanan/bimbel/fungsi_bimbel.dart' show KeputusanPendaftar;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show BarisFilter;
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'pendaftar/baris_pendaftar.dart';
 import 'pendaftar/chip_status.dart';
@@ -16,7 +18,7 @@ import 'pendaftar/panel_detail.dart';
 import 'pendaftar/providers_pendaftar.dart';
 import 'pendaftar/ringkasan_keputusan.dart';
 import 'pendaftar/saring.dart';
-import 'widget_program.dart' show SpandukPesan, programBacaSaja;
+import 'widget_program.dart' show KepalaLangkah, programBacaSaja;
 
 /// Langkah "Pendaftar": daftar pendaftar per peran dengan pencarian dan saringan, panel detail, keputusan tunggal dan massal,
 /// pembagian kelas otomatis, dan ekspor CSV. Program seminar menampilkan satu daftar.
@@ -174,7 +176,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
         children: [
           if (sasaran.length < sasaranTampil.length)
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              padding: const EdgeInsets.fromLTRB(Jarak.s6, 0, Jarak.s6, Jarak.s2),
               child: Text('${sasaranTampil.length - sasaran.length} pilihan lain dilewati karena belum diterima.'),
             ),
           for (final k in p.kelas) SimpleDialogOption(onPressed: () => Navigator.pop(context, k), child: Text('Kelas $k')),
@@ -248,14 +250,14 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 1000),
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: anak),
+      child: Padding(padding: EdgeInsets.symmetric(horizontal: Jarak.tepi(context)), child: anak),
     ),
   );
 
   Widget _tab(ProgramBimbel p, List<PendaftarProgram> semua) {
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: Jarak.s2,
+      runSpacing: Jarak.s2,
       children: [
         for (final r in PeranProgram.values)
           ChoiceChip(
@@ -276,86 +278,73 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     final kuota = p.aturan(_peran).kuota;
     final penuh = kuota > 0 && h.terpakai >= kuota;
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: Jarak.s2,
+      runSpacing: Jarak.s2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Label('${h.total} pendaftar', warna: Warna.tintaTua),
-        Label('${h.menunggu} menunggu', warna: Warna.raguTeks),
-        Label('${h.diterima} diterima', warna: Warna.benar),
-        if (ditolakDimuat) Label('${h.ditolak}${ditolakTerpotong ? '+' : ''} tidak diterima', warna: Warna.salah),
+        Label('${h.menunggu} menunggu', nada: Nada.peringatan),
+        Label('${h.diterima} diterima', nada: Nada.sukses),
+        if (ditolakDimuat) Label('${h.ditolak}${ditolakTerpotong ? '+' : ''} tidak diterima', nada: Nada.bahaya),
         Semantics(
           label: kuota > 0 ? 'Kuota terpakai ${h.terpakai} dari $kuota, dihitung dari diterima ditambah menunggu' : 'Kuota belum diatur',
           child: ExcludeSemantics(
             child: Label(kuota > 0 ? 'Kuota ${h.terpakai}/$kuota' : (p.bimbel ? 'Kuota belum diatur' : 'Tanpa batas kuota'), warna: Warna.tintaTua),
           ),
         ),
-        if (penuh) const Label('Kuota penuh', warna: Warna.salah),
+        if (penuh) const Label('Kuota penuh', nada: Nada.bahaya),
       ],
     );
   }
 
   Widget _saringan(ProgramBimbel p) {
-    return LayoutBuilder(
-      builder: (context, c) {
-        final lebar = c.maxWidth >= 640 ? 200.0 : c.maxWidth;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            SizedBox(
-              width: c.maxWidth >= 640 ? 320 : c.maxWidth,
-              child: TextField(
-                controller: _cariCtl,
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Cari nama, email, sekolah, atau kampus'),
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            SizedBox(
-              width: lebar,
-              child: DropdownButtonFormField<StatusPendaftar?>(
-                key: const ValueKey('saring-status'),
-                initialValue: _status,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Status'),
-                items: [
-                  // Tanpa saringan = pendaftar aktif. Yang tidak diterima dibaca terpisah, hanya saat dipilih di sini.
-                  const DropdownMenuItem<StatusPendaftar?>(value: null, child: Text('Menunggu dan diterima')),
-                  for (final s in StatusPendaftar.values) DropdownMenuItem<StatusPendaftar?>(value: s, child: Text(teksStatusPendaftar(s))),
-                ],
-                onChanged: (v) => setState(() => _status = v),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _cariCtl,
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Cari nama, email, sekolah, atau kampus'),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: Jarak.s3),
+        BarisFilter(
+          anak: [
+            DropdownButtonFormField<StatusPendaftar?>(
+              key: const ValueKey('saring-status'),
+              initialValue: _status,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Status'),
+              items: [
+                // Tanpa saringan = pendaftar aktif. Yang tidak diterima dibaca terpisah, hanya saat dipilih di sini.
+                const DropdownMenuItem<StatusPendaftar?>(value: null, child: Text('Menunggu dan diterima')),
+                for (final s in StatusPendaftar.values) DropdownMenuItem<StatusPendaftar?>(value: s, child: Text(teksStatusPendaftar(s))),
+              ],
+              onChanged: (v) => setState(() => _status = v),
             ),
             if (p.bimbel && _peran == PeranProgram.peserta)
-              SizedBox(
-                width: lebar,
-                child: DropdownButtonFormField<String>(
-                  key: const ValueKey('saring-kelas'),
-                  initialValue: _kelas,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Kelas'),
-                  items: [
-                    const DropdownMenuItem(value: kelasSemua, child: Text('Semua kelas')),
-                    const DropdownMenuItem(value: kelasBelumDibagi, child: Text('Belum dibagi')),
-                    for (final k in p.kelas) DropdownMenuItem(value: k, child: Text('Kelas $k')),
-                  ],
-                  onChanged: (v) => setState(() => _kelas = v ?? kelasSemua),
-                ),
-              ),
-            SizedBox(
-              width: lebar,
-              child: DropdownButtonFormField<UrutanPendaftar>(
-                key: const ValueKey('saring-urutan'),
-                initialValue: _urutan,
+              DropdownButtonFormField<String>(
+                key: const ValueKey('saring-kelas'),
+                initialValue: _kelas,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Urutan'),
-                items: [for (final u in UrutanPendaftar.values) DropdownMenuItem(value: u, child: Text(u.label))],
-                onChanged: (v) => setState(() => _urutan = v ?? UrutanPendaftar.terlama),
+                decoration: const InputDecoration(labelText: 'Kelas'),
+                items: [
+                  const DropdownMenuItem(value: kelasSemua, child: Text('Semua kelas')),
+                  const DropdownMenuItem(value: kelasBelumDibagi, child: Text('Belum dibagi')),
+                  for (final k in p.kelas) DropdownMenuItem(value: k, child: Text('Kelas $k')),
+                ],
+                onChanged: (v) => setState(() => _kelas = v ?? kelasSemua),
               ),
+            DropdownButtonFormField<UrutanPendaftar>(
+              key: const ValueKey('saring-urutan'),
+              initialValue: _urutan,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Urutan'),
+              items: [for (final u in UrutanPendaftar.values) DropdownMenuItem(value: u, child: Text(u.label))],
+              onChanged: (v) => setState(() => _urutan = v ?? UrutanPendaftar.terlama),
             ),
           ],
-        );
-      },
+        ),
+      ],
     );
   }
 
@@ -372,7 +361,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     if (r == null) {
       return Semantics(
         liveRegion: true,
-        child: SpandukPesan(ikon: _kabarGalat ? Icons.error_outline : Icons.check_circle_outline, warna: _kabarGalat ? Warna.salah : Warna.benar, pesan: _kabar!, aksi: tutup),
+        child: Spanduk(ikon: _kabarGalat ? Icons.error_outline : Icons.check_circle_outline, nada: _kabarGalat ? Nada.bahaya : Nada.sukses, pesan: _kabar!, aksi: tutup),
       );
     }
     const batas = 20;
@@ -384,12 +373,12 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     ];
     return Semantics(
       liveRegion: true,
-      child: SpandukPesan(
+      child: Spanduk(
         key: const ValueKey('hasil-massal'),
         ikon: r.semuaBerhasil ? Icons.check_circle_outline : Icons.warning_amber_rounded,
-        warna: r.semuaBerhasil ? Warna.benar : Warna.raguTeks,
+        nada: r.semuaBerhasil ? Nada.sukses : Nada.peringatan,
         pesan: baris.join('\n'),
-        aksi: r.galat.isEmpty ? tutup : Wrap(spacing: 8, children: [const Text('Yang gagal tetap terpilih supaya bisa dicoba lagi.'), tutup]),
+        aksi: r.galat.isEmpty ? tutup : Wrap(spacing: Jarak.s2, crossAxisAlignment: WrapCrossAlignment.center, children: [const Text('Yang gagal tetap terpilih supaya bisa dicoba lagi.'), tutup]),
       ),
     );
   }
@@ -423,16 +412,24 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
         if (sasaran.isNotEmpty && !bacaSaja)
           Card(
             key: const ValueKey('batang-massal'),
+            color: Warna.tinta50,
+            shape: RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: const BorderSide(color: Warna.tinta200)),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(Jarak.s4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${sasaran.length} dipilih', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.checklist, size: 20, color: Warna.tinta700),
+                      const SizedBox(width: Jarak.s2),
+                      Expanded(child: Text('${sasaran.length} dipilih', style: Theme.of(context).textTheme.titleSmall)),
+                    ],
+                  ),
+                  const SizedBox(height: Jarak.s3),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: Jarak.s2,
+                    runSpacing: Jarak.s2,
                     children: [
                       FilledButton.icon(onPressed: aktif ? () => _terimaMassal(semua, sasaran) : null, icon: const Icon(Icons.check), label: const Text('Terima')),
                       OutlinedButton.icon(
@@ -461,69 +458,69 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 16),
-        Semantics(header: true, child: Text('Pendaftar', style: Theme.of(context).textTheme.titleLarge)),
-        const SizedBox(height: 4),
-        Text(p.bimbel ? 'Pilih peran, baca pendaftarnya, lalu terima atau tolak. Ketuk satu baris untuk melihat semua datanya.' : 'Ketuk satu baris untuk melihat semua datanya, lalu terima atau tolak.'),
+        SizedBox(height: Jarak.tepi(context)),
+        KepalaLangkah(
+          judul: 'Pendaftar',
+          keterangan: p.bimbel ? 'Pilih peran, baca pendaftarnya, lalu terima atau tolak. Ketuk satu baris untuk melihat semua datanya.' : 'Ketuk satu baris untuk melihat semua datanya, lalu terima atau tolak.',
+        ),
         if (bacaSaja) ...[
-          const SizedBox(height: 12),
-          const SpandukPesan(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Daftar pendaftar hanya bisa dibaca, keputusan tidak bisa diubah lagi.'),
+          const Spanduk(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Daftar pendaftar hanya bisa dibaca, keputusan tidak bisa diubah lagi.'),
+          const SizedBox(height: Jarak.s3),
         ],
         if (bacaan.aktifTerpotong) ...[
-          const SizedBox(height: 12),
-          SpandukPesan(
+          Spanduk(
             key: const ValueKey('terpotong-aktif'),
             ikon: Icons.warning_amber_rounded,
-            warna: Warna.raguTeks,
+            nada: Nada.peringatan,
             pesan: 'Hanya ${Kontrak.kueriPendaftarAktif.limit} pendaftar pertama yang dibaca. Sisanya belum tampil di daftar ini.',
           ),
+          const SizedBox(height: Jarak.s3),
         ],
         if (bacaan.ditolakTerpotong) ...[
-          const SizedBox(height: 12),
-          SpandukPesan(
+          Spanduk(
             key: const ValueKey('terpotong-ditolak'),
             ikon: Icons.warning_amber_rounded,
-            warna: Warna.raguTeks,
+            nada: Nada.peringatan,
             pesan: 'Hanya ${Kontrak.kueriPendaftarDitolak.limit} pendaftar tidak diterima pertama yang dibaca. Sisanya belum tampil di daftar ini.',
           ),
+          const SizedBox(height: Jarak.s3),
         ],
-        if (p.bimbel) ...[const SizedBox(height: 16), _tab(p, dibaca)],
-        const SizedBox(height: 16),
+        if (p.bimbel) ...[const SizedBox(height: Jarak.s1), _tab(p, dibaca), const SizedBox(height: Jarak.s4)],
         _hitungan(
           p,
           [for (final d in dibaca) if (!p.bimbel || d.peran == _peran) d],
           ditolakDimuat: bacaan.ditolakDimuat,
           ditolakTerpotong: bacaan.ditolakTerpotong,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s4),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
           children: [
             if (peserta)
               OutlinedButton.icon(onPressed: aktif ? () => _bagiKelas(p, bacaan.aktif) : null, icon: const Icon(Icons.call_split), label: const Text('Bagi kelas otomatis')),
             OutlinedButton.icon(onPressed: daftar.isEmpty ? null : () => _unduh(p, daftar), icon: const Icon(Icons.download), label: Text('Unduh CSV (${daftar.length})')),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s5),
         _saringan(p),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         if (_sibuk)
           const Padding(
-            padding: EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: Jarak.s3),
             child: Row(
               children: [
                 SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                SizedBox(width: 12),
+                SizedBox(width: Jarak.s3),
                 Flexible(child: Text('Memproses')),
               ],
             ),
           ),
         _spandukHasil(),
         _batang(p, dibaca, daftar, bacaSaja),
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
         Text('Menampilkan ${daftar.length} dari ${peranIni.length} pendaftar.', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
       ],
     );
   }
@@ -565,7 +562,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     final tampilKelas = p.bimbel && _peran == PeranProgram.peserta;
     final ditolakDibuka = _status == StatusPendaftar.ditolak;
     return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 32),
+      padding: const EdgeInsets.only(bottom: Jarak.s8),
       itemCount: 2 + daftar.length,
       itemBuilder: (context, i) {
         if (i == 0) return _kolom(_kepala(p, bacaan, peranIni, daftar, bacaSaja));

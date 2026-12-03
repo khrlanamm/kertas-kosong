@@ -21,15 +21,16 @@ class KotakAngka extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         constraints: const BoxConstraints(minWidth: 128, maxWidth: 220),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: Warna.tintaMuda, borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.garis)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(nilai, style: tema.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tintaTua)),
-            Text(label, style: tema.bodySmall?.copyWith(color: Warna.tintaTua)),
-            if (catatan != null) Text(catatan!, style: tema.bodySmall?.copyWith(color: Warna.tintaTua)),
+            Text(nilai, style: tema.angka),
+            const SizedBox(height: 2),
+            Text(label, style: tema.bodySmall),
+            if (catatan != null) Text(catatan!, style: tema.bodySmall),
           ],
         ),
       ),
@@ -55,8 +56,8 @@ class RingkasanKesiapan extends StatelessWidget {
     final dibuka = pertemuan.where(absenPernahDibuka).length;
     final terbukaSekarang = pertemuan.where((p) => p.absenTerbuka(sekarang)).length;
     return Wrap(
-      spacing: 10,
-      runSpacing: 10,
+      spacing: Jarak.s3,
+      runSpacing: Jarak.s3,
       children: [
         KotakAngka(label: 'Pertemuan terjadwal', nilai: '$terjadwal dari $total'),
         KotakAngka(label: 'Sudah ada tautan Meet', nilai: adaMeet == null ? '-' : '$adaMeet dari $total'),

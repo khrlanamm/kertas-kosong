@@ -43,22 +43,22 @@ class SelPenempatan extends StatelessWidget {
     final tema = Theme.of(context).textTheme;
     final label = orang.isEmpty ? 'Pilih' : (orang.length == 1 ? 'Ganti' : 'Tambah');
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(Jarak.s3),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: berubah ? Warna.raguTeks : Warna.tintaMuda, width: berubah ? 2 : 1),
-        color: Colors.white,
+        borderRadius: Sudut.rSedang,
+        border: Border.all(color: berubah ? Warna.raguTeks : Warna.garis, width: berubah ? 2 : 1),
+        color: berubah ? Nada.peringatan.latar : Warna.tinta50,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(judul, style: tema.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tintaTua)),
-          const SizedBox(height: 6),
+          Text(judul, style: tema.eyebrow.copyWith(letterSpacing: 0.4, fontSize: tema.labelMedium?.fontSize)),
+          const SizedBox(height: Jarak.s2),
           if (!adaSlot)
-            const Text('Slot untuk sel ini belum ada.')
+            Text('Slot untuk sel ini belum ada.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup))
           else ...[
-            if (orang.isEmpty) Text('Belum diisi', style: tema.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
+            if (orang.isEmpty) Text('Belum diisi', style: tema.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: Warna.teksRedup)),
             for (final o in orang)
               Row(
                 key: ValueKey('orang-$kunci-${o.uid}'),
@@ -67,17 +67,17 @@ class SelPenempatan extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(o.nama, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(o.nama, style: tema.titleSmall),
                         if (o.cocok != null)
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(o.cocok! ? Icons.thumb_up_alt_outlined : Icons.info_outline, size: 14, color: o.cocok! ? Warna.benar : Warna.raguTeks),
-                              const SizedBox(width: 4),
+                              Icon(o.cocok! ? Icons.thumb_up_alt_outlined : Icons.info_outline, size: 14, color: (o.cocok! ? Nada.sukses : Nada.peringatan).ikon),
+                              const SizedBox(width: Jarak.s1),
                               Flexible(
                                 child: Text(
                                   o.cocok! ? 'Cocok preferensi' : 'Bukan pilihan mapel ini',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: o.cocok! ? Warna.benar : Warna.raguTeks),
+                                  style: tema.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: (o.cocok! ? Nada.sukses : Nada.peringatan).ikon),
                                 ),
                               ),
                             ],
@@ -97,29 +97,29 @@ class SelPenempatan extends StatelessWidget {
               ),
             if (tidakSeragam)
               Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.only(top: Jarak.s2),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(Icons.warning_amber_rounded, size: 16, color: Warna.raguTeks),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: Jarak.s1),
                     Expanded(child: Text('Fasilitator berbeda antar kelas. Memilih di sini menyeragamkannya.', style: tema.bodySmall)),
                   ],
                 ),
               ),
             if (berubah)
               Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.only(top: Jarak.s2),
                 child: Row(
                   children: [
                     const Icon(Icons.edit_note, size: 18, color: Warna.raguTeks),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: Jarak.s1),
                     Expanded(child: Text('Belum disimpan', style: tema.bodySmall?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w600))),
                   ],
                 ),
               ),
             if (aktif) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: Jarak.s2),
               // excludeSemantics membuang aksi tap milik tombol, jadi aksinya dipasang lagi lewat onTap.
               Semantics(
                 button: true,

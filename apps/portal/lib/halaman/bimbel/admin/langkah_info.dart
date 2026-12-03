@@ -5,6 +5,8 @@ import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../tema.dart';
 import '../../../util/waktu.dart';
+import '../../../widget/kartu_bagian.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
@@ -111,13 +113,15 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const KepalaLangkah(),
               if (_p.uji) ...[
-                const SpandukPesan(ikon: Icons.science_outlined, pesan: 'Ini program uji coba. Datanya bisa dihapus bersih dari langkah Lanjutan.', warna: Warna.raguTeks),
-                const SizedBox(height: 12),
+                const Spanduk(ikon: Icons.science_outlined, nada: Nada.peringatan, pesan: 'Ini program uji coba. Datanya bisa dihapus bersih dari langkah Lanjutan.'),
+                const SizedBox(height: Jarak.s4),
               ],
               KartuBagian(
                 judul: 'Judul dan deskripsi',
-                anak: Column(
+                ikon: Icons.short_text,
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     TextField(
@@ -127,16 +131,17 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                       decoration: InputDecoration(labelText: 'Judul', errorText: galatJudul),
                       onChanged: (_) => _tandai(),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: Jarak.s3),
                     EditorMarkdown(controller: _deskripsi, label: 'Deskripsi dan syarat', maks: Kontrak.batasDeskripsiMaks, aktif: _aktif, padaUbah: _tandai, minBaris: 5),
                   ],
                 ),
               ),
               if (!bimbel) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: Jarak.s4),
                 KartuBagian(
                   judul: 'Acara',
-                  anak: Column(
+                  ikon: Icons.event_outlined,
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       TextField(
@@ -146,7 +151,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                         decoration: const InputDecoration(labelText: 'Waktu acara', hintText: 'Sabtu, 23 Januari 2027, 08.00-12.00 WIB'),
                         onChanged: (_) => _tandai(),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: Jarak.s3),
                       TextField(
                         controller: _tempat,
                         enabled: _aktif,
@@ -159,11 +164,12 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                 ),
               ],
               if (bimbel) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: Jarak.s4),
                 KartuBagian(
                   judul: 'Nama di papan peringkat',
+                  ikon: Icons.badge_outlined,
                   keterangan: 'Menentukan cara nama peserta tampil ke sesama peserta.',
-                  anak: Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       RadioGroup<TampilNama>(
@@ -180,22 +186,23 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                         ),
                       ),
                       if (_tampilNama != _p.tampilNama)
-                        const SpandukPesan(ikon: Icons.info_outline, pesan: 'Mengubah ini perlu hitung ulang peringkat setelah disimpan.', warna: Warna.raguTeks),
+                        const Spanduk(nada: Nada.peringatan, ikon: Icons.info_outline, pesan: 'Mengubah ini perlu hitung ulang peringkat setelah disimpan.'),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: Jarak.s4),
                 KartuBagian(
                   judul: 'Program berakhir',
+                  ikon: Icons.event_available_outlined,
                   keterangan: batas == null
                       ? 'Tanggal berakhir dihitung setelah fase diatur di langkah Struktur.'
                       : 'Setelah tanggal ini program tidak lagi aktif. Paling cepat ${tanggalIndonesia(batas)} (akhir fase terakhir ditambah masa abstrak, minimal ${Kontrak.batasBerakhirMinHari} hari).',
-                  anak: Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: Jarak.s2,
+                        runSpacing: Jarak.s2,
                         children: [
                           TombolTanggal(
                             label: 'Berakhir',
@@ -221,16 +228,16 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                         ],
                       ),
                       if (galatBerakhir != null) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: Jarak.s3),
                         DaftarGalat([galatBerakhir]),
                       ],
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: Jarak.s5),
               BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),
-              const SizedBox(height: 40),
+              const SizedBox(height: Jarak.s10),
             ],
           ),
         ),

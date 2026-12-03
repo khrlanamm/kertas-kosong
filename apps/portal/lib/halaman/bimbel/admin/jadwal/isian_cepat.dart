@@ -231,8 +231,8 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s1,
             children: [
               for (final a in AlatCepat.values)
                 ChoiceChip(
@@ -242,13 +242,13 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
                 ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Jarak.s4),
           switch (_alat) {
             AlatCepat.berurutan => _formBerurutan(),
             AlatCepat.salin => _formSalin(),
             AlatCepat.samakan => _formSamakan(),
           },
-          const SizedBox(height: 16),
+          const SizedBox(height: Jarak.s4),
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
@@ -259,12 +259,12 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
           ),
           if (_galat != null)
             Padding(
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: Jarak.s3),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(Icons.error_outline, size: 20, color: Warna.salah),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Jarak.s2),
                   Expanded(
                     child: Text(_galat!, key: const Key('galat-isian'), style: const TextStyle(color: Warna.salah)),
                   ),
@@ -292,16 +292,16 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Satu mapel per hari mulai tanggal awal: $kelasTeks, berurutan tanpa jeda.'),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         TombolIsian(label: 'Tanggal awal', nilai: teksTanggalKalender(_tanggalAwal), ikon: Icons.event_outlined, padaTekan: _pilihTanggalAwal),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         TombolIsian(
           label: 'Jam mulai (WIB)',
           nilai: '${_jamMulai.hour.toString().padLeft(2, '0')}.${_jamMulai.minute.toString().padLeft(2, '0')}',
           ikon: Icons.schedule,
           padaTekan: _pilihJamMulai,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         TextField(
           controller: _durasi,
           keyboardType: TextInputType.number,
@@ -309,12 +309,12 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
           decoration: const InputDecoration(labelText: 'Durasi per pertemuan (menit)', helperText: '15 sampai 360 menit'),
           onChanged: (_) => _ubah(() {}),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         Text('Hari libur (dilewati)', style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 4),
+        const SizedBox(height: Jarak.s1),
         Wrap(
-          spacing: 8,
-          runSpacing: 4,
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s1,
           children: [
             for (final d in _libur)
               InputChip(label: Text(teksTanggalKalender(d)), onDeleted: () => _ubah(() => _libur.remove(d)), deleteButtonTooltipMessage: 'Hapus hari libur'),
@@ -331,7 +331,7 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Menyalin jadwal pertemuan yang sudah terisi dari fase lain ke ${widget.fase.nama}. Jam tetap, hanya tanggalnya bergeser.'),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         DropdownButtonFormField<int>(
           initialValue: _faseSumber,
           isExpanded: true,
@@ -343,7 +343,7 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
             if (s != null) _geser.text = '${selisihHariFase(s, widget.fase)}';
           }),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         TextField(
           controller: _geser,
           keyboardType: const TextInputType.numberWithOptions(signed: true),
@@ -361,7 +361,7 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text('Menyalin jadwal satu kelas ke kelas lain untuk mapel yang sama.'),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         DropdownButtonFormField<String>(
           initialValue: _kelasSumber,
           isExpanded: true,
@@ -369,7 +369,7 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
           items: [for (final k in kelas) DropdownMenuItem(value: k, child: Text('Kelas $k'))],
           onChanged: (v) => _ubah(() => _kelasSumber = v),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         DropdownButtonFormField<String>(
           initialValue: _kelasTujuan,
           isExpanded: true,
@@ -377,7 +377,7 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
           items: [for (final k in kelas) DropdownMenuItem(value: k, child: Text('Kelas $k'))],
           onChanged: (v) => _ubah(() => _kelasTujuan = v),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         TextField(
           controller: _selisihMenit,
           keyboardType: const TextInputType.numberWithOptions(signed: true),
@@ -385,7 +385,7 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
           decoration: const InputDecoration(labelText: 'Selisih waktu (menit)', helperText: '0 = jam sama; 120 = dua jam setelahnya'),
           onChanged: (_) => _ubah(() {}),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Jarak.s1),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Semua fase'),
@@ -417,7 +417,7 @@ class _Pratinjau extends StatelessWidget {
       return j?.mulai != null && !(samaWaktu(j!.mulai, u.mulai) && samaWaktu(j.selesai, u.selesai));
     }).length;
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: Jarak.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -429,23 +429,23 @@ class _Pratinjau extends StatelessWidget {
               style: tema.titleSmall,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
           for (final u in ada)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(vertical: Jarak.s1),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(Icons.check_circle_outline, size: 18, color: Warna.benar),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Jarak.s2),
                   Expanded(child: Text('${namaSel(program, u.pertemuanId)}: ${teksTanggalSel(u.mulai)}, ${teksRentangJam(u.mulai, u.selesai)}')),
                 ],
               ),
             ),
           if (hasil.diLuarRentang.isNotEmpty || tanpa.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             Text('Tidak diisi (${hasil.diLuarRentang.length + tanpa.length})', key: const Key('judul-tidak-diisi'), style: tema.titleSmall),
-            const SizedBox(height: 4),
+            const SizedBox(height: Jarak.s1),
             for (final u in hasil.diLuarRentang)
               _BarisTidakDiisi(teks: '${namaSel(program, u.pertemuanId)}: ${teksTanggalSel(u.mulai)} jatuh di luar rentang fase.'),
             for (final u in tanpa) _BarisTidakDiisi(teks: '${namaSel(program, u.pertemuanId)}: pertemuan belum dibuat.'),
@@ -463,12 +463,12 @@ class _BarisTidakDiisi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: Jarak.s1),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Icon(Icons.warning_amber_rounded, size: 18, color: Warna.raguTeks),
-        const SizedBox(width: 8),
+        const SizedBox(width: Jarak.s2),
         Expanded(child: Text(teks)),
       ],
     ),

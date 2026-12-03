@@ -7,6 +7,8 @@ import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart' show ButirKesiapan, HasilPratinjauHapus;
 import '../../../tema.dart';
+import '../../../widget/kartu_bagian.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
@@ -97,9 +99,9 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
           children: [
             Text(pesan),
             if (blokir.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: Jarak.s3),
               const Text('Yang perlu dibereskan dulu:', style: TextStyle(fontWeight: FontWeight.w700)),
-              for (final b in blokir) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• ${b.pesan}')),
+              for (final b in blokir) Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text('• ${b.pesan}')),
             ],
           ],
         ),
@@ -190,26 +192,23 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
   // ---------------------------------------------------------------------------------------------
   // Tampilan
 
-  Widget _blok({required String judul, required String keterangan, Widget? tombol, String? alasan}) => Padding(
-    padding: const EdgeInsets.only(bottom: 20),
+  /// Satu aksi di dalam kartu: judul, keterangan, alasan bila aksinya belum bisa dipakai, dan tombolnya. Aksi berikutnya
+  /// dipisah garis tipis.
+  Widget _blok({required String judul, required String keterangan, Widget? tombol, String? alasan, bool garisAtas = false}) => Container(
+    margin: EdgeInsets.only(top: garisAtas ? Jarak.s4 : 0),
+    padding: EdgeInsets.only(top: garisAtas ? Jarak.s4 : 0),
+    decoration: garisAtas ? const BoxDecoration(border: Border(top: BorderSide(color: Warna.garis))) : null,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text(judul, style: const TextStyle(fontWeight: FontWeight.w700))),
-        const SizedBox(height: 4),
-        Text(keterangan),
+        Semantics(header: true, child: Text(judul, style: Theme.of(context).textTheme.titleSmall)),
+        const SizedBox(height: Jarak.s1),
+        Text(keterangan, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
         if (alasan != null) ...[
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.info_outline, size: 20, color: Warna.raguTeks),
-              const SizedBox(width: 8),
-              Expanded(child: Text(alasan, style: const TextStyle(color: Warna.raguTeks, fontWeight: FontWeight.w600))),
-            ],
-          ),
+          const SizedBox(height: Jarak.s3),
+          Spanduk(nada: Nada.peringatan, ikon: Icons.info_outline, pesan: alasan),
         ],
-        if (tombol != null) ...[const SizedBox(height: 10), Align(alignment: Alignment.centerLeft, child: tombol)],
+        if (tombol != null) ...[const SizedBox(height: Jarak.s3), Align(alignment: Alignment.centerLeft, child: tombol)],
       ],
     ),
   );
@@ -223,13 +222,12 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final adaPendaftar = p.bimbel && !p.penghitung.kosong;
     return KartuBagian(
       judul: 'Status program',
-      anak: Column(
+      ikon: Icons.flag_outlined,
+      aksi: Wrap(spacing: Jarak.s2, runSpacing: Jarak.s1, crossAxisAlignment: WrapCrossAlignment.center, children: [const Text('Status sekarang:'), LabelStatusProgram(p.status)]),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [const Text('Status sekarang:'), LabelStatusProgram(p.status)]),
-          ),
+          const SizedBox(height: Jarak.s1),
           if (p.status == StatusProgram.draf && !bacaSaja)
             _blok(
               judul: 'Terbitkan',
@@ -244,6 +242,7 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
               tombol: OutlinedButton.icon(onPressed: _sibuk || adaPendaftar ? null : _kembaliDraf, icon: const Icon(Icons.undo), label: const Text('Kembalikan ke draf')),
             ),
             _blok(
+              garisAtas: true,
               judul: 'Tandai selesai',
               keterangan: 'Menutup program untuk selamanya: tidak bisa diubah atau dibuka lagi. Anggota tetap bisa melihat peringkat akhir.',
               alasan: belumLewat ? 'Program belum melewati fase terakhir (${tanggalIndonesia(p.fase.last.selesai)}). Ubah tanggal fase atau tanggal berakhir bila ingin menutup lebih awal.' : null,
@@ -266,30 +265,35 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final p = _p;
     final bacaSaja = widget.konteks.bacaSaja;
     final dihapus = p.status == StatusProgram.dihapus;
+    final blok = <Widget Function(bool garis)>[
+      if (p.bimbel && !dihapus)
+        (garis) => _blok(
+          garisAtas: garis,
+          judul: 'Salin program',
+          keterangan: 'Membuat draf angkatan baru dengan struktur, pengaturan, dan tanggal yang digeser. Orang, materi, tautan, dan absen tidak ikut disalin.',
+          tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _salin, icon: const Icon(Icons.copy_all), label: const Text('Salin program')),
+        ),
+      if (p.uji && !bacaSaja)
+        (garis) => _blok(
+          garisAtas: garis,
+          judul: 'Isi data contoh',
+          keterangan: 'Menambahkan pendaftar, anggota, dan skor palsu (tanpa akun) supaya layar bisa dicoba. Hanya untuk program uji coba, dan ikut terhapus bersama program.',
+          tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _isiDataUji, icon: const Icon(Icons.science_outlined), label: const Text('Isi data contoh')),
+        ),
+      if (p.bimbel && !dihapus)
+        (garis) => _blok(
+          garisAtas: garis,
+          judul: 'Turunkan rekaman',
+          keterangan: 'Mengosongkan tautan rekaman semua pertemuan dari portal. Tidak bisa dikembalikan otomatis.',
+          tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _turunkanRekaman, icon: const Icon(Icons.videocam_off_outlined), label: const Text('Turunkan rekaman')),
+        ),
+    ];
     return KartuBagian(
       judul: 'Aksi lain',
-      anak: Column(
+      ikon: Icons.build_outlined,
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (p.bimbel && !dihapus)
-            _blok(
-              judul: 'Salin program',
-              keterangan: 'Membuat draf angkatan baru dengan struktur, pengaturan, dan tanggal yang digeser. Orang, materi, tautan, dan absen tidak ikut disalin.',
-              tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _salin, icon: const Icon(Icons.copy_all), label: const Text('Salin program')),
-            ),
-          if (p.uji && !bacaSaja)
-            _blok(
-              judul: 'Isi data contoh',
-              keterangan: 'Menambahkan pendaftar, anggota, dan skor palsu (tanpa akun) supaya layar bisa dicoba. Hanya untuk program uji coba, dan ikut terhapus bersama program.',
-              tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _isiDataUji, icon: const Icon(Icons.science_outlined), label: const Text('Isi data contoh')),
-            ),
-          if (p.bimbel && !dihapus)
-            _blok(
-              judul: 'Turunkan rekaman',
-              keterangan: 'Mengosongkan tautan rekaman semua pertemuan dari portal. Tidak bisa dikembalikan otomatis.',
-              tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _turunkanRekaman, icon: const Icon(Icons.videocam_off_outlined), label: const Text('Turunkan rekaman')),
-            ),
-        ],
+        children: [for (var i = 0; i < blok.length; i++) blok[i](i > 0)],
       ),
     );
   }
@@ -299,7 +303,8 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final alasan = alasanBelumLayakDihapus(p);
     return KartuBagian(
       judul: 'Hapus program',
-      anak: _blok(
+      ikon: Icons.delete_outline,
+      child: _blok(
         judul: p.status == StatusProgram.dihapus ? 'Lanjutkan penghapusan' : 'Hapus program beserta datanya',
         keterangan: 'Menghapus program, pendaftar, anggota, foto, materi, dan absen secara permanen. Sebelum dihapus kamu akan melihat hitungannya dan harus mengetik judul program.',
         alasan: alasan,
@@ -323,13 +328,14 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_sibuk) ...[const LinearProgressIndicator(semanticsLabel: 'Sedang memproses'), const SizedBox(height: 12)],
+            const KepalaLangkah(),
+            if (_sibuk) ...[const LinearProgressIndicator(semanticsLabel: 'Sedang memproses'), const SizedBox(height: Jarak.s3)],
             _kartuStatus(),
-            const SizedBox(height: 16),
+            const SizedBox(height: Jarak.s4),
             _kartuAksi(),
-            const SizedBox(height: 16),
+            const SizedBox(height: Jarak.s4),
             _kartuHapus(),
-            const SizedBox(height: 40),
+            const SizedBox(height: Jarak.s10),
           ],
         ),
       ),
@@ -373,7 +379,7 @@ class _DialogJumlahUjiState extends State<_DialogJumlahUji> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text('Pendaftar palsu akan ditambahkan ke program uji coba ini. Datanya ikut terhapus saat program dihapus.'),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
         TextField(
           controller: _jumlah,
           autofocus: true,
@@ -419,22 +425,22 @@ class _DialogPratinjauHapusState extends State<_DialogPratinjauHapus> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Program "${widget.program.judul}" akan dihapus bersama:'),
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s2),
             Text('• ${h.pendaftar} pendaftar'),
             Text('• ${h.keanggotaan} keanggotaan'),
             Text('• ${h.foto} foto'),
             Text('• ${h.materi} materi'),
             Text('• ${h.absen} catatan absen'),
             if (widget.pratinjau.jumlahBankSoal > 0) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: Jarak.s3),
               Text(
                 '${widget.pratinjau.jumlahBankSoal} butir bank soal terkait: yang masih draf atau perlu revisi ikut dihapus, yang sudah diajukan atau disetujui dipertahankan.',
               ),
             ],
             if (tryout.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              const Text('Tryout yang terhubung dengan program ini', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
+              const SizedBox(height: Jarak.s4),
+              Text('Tryout yang terhubung dengan program ini', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: Jarak.s1),
               const Text('Centang tryout yang ikut dihapus bersama soal dan hasil pengerjaannya. Yang tidak dicentang hanya dilepas dari program.'),
               for (final t in tryout)
                 CheckboxListTile(

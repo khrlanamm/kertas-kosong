@@ -15,6 +15,7 @@ import '../../../tema.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/editor_konten.dart' show BerkasGambar;
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import '../../admin/editor_soal.dart' show PratinjauSoal;
 import '../banksoal/formulir_bank.dart';
@@ -198,7 +199,7 @@ class _Isi extends StatelessWidget {
 
     final kepala = <Widget>[
       Wrap(
-        spacing: 8,
+        spacing: Jarak.s2,
         runSpacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
@@ -207,7 +208,7 @@ class _Isi extends StatelessWidget {
           Text('· ${soal.tipe.label}', style: tema.textTheme.bodySmall),
         ],
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: Jarak.s2),
       Text('Penulis: $penulis', style: tema.textTheme.bodyMedium),
       if (soal.diperbarui != null) Text('Diperbarui ${formatTanggalSingkat(soal.diperbarui!)}', style: tema.textTheme.bodySmall),
       if (soal.ditinjauPada != null) Text('Ditinjau ${formatTanggalSingkat(soal.ditinjauPada!)}', style: tema.textTheme.bodySmall),
@@ -217,17 +218,17 @@ class _Isi extends StatelessWidget {
           style: tema.textTheme.bodySmall,
         ),
       if (pemakaian.isNotEmpty) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
         Label('Sudah dipakai di ${pemakaian.length} tryout: ${pemakaian.map(judulUjian).join(', ')}', warna: Warna.tintaTua),
       ],
-      if (soal.catatanAdmin.isNotEmpty) ...[const SizedBox(height: 12), KotakCatatanAdmin(soal.catatanAdmin)],
-      const SizedBox(height: 16),
+      if (soal.catatanAdmin.isNotEmpty) ...[const SizedBox(height: Jarak.s3), KotakCatatanAdmin(soal.catatanAdmin)],
+      const SizedBox(height: Jarak.s4),
     ];
 
     final Widget isi;
     if (mengubah) {
       isi = ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Jarak.s4),
         children: [
           Lebar(
             padding: EdgeInsets.zero,
@@ -237,11 +238,11 @@ class _Isi extends StatelessWidget {
               children: [
                 ...kepala,
                 const _Catatan('Admin bebas mengubah isi soal. Gambar baru tidak bisa diunggah dari sini; minta penulis menggantinya bila perlu.'),
-                const SizedBox(height: 16),
+                const SizedBox(height: Jarak.s4),
                 FormulirBank(kontrol: k, pemilihGambar: () => state._tolakUnggah()),
-                const SizedBox(height: 24),
+                const SizedBox(height: Jarak.s6),
                 PratinjauSoal(soal: butir.soal, stimulus: stimulus),
-                const SizedBox(height: 24),
+                const SizedBox(height: Jarak.s6),
               ],
             ),
           ),
@@ -249,7 +250,7 @@ class _Isi extends StatelessWidget {
       );
     } else {
       isi = ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Jarak.s4),
         children: [
           Lebar(
             padding: EdgeInsets.zero,
@@ -259,7 +260,7 @@ class _Isi extends StatelessWidget {
               children: [
                 ...kepala,
                 PratinjauSoal(soal: soal.soal, stimulus: stimulus, judul: 'Tampilan peserta (dengan kunci dan pembahasan)'),
-                const SizedBox(height: 24),
+                const SizedBox(height: Jarak.s6),
               ],
             ),
           ),
@@ -284,19 +285,20 @@ class _Isi extends StatelessWidget {
     return Column(
       children: [
         Expanded(child: isi),
+        // Bilah aksi rata (tanpa bayangan) dengan garis tipis di atasnya, seperti bilah bawah lain di portal.
         Material(
-          elevation: 8,
           color: tema.colorScheme.surface,
+          shape: const Border(top: BorderSide(color: Warna.garis)),
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (sibuk) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
-                  Wrap(spacing: 12, runSpacing: 8, alignment: WrapAlignment.end, children: tombol),
+                  if (sibuk) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: LinearProgressIndicator()),
+                  Wrap(spacing: Jarak.s3, runSpacing: Jarak.s2, alignment: WrapAlignment.end, children: tombol),
                 ],
               ),
             ),
@@ -313,18 +315,7 @@ class _Catatan extends StatelessWidget {
   final String teks;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Warna.tintaMuda, borderRadius: BorderRadius.circular(12)),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(Icons.info_outline, size: 20, color: Warna.tintaTua, semanticLabel: 'Informasi'),
-        const SizedBox(width: 10),
-        Expanded(child: Text(teks)),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) => Spanduk(pesan: teks, labelIkon: 'Informasi');
 }
 
 /// Dialog catatan revisi: catatan wajib diisi dan paling banyak `Kontrak.batasCatatanAdminMaks` karakter.
@@ -371,7 +362,7 @@ class _DialogRevisiState extends State<_DialogRevisi> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text('Tulis bagian yang perlu diperbaiki. Penulis akan membaca catatan ini.'),
-            const SizedBox(height: 12),
+            const SizedBox(height: Jarak.s3),
             TextField(
               controller: _catatan,
               autofocus: true,

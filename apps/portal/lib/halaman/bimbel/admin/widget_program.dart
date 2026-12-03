@@ -9,7 +9,9 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/jadwal_grid.dart' show awalHariWib, geserTanggal;
 import '../../../util/waktu.dart';
+import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 
 // Bagian bersama editor program admin: kontrak antara kerangka editor dan tiap langkah, dan widget kecil yang dipakai
@@ -154,8 +156,8 @@ class TombolWaktu extends StatelessWidget {
   Widget build(BuildContext context) {
     final teks = nilai == null ? 'belum diatur' : formatTanggalSingkat(nilai!);
     return Wrap(
-      spacing: 4,
-      runSpacing: 4,
+      spacing: Jarak.s1,
+      runSpacing: Jarak.s1,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Semantics(
@@ -175,90 +177,60 @@ class TombolWaktu extends StatelessWidget {
 // ---------------------------------------------------------------------------------------------
 // Tampilan umum
 
-/// Chip status program. Teks selalu ada, jadi artinya tidak bergantung pada warna.
+/// Label status program. Teks selalu ada, jadi artinya tidak bergantung pada warna. Draf netral (abu), terbit hijau, selesai
+/// tinta, dan sedang dihapus merah.
 class LabelStatusProgram extends StatelessWidget {
   const LabelStatusProgram(this.status, {super.key});
 
   final StatusProgram status;
 
   @override
-  Widget build(BuildContext context) => Label(switch (status) {
-    StatusProgram.draf => 'Draf',
-    StatusProgram.terbit => 'Terbit',
-    StatusProgram.selesai => 'Selesai',
-    StatusProgram.dihapus => 'Sedang dihapus',
-  }, warna: switch (status) {
-    StatusProgram.draf => const Color(0xFF475569),
-    StatusProgram.terbit => Warna.benar,
-    StatusProgram.selesai => Warna.tintaTua,
-    StatusProgram.dihapus => Warna.salah,
-  });
+  Widget build(BuildContext context) => switch (status) {
+    StatusProgram.draf => const Label('Draf', warna: Warna.teksRedup),
+    StatusProgram.terbit => const Label('Terbit', nada: Nada.sukses),
+    StatusProgram.selesai => const Label('Selesai', nada: Nada.info),
+    StatusProgram.dihapus => const Label('Sedang dihapus', nada: Nada.bahaya),
+  };
 }
 
-/// Kartu satu bagian isian dengan judul dan keterangan singkat.
-class KartuBagian extends StatelessWidget {
-  const KartuBagian({super.key, required this.judul, required this.anak, this.keterangan});
+/// Keterangan langkah yang sedang dibuka di editor program, diberikan kerangka editor ke isi langkah. [KepalaLangkah] di
+/// dalam isi langkah membacanya; langkah yang dipasang sendiri (tanpa editor) tidak punya kepala bawaan.
+class InfoLangkah extends InheritedWidget {
+  const InfoLangkah({super.key, required this.judul, required this.keterangan, required this.kelompok, required super.child});
 
   final String judul;
+  final String keterangan;
+
+  /// Kelompok langkah di navigasi editor, mis. "Siapkan" atau "Jalankan".
+  final String kelompok;
+
+  static InfoLangkah? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<InfoLangkah>();
+
+  @override
+  bool updateShouldNotify(InfoLangkah lama) => judul != lama.judul || keterangan != lama.keterangan || kelompok != lama.kelompok;
+}
+
+/// Kepala satu langkah editor: kelompok langkah (eyebrow), judul halaman, dan keterangan, satu gaya dengan [KepalaHalaman].
+/// Tanpa [judul], judul dan keterangan diambil dari [InfoLangkah] editor; di luar editor kepala ini kosong. Langkah yang
+/// punya judul sendiri (mis. "Pendaftar") memberi [judul] dan [keterangan], dan kepalanya selalu tampil.
+class KepalaLangkah extends StatelessWidget {
+  const KepalaLangkah({super.key, this.judul, this.keterangan});
+
+  final String? judul;
   final String? keterangan;
-  final Widget anak;
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(header: true, child: Text(judul, style: tema.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-            if (keterangan != null) ...[const SizedBox(height: 4), Text(keterangan!, style: tema.bodyMedium)],
-            const SizedBox(height: 12),
-            anak,
-          ],
-        ),
-      ),
+    final info = InfoLangkah.maybeOf(context);
+    final teksJudul = judul ?? info?.judul;
+    if (teksJudul == null) return const SizedBox.shrink();
+    return KepalaHalaman(
+      eyebrow: info?.kelompok.toUpperCase(),
+      judul: teksJudul,
+      keterangan: judul == null ? info?.keterangan : keterangan,
+      jarakBawah: Jarak.s4,
     );
   }
-}
-
-/// Spanduk satu pesan dengan ikon (tidak mengandalkan warna saja).
-class SpandukPesan extends StatelessWidget {
-  const SpandukPesan({super.key, required this.ikon, required this.pesan, this.warna = Warna.tintaTua, this.aksi});
-
-  final IconData ikon;
-  final String pesan;
-  final Color warna;
-
-  /// Tombol opsional di bawah pesan.
-  final Widget? aksi;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: warna.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: warna.withValues(alpha: 0.4)),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(ikon, color: warna),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(pesan),
-              if (aksi != null) ...[const SizedBox(height: 8), aksi!],
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Daftar galat validasi lokal dengan ikon dan judul.
@@ -271,26 +243,12 @@ class DaftarGalat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (galat.isEmpty) return const SizedBox.shrink();
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Warna.salah.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Warna.salah.withValues(alpha: 0.4)),
-      ),
-      child: Column(
+    return Spanduk(
+      nada: Nada.bahaya,
+      judul: judul,
+      isi: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.error_outline, color: Warna.salah, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(judul, style: const TextStyle(fontWeight: FontWeight.w700, color: Warna.salah)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
           for (final g in galat) Padding(padding: const EdgeInsets.only(top: 2), child: Text('• $g')),
         ],
       ),
@@ -311,8 +269,8 @@ class BarisSimpan extends StatelessWidget {
   Widget build(BuildContext context) {
     if (bacaSaja) return const SizedBox.shrink();
     return Wrap(
-      spacing: 16,
-      runSpacing: 8,
+      spacing: Jarak.s4,
+      runSpacing: Jarak.s2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         FilledButton(
@@ -382,8 +340,8 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
   @override
   Widget build(BuildContext context) {
     final pilih = Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: Jarak.s2,
+      runSpacing: Jarak.s2,
       children: [
         ChoiceChip(label: const Text('Tulis'), selected: !_pratinjau, materialTapTargetSize: MaterialTapTargetSize.padded, onSelected: (_) => setState(() => _pratinjau = false)),
         ChoiceChip(label: const Text('Pratinjau'), selected: _pratinjau, materialTapTargetSize: MaterialTapTargetSize.padded, onSelected: (_) => setState(() => _pratinjau = true)),
@@ -394,7 +352,7 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         pilih,
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
         if (!_pratinjau)
           TextField(
             controller: widget.controller,
@@ -410,9 +368,9 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
           )
         else
           Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Warna.tintaMuda)),
-            child: teks.trim().isEmpty ? const Text('Belum ada isi untuk dipratinjau.') : Konten(teks),
+            padding: const EdgeInsets.all(Jarak.s3),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.garisTegas)),
+            child: teks.trim().isEmpty ? Text('Belum ada isi untuk dipratinjau.', style: TextStyle(color: Warna.teksRedup)) : Konten(teks),
           ),
       ],
     );
@@ -495,14 +453,14 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('Semua tanggal digeser mengikuti tanggal mulai fase 1 yang baru. Orang, materi, tautan, dan absen tidak ikut disalin.'),
-          const SizedBox(height: 16),
+          const SizedBox(height: Jarak.s4),
           TextField(
             controller: _judul,
             enabled: !_sibuk,
             maxLength: Kontrak.batasJudulProgramMaks,
             decoration: const InputDecoration(labelText: 'Judul program baru'),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
           TombolTanggal(
             label: 'Mulai fase 1 baru',
             nilai: _mulai,
@@ -513,8 +471,8 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
             },
           ),
           if (_galat != null) ...[
-            const SizedBox(height: 12),
-            Text(_galat!, style: const TextStyle(color: Warna.salah, fontWeight: FontWeight.w600)),
+            const SizedBox(height: Jarak.s3),
+            Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true),
           ],
         ],
       ),

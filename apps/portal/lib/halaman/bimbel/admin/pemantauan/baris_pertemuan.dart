@@ -71,7 +71,7 @@ class BarisPertemuan extends StatelessWidget {
     final terbuka = status == StatusPertemuan.absenTerbuka;
     final tema = Theme.of(context).textTheme;
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: Jarak.s2),
       child: ExpansionTile(
         key: ValueKey('baris-${pertemuan.id}'),
         shape: const Border(),
@@ -79,32 +79,32 @@ class BarisPertemuan extends StatelessWidget {
         onExpansionChanged: (buka) {
           if (buka) padaBuka();
         },
-        title: Text(namaBaris(program, pertemuan), style: tema.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        title: Text(namaBaris(program, pertemuan), style: tema.titleSmall),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(teksJadwal(pertemuan)),
-            const SizedBox(height: 4),
+            Text(teksJadwal(pertemuan), style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+            const SizedBox(height: Jarak.s1),
             Wrap(
-              spacing: 8,
-              runSpacing: 4,
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Label(status.label, warna: terbuka ? Warna.benar : Warna.tintaTua),
-                if (terbuka) const Icon(Icons.qr_code_2, size: 18, semanticLabel: 'Absen sedang terbuka'),
-                Text(_ringkas()),
+                if (terbuka) Label(status.label, nada: Nada.sukses) else Label(status.label, warna: Warna.tintaTua),
+                if (terbuka) Icon(Icons.qr_code_2, size: 18, color: Nada.sukses.ikon, semanticLabel: 'Absen sedang terbuka'),
+                Text(_ringkas(), style: tema.bodySmall),
               ],
             ),
           ],
         ),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Rincian(muatan: muatan, padaCobaLagi: padaMuatUlang),
-          const SizedBox(height: 12),
+          const SizedBox(height: Jarak.s3),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s2,
             children: [
               if (terbuka)
                 FilledButton.tonalIcon(onPressed: padaBukaQr, icon: const Icon(Icons.qr_code_2), label: const Text('Buka layar QR')),
@@ -134,15 +134,15 @@ class _Rincian extends StatelessWidget {
     null || MuatanMemuat() => const Row(
       children: [
         SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-        SizedBox(width: 12),
+        SizedBox(width: Jarak.s3),
         Flexible(child: Text('Memuat hitungan kehadiran...')),
       ],
     ),
     MuatanGagal(:final pesan) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(pesan, style: const TextStyle(color: Warna.salah)),
-        const SizedBox(height: 8),
+        Text(pesan, style: TextStyle(color: Nada.bahaya.ikon)),
+        const SizedBox(height: Jarak.s2),
         OutlinedButton(onPressed: padaCobaLagi, child: const Text('Coba lagi')),
       ],
     ),
@@ -150,8 +150,8 @@ class _Rincian extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          spacing: 10,
-          runSpacing: 10,
+          spacing: Jarak.s3,
+          runSpacing: Jarak.s3,
           children: [
             KotakAngka(label: 'Hadir', nilai: teksJumlah(hitungan.hadir, terpotong: hitungan.terpotong)),
             KotakAngka(label: 'Lintas kelas', nilai: '${hitungan.lintas}'),
@@ -159,7 +159,7 @@ class _Rincian extends StatelessWidget {
           ],
         ),
         if (hitungan.terpotong) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
           const Text('Hanya 300 absen pertama yang dibaca, jadi jumlah sebenarnya bisa lebih banyak.'),
         ],
       ],

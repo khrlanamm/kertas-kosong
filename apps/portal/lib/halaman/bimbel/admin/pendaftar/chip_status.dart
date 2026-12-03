@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/model.dart' show StatusPendaftar;
 import '../../../../tema.dart';
 
-/// Warna teks status pendaftar (kontras AA di atas latar putih).
-Color warnaStatusPendaftar(StatusPendaftar s) => switch (s) {
-  StatusPendaftar.menunggu => Warna.raguTeks,
-  StatusPendaftar.diterima => Warna.benar,
-  StatusPendaftar.ditolak => Warna.salah,
+/// Nada status pendaftar: latar, garis, ikon, dan teks dengan kontras AA.
+Nada nadaStatusPendaftar(StatusPendaftar s) => switch (s) {
+  StatusPendaftar.menunggu => Nada.peringatan,
+  StatusPendaftar.diterima => Nada.sukses,
+  StatusPendaftar.ditolak => Nada.bahaya,
 };
 
 IconData ikonStatusPendaftar(StatusPendaftar s) => switch (s) {
@@ -31,19 +31,19 @@ class ChipStatusPendaftar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final warna = warnaStatusPendaftar(status);
+    final nada = nadaStatusPendaftar(status);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: warna.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+      padding: const EdgeInsets.fromLTRB(Jarak.s2, Jarak.s1, Jarak.s3, Jarak.s1),
+      decoration: BoxDecoration(color: nada.latar, border: Border.all(color: nada.garis), borderRadius: BorderRadius.circular(999)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(ikonStatusPendaftar(status), size: 16, color: warna),
-          const SizedBox(width: 4),
+          Icon(ikonStatusPendaftar(status), size: 16, color: nada.ikon),
+          const SizedBox(width: Jarak.s1),
           Flexible(
             child: Text(
               teksStatusPendaftar(status),
-              style: TextStyle(color: warna, fontWeight: FontWeight.w600, fontSize: 12),
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: nada.teks, fontWeight: FontWeight.w700),
             ),
           ),
         ],

@@ -10,8 +10,9 @@ import '../../../../layanan/bimbel/fungsi_bimbel.dart' show KeputusanPendaftar;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/waktu.dart';
+import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
-import '../widget_program.dart' show SpandukPesan, programBacaSaja;
+import '../widget_program.dart' show programBacaSaja;
 import 'bagian_detail.dart';
 import 'chip_status.dart';
 import 'dialog_hapus.dart';
@@ -195,8 +196,8 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
       children: [
         if (bacaSaja)
           const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: SpandukPesan(ikon: Icons.lock_outline, pesan: 'Program sudah selesai. Keputusan tidak bisa diubah lagi.'),
+            padding: EdgeInsets.only(bottom: Jarak.s2),
+            child: Spanduk(ikon: Icons.lock_outline, pesan: 'Program sudah selesai. Keputusan tidak bisa diubah lagi.'),
           ),
         if (peserta && d.status != StatusPendaftar.ditolak) ...[
           DropdownButtonFormField<String?>(
@@ -215,22 +216,22 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
                   })
                 : null,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
           if (d.status == StatusPendaftar.diterima && kelasNilai != d.kelas)
             Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(onPressed: aktif ? () => _terima(d, p) : null, icon: const Icon(Icons.save_outlined), label: const Text('Simpan kelas')),
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
         ],
-        Wrap(spacing: 8, runSpacing: 8, children: tombol),
+        Wrap(spacing: Jarak.s2, runSpacing: Jarak.s2, children: tombol),
         if (_sibuk)
           const Padding(
-            padding: EdgeInsets.only(top: 12),
+            padding: EdgeInsets.only(top: Jarak.s3),
             child: Row(
               children: [
                 SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                SizedBox(width: 12),
+                SizedBox(width: Jarak.s3),
                 Flexible(child: Text('Memproses')),
               ],
             ),
@@ -240,20 +241,21 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
   }
 
   Widget _blokData(BagianDetail b) => Padding(
-    padding: const EdgeInsets.only(top: 20),
+    padding: const EdgeInsets.only(top: Jarak.s5),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(header: true, child: Text(b.judul, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: Warna.tintaTua))),
-        const SizedBox(height: 8),
+        Semantics(header: true, child: Text(b.judul, style: Theme.of(context).textTheme.titleSmall)),
+        const SizedBox(height: Jarak.s2),
         for (final r in b.baris)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: Jarak.s3),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(r.label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
-                SelectableText(r.isi),
+                Text(r.label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: Warna.teksRedup)),
+                const SizedBox(height: 2),
+                SelectableText(r.isi, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teks)),
               ],
             ),
           ),
@@ -300,13 +302,13 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
       }
       return kerangka(
         Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(Jarak.s6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               keadaan,
-              const SizedBox(height: 16),
+              const SizedBox(height: Jarak.s4),
               FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Tutup')),
             ],
           ),
@@ -323,7 +325,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 8, 8),
+            padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s3, Jarak.s2, Jarak.s2),
             child: Row(
               children: [
                 Expanded(
@@ -339,13 +341,13 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
           const Divider(height: 1),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s4, Jarak.s5, Jarak.s6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: Jarak.s2,
+                    runSpacing: Jarak.s2,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ChipStatusPendaftar(d.status),
@@ -355,24 +357,24 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
                     ],
                   ),
                   if (_info != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: Jarak.s3),
                     Semantics(
                       liveRegion: true,
-                      child: SpandukPesan(
+                      child: Spanduk(
                         ikon: _infoGalat ? Icons.error_outline : Icons.check_circle_outline,
-                        warna: _infoGalat ? Warna.salah : Warna.benar,
+                        nada: _infoGalat ? Nada.bahaya : Nada.sukses,
                         pesan: _info!,
                       ),
                     ),
                   ],
-                  const SizedBox(height: 16),
+                  const SizedBox(height: Jarak.s4),
                   _keputusan(d, program, bacaSaja),
-                  const SizedBox(height: 20),
-                  Semantics(header: true, child: Text('Foto formal', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: Warna.tintaTua))),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Jarak.s5),
+                  Semantics(header: true, child: Text('Foto formal', style: Theme.of(context).textTheme.titleSmall)),
+                  const SizedBox(height: Jarak.s2),
                   FotoPendaftar(key: ValueKey('foto-${d.uid}'), programId: widget.programId, uid: d.uid, nama: d.nama, adaFoto: d.fotoPath.isNotEmpty),
                   for (final b in bagian) _blokData(b),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: Jarak.s6),
                   EditorCatatan(
                     key: ValueKey('catatan-admin-${d.uid}'),
                     judul: 'Catatan untuk pendaftar',
@@ -382,9 +384,9 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
                     aktif: !bacaSaja,
                     simpan: (teks) => _tulis(() => ref.read(repoBimbelProvider).tulisCatatanAdmin(widget.programId, d.uid, teks), 'Catatan untuk pendaftar disimpan.'),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: Jarak.s6),
                   _catatanInternal(d, bacaSaja),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: Jarak.s6),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
@@ -410,7 +412,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
       loading: () => const Row(
         children: [
           SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-          SizedBox(width: 12),
+          SizedBox(width: Jarak.s3),
           Flexible(child: Text('Memuat catatan internal')),
         ],
       ),
@@ -418,7 +420,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Catatan internal belum bisa dimuat: ${GalatBimbel.dari(e).pesan}', style: const TextStyle(color: Warna.salah)),
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
           OutlinedButton(onPressed: () => ref.invalidate(catatanInternalPendaftarProvider(kunci)), child: const Text('Coba lagi')),
         ],
       ),

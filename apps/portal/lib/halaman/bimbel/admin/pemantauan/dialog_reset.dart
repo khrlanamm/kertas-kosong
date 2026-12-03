@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../tema.dart';
+
 /// Dialog "Reset kunci percobaan" satu pertemuan. Mengembalikan null bila dibatalkan; selain itu uid peserta yang diisi
 /// (teks kosong berarti semua peserta di pertemuan itu).
 Future<String?> tampilkanDialogReset(BuildContext context, {required String namaPertemuan}) =>
@@ -35,7 +37,7 @@ class _DialogResetState extends State<_DialogReset> {
           '${widget.namaPertemuan}\n\nPeserta yang terkunci karena terlalu banyak salah memasukkan kode bisa mencoba lagi. '
           'Kosongkan kolom di bawah untuk mereset semua peserta, atau isi ID satu peserta saja.',
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Jarak.s4),
         TextField(
           controller: _uid,
           autocorrect: false,

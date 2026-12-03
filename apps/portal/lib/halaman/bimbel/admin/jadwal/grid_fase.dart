@@ -52,42 +52,42 @@ class SelJadwal extends StatelessWidget {
       excludeSemantics: true,
       onTap: padaTekan,
       child: Material(
-        color: sorot ? Warna.stabilo.withValues(alpha: 0.35) : (k.berubah ? Warna.tintaMuda.withValues(alpha: 0.5) : Colors.transparent),
+        color: sorot ? Nada.sorot.latar : (k.berubah ? Nada.peringatan.latar : (k.terjadwal ? Colors.white : Warna.tinta50)),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: sorot ? const BorderSide(color: Warna.raguTeks, width: 2) : BorderSide.none,
+          borderRadius: Sudut.rKecil,
+          side: sorot ? const BorderSide(color: Warna.raguTeks, width: 2) : BorderSide(color: k.berubah ? Nada.peringatan.garis : Warna.garis),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: Sudut.rKecil,
           onTap: padaTekan,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 72),
             child: Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(Jarak.s3),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (judulKelas != null) Text(judulKelas!, style: tema.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                  if (judulKelas != null) ...[Text(judulKelas!, style: tema.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta700)), const SizedBox(height: Jarak.s1)],
                   if (!k.ada)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.block, size: 16),
-                        const SizedBox(width: 6),
-                        Expanded(child: Text('Belum dibuat', style: tema.bodyMedium?.copyWith(fontStyle: FontStyle.italic))),
+                        const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.block, size: 16, color: Warna.teksRedup)),
+                        const SizedBox(width: Jarak.s2),
+                        Expanded(child: Text('Belum dibuat', style: tema.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: Warna.teksRedup))),
                       ],
                     )
                   else if (k.terjadwal) ...[
-                    Text(teksTanggalSel(k.mulai!), style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    Text(teksRentangJam(k.mulai!, k.selesai!), style: tema.bodyMedium),
+                    Text(teksTanggalSel(k.mulai!), style: tema.titleSmall),
+                    Text(teksRentangJam(k.mulai!, k.selesai!), style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
                   ] else
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.event_busy_outlined, size: 16),
-                        const SizedBox(width: 6),
-                        Expanded(child: Text('Belum dijadwalkan', style: tema.bodyMedium)),
+                        const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.event_busy_outlined, size: 16, color: Warna.teksRedup)),
+                        const SizedBox(width: Jarak.s2),
+                        Expanded(child: Text('Belum dijadwalkan', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup))),
                       ],
                     ),
                   if (k.ada && k.judul.isNotEmpty)
@@ -97,13 +97,13 @@ class SelJadwal extends StatelessWidget {
                     ),
                   if (k.berubah || sorot)
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: Jarak.s2),
                       child: Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
+                        spacing: Jarak.s1,
+                        runSpacing: Jarak.s1,
                         children: [
-                          if (k.berubah) const Label('Belum disimpan', warna: Warna.raguTeks),
-                          if (sorot) const Label('Bentrok', warna: Warna.salah),
+                          if (k.berubah) const Label('Belum disimpan', nada: Nada.peringatan),
+                          if (sorot) const Label('Bentrok', nada: Nada.bahaya),
                         ],
                       ),
                     ),
@@ -172,27 +172,30 @@ class GridFase extends StatelessWidget {
 
   Widget _tabel(BuildContext context) {
     final tema = Theme.of(context).textTheme;
-    final garis = BorderSide(color: Warna.tintaMuda);
+    const garis = BorderSide(color: Warna.garis);
     Widget kepala(String teks, {bool pertama = false}) => Padding(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(Jarak.s3),
       child: Semantics(header: true, child: Text(teks, style: tema.titleSmall)),
     );
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(flex: 11, child: kepala('Mapel')),
-                for (final k in program.kelas) Expanded(flex: 10, child: kepala('Kelas $k')),
-              ],
+          ColoredBox(
+            color: Warna.tinta50,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 11, child: kepala('Mapel')),
+                  for (final k in program.kelas) Expanded(flex: 10, child: kepala('Kelas $k')),
+                ],
+              ),
             ),
           ),
           for (final m in program.mapel)
             DecoratedBox(
-              decoration: BoxDecoration(border: Border(top: garis)),
+              decoration: const BoxDecoration(border: Border(top: garis)),
               child: IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,14 +203,14 @@ class GridFase extends StatelessWidget {
                     Expanded(
                       flex: 11,
                       child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Align(alignment: Alignment.centerLeft, child: Text(m.nama, style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+                        padding: const EdgeInsets.all(Jarak.s3),
+                        child: Align(alignment: Alignment.centerLeft, child: Text(m.nama, style: tema.titleSmall)),
                       ),
                     ),
                     for (final k in program.kelas)
                       Expanded(
                         flex: 10,
-                        child: Padding(padding: const EdgeInsets.all(4), child: _sel(k, m.id)),
+                        child: Padding(padding: const EdgeInsets.all(Jarak.s1), child: _sel(k, m.id)),
                       ),
                   ],
                 ),
@@ -224,19 +227,19 @@ class GridFase extends StatelessWidget {
       children: [
         for (final m in program.mapel)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: Jarak.s3),
             child: Card(
               child: Padding(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(Jarak.s3),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                      child: Semantics(header: true, child: Text(m.nama, style: tema.titleSmall)),
+                      padding: const EdgeInsets.fromLTRB(Jarak.s1, 0, Jarak.s1, Jarak.s2),
+                      child: Semantics(header: true, child: Text(m.nama, style: tema.titleMedium)),
                     ),
                     for (var i = 0; i < program.kelas.length; i++) ...[
-                      if (i > 0) const Divider(height: 8),
+                      if (i > 0) const SizedBox(height: Jarak.s2),
                       _sel(program.kelas[i], m.id, denganKelas: true),
                     ],
                   ],
@@ -261,29 +264,31 @@ class DaftarPeringatan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
+    const nada = Nada.peringatan;
     return Card(
-      color: Warna.stabilo.withValues(alpha: 0.18),
+      color: nada.latar,
+      shape: RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: BorderSide(color: nada.garis)),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(Jarak.s4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.warning_amber_rounded, color: Warna.raguTeks),
-                const SizedBox(width: 8),
+                Icon(Icons.warning_amber_rounded, color: nada.ikon),
+                const SizedBox(width: Jarak.s2),
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text('Ada ${peringatan.length} jadwal yang bertabrakan', key: const Key('judul-peringatan'), style: tema.titleSmall),
+                    child: Text('Ada ${peringatan.length} jadwal yang bertabrakan', key: const Key('judul-peringatan'), style: tema.titleSmall?.copyWith(color: nada.teks)),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text('Ini hanya peringatan: jadwal tetap bisa disimpan. Tekan satu baris untuk menyorot selnya di grid.', style: tema.bodySmall),
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s1),
+            Text('Ini hanya peringatan: jadwal tetap bisa disimpan. Tekan satu baris untuk menyorot selnya di grid.', style: tema.bodySmall?.copyWith(color: nada.teks)),
+            const SizedBox(height: Jarak.s2),
             for (final b in peringatan)
               Semantics(
                 button: true,
@@ -292,18 +297,18 @@ class DaftarPeringatan extends StatelessWidget {
                 onTap: () => padaTekan(b),
                 child: InkWell(
                   key: Key('peringatan-${kunciBentrok(b)}'),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: Sudut.rKecil,
                   onTap: () => padaTekan(b),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                      padding: const EdgeInsets.all(Jarak.s2),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(b.ids.every(sorot.contains) ? Icons.my_location : Icons.chevron_right, size: 20),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(teks(b))),
+                          Icon(b.ids.every(sorot.contains) ? Icons.my_location : Icons.chevron_right, size: 20, color: nada.teks),
+                          const SizedBox(width: Jarak.s2),
+                          Expanded(child: Text(teks(b), style: tema.bodyMedium?.copyWith(color: nada.teks))),
                         ],
                       ),
                     ),

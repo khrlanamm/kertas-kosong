@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../tema.dart';
+
 /// Kerangka dialog yang aman di ponsel dan pada skala teks besar: judul dan isi bisa digulir bersama, tombol aksi tetap
 /// di bawah dan turun baris bila sempit.
 class KerangkaDialog extends StatelessWidget {
@@ -14,11 +16,11 @@ class KerangkaDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     return Dialog(
-      insetPadding: const EdgeInsets.all(12),
+      insetPadding: const EdgeInsets.all(Jarak.s3),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 620),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s5, Jarak.s5, Jarak.s3),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -29,15 +31,15 @@ class KerangkaDialog extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Semantics(header: true, child: Text(judul, style: tema.titleLarge)),
-                      if (subjudul != null) ...[const SizedBox(height: 4), Text(subjudul!, style: tema.bodySmall)],
-                      const SizedBox(height: 12),
+                      if (subjudul != null) ...[const SizedBox(height: Jarak.s1), Text(subjudul!, style: tema.bodySmall)],
+                      const SizedBox(height: Jarak.s3),
                       isi,
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: aksi),
+              const SizedBox(height: Jarak.s3),
+              Wrap(alignment: WrapAlignment.end, spacing: Jarak.s2, runSpacing: Jarak.s2, children: aksi),
             ],
           ),
         ),
@@ -68,12 +70,12 @@ class TombolIsian extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
         alignment: Alignment.centerLeft,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: Sudut.rSedang),
       ),
       child: Row(
         children: [
           Icon(ikon, size: 20),
-          const SizedBox(width: 12),
+          const SizedBox(width: Jarak.s3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

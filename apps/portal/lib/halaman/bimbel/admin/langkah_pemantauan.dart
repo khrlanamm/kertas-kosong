@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../tema.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../widget/umum.dart';
 import 'pemantauan/penyedia.dart';
 import 'pemantauan/ringkasan.dart';
 import 'pemantauan/tabel_kehadiran.dart';
+import 'widget_program.dart' show KepalaLangkah;
 
 /// Langkah "Pemantauan" editor program: hitungan kesiapan operasional dan tabel kehadiran per pertemuan.
 /// Tautan kesiapan lengkap ada di panel di atas editor; di sini hanya hitungannya.
@@ -49,10 +51,11 @@ class LangkahPemantauan extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Kesiapan operasional', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 12),
+                  const KepalaLangkah(),
+                  Semantics(header: true, child: Text('Kesiapan operasional', style: Theme.of(context).textTheme.titleMedium)),
+                  const SizedBox(height: Jarak.s3),
                   RingkasanKesiapan(pertemuan: daftar, meet: meet, sekarang: sekarang),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: Jarak.s6),
                   TabelKehadiran(program: p, pertemuan: daftar, sekarang: sekarang),
                 ],
               ),

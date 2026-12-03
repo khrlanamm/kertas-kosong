@@ -82,7 +82,7 @@ class _EditorCatatanState extends State<EditorCatatan> {
         Text(widget.judul, style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
         Text(widget.keterangan, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 8),
+        const SizedBox(height: Jarak.s2),
         TextField(
           controller: _teks,
           enabled: widget.aktif && !_sibuk,
@@ -91,10 +91,10 @@ class _EditorCatatanState extends State<EditorCatatan> {
           minLines: 2,
           decoration: InputDecoration(labelText: widget.judul, errorText: _galat),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Jarak.s1),
         Wrap(
-          spacing: 12,
-          runSpacing: 8,
+          spacing: Jarak.s3,
+          runSpacing: Jarak.s2,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton(
@@ -108,7 +108,7 @@ class _EditorCatatanState extends State<EditorCatatan> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.edit_note, size: 20, color: Warna.raguTeks),
-                  SizedBox(width: 4),
+                  SizedBox(width: Jarak.s1),
                   Flexible(child: Text('Belum disimpan', style: TextStyle(color: Warna.raguTeks, fontWeight: FontWeight.w600))),
                 ],
               ),

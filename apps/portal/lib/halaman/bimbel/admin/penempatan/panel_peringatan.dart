@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
 import '../../../../util/bimbel/penempatan.dart';
+import '../../../../widget/spanduk.dart';
 
 /// Daftar peringatan penempatan. Peringatan keras (server menolak) dipisah dari yang lunak (hanya saran). [ramah] mengubah
 /// pesan mentah menjadi sebutan yang mudah dibaca.
@@ -16,41 +17,38 @@ class PanelPeringatanPenempatan extends StatelessWidget {
     final keras = [for (final p in peringatan) if (!p.lunak) p];
     final lunak = [for (final p in peringatan) if (p.lunak) p];
     if (peringatan.isEmpty) {
-      return const Row(
-        children: [
-          Icon(Icons.check_circle_outline, color: Warna.benar),
-          SizedBox(width: 8),
-          Expanded(child: Text('Tidak ada peringatan. Penempatan sudah lengkap.')),
-        ],
-      );
+      return const Spanduk(nada: Nada.sukses, ikon: Icons.check_circle_outline, pesan: 'Tidak ada peringatan. Penempatan sudah lengkap.');
     }
-    Widget bagian(String judul, IconData ikon, Color warna, List<PeringatanPenempatan> daftar, Key kunci) => Column(
+    Widget bagian(String judul, IconData ikon, Nada nada, List<PeringatanPenempatan> daftar, Key kunci) => Spanduk(
       key: kunci,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(ikon, color: warna),
-            const SizedBox(width: 8),
-            Expanded(child: Text(judul, style: TextStyle(fontWeight: FontWeight.w700, color: warna))),
-          ],
-        ),
-        const SizedBox(height: 6),
-        for (final p in daftar)
-          Padding(
-            padding: const EdgeInsets.only(left: 32, bottom: 4),
-            child: Text('• ${ramah(p.pesan)}'),
-          ),
-      ],
+      nada: nada,
+      ikon: ikon,
+      judul: judul,
+      // Daftar bisa panjang (dua butir per kelas dan mapel): di layar lebar dipecah ke beberapa kolom supaya matriks di
+      // bawahnya tidak terdorong jauh.
+      isi: LayoutBuilder(
+        builder: (context, c) {
+          final skala = MediaQuery.textScalerOf(context).scale(10) / 10;
+          final kolom = skala > 1.3 ? 1 : (c.maxWidth >= 840 ? 3 : (c.maxWidth >= 520 ? 2 : 1));
+          final lebar = (c.maxWidth - Jarak.s4 * (kolom - 1)) / kolom;
+          return Wrap(
+            spacing: Jarak.s4,
+            runSpacing: 2,
+            children: [
+              for (final p in daftar) SizedBox(width: lebar, child: Text('• ${ramah(p.pesan)}')),
+            ],
+          );
+        },
+      ),
     );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (keras.isNotEmpty)
-          bagian('Harus diperbaiki sebelum disimpan (${keras.length})', Icons.error_outline, Warna.salah, keras, const ValueKey('peringatan-keras')),
-        if (keras.isNotEmpty && lunak.isNotEmpty) const SizedBox(height: 12),
+          bagian('Harus diperbaiki sebelum disimpan (${keras.length})', Icons.error_outline, Nada.bahaya, keras, const ValueKey('peringatan-keras')),
+        if (keras.isNotEmpty && lunak.isNotEmpty) const SizedBox(height: Jarak.s3),
         if (lunak.isNotEmpty)
-          bagian('Perlu diperhatikan (${lunak.length}), tetap bisa disimpan', Icons.warning_amber_rounded, Warna.raguTeks, lunak, const ValueKey('peringatan-lunak')),
+          bagian('Perlu diperhatikan (${lunak.length}), tetap bisa disimpan', Icons.warning_amber_rounded, Nada.peringatan, lunak, const ValueKey('peringatan-lunak')),
       ],
     );
   }

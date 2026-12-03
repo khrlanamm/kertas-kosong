@@ -10,6 +10,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
@@ -46,7 +47,7 @@ class HalamanDaftarProgram extends ConsumerWidget {
                       )
                     : Column(
                         children: [
-                          for (final p in urut) Padding(padding: const EdgeInsets.only(bottom: 12), child: _KartuProgram(program: p)),
+                          for (final p in urut) Padding(padding: const EdgeInsets.only(bottom: Jarak.s3), child: _KartuProgram(program: p)),
                           const SizedBox(height: 72),
                         ],
                       ),
@@ -89,48 +90,51 @@ class _KartuProgram extends StatelessWidget {
         ? ['${p.kelas.length} kelas', '${p.mapel.length} mapel', '${p.fase.length} fase']
         : [if (p.waktuAcara.isNotEmpty) p.waktuAcara, if (p.tempat.isNotEmpty) p.tempat];
     final orang = p.bimbel ? '${h.peserta} pendaftar, ${h.tentor} tentor, ${h.fasilitator} fasilitator' : '${h.peserta} pendaftar';
+    void buka() => context.go('/admin/program/${p.id}');
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.go('/admin/program/${p.id}'),
+        onTap: buka,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+          padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s1, Jarak.s3),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 8, right: 12),
-                child: Icon(p.bimbel ? Icons.school_outlined : Icons.campaign_outlined, color: Warna.tinta),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.garis)),
+                child: Icon(p.bimbel ? Icons.school_outlined : Icons.campaign_outlined, color: Warna.tinta700, size: 22),
               ),
+              const SizedBox(width: Jarak.s3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(p.judul.isEmpty ? '(tanpa judul)' : p.judul, style: tema.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    ),
-                    const SizedBox(height: 8),
+                    Text(p.judul.isEmpty ? '(tanpa judul)' : p.judul, style: tema.titleMedium),
+                    const SizedBox(height: Jarak.s2),
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+                      spacing: Jarak.s2,
+                      runSpacing: Jarak.s2,
                       children: [
-                        Label(p.jenis.label, warna: Warna.tintaTua),
                         LabelStatusProgram(p.status),
-                        if (p.uji) const Label('Uji', warna: Warna.raguTeks),
+                        Label(p.jenis.label, warna: Warna.tintaTua),
+                        if (p.uji) const Label('Uji', nada: Nada.peringatan),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    if (ringkas.isNotEmpty) Text(ringkas.join(' · ')),
-                    Text(orang),
-                    if (p.bimbel) Text(_rentangFase(p.fase)),
+                    const SizedBox(height: Jarak.s3),
+                    if (ringkas.isNotEmpty) _Keterangan(ikon: p.bimbel ? Icons.view_module_outlined : Icons.place_outlined, teks: ringkas.join(' · ')),
+                    _Keterangan(ikon: Icons.groups_outlined, teks: orang),
+                    if (p.bimbel) _Keterangan(ikon: Icons.date_range_outlined, teks: _rentangFase(p.fase)),
+                    const SizedBox(height: Jarak.s2),
+                    FilledButton.tonalIcon(onPressed: buka, iconAlignment: IconAlignment.end, icon: const Icon(Icons.arrow_forward), label: const Text('Buka')),
                   ],
                 ),
               ),
               PopupMenuButton<String>(
                 tooltip: 'Menu program ${p.judul}',
                 onSelected: (v) {
-                  if (v == 'buka') context.go('/admin/program/${p.id}');
+                  if (v == 'buka') buka();
                   if (v == 'salin') _salin(context);
                 },
                 itemBuilder: (_) => [
@@ -144,6 +148,31 @@ class _KartuProgram extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Satu baris keterangan kartu program: ikon kecil dan teks redup.
+class _Keterangan extends StatelessWidget {
+  const _Keterangan({required this.ikon, required this.teks});
+
+  final IconData ikon;
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Jarak.s1),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Ikon ikut membesar sedikit bersama teks supaya tetap sebanding pada skala teks besar.
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(ikon, size: MediaQuery.textScalerOf(context).scale(16).clamp(16.0, 24.0), color: Warna.teksRedup),
+        ),
+        const SizedBox(width: Jarak.s2),
+        Expanded(child: Text(teks, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup))),
+      ],
+    ),
+  );
 }
 
 class _DialogProgramBaru extends ConsumerStatefulWidget {
@@ -219,7 +248,7 @@ class _DialogProgramBaruState extends ConsumerState<_DialogProgramBaru> {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Jarak.s2),
           TextField(
             controller: _judul,
             enabled: !_sibuk,
@@ -236,8 +265,8 @@ class _DialogProgramBaruState extends ConsumerState<_DialogProgramBaru> {
             subtitle: const Text('Pilihan ini tidak bisa diubah setelah program dibuat.'),
           ),
           if (_galat != null) ...[
-            const SizedBox(height: 8),
-            Text(_galat!, style: const TextStyle(color: Warna.salah, fontWeight: FontWeight.w600)),
+            const SizedBox(height: Jarak.s2),
+            Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true),
           ],
         ],
       ),

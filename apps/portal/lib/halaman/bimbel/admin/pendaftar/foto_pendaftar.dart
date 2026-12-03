@@ -65,14 +65,14 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
             image: true,
             label: 'Foto formal ${widget.nama}',
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: Sudut.rSedang,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 280, maxWidth: 220),
                 child: Image.memory(
                   bytes,
                   fit: BoxFit.cover,
                   errorBuilder: (context, galat, jejak) => const Padding(
-                    padding: EdgeInsets.all(12),
+                    padding: EdgeInsets.all(Jarak.s3),
                     child: Text('Foto rusak dan tidak bisa ditampilkan.', style: TextStyle(color: Warna.salah)),
                   ),
                 ),
@@ -84,14 +84,14 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-              SizedBox(width: 12),
+              SizedBox(width: Jarak.s3),
               Flexible(child: Text('Memuat foto')),
             ],
           )
         else ...[
           if (_galat != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: Jarak.s2),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

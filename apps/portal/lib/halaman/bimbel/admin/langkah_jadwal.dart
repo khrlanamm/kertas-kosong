@@ -11,12 +11,14 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/jadwal_grid.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'jadwal/editor_sel.dart';
 import 'jadwal/grid_fase.dart';
 import 'jadwal/isian_cepat.dart';
 import 'jadwal/model_jadwal.dart';
 import 'jadwal/pindah_langkah.dart';
+import 'widget_program.dart' show KepalaLangkah;
 
 /// Batas item per panggilan `aturJadwal` (kontrak bagian 8.3).
 const int _batasSekali = 100;
@@ -24,9 +26,12 @@ const int _batasSekali = 100;
 /// Langkah "Jadwal" editor program: grid fase x mapel x kelas. Perubahan dikumpulkan di layar ini (ditandai
 /// "Belum disimpan"), lalu "Simpan" mengirim hanya sel yang berubah lewat `kelolaProgram.aturJadwal`.
 class LangkahJadwal extends ConsumerStatefulWidget {
-  const LangkahJadwal({super.key, required this.programId});
+  const LangkahJadwal({super.key, required this.programId, this.tepi = false});
 
   final String programId;
+
+  /// Beri jarak tepi halaman dan kepala langkah (di dalam editor program). Tanpa ini isi menempel ke wadahnya.
+  final bool tepi;
 
   @override
   ConsumerState<LangkahJadwal> createState() => _LangkahJadwalState();
@@ -196,9 +201,16 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
   /// seluruh langkah (tinggi tak terbatas), isi dipakai apa adanya.
   @override
   Widget build(BuildContext context) {
-    final isi = _isi(context);
+    var isi = _isi(context);
+    if (widget.tepi) {
+      isi = Lebar(
+        maks: 1100,
+        padding: EdgeInsets.fromLTRB(Jarak.tepi(context), Jarak.tepi(context), Jarak.tepi(context), 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const KepalaLangkah(), isi]),
+      );
+    }
     return LayoutBuilder(
-      builder: (context, c) => c.hasBoundedHeight ? SingleChildScrollView(padding: const EdgeInsets.only(bottom: 24), child: isi) : isi,
+      builder: (context, c) => c.hasBoundedHeight ? SingleChildScrollView(padding: const EdgeInsets.only(bottom: Jarak.s6), child: isi) : isi,
     );
   }
 
@@ -230,7 +242,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
     if (pertemuan.hasError && !pertemuan.hasValue) {
       return PesanGalat(GalatBimbel.dari(pertemuan.error!).pesan, ulangi: ulangi);
     }
-    if (!program.hasValue || !pertemuan.hasValue) return const Padding(padding: EdgeInsets.all(32), child: Memuat(pesan: 'Memuat jadwal...'));
+    if (!program.hasValue || !pertemuan.hasValue) return const Padding(padding: EdgeInsets.all(Jarak.s8), child: Memuat(pesan: 'Memuat jadwal...'));
     final p = program.value;
     if (p == null) return const Kosong(ikon: Icons.search_off, judul: 'Program tidak ditemukan', pesan: 'Program ini mungkin sudah dihapus.');
     if (!p.bimbel) {
@@ -278,9 +290,9 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
         jadwal: jadwal,
         padaFase: (no) => setState(() => _faseNo = no),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: Jarak.s3),
       if (hanyaBaca)
-        const _Catatan(ikon: Icons.lock_outline, teks: 'Program ini sudah selesai atau sedang dihapus, jadi jadwal hanya bisa dibaca.')
+        const Spanduk(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai atau sedang dihapus, jadi jadwal hanya bisa dibaca.')
       else
         _BarisAksi(
           jumlahBerubah: berubah.length,
@@ -289,13 +301,13 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
           padaBuang: () => _buang(berubah.length),
           padaIsianCepat: () => _isianCepat(p, fase, server),
         ),
-      if (!hanyaBaca) const SizedBox(height: 12),
+      if (!hanyaBaca) const SizedBox(height: Jarak.s3),
       if (slotAsync.hasError) ...[
         GalatSebaris(
           'Daftar slot belum bisa dimuat, jadi bentrok tentor dan fasilitator belum diperiksa.',
           ulangi: () => ref.invalidate(slotProgramProvider(id)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
       ],
       if (peringatan.isNotEmpty) ...[
         DaftarPeringatan(
@@ -304,13 +316,14 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
           padaTekan: _sorotBentrok,
           sorot: papanSorot,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Jarak.s3),
       ],
+      const SizedBox(height: Jarak.s1),
       Semantics(
         header: true,
         child: Text('${fase.nama}: ${teksRentangFase(fase)}', style: Theme.of(context).textTheme.titleMedium),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: Jarak.s3),
       GridFase(
         program: p,
         fase: fase,
@@ -350,17 +363,18 @@ class _Ringkasan extends StatelessWidget {
     final tema = Theme.of(context).textTheme;
     final semua = ringkasanKelengkapan(jadwal);
     final lengkap = semua.total > 0 && semua.terisi == semua.total;
+    final nada = lengkap ? Nada.sukses : Nada.peringatan;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(Jarak.s4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(lengkap ? Icons.check_circle_outline : Icons.pending_outlined, color: lengkap ? Warna.benar : Warna.raguTeks),
-                const SizedBox(width: 8),
+                Icon(lengkap ? Icons.check_circle_outline : Icons.pending_outlined, color: nada.ikon),
+                const SizedBox(width: Jarak.s2),
                 Expanded(
                   child: Semantics(
                     header: true,
@@ -375,10 +389,10 @@ class _Ringkasan extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Jarak.s3),
             Wrap(
-              spacing: 8,
-              runSpacing: 4,
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s1,
               children: [
                 for (final f in fases)
                   Builder(
@@ -422,8 +436,8 @@ class _BarisAksi extends StatelessWidget {
     final ada = jumlahBerubah > 0;
     final minimal = const Size(48, 48);
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: Jarak.s2,
+      runSpacing: Jarak.s2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         FilledButton.icon(
@@ -450,30 +464,9 @@ class _BarisAksi extends StatelessWidget {
             child: const Text('Buang perubahan'),
           ),
         if (ada)
-          const Label('Belum disimpan', warna: Warna.raguTeks),
+          const Label('Belum disimpan', nada: Nada.peringatan),
       ],
     );
   }
 }
 
-class _Catatan extends StatelessWidget {
-  const _Catatan({required this.ikon, required this.teks});
-
-  final IconData ikon;
-  final String teks;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(ikon, size: 20),
-          const SizedBox(width: 8),
-          Expanded(child: Text(teks)),
-        ],
-      ),
-    ),
-  );
-}
