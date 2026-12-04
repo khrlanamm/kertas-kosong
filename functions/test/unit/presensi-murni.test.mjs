@@ -879,6 +879,8 @@ describe("pengendali presensi dan hitungUlangSkor memenuhi kerangka A-54", () =>
     ["presensi/koreksi", "periksaMasukan(CALLABLE.kelolaPresensi"],
     ["presensi/resetCoba", "periksaMasukan(CALLABLE.kelolaPresensi"],
     ["hitungUlangSkor/pengendali", "periksaMasukan(CALLABLE.hitungUlangSkor"],
+    // Absen seminar (A-112): keempat aksi lewat satu gerbang `gerbangAdmin` di berkas yang sama.
+    ["presensi/seminar", "periksaMasukan(CALLABLE.kelolaPresensi"],
   ];
   for (const [berkas, pemeriksa] of adminSaja) {
     test(`${berkas}: wajibMasuk, wajibAdmin, lalu periksaMasukan; galat pertama menjadi invalid-argument`, () => {
@@ -907,7 +909,7 @@ describe("pengendali presensi dan hitungUlangSkor memenuhi kerangka A-54", () =>
     });
   }
 
-  const semua = ["presensi/bonus", "presensi/manual", "presensi/hapusHadir", "presensi/cariPeserta", "presensi/koreksi", "presensi/resetCoba", "presensi/umum", "hitungUlangSkor/pengendali"];
+  const semua = ["presensi/bonus", "presensi/manual", "presensi/hapusHadir", "presensi/cariPeserta", "presensi/koreksi", "presensi/resetCoba", "presensi/seminar", "presensi/umum", "hitungUlangSkor/pengendali"];
   for (const berkas of semua) {
     test(`${berkas}: bukan rintisan, tidak membaca jam dari payload, tidak memakai klien Web SDK`, () => {
       const src = sumber(berkas);

@@ -23,6 +23,8 @@ export const GALAT_SEMINAR_FOTO = "Seminar tidak memakai foto.";
 export const GALAT_SEMINAR_PERAN = "Seminar hanya untuk peserta.";
 /** Kontrak 8.2 tidak menyebut pesan untuk program yang sudah tidak aktif; kalimat ini dipilih sendiri. */
 export const GALAT_PROGRAM_TIDAK_AKTIF = "Program sudah tidak aktif. Pendaftaran tidak bisa dibatalkan.";
+/** Kontrak 8.2 (A-114): pendaftar seminar yang sudah tercatat hadir tidak bisa membatalkan sendiri. */
+export const GALAT_BATAL_SUDAH_HADIR = "Kamu sudah tercatat hadir di seminar ini. Pendaftaran tidak bisa dibatalkan.";
 
 export const galatPeranLain = (peranLama: Peran): string => `Kamu sudah mendaftar sebagai ${peranLama} di program ini.`;
 export const galatProgramLain = (judul: string): string => `Kamu masih terdaftar di program lain: ${judul}.`;
@@ -35,6 +37,20 @@ export function galatJendela(jendela: JendelaDaftar, peran: Peran | null): strin
   if (jendela === "buka") return null;
   const sebut = peran === null ? "" : ` ${peran}`;
   return jendela === "belum" ? `Pendaftaran${sebut} belum dibuka.` : `Pendaftaran${sebut} sudah ditutup.`;
+}
+
+/**
+ * Jendela pendaftaran SEMINAR dengan pengecualian daftar di tempat (kontrak 8.1, A-113): pendaftar BARU juga boleh di luar
+ * periode `buka`/`tutup` selama absen seminar terbuka (cermin program, `absenTerbuka`). Kirim ulang (pendaftar sudah ada) tetap
+ * mengikuti periode biasa. Null bila boleh; selain itu pesan jendela lama (tanpa peran).
+ *
+ * `adaPendaftarLama`: false untuk pendaftar baru. Pemeriksaan awal `daftarProgram` belum membaca pendaftar, jadi memanggil dengan
+ * false (lolos bila periode ATAU absen terbuka); transaksi memeriksa ulang dengan keadaan sebenarnya.
+ */
+export function galatJendelaSeminar(jendela: JendelaDaftar, absenTerbuka: boolean, adaPendaftarLama: boolean): string | null {
+  if (jendela === "buka") return null;
+  if (absenTerbuka && !adaPendaftarLama) return null;
+  return galatJendela(jendela, null);
 }
 
 /**

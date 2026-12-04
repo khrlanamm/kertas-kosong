@@ -663,11 +663,14 @@ test("kodeAbsen: id tidak sah, kunci asing, program tidak aktif, program atau pe
     { programId: P, pertemuanId: "A_pu_01" },
     { programId: P, pertemuanId: "x" },
     { programId: P, pertemuanId: "A_pu_1", sekarang: 5 },
-    { programId: P },
+    { programId: P, pertemuanId: null },
     {},
   ]) {
     assert.equal((await galatDari(fasilitator.panggil("kodeAbsen", data)))?.code, "invalid-argument", JSON.stringify(data));
   }
+  // Tanpa `pertemuanId` = jalur seminar (A-112): admin saja, dan program bimbel bukan seminar.
+  harusGalat(await galatDari(fasilitator.panggil("kodeAbsen", { programId: P })), { code: "permission-denied", pesan: "Hanya admin yang boleh melakukan ini.", ket: "seminar oleh fasilitator" });
+  harusGalat(await galatDari(admin.panggil("kodeAbsen", { programId: P })), { code: "failed-precondition", pesan: "Fitur ini hanya untuk program seminar.", ket: "seminar pada bimbel" });
   const PS = "ab-kode-selesai";
   await semai(PS, { program: { status: "selesai" }, slot: { A_pu: { fasilitator: [fasilitator.uid] } } });
   harusGalat(await galatDari(kodeAbsen(fasilitator, PS)), { code: "failed-precondition", pesan: "Program ini sudah tidak aktif.", alasan: "programTidakAktif", ket: "selesai" });
@@ -822,13 +825,20 @@ test("bentuk masukan salah: invalid-argument tanpa menghitung (dua-duanya, koson
     { programId: "../x", pertemuanId: "A_pu_1", token: k.token },
     { programId: P, pertemuanId: "A_pu_01", token: k.token },
     { programId: P, pertemuanId: "A", token: k.token },
-    { programId: P, token: k.token },
+    { programId: P, pertemuanId: null, token: k.token },
     { pertemuanId: "A_pu_1", token: k.token },
     { programId: 5, pertemuanId: "A_pu_1", token: k.token },
   ]) {
     const g = await galatDari(peserta.panggil("absen", data));
     assert.equal(g?.code, "invalid-argument", JSON.stringify(data));
   }
+  // Tanpa `pertemuanId` = jalur seminar (A-112): program bimbel bukan seminar aktif.
+  harusGalat(await galatDari(peserta.panggil("absen", { programId: P, token: k.token })), {
+    code: "failed-precondition",
+    pesan: "Program ini sudah tidak aktif.",
+    alasan: "programTidakAktif",
+    ket: "seminar pada bimbel",
+  });
   assert.equal(await baca.coba(P, peserta.uid), undefined, "bentuk salah tidak dihitung");
   assert.equal(await baca.absen(P, peserta.uid), undefined);
 });

@@ -9,6 +9,7 @@ import {
 import { error as catatGalat } from "firebase-functions/logger";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
+import { sudahHadirSeminar } from "../absen/seminar.js";
 import { kuotaPenuhBimbel } from "../daftar/aturan.js";
 import { muatProgram, refProgram, wajibBisaDiubah } from "../program/umum.js";
 import { konfigPeran, putusanKunci, type KeanggotaanLama, type Putusan, type ProgramPeran } from "../peran.js";
@@ -42,6 +43,12 @@ import {
   statusDari,
 } from "./umum.js";
 
+/**
+ * Peringatan lunak untuk orang yang punya kehadiran tetapi tidak lagi `diterima`: absen bimbel (dokumen `absen` tetap) atau `hadir`
+ * seminar (tetap di dokumen pendaftar). Kehadirannya tidak dihapus; admin memutuskan sendiri lewat aksi hapus hadir.
+ */
+export const PERINGATAN_PUNYA_ABSEN = "Orang ini punya absen.";
+
 /** Transaksi per uid yang berjalan serentak (kontrak bagian 8.5). */
 const KONKURENSI = 10;
 
@@ -71,7 +78,7 @@ function pesanGalat(galat: unknown): string {
  * Penolakan (`ditolak`) hanya menghapus, jadi tidak membaca dokumen program: penolakan massal menulis penghitung dengan
  * `increment` tanpa membacanya, dan membacanya akan membuat belasan transaksi serentak saling membatalkan. Seminar tidak
  * menulis keanggotaan atau skor; dokumen programnya hanya dibaca saat kuota diperiksa (keluar dari `ditolak`; jalur itu
- * berjalan satu per satu, lihat `keluarDariDitolak`).
+ * berjalan satu per satu, lihat `keluarDariDitolak`). `hadir` dan `coba` seminar tidak disentuh (`update` hanya status dan jejak).
  */
 export async function proses(
   tx: Transaction,
@@ -233,7 +240,9 @@ export async function proses(
   }
 
   if (keluar.length > 0) return potongTeks(`Dikeluarkan dari slot ${keluar.join(", ")}.`);
-  if (snapAbsen !== null && !snapAbsen.empty) return "Orang ini punya absen.";
+  if (snapAbsen !== null && !snapAbsen.empty) return PERINGATAN_PUNYA_ABSEN;
+  // Seminar (A-115): `hadir` tetap disimpan saat pendaftar keluar dari `diterima`; admin diberi peringatan yang sama dengan bimbel.
+  if (!bimbel && k.status !== "diterima" && sudahHadirSeminar(pend.hadir)) return PERINGATAN_PUNYA_ABSEN;
   return undefined;
 }
 

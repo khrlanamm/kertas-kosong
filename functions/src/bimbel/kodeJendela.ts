@@ -5,6 +5,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   BATAS,
+  LABEL_KODE_SEMINAR,
   POIN_RENTANG,
   bentukMasukanKodeValid,
   normalKodeEnamDigit,
@@ -73,12 +74,23 @@ export function awalJendelaMs(jendela: number, periodeDetik: number): number {
   return jendela * periodeDetik * 1000;
 }
 
-/** Token QR dan kode 6 digit untuk satu jendela. Rahasia: 32 byte dalam heksadesimal (64 karakter). */
+/**
+ * Label HMAC yang sah: id pertemuan bimbel kanonik, atau `LABEL_KODE_SEMINAR` (absen seminar, satu per program, tanpa
+ * pertemuan). Label lain ditolak: `periksaKode` menelan galat, jadi label salah harus gagal keras di `turunkanKode` dan tes.
+ */
+export function labelKodeSah(label: unknown): label is string {
+  return label === LABEL_KODE_SEMINAR || (typeof label === "string" && uraiIdPertemuan(label) !== null);
+}
+
+/**
+ * Token QR dan kode 6 digit untuk satu jendela. Rahasia: 32 byte dalam heksadesimal (64 karakter). `pertemuanId` adalah label
+ * HMAC: id pertemuan bimbel, atau `LABEL_KODE_SEMINAR` untuk absen seminar.
+ */
 export function turunkanKode(rahasiaHex: string, pertemuanId: string, bukaKe: number, jendela: number): KodeJendela {
   if (typeof rahasiaHex !== "string" || !RE_RAHASIA_HEX.test(rahasiaHex)) {
     throw new RangeError("Rahasia harus 64 karakter heksadesimal.");
   }
-  if (!uraiIdPertemuan(pertemuanId)) throw new RangeError("Id pertemuan tidak sah.");
+  if (!labelKodeSah(pertemuanId)) throw new RangeError("Id pertemuan tidak sah.");
   if (!bukaKeValid(bukaKe)) throw new RangeError("bukaKe harus bilangan bulat positif.");
   if (!jendelaValid(jendela)) throw new RangeError("Nomor jendela harus bilangan bulat tak negatif.");
   const kunci = Buffer.from(rahasiaHex, "hex");

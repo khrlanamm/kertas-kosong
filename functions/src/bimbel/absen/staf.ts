@@ -46,3 +46,19 @@ export async function bacaKonteksStaf(db: Firestore, m: MasukanKonteks, tx?: Tra
     ref: { pertemuan, rahasia },
   };
 }
+
+/** Konteks `kodeAbsen` seminar: pemanggil admin atau bukan, program, dan rahasia seminar `program/{pid}/rahasia/kunci`. */
+export interface KonteksSeminar {
+  admin: boolean;
+  program: DocumentData | null;
+  rahasia: DocumentData | null;
+}
+
+/** Satu `getAll` (satu pembacaan konsisten): profil pemanggil, program, dan rahasia seminar. Tanpa penulisan. */
+export async function bacaKonteksSeminar(db: Firestore, m: { uid: string; programId: string }): Promise<KonteksSeminar> {
+  const program = refProgram(db, m.programId);
+  const rahasia = program.collection(KOLEKSI.rahasia).doc(DOKUMEN_KUNCI);
+  const pengguna = db.collection(KOLEKSI.pengguna).doc(idDokumen(m.uid, "uid"));
+  const [sPengguna, sProgram, sRahasia] = await db.getAll(pengguna, program, rahasia);
+  return { admin: sPengguna.exists && sPengguna.get("peran") === "admin", program: dok(sProgram), rahasia: dok(sRahasia) };
+}

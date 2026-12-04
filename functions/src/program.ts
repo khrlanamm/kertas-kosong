@@ -2,8 +2,10 @@ import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { idDokumen, wajibMasuk, wajibTerverifikasi } from "./akses.js";
+import { cerminSeminarTerbuka } from "./bimbel/absen/seminar.js";
 import {
   galatJendela,
+  galatJendelaSeminar,
   galatPendaftarLama,
   galatProgramBerakhir,
   GALAT_FOTO_BELUM,
@@ -38,7 +40,8 @@ async function wajibProfil(db: Firestore, uid: string): Promise<void> {
 
 /**
  * Daftar (atau perbarui data pendaftaran) ke program. Kontrak 8.1. Urutan galat: id, program, periode, persetujuan,
- * data, foto, kuota, kunci. Seminar: hanya peserta, tanpa foto, tanpa keanggotaan. Bimbel: tiga peran, foto formal
+ * data, foto, kuota, kunci. Seminar: hanya peserta, tanpa foto, tanpa keanggotaan; pendaftar baru juga boleh di luar periode
+ * selama absen seminar terbuka (daftar di tempat, A-113). Bimbel: tiga peran, foto formal
  * wajib saat pendaftaran pertama, kunci satu program lewat `keanggotaan`. Data yang bisa dipakai ulang disalin ke profil.
  * Jam hanya dari server.
  */
@@ -61,7 +64,9 @@ export const daftarProgram = onCall({ timeoutSeconds: 60, memory: "512MiB", cpu:
 
   if (program.jenis === "seminar") {
     if (peran !== "peserta") throw new HttpsError("invalid-argument", GALAT_SEMINAR_PERAN);
-    const galatWaktu = galatJendela(jendelaDaftar(konfigPeran(program, "peserta"), sekarangMs), null);
+    // Daftar di tempat (A-113): lolos bila periode ATAU absen seminar terbuka. Di sini pendaftar belum dibaca, jadi dianggap
+    // baru; transaksi memeriksa ulang (kirim ulang di luar periode tetap ditolak di sana).
+    const galatWaktu = galatJendelaSeminar(jendelaDaftar(konfigPeran(program, "peserta"), sekarangMs), cerminSeminarTerbuka(program, sekarangMs), false);
     if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
     await wajibProfil(db, uid);
 

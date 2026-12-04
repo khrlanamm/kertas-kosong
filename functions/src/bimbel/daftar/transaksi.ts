@@ -2,14 +2,17 @@ import { FieldValue, Timestamp, type DocumentData, type DocumentSnapshot, type F
 import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi } from "../../akses.js";
 import type { DataPendaftaran, DataPendaftaranPeran } from "../../pendaftaran.js";
+import { cerminSeminarTerbuka, sudahHadirSeminar } from "../absen/seminar.js";
 import { jalurFoto } from "../berkasFoto.js";
 import { jendelaDaftar, konfigPeran, programAktif, putusanKunci, type KeanggotaanLama } from "../peran.js";
 import { idDokumenAman, KOLEKSI, type JenisProgram, type Peran } from "../skema.js";
 import {
   galatJendela,
+  galatJendelaSeminar,
   galatPendaftarLama,
   galatProgramBerakhir,
   galatProgramLain,
+  GALAT_BATAL_SUDAH_HADIR,
   GALAT_BELUM_TERDAFTAR,
   GALAT_DIPUTUSKAN,
   GALAT_FOTO_BELUM,
@@ -203,7 +206,9 @@ export interface MasukanDaftarSeminar {
 
 /**
  * Daftar atau ubah pendaftaran seminar. Seminar tidak menyentuh `keanggotaan`: kuota kosong atau 0 berarti tanpa
- * batas; status awal `diterima` bila seleksi otomatis. Periode dan kuota diperiksa pada keadaan transaksi.
+ * batas; status awal `diterima` bila seleksi otomatis. Periode dan kuota diperiksa pada keadaan transaksi. Daftar di tempat
+ * (A-113): pendaftar BARU juga boleh di luar periode selama absen seminar terbuka menurut cermin di dokumen program yang sudah
+ * dibaca transaksi ini (`galatJendelaSeminar`); kirim ulang tetap mengikuti periode. Status dan kuota tidak berubah.
  */
 export async function daftarSeminar(m: MasukanDaftarSeminar): Promise<HasilDaftar> {
   const { db, uid, email, programId, data } = m;
@@ -217,11 +222,15 @@ export async function daftarSeminar(m: MasukanDaftarSeminar): Promise<HasilDafta
       const [sProgram, sPendaftar, sPengguna] = await tx.getAll(refProg, refPendaftar, refPengguna);
 
       const program = programTerbit(sProgram);
-      const galatWaktu = galatJendela(jendelaDaftar(konfigPeran(program, "peserta"), sekarangMs), null);
+      const lama = sPendaftar.exists ? (sPendaftar.data() ?? {}) : null;
+      const galatWaktu = galatJendelaSeminar(
+        jendelaDaftar(konfigPeran(program, "peserta"), sekarangMs),
+        cerminSeminarTerbuka(program, sekarangMs),
+        lama !== null,
+      );
       if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
       if (!sPengguna.exists) throw new HttpsError("failed-precondition", GALAT_PROFIL);
 
-      const lama = sPendaftar.exists ? (sPendaftar.data() ?? {}) : null;
       let status: HasilDaftar["status"];
       if (lama) {
         const galatLama = galatPendaftarLama(lama, "peserta");
@@ -266,8 +275,8 @@ export interface MasukanBatal {
 /**
  * Batalkan pendaftaran sendiri: hapus pendaftar, kurangi penghitung peran (tidak di bawah 0), dan untuk bimbel hapus
  * keanggotaan bila menunjuk program ini. Foto Storage dihapus pemanggil setelah transaksi selesai. Mengembalikan jenis
- * program. Seminar: semantik lama (program terbit dan periode masih buka). Bimbel: `menunggu` boleh batal kapan saja
- * selama program aktif; peserta otomatis hanya selama periode buka.
+ * program. Seminar: semantik lama (program terbit dan periode masih buka), dan pendaftar yang sudah tercatat `hadir` ditolak
+ * (A-114). Bimbel: `menunggu` boleh batal kapan saja selama program aktif; peserta otomatis hanya selama periode buka.
  */
 export async function batalkanPendaftaran(m: MasukanBatal): Promise<{ jenis: JenisProgram }> {
   const { db, uid, programId } = m;
@@ -295,6 +304,8 @@ export async function batalkanPendaftaran(m: MasukanBatal): Promise<{ jenis: Jen
 
       if (!sPendaftar.exists) throw new HttpsError("not-found", GALAT_BELUM_TERDAFTAR);
       const lama = sPendaftar.data() ?? {};
+      // Seminar (A-114): kehadiran yang sudah tercatat mengunci pendaftaran, apa pun statusnya (diperiksa sebelum `putusanBatal`).
+      if (seminar && sudahHadirSeminar(lama.hadir)) throw new HttpsError("failed-precondition", GALAT_BATAL_SUDAH_HADIR);
       const peran = peranPendaftar(lama);
       const konfig = konfigPeran(program, peran);
       const putusan = putusanBatal({
