@@ -30,6 +30,7 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 | `/beranda` | anggota | beranda sesuai peran |
 | `/jadwal`, `/perpustakaan`, `/peringkat` | anggota | jadwal dua kelas, rekaman dan materi, peringkat dan klasemen |
 | `/soal-saya`, `/soal-saya/<soalId>` | tentor | daftar dan editor soal bank |
+| `/konsultasi` | anggota diterima program bimbel yang mencentang Konsultasi Jurusan | konselor jurusan dan alumni: cari, saring kampus dan jurusan, tombol WhatsApp |
 | `/pertemuan/<programId>/<id>` | anggota | detail pertemuan: jadwal, Meet, rekaman, materi, kehadiran, abstrak |
 | `/pertemuan/<programId>/<id>/qr` | fasilitator slot itu, admin | layar QR absen |
 | `/ujian`, `/ujian/<id>` | akun masuk | daftar dan detail tryout |
@@ -39,8 +40,9 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 | `/admin/ujian`, `/admin/ujian/<id>`, `/admin/ujian/<id>/soal/<soal>` | admin | tryout, editor tryout, dan editor soal |
 | `/admin/bank-soal`, `/admin/bank-soal/<soalId>` | admin | antrean dan peninjauan soal bank |
 | `/admin/pengguna` | admin | daftar pengguna dan peran |
+| `/admin/alumni` | admin | direktori Konsultasi Jurusan: tambah, ubah, hapus alumni dan konselor jurusan |
 
-Anggota memakai kerangka navigasi bawah (layar sempit) atau samping (layar lebar) dengan menu menurut peran: **Beranda**, **Jadwal**, **Perpustakaan**, **Peringkat**, **Tryout**, dan **Soal saya** untuk tentor. Admin memakai menu **Program**, **Tryout**, **Bank soal**, dan **Pengguna**.
+Anggota memakai kerangka navigasi bawah (layar sempit) atau samping (layar lebar) dengan menu menurut peran: **Beranda**, **Jadwal**, **Perpustakaan**, **Peringkat**, **Tryout**, dan **Soal saya** untuk tentor. Di layar lebar, anggota diterima program yang mencentang Konsultasi Jurusan juga mendapat menu **Konsultasi**; di ponsel pintu masuknya kartu di beranda. Admin memakai menu **Program**, **Tryout**, **Bank soal**, **Pengguna**, dan **Alumni**.
 
 ## 3. Admin
 
@@ -88,6 +90,10 @@ Tentor menulis soal untuk mapel slotnya; admin meninjau, meminta revisi, menyetu
 
 Menu **Pengguna** mencari pengguna dan mengatur peran siswa atau admin. Dari sinilah admin tambahan diangkat.
 
+### Alumni (Konsultasi Jurusan)
+
+Menu **Alumni** mengelola satu direktori global berisi alumni dan konselor jurusan: foto, nama, kampus, fakultas, jurusan, program studi, nomor WhatsApp, dan label. Menambah orang wajib mencentang persetujuan, dan tanggalnya dicatat. Direktori tampil di program bimbel yang mencentang **Aktifkan Konsultasi Jurusan** (saat membuat program atau di langkah **Info**). Data ditulis langsung lewat rules (hanya admin); foto disimpan di Storage `alumni/{id}/`. Detailnya ada di panduan admin bagian 19.
+
 ## 4. Anggota program
 
 ### Pendaftaran
@@ -109,6 +115,8 @@ Beranda anggota (`/beranda`) bergantung pada keadaan akun: belum terdaftar, menu
 - Peserta: pertemuan berikutnya (hitung mundur dan tombol **Buka Google Meet** yang aktif 15 menit sebelum mulai), kelas lain yang sedang berlangsung (boleh ikut dan absen, ditandai lintas kelas), poin dan peringkat, **Lencana** (tujuh lencana kehadiran), jadwal terdekat, tim pengajar, rekaman terbaru, riwayat poin, cara absen, dan panduan program. Peserta juga mengirim abstrak bila tidak sempat hadir.
 - Tentor: slot mengajar dengan pertemuan per fase, **Kelola materi** (tautan, catatan Markdown, atau berkas), ringkasan soal, dan panduan tentor.
 - Fasilitator: daftar periksa per pertemuan (jadwal, tautan Meet, rekaman, absen, bonus, abstrak menunggu), tombol **Buka layar QR**, dan panduan fasilitator.
+
+Bila program mencentang Konsultasi Jurusan, ketiga beranda menampilkan kartu **Konsultasi Jurusan** yang membuka `/konsultasi`: konselor jurusan di atas, alumni di bawah, dengan pencarian dan saringan kampus serta jurusan. Tombol **Chat WhatsApp** membuka `wa.me` dengan pesan pembuka yang masih bisa diubah.
 
 Semua anggota memakai `/jadwal` (jadwal kedua kelas dengan kelas sendiri disorot), `/perpustakaan` (rekaman, materi, dan daftar hadir, dikelompokkan menurut mapel, kelas, atau fase), `/peringkat` (**Semua** atau per kelas, baris "Kamu", dan klasemen kelas), dan halaman pertemuan.
 

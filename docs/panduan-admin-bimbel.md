@@ -39,7 +39,8 @@ Menu admin di portal: **Program**, **Tryout**, **Bank soal**, dan **Pengguna**. 
 2. Pilih **Bimbel** (beberapa kelas, mapel, dan fase dengan absen QR) atau **Seminar** (satu acara dengan pendaftaran sederhana).
 3. Isi **Judul**, misalnya "Bimbel Ayo Kuliah 2027".
 4. Centang **Program uji coba (bisa dihapus bersih)** hanya untuk latihan atau uji coba. Pilihan ini tidak bisa diubah setelah program dibuat. Lihat bagian 14.
-5. Tekan **Buat**. Editor program terbuka.
+5. Khusus bimbel: centang **Aktifkan Konsultasi Jurusan** bila anggota program boleh melihat daftar konselor jurusan dan alumni. Pilihan ini bisa diubah kapan saja di langkah **Info**. Lihat bagian 19.
+6. Tekan **Buat**. Editor program terbuka.
 
 Program baru berstatus Draf dan belum terlihat oleh peserta. Untuk seminar, isi **Waktu acara** dan **Tempat** di langkah **Info**. Program bimbel baru langsung berisi kelas A dan B, tujuh mapel UTBK, dan pengaturan poin bawaan. Tanggal buka pendaftaran peserta diisi saat program dibuat dan tanggal tutupnya 14 hari kemudian; ubah di langkah **Pendaftaran** bila tidak cocok.
 
@@ -402,5 +403,26 @@ Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Kuota menghitung yang me
 
 1. Masalah operasional harian (pendaftar, jadwal, tautan, absen): panitia program lebih dulu, memakai panduan ini.
 2. Masalah yang tidak terpecahkan: kirim laporan ke pemilik portal atau pengembang dengan format di bagian akhir [uji-coba-desember.md](uji-coba-desember.md) (judul, langkah, harapan, kenyataan, perangkat, jam, tangkapan layar tanpa data pribadi). Sebutkan program, pertemuan, jam kejadian (WIB), dan pesan galat yang tampil.
-3. Permintaan peserta atau wali (salinan data, koreksi, penghapusan, penurunan rekaman, atau penarikan izin foto): terima lewat email komunitas yang tercantum di halaman Kontak website (diatur di `apps/web/src/config/site.ts`), catat program dan pertemuannya, lalu tindak lanjuti dengan bagian 11 dan 12. Satu pengurus yang ditunjuk mengecek email ini setiap hari, karena kebijakan privasi di halaman `/privasi` menjanjikan tindak lanjut paling lambat 3 × 24 jam setelah email diterima. Bila izin foto ditarik, turunkan unggahan di media sosial komunitas dalam batas waktu yang sama.
+3. Permintaan peserta atau wali (salinan data, koreksi, penghapusan, penurunan rekaman, atau penarikan izin foto), atau alumni dan konselor jurusan yang ingin datanya di Konsultasi Jurusan diubah atau dihapus: terima lewat email komunitas yang tercantum di halaman Kontak website (diatur di `apps/web/src/config/site.ts`), catat program dan pertemuannya, lalu tindak lanjuti dengan bagian 11 dan 12. Satu pengurus yang ditunjuk mengecek email ini setiap hari, karena kebijakan privasi di halaman `/privasi` menjanjikan tindak lanjut paling lambat 3 × 24 jam setelah email diterima. Bila izin foto ditarik, turunkan unggahan di media sosial komunitas dalam batas waktu yang sama.
 4. Dugaan kebocoran data atau penyalahgunaan akun: hentikan dulu aksesnya (**Tutup absensi**, **Turunkan rekaman**, atau kembalikan pendaftar ke menunggu), lalu segera hubungi pemilik portal.
+
+## 19. Konsultasi Jurusan
+
+Konsultasi Jurusan adalah daftar alumni dan konselor jurusan yang bisa dihubungi peserta lewat WhatsApp. Daftarnya satu untuk semua program: isi sekali di menu **Alumni**, lalu nyalakan per program bimbel.
+
+Sebelum mengisi, minta izin orangnya lebih dulu. Foto, nama, kampus, fakultas, jurusan, program studi, label, dan nomor WhatsApp-nya akan dilihat peserta, sebagian di bawah 18 tahun. Portal mewajibkan centang persetujuan saat menambah orang dan mencatat tanggalnya.
+
+Menambah atau mengubah:
+
+1. Buka menu **Alumni**, lalu tekan **Tambah alumni**.
+2. Isi **Nama**, **Kampus**, **Jurusan**, dan **Nomor WhatsApp** (wajib), serta **Fakultas**, **Program studi**, dan **Label** bila ada, misalnya "Alumni Bimbel Ayo Kuliah 2024". Saat mengetik kampus atau jurusan, pilih ejaan yang sudah muncul di saran supaya saringan di halaman peserta tetap rapi.
+3. Pilih foto bila ada. Foto diperkecil otomatis.
+4. Nyalakan **Konselor jurusan** untuk orang yang tampil di bagian atas. Konselor tidak diulang di daftar alumni di bawahnya.
+5. Centang persetujuan, lalu simpan.
+
+Menyalakan untuk program: centang **Aktifkan Konsultasi Jurusan** saat membuat program bimbel, atau di langkah **Info**, bagian **Fitur tambahan**, lalu **Simpan**. Peserta, tentor, dan fasilitator yang sudah diterima lalu melihat kartu **Konsultasi Jurusan** di beranda (dan menu **Konsultasi** di layar lebar). Pendaftar yang masih menunggu tidak bisa membukanya.
+
+Di halaman peserta, tombol **Chat WhatsApp** membuka WhatsApp dengan pesan pembuka yang menyebut nama, program, jurusan, dan kampus; peserta bisa mengubahnya sebelum mengirim. Nomor tidak ditampilkan sebagai teks.
+
+Menghapus: tekan **Hapus** di baris orangnya. Lakukan paling lambat 3 × 24 jam setelah orang itu meminta datanya dihapus (bagian 18). Daftar memuat paling banyak 300 orang.
+
