@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show JenisProgram, StatusPendaftar;
@@ -167,6 +168,46 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
       f.salinKeTryout(ujianId: d['ujianId'] as String, subtesId: d['subtesId'] as String, soalIds: daftarString(d['soalIds'])),
   'ambilFoto': (f, d) => f.ambilFoto(d['programId'] as String, uid: d['uid'] as String?, jenis: JenisFoto.dariTepat(d['jenis'])),
   'waktuServer': (f, d) => f.waktuServer(),
+  'kelolaKabar.simpan': (f, d) {
+    final s = d['sasaran'] as Map;
+    return f.simpanKabar(
+      programId: d['programId'] as String?,
+      id: d['id'] as String,
+      judul: d['judul'] as String,
+      isi: d['isi'] as String,
+      jenis: JenisKabar.dari(d['jenis']),
+      popup: d['popup'] as bool,
+      mulai: DateTime.fromMillisecondsSinceEpoch(d['mulaiMs'] as int),
+      sampai: d['sampaiMs'] == null ? null : DateTime.fromMillisecondsSinceEpoch(d['sampaiMs'] as int),
+      sasaran: SasaranKabar(peran: daftarString(s['peran']), kelas: daftarString(s['kelas'])),
+      formulir: d['formulir'] == null ? null : FormulirKabar.dariMap(d['formulir']),
+    );
+  },
+  'kelolaKabar.terbit': (f, d) => f.terbitkanKabar(d['programId'] as String?, d['id'] as String),
+  'kelolaKabar.tarik': (f, d) => f.tarikKabar(d['programId'] as String?, d['id'] as String),
+  'kelolaKabar.hapus': (f, d) => f.hapusKabar(d['programId'] as String?, d['id'] as String),
+  'kelolaKabar.hasil': (f, d) => f.hasilKabar(d['programId'] as String, d['id'] as String),
+  'kelolaKabar.ambilBerkasJawaban': (f, d) =>
+      f.ambilBerkasJawabanKabar(programId: d['programId'] as String, id: d['id'] as String, uid: d['uid'] as String, qid: d['qid'] as String),
+  'kelolaKabar.jawab': (f, d) {
+    final isian = Map<String, dynamic>.from(d['isian'] as Map);
+    final berkas = d['berkas'] is Map ? Map<String, dynamic>.from(d['berkas'] as Map) : const <String, dynamic>{};
+    return f.jawabKabar(
+      programId: d['programId'] as String,
+      id: d['id'] as String,
+      teks: {for (final e in isian.entries) if ((e.value as Map).containsKey('teks')) e.key: (e.value as Map)['teks'] as String},
+      pilihan: {for (final e in isian.entries) if ((e.value as Map).containsKey('pilihan')) e.key: daftarString((e.value as Map)['pilihan'])},
+      berkas: {
+        for (final e in berkas.entries)
+          e.key: BerkasKirimKabar(
+            nama: (e.value as Map)['nama'] as String,
+            tipe: (e.value as Map)['tipe'] as String,
+            bytes: base64Decode((e.value as Map)['base64'] as String),
+          ),
+      },
+    );
+  },
+  'kelolaKabar.ambilBerkas': (f, d) => f.ambilBerkasKabar(programId: d['programId'] as String, id: d['id'] as String, qid: d['qid'] as String),
 };
 
 /// Periksa hasil parse terhadap contoh keluaran [o]; nilai yang diharapkan DIBACA dari contoh itu.
@@ -381,6 +422,69 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
     expect(r.bytes, base64Decode(o['base64'] as String));
   },
   'waktuServer': (h, o) => expect(h, o['sekarangMs']),
+  'kelolaKabar.simpan': (h, o) => expect(h, o['dibuat']),
+  'kelolaKabar.terbit': (h, o) => expect((h as StatusKabar).nilai, o['status']),
+  'kelolaKabar.tarik': (h, o) => expect((h as StatusKabar).nilai, o['status']),
+  'kelolaKabar.hapus': (h, o) => expect(h, o['dihapus']),
+  'kelolaKabar.hasil': (h, o) {
+    final r = h as HasilKabar;
+    expect(r.jumlahJawaban, o['jumlahJawaban']);
+    expect(r.terpotong, o['terpotong']);
+    final jawaban = o['jawaban'] as List;
+    expect(r.jawaban, hasLength(jawaban.length));
+    for (var i = 0; i < jawaban.length; i++) {
+      final a = jawaban[i] as Map;
+      final j = r.jawaban[i];
+      expect(j.uid, a['uid']);
+      expect(j.nama, a['nama']);
+      expect(j.peran, a['peran']);
+      expect(j.kelas, a['kelas']);
+      expect(j.dikirimMs, a['dikirimMs']);
+      expect(j.diperbaruiMs, a['diperbaruiMs']);
+      final isian = a['isian'] as Map;
+      expect(j.isian.keys.toSet(), isian.keys.toSet());
+      for (final e in isian.entries) {
+        final x = e.value as Map;
+        final y = j.isian[e.key]!;
+        if (x.containsKey('teks')) expect(y.teks, x['teks']);
+        if (x.containsKey('pilihan')) expect(y.pilihan, x['pilihan']);
+        if (x.containsKey('berkas')) {
+          final b = x['berkas'] as Map;
+          expect(y.berkas!.nama, b['nama']);
+          expect(y.berkas!.tipe, b['tipe']);
+          expect(y.berkas!.ukuran, b['ukuran']);
+          expect(y.berkas!.path, isNull);
+        }
+      }
+    }
+    final belum = o['belum'] as List;
+    expect(r.belum, hasLength(belum.length));
+    for (var i = 0; i < belum.length; i++) {
+      final b = belum[i] as Map;
+      expect(r.belum[i].uid, b['uid']);
+      expect(r.belum[i].nama, b['nama']);
+      expect(r.belum[i].peran, b['peran']);
+      expect(r.belum[i].kelas, b['kelas']);
+    }
+  },
+  'kelolaKabar.ambilBerkasJawaban': (h, o) {
+    final r = h as BerkasKabar;
+    expect(r.tipe, o['tipe']);
+    expect(r.nama, o['nama']);
+    expect(r.bytes, base64Decode(o['base64'] as String));
+  },
+  'kelolaKabar.jawab': (h, o) {
+    final r = h as HasilJawabKabar;
+    expect(r.dikirim, o['dikirim']);
+    expect(r.diperbaruiMs, o['diperbaruiMs']);
+    expect(r.diperbarui!.millisecondsSinceEpoch, o['diperbaruiMs']);
+  },
+  'kelolaKabar.ambilBerkas': (h, o) {
+    final r = h as BerkasKabar;
+    expect(r.tipe, o['tipe']);
+    expect(r.nama, o['nama']);
+    expect(r.bytes, base64Decode(o['base64'] as String));
+  },
 };
 
 /// Argumen sembarang untuk memanggil metode saat yang diuji adalah keluarannya.
@@ -504,6 +608,7 @@ void main() {
         for (final a in Kontrak.daftarAksiKelolaPresensi) '${Kontrak.callableKelolaPresensi}.$a',
         for (final a in Kontrak.daftarAksiKelolaAbstrak) '${Kontrak.callableKelolaAbstrak}.$a',
         for (final a in Kontrak.daftarAksiKelolaBankSoal) '${Kontrak.callableKelolaBankSoal}.$a',
+        for (final a in Kontrak.daftarAksiKelolaKabar) '${Kontrak.callableKelolaKabar}.$a',
       };
       expect(dipakai, harapan, reason: 'tiap callable dan aksi kontrak harus punya metode dan contoh masukan');
     });
@@ -545,6 +650,7 @@ void main() {
         Kontrak.callableKelolaAbstrak,
         Kontrak.callableKelolaBankSoal,
         Kontrak.callableAmbilFoto,
+        Kontrak.callableKelolaKabar,
       ]) {
         final b = batas[n]!;
         expect(b >= const Duration(seconds: 60) && b <= const Duration(seconds: 120), isTrue, reason: '$n: $b');

@@ -40,9 +40,9 @@ void main() {
   final pelaksana = PelaksanaKueri(_FirestorePalsu());
 
   group('registri Kontrak.daftarKueriKlien', () {
-    test('memuat 23 kueri dengan id unik dan limit positif', () {
-      expect(Kontrak.daftarKueriKlien, hasLength(23));
-      expect(Kontrak.daftarKueriKlien.map((k) => k.id).toSet(), hasLength(23));
+    test('memuat 29 kueri dengan id unik dan limit positif', () {
+      expect(Kontrak.daftarKueriKlien, hasLength(29));
+      expect(Kontrak.daftarKueriKlien.map((k) => k.id).toSet(), hasLength(29));
       for (final k in Kontrak.daftarKueriKlien) {
         expect(k.limit, greaterThan(0), reason: k.id);
       }

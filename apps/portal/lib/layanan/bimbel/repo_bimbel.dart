@@ -6,10 +6,12 @@ import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_alumni.dart';
 import '../../data/bimbel/model_anggota.dart';
 import '../../data/bimbel/model_bank.dart';
+import '../../data/bimbel/model_kabar.dart';
 import '../../data/bimbel/model_kelas.dart';
 import '../../data/bimbel/model_presensi.dart';
 import '../../data/bimbel/model_program.dart';
 import '../../data/model.dart' show Json;
+import '../../util/bimbel/kabar.dart' show rapikanDikonfirmasi;
 import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
 
@@ -203,6 +205,54 @@ class RepoBimbel {
   /// Semua abstrak satu pertemuan (maks. 300), untuk peninjau (fasilitator slot dan admin).
   Stream<List<Abstrak>> pantauAbstrakPertemuan(String pid, String pertemuanId) =>
       _kueri.pantau(Kontrak.kueriAbstrakPertemuan, Abstrak.dariDok, parameter: {'pid': pid}, nilai: [pertemuanId]);
+
+  // ---------------------------------------------------------------------------------------------
+  // Kabar (kontrak bagian 4.17 sampai 4.19). Anggota hanya membaca kabar terbit; sasaran disaring di tampilan.
+
+  static const List<Object?> _kabarTerbit = [Kontrak.statusKabarTerbit];
+
+  /// Kabar program yang terbit (anggota diterima; maks. 100), terbaru menurut waktu mulai.
+  Stream<List<Kabar>> pantauKabarProgram(String pid) =>
+      _kueri.pantau(Kontrak.kueriKabarProgram, (d) => Kabar.dariDok(d, programId: pid), parameter: {'pid': pid}, nilai: _kabarTerbit);
+
+  /// Kabar umum yang terbit (semua akun sah; maks. 100).
+  Stream<List<Kabar>> pantauKabarUmum() => _kueri.pantau(Kontrak.kueriKabarUmum, Kabar.dariDok, nilai: _kabarTerbit);
+
+  /// Semua kabar program termasuk draf dan yang ditarik (admin; maks. 100).
+  Stream<List<Kabar>> pantauKabarProgramAdmin(String pid) =>
+      _kueri.pantau(Kontrak.kueriKabarProgramAdmin, (d) => Kabar.dariDok(d, programId: pid), parameter: {'pid': pid});
+
+  /// Semua kabar umum termasuk draf dan yang ditarik (admin; maks. 200).
+  Stream<List<Kabar>> pantauKabarAdmin() => _kueri.pantau(Kontrak.kueriKabarAdmin, Kabar.dariDok);
+
+  /// Jawaban formulir milik [uid] di satu program (maks. 100).
+  Stream<List<JawabanKabar>> pantauJawabanSaya(String pid, String uid) =>
+      _kueri.pantau(Kontrak.kueriJawabanSaya, JawabanKabar.dariDok, parameter: {'pid': pid}, nilai: [uid]);
+
+  /// Jawaban satu kabar (admin; maks. 900).
+  Stream<List<JawabanKabar>> pantauJawabanKabar(String pid, String kabarId) =>
+      _kueri.pantau(Kontrak.kueriJawabanKabar, JawabanKabar.dariDok, parameter: {'pid': pid}, nilai: [kabarId]);
+
+  DocumentReference<Json> _bacaanKabar(String uid) => _kueri.dokumen(Kontrak.koleksiBacaanKabar, uid);
+
+  /// `bacaanKabar/{uid}`; null bila belum ada. Rules mengizinkan pemilik membaca walau dokumennya belum ada.
+  Stream<BacaanKabar?> pantauBacaanKabar(String uid) => _pantauDokumen(_bacaanKabar(uid), BacaanKabar.dariDok);
+
+  /// Tulis `bacaanKabar/{uid}` utuh. Rules: kunci tepat `terakhirDilihat`, `dikonfirmasi` (list <= 200), dan `diperbarui`
+  /// (waktu server); `terakhirDilihat` tidak boleh di masa depan. [terakhirDilihat] null = waktu server sekarang (semua kabar
+  /// ditandai sudah dilihat). [dikonfirmasi] dirapikan dulu: kunci tak sah dan duplikat dibuang, yang tertua dibuang bila
+  /// lebih dari 200.
+  Future<void> tulisBacaanKabar(String uid, {DateTime? terakhirDilihat, required List<String> dikonfirmasi}) async {
+    try {
+      await _bacaanKabar(uid).set({
+        'terakhirDilihat': terakhirDilihat == null ? FieldValue.serverTimestamp() : Timestamp.fromDate(terakhirDilihat),
+        'dikonfirmasi': rapikanDikonfirmasi(dikonfirmasi),
+        'diperbarui': FieldValue.serverTimestamp(),
+      });
+    } catch (e, st) {
+      Error.throwWithStackTrace(GalatBimbel.dari(e), st);
+    }
+  }
 
   // ---------------------------------------------------------------------------------------------
   // Konsultasi Jurusan (direktori global, maks. 300 orang; urut nama di klien)

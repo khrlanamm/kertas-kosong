@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../data/bimbel/dasar.dart';
+import '../../data/bimbel/model_kabar.dart' show IsianKabar, isianDari;
 import '../../util/bimbel/jadwal_grid.dart' show PeringatanBentrok;
 
 // Keluaran callable bimbel (kontrak bagian 8 dan 8.12) sebagai tipe berketik. Semua parser lunak: bidang yang hilang atau
@@ -346,6 +347,129 @@ class FotoFormal {
   }
 
   /// Byte gambar untuk `Image.memory`, atau null bila base64 kosong atau rusak.
+  Uint8List? get bytes {
+    if (base64.isEmpty) return null;
+    try {
+      return base64Decode(base64);
+    } on FormatException {
+      return null;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// kelolaKabar (8.13)
+
+/// Satu berkas jawaban formulir yang dikirim ke `kelolaKabar.jawab` (PDF, JPEG, PNG, atau WebP; paling besar 2 MiB).
+class BerkasKirimKabar {
+  const BerkasKirimKabar({required this.nama, required this.tipe, required this.bytes});
+
+  final String nama;
+
+  /// Tipe MIME menurut tanda tangan byte (server memeriksa ulang).
+  final String tipe;
+  final Uint8List bytes;
+
+  Map<String, Object?> keMap() => {'tipe': tipe, 'base64': base64Encode(bytes), 'nama': nama};
+}
+
+/// Keluaran `kelolaKabar.jawab`: [dikirim] true untuk jawaban pertama, false bila memperbarui jawaban lama.
+class HasilJawabKabar {
+  const HasilJawabKabar({this.dikirim = false, this.diperbaruiMs});
+
+  final bool dikirim;
+  final int? diperbaruiMs;
+
+  DateTime? get diperbarui => diperbaruiMs == null ? null : DateTime.fromMillisecondsSinceEpoch(diperbaruiMs!);
+
+  factory HasilJawabKabar.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilJawabKabar(dikirim: boolDari(m['dikirim']), diperbaruiMs: intAtauNull(m['diperbaruiMs']));
+  }
+}
+
+/// Satu jawaban pada `kelolaKabar.hasil` (berkas tanpa jalur penyimpanan).
+class JawabanHasilKabar {
+  const JawabanHasilKabar({required this.uid, this.nama = '', this.peran, this.kelas, this.isian = const {}, this.dikirimMs, this.diperbaruiMs});
+
+  final String uid;
+  final String nama;
+
+  /// Null bila orangnya tidak lagi tercatat sebagai pendaftar.
+  final String? peran;
+  final String? kelas;
+  final Map<String, IsianKabar> isian;
+  final int? dikirimMs;
+  final int? diperbaruiMs;
+
+  DateTime? get dikirim => dikirimMs == null ? null : DateTime.fromMillisecondsSinceEpoch(dikirimMs!);
+  DateTime? get diperbarui => diperbaruiMs == null ? null : DateTime.fromMillisecondsSinceEpoch(diperbaruiMs!);
+
+  factory JawabanHasilKabar.dariMap(Object? v) {
+    final m = petaDari(v);
+    return JawabanHasilKabar(
+      uid: teksDari(m['uid']),
+      nama: teksDari(m['nama']),
+      peran: teksAtauNull(m['peran']),
+      kelas: teksAtauNull(m['kelas']),
+      isian: isianDari(m['isian']),
+      dikirimMs: intAtauNull(m['dikirimMs']),
+      diperbaruiMs: intAtauNull(m['diperbaruiMs']),
+    );
+  }
+}
+
+/// Satu anggota sasaran yang belum mengisi (`kelolaKabar.hasil`).
+class BelumMengisiKabar {
+  const BelumMengisiKabar({required this.uid, this.nama = '', this.peran = '', this.kelas});
+
+  final String uid;
+  final String nama;
+  final String peran;
+  final String? kelas;
+
+  factory BelumMengisiKabar.dariMap(Object? v) {
+    final m = petaDari(v);
+    return BelumMengisiKabar(uid: teksDari(m['uid']), nama: teksDari(m['nama']), peran: teksDari(m['peran']), kelas: teksAtauNull(m['kelas']));
+  }
+}
+
+/// Keluaran `kelolaKabar.hasil`. [terpotong] true bila jawaban lebih banyak dari yang terbaca.
+class HasilKabar {
+  const HasilKabar({this.jumlahJawaban = 0, this.terpotong = false, this.jawaban = const [], this.belum = const []});
+
+  final int jumlahJawaban;
+  final bool terpotong;
+  final List<JawabanHasilKabar> jawaban;
+  final List<BelumMengisiKabar> belum;
+
+  factory HasilKabar.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilKabar(
+      jumlahJawaban: intDari(m['jumlahJawaban']),
+      terpotong: boolDari(m['terpotong']),
+      jawaban: daftarDari(m['jawaban'], JawabanHasilKabar.dariMap),
+      belum: daftarDari(m['belum'], BelumMengisiKabar.dariMap),
+    );
+  }
+}
+
+/// Keluaran `kelolaKabar.ambilBerkasJawaban` dan `kelolaKabar.ambilBerkas`: satu berkas jawaban sebagai base64.
+class BerkasKabar {
+  const BerkasKabar({required this.tipe, required this.base64, this.nama = ''});
+
+  final String tipe;
+  final String base64;
+  final String nama;
+
+  bool get gambar => tipe.startsWith('image/');
+
+  factory BerkasKabar.dariMap(Object? v) {
+    final m = petaDari(v);
+    return BerkasKabar(tipe: teksDari(m['tipe']), base64: teksDari(m['base64']), nama: teksDari(m['nama']));
+  }
+
+  /// Byte berkas, atau null bila base64 kosong atau rusak.
   Uint8List? get bytes {
     if (base64.isEmpty) return null;
     try {

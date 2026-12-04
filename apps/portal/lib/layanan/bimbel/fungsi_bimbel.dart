@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../../data/bimbel/dasar.dart';
 import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_anggota.dart' show DataPendaftar;
+import '../../data/bimbel/model_kabar.dart' show FormulirKabar, JenisKabar, SasaranKabar, StatusKabar;
 import '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen, StatusAbsen, StatusAbstrak, SumberKampanye;
 import '../../data/bimbel/model_program.dart' show JenisFoto, PeranProgram, PlatformSosmed;
 import '../../data/model.dart' show JenisProgram, StatusPendaftar;
@@ -32,6 +33,7 @@ abstract final class BatasWaktu {
   static const Duration batalDaftarProgram = Duration(seconds: 60);
   static const Duration keluarProgram = Duration(seconds: 120);
   static const Duration ambilFoto = Duration(seconds: 60);
+  static const Duration kelolaKabar = Duration(seconds: 120);
 }
 
 /// Satu keputusan untuk `kelolaPendaftar.putuskan`.
@@ -133,6 +135,9 @@ class FungsiBimbel {
 
   Future<Map<String, Object?>> _presensi(String aksi, Map<String, Object?> data) =>
       _kirim(Kontrak.callableKelolaPresensi, {'aksi': aksi, ...data}, BatasWaktu.kelolaPresensi);
+
+  Future<Map<String, Object?>> _kabar(String aksi, Map<String, Object?> data) =>
+      _kirim(Kontrak.callableKelolaKabar, {'aksi': aksi, ...data}, BatasWaktu.kelolaKabar);
 
   static GalatBimbel _tolakArgumen(String pesan) => GalatBimbel(kode: 'invalid-argument', pesan: pesan);
 
@@ -540,6 +545,84 @@ class FungsiBimbel {
   Future<FotoFormal> ambilFoto(String programId, {String? uid, JenisFoto? jenis}) async => FotoFormal.dariMap(
     await _kirim(Kontrak.callableAmbilFoto, {'programId': programId, 'uid': ?uid, 'jenis': ?jenis?.nilai}, BatasWaktu.ambilFoto),
   );
+
+  // ---------------------------------------------------------------------------------------------
+  // kelolaKabar (8.13): admin menyimpan, menerbitkan, menarik, menghapus, dan melihat hasil; anggota menjawab formulir.
+
+  /// Buat atau ubah kabar (admin). [programId] null = kabar umum (hanya info, tanpa sasaran dan formulir). Waktu dikirim
+  /// sebagai milidetik; [sampai] null = tanpa batas. True bila kabar baru dibuat.
+  Future<bool> simpanKabar({
+    required String? programId,
+    required String id,
+    required String judul,
+    required String isi,
+    required JenisKabar jenis,
+    required bool popup,
+    required DateTime mulai,
+    DateTime? sampai,
+    SasaranKabar sasaran = const SasaranKabar(),
+    FormulirKabar? formulir,
+  }) async {
+    final d = await _kabar(Kontrak.aksiKelolaKabarSimpan, {
+      'programId': programId,
+      'id': id,
+      'judul': judul,
+      'isi': isi,
+      'jenis': jenis.nilai,
+      'popup': popup,
+      'mulaiMs': mulai.millisecondsSinceEpoch,
+      'sampaiMs': sampai?.millisecondsSinceEpoch,
+      'sasaran': sasaran.keMap(),
+      'formulir': formulir?.keMapSimpan(),
+    });
+    return boolDari(d['dibuat']);
+  }
+
+  /// Terbitkan kabar (admin). Mengembalikan status baru.
+  Future<StatusKabar> terbitkanKabar(String? programId, String id) async =>
+      StatusKabar.dari((await _kabar(Kontrak.aksiKelolaKabarTerbit, {'programId': programId, 'id': id}))['status']);
+
+  /// Tarik kabar yang sudah terbit (admin): tidak tampil lagi ke anggota, jawaban tetap tersimpan.
+  Future<StatusKabar> tarikKabar(String? programId, String id) async =>
+      StatusKabar.dari((await _kabar(Kontrak.aksiKelolaKabarTarik, {'programId': programId, 'id': id}))['status']);
+
+  /// Hapus kabar yang belum dijawab (admin). True bila dihapus.
+  Future<bool> hapusKabar(String? programId, String id) async {
+    final d = await _kabar(Kontrak.aksiKelolaKabarHapus, {'programId': programId, 'id': id});
+    return boolDari(d['dihapus']);
+  }
+
+  /// Jawaban formulir dan anggota sasaran yang belum mengisi (admin; kabar program).
+  Future<HasilKabar> hasilKabar(String programId, String id) async =>
+      HasilKabar.dariMap(await _kabar(Kontrak.aksiKelolaKabarHasil, {'programId': programId, 'id': id}));
+
+  /// Berkas jawaban seseorang (admin).
+  Future<BerkasKabar> ambilBerkasJawabanKabar({required String programId, required String id, required String uid, required String qid}) async =>
+      BerkasKabar.dariMap(await _kabar(Kontrak.aksiKelolaKabarAmbilBerkasJawaban, {'programId': programId, 'id': id, 'uid': uid, 'qid': qid}));
+
+  /// Kirim atau ubah jawaban formulir (anggota). [teks] dan [pilihan] per id pertanyaan; [berkas] hanya berkas BARU
+  /// (pertanyaan berkas tanpa berkas baru mempertahankan berkas tersimpan). Kunci `berkas` tidak dikirim bila kosong.
+  Future<HasilJawabKabar> jawabKabar({
+    required String programId,
+    required String id,
+    Map<String, String> teks = const {},
+    Map<String, List<String>> pilihan = const {},
+    Map<String, BerkasKirimKabar> berkas = const {},
+  }) async => HasilJawabKabar.dariMap(
+    await _kabar(Kontrak.aksiKelolaKabarJawab, {
+      'programId': programId,
+      'id': id,
+      'isian': {
+        for (final e in teks.entries) e.key: {'teks': e.value},
+        for (final e in pilihan.entries) e.key: {'pilihan': e.value},
+      },
+      if (berkas.isNotEmpty) 'berkas': {for (final e in berkas.entries) e.key: e.value.keMap()},
+    }),
+  );
+
+  /// Berkas jawaban milik sendiri (anggota).
+  Future<BerkasKabar> ambilBerkasKabar({required String programId, required String id, required String qid}) async =>
+      BerkasKabar.dariMap(await _kabar(Kontrak.aksiKelolaKabarAmbilBerkas, {'programId': programId, 'id': id, 'qid': qid}));
 
   /// Jam server dalam milidetik sejak epoch. Jawaban tanpa angka dianggap rusak dan dilempar sebagai [GalatBimbel]
   /// supaya jam klien tidak diselaraskan ke nilai palsu.

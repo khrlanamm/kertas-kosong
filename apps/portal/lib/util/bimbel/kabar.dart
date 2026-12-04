@@ -1,0 +1,405 @@
+import 'dart:typed_data';
+
+import '../../data/bimbel/kontrak.dart';
+import '../../data/bimbel/model_kabar.dart';
+import '../../data/model.dart' show Pendaftar, StatusPendaftar;
+import 'gambar.dart' show tipeDariBytes;
+import 'validasi.dart' show normalTeksPanjang;
+
+// Keputusan murni kabar di portal (kontrak bagian 4.17 sampai 4.19 dan 8.13): siapa yang melihat kabar, kabar mana yang
+// baru, antrean popup, pertanyaan bersyarat, dan pemeriksaan isian. Aturan sasaran dan isian sama dengan
+// `functions/src/bimbel/kabar/murni.ts`; server tetap memutuskan ulang semuanya.
+
+/// Pesan server untuk berkas jawaban yang ditolak (kontrak 8.13).
+const String pesanGalatBerkasKabar = 'Berkas harus PDF, JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.';
+
+/// Pesan server saat formulir diubah admin di tengah pengiriman (`aborted`).
+const String pesanFormulirBerubah = 'Formulir baru saja diubah. Kirim ulang jawabanmu.';
+
+String pesanWajibKabar(String label) => 'Pertanyaan "$label" wajib diisi.';
+
+String pesanTeksPanjangKabar(String label, int maks) => 'Jawaban "$label" maksimal $maks karakter.';
+
+const String pesanSatuPilihanKabar = 'Pertanyaan ini hanya boleh dijawab satu pilihan.';
+
+// ---------------------------------------------------------------------------------------------
+// Anggota dan sasaran
+
+/// Keanggotaan diterima akun ini di satu program: peran efektif dan kelas (kelas hanya untuk peserta).
+typedef AnggotaKabar = ({String programId, String peran, String? kelas});
+
+/// Peran efektif dari teks peran pendaftar: kosong dibaca peserta, nilai tak dikenal null (sama dengan `peranPendaftar`).
+String? peranEfektif(String peran) {
+  if (peran.isEmpty) return Kontrak.peranPeserta;
+  return Kontrak.daftarPeran.contains(peran) ? peran : null;
+}
+
+/// Program tempat akun ini diterima, dari pendaftaran milik sendiri (kueri collection group `pendaftar`): paling banyak
+/// [maks] yang terbaru menurut waktu daftar. Pendaftar berperan rusak dilewati (sama dengan `anggotaDariPendaftar`).
+List<AnggotaKabar> anggotaKabarDari(List<Pendaftar> daftar, {int maks = 10}) {
+  final diterima = [
+    for (final p in daftar)
+      if (p.status == StatusPendaftar.diterima && p.programId.isNotEmpty && peranEfektif(p.peran) != null) p,
+  ];
+  diterima.sort((a, b) {
+    final x = a.dibuat;
+    final y = b.dibuat;
+    if (x == null && y == null) return a.programId.compareTo(b.programId);
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return y.compareTo(x);
+  });
+  final hasil = <AnggotaKabar>[];
+  final terlihat = <String>{};
+  for (final p in diterima) {
+    if (hasil.length >= maks) break;
+    if (!terlihat.add(p.programId)) continue;
+    final peran = peranEfektif(p.peran)!;
+    hasil.add((programId: p.programId, peran: peran, kelas: peran == Kontrak.peranPeserta ? p.kelas : null));
+  }
+  return hasil;
+}
+
+/// Apakah [anggota] termasuk [sasaran]. Larik kosong = semua; saringan kelas hanya menyaring peserta, dan peserta tanpa
+/// kelas tidak termasuk sasaran berkelas (sama dengan `sasaranCocok` server).
+bool sasaranCocok(SasaranKabar sasaran, AnggotaKabar anggota) {
+  if (sasaran.peran.isNotEmpty && !sasaran.peran.contains(anggota.peran)) return false;
+  if (sasaran.kelas.isEmpty || anggota.peran != Kontrak.peranPeserta) return true;
+  final kelas = anggota.kelas;
+  return kelas != null && sasaran.kelas.contains(kelas);
+}
+
+/// `baru` tidak mengecualikan siapa pun yang termasuk `lama` (sama dengan `sasaranMeluas` server).
+bool sasaranMeluas(SasaranKabar lama, SasaranKabar baru) {
+  bool lebar(List<String> l, List<String> b) => b.isEmpty || (l.isNotEmpty && l.every(b.contains));
+  return lebar(lama.peran, baru.peran) && lebar(lama.kelas, baru.kelas);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tampil, terbuka, dan baru
+
+/// Kabar tampil untuk [anggota] (null untuk kabar umum): terbit, waktu mulai sudah tiba, dan (kabar program) sasarannya cocok.
+bool kabarTampil(Kabar k, AnggotaKabar? anggota, DateTime sekarang) {
+  final mulai = k.mulai;
+  if (k.status != StatusKabar.terbit || mulai == null || mulai.isAfter(sekarang)) return false;
+  if (k.umum) return true;
+  return anggota != null && anggota.programId == k.programId && sasaranCocok(k.sasaran, anggota);
+}
+
+/// `mulai <= sekarang < sampai` (sampai kosong = tanpa batas).
+bool dalamJendelaKabar(Kabar k, DateTime sekarang) {
+  final mulai = k.mulai;
+  final sampai = k.sampai;
+  if (mulai == null || mulai.isAfter(sekarang)) return false;
+  return sampai == null || sekarang.isBefore(sampai);
+}
+
+/// Formulir bisa dijawab sekarang (urutan pemeriksaan sama dengan `periksaTerbuka` server, tanpa sasaran).
+bool formulirTerbuka(Kabar k, DateTime sekarang) => k.status == StatusKabar.terbit && k.berformulir && !k.umum && dalamJendelaKabar(k, sekarang);
+
+/// Waktu kabar dianggap baru: yang lebih akhir dari waktu terbit dan waktu mulai.
+DateTime? waktuBaruKabar(Kabar k) {
+  final mulai = k.mulai;
+  final terbit = k.terbitPada ?? mulai;
+  if (mulai == null) return terbit;
+  if (terbit == null) return mulai;
+  return terbit.isAfter(mulai) ? terbit : mulai;
+}
+
+/// Satu kabar yang terlihat akun ini, dengan keanggotaan programnya (null untuk kabar umum) dan jawabannya bila sudah mengisi.
+class ButirKabar {
+  const ButirKabar({required this.kabar, this.anggota, this.jawaban});
+
+  final Kabar kabar;
+  final AnggotaKabar? anggota;
+  final JawabanKabar? jawaban;
+
+  bool get sudahDiisi => jawaban != null;
+}
+
+/// Kabar baru (dihitung lonceng): masih dalam jendela waktunya, formulir belum diisi, popup info belum dikonfirmasi, dan
+/// terbit atau mulai setelah `terakhirDilihat`. Tanpa dokumen bacaan semua kabar dihitung; selama `terakhirDilihat` masih
+/// menunggu waktu server (baru saja ditandai) tidak ada yang dihitung.
+bool kabarBaru(ButirKabar b, BacaanKabar? bacaan, DateTime sekarang) {
+  final k = b.kabar;
+  if (!dalamJendelaKabar(k, sekarang)) return false;
+  if (k.jenis == JenisKabar.formulir && b.sudahDiisi) return false;
+  if (bacaan == null) return true;
+  if (bacaan.sudahDikonfirmasi(k.kunciBacaan)) return false;
+  final dilihat = bacaan.terakhirDilihat;
+  if (dilihat == null) return false;
+  final w = waktuBaruKabar(k);
+  return w != null && w.isAfter(dilihat);
+}
+
+/// Popup yang masih perlu tampil, menurut waktu mulai (paling awal dulu): popup dalam jendela waktunya; formulir yang belum
+/// diisi dan tidak ditunda ([ditunda], tombol **Nanti**) selama sesi ini; info yang belum dikonfirmasi.
+List<ButirKabar> antreanPopupKabar(List<ButirKabar> butir, BacaanKabar? bacaan, DateTime sekarang, {Set<String> ditunda = const {}}) {
+  bool perlu(ButirKabar b) {
+    final k = b.kabar;
+    if (!k.popup || !dalamJendelaKabar(k, sekarang)) return false;
+    if (k.jenis == JenisKabar.formulir) return formulirTerbuka(k, sekarang) && !b.sudahDiisi && !ditunda.contains(k.kunciBacaan);
+    return !(bacaan?.sudahDikonfirmasi(k.kunciBacaan) ?? false);
+  }
+
+  final hasil = [for (final b in butir) if (perlu(b)) b];
+  hasil.sort((a, b) {
+    final c = a.kabar.mulai!.compareTo(b.kabar.mulai!);
+    return c != 0 ? c : a.kabar.kunciBacaan.compareTo(b.kabar.kunciBacaan);
+  });
+  return hasil;
+}
+
+/// Semua kabar akun ini dan status bacanya pada saat [sekarang].
+class KeadaanKabar {
+  const KeadaanKabar({this.butir = const [], this.bacaan, required this.sekarang});
+
+  /// Kabar yang terlihat, terbaru dulu.
+  final List<ButirKabar> butir;
+
+  /// Null bila dokumen bacaan belum ada.
+  final BacaanKabar? bacaan;
+  final DateTime sekarang;
+
+  bool baru(ButirKabar b) => kabarBaru(b, bacaan, sekarang);
+
+  int get belumDibaca => butir.where(baru).length;
+
+  /// Membuka halaman Kabar perlu menulis `terakhirDilihat`: dokumen belum ada, atau ada kabar baru dan tanda sebelumnya
+  /// sudah tersimpan.
+  bool get perluDitandai {
+    final b = bacaan;
+    if (b == null) return true;
+    return !b.tertunda && belumDibaca > 0;
+  }
+
+  List<ButirKabar> antreanPopup({Set<String> ditunda = const {}}) => antreanPopupKabar(butir, bacaan, sekarang, ditunda: ditunda);
+}
+
+/// Susun [KeadaanKabar] dari kabar umum, kabar per program, dan jawaban per program milik akun ini.
+KeadaanKabar susunKeadaanKabar({
+  required List<AnggotaKabar> anggota,
+  required List<Kabar> kabarUmum,
+  required Map<String, List<Kabar>> kabarProgram,
+  required Map<String, List<JawabanKabar>> jawaban,
+  required BacaanKabar? bacaan,
+  required DateTime sekarang,
+}) {
+  final butir = <ButirKabar>[
+    for (final k in kabarUmum)
+      if (kabarTampil(k, null, sekarang)) ButirKabar(kabar: k),
+  ];
+  for (final a in anggota) {
+    final milik = {for (final j in jawaban[a.programId] ?? const <JawabanKabar>[]) j.kabarId: j};
+    for (final k in kabarProgram[a.programId] ?? const <Kabar>[]) {
+      if (kabarTampil(k, a, sekarang)) butir.add(ButirKabar(kabar: k, anggota: a, jawaban: milik[k.id]));
+    }
+  }
+  final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+  butir.sort((a, b) {
+    final c = (waktuBaruKabar(b.kabar) ?? epoch).compareTo(waktuBaruKabar(a.kabar) ?? epoch);
+    return c != 0 ? c : a.kabar.kunciBacaan.compareTo(b.kabar.kunciBacaan);
+  });
+  return KeadaanKabar(butir: butir, bacaan: bacaan, sekarang: sekarang);
+}
+
+/// Daftar `dikonfirmasi` yang siap ditulis: hanya kunci berbentuk sah, tanpa duplikat (kemunculan terakhir dipertahankan),
+/// dan paling banyak `Kontrak.batasBacaanDikonfirmasiMaks` butir terbaru (yang tertua dibuang).
+List<String> rapikanDikonfirmasi(Iterable<String> daftar) {
+  final pola = RegExp(Kontrak.polaKunciBacaanKabar);
+  final unik = <String>[];
+  for (final k in daftar) {
+    if (!pola.hasMatch(k)) continue;
+    unik.remove(k);
+    unik.add(k);
+  }
+  final lebih = unik.length - Kontrak.batasBacaanDikonfirmasiMaks;
+  return lebih > 0 ? unik.sublist(lebih) : unik;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Isian formulir anggota
+
+/// Id pertanyaan yang tampil untuk jawaban pilihan [pilihan] (sama dengan `pertanyaanTampil` server).
+Set<String> pertanyaanTampil(FormulirKabar f, Map<String, List<String>> pilihan) {
+  final tampil = <String>{};
+  for (final p in f.pertanyaan) {
+    final t = p.tampilJika;
+    if (t == null || (pilihan[t.id] ?? const <String>[]).contains(t.nilai)) tampil.add(p.id);
+  }
+  return tampil;
+}
+
+/// Galat isian per id pertanyaan, hanya untuk pertanyaan yang tampil (urutan dan pesan sama dengan `putuskanIsian` server).
+/// [berkasAda] = pertanyaan berkas yang punya berkas baru atau berkas tersimpan.
+Map<String, String> galatIsianKabar(
+  FormulirKabar f, {
+  required Map<String, String> teks,
+  required Map<String, List<String>> pilihan,
+  Set<String> berkasAda = const {},
+}) {
+  final tampil = pertanyaanTampil(f, pilihan);
+  final galat = <String, String>{};
+  for (final p in f.pertanyaan) {
+    if (!tampil.contains(p.id)) continue;
+    switch (p.jenis) {
+      case JenisPertanyaan.teks:
+        final t = normalTeksPanjang(teks[p.id] ?? '');
+        if (t.length > p.maksTeks) {
+          galat[p.id] = pesanTeksPanjangKabar(p.label, p.maksTeks);
+        } else if (p.wajib && t.isEmpty) {
+          galat[p.id] = pesanWajibKabar(p.label);
+        }
+      case JenisPertanyaan.pilihan:
+        final d = pilihan[p.id] ?? const <String>[];
+        if (!p.banyak && d.length > 1) {
+          galat[p.id] = pesanSatuPilihanKabar;
+        } else if (p.wajib && d.isEmpty) {
+          galat[p.id] = pesanWajibKabar(p.label);
+        }
+      case JenisPertanyaan.berkas:
+        if (p.wajib && !berkasAda.contains(p.id)) galat[p.id] = pesanWajibKabar(p.label);
+    }
+  }
+  return galat;
+}
+
+/// Isian teks dan pilihan untuk `kelolaKabar.jawab`: hanya pertanyaan yang tampil; teks dinormalkan (kosong tetap dikirim,
+/// artinya tidak dijawab) dan pilihan diurutkan menurut urutan opsi (pilihan kosong tidak dikirim).
+({Map<String, String> teks, Map<String, List<String>> pilihan}) isianKirimKabar(
+  FormulirKabar f, {
+  required Map<String, String> teks,
+  required Map<String, List<String>> pilihan,
+}) {
+  final tampil = pertanyaanTampil(f, pilihan);
+  final hasilTeks = <String, String>{};
+  final hasilPilihan = <String, List<String>>{};
+  for (final p in f.pertanyaan) {
+    if (!tampil.contains(p.id)) continue;
+    if (p.jenis == JenisPertanyaan.teks) {
+      hasilTeks[p.id] = normalTeksPanjang(teks[p.id] ?? '');
+    } else if (p.jenis == JenisPertanyaan.pilihan) {
+      final dipilih = pilihan[p.id] ?? const <String>[];
+      final urut = [for (final o in p.opsi) if (dipilih.contains(o.id)) o.id];
+      if (urut.isNotEmpty) hasilPilihan[p.id] = urut;
+    }
+  }
+  return (teks: hasilTeks, pilihan: hasilPilihan);
+}
+
+/// Tipe berkas jawaban menurut tanda tangan byte (sama dengan `deteksiTipeBerkas` server): PDF, JPEG, PNG, atau WebP.
+String? tipeBerkasJawaban(Uint8List b) {
+  if (b.length >= 5 && b[0] == 0x25 && b[1] == 0x50 && b[2] == 0x44 && b[3] == 0x46 && b[4] == 0x2d) return 'application/pdf';
+  return tipeDariBytes(b);
+}
+
+/// Ekstensi yang ditawarkan pemilih berkas jawaban.
+const List<String> ekstensiBerkasJawaban = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+
+/// Ukuran berkas yang mudah dibaca, mis. `180 KB` atau `1,8 MB`.
+String ukuranBerkasTeks(int byte) {
+  if (byte < 1024) return '$byte B';
+  if (byte < 1024 * 1024) return '${(byte / 1024).round()} KB';
+  return '${(byte / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} MB';
+}
+
+// ---------------------------------------------------------------------------------------------
+// Editor admin
+
+/// Galat formulir sebelum disimpan (sama dengan `galatFormulirKabar` server ditambah batas jumlah pertanyaan dan panjang
+/// label), dalam kalimat untuk admin. Kosong = sah.
+List<String> galatFormulirEditor(FormulirKabar f) {
+  final g = <String>[];
+  if (f.pertanyaan.isEmpty) g.add('Kabar formulir butuh minimal satu pertanyaan.');
+  if (f.pertanyaan.length > Kontrak.batasKabarPertanyaanMaks) g.add('Paling banyak ${Kontrak.batasKabarPertanyaanMaks} pertanyaan per formulir.');
+  final sebelumnya = <String, PertanyaanKabar>{};
+  var berkas = 0;
+  for (var i = 0; i < f.pertanyaan.length; i++) {
+    final p = f.pertanyaan[i];
+    final nama = 'Pertanyaan ${i + 1}';
+    if (p.label.trim().isEmpty) g.add('$nama: tulis pertanyaannya.');
+    if (p.label.trim().length > Kontrak.batasKabarLabelMaks) g.add('$nama: paling banyak ${Kontrak.batasKabarLabelMaks} karakter.');
+    if (p.keterangan.trim().length > Kontrak.batasKabarKeteranganMaks) g.add('$nama: keterangan paling banyak ${Kontrak.batasKabarKeteranganMaks} karakter.');
+    if (p.jenis == JenisPertanyaan.pilihan) {
+      if (p.opsi.length < Kontrak.batasKabarOpsiMin || p.opsi.length > Kontrak.batasKabarOpsiMaks) {
+        g.add('$nama: Pertanyaan pilihan butuh ${Kontrak.batasKabarOpsiMin} sampai ${Kontrak.batasKabarOpsiMaks} opsi.');
+      }
+      for (final o in p.opsi) {
+        if (o.label.trim().isEmpty) {
+          g.add('$nama: setiap opsi butuh label.');
+          break;
+        }
+        if (o.label.trim().length > Kontrak.batasKabarOpsiLabelMaks) {
+          g.add('$nama: label opsi paling banyak ${Kontrak.batasKabarOpsiLabelMaks} karakter.');
+          break;
+        }
+      }
+    }
+    if (p.jenis == JenisPertanyaan.teks && (p.maksTeks < 1 || p.maksTeks > Kontrak.batasKabarTeksMaks)) {
+      g.add('$nama: batas karakter 1 sampai ${Kontrak.batasKabarTeksMaks}.');
+    }
+    if (p.jenis == JenisPertanyaan.berkas) berkas++;
+    final t = p.tampilJika;
+    if (t != null) {
+      final rujukan = sebelumnya[t.id];
+      if (rujukan == null || rujukan.jenis != JenisPertanyaan.pilihan || rujukan.bersyarat) {
+        g.add('$nama: Pertanyaan bersyarat hanya boleh merujuk pertanyaan pilihan sebelumnya yang tidak bersyarat.');
+      } else if (!rujukan.opsi.any((o) => o.id == t.nilai)) {
+        g.add('$nama: pilih jawaban yang membuat pertanyaan ini tampil.');
+      }
+    }
+    sebelumnya[p.id] = p;
+  }
+  if (berkas > Kontrak.batasKabarBerkasMaks) g.add('Paling banyak ${Kontrak.batasKabarBerkasMaks} pertanyaan unggah berkas per formulir.');
+  return g;
+}
+
+/// Pertanyaan yang boleh dirujuk syarat tampil pertanyaan ke-[indeks]: pertanyaan pilihan SEBELUMNYA yang tidak bersyarat.
+List<PertanyaanKabar> rujukanSyaratTampil(List<PertanyaanKabar> pertanyaan, int indeks) => [
+  for (var i = 0; i < indeks && i < pertanyaan.length; i++)
+    if (pertanyaan[i].jenis == JenisPertanyaan.pilihan && !pertanyaan[i].bersyarat) pertanyaan[i],
+];
+
+/// Galat perubahan pada kabar yang sudah dijawab (sama dengan kunci `rencanaSimpan` server). Kosong = boleh disimpan.
+List<String> galatPerubahanTerkunci(
+  Kabar lama, {
+  required JenisKabar jenis,
+  required DateTime mulai,
+  required FormulirKabar? formulir,
+  required SasaranKabar sasaran,
+}) {
+  if (!lama.dijawab) return const [];
+  final g = <String>[];
+  final fLama = lama.formulir;
+  if (lama.jenis != jenis ||
+      lama.mulai?.millisecondsSinceEpoch != mulai.millisecondsSinceEpoch ||
+      fLama == null ||
+      formulir == null ||
+      fLama.syaratSertifikat != formulir.syaratSertifikat) {
+    g.add('Kabar ini sudah dijawab; jenis, waktu mulai, dan syarat sertifikat tidak bisa diubah.');
+  }
+  if (fLama != null && formulir != null) {
+    final pLama = fLama.pertanyaan;
+    final pBaru = formulir.pertanyaan;
+    var rusak = pBaru.length < pLama.length;
+    for (var i = 0; !rusak && i < pLama.length; i++) {
+      if (pLama[i].intiTerkunci != pBaru[i].intiTerkunci) rusak = true;
+    }
+    for (var i = pLama.length; !rusak && i < pBaru.length; i++) {
+      if (pBaru[i].wajib) rusak = true;
+    }
+    if (rusak) g.add('Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.');
+  }
+  if (!sasaranMeluas(lama.sasaran, sasaran)) g.add('Kabar ini sudah dijawab; sasarannya hanya bisa diperluas.');
+  return g;
+}
+
+/// Tabel Markdown peringkat tryout: kolom Peringkat, Nama, dan Skor.
+String tabelPeringkatMarkdown(List<({int peringkat, String nama, String skor})> baris) {
+  String sel(String s) => s.replaceAll('|', r'\|').replaceAll('\n', ' ');
+  return [
+    '| Peringkat | Nama | Skor |',
+    '| ---: | --- | ---: |',
+    for (final b in baris) '| ${b.peringkat} | ${sel(b.nama)} | ${sel(b.skor)} |',
+  ].join('\n');
+}
