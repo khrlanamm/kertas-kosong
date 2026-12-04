@@ -384,6 +384,24 @@ class FungsiBimbel {
     return HasilBatalKampanye(ditarik: ditarik);
   }
 
+  /// Geser jadwal SATU pertemuan dengan [alasan] (fasilitator slot atau admin; kontrak 8.6, A-122). Server memangkas alasan,
+  /// memeriksa batas fasilitator, dan mencatat riwayatnya; bentrok hanya peringatan.
+  Future<HasilGeserJadwal> geserJadwal({
+    required String programId,
+    required String pertemuanId,
+    required DateTime mulai,
+    required DateTime selesai,
+    required String alasan,
+  }) async => HasilGeserJadwal.dariMap(
+    await _presensi(Kontrak.aksiKelolaPresensiGeserJadwal, {
+      'programId': programId,
+      'pertemuanId': pertemuanId,
+      'mulaiMs': mulai.millisecondsSinceEpoch,
+      'selesaiMs': selesai.millisecondsSinceEpoch,
+      'alasan': alasan,
+    }),
+  );
+
   /// Hapus kunci percobaan kode satu peserta atau semua; mengembalikan jumlah yang direset.
   Future<int> resetCoba(String programId, String pertemuanId, {String? uid}) async {
     final d = await _presensi(Kontrak.aksiKelolaPresensiResetCoba, {'programId': programId, 'pertemuanId': pertemuanId, 'uid': ?uid});

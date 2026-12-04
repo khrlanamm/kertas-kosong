@@ -117,6 +117,32 @@ class HasilAturJadwal {
   }
 }
 
+/// Keluaran `kelolaPresensi.geserJadwal` (A-122). [peringatan] hanya bentrok yang melibatkan pertemuan itu; tidak memblokir.
+class HasilGeserJadwal {
+  const HasilGeserJadwal({this.mulai, this.selesai, this.peringatan = const [], this.sudahAdaAbsen = false});
+
+  final DateTime? mulai;
+  final DateTime? selesai;
+  final List<Bentrok> peringatan;
+
+  /// Hanya admin: pertemuan ini sudah punya absen atau absensinya pernah dibuka (jadwal tetap tersimpan).
+  final bool sudahAdaAbsen;
+
+  factory HasilGeserJadwal.dariMap(Object? v) {
+    final m = petaDari(v);
+    DateTime? waktu(Object? x) => switch (intAtauNull(x)) {
+      final int n => DateTime.fromMillisecondsSinceEpoch(n),
+      null => null,
+    };
+    return HasilGeserJadwal(
+      mulai: waktu(m['mulaiMs']),
+      selesai: waktu(m['selesaiMs']),
+      peringatan: daftarDari(m['peringatan'], bentrokDariMap),
+      sudahAdaAbsen: boolDari(m['sudahAdaAbsen']),
+    );
+  }
+}
+
 /// Hasil satu uid pada `kelolaPendaftar.putuskan`.
 class HasilPutusanUid {
   const HasilPutusanUid({required this.uid, this.ok = false, this.galat, this.peringatan});

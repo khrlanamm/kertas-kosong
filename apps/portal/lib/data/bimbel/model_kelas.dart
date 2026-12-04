@@ -16,6 +16,37 @@ enum StatusPertemuan {
   final String label;
 }
 
+/// Satu entri `pertemuan.riwayatJadwal` (kontrak 4.6, A-122): jadwal lama dan baru, alasan, dan PERAN pelaku (bukan uid).
+/// `alasan` terbaca semua akun sah.
+class GeserJadwal {
+  const GeserJadwal({this.mulaiLama, this.selesaiLama, this.mulaiBaru, this.selesaiBaru, this.alasan = '', this.olehPeran = '', this.pada});
+
+  final DateTime? mulaiLama;
+  final DateTime? selesaiLama;
+  final DateTime? mulaiBaru;
+  final DateTime? selesaiBaru;
+  final String alasan;
+
+  /// `Kontrak.olehPeranAdmin` atau `Kontrak.olehPeranFasilitator`.
+  final String olehPeran;
+  final DateTime? pada;
+
+  factory GeserJadwal.dariMap(Object? data) {
+    final m = petaDari(data);
+    return GeserJadwal(
+      mulaiLama: waktuDari(m['mulaiLama']),
+      selesaiLama: waktuDari(m['selesaiLama']),
+      mulaiBaru: waktuDari(m['mulaiBaru']),
+      selesaiBaru: waktuDari(m['selesaiBaru']),
+      alasan: teksDari(m['alasan']),
+      olehPeran: teksDari(m['olehPeran']),
+      pada: waktuDari(m['pada']),
+    );
+  }
+
+  bool get olehAdmin => olehPeran == Kontrak.olehPeranAdmin;
+}
+
 /// Satu sesi: satu kelas, satu mapel, satu fase (`program/{pid}/pertemuan/{kelas_mapel_fase}`).
 /// Tidak ada kolom jumlah hadir; jumlahnya dihitung dari dokumen `absen`.
 class Pertemuan {
@@ -35,6 +66,7 @@ class Pertemuan {
     this.dibuat,
     this.diperbarui,
     this.diperbaruiOleh,
+    this.riwayatJadwal = const [],
   });
 
   /// `{kelas}_{mapel}_{fase}`, mis. `A_pu_1`.
@@ -61,6 +93,9 @@ class Pertemuan {
   final DateTime? dibuat;
   final DateTime? diperbarui;
   final String? diperbaruiOleh;
+
+  /// Riwayat geser jadwal (`kelolaPresensi.geserJadwal`), urut dari yang tertua; kosong bila belum pernah digeser.
+  final List<GeserJadwal> riwayatJadwal;
 
   static String buatId(String kelas, String mapel, int fase) => '${kelas}_${mapel}_$fase';
 
@@ -93,10 +128,21 @@ class Pertemuan {
       dibuat: waktuDari(m['dibuat']),
       diperbarui: waktuDari(m['diperbarui']),
       diperbaruiOleh: teksAtauNull(m['diperbaruiOleh']),
+      riwayatJadwal: daftarDari(m['riwayatJadwal'], GeserJadwal.dariMap),
     );
   }
 
   bool get terjadwal => mulai != null;
+
+  /// Geser terakhir yang masih berlaku: entri terakhir `riwayatJadwal` bila `mulaiBaru`-nya sama dengan [mulai] sekarang
+  /// dan waktu lamanya lengkap; selain itu null (jadwal sudah diubah lagi, mis. lewat langkah Jadwal admin).
+  GeserJadwal? get geserTerakhir {
+    if (riwayatJadwal.isEmpty) return null;
+    final e = riwayatJadwal.last;
+    final m = mulai;
+    if (m == null || e.mulaiBaru == null || e.mulaiLama == null || e.selesaiLama == null) return null;
+    return e.mulaiBaru!.millisecondsSinceEpoch == m.millisecondsSinceEpoch ? e : null;
+  }
   bool get adaRekaman => linkRekaman.isNotEmpty;
 
   /// Absen terbuka: `absenDibuka` dan [sekarang] < `absenSampai`. `absenSampai` yang lewat berarti tertutup walau

@@ -133,6 +133,13 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
     for (final h in d['daftar'] as List) ItemHadiah(uid: (h as Map)['uid'] as String, poin: h['poin'] as int, catatan: h['catatan'] as String),
   ]),
   'kelolaPresensi.kampanyeBatal': (f, d) => f.batalkanKampanye(d['programId'] as String, d['idKampanye'] as String),
+  'kelolaPresensi.geserJadwal': (f, d) => f.geserJadwal(
+    programId: d['programId'] as String,
+    pertemuanId: d['pertemuanId'] as String,
+    mulai: DateTime.fromMillisecondsSinceEpoch(d['mulaiMs'] as int),
+    selesai: DateTime.fromMillisecondsSinceEpoch(d['selesaiMs'] as int),
+    alasan: d['alasan'] as String,
+  ),
   'kodeAbsen': (f, d) => f.kodeAbsen(d['programId'] as String, d['pertemuanId'] as String?),
   'absen': (f, d) => f.absen(programId: d['programId'] as String, pertemuanId: d['pertemuanId'] as String?, token: d['token'] as String?, kode: d['kode'] as String?),
   'kelolaAbstrak.kirim': (f, d) => f.kirimAbstrak(
@@ -296,6 +303,19 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
     final r = h as HasilBatalKampanye;
     expect(r.ditarik, o['ditarik']);
     expect(r.selesai, o['selesai']);
+  },
+  'kelolaPresensi.geserJadwal': (h, o) {
+    final r = h as HasilGeserJadwal;
+    expect(r.mulai?.millisecondsSinceEpoch, o['mulaiMs']);
+    expect(r.selesai?.millisecondsSinceEpoch, o['selesaiMs']);
+    expect(r.sudahAdaAbsen, o['sudahAdaAbsen']);
+    final asli = o['peringatan'] as List;
+    expect(r.peringatan, hasLength(asli.length));
+    for (var i = 0; i < asli.length; i++) {
+      expect(r.peringatan[i].jenis, (asli[i] as Map)['jenis']);
+      expect(r.peringatan[i].ids, asli[i]['ids']);
+      expect(r.peringatan[i].uid, asli[i]['uid']);
+    }
   },
   'hitungUlangSkor': (h, o) {
     final r = h as HasilHitungUlang;
