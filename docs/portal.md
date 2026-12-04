@@ -29,6 +29,7 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 | `/absen` | peserta | absen dengan parameter `p`, `s`, dan `k` dari kode QR; tanpa `k` meminta kode 6 digit; tanpa `s` untuk absen seminar |
 | `/beranda` | anggota | beranda sesuai peran |
 | `/jadwal`, `/perpustakaan`, `/peringkat` | anggota | jadwal dua kelas, rekaman dan materi, peringkat dan klasemen |
+| `/peringkat/riwayat` | peserta | riwayat poin sendiri: ringkasan per sumber dan per mapel, semua catatan poin |
 | `/soal-saya`, `/soal-saya/<soalId>` | tentor | daftar dan editor soal bank |
 | `/konsultasi` | anggota diterima program bimbel yang mencentang Konsultasi Jurusan | konselor jurusan dan alumni: cari, saring kampus dan jurusan, tombol WhatsApp |
 | `/pertemuan/<programId>/<id>` | anggota | detail pertemuan: jadwal, Meet, rekaman, materi, kehadiran, abstrak |
@@ -48,7 +49,7 @@ Anggota memakai kerangka navigasi bawah (layar sempit) atau samping (layar lebar
 
 ### Program
 
-Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Editor program bimbel punya sepuluh langkah, seminar lima (**Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Lanjutan**):
+Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Editor program bimbel punya sebelas langkah, seminar lima (**Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Lanjutan**):
 
 | Langkah | Isi |
 |---|---|
@@ -61,7 +62,8 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | **Jadwal** | jadwal tiap pertemuan, isian cepat, dan peringatan bentrok |
 | **Poin** | poin hadir, lintas kelas, bonus, kode QR, lama absen, abstrak |
 | **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan, reset kunci percobaan |
-| **Peringkat** | papan peringkat, koreksi poin, hitung ulang |
+| **Peringkat** | papan peringkat (dengan kolom Hadiah), koreksi poin, hitung ulang |
+| **Hadiah** | kampanye poin: penerima dan poinnya, isi dari peringkat tryout, ubah, batalkan |
 | **Lanjutan** | terbitkan, kembalikan ke draf, tandai selesai, salin, isi data contoh, turunkan rekaman, hapus |
 
 Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih kurang sebelum terbit, dan ikon untuk melihat halaman program seperti yang dilihat siswa. Setiap langkah punya tombol **Simpan** sendiri dan peringatan bila ada perubahan yang belum disimpan. Penjelasan langkah demi langkah ada di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
@@ -112,7 +114,7 @@ Menu **Alumni** mengelola satu direktori global berisi alumni dan konselor jurus
 
 Beranda anggota (`/beranda`) bergantung pada keadaan akun: belum terdaftar, menunggu keputusan, diterima tetapi belum berkelas atau belum ditempatkan, program selesai, atau beranda lengkap.
 
-- Peserta: pertemuan berikutnya (hitung mundur dan tombol **Buka Google Meet** yang aktif 15 menit sebelum mulai), kelas lain yang sedang berlangsung (boleh ikut dan absen, ditandai lintas kelas), poin dan peringkat, **Lencana** (tujuh lencana kehadiran), jadwal terdekat, tim pengajar, rekaman terbaru, riwayat poin, cara absen, dan panduan program. Peserta juga mengirim abstrak bila tidak sempat hadir.
+- Peserta: pertemuan berikutnya (hitung mundur dan tombol **Buka Google Meet** yang aktif 15 menit sebelum mulai), kelas lain yang sedang berlangsung (boleh ikut dan absen, ditandai lintas kelas), poin dan peringkat, **Lencana** (tujuh lencana kehadiran), jadwal terdekat, tim pengajar, rekaman terbaru, riwayat poin (ringkasan per sumber, lima catatan terbaru, dan tautan ke `/peringkat/riwayat`), cara absen, dan panduan program. Peserta juga mengirim abstrak bila tidak sempat hadir.
 - Tentor: slot mengajar dengan pertemuan per fase, **Kelola materi** (tautan, catatan Markdown, atau berkas), ringkasan soal, dan panduan tentor.
 - Fasilitator: daftar periksa per pertemuan (jadwal, tautan Meet, rekaman, absen, bonus, abstrak menunggu), tombol **Buka layar QR**, dan panduan fasilitator.
 

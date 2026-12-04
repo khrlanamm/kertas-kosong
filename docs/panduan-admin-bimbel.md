@@ -13,7 +13,7 @@ Alur satu angkatan:
 3. Seleksi pendaftar, bagi kelas peserta, dan tempatkan tentor dan fasilitator.
 4. Isi jadwal tiap pertemuan.
 5. Kelas berjalan: fasilitator memasang tautan Meet, membuka absen QR, memberi bonus, dan memasang rekaman. Tentor mengunggah materi.
-6. Pantau kehadiran dan peringkat, koreksi bila perlu.
+6. Pantau kehadiran dan peringkat, koreksi bila perlu, dan beri hadiah poin lewat kampanye.
 7. Tutup program, turunkan rekaman, dan hapus data sesuai masa simpan.
 8. Tahun berikutnya, salin program.
 
@@ -46,7 +46,7 @@ Program baru berstatus Draf dan belum terlihat oleh peserta. Untuk seminar, isi 
 
 Cara memakai editor:
 
-- Program bimbel punya sepuluh langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, dan **Lanjutan**. Seminar punya lima langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, dan **Lanjutan**. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
+- Program bimbel punya sebelas langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, **Hadiah**, dan **Lanjutan**. Seminar punya lima langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, dan **Lanjutan**. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
 - Langkah yang berisi isian punya tombol **Simpan** sendiri. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**.
 - Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa.
 - Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang.
@@ -244,8 +244,8 @@ Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada taut
 Langkah **Peringkat** menampilkan papan peringkat dengan saringan **Semua kelas**, **Kelas A**, dan seterusnya.
 
 - **Koreksi poin** pada satu peserta: isi **Perubahan poin** (bilangan bulat selain 0, misalnya 5 atau -3, paling banyak 1000) dan **Alasan** (paling sedikit 3 karakter), lalu **Simpan koreksi**. Koreksi tercatat dan terlihat oleh peserta itu. Koreksi tidak boleh membuat poin menjadi negatif.
-- **Hitung ulang peringkat** memeriksa ulang poin semua peserta dari catatan absen, koreksi, dan abstrak, memperbaiki yang tidak cocok, dan menyegarkan nama tampil. Pakai setelah mengganti **Nama di papan peringkat** atau bila angka terlihat janggal. Prosesnya bisa memakan beberapa menit; jangan tutup halaman.
-- **Ekspor CSV** dan **Segarkan** ada di atas daftar. Poin yang sama berarti peringkat yang sama.
+- **Hitung ulang peringkat** memeriksa ulang poin semua peserta dari catatan absen, koreksi, abstrak, dan hadiah, memperbaiki yang tidak cocok, dan menyegarkan nama tampil. Pakai setelah mengganti **Nama di papan peringkat** atau bila angka terlihat janggal. Prosesnya bisa memakan beberapa menit; jangan tutup halaman.
+- **Ekspor CSV** dan **Segarkan** ada di atas daftar. Poin yang sama berarti peringkat yang sama. Kolom **Hadiah** berisi poin dari kampanye poin (bagian 10.4).
 
 ### 10.3 Pengaturan poin
 
@@ -263,6 +263,23 @@ Langkah **Poin** mengatur angka berikut. Tekan **Kembalikan bawaan** untuk mengi
 
 Poin absen yang sudah tercatat tidak berubah bila pengaturan diubah belakangan.
 
+### 10.4 Kampanye poin (hadiah)
+
+Langkah **Hadiah** memberi poin ke beberapa peserta sekaligus dengan satu nama, misalnya "Juara Tryout Akbar 1". Poinnya masuk kolom **Hadiah** di peringkat, terpisah dari koreksi. Peserta penerima melihat judul kampanye, catatannya, dan poinnya di **Riwayat poin**. Peserta lain hanya melihat total poin penerima di papan peringkat, tanpa nama kampanyenya.
+
+1. Tekan **Buat kampanye** dan isi **Judul kampanye** (3 sampai 100 karakter). **Keterangan untuk panitia** boleh dikosongkan dan tidak terlihat oleh peserta.
+2. Tambah penerima dengan salah satu cara:
+   - **Tambah peserta**: cari nama dan centang peserta yang sudah diterima.
+   - **Ambil dari tryout**: pilih tryout yang terhubung ke program ini. Daftar diurut menurut skor tryout. Centang N teratas lalu isi poin untuk tiap yang dipilih. Catatan "Peringkat n {judul tryout}" terisi otomatis. Akun yang bukan peserta program tampil tetapi tidak bisa dicentang. Bila skor tryout belum dihitung, hitung dulu di halaman **Hasil** tryout.
+3. Isi **Poin** tiap penerima (1 sampai 1000) dan **Catatan** bila perlu (paling banyak 100 karakter). **Isi poin sama** mengisi angka yang sama untuk semua penerima.
+4. Tekan **Simpan kampanye**. Angka yang diisi adalah poin akhir orang itu di kampanye ini, bukan tambahan. Menyimpan lagi tanpa perubahan tidak menambah poin.
+
+Sesudah disimpan, kampanye masih bisa diubah: tambah penerima, ganti poin atau catatan, atau keluarkan penerima dengan tombol silang lalu **Simpan kampanye**. Peringkat ikut berubah. Mengganti judul juga mengganti judul yang tampil di riwayat penerima. Orang yang ternyata bukan peserta diterima dilewati dan disebut namanya di atas tombol simpan; penerima lain tetap tersimpan.
+
+**Batalkan kampanye** menarik semua poin kampanye itu dari penerimanya. Kampanye yang dibatalkan tetap tampil di daftar sebagai **Dibatalkan** dan tidak bisa diaktifkan lagi. Bila pembatalan berhenti di tengah jalan (koneksi putus atau penerima sangat banyak), buka kampanye itu dan tekan **Lanjutkan pembatalan**.
+
+Poin hadiah hanya bisa positif. Untuk memotong poin, pakai **Koreksi poin** (bagian 10.2). Kampanye tetap bisa diubah dan dibatalkan setelah program selesai.
+
 ## 11. Menutup program dan menurunkan rekaman
 
 ### 11.1 Menutup program
@@ -272,7 +289,7 @@ Poin absen yang sudah tercatat tidak berubah bila pengaturan diubah belakangan.
 
 Syaratnya: program berstatus Terbit dan sudah melewati akhir fase terakhir. Program uji coba boleh ditutup kapan saja. Bila terlalu awal, tombolnya mati dan alasannya ditulis di bawahnya; ubah tanggal fase atau tanggal berakhir bila memang ingin menutup lebih awal.
 
-Program selesai tidak bisa diubah atau dibuka lagi, dan semua isian menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir dan perpustakaan. Yang masih bisa dilakukan admin sesudah selesai: koreksi poin, hitung ulang peringkat, reset kunci percobaan, mengunduh CSV, dan menurunkan rekaman.
+Program selesai tidak bisa diubah atau dibuka lagi, dan semua isian menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir dan perpustakaan. Yang masih bisa dilakukan admin sesudah selesai: koreksi poin, kampanye poin, hitung ulang peringkat, reset kunci percobaan, mengunduh CSV, dan menurunkan rekaman.
 
 ### 11.2 Menurunkan rekaman
 
@@ -290,7 +307,7 @@ Masa simpan rekaman di portal yang dijanjikan kebijakan privasi: 12 bulan setela
 
 ## 12. Menghapus data peserta setelah masa simpan
 
-Masa simpan data peserta (foto formal, data pendaftaran, catatan internal, kunci keanggotaan, skor, absen, abstrak, dan koreksi poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya.
+Masa simpan data peserta (foto formal, data pendaftaran, catatan internal, kunci keanggotaan, skor, absen, abstrak, koreksi poin, dan hadiah poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya.
 
 Cara yang tersedia di portal sekarang:
 
