@@ -343,6 +343,40 @@ for (const [K, jalurDok, jalurKoleksi, jalurBaru] of [
 }
 
 // ---------------------------------------------------------------------------------------------
+// hadiah: sama dengan koreksi (milik sendiri atau admin, limit <= 300); kampanye: hanya admin. Tulis false keduanya.
+
+{
+  const K = "hadiah";
+  const pemilikSah = (a) => SAH.includes(a) && a !== "admin";
+  for (const a of SEMUA) {
+    if (PUNYA_DOKUMEN.includes(a)) {
+      kasus(K, a, "get", pemilikSah(a), baca(P(pidMilik(a), `hadiah/kam-1_${u(a)}`)), { sasaran: "milik sendiri" });
+      kasus(K, a, "list limit 300", pemilikSah(a), daftar(P(pidMilik(a), "hadiah"), where("uid", "==", u(a)), batas(300)), { sasaran: "where uid == saya" });
+      kasus(K, a, "list tanpa limit", false, daftar(P(pidMilik(a), "hadiah"), where("uid", "==", u(a))), { sasaran: "where uid == saya" });
+      kasus(K, a, "list limit 301", false, daftar(P(pidMilik(a), "hadiah"), where("uid", "==", u(a)), batas(301)), { sasaran: "where uid == saya, melebihi batas" });
+    }
+    kasus(K, a, "get", admin(a) || a === "peserta", baca(P(ID.utama, "hadiah/kam-1_pesertaA")), { sasaran: "milik peserta program ini" });
+    kasus(K, a, "list limit 300", admin(a) || a === "peserta", daftar(P(ID.utama, "hadiah"), where("uid", "==", "pesertaA"), batas(300)), { sasaran: "where uid == peserta" });
+    kasus(K, a, "list limit 300", admin(a), daftar(P(ID.utama, "hadiah"), where("kampanyeId", "==", "kam-1"), batas(300)), { sasaran: "semua hadiah satu kampanye" });
+    kasus(K, a, "list tanpa limit", admin(a), daftar(P(ID.utama, "hadiah")), { sasaran: "semua hadiah" });
+    kasus(K, a, "create", false, buat(P(ID.utama, `hadiah/kam-1_${uidIsi(a)}-baru`), { uid: uidIsi(a), kampanyeId: "kam-1", judul: "Juara Tryout", catatan: "", poin: 1000, olehUid: uidIsi(a), waktu: stempel(), diperbarui: stempel() }), { tulis: true });
+    kasus(K, a, "update", false, ubah(P(ID.utama, "hadiah/kam-1_pesertaA"), { poin: 1000 }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(P(ID.utama, "hadiah/kam-1_pesertaA")), { tulis: true });
+  }
+}
+
+{
+  const K = "kampanye";
+  for (const a of SEMUA) {
+    kasus(K, a, "get", admin(a), baca(P(ID.utama, "kampanye/kam-1")), { sasaran: "kampanye program ini" });
+    kasus(K, a, "list limit 100", admin(a), daftar(P(ID.utama, "kampanye"), batas(100)), { sasaran: "semua kampanye" });
+    kasus(K, a, "create", false, buat(P(ID.utama, "kampanye/kam-baru"), { judul: "Kampanye sendiri", keterangan: "", status: "aktif", sumber: null, jumlahPenerima: 0, totalPoin: 0, dibuat: stempel(), dibuatOlehUid: uidIsi(a), diperbarui: stempel(), diperbaruiOlehUid: uidIsi(a) }), { tulis: true });
+    kasus(K, a, "update", false, ubah(P(ID.utama, "kampanye/kam-1"), { status: "dibatalkan" }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(P(ID.utama, "kampanye/kam-1")), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // abstrak: pemilik, admin, atau staf slot; tulis false
 
 {
@@ -731,6 +765,9 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   serangan("kebocoran lintas program: peserta program ini tidak membaca meet program lain", "peserta", false, baca(P(ID.lain, "meet/A_pu_1")), { tulis: false });
   serangan("kebocoran lintas program: peserta tidak membaca pendaftar program lain", "peserta", false, baca(P(ID.lain, "pendaftar/pesertaP2")), { tulis: false });
   serangan("kebocoran lintas program: peserta tidak membaca koreksi program lain", "peserta", false, baca(P(ID.lain, "koreksi/k-pesertaP2")), { tulis: false });
+  serangan("kebocoran lintas program: peserta tidak membaca hadiah program lain", "peserta", false, baca(P(ID.lain, "hadiah/kam-1_pesertaP2")), { tulis: false });
+  serangan("kebocoran: peserta tidak membaca hadiah peserta lain lewat where kampanyeId", "peserta", false, daftar(P(ID.utama, "hadiah"), where("kampanyeId", "==", "kam-1"), batas(300)), { tulis: false });
+  serangan("kebocoran: peserta penerima hadiah tidak membaca keterangan kampanye", "peserta", false, baca(P(ID.utama, "kampanye/kam-1")), { tulis: false });
   serangan("kebocoran lintas program: peserta program lain tidak membaca keanggotaan peserta ini", "pesertaLain", false, baca("keanggotaan/pesertaA"), { tulis: false });
   serangan("kebocoran lintas program: peserta tidak membaca catatan internal", "peserta", false, baca(P(ID.utama, "catatanInternal/pesertaA")), { tulis: false });
   serangan("kebocoran lintas program: pendaftar menunggu tidak membaca pendaftar peserta lain", "menunggu", false, baca(P(ID.utama, "pendaftar/pesertaA")), { tulis: false });
@@ -806,7 +843,7 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   serangan("collection-group pendaftar: tamu ditolak", "tamu", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "pesertaA"))), { tulis: false });
   serangan("collection-group pendaftar: admin tanpa saringan diterima", "admin", true, (db) => getDocs(query(collectionGroup(db, "pendaftar"), batas(300))), { tulis: false });
   // `alumni` koleksi akar: rule-nya tanpa wildcard rekursif, jadi query collection-group atasnya ditolak, admin juga.
-  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni"]) {
+  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "hadiah", "kampanye", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni"]) {
     for (const a of ["peserta", "tentor", "fasilitator", "sahBukanAnggota", "admin"]) {
       serangan(`collection-group ${nama}: tidak ada rule collection-group`, a, false, (db) => getDocs(query(collectionGroup(db, nama), batas(100))), { tulis: false });
     }

@@ -317,6 +317,18 @@ export function dokumenSeed() {
     d.push([`program/${ID.utama}/koreksi/k-${uid}`, { uid, delta: 5, alasan: "Koreksi contoh", olehUid: "admin1", waktu: waktu(-HARI) }]);
   }
   d.push([`program/${ID.lain}/koreksi/k-pesertaP2`, { uid: "pesertaP2", delta: 5, alasan: "Koreksi contoh", olehUid: "admin1", waktu: waktu(-HARI) }]);
+  // Kampanye poin dan hadiahnya: dokumen hadiah berid `{idKampanye}_{uid}`, satu per aktor seperti koreksi.
+  const kampanye = (pid) => [
+    `program/${pid}/kampanye/kam-1`,
+    { judul: "Juara Tryout", keterangan: "Catatan panitia", status: "aktif", sumber: null, jumlahPenerima: 1, totalPoin: 5, dibuat: waktu(-HARI), dibuatOlehUid: "admin1", diperbarui: waktu(-HARI), diperbaruiOlehUid: "admin1" },
+  ];
+  const hadiah = (pid, uid) => [
+    `program/${pid}/hadiah/kam-1_${uid}`,
+    { uid, kampanyeId: "kam-1", judul: "Juara Tryout", catatan: "Peringkat 1", poin: 5, olehUid: "admin1", waktu: waktu(-HARI), diperbarui: waktu(-HARI) },
+  ];
+  d.push(kampanye(ID.utama), kampanye(ID.lain));
+  for (const uid of ["sandi1", "sah1", "pesertaA", "menunggu1", "tentorApu", "tentorBpu", "fasA", "fasB"]) d.push(hadiah(ID.utama, uid));
+  d.push(hadiah(ID.lain, "pesertaP2"));
   for (const pertemuanId of ["A_pu_1", "A_pk_1"]) {
     d.push([
       `program/${ID.utama}/abstrak/${pertemuanId}_pesertaA`,

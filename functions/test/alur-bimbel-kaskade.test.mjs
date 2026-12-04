@@ -57,6 +57,8 @@ const DASAR = {
   absen: F("absen", "dengan bonus dan jejak bonus"),
   abstrak: F("abstrak", "diterima dengan poin"),
   koreksi: F("koreksi", "koreksi positif"),
+  hadiah: F("hadiah", "hadiah dengan catatan"),
+  kampanye: F("kampanye", "kampanye dari tryout"),
   coba: F("coba", "dua gagal beruntun"),
   catatan: F("catatan-internal", "catatan biasa"),
   materi: F("materi", "tautan https"),
@@ -1294,6 +1296,22 @@ function penyemaiRegistri(uid, lain, ps) {
     "koreksi.olehUid": {
       semai: () => tulis(`program/${ps.pelaku}/koreksi/k-oleh-pengurus`, { ...DASAR.koreksi, uid: lain, olehUid: uid }),
       ada: async () => (await baca(`program/${ps.pelaku}/koreksi/k-oleh-pengurus`)).olehUid === uid,
+    },
+    hadiah: {
+      semai: () => tulis(`program/${ps.utama}/hadiah/kam-rt_${uid}`, { ...DASAR.hadiah, uid, kampanyeId: "kam-rt", olehUid: lain }),
+      ada: async () => (await koleksi(`program/${ps.utama}/hadiah`)).some((d) => d.uid === uid),
+    },
+    "hadiah.olehUid": {
+      semai: () => tulis(`program/${ps.pelaku}/hadiah/kam-rt_${lain}`, { ...DASAR.hadiah, uid: lain, kampanyeId: "kam-rt", olehUid: uid }),
+      ada: async () => (await baca(`program/${ps.pelaku}/hadiah/kam-rt_${lain}`)).olehUid === uid,
+    },
+    "kampanye.dibuatOlehUid": {
+      semai: () => tulis(`program/${ps.pelaku}/kampanye/kam-rt-buat`, { ...DASAR.kampanye, dibuatOlehUid: uid, diperbaruiOlehUid: lain }),
+      ada: async () => (await baca(`program/${ps.pelaku}/kampanye/kam-rt-buat`)).dibuatOlehUid === uid,
+    },
+    "kampanye.diperbaruiOlehUid": {
+      semai: () => tulis(`program/${ps.pelaku}/kampanye/kam-rt-ubah`, { ...DASAR.kampanye, dibuatOlehUid: lain, diperbaruiOlehUid: uid }),
+      ada: async () => (await baca(`program/${ps.pelaku}/kampanye/kam-rt-ubah`)).diperbaruiOlehUid === uid,
     },
     bank: {
       // Gambar soal milik akun: tidak dirujuk butir mana pun, jadi hilang saat hapus akun (tetapi tidak saat keluar dari satu program).
