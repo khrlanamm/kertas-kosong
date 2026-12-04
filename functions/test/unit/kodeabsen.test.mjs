@@ -459,3 +459,56 @@ describe("periksaKode: pembandingan waktu-tetap", () => {
     assert.doesNotMatch(sumber, /turunan\.(token|kode)\s*[!=]==|[!=]==\s*turunan\.(token|kode)|bentuk\.nilai\s*[!=]==/);
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// Label seminar (A-112): `LABEL_KODE_SEMINAR` menggantikan id pertemuan; label lain tetap ditolak
+// ---------------------------------------------------------------------------------------------
+
+const { LABEL_KODE_SEMINAR: LABEL } = await import("../../lib/bimbel/skema.js");
+
+describe("label kode seminar", () => {
+  test("label `acara` diterima turunkanKode, kodeBerjalan, dan periksaKode; rumus HMAC sama dengan pertemuan", () => {
+    assert.equal(LABEL, "acara");
+    assert.ok(K.labelKodeSah(LABEL));
+    const kunci = Buffer.from(RAHASIA, "hex");
+    const hasil = K.turunkanKode(RAHASIA, LABEL, 2, 77);
+    assert.equal(hasil.token, createHmac("sha256", kunci).update(`qr|acara|2|77`).digest().subarray(0, 12).toString("base64url"));
+    assert.equal(hasil.kode, String(createHmac("sha256", kunci).update(`kode|acara|2|77`).digest().readUInt32BE(0) % 1_000_000).padStart(6, "0"));
+    const daftar = K.kodeBerjalan(RAHASIA, LABEL, 2, 77 * PMS + 5, P);
+    assert.equal(daftar.length, 6);
+    assert.deepEqual({ token: daftar[0].token, kode: daftar[0].kode }, hasil);
+    for (const w of [77, 76]) {
+      const k = K.turunkanKode(RAHASIA, LABEL, 2, w);
+      const dasar = { rahasiaHex: RAHASIA, pertemuanId: LABEL, bukaKe: 2, periodeDetik: P, sekarangMs: 77 * PMS + 5 };
+      assert.equal(K.periksaKode({ ...dasar, token: k.token }).sah, true, `token w=${w}`);
+      assert.equal(K.periksaKode({ ...dasar, kode: k.kode }).sah, true, `kode w=${w}`);
+    }
+  });
+
+  test("label lain yang bukan id pertemuan tetap melempar (periksaKode menelan galat, jadi label salah harus gagal di sini)", () => {
+    for (const label of ["Acara", "ACARA", "acara1", "acara ", " acara", "acara|1", "seminar", "", "A_pu", null, undefined, 1]) {
+      assert.throws(() => K.turunkanKode(RAHASIA, label, 1, 1), RangeError, String(label));
+      assert.equal(K.labelKodeSah(label), false, String(label));
+    }
+    assert.throws(() => K.kodeBerjalan(RAHASIA, "Acara", 1, 1000, P), RangeError);
+    // periksaKode tidak melempar, tetapi menolak semua kode untuk label yang salah (termasuk kode yang dibuat dengan label sah).
+    const k = K.turunkanKode(RAHASIA, LABEL, 1, 3);
+    assert.equal(K.periksaKode({ rahasiaHex: RAHASIA, pertemuanId: "Acara", bukaKe: 1, periodeDetik: P, sekarangMs: 3 * PMS, token: k.token }).sah, false);
+  });
+
+  test("kode seminar dan kode pertemuan berbeda dengan rahasia, bukaKe, dan jendela yang sama; tidak saling diterima", () => {
+    const sekarangMs = 500 * PMS + 1;
+    for (const pertemuan of [PERTEMUAN, "A_pu_2", "B_mat_12"]) {
+      const sem = K.turunkanKode(RAHASIA, LABEL, 1, 500);
+      const per = K.turunkanKode(RAHASIA, pertemuan, 1, 500);
+      assert.notEqual(sem.token, per.token, pertemuan);
+      const dasar = { rahasiaHex: RAHASIA, bukaKe: 1, periodeDetik: P, sekarangMs };
+      assert.equal(K.periksaKode({ ...dasar, pertemuanId: LABEL, token: per.token }).sah, false, `token ${pertemuan} ditolak seminar`);
+      assert.equal(K.periksaKode({ ...dasar, pertemuanId: pertemuan, token: sem.token }).sah, false, `token seminar ditolak ${pertemuan}`);
+    }
+    // Kode 6 digit: tabrakan kebetulan mungkin untuk satu jendela, tetapi tidak untuk banyak jendela sekaligus.
+    let beda = 0;
+    for (let w = 0; w < 50; w++) if (K.turunkanKode(RAHASIA, LABEL, 1, w).kode !== K.turunkanKode(RAHASIA, PERTEMUAN, 1, w).kode) beda++;
+    assert.ok(beda >= 45, `kode seminar terlalu sering sama dengan kode pertemuan: ${50 - beda}`);
+  });
+});

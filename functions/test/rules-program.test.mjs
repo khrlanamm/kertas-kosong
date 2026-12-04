@@ -116,6 +116,38 @@ test("pendaftar hanya ditulis lewat Cloud Function; admin hanya menulis catatanA
   await assertFails(deleteDoc(ref));
 });
 
+test("absen seminar: hadir dan coba pendaftar serta cermin absen program hanya ditulis server (pemilik dan admin pun ditolak)", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "program/sem"), { judul: "Seminar", jenis: "seminar", status: "terbit", absenDibuka: false, absenSampai: null, bukaKe: 0 });
+    await setDoc(doc(db, "program/sem/pendaftar/peserta1"), { uid: "peserta1", jenis: "seminar", status: "diterima", kelas: null, data: { nama: "P" }, catatanAdmin: "" });
+  });
+  const hadir = { waktu: serverTimestamp(), cara: "manual", olehUid: "admin1" };
+  const coba = { bukaKe: 1, gagalBeruntun: 0, totalTebakan: 0, jumlahKunci: 0, sampai: null, terakhir: null };
+  for (const uid of ["peserta1", "admin1"]) {
+    const ref = doc(sebagai(uid), "program/sem/pendaftar/peserta1");
+    await assertSucceeds(getDoc(ref));
+    await assertFails(updateDoc(ref, { hadir }), `${uid}: hadir`);
+    await assertFails(updateDoc(ref, { hadir: null }), `${uid}: hadir null`);
+    await assertFails(updateDoc(ref, { coba }), `${uid}: coba`);
+    // Menumpang di kolom yang boleh ditulis admin (catatanAdmin) tetap ditolak.
+    await assertFails(updateDoc(ref, { catatanAdmin: "x", hadir, diperbarui: serverTimestamp() }), `${uid}: catatanAdmin + hadir`);
+    await assertFails(updateDoc(ref, { catatanAdmin: "x", coba, diperbarui: serverTimestamp() }), `${uid}: catatanAdmin + coba`);
+  }
+  for (const uid of ["peserta1", "admin1"]) {
+    const ref = doc(sebagai(uid), "program/sem");
+    await assertSucceeds(getDoc(ref));
+    await assertFails(updateDoc(ref, { absenDibuka: true }), `${uid}: absenDibuka`);
+    await assertFails(updateDoc(ref, { absenSampai: Timestamp.fromMillis(Date.now() + 3_600_000) }), `${uid}: absenSampai`);
+    await assertFails(updateDoc(ref, { bukaKe: 9 }), `${uid}: bukaKe`);
+  }
+  // Rahasia absen seminar: tidak terbaca atau tertulis siapa pun, termasuk admin.
+  for (const uid of ["peserta1", "admin1"]) {
+    await assertFails(getDoc(doc(sebagai(uid), "program/sem/rahasia/kunci")));
+    await assertFails(setDoc(doc(sebagai(uid), "program/sem/rahasia/kunci"), { kunci: "00".repeat(32) }));
+  }
+});
+
 test("siswa bisa mencari pendaftarannya sendiri di semua program", async () => {
   await assertSucceeds(getDocs(query(collectionGroup(sebagai("diterima1"), "pendaftar"), where("uid", "==", "diterima1"))));
   await assertFails(getDocs(query(collectionGroup(sebagai("diterima1"), "pendaftar"), where("uid", "==", "menunggu1"))));
