@@ -36,7 +36,7 @@ Commit di atas gabungan itu:
 
 - `2a1e5fd`: geser jadwal menulis kabar otomatis untuk kelas pertemuan itu (A-136).
 - `90f47b2`: perbaikan dari tinjauan server (A-137). `daftarProgram` memakai memori 1GiB. Alasan geser tampil sebagai teks biasa di kabar. Retensi jawaban formulir seminar ditulis apa adanya.
-- `f671f9a`: perbaikan dari tinjauan statis kode Dart. Di antaranya satu galat kompilasi (`ref.listen` tanpa `fireImmediately`) dan rute yang di-push.
+- `f671f9a` dan `1e664af`: perbaikan dari tinjauan statis kode Dart. Di antaranya satu galat kompilasi (`ref.listen` tanpa `fireImmediately`), rute yang di-push, dan judul kabar yang masih dimuat di Data saya.
 
 ## 3. Hasil tes
 
@@ -46,7 +46,7 @@ Semua angka di bawah diambil di `integrasi-lima-fitur`.
 | --- | --- |
 | `npm test` (functions) | 2708 lolos, 0 gagal |
 | `npm run kontrak:dart -- --cek` | cocok |
-| `npm run test:emulator` | 4510 dari 4510 lolos (di `2a1e5fd`; diulang di keadaan akhir, lihat bagian 7) |
+| `npm run test:emulator` | 4510 dari 4510 lolos, di `2a1e5fd` dan diulang setelah semua perbaikan server |
 | `npm run uji:mutasi` | 89 mutan, 89 terbunuh |
 | `apps/web`: `astro check` dan `astro build` | 0 galat, 24 halaman |
 | `flutter analyze`, `flutter test`, `flutter build web` | belum bisa dijalankan (Dart diblokir) |
@@ -128,9 +128,9 @@ Belum dikerjakan:
 - M4, sertifikat terverifikasi.
 - Uji tangan di program `[UJI]` produksi setelah rilis. Skenarionya ada di `docs/uji-coba-desember.md`.
 
-## 7. Tes emulator di keadaan akhir
+## 7. Menjalankan ulang tes emulator
 
-Lihat bagian "Hasil tes" di ringkasan sesi. Bila belum tercatat di sini, jalankan ulang:
+Tes emulator terakhir lolos 4510 dari 4510 setelah semua perubahan server. Commit sesudahnya hanya mengubah kode Dart dan dokumen. Untuk mengulang:
 
 ```sh
 cd functions
