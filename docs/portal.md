@@ -92,7 +92,7 @@ Menu **Pengguna** mencari pengguna dan mengatur peran siswa atau admin. Dari sin
 
 ### Alumni (Konsultasi Jurusan)
 
-Menu **Alumni** mengelola satu direktori global berisi alumni dan konselor jurusan: foto, nama, kampus, fakultas, jurusan, program studi, nomor WhatsApp, dan label. Menambah orang wajib mencentang persetujuan, dan tanggalnya dicatat. Direktori tampil di program bimbel yang mencentang **Aktifkan Konsultasi Jurusan** (saat membuat program atau di langkah **Info**). Data ditulis langsung lewat rules (hanya admin); foto disimpan di Storage `alumni/{id}/`. Detailnya ada di panduan admin bagian 19.
+Menu **Alumni** mengelola satu direktori global berisi alumni dan konselor jurusan: foto, nama, kampus, fakultas, jurusan, program studi, nomor WhatsApp, dan label. Menambah orang wajib mencentang persetujuan, dan tanggalnya dicatat. Direktori tampil di program bimbel yang mencentang **Aktifkan Konsultasi Jurusan** (saat membuat program atau di langkah **Info**). Data ditulis langsung lewat rules (hanya admin); foto disimpan di Storage `alumni/{id}/`. Di emulator, menyimpan orang dengan foto ditolak karena URL unduhan emulator berawalan `http://` sedangkan rules dan kontrak mewajibkan `https://`; uji foto di program uji produksi. Detailnya ada di panduan admin bagian 19.
 
 ## 4. Anggota program
 
@@ -298,12 +298,12 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export PATH="$JAVA_HOME/bin:$PATH"
 
 cd functions
-mkdir -p ../.firebase
+mkdir -p "$HOME/.cache/kertas-kosong-alat/locks"
 lsof -nP -iTCP:8080 -iTCP:9099 -iTCP:5001 -iTCP:9199 -iTCP:4000 -iTCP:5002 -sTCP:LISTEN   # harus tidak mencetak apa pun
-lockf -t 2400 ../.firebase/emulator.lock npm run test:emulator
+lockf -k -t 2400 "$HOME/.cache/kertas-kosong-alat/locks/emulator.lock" npm run test:emulator
 ```
 
-`lockf` membuat proses berikutnya menunggu sampai yang sedang berjalan selesai (batas tunggu 2400 detik pada contoh di atas). Folder `.firebase` sudah diabaikan git. Untuk menjaga agar proses tidak menggantung, bungkus juga dengan `timeout` bila tersedia. `npm test` tidak memerlukan emulator maupun Java.
+`lockf` membuat proses berikutnya menunggu sampai yang sedang berjalan selesai (batas tunggu 2400 detik pada contoh di atas). Berkas kunci ada di luar folder repo supaya semua worktree memakai kunci yang sama. Pakai `-k`: tanpanya `lockf` menghapus berkas kunci saat selesai, sehingga proses yang sedang menunggu dan proses baru bisa memegang dua berkas berbeda dan berjalan bersamaan. Untuk menjaga agar proses tidak menggantung, bungkus juga dengan `timeout` bila tersedia. `npm test` tidak memerlukan emulator maupun Java.
 
 ## 10. Menayangkan
 
