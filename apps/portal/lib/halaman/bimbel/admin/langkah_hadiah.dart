@@ -87,7 +87,9 @@ class _LangkahHadiahState extends ConsumerState<LangkahHadiah> {
       final terbaru = ref.watch(kampanyeProgramProvider(widget.programId)).value?.where((k) => k.id == buka.id).firstOrNull ?? buka.kampanye;
       return _bungkus(
         EditorKampanye(
-          key: ValueKey('editor-${buka.id}-${terbaru?.dibatalkan ?? false}'),
+          // Kunci hanya id: status yang berubah di tengah pembatalan tidak boleh memasang ulang editor (pesan dan
+          // kembali ke daftar sesudah pembatalan selesai akan hilang).
+          key: ValueKey('editor-${buka.id}'),
           programId: widget.programId,
           idKampanye: buka.id,
           kampanye: terbaru,

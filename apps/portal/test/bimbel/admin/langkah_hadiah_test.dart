@@ -253,13 +253,25 @@ void main() {
 
   testWidgets('batalkan kampanye: konfirmasi, kampanyeBatal diulang sampai selesai, kembali ke daftar', (tester) async {
     var panggilan = 0;
+    final repo = _repo(kampanye: [_kampanye('kam-a', 'Juara')], hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50)]});
+    // Seperti server: status dibatalkan tertulis (dan terpantau) sebelum panggilan selesai.
     final fungsi = FakeFungsiBimbel()
-      ..aturDengan(Kontrak.callableKelolaPresensi, (_) => ++panggilan == 1 ? {'ditarik': 20, 'selesai': false} : {'ditarik': 5, 'selesai': true}, aksi: Kontrak.aksiKelolaPresensiKampanyeBatal);
-    await _pasang(tester, repo: _repo(kampanye: [_kampanye('kam-a', 'Juara')], hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50)]}), fungsi: fungsi);
+      ..aturDengan(Kontrak.callableKelolaPresensi, (_) async {
+        repo.isiKampanye(_pid, [_kampanye('kam-a', 'Juara', batal: true)]);
+        // Panggilan jaringan memakan waktu: bingkai berjalan dan perubahan status sempat tampil.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        return ++panggilan == 1 ? {'ditarik': 20, 'selesai': false} : {'ditarik': 5, 'selesai': true};
+      }, aksi: Kontrak.aksiKelolaPresensiKampanyeBatal);
+    await _pasang(tester, repo: repo, fungsi: fungsi);
     await ketuk(tester, find.text('Juara'));
     await ketuk(tester, _tombol('Batalkan kampanye'));
     expect(find.text('Batalkan kampanye?'), findsOneWidget);
     await ketuk(tester, find.widgetWithText(FilledButton, 'Batalkan kampanye'));
+    // Biarkan dua panggilan (masing-masing 300 ms) selesai.
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
     expect(fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiKampanyeBatal), hasLength(2));
     expect(find.text('Kampanye dibatalkan. 25 hadiah ditarik.'), findsOneWidget);
     expect(_tombol('Buat kampanye'), findsOneWidget);
