@@ -30,7 +30,7 @@ export function pendaftaranKosong(): DokumenProgram {
  * Isi awal dokumen program baru. Meniru `buatProgram` lama (buka sekarang, tutup 14 hari lagi, seleksi `manual` untuk
  * bimbel dan `otomatis` untuk seminar, kelas A dan B untuk bimbel, kolom seminar kosong) dan untuk bimbel ditambah
  * tujuh mapel UTBK, poin bawaan, `tampilNama` `singkat`, pendaftaran per peran yang kosong, panduan kosong, fase kosong,
- * `konsultasi` false (A-K1), dan `pertemuanDibuat` false. Kuota bimbel `null` (kontrak: 1..300 hanya wajib saat terbit; 0 tidak sah di dokumen
+ * `konsultasi` false (A-117), dan `pertemuanDibuat` false. Kuota bimbel `null` (kontrak: 1..300 hanya wajib saat terbit; 0 tidak sah di dokumen
  * bimbel), kuota seminar 0 (tanpa batas, perilaku lama). Judul kosong: pemanggil wajib mengisinya. Penghitung 0.
  * `dibuat` dan `diperbarui` hanya pengisi supaya dokumen bisa diperiksa; pengendali menulis jam server.
  */
@@ -87,7 +87,7 @@ export type HasilSusunSalinan =
 
 /**
  * Susun `perubahan` untuk program salinan dari dokumen sumber (kontrak 8.3 `salin`, A-33). Menyalin deskripsi, kelas,
- * mapel, fase, kuota, seleksi, konfigurasi pendaftaran SEMUA peran, poin, tampilNama, konsultasi (A-K1), dan panduan. Semua tanggal (fase,
+ * mapel, fase, kuota, seleksi, konfigurasi pendaftaran SEMUA peran, poin, tampilNama, konsultasi (A-117), dan panduan. Semua tanggal (fase,
  * buka dan tutup semua peran, berakhir) digeser sebesar selisih hari kalender antara `fase[0].mulai` sumber dan
  * `mulaiFase1Baru`; waktu digeser `selisih hari x 86400000 ms` (jam dinding WIB tetap karena Indonesia tanpa DST).
  * `berakhir` yang kosong di sumber tidak disalin (nilai bawaan dihitung dari fase baru). Penghitung, orang, materi,

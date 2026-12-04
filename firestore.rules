@@ -252,7 +252,7 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Pembantu Konsultasi Jurusan (A-K1)
+    // Pembantu Konsultasi Jurusan (A-117)
 
     // Konsultasi Jurusan terbuka bagi pemanggil: keanggotaannya diterima dan program keanggotaannya mencentang
     // `konsultasi` (2 pencarian). Tanpa dokumen keanggotaan hasilnya salah, jadi `|| admin()` pemanggil tetap berlaku.
@@ -531,7 +531,7 @@ service cloud.firestore {
         || admin();
     }
 
-    // Direktori Konsultasi Jurusan (A-K1, global): dibaca anggota diterima program bimbel yang mencentang `konsultasi`
+    // Direktori Konsultasi Jurusan (A-117, global): dibaca anggota diterima program bimbel yang mencentang `konsultasi`
     // (list wajib limit <= 300, kecuali admin) dan admin. Ditulis admin langsung dari klien. Foto di Storage
     // alumni/{id}/ hanya untuk admin; anggota memuatnya lewat fotoUrl bertoken.
     match /alumni/{alumniId} {

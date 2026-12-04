@@ -79,7 +79,7 @@ export const KOLEKSI = {
   program: "program",
   keanggotaan: "keanggotaan",
   bankSoal: "bank_soal",
-  /** Direktori Konsultasi Jurusan (global, bukan anak program; A-K1). */
+  /** Direktori Konsultasi Jurusan (global, bukan anak program; A-117). */
   alumni: "alumni",
   // anak `program/{pid}`
   pendaftar: "pendaftar",
@@ -300,7 +300,7 @@ export const BATAS = {
   bankOpsiMaks: 1000,
   bankPembahasanMaks: 5000,
   bankDipakaiDiMaks: 500,
-  // Konsultasi Jurusan (A-K1)
+  // Konsultasi Jurusan (A-117)
   alumniTeksMaks: 150,
   alumniLabelMaks: 80,
   alumniFotoUrlMaks: 1000,
@@ -350,7 +350,7 @@ export const POLA = {
   kode: String.raw`^\d{6}$`,
   kunciHex: String.raw`^[0-9a-f]{64}$`,
   angkatan: String.raw`^\d{4}$`,
-  /** Nama berkas foto alumni di `alumni/{id}/{berkas}` (A-K1). */
+  /** Nama berkas foto alumni di `alumni/{id}/{berkas}` (A-117). */
   berkasFotoAlumni: String.raw`^[A-Za-z0-9_.-]{1,80}$`,
   // tautan (bagian 3 dan 13)
   hostTautan: String.raw`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`,
@@ -483,7 +483,7 @@ export interface DokProgram {
   panduan?: { peserta: string; tentor: string; fasilitator: string };
   poin?: PengaturanPoin;
   tampilNama?: TampilNama;
-  /** Konsultasi Jurusan dibuka untuk anggota diterima (hanya bimbel, A-K1). */
+  /** Konsultasi Jurusan dibuka untuk anggota diterima (hanya bimbel, A-117). */
   konsultasi?: boolean;
   pertemuanDibuat?: boolean;
   rekamanDiturunkan?: Stempel;
@@ -777,7 +777,7 @@ export interface DokSoalBank {
 }
 
 /**
- * `alumni/{id}`: satu orang di direktori Konsultasi Jurusan (A-K1). Ditulis admin langsung lewat rules; dibaca anggota
+ * `alumni/{id}`: satu orang di direktori Konsultasi Jurusan (A-117). Ditulis admin langsung lewat rules; dibaca anggota
  * diterima program bimbel yang mencentang `konsultasi`. `fotoPath` dan `fotoUrl` terisi atau kosong bersamaan; `fotoUrl`
  * adalah URL unduhan bertoken dari `fotoPath` (pengecualian seperti gambar soal). `setuju`/`setujuOleh` mencatat centang
  * persetujuan admin saat dibuat dan tidak berubah sesudahnya.
@@ -2581,7 +2581,7 @@ export const MATRIKS_AKSES = {
   bank_soal: baris(X, X, X, X, X, sel("sendiri", "sendiri", "buat dan ubah milik sendiri"), X, sel("semua", "langsung")),
   "ujian/{id}/soal|stimulus": baris(X, X, X, X, X, X, X, sel("semua", "langsung", "tidak berubah dari rules lama")),
   "storage:foto/**": baris(X, X, X, X, X, X, X, X),
-  // Konsultasi Jurusan (A-K1): anggota diterima membaca hanya bila program keanggotaannya mencentang `konsultasi`.
+  // Konsultasi Jurusan (A-117): anggota diterima membaca hanya bila program keanggotaannya mencentang `konsultasi`.
   "alumni/{id}": baris(
     X, X, X,
     sel("semua", "tidak", "program keanggotaan mencentang konsultasi; list limit <= 300", 300),
@@ -2765,7 +2765,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     retensi: "selama dokumen induk ada",
     dihapusSaatAkunDihapus: "tidak",
   },
-  // Konsultasi Jurusan (A-K1): orang yang datanya dicatat bukan pengguna portal; admin mencatat persetujuannya.
+  // Konsultasi Jurusan (A-117): orang yang datanya dicatat bukan pengguna portal; admin mencatat persetujuannya.
   {
     data: "Direktori Konsultasi Jurusan: foto, nama, kampus, fakultas, jurusan, program studi, nomor WhatsApp, dan label alumni atau konselor jurusan",
     pemroses: "Firestore (alumni) dan Firebase Storage (foto)",

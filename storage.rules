@@ -6,7 +6,7 @@ rules_version = '2';
 //   unduhan yang tertanam di teks soal.
 // - materi/{pid}/{pertemuanId}/: berkas materi tentor slot itu atau admin. Dibaca akun portal sah.
 // - bank/{uid}/: gambar soal bank milik tentor.
-// - alumni/{id}/: foto direktori Konsultasi Jurusan (A-K1), hanya admin lewat SDK. Anggota memuatnya lewat URL unduhan
+// - alumni/{id}/: foto direktori Konsultasi Jurusan (A-117), hanya admin lewat SDK. Anggota memuatnya lewat URL unduhan
 //   bertoken yang tersimpan di dokumen alumni/{id} (fotoUrl), seperti gambar soal.
 // - foto/**: TIDAK ADA aturan, jadi ditolak untuk semua klien. Foto formal hanya ditulis dan dibaca
 //   server (Admin SDK) lewat Cloud Function daftarProgram dan ambilFoto.

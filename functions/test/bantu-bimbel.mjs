@@ -36,7 +36,7 @@ export const stafSlot = (uid, pertemuanId) => tentorSlot(uid, pertemuanId) || fa
 
 /**
  * Aktor di matriks bagian 6. `uid` null = tamu.
- * Konsultasi Jurusan (`alumni`, A-K1) memakai program keanggotaan: anggota diterima program utama (peserta, tentor,
+ * Konsultasi Jurusan (`alumni`, A-117) memakai program keanggotaan: anggota diterima program utama (peserta, tentor,
  * fasilitator, termasuk *Lain) membaca; peserta program lain diterima di program yang menutup Konsultasi Jurusan;
  * akun sah bukan anggota diterima di program selesai yang tidak punya kolom `konsultasi`.
  */

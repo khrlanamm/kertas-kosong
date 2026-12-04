@@ -11,7 +11,7 @@ import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
 import 'tulis_bank.dart' show jenisGambarBank;
 
-// Tulisan admin untuk direktori Konsultasi Jurusan (kontrak bagian 4.16, A-K1). Dokumen `alumni/{id}` ditulis langsung lewat
+// Tulisan admin untuk direktori Konsultasi Jurusan (kontrak bagian 4.16, A-117). Dokumen `alumni/{id}` ditulis langsung lewat
 // rules (hanya admin); foto diunggah ke Storage `alumni/{id}/{berkas}` dan dokumen menyimpan jalur serta URL unduhannya. Kunci
 // dokumen yang dikirim PERSIS yang diizinkan firestore.rules; pembangun payload di sini murni dan diuji tersendiri.
 

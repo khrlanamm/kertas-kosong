@@ -346,7 +346,7 @@ const MUTAN = [
     cari: "_([1-9]|1[0-2])';",
     ganti: "_[0-9]{1,2}';",
   },
-  // --- Firestore: alumni (Konsultasi Jurusan, A-K1)
+  // --- Firestore: alumni (Konsultasi Jurusan, A-117)
   {
     id: "F35-alumni-baca-tanpa-konsultasi",
     target: "firestore",
@@ -546,7 +546,7 @@ const MUTAN = [
     cari: "allow list: if admin();\n      allow create, update: if gambarSoal() && admin();",
     ganti: "allow list: if request.auth != null;\n      allow create, update: if gambarSoal() && admin();",
   },
-  // --- Storage: alumni (Konsultasi Jurusan, A-K1)
+  // --- Storage: alumni (Konsultasi Jurusan, A-117)
   {
     id: "S13-alumni-tanpa-gambarAlumni",
     target: "storage",

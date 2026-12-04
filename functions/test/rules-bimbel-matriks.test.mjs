@@ -411,7 +411,7 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru] of [
 }
 
 // ---------------------------------------------------------------------------------------------
-// alumni/{id} (Konsultasi Jurusan, A-K1; MATRIKS_AKSES "alumni/{id}"): tamu, sandi belum verifikasi, sah bukan anggota,
+// alumni/{id} (Konsultasi Jurusan, A-117; MATRIKS_AKSES "alumni/{id}"): tamu, sandi belum verifikasi, sah bukan anggota,
 // dan menunggu X; peserta, tentor, fasilitator "semua" dengan list limit <= 300 bila program keanggotaannya mencentang
 // `konsultasi`; admin "semua" tanpa batas limit dan menulis langsung. Peserta program lain diterima di program yang
 // menutup Konsultasi Jurusan (konsultasi: false), jadi ditolak seperti akun bukan anggota.
@@ -606,7 +606,7 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
 }
 
 // ---------------------------------------------------------------------------------------------
-// Serangan: alumni (Konsultasi Jurusan, A-K1). Isi mengikuti SPEK_DOKUMEN.alumni dan pemeriksaan silangnya.
+// Serangan: alumni (Konsultasi Jurusan, A-117). Isi mengikuti SPEK_DOKUMEN.alumni dan pemeriksaan silangnya.
 
 {
   const A = "admin";

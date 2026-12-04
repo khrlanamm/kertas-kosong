@@ -226,7 +226,7 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     delete terapan.uji; // nilai yang sama: tidak ada yang berubah
   }
 
-  // 5b. konsultasi (A-K1): boolean, dan hanya program bimbel yang boleh menyalakannya
+  // 5b. konsultasi (A-117): boolean, dan hanya program bimbel yang boleh menyalakannya
   if (perubahan.konsultasi !== undefined && typeof perubahan.konsultasi !== "boolean") return gagal(PESAN_KONSULTASI_BOOL);
   if (perubahan.konsultasi === true && jenis !== "bimbel") return gagal(PESAN_KONSULTASI_BIMBEL);
 

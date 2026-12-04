@@ -1,4 +1,4 @@
-// Tes rules Firebase Storage program bimbel: foto, materi, bank, soal, alumni (Konsultasi Jurusan, A-K1).
+// Tes rules Firebase Storage program bimbel: foto, materi, bank, soal, alumni (Konsultasi Jurusan, A-117).
 // Diturunkan HANYA dari kontrak docs/program-bimbel.md versi 1.2 (bagian 4.15, 6, 7, 13 dan amandemen A-46), bukan dari storage.rules.
 // Memakai emulator Storage dan Firestore: rules materi dan bank membaca dokumen Firestore lewat firestore.get,
 // jadi data seed Firestore yang sama dengan tes matriks dipakai di sini.

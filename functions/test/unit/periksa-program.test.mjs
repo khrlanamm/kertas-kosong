@@ -392,7 +392,7 @@ describe("periksaProgram: uji hanya saat dibuat", () => {
   });
 });
 
-describe("periksaProgram: konsultasi (A-K1)", () => {
+describe("periksaProgram: konsultasi (A-117)", () => {
   test("bimbel baru bawaan konsultasi false; boleh dinyalakan saat dibuat dan saat diubah", () => {
     assert.equal(nilaiAwalProgram("bimbel", SEKARANG).konsultasi, false);
     assert.equal("konsultasi" in nilaiAwalProgram("seminar", SEKARANG), false);
