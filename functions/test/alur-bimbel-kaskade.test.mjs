@@ -129,6 +129,10 @@ const unggahFoto = (pid, uid) =>
   bucket.file(`foto/${pid}/${uid}/formal`).save(Buffer.from("foto-contoh"), { contentType: "image/jpeg", resumable: false });
 const adaFoto = async (pid, uid) => (await bucket.file(`foto/${pid}/${uid}/formal`).exists())[0];
 
+/** Berkas jawaban formulir kabar (A-130) di Storage `jawaban/{pid}/{uid}/{nama}`. */
+const unggahJawaban = (pid, uid, nama) =>
+  bucket.file(`jawaban/${pid}/${uid}/${nama}`).save(Buffer.from("%PDF-1.4 contoh"), { contentType: "application/pdf", resumable: false, metadata: { metadata: { pemilik: uid } } });
+
 /** Gambar soal bank milik uid di Storage (`bank/{uid}/{nama}`). */
 const unggahBank = (uid, nama) =>
   bucket.file(`bank/${uid}/${nama}`).save(Buffer.from("gambar-soal-contoh"), { contentType: "image/png", resumable: false, metadata: { metadata: { pemilik: uid } } });
@@ -1305,6 +1309,30 @@ function penyemaiRegistri(uid, lain, ps) {
       semai: () => tulis(`program/${ps.pelaku}/hadiah/kam-rt_${lain}`, { ...DASAR.hadiah, uid: lain, kampanyeId: "kam-rt", olehUid: uid }),
       ada: async () => (await baca(`program/${ps.pelaku}/hadiah/kam-rt_${lain}`)).olehUid === uid,
     },
+    jawaban: {
+      semai: () =>
+        tulis(`program/${ps.utama}/jawaban/k-rt_${uid}`, {
+          uid,
+          kabarId: "k-rt",
+          isian: { status: { pilihan: ["ya"] }, bukti: { berkas: { path: `jawaban/${ps.utama}/${uid}/k-rt_bukti`, nama: "bukti.pdf", tipe: "application/pdf", ukuran: 9 } } },
+          dikirim: T(Date.now() - HARI),
+          diperbarui: T(Date.now() - HARI),
+        }),
+      ada: async () => (await koleksi(`program/${ps.utama}/jawaban`)).some((d) => d.uid === uid),
+    },
+    jawabanBerkas: {
+      // Berkas jawaban (A-130): yang dirujuk jawaban dan yang yatim (transaksi jawab yang gagal) di program yang sama.
+      semai: async () => {
+        await unggahJawaban(ps.utama, uid, "k-rt_bukti");
+        await unggahJawaban(ps.utama, uid, "k-yatim_bukti");
+      },
+      ada: async () => (await bucket.getFiles({ prefix: `jawaban/${ps.utama}/${uid}/` }))[0].length > 0,
+    },
+    bacaanKabar: {
+      // Milik akun, tanpa programId: hanya hapus akun yang menghapusnya (keluar program dan hapus pendaftar tidak).
+      semai: () => tulis(`bacaanKabar/${uid}`, { terakhirDilihat: T(Date.now() - HARI), dikonfirmasi: [`${ps.utama}/k-rt`, "_/umum-1"], diperbarui: T(Date.now() - HARI) }),
+      ada: () => ada(`bacaanKabar/${uid}`),
+    },
     "kampanye.dibuatOlehUid": {
       semai: () => tulis(`program/${ps.pelaku}/kampanye/kam-rt-buat`, { ...DASAR.kampanye, dibuatOlehUid: uid, diperbaruiOlehUid: lain }),
       ada: async () => (await baca(`program/${ps.pelaku}/kampanye/kam-rt-buat`)).dibuatOlehUid === uid,
@@ -1424,16 +1452,22 @@ describe("redteam: tidak ada jejak setelah hapus", () => {
     assert.deepEqual(await u.panggil("keluarProgram", { programId: q }), { keluar: true });
 
     // Akun tetap ada, jadi dokumen `pengguna/{uid}` (isian profil milik pengguna) boleh tersisa; salinan pendaftarannya tidak.
-    // Gambar soal bank milik AKUN (bukan program) tidak disentuh keluar program; hanya hapus akun yang menghapusnya.
-    const tambahan = [{ pola: new RegExp(`^pengguna/${u.uid}$`), kolom: "(id)" }, { pola: new RegExp(`^bank/${u.uid}/`), kolom: "(nama berkas)" }];
+    // Gambar soal bank dan status baca kabar milik AKUN (bukan program) tidak disentuh keluar program; hanya hapus akun yang
+    // menghapusnya.
+    const tambahan = [
+      { pola: new RegExp(`^pengguna/${u.uid}$`), kolom: "(id)" },
+      { pola: new RegExp(`^bank/${u.uid}/`), kolom: "(nama berkas)" },
+      { pola: new RegExp(`^bacaanKabar/${u.uid}$`), kolom: "(id)" },
+    ];
     const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))];
     const liar = sisa.filter((h) => !diizinkan(h, tambahan));
     assert.deepEqual(liar, [], `uid masih tersisa setelah keluar program: ${JSON.stringify(liar)}`);
     assert.ok(await salinanTiada(u.uid), "salinan data pendaftaran di profil dibersihkan");
     for (const nama of Object.keys(penyemai)) {
-      if (nama === "profil" || nama === "bank") continue;
+      if (nama === "profil" || nama === "bank" || nama === "bacaanKabar") continue;
       assert.equal(await penyemai[nama].ada(), false, `jejak ${nama} masih ada setelah keluar program`);
     }
+    assert.equal(await penyemai.bacaanKabar.ada(), true, "status baca kabar milik akun tetap setelah keluar program");
     assert.deepEqual(await daftarBank(u.uid), ["rt-gambar-draf.png", "rt-gambar-lepas.png"], "gambar bank milik akun tetap setelah keluar program");
     assert.equal((await baca(`program/${q}`)).jumlahPendaftar, 4);
   });
@@ -1450,13 +1484,21 @@ describe("redteam: tidak ada jejak setelah hapus", () => {
 
     assert.deepEqual(await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: q, uid: u.uid }), { dihapus: true });
 
-    // Gambar soal bank milik akun tidak termasuk data program: tetap setelah admin melepas orang itu dari program.
-    const tambahan = [{ pola: new RegExp(`^pengguna/${u.uid}$`), kolom: "(id)" }, { pola: new RegExp(`^bank/${u.uid}/`), kolom: "(nama berkas)" }];
+    // Gambar soal bank dan status baca kabar milik akun tidak termasuk data program: tetap setelah admin melepas orang itu
+    // dari program.
+    const tambahan = [
+      { pola: new RegExp(`^pengguna/${u.uid}$`), kolom: "(id)" },
+      { pola: new RegExp(`^bank/${u.uid}/`), kolom: "(nama berkas)" },
+      { pola: new RegExp(`^bacaanKabar/${u.uid}$`), kolom: "(id)" },
+    ];
     const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))];
     const liar = sisa.filter((h) => !diizinkan(h, tambahan));
     assert.deepEqual(liar, [], `uid masih tersisa setelah hapus: ${JSON.stringify(liar)}`);
     assert.ok(await salinanTiada(u.uid));
     assert.deepEqual(await daftarBank(u.uid), ["rt-gambar-draf.png", "rt-gambar-lepas.png"], "gambar bank milik akun tetap setelah hapus dari program");
+    assert.equal(await penyemai.jawaban.ada(), false, "jawaban formulir ikut terhapus");
+    assert.equal(await penyemai.jawabanBerkas.ada(), false, "berkas jawaban ikut terhapus");
+    assert.equal(await penyemai.bacaanKabar.ada(), true, "status baca kabar milik akun tetap");
   });
 });
 

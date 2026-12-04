@@ -74,13 +74,16 @@ export interface RingkasanHapusUid {
   entri: Record<string, number>;
 }
 
-/** Entri registri untuk menghapus PII pendaftar saja (`hapusPendaftarProgram` untuk seminar, bagian 8.11). */
-export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan", "foto", "profil"] as const;
+/**
+ * Entri registri untuk menghapus PII pendaftar saja (`hapusPendaftarProgram` untuk seminar, bagian 8.11). Jawaban formulir
+ * kabar dan berkasnya ikut (A-130): isinya bisa memuat data pribadi apa pun yang ditanyakan admin.
+ */
+export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "foto", "profil"] as const;
 
 /**
  * Entri registri untuk menghapus SEMUA data peserta satu program bimbel (`hapusPendaftarProgram` untuk bimbel; sama dengan
- * butir (b) `retensi`, bagian 8.9): pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, coba, foto,
- * dan salinan profil. Tidak memuat `slot`, `materi.penulisUid`, kolom pelaku `pertemuan`/`meet`/`koreksi.olehUid`/`hadiah.olehUid`/
+ * butir (b) `retensi`, bagian 8.9): pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, jawaban
+ * formulir kabar beserta berkasnya, coba, foto, dan salinan profil. Tidak memuat `slot`, `materi.penulisUid`, kolom pelaku `pertemuan`/`meet`/`koreksi.olehUid`/`hadiah.olehUid`/
  * `kampanye.*OlehUid`, dan `bank_soal`: tim pengajar, materi, dokumen pertemuan, dan kampanye (catatan kerja admin) tetap. Yang tidak dihapus di sini tidak akan dibersihkan otomatis:
  * `dataDihapus` yang terisi membuat `retensi` melewati program itu.
  */
@@ -93,6 +96,8 @@ export const ENTRI_DATA_PESERTA = [
   "abstrak",
   "koreksi",
   "hadiah",
+  "jawaban",
+  "jawabanBerkas",
   "coba",
   "foto",
   "profil",
@@ -483,6 +488,14 @@ function entriFoto(): EntriDataPerUid {
   return e;
 }
 
+/** Hapus SEMUA berkas jawaban formulir satu program (`jawaban/{pid}/`), termasuk berkas yatim. Mengembalikan jumlah berkas. */
+export async function hapusBerkasJawabanProgram(pid: string, bucket?: Bucket): Promise<number> {
+  if (!idDokumenAman(pid)) return 0;
+  const e = KOLEKSI_DATA_PER_UID.find((x) => x.nama === "jawabanBerkas");
+  if (!e) throw new Error("Registri tidak memuat entri jawabanBerkas");
+  return hapusBerkasAwalan(bucket ?? (await bucketBawaan()), awalanProgram(e.jalur, pid));
+}
+
 /** Hapus SEMUA foto satu program (`foto/{pid}/`), termasuk foto yatim tanpa pendaftar. */
 export async function hapusFotoProgram(pid: string, bucket?: Bucket): Promise<number> {
   if (!idDokumenAman(pid)) return 0;
@@ -505,22 +518,23 @@ export async function sapuFotoUid(uid: string, bucket?: Bucket): Promise<number>
 }
 
 /**
- * Uid yang punya data kegiatan di satu program: dokumen `skor` (id = uid), kolom `uid` di `absen`, `abstrak`, `koreksi`, dan `hadiah`,
- * dan dokumen `coba` (id = uid) di semua pertemuan. Hanya uid yang aman sebagai segmen jalur; dokumen dengan `uid` rusak tidak
- * bisa dijangkau per-uid.
+ * Uid yang punya data kegiatan di satu program: dokumen `skor` (id = uid), kolom `uid` di `absen`, `abstrak`, `koreksi`, `hadiah`,
+ * dan `jawaban`, dan dokumen `coba` (id = uid) di semua pertemuan. Hanya uid yang aman sebagai segmen jalur; dokumen dengan `uid`
+ * rusak tidak bisa dijangkau per-uid.
  */
 async function uidKegiatanProgram(ref: DocumentReference): Promise<string[]> {
-  const [skor, absen, abstrak, koreksi, hadiah, pertemuan] = await Promise.all([
+  const [skor, absen, abstrak, koreksi, hadiah, jawaban, pertemuan] = await Promise.all([
     ref.collection(KOLEKSI.skor).select().get(),
     ref.collection(KOLEKSI.absen).select("uid").get(),
     ref.collection(KOLEKSI.abstrak).select("uid").get(),
     ref.collection(KOLEKSI.koreksi).select("uid").get(),
     ref.collection(KOLEKSI.hadiah).select("uid").get(),
+    ref.collection(KOLEKSI.jawaban).select("uid").get(),
     ref.collection(KOLEKSI.pertemuan).listDocuments(),
   ]);
   const uid = new Set<string>();
   for (const d of skor.docs) uid.add(d.id);
-  for (const kumpulan of [absen, abstrak, koreksi, hadiah]) {
+  for (const kumpulan of [absen, abstrak, koreksi, hadiah, jawaban]) {
     for (const d of kumpulan.docs) {
       const nilai: unknown = d.get("uid");
       if (typeof nilai === "string") uid.add(nilai);
@@ -536,29 +550,34 @@ async function uidKegiatanProgram(ref: DocumentReference): Promise<string[]> {
  * Semua uid yang menyimpan data pendaftar di satu program, untuk penghapusan massal (`hapusPendaftarProgram`): dokumen
  * `pendaftar`, dokumen `catatanInternal`, dan (bimbel) `keanggotaan` yang menunjuk program ini. Sumbernya ganda supaya
  * panggilan ulang setelah proses terputus tetap menemukan sisa data orang yang dokumen `pendaftar`-nya sudah terhapus.
- * `kegiatan` (bimbel, penghapusan SEMUA data peserta) menambah uid dari skor, absen, abstrak, koreksi, dan coba: orang yang
- * membatalkan pendaftaran atau proses yang terputus bisa meninggalkan data itu tanpa dokumen `pendaftar`, dan karena
- * `dataDihapus` kemudian terisi tidak ada lagi yang membersihkannya. `pendaftar` adalah jumlah dokumen `pendaftar` (yang
- * dilaporkan sebagai `dihapus`).
+ * `kegiatan` (bimbel, penghapusan SEMUA data peserta) menambah uid dari skor, absen, abstrak, koreksi, hadiah, jawaban, dan coba:
+ * orang yang membatalkan pendaftaran atau proses yang terputus bisa meninggalkan data itu tanpa dokumen `pendaftar`, dan karena
+ * `dataDihapus` kemudian terisi tidak ada lagi yang membersihkannya. `jawaban` (seminar) menambah uid dari jawaban formulir
+ * kabar saja. `pendaftar` adalah jumlah dokumen `pendaftar` (yang dilaporkan sebagai `dihapus`).
  */
 export async function uidDataPendaftar(
   db: Firestore,
   pid: string,
-  opsi: { keanggotaan: boolean; kegiatan?: boolean },
+  opsi: { keanggotaan: boolean; kegiatan?: boolean; jawaban?: boolean },
 ): Promise<{ uid: string[]; pendaftar: number }> {
   if (!segmenAman(pid)) throw new Error("programId tidak valid");
   const ref = db.collection(KOLEKSI.program).doc(pid);
-  const [pendaftar, catatan, anggota, kegiatan] = await Promise.all([
+  const [pendaftar, catatan, anggota, kegiatan, jawaban] = await Promise.all([
     ref.collection(KOLEKSI.pendaftar).select().get(),
     ref.collection(KOLEKSI.catatanInternal).select().get(),
     opsi.keanggotaan ? db.collection(KOLEKSI.keanggotaan).where("programId", "==", pid).select().get() : null,
     opsi.kegiatan === true ? uidKegiatanProgram(ref) : [],
+    opsi.jawaban === true && opsi.kegiatan !== true ? ref.collection(KOLEKSI.jawaban).select("uid").get() : null,
   ]);
   const uid = new Set<string>();
   for (const d of pendaftar.docs) uid.add(d.id);
   for (const d of catatan.docs) uid.add(d.id);
   for (const d of anggota?.docs ?? []) uid.add(d.id);
   for (const u of kegiatan) uid.add(u);
+  for (const d of jawaban?.docs ?? []) {
+    const nilai: unknown = d.get("uid");
+    if (typeof nilai === "string" && segmenAman(nilai)) uid.add(nilai);
+  }
   return { uid: [...uid], pendaftar: pendaftar.size };
 }
 

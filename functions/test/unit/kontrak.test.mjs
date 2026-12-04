@@ -145,6 +145,27 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.usiaPesertaMaks, 30);
     assert.equal(B.angkatanMin, 2000);
     assert.equal(B.absenSeminarMenit, 240);
+    // Kabar dan formulir (A-130)
+    assert.equal(B.kabarJudulMin, 3);
+    assert.equal(B.kabarJudulMaks, 120);
+    assert.equal(B.kabarIsiMaks, 5000);
+    assert.equal(B.kabarPertanyaanMaks, 20);
+    assert.equal(B.kabarLabelMaks, 200);
+    assert.equal(B.kabarKeteranganMaks, 300);
+    assert.equal(B.kabarOpsiMin, 2);
+    assert.equal(B.kabarOpsiMaks, 10);
+    assert.equal(B.kabarOpsiLabelMaks, 100);
+    assert.equal(B.kabarTeksMaks, 2000);
+    assert.equal(B.kabarTeksBawaan, 300);
+    assert.equal(B.kabarBerkasMaks, 2);
+    assert.equal(B.jawabanBerkasMaksByte, 2 * 1024 * 1024);
+    assert.equal(B.jawabanBerkasNamaMaks, 200);
+    assert.equal(B.bacaanDikonfirmasiMaks, 200);
+    assert.equal(B.limitKabar, 100);
+    assert.equal(B.limitKabarAdmin, 200);
+    assert.equal(B.limitJawabanSaya, 100);
+    assert.equal(B.limitJawabanKabar, 900);
+    assert.deepEqual([...S.TIPE_BERKAS_JAWABAN], ["application/pdf", "image/jpeg", "image/png", "image/webp"]);
   });
 
   test("poin bawaan dan rentang", () => {
@@ -187,7 +208,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
   });
 
   test("callable dan aksi bagian 8", () => {
-    const baru = ["kelolaProgram", "hapusProgram", "kelolaPendaftar", "kelolaPresensi", "hitungUlangSkor", "kodeAbsen", "absen", "kelolaAbstrak", "kelolaBankSoal", "ambilFoto", "keluarProgram", "waktuServer"];
+    const baru = ["kelolaProgram", "hapusProgram", "kelolaPendaftar", "kelolaPresensi", "hitungUlangSkor", "kodeAbsen", "absen", "kelolaAbstrak", "kelolaBankSoal", "ambilFoto", "keluarProgram", "waktuServer", "kelolaKabar"];
     for (const n of baru) assert.equal(S.CALLABLE[n], n);
     for (const n of ["daftarProgram", "batalDaftarProgram", "hapusPendaftarProgram", "hapusAkunSaya"]) assert.equal(S.CALLABLE[n], n);
     assert.equal(S.FUNGSI_TERJADWAL.retensi, "retensi");
@@ -213,6 +234,8 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     ]);
     assert.deepEqual([...S.AKSI.kelolaAbstrak], ["kirim", "tinjau"]);
     assert.deepEqual([...S.AKSI.kelolaBankSoal], ["salinKeTryout"]);
+    assert.deepEqual([...S.AKSI.kelolaKabar], ["simpan", "terbit", "tarik", "hapus", "hasil", "ambilBerkasJawaban", "jawab", "ambilBerkas"]);
+    assert.deepEqual({ ...S.KONFIGURASI_FUNGSI.kelolaKabar }, { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 });
     for (const n of Object.keys(S.AKSI)) assert.ok(S.CALLABLE[n], `aksi untuk callable tak dikenal: ${n}`);
     for (const n of Object.keys(S.KONFIGURASI_FUNGSI)) assert.ok(S.CALLABLE[n] || S.FUNGSI_TERJADWAL[n], `konfigurasi untuk fungsi tak dikenal: ${n}`);
   });
@@ -249,6 +272,10 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.deepEqual([...S.ENUM.alasanAbsen], ["programTidakAktif", "bukanAnggota", "bukanPeserta", "belumDapatKelas", "absenTutup", "terlaluBanyak", "terkunci", "kodeTidakValid", "abstrakDiterima", "belumDaftar", "belumDiterima"]);
     assert.deepEqual([...S.ENUM.caraHadir], ["qr", "kode", "manual"]);
     assert.deepEqual([...S.ENUM.olehPeran], ["admin", "fasilitator"]);
+    assert.deepEqual([...S.ENUM.statusKabar], ["draf", "terbit", "ditarik"]);
+    assert.deepEqual([...S.ENUM.jenisKabar], ["info", "formulir"]);
+    assert.deepEqual([...S.ENUM.jenisPertanyaanKabar], ["pilihan", "teks", "berkas"]);
+    assert.deepEqual([...S.ENUM.sumberKabar], ["admin", "jadwal"]);
     for (const [grup, daftar] of Object.entries(S.ENUM)) assert.equal(new Set(daftar).size, daftar.length, `${grup} memuat nilai ganda`);
   });
 
@@ -303,7 +330,7 @@ describe("(b) fixture dokumen sah lolos dan tidak sah ditolak", () => {
 
   test("ada fixture untuk setiap jenis dokumen", () => {
     const dicakup = new Set(berkas.map((n) => bacaJson(join(folderFixture, n)).dokumen));
-    for (const nama of ["program", "pendaftar", "catatanInternal", "keanggotaan", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "kampanye", "hadiah", "abstrak", "rahasiaKunci", "coba", "rahasiaSeminar", "bankSoal", "alumni"]) {
+    for (const nama of ["program", "pendaftar", "catatanInternal", "keanggotaan", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "kampanye", "hadiah", "abstrak", "rahasiaKunci", "coba", "rahasiaSeminar", "bankSoal", "alumni", "kabar", "jawaban", "bacaanKabar"]) {
       assert.ok(dicakup.has(nama), `fixture ${nama} belum ada`);
     }
   });
@@ -718,7 +745,7 @@ describe("(e) indeks Firestore dan registri query klien", () => {
 
   test("override collection-group bagian 11 mencakup absen/skor/abstrak/koreksi/hadiah.uid dan materi.penulisUid", () => {
     const o = S.INDEKS_FIRESTORE.overrideCollectionGroup.map((x) => `${x.koleksi}.${x.bidang}`).sort();
-    assert.deepEqual(o, ["absen.uid", "abstrak.uid", "hadiah.uid", "koreksi.uid", "materi.penulisUid", "pendaftar.uid", "skor.uid"]);
+    assert.deepEqual(o, ["absen.uid", "abstrak.uid", "hadiah.uid", "jawaban.uid", "koreksi.uid", "materi.penulisUid", "pendaftar.uid", "skor.uid"]);
   });
 
   const indeksSudahDiperbarui = () => {

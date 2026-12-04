@@ -56,6 +56,11 @@ export const ENUM = {
   platformSosmed: ["instagram", "youtube"],
   /** Berkas per pendaftar di `foto/{pid}/{uid}/`: foto formal dan bukti media sosial (`ambilFoto.jenis`, A-126). */
   jenisFoto: ["formal", "instagram", "youtube"],
+  // Kabar dan formulir (A-130)
+  statusKabar: ["draf", "terbit", "ditarik"],
+  jenisKabar: ["info", "formulir"],
+  jenisPertanyaanKabar: ["pilihan", "teks", "berkas"],
+  sumberKabar: ["admin", "jadwal"],
 } as const;
 
 type NilaiEnum<K extends keyof typeof ENUM> = (typeof ENUM)[K][number];
@@ -79,6 +84,10 @@ export type TipeSoalBank = NilaiEnum<"tipeSoal">;
 export type TahapKesiapan = NilaiEnum<"tahapKesiapan">;
 export type JenisTautan = NilaiEnum<"jenisTautan">;
 export type OlehPeran = NilaiEnum<"olehPeran">;
+export type StatusKabar = NilaiEnum<"statusKabar">;
+export type JenisKabar = NilaiEnum<"jenisKabar">;
+export type JenisPertanyaanKabar = NilaiEnum<"jenisPertanyaanKabar">;
+export type SumberKabar = NilaiEnum<"sumberKabar">;
 
 // ---------------------------------------------------------------------------------------------
 // 2. Nama koleksi, callable, aksi
@@ -92,6 +101,10 @@ export const KOLEKSI = {
   bankSoal: "bank_soal",
   /** Direktori Konsultasi Jurusan (global, bukan anak program; A-117). */
   alumni: "alumni",
+  /** Kabar umum `kabar/{id}` (akar) dan kabar program `program/{pid}/kabar/{id}` (anak program) memakai nama yang sama (A-130). */
+  kabar: "kabar",
+  /** Status baca kabar `bacaanKabar/{uid}` (akar, ditulis klien pemiliknya; A-130). */
+  bacaanKabar: "bacaanKabar",
   // anak `program/{pid}`
   pendaftar: "pendaftar",
   catatanInternal: "catatanInternal",
@@ -105,6 +118,8 @@ export const KOLEKSI = {
   abstrak: "abstrak",
   kampanye: "kampanye",
   hadiah: "hadiah",
+  /** Jawaban formulir kabar `program/{pid}/jawaban/{kabarId}_{uid}` (A-130). */
+  jawaban: "jawaban",
   // anak `program/{pid}/pertemuan/{id}`
   rahasia: "rahasia",
   coba: "coba",
@@ -124,6 +139,8 @@ export const KOLEKSI_ANAK_PROGRAM = [
   "abstrak",
   "kampanye",
   "hadiah",
+  "kabar",
+  "jawaban",
 ] as const;
 
 /** Subkoleksi `program/{pid}/pertemuan/{id}` (dokumen server-only, tidak terbaca klien). */
@@ -152,6 +169,7 @@ export const CALLABLE = {
   ambilFoto: "ambilFoto",
   keluarProgram: "keluarProgram",
   waktuServer: "waktuServer",
+  kelolaKabar: "kelolaKabar",
   // lama yang berubah
   daftarProgram: "daftarProgram",
   batalDaftarProgram: "batalDaftarProgram",
@@ -190,6 +208,8 @@ export const AKSI = {
   ],
   kelolaAbstrak: ["kirim", "tinjau"],
   kelolaBankSoal: ["salinKeTryout"],
+  // Kabar dan formulir (A-130): enam aksi admin, lalu dua aksi anggota. Aksi sertifikat (M4) menyusul dengan awalan `sertifikat`.
+  kelolaKabar: ["simpan", "terbit", "tarik", "hapus", "hasil", "ambilBerkasJawaban", "jawab", "ambilBerkas"],
 } as const;
 
 /**
@@ -211,6 +231,7 @@ export const KONFIGURASI_FUNGSI = {
   waktuServer: { timeoutSeconds: 10, memori: "256MiB", cpu: 1, concurrency: 80, maxInstances: 10, minInstances: 0 },
   daftarProgram: { timeoutSeconds: 60, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
   batalDaftarProgram: { timeoutSeconds: 60, memori: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10, minInstances: 0 },
+  kelolaKabar: { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
   retensi: { timeoutSeconds: 540, memori: "512MiB", cpu: null, concurrency: null, maxInstances: 1, minInstances: null },
 } as const;
 
@@ -338,6 +359,26 @@ export const BATAS = {
   alumniFotoMaksByte: 1 * MiB,
   alumniFotoSisiMaks: 480,
   limitAlumni: 300,
+  // Kabar dan formulir (A-130)
+  kabarJudulMin: 3,
+  kabarJudulMaks: 120,
+  kabarIsiMaks: 5000,
+  kabarPertanyaanMaks: 20,
+  kabarLabelMaks: 200,
+  kabarKeteranganMaks: 300,
+  kabarOpsiMin: 2,
+  kabarOpsiMaks: 10,
+  kabarOpsiLabelMaks: 100,
+  kabarTeksMaks: 2000,
+  kabarTeksBawaan: 300,
+  kabarBerkasMaks: 2,
+  jawabanBerkasMaksByte: 2 * MiB,
+  jawabanBerkasNamaMaks: 200,
+  bacaanDikonfirmasiMaks: 200,
+  limitKabar: 100,
+  limitKabarAdmin: 200,
+  limitJawabanSaya: 100,
+  limitJawabanKabar: 900,
 } as const;
 
 export const POIN_BAWAAN = {
@@ -376,6 +417,10 @@ export const POLA = {
   idPertemuan: String.raw`^([A-Za-z0-9]{1,10})_([a-z0-9]{1,12})_([0-9]{1,2})$`,
   /** Id kampanye tanpa garis bawah, supaya id hadiah `{idKampanye}_{uid}` tidak ambigu. */
   idKampanye: String.raw`^[A-Za-z0-9][A-Za-z0-9-]{0,59}$`,
+  /** Id kabar tanpa garis bawah (sama dengan id kampanye), supaya id jawaban `{kabarId}_{uid}` tidak ambigu (A-130). */
+  idKabar: String.raw`^[A-Za-z0-9][A-Za-z0-9-]{0,59}$`,
+  /** Butir `bacaanKabar.dikonfirmasi`: `{programId}/{kabarId}` untuk kabar program, `_/{kabarId}` untuk kabar umum. */
+  kunciBacaanKabar: String.raw`^(_|[A-Za-z0-9][A-Za-z0-9_-]{0,127})/[A-Za-z0-9][A-Za-z0-9-]{0,59}$`,
   tanggalWib: String.raw`^\d{4}-\d{2}-\d{2}$`,
   noHp: String.raw`^08\d{7,12}$`,
   versiKebijakan: String.raw`^\d{4}-\d{2}$`,
@@ -402,6 +447,8 @@ const RE_ID_MAPEL = re("idMapel");
 const RE_ID_AMAN = re("idDokumenAman");
 const RE_ID_PERTEMUAN = re("idPertemuan");
 const RE_ID_KAMPANYE = re("idKampanye");
+const RE_ID_KABAR = re("idKabar");
+const RE_ID_PERTANYAAN = re("idPertanyaan");
 const RE_TANGGAL = re("tanggalWib");
 const RE_HP = re("noHp");
 const RE_BERKAS_FOTO_ALUMNI = re("berkasFotoAlumni");
@@ -453,6 +500,9 @@ export const AKUN_SOSMED_BAWAAN = {
   instagram: "https://www.instagram.com/komunitaskertaskosong",
   youtube: "https://www.youtube.com/@komunitaskertaskosong",
 } as const;
+/** Tipe berkas jawaban formulir kabar yang diterima; tipe dideteksi dari tanda tangan byte, bukan dari nama berkas (A-130). */
+export const TIPE_BERKAS_JAWABAN = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
+export type TipeBerkasJawaban = (typeof TIPE_BERKAS_JAWABAN)[number];
 
 /** Waktu retensi (bulan setelah program berakhir). */
 export const RETENSI = { rekamanBulan: 12, dataPesertaBulan: 24 } as const;
@@ -893,6 +943,96 @@ export interface DokAlumni {
   diperbaruiOleh: string;
 }
 
+/** Opsi pertanyaan pilihan di formulir kabar. */
+export interface OpsiPertanyaanKabar {
+  id: string;
+  label: string;
+}
+
+/** Syarat tampil: pertanyaan tampil hanya bila jawaban pertanyaan pilihan `id` (lebih awal, tidak bersyarat) memuat opsi `nilai`. */
+export interface TampilJikaKabar {
+  id: string;
+  nilai: string;
+}
+
+/**
+ * Satu pertanyaan formulir kabar (bentuk tersimpan, semua kunci ada). `banyak` hanya untuk pilihan; `opsi` 2..10 hanya untuk
+ * pilihan (selain itu larik kosong); `maks` 1..2000 hanya untuk teks (selain itu null).
+ */
+export interface PertanyaanKabar {
+  id: string;
+  label: string;
+  keterangan: string;
+  jenis: JenisPertanyaanKabar;
+  wajib: boolean;
+  banyak: boolean;
+  opsi: OpsiPertanyaanKabar[];
+  maks: number | null;
+  tampilJika: TampilJikaKabar | null;
+}
+
+export interface FormulirKabar {
+  pertanyaan: PertanyaanKabar[];
+  /** Formulir ini menjadi syarat membuka sertifikat (dipakai M4). */
+  syaratSertifikat: boolean;
+}
+
+/** Sasaran kabar program: larik kosong = semua. `kelas` hanya menyaring peserta (staf tidak punya kelas). Kabar umum: keduanya kosong. */
+export interface SasaranKabar {
+  peran: Peran[];
+  kelas: string[];
+}
+
+/**
+ * Kabar umum `kabar/{id}` dan kabar program `program/{pid}/kabar/{id}` (A-130). Ditulis hanya server (`kelolaKabar`). Kabar
+ * umum hanya `info` tanpa sasaran. `jumlahJawaban` dihitung server dan tidak dikurangi kaskade (lihat bagian 4.17).
+ */
+export interface DokKabar {
+  judul: string;
+  isi: string;
+  jenis: JenisKabar;
+  popup: boolean;
+  mulai: Stempel;
+  sampai: Stempel | null;
+  status: StatusKabar;
+  sasaran: SasaranKabar;
+  formulir: FormulirKabar | null;
+  sumber: SumberKabar;
+  /** Id pertemuan untuk kabar `sumber: 'jadwal'`; null untuk kabar admin. */
+  rujukan: string | null;
+  jumlahJawaban: number;
+  dibuat: Stempel;
+  diperbarui: Stempel;
+  terbitPada: Stempel | null;
+}
+
+/** Berkas jawaban di Storage `jawaban/{pid}/{uid}/{kabarId}_{qid}` (hanya server). */
+export interface BerkasJawaban {
+  path: string;
+  nama: string;
+  tipe: TipeBerkasJawaban;
+  ukuran: number;
+}
+
+export type IsianJawaban = { teks: string } | { pilihan: string[] } | { berkas: BerkasJawaban };
+
+/** Jawaban formulir `program/{pid}/jawaban/{kabarId}_{uid}` (ditulis hanya server lewat `kelolaKabar.jawab`). */
+export interface DokJawaban {
+  uid: string;
+  kabarId: string;
+  isian: Record<string, IsianJawaban>;
+  dikirim: Stempel;
+  diperbarui: Stempel;
+}
+
+/** Status baca kabar `bacaanKabar/{uid}`: ditulis klien pemiliknya lewat rules (A-130). */
+export interface DokBacaanKabar {
+  terakhirDilihat: Stempel;
+  /** `{programId}/{kabarId}` atau `_/{kabarId}` (kabar umum) yang sudah dikonfirmasi; paling banyak 200, klien membuang yang tertua. */
+  dikonfirmasi: string[];
+  diperbarui: Stempel;
+}
+
 export interface DokumenSkema {
   program: DokProgram;
   pendaftar: DokPendaftar;
@@ -913,6 +1053,9 @@ export interface DokumenSkema {
   rahasiaSeminar: DokRahasiaSeminar;
   bankSoal: DokSoalBank;
   alumni: DokAlumni;
+  kabar: DokKabar;
+  jawaban: DokJawaban;
+  bacaanKabar: DokBacaanKabar;
 }
 export type NamaDokumen = keyof DokumenSkema;
 
@@ -1409,6 +1552,121 @@ export interface KeluaranAmbilFoto {
   base64: string;
 }
 
+// --- kelolaKabar (A-130) ---
+
+/** Pertanyaan pada masukan `simpan`: kunci selain id, label, jenis, wajib boleh dilewati (server mengisi bawaan). */
+export interface MasukanPertanyaanKabar {
+  id: string;
+  label: string;
+  keterangan?: string;
+  jenis: JenisPertanyaanKabar;
+  wajib: boolean;
+  banyak?: boolean;
+  opsi?: OpsiPertanyaanKabar[];
+  maks?: number | null;
+  tampilJika?: TampilJikaKabar | null;
+}
+export interface MasukanFormulirKabar {
+  pertanyaan: MasukanPertanyaanKabar[];
+  syaratSertifikat: boolean;
+}
+export interface MasukanKabarSimpan {
+  aksi: "simpan";
+  /** null = kabar umum (akar). */
+  programId: string | null;
+  id: string;
+  judul: string;
+  isi: string;
+  jenis: JenisKabar;
+  popup: boolean;
+  mulaiMs: number;
+  sampaiMs: number | null;
+  sasaran: SasaranKabar;
+  formulir: MasukanFormulirKabar | null;
+}
+export interface MasukanKabarRujuk {
+  aksi: "terbit" | "tarik" | "hapus";
+  programId: string | null;
+  id: string;
+}
+export interface MasukanKabarHasil {
+  aksi: "hasil";
+  programId: string;
+  id: string;
+}
+export interface MasukanKabarAmbilBerkasJawaban {
+  aksi: "ambilBerkasJawaban";
+  programId: string;
+  id: string;
+  uid: string;
+  qid: string;
+}
+export type IsianMasukan = { teks: string } | { pilihan: string[] };
+export interface BerkasMasukan {
+  tipe: TipeBerkasJawaban;
+  base64: string;
+  nama: string;
+}
+export interface MasukanKabarJawab {
+  aksi: "jawab";
+  programId: string;
+  id: string;
+  /** Jawaban teks dan pilihan. Pertanyaan berkas tidak diisi di sini. */
+  isian: Record<string, IsianMasukan>;
+  /** Berkas baru per pertanyaan berkas. Tanpa entri: berkas yang tersimpan dipertahankan. */
+  berkas?: Record<string, BerkasMasukan>;
+}
+export interface MasukanKabarAmbilBerkas {
+  aksi: "ambilBerkas";
+  programId: string;
+  id: string;
+  qid: string;
+}
+export type MasukanKelolaKabar =
+  | MasukanKabarSimpan
+  | MasukanKabarRujuk
+  | MasukanKabarHasil
+  | MasukanKabarAmbilBerkasJawaban
+  | MasukanKabarJawab
+  | MasukanKabarAmbilBerkas;
+
+export interface KeluaranKabarSimpan {
+  /** true bila kabar baru dibuat (status draf), false bila yang ada diperbarui. */
+  dibuat: boolean;
+}
+export interface KeluaranKabarStatus {
+  status: StatusKabar;
+}
+export interface KeluaranKabarHapus {
+  dihapus: boolean;
+}
+export type IsianKeluaran = { teks: string } | { pilihan: string[] } | { berkas: Omit<BerkasJawaban, "path"> };
+export interface OrangHasilKabar {
+  uid: string;
+  /** Nama lengkap dari data pendaftaran; kosong bila pendaftarannya sudah tidak ada. */
+  nama: string;
+  peran: Peran | null;
+  kelas: string | null;
+}
+export interface KeluaranKabarHasil {
+  jumlahJawaban: number;
+  /** true bila jawaban lebih dari `BATAS.limitJawabanKabar` (yang dikembalikan hanya sebanyak batas itu). */
+  terpotong: boolean;
+  jawaban: (OrangHasilKabar & { isian: Record<string, IsianKeluaran>; dikirimMs: number; diperbaruiMs: number })[];
+  /** Anggota diterima yang menjadi sasaran tetapi belum menjawab. */
+  belum: OrangHasilKabar[];
+}
+export interface KeluaranKabarBerkas {
+  tipe: TipeBerkasJawaban;
+  base64: string;
+  nama: string;
+}
+export interface KeluaranKabarJawab {
+  /** true bila ini kiriman pertama, false bila jawaban yang ada diperbarui. */
+  dikirim: boolean;
+  diperbaruiMs: number;
+}
+
 export type MasukanWaktuServer = Record<string, never>;
 export interface KeluaranWaktuServer {
   sekarangMs: number;
@@ -1880,6 +2138,175 @@ const kolomRahasia: Record<string, Pemeriksa> = {
 };
 
 const spekAnggotaSlot = larik(objek({ uid: tId, nama: teks(1, BATAS.namaMaks) }), 0, 50, "uid");
+
+// --- Kabar dan formulir (A-130) ---
+
+const tKabar = teks(1, 60, RE_ID_KABAR);
+const tPertanyaanKabar = teks(1, BATAS.idMapelMaks, RE_ID_PERTANYAAN);
+
+/** Peta berkunci pola dengan paling banyak `maks` butir; tiap nilai diperiksa `nilai`. */
+function peta(kunci: RegExp, nilai: Pemeriksa, maks: number): Pemeriksa {
+  return (v, j, g) => {
+    if (!adalahObjek(v)) return void g.push(`${j}: harus objek`);
+    const isi = Object.entries(v);
+    if (isi.length > maks) g.push(`${j}: paling banyak ${maks} butir`);
+    for (const [k, x] of isi) {
+      if (!kunci.test(k)) g.push(`${j}.${k}: kunci tidak sah`);
+      else nilai(x, `${j}.${k}`, g);
+    }
+  };
+}
+
+/** Jalankan `p`; bila tidak menambah galat, jalankan pemeriksaan silang `f` (galatnya ditambahkan apa adanya). */
+function laluSilang(p: Pemeriksa, f: (v: unknown, j: string) => string[]): Pemeriksa {
+  return (v, j, g) => {
+    const awal = g.length;
+    p(v, j, g);
+    if (g.length === awal) g.push(...f(v, j));
+  };
+}
+
+const spekOpsiKabar = larik(objek({ id: tPertanyaanKabar, label: teks(1, BATAS.kabarOpsiLabelMaks) }), 0, BATAS.kabarOpsiMaks, "id");
+const spekTampilJika = objek({ id: tPertanyaanKabar, nilai: tPertanyaanKabar });
+
+/** Pertanyaan tersimpan: semua kunci wajib. */
+const spekPertanyaanKabar = objek({
+  id: tPertanyaanKabar,
+  label: teks(1, BATAS.kabarLabelMaks),
+  keterangan: teks(0, BATAS.kabarKeteranganMaks),
+  jenis: pilihan(ENUM.jenisPertanyaanKabar),
+  wajib: bool,
+  banyak: bool,
+  opsi: spekOpsiKabar,
+  maks: atauNull(bulat(1, BATAS.kabarTeksMaks)),
+  tampilJika: atauNull(spekTampilJika),
+});
+const spekFormulirKabar = objek({
+  pertanyaan: larik(spekPertanyaanKabar, 1, BATAS.kabarPertanyaanMaks, "id"),
+  syaratSertifikat: bool,
+});
+const spekSasaranKabar = objek({
+  peran: larik(pilihan(ENUM.peran), 0, ENUM.peran.length, true),
+  kelas: larik(tKelas, 0, BATAS.kelasMaks, true),
+});
+
+/** Pertanyaan masukan `simpan`: keterangan, banyak, opsi, maks, dan tampilJika boleh dilewati. */
+const spekMasukanPertanyaanKabar = objek({
+  id: tPertanyaanKabar,
+  label: teks(1, BATAS.kabarLabelMaks),
+  keterangan: opsi(teks(0, BATAS.kabarKeteranganMaks)),
+  jenis: pilihan(ENUM.jenisPertanyaanKabar),
+  wajib: bool,
+  banyak: opsi(bool),
+  opsi: opsi(spekOpsiKabar),
+  maks: opsi(atauNull(bulat(1, BATAS.kabarTeksMaks))),
+  tampilJika: opsi(atauNull(spekTampilJika)),
+});
+
+/**
+ * Bentuk tersimpan dari pertanyaan masukan (sudah lolos `spekMasukanPertanyaanKabar`): label, keterangan, dan label opsi
+ * dipangkas; `keterangan` bawaan kosong, `banyak` bawaan false, `opsi` bawaan kosong, `maks` bawaan
+ * `BATAS.kabarTeksBawaan` untuk teks dan null untuk lainnya, `tampilJika` bawaan null. Tidak memvalidasi.
+ */
+export function normalPertanyaanKabar(m: MasukanPertanyaanKabar): PertanyaanKabar {
+  return {
+    id: m.id,
+    label: m.label.trim(),
+    keterangan: (m.keterangan ?? "").trim(),
+    jenis: m.jenis,
+    wajib: m.wajib,
+    banyak: m.banyak ?? false,
+    opsi: (m.opsi ?? []).map((o) => ({ id: o.id, label: o.label.trim() })),
+    maks: m.maks !== undefined && m.maks !== null ? m.maks : m.jenis === "teks" ? BATAS.kabarTeksBawaan : null,
+    tampilJika: m.tampilJika ? { id: m.tampilJika.id, nilai: m.tampilJika.nilai } : null,
+  };
+}
+
+export function normalFormulirKabar(m: MasukanFormulirKabar): FormulirKabar {
+  return { pertanyaan: m.pertanyaan.map(normalPertanyaanKabar), syaratSertifikat: m.syaratSertifikat };
+}
+
+/**
+ * Pemeriksaan silang formulir tersimpan (bentuk dasar sudah sah): kunci per jenis, paling banyak `BATAS.kabarBerkasMaks`
+ * pertanyaan berkas, dan `tampilJika` SATU TINGKAT: merujuk pertanyaan pilihan yang LEBIH AWAL dan tidak bersyarat, dengan
+ * `nilai` salah satu opsinya. Aturan ini mencegah rujukan maju dan siklus. Mengembalikan daftar galat (kosong = sah).
+ */
+export function galatFormulirKabar(f: FormulirKabar, jalur = "formulir"): string[] {
+  const g: string[] = [];
+  const sebelumnya = new Map<string, PertanyaanKabar>();
+  let berkas = 0;
+  f.pertanyaan.forEach((p, i) => {
+    const j = `${jalur}.pertanyaan[${i}]`;
+    if (p.jenis === "pilihan") {
+      if (p.opsi.length < BATAS.kabarOpsiMin) g.push(`${j}.opsi: Pertanyaan pilihan butuh ${BATAS.kabarOpsiMin} sampai ${BATAS.kabarOpsiMaks} opsi.`);
+      if (p.maks !== null) g.push(`${j}.maks: hanya untuk pertanyaan teks`);
+    } else {
+      if (p.opsi.length > 0) g.push(`${j}.opsi: hanya untuk pertanyaan pilihan`);
+      if (p.banyak) g.push(`${j}.banyak: hanya untuk pertanyaan pilihan`);
+      if (p.jenis === "teks" && p.maks === null) g.push(`${j}.maks: wajib untuk pertanyaan teks`);
+      if (p.jenis === "berkas" && p.maks !== null) g.push(`${j}.maks: hanya untuk pertanyaan teks`);
+    }
+    if (p.jenis === "berkas") berkas += 1;
+    if (p.tampilJika !== null) {
+      const rujukan = sebelumnya.get(p.tampilJika.id);
+      if (rujukan === undefined || rujukan.jenis !== "pilihan" || rujukan.tampilJika !== null) {
+        g.push(`${j}.tampilJika: Pertanyaan bersyarat hanya boleh merujuk pertanyaan pilihan sebelumnya yang tidak bersyarat.`);
+      } else if (!rujukan.opsi.some((o) => o.id === p.tampilJika?.nilai)) {
+        g.push(`${j}.tampilJika.nilai: bukan opsi pertanyaan yang dirujuk`);
+      }
+    }
+    sebelumnya.set(p.id, p);
+  });
+  if (berkas > BATAS.kabarBerkasMaks) g.push(`${jalur}.pertanyaan: Paling banyak ${BATAS.kabarBerkasMaks} pertanyaan unggah berkas per formulir.`);
+  return g;
+}
+
+/** Bentuk dan silang formulir tersimpan sekaligus. */
+export function periksaFormulirKabar(f: unknown, jalur = "formulir"): string[] {
+  const g: string[] = [];
+  spekFormulirKabar(f, jalur, g);
+  if (g.length === 0) g.push(...galatFormulirKabar(f as FormulirKabar, jalur));
+  return g;
+}
+
+/** Saringan kelas hanya berlaku untuk peserta: sasaran berkelas dengan saringan peran wajib memuat peserta. */
+function galatSasaranKabar(s: SasaranKabar, jalur: string): string[] {
+  if (s.kelas.length > 0 && s.peran.length > 0 && !s.peran.includes("peserta")) {
+    return [`${jalur}.kelas: Saringan kelas hanya berlaku untuk peserta.`];
+  }
+  return [];
+}
+const spekSasaranKabarSilang = laluSilang(spekSasaranKabar, (v, j) => galatSasaranKabar(v as SasaranKabar, j));
+
+/** Formulir masukan: bentuk masukan, lalu bentuk tersimpan setelah dinormalkan (label kosong setelah dipangkas ditolak), lalu silang. */
+const spekMasukanFormulirKabar = laluSilang(
+  objek({ pertanyaan: larik(spekMasukanPertanyaanKabar, 1, BATAS.kabarPertanyaanMaks, "id"), syaratSertifikat: bool }),
+  (v, j) => periksaFormulirKabar(normalFormulirKabar(v as MasukanFormulirKabar), j),
+);
+
+const spekBerkasJawaban = objek({
+  path: teks(1, 400),
+  nama: teks(1, BATAS.jawabanBerkasNamaMaks),
+  tipe: pilihan(TIPE_BERKAS_JAWABAN),
+  ukuran: bulat(1, BATAS.jawabanBerkasMaksByte),
+});
+const tIsianTeks = teks(1, BATAS.kabarTeksMaks);
+const tIsianPilihan = larik(tPertanyaanKabar, 1, BATAS.kabarOpsiMaks, true);
+/** Satu isian tersimpan: tepat satu dari teks (tidak kosong), pilihan (minimal satu), atau berkas. */
+const spekIsianJawaban = menurutKunci({
+  teks: objek({ teks: tIsianTeks }),
+  pilihan: objek({ pilihan: tIsianPilihan }),
+  berkas: objek({ berkas: spekBerkasJawaban }),
+});
+
+/** Pilih pemeriksa menurut kunci pertama objek yang dikenal (`teks` bila tidak ada yang cocok). */
+function menurutKunci(peta: Record<string, Pemeriksa>): Pemeriksa {
+  const urutan = Object.keys(peta);
+  return (v, j, g) => {
+    const k = adalahObjek(v) ? urutan.find((x) => Object.hasOwn(v, x)) : undefined;
+    (peta[k ?? urutan[0] ?? ""] ?? objek({}))(v, j, g);
+  };
+}
 const spekSoalOpsi = larik(objek({ id: teks(1, 20), teks: teks(0, BATAS.bankOpsiMaks) }), 0, 20, "id");
 
 const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
@@ -2099,6 +2526,35 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     diperbarui: waktu,
     diperbaruiOleh: tId,
   }),
+  kabar: objek({
+    judul: teks(BATAS.kabarJudulMin, BATAS.kabarJudulMaks),
+    isi: teks(0, BATAS.kabarIsiMaks),
+    jenis: pilihan(ENUM.jenisKabar),
+    popup: bool,
+    mulai: waktu,
+    sampai: atauNull(waktu),
+    status: pilihan(ENUM.statusKabar),
+    sasaran: spekSasaranKabar,
+    formulir: atauNull(spekFormulirKabar),
+    sumber: pilihan(ENUM.sumberKabar),
+    rujukan: atauNull(teks(1, 40, RE_ID_PERTEMUAN)),
+    jumlahJawaban: nol,
+    dibuat: waktu,
+    diperbarui: waktu,
+    terbitPada: atauNull(waktu),
+  }),
+  jawaban: objek({
+    uid: tId,
+    kabarId: tKabar,
+    isian: peta(RE_ID_PERTANYAAN, spekIsianJawaban, BATAS.kabarPertanyaanMaks),
+    dikirim: waktu,
+    diperbarui: waktu,
+  }),
+  bacaanKabar: objek({
+    terakhirDilihat: waktu,
+    dikonfirmasi: larik(teks(3, 190, re("kunciBacaanKabar")), 0, BATAS.bacaanDikonfirmasiMaks, true),
+    diperbarui: waktu,
+  }),
 };
 
 function ms_(v: unknown): number | null {
@@ -2292,6 +2748,33 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
       }
       break;
     }
+    case "kabar": {
+      if (id !== undefined) cek(RE_ID_KABAR.test(id), "id: bentuk id kabar tidak sah");
+      cek((d.jenis === "formulir") === (d.formulir !== null), "formulir: wajib tepat untuk kabar berjenis formulir");
+      if (adalahObjek(d.formulir)) g.push(...galatFormulirKabar(d.formulir as unknown as FormulirKabar));
+      if (adalahObjek(d.sasaran)) g.push(...galatSasaranKabar(d.sasaran as unknown as SasaranKabar, "sasaran"));
+      const mulai = ms_(d.mulai);
+      const sampai = ms_(d.sampai);
+      if (mulai !== null && sampai !== null) cek(sampai > mulai, "sampai: Waktu selesai harus setelah waktu mulai.");
+      cek((d.status === "draf") === (d.terbitPada === null), "terbitPada: kosong tepat untuk kabar draf");
+      cek((d.sumber === "jadwal") === (d.rujukan !== null), "rujukan: terisi tepat untuk kabar dari jadwal");
+      if (d.jenis === "info") cek(d.jumlahJawaban === 0, "jumlahJawaban: kabar info tidak punya jawaban");
+      break;
+    }
+    case "jawaban": {
+      if (typeof d.kabarId === "string" && typeof d.uid === "string" && id !== undefined) {
+        cek(id === `${d.kabarId}_${d.uid}`, "id: harus {kabarId}_{uid}");
+      }
+      if (adalahObjek(d.isian) && typeof d.uid === "string" && typeof d.kabarId === "string") {
+        for (const [qid, x] of Object.entries(d.isian)) {
+          if (!adalahObjek(x) || !adalahObjek(x.berkas) || typeof x.berkas.path !== "string") continue;
+          const pola = new RegExp(`^jawaban/${POLA.idDokumenAman.slice(1, -1)}/`);
+          const akhir = `/${d.uid}/${d.kabarId}_${qid}`;
+          cek(pola.test(x.berkas.path) && x.berkas.path.endsWith(akhir) && x.berkas.path.split("/").length === 4, `isian.${qid}.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}`);
+        }
+      }
+      break;
+    }
     default:
       break;
   }
@@ -2335,6 +2818,51 @@ function menurut(pilih: (v: unknown) => Pemeriksa): Pemeriksa {
 }
 
 const tPertemuan = teks(1, 40, RE_ID_PERTEMUAN);
+
+/** Panjang teks base64 terbesar untuk `maksByte` byte (dengan padding). */
+export function panjangBase64Maks(maksByte: number): number {
+  return Math.ceil(maksByte / 3) * 4;
+}
+
+/**
+ * Silang masukan `kelolaKabar.simpan`: jenis dan formulir sepadan, `sampaiMs` setelah `mulaiMs`, dan kabar umum
+ * (`programId` null) hanya info tanpa sasaran.
+ */
+function galatSimpanKabar(m: MasukanKabarSimpan, j: string): string[] {
+  const g: string[] = [];
+  if (m.jenis === "formulir" && m.formulir === null) g.push(`${j}.formulir: Kabar formulir butuh minimal satu pertanyaan.`);
+  if (m.jenis === "info" && m.formulir !== null) g.push(`${j}.formulir: Kabar info tidak punya formulir.`);
+  if (m.sampaiMs !== null && m.sampaiMs <= m.mulaiMs) g.push(`${j}.sampaiMs: Waktu selesai harus setelah waktu mulai.`);
+  if (m.programId === null && (m.jenis !== "info" || m.sasaran.peran.length > 0 || m.sasaran.kelas.length > 0)) {
+    g.push(`${j}.programId: Kabar umum hanya berupa info, tanpa formulir dan tanpa sasaran.`);
+  }
+  return g;
+}
+
+const kolomOrangHasil: Record<string, Pemeriksa> = {
+  uid: tId,
+  nama: teks(0, BATAS.namaMaks),
+  peran: atauNull(pilihan(ENUM.peran)),
+  kelas: atauNull(tKelas),
+};
+/** Isian di keluaran `hasil`: berkas tanpa `path` (admin mengambilnya lewat `ambilBerkasJawaban`). */
+const spekIsianKeluaran = menurutKunci({
+  teks: objek({ teks: tIsianTeks }),
+  pilihan: objek({ pilihan: tIsianPilihan }),
+  berkas: objek({
+    berkas: objek({ nama: teks(1, BATAS.jawabanBerkasNamaMaks), tipe: pilihan(TIPE_BERKAS_JAWABAN), ukuran: bulat(1, BATAS.jawabanBerkasMaksByte) }),
+  }),
+});
+/** Isian masukan `jawab`: teks (boleh kosong = tidak dijawab) atau pilihan (boleh kosong). Berkas lewat `berkas`. */
+const spekIsianMasukan = menurutKunci({
+  teks: objek({ teks: teks(0, BATAS.kabarTeksMaks) }),
+  pilihan: objek({ pilihan: larik(tPertanyaanKabar, 0, BATAS.kabarOpsiMaks, true) }),
+});
+const spekKeluaranBerkasJawaban = objek({
+  tipe: pilihan(TIPE_BERKAS_JAWABAN),
+  base64: teks(1, panjangBase64Maks(BATAS.jawabanBerkasMaksByte)),
+  nama: teks(1, BATAS.jawabanBerkasNamaMaks),
+});
 const tKampanye = teks(1, 60, RE_ID_KAMPANYE);
 
 const spekKeluaranAbsenBimbel = objek({
@@ -2683,6 +3211,80 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
     keluaran: objek({ tipe: pilihan(["image/jpeg", "image/png", "image/webp"]), base64: teks(1, 4 * MiB) }),
   },
   waktuServer: { masukan: objek({}), keluaran: objek({ sekarangMs: ms }) },
+  // --- kelolaKabar (A-130) ---
+  "kelolaKabar.simpan": {
+    masukan: laluSilang(
+      objek({
+        aksi: aksiLiteral("simpan"),
+        programId: atauNull(tPid),
+        id: tKabar,
+        judul: teks(BATAS.kabarJudulMin, BATAS.kabarJudulMaks),
+        isi: teks(0, BATAS.kabarIsiMaks),
+        jenis: pilihan(ENUM.jenisKabar),
+        popup: bool,
+        mulaiMs: ms,
+        sampaiMs: atauNull(ms),
+        sasaran: spekSasaranKabarSilang,
+        formulir: atauNull(spekMasukanFormulirKabar),
+      }),
+      (v, j) => galatSimpanKabar(v as MasukanKabarSimpan, j),
+    ),
+    keluaran: objek({ dibuat: bool }),
+  },
+  "kelolaKabar.terbit": {
+    masukan: objek({ aksi: aksiLiteral("terbit"), programId: atauNull(tPid), id: tKabar }),
+    keluaran: objek({ status: pilihan(ENUM.statusKabar) }),
+  },
+  "kelolaKabar.tarik": {
+    masukan: objek({ aksi: aksiLiteral("tarik"), programId: atauNull(tPid), id: tKabar }),
+    keluaran: objek({ status: pilihan(ENUM.statusKabar) }),
+  },
+  "kelolaKabar.hapus": {
+    masukan: objek({ aksi: aksiLiteral("hapus"), programId: atauNull(tPid), id: tKabar }),
+    keluaran: objek({ dihapus: bool }),
+  },
+  "kelolaKabar.hasil": {
+    masukan: objek({ aksi: aksiLiteral("hasil"), programId: tPid, id: tKabar }),
+    keluaran: objek({
+      jumlahJawaban: nol,
+      terpotong: bool,
+      jawaban: larik(
+        objek({ ...kolomOrangHasil, isian: peta(RE_ID_PERTANYAAN, spekIsianKeluaran, BATAS.kabarPertanyaanMaks), dikirimMs: ms, diperbaruiMs: ms }),
+        0,
+        BATAS.limitJawabanKabar,
+        "uid",
+      ),
+      belum: larik(objek(kolomOrangHasil), 0, 3 * BATAS.kuotaMaks, "uid"),
+    }),
+  },
+  "kelolaKabar.ambilBerkasJawaban": {
+    masukan: objek({ aksi: aksiLiteral("ambilBerkasJawaban"), programId: tPid, id: tKabar, uid: tId, qid: tPertanyaanKabar }),
+    keluaran: spekKeluaranBerkasJawaban,
+  },
+  "kelolaKabar.jawab": {
+    masukan: objek({
+      aksi: aksiLiteral("jawab"),
+      programId: tPid,
+      id: tKabar,
+      isian: peta(RE_ID_PERTANYAAN, spekIsianMasukan, BATAS.kabarPertanyaanMaks),
+      berkas: opsi(
+        peta(
+          RE_ID_PERTANYAAN,
+          objek({
+            tipe: pilihan(TIPE_BERKAS_JAWABAN),
+            base64: teks(1, panjangBase64Maks(BATAS.jawabanBerkasMaksByte)),
+            nama: teks(1, BATAS.jawabanBerkasNamaMaks),
+          }),
+          BATAS.kabarBerkasMaks,
+        ),
+      ),
+    }),
+    keluaran: objek({ dikirim: bool, diperbaruiMs: ms }),
+  },
+  "kelolaKabar.ambilBerkas": {
+    masukan: objek({ aksi: aksiLiteral("ambilBerkas"), programId: tPid, id: tKabar, qid: tPertanyaanKabar }),
+    keluaran: spekKeluaranBerkasJawaban,
+  },
 };
 
 function kunciCallable(callable: string, aksi?: string): string {
@@ -2745,6 +3347,9 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "abstrak", jangkau: "kueriUid", jalur: "program/{pid}/abstrak", kolom: "uid", tindakan: "hapus" },
   { nama: "koreksi", jangkau: "kueriUid", jalur: "program/{pid}/koreksi", kolom: "uid", tindakan: "hapus" },
   { nama: "hadiah", jangkau: "kueriUid", jalur: "program/{pid}/hadiah", kolom: "uid", tindakan: "hapus" },
+  // Jawaban formulir kabar dan berkasnya (A-130). Berkas di Storage hanya ditulis dan dibaca server.
+  { nama: "jawaban", jangkau: "kueriUid", jalur: "program/{pid}/jawaban", kolom: "uid", tindakan: "hapus" },
+  { nama: "jawabanBerkas", jangkau: "prefixStorage", jalur: "jawaban/{pid}/{uid}/", tindakan: "hapus" },
   { nama: "coba", jangkau: "dokumenUid", jalur: "program/{pid}/pertemuan/{pertemuanId}/coba/{uid}", tindakan: "hapus" },
   { nama: "slot", jangkau: "larikSlot", jalur: "program/{pid}/slot", kolom: "tentorUid|fasilitatorUid", tindakan: "keluarkan" },
   { nama: "materi.penulisUid", jangkau: "kolomPelaku", jalur: "program/{pid}/materi", kolom: "penulisUid", tindakan: "isiNull" },
@@ -2767,6 +3372,8 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "bank_soal", jangkau: "bankSoal", jalur: "bank_soal", kolom: "penulisUid", tindakan: "hapusDrafAnonimkan" },
   // Seluruh berkas pendaftar di program itu: foto formal dan bukti media sosial (A-128). Garis miring penutup: u1 bukan u10.
   { nama: "foto", jangkau: "prefixStorage", jalur: "foto/{pid}/{uid}/", tindakan: "hapus" },
+  // Status baca kabar milik AKUN (tanpa `programId`): `keluarProgram` tidak menyentuhnya; hanya hapus akun yang menghapusnya.
+  { nama: "bacaanKabar", jangkau: "dokumenUid", jalur: "bacaanKabar/{uid}", tindakan: "hapus" },
   { nama: "profil", jangkau: "profil", jalur: "pengguna/{uid}", tindakan: "bersihkanSalinan" },
 ];
 
@@ -2911,6 +3518,45 @@ export const MATRIKS_AKSES = {
   ),
   // Foto alumni dibaca lewat URL bertoken di dokumen; SDK Storage hanya untuk admin.
   "storage:alumni/**": baris(X, X, X, X, X, X, X, sel("semua", "langsung", "gambar jpeg/png/webp < 1 MiB")),
+  // Kabar (A-130): kabar program dibaca anggota diterima (pendaftar status diterima, termasuk seminar) saat terbit; sasaran
+  // peran dan kelas hanya disaring tampilan. Kabar umum dibaca semua akun sah saat terbit. Ditulis hanya lewat kelolaKabar.
+  "program/{pid}/kabar/{id}": baris(
+    X, X, X,
+    sel("semua", "tidak", "pendaftar diterima; hanya status terbit; list limit <= 100", 100),
+    X,
+    sel("semua", "tidak", "pendaftar diterima; hanya status terbit; list limit <= 100", 100),
+    sel("semua", "tidak", "pendaftar diterima; hanya status terbit; list limit <= 100", 100),
+    sel("semua", "lewatFungsi"),
+  ),
+  "kabar/{id}": baris(
+    X, X,
+    sel("semua", "tidak", "hanya status terbit; list limit <= 100", 100),
+    sel("semua", "tidak", "hanya status terbit; list limit <= 100", 100),
+    sel("semua", "tidak", "hanya status terbit; list limit <= 100", 100),
+    sel("semua", "tidak", "hanya status terbit; list limit <= 100", 100),
+    sel("semua", "tidak", "hanya status terbit; list limit <= 100", 100),
+    sel("semua", "lewatFungsi"),
+  ),
+  "program/{pid}/jawaban/{id}": baris(
+    X, X,
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("sendiri", "lewatFungsi", "jawaban sendiri lewat kelolaKabar.jawab; list limit <= 300", 300),
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("sendiri", "lewatFungsi", "jawaban sendiri lewat kelolaKabar.jawab; list limit <= 300", 300),
+    sel("sendiri", "lewatFungsi", "jawaban sendiri lewat kelolaKabar.jawab; list limit <= 300", 300),
+    sel("semua"),
+  ),
+  "bacaanKabar/{uid}": baris(
+    X, X,
+    sel("sendiri", "sendiri", "get saja; terakhirDilihat, dikonfirmasi (<= 200), diperbarui == request.time"),
+    sel("sendiri", "sendiri", "get saja; terakhirDilihat, dikonfirmasi (<= 200), diperbarui == request.time"),
+    sel("sendiri", "sendiri", "get saja; terakhirDilihat, dikonfirmasi (<= 200), diperbarui == request.time"),
+    sel("sendiri", "sendiri", "get saja; terakhirDilihat, dikonfirmasi (<= 200), diperbarui == request.time"),
+    sel("sendiri", "sendiri", "get saja; terakhirDilihat, dikonfirmasi (<= 200), diperbarui == request.time"),
+    sel("sendiri", "sendiri", "get saja; terakhirDilihat, dikonfirmasi (<= 200), diperbarui == request.time"),
+  ),
+  // Berkas jawaban formulir: hanya server (Admin SDK); dibaca lewat kelolaKabar.ambilBerkas dan ambilBerkasJawaban.
+  "storage:jawaban/**": baris(X, X, X, X, X, X, X, X),
 } as const satisfies Record<string, Record<AktorMatriks, SelMatriks>>;
 export type JalurMatriks = keyof typeof MATRIKS_AKSES;
 
@@ -3113,6 +3759,25 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     retensi: "sampai dihapus admin atau orang itu meminta datanya dihapus",
     dihapusSaatAkunDihapus: "tidakBerlaku",
   },
+  // Kabar dan formulir (A-130)
+  {
+    data: "Jawaban formulir kabar (isian teks, pilihan, dan berkas unggahan PDF atau gambar)",
+    pemroses: "Firestore (jawaban) dan Firebase Storage (berkas, hanya server)",
+    siapaMelihat: "pemilik, admin",
+    kataKunci: ["jawaban", "jawabanBerkas", "jawaban formulir"],
+    istilahTeks: ["jawaban formulir", "berkas yang kamu unggah"],
+    retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Status baca kabar (kapan terakhir membuka kotak kabar, kabar yang sudah dikonfirmasi)",
+    pemroses: "Firestore (bacaanKabar)",
+    siapaMelihat: "pemilik",
+    kataKunci: ["bacaanKabar", "status baca kabar"],
+    istilahTeks: ["status baca kabar"],
+    retensi: "sampai akun dihapus",
+    dihapusSaatAkunDihapus: "ya",
+  },
   // Bukan data di server: draf isian formulir pendaftaran di peramban perangkat (localStorage), dihapus oleh klien. Umur 7 hari =
   // `umurDrafMaks` di apps/portal/lib/util/bimbel/draf_form.dart (dijaga tes privasi-konsisten).
   {
@@ -3134,6 +3799,7 @@ export const JALUR_STORAGE = [
   { pola: "bank/{uid}/{berkas}", tulis: "penulis (tentor)", baca: "pemilik, admin", inventaris: "bank" },
   { pola: "soal/{ujianId}/{berkas}", tulis: "admin", baca: "akun login", inventaris: null },
   { pola: "alumni/{id}/{berkas}", tulis: "admin", baca: "admin (anggota lewat URL bertoken)", inventaris: "alumni" },
+  { pola: "jawaban/{pid}/{uid}/{kabarId}_{qid}", tulis: "server", baca: "server", inventaris: "jawabanBerkas" },
 ] as const;
 
 /** Pernyataan satu query klien (bagian 11). `filter` berbentuk `kolom op`; `urutan` berbentuk `kolom asc|desc`. */
@@ -3203,6 +3869,20 @@ export const KUERI_KLIEN: readonly KueriKlien[] = [
     limit: BATAS.limitDaftar300,
     indeks: "mapel:ASC,status:ASC,diperbarui:DESC",
   },
+  // Kabar dan formulir (A-130). Rules kabar anggota mewajibkan `status == terbit` dan limit <= 100; admin tanpa saringan.
+  {
+    id: "kabarProgram",
+    jalur: "program/{pid}/kabar",
+    filter: ["status =="],
+    urutan: ["mulai desc"],
+    limit: BATAS.limitKabar,
+    indeks: "status:ASC,mulai:DESC",
+  },
+  { id: "kabarUmum", jalur: "kabar", filter: ["status =="], urutan: ["mulai desc"], limit: BATAS.limitKabar, indeks: "status:ASC,mulai:DESC" },
+  { id: "kabarProgramAdmin", jalur: "program/{pid}/kabar", filter: [], urutan: ["mulai desc"], limit: BATAS.limitKabar, indeks: "" },
+  { id: "kabarAdmin", jalur: "kabar", filter: [], urutan: ["mulai desc"], limit: BATAS.limitKabarAdmin, indeks: "" },
+  { id: "jawabanSaya", jalur: "program/{pid}/jawaban", filter: ["uid =="], urutan: [], limit: BATAS.limitJawabanSaya, indeks: "" },
+  { id: "jawabanKabar", jalur: "program/{pid}/jawaban", filter: ["kabarId =="], urutan: [], limit: BATAS.limitJawabanKabar, indeks: "" },
 ];
 
 /** Indeks Firestore yang wajib ada (bagian 11): override collection-group (dua lingkup) dan komposit. */
@@ -3214,6 +3894,7 @@ export const INDEKS_FIRESTORE = {
     { koleksi: "abstrak", bidang: "uid" },
     { koleksi: "koreksi", bidang: "uid" },
     { koleksi: "hadiah", bidang: "uid" },
+    { koleksi: "jawaban", bidang: "uid" },
     { koleksi: "materi", bidang: "penulisUid" },
   ],
   komposit: [
@@ -3221,5 +3902,6 @@ export const INDEKS_FIRESTORE = {
     { koleksi: "bank_soal", bidang: "penulisUid:ASC,diperbarui:DESC" },
     { koleksi: "bank_soal", bidang: "status:ASC,diperbarui:DESC" },
     { koleksi: "bank_soal", bidang: "mapel:ASC,status:ASC,diperbarui:DESC" },
+    { koleksi: "kabar", bidang: "status:ASC,mulai:DESC" },
   ],
 } as const;

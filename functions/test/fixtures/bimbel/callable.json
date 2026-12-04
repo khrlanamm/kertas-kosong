@@ -1481,6 +1481,338 @@
         "peringatan": [],
         "sudahAdaAbsen": false
       }
+    },
+    {
+      "nama": "simpan formulir program dengan pertanyaan bersyarat",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1809104340000,
+        "sasaran": {
+          "peran": [
+            "peserta"
+          ],
+          "kelas": [
+            "A",
+            "B"
+          ]
+        },
+        "formulir": {
+          "pertanyaan": [
+            {
+              "id": "status",
+              "label": "Apakah kamu lolos SNBP 2027?",
+              "jenis": "pilihan",
+              "wajib": true,
+              "opsi": [
+                {
+                  "id": "ya",
+                  "label": "Ya, lolos SNBP"
+                },
+                {
+                  "id": "tidak",
+                  "label": "Tidak lolos"
+                },
+                {
+                  "id": "belum",
+                  "label": "Belum mendaftar"
+                }
+              ]
+            },
+            {
+              "id": "kampus",
+              "label": "Kampus dan jurusan tempat kamu diterima",
+              "jenis": "teks",
+              "wajib": true,
+              "maks": 200,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "bukti",
+              "label": "Unggah bukti pengumuman",
+              "keterangan": "PDF atau gambar, paling besar 2 MB.",
+              "jenis": "berkas",
+              "wajib": false,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "saran",
+              "label": "Saran untuk program",
+              "jenis": "teks",
+              "wajib": false
+            }
+          ],
+          "syaratSertifikat": true
+        }
+      }
+    },
+    {
+      "nama": "simpan kabar umum info tanpa batas waktu",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": null,
+        "id": "Pengumuman-1",
+        "judul": "Libur nasional",
+        "isi": "Kantor tutup pada 1 Mei.",
+        "jenis": "info",
+        "popup": false,
+        "mulaiMs": 1808701200000,
+        "sampaiMs": null,
+        "sasaran": {
+          "peran": [],
+          "kelas": []
+        },
+        "formulir": null
+      }
+    },
+    {
+      "nama": "kabar baru dibuat",
+      "callable": "kelolaKabar",
+      "aksi": "simpan",
+      "arah": "keluaran",
+      "data": {
+        "dibuat": true
+      }
+    },
+    {
+      "nama": "terbitkan kabar program",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "terbit",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027"
+      }
+    },
+    {
+      "nama": "kabar terbit",
+      "callable": "kelolaKabar",
+      "aksi": "terbit",
+      "arah": "keluaran",
+      "data": {
+        "status": "terbit"
+      }
+    },
+    {
+      "nama": "tarik kabar umum",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "tarik",
+        "programId": null,
+        "id": "Pengumuman-1"
+      }
+    },
+    {
+      "nama": "kabar ditarik",
+      "callable": "kelolaKabar",
+      "aksi": "tarik",
+      "arah": "keluaran",
+      "data": {
+        "status": "ditarik"
+      }
+    },
+    {
+      "nama": "hapus draf kabar program",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hapus",
+        "programId": "prog-uji-2027",
+        "id": "libur-mei"
+      }
+    },
+    {
+      "nama": "kabar dihapus",
+      "callable": "kelolaKabar",
+      "aksi": "hapus",
+      "arah": "keluaran",
+      "data": {
+        "dihapus": true
+      }
+    },
+    {
+      "nama": "hasil formulir",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hasil",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027"
+      }
+    },
+    {
+      "nama": "hasil dengan jawaban dan yang belum menjawab",
+      "callable": "kelolaKabar",
+      "aksi": "hasil",
+      "arah": "keluaran",
+      "data": {
+        "jumlahJawaban": 1,
+        "terpotong": false,
+        "jawaban": [
+          {
+            "uid": "uid-peserta-2",
+            "nama": "Siti Aminah",
+            "peran": "peserta",
+            "kelas": "A",
+            "isian": {
+              "status": {
+                "pilihan": [
+                  "ya"
+                ]
+              },
+              "kampus": {
+                "teks": "Universitas Contoh, Teknik Contoh"
+              },
+              "bukti": {
+                "berkas": {
+                  "nama": "pengumuman-snbp.pdf",
+                  "tipe": "application/pdf",
+                  "ukuran": 184320
+                }
+              }
+            },
+            "dikirimMs": 1806199200000,
+            "diperbaruiMs": 1806285600000
+          }
+        ],
+        "belum": [
+          {
+            "uid": "uid-peserta-1",
+            "nama": "Ahmad Fauzi",
+            "peran": "peserta",
+            "kelas": "B"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "ambil berkas jawaban peserta",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "ambilBerkasJawaban",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "uid": "uid-peserta-2",
+        "qid": "bukti"
+      }
+    },
+    {
+      "nama": "berkas jawaban PDF",
+      "callable": "kelolaKabar",
+      "aksi": "ambilBerkasJawaban",
+      "arah": "keluaran",
+      "data": {
+        "tipe": "application/pdf",
+        "base64": "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDw+PgplbmRvYmoKdHJhaWxlcgo8PD4+CiUlRU9GCg==",
+        "nama": "pengumuman-snbp.pdf"
+      }
+    },
+    {
+      "nama": "jawab dengan pilihan, teks, dan berkas",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "jawab",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "saran": {
+            "teks": ""
+          }
+        },
+        "berkas": {
+          "bukti": {
+            "tipe": "application/pdf",
+            "base64": "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDw+PgplbmRvYmoKdHJhaWxlcgo8PD4+CiUlRU9GCg==",
+            "nama": "pengumuman-snbp.pdf"
+          }
+        }
+      }
+    },
+    {
+      "nama": "ubah jawaban tanpa mengunggah ulang berkas",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "jawab",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "tidak"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "nama": "jawaban pertama terkirim",
+      "callable": "kelolaKabar",
+      "aksi": "jawab",
+      "arah": "keluaran",
+      "data": {
+        "dikirim": true,
+        "diperbaruiMs": 1806199200000
+      }
+    },
+    {
+      "nama": "jawaban diperbarui",
+      "callable": "kelolaKabar",
+      "aksi": "jawab",
+      "arah": "keluaran",
+      "data": {
+        "dikirim": false,
+        "diperbaruiMs": 1806285600000
+      }
+    },
+    {
+      "nama": "ambil berkas jawaban sendiri",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "ambilBerkas",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "qid": "bukti"
+      }
+    },
+    {
+      "nama": "berkas jawaban sendiri",
+      "callable": "kelolaKabar",
+      "aksi": "ambilBerkas",
+      "arah": "keluaran",
+      "data": {
+        "tipe": "application/pdf",
+        "base64": "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDw+PgplbmRvYmoKdHJhaWxlcgo8PD4+CiUlRU9GCg==",
+        "nama": "pengumuman-snbp.pdf"
+      }
     }
   ],
   "tidakSah": [
@@ -5693,6 +6025,608 @@
       "data": {
         "programId": "prog-uji-2027",
         "jenis": "bukti-instagram"
+      }
+    },
+    {
+      "nama": "kabar umum berjenis formulir",
+      "galat": "Kabar umum hanya berupa info",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": null,
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1809104340000,
+        "sasaran": {
+          "peran": [],
+          "kelas": []
+        },
+        "formulir": {
+          "pertanyaan": [
+            {
+              "id": "status",
+              "label": "Apakah kamu lolos SNBP 2027?",
+              "jenis": "pilihan",
+              "wajib": true,
+              "opsi": [
+                {
+                  "id": "ya",
+                  "label": "Ya, lolos SNBP"
+                },
+                {
+                  "id": "tidak",
+                  "label": "Tidak lolos"
+                },
+                {
+                  "id": "belum",
+                  "label": "Belum mendaftar"
+                }
+              ]
+            },
+            {
+              "id": "kampus",
+              "label": "Kampus dan jurusan tempat kamu diterima",
+              "jenis": "teks",
+              "wajib": true,
+              "maks": 200,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "bukti",
+              "label": "Unggah bukti pengumuman",
+              "keterangan": "PDF atau gambar, paling besar 2 MB.",
+              "jenis": "berkas",
+              "wajib": false,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "saran",
+              "label": "Saran untuk program",
+              "jenis": "teks",
+              "wajib": false
+            }
+          ],
+          "syaratSertifikat": true
+        }
+      }
+    },
+    {
+      "nama": "kabar formulir tanpa formulir",
+      "galat": "Kabar formulir butuh minimal satu pertanyaan.",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1809104340000,
+        "sasaran": {
+          "peran": [
+            "peserta"
+          ],
+          "kelas": [
+            "A",
+            "B"
+          ]
+        },
+        "formulir": null
+      }
+    },
+    {
+      "nama": "kabar info dengan formulir",
+      "galat": "Kabar info tidak punya formulir.",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "info",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1809104340000,
+        "sasaran": {
+          "peran": [
+            "peserta"
+          ],
+          "kelas": [
+            "A",
+            "B"
+          ]
+        },
+        "formulir": {
+          "pertanyaan": [
+            {
+              "id": "status",
+              "label": "Apakah kamu lolos SNBP 2027?",
+              "jenis": "pilihan",
+              "wajib": true,
+              "opsi": [
+                {
+                  "id": "ya",
+                  "label": "Ya, lolos SNBP"
+                },
+                {
+                  "id": "tidak",
+                  "label": "Tidak lolos"
+                },
+                {
+                  "id": "belum",
+                  "label": "Belum mendaftar"
+                }
+              ]
+            },
+            {
+              "id": "kampus",
+              "label": "Kampus dan jurusan tempat kamu diterima",
+              "jenis": "teks",
+              "wajib": true,
+              "maks": 200,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "bukti",
+              "label": "Unggah bukti pengumuman",
+              "keterangan": "PDF atau gambar, paling besar 2 MB.",
+              "jenis": "berkas",
+              "wajib": false,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "saran",
+              "label": "Saran untuk program",
+              "jenis": "teks",
+              "wajib": false
+            }
+          ],
+          "syaratSertifikat": true
+        }
+      }
+    },
+    {
+      "nama": "selesai sebelum mulai",
+      "galat": "Waktu selesai harus setelah waktu mulai.",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1806109200000,
+        "sasaran": {
+          "peran": [
+            "peserta"
+          ],
+          "kelas": [
+            "A",
+            "B"
+          ]
+        },
+        "formulir": {
+          "pertanyaan": [
+            {
+              "id": "status",
+              "label": "Apakah kamu lolos SNBP 2027?",
+              "jenis": "pilihan",
+              "wajib": true,
+              "opsi": [
+                {
+                  "id": "ya",
+                  "label": "Ya, lolos SNBP"
+                },
+                {
+                  "id": "tidak",
+                  "label": "Tidak lolos"
+                },
+                {
+                  "id": "belum",
+                  "label": "Belum mendaftar"
+                }
+              ]
+            },
+            {
+              "id": "kampus",
+              "label": "Kampus dan jurusan tempat kamu diterima",
+              "jenis": "teks",
+              "wajib": true,
+              "maks": 200,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "bukti",
+              "label": "Unggah bukti pengumuman",
+              "keterangan": "PDF atau gambar, paling besar 2 MB.",
+              "jenis": "berkas",
+              "wajib": false,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "saran",
+              "label": "Saran untuk program",
+              "jenis": "teks",
+              "wajib": false
+            }
+          ],
+          "syaratSertifikat": true
+        }
+      }
+    },
+    {
+      "nama": "judul terlalu pendek",
+      "galat": "masukan.judul: panjang harus 3..120",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Hi",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1809104340000,
+        "sasaran": {
+          "peran": [
+            "peserta"
+          ],
+          "kelas": [
+            "A",
+            "B"
+          ]
+        },
+        "formulir": {
+          "pertanyaan": [
+            {
+              "id": "status",
+              "label": "Apakah kamu lolos SNBP 2027?",
+              "jenis": "pilihan",
+              "wajib": true,
+              "opsi": [
+                {
+                  "id": "ya",
+                  "label": "Ya, lolos SNBP"
+                },
+                {
+                  "id": "tidak",
+                  "label": "Tidak lolos"
+                },
+                {
+                  "id": "belum",
+                  "label": "Belum mendaftar"
+                }
+              ]
+            },
+            {
+              "id": "kampus",
+              "label": "Kampus dan jurusan tempat kamu diterima",
+              "jenis": "teks",
+              "wajib": true,
+              "maks": 200,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "bukti",
+              "label": "Unggah bukti pengumuman",
+              "keterangan": "PDF atau gambar, paling besar 2 MB.",
+              "jenis": "berkas",
+              "wajib": false,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "saran",
+              "label": "Saran untuk program",
+              "jenis": "teks",
+              "wajib": false
+            }
+          ],
+          "syaratSertifikat": true
+        }
+      }
+    },
+    {
+      "nama": "id kabar dengan garis bawah",
+      "galat": "masukan.id: bentuk tidak sah",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "terbit",
+        "programId": "prog-uji-2027",
+        "id": "snbp_2027"
+      }
+    },
+    {
+      "nama": "hasil kabar umum",
+      "galat": "masukan.programId: harus teks",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hasil",
+        "programId": null,
+        "id": "snbp-2027"
+      }
+    },
+    {
+      "nama": "jawab dengan tiga berkas",
+      "galat": "masukan.berkas: paling banyak 2 butir",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "jawab",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "isian": {},
+        "berkas": {
+          "b1": {
+            "tipe": "application/pdf",
+            "base64": "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDw+PgplbmRvYmoKdHJhaWxlcgo8PD4+CiUlRU9GCg==",
+            "nama": "a.pdf"
+          },
+          "b2": {
+            "tipe": "application/pdf",
+            "base64": "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDw+PgplbmRvYmoKdHJhaWxlcgo8PD4+CiUlRU9GCg==",
+            "nama": "a.pdf"
+          },
+          "b3": {
+            "tipe": "application/pdf",
+            "base64": "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDw+PgplbmRvYmoKdHJhaWxlcgo8PD4+CiUlRU9GCg==",
+            "nama": "a.pdf"
+          }
+        }
+      }
+    },
+    {
+      "nama": "jawab berkas bertipe HTML",
+      "galat": "masukan.berkas.bukti.tipe: nilai tidak dikenal",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "jawab",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "isian": {},
+        "berkas": {
+          "bukti": {
+            "tipe": "text/html",
+            "base64": "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDw+PgplbmRvYmoKdHJhaWxlcgo8PD4+CiUlRU9GCg==",
+            "nama": "a.html"
+          }
+        }
+      }
+    },
+    {
+      "nama": "jawab isian teks dan pilihan sekaligus",
+      "galat": "kunci tidak dikenal",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "jawab",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "isian": {
+          "status": {
+            "teks": "ya",
+            "pilihan": [
+              "ya"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "nama": "jawab isian berkas lewat isian",
+      "galat": "masukan.isian.bukti.berkas: kunci tidak dikenal",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "jawab",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "isian": {
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/x"
+            }
+          }
+        }
+      }
+    },
+    {
+      "nama": "hasil memuat path berkas",
+      "galat": "kunci tidak dikenal",
+      "callable": "kelolaKabar",
+      "aksi": "hasil",
+      "arah": "keluaran",
+      "data": {
+        "jumlahJawaban": 1,
+        "terpotong": false,
+        "jawaban": [
+          {
+            "uid": "uid-peserta-2",
+            "nama": "Siti Aminah",
+            "peran": "peserta",
+            "kelas": "A",
+            "isian": {
+              "bukti": {
+                "berkas": {
+                  "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+                  "nama": "a.pdf",
+                  "tipe": "application/pdf",
+                  "ukuran": 10
+                }
+              }
+            },
+            "dikirimMs": 1806199200000,
+            "diperbaruiMs": 1806285600000
+          }
+        ],
+        "belum": []
+      }
+    },
+    {
+      "nama": "sasaran kelas untuk tentor saja",
+      "galat": "Saringan kelas hanya berlaku untuk peserta.",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1809104340000,
+        "sasaran": {
+          "peran": [
+            "tentor"
+          ],
+          "kelas": [
+            "A"
+          ]
+        },
+        "formulir": {
+          "pertanyaan": [
+            {
+              "id": "status",
+              "label": "Apakah kamu lolos SNBP 2027?",
+              "jenis": "pilihan",
+              "wajib": true,
+              "opsi": [
+                {
+                  "id": "ya",
+                  "label": "Ya, lolos SNBP"
+                },
+                {
+                  "id": "tidak",
+                  "label": "Tidak lolos"
+                },
+                {
+                  "id": "belum",
+                  "label": "Belum mendaftar"
+                }
+              ]
+            },
+            {
+              "id": "kampus",
+              "label": "Kampus dan jurusan tempat kamu diterima",
+              "jenis": "teks",
+              "wajib": true,
+              "maks": 200,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "bukti",
+              "label": "Unggah bukti pengumuman",
+              "keterangan": "PDF atau gambar, paling besar 2 MB.",
+              "jenis": "berkas",
+              "wajib": false,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "saran",
+              "label": "Saran untuk program",
+              "jenis": "teks",
+              "wajib": false
+            }
+          ],
+          "syaratSertifikat": true
+        }
+      }
+    },
+    {
+      "nama": "pertanyaan bersyarat merujuk teks",
+      "galat": "Pertanyaan bersyarat hanya boleh merujuk",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1809104340000,
+        "sasaran": {
+          "peran": [
+            "peserta"
+          ],
+          "kelas": [
+            "A",
+            "B"
+          ]
+        },
+        "formulir": {
+          "pertanyaan": [
+            {
+              "id": "saran",
+              "label": "Saran untuk program",
+              "jenis": "teks",
+              "wajib": false
+            },
+            {
+              "id": "x",
+              "label": "Lanjutan",
+              "jenis": "teks",
+              "wajib": false,
+              "tampilJika": {
+                "id": "saran",
+                "nilai": "ya"
+              }
+            }
+          ],
+          "syaratSertifikat": false
+        }
       }
     }
   ]

@@ -89,6 +89,9 @@ for (const [k, [a, b]] of Object.entries(s.POIN_RENTANG)) {
 angkaK("retensiRekamanBulan", s.RETENSI.rekamanBulan);
 angkaK("retensiDataPesertaBulan", s.RETENSI.dataPesertaBulan);
 
+seksi("Tipe berkas jawaban formulir kabar (dideteksi server dari tanda tangan byte)");
+daftarK("daftarTipeBerkasJawaban", s.TIPE_BERKAS_JAWABAN);
+
 seksi("Pola (regex sebagai teks; kunci berakhiran AbaikanKapital dipakai dengan caseSensitive: false)");
 for (const [k, v] of Object.entries(s.POLA)) teksK(`pola${pascal(k)}`, v);
 

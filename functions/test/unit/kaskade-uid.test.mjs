@@ -62,7 +62,7 @@ describe("registri dibaca dari skema.ts", () => {
     assert.deepEqual(akhir.slice(0, -1), nama.filter((n) => n !== "pendaftar"), "sisanya tetap berurutan seperti registri");
     // Entri PII pendaftar: salinan profil dibersihkan SEBELUM pendaftar hilang, supaya proses yang terputus tetap ditemukan lagi.
     const pii = K.urutkanEntri(K.rencanaEntri({ hanya: K.ENTRI_PII_PENDAFTAR, kecuali: ["foto"] }), true).map((e) => e.nama);
-    assert.deepEqual(pii, ["catatanInternal", "keanggotaan", "profil", "pendaftar"]);
+    assert.deepEqual(pii, ["catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "profil", "pendaftar"]);
     // Tidak mengubah masukan, dan tanpa entri pendaftar tidak ada yang berubah.
     assert.deepEqual(semua.map((e) => e.nama), nama);
     const tanpa = K.rencanaEntri({ kecuali: ["pendaftar"] });
@@ -74,6 +74,10 @@ describe("registri dibaca dari skema.ts", () => {
     for (const n of K.ENTRI_PII_PENDAFTAR) assert.ok(nama.has(n), n);
     // PII pendaftar saja: absen, skor, abstrak, koreksi, dan slot TIDAK ikut (bagian 8.11).
     for (const n of ["absen", "skor", "abstrak", "koreksi", "coba", "slot"]) assert.ok(!K.ENTRI_PII_PENDAFTAR.includes(n), n);
+    // Jawaban formulir kabar beserta berkasnya ikut (A-130): isiannya bisa memuat data pribadi apa pun. Status baca kabar
+    // milik akun, bukan program, jadi tidak ikut.
+    for (const n of ["jawaban", "jawabanBerkas"]) assert.ok(K.ENTRI_PII_PENDAFTAR.includes(n), n);
+    assert.ok(!K.ENTRI_PII_PENDAFTAR.includes("bacaanKabar"));
   });
 
   test("ENTRI_DATA_PESERTA: seluruh data peserta (butir b retensi), tanpa slot, materi, kolom pelaku, bank soal, dan gambar bank", () => {
@@ -81,7 +85,7 @@ describe("registri dibaca dari skema.ts", () => {
     for (const n of K.ENTRI_DATA_PESERTA) assert.ok(nama.has(n), n);
     assert.deepEqual(
       [...K.ENTRI_DATA_PESERTA].sort(),
-      ["absen", "abstrak", "catatanInternal", "coba", "foto", "hadiah", "keanggotaan", "koreksi", "pendaftar", "profil", "skor"],
+      ["absen", "abstrak", "catatanInternal", "coba", "foto", "hadiah", "jawaban", "jawabanBerkas", "keanggotaan", "koreksi", "pendaftar", "profil", "skor"],
     );
     for (const n of [
       "slot",
@@ -94,6 +98,7 @@ describe("registri dibaca dari skema.ts", () => {
       "kampanye.diperbaruiOlehUid",
       "bank_soal",
       "bank",
+      "bacaanKabar",
     ]) {
       assert.ok(!K.ENTRI_DATA_PESERTA.includes(n), `${n} tidak boleh ikut: tim pengajar, materi, dan pertemuan tetap`);
     }
@@ -101,7 +106,7 @@ describe("registri dibaca dari skema.ts", () => {
     for (const n of K.ENTRI_PII_PENDAFTAR) assert.ok(K.ENTRI_DATA_PESERTA.includes(n), n);
     // Urutan eksekusi tetap menaruh pendaftar paling akhir (penghapusan massal yang bisa dilanjutkan) dan profil sebelum itu.
     const urut = K.urutkanEntri(K.rencanaEntri({ hanya: K.ENTRI_DATA_PESERTA, kecuali: ["foto"] }), true).map((e) => e.nama);
-    assert.deepEqual(urut, ["catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "hadiah", "coba", "profil", "pendaftar"]);
+    assert.deepEqual(urut, ["catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba", "profil", "pendaftar"]);
   });
 
   test("entri bank: gambar soal milik akun, dijalankan sebelum bank_soal dianonimkan dan sebelum profil", () => {
@@ -120,7 +125,7 @@ describe("registri dibaca dari skema.ts", () => {
 
   test("hanya entri dengan indeks collection-group yang dipakai untuk menemukan program", () => {
     const ditemukan = Object.fromEntries(S.KOLEKSI_DATA_PER_UID.map((e) => [e.nama, K.penemuProgram(e)]));
-    for (const n of ["pendaftar", "skor", "absen", "abstrak", "koreksi", "hadiah", "materi.penulisUid"]) assert.ok(ditemukan[n], `${n} punya penemu`);
+    for (const n of ["pendaftar", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "materi.penulisUid"]) assert.ok(ditemukan[n], `${n} punya penemu`);
     for (const n of [
       "catatanInternal",
       "coba",
@@ -135,6 +140,8 @@ describe("registri dibaca dari skema.ts", () => {
       "bank",
       "bank_soal",
       "foto",
+      "jawabanBerkas",
+      "bacaanKabar",
       "profil",
     ]) {
       assert.equal(ditemukan[n], null, `${n} tidak punya indeks collection-group`);
@@ -273,6 +280,8 @@ describe("jalur registri", () => {
       abstrak: "abstrak",
       koreksi: "koreksi",
       hadiah: "hadiah",
+      jawaban: "jawaban",
+      jawabanBerkas: "jawaban",
       coba: "coba",
       slot: "slot",
       "materi.penulisUid": "materi",
@@ -285,10 +294,27 @@ describe("jalur registri", () => {
       bank: "bank",
       bank_soal: "bank_soal",
       foto: "foto",
+      bacaanKabar: "bacaanKabar",
       profil: "pengguna",
     };
     for (const e of S.KOLEKSI_DATA_PER_UID) assert.equal(K.koleksiDariJalur(e.jalur), harap[e.nama], e.nama);
     assert.equal(Object.keys(harap).length, S.KOLEKSI_DATA_PER_UID.length, "tabel harapan mencakup seluruh registri");
+  });
+
+  test("entri kabar (A-130): jawaban per program, berkas jawaban per program dan uid, status baca milik akun", () => {
+    const cari = (n) => ({ ...S.KOLEKSI_DATA_PER_UID.find((e) => e.nama === n) });
+    assert.deepEqual(cari("jawaban"), { nama: "jawaban", jangkau: "kueriUid", jalur: "program/{pid}/jawaban", kolom: "uid", tindakan: "hapus" });
+    assert.deepEqual(cari("jawabanBerkas"), { nama: "jawabanBerkas", jangkau: "prefixStorage", jalur: "jawaban/{pid}/{uid}/", tindakan: "hapus" });
+    assert.deepEqual(cari("bacaanKabar"), { nama: "bacaanKabar", jangkau: "dokumenUid", jalur: "bacaanKabar/{uid}", tindakan: "hapus" });
+    const berkas = cari("jawabanBerkas");
+    assert.equal(K.isiJalur(berkas.jalur, { pid: "p1", uid: "u1" }), "jawaban/p1/u1/", "garis miring penutup: u1 tidak menghapus u10");
+    assert.equal(K.awalanProgram(berkas.jalur, "p1"), "jawaban/p1/");
+    // Tanpa {pid}: keluarProgram (programId terisi) hanya menghapus dokumen global yang programId-nya sama, dan bacaanKabar
+    // tidak punya programId, jadi tetap; hapus akun (programId null) menghapusnya.
+    assert.ok(!K.jalurMemuat(cari("bacaanKabar").jalur, "pid"));
+    const nama = S.KOLEKSI_DATA_PER_UID.map((e) => e.nama);
+    assert.ok(nama.indexOf("bacaanKabar") < nama.indexOf("profil"), "salinan profil tetap paling akhir");
+    assert.ok(nama.indexOf("jawaban") < nama.indexOf("jawabanBerkas"), "dokumen jawaban dihapus sebelum berkasnya");
   });
 
   test("awalanProgram dan awalanTetap untuk foto", () => {
@@ -544,14 +570,17 @@ describe("jalankanTransaksi: transaksi yang ditutup karena rebutan diulang", () 
 });
 
 describe("uidDataPendaftar: sumber uid penghapusan massal", () => {
-  /** Firestore palsu: `program/{pid}/pendaftar|catatanInternal` dan `keanggotaan where programId`. */
-  function dbPalsu({ pendaftar = [], catatan = [], anggota = [] }) {
+  /** Firestore palsu: `program/{pid}/pendaftar|catatanInternal|jawaban` dan `keanggotaan where programId`. */
+  function dbPalsu({ pendaftar = [], catatan = [], anggota = [], jawaban = [] }) {
     const hasil = (ids) => ({ docs: ids.map((id) => ({ id })), size: ids.length });
     const kueri = (ids) => ({ select: () => ({ get: async () => hasil(ids) }), where: () => kueri(ids) });
+    // Jawaban: id dokumen `{kabarId}_{uid}`, uid dibaca dari kolom `uid`.
+    const kueriJawaban = { select: () => ({ get: async () => ({ docs: jawaban.map((uid) => ({ id: `k1_${uid}`, get: (k) => (k === "uid" ? uid : undefined) })) }) }) };
+    const anak = { pendaftar, catatanInternal: catatan };
     return {
       collection: (nama) =>
         nama === "program"
-          ? { doc: () => ({ collection: (n) => kueri(n === "pendaftar" ? pendaftar : catatan) }) }
+          ? { doc: () => ({ collection: (n) => (n === "jawaban" ? kueriJawaban : n in anak ? kueri(anak[n]) : assert.fail(`subkoleksi tak terduga: ${n}`)) }) }
           : nama === "keanggotaan"
             ? kueri(anggota)
             : assert.fail(`koleksi tak terduga: ${nama}`),
@@ -569,6 +598,14 @@ describe("uidDataPendaftar: sumber uid penghapusan massal", () => {
     const db = dbPalsu({ pendaftar: ["a"], catatan: [], anggota: ["z"] });
     const hasil = await K.uidDataPendaftar(db, "p1", { keanggotaan: false });
     assert.deepEqual(hasil, { uid: ["a"], pendaftar: 1 });
+  });
+
+  test("jawaban formulir kabar (seminar, A-130): uid dari kolom uid ikut; uid rusak dilewati; tanpa opsi tidak dibaca", async () => {
+    const db = dbPalsu({ pendaftar: ["a"], jawaban: ["a", "j", "../x", ""] });
+    const hasil = await K.uidDataPendaftar(db, "p1", { keanggotaan: false, jawaban: true });
+    assert.deepEqual([...hasil.uid].sort(), ["a", "j"]);
+    assert.equal(hasil.pendaftar, 1);
+    assert.deepEqual(await K.uidDataPendaftar(db, "p1", { keanggotaan: false }), { uid: ["a"], pendaftar: 1 });
   });
 
   test("program kosong; id program tidak aman ditolak", async () => {
@@ -784,9 +821,9 @@ describe("hapusBerkasAwalan: pengecualian berkas yang dipertahankan", () => {
   });
 });
 
-describe("uidDataPendaftar dengan kegiatan: uid dari skor, absen, abstrak, koreksi, hadiah, dan coba", () => {
+describe("uidDataPendaftar dengan kegiatan: uid dari skor, absen, abstrak, koreksi, hadiah, jawaban, dan coba", () => {
   /** Firestore palsu: subkoleksi program dan `keanggotaan`; mencatat subkoleksi yang dibaca. */
-  function dbPalsu({ pendaftar = [], catatan = [], anggota = [], skor = [], absen = [], abstrak = [], koreksi = [], hadiah = [], coba = {} }) {
+  function dbPalsu({ pendaftar = [], catatan = [], anggota = [], skor = [], absen = [], abstrak = [], koreksi = [], hadiah = [], jawaban = [], coba = {} }) {
     const diakses = [];
     const snap = (docs) => ({ docs, size: docs.length });
     const dokId = (ids) => ids.map((id) => ({ id, get: () => undefined }));
@@ -800,6 +837,7 @@ describe("uidDataPendaftar dengan kegiatan: uid dari skor, absen, abstrak, korek
       abstrak: kueri(dokUid(abstrak)),
       koreksi: kueri(dokUid(koreksi)),
       hadiah: kueri(dokUid(hadiah)),
+      jawaban: kueri(dokUid(jawaban)),
       pertemuan: {
         listDocuments: async () =>
           Object.keys(coba).map((id) => ({ id, collection: () => ({ listDocuments: async () => coba[id].map((u) => ({ id: u })) }) })),
@@ -830,6 +868,16 @@ describe("uidDataPendaftar dengan kegiatan: uid dari skor, absen, abstrak, korek
     assert.deepEqual(diakses.sort(), ["catatanInternal", "pendaftar"]);
   });
 
+  test("seminar dengan jawaban: hanya jawaban yang ditambah, kegiatan lain tidak dibaca; bersama kegiatan jawaban dibaca sekali", async () => {
+    const { db, diakses } = dbPalsu({ pendaftar: ["a"], jawaban: ["k", "a", "../x"], skor: ["z"] });
+    const hasil = await K.uidDataPendaftar(db, "p1", { keanggotaan: false, jawaban: true });
+    assert.deepEqual([...hasil.uid].sort(), ["a", "k"]);
+    assert.deepEqual(diakses.sort(), ["catatanInternal", "jawaban", "pendaftar"]);
+    const b = dbPalsu({ pendaftar: ["a"], jawaban: ["k"] });
+    assert.deepEqual([...(await K.uidDataPendaftar(b.db, "p1", { keanggotaan: false, kegiatan: true, jawaban: true })).uid].sort(), ["a", "k"]);
+    assert.equal(b.diakses.filter((n) => n === "jawaban").length, 1);
+  });
+
   test("dengan kegiatan: gabungan semua sumber tanpa duplikat, dan 'dihapus' tetap jumlah dokumen pendaftar", async () => {
     const { db } = dbPalsu({
       pendaftar: ["a", "b"],
@@ -840,10 +888,11 @@ describe("uidDataPendaftar dengan kegiatan: uid dari skor, absen, abstrak, korek
       abstrak: ["f"],
       koreksi: ["g", "a"],
       hadiah: ["j", "g"],
+      jawaban: ["k", "a"],
       coba: { A_pu_1: ["h", "a"], A_pu_2: ["h", "i"], B_pu_1: [] },
     });
     const hasil = await K.uidDataPendaftar(db, "p1", { keanggotaan: true, kegiatan: true });
-    assert.deepEqual([...hasil.uid].sort(), ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]);
+    assert.deepEqual([...hasil.uid].sort(), ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"]);
     assert.equal(hasil.pendaftar, 2);
   });
 

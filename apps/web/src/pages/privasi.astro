@@ -91,6 +91,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           <strong>Hadiah poin</strong> dari panitia, misalnya untuk nilai tryout tertinggi: nama hadiahnya, catatan
           singkat, dan jumlah poinnya.
         </li>
+        <li>
+          <strong>Kabar dan formulir:</strong> jawaban formulir yang kamu isi di portal (teks, pilihan, dan berkas yang kamu
+          unggah, misalnya bukti pengumuman kelulusan), serta status baca kabar: kapan terakhir kamu membuka kotak kabar dan
+          kabar mana yang sudah kamu konfirmasi.
+        </li>
         <li><strong>Catatan internal panitia</strong> saat seleksi. Hanya panitia yang bisa membacanya.</li>
         <li><strong>Tentor:</strong> soal yang kamu tulis ke bank soal, serta materi dan catatan tentor yang kamu unggah.</li>
         <li><strong>Fasilitator:</strong> tautan Google Meet dan tautan rekaman yang kamu pasang.</li>
@@ -120,6 +125,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           Menyelenggarakan tryout, menghitung skor, dan menjaga kejujuran pengerjaan. Soal yang ditulis tentor ditinjau
           panitia, lalu soal yang disetujui bisa dipakai di tryout.
         </li>
+        <li>Menyampaikan kabar program dan mengumpulkan jawaban formulir, misalnya survei kegiatan atau hasil seleksi kampus.</li>
         <li>Membantu peserta, misalnya saat mengakses hasil UTBK atau mendampingi pilihan jurusan.</li>
         <li>Menyusun laporan kegiatan dalam bentuk angka gabungan, tanpa menyebut nama peserta.</li>
       </ul>
@@ -170,6 +176,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           fasilitator, dan jawaban pendaftaran lainnya.
         </li>
         <li>Status pendaftaran, keanggotaan program, koreksi poin beserta alasannya, dan hadiah poin yang kamu terima.</li>
+        <li>Jawaban formulir dan berkas yang kamu unggah lewat formulir kabar.</li>
       </ul>
 
       <h3>Hanya panitia</h3>
@@ -240,8 +247,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             </tr>
             <tr class="align-top">
               <th scope="row" class="px-4 py-3 font-medium text-slate-900">
-                Catatan internal seleksi, abstrak, koreksi poin, hadiah poin, keanggotaan program, dan catatan percobaan kode
-                absen
+                Catatan internal seleksi, abstrak, koreksi poin, hadiah poin, jawaban formulir beserta berkas yang kamu unggah,
+                keanggotaan program, dan catatan percobaan kode absen
               </th>
               <td class="px-4 py-3 text-slate-700">2 tahun setelah program berakhir, lalu dihapus.</td>
             </tr>
@@ -296,7 +303,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
               <td class="px-4 py-3 text-slate-700">Sampai dihapus panitia, atau sampai orang yang bersangkutan meminta datanya dihapus.</td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Profil akun dan hasil tryout</th>
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Profil akun, status baca kabar, dan hasil tryout</th>
               <td class="px-4 py-3 text-slate-700">Sampai akun dihapus.</td>
             </tr>
           </tbody>
@@ -308,13 +315,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li>Melihat dan memperbaiki data profil di halaman Profil portal.</li>
         <li>
           <strong>Keluar dari program</strong> kapan saja tanpa menghapus akun. Pendaftaran, keanggotaan, absen, poin,
-          abstrak, koreksi poin, hadiah poin, foto formal, dan tangkapan layar bukti media sosialmu di program itu ikut
-          terhapus.
+          abstrak, koreksi poin, hadiah poin, jawaban formulir, foto formal, dan tangkapan layar bukti media sosialmu di
+          program itu ikut terhapus.
         </li>
         <li>
           <strong>Menghapus akun</strong> beserta seluruh datamu di halaman Profil portal. Pendaftaran, absen, poin,
-          abstrak, koreksi poin, hadiah poin, foto formal, tangkapan layar bukti media sosial, profil, dan hasil tryout ikut
-          terhapus.
+          abstrak, koreksi poin, hadiah poin, jawaban formulir, status baca kabar, foto formal, tangkapan layar bukti media
+          sosial, profil, dan hasil tryout ikut terhapus.
         </li>
         <li>
           <strong>Meminta rekaman diturunkan.</strong> Kirim email ke panitia dengan menyebutkan program dan pertemuan yang

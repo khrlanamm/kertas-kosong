@@ -204,6 +204,46 @@ function dokumenProgram(pid, { status, berakhirMs, jenis = "bimbel", slotLengkap
   return d;
 }
 
+/** Akun yang sudah punya `bacaanKabar/{uid}` di data uji (A-130); akun lain membuatnya sendiri. */
+export const BACAAN_KABAR_ADA = ["pesertaA", "sah1", "admin1"];
+
+/** Kabar (A-130) sesuai SPEK_DOKUMEN.kabar: info, atau formulir satu pertanyaan pilihan. */
+function kabarSeed(status, { formulir = false } = {}) {
+  const t = waktu(-HARI);
+  return {
+    judul: "Kabar contoh",
+    isi: "Isi kabar contoh.",
+    jenis: formulir ? "formulir" : "info",
+    popup: false,
+    mulai: t,
+    sampai: null,
+    status,
+    sasaran: { peran: [], kelas: [] },
+    formulir: formulir
+      ? {
+          pertanyaan: [
+            { id: "status", label: "Status", keterangan: "", jenis: "pilihan", wajib: true, banyak: false, opsi: [{ id: "ya", label: "Ya" }, { id: "tidak", label: "Tidak" }], maks: null, tampilJika: null },
+          ],
+          syaratSertifikat: false,
+        }
+      : null,
+    sumber: "admin",
+    rujukan: null,
+    jumlahJawaban: formulir ? 8 : 0,
+    dibuat: t,
+    diperbarui: t,
+    terbitPada: status === "draf" ? null : t,
+  };
+}
+
+/** Status baca kabar sah yang ditulis klien (A-130): `diperbarui` = request.time. */
+export const bacaanBaru = (ubahan = {}) => ({
+  terakhirDilihat: Timestamp.fromMillis(Date.now() - 60_000),
+  dikonfirmasi: ["prog1/k-terbit", "_/u-terbit"],
+  diperbarui: serverTimestamp(),
+  ...ubahan,
+});
+
 /** Dokumen `alumni` di data uji. */
 export const ALUMNI = { berfoto: "alm01", tanpaFoto: "alm02" };
 
@@ -367,6 +407,21 @@ export function dokumenSeed() {
     ["bank_soal/b-tentorMenunggu-draf", soalContoh("draf", "tentorMenunggu", ID.utama)],
     ["bank_soal/b-tentorBeku-draf", soalContoh("draf", "tentorBeku", ID.selesai)],
   );
+
+  // Kabar (A-130): kabar program terbit, draf, ditarik di program utama dan satu terbit di program lain; kabar umum yang sama;
+  // jawaban formulir satu per aktor (seperti hadiah); status baca kabar milik pesertaA, sah1, dan admin1.
+  for (const [id, status] of [["k-terbit", "terbit"], ["k-draf", "draf"], ["k-ditarik", "ditarik"]]) {
+    d.push([`program/${ID.utama}/kabar/${id}`, kabarSeed(status, { formulir: id === "k-terbit" })]);
+    d.push([`kabar/${id.replace("k-", "u-")}`, kabarSeed(status)]);
+  }
+  d.push([`program/${ID.lain}/kabar/k-terbit`, kabarSeed("terbit")]);
+  const jawaban = (pid, uid) => [
+    `program/${pid}/jawaban/k-terbit_${uid}`,
+    { uid, kabarId: "k-terbit", isian: { status: { pilihan: ["ya"] } }, dikirim: waktu(-HARI), diperbarui: waktu(-HARI) },
+  ];
+  for (const uid of ["sandi1", "sah1", "pesertaA", "menunggu1", "tentorApu", "tentorBpu", "fasA", "fasB"]) d.push(jawaban(ID.utama, uid));
+  d.push(jawaban(ID.lain, "pesertaP2"));
+  for (const uid of BACAAN_KABAR_ADA) d.push([`bacaanKabar/${uid}`, { terakhirDilihat: waktu(-HARI), dikonfirmasi: ["prog1/k-terbit"], diperbarui: waktu(-HARI) }]);
 
   // Direktori Konsultasi Jurusan (global): satu dengan foto, satu tanpa foto.
   d.push([`alumni/${ALUMNI.berfoto}`, alumniSeed(ALUMNI.berfoto, true)]);

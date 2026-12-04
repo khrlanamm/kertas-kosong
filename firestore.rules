@@ -101,6 +101,22 @@ service cloud.firestore {
       return k.programId == pid && k.status == 'diterima';
     }
 
+    // Pendaftar diterima program ini, bimbel maupun seminar (1 pencarian). Kabar program memakai pendaftar, bukan
+    // keanggotaan, karena seminar tidak punya keanggotaan (A-130).
+    function pendaftarDiterima(pid) {
+      return get(/databases/$(database)/documents/program/$(pid)/pendaftar/$(request.auth.uid)).data.status == 'diterima';
+    }
+
+    // Status baca kabar milik sendiri (A-130): kunci tepat, dikonfirmasi berupa list <= 200 (bentuk tiap butir tidak bisa
+    // diperiksa rules; klien membuang yang tertua), terakhirDilihat tidak di masa depan, diperbarui == waktu server.
+    function bacaanKabarValid(d) {
+      return d.keys().hasOnly(['terakhirDilihat', 'dikonfirmasi', 'diperbarui'])
+        && d.keys().hasAll(['terakhirDilihat', 'dikonfirmasi', 'diperbarui'])
+        && d.terakhirDilihat is timestamp && d.terakhirDilihat <= request.time
+        && d.dikonfirmasi is list && d.dikonfirmasi.size() <= 200
+        && d.diperbarui == request.time;
+    }
+
     // Program aktif (kontrak bagian 1): status bukan selesai/dihapus, dan berakhir kosong atau belum lewat (1 pencarian).
     function programBerjalan(pid) {
       let p = get(dokProgram(pid)).data;
@@ -497,6 +513,23 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Kabar program (A-130): pendaftar diterima (bimbel dan seminar) membaca kabar terbit; admin semua. Sasaran peran dan
+      // kelas TIDAK dibatasi rules (hanya disaring tampilan): semua anggota diterima bisa membaca semua kabar terbit program.
+      // List anggota wajib limit <= 100 dan saringan status == 'terbit'. Ditulis hanya server (kelolaKabar).
+      match /kabar/{kabarId} {
+        allow get: if (portalSah() && resource.data.status == 'terbit' && pendaftarDiterima(pid)) || admin();
+        allow list: if (portalSah() && request.query.limit <= 100 && resource.data.status == 'terbit' && pendaftarDiterima(pid))
+          || admin();
+        allow write: if false;
+      }
+
+      // Jawaban formulir kabar (A-130): pemilik (resource.data.uid) atau admin. Ditulis hanya server (kelolaKabar.jawab).
+      match /jawaban/{jawabanId} {
+        allow get: if (portalSah() && resource.data.uid == request.auth.uid) || admin();
+        allow list: if (portalSah() && request.query.limit <= 300 && resource.data.uid == request.auth.uid) || admin();
+        allow write: if false;
+      }
+
       // Abstrak: pemilik, staf slot dari pertemuannya, atau admin. Ditulis hanya server.
       match /abstrak/{abstrakId} {
         allow get: if (portalSah()
@@ -555,6 +588,23 @@ service cloud.firestore {
       allow update: if alumniValid(request.resource.data, alumniId) && alumniStempelUbah(request.resource.data, resource.data)
         && admin();
       allow delete: if admin();
+    }
+
+    // Kabar umum (A-130): semua akun sah membaca kabar terbit (list wajib limit <= 100 dan status == 'terbit'); admin semua.
+    // Ditulis hanya server (kelolaKabar).
+    match /kabar/{kabarId} {
+      allow get: if (portalSah() && resource.data.status == 'terbit') || admin();
+      allow list: if (portalSah() && request.query.limit <= 100 && resource.data.status == 'terbit') || admin();
+      allow write: if false;
+    }
+
+    // Status baca kabar (A-130): hanya pemiliknya, get saja (tanpa list), buat dan ubah dengan kunci tepat. Profil harus ada:
+    // akun yang sedang dihapus tidak bisa menulisnya lagi. Tidak bisa dihapus klien (ikut terhapus bersama akun).
+    match /bacaanKabar/{uid} {
+      allow get: if portalSah() && request.auth.uid == uid;
+      allow create, update: if portalSah() && request.auth.uid == uid
+        && bacaanKabarValid(request.resource.data)
+        && exists(dokPengguna());
     }
 
     // Daftar pendaftaran milik sendiri di semua program (collection group query). Admin ikut diizinkan.
