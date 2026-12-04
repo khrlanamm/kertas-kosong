@@ -17,6 +17,7 @@ class AdminShell extends StatelessWidget {
     (ikon: Icons.edit_note, label: 'Tryout', rute: Rute.adminUjian),
     (ikon: Icons.quiz_outlined, label: 'Bank soal', rute: Rute.adminBankSoal),
     (ikon: Icons.people_outline, label: 'Pengguna', rute: Rute.adminPengguna),
+    (ikon: Icons.school_outlined, label: 'Alumni', rute: Rute.adminAlumni),
   ];
 
   int get _terpilih => _menu.indexWhere((m) => lokasi.startsWith(m.rute)).clamp(0, _menu.length - 1);

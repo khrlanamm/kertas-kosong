@@ -96,7 +96,7 @@ void main() {
     final panggilan = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan);
     expect(panggilan, hasLength(1));
     expect(panggilan.single.data['jenis'], 'bimbel');
-    expect(panggilan.single.data['perubahan'], {'judul': 'Bimbel Ayo Kuliah 2027', 'uji': true});
+    expect(panggilan.single.data['perubahan'], {'judul': 'Bimbel Ayo Kuliah 2027', 'uji': true, 'konsultasi': false});
     expect(panggilan.single.data.containsKey('programId'), isFalse);
     expect(router.state.uri.path, '/admin/program/prog-baru-1');
   });
@@ -114,6 +114,45 @@ void main() {
     final p = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram).single;
     expect(p.data['jenis'], 'seminar');
     expect((p.data['perubahan'] as Map)['uji'], false);
+  });
+
+  testWidgets('dialog Program baru: Konsultasi Jurusan hanya untuk bimbel dan ikut dikirim', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'programId': 'prog-baru-1'}, aksi: Kontrak.aksiKelolaProgramSimpan);
+    final repo = FakeRepoBimbel()
+      ..isiProgramAdmin([])
+      ..isiProgram('prog-baru-1', programDraf());
+    await pasangAdmin(tester, repo: repo, fungsi: fungsi);
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Program baru'));
+    final kotak = find.widgetWithText(CheckboxListTile, 'Aktifkan Konsultasi Jurusan');
+    expect(kotak, findsOneWidget);
+    expect(find.textContaining('beserta nomor WhatsApp-nya'), findsOneWidget);
+    await ketuk(tester, kotak);
+    // Seminar tidak punya Konsultasi Jurusan; kembali ke bimbel, centangnya masih ada.
+    await ketuk(tester, find.text('Seminar'));
+    expect(kotak, findsNothing);
+    await ketuk(tester, find.text('Bimbel'));
+    expect(tester.widget<CheckboxListTile>(kotak).value, isTrue);
+    await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Bimbel Ayo Kuliah 2027');
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Buat'));
+    final p = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan).single;
+    expect(p.data['jenis'], 'bimbel');
+    expect(p.data['perubahan'], {'judul': 'Bimbel Ayo Kuliah 2027', 'uji': false, 'konsultasi': true});
+  });
+
+  testWidgets('dialog Program baru: seminar tidak pernah mengirim konsultasi walau sempat dicentang', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'programId': 'sem-1'}, aksi: Kontrak.aksiKelolaProgramSimpan);
+    final repo = FakeRepoBimbel()
+      ..isiProgramAdmin([])
+      ..isiProgram('sem-1', programSeminar());
+    await pasangAdmin(tester, repo: repo, fungsi: fungsi);
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Program baru'));
+    await ketuk(tester, find.widgetWithText(CheckboxListTile, 'Aktifkan Konsultasi Jurusan'));
+    await ketuk(tester, find.text('Seminar'));
+    await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Seminar Ayo Kuliah 2027');
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Buat'));
+    final p = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram).single;
+    expect(p.data['jenis'], 'seminar');
+    expect(p.data['perubahan'], {'judul': 'Seminar Ayo Kuliah 2027', 'uji': false});
   });
 
   testWidgets('dialog Program baru: galat server ditampilkan dan dialog tetap terbuka', (tester) async {
@@ -165,6 +204,9 @@ void main() {
         await ketuk(tester, find.widgetWithText(FloatingActionButton, 'Program baru'));
         expect(find.text('Program uji coba (bisa dihapus bersih)'), findsOneWidget);
         expect(tester.takeException(), isNull);
+        // Isi dialog ditelusuri sampai centang Konsultasi Jurusan dan tombolnya.
+        final d = await telusuriSemua(tester, gulir: find.byType(Dialog));
+        expect(d.teks, containsAll(['Program uji coba (bisa dihapus bersih)', 'Aktifkan Konsultasi Jurusan', 'Buat']));
       });
     }
   }

@@ -40,3 +40,10 @@ final pilihFotoProvider = Provider<PemilihFoto>((ref) => platform.pilihFotoPlatf
 
 /// Pemerkecil foto. Di web memakai kanvas browser (`util/bimbel/gambar.dart`); diganti di tes.
 final siapkanFotoProvider = Provider<PemerkecilFoto>((ref) => (bytes) => siapkanFoto(bytes));
+
+/// Memperkecil foto (JPEG) dengan sisi terpanjang [sisiMaks] piksel, untuk foto yang lebih kecil dari foto formal pendaftar
+/// (mis. foto direktori alumni). Dipisah dari [PemerkecilFoto] supaya pemerkecil palsu lama di tes tetap cocok.
+typedef PemerkecilFotoBersisi = Future<FotoSiap> Function(Uint8List bytes, {required int sisiMaks});
+
+/// Pemerkecil foto dengan sisi terpanjang pilihan pemanggil. Di web memakai kanvas browser; diganti di tes.
+final siapkanFotoBersisiProvider = Provider<PemerkecilFotoBersisi>((ref) => (bytes, {required sisiMaks}) => siapkanFoto(bytes, sisiMaks: sisiMaks));

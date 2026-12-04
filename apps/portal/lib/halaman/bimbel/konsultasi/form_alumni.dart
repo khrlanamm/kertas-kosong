@@ -1,0 +1,507 @@
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_alumni.dart';
+import '../../../data/providers.dart' show authProvider;
+import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../layanan/bimbel/pilih_foto.dart';
+import '../../../layanan/bimbel/tulis_alumni.dart';
+import '../../../tema.dart';
+import '../../../util/bimbel/gambar.dart' show masukanMaksByte, tipeDariBytes;
+import '../../../util/bimbel/saring_alumni.dart';
+import '../../../util/bimbel/validasi.dart' show normalNoHp;
+import '../../../util/waktu.dart' show formatTanggal;
+import '../../../widget/spanduk.dart';
+import 'avatar_alumni.dart';
+
+/// Buka isian alumni sebagai dialog. [ubah] mengisi ulang data yang sudah ada; null berarti tambah orang baru. [semua] =
+/// direktori yang sedang dimuat, sumber saran ejaan kampus, fakultas, jurusan, prodi, dan label. Mengembalikan hasil simpan,
+/// atau null bila dibatalkan.
+Future<HasilSimpanAlumni?> tampilkanFormAlumni(BuildContext context, {Alumni? ubah, List<Alumni> semua = const []}) => showDialog<HasilSimpanAlumni>(
+  context: context,
+  barrierDismissible: false,
+  builder: (_) => FormAlumni(ubah: ubah, semua: semua),
+);
+
+/// Isian satu orang di direktori Konsultasi Jurusan: foto, data kampus, nomor WhatsApp, label, penanda konselor, dan
+/// persetujuan (wajib dicentang saat menambah; saat mengubah hanya ditampilkan tanggalnya).
+class FormAlumni extends ConsumerStatefulWidget {
+  const FormAlumni({super.key, this.ubah, this.semua = const []});
+
+  /// Data yang diubah; null untuk orang baru.
+  final Alumni? ubah;
+  final List<Alumni> semua;
+
+  @override
+  ConsumerState<FormAlumni> createState() => _FormAlumniState();
+}
+
+class _FormAlumniState extends ConsumerState<FormAlumni> {
+  late final TextEditingController _nama;
+  late final TextEditingController _kampus;
+  late final TextEditingController _fakultas;
+  late final TextEditingController _jurusan;
+  late final TextEditingController _prodi;
+  late final TextEditingController _noWa;
+  late final TextEditingController _label;
+
+  /// Autocomplete yang diberi pengendali sendiri juga harus diberi fokusnya sendiri.
+  final _fokusKampus = FocusNode();
+  final _fokusFakultas = FocusNode();
+  final _fokusJurusan = FocusNode();
+  final _fokusProdi = FocusNode();
+  final _fokusLabel = FocusNode();
+
+  late bool _konselor;
+  bool _setuju = false;
+  PilihanFotoAlumni _foto = const FotoTetap();
+  bool _memprosesFoto = false;
+  String? _galatFoto;
+  bool _sibuk = false;
+  bool _dicoba = false;
+  String? _galat;
+
+  late final List<String> _saranKampus;
+  late final List<String> _saranFakultas;
+  late final List<String> _saranJurusan;
+  late final List<String> _saranProdi;
+  late final List<String> _saranLabel;
+
+  static const String _pesanFormat = 'Berkas harus berupa gambar JPEG, PNG, atau WebP.';
+  static const String _pesanTerlaluBesar = 'Berkas terlalu besar. Pilih foto yang ukurannya di bawah 20 MB.';
+
+  Alumni? get _lama => widget.ubah;
+  bool get _mengubah => _lama != null;
+  bool get _nonaktif => _sibuk || _memprosesFoto;
+
+  @override
+  void initState() {
+    super.initState();
+    final a = _lama;
+    _nama = TextEditingController(text: a?.nama ?? '');
+    _kampus = TextEditingController(text: a?.kampus ?? '');
+    _fakultas = TextEditingController(text: a?.fakultas ?? '');
+    _jurusan = TextEditingController(text: a?.jurusan ?? '');
+    _prodi = TextEditingController(text: a?.prodi ?? '');
+    _noWa = TextEditingController(text: a?.noWa ?? '');
+    _label = TextEditingController(text: a?.label ?? '');
+    _konselor = a?.konselor ?? false;
+    final semua = widget.semua;
+    _saranKampus = pilihanUnik(semua.map((x) => x.kampus));
+    _saranFakultas = pilihanUnik(semua.map((x) => x.fakultas));
+    _saranJurusan = pilihanUnik(semua.map((x) => x.jurusan));
+    _saranProdi = pilihanUnik(semua.map((x) => x.prodi));
+    _saranLabel = pilihanUnik(semua.map((x) => x.label));
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_nama, _kampus, _fakultas, _jurusan, _prodi, _noWa, _label]) {
+      c.dispose();
+    }
+    for (final f in [_fokusKampus, _fokusFakultas, _fokusJurusan, _fokusProdi, _fokusLabel]) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+
+  // -------------------------------------------------------------------------------------------------------------------------
+  // Validasi (panjang dihitung sebagai `String.length` sesudah dipangkas, tidak pernah lebih kecil dari hitungan rules)
+
+  static String? _wajib(String v, String nama, int maks) {
+    final t = v.trim();
+    if (t.isEmpty) return '$nama wajib diisi.';
+    if (t.length > maks) return '$nama maksimal $maks karakter.';
+    return null;
+  }
+
+  static String? _opsional(String v, String nama, int maks) => v.trim().length > maks ? '$nama maksimal $maks karakter.' : null;
+
+  String? get _salahNama => _wajib(_nama.text, 'Nama', Kontrak.batasNamaMaks);
+  String? get _salahKampus => _wajib(_kampus.text, 'Kampus', Kontrak.batasAlumniTeksMaks);
+  String? get _salahFakultas => _opsional(_fakultas.text, 'Fakultas', Kontrak.batasAlumniTeksMaks);
+  String? get _salahJurusan => _wajib(_jurusan.text, 'Jurusan', Kontrak.batasAlumniTeksMaks);
+  String? get _salahProdi => _opsional(_prodi.text, 'Program studi', Kontrak.batasAlumniTeksMaks);
+  String? get _salahLabel => _opsional(_label.text, 'Label', Kontrak.batasAlumniLabelMaks);
+
+  String? get _salahNoWa {
+    if (_noWa.text.trim().isEmpty) return 'Nomor WhatsApp wajib diisi.';
+    return normalNoHp(_noWa.text) == null ? 'Nomor WhatsApp tidak valid. Contoh: 081234567890.' : null;
+  }
+
+  /// Persetujuan wajib saat menambah orang baru; data lama sudah membawa persetujuannya.
+  String? get _salahSetuju => _mengubah || _setuju ? null : 'Centang persetujuan ini sebelum menyimpan.';
+
+  bool get _adaSalah => [_salahNama, _salahKampus, _salahFakultas, _salahJurusan, _salahProdi, _salahNoWa, _salahLabel, _salahSetuju].any((s) => s != null);
+
+  // -------------------------------------------------------------------------------------------------------------------------
+  // Foto
+
+  /// Foto yang akan tampil sesudah disimpan.
+  bool get _adaFoto => switch (_foto) {
+    FotoBaru() => true,
+    FotoDihapus() => false,
+    FotoTetap() => _lama?.berfoto ?? false,
+  };
+
+  Future<void> _pilihFoto() async {
+    setState(() => _galatFoto = null);
+    BerkasFoto? berkas;
+    try {
+      berkas = await ref.read(pilihFotoProvider)();
+    } on UnsupportedError {
+      if (mounted) setState(() => _galatFoto = 'Memilih foto belum bisa di perangkat ini. Buka portal lewat browser.');
+      return;
+    } on BerkasFotoTerlaluBesar {
+      // Pemilih menolak berkas besar sebelum membacanya ke memori.
+      if (mounted) setState(() => _galatFoto = _pesanTerlaluBesar);
+      return;
+    } catch (_) {
+      if (mounted) setState(() => _galatFoto = 'Berkas tidak bisa dibaca. Coba pilih foto lain.');
+      return;
+    }
+    if (berkas == null || !mounted) return;
+    final bytes = berkas.bytes;
+    if (bytes.isEmpty || tipeDariBytes(bytes) == null) {
+      setState(() => _galatFoto = _pesanFormat);
+      return;
+    }
+    if (bytes.length > masukanMaksByte) {
+      setState(() => _galatFoto = _pesanTerlaluBesar);
+      return;
+    }
+    setState(() => _memprosesFoto = true);
+    try {
+      final hasil = await ref.read(siapkanFotoBersisiProvider)(bytes, sisiMaks: Kontrak.batasAlumniFotoSisiMaks);
+      if (!mounted) return;
+      // Diperkecil ke 480 px hasilnya jauh di bawah 1 MB; tetap dijaga karena Storage menolak berkas sebesar itu.
+      if (hasil.bytes.isEmpty || tipeDariBytes(hasil.bytes) == null) {
+        setState(() => _galatFoto = _pesanFormat);
+      } else if (hasil.bytes.length >= Kontrak.batasAlumniFotoMaksByte) {
+        setState(() => _galatFoto = 'Foto masih terlalu besar (maksimal 1 MB) meski sudah diperkecil. Coba foto lain.');
+      } else {
+        setState(() => _foto = FotoBaru(hasil.bytes));
+      }
+    } on FormatException catch (e) {
+      if (mounted) setState(() => _galatFoto = e.message.isEmpty ? _pesanFormat : e.message);
+    } catch (_) {
+      if (mounted) setState(() => _galatFoto = 'Foto tidak bisa diproses. Coba foto lain.');
+    } finally {
+      if (mounted) setState(() => _memprosesFoto = false);
+    }
+  }
+
+  void _hapusFoto() => setState(() {
+    _galatFoto = null;
+    // Foto lama ikut dibuang; tanpa foto lama, cukup lupakan foto baru yang belum diunggah.
+    _foto = (_lama?.berfoto ?? false) ? const FotoDihapus() : const FotoTetap();
+  });
+
+  // -------------------------------------------------------------------------------------------------------------------------
+  // Simpan
+
+  Future<void> _simpan() async {
+    setState(() {
+      _dicoba = true;
+      _galat = null;
+    });
+    if (_adaSalah) return;
+    setState(() => _sibuk = true);
+    final uid = (await ref.read(authProvider.future))?.uid;
+    if (!mounted) return;
+    if (uid == null) {
+      setState(() {
+        _sibuk = false;
+        _galat = 'Silakan masuk terlebih dahulu.';
+      });
+      return;
+    }
+    final isi = IsiAlumni(
+      nama: _nama.text.trim(),
+      kampus: _kampus.text.trim(),
+      fakultas: _fakultas.text.trim(),
+      jurusan: _jurusan.text.trim(),
+      prodi: _prodi.text.trim(),
+      noWa: normalNoHp(_noWa.text)!,
+      label: _label.text.trim(),
+      konselor: _konselor,
+    );
+    try {
+      final hasil = await simpanAlumni(ref.read(tulisAlumniProvider), uid: uid, isi: isi, foto: _foto, lama: _lama);
+      if (mounted) Navigator.pop(context, hasil);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sibuk = false;
+        _galat = GalatBimbel.dari(e).pesan;
+      });
+    }
+  }
+
+  // -------------------------------------------------------------------------------------------------------------------------
+  // Tampilan
+
+  /// Saran ejaan yang sudah dipakai di direktori: cocok bila memuat ketikan (huruf besar-kecil dan spasi berlebih diabaikan).
+  /// Ejaan yang persis sama dengan ketikan tidak ditawarkan lagi.
+  static Iterable<String> _saran(List<String> pilihan, TextEditingValue v) {
+    final q = normalAlumni(v.text);
+    if (q.isEmpty) return const [];
+    final ketikan = v.text.trim();
+    return pilihan.where((p) => p != ketikan && normalAlumni(p).contains(q)).take(8);
+  }
+
+  InputDecoration _hiasan(String label, {String? salah, String? bantuan, bool sembunyikanHitungan = true}) => InputDecoration(
+    labelText: label,
+    errorText: _dicoba ? salah : null,
+    errorMaxLines: 3,
+    helperText: bantuan,
+    helperMaxLines: 3,
+    // Batas 150 karakter jarang tersentuh; penghitung hanya untuk kolom pendek supaya dialog tidak ramai.
+    counterText: sembunyikanHitungan ? '' : null,
+  );
+
+  Widget _kolomSaran({
+    required String label,
+    required TextEditingController pengendali,
+    required FocusNode fokus,
+    required List<String> pilihan,
+    required int maks,
+    String? salah,
+    String? bantuan,
+    bool sembunyikanHitungan = true,
+  }) => Autocomplete<String>(
+    textEditingController: pengendali,
+    focusNode: fokus,
+    optionsBuilder: (v) => _saran(pilihan, v),
+    onSelected: (_) => setState(() {}),
+    fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) => TextField(
+      controller: controller,
+      focusNode: focusNode,
+      enabled: !_nonaktif,
+      maxLength: maks,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.next,
+      decoration: _hiasan(label, salah: salah, bantuan: bantuan, sembunyikanHitungan: sembunyikanHitungan),
+      onChanged: (_) => setState(() {}),
+      onSubmitted: (_) => onFieldSubmitted(),
+    ),
+  );
+
+  Widget _bagianFoto(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final foto = _foto;
+    final Widget pratinjau = switch (foto) {
+      FotoBaru(:final data) => ClipOval(
+        child: Image.memory(
+          data,
+          key: const ValueKey('pratinjau-foto-alumni'),
+          width: 72,
+          height: 72,
+          fit: BoxFit.cover,
+          semanticLabel: 'Pratinjau foto baru',
+          errorBuilder: (context, error, stack) => AvatarAlumni(nama: _nama.text, ukuran: 72),
+        ),
+      ),
+      FotoDihapus() => AvatarAlumni(nama: _nama.text, ukuran: 72),
+      FotoTetap() => AvatarAlumni(nama: _nama.text, fotoUrl: _adaFoto ? _lama?.fotoUrl : null, ukuran: 72),
+    };
+    final keterangan = switch (foto) {
+      FotoBaru(:final Uint8List data) => 'Foto baru siap diunggah (${(data.length / 1024).ceil()} KB).',
+      FotoDihapus() => 'Foto akan dihapus saat disimpan.',
+      FotoTetap() => _adaFoto ? 'Foto tersimpan.' : 'Belum ada foto. Tanpa foto, inisial nama yang tampil.',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            pratinjau,
+            const SizedBox(width: Jarak.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Foto (tidak wajib)', style: tema.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(keterangan, style: tema.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: Jarak.s2),
+        Wrap(
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
+          children: [
+            OutlinedButton.icon(
+              key: const ValueKey('tombol-pilih-foto-alumni'),
+              onPressed: _nonaktif ? null : _pilihFoto,
+              icon: _memprosesFoto
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.add_photo_alternate_outlined),
+              label: Text(_memprosesFoto ? 'Memproses foto' : (_adaFoto ? 'Ganti foto' : 'Pilih foto')),
+            ),
+            if (_adaFoto) TextButton(onPressed: _nonaktif ? null : _hapusFoto, child: const Text('Hapus foto')),
+          ],
+        ),
+        if (_galatFoto != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Jarak.s2),
+            child: Text(
+              _galatFoto!,
+              key: const ValueKey('galat-foto-alumni'),
+              style: tema.bodySmall?.copyWith(color: Warna.salah),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _persetujuan(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final lama = _lama;
+    if (lama != null) {
+      final waktu = lama.setuju;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(Icons.verified_user_outlined, size: 20, color: Warna.benar),
+          ),
+          const SizedBox(width: Jarak.s2),
+          Expanded(
+            child: Text(
+              waktu == null ? 'Persetujuan dicatat saat data ini ditambahkan.' : 'Persetujuan dicatat ${formatTanggal(waktu)}.',
+              style: tema.bodyMedium,
+            ),
+          ),
+        ],
+      );
+    }
+    final salah = _dicoba ? _salahSetuju : null;
+    return CheckboxListTile(
+      value: _setuju,
+      onChanged: _nonaktif ? null : (v) => setState(() => _setuju = v ?? false),
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+      isError: salah != null,
+      title: const Text('Orang ini sudah setuju foto, data, dan nomor WhatsApp-nya ditampilkan ke anggota program.'),
+      subtitle: salah == null ? null : Text(salah, style: tema.bodySmall?.copyWith(color: Warna.salah)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_sibuk,
+      child: AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.all(Jarak.s4),
+        title: Text(_mengubah ? 'Ubah data alumni' : 'Tambah alumni'),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _bagianFoto(context),
+              const SizedBox(height: Jarak.s4),
+              TextField(
+                controller: _nama,
+                enabled: !_nonaktif,
+                maxLength: Kontrak.batasNamaMaks,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                decoration: _hiasan('Nama', salah: _salahNama),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: Jarak.s2),
+              _kolomSaran(
+                label: 'Kampus',
+                pengendali: _kampus,
+                fokus: _fokusKampus,
+                pilihan: _saranKampus,
+                maks: Kontrak.batasAlumniTeksMaks,
+                salah: _salahKampus,
+              ),
+              const SizedBox(height: Jarak.s2),
+              _kolomSaran(
+                label: 'Fakultas (tidak wajib)',
+                pengendali: _fakultas,
+                fokus: _fokusFakultas,
+                pilihan: _saranFakultas,
+                maks: Kontrak.batasAlumniTeksMaks,
+                salah: _salahFakultas,
+              ),
+              const SizedBox(height: Jarak.s2),
+              _kolomSaran(
+                label: 'Jurusan',
+                pengendali: _jurusan,
+                fokus: _fokusJurusan,
+                pilihan: _saranJurusan,
+                maks: Kontrak.batasAlumniTeksMaks,
+                salah: _salahJurusan,
+              ),
+              const SizedBox(height: Jarak.s2),
+              _kolomSaran(
+                label: 'Program studi (tidak wajib)',
+                pengendali: _prodi,
+                fokus: _fokusProdi,
+                pilihan: _saranProdi,
+                maks: Kontrak.batasAlumniTeksMaks,
+                salah: _salahProdi,
+              ),
+              const SizedBox(height: Jarak.s2),
+              TextField(
+                controller: _noWa,
+                enabled: !_nonaktif,
+                keyboardType: TextInputType.phone,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                decoration: _hiasan('Nomor WhatsApp', salah: _salahNoWa, bantuan: 'Contoh: 081234567890. Nomor ini tampil ke anggota program.'),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: Jarak.s2),
+              _kolomSaran(
+                label: 'Label (tidak wajib)',
+                pengendali: _label,
+                fokus: _fokusLabel,
+                pilihan: _saranLabel,
+                maks: Kontrak.batasAlumniLabelMaks,
+                salah: _salahLabel,
+                bantuan: 'Contoh: Alumni Bimbel Ayo Kuliah 2024',
+                sembunyikanHitungan: false,
+              ),
+              const SizedBox(height: Jarak.s2),
+              SwitchListTile(
+                value: _konselor,
+                onChanged: _nonaktif ? null : (v) => setState(() => _konselor = v),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Konselor jurusan'),
+                subtitle: const Text('Tampil di bagian atas halaman Konsultasi Jurusan.'),
+              ),
+              const SizedBox(height: Jarak.s2),
+              _persetujuan(context),
+              if (_dicoba && _adaSalah) ...[
+                const SizedBox(height: Jarak.s3),
+                const Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: 'Periksa lagi isian yang ditandai.', umumkan: true),
+              ] else if (_galat != null) ...[
+                const SizedBox(height: Jarak.s3),
+                Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: _galat!, umumkan: true),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
+          FilledButton(onPressed: _nonaktif ? null : _simpan, child: Text(_sibuk ? 'Menyimpan' : (_mengubah ? 'Simpan perubahan' : 'Simpan'))),
+        ],
+      ),
+    );
+  }
+}

@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
+import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/kartu_bagian.dart';
@@ -10,7 +12,7 @@ import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
-/// Langkah "Info": judul, deskripsi, nama tampil, tanggal berakhir, dan kolom khusus seminar.
+/// Langkah "Info": judul, deskripsi, nama tampil, tanggal berakhir, fitur tambahan bimbel, dan kolom khusus seminar.
 class LangkahInfo extends ConsumerStatefulWidget {
   const LangkahInfo({super.key, required this.konteks});
 
@@ -27,6 +29,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
   late final TextEditingController _tempat;
   late TampilNama _tampilNama;
   DateTime? _berakhir;
+  late bool _konsultasi;
   bool _berubah = false;
   bool _sibuk = false;
 
@@ -42,6 +45,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
     _tempat = TextEditingController(text: _p.tempat);
     _tampilNama = _p.tampilNama;
     _berakhir = _p.berakhir ?? batasBerakhirMinimal(_p.fase, _p.poin.abstrakHari);
+    _konsultasi = _p.konsultasi;
   }
 
   @override
@@ -88,6 +92,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
       'deskripsi': _deskripsi.text.trim(),
       if (_p.bimbel) 'tampilNama': _tampilNama.nilai,
       if (_p.bimbel && _berakhir != null) 'berakhir': _berakhir!.millisecondsSinceEpoch,
+      if (_p.bimbel) 'konsultasi': _konsultasi,
       if (!_p.bimbel) 'waktuAcara': _waktuAcara.text.trim(),
       if (!_p.bimbel) 'tempat': _tempat.text.trim(),
     };
@@ -231,6 +236,36 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                         const SizedBox(height: Jarak.s3),
                         DaftarGalat([galatBerakhir]),
                       ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Jarak.s4),
+                KartuBagian(
+                  judul: 'Fitur tambahan',
+                  ikon: Icons.extension_outlined,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CheckboxListTile(
+                        value: _konsultasi,
+                        onChanged: _aktif
+                            ? (v) {
+                                _konsultasi = v ?? false;
+                                _tandai();
+                              }
+                            : null,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Aktifkan Konsultasi Jurusan'),
+                        subtitle: const Text('Anggota yang diterima bisa melihat daftar konselor jurusan dan alumni beserta nomor WhatsApp-nya.'),
+                      ),
+                      // Daftar alumni berlaku untuk semua program, jadi diisi di menu tersendiri.
+                      TextButton.icon(
+                        onPressed: () => context.go(Rute.adminAlumni),
+                        icon: const Icon(Icons.arrow_forward),
+                        iconAlignment: IconAlignment.end,
+                        label: const Text('Isi daftar alumni di menu Alumni.'),
+                      ),
                     ],
                   ),
                 ),

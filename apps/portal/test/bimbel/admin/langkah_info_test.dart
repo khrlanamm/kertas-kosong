@@ -39,13 +39,38 @@ void main() {
     await ketuk(tester, _simpan);
     expect(r.panggilan, hasLength(1));
     final p = r.panggilan.single.perubahan;
-    expect(p.keys.toSet(), {'judul', 'deskripsi', 'tampilNama', 'berakhir'});
+    expect(p.keys.toSet(), {'judul', 'deskripsi', 'tampilNama', 'berakhir', 'konsultasi'});
+    expect(p['konsultasi'], false);
     expect(p['judul'], 'Bimbel Baru');
     expect(p['deskripsi'], '**Syarat** kelas 12');
     expect(p['tampilNama'], 'lengkap');
     expect(p['berakhir'], programDraf().berakhir!.millisecondsSinceEpoch);
     expect(find.text('Tersimpan'), findsOneWidget);
     expect(r.perubahanBerganti, [true, false]);
+  });
+
+  testWidgets('bimbel: Konsultasi Jurusan dicentang menandai perubahan lalu ikut disimpan', (tester) async {
+    final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
+    expect(find.text('Fitur tambahan'), findsOneWidget);
+    expect(find.text('Isi daftar alumni di menu Alumni.'), findsOneWidget);
+    final kotak = find.widgetWithText(CheckboxListTile, 'Aktifkan Konsultasi Jurusan');
+    expect(tester.widget<CheckboxListTile>(kotak).value, isFalse);
+    expect(tester.widget<FilledButton>(_simpan).onPressed, isNull);
+    await ketuk(tester, kotak);
+    expect(tester.widget<CheckboxListTile>(kotak).value, isTrue);
+    expect(r.perubahanBerganti, [true]);
+    await ketuk(tester, _simpan);
+    expect(r.panggilan.single.perubahan['konsultasi'], true);
+    expect(r.perubahanBerganti, [true, false]);
+  });
+
+  testWidgets('bimbel: Konsultasi Jurusan yang sudah aktif tercentang dan bisa dimatikan', (tester) async {
+    final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf(timpa: {'konsultasi': true}))));
+    final kotak = find.widgetWithText(CheckboxListTile, 'Aktifkan Konsultasi Jurusan');
+    expect(tester.widget<CheckboxListTile>(kotak).value, isTrue);
+    await ketuk(tester, kotak);
+    await ketuk(tester, _simpan);
+    expect(r.panggilan.single.perubahan['konsultasi'], false);
   });
 
   testWidgets('mengubah nama tampil memunculkan catatan hitung ulang peringkat', (tester) async {
@@ -101,6 +126,8 @@ void main() {
     expect(_kolom('Tempat'), findsOneWidget);
     expect(find.text('Nama di papan peringkat'), findsNothing);
     expect(find.text('Program berakhir'), findsNothing);
+    expect(find.text('Fitur tambahan'), findsNothing);
+    expect(find.text('Aktifkan Konsultasi Jurusan'), findsNothing);
     await isi(tester, _kolom('Waktu acara'), 'Sabtu, 23 Januari 2027');
     await isi(tester, _kolom('Tempat'), 'Aula SMAN 1');
     await ketuk(tester, _simpan);
@@ -121,6 +148,7 @@ void main() {
     expect(tester.widget<TextField>(_kolom('Judul')).enabled, isFalse);
     expect(_simpan, findsNothing);
     expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Pakai bawaan')).onPressed, isNull);
+    expect(tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Aktifkan Konsultasi Jurusan')).onChanged, isNull);
   });
 
   for (final (lebar, tinggi) in ukuranLayar) {
@@ -130,7 +158,22 @@ void main() {
         await isi(tester, _kolom('Judul'), '');
         // Telusuri seluruh formulir bertahap; isi kunci dari atas sampai tombol Simpan harus tampil.
         final h = await telusuriSemua(tester);
-        expect(h.teks, containsAll(['Judul dan deskripsi', 'Judul wajib diisi.', 'Deskripsi dan syarat (mendukung Markdown)', 'Nama di papan peringkat', 'Program berakhir', 'Pakai bawaan', 'Simpan', 'Belum disimpan']));
+        expect(
+          h.teks,
+          containsAll([
+            'Judul dan deskripsi',
+            'Judul wajib diisi.',
+            'Deskripsi dan syarat (mendukung Markdown)',
+            'Nama di papan peringkat',
+            'Program berakhir',
+            'Pakai bawaan',
+            'Fitur tambahan',
+            'Aktifkan Konsultasi Jurusan',
+            'Isi daftar alumni di menu Alumni.',
+            'Simpan',
+            'Belum disimpan',
+          ]),
+        );
         await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programSeminar())), lebar: lebar, tinggi: tinggi, skala: skala);
         final s = await telusuriSemua(tester);
         expect(s.teks, containsAll(['Judul dan deskripsi', 'Acara', 'Waktu acara', 'Tempat', 'Simpan', 'Tersimpan']));

@@ -186,6 +186,9 @@ class _DialogProgramBaruState extends ConsumerState<_DialogProgramBaru> {
   final _judul = TextEditingController();
   JenisProgram _jenis = JenisProgram.bimbel;
   bool _uji = false;
+
+  /// Hanya berlaku untuk bimbel; seminar tidak pernah mengirimnya.
+  bool _konsultasi = false;
   bool _sibuk = false;
   String? _galat;
 
@@ -206,7 +209,8 @@ class _DialogProgramBaruState extends ConsumerState<_DialogProgramBaru> {
       _galat = null;
     });
     try {
-      final hasil = await ref.read(fungsiBimbelProvider).simpanProgram(jenis: _jenis, perubahan: {'judul': judul, 'uji': _uji});
+      final perubahan = {'judul': judul, 'uji': _uji, if (_jenis == JenisProgram.bimbel) 'konsultasi': _konsultasi};
+      final hasil = await ref.read(fungsiBimbelProvider).simpanProgram(jenis: _jenis, perubahan: perubahan);
       if (mounted) Navigator.pop(context, hasil.programId);
     } catch (e) {
       if (mounted) {
@@ -264,6 +268,15 @@ class _DialogProgramBaruState extends ConsumerState<_DialogProgramBaru> {
             title: const Text('Program uji coba (bisa dihapus bersih)'),
             subtitle: const Text('Pilihan ini tidak bisa diubah setelah program dibuat.'),
           ),
+          if (_jenis == JenisProgram.bimbel)
+            CheckboxListTile(
+              value: _konsultasi,
+              onChanged: _sibuk ? null : (v) => setState(() => _konsultasi = v ?? false),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Aktifkan Konsultasi Jurusan'),
+              subtitle: const Text('Anggota yang diterima bisa melihat daftar konselor jurusan dan alumni beserta nomor WhatsApp-nya.'),
+            ),
           if (_galat != null) ...[
             const SizedBox(height: Jarak.s2),
             Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true),
