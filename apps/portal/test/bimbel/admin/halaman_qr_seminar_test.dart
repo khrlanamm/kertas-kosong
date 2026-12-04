@@ -1,0 +1,277 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_presensi.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/bimbel/admin/halaman_qr_seminar.dart';
+import 'package:portal/halaman/bimbel/fasilitator/penyedia_fasilitator.dart';
+import 'package:portal/widget/bimbel/kode_qr.dart';
+
+import '../bantu/bantu_seminar.dart';
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import '../fasilitator/bantu_fasilitator.dart'
+    show JamUji, LayarNyalaPalsu, asalUji, jawabanKode, ketuk, penggunaPalsu, siapkanLokal, skalaTeks, ukuranLayar;
+
+/// Batas absen fixture "seminar dengan absen dibuka" (12.00 WIB).
+final DateTime _sampai = DateTime.utc(2027, 3, 6, 5);
+
+/// Lingkungan layar QR seminar: repo, fungsi, jam server yang bisa dimajukan, dan wake lock palsu.
+class _Env {
+  _Env({ProgramBimbel? program, List<PendaftarProgram>? pendaftar}) {
+    repo
+      ..isiProgram(idSeminar, program ?? seminarContoh())
+      ..isiPendaftarProgram(idSeminar, pendaftar ?? pendaftarSeminarContoh());
+    fungsi.aturDengan(Kontrak.callableKodeAbsen, (_) => jawabanKode(sekarangMs: jam.ms, bukaKe: bukaKeKode, absenSampaiMs: _sampai.millisecondsSinceEpoch));
+  }
+
+  /// `bukaKe` jawaban `kodeAbsen` (naik setelah putar ulang).
+  int bukaKeKode = 1;
+
+  final FakeRepoBimbel repo = FakeRepoBimbel();
+  final FakeFungsiBimbel fungsi = FakeFungsiBimbel();
+  final LayarNyalaPalsu layar = LayarNyalaPalsu();
+  final JamUji jam = JamUji(sekarangSeminar);
+  late GoRouter router;
+
+  List<PanggilanFungsi> presensi(String aksi) => fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: aksi);
+
+  Future<void> pasang(WidgetTester tester, {bool admin = true, double lebar = 1280, double tinggi = 800, double skala = 1}) async {
+    tester.view.physicalSize = Size(lebar, tinggi);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(repo.tutup);
+    addTearDown(jam.tutup);
+    router = GoRouter(
+      initialLocation: '/admin/program/$idSeminar/qr',
+      routes: [
+        GoRoute(path: '/admin/program/:id', builder: (context, state) => Scaffold(body: Text('Editor palsu ${state.uri}'))),
+        GoRoute(path: '/admin/program/:id/qr', builder: (context, state) => HalamanQrSeminar(programId: state.pathParameters['id']!)),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          ...overrideBimbel(repo: repo, fungsi: fungsi, uid: uidAdminContoh),
+          penggunaPalsu(uidAdminContoh, admin: admin),
+          ...jam.override,
+          layarNyalaProvider.overrideWithValue(layar),
+          asalAplikasiProvider.overrideWithValue(asalUji),
+        ],
+        child: MaterialApp.router(
+          theme: temaUji,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
+String? _dataQr(WidgetTester tester) => tester.widgetList<KodeQr>(find.byType(KodeQr)).firstOrNull?.data;
+
+Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  group('akses', () {
+    testWidgets('bukan admin: ditolak tanpa panggilan server dan tanpa wake lock', (tester) async {
+      final env = _Env();
+      await env.pasang(tester, admin: false);
+      expect(find.text('Hanya admin'), findsOneWidget);
+      expect(find.byType(KodeQr), findsNothing);
+      expect(find.text('Citra Dewi'), findsNothing);
+      expect(env.fungsi.panggilanUntuk(Kontrak.callableKodeAbsen), isEmpty);
+      expect(env.layar.dinyalakan, 0);
+    });
+
+    testWidgets('program bimbel: bukan seminar', (tester) async {
+      final env = _Env(program: programContoh(id: idSeminar));
+      await env.pasang(tester);
+      expect(find.text('Bukan seminar'), findsOneWidget);
+      expect(env.fungsi.panggilanUntuk(Kontrak.callableKodeAbsen), isEmpty);
+    });
+
+    testWidgets('program tidak ditemukan', (tester) async {
+      final env = _Env()..repo.isiProgram(idSeminar, null);
+      await env.pasang(tester);
+      expect(find.text('Program tidak ditemukan'), findsOneWidget);
+    });
+  });
+
+  group('terbuka', () {
+    testWidgets('QR seminar tanpa s, kode, statistik, dan daftar hadir berdampingan di layar lebar', (tester) async {
+      final env = _Env();
+      await env.pasang(tester);
+      expect(env.fungsi.panggilanUntuk(Kontrak.callableKodeAbsen).first.data, {'programId': idSeminar});
+      expect(find.text('123 456'), findsOneWidget);
+      final url = _dataQr(tester)!;
+      expect(url, startsWith('$asalUji/absen?p=$idSeminar&k='));
+      expect(url, isNot(contains('s=')));
+      expect(find.text('Absen terbuka sampai 12.00 WIB.'), findsOneWidget);
+      expect(find.text('2 dari 4 peserta sudah hadir'), findsOneWidget);
+      expect(find.text('Citra Dewi'), findsOneWidget);
+      // Layar lebar: QR di kiri, daftar di kanan.
+      expect(tester.getCenter(find.byType(KodeQr)).dx, lessThan(tester.getTopLeft(find.text('Citra Dewi')).dx));
+      expect(env.layar.dinyalakan, 1);
+    });
+
+    testWidgets('layar sempit: QR di atas daftar', (tester) async {
+      final env = _Env();
+      await env.pasang(tester, lebar: 390, tinggi: 844);
+      expect(find.byType(KodeQr), findsOneWidget);
+      await tester.dragUntilVisible(find.text('Citra Dewi'), find.byType(CustomScrollView).first, const Offset(0, -300));
+      expect(tester.getTopLeft(find.text('Citra Dewi')).dy, greaterThan(tester.getBottomLeft(find.byType(KodeQr)).dy));
+    });
+
+    testWidgets('mode layar bersama: hanya QR, kode, dan angka hadir; tanpa nama; angka mengikuti aliran', (tester) async {
+      final env = _Env();
+      await env.pasang(tester);
+      await ketuk(tester, _tombol('Mode layar bersama'));
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(find.text('123 456'), findsOneWidget);
+      expect(find.text('2 dari 4 hadir'), findsOneWidget);
+      for (final d in pendaftarSeminarContoh()) {
+        expect(find.text(d.nama), findsNothing, reason: d.nama);
+      }
+      expect(find.textContaining('SMA Negeri'), findsNothing);
+      expect(_tombol('Tandai hadir'), findsNothing);
+      expect(_tombol('Tutup absen'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      env.repo.isiPendaftarProgram(idSeminar, [
+        for (final d in pendaftarSeminarContoh())
+          d.uid == 'u-dodi' ? pendaftarSeminar(uid: 'u-dodi', nama: 'Dodi Pratama', hadir: (waktu: sekarangSeminar, cara: CaraHadir.kode)) : d,
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('3 dari 4 hadir'), findsOneWidget);
+      await ketuk(tester, find.byTooltip('Keluar dari mode layar bersama'));
+      expect(find.text('Citra Dewi'), findsOneWidget);
+    });
+
+    testWidgets('statistik dan daftar mengikuti aliran pendaftar', (tester) async {
+      final env = _Env();
+      await env.pasang(tester);
+      env.repo.isiPendaftarProgram(idSeminar, [
+        ...pendaftarSeminarContoh(),
+        pendaftarSeminar(uid: 'u-fani', nama: 'Fani Rahma', hadir: (waktu: sekarangSeminar, cara: CaraHadir.qr)),
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('3 dari 5 peserta sudah hadir'), findsOneWidget);
+      expect(find.text('QR 2'), findsOneWidget);
+    });
+
+    testWidgets('Tandai hadir dari layar QR memanggil hadirSeminar', (tester) async {
+      final env = _Env();
+      env.fungsi.atur(Kontrak.callableKelolaPresensi, {'status': 'berhasil'}, aksi: Kontrak.aksiKelolaPresensiHadirSeminar);
+      await env.pasang(tester);
+      await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('hadir-u-citra')), matching: _tombol('Tandai hadir')));
+      expect(env.presensi(Kontrak.aksiKelolaPresensiHadirSeminar).single.data, {'aksi': 'hadirSeminar', 'programId': idSeminar, 'uid': 'u-citra'});
+    });
+
+    testWidgets('Tutup absen minta konfirmasi lalu memanggil tutupSeminar dan QR hilang', (tester) async {
+      final env = _Env();
+      env.fungsi.atur(Kontrak.callableKelolaPresensi, {'ditutup': true}, aksi: Kontrak.aksiKelolaPresensiTutupSeminar);
+      await env.pasang(tester);
+      await ketuk(tester, _tombol('Tutup absen'));
+      expect(find.text('Tutup absen?'), findsOneWidget);
+      await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Tutup absen')));
+      expect(env.presensi(Kontrak.aksiKelolaPresensiTutupSeminar).single.data, {'aksi': 'tutupSeminar', 'programId': idSeminar});
+      expect(find.byType(KodeQr), findsNothing);
+      expect(find.text('Absen ditutup'), findsOneWidget);
+    });
+
+    testWidgets('Putar ulang kode memanggil bukaSeminar dengan rotasi lalu mengambil kode baru', (tester) async {
+      final env = _Env();
+      env.fungsi.atur(Kontrak.callableKelolaPresensi, {'absenDibuka': true, 'absenSampaiMs': _sampai.millisecondsSinceEpoch, 'bukaKe': 2}, aksi: Kontrak.aksiKelolaPresensiBukaSeminar);
+      await env.pasang(tester);
+      final sebelum = env.fungsi.panggilanUntuk(Kontrak.callableKodeAbsen).length;
+      env.bukaKeKode = 2;
+      await ketuk(tester, _tombol('Putar ulang kode'));
+      await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Putar ulang')));
+      expect(env.presensi(Kontrak.aksiKelolaPresensiBukaSeminar).single.data, {'aksi': 'bukaSeminar', 'programId': idSeminar, 'rotasi': true});
+      expect(env.fungsi.panggilanUntuk(Kontrak.callableKodeAbsen).length, greaterThan(sebelum));
+    });
+
+    testWidgets('batas absen lewat: layar berpindah sendiri ke tertutup', (tester) async {
+      final env = _Env();
+      await env.pasang(tester);
+      expect(find.byType(KodeQr), findsOneWidget);
+      env.jam.maju(const Duration(hours: 4, minutes: 1));
+      await tester.pump();
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.byType(KodeQr), findsNothing);
+    });
+  });
+
+  group('tertutup', () {
+    testWidgets('belum pernah dibuka: Buka absen memanggil bukaSeminar lalu QR tampil', (tester) async {
+      final env = _Env(program: seminarBelumAbsen());
+      env.fungsi.atur(Kontrak.callableKelolaPresensi, {'absenDibuka': true, 'absenSampaiMs': _sampai.millisecondsSinceEpoch, 'bukaKe': 1}, aksi: Kontrak.aksiKelolaPresensiBukaSeminar);
+      await env.pasang(tester);
+      expect(find.text('Absen belum dibuka'), findsOneWidget);
+      expect(find.byType(KodeQr), findsNothing);
+      expect(env.fungsi.panggilanUntuk(Kontrak.callableKodeAbsen), isEmpty);
+      await ketuk(tester, _tombol('Buka absen'));
+      expect(env.presensi(Kontrak.aksiKelolaPresensiBukaSeminar).single.data, {'aksi': 'bukaSeminar', 'programId': idSeminar});
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(find.text('Absen dibuka.'), findsOneWidget);
+    });
+
+    testWidgets('program selesai: hanya dilihat, tanpa tombol buka', (tester) async {
+      final env = _Env(program: seminarContoh(timpa: {'status': 'selesai', 'absenDibuka': false}));
+      await env.pasang(tester);
+      expect(find.text('Program sudah selesai. Layar ini hanya untuk dilihat.'), findsOneWidget);
+      expect(_tombol('Buka absen'), findsNothing);
+    });
+
+    testWidgets('dibuka langsung tanpa riwayat: tombol kembali ke langkah Absen di editor', (tester) async {
+      final env = _Env(program: seminarBelumAbsen());
+      await env.pasang(tester);
+      await ketuk(tester, find.byType(BackButton));
+      expect(env.router.state.uri.toString(), '/admin/program/$idSeminar?tab=absen');
+    });
+  });
+
+  group('ukuran layar dan skala teks', () {
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        final nama = '${lebar.toInt()}x${tinggi.toInt()} skala $skala';
+
+        testWidgets('terbuka dengan daftar hadir, $nama', (tester) async {
+          final env = _Env();
+          await env.pasang(tester, lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(tester.takeException(), isNull);
+          expect(find.byType(KodeQr), findsOneWidget);
+          await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -3000));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('belum dibuka, $nama', (tester) async {
+          final env = _Env(program: seminarBelumAbsen());
+          await env.pasang(tester, lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(tester.takeException(), isNull);
+          expect(_tombol('Buka absen'), findsOneWidget);
+        });
+
+        testWidgets('mode layar bersama, $nama', (tester) async {
+          final env = _Env();
+          await env.pasang(tester, lebar: lebar, tinggi: tinggi, skala: skala);
+          await ketuk(tester, _tombol('Mode layar bersama'));
+          expect(tester.takeException(), isNull);
+          expect(find.text('123 456'), findsOneWidget);
+          expect(find.text('2 dari 4 hadir'), findsOneWidget);
+        });
+      }
+    }
+  });
+}

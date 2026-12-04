@@ -61,11 +61,13 @@ void main() {
     'qrAbsen': Rute.qrAbsen('p1', 'A_pu_1'),
     'absen': Rute.absen(programId: 'p1', pertemuanId: 'A_pu_1', token: 'abcdefghijklmnop'),
     'absen(tanpa token)': Rute.absen(programId: 'p1', pertemuanId: 'A_pu_1'),
+    'absen(seminar)': Rute.absen(programId: 'p1', token: 'abcdefghijklmnop'),
     'absen()': Rute.absen(),
     'daftar': Rute.daftar,
     for (final p in PeranProgram.values) 'daftarPeran(${p.nilai})': Rute.daftarPeran(p),
     'program': Rute.program('p1'),
     for (final p in PeranProgram.values) 'formDaftar(${p.nilai})': Rute.formDaftar('p1', p),
+    'formDaftar(ke)': Rute.formDaftar('p1', PeranProgram.peserta, ke: '/absen?p=p1'),
     'ujian': Rute.ujian,
     'ujianDetail': Rute.ujianDetail('u1'),
     'ujianKerjakan': Rute.ujianKerjakan('u1', 'pu'),
@@ -73,6 +75,7 @@ void main() {
     'adminProgram': Rute.adminProgram,
     'adminProgramEditor': Rute.adminProgramEditor('p1'),
     'adminProgramEditor(langkah)': Rute.adminProgramEditor('p1', langkah: 'jadwal'),
+    'adminProgramQr': Rute.adminProgramQr('p1'),
     'adminUjian': Rute.adminUjian,
     'adminUjianDetail': Rute.adminUjianDetail('u1'),
     'adminUjianDetail(tab)': Rute.adminUjianDetail('u1', tab: 'soal', subtes: 'pu'),
@@ -130,6 +133,7 @@ void main() {
         '/admin/ujian/:id/soal/:soal',
         '/admin/program',
         '/admin/program/:id',
+        '/admin/program/:id/qr',
         '/admin/bank-soal',
         '/admin/bank-soal/:soalId',
         '/admin/pengguna',
@@ -156,6 +160,7 @@ void main() {
           (Rute.ujianKerjakan('u', h), 4, 3),
           (Rute.ujianPembahasan(h), 3, 1),
           (Rute.adminProgramEditor(h), 3, 2),
+          (Rute.adminProgramQr(h), 4, 2),
           (Rute.adminBankSoalDetail(h), 3, 2),
           (Rute.adminUjianDetail(h), 3, 2),
           (Rute.adminUjianSoal(h, 'x'), 5, 2),
@@ -200,6 +205,23 @@ void main() {
       expect(Rute.adminProgramEditor('p1'), '/admin/program/p1');
       expect(Rute.adminProgramEditor('p1', langkah: 'jadwal'), '/admin/program/p1?tab=jadwal');
       expect(Rute.adminProgramEditor('p1', langkah: ''), '/admin/program/p1');
+      expect(Rute.adminProgramEditor('p1', langkah: 'absen'), '/admin/program/p1?tab=absen');
+      expect(Rute.adminProgramQr('p1'), '/admin/program/p1/qr');
+    });
+
+    test('formDaftar(ke) membawa tujuan penuh dengan query-nya; ke kosong dibuang', () {
+      expect(Rute.formDaftar('p1', PeranProgram.peserta, ke: ''), '/program/p1/daftar/peserta');
+      final uri = Uri.parse(Rute.formDaftar('p1', PeranProgram.peserta, ke: Rute.absen(programId: 'p1')));
+      expect(uri.path, '/program/p1/daftar/peserta');
+      expect(uri.queryParameters, {'ke': '/absen?p=p1'});
+    });
+
+    test('layar QR seminar ada di luar kerangka admin dan sebelum rute admin yang lain', () {
+      final atas = tabelRute();
+      final iQr = atas.indexWhere((r) => r is GoRoute && r.path == '/admin/program/:id/qr');
+      final iShell = atas.indexWhere((r) => r is ShellRouteBase && _pola(r.routes).contains('/admin/program/:id'));
+      expect(iQr, isNonNegative);
+      expect(iShell, greaterThan(iQr));
     });
 
     test('titik tunggal dan ganda di-encode', () {
@@ -212,6 +234,8 @@ void main() {
       expect(Rute.absen(programId: '', pertemuanId: null, token: ''), '/absen');
       expect(Rute.absen(programId: 'p1', pertemuanId: 'A_pu_1'), '/absen?p=p1&s=A_pu_1');
       expect(Rute.absen(programId: 'p1', pertemuanId: 'A_pu_1', token: 'abc_-DEF'), '/absen?p=p1&s=A_pu_1&k=abc_-DEF');
+      expect(Rute.absen(programId: 'p1', token: 'abc_-DEF'), '/absen?p=p1&k=abc_-DEF');
+      expect(Rute.absen(programId: 'p1'), '/absen?p=p1');
       final uri = Uri.parse(Rute.absen(programId: 'a&b', pertemuanId: 'c d', token: 'e=f'));
       expect(uri.path, '/absen');
       expect(uri.queryParameters, {'p': 'a&b', 's': 'c d', 'k': 'e=f'});

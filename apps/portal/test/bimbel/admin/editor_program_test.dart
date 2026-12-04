@@ -17,7 +17,7 @@ import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
 
 const _bimbel = ['info', 'struktur', 'pendaftaran', 'pendaftar', 'penempatan', 'jadwal', 'poin', 'pemantauan', 'peringkat', 'lanjutan'];
-const _seminar = ['info', 'pendaftaran', 'pendaftar', 'lanjutan'];
+const _seminar = ['info', 'pendaftaran', 'pendaftar', 'absen', 'lanjutan'];
 
 Finder _langkah(String id) => find.byKey(ValueKey('langkah-$id'));
 
@@ -99,11 +99,19 @@ void main() {
     expect(find.text('Judul'), findsOneWidget);
   });
 
-  testWidgets('seminar: hanya empat langkah', (tester) async {
-    await _buka(tester, programSeminar());
-    for (final id in _bimbel) {
+  testWidgets('seminar: lima langkah, Absen di antara Pendaftar dan Lanjutan', (tester) async {
+    // Layar lebar: daftar langkah tegak, jadi urutannya terbaca dari posisi vertikal.
+    await _buka(tester, programSeminar(), lebar: 1280, tinggi: 800);
+    for (final id in {..._bimbel, ..._seminar}) {
       expect(_langkah(id), _seminar.contains(id) ? findsOneWidget : findsNothing, reason: id);
     }
+    expect(tester.getTopLeft(_langkah('absen')).dy, greaterThan(tester.getTopLeft(_langkah('pendaftar')).dy));
+    expect(tester.getTopLeft(_langkah('absen')).dy, lessThan(tester.getTopLeft(_langkah('lanjutan')).dy));
+  });
+
+  testWidgets('bimbel tidak punya langkah Absen', (tester) async {
+    await _buka(tester, programUbah());
+    expect(_langkah('absen'), findsNothing);
   });
 
   testWidgets('navigasi langkah lewat chip memperbarui alamat; query tab dihormati; tab asing menjadi Info', (tester) async {
@@ -336,6 +344,7 @@ void main() {
     'info': ['Judul dan deskripsi', 'Acara', 'Waktu acara', 'Tempat'],
     'pendaftaran': ['Pendaftaran Peserta', 'Kuota peserta (kosong atau 0 = tanpa batas)', 'Salin tautan peserta'],
     'pendaftar': ['0 pendaftar', 'Belum ada pendaftar'],
+    'absen': ['Absen belum dibuka.', 'Buka absen', 'Buka layar QR', 'Unduh CSV', '0 dari 0 peserta sudah hadir', 'Belum ada peserta diterima'],
     'lanjutan': ['Status program', 'Tandai selesai', 'Hapus program beserta datanya'],
   };
 
