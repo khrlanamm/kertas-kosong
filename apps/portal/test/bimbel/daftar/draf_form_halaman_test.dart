@@ -62,7 +62,9 @@ void main() {
     testWidgets('draf berumur 8 hari diabaikan dan dihapus dari browser', (tester) async {
       final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka.subtract(const Duration(days: 8)))});
       await _pasang(tester, draf: draf);
-      expect(_isiKolom(tester, 'isian-nama'), 'Rani Contoh');
+      // Nama profil yang sah diringkas di kartu "Data dari akun".
+      expect(find.descendant(of: find.byKey(const ValueKey('ringkasan-akun')), matching: find.text('Rani Contoh')), findsOneWidget);
+      expect(find.byKey(const ValueKey('isian-nama')), findsNothing);
       expect(banner, findsNothing);
       expect(draf.isi, isEmpty);
     });
