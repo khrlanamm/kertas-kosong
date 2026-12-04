@@ -10,6 +10,7 @@ import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import 'langkah_absen_seminar.dart';
 import 'langkah_info.dart';
 import 'langkah_jadwal.dart';
 import 'langkah_lanjutan.dart';
@@ -39,6 +40,7 @@ const _info = _DefLangkah('info', 'Info', Icons.info_outline, 'Judul, deskripsi,
 const _struktur = _DefLangkah('struktur', 'Struktur', Icons.account_tree_outlined, 'Kelas, mata pelajaran, dan fase. Setelah disimpan, pertemuannya dibuat dari sini.');
 const _pendaftaran = _DefLangkah('pendaftaran', 'Pendaftaran', Icons.how_to_reg_outlined, 'Waktu buka dan tutup, kuota, info, dan pertanyaan tambahan untuk setiap peran.');
 const _pendaftar = _DefLangkah('pendaftar', 'Pendaftar', Icons.groups_outlined);
+const _absen = _DefLangkah('absen', 'Absen', Icons.qr_code_2, 'Di hari acara: buka absen, tampilkan layar QR, dan pantau siapa yang sudah hadir.');
 const _penempatan = _DefLangkah('penempatan', 'Penempatan', Icons.grid_view);
 const _jadwal = _DefLangkah('jadwal', 'Jadwal', Icons.calendar_month_outlined, 'Tanggal dan jam tiap pertemuan, per fase. Jadwal yang bertabrakan diberi tanda.');
 const _poin = _DefLangkah('poin', 'Poin', Icons.emoji_events_outlined, 'Poin hadir, lintas kelas, bonus, dan abstrak, serta pergantian kode QR, lama absen, dan masa abstrak.');
@@ -50,7 +52,7 @@ const _lanjutan = _DefLangkah('lanjutan', 'Lanjutan', Icons.tune, 'Status progra
 const _keteranganInfoSeminar = 'Judul, deskripsi, waktu, dan tempat acara.';
 
 const List<_DefLangkah> _langkahBimbel = [_info, _struktur, _pendaftaran, _pendaftar, _penempatan, _jadwal, _poin, _pemantauan, _peringkat, _lanjutan];
-const List<_DefLangkah> _langkahSeminar = [_info, _pendaftaran, _pendaftar, _lanjutan];
+const List<_DefLangkah> _langkahSeminar = [_info, _pendaftaran, _pendaftar, _absen, _lanjutan];
 
 /// Langkah persiapan, diatur sebelum pendaftaran berjalan. Langkah sesudahnya menjalankan program: memilih pendaftar,
 /// menempatkan, menjadwalkan, memantau, dan menutup program. Urutan langkah tetap seperti di panduan admin.
@@ -236,6 +238,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
       'poin' => LangkahPoin(key: kunci, konteks: konteks),
       'lanjutan' => LangkahLanjutan(key: kunci, konteks: konteks),
       'pendaftar' => LangkahPendaftar(key: kunci, programId: p.id),
+      'absen' => LangkahAbsenSeminar(key: kunci, programId: p.id),
       'penempatan' => LangkahPenempatan(key: kunci, programId: p.id),
       'pemantauan' => LangkahPemantauan(key: kunci, programId: p.id),
       'peringkat' => LangkahPeringkat(key: kunci, programId: p.id),

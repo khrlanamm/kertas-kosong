@@ -63,7 +63,12 @@ abstract final class Rute {
 
   static String program(String id) => '/program/${_k(id)}';
 
-  static String formDaftar(String programId, PeranProgram peran) => '${program(programId)}/daftar/${_k(peran.nilai)}';
+  /// Formulir pendaftaran. [ke] (opsional) = tujuan setelah pendaftaran terkirim, mis. `/absen?p=<id>` untuk daftar di
+  /// tempat saat absen seminar dibuka; formulir hanya memakainya bila tujuan itu aman (`layak`).
+  static String formDaftar(String programId, PeranProgram peran, {String? ke}) {
+    final dasar = '${program(programId)}/daftar/${_k(peran.nilai)}';
+    return ke == null || ke.isEmpty ? dasar : '$dasar?ke=${Uri.encodeQueryComponent(ke)}';
+  }
 
   static String ujianDetail(String id) => '$ujian/${_k(id)}';
 
@@ -71,10 +76,13 @@ abstract final class Rute {
 
   static String ujianPembahasan(String id) => '${ujianDetail(id)}/pembahasan';
 
-  /// Editor program. [langkah] jadi query `tab` (info, struktur, pendaftaran, pendaftar, penempatan, jadwal, poin,
+  /// Editor program. [langkah] jadi query `tab` (info, struktur, pendaftaran, pendaftar, absen, penempatan, jadwal, poin,
   /// pemantauan, peringkat, lanjutan); null berarti langkah pertama.
   static String adminProgramEditor(String id, {String? langkah}) =>
       langkah == null || langkah.isEmpty ? '$adminProgram/${_k(id)}' : '$adminProgram/${_k(id)}?tab=${Uri.encodeQueryComponent(langkah)}';
+
+  /// Layar QR absen seminar layar penuh (admin), di luar kerangka admin.
+  static String adminProgramQr(String id) => '$adminProgram/${_k(id)}/qr';
 
   static String adminBankSoalDetail(String id) => '$adminBankSoal/${_k(id)}';
 

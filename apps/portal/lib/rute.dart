@@ -15,6 +15,7 @@ import 'halaman/auth/verifikasi_email.dart';
 import 'halaman/bimbel/admin/daftar_program.dart';
 import 'halaman/bimbel/admin/editor_program.dart';
 import 'halaman/bimbel/admin/halaman_bank_soal.dart';
+import 'halaman/bimbel/admin/halaman_qr_seminar.dart';
 import 'halaman/bimbel/admin/halaman_tinjau_soal.dart';
 import 'halaman/bimbel/anggota_shell.dart';
 import 'halaman/bimbel/banksoal/halaman_editor_soal_saya.dart';
@@ -50,7 +51,8 @@ import 'widget/umum.dart';
 /// Peta rute (jalur tanpa shell tampil layar penuh; pembangun jalurnya ada di `Rute`):
 /// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
 /// - Tanpa shell: `/profil`, `/data-saya`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran`,
-///   `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/soal-saya/:soalId` (editor soal butuh layar
+///   `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/admin/program/:id/qr` (layar QR
+///   seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
 ///   penuh, jadi di luar shell), serta tryout `/ujian`, `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`. Daftar tryout
 ///   tetap tanpa shell karena akun yang bukan anggota (tanpa konteks) juga memakainya; menu "Tryout" di `AnggotaShell` membukanya,
 ///   dan halamannya punya tombol Beranda.
@@ -188,6 +190,9 @@ List<RouteBase> tabelRute() => [
       ),
     ],
   ),
+  // Layar QR seminar: layar penuh tanpa kerangka admin (proyektor), jadi di luar ShellRoute admin dan sebelum rute
+  // `/admin/program/:id` di dalamnya. Pengalihan `/admin` sudah mewajibkan admin; layarnya juga memeriksa sendiri.
+  GoRoute(path: '${Rute.adminProgram}/:id/qr', builder: (context, state) => HalamanQrSeminar(programId: state.pathParameters['id']!)),
   ShellRoute(
     builder: (context, state, child) => AdminShell(lokasi: state.matchedLocation, child: child),
     routes: [
