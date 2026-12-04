@@ -5,13 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../data/providers.dart';
 import '../rute_bimbel/rute_path.dart';
 import '../tema.dart';
+import 'lonceng_kabar.dart';
 
-/// Menu akun di pojok kanan atas.
+/// Menu akun di pojok kanan atas, didahului lonceng kabar ([LoncengKabar]).
 class MenuAkun extends ConsumerWidget {
   const MenuAkun({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => Row(mainAxisSize: MainAxisSize.min, children: [const LoncengKabar(), _menu(context, ref)]);
+
+  Widget _menu(BuildContext context, WidgetRef ref) {
     final pengguna = ref.watch(penggunaProvider).value;
     final inisial = (pengguna?.nama.trim().isNotEmpty ?? false) ? pengguna!.nama.trim()[0].toUpperCase() : '?';
     return PopupMenuButton<String>(

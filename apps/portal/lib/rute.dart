@@ -35,6 +35,7 @@ import 'halaman/bimbel/konsultasi/halaman_alumni_admin.dart';
 import 'halaman/bimbel/konsultasi/halaman_konsultasi.dart';
 import 'halaman/bimbel/peserta/halaman_absen.dart';
 import 'halaman/bimbel/privasi/halaman_data_saya.dart';
+import 'halaman/kabar/halaman_kabar.dart';
 import 'halaman/memuat.dart';
 import 'halaman/siswa/daftar_tryout.dart';
 import 'halaman/siswa/detail_ujian.dart';
@@ -53,7 +54,7 @@ import 'widget/umum.dart';
 ///
 /// Peta rute (jalur tanpa shell tampil layar penuh; pembangun jalurnya ada di `Rute`):
 /// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
-/// - Tanpa shell: `/profil`, `/data-saya`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
+/// - Tanpa shell: `/profil`, `/data-saya`, `/kabar`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
 ///   `ke`), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/admin/program/:id/qr` (layar QR
 ///   seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
 ///   penuh, jadi di luar shell), serta tryout `/ujian`, `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`. Daftar tryout
@@ -123,6 +124,7 @@ List<RouteBase> tabelRute() => [
   GoRoute(path: Rute.lengkapiProfil, builder: (context, state) => const HalamanLengkapiProfil()),
   GoRoute(path: Rute.profil, builder: (context, state) => const HalamanProfil()),
   GoRoute(path: Rute.dataSaya, builder: (context, state) => const HalamanDataSaya()),
+  GoRoute(path: Rute.kabar, builder: (context, state) => const HalamanKabar()),
   GoRoute(
     path: Rute.daftar,
     builder: (context, state) => const HalamanDaftar(),

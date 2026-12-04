@@ -132,13 +132,14 @@ bool kabarBaru(ButirKabar b, BacaanKabar? bacaan, DateTime sekarang) {
   return w != null && w.isAfter(dilihat);
 }
 
-/// Popup yang masih perlu tampil, menurut waktu mulai (paling awal dulu): popup dalam jendela waktunya; formulir yang belum
-/// diisi dan tidak ditunda ([ditunda], tombol **Nanti**) selama sesi ini; info yang belum dikonfirmasi.
+/// Popup yang masih perlu tampil, menurut waktu mulai (paling awal dulu): popup dalam jendela waktunya yang tidak ditunda
+/// selama sesi ini ([ditunda]: formulir yang ditutup dengan **Nanti** atau baru dikirim, info yang baru dikonfirmasi);
+/// formulir yang belum diisi; info yang belum dikonfirmasi.
 List<ButirKabar> antreanPopupKabar(List<ButirKabar> butir, BacaanKabar? bacaan, DateTime sekarang, {Set<String> ditunda = const {}}) {
   bool perlu(ButirKabar b) {
     final k = b.kabar;
-    if (!k.popup || !dalamJendelaKabar(k, sekarang)) return false;
-    if (k.jenis == JenisKabar.formulir) return formulirTerbuka(k, sekarang) && !b.sudahDiisi && !ditunda.contains(k.kunciBacaan);
+    if (!k.popup || !dalamJendelaKabar(k, sekarang) || ditunda.contains(k.kunciBacaan)) return false;
+    if (k.jenis == JenisKabar.formulir) return formulirTerbuka(k, sekarang) && !b.sudahDiisi;
     return !(bacaan?.sudahDikonfirmasi(k.kunciBacaan) ?? false);
   }
 
@@ -291,6 +292,13 @@ Map<String, String> galatIsianKabar(
 String? tipeBerkasJawaban(Uint8List b) {
   if (b.length >= 5 && b[0] == 0x25 && b[1] == 0x50 && b[2] == 0x44 && b[3] == 0x46 && b[4] == 0x2d) return 'application/pdf';
   return tipeDariBytes(b);
+}
+
+/// Nama berkas yang dikirim (server menolak nama kosong, lebih dari 200 karakter, atau berkarakter kendali).
+String namaBerkasJawaban(String nama) {
+  final n = nama.replaceAll(RegExp(r'[\u0000-\u001f\u007f]'), '').trim();
+  if (n.isEmpty) return 'berkas';
+  return n.length > Kontrak.batasJawabanBerkasNamaMaks ? n.substring(n.length - Kontrak.batasJawabanBerkasNamaMaks) : n;
 }
 
 /// Ekstensi yang ditawarkan pemilih berkas jawaban.

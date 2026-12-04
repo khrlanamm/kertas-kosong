@@ -51,6 +51,7 @@ void main() {
     'lengkapiProfil': Rute.lengkapiProfil,
     'profil': Rute.profil,
     'dataSaya': Rute.dataSaya,
+    'kabar': Rute.kabar,
     'beranda': Rute.beranda,
     'jadwal': Rute.jadwal,
     'perpustakaan': Rute.perpustakaan,
