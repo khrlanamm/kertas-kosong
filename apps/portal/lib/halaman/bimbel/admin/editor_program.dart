@@ -13,6 +13,7 @@ import '../../../widget/umum.dart';
 import 'langkah_absen_seminar.dart';
 import 'langkah_info.dart';
 import 'langkah_jadwal.dart';
+import 'langkah_kabar.dart';
 import 'langkah_lanjutan.dart';
 import 'langkah_pemantauan.dart';
 import 'langkah_pendaftar.dart';
@@ -48,13 +49,14 @@ const _poin = _DefLangkah('poin', 'Poin', Icons.emoji_events_outlined, 'Poin had
 const _pemantauan = _DefLangkah('pemantauan', 'Pemantauan', Icons.monitor_heart_outlined, 'Kesiapan operasional dan kehadiran tiap pertemuan selama kelas berjalan.');
 const _peringkat = _DefLangkah('peringkat', 'Peringkat', Icons.leaderboard_outlined);
 const _hadiah = _DefLangkah('hadiah', 'Hadiah', Icons.redeem_outlined);
+const _kabar = _DefLangkah('kabar', 'Kabar', Icons.campaign_outlined);
 const _lanjutan = _DefLangkah('lanjutan', 'Lanjutan', Icons.tune, 'Status program, salin ke angkatan baru, data contoh, rekaman, dan hapus program.');
 
 /// Keterangan langkah Info untuk seminar (tanpa papan peringkat dan fase).
 const _keteranganInfoSeminar = 'Judul, deskripsi, waktu, dan tempat acara.';
 
-const List<_DefLangkah> _langkahBimbel = [_info, _struktur, _pendaftaran, _pendaftar, _penempatan, _jadwal, _poin, _pemantauan, _peringkat, _hadiah, _lanjutan];
-const List<_DefLangkah> _langkahSeminar = [_info, _pendaftaran, _pendaftar, _absen, _lanjutan];
+const List<_DefLangkah> _langkahBimbel = [_info, _struktur, _pendaftaran, _pendaftar, _penempatan, _jadwal, _poin, _pemantauan, _peringkat, _hadiah, _kabar, _lanjutan];
+const List<_DefLangkah> _langkahSeminar = [_info, _pendaftaran, _pendaftar, _absen, _kabar, _lanjutan];
 
 /// Langkah persiapan, diatur sebelum pendaftaran berjalan. Langkah sesudahnya menjalankan program: memilih pendaftar,
 /// menempatkan, menjadwalkan, memantau, dan menutup program. Urutan langkah tetap seperti di panduan admin.
@@ -245,6 +247,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
       'pemantauan' => LangkahPemantauan(key: kunci, programId: p.id),
       'peringkat' => LangkahPeringkat(key: kunci, programId: p.id),
       'hadiah' => LangkahHadiah(key: kunci, programId: p.id),
+      'kabar' => LangkahKabar(key: kunci, program: p),
       _ => LangkahInfo(key: kunci, konteks: konteks),
     };
     final def = _daftar(p).firstWhere((d) => d.id == id, orElse: () => _info);

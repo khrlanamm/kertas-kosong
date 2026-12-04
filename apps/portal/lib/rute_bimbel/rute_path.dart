@@ -13,6 +13,9 @@ abstract final class Rute {
   static const String profil = '/profil';
   static const String dataSaya = '/data-saya';
 
+  /// Riwayat kabar dan formulir untuk semua akun berprofil (bukan hanya anggota, jadi di luar AnggotaShell).
+  static const String kabar = '/kabar';
+
   // Anggota (dengan AnggotaShell)
   static const String beranda = '/beranda';
   static const String jadwal = '/jadwal';
@@ -36,6 +39,9 @@ abstract final class Rute {
   static const String adminBankSoal = '/admin/bank-soal';
   static const String adminPengguna = '/admin/pengguna';
   static const String adminAlumni = '/admin/alumni';
+
+  /// Kabar umum untuk semua akun portal.
+  static const String adminKabar = '/admin/kabar';
 
   /// Encode satu komponen jalur. Titik tunggal dan ganda ikut di-encode supaya tidak dibaca sebagai `.` atau `..`.
   static String _k(String komponen) {

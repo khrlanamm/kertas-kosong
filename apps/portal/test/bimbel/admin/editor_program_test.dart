@@ -7,6 +7,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_pemantauan.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_penempatan.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_hadiah.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_kabar.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
@@ -17,8 +18,8 @@ import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
 
-const _bimbel = ['info', 'struktur', 'pendaftaran', 'pendaftar', 'penempatan', 'jadwal', 'poin', 'pemantauan', 'peringkat', 'hadiah', 'lanjutan'];
-const _seminar = ['info', 'pendaftaran', 'pendaftar', 'absen', 'lanjutan'];
+const _bimbel = ['info', 'struktur', 'pendaftaran', 'pendaftar', 'penempatan', 'jadwal', 'poin', 'pemantauan', 'peringkat', 'hadiah', 'kabar', 'lanjutan'];
+const _seminar = ['info', 'pendaftaran', 'pendaftar', 'absen', 'kabar', 'lanjutan'];
 
 Finder _langkah(String id) => find.byKey(ValueKey('langkah-$id'));
 
@@ -46,7 +47,8 @@ FakeRepoBimbel _repo(ProgramBimbel p) => FakeRepoBimbel()
   ..isiSlot(p.id, [])
   ..isiPendaftarProgram(p.id, [])
   ..isiMeet(p.id, [])
-  ..isiKampanye(p.id, []);
+  ..isiKampanye(p.id, [])
+  ..isiKabarProgramAdmin(p.id, []);
 
 Future<GoRouterHasil> _buka(
   WidgetTester tester,
@@ -101,7 +103,7 @@ void main() {
     expect(find.text('Judul'), findsOneWidget);
   });
 
-  testWidgets('seminar: lima langkah, Absen di antara Pendaftar dan Lanjutan', (tester) async {
+  testWidgets('seminar: enam langkah, Absen di antara Pendaftar dan Lanjutan, Kabar sebelum Lanjutan', (tester) async {
     // Layar lebar: daftar langkah tegak, jadi urutannya terbaca dari posisi vertikal.
     await _buka(tester, programSeminar(), lebar: 1280, tinggi: 800);
     for (final id in {..._bimbel, ..._seminar}) {
@@ -109,6 +111,8 @@ void main() {
     }
     expect(tester.getTopLeft(_langkah('absen')).dy, greaterThan(tester.getTopLeft(_langkah('pendaftar')).dy));
     expect(tester.getTopLeft(_langkah('absen')).dy, lessThan(tester.getTopLeft(_langkah('lanjutan')).dy));
+    expect(tester.getTopLeft(_langkah('kabar')).dy, greaterThan(tester.getTopLeft(_langkah('absen')).dy));
+    expect(tester.getTopLeft(_langkah('kabar')).dy, lessThan(tester.getTopLeft(_langkah('lanjutan')).dy));
   });
 
   testWidgets('bimbel tidak punya langkah Absen', (tester) async {
@@ -127,7 +131,7 @@ void main() {
     await ketuk(tester, _langkah('jadwal'));
     expect(find.byType(LangkahJadwal), findsOneWidget);
     // Empat langkah lainnya tersambung ke halaman aslinya masing-masing, dan alamat mengikuti langkah yang dibuka.
-    final langkah = {'pendaftar': find.byType(LangkahPendaftar), 'penempatan': find.byType(LangkahPenempatan), 'pemantauan': find.byType(LangkahPemantauan), 'peringkat': find.byType(LangkahPeringkat), 'hadiah': find.byType(LangkahHadiah)};
+    final langkah = {'pendaftar': find.byType(LangkahPendaftar), 'penempatan': find.byType(LangkahPenempatan), 'pemantauan': find.byType(LangkahPemantauan), 'peringkat': find.byType(LangkahPeringkat), 'hadiah': find.byType(LangkahHadiah), 'kabar': find.byType(LangkahKabar)};
     for (final e in langkah.entries) {
       await ketuk(tester, _langkah(e.key));
       expect(e.value, findsOneWidget, reason: e.key);
@@ -341,6 +345,7 @@ void main() {
     'pemantauan': ['Belum ada pertemuan'],
     'peringkat': ['Peringkat peserta', 'Hitung ulang peringkat', 'Belum ada skor'],
     'hadiah': ['Kampanye poin', 'Buat kampanye', 'Belum ada kampanye'],
+    'kabar': ['Kabar dan formulir', 'Buat kabar', 'Belum ada kabar'],
     'lanjutan': ['Status program', 'Tandai selesai', 'Salin program', 'Turunkan rekaman', 'Hapus program beserta datanya'],
   };
   const isiSeminar = <String, List<String>>{
@@ -348,6 +353,7 @@ void main() {
     'pendaftaran': ['Pendaftaran Peserta', 'Kuota peserta (kosong atau 0 = tanpa batas)', 'Salin tautan peserta'],
     'pendaftar': ['0 pendaftar', 'Belum ada pendaftar'],
     'absen': ['Absen belum dibuka.', 'Buka absen', 'Buka layar QR', 'Unduh CSV', '0 dari 0 peserta sudah hadir', 'Belum ada peserta diterima'],
+    'kabar': ['Kabar dan formulir', 'Buat kabar', 'Belum ada kabar'],
     'lanjutan': ['Status program', 'Tandai selesai', 'Hapus program beserta datanya'],
   };
 

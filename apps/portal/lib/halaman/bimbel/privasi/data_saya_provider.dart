@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_bank.dart';
+import '../../../data/bimbel/model_kabar.dart';
 import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/bimbel/providers_kabar.dart' show kabarProgramSayaProvider;
 import '../../../data/model.dart';
 import '../../../data/providers.dart';
 import '../../../util/bimbel/peringkat.dart';
@@ -54,6 +56,28 @@ final abstrakProgramSayaProvider = StreamProvider.autoDispose.family<List<Abstra
   retry: _tanpaUlang,
 );
 
+/// Jawaban formulir kabar milik [KunciSaya.uid] di satu program. Pemilik boleh membacanya apa pun status pendaftarannya.
+final jawabanKabarProgramSayaProvider = StreamProvider.autoDispose.family<List<JawabanKabar>, KunciSaya>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauJawabanSaya(k.pid, k.uid),
+  retry: _tanpaUlang,
+);
+
+/// Status baca kabar (`bacaanKabar/{uid}`); null bila belum pernah ditulis.
+final bacaanKabarSayaProvider = StreamProvider.autoDispose.family<BacaanKabar?, String>(
+  (ref, uid) => ref.watch(repoBimbelProvider).pantauBacaanKabar(uid),
+  retry: _tanpaUlang,
+);
+
+/// Satu jawaban formulir kabar milik saya, dengan kabarnya bila masih terbaca (untuk judul, label pertanyaan, dan label
+/// opsi). [kabar] null bila kabar sudah ditarik atau dihapus, atau saya bukan lagi anggota diterima program itu.
+class JawabanKabarSaya {
+  const JawabanKabarSaya({required this.programId, required this.jawaban, this.kabar});
+
+  final String programId;
+  final JawabanKabar jawaban;
+  final Kabar? kabar;
+}
+
 /// Daftar skor program (dibaca sekali per pembukaan layar) untuk menghitung peringkat sendiri. Disegarkan dengan
 /// [muatUlangPeringkat] (tombol "Perbarui peringkat").
 final peringkatProgramProvider = FutureProvider.autoDispose.family<List<Skor>, String>(
@@ -86,6 +110,8 @@ class DataSaya {
     this.programLain = const {},
     this.slotStaf = const AsyncData<List<Slot>>([]),
     this.soalBank = const AsyncData<List<SoalBank>>([]),
+    this.jawabanKabar = const AsyncData<List<JawabanKabarSaya>>([]),
+    this.bacaanKabar = const AsyncData<BacaanKabar?>(null),
   });
 
   final String? uid;
@@ -118,6 +144,18 @@ class DataSaya {
 
   /// Soal bank milik saya (tentor). Kosong untuk akun lain.
   final AsyncValue<List<SoalBank>> soalBank;
+
+  /// Jawaban formulir kabar di semua program tempat saya pernah mendaftar, terbaru di atas.
+  final AsyncValue<List<JawabanKabarSaya>> jawabanKabar;
+
+  /// Status baca kabar: kapan halaman Kabar terakhir dibuka dan popup yang sudah dikonfirmasi.
+  final AsyncValue<BacaanKabar?> bacaanKabar;
+
+  /// Judul program [pid] bila terbaca, untuk label.
+  String? judulProgram(String pid) {
+    final p = pid == program?.id ? program : programLain[pid];
+    return p == null || p.judul.isEmpty ? null : p.judul;
+  }
 
   Keanggotaan? get anggota => keanggotaan.value;
   bool get punyaKeanggotaan => anggota != null;
@@ -156,6 +194,8 @@ class DataSaya {
     ('pendaftaranLain', pendaftaranLain),
     ('namaDiTimPengajar', slotStaf),
     ('soalBank', soalBank),
+    ('jawabanFormulir', jawabanKabar),
+    ('bacaanKabar', bacaanKabar),
   ];
 
   /// Masih ada bagian yang memuat. Peringkat tidak dihitung: ia tidak ikut diunduh.
@@ -219,6 +259,54 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
     },
   );
 
+  // Jawaban formulir kabar: semua program tempat saya pernah mendaftar (rules mengizinkan pemilik membaca jawabannya
+  // sendiri apa pun statusnya). Kabarnya hanya dibaca di program tempat saya diterima, karena hanya itu yang boleh dibaca.
+  final AsyncValue<List<JawabanKabarSaya>> jawabanKabar = semua.when(
+    loading: () => const AsyncLoading<List<JawabanKabarSaya>>(),
+    error: (e, st) => AsyncError<List<JawabanKabarSaya>>(e, st),
+    data: (daftar) {
+      if (uid == null) return const AsyncData<List<JawabanKabarSaya>>([]);
+      final idProgram = ({
+        ?pid,
+        for (final p in daftar)
+          if (p.programId.isNotEmpty) p.programId,
+      }).toList()..sort();
+      final diterima = {
+        if (k != null && k.diterima) ?pid,
+        for (final p in daftar)
+          if (p.status == StatusPendaftar.diterima && p.programId.isNotEmpty) p.programId,
+      };
+      final hasil = <JawabanKabarSaya>[];
+      Object? galat;
+      StackTrace? jejak;
+      var memuat = false;
+      for (final id in idProgram) {
+        final v = ref.watch(jawabanKabarProgramSayaProvider((pid: id, uid: uid)));
+        if (v.hasError) {
+          galat ??= v.error;
+          jejak ??= v.stackTrace;
+          continue;
+        }
+        if (v.isLoading) {
+          memuat = true;
+          continue;
+        }
+        final jawaban = v.value ?? const <JawabanKabar>[];
+        if (jawaban.isEmpty) continue;
+        final kabar = diterima.contains(id) ? ref.watch(kabarProgramSayaProvider(id)).value : null;
+        for (final j in jawaban) {
+          final kb = kabar?.where((x) => x.id == j.kabarId);
+          hasil.add(JawabanKabarSaya(programId: id, jawaban: j, kabar: kb == null || kb.isEmpty ? null : kb.first));
+        }
+      }
+      if (galat != null) return AsyncError<List<JawabanKabarSaya>>(galat, jejak ?? StackTrace.empty);
+      if (memuat) return const AsyncLoading<List<JawabanKabarSaya>>();
+      final nol = DateTime.fromMillisecondsSinceEpoch(0);
+      hasil.sort((a, b) => (b.jawaban.diperbarui ?? b.jawaban.dikirim ?? nol).compareTo(a.jawaban.diperbarui ?? a.jawaban.dikirim ?? nol));
+      return AsyncData<List<JawabanKabarSaya>>(hasil);
+    },
+  );
+
   return DataSaya(
     uid: uid,
     pengguna: pengguna,
@@ -239,6 +327,8 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
     programLain: programLain,
     slotStaf: stafDiterima ? ref.watch(slotSayaProvider) : const AsyncData<List<Slot>>([]),
     soalBank: tentor ? ref.watch(bankSoalSayaProvider) : const AsyncData<List<SoalBank>>([]),
+    jawabanKabar: jawabanKabar,
+    bacaanKabar: uid == null ? const AsyncData<BacaanKabar?>(null) : ref.watch(bacaanKabarSayaProvider(uid)),
   );
 });
 
@@ -269,6 +359,8 @@ void muatUlangDataSaya(WidgetRef ref, DataSaya d) {
     for (final p in d.pendaftaranLain.value ?? const <PendaftarProgram>[]) {
       ref.invalidate(pendaftarProgramSayaProvider((pid: p.programId, uid: id)));
     }
+    ref.invalidate(jawabanKabarProgramSayaProvider);
+    ref.invalidate(bacaanKabarSayaProvider(id));
   }
 }
 

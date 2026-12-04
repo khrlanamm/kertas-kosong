@@ -1,0 +1,491 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_kabar.dart';
+import 'package:portal/data/model.dart';
+import 'package:portal/halaman/bimbel/admin/kabar/susunan_kabar.dart';
+import 'package:portal/halaman/kabar/penjaga_kabar.dart' show ruteBolehPopup;
+import 'package:portal/layanan/bimbel/hasil_fungsi.dart';
+import 'package:portal/util/bimbel/kabar.dart';
+
+import '../bantu/fixture_bimbel.dart';
+
+// Logika murni kabar: model dari fixture bersama tes TypeScript (functions/test/fixtures/bimbel/kabar.json, jawaban.json,
+// bacaan-kabar.json), kesetaraan sasaran dan isian dengan server (functions/test/unit/kabar-murni.test.mjs), hitungan
+// lonceng, antrean popup, dan susunan editor admin.
+
+Kabar _fixtureKabar(String nama) {
+  final k = kasusSah('kabar').firstWhere((x) => x.nama == nama);
+  return Kabar.dariMap(k.id, k.data, programId: idProgramContoh);
+}
+
+const _snbp = 'formulir SNBP terbit untuk peserta kelas A dan B, pertanyaan bersyarat dan berkas';
+const _libur = 'info draf tanpa sasaran';
+const _jadwal = 'kabar otomatis geser jadwal untuk kelas A';
+
+AnggotaKabar _anggota({String peran = 'peserta', String? kelas = 'A', String programId = idProgramContoh}) =>
+    (programId: programId, peran: peran, kelas: kelas);
+
+final _sekarang = DateTime.utc(2027, 3, 26, 3);
+
+Kabar _info(String id, {DateTime? mulai, bool popup = true, String? programId, DateTime? terbitPada, DateTime? sampai}) => Kabar(
+  id: id,
+  programId: programId,
+  judul: 'Info $id',
+  isi: 'Isi $id',
+  popup: popup,
+  mulai: mulai ?? DateTime.utc(2027, 3, 25),
+  sampai: sampai,
+  terbitPada: terbitPada,
+  status: StatusKabar.terbit,
+);
+
+const _formulirSederhana = FormulirKabar(
+  pertanyaan: [
+    PertanyaanKabar(id: 'status', label: 'Status SNBP', jenis: JenisPertanyaan.pilihan, wajib: true, opsi: [OpsiKabar(id: 'ya', label: 'Ya'), OpsiKabar(id: 'tidak', label: 'Tidak')]),
+    PertanyaanKabar(id: 'kampus', label: 'Kampus', jenis: JenisPertanyaan.teks, wajib: true, maks: 50, tampilJika: (id: 'status', nilai: 'ya')),
+    PertanyaanKabar(id: 'bukti', label: 'Bukti', jenis: JenisPertanyaan.berkas, tampilJika: (id: 'status', nilai: 'ya')),
+    PertanyaanKabar(id: 'saran', label: 'Saran', jenis: JenisPertanyaan.teks, maks: 300),
+    PertanyaanKabar(id: 'minat', label: 'Minat', jenis: JenisPertanyaan.pilihan, banyak: true, opsi: [OpsiKabar(id: 'to', label: 'Tryout'), OpsiKabar(id: 'kj', label: 'Konsultasi')]),
+  ],
+);
+
+Kabar _form(String id, {DateTime? mulai, bool popup = true, int jumlahJawaban = 0, FormulirKabar formulir = _formulirSederhana}) => Kabar(
+  id: id,
+  programId: idProgramContoh,
+  judul: 'Formulir $id',
+  jenis: JenisKabar.formulir,
+  popup: popup,
+  mulai: mulai ?? DateTime.utc(2027, 3, 25),
+  status: StatusKabar.terbit,
+  formulir: formulir,
+  jumlahJawaban: jumlahJawaban,
+);
+
+Pendaftar _pendaftar(String programId, {StatusPendaftar status = StatusPendaftar.diterima, String peran = '', String? kelas, DateTime? dibuat}) => Pendaftar(
+  uid: uidPesertaContoh,
+  programId: programId,
+  email: 'p@contoh.id',
+  status: status,
+  kelas: kelas,
+  peran: peran,
+  dibuat: dibuat,
+  data: const Pengguna(uid: uidPesertaContoh, nama: 'Siti Aminah', email: 'p@contoh.id', peran: Peran.siswa),
+);
+
+void main() {
+  group('model dari fixture bersama', () {
+    test('kabar formulir SNBP: jenis, sasaran, pertanyaan bersyarat, dan kunci bacaan', () {
+      final k = _fixtureKabar(_snbp);
+      expect(k.id, 'snbp-2027');
+      expect(k.jenis, JenisKabar.formulir);
+      expect(k.status, StatusKabar.terbit);
+      expect(k.popup, isTrue);
+      expect(k.umum, isFalse);
+      expect(k.berformulir, isTrue);
+      expect(k.dijawab, isTrue);
+      expect(k.sasaran.peran, ['peserta']);
+      expect(k.sasaran.kelas, ['A', 'B']);
+      expect(k.kunciBacaan, '$idProgramContoh/snbp-2027');
+      final f = k.formulir!;
+      expect(f.syaratSertifikat, isTrue);
+      expect(f.pertanyaan.map((p) => p.id), ['status', 'kampus', 'bukti', 'saran', 'minat']);
+      expect(f.cari('kampus')!.tampilJika, (id: 'status', nilai: 'ya'));
+      expect(f.cari('kampus')!.maksTeks, 200);
+      expect(f.cari('minat')!.banyak, isTrue);
+      expect(f.cari('bukti')!.jenis, JenisPertanyaan.berkas);
+      expect(k.mulai!.isAtSameMomentAs(DateTime.utc(2027, 3, 25, 1)), isTrue);
+    });
+
+    test('kabar otomatis jadwal dan info draf', () {
+      final j = _fixtureKabar(_jadwal);
+      expect(j.otomatis, isTrue);
+      expect(j.rujukan, 'A_pu_1');
+      expect(j.sasaran.peran, isEmpty);
+      expect(j.sasaran.kelas, ['A']);
+      final d = _fixtureKabar(_libur);
+      expect(d.status, StatusKabar.draf);
+      expect(d.formulir, isNull);
+      expect(d.sampai, isNull);
+    });
+
+    test('bentuk ringkas simpan: bawaan dilewati, maks teks non-bawaan dan syarat tampil dikirim', () {
+      final f = _fixtureKabar(_snbp).formulir!;
+      final status = f.cari('status')!.keMapSimpan();
+      expect(status.containsKey('maks'), isFalse);
+      expect(status.containsKey('keterangan'), isFalse);
+      expect(status.containsKey('tampilJika'), isFalse);
+      expect((status['opsi'] as List).length, 3);
+      final kampus = f.cari('kampus')!.keMapSimpan();
+      expect(kampus['maks'], 200);
+      expect(kampus['tampilJika'], {'id': 'status', 'nilai': 'ya'});
+      expect(f.cari('bukti')!.keMapSimpan()['keterangan'], 'PDF atau gambar, paling besar 2 MB.');
+      expect(f.cari('minat')!.keMapSimpan()['banyak'], isTrue);
+      expect(f.keMapSimpan()['syaratSertifikat'], isTrue);
+      // Bentuk ringkas dibaca ulang menjadi pertanyaan yang sama.
+      for (final p in f.pertanyaan) {
+        expect(PertanyaanKabar.dariMap(p.keMapSimpan()).intiTerkunci, p.intiTerkunci, reason: p.id);
+      }
+    });
+
+    test('jawaban: pilihan, teks, berkas, dan pilihan ganda', () {
+      final k = kasusSah('jawaban').first;
+      final j = JawabanKabar.dariMap(k.id, k.data);
+      expect(j.uid, uidPesertaContoh);
+      expect(j.kabarId, 'snbp-2027');
+      expect(j.isian['status']!.pilihan, ['ya']);
+      expect(j.isian['kampus']!.teks, 'Universitas Contoh, Teknik Contoh');
+      expect(j.isian['bukti']!.berkas!.nama, 'pengumuman-snbp.pdf');
+      expect(j.isian['bukti']!.berkas!.ukuran, 184320);
+      expect(j.isian['minat']!.pilihan, ['to', 'kj']);
+      final kosong = kasusSah('jawaban').firstWhere((x) => x.nama.startsWith('isian kosong'));
+      expect(JawabanKabar.dariMap(kosong.id, kosong.data).isian, isEmpty);
+    });
+
+    test('bacaan: konfirmasi dan batas 200 butir', () {
+      final k = kasusSah('bacaan-kabar').first;
+      final b = BacaanKabar.dariMap(k.data);
+      expect(b.tertunda, isFalse);
+      expect(b.sudahDikonfirmasi('$idProgramContoh/snbp-2027'), isTrue);
+      expect(b.sudahDikonfirmasi('_/Pengumuman-1'), isTrue);
+      final penuh = BacaanKabar.dariMap(kasusSah('bacaan-kabar').firstWhere((x) => x.nama == 'tepat 200 butir').data);
+      expect(penuh.dikonfirmasi, hasLength(200));
+      final tambah = rapikanDikonfirmasi([...penuh.dikonfirmasi, '_/baru']);
+      expect(tambah, hasLength(Kontrak.batasBacaanDikonfirmasiMaks));
+      expect(tambah.first, '_/k1');
+      expect(tambah.last, '_/baru');
+    });
+
+    test('rapikanDikonfirmasi: kunci rusak dibuang, duplikat menyisakan yang terakhir', () {
+      expect(rapikanDikonfirmasi(['_/a', 'p1/b', 'rusak', '_/a', 'p_1/c', 'x/y_z']), ['p1/b', '_/a', 'p_1/c']);
+    });
+  });
+
+  group('sasaran sama dengan server', () {
+    const semua = SasaranKabar();
+    final pA = _anggota();
+    final pTanpa = _anggota(kelas: null);
+    final tentor = _anggota(peran: 'tentor', kelas: null);
+
+    test('sasaranCocok: kosong berarti semua; kelas hanya menyaring peserta; peserta tanpa kelas tidak cocok sasaran berkelas', () {
+      expect(sasaranCocok(semua, pA) && sasaranCocok(semua, tentor) && sasaranCocok(semua, pTanpa), isTrue);
+      expect(sasaranCocok(const SasaranKabar(peran: ['peserta']), pA), isTrue);
+      expect(sasaranCocok(const SasaranKabar(peran: ['peserta']), tentor), isFalse);
+      expect(sasaranCocok(const SasaranKabar(kelas: ['A']), pA), isTrue);
+      expect(sasaranCocok(const SasaranKabar(kelas: ['B']), pA), isFalse);
+      expect(sasaranCocok(const SasaranKabar(kelas: ['A']), pTanpa), isFalse);
+      expect(sasaranCocok(const SasaranKabar(kelas: ['B']), tentor), isTrue, reason: 'staf tidak disaring kelas');
+      expect(sasaranCocok(const SasaranKabar(peran: ['peserta', 'tentor'], kelas: ['B']), tentor), isTrue);
+      expect(sasaranCocok(const SasaranKabar(peran: ['peserta', 'fasilitator'], kelas: ['B']), tentor), isFalse);
+    });
+
+    test('sasaranMeluas: kosong selalu meluas; dari kosong ke berisi menyempit; superset meluas', () {
+      SasaranKabar s(List<String> peran, List<String> kelas) => SasaranKabar(peran: peran, kelas: kelas);
+      expect(sasaranMeluas(s(['peserta'], ['A']), s([], [])), isTrue);
+      expect(sasaranMeluas(s(['peserta'], ['A']), s(['peserta', 'tentor'], ['A', 'B'])), isTrue);
+      expect(sasaranMeluas(s([], []), s([], [])), isTrue);
+      expect(sasaranMeluas(s([], []), s(['peserta'], [])), isFalse);
+      expect(sasaranMeluas(s([], []), s([], ['A'])), isFalse);
+      expect(sasaranMeluas(s(['peserta', 'tentor'], []), s(['peserta'], [])), isFalse);
+      expect(sasaranMeluas(s([], ['A', 'B']), s([], ['A'])), isFalse);
+    });
+
+    test('anggotaKabarDari: hanya diterima, peran kosong dibaca peserta, kelas hanya untuk peserta, terbaru dulu, satu per program', () {
+      final daftar = [
+        _pendaftar('p-lama', kelas: 'A', dibuat: DateTime.utc(2026, 1, 1)),
+        _pendaftar('p-baru', peran: 'tentor', kelas: 'B', dibuat: DateTime.utc(2027, 1, 1)),
+        _pendaftar('p-tunggu', status: StatusPendaftar.menunggu, dibuat: DateTime.utc(2027, 2, 1)),
+        _pendaftar('p-rusak', peran: 'admin', dibuat: DateTime.utc(2027, 2, 1)),
+        _pendaftar('p-lama', peran: 'fasilitator', dibuat: DateTime.utc(2025, 1, 1)),
+      ];
+      expect(anggotaKabarDari(daftar), [
+        (programId: 'p-baru', peran: 'tentor', kelas: null),
+        (programId: 'p-lama', peran: 'peserta', kelas: 'A'),
+      ]);
+      expect(anggotaKabarDari(daftar, maks: 1), hasLength(1));
+    });
+
+    test('kabarTampil: terbit, sudah mulai, program dan sasaran cocok', () {
+      final snbp = _fixtureKabar(_snbp);
+      expect(kabarTampil(snbp, pA, _sekarang), isTrue);
+      expect(kabarTampil(snbp, _anggota(kelas: 'C'), _sekarang), isFalse);
+      expect(kabarTampil(snbp, tentor, _sekarang), isFalse);
+      expect(kabarTampil(snbp, _anggota(programId: 'lain'), _sekarang), isFalse);
+      expect(kabarTampil(snbp, pA, DateTime.utc(2027, 3, 24)), isFalse, reason: 'belum mulai');
+      expect(kabarTampil(_fixtureKabar(_libur), pA, _sekarang), isFalse, reason: 'draf');
+      final jadwal = _fixtureKabar(_jadwal);
+      expect(kabarTampil(jadwal, pA, _sekarang), isTrue);
+      expect(kabarTampil(jadwal, tentor, _sekarang), isTrue);
+      expect(kabarTampil(jadwal, _anggota(kelas: 'B'), _sekarang), isFalse);
+      expect(kabarTampil(_info('umum'), null, _sekarang), isTrue);
+    });
+
+    test('formulirTerbuka: hanya terbit, berformulir, kabar program, dan di dalam jendela waktu', () {
+      final snbp = _fixtureKabar(_snbp);
+      expect(formulirTerbuka(snbp, _sekarang), isTrue);
+      expect(formulirTerbuka(snbp, DateTime.utc(2027, 4, 30, 17)), isFalse, reason: 'sudah lewat sampai');
+      expect(formulirTerbuka(_info('x', programId: idProgramContoh), _sekarang), isFalse);
+    });
+  });
+
+  group('lonceng dan antrean popup', () {
+    test('tanpa dokumen bacaan semua kabar dalam jendela dihitung baru; formulir yang sudah diisi tidak', () {
+      final keadaan = susunKeadaanKabar(
+        anggota: [_anggota()],
+        kabarUmum: [_info('u1'), _info('u2', mulai: DateTime.utc(2027, 4, 1))],
+        kabarProgram: {
+          idProgramContoh: [_form('f1'), _form('f2')],
+        },
+        jawaban: {
+          idProgramContoh: [const JawabanKabar(id: 'f2_uid', uid: uidPesertaContoh, kabarId: 'f2')],
+        },
+        bacaan: null,
+        sekarang: _sekarang,
+      );
+      expect(keadaan.butir.map((b) => b.kabar.id), containsAll(['u1', 'f1', 'f2']));
+      expect(keadaan.butir.map((b) => b.kabar.id), isNot(contains('u2')), reason: 'belum mulai');
+      expect(keadaan.belumDibaca, 2);
+      expect(keadaan.perluDitandai, isTrue);
+    });
+
+    test('dengan terakhirDilihat: hanya yang terbit atau mulai sesudahnya; konfirmasi mengecualikan; tertunda tidak menghitung', () {
+      final lama = _info('lama', mulai: DateTime.utc(2027, 3, 20));
+      final baru = _info('baru', mulai: DateTime.utc(2027, 3, 26, 1));
+      final terbitUlang = _info('ulang', mulai: DateTime.utc(2027, 3, 20), terbitPada: DateTime.utc(2027, 3, 26, 2));
+      KeadaanKabar k(BacaanKabar b) =>
+          susunKeadaanKabar(anggota: const [], kabarUmum: [lama, baru, terbitUlang], kabarProgram: const {}, jawaban: const {}, bacaan: b, sekarang: _sekarang);
+      final dilihat = BacaanKabar(terakhirDilihat: DateTime.utc(2027, 3, 25));
+      expect(k(dilihat).belumDibaca, 2);
+      expect(k(BacaanKabar(terakhirDilihat: DateTime.utc(2027, 3, 25), dikonfirmasi: [baru.kunciBacaan])).belumDibaca, 1);
+      expect(k(const BacaanKabar()).belumDibaca, 0);
+      expect(k(const BacaanKabar()).perluDitandai, isFalse);
+      expect(k(BacaanKabar(terakhirDilihat: _sekarang)).perluDitandai, isFalse);
+      expect(k(dilihat).perluDitandai, isTrue);
+    });
+
+    test('urutan halaman: terbaru dulu menurut waktu terbit atau mulai', () {
+      final keadaan = susunKeadaanKabar(
+        anggota: const [],
+        kabarUmum: [_info('a', mulai: DateTime.utc(2027, 3, 1)), _info('b', mulai: DateTime.utc(2027, 3, 20)), _info('c', mulai: DateTime.utc(2027, 3, 10))],
+        kabarProgram: const {},
+        jawaban: const {},
+        bacaan: null,
+        sekarang: _sekarang,
+      );
+      expect(keadaan.butir.map((b) => b.kabar.id), ['b', 'c', 'a']);
+    });
+
+    test('antrean popup: menurut waktu mulai; info dikonfirmasi, formulir diisi, ditunda, dan bukan popup dilewati', () {
+      final butir = [
+        ButirKabar(kabar: _info('i2', mulai: DateTime.utc(2027, 3, 24))),
+        ButirKabar(kabar: _info('i1', mulai: DateTime.utc(2027, 3, 22))),
+        ButirKabar(kabar: _info('bukan', popup: false)),
+        ButirKabar(kabar: _info('ok', mulai: DateTime.utc(2027, 3, 21))),
+        ButirKabar(kabar: _form('f1', mulai: DateTime.utc(2027, 3, 23)), anggota: _anggota()),
+        ButirKabar(
+          kabar: _form('f2', mulai: DateTime.utc(2027, 3, 20)),
+          anggota: _anggota(),
+          jawaban: const JawabanKabar(id: 'f2_u', kabarId: 'f2'),
+        ),
+        ButirKabar(kabar: _info('habis', mulai: DateTime.utc(2027, 3, 1), sampai: DateTime.utc(2027, 3, 2))),
+      ];
+      final bacaan = BacaanKabar(terakhirDilihat: DateTime.utc(2027, 3, 1), dikonfirmasi: [kunciBacaanKabar(null, 'ok')]);
+      expect(antreanPopupKabar(butir, bacaan, _sekarang).map((b) => b.kabar.id), ['i1', 'f1', 'i2']);
+      final ditunda = {kunciBacaanKabar(idProgramContoh, 'f1'), kunciBacaanKabar(null, 'i1')};
+      expect(antreanPopupKabar(butir, bacaan, _sekarang, ditunda: ditunda).map((b) => b.kabar.id), ['i2']);
+    });
+  });
+
+  group('isian formulir sama dengan putuskanIsian server', () {
+    const f = _formulirSederhana;
+
+    test('pertanyaan bersyarat tampil hanya bila rujukannya dipilih', () {
+      expect(pertanyaanTampil(f, const {}), {'status', 'saran', 'minat'});
+      expect(pertanyaanTampil(f, const {'status': ['ya']}), {'status', 'kampus', 'bukti', 'saran', 'minat'});
+      expect(pertanyaanTampil(f, const {'status': ['tidak']}), {'status', 'saran', 'minat'});
+    });
+
+    test('wajib: pilihan kosong, teks kosong atau spasi saja ditolak dengan label pertanyaan', () {
+      expect(galatIsianKabar(f, teks: const {}, pilihan: const {}), {'status': 'Pertanyaan "Status SNBP" wajib diisi.'});
+      expect(galatIsianKabar(f, teks: const {'kampus': '   '}, pilihan: const {'status': ['ya']}), {'kampus': 'Pertanyaan "Kampus" wajib diisi.'});
+      expect(galatIsianKabar(f, teks: const {}, pilihan: const {'status': ['tidak']}), isEmpty, reason: 'wajib tersembunyi tidak ditagih');
+    });
+
+    test('panjang teks dan satu pilihan', () {
+      expect(galatIsianKabar(f, teks: {'kampus': 'x' * 51}, pilihan: const {'status': ['ya']}), {'kampus': 'Jawaban "Kampus" maksimal 50 karakter.'});
+      expect(galatIsianKabar(f, teks: {'kampus': 'x' * 50}, pilihan: const {'status': ['ya']}), isEmpty);
+      expect(galatIsianKabar(f, teks: {'saran': 'y' * 301}, pilihan: const {'status': ['tidak']}), {'saran': 'Jawaban "Saran" maksimal 300 karakter.'});
+      expect(galatIsianKabar(f, teks: const {}, pilihan: const {'status': ['ya', 'tidak']})['status'], 'Pertanyaan ini hanya boleh dijawab satu pilihan.');
+    });
+
+    test('berkas wajib dihitung dari berkas baru atau tersimpan', () {
+      final wajib = FormulirKabar(pertanyaan: [const PertanyaanKabar(id: 'bukti', label: 'Bukti', jenis: JenisPertanyaan.berkas, wajib: true)]);
+      expect(galatIsianKabar(wajib, teks: const {}, pilihan: const {}), {'bukti': 'Pertanyaan "Bukti" wajib diisi.'});
+      expect(galatIsianKabar(wajib, teks: const {}, pilihan: const {}, berkasAda: {'bukti'}), isEmpty);
+    });
+
+    test('isian kirim: hanya pertanyaan tampil, teks dinormalkan, pilihan menurut urutan opsi, pilihan kosong dilewati', () {
+      final isi = isianKirimKabar(f, teks: const {'kampus': '  UI  ', 'saran': ''}, pilihan: const {'status': ['ya'], 'minat': ['kj', 'to']});
+      expect(isi.teks, {'kampus': 'UI', 'saran': ''});
+      expect(isi.pilihan, {'status': ['ya'], 'minat': ['to', 'kj']});
+      final tersembunyi = isianKirimKabar(f, teks: const {'kampus': 'UI'}, pilihan: const {'status': ['tidak'], 'minat': []});
+      expect(tersembunyi.teks, {'saran': ''});
+      expect(tersembunyi.pilihan, {'status': ['tidak']});
+    });
+
+    test('tipe berkas dari tanda tangan byte dan nama berkas yang dikirim', () {
+      expect(tipeBerkasJawaban(Uint8List.fromList('%PDF-1.7'.codeUnits)), 'application/pdf');
+      expect(tipeBerkasJawaban(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0])), 'image/jpeg');
+      expect(tipeBerkasJawaban(Uint8List.fromList('halo dunia'.codeUnits)), isNull);
+      expect(namaBerkasJawaban('  bukti.pdf  '), 'bukti.pdf');
+      expect(namaBerkasJawaban('\u0001'), 'berkas');
+      expect(namaBerkasJawaban('a' * 250), hasLength(Kontrak.batasJawabanBerkasNamaMaks));
+    });
+  });
+
+  group('editor admin', () {
+    test('galatFormulirEditor: kosong, opsi, batas teks, syarat tampil, dan dua unggah berkas', () {
+      expect(galatFormulirEditor(const FormulirKabar()), contains('Kabar formulir butuh minimal satu pertanyaan.'));
+      expect(galatFormulirEditor(_formulirSederhana), isEmpty);
+      final satuOpsi = FormulirKabar(pertanyaan: [const PertanyaanKabar(id: 'p1', label: 'A', jenis: JenisPertanyaan.pilihan, opsi: [OpsiKabar(id: 'o1', label: 'x')])]);
+      expect(galatFormulirEditor(satuOpsi).single, contains('butuh 2 sampai 10 opsi'));
+      final teksNol = FormulirKabar(pertanyaan: [const PertanyaanKabar(id: 'p1', label: 'A', maks: 0)]);
+      expect(galatFormulirEditor(teksNol).single, contains('batas karakter'));
+      final maju = FormulirKabar(
+        pertanyaan: [
+          const PertanyaanKabar(id: 'p1', label: 'A', tampilJika: (id: 'p2', nilai: 'ya')),
+          PertanyaanKabar(id: 'p2', label: 'B', jenis: JenisPertanyaan.pilihan, opsi: opsiYaTidak),
+        ],
+      );
+      expect(galatFormulirEditor(maju).single, contains('hanya boleh merujuk pertanyaan pilihan sebelumnya'));
+      final tigaBerkas = FormulirKabar(
+        pertanyaan: [for (var i = 1; i <= 3; i++) PertanyaanKabar(id: 'b$i', label: 'Berkas $i', jenis: JenisPertanyaan.berkas)],
+      );
+      expect(galatFormulirEditor(tigaBerkas), contains('Paling banyak 2 pertanyaan unggah berkas per formulir.'));
+    });
+
+    test('batas pembangun: 20 pertanyaan dan 2 unggah berkas; id baru tidak bentrok', () {
+      final sembilanBelas = [for (var i = 1; i <= 19; i++) PertanyaanKabar(id: 'p$i', label: 'P$i')];
+      expect(bisaTambahPertanyaan(sembilanBelas), isTrue);
+      expect(bisaTambahPertanyaan([...sembilanBelas, const PertanyaanKabar(id: 'p20')]), isFalse);
+      final berkas = [for (var i = 1; i <= 2; i++) PertanyaanKabar(id: 'b$i', jenis: JenisPertanyaan.berkas)];
+      expect(bisaTambahBerkas(berkas.take(1).toList()), isTrue);
+      expect(bisaTambahBerkas(berkas), isFalse);
+      expect(idBaruKabar('p', ['p1', 'p2', 'p4']), 'p3');
+      expect(RegExp(Kontrak.polaIdPertanyaan).hasMatch(idBaruKabar('o', const [])), isTrue);
+      expect(pertanyaanBaru('p1', JenisPertanyaan.pilihan).opsi, opsiYaTidak);
+      expect(pertanyaanBaru('p1', JenisPertanyaan.teks).maksTeks, Kontrak.batasKabarTeksBawaan);
+    });
+
+    test('ganti jenis membuang kunci yang tidak berlaku; syarat tampil yang rujukannya rusak dibuang', () {
+      final pilihan = PertanyaanKabar(id: 'p1', label: 'A', jenis: JenisPertanyaan.pilihan, banyak: true, opsi: opsiYaTidak);
+      final teks = gantiJenisPertanyaan(pilihan, JenisPertanyaan.teks);
+      expect(teks.opsi, isEmpty);
+      expect(teks.banyak, isFalse);
+      expect(teks.maksTeks, Kontrak.batasKabarTeksBawaan);
+      final berkas = gantiJenisPertanyaan(teks, JenisPertanyaan.berkas);
+      expect(berkas.maks, isNull);
+      const anak = PertanyaanKabar(id: 'p2', label: 'B', tampilJika: (id: 'p1', nilai: 'ya'));
+      expect(rapikanSyaratTampil([pilihan, anak])[1].tampilJika, isNotNull);
+      expect(rapikanSyaratTampil([teks, anak])[1].tampilJika, isNull, reason: 'rujukan bukan pilihan lagi');
+      expect(rapikanSyaratTampil([anak, pilihan])[0].tampilJika, isNull, reason: 'rujukan sesudahnya');
+      expect(rujukanSyaratTampil([pilihan, anak, pilihan], 2).map((p) => p.id), ['p1']);
+    });
+
+    test('perubahan terkunci setelah dijawab sama dengan rencanaSimpan server', () {
+      final lama = _form('f', jumlahJawaban: 3);
+      final mulai = lama.mulai!;
+      final f = lama.formulir!;
+      expect(galatPerubahanTerkunci(lama, jenis: JenisKabar.formulir, mulai: mulai, formulir: f, sasaran: const SasaranKabar()), isEmpty);
+      // Label, keterangan, dan label opsi boleh berubah.
+      final ubahLabel = FormulirKabar(pertanyaan: [for (final p in f.pertanyaan) p.salin(label: '${p.label}!', keterangan: 'baru')]);
+      expect(galatPerubahanTerkunci(lama, jenis: JenisKabar.formulir, mulai: mulai, formulir: ubahLabel, sasaran: const SasaranKabar()), isEmpty);
+      expect(
+        galatPerubahanTerkunci(lama, jenis: JenisKabar.formulir, mulai: mulai.add(const Duration(hours: 1)), formulir: f, sasaran: const SasaranKabar()),
+        ['Kabar ini sudah dijawab; jenis, waktu mulai, dan syarat sertifikat tidak bisa diubah.'],
+      );
+      final hapus = FormulirKabar(pertanyaan: f.pertanyaan.skip(1).toList());
+      expect(
+        galatPerubahanTerkunci(lama, jenis: JenisKabar.formulir, mulai: mulai, formulir: hapus, sasaran: const SasaranKabar()),
+        ['Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.'],
+      );
+      final tambahWajib = FormulirKabar(pertanyaan: [...f.pertanyaan, const PertanyaanKabar(id: 'baru', label: 'Baru', wajib: true)]);
+      expect(galatPerubahanTerkunci(lama, jenis: JenisKabar.formulir, mulai: mulai, formulir: tambahWajib, sasaran: const SasaranKabar()), hasLength(1));
+      final tambahOpsional = FormulirKabar(pertanyaan: [...f.pertanyaan, const PertanyaanKabar(id: 'baru', label: 'Baru')]);
+      expect(galatPerubahanTerkunci(lama, jenis: JenisKabar.formulir, mulai: mulai, formulir: tambahOpsional, sasaran: const SasaranKabar()), isEmpty);
+      expect(
+        galatPerubahanTerkunci(lama, jenis: JenisKabar.formulir, mulai: mulai, formulir: f, sasaran: const SasaranKabar(peran: ['peserta'])),
+        ['Kabar ini sudah dijawab; sasarannya hanya bisa diperluas.'],
+      );
+      expect(galatPerubahanTerkunci(_form('baru'), jenis: JenisKabar.info, mulai: mulai, formulir: null, sasaran: const SasaranKabar()), isEmpty);
+    });
+
+    test('formulir kirim memangkas label; sasaran kelas tanpa peserta ditolak', () {
+      final f = formulirKirim([PertanyaanKabar(id: 'p1', label: '  Apa?  ', jenis: JenisPertanyaan.pilihan, opsi: const [OpsiKabar(id: 'o1', label: ' Ya '), OpsiKabar(id: 'o2', label: 'Tidak')])]);
+      expect(f.pertanyaan.single.label, 'Apa?');
+      expect(f.pertanyaan.single.opsi.first.label, 'Ya');
+      expect(f.syaratSertifikat, isFalse);
+      expect(galatSasaranKabar(const SasaranKabar(peran: ['tentor'], kelas: ['A'])), 'Saringan kelas hanya berlaku untuk peserta.');
+      expect(galatSasaranKabar(const SasaranKabar(peran: ['peserta', 'tentor'], kelas: ['A'])), isNull);
+      expect(ringkasSasaran(const SasaranKabar()), 'Semua anggota');
+      expect(ringkasSasaran(const SasaranKabar(peran: ['peserta'], kelas: ['A', 'B'])), 'Peserta · Kelas A, B');
+    });
+
+    test('CSV hasil: kepala per pertanyaan, pilihan menjadi label, berkas menjadi nama dan ukuran', () {
+      const h = HasilKabar(
+        jumlahJawaban: 1,
+        jawaban: [
+          JawabanHasilKabar(
+            uid: 'u1',
+            nama: 'Siti Aminah',
+            peran: 'peserta',
+            kelas: 'A',
+            isian: {
+              'status': IsianKabar.pilihan(['ya']),
+              'kampus': IsianKabar.teks('UI'),
+              'bukti': IsianKabar.berkas(BerkasJawaban(nama: 'b.pdf', tipe: 'application/pdf', ukuran: 2048)),
+              'minat': IsianKabar.pilihan(['to', 'kj']),
+            },
+          ),
+        ],
+      );
+      final baris = barisCsvHasilKabar(_formulirSederhana, h);
+      expect(baris.first, ['Nama', 'Peran', 'Kelas', 'Dikirim', 'Diperbarui', 'Status SNBP', 'Kampus', 'Bukti', 'Saran', 'Minat']);
+      expect(baris[1].take(3), ['Siti Aminah', 'Peserta', 'A']);
+      expect(baris[1].skip(5), ['Ya', 'UI', 'b.pdf (${ukuranBerkasTeks(2048)})', '', 'Tryout, Konsultasi']);
+      expect(namaCsvHasilKabar('Formulir SNBP 2027!'), 'hasil-Formulir-SNBP-2027.csv');
+    });
+
+    test('peringkat tryout: hanya yang berskor, nama singkat, skor dua desimal, paling banyak N', () {
+      final sesi = [
+        const Sesi(id: 's1', uid: 'u1', ujianId: 't', nama: 'Siti Aminah', skorRata: 650.5),
+        const Sesi(id: 's2', uid: 'u2', ujianId: 't', nama: 'Budi', skorRata: 700),
+        const Sesi(id: 's3', uid: 'u3', ujianId: 't', nama: 'Tanpa Skor'),
+        const Sesi(id: 's4', uid: 'u4', ujianId: 't', nama: 'Rina Kartika Sari', skorRata: 600),
+      ];
+      expect(
+        peringkatTryoutMarkdown(sesi, 2),
+        ['| Peringkat | Nama | Skor |', '| ---: | --- | ---: |', '| 1 | Budi | 700.00 |', '| 2 | Siti A. | 650.50 |'].join('\n'),
+      );
+      expect(peringkatTryoutMarkdown(sesi, 10).split('\n'), hasLength(5));
+    });
+
+    test('sisipkan blok di posisi kursor dengan baris kosong di sekitarnya', () {
+      expect(sisipkanBlok('', -1, 'T'), (teks: 'T', kursor: 1));
+      expect(sisipkanBlok('Awal', 4, 'T'), (teks: 'Awal\n\nT', kursor: 7));
+      expect(sisipkanBlok('Awal\nAkhir', 5, 'T'), (teks: 'Awal\n\nT\n\nAkhir', kursor: 7));
+    });
+  });
+
+  group('rute popup', () {
+    test('hanya halaman anggota; tidak di tryout, absen, QR, admin, verifikasi, atau gerbang', () {
+      for (final j in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat/riwayat', '/konsultasi', '/daftar', '/daftar/peserta', '/program/p1', '/kabar', '/sertifikat']) {
+        expect(ruteBolehPopup(j), isTrue, reason: j);
+      }
+      for (final j in ['/', '/masuk', '/memuat', '/lengkapi-profil', '/ujian', '/ujian/u1/kerjakan/pu', '/absen', '/pertemuan/p1/a/qr', '/admin', '/admin/program/p1', '/v/abc', '/profil', '/berandaku']) {
+        expect(ruteBolehPopup(j), isFalse, reason: j);
+      }
+    });
+  });
+}

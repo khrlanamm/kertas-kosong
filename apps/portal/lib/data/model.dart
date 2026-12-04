@@ -790,6 +790,7 @@ class Pendaftar {
     required this.data,
     this.dibuat,
     this.catatanAdmin = '',
+    this.peran = '',
   });
 
   final String uid;
@@ -800,6 +801,9 @@ class Pendaftar {
   final Pengguna data;
   final DateTime? dibuat;
   final String catatanAdmin;
+
+  /// Teks `peran` pendaftar program bimbel atau seminar apa adanya; kosong bila tidak ada (dibaca peserta, kontrak 4.2).
+  final String peran;
 
   factory Pendaftar.dariDok(DocumentSnapshot<Json> d) {
     final m = d.data() ?? const {};
@@ -829,6 +833,7 @@ class Pendaftar {
       ),
       dibuat: _waktu(m['dibuat']),
       catatanAdmin: m['catatanAdmin'] as String? ?? '',
+      peran: m['peran'] is String ? m['peran'] as String : '',
     );
   }
 }

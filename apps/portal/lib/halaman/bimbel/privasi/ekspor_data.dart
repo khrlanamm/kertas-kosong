@@ -5,14 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_bank.dart';
+import '../../../data/bimbel/model_kabar.dart';
 import '../../../data/bimbel/model_presensi.dart';
-import '../../../data/bimbel/model_program.dart' show PeranProgram;
+import '../../../data/bimbel/model_program.dart' show PeranProgram, PlatformSosmed;
 import '../../../data/model.dart';
+import '../../../util/bimbel/kabar.dart' show labelOpsiKabar;
 import '../../../util/waktu.dart';
 import 'data_saya_provider.dart';
 
-// Membangun berkas JSON "Unduh data saya" di klien dari data yang sudah termuat. Murni (tanpa jaringan). Foto formal tidak
-// ikut: ia hanya terbaca lewat server dan tidak boleh tersimpan di berkas yang mudah dibagikan. Uid pengurus (jejak tindakan)
+// Membangun berkas JSON "Unduh data saya" di klien dari data yang sudah termuat. Murni (tanpa jaringan). Foto formal, bukti
+// media sosial, dan isi berkas jawaban formulir tidak ikut (hanya keterangannya): semuanya hanya terbaca lewat server dan
+// tidak boleh tersimpan di berkas yang mudah dibagikan. Jalur Storage juga tidak disertakan. Uid pengurus (jejak tindakan)
 // juga tidak disertakan. Materi yang ditulis tentor belum ikut: rules hanya mengizinkan membaca materi per pertemuan, jadi
 // materi per penulis tidak bisa dikumpulkan di sini.
 
@@ -68,6 +71,8 @@ Map<String, Object?> _pendaftaran(PendaftarProgram p) {
     'kelas': p.kelas,
     'catatanDariPanitia': p.catatanAdmin,
     'adaFoto': p.fotoPath.isNotEmpty,
+    // Bukti media sosial: hanya ada atau tidaknya per platform, tanpa gambar dan tanpa jalur Storage.
+    'adaBuktiSosmed': {for (final s in PlatformSosmed.values) s.nilai: p.adaBukti(s)},
     'dibuat': _waktu(p.dibuat),
     'diperbarui': _waktu(p.diperbarui),
     'diputuskanPada': _waktu(p.diputuskanPada),
@@ -143,6 +148,48 @@ Map<String, Object?> _soalBank(SoalBank s) => {
   ...s.keMap(),
 };
 
+/// Isian satu pertanyaan. Pilihan memuat id opsi dan labelnya bila kabar masih terbaca; berkas hanya keterangannya.
+Map<String, Object?> _isian(IsianKabar i, PertanyaanKabar? q) {
+  final pilihan = i.pilihan;
+  final berkas = i.berkas;
+  if (pilihan != null) {
+    return {
+      'pilihan': pilihan,
+      if (q != null) 'labelPilihan': [for (final id in pilihan) labelOpsiKabar(q, id)],
+    };
+  }
+  if (berkas != null) return {'berkas': {'nama': berkas.nama, 'tipe': berkas.tipe, 'ukuran': berkas.ukuran}};
+  return {'teks': i.teks ?? ''};
+}
+
+/// Satu jawaban formulir kabar, tanpa uid dan tanpa jalur berkas.
+Map<String, Object?> _jawabanKabar(JawabanKabarSaya j) {
+  final pertanyaan = j.kabar?.formulir?.pertanyaan ?? const <PertanyaanKabar>[];
+  PertanyaanKabar? cari(String id) {
+    for (final q in pertanyaan) {
+      if (q.id == id) return q;
+    }
+    return null;
+  }
+
+  return {
+    'programId': j.programId,
+    'kabarId': j.jawaban.kabarId,
+    'judulKabar': j.kabar?.judul,
+    'dikirim': _waktu(j.jawaban.dikirim),
+    'diperbarui': _waktu(j.jawaban.diperbarui),
+    'isian': {
+      for (final e in j.jawaban.isian.entries)
+        e.key: {
+          if (cari(e.key) != null) 'pertanyaan': cari(e.key)!.label,
+          ..._isian(e.value, cari(e.key)),
+        },
+    },
+  };
+}
+
+Map<String, Object?> _bacaanKabar(BacaanKabar b) => {'terakhirDilihat': _waktu(b.terakhirDilihat), 'dikonfirmasi': b.dikonfirmasi};
+
 Map<String, Object?> _sesi(Sesi s, Map<String, String> judul) => {
   'ujianId': s.ujianId,
   'judul': judul[s.ujianId],
@@ -165,7 +212,9 @@ String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String 
     'diunduhPada': _waktu(waktu),
     'versiPortal': versiPortal,
     'versiKebijakan': Kontrak.versiKebijakan,
-    'catatan': 'Berkas ini dibuat di perangkatmu dari data yang tampil di halaman Data saya. Foto formal tidak disertakan.',
+    'catatan':
+        'Berkas ini dibuat di perangkatmu dari data yang tampil di halaman Data saya. Foto formal, bukti media sosial, dan isi '
+        'berkas jawaban formulir tidak disertakan; yang ikut hanya keterangannya.',
     if (d.pengguna.hasValue) 'profil': d.pengguna.value == null ? null : _profil(d.pengguna.value!),
     if (d.keanggotaan.hasValue) 'keanggotaan': d.anggota == null ? null : _keanggotaan(d.anggota!),
     if (d.pendaftar.hasValue) 'pendaftaran': d.pendaftar.value == null ? null : _pendaftaran(d.pendaftar.value!),
@@ -178,6 +227,8 @@ String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String 
     if (d.soalBank.hasValue) 'soalBank': [for (final s in d.soalBank.value!) _soalBank(s)],
     if (d.tryout.hasValue) 'tryout': [for (final s in d.tryout.value!) _sesi(s, d.judulUjian)],
     if (d.pendaftaranLain.hasValue) 'pendaftaranLain': [for (final p in d.pendaftaranLain.value!) _pendaftaran(p)],
+    if (d.jawabanKabar.hasValue) 'jawabanFormulir': [for (final j in d.jawabanKabar.value!) _jawabanKabar(j)],
+    if (d.bacaanKabar.hasValue) 'bacaanKabar': d.bacaanKabar.value == null ? null : _bacaanKabar(d.bacaanKabar.value!),
     'bagianGagalDimuat': d.bagianGagal,
   };
   return const JsonEncoder.withIndent('  ').convert(peta);

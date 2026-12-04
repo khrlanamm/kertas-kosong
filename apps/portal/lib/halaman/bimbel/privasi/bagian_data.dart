@@ -250,6 +250,14 @@ class IsiPendaftaran extends StatelessWidget {
               // Pendaftaran di program lain tidak punya kartu Foto formal; fotonya ikut terhapus bersama pendaftarannya.
               : (tampilJudul ? 'Tersimpan di server. Ikut terhapus bila pendaftaran ini dihapus.' : 'Tersimpan (lihat bagian Foto formal)'),
         ),
+        BarisData(
+          'Bukti media sosial',
+          [
+            for (final s in PlatformSosmed.values)
+              if (p.adaBukti(s)) s.label,
+          ].join(', '),
+          tampilBilaKosong: false,
+        ),
         const _JudulKecil('Data yang kamu kirim'),
         ...switch (data) {
           DataPeserta d => _dataPeserta(d),

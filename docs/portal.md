@@ -12,7 +12,7 @@ Portal punya dua bagian besar: program bimbel multi-fase (pendaftaran tiga peran
 - Halaman masuk dan halaman absen memberi peringatan di browser bawaan aplikasi seperti Instagram dan TikTok, karena Google menolak login dari sana.
 - Dua peran akun, yaitu siswa dan admin, disimpan di `pengguna/{uid}.peran`. Semua akun baru otomatis siswa. Peran di dalam program (peserta, tentor, fasilitator) terpisah dari peran akun dan berasal dari keanggotaan program (lihat [architecture.md](architecture.md)).
 - Halaman **Profil** (`/profil`) berisi email dan peran, formulir profil dengan tombol **Simpan perubahan**, tautan **Data saya**, tombol **Keluar**, tombol **Hapus akun dan data saya**, dan baris **Versi portal**.
-- Halaman **Data saya** (`/data-saya`) menampilkan semua data tentang pemilik akun yang tersimpan di portal: profil, keanggotaan, pendaftaran, foto formal, poin dan peringkat, riwayat hadir, koreksi poin, abstrak, pendaftaran di program lain, dan hasil tryout. Dari sana pengguna bisa **Unduh data saya** (berkas JSON, tanpa foto), **Keluar dari program** (menghapus datanya di program itu tanpa menghapus akun), **Hapus akun saya**, dan **Minta rekaman diturunkan** (membuka halaman kontak website). Akun admin tidak bisa dihapus dari portal; admin diturunkan perannya dulu.
+- Halaman **Data saya** (`/data-saya`) menampilkan semua data tentang pemilik akun yang tersimpan di portal: profil, keanggotaan, pendaftaran, foto formal, bukti media sosial pendaftaran (bimbel dan seminar), poin dan peringkat, riwayat hadir, koreksi poin, hadiah poin, abstrak, pendaftaran di program lain, hasil tryout, jawaban formulir kabar (dengan tombol unduh berkas jawaban lewat `kelolaKabar.ambilBerkas`), dan catatan baca kabar (`bacaanKabar`). Foto dan bukti diambil dari server lewat `ambilFoto` saat tombol ditekan. Dari sana pengguna bisa **Unduh data saya** (berkas JSON, tanpa foto, gambar bukti, dan isi berkas jawaban; yang ikut hanya keterangannya), **Keluar dari program** (menghapus datanya di program itu tanpa menghapus akun), **Hapus akun saya**, dan **Minta rekaman diturunkan** (membuka halaman kontak website). Akun admin tidak bisa dihapus dari portal; admin diturunkan perannya dulu.
 
 ## 2. Peta rute
 
@@ -22,6 +22,7 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 |---|---|---|
 | `/masuk`, `/verifikasi-email`, `/lengkapi-profil`, `/memuat` | semua | gerbang login, verifikasi email, profil, dan layar muat |
 | `/profil`, `/data-saya` | akun masuk | profil dan data saya |
+| `/kabar` | akun berprofil | kabar umum dan kabar program (sesuai sasaran), formulir: isi dan ubah jawaban; membuka halaman ini menandai semua kabar sudah dilihat |
 | `/daftar` | akun masuk | daftar program yang pendaftarannya dibuka |
 | `/daftar/<peran>` | akun masuk | tujuan tombol daftar di website: satu program terbuka langsung membuka formulirnya, beberapa program menampilkan pilihan |
 | `/program/<id>` | akun masuk | halaman program: struktur, tiga kartu peran, panduan, daftar, ubah data, batalkan |
@@ -42,14 +43,15 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 | `/admin/bank-soal`, `/admin/bank-soal/<soalId>` | admin | antrean dan peninjauan soal bank |
 | `/admin/pengguna` | admin | daftar pengguna dan peran |
 | `/admin/alumni` | admin | direktori Konsultasi Jurusan: tambah, ubah, hapus alumni dan konselor jurusan |
+| `/admin/kabar` | admin | kabar umum untuk semua akun berprofil (info saja); kabar program ada di langkah **Kabar** editor program |
 
-Anggota memakai kerangka navigasi bawah (layar sempit) atau samping (layar lebar) dengan menu menurut peran: **Beranda**, **Jadwal**, **Perpustakaan**, **Peringkat**, **Tryout**, dan **Soal saya** untuk tentor. Di layar lebar, anggota diterima program yang mencentang Konsultasi Jurusan juga mendapat menu **Konsultasi**; di ponsel pintu masuknya kartu di beranda. Admin memakai menu **Program**, **Tryout**, **Bank soal**, **Pengguna**, dan **Alumni**.
+Anggota memakai kerangka navigasi bawah (layar sempit) atau samping (layar lebar) dengan menu menurut peran: **Beranda**, **Jadwal**, **Perpustakaan**, **Peringkat**, **Tryout**, dan **Soal saya** untuk tentor. Di layar lebar, anggota diterima program yang mencentang Konsultasi Jurusan juga mendapat menu **Konsultasi**; di ponsel pintu masuknya kartu di beranda. Admin memakai menu **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**; di layar di bawah 480 dp navigasi bawah admin hanya memuat lima menu pertama, jadi buka `/admin/kabar` dari layar yang lebih lebar. Semua akun berprofil melihat lonceng kabar di bilah atas (jumlah kabar baru sejak `/kabar` terakhir dibuka) dan popup kabar di halaman anggota (bagian 4, Kabar).
 
 ## 3. Admin
 
 ### Program
 
-Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Editor program bimbel punya sebelas langkah, seminar lima (**Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Lanjutan**):
+Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Editor program bimbel punya dua belas langkah, seminar enam (**Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Lanjutan**):
 
 | Langkah | Isi |
 |---|---|
@@ -64,6 +66,7 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan, reset kunci percobaan |
 | **Peringkat** | papan peringkat (dengan kolom Hadiah), koreksi poin, hitung ulang |
 | **Hadiah** | kampanye poin: penerima dan poinnya, isi dari peringkat tryout, ubah, batalkan |
+| **Kabar** | kabar program dan formulir: info atau formulir, popup, waktu tayang, sasaran peran dan kelas, penyusun pertanyaan, sisipkan peringkat tryout, terbitkan, tarik, hapus, hasil, berkas jawaban, CSV |
 | **Lanjutan** | terbitkan, kembalikan ke draf, tandai selesai, salin, isi data contoh, turunkan rekaman, hapus |
 
 Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih kurang sebelum terbit, dan ikon untuk melihat halaman program seperti yang dilihat siswa. Setiap langkah punya tombol **Simpan** sendiri dan peringatan bila ada perubahan yang belum disimpan. Penjelasan langkah demi langkah ada di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
@@ -125,6 +128,10 @@ Bila program mencentang Konsultasi Jurusan, ketiga beranda menampilkan kartu **K
 Pertemuan yang digeser lewat `kelolaPresensi.geserJadwal` (fasilitator slot atau admin, dengan alasan 5 sampai 200 karakter) bertanda **Jadwal digeser** dengan jadwal semula dan alasannya di kartu beranda dan di `/jadwal`, selama jadwalnya belum diubah lagi. Alasan terbaca semua akun yang sudah terverifikasi. Langkah-langkahnya ada di [panduan admin bagian 8.1](panduan-admin-bimbel.md#81-geser-jadwal-dengan-alasan).
 
 Semua anggota memakai `/jadwal` (jadwal kedua kelas dengan kelas sendiri disorot), `/perpustakaan` (rekaman, materi, dan daftar hadir, dikelompokkan menurut mapel, kelas, atau fase), `/peringkat` (**Semua** atau per kelas, baris "Kamu", dan klasemen kelas), dan halaman pertemuan.
+
+### Kabar
+
+Lonceng di bilah atas menghitung kabar terbit yang masih tayang dan dimulai sesudah `bacaanKabar.terakhirDilihat`; membuka `/kabar` menandai semuanya sudah dilihat. Halaman itu memuat kabar umum dan kabar program dari keanggotaan diterima, disaring menurut sasaran peran dan kelas, terbaru di atas. Kabar `popup` tampil sebagai dialog satu per satu (yang mulai paling awal dulu) hanya di halaman anggota (`/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/konsultasi`, `/daftar`, `/program/<id>`, `/kabar`), tidak saat mengerjakan tryout, absen, atau di halaman admin. Popup info hilang setelah **Mengerti** (tercatat di `bacaanKabar.dikonfirmasi`); popup formulir kembali setiap sesi sampai diisi, dan **Nanti** hanya menundanya di sesi itu. Formulir dikirim lewat `kelolaKabar.jawab`: pertanyaan bersyarat yang tersembunyi tidak dikirim, dan berkas (PDF, JPG, PNG, atau WebP, paling besar 2 MB) dikirim sebagai base64. **Ubah jawaban** tersedia selama formulir dibuka. Cara admin menyusun kabar ada di [panduan admin bagian 20](panduan-admin-bimbel.md#20-kabar-dan-formulir).
 
 ### Absen
 

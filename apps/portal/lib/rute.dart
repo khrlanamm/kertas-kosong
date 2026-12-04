@@ -15,6 +15,7 @@ import 'halaman/auth/verifikasi_email.dart';
 import 'halaman/bimbel/admin/daftar_program.dart';
 import 'halaman/bimbel/admin/editor_program.dart';
 import 'halaman/bimbel/admin/halaman_bank_soal.dart';
+import 'halaman/bimbel/admin/halaman_kabar_admin.dart';
 import 'halaman/bimbel/admin/halaman_qr_seminar.dart';
 import 'halaman/bimbel/admin/halaman_tinjau_soal.dart';
 import 'halaman/bimbel/anggota_shell.dart';
@@ -35,6 +36,7 @@ import 'halaman/bimbel/konsultasi/halaman_alumni_admin.dart';
 import 'halaman/bimbel/konsultasi/halaman_konsultasi.dart';
 import 'halaman/bimbel/peserta/halaman_absen.dart';
 import 'halaman/bimbel/privasi/halaman_data_saya.dart';
+import 'halaman/kabar/halaman_kabar.dart';
 import 'halaman/memuat.dart';
 import 'halaman/siswa/daftar_tryout.dart';
 import 'halaman/siswa/detail_ujian.dart';
@@ -53,14 +55,15 @@ import 'widget/umum.dart';
 ///
 /// Peta rute (jalur tanpa shell tampil layar penuh; pembangun jalurnya ada di `Rute`):
 /// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
-/// - Tanpa shell: `/profil`, `/data-saya`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
+/// - Tanpa shell: `/profil`, `/data-saya`, `/kabar`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
 ///   `ke`), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/admin/program/:id/qr` (layar QR
 ///   seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
 ///   penuh, jadi di luar shell), serta tryout `/ujian`, `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`. Daftar tryout
 ///   tetap tanpa shell karena akun yang bukan anggota (tanpa konteks) juga memakainya; menu "Tryout" di `AnggotaShell` membukanya,
 ///   dan halamannya punya tombol Beranda.
 /// - `AnggotaShell`: `/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/soal-saya`.
-/// - `AdminShell`: `/admin/program`, `/admin/ujian`, `/admin/bank-soal`, `/admin/pengguna` beserta anaknya.
+/// - `AdminShell`: `/admin/program`, `/admin/ujian`, `/admin/bank-soal`, `/admin/pengguna`, `/admin/alumni`, `/admin/kabar`
+///   beserta anaknya.
 final ruteProvider = Provider<GoRouter>((ref) {
   final segarkan = ValueNotifier(0);
   ref
@@ -123,6 +126,7 @@ List<RouteBase> tabelRute() => [
   GoRoute(path: Rute.lengkapiProfil, builder: (context, state) => const HalamanLengkapiProfil()),
   GoRoute(path: Rute.profil, builder: (context, state) => const HalamanProfil()),
   GoRoute(path: Rute.dataSaya, builder: (context, state) => const HalamanDataSaya()),
+  GoRoute(path: Rute.kabar, builder: (context, state) => const HalamanKabar()),
   GoRoute(
     path: Rute.daftar,
     builder: (context, state) => const HalamanDaftar(),
@@ -254,6 +258,7 @@ List<RouteBase> tabelRute() => [
       ),
       GoRoute(path: Rute.adminPengguna, builder: (context, state) => const HalamanDaftarPengguna()),
       GoRoute(path: Rute.adminAlumni, builder: (context, state) => const HalamanAlumniAdmin()),
+      GoRoute(path: Rute.adminKabar, builder: (context, state) => const HalamanKabarAdmin()),
     ],
   ),
 ];

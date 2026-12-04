@@ -11,6 +11,8 @@ import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart';
+import 'package:portal/data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
+import 'package:portal/data/model.dart' show Pendaftar;
 import 'package:portal/data/providers.dart' show authProvider;
 import 'package:portal/layanan/bimbel/repo_bimbel.dart';
 
@@ -177,9 +179,20 @@ ThemeData? temaUji;
 
 /// Kumpulan override standar untuk tes layar bimbel. Semua bagian opsional; yang tidak diberikan memakai nilai asli,
 /// jadi berikan minimal [repo] dan [fungsi] agar tidak menyentuh Firebase.
-List<Override> overrideBimbel({FakeFungsiBimbel? fungsi, FakeRepoBimbel? repo, String? uid, bool akun = true, DateTime? sekarang}) => [
+///
+/// Dengan akun, pendaftaran milik sendiri untuk kabar (lonceng di `MenuAkun`) dibaca dari [pendaftaranKabar] (bawaan
+/// kosong), bukan dari repo lama yang menyentuh Firebase.
+List<Override> overrideBimbel({
+  FakeFungsiBimbel? fungsi,
+  FakeRepoBimbel? repo,
+  String? uid,
+  bool akun = true,
+  DateTime? sekarang,
+  List<Pendaftar> pendaftaranKabar = const [],
+}) => [
   if (fungsi != null) fungsiBimbelProvider.overrideWithValue(fungsi),
   if (repo != null) repoBimbelProvider.overrideWithValue(repo),
   if (akun) authPalsu(uid),
+  if (akun) pendaftaranKabarSayaProvider.overrideWith((ref) => Stream<List<Pendaftar>>.value(pendaftaranKabar)),
   if (sekarang != null) ...[jamTetap(sekarang), detakTetap(sekarang)],
 ];

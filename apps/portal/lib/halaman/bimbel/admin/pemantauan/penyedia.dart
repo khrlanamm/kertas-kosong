@@ -7,7 +7,7 @@ import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../util/unduh.dart';
 import '../../../../widget/umum.dart';
 
-// Penyedia kecil untuk langkah Pemantauan dan Peringkat: pengunduh berkas dan pembuat id koreksi (keduanya diganti di tes),
+// Penyedia kecil untuk langkah Pemantauan, Peringkat, Hadiah, dan Kabar: pengunduh berkas dan pembuat id (diganti di tes),
 // dan detak menit untuk status pertemuan.
 
 /// Mengunduh satu berkas teks. Di luar web tidak didukung (melempar [UnsupportedError]).
@@ -21,6 +21,9 @@ final pembuatIdKoreksiProvider = Provider<String Function()>((ref) => _idAcak);
 /// Pembuat id kampanye poin baru (kunci idempoten `kampanyeSimpan`). Pola `^[A-Za-z0-9][A-Za-z0-9-]{0,59}$`, tanpa `_`
 /// karena id hadiah berbentuk `{idKampanye}_{uid}`.
 final pembuatIdKampanyeProvider = Provider<String Function()>((ref) => () => _idAcak('kam'));
+
+/// Pembuat id kabar baru (kunci idempoten `kelolaKabar.simpan`). Pola `^[A-Za-z0-9][A-Za-z0-9-]{0,59}$`.
+final pembuatIdKabarProvider = Provider<String Function()>((ref) => () => _idAcak('kab'));
 
 final math.Random _acak = math.Random.secure();
 

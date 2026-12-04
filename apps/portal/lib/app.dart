@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'halaman/kabar/penjaga_kabar.dart';
 import 'rute.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'tema.dart';
@@ -71,6 +72,8 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       debugShowCheckedModeBanner: false,
       theme: buatTema(),
       routerConfig: router,
+      // Popup kabar dipasang di atas navigator supaya berlaku untuk semua halaman anggota, termasuk seminar.
+      builder: (context, child) => PenjagaKabar(router: router, child: child ?? const SizedBox.shrink()),
       locale: const Locale('id', 'ID'),
       supportedLocales: const [Locale('id', 'ID'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

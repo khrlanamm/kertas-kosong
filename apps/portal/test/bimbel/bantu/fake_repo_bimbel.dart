@@ -4,10 +4,12 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:portal/data/bimbel/model_alumni.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
+import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/layanan/bimbel/repo_bimbel.dart';
+import 'package:portal/util/bimbel/kabar.dart' show rapikanDikonfirmasi;
 
 /// Pembangun kunci untuk [FakeRepoBimbel.isi] dan [FakeRepoBimbel.gagal]. Satu kunci = satu kueri atau dokumen.
 abstract final class KunciRepo {
@@ -41,6 +43,13 @@ abstract final class KunciRepo {
   static String catatanInternal(String pid, String uid) => 'catatanInternal:$pid:$uid';
   static String semuaCatatanInternal(String pid) => 'semuaCatatanInternal:$pid';
   static const String alumni = 'alumni';
+  static String kabarProgram(String pid) => 'kabarProgram:$pid';
+  static const String kabarUmum = 'kabarUmum';
+  static String kabarProgramAdmin(String pid) => 'kabarProgramAdmin:$pid';
+  static const String kabarAdmin = 'kabarAdmin';
+  static String jawabanSaya(String pid, String uid) => 'jawabanSaya:$pid:$uid';
+  static String jawabanKabar(String pid, String kabarId) => 'jawabanKabar:$pid:$kabarId';
+  static String bacaanKabar(String uid) => 'bacaanKabar:$uid';
 }
 
 /// Satu sumber data: menyimpan nilai atau galat terakhir dan menyiarkannya ke semua pendengar, mirip `snapshots()` Firestore
@@ -110,6 +119,13 @@ class FakeRepoBimbel implements RepoBimbel {
   final List<({String pid, String uid, String teks})> catatanAdminDitulis = [];
   final List<({String pid, String uid, String teks})> catatanInternalDitulis = [];
 
+  /// Tulisan `bacaanKabar` yang dicatat. [terakhirDilihat] null = waktu server. Isi sumber [KunciRepo.bacaanKabar] ikut
+  /// diperbarui supaya layar melihat hasilnya seperti Firestore (waktu server dibaca [jamBacaan]).
+  final List<({String uid, DateTime? terakhirDilihat, List<String> dikonfirmasi})> bacaanDitulis = [];
+
+  /// Waktu yang dipakai sebagai waktu server untuk tulisan `bacaanKabar` tanpa [DateTime] (bawaan: jam perangkat).
+  DateTime Function() jamBacaan = DateTime.now;
+
   _Sumber _ambil(String kunci) => _sumber.putIfAbsent(kunci, _Sumber.new);
 
   /// Isi sumber [kunci] (lihat [KunciRepo]) dan siarkan ke pendengar. Tipe nilai harus sama dengan keluaran metode repo.
@@ -172,6 +188,13 @@ class FakeRepoBimbel implements RepoBimbel {
   void isiCatatanInternal(String pid, String uid, CatatanInternal? c) => isi(KunciRepo.catatanInternal(pid, uid), c);
   void isiSemuaCatatanInternal(String pid, List<CatatanInternal> daftar) => isi(KunciRepo.semuaCatatanInternal(pid), daftar);
   void isiAlumni(List<Alumni> daftar) => isi(KunciRepo.alumni, urutAlumni(daftar));
+  void isiKabarProgram(String pid, List<Kabar> daftar) => isi(KunciRepo.kabarProgram(pid), daftar);
+  void isiKabarUmum(List<Kabar> daftar) => isi(KunciRepo.kabarUmum, daftar);
+  void isiKabarProgramAdmin(String pid, List<Kabar> daftar) => isi(KunciRepo.kabarProgramAdmin(pid), daftar);
+  void isiKabarAdmin(List<Kabar> daftar) => isi(KunciRepo.kabarAdmin, daftar);
+  void isiJawabanSaya(String pid, String uid, List<JawabanKabar> daftar) => isi(KunciRepo.jawabanSaya(pid, uid), daftar);
+  void isiJawabanKabar(String pid, String kabarId, List<JawabanKabar> daftar) => isi(KunciRepo.jawabanKabar(pid, kabarId), daftar);
+  void isiBacaanKabar(String uid, BacaanKabar? b) => isi(KunciRepo.bacaanKabar(uid), b);
 
   // Implementasi RepoBimbel.
 
@@ -288,6 +311,36 @@ class FakeRepoBimbel implements RepoBimbel {
 
   @override
   Stream<List<CatatanInternal>> pantauSemuaCatatanInternal(String pid) => _alir(KunciRepo.semuaCatatanInternal(pid));
+
+  @override
+  Stream<List<Kabar>> pantauKabarProgram(String pid) => _alir(KunciRepo.kabarProgram(pid));
+
+  @override
+  Stream<List<Kabar>> pantauKabarUmum() => _alir(KunciRepo.kabarUmum);
+
+  @override
+  Stream<List<Kabar>> pantauKabarProgramAdmin(String pid) => _alir(KunciRepo.kabarProgramAdmin(pid));
+
+  @override
+  Stream<List<Kabar>> pantauKabarAdmin() => _alir(KunciRepo.kabarAdmin);
+
+  @override
+  Stream<List<JawabanKabar>> pantauJawabanSaya(String pid, String uid) => _alir(KunciRepo.jawabanSaya(pid, uid));
+
+  @override
+  Stream<List<JawabanKabar>> pantauJawabanKabar(String pid, String kabarId) => _alir(KunciRepo.jawabanKabar(pid, kabarId));
+
+  @override
+  Stream<BacaanKabar?> pantauBacaanKabar(String uid) => _alir(KunciRepo.bacaanKabar(uid));
+
+  @override
+  Future<void> tulisBacaanKabar(String uid, {DateTime? terakhirDilihat, required List<String> dikonfirmasi}) async {
+    final g = galatTulis;
+    if (g != null) throw g;
+    final rapi = rapikanDikonfirmasi(dikonfirmasi);
+    bacaanDitulis.add((uid: uid, terakhirDilihat: terakhirDilihat, dikonfirmasi: rapi));
+    isi(KunciRepo.bacaanKabar(uid), BacaanKabar(terakhirDilihat: terakhirDilihat ?? jamBacaan(), dikonfirmasi: rapi));
+  }
 
   @override
   Future<void> tulisCatatanAdmin(String pid, String uid, String teks) async {

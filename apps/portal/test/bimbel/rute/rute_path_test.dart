@@ -51,6 +51,7 @@ void main() {
     'lengkapiProfil': Rute.lengkapiProfil,
     'profil': Rute.profil,
     'dataSaya': Rute.dataSaya,
+    'kabar': Rute.kabar,
     'beranda': Rute.beranda,
     'jadwal': Rute.jadwal,
     'perpustakaan': Rute.perpustakaan,
@@ -86,6 +87,7 @@ void main() {
     'adminBankSoalDetail': Rute.adminBankSoalDetail('s1'),
     'adminPengguna': Rute.adminPengguna,
     'adminAlumni': Rute.adminAlumni,
+    'adminKabar': Rute.adminKabar,
   };
 
   group('setiap Rute.* cocok dengan tepat satu rute di tabel', () {
