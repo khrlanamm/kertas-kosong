@@ -312,7 +312,10 @@ class _BagianSosmedState extends ConsumerState<BagianSosmed> {
             key: ValueKey('tombol-buka-${p.nilai}'),
             onPressed: () => _buka(p),
             icon: const Icon(Icons.open_in_new),
-            label: Text('Buka ${p.label}'),
+            label: Text(switch (p) {
+              PlatformSosmed.instagram => 'Buka Instagram',
+              PlatformSosmed.youtube => 'Buka YouTube',
+            }),
           ),
           const SizedBox(height: Jarak.s3),
           if (baru != null)

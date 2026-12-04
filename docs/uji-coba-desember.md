@@ -24,7 +24,7 @@ Empat akun cukup: satu admin dan satu akun untuk tiap peran (peserta, tentor, fa
 - 20 akun `uji.*@example.com` yang sudah terverifikasi dan memakai satu sandi bersama: 7 tentor (satu per mapel, di kelas A dan B), 2 fasilitator (satu per kelas), 8 peserta diterima, dan 3 pendaftar menunggu;
 - contoh Meet fase 1, materi, dua soal bank soal yang diajukan, dan satu tryout program.
 
-Program, jadwal, pendaftaran dengan foto, seleksi, dan penempatan dibuat lewat callable asli oleh admin penyemai sementara. Akun penyemai itu dihapus begitu selesai, dan admin penguji tetap akun pemilik.
+Program, jadwal, pendaftaran dengan foto dan bukti media sosial (gambar siluet yang sama, karena program baru mewajibkan bukti untuk semua peran), seleksi, dan penempatan dibuat lewat callable asli oleh admin penyemai sementara. Akun penyemai itu dihapus begitu selesai, dan admin penguji tetap akun pemilik.
 
 ```bash
 cd functions
@@ -107,6 +107,31 @@ Centang:
 - [ ] Foto non-gambar ditolak
 - [ ] Jendela buka dan tutup ditegakkan
 - [ ] Pembatalan pendaftaran berfungsi
+
+### S2a. Data dari akun dan syarat media sosial
+
+Langkah:
+
+1. Admin membuka langkah **Pendaftaran** program uji. Kartu **Syarat media sosial** berisi tautan akun komunitas dan centang per peran. Program baru mencentang Instagram dan YouTube untuk ketiga peran. Ubah satu centang, tekan **Simpan**, buka ulang, dan pastikan tersimpan.
+2. Akun dengan profil lengkap membuka formulir pendaftaran peserta. Data akun tampil ringkas di kartu **Data dari akun**; hanya surat motivasi, foto, bukti, dan persetujuan yang perlu diisi. Tekan **Ubah** dan pastikan semua isian muncul dengan nilai yang sama.
+3. Akun dengan nomor HP profil yang tidak sah (misalnya terlalu pendek): kolom nomor HP tampil sebagai isian dengan galat "Nomor HP tidak valid." sejak formulir dibuka.
+4. Di bagian **Syarat media sosial**, tekan **Buka Instagram** dan **Buka YouTube** (terbuka di tab baru), lalu unggah tangkapan layar dari ponsel. Pratinjau tampil, dan ukuran yang tertulis di bawahnya kurang dari 1,5 MB.
+5. Kirim tanpa salah satu bukti: formulir menolak dengan "Bukti mengikuti Instagram belum diunggah." atau "Bukti subscribe YouTube belum diunggah.".
+6. Setelah terkirim, buka **Ubah data**: bukti tertulis sudah tersimpan, tombol "Lihat bukti tersimpan" menampilkannya, dan menyimpan tanpa bukti baru berhasil.
+7. Admin membuka panel detail pendaftar di langkah **Pendaftar**: tab **Instagram** dan **YouTube** menampilkan bukti setelah tombolnya ditekan.
+8. Akun yang pernah terdaftar dengan foto di program bimbel lain (misalnya data uji lama) membuka formulir program baru: pilihan **Pakai foto formal dari pendaftaran sebelumnya** tampil, dan pendaftaran tanpa memilih foto baru berhasil dengan foto lama.
+9. Seminar uji dengan absen dibuka: orang baru daftar di tempat tanpa diminta bukti.
+
+Centang:
+
+- [ ] Pengaturan sosmed tersimpan per peran
+- [ ] Data akun diringkas dan bisa diubah
+- [ ] Nomor HP tidak sah tampil sebagai isian dengan galat
+- [ ] Bukti wajib ditegakkan, diperkecil, dan terkirim
+- [ ] Ubah pendaftaran tanpa bukti baru berhasil
+- [ ] Admin melihat bukti di tab
+- [ ] Foto formal lama bisa dipakai ulang
+- [ ] Daftar di tempat seminar tanpa bukti
 
 ### S3. Seleksi dan penempatan
 
@@ -321,13 +346,13 @@ Langkah:
 1. Admin menekan **Hapus pendaftar** pada akun tentor (ketik HAPUS, tekan **Hapus data**).
 2. Peserta membuka `/data-saya`: tekan **Unduh data saya**, lalu **Keluar dari program** (ketik judul program).
 3. Akun lain (peserta kedua atau fasilitator) menekan **Hapus akun saya** (ketik HAPUS).
-4. Di Firebase Console, buka Storage dan telusuri folder `foto/<id program>/`: berkas formal milik ketiga akun tadi harus hilang. Cek juga di Firestore bahwa `keanggotaan` dan `skor` milik mereka hilang.
+4. Di Firebase Console, buka Storage dan telusuri folder `foto/<id program>/`: folder milik ketiga akun tadi (foto formal dan kedua bukti media sosial) harus hilang. Cek juga di Firestore bahwa `keanggotaan` dan `skor` milik mereka hilang.
 5. Admin mencoba menghapus akunnya sendiri.
 
 Hasil yang diharapkan:
 
 - Akun yang datanya dihapus kehilangan akses program dan keluar dari peringkat; slotnya kosong; hitungan program berkurang.
-- Berkas foto formal tidak ada lagi di Storage untuk akun yang dihapus (satu per satu).
+- Berkas foto formal dan bukti media sosial tidak ada lagi di Storage untuk akun yang dihapus (satu per satu).
 - Yang tetap ada, sesuai kebijakan privasi: rekaman, materi tentor tanpa nama, dan soal bank yang sudah diajukan atau disetujui tanpa nama.
 - Akun admin tidak bisa dihapus dari portal: "Akun admin tidak bisa dihapus. Minta admin lain menurunkan peranmu terlebih dahulu."
 
