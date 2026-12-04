@@ -872,6 +872,79 @@
         },
         "konsultasi": true
       }
+    },
+    {
+      "nama": "bimbel draf dengan syarat media sosial (A-124)",
+      "id": "prog-uji-2027",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Draf",
+        "deskripsi": "",
+        "status": "draf",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "sosmed": {
+          "akun": {
+            "instagram": "https://www.instagram.com/komunitaskertaskosong",
+            "youtube": "https://www.youtube.com/@komunitaskertaskosong"
+          },
+          "wajib": {
+            "peserta": [
+              "instagram",
+              "youtube"
+            ],
+            "tentor": [
+              "youtube"
+            ],
+            "fasilitator": []
+          }
+        }
+      }
+    },
+    {
+      "nama": "seminar dengan syarat media sosial peserta (A-124)",
+      "id": "seminar-1",
+      "data": {
+        "jenis": "seminar",
+        "judul": "Seminar Contoh",
+        "deskripsi": "",
+        "status": "terbit",
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 1000,
+        "seleksi": "otomatis",
+        "jumlahPendaftar": 3,
+        "waktuAcara": "Sabtu, 6 Maret 2027",
+        "tempat": "Aula Contoh",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "sosmed": {
+          "akun": {
+            "instagram": "https://instagram.com/akun.lain",
+            "youtube": "https://youtube.com/channel/UC123"
+          },
+          "wajib": {
+            "peserta": [
+              "instagram",
+              "youtube"
+            ],
+            "tentor": [],
+            "fasilitator": []
+          }
+        }
+      }
     }
   ],
   "tidakSah": [
@@ -6836,6 +6909,182 @@
           "_t": "2027-01-02T03:00:00Z"
         },
         "konsultasi": "ya"
+      }
+    },
+    {
+      "nama": "seminar mewajibkan bukti untuk tentor",
+      "id": "seminar-1",
+      "galat": "sosmed",
+      "data": {
+        "jenis": "seminar",
+        "judul": "Seminar Contoh",
+        "deskripsi": "",
+        "status": "terbit",
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 1000,
+        "seleksi": "otomatis",
+        "jumlahPendaftar": 3,
+        "waktuAcara": "Sabtu, 6 Maret 2027",
+        "tempat": "Aula Contoh",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "sosmed": {
+          "akun": {
+            "instagram": "https://instagram.com/akun.lain",
+            "youtube": "https://youtube.com/channel/UC123"
+          },
+          "wajib": {
+            "peserta": [
+              "instagram",
+              "youtube"
+            ],
+            "tentor": [
+              "instagram"
+            ],
+            "fasilitator": []
+          }
+        }
+      }
+    },
+    {
+      "nama": "sosmed tautan Instagram bukan host Instagram",
+      "id": "prog-uji-2027",
+      "galat": "sosmed.akun.instagram",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Draf",
+        "deskripsi": "",
+        "status": "draf",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "sosmed": {
+          "akun": {
+            "instagram": "https://instagram.com.evil.com/x",
+            "youtube": "https://www.youtube.com/@komunitaskertaskosong"
+          },
+          "wajib": {
+            "peserta": [
+              "instagram",
+              "youtube"
+            ],
+            "tentor": [
+              "youtube"
+            ],
+            "fasilitator": []
+          }
+        }
+      }
+    },
+    {
+      "nama": "sosmed tautan YouTube tanpa jalur akun",
+      "id": "prog-uji-2027",
+      "galat": "sosmed.akun.youtube",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Draf",
+        "deskripsi": "",
+        "status": "draf",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "sosmed": {
+          "akun": {
+            "instagram": "https://www.instagram.com/komunitaskertaskosong",
+            "youtube": "https://www.youtube.com/"
+          },
+          "wajib": {
+            "peserta": [
+              "instagram",
+              "youtube"
+            ],
+            "tentor": [
+              "youtube"
+            ],
+            "fasilitator": []
+          }
+        }
+      }
+    },
+    {
+      "nama": "sosmed platform ganda",
+      "id": "prog-uji-2027",
+      "galat": "sosmed.wajib.peserta",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Draf",
+        "deskripsi": "",
+        "status": "draf",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "sosmed": {
+          "akun": {
+            "instagram": "https://www.instagram.com/komunitaskertaskosong",
+            "youtube": "https://www.youtube.com/@komunitaskertaskosong"
+          },
+          "wajib": {
+            "peserta": [
+              "instagram",
+              "instagram"
+            ],
+            "tentor": [
+              "youtube"
+            ],
+            "fasilitator": []
+          }
+        }
+      }
+    },
+    {
+      "nama": "sosmed platform tidak dikenal",
+      "id": "prog-uji-2027",
+      "galat": "sosmed.wajib.tentor",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Draf",
+        "deskripsi": "",
+        "status": "draf",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "sosmed": {
+          "akun": {
+            "instagram": "https://www.instagram.com/komunitaskertaskosong",
+            "youtube": "https://www.youtube.com/@komunitaskertaskosong"
+          },
+          "wajib": {
+            "peserta": [
+              "instagram",
+              "youtube"
+            ],
+            "tentor": [
+              "tiktok"
+            ],
+            "fasilitator": []
+          }
+        }
       }
     }
   ]

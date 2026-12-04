@@ -158,8 +158,18 @@ void main() {
   });
 
   group('kartu bagian bernomor', () {
-    testWidgets('peserta dewasa: 7 bagian, nomor berurutan, eyebrow di kartunya', (tester) async {
+    testWidgets('profil lengkap: sekolah dan data pelengkap diringkas di kartu Data dari akun, jadi tinggal 5 bagian', (tester) async {
       await _pasang(tester);
+      expect(_kartu(tester), [for (var i = 1; i <= 5; i++) (i, 5)]);
+      expect(find.descendant(of: _kartuBerjudul('Data diri'), matching: find.text('Data dari akun')), findsOneWidget);
+      expect(find.text('Sekolah dan minat'), findsNothing);
+      expect(find.text('Data pelengkap bimbel'), findsNothing);
+      expect(find.descendant(of: _kartuBerjudul('Surat motivasi'), matching: find.text('BAGIAN 3 DARI 5')), findsOneWidget);
+    });
+
+    testWidgets('peserta dewasa: 7 bagian, nomor berurutan, eyebrow di kartunya', (tester) async {
+      // Profil hampir kosong: sekolah dan data pelengkap belum sah, jadi bagiannya tampil.
+      await _pasang(tester, profilLengkap: false);
       expect(_kartu(tester), [for (var i = 1; i <= 7; i++) (i, 7)]);
       expect(find.text('BAGIAN 1 DARI 7'), findsOneWidget);
       expect(find.descendant(of: _kartuBerjudul('Foto formal'), matching: find.text('BAGIAN 1 DARI 7')), findsOneWidget);
@@ -169,7 +179,7 @@ void main() {
     });
 
     testWidgets('peserta di bawah 18: bagian wali ikut dihitung (8)', (tester) async {
-      await _pasang(tester, tanggalLahir: '2010-05-17');
+      await _pasang(tester, tanggalLahir: '2010-05-17', profilLengkap: false);
       expect(_kartu(tester), [for (var i = 1; i <= 8; i++) (i, 8)]);
       expect(find.descendant(of: _kartuBerjudul('Orang tua atau wali'), matching: find.text('BAGIAN 5 DARI 8')), findsOneWidget);
       expect(find.descendant(of: _kartuBerjudul('Surat motivasi'), matching: find.text('BAGIAN 6 DARI 8')), findsOneWidget);
@@ -184,9 +194,11 @@ void main() {
       expect(find.textContaining('BAGIAN 5'), findsNothing);
     });
 
-    testWidgets('seminar: 2 bagian', (tester) async {
+    testWidgets('seminar: 2 bagian; dengan profil lengkap tinggal Data diri', (tester) async {
       final s = seminarDaftar();
       await _pasang(tester, program: s);
+      expect(_kartu(tester), [(1, 1)]);
+      await _pasang(tester, program: s, profilLengkap: false);
       expect(_kartu(tester), [(1, 2), (2, 2)]);
       expect(find.descendant(of: _kartuBerjudul('Sekolah dan minat'), matching: find.text('BAGIAN 2 DARI 2')), findsOneWidget);
     });

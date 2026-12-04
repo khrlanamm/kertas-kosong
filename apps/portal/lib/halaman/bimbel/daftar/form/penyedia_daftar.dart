@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../data/bimbel/model_anggota.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
-import '../../../../data/providers.dart' show authProvider;
+import '../../../../data/model.dart' show JenisProgram;
+import '../../../../data/providers.dart' show authProvider, pendaftaranSayaProvider;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../util/waktu.dart';
 
@@ -20,6 +21,43 @@ final pendaftarSayaProvider = StreamProvider.family<PendaftarProgram?, String>((
     return;
   }
   yield* ref.watch(repoBimbelProvider).pantauPendaftarSaya(pid, user.uid);
+}, retry: _tanpaUlang);
+
+/// Foto formal dari pendaftaran bimbel sebelumnya yang bisa dipakai lagi (`fotoDari`, A-127).
+typedef FotoLama = ({String programId, String judul});
+
+/// Pendaftaran bimbel lain milik akun ini yang punya foto formal, yang paling baru; null bila tidak ada atau tidak terbaca.
+/// Daftar program diambil dari kueri collection-group `pendaftar` milik sendiri (`pendaftaranSayaProvider`), lalu dokumen
+/// pendaftar tiap program dibaca dengan model baru. Galat apa pun berarti pilihan ini tidak ditampilkan; server tetap
+/// memeriksa ulang berkasnya.
+final fotoLamaProvider = FutureProvider.autoDispose.family<FotoLama?, String>((ref, pidSekarang) async {
+  try {
+    final user = await ref.watch(authProvider.future);
+    if (user == null) return null;
+    final semua = await ref.watch(pendaftaranSayaProvider.future);
+    final repo = ref.watch(repoBimbelProvider);
+    final calon = <PendaftarProgram>[];
+    for (final id in {for (final p in semua) if (p.programId.isNotEmpty && p.programId != pidSekarang) p.programId}) {
+      try {
+        final d = await repo.ambilPendaftarSaya(id, user.uid);
+        if (d != null && d.jenis == JenisProgram.bimbel && d.adaFoto) calon.add(d);
+      } catch (_) {
+        // Program yang tidak terbaca dilewati.
+      }
+    }
+    if (calon.isEmpty) return null;
+    calon.sort((a, b) => (b.dibuat?.millisecondsSinceEpoch ?? 0).compareTo(a.dibuat?.millisecondsSinceEpoch ?? 0));
+    final pilih = calon.first;
+    var judul = '';
+    try {
+      judul = (await repo.ambilProgram(pilih.programId))?.judul ?? '';
+    } catch (_) {
+      // Program lama bisa tidak terbaca lagi (draf atau sedang dihapus); fotonya tetap boleh dipakai.
+    }
+    return (programId: pilih.programId, judul: judul);
+  } catch (_) {
+    return null;
+  }
 }, retry: _tanpaUlang);
 
 /// Galat yang berarti "program ini tidak ada untukmu": rules menolak membaca program draf atau yang sedang dihapus.

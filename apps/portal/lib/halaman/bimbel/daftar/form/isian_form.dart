@@ -24,6 +24,7 @@ enum BagianForm {
   motivasi('Surat motivasi'),
   kuliah('Kuliah'),
   pertanyaan('Pertanyaan dari panitia'),
+  sosmed('Syarat media sosial'),
   persetujuan(TeksPersetujuan.judulBagian);
 
   const BagianForm(this.judul);
@@ -31,6 +32,15 @@ enum BagianForm {
   /// Judul bagian, sama dengan judul di kartunya.
   final String judul;
 }
+
+/// Kolom yang bisa diringkas di kartu "Data dari akun" (lihat [IsianForm.ringkasKolomSah]).
+enum KolomAkun { nama, noHp, alamat, kota, sekolah, kelas, minat, tanggalLahir, snbp }
+
+/// Pesan bukti media sosial yang belum diunggah, sama dengan `GALAT_BUKTI_BELUM` di server (A-125).
+const Map<PlatformSosmed, String> pesanBuktiBelum = {
+  PlatformSosmed.instagram: 'Bukti mengikuti Instagram belum diunggah.',
+  PlatformSosmed.youtube: 'Bukti subscribe YouTube belum diunggah.',
+};
 
 /// Satu pilihan kampus dan jurusan.
 class BarisMinat {
@@ -107,6 +117,26 @@ class IsianForm extends ChangeNotifier {
   // Foto (tidak masuk draf)
   FotoSiap? foto;
   String? namaFoto;
+
+  /// Id program bimbel lama yang foto formalnya dipakai lagi (`fotoDari`, A-127); null bila tidak.
+  String? fotoDari;
+
+  // Syarat media sosial (tidak masuk draf)
+  /// Platform yang wajib dibuktikan peran ini di program ini; kosong bila tidak ada (atau daftar di tempat seminar).
+  List<PlatformSosmed> sosmedWajib = const [];
+
+  /// Bukti yang sudah tersimpan di server (mode ubah).
+  Set<PlatformSosmed> buktiTersimpan = const {};
+
+  /// Tangkapan layar yang dipilih dan sudah diperkecil, per platform.
+  final Map<PlatformSosmed, FotoSiap> bukti = {};
+  final Map<PlatformSosmed, String> namaBukti = {};
+
+  /// Kolom yang sah saat formulir dibuka dan ditampilkan ringkas di kartu "Data dari akun", bukan sebagai isian.
+  final Set<KolomAkun> diringkas = {};
+
+  /// Kolom yang sudah terisi tetapi tidak sah saat formulir dibuka: galatnya langsung ditampilkan.
+  final Set<KolomAkun> galatAwal = {};
 
   final Map<TextEditingController, String> _teksTerakhir = {};
   bool _dibuang = false;
@@ -311,7 +341,70 @@ class IsianForm extends ChangeNotifier {
     return null;
   }
 
-  String? cekFoto() => fotoWajib && foto == null ? 'Foto formal belum diunggah.' : null;
+  String? cekFoto() => fotoWajib && foto == null && fotoDari == null ? 'Foto formal belum diunggah.' : null;
+
+  /// Bukti [platform] wajib tetapi belum dipilih dan belum tersimpan.
+  String? cekBukti(PlatformSosmed platform) =>
+      sosmedWajib.contains(platform) && bukti[platform] == null && !buktiTersimpan.contains(platform) ? pesanBuktiBelum[platform] : null;
+
+  // ---------------------------------------------------------------------------------------------
+  // Ringkasan "Data dari akun"
+
+  /// Ringkas kolom yang sudah lolos validator pendaftaran (nomor HP dicek sesudah dinormalkan, seperti server). Dipanggil
+  /// sekali setelah isian awal (profil, pendaftaran lama, draf); kolom yang kosong atau tidak sah tetap tampil sebagai isian.
+  /// Kolom yang terisi tetapi tidak sah dicatat di [galatAwal] supaya galatnya langsung terlihat.
+  ///
+  /// [hanyaSamaDengan] (hasil [nilaiKolomAkun] sebelum draf dipulihkan): kolom yang nilainya diubah draf tidak diringkas,
+  /// karena nilainya bukan lagi data akun.
+  void ringkasKolomSah({Map<KolomAkun, String>? hanyaSamaDengan}) {
+    diringkas.clear();
+    galatAwal.clear();
+    final kini = nilaiKolomAkun();
+    void cek(KolomAkun k, bool terisi, String? galat) {
+      if (hanyaSamaDengan != null && hanyaSamaDengan[k] != kini[k]) return;
+      if (terisi && galat == null) {
+        diringkas.add(k);
+      } else if (terisi) {
+        galatAwal.add(k);
+      }
+    }
+
+    cek(KolomAkun.nama, nama.text.trim().isNotEmpty, cekNama());
+    cek(KolomAkun.noHp, noHp.text.trim().isNotEmpty, cekNoHp());
+    cek(KolomAkun.alamat, alamat.text.trim().isNotEmpty, cekAlamat());
+    cek(KolomAkun.kota, kota.text.trim().isNotEmpty, cekKota());
+    if (peserta || seminar) {
+      cek(KolomAkun.sekolah, sekolah.text.trim().isNotEmpty, cekSekolah());
+      cek(KolomAkun.kelas, (kelasSekolah ?? '').isNotEmpty, cekKelasSekolah());
+      final minatSah = cekMinatSemua() == null && [for (var i = 0; i < minat.length; i++) (cekMinatKampus(i) ?? cekMinatJurusan(i))].every((g) => g == null);
+      cek(KolomAkun.minat, minat.any((m) => !m.kosong), minatSah ? null : 'minat');
+    }
+    if (peserta) {
+      cek(KolomAkun.tanggalLahir, tanggalLahir != null, cekTanggalLahir());
+      cek(KolomAkun.snbp, eligible != null, cekEligible() ?? cekNomorSnbp());
+    }
+  }
+
+  /// Nilai mentah tiap kolom ringkasan, untuk membandingkan isian awal dengan isian setelah draf dipulihkan.
+  Map<KolomAkun, String> nilaiKolomAkun() => {
+    KolomAkun.nama: nama.text,
+    KolomAkun.noHp: noHp.text,
+    KolomAkun.alamat: alamat.text,
+    KolomAkun.kota: kota.text,
+    KolomAkun.sekolah: sekolah.text,
+    KolomAkun.kelas: kelasSekolah ?? '',
+    KolomAkun.minat: [for (final m in minat) '${m.jurusan.text}|${m.kampus.text}'].join('\n'),
+    KolomAkun.tanggalLahir: tanggalLahir ?? '',
+    KolomAkun.snbp: '${eligible ?? ''}|${nomorSnbp.text}',
+  };
+
+  bool ringkas(KolomAkun k) => diringkas.contains(k);
+
+  /// Tombol "Ubah": semua kolom ringkasan kembali menjadi isian.
+  void bukaRingkasan() => ubah(diringkas.clear);
+
+  bool get _sekolahDiringkas => ringkas(KolomAkun.sekolah) && ringkas(KolomAkun.kelas) && ringkas(KolomAkun.minat);
+  bool get _pelengkapDiringkas => ringkas(KolomAkun.tanggalLahir) && ringkas(KolomAkun.snbp);
 
   String? cekSetujuUmum() => setujuData && setujuRekaman && (peserta ? setujuKontrak : true) ? null : 'Semua persetujuan wajib dicentang.';
 
@@ -319,13 +412,16 @@ class IsianForm extends ChangeNotifier {
 
   /// Bagian formulir yang tampil untuk peran ini, menurut urutan di layar. Nomor "Bagian n dari N" dihitung dari daftar ini,
   /// jadi bagian wali ikut muncul atau hilang bersama tanggal lahir.
+  ///
+  /// Bagian yang semua kolomnya diringkas di kartu "Data dari akun" (sekolah dan minat, data pelengkap) tidak tampil.
   List<BagianForm> get bagianTampil => [
     if (!seminar) BagianForm.foto,
     BagianForm.dataDiri,
-    if (peserta || seminar) BagianForm.sekolahMinat,
-    if (peserta) ...[BagianForm.pelengkap, if (perluWali) BagianForm.wali, BagianForm.motivasi],
+    if ((peserta || seminar) && !_sekolahDiringkas) BagianForm.sekolahMinat,
+    if (peserta) ...[if (!_pelengkapDiringkas) BagianForm.pelengkap, if (perluWali) BagianForm.wali, BagianForm.motivasi],
     if (staf) BagianForm.kuliah,
     if (!seminar && pertanyaan.isNotEmpty) BagianForm.pertanyaan,
+    if (sosmedWajib.isNotEmpty) BagianForm.sosmed,
     if (!seminar) BagianForm.persetujuan,
   ];
 
@@ -360,6 +456,7 @@ class IsianForm extends ChangeNotifier {
         (BagianForm.kuliah, cekPengalaman()),
       ],
       if (!seminar) ...[for (final q in pertanyaan) (BagianForm.pertanyaan, cekJawaban(q))],
+      for (final p in PlatformSosmed.values) (BagianForm.sosmed, cekBukti(p)),
       if (!seminar) (BagianForm.persetujuan, cekSetujuUmum()),
       // Kotak kesanggupan ada di bagian persetujuan, sesudah persetujuan data dan rekaman.
       if (staf) (BagianForm.persetujuan, cekKesanggupan()),

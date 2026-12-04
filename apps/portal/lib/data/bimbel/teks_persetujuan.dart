@@ -31,9 +31,10 @@ abstract final class TeksPersetujuan {
   static const String pesertaDataJudul = 'Data pendaftaranku boleh disimpan dan dipakai panitia';
   static const String pesertaData =
       'Data yang kuisi di formulir ini (nama, nomor HP, alamat, sekolah, minat kampus dan jurusan, tanggal lahir, surat motivasi, '
-      'dan foto formal) disimpan untuk seleksi dan pengelolaan program. Yang bisa melihatnya hanya panitia. Foto formal hanya bisa '
-      'dilihat olehku dan panitia, dan tidak dipakai di luar portal (misalnya di sertifikat atau media sosial) tanpa izin yang '
-      'diminta terpisah. Data pendaftar dihapus otomatis 2 tahun setelah program berakhir.';
+      'foto formal, dan tangkapan layar bukti media sosial bila program memintanya) disimpan untuk seleksi dan pengelolaan program. '
+      'Yang bisa melihatnya hanya panitia. Foto formal dan tangkapan layar hanya bisa dilihat olehku dan panitia, dan tidak dipakai '
+      'di luar portal (misalnya di sertifikat atau media sosial) tanpa izin yang diminta terpisah. Data pendaftar dihapus otomatis '
+      '2 tahun setelah program berakhir.';
 
   static const String pesertaRekamanJudul = 'Kelas boleh direkam, termasuk wajah dan suaraku';
   static const String pesertaRekaman =
@@ -66,10 +67,11 @@ abstract final class TeksPersetujuan {
 
   static const String stafDataJudul = 'Data pendaftaranku boleh disimpan dan dipakai panitia';
   static const String stafData =
-      'Data yang kuisi di formulir ini (nama, nomor HP, alamat, kampus, jurusan, pengalaman, dan foto formal) disimpan untuk seleksi '
-      'dan pengelolaan program. Yang bisa melihatnya hanya panitia. Foto formal hanya bisa dilihat olehku dan panitia, dan tidak '
-      'dipakai di luar portal (misalnya di sertifikat atau media sosial) tanpa izin yang diminta terpisah. Data pendaftar dihapus '
-      'otomatis 2 tahun setelah program berakhir.';
+      'Data yang kuisi di formulir ini (nama, nomor HP, alamat, kampus, jurusan, pengalaman, foto formal, dan tangkapan layar bukti '
+      'media sosial bila program memintanya) disimpan untuk seleksi dan pengelolaan program. Yang bisa melihatnya hanya panitia. '
+      'Foto formal dan tangkapan layar hanya bisa dilihat olehku dan panitia, dan tidak dipakai di luar portal (misalnya di '
+      'sertifikat atau media sosial) tanpa izin yang diminta terpisah. Data pendaftar dihapus otomatis 2 tahun setelah program '
+      'berakhir.';
 
   static const String stafRekamanJudul = 'Kelas boleh direkam, termasuk wajah dan suaraku';
   static const String stafRekaman =

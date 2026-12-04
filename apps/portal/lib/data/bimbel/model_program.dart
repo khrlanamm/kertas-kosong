@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart' show TimeOfDay;
 
+import '../../util/bimbel/tautan.dart' show tautanSosmedValid;
 import '../../util/waktu.dart';
 import '../model.dart' show JenisProgram, Json;
 import 'dasar.dart';
@@ -58,6 +59,114 @@ enum TampilNama {
   final String label;
 
   static TampilNama dari(Object? v) => values.firstWhere((t) => t.nilai == v, orElse: () => singkat);
+}
+
+/// Akun media sosial komunitas yang bisa diwajibkan dibuktikan saat mendaftar (kontrak 4.1 `sosmed`, A-124).
+enum PlatformSosmed {
+  instagram(Kontrak.platformSosmedInstagram, 'Instagram', Kontrak.akunSosmedBawaanInstagram),
+  youtube(Kontrak.platformSosmedYoutube, 'YouTube', Kontrak.akunSosmedBawaanYoutube);
+
+  const PlatformSosmed(this.nilai, this.label, this.tautanBawaan);
+
+  /// Teks yang disimpan di Firestore dan dikirim ke fungsi.
+  final String nilai;
+  final String label;
+
+  /// Akun komunitas bawaan (`AKUN_SOSMED_BAWAAN` di server).
+  final String tautanBawaan;
+
+  /// Null bila [v] bukan salah satu nilai platform.
+  static PlatformSosmed? dariTepat(Object? v) {
+    for (final p in values) {
+      if (p.nilai == v) return p;
+    }
+    return null;
+  }
+}
+
+/// Jenis berkas pendaftar yang bisa diambil lewat `ambilFoto` (A-126): foto formal atau bukti satu platform.
+enum JenisFoto {
+  formal(Kontrak.jenisFotoFormal, 'Foto formal'),
+  instagram(Kontrak.jenisFotoInstagram, 'Instagram'),
+  youtube(Kontrak.jenisFotoYoutube, 'YouTube');
+
+  const JenisFoto(this.nilai, this.label);
+
+  final String nilai;
+  final String label;
+
+  /// Bukti media sosial untuk [platform].
+  static JenisFoto bukti(PlatformSosmed platform) => switch (platform) {
+    PlatformSosmed.instagram => JenisFoto.instagram,
+    PlatformSosmed.youtube => JenisFoto.youtube,
+  };
+
+  /// Null bila [v] bukan salah satu nilai jenis.
+  static JenisFoto? dariTepat(Object? v) {
+    for (final j in values) {
+      if (j.nilai == v) return j;
+    }
+    return null;
+  }
+}
+
+/// `program.sosmed` (A-124): tautan akun komunitas dan platform yang wajib dibuktikan dengan tangkapan layar per peran.
+/// Program tanpa kunci ini tidak mewajibkan apa pun (lihat [ProgramBimbel.sosmed]).
+class PengaturanSosmed {
+  const PengaturanSosmed({this.akun = const {}, this.wajib = const {}});
+
+  /// Tautan akun per platform. Platform yang tidak ada memakai [PlatformSosmed.tautanBawaan].
+  final Map<PlatformSosmed, String> akun;
+
+  /// Platform wajib per peran, urut seperti [PlatformSosmed.values]. Peran yang tidak ada tidak mewajibkan apa pun.
+  final Map<PeranProgram, List<PlatformSosmed>> wajib;
+
+  /// Tanpa syarat: tautan bawaan, tidak ada peran yang wajib.
+  static const PengaturanSosmed kosong = PengaturanSosmed();
+
+  /// Pengaturan program baru, sama dengan `sosmedBawaan` di server: bimbel mewajibkan kedua bukti untuk semua peran,
+  /// seminar hanya untuk peserta.
+  factory PengaturanSosmed.bawaan(JenisProgram jenis) => PengaturanSosmed(
+    wajib: {
+      for (final r in PeranProgram.values)
+        if (jenis == JenisProgram.bimbel || r == PeranProgram.peserta) r: PlatformSosmed.values,
+    },
+  );
+
+  /// Membaca secara lunak seperti `sosmedWajib` di server: daftar yang bukan larik dianggap kosong, platform yang tidak
+  /// dikenal diabaikan.
+  factory PengaturanSosmed.dariMap(Object? v) {
+    final m = petaDari(v);
+    final akun = petaDari(m['akun']);
+    final wajib = petaDari(m['wajib']);
+    return PengaturanSosmed(
+      akun: {
+        for (final p in PlatformSosmed.values)
+          if (akun[p.nilai] is String && (akun[p.nilai] as String).isNotEmpty) p: akun[p.nilai] as String,
+      },
+      wajib: {
+        for (final r in PeranProgram.values)
+          if (wajib[r.nilai] is List) r: [for (final p in PlatformSosmed.values) if ((wajib[r.nilai] as List).contains(p.nilai)) p],
+      },
+    );
+  }
+
+  /// Tautan [platform] yang aman dibuka: tautan program bila sah, selain itu akun bawaan.
+  String tautan(PlatformSosmed platform) {
+    final t = akun[platform];
+    return t != null && tautanSosmedValid(platform.nilai, t) ? t : platform.tautanBawaan;
+  }
+
+  /// Platform yang wajib dibuktikan [peran], urut seperti [PlatformSosmed.values].
+  List<PlatformSosmed> wajibUntuk(PeranProgram peran) => wajib[peran] ?? const [];
+
+  /// Bentuk `sosmed` untuk `kelolaProgram.simpan`: kedua tautan dan ketiga peran selalu ada.
+  Json keMap() => {
+    'akun': {for (final p in PlatformSosmed.values) p.nilai: akun[p] ?? p.tautanBawaan},
+    'wajib': {
+      for (final r in PeranProgram.values) r.nilai: [for (final p in wajibUntuk(r)) p.nilai],
+    },
+  };
 }
 
 class Mapel {
@@ -337,6 +446,7 @@ class ProgramBimbel {
     this.poin = const PengaturanPoin(),
     this.tampilNama = TampilNama.singkat,
     this.konsultasi = false,
+    this.sosmed,
     this.panduanPerPeran = const {},
     this.penghitung = const Penghitung(),
     this.waktuAcara = '',
@@ -375,6 +485,9 @@ class ProgramBimbel {
 
   /// Konsultasi Jurusan dibuka untuk anggota diterima (hanya bimbel).
   final bool konsultasi;
+
+  /// Syarat media sosial (A-124); null bila program tidak memuat kunci `sosmed` (tidak ada yang wajib).
+  final PengaturanSosmed? sosmed;
   final Map<PeranProgram, String> panduanPerPeran;
   final Penghitung penghitung;
 
@@ -433,6 +546,7 @@ class ProgramBimbel {
       poin: PengaturanPoin.dariMap(m['poin']),
       tampilNama: TampilNama.dari(m['tampilNama']),
       konsultasi: boolDari(m['konsultasi']),
+      sosmed: m['sosmed'] is Map ? PengaturanSosmed.dariMap(m['sosmed']) : null,
       panduanPerPeran: {for (final p in PeranProgram.values) p: teksDari(panduan[p.nilai])},
       penghitung: Penghitung(
         peserta: intDari(m['jumlahPendaftar']),
@@ -459,6 +573,12 @@ class ProgramBimbel {
   /// Halaman Konsultasi Jurusan terbuka untuk anggota program ini: hanya program bimbel yang mencentangnya.
   bool get konsultasiTerbuka => bimbel && konsultasi;
   bool get terbit => status == StatusProgram.terbit;
+
+  /// Platform yang wajib dibuktikan pendaftar [peran]; kosong bila program tidak memuat `sosmed`.
+  List<PlatformSosmed> sosmedWajib(PeranProgram peran) => sosmed?.wajibUntuk(peran) ?? const [];
+
+  /// Tautan akun [platform] untuk tombol "Buka".
+  String tautanSosmed(PlatformSosmed platform) => (sosmed ?? PengaturanSosmed.kosong).tautan(platform);
 
   /// Aturan pendaftaran satu peran (peserta dari kolom tingkat atas, staf dari `pendaftaran.{peran}`).
   AturanPeran aturan(PeranProgram peran) => aturanPerPeran[peran] ?? const AturanPeran();
@@ -536,5 +656,7 @@ class ProgramBimbel {
     'poin': poin.keMap(),
     'tampilNama': tampilNama.nilai,
     'konsultasi': konsultasi,
+    // Program tanpa `sosmed` dikirim sebagai pengaturan tanpa syarat: artinya sama (tidak ada yang wajib).
+    'sosmed': (sosmed ?? PengaturanSosmed.kosong).keMap(),
   };
 }

@@ -106,7 +106,9 @@ Menu **Alumni** mengelola satu direktori global berisi alumni dan konselor jurus
 - Peserta juga mengisi sekolah, kelas, minat jurusan dan kampus, tanggal lahir, status eligible SNBP (dan nomor SNBP bila eligible), surat motivasi (100 sampai 3000 karakter), persetujuan rekaman kelas, dan kontrak belajar. Peserta di bawah 18 tahun wajib mengisi nama, nomor HP, dan hubungan orang tua atau wali, dengan persetujuan wali untuk rekaman dan foto.
 - Tentor dan fasilitator mengisi kampus, jurusan, angkatan, pilihan mapel (1 sampai 3), pengalaman (opsional), kesanggupan mengikuti seluruh rangkaian, dan persetujuan tampil di tim pengajar dan rekaman.
 - Admin dapat menambahkan sampai lima pertanyaan tambahan per peran.
-- Data yang sudah pernah diisi dipakai ulang; draf formulir dipulihkan di peramban yang sama.
+- Data yang sudah pernah diisi dipakai ulang; draf formulir dipulihkan di peramban yang sama. Data akun yang sudah sah diringkas di kartu **Data dari akun** dengan tombol **Ubah**; hanya data yang kosong atau tidak sah yang tampil sebagai isian. Nomor HP diperiksa sesudah dinormalkan, jadi nomor yang hanya lolos pola profil yang lebih longgar tetap tampil sebagai isian beserta galatnya.
+- Syarat media sosial: program bisa mewajibkan tangkapan layar bukti mengikuti Instagram dan subscribe YouTube komunitas, per peran (`sosmed` di dokumen program; seminar hanya untuk peserta). Program baru mewajibkan keduanya, program lama tanpa pengaturan ini tidak mewajibkan apa pun. Pendaftar menekan **Buka Instagram** atau **Buka YouTube**, lalu mengunggah tangkapan layar yang diperkecil di peramban sampai sisi terpanjang 1280 piksel (paling besar 1,5 MB). Saat mengubah pendaftaran, bukti yang sudah tersimpan cukup. Pendaftar seminar yang daftar di tempat tidak diminta bukti. Admin melihat bukti di tab Instagram dan YouTube pada panel detail pendaftar.
+- Pendaftar bimbel yang pernah mengunggah foto formal di program bimbel lain bisa memilih **Pakai foto formal dari pendaftaran sebelumnya**; server menyalin berkas lama itu setelah memeriksanya ulang.
 - Pendaftaran diproses fungsi `daftarProgram`, yang menjaga periode, kuota, kunci satu program, dan validasi. Peserta bisa mengubah data atau membatalkan selama panitia belum memutuskan.
 - Seminar: pendaftaran sederhana untuk peserta saja, tanpa foto; seleksi otomatis atau manual sesuai pengaturan admin. Selama absen seminar dibuka, orang yang belum terdaftar bisa daftar di tempat walau periode pendaftaran sudah lewat (kuota tetap berlaku), lalu kembali ke halaman absen. Halaman seminar menampilkan kartu absen (tombol **Absen**, atau jam hadir bila sudah tercatat), dan `/daftar` menampilkan spanduk untuk seminar yang absennya sedang dibuka.
 
@@ -143,7 +145,7 @@ Pendaftaran pindah dari Google Form ke portal. Keputusan pengurus:
 - Pembagian kelas (biasanya A dan B) dilakukan admin di portal, jadwal diatur admin, dan siswa melihatnya di portal.
 - Sesuai UU Pelindungan Data Pribadi, portal tidak meminta unggahan berkas identitas. Data pendaftar hanya bisa dibaca admin dan pemiliknya.
 
-Masa simpan menurut kebijakan privasi: data pendaftar dan data peserta (termasuk foto formal, surat motivasi, absen, poin, dan abstrak) 2 tahun setelah program berakhir, dan tautan rekaman di portal 12 bulan setelah program berakhir. Pemilik data bisa menghapus datanya kapan saja lewat **Data saya**, dan admin menghapus data satu orang lewat **Hapus pendaftar** di langkah **Pendaftar**. Penegakan otomatis dikerjakan fungsi terjadwal `retensi` (harian 03:00 WIB); lihat [rilis-bimbel.md](rilis-bimbel.md).
+Masa simpan menurut kebijakan privasi: data pendaftar dan data peserta (termasuk foto formal, bukti media sosial, surat motivasi, absen, poin, dan abstrak) 2 tahun setelah program berakhir, dan tautan rekaman di portal 12 bulan setelah program berakhir. Pemilik data bisa menghapus datanya kapan saja lewat **Data saya**, dan admin menghapus data satu orang lewat **Hapus pendaftar** di langkah **Pendaftar**. Penegakan otomatis dikerjakan fungsi terjadwal `retensi` (harian 03:00 WIB); lihat [rilis-bimbel.md](rilis-bimbel.md).
 
 Data Firestore portal lama (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) masih tersimpan, tetapi terkunci oleh rules dan tidak dipakai portal baru.
 
@@ -246,7 +248,7 @@ Gambaran lengkap ada di [architecture.md](architecture.md), bagian Keputusan kea
 - Waktu mulai dan batas waktu ditentukan server. Rules menolak jawaban setelah batas waktu (dengan tenggang 5 detik) dan menolak jawaban untuk soal di luar sesinya.
 - Jawaban dinilai di server (`kumpulkanSubtes`, `hitungSkor`). Kunci baru dikirim ke peserta lewat `pembahasan` setelah tryout ditutup, dan hanya jika admin mengizinkan. Rincian benar/salah per soal tidak disimpan di dokumen yang bisa dibaca peserta.
 - Data program (program, pendaftar, slot, pertemuan, absen, skor, keanggotaan) hanya ditulis lewat Cloud Function. Admin hanya menulis langsung catatan, tautan Meet, rekaman, dan konten sejenis.
-- Foto formal hanya ditulis dan dibaca server; tidak ada akses langsung dari klien.
+- Foto formal dan bukti media sosial (`foto/{pid}/{uid}/`) hanya ditulis dan dibaca server; tidak ada akses langsung dari klien.
 - Admin ditentukan oleh dokumen `pengguna/{uid}.peran`, bukan custom claim.
 
 Tes otomatisnya ada di `functions/test` dan `apps/portal/test`:

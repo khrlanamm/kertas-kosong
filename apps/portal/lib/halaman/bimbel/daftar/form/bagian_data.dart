@@ -7,6 +7,7 @@ import '../../../../tema.dart';
 import '../../../../util/bimbel/validasi.dart' show hitungKarakterTeks;
 import 'isian_form.dart';
 import 'kolom.dart';
+import 'ringkasan_akun.dart';
 
 /// Bagian-bagian isian formulir pendaftaran. Semuanya stateless: keadaan ada di [IsianForm], dan perubahan memanggil
 /// `ubah(...)` supaya layar membangun ulang dan draf tersimpan.
@@ -22,63 +23,81 @@ class BagianDataDiri extends StatelessWidget {
   final bool nonaktif;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      JudulBagian(BagianForm.dataDiri.judul),
-      kolomTeks(
-        kunci: const ValueKey('isian-nama'),
-        controller: isian.nama,
-        label: 'Nama lengkap',
-        batas: Kontrak.batasNamaMaks,
-        validator: (_) => isian.cekNama(),
-        isiOtomatis: const [AutofillHints.name],
-        aktif: !nonaktif,
-      ),
-      const SizedBox(height: _jarak),
-      TextFormField(
-        key: const ValueKey('isian-email'),
-        initialValue: email,
-        readOnly: true,
-        decoration: const InputDecoration(labelText: 'Email', helperText: 'Sesuai akun yang dipakai masuk.'),
-      ),
-      const SizedBox(height: _jarak),
-      kolomTeks(
-        kunci: const ValueKey('isian-nohp'),
-        controller: isian.noHp,
-        label: 'Nomor HP/WhatsApp',
-        petunjuk: '08xxxxxxxxxx',
-        jenis: TextInputType.phone,
-        batas: 20,
-        validator: (_) => isian.cekNoHp(),
-        isiOtomatis: const [AutofillHints.telephoneNumber],
-        aktif: !nonaktif,
-      ),
-      const SizedBox(height: _jarak),
-      kolomTeks(
-        kunci: const ValueKey('isian-alamat'),
-        controller: isian.alamat,
-        label: 'Alamat lengkap',
-        bantuan: 'Minimal ${isian.seminar ? Kontrak.batasAlamatSeminarMin : Kontrak.batasAlamatMin} karakter.',
-        batas: Kontrak.batasAlamatMaks,
-        minBaris: 2,
-        maksBaris: 4,
-        validator: (_) => isian.cekAlamat(),
-        isiOtomatis: const [AutofillHints.fullStreetAddress],
-        aktif: !nonaktif,
-      ),
-      const SizedBox(height: _jarak),
-      kolomTeks(
-        kunci: const ValueKey('isian-kota'),
-        controller: isian.kota,
-        label: 'Kota/kabupaten',
-        batas: Kontrak.batasKotaMaks,
-        validator: (_) => isian.cekKota(),
-        isiOtomatis: const [AutofillHints.addressCity],
-        aktif: !nonaktif,
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final ringkasan = isian.diringkas.isNotEmpty;
+    final isianTampil = <Widget>[
+      if (!isian.ringkas(KolomAkun.nama))
+        kolomTeks(
+          kunci: const ValueKey('isian-nama'),
+          controller: isian.nama,
+          label: 'Nama lengkap',
+          batas: Kontrak.batasNamaMaks,
+          validator: (_) => isian.cekNama(),
+          isiOtomatis: const [AutofillHints.name],
+          aktif: !nonaktif,
+          galatLangsung: isian.galatAwal.contains(KolomAkun.nama),
+        ),
+      // Email selalu dari akun; ikut ditampilkan di kartu ringkasan bila kartu itu ada.
+      if (!ringkasan)
+        TextFormField(
+          key: const ValueKey('isian-email'),
+          initialValue: email,
+          readOnly: true,
+          decoration: const InputDecoration(labelText: 'Email', helperText: 'Sesuai akun yang dipakai masuk.'),
+        ),
+      if (!isian.ringkas(KolomAkun.noHp))
+        kolomTeks(
+          kunci: const ValueKey('isian-nohp'),
+          controller: isian.noHp,
+          label: 'Nomor HP/WhatsApp',
+          petunjuk: '08xxxxxxxxxx',
+          jenis: TextInputType.phone,
+          batas: 20,
+          validator: (_) => isian.cekNoHp(),
+          isiOtomatis: const [AutofillHints.telephoneNumber],
+          aktif: !nonaktif,
+          galatLangsung: isian.galatAwal.contains(KolomAkun.noHp),
+        ),
+      if (!isian.ringkas(KolomAkun.alamat))
+        kolomTeks(
+          kunci: const ValueKey('isian-alamat'),
+          controller: isian.alamat,
+          label: 'Alamat lengkap',
+          bantuan: 'Minimal ${isian.seminar ? Kontrak.batasAlamatSeminarMin : Kontrak.batasAlamatMin} karakter.',
+          batas: Kontrak.batasAlamatMaks,
+          minBaris: 2,
+          maksBaris: 4,
+          validator: (_) => isian.cekAlamat(),
+          isiOtomatis: const [AutofillHints.fullStreetAddress],
+          aktif: !nonaktif,
+          galatLangsung: isian.galatAwal.contains(KolomAkun.alamat),
+        ),
+      if (!isian.ringkas(KolomAkun.kota))
+        kolomTeks(
+          kunci: const ValueKey('isian-kota'),
+          controller: isian.kota,
+          label: 'Kota/kabupaten',
+          batas: Kontrak.batasKotaMaks,
+          validator: (_) => isian.cekKota(),
+          isiOtomatis: const [AutofillHints.addressCity],
+          aktif: !nonaktif,
+          galatLangsung: isian.galatAwal.contains(KolomAkun.kota),
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        JudulBagian(BagianForm.dataDiri.judul),
+        if (ringkasan) RingkasanAkun(isian: isian, email: email, nonaktif: nonaktif),
+        if (ringkasan && isianTampil.isNotEmpty) ...[
+          const SizedBox(height: Jarak.s4),
+          Text('Lengkapi data berikut:', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: _jarak),
+        ],
+        for (final (i, w) in isianTampil.indexed) ...[if (i > 0) const SizedBox(height: _jarak), w],
+      ],
+    );
+  }
 }
 
 /// Sekolah, kelas sekolah, dan 1-3 minat kampus dan jurusan (peserta dan seminar).
@@ -93,26 +112,36 @@ class BagianSekolahMinat extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       JudulBagian(BagianForm.sekolahMinat.judul),
-      kolomTeks(
-        kunci: const ValueKey('isian-sekolah'),
-        controller: isian.sekolah,
-        label: 'Asal sekolah',
-        petunjuk: 'Contoh: SMAN 1 Dukun',
-        batas: 150,
-        validator: (_) => isian.cekSekolah(),
-        aktif: !nonaktif,
-      ),
-      const SizedBox(height: _jarak),
-      DropdownButtonFormField<String>(
-        style: Theme.of(context).textTheme.bodyLarge,
-        key: ValueKey('isian-kelas-${isian.kelasSekolah ?? ''}'),
-        initialValue: isian.kelasSekolah,
-        isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Kelas'),
-        items: [for (final k in isian.opsiKelasSekolah) DropdownMenuItem(value: k, child: Text(k, overflow: TextOverflow.ellipsis))],
-        onChanged: nonaktif ? null : (v) => isian.ubah(() => isian.kelasSekolah = v),
-        validator: (_) => isian.cekKelasSekolah(),
-      ),
+      // Kolom yang sah sejak dibuka ada di kartu "Data dari akun" (bagian Data diri), bukan di sini.
+      if (!isian.ringkas(KolomAkun.sekolah)) ...[
+        kolomTeks(
+          kunci: const ValueKey('isian-sekolah'),
+          controller: isian.sekolah,
+          label: 'Asal sekolah',
+          petunjuk: 'Contoh: SMAN 1 Dukun',
+          batas: 150,
+          validator: (_) => isian.cekSekolah(),
+          aktif: !nonaktif,
+          galatLangsung: isian.galatAwal.contains(KolomAkun.sekolah),
+        ),
+        const SizedBox(height: _jarak),
+      ],
+      if (!isian.ringkas(KolomAkun.kelas))
+        DropdownButtonFormField<String>(
+          style: Theme.of(context).textTheme.bodyLarge,
+          key: ValueKey('isian-kelas-${isian.kelasSekolah ?? ''}'),
+          initialValue: isian.kelasSekolah,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Kelas'),
+          items: [for (final k in isian.opsiKelasSekolah) DropdownMenuItem(value: k, child: Text(k, overflow: TextOverflow.ellipsis))],
+          onChanged: nonaktif ? null : (v) => isian.ubah(() => isian.kelasSekolah = v),
+          validator: (_) => isian.cekKelasSekolah(),
+        ),
+      if (!isian.ringkas(KolomAkun.minat)) ..._minat(context),
+    ],
+  );
+
+  List<Widget> _minat(BuildContext context) => [
       const JudulBagian('Minat jurusan dan kampus', keterangan: 'Isi 1-3 pilihan, urut dari yang paling diminati.', sub: true),
       for (var i = 0; i < isian.minat.length; i++)
         Padding(
@@ -166,8 +195,7 @@ class BagianSekolahMinat extends StatelessWidget {
             label: const Text('Tambah pilihan'),
           ),
         ),
-    ],
-  );
+  ];
 }
 
 /// Tanggal lahir, status eligible SNBP, dan nomor SNBP (peserta bimbel).
@@ -199,7 +227,13 @@ class BagianPelengkap extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         JudulBagian(BagianForm.pelengkap.judul),
-        FormField<String>(
+        if (!isian.ringkas(KolomAkun.tanggalLahir)) ...[_tanggalLahir(context, tl, tanggal), const SizedBox(height: Jarak.s4)],
+        if (!isian.ringkas(KolomAkun.snbp)) ..._snbp(context),
+      ],
+    );
+  }
+
+  Widget _tanggalLahir(BuildContext context, String? tl, DateTime? tanggal) => FormField<String>(
           key: ValueKey('isian-tanggal-lahir-${tl ?? ''}'),
           initialValue: tl,
           validator: (_) => isian.cekTanggalLahir(),
@@ -223,8 +257,9 @@ class BagianPelengkap extends StatelessWidget {
               ),
             ),
           ),
-        ),
-        const SizedBox(height: Jarak.s4),
+        );
+
+  List<Widget> _snbp(BuildContext context) => [
         FormField<String>(
           key: ValueKey('isian-eligible-${isian.eligible ?? ''}'),
           initialValue: isian.eligible,
@@ -261,11 +296,10 @@ class BagianPelengkap extends StatelessWidget {
             batas: Kontrak.batasNomorSnbpMaks + 10,
             validator: (_) => isian.cekNomorSnbp(),
             aktif: !nonaktif,
+            galatLangsung: isian.galatAwal.contains(KolomAkun.snbp),
           ),
         ],
-      ],
-    );
-  }
+      ];
 }
 
 /// Data orang tua atau wali; hanya tampil bila peserta berusia di bawah 18 tahun hari ini.

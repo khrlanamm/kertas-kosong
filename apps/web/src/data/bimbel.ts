@@ -188,7 +188,7 @@ export const faqKapanDibuka = {
 
 export const faqCaraDaftar = {
   q: "Bagaimana cara mendaftar dan apa saja yang diisi?",
-  a: "Semua pendaftaran, untuk peserta, tentor, dan fasilitator, lewat Portal Bimbel dengan akun Google atau email yang sudah diverifikasi. Semua peran mengisi alamat, nomor HP, dan foto formal. Peserta juga menulis surat motivasi, dan yang berusia di bawah 18 tahun mengisi data orang tua atau wali. Tentor dan fasilitator mengisi kampus, jurusan, angkatan, dan memilih mapel. Foto formal hanya bisa dilihat kamu dan panitia.",
+  a: "Semua pendaftaran, untuk peserta, tentor, dan fasilitator, lewat Portal Bimbel dengan akun Google atau email yang sudah diverifikasi. Semua peran mengisi alamat, nomor HP, dan foto formal. Peserta juga menulis surat motivasi, dan yang berusia di bawah 18 tahun mengisi data orang tua atau wali. Tentor dan fasilitator mengisi kampus, jurusan, angkatan, dan memilih mapel. Bila program memintanya, pendaftar juga mengunggah tangkapan layar bukti mengikuti Instagram dan subscribe YouTube komunitas. Foto formal dan tangkapan layar itu hanya bisa dilihat kamu dan panitia.",
 };
 
 export const faqSeleksi = {

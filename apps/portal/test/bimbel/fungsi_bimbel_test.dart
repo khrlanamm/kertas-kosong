@@ -11,6 +11,7 @@ import 'package:portal/data/model.dart' show JenisProgram, StatusPendaftar;
 import 'package:portal/layanan/bimbel/fungsi_bimbel.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/hasil_fungsi.dart';
+import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
 
 import 'bantu/fake_fungsi_bimbel.dart';
 import 'bantu/fixture_bimbel.dart' show muatFixture;
@@ -42,12 +43,19 @@ List<String> daftarString(Object? v) => [for (final e in v as List) e as String]
 /// Panggil metode FungsiBimbel yang sepadan dengan contoh masukan, dengan argumen yang DIBACA dari contoh itu.
 final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> d)> dispatcherMasukan = {
   'daftarProgram': (f, d) {
-    final foto = d['foto'] as Map<String, dynamic>?;
+    FotoSiap? berkas(Object? v) {
+      if (v is! Map) return null;
+      return (bytes: base64Decode(v['base64'] as String), lebar: 0, tinggi: 0, tipe: v['tipe'] as String);
+    }
+
+    final bukti = d['bukti'] is Map ? d['bukti'] as Map : const {};
     return f.daftarProgramPeta(
       programId: d['programId'] as String,
       peran: PeranProgram.dariTepat(d['peran'])!,
       data: Map<String, Object?>.from(d['data'] as Map),
-      foto: foto == null ? null : (bytes: base64Decode(foto['base64'] as String), lebar: 0, tinggi: 0, tipe: foto['tipe'] as String),
+      foto: berkas(d['foto']),
+      bukti: {for (final p in PlatformSosmed.values) p: ?berkas(bukti[p.nilai])},
+      fotoDari: d['fotoDari'] as String?,
     );
   },
   'batalDaftarProgram': (f, d) => f.batalDaftarProgram(d['programId'] as String),
@@ -157,7 +165,7 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
   ),
   'kelolaBankSoal.salinKeTryout': (f, d) =>
       f.salinKeTryout(ujianId: d['ujianId'] as String, subtesId: d['subtesId'] as String, soalIds: daftarString(d['soalIds'])),
-  'ambilFoto': (f, d) => f.ambilFoto(d['programId'] as String, uid: d['uid'] as String?),
+  'ambilFoto': (f, d) => f.ambilFoto(d['programId'] as String, uid: d['uid'] as String?, jenis: JenisFoto.dariTepat(d['jenis'])),
   'waktuServer': (f, d) => f.waktuServer(),
 };
 

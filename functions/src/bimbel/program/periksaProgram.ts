@@ -1,5 +1,6 @@
 import {
   BATAS,
+  ENUM,
   KUNCI_PERUBAHAN_PROGRAM,
   POIN_BAWAAN,
   POIN_RENTANG,
@@ -9,6 +10,7 @@ import {
   pertemuanDalamFase,
   periksaBentukDokumen,
   tanggalWibValid,
+  tautanSosmedValid,
   uraiIdPertemuan,
   type Fase,
   type JenisProgram,
@@ -62,6 +64,10 @@ export const PESAN_BELUM_LEWAT_FASE = "Program belum melewati fase terakhir. Uba
 export const PESAN_KONSULTASI_BOOL = "Pilihan Konsultasi Jurusan harus true atau false.";
 export const PESAN_KONSULTASI_BIMBEL = "Konsultasi Jurusan hanya untuk program bimbel.";
 export const PESAN_KUOTA = `Kuota peserta harus bilangan bulat ${BATAS.kuotaMin} sampai ${BATAS.kuotaMaks}.`;
+export const PESAN_SOSMED_BENTUK = "Pengaturan media sosial tidak sah.";
+export const PESAN_SOSMED_INSTAGRAM = "Tautan Instagram harus https://www.instagram.com/nama-akun.";
+export const PESAN_SOSMED_YOUTUBE = "Tautan YouTube harus https://www.youtube.com/@nama-kanal.";
+export const PESAN_SOSMED_SEMINAR = "Seminar hanya bisa mewajibkan bukti media sosial untuk peserta.";
 
 const OFFSET_WIB_MS = 7 * 3_600_000;
 const ID_DITAMPILKAN = 5;
@@ -168,6 +174,24 @@ function periksaWaktuMasukan(p: DokumenProgram): string | null {
   return null;
 }
 
+/**
+ * Pemeriksaan ramah `sosmed` (A-124): bentuk `{akun, wajib}`, tautan Instagram dan YouTube dengan host yang benar, daftar
+ * `wajib` per peran tanpa duplikat dan hanya `ENUM.platformSosmed`, dan seminar hanya `peserta`. Kunci tak dikenal ditolak
+ * pemeriksa bentuk dokumen. Mengembalikan pesan galat atau null.
+ */
+export function periksaSosmed(v: unknown, jenis: JenisProgram): string | null {
+  if (!adalahObjek(v) || !adalahObjek(v.akun) || !adalahObjek(v.wajib)) return PESAN_SOSMED_BENTUK;
+  if (!tautanSosmedValid("instagram", v.akun.instagram)) return PESAN_SOSMED_INSTAGRAM;
+  if (!tautanSosmedValid("youtube", v.akun.youtube)) return PESAN_SOSMED_YOUTUBE;
+  const platform: readonly unknown[] = ENUM.platformSosmed;
+  for (const peran of ENUM.peran) {
+    const daftar = v.wajib[peran];
+    if (!Array.isArray(daftar) || daftar.some((x) => !platform.includes(x)) || new Set(daftar).size !== daftar.length) return PESAN_SOSMED_BENTUK;
+    if (jenis === "seminar" && peran !== "peserta" && daftar.length > 0) return PESAN_SOSMED_SEMINAR;
+  }
+  return null;
+}
+
 /** Salah satu penghitung (pendaftar, tentor, fasilitator) lebih dari 0. Penghitung yang hilang dibaca 0. */
 const punyaPendaftar = (d: Readonly<DokumenProgram>): boolean =>
   PENGHITUNG.some((k) => {
@@ -229,6 +253,12 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
   // 5b. konsultasi (A-117): boolean, dan hanya program bimbel yang boleh menyalakannya
   if (perubahan.konsultasi !== undefined && typeof perubahan.konsultasi !== "boolean") return gagal(PESAN_KONSULTASI_BOOL);
   if (perubahan.konsultasi === true && jenis !== "bimbel") return gagal(PESAN_KONSULTASI_BIMBEL);
+
+  // 5c. sosmed (A-124): pesan yang bisa dibaca admin, sebelum pemeriksa bentuk dokumen di langkah 14
+  if (perubahan.sosmed !== undefined) {
+    const galatSosmed = periksaSosmed(perubahan.sosmed, jenis);
+    if (galatSosmed !== null) return gagal(galatSosmed);
+  }
 
   // 6. waktu masukan
   const galatWaktu = periksaWaktuMasukan(perubahan);

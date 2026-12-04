@@ -186,6 +186,13 @@ abstract final class Kontrak {
   static const String jenisTautanRekaman = r'rekaman';
   static const String jenisTautanMateri = r'materi';
   static const List<String> daftarJenisTautan = [r'meet', r'rekaman', r'materi'];
+  static const String platformSosmedInstagram = r'instagram';
+  static const String platformSosmedYoutube = r'youtube';
+  static const List<String> daftarPlatformSosmed = [r'instagram', r'youtube'];
+  static const String jenisFotoFormal = r'formal';
+  static const String jenisFotoInstagram = r'instagram';
+  static const String jenisFotoYoutube = r'youtube';
+  static const List<String> daftarJenisFoto = [r'formal', r'instagram', r'youtube'];
 
   // ------------------------------------------------------------------------------------------
   // Batas dan angka
@@ -360,11 +367,19 @@ abstract final class Kontrak {
   static const List<String> hostRekamanTepat = [r'drive.google.com', r'youtube.com', r'www.youtube.com', r'youtu.be'];
   static const String hostRekamanZoom = r'zoom.us';
   static const String hostRekamanZoomAwalanJalur = r'/rec/';
+  static const List<String> hostInstagram = [r'instagram.com', r'www.instagram.com'];
+  static const List<String> hostYoutube = [r'youtube.com', r'www.youtube.com'];
+
+  // ------------------------------------------------------------------------------------------
+  // Akun media sosial komunitas (bawaan program baru)
+  // ------------------------------------------------------------------------------------------
+  static const String akunSosmedBawaanInstagram = r'https://www.instagram.com/komunitaskertaskosong';
+  static const String akunSosmedBawaanYoutube = r'https://www.youtube.com/@komunitaskertaskosong';
 
   // ------------------------------------------------------------------------------------------
   // Perubahan program yang boleh dikirim ke kelolaProgram.simpan
   // ------------------------------------------------------------------------------------------
-  static const List<String> daftarKunciPerubahanProgram = [r'judul', r'deskripsi', r'status', r'uji', r'buka', r'tutup', r'kuota', r'seleksi', r'waktuAcara', r'tempat', r'pendaftaran', r'kelas', r'mapel', r'fase', r'berakhir', r'panduan', r'poin', r'tampilNama', r'konsultasi'];
+  static const List<String> daftarKunciPerubahanProgram = [r'judul', r'deskripsi', r'status', r'uji', r'buka', r'tutup', r'kuota', r'seleksi', r'waktuAcara', r'tempat', r'pendaftaran', r'kelas', r'mapel', r'fase', r'berakhir', r'panduan', r'poin', r'tampilNama', r'konsultasi', r'sosmed'];
 
   // ------------------------------------------------------------------------------------------
   // Mapel bawaan

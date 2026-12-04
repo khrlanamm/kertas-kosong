@@ -1747,3 +1747,79 @@ describe("ujian.ts: tryout program", () => {
     assert.equal((await baca(`sesi/${ujianId}_${admin.uid}`)).uji, true);
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// Bukti media sosial (A-128): semua jalur penghapusan membersihkan seluruh awalan foto/{pid}/{uid}/
+// ---------------------------------------------------------------------------------------------
+
+describe("bukti media sosial ikut terhapus (A-128)", () => {
+  const unggahBukti = async (pid, uid) => {
+    for (const platform of ["instagram", "youtube"]) {
+      await bucket.file(`foto/${pid}/${uid}/bukti-${platform}`).save(Buffer.from(`bukti-${platform}`), { contentType: "image/png", resumable: false });
+    }
+  };
+  /** Nama berkas (tanpa awalan) di folder pendaftar, terurut. */
+  const berkasPendaftar = async (pid, uid) =>
+    (await bucket.getFiles({ prefix: `foto/${pid}/${uid}/` }))[0].map((b) => b.name.slice(`foto/${pid}/${uid}/`.length)).sort();
+  const SEMUA = ["bukti-instagram", "bukti-youtube", "formal"];
+  const buktiPath = (pid, uid) => ({ instagram: `foto/${pid}/${uid}/bukti-instagram`, youtube: `foto/${pid}/${uid}/bukti-youtube` });
+
+  test("keluarProgram: foto formal dan kedua bukti hilang; berkas orang lain utuh", async () => {
+    const pid = idBaru("bk-keluar");
+    const u = await alur.akun("bk-keluar");
+    await semaiProgram(pid, { jumlahPendaftar: 2 });
+    await semaiPeserta(pid, u.uid);
+    await gabung(`program/${pid}/pendaftar/${u.uid}`, { buktiPath: buktiPath(pid, u.uid) });
+    await unggahBukti(pid, u.uid);
+    await semaiPeserta(pid, "uid-kontrol-bk1");
+    await unggahBukti(pid, "uid-kontrol-bk1");
+    assert.deepEqual(await berkasPendaftar(pid, u.uid), SEMUA, "prasyarat");
+
+    assert.deepEqual(await u.panggil("keluarProgram", { programId: pid }), { keluar: true });
+    assert.deepEqual(await berkasPendaftar(pid, u.uid), []);
+    assert.deepEqual(await berkasPendaftar(pid, "uid-kontrol-bk1"), SEMUA, "orang lain utuh");
+  });
+
+  test("kelolaPendaftar.hapus oleh admin: semua berkas pendaftar hilang", async () => {
+    const pid = idBaru("bk-hapus");
+    const u = await alur.akun("bk-hapus");
+    await semaiProgram(pid, { jumlahPendaftar: 1 });
+    await semaiPeserta(pid, u.uid);
+    await unggahBukti(pid, u.uid);
+    assert.deepEqual(await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: pid, uid: u.uid }), { dihapus: true });
+    assert.deepEqual(await berkasPendaftar(pid, u.uid), []);
+  });
+
+  test("hapusAkunSaya: berkas di program bimbel dan bukti seminar hilang", async () => {
+    const [bimbel, seminar] = [idBaru("bk-ha-bimbel"), idBaru("bk-ha-seminar")];
+    const u = await alur.akun("bk-ha");
+    await semaiProgram(bimbel, { jumlahPendaftar: 1 });
+    await semaiProgram(seminar, { jenis: "seminar", jumlahPendaftar: 1 });
+    await semaiPeserta(bimbel, u.uid);
+    await unggahBukti(bimbel, u.uid);
+    await tulis(`program/${seminar}/pendaftar/${u.uid}`, { ...DASAR.pendaftarSeminar, uid: u.uid, programId: seminar, buktiPath: buktiPath(seminar, u.uid) });
+    await unggahBukti(seminar, u.uid);
+
+    assert.deepEqual(await u.panggil("hapusAkunSaya", {}), { dihapus: true });
+    assert.deepEqual(await berkasPendaftar(bimbel, u.uid), []);
+    assert.deepEqual(await berkasPendaftar(seminar, u.uid), []);
+  });
+
+  test("hapusPendaftarProgram seminar: bukti semua pendaftar ikut hilang (dulu seminar tidak membersihkan Storage)", async () => {
+    const pid = idBaru("bk-hpp-seminar");
+    const u = await alur.akun("bk-hpp-seminar");
+    await tulis(`program/${pid}`, {
+      jenis: "seminar",
+      judul: "Seminar",
+      status: "terbit",
+      buka: T(Date.now() - 3 * HARI),
+      tutup: T(Date.now() - 1000),
+      seleksi: "otomatis",
+      jumlahPendaftar: 1,
+    });
+    await tulis(`program/${pid}/pendaftar/${u.uid}`, { ...DASAR.pendaftarSeminar, uid: u.uid, programId: pid, buktiPath: buktiPath(pid, u.uid) });
+    await unggahBukti(pid, u.uid);
+    assert.deepEqual(await admin.panggil("hapusPendaftarProgram", { programId: pid }), { dihapus: 1 });
+    assert.deepEqual(await berkasPendaftar(pid, u.uid), []);
+  });
+});

@@ -18,10 +18,13 @@ Widget kolomTeks({
   int maksBaris = 1,
   Iterable<String>? isiOtomatis,
   bool aktif = true,
+  bool galatLangsung = false,
 }) => TextFormField(
   key: kunci,
   controller: controller,
   enabled: aktif,
+  // Nilai awal yang tidak sah (mis. nomor HP profil lama): galatnya langsung terlihat, tanpa menunggu diketik.
+  autovalidateMode: galatLangsung ? AutovalidateMode.always : null,
   keyboardType: jenis ?? (maksBaris > 1 ? TextInputType.multiline : TextInputType.text),
   minLines: minBaris,
   maxLines: maksBaris,

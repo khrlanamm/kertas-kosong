@@ -10,6 +10,10 @@ import {
   PESAN_KONSULTASI_BIMBEL,
   PESAN_KONSULTASI_BOOL,
   PESAN_KUOTA,
+  PESAN_SOSMED_BENTUK,
+  PESAN_SOSMED_INSTAGRAM,
+  PESAN_SOSMED_SEMINAR,
+  PESAN_SOSMED_YOUTUBE,
   PESAN_TUTUP_SETELAH_BUKA,
   WAKTU_MAKS_MS,
   berakhirBawaanMs,
@@ -423,6 +427,74 @@ describe("periksaProgram: konsultasi (A-117)", () => {
     assert.equal(nyala.perubahan.konsultasi, true);
     const tanpa = susunPerubahanSalinan(lamaBimbel(), "Baru", "2027-06-07");
     assert.equal("konsultasi" in tanpa.perubahan, false);
+  });
+});
+
+describe("periksaProgram: sosmed (A-124)", () => {
+  const IG = "https://www.instagram.com/komunitaskertaskosong";
+  const YT = "https://www.youtube.com/@komunitaskertaskosong";
+  const sosmed = (wajib = {}, akun = {}) => ({
+    akun: { instagram: IG, youtube: YT, ...akun },
+    wajib: { peserta: [], tentor: [], fasilitator: [], ...wajib },
+  });
+
+  test("program baru mendapat bawaan: bimbel semua peran keduanya, seminar hanya peserta", () => {
+    assert.deepEqual(nilaiAwalProgram("bimbel", SEKARANG).sosmed, {
+      akun: { instagram: IG, youtube: YT },
+      wajib: { peserta: ["instagram", "youtube"], tentor: ["instagram", "youtube"], fasilitator: ["instagram", "youtube"] },
+    });
+    assert.deepEqual(nilaiAwalProgram("seminar", SEKARANG).sosmed, {
+      akun: { instagram: IG, youtube: YT },
+      wajib: { peserta: ["instagram", "youtube"], tentor: [], fasilitator: [] },
+    });
+    for (const jenis of ["bimbel", "seminar"]) {
+      const baru = harusOk(buat(jenis, { judul: "X" }));
+      assert.deepEqual(baru.dokumenBaru.sosmed, nilaiAwalProgram(jenis, SEKARANG).sosmed);
+      assert.deepEqual(periksaBentukDokumen("program", baru.dokumenBaru), []);
+    }
+  });
+
+  test("admin mengubah tautan dan peran; program lama tanpa sosmed tetap sah", () => {
+    const ubah = harusOk(periksa(lamaBimbel(), { sosmed: sosmed({ tentor: ["youtube"] }, { instagram: "https://instagram.com/akun.lain" }) }));
+    assert.deepEqual(ubah.tulis.sosmed.wajib.tentor, ["youtube"]);
+    assert.equal(ubah.tulis.sosmed.akun.instagram, "https://instagram.com/akun.lain");
+    harusOk(periksa(lamaBimbel(), { judul: "Tanpa sosmed" }));
+    harusOk(periksa(lamaSeminar(), { sosmed: sosmed({ peserta: ["instagram"] }) }));
+  });
+
+  test("tautan harus https dengan host platformnya dan jalur akun", () => {
+    for (const salah of ["http://www.instagram.com/k", "https://www.instagram.com", "https://www.instagram.com/", "https://instagram.com.evil.com/k", "https://m.instagram.com/k", "https://www.youtube.com/@k", "", 5]) {
+      harusGagal(periksa(lamaBimbel(), { sosmed: sosmed({}, { instagram: salah }) }), PESAN_SOSMED_INSTAGRAM);
+    }
+    for (const salah of ["https://youtu.be/abc", "https://www.instagram.com/k", "https://WWW.youtube.com/@k", "https://www.youtube.com@evil.com/x"]) {
+      harusGagal(periksa(lamaBimbel(), { sosmed: sosmed({}, { youtube: salah }) }), PESAN_SOSMED_YOUTUBE);
+    }
+    harusOk(periksa(lamaBimbel(), { sosmed: sosmed({}, { youtube: "https://youtube.com/channel/UC123" }) }));
+  });
+
+  test("bentuk salah: platform asing, duplikat, bukan larik, peran hilang, kunci asing", () => {
+    harusGagal(periksa(lamaBimbel(), { sosmed: sosmed({ peserta: ["tiktok"] }) }), PESAN_SOSMED_BENTUK);
+    harusGagal(periksa(lamaBimbel(), { sosmed: sosmed({ peserta: ["instagram", "instagram"] }) }), PESAN_SOSMED_BENTUK);
+    harusGagal(periksa(lamaBimbel(), { sosmed: sosmed({ tentor: "instagram" }) }), PESAN_SOSMED_BENTUK);
+    harusGagal(periksa(lamaBimbel(), { sosmed: { akun: { instagram: IG, youtube: YT }, wajib: { peserta: [] } } }), PESAN_SOSMED_BENTUK);
+    harusGagal(periksa(lamaBimbel(), { sosmed: null }), PESAN_SOSMED_BENTUK);
+    const asing = periksa(lamaBimbel(), { sosmed: { ...sosmed(), lain: 1 } });
+    assert.equal(asing.ok, false);
+  });
+
+  test("seminar hanya boleh mewajibkan peserta", () => {
+    harusGagal(periksa(lamaSeminar(), { sosmed: sosmed({ tentor: ["instagram"] }) }), PESAN_SOSMED_SEMINAR);
+    harusGagal(buat("seminar", { judul: "S", sosmed: sosmed({ fasilitator: ["youtube"] }) }), PESAN_SOSMED_SEMINAR);
+    harusOk(periksa(lamaBimbel(), { sosmed: sosmed({ fasilitator: ["youtube"] }) }));
+  });
+
+  test("salinan membawa sosmed sumber; sumber tanpa sosmed tidak menambahkannya", () => {
+    const s = sosmed({ peserta: ["youtube"] });
+    const salin = susunPerubahanSalinan(lamaBimbel({ sosmed: s }), "Baru", "2027-06-07");
+    assert.equal(salin.ok, true);
+    assert.deepEqual(salin.perubahan.sosmed, s);
+    const tanpa = susunPerubahanSalinan(lamaBimbel(), "Baru", "2027-06-07");
+    assert.equal("sosmed" in tanpa.perubahan, false);
   });
 });
 

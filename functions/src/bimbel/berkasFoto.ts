@@ -1,4 +1,4 @@
-import { BATAS, idDokumenAman } from "./skema.js";
+import { BATAS, ENUM, idDokumenAman, type JenisFoto, type PlatformSosmed } from "./skema.js";
 
 // ---------------------------------------------------------------------------------------------
 // Pembantu MURNI foto formal (kontrak bagian 3, 4.15, 8.1, 8.9): tanpa Firebase dan tanpa jam.
@@ -71,10 +71,29 @@ export function dekodeFotoBase64(str: unknown): HasilDekodeFoto {
   return { galat: null, byte, tipe };
 }
 
-/** Jalur Storage foto formal: `foto/{pid}/{uid}/formal`. Melempar `Error` bila id kosong, berisi `/`, atau `..`. */
-export function jalurFoto(pid: unknown, uid: unknown): string {
+/** Nama berkas per jenis di folder pendaftar: `formal`, `bukti-instagram`, `bukti-youtube` (A-125). */
+export function namaBerkasFoto(jenis: JenisFoto): string {
+  if (!(ENUM.jenisFoto as readonly string[]).includes(jenis)) throw new Error("Jenis foto tidak valid.");
+  return jenis === "formal" ? "formal" : `bukti-${jenis}`;
+}
+
+/**
+ * Jalur Storage berkas pendaftar: `foto/{pid}/{uid}/formal` (bawaan) atau `foto/{pid}/{uid}/bukti-{platform}`. Melempar
+ * `Error` bila id kosong, berisi `/`, atau `..`, atau jenis tidak dikenal.
+ */
+export function jalurFoto(pid: unknown, uid: unknown, jenis: JenisFoto = "formal"): string {
+  return `${awalanFotoPendaftar(pid, uid)}${namaBerkasFoto(jenis)}`;
+}
+
+/** Jalur bukti media sosial `foto/{pid}/{uid}/bukti-{platform}` (A-125). */
+export function jalurBukti(pid: unknown, uid: unknown, platform: PlatformSosmed): string {
+  return jalurFoto(pid, uid, platform);
+}
+
+/** Folder semua berkas satu pendaftar di satu program, `foto/{pid}/{uid}/` (garis miring penutup: u1 bukan u10). */
+export function awalanFotoPendaftar(pid: unknown, uid: unknown): string {
   if (!idDokumenAman(pid) || !idDokumenAman(uid)) throw new Error("Id foto tidak valid.");
-  return `foto/${pid}/${uid}/formal`;
+  return `foto/${pid}/${uid}/`;
 }
 
 /** Keluaran `ambilFoto`: `{tipe, base64}` dengan teks base64 paling banyak `BATAS.ambilFotoMaksByte`. Null bila bukan foto sah. */

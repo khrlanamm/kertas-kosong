@@ -30,6 +30,45 @@
       }
     },
     {
+      "nama": "daftar dengan bukti media sosial",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah"
+        },
+        "foto": {
+          "tipe": "image/jpeg",
+          "base64": "AAAA"
+        },
+        "bukti": {
+          "instagram": {
+            "tipe": "image/png",
+            "base64": "AAAA"
+          },
+          "youtube": {
+            "tipe": "image/webp",
+            "base64": "AAAA"
+          }
+        }
+      }
+    },
+    {
+      "nama": "daftar dengan foto formal pendaftaran sebelumnya",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peran": "tentor",
+        "data": {
+          "nama": "Budi"
+        },
+        "fotoDari": "prog-uji-2026"
+      }
+    },
+    {
       "nama": "batal daftar",
       "callable": "batalDaftarProgram",
       "arah": "masukan",
@@ -715,6 +754,25 @@
       "data": {
         "programId": "prog-uji-2027",
         "uid": "uid-peserta-1"
+      }
+    },
+    {
+      "nama": "ambil bukti Instagram (admin)",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "jenis": "instagram"
+      }
+    },
+    {
+      "nama": "ambil foto formal dengan jenis",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "jenis": "formal"
       }
     },
     {
@@ -1513,6 +1571,55 @@
           "tipe": "image/svg+xml",
           "base64": "AAAA"
         }
+      }
+    },
+    {
+      "nama": "daftar: bukti platform tidak dikenal",
+      "galat": "bukti.tiktok",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {
+          "nama": "Siti Aminah"
+        },
+        "bukti": {
+          "tiktok": {
+            "tipe": "image/png",
+            "base64": "AAAA"
+          }
+        }
+      }
+    },
+    {
+      "nama": "daftar: bukti SVG",
+      "galat": "tipe",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {
+          "nama": "Siti Aminah"
+        },
+        "bukti": {
+          "instagram": {
+            "tipe": "image/svg+xml",
+            "base64": "AAAA"
+          }
+        }
+      }
+    },
+    {
+      "nama": "daftar: fotoDari berbentuk path",
+      "galat": "fotoDari",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {
+          "nama": "Siti Aminah"
+        },
+        "fotoDari": "../prog-lain"
       }
     },
     {
@@ -5576,6 +5683,16 @@
         "mulaiMs": 1803870000000,
         "selesaiMs": 1803877200000,
         "peringatan": []
+      }
+    },
+    {
+      "nama": "ambilFoto: jenis tidak dikenal",
+      "galat": "jenis",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "jenis": "bukti-instagram"
       }
     }
   ]

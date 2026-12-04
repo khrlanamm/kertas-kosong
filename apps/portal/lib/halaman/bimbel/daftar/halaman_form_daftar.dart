@@ -181,10 +181,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     _isian = IsianForm(peran: widget.peran, seminar: _seminar, sekarang: () => ref.read(jamServerProvider).sekarang());
     _isian.pertanyaan = _program.aturan(widget.peran).pertanyaan;
     _isian.fotoWajib = !_seminar && !_ubah;
+    // Daftar di tempat seminar tidak diwajibkan bukti media sosial (A-125), sama dengan server.
+    _isian.sosmedWajib = _diTempat(ref.read(jamServerProvider).sekarang()) ? const [] : _program.sosmedWajib(widget.peran);
+    _isian.buktiTersimpan = _ubah && saya != null ? saya.buktiPath.keys.toSet() : const {};
 
     final profil = widget.profil;
     if (profil != null) _isian.isiDariProfil(profil);
     if (_ubah && saya != null) _isian.isiDariPendaftar(saya);
+
+    final awal = _isian.nilaiKolomAkun();
 
     _kunciDraf = kunciDrafForm(uid: widget.uid, programId: _program.id, peran: widget.peran.nilai);
     final draf = bacaDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, sekarang: _sekarang);
@@ -193,6 +198,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       _adaDraf = true;
       _isian.pilihanMapel.removeWhere((id) => _program.mapelId(id) == null);
     }
+    // Kartu "Data dari akun": hanya kolom yang sah dan tidak diubah draf.
+    _isian.ringkasKolomSah(hanyaSamaDengan: awal);
 
     _isian.mulaiPantau();
     _isian.addListener(_berubah);
@@ -245,12 +252,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final fungsi = ref.read(fungsiBimbelProvider);
     try {
       final StatusPendaftar status;
+      final bukti = {for (final p in _isian.sosmedWajib) p: ?_isian.bukti[p]};
+      // Foto baru didahulukan; `fotoDari` hanya dikirim bila tidak ada foto baru (server menolak keduanya sekaligus).
+      final fotoDari = _isian.foto == null ? _isian.fotoDari : null;
       if (_seminar) {
-        status = await fungsi.daftarProgramPeta(programId: _program.id, peran: PeranProgram.peserta, data: _isian.buatSeminar());
+        status = await fungsi.daftarProgramPeta(programId: _program.id, peran: PeranProgram.peserta, data: _isian.buatSeminar(), bukti: bukti);
       } else if (_isian.staf) {
-        status = await fungsi.daftarProgram(programId: _program.id, data: _isian.buatStaf(), foto: _isian.foto);
+        status = await fungsi.daftarProgram(programId: _program.id, data: _isian.buatStaf(), foto: _isian.foto, bukti: bukti, fotoDari: fotoDari);
       } else {
-        status = await fungsi.daftarProgram(programId: _program.id, data: _isian.buatPeserta(), foto: _isian.foto);
+        status = await fungsi.daftarProgram(programId: _program.id, data: _isian.buatPeserta(), foto: _isian.foto, bukti: bukti, fotoDari: fotoDari);
       }
       hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
       _adaDraf = false;
@@ -463,7 +473,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final tampil = _isian.bagianTampil;
     final galat = _sudahKirim ? _isian.ringkasanGalatPerBagian() : const <GalatBagian>[];
     final isiBagian = <BagianForm, Widget Function()>{
-      BagianForm.foto: () => BagianFoto(isian: _isian, ubah: _ubah, nonaktif: nonaktif),
+      BagianForm.foto: () => BagianFoto(isian: _isian, ubah: _ubah, nonaktif: nonaktif, programId: p.id),
       BagianForm.dataDiri: () => BagianDataDiri(isian: _isian, email: widget.email, nonaktif: nonaktif),
       BagianForm.sekolahMinat: () => BagianSekolahMinat(isian: _isian, nonaktif: nonaktif),
       BagianForm.pelengkap: () => BagianPelengkap(isian: _isian, nonaktif: nonaktif),
@@ -471,6 +481,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       BagianForm.motivasi: () => BagianMotivasi(isian: _isian, nonaktif: nonaktif),
       BagianForm.kuliah: () => BagianStaf(isian: _isian, program: p, nonaktif: nonaktif),
       BagianForm.pertanyaan: () => BagianTambahan(isian: _isian, pertanyaan: aturan.pertanyaan, nonaktif: nonaktif),
+      BagianForm.sosmed: () => BagianSosmed(isian: _isian, programId: p.id, tautan: p.tautanSosmed, nonaktif: nonaktif),
       BagianForm.persetujuan: () => BagianPersetujuan(isian: _isian, tampilNama: p.tampilNama, nonaktif: nonaktif),
     };
 
@@ -492,7 +503,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
           if (aturan.info.trim().isNotEmpty) ...[Konten(aturan.info, style: tema.textTheme.bodyMedium?.copyWith(height: 1.5)), const SizedBox(height: Jarak.s2)],
           if (_ubah && saya != null) ...[KartuStatusDaftar(saya: saya, jenis: p.jenis), const SizedBox(height: Jarak.s4)],
           Text(
-            'Data diisi otomatis dari profil atau pendaftaran sebelumnya. Periksa dan lengkapi sebelum mengirim.',
+            'Data diisi otomatis dari akun atau pendaftaran sebelumnya. Lengkapi yang masih kosong sebelum mengirim.',
             style: tema.textTheme.bodyMedium?.copyWith(color: Warna.teksRedup),
           ),
           if (_adaDraf) ...[

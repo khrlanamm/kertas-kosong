@@ -49,7 +49,7 @@ export interface OpsiHapusDataPendaftar {
  *
  * Bimbel: SEMUA data peserta per uid (`ENTRI_DATA_PESERTA`), foto seluruh program (termasuk foto yatim), tiga penghitung diatur
  * ulang ke 0, lalu `dataDihapus` diisi (nilai pertama dipertahankan bila `program.dataDihapus` sudah terisi). Seminar: hanya
- * PII pendaftar (`ENTRI_PII_PENDAFTAR`) dan penghitung pendaftar. `program` adalah isi dokumen program yang dibaca pemanggil;
+ * PII pendaftar (`ENTRI_PII_PENDAFTAR`), berkas `foto/{pid}/` (bukti media sosial, A-128), dan penghitung pendaftar. `program` adalah isi dokumen program yang dibaca pemanggil;
  * hanya `jenis` dan `dataDihapus` yang dipakai. Galat di tengah jalan dilempar tanpa mengisi `dataDihapus`, jadi panggilan
  * ulang melanjutkan. Aman diulang. Mengembalikan jumlah dokumen `pendaftar` (nilai `dihapus` keluaran callable).
  */
@@ -72,7 +72,8 @@ export async function hapusDataPendaftarProgram(
     await hapusDataUid(db, uid, { programId: ref.id, hanya: entri, kecuali: ["foto"], penghitung: false, pendaftarTerakhir: true, ...bucket });
   });
 
-  if (bimbel) await hapusFotoProgram(ref.id, opsi.bucket);
+  // Bimbel dan seminar (A-128): seminar menyimpan bukti media sosial di `foto/{pid}/{uid}/` juga.
+  await hapusFotoProgram(ref.id, opsi.bucket);
 
   const penghitung: Record<string, number> = bimbel ? { jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0 } : { jumlahPendaftar: 0 };
   await ref.update({ ...penghitung, ...(program.dataDihapus ? {} : { dataDihapus: FieldValue.serverTimestamp() }) });

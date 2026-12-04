@@ -117,8 +117,11 @@ void main() {
     testWidgets('isian dari profil, foto, surat, persetujuan, lalu payload sama dengan DataPeserta.keMap', (tester) async {
       final p = await pasangForm(tester);
       expect(find.text('Daftar sebagai Peserta'), findsOneWidget);
-      expect(_isiKolom(tester, 'isian-nama'), 'Rani Contoh');
-      expect(_isiKolom(tester, 'isian-sekolah'), 'SMA Contoh 1');
+      // Profil lengkap: data akun diringkas di kartu "Data dari akun", bukan sebagai isian.
+      expect(find.byKey(const ValueKey('ringkasan-akun')), findsOneWidget);
+      expect(find.byKey(const ValueKey('isian-nama')), findsNothing);
+      expect(find.text('Rani Contoh'), findsOneWidget);
+      expect(find.text('SMA Contoh 1'), findsOneWidget);
       // Peserta dewasa: tanpa bagian wali.
       expect(find.byKey(const ValueKey('isian-wali-nama')), findsNothing);
       // Pertanyaan tambahan program contoh (tidak wajib).
@@ -172,6 +175,7 @@ void main() {
 
     testWidgets('nomor SNBP wajib bila eligible, dan nomor yang spasinya dibuang ikut terkirim', (tester) async {
       final p = await pasangForm(tester);
+      await ketuk(tester, find.byKey(const ValueKey('tombol-ubah-ringkasan')));
       await ketuk(tester, find.text('Ya, saya eligible SNBP'));
       await _lengkapiPeserta(tester);
       await kirim(tester);
@@ -228,7 +232,7 @@ void main() {
       await pasangForm(tester);
       expect(find.textContaining('semua akun yang masuk ke portal ini'), findsWidgets);
       expect(find.textContaining('hanya panitia'), findsWidgets);
-      expect(find.textContaining('Foto formal hanya bisa dilihat olehku dan panitia'), findsOneWidget);
+      expect(find.textContaining('Foto formal dan tangkapan layar hanya bisa dilihat olehku dan panitia'), findsOneWidget);
       expect(find.byKey(const ValueKey('tautan-privasi')), findsOneWidget);
       expect(find.textContaining('kertas-kosong.web.app/privasi'), findsOneWidget);
       expect(find.textContaining('versi ${Kontrak.versiKebijakan}'), findsWidgets);
@@ -586,6 +590,10 @@ void main() {
       expect(find.text('Simpan perubahan'), findsOneWidget);
       expect(find.text('Foto formal (tidak wajib diganti)'), findsOneWidget);
       expect(find.text('Diterima'), findsOneWidget);
+      // Data pendaftaran lama yang sah diringkas; tombol Ubah membukanya kembali menjadi isian.
+      expect(find.byKey(const ValueKey('isian-nama')), findsNothing);
+      await ketuk(tester, find.byKey(const ValueKey('tombol-ubah-ringkasan')));
+      expect(find.byKey(const ValueKey('ringkasan-akun')), findsNothing);
       expect(_isiKolom(tester, 'isian-nama'), 'Siti Aminah');
       expect(_isiKolom(tester, 'isian-motivasi'), startsWith('Saya ingin belajar bersama'));
       expect(_isiKolom(tester, 'isian-tambahan-asal'), 'Dari teman');
@@ -738,6 +746,7 @@ void main() {
         }),
       });
       await pasangForm(tester, draf: draf);
+      // Kolom yang diubah draf tidak diringkas sebagai data akun: tampil sebagai isian berisi nilai draf.
       expect(_isiKolom(tester, 'isian-nama'), 'Nama Dari Draf');
       expect(_isiKolom(tester, 'isian-motivasi'), 'Draf surat motivasi');
       expect(_isiKolom(tester, 'isian-minat-kampus-0'), 'UNAIR');
@@ -781,7 +790,7 @@ void main() {
 
     testWidgets('draf rusak diabaikan tanpa galat', (tester) async {
       await pasangForm(tester, draf: PenyimpanDrafMemori({kunci: '{bukan json'}));
-      expect(_isiKolom(tester, 'isian-nama'), 'Rani Contoh');
+      expect(find.descendant(of: find.byKey(const ValueKey('ringkasan-akun')), matching: find.text('Rani Contoh')), findsOneWidget);
       expect(find.byKey(const ValueKey('banner-draf')), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -789,7 +798,7 @@ void main() {
     testWidgets('draf peran lain tidak dipakai', (tester) async {
       final draf = PenyimpanDrafMemori({kunciDrafForm(uid: uidPesertaContoh, programId: _pid, peran: 'tentor'): jsonEncode({'v': 1, 'teks': {'nama': 'Orang Lain'}})});
       await pasangForm(tester, draf: draf);
-      expect(_isiKolom(tester, 'isian-nama'), 'Rani Contoh');
+      expect(find.descendant(of: find.byKey(const ValueKey('ringkasan-akun')), matching: find.text('Rani Contoh')), findsOneWidget);
     });
   });
 
@@ -847,8 +856,9 @@ void main() {
             'Kamu diterima di Kelas A.',
             'Foto formal (tidak wajib diganti)',
             'Data diri',
-            'Sekolah dan minat',
-            'Data pelengkap bimbel',
+            // Sekolah dan data pelengkap yang sah diringkas di kartu "Data dari akun".
+            'Data dari akun',
+            'Ubah',
             'Surat motivasi',
             'Pertanyaan dari panitia',
             'Persetujuan',
@@ -867,13 +877,13 @@ void main() {
             ..isiPendaftarSaya(seminar.id, uidPesertaContoh, null);
           await pasangDaftar(tester, lokasi: '/program/${seminar.id}/daftar/peserta', repo: repo, lebar: lebar, tinggi: tinggi, skala: skala);
           final c = await telusuriSemua(tester);
+          // Profil lengkap: sekolah dan minat ikut diringkas di kartu "Data dari akun".
           expect(c.teks, containsAll([
             'Seminar Contoh',
             'Data diri',
+            'Data dari akun',
             'Nama lengkap',
-            'Sekolah dan minat',
             'Minat jurusan dan kampus',
-            'Tambah pilihan',
             'Daftar seminar',
           ]));
           expect(c.ada('Surat motivasi'), isFalse, reason: 'seminar tidak meminta surat motivasi');

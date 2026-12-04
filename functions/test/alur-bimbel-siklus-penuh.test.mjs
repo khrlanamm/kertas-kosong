@@ -106,7 +106,9 @@ const presensi = (akun, aksi, pertemuanId, data = {}) =>
 const kodeAbsen = (akun, pertemuanId) => akun.panggil("kodeAbsen", { programId: pid, pertemuanId });
 const absen = (akun, pertemuanId, data) => akun.panggil("absen", { programId: pid, pertemuanId, ...data });
 const abstrak = (akun, aksi, pertemuanId, data = {}) => akun.panggil("kelolaAbstrak", { aksi, programId: pid, pertemuanId, ...data });
-const daftar = (akun, programId, data, lebih = {}) => akun.panggil("daftarProgram", { programId, data, foto: fotoJpeg(), ...lebih });
+// Program dibuat lewat `simpan`, jadi memakai `sosmed` bawaan (A-124): semua peran wajib bukti Instagram dan YouTube.
+const buktiSah = () => ({ instagram: fotoJpeg(7), youtube: fotoJpeg(8) });
+const daftar = (akun, programId, data, lebih = {}) => akun.panggil("daftarProgram", { programId, data, foto: fotoJpeg(), bukti: buktiSah(), ...lebih });
 const salinKe = (akun, ujianId, soalIds) => akun.panggil("kelolaBankSoal", { aksi: "salinKeTryout", ujianId, subtesId: "pu", soalIds });
 
 const keluaranSah = (callable, r, aksi) => assert.deepEqual(S.periksaKeluaran(callable, r, aksi), [], `keluaran ${callable}${aksi ? "." + aksi : ""}: ${JSON.stringify(r)}`);
@@ -1030,7 +1032,8 @@ test("8. data pribadi: satu peserta keluarProgram, satu peserta hapusAkunSaya; p
   assert.deepEqual(await koleksi(P("catatanInternal")), []);
   const { [a3.uid]: _a3, [b1.uid]: _b1, ...harap } = skorLain;
   assert.deepEqual(await skorSemua(), harap, "skor orang lain tidak berubah");
-  assert.equal((await berkasDi(bucket, `foto/${pid}/`)).length, 9);
+  // 9 pendaftar, masing-masing foto formal + bukti Instagram + bukti YouTube.
+  assert.equal((await berkasDi(bucket, `foto/${pid}/`)).length, 27);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -1126,7 +1129,7 @@ test("10. retensi: 13 bulan setelah berakhir hanya rekaman; 25 bulan data pesert
     pertemuan: (await koleksi(P("pertemuan"))).length,
   });
   const sebelum = await hitung();
-  assert.deepEqual(sebelum, { pendaftar: 9, absen: 3, skor: 4, abstrak: 1, koreksi: 1, foto: 9, slot: 14, materi: 2, meet: 14, pertemuan: 42 });
+  assert.deepEqual(sebelum, { pendaftar: 9, absen: 3, skor: 4, abstrak: 1, koreksi: 1, foto: 27, slot: 14, materi: 2, meet: 14, pertemuan: 42 });
 
   // Belum jatuh tempo (berakhir masih di masa depan): tidak ada yang dilakukan.
   assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [], dataDihapus: [], galat: [] });

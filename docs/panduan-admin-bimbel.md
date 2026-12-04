@@ -83,11 +83,22 @@ Buka langkah **Pendaftaran**. Ada satu kartu untuk tiap peran, berjudul "Pendaft
 | Panduan | Teks Markdown untuk peran itu (khusus bimbel). Tampil di halaman program sebagai bagian yang bisa dibuka, dan di beranda tentor, fasilitator, dan peserta sesudah diterima. |
 | Pertanyaan tambahan | Tekan **Tambah pertanyaan**, tulis pertanyaannya, atur panjang jawaban (20 sampai 1000 karakter), dan nyalakan **Wajib dijawab** bila perlu. Paling banyak 5 per peran. Jawabannya muncul di panel detail pendaftar. |
 
+### 4.1 Syarat media sosial
+
+Kartu **Syarat media sosial** ada di bawah kartu peran. Isinya:
+
+- **Tautan Instagram** dan **Tautan YouTube**: akun komunitas yang dibuka pendaftar. Bawaannya `https://www.instagram.com/komunitaskertaskosong` dan `https://www.youtube.com/@komunitaskertaskosong`. Tautan harus https dengan host `instagram.com` atau `youtube.com` (boleh dengan `www.`) dan nama akunnya.
+- Centang **Wajib mengunggah bukti** per peran dan platform, misalnya "Peserta: bukti Instagram". Program bimbel baru mewajibkan kedua bukti untuk ketiga peran. Seminar baru mewajibkan kedua bukti untuk peserta saja, dan seminar memang tidak bisa mewajibkan bukti untuk tentor atau fasilitator.
+
+Program lama yang dibuat sebelum fitur ini tidak mewajibkan bukti apa pun sampai pengaturan ini diubah dan disimpan. Pendaftar yang sudah mendaftar tidak diminta bukti lagi, kecuali saat mereka mengubah pendaftarannya. Pendaftar seminar yang daftar di tempat saat absen seminar dibuka tidak diminta bukti.
+
 Tekan **Simpan** setelah mengisi semua kartu.
 
 Tautan pendaftaran untuk dibagikan ada di bawah tiap kartu, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
 
-Pendaftar bimbel mengisi data pribadi, memilih foto formal, dan menyetujui kebijakan privasi. Peserta juga menulis surat motivasi, dan peserta di bawah 18 tahun mengisi data orang tua atau wali dengan persetujuan tambahan.
+Pendaftar bimbel mengisi data pribadi, memilih foto formal, mengunggah bukti media sosial bila diwajibkan, dan menyetujui kebijakan privasi. Peserta juga menulis surat motivasi, dan peserta di bawah 18 tahun mengisi data orang tua atau wali dengan persetujuan tambahan.
+
+Data akun yang sudah lengkap dan sah tidak perlu diketik ulang: formulir meringkasnya di kartu **Data dari akun**, dan pendaftar menekan **Ubah** bila ingin menggantinya. Hanya data yang kosong atau tidak sah yang tampil sebagai isian. Pendaftar yang pernah mengunggah foto formal di program bimbel lain bisa mencentang **Pakai foto formal dari pendaftaran sebelumnya** alih-alih memilih foto baru. Di bagian **Syarat media sosial**, pendaftar menekan **Buka Instagram** atau **Buka YouTube**, mengikuti atau subscribe, lalu mengunggah tangkapan layarnya.
 
 ## 5. Kesiapan dan menerbitkan program
 
@@ -112,7 +123,8 @@ Buka langkah **Pendaftar**.
 1. Pilih peran: **Peserta**, **Tentor**, atau **Fasilitator**. Angka di sebelahnya adalah jumlah pendaftar peran itu.
 2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, tidak diterima, dan pemakaian kuota. Gunakan pencarian dan saringan **Status**, **Kelas**, dan **Urutan**.
 3. Ketuk satu baris untuk membuka panel detail. Isinya:
-   - **Foto formal**. Foto tidak langsung dimuat; tekan **Tampilkan foto**. Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta izinnya kepada orang tua atau wali (nomornya ada di data wali). Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto formal.
+   - Tab **Foto formal**, **Instagram**, dan **YouTube** (seminar hanya dua tab terakhir). Isinya tidak langsung dimuat; tekan **Tampilkan foto**, atau "Tampilkan bukti Instagram" dan "Tampilkan bukti YouTube" di tab bukti. Bukti media sosial dipakai hanya untuk memeriksa syarat pendaftaran. Tab bukti menulis "Pendaftar ini tidak mengunggah bukti ..." bila buktinya tidak ada, misalnya untuk pendaftar lama atau pendaftar seminar yang daftar di tempat.
+   - Foto formal hanya terlihat oleh admin dan pemiliknya. Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta izinnya kepada orang tua atau wali (nomornya ada di data wali). Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto formal.
    - Data diri, sekolah atau kampus, pilihan mapel (tentor dan fasilitator), data wali bila di bawah 18 tahun, jawaban pertanyaan tambahan, dan persetujuan.
    - **Surat motivasi** (peserta): baca isi suratnya.
 4. Putuskan dengan tombol di panel:
