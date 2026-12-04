@@ -226,9 +226,18 @@ const adaFoto = async (pid, uid) => (await bucket.file(jalurFoto(pid, uid)).exis
 const jumlahFoto = async (pid) => (await bucket.getFiles({ prefix: `foto/${pid}/` }))[0].length;
 const unggahFotoSemua = (pid, daftarUid) => Promise.all(daftarUid.map((uid) => unggahFoto(pid, uid)));
 
+/** Berkas Storage yang dihapus serentak per putaran oleh `kosongkanPenyimpanan`. */
+const HAPUS_SERENTAK = 10;
+
+/**
+ * Kosongkan bucket emulator. Dihapus per potongan kecil secara berurutan, bukan semuanya sekaligus: ratusan `DELETE` serentak
+ * (sisa berkas dari berkas tes lain) membuat emulator Storage memutus sambungan (`ECONNRESET 127.0.0.1:9199`) dan `before` gagal.
+ */
 async function kosongkanPenyimpanan() {
   const [berkas] = await bucket.getFiles();
-  await Promise.all(berkas.map((b) => b.delete({ ignoreNotFound: true })));
+  for (let i = 0; i < berkas.length; i += HAPUS_SERENTAK) {
+    await Promise.all(berkas.slice(i, i + HAPUS_SERENTAK).map((b) => b.delete({ ignoreNotFound: true })));
+  }
 }
 
 const JEJAK_ADA = { pendaftar: true, catatanInternal: true, keanggotaan: true, skor: true, absen: 2, abstrak: true, koreksi: true, coba: 2, foto: true };
