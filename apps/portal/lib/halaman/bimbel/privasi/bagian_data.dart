@@ -241,6 +241,8 @@ class IsiPendaftaran extends StatelessWidget {
         BarisData('Dikirim pada', p.dibuat == null ? '' : formatTanggalJam(p.dibuat!), tampilBilaKosong: false),
         BarisData('Diputuskan panitia pada', p.diputuskanPada == null ? '' : formatTanggalJam(p.diputuskanPada!), tampilBilaKosong: false),
         BarisData('Catatan dari panitia', p.catatanAdmin, tampilBilaKosong: false),
+        if (p.jenis == JenisProgram.seminar)
+          BarisData('Hadir di seminar', p.hadir == null ? 'Belum tercatat' : '${formatTanggalJam(p.hadir!.waktu)} (${p.hadir!.cara.label})'),
         BarisData(
           'Foto formal',
           p.fotoPath.isEmpty

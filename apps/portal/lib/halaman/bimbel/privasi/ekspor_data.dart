@@ -71,6 +71,8 @@ Map<String, Object?> _pendaftaran(PendaftarProgram p) {
     'dibuat': _waktu(p.dibuat),
     'diperbarui': _waktu(p.diperbarui),
     'diputuskanPada': _waktu(p.diputuskanPada),
+    // Kehadiran seminar: waktu dan caranya saja (uid admin yang mencatat bukan data pemilik akun).
+    if (p.jenis == JenisProgram.seminar) 'hadirSeminar': p.hadir == null ? null : {'waktu': _waktu(p.hadir!.waktu), 'cara': p.hadir!.cara.nilai},
     'data': data,
   };
 }
