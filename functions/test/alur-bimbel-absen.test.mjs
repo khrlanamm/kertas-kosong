@@ -723,7 +723,7 @@ test("absen dengan token: berhasil, dokumen absen dan skor tepat, keluaran sesua
   const s = await baca.skor(P, peserta.uid);
   assert.deepEqual(S.periksaBentukDokumen("skor", s, peserta.uid), []);
   const { diperbarui, ...skorTanpaStempel } = s;
-  assert.deepEqual(skorTanpaStempel, { uid: peserta.uid, nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0 });
+  assert.deepEqual(skorTanpaStempel, { uid: peserta.uid, nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0 });
   assert.ok(diperbarui);
   assert.equal(await baca.coba(P, peserta.uid), undefined, "tanpa tebakan, tanpa dokumen coba");
 });

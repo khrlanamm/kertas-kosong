@@ -640,7 +640,7 @@ test("manual: fasilitator dan admin mencatat hadir; absen manual lengkap dengan 
   assert.deepEqual(S.periksaBentukDokumen("absen", absen, "A_pu_1_ms1"), [], "bentuk absen sah menurut skema");
   assert.equal(absen.nama, undefined, "absen tanpa nama");
   const skor = await alur.baca(`program/${P}/skor/ms1`);
-  assert.deepEqual({ ...skor, diperbarui: undefined }, { uid: "ms1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, diperbarui: undefined });
+  assert.deepEqual({ ...skor, diperbarui: undefined }, { uid: "ms1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, diperbarui: undefined });
   assert.ok(skor.diperbarui, "diperbarui dari jam server");
   await periksaSkorKonsisten(P, "ms1");
 
@@ -1226,7 +1226,7 @@ test("koreksi: skor dibuat bila belum ada (peserta diterima tanpa absen), dengan
   assert.equal(await alur.baca(`program/${P}/skor/kb1`), undefined);
   assert.deepEqual(await koreksi(admin, P, "kb1", 7, "Poin kegiatan relawan", "k-kb-1"), { poin: 7 });
   const skor = await alur.baca(`program/${P}/skor/kb1`);
-  assert.deepEqual({ ...skor, diperbarui: undefined }, { uid: "kb1", nama: "Muhammad R.", kelas: "B", poin: 7, hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: 7, diperbarui: undefined });
+  assert.deepEqual({ ...skor, diperbarui: undefined }, { uid: "kb1", nama: "Muhammad R.", kelas: "B", poin: 7, hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 7, diperbarui: undefined });
   assert.deepEqual(S.periksaBentukDokumen("skor", skor, "kb1"), []);
   // Peserta diterima yang belum berkelas boleh dikoreksi; skor.kelas null.
   assert.deepEqual(await koreksi(admin, P, "kb2", 2, "Poin awal", "k-kb-2"), { poin: 2 });

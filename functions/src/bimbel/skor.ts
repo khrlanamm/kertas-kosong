@@ -118,11 +118,15 @@ export function susunDokumenSkor(m: MasukanSusunSkor): HasilSusunSkor {
 
 const KOLOM_SKOR = ["nama", "kelas", "poin", "hadir", "lintas", "bonus", "abstrak", "hadiah", "koreksi"] as const;
 
-/** Apakah dokumen baru berbeda dari skor lama (atau skor lama belum ada atau masih bertanda uji). */
+/**
+ * Apakah dokumen baru berbeda dari skor lama (atau skor lama belum ada atau masih bertanda uji). Skor lama tanpa kolom
+ * `hadiah` (ditulis sebelum A-121) sama dengan `hadiah: 0`, jadi tidak ditulis ulang dan tidak dihitung "diperbaiki"
+ * hanya karena kolom itu belum ada.
+ */
 export function skorBerubah(dokumen: DokumenSkor, skorLama: DocumentData | null): boolean {
   if (skorLama === null) return true;
   if (skorLama.uji !== undefined) return true;
-  return KOLOM_SKOR.some((k) => skorLama[k] !== dokumen[k]);
+  return KOLOM_SKOR.some((k) => (k === "hadiah" && skorLama[k] === undefined ? 0 : skorLama[k]) !== dokumen[k]);
 }
 
 /** Opsi `bangunSkorUntuk`. */

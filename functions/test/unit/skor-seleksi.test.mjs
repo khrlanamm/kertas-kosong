@@ -274,6 +274,12 @@ describe("skorBerubah", () => {
   test("skor lama masih bertanda uji: berubah walau angkanya sama", () => {
     assert.equal(K.skorBerubah(dok, { ...dok, uji: true }), true);
   });
+  test("skor lama tanpa kolom hadiah (sebelum A-121) sama dengan hadiah 0; hadiah baru selain 0 tetap berubah", () => {
+    const { hadiah: _h, ...lama } = dok;
+    assert.equal(K.skorBerubah(dok, lama), false);
+    assert.equal(K.skorBerubah({ ...dok, hadiah: 5, poin: 15 }, { ...lama, poin: 15 }), true);
+    assert.equal(K.skorBerubah(dok, { ...lama, hadiah: null }), true, "null bukan nol: dokumen rusak tetap diperbaiki");
+  });
 });
 
 // `putuskan` tidak menulis ulang skor yang tidak berubah (tinjauan independen, biaya tulis); `hitungUlangSkor` tetap memakai

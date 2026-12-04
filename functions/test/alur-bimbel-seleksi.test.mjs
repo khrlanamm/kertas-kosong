@@ -1414,7 +1414,7 @@ test("bangunSkorUntuk: membangun dari absen, koreksi, dan abstrak diterima; tx.s
   const h = await bangunSkor(P, "bs1");
   assert.equal(h.aksi, "ditulis");
   assert.equal(h.berubah, true);
-  const diharapkan = { uid: "bs1", nama: "Siti A.", kelas: "B", hadir: 2, lintas: 1, bonus: 3, abstrak: 5, koreksi: 5, poin: 22 + 3 + 5 + 5 };
+  const diharapkan = { uid: "bs1", nama: "Siti A.", kelas: "B", hadir: 2, lintas: 1, bonus: 3, abstrak: 5, hadiah: 0, koreksi: 5, poin: 22 + 3 + 5 + 5 };
   assert.deepEqual(h.skor, diharapkan);
   const tersimpan = await bacaSkor(P, "bs1");
   assert.deepEqual(pilih(tersimpan, Object.keys(diharapkan)), diharapkan);
