@@ -11,7 +11,9 @@ import 'fake_repo_bimbel.dart';
 /// operasi lewat [galat] (kunci: `unggahFoto`, `buat`, `ubah`, `hapus`, `hapusFoto`).
 class TulisAlumniPalsu implements TulisAlumni {
   TulisAlumniPalsu({this.repo, Iterable<Alumni> awal = const []}) {
-    for (final a in awal) data[a.id] = a;
+    for (final a in awal) {
+      data[a.id] = a;
+    }
   }
 
   final FakeRepoBimbel? repo;
