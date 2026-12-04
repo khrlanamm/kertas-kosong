@@ -514,4 +514,4 @@ Menarik dan menghapus: **Tarik** menyembunyikan kabar dari anggota dan menutup f
 
 Kabar otomatis: menggeser jadwal (bagian 8.1) menerbitkan kabar info untuk kelas pertemuan itu, tanpa popup. Kabar ini bertanda "Otomatis dari jadwal" di daftar kabar.
 
-Batasan saat ini: anggota hanya melihat 100 kabar terbit terbaru per program dan 100 kabar umum terbaru. Hasil formulir dan unduhan berkas hanya untuk admin. Jawaban dan berkas formulir belum ikut di **Data saya**.
+Batasan saat ini: anggota hanya melihat 100 kabar terbit terbaru per program dan 100 kabar umum terbaru. Hasil formulir dan unduhan berkas hanya untuk admin. Anggota melihat jawaban formulirnya sendiri, beserta tombol unduh berkasnya, di **Data saya**.

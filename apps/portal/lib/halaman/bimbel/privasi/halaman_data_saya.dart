@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/bimbel/kontrak.dart';
-import '../../../data/bimbel/model_anggota.dart' show Slot;
+import '../../../data/bimbel/model_anggota.dart' show PendaftarProgram, Slot;
 import '../../../data/bimbel/model_bank.dart' show SoalBank;
+import '../../../data/bimbel/model_kabar.dart' show BacaanKabar;
+import '../../../data/bimbel/model_program.dart' show PlatformSosmed;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../konfigurasi.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -21,6 +23,7 @@ import 'bagian_data.dart';
 import 'data_saya_provider.dart';
 import 'ekspor_data.dart';
 import 'foto_saya.dart';
+import 'kabar_saya.dart';
 
 /// Data saya (`/data-saya`): ringkasan semua data milik akun di portal, unduhan salinannya, dan aksi untuk keluar dari
 /// program, menghapus akun, atau meminta rekaman diturunkan (kontrak bagian 8.2, 8.9, 8.11, 12).
@@ -99,7 +102,8 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                   children: [
                     Text(
                       'Di sini kamu bisa melihat data akunmu yang tersimpan di Portal Bimbel, mengunduh salinannya, dan menghapusnya: profil, '
-                      'keanggotaan, pendaftaran, poin, riwayat hadir, koreksi poin, hadiah poin, abstrak, dan hasil tryout. Bagi tentor dan fasilitator ada juga '
+                      'keanggotaan, pendaftaran beserta foto formal dan bukti media sosial, poin, riwayat hadir, koreksi poin, hadiah poin, abstrak, '
+                      'jawaban formulir kabar, catatan baca kabar, dan hasil tryout. Bagi tentor dan fasilitator ada juga '
                       'nama di daftar tim pengajar dan soal bank. Materi yang kamu tulis sebagai tentor belum tampil di sini; lihat di halaman Materi '
                       'tiap pertemuan. Kebijakan privasi versi ${Kontrak.versiKebijakan}.',
                     ),
@@ -123,7 +127,11 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                       ],
                     ),
                     const SizedBox(height: Jarak.s2),
-                    Text('Unduhan berupa berkas JSON dari data yang tampil di halaman ini. Foto formal tidak ikut diunduh.', style: catatan),
+                    Text(
+                      'Unduhan berupa berkas JSON dari data yang tampil di halaman ini. Foto formal, bukti media sosial, dan isi berkas '
+                      'jawaban formulir tidak ikut diunduh; yang ikut hanya keterangannya.',
+                      style: catatan,
+                    ),
                     if (d.masihMemuat)
                       Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text('Tombol unduh aktif setelah semua bagian selesai dimuat.', style: catatan)),
                     if (!d.masihMemuat && d.bagianGagal.isNotEmpty) ...[
@@ -158,6 +166,15 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                 ),
                 jarak,
                 KartuBagian(judul: 'Foto formal', ikon: Icons.photo_camera_outlined, child: _fotoIsi(d, pid)),
+                if (d.pendaftar.value?.buktiPath.isNotEmpty ?? false) ...[
+                  jarak,
+                  KartuBagian(
+                    judul: 'Bukti media sosial',
+                    ikon: Icons.image_outlined,
+                    keterangan: 'Tangkapan layar bukti mengikuti akun media sosial komunitas yang kamu unggah saat mendaftar.',
+                    child: _BuktiSosmed(pendaftar: d.pendaftar.value!),
+                  ),
+                ],
                 if (d.pesertaDiterima) ...[
                   jarak,
                   _bagian<Object?>(
@@ -214,6 +231,10 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                       for (var i = 0; i < lain.length; i++) ...[
                         if (i > 0) const Divider(height: Jarak.s8),
                         IsiPendaftaran(pendaftar: lain[i], program: d.programLain[lain[i].programId], tampilJudul: true),
+                        if (lain[i].buktiPath.isNotEmpty) ...[
+                          const SizedBox(height: Jarak.s3),
+                          _BuktiSosmed(pendaftar: lain[i]),
+                        ],
                         AksiHapusPendaftaran(
                           key: ValueKey('hapus-pendaftaran-${lain[i].programId}'),
                           pendaftar: lain[i],
@@ -236,6 +257,24 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                 isi: (_) => IsiTryout(daftar: d.tryout.value ?? const [], judul: d.judulUjian),
               ),
               jarak,
+              _bagian<List<JawabanKabarSaya>>(
+                d,
+                d.jawabanKabar,
+                judul: 'Jawaban formulir kabar',
+                ikon: Icons.fact_check_outlined,
+                keterangan: 'Formulir yang kamu isi dari kabar program. Hanya kamu dan panitia yang bisa membaca jawabanmu.',
+                isi: (daftar) => IsiJawabanKabar(daftar: daftar, judulProgram: d.judulProgram),
+              ),
+              jarak,
+              _bagian<BacaanKabar?>(
+                d,
+                d.bacaanKabar,
+                judul: 'Catatan baca kabar',
+                ikon: Icons.mark_email_read_outlined,
+                keterangan: 'Dipakai untuk menghitung kabar baru di lonceng dan supaya popup yang sudah kamu konfirmasi tidak muncul lagi.',
+                isi: (b) => IsiBacaanKabar(bacaan: b),
+              ),
+              jarak,
               KartuBagian(
                 judul: 'Kelola datamu',
                 ikon: Icons.manage_accounts_outlined,
@@ -254,4 +293,28 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
     error: (e, st) => PesanGalat('Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.', ulangi: () => muatUlangDataSaya(ref, d)),
     data: (p) => FotoSaya(programId: pid, ada: p != null && p.fotoPath.isNotEmpty),
   );
+}
+
+/// Bukti media sosial satu pendaftaran: satu tombol tampilkan per platform yang buktinya tersimpan.
+class _BuktiSosmed extends StatelessWidget {
+  const _BuktiSosmed({required this.pendaftar});
+
+  final PendaftarProgram pendaftar;
+
+  @override
+  Widget build(BuildContext context) {
+    final ada = [
+      for (final s in PlatformSosmed.values)
+        if (pendaftar.adaBukti(s)) s,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < ada.length; i++) ...[
+          if (i > 0) const SizedBox(height: Jarak.s4),
+          FotoSaya(key: ValueKey('bukti-${pendaftar.programId}-${ada[i].nilai}'), programId: pendaftar.programId, ada: true, bukti: ada[i]),
+        ],
+      ],
+    );
+  }
 }

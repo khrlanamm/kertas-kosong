@@ -304,6 +304,14 @@ String namaBerkasJawaban(String nama) {
 /// Ekstensi yang ditawarkan pemilih berkas jawaban.
 const List<String> ekstensiBerkasJawaban = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
 
+/// Label opsi [id] pada pertanyaan [q]; id apa adanya bila opsinya sudah tidak ada.
+String labelOpsiKabar(PertanyaanKabar q, String id) {
+  for (final o in q.opsi) {
+    if (o.id == id) return o.label;
+  }
+  return id;
+}
+
 /// Ukuran berkas yang mudah dibaca, mis. `180 KB` atau `1,8 MB`.
 String ukuranBerkasTeks(int byte) {
   if (byte < 1024) return '$byte B';

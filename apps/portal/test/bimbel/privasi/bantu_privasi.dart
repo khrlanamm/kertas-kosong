@@ -65,7 +65,13 @@ class PencatatUnduhan {
   }
 }
 
-PendaftarProgram pendaftarPeserta({String pid = idProgramContoh, String uid = uidSaya, StatusPendaftar status = StatusPendaftar.diterima, String foto = 'foto/prog/uid/formal'}) => PendaftarProgram(
+PendaftarProgram pendaftarPeserta({
+  String pid = idProgramContoh,
+  String uid = uidSaya,
+  StatusPendaftar status = StatusPendaftar.diterima,
+  String foto = 'foto/prog/uid/formal',
+  Map<PlatformSosmed, String> bukti = const {},
+}) => PendaftarProgram(
   uid: uid,
   programId: pid,
   email: 'rani@contoh.id',
@@ -73,6 +79,7 @@ PendaftarProgram pendaftarPeserta({String pid = idProgramContoh, String uid = ui
   status: status,
   kelas: 'A',
   fotoPath: foto,
+  buktiPath: bukti,
   catatanAdmin: 'Silakan cek jadwal kelas.',
   dibuat: DateTime.utc(2027, 1, 10, 3),
   diputuskanPada: DateTime.utc(2027, 1, 12, 3),
@@ -170,7 +177,9 @@ void isiLengkap(FakeRepoBimbel repo, {Keanggotaan? anggota, PendaftarProgram? pe
     ..isiKoreksiSaya(a.programId, a.uid, [koreksiSaya()])
     ..isiHadiahSaya(a.programId, a.uid, [hadiahSaya()])
     ..isiAbstrakSaya(a.programId, a.uid, [abstrakSaya()])
-    ..isiPeringkat(a.programId, peringkatContoh());
+    ..isiPeringkat(a.programId, peringkatContoh())
+    ..isiJawabanSaya(a.programId, a.uid, const [])
+    ..isiBacaanKabar(a.uid, null);
 }
 
 /// Isi repo untuk akun tanpa keanggotaan (admin atau siswa yang belum mendaftar).
@@ -231,6 +240,12 @@ Future<HasilPasang> pasangDataSaya(
 }) async {
   final repo = FakeRepoBimbel();
   addTearDown(repo.tutup);
+  // Kabar: tanpa jawaban dan tanpa catatan baca, kecuali [isi] mengisinya (isi belakangan menimpa). Tanpa ini bagian kabar
+  // terus memuat dan tombol unduh tidak pernah aktif.
+  repo.isiBacaanKabar(uidSaya, null);
+  for (final pid in {idProgramContoh, for (final p in pendaftaranLama) p.programId}) {
+    repo.isiJawabanSaya(pid, uidSaya, const []);
+  }
   isi?.call(repo);
   final f = fungsi ?? FakeFungsiBimbel();
   final l = lama ?? FungsiLamaPalsu();
