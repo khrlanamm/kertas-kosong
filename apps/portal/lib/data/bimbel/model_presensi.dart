@@ -100,7 +100,8 @@ class Absen {
 }
 
 /// Total poin satu peserta di satu program (`program/{pid}/skor/{uid}`; id dokumen = uid).
-/// `poin = Σ(poinDasar + poinBonus) + abstrak + koreksi`, disimpan tanpa klem.
+/// `poin = Σ(poinDasar + poinBonus) + abstrak + hadiah + koreksi`, disimpan tanpa klem. Skor lama tanpa kolom `hadiah`
+/// dibaca 0.
 class Skor {
   const Skor({
     required this.uid,
@@ -111,6 +112,7 @@ class Skor {
     this.lintas = 0,
     this.bonus = 0,
     this.abstrak = 0,
+    this.hadiah = 0,
     this.koreksi = 0,
     this.uji = false,
     this.diperbarui,
@@ -132,6 +134,9 @@ class Skor {
   /// Jumlah poin.
   final int bonus;
   final int abstrak;
+
+  /// Jumlah poin hadiah dari semua kampanye poin.
+  final int hadiah;
   final int koreksi;
   final bool uji;
   final DateTime? diperbarui;
@@ -149,6 +154,7 @@ class Skor {
       lintas: intDari(m['lintas']),
       bonus: intDari(m['bonus']),
       abstrak: intDari(m['abstrak']),
+      hadiah: intDari(m['hadiah']),
       koreksi: intDari(m['koreksi']),
       uji: boolDari(m['uji']),
       diperbarui: waktuDari(m['diperbarui']),
@@ -158,8 +164,8 @@ class Skor {
   /// Poin untuk ditampilkan: tidak pernah negatif (`max(0, poin)`).
   int get poinTampil => math.max(0, poin);
 
-  /// Σ poin dasar semua absen, diturunkan: `poin - bonus - abstrak - koreksi`.
-  int get poinDasarTotal => poin - bonus - abstrak - koreksi;
+  /// Σ poin dasar semua absen, diturunkan: `poin - bonus - abstrak - hadiah - koreksi`.
+  int get poinDasarTotal => poin - bonus - abstrak - hadiah - koreksi;
 }
 
 /// Koreksi poin oleh admin (`program/{pid}/koreksi/{idKoreksi}`).
@@ -186,6 +192,97 @@ class Koreksi {
       alasan: teksDari(m['alasan']),
       olehUid: teksAtauNull(m['olehUid']),
       waktu: waktuDari(m['waktu']),
+    );
+  }
+}
+
+/// Tryout asal sebuah kampanye poin (bantuan isi dari peringkat tryout).
+typedef SumberKampanye = ({String ujianId, String judulUjian});
+
+/// Kampanye poin (`program/{pid}/kampanye/{idKampanye}`; hanya admin): satu hadiah bernama untuk beberapa peserta.
+class Kampanye {
+  const Kampanye({
+    required this.id,
+    this.judul = '',
+    this.keterangan = '',
+    this.dibatalkan = false,
+    this.sumber,
+    this.jumlahPenerima = 0,
+    this.totalPoin = 0,
+    this.dibuat,
+    this.diperbarui,
+  });
+
+  final String id;
+  final String judul;
+
+  /// Catatan kerja panitia; tidak terlihat peserta.
+  final String keterangan;
+
+  /// Status `dibatalkan` (final). Status tidak dikenal dibaca aktif.
+  final bool dibatalkan;
+  final SumberKampanye? sumber;
+  final int jumlahPenerima;
+  final int totalPoin;
+  final DateTime? dibuat;
+  final DateTime? diperbarui;
+
+  factory Kampanye.dariDok(DocumentSnapshot<Json> d) => Kampanye.dariMap(d.id, d.data());
+
+  factory Kampanye.dariMap(String id, Object? data) {
+    final m = petaDari(data);
+    final s = m['sumber'];
+    final sm = s is Map ? petaDari(s) : null;
+    final ujianId = sm == null ? '' : teksDari(sm['ujianId']);
+    return Kampanye(
+      id: id,
+      judul: teksDari(m['judul']),
+      keterangan: teksDari(m['keterangan']),
+      dibatalkan: m['status'] == Kontrak.statusKampanyeDibatalkan,
+      sumber: ujianId.isEmpty ? null : (ujianId: ujianId, judulUjian: teksDari(sm!['judulUjian'])),
+      jumlahPenerima: intDari(m['jumlahPenerima']),
+      totalPoin: intDari(m['totalPoin']),
+      dibuat: waktuDari(m['dibuat']),
+      diperbarui: waktuDari(m['diperbarui']),
+    );
+  }
+}
+
+/// Hadiah poin satu peserta dari satu kampanye (`program/{pid}/hadiah/{idKampanye}_{uid}`). [judul] salinan judul
+/// kampanye, supaya peserta tidak perlu membaca kampanye (hanya admin).
+class Hadiah {
+  const Hadiah({required this.id, required this.uid, required this.kampanyeId, this.judul = '', this.catatan = '', this.poin = 0, this.olehUid, this.waktu, this.diperbarui});
+
+  final String id;
+  final String uid;
+  final String kampanyeId;
+  final String judul;
+
+  /// Catatan singkat untuk peserta, mis. "Peringkat 1 Tryout Akbar". Boleh kosong.
+  final String catatan;
+
+  /// 1..`Kontrak.batasHadiahPoinMaks`.
+  final int poin;
+  final String? olehUid;
+
+  /// Pertama kali diberikan.
+  final DateTime? waktu;
+  final DateTime? diperbarui;
+
+  factory Hadiah.dariDok(DocumentSnapshot<Json> d) => Hadiah.dariMap(d.id, d.data());
+
+  factory Hadiah.dariMap(String id, Object? data) {
+    final m = petaDari(data);
+    return Hadiah(
+      id: id,
+      uid: teksDari(m['uid']),
+      kampanyeId: teksDari(m['kampanyeId']),
+      judul: teksDari(m['judul']),
+      catatan: teksDari(m['catatan']),
+      poin: intDari(m['poin']),
+      olehUid: teksAtauNull(m['olehUid']),
+      waktu: waktuDari(m['waktu']),
+      diperbarui: waktuDari(m['diperbarui']),
     );
   }
 }

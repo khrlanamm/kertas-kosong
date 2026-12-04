@@ -211,6 +211,46 @@ class HasilKoreksi {
   }
 }
 
+/// Penerima yang dilewati `kelolaPresensi.hadiahAtur` (mis. bukan peserta diterima), beserta alasannya.
+class HadiahDilewati {
+  const HadiahDilewati({required this.uid, this.alasan = ''});
+
+  final String uid;
+  final String alasan;
+
+  factory HadiahDilewati.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HadiahDilewati(uid: teksDari(m['uid']), alasan: teksDari(m['alasan']));
+  }
+}
+
+/// Keluaran `kelolaPresensi.hadiahAtur`.
+class HasilAturHadiah {
+  const HasilAturHadiah({this.diperbarui = 0, this.dilewati = const []});
+
+  /// Jumlah penerima yang dibuat, diubah, atau dikeluarkan.
+  final int diperbarui;
+  final List<HadiahDilewati> dilewati;
+
+  factory HasilAturHadiah.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilAturHadiah(diperbarui: intDari(m['diperbarui']), dilewati: daftarDari(m['dilewati'], HadiahDilewati.dariMap));
+  }
+}
+
+/// Keluaran `kelolaPresensi.kampanyeBatal`. [selesai] false: tenggat server lewat sebelum semua hadiah ditarik; panggil lagi.
+class HasilBatalKampanye {
+  const HasilBatalKampanye({this.ditarik = 0, this.selesai = false});
+
+  final int ditarik;
+  final bool selesai;
+
+  factory HasilBatalKampanye.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilBatalKampanye(ditarik: intDari(m['ditarik']), selesai: boolDari(m['selesai']));
+  }
+}
+
 /// Satu hasil `kelolaPresensi.cariPeserta`: nama tampil, bukan nama lengkap.
 class PesertaCari {
   const PesertaCari({required this.uid, this.nama = '', this.kelas});

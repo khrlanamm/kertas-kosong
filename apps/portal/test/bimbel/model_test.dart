@@ -110,7 +110,7 @@ void main() {
     });
 
     test('semua fixture tidak sah tetap terbaca tanpa melempar', () {
-      for (final berkas in ['program', 'pendaftar', 'pertemuan', 'slot', 'keanggotaan', 'absen', 'skor', 'abstrak', 'koreksi', 'materi', 'meet', 'bank-soal']) {
+      for (final berkas in ['program', 'pendaftar', 'pertemuan', 'slot', 'keanggotaan', 'absen', 'skor', 'abstrak', 'koreksi', 'kampanye', 'hadiah', 'materi', 'meet', 'bank-soal']) {
         expect(tidakSah(berkas), isNotEmpty, reason: berkas);
       }
       for (final k in tidakSah('program')) {
@@ -667,17 +667,51 @@ void main() {
         expect(s.nama, k.data['nama'], reason: k.nama);
         expect(s.poin, k.data['poin'], reason: k.nama);
         expect(s.hadir, k.data['hadir'], reason: k.nama);
-        expect(s.poinDasarTotal, s.poin - s.bonus - s.abstrak - s.koreksi, reason: k.nama);
+        expect(s.hadiah, k.data['hadiah'] ?? 0, reason: k.nama);
+        expect(s.poinDasarTotal, s.poin - s.bonus - s.abstrak - s.hadiah - s.koreksi, reason: k.nama);
       }
       final biasa = Skor.dariMap('uid-peserta-2', satu('skor', 'skor biasa').data);
       expect(biasa.poinTampil, 25);
       expect(biasa.poinDasarTotal, 20);
+      expect(biasa.hadiah, 0, reason: 'skor lama tanpa kolom hadiah dibaca 0');
       expect(biasa.kelas, 'A');
+      final berhadiah = Skor.dariMap('uid-peserta-2', satu('skor', 'skor dengan hadiah kampanye').data);
+      expect(berhadiah.hadiah, 50);
+      expect(berhadiah.poinDasarTotal, 20);
       final negatif = Skor.dariMap('u', {'poin': -5, 'koreksi': -15, 'abstrak': 0, 'bonus': 0});
       expect(negatif.poin, -5, reason: 'disimpan tanpa klem');
       expect(negatif.poinTampil, 0);
       expect(negatif.poinDasarTotal, 10);
       expect(Skor.dariMap('u', const {}).kelas, isNull);
+    });
+
+    test('kampanye dan hadiah: semua fixture terbaca', () {
+      for (final k in sah('kampanye')) {
+        final c = Kampanye.dariMap(k.id, k.data);
+        expect(c.judul, k.data['judul'], reason: k.nama);
+        expect(c.keterangan, k.data['keterangan'], reason: k.nama);
+        expect(c.dibatalkan, k.data['status'] == 'dibatalkan', reason: k.nama);
+        final sumber = k.data['sumber'] as Map?;
+        expect(c.sumber?.ujianId, sumber?['ujianId'], reason: k.nama);
+        expect(c.sumber?.judulUjian, sumber?['judulUjian'], reason: k.nama);
+        expect(c.jumlahPenerima, k.data['jumlahPenerima'], reason: k.nama);
+        expect(c.totalPoin, k.data['totalPoin'], reason: k.nama);
+        expect(c.dibuat, isNotNull, reason: k.nama);
+      }
+      for (final k in sah('hadiah')) {
+        final h = Hadiah.dariMap(k.id, k.data);
+        expect(h.uid, k.data['uid'], reason: k.nama);
+        expect(h.kampanyeId, k.data['kampanyeId'], reason: k.nama);
+        expect(h.judul, k.data['judul'], reason: k.nama);
+        expect(h.catatan, k.data['catatan'], reason: k.nama);
+        expect(h.poin, k.data['poin'], reason: k.nama);
+        expect(h.olehUid, k.data['olehUid'], reason: k.nama);
+        expect(h.waktu, isNotNull, reason: k.nama);
+      }
+      final kosong = Kampanye.dariMap('x', const {'status': 'tak-dikenal', 'sumber': {'judulUjian': 'tanpa id'}});
+      expect(kosong.dibatalkan, isFalse);
+      expect(kosong.sumber, isNull);
+      expect(Hadiah.dariMap('x', const {}).poin, 0);
     });
 
     test('koreksi', () {
@@ -1071,6 +1105,8 @@ void main() {
       'Absen': Absen.dariMap,
       'Skor': Skor.dariMap,
       'Koreksi': Koreksi.dariMap,
+      'Kampanye': Kampanye.dariMap,
+      'Hadiah': Hadiah.dariMap,
       'Abstrak': Abstrak.dariMap,
       'SoalBank': SoalBank.dariMap,
     };

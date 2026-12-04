@@ -185,6 +185,17 @@ class RepoBimbel {
   Stream<List<Koreksi>> pantauKoreksiSaya(String pid, String uid) =>
       _kueri.pantau(Kontrak.kueriKoreksiSaya, Koreksi.dariDok, parameter: {'pid': pid}, nilai: [uid]);
 
+  /// Hadiah poin milik [uid] dari semua kampanye (maks. 300).
+  Stream<List<Hadiah>> pantauHadiahSaya(String pid, String uid) =>
+      _kueri.pantau(Kontrak.kueriHadiahSaya, Hadiah.dariDok, parameter: {'pid': pid}, nilai: [uid]);
+
+  /// Semua kampanye poin program (admin; maks. 100).
+  Stream<List<Kampanye>> pantauKampanye(String pid) => _kueri.pantau(Kontrak.kueriKampanyeProgram, Kampanye.dariDok, parameter: {'pid': pid});
+
+  /// Penerima satu kampanye (admin; maks. 300).
+  Stream<List<Hadiah>> pantauHadiahKampanye(String pid, String idKampanye) =>
+      _kueri.pantau(Kontrak.kueriHadiahKampanye, Hadiah.dariDok, parameter: {'pid': pid}, nilai: [idKampanye]);
+
   /// Abstrak milik [uid] (maks. 300).
   Stream<List<Abstrak>> pantauAbstrakSaya(String pid, String uid) =>
       _kueri.pantau(Kontrak.kueriAbstrakSaya, Abstrak.dariDok, parameter: {'pid': pid}, nilai: [uid]);

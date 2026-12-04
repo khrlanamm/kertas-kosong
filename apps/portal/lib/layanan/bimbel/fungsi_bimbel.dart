@@ -5,7 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../../data/bimbel/dasar.dart';
 import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_anggota.dart' show DataPendaftar;
-import '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen, StatusAbsen, StatusAbstrak;
+import '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen, StatusAbsen, StatusAbstrak, SumberKampanye;
 import '../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../data/model.dart' show JenisProgram, StatusPendaftar;
 import '../../util/bimbel/gambar.dart' show FotoSiap;
@@ -68,6 +68,17 @@ class ItemJadwal {
   final String? judul;
 
   Map<String, Object?> keMap() => {'id': id, 'mulaiMs': keMs(mulai), 'selesaiMs': keMs(selesai), if (judul != null) 'judul': judul};
+}
+
+/// Satu penerima pada `kelolaPresensi.hadiahAtur`. [poin] MUTLAK (bukan tambahan); 0 = keluarkan dari kampanye.
+class ItemHadiah {
+  const ItemHadiah({required this.uid, required this.poin, this.catatan = ''});
+
+  final String uid;
+  final int poin;
+  final String catatan;
+
+  Map<String, Object?> keMap() => {'uid': uid, 'poin': poin, 'catatan': catatan};
 }
 
 /// Satu slot pada `kelolaPendaftar.aturSlot`: daftar uid tentor dan fasilitator (daftar kosong mengosongkan tim).
@@ -309,6 +320,69 @@ class FungsiBimbel {
   }) async => HasilKoreksi.dariMap(
     await _presensi(Kontrak.aksiKelolaPresensiKoreksi, {'programId': programId, 'uid': uid, 'delta': delta, 'alasan': alasan, 'idKoreksi': idKoreksi}),
   );
+
+  /// Buat kampanye poin (admin; [idKampanye] dibuat klien, kunci idempoten) atau ubah judul, keterangan, dan sumbernya.
+  /// [sumber] null tidak mengubah sumber, kecuali [hapusSumber] (mengosongkannya). True bila kampanye baru dibuat.
+  Future<bool> simpanKampanye({
+    required String programId,
+    required String idKampanye,
+    required String judul,
+    required String keterangan,
+    SumberKampanye? sumber,
+    bool hapusSumber = false,
+  }) async {
+    final d = await _presensi(Kontrak.aksiKelolaPresensiKampanyeSimpan, {
+      'programId': programId,
+      'idKampanye': idKampanye,
+      'judul': judul,
+      'keterangan': keterangan,
+      if (sumber != null) 'sumber': {'ujianId': sumber.ujianId, 'judulUjian': sumber.judulUjian} else if (hapusSumber) 'sumber': null,
+    });
+    return boolDari(d['dibuat']);
+  }
+
+  /// Atur hadiah satu kampanye untuk 1..`Kontrak.batasHadiahDaftarMaks` penerima (nilai mutlak; poin 0 = keluarkan).
+  /// Satu panggilan; untuk daftar panjang dan pengulangan otomatis pakai [aturHadiahSemua].
+  Future<HasilAturHadiah> aturHadiah(String programId, String idKampanye, List<ItemHadiah> daftar) async => HasilAturHadiah.dariMap(
+    await _presensi(Kontrak.aksiKelolaPresensiHadiahAtur, {'programId': programId, 'idKampanye': idKampanye, 'daftar': [for (final h in daftar) h.keMap()]}),
+  );
+
+  /// [aturHadiah] per potongan `Kontrak.batasHadiahDaftarMaks`. Potongan yang kena `deadline-exceeded` dikirim ulang
+  /// (nilainya mutlak, jadi aman) paling banyak [ulangMaks] kali; galat lain menghentikan proses. Hasil dijumlahkan.
+  Future<HasilAturHadiah> aturHadiahSemua(String programId, String idKampanye, List<ItemHadiah> daftar, {int ulangMaks = 2}) async {
+    var diperbarui = 0;
+    final dilewati = <HadiahDilewati>[];
+    for (var i = 0; i < daftar.length; i += Kontrak.batasHadiahDaftarMaks) {
+      final potongan = daftar.sublist(i, (i + Kontrak.batasHadiahDaftarMaks).clamp(0, daftar.length));
+      for (var coba = 0; ; coba++) {
+        try {
+          final h = await aturHadiah(programId, idKampanye, potongan);
+          diperbarui += h.diperbarui;
+          dilewati.addAll(h.dilewati);
+          break;
+        } on GalatBimbel catch (g) {
+          if (g.kode != 'deadline-exceeded' || coba >= ulangMaks) rethrow;
+        }
+      }
+    }
+    return HasilAturHadiah(diperbarui: diperbarui, dilewati: dilewati);
+  }
+
+  /// Batalkan kampanye (admin; final) dan tarik hadiahnya. Satu panggilan; [batalkanKampanyeSemua] mengulang sampai selesai.
+  Future<HasilBatalKampanye> batalkanKampanye(String programId, String idKampanye) async => HasilBatalKampanye.dariMap(
+    await _presensi(Kontrak.aksiKelolaPresensiKampanyeBatal, {'programId': programId, 'idKampanye': idKampanye}),
+  );
+
+  /// Ulangi [batalkanKampanye] sampai `selesai` (paling banyak [putaranMaks] kali) dan jumlahkan `ditarik`.
+  Future<HasilBatalKampanye> batalkanKampanyeSemua(String programId, String idKampanye, {int putaranMaks = 20}) async {
+    var ditarik = 0;
+    for (var i = 0; i < putaranMaks; i++) {
+      final h = await batalkanKampanye(programId, idKampanye);
+      ditarik += h.ditarik;
+      if (h.selesai) return HasilBatalKampanye(ditarik: ditarik, selesai: true);
+    }
+    return HasilBatalKampanye(ditarik: ditarik);
+  }
 
   /// Hapus kunci percobaan kode satu peserta atau semua; mengembalikan jumlah yang direset.
   Future<int> resetCoba(String programId, String pertemuanId, {String? uid}) async {

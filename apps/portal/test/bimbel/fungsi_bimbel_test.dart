@@ -118,6 +118,21 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
   'kelolaPresensi.tutupSeminar': (f, d) => f.tutupAbsenSeminar(d['programId'] as String),
   'kelolaPresensi.hadirSeminar': (f, d) => f.hadirSeminar(d['programId'] as String, d['uid'] as String),
   'kelolaPresensi.hapusHadirSeminar': (f, d) => f.hapusHadirSeminar(d['programId'] as String, d['uid'] as String),
+  'kelolaPresensi.kampanyeSimpan': (f, d) {
+    final s = d['sumber'] as Map<String, dynamic>?;
+    return f.simpanKampanye(
+      programId: d['programId'] as String,
+      idKampanye: d['idKampanye'] as String,
+      judul: d['judul'] as String,
+      keterangan: d['keterangan'] as String,
+      sumber: s == null ? null : (ujianId: s['ujianId'] as String, judulUjian: s['judulUjian'] as String),
+      hapusSumber: d.containsKey('sumber') && s == null,
+    );
+  },
+  'kelolaPresensi.hadiahAtur': (f, d) => f.aturHadiah(d['programId'] as String, d['idKampanye'] as String, [
+    for (final h in d['daftar'] as List) ItemHadiah(uid: (h as Map)['uid'] as String, poin: h['poin'] as int, catatan: h['catatan'] as String),
+  ]),
+  'kelolaPresensi.kampanyeBatal': (f, d) => f.batalkanKampanye(d['programId'] as String, d['idKampanye'] as String),
   'kodeAbsen': (f, d) => f.kodeAbsen(d['programId'] as String, d['pertemuanId'] as String?),
   'absen': (f, d) => f.absen(programId: d['programId'] as String, pertemuanId: d['pertemuanId'] as String?, token: d['token'] as String?, kode: d['kode'] as String?),
   'kelolaAbstrak.kirim': (f, d) => f.kirimAbstrak(
@@ -266,6 +281,22 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
   'kelolaPresensi.tutupSeminar': (h, o) => expect(h, o['ditutup']),
   'kelolaPresensi.hadirSeminar': (h, o) => expect((h as StatusAbsen).nilai, o['status']),
   'kelolaPresensi.hapusHadirSeminar': (h, o) => expect(h, o['dihapus']),
+  'kelolaPresensi.kampanyeSimpan': (h, o) => expect(h, o['dibuat']),
+  'kelolaPresensi.hadiahAtur': (h, o) {
+    final r = h as HasilAturHadiah;
+    expect(r.diperbarui, o['diperbarui']);
+    final asli = o['dilewati'] as List;
+    expect(r.dilewati, hasLength(asli.length));
+    for (var i = 0; i < asli.length; i++) {
+      expect(r.dilewati[i].uid, (asli[i] as Map)['uid']);
+      expect(r.dilewati[i].alasan, asli[i]['alasan']);
+    }
+  },
+  'kelolaPresensi.kampanyeBatal': (h, o) {
+    final r = h as HasilBatalKampanye;
+    expect(r.ditarik, o['ditarik']);
+    expect(r.selesai, o['selesai']);
+  },
   'hitungUlangSkor': (h, o) {
     final r = h as HasilHitungUlang;
     expect(r.diperiksa, o['diperiksa']);

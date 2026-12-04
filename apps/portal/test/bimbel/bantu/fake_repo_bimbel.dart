@@ -29,6 +29,9 @@ abstract final class KunciRepo {
   static String peringkat(String pid, [String? kelas]) => 'peringkat:$pid:${kelas ?? ''}';
   static String skorSaya(String pid, String uid) => 'skorSaya:$pid:$uid';
   static String koreksiSaya(String pid, String uid) => 'koreksiSaya:$pid:$uid';
+  static String hadiahSaya(String pid, String uid) => 'hadiahSaya:$pid:$uid';
+  static String kampanye(String pid) => 'kampanye:$pid';
+  static String hadiahKampanye(String pid, String idKampanye) => 'hadiahKampanye:$pid:$idKampanye';
   static String abstrakSaya(String pid, String uid) => 'abstrakSaya:$pid:$uid';
   static String abstrakPertemuan(String pid, String pertemuanId) => 'abstrakPertemuan:$pid:$pertemuanId';
   static String bankSoalSaya(String uid) => 'bankSoalSaya:$uid';
@@ -157,6 +160,9 @@ class FakeRepoBimbel implements RepoBimbel {
   void isiPeringkat(String pid, List<Skor> daftar, {String? kelas}) => isi(KunciRepo.peringkat(pid, kelas), daftar);
   void isiSkorSaya(String pid, String uid, Skor? s) => isi(KunciRepo.skorSaya(pid, uid), s);
   void isiKoreksiSaya(String pid, String uid, List<Koreksi> daftar) => isi(KunciRepo.koreksiSaya(pid, uid), daftar);
+  void isiHadiahSaya(String pid, String uid, List<Hadiah> daftar) => isi(KunciRepo.hadiahSaya(pid, uid), daftar);
+  void isiKampanye(String pid, List<Kampanye> daftar) => isi(KunciRepo.kampanye(pid), daftar);
+  void isiHadiahKampanye(String pid, String idKampanye, List<Hadiah> daftar) => isi(KunciRepo.hadiahKampanye(pid, idKampanye), daftar);
   void isiAbstrakSaya(String pid, String uid, List<Abstrak> daftar) => isi(KunciRepo.abstrakSaya(pid, uid), daftar);
   void isiAbstrakPertemuan(String pid, String pertemuanId, List<Abstrak> daftar) => isi(KunciRepo.abstrakPertemuan(pid, pertemuanId), daftar);
   void isiBankSoalSaya(String uid, List<SoalBank> daftar) => isi(KunciRepo.bankSoalSaya(uid), daftar);
@@ -246,6 +252,15 @@ class FakeRepoBimbel implements RepoBimbel {
 
   @override
   Stream<List<Koreksi>> pantauKoreksiSaya(String pid, String uid) => _alir(KunciRepo.koreksiSaya(pid, uid));
+
+  @override
+  Stream<List<Hadiah>> pantauHadiahSaya(String pid, String uid) => _alir(KunciRepo.hadiahSaya(pid, uid));
+
+  @override
+  Stream<List<Kampanye>> pantauKampanye(String pid) => _alir(KunciRepo.kampanye(pid));
+
+  @override
+  Stream<List<Hadiah>> pantauHadiahKampanye(String pid, String idKampanye) => _alir(KunciRepo.hadiahKampanye(pid, idKampanye));
 
   @override
   Stream<List<Abstrak>> pantauAbstrakSaya(String pid, String uid) => _alir(KunciRepo.abstrakSaya(pid, uid));
