@@ -158,8 +158,48 @@ class PanelBerhasilAbsen extends StatelessWidget {
   }
 }
 
+/// Hasil absen seminar yang berhasil (juga `sudahAbsen`): jam tercatat, tanpa poin dan peringkat.
+class PanelBerhasilAbsenSeminar extends StatelessWidget {
+  const PanelBerhasilAbsenSeminar({super.key, required this.hasil, required this.programId, this.judul});
+
+  final HasilAbsen hasil;
+  final String programId;
+
+  /// Judul seminar, bila diketahui.
+  final String? judul;
+
+  @override
+  Widget build(BuildContext context) {
+    final waktu = hasil.waktu ?? (hasil.sekarangMs == null ? null : DateTime.fromMillisecondsSinceEpoch(hasil.sekarangMs!));
+    final nama = (judul ?? '').trim().isEmpty ? 'seminar ini' : judul!.trim();
+    final jam = waktu == null ? '' : ' pukul ${formatJam(waktu)}';
+    return _KartuHasil(
+      ikon: Icons.check_rounded,
+      nada: Nada.sukses,
+      judul: hasil.sudahAbsen ? 'Kamu sudah absen' : 'Absen berhasil',
+      tombol: [
+        FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
+        TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(_sasaranMin, _sasaranMin)),
+          onPressed: () => context.go(Rute.program(programId)),
+          child: const Text('Lihat seminar'),
+        ),
+      ],
+      children: [
+        Text(
+          hasil.sudahAbsen ? 'Kamu sudah tercatat hadir di $nama$jam. Tidak perlu absen lagi.' : 'Kamu tercatat hadir di $nama$jam.',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+      ],
+    );
+  }
+}
+
 /// Galat absen. [dariToken] true bila galat datang dari kiriman otomatis lewat QR; [dalamForm] true bila ditampilkan di
-/// atas formulir kode (tombol coba lagi dan pindah ke formulir tidak perlu karena formulirnya sudah ada).
+/// atas formulir kode (tombol coba lagi dan pindah ke formulir tidak perlu karena formulirnya sudah ada). [seminar] true
+/// untuk absen seminar (kode di layar panitia, bukan fasilitator); [daftarDiTempat] (hanya selama absen seminar dibuka)
+/// memunculkan tombol **Daftar di tempat** untuk akun yang belum terdaftar.
 class PanelGalatAbsen extends StatelessWidget {
   const PanelGalatAbsen({
     super.key,
@@ -170,12 +210,18 @@ class PanelGalatAbsen extends StatelessWidget {
     this.sisaKunci,
     this.cobaLagi,
     this.bukaForm,
+    this.seminar = false,
+    this.daftarDiTempat,
   });
 
   final GalatBimbel galat;
   final bool dariToken;
   final bool dalamForm;
   final bool mengirim;
+  final bool seminar;
+
+  /// Pindah ke formulir pendaftaran seminar (daftar di tempat).
+  final VoidCallback? daftarDiTempat;
 
   /// Sisa waktu kunci sementara (alasan `terkunci`); null atau nol berarti sudah boleh mencoba lagi.
   final Duration? sisaKunci;
@@ -190,13 +236,16 @@ class PanelGalatAbsen extends StatelessWidget {
 
   ({String judul, String pesan}) _teks() {
     final a = galat.alasan;
+    final petugas = seminar ? 'panitia' : 'fasilitator';
     switch (a) {
       case AlasanAbsen.absenTutup:
-        return (judul: 'Absensi belum dibuka', pesan: '${a!.pesan} Tunggu fasilitator membukanya.');
+        return seminar
+            ? (judul: 'Absen seminar belum dibuka', pesan: 'Absen seminar ini belum dibuka atau sudah ditutup. Tunggu panitia membukanya.')
+            : (judul: 'Absensi belum dibuka', pesan: '${a!.pesan} Tunggu fasilitator membukanya.');
       case AlasanAbsen.kodeTidakValid:
         return dariToken && !dalamForm
             ? (judul: 'Kode di layar sudah berganti', pesan: 'Pindai ulang kode di layar. Kode berganti tiap sebentar, jadi pindai yang terbaru.')
-            : (judul: 'Kode belum cocok', pesan: '${a!.pesan} Periksa angka di layar fasilitator.');
+            : (judul: 'Kode belum cocok', pesan: '${a!.pesan} Periksa angka di layar $petugas.');
       case AlasanAbsen.bukanAnggota:
       case AlasanAbsen.bukanPeserta:
         return (judul: 'Absen hanya untuk peserta', pesan: a!.pesan);
@@ -214,9 +263,13 @@ class PanelGalatAbsen extends StatelessWidget {
         return (judul: 'Program sudah tidak aktif', pesan: a!.pesan);
       case AlasanAbsen.abstrakDiterima:
         return (judul: 'Abstrakmu sudah diterima', pesan: a!.pesan);
-      // Absen seminar (layar seminar menyusul di M4; di sini supaya switch tetap lengkap).
       case AlasanAbsen.belumDaftar:
-        return (judul: 'Kamu belum terdaftar', pesan: a!.pesan);
+        return (
+          judul: 'Kamu belum terdaftar di seminar ini',
+          pesan: daftarDiTempat != null
+              ? 'Kamu masih bisa daftar di tempat selama absen dibuka. Setelah pendaftaranmu terkirim, kamu kembali ke sini untuk absen.'
+              : 'Absen seminar hanya untuk pendaftar. Minta bantuan panitia di lokasi.',
+        );
       case AlasanAbsen.belumDiterima:
         return (judul: 'Pendaftaranmu belum diterima', pesan: a!.pesan);
       case null:
@@ -247,7 +300,10 @@ class PanelGalatAbsen extends StatelessWidget {
         a == AlasanAbsen.abstrakDiterima ||
         a == AlasanAbsen.belumDaftar ||
         a == AlasanAbsen.belumDiterima;
-    if (tampilBeranda) {
+    if (a == AlasanAbsen.belumDaftar && daftarDiTempat != null) {
+      tombol.add(FilledButton(onPressed: mengirim ? null : daftarDiTempat, child: const Text('Daftar di tempat')));
+      tombol.add(TextButton(style: TextButton.styleFrom(minimumSize: const Size(_sasaranMin, _sasaranMin)), onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')));
+    } else if (tampilBeranda) {
       tombol.add(FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')));
       if (a == AlasanAbsen.bukanAnggota || a == AlasanAbsen.bukanPeserta || a == AlasanAbsen.programTidakAktif) {
         tombol.add(OutlinedButton(onPressed: () => context.go(Rute.daftar), child: const Text('Lihat program')));

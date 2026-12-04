@@ -133,8 +133,10 @@ void main() {
             expect(find.text('Lihat program'), findsNothing);
             expect(find.text('Ke beranda'), findsOneWidget);
           case AlasanAbsen.belumDaftar:
-            expect(find.text('Kamu belum terdaftar'), findsOneWidget);
-            expect(find.textContaining('Kamu belum terdaftar di seminar ini.'), findsOneWidget);
+            // Bukan seminar (alamat dengan s): tanpa tombol daftar di tempat.
+            expect(find.text('Kamu belum terdaftar di seminar ini'), findsOneWidget);
+            expect(find.textContaining('Minta bantuan panitia di lokasi.'), findsOneWidget);
+            expect(find.text('Daftar di tempat'), findsNothing);
             expect(find.text('Coba lagi'), findsNothing);
             expect(find.text('Ke beranda'), findsOneWidget);
           case AlasanAbsen.belumDiterima:
@@ -458,7 +460,8 @@ void main() {
     testWidgets('tanpa p dan tanpa keanggotaan: arahkan ke daftar program', (tester) async {
       final repo = FakeRepoBimbel()..isiKeanggotaan(uidPesertaContoh, null);
       final router = await pasangAbsen(tester, lokasi: '/absen', repo: repo);
-      expect(find.text('Kamu belum terdaftar'), findsOneWidget);
+      expect(find.text('Belum ada absen untukmu'), findsOneWidget);
+      expect(find.textContaining('Absen seminar muncul di sini'), findsOneWidget);
       await ketuk(tester, find.text('Lihat program'));
       expect(router.state.uri.path, '/daftar');
     });
