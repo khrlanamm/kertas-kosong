@@ -100,3 +100,20 @@ describe("OPSI_TRANSAKSI.maxAttempts", () => {
     for (const nama of ["daftarProgram", "batalDaftarProgram"]) assert.ok(!(jumlahJeda(10) < 0.6 * timeoutMs(akar[nama])), nama);
   });
 });
+
+describe("bukti media sosial di transaksi (A-125)", () => {
+  test("buktiTersedia: berkas tersimpan hanya dihitung untuk pendaftar lama", () => {
+    const m = { buktiDikirim: ["youtube"], buktiTersimpan: ["instagram"] };
+    assert.deepEqual(T.buktiTersedia(m, true), ["instagram", "youtube"]);
+    assert.deepEqual(T.buktiTersedia(m, false), ["youtube"]);
+    assert.deepEqual(T.buktiTersedia({ buktiDikirim: [], buktiTersimpan: [] }, true), []);
+  });
+
+  test("petaBuktiPath: jalur dihitung server; kosong menjadi null", () => {
+    assert.equal(T.petaBuktiPath("p1", "u1", []), null);
+    assert.deepEqual(T.petaBuktiPath("p1", "u1", ["instagram", "youtube"]), {
+      instagram: "foto/p1/u1/bukti-instagram",
+      youtube: "foto/p1/u1/bukti-youtube",
+    });
+  });
+});

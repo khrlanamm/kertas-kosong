@@ -98,6 +98,10 @@ daftarK("hostMeetAkhiran", s.HOST_MEET.akhiran);
 daftarK("hostRekamanTepat", s.HOST_REKAMAN.tepat);
 teksK("hostRekamanZoom", s.HOST_REKAMAN.zoomHost);
 teksK("hostRekamanZoomAwalanJalur", s.HOST_REKAMAN.zoomAwalanJalur);
+for (const [platform, daftar] of Object.entries(s.HOST_SOSMED)) daftarK(`host${pascal(platform)}`, daftar);
+
+seksi("Akun media sosial komunitas (bawaan program baru)");
+for (const [platform, url] of Object.entries(s.AKUN_SOSMED_BAWAAN)) teksK(`akunSosmedBawaan${pascal(platform)}`, url);
 
 seksi("Perubahan program yang boleh dikirim ke kelolaProgram.simpan");
 daftarK("daftarKunciPerubahanProgram", s.KUNCI_PERUBAHAN_PROGRAM);

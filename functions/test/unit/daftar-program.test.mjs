@@ -272,3 +272,92 @@ describe("siapkanFoto", () => {
     }
   });
 });
+
+// ------------------------------------------------------------------ bukti media sosial dan foto lama (A-124 sampai A-127)
+
+describe("bukti media sosial: pesan galat persis kontrak", () => {
+  test("teks tetap", () => {
+    assert.equal(A.GALAT_BUKTI_BELUM.instagram, "Bukti mengikuti Instagram belum diunggah.");
+    assert.equal(A.GALAT_BUKTI_BELUM.youtube, "Bukti subscribe YouTube belum diunggah.");
+    assert.equal(A.GALAT_BUKTI_TIDAK_VALID.instagram, "Bukti mengikuti Instagram tidak valid.");
+    assert.equal(A.GALAT_BUKTI_TIDAK_VALID.youtube, "Bukti subscribe YouTube tidak valid.");
+    assert.equal(A.GALAT_FOTO_LAMA, "Foto lama tidak ditemukan.");
+    assert.equal(A.GALAT_FOTO_GANDA, "Pilih satu: unggah foto formal baru atau pakai foto lama.");
+  });
+});
+
+describe("sosmedWajib", () => {
+  const sosmed = (wajib) => ({ sosmed: { akun: {}, wajib } });
+
+  test("program tanpa sosmed (program lama) tidak mewajibkan apa pun", () => {
+    for (const peran of ["peserta", "tentor", "fasilitator"]) assert.deepEqual(A.sosmedWajib({}, peran), []);
+    assert.deepEqual(A.sosmedWajib({ sosmed: null }, "peserta"), []);
+    assert.deepEqual(A.sosmedWajib({ sosmed: { akun: {} } }, "peserta"), []);
+    assert.deepEqual(A.sosmedWajib({ sosmed: { wajib: { peserta: "instagram" } } }, "peserta"), []);
+  });
+
+  test("per peran, urut platform, nilai asing diabaikan", () => {
+    const p = sosmed({ peserta: ["youtube", "instagram"], tentor: ["youtube"], fasilitator: [] });
+    assert.deepEqual(A.sosmedWajib(p, "peserta"), ["instagram", "youtube"]);
+    assert.deepEqual(A.sosmedWajib(p, "tentor"), ["youtube"]);
+    assert.deepEqual(A.sosmedWajib(p, "fasilitator"), []);
+    assert.deepEqual(A.sosmedWajib(sosmed({ peserta: ["tiktok", "instagram"] }), "peserta"), ["instagram"]);
+  });
+});
+
+describe("galatBuktiKurang", () => {
+  test("null bila semua wajib tersedia; pesan platform pertama yang kurang", () => {
+    assert.equal(A.galatBuktiKurang([], []), null);
+    assert.equal(A.galatBuktiKurang(["instagram", "youtube"], ["youtube", "instagram"]), null);
+    assert.equal(A.galatBuktiKurang(["instagram", "youtube"], []), A.GALAT_BUKTI_BELUM.instagram);
+    assert.equal(A.galatBuktiKurang(["instagram", "youtube"], ["instagram"]), A.GALAT_BUKTI_BELUM.youtube);
+    assert.equal(A.galatBuktiKurang(["youtube"], new Set(["instagram"])), A.GALAT_BUKTI_BELUM.youtube);
+    assert.equal(A.galatBuktiKurang([], ["instagram"]), null, "bukti yang tidak diwajibkan tetap boleh");
+  });
+});
+
+describe("lewatiSyaratSosmedSeminar (daftar di tempat)", () => {
+  test("hanya pendaftar baru selama absen seminar terbuka", () => {
+    assert.equal(A.lewatiSyaratSosmedSeminar(true, false), true);
+    assert.equal(A.lewatiSyaratSosmedSeminar(true, true), false, "kirim ulang tetap mengikuti syarat");
+    assert.equal(A.lewatiSyaratSosmedSeminar(false, false), false);
+    assert.equal(A.lewatiSyaratSosmedSeminar(false, true), false);
+  });
+});
+
+describe("siapkanBukti", () => {
+  const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01];
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d];
+  const berkas = (awal, n = awal.length) => {
+    const b = Buffer.alloc(n);
+    Buffer.from(awal).copy(b);
+    return b;
+  };
+  const kirim = (tipe, b) => ({ tipe, base64: b.toString("base64") });
+
+  test("aturan sama dengan foto formal; galat memakai pesan platformnya", () => {
+    const sah = A.siapkanBukti("instagram", kirim("image/png", berkas(PNG, 300)));
+    assert.equal(sah.galat, null);
+    assert.equal(sah.tipe, "image/png");
+    assert.equal(A.siapkanBukti("instagram", kirim("image/jpeg", berkas(PNG))).galat, A.GALAT_BUKTI_TIDAK_VALID.instagram);
+    assert.equal(A.siapkanBukti("youtube", kirim("image/jpeg", berkas(JPEG, MAKS + 1))).galat, A.GALAT_BUKTI_TIDAK_VALID.youtube);
+    assert.equal(A.siapkanBukti("youtube", { tipe: "image/jpeg", base64: "data:image/jpeg;base64,AAAA" }).galat, A.GALAT_BUKTI_TIDAK_VALID.youtube);
+    assert.equal(A.siapkanBukti("youtube", kirim("image/svg+xml", Buffer.from("<svg></svg>....."))).galat, A.GALAT_BUKTI_TIDAK_VALID.youtube);
+  });
+});
+
+describe("periksaFotoLama (fotoDari)", () => {
+  const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01];
+  test("tanda tangan dan ukuran diperiksa ulang; tipe dari isi", () => {
+    const b = Buffer.alloc(200);
+    Buffer.from(JPEG).copy(b);
+    const h = A.periksaFotoLama(b);
+    assert.equal(h.galat, null);
+    assert.equal(h.tipe, "image/jpeg");
+    assert.ok(h.byte.equals(b));
+    assert.equal(A.periksaFotoLama(Buffer.from("<html>bukan foto</html>")).galat, F.GALAT_FOTO);
+    const besar = Buffer.alloc(MAKS + 1);
+    Buffer.from(JPEG).copy(besar);
+    assert.equal(A.periksaFotoLama(besar).galat, F.GALAT_FOTO);
+  });
+});

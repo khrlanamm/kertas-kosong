@@ -546,6 +546,41 @@ describe("keselarasan dengan skema dokumen pendaftar", () => {
     assert.deepEqual(S.periksaBentukDokumen("pendaftar", dok, "uid-peserta-9"), []);
   });
 
+  test("buktiPath (A-125): bimbel dan seminar; jalur harus dihitung server untuk pendaftar itu", () => {
+    const data = sah("peserta", masukanPeserta());
+    const uid = "uid-peserta-1";
+    const buktiPath = { instagram: `foto/prog-uji-2027/${uid}/bukti-instagram`, youtube: `foto/prog-uji-2027/${uid}/bukti-youtube` };
+    assert.deepEqual(S.periksaBentukDokumen("pendaftar", { ...bungkus(uid, "peserta", data), buktiPath }, uid), []);
+    assert.deepEqual(S.periksaBentukDokumen("pendaftar", { ...bungkus(uid, "peserta", data), buktiPath: { youtube: buktiPath.youtube } }, uid), []);
+    const salah = [
+      { instagram: `foto/prog-lain/${uid}/bukti-instagram` },
+      { instagram: `foto/prog-uji-2027/uid-lain/bukti-instagram` },
+      { youtube: `foto/prog-uji-2027/${uid}/bukti-instagram` },
+      { instagram: `foto/prog-uji-2027/${uid}/formal` },
+      { tiktok: `foto/prog-uji-2027/${uid}/bukti-tiktok` },
+      "foto/prog-uji-2027",
+    ];
+    for (const b of salah) {
+      assert.ok(S.periksaBentukDokumen("pendaftar", { ...bungkus(uid, "peserta", data), buktiPath: b }, uid).length > 0, JSON.stringify(b));
+    }
+    const seminar = {
+      uid,
+      email: `${uid}@contoh.id`,
+      programId: "seminar-1",
+      jenis: "seminar",
+      data: { nama: "Siti", sekolah: "SMA 1", kelas: "12", kota: "Bandung", noHp: "081234567890", alamat: "Jl. Mawar 1", minat: [{ kampus: "UI", jurusan: "Hukum" }] },
+      status: "diterima",
+      kelas: null,
+      dibuat: { toMillis: () => 0 },
+      diperbarui: { toMillis: () => 0 },
+    };
+    assert.deepEqual(S.periksaBentukDokumen("pendaftar", { ...seminar, buktiPath: { instagram: `foto/seminar-1/${uid}/bukti-instagram` } }, uid), []);
+    assert.ok(
+      S.periksaBentukDokumen("pendaftar", { ...seminar, fotoPath: `foto/seminar-1/${uid}/formal` }, uid).length > 0,
+      "seminar tetap tanpa foto formal",
+    );
+  });
+
   test("pemeriksa skema memang menolak bila keluaran dirusak (pelindung dari tes yang selalu lolos)", () => {
     const data = sah("peserta", masukanPeserta());
     const dok = bungkus("uid-peserta-1", "peserta", { ...data, ekstra: 1 });

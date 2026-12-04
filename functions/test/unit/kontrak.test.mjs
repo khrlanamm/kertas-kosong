@@ -470,6 +470,30 @@ describe("(b) pembantu validasi lain", () => {
   });
 });
 
+// ------------------------------------------------------------------ (c2) vektor tautan akun media sosial (A-124)
+
+describe("(c2) vektor tautan media sosial lolos tautanSosmedValid sesuai platform", () => {
+  const vektor = bacaJson(join(folderFixture, "vektor-tautan-sosmed.json"));
+
+  test("dua platform, sah dan tidak sah", () => {
+    for (const platform of S.ENUM.platformSosmed) {
+      const daftar = vektor.filter((x) => x.platform === platform);
+      assert.ok(daftar.some((x) => x.valid) && daftar.some((x) => !x.valid), `${platform}: butuh sah dan tidak sah`);
+    }
+    for (const x of vektor) assert.ok(S.ENUM.platformSosmed.includes(x.platform));
+  });
+
+  for (const x of vektor) {
+    test(`${x.platform} ${x.valid ? "sah" : "tidak sah"}: ${x.catatan}`, () => {
+      assert.equal(S.tautanSosmedValid(x.platform, x.url), x.valid, x.url);
+    });
+  }
+
+  test("akun bawaan program sah", () => {
+    for (const [platform, url] of Object.entries(S.AKUN_SOSMED_BAWAAN)) assert.equal(S.tautanSosmedValid(platform, url), true, url);
+  });
+});
+
 // ------------------------------------------------------------------ (c) vektor tautan
 
 describe("(c) vektor tautan lolos pembantu TS sesuai jenis", () => {

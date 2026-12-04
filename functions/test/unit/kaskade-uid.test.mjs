@@ -284,7 +284,7 @@ describe("jalur registri", () => {
       "kampanye.diperbaruiOlehUid": "kampanye",
       bank: "bank",
       bank_soal: "bank_soal",
-      foto: "formal",
+      foto: "foto",
       profil: "pengguna",
     };
     for (const e of S.KOLEKSI_DATA_PER_UID) assert.equal(K.koleksiDariJalur(e.jalur), harap[e.nama], e.nama);
@@ -295,7 +295,10 @@ describe("jalur registri", () => {
     const foto = S.KOLEKSI_DATA_PER_UID.find((e) => e.nama === "foto");
     assert.equal(K.awalanProgram(foto.jalur, "prog-1"), "foto/prog-1/");
     assert.equal(K.awalanTetap(foto.jalur), "foto/");
-    assert.equal(K.isiJalur(foto.jalur, { pid: "prog-1", uid: "u1" }), "foto/prog-1/u1/formal");
+    // Seluruh folder pendaftar (A-128): foto formal dan bukti media sosial; garis miring penutup mencegah u1 menghapus u10.
+    assert.equal(K.isiJalur(foto.jalur, { pid: "prog-1", uid: "u1" }), "foto/prog-1/u1/");
+    assert.ok("foto/prog-1/u1/bukti-instagram".startsWith(K.isiJalur(foto.jalur, { pid: "prog-1", uid: "u1" })));
+    assert.ok(!"foto/prog-1/u10/formal".startsWith(K.isiJalur(foto.jalur, { pid: "prog-1", uid: "u1" })));
     assert.equal(K.awalanTetap("bank_soal"), "bank_soal");
   });
 

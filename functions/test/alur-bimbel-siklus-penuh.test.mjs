@@ -106,7 +106,9 @@ const presensi = (akun, aksi, pertemuanId, data = {}) =>
 const kodeAbsen = (akun, pertemuanId) => akun.panggil("kodeAbsen", { programId: pid, pertemuanId });
 const absen = (akun, pertemuanId, data) => akun.panggil("absen", { programId: pid, pertemuanId, ...data });
 const abstrak = (akun, aksi, pertemuanId, data = {}) => akun.panggil("kelolaAbstrak", { aksi, programId: pid, pertemuanId, ...data });
-const daftar = (akun, programId, data, lebih = {}) => akun.panggil("daftarProgram", { programId, data, foto: fotoJpeg(), ...lebih });
+// Program dibuat lewat `simpan`, jadi memakai `sosmed` bawaan (A-124): semua peran wajib bukti Instagram dan YouTube.
+const buktiSah = () => ({ instagram: fotoJpeg(7), youtube: fotoJpeg(8) });
+const daftar = (akun, programId, data, lebih = {}) => akun.panggil("daftarProgram", { programId, data, foto: fotoJpeg(), bukti: buktiSah(), ...lebih });
 const salinKe = (akun, ujianId, soalIds) => akun.panggil("kelolaBankSoal", { aksi: "salinKeTryout", ujianId, subtesId: "pu", soalIds });
 
 const keluaranSah = (callable, r, aksi) => assert.deepEqual(S.periksaKeluaran(callable, r, aksi), [], `keluaran ${callable}${aksi ? "." + aksi : ""}: ${JSON.stringify(r)}`);

@@ -97,8 +97,8 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `ujian/{ujianId}/soal/{soalId}` dan `stimulus/{stimulusId}` | soal, kunci, bacaan | admin | admin |
 | `sesi/{sesiId}` dan `sesi/{sesiId}/pengerjaan/{subtesId}` | sesi tryout dan jawaban | pemilik, admin | fungsi; pemilik hanya jawaban, tanda ragu, dan catatan pengawasan |
 | `keanggotaan/{uid}` | kunci unik satu orang di satu program: `programId`, `peran`, `status`, `kelas`, `mapel`, `nama` | pemilik, admin | fungsi |
-| `program/{pid}` | satu angkatan: jenis, judul, status, buka dan tutup, kuota, seleksi, struktur (`kelas`, `mapel`, `fase`), `poin`, `tampilNama`, `konsultasi`, `berakhir`, panduan, penghitung; seminar: cermin keadaan absen (`absenDibuka`, `absenSampai`, `bukaKe`) | akun sah bila terbit atau selesai; admin semua | fungsi |
-| `program/{pid}/pendaftar/{uid}` | data pendaftaran, `fotoPath`, status, kelas, `catatanAdmin`; seminar: `hadir` dan penghitung percobaan kode `coba` | pemilik, admin | fungsi; admin hanya `catatanAdmin` |
+| `program/{pid}` | satu angkatan: jenis, judul, status, buka dan tutup, kuota, seleksi, struktur (`kelas`, `mapel`, `fase`), `poin`, `tampilNama`, `konsultasi`, `sosmed` (syarat bukti media sosial per peran), `berakhir`, panduan, penghitung; seminar: cermin keadaan absen (`absenDibuka`, `absenSampai`, `bukaKe`) | akun sah bila terbit atau selesai; admin semua | fungsi |
+| `program/{pid}/pendaftar/{uid}` | data pendaftaran, `fotoPath`, `buktiPath`, status, kelas, `catatanAdmin`; seminar: `hadir` dan penghitung percobaan kode `coba` | pemilik, admin | fungsi; admin hanya `catatanAdmin` |
 | `program/{pid}/catatanInternal/{uid}` | catatan seleksi untuk admin | admin | admin |
 | `program/{pid}/slot/{kelas_mapel}` | tentor dan fasilitator satu kelas dan mapel | akun sah | fungsi |
 | `program/{pid}/pertemuan/{kelas_mapel_fase}` | jadwal, `linkRekaman`, `catatan`, keadaan absen | akun sah | fungsi; admin judul, catatan, rekaman; fasilitator slot catatan dan rekaman |
@@ -125,6 +125,7 @@ Semua waktu adalah `Timestamp` dari jam server, kecuali tanggal fase yang berupa
 | Jalur | Tulis | Baca | Catatan |
 |---|---|---|---|
 | `foto/{pid}/{uid}/formal` | server saja | server saja, lewat fungsi `ambilFoto` | tidak ada rule yang cocok, jadi klien ditolak; paling besar 1,5 MB; tipe diperiksa dari tanda tangan berkas |
+| `foto/{pid}/{uid}/bukti-{platform}` | server saja | server saja, lewat fungsi `ambilFoto` (`jenis`) | tangkapan layar bukti mengikuti Instagram atau YouTube komunitas (bimbel dan seminar); aturan berkas sama dengan foto formal; ikut terhapus bersama folder `foto/{pid}/{uid}/` |
 | `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin | akun sah | paling besar 20 MiB; PDF, gambar, teks polos, dan dokumen Office; HTML, SVG, dan JavaScript ditolak |
 | `bank/{uid}/{berkas}` | pemilik folder yang tentor diterima | pemilik, admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
 | `soal/{ujianId}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
@@ -250,8 +251,8 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 ### Pendaftaran
 
 1. Pengguna melengkapi profil, lalu memilih program (`/daftar`, `/daftar/<peran>`, atau `/program/<id>`).
-2. Formulir menyetujui kebijakan privasi terbaru dan memperkecil foto di peramban.
-3. Fungsi `daftarProgram` memeriksa program terbit, jendela pendaftaran peran, persetujuan (versi harus sama persis dengan `VERSI_KEBIJAKAN`), data per peran, foto (ukuran dan tanda tangan berkas), dan kuota. Foto ditulis ke `foto/{pid}/{uid}/formal` oleh server sebelum transaksi, dan dihapus kembali bila transaksi gagal.
+2. Formulir menyetujui kebijakan privasi terbaru dan memperkecil foto serta tangkapan layar bukti media sosial di peramban. Kolom yang sudah sah dari profil diringkas di kartu "Data dari akun".
+3. Fungsi `daftarProgram` memeriksa program terbit, jendela pendaftaran peran, persetujuan (versi harus sama persis dengan `VERSI_KEBIJAKAN`), data per peran, foto (ukuran dan tanda tangan berkas, atau foto formal pendaftaran sendiri lewat `fotoDari`), bukti media sosial yang diwajibkan `program.sosmed`, dan kuota. Foto dan bukti ditulis ke `foto/{pid}/{uid}/` oleh server sebelum transaksi, dan seluruh folder itu dihapus kembali bila pendaftaran pertama gagal.
 4. Satu transaksi menulis `pendaftar`, kunci `keanggotaan` (keputusan buat, timpa, sama, atau tolak), penghitung, dan salinan data yang aman ke profil.
 5. Admin memutuskan lewat `kelolaPendaftar` (`putuskan`, `bagiKelas`), lalu menempatkan staf (`aturSlot`). Beranda anggota membaca `keanggotaan`.
 

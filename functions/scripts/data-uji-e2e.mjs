@@ -7,7 +7,7 @@
  *   node scripts/data-uji-e2e.mjs --target=produksi --proyek=kertas-kosong --saya-paham [--mulai=2026-12-07]
  *   node scripts/data-uji-e2e.mjs --target=produksi --proyek=kertas-kosong --saya-paham --bersihkan=<runId>
  *
- * Program, pertemuan, jadwal, pendaftaran (dengan foto), seleksi, dan penempatan dibuat lewat callable asli, sama
+ * Program, pertemuan, jadwal, pendaftaran (dengan foto dan bukti media sosial), seleksi, dan penempatan dibuat lewat callable asli, sama
  * seperti di portal. Callable admin dipanggil oleh akun admin penyemai sementara yang dihapus begitu selesai.
  * Akun dan profil dibuat dengan Admin SDK (email terverifikasi, satu sandi bersama). Meet, materi, bank soal, dan
  * tryout tidak punya callable, jadi ditulis Admin SDK sesudah dicek dengan skema kontrak.
@@ -473,10 +473,12 @@ try {
   });
   log("program terbit; pendaftaran dibuka sampai Minggu 23.59 WIB");
 
-  // 3. Pendaftaran dengan foto, berurutan
+  // 3. Pendaftaran dengan foto dan bukti media sosial, berurutan. Program baru mewajibkan bukti Instagram dan YouTube untuk
+  // semua peran (`sosmed` bawaan, A-124); gambar siluet yang sama dipakai sebagai tangkapan layar dummy.
   for (const [i, r] of rencana.entries()) {
     const data = r.peran === "peserta" ? dataPeserta(r, i) : dataStaf(r, i);
-    await panggil(k[r.kunci], "daftarProgram", { programId: P, peran: r.peran, data, foto: fotoPng(i) });
+    const bukti = { instagram: fotoPng(i + 1), youtube: fotoPng(i + 2) };
+    await panggil(k[r.kunci], "daftarProgram", { programId: P, peran: r.peran, data, foto: fotoPng(i), bukti });
   }
   log(`${rencana.length} pendaftaran terkirim`);
 

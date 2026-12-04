@@ -226,6 +226,29 @@ describe("jalurFoto", () => {
     assert.doesNotThrow(() => F.jalurFoto("a".repeat(128), "u"));
     assert.throws(() => F.jalurFoto("a".repeat(129), "u"), /tidak valid/);
   });
+
+  test("jenis: formal bawaan, bukti media sosial di folder yang sama (A-125)", () => {
+    assert.equal(F.jalurFoto("p1", "u1", "formal"), "foto/p1/u1/formal");
+    assert.equal(F.jalurFoto("p1", "u1", "instagram"), "foto/p1/u1/bukti-instagram");
+    assert.equal(F.jalurFoto("p1", "u1", "youtube"), "foto/p1/u1/bukti-youtube");
+    assert.equal(F.jalurBukti("p1", "u1", "instagram"), "foto/p1/u1/bukti-instagram");
+    for (const j of S.ENUM.jenisFoto) assert.ok(F.jalurFoto("p1", "u1", j).startsWith(F.awalanFotoPendaftar("p1", "u1")));
+    assert.equal(F.awalanFotoPendaftar("p1", "u1"), "foto/p1/u1/");
+  });
+
+  test("jenis tidak dikenal ditolak, tidak menjadi segmen jalur", () => {
+    for (const j of ["", "tiktok", "../formal", "bukti-instagram", "Formal"]) {
+      assert.throws(() => F.jalurFoto("p1", "u1", j), /tidak valid/, j);
+    }
+    assert.throws(() => F.awalanFotoPendaftar("p1", "../u1"), /tidak valid/);
+  });
+
+  test("pola JALUR_STORAGE mencakup foto formal dan bukti", () => {
+    const pola = S.JALUR_STORAGE.map((j) => j.pola);
+    assert.ok(pola.includes("foto/{pid}/{uid}/formal"));
+    assert.ok(pola.includes("foto/{pid}/{uid}/bukti-{platform}"));
+    for (const p of S.ENUM.platformSosmed) assert.equal(F.namaBerkasFoto(p), `bukti-${p}`);
+  });
 });
 
 describe("keluaranFoto", () => {
