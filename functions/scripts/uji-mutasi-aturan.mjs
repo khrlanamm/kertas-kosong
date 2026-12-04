@@ -266,8 +266,8 @@ const MUTAN = [
     id: "F25-koreksi-baca-semua",
     target: "firestore",
     deskripsi: "koreksi get: pemeriksaan pemilik dilepas (koreksi poin orang lain terbaca)",
-    cari: "allow get: if (portalSah() && resource.data.uid == request.auth.uid) || admin();",
-    ganti: "allow get: if portalSah() || admin();",
+    cari: "match /koreksi/{koreksiId} {\n        allow get: if (portalSah() && resource.data.uid == request.auth.uid) || admin();",
+    ganti: "match /koreksi/{koreksiId} {\n        allow get: if portalSah() || admin();",
   },
   {
     id: "F26-abstrak-baca-semua",
@@ -451,6 +451,28 @@ const MUTAN = [
     deskripsi: "alumni create: setujuOleh tidak harus pemanggil (persetujuan atas nama admin lain)",
     cari: "&& d.setujuOleh == request.auth.uid && d.diperbaruiOleh == request.auth.uid;",
     ganti: "&& d.diperbaruiOleh == request.auth.uid;",
+  },
+  // --- Firestore: hadiah dan kampanye (kampanye poin, A-121)
+  {
+    id: "F50-hadiah-baca-semua",
+    target: "firestore",
+    deskripsi: "hadiah get: pemeriksaan pemilik dilepas (hadiah poin orang lain terbaca)",
+    cari: "match /hadiah/{hadiahId} {\n        allow get: if (portalSah() && resource.data.uid == request.auth.uid) || admin();",
+    ganti: "match /hadiah/{hadiahId} {\n        allow get: if portalSah() || admin();",
+  },
+  {
+    id: "F51-hadiah-list-semua",
+    target: "firestore",
+    deskripsi: "hadiah list: syarat uid pemilik dilepas (hadiah semua peserta terdaftar)",
+    cari: "match /hadiah/{hadiahId} {\n        allow get: if (portalSah() && resource.data.uid == request.auth.uid) || admin();\n        allow list: if (portalSah() && request.query.limit <= 300 && resource.data.uid == request.auth.uid) || admin();",
+    ganti: "match /hadiah/{hadiahId} {\n        allow get: if (portalSah() && resource.data.uid == request.auth.uid) || admin();\n        allow list: if (portalSah() && request.query.limit <= 300) || admin();",
+  },
+  {
+    id: "F52-kampanye-baca-anggota",
+    target: "firestore",
+    deskripsi: "kampanye: baca dibuka untuk semua akun portal (keterangan internal admin terbaca)",
+    cari: "match /kampanye/{kampanyeId} {\n        allow read: if admin();",
+    ganti: "match /kampanye/{kampanyeId} {\n        allow read: if portalSah() || admin();",
   },
   // --- Storage
   {
