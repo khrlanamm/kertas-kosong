@@ -74,9 +74,9 @@ function profilUbah(salinan: ReturnType<typeof salinanProfil>): Record<string, u
  * Bukti media sosial yang dipakai pendaftaran ini (A-125): yang dikirim panggilan ini, ditambah berkas yang sudah tersimpan
  * bila pendaftarnya sudah ada (pendaftar baru tidak mewarisi berkas yatim). Urut `ENUM.platformSosmed`.
  */
-export function buktiTersedia(m: { buktiDikirim: readonly PlatformSosmed[]; buktiTersimpan: readonly PlatformSosmed[] }, adaPendaftarLama: boolean): PlatformSosmed[] {
-  const ada = new Set<PlatformSosmed>(m.buktiDikirim);
-  if (adaPendaftarLama) for (const p of m.buktiTersimpan) ada.add(p);
+export function buktiTersedia(m: BuktiDaftar, adaPendaftarLama: boolean): PlatformSosmed[] {
+  const ada = new Set<PlatformSosmed>(m.buktiDikirim ?? []);
+  if (adaPendaftarLama) for (const p of m.buktiTersimpan ?? []) ada.add(p);
   return ENUM.platformSosmed.filter((p) => ada.has(p));
 }
 
@@ -88,10 +88,10 @@ export function petaBuktiPath(programId: string, uid: string, platform: readonly
 
 /** Bukti media sosial yang menyertai pendaftaran (pengendali sudah menulis berkas yang dikirim ke Storage). */
 export interface BuktiDaftar {
-  /** Platform yang berkasnya ditulis panggilan ini. */
-  buktiDikirim: readonly PlatformSosmed[];
-  /** Platform yang berkasnya sudah ada di Storage sebelum panggilan ini (hanya dihitung untuk pendaftar lama). */
-  buktiTersimpan: readonly PlatformSosmed[];
+  /** Platform yang berkasnya ditulis panggilan ini. Tidak ada = tidak ada. */
+  buktiDikirim?: readonly PlatformSosmed[];
+  /** Platform yang berkasnya sudah ada di Storage sebelum panggilan ini (hanya dihitung untuk pendaftar lama). Tidak ada = tidak ada. */
+  buktiTersimpan?: readonly PlatformSosmed[];
 }
 
 // ---------------------------------------------------------------------------------------------

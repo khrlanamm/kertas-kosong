@@ -2206,3 +2206,242 @@ describe("transaksi memeriksa ulang keadaan terbaru", () => {
 });
 
 
+
+// ---------------------------------------------------------------------------------------------
+// Bukti media sosial dan foto lama (A-124 sampai A-128)
+// ---------------------------------------------------------------------------------------------
+
+describe("bukti media sosial (A-125)", () => {
+  const SOSMED = (wajib) => ({
+    sosmed: {
+      akun: { instagram: S.AKUN_SOSMED_BAWAAN.instagram, youtube: S.AKUN_SOSMED_BAWAAN.youtube },
+      wajib: { peserta: [], tentor: [], fasilitator: [], ...wajib },
+    },
+  });
+  const SEMUA_PERAN = SOSMED({ peserta: ["instagram", "youtube"], tentor: ["instagram", "youtube"], fasilitator: ["instagram"] });
+  const buktiPng = (isi = 1) => kirimFoto("image/png", buatBerkas(PNG, 1024, isi));
+  const buktiWebp = (isi = 2) => kirimFoto("image/webp", buatBerkas(WEBP, 1024, isi));
+  const jalurBukti = (pid, uid, platform) => `foto/${pid}/${uid}/bukti-${platform}`;
+  const unduh = async (jalur) => (await bucket.file(jalur).download())[0];
+  /** Nama berkas di folder pendaftar, terurut. */
+  const berkas = async (pid, uid) => (await bucket.getFiles({ prefix: `foto/${pid}/${uid}/` }))[0].map((f) => f.name.split("/").pop()).sort();
+  const lengkap = (pid, uid) => ({ instagram: jalurBukti(pid, uid, "instagram"), youtube: jalurBukti(pid, uid, "youtube") });
+
+  test("bimbel: peserta dan tentor dengan kedua bukti; berkas dan buktiPath ditulis server", async () => {
+    const pid = await semaiProgram(SEMUA_PERAN);
+    const a = await alur.akun("bukti-peserta");
+    const t = await alur.akun("bukti-tentor");
+    assert.deepEqual(await daftarPeserta(a, pid, { bukti: { instagram: buktiPng(), youtube: buktiWebp() } }), { status: "menunggu" });
+    assert.deepEqual(await daftarStaf(t, pid, "tentor", { bukti: { instagram: buktiPng(3), youtube: buktiPng(4) } }), { status: "menunggu" });
+
+    const p = await bacaPendaftar(pid, a.uid);
+    assert.deepEqual(S.periksaBentukDokumen("pendaftar", p, a.uid), []);
+    assert.deepEqual(p.buktiPath, lengkap(pid, a.uid));
+    assert.deepEqual(await berkas(pid, a.uid), ["bukti-instagram", "bukti-youtube", "formal"]);
+    assert.deepEqual(await unduh(jalurBukti(pid, a.uid, "youtube")), buatBerkas(WEBP, 1024, 2));
+    const [meta] = await bucket.file(jalurBukti(pid, a.uid, "instagram")).getMetadata();
+    assert.equal(meta.contentType, "image/png");
+    assert.equal(meta.metadata.pemilik, a.uid);
+    assert.deepEqual((await bacaPendaftar(pid, t.uid)).buktiPath, lengkap(pid, t.uid));
+  });
+
+  test("bukti kurang ditolak per peran tanpa jejak; peran tanpa syarat boleh tanpa bukti", async () => {
+    const pid = await semaiProgram(SOSMED({ peserta: ["instagram", "youtube"], tentor: ["instagram"] }));
+    const a = await alur.akun("bukti-kurang");
+    const t = await alur.akun("bukti-kurang-tentor");
+    const f = await alur.akun("bukti-tanpa-syarat");
+    await harapGalat(daftarPeserta(a, pid), "invalid-argument", "Bukti mengikuti Instagram belum diunggah.", "tanpa bukti");
+    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: buktiPng() } }), "invalid-argument", "Bukti subscribe YouTube belum diunggah.", "hanya IG");
+    await tidakAdaJejak(pid, a.uid);
+    assert.deepEqual(await berkas(pid, a.uid), [], "bukti yang sempat ditulis dibersihkan");
+    await harapGalat(daftarStaf(t, pid, "tentor", { bukti: { youtube: buktiPng() } }), "invalid-argument", "Bukti mengikuti Instagram belum diunggah.", "tentor");
+    assert.deepEqual(await berkas(pid, t.uid), []);
+    assert.deepEqual(await daftarStaf(f, pid, "fasilitator"), { status: "menunggu" }, "fasilitator tanpa syarat");
+    assert.equal("buktiPath" in (await bacaPendaftar(pid, f.uid)), false);
+    assert.equal((await bacaProgram(pid)).jumlahPendaftar, 0);
+  });
+
+  test("program lama tanpa sosmed tidak mewajibkan apa pun", async () => {
+    const pid = await semaiProgram();
+    const a = await alur.akun("bukti-program-lama");
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
+    assert.equal("buktiPath" in (await bacaPendaftar(pid, a.uid)), false);
+  });
+
+  test("ubah pendaftaran: bukti tersimpan cukup; bukti baru menggantikan satu platform saja", async () => {
+    const pid = await semaiProgram(SEMUA_PERAN);
+    const a = await alur.akun("bukti-ubah");
+    await daftarPeserta(a, pid, { bukti: { instagram: buktiPng(1), youtube: buktiPng(2) } });
+    assert.deepEqual(await daftarPeserta(a, pid, { foto: undefined, data: dataPeserta({ kota: "Kota Baru" }) }), { status: "menunggu" });
+    let p = await bacaPendaftar(pid, a.uid);
+    assert.equal(p.data.kota, "Kota Baru");
+    assert.deepEqual(p.buktiPath, lengkap(pid, a.uid));
+
+    await daftarPeserta(a, pid, { foto: undefined, bukti: { youtube: buktiWebp(9) } });
+    p = await bacaPendaftar(pid, a.uid);
+    assert.deepEqual(p.buktiPath, lengkap(pid, a.uid));
+    assert.deepEqual(await unduh(jalurBukti(pid, a.uid, "youtube")), buatBerkas(WEBP, 1024, 9));
+    assert.deepEqual(await unduh(jalurBukti(pid, a.uid, "instagram")), buatBerkas(PNG, 1024, 1), "instagram tidak tersentuh");
+
+    // Berkas yang hilang dari Storage tidak dihitung tersimpan: kirim ulang tanpa bukti ditolak.
+    await bucket.file(jalurBukti(pid, a.uid, "instagram")).delete();
+    await harapGalat(daftarPeserta(a, pid, { foto: undefined }), "invalid-argument", "Bukti mengikuti Instagram belum diunggah.", "berkas hilang");
+    assert.ok(await bacaPendaftar(pid, a.uid), "pendaftar lama tetap ada");
+  });
+
+  test("tipe atau tanda tangan salah ditolak dengan pesan per platform; foto formal salah didahulukan", async () => {
+    const pid = await semaiProgram(SEMUA_PERAN);
+    const a = await alur.akun("bukti-salah");
+    const jpegSebagaiPng = kirimFoto("image/png", buatBerkas(JPEG, 1024));
+    const bukanGambar = kirimFoto("image/png", Buffer.from("bukan gambar sama sekali, hanya teks biasa"));
+    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: jpegSebagaiPng, youtube: buktiPng() } }), "invalid-argument", "Bukti mengikuti Instagram tidak valid.", "tanda tangan");
+    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: buktiPng(), youtube: bukanGambar } }), "invalid-argument", "Bukti subscribe YouTube tidak valid.", "bukan gambar");
+    const besar = kirimFoto("image/png", buatBerkas(PNG, MAKS_FOTO + 1));
+    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: buktiPng(), youtube: besar } }), "invalid-argument", "Bukti subscribe YouTube tidak valid.", "terlalu besar");
+    await harapGalat(
+      daftarPeserta(a, pid, { foto: kirimFoto("image/png", buatBerkas(JPEG)), bukti: { instagram: jpegSebagaiPng } }),
+      "invalid-argument",
+      "Foto formal tidak valid.",
+      "foto didahulukan",
+    );
+    await tidakAdaJejak(pid, a.uid);
+    assert.deepEqual(await berkas(pid, a.uid), []);
+  });
+
+  test("seminar: bukti peserta wajib, tersimpan tanpa foto formal; foto tetap ditolak", async () => {
+    const pid = await semaiSeminar(SOSMED({ peserta: ["instagram", "youtube"] }));
+    const a = await alur.akun("bukti-seminar");
+    await harapGalat(daftarSeminar(a, pid, { bukti: { instagram: buktiPng() } }), "invalid-argument", "Bukti subscribe YouTube belum diunggah.");
+    await harapGalat(daftarSeminar(a, pid, { foto: fotoJpeg(), bukti: { instagram: buktiPng(), youtube: buktiPng() } }), "invalid-argument", "Seminar tidak memakai foto.");
+    assert.deepEqual(await berkas(pid, a.uid), []);
+    assert.deepEqual(await daftarSeminar(a, pid, { bukti: { instagram: buktiPng(), youtube: buktiWebp() } }), { status: "diterima" });
+    const p = await bacaPendaftar(pid, a.uid);
+    assert.deepEqual(S.periksaBentukDokumen("pendaftar", p, a.uid), []);
+    assert.deepEqual(p.buktiPath, lengkap(pid, a.uid));
+    assert.equal("fotoPath" in p, false);
+    assert.deepEqual(await berkas(pid, a.uid), ["bukti-instagram", "bukti-youtube"]);
+    // Kirim ulang tanpa bukti baru: berkas tersimpan cukup.
+    assert.deepEqual(await daftarSeminar(a, pid, { data: dataSeminar({ kota: "Surabaya" }) }), { status: "diterima" });
+    assert.deepEqual((await bacaPendaftar(pid, a.uid)).buktiPath, lengkap(pid, a.uid));
+  });
+
+  test("seminar daftar di tempat (absen terbuka, di luar periode): bukti tidak diminta; pendaftar lama tetap diminta", async () => {
+    const pid = await semaiSeminar({
+      ...SOSMED({ peserta: ["instagram", "youtube"] }),
+      buka: waktu(-3 * HARI),
+      tutup: waktu(-HARI),
+      absenDibuka: true,
+      absenSampai: waktu(2 * JAM),
+      bukaKe: 1,
+    });
+    const a = await alur.akun("bukti-di-tempat");
+    assert.deepEqual(await daftarSeminar(a, pid), { status: "diterima" });
+    assert.equal("buktiPath" in (await bacaPendaftar(pid, a.uid)), false);
+    assert.deepEqual(await berkas(pid, a.uid), []);
+
+    // Selama absen terbuka, pendaftar BARU dalam periode pun tidak diminta bukti; pendaftar lama tetap mengikuti syarat.
+    const dalam = await semaiSeminar({ ...SOSMED({ peserta: ["instagram"] }), absenDibuka: true, absenSampai: waktu(2 * JAM), bukaKe: 1 });
+    const b = await alur.akun("bukti-di-tempat-lama");
+    await alur.seed((db) =>
+      setDoc(doc(db, `program/${dalam}/pendaftar/${b.uid}`), {
+        uid: b.uid,
+        email: `${b.uid}@contoh.id`,
+        programId: dalam,
+        jenis: "seminar",
+        data: dataSeminar(),
+        status: "diterima",
+        kelas: null,
+        catatanAdmin: "",
+        dibuat: waktu(-HARI),
+        diperbarui: waktu(-HARI),
+      }),
+    );
+    await harapGalat(daftarSeminar(b, dalam), "invalid-argument", "Bukti mengikuti Instagram belum diunggah.", "pendaftar lama");
+  });
+
+  test("transaksi gagal (kuota penuh): bukti dan foto yang sudah ditulis dibersihkan", async () => {
+    const pid = await semaiProgram({ ...SEMUA_PERAN, kuota: 1, jumlahPendaftar: 1 });
+    const a = await alur.akun("bukti-kuota");
+    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: buktiPng(), youtube: buktiPng() } }), "failed-precondition", "Kuota pendaftaran sudah penuh.");
+    await tidakAdaJejak(pid, a.uid);
+    assert.deepEqual(await berkas(pid, a.uid), []);
+  });
+
+  test("batal: bimbel dan seminar menghapus semua berkas pendaftar", async () => {
+    const bimbel = await semaiProgram(SEMUA_PERAN);
+    const seminar = await semaiSeminar(SOSMED({ peserta: ["instagram", "youtube"] }));
+    const a = await alur.akun("bukti-batal");
+    await daftarPeserta(a, bimbel, { bukti: { instagram: buktiPng(), youtube: buktiPng() } });
+    await daftarSeminar(a, seminar, { bukti: { instagram: buktiPng(), youtube: buktiPng() } });
+    assert.deepEqual(await berkas(bimbel, a.uid), ["bukti-instagram", "bukti-youtube", "formal"]);
+    assert.deepEqual(await batal(a, bimbel), { dibatalkan: true });
+    assert.deepEqual(await berkas(bimbel, a.uid), []);
+    assert.deepEqual(await batal(a, seminar), { dibatalkan: true });
+    assert.deepEqual(await berkas(seminar, a.uid), []);
+    assert.equal(await bacaPendaftar(seminar, a.uid), undefined);
+  });
+
+  test("ambilFoto jenis: pemilik dan admin melihat bukti; orang lain ditolak; bukti yang tidak ada tidak ditemukan", async () => {
+    const pid = await semaiProgram(SOSMED({ peserta: ["instagram"] }));
+    const a = await alur.akun("bukti-ambil");
+    const lain = await alur.akun("bukti-ambil-lain");
+    const admin = await alur.akun("bukti-ambil-admin", { admin: true });
+    await daftarPeserta(a, pid, { bukti: { instagram: buktiWebp(5) } });
+    const milik = await ambilFoto(a, { programId: pid, jenis: "instagram" });
+    assert.deepEqual(S.periksaKeluaran("ambilFoto", milik), []);
+    assert.deepEqual(milik, { tipe: "image/webp", base64: buatBerkas(WEBP, 1024, 5).toString("base64") });
+    assert.deepEqual(await ambilFoto(admin, { programId: pid, uid: a.uid, jenis: "instagram" }), milik);
+    assert.equal((await ambilFoto(a, { programId: pid, jenis: "formal" })).tipe, "image/jpeg", "jenis formal sama dengan tanpa jenis");
+    await harapGalat(ambilFoto(lain, { programId: pid, uid: a.uid, jenis: "instagram" }), "permission-denied", "Hanya admin atau pemilik yang boleh melihat foto.");
+    await harapGalat(ambilFoto(a, { programId: pid, jenis: "youtube" }), "not-found", "Foto tidak ditemukan.");
+    await harapGalat(ambilFoto(a, { programId: pid, jenis: "bukti-instagram" }), "invalid-argument", undefined, "jenis asing");
+  });
+});
+
+describe("foto formal dari pendaftaran sebelumnya (fotoDari, A-127)", () => {
+  test("foto lama milik sendiri disalin ke program baru dan diperiksa ulang", async () => {
+    const lama = await semaiProgram({ judul: "Bimbel Lama" });
+    const baru = await semaiProgram({ judul: "Bimbel Baru" });
+    const a = await alur.akun("foto-dari");
+    await daftarPeserta(a, lama, { foto: fotoJpeg(3000, 7) });
+    // Keluar dulu supaya kunci keanggotaan tidak menghalangi; foto lama ikut terhapus bila pendaftar dihapus, jadi
+    // pendaftaran lama disemai ulang sebagai pendaftar ditolak (bebas mendaftar lagi) dengan berkas tetap ada.
+    await alur.seed(async (db) => {
+      await updateDoc(doc(db, `program/${lama}/pendaftar/${a.uid}`), { status: "ditolak" });
+      await deleteDoc(doc(db, `keanggotaan/${a.uid}`));
+    });
+    assert.deepEqual(await daftarPeserta(a, baru, { foto: undefined, fotoDari: lama }), { status: "menunggu" });
+    const p = await bacaPendaftar(baru, a.uid);
+    assert.equal(p.fotoPath, jalurFoto(baru, a.uid));
+    assert.deepEqual(await unduhFoto(baru, a.uid), buatBerkas(JPEG, 3000, 7));
+    assert.ok(await adaFoto(lama, a.uid), "foto lama tidak dipindah");
+  });
+
+  test("foto milik orang lain, foto yang hilang, dan program tanpa pendaftaran ditolak tanpa jejak", async () => {
+    const lama = await semaiProgram({ judul: "Bimbel Lama Orang" });
+    const baru = await semaiProgram({ judul: "Bimbel Baru Orang" });
+    const korban = await alur.akun("foto-dari-korban");
+    const a = await alur.akun("foto-dari-penyusup");
+    await semaiPendaftar(lama, korban.uid, { status: "ditolak" });
+    await simpanFotoSeed(lama, korban.uid);
+    await harapGalat(daftarPeserta(a, baru, { foto: undefined, fotoDari: lama }), "not-found", "Foto lama tidak ditemukan.", "milik orang lain");
+    await harapGalat(daftarPeserta(a, baru, { foto: undefined, fotoDari: "program-tidak-ada" }), "not-found", "Foto lama tidak ditemukan.", "program tidak ada");
+    // Pendaftar ada tetapi berkasnya hilang.
+    await semaiPendaftar(lama, a.uid, { status: "ditolak" });
+    await harapGalat(daftarPeserta(a, baru, { foto: undefined, fotoDari: lama }), "not-found", "Foto lama tidak ditemukan.", "berkas hilang");
+    // Berkas lama yang rusak (bukan gambar) diperiksa ulang.
+    await bucket.file(jalurFoto(lama, a.uid)).save(Buffer.from("bukan gambar sama sekali"), { contentType: "image/jpeg", resumable: false });
+    await harapGalat(daftarPeserta(a, baru, { foto: undefined, fotoDari: lama }), "invalid-argument", "Foto formal tidak valid.", "berkas rusak");
+    await tidakAdaJejak(baru, a.uid);
+  });
+
+  test("foto dan fotoDari sekaligus ditolak; seminar menolak fotoDari", async () => {
+    const lama = await semaiProgram({ judul: "Bimbel Lama Ganda" });
+    const baru = await semaiProgram({ judul: "Bimbel Baru Ganda" });
+    const seminar = await semaiSeminar();
+    const a = await alur.akun("foto-dari-ganda");
+    await harapGalat(daftarPeserta(a, baru, { fotoDari: lama }), "invalid-argument", "Pilih satu: unggah foto formal baru atau pakai foto lama.");
+    await harapGalat(daftarSeminar(a, seminar, { fotoDari: lama }), "invalid-argument", "Seminar tidak memakai foto.");
+    await tidakAdaJejak(baru, a.uid);
+  });
+});

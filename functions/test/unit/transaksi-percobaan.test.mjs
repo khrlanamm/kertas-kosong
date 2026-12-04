@@ -107,6 +107,8 @@ describe("bukti media sosial di transaksi (A-125)", () => {
     assert.deepEqual(T.buktiTersedia(m, true), ["instagram", "youtube"]);
     assert.deepEqual(T.buktiTersedia(m, false), ["youtube"]);
     assert.deepEqual(T.buktiTersedia({ buktiDikirim: [], buktiTersimpan: [] }, true), []);
+    // Pemanggil langsung transaksi (uji lama) tanpa kedua kolom: tidak ada bukti.
+    assert.deepEqual(T.buktiTersedia({}, true), []);
   });
 
   test("petaBuktiPath: jalur dihitung server; kosong menjadi null", () => {
