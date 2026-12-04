@@ -293,7 +293,14 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
         }
         final jawaban = v.value ?? const <JawabanKabar>[];
         if (jawaban.isEmpty) continue;
-        final kabar = diterima.contains(id) ? ref.watch(kabarProgramSayaProvider(id)).value : null;
+        // Kabar yang masih dimuat belum dianggap tidak terbaca: judul dan label opsi menunggu. Kabar yang gagal dimuat menjadi
+        // null dan jawabannya tampil sebagai kode.
+        final kv = diterima.contains(id) ? ref.watch(kabarProgramSayaProvider(id)) : null;
+        if (kv != null && kv.isLoading && !kv.hasValue) {
+          memuat = true;
+          continue;
+        }
+        final kabar = kv?.value;
         for (final j in jawaban) {
           final kb = kabar?.where((x) => x.id == j.kabarId);
           hasil.add(JawabanKabarSaya(programId: id, jawaban: j, kabar: kb == null || kb.isEmpty ? null : kb.first));
@@ -360,6 +367,7 @@ void muatUlangDataSaya(WidgetRef ref, DataSaya d) {
       ref.invalidate(pendaftarProgramSayaProvider((pid: p.programId, uid: id)));
     }
     ref.invalidate(jawabanKabarProgramSayaProvider);
+    ref.invalidate(kabarProgramSayaProvider);
     ref.invalidate(bacaanKabarSayaProvider(id));
   }
 }
