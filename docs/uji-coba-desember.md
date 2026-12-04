@@ -366,6 +366,39 @@ Centang:
 - [ ] Sisa tryout dan bank soal uji dibersihkan
 - [ ] Hasil periksa-produksi kembali ke awal
 
+### S13. Geser jadwal dengan alasan
+
+Jalankan sesudah S6 dan sebelum S12, selagi program uji masih ada. Cara pakainya ada di [panduan admin bagian 8.1](panduan-admin-bimbel.md#81-geser-jadwal-dengan-alasan).
+
+Langkah:
+
+1. Fasilitator membuka `/beranda`, memilih pertemuan berjadwal yang absensinya belum pernah dibuka, lalu menekan **Geser jadwal**. Periksa bahwa dialog menampilkan jadwal sekarang, rentang fase, dan catatan bahwa alasan bisa dibaca semua akun yang sudah terverifikasi.
+2. Pilih **Tanggal baru** besok (masih di fase yang sama), **Jam mulai (WIB)**, dan **Jam selesai (WIB)**, isi **Alasan (wajib)** "Bentrok dengan ujian sekolah.", lalu tekan **Geser jadwal**.
+3. Peserta kelas itu dan tentornya membuka `/beranda` dan `/jadwal`.
+4. Fasilitator mencoba kasus negatif di dialog yang sama: alasan "Izin", alasan berisi `meet.google.com/abc-defg-hij`, jam mulai sebelum sekarang, tanggal di fase lain, dan jadwal yang sama dengan jadwal sekarang.
+5. Fasilitator menggeser pertemuan lain ke jam yang sama dengan pertemuan di kelas yang sama.
+6. Admin membuka langkah **Jadwal**, mengetuk sel pertemuan dari S6 (sudah punya absen), menekan **Geser dengan alasan**, lalu memindahkannya ke jam sebelumnya di hari yang sama dengan alasan "Mencatat jam kelas yang sebenarnya.".
+7. Admin mengubah jam pertemuan dari langkah 2 lewat sel biasa lalu menekan **Simpan**.
+
+Hasil yang diharapkan:
+
+- Langkah 2: muncul "Jadwal digeser." dan kartu pertemuan menampilkan jadwal baru dengan tanda **Jadwal digeser**, jadwal semula, dan alasannya.
+- Langkah 3: peserta dan tentor melihat tanda yang sama di beranda dan di `/jadwal`. Tombol Meet mengikuti jadwal baru.
+- Langkah 4: berturut-turut "Alasan minimal 5 karakter.", "Alasan tidak boleh memuat tautan rapat.", "Jadwal baru harus setelah sekarang.", "Waktu di luar rentang <nama fase>.", dan tombol simpan tetap mati untuk jadwal yang sama.
+- Kartu pertemuan dari S6 (absen pernah dibuka) tidak menampilkan **Geser jadwal**.
+- Langkah 5: dialog menampilkan "Jadwal baru bertabrakan" dengan kalimat bentrok; jadwal tetap tersimpan.
+- Langkah 6: admin boleh memilih waktu yang sudah lewat; dialog hasil mengingatkan bahwa pertemuan sudah punya absen, dan absen peserta tidak berubah di **Pemantauan**.
+- Langkah 7: tanda **Jadwal digeser** pada pertemuan itu hilang karena jadwalnya diubah tanpa geser.
+
+Centang:
+
+- [ ] Fasilitator menggeser dengan alasan, tanda tampil untuk peserta dan tentor
+- [ ] Penolakan alasan dan waktu benar
+- [ ] Tombol tidak ada untuk pertemuan yang absensinya pernah dibuka
+- [ ] Peringatan bentrok tampil dan tidak memblokir
+- [ ] Admin menggeser pertemuan berabsen dengan peringatan
+- [ ] Tanda hilang setelah jadwal diubah lewat **Simpan**
+
 ## 3. Daftar periksa ponsel
 
 Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
@@ -495,5 +528,6 @@ Aturan tangkapan layar: tutup nama, email, nomor telepon, dan wajah. Jangan mene
 | S10 Abstrak | | | | |
 | S11 Hapus data dan akun | | | | |
 | S12 Salin dan hapus program uji | | | | |
+| S13 Geser jadwal dengan alasan | | | | |
 | Daftar periksa ponsel | | | | |
 | Uji beban | Alat uji beban | 3 Des 2026 | Ya | 150 akun, `MIN_ABSEN=1`, jalan `beban-20261203-135649`; rincian di bagian 4 |

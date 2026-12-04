@@ -59,7 +59,7 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | **Pendaftar** | daftar per peran, foto dan surat motivasi, terima, tolak, bagi kelas, catatan, CSV, hapus pendaftar |
 | **Absen** | hanya seminar: buka, tutup, dan putar ulang absen, buka layar QR, daftar hadir langsung, tandai atau hapus hadir, CSV daftar hadir |
 | **Penempatan** | menempatkan tentor dan fasilitator di slot kelas dan mapel |
-| **Jadwal** | jadwal tiap pertemuan, isian cepat, dan peringatan bentrok |
+| **Jadwal** | jadwal tiap pertemuan, isian cepat, peringatan bentrok, dan **Geser dengan alasan** untuk satu pertemuan berjadwal |
 | **Poin** | poin hadir, lintas kelas, bonus, kode QR, lama absen, abstrak |
 | **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan, reset kunci percobaan |
 | **Peringkat** | papan peringkat (dengan kolom Hadiah), koreksi poin, hitung ulang |
@@ -116,9 +116,11 @@ Beranda anggota (`/beranda`) bergantung pada keadaan akun: belum terdaftar, menu
 
 - Peserta: pertemuan berikutnya (hitung mundur dan tombol **Buka Google Meet** yang aktif 15 menit sebelum mulai), kelas lain yang sedang berlangsung (boleh ikut dan absen, ditandai lintas kelas), poin dan peringkat, **Lencana** (tujuh lencana kehadiran), jadwal terdekat, tim pengajar, rekaman terbaru, riwayat poin (ringkasan per sumber, lima catatan terbaru, dan tautan ke `/peringkat/riwayat`), cara absen, dan panduan program. Peserta juga mengirim abstrak bila tidak sempat hadir.
 - Tentor: slot mengajar dengan pertemuan per fase, **Kelola materi** (tautan, catatan Markdown, atau berkas), ringkasan soal, dan panduan tentor.
-- Fasilitator: daftar periksa per pertemuan (jadwal, tautan Meet, rekaman, absen, bonus, abstrak menunggu), tombol **Buka layar QR**, dan panduan fasilitator.
+- Fasilitator: daftar periksa per pertemuan (jadwal, tautan Meet, rekaman, absen, bonus, abstrak menunggu), tombol **Buka layar QR**, tombol **Geser jadwal** (selama absensi pertemuan itu belum pernah dibuka dan belum ada absen), dan panduan fasilitator.
 
 Bila program mencentang Konsultasi Jurusan, ketiga beranda menampilkan kartu **Konsultasi Jurusan** yang membuka `/konsultasi`: konselor jurusan di atas, alumni di bawah, dengan pencarian dan saringan kampus serta jurusan. Tombol **Chat WhatsApp** membuka `wa.me` dengan pesan pembuka yang masih bisa diubah.
+
+Pertemuan yang digeser lewat `kelolaPresensi.geserJadwal` (fasilitator slot atau admin, dengan alasan 5 sampai 200 karakter) bertanda **Jadwal digeser** dengan jadwal semula dan alasannya di kartu beranda dan di `/jadwal`, selama jadwalnya belum diubah lagi. Alasan terbaca semua akun yang sudah terverifikasi. Langkah-langkahnya ada di [panduan admin bagian 8.1](panduan-admin-bimbel.md#81-geser-jadwal-dengan-alasan).
 
 Semua anggota memakai `/jadwal` (jadwal kedua kelas dengan kelas sendiri disorot), `/perpustakaan` (rekaman, materi, dan daftar hadir, dikelompokkan menurut mapel, kelas, atau fase), `/peringkat` (**Semua** atau per kelas, baris "Kamu", dan klasemen kelas), dan halaman pertemuan.
 
