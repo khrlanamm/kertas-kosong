@@ -229,7 +229,7 @@ export const KONFIGURASI_FUNGSI = {
   ambilFoto: { timeoutSeconds: 60, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
   keluarProgram: { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 10, maxInstances: 5, minInstances: 0 },
   waktuServer: { timeoutSeconds: 10, memori: "256MiB", cpu: 1, concurrency: 80, maxInstances: 10, minInstances: 0 },
-  daftarProgram: { timeoutSeconds: 60, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
+  daftarProgram: { timeoutSeconds: 60, memori: "1GiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
   batalDaftarProgram: { timeoutSeconds: 60, memori: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10, minInstances: 0 },
   kelolaKabar: { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
   retensi: { timeoutSeconds: 540, memori: "512MiB", cpu: null, concurrency: null, maxInstances: 1, minInstances: null },
@@ -3766,7 +3766,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "pemilik, admin",
     kataKunci: ["jawaban", "jawabanBerkas", "jawaban formulir"],
     istilahTeks: ["jawaban formulir", "berkas yang kamu unggah"],
-    retensi: DUA_TAHUN,
+    retensi: "bimbel: 2 tahun setelah program berakhir; seminar: selama pendaftaran seminar ada",
     dihapusSaatAkunDihapus: "ya",
   },
   {

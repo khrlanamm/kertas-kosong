@@ -297,3 +297,16 @@ describe("teks kabar geser jadwal (A-136)", () => {
     assert.ok(!t.isi.includes("()"));
   });
 });
+
+describe("alasan di kabar geser jadwal tampil sebagai teks biasa (A-137)", () => {
+  test("tautan, gambar, penekanan, HTML, dan baris baru dinetralkan", () => {
+    assert.equal(G.amankanMarkdown("Lihat [ini](https://x.id) ![g](https://x.id/a.png)"), "Lihat \\[ini\\]\\(https://x.id\\) \\!\\[g\\]\\(https://x.id/a.png\\)");
+    assert.equal(G.amankanMarkdown("**tebal** _miring_ <b>x</b>"), "\\*\\*tebal\\*\\* \\_miring\\_ \\<b\\>x\\</b\\>");
+    assert.equal(G.amankanMarkdown("baris satu\n# judul"), "baris satu \\# judul");
+    assert.equal(G.amankanMarkdown("Tentor sakit."), "Tentor sakit.");
+  });
+  test("isi kabar memakai alasan yang sudah diamankan", () => {
+    const t = G.teksKabarGeser({ namaMapel: "PU", kelas: "A", fase: 1, judulPertemuan: "", mulaiLamaMs: 0, selesaiLamaMs: 3_600_000, mulaiMs: 86_400_000, selesaiMs: 90_000_000, alasan: "cek [ini](https://x.id)" });
+    assert.match(t.isi, /Alasan: cek \\\[ini\\\]\\\(https:\/\/x\.id\\\)$/);
+  });
+});

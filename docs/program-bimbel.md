@@ -4,7 +4,7 @@ Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Bi
 
 Pendamping mesin: `functions/src/bimbel/skema.ts` (nama, batas, validator murni, registri), `apps/portal/lib/data/bimbel/kontrak.dart` (konstanta kembar yang DIHASILKAN dari `skema.ts` oleh `npm run kontrak:dart`), `functions/test/fixtures/bimbel/` (contoh dokumen, vektor tautan, vektor validasi), dan tes paritas `functions/test/unit/kontrak.test.mjs`.
 
-Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-136 di bagian 16; A-123 tidak dipakai). Dibekukan sebagai tag `kontrak-v1`.
+Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-137 di bagian 16; A-123 tidak dipakai). Dibekukan sebagai tag `kontrak-v1`.
 
 ## 1. Istilah
 
@@ -366,7 +366,7 @@ Bersama (`functions/src/akses.ts`): `wajibMasuk`, `wajibAdmin(uid)`, `idDokumen(
 | `ambilFoto` | 60 | 512MiB | 1 | 20 | 10 | 0 |
 | `keluarProgram` | 120 | 512MiB | 1 | 10 | 5 | 0 |
 | `waktuServer` | 10 | 256MiB | 1 | 80 | 10 | 0 |
-| `daftarProgram` | 60 | 512MiB | 1 | 20 | 10 | 0 |
+| `daftarProgram` | 60 | 1GiB | 1 | 20 | 10 | 0 |
 | `batalDaftarProgram` | 60 | 256MiB | 1 | 40 | 10 | 0 |
 | `kelolaKabar` | 120 | 512MiB | 1 | 20 | 10 | 0 |
 | `retensi` (terjadwal) | 540 | 512MiB | bawaan | - | 1 | - |
@@ -731,3 +731,4 @@ Amandemen dari tinjauan independen M1 (`wue7067hy`): 34 temuan bertahan dari 36 
 | A-134 | Pembantu kabar otomatis geser jadwal (`tulisKabarJadwal`, `rencanaKabarJadwal`): info terbit untuk kelas pertemuan, `sumber: 'jadwal'`, `rujukan` id pertemuan; dipanggil `geserJadwal` (M1) di dalam transaksinya | peserta tahu jadwal berubah lewat lonceng tanpa admin menulis kabar manual |
 | A-135 | Invarian 12: `jawaban` tanpa nama, nama lengkap hanya di rekap admin. Inventaris data dan `/privasi` mendapat baris "Jawaban formulir kabar" dan "Status baca kabar" serta kalimat keluar program dan hapus akun; `VERSI_KEBIJAKAN` tetap `2026-12` | kebijakan privasi wajib menyebut setiap data pribadi yang disimpan |
 | A-136 | `geserJadwal` menulis kabar program otomatis di transaksinya lewat `tulisKabarJadwal` (A-134): judul "Jadwal {nama mapel} kelas {kelas} digeser", isi menyebut sesi, judul pertemuan, waktu semula dan waktu baru (WIB), serta alasan; satu kabar per pergeseran, oleh fasilitator maupun admin. `aturJadwal` massal tidak menulis kabar | peserta dan tim pengajar kelas itu melihat perubahan jadwal di lonceng tanpa admin menulis kabar manual; jadwal dan kabarnya tersimpan bersama atau gagal bersama |
+| A-137 | Perbaikan tinjauan rilis: `daftarProgram` memakai memori 1GiB (8.0; satu panggilan bisa membawa foto formal dan dua tangkapan layar); alasan di kabar otomatis geser jadwal ditampilkan sebagai teks biasa (karakter Markdown diberi garis miring terbalik, baris baru menjadi spasi); retensi jawaban formulir kabar ditulis per jenis (bimbel 2 tahun setelah program berakhir, seminar selama pendaftaran seminar ada) di inventaris dan `/privasi` | 20 pendaftaran serentak dengan tiga gambar bisa melewati 512MiB; alasan fasilitator tidak boleh menjadi tautan atau gambar di kabar resmi kelas; `retensi` hanya memproses bimbel |

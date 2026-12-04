@@ -137,6 +137,14 @@ export function teksJamWib(ms: number): string {
 }
 
 /**
+ * Alasan fasilitator ditampilkan sebagai teks biasa di dalam kabar Markdown: baris baru menjadi spasi dan karakter Markdown
+ * (tautan, gambar, penekanan, judul, tabel, HTML) diberi garis miring terbalik supaya tidak menjadi tautan atau gambar.
+ */
+export function amankanMarkdown(teks: string): string {
+  return teks.replace(/\s+/g, " ").replace(/[\\`*_[\]()!<>#|~{}]/g, (c) => `\\${c}`);
+}
+
+/**
  * Judul dan isi kabar otomatis untuk pertemuan yang digeser (A-134, A-136): judul "Jadwal {mapel} kelas {kelas} digeser",
  * isi menyebut pertemuan, waktu lama, waktu baru, dan alasan (alasan sudah terbaca semua akun sah di `riwayatJadwal`).
  */
@@ -161,7 +169,7 @@ export function teksKabarGeser(m: {
     `- Semula: ${teksWaktuWib(m.mulaiLamaMs)} sampai ${teksJamWib(m.selesaiLamaMs)}`,
     `- Menjadi: **${teksWaktuWib(m.mulaiMs)} sampai ${teksJamWib(m.selesaiMs)}**`,
     "",
-    `Alasan: ${m.alasan}`,
+    `Alasan: ${amankanMarkdown(m.alasan)}`,
   ].join("\n");
   return { judul, isi };
 }
