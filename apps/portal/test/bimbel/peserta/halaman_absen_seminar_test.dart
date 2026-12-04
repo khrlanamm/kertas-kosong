@@ -195,6 +195,14 @@ void main() {
       expect(find.text('Absen seminar belum dibuka'), findsOneWidget);
       expect(find.textContaining('Tunggu panitia membukanya.'), findsOneWidget);
     });
+
+    testWidgets('terkunci menetap: minta panitia, bukan fasilitator', (tester) async {
+      final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableAbsen, _galat(AlasanAbsen.terlaluBanyak));
+      await _pasang(tester, lokasi: _lokasiToken, repo: _repo(), fungsi: fungsi);
+      expect(find.text('Absen terkunci'), findsOneWidget);
+      expect(find.textContaining('Minta panitia di lokasi mencatat hadirmu.'), findsOneWidget);
+      expect(find.textContaining('fasilitator'), findsNothing);
+    });
   });
 
   group('kode 6 digit seminar', () {

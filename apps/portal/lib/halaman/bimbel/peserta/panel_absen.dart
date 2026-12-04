@@ -258,7 +258,10 @@ class PanelGalatAbsen extends StatelessWidget {
           pesan: _masihTerkunci ? 'Terlalu banyak percobaan. Coba lagi dalam ${formatHitungMundur(sisa!)}.' : 'Waktu tunggu selesai. Kamu bisa mencoba lagi sekarang.',
         );
       case AlasanAbsen.terlaluBanyak:
-        return (judul: 'Absen terkunci', pesan: a!.pesan);
+        return (
+          judul: 'Absen terkunci',
+          pesan: seminar ? 'Terlalu banyak percobaan. Minta panitia di lokasi mencatat hadirmu.' : a!.pesan,
+        );
       case AlasanAbsen.programTidakAktif:
         return (judul: 'Program sudah tidak aktif', pesan: a!.pesan);
       case AlasanAbsen.abstrakDiterima:
