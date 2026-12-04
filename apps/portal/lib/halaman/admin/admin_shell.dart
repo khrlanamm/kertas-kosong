@@ -18,23 +18,31 @@ class AdminShell extends StatelessWidget {
     (ikon: Icons.quiz_outlined, label: 'Bank soal', rute: Rute.adminBankSoal),
     (ikon: Icons.people_outline, label: 'Pengguna', rute: Rute.adminPengguna),
     (ikon: Icons.school_outlined, label: 'Alumni', rute: Rute.adminAlumni),
+    (ikon: Icons.campaign_outlined, label: 'Kabar', rute: Rute.adminKabar),
   ];
 
-  int get _terpilih => _menu.indexWhere((m) => lokasi.startsWith(m.rute)).clamp(0, _menu.length - 1);
+  /// Di bawah lebar ini bilah bawah hanya memuat lima menu pertama: enam label tidak muat satu baris di ponsel (390 dp,
+  /// skala teks 1,3). Kabar umum tetap terbuka dari rel di layar lebar, dari bilah bawah di tablet, dan lewat alamatnya.
+  static const double lebarEnamMenu = 480;
+
+  static int _terpilih(List<({IconData ikon, String label, String rute})> menu, String lokasi) =>
+      menu.indexWhere((m) => lokasi.startsWith(m.rute)).clamp(0, menu.length - 1);
 
   @override
   Widget build(BuildContext context) {
-    final lebar = MediaQuery.sizeOf(context).width >= 900;
+    final lebarLayar = MediaQuery.sizeOf(context).width;
+    final lebar = lebarLayar >= 900;
     if (!lebar) {
+      final menu = lebarLayar >= lebarEnamMenu ? _menu : _menu.take(5).toList();
       return Scaffold(
         body: child,
         bottomNavigationBar: DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: const BoxDecoration(border: Border(top: BorderSide(color: Warna.garis))),
           child: NavigationBar(
-            selectedIndex: _terpilih,
-            onDestinationSelected: (i) => context.go(_menu[i].rute),
-            destinations: [for (final m in _menu) NavigationDestination(icon: Icon(m.ikon), label: m.label)],
+            selectedIndex: _terpilih(menu, lokasi),
+            onDestinationSelected: (i) => context.go(menu[i].rute),
+            destinations: [for (final m in menu) NavigationDestination(icon: Icon(m.ikon), label: m.label)],
           ),
         ),
       );
@@ -43,7 +51,7 @@ class AdminShell extends StatelessWidget {
       body: Row(
         children: [
           NavigationRail(
-            selectedIndex: _terpilih,
+            selectedIndex: _terpilih(_menu, lokasi),
             labelType: NavigationRailLabelType.all,
             backgroundColor: Colors.white,
             leading: const Padding(

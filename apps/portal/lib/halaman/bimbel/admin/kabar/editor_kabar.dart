@@ -1,0 +1,453 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../data/bimbel/kontrak.dart';
+import '../../../../data/bimbel/model_kabar.dart';
+import '../../../../data/bimbel/model_program.dart';
+import '../../../../data/bimbel/providers_bimbel.dart';
+import '../../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../../tema.dart';
+import '../../../../util/bimbel/kabar.dart';
+import '../../../../widget/spanduk.dart';
+import '../../../../widget/umum.dart';
+import '../widget_program.dart' show DaftarGalat, EditorMarkdown, TombolWaktu, pilihWaktuWib;
+import 'dialog_peringkat_tryout.dart';
+import 'hasil_kabar.dart';
+import 'pembangun_formulir.dart';
+import 'susunan_kabar.dart';
+
+/// Editor satu kabar. [programId] null = kabar umum (hanya info, tanpa sasaran dan formulir). [kabar] = data tersimpan
+/// terbaru (null = kabar baru dengan id [idKabar], dibuat pemanggil; dipakai ulang saat menyimpan lagi). [program] memberi
+/// daftar kelas (bimbel) untuk sasaran. [padaSelesai] dipanggil saat admin kembali ke daftar.
+class EditorKabar extends ConsumerStatefulWidget {
+  const EditorKabar({
+    super.key,
+    required this.programId,
+    required this.idKabar,
+    this.kabar,
+    this.program,
+    this.bacaSaja = false,
+    required this.padaSelesai,
+  });
+
+  final String? programId;
+  final String idKabar;
+  final Kabar? kabar;
+  final ProgramBimbel? program;
+  final bool bacaSaja;
+  final VoidCallback padaSelesai;
+
+  @override
+  ConsumerState<EditorKabar> createState() => _EditorKabarState();
+}
+
+class _EditorKabarState extends ConsumerState<EditorKabar> {
+  late final TextEditingController _judul = TextEditingController(text: widget.kabar?.judul ?? '');
+  late final TextEditingController _isi = TextEditingController(text: widget.kabar?.isi ?? '');
+  late JenisKabar _jenis = widget.programId == null ? JenisKabar.info : (widget.kabar?.jenis ?? JenisKabar.info);
+  late bool _popup = widget.kabar?.popup ?? false;
+  late DateTime? _mulai = widget.kabar?.mulai;
+  late DateTime? _sampai = widget.kabar?.sampai;
+  late final Set<String> _peran = {...?widget.kabar?.sasaran.peran};
+  late final Set<String> _kelas = {...?widget.kabar?.sasaran.kelas};
+  late List<PertanyaanKabar> _pertanyaan = [...?widget.kabar?.formulir?.pertanyaan];
+
+  /// Kabar sudah ada di server (tersimpan minimal sekali).
+  late bool _tersimpan = widget.kabar != null;
+  bool _berubah = false;
+  bool _dicoba = false;
+  bool _sibuk = false;
+  bool _lihatHasil = false;
+
+  bool get _umum => widget.programId == null;
+  bool get _dijawab => widget.kabar?.dijawab ?? false;
+  StatusKabar get _status => widget.kabar?.status ?? StatusKabar.draf;
+  bool get _aktif => !widget.bacaSaja && !_sibuk;
+
+  /// Banyak pertanyaan yang terkunci karena formulir sudah dijawab.
+  int get _terkunci => _dijawab ? (widget.kabar?.formulir?.pertanyaan.length ?? 0) : 0;
+
+  @override
+  void dispose() {
+    _judul.dispose();
+    _isi.dispose();
+    super.dispose();
+  }
+
+  void _ubah(VoidCallback f) => setState(() {
+    f();
+    _berubah = true;
+  });
+
+  SasaranKabar get _sasaran => SasaranKabar(
+    peran: [
+      for (final p in Kontrak.daftarPeran)
+        if (_peran.contains(p)) p,
+    ],
+    kelas: [
+      for (final k in widget.program?.kelas ?? const <String>[])
+        if (_kelas.contains(k)) k,
+    ],
+  );
+
+  FormulirKabar? get _formulir => _jenis == JenisKabar.formulir
+      ? formulirKirim(_pertanyaan, syaratSertifikat: widget.kabar?.formulir?.syaratSertifikat ?? false)
+      : null;
+
+  List<String> _galat() {
+    final g = <String>[];
+    final judul = _judul.text.trim();
+    if (judul.length < Kontrak.batasKabarJudulMin) g.add('Judul kabar minimal ${Kontrak.batasKabarJudulMin} karakter.');
+    if (judul.length > Kontrak.batasKabarJudulMaks) g.add('Judul kabar paling banyak ${Kontrak.batasKabarJudulMaks} karakter.');
+    if (_isi.text.length > Kontrak.batasKabarIsiMaks) g.add('Isi kabar paling banyak ${Kontrak.batasKabarIsiMaks} karakter.');
+    final mulai = _mulai;
+    final sampai = _sampai;
+    if (mulai == null) g.add('Atur waktu mulai.');
+    if (mulai != null && sampai != null && !sampai.isAfter(mulai)) g.add('Waktu selesai harus setelah waktu mulai.');
+    final formulir = _formulir;
+    if (formulir != null) g.addAll(galatFormulirEditor(formulir));
+    final sasaran = galatSasaranKabar(_sasaran);
+    if (sasaran != null) g.add(sasaran);
+    final lama = widget.kabar;
+    if (lama != null && mulai != null) g.addAll(galatPerubahanTerkunci(lama, jenis: _jenis, mulai: mulai, formulir: formulir, sasaran: _sasaran));
+    return g;
+  }
+
+  /// Simpan ke server. True bila berhasil (atau tidak ada yang perlu disimpan).
+  Future<bool> _simpan({bool tanpaPesan = false}) async {
+    setState(() => _dicoba = true);
+    if (_galat().isNotEmpty) return false;
+    setState(() => _sibuk = true);
+    try {
+      await ref.read(fungsiBimbelProvider).simpanKabar(
+        programId: widget.programId,
+        id: widget.idKabar,
+        judul: _judul.text.trim(),
+        isi: _isi.text,
+        jenis: _jenis,
+        popup: _popup,
+        mulai: _mulai!,
+        sampai: _sampai,
+        sasaran: _umum ? const SasaranKabar() : _sasaran,
+        formulir: _umum ? null : _formulir,
+      );
+      if (!mounted) return false;
+      setState(() {
+        _tersimpan = true;
+        _berubah = false;
+      });
+      if (!tanpaPesan) tampilkanPesan(context, 'Kabar disimpan.');
+      return true;
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+      return false;
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  Future<void> _tekanSimpan() async {
+    if (_status == StatusKabar.terbit) {
+      final ya = await konfirmasi(
+        context,
+        judul: 'Simpan perubahan?',
+        isi: 'Kabar ini sudah terbit. Perubahannya langsung terlihat oleh anggota.',
+        ya: 'Simpan',
+      );
+      if (!ya || !mounted) return;
+    }
+    await _simpan();
+  }
+
+  Future<void> _terbitkan() async {
+    final siapa = _umum ? 'semua akun portal' : 'anggota sasaran';
+    final popup = _popup ? ', dan muncul sebagai popup' : '';
+    final simpan = _berubah || !_tersimpan ? ' Perubahan yang belum disimpan ikut disimpan.' : '';
+    final ya = await konfirmasi(
+      context,
+      judul: 'Terbitkan kabar?',
+      isi: 'Kabar ini tampil di lonceng $siapa mulai waktu mulainya$popup.$simpan',
+      ya: 'Terbitkan',
+    );
+    if (!ya || !mounted) return;
+    if ((_berubah || !_tersimpan) && !await _simpan(tanpaPesan: true)) return;
+    if (!mounted) return;
+    await _jalankan(() => ref.read(fungsiBimbelProvider).terbitkanKabar(widget.programId, widget.idKabar), 'Kabar diterbitkan.');
+  }
+
+  Future<void> _tarik() async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Tarik kabar?',
+      isi: 'Kabar tidak tampil lagi untuk anggota${_jenis == JenisKabar.formulir ? ' dan formulirnya tidak bisa diisi' : ''}. Jawaban yang sudah masuk tetap tersimpan, dan kabar bisa diterbitkan lagi.',
+      ya: 'Tarik',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    await _jalankan(() => ref.read(fungsiBimbelProvider).tarikKabar(widget.programId, widget.idKabar), 'Kabar ditarik.');
+  }
+
+  Future<void> _hapus() async {
+    final ya = await konfirmasi(context, judul: 'Hapus kabar?', isi: 'Kabar ini dihapus dan tidak bisa dikembalikan.', ya: 'Hapus', bahaya: true);
+    if (!ya || !mounted) return;
+    final ok = await _jalankan(() => ref.read(fungsiBimbelProvider).hapusKabar(widget.programId, widget.idKabar), 'Kabar dihapus.');
+    if (ok && mounted) widget.padaSelesai();
+  }
+
+  Future<bool> _jalankan(Future<Object?> Function() aksi, String berhasil) async {
+    setState(() => _sibuk = true);
+    try {
+      await aksi();
+      if (mounted) tampilkanPesan(context, berhasil);
+      return true;
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+      return false;
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  Future<void> _kembali() async {
+    if (_berubah) {
+      final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan kabar ini belum disimpan.', ya: 'Buang', bahaya: true);
+      if (!ya || !mounted) return;
+    }
+    widget.padaSelesai();
+  }
+
+  Future<void> _sisipkanPeringkat() async {
+    final pid = widget.programId;
+    if (pid == null) return;
+    final tabel = await tampilkanDialogPeringkatTryout(context, programId: pid);
+    if (tabel == null || !mounted) return;
+    final hasil = sisipkanBlok(_isi.text, _isi.selection.baseOffset, tabel);
+    if (hasil.teks.length > Kontrak.batasKabarIsiMaks) {
+      tampilkanPesan(context, 'Isi kabar akan melebihi ${Kontrak.batasKabarIsiMaks} karakter. Kurangi jumlah peringkat atau isi lainnya.', galat: true);
+      return;
+    }
+    _ubah(() => _isi.value = TextEditingValue(text: hasil.teks, selection: TextSelection.collapsed(offset: hasil.kursor)));
+  }
+
+  Future<void> _pilihMulai() async {
+    final awal = _mulai ?? ref.read(jamServerProvider).sekarang();
+    final t = await pilihWaktuWib(context, awal);
+    if (t != null && mounted) _ubah(() => _mulai = t);
+  }
+
+  Future<void> _pilihSampai() async {
+    final t = await pilihWaktuWib(context, _sampai ?? _mulai);
+    if (t != null && mounted) _ubah(() => _sampai = t);
+  }
+
+  Widget _bagian(String judul, List<Widget> isi, {String? keterangan}) {
+    final tema = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: Jarak.s5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(judul, style: tema.titleMedium),
+          if (keterangan != null) ...[
+            const SizedBox(height: Jarak.s1),
+            Text(keterangan, style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
+          ],
+          const SizedBox(height: Jarak.s2),
+          ...isi,
+        ],
+      ),
+    );
+  }
+
+  static void _centang(Set<String> himpunan, String nilai, bool pilih) {
+    if (pilih) {
+      himpunan.add(nilai);
+    } else {
+      himpunan.remove(nilai);
+    }
+  }
+
+  Widget _sasaranBagian() {
+    final kelasProgram = widget.program?.bimbel ?? false ? widget.program!.kelas : const <String>[];
+    return _bagian(
+      'Sasaran',
+      keterangan: 'Kosongkan semua centang untuk semua anggota diterima. Saringan kelas hanya berlaku untuk peserta.',
+      [
+        Wrap(
+          spacing: Jarak.s2,
+          children: [
+            for (final p in PeranProgram.values)
+              FilterChip(
+                label: Text(p.label),
+                selected: _peran.contains(p.nilai),
+                onSelected: _aktif ? (v) => _ubah(() => _centang(_peran, p.nilai, v)) : null,
+              ),
+          ],
+        ),
+        if (kelasProgram.isNotEmpty) ...[
+          const SizedBox(height: Jarak.s2),
+          Wrap(
+            spacing: Jarak.s2,
+            children: [
+              for (final k in kelasProgram)
+                FilterChip(
+                  label: Text('Kelas $k'),
+                  selected: _kelas.contains(k),
+                  onSelected: _aktif ? (v) => _ubah(() => _centang(_kelas, k, v)) : null,
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: Jarak.s2),
+        const Spanduk(
+          nada: Nada.info,
+          pesan:
+              'Sasaran mengatur siapa yang mendapat lonceng, popup, dan formulir. Semua anggota diterima program ini tetap bisa '
+              'membaca setiap kabar yang sudah terbit, jadi jangan tulis hal rahasia untuk sebagian orang saja.',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final k = widget.kabar;
+    final galat = _dicoba ? _galat() : const <String>[];
+    final aktif = _aktif;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(onPressed: _sibuk ? null : () => unawaited(_kembali()), icon: const Icon(Icons.arrow_back), label: const Text('Daftar kabar')),
+        ),
+        const SizedBox(height: Jarak.s2),
+        Wrap(
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
+          children: [
+            Label(_tersimpan ? _status.label : 'Belum disimpan', nada: _status == StatusKabar.terbit ? Nada.sukses : null),
+            if (k != null && k.otomatis) const Label('Otomatis dari jadwal', ikon: Icons.event_repeat),
+            if (k != null && k.berformulir) Label('${k.jumlahJawaban} jawaban', ikon: Icons.assignment_turned_in_outlined),
+          ],
+        ),
+        if (_dijawab) ...[
+          const SizedBox(height: Jarak.s3),
+          const Spanduk(
+            nada: Nada.peringatan,
+            pesan:
+                'Formulir ini sudah dijawab. Jenis, waktu mulai, dan pertanyaan lama terkunci; teks pertanyaan, keterangan, dan '
+                'label opsinya masih bisa diubah. Pertanyaan baru hanya bisa ditambahkan di akhir dan tidak wajib. Sasaran hanya '
+                'bisa diperluas. Kabar yang sudah dijawab tidak bisa dihapus; tarik saja.',
+          ),
+        ],
+        if (_umum) ...[
+          const SizedBox(height: Jarak.s3),
+          const Spanduk(nada: Nada.info, pesan: 'Kabar umum tampil untuk semua akun portal yang sudah berprofil. Kabar umum hanya berupa info, tanpa formulir.'),
+        ],
+        _bagian('Isi', [
+          TextField(
+            controller: _judul,
+            enabled: aktif,
+            maxLength: Kontrak.batasKabarJudulMaks,
+            decoration: const InputDecoration(labelText: 'Judul'),
+            onChanged: (_) => _ubah(() {}),
+          ),
+          const SizedBox(height: Jarak.s2),
+          EditorMarkdown(controller: _isi, label: 'Isi kabar', maks: Kontrak.batasKabarIsiMaks, aktif: aktif, padaUbah: () => _ubah(() {})),
+          if (!_umum)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: aktif ? () => unawaited(_sisipkanPeringkat()) : null,
+                icon: const Icon(Icons.leaderboard_outlined),
+                label: const Text('Sisipkan peringkat tryout'),
+              ),
+            ),
+        ]),
+        _bagian('Tampil', [
+          if (!_umum)
+            SegmentedButton<JenisKabar>(
+              segments: [for (final j in JenisKabar.values) ButtonSegment(value: j, label: Text(j.label))],
+              selected: {_jenis},
+              onSelectionChanged: aktif && !_dijawab ? (s) => _ubah(() => _jenis = s.first) : null,
+            ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Tampilkan sebagai popup'),
+            subtitle: Text(
+              _jenis == JenisKabar.formulir
+                  ? 'Formulir muncul setiap anggota membuka portal sampai diisi. Anggota bisa menekan Nanti.'
+                  : 'Muncul sekali sampai anggota menekan Mengerti.',
+            ),
+            value: _popup,
+            onChanged: aktif ? (v) => _ubah(() => _popup = v) : null,
+          ),
+          Wrap(
+            spacing: Jarak.s3,
+            runSpacing: Jarak.s2,
+            children: [
+              TombolWaktu(label: 'Mulai', nilai: _mulai, aktif: aktif && !_dijawab, padaPilih: () => unawaited(_pilihMulai())),
+              TombolWaktu(
+                label: 'Selesai',
+                nilai: _sampai,
+                aktif: aktif,
+                padaPilih: () => unawaited(_pilihSampai()),
+                padaHapus: _sampai == null ? null : () => _ubah(() => _sampai = null),
+              ),
+            ],
+          ),
+          const SizedBox(height: Jarak.s1),
+          Text('Waktu dalam WIB. Tanpa waktu selesai, kabar tampil terus dan formulir tetap dibuka.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
+        ]),
+        if (!_umum) _sasaranBagian(),
+        if (!_umum && _jenis == JenisKabar.formulir)
+          _bagian('Formulir', keterangan: 'Paling banyak ${Kontrak.batasKabarPertanyaanMaks} pertanyaan dan ${Kontrak.batasKabarBerkasMaks} unggah berkas.', [
+            PembangunFormulir(
+              awal: _pertanyaan,
+              terkunci: _terkunci,
+              aktif: aktif,
+              padaUbah: (p) => _ubah(() => _pertanyaan = p),
+            ),
+          ]),
+        if (galat.isNotEmpty) ...[const SizedBox(height: Jarak.s4), DaftarGalat(galat)],
+        const SizedBox(height: Jarak.s5),
+        Wrap(
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
+          children: [
+            FilledButton.icon(onPressed: aktif ? () => unawaited(_tekanSimpan()) : null, icon: const Icon(Icons.save_outlined), label: const Text('Simpan')),
+            if (_status != StatusKabar.terbit)
+              OutlinedButton.icon(onPressed: aktif ? () => unawaited(_terbitkan()) : null, icon: const Icon(Icons.campaign_outlined), label: const Text('Terbitkan')),
+            if (_tersimpan && _status == StatusKabar.terbit)
+              OutlinedButton.icon(onPressed: aktif ? () => unawaited(_tarik()) : null, icon: const Icon(Icons.unpublished_outlined), label: const Text('Tarik')),
+            if (_tersimpan)
+              TextButton.icon(
+                onPressed: aktif && !_dijawab ? () => unawaited(_hapus()) : null,
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Hapus'),
+              ),
+          ],
+        ),
+        if (!_umum && k != null && k.berformulir) ...[
+          const SizedBox(height: Jarak.s6),
+          const Divider(),
+          if (_lihatHasil)
+            HasilKabarAdmin(programId: widget.programId!, kabar: k)
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => setState(() => _lihatHasil = true),
+                icon: const Icon(Icons.table_chart_outlined),
+                label: Text('Lihat hasil (${k.jumlahJawaban} jawaban)'),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}

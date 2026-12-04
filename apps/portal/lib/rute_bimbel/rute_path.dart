@@ -40,6 +40,9 @@ abstract final class Rute {
   static const String adminPengguna = '/admin/pengguna';
   static const String adminAlumni = '/admin/alumni';
 
+  /// Kabar umum untuk semua akun portal.
+  static const String adminKabar = '/admin/kabar';
+
   /// Encode satu komponen jalur. Titik tunggal dan ganda ikut di-encode supaya tidak dibaca sebagai `.` atau `..`.
   static String _k(String komponen) {
     final e = Uri.encodeComponent(komponen);
