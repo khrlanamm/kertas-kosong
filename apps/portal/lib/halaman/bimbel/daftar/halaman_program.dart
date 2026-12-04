@@ -142,7 +142,9 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     final bisaUbah = dibuka && saya.status != StatusPendaftar.ditolak;
     final aturan = p.aturan(saya.peran);
     // Menunggu boleh dibatalkan kapan saja; peserta yang langsung diterima (seleksi otomatis) hanya selama pendaftaran dibuka.
-    final bisaBatal = aktif && (saya.status == StatusPendaftar.menunggu || (saya.status == StatusPendaftar.diterima && !aturan.seleksiManual && dibuka));
+    // Yang sudah tercatat hadir di seminar tidak bisa membatalkan (server menolak).
+    final bisaBatal =
+        aktif && saya.hadir == null && (saya.status == StatusPendaftar.menunggu || (saya.status == StatusPendaftar.diterima && !aturan.seleksiManual && dibuka));
     final anggota = p.bimbel && saya.status != StatusPendaftar.ditolak;
     return KartuStatusDaftar(
       saya: saya,
@@ -211,6 +213,12 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     final kuota = teksKuota(p, PeranProgram.peserta);
     final keadaan = keadaanPeran(p, PeranProgram.peserta, sekarang);
     final tema = Theme.of(context).textTheme;
+    // Absen dibuka: pendaftar baru boleh daftar di tempat walau periode pendaftaran sudah lewat (kuota tetap berlaku), lalu
+    // langsung kembali ke halaman absen.
+    final absenDibuka = aktif && p.absenSeminarTerbukaPada(sekarang);
+    final diTempat = absenDibuka && keadaan != KeadaanPeran.dibuka && !aturan.penuh(p.penghitung.untuk(PeranProgram.peserta));
+    final bisaDaftar = saya == null && aktif && (keadaan == KeadaanPeran.dibuka || diTempat);
+    final keAbsen = absenDibuka ? Rute.absen(programId: p.id) : null;
     return [
       Card(
         child: Padding(
@@ -249,16 +257,84 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
               ),
               if (aturan.info.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), Konten(aturan.info, style: tema.bodyMedium?.copyWith(height: 1.5))],
               const SizedBox(height: Jarak.s3),
-              Text(aktif ? teksKeadaanPeran(p, PeranProgram.peserta, sekarang) : 'Pendaftaran sudah ditutup.', style: tema.bodyMedium),
-              if (saya == null && aktif && keadaan == KeadaanPeran.dibuka) ...[
+              Text(
+                diTempat ? 'Pendaftaran sudah lewat, tetapi kamu masih bisa daftar di tempat selama absen dibuka.' : (aktif ? teksKeadaanPeran(p, PeranProgram.peserta, sekarang) : 'Pendaftaran sudah ditutup.'),
+                style: tema.bodyMedium,
+              ),
+              if (bisaDaftar) ...[
                 const SizedBox(height: Jarak.s4),
-                FilledButton(onPressed: () => context.push(Rute.formDaftar(p.id, PeranProgram.peserta)), child: const Text('Daftar seminar')),
+                FilledButton(
+                  onPressed: () => context.push(Rute.formDaftar(p.id, PeranProgram.peserta, ke: keAbsen)),
+                  child: Text(diTempat ? 'Daftar di tempat' : 'Daftar seminar'),
+                ),
               ],
             ],
           ),
         ),
       ),
+      if (saya?.hadir != null || (absenDibuka && saya != null && saya.status != StatusPendaftar.ditolak)) ...[
+        const SizedBox(height: Jarak.s3),
+        _KartuAbsenSeminar(program: p, saya: saya!, absenDibuka: absenDibuka),
+      ],
     ];
+  }
+}
+
+/// Kartu absen seminar untuk pendaftar: sudah tercatat hadir (jamnya), atau tombol **Absen** selama absen dibuka. Pendaftar
+/// yang masih menunggu diberi tahu untuk meminta bantuan panitia.
+class _KartuAbsenSeminar extends StatelessWidget {
+  const _KartuAbsenSeminar({required this.program, required this.saya, required this.absenDibuka});
+
+  final ProgramBimbel program;
+  final PendaftarProgram saya;
+  final bool absenDibuka;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final hadir = saya.hadir;
+    final menunggu = saya.status == StatusPendaftar.menunggu;
+    final String teks;
+    if (hadir != null) {
+      teks = 'Kamu tercatat hadir pukul ${formatJam(hadir.waktu)}.';
+    } else if (menunggu) {
+      teks = 'Absen sedang dibuka, tetapi pendaftaranmu belum diterima. Minta bantuan panitia di lokasi.';
+    } else {
+      final sampai = program.absenSampai;
+      teks = 'Absen sedang dibuka${sampai == null ? '' : ' sampai ${formatJam(sampai)}'}. Pindai QR di layar panitia, atau ketik kodenya di sini.';
+    }
+    return Card(
+      key: const ValueKey('kartu-absen-seminar'),
+      child: Padding(
+        padding: const EdgeInsets.all(Jarak.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(child: Icon(hadir != null ? Icons.how_to_reg : Icons.qr_code_2, color: hadir != null ? Nada.sukses.ikon : Warna.tinta700)),
+                const SizedBox(width: Jarak.s3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(header: true, child: Text('Absen seminar', style: tema.titleSmall)),
+                      const SizedBox(height: Jarak.s1),
+                      Text(teks, style: tema.bodyMedium),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (hadir == null && !menunggu && absenDibuka) ...[
+              const SizedBox(height: Jarak.s3),
+              FilledButton.icon(onPressed: () => context.push(Rute.absen(programId: program.id)), icon: const Icon(Icons.how_to_reg_outlined), label: const Text('Absen')),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }
 

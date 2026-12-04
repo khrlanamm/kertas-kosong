@@ -50,8 +50,8 @@ import 'widget/umum.dart';
 ///
 /// Peta rute (jalur tanpa shell tampil layar penuh; pembangun jalurnya ada di `Rute`):
 /// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
-/// - Tanpa shell: `/profil`, `/data-saya`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran`,
-///   `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/admin/program/:id/qr` (layar QR
+/// - Tanpa shell: `/profil`, `/data-saya`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
+///   `ke`), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/admin/program/:id/qr` (layar QR
 ///   seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
 ///   penuh, jadi di luar shell), serta tryout `/ujian`, `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`. Daftar tryout
 ///   tetap tanpa shell karena akun yang bukan anggota (tanpa konteks) juga memakainya; menu "Tryout" di `AnggotaShell` membukanya,
@@ -133,7 +133,11 @@ List<RouteBase> tabelRute() => [
     routes: [
       GoRoute(
         path: 'daftar/:peran',
-        builder: (context, state) => HalamanFormDaftar(programId: state.pathParameters['id']!, peran: state.pathParameters['peran']!),
+        builder: (context, state) => HalamanFormDaftar(
+          programId: state.pathParameters['id']!,
+          peran: state.pathParameters['peran']!,
+          ke: state.uri.queryParameters['ke'],
+        ),
       ),
     ],
   ),

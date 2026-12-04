@@ -13,14 +13,17 @@ import '../../../tema.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
+import '../../../util/waktu.dart';
 import '../../../widget/kepala_halaman.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'form/baris_peran.dart';
 import 'form/kartu_status.dart';
 import 'form/penyedia_daftar.dart';
 
-/// Daftar program bimbel yang pendaftarannya terbuka (rute /daftar). Seminar tidak ada di sini. Tiap kartu menunjukkan
-/// keadaan pendaftaran tiga peran; bila akun sudah mendaftar di program itu, kartu menampilkan statusnya.
+/// Daftar program bimbel yang pendaftarannya terbuka (rute /daftar). Seminar tidak didaftar di sini, kecuali spanduk di
+/// atas untuk seminar yang absennya sedang dibuka (tautan ke `/absen?p=<id>`). Tiap kartu menunjukkan keadaan pendaftaran
+/// tiga peran; bila akun sudah mendaftar di program itu, kartu menampilkan statusnya.
 class HalamanDaftar extends ConsumerWidget {
   const HalamanDaftar({super.key});
 
@@ -37,19 +40,27 @@ class HalamanDaftar extends ConsumerWidget {
         error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programTerbitBimbelProvider)),
         data: (semua) {
           final daftar = programBimbelTerbuka(semua, sekarang, sertakanUji: admin);
+          final seminar = seminarAbsenDibuka(semua, sekarang, sertakanUji: admin);
           return ListView(
             children: [
               Lebar(
                 maks: 760,
                 child: daftar.isEmpty
-                    ? const Kosong(
-                        ikon: Icons.event_busy_outlined,
-                        judul: 'Belum ada pendaftaran yang dibuka.',
-                        pesan: 'Pantau Instagram kami.',
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final p in seminar) _SpandukAbsenSeminar(program: p),
+                          const Kosong(
+                            ikon: Icons.event_busy_outlined,
+                            judul: 'Belum ada pendaftaran yang dibuka.',
+                            pesan: 'Pantau Instagram kami.',
+                          ),
+                        ],
                       )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          for (final p in seminar) _SpandukAbsenSeminar(program: p),
                           const KepalaHalaman(
                             judul: 'Pilih programmu',
                             keterangan: 'Pilih peran yang kamu minati. Satu akun hanya bisa terdaftar di satu program yang sedang berjalan.',
@@ -124,6 +135,33 @@ class _KartuProgram extends ConsumerWidget {
               child: TextButton(onPressed: () => context.push(Rute.program(program.id)), child: const Text('Lihat detail program')),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Spanduk seminar yang absennya sedang dibuka, dengan tombol **Absen** ke halaman absen seminar.
+class _SpandukAbsenSeminar extends StatelessWidget {
+  const _SpandukAbsenSeminar({required this.program});
+
+  final ProgramBimbel program;
+
+  @override
+  Widget build(BuildContext context) {
+    final sampai = program.absenSampai;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Jarak.s4),
+      child: Spanduk(
+        key: ValueKey('spanduk-absen-${program.id}'),
+        nada: Nada.sukses,
+        ikon: Icons.qr_code_2,
+        judul: 'Absen ${program.judul.isEmpty ? 'seminar' : program.judul} sedang dibuka',
+        pesan: '${sampai == null ? '' : 'Sampai ${formatJam(sampai)}. '}Pindai QR di layar panitia, atau ketik kodenya di halaman absen.',
+        aksi: FilledButton.icon(
+          onPressed: () => context.push(Rute.absen(programId: program.id)),
+          icon: const Icon(Icons.how_to_reg_outlined),
+          label: const Text('Absen'),
         ),
       ),
     );

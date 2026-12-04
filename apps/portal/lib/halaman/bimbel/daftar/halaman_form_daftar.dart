@@ -11,6 +11,7 @@ import '../../../data/model.dart' show Pengguna, StatusPendaftar;
 import '../../../data/providers.dart' show authProvider, penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../rute_bimbel/tentukan_redirect.dart' show layak;
 import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../util/waktu.dart';
@@ -31,11 +32,16 @@ import 'form/penyedia_daftar.dart';
 /// Formulir pendaftaran (rute /program/:id/daftar/:peran): satu widget dengan bagian per peran (peserta, tentor,
 /// fasilitator) dan bentuk lama untuk seminar. Mode ubah bila akun sudah mendaftar: judul "Perbarui pendaftaran", foto
 /// opsional, tombol "Simpan perubahan". Pendaftaran yang ditolak hanya menampilkan alasannya.
+///
+/// Seminar yang absennya sedang dibuka menerima pendaftar baru walau periode pendaftaran sudah lewat (daftar di tempat;
+/// kuota tetap berlaku). Query [ke] (mis. `/absen?p=<id>`) adalah tujuan setelah pendaftaran terkirim; hanya dipakai bila
+/// lolos pemeriksaan yang sama dengan `ke` router ([layak]: jalur dalam portal, tidak terlalu panjang).
 class HalamanFormDaftar extends ConsumerWidget {
-  const HalamanFormDaftar({super.key, required this.programId, required this.peran});
+  const HalamanFormDaftar({super.key, required this.programId, required this.peran, this.ke});
 
   final String programId;
   final String peran;
+  final String? ke;
 
   void _kembali(BuildContext context) => context.canPop() ? context.pop() : context.go(Rute.program(programId));
 
@@ -83,6 +89,7 @@ class HalamanFormDaftar extends ConsumerWidget {
           profil: profil.value,
           uid: user?.uid ?? '',
           email: user?.email ?? profil.value?.email ?? '',
+          ke: layak(ke) ? ke : null,
         );
       },
     );
@@ -97,7 +104,16 @@ class HalamanFormDaftar extends ConsumerWidget {
 }
 
 class _FormDaftarIsi extends ConsumerStatefulWidget {
-  const _FormDaftarIsi({super.key, required this.program, required this.peran, required this.saya, required this.profil, required this.uid, required this.email});
+  const _FormDaftarIsi({
+    super.key,
+    required this.program,
+    required this.peran,
+    required this.saya,
+    required this.profil,
+    required this.uid,
+    required this.email,
+    this.ke,
+  });
 
   final ProgramBimbel program;
   final PeranProgram peran;
@@ -105,6 +121,9 @@ class _FormDaftarIsi extends ConsumerStatefulWidget {
   final Pengguna? profil;
   final String uid;
   final String email;
+
+  /// Tujuan setelah pendaftaran terkirim (sudah diperiksa [layak]); null = layar sukses biasa.
+  final String? ke;
 
   @override
   ConsumerState<_FormDaftarIsi> createState() => _FormDaftarIsiState();
@@ -235,7 +254,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       }
       hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
       _adaDraf = false;
-      if (mounted) setState(() => _hasil = status);
+      if (!mounted) return;
+      final ke = widget.ke;
+      if (ke != null) {
+        // Daftar di tempat: langsung kembali ke tujuan (mis. halaman absen seminar) tanpa layar sukses.
+        tampilkanPesan(context, status == StatusPendaftar.diterima ? 'Pendaftaranmu terkirim. Kamu sudah terdaftar.' : 'Pendaftaranmu terkirim dan menunggu panitia.');
+        context.go(ke);
+        return;
+      }
+      setState(() => _hasil = status);
     } catch (e) {
       final galat = GalatBimbel.dari(e);
       if (mounted) {
@@ -296,6 +323,10 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     body: isi,
   );
 
+  /// Daftar di tempat: pendaftar BARU seminar yang absennya sedang dibuka boleh mendaftar di luar periode pendaftaran
+  /// (kontrak `daftarProgram`). Kirim ulang tetap mengikuti periode biasa.
+  bool _diTempat(DateTime sekarang) => _seminar && widget.saya == null && _program.terbit && _program.absenSeminarTerbukaPada(sekarang);
+
   /// Keadaan yang menghalangi pengisian formulir, atau null bila formulir boleh tampil.
   Widget? _halangan(BuildContext context, DateTime sekarang) {
     final p = _program;
@@ -329,6 +360,11 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     }
     if (!(p.terbit && p.aktif(sekarang))) {
       return blok('Pendaftaran sudah ditutup', 'Program ini sudah tidak membuka pendaftaran.', aksi: [keProgram]);
+    }
+    if (_diTempat(sekarang)) {
+      // Di luar periode pendaftaran pun boleh, tetapi kuota tetap berlaku.
+      if (!p.aturan(peran).penuh(p.penghitung.untuk(peran))) return null;
+      return blok('Kuota pendaftaran sudah penuh.', 'Kuota seminar ini sudah terisi semua. Minta bantuan panitia di lokasi.', aksi: [keProgram]);
     }
     final keadaan = keadaanPeran(p, peran, sekarang);
     if (keadaan == KeadaanPeran.belumBuka || keadaan == KeadaanPeran.belumDiatur) {
@@ -447,7 +483,9 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
           KepalaHalaman(
             judul: p.judul,
             keterangan: _seminar
-                ? 'Pendaftaran seminar. ${teksKeadaanPeran(p, PeranProgram.peserta, sekarang)}'
+                ? (_diTempat(sekarang) && keadaanPeran(p, PeranProgram.peserta, sekarang) != KeadaanPeran.dibuka
+                      ? 'Daftar di tempat. Absen seminar sedang dibuka, jadi kamu masih bisa mendaftar.'
+                      : 'Pendaftaran seminar. ${teksKeadaanPeran(p, PeranProgram.peserta, sekarang)}')
                 : 'Peran: ${widget.peran.label}. ${teksKeadaanPeran(p, widget.peran, sekarang)}',
             jarakBawah: Jarak.s4,
           ),

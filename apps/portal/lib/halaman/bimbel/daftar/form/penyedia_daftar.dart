@@ -87,3 +87,11 @@ List<ProgramBimbel> programBimbelTerbuka(List<ProgramBimbel> semua, DateTime sek
   hasil.sort((a, b) => (b.dibuat ?? nol).compareTo(a.dibuat ?? nol));
   return hasil;
 }
+
+/// Seminar terbit yang absennya sedang dibuka pada [sekarang], yang absennya paling cepat ditutup lebih dulu. Seminar uji
+/// coba hanya muncul bagi admin ([sertakanUji]).
+List<ProgramBimbel> seminarAbsenDibuka(List<ProgramBimbel> semua, DateTime sekarang, {bool sertakanUji = false}) {
+  final hasil = [for (final p in semua) if (!p.bimbel && p.terbit && p.absenSeminarTerbukaPada(sekarang) && (sertakanUji || !p.uji)) p];
+  hasil.sort((a, b) => a.absenSampai!.compareTo(b.absenSampai!));
+  return hasil;
+}
