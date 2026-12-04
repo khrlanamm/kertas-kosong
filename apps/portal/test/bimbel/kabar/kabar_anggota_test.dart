@@ -165,7 +165,7 @@ void main() {
       expect(find.byTooltip('Kabar, 2 baru'), findsOneWidget);
       await tester.tap(find.byTooltip('Kabar, 2 baru'));
       await tester.pumpAndSettle();
-      expect(h.router.routerDelegate.currentConfiguration.uri.path, Rute.kabar);
+      expect(h.router.state.uri.path, Rute.kabar);
       final tulis = h.repo.bacaanDitulis.single;
       expect(tulis.terakhirDilihat, isNull, reason: 'waktu server');
       expect(find.byTooltip('Kabar'), findsOneWidget, reason: 'lonceng kembali nol');

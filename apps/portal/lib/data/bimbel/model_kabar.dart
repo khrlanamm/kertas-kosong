@@ -350,7 +350,7 @@ Map<String, IsianKabar> isianDari(Object? v) {
   final m = petaDari(v);
   return {
     for (final e in m.entries)
-      if (IsianKabar.dari(e.value) case final i?) e.key: i,
+      e.key: ?IsianKabar.dari(e.value),
   };
 }
 

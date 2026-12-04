@@ -23,7 +23,7 @@ class LoncengKabar extends ConsumerWidget {
       tooltip: n == 0 ? 'Kabar' : 'Kabar, $n baru',
       onPressed: () {
         final router = GoRouter.maybeOf(context);
-        if (router == null || router.routerDelegate.currentConfiguration.uri.path == Rute.kabar) return;
+        if (router == null || router.state.uri.path == Rute.kabar) return;
         router.push(Rute.kabar);
       },
       icon: Badge(

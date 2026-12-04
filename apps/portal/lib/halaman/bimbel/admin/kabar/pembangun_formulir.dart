@@ -245,7 +245,11 @@ class _PembangunFormulirState extends State<PembangunFormulir> {
           TextButton.icon(
             onPressed: ubahStruktur && p.opsi.length < Kontrak.batasKabarOpsiMaks
                 ? () {
-                    final id = idBaruKabar('o', p.opsi.map((o) => o.id));
+                    // Id opsi yang sudah dihapus tetap dihindari: pengendali teksnya masih tersimpan di `_kendali`.
+                    final id = idBaruKabar('o', [
+                      ...p.opsi.map((o) => o.id),
+                      ..._kendali.keys.where((k) => k.startsWith('${p.id}/opsi/')).map((k) => k.split('/').last),
+                    ]);
                     _ganti(i, _p[i].salin(opsi: [..._p[i].opsi, OpsiKabar(id: id, label: '')]));
                   }
                 : null,

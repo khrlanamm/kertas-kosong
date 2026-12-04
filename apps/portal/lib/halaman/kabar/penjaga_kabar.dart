@@ -92,7 +92,8 @@ class _PenjagaKabarState extends ConsumerState<PenjagaKabar> {
   Future<void> _periksa() async {
     if (_tampil || !mounted) return;
     if (ref.read(uidAktifProvider) == null || ref.read(penggunaProvider).value == null) return;
-    if (!ruteBolehPopup(widget.router.routerDelegate.currentConfiguration.uri.path)) return;
+    // `state` mengikuti rute yang di-push (absen, QR, tryout); `currentConfiguration.uri` tetap rute dasarnya.
+    if (widget.router.routerDelegate.currentConfiguration.isEmpty || !ruteBolehPopup(widget.router.state.uri.path)) return;
     final keadaan = ref.read(keadaanKabarProvider).value;
     if (keadaan == null) return;
     final antrean = keadaan.antreanPopup(ditunda: ref.read(kabarDitundaProvider));
@@ -123,8 +124,10 @@ class _PenjagaKabarState extends ConsumerState<PenjagaKabar> {
     final aktif = ref.watch(uidAktifProvider) != null && ref.watch(penggunaProvider.select((a) => a.value != null));
     if (aktif) {
       // Menjaga kabar tetap dipantau selama akun aktif, dan memeriksa antrean setiap kabar atau bacaan berubah.
-      ref.listen(keadaanKabarProvider, (_, _) => _jadwalkan(), fireImmediately: true);
+      ref.listen(keadaanKabarProvider, (_, _) => _jadwalkan());
       ref.listen(kabarDitundaProvider, (_, _) => _jadwalkan());
+      // `WidgetRef.listen` tidak punya `fireImmediately`: periksa antrean sekali setelah frame ini (idempoten).
+      _jadwalkan();
     }
     return widget.child;
   }
