@@ -12,6 +12,7 @@ import {
   getDoc,
   getDocs,
   limit as batas,
+  orderBy,
   query,
   setDoc,
   Timestamp,
@@ -22,6 +23,8 @@ import {
   AKTOR,
   ALUMNI,
   alumniBaru,
+  BACAAN_KABAR_ADA,
+  bacaanBaru,
   buatLingkungan,
   dbAktor,
   fasilitatorSlot,
@@ -466,6 +469,140 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru] of [
 }
 
 // ---------------------------------------------------------------------------------------------
+// Kabar (A-130; MATRIKS_AKSES "program/{pid}/kabar/{id}", "kabar/{id}", "program/{pid}/jawaban/{id}", "bacaanKabar/{uid}").
+// Kabar program: pendaftar diterima program itu (peserta, tentor, fasilitator; bukan menunggu, ditolak, atau sandi belum
+// verifikasi) membaca yang terbit dengan list `status == 'terbit'` dan limit <= 100; admin semua. Kabar umum: semua akun sah.
+// Tulis keduanya false, admin juga (lewat kelolaKabar).
+
+const kabarKlien = (ubahan = {}) => ({
+  judul: "Kabar dari klien",
+  isi: "",
+  jenis: "info",
+  popup: true,
+  mulai: Timestamp.fromMillis(Date.now()),
+  sampai: null,
+  status: "terbit",
+  sasaran: { peran: [], kelas: [] },
+  formulir: null,
+  sumber: "admin",
+  rujukan: null,
+  jumlahJawaban: 0,
+  dibuat: stempel(),
+  diperbarui: stempel(),
+  terbitPada: stempel(),
+  ...ubahan,
+});
+const terbit = () => [where("status", "==", "terbit"), orderBy("mulai", "desc")];
+
+{
+  const K = "kabar program";
+  const bolehBaca = (a) => admin(a) || ANGGOTA.includes(a);
+  for (const a of SEMUA) {
+    kasus(K, a, "get", bolehBaca(a), baca(P(ID.utama, "kabar/k-terbit")), { sasaran: "terbit" });
+    kasus(K, a, "get", admin(a), baca(P(ID.utama, "kabar/k-draf")), { sasaran: "draf" });
+    kasus(K, a, "get", admin(a), baca(P(ID.utama, "kabar/k-ditarik")), { sasaran: "ditarik" });
+    kasus(K, a, "list limit 100", bolehBaca(a), daftar(P(ID.utama, "kabar"), ...terbit(), batas(100)), { sasaran: "status == terbit (kueri kabarProgram)" });
+    kasus(K, a, "list limit 100", admin(a), daftar(P(ID.utama, "kabar"), orderBy("mulai", "desc"), batas(100)), { sasaran: "tanpa saringan status (kueri kabarProgramAdmin)" });
+    kasus(K, a, "list tanpa limit", admin(a), daftar(P(ID.utama, "kabar"), ...terbit()), { sasaran: "status == terbit" });
+    kasus(K, a, "list limit 101", admin(a), daftar(P(ID.utama, "kabar"), ...terbit(), batas(101)), { sasaran: "status == terbit" });
+    kasus(K, a, "create", false, buat(P(ID.utama, `kabar/baru-${uidIsi(a)}`), kabarKlien()), { tulis: true });
+    kasus(K, a, "update", false, ubah(P(ID.utama, "kabar/k-terbit"), { judul: "Diubah klien", diperbarui: stempel() }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(P(ID.utama, "kabar/k-draf")), { tulis: true });
+  }
+  // Pendaftar diterima program lain hanya membaca kabar programnya sendiri.
+  kasus(K, "pesertaLain", "get", true, baca(P(ID.lain, "kabar/k-terbit")), { sasaran: "program sendiri" });
+  kasus(K, "pesertaLain", "list limit 100", true, daftar(P(ID.lain, "kabar"), ...terbit(), batas(100)), { sasaran: "program sendiri" });
+  kasus(K, "peserta", "get", false, baca(P(ID.lain, "kabar/k-terbit")), { sasaran: "program lain" });
+}
+
+{
+  const K = "kabar umum";
+  const bolehBaca = (a) => SAH.includes(a);
+  for (const a of SEMUA) {
+    kasus(K, a, "get", bolehBaca(a), baca("kabar/u-terbit"), { sasaran: "terbit" });
+    kasus(K, a, "get", admin(a), baca("kabar/u-draf"), { sasaran: "draf" });
+    kasus(K, a, "get", admin(a), baca("kabar/u-ditarik"), { sasaran: "ditarik" });
+    kasus(K, a, "list limit 100", bolehBaca(a), daftar("kabar", ...terbit(), batas(100)), { sasaran: "status == terbit (kueri kabarUmum)" });
+    kasus(K, a, "list limit 100", admin(a), daftar("kabar", orderBy("mulai", "desc"), batas(100)), { sasaran: "tanpa saringan status (kueri kabarAdmin)" });
+    kasus(K, a, "list tanpa limit", admin(a), daftar("kabar", ...terbit()), { sasaran: "status == terbit" });
+    kasus(K, a, "list limit 101", admin(a), daftar("kabar", ...terbit(), batas(101)), { sasaran: "status == terbit" });
+    kasus(K, a, "create", false, buat(`kabar/baru-${uidIsi(a)}`, kabarKlien()), { tulis: true });
+    kasus(K, a, "update", false, ubah("kabar/u-terbit", { judul: "Diubah klien", diperbarui: stempel() }), { tulis: true });
+    kasus(K, a, "delete", false, hapus("kabar/u-draf"), { tulis: true });
+  }
+}
+
+// jawaban: sama dengan hadiah (milik sendiri atau admin, limit <= 300); tulis false (lewat kelolaKabar.jawab).
+{
+  const K = "jawaban";
+  const pemilikSah = (a) => SAH.includes(a) && a !== "admin";
+  for (const a of SEMUA) {
+    if (PUNYA_DOKUMEN.includes(a)) {
+      kasus(K, a, "get", pemilikSah(a), baca(P(pidMilik(a), `jawaban/k-terbit_${u(a)}`)), { sasaran: "milik sendiri" });
+      kasus(K, a, "list limit 300", pemilikSah(a), daftar(P(pidMilik(a), "jawaban"), where("uid", "==", u(a)), batas(300)), { sasaran: "where uid == saya" });
+      kasus(K, a, "list limit 100", pemilikSah(a), daftar(P(pidMilik(a), "jawaban"), where("uid", "==", u(a)), batas(100)), { sasaran: "kueri jawabanSaya" });
+      kasus(K, a, "list tanpa limit", false, daftar(P(pidMilik(a), "jawaban"), where("uid", "==", u(a))), { sasaran: "where uid == saya" });
+      kasus(K, a, "list limit 301", false, daftar(P(pidMilik(a), "jawaban"), where("uid", "==", u(a)), batas(301)), { sasaran: "where uid == saya, melebihi batas" });
+    }
+    kasus(K, a, "get", admin(a) || a === "peserta", baca(P(ID.utama, "jawaban/k-terbit_pesertaA")), { sasaran: "milik peserta program ini" });
+    kasus(K, a, "list limit 900", admin(a), daftar(P(ID.utama, "jawaban"), where("kabarId", "==", "k-terbit"), batas(900)), { sasaran: "semua jawaban satu kabar (kueri jawabanKabar)" });
+    kasus(K, a, "list tanpa limit", admin(a), daftar(P(ID.utama, "jawaban")), { sasaran: "semua jawaban" });
+    kasus(K, a, "create", false, buat(P(ID.utama, `jawaban/k-terbit_${uidIsi(a)}-baru`), { uid: uidIsi(a), kabarId: "k-terbit", isian: {}, dikirim: stempel(), diperbarui: stempel() }), { tulis: true });
+    kasus(K, a, "update", false, ubah(P(ID.utama, "jawaban/k-terbit_pesertaA"), { isian: {}, diperbarui: stempel() }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(P(ID.utama, "jawaban/k-terbit_pesertaA")), { tulis: true });
+  }
+}
+
+// bacaanKabar/{uid}: hanya pemilik akun sah (get, create, update dengan kunci tepat); admin pun hanya miliknya sendiri; list
+// dan delete ditolak semua.
+{
+  const K = "bacaanKabar";
+  const pemilikSah = (a) => SAH.includes(a);
+  for (const a of SEMUA) {
+    const sendiri = `bacaanKabar/${uidIsi(a)}`;
+    const ada = BACAAN_KABAR_ADA.includes(u(a));
+    kasus(K, a, ada ? "update (set)" : "create", pemilikSah(a), buat(sendiri, bacaanBaru()), { tulis: true, sasaran: "milik sendiri" });
+    if (ada) {
+      kasus(K, a, "get", pemilikSah(a), baca(sendiri), { sasaran: "milik sendiri" });
+      kasus(K, a, "update", pemilikSah(a), ubah(sendiri, { terakhirDilihat: Timestamp.fromMillis(Date.now() - 1000), diperbarui: stempel() }), { tulis: true, sasaran: "milik sendiri, sebagian kunci" });
+      kasus(K, a, "delete", false, hapus(sendiri), { tulis: true, sasaran: "milik sendiri" });
+    }
+    kasus(K, a, "get", a === "peserta", baca("bacaanKabar/pesertaA"), { sasaran: "milik pesertaA" });
+    kasus(K, a, "update", a === "peserta", ubah("bacaanKabar/pesertaA", { dikonfirmasi: [], diperbarui: stempel() }), { tulis: true, sasaran: "milik pesertaA" });
+    kasus(K, a, "delete", false, hapus("bacaanKabar/pesertaA"), { tulis: true, sasaran: "milik pesertaA" });
+    kasus(K, a, "list limit 10", false, daftar("bacaanKabar", batas(10)));
+    kasus(K, a, "list limit 10", false, daftar("bacaanKabar", where("terakhirDilihat", ">", Timestamp.fromMillis(0)), batas(10)), { sasaran: "dengan saringan" });
+  }
+}
+
+{
+  // Serangan bentuk bacaanKabar (A-130): kunci tepat, ukuran larik, jam, dan profil harus ada.
+  const P_ = "peserta";
+  const tulisSendiri = (data) => buat("bacaanKabar/pesertaA", data);
+  serangan("bacaanKabar: bentuk sah", P_, true, tulisSendiri(bacaanBaru()));
+  serangan("bacaanKabar: dikonfirmasi kosong sah", P_, true, tulisSendiri(bacaanBaru({ dikonfirmasi: [] })));
+  serangan("bacaanKabar: tepat 200 butir sah", P_, true, tulisSendiri(bacaanBaru({ dikonfirmasi: Array.from({ length: 200 }, (_, i) => `_/k${i}`) })));
+  serangan("bacaanKabar: 201 butir ditolak", P_, false, tulisSendiri(bacaanBaru({ dikonfirmasi: Array.from({ length: 201 }, (_, i) => `_/k${i}`) })));
+  serangan("bacaanKabar: kunci tambahan ditolak", P_, false, tulisSendiri(bacaanBaru({ uid: "pesertaA" })));
+  {
+    const { dikonfirmasi: _buang, ...tanpa } = bacaanBaru();
+    serangan("bacaanKabar: kunci dikonfirmasi hilang ditolak", P_, false, tulisSendiri(tanpa));
+  }
+  {
+    const { diperbarui: _buang, ...tanpa } = bacaanBaru();
+    serangan("bacaanKabar: kunci diperbarui hilang ditolak", P_, false, tulisSendiri(tanpa));
+  }
+  serangan("bacaanKabar: terakhirDilihat di masa depan ditolak", P_, false, tulisSendiri(bacaanBaru({ terakhirDilihat: Timestamp.fromMillis(Date.now() + 3_600_000) })));
+  serangan("bacaanKabar: terakhirDilihat bukan waktu ditolak", P_, false, tulisSendiri(bacaanBaru({ terakhirDilihat: "2027-01-01" })));
+  serangan("bacaanKabar: diperbarui bukan waktu server ditolak", P_, false, tulisSendiri(bacaanBaru({ diperbarui: Timestamp.fromMillis(Date.now() - 1000) })));
+  serangan("bacaanKabar: dikonfirmasi bukan larik ditolak", P_, false, tulisSendiri(bacaanBaru({ dikonfirmasi: { a: true } })));
+  serangan("bacaanKabar: ubah sebagian dengan larik 201 ditolak", P_, false, ubah("bacaanKabar/pesertaA", { dikonfirmasi: Array.from({ length: 201 }, (_, i) => `_/k${i}`), diperbarui: stempel() }));
+  serangan("bacaanKabar: akun sah tanpa profil tidak bisa menulis", (e) => sebagai(e, "tanpaProfil"), false, buat("bacaanKabar/tanpaProfil", bacaanBaru()));
+  serangan("bacaanKabar: menulis milik akun lain ditolak", P_, false, buat("bacaanKabar/sah1", bacaanBaru()));
+  serangan("bacaanKabar: admin menulis milik akun lain ditolak", "admin", false, buat("bacaanKabar/pesertaA", bacaanBaru()));
+}
+
+// ---------------------------------------------------------------------------------------------
 // ujian/*/soal dan stimulus: hanya admin (tidak berubah)
 
 for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
@@ -843,7 +980,7 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   serangan("collection-group pendaftar: tamu ditolak", "tamu", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "pesertaA"))), { tulis: false });
   serangan("collection-group pendaftar: admin tanpa saringan diterima", "admin", true, (db) => getDocs(query(collectionGroup(db, "pendaftar"), batas(300))), { tulis: false });
   // `alumni` koleksi akar: rule-nya tanpa wildcard rekursif, jadi query collection-group atasnya ditolak, admin juga.
-  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "hadiah", "kampanye", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni"]) {
+  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "hadiah", "kampanye", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni", "kabar", "jawaban", "bacaanKabar"]) {
     for (const a of ["peserta", "tentor", "fasilitator", "sahBukanAnggota", "admin"]) {
       serangan(`collection-group ${nama}: tidak ada rule collection-group`, a, false, (db) => getDocs(query(collectionGroup(db, nama), batas(100))), { tulis: false });
     }
