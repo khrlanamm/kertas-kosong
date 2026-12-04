@@ -25,8 +25,8 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 | `/daftar` | akun masuk | daftar program yang pendaftarannya dibuka |
 | `/daftar/<peran>` | akun masuk | tujuan tombol daftar di website: satu program terbuka langsung membuka formulirnya, beberapa program menampilkan pilihan |
 | `/program/<id>` | akun masuk | halaman program: struktur, tiga kartu peran, panduan, daftar, ubah data, batalkan |
-| `/program/<id>/daftar/<peran>` | akun masuk | formulir pendaftaran satu peran |
-| `/absen` | peserta | absen dengan parameter `p`, `s`, dan `k` dari kode QR; tanpa `k` meminta kode 6 digit |
+| `/program/<id>/daftar/<peran>` | akun masuk | formulir pendaftaran satu peran; parameter `ke` (jalur dalam portal) adalah tujuan setelah terkirim |
+| `/absen` | peserta | absen dengan parameter `p`, `s`, dan `k` dari kode QR; tanpa `k` meminta kode 6 digit; tanpa `s` untuk absen seminar |
 | `/beranda` | anggota | beranda sesuai peran |
 | `/jadwal`, `/perpustakaan`, `/peringkat` | anggota | jadwal dua kelas, rekaman dan materi, peringkat dan klasemen |
 | `/soal-saya`, `/soal-saya/<soalId>` | tentor | daftar dan editor soal bank |
@@ -35,6 +35,7 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 | `/ujian`, `/ujian/<id>` | akun masuk | daftar dan detail tryout |
 | `/ujian/<id>/kerjakan/<subtes>`, `/ujian/<id>/pembahasan` | peserta tryout | pengerjaan dan pembahasan |
 | `/admin/program`, `/admin/program/<id>` | admin | daftar program dan editor program (parameter `tab` memilih langkah) |
+| `/admin/program/<id>/qr` | admin | layar QR absen seminar, layar penuh di luar menu admin (untuk proyektor) |
 | `/admin/ujian`, `/admin/ujian/<id>`, `/admin/ujian/<id>/soal/<soal>` | admin | tryout, editor tryout, dan editor soal |
 | `/admin/bank-soal`, `/admin/bank-soal/<soalId>` | admin | antrean dan peninjauan soal bank |
 | `/admin/pengguna` | admin | daftar pengguna dan peran |
@@ -45,7 +46,7 @@ Anggota memakai kerangka navigasi bawah (layar sempit) atau samping (layar lebar
 
 ### Program
 
-Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Editor program bimbel punya sepuluh langkah, seminar empat:
+Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Editor program bimbel punya sepuluh langkah, seminar lima (**Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Lanjutan**):
 
 | Langkah | Isi |
 |---|---|
@@ -53,6 +54,7 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | **Struktur** | kelas, mapel (preset 7 mapel UTBK), fase bertanggal, dan pembuatan pertemuan |
 | **Pendaftaran** | per peran: buka, tutup, kuota, seleksi, info, panduan, pertanyaan tambahan, dan tautan pendaftaran yang bisa disalin |
 | **Pendaftar** | daftar per peran, foto dan surat motivasi, terima, tolak, bagi kelas, catatan, CSV, hapus pendaftar |
+| **Absen** | hanya seminar: buka, tutup, dan putar ulang absen, buka layar QR, daftar hadir langsung, tandai atau hapus hadir, CSV daftar hadir |
 | **Penempatan** | menempatkan tentor dan fasilitator di slot kelas dan mapel |
 | **Jadwal** | jadwal tiap pertemuan, isian cepat, dan peringatan bentrok |
 | **Poin** | poin hadir, lintas kelas, bonus, kode QR, lama absen, abstrak |
@@ -98,7 +100,7 @@ Menu **Pengguna** mencari pengguna dan mengatur peran siswa atau admin. Dari sin
 - Admin dapat menambahkan sampai lima pertanyaan tambahan per peran.
 - Data yang sudah pernah diisi dipakai ulang; draf formulir dipulihkan di peramban yang sama.
 - Pendaftaran diproses fungsi `daftarProgram`, yang menjaga periode, kuota, kunci satu program, dan validasi. Peserta bisa mengubah data atau membatalkan selama panitia belum memutuskan.
-- Seminar: pendaftaran sederhana untuk peserta saja, tanpa foto; seleksi otomatis atau manual sesuai pengaturan admin.
+- Seminar: pendaftaran sederhana untuk peserta saja, tanpa foto; seleksi otomatis atau manual sesuai pengaturan admin. Selama absen seminar dibuka, orang yang belum terdaftar bisa daftar di tempat walau periode pendaftaran sudah lewat (kuota tetap berlaku), lalu kembali ke halaman absen. Halaman seminar menampilkan kartu absen (tombol **Absen**, atau jam hadir bila sudah tercatat), dan `/daftar` menampilkan spanduk untuk seminar yang absennya sedang dibuka.
 
 ### Beranda sesuai peran
 
@@ -113,6 +115,8 @@ Semua anggota memakai `/jadwal` (jadwal kedua kelas dengan kelas sendiri disorot
 ### Absen
 
 Peserta absen dengan memindai QR di layar fasilitator memakai kamera ponsel (tautan `/absen` terbuka dan langsung mengirim), atau dengan tombol **Absen** di beranda dan mengetik kode 6 digit. Tidak ada pemindai kamera di dalam portal: header `Permissions-Policy` memblokir kamera, jadi pindai dengan aplikasi kamera ponsel. Aturan kode dan batasnya ada di bagian 11 dan di [architecture.md](architecture.md).
+
+Absen seminar memakai halaman yang sama tanpa parameter `s`: QR di layar panitia membuka `/absen?p=<id>&k=<token>`, dan `/absen?p=<id>` meminta kode 6 digit. Hasilnya hanya jam hadir, tanpa poin dan peringkat. Akun yang belum terdaftar melihat tombol **Daftar di tempat** selama absen dibuka; setelah formulir terkirim, kode QR tadi dicoba sekali lagi, dan bila kodenya sudah berganti peserta diminta mengetik kode 6 digit yang sedang tampil. Pendaftar yang belum diterima diminta meminta bantuan panitia. `/absen` tanpa `p` juga menampilkan seminar yang absennya sedang dibuka. Kehadiran seminar tampil di **Data saya** dan ikut di berkas unduhannya.
 
 ### Soal saya
 

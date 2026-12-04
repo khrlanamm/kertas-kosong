@@ -45,7 +45,7 @@ Program baru berstatus Draf dan belum terlihat oleh peserta. Untuk seminar, isi 
 
 Cara memakai editor:
 
-- Program bimbel punya sepuluh langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, dan **Lanjutan**. Seminar hanya punya **Info**, **Pendaftaran**, **Pendaftar**, dan **Lanjutan**. Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
+- Program bimbel punya sepuluh langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, dan **Lanjutan**. Seminar punya lima langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, dan **Lanjutan**. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
 - Langkah yang berisi isian punya tombol **Simpan** sendiri. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**.
 - Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa.
 - Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang.
@@ -199,6 +199,34 @@ Fasilitator bisa menambah hadir manual, memberi bonus, dan menghapus hadir dari 
 
 Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima.
 
+### 9.6 Absen seminar
+
+Seminar punya absen QR sendiri, tanpa poin dan peringkat: yang dicatat hanya siapa yang hadir dan jam berapa. Semua langkahnya dikerjakan admin dari langkah **Absen** di editor seminar.
+
+Sebelum hari acara:
+
+1. Pastikan seminar sudah terbit (langkah **Lanjutan**). Absen tidak bisa dibuka selama program masih Draf.
+2. Terima pendaftar yang masih menunggu di langkah **Pendaftar**. Hanya pendaftar yang diterima yang bisa absen.
+3. Siapkan dua perangkat: laptop yang tersambung ke proyektor, dan laptop atau ponsel kedua untuk memantau siapa yang belum hadir.
+
+Di hari acara:
+
+1. Buka langkah **Absen**, lalu tekan **Buka absen**. Absen terbuka 4 jam sejak dibuka. Baris keadaan di atas tombol menunjukkan sampai jam berapa.
+2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Keluar dengan ikon di pojok kanan atas.
+3. Di perangkat kedua, buka langkah **Absen** (atau **Buka layar QR** tanpa mode layar bersama). Angka "X dari Y peserta sudah hadir", rincian cara hadir (QR, kode, dicatat admin), dan daftar **Belum hadir** berubah sendiri setiap ada yang absen.
+4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen di portal dan mengetik kode 6 digit dari layar.
+5. Peserta yang tidak bisa memindai: cari namanya di kolom pencarian, lalu tekan **Tandai hadir**. Pendaftar yang masih menunggu tampil dengan petunjuk "Terima dulu di langkah Pendaftar" dan belum bisa ditandai.
+6. Hadir yang salah: buka saringan **Sudah hadir**, lalu tekan **Hapus hadir** pada nama itu dan konfirmasi.
+7. Bila kode bocor ke luar ruangan, tekan **Putar ulang kode**. Kode lama langsung mati; yang sudah hadir tidak terpengaruh.
+8. Setelah sesi absen selesai, tekan **Tutup absen** dan konfirmasi. Yang sudah hadir tetap tercatat.
+9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah, status pendaftaran, hadir atau tidak, jam hadir, dan caranya).
+
+Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
+
+Setelah program ditandai selesai, absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
+
+Batasan saat ini: tidak ada pengingat otomatis untuk menutup absen; absen tertutup sendiri setelah 4 jam.
+
 ## 10. Memantau program
 
 ### 10.1 Pemantauan
@@ -334,6 +362,8 @@ Lihat pesan yang tampil di layar peserta:
 | Kelasmu belum ditentukan panitia. | Peserta sudah diterima tetapi belum punya kelas. Atur kelas di langkah **Pendaftar** (**Bagi kelas otomatis** atau **Simpan kelas**). |
 | Program ini sudah tidak aktif. | Program sudah selesai atau melewati tanggal berakhir. |
 | Verifikasi email kamu terlebih dahulu. | Email akun belum diverifikasi. Peserta membuka tautan di email verifikasi. |
+| Kamu belum terdaftar di seminar ini. | Absen seminar: akun belum mendaftar. Selama absen dibuka, peserta menekan **Daftar di tempat** (bagian 9.6). |
+| Pendaftaranmu belum diterima panitia. | Absen seminar: pendaftar masih menunggu. Terima di langkah **Pendaftar**, lalu minta peserta absen lagi, atau tekan **Tandai hadir** di langkah **Absen**. |
 
 Bila masalahnya login: periksa apakah peserta membuka dari browser di dalam aplikasi lain (bagian 16), atau belum melengkapi profil. Layar absen mencoba kirim ulang sampai 3 kali bila jaringan terganggu.
 
