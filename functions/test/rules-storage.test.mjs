@@ -1,11 +1,11 @@
-// Tes rules Firebase Storage program bimbel: foto, materi, bank, soal.
+// Tes rules Firebase Storage program bimbel: foto, materi, bank, soal, alumni (Konsultasi Jurusan, A-K1).
 // Diturunkan HANYA dari kontrak docs/program-bimbel.md versi 1.2 (bagian 4.15, 6, 7, 13 dan amandemen A-46), bukan dari storage.rules.
 // Memakai emulator Storage dan Firestore: rules materi dan bank membaca dokumen Firestore lewat firestore.get,
 // jadi data seed Firestore yang sama dengan tes matriks dipakai di sini.
 import { after, before, beforeEach, test } from "node:test";
 import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { deleteObject, getBytes, listAll, ref, uploadBytes } from "firebase/storage";
-import { AKTOR, buatLingkungan, ID, LABEL, semai, storageAktor, tentorSlot } from "./bantu-bimbel.mjs";
+import { AKTOR, ALUMNI, buatLingkungan, ID, LABEL, semai, storageAktor, tentorSlot } from "./bantu-bimbel.mjs";
 
 let env;
 let kotor = false;
@@ -30,6 +30,7 @@ async function semaiStorage() {
       unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_2.pdf`, { tipe: "application/pdf", pemilik: "tentorBpu" }),
       unggah(st, `bank/tentorApu/g1.png`, { tipe: "image/png" }),
       unggah(st, `soal/u1/s1.png`, { tipe: "image/png" }),
+      unggah(st, `alumni/${ALUMNI.berfoto}/foto-1.jpg`, { tipe: "image/jpeg" }),
     ]);
   });
 }
@@ -288,6 +289,46 @@ for (const a of SEMUA) {
   serangan("soal: tentor tidak bisa list", "tentor", false, (st) => listAll(ref(st, "soal/u1")), { tulis: false });
   serangan("soal: peserta tidak bisa list seluruh folder soal", "peserta", false, (st) => listAll(ref(st, "soal")), { tulis: false });
   serangan("soal: peserta membaca gambar soal (akun login)", "peserta", true, (st) => getBytes(ref(st, "soal/u1/s1.png")), { tulis: false });
+}
+
+// ---------------------------------------------------------------------------------------------
+// alumni/{id}/{berkas} (MATRIKS_AKSES "storage:alumni/**"): lewat SDK hanya admin (baca, tulis, hapus), gambar
+// jpeg/png/webp di bawah 1 MiB. Anggota memuat foto lewat URL bertoken di dokumen alumni, bukan lewat rules ini.
+
+const FOTO_ALUMNI = `alumni/${ALUMNI.berfoto}/foto-1.jpg`;
+for (const a of SEMUA) {
+  kasus("alumni", a, "get", admin(a), (st) => getBytes(ref(st, FOTO_ALUMNI)), { sasaran: "foto alumni" });
+  kasus("alumni", a, "list", admin(a), (st) => listAll(ref(st, `alumni/${ALUMNI.berfoto}`)));
+  kasus("alumni", a, "create", admin(a), (st) => unggah(st, `alumni/${ALUMNI.berfoto}/foto-${baru()}.jpg`, { tipe: "image/jpeg" }), { tulis: true });
+  kasus("alumni", a, "update", admin(a), (st) => unggah(st, FOTO_ALUMNI, { tipe: "image/jpeg" }), { tulis: true, sasaran: "menimpa foto alumni" });
+  kasus("alumni", a, "delete", admin(a), (st) => deleteObject(ref(st, FOTO_ALUMNI)), { tulis: true });
+}
+{
+  const A = "admin";
+  const jalurBaru = (ekstensi = "jpg") => `alumni/${ALUMNI.berfoto}/foto-${baru()}.${ekstensi}`;
+  for (const [tipe, ekstensi] of [["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"]]) {
+    serangan(`alumni: ${tipe} diizinkan`, A, true, (st) => unggah(st, jalurBaru(ekstensi), { tipe }));
+  }
+  for (const [tipe, ekstensi] of [["image/svg+xml", "svg"], ["image/gif", "gif"], ["text/html", "html"], ["application/pdf", "pdf"], ["application/javascript", "js"], ["text/plain", "txt"]]) {
+    serangan(`alumni: ${tipe} ditolak`, A, false, (st) => unggah(st, jalurBaru(ekstensi), { tipe }));
+  }
+  serangan("alumni: SVG disamarkan dengan ekstensi jpg ditolak", A, false, (st) => unggah(st, jalurBaru(), { tipe: "image/svg+xml" }));
+  serangan("alumni: contentType jpeg huruf besar ditolak", A, false, (st) => unggah(st, jalurBaru(), { tipe: "IMAGE/JPEG" }));
+  serangan("alumni: tanpa contentType ditolak", A, false, (st) => unggah(st, jalurBaru()));
+  serangan("alumni: 1 MiB - 1 byte diterima", A, true, (st) => unggah(st, jalurBaru(), { tipe: "image/jpeg", ukuran: MIB - 1 }));
+  serangan("alumni: tepat 1 MiB ditolak (harus < 1 MiB)", A, false, (st) => unggah(st, jalurBaru(), { tipe: "image/jpeg", ukuran: MIB }));
+  serangan("alumni: 2 MiB ditolak", A, false, (st) => unggah(st, jalurBaru(), { tipe: "image/jpeg", ukuran: 2 * MIB }));
+  serangan("alumni: menimpa dengan berkas bukan gambar ditolak", A, false, (st) => unggah(st, FOTO_ALUMNI, { tipe: "text/html" }));
+  serangan("alumni: admin menghapus foto", A, true, (st) => deleteObject(ref(st, FOTO_ALUMNI)));
+  // Anggota diterima program yang membuka Konsultasi Jurusan tetap tidak memakai SDK Storage untuk foto alumni.
+  for (const a of ["peserta", "tentor", "fasilitator"]) {
+    serangan("alumni: anggota diterima tidak membaca lewat SDK", a, false, (st) => getBytes(ref(st, FOTO_ALUMNI)), { tulis: false });
+    serangan("alumni: anggota diterima tidak list folder", a, false, (st) => listAll(ref(st, "alumni")), { tulis: false });
+    serangan("alumni: anggota diterima tidak mengunggah", a, false, (st) => unggah(st, jalurBaru(), { tipe: "image/jpeg" }));
+    serangan("alumni: anggota diterima tidak menghapus", a, false, (st) => deleteObject(ref(st, FOTO_ALUMNI)));
+  }
+  serangan("alumni: tamu tidak membaca", "tamu", false, (st) => getBytes(ref(st, FOTO_ALUMNI)), { tulis: false });
+  serangan("alumni: tamu tidak mengunggah", "tamu", false, (st) => unggah(st, jalurBaru(), { tipe: "image/jpeg" }));
 }
 
 // ---------------------------------------------------------------------------------------------

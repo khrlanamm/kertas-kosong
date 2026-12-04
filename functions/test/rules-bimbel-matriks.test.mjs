@@ -20,6 +20,8 @@ import {
 } from "firebase/firestore";
 import {
   AKTOR,
+  ALUMNI,
+  alumniBaru,
   buatLingkungan,
   dbAktor,
   fasilitatorSlot,
@@ -37,6 +39,7 @@ import {
   tamu,
   tautanPanjang,
   tentorSlot,
+  urlFotoAlumni,
 } from "./bantu-bimbel.mjs";
 
 let env;
@@ -408,6 +411,27 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru] of [
 }
 
 // ---------------------------------------------------------------------------------------------
+// alumni/{id} (Konsultasi Jurusan, A-K1; MATRIKS_AKSES "alumni/{id}"): tamu, sandi belum verifikasi, sah bukan anggota,
+// dan menunggu X; peserta, tentor, fasilitator "semua" dengan list limit <= 300 bila program keanggotaannya mencentang
+// `konsultasi`; admin "semua" tanpa batas limit dan menulis langsung. Peserta program lain diterima di program yang
+// menutup Konsultasi Jurusan (konsultasi: false), jadi ditolak seperti akun bukan anggota.
+
+{
+  const K = "alumni";
+  const bolehBaca = (a) => admin(a) || ANGGOTA.includes(a);
+  bacaDanDaftar({ koleksi: K, jalurKoleksi: "alumni", jalurDok: `alumni/${ALUMNI.berfoto}`, bolehBaca });
+  for (const a of SEMUA) {
+    const idBaru = `baru-${uidIsi(a)}`;
+    kasus(K, a, "get", bolehBaca(a), baca(`alumni/${ALUMNI.tanpaFoto}`), { sasaran: "tanpa foto" });
+    // Data sah dengan stempel milik aktor sendiri: hanya peran admin yang membedakan hasilnya.
+    kasus(K, a, "create", admin(a), buat(`alumni/${idBaru}`, alumniBaru({ id: idBaru, uid: uidIsi(a) })), { tulis: true, sasaran: "dengan foto" });
+    kasus(K, a, "create", admin(a), buat(`alumni/${idBaru}`, alumniBaru({ id: idBaru, uid: uidIsi(a), foto: false })), { tulis: true, sasaran: "tanpa foto" });
+    kasus(K, a, "update", admin(a), ubah(`alumni/${ALUMNI.berfoto}`, { jurusan: "Teknik Geologi", diperbarui: stempel(), diperbaruiOleh: uidIsi(a) }), { tulis: true });
+    kasus(K, a, "delete", admin(a), hapus(`alumni/${ALUMNI.tanpaFoto}`), { tulis: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // ujian/*/soal dan stimulus: hanya admin (tidak berubah)
 
 for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
@@ -582,6 +606,123 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
 }
 
 // ---------------------------------------------------------------------------------------------
+// Serangan: alumni (Konsultasi Jurusan, A-K1). Isi mengikuti SPEK_DOKUMEN.alumni dan pemeriksaan silangnya.
+
+{
+  const A = "admin";
+  const ID_BARU = "almBaru";
+  const sah = (ubahan = {}, { foto = true } = {}) => ({ ...alumniBaru({ id: ID_BARU, uid: "admin1", foto }), ...ubahan });
+  const buatAlumni = (data, id = ID_BARU) => buat(`alumni/${id}`, data);
+  const ubahAlumni = (data, id = ALUMNI.berfoto) => ubah(`alumni/${id}`, data);
+  const jejak = (a = A) => ({ diperbarui: stempel(), diperbaruiOleh: uidIsi(a) });
+  const lampau = () => Timestamp.fromMillis(Date.now() - 86_400_000);
+  const foto = (fotoPath) => ({ fotoPath, fotoUrl: urlFotoAlumni(fotoPath) });
+
+  // Kontrol positif admin.
+  serangan("alumni: admin membuat alumni sah dengan foto", A, true, buatAlumni(sah()));
+  serangan("alumni: admin membuat alumni sah tanpa foto", A, true, buatAlumni(sah({}, { foto: false })));
+  serangan("alumni: admin mengubah jurusan", A, true, ubahAlumni({ jurusan: "Teknik Geologi", ...jejak() }));
+  serangan("alumni: admin melepas foto (fotoPath dan fotoUrl null bersamaan)", A, true, ubahAlumni({ fotoPath: null, fotoUrl: null, ...jejak() }));
+  serangan("alumni: admin memasang foto (fotoPath dan fotoUrl bersamaan)", A, true, ubahAlumni({ ...foto(`alumni/${ALUMNI.tanpaFoto}/foto-2.webp`), ...jejak() }, ALUMNI.tanpaFoto));
+  serangan("alumni: admin menghapus", A, true, hapus(`alumni/${ALUMNI.berfoto}`));
+
+  // Bukan admin tidak menulis, walau data sah dan anggota diterima program yang membuka Konsultasi Jurusan.
+  for (const a of ["peserta", "tentor", "fasilitator", "sahBukanAnggota"]) {
+    serangan("alumni: bukan admin tidak membuat", a, false, buatAlumni(alumniBaru({ id: ID_BARU, uid: uidIsi(a) })));
+    serangan("alumni: bukan admin tidak mengubah", a, false, ubahAlumni({ noWa: "089999999999", ...jejak(a) }));
+    serangan("alumni: bukan admin tidak menghapus", a, false, hapus(`alumni/${ALUMNI.berfoto}`));
+  }
+
+  // Kolom.
+  serangan("alumni: kolom tak dikenal ditolak", A, false, buatAlumni(sah({ email: "rina@contoh.id" })));
+  serangan("alumni: kolom tak dikenal saat ubah ditolak", A, false, ubahAlumni({ catatan: "x", ...jejak() }));
+  {
+    const { label: _label, ...tanpaLabel } = sah();
+    serangan("alumni: kolom wajib hilang (label) ditolak", A, false, buatAlumni(tanpaLabel));
+  }
+  serangan("alumni: id tak berbentuk aman ditolak", A, false, buatAlumni(alumniBaru({ id: "alm.Baru", uid: "admin1", foto: false }), "alm.Baru"));
+
+  // Teks.
+  for (const kolom of ["nama", "kampus", "jurusan"]) {
+    serangan(`alumni: ${kolom} kosong ditolak`, A, false, buatAlumni(sah({ [kolom]: "" })));
+  }
+  for (const kolom of ["fakultas", "prodi", "label"]) {
+    serangan(`alumni: ${kolom} kosong diterima`, A, true, buatAlumni(sah({ [kolom]: "" })));
+  }
+  for (const [kolom, maks] of [["nama", 100], ["kampus", 150], ["fakultas", 150], ["jurusan", 150], ["prodi", 150], ["label", 80]]) {
+    serangan(`alumni: ${kolom} ${maks} karakter diterima`, A, true, buatAlumni(sah({ [kolom]: "a".repeat(maks) })));
+    serangan(`alumni: ${kolom} ${maks + 1} karakter ditolak`, A, false, buatAlumni(sah({ [kolom]: "a".repeat(maks + 1) })));
+  }
+  serangan("alumni: nama bukan teks ditolak", A, false, buatAlumni(sah({ nama: 123 })));
+  serangan("alumni: konselor bukan boolean ditolak", A, false, buatAlumni(sah({ konselor: "ya" })));
+
+  // Nomor WhatsApp ^08\d{7,12}$.
+  for (const noWa of ["081234567", "08123456789012"]) {
+    serangan(`alumni: noWa ${noWa} diterima`, A, true, buatAlumni(sah({ noWa })));
+  }
+  for (const noWa of ["+6281234567890", "6281234567890", "81234567890", "08123456", "081234567890123", "0812-3456-7890", "0812 3456 7890", " 081234567890", "08123456789a", ""]) {
+    serangan(`alumni: noWa ${JSON.stringify(noWa)} ditolak`, A, false, buatAlumni(sah({ noWa })));
+  }
+  serangan("alumni: noWa angka (bukan teks) ditolak", A, false, buatAlumni(sah({ noWa: 81234567890 })));
+  serangan("alumni: noWa tak sah saat ubah ditolak", A, false, ubahAlumni({ noWa: "+6281234567890", ...jejak() }));
+
+  // Foto: fotoPath = alumni/{id ini}/{berkas}, berpasangan dengan fotoUrl https.
+  serangan("alumni: fotoPath ke id lain ditolak", A, false, buatAlumni(sah(foto(`alumni/${ALUMNI.berfoto}/foto-1.jpg`))));
+  serangan("alumni: fotoPath ke id lain saat ubah ditolak", A, false, ubahAlumni({ ...foto(`alumni/${ALUMNI.tanpaFoto}/foto-1.jpg`), ...jejak() }));
+  serangan("alumni: fotoPath ke folder foto peserta ditolak", A, false, buatAlumni(sah(foto("foto/prog1/pesertaA/formal"))));
+  serangan("alumni: fotoPath berlapis ditolak", A, false, buatAlumni(sah(foto(`alumni/${ID_BARU}/sub/foto.jpg`))));
+  serangan("alumni: fotoPath tanpa nama berkas ditolak", A, false, buatAlumni(sah(foto(`alumni/${ID_BARU}/`))));
+  serangan("alumni: fotoPath nama berkas 80 karakter diterima", A, true, buatAlumni(sah(foto(`alumni/${ID_BARU}/${"f".repeat(80)}`))));
+  serangan("alumni: fotoPath nama berkas 81 karakter ditolak", A, false, buatAlumni(sah(foto(`alumni/${ID_BARU}/${"f".repeat(81)}`))));
+  serangan("alumni: fotoUrl tanpa fotoPath ditolak", A, false, buatAlumni(sah({ fotoPath: null })));
+  serangan("alumni: fotoPath tanpa fotoUrl ditolak", A, false, buatAlumni(sah({ fotoUrl: null })));
+  serangan("alumni: melepas fotoPath saja saat ubah ditolak", A, false, ubahAlumni({ fotoPath: null, ...jejak() }));
+  serangan("alumni: fotoUrl http ditolak", A, false, buatAlumni(sah({ fotoUrl: "http://firebasestorage.googleapis.com/v0/b/x/o/foto.jpg" })));
+  serangan("alumni: fotoUrl javascript ditolak", A, false, buatAlumni(sah({ fotoUrl: "javascript:alert(1)" })));
+  serangan("alumni: fotoUrl dengan kredensial ditolak", A, false, buatAlumni(sah({ fotoUrl: "https://admin@contoh.id/foto.jpg" })));
+  serangan("alumni: fotoUrl 1000 karakter diterima", A, true, buatAlumni(sah({ fotoUrl: tautanPanjang("https://contoh.id/", 1000) })));
+  serangan("alumni: fotoUrl 1001 karakter ditolak", A, false, buatAlumni(sah({ fotoUrl: tautanPanjang("https://contoh.id/", 1001) })));
+
+  // Stempel buat: semua waktu = request.time, pelaku = pemanggil.
+  for (const kolom of ["setuju", "dibuat", "diperbarui"]) {
+    serangan(`alumni: ${kolom} waktu klien saat buat ditolak`, A, false, buatAlumni(sah({ [kolom]: lampau() })));
+  }
+  for (const kolom of ["setujuOleh", "diperbaruiOleh"]) {
+    serangan(`alumni: ${kolom} orang lain saat buat ditolak`, A, false, buatAlumni(sah({ [kolom]: "admin-lain" })));
+  }
+
+  // Stempel ubah: diperbarui = request.time oleh pemanggil; setuju, setujuOleh, dibuat tidak berubah.
+  serangan("alumni: setuju diubah ditolak", A, false, ubahAlumni({ setuju: stempel(), ...jejak() }));
+  serangan("alumni: setujuOleh diubah ditolak", A, false, ubahAlumni({ setujuOleh: "admin-lain", ...jejak() }));
+  serangan("alumni: dibuat diubah ditolak", A, false, ubahAlumni({ dibuat: stempel(), ...jejak() }));
+  serangan("alumni: diperbarui waktu klien saat ubah ditolak", A, false, ubahAlumni({ jurusan: "Teknik Geologi", diperbarui: lampau(), diperbaruiOleh: "admin1" }));
+  serangan("alumni: diperbarui tidak ditulis saat ubah ditolak", A, false, ubahAlumni({ jurusan: "Teknik Geologi", diperbaruiOleh: "admin1" }));
+  serangan("alumni: diperbaruiOleh orang lain saat ubah ditolak", A, false, ubahAlumni({ jurusan: "Teknik Geologi", diperbarui: stempel(), diperbaruiOleh: "admin-lain" }));
+
+  // Baca: hanya anggota diterima yang program keanggotaannya mencentang `konsultasi`.
+  const dok = baca(`alumni/${ALUMNI.berfoto}`);
+  const semuaAlumni = daftar("alumni", batas(300));
+  const tanpaKeanggotaan = (e) => sebagai(e, "tanpaKeanggotaan1");
+  for (const [nama, aktor] of [
+    ["peserta program yang menutup Konsultasi Jurusan (konsultasi: false)", "pesertaLain"],
+    ["akun sah yang diterima di program tanpa kolom konsultasi", "sahBukanAnggota"],
+    ["tentor diterima di program tanpa kolom konsultasi", (e) => sebagai(e, "tentorBeku")],
+    ["pendaftar menunggu di program yang membuka Konsultasi Jurusan", "menunggu"],
+    ["tentor menunggu di program yang membuka Konsultasi Jurusan", (e) => sebagai(e, "tentorMenunggu")],
+    ["akun sah tanpa dokumen keanggotaan", tanpaKeanggotaan],
+    ["akun sandi belum verifikasi yang diterima di program yang membuka Konsultasi Jurusan", (e) => sebagai(e, "pesertaA", { emailVerified: false })],
+  ]) {
+    serangan(`alumni: ${nama} tidak membaca`, aktor, false, dok, { tulis: false });
+    serangan(`alumni: ${nama} tidak list`, aktor, false, semuaAlumni, { tulis: false });
+  }
+  serangan("alumni: akun sah tanpa dokumen keanggotaan tidak menulis", tanpaKeanggotaan, false, buatAlumni(alumniBaru({ id: ID_BARU, uid: "tanpaKeanggotaan1" })));
+  serangan("alumni: peserta program yang membuka Konsultasi Jurusan membaca", "peserta", true, dok, { tulis: false });
+  serangan("alumni: peserta list limit 300 diterima", "peserta", true, semuaAlumni, { tulis: false });
+  serangan("alumni: peserta list limit 301 ditolak", "peserta", false, daftar("alumni", batas(301)), { tulis: false });
+  serangan("alumni: peserta list tanpa limit ditolak", "peserta", false, daftar("alumni"), { tulis: false });
+}
+
+// ---------------------------------------------------------------------------------------------
 // Serangan: kebocoran lintas program, sandi belum verifikasi, tulis absen/skor, eskalasi, collection-group
 
 {
@@ -608,6 +749,7 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
     P(ID.utama, "koreksi/k-sandi1"),
     P(ID.utama, "pendaftar/sandi1"),
     `program/${ID.utama}`,
+    `alumni/${ALUMNI.berfoto}`,
   ];
   for (const jalur of kontenProgram) {
     serangan(`akun sandi belum verifikasi tidak membaca ${jalur}`, "sandiBelum", false, baca(jalur), { tulis: false });
@@ -663,7 +805,8 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   serangan("collection-group pendaftar: tentor where uid == peserta ditolak", "tentor", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "pesertaA"))), { tulis: false });
   serangan("collection-group pendaftar: tamu ditolak", "tamu", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "pesertaA"))), { tulis: false });
   serangan("collection-group pendaftar: admin tanpa saringan diterima", "admin", true, (db) => getDocs(query(collectionGroup(db, "pendaftar"), batas(300))), { tulis: false });
-  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "abstrak", "slot", "rahasia", "coba", "catatanInternal"]) {
+  // `alumni` koleksi akar: rule-nya tanpa wildcard rekursif, jadi query collection-group atasnya ditolak, admin juga.
+  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni"]) {
     for (const a of ["peserta", "tentor", "fasilitator", "sahBukanAnggota", "admin"]) {
       serangan(`collection-group ${nama}: tidak ada rule collection-group`, a, false, (db) => getDocs(query(collectionGroup(db, nama), batas(100))), { tulis: false });
     }

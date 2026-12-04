@@ -11,7 +11,8 @@ rules_version = '2';
 //
 // Program bimbel: sumber kebenaran docs/program-bimbel.md (kontrak 1.2, bagian 6 dan 7). Klien hanya
 // menulis langsung konten satu pemilik tanpa invarian lintas-dokumen (catatanAdmin, catatanInternal,
-// pertemuan.catatan/linkRekaman, meet, materi, isi bank_soal). Semua tulis lain lewat Cloud Function.
+// pertemuan.catatan/linkRekaman, meet, materi, isi bank_soal, dan direktori alumni oleh admin). Semua tulis lain
+// lewat Cloud Function.
 //
 // Aturan kerja: cek murah (tanpa pencarian dokumen) lebih dulu; satu permintaan memakai paling banyak
 // 5 pencarian dokumen (get/exists), dihitung terburuk tanpa cache: admin() = 2, tiap get() atau
@@ -251,6 +252,53 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Pembantu Konsultasi Jurusan (A-K1)
+
+    // Konsultasi Jurusan terbuka bagi pemanggil: keanggotaannya diterima dan program keanggotaannya mencentang
+    // `konsultasi` (2 pencarian). Tanpa dokumen keanggotaan hasilnya salah, jadi `|| admin()` pemanggil tetap berlaku.
+    function konsultasiTerbuka() {
+      let anggota = get(dokKeanggotaan());
+      return anggota != null && anggota.data.status == 'diterima'
+        && get(dokProgram(anggota.data.programId)).data.get('konsultasi', false) == true;
+    }
+
+    // Kolom dokumen alumni (SPEK_DOKUMEN.alumni): semuanya wajib, tidak ada kolom lain.
+    function kolomAlumni() {
+      return ['nama', 'kampus', 'fakultas', 'jurusan', 'prodi', 'noWa', 'label', 'konselor', 'fotoPath', 'fotoUrl',
+        'setuju', 'setujuOleh', 'dibuat', 'diperbarui', 'diperbaruiOleh'];
+    }
+
+    // Isi alumni sah (SPEK_DOKUMEN.alumni dan pemeriksaan silang). Id berbentuk aman (POLA.idDokumenAman) supaya aman
+    // disambung ke pola fotoPath. fotoPath dan fotoUrl terisi atau kosong bersamaan; fotoPath = alumni/{id ini}/{berkas}.
+    function alumniValid(d, id) {
+      return d.keys().hasOnly(kolomAlumni()) && d.keys().hasAll(kolomAlumni())
+        && id.matches('[A-Za-z0-9][A-Za-z0-9_-]{0,127}')
+        && teks(d.nama, 100) && d.nama.size() >= 1
+        && teks(d.kampus, 150) && d.kampus.size() >= 1
+        && teks(d.jurusan, 150) && d.jurusan.size() >= 1
+        && teks(d.fakultas, 150) && teks(d.prodi, 150) && teks(d.label, 80)
+        && d.noWa is string && d.noWa.matches('08[0-9]{7,12}')
+        && d.konselor is bool
+        && ((d.fotoPath == null && d.fotoUrl == null)
+          || (d.fotoPath is string && d.fotoPath.matches('alumni/' + id + '/[A-Za-z0-9_.-]{1,80}')
+            && tautanHttps(d.fotoUrl, 1000)))
+        && d.setujuOleh is string && d.diperbaruiOleh is string
+        && d.setuju is timestamp && d.dibuat is timestamp && d.diperbarui is timestamp;
+    }
+
+    // Buat alumni: persetujuan, waktu buat, dan waktu ubah dicatat sekarang oleh pemanggil.
+    function alumniStempelBuat(d) {
+      return d.setuju == request.time && d.dibuat == request.time && d.diperbarui == request.time
+        && d.setujuOleh == request.auth.uid && d.diperbaruiOleh == request.auth.uid;
+    }
+
+    // Ubah alumni: waktu ubah sekarang oleh pemanggil; persetujuan dan waktu buat tidak berubah.
+    function alumniStempelUbah(d, lama) {
+      return d.diperbarui == request.time && d.diperbaruiOleh == request.auth.uid
+        && d.setuju == lama.setuju && d.setujuOleh == lama.setujuOleh && d.dibuat == lama.dibuat;
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Aturan lama (tidak berubah)
 
     match /pengguna/{uid} {
@@ -481,6 +529,19 @@ service cloud.firestore {
           && resource.data.status in ['draf', 'perlu_revisi']
           && portalSah() && tentorAktif())
         || admin();
+    }
+
+    // Direktori Konsultasi Jurusan (A-K1, global): dibaca anggota diterima program bimbel yang mencentang `konsultasi`
+    // (list wajib limit <= 300, kecuali admin) dan admin. Ditulis admin langsung dari klien. Foto di Storage
+    // alumni/{id}/ hanya untuk admin; anggota memuatnya lewat fotoUrl bertoken.
+    match /alumni/{alumniId} {
+      allow get: if (portalSah() && konsultasiTerbuka()) || admin();
+      allow list: if (portalSah() && request.query.limit <= 300 && konsultasiTerbuka()) || admin();
+      allow create: if alumniValid(request.resource.data, alumniId) && alumniStempelBuat(request.resource.data)
+        && admin();
+      allow update: if alumniValid(request.resource.data, alumniId) && alumniStempelUbah(request.resource.data, resource.data)
+        && admin();
+      allow delete: if admin();
     }
 
     // Daftar pendaftaran milik sendiri di semua program (collection group query). Admin ikut diizinkan.

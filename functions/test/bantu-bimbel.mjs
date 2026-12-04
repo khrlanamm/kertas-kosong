@@ -13,8 +13,8 @@ export const PROYEK = "demo-kertas-kosong";
 
 /** Program-program di data uji. */
 export const ID = {
-  utama: "prog1", // bimbel terbit, berjalan
-  lain: "prog2", // bimbel terbit lain (anggota program lain ada di sini)
+  utama: "prog1", // bimbel terbit, berjalan, Konsultasi Jurusan dibuka (konsultasi: true)
+  lain: "prog2", // bimbel terbit lain (anggota program lain ada di sini), Konsultasi Jurusan ditutup (konsultasi: false)
   selesai: "progSelesai", // status selesai
   lewat: "progLewat", // terbit tetapi `berakhir` sudah lewat
   draf: "progDraf", // draf, hanya admin yang membaca
@@ -34,7 +34,12 @@ export const tentorSlot = (uid, pertemuanId) => (SLOT[slotDari(pertemuanId)]?.te
 export const fasilitatorSlot = (uid, pertemuanId) => (SLOT[slotDari(pertemuanId)]?.fasilitator ?? []).includes(uid);
 export const stafSlot = (uid, pertemuanId) => tentorSlot(uid, pertemuanId) || fasilitatorSlot(uid, pertemuanId);
 
-/** Aktor di matriks bagian 6. `uid` null = tamu. */
+/**
+ * Aktor di matriks bagian 6. `uid` null = tamu.
+ * Konsultasi Jurusan (`alumni`, A-K1) memakai program keanggotaan: anggota diterima program utama (peserta, tentor,
+ * fasilitator, termasuk *Lain) membaca; peserta program lain diterima di program yang menutup Konsultasi Jurusan;
+ * akun sah bukan anggota diterima di program selesai yang tidak punya kolom `konsultasi`.
+ */
 export const AKTOR = {
   tamu: { uid: null, label: "tamu" },
   sandiBelum: { uid: "sandi1", label: "akun sandi belum verifikasi", terverifikasi: false },
@@ -138,7 +143,7 @@ const soalContoh = (status, penulisUid, programId) => ({
   diperbarui: waktu(-HARI),
 });
 
-function dokumenProgram(pid, { status, berakhirMs, jenis = "bimbel", slotLengkap = false }) {
+function dokumenProgram(pid, { status, berakhirMs, jenis = "bimbel", slotLengkap = false, konsultasi }) {
   const d = [];
   d.push([
     `program/${pid}`,
@@ -150,6 +155,7 @@ function dokumenProgram(pid, { status, berakhirMs, jenis = "bimbel", slotLengkap
       mapel: [{ id: "pu", nama: "Penalaran Umum", singkatan: "PU" }, { id: "pk", nama: "Pengetahuan Kuantitatif", singkatan: "PK" }],
       berakhir: berakhirMs === null ? null : waktu(berakhirMs),
       jumlahPendaftar: 0,
+      ...(konsultasi === undefined ? {} : { konsultasi }),
       dibuat: waktu(-30 * HARI),
       diperbarui: waktu(-HARI),
     },
@@ -198,12 +204,45 @@ function dokumenProgram(pid, { status, berakhirMs, jenis = "bimbel", slotLengkap
   return d;
 }
 
+/** Dokumen `alumni` di data uji. */
+export const ALUMNI = { berfoto: "alm01", tanpaFoto: "alm02" };
+
+/** URL unduhan bertoken (bentuk Firebase Storage) untuk berkas foto alumni. */
+export const urlFotoAlumni = (fotoPath) =>
+  `https://firebasestorage.googleapis.com/v0/b/demo-kertas-kosong.appspot.com/o/${encodeURIComponent(fotoPath)}?alt=media&token=00000000-0000-4000-8000-000000000000`;
+
+/** Isi alumni tanpa stempel waktu dan pelaku (kontrak SPEK_DOKUMEN.alumni). */
+const isiAlumni = (id, foto) => {
+  const fotoPath = foto ? `alumni/${id}/foto-1.jpg` : null;
+  return {
+    nama: "Rina Kartika",
+    kampus: "Universitas Gadjah Mada",
+    fakultas: foto ? "Fakultas Teknik" : "",
+    jurusan: "Teknik Sipil dan Lingkungan",
+    prodi: foto ? "Teknik Sipil" : "",
+    noWa: "081234567890",
+    label: foto ? "Alumni Bimbel 2024" : "",
+    konselor: foto,
+    fotoPath,
+    fotoUrl: fotoPath === null ? null : urlFotoAlumni(fotoPath),
+  };
+};
+
+const alumniSeed = (id, foto) => ({
+  ...isiAlumni(id, foto),
+  setuju: waktu(-2 * HARI),
+  setujuOleh: "admin1",
+  dibuat: waktu(-2 * HARI),
+  diperbarui: waktu(-HARI),
+  diperbaruiOleh: "admin1",
+});
+
 /** Semua dokumen seed sebagai pasangan [jalur, data]. */
 export function dokumenSeed() {
   const d = [...dokumenPengguna(), ...dokumenKeanggotaan()];
 
-  d.push(...dokumenProgram(ID.utama, { status: "terbit", berakhirMs: 200 * HARI, slotLengkap: true }));
-  d.push(...dokumenProgram(ID.lain, { status: "terbit", berakhirMs: 200 * HARI }));
+  d.push(...dokumenProgram(ID.utama, { status: "terbit", berakhirMs: 200 * HARI, slotLengkap: true, konsultasi: true }));
+  d.push(...dokumenProgram(ID.lain, { status: "terbit", berakhirMs: 200 * HARI, konsultasi: false }));
   d.push(...dokumenProgram(ID.selesai, { status: "selesai", berakhirMs: -3 * HARI }));
   d.push(...dokumenProgram(ID.lewat, { status: "terbit", berakhirMs: -2 * HARI }));
   d.push([`program/${ID.draf}`, { jenis: "bimbel", judul: "Draf", status: "draf", berakhir: null, dibuat: waktu(-HARI), diperbarui: waktu(-HARI) }]);
@@ -317,6 +356,10 @@ export function dokumenSeed() {
     ["bank_soal/b-tentorBeku-draf", soalContoh("draf", "tentorBeku", ID.selesai)],
   );
 
+  // Direktori Konsultasi Jurusan (global): satu dengan foto, satu tanpa foto.
+  d.push([`alumni/${ALUMNI.berfoto}`, alumniSeed(ALUMNI.berfoto, true)]);
+  d.push([`alumni/${ALUMNI.tanpaFoto}`, alumniSeed(ALUMNI.tanpaFoto, false)]);
+
   // Tryout (tidak berubah: hanya admin menyentuh soal dan stimulus).
   d.push(["ujian/u1", { judul: "Tryout contoh", status: "terbit" }]);
   d.push(["ujian/u1/soal/s1", { subtesId: "pu", urutan: 1, tipe: "pg", teks: "Soal contoh", opsi: [{ id: "A", teks: "Satu" }], kunci: "A" }]);
@@ -369,6 +412,16 @@ export const materiCatatan = ({ pertemuanId, uid, teks = "Catatan tentor contoh.
   penulisUid: uid,
   dibuat: serverTimestamp(),
   diperbarui: serverTimestamp(),
+});
+
+/** Dokumen alumni baru yang sah untuk ditulis `uid` di `alumni/{id}` (stempel = request.time, pelaku = uid). */
+export const alumniBaru = ({ id, uid, foto = true }) => ({
+  ...isiAlumni(id, foto),
+  setuju: serverTimestamp(),
+  setujuOleh: uid,
+  dibuat: serverTimestamp(),
+  diperbarui: serverTimestamp(),
+  diperbaruiOleh: uid,
 });
 
 export const soalBaru = ({ uid, programId = ID.utama, mapel = "pu", status = "draf" }) => ({
