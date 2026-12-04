@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_kelas.dart' show Pertemuan;
-import '../../../data/bimbel/model_presensi.dart' show KodeAbsen;
 import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
@@ -17,21 +16,13 @@ import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'daftar_abstrak.dart';
 import 'daftar_hadir.dart';
-import 'logika_kode.dart';
+import 'kendali_qr_absen.dart';
 import 'panel_kode.dart';
 import 'penyedia_fasilitator.dart';
+import 'sumber_absen.dart';
 
 /// Lebar mulai dari mana layar QR memakai dua kolom.
 const double lebarDuaKolomQr = 900;
-
-/// Hasil terakhir `buka` atau `tutup` yang sudah berhasil tetapi belum tercermin di stream pertemuan.
-class _Lokal {
-  const _Lokal({required this.bukaKe, required this.terbuka, this.sampai});
-
-  final int bukaKe;
-  final bool terbuka;
-  final DateTime? sampai;
-}
 
 /// Layar QR absen untuk fasilitator slot dan admin (rencana induk bagian 9): buka dan tutup absen, QR besar dan kode 6 digit
 /// yang berputar menurut jam server tanpa memanggil server tiap detik, mode layar bersama (hanya QR dan kode), serta daftar
@@ -46,21 +37,9 @@ class HalamanQrAbsen extends ConsumerStatefulWidget {
   ConsumerState<HalamanQrAbsen> createState() => _HalamanQrAbsenState();
 }
 
-class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBindingObserver {
+class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBindingObserver, KendaliQrAbsen<HalamanQrAbsen> {
   late final LayarNyala _layar;
-
-  // Daftar kode dari server dan catatan pengambilannya (waktu = jam server).
-  KodeAbsen? _kode;
-  int? _diambilMs;
-  int? _bukaKeSudahDiambil;
-  bool _mengambil = false;
-  int? _gagalMs;
-  String? _galatKode;
-
-  // Aksi buka, tutup, putar ulang.
-  bool _sibukAksi = false;
-  String? _galatAksi;
-  _Lokal? _lokal;
+  late final SumberAbsenPertemuan _sumber = SumberAbsenPertemuan(widget.programId, widget.pertemuanId);
 
   bool _bersama = false;
 
@@ -70,7 +49,15 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
   // Keadaan terakhir yang dihitung build, dibaca oleh pemeriksa per detik.
   Pertemuan? _pertemuan;
   bool _diizinkan = false;
-  bool? _terbukaTerakhir;
+
+  @override
+  SumberAbsen get sumberAbsen => _sumber;
+
+  @override
+  CerminAbsen? get cerminAbsen => _pertemuan == null ? null : CerminAbsen.pertemuan(_pertemuan!);
+
+  @override
+  bool get kendaliDiizinkan => _diizinkan;
 
   @override
   void initState() {
@@ -89,163 +76,12 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Kembali ke tab: jam dan rahasia mungkin sudah berubah selama tab tersembunyi.
-    if (state == AppLifecycleState.resumed) _periksa(paksa: true);
-  }
-
-  DateTime get _sekarang => ref.read(jamServerProvider).sekarang();
-
-  /// Hasil buka atau tutup lokal belum tercermin di dokumen pertemuan [p].
-  /// - Buka: belum, selama `bukaKe` dokumen lebih kecil. `bukaKe` yang sama atau lebih besar berarti pembukaan itu sudah
-  ///   terlihat, jadi `absenDibuka == false` di sana berarti sudah ditutup sesudahnya (mis. dari perangkat lain).
-  /// - Tutup: belum, selama `bukaKe` dokumen lebih kecil, atau sama tetapi dokumen masih `absenDibuka`.
-  static bool _lokalBelumTersusul(Pertemuan p, _Lokal l) => p.bukaKe < l.bukaKe || (p.bukaKe == l.bukaKe && !l.terbuka && p.absenDibuka);
-
-  /// Keadaan absen yang berlaku: dokumen pertemuan, kecuali hasil buka/tutup terbaru belum sampai di stream. Begitu
-  /// dokumen menyusul, hasil lokal dibuang: sejak itu dokumen yang benar, termasuk bila ditutup dari perangkat lain.
-  ({bool terbuka, int bukaKe}) _keadaan(Pertemuan p, DateTime sekarang) {
-    var terbuka = p.absenTerbuka(sekarang);
-    var bukaKe = p.bukaKe;
-    final l = _lokal;
-    if (l != null) {
-      if (_lokalBelumTersusul(p, l)) {
-        bukaKe = l.bukaKe;
-        terbuka = l.terbuka && (l.sampai == null || sekarang.isBefore(l.sampai!));
-      } else {
-        _lokal = null;
-      }
-    }
-    final k = _kode;
-    if (terbuka && k != null && k.bukaKe == bukaKe && k.habis(sekarang.millisecondsSinceEpoch)) terbuka = false;
-    return (terbuka: terbuka, bukaKe: bukaKe);
-  }
-
-  void _saatDetak() {
-    final p = _pertemuan;
-    if (!mounted || !_diizinkan || p == null) return;
-    // Absen yang kedaluwarsa tidak mengubah dokumen apa pun: tampilan harus berpindah sendiri.
-    if (_keadaan(p, _sekarang).terbuka != _terbukaTerakhir) setState(() {});
-    _periksa();
-  }
-
-  /// Ambil ulang daftar kode bila perlu (lihat [alasanAmbilKode]). Aman dipanggil sering-sering.
-  void _periksa({bool paksa = false}) {
-    final p = _pertemuan;
-    if (!mounted || !_diizinkan || p == null || _mengambil || _sibukAksi) return;
-    final sekarang = _sekarang;
-    final keadaan = _keadaan(p, sekarang);
-    if (!keadaan.terbuka) return;
-    final ms = sekarang.millisecondsSinceEpoch;
-    final gagal = _gagalMs;
-    if (!paksa && gagal != null && ms - gagal < jedaUlangKode.inMilliseconds) return;
-    final alasan = paksa
-        ? AlasanAmbilKode.usang
-        : alasanAmbilKode(kode: _kode, diambilMs: _diambilMs, sekarangMs: ms, bukaKePertemuan: keadaan.bukaKe);
-    if (alasan == null) return;
-    final diambil = _diambilMs;
-    // Cegah putaran tanpa akhir bila server memberi daftar pendek atau bukaKe yang tidak menyusul.
-    if (alasan == AlasanAmbilKode.bukaKeBeda && _bukaKeSudahDiambil == keadaan.bukaKe) return;
-    if ((alasan == AlasanAmbilKode.hampirHabis || alasan == AlasanAmbilKode.usang) && !paksa && diambil != null && ms - diambil < 3000) return;
-    unawaited(_ambilKode(keadaan.bukaKe));
-  }
-
-  Future<void> _ambilKode(int bukaKe) async {
-    if (_mengambil) return;
-    setState(() => _mengambil = true);
-    try {
-      // Jawaban kodeAbsen membawa jam server: kalibrasi jam dari situ (tanpa panggilan tambahan). Tanpa ini perangkat yang
-      // jamnya meleset atau penyelarasan awal yang gagal membuat QR memakai jendela kode yang salah sampai penyelarasan berikutnya.
-      final kode = await ref.read(jamServerProvider.notifier).ukurDari(
-        () => ref.read(fungsiBimbelProvider).kodeAbsen(widget.programId, widget.pertemuanId),
-        (k) => k.sekarangMs,
-      );
-      if (!mounted) return;
-      setState(() {
-        _kode = kode;
-        _diambilMs = _sekarang.millisecondsSinceEpoch;
-        _bukaKeSudahDiambil = bukaKe;
-        _galatKode = null;
-        _gagalMs = null;
-      });
-    } on GalatBimbel catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _galatKode = e.pesan;
-        _gagalMs = _sekarang.millisecondsSinceEpoch;
-      });
-    } finally {
-      if (mounted) setState(() => _mengambil = false);
-    }
-  }
-
-  Future<void> _buka(Pertemuan p, {bool rotasi = false}) async {
-    setState(() {
-      _sibukAksi = true;
-      _galatAksi = null;
-    });
-    try {
-      final h = await ref.read(fungsiBimbelProvider).bukaAbsen(widget.programId, widget.pertemuanId, rotasi: rotasi ? true : null);
-      if (!mounted) return;
-      setState(() {
-        _lokal = _Lokal(bukaKe: h.bukaKe, terbuka: h.absenDibuka, sampai: h.absenSampai);
-        // Rahasia baru: daftar lama tidak berlaku lagi.
-        _kode = null;
-        _gagalMs = null;
-        _galatKode = null;
-        _sibukAksi = false;
-      });
-      tampilkanPesan(context, rotasi ? 'Kode diputar ulang. Kode lama tidak berlaku lagi.' : 'Absensi dibuka.');
-      await _ambilKode(h.bukaKe);
-    } on GalatBimbel catch (e) {
-      if (!mounted) return;
-      setState(() => _galatAksi = e.pesan);
-      tampilkanPesan(context, e.pesan, galat: true);
-    } finally {
-      if (mounted && _sibukAksi) setState(() => _sibukAksi = false);
-    }
-  }
-
-  Future<void> _tutup(Pertemuan p) async {
-    final ya = await konfirmasi(
-      context,
-      judul: 'Tutup absensi?',
-      isi: 'Peserta tidak bisa lagi absen sampai kamu membukanya kembali. Yang sudah absen tetap tercatat.',
-      ya: 'Tutup absensi',
-    );
-    if (!ya || !mounted) return;
-    setState(() {
-      _sibukAksi = true;
-      _galatAksi = null;
-    });
-    try {
-      final bukaKe = _keadaan(p, _sekarang).bukaKe;
-      await ref.read(fungsiBimbelProvider).tutupAbsen(widget.programId, widget.pertemuanId);
-      if (!mounted) return;
-      setState(() => _lokal = _Lokal(bukaKe: bukaKe, terbuka: false));
-      tampilkanPesan(context, 'Absensi ditutup.');
-    } on GalatBimbel catch (e) {
-      if (!mounted) return;
-      setState(() => _galatAksi = e.pesan);
-      tampilkanPesan(context, e.pesan, galat: true);
-    } finally {
-      if (mounted) setState(() => _sibukAksi = false);
-    }
-  }
-
-  Future<void> _putarUlang(Pertemuan p) async {
-    final ya = await konfirmasi(
-      context,
-      judul: 'Putar ulang kode?',
-      isi: 'Kode yang sekarang tampil langsung mati. Peserta yang belum absen harus memindai kode yang baru. Yang sudah absen tidak terpengaruh.',
-      ya: 'Putar ulang',
-      bahaya: true,
-    );
-    if (!ya || !mounted) return;
-    await _buka(p, rotasi: true);
+    if (state == AppLifecycleState.resumed) periksaKode(paksa: true);
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<AsyncValue<DateTime>>(detakDetikProvider, (_, _) => _saatDetak());
+    ref.listen<AsyncValue<DateTime>>(detakDetikProvider, (_, _) => saatDetak());
     final pid = widget.programId;
     final semua = ref.watch(pertemuanProgramProvider(pid));
     final program = ref.watch(programBimbelProvider(pid));
@@ -258,7 +94,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
       badan = PesanGalat(GalatBimbel.dari(program.error!).pesan, ulangi: () => ref.invalidate(programBimbelProvider(pid)));
       _diizinkan = false;
     } else if (!semua.hasValue || !program.hasValue) {
-      badan = const _MemuatDiam('Memuat pertemuan...');
+      badan = const MemuatDiam('Memuat pertemuan...');
       _diizinkan = false;
     } else {
       final p = semua.requireValue.where((x) => x.id == widget.pertemuanId).firstOrNull;
@@ -275,7 +111,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
           badan = PesanGalat(GalatBimbel.dari(akses.error!).pesan, ulangi: _ulangiAkses);
           _diizinkan = false;
         } else if (!akses.hasValue) {
-          badan = const _MemuatDiam('Memeriksa akses...');
+          badan = const MemuatDiam('Memeriksa akses...');
           _diizinkan = false;
         } else if (akses.requireValue != true) {
           badan = const SingleChildScrollView(
@@ -301,7 +137,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
         unawaited(_layar.nyalakan());
       }
       // Pemeriksa per detik bisa datang sebelum data pertama; periksa juga setelah tiap bingkai.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _periksa());
+      WidgetsBinding.instance.addPostFrameCallback((_) => periksaKode());
     }
 
     if (_bersama && _diizinkan) {
@@ -330,10 +166,8 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
   }
 
   Widget _badanUtama(BuildContext context, ProgramBimbel program, Pertemuan p) {
-    final sekarang = _sekarang;
-    final keadaan = _keadaan(p, sekarang);
-    _terbukaTerakhir = keadaan.terbuka;
-    final berakhir = program.sudahBerakhir(sekarang);
+    final keadaan = keadaanSekarang(CerminAbsen.pertemuan(p));
+    final berakhir = program.sudahBerakhir(sekarangServer);
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -493,26 +327,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             : 'Tekan "${pernah ? 'Buka absensi lagi' : 'Buka absensi'}" untuk menampilkan QR dan kode.',
       );
     }
-    final kode = _kode;
-    final sah = kode != null && kode.bukaKe >= keadaan.bukaKe ? kode : null;
-    if (sah != null) {
-      return PanelKode(programId: widget.programId, pertemuanId: widget.pertemuanId, kode: sah, ukuranQr: ukuranQr);
-    }
-    if (_galatKode != null) {
-      return SizedBox(
-        width: lebarKartuKode(ukuranQr),
-        child: Spanduk(
-          nada: Nada.bahaya,
-          umumkan: true,
-          pesan: 'Kode belum bisa dimuat. $_galatKode',
-          aksi: OutlinedButton(onPressed: _mengambil ? null : () => unawaited(_ambilKode(keadaan.bukaKe)), child: const Text('Coba lagi')),
-        ),
-      );
-    }
-    return KartuKode(
-      ukuranQr: ukuranQr,
-      child: SizedBox.square(dimension: ukuranQr, child: const Memuat(pesan: 'Memuat kode...')),
-    );
+    return kartuKodeTerbuka(keadaan, ukuranQr);
   }
 
   /// Pengganti kartu QR saat kode tidak tampil, selebar kartu QR supaya tata letaknya tidak melompat.
@@ -524,7 +339,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
   Widget _kontrol(BuildContext context, ProgramBimbel program, Pertemuan p, ({bool terbuka, int bukaKe}) keadaan, bool berakhir) {
     final tema = Theme.of(context);
     if (!p.terjadwal) return const SizedBox.shrink();
-    final sampai = _lokalSampai(p, keadaan);
+    final sampai = sampaiTampil(CerminAbsen.pertemuan(p), keadaan);
     final kabar = berakhir
         ? 'Program sudah berakhir. Layar ini hanya untuk dilihat.'
         : keadaan.terbuka
@@ -559,8 +374,8 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                 children: [
                   if (!keadaan.terbuka)
                     FilledButton.icon(
-                      onPressed: _sibukAksi ? null : () => _buka(p),
-                      icon: _sibukAksi
+                      onPressed: sibukAksi ? null : bukaAbsen,
+                      icon: sibukAksi
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.lock_open_outlined),
                       label: Text(keadaan.bukaKe > 0 ? 'Buka absensi lagi' : 'Buka absensi'),
@@ -572,12 +387,12 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                       label: const Text('Mode layar bersama'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: _sibukAksi ? null : () => _putarUlang(p),
+                      onPressed: sibukAksi ? null : putarUlangKode,
                       icon: const Icon(Icons.autorenew),
                       label: const Text('Putar ulang kode'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: _sibukAksi ? null : () => _tutup(p),
+                      onPressed: sibukAksi ? null : tutupAbsen,
                       icon: const Icon(Icons.lock_outline),
                       label: const Text('Tutup absensi'),
                     ),
@@ -585,9 +400,9 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                 ],
               ),
             ],
-            if (_galatAksi != null) ...[
+            if (galatAksi != null) ...[
               const SizedBox(height: Jarak.s3),
-              Spanduk(nada: Nada.bahaya, pesan: _galatAksi!, umumkan: true),
+              Spanduk(nada: Nada.bahaya, pesan: galatAksi!, umumkan: true),
             ],
             if (keadaan.terbuka) ...[
               const SizedBox(height: Jarak.s3),
@@ -598,37 +413,5 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
       ),
     );
   }
-
-
-  DateTime? _lokalSampai(Pertemuan p, ({bool terbuka, int bukaKe}) keadaan) {
-    final l = _lokal;
-    if (l != null && l.bukaKe == keadaan.bukaKe && l.terbuka && (p.bukaKe < l.bukaKe)) return l.sampai;
-    return p.absenSampai;
-  }
 }
 
-/// Keadaan memuat layar penuh tanpa animasi tak berujung: gerbang awal layar ini (pertemuan, program, akses) cepat, dan
-/// penunjuk putar yang tak pernah berhenti menahan `pumpAndSettle` di tes rute bila data memang belum pernah datang.
-class _MemuatDiam extends StatelessWidget {
-  const _MemuatDiam(this.pesan);
-
-  final String pesan;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Semantics(
-      liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.all(Jarak.s6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.hourglass_empty, size: 36, color: Warna.tinta600),
-            const SizedBox(height: Jarak.s3),
-            Text(pesan, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
-          ],
-        ),
-      ),
-    ),
-  );
-}

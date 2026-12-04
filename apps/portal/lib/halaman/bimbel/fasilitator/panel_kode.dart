@@ -12,7 +12,6 @@ import 'penyedia_fasilitator.dart';
 /// Jarak dalam kartu kode di sekeliling QR (zona tenang QR sendiri sudah putih, jadi ruang kosongnya tetap lega).
 const double padKartuKode = Jarak.s4;
 
-
 /// Lebar kartu kode untuk QR bersisi [ukuranQr]: QR, jarak dalam, dan garis kartu.
 double lebarKartuKode(double ukuranQr) => ukuranQr + 2 * padKartuKode + 2;
 
@@ -40,10 +39,12 @@ class KartuKode extends StatelessWidget {
 /// jam server tiap detik tanpa memanggil server; daftar kodenya diambil layar induk. Tidak memuat nama atau data peserta, jadi
 /// aman dibagikan lewat Meet.
 class PanelKode extends ConsumerWidget {
-  const PanelKode({super.key, required this.programId, required this.pertemuanId, required this.kode, required this.ukuranQr});
+  const PanelKode({super.key, required this.programId, this.pertemuanId, required this.kode, required this.ukuranQr});
 
   final String programId;
-  final String pertemuanId;
+
+  /// Pertemuan bimbel; null untuk absen seminar (URL QR tanpa `s`).
+  final String? pertemuanId;
   final KodeAbsen kode;
 
   /// Sisi kotak QR (piksel logis).
