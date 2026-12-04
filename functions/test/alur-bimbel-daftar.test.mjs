@@ -2362,7 +2362,7 @@ describe("bukti media sosial (A-125)", () => {
   test("transaksi gagal (kuota penuh): bukti dan foto yang sudah ditulis dibersihkan", async () => {
     const pid = await semaiProgram({ ...SEMUA_PERAN, kuota: 1, jumlahPendaftar: 1 });
     const a = await alur.akun("bukti-kuota");
-    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: buktiPng(), youtube: buktiPng() } }), "failed-precondition", "Kuota pendaftaran sudah penuh.");
+    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: buktiPng(), youtube: buktiPng() } }), "resource-exhausted", "Kuota pendaftaran sudah penuh.");
     await tidakAdaJejak(pid, a.uid);
     assert.deepEqual(await berkas(pid, a.uid), []);
   });

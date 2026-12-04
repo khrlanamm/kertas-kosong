@@ -1032,7 +1032,8 @@ test("8. data pribadi: satu peserta keluarProgram, satu peserta hapusAkunSaya; p
   assert.deepEqual(await koleksi(P("catatanInternal")), []);
   const { [a3.uid]: _a3, [b1.uid]: _b1, ...harap } = skorLain;
   assert.deepEqual(await skorSemua(), harap, "skor orang lain tidak berubah");
-  assert.equal((await berkasDi(bucket, `foto/${pid}/`)).length, 9);
+  // 9 pendaftar, masing-masing foto formal + bukti Instagram + bukti YouTube.
+  assert.equal((await berkasDi(bucket, `foto/${pid}/`)).length, 27);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -1128,7 +1129,7 @@ test("10. retensi: 13 bulan setelah berakhir hanya rekaman; 25 bulan data pesert
     pertemuan: (await koleksi(P("pertemuan"))).length,
   });
   const sebelum = await hitung();
-  assert.deepEqual(sebelum, { pendaftar: 9, absen: 3, skor: 4, abstrak: 1, koreksi: 1, foto: 9, slot: 14, materi: 2, meet: 14, pertemuan: 42 });
+  assert.deepEqual(sebelum, { pendaftar: 9, absen: 3, skor: 4, abstrak: 1, koreksi: 1, foto: 27, slot: 14, materi: 2, meet: 14, pertemuan: 42 });
 
   // Belum jatuh tempo (berakhir masih di masa depan): tidak ada yang dilakukan.
   assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
