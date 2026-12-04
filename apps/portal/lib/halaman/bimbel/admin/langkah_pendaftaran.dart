@@ -6,6 +6,7 @@ import '../../../data/bimbel/dasar.dart' show keMs;
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/tautan.dart' show tautanSosmedValid;
 import '../../../util/template.dart' show idAcak;
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/umum.dart';
@@ -80,8 +81,49 @@ class LangkahPendaftaran extends ConsumerStatefulWidget {
   ConsumerState<LangkahPendaftaran> createState() => _LangkahPendaftaranState();
 }
 
+/// Pesan galat tautan akun, sama dengan `PESAN_SOSMED_INSTAGRAM`/`PESAN_SOSMED_YOUTUBE` di server (periksaProgram).
+const Map<PlatformSosmed, String> pesanTautanSosmed = {
+  PlatformSosmed.instagram: 'Tautan Instagram harus https://www.instagram.com/nama-akun.',
+  PlatformSosmed.youtube: 'Tautan YouTube harus https://www.youtube.com/@nama-kanal.',
+};
+
+/// Keadaan editor "Syarat media sosial" (A-124): tautan akun komunitas dan platform wajib per peran.
+class _EditSosmed {
+  _EditSosmed(ProgramBimbel p) {
+    final awal = p.sosmed ?? PengaturanSosmed.kosong;
+    for (final f in PlatformSosmed.values) {
+      tautan[f] = TextEditingController(text: awal.akun[f] ?? f.tautanBawaan);
+    }
+    for (final r in PeranProgram.values) {
+      wajib[r] = {...awal.wajibUntuk(r)};
+    }
+  }
+
+  final Map<PlatformSosmed, TextEditingController> tautan = {};
+  final Map<PeranProgram, Set<PlatformSosmed>> wajib = {};
+
+  /// Ada yang diubah admin. Program lama tanpa `sosmed` tidak mendapat kunci itu sampai admin mengubah pengaturannya.
+  bool diubah = false;
+
+  Map<String, Object?> keMap(bool bimbel) => PengaturanSosmed(
+    akun: {for (final f in PlatformSosmed.values) f: tautan[f]!.text.trim()},
+    wajib: {
+      for (final r in PeranProgram.values)
+        // Seminar hanya boleh mewajibkan peserta (A-124).
+        r: bimbel || r == PeranProgram.peserta ? [for (final f in PlatformSosmed.values) if (wajib[r]!.contains(f)) f] : const <PlatformSosmed>[],
+    },
+  ).keMap();
+
+  void dispose() {
+    for (final c in tautan.values) {
+      c.dispose();
+    }
+  }
+}
+
 class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
   late final List<_EditPeran> _peran;
+  late final _EditSosmed _sosmed;
   bool _berubah = false;
   bool _sibuk = false;
 
@@ -92,6 +134,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
   void initState() {
     super.initState();
     _peran = [for (final r in _p.bimbel ? PeranProgram.values : const [PeranProgram.peserta]) _EditPeran(r, _p)];
+    _sosmed = _EditSosmed(_p);
   }
 
   @override
@@ -99,6 +142,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     for (final e in _peran) {
       e.dispose();
     }
+    _sosmed.dispose();
     super.dispose();
   }
 
@@ -140,6 +184,19 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     return g;
   }
 
+  /// Galat pengaturan media sosial (aturan `periksaSosmed` di server).
+  List<String> _galatSosmed() => [
+    for (final f in PlatformSosmed.values)
+      if (!tautanSosmedValid(f.nilai, _sosmed.tautan[f]!.text.trim())) pesanTautanSosmed[f]!,
+  ];
+
+  void _ubahSosmed(VoidCallback ubah) {
+    if (!_aktif) return;
+    ubah();
+    _sosmed.diubah = true;
+    _tandai();
+  }
+
   Map<String, Object?> _pertanyaan(_EditPeran e) => {
     'pertanyaan': [
       for (final q in e.tanya)
@@ -162,7 +219,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
   }
 
   Future<void> _simpan() async {
-    final semua = [for (final e in _peran) ..._galat(e)];
+    final semua = [for (final e in _peran) ..._galat(e), ..._galatSosmed()];
     if (semua.isNotEmpty) {
       tampilkanPesan(context, semua.first, galat: true);
       return;
@@ -179,6 +236,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
         for (final r in const [PeranProgram.tentor, PeranProgram.fasilitator]) r.nilai: _p.bimbel ? _staf(_edit(r)) : _p.aturan(r).keMapStaf(),
       },
       if (_p.bimbel) 'panduan': {for (final e in _peran) e.peran.nilai: e.panduan.text.trim()},
+      if (_sosmed.diubah) 'sosmed': _sosmed.keMap(_p.bimbel),
     };
     setState(() => _sibuk = true);
     final hasil = await widget.konteks.simpan(perubahan);
@@ -355,6 +413,64 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     );
   }
 
+  Widget _kartuSosmed() {
+    final tema = Theme.of(context).textTheme;
+    final galat = _berubah ? _galatSosmed() : const <String>[];
+    final peranTampil = _p.bimbel ? PeranProgram.values : const [PeranProgram.peserta];
+    return KartuBagian(
+      key: const ValueKey('kartu-sosmed'),
+      judul: 'Syarat media sosial',
+      ikon: Icons.verified_outlined,
+      keterangan: 'Pendaftar mengunggah tangkapan layar bukti mengikuti Instagram dan subscribe YouTube komunitas.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_p.sosmed == null && !_sosmed.diubah) ...[
+            Text('Program ini belum mewajibkan bukti media sosial. Centang peran yang wajib mengunggah bukti.', style: tema.bodyMedium),
+            const SizedBox(height: Jarak.s3),
+          ],
+          for (final f in PlatformSosmed.values) ...[
+            TextField(
+              key: ValueKey('tautan-sosmed-${f.nilai}'),
+              controller: _sosmed.tautan[f],
+              enabled: _aktif,
+              maxLength: Kontrak.batasTautanMaks,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(labelText: 'Tautan ${f.label}', hintText: f.tautanBawaan, counterText: ''),
+              onChanged: (_) => _ubahSosmed(() {}),
+            ),
+            const SizedBox(height: Jarak.s3),
+          ],
+          Semantics(header: true, child: Text('Wajib mengunggah bukti', style: tema.titleSmall)),
+          if (!_p.bimbel) Text('Seminar hanya bisa mewajibkan bukti untuk peserta.', style: tema.bodySmall),
+          const SizedBox(height: Jarak.s1),
+          for (final r in peranTampil)
+            for (final f in PlatformSosmed.values)
+              CheckboxListTile(
+                key: ValueKey('wajib-sosmed-${r.nilai}-${f.nilai}'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _sosmed.wajib[r]!.contains(f),
+                onChanged: _aktif
+                    ? (v) => _ubahSosmed(() {
+                        if (v ?? false) {
+                          _sosmed.wajib[r]!.add(f);
+                        } else {
+                          _sosmed.wajib[r]!.remove(f);
+                        }
+                      })
+                    : null,
+                title: Text('${r.label}: bukti ${f.label}'),
+              ),
+          if (galat.isNotEmpty) ...[
+            const SizedBox(height: Jarak.s3),
+            DaftarGalat(galat),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _barisTanya(_EditPeran e, int i) {
     final q = e.tanya[i];
     final nama = e.peran.label.toLowerCase();
@@ -420,6 +536,8 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
               _kartuPeran(e),
               const SizedBox(height: Jarak.s4),
             ],
+            _kartuSosmed(),
+            const SizedBox(height: Jarak.s4),
             const SizedBox(height: Jarak.s1),
             BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),
             const SizedBox(height: Jarak.s10),

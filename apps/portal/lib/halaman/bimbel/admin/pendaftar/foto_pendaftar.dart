@@ -3,14 +3,23 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/bimbel/model_program.dart' show JenisFoto, PlatformSosmed;
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 
-/// Foto formal pendaftar. Dimuat hanya saat admin menekan tombolnya (lewat `ambilFoto`), disimpan di keadaan widget ini
-/// saja (bukan di cache global), dan hilang saat panel ditutup.
-class FotoPendaftar extends ConsumerStatefulWidget {
-  const FotoPendaftar({super.key, required this.programId, required this.uid, required this.nama, required this.adaFoto});
+/// Berkas pendaftar dalam tab: foto formal (hanya bimbel), bukti Instagram, dan bukti YouTube (A-125, A-126). Tiap tab
+/// memuat berkasnya sendiri hanya saat admin menekan tombolnya; tab yang sudah dimuat tetap tersimpan selama panel terbuka.
+class BerkasPendaftar extends StatefulWidget {
+  const BerkasPendaftar({
+    super.key,
+    required this.programId,
+    required this.uid,
+    required this.nama,
+    required this.adaFoto,
+    required this.bukti,
+    this.fotoFormal = true,
+  });
 
   final String programId;
   final String uid;
@@ -18,6 +27,77 @@ class FotoPendaftar extends ConsumerStatefulWidget {
 
   /// Dokumen pendaftar punya `fotoPath`.
   final bool adaFoto;
+
+  /// Platform yang buktinya tersimpan (`buktiPath`).
+  final Set<PlatformSosmed> bukti;
+
+  /// Tampilkan tab foto formal (seminar tidak punya foto formal).
+  final bool fotoFormal;
+
+  @override
+  State<BerkasPendaftar> createState() => _BerkasPendaftarState();
+}
+
+class _BerkasPendaftarState extends State<BerkasPendaftar> with SingleTickerProviderStateMixin {
+  late final List<JenisFoto> _jenis = [if (widget.fotoFormal) JenisFoto.formal, JenisFoto.instagram, JenisFoto.youtube];
+  late final TabController _tab = TabController(length: _jenis.length, vsync: this)..addListener(_ganti);
+
+  void _ganti() {
+    if (!_tab.indexIsChanging) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _tab.removeListener(_ganti);
+    _tab.dispose();
+    super.dispose();
+  }
+
+  bool _ada(JenisFoto j) => switch (j) {
+    JenisFoto.formal => widget.adaFoto,
+    JenisFoto.instagram => widget.bukti.contains(PlatformSosmed.instagram),
+    JenisFoto.youtube => widget.bukti.contains(PlatformSosmed.youtube),
+  };
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TabBar(
+        key: const ValueKey('tab-berkas-pendaftar'),
+        controller: _tab,
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        tabs: [for (final j in _jenis) Tab(text: j.label)],
+      ),
+      const SizedBox(height: Jarak.s3),
+      // IndexedStack: berkas yang sudah dimuat di tab lain tidak hilang saat berpindah tab.
+      IndexedStack(
+        index: _tab.index,
+        children: [
+          for (final j in _jenis)
+            Align(
+              alignment: Alignment.topLeft,
+              child: FotoPendaftar(programId: widget.programId, uid: widget.uid, nama: widget.nama, adaFoto: _ada(j), jenis: j),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// Satu berkas pendaftar (bawaan foto formal; bukti media sosial bila [jenis] diisi). Dimuat hanya saat admin menekan
+/// tombolnya (lewat `ambilFoto`), disimpan di keadaan widget ini saja (bukan di cache global), dan hilang saat panel ditutup.
+class FotoPendaftar extends ConsumerStatefulWidget {
+  const FotoPendaftar({super.key, required this.programId, required this.uid, required this.nama, required this.adaFoto, this.jenis = JenisFoto.formal});
+
+  final String programId;
+  final String uid;
+  final String nama;
+
+  /// Berkas [jenis] tersimpan (`fotoPath` atau `buktiPath.{platform}`).
+  final bool adaFoto;
+  final JenisFoto jenis;
 
   @override
   ConsumerState<FotoPendaftar> createState() => _FotoPendaftarState();
@@ -34,7 +114,8 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
       _galat = null;
     });
     try {
-      final foto = await ref.read(fungsiBimbelProvider).ambilFoto(widget.programId, uid: widget.uid);
+      final formal = widget.jenis == JenisFoto.formal;
+      final foto = await ref.read(fungsiBimbelProvider).ambilFoto(widget.programId, uid: widget.uid, jenis: formal ? null : widget.jenis);
       if (!mounted) return;
       final bytes = foto.bytes;
       setState(() {
@@ -51,10 +132,12 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
     }
   }
 
+  bool get _formal => widget.jenis == JenisFoto.formal;
+
   @override
   Widget build(BuildContext context) {
     if (!widget.adaFoto) {
-      return const Text('Pendaftar ini tidak mengunggah foto.');
+      return Text(_formal ? 'Pendaftar ini tidak mengunggah foto.' : 'Pendaftar ini tidak mengunggah bukti ${widget.jenis.label}.');
     }
     final bytes = _bytes;
     return Column(
@@ -63,7 +146,7 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
         if (bytes != null)
           Semantics(
             image: true,
-            label: 'Foto formal ${widget.nama}',
+            label: _formal ? 'Foto formal ${widget.nama}' : 'Bukti ${widget.jenis.label} ${widget.nama}',
             child: ClipRRect(
               borderRadius: Sudut.rSedang,
               child: ConstrainedBox(
@@ -80,12 +163,12 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
             ),
           )
         else if (_memuat)
-          const Row(
+          Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-              SizedBox(width: Jarak.s3),
-              Flexible(child: Text('Memuat foto')),
+              const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+              const SizedBox(width: Jarak.s3),
+              Flexible(child: Text(_formal ? 'Memuat foto' : 'Memuat bukti ${widget.jenis.label}')),
             ],
           )
         else ...[
@@ -104,7 +187,7 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
           OutlinedButton.icon(
             onPressed: _muat,
             icon: const Icon(Icons.photo_outlined),
-            label: Text(_galat == null ? 'Tampilkan foto' : 'Coba lagi'),
+            label: Text(_galat == null ? (_formal ? 'Tampilkan foto' : 'Tampilkan bukti ${widget.jenis.label}') : 'Coba lagi'),
           ),
         ],
       ],
