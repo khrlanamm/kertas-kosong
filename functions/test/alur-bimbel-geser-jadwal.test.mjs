@@ -303,6 +303,22 @@ test("fasilitator menggeser: mulai, selesai, diperbarui, diperbaruiOleh, dan sat
   assert.equal(p2.riwayatJadwal[0].alasan, "Bentrok dengan ujian sekolah.");
   assert.deepEqual([ms(p2.riwayatJadwal[1].mulaiLama), ms(p2.riwayatJadwal[1].selesaiBaru)], [BARU.mulai, BARU.selesai + 30 * MENIT]);
   assert.equal(ms(p2.selesai), BARU.selesai + 30 * MENIT);
+
+  // Kabar otomatis (A-134, A-136): satu kabar program per pergeseran, info terbit tanpa popup untuk kelas A, rujukan pertemuan.
+  const kabar = await alur.bacaKoleksi(`program/${P}/kabar`);
+  assert.equal(kabar.length, 2, "satu kabar per geser");
+  for (const { id, ...k } of kabar) {
+    assert.deepEqual(S.periksaBentukDokumen("kabar", k, id), [], "bentuk kabar sah");
+    assert.equal(k.sumber, "jadwal");
+    assert.equal(k.rujukan, "A_pu_1");
+    assert.equal(k.jenis, "info");
+    assert.equal(k.popup, false);
+    assert.equal(k.status, "terbit");
+    assert.deepEqual(k.sasaran, { peran: [], kelas: ["A"] });
+    assert.match(k.judul, /kelas A digeser$/);
+    assert.ok(!JSON.stringify(k).includes(fasil.uid), "kabar tidak memuat uid pelaku");
+  }
+  assert.ok(kabar.some((k) => k.isi.includes("Alasan: Bentrok dengan ujian sekolah.")), "isi memuat alasan");
 });
 
 test("fasilitator: belum terjadwal, absensi pernah dibuka atau terbuka, sudah ada absen, dan pertemuan tidak ada ditolak", async () => {

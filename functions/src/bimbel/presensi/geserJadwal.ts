@@ -7,7 +7,8 @@ import { strukturProgram } from "../program/sinkron.js";
 import { ms, muatProgram, wajibBimbel, wajibBisaDiubah } from "../program/umum.js";
 import { rencanaPertemuan } from "../struktur.js";
 import { BATAS, CALLABLE, KOLEKSI, periksaMasukan, type KeluaranPresensiGeserJadwal, type MasukanPresensiGeserJadwal } from "../skema.js";
-import { GALAT_GESER, POLA_GALAT_ALASAN, bentrokPertemuan, entriRiwayat, periksaAlasan, putuskanGeser, susunRiwayat } from "./geserJadwalMurni.js";
+import { tulisKabarJadwal } from "../kabar/jadwal.js";
+import { GALAT_GESER, POLA_GALAT_ALASAN, bentrokPertemuan, entriRiwayat, periksaAlasan, putuskanGeser, susunRiwayat, teksKabarGeser } from "./geserJadwalMurni.js";
 import { GALAT_BUKAN_FASILITATOR_GESER, gerbangPeranPertemuan, jalankanTransaksi, wajibProgramAktif } from "./umum.js";
 
 /** Galat skema pertama; `alasan` yang terlalu pendek (mentah) diganti pesan kontrak. */
@@ -28,6 +29,8 @@ function galatMasukan(galat: string, data: unknown): string {
  * setelah sekarang, berbeda dari jadwal sekarang, riwayat < 20. Admin hanya kena syarat waktu sah, terjadwal, dan berbeda;
  * absen yang sudah ada menjadi peringatan `sudahAdaAbsen`. Menulis `mulai`, `selesai`, `diperbarui`, `diperbaruiOleh`, dan satu
  * entri `riwayatJadwal` (peran pelaku, bukan uid; `pada` jam fungsi karena stempel server tidak boleh di dalam larik).
+ *
+ * Di transaksi yang sama ditulis kabar program otomatis untuk kelas pertemuan itu (`tulisKabarJadwal`, A-134, A-136).
  *
  * Sesudah tersimpan, bentrok yang melibatkan pertemuan ini dihitung seperti `aturJadwal`; galat bacaannya tidak menggagalkan
  * penggeseran (daftar kosong).
@@ -101,6 +104,24 @@ export async function geserJadwal(req: CallableRequest): Promise<unknown> {
       diperbaruiOleh: uid,
       riwayatJadwal: susunRiwayat(riwayatLama, putusan.buang, entri),
     });
+    // Kabar otomatis untuk kelas pertemuan itu (A-134, A-136), di transaksi yang sama: jadwal dan kabarnya tersimpan bersama.
+    const [kelas, idMapel] = pertemuanId.split("_");
+    const mapelProgram: unknown = program.mapel;
+    const namaMapel = Array.isArray(mapelProgram)
+      ? String((mapelProgram.find((x) => typeof x === "object" && x !== null && (x as { id?: unknown }).id === idMapel) as { nama?: unknown } | undefined)?.nama ?? idMapel)
+      : idMapel;
+    const teks = teksKabarGeser({
+      namaMapel,
+      kelas,
+      fase: nomorFase,
+      judulPertemuan: typeof data.judul === "string" ? data.judul : "",
+      mulaiLamaMs: mulaiLamaMs as number,
+      selesaiLamaMs: selesaiLamaMs as number,
+      mulaiMs: masukan.mulaiMs,
+      selesaiMs: masukan.selesaiMs,
+      alasan: alasanSah.alasan,
+    });
+    tulisKabarJadwal(tx, db, programId, { pertemuanId, judul: teks.judul, isi: teks.isi, sekarangMs });
     return { sudahAdaAbsen: putusan.sudahAdaAbsen };
   });
 

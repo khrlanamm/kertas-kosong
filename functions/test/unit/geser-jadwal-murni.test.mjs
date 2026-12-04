@@ -253,3 +253,47 @@ describe("skema pertemuan.riwayatJadwal", () => {
     assert.match(g([entriDok({ pada: null })]), /pada: harus waktu/);
   });
 });
+
+describe("teks kabar geser jadwal (A-136)", () => {
+  test("teksWaktuWib memakai WIB tetap (UTC+7) dan nama hari serta bulan Indonesia", () => {
+    // 2027-03-01 12:00 UTC = Senin 1 Maret 2027 19.00 WIB.
+    assert.equal(G.teksWaktuWib(Date.UTC(2027, 2, 1, 12, 0)), "Senin, 1 Maret 2027 pukul 19.00 WIB");
+    // 2027-02-28 18:30 UTC = Senin 1 Maret 2027 01.30 WIB (hari berganti karena WIB).
+    assert.equal(G.teksWaktuWib(Date.UTC(2027, 1, 28, 18, 30)), "Senin, 1 Maret 2027 pukul 01.30 WIB");
+    assert.equal(G.teksJamWib(Date.UTC(2027, 2, 1, 14, 5)), "21.05");
+  });
+  test("judul dan isi memuat mapel, kelas, waktu lama dan baru, serta alasan; judul lolos skema kabar", () => {
+    const t = G.teksKabarGeser({
+      namaMapel: "Penalaran Umum",
+      kelas: "A",
+      fase: 2,
+      judulPertemuan: "Logika dasar",
+      mulaiLamaMs: Date.UTC(2027, 2, 1, 12, 0),
+      selesaiLamaMs: Date.UTC(2027, 2, 1, 14, 0),
+      mulaiMs: Date.UTC(2027, 2, 2, 12, 0),
+      selesaiMs: Date.UTC(2027, 2, 2, 14, 0),
+      alasan: "Bentrok dengan ujian sekolah.",
+    });
+    assert.equal(t.judul, "Jadwal Penalaran Umum kelas A digeser");
+    assert.match(t.isi, /Penalaran Umum kelas A, sesi 2 \(Logika dasar\)/);
+    assert.match(t.isi, /Semula: Senin, 1 Maret 2027 pukul 19\.00 WIB sampai 21\.00/);
+    assert.match(t.isi, /Menjadi: \*\*Selasa, 2 Maret 2027 pukul 19\.00 WIB sampai 21\.00\*\*/);
+    assert.match(t.isi, /Alasan: Bentrok dengan ujian sekolah\.$/);
+    assert.ok(t.judul.length >= 3 && t.judul.length <= 120);
+  });
+  test("nama mapel kosong memakai kata Pertemuan; judul pertemuan kosong tidak menambah kurung", () => {
+    const t = G.teksKabarGeser({
+      namaMapel: " ",
+      kelas: "B",
+      fase: 1,
+      judulPertemuan: "",
+      mulaiLamaMs: 0,
+      selesaiLamaMs: 3_600_000,
+      mulaiMs: 86_400_000,
+      selesaiMs: 90_000_000,
+      alasan: "Tentor sakit.",
+    });
+    assert.equal(t.judul, "Jadwal Pertemuan kelas B digeser");
+    assert.ok(!t.isi.includes("()"));
+  });
+});

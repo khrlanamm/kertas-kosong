@@ -118,3 +118,50 @@ export function entriRiwayat<W>(
 export function bentrokPertemuan(semua: readonly PeringatanBentrok[], pertemuanId: string): PeringatanBentrok[] {
   return semua.filter((b) => b.ids.includes(pertemuanId));
 }
+
+const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] as const;
+const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"] as const;
+const WIB_MS = 7 * 60 * 60 * 1000;
+const dua = (n: number) => String(n).padStart(2, "0");
+
+/** "Senin, 1 Maret 2027 pukul 19.00 WIB" (WIB tetap UTC+7, tanpa zona waktu peramban atau server). */
+export function teksWaktuWib(ms: number): string {
+  const d = new Date(ms + WIB_MS);
+  return `${HARI[d.getUTCDay()]}, ${d.getUTCDate()} ${BULAN[d.getUTCMonth()]} ${d.getUTCFullYear()} pukul ${dua(d.getUTCHours())}.${dua(d.getUTCMinutes())} WIB`;
+}
+
+/** "19.00" WIB. */
+export function teksJamWib(ms: number): string {
+  const d = new Date(ms + WIB_MS);
+  return `${dua(d.getUTCHours())}.${dua(d.getUTCMinutes())}`;
+}
+
+/**
+ * Judul dan isi kabar otomatis untuk pertemuan yang digeser (A-134, A-136): judul "Jadwal {mapel} kelas {kelas} digeser",
+ * isi menyebut pertemuan, waktu lama, waktu baru, dan alasan (alasan sudah terbaca semua akun sah di `riwayatJadwal`).
+ */
+export function teksKabarGeser(m: {
+  namaMapel: string;
+  kelas: string;
+  fase: number;
+  judulPertemuan: string;
+  mulaiLamaMs: number;
+  selesaiLamaMs: number;
+  mulaiMs: number;
+  selesaiMs: number;
+  alasan: string;
+}): { judul: string; isi: string } {
+  const mapel = m.namaMapel.trim() || "Pertemuan";
+  const judul = `Jadwal ${mapel} kelas ${m.kelas} digeser`.slice(0, 120);
+  const nama = m.judulPertemuan.trim();
+  const pertemuan = `${mapel} kelas ${m.kelas}, sesi ${m.fase}${nama ? ` (${nama})` : ""}`;
+  const isi = [
+    `Jadwal pertemuan ${pertemuan} dipindah.`,
+    "",
+    `- Semula: ${teksWaktuWib(m.mulaiLamaMs)} sampai ${teksJamWib(m.selesaiLamaMs)}`,
+    `- Menjadi: **${teksWaktuWib(m.mulaiMs)} sampai ${teksJamWib(m.selesaiMs)}**`,
+    "",
+    `Alasan: ${m.alasan}`,
+  ].join("\n");
+  return { judul, isi };
+}
