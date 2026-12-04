@@ -346,8 +346,20 @@ enum StatusAbsen {
 }
 
 /// Keluaran callable `absen` dan `kelolaPresensi.manual`.
+///
+/// Absen seminar (tanpa `pertemuanId`) hanya mengembalikan `{status, waktuMs, sekarangMs}`: [seminar] bernilai true,
+/// [poin] 0, [lintas] false, [totalPoin] dan [peringkat] null. Layar seminar tidak boleh menampilkan poin atau peringkat.
 class HasilAbsen {
-  const HasilAbsen({required this.status, this.poin = 0, this.lintas = false, this.totalPoin, this.peringkat, this.waktuMs, this.sekarangMs});
+  const HasilAbsen({
+    required this.status,
+    this.poin = 0,
+    this.lintas = false,
+    this.totalPoin,
+    this.peringkat,
+    this.waktuMs,
+    this.sekarangMs,
+    this.seminar = false,
+  });
 
   final StatusAbsen status;
 
@@ -361,10 +373,14 @@ class HasilAbsen {
   final int? waktuMs;
   final int? sekarangMs;
 
+  /// Keluaran absen seminar: tanpa `poin` (keluaran bimbel `absen` dan `manual` selalu memuat `poin`).
+  final bool seminar;
+
   /// Keluaran tanpa `status` yang dikenal dibaca sebagai `sudahAbsen`: tidak menjanjikan poin baru.
   factory HasilAbsen.dariMap(Object? v) {
     final m = petaDari(v);
     return HasilAbsen(
+      seminar: !m.containsKey('poin'),
       status: StatusAbsen.dari(m['status']) ?? StatusAbsen.sudahAbsen,
       poin: intDari(m['poin']),
       lintas: boolDari(m['lintas']),
@@ -391,7 +407,13 @@ enum AlasanAbsen {
   kodeTidakValid(Kontrak.alasanAbsenKodeTidakValid, 'Kode tidak valid atau sudah kedaluwarsa.'),
 
   /// Abstrak peserta untuk pertemuan ini sudah diterima (A-108: satu pertemuan, satu jenis poin). Tidak bisa dicoba lagi.
-  abstrakDiterima(Kontrak.alasanAbsenAbstrakDiterima, 'Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.');
+  abstrakDiterima(Kontrak.alasanAbsenAbstrakDiterima, 'Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.'),
+
+  /// Absen seminar: belum ada pendaftaran di seminar ini (pendaftaran ditolak memakai [bukanAnggota]).
+  belumDaftar(Kontrak.alasanAbsenBelumDaftar, 'Kamu belum terdaftar di seminar ini.'),
+
+  /// Absen seminar: pendaftaran masih menunggu keputusan panitia.
+  belumDiterima(Kontrak.alasanAbsenBelumDiterima, 'Pendaftaranmu belum diterima panitia. Minta bantuan panitia di lokasi.');
 
   const AlasanAbsen(this.nilai, this.pesan);
 
@@ -412,4 +434,44 @@ enum AlasanAbsen {
   /// Peserta dikunci sementara karena terlalu banyak tebakan; pesan server memuat lama tunggunya ("... dalam {n} menit.")
   /// dan `details.sisaDetik`. `terlaluBanyak` menetap sampai fasilitator membuka ulang absensi atau admin mereset.
   bool get perluTunggu => this == terkunci;
+}
+
+/// Cara hadir seminar (`pendaftar.hadir.cara`).
+enum CaraHadir {
+  qr(Kontrak.caraHadirQr, 'QR'),
+  kode(Kontrak.caraHadirKode, 'Kode'),
+  manual(Kontrak.caraHadirManual, 'Dicatat admin');
+
+  const CaraHadir(this.nilai, this.label);
+
+  final String nilai;
+  final String label;
+
+  /// Null bila bukan nilai yang dikenal.
+  static CaraHadir? dari(Object? v) {
+    for (final c in values) {
+      if (c.nilai == v) return c;
+    }
+    return null;
+  }
+}
+
+/// Kehadiran seminar di `program/{pid}/pendaftar/{uid}.hadir` (hanya ditulis server). [olehUid] terisi tepat bila
+/// [cara] [CaraHadir.manual] (uid admin yang mencatat).
+class HadirSeminar {
+  const HadirSeminar({required this.waktu, required this.cara, this.olehUid});
+
+  final DateTime waktu;
+  final CaraHadir cara;
+  final String? olehUid;
+
+  /// Null bila tidak ada (`null` atau kolom hilang = belum hadir) atau berbentuk salah (waktu atau cara tidak terbaca).
+  static HadirSeminar? dariMap(Object? v) {
+    if (v is! Map) return null;
+    final m = petaDari(v);
+    final waktu = waktuDari(m['waktu']);
+    final cara = CaraHadir.dari(m['cara']);
+    if (waktu == null || cara == null) return null;
+    return HadirSeminar(waktu: waktu, cara: cara, olehUid: teksAtauNull(m['olehUid']));
+  }
 }

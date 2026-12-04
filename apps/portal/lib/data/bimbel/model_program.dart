@@ -343,6 +343,9 @@ class ProgramBimbel {
     this.pertemuanDibuat = false,
     this.rekamanDiturunkan,
     this.dataDihapus,
+    this.absenDibuka = false,
+    this.absenSampai,
+    this.bukaKe = 0,
     this.dibuatOleh,
     this.dibuat,
     this.diperbarui,
@@ -377,6 +380,14 @@ class ProgramBimbel {
   final bool pertemuanDibuat;
   final DateTime? rekamanDiturunkan;
   final DateTime? dataDihapus;
+
+  /// Cermin absen seminar (hanya seminar, hanya ditulis server lewat `kelolaPresensi.bukaSeminar`/`tutupSeminar`).
+  /// Hanya untuk tampilan; tidak pernah dikirim [keMap]. Lihat [absenSeminarTerbukaPada].
+  final bool absenDibuka;
+  final DateTime? absenSampai;
+
+  /// Berapa kali absen seminar dibuka (0 = belum pernah).
+  final int bukaKe;
   final String? dibuatOleh;
   final DateTime? dibuat;
 
@@ -428,6 +439,9 @@ class ProgramBimbel {
       pertemuanDibuat: boolDari(m['pertemuanDibuat']),
       rekamanDiturunkan: waktuDari(m['rekamanDiturunkan']),
       dataDihapus: waktuDari(m['dataDihapus']),
+      absenDibuka: boolDari(m['absenDibuka']),
+      absenSampai: waktuDari(m['absenSampai']),
+      bukaKe: intDari(m['bukaKe']),
       dibuatOleh: teksAtauNull(m['dibuatOleh']),
       dibuat: waktuDari(m['dibuat']),
       diperbarui: waktuDari(m['diperbarui']),
@@ -452,6 +466,13 @@ class ProgramBimbel {
 
   /// Program aktif: kebalikan "berakhir" dan status bukan `dihapus`. Kontrak bagian 1.
   bool aktif(DateTime sekarang) => status != StatusProgram.dihapus && !sudahBerakhir(sekarang);
+
+  /// Absen seminar terbuka menurut cermin program: seminar, `absenDibuka`, dan [sekarang] sebelum `absenSampai`.
+  /// Server tetap memeriksa ulang dari `rahasia/kunci`; ini hanya untuk tampilan (jam perangkat bisa meleset).
+  bool absenSeminarTerbukaPada(DateTime sekarang) {
+    final sampai = absenSampai;
+    return jenis == JenisProgram.seminar && absenDibuka && sampai != null && sekarang.isBefore(sampai);
+  }
 
   /// Fase yang mencakup [sekarang], atau null.
   Fase? faseBerjalan(DateTime sekarang) {

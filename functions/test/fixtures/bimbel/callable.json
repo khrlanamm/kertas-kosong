@@ -508,6 +508,54 @@
       }
     },
     {
+      "nama": "buka absen seminar",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bukaSeminar",
+        "programId": "seminar-1"
+      }
+    },
+    {
+      "nama": "buka absen seminar dengan rotasi",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bukaSeminar",
+        "programId": "seminar-1",
+        "rotasi": true
+      }
+    },
+    {
+      "nama": "tutup absen seminar",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "tutupSeminar",
+        "programId": "seminar-1"
+      }
+    },
+    {
+      "nama": "tandai hadir seminar",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hadirSeminar",
+        "programId": "seminar-1",
+        "uid": "uid-peserta-4"
+      }
+    },
+    {
+      "nama": "hapus hadir seminar",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hapusHadirSeminar",
+        "programId": "seminar-1",
+        "uid": "uid-peserta-4"
+      }
+    },
+    {
       "nama": "hitung ulang skor",
       "callable": "hitungUlangSkor",
       "arah": "masukan",
@@ -531,6 +579,14 @@
       "data": {
         "programId": "prog-uji-2027",
         "pertemuanId": "A_pu_1"
+      }
+    },
+    {
+      "nama": "kode absen seminar (tanpa pertemuanId)",
+      "callable": "kodeAbsen",
+      "arah": "masukan",
+      "data": {
+        "programId": "seminar-1"
       }
     },
     {
@@ -561,6 +617,24 @@
         "programId": "prog-uji-2027",
         "pertemuanId": "A_pu_1",
         "kode": "123 456"
+      }
+    },
+    {
+      "nama": "absen seminar dengan token QR",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "seminar-1",
+        "token": "abcdefghijklmnop"
+      }
+    },
+    {
+      "nama": "absen seminar dengan kode 6 digit",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "seminar-1",
+        "kode": "123456"
       }
     },
     {
@@ -963,6 +1037,62 @@
       }
     },
     {
+      "nama": "buka absen seminar",
+      "callable": "kelolaPresensi",
+      "aksi": "bukaSeminar",
+      "arah": "keluaran",
+      "data": {
+        "absenDibuka": true,
+        "absenSampaiMs": 1804309200000,
+        "bukaKe": 1
+      }
+    },
+    {
+      "nama": "tutup absen seminar",
+      "callable": "kelolaPresensi",
+      "aksi": "tutupSeminar",
+      "arah": "keluaran",
+      "data": {
+        "ditutup": true
+      }
+    },
+    {
+      "nama": "tandai hadir seminar",
+      "callable": "kelolaPresensi",
+      "aksi": "hadirSeminar",
+      "arah": "keluaran",
+      "data": {
+        "status": "berhasil"
+      }
+    },
+    {
+      "nama": "tandai hadir seminar yang sudah hadir",
+      "callable": "kelolaPresensi",
+      "aksi": "hadirSeminar",
+      "arah": "keluaran",
+      "data": {
+        "status": "sudahAbsen"
+      }
+    },
+    {
+      "nama": "hapus hadir seminar",
+      "callable": "kelolaPresensi",
+      "aksi": "hapusHadirSeminar",
+      "arah": "keluaran",
+      "data": {
+        "dihapus": true
+      }
+    },
+    {
+      "nama": "hapus hadir seminar yang belum hadir",
+      "callable": "kelolaPresensi",
+      "aksi": "hapusHadirSeminar",
+      "arah": "keluaran",
+      "data": {
+        "dihapus": false
+      }
+    },
+    {
       "nama": "hitung ulang skor ada lanjutan",
       "callable": "hitungUlangSkor",
       "arah": "keluaran",
@@ -1057,6 +1187,26 @@
         "peringkat": 3,
         "waktuMs": 1803863100000,
         "sekarangMs": 1803863101000
+      }
+    },
+    {
+      "nama": "absen seminar berhasil",
+      "callable": "absen",
+      "arah": "keluaran",
+      "data": {
+        "status": "berhasil",
+        "waktuMs": 1804294800000,
+        "sekarangMs": 1804294801000
+      }
+    },
+    {
+      "nama": "absen seminar sudah tercatat",
+      "callable": "absen",
+      "arah": "keluaran",
+      "data": {
+        "status": "sudahAbsen",
+        "waktuMs": 1804294800000,
+        "sekarangMs": 1804295400000
       }
     },
     {
@@ -4286,6 +4436,79 @@
       }
     },
     {
+      "nama": "bukaSeminar: pertemuanId dikirim",
+      "galat": "kunci tidak dikenal",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bukaSeminar",
+        "programId": "seminar-1",
+        "pertemuanId": "A_pu_1"
+      }
+    },
+    {
+      "nama": "bukaSeminar: rotasi bukan boolean",
+      "galat": "rotasi",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bukaSeminar",
+        "programId": "seminar-1",
+        "rotasi": "ya"
+      }
+    },
+    {
+      "nama": "bukaSeminar: jam klien dikirim",
+      "galat": "kunci tidak dikenal",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "bukaSeminar",
+        "programId": "seminar-1",
+        "sekarang": 1800000000000
+      }
+    },
+    {
+      "nama": "tutupSeminar: tanpa programId",
+      "galat": "programId",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "tutupSeminar"
+      }
+    },
+    {
+      "nama": "hadirSeminar: tanpa uid",
+      "galat": "uid",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hadirSeminar",
+        "programId": "seminar-1"
+      }
+    },
+    {
+      "nama": "hadirSeminar: uid berbentuk path",
+      "galat": "uid",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hadirSeminar",
+        "programId": "seminar-1",
+        "uid": "a/b"
+      }
+    },
+    {
+      "nama": "hapusHadirSeminar: tanpa uid",
+      "galat": "uid",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hapusHadirSeminar",
+        "programId": "seminar-1"
+      }
+    },
+    {
       "nama": "absen: token dan kode sekaligus",
       "galat": "tepat satu",
       "callable": "absen",
@@ -4408,12 +4631,63 @@
       }
     },
     {
-      "nama": "kodeAbsen: tanpa pertemuanId",
+      "nama": "absen seminar: pertemuanId null",
+      "galat": "pertemuanId",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "seminar-1",
+        "pertemuanId": null,
+        "token": "abcdefghijklmnop"
+      }
+    },
+    {
+      "nama": "absen seminar: tanpa token dan kode",
+      "galat": "tepat satu",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "seminar-1"
+      }
+    },
+    {
+      "nama": "absen seminar: programId berbentuk path",
+      "galat": "programId",
+      "callable": "absen",
+      "arah": "masukan",
+      "data": {
+        "programId": "../x",
+        "kode": "123456"
+      }
+    },
+    {
+      "nama": "kodeAbsen: pertemuanId salah bentuk",
       "galat": "pertemuanId",
       "callable": "kodeAbsen",
       "arah": "masukan",
       "data": {
-        "programId": "prog-uji-2027"
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu"
+      }
+    },
+    {
+      "nama": "kodeAbsen: pertemuanId null",
+      "galat": "pertemuanId",
+      "callable": "kodeAbsen",
+      "arah": "masukan",
+      "data": {
+        "programId": "seminar-1",
+        "pertemuanId": null
+      }
+    },
+    {
+      "nama": "kodeAbsen: seminar dengan jam klien",
+      "galat": "kunci tidak dikenal",
+      "callable": "kodeAbsen",
+      "arah": "masukan",
+      "data": {
+        "programId": "seminar-1",
+        "sekarangMs": 1
       }
     },
     {
@@ -4692,6 +4966,84 @@
         "peringkat": 3,
         "waktuMs": 1803863100000,
         "sekarangMs": 1803863101000
+      }
+    },
+    {
+      "nama": "keluaran: absen seminar tanpa waktuMs",
+      "galat": "waktuMs",
+      "callable": "absen",
+      "arah": "keluaran",
+      "data": {
+        "status": "berhasil",
+        "sekarangMs": 1804294801000
+      }
+    },
+    {
+      "nama": "keluaran: absen seminar status tidak dikenal",
+      "galat": "status",
+      "callable": "absen",
+      "arah": "keluaran",
+      "data": {
+        "status": "gagal",
+        "waktuMs": 1804294800000,
+        "sekarangMs": 1804294801000
+      }
+    },
+    {
+      "nama": "keluaran: absen dengan poin tetapi tanpa lintas (bentuk bimbel tidak lengkap)",
+      "galat": "lintas",
+      "callable": "absen",
+      "arah": "keluaran",
+      "data": {
+        "status": "berhasil",
+        "poin": 0,
+        "waktuMs": 1804294800000,
+        "sekarangMs": 1804294801000
+      }
+    },
+    {
+      "nama": "keluaran: bukaSeminar bukaKe nol",
+      "galat": "bukaKe",
+      "callable": "kelolaPresensi",
+      "aksi": "bukaSeminar",
+      "arah": "keluaran",
+      "data": {
+        "absenDibuka": true,
+        "absenSampaiMs": 1804309200000,
+        "bukaKe": 0
+      }
+    },
+    {
+      "nama": "keluaran: bukaSeminar absenDibuka false",
+      "galat": "absenDibuka",
+      "callable": "kelolaPresensi",
+      "aksi": "bukaSeminar",
+      "arah": "keluaran",
+      "data": {
+        "absenDibuka": false,
+        "absenSampaiMs": 1804309200000,
+        "bukaKe": 1
+      }
+    },
+    {
+      "nama": "keluaran: hadirSeminar dengan poin",
+      "galat": "kunci tidak dikenal",
+      "callable": "kelolaPresensi",
+      "aksi": "hadirSeminar",
+      "arah": "keluaran",
+      "data": {
+        "status": "berhasil",
+        "poin": 10
+      }
+    },
+    {
+      "nama": "keluaran: hapusHadirSeminar bukan boolean",
+      "galat": "dihapus",
+      "callable": "kelolaPresensi",
+      "aksi": "hapusHadirSeminar",
+      "arah": "keluaran",
+      "data": {
+        "dihapus": 1
       }
     },
     {

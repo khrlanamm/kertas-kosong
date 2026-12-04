@@ -214,6 +214,11 @@ class PanelGalatAbsen extends StatelessWidget {
         return (judul: 'Program sudah tidak aktif', pesan: a!.pesan);
       case AlasanAbsen.abstrakDiterima:
         return (judul: 'Abstrakmu sudah diterima', pesan: a!.pesan);
+      // Absen seminar (layar seminar menyusul di M4; di sini supaya switch tetap lengkap).
+      case AlasanAbsen.belumDaftar:
+        return (judul: 'Kamu belum terdaftar', pesan: a!.pesan);
+      case AlasanAbsen.belumDiterima:
+        return (judul: 'Pendaftaranmu belum diterima', pesan: a!.pesan);
       case null:
         return (judul: 'Absen belum berhasil', pesan: galat.pesan);
     }
@@ -239,7 +244,9 @@ class PanelGalatAbsen extends StatelessWidget {
         a == AlasanAbsen.belumDapatKelas ||
         a == AlasanAbsen.terlaluBanyak ||
         a == AlasanAbsen.programTidakAktif ||
-        a == AlasanAbsen.abstrakDiterima;
+        a == AlasanAbsen.abstrakDiterima ||
+        a == AlasanAbsen.belumDaftar ||
+        a == AlasanAbsen.belumDiterima;
     if (tampilBeranda) {
       tombol.add(FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')));
       if (a == AlasanAbsen.bukanAnggota || a == AlasanAbsen.bukanPeserta || a == AlasanAbsen.programTidakAktif) {

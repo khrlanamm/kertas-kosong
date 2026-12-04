@@ -50,6 +50,9 @@ export const PESAN_ABSEN: Readonly<Record<AlasanTetap, string>> = {
   terlaluBanyak: "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.",
   kodeTidakValid: "Kode tidak valid atau sudah kedaluwarsa.",
   abstrakDiterima: "Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.",
+  // Absen seminar: belum ada pendaftar, atau pendaftarnya masih `menunggu` (`ditolak` memakai `bukanAnggota`).
+  belumDaftar: "Kamu belum terdaftar di seminar ini.",
+  belumDiterima: "Pendaftaranmu belum diterima panitia. Minta bantuan panitia di lokasi.",
 };
 
 /** Kode `HttpsError` per alasan. Klien memetakan menurut `details.alasan`; kode ini untuk log dan tes. */
@@ -63,6 +66,8 @@ export const KODE_GALAT_ABSEN: Readonly<Record<AlasanAbsen, KodeGalatAbsen>> = {
   terkunci: "resource-exhausted",
   kodeTidakValid: "failed-precondition",
   abstrakDiterima: "failed-precondition",
+  belumDaftar: "failed-precondition",
+  belumDiterima: "failed-precondition",
 };
 
 /** "Terlalu banyak percobaan. Coba lagi dalam {n} menit." dengan n = sisa detik dibulatkan ke atas ke menit (minimal 1). */

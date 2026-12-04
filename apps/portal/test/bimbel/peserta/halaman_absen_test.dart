@@ -132,6 +132,16 @@ void main() {
             expect(find.text('Masukkan kode 6 digit'), findsNothing);
             expect(find.text('Lihat program'), findsNothing);
             expect(find.text('Ke beranda'), findsOneWidget);
+          case AlasanAbsen.belumDaftar:
+            expect(find.text('Kamu belum terdaftar'), findsOneWidget);
+            expect(find.textContaining('Kamu belum terdaftar di seminar ini.'), findsOneWidget);
+            expect(find.text('Coba lagi'), findsNothing);
+            expect(find.text('Ke beranda'), findsOneWidget);
+          case AlasanAbsen.belumDiterima:
+            expect(find.text('Pendaftaranmu belum diterima'), findsOneWidget);
+            expect(find.textContaining('Minta bantuan panitia di lokasi.'), findsOneWidget);
+            expect(find.text('Coba lagi'), findsNothing);
+            expect(find.text('Ke beranda'), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       });

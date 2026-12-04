@@ -129,6 +129,18 @@ void main() {
       expect(u, (programId: 'bimbel-uji', pertemuanId: 'A_pu_1', token: token));
     });
 
+    test('putaran penuh seminar: tanpa pertemuanId, tanpa s', () {
+      final url = buatUrlAbsen(origin: origin, programId: 'seminar-1', token: token);
+      expect(url, 'https://portal.contoh.id/absen?p=seminar-1&k=$token');
+      expect(url.contains('s='), isFalse);
+      expect(uraiUrlAbsen(Uri.parse(url)), (programId: 'seminar-1', pertemuanId: null, token: token));
+      // Seminar tetap memeriksa origin, id program, dan token.
+      expect(() => buatUrlAbsen(origin: origin, programId: 'p&q', token: token), throwsArgumentError);
+      expect(() => buatUrlAbsen(origin: origin, programId: 'seminar-1', token: 'pendek'), throwsArgumentError);
+      expect(() => buatUrlAbsen(origin: 'http://portal.contoh.id', programId: 'seminar-1', token: token), throwsArgumentError);
+      expect(urlAbsenMuatQr(url), isTrue);
+    });
+
     test('origin: garis miring penutup dibuang, localhost http boleh, lainnya ditolak', () {
       expect(buatUrlAbsen(origin: '$origin/', programId: 'p1', pertemuanId: 'A_pu_1', token: token), startsWith('$origin/absen?'));
       expect(buatUrlAbsen(origin: 'http://localhost:5000', programId: 'p1', pertemuanId: 'A_pu_1', token: token), startsWith('http://localhost:5000/absen?'));

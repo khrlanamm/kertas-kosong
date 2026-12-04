@@ -98,7 +98,12 @@ test("pengirim aksi: aksi tidak dikenal", async () => {
 const semuaPeta = [
   ["kelolaProgram", AKSI_PROGRAM, petaAksiKelolaProgram, ["simpan", "salin", "pratinjauHapus", "buatPertemuan", "aturJadwal", "kesiapan", "isiDataUji", "turunkanRekaman"]],
   ["kelolaPendaftar", AKSI_PENDAFTAR, petaAksiKelolaPendaftar, ["putuskan", "bagiKelas", "hapus", "aturSlot"]],
-  ["kelolaPresensi", AKSI_PRESENSI, petaAksiKelolaPresensi, ["buka", "tutup", "bonus", "manual", "hapusHadir", "cariPeserta", "koreksi", "resetCoba"]],
+  [
+    "kelolaPresensi",
+    AKSI_PRESENSI,
+    petaAksiKelolaPresensi,
+    ["buka", "tutup", "bonus", "manual", "hapusHadir", "cariPeserta", "koreksi", "resetCoba", "bukaSeminar", "tutupSeminar", "hadirSeminar", "hapusHadirSeminar"],
+  ],
   ["kelolaAbstrak", AKSI_ABSTRAK, petaAksiKelolaAbstrak, ["kirim", "tinjau"]],
   ["kelolaBankSoal", AKSI_BANKSOAL, petaAksiKelolaBankSoal, ["salinKeTryout"]],
 ];

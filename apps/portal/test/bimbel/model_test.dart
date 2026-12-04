@@ -64,6 +64,7 @@ void main() {
       expect(StatusBank.values.map((e) => e.nilai), Kontrak.daftarStatusBank);
       expect(StatusAbsen.values.map((e) => e.nilai), Kontrak.daftarStatusAbsen);
       expect(AlasanAbsen.values.map((e) => e.nilai), Kontrak.daftarAlasanAbsen);
+      expect(CaraHadir.values.map((e) => e.nilai), Kontrak.daftarCaraHadir);
       expect(StatusPendaftar.values.map((e) => e.name), Kontrak.daftarStatusPendaftar);
       expect(JenisProgram.values.map((e) => e.name), Kontrak.daftarJenisProgram);
       expect(TipeSoal.values.map((e) => e.name), Kontrak.daftarTipeSoal);
@@ -115,6 +116,34 @@ void main() {
       for (final k in tidakSah('program')) {
         expect(() => ProgramBimbel.dariMap(k.id, k.data).keMap(), returnsNormally, reason: k.nama);
       }
+    });
+
+    test('seminar: cermin absen terbaca, tidak dikirim keMap, dan absenSeminarTerbukaPada', () {
+      final buka = ProgramBimbel.dariMap('seminar-1', satu('program', 'seminar dengan absen dibuka').data);
+      expect(buka.jenis, JenisProgram.seminar);
+      expect(buka.absenDibuka, isTrue);
+      expect(buka.absenSampai, samaWaktu(DateTime.utc(2027, 3, 6, 5)));
+      expect(buka.bukaKe, 1);
+      expect(buka.absenSeminarTerbukaPada(DateTime.utc(2027, 3, 6, 4, 59)), isTrue);
+      expect(buka.absenSeminarTerbukaPada(DateTime.utc(2027, 3, 6, 5)), isFalse, reason: 'tepat absenSampai sudah tertutup');
+      for (final k in ['absenDibuka', 'absenSampai', 'bukaKe']) {
+        expect(buka.keMap().containsKey(k), isFalse, reason: '$k hanya ditulis server');
+      }
+
+      final tutup = ProgramBimbel.dariMap('seminar-1', satu('program', 'seminar dengan absen ditutup setelah dibuka ulang').data);
+      expect(tutup.absenDibuka, isFalse);
+      expect(tutup.bukaKe, 2);
+      expect(tutup.absenSeminarTerbukaPada(DateTime.utc(2027, 3, 6, 1)), isFalse, reason: 'ditutup walau sebelum absenSampai');
+
+      final lama = ProgramBimbel.dariMap('seminar-1', satu('program', 'seminar lama dengan kuota besar').data);
+      expect(lama.absenDibuka, isFalse);
+      expect(lama.absenSampai, isNull);
+      expect(lama.bukaKe, 0);
+      expect(lama.absenSeminarTerbukaPada(DateTime.utc(2027, 3, 6, 1)), isFalse);
+
+      // Bimbel tidak pernah terbuka untuk absen seminar, walau dokumennya (tidak sah) memuat cermin.
+      final bimbel = ProgramBimbel.dariMap('p', {'jenis': 'bimbel', 'absenDibuka': true, 'absenSampai': Timestamp.fromDate(DateTime.utc(2099))});
+      expect(bimbel.absenSeminarTerbukaPada(DateTime.utc(2027)), isFalse);
     });
 
     test('program bimbel lengkap: mapel, kelas, fase, poin, aturan per peran', () {
@@ -698,6 +727,29 @@ void main() {
       }
     });
 
+    test('seminar: hadir terbaca (QR, manual dengan olehUid, belum hadir)', () {
+      final qr = PendaftarProgram.dariMap('uid-peserta-4', satu('pendaftar', 'seminar hadir lewat QR').data);
+      expect(qr.jenis, JenisProgram.seminar);
+      expect(qr.hadir?.cara, CaraHadir.qr);
+      expect(qr.hadir?.waktu, samaWaktu(DateTime.utc(2027, 3, 6, 1, 10)));
+      expect(qr.hadir?.olehUid, isNull);
+
+      final manual = PendaftarProgram.dariMap('uid-peserta-4', satu('pendaftar', 'seminar hadir dicatat admin').data);
+      expect(manual.hadir?.cara, CaraHadir.manual);
+      expect(manual.hadir?.olehUid, 'uid-admin-1');
+
+      final belum = PendaftarProgram.dariMap('uid-peserta-4', satu('pendaftar', 'seminar belum hadir dengan penghitung coba').data);
+      expect(belum.hadir, isNull);
+      expect(PendaftarProgram.dariMap('uid-peserta-4', satu('pendaftar', 'seminar tanpa foto dan tanpa peran').data).hadir, isNull);
+
+      // Bentuk rusak dibaca belum hadir, bukan melempar.
+      expect(HadirSeminar.dariMap({'cara': 'qr'}), isNull, reason: 'tanpa waktu');
+      expect(HadirSeminar.dariMap({'waktu': Timestamp.fromDate(DateTime.utc(2027)), 'cara': 'tamu'}), isNull, reason: 'cara tidak dikenal');
+      expect(HadirSeminar.dariMap('ya'), isNull);
+      expect(CaraHadir.dari('kode'), CaraHadir.kode);
+      expect(CaraHadir.dari('aneh'), isNull);
+    });
+
     test('peserta di bawah 18 dengan wali dan persetujuan wali', () {
       final p = PendaftarProgram.dariMap('uid-peserta-1', satu('pendaftar', 'peserta di bawah 18 dengan wali').data);
       final d = p.data as DataPeserta;
@@ -944,7 +996,24 @@ void main() {
       expect(manual.totalPoin, isNull);
       expect(manual.peringkat, isNull);
       expect(manual.waktu, isNull);
+      expect(berhasil.seminar, isFalse);
+      expect(manual.seminar, isFalse);
       expect(HasilAbsen.dariMap(const {}).status, StatusAbsen.sudahAbsen, reason: 'tanpa status dikenal tidak menjanjikan poin baru');
+    });
+
+    test('HasilAbsen dari keluaran absen seminar: tanpa poin dan peringkat', () {
+      final berhasil = HasilAbsen.dariMap(callable('absen', 'keluaran', nama: 'absen seminar berhasil'));
+      expect(berhasil.seminar, isTrue);
+      expect(berhasil.status, StatusAbsen.berhasil);
+      expect(berhasil.poin, 0);
+      expect(berhasil.lintas, isFalse);
+      expect(berhasil.totalPoin, isNull);
+      expect(berhasil.peringkat, isNull);
+      expect(berhasil.waktuMs, 1804294800000);
+      expect(berhasil.sekarangMs, 1804294801000);
+      final sudah = HasilAbsen.dariMap(callable('absen', 'keluaran', nama: 'absen seminar sudah tercatat'));
+      expect(sudah.seminar, isTrue);
+      expect(sudah.sudahAbsen, isTrue);
     });
 
     test('AlasanAbsen dari details galat', () {
@@ -969,6 +1038,12 @@ void main() {
       expect(AlasanAbsen.abstrakDiterima.nilai, 'abstrakDiterima');
       expect(AlasanAbsen.abstrakDiterima.perluTunggu, isFalse);
       expect(AlasanAbsen.abstrakDiterima.pesan, 'Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.');
+      // Absen seminar: pesan persis kontrak.
+      expect(AlasanAbsen.dari({'alasan': 'belumDaftar'}), AlasanAbsen.belumDaftar);
+      expect(AlasanAbsen.belumDaftar.pesan, 'Kamu belum terdaftar di seminar ini.');
+      expect(AlasanAbsen.dari({'alasan': 'belumDiterima'}), AlasanAbsen.belumDiterima);
+      expect(AlasanAbsen.belumDiterima.pesan, 'Pendaftaranmu belum diterima panitia. Minta bantuan panitia di lokasi.');
+      expect(AlasanAbsen.belumDiterima.perluTunggu, isFalse);
     });
   });
 

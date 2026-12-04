@@ -82,7 +82,11 @@ abstract final class Kontrak {
   static const String aksiKelolaPresensiCariPeserta = r'cariPeserta';
   static const String aksiKelolaPresensiKoreksi = r'koreksi';
   static const String aksiKelolaPresensiResetCoba = r'resetCoba';
-  static const List<String> daftarAksiKelolaPresensi = [r'buka', r'tutup', r'bonus', r'manual', r'hapusHadir', r'cariPeserta', r'koreksi', r'resetCoba'];
+  static const String aksiKelolaPresensiBukaSeminar = r'bukaSeminar';
+  static const String aksiKelolaPresensiTutupSeminar = r'tutupSeminar';
+  static const String aksiKelolaPresensiHadirSeminar = r'hadirSeminar';
+  static const String aksiKelolaPresensiHapusHadirSeminar = r'hapusHadirSeminar';
+  static const List<String> daftarAksiKelolaPresensi = [r'buka', r'tutup', r'bonus', r'manual', r'hapusHadir', r'cariPeserta', r'koreksi', r'resetCoba', r'bukaSeminar', r'tutupSeminar', r'hadirSeminar', r'hapusHadirSeminar'];
   static const String aksiKelolaAbstrakKirim = r'kirim';
   static const String aksiKelolaAbstrakTinjau = r'tinjau';
   static const List<String> daftarAksiKelolaAbstrak = [r'kirim', r'tinjau'];
@@ -142,7 +146,13 @@ abstract final class Kontrak {
   static const String alasanAbsenTerkunci = r'terkunci';
   static const String alasanAbsenKodeTidakValid = r'kodeTidakValid';
   static const String alasanAbsenAbstrakDiterima = r'abstrakDiterima';
-  static const List<String> daftarAlasanAbsen = [r'programTidakAktif', r'bukanAnggota', r'bukanPeserta', r'belumDapatKelas', r'absenTutup', r'terlaluBanyak', r'terkunci', r'kodeTidakValid', r'abstrakDiterima'];
+  static const String alasanAbsenBelumDaftar = r'belumDaftar';
+  static const String alasanAbsenBelumDiterima = r'belumDiterima';
+  static const List<String> daftarAlasanAbsen = [r'programTidakAktif', r'bukanAnggota', r'bukanPeserta', r'belumDapatKelas', r'absenTutup', r'terlaluBanyak', r'terkunci', r'kodeTidakValid', r'abstrakDiterima', r'belumDaftar', r'belumDiterima'];
+  static const String caraHadirQr = r'qr';
+  static const String caraHadirKode = r'kode';
+  static const String caraHadirManual = r'manual';
+  static const List<String> daftarCaraHadir = [r'qr', r'kode', r'manual'];
   static const String tipeSoalPg = r'pg';
   static const String tipeSoalPgk = r'pgk';
   static const String tipeSoalBs = r'bs';
@@ -205,6 +215,7 @@ abstract final class Kontrak {
   static const int batasKodeDigit = 6;
   static const int batasTokenPanjang = 16;
   static const int batasKodeBerlakuDepan = 5;
+  static const int batasAbsenSeminarMenit = 240;
   static const int batasAlamatMin = 10;
   static const int batasAlamatMaks = 300;
   static const int batasAlamatSeminarMin = 5;

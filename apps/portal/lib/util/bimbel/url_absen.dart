@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import '../../data/bimbel/kontrak.dart';
 
-/// URL kode QR absen (kontrak bagian 9): `{origin}/absen?p={programId}&s={pertemuanId}&k={token}`.
-/// Tanpa `k`, halaman absen meminta kode 6 digit. Semua fungsi murni.
+/// URL kode QR absen (kontrak bagian 9): `{origin}/absen?p={programId}&s={pertemuanId}&k={token}`. Absen seminar tanpa
+/// `s`: `{origin}/absen?p={programId}&k={token}`. Tanpa `k`, halaman absen meminta kode 6 digit. Semua fungsi murni.
 
 final RegExp _idProgram = RegExp(Kontrak.polaIdDokumenAman);
 final RegExp _idPertemuan = RegExp(Kontrak.polaIdPertemuan);
@@ -35,15 +35,18 @@ String? normalOrigin(String origin) {
   return o;
 }
 
-/// Bangun URL absen. Melempar [ArgumentError] bila origin, id, atau token berbentuk salah
-/// (id dan token sudah hanya berisi karakter aman URL, jadi tidak perlu di-encode).
-String buatUrlAbsen({required String origin, required String programId, required String pertemuanId, required String token}) {
+/// Bangun URL absen. [pertemuanId] null: URL absen seminar (tanpa `s`). Melempar [ArgumentError] bila origin, id, atau
+/// token berbentuk salah (id dan token sudah hanya berisi karakter aman URL, jadi tidak perlu di-encode).
+String buatUrlAbsen({required String origin, required String programId, String? pertemuanId, required String token}) {
   final o = normalOrigin(origin);
   if (o == null) throw ArgumentError.value(origin, 'origin', 'Origin tidak sah.');
   if (!_idProgram.hasMatch(programId)) throw ArgumentError.value(programId, 'programId', 'Id program tidak sah.');
-  if (!_idPertemuan.hasMatch(pertemuanId)) throw ArgumentError.value(pertemuanId, 'pertemuanId', 'Id pertemuan tidak sah.');
+  if (pertemuanId != null && !_idPertemuan.hasMatch(pertemuanId)) {
+    throw ArgumentError.value(pertemuanId, 'pertemuanId', 'Id pertemuan tidak sah.');
+  }
   if (!_token.hasMatch(token)) throw ArgumentError.value('(disembunyikan)', 'token', 'Token tidak sah.');
-  return '$o$jalurAbsen?p=$programId&s=$pertemuanId&k=$token';
+  final s = pertemuanId == null ? '' : '&s=$pertemuanId';
+  return '$o$jalurAbsen?p=$programId$s&k=$token';
 }
 
 /// Apakah [url] cukup pendek untuk kode QR yang nyaman dipindai ([batasUrlQrByte]).
@@ -59,7 +62,8 @@ String? _satu(Map<String, List<String>> q, String kunci, RegExp pola, int maks) 
 }
 
 /// Uraikan URL absen. Menolak (null per bidang) id atau token berbentuk salah, huruf aneh, atau terlalu panjang,
-/// serta parameter ganda. Query dibaca dari query URL; bila kosong dan fragmen berbentuk `/absen?...`
+/// serta parameter ganda. `pertemuanId` null juga berarti URL seminar (tanpa `s`): penguraian ini tidak membedakan `s`
+/// yang hilang dari `s` yang berbentuk salah. Query dibaca dari query URL; bila kosong dan fragmen berbentuk `/absen?...`
 /// (strategi URL berbasis hash), dari fragmen. Jalur tidak diperiksa di sini (router yang memilih halaman).
 UrlAbsenUrai uraiUrlAbsen(Uri uri) {
   Map<String, List<String>> q;

@@ -329,6 +329,136 @@
           "_t": "2027-03-01T01:00:00Z"
         }
       }
+    },
+    {
+      "nama": "seminar hadir lewat QR",
+      "id": "uid-peserta-4",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "status": "diterima",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "hadir": {
+          "waktu": {
+            "_t": "2027-03-06T01:10:00Z"
+          },
+          "cara": "qr",
+          "olehUid": null
+        }
+      }
+    },
+    {
+      "nama": "seminar hadir dicatat admin",
+      "id": "uid-peserta-4",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "status": "diterima",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "hadir": {
+          "waktu": {
+            "_t": "2027-03-06T02:00:00Z"
+          },
+          "cara": "manual",
+          "olehUid": "uid-admin-1"
+        }
+      }
+    },
+    {
+      "nama": "seminar belum hadir dengan penghitung coba",
+      "id": "uid-peserta-4",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "status": "diterima",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "hadir": null,
+        "coba": {
+          "bukaKe": 1,
+          "gagalBeruntun": 2,
+          "totalTebakan": 3,
+          "jumlahKunci": 0,
+          "sampai": null,
+          "terakhir": {
+            "_t": "2027-03-06T01:05:00Z"
+          }
+        }
+      }
     }
   ],
   "tidakSah": [
@@ -1767,6 +1897,397 @@
         },
         "diperbarui": {
           "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "bimbel dengan hadir seminar",
+      "id": "uid-peserta-2",
+      "galat": "hadir: hanya untuk pendaftar seminar",
+      "data": {
+        "uid": "uid-peserta-2",
+        "email": "uid-peserta-2@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2005-01-20",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-2/formal",
+        "status": "diterima",
+        "kelas": "A",
+        "catatanAdmin": "Dokumen lengkap.",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "hadir": {
+          "waktu": {
+            "_t": "2027-03-06T01:10:00Z"
+          },
+          "cara": "kode",
+          "olehUid": null
+        }
+      }
+    },
+    {
+      "nama": "bimbel dengan penghitung coba",
+      "id": "uid-peserta-2",
+      "galat": "coba: hanya untuk pendaftar seminar",
+      "data": {
+        "uid": "uid-peserta-2",
+        "email": "uid-peserta-2@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "tanggalLahir": "2005-01-20",
+          "eligibleSnbp": "tidak",
+          "nomorSnbp": "",
+          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
+          "tambahan": {
+            "asal": "Dari teman"
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-2/formal",
+        "status": "diterima",
+        "kelas": "A",
+        "catatanAdmin": "Dokumen lengkap.",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "coba": {
+          "bukaKe": 1,
+          "gagalBeruntun": 2,
+          "totalTebakan": 3,
+          "jumlahKunci": 0,
+          "sampai": null,
+          "terakhir": {
+            "_t": "2027-03-06T01:05:00Z"
+          }
+        }
+      }
+    },
+    {
+      "nama": "hadir manual tanpa olehUid",
+      "id": "uid-peserta-4",
+      "galat": "olehUid",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "status": "diterima",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "hadir": {
+          "waktu": {
+            "_t": "2027-03-06T02:00:00Z"
+          },
+          "cara": "manual",
+          "olehUid": null
+        }
+      }
+    },
+    {
+      "nama": "hadir kode dengan olehUid",
+      "id": "uid-peserta-4",
+      "galat": "olehUid",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "status": "diterima",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "hadir": {
+          "waktu": {
+            "_t": "2027-03-06T02:00:00Z"
+          },
+          "cara": "kode",
+          "olehUid": "uid-admin-1"
+        }
+      }
+    },
+    {
+      "nama": "hadir cara tidak dikenal",
+      "id": "uid-peserta-4",
+      "galat": "hadir.cara",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "status": "diterima",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "hadir": {
+          "waktu": {
+            "_t": "2027-03-06T02:00:00Z"
+          },
+          "cara": "tamu",
+          "olehUid": null
+        }
+      }
+    },
+    {
+      "nama": "hadir tanpa waktu",
+      "id": "uid-peserta-4",
+      "galat": "hadir.waktu",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "status": "diterima",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "hadir": {
+          "cara": "qr",
+          "olehUid": null
+        }
+      }
+    },
+    {
+      "nama": "coba seminar memuat uid",
+      "id": "uid-peserta-4",
+      "galat": "coba.uid",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "status": "diterima",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "coba": {
+          "uid": "uid-peserta-4",
+          "bukaKe": 1,
+          "gagalBeruntun": 2,
+          "totalTebakan": 3,
+          "jumlahKunci": 0,
+          "sampai": null,
+          "terakhir": {
+            "_t": "2027-03-06T01:05:00Z"
+          }
+        }
+      }
+    },
+    {
+      "nama": "coba seminar 16 tebakan",
+      "id": "uid-peserta-4",
+      "galat": "coba.totalTebakan",
+      "data": {
+        "uid": "uid-peserta-4",
+        "email": "uid-peserta-4@contoh.id",
+        "programId": "seminar-1",
+        "jenis": "seminar",
+        "data": {
+          "nama": "Siti Aminah",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "kota": "Kota Contoh",
+          "noHp": "081234567890",
+          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ]
+        },
+        "status": "diterima",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diputuskanOleh": "uid-admin-1",
+        "diputuskanPada": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "coba": {
+          "bukaKe": 1,
+          "gagalBeruntun": 2,
+          "totalTebakan": 16,
+          "jumlahKunci": 0,
+          "sampai": null,
+          "terakhir": {
+            "_t": "2027-03-06T01:05:00Z"
+          }
         }
       }
     },

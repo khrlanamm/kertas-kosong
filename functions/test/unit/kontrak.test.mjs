@@ -134,6 +134,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.usiaPesertaMin, 12);
     assert.equal(B.usiaPesertaMaks, 30);
     assert.equal(B.angkatanMin, 2000);
+    assert.equal(B.absenSeminarMenit, 240);
   });
 
   test("poin bawaan dan rentang", () => {
@@ -182,7 +183,20 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(S.FUNGSI_TERJADWAL.retensi, "retensi");
     assert.deepEqual([...S.AKSI.kelolaProgram], ["simpan", "salin", "pratinjauHapus", "buatPertemuan", "aturJadwal", "kesiapan", "isiDataUji", "turunkanRekaman"]);
     assert.deepEqual([...S.AKSI.kelolaPendaftar], ["putuskan", "bagiKelas", "hapus", "aturSlot"]);
-    assert.deepEqual([...S.AKSI.kelolaPresensi], ["buka", "tutup", "bonus", "manual", "hapusHadir", "cariPeserta", "koreksi", "resetCoba"]);
+    assert.deepEqual([...S.AKSI.kelolaPresensi], [
+      "buka",
+      "tutup",
+      "bonus",
+      "manual",
+      "hapusHadir",
+      "cariPeserta",
+      "koreksi",
+      "resetCoba",
+      "bukaSeminar",
+      "tutupSeminar",
+      "hadirSeminar",
+      "hapusHadirSeminar",
+    ]);
     assert.deepEqual([...S.AKSI.kelolaAbstrak], ["kirim", "tinjau"]);
     assert.deepEqual([...S.AKSI.kelolaBankSoal], ["salinKeTryout"]);
     for (const n of Object.keys(S.AKSI)) assert.ok(S.CALLABLE[n], `aksi untuk callable tak dikenal: ${n}`);
@@ -199,6 +213,17 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.deepEqual([...S.KOLEKSI_LAMA], ["rekaman", "kehadiran", "jadwal_tryout", "tautan_penting", "tryout"]);
   });
 
+  test("absen seminar: label kode, cermin program, dan rahasia bukan anak program", () => {
+    assert.equal(S.LABEL_KODE_SEMINAR, "acara");
+    // Label seminar tidak boleh berbentuk id pertemuan (kode seminar tidak bisa bertabrakan dengan kode pertemuan).
+    assert.equal(S.uraiIdPertemuan(S.LABEL_KODE_SEMINAR), null);
+    assert.deepEqual([...S.KOLOM_CERMIN_ABSEN_SEMINAR], ["absenDibuka", "absenSampai", "bukaKe"]);
+    for (const k of S.KOLOM_CERMIN_ABSEN_SEMINAR) assert.ok(!S.KUNCI_PERUBAHAN_PROGRAM.includes(k), `${k} tidak boleh dikirim lewat simpan`);
+    // `rahasia` program seminar dihapus oleh hapusPohon (rekursif), bukan lewat daftar anak program (dibandingkan dengan
+    // scripts/periksa-produksi.mjs di dokumen.test.mjs).
+    assert.ok(!S.KOLEKSI_ANAK_PROGRAM.includes("rahasia"));
+  });
+
   test("enum bagian 4 dan 5", () => {
     assert.deepEqual([...S.ENUM.peran], ["peserta", "tentor", "fasilitator"]);
     assert.deepEqual([...S.ENUM.statusProgram], ["draf", "terbit", "selesai", "dihapus"]);
@@ -207,7 +232,8 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.deepEqual([...S.ENUM.statusAbstrak], ["diajukan", "diterima", "ditolak"]);
     assert.deepEqual([...S.ENUM.statusBank], ["draf", "diajukan", "perlu_revisi", "disetujui"]);
     assert.deepEqual([...S.ENUM.tampilNama], ["singkat", "lengkap"]);
-    assert.deepEqual([...S.ENUM.alasanAbsen], ["programTidakAktif", "bukanAnggota", "bukanPeserta", "belumDapatKelas", "absenTutup", "terlaluBanyak", "terkunci", "kodeTidakValid", "abstrakDiterima"]);
+    assert.deepEqual([...S.ENUM.alasanAbsen], ["programTidakAktif", "bukanAnggota", "bukanPeserta", "belumDapatKelas", "absenTutup", "terlaluBanyak", "terkunci", "kodeTidakValid", "abstrakDiterima", "belumDaftar", "belumDiterima"]);
+    assert.deepEqual([...S.ENUM.caraHadir], ["qr", "kode", "manual"]);
     for (const [grup, daftar] of Object.entries(S.ENUM)) assert.equal(new Set(daftar).size, daftar.length, `${grup} memuat nilai ganda`);
   });
 
@@ -262,7 +288,7 @@ describe("(b) fixture dokumen sah lolos dan tidak sah ditolak", () => {
 
   test("ada fixture untuk setiap jenis dokumen", () => {
     const dicakup = new Set(berkas.map((n) => bacaJson(join(folderFixture, n)).dokumen));
-    for (const nama of ["program", "pendaftar", "catatanInternal", "keanggotaan", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "abstrak", "rahasiaKunci", "coba", "bankSoal"]) {
+    for (const nama of ["program", "pendaftar", "catatanInternal", "keanggotaan", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "abstrak", "rahasiaKunci", "coba", "rahasiaSeminar", "bankSoal"]) {
       assert.ok(dicakup.has(nama), `fixture ${nama} belum ada`);
     }
   });
@@ -848,7 +874,7 @@ describe("MATRIKS_AKSES mengikuti bagian 6", () => {
   });
 
   test("rahasia, coba, dan foto tertutup untuk semua termasuk admin", () => {
-    for (const j of ["program/{pid}/pertemuan/{id}/rahasia|coba", "storage:foto/**"]) {
+    for (const j of ["program/{pid}/pertemuan/{id}/rahasia|coba", "program/{pid}/rahasia", "storage:foto/**"]) {
       for (const [aktor, sel] of Object.entries(M[j])) assert.deepEqual([sel.baca, sel.tulis], ["tidak", "tidak"], `${j}: ${aktor}`);
     }
     assert.equal(M["program/{pid}/catatanInternal/{uid}"].peserta.baca, "tidak");

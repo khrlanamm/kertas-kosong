@@ -4,6 +4,7 @@ import '../../util/waktu.dart';
 import '../model.dart' show JenisProgram, Json, Minat, StatusPendaftar;
 import 'dasar.dart';
 import 'kontrak.dart';
+import 'model_presensi.dart' show HadirSeminar;
 import 'model_program.dart';
 
 /// Keanggotaan satu orang di satu program bimbel (`keanggotaan/{uid}`; id dokumen = uid).
@@ -430,6 +431,7 @@ class PendaftarProgram {
     this.diperbarui,
     this.diputuskanOleh,
     this.diputuskanPada,
+    this.hadir,
   });
 
   final String uid;
@@ -455,6 +457,9 @@ class PendaftarProgram {
   final String? diputuskanOleh;
   final DateTime? diputuskanPada;
 
+  /// Kehadiran seminar (hanya seminar, hanya ditulis server). Null = belum hadir.
+  final HadirSeminar? hadir;
+
   /// [programIdInduk] dipakai bila dokumen tidak memuat `programId` (id program dari jalur dokumen).
   factory PendaftarProgram.dariDok(DocumentSnapshot<Json> d) => PendaftarProgram.dariMap(d.id, d.data(), programIdInduk: d.reference.parent.parent?.id ?? '');
 
@@ -476,6 +481,7 @@ class PendaftarProgram {
       diperbarui: waktuDari(m['diperbarui']),
       diputuskanOleh: teksAtauNull(m['diputuskanOleh']),
       diputuskanPada: waktuDari(m['diputuskanPada']),
+      hadir: HadirSeminar.dariMap(m['hadir']),
     );
   }
 

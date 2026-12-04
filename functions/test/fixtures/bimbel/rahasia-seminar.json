@@ -1,0 +1,187 @@
+{
+  "dokumen": "rahasiaSeminar",
+  "sah": [
+    {
+      "nama": "absen seminar dibuka",
+      "id": "kunci",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 60,
+        "dibuka": true,
+        "absenSampai": {
+          "_t": "2027-03-06T05:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-03-06T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "absen seminar ditutup setelah dibuka ulang",
+      "id": "kunci",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 2,
+        "periodeDetik": 60,
+        "dibuka": false,
+        "absenSampai": {
+          "_t": "2027-03-06T04:30:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-03-06T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "periode 300 detik",
+      "id": "kunci",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 300,
+        "dibuka": true,
+        "absenSampai": {
+          "_t": "2027-03-06T05:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-03-06T01:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "absenSampai hilang",
+      "id": "kunci",
+      "galat": "absenSampai",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 60,
+        "dibuka": true,
+        "dibuat": {
+          "_t": "2027-03-06T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "absenSampai null",
+      "id": "kunci",
+      "galat": "absenSampai",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 60,
+        "dibuka": true,
+        "absenSampai": null,
+        "dibuat": {
+          "_t": "2027-03-06T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "dibuka bukan boolean",
+      "id": "kunci",
+      "galat": "dibuka",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 60,
+        "dibuka": "ya",
+        "absenSampai": {
+          "_t": "2027-03-06T05:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-03-06T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "bukaKe nol",
+      "id": "kunci",
+      "galat": "bukaKe",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 0,
+        "periodeDetik": 60,
+        "dibuka": true,
+        "absenSampai": {
+          "_t": "2027-03-06T05:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-03-06T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kunci huruf besar",
+      "id": "kunci",
+      "galat": "kunci",
+      "data": {
+        "kunci": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+        "bukaKe": 1,
+        "periodeDetik": 60,
+        "dibuka": true,
+        "absenSampai": {
+          "_t": "2027-03-06T05:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-03-06T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "periode 19 detik",
+      "id": "kunci",
+      "galat": "periodeDetik",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 19,
+        "dibuka": true,
+        "absenSampai": {
+          "_t": "2027-03-06T05:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-03-06T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "id dokumen bukan kunci",
+      "id": "lain",
+      "galat": "id: harus kunci",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 60,
+        "dibuka": true,
+        "absenSampai": {
+          "_t": "2027-03-06T05:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-03-06T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kunci tidak dikenal",
+      "id": "kunci",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "kunci": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "bukaKe": 1,
+        "periodeDetik": 60,
+        "dibuka": true,
+        "absenSampai": {
+          "_t": "2027-03-06T05:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-03-06T01:00:00Z"
+        },
+        "pertemuanId": "A_pu_1"
+      }
+    }
+  ]
+}

@@ -28,6 +28,17 @@ void main() {
       expect(t.ambil('prog-1', 'A_pu_1'), isNull);
     });
 
+    test('titipan seminar (tanpa pertemuan) hanya cocok dengan pertemuan null', () {
+      final t = TitipanTokenAbsen()..titip(programId: 'seminar-1', token: 'AbCdEfGh12345678');
+      expect(t.ambil('seminar-1', 'A_pu_1'), isNull, reason: 'titipan seminar tidak boleh terkirim ke pertemuan bimbel');
+      expect(t.ambil('prog-1', null), isNull);
+      expect(t.ambil('seminar-1', null), 'AbCdEfGh12345678');
+      expect(t.ambil('seminar-1', null), isNull);
+
+      t.titip(programId: 'seminar-1', pertemuanId: 'A_pu_1', token: 'AbCdEfGh12345678');
+      expect(t.ambil('seminar-1', null), isNull, reason: 'titipan bimbel tidak boleh terkirim ke absen seminar');
+    });
+
     test('tanpa titipan tidak ada yang diambil', () {
       expect(TitipanTokenAbsen().ambil('prog-1', 'A_pu_1'), isNull);
     });

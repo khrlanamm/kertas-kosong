@@ -126,6 +126,11 @@ describe("katalog galat absen", () => {
     // A-108: nilai baru; failed-precondition seperti kodeTidakValid, pesan persis kontrak.
     assert.equal(M.PESAN_ABSEN.abstrakDiterima, "Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.");
     assert.equal(M.KODE_GALAT_ABSEN.abstrakDiterima, "failed-precondition");
+    // Absen seminar: belum mendaftar, atau pendaftaran masih menunggu panitia.
+    assert.equal(M.PESAN_ABSEN.belumDaftar, "Kamu belum terdaftar di seminar ini.");
+    assert.equal(M.PESAN_ABSEN.belumDiterima, "Pendaftaranmu belum diterima panitia. Minta bantuan panitia di lokasi.");
+    assert.equal(M.KODE_GALAT_ABSEN.belumDaftar, "failed-precondition");
+    assert.equal(M.KODE_GALAT_ABSEN.belumDiterima, "failed-precondition");
     assert.ok(S.ENUM.alasanAbsen.includes("abstrakDiterima"));
     assert.equal(M.PESAN_ABSEN.terlaluBanyak, "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.");
     assert.equal(M.PESAN_ABSEN.programTidakAktif, "Program ini sudah tidak aktif.");

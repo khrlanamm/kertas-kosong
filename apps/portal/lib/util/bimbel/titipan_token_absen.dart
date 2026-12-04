@@ -10,15 +10,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Sengaja objek biasa di dalam [Provider], bukan state Riverpod: diambil dari `initState`, dan mengubah state provider di
 /// siklus hidup widget dilarang Riverpod.
 class TitipanTokenAbsen {
-  ({String programId, String pertemuanId, String token})? _isi;
+  ({String programId, String? pertemuanId, String token})? _isi;
 
-  /// Titipkan [token] untuk pertemuan [pertemuanId] di program [programId]. Titipan lama tertimpa.
-  void titip({required String programId, required String pertemuanId, required String token}) {
+  /// Titipkan [token] untuk pertemuan [pertemuanId] di program [programId] ([pertemuanId] null: absen seminar).
+  /// Titipan lama tertimpa.
+  void titip({required String programId, String? pertemuanId, required String token}) {
     _isi = (programId: programId, pertemuanId: pertemuanId, token: token);
   }
 
   /// Ambil token titipan dan kosongkan titipan. Null bila tidak ada titipan atau titipannya milik pertemuan lain
-  /// (titipan milik pertemuan lain dibiarkan).
+  /// (titipan milik pertemuan lain dibiarkan). Titipan seminar (pertemuan null) hanya cocok dengan pertemuan null.
   String? ambil(String? programId, String? pertemuanId) {
     final isi = _isi;
     if (isi == null || isi.programId != programId || isi.pertemuanId != pertemuanId) return null;

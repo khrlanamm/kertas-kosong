@@ -38,7 +38,12 @@ export const ENUM = {
     "terkunci",
     "kodeTidakValid",
     "abstrakDiterima",
+    // Absen seminar (tanpa pertemuanId): belum mendaftar, atau pendaftarannya masih menunggu.
+    "belumDaftar",
+    "belumDiterima",
   ],
+  /** Cara hadir seminar (`pendaftar.hadir.cara`): token QR, kode 6 digit, atau dicatat admin. */
+  caraHadir: ["qr", "kode", "manual"],
   tipeSoal: ["pg", "pgk", "bs", "isian"],
   tahapKesiapan: ["terbit", "bukaPendaftaran", "mulaiKelas"],
   jenisBentrok: ["kelas", "orang"],
@@ -59,6 +64,7 @@ export type Seleksi = NilaiEnum<"seleksi">;
 export type JenisMateri = NilaiEnum<"jenisMateri">;
 export type StatusAbsen = NilaiEnum<"statusAbsen">;
 export type AlasanAbsen = NilaiEnum<"alasanAbsen">;
+export type CaraHadir = NilaiEnum<"caraHadir">;
 export type TipeSoalBank = NilaiEnum<"tipeSoal">;
 export type TahapKesiapan = NilaiEnum<"tahapKesiapan">;
 export type JenisTautan = NilaiEnum<"jenisTautan">;
@@ -144,7 +150,21 @@ export const FUNGSI_TERJADWAL = { retensi: "retensi" } as const;
 export const AKSI = {
   kelolaProgram: ["simpan", "salin", "pratinjauHapus", "buatPertemuan", "aturJadwal", "kesiapan", "isiDataUji", "turunkanRekaman"],
   kelolaPendaftar: ["putuskan", "bagiKelas", "hapus", "aturSlot"],
-  kelolaPresensi: ["buka", "tutup", "bonus", "manual", "hapusHadir", "cariPeserta", "koreksi", "resetCoba"],
+  kelolaPresensi: [
+    "buka",
+    "tutup",
+    "bonus",
+    "manual",
+    "hapusHadir",
+    "cariPeserta",
+    "koreksi",
+    "resetCoba",
+    // Absen seminar (admin saja): satu absen per program, tanpa pertemuan.
+    "bukaSeminar",
+    "tutupSeminar",
+    "hadirSeminar",
+    "hapusHadirSeminar",
+  ],
   kelolaAbstrak: ["kirim", "tinjau"],
   kelolaBankSoal: ["salinKeTryout"],
 } as const;
@@ -216,6 +236,8 @@ export const BATAS = {
   kodeDigit: 6,
   tokenPanjang: 16,
   kodeBerlakuDepan: 5,
+  /** Lama absen seminar terbuka per pembukaan (menit). */
+  absenSeminarMenit: 240,
   alamatMin: 10,
   alamatMaks: 300,
   alamatSeminarMin: 5,
@@ -287,6 +309,12 @@ export const POIN_BAWAAN = {
   abstrak: 5,
   abstrakHari: 14,
 } as const;
+
+/**
+ * Label HMAC kode absen seminar: dipakai `kodeJendela.ts` sebagai pengganti pertemuanId (seminar tidak punya pertemuan).
+ * Bukan bentuk id pertemuan, jadi kode seminar tidak bisa bertabrakan dengan kode pertemuan bimbel.
+ */
+export const LABEL_KODE_SEMINAR = "acara";
 
 /** Rentang sah tiap pengaturan poin: [min, maks] inklusif. */
 export const POIN_RENTANG = {
@@ -446,6 +474,13 @@ export interface DokProgram {
   pertemuanDibuat?: boolean;
   rekamanDiturunkan?: Stempel;
   dataDihapus?: Stempel;
+  /**
+   * Cermin tampilan absen seminar (hanya seminar, hanya ditulis server, bukan `KUNCI_PERUBAHAN_PROGRAM`). Sumber kebenaran
+   * transaksi absen adalah `program/{pid}/rahasia/kunci` ([DokRahasiaSeminar]). `buka`/`tutup` tidak mengubah `diperbarui`.
+   */
+  absenDibuka?: boolean;
+  absenSampai?: Stempel | null;
+  bukaKe?: number;
   dibuatOleh?: string;
   dibuat: Stempel;
   diperbarui: Stempel;
@@ -516,6 +551,16 @@ export interface DataStaf {
   setuju: SetujuStaf;
 }
 
+/** Hadir seminar di `pendaftar.hadir`. `cara == 'manual'` tepat bila `olehUid` terisi (uid admin yang mencatat). */
+export interface HadirSeminar {
+  waktu: Stempel;
+  cara: CaraHadir;
+  olehUid: string | null;
+}
+
+/** Penghitung percobaan kode absen seminar di `pendaftar.coba`: arti sama dengan [DokCoba], tanpa `uid`. */
+export type CobaSeminar = Omit<DokCoba, "uid">;
+
 export interface DokPendaftar {
   uid: string;
   email: string;
@@ -531,6 +576,10 @@ export interface DokPendaftar {
   diperbarui: Stempel;
   diputuskanOleh?: string | null;
   diputuskanPada?: Stempel | null;
+  /** Hanya seminar, hanya ditulis server. Null atau tidak ada = belum hadir. */
+  hadir?: HadirSeminar | null;
+  /** Hanya seminar, hanya ditulis server; dihapus saat absen berhasil. */
+  coba?: CobaSeminar;
 }
 
 export interface DokCatatanInternal {
@@ -676,6 +725,19 @@ export interface DokCoba {
   terakhir: Stempel | null;
 }
 
+/**
+ * Rahasia absen seminar `program/{pid}/rahasia/kunci` (server-only; tidak ada rule yang cocok, jadi klien ditolak). Sumber
+ * kebenaran transaksi `absen` seminar; cerminnya di program (`absenDibuka`, `absenSampai`, `bukaKe`) hanya untuk tampilan.
+ */
+export interface DokRahasiaSeminar {
+  kunci: string;
+  bukaKe: number;
+  periodeDetik: number;
+  dibuka: boolean;
+  absenSampai: Stempel;
+  dibuat: Stempel;
+}
+
 export interface DokSoalBank {
   mapel: string;
   tipe: TipeSoalBank;
@@ -715,6 +777,7 @@ export interface DokumenSkema {
   abstrak: DokAbstrak;
   rahasiaKunci: DokRahasiaKunci;
   coba: DokCoba;
+  rahasiaSeminar: DokRahasiaSeminar;
   bankSoal: DokSoalBank;
 }
 export type NamaDokumen = keyof DokumenSkema;
@@ -763,6 +826,12 @@ export const KUNCI_PERUBAHAN_PROGRAM = [
   "poin",
   "tampilNama",
 ] as const;
+
+/**
+ * Kolom cermin absen seminar di `program/{pid}`: hanya seminar, hanya ditulis server (`kelolaPresensi.bukaSeminar` dan
+ * `tutupSeminar`), tidak pernah di `KUNCI_PERUBAHAN_PROGRAM` dan tidak dikirim portal.
+ */
+export const KOLOM_CERMIN_ABSEN_SEMINAR = ["absenDibuka", "absenSampai", "bukaKe"] as const;
 
 export interface MasukanProgramSimpan {
   aksi: "simpan";
@@ -969,6 +1038,20 @@ export interface MasukanPresensiResetCoba {
   pertemuanId: string;
   uid?: string;
 }
+export interface MasukanPresensiBukaSeminar {
+  aksi: "bukaSeminar";
+  programId: string;
+  rotasi?: boolean;
+}
+export interface MasukanPresensiTutupSeminar {
+  aksi: "tutupSeminar";
+  programId: string;
+}
+export interface MasukanPresensiHadirSeminar {
+  aksi: "hadirSeminar" | "hapusHadirSeminar";
+  programId: string;
+  uid: string;
+}
 export type MasukanKelolaPresensi =
   | MasukanPresensiBuka
   | MasukanPresensiTutup
@@ -976,7 +1059,10 @@ export type MasukanKelolaPresensi =
   | MasukanPresensiManual
   | MasukanPresensiCariPeserta
   | MasukanPresensiKoreksi
-  | MasukanPresensiResetCoba;
+  | MasukanPresensiResetCoba
+  | MasukanPresensiBukaSeminar
+  | MasukanPresensiTutupSeminar
+  | MasukanPresensiHadirSeminar;
 
 export interface KeluaranPresensiBuka {
   absenDibuka: boolean;
@@ -1006,6 +1092,20 @@ export interface KeluaranPresensiKoreksi {
 export interface KeluaranPresensiResetCoba {
   direset: number;
 }
+export interface KeluaranPresensiBukaSeminar {
+  absenDibuka: true;
+  absenSampaiMs: number;
+  bukaKe: number;
+}
+export interface KeluaranPresensiTutupSeminar {
+  ditutup: true;
+}
+export interface KeluaranPresensiHadirSeminar {
+  status: StatusAbsen;
+}
+export interface KeluaranPresensiHapusHadirSeminar {
+  dihapus: boolean;
+}
 
 export interface MasukanHitungUlangSkor {
   programId: string;
@@ -1017,9 +1117,10 @@ export interface KeluaranHitungUlangSkor {
   lanjut: string | null;
 }
 
+/** Tanpa `pertemuanId`: kode absen seminar (admin saja). Bentuk keluaran sama. */
 export interface MasukanKodeAbsen {
   programId: string;
-  pertemuanId: string;
+  pertemuanId?: string;
 }
 export interface KeluaranKodeAbsen {
   sekarangMs: number;
@@ -1029,13 +1130,14 @@ export interface KeluaranKodeAbsen {
   daftar: { mulaiMs: number; berlakuSampaiMs: number; token: string; kode: string }[];
 }
 
+/** Tanpa `pertemuanId`: absen seminar. */
 export interface MasukanAbsen {
   programId: string;
-  pertemuanId: string;
+  pertemuanId?: string;
   token?: string;
   kode?: string;
 }
-export interface KeluaranAbsen {
+export interface KeluaranAbsenBimbel {
   status: StatusAbsen;
   poin: number;
   lintas: boolean;
@@ -1044,6 +1146,13 @@ export interface KeluaranAbsen {
   waktuMs: number;
   sekarangMs: number;
 }
+/** Absen seminar: tanpa poin dan peringkat. */
+export interface KeluaranAbsenSeminar {
+  status: StatusAbsen;
+  waktuMs: number;
+  sekarangMs: number;
+}
+export type KeluaranAbsen = KeluaranAbsenBimbel | KeluaranAbsenSeminar;
 
 export interface MasukanAbstrakKirim {
   aksi: "kirim";
@@ -1472,6 +1581,10 @@ const KOLOM_PROGRAM: Record<string, Pemeriksa> = {
   pertemuanDibuat: opsi(bool),
   rekamanDiturunkan: opsi(waktu),
   dataDihapus: opsi(waktu),
+  // Cermin absen seminar (hanya seminar, lihat `silang`); bukan `KUNCI_PERUBAHAN_PROGRAM`, jadi `simpan` menolaknya.
+  absenDibuka: opsi(bool),
+  absenSampai: opsi(atauNull(waktu)),
+  bukaKe: opsi(nol),
   dibuatOleh: opsi(tId),
   dibuat: waktu,
   diperbarui: waktu,
@@ -1519,6 +1632,23 @@ const spekDataStaf = objek({
   setuju: objek({ ...setujuCommon, tampilTim: bool }),
 });
 
+/** Kolom penghitung percobaan kode: dokumen `coba` pertemuan bimbel (ditambah `uid`) dan `pendaftar.coba` seminar. */
+const kolomCoba: Record<string, Pemeriksa> = {
+  bukaKe: nol,
+  gagalBeruntun: bulat(0, BATAS.kodeGagalBeruntunKunci),
+  totalTebakan: bulat(0, BATAS.kodeTebakanMaks),
+  jumlahKunci: nol,
+  sampai: atauNull(waktu),
+  terakhir: atauNull(waktu),
+};
+
+/** Kolom rahasia kode absen: `rahasia/kunci` pertemuan bimbel dan `rahasia/kunci` program seminar. */
+const kolomRahasia: Record<string, Pemeriksa> = {
+  kunci: teks(64, 64, re("kunciHex")),
+  bukaKe: bulat(1, Number.MAX_SAFE_INTEGER),
+  periodeDetik: bulat(POIN_RENTANG.kodeDetik[0], POIN_RENTANG.kodeDetik[1]),
+};
+
 const spekAnggotaSlot = larik(objek({ uid: tId, nama: teks(1, BATAS.namaMaks) }), 0, 50, "uid");
 const spekSoalOpsi = larik(objek({ id: teks(1, 20), teks: teks(0, BATAS.bankOpsiMaks) }), 0, 20, "id");
 
@@ -1539,6 +1669,9 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     diperbarui: waktu,
     diputuskanOleh: opsi(atauNull(tId)),
     diputuskanPada: opsi(atauNull(waktu)),
+    // Hanya seminar, hanya ditulis server (lihat `silang`).
+    hadir: opsi(atauNull(objek({ waktu, cara: pilihan(ENUM.caraHadir), olehUid: atauNull(tId) }))),
+    coba: opsi(objek(kolomCoba)),
   }),
   catatanInternal: objek({ uid: tId, teks: teks(0, BATAS.catatanInternalMaks), diperbarui: waktu }),
   keanggotaan: objek({
@@ -1653,21 +1786,9 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     ditinjauOlehUid: atauNull(tId),
     ditinjauPada: atauNull(waktu),
   }),
-  rahasiaKunci: objek({
-    kunci: teks(64, 64, re("kunciHex")),
-    bukaKe: bulat(1, Number.MAX_SAFE_INTEGER),
-    periodeDetik: bulat(POIN_RENTANG.kodeDetik[0], POIN_RENTANG.kodeDetik[1]),
-    dibuat: waktu,
-  }),
-  coba: objek({
-    uid: tId,
-    bukaKe: nol,
-    gagalBeruntun: bulat(0, BATAS.kodeGagalBeruntunKunci),
-    totalTebakan: bulat(0, BATAS.kodeTebakanMaks),
-    jumlahKunci: nol,
-    sampai: atauNull(waktu),
-    terakhir: atauNull(waktu),
-  }),
+  rahasiaKunci: objek({ ...kolomRahasia, dibuat: waktu }),
+  coba: objek({ uid: tId, ...kolomCoba }),
+  rahasiaSeminar: objek({ ...kolomRahasia, dibuka: bool, absenSampai: waktu, dibuat: waktu }),
   bankSoal: objek({
     mapel: tMapel,
     tipe: pilihan(ENUM.tipeSoal),
@@ -1731,6 +1852,10 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
       const buka = ms_(d.buka);
       const tutup = ms_(d.tutup);
       if (buka !== null && tutup !== null) cek(tutup > buka, "tutup: Tutup harus setelah buka.");
+      if (d.jenis !== "seminar") {
+        for (const k of KOLOM_CERMIN_ABSEN_SEMINAR) cek(d[k] === undefined, `${k}: kolom absen hanya untuk program seminar`);
+      }
+      if (d.absenDibuka === true) cek(ms_(d.absenSampai) !== null, "absenSampai: wajib saat absen dibuka");
       if (Array.isArray(d.fase) && d.fase.length > 0 && adalahObjek(d.fase[d.fase.length - 1])) {
         const akhir = (d.fase[d.fase.length - 1] as Record<string, unknown>).selesai;
         const berakhir = ms_(d.berakhir);
@@ -1751,6 +1876,13 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
         cek(d.fotoPath === `foto/${d.programId}/${d.uid}/formal`, "fotoPath: harus foto/{programId}/{uid}/formal");
       }
       if (d.status === "ditolak") cek(d.kelas === undefined || d.kelas === null, "kelas: pendaftar ditolak tanpa kelas");
+      if (d.jenis !== "seminar") {
+        cek(d.hadir === undefined, "hadir: hanya untuk pendaftar seminar");
+        cek(d.coba === undefined, "coba: hanya untuk pendaftar seminar");
+      }
+      if (adalahObjek(d.hadir)) {
+        cek((d.hadir.cara === "manual") === (d.hadir.olehUid !== null), "hadir.olehUid: terisi tepat bila cara manual");
+      }
       break;
     }
     case "catatanInternal":
@@ -1819,6 +1951,9 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
     case "skor":
       if (typeof d.uid === "string" && id !== undefined) cek(id === d.uid, "id: harus sama dengan uid");
       break;
+    case "rahasiaSeminar":
+      if (id !== undefined) cek(id === DOKUMEN_KUNCI, `id: harus ${DOKUMEN_KUNCI}`);
+      break;
     case "abstrak":
       if (typeof d.pertemuanId === "string" && typeof d.uid === "string" && id !== undefined) {
         cek(id === `${d.pertemuanId}_${d.uid}`, "id: harus {pertemuanId}_{uid}");
@@ -1873,6 +2008,26 @@ interface PasanganSpek {
 }
 
 const aksiLiteral = (a: string): Pemeriksa => pilihan([a]);
+
+/** Bentuk gabungan: `pilih` memilih pemeriksa menurut nilainya (mis. menurut kunci yang ada). */
+function menurut(pilih: (v: unknown) => Pemeriksa): Pemeriksa {
+  return (v, j, g) => pilih(v)(v, j, g);
+}
+
+const tPertemuan = teks(1, 40, RE_ID_PERTEMUAN);
+
+const spekKeluaranAbsenBimbel = objek({
+  status: pilihan(ENUM.statusAbsen),
+  poin: nol,
+  lintas: bool,
+  totalPoin: bulatApa,
+  peringkat: bulat(1, Number.MAX_SAFE_INTEGER),
+  waktuMs: ms,
+  sekarangMs: ms,
+});
+const spekKeluaranAbsenSeminar = objek({ status: pilihan(ENUM.statusAbsen), waktuMs: ms, sekarangMs: ms });
+/** Kunci yang hanya ada di keluaran `absen` bimbel. Satu saja muncul berarti keluaran diperiksa sebagai bentuk bimbel. */
+const KUNCI_KHAS_ABSEN_BIMBEL = ["poin", "lintas", "totalPoin", "peringkat"];
 
 function perubahanProgram(v: unknown, j: string, g: string[]) {
   if (!adalahObjek(v)) return void g.push(`${j}: harus objek`);
@@ -2076,12 +2231,29 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
     }),
     keluaran: objek({ direset: nol }),
   },
+  "kelolaPresensi.bukaSeminar": {
+    masukan: objek({ aksi: aksiLiteral("bukaSeminar"), programId: tPid, rotasi: opsi(bool) }),
+    keluaran: objek({ absenDibuka: benar, absenSampaiMs: ms, bukaKe: bulat(1, Number.MAX_SAFE_INTEGER) }),
+  },
+  "kelolaPresensi.tutupSeminar": {
+    masukan: objek({ aksi: aksiLiteral("tutupSeminar"), programId: tPid }),
+    keluaran: objek({ ditutup: benar }),
+  },
+  "kelolaPresensi.hadirSeminar": {
+    masukan: objek({ aksi: aksiLiteral("hadirSeminar"), programId: tPid, uid: tId }),
+    keluaran: objek({ status: pilihan(ENUM.statusAbsen) }),
+  },
+  "kelolaPresensi.hapusHadirSeminar": {
+    masukan: objek({ aksi: aksiLiteral("hapusHadirSeminar"), programId: tPid, uid: tId }),
+    keluaran: objek({ dihapus: bool }),
+  },
   hitungUlangSkor: {
     masukan: objek({ programId: tPid, setelahUid: opsi(tId) }),
     keluaran: objek({ diperiksa: nol, diperbaiki: nol, lanjut: atauNull(tId) }),
   },
+  // Tanpa `pertemuanId`: jalur seminar (kontrak absen seminar). `null` ditolak: kirim kuncinya atau jangan sama sekali.
   kodeAbsen: {
-    masukan: objek({ programId: tPid, pertemuanId: teks(1, 40, RE_ID_PERTEMUAN) }),
+    masukan: objek({ programId: tPid, pertemuanId: opsi(tPertemuan) }),
     keluaran: objek({
       sekarangMs: ms,
       periodeDetik: bulat(POIN_RENTANG.kodeDetik[0], POIN_RENTANG.kodeDetik[1]),
@@ -2094,25 +2266,20 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
       ),
     }),
   },
+  // Tanpa `pertemuanId`: absen seminar. Keluaran gabungan: bimbel (poin, lintas, total, peringkat) atau seminar (tanpa itu).
   absen: {
     masukan: (v, j, g) => {
       objek({
         programId: tPid,
-        pertemuanId: teks(1, 40, RE_ID_PERTEMUAN),
+        pertemuanId: opsi(tPertemuan),
         token: opsi(apa),
         kode: opsi(apa),
       })(v, j, g);
       if (adalahObjek(v) && !bentukMasukanKodeValid(v)) g.push(`${j}: harus tepat satu token (16 karakter) atau kode (6 digit)`);
     },
-    keluaran: objek({
-      status: pilihan(ENUM.statusAbsen),
-      poin: nol,
-      lintas: bool,
-      totalPoin: bulatApa,
-      peringkat: bulat(1, Number.MAX_SAFE_INTEGER),
-      waktuMs: ms,
-      sekarangMs: ms,
-    }),
+    keluaran: menurut((v) =>
+      adalahObjek(v) && KUNCI_KHAS_ABSEN_BIMBEL.some((k) => Object.hasOwn(v, k)) ? spekKeluaranAbsenBimbel : spekKeluaranAbsenSeminar,
+    ),
   },
   "kelolaAbstrak.kirim": {
     masukan: objek({
@@ -2339,6 +2506,8 @@ export const MATRIKS_AKSES = {
     sel("semua"),
   ),
   "program/{pid}/pertemuan/{id}/rahasia|coba": baris(X, X, X, X, X, X, X, X),
+  // Rahasia absen seminar (`rahasia/kunci`): tanpa rule yang cocok, jatuh ke tolak-semua; admin pun lewat fungsi saja.
+  "program/{pid}/rahasia": baris(X, X, X, X, X, X, X, X),
   bank_soal: baris(X, X, X, X, X, sel("sendiri", "sendiri", "buat dan ubah milik sendiri"), X, sel("semua", "langsung")),
   "ujian/{id}/soal|stimulus": baris(X, X, X, X, X, X, X, sel("semua", "langsung", "tidak berubah dari rules lama")),
   "storage:foto/**": baris(X, X, X, X, X, X, X, X),
@@ -2480,6 +2649,15 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
+    data: "Kehadiran seminar (waktu hadir, cara hadir: QR, kode, atau dicatat admin; penghitung percobaan kode yang salah)",
+    pemroses: "Firestore",
+    siapaMelihat: "pemilik, admin",
+    kataKunci: ["hadir seminar", "pendaftar.hadir", "pendaftar.coba", "kehadiran seminar"],
+    istilahTeks: ["kehadiran seminar", "pendaftaran seminar", "percobaan kode"],
+    retensi: "selama pendaftaran seminar ada; ikut terhapus bersama pendaftaran",
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
     data: "Penghitung percobaan kode absen",
     pemroses: "Firestore",
     siapaMelihat: "tidak ada (hanya server)",
@@ -2498,7 +2676,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Jejak pelaku tindakan (uid pengurus di absen.bonusOlehUid, absen.manualOlehUid, abstrak.ditinjauOlehUid, pendaftar.diputuskanOleh, program.dibuatOleh, program.diperbaruiOleh)",
+    data: "Jejak pelaku tindakan (uid pengurus di absen.bonusOlehUid, absen.manualOlehUid, abstrak.ditinjauOlehUid, pendaftar.diputuskanOleh, pendaftar.hadir.olehUid, program.dibuatOleh, program.diperbaruiOleh)",
     pemroses: "Firestore",
     siapaMelihat: "sesuai dokumen induknya",
     kataKunci: ["jejak tindakan"],

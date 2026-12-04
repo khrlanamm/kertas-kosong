@@ -114,8 +114,12 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
   ),
   'kelolaPresensi.resetCoba': (f, d) => f.resetCoba(d['programId'] as String, d['pertemuanId'] as String, uid: d['uid'] as String?),
   'hitungUlangSkor': (f, d) => f.hitungUlangSkor(d['programId'] as String, setelahUid: d['setelahUid'] as String?),
-  'kodeAbsen': (f, d) => f.kodeAbsen(d['programId'] as String, d['pertemuanId'] as String),
-  'absen': (f, d) => f.absen(programId: d['programId'] as String, pertemuanId: d['pertemuanId'] as String, token: d['token'] as String?, kode: d['kode'] as String?),
+  'kelolaPresensi.bukaSeminar': (f, d) => f.bukaAbsenSeminar(programId: d['programId'] as String, rotasi: d['rotasi'] as bool?),
+  'kelolaPresensi.tutupSeminar': (f, d) => f.tutupAbsenSeminar(d['programId'] as String),
+  'kelolaPresensi.hadirSeminar': (f, d) => f.hadirSeminar(d['programId'] as String, d['uid'] as String),
+  'kelolaPresensi.hapusHadirSeminar': (f, d) => f.hapusHadirSeminar(d['programId'] as String, d['uid'] as String),
+  'kodeAbsen': (f, d) => f.kodeAbsen(d['programId'] as String, d['pertemuanId'] as String?),
+  'absen': (f, d) => f.absen(programId: d['programId'] as String, pertemuanId: d['pertemuanId'] as String?, token: d['token'] as String?, kode: d['kode'] as String?),
   'kelolaAbstrak.kirim': (f, d) => f.kirimAbstrak(
     programId: d['programId'] as String,
     pertemuanId: d['pertemuanId'] as String,
@@ -252,6 +256,16 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
     expect(r.sudah, o['sudah'] ?? false);
   },
   'kelolaPresensi.resetCoba': (h, o) => expect(h, o['direset']),
+  'kelolaPresensi.bukaSeminar': (h, o) {
+    final r = h as HasilBukaAbsen;
+    expect(r.absenDibuka, o['absenDibuka']);
+    expect(r.absenSampaiMs, o['absenSampaiMs']);
+    expect(r.absenSampai!.millisecondsSinceEpoch, o['absenSampaiMs']);
+    expect(r.bukaKe, o['bukaKe']);
+  },
+  'kelolaPresensi.tutupSeminar': (h, o) => expect(h, o['ditutup']),
+  'kelolaPresensi.hadirSeminar': (h, o) => expect((h as StatusAbsen).nilai, o['status']),
+  'kelolaPresensi.hapusHadirSeminar': (h, o) => expect(h, o['dihapus']),
   'hitungUlangSkor': (h, o) {
     final r = h as HasilHitungUlang;
     expect(r.diperiksa, o['diperiksa']);
@@ -277,10 +291,13 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
   },
   'absen': (h, o) {
     final r = h as HasilAbsen;
+    // Keluaran seminar tidak memuat poin, lintas, totalPoin, dan peringkat.
+    final seminar = !o.containsKey('poin');
+    expect(r.seminar, seminar);
     expect(r.status.nilai, o['status']);
     expect(r.sudahAbsen, o['status'] == 'sudahAbsen');
-    expect(r.poin, o['poin']);
-    expect(r.lintas, o['lintas']);
+    expect(r.poin, o['poin'] ?? 0);
+    expect(r.lintas, o['lintas'] ?? false);
     expect(r.totalPoin, o['totalPoin']);
     expect(r.peringkat, o['peringkat']);
     expect(r.waktuMs, o['waktuMs']);
@@ -534,6 +551,43 @@ void main() {
       await fake.absen(programId: 'p', pertemuanId: 'A_pu_1', kode: '123 456');
       expect(fake.terakhir!.data['kode'], '123 456');
       expect(fake.terakhir!.data.containsKey('token'), isFalse);
+    });
+
+    test('absen dan kodeAbsen seminar tidak mengirim kunci pertemuanId (bukan null)', () async {
+      final fake = _fakeLonggar();
+      await fake.absen(programId: 'seminar-1', token: 'abcdefghijklmnop');
+      expect(fake.terakhir!.data, {'programId': 'seminar-1', 'token': 'abcdefghijklmnop'});
+      await fake.absen(programId: 'seminar-1', kode: '123456');
+      expect(fake.terakhir!.data, {'programId': 'seminar-1', 'kode': '123456'});
+      await fake.kodeAbsen('seminar-1', null);
+      expect(fake.terakhir!.nama, Kontrak.callableKodeAbsen);
+      expect(fake.terakhir!.data, {'programId': 'seminar-1'});
+      for (final p in fake.panggilan) {
+        expect(p.data.containsKey('pertemuanId'), isFalse, reason: p.kunci);
+      }
+    });
+
+    test('absen seminar tetap wajib tepat satu dari token dan kode', () async {
+      final fake = FakeFungsiBimbel();
+      await expectLater(fake.absen(programId: 'seminar-1'), throwsA(isA<GalatBimbel>()));
+      expect(fake.panggilan, isEmpty);
+    });
+
+    test('bukaAbsenSeminar tanpa rotasi tidak mengirim kunci rotasi', () async {
+      final fake = _fakeLonggar();
+      await fake.bukaAbsenSeminar(programId: 'seminar-1');
+      expect(fake.terakhir!.aksi, Kontrak.aksiKelolaPresensiBukaSeminar);
+      expect(fake.terakhir!.data, {'aksi': Kontrak.aksiKelolaPresensiBukaSeminar, 'programId': 'seminar-1'});
+    });
+
+    test('hadirSeminar: status tidak dikenal dibaca sudahAbsen; hapusHadirSeminar tanpa jawaban dibaca false', () async {
+      final fake = FakeFungsiBimbel()
+        ..atur(Kontrak.callableKelolaPresensi, {'status': 'aneh'}, aksi: Kontrak.aksiKelolaPresensiHadirSeminar)
+        ..atur(Kontrak.callableKelolaPresensi, {}, aksi: Kontrak.aksiKelolaPresensiHapusHadirSeminar)
+        ..atur(Kontrak.callableKelolaPresensi, {}, aksi: Kontrak.aksiKelolaPresensiTutupSeminar);
+      expect(await fake.hadirSeminar('seminar-1', 'uid-peserta-4'), StatusAbsen.sudahAbsen);
+      expect(await fake.hapusHadirSeminar('seminar-1', 'uid-peserta-4'), isFalse);
+      expect(await fake.tutupAbsenSeminar('seminar-1'), isFalse);
     });
 
     test('simpanProgram menolak kunci yang bukan kunci perubahan', () async {

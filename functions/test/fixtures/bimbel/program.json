@@ -191,6 +191,70 @@
       }
     },
     {
+      "nama": "seminar dengan absen dibuka",
+      "id": "seminar-1",
+      "data": {
+        "jenis": "seminar",
+        "judul": "Seminar Contoh",
+        "deskripsi": "",
+        "status": "terbit",
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 1000,
+        "seleksi": "otomatis",
+        "jumlahPendaftar": 3,
+        "waktuAcara": "Sabtu, 6 Maret 2027",
+        "tempat": "Aula Contoh",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "absenDibuka": true,
+        "absenSampai": {
+          "_t": "2027-03-06T05:00:00Z"
+        },
+        "bukaKe": 1
+      }
+    },
+    {
+      "nama": "seminar dengan absen ditutup setelah dibuka ulang",
+      "id": "seminar-1",
+      "data": {
+        "jenis": "seminar",
+        "judul": "Seminar Contoh",
+        "deskripsi": "",
+        "status": "terbit",
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 1000,
+        "seleksi": "otomatis",
+        "jumlahPendaftar": 3,
+        "waktuAcara": "Sabtu, 6 Maret 2027",
+        "tempat": "Aula Contoh",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "absenDibuka": false,
+        "absenSampai": {
+          "_t": "2027-03-06T04:30:00Z"
+        },
+        "bukaKe": 2
+      }
+    },
+    {
       "nama": "berakhir tepat di batas minimal",
       "id": "prog-uji-2027",
       "data": {
@@ -6577,6 +6641,137 @@
           "_t": "2027-01-02T03:00:00Z"
         },
         "diperbaruiOleh": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "bimbel dengan cermin absen seminar",
+      "id": "prog-uji-2027",
+      "galat": "kolom absen hanya untuk program seminar",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Draf",
+        "deskripsi": "",
+        "status": "draf",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "absenDibuka": false
+      }
+    },
+    {
+      "nama": "bimbel dengan bukaKe seminar",
+      "id": "prog-uji-2027",
+      "galat": "bukaKe: kolom absen hanya untuk program seminar",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Draf",
+        "deskripsi": "",
+        "status": "draf",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "bukaKe": 1
+      }
+    },
+    {
+      "nama": "seminar absen dibuka tanpa absenSampai",
+      "id": "seminar-1",
+      "galat": "absenSampai: wajib saat absen dibuka",
+      "data": {
+        "jenis": "seminar",
+        "judul": "Seminar Contoh",
+        "deskripsi": "",
+        "status": "terbit",
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 1000,
+        "seleksi": "otomatis",
+        "jumlahPendaftar": 3,
+        "waktuAcara": "Sabtu, 6 Maret 2027",
+        "tempat": "Aula Contoh",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "absenDibuka": true,
+        "absenSampai": null,
+        "bukaKe": 1
+      }
+    },
+    {
+      "nama": "seminar bukaKe negatif",
+      "id": "seminar-1",
+      "galat": "bukaKe",
+      "data": {
+        "jenis": "seminar",
+        "judul": "Seminar Contoh",
+        "deskripsi": "",
+        "status": "terbit",
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 1000,
+        "seleksi": "otomatis",
+        "jumlahPendaftar": 3,
+        "waktuAcara": "Sabtu, 6 Maret 2027",
+        "tempat": "Aula Contoh",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": -1
+      }
+    },
+    {
+      "nama": "seminar absenDibuka bukan boolean",
+      "id": "seminar-1",
+      "galat": "absenDibuka",
+      "data": {
+        "jenis": "seminar",
+        "judul": "Seminar Contoh",
+        "deskripsi": "",
+        "status": "terbit",
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 1000,
+        "seleksi": "otomatis",
+        "jumlahPendaftar": 3,
+        "waktuAcara": "Sabtu, 6 Maret 2027",
+        "tempat": "Aula Contoh",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "absenDibuka": "ya",
+        "absenSampai": {
+          "_t": "2027-03-06T05:00:00Z"
+        },
+        "bukaKe": 1
       }
     }
   ]

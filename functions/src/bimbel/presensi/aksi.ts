@@ -1,5 +1,6 @@
+import { wajibMasuk } from "../../akses.js";
 import { tanpaGalatMentah } from "../absen/galat.js";
-import type { Pengendali } from "../kirim.js";
+import { belumDiimplementasikan, type Pengendali } from "../kirim.js";
 import { AKSI } from "../skema.js";
 import { buka } from "./buka.js";
 import { tutup } from "./tutup.js";
@@ -15,6 +16,12 @@ export const AKSI_PRESENSI = AKSI.kelolaPresensi;
 
 export type AksiKelolaPresensi = (typeof AKSI_PRESENSI)[number];
 
+/** Rintisan aksi absen seminar (kontrak sudah ada, pengendalinya belum): masuk dulu, lalu `unimplemented`. */
+const rintisanSeminar: Pengendali = async (req) => {
+  wajibMasuk(req);
+  return belumDiimplementasikan();
+};
+
 const pengendaliMentah: Readonly<Record<AksiKelolaPresensi, Pengendali>> = {
   buka,
   tutup,
@@ -24,6 +31,10 @@ const pengendaliMentah: Readonly<Record<AksiKelolaPresensi, Pengendali>> = {
   cariPeserta,
   koreksi,
   resetCoba,
+  bukaSeminar: rintisanSeminar,
+  tutupSeminar: rintisanSeminar,
+  hadirSeminar: rintisanSeminar,
+  hapusHadirSeminar: rintisanSeminar,
 };
 
 /**

@@ -5,7 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../../data/bimbel/dasar.dart';
 import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_anggota.dart' show DataPendaftar;
-import '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen, StatusAbstrak;
+import '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen, StatusAbsen, StatusAbstrak;
 import '../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../data/model.dart' show JenisProgram, StatusPendaftar;
 import '../../util/bimbel/gambar.dart' show FotoSiap;
@@ -316,6 +316,31 @@ class FungsiBimbel {
     return intDari(d['direset']);
   }
 
+  /// Buka absen seminar (admin; satu absen per program, tanpa pertemuan) selama `Kontrak.batasAbsenSeminarMenit`.
+  /// Sudah terbuka dan belum lewat, tanpa [rotasi]: keadaan sekarang dikembalikan tanpa memutar rahasia (aman diklik dua
+  /// kali). Keluarannya sama bentuknya dengan [bukaAbsen].
+  Future<HasilBukaAbsen> bukaAbsenSeminar({required String programId, bool? rotasi}) async =>
+      HasilBukaAbsen.dariMap(await _presensi(Kontrak.aksiKelolaPresensiBukaSeminar, {'programId': programId, 'rotasi': ?rotasi}));
+
+  /// Tutup absen seminar (admin; idempoten). True bila server mengonfirmasi ditutup.
+  Future<bool> tutupAbsenSeminar(String programId) async {
+    final d = await _presensi(Kontrak.aksiKelolaPresensiTutupSeminar, {'programId': programId});
+    return boolDari(d['ditutup']);
+  }
+
+  /// Catat hadir seminar secara manual untuk pendaftar [uid] yang sudah diterima (admin; idempoten). Status tidak dikenal
+  /// dibaca sebagai [StatusAbsen.sudahAbsen].
+  Future<StatusAbsen> hadirSeminar(String programId, String uid) async {
+    final d = await _presensi(Kontrak.aksiKelolaPresensiHadirSeminar, {'programId': programId, 'uid': uid});
+    return StatusAbsen.dari(d['status']) ?? StatusAbsen.sudahAbsen;
+  }
+
+  /// Hapus kehadiran seminar pendaftar [uid] (admin; idempoten); true bila ada yang dihapus.
+  Future<bool> hapusHadirSeminar(String programId, String uid) async {
+    final d = await _presensi(Kontrak.aksiKelolaPresensiHapusHadirSeminar, {'programId': programId, 'uid': uid});
+    return boolDari(d['dihapus']);
+  }
+
   /// Hitung ulang skor satu halaman (40 peserta). Ulangi dengan `setelahUid: hasil.lanjut` sampai `selesai`.
   Future<HasilHitungUlang> hitungUlangSkor(String programId, {String? setelahUid}) async => HasilHitungUlang.dariMap(
     await _kirim(Kontrak.callableHitungUlangSkor, {'programId': programId, 'setelahUid': ?setelahUid}, BatasWaktu.hitungUlangSkor),
@@ -341,15 +366,17 @@ class FungsiBimbel {
     return HasilHitungUlang(diperiksa: diperiksa, diperbaiki: diperbaiki);
   }
 
-  /// Kode QR dan kode 6 digit untuk jendela sekarang dan lima berikutnya (absen harus terbuka).
-  Future<KodeAbsen> kodeAbsen(String programId, String pertemuanId) async =>
-      KodeAbsen.dariMap(await _kirim(Kontrak.callableKodeAbsen, {'programId': programId, 'pertemuanId': pertemuanId}, BatasWaktu.kodeAbsen));
+  /// Kode QR dan kode 6 digit untuk jendela sekarang dan lima berikutnya (absen harus terbuka). [pertemuanId] null:
+  /// kode absen seminar (admin saja); kuncinya tidak dikirim sama sekali (server menolak `null`).
+  Future<KodeAbsen> kodeAbsen(String programId, String? pertemuanId) async =>
+      KodeAbsen.dariMap(await _kirim(Kontrak.callableKodeAbsen, {'programId': programId, 'pertemuanId': ?pertemuanId}, BatasWaktu.kodeAbsen));
 
   /// Absen peserta dengan tepat satu dari [token] (QR) atau [kode] (6 digit; spasi dan strip dibuang server).
-  Future<HasilAbsen> absen({required String programId, required String pertemuanId, String? token, String? kode}) async {
+  /// [pertemuanId] null: absen seminar (kuncinya tidak dikirim); hasilnya [HasilAbsen.seminar] tanpa poin dan peringkat.
+  Future<HasilAbsen> absen({required String programId, String? pertemuanId, String? token, String? kode}) async {
     if ((token == null) == (kode == null)) throw _tolakArgumen('Isi kode absen dari layar fasilitator.');
     return HasilAbsen.dariMap(
-      await _kirim(Kontrak.callableAbsen, {'programId': programId, 'pertemuanId': pertemuanId, 'token': ?token, 'kode': ?kode}, BatasWaktu.absen),
+      await _kirim(Kontrak.callableAbsen, {'programId': programId, 'pertemuanId': ?pertemuanId, 'token': ?token, 'kode': ?kode}, BatasWaktu.absen),
     );
   }
 

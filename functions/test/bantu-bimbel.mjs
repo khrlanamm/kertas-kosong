@@ -296,6 +296,11 @@ export function dokumenSeed() {
     ]);
   }
   d.push([`program/${ID.utama}/pertemuan/A_pu_1/rahasia/kunci`, { kunci: "00".repeat(32), bukaKe: 1, periodeDetik: 60, dibuat: waktu(-HARI) }]);
+  // Rahasia absen seminar (`program/{pid}/rahasia/kunci`). Rules tidak melihat jenis program, jadi cukup disemai di program utama.
+  d.push([
+    `program/${ID.utama}/rahasia/kunci`,
+    { kunci: "00".repeat(32), bukaKe: 1, periodeDetik: 60, dibuka: true, absenSampai: waktu(HARI), dibuat: waktu(-HARI) },
+  ]);
   d.push([
     `program/${ID.utama}/pertemuan/A_pu_1/coba/pesertaA`,
     { uid: "pesertaA", bukaKe: 1, gagalBeruntun: 0, totalTebakan: 0, jumlahKunci: 0, sampai: null, terakhir: null },

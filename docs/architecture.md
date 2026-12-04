@@ -175,7 +175,7 @@ Lima callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masi
 |---|---|
 | `kelolaProgram` | `simpan`, `salin`, `pratinjauHapus`, `buatPertemuan`, `aturJadwal`, `kesiapan`, `isiDataUji`, `turunkanRekaman` |
 | `kelolaPendaftar` | `putuskan`, `bagiKelas`, `hapus`, `aturSlot` |
-| `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba` |
+| `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba`, `bukaSeminar`, `tutupSeminar`, `hadirSeminar`, `hapusHadirSeminar` |
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
 

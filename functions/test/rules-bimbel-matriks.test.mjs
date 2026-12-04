@@ -361,11 +361,13 @@ for (const [K, jalurDok, jalurKoleksi, jalurBaru] of [
 }
 
 // ---------------------------------------------------------------------------------------------
-// rahasia dan coba: tidak terbaca atau tertulis siapa pun, termasuk admin
+// rahasia dan coba: tidak terbaca atau tertulis siapa pun, termasuk admin. `rahasia seminar` = `program/{pid}/rahasia/kunci`
+// (MATRIKS_AKSES "program/{pid}/rahasia"): tidak ada rule yang cocok, jadi jatuh ke tolak-semua.
 
 for (const [K, jalurKoleksi, jalurDok, jalurBaru] of [
   ["rahasia", P(ID.utama, "pertemuan/A_pu_1/rahasia"), P(ID.utama, "pertemuan/A_pu_1/rahasia/kunci"), P(ID.utama, "pertemuan/A_pu_1/rahasia/baru")],
   ["coba", P(ID.utama, "pertemuan/A_pu_1/coba"), P(ID.utama, "pertemuan/A_pu_1/coba/pesertaA"), P(ID.utama, "pertemuan/A_pu_1/coba/menunggu1")],
+  ["rahasia seminar", P(ID.utama, "rahasia"), P(ID.utama, "rahasia/kunci"), P(ID.utama, "rahasia/baru")],
 ]) {
   for (const a of SEMUA) {
     kasus(K, a, "get", false, baca(jalurDok));
