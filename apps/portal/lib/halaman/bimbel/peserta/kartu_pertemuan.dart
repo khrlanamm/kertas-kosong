@@ -9,6 +9,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/jendela_meet.dart' show meetAktif;
 import '../../../util/waktu.dart';
+import '../../../widget/bimbel/bersama/baris_jadwal.dart' show TandaJadwalDigeser;
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/latar.dart';
 import '../../../widget/umum.dart';
@@ -114,6 +115,7 @@ class _IsiPertemuanBerikutnya extends StatelessWidget {
             Expanded(child: Text(teksJadwal(p))),
           ],
         ),
+        TandaJadwalDigeser(pertemuan: p, jarakAtas: Jarak.s2),
         const SizedBox(height: Jarak.s2),
         Semantics(
           liveRegion: false,
@@ -307,6 +309,7 @@ class _BarisJadwal extends StatelessWidget {
                         Text(teksJadwal(p), style: tema.bodySmall),
                         const SizedBox(height: Jarak.s1),
                         _labelStatus(p, sekarang),
+                        TandaJadwalDigeser(pertemuan: p, jarakAtas: Jarak.s1),
                       ],
                     ),
                   ),

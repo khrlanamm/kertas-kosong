@@ -1,0 +1,340 @@
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_kelas.dart';
+import 'package:portal/halaman/bimbel/admin/jadwal/pemilih_waktu.dart';
+import 'package:portal/halaman/bimbel/fasilitator/dialog_geser_jadwal.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/tema.dart';
+import 'package:portal/util/waktu.dart';
+import 'package:portal/widget/bimbel/bersama/baris_jadwal.dart' show TandaJadwalDigeser;
+
+import '../bantu/fixture_bimbel.dart';
+import 'bantu_fasilitator.dart';
+
+// Geser jadwal oleh fasilitator (kontrak 8.6, A-122): tombol di kartu beranda, dialog, pemeriksaan lokal yang mencerminkan
+// server, hasil dengan peringatan, dan tanda "Jadwal digeser" di kartu.
+
+/// Waktu WIB pada tanggal Maret 2027 (fase 1 contoh: 1 sampai 14 Maret).
+DateTime wib(int hari, int jam, [int menit = 0]) => dariWib(DateTime.utc(2027, 3, hari), TimeOfDay(hour: jam, minute: menit));
+
+/// Pemilih palsu: tanggal dan jam dijawab antrean.
+PemilihWaktu pemilihPalsu({List<DateTime?> tanggal = const [], List<TimeOfDay?> jam = const []}) {
+  final t = [...tanggal];
+  final j = [...jam];
+  return PemilihWaktu(
+    pilihTanggal: (context, {required pertama, required terakhir, required awal, bantuan}) async => t.isEmpty ? null : t.removeAt(0),
+    pilihJam: (context, {required awal, bantuan}) async => j.isEmpty ? null : j.removeAt(0),
+  );
+}
+
+List<Override> pemilih({List<DateTime?> tanggal = const [], List<TimeOfDay?> jam = const []}) => [
+  pemilihWaktuProvider.overrideWithValue(pemilihPalsu(tanggal: tanggal, jam: jam)),
+];
+
+/// Riwayat satu geser dari 28 Februari ke jadwal contoh (1 Maret 08.00-10.00 WIB).
+GeserJadwal geserContoh({String alasan = 'Bentrok dengan ujian sekolah.', DateTime? mulaiBaru}) => GeserJadwal(
+  mulaiLama: DateTime.utc(2027, 2, 28, 1),
+  selesaiLama: DateTime.utc(2027, 2, 28, 3),
+  mulaiBaru: mulaiBaru ?? mulaiUji,
+  selesaiBaru: selesaiUji,
+  alasan: alasan,
+  olehPeran: Kontrak.olehPeranFasilitator,
+  pada: DateTime.utc(2027, 2, 20),
+);
+
+Pertemuan denganRiwayat(Pertemuan p, List<GeserJadwal> riwayat) => Pertemuan(
+  id: p.id,
+  kelas: p.kelas,
+  mapel: p.mapel,
+  fase: p.fase,
+  judul: p.judul,
+  mulai: p.mulai,
+  selesai: p.selesai,
+  absenDibuka: p.absenDibuka,
+  absenSampai: p.absenSampai,
+  bukaKe: p.bukaKe,
+  riwayatJadwal: riwayat,
+);
+
+LingkunganUji dasar({List<Pertemuan>? pertemuan}) {
+  final env = LingkunganUji();
+  env.isiDasar(pertemuan: pertemuan ?? [buatPertemuan(), buatPertemuan(kelas: 'B')]);
+  for (final id in ['A_pu_1', 'B_pu_1']) {
+    env.isiPertemuanSaya(id);
+  }
+  return env;
+}
+
+Finder tombolGeser(String id) => find.byKey(ValueKey('geser-$id'));
+Finder get tombolSimpan => find.byKey(const Key('geser-simpan'));
+bool aktif(WidgetTester tester, Finder f) => tester.widget<FilledButton>(f).onPressed != null;
+
+Map<String, Object?> jawaban({required DateTime mulai, required DateTime selesai, List<Map<String, Object?>> peringatan = const [], bool sudahAdaAbsen = false}) => {
+  'mulaiMs': mulai.millisecondsSinceEpoch,
+  'selesaiMs': selesai.millisecondsSinceEpoch,
+  'peringatan': peringatan,
+  'sudahAdaAbsen': sudahAdaAbsen,
+};
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  group('tombol Geser jadwal', () {
+    testWidgets('tampil di kartu yang masih boleh digeser', (tester) async {
+      final env = dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(tombolGeser('A_pu_1'), findsOneWidget);
+      expect(tombolGeser('B_pu_1'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Geser jadwal'), findsNWidgets(2));
+    });
+
+    testWidgets('tidak tampil bila absensi pernah dibuka, sedang terbuka, atau sudah ada absen', (tester) async {
+      final env = dasar(
+        pertemuan: [
+          buatPertemuan(bukaKe: 1),
+          buatPertemuan(kelas: 'B', absenDibuka: true, absenSampai: selesaiUji),
+          buatPertemuan(kelas: 'C'),
+        ],
+      );
+      env.repo.isiSlot(idProgramContoh, [buatSlot(), buatSlot(kelas: 'B'), buatSlot(kelas: 'C')]);
+      env.isiPertemuanSaya('C_pu_1', absen: [buatAbsen('uid-peserta-1', pertemuanId: 'C_pu_1')]);
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.text('Penalaran Umum, kelas C'), findsOneWidget);
+      expect(find.text('Geser jadwal'), findsNothing);
+    });
+
+    test('bolehGeserFasilitator: program berakhir, belum terjadwal, absen belum dimuat, dan fase lewat', () {
+      final program = programContoh();
+      final p = buatPertemuan();
+      final sekarang = mulaiUji.add(const Duration(minutes: 10));
+      expect(bolehGeserFasilitator(program, p, sekarang, jumlahAbsen: 0), isTrue);
+      expect(bolehGeserFasilitator(program, p, sekarang, jumlahAbsen: null), isFalse, reason: 'absen belum dimuat');
+      expect(bolehGeserFasilitator(program, p, sekarang, jumlahAbsen: 1), isFalse);
+      expect(bolehGeserFasilitator(program, buatPertemuan(jadwal: false), sekarang, jumlahAbsen: 0), isFalse);
+      expect(bolehGeserFasilitator(program, buatPertemuan(bukaKe: 2), sekarang, jumlahAbsen: 0), isFalse);
+      // Fase 1 berakhir 14 Maret 2027 pukul 24.00 WIB (15 Maret 00.00 WIB = 14 Maret 17.00 UTC).
+      expect(bolehGeserFasilitator(program, p, DateTime.utc(2027, 3, 14, 16, 59), jumlahAbsen: 0), isTrue);
+      expect(bolehGeserFasilitator(program, p, DateTime.utc(2027, 3, 14, 17), jumlahAbsen: 0), isFalse);
+      // Program berakhir 26 April 2027 00.00 UTC.
+      expect(bolehGeserFasilitator(program, buatPertemuan(fase: 3, mulai: DateTime.utc(2027, 4, 10, 1), selesai: DateTime.utc(2027, 4, 10, 3)), DateTime.utc(2027, 4, 26), jumlahAbsen: 0), isFalse);
+    });
+  });
+
+  group('dialog', () {
+    testWidgets('alur berhasil: jadwal sekarang, rentang fase, catatan alasan, payload, dan pesan', (tester) async {
+      final env = dasar();
+      env.fungsi.atur(Kontrak.callableKelolaPresensi, jawaban(mulai: wib(3, 13), selesai: wib(3, 15)), aksi: Kontrak.aksiKelolaPresensiGeserJadwal);
+      env.tambahan.addAll(pemilih(tanggal: [DateTime.utc(2027, 3, 3)], jam: [const TimeOfDay(hour: 13, minute: 0), const TimeOfDay(hour: 15, minute: 0)]));
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, tombolGeser('A_pu_1'));
+
+      expect(find.text('Geser jadwal'), findsWidgets);
+      expect(find.text('Jadwal sekarang: Senin, 1 Maret 2027, 08.00 WIB sampai 10.00 WIB'), findsOneWidget);
+      expect(find.text('Jadwal baru harus di dalam Fase 1: 1 Maret 2027 sampai 14 Maret 2027.'), findsOneWidget);
+      expect(find.textContaining('bisa dibaca semua akun portal yang sudah terverifikasi, termasuk peserta'), findsOneWidget);
+      // Isian awal = jadwal sekarang: belum ada galat merah, tetapi belum bisa disimpan.
+      expect(find.byKey(const Key('geser-galat-waktu')), findsNothing);
+      expect(aktif(tester, tombolSimpan), isFalse);
+
+      await ketuk(tester, find.text('Tanggal baru'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      await ketuk(tester, find.text('Jam selesai (WIB)'));
+      expect(find.text('Rabu, 3 Maret 2027'), findsOneWidget);
+      expect(find.text('Durasi: 2 jam'), findsOneWidget);
+      expect(aktif(tester, tombolSimpan), isFalse, reason: 'alasan masih kosong');
+
+      await isiTeks(tester, find.byKey(const Key('geser-alasan')), '  Izin ');
+      expect(find.text('Alasan minimal 5 karakter.'), findsOneWidget);
+      expect(aktif(tester, tombolSimpan), isFalse);
+      await isiTeks(tester, find.byKey(const Key('geser-alasan')), 'Pindah ke meet.google.com/abc-defg-hij');
+      expect(find.text('Alasan tidak boleh memuat tautan rapat.'), findsOneWidget);
+      expect(aktif(tester, tombolSimpan), isFalse);
+      await isiTeks(tester, find.byKey(const Key('geser-alasan')), '  Bentrok dengan ujian sekolah.  ');
+      expect(aktif(tester, tombolSimpan), isTrue);
+
+      await ketuk(tester, tombolSimpan);
+      final p = env.presensi(Kontrak.aksiKelolaPresensiGeserJadwal).single;
+      expect(p.data, {
+        'aksi': 'geserJadwal',
+        'programId': idProgramContoh,
+        'pertemuanId': 'A_pu_1',
+        'mulaiMs': wib(3, 13).millisecondsSinceEpoch,
+        'selesaiMs': wib(3, 15).millisecondsSinceEpoch,
+        'alasan': 'Bentrok dengan ujian sekolah.',
+      });
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Jadwal digeser.'), findsOneWidget);
+    });
+
+    testWidgets('pemeriksaan lokal: waktu lampau, di luar fase, durasi; Batal tanpa panggilan', (tester) async {
+      final env = dasar();
+      env.tambahan.addAll(
+        pemilih(
+          tanggal: [DateTime.utc(2027, 3, 1), DateTime.utc(2027, 3, 15), DateTime.utc(2027, 3, 4)],
+          jam: [const TimeOfDay(hour: 7, minute: 0), const TimeOfDay(hour: 8, minute: 0), const TimeOfDay(hour: 7, minute: 50)],
+        ),
+      );
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, tombolGeser('A_pu_1'));
+      await isiTeks(tester, find.byKey(const Key('geser-alasan')), 'Bentrok dengan ujian sekolah.');
+
+      // 1 Maret 07.00-08.00: sebelum jam server (08.10).
+      await ketuk(tester, find.text('Tanggal baru'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      await ketuk(tester, find.text('Jam selesai (WIB)'));
+      expect(find.text('Jadwal baru harus setelah sekarang.'), findsOneWidget);
+      expect(aktif(tester, tombolSimpan), isFalse);
+
+      // 15 Maret: fase 2.
+      await ketuk(tester, find.text('Tanggal baru'));
+      expect(find.text('Waktu di luar rentang Fase 1.'), findsOneWidget);
+
+      // 4 Maret 07.00-08.00 sah; lalu mulai 07.50 membuat durasi 10 menit.
+      await ketuk(tester, find.text('Tanggal baru'));
+      expect(find.byKey(const Key('geser-galat-waktu')), findsNothing);
+      expect(aktif(tester, tombolSimpan), isTrue);
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      expect(find.text('Durasi pertemuan harus 15 menit sampai 6 jam.'), findsOneWidget);
+
+      await ketuk(tester, find.text('Batal'));
+      expect(find.byType(Dialog), findsNothing);
+      expect(env.presensi(Kontrak.aksiKelolaPresensiGeserJadwal), isEmpty);
+    });
+
+    testWidgets('peringatan bentrok dari server tampil sebelum dialog ditutup', (tester) async {
+      final env = dasar();
+      env.fungsi.atur(
+        Kontrak.callableKelolaPresensi,
+        jawaban(
+          mulai: wib(3, 13),
+          selesai: wib(3, 15),
+          peringatan: [
+            {'jenis': 'orang', 'ids': ['A_pu_1', 'B_pu_1'], 'uid': uidFasilitatorContoh},
+          ],
+        ),
+        aksi: Kontrak.aksiKelolaPresensiGeserJadwal,
+      );
+      env.tambahan.addAll(pemilih(tanggal: [DateTime.utc(2027, 3, 3)], jam: [const TimeOfDay(hour: 13, minute: 0), const TimeOfDay(hour: 15, minute: 0)]));
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, tombolGeser('A_pu_1'));
+      await ketuk(tester, find.text('Tanggal baru'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      await ketuk(tester, find.text('Jam selesai (WIB)'));
+      await isiTeks(tester, find.byKey(const Key('geser-alasan')), 'Bentrok dengan ujian sekolah.');
+      await ketuk(tester, tombolSimpan);
+
+      expect(find.text('Jadwal digeser'), findsOneWidget);
+      expect(find.text('Jadwal baru: Rabu, 3 Maret 2027, 13.00 WIB sampai 15.00 WIB'), findsOneWidget);
+      expect(find.text('Jadwal baru bertabrakan'), findsOneWidget);
+      expect(find.text('Dewi Contoh mengajar di Kelas A, Penalaran Umum, Fase 1 dan Kelas B, Penalaran Umum, Fase 1 pada waktu yang sama.'), findsOneWidget);
+      expect(find.byKey(const Key('geser-sudah-ada-absen')), findsNothing);
+      await ketuk(tester, find.byKey(const Key('geser-tutup')));
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Jadwal digeser.'), findsOneWidget);
+    });
+
+    testWidgets('galat server tampil di dialog; isian tetap, bisa dicoba lagi', (tester) async {
+      final env = dasar();
+      env.fungsi.aturGalat(
+        Kontrak.callableKelolaPresensi,
+        const GalatBimbel(kode: 'failed-precondition', pesan: 'Pertemuan ini sudah punya absen. Hubungi admin.'),
+        aksi: Kontrak.aksiKelolaPresensiGeserJadwal,
+      );
+      env.tambahan.addAll(pemilih(tanggal: [DateTime.utc(2027, 3, 3)]));
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, tombolGeser('A_pu_1'));
+      await ketuk(tester, find.text('Tanggal baru'));
+      await isiTeks(tester, find.byKey(const Key('geser-alasan')), 'Bentrok dengan ujian sekolah.');
+      await ketuk(tester, tombolSimpan);
+      expect(find.text('Pertemuan ini sudah punya absen. Hubungi admin.'), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('Rabu, 3 Maret 2027'), findsOneWidget);
+      expect(aktif(tester, tombolSimpan), isTrue);
+    });
+
+    testWidgets('riwayat sudah ${Kontrak.batasRiwayatJadwalMaks}: dialog menjelaskan dan tidak bisa disimpan', (tester) async {
+      final penuh = denganRiwayat(buatPertemuan(), [for (var i = 0; i < Kontrak.batasRiwayatJadwalMaks; i++) geserContoh()]);
+      final env = dasar(pertemuan: [penuh, buatPertemuan(kelas: 'B')]);
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, tombolGeser('A_pu_1'));
+      expect(find.text('Jadwal pertemuan ini sudah digeser 20 kali. Hubungi admin.'), findsOneWidget);
+      expect(aktif(tester, tombolSimpan), isFalse);
+      final isian = find.descendant(of: find.byType(Dialog), matching: find.byType(OutlinedButton));
+      expect(isian, findsNWidgets(3));
+      for (final e in isian.evaluate()) {
+        expect((e.widget as OutlinedButton).onPressed, isNull, reason: 'pemilih tanggal dan jam terkunci');
+      }
+    });
+  });
+
+  group('tanda Jadwal digeser', () {
+    testWidgets('di kartu fasilitator selama geser terakhir masih berlaku', (tester) async {
+      final env = dasar(
+        pertemuan: [
+          denganRiwayat(buatPertemuan(), [geserContoh()]),
+          // Jadwal B sudah diubah lagi sesudah geser: tanda tidak tampil.
+          denganRiwayat(buatPertemuan(kelas: 'B'), [geserContoh(mulaiBaru: DateTime.utc(2027, 3, 2, 1))]),
+        ],
+      );
+      await env.pasang(tester, lokasi: '/beranda', lebar: 1280, tinggi: 1600);
+      expect(find.text('Jadwal digeser'), findsOneWidget);
+      expect(find.text('Semula Minggu, 28 Februari 2027, 08.00 WIB sampai 10.00 WIB.'), findsOneWidget);
+      expect(find.text('Alasan: Bentrok dengan ujian sekolah.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('jadwal-digeser-A_pu_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('jadwal-digeser-B_pu_1')), findsNothing);
+    });
+  });
+
+  group('ukuran layar dan skala teks', () {
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        final nama = '${lebar.toInt()}x${tinggi.toInt()} skala $skala';
+
+        testWidgets('dialog geser jadwal, $nama', (tester) async {
+          final env = dasar(pertemuan: [denganRiwayat(buatPertemuan(), [geserContoh()]), buatPertemuan(kelas: 'B')]);
+          env.tambahan.addAll(pemilih(tanggal: [DateTime.utc(2027, 3, 3)], jam: [const TimeOfDay(hour: 13, minute: 0), const TimeOfDay(hour: 23, minute: 30)]));
+          await env.pasang(tester, lokasi: '/beranda', lebar: lebar, tinggi: tinggi, skala: skala);
+          await tester.ensureVisible(find.byKey(const ValueKey('jadwal-digeser-A_pu_1')));
+          await tester.pumpAndSettle();
+          expect(find.text('Jadwal digeser'), findsOneWidget);
+          await ketuk(tester, tombolGeser('A_pu_1'));
+          await ketuk(tester, find.text('Tanggal baru'));
+          await ketuk(tester, find.text('Jam mulai (WIB)'));
+          await ketuk(tester, find.text('Jam selesai (WIB)'));
+          await isiTeks(tester, find.byKey(const Key('geser-alasan')), 'Izin');
+          // Galat waktu (durasi > 6 jam) dan galat alasan tampil tanpa meluap; tombol aksi tetap terlihat di bawah.
+          expect(find.text('Durasi pertemuan harus 15 menit sampai 6 jam.'), findsOneWidget);
+          expect(find.text('Alasan minimal 5 karakter.'), findsOneWidget);
+          expect(tombolSimpan.hitTestable(), findsOneWidget);
+          expect(find.widgetWithText(TextButton, 'Batal').hitTestable(), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('tanda Jadwal digeser dengan alasan panjang, $nama', (tester) async {
+          tester.view.physicalSize = Size(lebar, tinggi);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final p = denganRiwayat(buatPertemuan(), [geserContoh(alasan: 'Narasumber berhalangan karena ${'urusan keluarga yang mendesak ' * 5}'.trim())]);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: temaUji,
+              builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  padding: const EdgeInsets.all(Jarak.s4),
+                  child: TandaJadwalDigeser(pertemuan: p),
+                ),
+              ),
+            ),
+          );
+          expect(find.text('Jadwal digeser'), findsOneWidget);
+          expect(find.textContaining('Semula Minggu, 28 Februari 2027'), findsOneWidget);
+          expect(find.textContaining('Alasan: Narasumber berhalangan'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+}

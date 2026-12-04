@@ -13,6 +13,7 @@ import '../../../util/bimbel/jadwal_grid.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import '../fasilitator/dialog_geser_jadwal.dart' show tampilkanDialogGeserJadwal;
 import 'jadwal/editor_sel.dart';
 import 'jadwal/grid_fase.dart';
 import 'jadwal/isian_cepat.dart';
@@ -70,18 +71,32 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
 
   Future<void> _ubahSel(ProgramBimbel program, Fase fase, Map<String, Pertemuan> server, String id) async {
     final keadaan = keadaanSel(id, server[id], _ubahan[id]);
+    final asli = server[id];
     final hasil = await tampilkanEditorSel(
       context,
       judulDialog: namaSel(program, id),
       fase: faseJadwal(fase),
       rentangFase: teksRentangFase(fase),
       sel: keadaan,
+      // Geser dengan alasan hanya untuk jadwal yang sudah tersimpan dan belum diubah di layar ini.
+      bolehGeser: asli != null && asli.terjadwal && asli.selesai != null && _ubahan[id] == null,
     );
     if (hasil == null || !mounted) return;
+    if (hasil.geser) {
+      if (asli != null) await _geser(program, asli);
+      return;
+    }
     setState(() {
       _setUbahan(id, hasil.mulai, hasil.selesai, hasil.judul);
       _peringatanServer = const [];
     });
+  }
+
+  Future<void> _geser(ProgramBimbel program, Pertemuan p) async {
+    final hasil = await tampilkanDialogGeserJadwal(context, program: program, pertemuan: p, admin: true);
+    if (hasil == null || !mounted) return;
+    setState(() => _peringatanServer = hasil.peringatan);
+    tampilkanPesan(context, hasil.peringatan.isEmpty ? 'Jadwal digeser.' : 'Jadwal digeser. Periksa peringatan jadwal bertabrakan.');
   }
 
   Future<void> _isianCepat(ProgramBimbel program, Fase fase, Map<String, Pertemuan> server) async {

@@ -73,6 +73,38 @@ void main() {
       expect(find.text('Jadwal belum ditentukan'), findsOneWidget);
     });
 
+    testWidgets('tanda Jadwal digeser dengan jadwal semula dan alasan, hanya selama geser terakhir berlaku (A-122)', (tester) async {
+      final daftar = pertemuanLengkap();
+      Pertemuan digeser(Pertemuan p, {DateTime? mulaiBaru}) => Pertemuan(
+        id: p.id,
+        kelas: p.kelas,
+        mapel: p.mapel,
+        fase: p.fase,
+        mulai: p.mulai,
+        selesai: p.selesai,
+        riwayatJadwal: [
+          GeserJadwal(
+            mulaiLama: DateTime.utc(2027, 3, 1, 3),
+            selesaiLama: DateTime.utc(2027, 3, 1, 4, 30),
+            mulaiBaru: mulaiBaru ?? p.mulai,
+            selesaiBaru: p.selesai,
+            alasan: 'Bentrok dengan ujian sekolah.',
+            olehPeran: 'fasilitator',
+            pada: DateTime.utc(2027, 2, 25),
+          ),
+        ],
+      );
+      // A_pu_1 masih pada jadwal hasil geser; B_pu_1 sudah diubah lagi sesudahnya.
+      daftar[0] = digeser(daftar[0]);
+      daftar[1] = digeser(daftar[1], mulaiBaru: DateTime.utc(2027, 3, 1, 3));
+      await _pasang(tester, pertemuan: daftar, lebar: 1280, tinggi: 2400);
+      expect(find.text('Jadwal digeser'), findsOneWidget);
+      expect(find.text('Semula Senin, 1 Maret 2027, 10.00 WIB sampai 11.30 WIB.'), findsOneWidget);
+      expect(find.text('Alasan: Bentrok dengan ujian sekolah.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('jadwal-digeser-A_pu_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('jadwal-digeser-B_pu_1')), findsNothing);
+    });
+
     testWidgets('jam ditampilkan dalam WIB', (tester) async {
       await _pasang(tester);
       // A_pu_2 mulai 05.30 UTC = 12.30 WIB sampai 14.00 WIB.
