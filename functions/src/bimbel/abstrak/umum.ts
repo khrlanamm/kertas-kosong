@@ -302,8 +302,11 @@ export function ubahanTinjau(m: {
   };
 }
 
-/** Kolom skor yang tidak pernah negatif (jumlah kejadian dan poin bonus/abstrak); `koreksi` dan `poin` boleh negatif (A-30, A-61). */
-const KOLOM_SKOR_TAK_NEGATIF = ["hadir", "lintas", "bonus", "abstrak"] as const;
+/**
+ * Kolom skor yang tidak pernah negatif (jumlah kejadian dan poin bonus/abstrak/hadiah); `koreksi` dan `poin` boleh negatif
+ * (A-30, A-61). `hadiah` yang tidak ada (skor sebelum kampanye poin) dibaca 0.
+ */
+const KOLOM_SKOR_TAK_NEGATIF = ["hadir", "lintas", "bonus", "abstrak", "hadiah"] as const;
 const KOLOM_SKOR_BEBAS = ["koreksi", "poin"] as const;
 
 /**
@@ -314,7 +317,7 @@ export function skorDariDokumen(data: DocumentData | null | undefined): Skor | n
   if (data === null || data === undefined) return null;
   const hasil: Record<string, number> = {};
   for (const k of [...KOLOM_SKOR_TAK_NEGATIF, ...KOLOM_SKOR_BEBAS]) {
-    const v: unknown = data[k];
+    const v: unknown = k === "hadiah" && data[k] === undefined ? 0 : data[k];
     if (typeof v !== "number" || !Number.isSafeInteger(v)) return null;
     if (v < 0 && (KOLOM_SKOR_TAK_NEGATIF as readonly string[]).includes(k)) return null;
     hasil[k] = v === 0 ? 0 : v; // buang -0
@@ -338,11 +341,13 @@ export function skorBertahapSetelahTinjau(skorLama: DocumentData | null | undefi
   }
 }
 
-/** Sumber mentah skor satu peserta, dibaca dari `absen`, `koreksi`, dan `abstrak` (masing-masing `where uid`). */
+/** Sumber mentah skor satu peserta, dibaca dari `absen`, `koreksi`, `abstrak`, dan `hadiah` (masing-masing `where uid`). */
 export interface SumberMentahSkor {
   absen: readonly DocumentData[];
   koreksi: readonly DocumentData[];
   abstrak: readonly { id: string; data: DocumentData }[];
+  /** Tidak ada = kosong. */
+  hadiah?: readonly DocumentData[];
 }
 
 /**
@@ -366,7 +371,10 @@ export function susunSkorSetelahTinjau(m: {
   const keadaanBaru = { status: m.rencana.status, poin: m.rencana.poin };
   const abstrak: DocumentData[] = m.mentah.abstrak.map((d) => (d.id === m.idAbstrak ? { ...d.data, ...keadaanBaru } : d.data));
   if (!m.mentah.abstrak.some((d) => d.id === m.idAbstrak)) abstrak.push(keadaanBaru);
-  const sumber = sumberDariDokumen({ absen: m.mentah.absen, koreksi: m.mentah.koreksi, abstrak }, poinProgram(m.program));
+  const sumber = sumberDariDokumen(
+    { absen: m.mentah.absen, koreksi: m.mentah.koreksi, abstrak, hadiah: m.mentah.hadiah ?? [] },
+    poinProgram(m.program),
+  );
   return susunDokumenSkor({
     uid: m.uid,
     nama: m.nama,

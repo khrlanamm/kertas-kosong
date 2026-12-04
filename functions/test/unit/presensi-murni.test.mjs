@@ -261,7 +261,7 @@ describe("potong", () => {
 // Skor: dokumen, bertahap lawan bangun ulang
 // ---------------------------------------------------------------------------------------------
 
-const skor = (ubah = {}) => ({ hadir: 2, lintas: 1, bonus: 3, abstrak: 5, koreksi: -2, poin: 31, ...ubah });
+const skor = (ubah = {}) => ({ hadir: 2, lintas: 1, bonus: 3, abstrak: 5, hadiah: 0, koreksi: -2, poin: 31, ...ubah });
 
 describe("skorDariDokumen, kolomSkor, poinDariDokumen, poinKeluaran", () => {
   test("dokumen yang masuk akal dibaca; koreksi dan poin boleh negatif (A-30, A-61)", () => {
@@ -279,11 +279,30 @@ describe("skorDariDokumen, kolomSkor, poinDariDokumen, poinKeluaran", () => {
         assert.equal(U.skorDariDokumen(skor({ [kolom]: v })), null, `${kolom}=${String(v)}`);
       }
     }
-    for (const kolom of ["hadir", "lintas", "bonus", "abstrak"]) assert.equal(U.skorDariDokumen(skor({ [kolom]: -1 })), null, `${kolom} negatif`);
+    for (const kolom of ["hadir", "lintas", "bonus", "abstrak", "hadiah"]) {
+      assert.equal(U.skorDariDokumen(skor({ [kolom]: -1 })), null, `${kolom} negatif`);
+    }
+    for (const v of ["5", 1.5, NaN, Infinity, null, 2 ** 60, {}]) {
+      assert.equal(U.skorDariDokumen(skor({ hadiah: v })), null, `hadiah=${String(v)}`);
+    }
   });
 
-  test("kolomSkor hanya enam kolom hitungan", () => {
-    assert.deepEqual(Object.keys(U.kolomSkor({ ...skor(), nama: "x", uji: true })).sort(), ["abstrak", "bonus", "hadir", "koreksi", "lintas", "poin"]);
+  test("skor sebelum kampanye poin (tanpa kolom hadiah) dibaca hadiah 0, bukan rusak", () => {
+    const { hadiah: _, ...lama } = skor();
+    assert.deepEqual(U.skorDariDokumen(lama), skor());
+    assert.deepEqual(U.skorDariDokumen(skor({ hadiah: 7, poin: 38 })), skor({ hadiah: 7, poin: 38 }));
+  });
+
+  test("kolomSkor hanya tujuh kolom hitungan", () => {
+    assert.deepEqual(Object.keys(U.kolomSkor({ ...skor(), nama: "x", uji: true })).sort(), [
+      "abstrak",
+      "bonus",
+      "hadiah",
+      "hadir",
+      "koreksi",
+      "lintas",
+      "poin",
+    ]);
   });
 
   test("poinDariDokumen dan poinKeluaran", () => {
@@ -327,7 +346,7 @@ describe("susunUlangSkor", () => {
       }),
     });
     assert.equal(r.aksi, "tulis");
-    assert.deepEqual(r.dokumen, { uid: "u1", nama: "Siti A.", kelas: "A", poin: 23 + 2 + 5 + 3, hadir: 2, lintas: 1, bonus: 2, abstrak: 5, koreksi: 3 });
+    assert.deepEqual(r.dokumen, { uid: "u1", nama: "Siti A.", kelas: "A", poin: 23 + 2 + 5 + 3, hadir: 2, lintas: 1, bonus: 2, abstrak: 5, hadiah: 0, koreksi: 3 });
     const lengkap = susun({ program: program({ tampilNama: "lengkap" }), sumber: sumberMentah({ koreksi: [{ delta: 1 }] }) });
     assert.equal(lengkap.dokumen.nama, "Siti Aminah");
   });
@@ -336,7 +355,7 @@ describe("susunUlangSkor", () => {
     assert.deepEqual(susun({}), { aksi: "lewati", alasan: "kosong" });
     const nol = susun({ skorLama: { poin: 99, hadir: 9, bonus: 4, nama: "Basi B." } });
     assert.equal(nol.aksi, "tulis");
-    assert.deepEqual(nol.dokumen, { uid: "u1", nama: "Siti A.", kelas: "A", poin: 0, hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0 });
+    assert.deepEqual(nol.dokumen, { uid: "u1", nama: "Siti A.", kelas: "A", poin: 0, hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0 });
     assert.deepEqual(susun({ skorLama: { poin: 25, hadir: 20, uji: true } }), { aksi: "lewati", alasan: "skorUji" });
   });
 
@@ -467,7 +486,7 @@ describe("pembaruan bertahap = bangun ulang (acak, deterministik)", () => {
 });
 
 function pilihSkor(d) {
-  return { hadir: d.hadir, lintas: d.lintas, bonus: d.bonus, abstrak: d.abstrak, koreksi: d.koreksi, poin: d.poin };
+  return { hadir: d.hadir, lintas: d.lintas, bonus: d.bonus, abstrak: d.abstrak, hadiah: 0, koreksi: d.koreksi, poin: d.poin };
 }
 
 // ---------------------------------------------------------------------------------------------

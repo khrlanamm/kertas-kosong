@@ -227,6 +227,7 @@ async function isiTransaksi(tx: Transaction, db: Firestore, m: MasukanAbsen, uji
           lintas: t.skor.baru.lintas,
           bonus: 0,
           abstrak: 0,
+          hadiah: 0,
           koreksi: 0,
           ...(t.skor.uji ? { uji: true } : {}),
           diperbarui: FieldValue.serverTimestamp(),

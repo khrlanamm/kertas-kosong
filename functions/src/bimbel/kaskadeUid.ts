@@ -79,9 +79,9 @@ export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan
 
 /**
  * Entri registri untuk menghapus SEMUA data peserta satu program bimbel (`hapusPendaftarProgram` untuk bimbel; sama dengan
- * butir (b) `retensi`, bagian 8.9): pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, coba, foto, dan
- * salinan profil. Tidak memuat `slot`, `materi.penulisUid`, kolom pelaku `pertemuan`/`meet`/`koreksi.olehUid`, dan
- * `bank_soal`: tim pengajar, materi, dan dokumen pertemuan tetap. Yang tidak dihapus di sini tidak akan dibersihkan otomatis:
+ * butir (b) `retensi`, bagian 8.9): pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, coba, foto,
+ * dan salinan profil. Tidak memuat `slot`, `materi.penulisUid`, kolom pelaku `pertemuan`/`meet`/`koreksi.olehUid`/`hadiah.olehUid`/
+ * `kampanye.*OlehUid`, dan `bank_soal`: tim pengajar, materi, dokumen pertemuan, dan kampanye (catatan kerja admin) tetap. Yang tidak dihapus di sini tidak akan dibersihkan otomatis:
  * `dataDihapus` yang terisi membuat `retensi` melewati program itu.
  */
 export const ENTRI_DATA_PESERTA = [
@@ -92,6 +92,7 @@ export const ENTRI_DATA_PESERTA = [
   "absen",
   "abstrak",
   "koreksi",
+  "hadiah",
   "coba",
   "foto",
   "profil",
@@ -504,21 +505,22 @@ export async function sapuFotoUid(uid: string, bucket?: Bucket): Promise<number>
 }
 
 /**
- * Uid yang punya data kegiatan di satu program: dokumen `skor` (id = uid), kolom `uid` di `absen`, `abstrak`, dan `koreksi`,
+ * Uid yang punya data kegiatan di satu program: dokumen `skor` (id = uid), kolom `uid` di `absen`, `abstrak`, `koreksi`, dan `hadiah`,
  * dan dokumen `coba` (id = uid) di semua pertemuan. Hanya uid yang aman sebagai segmen jalur; dokumen dengan `uid` rusak tidak
  * bisa dijangkau per-uid.
  */
 async function uidKegiatanProgram(ref: DocumentReference): Promise<string[]> {
-  const [skor, absen, abstrak, koreksi, pertemuan] = await Promise.all([
+  const [skor, absen, abstrak, koreksi, hadiah, pertemuan] = await Promise.all([
     ref.collection(KOLEKSI.skor).select().get(),
     ref.collection(KOLEKSI.absen).select("uid").get(),
     ref.collection(KOLEKSI.abstrak).select("uid").get(),
     ref.collection(KOLEKSI.koreksi).select("uid").get(),
+    ref.collection(KOLEKSI.hadiah).select("uid").get(),
     ref.collection(KOLEKSI.pertemuan).listDocuments(),
   ]);
   const uid = new Set<string>();
   for (const d of skor.docs) uid.add(d.id);
-  for (const kumpulan of [absen, abstrak, koreksi]) {
+  for (const kumpulan of [absen, abstrak, koreksi, hadiah]) {
     for (const d of kumpulan.docs) {
       const nilai: unknown = d.get("uid");
       if (typeof nilai === "string") uid.add(nilai);

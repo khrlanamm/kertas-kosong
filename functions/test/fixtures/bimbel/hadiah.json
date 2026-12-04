@@ -1,0 +1,174 @@
+{
+  "dokumen": "hadiah",
+  "sah": [
+    {
+      "nama": "hadiah dengan catatan",
+      "id": "kam-lq2x9a-7f3k_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kampanyeId": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "catatan": "Peringkat 1 Tryout Akbar 1",
+        "poin": 50,
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tanpa catatan, batas atas 1000",
+      "id": "kam-lq2x9a-7f3k_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kampanyeId": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "catatan": "",
+        "poin": 1000,
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "pelaku dikosongkan, batas bawah 1",
+      "id": "kam-lq2x9a-7f3k_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kampanyeId": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "catatan": "Peringkat 1 Tryout Akbar 1",
+        "poin": 1,
+        "olehUid": null,
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "poin nol",
+      "id": "kam-lq2x9a-7f3k_uid-peserta-2",
+      "galat": "poin",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kampanyeId": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "catatan": "Peringkat 1 Tryout Akbar 1",
+        "poin": 0,
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "poin 1001",
+      "id": "kam-lq2x9a-7f3k_uid-peserta-2",
+      "galat": "poin",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kampanyeId": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "catatan": "Peringkat 1 Tryout Akbar 1",
+        "poin": 1001,
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "poin negatif",
+      "id": "kam-lq2x9a-7f3k_uid-peserta-2",
+      "galat": "poin",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kampanyeId": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "catatan": "Peringkat 1 Tryout Akbar 1",
+        "poin": -5,
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "catatan 101 karakter",
+      "id": "kam-lq2x9a-7f3k_uid-peserta-2",
+      "galat": "catatan",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kampanyeId": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "catatan": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "poin": 50,
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "id tidak cocok dengan kampanye dan uid",
+      "id": "kam-lain_uid-peserta-2",
+      "galat": "id",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kampanyeId": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "catatan": "Peringkat 1 Tryout Akbar 1",
+        "poin": 50,
+        "olehUid": "uid-admin-1",
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "olehUid hilang",
+      "id": "kam-lq2x9a-7f3k_uid-peserta-2",
+      "galat": "olehUid",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kampanyeId": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "catatan": "Peringkat 1 Tryout Akbar 1",
+        "poin": 50,
+        "waktu": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    }
+  ]
+}

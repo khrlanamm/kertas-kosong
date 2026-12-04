@@ -23,17 +23,19 @@ import {
   type SumberMentahSkor,
 } from "./umum.js";
 
-/** Sumber skor satu peserta (`absen`, `koreksi`, `abstrak` where uid), dibaca di dalam transaksi SEBELUM tulisan pertama. */
+/** Sumber skor satu peserta (`absen`, `koreksi`, `abstrak`, `hadiah` where uid), dibaca di dalam transaksi SEBELUM tulisan pertama. */
 export async function bacaSumberSkor(tx: Transaction, refProg: DocumentReference<DocumentData>, uid: string): Promise<SumberMentahSkor> {
   // BERURUTAN, bukan `Promise.all`: bila transaksi dibatalkan karena berebut dokumen, bacaan paralel yang masih berjalan
   // dijawab "Transaction is invalid or closed" (INVALID_ARGUMENT) dan bisa mengalahkan ABORTED yang sebenarnya.
   const absen = await tx.get(refProg.collection(KOLEKSI.absen).where("uid", "==", uid));
   const koreksi = await tx.get(refProg.collection(KOLEKSI.koreksi).where("uid", "==", uid));
   const abstrak = await tx.get(refProg.collection(KOLEKSI.abstrak).where("uid", "==", uid));
+  const hadiah = await tx.get(refProg.collection(KOLEKSI.hadiah).where("uid", "==", uid));
   return {
     absen: absen.docs.map((d) => d.data()),
     koreksi: koreksi.docs.map((d) => d.data()),
     abstrak: abstrak.docs.map((d) => ({ id: d.id, data: d.data() })),
+    hadiah: hadiah.docs.map((d) => d.data()),
   };
 }
 

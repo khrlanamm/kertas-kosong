@@ -23,6 +23,7 @@ export const ENUM = {
   statusPendaftar: ["menunggu", "diterima", "ditolak"],
   statusKeanggotaan: ["menunggu", "diterima"],
   statusAbstrak: ["diajukan", "diterima", "ditolak"],
+  statusKampanye: ["aktif", "dibatalkan"],
   statusBank: ["draf", "diajukan", "perlu_revisi", "disetujui"],
   tampilNama: ["singkat", "lengkap"],
   seleksi: ["manual", "otomatis"],
@@ -58,6 +59,7 @@ export type StatusProgram = NilaiEnum<"statusProgram">;
 export type StatusPendaftar = NilaiEnum<"statusPendaftar">;
 export type StatusKeanggotaan = NilaiEnum<"statusKeanggotaan">;
 export type StatusAbstrak = NilaiEnum<"statusAbstrak">;
+export type StatusKampanye = NilaiEnum<"statusKampanye">;
 export type StatusBank = NilaiEnum<"statusBank">;
 export type TampilNama = NilaiEnum<"tampilNama">;
 export type Seleksi = NilaiEnum<"seleksi">;
@@ -92,6 +94,8 @@ export const KOLEKSI = {
   skor: "skor",
   koreksi: "koreksi",
   abstrak: "abstrak",
+  kampanye: "kampanye",
+  hadiah: "hadiah",
   // anak `program/{pid}/pertemuan/{id}`
   rahasia: "rahasia",
   coba: "coba",
@@ -109,6 +113,8 @@ export const KOLEKSI_ANAK_PROGRAM = [
   "skor",
   "koreksi",
   "abstrak",
+  "kampanye",
+  "hadiah",
 ] as const;
 
 /** Subkoleksi `program/{pid}/pertemuan/{id}` (dokumen server-only, tidak terbaca klien). */
@@ -166,6 +172,10 @@ export const AKSI = {
     "tutupSeminar",
     "hadirSeminar",
     "hapusHadirSeminar",
+    // Kampanye poin (admin saja): hadiah poin bernama untuk beberapa peserta sekaligus.
+    "kampanyeSimpan",
+    "hadiahAtur",
+    "kampanyeBatal",
   ],
   kelolaAbstrak: ["kirim", "tinjau"],
   kelolaBankSoal: ["salinKeTryout"],
@@ -266,6 +276,12 @@ export const BATAS = {
   koreksiDeltaMaks: 1000,
   koreksiAlasanMin: 3,
   koreksiAlasanMaks: 200,
+  kampanyeJudulMin: 3,
+  kampanyeJudulMaks: 100,
+  kampanyeKeteranganMaks: 500,
+  hadiahPoinMaks: 1000,
+  hadiahCatatanMaks: 100,
+  hadiahDaftarMaks: 100,
   limitDaftar300: 300,
   limitDaftar100: 100,
   limitPertemuan: 100,
@@ -343,6 +359,8 @@ export const POLA = {
   idPertanyaan: String.raw`^[a-z0-9]{1,12}$`,
   idDokumenAman: String.raw`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`,
   idPertemuan: String.raw`^([A-Za-z0-9]{1,10})_([a-z0-9]{1,12})_([0-9]{1,2})$`,
+  /** Id kampanye tanpa garis bawah, supaya id hadiah `{idKampanye}_{uid}` tidak ambigu. */
+  idKampanye: String.raw`^[A-Za-z0-9][A-Za-z0-9-]{0,59}$`,
   tanggalWib: String.raw`^\d{4}-\d{2}-\d{2}$`,
   noHp: String.raw`^08\d{7,12}$`,
   versiKebijakan: String.raw`^\d{4}-\d{2}$`,
@@ -368,6 +386,7 @@ const RE_ID_KELAS = re("idKelas");
 const RE_ID_MAPEL = re("idMapel");
 const RE_ID_AMAN = re("idDokumenAman");
 const RE_ID_PERTEMUAN = re("idPertemuan");
+const RE_ID_KAMPANYE = re("idKampanye");
 const RE_TANGGAL = re("tanggalWib");
 const RE_HP = re("noHp");
 const RE_BERKAS_FOTO_ALUMNI = re("berkasFotoAlumni");
@@ -696,6 +715,8 @@ export interface DokSkor {
   lintas: number;
   bonus: number;
   abstrak: number;
+  /** Jumlah poin hadiah kampanye. Dokumen lama tanpa kolom ini dibaca 0. */
+  hadiah?: number;
   koreksi: number;
   uji?: boolean;
   diperbarui: Stempel;
@@ -707,6 +728,35 @@ export interface DokKoreksi {
   alasan: string;
   olehUid: string | null;
   waktu: Stempel;
+}
+
+/** Kampanye poin `program/{pid}/kampanye/{idKampanye}` (hanya admin; id dari klien sebagai kunci idempoten). */
+export interface DokKampanye {
+  judul: string;
+  /** Catatan internal admin; tidak tampil ke peserta. */
+  keterangan: string;
+  status: StatusKampanye;
+  /** Tryout asal pemenang, bila kampanye diisi dari hasil tryout. */
+  sumber: { ujianId: string; judulUjian: string } | null;
+  jumlahPenerima: number;
+  totalPoin: number;
+  dibuat: Stempel;
+  dibuatOlehUid: string | null;
+  diperbarui: Stempel;
+  diperbaruiOlehUid: string | null;
+}
+
+/** Hadiah satu peserta dari satu kampanye `program/{pid}/hadiah/{idKampanye}_{uid}`. */
+export interface DokHadiah {
+  uid: string;
+  kampanyeId: string;
+  /** Salinan judul kampanye, supaya riwayat peserta cukup membaca dokumen miliknya sendiri. */
+  judul: string;
+  catatan: string;
+  poin: number;
+  olehUid: string | null;
+  waktu: Stempel;
+  diperbarui: Stempel;
 }
 
 export interface DokAbstrak {
@@ -812,6 +862,8 @@ export interface DokumenSkema {
   absen: DokAbsen;
   skor: DokSkor;
   koreksi: DokKoreksi;
+  kampanye: DokKampanye;
+  hadiah: DokHadiah;
   abstrak: DokAbstrak;
   rahasiaKunci: DokRahasiaKunci;
   coba: DokCoba;
@@ -1092,6 +1144,26 @@ export interface MasukanPresensiHadirSeminar {
   programId: string;
   uid: string;
 }
+export interface MasukanPresensiKampanyeSimpan {
+  aksi: "kampanyeSimpan";
+  programId: string;
+  idKampanye: string;
+  judul: string;
+  keterangan: string;
+  sumber?: { ujianId: string; judulUjian: string } | null;
+}
+/** Nilai MUTLAK per peserta; `poin` 0 = keluarkan peserta dari kampanye. */
+export interface MasukanPresensiHadiahAtur {
+  aksi: "hadiahAtur";
+  programId: string;
+  idKampanye: string;
+  daftar: { uid: string; poin: number; catatan: string }[];
+}
+export interface MasukanPresensiKampanyeBatal {
+  aksi: "kampanyeBatal";
+  programId: string;
+  idKampanye: string;
+}
 export type MasukanKelolaPresensi =
   | MasukanPresensiBuka
   | MasukanPresensiTutup
@@ -1102,7 +1174,10 @@ export type MasukanKelolaPresensi =
   | MasukanPresensiResetCoba
   | MasukanPresensiBukaSeminar
   | MasukanPresensiTutupSeminar
-  | MasukanPresensiHadirSeminar;
+  | MasukanPresensiHadirSeminar
+  | MasukanPresensiKampanyeSimpan
+  | MasukanPresensiHadiahAtur
+  | MasukanPresensiKampanyeBatal;
 
 export interface KeluaranPresensiBuka {
   absenDibuka: boolean;
@@ -1145,6 +1220,22 @@ export interface KeluaranPresensiHadirSeminar {
 }
 export interface KeluaranPresensiHapusHadirSeminar {
   dihapus: boolean;
+}
+export interface KeluaranPresensiKampanyeSimpan {
+  /** true bila kampanye baru dibuat, false bila yang ada diperbarui atau tidak berubah. */
+  dibuat: boolean;
+}
+export interface KeluaranPresensiHadiahAtur {
+  /** Peserta yang hadiahnya benar-benar berubah (baru, nilai/catatan berubah, atau dikeluarkan). */
+  diperbarui: number;
+  /** Peserta yang tidak diproses, dengan alasan singkat (mis. bukan peserta diterima). */
+  dilewati: { uid: string; alasan: string }[];
+}
+export interface KeluaranPresensiKampanyeBatal {
+  /** Hadiah yang ditarik pada panggilan ini. */
+  ditarik: number;
+  /** true bila tidak ada lagi hadiah kampanye ini yang tersisa. */
+  selesai: boolean;
 }
 
 export interface MasukanHitungUlangSkor {
@@ -1801,8 +1892,31 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     lintas: nol,
     bonus: nol,
     abstrak: nol,
+    hadiah: opsi(nol),
     koreksi: bulatApa,
     uji: opsi(bool),
+    diperbarui: waktu,
+  }),
+  kampanye: objek({
+    judul: teks(BATAS.kampanyeJudulMin, BATAS.kampanyeJudulMaks),
+    keterangan: teks(0, BATAS.kampanyeKeteranganMaks),
+    status: pilihan(ENUM.statusKampanye),
+    sumber: atauNull(objek({ ujianId: tId, judulUjian: teks(0, BATAS.judulProgramMaks) })),
+    jumlahPenerima: nol,
+    totalPoin: nol,
+    dibuat: waktu,
+    dibuatOlehUid: atauNull(tId),
+    diperbarui: waktu,
+    diperbaruiOlehUid: atauNull(tId),
+  }),
+  hadiah: objek({
+    uid: tId,
+    kampanyeId: teks(1, 60, RE_ID_KAMPANYE),
+    judul: teks(BATAS.kampanyeJudulMin, BATAS.kampanyeJudulMaks),
+    catatan: teks(0, BATAS.hadiahCatatanMaks),
+    poin: bulat(1, BATAS.hadiahPoinMaks),
+    olehUid: atauNull(tId),
+    waktu,
     diperbarui: waktu,
   }),
   koreksi: objek({
@@ -2010,6 +2124,14 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
     case "skor":
       if (typeof d.uid === "string" && id !== undefined) cek(id === d.uid, "id: harus sama dengan uid");
       break;
+    case "kampanye":
+      if (id !== undefined) cek(RE_ID_KAMPANYE.test(id), "id: bentuk id kampanye tidak sah");
+      break;
+    case "hadiah":
+      if (typeof d.kampanyeId === "string" && typeof d.uid === "string" && id !== undefined) {
+        cek(id === `${d.kampanyeId}_${d.uid}`, "id: harus {kampanyeId}_{uid}");
+      }
+      break;
     case "rahasiaSeminar":
       if (id !== undefined) cek(id === DOKUMEN_KUNCI, `id: harus ${DOKUMEN_KUNCI}`);
       break;
@@ -2085,6 +2207,7 @@ function menurut(pilih: (v: unknown) => Pemeriksa): Pemeriksa {
 }
 
 const tPertemuan = teks(1, 40, RE_ID_PERTEMUAN);
+const tKampanye = teks(1, 60, RE_ID_KAMPANYE);
 
 const spekKeluaranAbsenBimbel = objek({
   status: pilihan(ENUM.statusAbsen),
@@ -2317,6 +2440,38 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
     masukan: objek({ aksi: aksiLiteral("hapusHadirSeminar"), programId: tPid, uid: tId }),
     keluaran: objek({ dihapus: bool }),
   },
+  "kelolaPresensi.kampanyeSimpan": {
+    masukan: objek({
+      aksi: aksiLiteral("kampanyeSimpan"),
+      programId: tPid,
+      idKampanye: tKampanye,
+      judul: teks(BATAS.kampanyeJudulMin, BATAS.kampanyeJudulMaks),
+      keterangan: teks(0, BATAS.kampanyeKeteranganMaks),
+      sumber: opsi(atauNull(objek({ ujianId: tId, judulUjian: teks(0, BATAS.judulProgramMaks) }))),
+    }),
+    keluaran: objek({ dibuat: bool }),
+  },
+  "kelolaPresensi.hadiahAtur": {
+    masukan: objek({
+      aksi: aksiLiteral("hadiahAtur"),
+      programId: tPid,
+      idKampanye: tKampanye,
+      daftar: larik(
+        objek({ uid: tId, poin: bulat(0, BATAS.hadiahPoinMaks), catatan: teks(0, BATAS.hadiahCatatanMaks) }),
+        1,
+        BATAS.hadiahDaftarMaks,
+        "uid",
+      ),
+    }),
+    keluaran: objek({
+      diperbarui: nol,
+      dilewati: larik(objek({ uid: tId, alasan: teks(1, 200) }), 0, BATAS.hadiahDaftarMaks),
+    }),
+  },
+  "kelolaPresensi.kampanyeBatal": {
+    masukan: objek({ aksi: aksiLiteral("kampanyeBatal"), programId: tPid, idKampanye: tKampanye }),
+    keluaran: objek({ ditarik: nol, selesai: bool }),
+  },
   hitungUlangSkor: {
     masukan: objek({ programId: tPid, setelahUid: opsi(tId) }),
     keluaran: objek({ diperiksa: nol, diperbaiki: nol, lanjut: atauNull(tId) }),
@@ -2447,12 +2602,22 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "absen", jangkau: "kueriUid", jalur: "program/{pid}/absen", kolom: "uid", tindakan: "hapus" },
   { nama: "abstrak", jangkau: "kueriUid", jalur: "program/{pid}/abstrak", kolom: "uid", tindakan: "hapus" },
   { nama: "koreksi", jangkau: "kueriUid", jalur: "program/{pid}/koreksi", kolom: "uid", tindakan: "hapus" },
+  { nama: "hadiah", jangkau: "kueriUid", jalur: "program/{pid}/hadiah", kolom: "uid", tindakan: "hapus" },
   { nama: "coba", jangkau: "dokumenUid", jalur: "program/{pid}/pertemuan/{pertemuanId}/coba/{uid}", tindakan: "hapus" },
   { nama: "slot", jangkau: "larikSlot", jalur: "program/{pid}/slot", kolom: "tentorUid|fasilitatorUid", tindakan: "keluarkan" },
   { nama: "materi.penulisUid", jangkau: "kolomPelaku", jalur: "program/{pid}/materi", kolom: "penulisUid", tindakan: "isiNull" },
   { nama: "pertemuan.diperbaruiOleh", jangkau: "kolomPelaku", jalur: "program/{pid}/pertemuan", kolom: "diperbaruiOleh", tindakan: "isiNull" },
   { nama: "meet.diperbaruiOleh", jangkau: "kolomPelaku", jalur: "program/{pid}/meet", kolom: "diperbaruiOleh", tindakan: "isiNull" },
   { nama: "koreksi.olehUid", jangkau: "kolomPelaku", jalur: "program/{pid}/koreksi", kolom: "olehUid", tindakan: "isiNull" },
+  { nama: "hadiah.olehUid", jangkau: "kolomPelaku", jalur: "program/{pid}/hadiah", kolom: "olehUid", tindakan: "isiNull" },
+  { nama: "kampanye.dibuatOlehUid", jangkau: "kolomPelaku", jalur: "program/{pid}/kampanye", kolom: "dibuatOlehUid", tindakan: "isiNull" },
+  {
+    nama: "kampanye.diperbaruiOlehUid",
+    jangkau: "kolomPelaku",
+    jalur: "program/{pid}/kampanye",
+    kolom: "diperbaruiOlehUid",
+    tindakan: "isiNull",
+  },
   // Gambar soal bank milik akun (bukan program): hanya dijalankan saat hapus akun (`programId` null), tidak oleh `keluarProgram`.
   // Berkas yang masih dirujuk butir `diajukan`/`disetujui` penulis itu dipertahankan; urutannya SEBELUM `bank_soal` supaya
   // rujukan dibaca sebelum butirnya dianonimkan.
@@ -2567,6 +2732,17 @@ export const MATRIKS_AKSES = {
     sel("sendiri", "tidak", "list limit <= 300", 300),
     sel("semua"),
   ),
+  // Kampanye poin: catatan kerja admin (keterangan internal), tidak terbaca akun lain.
+  "program/{pid}/kampanye/{id}": baris(X, X, X, X, X, X, X, sel("semua")),
+  "program/{pid}/hadiah/{id}": baris(
+    X, X,
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("sendiri", "tidak", "list limit <= 300", 300),
+    sel("semua"),
+  ),
   "program/{pid}/abstrak/{id}": baris(
     X, X, X,
     sel("sendiri"),
@@ -2662,6 +2838,15 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "pemilik, admin",
     kataKunci: ["koreksi", "koreksi.olehUid", "koreksi poin"],
     istilahTeks: ["koreksi poin"],
+    retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Hadiah poin (judul kampanye, catatan, nilai)",
+    pemroses: "Firestore",
+    siapaMelihat: "pemilik, admin",
+    kataKunci: ["hadiah", "hadiah.olehUid", "kampanye.dibuatOlehUid", "kampanye.diperbaruiOlehUid", "hadiah poin"],
+    istilahTeks: ["hadiah poin"],
     retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
@@ -2828,6 +3013,9 @@ export const KUERI_KLIEN: readonly KueriKlien[] = [
   { id: "koreksiSaya", jalur: "program/{pid}/koreksi", filter: ["uid =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
   { id: "abstrakSaya", jalur: "program/{pid}/abstrak", filter: ["uid =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
   { id: "abstrakPertemuan", jalur: "program/{pid}/abstrak", filter: ["pertemuanId =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
+  { id: "kampanyeProgram", jalur: "program/{pid}/kampanye", filter: [], urutan: [], limit: BATAS.limitDaftar100, indeks: "" },
+  { id: "hadiahKampanye", jalur: "program/{pid}/hadiah", filter: ["kampanyeId =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
+  { id: "hadiahSaya", jalur: "program/{pid}/hadiah", filter: ["uid =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
   { id: "programTerbit", jalur: "program", filter: ["status in"], urutan: [], limit: 100, indeks: "" },
   { id: "programAdmin", jalur: "program", filter: [], urutan: [], limit: 200, indeks: "" },
   { id: "alumniSemua", jalur: "alumni", filter: [], urutan: [], limit: BATAS.limitAlumni, indeks: "" },
@@ -2871,6 +3059,7 @@ export const INDEKS_FIRESTORE = {
     { koleksi: "skor", bidang: "uid" },
     { koleksi: "abstrak", bidang: "uid" },
     { koleksi: "koreksi", bidang: "uid" },
+    { koleksi: "hadiah", bidang: "uid" },
     { koleksi: "materi", bidang: "penulisUid" },
   ],
   komposit: [

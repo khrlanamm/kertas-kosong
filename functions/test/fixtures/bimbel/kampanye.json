@@ -1,0 +1,217 @@
+{
+  "dokumen": "kampanye",
+  "sah": [
+    {
+      "nama": "kampanye dari tryout",
+      "id": "kam-lq2x9a-7f3k",
+      "data": {
+        "judul": "Juara Tryout Akbar 1",
+        "keterangan": "Tiga nilai tertinggi.",
+        "status": "aktif",
+        "sumber": {
+          "ujianId": "ujian-akbar-1",
+          "judulUjian": "Tryout Akbar 1"
+        },
+        "jumlahPenerima": 3,
+        "totalPoin": 100,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dibuatOlehUid": "uid-admin-1",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOlehUid": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "kampanye manual tanpa sumber, belum ada penerima",
+      "id": "kam-lq2x9b-1a2b",
+      "data": {
+        "judul": "Juara Tryout Akbar 1",
+        "keterangan": "",
+        "status": "aktif",
+        "sumber": null,
+        "jumlahPenerima": 0,
+        "totalPoin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dibuatOlehUid": "uid-admin-1",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOlehUid": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "kampanye dibatalkan, pelaku dikosongkan",
+      "id": "kam-lq2x9c-9z9z",
+      "data": {
+        "judul": "Juara Tryout Akbar 1",
+        "keterangan": "Tiga nilai tertinggi.",
+        "status": "dibatalkan",
+        "sumber": {
+          "ujianId": "ujian-akbar-1",
+          "judulUjian": "Tryout Akbar 1"
+        },
+        "jumlahPenerima": 0,
+        "totalPoin": 0,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dibuatOlehUid": null,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOlehUid": null
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "judul 2 karakter",
+      "id": "kam-1",
+      "galat": "judul",
+      "data": {
+        "judul": "ab",
+        "keterangan": "Tiga nilai tertinggi.",
+        "status": "aktif",
+        "sumber": {
+          "ujianId": "ujian-akbar-1",
+          "judulUjian": "Tryout Akbar 1"
+        },
+        "jumlahPenerima": 3,
+        "totalPoin": 100,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dibuatOlehUid": "uid-admin-1",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOlehUid": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "judul 101 karakter",
+      "id": "kam-1",
+      "galat": "judul",
+      "data": {
+        "judul": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "keterangan": "Tiga nilai tertinggi.",
+        "status": "aktif",
+        "sumber": {
+          "ujianId": "ujian-akbar-1",
+          "judulUjian": "Tryout Akbar 1"
+        },
+        "jumlahPenerima": 3,
+        "totalPoin": 100,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dibuatOlehUid": "uid-admin-1",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOlehUid": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "keterangan 501 karakter",
+      "id": "kam-1",
+      "galat": "keterangan",
+      "data": {
+        "judul": "Juara Tryout Akbar 1",
+        "keterangan": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "status": "aktif",
+        "sumber": {
+          "ujianId": "ujian-akbar-1",
+          "judulUjian": "Tryout Akbar 1"
+        },
+        "jumlahPenerima": 3,
+        "totalPoin": 100,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dibuatOlehUid": "uid-admin-1",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOlehUid": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "status tak dikenal",
+      "id": "kam-1",
+      "galat": "status",
+      "data": {
+        "judul": "Juara Tryout Akbar 1",
+        "keterangan": "Tiga nilai tertinggi.",
+        "status": "selesai",
+        "sumber": {
+          "ujianId": "ujian-akbar-1",
+          "judulUjian": "Tryout Akbar 1"
+        },
+        "jumlahPenerima": 3,
+        "totalPoin": 100,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dibuatOlehUid": "uid-admin-1",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOlehUid": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "total poin negatif",
+      "id": "kam-1",
+      "galat": "totalPoin",
+      "data": {
+        "judul": "Juara Tryout Akbar 1",
+        "keterangan": "Tiga nilai tertinggi.",
+        "status": "aktif",
+        "sumber": {
+          "ujianId": "ujian-akbar-1",
+          "judulUjian": "Tryout Akbar 1"
+        },
+        "jumlahPenerima": 3,
+        "totalPoin": -1,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dibuatOlehUid": "uid-admin-1",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOlehUid": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "id memuat garis bawah",
+      "id": "kam_1",
+      "galat": "id",
+      "data": {
+        "judul": "Juara Tryout Akbar 1",
+        "keterangan": "Tiga nilai tertinggi.",
+        "status": "aktif",
+        "sumber": {
+          "ujianId": "ujian-akbar-1",
+          "judulUjian": "Tryout Akbar 1"
+        },
+        "jumlahPenerima": 3,
+        "totalPoin": 100,
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "dibuatOlehUid": "uid-admin-1",
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbaruiOlehUid": "uid-admin-1"
+      }
+    }
+  ]
+}

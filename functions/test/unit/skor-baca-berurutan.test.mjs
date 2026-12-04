@@ -62,31 +62,32 @@ const DATA = {
   [`program/${PID}/absen?uid`]: [{ poinDasar: 10, poinBonus: 2, lintasKelas: false }, { poinDasar: 13, poinBonus: 0, lintasKelas: true }],
   [`program/${PID}/koreksi?uid`]: [{ delta: 4 }],
   [`program/${PID}/abstrak?uid`]: [{ status: "diterima", poin: 5 }, { status: "ditolak", poin: 0 }],
+  [`program/${PID}/hadiah?uid`]: [{ uid: UID, kampanyeId: "kam-1", poin: 30 }],
 };
 
 describe("siapkanSkor membaca berurutan", () => {
-  test("tanpa opsi (program, keanggotaan, skor, dan tiga kueri dibaca): enam bacaan, tidak pernah dua sekaligus", async () => {
+  test("tanpa opsi (program, keanggotaan, skor, dan empat kueri dibaca): tujuh bacaan, tidak pernah dua sekaligus", async () => {
     const db = dbPalsu();
     const { tx, k } = txPalsu({ isi: DATA });
     const rencana = await K.siapkanSkor(tx, db, PID, UID);
-    assert.equal(k.dimulai, 6, "program, keanggotaan, skor, absen, koreksi, abstrak");
+    assert.equal(k.dimulai, 7, "program, keanggotaan, skor, absen, koreksi, abstrak, hadiah");
     assert.equal(k.puncak, 1, "satu bacaan pada satu waktu");
     assert.equal(rencana.hasil.aksi, "tulis");
     assert.deepEqual(
-      { nama: rencana.hasil.dokumen.nama, kelas: rencana.hasil.dokumen.kelas, hadir: rencana.hasil.dokumen.hadir, lintas: rencana.hasil.dokumen.lintas, bonus: rencana.hasil.dokumen.bonus, abstrak: rencana.hasil.dokumen.abstrak, koreksi: rencana.hasil.dokumen.koreksi, poin: rencana.hasil.dokumen.poin },
-      { nama: "Siti A.", kelas: "A", hadir: 2, lintas: 1, bonus: 2, abstrak: 5, koreksi: 4, poin: 10 + 2 + 13 + 5 + 4 },
+      { nama: rencana.hasil.dokumen.nama, kelas: rencana.hasil.dokumen.kelas, hadir: rencana.hasil.dokumen.hadir, lintas: rencana.hasil.dokumen.lintas, bonus: rencana.hasil.dokumen.bonus, abstrak: rencana.hasil.dokumen.abstrak, hadiah: rencana.hasil.dokumen.hadiah, koreksi: rencana.hasil.dokumen.koreksi, poin: rencana.hasil.dokumen.poin },
+      { nama: "Siti A.", kelas: "A", hadir: 2, lintas: 1, bonus: 2, abstrak: 5, hadiah: 30, koreksi: 4, poin: 10 + 2 + 13 + 5 + 30 + 4 },
       "hasil sama dengan hitungan dari sumber",
     );
     assert.equal(rencana.berubah, true);
   });
 
-  test("program dan anggota sudah diberikan pemanggil (hitungUlangSkor, putuskan): empat bacaan, tetap berurutan", async () => {
+  test("program dan anggota sudah diberikan pemanggil (hitungUlangSkor, putuskan): lima bacaan, tetap berurutan", async () => {
     const db = dbPalsu();
     const { tx, k } = txPalsu({ isi: DATA });
     const rencana = await K.siapkanSkor(tx, db, PID, UID, { program: PROGRAM, anggota: { nama: "Siti Aminah", kelas: "A" } });
-    assert.equal(k.dimulai, 4, "skor, absen, koreksi, abstrak");
+    assert.equal(k.dimulai, 5, "skor, absen, koreksi, abstrak, hadiah");
     assert.equal(k.puncak, 1);
-    assert.equal(rencana.hasil.dokumen.poin, 34);
+    assert.equal(rencana.hasil.dokumen.poin, 64);
   });
 
   test("bacaan kedua dijawab 'Transaction is invalid or closed' (kode 3): galat itu sampai apa adanya dan tidak ada bacaan lain yang masih berjalan atau menyusul", async () => {
@@ -124,13 +125,14 @@ describe("siapkanSkor membaca berurutan", () => {
 });
 
 describe("bacaSumberSkor (tinjau abstrak) membaca berurutan", () => {
-  test("tiga kueri berurutan; hasil dipetakan seperti sebelumnya", async () => {
+  test("empat kueri berurutan; hasil dipetakan seperti sebelumnya", async () => {
     const db = dbPalsu();
     const { tx, k } = txPalsu({ isi: DATA });
     const refProg = db.collection("program").doc(PID);
     const sumber = await T.bacaSumberSkor(tx, refProg, UID);
-    assert.equal(k.dimulai, 3);
+    assert.equal(k.dimulai, 4);
     assert.equal(k.puncak, 1);
+    assert.deepEqual(sumber.hadiah, DATA[`program/${PID}/hadiah?uid`]);
     assert.deepEqual(sumber.absen, DATA[`program/${PID}/absen?uid`]);
     assert.deepEqual(sumber.koreksi, DATA[`program/${PID}/koreksi?uid`]);
     assert.deepEqual(sumber.abstrak, DATA[`program/${PID}/abstrak?uid`].map((data, i) => ({ id: `d${i}`, data })));

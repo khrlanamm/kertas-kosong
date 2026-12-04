@@ -484,6 +484,19 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Kampanye poin: catatan kerja admin (judul, keterangan internal, penghitung). Ditulis hanya server.
+      match /kampanye/{kampanyeId} {
+        allow read: if admin();
+        allow write: if false;
+      }
+
+      // Hadiah poin kampanye: pemilik (resource.data.uid) atau admin. Ditulis hanya server.
+      match /hadiah/{hadiahId} {
+        allow get: if (portalSah() && resource.data.uid == request.auth.uid) || admin();
+        allow list: if (portalSah() && request.query.limit <= 300 && resource.data.uid == request.auth.uid) || admin();
+        allow write: if false;
+      }
+
       // Abstrak: pemilik, staf slot dari pertemuannya, atau admin. Ditulis hanya server.
       match /abstrak/{abstrakId} {
         allow get: if (portalSah()

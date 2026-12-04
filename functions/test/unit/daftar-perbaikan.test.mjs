@@ -42,7 +42,7 @@ describe("programTersembunyi (batal pada program yang tidak terlihat peserta)", 
 
 describe("ENTRI_SISA_BATAL", () => {
   test("seluruh data peserta program itu selain yang sudah diurus transaksi batal (pendaftar, keanggotaan, penghitung) dan pengendali (foto)", () => {
-    assert.deepEqual([...B.ENTRI_SISA_BATAL], ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "coba", "profil"]);
+    assert.deepEqual([...B.ENTRI_SISA_BATAL], ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "coba", "profil"]);
     const nama = new Set(S.KOLEKSI_DATA_PER_UID.map((e) => e.nama));
     for (const n of B.ENTRI_SISA_BATAL) assert.ok(nama.has(n), `${n} tidak ada di registri`);
     // Urutan eksekusi mengikuti registri: salinan profil paling akhir (sesudah semua data yang menyebabkan orang itu terdaftar).
@@ -107,7 +107,7 @@ describe("bersihkanSetelahBatal", () => {
     assert.equal(uid, "uid-1");
     assert.deepEqual(
       { ...opsi, hanya: [...opsi.hanya] },
-      { programId: "prog-1", hanya: ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "coba", "profil"], penghitung: false },
+      { programId: "prog-1", hanya: ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "coba", "profil"], penghitung: false },
     );
   });
 

@@ -81,16 +81,27 @@ describe("registri dibaca dari skema.ts", () => {
     for (const n of K.ENTRI_DATA_PESERTA) assert.ok(nama.has(n), n);
     assert.deepEqual(
       [...K.ENTRI_DATA_PESERTA].sort(),
-      ["absen", "abstrak", "catatanInternal", "coba", "foto", "keanggotaan", "koreksi", "pendaftar", "profil", "skor"],
+      ["absen", "abstrak", "catatanInternal", "coba", "foto", "hadiah", "keanggotaan", "koreksi", "pendaftar", "profil", "skor"],
     );
-    for (const n of ["slot", "materi.penulisUid", "pertemuan.diperbaruiOleh", "meet.diperbaruiOleh", "koreksi.olehUid", "bank_soal", "bank"]) {
+    for (const n of [
+      "slot",
+      "materi.penulisUid",
+      "pertemuan.diperbaruiOleh",
+      "meet.diperbaruiOleh",
+      "koreksi.olehUid",
+      "hadiah.olehUid",
+      "kampanye.dibuatOlehUid",
+      "kampanye.diperbaruiOlehUid",
+      "bank_soal",
+      "bank",
+    ]) {
       assert.ok(!K.ENTRI_DATA_PESERTA.includes(n), `${n} tidak boleh ikut: tim pengajar, materi, dan pertemuan tetap`);
     }
     // Seminar tetap hanya PII pendaftar: ENTRI_PII_PENDAFTAR adalah himpunan bagian dari data peserta.
     for (const n of K.ENTRI_PII_PENDAFTAR) assert.ok(K.ENTRI_DATA_PESERTA.includes(n), n);
     // Urutan eksekusi tetap menaruh pendaftar paling akhir (penghapusan massal yang bisa dilanjutkan) dan profil sebelum itu.
     const urut = K.urutkanEntri(K.rencanaEntri({ hanya: K.ENTRI_DATA_PESERTA, kecuali: ["foto"] }), true).map((e) => e.nama);
-    assert.deepEqual(urut, ["catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "coba", "profil", "pendaftar"]);
+    assert.deepEqual(urut, ["catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "hadiah", "coba", "profil", "pendaftar"]);
   });
 
   test("entri bank: gambar soal milik akun, dijalankan sebelum bank_soal dianonimkan dan sebelum profil", () => {
@@ -109,8 +120,23 @@ describe("registri dibaca dari skema.ts", () => {
 
   test("hanya entri dengan indeks collection-group yang dipakai untuk menemukan program", () => {
     const ditemukan = Object.fromEntries(S.KOLEKSI_DATA_PER_UID.map((e) => [e.nama, K.penemuProgram(e)]));
-    for (const n of ["pendaftar", "skor", "absen", "abstrak", "koreksi", "materi.penulisUid"]) assert.ok(ditemukan[n], `${n} punya penemu`);
-    for (const n of ["catatanInternal", "coba", "slot", "pertemuan.diperbaruiOleh", "meet.diperbaruiOleh", "koreksi.olehUid", "keanggotaan", "bank", "bank_soal", "foto", "profil"]) {
+    for (const n of ["pendaftar", "skor", "absen", "abstrak", "koreksi", "hadiah", "materi.penulisUid"]) assert.ok(ditemukan[n], `${n} punya penemu`);
+    for (const n of [
+      "catatanInternal",
+      "coba",
+      "slot",
+      "pertemuan.diperbaruiOleh",
+      "meet.diperbaruiOleh",
+      "koreksi.olehUid",
+      "hadiah.olehUid",
+      "kampanye.dibuatOlehUid",
+      "kampanye.diperbaruiOlehUid",
+      "keanggotaan",
+      "bank",
+      "bank_soal",
+      "foto",
+      "profil",
+    ]) {
       assert.equal(ditemukan[n], null, `${n} tidak punya indeks collection-group`);
     }
     for (const p of Object.values(ditemukan)) {
@@ -246,12 +272,16 @@ describe("jalur registri", () => {
       absen: "absen",
       abstrak: "abstrak",
       koreksi: "koreksi",
+      hadiah: "hadiah",
       coba: "coba",
       slot: "slot",
       "materi.penulisUid": "materi",
       "pertemuan.diperbaruiOleh": "pertemuan",
       "meet.diperbaruiOleh": "meet",
       "koreksi.olehUid": "koreksi",
+      "hadiah.olehUid": "hadiah",
+      "kampanye.dibuatOlehUid": "kampanye",
+      "kampanye.diperbaruiOlehUid": "kampanye",
       bank: "bank",
       bank_soal: "bank_soal",
       foto: "formal",
@@ -751,9 +781,9 @@ describe("hapusBerkasAwalan: pengecualian berkas yang dipertahankan", () => {
   });
 });
 
-describe("uidDataPendaftar dengan kegiatan: uid dari skor, absen, abstrak, koreksi, dan coba", () => {
+describe("uidDataPendaftar dengan kegiatan: uid dari skor, absen, abstrak, koreksi, hadiah, dan coba", () => {
   /** Firestore palsu: subkoleksi program dan `keanggotaan`; mencatat subkoleksi yang dibaca. */
-  function dbPalsu({ pendaftar = [], catatan = [], anggota = [], skor = [], absen = [], abstrak = [], koreksi = [], coba = {} }) {
+  function dbPalsu({ pendaftar = [], catatan = [], anggota = [], skor = [], absen = [], abstrak = [], koreksi = [], hadiah = [], coba = {} }) {
     const diakses = [];
     const snap = (docs) => ({ docs, size: docs.length });
     const dokId = (ids) => ids.map((id) => ({ id, get: () => undefined }));
@@ -766,6 +796,7 @@ describe("uidDataPendaftar dengan kegiatan: uid dari skor, absen, abstrak, korek
       absen: kueri(dokUid(absen)),
       abstrak: kueri(dokUid(abstrak)),
       koreksi: kueri(dokUid(koreksi)),
+      hadiah: kueri(dokUid(hadiah)),
       pertemuan: {
         listDocuments: async () =>
           Object.keys(coba).map((id) => ({ id, collection: () => ({ listDocuments: async () => coba[id].map((u) => ({ id: u })) }) })),
@@ -805,10 +836,11 @@ describe("uidDataPendaftar dengan kegiatan: uid dari skor, absen, abstrak, korek
       absen: ["d", "e", "e"],
       abstrak: ["f"],
       koreksi: ["g", "a"],
+      hadiah: ["j", "g"],
       coba: { A_pu_1: ["h", "a"], A_pu_2: ["h", "i"], B_pu_1: [] },
     });
     const hasil = await K.uidDataPendaftar(db, "p1", { keanggotaan: true, kegiatan: true });
-    assert.deepEqual([...hasil.uid].sort(), ["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
+    assert.deepEqual([...hasil.uid].sort(), ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]);
     assert.equal(hasil.pendaftar, 2);
   });
 

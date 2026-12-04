@@ -10,6 +10,7 @@ import { cariPeserta } from "./cariPeserta.js";
 import { koreksi } from "./koreksi.js";
 import { resetCoba } from "./resetCoba.js";
 import { bukaSeminar, hadirSeminar, hapusHadirSeminar, tutupSeminar } from "./seminar.js";
+import { hadiahAtur, kampanyeBatal, kampanyeSimpan } from "./hadiah.js";
 
 /** Nama aksi kelolaPresensi. Sumber tunggal: AKSI di skema.ts. */
 export const AKSI_PRESENSI = AKSI.kelolaPresensi;
@@ -30,6 +31,10 @@ const pengendaliMentah: Readonly<Record<AksiKelolaPresensi, Pengendali>> = {
   tutupSeminar,
   hadirSeminar,
   hapusHadirSeminar,
+  // Kampanye poin (admin saja): presensi/hadiah.ts.
+  kampanyeSimpan,
+  hadiahAtur,
+  kampanyeBatal,
 };
 
 /**

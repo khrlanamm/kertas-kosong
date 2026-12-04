@@ -35,10 +35,12 @@ abstract final class Kontrak {
   static const String koleksiSkor = r'skor';
   static const String koleksiKoreksi = r'koreksi';
   static const String koleksiAbstrak = r'abstrak';
+  static const String koleksiKampanye = r'kampanye';
+  static const String koleksiHadiah = r'hadiah';
   static const String koleksiRahasia = r'rahasia';
   static const String koleksiCoba = r'coba';
   static const String dokumenKunci = r'kunci';
-  static const List<String> daftarKoleksiAnakProgram = [r'pendaftar', r'catatanInternal', r'slot', r'pertemuan', r'meet', r'materi', r'absen', r'skor', r'koreksi', r'abstrak'];
+  static const List<String> daftarKoleksiAnakProgram = [r'pendaftar', r'catatanInternal', r'slot', r'pertemuan', r'meet', r'materi', r'absen', r'skor', r'koreksi', r'abstrak', r'kampanye', r'hadiah'];
   static const List<String> daftarKoleksiAnakPertemuan = [r'rahasia', r'coba'];
   static const List<String> daftarKoleksiLama = [r'rekaman', r'kehadiran', r'jadwal_tryout', r'tautan_penting', r'tryout'];
 
@@ -87,7 +89,10 @@ abstract final class Kontrak {
   static const String aksiKelolaPresensiTutupSeminar = r'tutupSeminar';
   static const String aksiKelolaPresensiHadirSeminar = r'hadirSeminar';
   static const String aksiKelolaPresensiHapusHadirSeminar = r'hapusHadirSeminar';
-  static const List<String> daftarAksiKelolaPresensi = [r'buka', r'tutup', r'bonus', r'manual', r'hapusHadir', r'cariPeserta', r'koreksi', r'resetCoba', r'bukaSeminar', r'tutupSeminar', r'hadirSeminar', r'hapusHadirSeminar'];
+  static const String aksiKelolaPresensiKampanyeSimpan = r'kampanyeSimpan';
+  static const String aksiKelolaPresensiHadiahAtur = r'hadiahAtur';
+  static const String aksiKelolaPresensiKampanyeBatal = r'kampanyeBatal';
+  static const List<String> daftarAksiKelolaPresensi = [r'buka', r'tutup', r'bonus', r'manual', r'hapusHadir', r'cariPeserta', r'koreksi', r'resetCoba', r'bukaSeminar', r'tutupSeminar', r'hadirSeminar', r'hapusHadirSeminar', r'kampanyeSimpan', r'hadiahAtur', r'kampanyeBatal'];
   static const String aksiKelolaAbstrakKirim = r'kirim';
   static const String aksiKelolaAbstrakTinjau = r'tinjau';
   static const List<String> daftarAksiKelolaAbstrak = [r'kirim', r'tinjau'];
@@ -120,6 +125,9 @@ abstract final class Kontrak {
   static const String statusAbstrakDiterima = r'diterima';
   static const String statusAbstrakDitolak = r'ditolak';
   static const List<String> daftarStatusAbstrak = [r'diajukan', r'diterima', r'ditolak'];
+  static const String statusKampanyeAktif = r'aktif';
+  static const String statusKampanyeDibatalkan = r'dibatalkan';
+  static const List<String> daftarStatusKampanye = [r'aktif', r'dibatalkan'];
   static const String statusBankDraf = r'draf';
   static const String statusBankDiajukan = r'diajukan';
   static const String statusBankPerluRevisi = r'perlu_revisi';
@@ -243,6 +251,12 @@ abstract final class Kontrak {
   static const int batasKoreksiDeltaMaks = 1000;
   static const int batasKoreksiAlasanMin = 3;
   static const int batasKoreksiAlasanMaks = 200;
+  static const int batasKampanyeJudulMin = 3;
+  static const int batasKampanyeJudulMaks = 100;
+  static const int batasKampanyeKeteranganMaks = 500;
+  static const int batasHadiahPoinMaks = 1000;
+  static const int batasHadiahCatatanMaks = 100;
+  static const int batasHadiahDaftarMaks = 100;
   static const int batasLimitDaftar300 = 300;
   static const int batasLimitDaftar100 = 100;
   static const int batasLimitPertemuan = 100;
@@ -315,6 +329,7 @@ abstract final class Kontrak {
   static const String polaIdPertanyaan = r'^[a-z0-9]{1,12}$';
   static const String polaIdDokumenAman = r'^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$';
   static const String polaIdPertemuan = r'^([A-Za-z0-9]{1,10})_([a-z0-9]{1,12})_([0-9]{1,2})$';
+  static const String polaIdKampanye = r'^[A-Za-z0-9][A-Za-z0-9-]{0,59}$';
   static const String polaTanggalWib = r'^\d{4}-\d{2}-\d{2}$';
   static const String polaNoHp = r'^08\d{7,12}$';
   static const String polaVersiKebijakan = r'^\d{4}-\d{2}$';
@@ -371,6 +386,9 @@ abstract final class Kontrak {
   static const KueriKlien kueriKoreksiSaya = (id: r'koreksiSaya', jalur: r'program/{pid}/koreksi', filter: [r'uid =='], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriAbstrakSaya = (id: r'abstrakSaya', jalur: r'program/{pid}/abstrak', filter: [r'uid =='], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriAbstrakPertemuan = (id: r'abstrakPertemuan', jalur: r'program/{pid}/abstrak', filter: [r'pertemuanId =='], urutan: [], limit: 300, indeks: r'');
+  static const KueriKlien kueriKampanyeProgram = (id: r'kampanyeProgram', jalur: r'program/{pid}/kampanye', filter: [], urutan: [], limit: 100, indeks: r'');
+  static const KueriKlien kueriHadiahKampanye = (id: r'hadiahKampanye', jalur: r'program/{pid}/hadiah', filter: [r'kampanyeId =='], urutan: [], limit: 300, indeks: r'');
+  static const KueriKlien kueriHadiahSaya = (id: r'hadiahSaya', jalur: r'program/{pid}/hadiah', filter: [r'uid =='], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriProgramTerbit = (id: r'programTerbit', jalur: r'program', filter: [r'status in'], urutan: [], limit: 100, indeks: r'');
   static const KueriKlien kueriProgramAdmin = (id: r'programAdmin', jalur: r'program', filter: [], urutan: [], limit: 200, indeks: r'');
   static const KueriKlien kueriAlumniSemua = (id: r'alumniSemua', jalur: r'alumni', filter: [], urutan: [], limit: 300, indeks: r'');
@@ -392,6 +410,9 @@ abstract final class Kontrak {
     kueriKoreksiSaya,
     kueriAbstrakSaya,
     kueriAbstrakPertemuan,
+    kueriKampanyeProgram,
+    kueriHadiahKampanye,
+    kueriHadiahSaya,
     kueriProgramTerbit,
     kueriProgramAdmin,
     kueriAlumniSemua,

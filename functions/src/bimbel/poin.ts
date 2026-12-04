@@ -1,8 +1,8 @@
 // Poin, skor, dan peringkat (kontrak bagian 4.9, 4.10, 5, amandemen A-30 dan A-51). Modul MURNI tanpa firestore.
 //
-// Makna kolom `Skor`: `hadir` dan `lintas` = JUMLAH KEJADIAN; `bonus`, `abstrak`, `koreksi` = JUMLAH POIN;
-// `poin = Σ poinDasar + bonus + abstrak + koreksi` tanpa klem. Σ poinDasar tidak disimpan (poin − bonus − abstrak − koreksi);
-// `poinDasar` tiap absen sudah memuat tambahan `lintasKelas`.
+// Makna kolom `Skor`: `hadir` dan `lintas` = JUMLAH KEJADIAN; `bonus`, `abstrak`, `hadiah`, `koreksi` = JUMLAH POIN;
+// `poin = Σ poinDasar + bonus + abstrak + hadiah + koreksi` tanpa klem. Σ poinDasar tidak disimpan
+// (poin − bonus − abstrak − hadiah − koreksi); `poinDasar` tiap absen sudah memuat tambahan `lintasKelas`.
 import { BATAS, type PengaturanPoin } from "./skema.js";
 
 export interface Skor {
@@ -10,11 +10,12 @@ export interface Skor {
   lintas: number;
   bonus: number;
   abstrak: number;
+  hadiah: number;
   koreksi: number;
   poin: number;
 }
 
-export const SKOR_KOSONG: Readonly<Skor> = Object.freeze({ hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 0 });
+export const SKOR_KOSONG: Readonly<Skor> = Object.freeze({ hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 0 });
 
 export interface AbsenPoin {
   poinDasar: number;
@@ -100,8 +101,16 @@ export function ubahAbstrak(skor: Skor, poinLama: number, poinBaru: number): Sko
   return hasil;
 }
 
-/** Bangun ulang skor dari sumbernya: jumlah mentah tanpa klem. */
-export function bangunSkor(sumber: { absen: AbsenPoin[]; koreksi: number[]; abstrakDiterima: number[] }): Skor {
+/** Poin hadiah satu peserta dari satu kampanye berubah (baru: lama 0; dikeluarkan atau dibatalkan: baru 0). */
+export function ubahHadiah(skor: Skor, poinLama: number, poinBaru: number): Skor {
+  const selisih = wajibBulat("poin hadiah baru", poinBaru, true) - wajibBulat("poin hadiah lama", poinLama, true);
+  const hasil = { ...skor, hadiah: skor.hadiah + selisih, poin: skor.poin + selisih };
+  pastikanTakNegatif("hadiah", hasil.hadiah);
+  return hasil;
+}
+
+/** Bangun ulang skor dari sumbernya: jumlah mentah tanpa klem. `hadiah` boleh tidak ada (pemanggil lama): dianggap kosong. */
+export function bangunSkor(sumber: { absen: AbsenPoin[]; koreksi: number[]; abstrakDiterima: number[]; hadiah?: number[] }): Skor {
   let hadir = 0;
   let lintas = 0;
   let bonus = 0;
@@ -114,7 +123,8 @@ export function bangunSkor(sumber: { absen: AbsenPoin[]; koreksi: number[]; abst
   }
   const abstrak = sumber.abstrakDiterima.reduce((s, n) => s + n, 0);
   const koreksi = sumber.koreksi.reduce((s, n) => s + n, 0);
-  return { hadir, lintas, bonus, abstrak, koreksi, poin: dasar + bonus + abstrak + koreksi };
+  const hadiah = (sumber.hadiah ?? []).reduce((s, n) => s + n, 0);
+  return { hadir, lintas, bonus, abstrak, hadiah, koreksi, poin: dasar + bonus + abstrak + hadiah + koreksi };
 }
 
 // ---------------------------------------------------------------------------------------------

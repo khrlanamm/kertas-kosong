@@ -105,8 +105,10 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `program/{pid}/meet/{pertemuanId}` | tautan Meet, terpisah dari `pertemuan` | admin, anggota diterima | admin, fasilitator slot |
 | `program/{pid}/materi/{pertemuanId_n}` | tautan, catatan, atau berkas materi | akun sah | admin, tentor slot (milik sendiri) |
 | `program/{pid}/absen/{pertemuanId_uid}` | satu catatan hadir | akun sah (dengan `limit`) | fungsi |
-| `program/{pid}/skor/{uid}` | poin, hadir, bonus, abstrak, koreksi, nama tampil | akun sah (dengan `limit`) | fungsi |
+| `program/{pid}/skor/{uid}` | poin, hadir, bonus, abstrak, hadiah, koreksi, nama tampil | akun sah (dengan `limit`) | fungsi |
 | `program/{pid}/koreksi/{id}` | koreksi poin beralasan | pemilik, admin | fungsi |
+| `program/{pid}/kampanye/{id}` | kampanye poin: judul, keterangan internal, status, tryout asal, jumlah penerima dan total poin | admin | fungsi |
+| `program/{pid}/hadiah/{idKampanye}_{uid}` | hadiah poin satu peserta dari satu kampanye (salinan judul, catatan, nilai) | pemilik, admin | fungsi |
 | `program/{pid}/abstrak/{pertemuanId_uid}` | ringkasan pertemuan dari peserta | pemilik, staf slot, admin | fungsi |
 | `program/{pid}/pertemuan/{id}/rahasia/kunci` | rahasia HMAC kode QR per pembukaan | tidak ada | fungsi |
 | `program/{pid}/pertemuan/{id}/coba/{uid}` | penghitung percobaan kode 6 digit | tidak ada | fungsi |
@@ -152,7 +154,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | `kelolaAbstrak` | callable | 60 | 256MiB | 1 | 40 | 10 | 0 | peserta mengirim abstrak, peninjau menilai |
 | `kelolaBankSoal` | callable | 300 | 512MiB | 1 | 10 | 5 | 0 | admin menyalin soal bank yang disetujui ke tryout |
 | `kelolaPendaftar` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin memutuskan pendaftar, membagi kelas, dan mengatur slot |
-| `kelolaPresensi` | callable | 60 | 256MiB | 1 | 20 | 20 | 0 | buka dan tutup absen, bonus, hadir manual, koreksi poin; absen seminar (admin) |
+| `kelolaPresensi` | callable | 60 | 256MiB | 1 | 20 | 20 | 0 | buka dan tutup absen, bonus, hadir manual, koreksi poin, kampanye poin; absen seminar (admin) |
 | `kelolaProgram` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin membuat, mengubah, menyalin, dan menjadwalkan program |
 | `keluarProgram` | callable | 120 | 512MiB | 1 | 10 | 5 | 0 | pemilik keluar dari program tanpa menghapus akun |
 | `kodeAbsen` | callable | 30 | 256MiB | 1 | 40 | 10 | 0 | fasilitator atau admin mengambil kode QR dan kode 6 digit (seminar: admin saja) |
@@ -168,7 +170,7 @@ Catatan konfigurasi:
 - `hapusProgram` dan `hitungUlangSkor` fungsi tersendiri dengan concurrency 1 supaya pemindaian dan penghapusan besar tidak mengganggu jalur absen yang panas.
 - Kombinasi `cpu: 1` dengan concurrency lebih dari 1 belum pernah diverifikasi lewat deploy sungguhan; bila CLI menolak, turunkan concurrency fungsi itu ke 1 (lihat [rilis-bimbel.md](rilis-bimbel.md)).
 - Modul berat (tryout, kaskade hapus, bank soal) diimpor malas di dalam pengendali yang membutuhkannya, supaya cold start tetap ringan.
-- `retensi` (terjadwal harian 03:00 WIB, `Asia/Jakarta`): 12 bulan setelah `berakhir` mengosongkan semua `linkRekaman` program dan mengisi `rekamanDiturunkan`; 24 bulan setelah `berakhir` menghapus data peserta lewat registri per-uid (pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, kunci percobaan, foto, salinan profil) dan mengisi `dataDihapus`. Slot, materi, Meet, dan bank soal tidak disentuh. Program uji dan seminar dilewati, dan fungsi ini idempoten. Galat satu program tidak menghentikan program lain: galat dikumpulkan lalu dilempar di akhir supaya muncul di pemantauan, tanpa data pribadi di log.
+- `retensi` (terjadwal harian 03:00 WIB, `Asia/Jakarta`): 12 bulan setelah `berakhir` mengosongkan semua `linkRekaman` program dan mengisi `rekamanDiturunkan`; 24 bulan setelah `berakhir` menghapus data peserta lewat registri per-uid (pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, kunci percobaan, foto, salinan profil) dan mengisi `dataDihapus`. Slot, materi, Meet, dan bank soal tidak disentuh. Program uji dan seminar dilewati, dan fungsi ini idempoten. Galat satu program tidak menghentikan program lain: galat dikumpulkan lalu dilempar di akhir supaya muncul di pemantauan, tanpa data pribadi di log.
 
 ### 6.2 Callable berparameter aksi
 
@@ -178,7 +180,7 @@ Lima callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masi
 |---|---|
 | `kelolaProgram` | `simpan`, `salin`, `pratinjauHapus`, `buatPertemuan`, `aturJadwal`, `kesiapan`, `isiDataUji`, `turunkanRekaman` |
 | `kelolaPendaftar` | `putuskan`, `bagiKelas`, `hapus`, `aturSlot` |
-| `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba`, `bukaSeminar`, `tutupSeminar`, `hadirSeminar`, `hapusHadirSeminar` |
+| `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba`, `bukaSeminar`, `tutupSeminar`, `hadirSeminar`, `hapusHadirSeminar`, `kampanyeSimpan`, `hadiahAtur`, `kampanyeBatal` |
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
 
@@ -198,7 +200,7 @@ Lima callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masi
 - Pembantu utama: `masuk()` (sudah login), `portalSah()` (email terverifikasi, tanpa pencarian), `admin()` (membaca `pengguna`), `anggotaDiterima(pid)`, `programBerjalan(pid)` (program aktif menurut kontrak), `tentorSlot`, `fasilitatorSlot`, dan `stafSlot` (uid ada di larik `tentorUid` atau `fasilitatorUid` slot, karena rules tidak bisa mencocokkan uid di dalam larik peta), serta pemeriksa tautan (`hostMeet`, `hostRekaman`, `tautanHttps`, `bukanTautanRapat`).
 - `keanggotaan/{uid}` dibaca dengan variabel jalur, bukan `resource.data.uid`: pendengar yang ditolak karena dokumen belum ada tidak pulih saat server membuatnya.
 - Semua tulis klien wajib memakai `request.time` untuk `diperbarui` dan `dibuat`.
-- Daftar `absen`, `skor`, `koreksi`, `abstrak` untuk non-admin wajib memakai `limit()` (paling banyak 300), dan daftar `materi` dan `meet` paling banyak 100. Tanpa `limit` ditolak.
+- Daftar `absen`, `skor`, `koreksi`, `hadiah`, `abstrak` untuk non-admin wajib memakai `limit()` (paling banyak 300), dan daftar `materi` dan `meet` paling banyak 100. Tanpa `limit` ditolak.
 - Tidak ada rule collection-group selain `pendaftar` (milik sendiri dan admin).
 - Pembatasan tautan ada di tiga tempat (rules, `skema.ts`, dan Dart) dan harus lolos vektor yang sama. Bila berbeda, rules yang menang.
 - Gerbang rules: `npm run test:rules` (matriks akses dan id) dan `npm run uji:mutasi` (melonggarkan rules satu per satu; tes harus gagal untuk tiap pelonggaran).
@@ -215,6 +217,7 @@ Indeks dideklarasikan di `firestore.indexes.json`. Override collection-group dip
 | override collection-group | `skor` | `uid` |
 | override collection-group | `abstrak` | `uid` |
 | override collection-group | `koreksi` | `uid` |
+| override collection-group | `hadiah` | `uid` |
 | override collection-group | `materi` | `penulisUid` |
 | komposit | `skor` | `kelas ASC, poin DESC` |
 | komposit | `bank_soal` | `penulisUid ASC, diperbarui DESC` |

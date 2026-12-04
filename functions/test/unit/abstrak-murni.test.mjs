@@ -534,14 +534,14 @@ describe("rencanaTinjau", () => {
 });
 
 describe("skorDariDokumen", () => {
-  const skor = (ubah = {}) => ({ uid: "u", nama: "Siti A.", kelas: "A", hadir: 1, lintas: 0, bonus: 2, abstrak: 5, koreksi: -3, poin: 14, diperbarui: 1, ...ubah });
+  const skor = (ubah = {}) => ({ uid: "u", nama: "Siti A.", kelas: "A", hadir: 1, lintas: 0, bonus: 2, abstrak: 5, hadiah: 0, koreksi: -3, poin: 14, diperbarui: 1, ...ubah });
 
   test("skor utuh dibaca menjadi enam angka", () => {
-    assert.deepEqual(U.skorDariDokumen(skor()), { hadir: 1, lintas: 0, bonus: 2, abstrak: 5, koreksi: -3, poin: 14 });
+    assert.deepEqual(U.skorDariDokumen(skor()), { hadir: 1, lintas: 0, bonus: 2, abstrak: 5, hadiah: 0, koreksi: -3, poin: 14 });
   });
 
   test("koreksi dan poin boleh negatif (A-30, A-61)", () => {
-    assert.deepEqual(U.skorDariDokumen(skor({ koreksi: -20, poin: -5 })), { hadir: 1, lintas: 0, bonus: 2, abstrak: 5, koreksi: -20, poin: -5 });
+    assert.deepEqual(U.skorDariDokumen(skor({ koreksi: -20, poin: -5 })), { hadir: 1, lintas: 0, bonus: 2, abstrak: 5, hadiah: 0, koreksi: -20, poin: -5 });
   });
 
   test("tidak ada, atau kolom hilang, bukan bilangan bulat aman, atau negatif pada kolom tak negatif: null", () => {
@@ -560,21 +560,21 @@ describe("skorDariDokumen", () => {
 });
 
 describe("skorBertahapSetelahTinjau", () => {
-  const skor = (ubah = {}) => ({ uid: "u", nama: "Siti A.", kelas: "A", hadir: 2, lintas: 1, bonus: 3, abstrak: 0, koreksi: 4, poin: 27, diperbarui: 1, ...ubah });
+  const skor = (ubah = {}) => ({ uid: "u", nama: "Siti A.", kelas: "A", hadir: 2, lintas: 1, bonus: 3, abstrak: 0, hadiah: 0, koreksi: 4, poin: 27, diperbarui: 1, ...ubah });
   const r = (status, poin, baru, poinProgram = 5) => U.rencanaTinjau({ status, poin }, baru, poinProgram);
 
   test("diterima menambah poin abstrak ke skor.abstrak dan skor.poin; kolom lain tidak berubah", () => {
-    assert.deepEqual(U.skorBertahapSetelahTinjau(skor(), r("diajukan", 0, "diterima")), { hadir: 2, lintas: 1, bonus: 3, abstrak: 5, koreksi: 4, poin: 32 });
+    assert.deepEqual(U.skorBertahapSetelahTinjau(skor(), r("diajukan", 0, "diterima")), { hadir: 2, lintas: 1, bonus: 3, abstrak: 5, hadiah: 0, koreksi: 4, poin: 32 });
   });
 
   test("ditolak setelah diterima mengembalikan tepat poin yang tersimpan", () => {
     const akhir = skor({ abstrak: 5, poin: 32 });
-    assert.deepEqual(U.skorBertahapSetelahTinjau(akhir, r("diterima", 5, "ditolak")), { hadir: 2, lintas: 1, bonus: 3, abstrak: 0, koreksi: 4, poin: 27 });
+    assert.deepEqual(U.skorBertahapSetelahTinjau(akhir, r("diterima", 5, "ditolak")), { hadir: 2, lintas: 1, bonus: 3, abstrak: 0, hadiah: 0, koreksi: 4, poin: 27 });
   });
 
   test("diterima -> diterima: skor tidak berubah", () => {
     const akhir = skor({ abstrak: 5, poin: 32 });
-    assert.deepEqual(U.skorBertahapSetelahTinjau(akhir, r("diterima", 5, "diterima", 9)), { hadir: 2, lintas: 1, bonus: 3, abstrak: 5, koreksi: 4, poin: 32 });
+    assert.deepEqual(U.skorBertahapSetelahTinjau(akhir, r("diterima", 5, "diterima", 9)), { hadir: 2, lintas: 1, bonus: 3, abstrak: 5, hadiah: 0, koreksi: 4, poin: 32 });
   });
 
   test("skor tidak ada, rusak, atau sumbangan lama tidak diketahui: null (bangun ulang)", () => {
@@ -627,9 +627,17 @@ describe("susunSkorSetelahTinjau", () => {
       lintas: 0,
       bonus: 0,
       abstrak: 5,
+      hadiah: 0,
       koreksi: 0,
       poin: 5,
     });
+  });
+
+  test("hadiah di sumber ikut dihitung saat skor dibangun ulang", () => {
+    const d = dasar();
+    const hasil = tulis(U.susunSkorSetelahTinjau({ ...d, mentah: { ...d.mentah, hadiah: [{ uid: "u", poin: 50 }, { uid: "u", poin: 20 }] } }));
+    assert.equal(hasil.hadiah, 70);
+    assert.equal(hasil.poin, 75);
   });
 
   test("nama tampil mengikuti program.tampilNama", () => {
@@ -645,9 +653,9 @@ describe("susunSkorSetelahTinjau", () => {
       abstrak: [dokAbstrak("A_pu_1_u", "diajukan", 0), dokAbstrak("A_pu_3_u", "diterima", 5)],
     };
     const d = tulis(U.susunSkorSetelahTinjau(dasar({ mentah })));
-    assert.deepEqual(d, { uid: "u", nama: "Siti A.", kelas: "A", hadir: 2, lintas: 1, bonus: 3, abstrak: 10, koreksi: 6, poin: 10 + 3 + 12 + 10 + 6 });
+    assert.deepEqual(d, { uid: "u", nama: "Siti A.", kelas: "A", hadir: 2, lintas: 1, bonus: 3, abstrak: 10, hadiah: 0, koreksi: 6, poin: 10 + 3 + 12 + 10 + 6 });
     assert.deepEqual(
-      { hadir: d.hadir, lintas: d.lintas, bonus: d.bonus, abstrak: d.abstrak, koreksi: d.koreksi, poin: d.poin },
+      { hadir: d.hadir, lintas: d.lintas, bonus: d.bonus, abstrak: d.abstrak, hadiah: 0, koreksi: d.koreksi, poin: d.poin },
       P.bangunSkor({ absen: [{ poinDasar: 10, poinBonus: 3, lintas: false }, { poinDasar: 12, poinBonus: 0, lintas: true }], koreksi: [-4, 10], abstrakDiterima: [5, 5] }),
     );
   });
@@ -696,14 +704,14 @@ describe("susunSkorSetelahTinjau", () => {
   test("skor lama non-uji yang tidak punya sumber lagi ditulis ulang sebagai nol (skor salah dipulihkan)", () => {
     const rencana = U.rencanaTinjau({ status: "diterima", poin: 5 }, "ditolak", 5);
     const mentah = { absen: [], koreksi: [], abstrak: [dokAbstrak("A_pu_1_u", "diterima", 5)] };
-    const lama = { uid: "u", nama: "Siti A.", kelas: "A", poin: 99, hadir: 0, lintas: 0, bonus: 0, abstrak: 99, koreksi: 0 };
+    const lama = { uid: "u", nama: "Siti A.", kelas: "A", poin: 99, hadir: 0, lintas: 0, bonus: 0, abstrak: 99, hadiah: 0, koreksi: 0 };
     const d = tulis(U.susunSkorSetelahTinjau(dasar({ rencana, mentah, skorLama: lama })));
     assert.deepEqual({ hadir: d.hadir, abstrak: d.abstrak, poin: d.poin }, { hadir: 0, abstrak: 0, poin: 0 });
   });
 
   test("skor contoh (`uji: true`) tanpa sumber sama sekali tidak ditimpa", () => {
     const rencana = U.rencanaTinjau({ status: "diajukan", poin: 0 }, "ditolak", 5);
-    const lama = { uid: "u", nama: "Rani C.", kelas: null, poin: 120, hadir: 8, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, uji: true };
+    const lama = { uid: "u", nama: "Rani C.", kelas: null, poin: 120, hadir: 8, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, uji: true };
     assert.deepEqual(U.susunSkorSetelahTinjau(dasar({ rencana, skorLama: lama })), { aksi: "lewati", alasan: "skorUji" });
   });
 

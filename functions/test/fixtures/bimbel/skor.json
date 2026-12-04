@@ -55,6 +55,25 @@
         },
         "uji": true
       }
+    },
+    {
+      "nama": "skor dengan hadiah kampanye",
+      "id": "uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A",
+        "poin": 75,
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 5,
+        "koreksi": 0,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "hadiah": 50
+      }
     }
   ],
   "tidakSah": [
@@ -187,6 +206,26 @@
         "bonus": 0,
         "abstrak": 5,
         "koreksi": 0
+      }
+    },
+    {
+      "nama": "hadiah negatif",
+      "id": "uid-peserta-2",
+      "galat": "hadiah",
+      "data": {
+        "uid": "uid-peserta-2",
+        "nama": "Rani C.",
+        "kelas": "A",
+        "poin": 25,
+        "hadir": 20,
+        "lintas": 0,
+        "bonus": 0,
+        "abstrak": 5,
+        "koreksi": 0,
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "hadiah": -1
       }
     }
   ]

@@ -1,11 +1,11 @@
 /**
  * Skor peserta: membangun `program/{pid}/skor/{uid}` dari sumbernya (kontrak bagian 4.10, invarian 11, A-21, A-30, A-51).
  *
- * `skor.poin = Σ(absen.poinDasar + absen.poinBonus) + skor.abstrak + skor.koreksi`, tanpa klem. `putuskan` (terima)
+ * `skor.poin = Σ(absen.poinDasar + absen.poinBonus) + skor.abstrak + skor.hadiah + skor.koreksi`, tanpa klem. `putuskan` (terima)
  * dan `hitungUlangSkor` membangun ulang angka ini lewat `bangunSkorUntuk`.
  *
  * Bagian MURNI (`sumberDariDokumen`, `susunDokumenSkor`) tidak menyentuh Firestore dan diuji unit. Bagian transaksi:
- * - `siapkanSkor`: HANYA membaca (absen, koreksi, abstrak, skor lama, keanggotaan, program) lalu memutuskan.
+ * - `siapkanSkor`: HANYA membaca (absen, koreksi, abstrak, hadiah, skor lama, keanggotaan, program) lalu memutuskan.
  * - `terapkanSkor`: HANYA menulis. Dipisah supaya pemanggil yang punya bacaan lain (mis. `putuskan`) bisa menaruh
  *   semua bacaan SEBELUM tulisan pertama, syarat transaksi Firestore.
  * - `bangunSkorUntuk`: keduanya berurutan, untuk pemanggil yang tidak punya bacaan lain.
@@ -17,11 +17,13 @@ import { refProgram } from "./program/umum.js";
 import { bangunSkor, poinAbsen, type AbsenPoin, type Skor } from "./poin.js";
 import { KOLEKSI, POIN_BAWAAN, namaTampil, type PengaturanPoin, type TampilNama } from "./skema.js";
 
-/** Sumber mentah skor: satu unsur per dokumen `absen`, `koreksi`, dan `abstrak` yang diterima. */
+/** Sumber mentah skor: satu unsur per dokumen `absen`, `koreksi`, `abstrak` yang diterima, dan `hadiah`. */
 export interface SumberSkor {
   absen: AbsenPoin[];
   koreksi: number[];
   abstrakDiterima: number[];
+  /** Tidak ada = kosong (pemanggil dan tes yang dibuat sebelum kampanye poin). */
+  hadiah?: number[];
 }
 
 /** Dokumen `skor/{uid}` tanpa `diperbarui` (diisi `FieldValue.serverTimestamp()` saat menulis). */
@@ -58,7 +60,13 @@ const angkaTerhingga = (v: unknown): number | null => (typeof v === "number" && 
  * berstatus `diterima` yang dihitung, dengan `poin` yang tersimpan di dokumennya (bukan pengaturan sekarang).
  */
 export function sumberDariDokumen(
-  mentah: { absen: readonly DocumentData[]; koreksi: readonly DocumentData[]; abstrak: readonly DocumentData[] },
+  mentah: {
+    absen: readonly DocumentData[];
+    koreksi: readonly DocumentData[];
+    abstrak: readonly DocumentData[];
+    /** Dokumen `hadiah` milik uid; tidak ada = kosong (pemanggil yang tidak menyentuh hadiah). */
+    hadiah?: readonly DocumentData[];
+  },
   poinProgram?: Partial<PengaturanPoin> | null,
 ): SumberSkor {
   const konfig = {
@@ -76,6 +84,7 @@ export function sumberDariDokumen(
     }),
     koreksi: mentah.koreksi.map((k) => angkaTerhingga(k.delta) ?? 0),
     abstrakDiterima: mentah.abstrak.filter((a) => a.status === "diterima").map((a) => angkaTerhingga(a.poin) ?? 0),
+    hadiah: (mentah.hadiah ?? []).map((h) => angkaTerhingga(h.poin) ?? 0),
   };
 }
 
@@ -88,7 +97,11 @@ export function sumberDariDokumen(
  */
 export function susunDokumenSkor(m: MasukanSusunSkor): HasilSusunSkor {
   const { sumber } = m;
-  const kosong = sumber.absen.length === 0 && sumber.koreksi.length === 0 && sumber.abstrakDiterima.length === 0;
+  const kosong =
+    sumber.absen.length === 0 &&
+    sumber.koreksi.length === 0 &&
+    sumber.abstrakDiterima.length === 0 &&
+    (sumber.hadiah ?? []).length === 0;
   if (kosong) {
     if (m.skorLama === null) {
       if (m.buatBilaKosong !== true) return { aksi: "lewati", alasan: "kosong" };
@@ -103,7 +116,7 @@ export function susunDokumenSkor(m: MasukanSusunSkor): HasilSusunSkor {
   };
 }
 
-const KOLOM_SKOR = ["nama", "kelas", "poin", "hadir", "lintas", "bonus", "abstrak", "koreksi"] as const;
+const KOLOM_SKOR = ["nama", "kelas", "poin", "hadir", "lintas", "bonus", "abstrak", "hadiah", "koreksi"] as const;
 
 /** Apakah dokumen baru berbeda dari skor lama (atau skor lama belum ada atau masih bertanda uji). */
 export function skorBerubah(dokumen: DokumenSkor, skorLama: DocumentData | null): boolean {
@@ -155,8 +168,9 @@ export interface HasilBangunSkor {
 }
 
 /**
- * Fase baca: kumpulkan `absen where uid`, `koreksi where uid`, `abstrak where uid` (disaring `diterima` di memori,
- * tanpa indeks komposit), skor lama, serta `keanggotaan/{uid}` dan `program` bila tidak diberikan lewat `opsi`.
+ * Fase baca: kumpulkan `absen where uid`, `koreksi where uid`, `abstrak where uid` (disaring `diterima` di memori), dan
+ * `hadiah where uid` (semuanya tanpa indeks komposit), skor lama, serta `keanggotaan/{uid}` dan `program` bila tidak diberikan
+ * lewat `opsi`.
  * Hanya membaca, jadi aman dipanggil sebelum tulisan lain dalam transaksi yang sama.
  */
 export async function siapkanSkor(
@@ -179,6 +193,7 @@ export async function siapkanSkor(
   const snapAbsen = await tx.get(refProg.collection(KOLEKSI.absen).where("uid", "==", idUid));
   const snapKoreksi = await tx.get(refProg.collection(KOLEKSI.koreksi).where("uid", "==", idUid));
   const snapAbstrak = await tx.get(refProg.collection(KOLEKSI.abstrak).where("uid", "==", idUid));
+  const snapHadiah = await tx.get(refProg.collection(KOLEKSI.hadiah).where("uid", "==", idUid));
 
   let program: DocumentData;
   if (opsi.program !== undefined) program = opsi.program;
@@ -203,6 +218,7 @@ export async function siapkanSkor(
       absen: snapAbsen.docs.map((d) => d.data()),
       koreksi: snapKoreksi.docs.map((d) => d.data()),
       abstrak: snapAbstrak.docs.map((d) => d.data()),
+      hadiah: snapHadiah.docs.map((d) => d.data()),
     },
     typeof program.poin === "object" && program.poin !== null ? (program.poin as Partial<PengaturanPoin>) : null,
   );

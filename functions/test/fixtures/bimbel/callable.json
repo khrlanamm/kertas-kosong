@@ -1271,6 +1271,105 @@
       "data": {
         "sekarangMs": 1803863100000
       }
+    },
+    {
+      "nama": "kampanye poin baru dari tryout",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kampanyeSimpan",
+        "programId": "prog-uji-2027",
+        "idKampanye": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "keterangan": "Tiga nilai tertinggi.",
+        "sumber": {
+          "ujianId": "ujian-akbar-1",
+          "judulUjian": "Tryout Akbar 1"
+        }
+      }
+    },
+    {
+      "nama": "ubah kampanye tanpa menyentuh sumber",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kampanyeSimpan",
+        "programId": "prog-uji-2027",
+        "idKampanye": "kam-lq2x9a-7f3k",
+        "judul": "Juara Tryout Akbar 1",
+        "keterangan": ""
+      }
+    },
+    {
+      "nama": "kampanye dibuat",
+      "callable": "kelolaPresensi",
+      "aksi": "kampanyeSimpan",
+      "arah": "keluaran",
+      "data": {
+        "dibuat": true
+      }
+    },
+    {
+      "nama": "atur hadiah: beri, ubah, keluarkan",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hadiahAtur",
+        "programId": "prog-uji-2027",
+        "idKampanye": "kam-lq2x9a-7f3k",
+        "daftar": [
+          {
+            "uid": "uid-peserta-1",
+            "poin": 50,
+            "catatan": "Peringkat 1"
+          },
+          {
+            "uid": "uid-peserta-2",
+            "poin": 30,
+            "catatan": ""
+          },
+          {
+            "uid": "uid-peserta-3",
+            "poin": 0,
+            "catatan": ""
+          }
+        ]
+      }
+    },
+    {
+      "nama": "atur hadiah dengan yang dilewati",
+      "callable": "kelolaPresensi",
+      "aksi": "hadiahAtur",
+      "arah": "keluaran",
+      "data": {
+        "diperbarui": 2,
+        "dilewati": [
+          {
+            "uid": "uid-tamu-1",
+            "alasan": "Bukan peserta yang diterima di program ini."
+          }
+        ]
+      }
+    },
+    {
+      "nama": "batalkan kampanye",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kampanyeBatal",
+        "programId": "prog-uji-2027",
+        "idKampanye": "kam-lq2x9a-7f3k"
+      }
+    },
+    {
+      "nama": "kampanye dibatalkan seluruhnya",
+      "callable": "kelolaPresensi",
+      "aksi": "kampanyeBatal",
+      "arah": "keluaran",
+      "data": {
+        "ditarik": 3,
+        "selesai": true
+      }
     }
   ],
   "tidakSah": [
@@ -5223,6 +5322,97 @@
       "data": {
         "tipe": "image/svg+xml",
         "base64": "AAAA"
+      }
+    },
+    {
+      "nama": "kampanye: judul 2 karakter",
+      "galat": "judul",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kampanyeSimpan",
+        "programId": "prog-uji-2027",
+        "idKampanye": "kam-1",
+        "judul": "ab",
+        "keterangan": ""
+      }
+    },
+    {
+      "nama": "kampanye: id memuat garis bawah",
+      "galat": "idKampanye",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "kampanyeSimpan",
+        "programId": "prog-uji-2027",
+        "idKampanye": "kam_1",
+        "judul": "Juara",
+        "keterangan": ""
+      }
+    },
+    {
+      "nama": "hadiah: poin 1001",
+      "galat": "poin",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hadiahAtur",
+        "programId": "prog-uji-2027",
+        "idKampanye": "kam-1",
+        "daftar": [
+          {
+            "uid": "uid-peserta-1",
+            "poin": 1001,
+            "catatan": ""
+          }
+        ]
+      }
+    },
+    {
+      "nama": "hadiah: poin negatif",
+      "galat": "poin",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hadiahAtur",
+        "programId": "prog-uji-2027",
+        "idKampanye": "kam-1",
+        "daftar": [
+          {
+            "uid": "uid-peserta-1",
+            "poin": -1,
+            "catatan": ""
+          }
+        ]
+      }
+    },
+    {
+      "nama": "hadiah: daftar kosong",
+      "galat": "daftar",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hadiahAtur",
+        "programId": "prog-uji-2027",
+        "idKampanye": "kam-1",
+        "daftar": []
+      }
+    },
+    {
+      "nama": "hadiah: catatan hilang",
+      "galat": "catatan",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hadiahAtur",
+        "programId": "prog-uji-2027",
+        "idKampanye": "kam-1",
+        "daftar": [
+          {
+            "uid": "uid-peserta-1",
+            "poin": 5
+          }
+        ]
       }
     }
   ]

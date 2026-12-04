@@ -328,15 +328,18 @@ export function potong<T>(daftar: readonly T[], ukuran: number): T[][] {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Skor dari dokumen bila SEMUA kolom hitungan masuk akal (hadir, lintas, bonus, abstrak bilangan bulat tak negatif; koreksi
- * dan poin bilangan bulat), selain itu null (hilang atau rusak: pemanggil membangun ulang).
+ * Skor dari dokumen bila SEMUA kolom hitungan masuk akal (hadir, lintas, bonus, abstrak, hadiah bilangan bulat tak negatif;
+ * koreksi dan poin bilangan bulat), selain itu null (hilang atau rusak: pemanggil membangun ulang). `hadiah` yang tidak ada
+ * (skor yang ditulis sebelum kampanye poin) dibaca 0, bukan rusak.
  */
 export function skorDariDokumen(data: DocumentData | null | undefined): Skor | null {
   if (data === null || data === undefined) return null;
   const { hadir, lintas, bonus, abstrak, koreksi, poin } = data;
+  const hadiah: unknown = data.hadiah === undefined ? 0 : data.hadiah;
   if (!bulatTakNegatif(hadir) || !bulatTakNegatif(lintas) || !bulatTakNegatif(bonus) || !bulatTakNegatif(abstrak)) return null;
+  if (!bulatTakNegatif(hadiah)) return null;
   if (!bulatAman(koreksi) || !bulatAman(poin)) return null;
-  return { hadir, lintas, bonus, abstrak, koreksi, poin };
+  return { hadir, lintas, bonus, abstrak, hadiah, koreksi, poin };
 }
 
 /** `poin` dokumen skor bila bilangan bulat, selain itu 0 (untuk keluaran jawaban idempoten). */
@@ -347,7 +350,15 @@ export function poinDariDokumen(data: DocumentData | null | undefined): number {
 
 /** Kolom hitungan skor yang ditulis pada pembaruan bertahap (nama, kelas, dan `uji` tidak disentuh). */
 export function kolomSkor(skor: Skor): Skor {
-  return { hadir: skor.hadir, lintas: skor.lintas, bonus: skor.bonus, abstrak: skor.abstrak, koreksi: skor.koreksi, poin: skor.poin };
+  return {
+    hadir: skor.hadir,
+    lintas: skor.lintas,
+    bonus: skor.bonus,
+    abstrak: skor.abstrak,
+    hadiah: skor.hadiah,
+    koreksi: skor.koreksi,
+    poin: skor.poin,
+  };
 }
 
 /** Bagian poin sebuah dokumen `absen` setelah dinormalkan (kolom hilang atau rusak mengikuti aturan `sumberDariDokumen`). */
@@ -359,15 +370,19 @@ export function absenPoinDari(data: DocumentData, program: DocumentData): AbsenP
   ).absen[0];
 }
 
-/** Dokumen sumber skor satu uid, mentah. `absen` menyimpan id dokumen supaya satu dokumen bisa diganti atau dibuang. */
+/**
+ * Dokumen sumber skor satu uid, mentah. `absen` dan `hadiah` menyimpan id dokumen supaya satu dokumen bisa diganti atau
+ * dibuang. `hadiah` tidak ada = kosong.
+ */
 export interface SumberMentah {
   absen: { id: string; data: DocumentData }[];
   koreksi: DocumentData[];
   abstrak: DocumentData[];
+  hadiah?: { id: string; data: DocumentData }[];
 }
 
 /**
- * Fase baca pembangunan ulang: `absen`, `koreksi`, dan `abstrak` milik `uid` (query satu bidang, tanpa indeks komposit).
+ * Fase baca pembangunan ulang: `absen`, `koreksi`, `abstrak`, dan `hadiah` milik `uid` (query satu bidang, tanpa indeks komposit).
  * Hanya membaca, jadi aman sebelum tulisan pertama dalam transaksi yang sama.
  */
 export async function bacaSumberMentah(tx: Transaction, db: Firestore, programId: string, uid: string): Promise<SumberMentah> {
@@ -378,10 +393,12 @@ export async function bacaSumberMentah(tx: Transaction, db: Firestore, programId
   const absen = await tx.get(refProg.collection(KOLEKSI.absen).where("uid", "==", idUid));
   const koreksi = await tx.get(refProg.collection(KOLEKSI.koreksi).where("uid", "==", idUid));
   const abstrak = await tx.get(refProg.collection(KOLEKSI.abstrak).where("uid", "==", idUid));
+  const hadiah = await tx.get(refProg.collection(KOLEKSI.hadiah).where("uid", "==", idUid));
   return {
     absen: absen.docs.map((d: QueryDocumentSnapshot) => ({ id: d.id, data: d.data() })),
     koreksi: koreksi.docs.map((d) => d.data()),
     abstrak: abstrak.docs.map((d) => d.data()),
+    hadiah: hadiah.docs.map((d: QueryDocumentSnapshot) => ({ id: d.id, data: d.data() })),
   };
 }
 
@@ -396,6 +413,8 @@ export interface MasukanSusunUlang {
   ubahAbsen?: { id: string; data: DocumentData | null };
   /** `delta` koreksi yang akan dibuat bersama (belum ada di `sumber.koreksi`). */
   koreksiBaru?: number;
+  /** Perubahan atas satu `hadiah` yang belum ditulis: `data` null = dibuang, selain itu diganti atau ditambahkan. */
+  ubahHadiah?: { id: string; data: DocumentData | null };
 }
 
 /**
@@ -409,12 +428,19 @@ export function susunUlangSkor(m: MasukanSusunUlang): HasilSusunSkor {
     absen = absen.filter((a) => a.id !== id);
     if (data !== null) absen = [...absen, { id, data }];
   }
+  let hadiah = m.sumber.hadiah ?? [];
+  if (m.ubahHadiah !== undefined) {
+    const { id, data } = m.ubahHadiah;
+    hadiah = hadiah.filter((h) => h.id !== id);
+    if (data !== null) hadiah = [...hadiah, { id, data }];
+  }
   const poin: unknown = m.program.poin;
   const sumber = sumberDariDokumen(
     {
       absen: absen.map((a) => a.data),
       koreksi: m.koreksiBaru === undefined ? m.sumber.koreksi : [...m.sumber.koreksi, { delta: m.koreksiBaru }],
       abstrak: m.sumber.abstrak,
+      hadiah: hadiah.map((h) => h.data),
     },
     typeof poin === "object" && poin !== null ? (poin as Partial<PengaturanPoin>) : null,
   );

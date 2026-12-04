@@ -302,7 +302,7 @@ export function bangunKeanggotaanUji(k: KonteksUji, item: ItemUji): DocumentData
 
 /**
  * Dokumen `program/{pid}/skor/{uid}` untuk peserta (null untuk staf). Angka konsisten menurut kontrak 4.10: dibangun dari
- * absen rekaan lewat `bangunSkor` (poin = Σ poinDasar + bonus + abstrak + koreksi; `hadir` dan `lintas` menghitung kejadian).
+ * absen rekaan lewat `bangunSkor` (poin = Σ poinDasar + bonus + abstrak + hadiah + koreksi; `hadir` dan `lintas` menghitung kejadian).
  * Tidak ada dokumen `absen` yang dibuat. Bertanda `uji: true`.
  */
 export function bangunSkorUji(k: KonteksUji, item: ItemUji): DocumentData | null {
@@ -327,6 +327,7 @@ export function bangunSkorUji(k: KonteksUji, item: ItemUji): DocumentData | null
     lintas: skor.lintas,
     bonus: skor.bonus,
     abstrak: skor.abstrak,
+    hadiah: skor.hadiah,
     koreksi: skor.koreksi,
     uji: true,
     diperbarui: k.waktuServer,

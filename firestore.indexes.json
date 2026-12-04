@@ -76,6 +76,14 @@
       ]
     },
     {
+      "collectionGroup": "hadiah",
+      "fieldPath": "uid",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "materi",
       "fieldPath": "penulisUid",
       "indexes": [

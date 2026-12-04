@@ -98,6 +98,13 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.suratMotivasiMaks, 3000);
     assert.equal(B.abstrakMin, 100);
     assert.equal(B.abstrakMaks, 1500);
+    assert.equal(B.koreksiDeltaMaks, 1000);
+    assert.equal(B.kampanyeJudulMin, 3);
+    assert.equal(B.kampanyeJudulMaks, 100);
+    assert.equal(B.kampanyeKeteranganMaks, 500);
+    assert.equal(B.hadiahPoinMaks, 1000);
+    assert.equal(B.hadiahCatatanMaks, 100);
+    assert.equal(B.hadiahDaftarMaks, 100);
     assert.equal(B.tautanMaks, 500);
     assert.equal(B.catatanPertemuanMaks, 1000);
     assert.equal(B.judulPertemuanMaks, 120);
@@ -196,6 +203,9 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
       "tutupSeminar",
       "hadirSeminar",
       "hapusHadirSeminar",
+      "kampanyeSimpan",
+      "hadiahAtur",
+      "kampanyeBatal",
     ]);
     assert.deepEqual([...S.AKSI.kelolaAbstrak], ["kirim", "tinjau"]);
     assert.deepEqual([...S.AKSI.kelolaBankSoal], ["salinKeTryout"]);
@@ -288,7 +298,7 @@ describe("(b) fixture dokumen sah lolos dan tidak sah ditolak", () => {
 
   test("ada fixture untuk setiap jenis dokumen", () => {
     const dicakup = new Set(berkas.map((n) => bacaJson(join(folderFixture, n)).dokumen));
-    for (const nama of ["program", "pendaftar", "catatanInternal", "keanggotaan", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "abstrak", "rahasiaKunci", "coba", "rahasiaSeminar", "bankSoal", "alumni"]) {
+    for (const nama of ["program", "pendaftar", "catatanInternal", "keanggotaan", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "kampanye", "hadiah", "abstrak", "rahasiaKunci", "coba", "rahasiaSeminar", "bankSoal", "alumni"]) {
       assert.ok(dicakup.has(nama), `fixture ${nama} belum ada`);
     }
   });
@@ -677,9 +687,9 @@ describe("(e) indeks Firestore dan registri query klien", () => {
     assert.ok(kueriBank.length >= 3);
   });
 
-  test("override collection-group bagian 11 mencakup absen/skor/abstrak/koreksi.uid dan materi.penulisUid", () => {
+  test("override collection-group bagian 11 mencakup absen/skor/abstrak/koreksi/hadiah.uid dan materi.penulisUid", () => {
     const o = S.INDEKS_FIRESTORE.overrideCollectionGroup.map((x) => `${x.koleksi}.${x.bidang}`).sort();
-    assert.deepEqual(o, ["absen.uid", "abstrak.uid", "koreksi.uid", "materi.penulisUid", "pendaftar.uid", "skor.uid"]);
+    assert.deepEqual(o, ["absen.uid", "abstrak.uid", "hadiah.uid", "koreksi.uid", "materi.penulisUid", "pendaftar.uid", "skor.uid"]);
   });
 
   const indeksSudahDiperbarui = () => {

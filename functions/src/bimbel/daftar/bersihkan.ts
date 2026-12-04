@@ -7,7 +7,7 @@ import type { OpsiHapusDataUid } from "../kaskadeUid.js";
  * `pendaftar`, `keanggotaan`, dan mengurangi penghitung, dan pengendali menghapus foto. Yang masih tertinggal tanpa langkah
  * ini: catatan internal admin tentang orang itu (`catatanInternal/{uid}`), salinan data pendaftaran di profil
  * (`pengguna/{uid}`: noHp, alamat, tanggalLahir, dan seterusnya), dan, bagi peserta bimbel yang diterima otomatis lalu
- * membatalkan, data kegiatannya (`skor`, `absen`, `abstrak`, `koreksi`, kunci percobaan `coba`), yang membuatnya tetap
+ * membatalkan, data kegiatannya (`skor`, `absen`, `abstrak`, `koreksi`, `hadiah`, kunci percobaan `coba`), yang membuatnya tetap
  * tampil di papan peringkat. Semuanya dibersihkan lewat kaskade per-uid bersama (satu sumber: registri
  * `KOLEKSI_DATA_PER_UID`). `pendaftar`, `keanggotaan`, `foto`, dan penghitung sudah ditangani dan tidak boleh dihapus atau
  * dikurangi dua kali (pendaftaran ulang serentak bisa sudah menulisnya lagi).
@@ -17,7 +17,7 @@ import type { OpsiHapusDataUid } from "../kaskadeUid.js";
  * Entri registri yang dijalankan setelah transaksi batal (nama persis `KOLEKSI_DATA_PER_UID[].nama`): `ENTRI_DATA_PESERTA`
  * dikurangi `pendaftar`, `keanggotaan`, dan `foto`. Urutan mengikuti registri; salinan profil paling akhir.
  */
-export const ENTRI_SISA_BATAL = ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "coba", "profil"] as const;
+export const ENTRI_SISA_BATAL = ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "coba", "profil"] as const;
 
 /** Bentuk pelaksana kaskade yang dipakai; tes menyuntik pengganti tanpa Firestore. */
 export type PelaksanaBersih = (db: Firestore, uid: string, opsi: OpsiHapusDataUid) => Promise<unknown>;

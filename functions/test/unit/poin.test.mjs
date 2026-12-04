@@ -53,7 +53,7 @@ describe("bonusValid", () => {
 
 describe("SKOR_KOSONG", () => {
   test("nol semua dan beku", () => {
-    assert.deepEqual(P.SKOR_KOSONG, { hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 0 });
+    assert.deepEqual(P.SKOR_KOSONG, { hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 0 });
     assert.ok(Object.isFrozen(P.SKOR_KOSONG));
   });
 });
@@ -61,20 +61,20 @@ describe("SKOR_KOSONG", () => {
 describe("tambahAbsen", () => {
   test("absen biasa", () => {
     assert.deepEqual(P.tambahAbsen(P.SKOR_KOSONG, { poinDasar: 10, lintas: false }), {
-      hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 10,
+      hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 10,
     });
   });
 
   test("absen lintas kelas menambah hitung lintas dan poin dasar sudah memuat lintasKelas", () => {
     const s = P.tambahAbsen(P.SKOR_KOSONG, { poinDasar: P.poinAbsen(true, KONFIG), lintas: true });
-    assert.deepEqual(s, { hadir: 1, lintas: 1, bonus: 0, abstrak: 0, koreksi: 0, poin: 13 });
+    assert.deepEqual(s, { hadir: 1, lintas: 1, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 13 });
   });
 
   test("tidak mengubah masukan dan mempertahankan kolom lain", () => {
-    const awal = Object.freeze({ hadir: 2, lintas: 1, bonus: 4, abstrak: 5, koreksi: -3, poin: 36 });
+    const awal = Object.freeze({ hadir: 2, lintas: 1, bonus: 4, abstrak: 5, hadiah: 0, koreksi: -3, poin: 36 });
     const s = P.tambahAbsen(awal, { poinDasar: 10, lintas: false });
-    assert.deepEqual(awal, { hadir: 2, lintas: 1, bonus: 4, abstrak: 5, koreksi: -3, poin: 36 });
-    assert.deepEqual(s, { hadir: 3, lintas: 1, bonus: 4, abstrak: 5, koreksi: -3, poin: 46 });
+    assert.deepEqual(awal, { hadir: 2, lintas: 1, bonus: 4, abstrak: 5, hadiah: 0, koreksi: -3, poin: 36 });
+    assert.deepEqual(s, { hadir: 3, lintas: 1, bonus: 4, abstrak: 5, hadiah: 0, koreksi: -3, poin: 46 });
   });
 
   test("poinDasar nol sah (hadir bernilai 0); tidak sah melempar", () => {
@@ -116,15 +116,15 @@ describe("hapusAbsen", () => {
     let s = P.SKOR_KOSONG;
     s = P.tambahAbsen(s, { poinDasar: 13, lintas: true });
     s = P.ubahBonus(P.tambahAbsen(s, { poinDasar: 10, lintas: false }), 0, 5);
-    assert.deepEqual(s, { hadir: 2, lintas: 1, bonus: 5, abstrak: 0, koreksi: 0, poin: 28 });
+    assert.deepEqual(s, { hadir: 2, lintas: 1, bonus: 5, abstrak: 0, hadiah: 0, koreksi: 0, poin: 28 });
     s = P.hapusAbsen(s, { poinDasar: 10, poinBonus: 5, lintas: false });
-    assert.deepEqual(s, { hadir: 1, lintas: 1, bonus: 0, abstrak: 0, koreksi: 0, poin: 13 });
+    assert.deepEqual(s, { hadir: 1, lintas: 1, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 13 });
     s = P.hapusAbsen(s, { poinDasar: 13, poinBonus: 0, lintas: true });
     assert.deepEqual(s, P.SKOR_KOSONG);
   });
 
   test("tambah lalu hapus kembali ke skor semula, termasuk kolom lain", () => {
-    const awal = { hadir: 3, lintas: 1, bonus: 2, abstrak: 5, koreksi: 7, poin: 44 };
+    const awal = { hadir: 3, lintas: 1, bonus: 2, abstrak: 5, hadiah: 0, koreksi: 7, poin: 44 };
     const s = P.hapusAbsen(
       P.ubahBonus(P.tambahAbsen(awal, { poinDasar: 13, lintas: true }), 0, 4),
       { poinDasar: 13, poinBonus: 4, lintas: true },
@@ -136,7 +136,7 @@ describe("hapusAbsen", () => {
     let s = P.tambahAbsen(P.SKOR_KOSONG, { poinDasar: 10, lintas: false });
     s = P.tambahKoreksi(s, -10);
     s = P.hapusAbsen(s, { poinDasar: 10, poinBonus: 0, lintas: false });
-    assert.deepEqual(s, { hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: -10, poin: -10 });
+    assert.deepEqual(s, { hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: -10, poin: -10 });
   });
 
   test("hasil tidak konsisten (hadir, lintas, atau bonus negatif) melempar RangeError", () => {
@@ -185,12 +185,12 @@ describe("ubahAbstrak", () => {
   test("diterima, diganti, dan dibatalkan", () => {
     let s = P.tambahAbsen(P.SKOR_KOSONG, { poinDasar: 10, lintas: false });
     s = P.ubahAbstrak(s, 0, 5);
-    assert.deepEqual(s, { hadir: 1, lintas: 0, bonus: 0, abstrak: 5, koreksi: 0, poin: 15 });
+    assert.deepEqual(s, { hadir: 1, lintas: 0, bonus: 0, abstrak: 5, hadiah: 0, koreksi: 0, poin: 15 });
     s = P.ubahAbstrak(s, 5, 8);
     assert.equal(s.abstrak, 8);
     assert.equal(s.poin, 18);
     s = P.ubahAbstrak(s, 8, 0);
-    assert.deepEqual(s, { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 10 });
+    assert.deepEqual(s, { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 10 });
   });
 
   test("masukan tidak sah dan abstrak negatif melempar", () => {
@@ -201,9 +201,41 @@ describe("ubahAbstrak", () => {
   });
 });
 
+describe("ubahHadiah", () => {
+  test("diberi, diubah, dan ditarik; kolom lain tetap", () => {
+    let s = P.tambahKoreksi(P.tambahAbsen(P.SKOR_KOSONG, { poinDasar: 10, lintas: false }), -3);
+    s = P.ubahHadiah(s, 0, 50);
+    assert.deepEqual(s, { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 50, koreksi: -3, poin: 57 });
+    s = P.ubahHadiah(s, 50, 20);
+    assert.deepEqual(s, { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 20, koreksi: -3, poin: 27 });
+    assert.deepEqual(P.ubahHadiah(s, 20, 20), s, "nilai sama tidak mengubah apa pun");
+    s = P.ubahHadiah(s, 20, 0);
+    assert.deepEqual(s, { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: -3, poin: 7 });
+  });
+
+  test("dua kampanye dijumlah", () => {
+    const s = P.ubahHadiah(P.ubahHadiah(P.SKOR_KOSONG, 0, 30), 0, 15);
+    assert.equal(s.hadiah, 45);
+    assert.equal(s.poin, 45);
+  });
+
+  test("masukan tidak sah dan hadiah negatif melempar", () => {
+    for (const [l, b] of [[-1, 0], [0, -1], [0.5, 1], [0, NaN], [0, "5"], [null, 1]]) {
+      assert.throws(() => P.ubahHadiah(P.SKOR_KOSONG, l, b), RangeError);
+    }
+    assert.throws(() => P.ubahHadiah(P.SKOR_KOSONG, 5, 0), RangeError, "menarik lebih dari yang tersimpan");
+  });
+});
+
 describe("bangunSkor", () => {
   test("kosong", () => {
     assert.deepEqual(P.bangunSkor({ absen: [], koreksi: [], abstrakDiterima: [] }), P.SKOR_KOSONG);
+    assert.deepEqual(P.bangunSkor({ absen: [], koreksi: [], abstrakDiterima: [], hadiah: [] }), P.SKOR_KOSONG);
+  });
+
+  test("hadiah ikut dijumlah ke poin", () => {
+    const s = P.bangunSkor({ absen: [{ poinDasar: 10, poinBonus: 1, lintas: false }], koreksi: [-4], abstrakDiterima: [5], hadiah: [50, 30] });
+    assert.deepEqual(s, { hadir: 1, lintas: 0, bonus: 1, abstrak: 5, hadiah: 80, koreksi: -4, poin: 10 + 1 + 5 + 80 - 4 });
   });
 
   test("contoh tangan: Σ poinDasar + bonus + abstrak + koreksi", () => {
@@ -216,13 +248,13 @@ describe("bangunSkor", () => {
       koreksi: [20, -7],
       abstrakDiterima: [5, 5],
     });
-    assert.deepEqual(s, { hadir: 3, lintas: 1, bonus: 7, abstrak: 10, koreksi: 13, poin: 33 + 7 + 10 + 13 });
+    assert.deepEqual(s, { hadir: 3, lintas: 1, bonus: 7, abstrak: 10, hadiah: 0, koreksi: 13, poin: 33 + 7 + 10 + 13 });
     assert.equal(s.poin - s.bonus - s.abstrak - s.koreksi, 33, "Σ poinDasar dapat dipulihkan");
   });
 
   test("jumlah mentah tanpa klem: bisa negatif", () => {
     const s = P.bangunSkor({ absen: [], koreksi: [-5], abstrakDiterima: [] });
-    assert.deepEqual(s, { hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: -5, poin: -5 });
+    assert.deepEqual(s, { hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: -5, poin: -5 });
   });
 
   test("tidak mengubah masukan", () => {
@@ -231,7 +263,7 @@ describe("bangunSkor", () => {
       koreksi: Object.freeze([1]),
       abstrakDiterima: Object.freeze([2]),
     });
-    assert.deepEqual(P.bangunSkor(sumber), { hadir: 1, lintas: 0, bonus: 1, abstrak: 2, koreksi: 1, poin: 14 });
+    assert.deepEqual(P.bangunSkor(sumber), { hadir: 1, lintas: 0, bonus: 1, abstrak: 2, hadiah: 0, koreksi: 1, poin: 14 });
   });
 });
 

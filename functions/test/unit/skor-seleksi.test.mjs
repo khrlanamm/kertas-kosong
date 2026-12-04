@@ -27,7 +27,7 @@ function acak(benih) {
 
 const absen = (dasar, bonus = 0, lintas = false) => ({ poinDasar: dasar, poinBonus: bonus, lintasKelas: lintas });
 const sumberKosong = { absen: [], koreksi: [], abstrakDiterima: [] };
-const skorUji = { uid: "u1", nama: "Rani C.", kelas: null, poin: 25, hadir: 20, lintas: 0, bonus: 0, abstrak: 5, koreksi: 0, uji: true };
+const skorUji = { uid: "u1", nama: "Rani C.", kelas: null, poin: 25, hadir: 20, lintas: 0, bonus: 0, abstrak: 5, hadiah: 0, koreksi: 0, uji: true };
 
 // ---------------------------------------------------------------------------------------------
 // skor.ts: sumberDariDokumen
@@ -105,9 +105,26 @@ describe("susunDokumenSkor", () => {
       lintas: 1,
       bonus: 7,
       abstrak: 5,
+      hadiah: 0,
       koreksi: 5,
       poin: 33 + 7 + 5 + 5,
     });
+  });
+
+  test("hadiah kampanye: poin = Σdasar + bonus + abstrak + hadiah + koreksi; hadiah saja cukup untuk menulis skor", () => {
+    const sumber = K.sumberDariDokumen({
+      absen: [absen(10)],
+      koreksi: [{ delta: -2 }],
+      abstrak: [],
+      hadiah: [{ poin: 50 }, { poin: 25 }, { poin: "rusak" }],
+    });
+    assert.deepEqual(sumber.hadiah, [50, 25, 0]);
+    const h = K.susunDokumenSkor({ ...dasar, sumber });
+    assert.equal(h.dokumen.hadiah, 75);
+    assert.equal(h.dokumen.poin, 10 + 75 - 2);
+    const hanyaHadiah = K.susunDokumenSkor({ ...dasar, sumber: K.sumberDariDokumen({ absen: [], koreksi: [], abstrak: [], hadiah: [{ poin: 30 }] }) });
+    assert.equal(hanyaHadiah.aksi, "tulis");
+    assert.equal(hanyaHadiah.dokumen.poin, 30);
   });
 
   test("nama tampil mengikuti tampilNama program: singkat, lengkap, dan nilai tak dikenal dianggap singkat", () => {
@@ -147,7 +164,7 @@ describe("susunDokumenSkor", () => {
     assert.deepEqual(K.susunDokumenSkor({ ...dasar, sumber: sumberKosong, buatBilaKosong: false }), { aksi: "lewati", alasan: "kosong" });
     const h = K.susunDokumenSkor({ ...dasar, sumber: sumberKosong, buatBilaKosong: true });
     assert.equal(h.aksi, "tulis");
-    assert.deepEqual(h.dokumen, { uid: "u1", nama: "Siti A.", kelas: "A", poin: 0, hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0 });
+    assert.deepEqual(h.dokumen, { uid: "u1", nama: "Siti A.", kelas: "A", poin: 0, hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0 });
   });
 
   test("tanpa sumber dan skor lama bertanda uji: JANGAN menimpa (juga bila buatBilaKosong)", () => {
@@ -185,8 +202,8 @@ describe("susunDokumenSkor", () => {
       abstrak: [{ status: "diterima", poin: 4 }],
     });
     const h = K.susunDokumenSkor({ ...dasar, sumber });
-    const { hadir, lintas, bonus, abstrak, koreksi, poin } = P.bangunSkor(sumber);
-    assert.deepEqual({ hadir: h.dokumen.hadir, lintas: h.dokumen.lintas, bonus: h.dokumen.bonus, abstrak: h.dokumen.abstrak, koreksi: h.dokumen.koreksi, poin: h.dokumen.poin }, { hadir, lintas, bonus, abstrak, koreksi, poin });
+    const { hadir, lintas, bonus, abstrak, hadiah, koreksi, poin } = h.dokumen;
+    assert.deepEqual({ hadir, lintas, bonus, abstrak, hadiah, koreksi, poin }, P.bangunSkor(sumber));
   });
 
   test("hasil lolos periksaBentukDokumen('skor') untuk berbagai bentuk masukan", () => {
@@ -244,13 +261,13 @@ describe("susunDokumenSkor", () => {
 });
 
 describe("skorBerubah", () => {
-  const dok = { uid: "u1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0 };
+  const dok = { uid: "u1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0 };
   test("skor belum ada: berubah", () => assert.equal(K.skorBerubah(dok, null), true));
   test("sama persis: tidak berubah (diperbarui tidak dibandingkan)", () => {
     assert.equal(K.skorBerubah(dok, { ...dok, diperbarui: 123 }), false);
   });
   test("satu kolom berbeda: berubah", () => {
-    for (const k of ["nama", "kelas", "poin", "hadir", "lintas", "bonus", "abstrak", "koreksi"]) {
+    for (const k of ["nama", "kelas", "poin", "hadir", "lintas", "bonus", "abstrak", "hadiah", "koreksi"]) {
       assert.equal(K.skorBerubah(dok, { ...dok, [k]: k === "nama" || k === "kelas" ? "x" : 99 }), true, k);
     }
   });
@@ -262,7 +279,7 @@ describe("skorBerubah", () => {
 // `putuskan` tidak menulis ulang skor yang tidak berubah (tinjauan independen, biaya tulis); `hitungUlangSkor` tetap memakai
 // bawaan (selalu menulis, supaya dokumen yang rusak diganti utuh).
 describe("terapkanSkor: lewatiBilaSama", () => {
-  const dok = { uid: "u1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0 };
+  const dok = { uid: "u1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0 };
   const txPalsu = () => {
     const tulis = [];
     return { tulis, set: (ref, data) => void tulis.push({ ref, data }) };

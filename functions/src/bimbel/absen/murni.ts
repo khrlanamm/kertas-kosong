@@ -145,6 +145,7 @@ export function skorDariDok(dok: Dok | null): Skor {
     lintas: angka(dok.lintas),
     bonus: angka(dok.bonus),
     abstrak: angka(dok.abstrak),
+    hadiah: angka(dok.hadiah),
     koreksi: angka(dok.koreksi),
     poin: angka(dok.poin),
   };

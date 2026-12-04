@@ -32,7 +32,21 @@ import { getFirestore } from "firebase-admin/firestore";
 export const KOLEKSI_BARU_AKAR = ["keanggotaan", "bank_soal", "alumni"];
 
 /** Subkoleksi baru di bawah `program` (dan `pertemuan`): dihitung lewat collectionGroup, juga harus kosong sebelum rilis. */
-export const SUBKOLEKSI_BARU = ["catatanInternal", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "abstrak", "rahasia", "coba"];
+export const SUBKOLEKSI_BARU = [
+  "catatanInternal",
+  "slot",
+  "pertemuan",
+  "meet",
+  "materi",
+  "absen",
+  "skor",
+  "koreksi",
+  "abstrak",
+  "kampanye",
+  "hadiah",
+  "rahasia",
+  "coba",
+];
 
 /** Koleksi lama portal sebelumnya: datanya masih ada, terkunci rules, dan namanya tidak boleh dipakai ulang. Hanya info. */
 export const KOLEKSI_LAMA = ["rekaman", "kehadiran", "jadwal_tryout", "tautan_penting", "tryout"];

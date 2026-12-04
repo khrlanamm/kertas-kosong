@@ -221,9 +221,9 @@ describe("pembantu data", () => {
       sampaiMs: T0 + 5000,
     });
     assert.equal(M.keadaanDariDok({ bukaKe: 1, gagalBeruntun: 0, totalTebakan: 0, jumlahKunci: 0, sampai: null }).sampaiMs, null);
-    assert.deepEqual(M.skorDariDok(null), { hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 0 });
-    assert.deepEqual(M.skorDariDok({ poin: -5, hadir: 2, lintas: 1, bonus: 3, abstrak: 0, koreksi: -10 }), { poin: -5, hadir: 2, lintas: 1, bonus: 3, abstrak: 0, koreksi: -10 });
-    assert.deepEqual(M.skorDariDok({ poin: "x", hadir: NaN, lintas: undefined }), { hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 0 });
+    assert.deepEqual(M.skorDariDok(null), { hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 0 });
+    assert.deepEqual(M.skorDariDok({ poin: -5, hadir: 2, lintas: 1, bonus: 3, abstrak: 0, hadiah: 0, koreksi: -10 }), { poin: -5, hadir: 2, lintas: 1, bonus: 3, abstrak: 0, hadiah: 0, koreksi: -10 });
+    assert.deepEqual(M.skorDariDok({ poin: "x", hadir: NaN, lintas: undefined }), { hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 0 });
   });
 
   test("hasilSudahAbsen: poin dasar + bonus, totalPoin dari skor (atau poin absen bila skor hilang), waktu dari dokumen", () => {
@@ -333,7 +333,7 @@ describe("putuskanAbsen: jalur sukses", () => {
     assert.deepEqual(t.absen, { uid: "u1", programId: PID, pertemuanId: PERTEMUAN, mapel: "pu", fase: 1, kelasAsal: "A", kelasPertemuan: "A", lintasKelas: false, poinDasar: 10, poinBonus: 0 });
     assert.equal(t.poinDasar, 10);
     assert.equal(t.lintas, false);
-    assert.deepEqual(t.skor, { ada: false, baru: { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 10 }, nama: "Siti A.", kelas: "A", uji: false });
+    assert.deepEqual(t.skor, { ada: false, baru: { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 10 }, nama: "Siti A.", kelas: "A", uji: false });
     assert.equal(t.resetCoba, null);
   });
 
@@ -381,7 +381,7 @@ describe("putuskanAbsen: jalur sukses", () => {
     assert.equal(k.tulis.absen.lintasKelas, true);
     assert.equal(k.tulis.absen.poinDasar, 15);
     assert.equal(k.tulis.lintas, true);
-    assert.deepEqual(k.tulis.skor.baru, { hadir: 1, lintas: 1, bonus: 0, abstrak: 0, koreksi: 0, poin: 15 });
+    assert.deepEqual(k.tulis.skor.baru, { hadir: 1, lintas: 1, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 15 });
     assert.equal(k.tulis.skor.kelas, "B", "skor.kelas dari keanggotaan");
     const sama = M.putuskanAbsen(masukan({ anggota: anggota({ kelas: "A" }), program: program({ poin }) }));
     assert.equal(sama.tulis.absen.poinDasar, 10, "kelas sendiri tanpa tambahan lintasKelas");
@@ -395,10 +395,10 @@ describe("putuskanAbsen: jalur sukses", () => {
   });
 
   test("skor yang ada diperbarui: hadir dan poin naik, bonus, abstrak, koreksi dipertahankan", () => {
-    const skor = { uid: "u1", nama: "Siti A.", kelas: "A", poin: 25, hadir: 2, lintas: 1, bonus: 3, abstrak: 5, koreksi: -2 };
+    const skor = { uid: "u1", nama: "Siti A.", kelas: "A", poin: 25, hadir: 2, lintas: 1, bonus: 3, abstrak: 5, hadiah: 0, koreksi: -2 };
     const k = M.putuskanAbsen(masukan({ skor }));
     assert.equal(k.tulis.skor.ada, true);
-    assert.deepEqual(k.tulis.skor.baru, { hadir: 3, lintas: 1, bonus: 3, abstrak: 5, koreksi: -2, poin: 35 });
+    assert.deepEqual(k.tulis.skor.baru, { hadir: 3, lintas: 1, bonus: 3, abstrak: 5, hadiah: 0, koreksi: -2, poin: 35 });
   });
 
   test("nama tampil: singkat, lengkap, tiga kata, satu kata", () => {
@@ -541,7 +541,7 @@ describe("putuskanAbsen: admin di program uji", () => {
     assert.equal(k.tulis.absen.lintasKelas, false);
     assert.equal(k.tulis.absen.uji, true);
     assert.equal(k.tulis.poinDasar, 10);
-    assert.deepEqual(k.tulis.skor, { ada: false, baru: { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 10 }, nama: "Dewi K.", kelas: "A", uji: true });
+    assert.deepEqual(k.tulis.skor, { ada: false, baru: { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0, poin: 10 }, nama: "Dewi K.", kelas: "A", uji: true });
     assert.deepEqual(S.periksaBentukDokumen("absen", { ...k.tulis.absen, waktu: stempel(T0) }, `${PERTEMUAN}_u1`), []);
   });
 
@@ -711,7 +711,7 @@ describe("putuskanAbsen: galat dan urutannya", () => {
   });
 
   test("tidak mengubah masukan", () => {
-    const m = masukan({ coba: cobaDok({ bukaKe: 1, gagalBeruntun: 1, totalTebakan: 1, jumlahKunci: 0, sampaiMs: null }), skor: { poin: 5, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0 } });
+    const m = masukan({ coba: cobaDok({ bukaKe: 1, gagalBeruntun: 1, totalTebakan: 1, jumlahKunci: 0, sampaiMs: null }), skor: { poin: 5, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0 } });
     const salinan = JSON.stringify(m);
     M.putuskanAbsen(m);
     M.putuskanAbsen({ ...m, bentuk: kodeSalah() });
@@ -1153,14 +1153,14 @@ describe("jalankanAbsen dengan Firestore palsu", () => {
     assert.deepEqual(absen, { uid: "u1", programId: PID, pertemuanId: PERTEMUAN, mapel: "pu", fase: 1, kelasAsal: "A", kelasPertemuan: "A", lintasKelas: false, poinDasar: 10, poinBonus: 0 });
     const { diperbarui, ...skor } = catatan.tulis[1].data;
     assert.ok(diperbarui.isEqual(FieldValue.serverTimestamp()));
-    assert.deepEqual(skor, { uid: "u1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0 });
+    assert.deepEqual(skor, { uid: "u1", nama: "Siti A.", kelas: "A", poin: 10, hadir: 1, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0 });
   });
 
   test("skor yang ada diperbarui dengan update (poin, hadir, lintas, kelas, diperbarui saja); lintas kelas tercatat", async (t) => {
     t.mock.method(Date, "now", () => T0);
     const dok = dokDasar({
       "keanggotaan/u1": anggota({ kelas: "B" }),
-      [jSkor]: { uid: "u1", nama: "Siti A.", kelas: "B", poin: 25, hadir: 2, lintas: 0, bonus: 3, abstrak: 5, koreksi: 2 },
+      [jSkor]: { uid: "u1", nama: "Siti A.", kelas: "B", poin: 25, hadir: 2, lintas: 0, bonus: 3, abstrak: 5, hadiah: 0, koreksi: 2 },
       [jProgram]: program({ poin: { ...program().poin, lintasKelas: 5 } }),
     });
     const { db, catatan } = dbPalsu({ dok });
