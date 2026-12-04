@@ -3,6 +3,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../data/bimbel/dasar.dart';
 import '../../data/bimbel/kontrak.dart';
+import '../../data/bimbel/model_alumni.dart';
 import '../../data/bimbel/model_anggota.dart';
 import '../../data/bimbel/model_bank.dart';
 import '../../data/bimbel/model_kelas.dart';
@@ -191,6 +192,12 @@ class RepoBimbel {
   /// Semua abstrak satu pertemuan (maks. 300), untuk peninjau (fasilitator slot dan admin).
   Stream<List<Abstrak>> pantauAbstrakPertemuan(String pid, String pertemuanId) =>
       _kueri.pantau(Kontrak.kueriAbstrakPertemuan, Abstrak.dariDok, parameter: {'pid': pid}, nilai: [pertemuanId]);
+
+  // ---------------------------------------------------------------------------------------------
+  // Konsultasi Jurusan (direktori global, maks. 300 orang; urut nama di klien)
+
+  /// Semua orang di direktori alumni, diurutkan menurut nama (tanpa membedakan huruf besar-kecil).
+  Stream<List<Alumni>> pantauAlumni() => _kueri.pantau(Kontrak.kueriAlumniSemua, Alumni.dariDok).map(urutAlumni);
 
   // ---------------------------------------------------------------------------------------------
   // Bank soal (empat kueri, maks. 300 butir, terbaru dulu)

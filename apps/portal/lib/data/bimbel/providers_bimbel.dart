@@ -7,6 +7,7 @@ import '../../konfigurasi.dart';
 import '../../layanan/bimbel/fungsi_bimbel.dart';
 import '../../layanan/bimbel/repo_bimbel.dart';
 import '../providers.dart' show authProvider;
+import 'model_alumni.dart';
 import 'model_anggota.dart';
 import 'model_kelas.dart';
 import 'model_program.dart';
@@ -85,6 +86,10 @@ final pendaftarDitolakProgramProvider = StreamProvider.autoDispose.family<List<P
   (ref, pid) => alirAkun(ref, () => ref.watch(pembacaPendaftarDitolakProvider).pantau(pid)),
   retry: _tanpaUlang,
 );
+
+/// Direktori Konsultasi Jurusan (global). Hanya terbaca admin dan anggota diterima program yang mencentang `konsultasi`;
+/// akun lain menerima galat izin dari rules.
+final alumniProvider = StreamProvider.autoDispose<List<Alumni>>((ref) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauAlumni()));
 
 final slotProgramProvider = StreamProvider.autoDispose.family<List<Slot>, String>(
   (ref, pid) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauSlot(pid)),

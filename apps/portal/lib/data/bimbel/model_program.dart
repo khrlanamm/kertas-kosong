@@ -336,6 +336,7 @@ class ProgramBimbel {
     this.aturanPerPeran = const {},
     this.poin = const PengaturanPoin(),
     this.tampilNama = TampilNama.singkat,
+    this.konsultasi = false,
     this.panduanPerPeran = const {},
     this.penghitung = const Penghitung(),
     this.waktuAcara = '',
@@ -371,6 +372,9 @@ class ProgramBimbel {
   final Map<PeranProgram, AturanPeran> aturanPerPeran;
   final PengaturanPoin poin;
   final TampilNama tampilNama;
+
+  /// Konsultasi Jurusan dibuka untuk anggota diterima (hanya bimbel).
+  final bool konsultasi;
   final Map<PeranProgram, String> panduanPerPeran;
   final Penghitung penghitung;
 
@@ -428,6 +432,7 @@ class ProgramBimbel {
       },
       poin: PengaturanPoin.dariMap(m['poin']),
       tampilNama: TampilNama.dari(m['tampilNama']),
+      konsultasi: boolDari(m['konsultasi']),
       panduanPerPeran: {for (final p in PeranProgram.values) p: teksDari(panduan[p.nilai])},
       penghitung: Penghitung(
         peserta: intDari(m['jumlahPendaftar']),
@@ -450,6 +455,9 @@ class ProgramBimbel {
   }
 
   bool get bimbel => jenis == JenisProgram.bimbel;
+
+  /// Halaman Konsultasi Jurusan terbuka untuk anggota program ini: hanya program bimbel yang mencentangnya.
+  bool get konsultasiTerbuka => bimbel && konsultasi;
   bool get terbit => status == StatusProgram.terbit;
 
   /// Aturan pendaftaran satu peran (peserta dari kolom tingkat atas, staf dari `pendaftaran.{peran}`).
@@ -527,5 +535,6 @@ class ProgramBimbel {
     'panduan': {for (final p in PeranProgram.values) p.nilai: panduan(p)},
     'poin': poin.keMap(),
     'tampilNama': tampilNama.nilai,
+    'konsultasi': konsultasi,
   };
 }

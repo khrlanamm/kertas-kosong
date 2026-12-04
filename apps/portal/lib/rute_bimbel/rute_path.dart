@@ -19,6 +19,7 @@ abstract final class Rute {
   static const String perpustakaan = '/perpustakaan';
   static const String peringkat = '/peringkat';
   static const String soalSaya = '/soal-saya';
+  static const String konsultasi = '/konsultasi';
 
   // Pendaftaran
   static const String daftar = '/daftar';
@@ -31,6 +32,7 @@ abstract final class Rute {
   static const String adminUjian = '/admin/ujian';
   static const String adminBankSoal = '/admin/bank-soal';
   static const String adminPengguna = '/admin/pengguna';
+  static const String adminAlumni = '/admin/alumni';
 
   /// Encode satu komponen jalur. Titik tunggal dan ganda ikut di-encode supaya tidak dibaca sebagai `.` atau `..`.
   static String _k(String komponen) {

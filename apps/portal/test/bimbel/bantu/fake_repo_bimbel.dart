@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:portal/data/bimbel/model_alumni.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
@@ -36,6 +37,7 @@ abstract final class KunciRepo {
   static String bankSoalMapelStatus(String mapel, StatusBank status) => 'bankSoalMapelStatus:$mapel:${status.nilai}';
   static String catatanInternal(String pid, String uid) => 'catatanInternal:$pid:$uid';
   static String semuaCatatanInternal(String pid) => 'semuaCatatanInternal:$pid';
+  static const String alumni = 'alumni';
 }
 
 /// Satu sumber data: menyimpan nilai atau galat terakhir dan menyiarkannya ke semua pendengar, mirip `snapshots()` Firestore
@@ -163,6 +165,7 @@ class FakeRepoBimbel implements RepoBimbel {
   void isiBankSoalMapelStatus(String mapel, StatusBank status, List<SoalBank> daftar) => isi(KunciRepo.bankSoalMapelStatus(mapel, status), daftar);
   void isiCatatanInternal(String pid, String uid, CatatanInternal? c) => isi(KunciRepo.catatanInternal(pid, uid), c);
   void isiSemuaCatatanInternal(String pid, List<CatatanInternal> daftar) => isi(KunciRepo.semuaCatatanInternal(pid), daftar);
+  void isiAlumni(List<Alumni> daftar) => isi(KunciRepo.alumni, urutAlumni(daftar));
 
   // Implementasi RepoBimbel.
 
@@ -255,6 +258,9 @@ class FakeRepoBimbel implements RepoBimbel {
 
   @override
   Stream<List<SoalBank>> pantauBankSoalSemua() => _alir(KunciRepo.bankSoalSemua);
+
+  @override
+  Stream<List<Alumni>> pantauAlumni() => _alir(KunciRepo.alumni);
 
   @override
   Stream<List<SoalBank>> pantauBankSoalStatus(StatusBank status) => _alir(KunciRepo.bankSoalStatus(status));

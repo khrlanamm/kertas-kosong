@@ -1,0 +1,243 @@
+import 'dart:typed_data';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_alumni.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/layanan/bimbel/tulis_alumni.dart';
+import 'package:portal/util/bimbel/saring_alumni.dart';
+import 'package:portal/util/bimbel/tautan_wa.dart';
+
+import '../bantu/tulis_alumni_palsu.dart';
+
+Alumni orang(
+  String id,
+  String nama, {
+  String kampus = 'Universitas Gadjah Mada',
+  String fakultas = 'Fakultas Teknik',
+  String jurusan = 'Teknik Sipil',
+  String prodi = '',
+  String label = '',
+  bool konselor = false,
+  String? foto,
+}) => Alumni(
+  id: id,
+  isi: IsiAlumni(
+    nama: nama,
+    kampus: kampus,
+    fakultas: fakultas,
+    jurusan: jurusan,
+    prodi: prodi,
+    noWa: '081234567890',
+    label: label,
+    konselor: konselor,
+  ),
+  fotoPath: foto == null ? null : 'alumni/$id/$foto',
+  fotoUrl: foto == null ? null : 'https://firebasestorage.googleapis.com/v0/b/uji/o/alumni%2F$id%2F$foto?alt=media',
+);
+
+void main() {
+  group('model Alumni', () {
+    test('dariMap membaca semua kolom dan lunak terhadap data rusak', () {
+      final a = Alumni.dariMap('a1', {
+        'nama': 'Rina Kartika',
+        'kampus': 'UGM',
+        'fakultas': 'Teknik',
+        'jurusan': 'Teknik Sipil',
+        'prodi': 'Sipil',
+        'noWa': '081234567890',
+        'label': 'Alumni 2024',
+        'konselor': true,
+        'fotoPath': 'alumni/a1/foto-1.jpg',
+        'fotoUrl': 'https://contoh.id/f.jpg',
+        'setuju': Timestamp.fromMillisecondsSinceEpoch(1764813600000),
+        'setujuOleh': 'uid-admin',
+      });
+      expect(a.nama, 'Rina Kartika');
+      expect(a.konselor, isTrue);
+      expect(a.berfoto, isTrue);
+      expect(a.setuju, DateTime.fromMillisecondsSinceEpoch(1764813600000));
+      expect(a.setujuOleh, 'uid-admin');
+      final rusak = Alumni.dariMap('a2', {'nama': 3, 'konselor': 'ya', 'fotoPath': '', 'fotoUrl': null});
+      expect(rusak.nama, '');
+      expect(rusak.konselor, isFalse);
+      expect(rusak.berfoto, isFalse);
+      expect(Alumni.dariMap('a3', null).isi, const IsiAlumni());
+    });
+
+    test('urutAlumni mengurutkan nama tanpa membedakan huruf besar-kecil, lalu id', () {
+      final hasil = urutAlumni([orang('b', 'budi'), orang('a2', 'Andi'), orang('a1', 'andi'), orang('c', 'Citra')]);
+      expect(hasil.map((a) => a.id), ['a1', 'a2', 'b', 'c']);
+    });
+
+    test('ProgramBimbel.konsultasi dibaca dari dokumen, dikirim keMap, dan hanya terbuka untuk bimbel', () {
+      final bimbel = ProgramBimbel.dariMap('p', {'jenis': 'bimbel', 'konsultasi': true});
+      expect(bimbel.konsultasi, isTrue);
+      expect(bimbel.konsultasiTerbuka, isTrue);
+      expect(bimbel.keMap()['konsultasi'], isTrue);
+      expect(ProgramBimbel.dariMap('p', {'jenis': 'bimbel'}).konsultasiTerbuka, isFalse);
+      expect(ProgramBimbel.dariMap('s', {'jenis': 'seminar', 'konsultasi': true}).konsultasiTerbuka, isFalse);
+      expect(Kontrak.daftarKunciPerubahanProgram, contains('konsultasi'));
+    });
+  });
+
+  group('saringan alumni', () {
+    final semua = urutAlumni([
+      orang('k1', 'Rina Kartika', jurusan: 'Teknik Sipil', konselor: true, label: 'Alumni Bimbel Ayo Kuliah 2024'),
+      orang('k2', 'Dewi Lestari', kampus: 'Universitas Indonesia', fakultas: 'Fakultas Kedokteran', jurusan: 'Kedokteran', konselor: true),
+      orang('a1', 'Budi Santoso', kampus: 'universitas gadjah  mada', jurusan: 'teknik sipil', prodi: 'Teknik Sipil'),
+      orang('a2', 'Andi Pratama', kampus: 'Institut Teknologi Bandung', fakultas: 'STEI', jurusan: 'Informatika'),
+      orang('a3', 'Sari Wulan', kampus: 'Universitas Indonesia', fakultas: 'Fakultas Hukum', jurusan: 'Ilmu Hukum'),
+    ]);
+
+    test('cari mencocokkan setiap kata di nama, kampus, fakultas, jurusan, prodi, atau label', () {
+      expect(cocokCariAlumni(semua.firstWhere((a) => a.id == 'k1'), '  ayo   KULIAH '), isTrue);
+      expect(cocokCariAlumni(semua.firstWhere((a) => a.id == 'a2'), 'informatika bandung'), isTrue);
+      expect(cocokCariAlumni(semua.firstWhere((a) => a.id == 'a2'), 'informatika hukum'), isFalse);
+      expect(cocokCariAlumni(semua.first, ''), isTrue);
+    });
+
+    test('pilihan kampus dan jurusan unik tanpa membedakan huruf besar-kecil, ejaan terbanyak lalu berhuruf kapital', () {
+      expect(pilihanKampus(semua), ['Institut Teknologi Bandung', 'Universitas Gadjah Mada', 'Universitas Indonesia']);
+      expect(pilihanJurusan(semua), ['Ilmu Hukum', 'Informatika', 'Kedokteran', 'Teknik Sipil']);
+      expect(pilihanJurusan(semua, kampus: 'UNIVERSITAS INDONESIA'), ['Ilmu Hukum', 'Kedokteran']);
+      expect(pilihanUnik(['', '  ']), isEmpty);
+    });
+
+    test('bagiAlumni memisahkan konselor (atas) dari alumni (bawah) tanpa mengulang konselor', () {
+      final b = bagiAlumni(semua, const SaringanAlumni());
+      expect(b.konselor.map((a) => a.id), ['k2', 'k1']);
+      expect(b.alumni.map((a) => a.id), ['a2', 'a1', 'a3']);
+      expect(b.kosong, isFalse);
+    });
+
+    test('saringan kampus, jurusan, dan cari berlaku pada kedua bagian', () {
+      final ugmSipil = bagiAlumni(semua, const SaringanAlumni(kampus: 'Universitas Gadjah Mada', jurusan: 'Teknik Sipil'));
+      expect(ugmSipil.konselor.map((a) => a.id), ['k1']);
+      expect(ugmSipil.alumni.map((a) => a.id), ['a1']);
+      final ui = bagiAlumni(semua, const SaringanAlumni(kampus: 'Universitas Indonesia', kueri: 'hukum'));
+      expect(ui.konselor, isEmpty);
+      expect(ui.alumni.map((a) => a.id), ['a3']);
+      expect(bagiAlumni(semua, const SaringanAlumni(kueri: 'tidak ada')).kosong, isTrue);
+      expect(const SaringanAlumni().aktif, isFalse);
+      expect(const SaringanAlumni(kueri: '  ').aktif, isFalse);
+      expect(const SaringanAlumni(jurusan: 'Kedokteran').aktif, isTrue);
+    });
+  });
+
+  group('tautan WhatsApp', () {
+    test('nomor 08, +62, dan 62 menjadi wa.me/62...; nomor tidak sah menghasilkan null', () {
+      expect(tautanWa('081234567890').toString(), 'https://wa.me/6281234567890');
+      expect(tautanWa('+62 812-3456-7890').toString(), 'https://wa.me/6281234567890');
+      expect(tautanWa('6281234567890').toString(), 'https://wa.me/6281234567890');
+      expect(tautanWa('12345'), isNull);
+    });
+
+    test('pesan di-encode dengan %20, dan terbaca utuh kembali', () {
+      final u = tautanWa('081234567890', pesan: 'Halo Kak Rina, saya Budi & teman?')!;
+      expect(u.toString(), startsWith('https://wa.me/6281234567890?text=Halo%20Kak%20Rina%2C%20saya%20Budi%20%26%20teman%3F'));
+      expect(u.queryParameters['text'], 'Halo Kak Rina, saya Budi & teman?');
+    });
+
+    test('pesan pembuka memakai nama depan, peran, program, jurusan, dan kampus; bagian kosong dilewati', () {
+      expect(
+        pesanPembukaWa(
+          namaAlumni: 'Rina Kartika',
+          namaSaya: 'Budi Santoso',
+          peran: 'peserta',
+          judulProgram: 'Bimbel UTBK 2027',
+          jurusan: 'Teknik Sipil',
+          kampus: 'Universitas Gadjah Mada',
+        ),
+        'Halo Kak Rina, saya Budi, peserta Bimbel UTBK 2027. Saya ingin bertanya tentang jurusan Teknik Sipil di Universitas Gadjah Mada.',
+      );
+      expect(
+        pesanPembukaWa(namaAlumni: '', namaSaya: '', peran: '', judulProgram: '', jurusan: 'Kedokteran', kampus: ''),
+        'Halo Kak. Saya ingin bertanya tentang jurusan Kedokteran.',
+      );
+      expect(namaDepan('  Siti   Aminah '), 'Siti');
+    });
+  });
+
+  group('payload dan alur simpan alumni', () {
+    const isi = IsiAlumni(nama: 'Rina', kampus: 'UGM', jurusan: 'Teknik Sipil', noWa: '081234567890', konselor: true);
+    final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
+
+    test('payload buat memuat tepat semua kunci dokumen; ubah tanpa setuju, setujuOleh, dan dibuat', () {
+      final buat = PayloadAlumni.buat(isi: isi, uid: 'uid-admin');
+      expect(buat.keys.toSet(), kunciDokumenAlumni.toSet());
+      expect(buat['setuju'], isA<FieldValue>());
+      expect(buat['setujuOleh'], 'uid-admin');
+      expect(buat['fotoPath'], isNull);
+      final ubah = PayloadAlumni.ubah(
+        isi: isi,
+        uid: 'uid-admin',
+        foto: const FotoAlumni(path: 'alumni/a/f.jpg', url: 'https://x.id/f'),
+      );
+      expect(ubah.keys.toSet(), kunciDokumenAlumni.toSet().difference({'setuju', 'setujuOleh', 'dibuat'}));
+      expect(ubah['fotoPath'], 'alumni/a/f.jpg');
+    });
+
+    test('jalur foto memakai id, waktu, dan ekstensi sesuai jenis', () {
+      expect(jalurFotoAlumni('a1', 5, 'image/jpeg'), 'alumni/a1/foto-5.jpg');
+      expect(jalurFotoAlumni('a1', 5, 'image/png'), 'alumni/a1/foto-5.png');
+      expect(jalurFotoAlumni('a1', 5, 'image/webp'), 'alumni/a1/foto-5.webp');
+      expect(RegExp(Kontrak.polaBerkasFotoAlumni).hasMatch(jalurFotoAlumni('a1', 1764813600000, 'image/jpeg').split('/').last), isTrue);
+    });
+
+    test('tambah dengan foto: unggah dulu, lalu buat dokumen', () async {
+      final t = TulisAlumniPalsu();
+      final h = await simpanAlumni(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg));
+      expect(h.peringatan, isNull);
+      expect(t.log, ['unggahFoto:${h.id}', 'buat:${h.id}']);
+      expect(t.data[h.id]!.berfoto, isTrue);
+    });
+
+    test('ganti foto: unggah baru, ubah dokumen, lalu hapus berkas lama', () async {
+      final lama = orang('a1', 'Rina', foto: 'foto-lama.jpg');
+      final t = TulisAlumniPalsu(awal: [lama])..berkas.add(lama.fotoPath!);
+      final h = await simpanAlumni(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg), lama: lama);
+      expect(t.log, ['unggahFoto:a1', 'ubah:a1', 'hapusFoto:alumni/a1/foto-lama.jpg']);
+      expect(h.peringatan, isNull);
+      expect(t.data['a1']!.fotoPath, isNot(lama.fotoPath));
+    });
+
+    test('foto tetap: tidak ada unggah dan tidak ada hapus berkas', () async {
+      final lama = orang('a1', 'Rina', foto: 'f.jpg');
+      final t = TulisAlumniPalsu(awal: [lama]);
+      await simpanAlumni(t, uid: 'uid-admin', isi: isi, foto: const FotoTetap(), lama: lama);
+      expect(t.log, ['ubah:a1']);
+      expect(t.data['a1']!.fotoPath, lama.fotoPath);
+    });
+
+    test('foto dihapus: dokumen tanpa foto, lalu berkas lama dihapus; gagal hapus berkas hanya peringatan', () async {
+      final lama = orang('a1', 'Rina', foto: 'f.jpg');
+      final t = TulisAlumniPalsu(awal: [lama])..galat['hapusFoto'] = const GalatBimbel(kode: 'unavailable', pesan: 'x');
+      final h = await simpanAlumni(t, uid: 'uid-admin', isi: isi, foto: const FotoDihapus(), lama: lama);
+      expect(t.log, ['ubah:a1', 'hapusFoto:alumni/a1/f.jpg']);
+      expect(t.data['a1']!.berfoto, isFalse);
+      expect(h.peringatan, pesanFotoLamaTertinggal);
+    });
+
+    test('tulis dokumen gagal: berkas yang baru diunggah dibersihkan dan galat diteruskan', () async {
+      final t = TulisAlumniPalsu()..galat['buat'] = const GalatBimbel(kode: 'permission-denied', pesan: 'Ditolak.');
+      await expectLater(simpanAlumni(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg)), throwsA(isA<GalatBimbel>()));
+      expect(t.log, ['unggahFoto:alumniBaru1', 'buat:alumniBaru1', 'hapusFoto:alumni/alumniBaru1/foto-1.jpg']);
+      expect(t.berkas, isEmpty);
+    });
+
+    test('hapus alumni: dokumen lalu berkas foto; gagal hapus berkas menjadi peringatan', () async {
+      final a = orang('a1', 'Rina', foto: 'f.jpg');
+      final t = TulisAlumniPalsu(awal: [a]);
+      expect(await hapusAlumni(t, a), isNull);
+      expect(t.log, ['hapus:a1', 'hapusFoto:alumni/a1/f.jpg']);
+      final t2 = TulisAlumniPalsu(awal: [a])..galat['hapusFoto'] = Exception('x');
+      expect(await hapusAlumni(t2, a), pesanFotoTertinggalSaatHapus);
+      final tanpaFoto = TulisAlumniPalsu(awal: [orang('a2', 'Budi')]);
+      expect(await hapusAlumni(tanpaFoto, orang('a2', 'Budi')), isNull);
+      expect(tanpaFoto.log, ['hapus:a2']);
+    });
+  });
+}
