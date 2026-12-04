@@ -1,0 +1,561 @@
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../data/bimbel/kontrak.dart';
+import '../../../../data/bimbel/model_anggota.dart' show PendaftarProgram;
+import '../../../../data/bimbel/model_presensi.dart';
+import '../../../../data/bimbel/providers_bimbel.dart';
+import '../../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../../layanan/bimbel/hasil_fungsi.dart';
+import '../../../../tema.dart';
+import '../../../../widget/spanduk.dart';
+import '../../../../widget/umum.dart';
+import 'dialog_tryout.dart';
+import 'susunan_hadiah.dart';
+
+/// Editor satu kampanye poin: judul, keterangan, dan penerima beserta poinnya. [kampanye] null = kampanye baru dengan id
+/// [idKampanye] (dibuat pemanggil; dipakai ulang saat menyimpan lagi, jadi pembuatan idempoten). [padaSelesai] dipanggil
+/// saat admin kembali ke daftar.
+class EditorKampanye extends ConsumerStatefulWidget {
+  const EditorKampanye({super.key, required this.programId, required this.idKampanye, this.kampanye, required this.padaSelesai});
+
+  final String programId;
+  final String idKampanye;
+  final Kampanye? kampanye;
+  final VoidCallback padaSelesai;
+
+  @override
+  ConsumerState<EditorKampanye> createState() => _EditorKampanyeState();
+}
+
+class _EditorKampanyeState extends ConsumerState<EditorKampanye> {
+  late final TextEditingController _judul = TextEditingController(text: widget.kampanye?.judul ?? '');
+  late final TextEditingController _keterangan = TextEditingController(text: widget.kampanye?.keterangan ?? '');
+  late SumberKampanye? _sumber = widget.kampanye?.sumber;
+
+  /// Judul, keterangan, dan sumber yang terakhir tersimpan (null = kampanye belum dibuat di server).
+  late ({String judul, String keterangan, SumberKampanye? sumber})? _kepalaTersimpan = widget.kampanye == null
+      ? null
+      : (judul: widget.kampanye!.judul, keterangan: widget.kampanye!.keterangan, sumber: widget.kampanye!.sumber);
+
+  List<BarisPenerima> _baris = [];
+  final Map<String, TextEditingController> _poin = {};
+  final Map<String, TextEditingController> _catatan = {};
+
+  /// Baris sudah diisi dari hadiah tersimpan (sekali, saat pertama dimuat).
+  bool _terisi = false;
+  bool _dicoba = false;
+  bool _sibuk = false;
+  String? _galatKirim;
+  /// Penerima yang dilewati server pada penyimpanan terakhir, dengan nama saat itu.
+  List<({String nama, String alasan})> _dilewati = const [];
+
+  bool get _baru => _kepalaTersimpan == null;
+  bool get _dibatalkan => widget.kampanye?.dibatalkan ?? false;
+
+  @override
+  void dispose() {
+    _judul.dispose();
+    _keterangan.dispose();
+    for (final c in [..._poin.values, ..._catatan.values]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Keadaan baris
+
+  void _aturBaris(List<BarisPenerima> baris) {
+    _baris = baris;
+    for (final b in baris) {
+      final poin = _poin.putIfAbsent(b.uid, TextEditingController.new);
+      final teksPoin = b.poin?.toString() ?? '';
+      if (poin.text != teksPoin) poin.text = teksPoin;
+      final catatan = _catatan.putIfAbsent(b.uid, TextEditingController.new);
+      if (catatan.text != b.catatan) catatan.text = b.catatan;
+    }
+  }
+
+  /// Baris menurut isi kolom sekarang.
+  List<BarisPenerima> get _barisKini => [
+    for (final b in _baris) (uid: b.uid, nama: b.nama, kelas: b.kelas, poin: int.tryParse(_poin[b.uid]?.text.trim() ?? ''), catatan: _catatan[b.uid]?.text ?? ''),
+  ];
+
+  void _hapusBaris(String uid) => setState(() => _baris = [for (final b in _baris) if (b.uid != uid) b]);
+
+  bool _kepalaBerubah() {
+    final t = _kepalaTersimpan;
+    if (t == null) return true;
+    return t.judul != _judul.text.trim() || t.keterangan != _keterangan.text.trim() || t.sumber != _sumber;
+  }
+
+  bool _berubah(List<Hadiah> tersimpan) => _kepalaBerubah() || perubahanHadiah(tersimpan, _barisKini).isNotEmpty || _barisKini.any((b) => galatPoin(b.poin) != null);
+
+  // ---------------------------------------------------------------------------------------------
+  // Aksi
+
+  Future<void> _tambahPeserta(List<PendaftarProgram> peserta) async {
+    final ada = {for (final b in _baris) b.uid};
+    final calon = [for (final p in peserta) if (!ada.contains(p.uid)) p];
+    final dipilih = await showDialog<List<PendaftarProgram>>(context: context, builder: (_) => _DialogPilihPeserta(calon: calon));
+    if (dipilih == null || dipilih.isEmpty || !mounted) return;
+    setState(() => _aturBaris(gabungBaris(_barisKini, [for (final p in dipilih) (uid: p.uid, nama: p.nama, kelas: p.kelas, poin: null, catatan: '')])));
+  }
+
+  Future<void> _isiSama() async {
+    final poin = await showDialog<int>(context: context, builder: (_) => const _DialogPoinSama());
+    if (poin == null || !mounted) return;
+    setState(() => _aturBaris([for (final b in _barisKini) (uid: b.uid, nama: b.nama, kelas: b.kelas, poin: poin, catatan: b.catatan)]));
+  }
+
+  Future<void> _dariTryout(List<PendaftarProgram> peserta) async {
+    final hasil = await tampilkanDialogTryout(context, programId: widget.programId, peserta: peserta);
+    if (hasil == null || !mounted) return;
+    setState(() {
+      _aturBaris(gabungBaris(_barisKini, hasil.baris));
+      _sumber ??= hasil.sumber;
+      if (_judul.text.trim().isEmpty) _judul.text = 'Juara ${hasil.sumber.judulUjian}'.trim();
+    });
+  }
+
+  Future<void> _simpan(List<Hadiah> tersimpan) async {
+    if (_sibuk) return;
+    setState(() => _dicoba = true);
+    final kini = _barisKini;
+    if (galatKepala(judul: _judul.text, keterangan: _keterangan.text).isNotEmpty) return;
+    if (kini.any((b) => galatPoin(b.poin) != null || galatCatatan(b.catatan) != null)) return;
+    setState(() {
+      _sibuk = true;
+      _galatKirim = null;
+      _dilewati = const [];
+    });
+    final fungsi = ref.read(fungsiBimbelProvider);
+    try {
+      if (_kepalaBerubah()) {
+        final tersimpanSumber = _kepalaTersimpan?.sumber;
+        await fungsi.simpanKampanye(
+          programId: widget.programId,
+          idKampanye: widget.idKampanye,
+          judul: _judul.text.trim(),
+          keterangan: _keterangan.text.trim(),
+          sumber: _sumber,
+          hapusSumber: _sumber == null && tersimpanSumber != null,
+        );
+        _kepalaTersimpan = (judul: _judul.text.trim(), keterangan: _keterangan.text.trim(), sumber: _sumber);
+      }
+      final ubah = perubahanHadiah(tersimpan, kini);
+      var hasil = const HasilAturHadiah();
+      if (ubah.isNotEmpty) hasil = await fungsi.aturHadiahSemua(widget.programId, widget.idKampanye, ubah);
+      if (!mounted) return;
+      // Yang dilewati dan belum pernah tersimpan dikeluarkan dari daftar supaya tidak terus tampil sebagai perubahan.
+      final lewat = {for (final d in hasil.dilewati) d.uid};
+      final adaTersimpan = {for (final h in tersimpan) h.uid};
+      setState(() {
+        _sibuk = false;
+        _dilewati = [for (final d in hasil.dilewati) (nama: kini.where((b) => b.uid == d.uid).firstOrNull?.nama ?? d.uid, alasan: d.alasan)];
+        _aturBaris([for (final b in kini) if (!lewat.contains(b.uid) || adaTersimpan.contains(b.uid)) b]);
+      });
+      tampilkanPesan(context, ubah.isEmpty ? 'Kampanye disimpan.' : 'Kampanye disimpan. ${hasil.diperbarui} penerima diperbarui.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sibuk = false;
+        _galatKirim = GalatBimbel.dari(e).pesan;
+      });
+    }
+  }
+
+  Future<void> _batalkan(int jumlah) async {
+    if (_sibuk) return;
+    final ya = await konfirmasi(
+      context,
+      judul: 'Batalkan kampanye?',
+      isi: _dibatalkan
+          ? 'Lanjutkan menarik hadiah yang tersisa dari kampanye ini.'
+          : 'Poin hadiah dari kampanye ini ditarik dari $jumlah penerima dan peringkat ikut berubah. Kampanye yang dibatalkan '
+                'tidak bisa diaktifkan lagi.',
+      ya: _dibatalkan ? 'Lanjutkan' : 'Batalkan kampanye',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    setState(() {
+      _sibuk = true;
+      _galatKirim = null;
+    });
+    try {
+      final h = await ref.read(fungsiBimbelProvider).batalkanKampanyeSemua(widget.programId, widget.idKampanye);
+      if (!mounted) return;
+      setState(() => _sibuk = false);
+      if (h.selesai) {
+        tampilkanPesan(context, 'Kampanye dibatalkan. ${h.ditarik} hadiah ditarik.');
+        widget.padaSelesai();
+      } else {
+        setState(() => _galatKirim = 'Sebagian hadiah belum ditarik (${h.ditarik} sudah). Tekan tombol pembatalan lagi untuk melanjutkan.');
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sibuk = false;
+        _galatKirim = GalatBimbel.dari(e).pesan;
+      });
+    }
+  }
+
+  Future<void> _kembali(List<Hadiah> tersimpan) async {
+    if (_sibuk) return;
+    if (!_dibatalkan && _berubah(tersimpan)) {
+      final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan kampanye ini belum disimpan.', ya: 'Buang', bahaya: true);
+      if (!ya || !mounted) return;
+    }
+    widget.padaSelesai();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Tampilan
+
+  Widget _kepala(List<Hadiah> tersimpan) {
+    final galat = _dicoba ? galatKepala(judul: _judul.text, keterangan: _keterangan.text) : const <String>[];
+    final sumber = _sumber;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(onPressed: _sibuk ? null : () => _kembali(tersimpan), icon: const Icon(Icons.arrow_back), label: const Text('Semua kampanye')),
+        ),
+        const SizedBox(height: Jarak.s2),
+        if (_dibatalkan) ...[
+          const Spanduk(nada: Nada.peringatan, pesan: 'Kampanye ini sudah dibatalkan. Hadiahnya tidak lagi dihitung di peringkat.'),
+          const SizedBox(height: Jarak.s3),
+        ],
+        TextField(
+          controller: _judul,
+          enabled: !_sibuk && !_dibatalkan,
+          maxLength: Kontrak.batasKampanyeJudulMaks,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText: 'Judul kampanye',
+            helperText: 'Terlihat oleh penerima di riwayat poin. Contoh: Juara Tryout Akbar 1.',
+            helperMaxLines: 2,
+            errorText: galat.where((g) => g.startsWith('Judul')).firstOrNull,
+            errorMaxLines: 2,
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: Jarak.s2),
+        TextField(
+          controller: _keterangan,
+          enabled: !_sibuk && !_dibatalkan,
+          minLines: 1,
+          maxLines: 4,
+          maxLength: Kontrak.batasKampanyeKeteranganMaks,
+          decoration: InputDecoration(
+            labelText: 'Keterangan untuk panitia (opsional)',
+            helperText: 'Tidak terlihat oleh peserta.',
+            errorText: galat.where((g) => g.startsWith('Keterangan')).firstOrNull,
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        if (sumber != null) ...[
+          const SizedBox(height: Jarak.s2),
+          Wrap(
+            spacing: Jarak.s2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('Dari tryout: ${sumber.judulUjian}'),
+              if (!_dibatalkan)
+                TextButton(onPressed: _sibuk ? null : () => setState(() => _sumber = null), child: const Text('Lepas tryout')),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _penerima(List<PendaftarProgram> peserta) {
+    final tema = Theme.of(context).textTheme;
+    final kini = _barisKini;
+    final total = kini.fold<int>(0, (j, b) => j + (b.poin ?? 0));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Penerima (${kini.length})', style: tema.titleMedium),
+        const SizedBox(height: Jarak.s1),
+        Text('Total $total poin. Nilai yang diisi adalah poin akhir tiap penerima, bukan tambahan.', style: tema.bodySmall),
+        const SizedBox(height: Jarak.s2),
+        if (!_dibatalkan)
+          Wrap(
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s2,
+            children: [
+              OutlinedButton.icon(onPressed: _sibuk ? null : () => _tambahPeserta(peserta), icon: const Icon(Icons.person_add_alt), label: const Text('Tambah peserta')),
+              OutlinedButton.icon(onPressed: _sibuk ? null : () => _dariTryout(peserta), icon: const Icon(Icons.quiz_outlined), label: const Text('Ambil dari tryout')),
+              OutlinedButton.icon(onPressed: _sibuk || kini.isEmpty ? null : _isiSama, icon: const Icon(Icons.format_list_numbered), label: const Text('Isi poin sama')),
+            ],
+          ),
+        const SizedBox(height: Jarak.s3),
+        if (kini.isEmpty)
+          const Kosong(ikon: Icons.redeem_outlined, judul: 'Belum ada penerima', pesan: 'Tambah peserta satu per satu atau ambil dari peringkat tryout.')
+        else
+          for (final b in kini) _barisPenerima(b),
+      ],
+    );
+  }
+
+  Widget _barisPenerima(BarisPenerima b) {
+    final tema = Theme.of(context).textTheme;
+    final aktif = !_sibuk && !_dibatalkan;
+    return Card(
+      key: ValueKey('penerima-${b.uid}'),
+      margin: const EdgeInsets.only(bottom: Jarak.s2),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s2, Jarak.s1, Jarak.s2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(b.nama, style: tema.titleSmall),
+                      if (b.kelas != null) Text('Kelas ${b.kelas}', style: tema.bodySmall),
+                    ],
+                  ),
+                ),
+                if (aktif)
+                  IconButton(tooltip: 'Keluarkan ${b.nama}', icon: const Icon(Icons.close), onPressed: () => _hapusBaris(b.uid)),
+              ],
+            ),
+            Wrap(
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s1,
+              children: [
+                SizedBox(
+                  width: 110,
+                  child: TextField(
+                    controller: _poin[b.uid],
+                    enabled: aktif,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: InputDecoration(labelText: 'Poin', errorText: _dicoba ? galatPoin(b.poin) : null),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 180, maxWidth: 420),
+                  child: TextField(
+                    controller: _catatan[b.uid],
+                    enabled: aktif,
+                    maxLength: Kontrak.batasHadiahCatatanMaks,
+                    decoration: InputDecoration(
+                      labelText: 'Catatan (opsional)',
+                      hintText: 'Mis. Peringkat 1',
+                      counterText: '',
+                      errorText: _dicoba ? galatCatatan(b.catatan) : null,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _aksi(List<Hadiah> tersimpan) {
+    final jumlah = tersimpan.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_dilewati.isNotEmpty) ...[
+          Spanduk(
+            nada: Nada.peringatan,
+            umumkan: true,
+            judul: '${_dilewati.length} orang dilewati',
+            isi: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [for (final d in _dilewati) Text('${d.nama}: ${d.alasan}')],
+            ),
+          ),
+          const SizedBox(height: Jarak.s3),
+        ],
+        if (_galatKirim != null) ...[
+          Spanduk(nada: Nada.bahaya, umumkan: true, pesan: _galatKirim!),
+          const SizedBox(height: Jarak.s3),
+        ],
+        Wrap(
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            if (!_dibatalkan)
+              FilledButton.icon(
+                onPressed: _sibuk ? null : () => _simpan(tersimpan),
+                icon: const Icon(Icons.save_outlined),
+                label: Text(_sibuk ? 'Menyimpan...' : 'Simpan kampanye'),
+              ),
+            if (!_baru && (!_dibatalkan || jumlah > 0))
+              OutlinedButton.icon(
+                onPressed: _sibuk ? null : () => _batalkan(jumlah),
+                style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
+                icon: const Icon(Icons.block),
+                label: Text(_dibatalkan ? 'Lanjutkan pembatalan' : 'Batalkan kampanye'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pendaftar = ref.watch(pendaftarProgramProvider(widget.programId));
+    final hadiah = _baru ? const AsyncData<List<Hadiah>>([]) : ref.watch(hadiahKampanyeProvider((programId: widget.programId, idKampanye: widget.idKampanye)));
+    // Setelah baris terisi, editor tidak lagi diganti layar memuat (mis. kampanye baru yang baru dibuat mulai dipantau):
+    // isian admin tetap di layar, dan hadiah tersimpan dianggap kosong sampai datanya tiba.
+    if (!_terisi) {
+      if ((pendaftar.isLoading && !pendaftar.hasValue) || (hadiah.isLoading && !hadiah.hasValue)) return const Memuat(pesan: 'Memuat kampanye...');
+      final galat = pendaftar.error ?? hadiah.error;
+      if (galat != null && (!pendaftar.hasValue || !hadiah.hasValue)) return PesanGalat(GalatBimbel.dari(galat).pesan);
+    }
+    final peserta = pesertaDiterima(pendaftar.value ?? const []);
+    final tersimpan = hadiah.value ?? const <Hadiah>[];
+    if (!_terisi) {
+      _terisi = true;
+      _aturBaris(barisDariHadiah(tersimpan, peserta));
+    }
+    return PopScope(
+      canPop: !_sibuk,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _kepala(tersimpan),
+          const SizedBox(height: Jarak.s4),
+          _penerima(peserta),
+          const SizedBox(height: Jarak.s4),
+          _aksi(tersimpan),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dialog memilih peserta diterima yang belum menjadi penerima (cari nama, centang banyak).
+class _DialogPilihPeserta extends StatefulWidget {
+  const _DialogPilihPeserta({required this.calon});
+
+  final List<PendaftarProgram> calon;
+
+  @override
+  State<_DialogPilihPeserta> createState() => _DialogPilihPesertaState();
+}
+
+class _DialogPilihPesertaState extends State<_DialogPilihPeserta> {
+  final TextEditingController _cari = TextEditingController();
+  final Set<String> _dipilih = {};
+
+  @override
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = _cari.text.trim().toLowerCase();
+    final tampil = [for (final p in widget.calon) if (k.isEmpty || p.nama.toLowerCase().contains(k)) p];
+    return AlertDialog(
+      title: const Text('Tambah peserta'),
+      scrollable: true,
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _cari,
+              decoration: const InputDecoration(labelText: 'Cari nama peserta', prefixIcon: Icon(Icons.search)),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: Jarak.s2),
+            if (widget.calon.isEmpty)
+              const Text('Semua peserta diterima sudah ada di daftar penerima.')
+            else if (tampil.isEmpty)
+              const Text('Tidak ada nama yang cocok.')
+            else
+              for (final p in tampil.take(100))
+                CheckboxListTile(
+                  key: ValueKey('pilih-${p.uid}'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _dipilih.contains(p.uid),
+                  onChanged: (v) => setState(() => (v ?? false) ? _dipilih.add(p.uid) : _dipilih.remove(p.uid)),
+                  title: Text(p.nama),
+                  subtitle: p.kelas == null ? null : Text('Kelas ${p.kelas}'),
+                ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+        FilledButton(
+          onPressed: _dipilih.isEmpty ? null : () => Navigator.pop(context, [for (final p in widget.calon) if (_dipilih.contains(p.uid)) p]),
+          child: Text(_dipilih.isEmpty ? 'Tambah' : 'Tambah ${_dipilih.length}'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Dialog satu angka: poin yang sama untuk semua penerima.
+class _DialogPoinSama extends StatefulWidget {
+  const _DialogPoinSama();
+
+  @override
+  State<_DialogPoinSama> createState() => _DialogPoinSamaState();
+}
+
+class _DialogPoinSamaState extends State<_DialogPoinSama> {
+  final TextEditingController _poin = TextEditingController();
+  bool _dicoba = false;
+
+  @override
+  void dispose() {
+    _poin.dispose();
+    super.dispose();
+  }
+
+  void _pakai() {
+    setState(() => _dicoba = true);
+    final n = int.tryParse(_poin.text.trim());
+    if (galatPoin(n) == null) Navigator.pop(context, n);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Isi poin sama'),
+    content: TextField(
+      controller: _poin,
+      autofocus: true,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: InputDecoration(
+        labelText: 'Poin untuk semua penerima',
+        helperText: '1 sampai ${Kontrak.batasHadiahPoinMaks}.',
+        errorText: _dicoba ? galatPoin(int.tryParse(_poin.text.trim())) : null,
+      ),
+      onSubmitted: (_) => _pakai(),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+      FilledButton(onPressed: _pakai, child: const Text('Isi')),
+    ],
+  );
+}

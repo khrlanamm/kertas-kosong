@@ -7,6 +7,7 @@ import '../../layanan/fungsi.dart';
 import '../../tema.dart';
 import '../../util/csv.dart';
 import '../../util/pengawas.dart';
+import '../../util/peringkat_tryout.dart';
 import '../../util/unduh.dart';
 import '../../util/waktu.dart';
 import '../../widget/umum.dart';
@@ -44,14 +45,6 @@ class _TabHasilState extends ConsumerState<TabHasil> {
       if (mounted) setState(() => _menghitung = false);
     }
   }
-
-  List<Sesi> _urutkan(List<Sesi> sesi) => [...sesi]
-    ..sort((a, b) {
-      final skor = (b.skorRata ?? -1).compareTo(a.skorRata ?? -1);
-      if (skor != 0) return skor;
-      final benar = b.totalBenar.compareTo(a.totalBenar);
-      return benar != 0 ? benar : a.nama.compareTo(b.nama);
-    });
 
   String _csv(List<Sesi> sesi) {
     final u = widget.ujian;
@@ -97,7 +90,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
       loading: () => const Memuat(),
       error: (e, _) => PesanGalat('Gagal memuat hasil: $e'),
       data: (daftar) {
-        final terurut = _urutkan(daftar);
+        final terurut = urutkanSesiTryout(daftar);
         final selesai = daftar.where((s) => s.selesai).length;
         return ListView(
           padding: const EdgeInsets.all(20),

@@ -127,7 +127,7 @@ void main() {
     testWidgets('baris memuat nama, kelas, poin, dan rincian', (tester) async {
       await _pasang(tester, repo: _repo());
       final budi = find.byKey(const ValueKey('peringkat-u-budi'));
-      for (final teks in ['Budi S.', 'Kelas A', '40 poin', 'Hadir 3', 'Lintas kelas 1', 'Bonus 5', 'Abstrak 0', 'Koreksi -5']) {
+      for (final teks in ['Budi S.', 'Kelas A', '40 poin', 'Hadir 3', 'Lintas kelas 1', 'Bonus 5', 'Abstrak 0', 'Hadiah 0', 'Koreksi -5']) {
         expect(find.descendant(of: budi, matching: find.text(teks)), findsOneWidget, reason: teks);
       }
       final ani = find.byKey(const ValueKey('peringkat-u-ani'));
@@ -423,12 +423,12 @@ void main() {
       expect(unduh.berkas.single.mime, 'text/csv');
       final baris = unduh.berkas.single.isi.split('\n');
       expect(baris, [
-        'Peringkat;Nama;Kelas;Poin;Hadir;Lintas kelas;Bonus;Abstrak;Koreksi',
-        '1;Ani P.;A;55;4;0;0;5;0',
-        '2;Citra R.;B;40;4;0;0;0;0',
-        '2;Budi S.;A;40;3;1;5;0;-5',
-        '4;Dewi K.;B;10;1;0;0;0;0',
-        "5;'=SUM(1);A;0;0;0;0;0;0",
+        'Peringkat;Nama;Kelas;Poin;Hadir;Lintas kelas;Bonus;Abstrak;Hadiah;Koreksi',
+        '1;Ani P.;A;55;4;0;0;5;0;0',
+        '2;Citra R.;B;40;4;0;0;0;0;0',
+        '2;Budi S.;A;40;3;1;5;0;0;-5',
+        '4;Dewi K.;B;10;1;0;0;0;0;0',
+        "5;'=SUM(1);A;0;0;0;0;0;0;0",
       ]);
     });
 

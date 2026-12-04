@@ -18,12 +18,16 @@ final pengunduhProvider = Provider<Pengunduh>((ref) => unduhTeks);
 /// Pembuat id koreksi baru. Id harus unik dan lolos pola id dokumen aman (`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`).
 final pembuatIdKoreksiProvider = Provider<String Function()>((ref) => _idAcak);
 
+/// Pembuat id kampanye poin baru (kunci idempoten `kampanyeSimpan`). Pola `^[A-Za-z0-9][A-Za-z0-9-]{0,59}$`, tanpa `_`
+/// karena id hadiah berbentuk `{idKampanye}_{uid}`.
+final pembuatIdKampanyeProvider = Provider<String Function()>((ref) => () => _idAcak('kam'));
+
 final math.Random _acak = math.Random.secure();
 
-String _idAcak() {
+String _idAcak([String awalan = 'kor']) {
   final waktu = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
   final acak = [for (var i = 0; i < 3; i++) _acak.nextInt(1 << 30).toRadixString(36)].join();
-  return 'kor-$waktu-$acak';
+  return '$awalan-$waktu-$acak';
 }
 
 /// Berganti tiap menit menurut jam server; layar yang memantau status pertemuan memakainya supaya tidak dibangun ulang

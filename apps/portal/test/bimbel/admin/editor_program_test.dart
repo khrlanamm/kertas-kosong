@@ -6,6 +6,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_jadwal.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pemantauan.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_penempatan.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_hadiah.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
@@ -16,7 +17,7 @@ import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
 
-const _bimbel = ['info', 'struktur', 'pendaftaran', 'pendaftar', 'penempatan', 'jadwal', 'poin', 'pemantauan', 'peringkat', 'lanjutan'];
+const _bimbel = ['info', 'struktur', 'pendaftaran', 'pendaftar', 'penempatan', 'jadwal', 'poin', 'pemantauan', 'peringkat', 'hadiah', 'lanjutan'];
 const _seminar = ['info', 'pendaftaran', 'pendaftar', 'absen', 'lanjutan'];
 
 Finder _langkah(String id) => find.byKey(ValueKey('langkah-$id'));
@@ -44,7 +45,8 @@ FakeRepoBimbel _repo(ProgramBimbel p) => FakeRepoBimbel()
   ..isiPertemuan(p.id, [])
   ..isiSlot(p.id, [])
   ..isiPendaftarProgram(p.id, [])
-  ..isiMeet(p.id, []);
+  ..isiMeet(p.id, [])
+  ..isiKampanye(p.id, []);
 
 Future<GoRouterHasil> _buka(
   WidgetTester tester,
@@ -125,7 +127,7 @@ void main() {
     await ketuk(tester, _langkah('jadwal'));
     expect(find.byType(LangkahJadwal), findsOneWidget);
     // Empat langkah lainnya tersambung ke halaman aslinya masing-masing, dan alamat mengikuti langkah yang dibuka.
-    final langkah = {'pendaftar': find.byType(LangkahPendaftar), 'penempatan': find.byType(LangkahPenempatan), 'pemantauan': find.byType(LangkahPemantauan), 'peringkat': find.byType(LangkahPeringkat)};
+    final langkah = {'pendaftar': find.byType(LangkahPendaftar), 'penempatan': find.byType(LangkahPenempatan), 'pemantauan': find.byType(LangkahPemantauan), 'peringkat': find.byType(LangkahPeringkat), 'hadiah': find.byType(LangkahHadiah)};
     for (final e in langkah.entries) {
       await ketuk(tester, _langkah(e.key));
       expect(e.value, findsOneWidget, reason: e.key);
@@ -338,6 +340,7 @@ void main() {
     'poin': ['Poin dan absen', 'Poin hadir', 'Masa abstrak (hari)', 'Kembalikan bawaan'],
     'pemantauan': ['Belum ada pertemuan'],
     'peringkat': ['Peringkat peserta', 'Hitung ulang peringkat', 'Belum ada skor'],
+    'hadiah': ['Kampanye poin', 'Buat kampanye', 'Belum ada kampanye'],
     'lanjutan': ['Status program', 'Tandai selesai', 'Salin program', 'Turunkan rekaman', 'Hapus program beserta datanya'],
   };
   const isiSeminar = <String, List<String>>{

@@ -10,6 +10,7 @@ import '../providers.dart' show authProvider;
 import 'model_alumni.dart';
 import 'model_anggota.dart';
 import 'model_kelas.dart';
+import 'model_presensi.dart' show Hadiah, Kampanye;
 import 'model_program.dart';
 
 // Provider data fitur bimbel. Semua dapat di-override di tes (`ProviderScope(overrides: [...])`): `fungsiBimbelProvider` dan
@@ -106,6 +107,18 @@ final pertemuanProgramProvider = StreamProvider.autoDispose.family<List<Pertemua
 
 final meetProgramProvider = StreamProvider.autoDispose.family<List<Meet>, String>(
   (ref, pid) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauMeet(pid)),
+  retry: _tanpaUlang,
+);
+
+/// Kampanye poin program (hanya admin), paling banyak 100.
+final kampanyeProgramProvider = StreamProvider.autoDispose.family<List<Kampanye>, String>(
+  (ref, pid) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauKampanye(pid)),
+  retry: _tanpaUlang,
+);
+
+/// Penerima satu kampanye (hanya admin), paling banyak 300.
+final hadiahKampanyeProvider = StreamProvider.autoDispose.family<List<Hadiah>, ({String programId, String idKampanye})>(
+  (ref, k) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauHadiahKampanye(k.programId, k.idKampanye)),
   retry: _tanpaUlang,
 );
 

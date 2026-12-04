@@ -61,6 +61,7 @@ class BarisPeringkat extends StatelessWidget {
                 Text('Lintas kelas ${skor.lintas}', style: tema.bodySmall),
                 Text('Bonus ${skor.bonus}', style: tema.bodySmall),
                 Text('Abstrak ${skor.abstrak}', style: tema.bodySmall),
+                Text('Hadiah ${skor.hadiah}', style: tema.bodySmall),
                 Text('Koreksi $koreksi', style: tema.bodySmall),
               ],
             ),

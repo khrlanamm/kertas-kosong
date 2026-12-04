@@ -1,0 +1,110 @@
+import '../../../../data/bimbel/kontrak.dart';
+import '../../../../data/bimbel/model_anggota.dart' show PendaftarProgram;
+import '../../../../data/bimbel/model_presensi.dart' show Hadiah;
+import '../../../../data/model.dart' show Sesi, StatusPendaftar;
+import '../../../../data/bimbel/model_program.dart' show PeranProgram;
+import '../../../../layanan/bimbel/fungsi_bimbel.dart' show ItemHadiah;
+
+// Susunan editor kampanye poin: penerima, validasi, selisih yang dikirim ke `hadiahAtur`, dan bantuan isi dari peringkat
+// tryout. Semua fungsi murni.
+
+/// Satu penerima yang sedang disunting. [poin] null = belum diisi atau bukan bilangan bulat.
+typedef BarisPenerima = ({String uid, String nama, String? kelas, int? poin, String catatan});
+
+/// Peserta diterima program (calon penerima), urut nama.
+List<PendaftarProgram> pesertaDiterima(Iterable<PendaftarProgram> pendaftar) => [
+  for (final p in pendaftar)
+    if (p.peran == PeranProgram.peserta && p.status == StatusPendaftar.diterima) p,
+]..sort((a, b) => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()));
+
+/// Baris awal editor dari hadiah tersimpan; nama dan kelas dari [peserta] (uid yang tidak ada lagi tetap tampil dengan
+/// nama "Bukan peserta lagi"). Urut nama.
+List<BarisPenerima> barisDariHadiah(Iterable<Hadiah> hadiah, Iterable<PendaftarProgram> peserta) {
+  final peta = {for (final p in peserta) p.uid: p};
+  return [
+    for (final h in hadiah)
+      (uid: h.uid, nama: peta[h.uid]?.nama ?? 'Bukan peserta lagi', kelas: peta[h.uid]?.kelas, poin: h.poin, catatan: h.catatan),
+  ]..sort((a, b) => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()));
+}
+
+/// Pesan galat poin satu baris, atau null bila sah (1..`Kontrak.batasHadiahPoinMaks`).
+String? galatPoin(int? poin) {
+  if (poin == null) return 'Isi poin.';
+  if (poin < 1) return 'Minimal 1.';
+  if (poin > Kontrak.batasHadiahPoinMaks) return 'Maksimal ${Kontrak.batasHadiahPoinMaks}.';
+  return null;
+}
+
+/// Pesan galat catatan satu baris, atau null bila sah.
+String? galatCatatan(String catatan) =>
+    catatan.trim().length > Kontrak.batasHadiahCatatanMaks ? 'Maksimal ${Kontrak.batasHadiahCatatanMaks} karakter.' : null;
+
+/// Galat judul dan keterangan kampanye (sama dengan batas server), atau daftar kosong.
+List<String> galatKepala({required String judul, required String keterangan}) => [
+  if (judul.trim().length < Kontrak.batasKampanyeJudulMin) 'Judul kampanye minimal ${Kontrak.batasKampanyeJudulMin} karakter.',
+  if (judul.trim().length > Kontrak.batasKampanyeJudulMaks) 'Judul kampanye maksimal ${Kontrak.batasKampanyeJudulMaks} karakter.',
+  if (keterangan.trim().length > Kontrak.batasKampanyeKeteranganMaks) 'Keterangan maksimal ${Kontrak.batasKampanyeKeteranganMaks} karakter.',
+];
+
+/// Butir `hadiahAtur` yang perlu dikirim supaya hadiah tersimpan sama dengan [baris]: penerima baru, nilai atau catatan
+/// yang berubah, dan penerima tersimpan yang dihapus dari daftar (dikirim `poin: 0`). Baris dengan poin tak sah dilewati
+/// (validasi menolaknya lebih dulu). Urut seperti [baris], lalu yang dikeluarkan.
+List<ItemHadiah> perubahanHadiah(Iterable<Hadiah> tersimpan, Iterable<BarisPenerima> baris) {
+  final lama = {for (final h in tersimpan) h.uid: h};
+  final uidBaris = <String>{};
+  final hasil = <ItemHadiah>[];
+  for (final b in baris) {
+    uidBaris.add(b.uid);
+    final poin = b.poin;
+    if (poin == null || galatPoin(poin) != null) continue;
+    final catatan = b.catatan.trim();
+    final h = lama[b.uid];
+    if (h == null || h.poin != poin || h.catatan != catatan) hasil.add(ItemHadiah(uid: b.uid, poin: poin, catatan: catatan));
+  }
+  for (final h in tersimpan) {
+    if (!uidBaris.contains(h.uid)) hasil.add(ItemHadiah(uid: h.uid, poin: 0, catatan: ''));
+  }
+  return hasil;
+}
+
+/// Satu baris pilihan pada bantuan tryout: [peringkat] posisi dalam urutan hasil tryout (1 = tertinggi), [peserta] false
+/// bila akun itu bukan peserta diterima program (tidak bisa dipilih).
+typedef CalonTryout = ({int peringkat, Sesi sesi, bool peserta, String? kelas});
+
+/// Calon penerima dari hasil tryout yang sudah [terurut] (lihat `urutkanSesiTryout`): hanya sesi berskor dan bukan sesi
+/// uji. Peringkat dihitung di antara sesi berskor itu.
+List<CalonTryout> calonDariTryout(List<Sesi> terurut, Iterable<PendaftarProgram> peserta) {
+  final peta = {for (final p in peserta) p.uid: p};
+  final berskor = [
+    for (final s in terurut)
+      if (s.skorRata != null && !s.uji) s,
+  ];
+  return [
+    for (var i = 0; i < berskor.length; i++) (peringkat: i + 1, sesi: berskor[i], peserta: peta.containsKey(berskor[i].uid), kelas: peta[berskor[i].uid]?.kelas),
+  ];
+}
+
+/// Uid [jumlah] calon peserta teratas (bukan peserta dilewati).
+Set<String> teratas(List<CalonTryout> calon, int jumlah) => {
+  for (final c in calon.where((c) => c.peserta).take(jumlah)) c.sesi.uid,
+};
+
+/// Catatan otomatis untuk penerima dari tryout, dipotong ke batas catatan.
+String catatanTryout(int peringkat, String judulTryout) {
+  final teks = 'Peringkat $peringkat $judulTryout'.trim();
+  return teks.length <= Kontrak.batasHadiahCatatanMaks ? teks : teks.substring(0, Kontrak.batasHadiahCatatanMaks).trimRight();
+}
+
+/// Gabungkan [masuk] ke [baris]: uid yang sudah ada diganti poin dan catatannya, yang baru ditambahkan di akhir.
+List<BarisPenerima> gabungBaris(List<BarisPenerima> baris, Iterable<BarisPenerima> masuk) {
+  final hasil = [...baris];
+  for (final m in masuk) {
+    final i = hasil.indexWhere((b) => b.uid == m.uid);
+    if (i < 0) {
+      hasil.add(m);
+    } else {
+      hasil[i] = (uid: m.uid, nama: hasil[i].nama, kelas: hasil[i].kelas, poin: m.poin, catatan: m.catatan);
+    }
+  }
+  return hasil;
+}

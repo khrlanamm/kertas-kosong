@@ -72,7 +72,7 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
       context,
       judul: 'Hitung ulang peringkat?',
       isi:
-          'Server memeriksa ulang poin semua peserta dari catatan absen, koreksi, dan abstrak, memperbaiki yang tidak cocok, '
+          'Server memeriksa ulang poin semua peserta dari catatan absen, koreksi, abstrak, dan hadiah, memperbaiki yang tidak cocok, '
           'dan menyegarkan nama tampil. Ini bisa memakan waktu beberapa menit; jangan tutup halaman ini.',
       ya: 'Hitung ulang',
     );
@@ -235,7 +235,7 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
       return const Kosong(
         ikon: Icons.leaderboard_outlined,
         judul: 'Belum ada skor',
-        pesan: 'Skor muncul setelah peserta pertama absen atau mendapat koreksi poin.',
+        pesan: 'Skor muncul setelah peserta pertama absen, mendapat koreksi poin, atau menerima hadiah.',
       );
     }
     final papan = susunPapan(skor);

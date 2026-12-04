@@ -29,7 +29,7 @@ List<BarisPapan> saringPapan(List<BarisPapan> papan, String kueri) {
 
 /// CSV papan peringkat. Poin memakai nilai tampil (tidak negatif).
 String csvPeringkat(List<BarisPapan> papan) {
-  final kepala = ['Peringkat', 'Nama', 'Kelas', 'Poin', 'Hadir', 'Lintas kelas', 'Bonus', 'Abstrak', 'Koreksi'];
+  final kepala = ['Peringkat', 'Nama', 'Kelas', 'Poin', 'Hadir', 'Lintas kelas', 'Bonus', 'Abstrak', 'Hadiah', 'Koreksi'];
   return barisCsvBerangka([
     kepala,
     for (final b in papan)
@@ -42,6 +42,7 @@ String csvPeringkat(List<BarisPapan> papan) {
         b.skor.lintas,
         b.skor.bonus,
         b.skor.abstrak,
+        b.skor.hadiah,
         b.skor.koreksi,
       ],
   ]);
