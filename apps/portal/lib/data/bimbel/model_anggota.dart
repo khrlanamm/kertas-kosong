@@ -426,6 +426,7 @@ class PendaftarProgram {
     this.kelas,
     required this.data,
     this.fotoPath = '',
+    this.buktiPath = const {},
     this.catatanAdmin = '',
     this.dibuat,
     this.diperbarui,
@@ -449,6 +450,10 @@ class PendaftarProgram {
 
   /// Selalu `foto/{pid}/{uid}/formal` bila ada foto; foto hanya terbaca lewat `ambilFoto`.
   final String fotoPath;
+
+  /// Bukti media sosial yang tersimpan (A-125): selalu `foto/{pid}/{uid}/bukti-{platform}`; berkasnya hanya terbaca lewat
+  /// `ambilFoto` dengan `jenis`. Kosong bila belum ada bukti.
+  final Map<PlatformSosmed, String> buktiPath;
 
   /// Terlihat oleh pendaftar.
   final String catatanAdmin;
@@ -476,6 +481,10 @@ class PendaftarProgram {
       kelas: teksAtauNull(m['kelas']),
       data: DataPendaftar.dariMap(m['data'], peran),
       fotoPath: teksDari(m['fotoPath']),
+      buktiPath: {
+        for (final p in PlatformSosmed.values)
+          if (teksDari(petaDari(m['buktiPath'])[p.nilai]).isNotEmpty) p: teksDari(petaDari(m['buktiPath'])[p.nilai]),
+      },
       catatanAdmin: teksDari(m['catatanAdmin']),
       dibuat: waktuDari(m['dibuat']),
       diperbarui: waktuDari(m['diperbarui']),
@@ -487,4 +496,10 @@ class PendaftarProgram {
 
   String get nama => data.nama;
   bool get diterima => status == StatusPendaftar.diterima;
+
+  /// Ada foto formal tersimpan.
+  bool get adaFoto => fotoPath.isNotEmpty;
+
+  /// Ada bukti [platform] tersimpan.
+  bool adaBukti(PlatformSosmed platform) => buktiPath.containsKey(platform);
 }

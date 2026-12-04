@@ -6,7 +6,7 @@ import '../../data/bimbel/dasar.dart';
 import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_anggota.dart' show DataPendaftar;
 import '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen, StatusAbsen, StatusAbstrak, SumberKampanye;
-import '../../data/bimbel/model_program.dart' show PeranProgram;
+import '../../data/bimbel/model_program.dart' show JenisFoto, PeranProgram, PlatformSosmed;
 import '../../data/model.dart' show JenisProgram, StatusPendaftar;
 import '../../util/bimbel/gambar.dart' show FotoSiap;
 import 'galat_bimbel.dart';
@@ -139,20 +139,38 @@ class FungsiBimbel {
   // ---------------------------------------------------------------------------------------------
   // Pendaftaran (8.1, 8.2)
 
-  /// Daftar atau ubah pendaftaran dari isian formulir. [data] menentukan peran. Foto bimbel wajib saat pertama kali.
-  Future<StatusPendaftar> daftarProgram({required String programId, required DataPendaftar data, FotoSiap? foto}) =>
-      daftarProgramPeta(programId: programId, peran: data.peran, data: data.keMap(), foto: foto);
+  /// Daftar atau ubah pendaftaran dari isian formulir. [data] menentukan peran. Foto bimbel wajib saat pertama kali, kecuali
+  /// [fotoDari] (id program bimbel tempat foto formal lama disimpan) dikirim sebagai gantinya. [bukti] = tangkapan layar
+  /// media sosial per platform (A-125); yang tidak dikirim tetap memakai berkas tersimpan.
+  Future<StatusPendaftar> daftarProgram({
+    required String programId,
+    required DataPendaftar data,
+    FotoSiap? foto,
+    Map<PlatformSosmed, FotoSiap> bukti = const {},
+    String? fotoDari,
+  }) => daftarProgramPeta(programId: programId, peran: data.peran, data: data.keMap(), foto: foto, bukti: bukti, fotoDari: fotoDari);
 
   /// Bentuk mentah [daftarProgram]; [data] sudah berupa `DataPendaftar.keMap()`.
-  Future<StatusPendaftar> daftarProgramPeta({required String programId, required PeranProgram peran, required Map<String, Object?> data, FotoSiap? foto}) async {
+  Future<StatusPendaftar> daftarProgramPeta({
+    required String programId,
+    required PeranProgram peran,
+    required Map<String, Object?> data,
+    FotoSiap? foto,
+    Map<PlatformSosmed, FotoSiap> bukti = const {},
+    String? fotoDari,
+  }) async {
     final d = await _kirim(Kontrak.callableDaftarProgram, {
       'programId': programId,
       'peran': peran.nilai,
       'data': data,
-      if (foto != null) 'foto': {'tipe': foto.tipe, 'base64': base64Encode(foto.bytes)},
+      if (foto != null) 'foto': _berkas(foto),
+      if (bukti.isNotEmpty) 'bukti': {for (final p in PlatformSosmed.values) if (bukti[p] case final b?) p.nilai: _berkas(b)},
+      'fotoDari': ?fotoDari,
     }, BatasWaktu.daftarProgram);
     return StatusPendaftar.dari(d['status']);
   }
+
+  static Map<String, Object?> _berkas(FotoSiap f) => {'tipe': f.tipe, 'base64': base64Encode(f.bytes)};
 
   /// Batalkan pendaftaran sendiri. True bila server membatalkan.
   Future<bool> batalDaftarProgram(String programId) async {
@@ -499,9 +517,11 @@ class FungsiBimbel {
     }, BatasWaktu.kelolaBankSoal),
   );
 
-  /// Foto formal pendaftar (pemilik untuk dirinya, admin untuk siapa pun).
-  Future<FotoFormal> ambilFoto(String programId, {String? uid}) async =>
-      FotoFormal.dariMap(await _kirim(Kontrak.callableAmbilFoto, {'programId': programId, 'uid': ?uid}, BatasWaktu.ambilFoto));
+  /// Berkas pendaftar (pemilik untuk dirinya, admin untuk siapa pun): foto formal, atau bukti media sosial bila [jenis]
+  /// diisi (A-126). [jenis] null tidak dikirim (server membaca foto formal).
+  Future<FotoFormal> ambilFoto(String programId, {String? uid, JenisFoto? jenis}) async => FotoFormal.dariMap(
+    await _kirim(Kontrak.callableAmbilFoto, {'programId': programId, 'uid': ?uid, 'jenis': ?jenis?.nilai}, BatasWaktu.ambilFoto),
+  );
 
   /// Jam server dalam milidetik sejak epoch. Jawaban tanpa angka dianggap rusak dan dilempar sebagai [GalatBimbel]
   /// supaya jam klien tidak diselaraskan ke nilai palsu.

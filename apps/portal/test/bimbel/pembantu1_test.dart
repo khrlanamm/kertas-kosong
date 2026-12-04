@@ -42,6 +42,27 @@ void main() {
     }
   });
 
+  group('tautan: vektor-tautan-sosmed.json (A-124)', () {
+    final vektor = (_baca('vektor-tautan-sosmed.json') as List).cast<Map<String, dynamic>>();
+
+    test('fixture terbaca dan memuat kedua platform', () {
+      expect(vektor.length, greaterThanOrEqualTo(20));
+      expect(vektor.map((v) => v['platform']).toSet(), Kontrak.daftarPlatformSosmed.toSet());
+    });
+
+    for (final v in vektor) {
+      final url = v['url'];
+      final platform = v['platform'] as String;
+      final harus = v['valid'] as bool;
+      test('$platform $url -> $harus (${v['catatan']})', () => expect(tautanSosmedValid(platform, url), harus));
+    }
+
+    test('platform tidak dikenal selalu ditolak', () {
+      expect(tautanSosmedValid('tiktok', 'https://www.instagram.com/komunitaskertaskosong'), isFalse);
+      expect(tautanSosmedValid(Kontrak.platformSosmedInstagram, null), isFalse);
+    });
+  });
+
   group('tautan: kasus tepi', () {
     test('bukan teks ditolak tanpa melempar', () {
       for (final x in <Object?>[null, 1, true, <String>[], <String, String>{}]) {
