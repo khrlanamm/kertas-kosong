@@ -84,6 +84,7 @@ void main() {
     'adminBankSoal': Rute.adminBankSoal,
     'adminBankSoalDetail': Rute.adminBankSoalDetail('s1'),
     'adminPengguna': Rute.adminPengguna,
+    'adminAlumni': Rute.adminAlumni,
   };
 
   group('setiap Rute.* cocok dengan tepat satu rute di tabel', () {

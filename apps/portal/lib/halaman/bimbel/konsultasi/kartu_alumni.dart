@@ -133,7 +133,10 @@ class KartuAlumni extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               atas,
-              Padding(padding: const EdgeInsets.only(top: Jarak.s3), child: bawah),
+              Padding(
+                padding: const EdgeInsets.only(top: Jarak.s3),
+                child: bawah,
+              ),
             ],
           ),
         ),

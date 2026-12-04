@@ -23,8 +23,6 @@ class KartuKonsultasi extends StatelessWidget {
       icon: const Icon(Icons.arrow_forward),
       label: const Text('Buka'),
     ),
-    child: const Text(
-      'Tanya kakak alumni dan konselor jurusan tentang kampus dan jurusan incaranmu.',
-    ),
+    child: const Text('Tanya kakak alumni dan konselor jurusan tentang kampus dan jurusan incaranmu.'),
   );
 }
