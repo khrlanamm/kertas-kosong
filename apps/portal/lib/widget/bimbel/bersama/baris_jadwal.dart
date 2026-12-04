@@ -4,6 +4,7 @@ import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../tema.dart';
+import '../../../util/waktu.dart';
 import '../../umum.dart';
 import 'komponen_umum.dart';
 import 'provider_bersama.dart';
@@ -21,6 +22,44 @@ class _Penanda extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Label(teks, nada: nada, ikon: ikon);
+}
+
+/// Tanda "Jadwal digeser" dengan jadwal semula dan alasannya (kontrak 4.6, A-122). Hanya tampil selama geser terakhir masih
+/// berlaku ([Pertemuan.geserTerakhir]); selain itu kosong. Alasan memang terbaca semua akun sah.
+class TandaJadwalDigeser extends StatelessWidget {
+  const TandaJadwalDigeser({super.key, required this.pertemuan, this.jarakAtas = 0});
+
+  final Pertemuan pertemuan;
+
+  /// Jarak di atas tanda bila tampil (tanpa ruang kosong bila tidak tampil).
+  final double jarakAtas;
+
+  /// "Senin, 1 Maret 2027, 08.00 WIB sampai 10.00 WIB".
+  static String teksSemula(GeserJadwal g) => '${formatTanggalJam(g.mulaiLama!)} sampai ${formatJam(g.selesaiLama!)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final g = pertemuan.geserTerakhir;
+    if (g == null) return const SizedBox.shrink();
+    final tema = Theme.of(context).textTheme;
+    final alasan = g.alasan.trim();
+    return Padding(
+      padding: EdgeInsets.only(top: jarakAtas),
+      child: Semantics(
+        container: true,
+        child: Column(
+          key: ValueKey('jadwal-digeser-${pertemuan.id}'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Label('Jadwal digeser', nada: Nada.peringatan, ikon: Icons.update),
+            const SizedBox(height: Jarak.s1),
+            Text('Semula ${teksSemula(g)}.', style: tema.bodySmall),
+            if (alasan.isNotEmpty) Text('Alasan: $alasan', style: tema.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Satu pertemuan di layar jadwal: kelas, waktu, status, tombol Meet, dan tautan ke detail. Kelas sendiri disorot dengan
@@ -99,6 +138,7 @@ class BarisJadwal extends StatelessWidget {
                     Expanded(child: Text(teksWaktuPertemuan(pertemuan))),
                   ],
                 ),
+                TandaJadwalDigeser(pertemuan: pertemuan, jarakAtas: Jarak.s2),
                 if (judul.isNotEmpty) ...[const SizedBox(height: 2), Text(judul, style: tema.bodySmall)],
                 const SizedBox(height: Jarak.s2),
                 Wrap(

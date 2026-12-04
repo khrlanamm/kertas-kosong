@@ -101,7 +101,7 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `program/{pid}/pendaftar/{uid}` | data pendaftaran, `fotoPath`, status, kelas, `catatanAdmin`; seminar: `hadir` dan penghitung percobaan kode `coba` | pemilik, admin | fungsi; admin hanya `catatanAdmin` |
 | `program/{pid}/catatanInternal/{uid}` | catatan seleksi untuk admin | admin | admin |
 | `program/{pid}/slot/{kelas_mapel}` | tentor dan fasilitator satu kelas dan mapel | akun sah | fungsi |
-| `program/{pid}/pertemuan/{kelas_mapel_fase}` | jadwal, `linkRekaman`, `catatan`, keadaan absen | akun sah | fungsi; admin judul, catatan, rekaman; fasilitator slot catatan dan rekaman |
+| `program/{pid}/pertemuan/{kelas_mapel_fase}` | jadwal dan riwayat geser (`riwayatJadwal`), `linkRekaman`, `catatan`, keadaan absen | akun sah | fungsi; admin judul, catatan, rekaman; fasilitator slot catatan dan rekaman |
 | `program/{pid}/meet/{pertemuanId}` | tautan Meet, terpisah dari `pertemuan` | admin, anggota diterima | admin, fasilitator slot |
 | `program/{pid}/materi/{pertemuanId_n}` | tautan, catatan, atau berkas materi | akun sah | admin, tentor slot (milik sendiri) |
 | `program/{pid}/absen/{pertemuanId_uid}` | satu catatan hadir | akun sah (dengan `limit`) | fungsi |
@@ -180,7 +180,7 @@ Lima callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masi
 |---|---|
 | `kelolaProgram` | `simpan`, `salin`, `pratinjauHapus`, `buatPertemuan`, `aturJadwal`, `kesiapan`, `isiDataUji`, `turunkanRekaman` |
 | `kelolaPendaftar` | `putuskan`, `bagiKelas`, `hapus`, `aturSlot` |
-| `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba`, `bukaSeminar`, `tutupSeminar`, `hadirSeminar`, `hapusHadirSeminar`, `kampanyeSimpan`, `hadiahAtur`, `kampanyeBatal` |
+| `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba`, `bukaSeminar`, `tutupSeminar`, `hadirSeminar`, `hapusHadirSeminar`, `kampanyeSimpan`, `hadiahAtur`, `kampanyeBatal`, `geserJadwal` |
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
 
@@ -257,7 +257,7 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 
 ### Hari kelas
 
-1. Admin mengisi jadwal (`aturJadwal`). Fasilitator memasang tautan Meet (`meet`) dan, sesudah kelas, rekaman (`pertemuan.linkRekaman`).
+1. Admin mengisi jadwal (`aturJadwal`). Fasilitator slot (sebelum absensi pernah dibuka) atau admin menggeser satu pertemuan dengan alasan (`kelolaPresensi.geserJadwal`); riwayatnya tersimpan di pertemuan. Fasilitator memasang tautan Meet (`meet`) dan, sesudah kelas, rekaman (`pertemuan.linkRekaman`).
 2. Fasilitator memanggil `kelolaPresensi` dengan aksi `buka`: server membuat rahasia acak baru di `rahasia/kunci`.
 3. Layar QR memanggil `kodeAbsen` dan memutar kode secara lokal menurut jam server.
 4. Peserta memindai QR atau mengetik kode 6 digit; `absen` memeriksa pemanggil, jendela waktu, dan kode, lalu satu transaksi membuat catatan hadir dan menambah skor.

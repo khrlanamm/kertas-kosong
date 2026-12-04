@@ -105,6 +105,9 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.hadiahPoinMaks, 1000);
     assert.equal(B.hadiahCatatanMaks, 100);
     assert.equal(B.hadiahDaftarMaks, 100);
+    assert.equal(B.geserAlasanMin, 5);
+    assert.equal(B.geserAlasanMaks, 200);
+    assert.equal(B.riwayatJadwalMaks, 20);
     assert.equal(B.tautanMaks, 500);
     assert.equal(B.catatanPertemuanMaks, 1000);
     assert.equal(B.judulPertemuanMaks, 120);
@@ -206,6 +209,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
       "kampanyeSimpan",
       "hadiahAtur",
       "kampanyeBatal",
+      "geserJadwal",
     ]);
     assert.deepEqual([...S.AKSI.kelolaAbstrak], ["kirim", "tinjau"]);
     assert.deepEqual([...S.AKSI.kelolaBankSoal], ["salinKeTryout"]);
@@ -244,6 +248,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.deepEqual([...S.ENUM.tampilNama], ["singkat", "lengkap"]);
     assert.deepEqual([...S.ENUM.alasanAbsen], ["programTidakAktif", "bukanAnggota", "bukanPeserta", "belumDapatKelas", "absenTutup", "terlaluBanyak", "terkunci", "kodeTidakValid", "abstrakDiterima", "belumDaftar", "belumDiterima"]);
     assert.deepEqual([...S.ENUM.caraHadir], ["qr", "kode", "manual"]);
+    assert.deepEqual([...S.ENUM.olehPeran], ["admin", "fasilitator"]);
     for (const [grup, daftar] of Object.entries(S.ENUM)) assert.equal(new Set(daftar).size, daftar.length, `${grup} memuat nilai ganda`);
   });
 

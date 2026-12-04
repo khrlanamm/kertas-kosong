@@ -11,6 +11,7 @@ import { koreksi } from "./koreksi.js";
 import { resetCoba } from "./resetCoba.js";
 import { bukaSeminar, hadirSeminar, hapusHadirSeminar, tutupSeminar } from "./seminar.js";
 import { hadiahAtur, kampanyeBatal, kampanyeSimpan } from "./hadiah.js";
+import { geserJadwal } from "./geserJadwal.js";
 
 /** Nama aksi kelolaPresensi. Sumber tunggal: AKSI di skema.ts. */
 export const AKSI_PRESENSI = AKSI.kelolaPresensi;
@@ -35,6 +36,8 @@ const pengendaliMentah: Readonly<Record<AksiKelolaPresensi, Pengendali>> = {
   kampanyeSimpan,
   hadiahAtur,
   kampanyeBatal,
+  // Geser jadwal satu pertemuan (fasilitator slot atau admin): presensi/geserJadwal.ts.
+  geserJadwal,
 };
 
 /**

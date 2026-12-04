@@ -65,6 +65,40 @@ void main() {
     }
   });
 
+  testWidgets('tanda Jadwal digeser di kartu pertemuan berikutnya dan jadwal terdekat (A-122)', (tester) async {
+    Pertemuan digeser(Pertemuan p) => Pertemuan(
+      id: p.id,
+      kelas: p.kelas,
+      mapel: p.mapel,
+      fase: p.fase,
+      mulai: p.mulai,
+      selesai: p.selesai,
+      riwayatJadwal: [
+        GeserJadwal(
+          mulaiLama: p.mulai!.subtract(const Duration(days: 1)),
+          selesaiLama: p.selesai!.subtract(const Duration(days: 1)),
+          mulaiBaru: p.mulai,
+          selesaiBaru: p.selesai,
+          alasan: 'Bentrok dengan ujian sekolah.',
+          olehPeran: 'admin',
+          pada: DateTime.utc(2027, 2, 25),
+        ),
+      ],
+    );
+    final daftar = pertemuanLengkap();
+    daftar[0] = digeser(daftar[0]);
+    daftar[1] = digeser(daftar[1]);
+    final repo = FakeRepoBimbel();
+    isiBeranda(repo, pertemuan: daftar);
+    await pasangBeranda(tester, repo: repo, lebar: 1280, tinggi: 3000);
+    // A_pu_1 di kartu utama, A_ppu_1 di jadwal terdekat.
+    expect(find.byKey(const ValueKey('jadwal-digeser-A_pu_1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('jadwal-digeser-A_ppu_1')), findsOneWidget);
+    expect(find.text('Semula Senin, 1 Maret 2027, 09.00 WIB sampai 10.30 WIB.'), findsOneWidget);
+    expect(find.text('Alasan: Bentrok dengan ujian sekolah.'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('kartu pertemuan: mapel, jadwal WIB, hitung mundur, dan Meet belum aktif', (tester) async {
     final repo = FakeRepoBimbel();
     isiBeranda(repo);

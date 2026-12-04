@@ -204,6 +204,9 @@ class LingkunganUji {
   final PenulisPalsu penulis = PenulisPalsu();
   final LayarNyalaPalsu layar = LayarNyalaPalsu();
   final JamUji jam;
+
+  /// Override tambahan untuk tes tertentu (mis. pemilih waktu palsu); dipasang sesudah override bawaan.
+  final List<Override> tambahan = [];
   late final GoRouter router;
 
   /// Majukan jam server dan beri waktu stream detak serta pembangunan ulang menyusul (stream butuh satu putaran).
@@ -255,6 +258,7 @@ class LingkunganUji {
     penulisPertemuanProvider.overrideWithValue(penulis),
     layarNyalaProvider.overrideWithValue(layar),
     asalAplikasiProvider.overrideWithValue(asalUji),
+    ...tambahan,
   ];
 
   /// Pasang aplikasi kecil di [lokasi] (`/beranda` atau jalur QR).

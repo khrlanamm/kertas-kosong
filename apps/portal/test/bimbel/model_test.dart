@@ -464,6 +464,44 @@ void main() {
       expect(ditutup.status(utc('2027-03-01T02:00:00Z')), StatusPertemuan.terjadwal);
     });
 
+    test('riwayat geser jadwal (A-122): entri terbaca; geserTerakhir hanya bila mulaiBaru sama dengan mulai sekarang', () {
+      final digeser = Pertemuan.dariMap('A_pu_1', satu('pertemuan', 'digeser fasilitator dengan alasan').data);
+      expect(digeser.riwayatJadwal, hasLength(1));
+      final e = digeser.riwayatJadwal.single;
+      expect(e.mulaiLama, samaWaktu(utc('2027-03-01T01:00:00Z')));
+      expect(e.selesaiLama, samaWaktu(utc('2027-03-01T03:00:00Z')));
+      expect(e.mulaiBaru, samaWaktu(utc('2027-03-02T01:00:00Z')));
+      expect(e.selesaiBaru, samaWaktu(utc('2027-03-02T03:00:00Z')));
+      expect(e.alasan, 'Bentrok dengan ujian sekolah.');
+      expect(e.olehPeran, Kontrak.olehPeranFasilitator);
+      expect(e.olehAdmin, isFalse);
+      expect(e.pada, isNotNull);
+      expect(digeser.geserTerakhir, same(e));
+
+      final dua = Pertemuan.dariMap('A_pu_1', satu('pertemuan', 'digeser dua kali, terakhir oleh admin').data);
+      expect(dua.riwayatJadwal, hasLength(2));
+      expect(dua.geserTerakhir?.olehAdmin, isTrue);
+      expect(dua.geserTerakhir?.mulaiLama, samaWaktu(utc('2027-03-02T01:00:00Z')), reason: 'waktu lama = geser sebelumnya');
+
+      // Jadwal diubah lagi lewat aturJadwal (tanpa riwayat): tanda geser tidak lagi berlaku.
+      final dasar = Map<String, dynamic>.from(satu('pertemuan', 'digeser fasilitator dengan alasan').data);
+      final diaturLagi = Pertemuan.dariMap('A_pu_1', {...dasar, 'mulai': Timestamp.fromDate(utc('2027-03-04T01:00:00Z'))});
+      expect(diaturLagi.geserTerakhir, isNull);
+      expect(Pertemuan.dariMap('A_pu_1', {...dasar, 'mulai': null}).geserTerakhir, isNull);
+      expect(Pertemuan.dariMap('A_pu_1', satu('pertemuan', 'terjadwal dua jam').data).riwayatJadwal, isEmpty);
+      expect(Pertemuan.dariMap('A_pu_1', satu('pertemuan', 'terjadwal dua jam').data).geserTerakhir, isNull);
+      // Data rusak tidak melempar: bukan larik menjadi kosong; entri tanpa waktu lama tidak dianggap geser yang berlaku.
+      expect(Pertemuan.dariMap('A_pu_1', {...dasar, 'riwayatJadwal': 'rusak'}).riwayatJadwal, isEmpty);
+      final tanpaLama = Pertemuan.dariMap('A_pu_1', {
+        ...dasar,
+        'riwayatJadwal': [
+          {'mulaiBaru': dasar['mulai'], 'alasan': 'x'},
+        ],
+      });
+      expect(tanpaLama.riwayatJadwal, hasLength(1));
+      expect(tanpaLama.geserTerakhir, isNull);
+    });
+
     test('jendela buka absen fasilitator: mulai-60 menit sampai selesai+180 menit', () {
       final p = Pertemuan.dariMap('A_pu_1', satu('pertemuan', 'terjadwal dua jam').data);
       const ms = Duration(milliseconds: 1);

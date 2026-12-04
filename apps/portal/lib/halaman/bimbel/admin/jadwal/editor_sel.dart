@@ -8,13 +8,17 @@ import 'kerangka_dialog.dart';
 import 'model_jadwal.dart';
 import 'pemilih_waktu.dart';
 
-/// Hasil editor sel. [mulai] dan [selesai] null keduanya = kosongkan jadwal.
+/// Hasil editor sel. [mulai] dan [selesai] null keduanya = kosongkan jadwal. [geser] true: admin memilih "Geser dengan
+/// alasan" (langsung tersimpan lewat dialog geser, bukan perubahan lokal).
 class HasilEditorSel {
-  const HasilEditorSel({this.mulai, this.selesai, this.judul = ''});
+  const HasilEditorSel({this.mulai, this.selesai, this.judul = ''}) : geser = false;
+
+  const HasilEditorSel.geser() : mulai = null, selesai = null, judul = '', geser = true;
 
   final DateTime? mulai;
   final DateTime? selesai;
   final String judul;
+  final bool geser;
 }
 
 /// Buka editor satu sel jadwal. Null bila dibatalkan.
@@ -24,18 +28,22 @@ Future<HasilEditorSel?> tampilkanEditorSel(
   required FaseJadwal fase,
   required String rentangFase,
   required KeadaanSel sel,
+  bool bolehGeser = false,
 }) => showDialog<HasilEditorSel>(
   context: context,
-  builder: (_) => _EditorSel(judulDialog: judulDialog, fase: fase, rentangFase: rentangFase, sel: sel),
+  builder: (_) => _EditorSel(judulDialog: judulDialog, fase: fase, rentangFase: rentangFase, sel: sel, bolehGeser: bolehGeser),
 );
 
 class _EditorSel extends ConsumerStatefulWidget {
-  const _EditorSel({required this.judulDialog, required this.fase, required this.rentangFase, required this.sel});
+  const _EditorSel({required this.judulDialog, required this.fase, required this.rentangFase, required this.sel, this.bolehGeser = false});
 
   final String judulDialog;
   final FaseJadwal fase;
   final String rentangFase;
   final KeadaanSel sel;
+
+  /// Tampilkan "Geser dengan alasan": sel sudah berjadwal di server dan belum diubah di layar.
+  final bool bolehGeser;
 
   @override
   ConsumerState<_EditorSel> createState() => _EditorSelState();
@@ -192,6 +200,24 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
             maxLength: 120,
             decoration: const InputDecoration(labelText: 'Judul pertemuan (opsional)'),
           ),
+          if (widget.bolehGeser) ...[
+            const Divider(height: Jarak.s6),
+            Text(
+              'Perlu memindahkan pertemuan ini dan memberi tahu alasannya? "Geser dengan alasan" langsung menyimpan jadwal '
+              'baru dan menampilkan tanda "Jadwal digeser" kepada peserta dan pengajar.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: Jarak.s2),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                key: const Key('geser-dengan-alasan'),
+                onPressed: () => Navigator.pop(context, const HasilEditorSel.geser()),
+                icon: const Icon(Icons.edit_calendar_outlined),
+                label: const Text('Geser dengan alasan'),
+              ),
+            ),
+          ],
         ],
       ),
       aksi: [

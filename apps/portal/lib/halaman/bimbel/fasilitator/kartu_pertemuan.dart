@@ -9,12 +9,14 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/tautan.dart' show hostDari;
 import '../../../util/waktu.dart';
+import '../../../widget/bimbel/bersama/baris_jadwal.dart' show TandaJadwalDigeser;
 import '../../../widget/umum.dart';
+import 'dialog_geser_jadwal.dart';
 import 'dialog_pertemuan.dart';
 import 'penyedia_fasilitator.dart';
 
 /// Kartu daftar periksa satu pertemuan di beranda fasilitator: jadwal, tautan Meet, rekaman, absen, bonus, dan abstrak
-/// menunggu, ditambah tombol "Buka layar QR" dan "Detail". Hitungan absen dan abstrak datang dari stream per pertemuan
+/// menunggu, ditambah tombol "Buka layar QR", "Detail", dan "Geser jadwal" (hanya selama penggeseran masih diizinkan server). Hitungan absen dan abstrak datang dari stream per pertemuan
 /// yang hanya hidup selama kartunya tampil.
 class KartuPertemuan extends ConsumerWidget {
   const KartuPertemuan({
@@ -65,6 +67,11 @@ class KartuPertemuan extends ConsumerWidget {
     if (ok == true && context.mounted) tampilkanPesan(context, 'Rekaman dan catatan disimpan.');
   }
 
+  Future<void> _geser(BuildContext context) async {
+    final hasil = await tampilkanDialogGeserJadwal(context, program: program, pertemuan: pertemuan, admin: false);
+    if (hasil != null && context.mounted) tampilkanPesan(context, 'Jadwal digeser.');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
@@ -83,6 +90,7 @@ class KartuPertemuan extends ConsumerWidget {
     final hostRekaman = p.adaRekaman ? hostDari(p.linkRekaman) : null;
 
     final adaMeet = meet != null && meet!.ada;
+    final bisaGeser = !bacaSaja && !absen.hasError && bolehGeserFasilitator(program, p, sekarang, jumlahAbsen: hadir);
 
     return Card(
       child: Column(
@@ -117,6 +125,7 @@ class KartuPertemuan extends ConsumerWidget {
                     ),
                   ],
                 ),
+                TandaJadwalDigeser(pertemuan: p, jarakAtas: Jarak.s2),
               ],
             ),
           ),
@@ -185,6 +194,13 @@ class KartuPertemuan extends ConsumerWidget {
                   label: const Text('Buka layar QR'),
                 ),
                 OutlinedButton(onPressed: () => context.push(Rute.pertemuan(program.id, p.id)), child: const Text('Detail')),
+                if (bisaGeser)
+                  OutlinedButton.icon(
+                    key: ValueKey('geser-${p.id}'),
+                    onPressed: () => _geser(context),
+                    icon: const Icon(Icons.edit_calendar_outlined),
+                    label: const Text('Geser jadwal'),
+                  ),
               ],
             ),
           ),

@@ -146,7 +146,7 @@ Menolak atau mengembalikan ke menunggu tentor atau fasilitator yang sudah ditemp
 
 ## 8. Mengatur jadwal 42 pertemuan
 
-Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan; fasilitator tidak bisa mengubahnya.
+Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan. Fasilitator hanya bisa menggeser satu pertemuan slotnya dengan alasan (bagian 8.1); ia tidak bisa mengisi jadwal yang masih kosong.
 
 1. Ringkasan di atas menunjukkan berapa pertemuan yang sudah berjadwal, misalnya "30 dari 42 pertemuan sudah berjadwal". Pilih fase dengan tombol di bawahnya.
 2. Satu fase tampil sebagai tabel mapel kali kelas. Ketuk satu sel untuk mengisi **Tanggal**, **Jam mulai (WIB)**, **Jam selesai (WIB)**, dan **Judul pertemuan (opsional)**. Tekan **Terapkan**; **Kosongkan** menghapus jadwal sel itu.
@@ -162,6 +162,25 @@ Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan; fas
 Sistem memberi peringatan "Ada N jadwal yang bertabrakan" bila satu kelas punya dua pertemuan bersamaan atau satu pengajar mengajar dua pertemuan pada waktu yang sama. Perhatikan bahwa fasilitator satu mapel memegang kedua kelas, jadi mapel yang sama di kelas A dan B tidak boleh bersamaan; alat **Berurutan** sudah menghindarinya. Peringatan tidak menghalangi penyimpanan. Ketuk barisnya untuk menyorot sel yang bertabrakan.
 
 Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang barunya menghasilkan catatan "Tersimpan, dengan catatan dari server". Jadwal tidak diubah otomatis; atur ulang pertemuan yang disebut.
+
+### 8.1 Geser jadwal dengan alasan
+
+Geser jadwal memindahkan satu pertemuan yang sudah berjadwal sambil mencatat alasannya. Peserta, tentor, dan fasilitator lalu melihat tanda **Jadwal digeser** di kartu dan jadwal pertemuan itu, lengkap dengan jadwal semula dan alasannya. Tanda hilang sendiri bila jadwalnya diubah lagi tanpa geser, misalnya lewat **Simpan** di langkah **Jadwal**.
+
+Alasan dan jadwal semula bisa dibaca semua akun portal yang sudah terverifikasi, termasuk peserta. Jangan menulis data pribadi atau tautan rapat; tautan Meet atau Zoom ditolak.
+
+Fasilitator menggeser dari **Beranda fasilitator**:
+
+1. Di kartu pertemuan tekan **Geser jadwal**. Tombol ini hanya ada selama pertemuan sudah berjadwal, absensinya belum pernah dibuka, belum ada absen, fasenya belum lewat, dan program belum berakhir.
+2. Pilih **Tanggal baru**, **Jam mulai (WIB)**, dan **Jam selesai (WIB)**. Jadwal baru harus di dalam rentang fase pertemuan itu, lamanya 15 menit sampai 6 jam, mulai setelah sekarang, dan berbeda dari jadwal sekarang.
+3. Isi **Alasan (wajib)**, minimal 5 karakter.
+4. Tekan **Geser jadwal**. Bila jadwal baru bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jadwal baru bertabrakan". Jadwalnya tetap tersimpan; geser lagi atau hubungi admin.
+
+Riwayat geser satu pertemuan menyimpan paling banyak 20 geser (dari fasilitator dan admin). Bila riwayatnya sudah 20, atau absensinya sudah pernah dibuka, fasilitator diminta menghubungi admin.
+
+Admin menggeser dari langkah **Jadwal**: ketuk sel yang sudah berjadwal dan belum diubah di layar, lalu tekan **Geser dengan alasan**. Isiannya sama, tetapi admin boleh memilih waktu yang sudah lewat (misalnya untuk mencatat jam kelas yang sebenarnya) dan boleh menggeser pertemuan yang sudah punya absen. Untuk pertemuan seperti itu layar mengingatkan bahwa absennya sudah ada; absen yang sudah masuk tidak berubah. Bila riwayatnya sudah 20, geser admin membuang geser yang paling lama.
+
+Geser langsung tersimpan; tidak perlu menekan **Simpan**. Program yang sudah selesai tidak bisa digeser. Salinan program (bagian 13) membawa jadwal pertemuan tetapi tidak membawa riwayat geser.
 
 ## 9. Hari kelas
 

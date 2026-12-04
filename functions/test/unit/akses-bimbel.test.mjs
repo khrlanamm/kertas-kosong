@@ -118,6 +118,7 @@ const semuaPeta = [
       "kampanyeSimpan",
       "hadiahAtur",
       "kampanyeBatal",
+      "geserJadwal",
     ],
   ],
   ["kelolaAbstrak", AKSI_ABSTRAK, petaAksiKelolaAbstrak, ["kirim", "tinjau"]],
