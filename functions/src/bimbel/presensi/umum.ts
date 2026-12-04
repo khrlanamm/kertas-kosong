@@ -46,6 +46,7 @@ import {
 
 export const GALAT_BUKAN_FASILITATOR = "Hanya fasilitator kelas ini yang bisa mengubah kehadiran.";
 export const GALAT_BUKAN_FASILITATOR_CARI = "Hanya fasilitator program ini yang bisa mencari peserta.";
+export const GALAT_BUKAN_FASILITATOR_GESER = "Hanya fasilitator kelas ini yang bisa menggeser jadwal.";
 export const GALAT_BELUM_ABSEN = "Peserta ini belum absen di pertemuan ini.";
 export const GALAT_BUKAN_PESERTA = "Orang ini bukan peserta yang diterima di program ini.";
 export const GALAT_BELUM_BERKELAS = "Peserta ini belum dibagi ke kelas.";
@@ -210,9 +211,9 @@ function mentahMasukan(req: CallableRequest): { programId?: unknown; pertemuanId
  * pertemuan itu (tentor dan fasilitator slot lain ditolak). Hanya `programId` dan `pertemuanId` yang diurai lebih dulu (peran
  * bergantung padanya); bentuk masukan selebihnya diperiksa SESUDAH peran supaya orang luar tidak mendapat petunjuk bentuk.
  * Program yang tidak ada memberi slot yang tidak ada, jadi non-admin tetap mendapat `permission-denied` (tanpa petunjuk
- * keberadaan program).
+ * keberadaan program). `pesan` = pesan penolakan (bawaan: pesan aksi kehadiran).
  */
-export async function gerbangPeranPertemuan(req: CallableRequest, uid: string): Promise<GerbangPeran> {
+export async function gerbangPeranPertemuan(req: CallableRequest, uid: string, pesan: string = GALAT_BUKAN_FASILITATOR): Promise<GerbangPeran> {
   const mentah = mentahMasukan(req);
   const programId = idDokumen(mentah.programId, "programId");
   const pertemuanId = idDokumen(uraiPertemuanAtauGalat(mentah.pertemuanId).id, "pertemuanId");
@@ -220,7 +221,7 @@ export async function gerbangPeranPertemuan(req: CallableRequest, uid: string): 
   const admin = await adalahAdmin(db, uid);
   if (!admin) {
     const slot = await bacaSlotPertemuan(db, programId, pertemuanId);
-    if (!fasilitatorDiSlot(slot, uid)) throw new HttpsError("permission-denied", GALAT_BUKAN_FASILITATOR);
+    if (!fasilitatorDiSlot(slot, uid)) throw new HttpsError("permission-denied", pesan);
   }
   return { db, uid, admin, programId, pertemuanId };
 }

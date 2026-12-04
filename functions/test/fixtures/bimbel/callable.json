@@ -1370,6 +1370,59 @@
         "ditarik": 3,
         "selesai": true
       }
+    },
+    {
+      "nama": "geser jadwal satu pertemuan",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "geserJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mulaiMs": 1803870000000,
+        "selesaiMs": 1803877200000,
+        "alasan": "Bentrok dengan ujian sekolah."
+      }
+    },
+    {
+      "nama": "geser jadwal oleh admin dengan bentrok dan absen",
+      "callable": "kelolaPresensi",
+      "aksi": "geserJadwal",
+      "arah": "keluaran",
+      "data": {
+        "mulaiMs": 1803870000000,
+        "selesaiMs": 1803877200000,
+        "peringatan": [
+          {
+            "jenis": "kelas",
+            "ids": [
+              "A_pk_1",
+              "A_pu_1"
+            ]
+          },
+          {
+            "jenis": "orang",
+            "ids": [
+              "A_pu_1",
+              "B_pu_1"
+            ],
+            "uid": "uid-fasil-1"
+          }
+        ],
+        "sudahAdaAbsen": true
+      }
+    },
+    {
+      "nama": "geser jadwal tanpa peringatan",
+      "callable": "kelolaPresensi",
+      "aksi": "geserJadwal",
+      "arah": "keluaran",
+      "data": {
+        "mulaiMs": 1803870000000,
+        "selesaiMs": 1803877200000,
+        "peringatan": [],
+        "sudahAdaAbsen": false
+      }
     }
   ],
   "tidakSah": [
@@ -5413,6 +5466,116 @@
             "poin": 5
           }
         ]
+      }
+    },
+    {
+      "nama": "geser: alasan 4 karakter",
+      "galat": "alasan",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "geserJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mulaiMs": 1803870000000,
+        "selesaiMs": 1803877200000,
+        "alasan": "Izin"
+      }
+    },
+    {
+      "nama": "geser: alasan 201 karakter",
+      "galat": "alasan",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "geserJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mulaiMs": 1803870000000,
+        "selesaiMs": 1803877200000,
+        "alasan": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "nama": "geser: tanpa alasan",
+      "galat": "alasan",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "geserJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mulaiMs": 1803870000000,
+        "selesaiMs": 1803877200000
+      }
+    },
+    {
+      "nama": "geser: mulai null (geser bukan mengosongkan jadwal)",
+      "galat": "mulaiMs",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "geserJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mulaiMs": null,
+        "selesaiMs": 1803877200000,
+        "alasan": "Bentrok dengan ujian sekolah."
+      }
+    },
+    {
+      "nama": "geser: selesai pecahan milidetik",
+      "galat": "selesaiMs",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "geserJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mulaiMs": 1803870000000,
+        "selesaiMs": 1803877200000.5,
+        "alasan": "Bentrok dengan ujian sekolah."
+      }
+    },
+    {
+      "nama": "geser: id pertemuan tanpa fase",
+      "galat": "pertemuanId",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "geserJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu",
+        "mulaiMs": 1803870000000,
+        "selesaiMs": 1803877200000,
+        "alasan": "Bentrok dengan ujian sekolah."
+      }
+    },
+    {
+      "nama": "geser: kunci judul tidak dikenal",
+      "galat": "judul",
+      "callable": "kelolaPresensi",
+      "arah": "masukan",
+      "data": {
+        "aksi": "geserJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "mulaiMs": 1803870000000,
+        "selesaiMs": 1803877200000,
+        "alasan": "Bentrok dengan ujian sekolah.",
+        "judul": "Judul baru"
+      }
+    },
+    {
+      "nama": "geser: keluaran tanpa sudahAdaAbsen",
+      "galat": "sudahAdaAbsen",
+      "callable": "kelolaPresensi",
+      "aksi": "geserJadwal",
+      "arah": "keluaran",
+      "data": {
+        "mulaiMs": 1803870000000,
+        "selesaiMs": 1803877200000,
+        "peringatan": []
       }
     }
   ]

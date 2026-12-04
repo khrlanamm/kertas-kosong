@@ -194,6 +194,123 @@
         },
         "diperbaruiOleh": null
       }
+    },
+    {
+      "nama": "digeser fasilitator dengan alasan",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-02T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1",
+        "riwayatJadwal": [
+          {
+            "mulaiLama": {
+              "_t": "2027-03-01T01:00:00Z"
+            },
+            "selesaiLama": {
+              "_t": "2027-03-01T03:00:00Z"
+            },
+            "mulaiBaru": {
+              "_t": "2027-03-02T01:00:00Z"
+            },
+            "selesaiBaru": {
+              "_t": "2027-03-02T03:00:00Z"
+            },
+            "alasan": "Bentrok dengan ujian sekolah.",
+            "olehPeran": "fasilitator",
+            "pada": {
+              "_t": "2027-02-20T05:00:00Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "nama": "digeser dua kali, terakhir oleh admin",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-03T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-03T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 1,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1",
+        "riwayatJadwal": [
+          {
+            "mulaiLama": {
+              "_t": "2027-03-01T01:00:00Z"
+            },
+            "selesaiLama": {
+              "_t": "2027-03-01T03:00:00Z"
+            },
+            "mulaiBaru": {
+              "_t": "2027-03-02T01:00:00Z"
+            },
+            "selesaiBaru": {
+              "_t": "2027-03-02T03:00:00Z"
+            },
+            "alasan": "Bentrok dengan ujian sekolah.",
+            "olehPeran": "fasilitator",
+            "pada": {
+              "_t": "2027-02-20T05:00:00Z"
+            }
+          },
+          {
+            "mulaiLama": {
+              "_t": "2027-03-02T01:00:00Z"
+            },
+            "selesaiLama": {
+              "_t": "2027-03-02T03:00:00Z"
+            },
+            "mulaiBaru": {
+              "_t": "2027-03-03T01:00:00Z"
+            },
+            "selesaiBaru": {
+              "_t": "2027-03-03T03:00:00Z"
+            },
+            "alasan": "Narasumber berhalangan.",
+            "olehPeran": "admin",
+            "pada": {
+              "_t": "2027-02-20T05:00:00Z"
+            }
+          }
+        ]
+      }
     }
   ],
   "tidakSah": [
@@ -687,6 +804,153 @@
           "_t": "2027-01-02T03:00:00Z"
         },
         "diperbaruiOleh": null
+      }
+    },
+    {
+      "nama": "riwayat geser menyimpan uid pelaku",
+      "galat": "olehPeran",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-02T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1",
+        "riwayatJadwal": [
+          {
+            "mulaiLama": {
+              "_t": "2027-03-01T01:00:00Z"
+            },
+            "selesaiLama": {
+              "_t": "2027-03-01T03:00:00Z"
+            },
+            "mulaiBaru": {
+              "_t": "2027-03-02T01:00:00Z"
+            },
+            "selesaiBaru": {
+              "_t": "2027-03-02T03:00:00Z"
+            },
+            "alasan": "Bentrok dengan ujian sekolah.",
+            "olehPeran": "uid-fasil-1",
+            "pada": {
+              "_t": "2027-02-20T05:00:00Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "nama": "riwayat geser alasan 4 karakter",
+      "galat": "alasan",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-02T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1",
+        "riwayatJadwal": [
+          {
+            "mulaiLama": {
+              "_t": "2027-03-01T01:00:00Z"
+            },
+            "selesaiLama": {
+              "_t": "2027-03-01T03:00:00Z"
+            },
+            "mulaiBaru": {
+              "_t": "2027-03-02T01:00:00Z"
+            },
+            "selesaiBaru": {
+              "_t": "2027-03-02T03:00:00Z"
+            },
+            "alasan": "Izin",
+            "olehPeran": "fasilitator",
+            "pada": {
+              "_t": "2027-02-20T05:00:00Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "nama": "riwayat geser tanpa waktu lama",
+      "galat": "mulaiLama",
+      "id": "A_pu_1",
+      "data": {
+        "kelas": "A",
+        "mapel": "pu",
+        "fase": 1,
+        "judul": "Pengantar Penalaran Umum",
+        "mulai": {
+          "_t": "2027-03-02T01:00:00Z"
+        },
+        "selesai": {
+          "_t": "2027-03-02T03:00:00Z"
+        },
+        "linkRekaman": "",
+        "catatan": "",
+        "absenDibuka": false,
+        "absenSampai": null,
+        "bukaKe": 0,
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-fasil-1",
+        "riwayatJadwal": [
+          {
+            "selesaiLama": {
+              "_t": "2027-03-01T03:00:00Z"
+            },
+            "mulaiBaru": {
+              "_t": "2027-03-02T01:00:00Z"
+            },
+            "selesaiBaru": {
+              "_t": "2027-03-02T03:00:00Z"
+            },
+            "alasan": "Bentrok dengan ujian sekolah.",
+            "olehPeran": "fasilitator",
+            "pada": {
+              "_t": "2027-02-20T05:00:00Z"
+            }
+          }
+        ]
       }
     }
   ]

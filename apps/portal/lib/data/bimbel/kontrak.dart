@@ -92,7 +92,8 @@ abstract final class Kontrak {
   static const String aksiKelolaPresensiKampanyeSimpan = r'kampanyeSimpan';
   static const String aksiKelolaPresensiHadiahAtur = r'hadiahAtur';
   static const String aksiKelolaPresensiKampanyeBatal = r'kampanyeBatal';
-  static const List<String> daftarAksiKelolaPresensi = [r'buka', r'tutup', r'bonus', r'manual', r'hapusHadir', r'cariPeserta', r'koreksi', r'resetCoba', r'bukaSeminar', r'tutupSeminar', r'hadirSeminar', r'hapusHadirSeminar', r'kampanyeSimpan', r'hadiahAtur', r'kampanyeBatal'];
+  static const String aksiKelolaPresensiGeserJadwal = r'geserJadwal';
+  static const List<String> daftarAksiKelolaPresensi = [r'buka', r'tutup', r'bonus', r'manual', r'hapusHadir', r'cariPeserta', r'koreksi', r'resetCoba', r'bukaSeminar', r'tutupSeminar', r'hadirSeminar', r'hapusHadirSeminar', r'kampanyeSimpan', r'hadiahAtur', r'kampanyeBatal', r'geserJadwal'];
   static const String aksiKelolaAbstrakKirim = r'kirim';
   static const String aksiKelolaAbstrakTinjau = r'tinjau';
   static const List<String> daftarAksiKelolaAbstrak = [r'kirim', r'tinjau'];
@@ -174,6 +175,9 @@ abstract final class Kontrak {
   static const String jenisBentrokKelas = r'kelas';
   static const String jenisBentrokOrang = r'orang';
   static const List<String> daftarJenisBentrok = [r'kelas', r'orang'];
+  static const String olehPeranAdmin = r'admin';
+  static const String olehPeranFasilitator = r'fasilitator';
+  static const List<String> daftarOlehPeran = [r'admin', r'fasilitator'];
   static const String eligibleSnbpYa = r'ya';
   static const String eligibleSnbpTidak = r'tidak';
   static const String eligibleSnbpBelumTahu = r'belumTahu';
@@ -257,6 +261,9 @@ abstract final class Kontrak {
   static const int batasHadiahPoinMaks = 1000;
   static const int batasHadiahCatatanMaks = 100;
   static const int batasHadiahDaftarMaks = 100;
+  static const int batasGeserAlasanMin = 5;
+  static const int batasGeserAlasanMaks = 200;
+  static const int batasRiwayatJadwalMaks = 20;
   static const int batasLimitDaftar300 = 300;
   static const int batasLimitDaftar100 = 100;
   static const int batasLimitPertemuan = 100;

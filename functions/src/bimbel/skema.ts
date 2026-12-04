@@ -48,6 +48,8 @@ export const ENUM = {
   tipeSoal: ["pg", "pgk", "bs", "isian"],
   tahapKesiapan: ["terbit", "bukaPendaftaran", "mulaiKelas"],
   jenisBentrok: ["kelas", "orang"],
+  /** Peran pelaku `geserJadwal` di `pertemuan.riwayatJadwal` (peran, bukan uid: registri penghapusan tidak berubah). */
+  olehPeran: ["admin", "fasilitator"],
   eligibleSnbp: ["ya", "tidak", "belumTahu"],
   jenisTautan: ["meet", "rekaman", "materi"],
 } as const;
@@ -70,6 +72,7 @@ export type CaraHadir = NilaiEnum<"caraHadir">;
 export type TipeSoalBank = NilaiEnum<"tipeSoal">;
 export type TahapKesiapan = NilaiEnum<"tahapKesiapan">;
 export type JenisTautan = NilaiEnum<"jenisTautan">;
+export type OlehPeran = NilaiEnum<"olehPeran">;
 
 // ---------------------------------------------------------------------------------------------
 // 2. Nama koleksi, callable, aksi
@@ -176,6 +179,8 @@ export const AKSI = {
     "kampanyeSimpan",
     "hadiahAtur",
     "kampanyeBatal",
+    // Geser jadwal satu pertemuan dengan alasan (fasilitator slot atau admin; A-122).
+    "geserJadwal",
   ],
   kelolaAbstrak: ["kirim", "tinjau"],
   kelolaBankSoal: ["salinKeTryout"],
@@ -282,6 +287,10 @@ export const BATAS = {
   hadiahPoinMaks: 1000,
   hadiahCatatanMaks: 100,
   hadiahDaftarMaks: 100,
+  /** `geserJadwal` (A-122): alasan setelah dipangkas, dan panjang `pertemuan.riwayatJadwal`. */
+  geserAlasanMin: 5,
+  geserAlasanMaks: 200,
+  riwayatJadwalMaks: 20,
   limitDaftar300: 300,
   limitDaftar100: 100,
   limitPertemuan: 100,
@@ -1164,6 +1173,15 @@ export interface MasukanPresensiKampanyeBatal {
   programId: string;
   idKampanye: string;
 }
+/** Geser jadwal satu pertemuan dengan alasan (fasilitator slot atau admin; A-122). `alasan` dipangkas server. */
+export interface MasukanPresensiGeserJadwal {
+  aksi: "geserJadwal";
+  programId: string;
+  pertemuanId: string;
+  mulaiMs: number;
+  selesaiMs: number;
+  alasan: string;
+}
 export type MasukanKelolaPresensi =
   | MasukanPresensiBuka
   | MasukanPresensiTutup
@@ -1177,7 +1195,8 @@ export type MasukanKelolaPresensi =
   | MasukanPresensiHadirSeminar
   | MasukanPresensiKampanyeSimpan
   | MasukanPresensiHadiahAtur
-  | MasukanPresensiKampanyeBatal;
+  | MasukanPresensiKampanyeBatal
+  | MasukanPresensiGeserJadwal;
 
 export interface KeluaranPresensiBuka {
   absenDibuka: boolean;
@@ -1236,6 +1255,26 @@ export interface KeluaranPresensiKampanyeBatal {
   ditarik: number;
   /** true bila tidak ada lagi hadiah kampanye ini yang tersisa. */
   selesai: boolean;
+}
+export interface KeluaranPresensiGeserJadwal {
+  /** Jadwal yang tersimpan. */
+  mulaiMs: number;
+  selesaiMs: number;
+  /** Bentrok yang melibatkan pertemuan ini sesudah digeser (tidak memblokir). */
+  peringatan: PeringatanBentrok[];
+  /** Hanya untuk admin: pertemuan ini sudah punya absen atau absensinya pernah dibuka (penggeseran tetap disimpan). */
+  sudahAdaAbsen: boolean;
+}
+
+/** Satu entri `pertemuan.riwayatJadwal` (A-122). Waktu Timestamp di Firestore; `pada` = jam fungsi (bukan stempel server). */
+export interface EntriRiwayatJadwal<W = unknown> {
+  mulaiLama: W;
+  selesaiLama: W;
+  mulaiBaru: W;
+  selesaiBaru: W;
+  alasan: string;
+  olehPeran: OlehPeran;
+  pada: W;
 }
 
 export interface MasukanHitungUlangSkor {
@@ -1844,6 +1883,22 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     dibuat: waktu,
     diperbarui: waktu,
     diperbaruiOleh: atauNull(tId),
+    // Hanya ditulis `kelolaPresensi.geserJadwal` (A-122). Pertemuan yang belum pernah digeser tidak punya kolom ini.
+    riwayatJadwal: opsi(
+      larik(
+        objek({
+          mulaiLama: waktu,
+          selesaiLama: waktu,
+          mulaiBaru: waktu,
+          selesaiBaru: waktu,
+          alasan: teks(BATAS.geserAlasanMin, BATAS.geserAlasanMaks),
+          olehPeran: pilihan(ENUM.olehPeran),
+          pada: waktu,
+        }),
+        0,
+        BATAS.riwayatJadwalMaks,
+      ),
+    ),
   }),
   meet: objek({
     tautan: kustom(tautanMeetValid, "tautan Meet tidak sah"),
@@ -2192,6 +2247,8 @@ const spekItemJadwal = objek({
   judul: opsi(teks(0, BATAS.judulPertemuanMaks)),
 });
 const spekPeringatanTeks = larik(teks(0, 500), 0, 200);
+/** Peringatan bentrok jadwal (`aturJadwal`, `geserJadwal`): tidak pernah memblokir. */
+const spekPeringatanBentrok = larik(objek({ jenis: pilihan(ENUM.jenisBentrok), ids: larik(tId, 2, 2), uid: opsi(tId) }), 0, 1000);
 const spekButirKesiapan = larik(objek({ kode: teks(1, 60), pesan: teks(1, 300), langkah: teks(0, 60) }), 0, 100);
 
 interface PasanganSpek {
@@ -2295,14 +2352,7 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
       programId: tPid,
       pertemuan: larik(spekItemJadwal, 1, BATAS.aturJadwalMaks, "id"),
     }),
-    keluaran: objek({
-      diterapkan: nol,
-      peringatan: larik(
-        objek({ jenis: pilihan(ENUM.jenisBentrok), ids: larik(tId, 2, 2), uid: opsi(tId) }),
-        0,
-        1000,
-      ),
-    }),
+    keluaran: objek({ diterapkan: nol, peringatan: spekPeringatanBentrok }),
   },
   "kelolaProgram.kesiapan": {
     masukan: objek({ aksi: aksiLiteral("kesiapan"), programId: tPid }),
@@ -2471,6 +2521,22 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
   "kelolaPresensi.kampanyeBatal": {
     masukan: objek({ aksi: aksiLiteral("kampanyeBatal"), programId: tPid, idKampanye: tKampanye }),
     keluaran: objek({ ditarik: nol, selesai: bool }),
+  },
+  "kelolaPresensi.geserJadwal": {
+    masukan: objek({
+      aksi: aksiLiteral("geserJadwal"),
+      programId: tPid,
+      pertemuanId: tPertemuan,
+      mulaiMs: ms,
+      selesaiMs: ms,
+      alasan: teks(BATAS.geserAlasanMin, BATAS.geserAlasanMaks),
+    }),
+    keluaran: objek({
+      mulaiMs: ms,
+      selesaiMs: ms,
+      peringatan: spekPeringatanBentrok,
+      sudahAdaAbsen: bool,
+    }),
   },
   hitungUlangSkor: {
     masukan: objek({ programId: tPid, setelahUid: opsi(tId) }),
