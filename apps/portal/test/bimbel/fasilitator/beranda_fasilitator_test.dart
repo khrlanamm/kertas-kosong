@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_kelas.dart' show Meet;
 import 'package:portal/data/bimbel/model_presensi.dart' show StatusAbstrak;
+import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart';
+import 'package:portal/halaman/bimbel/konsultasi/kartu_konsultasi.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/bimbel/kode_qr.dart';
 
@@ -105,6 +107,32 @@ void main() {
       expect(find.text('Panduan fasilitator'), findsOneWidget);
       await ketuk(tester, find.text('Panduan fasilitator'));
       expect(find.textContaining('Panduan fasilitator.'), findsOneWidget);
+    });
+
+    testWidgets('Konsultasi Jurusan dibuka: kartu di akhir halaman', (tester) async {
+      final env = LingkunganUji();
+      final kasus = kasusSah('program').first;
+      env.isiDasar(program: ProgramBimbel.dariMap(kasus.id, {...kasus.data, 'konsultasi': true}));
+      env.isiPertemuanSaya('A_pu_1');
+      await env.pasang(tester, lokasi: '/beranda', tinggi: 3000);
+      expect(find.byType(KartuKonsultasi), findsOneWidget);
+      expect(find.text('Konsultasi Jurusan'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Konsultasi Jurusan')).dy, greaterThan(tester.getTopLeft(find.text('Penalaran Umum, kelas A')).dy));
+    });
+
+    testWidgets('Konsultasi Jurusan dibuka, belum ada pertemuan: kartu tetap tampil', (tester) async {
+      final env = LingkunganUji();
+      final kasus = kasusSah('program').first;
+      env.isiDasar(program: ProgramBimbel.dariMap(kasus.id, {...kasus.data, 'konsultasi': true}), pertemuan: const []);
+      await env.pasang(tester, lokasi: '/beranda', tinggi: 3000);
+      expect(find.text('Belum ada pertemuan'), findsOneWidget);
+      expect(find.byType(KartuKonsultasi), findsOneWidget);
+    });
+
+    testWidgets('Konsultasi Jurusan belum dibuka: tanpa kartu', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda', tinggi: 3000);
+      expect(find.byType(KartuKonsultasi), findsNothing);
     });
 
     testWidgets('belum ditempatkan di slot', (tester) async {

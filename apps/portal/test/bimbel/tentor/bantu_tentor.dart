@@ -278,12 +278,13 @@ class PembukaPalsu {
   }
 }
 
-/// Aplikasi kecil dengan router: `/beranda` (BerandaTentor) dan `/soal-saya` palsu.
+/// Aplikasi kecil dengan router: `/beranda` (BerandaTentor), `/soal-saya` dan `/konsultasi` palsu.
 GoRouter routerTentor({required KonteksSaya konteks}) => GoRouter(
   initialLocation: '/beranda',
   routes: [
     GoRoute(path: '/beranda', builder: (context, state) => Scaffold(body: BerandaTentor(konteks: konteks))),
     GoRoute(path: '/soal-saya', builder: (context, state) => const Scaffold(body: Text('Halaman soal saya'))),
+    GoRoute(path: '/konsultasi', builder: (context, state) => const Scaffold(body: Text('Halaman konsultasi'))),
   ],
 );
 

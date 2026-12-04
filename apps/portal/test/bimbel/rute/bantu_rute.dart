@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/model_alumni.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
@@ -71,14 +72,20 @@ Future<void> pasangRouter(WidgetTester tester, GoRouter router, List<Override> o
   }
 }
 
-/// Router kecil: `AnggotaShell` membungkus lima halaman anggota palsu, ditambah `/ujian` di luar shell.
+/// Program contoh yang membuka Konsultasi Jurusan (atau tidak, bila [konsultasi] false).
+ProgramBimbel programContohKonsultasi({bool konsultasi = true}) {
+  final k = kasusSah('program').first;
+  return ProgramBimbel.dariMap(k.id, {...k.data, 'konsultasi': konsultasi});
+}
+
+/// Router kecil: `AnggotaShell` membungkus enam halaman anggota palsu, ditambah `/ujian` di luar shell.
 GoRouter routerShell({String lokasi = '/beranda'}) => GoRouter(
   initialLocation: lokasi,
   routes: [
     ShellRoute(
       builder: (context, state, child) => AnggotaShell(lokasi: state.matchedLocation, child: child),
       routes: [
-        for (final p in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya'])
+        for (final p in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya', '/konsultasi'])
           GoRoute(path: p, builder: (context, state) => Center(child: Text('isi $p'))),
       ],
     ),
@@ -96,8 +103,8 @@ FakeRepoBimbel repoUntuk({Keanggotaan? anggota, ProgramBimbel? program, String u
 
 /// Isi sumber data layar anggota dengan keadaan kosong (daftar kosong atau null) supaya halaman sungguhan di rute anggota
 /// selesai memuat: aliran yang belum diisi memuat selamanya, dan spinner abadi membuat `pumpAndSettle` kehabisan waktu.
-/// Mencakup beranda tiga peran, jadwal, perpustakaan, peringkat, pertemuan, Soal saya, dan Data saya untuk program dan akun
-/// [anggota]. Hanya sumber yang belum terisi dan tidak sedang gagal yang diisi, jadi panggil sesudah mengatur data khusus.
+/// Mencakup beranda tiga peran, jadwal, perpustakaan, peringkat, pertemuan, Soal saya, Konsultasi Jurusan, dan Data saya
+/// untuk program dan akun [anggota]. Hanya sumber yang belum terisi dan tidak sedang gagal yang diisi, jadi panggil sesudah mengatur data khusus.
 /// Program tidak ikut diisi (tes yang menentukannya). [slot] false membiarkan slot program tetap memuat, untuk menguji
 /// keadaan "Memuat penempatanmu".
 void isiKosongAnggota(FakeRepoBimbel repo, Keanggotaan anggota, {bool slot = true}) {
@@ -112,6 +119,7 @@ void isiKosongAnggota(FakeRepoBimbel repo, Keanggotaan anggota, {bool slot = tru
     ..isiBilaBelum(KunciRepo.absenSaya(pid, uid), const <Absen>[])
     ..isiBilaBelum(KunciRepo.koreksiSaya(pid, uid), const <Koreksi>[])
     ..isiBilaBelum(KunciRepo.abstrakSaya(pid, uid), const <Abstrak>[])
-    ..isiBilaBelum(KunciRepo.bankSoalSaya(uid), const <SoalBank>[]);
+    ..isiBilaBelum(KunciRepo.bankSoalSaya(uid), const <SoalBank>[])
+    ..isiBilaBelum(KunciRepo.alumni, const <Alumni>[]);
   if (slot) repo.isiBilaBelum(KunciRepo.slot(pid), const <Slot>[]);
 }

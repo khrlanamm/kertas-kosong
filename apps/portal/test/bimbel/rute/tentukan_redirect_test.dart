@@ -28,6 +28,7 @@ const _lokasiPenting = [
   '/peringkat',
   '/soal-saya',
   '/soal-saya/s1',
+  '/konsultasi',
   '/pertemuan/p1/A_pu_1',
   '/pertemuan/p1/A_pu_1/qr',
   '/absen?p=p1&s=A_pu_1&k=abcdefghijklmnop',
@@ -332,6 +333,7 @@ void main() {
       '/peringkat',
       '/soal-saya',
       '/soal-saya/s1',
+      '/konsultasi',
       '/pertemuan/p1/A_pu_1',
       '/pertemuan/p1/A_pu_1/qr',
     ];

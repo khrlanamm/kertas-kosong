@@ -450,6 +450,36 @@ void main() {
     expect(find.byType(BerandaPeserta), findsOneWidget);
   });
 
+  testWidgets('Konsultasi Jurusan dibuka: kartu sesudah rekaman, Buka membawa ke /konsultasi', (tester) async {
+    final repo = FakeRepoBimbel();
+    isiBeranda(repo);
+    final router = await pasangBeranda(tester, repo: repo, konteks: konteksUji(program: programTimpaUji({'konsultasi': true})), tinggi: tinggiPenuh);
+    expect(find.text('Konsultasi Jurusan'), findsOneWidget);
+    expect(find.text('Tanya kakak alumni dan konselor jurusan tentang kampus dan jurusan incaranmu.'), findsOneWidget);
+    // Satu kolom: sesudah rekaman terbaru, sebelum riwayat poin.
+    final y = tester.getTopLeft(find.text('Konsultasi Jurusan')).dy;
+    expect(y, greaterThan(tester.getTopLeft(find.text('Rekaman terbaru')).dy));
+    expect(y, lessThan(tester.getTopLeft(find.text('Riwayat poin')).dy));
+    await ketuk(tester, _tombol('Buka'));
+    expect(router.state.uri.path, '/konsultasi');
+  });
+
+  testWidgets('Konsultasi Jurusan dibuka, layar lebar: kartu di kolom kiri di bawah rekaman', (tester) async {
+    final repo = FakeRepoBimbel();
+    isiBeranda(repo);
+    await pasangBeranda(tester, repo: repo, konteks: konteksUji(program: programTimpaUji({'konsultasi': true})), lebar: 1280, tinggi: tinggiPenuh);
+    expect(tester.getTopLeft(find.text('Konsultasi Jurusan')).dx, tester.getTopLeft(find.text('Rekaman terbaru')).dx);
+    expect(tester.getTopLeft(find.text('Konsultasi Jurusan')).dy, greaterThan(tester.getTopLeft(find.text('Rekaman terbaru')).dy));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Konsultasi Jurusan belum dibuka: tanpa kartu', (tester) async {
+    final repo = FakeRepoBimbel();
+    isiBeranda(repo);
+    await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+    expect(find.text('Konsultasi Jurusan'), findsNothing);
+  });
+
   testWidgets('absen sendiri di kelas lain tampil sebagai lintas kelas pada riwayat', (tester) async {
     final repo = FakeRepoBimbel();
     isiBeranda(repo, absen: [absenUji('ppu', 1, 'B', lintas: true, dasar: 10)]);

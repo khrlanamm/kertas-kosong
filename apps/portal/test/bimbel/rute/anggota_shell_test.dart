@@ -10,7 +10,7 @@ import '../bantu/fixture_bimbel.dart';
 import 'bantu_rute.dart';
 import '../bantu/bantu_telusur.dart';
 
-const _semua = ['Beranda', 'Jadwal', 'Perpustakaan', 'Peringkat', 'Tryout', 'Soal saya'];
+const _semua = ['Beranda', 'Jadwal', 'Perpustakaan', 'Peringkat', 'Tryout', 'Soal saya', 'Konsultasi'];
 
 /// Peran yang diuji: nama kasus, keanggotaan, admin atau bukan, dan menu yang diharapkan berurutan.
 final _kasus = <({String nama, Keanggotaan? anggota, bool admin, List<String> menu})>[
@@ -29,9 +29,10 @@ Future<GoRouter> _buka(
   double tinggi = 844,
   double skala = 1.0,
   bool programAda = true,
+  bool konsultasi = false,
 }) async {
   final uid = kasus.anggota?.uid ?? uidAdminContoh;
-  final repo = repoUntuk(anggota: kasus.anggota, program: programAda ? programContoh() : null, uid: uid);
+  final repo = repoUntuk(anggota: kasus.anggota, program: programAda ? (konsultasi ? programContohKonsultasi() : programContoh()) : null, uid: uid);
   addTearDown(repo.tutup);
   final router = routerShell(lokasi: lokasi);
   await pasangRouter(
@@ -96,6 +97,61 @@ void main() {
       await _buka(tester, _kasus[1], lebar: 1280, tinggi: 800);
       final rel = tester.widget<NavigationRail>(find.byType(NavigationRail));
       expect([for (final d in rel.destinations) (d.label as Text).data], ['Beranda', 'Jadwal', 'Perpustakaan', 'Soal saya', 'Peringkat']);
+    });
+  });
+
+  group('Konsultasi Jurusan di rel', () {
+    List<String> rel(WidgetTester tester) => [for (final d in tester.widget<NavigationRail>(find.byType(NavigationRail)).destinations) (d.label as Text).data!];
+
+    for (final k in _kasus.take(3)) {
+      testWidgets('${k.nama} diterima, fitur dibuka, layar lebar: item terakhir di rel', (tester) async {
+        await _buka(tester, k, lebar: 1280, tinggi: 800, konsultasi: true);
+        expect(rel(tester), [...k.menu, 'Konsultasi']);
+      });
+    }
+
+    testWidgets('tepat 900 dp sudah rel dengan Konsultasi', (tester) async {
+      await _buka(tester, _kasus.first, lebar: 900, tinggi: 800, konsultasi: true);
+      expect(rel(tester), hasLength(6));
+      expect(rel(tester).last, 'Konsultasi');
+    });
+
+    testWidgets('fitur belum dibuka: tidak ada di rel', (tester) async {
+      await _buka(tester, _kasus.first, lebar: 1280, tinggi: 800);
+      expect(rel(tester), isNot(contains('Konsultasi')));
+    });
+
+    testWidgets('anggota yang masih menunggu dan admin tanpa konteks: tidak ada di rel', (tester) async {
+      for (final k in [_kasus[4], _kasus[3]]) {
+        await _buka(tester, k, lebar: 1280, tinggi: 800, konsultasi: true);
+        expect(rel(tester), k.menu, reason: k.nama);
+      }
+    });
+
+    testWidgets('rel: terpilih di /konsultasi dan ketukan membukanya', (tester) async {
+      final router = await _buka(tester, _kasus.first, lebar: 1280, tinggi: 800, konsultasi: true);
+      expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex, 0);
+      await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text('Konsultasi')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/konsultasi');
+      expect(find.text('isi /konsultasi'), findsOneWidget);
+      expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex, 5);
+    });
+
+    for (final k in _kasus.take(3)) {
+      testWidgets('${k.nama} di ponsel 390 dp: bilah bawah tetap tanpa Konsultasi', (tester) async {
+        await _buka(tester, k, konsultasi: true);
+        final urut = [for (final d in tester.widgetList<NavigationDestination>(find.byType(NavigationDestination))) d.label];
+        expect(urut, k.menu);
+        expect(urut.length, lessThanOrEqualTo(5));
+        expect(find.text('Konsultasi'), findsNothing);
+      });
+    }
+
+    testWidgets('ponsel di /konsultasi: Beranda yang tersorot', (tester) async {
+      await _buka(tester, _kasus.first, lokasi: '/konsultasi', konsultasi: true);
+      expect(find.text('isi /konsultasi'), findsOneWidget);
+      expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
     });
   });
 
@@ -262,6 +318,10 @@ void main() {
             expect(h.teks, containsAll(['isi /beranda', ...k.menu]), reason: k.nama);
             expect(find.byType(NavigationBar).evaluate().isNotEmpty || find.byType(NavigationRail).evaluate().isNotEmpty, isTrue, reason: k.nama);
           }
+          // Peserta dengan Konsultasi Jurusan: rel layar lebar berisi enam item.
+          await _buka(tester, _kasus.first, lebar: lebar, tinggi: tinggi, skala: skala, konsultasi: true);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll([..._kasus.first.menu, if (lebar >= 900) 'Konsultasi']));
         });
       }
     }

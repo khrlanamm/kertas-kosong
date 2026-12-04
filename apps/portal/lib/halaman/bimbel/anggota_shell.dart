@@ -23,6 +23,7 @@ const _perpustakaan = _ItemMenu(Icons.video_library_outlined, 'Perpustakaan', Ru
 const _peringkat = _ItemMenu(Icons.leaderboard_outlined, 'Peringkat', Rute.peringkat);
 const _tryout = _ItemMenu(Icons.edit_note, 'Tryout', Rute.ujian);
 const _soalSaya = _ItemMenu(Icons.quiz_outlined, 'Soal saya', Rute.soalSaya);
+const _konsultasi = _ItemMenu(Icons.school_outlined, 'Konsultasi', Rute.konsultasi);
 
 /// Menu menurut peran program. Akun tanpa konteks (admin yang melihat halaman anggota) memakai menu peserta.
 const Map<PeranProgram, List<_ItemMenu>> _menuPeran = {
@@ -35,7 +36,9 @@ const Map<PeranProgram, List<_ItemMenu>> _menuPeran = {
 const double lebarRelAnggota = 900;
 
 /// Cangkang halaman anggota program: bilah atas kecil (nama program dan menu akun) dan menu per peran, berupa bilah bawah
-/// di layar sempit dan rel samping di layar lebar (pola sama dengan `AdminShell`).
+/// di layar sempit dan rel samping di layar lebar (pola sama dengan `AdminShell`). Rel layar lebar mendapat item tambahan
+/// "Konsultasi" bila anggota diterima dan programnya membuka Konsultasi Jurusan; bilah bawah ponsel tetap paling banyak lima
+/// item (keputusan pemilik), dan di sana halaman itu dibuka lewat kartu di beranda.
 class AnggotaShell extends ConsumerWidget {
   const AnggotaShell({super.key, required this.lokasi, required this.child});
 
@@ -43,24 +46,27 @@ class AnggotaShell extends ConsumerWidget {
   final String lokasi;
   final Widget child;
 
-  static List<_ItemMenu> _menuUntuk(KonteksSaya? konteks) {
+  static List<_ItemMenu> _menuUntuk(KonteksSaya? konteks, {required bool lebar}) {
     // Staf yang masih menunggu belum berhak atas menu staf.
-    final peran = konteks != null && konteks.diterima ? konteks.peran : PeranProgram.peserta;
-    return _menuPeran[peran]!;
+    final diterima = konteks != null && konteks.diterima ? konteks : null;
+    final menu = _menuPeran[diterima?.peran ?? PeranProgram.peserta]!;
+    if (lebar && diterima?.program?.konsultasiTerbuka == true) return [...menu, _konsultasi];
+    return menu;
   }
 
   int _terpilih(List<_ItemMenu> menu) {
     final i = menu.indexWhere((m) => lokasi == m.rute || lokasi.startsWith('${m.rute}/'));
+    // Halaman yang tidak ada di menu menyorot Beranda, termasuk /konsultasi di layar sempit (dibuka dari kartu beranda).
     return i < 0 ? 0 : i;
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final konteks = ref.watch(konteksSayaProvider).value;
-    final menu = _menuUntuk(konteks);
+    final lebar = MediaQuery.sizeOf(context).width >= lebarRelAnggota;
+    final menu = _menuUntuk(konteks, lebar: lebar);
     final terpilih = _terpilih(menu);
     final judul = konteks?.program?.judul.trim() ?? '';
-    final lebar = MediaQuery.sizeOf(context).width >= lebarRelAnggota;
     // Di layar sempit tanda kertas ada di kiri bilah atas; di layar lebar tanda itu pindah ke puncak rel.
     final bilahAtas = AppBar(
       automaticallyImplyLeading: false,

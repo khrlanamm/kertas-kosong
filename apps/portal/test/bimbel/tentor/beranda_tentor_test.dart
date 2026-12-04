@@ -174,6 +174,27 @@ void main() {
       expect(find.text('Panitia belum menulis panduan tentor untuk program ini.'), findsOneWidget);
     });
 
+    testWidgets('Konsultasi Jurusan dibuka: kartu sesudah Soal saya, Buka membawa ke /konsultasi', (tester) async {
+      final repo = FakeRepoBimbel();
+      final program = programUji(timpa: {'konsultasi': true});
+      isiDasbor(repo, program: program);
+      isiMateriKosong(repo);
+      repo.isiBankSoalSaya(uidTentorContoh, const []);
+      final router = await pasangBeranda(tester, repo: repo, konteks: konteksUji(program: program), tinggi: 3000);
+      expect(find.text('Konsultasi Jurusan'), findsOneWidget);
+      final y = tester.getTopLeft(find.text('Konsultasi Jurusan')).dy;
+      expect(y, greaterThan(tester.getTopLeft(find.text('Soal saya')).dy));
+      expect(y, lessThan(tester.getTopLeft(find.text('Panduan tentor')).dy));
+      await sentuh(tester, find.text('Buka'));
+      await tunggu(tester);
+      expect(router.state.uri.path, '/konsultasi');
+    });
+
+    testWidgets('Konsultasi Jurusan belum dibuka: tanpa kartu', (tester) async {
+      await pasangBeranda(tester, repo: repoLengkap(duaSlot: false));
+      expect(find.text('Konsultasi Jurusan'), findsNothing);
+    });
+
     testWidgets('penjelasan singkat apa yang bisa dilakukan tentor', (tester) async {
       await pasangBeranda(tester, repo: repoLengkap(duaSlot: false));
       expect(find.text('Yang bisa kamu lakukan sebagai tentor'), findsOneWidget);

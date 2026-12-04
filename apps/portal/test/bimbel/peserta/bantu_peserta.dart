@@ -184,6 +184,7 @@ GoRouter routerPeserta({required Widget beranda, String lokasi = '/beranda', Wid
     GoRoute(path: '/jadwal', builder: (context, state) => _halamanPalsu('jadwal')),
     GoRoute(path: '/peringkat', builder: (context, state) => _halamanPalsu('peringkat')),
     GoRoute(path: '/perpustakaan', builder: (context, state) => _halamanPalsu('perpustakaan')),
+    GoRoute(path: '/konsultasi', builder: (context, state) => _halamanPalsu('konsultasi')),
     GoRoute(path: '/daftar', builder: (context, state) => _halamanPalsu('daftar')),
     GoRoute(path: '/masuk', builder: (context, state) => _halamanPalsu('masuk')),
     GoRoute(path: '/pertemuan/:p/:id', builder: (context, state) => _halamanPalsu('pertemuan ${state.pathParameters['id']}')),

@@ -6,6 +6,7 @@ import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/beranda/halaman_beranda.dart';
 import 'package:portal/halaman/bimbel/fasilitator/beranda_fasilitator.dart';
+import 'package:portal/halaman/bimbel/konsultasi/kartu_konsultasi.dart';
 import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
 import 'package:portal/halaman/bimbel/tentor/beranda_tentor.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
@@ -20,7 +21,7 @@ GoRouter _router() => GoRouter(
   initialLocation: '/beranda',
   routes: [
     GoRoute(path: '/beranda', builder: (context, state) => const Scaffold(body: HalamanBeranda())),
-    for (final p in ['/daftar', '/peringkat', '/perpustakaan', '/admin/program', '/program/:id'])
+    for (final p in ['/daftar', '/peringkat', '/perpustakaan', '/konsultasi', '/admin/program', '/program/:id'])
       GoRoute(path: p, builder: (context, state) => Scaffold(appBar: AppBar(leading: const BackButton()), body: Center(child: Text('tujuan ${state.uri.path}')))),
   ],
 );
@@ -277,6 +278,20 @@ void main() {
       await _pasang(tester, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), waktu: waktuSesudahBerakhir);
       expect(find.text('Program sudah selesai'), findsOneWidget);
     });
+
+    testWidgets('Konsultasi Jurusan dibuka: tombol Konsultasi jurusan membuka /konsultasi', (tester) async {
+      final h = await _pasang(tester, anggota: anggotaDiterima(PeranProgram.peserta), program: programContohKonsultasi(), waktu: waktuSesudahBerakhir);
+      expect(find.text('Program sudah selesai'), findsOneWidget);
+      await tester.tap(_tombol('Konsultasi jurusan'));
+      await tester.pumpAndSettle();
+      expect(h.router.state.uri.path, '/konsultasi');
+    });
+
+    testWidgets('Konsultasi Jurusan belum dibuka: tanpa tombol Konsultasi jurusan', (tester) async {
+      await _pasang(tester, anggota: anggotaDiterima(PeranProgram.fasilitator, uid: uidFasilitatorContoh), program: programContoh(), waktu: waktuSesudahBerakhir);
+      expect(find.text('Program sudah selesai'), findsOneWidget);
+      expect(find.text('Konsultasi jurusan'), findsNothing);
+    });
   });
 
   group('diterima tetapi belum ditempatkan', () {
@@ -346,6 +361,21 @@ void main() {
       expect(find.byType(BerandaPeserta), findsNothing);
       expect(find.byType(BerandaTentor), findsNothing);
     });
+
+    // Kartu Konsultasi Jurusan hanya bila program membukanya, untuk ketiga peran.
+    for (final (nama, anggota) in [
+      ('peserta', anggotaDiterima(PeranProgram.peserta)),
+      ('tentor', anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh)),
+      ('fasilitator', anggotaDiterima(PeranProgram.fasilitator, uid: uidFasilitatorContoh)),
+    ]) {
+      for (final buka in [true, false]) {
+        testWidgets('$nama: kartu Konsultasi Jurusan ${buka ? 'tampil' : 'tidak tampil'} bila fitur ${buka ? 'dibuka' : 'belum dibuka'}', (tester) async {
+          await _pasang(tester, anggota: anggota, program: programContohKonsultasi(konsultasi: buka), slot: [slotContoh(nama: 'slot lengkap')], lebar: 1280, tinggi: 4000);
+          expect(find.byType(KartuKonsultasi), buka ? findsOneWidget : findsNothing);
+          expect(find.text('Konsultasi Jurusan'), buka ? findsOneWidget : findsNothing);
+        });
+      }
+    }
   });
 
   group('tanpa overflow', () {
@@ -355,12 +385,26 @@ void main() {
       'admin': (t, w, h, s) => _pasang(t, admin: true, lebar: w, tinggi: h, skala: s),
       'menunggu': (t, w, h, s) => _pasang(t, anggota: anggotaMenunggu(PeranProgram.fasilitator), program: programContoh(), lebar: w, tinggi: h, skala: s),
       'selesai': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh(), waktu: waktuSesudahBerakhir, lebar: w, tinggi: h, skala: s),
+      'selesai dengan konsultasi': (t, w, h, s) =>
+          _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), program: programContohKonsultasi(), waktu: waktuSesudahBerakhir, lebar: w, tinggi: h, skala: s),
       'tanpa kelas': (t, w, h, s) => _pasang(t, anggota: _pesertaTanpaKelas(), program: programContoh(), lebar: w, tinggi: h, skala: s),
       'tanpa slot': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), slot: const [], lebar: w, tinggi: h, skala: s),
       'program tidak terbaca': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), programKosong: true, lebar: w, tinggi: h, skala: s),
       'peserta': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh(), lebar: w, tinggi: h, skala: s),
       'tentor': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContoh(), slot: [slotContoh(nama: 'slot lengkap')], lebar: w, tinggi: h, skala: s),
       'fasilitator': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.fasilitator, uid: uidFasilitatorContoh), program: programContoh(), slot: [slotContoh(nama: 'slot lengkap')], lebar: w, tinggi: h, skala: s),
+      'peserta dengan konsultasi': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), program: programContohKonsultasi(), lebar: w, tinggi: h, skala: s),
+      'tentor dengan konsultasi': (t, w, h, s) =>
+          _pasang(t, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), program: programContohKonsultasi(), slot: [slotContoh(nama: 'slot lengkap')], lebar: w, tinggi: h, skala: s),
+      'fasilitator dengan konsultasi': (t, w, h, s) => _pasang(
+        t,
+        anggota: anggotaDiterima(PeranProgram.fasilitator, uid: uidFasilitatorContoh),
+        program: programContohKonsultasi(),
+        slot: [slotContoh(nama: 'slot lengkap')],
+        lebar: w,
+        tinggi: h,
+        skala: s,
+      ),
     };
 
     // Varian peran harus benar-benar menampilkan beranda sungguhannya, bukan keadaan memuat atau galat yang lolos tanpa luapan.
@@ -368,6 +412,9 @@ void main() {
       'peserta': find.byType(BerandaPeserta),
       'tentor': find.byType(BerandaTentor),
       'fasilitator': find.byType(BerandaFasilitator),
+      'peserta dengan konsultasi': find.byType(BerandaPeserta),
+      'tentor dengan konsultasi': find.byType(BerandaTentor),
+      'fasilitator dengan konsultasi': find.byType(BerandaFasilitator),
     };
 
     // Teks yang pasti ada di tiap varian (awal dan akhir isinya).
@@ -377,12 +424,16 @@ void main() {
       'admin': ['Kamu masuk sebagai admin', 'Buka panel admin'],
       'menunggu': ['Pendaftaranmu sedang ditinjau panitia', 'Bimbel UTBK Angkatan Contoh', 'Batalkan pendaftaran'],
       'selesai': ['Program sudah selesai', 'Lihat peringkat', 'Buka perpustakaan', 'Daftar program baru'],
+      'selesai dengan konsultasi': ['Program sudah selesai', 'Buka perpustakaan', 'Konsultasi jurusan', 'Daftar program baru'],
       'tanpa kelas': ['Kelasmu belum ditentukan panitia'],
       'tanpa slot': ['Penempatanmu belum ditentukan', 'Kamu akan melihat jadwalmu di sini setelah ditempatkan.'],
       'program tidak terbaca': ['Program belum bisa dibuka', 'Daftar program baru'],
       'peserta': ['Halo, Rani!', 'Pertemuan berikutnya', 'Poin dan peringkat', 'Lencana', 'Jadwal terdekat', 'Tim pengajar kelas A', 'Panduan program'],
       'tentor': ['Beranda tentor', 'Slot mengajarmu', 'Kelas A · Pengetahuan Kuantitatif', 'Buka Soal saya', 'Yang bisa kamu lakukan sebagai tentor'],
       'fasilitator': ['Beranda fasilitator', 'Kamu memegang Pengetahuan Kuantitatif di kelas A.', 'Belum ada pertemuan'],
+      'peserta dengan konsultasi': ['Halo, Rani!', 'Rekaman terbaru', 'Konsultasi Jurusan', 'Panduan program'],
+      'tentor dengan konsultasi': ['Beranda tentor', 'Buka Soal saya', 'Konsultasi Jurusan', 'Yang bisa kamu lakukan sebagai tentor'],
+      'fasilitator dengan konsultasi': ['Beranda fasilitator', 'Belum ada pertemuan', 'Konsultasi Jurusan'],
     };
 
     for (final (lebar, tinggi) in ukuranLayar) {

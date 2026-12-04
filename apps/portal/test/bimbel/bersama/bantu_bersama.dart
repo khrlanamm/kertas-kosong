@@ -81,7 +81,8 @@ class RepoPengintai extends FakeRepoBimbel {
   }
 }
 
-/// Program uji: dua kelas (A, B), dua mapel (pu, pk), dua fase. Terbit, berakhir 26 April 2027.
+/// Program uji: dua kelas (A, B), dua mapel (pu, pk), dua fase. Terbit, berakhir 26 April 2027. [konsultasi] membuka
+/// Konsultasi Jurusan; [jenis] seminar untuk menguji layar yang hanya untuk bimbel.
 ProgramBimbel programUji({
   List<String> kelas = const ['A', 'B'],
   StatusProgram status = StatusProgram.terbit,
@@ -89,8 +90,12 @@ ProgramBimbel programUji({
   PengaturanPoin poin = const PengaturanPoin(),
   DateTime? berakhir,
   List<Mapel>? mapel,
+  bool konsultasi = false,
+  JenisProgram jenis = JenisProgram.bimbel,
 }) => ProgramBimbel(
   id: idProgramContoh,
+  jenis: jenis,
+  konsultasi: konsultasi,
   judul: 'Bimbel UTBK Uji',
   status: status,
   kelas: kelas,

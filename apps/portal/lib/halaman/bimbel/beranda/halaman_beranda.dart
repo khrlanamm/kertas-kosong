@@ -154,6 +154,7 @@ class _DenganKonteks extends ConsumerWidget {
         aksi: [
           FilledButton(onPressed: () => context.go(Rute.peringkat), child: const Text('Lihat peringkat')),
           OutlinedButton(onPressed: () => context.go(Rute.perpustakaan), child: const Text('Buka perpustakaan')),
+          if (program.konsultasiTerbuka) OutlinedButton(onPressed: () => context.go(Rute.konsultasi), child: const Text('Konsultasi jurusan')),
           TextButton(onPressed: () => context.go(Rute.daftar), child: const Text('Daftar program baru')),
         ],
       );

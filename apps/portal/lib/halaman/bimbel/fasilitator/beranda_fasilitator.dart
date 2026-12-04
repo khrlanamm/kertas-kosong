@@ -12,6 +12,7 @@ import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import '../konsultasi/kartu_konsultasi.dart';
 import 'kartu_pertemuan.dart';
 import 'penyedia_fasilitator.dart' show slotDari;
 
@@ -19,7 +20,8 @@ import 'penyedia_fasilitator.dart' show slotDari;
 const double lebarDuaKolomBeranda = 760;
 
 /// Beranda fasilitator: daftar periksa per pertemuan untuk slot milik fasilitator (satu mapel untuk semua kelas), difilter
-/// per fase, dengan panduan fasilitator program di atasnya. Program selesai: hanya dibaca.
+/// per fase, dengan panduan fasilitator program di atasnya dan kartu Konsultasi Jurusan (bila dibuka) di bawahnya. Program
+/// selesai: hanya dibaca.
 class BerandaFasilitator extends ConsumerStatefulWidget {
   const BerandaFasilitator({super.key, required this.konteks});
 
@@ -95,6 +97,8 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
     final saya = [for (final p in semua) if (idSlot.contains(slotDari(p))) p];
     final panduan = program.panduan(PeranProgram.fasilitator).trim();
     final peta = {for (final m in meet.value ?? const <Meet>[]) m.id: m};
+    // Kartu Konsultasi Jurusan di akhir halaman: daftar periksa pertemuan tetap yang pertama terlihat.
+    final belakang = <Widget>[if (program.konsultasiTerbuka) ...[const SizedBox(height: Jarak.s6), const KartuKonsultasi()]];
 
     final depan = <Widget>[
       KepalaHalaman(judul: 'Beranda fasilitator', keterangan: slot.isEmpty ? null : _ringkasSlot(program, slot)),
@@ -140,6 +144,7 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
                 ? 'Panitia akan menempatkanmu di kelas dan mapel tertentu. Setelah itu pertemuannya tampil di sini.'
                 : 'Pertemuan kelasmu belum dibuat oleh panitia. Coba lagi nanti.',
           ),
+          ...belakang,
         ],
       );
     }
@@ -186,6 +191,7 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
             );
           },
         ),
+        ...belakang,
       ],
     );
   }
