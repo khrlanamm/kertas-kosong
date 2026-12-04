@@ -39,6 +39,14 @@ void main() {
       expect(t.ambil('seminar-1', null), isNull, reason: 'titipan bimbel tidak boleh terkirim ke absen seminar');
     });
 
+    test('tanda setelahDaftar ikut terbawa dan bawaannya false', () {
+      final t = TitipanTokenAbsen()..titip(programId: 'seminar-1', token: 'AbCdEfGh12345678', setelahDaftar: true);
+      expect(t.ambilLengkap('seminar-1', null), (token: 'AbCdEfGh12345678', setelahDaftar: true));
+      expect(t.ambilLengkap('seminar-1', null), isNull, reason: 'sekali pakai');
+      t.titip(programId: 'seminar-1', token: 'AbCdEfGh12345678');
+      expect(t.ambilLengkap('seminar-1', null)?.setelahDaftar, isFalse);
+    });
+
     test('tanpa titipan tidak ada yang diambil', () {
       expect(TitipanTokenAbsen().ambil('prog-1', 'A_pu_1'), isNull);
     });

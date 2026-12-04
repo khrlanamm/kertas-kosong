@@ -1,0 +1,186 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_presensi.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show StatusPendaftar;
+
+import '../bantu/bantu_seminar.dart';
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import 'bantu_daftar.dart';
+
+// Absen seminar di halaman pendaftaran: daftar di tempat dan tujuan `ke` di formulir, kartu absen di halaman program,
+// dan spanduk seminar yang absennya dibuka di /daftar.
+
+const String _keAbsen = '/absen?p=$idSeminar';
+
+Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+
+FakeRepoBimbel _repoProgram(ProgramBimbel p, {PendaftarProgram? saya}) => FakeRepoBimbel()
+  ..isiProgram(p.id, p)
+  ..isiPendaftarSaya(p.id, uidPesertaContoh, saya);
+
+/// Pendaftaran seminar milik akun uji.
+PendaftarProgram _saya({StatusPendaftar status = StatusPendaftar.diterima, ({DateTime waktu, CaraHadir cara})? hadir}) =>
+    pendaftarSeminar(uid: uidPesertaContoh, nama: 'Rani Contoh', status: status, hadir: hadir);
+
+String _lokasiForm({String? ke}) => '/program/$idSeminar/daftar/peserta${ke == null ? '' : '?ke=${Uri.encodeQueryComponent(ke)}'}';
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  group('formulir: daftar di tempat dan tujuan ke', () {
+    testWidgets('di luar periode pendaftaran tetapi absen dibuka: formulir tampil, terkirim, lalu kembali ke absen', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'diterima'});
+      final p = await pasangDaftar(tester, lokasi: _lokasiForm(ke: _keAbsen), repo: _repoProgram(seminarContoh()), fungsi: fungsi, sekarang: sekarangSeminar);
+      expect(find.textContaining('Daftar di tempat. Absen seminar sedang dibuka'), findsOneWidget);
+      await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+      expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram).single.data['programId'], idSeminar);
+      expect(p.router.state.uri.toString(), _keAbsen);
+      expect(find.text('Absen palsu $_keAbsen'), findsOneWidget);
+      expect(find.text('Pendaftaranmu terkirim. Kamu sudah terdaftar.'), findsOneWidget);
+    });
+
+    testWidgets('di luar periode pendaftaran dan absen ditutup: pendaftaran tetap tertutup', (tester) async {
+      final ditutup = seminarContoh(nama: 'seminar dengan absen ditutup setelah dibuka ulang');
+      await pasangDaftar(tester, lokasi: _lokasiForm(ke: _keAbsen), repo: _repoProgram(ditutup), sekarang: sekarangSeminar);
+      expect(find.byKey(const ValueKey('tombol-kirim')), findsNothing);
+      expect(find.textContaining('sudah ditutup'), findsWidgets);
+    });
+
+    testWidgets('daftar di tempat tetap mengikuti kuota', (tester) async {
+      final penuh = seminarContoh(timpa: {'kuota': 2, 'jumlahPendaftar': 2});
+      await pasangDaftar(tester, lokasi: _lokasiForm(ke: _keAbsen), repo: _repoProgram(penuh), sekarang: sekarangSeminar);
+      expect(find.text('Kuota pendaftaran sudah penuh.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tombol-kirim')), findsNothing);
+    });
+
+    for (final ke in ['https://contoh.example/absen', '//contoh.example', r'/\contoh.example', 'absen?p=1', '/${'a' * 600}']) {
+      testWidgets('ke tidak aman diabaikan: "${ke.length > 40 ? '${ke.substring(0, 40)}...' : ke}"', (tester) async {
+        final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'diterima'});
+        final s = seminarDaftar();
+        final repo = FakeRepoBimbel()
+          ..isiProgram(s.id, s)
+          ..isiPendaftarSaya(s.id, uidPesertaContoh, null);
+        final p = await pasangDaftar(tester, lokasi: '/program/${s.id}/daftar/peserta?ke=${Uri.encodeQueryComponent(ke)}', repo: repo, fungsi: fungsi);
+        await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+        expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram), hasLength(1));
+        // Layar sukses biasa, tanpa berpindah.
+        expect(find.text('Pendaftaranmu terkirim'), findsOneWidget);
+        expect(p.router.state.uri.path, '/program/${s.id}/daftar/peserta');
+      });
+    }
+
+    testWidgets('ke aman di dalam periode pendaftaran juga dipakai', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'menunggu'});
+      final s = seminarDaftar();
+      final repo = FakeRepoBimbel()
+        ..isiProgram(s.id, s)
+        ..isiPendaftarSaya(s.id, uidPesertaContoh, null);
+      final p = await pasangDaftar(tester, lokasi: '/program/${s.id}/daftar/peserta?ke=${Uri.encodeQueryComponent('/absen?p=${s.id}')}', repo: repo, fungsi: fungsi);
+      expect(find.textContaining('Daftar di tempat'), findsNothing);
+      await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+      expect(p.router.state.uri.toString(), '/absen?p=${s.id}');
+      expect(find.text('Pendaftaranmu terkirim dan menunggu panitia.'), findsOneWidget);
+    });
+  });
+
+  group('halaman program seminar', () {
+    testWidgets('terdaftar dan absen dibuka: kartu absen dengan tombol Absen', (tester) async {
+      final p = await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh(), saya: _saya()), sekarang: sekarangSeminar);
+      expect(find.byKey(const ValueKey('kartu-absen-seminar')), findsOneWidget);
+      expect(find.textContaining('Absen sedang dibuka sampai 12.00 WIB'), findsOneWidget);
+      await ketuk(tester, _tombol('Absen'));
+      expect(p.router.state.uri.toString(), _keAbsen);
+    });
+
+    testWidgets('sudah hadir: jam hadir, tanpa tombol Absen dan tanpa Batalkan pendaftaran', (tester) async {
+      final saya = _saya(hadir: (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.qr));
+      // Masih di dalam periode pendaftaran supaya pembatalan sebenarnya diizinkan, kecuali karena sudah hadir.
+      await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh(), saya: saya), sekarang: waktuBuka);
+      expect(find.text('Kamu tercatat hadir pukul 08.10 WIB.'), findsOneWidget);
+      expect(_tombol('Absen'), findsNothing);
+      expect(find.text('Batalkan pendaftaran'), findsNothing);
+    });
+
+    testWidgets('masih menunggu saat absen dibuka: minta bantuan panitia, tanpa tombol Absen', (tester) async {
+      await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh(), saya: _saya(status: StatusPendaftar.menunggu)), sekarang: sekarangSeminar);
+      expect(find.textContaining('Minta bantuan panitia di lokasi.'), findsOneWidget);
+      expect(_tombol('Absen'), findsNothing);
+    });
+
+    testWidgets('belum terdaftar, periode lewat, absen dibuka: Daftar di tempat membuka formulir dengan ke', (tester) async {
+      final p = await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh()), sekarang: sekarangSeminar);
+      expect(find.byKey(const ValueKey('kartu-absen-seminar')), findsNothing);
+      expect(find.textContaining('masih bisa daftar di tempat'), findsOneWidget);
+      await ketuk(tester, _tombol('Daftar di tempat'));
+      expect(p.lokasi, '/program/$idSeminar/daftar/peserta');
+      expect(p.router.state.uri.queryParameters['ke'], _keAbsen);
+    });
+
+    testWidgets('belum terdaftar dan absen tidak dibuka setelah periode lewat: tanpa tombol daftar', (tester) async {
+      await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarBelumAbsen()), sekarang: sekarangSeminar);
+      expect(_tombol('Daftar di tempat'), findsNothing);
+      expect(_tombol('Daftar seminar'), findsNothing);
+    });
+
+    testWidgets('belum terdaftar di dalam periode dan absen dibuka: Daftar seminar membawa ke absen', (tester) async {
+      final p = await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh()), sekarang: waktuBuka);
+      await ketuk(tester, _tombol('Daftar seminar'));
+      expect(p.router.state.uri.queryParameters['ke'], _keAbsen);
+    });
+  });
+
+  group('/daftar', () {
+    testWidgets('spanduk seminar yang absennya dibuka, juga saat tidak ada pendaftaran bimbel', (tester) async {
+      final repo = FakeRepoBimbel()..isiProgramTerbit([seminarContoh(), seminarBelumAbsen()]);
+      final p = await pasangDaftar(tester, repo: repo, sekarang: sekarangSeminar);
+      expect(find.text('Absen $judulSeminar sedang dibuka'), findsOneWidget);
+      expect(find.textContaining('Sampai 12.00 WIB.'), findsOneWidget);
+      expect(find.text('Belum ada pendaftaran yang dibuka.'), findsOneWidget);
+      await ketuk(tester, _tombol('Absen'));
+      expect(p.router.state.uri.toString(), _keAbsen);
+    });
+
+    testWidgets('spanduk di atas kartu program bimbel', (tester) async {
+      final repo = FakeRepoBimbel()..isiProgramTerbit([programDaftar(), seminarContoh()]);
+      await pasangDaftar(tester, repo: repo, sekarang: waktuBuka);
+      expect(find.text('Absen $judulSeminar sedang dibuka'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Absen $judulSeminar sedang dibuka')).dy, lessThan(tester.getTopLeft(find.text('Bimbel UTBK Angkatan Contoh')).dy));
+    });
+
+    testWidgets('tanpa spanduk untuk seminar yang absennya ditutup atau seminar uji', (tester) async {
+      final repo = FakeRepoBimbel()
+        ..isiProgramTerbit([
+          seminarContoh(nama: 'seminar dengan absen ditutup setelah dibuka ulang'),
+          seminarContoh(timpa: {'uji': true}),
+        ]);
+      await pasangDaftar(tester, repo: repo, sekarang: sekarangSeminar);
+      expect(find.textContaining('sedang dibuka'), findsNothing);
+    });
+  });
+
+  group('ukuran layar dan skala teks', () {
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        testWidgets('${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
+          await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh(), saya: _saya()), sekarang: sekarangSeminar, lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(find.byKey(const ValueKey('kartu-absen-seminar')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh()), sekarang: sekarangSeminar, lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(_tombol('Daftar di tempat'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await pasangDaftar(tester, repo: FakeRepoBimbel()..isiProgramTerbit([programDaftar(), seminarContoh()]), sekarang: waktuBuka, lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(find.text('Absen $judulSeminar sedang dibuka'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await pasangDaftar(tester, lokasi: _lokasiForm(ke: _keAbsen), repo: _repoProgram(seminarContoh()), sekarang: sekarangSeminar, lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(find.byKey(const ValueKey('tombol-kirim')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+}

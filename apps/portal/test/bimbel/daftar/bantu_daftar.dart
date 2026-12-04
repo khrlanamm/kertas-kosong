@@ -88,7 +88,8 @@ Override pilihFotoPalsu(Uint8List? bytes, {String nama = 'foto-formal.png'}) =>
 Override perkecilPalsu(Uint8List hasil, {String tipe = 'image/jpeg'}) =>
     siapkanFotoProvider.overrideWithValue((bytes) async => (bytes: hasil, lebar: 1000, tinggi: 1000, tipe: tipe));
 
-/// Router kecil: daftar program, daftar peran, halaman program, formulir, dan beranda palsu.
+/// Router kecil: daftar program, daftar peran, halaman program, formulir (dengan query `ke`), serta beranda dan halaman
+/// absen palsu.
 GoRouter routerDaftar({String lokasi = '/daftar'}) => GoRouter(
   initialLocation: lokasi,
   routes: [
@@ -103,11 +104,16 @@ GoRouter routerDaftar({String lokasi = '/daftar'}) => GoRouter(
       routes: [
         GoRoute(
           path: 'daftar/:peran',
-          builder: (context, state) => HalamanFormDaftar(programId: state.pathParameters['id']!, peran: state.pathParameters['peran']!),
+          builder: (context, state) => HalamanFormDaftar(
+            programId: state.pathParameters['id']!,
+            peran: state.pathParameters['peran']!,
+            ke: state.uri.queryParameters['ke'],
+          ),
         ),
       ],
     ),
     GoRoute(path: '/beranda', builder: (context, state) => const Scaffold(body: Text('Beranda palsu'))),
+    GoRoute(path: '/absen', builder: (context, state) => Scaffold(body: Text('Absen palsu ${state.uri}'))),
   ],
 );
 
