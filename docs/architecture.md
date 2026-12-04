@@ -9,7 +9,7 @@ Beberapa tabel di dokumen ini dicocokkan dengan kode oleh tes `functions/test/un
 - Website komunitas yang menjelaskan komunitas dan programnya.
 - Portal Bimbel (web dulu, Android menyusul) dengan:
   - tryout UTBK (fitur lama dan tetap utama);
-  - pendaftaran seminar dan bimbel;
+  - pendaftaran seminar dan bimbel, termasuk absen seminar dengan QR yang dibuka admin dan pendaftaran di lokasi;
   - program bimbel multi-fase: kelas, mapel, fase bertanggal, pertemuan, tentor dan fasilitator, absen QR, poin dan peringkat, abstrak, rekaman dan materi, bank soal.
 - Peserta bimbel sekitar 100 sampai 200 orang per angkatan, dengan sekitar 21 tentor dan fasilitator, 42 pertemuan, dan 14 slot (kelas dikali mapel).
 - Tryout biasanya dua kali setahun, di bulan Maret dan Mei.
@@ -97,8 +97,8 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `ujian/{ujianId}/soal/{soalId}` dan `stimulus/{stimulusId}` | soal, kunci, bacaan | admin | admin |
 | `sesi/{sesiId}` dan `sesi/{sesiId}/pengerjaan/{subtesId}` | sesi tryout dan jawaban | pemilik, admin | fungsi; pemilik hanya jawaban, tanda ragu, dan catatan pengawasan |
 | `keanggotaan/{uid}` | kunci unik satu orang di satu program: `programId`, `peran`, `status`, `kelas`, `mapel`, `nama` | pemilik, admin | fungsi |
-| `program/{pid}` | satu angkatan: jenis, judul, status, buka dan tutup, kuota, seleksi, struktur (`kelas`, `mapel`, `fase`), `poin`, `tampilNama`, `berakhir`, panduan, penghitung | akun sah bila terbit atau selesai; admin semua | fungsi |
-| `program/{pid}/pendaftar/{uid}` | data pendaftaran, `fotoPath`, status, kelas, `catatanAdmin` | pemilik, admin | fungsi; admin hanya `catatanAdmin` |
+| `program/{pid}` | satu angkatan: jenis, judul, status, buka dan tutup, kuota, seleksi, struktur (`kelas`, `mapel`, `fase`), `poin`, `tampilNama`, `berakhir`, panduan, penghitung; seminar: cermin keadaan absen (`absenDibuka`, `absenSampai`, `bukaKe`) | akun sah bila terbit atau selesai; admin semua | fungsi |
+| `program/{pid}/pendaftar/{uid}` | data pendaftaran, `fotoPath`, status, kelas, `catatanAdmin`; seminar: `hadir` dan penghitung percobaan kode `coba` | pemilik, admin | fungsi; admin hanya `catatanAdmin` |
 | `program/{pid}/catatanInternal/{uid}` | catatan seleksi untuk admin | admin | admin |
 | `program/{pid}/slot/{kelas_mapel}` | tentor dan fasilitator satu kelas dan mapel | akun sah | fungsi |
 | `program/{pid}/pertemuan/{kelas_mapel_fase}` | jadwal, `linkRekaman`, `catatan`, keadaan absen | akun sah | fungsi; admin judul, catatan, rekaman; fasilitator slot catatan dan rekaman |
@@ -110,6 +110,7 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `program/{pid}/abstrak/{pertemuanId_uid}` | ringkasan pertemuan dari peserta | pemilik, staf slot, admin | fungsi |
 | `program/{pid}/pertemuan/{id}/rahasia/kunci` | rahasia HMAC kode QR per pembukaan | tidak ada | fungsi |
 | `program/{pid}/pertemuan/{id}/coba/{uid}` | penghitung percobaan kode 6 digit | tidak ada | fungsi |
+| `program/{pid}/rahasia/kunci` | rahasia HMAC kode QR absen seminar per pembukaan (sumber kebenaran; program menyimpan cerminnya) | tidak ada | fungsi |
 | `bank_soal/{id}` | soal buatan tentor, status tinjauan | penulis, admin | penulis (draf dan revisi), admin |
 
 Koleksi lama portal sebelumnya (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) masih berisi data tetapi terkunci oleh rules dan tidak dipakai portal baru; namanya tidak boleh dipakai ulang. Subkoleksi lama `program/{pid}/jadwal` dipensiunkan dan rule-nya dihapus. Nama subkoleksi `pendaftar` hanya dipakai di bawah `program`, karena satu-satunya rule collection-group di Firestore menyasar nama itu.
@@ -136,7 +137,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 
 | Fungsi | Jenis | Timeout | Memori | CPU | Concurrency | Maks instans | Min instans | Keterangan |
 |---|---|---|---|---|---|---|---|---|
-| `absen` | callable | 30 | 512MiB | 1 | 40 | 20 | MIN_ABSEN | peserta mencatat hadir dengan token QR atau kode 6 digit |
+| `absen` | callable | 30 | 512MiB | 1 | 40 | 20 | MIN_ABSEN | peserta mencatat hadir (pertemuan bimbel, atau seminar tanpa `pertemuanId`) dengan token QR atau kode 6 digit |
 | `ambilFoto` | callable | 60 | 512MiB | 1 | 20 | 10 | 0 | mengembalikan foto formal kepada pemilik atau admin |
 | `aturPengerjaan` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | admin membantu peserta tryout (tambah waktu, buka ulang, ulang) |
 | `batalDaftarProgram` | callable | 60 | 256MiB | 1 | 40 | 10 | bawaan | pemilik membatalkan pendaftaran |
@@ -149,10 +150,10 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | `kelolaAbstrak` | callable | 60 | 256MiB | 1 | 40 | 10 | 0 | peserta mengirim abstrak, peninjau menilai |
 | `kelolaBankSoal` | callable | 300 | 512MiB | 1 | 10 | 5 | 0 | admin menyalin soal bank yang disetujui ke tryout |
 | `kelolaPendaftar` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin memutuskan pendaftar, membagi kelas, dan mengatur slot |
-| `kelolaPresensi` | callable | 60 | 256MiB | 1 | 20 | 20 | 0 | buka dan tutup absen, bonus, hadir manual, koreksi poin |
+| `kelolaPresensi` | callable | 60 | 256MiB | 1 | 20 | 20 | 0 | buka dan tutup absen, bonus, hadir manual, koreksi poin; absen seminar (admin) |
 | `kelolaProgram` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin membuat, mengubah, menyalin, dan menjadwalkan program |
 | `keluarProgram` | callable | 120 | 512MiB | 1 | 10 | 5 | 0 | pemilik keluar dari program tanpa menghapus akun |
-| `kodeAbsen` | callable | 30 | 256MiB | 1 | 40 | 10 | 0 | fasilitator atau admin mengambil kode QR dan kode 6 digit |
+| `kodeAbsen` | callable | 30 | 256MiB | 1 | 40 | 10 | 0 | fasilitator atau admin mengambil kode QR dan kode 6 digit (seminar: admin saja) |
 | `kumpulkanSubtes` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | peserta mengumpulkan subtes tryout |
 | `mulaiSubtes` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | peserta memulai atau melanjutkan subtes tryout |
 | `pembahasan` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | soal lengkap dengan kunci setelah tryout ditutup |
@@ -257,6 +258,14 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 4. Peserta memindai QR atau mengetik kode 6 digit; `absen` memeriksa pemanggil, jendela waktu, dan kode, lalu satu transaksi membuat catatan hadir dan menambah skor.
 5. Fasilitator memberi bonus, menambah atau menghapus hadir manual, lalu menutup absen.
 
+### Hari seminar
+
+1. Admin memanggil `kelolaPresensi` dengan aksi `bukaSeminar`: satu transaksi membuat rahasia baru di `program/{pid}/rahasia/kunci` (absen terbuka 240 menit) dan menulis cerminnya di dokumen program, tanpa mengubah `diperbarui` program.
+2. Layar QR admin memanggil `kodeAbsen` tanpa `pertemuanId` dan memutar kode secara lokal; kode seminar memakai label HMAC `acara`.
+3. Peserta memindai QR atau mengetik kode; `absen` tanpa `pertemuanId` memeriksa program, cermin, dan pendaftar, lalu satu transaksi yang hanya membaca rahasia dan pendaftar pemanggil menulis `pendaftar.hadir`. Seminar tidak memberi poin atau peringkat.
+4. Orang yang belum terdaftar mengisi formulir pendaftaran di lokasi selama absen terbuka (walau periode pendaftaran sudah tutup), lalu absen. Seleksi manual tetap menunggu keputusan admin.
+5. Admin menandai atau menghapus hadir manual (`hadirSeminar`, `hapusHadirSeminar`), lalu menutup absen (`tutupSeminar`).
+
 ### Penutupan dan masa simpan
 
 1. Admin menandai program selesai lewat `kelolaProgram` (aksi `simpan`, dengan konfirmasi judul): program menjadi beku, keanggotaan tetap, dan peserta masih melihat peringkat akhir.
@@ -277,7 +286,7 @@ Tentor menulis soal (`bank_soal`), mengajukannya, dan admin menyetujui atau memi
 - Admin tidak menulis `program`, `slot`, atau data pendaftar langsung dari klien; semuanya lewat fungsi yang menjaga kuota, kunci satu program, dan penghitung. Admin hanya menulis `catatanAdmin`, `catatanInternal`, dan beberapa kolom konten lewat rules.
 - `keanggotaan/{uid}` adalah kunci unik satu program, dibuat dan diperiksa di dalam transaksi pendaftaran, dan hanya dihapus bila menunjuk program yang sedang diproses.
 - Foto formal tidak pernah menyentuh rules: ditulis dan dibaca server saja, dikembalikan sebagai byte lewat `ambilFoto`, tanpa URL bertoken. Foto tidak pernah ada tanpa pendaftar.
-- Kode QR memakai HMAC dengan rahasia acak per pembukaan yang tidak pernah terbaca klien, termasuk admin. Kode berganti tiap 60 detik (bawaan), dan server menerima jendela sekarang dan sebelumnya. Percobaan kode 6 digit dibatasi secara atomik di dalam transaksi `absen` (5 gagal berturut-turut mengunci 5 menit, paling banyak 15 tebakan per pembukaan). Pengiriman ulang tangkapan layar oleh peserta yang hadir tidak bisa dicegah penuh; kontrol yang ada: pergantian kode, batas percobaan, fasilitator bisa memutar ulang kode dan menutup absen, hadir manual, dan jejak waktu absen.
+- Kode QR memakai HMAC dengan rahasia acak per pembukaan yang tidak pernah terbaca klien, termasuk admin. Kode berganti tiap 60 detik (bawaan), dan server menerima jendela sekarang dan sebelumnya. Percobaan kode 6 digit dibatasi secara atomik di dalam transaksi `absen` (5 gagal berturut-turut mengunci 5 menit, paling banyak 15 tebakan per pembukaan). Absen seminar memakai rahasia per program dan label HMAC `acara`, jadi kodenya tidak pernah sah untuk pertemuan, dan penghitung percobaannya ada di dokumen pendaftar. Pengiriman ulang tangkapan layar oleh peserta yang hadir tidak bisa dicegah penuh; kontrol yang ada: pergantian kode, batas percobaan, fasilitator bisa memutar ulang kode dan menutup absen, hadir manual, dan jejak waktu absen.
 - Anggota dicek sebelum kode, supaya orang luar tidak mendapat petunjuk apakah kodenya benar.
 - Tautan dibatasi ketat: Meet hanya `meet.google.com` dan Zoom, rekaman hanya Drive, YouTube, dan rekaman Zoom, selalu `https` tanpa kredensial, port, atau alamat angka. Tautan materi dan abstrak boleh `https` apa saja, ditampilkan dengan nama host dan dibuka di tab baru. Catatan dan teks materi menolak tautan rapat.
 - Konten Markdown diperlakukan seperti masukan tak tepercaya: gambar hanya dimuat dari bucket Storage sendiri, situs portal sendiri, dan aset bawaan (mencegah gambar pelacak), tautan hanya `https`, dan HTML mentah tidak ditafsirkan.
