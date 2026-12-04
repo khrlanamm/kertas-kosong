@@ -99,7 +99,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                   children: [
                     Text(
                       'Di sini kamu bisa melihat data akunmu yang tersimpan di Portal Bimbel, mengunduh salinannya, dan menghapusnya: profil, '
-                      'keanggotaan, pendaftaran, poin, riwayat hadir, koreksi poin, abstrak, dan hasil tryout. Bagi tentor dan fasilitator ada juga '
+                      'keanggotaan, pendaftaran, poin, riwayat hadir, koreksi poin, hadiah poin, abstrak, dan hasil tryout. Bagi tentor dan fasilitator ada juga '
                       'nama di daftar tim pengajar dan soal bank. Materi yang kamu tulis sebagai tentor belum tampil di sini; lihat di halaman Materi '
                       'tiap pertemuan. Kebijakan privasi versi ${Kontrak.versiKebijakan}.',
                     ),
@@ -177,6 +177,8 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                   _bagian<List<dynamic>>(d, d.absen, judul: 'Riwayat hadir', ikon: Icons.event_available_outlined, isi: (_) => IsiAbsen(daftar: d.absen.value ?? const [], program: d.program)),
                   jarak,
                   _bagian<List<dynamic>>(d, d.koreksi, judul: 'Koreksi poin', ikon: Icons.rule_outlined, isi: (_) => IsiKoreksi(daftar: d.koreksi.value ?? const [])),
+                  jarak,
+                  _bagian<List<dynamic>>(d, d.hadiah, judul: 'Hadiah poin', ikon: Icons.redeem_outlined, isi: (_) => IsiHadiah(daftar: d.hadiah.value ?? const [])),
                   jarak,
                   _bagian<List<dynamic>>(d, d.abstrak, judul: 'Abstrak', ikon: Icons.description_outlined, isi: (_) => IsiAbstrak(daftar: d.abstrak.value ?? const [], program: d.program)),
                 ],

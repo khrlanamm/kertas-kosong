@@ -23,6 +23,7 @@ import 'halaman/bimbel/banksoal/halaman_soal_saya.dart';
 import 'halaman/bimbel/bersama/halaman_jadwal.dart';
 import 'halaman/bimbel/bersama/halaman_perpustakaan.dart';
 import 'halaman/bimbel/bersama/halaman_peringkat.dart';
+import 'halaman/bimbel/bersama/halaman_riwayat_poin.dart';
 import 'halaman/bimbel/bersama/halaman_pertemuan.dart';
 import 'halaman/bimbel/beranda/halaman_beranda.dart';
 import 'halaman/bimbel/daftar/halaman_daftar.dart';
@@ -174,7 +175,11 @@ List<RouteBase> tabelRute() => [
       GoRoute(path: Rute.beranda, builder: (context, state) => const HalamanBeranda()),
       GoRoute(path: Rute.jadwal, builder: (context, state) => const HalamanJadwalProgram()),
       GoRoute(path: Rute.perpustakaan, builder: (context, state) => const HalamanPerpustakaan()),
-      GoRoute(path: Rute.peringkat, builder: (context, state) => const HalamanPeringkat()),
+      GoRoute(
+        path: Rute.peringkat,
+        builder: (context, state) => const HalamanPeringkat(),
+        routes: [GoRoute(path: 'riwayat', builder: (context, state) => const HalamanRiwayatPoin())],
+      ),
       GoRoute(path: Rute.soalSaya, builder: (context, state) => const HalamanSoalSaya()),
       GoRoute(path: Rute.konsultasi, builder: (context, state) => const HalamanKonsultasi()),
     ],

@@ -122,6 +122,12 @@ final hadiahKampanyeProvider = StreamProvider.autoDispose.family<List<Hadiah>, (
   retry: _tanpaUlang,
 );
 
+/// Hadiah kampanye milik akun sendiri di satu program (riwayat poin dan Data saya), paling banyak 300.
+final hadiahSayaProvider = StreamProvider.autoDispose.family<List<Hadiah>, ({String programId, String uid})>(
+  (ref, k) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauHadiahSaya(k.programId, k.uid)),
+  retry: _tanpaUlang,
+);
+
 /// Keanggotaan akun ini beserta program yang dirujuknya.
 class KonteksSaya {
   const KonteksSaya({required this.keanggotaan, this.program});

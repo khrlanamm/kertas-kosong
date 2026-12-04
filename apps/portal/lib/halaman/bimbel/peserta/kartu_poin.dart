@@ -10,8 +10,9 @@ import '../../../tema.dart';
 import '../../../util/bimbel/lencana.dart';
 import '../../../util/bimbel/peringkat.dart';
 import '../../../util/waktu.dart';
+import '../../../util/bimbel/riwayat_poin.dart' show ringkasSumber;
+import '../../../widget/bimbel/bersama/riwayat_poin.dart';
 import '../../../widget/kartu_bagian.dart';
-import '../../../widget/umum.dart';
 import 'provider_peserta.dart';
 import 'widget_peserta.dart';
 
@@ -301,36 +302,11 @@ class _BarisLencana extends StatelessWidget {
   }
 }
 
-/// Daftar yang awalnya dipotong sampai [batas] baris dengan tombol "Tampilkan semua".
-class _DaftarTerbatas<T> extends StatefulWidget {
-  const _DaftarTerbatas({required this.item, required this.batas, required this.bangun});
+/// Jumlah catatan terbaru di kartu beranda; selebihnya di halaman Riwayat poin.
+const int _riwayatBeranda = 5;
 
-  final List<T> item;
-  final int batas;
-  final Widget Function(T item) bangun;
-
-  @override
-  State<_DaftarTerbatas<T>> createState() => _DaftarTerbatasState<T>();
-}
-
-class _DaftarTerbatasState<T> extends State<_DaftarTerbatas<T>> {
-  bool _semua = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final tampil = _semua ? widget.item : widget.item.take(widget.batas).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final i in tampil) widget.bangun(i),
-        if (!_semua && widget.item.length > widget.batas)
-          TextButton(style: gayaTombolTeks, onPressed: () => setState(() => _semua = true), child: Text('Tampilkan semua (${widget.item.length})')),
-      ],
-    );
-  }
-}
-
-/// (g) Riwayat poin dari absen sendiri dan koreksi poin.
+/// (g) Riwayat poin: ringkasan per sumber (kehadiran, bonus, abstrak, hadiah, koreksi), catatan terbaru, dan tautan ke
+/// halaman Riwayat poin.
 class KartuRiwayat extends ConsumerWidget {
   const KartuRiwayat({super.key, required this.konteks, required this.program});
 
@@ -339,125 +315,39 @@ class KartuRiwayat extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final kunci = (programId: konteks.programId, uid: konteks.keanggotaan.uid);
-    final absen = ref.watch(absenSayaProvider(kunci));
-    final koreksi = ref.watch(koreksiSayaProvider(kunci));
+    final kunci = (pid: konteks.programId, uid: konteks.keanggotaan.uid);
+    final riwayat = ref.watch(riwayatPoinSayaProvider(kunci));
     final tema = Theme.of(context).textTheme;
     return KartuBagian(
       judul: 'Riwayat poin',
       ikon: Icons.history,
       jarakBawah: Jarak.s4,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          tampilAsync(
-            absen,
-            pesanMemuat: 'Memuat riwayat',
-            ulangi: () => ref.invalidate(absenSayaProvider(kunci)),
-            data: (daftar) {
-              if (daftar.isEmpty) return const TeksKosong(Icons.history_toggle_off, 'Belum ada kehadiran. Poin dari absen akan muncul di sini.');
-              final urut = [...daftar]..sort((a, b) => (b.waktu?.millisecondsSinceEpoch ?? 0).compareTo(a.waktu?.millisecondsSinceEpoch ?? 0));
-              return _DaftarTerbatas<Absen>(item: urut, batas: 10, bangun: (a) => _BarisAbsen(absen: a, program: program));
-            },
-          ),
-          const Divider(height: Jarak.s8),
-          Text('Koreksi poin', style: tema.titleSmall),
-          const SizedBox(height: Jarak.s1),
-          tampilAsync(
-            koreksi,
-            pesanMemuat: 'Memuat koreksi',
-            ulangi: () => ref.invalidate(koreksiSayaProvider(kunci)),
-            data: (daftar) {
-              if (daftar.isEmpty) return const TeksKosong(Icons.rule, 'Tidak ada koreksi poin.');
-              final urut = [...daftar]..sort((a, b) => (b.waktu?.millisecondsSinceEpoch ?? 0).compareTo(a.waktu?.millisecondsSinceEpoch ?? 0));
-              return _DaftarTerbatas<Koreksi>(item: urut, batas: 5, bangun: (k) => _BarisKoreksi(koreksi: k));
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BarisAbsen extends StatelessWidget {
-  const _BarisAbsen({required this.absen, required this.program});
-
-  final Absen absen;
-  final ProgramBimbel program;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context).textTheme;
-    final rincian = absen.poinBonus > 0 ? '${absen.poinDasar} dasar + ${absen.poinBonus} bonus' : '${absen.poinDasar} dasar';
-    final tempat = 'Fase ${absen.fase} · Kelas ${absen.kelasPertemuan.isEmpty ? absen.kelasAsal : absen.kelasPertemuan}';
-    // Poin di kanan seperti baris koreksi, supaya angka riwayat sejajar dan mudah dipindai.
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: Jarak.s2,
-                  runSpacing: Jarak.s1,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(program.namaMapel(absen.mapel), style: tema.titleSmall),
-                    if (absen.lintasKelas) const Label('lintas kelas', nada: Nada.info),
-                    if (absen.manual) const Label('dicatat fasilitator', nada: Nada.info),
-                  ],
+      child: tampilAsync(
+        riwayat,
+        pesanMemuat: 'Memuat riwayat',
+        ulangi: () => segarkanRiwayatPoin(ref, kunci),
+        data: (semua) {
+          if (semua.isEmpty) {
+            return const TeksKosong(Icons.history_toggle_off, 'Belum ada poin. Poin dari absen, abstrak, hadiah, dan koreksi akan muncul di sini.');
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RingkasanSumberPoin(ringkasan: ringkasSumber(semua)),
+              const Divider(height: Jarak.s6),
+              Text('Terbaru', style: tema.titleSmall),
+              for (final e in semua.take(_riwayatBeranda)) BarisEntriPoin(entri: e, program: program),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  style: gayaTombolTeks,
+                  onPressed: () => context.go(Rute.riwayatPoin),
+                  child: Text(semua.length > _riwayatBeranda ? 'Lihat semua riwayat (${semua.length})' : 'Lihat rincian riwayat'),
                 ),
-                const SizedBox(height: 2),
-                Text(tempat, style: tema.bodySmall),
-                if (absen.waktu != null) Text(formatTanggalSingkat(absen.waktu!), style: tema.bodySmall),
-                // Rincian di kolom kiri (bukan di bawah angka) supaya kolom poin tetap sempit pada teks besar.
-                Text(rincian, style: tema.bodySmall),
-              ],
-            ),
-          ),
-          const SizedBox(width: Jarak.s3),
-          Text('+${absen.poin}', style: tema.angka.copyWith(fontSize: tema.titleMedium?.fontSize, color: Warna.benar)),
-        ],
-      ),
-    );
-  }
-}
-
-class _BarisKoreksi extends StatelessWidget {
-  const _BarisKoreksi({required this.koreksi});
-
-  final Koreksi koreksi;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context).textTheme;
-    final positif = koreksi.delta > 0;
-    final teks = '${positif ? '+' : ''}${koreksi.delta}';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(koreksi.alasan.isEmpty ? 'Koreksi poin' : koreksi.alasan),
-                if (koreksi.waktu != null) Text(formatTanggalSingkat(koreksi.waktu!), style: tema.bodySmall),
-              ],
-            ),
-          ),
-          const SizedBox(width: Jarak.s3),
-          Semantics(
-            label: 'Koreksi ${positif ? 'tambah' : 'kurang'} ${koreksi.delta.abs()} poin',
-            child: ExcludeSemantics(
-              child: Text(teks, style: tema.angka.copyWith(fontSize: tema.titleMedium?.fontSize, color: positif ? Warna.benar : Warna.salah)),
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

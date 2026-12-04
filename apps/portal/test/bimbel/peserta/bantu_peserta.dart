@@ -126,6 +126,8 @@ void isiBeranda(
   bool tanpaSkor = false,
   List<Absen>? absen,
   List<Koreksi>? koreksi,
+  List<Abstrak>? abstrak,
+  List<Hadiah>? hadiah,
   List<Skor>? peringkat,
 }) {
   const pid = idProgramContoh;
@@ -148,6 +150,8 @@ void isiBeranda(
   repo.isiSkorSaya(pid, uid, tanpaSkor ? null : (skor ?? skorUji(uid, 'Rani C.', 'A', 30, hadir: 3, lintas: 1)));
   repo.isiAbsenSaya(pid, uid, absen ?? [absenUji('pu', 1, 'A', bonus: 2), absenUji('ppu', 1, 'B', lintas: true, waktu: DateTime.utc(2027, 3, 1, 5))]);
   repo.isiKoreksiSaya(pid, uid, koreksi ?? [Koreksi(id: 'k1', uid: uid, delta: 5, alasan: 'Bonus aktif bertanya', waktu: DateTime.utc(2027, 3, 1, 8))]);
+  repo.isiAbstrakSaya(pid, uid, abstrak ?? const []);
+  repo.isiHadiahSaya(pid, uid, hadiah ?? const []);
   repo.isiPeringkat(pid, peringkat ?? [
     skorUji('u1', 'Ayu P.', 'B', 50, hadir: 5),
     skorUji(uid, 'Rani C.', 'A', 30, hadir: 3),
@@ -183,6 +187,7 @@ GoRouter routerPeserta({required Widget beranda, String lokasi = '/beranda', Wid
     GoRoute(path: '/beranda', builder: (context, state) => Scaffold(body: beranda)),
     GoRoute(path: '/jadwal', builder: (context, state) => _halamanPalsu('jadwal')),
     GoRoute(path: '/peringkat', builder: (context, state) => _halamanPalsu('peringkat')),
+    GoRoute(path: '/peringkat/riwayat', builder: (context, state) => _halamanPalsu('riwayat poin')),
     GoRoute(path: '/perpustakaan', builder: (context, state) => _halamanPalsu('perpustakaan')),
     GoRoute(path: '/konsultasi', builder: (context, state) => _halamanPalsu('konsultasi')),
     GoRoute(path: '/daftar', builder: (context, state) => _halamanPalsu('daftar')),

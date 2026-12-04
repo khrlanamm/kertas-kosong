@@ -451,6 +451,7 @@ class PenjelasanPoin extends StatelessWidget {
           : 'Hadir di kelas lain tetap dapat poin hadir yang sama.',
       'Bonus dari fasilitator: sampai +${p.bonusMaks} poin per pertemuan.',
       'Abstrak yang diterima: +${p.abstrak} poin (kirim paling lambat ${p.abstrakHari} hari setelah pertemuan).',
+      'Hadiah dari panitia, misalnya untuk nilai tryout tertinggi: poinnya tercatat di riwayat poin dengan nama hadiahnya.',
       'Panitia bisa mengoreksi poin bila ada yang keliru.',
       'Poin yang sama berbagi peringkat yang sama (1, 2, 2, 4). Di antara yang seri, yang lebih sering hadir tampil lebih dulu.',
     ];

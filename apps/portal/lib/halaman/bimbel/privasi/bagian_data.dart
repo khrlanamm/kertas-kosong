@@ -273,7 +273,7 @@ class _JudulKecil extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Poin, hadir, koreksi, abstrak
+// Poin, hadir, koreksi, hadiah, abstrak
 
 class IsiPoin extends StatelessWidget {
   const IsiPoin({super.key, required this.skor, required this.posisi, required this.peringkatGagal, this.padaPerbarui});
@@ -290,7 +290,7 @@ class IsiPoin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = skor;
-    if (s == null) return const PesanKosong('Belum ada poin. Poin muncul setelah kamu absen atau panitia memberi koreksi.');
+    if (s == null) return const PesanKosong('Belum ada poin. Poin muncul setelah kamu absen, mendapat hadiah, atau panitia memberi koreksi.');
     final pos = posisi;
     final peringkat = peringkatGagal
         ? 'Belum bisa dimuat'
@@ -318,6 +318,7 @@ class IsiPoin extends StatelessWidget {
         BarisData('Hadir di kelas lain', '${s.lintas}'),
         BarisData('Poin bonus', '${s.bonus}'),
         BarisData('Poin abstrak', '${s.abstrak}'),
+        BarisData('Poin hadiah', '${s.hadiah}'),
         BarisData('Poin koreksi', '${s.koreksi}'),
       ],
     );
@@ -387,6 +388,38 @@ class IsiKoreksi extends StatelessWidget {
                   Text(k.delta >= 0 ? 'Tambah ${k.delta} poin' : 'Kurang ${-k.delta} poin', style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text(k.alasan.isEmpty ? 'Tanpa alasan tertulis' : k.alasan),
                   if (k.waktu != null) Text(formatTanggalSingkat(k.waktu!), style: const TextStyle(color: Warna.teksRedup)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class IsiHadiah extends StatelessWidget {
+  const IsiHadiah({super.key, required this.daftar});
+
+  final List<Hadiah> daftar;
+
+  @override
+  Widget build(BuildContext context) {
+    if (daftar.isEmpty) return const PesanKosong('Belum ada hadiah poin.');
+    final urut = [...daftar]..sort((a, b) => (b.waktu ?? DateTime.fromMillisecondsSinceEpoch(0)).compareTo(a.waktu ?? DateTime.fromMillisecondsSinceEpoch(0)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final h in urut)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Semantics(
+              container: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${h.judul.isEmpty ? 'Hadiah poin' : h.judul}: ${h.poin} poin', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  if (h.catatan.isNotEmpty) Text(h.catatan),
+                  if (h.waktu != null) Text(formatTanggalSingkat(h.waktu!), style: const TextStyle(color: Warna.teksRedup)),
                 ],
               ),
             ),

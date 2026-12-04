@@ -133,6 +133,17 @@ List<Skor> peringkatContoh() => const [
 
 Koreksi koreksiSaya() => Koreksi(id: 'k1', uid: uidSaya, delta: -1, alasan: 'KOREKSI-ALASAN telat absen', waktu: DateTime.utc(2027, 2, 5, 3));
 
+Hadiah hadiahSaya() => Hadiah(
+  id: 'kam-1_$uidSaya',
+  uid: uidSaya,
+  kampanyeId: 'kam-1',
+  judul: 'HADIAH-JUDUL Juara Tryout',
+  catatan: 'HADIAH-CATATAN Peringkat 1',
+  poin: 25,
+  olehUid: 'uid-admin-RAHASIA',
+  waktu: DateTime.utc(2027, 2, 6, 3),
+);
+
 Abstrak abstrakSaya() => Abstrak(
   id: 'A_pu_2_$uidSaya',
   uid: uidSaya,
@@ -157,6 +168,7 @@ void isiLengkap(FakeRepoBimbel repo, {Keanggotaan? anggota, PendaftarProgram? pe
     ..isiSkorSaya(a.programId, a.uid, skorSaya())
     ..isiAbsenSaya(a.programId, a.uid, absenSaya())
     ..isiKoreksiSaya(a.programId, a.uid, [koreksiSaya()])
+    ..isiHadiahSaya(a.programId, a.uid, [hadiahSaya()])
     ..isiAbstrakSaya(a.programId, a.uid, [abstrakSaya()])
     ..isiPeringkat(a.programId, peringkatContoh());
 }

@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show sasaranSentuh;
 import '../../../widget/bimbel/bersama/latar_program.dart';
@@ -118,7 +120,16 @@ class _IsiPeringkatState extends ConsumerState<IsiPeringkat> {
               KepalaHalaman(
                 judul: 'Peringkat',
                 keterangan: muatan.diperbarui == null ? null : 'Diperbarui pukul ${formatJam(muatan.diperbarui!)}',
-                aksi: [segarkan],
+                aksi: [
+                  if (tampil.peserta)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
+                      onPressed: () => context.go(Rute.riwayatPoin),
+                      icon: const Icon(Icons.history),
+                      label: const Text('Riwayat poin saya'),
+                    ),
+                  segarkan,
+                ],
                 jarakBawah: Jarak.s4,
               ),
               if (adaTab) ...[_Klasemen(tampil: tampil, semua: semua, segarkan: () => _muat('')), const SizedBox(height: Jarak.s4)],

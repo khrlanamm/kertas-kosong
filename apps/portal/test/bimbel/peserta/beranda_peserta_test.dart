@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
+import 'package:portal/data/bimbel/model_presensi.dart' show Hadiah;
+import 'package:portal/halaman/bimbel/peserta/kartu_poin.dart' show KartuRiwayat;
 import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/umum.dart';
@@ -229,8 +232,7 @@ void main() {
     expect(find.text('Belum ada poin'), findsOneWidget);
     expect(find.textContaining('Absen di pertemuan pertamamu'), findsOneWidget);
     expect(find.text('belum ada peserta berpoin'), findsOneWidget);
-    expect(find.text('Belum ada kehadiran. Poin dari absen akan muncul di sini.'), findsOneWidget);
-    expect(find.text('Tidak ada koreksi poin.'), findsOneWidget);
+    expect(find.text('Belum ada poin. Poin dari absen, abstrak, hadiah, dan koreksi akan muncul di sini.'), findsOneWidget);
   });
 
   testWidgets('lencana: hadir perdana dan lintas kelas diraih, bonus diraih, lainnya berkemajuan', (tester) async {
@@ -309,27 +311,54 @@ void main() {
     expect(find.textContaining('Belum ada rekaman'), findsOneWidget);
   });
 
-  testWidgets('riwayat poin: mapel, fase, kelas, dasar dan bonus, lintas, dan koreksi', (tester) async {
+  testWidgets('riwayat poin: ringkasan per sumber, lalu kehadiran (mapel, fase, kelas, dasar dan bonus, lintas), hadiah, dan koreksi', (tester) async {
     final repo = FakeRepoBimbel();
-    isiBeranda(repo);
+    isiBeranda(
+      repo,
+      hadiah: [
+        Hadiah.dariMap('kam-1_$uidPesertaContoh', {
+          'uid': uidPesertaContoh,
+          'kampanyeId': 'kam-1',
+          'judul': 'Juara Tryout Akbar 1',
+          'catatan': 'Peringkat 2 Tryout Akbar 1',
+          'poin': 25,
+          'waktu': Timestamp.fromDate(DateTime.utc(2027, 3, 1, 9)),
+        }),
+      ],
+    );
     await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
-    expect(find.text('+12'), findsOneWidget);
-    expect(find.text('10 dasar + 2 bonus'), findsOneWidget);
-    expect(find.text('+10'), findsOneWidget);
-    expect(find.text('Fase 1 · Kelas B'), findsOneWidget);
-    expect(find.text('Bonus aktif bertanya'), findsOneWidget);
-    expect(find.text('+5'), findsOneWidget);
+    final kartu = find.ancestor(of: find.text('Riwayat poin'), matching: find.byType(KartuRiwayat));
+    Finder di(String teks) => find.descendant(of: kartu, matching: find.text(teks));
+    // Ringkasan: dua kali hadir (satu lintas kelas) 20 dasar, bonus 2, hadiah 25, koreksi 5, total 52.
+    expect(di('2 kali hadir, 1 lintas kelas'), findsOneWidget);
+    expect(di('+20'), findsOneWidget);
+    expect(di('52'), findsOneWidget);
+    // Catatan terbaru: hadiah (09.00), koreksi (08.00), lalu dua kehadiran.
+    expect(di('Juara Tryout Akbar 1'), findsOneWidget);
+    expect(di('Peringkat 2 Tryout Akbar 1'), findsOneWidget);
+    expect(di('+25'), findsNWidgets(2), reason: 'baris ringkasan Hadiah dan baris catatannya');
+    expect(di('+12'), findsOneWidget);
+    expect(di('10 dasar + 2 bonus'), findsOneWidget);
+    expect(di('+10'), findsOneWidget);
+    expect(di('Fase 1 · Kelas B'), findsOneWidget);
+    expect(di('lintas kelas'), findsOneWidget);
+    expect(di('Bonus aktif bertanya'), findsOneWidget);
+    final y = [for (final t in ['Juara Tryout Akbar 1', 'Bonus aktif bertanya', 'Fase 1 · Kelas B']) tester.getTopLeft(di(t)).dy];
+    expect(y, orderedEquals([...y]..sort()));
   });
 
-  testWidgets('riwayat lebih dari sepuluh: Tampilkan semua', (tester) async {
+  testWidgets('riwayat lebih dari lima: lima terbaru dan Lihat semua riwayat membuka /peringkat/riwayat', (tester) async {
     final repo = FakeRepoBimbel();
     final absen = [for (var i = 0; i < 12; i++) absenUji('pu', i + 1, 'A', waktu: DateTime.utc(2027, 3, 1, i))];
     isiBeranda(repo, absen: absen);
-    await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
-    expect(find.text('Tampilkan semua (12)'), findsOneWidget);
-    await ketuk(tester, find.text('Tampilkan semua (12)'));
-    expect(find.text('Tampilkan semua (12)'), findsNothing);
+    final router = await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+    // Terbaru: absen pukul 11, 10, 9, 8, lalu koreksi pukul 8 (kehadiran lebih dulu bila waktunya sama).
     expect(find.text('Fase 12 · Kelas A'), findsOneWidget);
+    expect(find.text('Fase 9 · Kelas A'), findsOneWidget);
+    expect(find.text('Bonus aktif bertanya'), findsOneWidget);
+    expect(find.text('Fase 8 · Kelas A'), findsNothing);
+    await ketuk(tester, find.text('Lihat semua riwayat (13)'));
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/peringkat/riwayat');
   });
 
   testWidgets('cara absen dan panduan program membuka lipatan', (tester) async {
@@ -388,7 +417,6 @@ void main() {
     expect(find.text('Memuat tim pengajar'), findsOneWidget);
     expect(find.text('Memuat rekaman'), findsOneWidget);
     expect(find.text('Memuat riwayat'), findsOneWidget);
-    expect(find.text('Memuat koreksi'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

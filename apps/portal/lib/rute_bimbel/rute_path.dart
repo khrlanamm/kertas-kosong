@@ -18,6 +18,9 @@ abstract final class Rute {
   static const String jadwal = '/jadwal';
   static const String perpustakaan = '/perpustakaan';
   static const String peringkat = '/peringkat';
+
+  /// Riwayat poin milik sendiri (anak Peringkat, jadi menu Peringkat tetap tersorot).
+  static const String riwayatPoin = '/peringkat/riwayat';
   static const String soalSaya = '/soal-saya';
   static const String konsultasi = '/konsultasi';
 

@@ -119,6 +119,7 @@ void isiKosongAnggota(FakeRepoBimbel repo, Keanggotaan anggota, {bool slot = tru
     ..isiBilaBelum(KunciRepo.absenSaya(pid, uid), const <Absen>[])
     ..isiBilaBelum(KunciRepo.koreksiSaya(pid, uid), const <Koreksi>[])
     ..isiBilaBelum(KunciRepo.abstrakSaya(pid, uid), const <Abstrak>[])
+    ..isiBilaBelum(KunciRepo.hadiahSaya(pid, uid), const <Hadiah>[])
     ..isiBilaBelum(KunciRepo.bankSoalSaya(uid), const <SoalBank>[])
     ..isiBilaBelum(KunciRepo.alumni, const <Alumni>[]);
   if (slot) repo.isiBilaBelum(KunciRepo.slot(pid), const <Slot>[]);

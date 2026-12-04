@@ -44,6 +44,11 @@ final koreksiProgramSayaProvider = StreamProvider.autoDispose.family<List<Koreks
   retry: _tanpaUlang,
 );
 
+final hadiahProgramSayaProvider = StreamProvider.autoDispose.family<List<Hadiah>, KunciSaya>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauHadiahSaya(k.pid, k.uid),
+  retry: _tanpaUlang,
+);
+
 final abstrakProgramSayaProvider = StreamProvider.autoDispose.family<List<Abstrak>, KunciSaya>(
   (ref, k) => ref.watch(repoBimbelProvider).pantauAbstrakSaya(k.pid, k.uid),
   retry: _tanpaUlang,
@@ -73,6 +78,7 @@ class DataSaya {
     required this.peringkat,
     required this.absen,
     required this.koreksi,
+    this.hadiah = const AsyncData<List<Hadiah>>([]),
     required this.abstrak,
     required this.tryout,
     this.judulUjian = const {},
@@ -93,6 +99,9 @@ class DataSaya {
   final AsyncValue<List<Skor>> peringkat;
   final AsyncValue<List<Absen>> absen;
   final AsyncValue<List<Koreksi>> koreksi;
+
+  /// Hadiah kampanye poin yang diterima.
+  final AsyncValue<List<Hadiah>> hadiah;
   final AsyncValue<List<Abstrak>> abstrak;
   final AsyncValue<List<Sesi>> tryout;
 
@@ -114,7 +123,7 @@ class DataSaya {
   bool get punyaKeanggotaan => anggota != null;
   bool get peserta => anggota?.peran == PeranProgram.peserta;
 
-  /// Peserta yang sudah diterima: hanya mereka yang punya poin, absen, koreksi, dan abstrak.
+  /// Peserta yang sudah diterima: hanya mereka yang punya poin, absen, koreksi, hadiah, dan abstrak.
   bool get pesertaDiterima => peserta && (anggota?.diterima ?? false);
 
   /// Tentor atau fasilitator (apa pun statusnya): punya bagian "Nama di tim pengajar".
@@ -141,6 +150,7 @@ class DataSaya {
     ('poin', skor),
     ('riwayatHadir', absen),
     ('koreksiPoin', koreksi),
+    ('hadiahPoin', hadiah),
     ('abstrak', abstrak),
     ('tryout', tryout),
     ('pendaftaranLain', pendaftaranLain),
@@ -219,6 +229,7 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
     peringkat: diterimaPeserta && pid != null ? ref.watch(peringkatProgramProvider(pid)) : const AsyncData<List<Skor>>([]),
     absen: ambil<List<Absen>>(diterimaPeserta, (c) => ref.watch(absenProgramSayaProvider(c)), const []),
     koreksi: ambil<List<Koreksi>>(diterimaPeserta, (c) => ref.watch(koreksiProgramSayaProvider(c)), const []),
+    hadiah: ambil<List<Hadiah>>(diterimaPeserta, (c) => ref.watch(hadiahProgramSayaProvider(c)), const []),
     abstrak: ambil<List<Abstrak>>(diterimaPeserta, (c) => ref.watch(abstrakProgramSayaProvider(c)), const []),
     tryout: ref.watch(sesiSayaProvider),
     judulUjian: {
@@ -248,6 +259,7 @@ void muatUlangDataSaya(WidgetRef ref, DataSaya d) {
     ref.invalidate(skorProgramSayaProvider(c));
     ref.invalidate(absenProgramSayaProvider(c));
     ref.invalidate(koreksiProgramSayaProvider(c));
+    ref.invalidate(hadiahProgramSayaProvider(c));
     ref.invalidate(abstrakProgramSayaProvider(c));
     muatUlangPeringkat(ref, pid);
     ref.invalidate(slotProgramProvider(pid));

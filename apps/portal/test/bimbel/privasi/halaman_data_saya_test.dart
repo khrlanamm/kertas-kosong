@@ -81,6 +81,8 @@ void main() {
       expect(find.text('Total 2 kali hadir'), findsOneWidget);
       expect(find.textContaining('dicatat manual oleh panitia'), findsOneWidget);
       expect(find.textContaining('KOREKSI-ALASAN'), findsOneWidget);
+      expect(find.text('HADIAH-JUDUL Juara Tryout: 25 poin'), findsOneWidget);
+      expect(find.text('HADIAH-CATATAN Peringkat 1'), findsOneWidget);
       expect(find.textContaining('ABSTRAK-TEKS'), findsOneWidget);
       expect(find.textContaining('Status: Diterima (5 poin)'), findsOneWidget);
       // Tryout dan pendaftaran lain.
@@ -274,6 +276,10 @@ void main() {
       expect(j['poin']['poin'], 42);
       expect(j['riwayatHadir'], hasLength(2));
       expect(j['koreksiPoin'], hasLength(1));
+      expect(j['hadiahPoin'], [
+        {'judul': 'HADIAH-JUDUL Juara Tryout', 'catatan': 'HADIAH-CATATAN Peringkat 1', 'poin': 25, 'waktu': '2027-02-06T03:00:00.000Z'},
+      ]);
+      expect(jsonEncode(j), isNot(contains('uid-admin-RAHASIA')));
       expect(j['abstrak'].single['status'], 'diterima');
       expect(j['tryout'].single['judul'], 'Tryout UTBK Contoh');
       expect(j['bagianGagalDimuat'], isEmpty);

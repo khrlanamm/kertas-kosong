@@ -55,6 +55,7 @@ void main() {
     'jadwal': Rute.jadwal,
     'perpustakaan': Rute.perpustakaan,
     'peringkat': Rute.peringkat,
+    'riwayatPoin': Rute.riwayatPoin,
     'soalSaya': Rute.soalSaya,
     'soalSayaDetail': Rute.soalSayaDetail('s1'),
     'konsultasi': Rute.konsultasi,

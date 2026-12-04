@@ -85,6 +85,7 @@ Map<String, Object?> _skor(Skor s) => {
   'hadirLintasKelas': s.lintas,
   'poinBonus': s.bonus,
   'poinAbstrak': s.abstrak,
+  'poinHadiah': s.hadiah,
   'poinKoreksi': s.koreksi,
   'diperbarui': _waktu(s.diperbarui),
 };
@@ -103,6 +104,9 @@ Map<String, Object?> _absen(Absen a) => {
 };
 
 Map<String, Object?> _koreksi(Koreksi k) => {'poin': k.delta, 'alasan': k.alasan, 'waktu': _waktu(k.waktu)};
+
+/// Tanpa uid admin pemberi dan tanpa id kampanye internal.
+Map<String, Object?> _hadiah(Hadiah h) => {'judul': h.judul, 'catatan': h.catatan, 'poin': h.poin, 'waktu': _waktu(h.waktu)};
 
 Map<String, Object?> _abstrak(Abstrak a) => {
   'pertemuanId': a.pertemuanId,
@@ -168,6 +172,7 @@ String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String 
     if (d.skor.hasValue) 'poin': d.skor.value == null ? null : _skor(d.skor.value!),
     if (d.absen.hasValue) 'riwayatHadir': [for (final a in d.absen.value!) _absen(a)],
     if (d.koreksi.hasValue) 'koreksiPoin': [for (final k in d.koreksi.value!) _koreksi(k)],
+    if (d.hadiah.hasValue) 'hadiahPoin': [for (final h in d.hadiah.value!) _hadiah(h)],
     if (d.abstrak.hasValue) 'abstrak': [for (final a in d.abstrak.value!) _abstrak(a)],
     if (d.slotStaf.hasValue) 'namaDiTimPengajar': [for (final s in d.slotStaf.value!) _slotStaf(s, d.uid)],
     if (d.soalBank.hasValue) 'soalBank': [for (final s in d.soalBank.value!) _soalBank(s)],
