@@ -50,7 +50,7 @@ const TRYOUT_PRATINJAU_MAKS = 1000;
 // ---------------------------------------------------------------------------------------------
 
 /** Awalan Storage yang boleh dihapus: kategori, id dokumen aman, dan garis miring penutup (bukan `foto/` atau `foto//`). */
-const POLA_AWALAN_STORAGE = /^(foto|materi|soal)\/[A-Za-z0-9][A-Za-z0-9_-]{0,127}\/$/;
+const POLA_AWALAN_STORAGE = /^(foto|materi|soal|jawaban)\/[A-Za-z0-9][A-Za-z0-9_-]{0,127}\/$/;
 
 export function awalanStorageSah(awalan: unknown): awalan is string {
   return typeof awalan === "string" && POLA_AWALAN_STORAGE.test(awalan);
@@ -60,10 +60,13 @@ function wajibAwalanSah(awalan: string): void {
   if (!awalanStorageSah(awalan)) throw new Error(`Awalan Storage tidak sah: ${JSON.stringify(awalan)}.`);
 }
 
-/** Awalan Storage milik program: [foto formal, materi]. Garis miring penutup mencegah `prog1` ikut menghapus `prog10`. */
-export function awalanStorageProgram(programId: string): [foto: string, materi: string] {
+/**
+ * Awalan Storage milik program: [foto formal, materi, berkas jawaban formulir kabar (A-130)]. Garis miring penutup mencegah
+ * `prog1` ikut menghapus `prog10`.
+ */
+export function awalanStorageProgram(programId: string): [foto: string, materi: string, jawaban: string] {
   if (!idDokumenAman(programId)) throw new Error("Id program tidak valid.");
-  return [`foto/${programId}/`, `materi/${programId}/`];
+  return [`foto/${programId}/`, `materi/${programId}/`, `jawaban/${programId}/`];
 }
 
 /** Awalan Storage gambar soal satu tryout. */

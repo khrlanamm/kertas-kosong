@@ -106,9 +106,9 @@ function buatBucketPalsu(nama) {
 // Awalan Storage
 
 describe("awalan Storage", () => {
-  test("awalanStorageProgram: foto dan materi dengan garis miring penutup", () => {
-    assert.deepEqual(K.awalanStorageProgram("p1"), ["foto/p1/", "materi/p1/"]);
-    assert.deepEqual(K.awalanStorageProgram("Ab-9_x"), ["foto/Ab-9_x/", "materi/Ab-9_x/"]);
+  test("awalanStorageProgram: foto, materi, dan berkas jawaban formulir dengan garis miring penutup", () => {
+    assert.deepEqual(K.awalanStorageProgram("p1"), ["foto/p1/", "materi/p1/", "jawaban/p1/"]);
+    assert.deepEqual(K.awalanStorageProgram("Ab-9_x"), ["foto/Ab-9_x/", "materi/Ab-9_x/", "jawaban/Ab-9_x/"]);
   });
 
   test("awalanStorageProgram dan awalanStorageUjian menolak id yang bukan id dokumen aman", () => {
@@ -119,8 +119,8 @@ describe("awalan Storage", () => {
     assert.equal(K.awalanStorageUjian("u1"), "soal/u1/");
   });
 
-  test("awalanStorageSah: hanya kategori foto, materi, soal dengan id aman dan garis miring penutup", () => {
-    for (const ok of ["foto/p1/", "materi/p1/", "soal/ujian-1/", "foto/A_b-1/"]) assert.equal(K.awalanStorageSah(ok), true, ok);
+  test("awalanStorageSah: hanya kategori foto, materi, soal, jawaban dengan id aman dan garis miring penutup", () => {
+    for (const ok of ["foto/p1/", "materi/p1/", "soal/ujian-1/", "foto/A_b-1/", "jawaban/p1/"]) assert.equal(K.awalanStorageSah(ok), true, ok);
     for (const salah of [
       "",
       "foto/",

@@ -5,6 +5,7 @@ export { hapusProgram } from "./hapusProgram.js";
 export { hitungUlangSkor } from "./hitungUlangSkor.js";
 export { kelolaAbstrak } from "./abstrak.js";
 export { kelolaBankSoal } from "./banksoal.js";
+export { kelolaKabar } from "./kabar.js";
 export { kelolaPendaftar } from "./pendaftar.js";
 export { kelolaPresensi } from "./presensi.js";
 export { kelolaProgram } from "./program.js";

@@ -110,10 +110,14 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `program/{pid}/kampanye/{id}` | kampanye poin: judul, keterangan internal, status, tryout asal, jumlah penerima dan total poin | admin | fungsi |
 | `program/{pid}/hadiah/{idKampanye}_{uid}` | hadiah poin satu peserta dari satu kampanye (salinan judul, catatan, nilai) | pemilik, admin | fungsi |
 | `program/{pid}/abstrak/{pertemuanId_uid}` | ringkasan pertemuan dari peserta | pemilik, staf slot, admin | fungsi |
+| `program/{pid}/kabar/{id}` | kabar program: judul, isi Markdown, jenis `info` atau `formulir`, `popup`, waktu `mulai` dan `sampai`, status, sasaran peran dan kelas, formulir, `jumlahJawaban`; termasuk kabar otomatis jadwal (`sumber: jadwal`) | pendaftar diterima bila terbit (dengan `limit`), admin | fungsi |
+| `program/{pid}/jawaban/{kabarId}_{uid}` | jawaban formulir satu anggota: isian teks, pilihan, dan rujukan berkas | pemilik, admin | fungsi |
 | `program/{pid}/pertemuan/{id}/rahasia/kunci` | rahasia HMAC kode QR per pembukaan | tidak ada | fungsi |
 | `program/{pid}/pertemuan/{id}/coba/{uid}` | penghitung percobaan kode 6 digit | tidak ada | fungsi |
 | `program/{pid}/rahasia/kunci` | rahasia HMAC kode QR absen seminar per pembukaan (sumber kebenaran; program menyimpan cerminnya) | tidak ada | fungsi |
 | `bank_soal/{id}` | soal buatan tentor, status tinjauan | penulis, admin | penulis (draf dan revisi), admin |
+| `kabar/{id}` | kabar umum untuk semua akun (info saja, tanpa formulir dan sasaran) | akun sah bila terbit (dengan `limit`), admin | fungsi |
+| `bacaanKabar/{uid}` | status baca kabar: `terakhirDilihat` dan daftar kabar popup yang sudah dikonfirmasi | pemilik | pemilik (kunci tertutup) |
 | `alumni/{id}` | direktori Konsultasi Jurusan (global): nama, kampus, fakultas, jurusan, prodi, nomor WhatsApp, label, `konselor`, foto, catatan persetujuan | anggota diterima program bimbel yang mencentang `konsultasi` (dengan `limit`), admin | admin |
 
 Koleksi lama portal sebelumnya (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) masih berisi data tetapi terkunci oleh rules dan tidak dipakai portal baru; namanya tidak boleh dipakai ulang. Subkoleksi lama `program/{pid}/jadwal` dipensiunkan dan rule-nya dihapus. Nama subkoleksi `pendaftar` hanya dipakai di bawah `program`, karena satu-satunya rule collection-group di Firestore menyasar nama itu.
@@ -129,6 +133,7 @@ Semua waktu adalah `Timestamp` dari jam server, kecuali tanggal fase yang berupa
 | `bank/{uid}/{berkas}` | pemilik folder yang tentor diterima | pemilik, admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
 | `soal/{ujianId}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
 | `alumni/{id}/{berkas}` | admin | admin; anggota lewat URL bertoken di dokumen `alumni` | foto direktori Konsultasi Jurusan; gambar JPEG, PNG, atau WebP di bawah 1 MiB |
+| `jawaban/{pid}/{uid}/{kabarId}_{qid}` | server saja | server saja, lewat `kelolaKabar` (`ambilBerkas` pemilik, `ambilBerkasJawaban` admin) | berkas jawaban formulir kabar; tidak ada rule yang cocok, jadi klien ditolak; PDF, JPEG, PNG, atau WebP paling besar 2 MiB, tipe diperiksa dari tanda tangan berkas |
 | `website/` | skrip media (Admin SDK) | tidak ada akses klien | media website, ditarik saat build lewat `functions/scripts/media.mjs` |
 
 Tidak ada URL unduhan bertoken yang disimpan di Firestore, kecuali gambar soal tryout yang memang tertanam di teks soal dan foto direktori Konsultasi Jurusan (`alumni.fotoUrl`), yang dimuat per kartu tanpa pemeriksaan rules Storage. Data `alumni` bersifat global, jadi tidak ikut kaskade hapus program dan retensi; admin menghapus berkas fotonya saat mengganti foto atau menghapus orangnya. Rules Storage dibatasi paling banyak dua pencarian dokumen per permintaan, jadi pemeriksaan program berjalan tidak dilakukan di Storage; dokumen `materi` di Firestore tetap yang membeku. Berkas yatim dibersihkan oleh penghapusan program.
@@ -153,6 +158,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | `hitungUlangSkor` | callable | 300 | 512MiB | bawaan | 1 | 3 | 0 | admin membangun ulang skor peringkat program (berhalaman) |
 | `kelolaAbstrak` | callable | 60 | 256MiB | 1 | 40 | 10 | 0 | peserta mengirim abstrak, peninjau menilai |
 | `kelolaBankSoal` | callable | 300 | 512MiB | 1 | 10 | 5 | 0 | admin menyalin soal bank yang disetujui ke tryout |
+| `kelolaKabar` | callable | 120 | 512MiB | 1 | 20 | 10 | 0 | admin mengelola kabar dan formulir; anggota menjawab formulir dan mengambil berkas jawabannya |
 | `kelolaPendaftar` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin memutuskan pendaftar, membagi kelas, dan mengatur slot |
 | `kelolaPresensi` | callable | 60 | 256MiB | 1 | 20 | 20 | 0 | buka dan tutup absen, bonus, hadir manual, koreksi poin, kampanye poin; absen seminar (admin) |
 | `kelolaProgram` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin membuat, mengubah, menyalin, dan menjadwalkan program |
@@ -170,11 +176,11 @@ Catatan konfigurasi:
 - `hapusProgram` dan `hitungUlangSkor` fungsi tersendiri dengan concurrency 1 supaya pemindaian dan penghapusan besar tidak mengganggu jalur absen yang panas.
 - Kombinasi `cpu: 1` dengan concurrency lebih dari 1 belum pernah diverifikasi lewat deploy sungguhan; bila CLI menolak, turunkan concurrency fungsi itu ke 1 (lihat [rilis-bimbel.md](rilis-bimbel.md)).
 - Modul berat (tryout, kaskade hapus, bank soal) diimpor malas di dalam pengendali yang membutuhkannya, supaya cold start tetap ringan.
-- `retensi` (terjadwal harian 03:00 WIB, `Asia/Jakarta`): 12 bulan setelah `berakhir` mengosongkan semua `linkRekaman` program dan mengisi `rekamanDiturunkan`; 24 bulan setelah `berakhir` menghapus data peserta lewat registri per-uid (pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, kunci percobaan, foto, salinan profil) dan mengisi `dataDihapus`. Slot, materi, Meet, dan bank soal tidak disentuh. Program uji dan seminar dilewati, dan fungsi ini idempoten. Galat satu program tidak menghentikan program lain: galat dikumpulkan lalu dilempar di akhir supaya muncul di pemantauan, tanpa data pribadi di log.
+- `retensi` (terjadwal harian 03:00 WIB, `Asia/Jakarta`): 12 bulan setelah `berakhir` mengosongkan semua `linkRekaman` program dan mengisi `rekamanDiturunkan`; 24 bulan setelah `berakhir` menghapus data peserta lewat registri per-uid (pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, jawaban formulir kabar beserta berkasnya, kunci percobaan, foto, salinan profil) dan mengisi `dataDihapus`. Slot, materi, Meet, dan bank soal tidak disentuh. Program uji dan seminar dilewati, dan fungsi ini idempoten. Galat satu program tidak menghentikan program lain: galat dikumpulkan lalu dilempar di akhir supaya muncul di pemantauan, tanpa data pribadi di log.
 
 ### 6.2 Callable berparameter aksi
 
-Lima callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masing (preseden `aturPengerjaan`). Pengirim aksi hanya menjalankan pemeriksaan masuk dan terverifikasi; tiap pengendali khusus admin atau staf wajib memanggil pemeriksaan perannya sendiri, dan tiap aksi punya tes bahwa non-admin ditolak.
+Enam callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masing (preseden `aturPengerjaan`). Pengirim aksi hanya menjalankan pemeriksaan masuk dan terverifikasi; tiap pengendali khusus admin atau staf wajib memanggil pemeriksaan perannya sendiri, dan tiap aksi punya tes bahwa non-admin ditolak.
 
 | Callable | Aksi |
 |---|---|
@@ -183,6 +189,7 @@ Lima callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masi
 | `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba`, `bukaSeminar`, `tutupSeminar`, `hadirSeminar`, `hapusHadirSeminar`, `kampanyeSimpan`, `hadiahAtur`, `kampanyeBatal` |
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
+| `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `jawab`, `ambilBerkas` |
 
 ### 6.3 Ketentuan umum
 
@@ -200,7 +207,7 @@ Lima callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masi
 - Pembantu utama: `masuk()` (sudah login), `portalSah()` (email terverifikasi, tanpa pencarian), `admin()` (membaca `pengguna`), `anggotaDiterima(pid)`, `programBerjalan(pid)` (program aktif menurut kontrak), `tentorSlot`, `fasilitatorSlot`, dan `stafSlot` (uid ada di larik `tentorUid` atau `fasilitatorUid` slot, karena rules tidak bisa mencocokkan uid di dalam larik peta), serta pemeriksa tautan (`hostMeet`, `hostRekaman`, `tautanHttps`, `bukanTautanRapat`).
 - `keanggotaan/{uid}` dibaca dengan variabel jalur, bukan `resource.data.uid`: pendengar yang ditolak karena dokumen belum ada tidak pulih saat server membuatnya.
 - Semua tulis klien wajib memakai `request.time` untuk `diperbarui` dan `dibuat`.
-- Daftar `absen`, `skor`, `koreksi`, `hadiah`, `abstrak` untuk non-admin wajib memakai `limit()` (paling banyak 300), dan daftar `materi` dan `meet` paling banyak 100. Tanpa `limit` ditolak.
+- Daftar `absen`, `skor`, `koreksi`, `hadiah`, `abstrak`, `jawaban` untuk non-admin wajib memakai `limit()` (paling banyak 300), dan daftar `materi`, `meet`, dan `kabar` paling banyak 100. Tanpa `limit` ditolak.
 - Tidak ada rule collection-group selain `pendaftar` (milik sendiri dan admin).
 - Pembatasan tautan ada di tiga tempat (rules, `skema.ts`, dan Dart) dan harus lolos vektor yang sama. Bila berbeda, rules yang menang.
 - Gerbang rules: `npm run test:rules` (matriks akses dan id) dan `npm run uji:mutasi` (melonggarkan rules satu per satu; tes harus gagal untuk tiap pelonggaran).
@@ -218,11 +225,13 @@ Indeks dideklarasikan di `firestore.indexes.json`. Override collection-group dip
 | override collection-group | `abstrak` | `uid` |
 | override collection-group | `koreksi` | `uid` |
 | override collection-group | `hadiah` | `uid` |
+| override collection-group | `jawaban` | `uid` |
 | override collection-group | `materi` | `penulisUid` |
 | komposit | `skor` | `kelas ASC, poin DESC` |
 | komposit | `bank_soal` | `penulisUid ASC, diperbarui DESC` |
 | komposit | `bank_soal` | `status ASC, diperbarui DESC` |
 | komposit | `bank_soal` | `mapel ASC, status ASC, diperbarui DESC` |
+| komposit | `kabar` | `status ASC, mulai DESC` |
 
 Query Admin SDK di fungsi membaca koleksi program (paling banyak 300 dokumen) lalu menyaring dan mengurutkan di memori, tanpa indeks komposit.
 
@@ -280,6 +289,13 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 ### Tahun berikutnya
 
 `kelolaProgram` aksi `salin` membuat program draf baru dari program lama dengan semua tanggal digeser (bawaan 364 hari), tanpa orang, materi, tautan, atau absen.
+
+### Kabar dan formulir
+
+1. Admin menulis kabar lewat `kelolaKabar` aksi `simpan` (draf), lalu `terbit`. Kabar program bisa berupa info atau formulir, dengan sasaran peran dan kelas; kabar umum (`kabar/{id}`) hanya info untuk semua akun.
+2. Portal membaca kabar terbit (`limit` 100), menyaring sasaran dan waktu tayang di layar, menampilkan lonceng dengan jumlah kabar sejak `bacaanKabar.terakhirDilihat`, dan menampilkan kabar `popup` sekali sampai dikonfirmasi (`bacaanKabar.dikonfirmasi`).
+3. Anggota diterima mengisi formulir lewat aksi `jawab` selama terbuka. Berkas (PDF atau gambar, paling besar 2 MB) dikirim sebagai base64 dan ditulis server ke `jawaban/{pid}/{uid}/{kabarId}_{qid}`. Jawaban boleh diubah sampai formulir ditutup.
+4. Admin melihat rekap (`hasil`: jawaban beserta daftar yang belum menjawab) dan mengambil berkas lewat `ambilBerkasJawaban`, lalu menarik kabar (`tarik`) bila perlu.
 
 ### Bank soal ke tryout
 

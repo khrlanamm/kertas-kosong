@@ -32,6 +32,14 @@
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "diperbarui", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "kabar",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "mulai", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [
@@ -77,6 +85,14 @@
     },
     {
       "collectionGroup": "hadiah",
+      "fieldPath": "uid",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
+      "collectionGroup": "jawaban",
       "fieldPath": "uid",
       "indexes": [
         { "order": "ASCENDING", "queryScope": "COLLECTION" },

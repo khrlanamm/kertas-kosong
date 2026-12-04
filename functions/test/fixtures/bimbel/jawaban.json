@@ -1,0 +1,480 @@
+{
+  "dokumen": "jawaban",
+  "sah": [
+    {
+      "nama": "pilihan, teks bersyarat, berkas, pilihan ganda",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "hanya pilihan wajib (pertanyaan opsional dilewati)",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "tidak"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "isian kosong (formulir tanpa pertanyaan wajib)",
+      "id": "survei-1_uid-tentor-1",
+      "data": {
+        "uid": "uid-tentor-1",
+        "kabarId": "survei-1",
+        "isian": {},
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "id bukan {kabarId}_{uid}",
+      "id": "snbp-2027-uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "id: harus {kabarId}_{uid}"
+    },
+    {
+      "nama": "teks kosong tersimpan",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": ""
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "jawaban.isian.kampus.teks: panjang harus 1..2000"
+    },
+    {
+      "nama": "pilihan kosong tersimpan",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": []
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "jawaban.isian.status.pilihan: jumlah harus 1..10"
+    },
+    {
+      "nama": "berkas bertipe teks",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "text/html",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "jawaban.isian.bukti.berkas.tipe: nilai tidak dikenal"
+    },
+    {
+      "nama": "berkas lebih dari 2 MiB",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 2097153
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "jawaban.isian.bukti.berkas.ukuran: harus 1..2097152"
+    },
+    {
+      "nama": "jalur berkas milik orang lain",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-lain/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "isian.bukti.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}"
+    },
+    {
+      "nama": "jalur berkas di luar jawaban/",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "foto/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "isian.bukti.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}"
+    },
+    {
+      "nama": "kunci isian bukan id pertanyaan",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          },
+          "Status": {
+            "pilihan": [
+              "ya"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "jawaban.isian.Status: kunci tidak sah"
+    },
+    {
+      "nama": "kabarId dengan garis bawah",
+      "id": "snbp_2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp_2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "jawaban.kabarId: bentuk tidak sah"
+    },
+    {
+      "nama": "isian dengan dua bentuk sekaligus",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          },
+          "saran": {
+            "teks": "ok",
+            "pilihan": [
+              "to"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "jawaban.isian.saran.pilihan: kunci tidak dikenal"
+    }
+  ]
+}

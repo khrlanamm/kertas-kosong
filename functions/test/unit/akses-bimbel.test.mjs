@@ -9,6 +9,7 @@ import { petaAksiKelolaPendaftar, AKSI_PENDAFTAR } from "../../lib/bimbel/pendaf
 import { petaAksiKelolaPresensi, AKSI_PRESENSI } from "../../lib/bimbel/presensi/aksi.js";
 import { petaAksiKelolaAbstrak, AKSI_ABSTRAK } from "../../lib/bimbel/abstrak/aksi.js";
 import { petaAksiKelolaBankSoal, AKSI_BANKSOAL } from "../../lib/bimbel/banksoal/aksi.js";
+import { petaAksiKelolaKabar, AKSI_KABAR } from "../../lib/bimbel/kabar/aksi.js";
 import * as barrel from "../../lib/bimbel/index.js";
 import * as akar from "../../lib/index.js";
 
@@ -122,6 +123,7 @@ const semuaPeta = [
   ],
   ["kelolaAbstrak", AKSI_ABSTRAK, petaAksiKelolaAbstrak, ["kirim", "tinjau"]],
   ["kelolaBankSoal", AKSI_BANKSOAL, petaAksiKelolaBankSoal, ["salinKeTryout"]],
+  ["kelolaKabar", AKSI_KABAR, petaAksiKelolaKabar, ["simpan", "terbit", "tarik", "hapus", "hasil", "ambilBerkasJawaban", "jawab", "ambilBerkas"]],
 ];
 
 for (const [nama, daftar, peta, kontrak] of semuaPeta) {
@@ -186,7 +188,7 @@ test("waktuServer: hanya perlu masuk, mengembalikan jam server dan mengabaikan p
 });
 
 test("barrel: semua fungsi bagian 8 diekspor, termasuk lewat index utama", () => {
-  const nama = ["absen", "ambilFoto", "hapusProgram", "hitungUlangSkor", "kelolaAbstrak", "kelolaBankSoal", "kelolaPendaftar", "kelolaPresensi", "kelolaProgram", "keluarProgram", "kodeAbsen", "retensi", "waktuServer"];
+  const nama = ["absen", "ambilFoto", "hapusProgram", "hitungUlangSkor", "kelolaAbstrak", "kelolaBankSoal", "kelolaKabar", "kelolaPendaftar", "kelolaPresensi", "kelolaProgram", "keluarProgram", "kodeAbsen", "retensi", "waktuServer"];
   const kunciBarrel = Object.keys(barrel).filter((k) => !["__esModule", "default", "module.exports"].includes(k));
   assert.deepEqual(kunciBarrel.sort(), [...nama].sort());
   for (const n of nama) assert.ok(akar[n], `index.ts tidak mengekspor ${n}`);
@@ -212,6 +214,7 @@ test("opsi runtime sesuai tabel kontrak bagian 8.0", () => {
     ambilFoto: [60, 512, 20, 10],
     keluarProgram: [120, 512, 10, 5],
     waktuServer: [10, 256, 80, 10],
+    kelolaKabar: [120, 512, 20, 10],
   };
   for (const [nama, [timeout, memori, konkurensi, maks]] of Object.entries(tabel)) {
     const ep = barrel[nama].__endpoint;

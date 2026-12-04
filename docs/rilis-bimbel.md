@@ -177,6 +177,7 @@ Semua fungsi berikut harus tampil dengan region asia-southeast2:
 | `hitungUlangSkor` | callable |
 | `kelolaAbstrak` | callable |
 | `kelolaBankSoal` | callable |
+| `kelolaKabar` | callable |
 | `kelolaPendaftar` | callable |
 | `kelolaPresensi` | callable |
 | `kelolaProgram` | callable |

@@ -49,7 +49,8 @@ export interface OpsiHapusDataPendaftar {
  *
  * Bimbel: SEMUA data peserta per uid (`ENTRI_DATA_PESERTA`), foto seluruh program (termasuk foto yatim), tiga penghitung diatur
  * ulang ke 0, lalu `dataDihapus` diisi (nilai pertama dipertahankan bila `program.dataDihapus` sudah terisi). Seminar: hanya
- * PII pendaftar (`ENTRI_PII_PENDAFTAR`) dan penghitung pendaftar. `program` adalah isi dokumen program yang dibaca pemanggil;
+ * PII pendaftar (`ENTRI_PII_PENDAFTAR`, termasuk jawaban formulir kabar) dan penghitung pendaftar. Keduanya menyapu seluruh
+ * berkas jawaban program (`jawaban/{pid}/`). `program` adalah isi dokumen program yang dibaca pemanggil;
  * hanya `jenis` dan `dataDihapus` yang dipakai. Galat di tengah jalan dilempar tanpa mengisi `dataDihapus`, jadi panggilan
  * ulang melanjutkan. Aman diulang. Mengembalikan jumlah dokumen `pendaftar` (nilai `dihapus` keluaran callable).
  */
@@ -60,8 +61,9 @@ export async function hapusDataPendaftarProgram(
   opsi: OpsiHapusDataPendaftar = {},
 ): Promise<{ dihapus: number }> {
   const bimbel = program.jenis === "bimbel";
-  const { hapusDataUid, hapusFotoProgram, jalankanBerbatas, uidDataPendaftar, ENTRI_DATA_PESERTA, ENTRI_PII_PENDAFTAR } = await import("./kaskadeUid.js");
-  const { uid: uids, pendaftar } = await uidDataPendaftar(db, ref.id, { keanggotaan: bimbel, kegiatan: bimbel });
+  const { hapusBerkasJawabanProgram, hapusDataUid, hapusFotoProgram, jalankanBerbatas, uidDataPendaftar, ENTRI_DATA_PESERTA, ENTRI_PII_PENDAFTAR } =
+    await import("./kaskadeUid.js");
+  const { uid: uids, pendaftar } = await uidDataPendaftar(db, ref.id, { keanggotaan: bimbel, kegiatan: bimbel, jawaban: true });
   const entri = bimbel ? ENTRI_DATA_PESERTA : ENTRI_PII_PENDAFTAR;
   const bucket = opsi.bucket === undefined ? {} : { bucket: opsi.bucket };
 
@@ -73,6 +75,8 @@ export async function hapusDataPendaftarProgram(
   });
 
   if (bimbel) await hapusFotoProgram(ref.id, opsi.bucket);
+  // Berkas jawaban formulir yang yatim (mis. unggahan yang transaksinya gagal) ikut tersapu, bimbel maupun seminar.
+  await hapusBerkasJawabanProgram(ref.id, opsi.bucket);
 
   const penghitung: Record<string, number> = bimbel ? { jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0 } : { jumlahPendaftar: 0 };
   await ref.update({ ...penghitung, ...(program.dataDihapus ? {} : { dataDihapus: FieldValue.serverTimestamp() }) });
