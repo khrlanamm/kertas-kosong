@@ -48,7 +48,8 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
   late final TextEditingController _isi = TextEditingController(text: widget.kabar?.isi ?? '');
   late JenisKabar _jenis = widget.programId == null ? JenisKabar.info : (widget.kabar?.jenis ?? JenisKabar.info);
   late bool _popup = widget.kabar?.popup ?? false;
-  late DateTime? _mulai = widget.kabar?.mulai;
+  /// Kabar baru dimulai sekarang (jam server, dibulatkan ke menit).
+  late DateTime? _mulai = widget.kabar == null ? _menit(ref.read(jamServerProvider).sekarang()) : widget.kabar!.mulai;
   late DateTime? _sampai = widget.kabar?.sampai;
   late final Set<String> _peran = {...?widget.kabar?.sasaran.peran};
   late final Set<String> _kelas = {...?widget.kabar?.sasaran.kelas};
@@ -60,6 +61,8 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
   bool _dicoba = false;
   bool _sibuk = false;
   bool _lihatHasil = false;
+
+  static DateTime _menit(DateTime t) => DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch ~/ 60000 * 60000);
 
   bool get _umum => widget.programId == null;
   bool get _dijawab => widget.kabar?.dijawab ?? false;

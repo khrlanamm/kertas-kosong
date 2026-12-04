@@ -1,0 +1,300 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_kabar.dart';
+import 'package:portal/data/model.dart';
+import 'package:portal/data/providers.dart' show penggunaProvider;
+import 'package:portal/halaman/kabar/formulir_kabar.dart';
+import 'package:portal/halaman/kabar/halaman_kabar.dart';
+import 'package:portal/halaman/kabar/penjaga_kabar.dart';
+import 'package:portal/layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
+import 'package:portal/rute_bimbel/rute_path.dart';
+import 'package:portal/widget/bilah_atas.dart';
+
+import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fixture_bimbel.dart';
+import '../bersama/bantu_bersama.dart' show aturLayar, siapkanLokal;
+import 'bantu_kabar.dart';
+
+// Kabar untuk anggota: popup dari PenjagaKabar (rute yang dikecualikan, Nanti, Mengerti, formulir yang sudah diisi, satu
+// per satu), lonceng di MenuAkun, halaman /kabar, dan formulir (wajib, bersyarat, berkas).
+
+typedef _Pasangan = ({GoRouter router, FakeRepoBimbel repo, FakeFungsiBimbel fungsi});
+
+Future<_Pasangan> _pasang(
+  WidgetTester tester, {
+  List<Kabar> umum = const [],
+  List<Kabar> program = const [],
+  List<JawabanKabar> jawaban = const [],
+  BacaanKabar? bacaan,
+  String awal = Rute.beranda,
+  bool masuk = true,
+  bool profil = true,
+  bool penjaga = true,
+  PemilihBerkasJawaban? pemilih,
+  FakeFungsiBimbel? fungsi,
+}) async {
+  aturLayar(tester, 1280, 1000);
+  final repo = FakeRepoBimbel()
+    ..isiProgram(idProgramContoh, programContoh())
+    ..isiKabarUmum(umum)
+    ..isiKabarProgram(idProgramContoh, program)
+    ..isiJawabanSaya(idProgramContoh, uidPesertaContoh, jawaban)
+    ..isiBacaanKabar(uidPesertaContoh, bacaan);
+  repo.jamBacaan = () => sekarangKabar;
+  addTearDown(repo.tutup);
+  final f = fungsi ?? FakeFungsiBimbel();
+  final router = GoRouter(
+    initialLocation: awal,
+    routes: [
+      for (final r in [Rute.beranda, Rute.jadwal, '/ujian/u1', Rute.adminProgram])
+        GoRoute(
+          path: r,
+          builder: (context, state) => Scaffold(appBar: AppBar(title: Text('halaman $r'), actions: const [MenuAkun()])),
+        ),
+      GoRoute(path: Rute.kabar, builder: (context, state) => const HalamanKabar()),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      retry: (_, _) => null,
+      overrides: [
+        ...overrideBimbel(repo: repo, fungsi: f, uid: masuk ? uidPesertaContoh : null, sekarang: sekarangKabar, pendaftaranKabar: [pendaftarKabar()]),
+        penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(profil ? penggunaKabar : null)),
+        if (pemilih != null) pemilihBerkasJawabanProvider.overrideWithValue(pemilih),
+      ],
+      child: MaterialApp.router(routerConfig: router, builder: penjaga ? (context, child) => PenjagaKabar(router: router, child: child!) : null),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (router: router, repo: repo, fungsi: f);
+}
+
+Future<void> _ke(WidgetTester tester, GoRouter router, String jalur) async {
+  router.go(jalur);
+  await tester.pumpAndSettle();
+}
+
+Finder get _dialog => find.byType(AlertDialog);
+
+void main() {
+  setUpAll(siapkanLokal);
+
+  group('PenjagaKabar', () {
+    testWidgets('info popup tampil di beranda sampai Mengerti, lalu konfirmasinya ditulis ke bacaanKabar', (tester) async {
+      final h = await _pasang(tester, umum: [infoKabar('i1')]);
+      expect(find.descendant(of: _dialog, matching: find.text('Info i1')), findsOneWidget);
+      await tester.tap(find.text('Mengerti'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      final tulis = h.repo.bacaanDitulis.single;
+      expect(tulis.dikonfirmasi, ['_/i1']);
+      // Tanpa dokumen bacaan, terakhirDilihat diisi awal epoch supaya kabar lain tetap terhitung baru.
+      expect(tulis.terakhirDilihat, DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
+      await _ke(tester, h.router, Rute.jadwal);
+      expect(_dialog, findsNothing);
+    });
+
+    testWidgets('tidak tampil di tryout dan admin; tampil begitu pindah ke halaman anggota', (tester) async {
+      final h = await _pasang(tester, umum: [infoKabar('i1')], awal: '/ujian/u1');
+      expect(_dialog, findsNothing);
+      await _ke(tester, h.router, Rute.adminProgram);
+      expect(_dialog, findsNothing);
+      await _ke(tester, h.router, Rute.beranda);
+      expect(find.descendant(of: _dialog, matching: find.text('Info i1')), findsOneWidget);
+    });
+
+    testWidgets('tidak tampil tanpa akun atau tanpa profil', (tester) async {
+      await _pasang(tester, umum: [infoKabar('i1')], masuk: false);
+      expect(_dialog, findsNothing);
+      await _pasang(tester, umum: [infoKabar('i1')], profil: false);
+      expect(_dialog, findsNothing);
+    });
+
+    testWidgets('formulir popup: Nanti menundanya selama sesi ini tanpa menulis apa pun', (tester) async {
+      final h = await _pasang(tester, program: [formulirKabar('f1')]);
+      expect(find.descendant(of: _dialog, matching: find.text('Formulir f1')), findsOneWidget);
+      expect(find.descendant(of: _dialog, matching: find.text('Kirim jawaban')), findsOneWidget);
+      await tester.tap(find.text('Nanti'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      await _ke(tester, h.router, Rute.jadwal);
+      await _ke(tester, h.router, Rute.beranda);
+      expect(_dialog, findsNothing);
+      expect(h.repo.bacaanDitulis, isEmpty);
+      expect(h.fungsi.panggilan, isEmpty);
+    });
+
+    testWidgets('formulir yang sudah diisi tidak muncul sebagai popup', (tester) async {
+      await _pasang(tester, program: [formulirKabar('f1')], jawaban: [jawabanKabar('f1')]);
+      expect(_dialog, findsNothing);
+    });
+
+    testWidgets('satu popup sekaligus, yang mulai paling awal dulu', (tester) async {
+      final h = await _pasang(tester, umum: [infoKabar('b', mulai: DateTime.utc(2027, 3, 24)), infoKabar('a', mulai: DateTime.utc(2027, 3, 22))]);
+      expect(_dialog, findsOneWidget);
+      expect(find.text('Info a'), findsOneWidget);
+      expect(find.text('Info b'), findsNothing);
+      await tester.tap(find.text('Mengerti'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsOneWidget);
+      expect(find.text('Info b'), findsOneWidget);
+      await tester.tap(find.text('Mengerti'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      expect(h.repo.bacaanDitulis.last.dikonfirmasi, ['_/a', '_/b']);
+    });
+  });
+
+  group('lonceng dan halaman Kabar', () {
+    testWidgets('lonceng menghitung kabar baru dan membuka /kabar, yang menandai semuanya sudah dilihat', (tester) async {
+      final h = await _pasang(
+        tester,
+        penjaga: false,
+        umum: [infoKabar('u1', popup: false), infoKabar('u2', popup: false, mulai: DateTime.utc(2027, 3, 26))],
+        bacaan: BacaanKabar(terakhirDilihat: DateTime.utc(2027, 3, 1)),
+      );
+      expect(find.byTooltip('Kabar, 2 baru'), findsOneWidget);
+      await tester.tap(find.byTooltip('Kabar, 2 baru'));
+      await tester.pumpAndSettle();
+      expect(h.router.routerDelegate.currentConfiguration.uri.path, Rute.kabar);
+      final tulis = h.repo.bacaanDitulis.single;
+      expect(tulis.terakhirDilihat, isNull, reason: 'waktu server');
+      expect(find.byTooltip('Kabar'), findsOneWidget, reason: 'lonceng kembali nol');
+      // Penanda Baru tetap tampil selama halaman terbuka; urutan terbaru dulu.
+      expect(find.text('Baru'), findsNWidgets(2));
+      expect(tester.getTopLeft(find.text('Info u2')).dy, lessThan(tester.getTopLeft(find.text('Info u1')).dy));
+    });
+
+    testWidgets('lonceng tidak tampil tanpa profil', (tester) async {
+      await _pasang(tester, penjaga: false, umum: [infoKabar('u1', popup: false)], profil: false);
+      expect(find.byKey(const ValueKey('lonceng-kabar')), findsNothing);
+    });
+
+    testWidgets('halaman Kabar: kabar program berlabel program; formulir diisi dan belum diisi', (tester) async {
+      await _pasang(
+        tester,
+        penjaga: false,
+        awal: Rute.kabar,
+        program: [formulirKabar('f1', popup: false), formulirKabar('f2', popup: false, mulai: DateTime.utc(2027, 3, 20))],
+        jawaban: [jawabanKabar('f2', isian: const {'status': IsianKabar.pilihan(['tidak'])})],
+      );
+      expect(find.text(programContoh().judul), findsNWidgets(2));
+      expect(find.text('Isi formulir'), findsOneWidget);
+      expect(find.text('Sudah diisi'), findsOneWidget);
+      expect(find.text('Ubah jawaban'), findsOneWidget);
+    });
+
+    testWidgets('halaman Kabar kosong', (tester) async {
+      await _pasang(tester, penjaga: false, awal: Rute.kabar);
+      expect(find.text('Belum ada kabar'), findsOneWidget);
+    });
+  });
+
+  group('formulir', () {
+    testWidgets('wajib ditandai, pertanyaan bersyarat muncul, dan berkas dikirim sebagai base64', (tester) async {
+      final pdf = Uint8List.fromList('%PDF-1.4 contoh'.codeUnits);
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dikirim': true, 'diperbaruiMs': 1}, aksi: Kontrak.aksiKelolaKabarJawab);
+      await _pasang(
+        tester,
+        penjaga: false,
+        awal: Rute.kabar,
+        program: [formulirKabar('f1', popup: false)],
+        fungsi: fungsi,
+        pemilih: () async => BerkasPilihan(nama: 'bukti.pdf', ukuran: pdf.length, data: pdf),
+      );
+      await tester.tap(find.text('Isi formulir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kampus *'), findsNothing);
+      await tester.tap(find.text('Kirim jawaban'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pertanyaan "Status SNBP" wajib diisi.'), findsOneWidget);
+      expect(fungsi.panggilan, isEmpty);
+
+      await tester.tap(find.text('Ya'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kampus *'), findsOneWidget);
+      expect(find.text('Pertanyaan "Kampus" wajib diisi.'), findsOneWidget);
+      await tester.enterText(find.descendant(of: _dialog, matching: find.byType(TextField)).first, '  UI  ');
+      await tester.pumpAndSettle();
+      expect(find.text('Pertanyaan "Kampus" wajib diisi.'), findsNothing);
+      await tester.ensureVisible(find.text('Pilih berkas'));
+      await tester.tap(find.text('Pilih berkas'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Akan diunggah: bukti.pdf'), findsOneWidget);
+
+      await tester.tap(find.text('Kirim jawaban'));
+      await tester.pumpAndSettle();
+      final p = fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarJawab).single;
+      expect(p.data['programId'], idProgramContoh);
+      expect(p.data['id'], 'f1');
+      expect(p.data['isian'], {
+        'status': {'pilihan': ['ya']},
+        'kampus': {'teks': 'UI'},
+        'saran': {'teks': ''},
+      });
+      expect((p.data['berkas'] as Map)['bukti'], {'tipe': 'application/pdf', 'base64': base64Encode(pdf), 'nama': 'bukti.pdf'});
+      expect(_dialog, findsNothing);
+    });
+
+    testWidgets('berkas yang bukan PDF atau gambar ditolak sebelum dikirim', (tester) async {
+      final teks = Uint8List.fromList('bukan berkas'.codeUnits);
+      await _pasang(
+        tester,
+        penjaga: false,
+        awal: Rute.kabar,
+        program: [formulirKabar('f1', popup: false)],
+        pemilih: () async => BerkasPilihan(nama: 'catatan.txt', ukuran: teks.length, data: teks),
+      );
+      await tester.tap(find.text('Isi formulir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ya'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Pilih berkas'));
+      await tester.tap(find.text('Pilih berkas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Berkas harus PDF, JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.'), findsOneWidget);
+    });
+
+    testWidgets('ubah jawaban: isian lama terisi, berkas tersimpan dipertahankan tanpa dikirim ulang', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dikirim': false, 'diperbaruiMs': 2}, aksi: Kontrak.aksiKelolaKabarJawab);
+      await _pasang(
+        tester,
+        penjaga: false,
+        awal: Rute.kabar,
+        fungsi: fungsi,
+        program: [formulirKabar('f1', popup: false, jumlahJawaban: 1)],
+        jawaban: [
+          jawabanKabar(
+            'f1',
+            isian: const {
+              'status': IsianKabar.pilihan(['ya']),
+              'kampus': IsianKabar.teks('UI'),
+              'bukti': IsianKabar.berkas(BerkasJawaban(nama: 'lama.pdf', tipe: 'application/pdf', ukuran: 2048)),
+            },
+          ),
+        ],
+      );
+      await tester.tap(find.text('Ubah jawaban'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Berkas sudah diunggah: lama.pdf'), findsOneWidget);
+      await tester.tap(find.text('Simpan perubahan'));
+      await tester.pumpAndSettle();
+      final p = fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarJawab).single;
+      expect(p.data['isian'], {
+        'status': {'pilihan': ['ya']},
+        'kampus': {'teks': 'UI'},
+        'saran': {'teks': ''},
+      });
+      expect(p.data.containsKey('berkas'), isFalse);
+    });
+  });
+}
