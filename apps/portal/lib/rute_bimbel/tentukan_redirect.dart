@@ -41,7 +41,7 @@ const Set<String> _halamanGerbang = {'/masuk', '/memuat', '/verifikasi-email', '
 const int panjangKeMaks = 500;
 
 /// Awalan jalur yang hanya untuk anggota program (admin boleh semuanya).
-const List<String> _awalanAnggota = ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya', '/pertemuan'];
+const List<String> _awalanAnggota = ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya', '/pertemuan', '/konsultasi'];
 
 /// Jalur tanpa garis miring penutup (kecuali `/`) dan tanpa query.
 String _jalur(Uri lokasi) {

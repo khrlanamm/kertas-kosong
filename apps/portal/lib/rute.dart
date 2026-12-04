@@ -30,6 +30,8 @@ import 'halaman/bimbel/daftar/halaman_daftar_peran.dart';
 import 'halaman/bimbel/daftar/halaman_form_daftar.dart';
 import 'halaman/bimbel/daftar/halaman_program.dart';
 import 'halaman/bimbel/fasilitator/halaman_qr_absen.dart';
+import 'halaman/bimbel/konsultasi/halaman_alumni_admin.dart';
+import 'halaman/bimbel/konsultasi/halaman_konsultasi.dart';
 import 'halaman/bimbel/peserta/halaman_absen.dart';
 import 'halaman/bimbel/privasi/halaman_data_saya.dart';
 import 'halaman/memuat.dart';
@@ -174,6 +176,7 @@ List<RouteBase> tabelRute() => [
       GoRoute(path: Rute.perpustakaan, builder: (context, state) => const HalamanPerpustakaan()),
       GoRoute(path: Rute.peringkat, builder: (context, state) => const HalamanPeringkat()),
       GoRoute(path: Rute.soalSaya, builder: (context, state) => const HalamanSoalSaya()),
+      GoRoute(path: Rute.konsultasi, builder: (context, state) => const HalamanKonsultasi()),
     ],
   ),
   GoRoute(
@@ -245,6 +248,7 @@ List<RouteBase> tabelRute() => [
         ],
       ),
       GoRoute(path: Rute.adminPengguna, builder: (context, state) => const HalamanDaftarPengguna()),
+      GoRoute(path: Rute.adminAlumni, builder: (context, state) => const HalamanAlumniAdmin()),
     ],
   ),
 ];
