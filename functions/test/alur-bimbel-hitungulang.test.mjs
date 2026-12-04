@@ -102,7 +102,8 @@ const HITUNGAN_SUMBER = { hadir: 2, lintas: 1, bonus: 2, abstrak: 5, koreksi: 4,
 const bacaSkor = (pid, uid) => alur.baca(`program/${pid}/skor/${uid}`);
 const bacaAnggota = (uid) => alur.baca(`keanggotaan/${uid}`);
 const polos = (d) => (d === undefined ? undefined : JSON.parse(JSON.stringify(d)));
-const tanpaWaktu = ({ diperbarui: _diperbarui, ...sisa }) => sisa;
+/** Skor tanpa stempel waktu; `hadiah` yang tidak ada (skor sebelum A-121) dibaca 0, sama dengan server. */
+const tanpaWaktu = ({ diperbarui: _diperbarui, ...sisa }) => ({ hadiah: 0, ...sisa });
 const hitungan = (skor) => Object.fromEntries(["hadir", "lintas", "bonus", "abstrak", "koreksi", "poin"].map((k) => [k, skor[k]]));
 
 /** Jalankan `hitungUlangSkor` sampai `lanjut` null; mengembalikan jumlah `{diperiksa, diperbaiki}`. */
@@ -182,9 +183,9 @@ for (const [keadaan, ubahProgram] of [
     const skorPindah = await bacaSkor(P, pindah);
     assert.ok(skorPindah !== undefined, "skor peserta yang pindah tidak dihapus");
     assert.deepEqual(S.periksaBentukDokumen("skor", skorPindah, pindah), [], "bentuk skor sah");
-    assert.deepEqual(tanpaWaktu(skorPindah), { uid: pindah, nama: "Budi S.", kelas: "B", ...HITUNGAN_SUMBER });
+    assert.deepEqual(tanpaWaktu(skorPindah), { uid: pindah, nama: "Budi S.", kelas: "B", ...HITUNGAN_SUMBER, hadiah: 0 });
     assert.deepEqual(polos(await bacaSkor(P, pindahBenar)), skorBenarAwal, "skor yang sudah benar tidak ditulis ulang");
-    assert.deepEqual(tanpaWaktu(await bacaSkor(P, tanpaAnggota)), { uid: tanpaAnggota, nama: "Dewi A.", kelas: "A", ...HITUNGAN_SUMBER }, "tanpa keanggotaan: pendaftar yang menentukan");
+    assert.deepEqual(tanpaWaktu(await bacaSkor(P, tanpaAnggota)), { uid: tanpaAnggota, nama: "Dewi A.", kelas: "A", ...HITUNGAN_SUMBER, hadiah: 0 }, "tanpa keanggotaan: pendaftar yang menentukan");
     assert.equal(await bacaAnggota(tanpaAnggota), undefined, "keanggotaan tidak dibuat");
     assert.deepEqual(hitungan(await bacaSkor(P, tetap)), HITUNGAN_SUMBER, "peserta biasa diperbaiki seperti semula");
 
@@ -235,7 +236,7 @@ test("nama sumber berubah: hitung ulang menyegarkan keanggotaan.nama dan skor.na
   assert.ok(anggota.diperbarui.toMillis() > awal[salahKetik].diperbarui.toMillis(), "diperbarui diisi waktu server");
   assert.deepEqual(polos({ ...anggota, nama: null, diperbarui: null }), polos({ ...awal[salahKetik], nama: null, diperbarui: null }), "kolom lain keanggotaan tidak berubah");
   assert.deepEqual(S.periksaBentukDokumen("keanggotaan", anggota, salahKetik), [], "bentuk keanggotaan sah");
-  assert.deepEqual(tanpaWaktu(await bacaSkor(P, salahKetik)), { uid: salahKetik, nama: "Siti A.", kelas: "A", ...HITUNGAN_SUMBER }, "skor.nama memakai nama baru");
+  assert.deepEqual(tanpaWaktu(await bacaSkor(P, salahKetik)), { uid: salahKetik, nama: "Siti A.", kelas: "A", ...HITUNGAN_SUMBER, hadiah: 0 }, "skor.nama memakai nama baru");
 
   // Tanpa sumber: keanggotaan tetap disegarkan, skor tidak dibuat.
   assert.equal((await bacaAnggota(tanpaSkor)).nama, "Rahmat Hidayat");
