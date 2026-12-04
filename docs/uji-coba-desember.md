@@ -424,6 +424,43 @@ Centang:
 - [ ] Admin menggeser pertemuan berabsen dengan peringatan
 - [ ] Tanda hilang setelah jadwal diubah lewat **Simpan**
 
+### S14. Kabar, lonceng, dan popup formulir
+
+Jalankan sesudah S3 dan sebelum S12, selagi program uji punya peserta diterima di kelas A dan B serta tentor. Siapkan satu berkas PDF kecil dan satu berkas teks (`.txt`). Cara pakainya ada di [panduan admin bagian 20](panduan-admin-bimbel.md#20-kabar-dan-formulir).
+
+Langkah:
+
+1. Admin membuka langkah **Kabar** program uji, menekan **Buat kabar**, mengisi judul "Libur akhir pekan", memilih **Info**, menyalakan **Tampilkan sebagai popup**, lalu menekan **Simpan** dan **Terbitkan**.
+2. Peserta kelas A membuka `/beranda`, lalu menekan **Mengerti**, pindah ke `/jadwal`, dan memuat ulang halaman.
+3. Admin membuat kabar **Formulir** "Pendataan SNBP" untuk peran peserta dan kelas A saja, dengan popup. Pertanyaan: pilihan "Status SNBP" (**Pakai Ya/Tidak**, **Wajib diisi**), teks "Kampus" (wajib, tampil hanya bila "Status SNBP" dijawab Ya), dan unggah berkas "Bukti" (tampil hanya bila Ya). Tekan **Sisipkan peringkat tryout** untuk tryout program uji (bila ada skornya), lalu **Terbitkan**.
+4. Peserta kelas A membuka portal: tekan **Nanti**, pindah ke `/jadwal`, lalu buka halaman tryout. Muat ulang portal sesudahnya.
+5. Peserta kelas A menekan **Kirim jawaban** tanpa mengisi, memilih Ya, mencoba berkas `.txt`, lalu memilih PDF, mengisi kampus, dan mengirim.
+6. Peserta kelas B, tentor, dan akun berprofil yang bukan anggota program membuka portal dan lonceng.
+7. Admin membuka kabar "Pendataan SNBP": mencoba menghapus pertanyaan lama, menambah pertanyaan teks baru, lalu **Lihat hasil**, **Lihat berkas**, dan **Unduh CSV**.
+8. Peserta kelas A membuka `/kabar` dan menekan **Ubah jawaban**, mengganti kampus tanpa mengganti berkas, lalu mengirim.
+9. Admin menekan **Tarik** pada formulir, lalu membuat kabar umum di menu **Kabar** dan menerbitkannya.
+
+Hasil yang diharapkan:
+
+- Langkah 2: popup "Libur akhir pekan" muncul sekali di beranda dan tidak muncul lagi setelah **Mengerti**, juga setelah dimuat ulang dan di ponsel lain dengan akun yang sama.
+- Langkah 4: popup formulir hilang setelah **Nanti** selama sesi itu, tidak muncul di halaman tryout, dan muncul lagi setelah portal dimuat ulang.
+- Langkah 5: muncul "Pertanyaan "Status SNBP" wajib diisi."; "Kampus" dan "Bukti" baru tampil setelah memilih Ya; berkas `.txt` tidak bisa dipilih atau ditolak dengan pesan jenis berkas; kiriman berhasil dan popup formulir tidak muncul lagi.
+- Langkah 6: peserta kelas B, tentor, dan akun bukan anggota tidak melihat formulir itu di `/kabar`, di hitungan lonceng, maupun sebagai popup. Lonceng menghitung kabar baru dan kembali nol setelah `/kabar` dibuka.
+- Langkah 7: tombol hapus pertanyaan lama mati, **Hapus** kabar mati, dan pertanyaan baru tidak bisa wajib. Hasil memuat jawaban peserta kelas A, berkas PDF terbuka, CSV berisi satu baris per jawaban, dan daftar **Belum mengisi** memuat peserta kelas A lain.
+- Langkah 8: jawaban lama terisi, berkas lama tetap tersimpan, dan hasil admin menampilkan kampus baru.
+- Langkah 9: formulir hilang dari `/kabar` anggota tetapi jawaban tetap ada di hasil admin. Kabar umum tampil untuk semua akun berprofil, termasuk yang bukan anggota program.
+
+Centang:
+
+- [ ] Popup info sekali sampai **Mengerti**, tersimpan lintas perangkat
+- [ ] **Nanti** menunda selama sesi; popup tidak muncul di tryout
+- [ ] Wajib, pertanyaan bersyarat, dan penolakan berkas benar
+- [ ] Sasaran peran dan kelas benar di lonceng dan popup
+- [ ] Kunci perubahan formulir yang sudah dijawab
+- [ ] Hasil, berkas, dan CSV benar
+- [ ] Ubah jawaban mempertahankan berkas lama
+- [ ] Tarik dan kabar umum
+
 ## 3. Daftar periksa ponsel
 
 Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
@@ -554,5 +591,6 @@ Aturan tangkapan layar: tutup nama, email, nomor telepon, dan wajah. Jangan mene
 | S11 Hapus data dan akun | | | | |
 | S12 Salin dan hapus program uji | | | | |
 | S13 Geser jadwal dengan alasan | | | | |
+| S14 Kabar, lonceng, dan popup formulir | | | | |
 | Daftar periksa ponsel | | | | |
 | Uji beban | Alat uji beban | 3 Des 2026 | Ya | 150 akun, `MIN_ABSEN=1`, jalan `beban-20261203-135649`; rincian di bagian 4 |

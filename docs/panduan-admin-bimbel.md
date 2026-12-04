@@ -14,6 +14,7 @@ Alur satu angkatan:
 4. Isi jadwal tiap pertemuan.
 5. Kelas berjalan: fasilitator memasang tautan Meet, membuka absen QR, memberi bonus, dan memasang rekaman. Tentor mengunggah materi.
 6. Pantau kehadiran dan peringkat, koreksi bila perlu, dan beri hadiah poin lewat kampanye.
+   Umumkan hal penting dan kumpulkan data peserta lewat kabar dan formulir.
 7. Tutup program, turunkan rekaman, dan hapus data sesuai masa simpan.
 8. Tahun berikutnya, salin program.
 
@@ -31,7 +32,7 @@ Istilah yang dipakai:
 
 Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**.
 
-Menu admin di portal: **Program**, **Tryout**, **Bank soal**, dan **Pengguna**. Panduan ini membahas Program dan Bank soal.
+Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**. Panduan ini membahas Program, Bank soal, Alumni (bagian 19), dan Kabar (bagian 20).
 
 ## 2. Membuat program (bimbel dan seminar)
 
@@ -46,7 +47,7 @@ Program baru berstatus Draf dan belum terlihat oleh peserta. Untuk seminar, isi 
 
 Cara memakai editor:
 
-- Program bimbel punya sebelas langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, **Hadiah**, dan **Lanjutan**. Seminar punya lima langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, dan **Lanjutan**. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
+- Program bimbel punya dua belas langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, **Hadiah**, **Kabar**, dan **Lanjutan**. Seminar punya enam langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, dan **Lanjutan**. Langkah **Kabar** dibahas di bagian 20. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
 - Langkah yang berisi isian punya tombol **Simpan** sendiri. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**.
 - Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa.
 - Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang.
@@ -474,3 +475,43 @@ Di halaman peserta, tombol **Chat WhatsApp** membuka WhatsApp dengan pesan pembu
 
 Menghapus: tekan **Hapus** di baris orangnya. Lakukan paling lambat 3 × 24 jam setelah orang itu meminta datanya dihapus (bagian 18). Daftar memuat paling banyak 300 orang.
 
+## 20. Kabar dan formulir
+
+Kabar adalah pengumuman di portal. Anggota melihatnya di ikon lonceng di bilah atas (dengan jumlah kabar baru) dan di halaman **Kabar**. Kabar bisa muncul sebagai popup dan bisa berisi formulir, misalnya pendataan status SNBP beserta buktinya. Portal tetap tidak mengirim email atau WhatsApp; kabar hanya terlihat saat anggota membuka portal.
+
+Ada dua macam kabar:
+
+- Kabar program dibuat di langkah **Kabar** editor program (bimbel dan seminar). Kabar ini untuk anggota diterima program itu, bisa disaring per peran dan kelas, dan bisa berupa **Info** atau **Formulir**.
+- Kabar umum dibuat di menu **Kabar** admin. Kabar ini tampil untuk semua akun portal yang sudah berprofil, misalnya jadwal libur atau pemeliharaan. Kabar umum hanya berupa info, tanpa sasaran dan tanpa formulir.
+
+Membuat kabar:
+
+1. Tekan **Buat kabar**.
+2. Isi **Judul** (3 sampai 120 karakter) dan **Isi kabar** (Markdown, paling banyak 5000 karakter). **Sisipkan peringkat tryout** menyisipkan tabel nilai tertinggi sebuah tryout program ini: pilih **Tryout** dan **Jumlah teratas**, lalu tekan **Sisipkan**. Nama di tabel ditulis singkat, dan hanya sesi yang sudah berskor yang masuk. Hitung skor tryout dulu di halaman **Hasil** tryout.
+3. Di bagian **Tampil**, pilih **Info** atau **Formulir**, nyalakan **Tampilkan sebagai popup** bila perlu, lalu atur **Mulai** dan **Selesai** (WIB). Kabar baru mulai saat dibuat. Tanpa waktu selesai, kabar tampil terus dan formulir tetap dibuka.
+4. Di bagian **Sasaran**, centang peran dan kelas. Tanpa centang, kabar berlaku untuk semua anggota diterima. Saringan kelas hanya berlaku untuk peserta. Sasaran mengatur siapa yang melihat kabar di halaman **Kabar**, lonceng, popup, dan formulir. Namun semua anggota diterima program secara teknis tetap bisa membaca setiap kabar yang sudah terbit, jadi jangan menulis hal rahasia untuk sebagian orang saja.
+5. Untuk formulir, susun pertanyaannya di bagian **Formulir** (lihat di bawah).
+6. Tekan **Simpan**. Kabar tersimpan sebagai draf dan belum terlihat anggota.
+7. Tekan **Terbitkan**. Bila ada perubahan yang belum disimpan, perubahan disimpan dulu.
+
+Popup info muncul sekali sampai anggota menekan **Mengerti**. Popup formulir muncul setiap anggota membuka portal sampai formulirnya diisi; anggota bisa menekan **Nanti** untuk menundanya selama sesi itu. Popup hanya muncul di halaman anggota seperti beranda, jadwal, perpustakaan, peringkat, daftar program, dan halaman **Kabar**. Popup tidak muncul saat anggota mengerjakan tryout atau absen, di halaman admin, dan di layar QR. Bila ada beberapa popup, popup tampil satu per satu, yang mulai paling awal lebih dulu.
+
+Menyusun formulir:
+
+- **Tambah pilihan** membuat pertanyaan pilihan dengan opsi Ya dan Tidak. Ubah label opsinya, **Tambah opsi** (2 sampai 10 opsi), atau kembalikan ke **Pakai Ya/Tidak**. Nyalakan **Boleh pilih lebih dari satu** untuk pilihan ganda.
+- **Tambah teks** membuat isian teks. **Batas karakter jawaban** bawaannya 300, paling banyak 2000.
+- **Tambah unggah berkas** meminta PDF atau gambar (JPG, PNG, atau WebP), paling besar 2 MB per berkas.
+- Paling banyak 20 pertanyaan dan 2 unggah berkas per formulir. Nyalakan **Wajib diisi** untuk pertanyaan yang harus dijawab.
+- **Tampilkan pertanyaan ini** membuat pertanyaan hanya muncul bila pertanyaan pilihan sebelumnya dijawab dengan opsi tertentu, misalnya bukti kelulusan hanya bila status SNBP dijawab "Ya".
+
+Anggota mengisi formulir dari popup atau dari tombol **Isi formulir** di halaman **Kabar**, lalu menekan **Kirim jawaban**. Selama formulir dibuka, anggota bisa menekan **Ubah jawaban**; berkas yang sudah diunggah tetap tersimpan bila tidak diganti.
+
+Sesudah formulir dijawab, jenis kabar, waktu mulai, dan pertanyaan lama terkunci. Teks pertanyaan, keterangan, dan label opsi masih bisa diubah. Pertanyaan baru hanya bisa ditambahkan di akhir dan tidak boleh wajib. Sasaran hanya bisa diperluas. Mengubah kabar yang sudah terbit meminta konfirmasi karena perubahannya langsung terlihat anggota.
+
+Melihat hasil: buka kabarnya lalu tekan **Lihat hasil**. Tabel menampilkan jawaban per anggota beserta peran, kelas, dan waktu kirim. **Lihat berkas** membuka berkas jawaban, **Unduh CSV** mengunduh tabelnya (tanpa berkas), dan **Belum mengisi** mendaftar anggota sasaran yang belum menjawab. Bila jawaban sangat banyak, layar memberi tahu bahwa hanya sebagian yang dimuat.
+
+Menarik dan menghapus: **Tarik** menyembunyikan kabar dari anggota dan menutup formulirnya. Jawaban yang sudah masuk tetap tersimpan, dan kabar bisa diterbitkan lagi. **Hapus** hanya bisa dipakai untuk kabar yang belum punya jawaban; kabar yang sudah dijawab cukup ditarik.
+
+Kabar otomatis: menggeser jadwal (bagian 8.1) menerbitkan kabar info untuk kelas pertemuan itu, tanpa popup. Kabar ini bertanda "Otomatis dari jadwal" di daftar kabar.
+
+Batasan saat ini: anggota hanya melihat 100 kabar terbit terbaru per program dan 100 kabar umum terbaru. Hasil formulir dan unduhan berkas hanya untuk admin. Jawaban dan berkas formulir belum ikut di **Data saya**.
