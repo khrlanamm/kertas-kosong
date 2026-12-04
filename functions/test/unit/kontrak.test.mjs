@@ -288,7 +288,7 @@ describe("(b) fixture dokumen sah lolos dan tidak sah ditolak", () => {
 
   test("ada fixture untuk setiap jenis dokumen", () => {
     const dicakup = new Set(berkas.map((n) => bacaJson(join(folderFixture, n)).dokumen));
-    for (const nama of ["program", "pendaftar", "catatanInternal", "keanggotaan", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "abstrak", "rahasiaKunci", "coba", "rahasiaSeminar", "bankSoal"]) {
+    for (const nama of ["program", "pendaftar", "catatanInternal", "keanggotaan", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "abstrak", "rahasiaKunci", "coba", "rahasiaSeminar", "bankSoal", "alumni"]) {
       assert.ok(dicakup.has(nama), `fixture ${nama} belum ada`);
     }
   });

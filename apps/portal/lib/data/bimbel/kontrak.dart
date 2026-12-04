@@ -24,6 +24,7 @@ abstract final class Kontrak {
   static const String koleksiProgram = r'program';
   static const String koleksiKeanggotaan = r'keanggotaan';
   static const String koleksiBankSoal = r'bank_soal';
+  static const String koleksiAlumni = r'alumni';
   static const String koleksiPendaftar = r'pendaftar';
   static const String koleksiCatatanInternal = r'catatanInternal';
   static const String koleksiSlot = r'slot';
@@ -276,6 +277,12 @@ abstract final class Kontrak {
   static const int batasBankOpsiMaks = 1000;
   static const int batasBankPembahasanMaks = 5000;
   static const int batasBankDipakaiDiMaks = 500;
+  static const int batasAlumniTeksMaks = 150;
+  static const int batasAlumniLabelMaks = 80;
+  static const int batasAlumniFotoUrlMaks = 1000;
+  static const int batasAlumniFotoMaksByte = 1048576;
+  static const int batasAlumniFotoSisiMaks = 480;
+  static const int batasLimitAlumni = 300;
   static const int poinBawaanHadir = 10;
   static const int poinBawaanLintasKelas = 0;
   static const int poinBawaanBonusMaks = 5;
@@ -315,6 +322,7 @@ abstract final class Kontrak {
   static const String polaKode = r'^\d{6}$';
   static const String polaKunciHex = r'^[0-9a-f]{64}$';
   static const String polaAngkatan = r'^\d{4}$';
+  static const String polaBerkasFotoAlumni = r'^[A-Za-z0-9_.-]{1,80}$';
   static const String polaHostTautan = r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$';
   static const String polaKarakterTautan = r'^[\x21-\x7e]+$';
   static const String polaKarakterTautanTerlarang = r'[\\"<>`]';
@@ -334,7 +342,7 @@ abstract final class Kontrak {
   // ------------------------------------------------------------------------------------------
   // Perubahan program yang boleh dikirim ke kelolaProgram.simpan
   // ------------------------------------------------------------------------------------------
-  static const List<String> daftarKunciPerubahanProgram = [r'judul', r'deskripsi', r'status', r'uji', r'buka', r'tutup', r'kuota', r'seleksi', r'waktuAcara', r'tempat', r'pendaftaran', r'kelas', r'mapel', r'fase', r'berakhir', r'panduan', r'poin', r'tampilNama'];
+  static const List<String> daftarKunciPerubahanProgram = [r'judul', r'deskripsi', r'status', r'uji', r'buka', r'tutup', r'kuota', r'seleksi', r'waktuAcara', r'tempat', r'pendaftaran', r'kelas', r'mapel', r'fase', r'berakhir', r'panduan', r'poin', r'tampilNama', r'konsultasi'];
 
   // ------------------------------------------------------------------------------------------
   // Mapel bawaan
@@ -365,6 +373,7 @@ abstract final class Kontrak {
   static const KueriKlien kueriAbstrakPertemuan = (id: r'abstrakPertemuan', jalur: r'program/{pid}/abstrak', filter: [r'pertemuanId =='], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriProgramTerbit = (id: r'programTerbit', jalur: r'program', filter: [r'status in'], urutan: [], limit: 100, indeks: r'');
   static const KueriKlien kueriProgramAdmin = (id: r'programAdmin', jalur: r'program', filter: [], urutan: [], limit: 200, indeks: r'');
+  static const KueriKlien kueriAlumniSemua = (id: r'alumniSemua', jalur: r'alumni', filter: [], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriPendaftarAktif = (id: r'pendaftarAktif', jalur: r'program/{pid}/pendaftar', filter: [r'status in'], urutan: [], limit: 900, indeks: r'');
   static const KueriKlien kueriPendaftarDitolak = (id: r'pendaftarDitolak', jalur: r'program/{pid}/pendaftar', filter: [r'status =='], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriBankSoalSaya = (id: r'bankSoalSaya', jalur: r'bank_soal', filter: [r'penulisUid =='], urutan: [r'diperbarui desc'], limit: 300, indeks: r'penulisUid:ASC,diperbarui:DESC');
@@ -385,6 +394,7 @@ abstract final class Kontrak {
     kueriAbstrakPertemuan,
     kueriProgramTerbit,
     kueriProgramAdmin,
+    kueriAlumniSemua,
     kueriPendaftarAktif,
     kueriPendaftarDitolak,
     kueriBankSoalSaya,

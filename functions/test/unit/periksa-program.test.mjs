@@ -7,6 +7,8 @@ import { describe, test } from "node:test";
 import { MS_HARI, PESAN_SALINAN_TERLALU_JAUH, nilaiAwalProgram, pendaftaranKosong, susunPerubahanSalinan } from "../../lib/bimbel/program/bawaan.js";
 import {
   PESAN_BELUM_LEWAT_FASE,
+  PESAN_KONSULTASI_BIMBEL,
+  PESAN_KONSULTASI_BOOL,
   PESAN_KUOTA,
   PESAN_TUTUP_SETELAH_BUKA,
   WAKTU_MAKS_MS,
@@ -387,6 +389,40 @@ describe("periksaProgram: uji hanya saat dibuat", () => {
   test("uji bukan boolean ditolak", () => {
     harusGagal(periksa(lamaBimbel(), { uji: "ya" }), "Status uji coba harus true atau false.");
     harusGagal(buat("bimbel", { judul: "J", uji: 1 }), "Status uji coba harus true atau false.");
+  });
+});
+
+describe("periksaProgram: konsultasi (A-K1)", () => {
+  test("bimbel baru bawaan konsultasi false; boleh dinyalakan saat dibuat dan saat diubah", () => {
+    assert.equal(nilaiAwalProgram("bimbel", SEKARANG).konsultasi, false);
+    assert.equal("konsultasi" in nilaiAwalProgram("seminar", SEKARANG), false);
+    const baru = harusOk(buat("bimbel", { judul: "B", konsultasi: true }));
+    assert.equal(baru.dokumenBaru.konsultasi, true);
+    assert.deepEqual(baru.tulis, { judul: "B", konsultasi: true });
+    assert.deepEqual(periksaBentukDokumen("program", baru.dokumenBaru), []);
+    const ubah = harusOk(periksa(lamaBimbel({ konsultasi: false }), { konsultasi: true }));
+    assert.deepEqual(ubah.tulis, { konsultasi: true });
+    const mati = harusOk(periksa(lamaBimbel({ konsultasi: true }), { konsultasi: false }));
+    assert.deepEqual(mati.tulis, { konsultasi: false });
+  });
+
+  test("seminar tidak boleh menyalakan konsultasi; false tetap boleh", () => {
+    harusGagal(buat("seminar", { judul: "S", konsultasi: true }), PESAN_KONSULTASI_BIMBEL);
+    harusGagal(periksa(lamaSeminar(), { konsultasi: true }), PESAN_KONSULTASI_BIMBEL);
+    harusOk(periksa(lamaSeminar(), { konsultasi: false }));
+  });
+
+  test("konsultasi bukan boolean ditolak", () => {
+    harusGagal(buat("bimbel", { judul: "B", konsultasi: "ya" }), PESAN_KONSULTASI_BOOL);
+    harusGagal(periksa(lamaBimbel(), { konsultasi: 1 }), PESAN_KONSULTASI_BOOL);
+  });
+
+  test("salinan membawa pilihan konsultasi sumber", () => {
+    const nyala = susunPerubahanSalinan(lamaBimbel({ konsultasi: true }), "Baru", "2027-06-07");
+    assert.equal(nyala.ok, true);
+    assert.equal(nyala.perubahan.konsultasi, true);
+    const tanpa = susunPerubahanSalinan(lamaBimbel(), "Baru", "2027-06-07");
+    assert.equal("konsultasi" in tanpa.perubahan, false);
   });
 });
 

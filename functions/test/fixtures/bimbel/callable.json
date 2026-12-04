@@ -211,6 +211,19 @@
       }
     },
     {
+      "nama": "simpan: buat bimbel dengan Konsultasi Jurusan",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "simpan",
+        "jenis": "bimbel",
+        "perubahan": {
+          "judul": "Bimbel UTBK 2027",
+          "konsultasi": true
+        }
+      }
+    },
+    {
       "nama": "salin",
       "callable": "kelolaProgram",
       "arah": "masukan",

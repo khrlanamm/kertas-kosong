@@ -97,7 +97,7 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `ujian/{ujianId}/soal/{soalId}` dan `stimulus/{stimulusId}` | soal, kunci, bacaan | admin | admin |
 | `sesi/{sesiId}` dan `sesi/{sesiId}/pengerjaan/{subtesId}` | sesi tryout dan jawaban | pemilik, admin | fungsi; pemilik hanya jawaban, tanda ragu, dan catatan pengawasan |
 | `keanggotaan/{uid}` | kunci unik satu orang di satu program: `programId`, `peran`, `status`, `kelas`, `mapel`, `nama` | pemilik, admin | fungsi |
-| `program/{pid}` | satu angkatan: jenis, judul, status, buka dan tutup, kuota, seleksi, struktur (`kelas`, `mapel`, `fase`), `poin`, `tampilNama`, `berakhir`, panduan, penghitung; seminar: cermin keadaan absen (`absenDibuka`, `absenSampai`, `bukaKe`) | akun sah bila terbit atau selesai; admin semua | fungsi |
+| `program/{pid}` | satu angkatan: jenis, judul, status, buka dan tutup, kuota, seleksi, struktur (`kelas`, `mapel`, `fase`), `poin`, `tampilNama`, `konsultasi`, `berakhir`, panduan, penghitung; seminar: cermin keadaan absen (`absenDibuka`, `absenSampai`, `bukaKe`) | akun sah bila terbit atau selesai; admin semua | fungsi |
 | `program/{pid}/pendaftar/{uid}` | data pendaftaran, `fotoPath`, status, kelas, `catatanAdmin`; seminar: `hadir` dan penghitung percobaan kode `coba` | pemilik, admin | fungsi; admin hanya `catatanAdmin` |
 | `program/{pid}/catatanInternal/{uid}` | catatan seleksi untuk admin | admin | admin |
 | `program/{pid}/slot/{kelas_mapel}` | tentor dan fasilitator satu kelas dan mapel | akun sah | fungsi |
@@ -112,6 +112,7 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `program/{pid}/pertemuan/{id}/coba/{uid}` | penghitung percobaan kode 6 digit | tidak ada | fungsi |
 | `program/{pid}/rahasia/kunci` | rahasia HMAC kode QR absen seminar per pembukaan (sumber kebenaran; program menyimpan cerminnya) | tidak ada | fungsi |
 | `bank_soal/{id}` | soal buatan tentor, status tinjauan | penulis, admin | penulis (draf dan revisi), admin |
+| `alumni/{id}` | direktori Konsultasi Jurusan (global): nama, kampus, fakultas, jurusan, prodi, nomor WhatsApp, label, `konselor`, foto, catatan persetujuan | anggota diterima program bimbel yang mencentang `konsultasi` (dengan `limit`), admin | admin |
 
 Koleksi lama portal sebelumnya (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) masih berisi data tetapi terkunci oleh rules dan tidak dipakai portal baru; namanya tidak boleh dipakai ulang. Subkoleksi lama `program/{pid}/jadwal` dipensiunkan dan rule-nya dihapus. Nama subkoleksi `pendaftar` hanya dipakai di bawah `program`, karena satu-satunya rule collection-group di Firestore menyasar nama itu.
 
@@ -125,9 +126,10 @@ Semua waktu adalah `Timestamp` dari jam server, kecuali tanggal fase yang berupa
 | `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin | akun sah | paling besar 20 MiB; PDF, gambar, teks polos, dan dokumen Office; HTML, SVG, dan JavaScript ditolak |
 | `bank/{uid}/{berkas}` | pemilik folder yang tentor diterima | pemilik, admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
 | `soal/{ujianId}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
+| `alumni/{id}/{berkas}` | admin | admin; anggota lewat URL bertoken di dokumen `alumni` | foto direktori Konsultasi Jurusan; gambar JPEG, PNG, atau WebP di bawah 1 MiB |
 | `website/` | skrip media (Admin SDK) | tidak ada akses klien | media website, ditarik saat build lewat `functions/scripts/media.mjs` |
 
-Tidak ada URL unduhan bertoken yang disimpan di Firestore, kecuali gambar soal tryout yang memang tertanam di teks soal. Rules Storage dibatasi paling banyak dua pencarian dokumen per permintaan, jadi pemeriksaan program berjalan tidak dilakukan di Storage; dokumen `materi` di Firestore tetap yang membeku. Berkas yatim dibersihkan oleh penghapusan program.
+Tidak ada URL unduhan bertoken yang disimpan di Firestore, kecuali gambar soal tryout yang memang tertanam di teks soal dan foto direktori Konsultasi Jurusan (`alumni.fotoUrl`), yang dimuat per kartu tanpa pemeriksaan rules Storage. Data `alumni` bersifat global, jadi tidak ikut kaskade hapus program dan retensi; admin menghapus berkas fotonya saat mengganti foto atau menghapus orangnya. Rules Storage dibatasi paling banyak dua pencarian dokumen per permintaan, jadi pemeriksaan program berjalan tidak dilakukan di Storage; dokumen `materi` di Firestore tetap yang membeku. Berkas yatim dibersihkan oleh penghapusan program.
 
 ## 6. Fungsi
 

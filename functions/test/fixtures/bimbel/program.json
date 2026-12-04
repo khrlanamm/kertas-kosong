@@ -855,6 +855,23 @@
         },
         "diperbaruiOleh": "uid-admin-1"
       }
+    },
+    {
+      "nama": "bimbel draf dengan Konsultasi Jurusan",
+      "id": "prog-uji-2027",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Draf",
+        "deskripsi": "",
+        "status": "draf",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "konsultasi": true
+      }
     }
   ],
   "tidakSah": [
@@ -6772,6 +6789,53 @@
           "_t": "2027-03-06T05:00:00Z"
         },
         "bukaKe": 1
+      }
+    },
+    {
+      "nama": "seminar dengan Konsultasi Jurusan",
+      "id": "seminar-1",
+      "galat": "konsultasi",
+      "data": {
+        "jenis": "seminar",
+        "judul": "Seminar Contoh",
+        "deskripsi": "",
+        "status": "terbit",
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 1000,
+        "seleksi": "otomatis",
+        "jumlahPendaftar": 3,
+        "waktuAcara": "Sabtu, 6 Maret 2027",
+        "tempat": "Aula Contoh",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "konsultasi": true
+      }
+    },
+    {
+      "nama": "konsultasi bukan boolean",
+      "id": "prog-uji-2027",
+      "galat": "konsultasi",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Draf",
+        "deskripsi": "",
+        "status": "draf",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "konsultasi": "ya"
       }
     }
   ]

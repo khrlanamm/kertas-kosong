@@ -59,6 +59,8 @@ export type HasilPeriksaProgram =
 
 export const PESAN_TUTUP_SETELAH_BUKA = "Tutup harus setelah buka.";
 export const PESAN_BELUM_LEWAT_FASE = "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.";
+export const PESAN_KONSULTASI_BOOL = "Pilihan Konsultasi Jurusan harus true atau false.";
+export const PESAN_KONSULTASI_BIMBEL = "Konsultasi Jurusan hanya untuk program bimbel.";
 export const PESAN_KUOTA = `Kuota peserta harus bilangan bulat ${BATAS.kuotaMin} sampai ${BATAS.kuotaMaks}.`;
 
 const OFFSET_WIB_MS = 7 * 3_600_000;
@@ -223,6 +225,10 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     if (terapan.uji !== (lama.uji === true)) return gagal("Status uji coba hanya bisa ditentukan saat program dibuat.");
     delete terapan.uji; // nilai yang sama: tidak ada yang berubah
   }
+
+  // 5b. konsultasi (A-K1): boolean, dan hanya program bimbel yang boleh menyalakannya
+  if (perubahan.konsultasi !== undefined && typeof perubahan.konsultasi !== "boolean") return gagal(PESAN_KONSULTASI_BOOL);
+  if (perubahan.konsultasi === true && jenis !== "bimbel") return gagal(PESAN_KONSULTASI_BIMBEL);
 
   // 6. waktu masukan
   const galatWaktu = periksaWaktuMasukan(perubahan);

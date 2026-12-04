@@ -79,6 +79,8 @@ export const KOLEKSI = {
   program: "program",
   keanggotaan: "keanggotaan",
   bankSoal: "bank_soal",
+  /** Direktori Konsultasi Jurusan (global, bukan anak program; A-K1). */
+  alumni: "alumni",
   // anak `program/{pid}`
   pendaftar: "pendaftar",
   catatanInternal: "catatanInternal",
@@ -298,6 +300,13 @@ export const BATAS = {
   bankOpsiMaks: 1000,
   bankPembahasanMaks: 5000,
   bankDipakaiDiMaks: 500,
+  // Konsultasi Jurusan (A-K1)
+  alumniTeksMaks: 150,
+  alumniLabelMaks: 80,
+  alumniFotoUrlMaks: 1000,
+  alumniFotoMaksByte: 1 * MiB,
+  alumniFotoSisiMaks: 480,
+  limitAlumni: 300,
 } as const;
 
 export const POIN_BAWAAN = {
@@ -341,6 +350,8 @@ export const POLA = {
   kode: String.raw`^\d{6}$`,
   kunciHex: String.raw`^[0-9a-f]{64}$`,
   angkatan: String.raw`^\d{4}$`,
+  /** Nama berkas foto alumni di `alumni/{id}/{berkas}` (A-K1). */
+  berkasFotoAlumni: String.raw`^[A-Za-z0-9_.-]{1,80}$`,
   // tautan (bagian 3 dan 13)
   hostTautan: String.raw`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`,
   karakterTautan: String.raw`^[\x21-\x7e]+$`,
@@ -359,6 +370,7 @@ const RE_ID_AMAN = re("idDokumenAman");
 const RE_ID_PERTEMUAN = re("idPertemuan");
 const RE_TANGGAL = re("tanggalWib");
 const RE_HP = re("noHp");
+const RE_BERKAS_FOTO_ALUMNI = re("berkasFotoAlumni");
 const RE_TOKEN = re("token");
 const RE_KODE = re("kode");
 const RE_HOST = re("hostTautan");
@@ -471,6 +483,8 @@ export interface DokProgram {
   panduan?: { peserta: string; tentor: string; fasilitator: string };
   poin?: PengaturanPoin;
   tampilNama?: TampilNama;
+  /** Konsultasi Jurusan dibuka untuk anggota diterima (hanya bimbel, A-K1). */
+  konsultasi?: boolean;
   pertemuanDibuat?: boolean;
   rekamanDiturunkan?: Stempel;
   dataDihapus?: Stempel;
@@ -762,6 +776,30 @@ export interface DokSoalBank {
   diperbarui: Stempel;
 }
 
+/**
+ * `alumni/{id}`: satu orang di direktori Konsultasi Jurusan (A-K1). Ditulis admin langsung lewat rules; dibaca anggota
+ * diterima program bimbel yang mencentang `konsultasi`. `fotoPath` dan `fotoUrl` terisi atau kosong bersamaan; `fotoUrl`
+ * adalah URL unduhan bertoken dari `fotoPath` (pengecualian seperti gambar soal). `setuju`/`setujuOleh` mencatat centang
+ * persetujuan admin saat dibuat dan tidak berubah sesudahnya.
+ */
+export interface DokAlumni {
+  nama: string;
+  kampus: string;
+  fakultas: string;
+  jurusan: string;
+  prodi: string;
+  noWa: string;
+  label: string;
+  konselor: boolean;
+  fotoPath: string | null;
+  fotoUrl: string | null;
+  setuju: Stempel;
+  setujuOleh: string;
+  dibuat: Stempel;
+  diperbarui: Stempel;
+  diperbaruiOleh: string;
+}
+
 export interface DokumenSkema {
   program: DokProgram;
   pendaftar: DokPendaftar;
@@ -779,6 +817,7 @@ export interface DokumenSkema {
   coba: DokCoba;
   rahasiaSeminar: DokRahasiaSeminar;
   bankSoal: DokSoalBank;
+  alumni: DokAlumni;
 }
 export type NamaDokumen = keyof DokumenSkema;
 
@@ -825,6 +864,7 @@ export const KUNCI_PERUBAHAN_PROGRAM = [
   "panduan",
   "poin",
   "tampilNama",
+  "konsultasi",
 ] as const;
 
 /**
@@ -1578,6 +1618,7 @@ const KOLOM_PROGRAM: Record<string, Pemeriksa> = {
   ),
   poin: opsi(objek(poinSpek)),
   tampilNama: opsi(pilihan(ENUM.tampilNama)),
+  konsultasi: opsi(bool),
   pertemuanDibuat: opsi(bool),
   rekamanDiturunkan: opsi(waktu),
   dataDihapus: opsi(waktu),
@@ -1812,6 +1853,23 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     dibuat: waktu,
     diperbarui: waktu,
   }),
+  alumni: objek({
+    nama: teks(1, BATAS.namaMaks),
+    kampus: teks(1, BATAS.alumniTeksMaks),
+    fakultas: teks(0, BATAS.alumniTeksMaks),
+    jurusan: teks(1, BATAS.alumniTeksMaks),
+    prodi: teks(0, BATAS.alumniTeksMaks),
+    noWa: tHp,
+    label: teks(0, BATAS.alumniLabelMaks),
+    konselor: bool,
+    fotoPath: atauNull(teks(1, 400)),
+    fotoUrl: atauNull(kustom((v) => tautanHttps(v, BATAS.alumniFotoUrlMaks), "harus tautan https")),
+    setuju: waktu,
+    setujuOleh: tId,
+    dibuat: waktu,
+    diperbarui: waktu,
+    diperbaruiOleh: tId,
+  }),
 };
 
 function ms_(v: unknown): number | null {
@@ -1855,6 +1913,7 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
       if (d.jenis !== "seminar") {
         for (const k of KOLOM_CERMIN_ABSEN_SEMINAR) cek(d[k] === undefined, `${k}: kolom absen hanya untuk program seminar`);
       }
+      if (d.jenis !== "bimbel") cek(d.konsultasi !== true, "konsultasi: Konsultasi Jurusan hanya untuk program bimbel.");
       if (d.absenDibuka === true) cek(ms_(d.absenSampai) !== null, "absenSampai: wajib saat absen dibuka");
       if (Array.isArray(d.fase) && d.fase.length > 0 && adalahObjek(d.fase[d.fase.length - 1])) {
         const akhir = (d.fase[d.fase.length - 1] as Record<string, unknown>).selesai;
@@ -1972,6 +2031,17 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
         if (!ok) salah("isian harus {jawaban[], numerik}");
       }
       if (d.status === "disetujui" && d.ditinjauOleh === null) g.push("ditinjauOleh: soal disetujui harus punya peninjau");
+      break;
+    }
+    case "alumni": {
+      if (id !== undefined) cek(RE_ID_AMAN.test(id), "id: bentuk tidak sah");
+      cek((d.fotoPath === null) === (d.fotoUrl === null), "fotoPath: fotoPath dan fotoUrl terisi atau kosong bersamaan");
+      if (typeof d.fotoPath === "string") {
+        const awalan = id !== undefined ? `${KOLEKSI.alumni}/${id}/` : `${KOLEKSI.alumni}/`;
+        const berkas = d.fotoPath.startsWith(awalan) ? d.fotoPath.slice(awalan.length) : "";
+        const pola = id !== undefined ? RE_BERKAS_FOTO_ALUMNI.test(berkas) : /^[A-Za-z0-9_-]{1,128}\/[A-Za-z0-9_.-]{1,80}$/.test(berkas);
+        cek(pola, "fotoPath: harus alumni/{id}/{berkas}");
+      }
       break;
     }
     default:
@@ -2511,6 +2581,17 @@ export const MATRIKS_AKSES = {
   bank_soal: baris(X, X, X, X, X, sel("sendiri", "sendiri", "buat dan ubah milik sendiri"), X, sel("semua", "langsung")),
   "ujian/{id}/soal|stimulus": baris(X, X, X, X, X, X, X, sel("semua", "langsung", "tidak berubah dari rules lama")),
   "storage:foto/**": baris(X, X, X, X, X, X, X, X),
+  // Konsultasi Jurusan (A-K1): anggota diterima membaca hanya bila program keanggotaannya mencentang `konsultasi`.
+  "alumni/{id}": baris(
+    X, X, X,
+    sel("semua", "tidak", "program keanggotaan mencentang konsultasi; list limit <= 300", 300),
+    X,
+    sel("semua", "tidak", "program keanggotaan mencentang konsultasi; list limit <= 300", 300),
+    sel("semua", "tidak", "program keanggotaan mencentang konsultasi; list limit <= 300", 300),
+    sel("semua", "langsung"),
+  ),
+  // Foto alumni dibaca lewat URL bertoken di dokumen; SDK Storage hanya untuk admin.
+  "storage:alumni/**": baris(X, X, X, X, X, X, X, sel("semua", "langsung", "gambar jpeg/png/webp < 1 MiB")),
 } as const satisfies Record<string, Record<AktorMatriks, SelMatriks>>;
 export type JalurMatriks = keyof typeof MATRIKS_AKSES;
 
@@ -2676,13 +2757,23 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Jejak pelaku tindakan (uid pengurus di absen.bonusOlehUid, absen.manualOlehUid, abstrak.ditinjauOlehUid, pendaftar.diputuskanOleh, pendaftar.hadir.olehUid, program.dibuatOleh, program.diperbaruiOleh)",
+    data: "Jejak pelaku tindakan (uid pengurus di absen.bonusOlehUid, absen.manualOlehUid, abstrak.ditinjauOlehUid, pendaftar.diputuskanOleh, pendaftar.hadir.olehUid, program.dibuatOleh, program.diperbaruiOleh, alumni.setujuOleh, alumni.diperbaruiOleh)",
     pemroses: "Firestore",
     siapaMelihat: "sesuai dokumen induknya",
     kataKunci: ["jejak tindakan"],
     istilahTeks: ["jejak tindakan pengurus"],
     retensi: "selama dokumen induk ada",
     dihapusSaatAkunDihapus: "tidak",
+  },
+  // Konsultasi Jurusan (A-K1): orang yang datanya dicatat bukan pengguna portal; admin mencatat persetujuannya.
+  {
+    data: "Direktori Konsultasi Jurusan: foto, nama, kampus, fakultas, jurusan, program studi, nomor WhatsApp, dan label alumni atau konselor jurusan",
+    pemroses: "Firestore (alumni) dan Firebase Storage (foto)",
+    siapaMelihat: "anggota diterima program bimbel yang membuka Konsultasi Jurusan, admin",
+    kataKunci: ["alumni", "konselor jurusan"],
+    istilahTeks: ["Konsultasi Jurusan", "konselor jurusan", "nomor WhatsApp alumni"],
+    retensi: "sampai dihapus admin atau orang itu meminta datanya dihapus",
+    dihapusSaatAkunDihapus: "tidakBerlaku",
   },
   // Bukan data di server: draf isian formulir pendaftaran di peramban perangkat (localStorage), dihapus oleh klien. Umur 7 hari =
   // `umurDrafMaks` di apps/portal/lib/util/bimbel/draf_form.dart (dijaga tes privasi-konsisten).
@@ -2703,6 +2794,7 @@ export const JALUR_STORAGE = [
   { pola: "materi/{pid}/{pertemuanId}/{berkas}", tulis: "tentor slot atau admin", baca: "akun portal sah", inventaris: "materi" },
   { pola: "bank/{uid}/{berkas}", tulis: "penulis (tentor)", baca: "pemilik, admin", inventaris: "bank" },
   { pola: "soal/{ujianId}/{berkas}", tulis: "admin", baca: "akun login", inventaris: null },
+  { pola: "alumni/{id}/{berkas}", tulis: "admin", baca: "admin (anggota lewat URL bertoken)", inventaris: "alumni" },
 ] as const;
 
 /** Pernyataan satu query klien (bagian 11). `filter` berbentuk `kolom op`; `urutan` berbentuk `kolom asc|desc`. */
@@ -2738,6 +2830,7 @@ export const KUERI_KLIEN: readonly KueriKlien[] = [
   { id: "abstrakPertemuan", jalur: "program/{pid}/abstrak", filter: ["pertemuanId =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
   { id: "programTerbit", jalur: "program", filter: ["status in"], urutan: [], limit: 100, indeks: "" },
   { id: "programAdmin", jalur: "program", filter: [], urutan: [], limit: 200, indeks: "" },
+  { id: "alumniSemua", jalur: "alumni", filter: [], urutan: [], limit: BATAS.limitAlumni, indeks: "" },
   // Pendaftar untuk admin dibaca dua kueri. Aktif (`menunggu` + `diterima`) dihitung kuota: paling banyak kuota maksimum per
   // peran x tiga peran. `ditolak` tidak dihitung kuota dan menetap sampai retensi, jadi jumlahnya tak terbatas dan dibaca
   // terpisah, hanya saat saringan "Tidak diterima" dibuka. `in` dan `==` pada satu bidang memakai indeks otomatis (tanpa komposit).

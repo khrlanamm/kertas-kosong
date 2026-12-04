@@ -1,0 +1,338 @@
+{
+  "dokumen": "alumni",
+  "sah": [
+    {
+      "nama": "konselor lengkap dengan foto",
+      "id": "alm01RinaK",
+      "data": {
+        "nama": "Rina Kartika",
+        "kampus": "Universitas Gadjah Mada",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "Teknik Sipil dan Lingkungan",
+        "prodi": "Teknik Sipil",
+        "noWa": "081234567890",
+        "label": "Alumni Bimbel Ayo Kuliah 2024",
+        "konselor": true,
+        "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
+        "fotoUrl": "https://firebasestorage.googleapis.com/v0/b/kertas-kosong.firebasestorage.app/o/alumni%2Falm01RinaK%2Ffoto-1764806400000.jpg?alt=media&token=00000000-0000-4000-8000-000000000000",
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "alumni tanpa foto dan kolom opsional kosong",
+      "id": "alm02BudiS",
+      "data": {
+        "nama": "Budi Santoso",
+        "kampus": "Universitas Indonesia",
+        "fakultas": "",
+        "jurusan": "Kedokteran",
+        "prodi": "",
+        "noWa": "081234567890",
+        "label": "",
+        "konselor": false,
+        "fotoPath": null,
+        "fotoUrl": null,
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "nomor WhatsApp bukan 08",
+      "id": "alm01RinaK",
+      "galat": "noWa",
+      "data": {
+        "nama": "Rina Kartika",
+        "kampus": "Universitas Gadjah Mada",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "Teknik Sipil dan Lingkungan",
+        "prodi": "Teknik Sipil",
+        "noWa": "+6281234567890",
+        "label": "Alumni Bimbel Ayo Kuliah 2024",
+        "konselor": true,
+        "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
+        "fotoUrl": "https://firebasestorage.googleapis.com/v0/b/kertas-kosong.firebasestorage.app/o/alumni%2Falm01RinaK%2Ffoto-1764806400000.jpg?alt=media&token=00000000-0000-4000-8000-000000000000",
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "jurusan kosong",
+      "id": "alm01RinaK",
+      "galat": "jurusan",
+      "data": {
+        "nama": "Rina Kartika",
+        "kampus": "Universitas Gadjah Mada",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "",
+        "prodi": "Teknik Sipil",
+        "noWa": "081234567890",
+        "label": "Alumni Bimbel Ayo Kuliah 2024",
+        "konselor": true,
+        "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
+        "fotoUrl": "https://firebasestorage.googleapis.com/v0/b/kertas-kosong.firebasestorage.app/o/alumni%2Falm01RinaK%2Ffoto-1764806400000.jpg?alt=media&token=00000000-0000-4000-8000-000000000000",
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "kampus hilang",
+      "id": "alm01RinaK",
+      "galat": "kampus",
+      "data": {
+        "nama": "Rina Kartika",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "Teknik Sipil dan Lingkungan",
+        "prodi": "Teknik Sipil",
+        "noWa": "081234567890",
+        "label": "Alumni Bimbel Ayo Kuliah 2024",
+        "konselor": true,
+        "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
+        "fotoUrl": "https://firebasestorage.googleapis.com/v0/b/kertas-kosong.firebasestorage.app/o/alumni%2Falm01RinaK%2Ffoto-1764806400000.jpg?alt=media&token=00000000-0000-4000-8000-000000000000",
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "fotoPath milik id lain",
+      "id": "alm09Lain",
+      "galat": "fotoPath",
+      "data": {
+        "nama": "Rina Kartika",
+        "kampus": "Universitas Gadjah Mada",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "Teknik Sipil dan Lingkungan",
+        "prodi": "Teknik Sipil",
+        "noWa": "081234567890",
+        "label": "Alumni Bimbel Ayo Kuliah 2024",
+        "konselor": true,
+        "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
+        "fotoUrl": "https://firebasestorage.googleapis.com/v0/b/kertas-kosong.firebasestorage.app/o/alumni%2Falm01RinaK%2Ffoto-1764806400000.jpg?alt=media&token=00000000-0000-4000-8000-000000000000",
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "fotoUrl tanpa fotoPath",
+      "id": "alm01RinaK",
+      "galat": "fotoPath",
+      "data": {
+        "nama": "Rina Kartika",
+        "kampus": "Universitas Gadjah Mada",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "Teknik Sipil dan Lingkungan",
+        "prodi": "Teknik Sipil",
+        "noWa": "081234567890",
+        "label": "Alumni Bimbel Ayo Kuliah 2024",
+        "konselor": true,
+        "fotoPath": null,
+        "fotoUrl": "https://firebasestorage.googleapis.com/v0/b/kertas-kosong.firebasestorage.app/o/alumni%2Falm01RinaK%2Ffoto-1764806400000.jpg?alt=media&token=00000000-0000-4000-8000-000000000000",
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "fotoUrl bukan https",
+      "id": "alm01RinaK",
+      "galat": "fotoUrl",
+      "data": {
+        "nama": "Rina Kartika",
+        "kampus": "Universitas Gadjah Mada",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "Teknik Sipil dan Lingkungan",
+        "prodi": "Teknik Sipil",
+        "noWa": "081234567890",
+        "label": "Alumni Bimbel Ayo Kuliah 2024",
+        "konselor": true,
+        "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
+        "fotoUrl": "http://contoh.id/foto.jpg",
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "label terlalu panjang",
+      "id": "alm01RinaK",
+      "galat": "label",
+      "data": {
+        "nama": "Rina Kartika",
+        "kampus": "Universitas Gadjah Mada",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "Teknik Sipil dan Lingkungan",
+        "prodi": "Teknik Sipil",
+        "noWa": "081234567890",
+        "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "konselor": true,
+        "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
+        "fotoUrl": "https://firebasestorage.googleapis.com/v0/b/kertas-kosong.firebasestorage.app/o/alumni%2Falm01RinaK%2Ffoto-1764806400000.jpg?alt=media&token=00000000-0000-4000-8000-000000000000",
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "konselor bukan boolean",
+      "id": "alm01RinaK",
+      "galat": "konselor",
+      "data": {
+        "nama": "Rina Kartika",
+        "kampus": "Universitas Gadjah Mada",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "Teknik Sipil dan Lingkungan",
+        "prodi": "Teknik Sipil",
+        "noWa": "081234567890",
+        "label": "Alumni Bimbel Ayo Kuliah 2024",
+        "konselor": "ya",
+        "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
+        "fotoUrl": "https://firebasestorage.googleapis.com/v0/b/kertas-kosong.firebasestorage.app/o/alumni%2Falm01RinaK%2Ffoto-1764806400000.jpg?alt=media&token=00000000-0000-4000-8000-000000000000",
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "tanpa catatan persetujuan",
+      "id": "alm01RinaK",
+      "galat": "setuju",
+      "data": {
+        "nama": "Rina Kartika",
+        "kampus": "Universitas Gadjah Mada",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "Teknik Sipil dan Lingkungan",
+        "prodi": "Teknik Sipil",
+        "noWa": "081234567890",
+        "label": "Alumni Bimbel Ayo Kuliah 2024",
+        "konselor": true,
+        "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
+        "fotoUrl": "https://firebasestorage.googleapis.com/v0/b/kertas-kosong.firebasestorage.app/o/alumni%2Falm01RinaK%2Ffoto-1764806400000.jpg?alt=media&token=00000000-0000-4000-8000-000000000000",
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "kolom tidak dikenal",
+      "id": "alm01RinaK",
+      "galat": "kunci tidak dikenal",
+      "data": {
+        "nama": "Rina Kartika",
+        "kampus": "Universitas Gadjah Mada",
+        "fakultas": "Fakultas Teknik",
+        "jurusan": "Teknik Sipil dan Lingkungan",
+        "prodi": "Teknik Sipil",
+        "noWa": "081234567890",
+        "label": "Alumni Bimbel Ayo Kuliah 2024",
+        "konselor": true,
+        "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
+        "fotoUrl": "https://firebasestorage.googleapis.com/v0/b/kertas-kosong.firebasestorage.app/o/alumni%2Falm01RinaK%2Ffoto-1764806400000.jpg?alt=media&token=00000000-0000-4000-8000-000000000000",
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin",
+        "email": "rina@contoh.id"
+      }
+    }
+  ]
+}

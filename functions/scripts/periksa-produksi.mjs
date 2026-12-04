@@ -29,7 +29,7 @@ import { applicationDefault, deleteApp, initializeApp } from "firebase-admin/app
 import { getFirestore } from "firebase-admin/firestore";
 
 /** Koleksi akar baru program bimbel: harus kosong sebelum rilis (nama tidak boleh sudah terpakai). */
-export const KOLEKSI_BARU_AKAR = ["keanggotaan", "bank_soal"];
+export const KOLEKSI_BARU_AKAR = ["keanggotaan", "bank_soal", "alumni"];
 
 /** Subkoleksi baru di bawah `program` (dan `pertemuan`): dihitung lewat collectionGroup, juga harus kosong sebelum rilis. */
 export const SUBKOLEKSI_BARU = ["catatanInternal", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "abstrak", "rahasia", "coba"];
