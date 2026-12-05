@@ -22,6 +22,7 @@ import 'langkah_penempatan.dart';
 import 'langkah_hadiah.dart';
 import 'langkah_peringkat.dart';
 import 'langkah_poin.dart';
+import 'langkah_sertifikat.dart';
 import 'langkah_struktur.dart';
 import 'panel_kesiapan.dart';
 import 'widget_program.dart';
@@ -50,13 +51,19 @@ const _pemantauan = _DefLangkah('pemantauan', 'Pemantauan', Icons.monitor_heart_
 const _peringkat = _DefLangkah('peringkat', 'Peringkat', Icons.leaderboard_outlined);
 const _hadiah = _DefLangkah('hadiah', 'Hadiah', Icons.redeem_outlined);
 const _kabar = _DefLangkah('kabar', 'Kabar', Icons.campaign_outlined);
+const _sertifikat = _DefLangkah(
+  'sertifikat',
+  'Sertifikat',
+  Icons.workspace_premium_outlined,
+  'Templat nomor, penerima, berkas dari Canva, dan kapan sertifikat bisa dibuka. Tetap bisa diatur setelah program selesai.',
+);
 const _lanjutan = _DefLangkah('lanjutan', 'Lanjutan', Icons.tune, 'Status program, salin ke angkatan baru, data contoh, rekaman, dan hapus program.');
 
 /// Keterangan langkah Info untuk seminar (tanpa papan peringkat dan fase).
 const _keteranganInfoSeminar = 'Judul, deskripsi, waktu, dan tempat acara.';
 
-const List<_DefLangkah> _langkahBimbel = [_info, _struktur, _pendaftaran, _pendaftar, _penempatan, _jadwal, _poin, _pemantauan, _peringkat, _hadiah, _kabar, _lanjutan];
-const List<_DefLangkah> _langkahSeminar = [_info, _pendaftaran, _pendaftar, _absen, _kabar, _lanjutan];
+const List<_DefLangkah> _langkahBimbel = [_info, _struktur, _pendaftaran, _pendaftar, _penempatan, _jadwal, _poin, _pemantauan, _peringkat, _hadiah, _kabar, _sertifikat, _lanjutan];
+const List<_DefLangkah> _langkahSeminar = [_info, _pendaftaran, _pendaftar, _absen, _kabar, _sertifikat, _lanjutan];
 
 /// Langkah persiapan, diatur sebelum pendaftaran berjalan. Langkah sesudahnya menjalankan program: memilih pendaftar,
 /// menempatkan, menjadwalkan, memantau, dan menutup program. Urutan langkah tetap seperti di panduan admin.
@@ -248,6 +255,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
       'peringkat' => LangkahPeringkat(key: kunci, programId: p.id),
       'hadiah' => LangkahHadiah(key: kunci, programId: p.id),
       'kabar' => LangkahKabar(key: kunci, program: p),
+      'sertifikat' => LangkahSertifikat(key: kunci, konteks: konteks),
       _ => LangkahInfo(key: kunci, konteks: konteks),
     };
     final def = _daftar(p).firstWhere((d) => d.id == id, orElse: () => _info);
@@ -417,7 +425,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
                   const SizedBox(height: Jarak.s3),
                   Spanduk(
                     ikon: Icons.lock_outline,
-                    pesan: selesai ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Semua isian hanya bisa dibaca.' : 'Program sedang dihapus. Isian tidak bisa diubah.',
+                    pesan: selesai ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Semua isian hanya bisa dibaca, kecuali langkah Sertifikat.' : 'Program sedang dihapus. Isian tidak bisa diubah.',
                   ),
                 ],
                 if (bentrok) ...[

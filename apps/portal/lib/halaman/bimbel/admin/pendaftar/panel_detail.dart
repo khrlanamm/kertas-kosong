@@ -141,7 +141,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
     final ya = await konfirmasiHapusPendaftar(
       context,
       judul: 'Hapus data ${d.nama}?',
-      isi: 'Semua data ${d.nama} di program ini dihapus permanen: pendaftaran, foto, keanggotaan, absen, dan poin. Ini tidak bisa dibatalkan.',
+      isi: 'Semua data ${d.nama} di program ini dihapus permanen: pendaftaran, foto, keanggotaan, absen, poin, dan sertifikat. Ini tidak bisa dibatalkan.',
     );
     if (!ya || !mounted) return;
     setState(() {

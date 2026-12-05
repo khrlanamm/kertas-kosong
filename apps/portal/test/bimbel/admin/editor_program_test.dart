@@ -18,8 +18,8 @@ import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
 
-const _bimbel = ['info', 'struktur', 'pendaftaran', 'pendaftar', 'penempatan', 'jadwal', 'poin', 'pemantauan', 'peringkat', 'hadiah', 'kabar', 'lanjutan'];
-const _seminar = ['info', 'pendaftaran', 'pendaftar', 'absen', 'kabar', 'lanjutan'];
+const _bimbel = ['info', 'struktur', 'pendaftaran', 'pendaftar', 'penempatan', 'jadwal', 'poin', 'pemantauan', 'peringkat', 'hadiah', 'kabar', 'sertifikat', 'lanjutan'];
+const _seminar = ['info', 'pendaftaran', 'pendaftar', 'absen', 'kabar', 'sertifikat', 'lanjutan'];
 
 Finder _langkah(String id) => find.byKey(ValueKey('langkah-$id'));
 
@@ -103,7 +103,7 @@ void main() {
     expect(find.text('Judul'), findsOneWidget);
   });
 
-  testWidgets('seminar: enam langkah, Absen di antara Pendaftar dan Lanjutan, Kabar sebelum Lanjutan', (tester) async {
+  testWidgets('seminar: tujuh langkah, Absen di antara Pendaftar dan Lanjutan, Kabar dan Sertifikat sebelum Lanjutan', (tester) async {
     // Layar lebar: daftar langkah tegak, jadi urutannya terbaca dari posisi vertikal.
     await _buka(tester, programSeminar(), lebar: 1280, tinggi: 800);
     for (final id in {..._bimbel, ..._seminar}) {

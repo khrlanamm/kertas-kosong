@@ -1,0 +1,253 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../data/bimbel/kontrak.dart';
+import '../../../../data/bimbel/model_program.dart';
+import '../../../../data/bimbel/model_sertifikat.dart';
+import '../../../../data/bimbel/providers_bimbel.dart';
+import '../../../../data/bimbel/providers_sertifikat.dart';
+import '../../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../../layanan/bimbel/hasil_fungsi.dart' show HasilCalonSertifikat;
+import '../../../../tema.dart';
+import '../../../../util/bimbel/sertifikat.dart';
+import '../../../../widget/kartu_bagian.dart';
+import '../../../../widget/spanduk.dart';
+import '../../../../widget/umum.dart';
+import '../widget_program.dart';
+import 'dialog_sertifikat.dart';
+
+/// Bagian "Siapkan sertifikat" langkah Sertifikat: pilih penerima dari calon (`sertifikatCalon`), dengan **Minimal hadir**
+/// untuk bimbel, pilih tanggal terbit, periksa nomor dari templat (bisa diubah per baris), lalu **Siapkan** (paling banyak
+/// 100 per panggilan; daftar lebih panjang dikirim bertahap).
+class PanelSiapkanSertifikat extends ConsumerStatefulWidget {
+  const PanelSiapkanSertifikat({super.key, required this.program, required this.templat, this.aktif = true});
+
+  final ProgramBimbel program;
+
+  /// Templat nomor yang sedang tertulis di pengaturan (boleh belum disimpan).
+  final String Function() templat;
+  final bool aktif;
+
+  @override
+  ConsumerState<PanelSiapkanSertifikat> createState() => _PanelSiapkanSertifikatState();
+}
+
+class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat> {
+  /// Null = pilihan bawaan: seminar semua yang hadir, bimbel belum ada.
+  Set<String>? _pilih;
+  final TextEditingController _minimal = TextEditingController();
+  String _terbit = hariIniWib();
+
+  /// Isian yang sedang diperiksa; null = masih memilih penerima.
+  List<IsiSertifikat>? _isian;
+  bool _sibuk = false;
+
+  String get _pid => widget.program.id;
+
+  @override
+  void dispose() {
+    _minimal.dispose();
+    super.dispose();
+  }
+
+  Set<String> _terpilih(List<CalonSertifikat> calon) =>
+      _pilih ?? (widget.program.bimbel ? <String>{} : {for (final c in calon) if (calonBisaDipilih(c)) c.uid});
+
+  void _terapkanMinimal(List<CalonSertifikat> calon) {
+    final n = int.tryParse(_minimal.text.trim());
+    setState(() => _pilih = n == null || n < 0 ? <String>{} : pilihMinimalHadir(calon, n));
+  }
+
+  void _periksa(List<CalonSertifikat> calon, Set<String> terpilih, List<SertifikatAdmin> ada) {
+    final templat = widget.templat();
+    if (!templatNomorSah(templat)) {
+      tampilkanPesan(context, 'Isi templat nomor yang sah di Pengaturan sertifikat dulu. $pesanTemplatNomor', galat: true);
+      return;
+    }
+    setState(() => _isian = isianAwal(calon, terpilih, templat, {for (final s in ada) s.nomor}));
+  }
+
+  Future<void> _ubahBaris(int i) async {
+    final daftar = _isian;
+    if (daftar == null) return;
+    final hasil = await bukaDialogIsiSertifikat(context, awal: daftar[i], judul: 'Ubah baris');
+    if (hasil == null || !mounted) return;
+    setState(() => _isian = [...daftar]..[i] = hasil.isi);
+  }
+
+  Future<void> _siapkan(List<IsiSertifikat> isian) async {
+    setState(() => _sibuk = true);
+    try {
+      final h = await ref.read(fungsiBimbelProvider).sertifikatSiapkanSemua(programId: _pid, terbit: _terbit, daftar: isian);
+      if (!mounted) return;
+      final lewat = {for (final d in h.dilewati) labelAlasanLewatSertifikat(d.alasan)};
+      tampilkanPesan(
+        context,
+        '${h.dibuat} sertifikat disiapkan.${h.dilewati.isEmpty ? '' : ' ${h.dilewati.length} dilewati: ${lewat.join(', ')}.'}',
+        galat: h.dibuat == 0 && h.dilewati.isNotEmpty,
+      );
+      setState(() {
+        _isian = null;
+        _pilih = null;
+        _minimal.clear();
+      });
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+      ref.invalidate(calonSertifikatProvider(_pid));
+      ref.invalidate(daftarSertifikatProvider(_pid));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final calon = ref.watch(calonSertifikatProvider(_pid));
+    final ada = ref.watch(daftarSertifikatProvider(_pid));
+    return KartuBagian(
+      judul: 'Siapkan sertifikat',
+      ikon: Icons.playlist_add_check,
+      keterangan: widget.program.bimbel
+          ? 'Penerima: pendaftar diterima dari semua peran. Tentukan minimal hadir peserta, lalu tambah atau hapus centang satu per satu.'
+          : 'Penerima: pendaftar diterima yang tercatat hadir. Peserta yang belum hadir tidak bisa dipilih.',
+      child: switch ((calon, ada)) {
+        (AsyncValue(:final error?), _) || (_, AsyncValue(:final error?)) => PesanGalat(
+          GalatBimbel.dari(error).pesan,
+          ulangi: () {
+            ref.invalidate(calonSertifikatProvider(_pid));
+            ref.invalidate(daftarSertifikatProvider(_pid));
+          },
+        ),
+        (AsyncValue(value: final c?), AsyncValue(value: final a?)) =>
+          _isian == null ? _pilihan(c, a.sertifikat) : _pemeriksaan(_isian!),
+        _ => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat calon penerima')),
+      },
+    );
+  }
+
+  String _subjudul(CalonSertifikat c) {
+    final bagian = <String>[
+      labelPeranSertifikat(c.peran),
+      if (c.kelas != null) 'kelas ${c.kelas}',
+      if (c.hadir != null) widget.program.bimbel ? 'hadir ${c.hadir} kali' : (c.layak ? 'hadir' : 'belum hadir'),
+      if (c.sudahPunya) 'sudah punya sertifikat',
+    ];
+    return bagian.join(', ');
+  }
+
+  Widget _pilihan(HasilCalonSertifikat h, List<SertifikatAdmin> ada) {
+    final calon = h.calon;
+    final terpilih = _terpilih(calon);
+    final bisa = [for (final c in calon) if (calonBisaDipilih(c)) c];
+    final aktif = widget.aktif && !_sibuk;
+    if (calon.isEmpty) return const Text('Belum ada pendaftar diterima.', style: TextStyle(color: Warna.teksRedup));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (h.terpotong) ...[
+          const Spanduk(nada: Nada.peringatan, pesan: 'Calon terlalu banyak; hanya sebagian yang tampil. Hubungi pengelola portal.'),
+          const SizedBox(height: Jarak.s3),
+        ],
+        if (widget.program.bimbel) ...[
+          KolomAngka(
+            controller: _minimal,
+            label: 'Minimal hadir',
+            aktif: aktif,
+            padaUbah: () => _terapkanMinimal(calon),
+            bantuan: 'Peserta yang hadir paling sedikit sekian kali langsung dicentang. Tentor dan fasilitator ikut dicentang.',
+          ),
+          const SizedBox(height: Jarak.s3),
+        ],
+        Wrap(
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TombolTanggal(
+              label: 'Tanggal terbit',
+              nilai: _terbit,
+              aktif: aktif,
+              padaPilih: () async {
+                final t = await pilihTanggalWib(context, awal: _terbit, bantuan: 'Tanggal terbit sertifikat');
+                if (t != null && mounted) setState(() => _terbit = t);
+              },
+            ),
+            TextButton(onPressed: aktif ? () => setState(() => _pilih = {for (final c in bisa) c.uid}) : null, child: const Text('Pilih semua')),
+            TextButton(onPressed: aktif ? () => setState(() => _pilih = <String>{}) : null, child: const Text('Kosongkan')),
+          ],
+        ),
+        const SizedBox(height: Jarak.s2),
+        Text('Dipilih ${terpilih.length} dari ${bisa.length} calon yang bisa dipilih.', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: Jarak.s2),
+        for (final c in calon)
+          CheckboxListTile(
+            key: ValueKey('calon-${c.uid}'),
+            value: terpilih.contains(c.uid),
+            onChanged: aktif && calonBisaDipilih(c)
+                ? (v) => setState(() => _pilih = v == true ? {...terpilih, c.uid} : ({...terpilih}..remove(c.uid)))
+                : null,
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            title: Text(c.nama.isEmpty ? '(tanpa nama)' : c.nama),
+            subtitle: Text(_subjudul(c)),
+          ),
+        const SizedBox(height: Jarak.s3),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            onPressed: aktif && terpilih.isNotEmpty ? () => _periksa(calon, terpilih, ada) : null,
+            icon: const Icon(Icons.format_list_numbered),
+            label: const Text('Periksa nomor'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pemeriksaan(List<IsiSertifikat> isian) {
+    final ganda = nomorGanda(isian);
+    final galat = <String>[
+      for (final i in isian)
+        if (galatIsiSertifikat(i) case final g?) '${i.nomor.isEmpty ? i.nama : i.nomor}: $g',
+      for (final n in ganda) 'Nomor $n dipakai lebih dari sekali.',
+    ];
+    final aktif = widget.aktif && !_sibuk;
+    final tema = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '${isian.length} sertifikat, terbit ${tanggalTerbitPanjang(_terbit)}. Nomor diisi berurutan dari templat dan melewati nomor yang '
+          'sudah dipakai. Ubah baris yang perlu, lalu tekan Siapkan.',
+        ),
+        const SizedBox(height: Jarak.s3),
+        for (var i = 0; i < isian.length; i++)
+          ListTile(
+            key: ValueKey('isian-${isian[i].uid}'),
+            contentPadding: EdgeInsets.zero,
+            title: Text('${isian[i].nomor}  ${isian[i].nama}'),
+            subtitle: Text([isian[i].peranLabel, if (isian[i].keterangan.isNotEmpty) isian[i].keterangan].join(', ')),
+            trailing: IconButton(tooltip: 'Ubah baris', onPressed: aktif ? () => _ubahBaris(i) : null, icon: const Icon(Icons.edit_outlined)),
+          ),
+        if (galat.isNotEmpty) ...[const SizedBox(height: Jarak.s3), DaftarGalat(galat)],
+        if (isian.length > Kontrak.batasSertifikatSiapkanMaks) ...[
+          const SizedBox(height: Jarak.s2),
+          Text('Dikirim bertahap, ${Kontrak.batasSertifikatSiapkanMaks} sertifikat sekali kirim.', style: tema.bodySmall),
+        ],
+        const SizedBox(height: Jarak.s4),
+        Wrap(
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
+          children: [
+            FilledButton.icon(
+              onPressed: aktif && galat.isEmpty ? () => _siapkan(isian) : null,
+              icon: _sibuk ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check),
+              label: const Text('Siapkan'),
+            ),
+            TextButton(onPressed: aktif ? () => setState(() => _isian = null) : null, child: const Text('Kembali ke pilihan')),
+          ],
+        ),
+      ],
+    );
+  }
+}

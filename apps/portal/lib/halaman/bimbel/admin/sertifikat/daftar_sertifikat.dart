@@ -1,0 +1,207 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../data/bimbel/model_program.dart';
+import '../../../../data/bimbel/model_sertifikat.dart';
+import '../../../../data/bimbel/providers_bimbel.dart';
+import '../../../../data/bimbel/providers_sertifikat.dart';
+import '../../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../../layanan/bimbel/hasil_fungsi.dart' show HasilDaftarSertifikat;
+import '../../../../tema.dart';
+import '../../../../util/bimbel/qr_sertifikat.dart';
+import '../../../../util/bimbel/sertifikat.dart';
+import '../../../../widget/kartu_bagian.dart';
+import '../../../../widget/spanduk.dart';
+import '../../../../widget/umum.dart';
+import '../kabar/hasil_kabar.dart' show pengunduhByteProvider;
+import '../pendaftar/providers_pendaftar.dart' show unduhTeksProvider;
+import 'dialog_sertifikat.dart';
+
+/// Bagian "Sertifikat yang sudah disiapkan" langkah Sertifikat (`sertifikatDaftar`): ringkasan, **Unduh CSV** untuk Canva
+/// Bulk Create, **Unduh QR (ZIP)**, **Tempel link** berkas, dan per baris **Ubah** atau **Cabut**.
+class PanelDaftarSertifikat extends ConsumerStatefulWidget {
+  const PanelDaftarSertifikat({super.key, required this.program, this.aktif = true});
+
+  final ProgramBimbel program;
+  final bool aktif;
+
+  @override
+  ConsumerState<PanelDaftarSertifikat> createState() => _PanelDaftarSertifikatState();
+}
+
+class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
+  bool _sibuk = false;
+
+  String get _pid => widget.program.id;
+
+  void _muatUlang() {
+    ref.invalidate(daftarSertifikatProvider(_pid));
+    ref.invalidate(calonSertifikatProvider(_pid));
+  }
+
+  Future<void> _jalankan(Future<String?> Function() aksi) async {
+    setState(() => _sibuk = true);
+    try {
+      final pesan = await aksi();
+      if (pesan != null && mounted) tampilkanPesan(context, pesan);
+    } on UnsupportedError {
+      if (mounted) tampilkanPesan(context, 'Unduhan hanya tersedia di versi web.', galat: true);
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  Future<void> _unduhCsv(List<SertifikatAdmin> daftar) => _jalankan(() async {
+    await ref.read(unduhTeksProvider)(namaBerkasCsvSertifikat(widget.program.judul), csvSertifikat(daftar), mime: 'text/csv');
+    return null;
+  });
+
+  Future<void> _unduhQr(List<SertifikatAdmin> daftar) => _jalankan(() async {
+    // Beri satu bingkai supaya penanda sibuk tampil sebelum gambar dibuat.
+    await Future<void>.delayed(Duration.zero);
+    final zip = zipQrSertifikat(daftar);
+    await ref.read(pengunduhByteProvider)(namaBerkasZipQr(widget.program.judul), zip, mime: 'application/zip');
+    return null;
+  });
+
+  Future<void> _tempel(List<SertifikatAdmin> daftar) async {
+    final cocok = await bukaDialogTempelTautan(context, daftar);
+    if (cocok == null || cocok.isEmpty || !mounted) return;
+    await _jalankan(() async {
+      final h = await ref.read(fungsiBimbelProvider).sertifikatTautanSemua([for (final c in cocok) (kode: c.sertifikat.kode, url: c.url)]);
+      _muatUlang();
+      final lewat = {for (final d in h.dilewati) labelAlasanLewatSertifikat(d.alasan)};
+      return '${h.disimpan} tautan disimpan.${h.dilewati.isEmpty ? '' : ' ${h.dilewati.length} dilewati: ${lewat.join(', ')}.'}';
+    });
+  }
+
+  Future<void> _ubah(SertifikatAdmin s) async {
+    final awal = IsiSertifikat(uid: s.uid, nomor: s.nomor, nama: s.nama, peranLabel: s.peranLabel, keterangan: s.keterangan);
+    final h = await bukaDialogIsiSertifikat(context, awal: awal, judul: 'Ubah sertifikat ${s.nomor}', terbit: s.terbit, url: s.url, denganTautan: true);
+    if (h == null || !mounted) return;
+    await _jalankan(() async {
+      final fungsi = ref.read(fungsiBimbelProvider);
+      final isi = h.isi;
+      final terbit = h.terbit ?? s.terbit;
+      final isiBerubah =
+          isi.nomor != s.nomor || isi.nama != s.nama || isi.peranLabel != s.peranLabel || isi.keterangan != s.keterangan || terbit != s.terbit;
+      final urlBaru = (h.url ?? '').isEmpty ? null : h.url;
+      if (isiBerubah) await fungsi.sertifikatUbah(kode: s.kode, isi: isi, terbit: terbit);
+      if (urlBaru != s.url) await fungsi.sertifikatTautan([(kode: s.kode, url: urlBaru)]);
+      _muatUlang();
+      return isiBerubah || urlBaru != s.url ? 'Sertifikat ${isi.nomor} diperbarui.' : null;
+    });
+  }
+
+  Future<void> _cabut(SertifikatAdmin s) async {
+    final alasan = await bukaDialogCabutSertifikat(context, s);
+    if (alasan == null || !mounted) return;
+    await _jalankan(() async {
+      await ref.read(fungsiBimbelProvider).sertifikatCabut(s.kode, alasan);
+      _muatUlang();
+      return 'Sertifikat ${s.nomor} dicabut.';
+    });
+  }
+
+  Future<void> _salin(SertifikatAdmin s) async {
+    await Clipboard.setData(ClipboardData(text: urlVerifikasiSertifikat(s.kode)));
+    if (mounted) tampilkanPesan(context, 'Tautan verifikasi ${s.nomor} disalin.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = ref.watch(daftarSertifikatProvider(_pid));
+    return KartuBagian(
+      judul: 'Sertifikat yang sudah disiapkan',
+      ikon: Icons.workspace_premium_outlined,
+      keterangan: 'Unduh CSV dan QR untuk dibuat di Canva, unggah PDF ke Google Drive, lalu tempel tautannya di sini.',
+      child: switch (data) {
+        AsyncValue(:final value?) => _isi(value),
+        AsyncValue(:final error?) => PesanGalat(GalatBimbel.dari(error).pesan, ulangi: _muatUlang),
+        _ => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat sertifikat')),
+      },
+    );
+  }
+
+  Widget _isi(HasilDaftarSertifikat h) {
+    final daftar = h.sertifikat;
+    final tema = Theme.of(context).textTheme;
+    if (daftar.isEmpty) return Text('Belum ada sertifikat yang disiapkan.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup));
+    final sah = [for (final s in daftar) if (s.aktif) s];
+    final tanpaBerkas = sah.where((s) => !s.adaBerkas).length;
+    final survei = sah.where((s) => s.syaratTerpenuhi).length;
+    final aktif = widget.aktif && !_sibuk;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '${sah.length} sah, ${daftar.length - sah.length} dicabut. $tanpaBerkas belum punya tautan berkas. $survei sudah lolos syarat survei.',
+          style: tema.titleSmall,
+        ),
+        if (h.terpotong) ...[
+          const SizedBox(height: Jarak.s3),
+          const Spanduk(nada: Nada.peringatan, pesan: 'Sertifikat terlalu banyak; hanya 1000 pertama yang tampil.'),
+        ],
+        const SizedBox(height: Jarak.s3),
+        Wrap(
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s2,
+          children: [
+            OutlinedButton.icon(onPressed: aktif && sah.isNotEmpty ? () => _unduhCsv(daftar) : null, icon: const Icon(Icons.table_view_outlined), label: const Text('Unduh CSV')),
+            OutlinedButton.icon(onPressed: aktif && sah.isNotEmpty ? () => _unduhQr(daftar) : null, icon: const Icon(Icons.qr_code_2), label: const Text('Unduh QR (ZIP)')),
+            FilledButton.tonalIcon(onPressed: aktif && sah.isNotEmpty ? () => _tempel(daftar) : null, icon: const Icon(Icons.add_link), label: const Text('Tempel link')),
+            if (_sibuk) const Padding(padding: EdgeInsets.all(Jarak.s2), child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+          ],
+        ),
+        const SizedBox(height: Jarak.s3),
+        for (final s in daftar) _baris(s, aktif),
+      ],
+    );
+  }
+
+  Widget _baris(SertifikatAdmin s, bool aktif) {
+    final tema = Theme.of(context).textTheme;
+    final label = <Widget>[
+      if (!s.aktif)
+        const Label('Dicabut', nada: Nada.bahaya)
+      else ...[
+        s.adaBerkas ? const Label('Berkas ada', nada: Nada.sukses) : const Label('Belum ada berkas', nada: Nada.peringatan),
+        if (s.syaratTerpenuhi) const Label('Survei lolos', nada: Nada.info),
+      ],
+    ];
+    return Padding(
+      key: ValueKey('sertifikat-${s.kode}'),
+      padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${s.nomor}  ${s.nama}', style: tema.titleSmall),
+                Text(
+                  [s.peranLabel, if (s.kelas != null) 'kelas ${s.kelas}', formatKodeSertifikat(s.kode), if (s.keterangan.isNotEmpty) s.keterangan].join(', '),
+                  style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
+                ),
+                if (!s.aktif && (s.alasanCabut ?? '').isNotEmpty) Text('Alasan: ${s.alasanCabut}', style: tema.bodySmall),
+                const SizedBox(height: Jarak.s1),
+                Wrap(spacing: Jarak.s1, runSpacing: Jarak.s1, children: label),
+              ],
+            ),
+          ),
+          IconButton(tooltip: 'Salin tautan verifikasi', onPressed: () => unawaited(_salin(s)), icon: const Icon(Icons.link)),
+          if (s.aktif) ...[
+            IconButton(tooltip: 'Ubah', onPressed: aktif ? () => _ubah(s) : null, icon: const Icon(Icons.edit_outlined)),
+            IconButton(tooltip: 'Cabut', onPressed: aktif ? () => _cabut(s) : null, icon: const Icon(Icons.block, color: Warna.salah)),
+          ],
+        ],
+      ),
+    );
+  }
+}
