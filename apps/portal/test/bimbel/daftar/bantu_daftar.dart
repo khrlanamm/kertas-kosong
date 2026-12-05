@@ -7,9 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/model.dart' show Minat, Peran, Pengguna;
+import 'package:portal/data/model.dart' show Minat, Peran, Pengguna, Wali;
 import 'package:portal/data/providers.dart' show penggunaProvider;
 import 'package:portal/halaman/bimbel/daftar/halaman_daftar.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_daftar_peran.dart';
@@ -44,25 +45,53 @@ void aturLayar(WidgetTester tester, double lebar, double tinggi) {
 /// PNG 1x1 yang sah, untuk pratinjau foto.
 final Uint8List pngKecil = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
 
+/// Jawaban `ambilFoto` aksi `akun`: foto formal sudah ada di profil.
+final Map<String, Object?> fotoAkunAda = {'ada': true, 'tipe': 'image/png', 'base64': base64Encode(pngKecil)};
+
+/// Jawaban `ambilFoto` aksi `akun`: belum ada di profil, tetapi ada foto pendaftaran lama yang bisa dipakai.
+const Map<String, Object?> fotoAkunBisaAdopsi = {'ada': false, 'bisaAdopsi': true};
+
+/// Jawaban `ambilFoto` aksi `akun`: belum ada foto formal sama sekali.
+const Map<String, Object?> fotoAkunKosong = {'ada': false, 'bisaAdopsi': false};
+
+/// Program jawaban foto formal di profil (bawaan [fotoAkunAda]) bila tes belum memprogramnya.
+void aturFotoAkunBawaan(FakeFungsiBimbel f, [Map<String, Object?>? jawaban]) {
+  if (f.diprogram(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkun)) return;
+  f.atur(Kontrak.callableAmbilFoto, jawaban ?? fotoAkunAda, aksi: Kontrak.aksiAmbilFotoAkun);
+}
+
 /// Hasil "diperkecil" palsu: bukan PNG asli, lebih pendek, berawalan tanda tangan JPEG.
 final Uint8List jpegKecil = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8]);
 
-Pengguna penggunaLengkap({String nama = 'Rani Contoh', String tanggalLahir = '2005-01-20', bool tanpaIsi = false}) => tanpaIsi
-    ? Pengguna(uid: uidPesertaContoh, nama: nama, email: 'rani@contoh.id', peran: Peran.siswa, tanggalLahir: tanggalLahir)
-    : Pengguna(
-        uid: uidPesertaContoh,
-        nama: nama,
-        email: 'rani@contoh.id',
-        peran: Peran.siswa,
-        sekolah: 'SMA Contoh 1',
-        kelas: 'Kelas XII',
-        kota: 'Kota Contoh',
-        noHp: '081234567890',
-        alamat: 'Jalan Contoh Nomor 1, Kota Contoh',
-        minat: const [Minat('Universitas Contoh', 'Teknik Contoh')],
-        tanggalLahir: tanggalLahir,
-        eligibleSnbp: 'tidak',
-      );
+/// Profil akun contoh. Bawaannya lengkap dan sah untuk semua peran (dewasa, tidak eligible SNBP, tanpa wali); [tanpaIsi]
+/// hanya mengisi nama dan tanggal lahir. Kolom lain bisa ditimpa satu per satu.
+Pengguna penggunaLengkap({
+  String nama = 'Rani Contoh',
+  String tanggalLahir = '2005-01-20',
+  bool tanpaIsi = false,
+  String? noHp,
+  String? alamat,
+  String? kota,
+  String? eligibleSnbp,
+  String nomorSnbp = '',
+  List<Minat>? minat,
+  Wali? wali,
+}) => Pengguna(
+  uid: uidPesertaContoh,
+  nama: nama,
+  email: 'rani@contoh.id',
+  peran: Peran.siswa,
+  sekolah: tanpaIsi ? '' : 'SMA Contoh 1',
+  kelas: tanpaIsi ? '' : 'Kelas XII',
+  kota: kota ?? (tanpaIsi ? '' : 'Kota Contoh'),
+  noHp: noHp ?? (tanpaIsi ? '' : '081234567890'),
+  alamat: alamat ?? (tanpaIsi ? '' : 'Jalan Contoh Nomor 1, Kota Contoh'),
+  minat: minat ?? (tanpaIsi ? const [] : const [Minat('Universitas Contoh', 'Teknik Contoh')]),
+  tanggalLahir: tanggalLahir,
+  eligibleSnbp: eligibleSnbp ?? (tanpaIsi ? '' : 'tidak'),
+  nomorSnbp: nomorSnbp,
+  wali: wali,
+);
 
 /// Program contoh (terbit, tiga peran dibuka 5 Jan sampai 20 Feb 2027) dengan kolom yang ditimpa.
 ProgramBimbel programDaftar({String? id, Map<String, Object?> timpa = const {}}) {
@@ -88,8 +117,8 @@ Override pilihFotoPalsu(Uint8List? bytes, {String nama = 'foto-formal.png'}) =>
 Override perkecilPalsu(Uint8List hasil, {String tipe = 'image/jpeg'}) =>
     siapkanFotoProvider.overrideWithValue((bytes) async => (bytes: hasil, lebar: 1000, tinggi: 1000, tipe: tipe));
 
-/// Router kecil: daftar program, daftar peran, halaman program, formulir (dengan query `ke`), serta beranda dan halaman
-/// absen palsu.
+/// Router kecil: daftar program, daftar peran, halaman program, formulir (dengan query `ke`), serta beranda, halaman
+/// absen, dan halaman Profil palsu. Profil palsu menampilkan query `ke` dan tombol "Kembali palsu" yang menutupnya.
 GoRouter routerDaftar({String lokasi = '/daftar'}) => GoRouter(
   initialLocation: lokasi,
   routes: [
@@ -114,6 +143,17 @@ GoRouter routerDaftar({String lokasi = '/daftar'}) => GoRouter(
     ),
     GoRoute(path: '/beranda', builder: (context, state) => const Scaffold(body: Text('Beranda palsu'))),
     GoRoute(path: '/absen', builder: (context, state) => Scaffold(body: Text('Absen palsu ${state.uri}'))),
+    GoRoute(
+      path: '/profil',
+      builder: (context, state) => Scaffold(
+        body: Column(
+          children: [
+            Text('Profil palsu ke=${state.uri.queryParameters['ke']}'),
+            TextButton(onPressed: () => context.pop(), child: const Text('Kembali palsu')),
+          ],
+        ),
+      ),
+    ),
   ],
 );
 
@@ -131,12 +171,15 @@ class Pasangan {
 }
 
 /// Pasang aplikasi kecil di [tester]. Repo dan fungsi palsu bisa diberikan; [pengguna] null memakai [penggunaLengkap].
+/// [aliranPengguna] menggantikan [pengguna] untuk tes yang mengubah profil selama formulir terbuka. Foto formal di profil
+/// dijawab [fotoAkunAda] kecuali tes sudah memprogram `ambilFoto` aksi `akun` sendiri.
 Future<Pasangan> pasangDaftar(
   WidgetTester tester, {
   String lokasi = '/daftar',
   FakeRepoBimbel? repo,
   FakeFungsiBimbel? fungsi,
   Pengguna? pengguna,
+  Stream<Pengguna?>? aliranPengguna,
   DateTime? sekarang,
   PenyimpanDrafMemori? draf,
   List<Override> tambahan = const [],
@@ -148,6 +191,7 @@ Future<Pasangan> pasangDaftar(
   aturLayar(tester, lebar, tinggi);
   final r = repo ?? FakeRepoBimbel();
   final f = fungsi ?? FakeFungsiBimbel();
+  aturFotoAkunBawaan(f);
   final d = draf ?? PenyimpanDrafMemori();
   final router = routerDaftar(lokasi: lokasi);
   addTearDown(router.dispose);
@@ -157,7 +201,7 @@ Future<Pasangan> pasangDaftar(
       key: UniqueKey(),
       overrides: [
         ...overrideBimbel(repo: r, fungsi: f, uid: uidPesertaContoh, sekarang: sekarang ?? waktuBuka),
-        penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(pengguna ?? penggunaLengkap())),
+        penggunaProvider.overrideWith((ref) => aliranPengguna ?? Stream<Pengguna?>.value(pengguna ?? penggunaLengkap())),
         penyimpanDrafProvider.overrideWithValue(d),
         ...tambahan,
       ],

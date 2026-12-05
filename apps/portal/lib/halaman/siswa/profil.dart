@@ -6,16 +6,25 @@ import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/fungsi.dart';
 import '../../rute_bimbel/rute_path.dart';
+import '../../rute_bimbel/tentukan_redirect.dart' show layak;
 import '../../tema.dart';
+import '../../util/bimbel/jam_server.dart' show jamServerProvider;
 import '../../util/versi_portal.dart';
 import '../../widget/bilah_atas.dart';
+import '../../widget/bimbel/foto_akun.dart';
 import '../../widget/form_profil.dart';
 import '../../widget/kartu_bagian.dart';
 import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
 
+/// Halaman Profil (rute `/profil`): satu-satunya tempat mengubah data akun dan foto formal yang dipakai formulir
+/// pendaftaran. Query [ke] (mis. formulir pendaftaran beserta query-nya) menampilkan tombol "Kembali ke formulir" dan membuat
+/// halaman kembali ke sana setelah "Simpan perubahan" berhasil. [ke] hanya dipakai bila lolos pemeriksaan yang sama dengan
+/// `ke` router ([layak]: jalur dalam portal); selain itu diabaikan.
 class HalamanProfil extends ConsumerStatefulWidget {
-  const HalamanProfil({super.key});
+  const HalamanProfil({super.key, this.ke});
+
+  final String? ke;
 
   @override
   ConsumerState<HalamanProfil> createState() => _HalamanProfilState();
@@ -24,13 +33,36 @@ class HalamanProfil extends ConsumerStatefulWidget {
 class _HalamanProfilState extends ConsumerState<HalamanProfil> {
   bool _sibuk = false;
 
+  /// Tujuan kembali yang aman, atau null.
+  String? get _ke => layak(widget.ke) ? widget.ke : null;
+
+  /// Kembali ke formulir: tutup halaman ini bila dibuka di atas formulir (isian formulir yang belum terkirim tetap ada),
+  /// selain itu buka [ke].
+  void _kembaliKe(String ke) => context.canPop() ? context.pop() : context.go(ke);
+
   Future<void> _simpan(DataProfil d) async {
     final p = ref.read(penggunaProvider).value;
     if (p == null) return;
     setState(() => _sibuk = true);
     try {
-      await ref.read(repoProvider).perbaruiProfil(p.uid, nama: d.nama, sekolah: d.sekolah, kelas: d.kelas, kota: d.kota, noHp: d.noHp);
-      if (mounted) tampilkanPesan(context, 'Profil tersimpan.');
+      await ref.read(repoProvider).perbaruiProfil(
+        p.uid,
+        nama: d.nama,
+        sekolah: d.sekolah,
+        kelas: d.kelas,
+        kota: d.kota,
+        noHp: d.noHp,
+        alamat: d.alamat,
+        tanggalLahir: d.tanggalLahir,
+        minat: d.minat,
+        eligibleSnbp: d.eligibleSnbp,
+        nomorSnbp: d.nomorSnbp,
+        wali: d.wali,
+      );
+      if (!mounted) return;
+      tampilkanPesan(context, 'Profil tersimpan.');
+      final ke = _ke;
+      if (ke != null) _kembaliKe(ke);
     } catch (e) {
       if (mounted) tampilkanPesan(context, 'Gagal menyimpan: $e', galat: true);
     } finally {
@@ -63,9 +95,10 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
   @override
   Widget build(BuildContext context) {
     final p = ref.watch(penggunaProvider).value;
+    final ke = _ke;
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(onPressed: () => context.canPop() ? context.pop() : context.go(Rute.beranda)),
+        leading: BackButton(onPressed: () => context.canPop() ? context.pop() : context.go(ke ?? Rute.beranda)),
         title: const Text('Profil'),
         actions: const [MenuAkun()],
       ),
@@ -77,8 +110,25 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (ke != null) ...[
+                      Spanduk(
+                        key: const ValueKey('kembali-formulir'),
+                        ikon: Icons.assignment_outlined,
+                        judul: 'Data ini dipakai formulir pendaftaranmu.',
+                        pesan: 'Lengkapi atau ubah datanya, lalu tekan "Simpan perubahan". Kamu otomatis kembali ke formulir.',
+                        aksi: OutlinedButton.icon(
+                          key: const ValueKey('tombol-kembali-formulir'),
+                          onPressed: _sibuk ? null : () => _kembaliKe(ke),
+                          icon: const Icon(Icons.arrow_back),
+                          label: const Text('Kembali ke formulir'),
+                        ),
+                      ),
+                      const SizedBox(height: Jarak.s4),
+                    ],
                     _KepalaProfil(p),
                     const SizedBox(height: Jarak.s6),
+                    const KartuBagian(judul: 'Foto formal', ikon: Icons.portrait_outlined, child: BagianFotoAkun()),
+                    const SizedBox(height: Jarak.s4),
                     KartuBagian(
                       judul: 'Data diri',
                       ikon: Icons.badge_outlined,
@@ -88,6 +138,15 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                         kelas: p.kelas,
                         kota: p.kota,
                         noHp: p.noHp,
+                        alamat: p.alamat,
+                        tanggalLahir: p.tanggalLahir,
+                        minat: p.minat,
+                        eligibleSnbp: p.eligibleSnbp,
+                        nomorSnbp: p.nomorSnbp,
+                        wali: p.wali,
+                        lengkap: true,
+                        sekarang: () => ref.read(jamServerProvider).sekarang(),
+                        validasiAwal: ke != null,
                         tombol: 'Simpan perubahan',
                         sibuk: _sibuk,
                         onSimpan: _simpan,

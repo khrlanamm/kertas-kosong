@@ -144,18 +144,18 @@ class FungsiBimbel {
   // ---------------------------------------------------------------------------------------------
   // Pendaftaran (8.1, 8.2)
 
-  /// Daftar atau ubah pendaftaran dari isian formulir. [data] menentukan peran. Foto bimbel wajib saat pertama kali, kecuali
-  /// [fotoDari] (id program bimbel tempat foto formal lama disimpan) dikirim sebagai gantinya. [bukti] = tangkapan layar
+  /// Daftar atau ubah pendaftaran dari isian formulir. [data] menentukan peran. Foto formal bimbel tidak dikirim: server
+  /// menyalin foto formal di profil akun (A-142), jadi foto hanya diunggah lewat [simpanFotoAkun]. [bukti] = tangkapan layar
   /// media sosial per platform (A-125); yang tidak dikirim tetap memakai berkas tersimpan.
   Future<StatusPendaftar> daftarProgram({
     required String programId,
     required DataPendaftar data,
-    FotoSiap? foto,
     Map<PlatformSosmed, FotoSiap> bukti = const {},
-    String? fotoDari,
-  }) => daftarProgramPeta(programId: programId, peran: data.peran, data: data.keMap(), foto: foto, bukti: bukti, fotoDari: fotoDari);
+  }) => daftarProgramPeta(programId: programId, peran: data.peran, data: data.keMap(), bukti: bukti);
 
-  /// Bentuk mentah [daftarProgram]; [data] sudah berupa `DataPendaftar.keMap()`.
+  /// Bentuk mentah [daftarProgram]; [data] sudah berupa `DataPendaftar.keMap()`. [foto] dan [fotoDari] adalah bentuk lama
+  /// yang masih diterima server selama satu rilis; portal tidak lagi mengirimnya (formulir memakai foto di profil), tetapi
+  /// keduanya tetap ada supaya contoh masukan kontrak (`callable.json`) teruji persis.
   Future<StatusPendaftar> daftarProgramPeta({
     required String programId,
     required PeranProgram peran,
@@ -545,6 +545,20 @@ class FungsiBimbel {
   Future<FotoFormal> ambilFoto(String programId, {String? uid, JenisFoto? jenis}) async => FotoFormal.dariMap(
     await _kirim(Kontrak.callableAmbilFoto, {'programId': programId, 'uid': ?uid, 'jenis': ?jenis?.nilai}, BatasWaktu.ambilFoto),
   );
+
+  /// Foto formal di profil akun sendiri (A-141). Bila belum ada, [FotoAkun.bisaAdopsi] menandai foto pendaftaran bimbel
+  /// lama yang bisa dipakai.
+  Future<FotoAkun> ambilFotoAkun() async =>
+      FotoAkun.dariMap(await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkun}, BatasWaktu.ambilFoto));
+
+  /// Unggah atau ganti foto formal di profil (sudah diperkecil di browser). Server ikut menyalinnya ke pendaftaran bimbel
+  /// yang masih bisa diubah; mengembalikan jumlah pendaftaran yang disinkronkan.
+  Future<int> simpanFotoAkun(FotoSiap foto) async =>
+      intDari((await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkunSimpan, 'foto': _berkas(foto)}, BatasWaktu.ambilFoto))['disinkron']);
+
+  /// Pakai foto formal pendaftaran bimbel terbaru sebagai foto di profil. Mengembalikan jumlah pendaftaran yang disinkronkan.
+  Future<int> adopsiFotoAkun() async =>
+      intDari((await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkunAdopsi}, BatasWaktu.ambilFoto))['disinkron']);
 
   // ---------------------------------------------------------------------------------------------
   // kelolaKabar (8.13): admin menyimpan, menerbitkan, menarik, menghapus, dan melihat hasil; anggota menjawab formulir.

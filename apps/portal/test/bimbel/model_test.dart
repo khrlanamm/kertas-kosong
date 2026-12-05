@@ -914,7 +914,8 @@ void main() {
         expect(peta[kunci], sumber[kunci], reason: kunci);
       }
       final setuju = peta['setuju'] as Map;
-      expect(setuju, {'data': true, 'rekaman': true, 'kontrak': true, 'versi': '2026-12', 'waliRekaman': true, 'waliFoto': true});
+      // Versi persetujuan diteruskan apa adanya dari dokumen (bukan versi kebijakan terbaru).
+      expect(setuju, {'data': true, 'rekaman': true, 'kontrak': true, 'versi': (sumber['setuju'] as Map)['versi'], 'waliRekaman': true, 'waliFoto': true});
 
       final t = satu('pendaftar', 'tentor menunggu');
       final petaT = (PendaftarProgram.dariMap(t.id, t.data).data as DataStaf).keMap();
@@ -922,7 +923,7 @@ void main() {
       for (final kunci in ['nama', 'noHp', 'alamat', 'kota', 'kampus', 'jurusan', 'angkatan', 'pilihanMapel', 'pengalaman', 'kesanggupan']) {
         expect(petaT[kunci], sumberT[kunci], reason: kunci);
       }
-      expect(petaT['setuju'], {'data': true, 'rekaman': true, 'tampilTim': true, 'versi': '2026-12'});
+      expect(petaT['setuju'], {'data': true, 'rekaman': true, 'tampilTim': true, 'versi': (sumberT['setuju'] as Map)['versi']});
     });
 
     test('kolom opsional kosong tidak dikirim', () {

@@ -3,10 +3,11 @@ import 'package:material_ui/material_ui.dart' show TextSelection;
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/teks_persetujuan.dart';
-import 'package:portal/data/model.dart' show Minat;
+import 'package:portal/data/model.dart' show Minat, Peran, Pengguna, Wali;
 import 'package:portal/halaman/bimbel/daftar/form/isian_form.dart';
 import 'package:portal/halaman/bimbel/daftar/form/penyedia_daftar.dart';
 import 'package:portal/util/bimbel/draf_form.dart';
+import 'package:portal/widget/validasi_akun.dart';
 
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_daftar.dart';
@@ -26,7 +27,37 @@ class _PenyimpanRusak extends PenyimpanDraf {
   void hapusBerawalan(String awalan) => throw StateError('diblokir');
 }
 
-IsianForm _peserta({DateTime? sekarang}) => IsianForm(peran: PeranProgram.peserta, seminar: false, sekarang: () => sekarang ?? DateTime.utc(2027, 2, 1, 5));
+IsianForm _peserta({DateTime? sekarang, Pengguna? akun}) =>
+    IsianForm(peran: PeranProgram.peserta, seminar: false, sekarang: () => sekarang ?? DateTime.utc(2027, 2, 1, 5), akun: akun);
+
+Pengguna _akun({
+  String nama = '',
+  String noHp = '',
+  String alamat = '',
+  String kota = '',
+  String sekolah = '',
+  String kelas = '',
+  List<Minat> minat = const [],
+  String tanggalLahir = '',
+  String eligibleSnbp = '',
+  String nomorSnbp = '',
+  Wali? wali,
+}) => Pengguna(
+  uid: 'u',
+  nama: nama,
+  email: 'rani@contoh.id',
+  peran: Peran.siswa,
+  noHp: noHp,
+  alamat: alamat,
+  kota: kota,
+  sekolah: sekolah,
+  kelas: kelas,
+  minat: minat,
+  tanggalLahir: tanggalLahir,
+  eligibleSnbp: eligibleSnbp,
+  nomorSnbp: nomorSnbp,
+  wali: wali,
+);
 
 void main() {
   group('draf_form', () {
@@ -134,143 +165,248 @@ void main() {
     });
   });
 
+  group('validasi_akun (dipakai bersama Profil dan formulir pendaftaran)', () {
+    final sekarang = DateTime.utc(2027, 2, 1, 5);
+
+    test('usia dari tanggal UTC jam server dan batas tanggal lahir sama dengan server', () {
+      expect(usiaPada('2009-02-01', sekarang), 18);
+      expect(usiaPada('2009-02-02', sekarang), 17);
+      expect(usiaPada('', sekarang), isNull);
+      expect(usiaPada('2009-02-30', sekarang), isNull);
+      expect(cekTanggalLahir('', sekarang), 'Tanggal lahir wajib diisi.');
+      expect(cekTanggalLahir('2009-02-30', sekarang), 'Tanggal lahir tidak valid.');
+      expect(cekTanggalLahir('2020-01-01', sekarang), 'Tanggal lahir tidak valid.');
+      expect(cekTanggalLahir('1990-01-01', sekarang), 'Tanggal lahir tidak valid.');
+      expect(cekTanggalLahir('2005-06-07', sekarang), isNull);
+    });
+
+    test('nomor HP, alamat (batas bimbel dan seminar), dan kolom wajib', () {
+      expect(cekNoHp('+62 812-3456-7890'), isNull);
+      expect(cekNoHp('12345'), 'Nomor HP tidak valid.');
+      expect(bentukNoHp('+62 812-3456-7890'), '081234567890');
+      expect(bentukNoHp(' 12345 '), '12345');
+      expect(cekAlamat('Jl. Mawar'), 'Alamat minimal 10 karakter.');
+      expect(cekAlamat('Jl. Mawar', seminar: true), isNull);
+      expect(cekNama(' '), 'Nama wajib diisi.');
+      expect(cekKota(''), 'Kota wajib diisi.');
+      expect(cekSekolah(''), 'Asal sekolah wajib diisi.');
+      expect(cekKelas(''), 'Kelas wajib diisi.');
+    });
+
+    test('minat: minimal satu, tiap baris lengkap; baris tidak wajib boleh kosong tetapi tidak setengah', () {
+      expect(cekMinat(const []), 'Isi minimal satu pilihan jurusan dan kampus.');
+      expect(cekMinat(const [Minat('', '')]), 'Isi minimal satu pilihan jurusan dan kampus.');
+      expect(cekMinat(const [Minat('UNAIR', '')]), 'Setiap pilihan harus berisi jurusan dan kampus.');
+      expect(cekMinat(const [Minat('UNAIR', 'Kedokteran'), Minat('', '')]), isNull);
+      expect(cekMinatKampus('', ''), isNull);
+      expect(cekMinatKampus('', 'Kedokteran'), 'Isi kampusnya.');
+      expect(cekMinatJurusan('UNAIR', ''), 'Isi jurusannya.');
+      expect(cekMinatJurusan('', '', wajib: true), 'Jurusan wajib diisi.');
+    });
+
+    test('SNBP dan wali', () {
+      expect(cekEligible('ya'), isNull);
+      expect(cekEligible('mungkin'), 'Pilih status eligible SNBP sekolahmu.');
+      expect(cekNomorSnbp('tidak', ''), isNull);
+      expect(cekNomorSnbp('ya', ''), 'Isi nomor pendaftaran SNBP (5-30 karakter angka/huruf).');
+      expect(cekNomorSnbp('ya', 'AB 123 45'), isNull);
+      expect(normalNomorSnbp('AB 123 45'), 'AB12345');
+      expect(cekNamaWali(''), 'Nama orang tua atau wali wajib diisi untuk peserta di bawah 18 tahun.');
+      expect(cekNamaWali('', wajib: false), isNull);
+      expect(cekHpWali('', wajib: false), isNull);
+      expect(cekHpWali('123', wajib: false), 'Nomor HP orang tua atau wali tidak valid. Gunakan format 08xxxxxxxxxx.');
+      expect(cekHubunganWali('', wajib: false), isNull);
+      expect(cekHubunganWali('', ), 'Hubungan dengan peserta wajib diisi.');
+      expect(cekHubunganWali('x' * (Kontrak.batasWaliHubunganMaks + 1), wajib: false), startsWith('Hubungan wali terlalu panjang'));
+    });
+  });
+
   group('IsianForm', () {
-    test('usia dihitung dari tanggal UTC jam server (sama atau lebih ketat daripada WIB)', () {
-      final f = _peserta(sekarang: DateTime.utc(2027, 2, 1, 5));
-      f.tanggalLahir = '2009-02-01';
+    test('usia dihitung dari tanggal lahir di profil menurut tanggal UTC jam server', () {
+      final f = _peserta(sekarang: DateTime.utc(2027, 2, 1, 5), akun: _akun(tanggalLahir: '2009-02-01'));
       expect(f.usia(), 18);
       expect(f.perluWali, isFalse);
-      f.tanggalLahir = '2009-02-02';
+      f.akun = _akun(tanggalLahir: '2009-02-02');
       expect(f.usia(), 17);
       expect(f.perluWali, isTrue);
       // 18 tahun menurut WIB (sudah 2 Februari pukul 06.00 WIB), tetapi masih 1 Februari UTC: server menganggap 17.
-      final tengahMalam = _peserta(sekarang: DateTime.utc(2027, 2, 1, 23));
-      tengahMalam.tanggalLahir = '2009-02-02';
+      final tengahMalam = _peserta(sekarang: DateTime.utc(2027, 2, 1, 23), akun: _akun(tanggalLahir: '2009-02-02'));
       expect(tengahMalam.perluWali, isTrue);
       f.dispose();
       tengahMalam.dispose();
     });
 
     test('tanggal lahir kosong atau tidak sah: tidak ada wali, tetapi galat tanggal', () {
-      final f = _peserta();
+      final f = _peserta(akun: _akun());
       expect(f.usia(), isNull);
       expect(f.perluWali, isFalse);
-      expect(f.cekTanggalLahir(), 'Tanggal lahir wajib diisi.');
-      f.tanggalLahir = '2009-02-30';
-      expect(f.cekTanggalLahir(), 'Tanggal lahir tidak valid.');
-      f.tanggalLahir = '2020-01-01';
-      expect(f.cekTanggalLahir(), 'Tanggal lahir tidak valid.');
-      f.tanggalLahir = '2005-06-07';
-      expect(f.cekTanggalLahir(), isNull);
+      expect(f.galatAkun(KolomAkun.tanggalLahir), 'Tanggal lahir belum diisi di profil.');
+      f.akun = _akun(tanggalLahir: '2009-02-30');
+      expect(f.galatAkun(KolomAkun.tanggalLahir), 'Tanggal lahir tidak valid.');
+      f.akun = _akun(tanggalLahir: '2005-06-07');
+      expect(f.galatAkun(KolomAkun.tanggalLahir), isNull);
       f.dispose();
     });
 
-    test('ringkasan galat peserta kosong memuat semua pesan server yang relevan', () {
-      final f = _peserta()..fotoWajib = true;
+    test('tanpa profil: semua kolom akun belum diisi, tanpa melempar', () {
+      final f = _peserta();
+      expect(f.nama, isEmpty);
+      expect(f.akunBelumLengkap, isTrue);
+      expect(f.galatAkun(KolomAkun.nama), 'Nama lengkap belum diisi di profil.');
+      f.dispose();
+    });
+
+    test('ringkasan galat peserta dengan profil kosong memuat pesan "belum diisi di profil" dan galat isian', () {
+      final f = _peserta(akun: _akun())..fotoAkunBelumAda = true;
       final g = f.ringkasanGalat();
-      expect(g, contains('Foto formal belum diunggah.'));
-      expect(g, contains('Nama wajib diisi.'));
-      expect(g, contains('Nomor HP tidak valid.'));
-      expect(g, contains('Alamat minimal 10 karakter.'));
-      expect(g, contains('Kota wajib diisi.'));
-      expect(g, contains('Asal sekolah wajib diisi.'));
-      expect(g, contains('Isi minimal satu pilihan jurusan dan kampus.'));
-      expect(g, contains('Tanggal lahir wajib diisi.'));
-      expect(g, contains('Pilih status eligible SNBP sekolahmu.'));
-      expect(g, contains('Surat motivasi minimal 100 karakter.'));
-      expect(g, contains('Semua persetujuan wajib dicentang.'));
+      expect(g, containsAll([
+        'Nama lengkap belum diisi di profil.',
+        'Nomor HP/WhatsApp belum diisi di profil.',
+        'Alamat lengkap belum diisi di profil.',
+        'Kota/kabupaten belum diisi di profil.',
+        'Asal sekolah belum diisi di profil.',
+        'Kelas belum diisi di profil.',
+        'Minat jurusan dan kampus belum diisi di profil.',
+        'Tanggal lahir belum diisi di profil.',
+        'Status eligible SNBP belum diisi di profil.',
+        'Foto formal belum ada di profil.',
+        'Surat motivasi minimal 100 karakter.',
+        'Semua persetujuan wajib dicentang.',
+      ]));
+      // Nomor SNBP dan wali hanya diminta bila berlaku.
+      expect(g.any((x) => x.contains('SNBP belum') && x.startsWith('Nomor')), isFalse);
+      expect(g.any((x) => x.contains('wali belum')), isFalse);
       f.dispose();
     });
 
-    test('minat setengah terisi ditolak; kosong semua juga', () {
-      final f = _peserta();
-      expect(f.cekMinatSemua(), 'Isi minimal satu pilihan jurusan dan kampus.');
-      f.minat.first.kampus.text = 'UNAIR';
-      expect(f.cekMinatSemua(), 'Setiap pilihan harus berisi jurusan dan kampus.');
-      expect(f.cekMinatJurusan(0), 'Jurusan wajib diisi.');
-      f.minat.first.jurusan.text = 'Kedokteran';
-      expect(f.cekMinatSemua(), isNull);
-      f.tambahMinat();
-      f.tambahMinat();
-      f.tambahMinat();
-      expect(f.minat, hasLength(Kontrak.batasMinatMaks));
-      f.hapusMinat(2);
-      f.hapusMinat(1);
-      f.hapusMinat(0);
-      expect(f.minat, hasLength(1));
+    test('kolom akun terisi tetapi tidak sah memakai pesan validator bersama', () {
+      final f = _peserta(akun: _akun(noHp: '123', alamat: 'Jl. A', minat: const [Minat('UNAIR', '')], eligibleSnbp: 'ya', nomorSnbp: '1'));
+      expect(f.galatAkun(KolomAkun.noHp), 'Nomor HP tidak valid.');
+      expect(f.galatAkun(KolomAkun.alamat), 'Alamat minimal 10 karakter.');
+      expect(f.galatAkun(KolomAkun.minat), 'Setiap pilihan harus berisi jurusan dan kampus.');
+      expect(f.kolomAkun, contains(KolomAkun.nomorSnbp));
+      expect(f.galatAkun(KolomAkun.nomorSnbp), 'Isi nomor pendaftaran SNBP (5-30 karakter angka/huruf).');
       f.dispose();
     });
 
-    test('buatPeserta: nomor HP dinormalkan, wali hanya bila di bawah 18, kunci opsional kosong tidak ikut', () {
-      final f = _peserta();
-      f.nama.text = '  Rani   Contoh ';
-      f.noHp.text = '+62 812-3456-7890';
-      f.alamat.text = 'Jalan Contoh Nomor 1';
-      f.kota.text = 'Kota Contoh';
-      f.sekolah.text = 'SMA Contoh';
-      f.kelasSekolah = 'Kelas XII';
-      f.minat.first.kampus.text = 'UNAIR';
-      f.minat.first.jurusan.text = 'Kedokteran';
-      f.tanggalLahir = '2005-01-20';
-      f.eligible = 'tidak';
+    test('foto formal: hanya "belum ada dan tidak bisa diadopsi" yang menghalangi, dan tidak untuk seminar', () {
+      final f = _peserta(akun: _akun());
+      expect(f.cekFotoAkun(), isNull);
+      f.fotoAkunBelumAda = true;
+      expect(f.cekFotoAkun(), 'Foto formal belum ada di profil.');
+      final seminar = IsianForm(peran: PeranProgram.peserta, seminar: true, sekarang: () => waktuBuka)..fotoAkunBelumAda = true;
+      expect(seminar.cekFotoAkun(), isNull);
+      f.dispose();
+      seminar.dispose();
+    });
+
+    test('tampilan nilai akun: tanggal, SNBP, dan minat dalam kata-kata; kosong tetap kosong', () async {
+      await siapkanLokal();
+      final f = _peserta(
+        akun: _akun(tanggalLahir: '2005-01-20', eligibleSnbp: 'ya', noHp: '+62 812-3456-7890', minat: const [Minat('UNAIR', 'Kedokteran'), Minat('ITS', 'Informatika')]),
+      );
+      expect(f.tampilAkun(KolomAkun.tanggalLahir), '20 Januari 2005');
+      expect(f.tampilAkun(KolomAkun.eligibleSnbp), 'Ya, eligible SNBP');
+      expect(f.tampilAkun(KolomAkun.noHp), '081234567890');
+      expect(f.tampilAkun(KolomAkun.minat), 'Kedokteran, UNAIR\nInformatika, ITS');
+      expect(f.tampilAkun(KolomAkun.kota), isEmpty);
+      f.dispose();
+    });
+
+    test('buatPeserta dari profil: nomor HP dinormalkan, wali hanya bila di bawah 18, kunci opsional kosong tidak ikut', () {
+      final dasar = _akun(
+        nama: '  Rani Contoh ',
+        noHp: '+62 812-3456-7890',
+        alamat: 'Jalan Contoh Nomor 1',
+        kota: 'Kota Contoh',
+        sekolah: 'SMA Contoh',
+        kelas: 'Kelas XII',
+        minat: const [Minat('UNAIR', 'Kedokteran'), Minat('', '')],
+        tanggalLahir: '2005-01-20',
+        eligibleSnbp: 'tidak',
+        nomorSnbp: '12345',
+        wali: const Wali('Ibu Contoh', '0812 9876 5432', 'Ibu'),
+      );
+      final f = _peserta(akun: dasar);
       f.motivasi.text = motivasiSah;
       f.setujuData = f.setujuRekaman = f.setujuKontrak = true;
       final dewasa = f.buatPeserta();
+      expect(dewasa.nama, 'Rani Contoh');
       expect(dewasa.noHp, '081234567890');
       expect(dewasa.wali, isNull);
+      expect(dewasa.nomorSnbp, isEmpty, reason: 'nomor SNBP hanya dikirim bila eligible');
       expect(dewasa.keMap().containsKey('wali'), isFalse);
       expect(dewasa.keMap().containsKey('tambahan'), isFalse);
       expect(dewasa.minat.single, isA<Minat>());
       expect(dewasa.setuju.versi, Kontrak.versiKebijakan);
       expect(dewasa.setuju.waliRekaman, isNull);
 
-      f.tanggalLahir = '2010-05-17';
-      f.namaWali.text = 'Ibu Contoh';
-      f.hpWali.text = '0812 9876 5432';
-      f.hubunganWali.text = 'Ibu';
+      f.akun = _akun(
+        nama: 'Rani',
+        noHp: '081234567890',
+        alamat: 'Jalan Contoh Nomor 1',
+        kota: 'Kota',
+        sekolah: 'SMA',
+        kelas: 'Kelas XII',
+        minat: const [Minat('UNAIR', 'Kedokteran')],
+        tanggalLahir: '2010-05-17',
+        eligibleSnbp: 'tidak',
+        wali: const Wali('Ibu Contoh', '0812 9876 5432', 'Ibu'),
+      );
       f.setujuWaliRekaman = f.setujuWaliFoto = true;
       final anak = f.buatPeserta();
       expect(anak.wali?.noHp, '081298765432');
+      expect(anak.wali?.hubungan, 'Ibu');
       expect(anak.setuju.waliRekaman, isTrue);
       expect(anak.setuju.waliFoto, isTrue);
       f.dispose();
     });
 
-    test('draf: bolak-balik tanpa foto dan tanpa persetujuan', () {
-      final a = _peserta();
-      a.nama.text = 'Rani';
+    test('draf: hanya jawaban program, bolak-balik tanpa data akun, foto, dan persetujuan', () {
+      final a = _peserta(akun: _akun(nama: 'Rani'));
       a.motivasi.text = 'Surat';
-      a.minat.first.kampus.text = 'UNAIR';
-      a.minat.first.jurusan.text = 'Hukum';
-      a.kelasSekolah = 'Kelas XI';
-      a.tanggalLahir = '2006-03-04';
-      a.eligible = 'belumTahu';
+      a.jawaban('asal').text = 'Teman';
+      a.pertanyaan = const [Pertanyaan(id: 'asal', label: 'Asal', wajib: false, maks: 100)];
       a.setujuData = true;
       final draf = a.keDraf();
       expect(draf.toString().contains('setuju'), isFalse);
+      expect(draf.toString().contains('Rani'), isFalse);
+      expect((draf['teks'] as Map).containsKey('nama'), isFalse);
+      expect(draf.containsKey('minat'), isFalse);
 
-      final b = _peserta();
+      final b = _peserta()..pertanyaan = const [Pertanyaan(id: 'asal', label: 'Asal', wajib: false, maks: 100)];
       expect(b.daripadaDraf(draf), isTrue);
-      expect(b.nama.text, 'Rani');
       expect(b.motivasi.text, 'Surat');
-      expect(b.minat.first.kampus.text, 'UNAIR');
-      expect(b.kelasSekolah, 'Kelas XI');
-      expect(b.tanggalLahir, '2006-03-04');
-      expect(b.eligible, 'belumTahu');
+      expect(b.jawaban('asal').text, 'Teman');
       expect(b.setujuData, isFalse);
-      expect(b.foto, isNull);
       a.dispose();
       b.dispose();
     });
 
-    test('draf rusak atau berversi lain tidak memulihkan apa pun dan tidak melempar', () {
+    test('draf lama berisi data akun: kuncinya diabaikan tanpa galat', () {
+      final f = _peserta(akun: _akun(nama: 'Profil'));
+      final ada = f.daripadaDraf({
+        'v': 1,
+        'teks': {'nama': 'Dari Draf', 'noHp': '089999999999', 'motivasi': 'Surat lama'},
+        'minat': [
+          {'kampus': 'UNAIR', 'jurusan': 'Hukum'},
+        ],
+        'pilih': {'kelasSekolah': 'Kelas XI', 'tanggalLahir': '2011-01-01', 'eligible': 'ya'},
+      });
+      expect(ada, isTrue);
+      expect(f.motivasi.text, 'Surat lama');
+      expect(f.nama, 'Profil');
+      expect(f.tanggalLahir, isEmpty);
+      expect(f.perluWali, isFalse);
+      f.dispose();
+    });
+
+    test('draf rusak, berversi lain, atau hanya berisi data akun tidak memulihkan apa pun dan tidak melempar', () {
       final f = _peserta();
-      expect(f.daripadaDraf({'v': 2, 'teks': {'nama': 'X'}}), isFalse);
-      expect(f.daripadaDraf({'v': 1, 'teks': 'bukan peta', 'minat': 'x', 'pilih': 3}), isFalse);
-      expect(f.daripadaDraf({'v': 1, 'teks': {'nama': 5}, 'pilih': {'tanggalLahir': '2005-02-31', 'eligible': 'mungkin'}}), isFalse);
-      expect(f.nama.text, isEmpty);
-      expect(f.tanggalLahir, isNull);
-      expect(f.eligible, isNull);
+      expect(f.daripadaDraf({'v': 2, 'teks': {'motivasi': 'X'}}), isFalse);
+      expect(f.daripadaDraf({'v': 1, 'teks': 'bukan peta', 'minat': 'x', 'pilih': 3, 'tambahan': 4}), isFalse);
+      expect(f.daripadaDraf({'v': 1, 'teks': {'nama': 'X', 'motivasi': 5}, 'pilih': {'tanggalLahir': '2005-02-31', 'eligible': 'mungkin'}}), isFalse);
+      expect(f.motivasi.text, isEmpty);
       f.dispose();
     });
 
@@ -304,11 +440,11 @@ void main() {
       final f = _peserta()..mulaiPantau();
       var n = 0;
       f.addListener(() => n++);
-      f.nama.text = 'A';
+      f.motivasi.text = 'A';
       expect(n, 1);
-      f.nama.selection = const TextSelection.collapsed(offset: 0);
+      f.motivasi.selection = const TextSelection.collapsed(offset: 0);
       expect(n, 1);
-      f.nama.text = 'AB';
+      f.motivasi.text = 'AB';
       expect(n, 2);
       f.dispose();
     });

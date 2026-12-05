@@ -117,6 +117,10 @@ class FakeFungsiBimbel extends FungsiBimbel {
       if (p.nama == nama && (aksi == null || p.aksi == aksi)) p,
   ];
 
+  /// [nama] (dan [aksi]) sudah punya jawaban dengan kunci persis itu. Dipakai pembantu tes untuk memasang jawaban bawaan
+  /// tanpa menimpa jawaban yang sudah diprogram tes.
+  bool diprogram(String nama, {String? aksi}) => _k.penanganan.containsKey(kunciFungsi(nama, aksi));
+
   /// Panggilan terakhir, atau null.
   PanggilanFungsi? get terakhir => _k.panggilan.isEmpty ? null : _k.panggilan.last;
 

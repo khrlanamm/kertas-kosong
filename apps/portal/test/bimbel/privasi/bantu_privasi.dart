@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
@@ -97,7 +98,7 @@ PendaftarProgram pendaftarPeserta({
     wali: const DataWali(nama: 'Bapak Contoh', noHp: '081200000002', hubungan: 'Ayah'),
     motivasi: 'SURAT-MOTIVASI-LENGKAP: saya ingin belajar bersama teman-teman supaya siap menghadapi UTBK dan kuliah di jurusan impian.',
     tambahan: const {'asal': 'Dari kakak kelas'},
-    setuju: PersetujuanPeserta(data: true, rekaman: true, kontrak: true, versi: '2026-12', waliRekaman: true, waliFoto: true, pada: DateTime.utc(2027, 1, 10, 3)),
+    setuju: PersetujuanPeserta(data: true, rekaman: true, kontrak: true, versi: Kontrak.versiKebijakan, waliRekaman: true, waliFoto: true, pada: DateTime.utc(2027, 1, 10, 3)),
   ),
 );
 
@@ -121,7 +122,7 @@ PendaftarProgram pendaftarTentor() => PendaftarProgram(
     pilihanMapel: const ['pk', 'pm'],
     pengalaman: 'Mengajar privat dua tahun.',
     kesanggupan: true,
-    setuju: PersetujuanStaf(data: true, rekaman: true, tampilTim: true, versi: '2026-12', pada: DateTime.utc(2027, 1, 5, 3)),
+    setuju: PersetujuanStaf(data: true, rekaman: true, tampilTim: true, versi: Kontrak.versiKebijakan, pada: DateTime.utc(2027, 1, 5, 3)),
   ),
 );
 
@@ -248,6 +249,10 @@ Future<HasilPasang> pasangDataSaya(
   }
   isi?.call(repo);
   final f = fungsi ?? FakeFungsiBimbel();
+  // Foto formal di profil (dimuat saat tombolnya ditekan dan saat mengunduh): bawaannya ada, kecuali tes memprogram sendiri.
+  if (!f.diprogram(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkun)) {
+    f.atur(Kontrak.callableAmbilFoto, {'ada': true, 'tipe': 'image/png', 'base64': pngKecilBase64}, aksi: Kontrak.aksiAmbilFotoAkun);
+  }
   final l = lama ?? FungsiLamaPalsu();
   final a = auth ?? AuthLayananPalsu();
   final unduhan = PencatatUnduhan();

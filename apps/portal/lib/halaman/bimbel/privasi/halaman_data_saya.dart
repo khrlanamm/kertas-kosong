@@ -42,7 +42,14 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
     try {
       // Tanggal unduhan memakai jam server, bukan jam perangkat.
       final waktu = ref.read(jamServerProvider).sekarang();
-      final isi = bangunJsonDataSaya(d, waktu: waktu, versiPortal: versiPortal);
+      // Hanya keberadaan foto formal di profil yang ikut (tanpa gambarnya). Gagal memuat tidak menggagalkan unduhan.
+      bool? adaFotoAkun;
+      try {
+        adaFotoAkun = (await ref.read(fungsiBimbelProvider).ambilFotoAkun()).ada;
+      } catch (_) {
+        adaFotoAkun = null;
+      }
+      final isi = bangunJsonDataSaya(d, waktu: waktu, versiPortal: versiPortal, adaFotoAkun: adaFotoAkun);
       await ref.read(pengunduhProvider)(namaBerkasDataSaya(waktu), isi, mime: 'application/json');
       if (mounted) tampilkanPesan(context, 'Data kamu sudah diunduh.');
     } catch (_) {
@@ -143,6 +150,8 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
               ),
               jarak,
               _bagian<Object?>(d, d.pengguna, judul: 'Profil', ikon: Icons.person_outline, keterangan: 'Data akunmu. Ubah lewat halaman Profil.', isi: (p) => IsiProfil(d.pengguna.value)),
+              jarak,
+              const KartuBagian(judul: 'Foto formal di profil', ikon: Icons.portrait_outlined, child: FotoAkunSaya()),
               jarak,
               _bagian<Object?>(
                 d,
