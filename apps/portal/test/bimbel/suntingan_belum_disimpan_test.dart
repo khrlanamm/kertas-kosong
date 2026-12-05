@@ -41,6 +41,9 @@ class _LayananAuthPalsu implements LayananAuth {
   User? get pengguna => _dunia.akun;
 
   @override
+  bool get baruKeluar => false;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

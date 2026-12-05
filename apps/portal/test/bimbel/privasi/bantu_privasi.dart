@@ -53,6 +53,9 @@ class AuthLayananPalsu implements LayananAuth {
   Future<void> keluar() async => keluarDipanggil++;
 
   @override
+  bool get baruKeluar => false;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

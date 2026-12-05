@@ -88,12 +88,16 @@ String _gerbang(String halaman, String? tujuan) =>
 /// Urutan: `/cbt` ke `/`; `/v` (verifikasi sertifikat) selalu boleh; tunggu login dan profil (dan konteks untuk non-admin); belum masuk ke `/masuk`; email belum
 /// terverifikasi ke `/verifikasi-email`; profil belum ada ke `/lengkapi-profil`; keluar dari halaman gerbang ke tujuan asli
 /// (`ke`) bila layak; `/` ke beranda menurut peran; lalu pembatasan rute admin dan rute khusus anggota.
+///
+/// [ingatTujuan] false (sesudah tombol Keluar) membuat halaman masuk tidak membawa `ke`: akun berikutnya tidak boleh dibawa
+/// ke halaman terakhir akun sebelumnya.
 String? tentukanRedirect({
   required Uri lokasi,
   required StatusAuth auth,
   required bool perluVerifikasiEmail,
   required StatusProfil profil,
   required StatusKonteks konteks,
+  bool ingatTujuan = true,
 }) {
   final di = _jalur(lokasi);
 
@@ -112,7 +116,7 @@ String? tentukanRedirect({
     return di == '/memuat' ? null : '/memuat?ke=${Uri.encodeComponent(layak(tujuan) ? tujuan! : '/')}';
   }
 
-  if (auth == StatusAuth.belumMasuk) return di == '/masuk' ? null : _gerbang('/masuk', tujuan);
+  if (auth == StatusAuth.belumMasuk) return di == '/masuk' ? null : _gerbang('/masuk', ingatTujuan ? tujuan : null);
 
   if (perluVerifikasiEmail) return di == '/verifikasi-email' ? null : _gerbang('/verifikasi-email', tujuan);
 

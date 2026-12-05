@@ -114,6 +114,20 @@ void main() {
       expect(_r('/pertemuan/p1/A_pu_1', auth: StatusAuth.belumMasuk), '/masuk?ke=%2Fpertemuan%2Fp1%2FA_pu_1');
     });
 
+    test('pengalihan sesudah tombol Keluar tidak membawa ke', () {
+      for (final lokasi in _lokasiPenting) {
+        final hasil = tentukanRedirect(
+          lokasi: Uri.parse(lokasi),
+          auth: StatusAuth.belumMasuk,
+          perluVerifikasiEmail: false,
+          profil: StatusProfil.tidakAda,
+          konteks: StatusKonteks.tidakAda,
+          ingatTujuan: false,
+        );
+        expect(hasil, '/masuk', reason: lokasi);
+      }
+    });
+
     test('/ polos tidak membawa ke', () {
       expect(_r('/', auth: StatusAuth.belumMasuk), '/masuk');
     });

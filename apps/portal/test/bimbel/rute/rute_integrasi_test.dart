@@ -78,6 +78,9 @@ class _LayananAuthPalsu implements LayananAuth {
   User? get pengguna => _dunia.akun;
 
   @override
+  bool get baruKeluar => _dunia.tandaKeluar;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -103,6 +106,9 @@ class _Dunia {
   late final FakeFungsiBimbel fungsi;
   final StreamController<User?> _auth = StreamController<User?>.broadcast();
   User? akun;
+
+  /// `LayananAuth.baruKeluar`: hidup sejak tombol Keluar sampai akun berikutnya masuk.
+  bool tandaKeluar = false;
   Pengguna? profil;
 
   List<Override> get overrides => [
@@ -147,11 +153,20 @@ class _Dunia {
   }
 
   /// Masuk: aliran login mengeluarkan [user].
-  void masuk(User user) => _auth.add(user);
+  void masuk(User user) {
+    tandaKeluar = false;
+    _auth.add(user);
+  }
 
   void keluar() {
     akun = null;
     _auth.add(null);
+  }
+
+  /// Keluar lewat tombol Keluar: router melupakan halaman terakhir.
+  void keluarLewatTombol() {
+    tandaKeluar = true;
+    keluar();
   }
 
   Future<void> tutup() => _auth.close();
@@ -278,6 +293,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(_jalur(tester), '/masuk');
       expect(find.byType(HalamanMasuk), findsOneWidget);
+    });
+
+    testWidgets('tombol Keluar melupakan halaman terakhir: akun berikutnya mulai dari berandanya sendiri', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      await _ke(tester, '/jadwal');
+      dunia.keluarLewatTombol();
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/masuk');
+
+      dunia.siapkan(_tentor, anggota: anggotaDiterima(PeranProgram.tentor));
+      dunia.masuk(_tentor);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/beranda');
+    });
+
+    testWidgets('tanda tombol Keluar hilang saat akun berikutnya masuk: sesi yang berakhir sendiri tetap mengingat halaman', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.keluarLewatTombol();
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/masuk');
+
+      dunia.siapkan(_peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      await _ke(tester, '/jadwal');
+      dunia.keluar();
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/masuk?ke=%2Fjadwal');
+    });
+
+    testWidgets('sesi berakhir tanpa tombol Keluar: halaman terakhir tetap diingat', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      await _ke(tester, '/jadwal');
+      dunia.keluar();
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/masuk?ke=%2Fjadwal');
     });
 
     testWidgets('galat membaca keanggotaan: tetap ke /beranda yang menampilkan galat dan Coba lagi', (tester) async {

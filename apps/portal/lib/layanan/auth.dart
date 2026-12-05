@@ -12,9 +12,14 @@ class LayananAuth {
   final PenyimpanDraf penyimpanDraf;
 
   /// Perubahan status masuk. Begitu tidak ada akun yang masuk, semua draf formulir di browser ini dihapus juga: sesi bisa
-  /// berakhir tanpa tombol Keluar (token dicabut, akun dihapus dari perangkat lain, keluar di tab lain).
+  /// berakhir tanpa tombol Keluar (token dicabut, akun dihapus dari perangkat lain, keluar di tab lain). Begitu ada akun
+  /// yang masuk lagi, tanda [baruKeluar] dihapus.
   Stream<User?> get perubahan => _auth.authStateChanges().map((akun) {
-    if (akun == null) hapusSemuaDrafForm(penyimpanDraf);
+    if (akun == null) {
+      hapusSemuaDrafForm(penyimpanDraf);
+    } else {
+      _baruKeluar = false;
+    }
     return akun;
   });
 
@@ -48,10 +53,25 @@ class LayananAuth {
 
   /// Keluar dari akun. Semua draf formulir pendaftaran di browser ini dihapus lebih dulu: isinya data pribadi (nama, nomor
   /// HP, alamat, data wali) dan komputer bisa dipakai orang berikutnya. Semua jalur keluar lewat sini, jadi satu tempat cukup.
-  Future<void> keluar() {
+  Future<void> keluar() async {
     hapusSemuaDrafForm(penyimpanDraf);
-    return _auth.signOut();
+    _baruKeluar = true;
+    try {
+      await _auth.signOut();
+    } catch (_) {
+      // Masih masuk: tanda tidak boleh tertinggal untuk pengalihan lain nanti (mis. sesi kedaluwarsa).
+      _baruKeluar = false;
+      rethrow;
+    }
   }
+
+  bool _baruKeluar = false;
+
+  /// True sejak [keluar] berhasil sampai akun berikutnya masuk. Router memakainya saat mengalihkan ke halaman masuk:
+  /// alamat halaman terakhir tidak dibawa sebagai `ke`, supaya akun berikutnya di perangkat yang sama mulai dari berandanya
+  /// sendiri, bukan dari halaman akun sebelumnya. Tanda hanya hidup di tab ini: alamat QR absen yang dibuka sesudah keluar
+  /// memuat halaman baru, jadi tujuannya tetap terbawa.
+  bool get baruKeluar => _baruKeluar;
 }
 
 /// Akun email dan kata sandi harus memverifikasi emailnya. Akun Google sudah diverifikasi Google.

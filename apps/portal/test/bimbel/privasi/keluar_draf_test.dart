@@ -167,6 +167,28 @@ void main() {
       expect(auth.keluarDipanggil, 0);
     });
 
+    test('tanda baruKeluar hidup sejak keluar berhasil sampai akun berikutnya masuk, dan tidak ada bila keluar gagal', () async {
+      final auth = _FirebaseAuthPalsu();
+      addTearDown(auth.perubahan.close);
+      final layanan = LayananAuth(auth, penyimpanDraf: PenyimpanDrafMemori({}));
+      final langganan = layanan.perubahan.listen((_) {});
+      addTearDown(langganan.cancel);
+      expect(layanan.baruKeluar, isFalse);
+
+      await layanan.keluar();
+      auth.perubahan.add(null);
+      await pumpEventQueue();
+      expect(layanan.baruKeluar, isTrue, reason: 'router membaca tanda ini berkali-kali selama pengalihan');
+
+      auth.perubahan.add(UserPalsu(uidSaya));
+      await pumpEventQueue();
+      expect(layanan.baruKeluar, isFalse);
+
+      final gagal = LayananAuth(_FirebaseAuthPalsu()..galat = StateError('jaringan'), penyimpanDraf: PenyimpanDrafMemori({}));
+      await expectLater(gagal.keluar(), throwsStateError);
+      expect(gagal.baruKeluar, isFalse);
+    });
+
     test('draf tetap terhapus walau keluar dari Firebase gagal', () async {
       final draf = _drafBanyak();
       final auth = _FirebaseAuthPalsu()..galat = StateError('jaringan');

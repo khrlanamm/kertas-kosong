@@ -103,12 +103,16 @@ final ruteProvider = Provider<GoRouter>((ref) {
 
       final akun = statusAuth == StatusAuth.masuk ? ref.read(layananAuthProvider).pengguna : null;
 
+      // Sesudah tombol Keluar, halaman masuk tidak membawa tujuan (lihat LayananAuth.baruKeluar).
+      final baruKeluar = statusAuth == StatusAuth.belumMasuk && ref.read(layananAuthProvider).baruKeluar;
+
       return tentukanRedirect(
         lokasi: state.uri,
         auth: statusAuth,
         perluVerifikasiEmail: akun != null && perluVerifikasiEmail(akun),
         profil: statusProfil,
         konteks: statusKonteks,
+        ingatTujuan: !baruKeluar,
       );
     },
     routes: tabelRute(),
