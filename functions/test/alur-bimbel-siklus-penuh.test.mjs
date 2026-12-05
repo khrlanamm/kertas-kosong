@@ -1005,8 +1005,13 @@ test("8. data pribadi: satu peserta keluarProgram, satu peserta hapusAkunSaya; p
   keluaranSah("keluarProgram", keluar);
   assert.deepEqual(keluar, { keluar: true });
   assert.deepEqual(await a3.panggil("keluarProgram", { programId: pid }), { keluar: true }, "idempoten");
-  // Akun tetap ada, jadi dokumen profilnya (isian milik pengguna) boleh tersisa; salinan data pendaftarannya tidak.
-  const sisaA3 = (await pindai(a3.uid)).filter((h) => !diizinkan(h, [{ pola: new RegExp(`^pengguna/${a3.uid}$`), kolom: "(id)" }]));
+  // Akun tetap ada, jadi dokumen profilnya (isian milik pengguna) dan foto formal akunnya (A-144, milik akun, bukan program)
+  // boleh tersisa; salinan data pendaftarannya tidak.
+  const milikAkunA3 = [
+    { pola: new RegExp(`^pengguna/${a3.uid}$`), kolom: "(id)" },
+    { pola: new RegExp(`^fotoAkun/${a3.uid}/formal$`), kolom: "(nama berkas)" },
+  ];
+  const sisaA3 = (await pindai(a3.uid)).filter((h) => !diizinkan(h, milikAkunA3));
   assert.deepEqual(sisaA3, [], `uid a3 masih tersisa setelah keluar program: ${JSON.stringify(sisaA3)}`);
   assert.equal(await akunAda(a3.uid), true);
   const profilA3 = await baca(`pengguna/${a3.uid}`);
@@ -1242,8 +1247,14 @@ test("12. kebersihan akhir: koleksi akar kembali seperti awal, kecuali yang menu
   // Yang harus HILANG: `program` (kedua program), `keanggotaan` (retensi dan hapusProgram), dan tidak ada `sesi` yang pernah dibuat.
   assert.deepEqual(await hitungAkar(dbA), { pengguna: semuaAkun.length - 1, bank_soal: 1, ujian: 1 });
   assert.equal(await baca(`pengguna/${b1.uid}`), undefined);
-  // Storage: tidak ada berkas baru yang tersisa (foto dan materi program terhapus; tidak ada gambar bank atau soal).
-  assert.deepEqual(await berkasDi(bucket), berkasAwal);
+  // Storage: tidak ada berkas baru yang tersisa (foto dan materi program terhapus; tidak ada gambar bank atau soal). Foto formal
+  // akun (`fotoAkun/{uid}/formal`, A-144) milik akun yang masih ada, jadi tetap; milik akun yang dihapus (b1) sudah hilang.
+  const akhir = await berkasDi(bucket);
+  assert.deepEqual(akhir.filter((n) => !n.startsWith("fotoAkun/")), berkasAwal);
+  const fotoAkun = akhir.filter((n) => n.startsWith("fotoAkun/"));
+  assert.ok(fotoAkun.length > 0, "pendaftar yang akunnya masih ada tetap punya foto akun");
+  for (const n of fotoAkun) assert.match(n, /^fotoAkun\/[^/]+\/formal$/);
+  assert.ok(!fotoAkun.includes(`fotoAkun/${b1.uid}/formal`), "foto akun yang dihapus tidak tersisa");
   // Tidak ada jejak id program di mana pun, termasuk di dokumen yang dipertahankan.
   assert.deepEqual([...(await pindaiFirestore(dbA, pid)), ...(await pindaiStorage(bucket, pid))], []);
 });
