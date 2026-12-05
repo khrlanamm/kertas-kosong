@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../../data/bimbel/dasar.dart';
 import '../../data/bimbel/model_kabar.dart' show IsianKabar, isianDari;
+import '../../data/bimbel/model_sertifikat.dart' show CalonSertifikat, SertifikatAdmin;
 import '../../util/bimbel/jadwal_grid.dart' show PeringatanBentrok;
 
 // Keluaran callable bimbel (kontrak bagian 8 dan 8.12) sebagai tipe berketik. Semua parser lunak: bidang yang hilang atau
@@ -73,18 +74,32 @@ class TryoutTerkait {
 
 /// Keluaran `kelolaProgram.pratinjauHapus` (hanya baca).
 class HasilPratinjauHapus {
-  const HasilPratinjauHapus({this.hitungan = const HitunganHapus(), this.tryout = const [], this.jumlahBankSoal = 0});
+  const HasilPratinjauHapus({
+    this.hitungan = const HitunganHapus(),
+    this.tryout = const [],
+    this.jumlahBankSoal = 0,
+    this.jumlahSertifikat = 0,
+    this.sertifikatIkutDihapus = false,
+  });
 
   final HitunganHapus hitungan;
   final List<TryoutTerkait> tryout;
   final int jumlahBankSoal;
 
+  /// Sertifikat program ini (A-154). Hanya program uji yang menghapusnya ([sertifikatIkutDihapus]); sertifikat program
+  /// asli tetap ada dan tetap bisa diverifikasi.
+  final int jumlahSertifikat;
+  final bool sertifikatIkutDihapus;
+
   factory HasilPratinjauHapus.dariMap(Object? v) {
     final m = petaDari(v);
+    final sertifikat = petaDari(m['sertifikat']);
     return HasilPratinjauHapus(
       hitungan: HitunganHapus.dariMap(m['hitungan']),
       tryout: daftarDari(m['tryout'], TryoutTerkait.dariMap),
       jumlahBankSoal: intDari(m['jumlahBankSoal']),
+      jumlahSertifikat: intDari(sertifikat['jumlah']),
+      sertifikatIkutDihapus: boolDari(sertifikat['ikutDihapus']),
     );
   }
 }
@@ -500,5 +515,86 @@ class BerkasKabar {
     } on FormatException {
       return null;
     }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// kelolaKabar: sertifikat (8.13, A-151)
+
+/// Keluaran `kelolaKabar.sertifikatCalon`: pendaftar diterima program (paling banyak 900; [terpotong] bila lebih).
+class HasilCalonSertifikat {
+  const HasilCalonSertifikat({this.jenis = '', this.terpotong = false, this.calon = const []});
+
+  /// `bimbel` atau `seminar`.
+  final String jenis;
+  final bool terpotong;
+  final List<CalonSertifikat> calon;
+
+  factory HasilCalonSertifikat.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilCalonSertifikat(jenis: teksDari(m['jenis']), terpotong: boolDari(m['terpotong']), calon: daftarDari(m['calon'], CalonSertifikat.dariMap));
+  }
+}
+
+/// Satu sertifikat yang baru dibuat `sertifikatSiapkan`.
+typedef SertifikatDibuat = ({String uid, String kode, String nomor});
+
+/// Butir yang dilewati `sertifikatSiapkan` (per [id] = uid) atau `sertifikatTautan` (per [id] = kode), dengan alasannya
+/// (`Kontrak.daftarAlasanLewatSertifikat`).
+typedef SertifikatDilewati = ({String id, String alasan});
+
+/// Keluaran `kelolaKabar.sertifikatSiapkan`.
+class HasilSiapkanSertifikat {
+  const HasilSiapkanSertifikat({this.dibuat = 0, this.sertifikat = const [], this.dilewati = const []});
+
+  final int dibuat;
+  final List<SertifikatDibuat> sertifikat;
+  final List<SertifikatDilewati> dilewati;
+
+  factory HasilSiapkanSertifikat.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilSiapkanSertifikat(
+      dibuat: intDari(m['dibuat']),
+      sertifikat: daftarDari(m['sertifikat'], (e) {
+        final b = petaDari(e);
+        return (uid: teksDari(b['uid']), kode: teksDari(b['kode']), nomor: teksDari(b['nomor']));
+      }),
+      dilewati: daftarDari(m['dilewati'], (e) {
+        final b = petaDari(e);
+        return (id: teksDari(b['uid']), alasan: teksDari(b['alasan']));
+      }),
+    );
+  }
+}
+
+/// Keluaran `kelolaKabar.sertifikatTautan`.
+class HasilTautanSertifikat {
+  const HasilTautanSertifikat({this.disimpan = 0, this.dilewati = const []});
+
+  final int disimpan;
+  final List<SertifikatDilewati> dilewati;
+
+  factory HasilTautanSertifikat.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilTautanSertifikat(
+      disimpan: intDari(m['disimpan']),
+      dilewati: daftarDari(m['dilewati'], (e) {
+        final b = petaDari(e);
+        return (id: teksDari(b['kode']), alasan: teksDari(b['alasan']));
+      }),
+    );
+  }
+}
+
+/// Keluaran `kelolaKabar.sertifikatDaftar`: semua sertifikat program (paling banyak 1000), urut nomor.
+class HasilDaftarSertifikat {
+  const HasilDaftarSertifikat({this.terpotong = false, this.sertifikat = const []});
+
+  final bool terpotong;
+  final List<SertifikatAdmin> sertifikat;
+
+  factory HasilDaftarSertifikat.dariMap(Object? v) {
+    final m = petaDari(v);
+    return HasilDaftarSertifikat(terpotong: boolDari(m['terpotong']), sertifikat: daftarDari(m['sertifikat'], SertifikatAdmin.dariMap));
   }
 }

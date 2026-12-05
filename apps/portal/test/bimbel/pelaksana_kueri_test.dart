@@ -41,8 +41,8 @@ void main() {
 
   group('registri Kontrak.daftarKueriKlien', () {
     test('memuat 29 kueri dengan id unik dan limit positif', () {
-      expect(Kontrak.daftarKueriKlien, hasLength(29));
-      expect(Kontrak.daftarKueriKlien.map((k) => k.id).toSet(), hasLength(29));
+      expect(Kontrak.daftarKueriKlien, hasLength(30));
+      expect(Kontrak.daftarKueriKlien.map((k) => k.id).toSet(), hasLength(30));
       for (final k in Kontrak.daftarKueriKlien) {
         expect(k.limit, greaterThan(0), reason: k.id);
       }

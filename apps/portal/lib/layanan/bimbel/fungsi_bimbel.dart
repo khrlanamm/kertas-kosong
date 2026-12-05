@@ -8,6 +8,7 @@ import '../../data/bimbel/model_anggota.dart' show DataPendaftar;
 import '../../data/bimbel/model_kabar.dart' show FormulirKabar, JenisKabar, SasaranKabar, StatusKabar;
 import '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen, StatusAbsen, StatusAbstrak, SumberKampanye;
 import '../../data/bimbel/model_program.dart' show JenisFoto, PeranProgram, PlatformSosmed;
+import '../../data/bimbel/model_sertifikat.dart' show IsiSertifikat;
 import '../../data/model.dart' show JenisProgram, StatusPendaftar;
 import '../../util/bimbel/gambar.dart' show FotoSiap;
 import 'galat_bimbel.dart';
@@ -637,6 +638,84 @@ class FungsiBimbel {
   /// Berkas jawaban milik sendiri (anggota).
   Future<BerkasKabar> ambilBerkasKabar({required String programId, required String id, required String qid}) async =>
       BerkasKabar.dariMap(await _kabar(Kontrak.aksiKelolaKabarAmbilBerkas, {'programId': programId, 'id': id, 'qid': qid}));
+
+  // ---------------------------------------------------------------------------------------------
+  // kelolaKabar: sertifikat (8.13, A-151, A-152). Kode selalu bentuk tersimpan 12 karakter tanpa strip.
+
+  /// Calon penerima sertifikat program (admin): pendaftar diterima dengan jumlah hadir dan sertifikat aktifnya.
+  Future<HasilCalonSertifikat> sertifikatCalon(String programId) async =>
+      HasilCalonSertifikat.dariMap(await _kabar(Kontrak.aksiKelolaKabarSertifikatCalon, {'programId': programId}));
+
+  /// Siapkan sertifikat (admin) untuk 1..`Kontrak.batasSertifikatSiapkanMaks` orang dengan tanggal [terbit] `YYYY-MM-DD`.
+  /// Untuk daftar panjang pakai [sertifikatSiapkanSemua].
+  Future<HasilSiapkanSertifikat> sertifikatSiapkan({required String programId, required String terbit, required List<IsiSertifikat> daftar}) async =>
+      HasilSiapkanSertifikat.dariMap(
+        await _kabar(Kontrak.aksiKelolaKabarSertifikatSiapkan, {
+          'programId': programId,
+          'terbit': terbit,
+          'daftar': [for (final i in daftar) i.keMapSiapkan()],
+        }),
+      );
+
+  /// [sertifikatSiapkan] per potongan `Kontrak.batasSertifikatSiapkanMaks`; hasil dijumlahkan. Galat menghentikan proses
+  /// (potongan sebelumnya sudah tersimpan; mengirim ulang aman karena yang sudah ada dilewati `sudahAda`).
+  Future<HasilSiapkanSertifikat> sertifikatSiapkanSemua({required String programId, required String terbit, required List<IsiSertifikat> daftar}) async {
+    var dibuat = 0;
+    final sertifikat = <SertifikatDibuat>[];
+    final dilewati = <SertifikatDilewati>[];
+    for (var i = 0; i < daftar.length; i += Kontrak.batasSertifikatSiapkanMaks) {
+      final potongan = daftar.sublist(i, (i + Kontrak.batasSertifikatSiapkanMaks).clamp(0, daftar.length));
+      final h = await sertifikatSiapkan(programId: programId, terbit: terbit, daftar: potongan);
+      dibuat += h.dibuat;
+      sertifikat.addAll(h.sertifikat);
+      dilewati.addAll(h.dilewati);
+    }
+    return HasilSiapkanSertifikat(dibuat: dibuat, sertifikat: sertifikat, dilewati: dilewati);
+  }
+
+  /// Ubah isian satu sertifikat aktif (admin). True bila ada yang berubah.
+  Future<bool> sertifikatUbah({required String kode, required IsiSertifikat isi, required String terbit}) async {
+    final d = await _kabar(Kontrak.aksiKelolaKabarSertifikatUbah, {
+      'kode': kode,
+      'nomor': isi.nomor,
+      'nama': isi.nama,
+      'peranLabel': isi.peranLabel,
+      'keterangan': isi.keterangan,
+      'terbit': terbit,
+    });
+    return boolDari(d['diubah']);
+  }
+
+  /// Simpan atau hapus (url null) tautan berkas 1..`Kontrak.batasSertifikatTautanMaks` sertifikat (admin).
+  Future<HasilTautanSertifikat> sertifikatTautan(List<({String kode, String? url})> daftar) async => HasilTautanSertifikat.dariMap(
+    await _kabar(Kontrak.aksiKelolaKabarSertifikatTautan, {
+      'daftar': [for (final t in daftar) {'kode': t.kode, 'url': t.url}],
+    }),
+  );
+
+  /// [sertifikatTautan] per potongan `Kontrak.batasSertifikatTautanMaks`; hasil dijumlahkan (idempoten, aman diulang).
+  Future<HasilTautanSertifikat> sertifikatTautanSemua(List<({String kode, String? url})> daftar) async {
+    var disimpan = 0;
+    final dilewati = <SertifikatDilewati>[];
+    for (var i = 0; i < daftar.length; i += Kontrak.batasSertifikatTautanMaks) {
+      final h = await sertifikatTautan(daftar.sublist(i, (i + Kontrak.batasSertifikatTautanMaks).clamp(0, daftar.length)));
+      disimpan += h.disimpan;
+      dilewati.addAll(h.dilewati);
+    }
+    return HasilTautanSertifikat(disimpan: disimpan, dilewati: dilewati);
+  }
+
+  /// Cabut satu sertifikat dengan [alasan] (admin; idempoten). Mengembalikan status baru (`dicabut`).
+  Future<String> sertifikatCabut(String kode, String alasan) async =>
+      teksDari((await _kabar(Kontrak.aksiKelolaKabarSertifikatCabut, {'kode': kode, 'alasan': alasan}))['status']);
+
+  /// Semua sertifikat program beserta tautan berkasnya (admin).
+  Future<HasilDaftarSertifikat> sertifikatDaftar(String programId) async =>
+      HasilDaftarSertifikat.dariMap(await _kabar(Kontrak.aksiKelolaKabarSertifikatDaftar, {'programId': programId}));
+
+  /// Tautan berkas sertifikat milik sendiri (pemegang). Galat `failed-precondition` membawa `details.alasan` (lihat
+  /// `Kontrak.daftarAlasanSertifikat`) dan, untuk survei, `details.kabar` (id formulir yang belum diisi).
+  Future<String> sertifikatBuka(String kode) async => teksDari((await _kabar(Kontrak.aksiKelolaKabarSertifikatBuka, {'kode': kode}))['url']);
 
   /// Jam server dalam milidetik sejak epoch. Jawaban tanpa angka dianggap rusak dan dilempar sebagai [GalatBimbel]
   /// supaya jam klien tidak diselaraskan ke nilai palsu.

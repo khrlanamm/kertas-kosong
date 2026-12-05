@@ -111,6 +111,17 @@ void main() {
       expect(GalatBimbel.dari(_GalatFungsi('failed-precondition', 'Gagal.')).alasan, isNull);
     });
 
+    test('details peta disimpan utuh di rincian (alasan sertifikat dan id formulir survei)', () {
+      final g = GalatBimbel.dari(
+        _GalatFungsi('failed-precondition', 'Isi survei dulu untuk membuka sertifikat.', details: {'alasan': 'survei', 'kabar': ['survei-1']}),
+      );
+      expect(g.alasan, isNull, reason: 'bukan alasan absen');
+      expect(g.alasanTeks, 'survei');
+      expect(g.rincian['kabar'], ['survei-1']);
+      expect(GalatBimbel.dari(_GalatFungsi('failed-precondition', 'Gagal.', details: 42)).rincian, isEmpty);
+      expect(GalatBimbel.dari(_GalatFungsi('failed-precondition', 'Gagal.', details: {'alasan': 7})).alasanTeks, isNull);
+    });
+
     test('abstrak sudah diterima (A-108): alasan dikenali dan pesan server Indonesia dipakai apa adanya', () {
       const pesan = 'Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.';
       final g = GalatBimbel.dari(_GalatFungsi('failed-precondition', pesan, details: {'alasan': 'abstrakDiterima'}));

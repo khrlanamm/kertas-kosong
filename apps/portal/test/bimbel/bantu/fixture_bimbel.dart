@@ -12,12 +12,14 @@ import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart';
 import 'package:portal/data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
+import 'package:portal/data/bimbel/providers_sertifikat.dart' show repoSertifikatProvider;
 import 'package:portal/data/model.dart' show Pendaftar;
 import 'package:portal/data/providers.dart' show authProvider;
 import 'package:portal/layanan/bimbel/repo_bimbel.dart';
 
 import 'fake_fungsi_bimbel.dart';
 import 'fake_repo_bimbel.dart';
+import 'fake_repo_sertifikat.dart';
 
 // Fixture bimbel untuk tes UI: membaca contoh dokumen bersama tes TypeScript (functions/test/fixtures/bimbel/*.json, dijalankan
 // dari apps/portal) menjadi model Dart, ditambah pembantu `overrideBimbel` untuk `ProviderScope`.
@@ -181,7 +183,8 @@ ThemeData? temaUji;
 /// jadi berikan minimal [repo] dan [fungsi] agar tidak menyentuh Firebase.
 ///
 /// Dengan akun, pendaftaran milik sendiri untuk kabar (lonceng di `MenuAkun`) dibaca dari [pendaftaranKabar] (bawaan
-/// kosong), bukan dari repo lama yang menyentuh Firebase.
+/// kosong), bukan dari repo lama yang menyentuh Firebase. Repo sertifikat selalu diganti: bawaannya [FakeRepoSertifikat]
+/// tanpa sertifikat (kartu sertifikat di halaman program, Beranda, dan Data saya membacanya).
 List<Override> overrideBimbel({
   FakeFungsiBimbel? fungsi,
   FakeRepoBimbel? repo,
@@ -189,9 +192,11 @@ List<Override> overrideBimbel({
   bool akun = true,
   DateTime? sekarang,
   List<Pendaftar> pendaftaranKabar = const [],
+  FakeRepoSertifikat? sertifikat,
 }) => [
   if (fungsi != null) fungsiBimbelProvider.overrideWithValue(fungsi),
   if (repo != null) repoBimbelProvider.overrideWithValue(repo),
+  repoSertifikatProvider.overrideWithValue(sertifikat ?? FakeRepoSertifikat()),
   if (akun) authPalsu(uid),
   if (akun) pendaftaranKabarSayaProvider.overrideWith((ref) => Stream<List<Pendaftar>>.value(pendaftaranKabar)),
   if (sekarang != null) ...[jamTetap(sekarang), detakTetap(sekarang)],

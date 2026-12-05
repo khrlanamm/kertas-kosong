@@ -6,6 +6,7 @@ import '../../util/waktu.dart';
 import '../model.dart' show JenisProgram, Json;
 import 'dasar.dart';
 import 'kontrak.dart';
+import 'model_sertifikat.dart' show PengaturanSertifikat;
 
 /// Peran di dalam satu program bimbel (kontrak bagian 1). Bukan `Peran` akun (siswa atau admin).
 enum PeranProgram {
@@ -447,6 +448,7 @@ class ProgramBimbel {
     this.tampilNama = TampilNama.singkat,
     this.konsultasi = false,
     this.sosmed,
+    this.sertifikat,
     this.panduanPerPeran = const {},
     this.penghitung = const Penghitung(),
     this.waktuAcara = '',
@@ -488,6 +490,9 @@ class ProgramBimbel {
 
   /// Syarat media sosial (A-124); null bila program tidak memuat kunci `sosmed` (tidak ada yang wajib).
   final PengaturanSosmed? sosmed;
+
+  /// Pengaturan sertifikat (A-150); null bila program belum mengaturnya (sertifikat belum bisa dibuka).
+  final PengaturanSertifikat? sertifikat;
   final Map<PeranProgram, String> panduanPerPeran;
   final Penghitung penghitung;
 
@@ -547,6 +552,7 @@ class ProgramBimbel {
       tampilNama: TampilNama.dari(m['tampilNama']),
       konsultasi: boolDari(m['konsultasi']),
       sosmed: m['sosmed'] is Map ? PengaturanSosmed.dariMap(m['sosmed']) : null,
+      sertifikat: m['sertifikat'] is Map ? PengaturanSertifikat.dariMap(m['sertifikat']) : null,
       panduanPerPeran: {for (final p in PeranProgram.values) p: teksDari(panduan[p.nilai])},
       penghitung: Penghitung(
         peserta: intDari(m['jumlahPendaftar']),
@@ -658,5 +664,8 @@ class ProgramBimbel {
     'konsultasi': konsultasi,
     // Program tanpa `sosmed` dikirim sebagai pengaturan tanpa syarat: artinya sama (tidak ada yang wajib).
     'sosmed': (sosmed ?? PengaturanSosmed.kosong).keMap(),
+    // Null = belum diatur. Server menolak `sertifikat: null`, jadi peta ini tidak boleh dikirim utuh ke `simpan`; langkah
+    // Sertifikat mengirim kunci ini sendiri.
+    'sertifikat': sertifikat?.keMap(),
   };
 }

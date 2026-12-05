@@ -8,6 +8,7 @@ import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/bimbel/model_sertifikat.dart';
 import 'package:portal/data/model.dart' show JenisProgram, StatusPendaftar;
 import 'package:portal/layanan/bimbel/fungsi_bimbel.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
@@ -214,6 +215,32 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
     );
   },
   'kelolaKabar.ambilBerkas': (f, d) => f.ambilBerkasKabar(programId: d['programId'] as String, id: d['id'] as String, qid: d['qid'] as String),
+  'kelolaKabar.sertifikatCalon': (f, d) => f.sertifikatCalon(d['programId'] as String),
+  'kelolaKabar.sertifikatSiapkan': (f, d) => f.sertifikatSiapkan(
+    programId: d['programId'] as String,
+    terbit: d['terbit'] as String,
+    daftar: [
+      for (final b in (d['daftar'] as List).cast<Map<String, dynamic>>())
+        IsiSertifikat(
+          uid: b['uid'] as String,
+          nomor: b['nomor'] as String,
+          nama: b['nama'] as String,
+          peranLabel: b['peranLabel'] as String,
+          keterangan: b['keterangan'] as String,
+        ),
+    ],
+  ),
+  'kelolaKabar.sertifikatUbah': (f, d) => f.sertifikatUbah(
+    kode: d['kode'] as String,
+    isi: IsiSertifikat(nomor: d['nomor'] as String, nama: d['nama'] as String, peranLabel: d['peranLabel'] as String, keterangan: d['keterangan'] as String),
+    terbit: d['terbit'] as String,
+  ),
+  'kelolaKabar.sertifikatTautan': (f, d) => f.sertifikatTautan([
+    for (final b in (d['daftar'] as List).cast<Map<String, dynamic>>()) (kode: b['kode'] as String, url: b['url'] as String?),
+  ]),
+  'kelolaKabar.sertifikatCabut': (f, d) => f.sertifikatCabut(d['kode'] as String, d['alasan'] as String),
+  'kelolaKabar.sertifikatDaftar': (f, d) => f.sertifikatDaftar(d['programId'] as String),
+  'kelolaKabar.sertifikatBuka': (f, d) => f.sertifikatBuka(d['kode'] as String),
 };
 
 /// Periksa hasil parse terhadap contoh keluaran [o]; nilai yang diharapkan DIBACA dari contoh itu.
@@ -250,6 +277,9 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
       expect(r.tryout[i].jumlahSoal, tryout[i]['jumlahSoal']);
     }
     expect(r.jumlahBankSoal, o['jumlahBankSoal']);
+    final sertifikat = o['sertifikat'] as Map<String, dynamic>;
+    expect(r.jumlahSertifikat, sertifikat['jumlah']);
+    expect(r.sertifikatIkutDihapus, sertifikat['ikutDihapus']);
   },
   'kelolaProgram.buatPertemuan': (h, o) {
     final r = h as HasilBuatPertemuan;
@@ -501,6 +531,62 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
     expect(r.nama, o['nama']);
     expect(r.bytes, base64Decode(o['base64'] as String));
   },
+  'kelolaKabar.sertifikatCalon': (h, o) {
+    final r = h as HasilCalonSertifikat;
+    expect(r.jenis, o['jenis']);
+    expect(r.terpotong, o['terpotong']);
+    final calon = (o['calon'] as List).cast<Map<String, dynamic>>();
+    expect(r.calon, hasLength(calon.length));
+    for (var i = 0; i < calon.length; i++) {
+      expect(r.calon[i].uid, calon[i]['uid']);
+      expect(r.calon[i].nama, calon[i]['nama']);
+      expect(r.calon[i].peran, calon[i]['peran']);
+      expect(r.calon[i].kelas, calon[i]['kelas']);
+      expect(r.calon[i].hadir, calon[i]['hadir']);
+      expect(r.calon[i].layak, calon[i]['layak']);
+      expect(r.calon[i].sertifikatKode, calon[i]['sertifikatKode']);
+    }
+  },
+  'kelolaKabar.sertifikatSiapkan': (h, o) {
+    final r = h as HasilSiapkanSertifikat;
+    expect(r.dibuat, o['dibuat']);
+    expect([for (final s in r.sertifikat) {'uid': s.uid, 'kode': s.kode, 'nomor': s.nomor}], o['sertifikat']);
+    expect([for (final d in r.dilewati) {'uid': d.id, 'alasan': d.alasan}], o['dilewati']);
+  },
+  'kelolaKabar.sertifikatUbah': (h, o) => expect(h, o['diubah']),
+  'kelolaKabar.sertifikatTautan': (h, o) {
+    final r = h as HasilTautanSertifikat;
+    expect(r.disimpan, o['disimpan']);
+    expect([for (final d in r.dilewati) {'kode': d.id, 'alasan': d.alasan}], o['dilewati']);
+  },
+  'kelolaKabar.sertifikatCabut': (h, o) => expect(h, o['status']),
+  'kelolaKabar.sertifikatDaftar': (h, o) {
+    final r = h as HasilDaftarSertifikat;
+    expect(r.terpotong, o['terpotong']);
+    final daftar = (o['sertifikat'] as List).cast<Map<String, dynamic>>();
+    expect(r.sertifikat, hasLength(daftar.length));
+    for (var i = 0; i < daftar.length; i++) {
+      final s = r.sertifikat[i];
+      final e = daftar[i];
+      expect(s.kode, e['kode']);
+      expect(s.uid, e['uid']);
+      expect(s.nama, e['nama']);
+      expect(s.nomor, e['nomor']);
+      expect(s.peran, e['peran']);
+      expect(s.kelas, e['kelas']);
+      expect(s.peranLabel, e['peranLabel']);
+      expect(s.keterangan, e['keterangan']);
+      expect(s.periode, e['periode']);
+      expect(s.terbit, e['terbit']);
+      expect(s.status.nilai, e['status']);
+      expect(s.alasanCabut, e['alasanCabut']);
+      expect(s.dicabut?.millisecondsSinceEpoch, e['dicabutMs']);
+      expect(s.url, e['url']);
+      expect(s.syaratTerpenuhi, e['syaratTerpenuhi']);
+      expect(s.dibuat?.millisecondsSinceEpoch, e['dibuatMs']);
+    }
+  },
+  'kelolaKabar.sertifikatBuka': (h, o) => expect(h, o['url']),
 };
 
 /// Argumen sembarang untuk memanggil metode saat yang diuji adalah keluarannya.

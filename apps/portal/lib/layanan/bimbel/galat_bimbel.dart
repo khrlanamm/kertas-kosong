@@ -8,7 +8,7 @@ import '../../data/bimbel/model_presensi.dart' show AlasanAbsen;
 /// Galat fitur bimbel dalam bahasa Indonesia yang siap ditampilkan (kontrak bagian 8). Semua galat callable dan
 /// Firestore dibungkus lewat [GalatBimbel.dari]; layar cukup menampilkan [pesan] dan, untuk absen, memeriksa [alasan].
 class GalatBimbel implements Exception {
-  const GalatBimbel({required this.kode, required this.pesan, this.alasan, this.sisaDetik});
+  const GalatBimbel({required this.kode, required this.pesan, this.alasan, this.sisaDetik, this.rincian = const {}});
 
   /// Kode galat Firebase (`permission-denied`, `aborted`, ...), atau `unknown`.
   final String kode;
@@ -21,6 +21,12 @@ class GalatBimbel implements Exception {
 
   /// Sisa detik kunci sementara (`absen`, alasan `terkunci`); null bila tidak ada.
   final int? sisaDetik;
+
+  /// `details` galat callable apa adanya (mis. `sertifikatBuka`: `alasan` dan `kabar`); kosong bila tidak ada.
+  final Map<String, Object?> rincian;
+
+  /// `details.alasan` sebagai teks; null bila tidak ada.
+  String? get alasanTeks => rincian['alasan'] is String ? rincian['alasan'] as String : null;
 
   /// Batas panjang pesan server yang dipakai apa adanya.
   static const int pesanServerMaks = 200;
@@ -51,7 +57,13 @@ class GalatBimbel implements Exception {
     if (e is FirebaseFunctionsException) {
       final details = e.details;
       final sisa = details is Map && details['sisaDetik'] is num ? (details['sisaDetik'] as num).round() : null;
-      return GalatBimbel(kode: e.code, pesan: _pesanServerAtauKode(e.code, e.message), alasan: AlasanAbsen.dari(details), sisaDetik: sisa);
+      return GalatBimbel(
+        kode: e.code,
+        pesan: _pesanServerAtauKode(e.code, e.message),
+        alasan: AlasanAbsen.dari(details),
+        sisaDetik: sisa,
+        rincian: details is Map ? {for (final r in details.entries) '${r.key}': r.value} : const {},
+      );
     }
     if (e is FirebaseException) {
       return GalatBimbel(kode: e.code, pesan: pesanPerKode[e.code] ?? pesanUmum);
