@@ -6,8 +6,9 @@ import { periksaMasukan } from "../skema.js";
 /**
  * kelolaPendaftar.hapus `{programId, uid}` (admin; kontrak bagian 8.5): melepas satu orang dari satu program dengan
  * menjalankan kaskade per-uid (registri 8.10): pendaftar, keanggotaan (bila menunjuk program ini), skor, absen,
- * abstrak, koreksi, catatan internal, coba, foto, keluar dari slot, kolom pelaku, butir bank soal program ini,
- * salinan profil, dan penghitung. Setelah ini orang itu bebas mendaftar lagi (termasuk bila sebelumnya ditolak).
+ * abstrak, koreksi, catatan internal, coba, foto, keluar dari slot, kolom pelaku, butir bank soal program ini, dan
+ * penghitung. Profil orang itu tidak disentuh (A-148). Setelah ini orang itu bebas mendaftar lagi (termasuk bila sebelumnya
+ * ditolak).
  *
  * Idempoten: orang atau program yang tidak ada tetap berhasil (`{dihapus: true}`) tanpa mengubah apa pun.
  */

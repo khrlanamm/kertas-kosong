@@ -42,12 +42,13 @@ describe("programTersembunyi (batal pada program yang tidak terlihat peserta)", 
 
 describe("ENTRI_SISA_BATAL", () => {
   test("seluruh data peserta program itu selain yang sudah diurus transaksi batal (pendaftar, keanggotaan, penghitung) dan pengendali (foto)", () => {
-    assert.deepEqual([...B.ENTRI_SISA_BATAL], ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba", "profil"]);
+    assert.deepEqual([...B.ENTRI_SISA_BATAL], ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba"]);
     const nama = new Set(S.KOLEKSI_DATA_PER_UID.map((e) => e.nama));
     for (const n of B.ENTRI_SISA_BATAL) assert.ok(nama.has(n), `${n} tidak ada di registri`);
-    // Urutan eksekusi mengikuti registri: salinan profil paling akhir (sesudah semua data yang menyebabkan orang itu terdaftar).
+    // Urutan eksekusi mengikuti registri.
     assert.deepEqual(K.rencanaEntri({ hanya: B.ENTRI_SISA_BATAL }).map((e) => e.nama), [...B.ENTRI_SISA_BATAL]);
-    assert.equal(B.ENTRI_SISA_BATAL.at(-1), "profil");
+    // Data di profil diisi dan diubah di Profil, jadi milik akun dan tetap sampai akun dihapus (A-148).
+    assert.ok(!B.ENTRI_SISA_BATAL.includes("profil"));
   });
 
   test("sama dengan ENTRI_DATA_PESERTA dikurangi pendaftar, keanggotaan, dan foto (peserta yang diterima otomatis tidak boleh tertinggal di papan)", () => {
@@ -59,7 +60,7 @@ describe("ENTRI_SISA_BATAL", () => {
 
   test("tidak memuat yang sudah diurus transaksi batal atau pengendali (tidak boleh dikurangi atau dihapus dua kali), tim pengajar, dan data akun", () => {
     // `pendaftar` dan `keanggotaan` ikut ditulis ulang oleh pendaftaran serentak (klik ganda); `foto` ditangani `hapusFotoYatim`.
-    for (const n of ["pendaftar", "keanggotaan", "foto", "slot", "materi.penulisUid", "pertemuan.diperbaruiOleh", "meet.diperbaruiOleh", "koreksi.olehUid", "bank", "bank_soal"]) {
+    for (const n of ["pendaftar", "keanggotaan", "foto", "slot", "materi.penulisUid", "pertemuan.diperbaruiOleh", "meet.diperbaruiOleh", "koreksi.olehUid", "bank", "bank_soal", "fotoAkun", "bacaanKabar", "profil"]) {
       assert.ok(!B.ENTRI_SISA_BATAL.includes(n), n);
     }
   });
@@ -67,7 +68,7 @@ describe("ENTRI_SISA_BATAL", () => {
   test("setiap entri bisa dijalankan pelaksana kaskade (rencanaEntri tidak melempar) dan hanya menyentuh data program itu", () => {
     const rencana = K.rencanaEntri({ hanya: B.ENTRI_SISA_BATAL });
     assert.equal(rencana.length, B.ENTRI_SISA_BATAL.length);
-    for (const e of rencana.filter((x) => x.nama !== "profil")) assert.ok(K.jalurMemuat(e.jalur, "pid"), `${e.nama} dibatasi ke program itu`);
+    for (const e of rencana) assert.ok(K.jalurMemuat(e.jalur, "pid"), `${e.nama} dibatasi ke program itu`);
   });
 });
 
@@ -94,7 +95,7 @@ describe("kodeGalat: hanya kode, tidak pernah pesan", () => {
 describe("bersihkanSetelahBatal", () => {
   const db = { penanda: "db palsu" };
 
-  test("memanggil kaskade per-uid untuk program itu saja, hanya entri sisa (data kegiatan, catatan, salinan profil), tanpa menyentuh penghitung", async () => {
+  test("memanggil kaskade per-uid untuk program itu saja, hanya entri sisa (data kegiatan dan catatan; profil tidak), tanpa menyentuh penghitung", async () => {
     const panggilan = [];
     const hasil = await B.bersihkanSetelahBatal(db, "uid-1", "prog-1", {
       hapus: async (...argumen) => void panggilan.push(argumen),
@@ -107,7 +108,7 @@ describe("bersihkanSetelahBatal", () => {
     assert.equal(uid, "uid-1");
     assert.deepEqual(
       { ...opsi, hanya: [...opsi.hanya] },
-      { programId: "prog-1", hanya: ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba", "profil"], penghitung: false },
+      { programId: "prog-1", hanya: ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba"], penghitung: false },
     );
   });
 

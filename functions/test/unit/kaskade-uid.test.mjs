@@ -36,21 +36,36 @@ describe("registri dibaca dari skema.ts", () => {
 
   test("hanya dan kecuali memilih menurut nama; nama tidak dikenal ditolak", () => {
     assert.deepEqual(K.rencanaEntri({ hanya: ["foto", "pendaftar"] }).map((e) => e.nama), ["pendaftar", "foto"]);
-    const tanpaProfil = K.rencanaEntri({ kecuali: ["profil"] }).map((e) => e.nama);
-    assert.ok(!tanpaProfil.includes("profil"));
-    assert.equal(tanpaProfil.length, S.KOLEKSI_DATA_PER_UID.length - 1);
+    const tanpaFotoAkun = K.rencanaEntri({ kecuali: ["fotoAkun"] }).map((e) => e.nama);
+    assert.ok(!tanpaFotoAkun.includes("fotoAkun"));
+    assert.equal(tanpaFotoAkun.length, S.KOLEKSI_DATA_PER_UID.length - 1);
     assert.deepEqual(K.rencanaEntri({ hanya: ["pendaftar", "foto"], kecuali: ["foto"] }).map((e) => e.nama), ["pendaftar"]);
     assert.throws(() => K.rencanaEntri({ hanya: ["tidakAda"] }), /tidak dikenal: tidakAda/);
     assert.throws(() => K.rencanaEntri({ kecuali: ["tidakAda"] }), /tidak dikenal/);
   });
 
-  test("urutan registri menaruh pendaftar dan keanggotaan sebelum slot, dan salinan profil paling akhir", () => {
+  test("urutan registri menaruh pendaftar dan keanggotaan sebelum slot", () => {
     const nama = S.KOLEKSI_DATA_PER_UID.map((e) => e.nama);
     assert.ok(nama.indexOf("pendaftar") < nama.indexOf("slot"));
     assert.ok(nama.indexOf("keanggotaan") < nama.indexOf("slot"));
     assert.ok(nama.indexOf("keanggotaan") < nama.indexOf("skor"));
     assert.ok(nama.indexOf("keanggotaan") < nama.indexOf("absen"));
-    assert.equal(nama.at(-1), "profil");
+  });
+
+  test("A-148: profil `pengguna/{uid}` bukan entri registri; hanya hapus akun yang menghapusnya (dokumen utuh)", () => {
+    for (const e of S.KOLEKSI_DATA_PER_UID) {
+      assert.notEqual(e.nama, "profil");
+      assert.ok(!e.jalur.startsWith("pengguna"), `${e.nama}: registri tidak boleh menyentuh pengguna/{uid}`);
+    }
+    assert.ok(!Object.keys(K.TINDAKAN_JANGKAU).includes("profil"));
+    assert.ok(!Object.values(K.TINDAKAN_JANGKAU).includes("bersihkanSalinan"));
+    assert.equal(K.KOLOM_SALINAN_PROFIL, undefined, "tidak ada lagi daftar kolom profil yang dibersihkan per program");
+    for (const daftar of [K.ENTRI_PII_PENDAFTAR, K.ENTRI_DATA_PESERTA]) assert.ok(!daftar.includes("profil"));
+    assert.throws(() => K.rencanaEntri({ hanya: ["profil"] }), /tidak dikenal: profil/);
+    const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("pengguna"));
+    assert.match(baris.retensi, /^sampai akun dihapus/);
+    assert.doesNotMatch(baris.retensi, /pendaftar/);
+    assert.equal(baris.dihapusSaatAkunDihapus, "ya");
   });
 
   test("urutkanEntri: urutan registri, atau pendaftar dipindah ke paling akhir (penghapusan massal yang bisa dilanjutkan)", () => {
@@ -60,9 +75,9 @@ describe("registri dibaca dari skema.ts", () => {
     const akhir = K.urutkanEntri(semua, true).map((e) => e.nama);
     assert.equal(akhir.at(-1), "pendaftar");
     assert.deepEqual(akhir.slice(0, -1), nama.filter((n) => n !== "pendaftar"), "sisanya tetap berurutan seperti registri");
-    // Entri PII pendaftar: salinan profil dibersihkan SEBELUM pendaftar hilang, supaya proses yang terputus tetap ditemukan lagi.
+    // Entri PII pendaftar: sisanya dibersihkan SEBELUM pendaftar hilang, supaya proses yang terputus tetap ditemukan lagi.
     const pii = K.urutkanEntri(K.rencanaEntri({ hanya: K.ENTRI_PII_PENDAFTAR, kecuali: ["foto"] }), true).map((e) => e.nama);
-    assert.deepEqual(pii, ["catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "profil", "pendaftar"]);
+    assert.deepEqual(pii, ["catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "pendaftar"]);
     // Tidak mengubah masukan, dan tanpa entri pendaftar tidak ada yang berubah.
     assert.deepEqual(semua.map((e) => e.nama), nama);
     const tanpa = K.rencanaEntri({ kecuali: ["pendaftar"] });
@@ -85,7 +100,7 @@ describe("registri dibaca dari skema.ts", () => {
     for (const n of K.ENTRI_DATA_PESERTA) assert.ok(nama.has(n), n);
     assert.deepEqual(
       [...K.ENTRI_DATA_PESERTA].sort(),
-      ["absen", "abstrak", "catatanInternal", "coba", "foto", "hadiah", "jawaban", "jawabanBerkas", "keanggotaan", "koreksi", "pendaftar", "profil", "skor"],
+      ["absen", "abstrak", "catatanInternal", "coba", "foto", "hadiah", "jawaban", "jawabanBerkas", "keanggotaan", "koreksi", "pendaftar", "skor"],
     );
     for (const n of [
       "slot",
@@ -99,17 +114,18 @@ describe("registri dibaca dari skema.ts", () => {
       "bank_soal",
       "bank",
       "bacaanKabar",
+      "fotoAkun",
     ]) {
-      assert.ok(!K.ENTRI_DATA_PESERTA.includes(n), `${n} tidak boleh ikut: tim pengajar, materi, dan pertemuan tetap`);
+      assert.ok(!K.ENTRI_DATA_PESERTA.includes(n), `${n} tidak boleh ikut: tim pengajar, materi, pertemuan, dan data milik akun tetap`);
     }
     // Seminar tetap hanya PII pendaftar: ENTRI_PII_PENDAFTAR adalah himpunan bagian dari data peserta.
     for (const n of K.ENTRI_PII_PENDAFTAR) assert.ok(K.ENTRI_DATA_PESERTA.includes(n), n);
-    // Urutan eksekusi tetap menaruh pendaftar paling akhir (penghapusan massal yang bisa dilanjutkan) dan profil sebelum itu.
+    // Urutan eksekusi tetap menaruh pendaftar paling akhir (penghapusan massal yang bisa dilanjutkan).
     const urut = K.urutkanEntri(K.rencanaEntri({ hanya: K.ENTRI_DATA_PESERTA, kecuali: ["foto"] }), true).map((e) => e.nama);
-    assert.deepEqual(urut, ["catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba", "profil", "pendaftar"]);
+    assert.deepEqual(urut, ["catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba", "pendaftar"]);
   });
 
-  test("entri bank: gambar soal milik akun, dijalankan sebelum bank_soal dianonimkan dan sebelum profil", () => {
+  test("entri bank: gambar soal milik akun, dijalankan sebelum bank_soal dianonimkan", () => {
     const e = S.KOLEKSI_DATA_PER_UID.find((x) => x.nama === "bank");
     assert.deepEqual({ ...e }, { nama: "bank", jangkau: "prefixStorage", jalur: "bank/{uid}/", tindakan: "hapus" });
     assert.equal(K.TINDAKAN_JANGKAU[e.jangkau], e.tindakan);
@@ -117,7 +133,6 @@ describe("registri dibaca dari skema.ts", () => {
     assert.ok(e.jalur.endsWith("/"), "garis miring penutup mencegah u1 menghapus u10");
     const nama = S.KOLEKSI_DATA_PER_UID.map((x) => x.nama);
     assert.ok(nama.indexOf("bank") < nama.indexOf("bank_soal"), "rujukan dibaca sebelum butirnya dianonimkan");
-    assert.ok(nama.indexOf("bank") < nama.indexOf("profil"));
     assert.equal(S.JALUR_STORAGE.find((j) => j.pola === "bank/{uid}/{berkas}")?.inventaris, "bank");
     const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("bank"));
     assert.match(baris.pemroses, /Storage/, "inventaris Soal bank menyebut Storage sebagai pemroses gambarnya");
@@ -130,8 +145,6 @@ describe("registri dibaca dari skema.ts", () => {
     assert.equal(K.isiJalur(e.jalur, { uid: "u1" }), "fotoAkun/u1/");
     assert.ok(!"fotoAkun/u10/formal".startsWith(K.isiJalur(e.jalur, { uid: "u1" })), "garis miring penutup mencegah u1 menghapus u10");
     for (const daftar of [K.ENTRI_PII_PENDAFTAR, K.ENTRI_DATA_PESERTA]) assert.ok(!daftar.includes("fotoAkun"));
-    const nama = S.KOLEKSI_DATA_PER_UID.map((x) => x.nama);
-    assert.ok(nama.indexOf("fotoAkun") < nama.indexOf("profil"), "salinan profil tetap paling akhir");
     assert.equal(S.JALUR_STORAGE.find((j) => j.pola === "fotoAkun/{uid}/formal")?.inventaris, "fotoAkun");
     const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("fotoAkun"));
     assert.equal(baris.retensi, "sampai akun dihapus");
@@ -159,7 +172,6 @@ describe("registri dibaca dari skema.ts", () => {
       "fotoAkun",
       "jawabanBerkas",
       "bacaanKabar",
-      "profil",
     ]) {
       assert.equal(ditemukan[n], null, `${n} tidak punya indeks collection-group`);
     }
@@ -313,7 +325,6 @@ describe("jalur registri", () => {
       foto: "foto",
       fotoAkun: "fotoAkun",
       bacaanKabar: "bacaanKabar",
-      profil: "pengguna",
     };
     for (const e of S.KOLEKSI_DATA_PER_UID) assert.equal(K.koleksiDariJalur(e.jalur), harap[e.nama], e.nama);
     assert.equal(Object.keys(harap).length, S.KOLEKSI_DATA_PER_UID.length, "tabel harapan mencakup seluruh registri");
@@ -331,7 +342,6 @@ describe("jalur registri", () => {
     // tidak punya programId, jadi tetap; hapus akun (programId null) menghapusnya.
     assert.ok(!K.jalurMemuat(cari("bacaanKabar").jalur, "pid"));
     const nama = S.KOLEKSI_DATA_PER_UID.map((e) => e.nama);
-    assert.ok(nama.indexOf("bacaanKabar") < nama.indexOf("profil"), "salinan profil tetap paling akhir");
     assert.ok(nama.indexOf("jawaban") < nama.indexOf("jawabanBerkas"), "dokumen jawaban dihapus sebelum berkasnya");
   });
 

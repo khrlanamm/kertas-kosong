@@ -88,11 +88,11 @@ export async function hapusDataPendaftarProgram(
  * Admin: hapus data pendaftar program, sesuai masa simpan di kebijakan privasi (kontrak bagian 8.11).
  *
  * Bimbel: SEMUA data peserta per uid, sama dengan butir (b) `retensi`: `pendaftar`, `catatanInternal`, `keanggotaan` (bila
- * menunjuk program ini), `skor`, `absen`, `abstrak`, `koreksi`, `coba`, foto, dan salinan di profil (hanya untuk orang yang
- * tidak terdaftar di program lain yang masih ada). Tim pengajar (`slot`), materi, bank soal, kolom pelaku, dan dokumen
- * pertemuan tidak disentuh. Alasannya: `dataDihapus` yang terisi membuat `retensi` melewati program ini, jadi data yang
- * tidak dihapus di sini tidak akan pernah dibersihkan otomatis. Seminar: semantik lama, hanya PII pendaftar (`pendaftar`,
- * `catatanInternal`, foto, `keanggotaan`, salinan profil).
+ * menunjuk program ini), `skor`, `absen`, `abstrak`, `koreksi`, `hadiah`, jawaban formulir, `coba`, dan foto. Tim pengajar
+ * (`slot`), materi, bank soal, kolom pelaku, dan dokumen pertemuan tidak disentuh. Alasannya: `dataDihapus` yang terisi membuat
+ * `retensi` melewati program ini, jadi data yang tidak dihapus di sini tidak akan pernah dibersihkan otomatis. Seminar: semantik
+ * lama, hanya PII pendaftar (`pendaftar`, `catatanInternal`, foto, `keanggotaan`, jawaban formulir). Profil `pengguna/{uid}` milik
+ * akun dan tidak disentuh (A-148).
  *
  * Penghitung program diatur ulang ke 0 dan `dataDihapus` diisi HANYA setelah semua uid selesai (nilai pertama dipertahankan
  * bila panggilan diulang); galat di tengah jalan melempar dan panggilan ulang melanjutkan. Pengguna yang sudah hilang tidak

@@ -57,7 +57,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
       judul: 'Keluar dari program?',
       isi:
           'Kamu akan keluar dari $nama. Pendaftaran, keanggotaan, poin, riwayat hadir, abstrak, koreksi poin, hadiah poin, dan foto formalmu di program ini '
-          'dihapus permanen dan tidak bisa dikembalikan. Akunmu tetap ada.',
+          'dihapus permanen dan tidak bisa dikembalikan. Akunmu dan data di profilmu tetap ada.',
       ya: 'Keluar dari program',
       kata: kataKeluarProgram,
     );
@@ -149,8 +149,8 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
             judulStyle: tema.titleSmall,
             penjelasan:
                 'Kamu keluar dari ${nama.isEmpty ? 'program ini' : nama} tanpa menghapus akunmu. Yang dihapus di program itu: pendaftaran, keanggotaan, '
-                'riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, dan foto formalmu. Jejak tindakan pengurus tidak ikut dihapus; isinya hanya kode akun '
-                'pengurus, bukan namamu.',
+                'riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, dan foto formalmu. Profilmu (termasuk nomor HP, alamat, dan foto formal di '
+                'profil) tetap sampai akun dihapus. Jejak tindakan pengurus tidak ikut dihapus; isinya hanya kode akun pengurus, bukan namamu.',
             tombol: OutlinedButton.icon(
               onPressed: _sibuk ? null : _keluarProgram,
               style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: Warna.salah),

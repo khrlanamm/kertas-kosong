@@ -32,9 +32,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <ul>
         <li><strong>Akun:</strong> nama, email, asal sekolah, kelas atau status, kota, dan nomor WhatsApp jika kamu mengisinya.</li>
         <li>
-          <strong>Salinan di profil:</strong> saat kamu mendaftar ke program, nomor HP, alamat, tanggal lahir, nomor pendaftaran
-          SNBP, pilihan kampus dan jurusan, serta data orang tua atau wali (bagi peserta di bawah 18 tahun) dari pendaftaran
-          disalin ke profilmu supaya tidak perlu diisi ulang. Nama, asal sekolah, kelas, dan kota di profil adalah isianmu sendiri.
+          <strong>Data pendaftaran di profil:</strong> nomor HP, alamat, tanggal lahir, status eligible dan nomor pendaftaran
+          SNBP, pilihan kampus dan jurusan, serta data orang tua atau wali (bagi peserta di bawah 18 tahun). Kamu mengisi dan
+          mengubahnya di halaman Profil. Formulir pendaftaran menampilkan data ini tanpa bisa diubah di sana, lalu
+          menyimpannya bersama pendaftaranmu. Data di profil tersimpan sampai akunmu dihapus.
         </li>
       </ul>
 
@@ -303,9 +304,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             </tr>
             <tr class="align-top">
               <th scope="row" class="px-4 py-3 font-medium text-slate-900">
-                Salinan data pendaftaran di profil (nomor HP, alamat, tanggal lahir, nomor SNBP, minat, data orang tua atau wali)
+                Data pendaftaran di profil (nomor HP, alamat, tanggal lahir, nomor SNBP, minat, data orang tua atau wali)
               </th>
-              <td class="px-4 py-3 text-slate-700">Sampai akunmu atau data pendaftaranmu dihapus.</td>
+              <td class="px-4 py-3 text-slate-700">Sampai akunmu dihapus.</td>
             </tr>
             <tr class="align-top">
               <th scope="row" class="px-4 py-3 font-medium text-slate-900">Direktori Konsultasi Jurusan (data alumni dan konselor jurusan)</th>
@@ -325,12 +326,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li>
           <strong>Keluar dari program</strong> kapan saja tanpa menghapus akun. Pendaftaran, keanggotaan, absen, poin,
           abstrak, koreksi poin, hadiah poin, jawaban formulir, foto formal, dan tangkapan layar bukti media sosialmu di
-          program itu ikut terhapus. Foto formal di profil tetap tersimpan sampai akun dihapus.
+          program itu ikut terhapus. Foto formal di profil dan data pendaftaran di profil tetap tersimpan sampai akun dihapus.
         </li>
         <li>
           <strong>Menghapus akun</strong> beserta seluruh datamu di halaman Profil portal. Pendaftaran, absen, poin,
           abstrak, koreksi poin, hadiah poin, jawaban formulir, status baca kabar, foto formal (termasuk foto formal di
-          profil), tangkapan layar bukti media sosial, profil, dan hasil tryout ikut terhapus.
+          profil), tangkapan layar bukti media sosial, profil (termasuk data pendaftaran di profil), dan hasil tryout ikut
+          terhapus.
         </li>
         <li>
           <strong>Meminta rekaman diturunkan.</strong> Kirim email ke panitia dengan menyebutkan program dan pertemuan yang

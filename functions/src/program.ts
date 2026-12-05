@@ -259,7 +259,8 @@ export const daftarProgram = onCall({ timeoutSeconds: 60, memory: "1GiB", cpu: 1
  * Batalkan pendaftaran sendiri. Kontrak 8.2. Bimbel: `menunggu` boleh batal kapan saja selama program aktif; peserta
  * yang diterima otomatis hanya selama periode buka. Seminar: semantik lama. Menghapus pendaftar, mengurangi penghitung,
  * menghapus keanggotaan (bila menunjuk program ini) dan berkas pendaftar (foto formal dan bukti media sosial, juga seminar),
- * lalu membersihkan catatan internal dan salinan profil (kaskade per-uid, hanya dua entri itu). Program draf atau dihapus dijawab "Program tidak ditemukan." seperti id yang tidak ada.
+ * lalu membersihkan catatan internal dan data kegiatan di program itu (kaskade per-uid, `ENTRI_SISA_BATAL`). Profil tidak disentuh
+ * (A-148). Program draf atau dihapus dijawab "Program tidak ditemukan." seperti id yang tidak ada.
  */
 export const batalDaftarProgram = onCall({ timeoutSeconds: 60, memory: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10 }, async (req) => {
   const uid = wajibMasuk(req);
@@ -273,7 +274,7 @@ export const batalDaftarProgram = onCall({ timeoutSeconds: 60, memory: "256MiB",
   // Berkas pendaftar (foto formal bimbel, bukti media sosial bimbel dan seminar; A-128). Dibaca ulang dulu: pendaftaran ulang
   // serentak (klik ganda) yang sudah menulis berkasnya tidak boleh kehilangan berkas itu.
   await hapusFotoYatim(programId, uid);
-  // Sisa data pribadi yang tidak disentuh transaksi (catatan internal admin dan salinan profil), bimbel DAN seminar. Upaya
+  // Sisa data pribadi yang tidak disentuh transaksi (catatan internal admin dan data kegiatan), bimbel DAN seminar. Upaya
   // terbaik: galatnya dicatat tanpa data pribadi dan tidak menggagalkan pembatalan yang sudah berhasil.
   await bersihkanSetelahBatal(db, uid, programId);
   return { dibatalkan: true };

@@ -32,9 +32,9 @@ export const hapusAkunSaya = onCall({ timeoutSeconds: 300 }, async (req) => {
     throw new HttpsError("failed-precondition", "Akun admin tidak bisa dihapus. Minta admin lain menurunkan peranmu terlebih dahulu.");
   }
 
-  // Salinan profil tidak perlu dibersihkan satu per satu: dokumen `pengguna` dihapus utuh di bawah.
+  // Profil `pengguna` bukan entri registri (A-148): dokumennya dihapus utuh di bawah.
   const { hapusDataUid, sapuFotoAkunUid, sapuFotoUid } = await import("./bimbel/kaskadeUid.js");
-  await hapusDataUid(db(), uid, { programId: null, kecuali: ["profil"] });
+  await hapusDataUid(db(), uid, { programId: null });
 
   const sesi = await db().collection("sesi").where("uid", "==", uid).get();
   await Promise.all(sesi.docs.map((d) => db().recursiveDelete(d.ref)));
@@ -53,7 +53,7 @@ export const hapusAkunSaya = onCall({ timeoutSeconds: 300 }, async (req) => {
   // Sapuan akhir untuk pendaftaran yang baru selesai serentak selama penghapusan berlangsung (yang baru dimulai setelah
   // ini ditolak: profil dan akunnya sudah hilang): sisa pendaftar beserta turunannya, profil yang hidup lagi, dan foto.
   const sisa = await db().collectionGroup("pendaftar").where("uid", "==", uid).select().get();
-  if (!sisa.empty) await hapusDataUid(db(), uid, { programId: null, kecuali: ["profil"] });
+  if (!sisa.empty) await hapusDataUid(db(), uid, { programId: null });
   await refPengguna.delete();
   // Status baca kabar ditulis klien sendiri; tulisan serentak selama penghapusan bisa membuatnya hidup lagi (rules menolak
   // tulisan baru begitu profil hilang).

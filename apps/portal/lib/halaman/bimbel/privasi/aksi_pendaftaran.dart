@@ -49,7 +49,7 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
       isi: seminar
           ? 'Pendaftaranmu di $nama dibatalkan dan datanya dihapus. Kamu bisa mendaftar lagi selama pendaftaran masih dibuka.'
           : 'Pendaftaranmu di $nama dan semua datanya di program itu (foto formal, alamat, nomor HP, data wali, surat motivasi, dan '
-                'lainnya) dihapus permanen dan tidak bisa dikembalikan. Akunmu tetap ada.',
+                'lainnya) dihapus permanen dan tidak bisa dikembalikan. Akunmu dan data di profilmu tetap ada.',
       ya: 'Hapus pendaftaran',
       kata: kataHapusPendaftaran,
     );

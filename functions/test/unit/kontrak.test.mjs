@@ -879,9 +879,11 @@ describe("(g) registri data per uid terpetakan ke inventaris", () => {
   test("entri registri lengkap menurut bagian 8.10 dan tidak ganda", () => {
     const nama = S.KOLEKSI_DATA_PER_UID.map((e) => e.nama);
     assert.equal(new Set(nama).size, nama.length);
-    for (const wajib of ["pendaftar", "catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "coba", "slot", "materi.penulisUid", "pertemuan.diperbaruiOleh", "meet.diperbaruiOleh", "koreksi.olehUid", "bank_soal", "foto", "profil"]) {
+    for (const wajib of ["pendaftar", "catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "coba", "slot", "materi.penulisUid", "pertemuan.diperbaruiOleh", "meet.diperbaruiOleh", "koreksi.olehUid", "bank_soal", "foto"]) {
       assert.ok(nama.includes(wajib), `registri kehilangan ${wajib}`);
     }
+    // Profil `pengguna/{uid}` bukan entri registri (A-148): tetap sampai akun dihapus; `hapusAkunSaya` menghapus dokumennya utuh.
+    assert.ok(!nama.includes("profil"), "profil tidak boleh dibersihkan per program");
     for (const e of S.KOLEKSI_DATA_PER_UID) {
       assert.ok(e.jalur.length > 0 && e.jangkau && e.tindakan, `${e.nama}: entri tidak lengkap`);
       if (["kueriUid", "kolomPelaku", "bankSoal"].includes(e.jangkau)) assert.ok(e.kolom, `${e.nama}: kolom wajib`);

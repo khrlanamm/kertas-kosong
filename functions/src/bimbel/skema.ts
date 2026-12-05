@@ -3396,10 +3396,9 @@ export type CaraJangkau =
   | "larikSlot" // hapus uid dari larik `slot`
   | "kolomPelaku" // kolom berisi uid pelaku, diisi null
   | "bankSoal" // `bank_soal where penulisUid == uid`
-  | "prefixStorage" // hapus berkas berawalan jalur
-  | "profil"; // salinan data di `pengguna/{uid}`
+  | "prefixStorage"; // hapus berkas berawalan jalur
 
-export type Tindakan = "hapus" | "isiNull" | "keluarkan" | "hapusDrafAnonimkan" | "bersihkanSalinan";
+export type Tindakan = "hapus" | "isiNull" | "keluarkan" | "hapusDrafAnonimkan";
 
 export interface EntriDataPerUid {
   nama: string;
@@ -3410,7 +3409,11 @@ export interface EntriDataPerUid {
   tindakan: Tindakan;
 }
 
-/** Registri tunggal data pribadi per uid (bagian 8.10). Dipakai semua jalur penghapusan. */
+/**
+ * Registri tunggal data pribadi per uid (bagian 8.10). Dipakai semua jalur penghapusan. Profil `pengguna/{uid}` sengaja
+ * TIDAK di sini (A-148): datanya diisi dan diubah di Profil, tetap sampai akun dihapus, dan `hapusAkunSaya` menghapus
+ * dokumennya utuh.
+ */
 export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "pendaftar", jangkau: "dokumenUid", jalur: "program/{pid}/pendaftar/{uid}", tindakan: "hapus" },
   { nama: "catatanInternal", jangkau: "dokumenUid", jalur: "program/{pid}/catatanInternal/{uid}", tindakan: "hapus" },
@@ -3450,7 +3453,6 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "fotoAkun", jangkau: "prefixStorage", jalur: "fotoAkun/{uid}/", tindakan: "hapus" },
   // Status baca kabar milik AKUN (tanpa `programId`): `keluarProgram` tidak menyentuhnya; hanya hapus akun yang menghapusnya.
   { nama: "bacaanKabar", jangkau: "dokumenUid", jalur: "bacaanKabar/{uid}", tindakan: "hapus" },
-  { nama: "profil", jangkau: "profil", jalur: "pengguna/{uid}", tindakan: "bersihkanSalinan" },
 ];
 
 export const AKTOR_MATRIKS = [
@@ -3820,12 +3822,12 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Salinan data pendaftaran di profil (nomor HP, alamat, tanggal lahir, wali, minat, nomor SNBP)",
+    data: "Data pendaftaran di profil (nomor HP, alamat, tanggal lahir, wali, minat, nomor SNBP), diisi dan diubah di Profil",
     pemroses: "Firestore (pengguna)",
     siapaMelihat: "pemilik, admin",
     kataKunci: ["profil", "pengguna"],
-    istilahTeks: ["salinan data pendaftaran"],
-    retensi: "sampai akun dihapus atau data pendaftar dihapus",
+    istilahTeks: ["data pendaftaran di profil"],
+    retensi: "sampai akun dihapus (A-148)",
     dihapusSaatAkunDihapus: "ya",
   },
   {

@@ -95,7 +95,7 @@ test("akun admin tidak bisa menghapus dirinya sendiri", async () => {
   await assert.rejects(admin.panggil("hapusAkunSaya", {}), /Akun admin/);
 });
 
-test("data pendaftar dihapus admin setelah pendaftaran ditutup, termasuk salinannya di profil", async () => {
+test("data pendaftar dihapus admin setelah pendaftaran ditutup; data di profil tetap sampai akun dihapus (A-148)", async () => {
   const k = buatKlien(PROJECT, "akun-retensi", aplikasi);
   const uid = await daftarAkun(PROJECT, k, `akun-r${Date.now()}@contoh.id`);
   await k.panggil("daftarProgram", { programId: "sem", data: dataPendaftaran });
@@ -112,9 +112,13 @@ test("data pendaftar dihapus admin setelah pendaftaran ditutup, termasuk salinan
   assert.ok((await baca("program/sem")).dataDihapus, "penanda data dihapus terisi");
   const profil = await baca(`pengguna/${uid}`);
   assert.equal(profil.nama, "Adik Pejuang");
-  assert.equal("alamat" in profil, false);
-  assert.equal("noHp" in profil, false);
-  assert.equal("minat" in profil, false);
+  assert.equal(profil.alamat, dataPendaftaran.alamat);
+  assert.equal(profil.noHp, dataPendaftaran.noHp);
+  assert.deepEqual(profil.minat, dataPendaftaran.minat);
+
+  // Hapus akun menghapus dokumen profil utuh, termasuk data pendaftaran di profil.
+  assert.deepEqual(await k.panggil("hapusAkunSaya", {}), { dihapus: true });
+  assert.equal(await baca(`pengguna/${uid}`), undefined);
 });
 
 test("hapusPendaftarProgram: tanggal tutup yang kosong memberi galat yang jelas, bukan galat internal", async () => {

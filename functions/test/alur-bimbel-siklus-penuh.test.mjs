@@ -1001,12 +1001,14 @@ test("8. data pribadi: satu peserta keluarProgram, satu peserta hapusAkunSaya; p
   const skorLain = await skorSemua();
 
   // a3 keluar dari program: akun tetap, semua datanya di program hilang.
+  const profilA3Sebelum = await baca(`pengguna/${a3.uid}`);
+  for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat"]) assert.ok(kolom in profilA3Sebelum, `prasyarat: data profil ${kolom} ada`);
   const keluar = await a3.panggil("keluarProgram", { programId: pid });
   keluaranSah("keluarProgram", keluar);
   assert.deepEqual(keluar, { keluar: true });
   assert.deepEqual(await a3.panggil("keluarProgram", { programId: pid }), { keluar: true }, "idempoten");
-  // Akun tetap ada, jadi dokumen profilnya (isian milik pengguna) dan foto formal akunnya (A-144, milik akun, bukan program)
-  // boleh tersisa; salinan data pendaftarannya tidak.
+  // Akun tetap ada, jadi dokumen profilnya (termasuk data pendaftaran di profil, A-148) dan foto formal akunnya (A-144, milik
+  // akun, bukan program) tetap.
   const milikAkunA3 = [
     { pola: new RegExp(`^pengguna/${a3.uid}$`), kolom: "(id)" },
     { pola: new RegExp(`^fotoAkun/${a3.uid}/formal$`), kolom: "(nama berkas)" },
@@ -1014,10 +1016,7 @@ test("8. data pribadi: satu peserta keluarProgram, satu peserta hapusAkunSaya; p
   const sisaA3 = (await pindai(a3.uid)).filter((h) => !diizinkan(h, milikAkunA3));
   assert.deepEqual(sisaA3, [], `uid a3 masih tersisa setelah keluar program: ${JSON.stringify(sisaA3)}`);
   assert.equal(await akunAda(a3.uid), true);
-  const profilA3 = await baca(`pengguna/${a3.uid}`);
-  for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali"]) {
-    assert.equal(kolom in profilA3, false, `salinan profil ${kolom} dibersihkan`);
-  }
+  assert.deepEqual(await baca(`pengguna/${a3.uid}`), profilA3Sebelum, "A-148: profil a3, termasuk data pendaftaran di profil, tetap persis");
   assert.equal((await baca(`program/${pid}`)).jumlahPendaftar, 5);
 
   // b1 menghapus akunnya: tidak ada satu pun jejak uid itu di Firestore dan Storage, dan akun Auth hilang.
@@ -1152,7 +1151,9 @@ test("10. retensi: 13 bulan setelah berakhir hanya rekaman; 25 bulan data pesert
   assert.equal((await baca(`keanggotaan/${a1.uid}`)).programId, pid);
   assert.equal((await baca(P(`pertemuan/A_pu_1/coba/${b2.uid}`))).uid, b2.uid, "penghitung percobaan masih ada pada 13 bulan");
 
-  // WAKTU BERLALU (Admin SDK): program berakhir 25 bulan lalu. Data peserta lenyap; slot, materi, Meet, bank soal tetap.
+  // WAKTU BERLALU (Admin SDK): program berakhir 25 bulan lalu. Data peserta lenyap; slot, materi, Meet, bank soal, dan profil tetap.
+  const profilA1Sebelum = await baca(`pengguna/${a1.uid}`);
+  for (const kolom of ["noHp", "alamat", "tanggalLahir", "minat"]) assert.ok(kolom in profilA1Sebelum, `prasyarat: data profil ${kolom} ada`);
   await refProgram.update({ berakhir: StempelAdmin.fromMillis(bulanLalu(25)) });
   assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [], dataDihapus: [pid], galat: [] });
   assert.deepEqual(await hitung(), { pendaftar: 0, absen: 0, skor: 0, abstrak: 0, koreksi: 0, foto: 0, slot: 14, materi: 2, meet: 14, pertemuan: 42 });
@@ -1162,9 +1163,7 @@ test("10. retensi: 13 bulan setelah berakhir hanya rekaman; 25 bulan data pesert
   }
   assert.equal((await dbA.collectionGroup("coba").get()).size, 0, "penghitung percobaan ikut terhapus");
   assert.notEqual(await baca(P("pertemuan/A_pu_1/rahasia/kunci")), undefined, "rahasia bukan data per orang");
-  const profil = await baca(`pengguna/${a1.uid}`);
-  assert.notEqual(profil, undefined, "profil tetap ada");
-  for (const kolom of ["noHp", "alamat", "tanggalLahir", "minat"]) assert.equal(kolom in profil, false, `salinan profil ${kolom} dibersihkan`);
+  assert.deepEqual(await baca(`pengguna/${a1.uid}`), profilA1Sebelum, "A-148: profil, termasuk data pendaftaran di profil, tetap persis setelah retensi");
   program = await baca(`program/${pid}`);
   assert.ok(ms(program.dataDihapus) > STEMPEL, "dataDihapus terisi");
   assert.deepEqual([program.jumlahPendaftar, program.jumlahTentor, program.jumlahFasilitator, program.status], [0, 0, 0, "selesai"]);

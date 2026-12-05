@@ -1,18 +1,22 @@
 /**
- * Kaskade penghapusan data pribadi per uid (kontrak bagian 8.10 dan 12; amandemen A-06, A-34, A-36, A-56).
+ * Kaskade penghapusan data pribadi per uid (kontrak bagian 8.10 dan 12; amandemen A-06, A-34, A-36, A-56, A-148).
  *
  * SATU pelaksana untuk `kelolaPendaftar.hapus`, `keluarProgram`, `hapusPendaftarProgram`, dan `hapusAkunSaya`, serta
- * `batalDaftarProgram` (hanya sisa catatan internal dan salinan profil, lihat `daftar/bersihkan.ts`). Daftar
+ * `batalDaftarProgram` (hanya sisa catatan internal dan data kegiatan, lihat `daftar/bersihkan.ts`). Daftar
  * tempat data pribadi TIDAK ditulis ulang di sini: pelaksana membaca `KOLEKSI_DATA_PER_UID` (skema.ts) dan
  * menjalankan tindakan tiap entri menurut `jangkau`-nya. Entri baru dengan `jangkau` atau `tindakan` yang belum
  * dikenal membuat pelaksana MELEMPAR galat (bukan melewatkannya diam-diam), karena data pribadi tidak boleh tertinggal.
  *
- * Entri tanpa `{pid}` di jalurnya (`keanggotaan`, `bank`, `bank_soal`, `profil`) jalan sekali setelah semua program. Entri
- * `bank` (gambar soal bank milik akun) hanya jalan untuk hapus akun, tidak untuk keluar dari satu program.
+ * Entri tanpa `{pid}` di jalurnya (`keanggotaan`, `bank`, `bank_soal`, `fotoAkun`, `bacaanKabar`) jalan sekali setelah semua
+ * program. Entri `bank` (gambar soal bank milik akun) hanya jalan untuk hapus akun, tidak untuk keluar dari satu program.
+ *
+ * Profil `pengguna/{uid}` (termasuk data yang diisi di Profil dan ditampilkan formulir pendaftaran: nomor HP, alamat,
+ * tanggal lahir, SNBP, minat, wali) BUKAN entri registri (A-148): milik akun, tidak dibersihkan per program atau oleh
+ * retensi. `hapusAkunSaya` menghapus dokumennya utuh.
  *
  * Urutan entri mengikuti registri, dan itu penting: `pendaftar` dan `keanggotaan` (pintu masuk) dihapus lebih dulu,
  * sehingga `aturSlot`, `absen`, dan pendaftaran ulang yang serentak tidak bisa memasukkan uid itu lagi sebelum
- * `slot`, `skor`, `absen`, dan seterusnya dibersihkan; salinan profil dibersihkan terakhir. Satu-satunya penyimpangan:
+ * `slot`, `skor`, `absen`, dan seterusnya dibersihkan. Satu-satunya penyimpangan:
  * `pendaftarTerakhir` (penghapusan massal yang mencari orangnya lewat dokumen `pendaftar`, lihat `hapusPendaftarProgram`).
  *
  * Sifat: idempoten (panggilan kedua tidak mengubah apa pun, penghitung tidak berkurang dua kali), toleran terhadap
@@ -78,12 +82,13 @@ export interface RingkasanHapusUid {
  * Entri registri untuk menghapus PII pendaftar saja (`hapusPendaftarProgram` untuk seminar, bagian 8.11). Jawaban formulir
  * kabar dan berkasnya ikut (A-130): isinya bisa memuat data pribadi apa pun yang ditanyakan admin.
  */
-export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "foto", "profil"] as const;
+export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "foto"] as const;
 
 /**
  * Entri registri untuk menghapus SEMUA data peserta satu program bimbel (`hapusPendaftarProgram` untuk bimbel; sama dengan
  * butir (b) `retensi`, bagian 8.9): pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, jawaban
- * formulir kabar beserta berkasnya, coba, foto, dan salinan profil. Tidak memuat `slot`, `materi.penulisUid`, kolom pelaku `pertemuan`/`meet`/`koreksi.olehUid`/`hadiah.olehUid`/
+ * formulir kabar beserta berkasnya, coba, dan foto. Data profil di `pengguna/{uid}` tetap sampai akun dihapus (A-148).
+ * Tidak memuat `slot`, `materi.penulisUid`, kolom pelaku `pertemuan`/`meet`/`koreksi.olehUid`/`hadiah.olehUid`/
  * `kampanye.*OlehUid`, dan `bank_soal`: tim pengajar, materi, dokumen pertemuan, dan kampanye (catatan kerja admin) tetap. Yang tidak dihapus di sini tidak akan dibersihkan otomatis:
  * `dataDihapus` yang terisi membuat `retensi` melewati program itu.
  */
@@ -100,14 +105,7 @@ export const ENTRI_DATA_PESERTA = [
   "jawabanBerkas",
   "coba",
   "foto",
-  "profil",
 ] as const;
-
-/**
- * Kolom salinan data pendaftaran di `pengguna/{uid}` yang dibersihkan (sama dengan daftar `hapusPendaftarProgram`
- * lama). `nama`, `sekolah`, `kelas`, dan `kota` adalah isian profil milik pengguna, bukan salinan.
- */
-export const KOLOM_SALINAN_PROFIL = ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali"] as const;
 
 /** Isi anonim butir bank soal berstatus `diajukan`/`disetujui` (bagian 8.10). */
 export const ANONIM_BANK_SOAL = { penulisUid: null, penulisNama: "", catatanAdmin: "" } as const;
@@ -126,7 +124,6 @@ export const TINDAKAN_JANGKAU: Readonly<Record<CaraJangkau, Tindakan>> = {
   kolomPelaku: "isiNull",
   bankSoal: "hapusDrafAnonimkan",
   prefixStorage: "hapus",
-  profil: "bersihkanSalinan",
 };
 
 const NAMA_PENDAFTAR = "pendaftar";
@@ -795,34 +792,6 @@ async function jalankanPrefixStorageAkun(k: Konteks, e: EntriDataPerUid, pid: st
   tambah(k, e.nama, await hapusBerkasAwalan(await k.bucket(), isiJalur(e.jalur, { uid: k.uid }), pertahankan));
 }
 
-/**
- * Masih terdaftar di program LAIN (selain `kecualiPid`) yang dokumennya ada? Pendaftar yatim (program hilang) tidak
- * dihitung. Program yang sedang diproses dikecualikan supaya hasilnya tidak bergantung pada urutan penghapusan.
- */
-async function masihTerdaftar(db: Firestore, uid: string, kecualiPid: string | null): Promise<boolean> {
-  const snap = await db.collectionGroup(KOLEKSI.pendaftar).where("uid", "==", uid).select().get();
-  const id = new Set<string>();
-  for (const d of snap.docs) {
-    const pid = idProgramDariJalur(d.ref.path);
-    if (pid !== null && pid !== kecualiPid) id.add(pid);
-  }
-  if (id.size === 0) return false;
-  const program = await db.getAll(...[...id].map((p) => db.collection(KOLEKSI.program).doc(p)));
-  return program.some((p) => p.exists);
-}
-
-async function jalankanProfil(k: Konteks, e: EntriDataPerUid, pid: string | null): Promise<void> {
-  const ref = k.db.doc(isiJalur(e.jalur, { uid: k.uid }));
-  const [snap, terdaftar] = await Promise.all([ref.get(), masihTerdaftar(k.db, k.uid, pid)]);
-  if (!snap.exists || terdaftar) return;
-  const kosong: Record<string, unknown> = {};
-  for (const kolom of KOLOM_SALINAN_PROFIL) if (snap.get(kolom) !== undefined) kosong[kolom] = FieldValue.delete();
-  if (Object.keys(kosong).length === 0) return;
-  k.penulis.perbarui(ref, kosong);
-  tambah(k, e.nama, 1);
-  await k.penulis.tunggu();
-}
-
 async function jalankanEntri(k: Konteks, e: EntriDataPerUid, pid: string | null): Promise<void> {
   switch (e.jangkau) {
     case "dokumenUid":
@@ -837,8 +806,6 @@ async function jalankanEntri(k: Konteks, e: EntriDataPerUid, pid: string | null)
       return jalankanBankSoal(k, e, pid);
     case "prefixStorage":
       return perluPid(e) ? jalankanPrefixStorage(k, e, wajibPid(e, pid)) : jalankanPrefixStorageAkun(k, e, pid);
-    case "profil":
-      return jalankanProfil(k, e, pid);
   }
 }
 
@@ -874,7 +841,7 @@ async function temukanIdProgram(db: Firestore, uid: string, entri: readonly Entr
  * Hapus data pribadi `uid` menurut registri `KOLEKSI_DATA_PER_UID`.
  *
  * - `programId` string: hanya program itu (keanggotaan hanya bila menunjuk program itu; butir bank soal hanya yang
- *   dibuat untuk program itu; salinan profil dibersihkan bila orang itu tidak terdaftar di program lain yang masih ada).
+ *   dibuat untuk program itu). Profil `pengguna/{uid}` tidak disentuh (A-148).
  * - `programId` null: SEMUA program (hapus akun); keanggotaan dihapus apa pun program yang ditunjuk dan semua butir
  *   bank soal milik uid diproses. Hanya di sini gambar `bank/{uid}/` dihapus (milik akun, bukan program), kecuali yang
  *   masih dirujuk butir bank soal yang dipertahankan.
@@ -916,7 +883,7 @@ export async function hapusDataUid(db: Firestore, uid: string, opsi: OpsiHapusDa
       await jalankanBerbatas(semua, PROGRAM_SERENTAK, async (pid) => {
         for (const e of perProgram) await jalankanEntri(k, e, pid);
       });
-      // Entri tanpa {pid} (keanggotaan, bank soal, salinan profil) sesudah semua program: pendaftar sudah tiada.
+      // Entri tanpa {pid} (keanggotaan, bank soal, berkas dan dokumen milik akun) sesudah semua program: pendaftar sudah tiada.
       for (const e of entri.filter((x) => !perluPid(x))) await jalankanEntri(k, e, null);
     }
     await penulis.tutup();

@@ -1570,7 +1570,7 @@ describe("batalDaftarProgram", () => {
     }
   });
 
-  test("setelah batal: catatan internal admin dan salinan profil hilang; pendaftar, keanggotaan, foto, dan penghitung seperti semula", async () => {
+  test("setelah batal: catatan internal admin hilang; data profil tetap (A-148); pendaftar, keanggotaan, foto, dan penghitung seperti semula", async () => {
     const pid = await semaiProgram();
     const lain = await semaiProgram({ judul: "Bimbel Lain Catatan" });
     const a = await alur.akun("batal-sisa");
@@ -1585,7 +1585,7 @@ describe("batalDaftarProgram", () => {
       await setDoc(doc(db, `program/${lain}/catatanInternal/${a.uid}`), catatan);
     });
     const profil = await alur.baca(`pengguna/${a.uid}`);
-    for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali"]) assert.ok(kolom in profil, `prasyarat: salinan ${kolom} ada`);
+    for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali"]) assert.ok(kolom in profil, `prasyarat: data profil ${kolom} ada`);
     assert.equal((await pindaiJejakProgram(pid, a.uid)).length > 0, true, "prasyarat: pemindai menemukan jejak sebelum batal");
 
     assert.deepEqual(await batal(a, pid), { dibatalkan: true });
@@ -1593,9 +1593,8 @@ describe("batalDaftarProgram", () => {
     await tidakAdaJejak(pid, a.uid);
     assert.equal(await alur.baca(`program/${pid}/catatanInternal/${a.uid}`), undefined, "catatan internal dihapus");
     assert.deepEqual(await pindaiJejakProgram(pid, a.uid), [], "tidak ada jejak uid di dokumen program itu dan keanggotaan");
-    const sesudah = await alur.baca(`pengguna/${a.uid}`);
-    for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali"]) assert.equal(kolom in sesudah, false, `salinan ${kolom} dibersihkan`);
-    for (const kolom of ["nama", "email", "peran", "sekolah", "kelas", "kota"]) assert.equal(sesudah[kolom], profil[kolom], `isian profil milik pengguna tetap: ${kolom}`);
+    // Profil diisi dan diubah di Profil (A-147), jadi milik akun dan tetap sampai akun dihapus (A-148): batal tidak menyentuhnya.
+    assert.deepEqual(await alur.baca(`pengguna/${a.uid}`), profil, "profil, termasuk data pendaftaran di profil, tetap persis");
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1, "penghitung turun tepat satu (tidak dua kali)");
     assert.ok(await alur.baca(`program/${lain}/catatanInternal/${a.uid}`), "catatan di program lain tidak tersentuh");
     // Orang lain di program yang sama tidak tersentuh.
@@ -1604,7 +1603,7 @@ describe("batalDaftarProgram", () => {
     assert.equal((await alur.baca(`pengguna/${kontrol.uid}`)).noHp, "081234567890");
   });
 
-  test("salinan profil dipertahankan selama orang itu masih terdaftar di program lain (seminar); dibersihkan setelah pendaftaran terakhir batal", async () => {
+  test("data profil tetap setelah batal di program mana pun, juga setelah pendaftaran terakhir batal (A-148)", async () => {
     const bimbel = await semaiProgram();
     const seminar = await semaiSeminar();
     const a = await alur.akun("batal-profil-lain");
@@ -1618,32 +1617,29 @@ describe("batalDaftarProgram", () => {
     await batal(a, bimbel);
     assert.equal(await alur.baca(`program/${bimbel}/catatanInternal/${a.uid}`), undefined, "catatan program yang dibatalkan hilang");
     const masihTerdaftar = await alur.baca(`pengguna/${a.uid}`);
-    assert.equal(masihTerdaftar.noHp, "081234567890", "masih terdaftar di seminar: salinan profil tetap");
+    assert.equal(masihTerdaftar.noHp, "081234567890", "masih terdaftar di seminar: data profil tetap");
     assert.ok("alamat" in masihTerdaftar && "minat" in masihTerdaftar);
     assert.ok(await alur.baca(`program/${seminar}/catatanInternal/${a.uid}`), "catatan seminar tidak tersentuh");
 
     await batal(a, seminar);
     assert.equal(await alur.baca(`program/${seminar}/catatanInternal/${a.uid}`), undefined, "seminar juga dibersihkan setelah batal");
-    const bersih = await alur.baca(`pengguna/${a.uid}`);
-    for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali"]) assert.equal(kolom in bersih, false, `salinan ${kolom} dibersihkan setelah pendaftaran terakhir batal`);
-    assert.equal(bersih.nama, "Adik Pejuang", "nama dan isian profil lain milik pengguna tetap (salinan terakhir dari pendaftaran seminar)");
+    assert.deepEqual(await alur.baca(`pengguna/${a.uid}`), masihTerdaftar, "tidak terdaftar di mana pun: data profil tetap sampai akun dihapus");
     assert.deepEqual(await pindaiJejakProgram(seminar, a.uid), []);
     assert.deepEqual(await pindaiJejakProgram(bimbel, a.uid), []);
   });
 
-  test("seminar: batal membersihkan catatan internal dan salinan profil", async () => {
+  test("seminar: batal membersihkan catatan internal; data profil tetap (A-148)", async () => {
     const seminar = await semaiSeminar({ seleksi: "manual" });
     const a = await alur.akun("batal-seminar-sisa");
     await daftarSeminar(a, seminar);
     await alur.seed((db) => setDoc(doc(db, `program/${seminar}/catatanInternal/${a.uid}`), { uid: a.uid, teks: "Catatan seminar", diperbarui: waktu(-MENIT) }));
-    assert.equal((await alur.baca(`pengguna/${a.uid}`)).noHp, "081234567890", "prasyarat: salinan ada");
+    const profilAwal = await alur.baca(`pengguna/${a.uid}`);
+    assert.equal(profilAwal.noHp, "081234567890", "prasyarat: data profil ada");
 
     assert.deepEqual(await batal(a, seminar), { dibatalkan: true });
     assert.equal(await bacaPendaftar(seminar, a.uid), undefined);
     assert.equal(await alur.baca(`program/${seminar}/catatanInternal/${a.uid}`), undefined);
-    const profil = await alur.baca(`pengguna/${a.uid}`);
-    for (const kolom of ["noHp", "alamat", "minat"]) assert.equal(kolom in profil, false, `salinan ${kolom} dibersihkan`);
-    assert.equal(profil.sekolah, "SMAN 1 Dukun", "isian profil milik pengguna tetap");
+    assert.deepEqual(await alur.baca(`pengguna/${a.uid}`), profilAwal, "profil, termasuk nomor HP, alamat, dan minat, tetap persis");
     assert.equal((await bacaProgram(seminar)).jumlahPendaftar, 0);
     assert.deepEqual(await pindaiJejakProgram(seminar, a.uid), []);
   });
@@ -1686,11 +1682,11 @@ describe("batalDaftarProgram", () => {
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
   });
 
-  test("profil yang sudah hilang atau tanpa salinan: batal tetap berhasil dan tidak membuat profil", async () => {
+  test("profil yang sudah hilang atau tanpa data pendaftaran: batal tetap berhasil dan tidak membuat profil", async () => {
     const pid = await semaiProgram({ jumlahPendaftar: 1 });
     const a = await alur.akun("batal-tanpa-salinan");
     await semaiPendaftar(pid, a.uid, { status: "menunggu" });
-    assert.equal("noHp" in (await alur.baca(`pengguna/${a.uid}`)), false, "prasyarat: profil tanpa salinan");
+    assert.equal("noHp" in (await alur.baca(`pengguna/${a.uid}`)), false, "prasyarat: profil tanpa data pendaftaran");
     assert.deepEqual(await batal(a, pid), { dibatalkan: true });
     assert.equal(await bacaPendaftar(pid, a.uid), undefined);
 

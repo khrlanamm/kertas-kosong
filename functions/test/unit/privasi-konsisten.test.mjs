@@ -233,6 +233,17 @@ describe("privasi.astro: klaim yang wajib ada", () => {
     assert.ok(kalimatMemuat(keluarProgram, [...data, "keanggotaan"]), `kalimat keluar dari program harus menyebut semua ini: ${[...data, "keanggotaan"].join(", ")}`);
   });
 
+  test("data pendaftaran di profil tetap sampai akun dihapus, juga setelah keluar dari program (A-148)", () => {
+    const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("pengguna"));
+    assert.match(baris.retensi, /^sampai akun dihapus/);
+    assert.ok(setelah("data pendaftaran di profil (nomor HP", "Sampai akunmu dihapus.", 200), "baris masa simpan data pendaftaran di profil");
+    assert.ok(!adaKata("data pendaftaranmu dihapus"), "masa simpan profil tidak lagi bergantung pada data pendaftaran");
+    assert.ok(!adaKata("salinan di profil") && !adaKata("salinan data pendaftaran"), "data di profil diisi di Profil, bukan salinan dari pendaftaran");
+    assert.ok(setelah("Keluar dari program kapan saja", "data pendaftaran di profil tetap tersimpan sampai akun dihapus", 450));
+    assert.ok(kalimatMemuat(kalimatHapus("(?<!tanpa )menghapus akun"), ["data pendaftaran di profil"]), "hapus akun menghapus data di profil");
+    assert.ok(berdekatan("data pendaftaran di profil", "halaman Profil", 300), "halaman menyebut tempat mengubahnya");
+  });
+
   test("cara meminta rekaman diturunkan lewat panitia", () => {
     assert.ok(berdekatan("rekaman", "diturunkan", 100), '"rekaman" harus berdekatan dengan "diturunkan"');
     assert.ok(adaKata("panitia"));
