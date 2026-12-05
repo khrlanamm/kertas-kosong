@@ -12,6 +12,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/umum.dart';
+import '../../kabar/kartu_kabar_terbaru.dart';
 import '../fasilitator/beranda_fasilitator.dart';
 import '../peserta/beranda_peserta.dart';
 import '../tentor/beranda_tentor.dart';
@@ -41,7 +42,9 @@ class HalamanBeranda extends ConsumerWidget {
 }
 
 /// Satu kartu penjelasan di tengah halaman (mendatar dan tegak) dengan tombol aksi. [rincian] tampil di bawah pesan,
-/// mis. nama program dan peran yang sedang ditinjau. Bisa digulir bila tidak muat (layar pendek atau huruf besar).
+/// mis. nama program dan peran yang sedang ditinjau. Di bawahnya kartu kabar terbaru (kabar umum terlihat semua akun
+/// berprofil), yang tidak tampil selama memuat atau bila belum ada kabar. Bisa digulir bila tidak muat (layar pendek atau
+/// huruf besar).
 class _KartuPengarah extends StatelessWidget {
   const _KartuPengarah({required this.ikon, required this.judul, this.pesan, this.rincian, this.aksi = const []});
 
@@ -67,11 +70,17 @@ class _KartuPengarah extends StatelessWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
-              child: Kosong(
-                ikon: ikon,
-                judul: judul,
-                pesan: pesan,
-                aksi: bawah.isEmpty ? null : Column(mainAxisSize: MainAxisSize.min, children: bawah),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Kosong(
+                    ikon: ikon,
+                    judul: judul,
+                    pesan: pesan,
+                    aksi: bawah.isEmpty ? null : Column(mainAxisSize: MainAxisSize.min, children: bawah),
+                  ),
+                  const KartuKabarTerbaru(jarakAtas: Jarak.s5),
+                ],
               ),
             ),
           ),

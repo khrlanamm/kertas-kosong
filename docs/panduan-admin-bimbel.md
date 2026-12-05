@@ -32,7 +32,7 @@ Istilah yang dipakai:
 
 Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**.
 
-Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**. Panduan ini membahas Program, Bank soal, Alumni (bagian 19), dan Kabar (bagian 20).
+Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**. Di ponsel, bilah bawah memuat empat menu pertama dan **Lainnya**; **Alumni** dan **Kabar** ada di dalam **Lainnya**. Panduan ini membahas Program, Bank soal, Alumni (bagian 19), dan Kabar (bagian 20).
 
 ## 2. Membuat program (bimbel dan seminar)
 
@@ -477,12 +477,12 @@ Menghapus: tekan **Hapus** di baris orangnya. Lakukan paling lambat 3 × 24 jam 
 
 ## 20. Kabar dan formulir
 
-Kabar adalah pengumuman di portal. Anggota melihatnya di ikon lonceng di bilah atas (dengan jumlah kabar baru) dan di halaman **Kabar**. Kabar bisa muncul sebagai popup dan bisa berisi formulir, misalnya pendataan status SNBP beserta buktinya. Portal tetap tidak mengirim email atau WhatsApp; kabar hanya terlihat saat anggota membuka portal.
+Kabar adalah pengumuman di portal. Anggota melihatnya di ikon lonceng di bilah atas (dengan jumlah kabar baru), di kartu **Kabar terbaru** di beranda (paling banyak tiga kabar terbaru, dengan tombol **Lihat semua kabar**), dan di halaman **Kabar**. Kabar bisa muncul sebagai popup dan bisa berisi formulir, misalnya pendataan status SNBP beserta buktinya. Portal tetap tidak mengirim email atau WhatsApp; kabar hanya terlihat saat anggota membuka portal.
 
 Ada dua macam kabar:
 
 - Kabar program dibuat di langkah **Kabar** editor program (bimbel dan seminar). Kabar ini untuk anggota diterima program itu, bisa disaring per peran dan kelas, dan bisa berupa **Info** atau **Formulir**.
-- Kabar umum dibuat di menu **Kabar** admin. Kabar ini tampil untuk semua akun portal yang sudah berprofil, misalnya jadwal libur atau pemeliharaan. Kabar umum hanya berupa info, tanpa sasaran dan tanpa formulir.
+- Kabar umum dibuat di menu **Kabar** admin (di ponsel: **Lainnya**, lalu **Kabar**). Kabar ini tampil untuk semua akun portal yang sudah berprofil, misalnya jadwal libur atau pemeliharaan. Kabar umum hanya berupa info, tanpa sasaran dan tanpa formulir.
 
 Membuat kabar:
 
@@ -504,7 +504,7 @@ Menyusun formulir:
 - Paling banyak 20 pertanyaan dan 2 unggah berkas per formulir. Nyalakan **Wajib diisi** untuk pertanyaan yang harus dijawab.
 - **Tampilkan pertanyaan ini** membuat pertanyaan hanya muncul bila pertanyaan pilihan sebelumnya dijawab dengan opsi tertentu, misalnya bukti kelulusan hanya bila status SNBP dijawab "Ya".
 
-Anggota mengisi formulir dari popup atau dari tombol **Isi formulir** di halaman **Kabar**, lalu menekan **Kirim jawaban**. Selama formulir dibuka, anggota bisa menekan **Ubah jawaban**; berkas yang sudah diunggah tetap tersimpan bila tidak diganti.
+Anggota mengisi formulir dari popup atau dari tombol **Isi formulir** di halaman **Kabar**, lalu menekan **Kirim jawaban**. Selama formulir dibuka, anggota bisa menekan **Ubah jawaban**; berkas yang sudah diunggah tetap tersimpan bila tidak diganti. Berkas pengganti disimpan sebagai berkas baru, dan berkas lama baru dihapus setelah jawaban baru tersimpan, jadi berkas tidak hilang walau pengiriman gagal di tengah jalan. Bila admin menyimpan, menarik, atau menerbitkan ulang kabar tepat saat anggota mengirim, anggota mendapat pesan "Formulir baru saja diubah. Kirim ulang jawabanmu." dan cukup mengirim lagi.
 
 Sesudah formulir dijawab, jenis kabar, waktu mulai, dan pertanyaan lama terkunci. Teks pertanyaan, keterangan, dan label opsi masih bisa diubah. Pertanyaan baru hanya bisa ditambahkan di akhir dan tidak boleh wajib. Sasaran hanya bisa diperluas. Mengubah kabar yang sudah terbit meminta konfirmasi karena perubahannya langsung terlihat anggota.
 

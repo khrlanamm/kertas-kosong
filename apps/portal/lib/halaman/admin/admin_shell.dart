@@ -6,13 +6,18 @@ import '../../tema.dart';
 import '../../widget/merek.dart';
 import '../../widget/umum.dart';
 
+typedef _Menu = ({IconData ikon, String label, String rute});
+
+/// Kerangka panel admin dengan enam menu: rel samping mulai 900 dp, bilah bawah di bawahnya. Bilah bawah memuat keenam menu
+/// mulai [lebarEnamMenu]; di ponsel hanya empat menu pertama ditambah **Lainnya**, yang membuka lembar bawah berisi sisanya
+/// (Alumni dan Kabar).
 class AdminShell extends StatelessWidget {
   const AdminShell({super.key, required this.lokasi, required this.child});
 
   final String lokasi;
   final Widget child;
 
-  static const _menu = [
+  static const List<_Menu> _menu = [
     (ikon: Icons.app_registration, label: 'Program', rute: Rute.adminProgram),
     (ikon: Icons.edit_note, label: 'Tryout', rute: Rute.adminUjian),
     (ikon: Icons.quiz_outlined, label: 'Bank soal', rute: Rute.adminBankSoal),
@@ -21,29 +26,62 @@ class AdminShell extends StatelessWidget {
     (ikon: Icons.campaign_outlined, label: 'Kabar', rute: Rute.adminKabar),
   ];
 
-  /// Di bawah lebar ini bilah bawah hanya memuat lima menu pertama: enam label tidak muat satu baris di ponsel (390 dp,
-  /// skala teks 1,3). Kabar umum tetap terbuka dari rel di layar lebar, dari bilah bawah di tablet, dan lewat alamatnya.
+  /// Di bawah lebar ini enam label tidak muat satu baris di bilah bawah (390 dp, skala teks besar), jadi bilah bawah memuat
+  /// [_menuPonsel] menu pertama dan item **Lainnya** untuk sisanya.
   static const double lebarEnamMenu = 480;
 
-  static int _terpilih(List<({IconData ikon, String label, String rute})> menu, String lokasi) =>
-      menu.indexWhere((m) => lokasi.startsWith(m.rute)).clamp(0, menu.length - 1);
+  /// Jumlah menu yang langsung tampil di bilah bawah ponsel; item kelima adalah **Lainnya**.
+  static const int _menuPonsel = 4;
+
+  /// Indeks menu untuk [lokasi] (halaman menu itu atau anaknya), atau null bila tidak ada menu yang cocok.
+  static int? _terpilih(String lokasi) {
+    final i = _menu.indexWhere((m) => lokasi == m.rute || lokasi.startsWith('${m.rute}/'));
+    return i < 0 ? null : i;
+  }
 
   @override
   Widget build(BuildContext context) {
     final lebarLayar = MediaQuery.sizeOf(context).width;
-    final lebar = lebarLayar >= 900;
-    if (!lebar) {
-      final menu = lebarLayar >= lebarEnamMenu ? _menu : _menu.take(5).toList();
+    final terpilih = _terpilih(lokasi);
+    if (lebarLayar < 900) {
+      final enam = lebarLayar >= lebarEnamMenu;
+      final utama = enam ? _menu : _menu.sublist(0, _menuPonsel);
+      final lainnya = enam ? const <_Menu>[] : _menu.sublist(_menuPonsel);
+      // Halaman menu di dalam Lainnya menyorot item Lainnya.
+      final indeks = terpilih == null ? null : (terpilih < utama.length ? terpilih : utama.length);
+      Widget bilah = NavigationBar(
+        selectedIndex: indeks ?? 0,
+        onDestinationSelected: (i) {
+          if (i < utama.length) {
+            context.go(utama[i].rute);
+          } else {
+            _bukaLainnya(context, lainnya, terpilih);
+          }
+        },
+        destinations: [
+          for (final m in utama) NavigationDestination(icon: Icon(m.ikon), label: m.label),
+          if (lainnya.isNotEmpty) const NavigationDestination(icon: Icon(Icons.more_horiz), label: 'Lainnya'),
+        ],
+      );
+      if (indeks == null) {
+        // NavigationBar selalu memilih satu item. Halaman di luar menu (saat ini tidak ada) tidak boleh tampak sebagai
+        // halaman Program, jadi semua item digambar seperti tidak terpilih.
+        final tema = NavigationBarTheme.of(context);
+        bilah = NavigationBarTheme(
+          data: tema.copyWith(
+            indicatorColor: Colors.transparent,
+            labelTextStyle: WidgetStatePropertyAll(tema.labelTextStyle?.resolve(const {})),
+            iconTheme: WidgetStatePropertyAll(tema.iconTheme?.resolve(const {})),
+          ),
+          child: bilah,
+        );
+      }
       return Scaffold(
         body: child,
         bottomNavigationBar: DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: const BoxDecoration(border: Border(top: BorderSide(color: Warna.garis))),
-          child: NavigationBar(
-            selectedIndex: _terpilih(menu, lokasi),
-            onDestinationSelected: (i) => context.go(menu[i].rute),
-            destinations: [for (final m in menu) NavigationDestination(icon: Icon(m.ikon), label: m.label)],
-          ),
+          child: bilah,
         ),
       );
     }
@@ -51,7 +89,7 @@ class AdminShell extends StatelessWidget {
       body: Row(
         children: [
           NavigationRail(
-            selectedIndex: _terpilih(_menu, lokasi),
+            selectedIndex: terpilih,
             labelType: NavigationRailLabelType.all,
             backgroundColor: Colors.white,
             leading: const Padding(
@@ -70,6 +108,32 @@ class AdminShell extends StatelessWidget {
           const VerticalDivider(width: 1),
           Expanded(child: child),
         ],
+      ),
+    );
+  }
+
+  /// Lembar bawah **Lainnya**: menu yang tidak muat di bilah bawah ponsel. Bisa digulir bila teks diperbesar.
+  void _bukaLainnya(BuildContext context, List<_Menu> menu, int? terpilih) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (lembar) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(Jarak.s2, 0, Jarak.s2, Jarak.s4),
+          children: [
+            for (final m in menu)
+              ListTile(
+                leading: Icon(m.ikon),
+                title: Text(m.label),
+                selected: terpilih != null && _menu[terpilih] == m,
+                onTap: () {
+                  Navigator.pop(lembar);
+                  context.go(m.rute);
+                },
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -7,6 +7,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/umum.dart';
+import '../../kabar/kartu_kabar_terbaru.dart';
 import '../konsultasi/kartu_konsultasi.dart';
 import 'kartu_info.dart';
 import 'kartu_pertemuan.dart';
@@ -15,10 +16,11 @@ import 'kartu_poin.dart';
 /// Lebar area konten mulai dari mana beranda dibagi dua kolom.
 const double lebarDuaKolomPeserta = 900;
 
-/// Beranda peserta (diterima, sudah berkelas): pertemuan berikutnya, kelas lain, poin dan peringkat, lencana, jadwal
-/// terdekat, tim pengajar, rekaman, Konsultasi Jurusan (bila dibuka), riwayat poin, cara absen, dan panduan program. Tiap
-/// bagian memuat datanya sendiri dan menangani memuat, kosong, dan galat tanpa memblokir bagian lain. Tanpa Scaffold: bilah
-/// atas dan menu dari `AnggotaShell`.
+/// Beranda peserta (diterima, sudah berkelas): pertemuan berikutnya, kelas lain, kabar terbaru (bila ada), poin dan
+/// peringkat, lencana, jadwal terdekat, tim pengajar, rekaman, Konsultasi Jurusan (bila dibuka), riwayat poin, cara absen, dan
+/// panduan program. Tiap bagian memuat datanya sendiri dan menangani memuat, kosong, dan galat tanpa memblokir bagian lain
+/// (kabar terbaru tidak tampil selama memuat, saat gagal, atau tanpa kabar). Tanpa Scaffold: bilah atas dan menu dari
+/// `AnggotaShell`.
 class BerandaPeserta extends ConsumerWidget {
   const BerandaPeserta({super.key, required this.konteks});
 
@@ -48,6 +50,7 @@ class BerandaPeserta extends ConsumerWidget {
 
     final pertemuan = KartuPertemuanBerikutnya(konteks: konteks, program: program);
     final kelasLain = KartuKelasLain(konteks: konteks, program: program);
+    const kabar = KartuKabarTerbaru(jarakBawah: Jarak.s4);
     final poin = KartuPoin(konteks: konteks);
     final lencana = KartuLencana(konteks: konteks);
     final jadwal = KartuJadwalTerdekat(konteks: konteks, program: program);
@@ -59,7 +62,7 @@ class BerandaPeserta extends ConsumerWidget {
     final panduan = PanelPanduan(program: program);
 
     // Pertemuan berikutnya adalah kartu utama: selebar halaman di atas kolom. Di layar lebar sisanya dibagi dua kolom
-    // (kegiatan kelas di kiri, poin dan panduan di kanan); di layar sempit satu kolom.
+    // (kegiatan kelas di kiri, kabar, poin, dan panduan di kanan); di layar sempit satu kolom.
     return LayoutBuilder(
       builder: (context, batas) {
         final dua = batas.maxWidth >= lebarDuaKolomPeserta;
@@ -78,11 +81,11 @@ class BerandaPeserta extends ConsumerWidget {
                       children: [
                         Expanded(child: Column(children: [kelasLain, jadwal, tim, rekaman, ?konsultasi])),
                         const SizedBox(width: Jarak.s4),
-                        Expanded(child: Column(children: [poin, lencana, riwayat, caraAbsen, panduan])),
+                        Expanded(child: Column(children: [kabar, poin, lencana, riwayat, caraAbsen, panduan])),
                       ],
                     )
                   else
-                    Column(children: [kelasLain, poin, lencana, jadwal, tim, rekaman, ?konsultasi, riwayat, caraAbsen, panduan]),
+                    Column(children: [kelasLain, kabar, poin, lencana, jadwal, tim, rekaman, ?konsultasi, riwayat, caraAbsen, panduan]),
                 ],
               ),
             ),

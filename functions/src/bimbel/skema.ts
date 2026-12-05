@@ -1006,7 +1006,7 @@ export interface DokKabar {
   terbitPada: Stempel | null;
 }
 
-/** Berkas jawaban di Storage `jawaban/{pid}/{uid}/{kabarId}_{qid}` (hanya server). */
+/** Berkas jawaban di Storage `jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}` (hanya server; tanpa `_{acak}` untuk berkas sebelum A-138). */
 export interface BerkasJawaban {
   path: string;
   nama: string;
@@ -2770,7 +2770,9 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
           if (!adalahObjek(x) || !adalahObjek(x.berkas) || typeof x.berkas.path !== "string") continue;
           const pola = new RegExp(`^jawaban/${POLA.idDokumenAman.slice(1, -1)}/`);
           const akhir = `/${d.uid}/${d.kabarId}_${qid}`;
-          cek(pola.test(x.berkas.path) && x.berkas.path.endsWith(akhir) && x.berkas.path.split("/").length === 4, `isian.${qid}.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}`);
+          // Nama unik `{kabarId}_{qid}_{acak}` (A-138) atau nama tetap lama `{kabarId}_{qid}`.
+          const tanpaAcak = x.berkas.path.replace(/_[0-9a-f]{20}$/, "");
+          cek(pola.test(x.berkas.path) && tanpaAcak.endsWith(akhir) && x.berkas.path.split("/").length === 4, `isian.${qid}.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}_{acak}`);
         }
       }
       break;
@@ -3799,7 +3801,7 @@ export const JALUR_STORAGE = [
   { pola: "bank/{uid}/{berkas}", tulis: "penulis (tentor)", baca: "pemilik, admin", inventaris: "bank" },
   { pola: "soal/{ujianId}/{berkas}", tulis: "admin", baca: "akun login", inventaris: null },
   { pola: "alumni/{id}/{berkas}", tulis: "admin", baca: "admin (anggota lewat URL bertoken)", inventaris: "alumni" },
-  { pola: "jawaban/{pid}/{uid}/{kabarId}_{qid}", tulis: "server", baca: "server", inventaris: "jawabanBerkas" },
+  { pola: "jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}", tulis: "server", baca: "server", inventaris: "jawabanBerkas" },
 ] as const;
 
 /** Pernyataan satu query klien (bagian 11). `filter` berbentuk `kolom op`; `urutan` berbentuk `kolom asc|desc`. */

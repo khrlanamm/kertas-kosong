@@ -74,6 +74,44 @@
           "_t": "2027-03-27T02:00:00Z"
         }
       }
+    },
+    {
+      "nama": "berkas dengan nama unik {kabarId}_{qid}_{acak} (A-138)",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti_0123456789abcdef0123",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      }
     }
   ],
   "tidakSah": [
@@ -307,7 +345,7 @@
           "_t": "2027-03-27T02:00:00Z"
         }
       },
-      "galat": "isian.bukti.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}"
+      "galat": "isian.bukti.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}_{acak}"
     },
     {
       "nama": "jalur berkas di luar jawaban/",
@@ -346,7 +384,7 @@
           "_t": "2027-03-27T02:00:00Z"
         }
       },
-      "galat": "isian.bukti.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}"
+      "galat": "isian.bukti.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}_{acak}"
     },
     {
       "nama": "kunci isian bukan id pertanyaan",
@@ -475,6 +513,84 @@
         }
       },
       "galat": "jawaban.isian.saran.pilihan: kunci tidak dikenal"
+    },
+    {
+      "nama": "akhiran acak bukan 20 digit heksadesimal",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_bukti_0123456789ABCDEF0123",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "isian.bukti.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}_{acak}"
+    },
+    {
+      "nama": "akhiran acak menunjuk pertanyaan lain",
+      "id": "snbp-2027_uid-peserta-2",
+      "data": {
+        "uid": "uid-peserta-2",
+        "kabarId": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "bukti": {
+            "berkas": {
+              "path": "jawaban/prog-uji-2027/uid-peserta-2/snbp-2027_kampus_0123456789abcdef0123",
+              "nama": "pengumuman-snbp.pdf",
+              "tipe": "application/pdf",
+              "ukuran": 184320
+            }
+          },
+          "minat": {
+            "pilihan": [
+              "to",
+              "kj"
+            ]
+          }
+        },
+        "dikirim": {
+          "_t": "2027-03-26T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-27T02:00:00Z"
+        }
+      },
+      "galat": "isian.bukti.berkas.path: harus jawaban/{programId}/{uid}/{kabarId}_{qid}_{acak}"
     }
   ]
 }

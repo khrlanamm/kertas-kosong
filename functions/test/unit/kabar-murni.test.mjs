@@ -8,6 +8,8 @@ import * as S from "../../lib/bimbel/skema.js";
 const MULAI = Date.parse("2027-03-25T01:00:00Z");
 const SAMPAI = Date.parse("2027-04-30T17:00:00Z");
 const waktu = (ms) => ({ toMillis: () => ms });
+/** Token acak nama berkas unik (A-138). */
+const ACAK = "0123456789abcdef0123";
 
 const pilihan = (id, label, opsi, lain = {}) => ({ id, label, jenis: "pilihan", wajib: false, opsi: opsi.map((o) => ({ id: o, label: o.toUpperCase() })), ...lain });
 const teks = (id, label, lain = {}) => ({ id, label, jenis: "teks", wajib: false, ...lain });
@@ -107,9 +109,41 @@ describe("pesan galat persis kontrak (bagian 8.13)", () => {
 });
 
 describe("id dan jalur", () => {
-  test("idJawaban dan jalurBerkasJawaban", () => {
+  test("idJawaban dan jalurBerkasJawaban: nama tetap lama, atau nama unik dengan token acak (A-138)", () => {
     assert.equal(M.idJawaban("snbp-2027", "uid-1"), "snbp-2027_uid-1");
     assert.equal(M.jalurBerkasJawaban("prog-1", "uid-1", "snbp-2027", "bukti"), "jawaban/prog-1/uid-1/snbp-2027_bukti");
+    assert.equal(M.jalurBerkasJawaban("prog-1", "uid-1", "snbp-2027", "bukti", ACAK), `jawaban/prog-1/uid-1/snbp-2027_bukti_${ACAK}`);
+    for (const x of ["", "0123", ACAK.toUpperCase(), `${ACAK}0`, "../../foto/p/u/formal"]) {
+      assert.throws(() => M.jalurBerkasJawaban("prog-1", "uid-1", "snbp-2027", "bukti", x), /acak/, x);
+    }
+  });
+
+  test("jalurBerkasSah: hanya nama tetap lama atau nama unik untuk program, uid, kabar, dan pertanyaan itu", () => {
+    const sah = (path, qid = "bukti") => M.jalurBerkasSah(path, "prog-1", "uid-1", "snbp-2027", qid);
+    assert.equal(sah("jawaban/prog-1/uid-1/snbp-2027_bukti"), true, "nama tetap sebelum A-138");
+    assert.equal(sah(`jawaban/prog-1/uid-1/snbp-2027_bukti_${ACAK}`), true);
+    for (const x of [
+      `jawaban/prog-1/uid-2/snbp-2027_bukti_${ACAK}`,
+      `jawaban/prog-2/uid-1/snbp-2027_bukti_${ACAK}`,
+      `jawaban/prog-1/uid-1/lain_bukti_${ACAK}`,
+      `jawaban/prog-1/uid-1/snbp-2027_kampus_${ACAK}`,
+      `jawaban/prog-1/uid-1/snbp-2027_bukti_${ACAK.toUpperCase()}`,
+      `jawaban/prog-1/uid-1/snbp-2027_bukti_${ACAK.slice(1)}`,
+      `jawaban/prog-1/uid-1/snbp-2027_bukti_${ACAK}/x`,
+      "jawaban/prog-1/uid-1/snbp-2027_bukti_../../uid-2/snbp-2027_bukti",
+      "jawaban/prog-1/uid-1/snbp-2027_bukti/../../uid-2/snbp-2027_bukti",
+      "jawaban/prog-1/uid-1/snbp-2027_buktilain",
+      "jawaban/prog-1/uid-1/snbp-2027_bukti_",
+      "foto/prog-1/uid-1/formal",
+      "",
+      null,
+      5,
+    ]) {
+      assert.equal(sah(x), false, String(x));
+    }
+    // Pertanyaan berawalan sama tidak tertukar: `b` tidak membuka berkas `bukti`.
+    assert.equal(sah("jawaban/prog-1/uid-1/snbp-2027_bukti", "b"), false);
+    assert.equal(sah(`jawaban/prog-1/uid-1/snbp-2027_b_${ACAK}`, "b"), true);
   });
 
   test("pola id kabar: tanpa garis bawah (pemisah id jawaban), 1..60, diawali huruf atau angka", () => {
@@ -395,12 +429,48 @@ describe("putuskanIsian", () => {
     assert.equal(h.isian.bukti, undefined);
   });
 
+  test("berkasLepas: berkas lama yang diganti atau tersembunyi; yang dipertahankan dan jalur rusak tidak", () => {
+    const lamaB = { path: jalur("bukti"), nama: "lama.pdf", tipe: "application/pdf", ukuran: 9 };
+    const lama = { status: { pilihan: ["ya"] }, kampus: { teks: "UI" }, bukti: { berkas: lamaB } };
+    const sah = (qid, path) => M.jalurBerkasSah(path, "prog-1", "uid-1", "snbp-2027", qid);
+    const tetapDari = (isian) => ok(putus({ status: { pilihan: ["ya"] }, kampus: { teks: "ITB" } }, {}, isian)).isian;
+    const jalurUnik = (qid) => M.jalurBerkasJawaban("prog-1", "uid-1", "snbp-2027", qid, ACAK);
+    const ganti = ok(M.putuskanIsian(formulir(), { status: { pilihan: ["ya"] }, kampus: { teks: "ITB" } }, { bukti: pdf }, lama, jalurUnik));
+    assert.equal(ganti.isian.bukti.berkas.path, jalurUnik("bukti"));
+    assert.deepEqual(M.berkasLepas(lama, ganti.isian, sah), [jalur("bukti")], "diganti berkas baru");
+    assert.deepEqual(M.berkasLepas(ganti.isian, tetapDari(ganti.isian), sah), [], "berkas unik yang dipertahankan");
+    const tetap = ok(putus({ status: { pilihan: ["ya"] }, kampus: { teks: "ITB" } }, {}, lama));
+    assert.deepEqual(M.berkasLepas(lama, tetap.isian, sah), [], "dipertahankan");
+    const sembunyi = ok(putus({ status: { pilihan: ["tidak"] } }, {}, lama));
+    assert.deepEqual(M.berkasLepas(lama, sembunyi.isian, sah), [jalur("bukti")], "pertanyaannya kini tersembunyi");
+    assert.deepEqual(M.berkasLepas(null, ganti.isian, sah), [], "kiriman pertama");
+    const rusak = { bukti: { berkas: { ...lamaB, path: "jawaban/prog-1/uid-2/snbp-2027_bukti" } }, kampus: { berkas: { ...lamaB, path: jalur("kampus") } } };
+    assert.deepEqual(M.berkasLepas(rusak, {}, sah), [jalur("kampus")], "jalur milik orang lain tidak pernah dihapus");
+  });
+
   test("isian hasil selalu lolos skema dokumen jawaban", () => {
     const h = ok(putus({ status: { pilihan: ["ya"] }, kampus: { teks: "UI" }, minat: { pilihan: ["km"] } }, { bukti: pdf }));
     const dok = { uid: "uid-1", kabarId: "snbp-2027", isian: h.isian, dikirim: waktu(MULAI), diperbarui: waktu(MULAI) };
     // Jalur berkas di dokumen memakai programId dari id dokumen jawaban; periksaBentukDokumen memeriksa uid dan kabarId.
     const galatDok = S.periksaBentukDokumen("jawaban", dok, "snbp-2027_uid-1");
     assert.deepEqual(galatDok, []);
+    const unik = M.putuskanIsian(formulir(), { status: { pilihan: ["ya"] }, kampus: { teks: "UI" } }, { bukti: pdf }, null, (qid) => M.jalurBerkasJawaban("prog-1", "uid-1", "snbp-2027", qid, ACAK));
+    assert.equal(unik.isian.bukti.berkas.path, `jawaban/prog-1/uid-1/snbp-2027_bukti_${ACAK}`);
+    assert.deepEqual(S.periksaBentukDokumen("jawaban", { ...dok, isian: unik.isian }, "snbp-2027_uid-1"), []);
+  });
+});
+
+describe("kabarBerubah (A-139)", () => {
+  const awal = () => ({ status: "terbit", diperbarui: waktu(MULAI), formulir: formulir(), jumlahJawaban: 1 });
+  test("status, diperbarui, atau formulir berbeda; jumlahJawaban tidak dihitung", () => {
+    assert.equal(M.kabarBerubah(awal(), awal()), false);
+    assert.equal(M.kabarBerubah(awal(), { ...awal(), jumlahJawaban: 7 }), false, "kiriman pertama orang lain");
+    assert.equal(M.kabarBerubah(awal(), { ...awal(), status: "ditarik" }), true);
+    assert.equal(M.kabarBerubah(awal(), { ...awal(), diperbarui: waktu(MULAI + 1) }), true);
+    const f = formulir();
+    f.pertanyaan[0].wajib = !f.pertanyaan[0].wajib;
+    assert.equal(M.kabarBerubah(awal(), { ...awal(), formulir: f }), true);
+    assert.equal(M.kabarBerubah(awal(), { ...awal(), formulir: null }), true);
   });
 });
 

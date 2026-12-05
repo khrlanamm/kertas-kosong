@@ -5,6 +5,8 @@
  * - `rencanaSimpan`: bentuk tersimpan dari masukan `simpan`, termasuk kunci perubahan setelah formulir dijawab.
  * - `periksaTerbuka`, `anggotaDariPendaftar`, `sasaranCocok`: urutan pemeriksaan `jawab`.
  * - `putuskanIsian`: isian akhir dari masukan `jawab` (pertanyaan bersyarat, wajib, opsi, panjang teks, berkas).
+ * - `jalurBerkasJawaban`, `jalurBerkasSah`, `berkasLepas`: nama unik berkas jawaban dan jalur dari dokumen yang boleh dipakai (A-138).
+ * - `kabarBerubah`: kabar berubah di antara pembacaan awal `jawab` dan transaksinya (A-139).
  * - `dekodeBerkasJawaban`: berkas base64 (PDF, JPEG, PNG, WebP menurut tanda tangan byte, paling besar 2 MiB).
  * - `rencanaKabarJadwal`: kabar otomatis `sumber: 'jadwal'` untuk geser jadwal (M1).
  */
@@ -77,9 +79,32 @@ export function idJawaban(kabarId: string, uid: string): string {
   return `${kabarId}_${uid}`;
 }
 
-/** Jalur Storage berkas jawaban (hanya server): `jawaban/{pid}/{uid}/{kabarId}_{qid}`. */
-export function jalurBerkasJawaban(programId: string, uid: string, kabarId: string, qid: string): string {
-  return `jawaban/${programId}/${uid}/${kabarId}_${qid}`;
+/** Token acak di akhir nama berkas jawaban: 20 digit heksadesimal kecil (80 bit, A-138). */
+export const RE_ACAK_BERKAS = /^[0-9a-f]{20}$/;
+
+/**
+ * Jalur Storage berkas jawaban (hanya server). Dengan `acak` (lolos `RE_ACAK_BERKAS`): `jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}`,
+ * nama unik tiap unggahan sehingga unggahan baru tidak pernah menimpa berkas yang masih dirujuk jawaban (A-138). Tanpa `acak`:
+ * nama tetap `jawaban/{pid}/{uid}/{kabarId}_{qid}` dari sebelum A-138, yang tetap dibaca dan dihapus.
+ */
+export function jalurBerkasJawaban(programId: string, uid: string, kabarId: string, qid: string, acak?: string): string {
+  const dasar = `jawaban/${programId}/${uid}/${kabarId}_${qid}`;
+  if (acak === undefined) return dasar;
+  if (!RE_ACAK_BERKAS.test(acak)) throw new Error("Token acak berkas jawaban tidak valid");
+  return `${dasar}_${acak}`;
+}
+
+/**
+ * `path` dari dokumen jawaban boleh dipakai untuk (program, uid, kabar, pertanyaan) itu: tepat nama tetap lama
+ * `jawaban/{pid}/{uid}/{kabarId}_{qid}` atau nama unik `..._{acak}` (A-138). Id sudah diperiksa pemanggil (pola tanpa `/`),
+ * dan akhiran hanya heksadesimal, jadi dokumen rusak tidak bisa menunjuk berkas pertanyaan lain, orang lain, atau di luar
+ * `jawaban/` (tanpa `..`, tanpa segmen tambahan).
+ */
+export function jalurBerkasSah(path: unknown, programId: string, uid: string, kabarId: string, qid: string): path is string {
+  if (typeof path !== "string") return false;
+  const dasar = jalurBerkasJawaban(programId, uid, kabarId, qid);
+  if (path === dasar) return true;
+  return path.startsWith(`${dasar}_`) && RE_ACAK_BERKAS.test(path.slice(dasar.length + 1));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -296,7 +321,8 @@ function berkasLama(lama: Record<string, unknown> | null, qid: string): IsianJaw
 
 /**
  * Isian akhir `jawab`. `masukan` = isian teks dan pilihan, `berkasBaru` = berkas baru per pertanyaan berkas (sudah lolos
- * `dekodeBerkasJawaban`), `lama` = isian tersimpan (null bila belum pernah menjawab), `jalur(qid)` = jalur Storage berkas.
+ * `dekodeBerkasJawaban`), `lama` = isian tersimpan (null bila belum pernah menjawab), `jalur(qid)` = jalur Storage berkas BARU
+ * pertanyaan itu (nama unik, A-138); berkas lama yang dipertahankan memakai `path` tersimpannya.
  *
  * Urutan: kunci masukan harus pertanyaan formulir dengan jenis yang cocok (teks lewat `teks`, pilihan lewat `pilihan`, berkas
  * lewat `berkasBaru`); lalu per pertanyaan menurut urutan formulir: yang tersembunyi dibuang (berkas lamanya ikut dibuang),
@@ -372,6 +398,37 @@ export function putuskanIsian(
     if (p.wajib && !dijawab) return tolakIsian(galatWajib(p.label));
   }
   return { galat: null, isian, tulis, buang };
+}
+
+/**
+ * Berkas lama yang dilepas jawaban baru: jalur `berkas.path` di isian `lama` yang tidak dirujuk lagi oleh isian `baru` (berkasnya
+ * diganti unggahan baru, atau pertanyaannya kini tersembunyi). Hanya jalur yang lolos `sah(qid, path)` (`jalurBerkasSah`); jalur
+ * rusak dilewati dan tersapu kaskade per uid. `jawab` menghapusnya SETELAH transaksi tersimpan (A-138).
+ */
+export function berkasLepas(
+  lama: Record<string, unknown> | null,
+  baru: Readonly<Record<string, IsianJawaban>>,
+  sah: (qid: string, path: string) => boolean,
+): string[] {
+  const dirujuk = new Set<string>();
+  for (const x of Object.values(baru)) if ("berkas" in x) dirujuk.add(x.berkas.path);
+  const lepas: string[] = [];
+  for (const qid of Object.keys(lama ?? {})) {
+    const b = berkasLama(lama, qid);
+    if (b === null || !("berkas" in b)) continue;
+    const path = b.berkas.path;
+    if (!dirujuk.has(path) && !lepas.includes(path) && sah(qid, path)) lepas.push(path);
+  }
+  return lepas;
+}
+
+/**
+ * Kabar berubah di antara pembacaan awal `jawab` dan transaksinya (A-139): status, `diperbarui` (setiap `simpan`, `terbit`, dan
+ * `tarik` mengisinya), atau formulir berbeda. `jumlahJawaban` sengaja tidak dibandingkan: kiriman pertama anggota lain
+ * menaikkannya tanpa mengubah formulir.
+ */
+export function kabarBerubah(awal: Record<string, unknown>, kini: Record<string, unknown>): boolean {
+  return awal.status !== kini.status || msDari(awal.diperbarui) !== msDari(kini.diperbarui) || !sama(awal.formulir ?? null, kini.formulir ?? null);
 }
 
 // ---------------------------------------------------------------------------------------------

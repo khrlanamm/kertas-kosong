@@ -19,6 +19,7 @@ import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import '../../kabar/kartu_kabar_terbaru.dart';
 import '../konsultasi/kartu_konsultasi.dart';
 import 'halaman_kelola_materi.dart';
 import 'providers_tentor.dart';
@@ -27,8 +28,8 @@ import 'providers_tentor.dart';
 const double _lebarDuaKolom = 760;
 
 /// Beranda tentor: kartu per slot (kelas dan mapel) milik tentor dengan tiga pertemuan (satu per fase) sebagai garis waktu:
-/// jadwal, jumlah materi, rekaman, dan jumlah hadir; tombol kelola materi; ringkasan soal bank; Konsultasi Jurusan (bila
-/// dibuka); panduan tentor dari panitia. Program yang sudah selesai ditampilkan baca saja.
+/// jadwal, jumlah materi, rekaman, dan jumlah hadir; tombol kelola materi; kabar terbaru (bila ada); ringkasan soal bank;
+/// Konsultasi Jurusan (bila dibuka); panduan tentor dari panitia. Program yang sudah selesai ditampilkan baca saja.
 ///
 /// Tanpa Scaffold sendiri: bilah atas dan menu disediakan `AnggotaShell`.
 class BerandaTentor extends ConsumerWidget {
@@ -106,6 +107,7 @@ class BerandaTentor extends ConsumerWidget {
                 },
               ),
               const SizedBox(height: Jarak.s6),
+              const KartuKabarTerbaru(jarakBawah: Jarak.s4),
               _KartuSoalSaya(uid: uid),
               if (program?.konsultasiTerbuka ?? false) ...[const SizedBox(height: Jarak.s4), const KartuKonsultasi()],
               const SizedBox(height: Jarak.s4),
