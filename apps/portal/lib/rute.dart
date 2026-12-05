@@ -36,6 +36,8 @@ import 'halaman/bimbel/konsultasi/halaman_alumni_admin.dart';
 import 'halaman/bimbel/konsultasi/halaman_konsultasi.dart';
 import 'halaman/bimbel/peserta/halaman_absen.dart';
 import 'halaman/bimbel/privasi/halaman_data_saya.dart';
+import 'halaman/bimbel/sertifikat/halaman_sertifikat.dart';
+import 'halaman/bimbel/sertifikat/halaman_verifikasi.dart';
 import 'halaman/kabar/halaman_kabar.dart';
 import 'halaman/memuat.dart';
 import 'halaman/siswa/daftar_tryout.dart';
@@ -55,7 +57,8 @@ import 'widget/umum.dart';
 ///
 /// Peta rute (jalur tanpa shell tampil layar penuh; pembangun jalurnya ada di `Rute`):
 /// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
-/// - Tanpa shell: `/profil` (query `ke`), `/data-saya`, `/kabar`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
+/// - Publik tanpa login (tidak pernah dialihkan): `/v` dan `/v/:kode` (verifikasi sertifikat dari QR).
+/// - Tanpa shell: `/profil` (query `ke`), `/data-saya`, `/kabar`, `/sertifikat`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
 ///   `ke`), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/admin/program/:id/qr` (layar QR
 ///   seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
 ///   penuh, jadi di luar shell), serta tryout `/ujian`, `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`. Daftar tryout
@@ -127,6 +130,12 @@ List<RouteBase> tabelRute() => [
   GoRoute(path: Rute.profil, builder: (context, state) => HalamanProfil(ke: state.uri.queryParameters['ke'])),
   GoRoute(path: Rute.dataSaya, builder: (context, state) => const HalamanDataSaya()),
   GoRoute(path: Rute.kabar, builder: (context, state) => const HalamanKabar()),
+  GoRoute(path: Rute.sertifikat, builder: (context, state) => const HalamanSertifikat()),
+  GoRoute(
+    path: Rute.verifikasi,
+    builder: (context, state) => const HalamanVerifikasi(),
+    routes: [GoRoute(path: ':kode', builder: (context, state) => HalamanVerifikasi(kode: state.pathParameters['kode']))],
+  ),
   GoRoute(
     path: Rute.daftar,
     builder: (context, state) => const HalamanDaftar(),

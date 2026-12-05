@@ -16,6 +16,12 @@ abstract final class Rute {
   /// Riwayat kabar dan formulir untuk semua akun berprofil (bukan hanya anggota, jadi di luar AnggotaShell).
   static const String kabar = '/kabar';
 
+  /// Sertifikat milik sendiri untuk semua akun berprofil (pemegang sertifikat bisa sudah bukan anggota program).
+  static const String sertifikat = '/sertifikat';
+
+  /// Halaman verifikasi sertifikat publik (tanpa login): `/v` meminta kode, `/v/XXXX-XXXX-XXXX` menampilkan hasilnya.
+  static const String verifikasi = '/v';
+
   // Anggota (dengan AnggotaShell)
   static const String beranda = '/beranda';
   static const String jadwal = '/jadwal';
@@ -73,6 +79,9 @@ abstract final class Rute {
     };
     return query.isEmpty ? '/absen' : Uri(path: '/absen', queryParameters: query).toString();
   }
+
+  /// Halaman verifikasi untuk [kode] apa adanya (mis. `XXXX-XXXX-XXXX` dari QR atau hasil ketikan yang sudah dinormalkan).
+  static String verifikasiKode(String kode) => '$verifikasi/${_k(kode)}';
 
   static String daftarPeran(PeranProgram peran) => '$daftar/${_k(peran.nilai)}';
 

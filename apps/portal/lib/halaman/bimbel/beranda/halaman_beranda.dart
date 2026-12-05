@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/bimbel/providers_sertifikat.dart' show sertifikatSayaProvider;
 import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -15,6 +16,7 @@ import '../../../widget/umum.dart';
 import '../../kabar/kartu_kabar_terbaru.dart';
 import '../fasilitator/beranda_fasilitator.dart';
 import '../peserta/beranda_peserta.dart';
+import '../sertifikat/halaman_sertifikat.dart' show SertifikatProgramSaya;
 import '../tentor/beranda_tentor.dart';
 
 /// Beranda anggota (`/beranda`): pengarah. Membaca [konteksSayaProvider] lalu menampilkan kartu penjelasan untuk keadaan
@@ -160,6 +162,10 @@ class _DenganKonteks extends ConsumerWidget {
         ikon: Icons.flag_outlined,
         judul: 'Program sudah selesai',
         pesan: 'Terima kasih sudah ikut ${program.judul}. Peringkat akhir dan perpustakaan masih bisa kamu buka.',
+        // Sertifikat program ini (bila sudah disiapkan panitia) tampil di atas tombol.
+        rincian: (ref.watch(sertifikatSayaProvider).value ?? const []).any((s) => s.programId == program.id)
+            ? SertifikatProgramSaya(programId: program.id)
+            : null,
         aksi: [
           FilledButton(onPressed: () => context.go(Rute.peringkat), child: const Text('Lihat peringkat')),
           OutlinedButton(onPressed: () => context.go(Rute.perpustakaan), child: const Text('Buka perpustakaan')),

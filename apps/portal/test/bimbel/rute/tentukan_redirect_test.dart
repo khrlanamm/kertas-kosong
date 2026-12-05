@@ -414,6 +414,28 @@ void main() {
     });
   });
 
+  group('/v (verifikasi sertifikat publik)', () {
+    test('tidak pernah dialihkan: belum masuk, memuat, tanpa profil, email belum terverifikasi, bukan anggota, admin', () {
+      for (final l in ['/v', '/v/', '/v/7K3M-9QX2-HC5V', '/v/7k3m9qx2hc5v', '/v/kode-asal?x=1']) {
+        expect(_r(l), isNull, reason: l);
+        expect(_r(l, auth: StatusAuth.belumMasuk), isNull, reason: 'belum masuk $l');
+        expect(_r(l, auth: StatusAuth.memuat), isNull, reason: 'memuat $l');
+        expect(_r(l, profil: StatusProfil.memuat), isNull, reason: 'profil memuat $l');
+        expect(_r(l, profil: StatusProfil.tidakAda), isNull, reason: 'tanpa profil $l');
+        expect(_r(l, verifikasi: true), isNull, reason: 'email belum terverifikasi $l');
+        expect(_r(l, konteks: _bukanAnggota), isNull, reason: 'bukan anggota $l');
+        expect(_r(l, profil: _admin), isNull, reason: 'admin $l');
+      }
+    });
+
+    test('awalan yang mirip /v bukan /v; /sertifikat tetap perlu masuk', () {
+      expect(_r('/verifikasi-email', auth: StatusAuth.belumMasuk), isNotNull);
+      expect(_r('/vx', auth: StatusAuth.belumMasuk), isNotNull);
+      expect(_jalur(_r('/sertifikat', auth: StatusAuth.belumMasuk)), '/masuk');
+      expect(_r('/sertifikat', konteks: _bukanAnggota), isNull, reason: 'semua akun berprofil boleh membuka /sertifikat');
+    });
+  });
+
   group('tabel lengkap: setiap keadaan x lokasi penting tidak melempar dan tidak berputar', () {
     final auths = StatusAuth.values;
     final profils = [StatusProfil.memuat, StatusProfil.tidakAda, _siswa, _admin];

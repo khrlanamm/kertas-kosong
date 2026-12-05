@@ -54,6 +54,9 @@ void main() {
     'profilKe': Rute.profilKe(Rute.formDaftar('p1', PeranProgram.peserta, ke: '/absen?p=p1')),
     'dataSaya': Rute.dataSaya,
     'kabar': Rute.kabar,
+    'sertifikat': Rute.sertifikat,
+    'verifikasi': Rute.verifikasi,
+    'verifikasiKode': Rute.verifikasiKode('7K3M-9QX2-HC5V'),
     'beranda': Rute.beranda,
     'jadwal': Rute.jadwal,
     'perpustakaan': Rute.perpustakaan,
@@ -117,6 +120,9 @@ void main() {
         '/lengkapi-profil',
         '/profil',
         '/data-saya',
+        '/sertifikat',
+        '/v',
+        '/v/:kode',
         '/daftar',
         '/daftar/:peran',
         '/program/:id',
@@ -157,6 +163,7 @@ void main() {
         // (pembangun, jumlah segmen jalur, indeks segmen yang memuat komponen)
         final kasus = <(String, int, int)>[
           (Rute.program(h), 2, 1),
+          (Rute.verifikasiKode(h), 2, 1),
           (Rute.soalSayaDetail(h), 2, 1),
           (Rute.pertemuan(h, 'x'), 3, 1),
           (Rute.pertemuan('x', h), 3, 2),

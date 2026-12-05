@@ -24,6 +24,8 @@ class MenuAkun extends ConsumerWidget {
         switch (v) {
           case 'profil':
             context.push(Rute.profil);
+          case 'sertifikat':
+            context.push(Rute.sertifikat);
           case 'dataSaya':
             context.push(Rute.dataSaya);
           case 'anggota':
@@ -40,6 +42,10 @@ class MenuAkun extends ConsumerWidget {
         const PopupMenuItem(
           value: 'profil',
           child: ListTile(leading: Icon(Icons.person_outline), title: Text('Profil')),
+        ),
+        const PopupMenuItem(
+          value: 'sertifikat',
+          child: ListTile(leading: Icon(Icons.workspace_premium_outlined), title: Text('Sertifikat saya')),
         ),
         const PopupMenuItem(
           value: 'dataSaya',

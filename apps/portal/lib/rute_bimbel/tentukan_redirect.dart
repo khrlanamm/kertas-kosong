@@ -85,7 +85,7 @@ String _gerbang(String halaman, String? tujuan) =>
 
 /// Tentukan ke mana [lokasi] harus dialihkan, atau null bila boleh tetap di sana.
 ///
-/// Urutan: `/cbt` ke `/`; tunggu login dan profil (dan konteks untuk non-admin); belum masuk ke `/masuk`; email belum
+/// Urutan: `/cbt` ke `/`; `/v` (verifikasi sertifikat) selalu boleh; tunggu login dan profil (dan konteks untuk non-admin); belum masuk ke `/masuk`; email belum
 /// terverifikasi ke `/verifikasi-email`; profil belum ada ke `/lengkapi-profil`; keluar dari halaman gerbang ke tujuan asli
 /// (`ke`) bila layak; `/` ke beranda menurut peran; lalu pembatasan rute admin dan rute khusus anggota.
 String? tentukanRedirect({
@@ -99,6 +99,9 @@ String? tentukanRedirect({
 
   // Alamat lama portal CBT.
   if (_awalan(di, '/cbt')) return '/';
+
+  // Verifikasi sertifikat publik (QR tercetak): tanpa login, profil, atau konteks. Tidak pernah dialihkan.
+  if (_awalan(di, '/v')) return null;
 
   final gerbang = _halamanGerbang.contains(di);
   final ke = lokasi.queryParameters['ke'];

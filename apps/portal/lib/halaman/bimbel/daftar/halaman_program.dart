@@ -17,6 +17,7 @@ import '../../../widget/kartu_bagian.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/latar.dart';
 import '../../../widget/umum.dart';
+import '../sertifikat/halaman_sertifikat.dart' show SertifikatProgramSaya;
 import 'form/baris_peran.dart';
 import 'form/kartu_status.dart';
 import 'form/penyedia_daftar.dart';
@@ -113,6 +114,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
                       GalatSebaris('Status pendaftaranmu belum bisa dimuat.', ulangi: () => ref.invalidate(pendaftarSayaProvider(p.id))),
                     ],
                     if (saya != null) ...[const SizedBox(height: Jarak.s4), _statusSaya(context, p, saya, sekarang)],
+                    SertifikatProgramSaya(programId: p.id, jarakAtas: Jarak.s4),
                     const SizedBox(height: Jarak.s6),
                     if (p.bimbel) ..._isiBimbel(context, p, saya, sekarang) else ..._isiSeminar(context, p, saya, sekarang),
                     const SizedBox(height: Jarak.s10),
