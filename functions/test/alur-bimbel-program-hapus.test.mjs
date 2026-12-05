@@ -399,7 +399,7 @@ describe("pratinjauHapus", () => {
     const pid = idProgram();
     await alur.seed((db) => setDoc(doc(db, `program/${pid}`), { jenis: "bimbel", judul: "Kosong", status: "draf", dibuat: sekarang(), diperbarui: sekarang() }));
     const r = await pratinjau(admin, pid);
-    assert.deepEqual(r, { hitungan: { pendaftar: 0, keanggotaan: 0, foto: 0, materi: 0, absen: 0 }, tryout: [], jumlahBankSoal: 0 });
+    assert.deepEqual(r, { hitungan: { pendaftar: 0, keanggotaan: 0, foto: 0, materi: 0, absen: 0 }, tryout: [], jumlahBankSoal: 0, sertifikat: { jumlah: 0, ikutDihapus: false } });
     assert.deepEqual(S.periksaKeluaran("kelolaProgram", r, "pratinjauHapus"), []);
   });
 
@@ -756,7 +756,7 @@ describe("hapusProgram: draf non-uji yang masih kosong (hasil salin yang keliru)
     const s = await semaiDraf(idProgram());
     const r = await pratinjau(admin, s.pid);
     assert.deepEqual(S.periksaKeluaran("kelolaProgram", r, "pratinjauHapus"), []);
-    assert.deepEqual(r, { hitungan: { pendaftar: 0, keanggotaan: 0, foto: 0, materi: 1, absen: 0 }, tryout: [], jumlahBankSoal: 0 });
+    assert.deepEqual(r, { hitungan: { pendaftar: 0, keanggotaan: 0, foto: 0, materi: 1, absen: 0 }, tryout: [], jumlahBankSoal: 0, sertifikat: { jumlah: 0, ikutDihapus: false } });
   });
 
   test("pendaftar yang masuk sesudah pemeriksaan awal tetapi sebelum penandaan menggagalkan penghapusan (diperiksa ulang di dalam transaksi)", async () => {

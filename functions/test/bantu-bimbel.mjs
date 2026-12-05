@@ -244,6 +244,45 @@ export const bacaanBaru = (ubahan = {}) => ({
   ...ubahan,
 });
 
+/**
+ * Sertifikat (A-149): satu per akun yang punya dokumen milik sendiri, beserta `verifikasi` dan `berkasSertifikat`-nya.
+ * Kode 12 karakter Crockford base32 (`SERT` + 8 digit).
+ */
+export const KODE_SERTIFIKAT = Object.fromEntries(
+  ["sandi1", "sah1", "pesertaA", "pesertaP2", "menunggu1", "tentorApu", "tentorBpu", "fasA", "fasB"].map((uid, i) => [uid, `SERT${String(i + 1).padStart(8, "0")}`]),
+);
+
+function sertifikatSeed(uid) {
+  const t = waktu(-HARI);
+  const s = {
+    uid,
+    programId: uid === "pesertaP2" ? ID.lain : ID.utama,
+    judulProgram: "Bimbel contoh",
+    peran: uid.startsWith("tentor") ? "tentor" : uid.startsWith("fas") ? "fasilitator" : "peserta",
+    kelas: null,
+    nama: "Contoh Satu",
+    nomor: `${KODE_SERTIFIKAT[uid].slice(-3)}/KK/2027`,
+    peranLabel: "Peserta",
+    keterangan: "",
+    periode: "1 Februari 2027 – 30 April 2027",
+    terbit: "2027-05-03",
+    status: "aktif",
+    alasanCabut: null,
+    dicabutPada: null,
+    adaBerkas: true,
+    syaratTerpenuhi: null,
+    dibuat: t,
+    diperbarui: t,
+  };
+  const v = { nomor: s.nomor, nama: s.nama, peranLabel: s.peranLabel, judulProgram: s.judulProgram, periode: s.periode, keterangan: s.keterangan, terbit: s.terbit, status: s.status, dicabutPada: null };
+  const kode = KODE_SERTIFIKAT[uid];
+  return [
+    [`sertifikat/${kode}`, s],
+    [`verifikasi/${kode}`, v],
+    [`berkasSertifikat/${kode}`, { url: "https://contoh.id/sertifikat.pdf", diperbarui: t }],
+  ];
+}
+
 /** Dokumen `alumni` di data uji. */
 export const ALUMNI = { berfoto: "alm01", tanpaFoto: "alm02" };
 
@@ -422,6 +461,9 @@ export function dokumenSeed() {
   for (const uid of ["sandi1", "sah1", "pesertaA", "menunggu1", "tentorApu", "tentorBpu", "fasA", "fasB"]) d.push(jawaban(ID.utama, uid));
   d.push(jawaban(ID.lain, "pesertaP2"));
   for (const uid of BACAAN_KABAR_ADA) d.push([`bacaanKabar/${uid}`, { terakhirDilihat: waktu(-HARI), dikonfirmasi: ["prog1/k-terbit"], diperbarui: waktu(-HARI) }]);
+
+  // Sertifikat (A-149): satu per akun pemilik beserta verifikasi publik dan tautan berkasnya.
+  for (const uid of Object.keys(KODE_SERTIFIKAT)) d.push(...sertifikatSeed(uid));
 
   // Direktori Konsultasi Jurusan (global): satu dengan foto, satu tanpa foto.
   d.push([`alumni/${ALUMNI.berfoto}`, alumniSeed(ALUMNI.berfoto, true)]);

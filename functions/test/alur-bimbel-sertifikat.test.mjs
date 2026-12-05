@@ -1,0 +1,526 @@
+// Tes alur sertifikat terverifikasi di emulator (kontrak bagian 4.20 sampai 4.22, 8.3, 8.4, 8.10, 8.13; amandemen A-149
+// sampai A-155): aksi admin `kelolaKabar.sertifikat*`, `sertifikatBuka` dengan gerbang survei yang lengket, halaman
+// verifikasi publik lewat rules (tamu tanpa login), pengaturan `program.sertifikat` lewat `kelolaProgram`, dan kaskade
+// (keluarProgram, kelolaPendaftar.hapus, hapusAkunSaya, hapusProgram uji dan asli). Data awal disemai langsung (rules mati);
+// operasi lewat callable asli. Jalankan lewat `npm run test:emulator`.
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+import { collection, doc, getDoc, getDocs, limit, query, setDoc, Timestamp, where } from "firebase/firestore";
+import { buatKlien, tutupKlien } from "./bantu.mjs";
+import { fixtureSah, PROYEK, siapkanAlur } from "./bantu-alur-bimbel.mjs";
+
+const S = await import("../lib/bimbel/skema.js");
+const M = await import("../lib/bimbel/sertifikat/murni.js");
+
+const HARI = 86_400_000;
+const MSG_ADMIN = "Hanya admin yang boleh melakukan ini.";
+
+/** `{code, message, details}` galat sebuah janji (atau null), tanpa akhiran " [status]" dan awalan `functions/`. */
+async function galatDari(janji) {
+  try {
+    await janji;
+    return null;
+  } catch (e) {
+    return { code: String(e.code ?? "").replace(/^functions\//, ""), message: String(e.message ?? "").replace(/ \[\d{3}\]$/, ""), details: e.details };
+  }
+}
+async function galat(janji, code, message) {
+  const g = await galatDari(janji);
+  assert.ok(g, `seharusnya gagal dengan ${code}`);
+  assert.equal(g.code, code, `${g.code}: ${g.message}`);
+  if (message !== undefined) assert.equal(g.message, message);
+  return g;
+}
+
+let alur, admin;
+const klienLain = [];
+let urutId = 0;
+const idBaru = (awalan) => `${awalan}-${++urutId}`;
+
+const T = (ms) => Timestamp.fromMillis(ms);
+const tulis = (jalur, data) => alur.seed((db) => setDoc(doc(db, jalur), data));
+const gabung = (jalur, data) => alur.seed((db) => setDoc(doc(db, jalur), data, { merge: true }));
+const baca = (jalur) => alur.baca(jalur);
+const koleksi = (jalur) => alur.bacaKoleksi(jalur);
+
+const PROGRAM = fixtureSah("program", "bimbel lengkap 7 mapel 2 kelas 3 fase").data;
+const SEMINAR = fixtureSah("program", "seminar lama dengan kuota besar").data;
+const PENDAFTAR = fixtureSah("pendaftar", "peserta dewasa tanpa wali, diterima berkelas").data;
+const PENDAFTAR_SEMINAR = fixtureSah("pendaftar", "seminar tanpa foto dan tanpa peran").data;
+const SKOR = fixtureSah("skor", "skor biasa").data;
+const TEMPLAT = "{n}/KK/AK/2027";
+const URL_BERKAS = "https://drive.google.com/file/d/1AbCdEf/view";
+
+/** Program bimbel `uji` terbit dengan sertifikat terbuka, kecuali diubah. */
+const semaiProgram = (pid, ubah = {}) =>
+  tulis(`program/${pid}`, { ...PROGRAM, status: "terbit", uji: true, sertifikat: { templatNomor: TEMPLAT, terbuka: true }, ...ubah });
+const semaiSeminar = (pid, ubah = {}) => tulis(`program/${pid}`, { ...SEMINAR, status: "terbit", uji: true, ...ubah });
+
+function semaiPendaftar(pid, uid, { peran = "peserta", status = "diterima", kelas = "A", nama = "Siti Aminah", seminar = false, hadir = false } = {}) {
+  if (seminar) {
+    return tulis(`program/${pid}/pendaftar/${uid}`, {
+      ...PENDAFTAR_SEMINAR,
+      uid,
+      email: `${uid}@contoh.id`,
+      programId: pid,
+      status,
+      data: { ...PENDAFTAR_SEMINAR.data, nama },
+      ...(hadir ? { hadir: { waktu: T(Date.now() - HARI), cara: "qr", olehUid: null } } : {}),
+    });
+  }
+  return tulis(`program/${pid}/pendaftar/${uid}`, {
+    ...PENDAFTAR,
+    uid,
+    email: `${uid}@contoh.id`,
+    programId: pid,
+    peran,
+    status,
+    kelas: peran === "peserta" ? kelas : null,
+    fotoPath: `foto/${pid}/${uid}/formal`,
+    data: { ...PENDAFTAR.data, nama },
+  });
+}
+
+const butir = (uid, n, ubah = {}) => ({ uid, nomor: S.isiTemplatNomor(TEMPLAT, n), nama: "Siti Aminah", peranLabel: "Peserta", keterangan: "", ...ubah });
+const siapkan = (pid, daftar, terbit = "2027-05-03") => admin.panggil("kelolaKabar", { aksi: "sertifikatSiapkan", programId: pid, terbit, daftar });
+const tautan = (daftar) => admin.panggil("kelolaKabar", { aksi: "sertifikatTautan", daftar });
+const buka = (k, kode) => k.panggil("kelolaKabar", { aksi: "sertifikatBuka", kode });
+const kodeDari = (hasil, uid) => hasil.sertifikat.find((s) => s.uid === uid)?.kode;
+
+/** Formulir kabar program yang menjadi syarat sertifikat (A-152), langsung terbit lewat admin. */
+async function surveiTerbit(pid, id, sasaran = { peran: ["peserta"], kelas: [] }) {
+  await admin.panggil("kelolaKabar", {
+    aksi: "simpan",
+    programId: pid,
+    id,
+    judul: "Survei akhir program",
+    isi: "Isi survei untuk membuka sertifikat.",
+    jenis: "formulir",
+    popup: false,
+    mulaiMs: Date.now() - HARI,
+    sampaiMs: Date.now() + 7 * HARI,
+    sasaran,
+    formulir: { pertanyaan: [{ id: "puas", label: "Puas?", jenis: "pilihan", wajib: true, opsi: [{ id: "ya", label: "Ya" }, { id: "tidak", label: "Tidak" }] }], syaratSertifikat: true },
+  });
+  await admin.panggil("kelolaKabar", { aksi: "terbit", programId: pid, id });
+}
+const jawabSurvei = (k, pid, id) => k.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id, isian: { puas: { pilihan: ["ya"] } } });
+
+/** Tiga dokumen sertifikat ada (sertifikat, verifikasi, berkasSertifikat) per kode. */
+const jejak = async (kode) => ({
+  sertifikat: (await baca(`sertifikat/${kode}`)) !== undefined,
+  verifikasi: (await baca(`verifikasi/${kode}`)) !== undefined,
+  berkas: (await baca(`berkasSertifikat/${kode}`)) !== undefined,
+});
+const SEMUA_ADA = { sertifikat: true, verifikasi: true, berkas: true };
+const SEMUA_HILANG = { sertifikat: false, verifikasi: false, berkas: false };
+
+before(async () => {
+  alur = await siapkanAlur();
+  admin = await alur.akun("srt-admin", { admin: true });
+});
+
+after(async () => {
+  await tutupKlien(klienLain);
+  await alur?.bersihkan();
+});
+
+// ---------------------------------------------------------------------------------------------
+// Gerbang
+// ---------------------------------------------------------------------------------------------
+
+describe("sertifikat: gerbang", () => {
+  test("aksi admin ditolak untuk peserta sebelum pemeriksaan masukan; tamu ditolak unauthenticated", async () => {
+    const pid = idBaru("srt-gerbang");
+    await semaiProgram(pid);
+    const p = await alur.akun("srt-gerbang-peserta");
+    await semaiPendaftar(pid, p.uid);
+    const aksi = [
+      { aksi: "sertifikatCalon", programId: pid },
+      { aksi: "sertifikatSiapkan", programId: pid, terbit: "2027-05-03", daftar: [butir(p.uid, 1)] },
+      { aksi: "sertifikatUbah", kode: "000000000000", nomor: "1", nama: "X", peranLabel: "P", keterangan: "", terbit: "2027-05-03" },
+      { aksi: "sertifikatTautan", daftar: [{ kode: "000000000000", url: URL_BERKAS }] },
+      { aksi: "sertifikatCabut", kode: "000000000000", alasan: "Alasan cabut." },
+      { aksi: "sertifikatDaftar", programId: pid },
+      { aksi: "sertifikatSiapkan", programId: pid }, // masukan rusak: tetap ditolak sebagai bukan admin
+    ];
+    for (const m of aksi) await galat(p.panggil("kelolaKabar", m), "permission-denied", MSG_ADMIN);
+    assert.deepEqual(await koleksi("sertifikat").then((x) => x.filter((s) => s.programId === pid)), []);
+    const tamu = buatKlien(PROYEK, "srt-tamu", klienLain);
+    await galat(tamu.panggil("kelolaKabar", { aksi: "sertifikatBuka", kode: "000000000000" }), "unauthenticated");
+    await galat(p.panggil("kelolaKabar", { aksi: "sertifikatBuka", kode: "0000-0000-0000" }), "invalid-argument");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Alur bimbel lengkap
+// ---------------------------------------------------------------------------------------------
+
+describe("sertifikat bimbel: calon, siapkan, tautan, buka, ubah, cabut", () => {
+  let pid, peserta, pesertaB, tentor, menunggu, kodeP, kodeB, kodeT;
+  before(async () => {
+    pid = idBaru("srt-bimbel");
+    await semaiProgram(pid, { sertifikat: { templatNomor: TEMPLAT, terbuka: false } });
+    peserta = await alur.akun("srt-peserta");
+    pesertaB = await alur.akun("srt-peserta-b");
+    tentor = await alur.akun("srt-tentor");
+    menunggu = await alur.akun("srt-menunggu");
+    await semaiPendaftar(pid, peserta.uid, { nama: "Budi Peserta" });
+    await semaiPendaftar(pid, pesertaB.uid, { kelas: "B", nama: "Ani Peserta" });
+    await semaiPendaftar(pid, tentor.uid, { peran: "tentor", nama: "Tono Tentor" });
+    await semaiPendaftar(pid, menunggu.uid, { status: "menunggu", kelas: null, nama: "Menunggu" });
+    await tulis(`program/${pid}/skor/${peserta.uid}`, { ...SKOR, uid: peserta.uid, kelas: "A", hadir: 12 });
+  });
+
+  test("calon: pendaftar diterima semua peran, hadir peserta dari skor, menunggu tidak ikut", async () => {
+    const r = await admin.panggil("kelolaKabar", { aksi: "sertifikatCalon", programId: pid });
+    assert.equal(r.jenis, "bimbel");
+    assert.equal(r.terpotong, false);
+    assert.deepEqual(
+      r.calon.map((c) => [c.uid, c.peran, c.kelas, c.hadir, c.layak, c.sertifikatKode]),
+      [
+        [peserta.uid, "peserta", "A", 12, true, null],
+        [pesertaB.uid, "peserta", "B", 0, true, null],
+        [tentor.uid, "tentor", null, null, true, null],
+      ],
+    );
+    assert.equal(r.calon[0].nama, "Budi Peserta", "nama dari pendaftar");
+    await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatCalon", programId: "tidak-ada" }), "not-found");
+  });
+
+  test("siapkan: dibuat untuk yang diterima, dilewati yang bukan anggota; verifikasi tanpa uid", async () => {
+    const r = await siapkan(pid, [butir(peserta.uid, 1, { nama: "Budi Peserta", keterangan: "Hadir 12 pertemuan" }), butir(tentor.uid, 2, { nama: "Tono Tentor", peranLabel: "Tentor Penalaran Umum" }), butir(menunggu.uid, 3), butir("uid-tidak-ada", 4)]);
+    assert.equal(r.dibuat, 2);
+    assert.deepEqual(r.dilewati, [
+      { uid: menunggu.uid, alasan: "bukanAnggota" },
+      { uid: "uid-tidak-ada", alasan: "bukanAnggota" },
+    ]);
+    kodeP = kodeDari(r, peserta.uid);
+    kodeT = kodeDari(r, tentor.uid);
+    for (const k of [kodeP, kodeT]) assert.ok(S.kodeSertifikatValid(k), k);
+    assert.notEqual(kodeP, kodeT);
+    const s = await baca(`sertifikat/${kodeP}`);
+    assert.deepEqual(S.periksaBentukDokumen("sertifikat", s, kodeP), []);
+    assert.equal(s.uid, peserta.uid);
+    assert.equal(s.programId, pid);
+    assert.equal(s.judulProgram, PROGRAM.judul);
+    assert.equal(s.periode, M.periodeProgram(PROGRAM));
+    assert.ok(s.periode.includes(" – "), s.periode);
+    assert.deepEqual([s.peran, s.kelas, s.nomor, s.status, s.adaBerkas, s.syaratTerpenuhi], ["peserta", "A", "001/KK/AK/2027", "aktif", false, null]);
+    assert.equal((await baca(`sertifikat/${kodeT}`)).kelas, null);
+    const v = await baca(`verifikasi/${kodeP}`);
+    assert.deepEqual(S.periksaBentukDokumen("verifikasi", v, kodeP), []);
+    assert.equal("uid" in v, false);
+    assert.deepEqual([v.nama, v.nomor, v.status, v.keterangan], ["Budi Peserta", "001/KK/AK/2027", "aktif", "Hadir 12 pertemuan"]);
+    assert.equal(await baca(`berkasSertifikat/${kodeP}`), undefined);
+  });
+
+  test("siapkan ulang: sudahAda dan nomorDipakai; calon menunjukkan kodenya", async () => {
+    const r = await siapkan(pid, [butir(peserta.uid, 9), butir(pesertaB.uid, 1)]);
+    assert.equal(r.dibuat, 0);
+    assert.deepEqual(r.dilewati, [
+      { uid: peserta.uid, alasan: "sudahAda" },
+      { uid: pesertaB.uid, alasan: "nomorDipakai" },
+    ]);
+    const b = await siapkan(pid, [butir(pesertaB.uid, 3, { nama: "Ani Peserta" })]);
+    kodeB = kodeDari(b, pesertaB.uid);
+    const calon = await admin.panggil("kelolaKabar", { aksi: "sertifikatCalon", programId: pid });
+    assert.equal(calon.calon.find((c) => c.uid === peserta.uid).sertifikatKode, kodeP);
+  });
+
+  test("program draf dan program yang sedang dihapus ditolak", async () => {
+    const draf = idBaru("srt-draf");
+    await semaiProgram(draf, { status: "draf" });
+    await semaiPendaftar(draf, peserta.uid);
+    await galat(siapkan(draf, [butir(peserta.uid, 1)]), "failed-precondition", M.GALAT_PROGRAM_DRAF);
+    const dihapus = idBaru("srt-dihapus");
+    await semaiProgram(dihapus, { status: "dihapus" });
+    await galat(siapkan(dihapus, [butir(peserta.uid, 1)]), "failed-precondition", "Program sedang dihapus.");
+    await galat(siapkan("tidak-ada", [butir(peserta.uid, 1)]), "not-found");
+  });
+
+  test("klien: pemilik membaca miliknya lewat kueri sertifikatSaya; orang lain dan berkas ditolak", async () => {
+    const milik = await getDocs(query(collection(peserta.db, "sertifikat"), where("uid", "==", peserta.uid), limit(S.BATAS.limitSertifikatSaya)));
+    assert.deepEqual(
+      milik.docs.map((d) => d.id),
+      [kodeP],
+    );
+    await assert.rejects(getDoc(doc(peserta.db, `sertifikat/${kodeT}`)));
+    await assert.rejects(getDocs(query(collection(peserta.db, "sertifikat"), where("programId", "==", pid), limit(50))));
+    await assert.rejects(getDoc(doc(peserta.db, `berkasSertifikat/${kodeP}`)));
+    await assert.rejects(getDoc(doc(admin.db, `berkasSertifikat/${kodeP}`)), "admin pun tidak membaca tautan berkas langsung");
+    assert.equal((await getDoc(doc(admin.db, `sertifikat/${kodeP}`))).data().uid, peserta.uid);
+  });
+
+  test("buka: belum terbuka, lalu belum ada berkas, lalu terbuka tanpa survei", async () => {
+    let g = await galat(buka(peserta, kodeP), "failed-precondition", M.GALAT_BELUM_TERBUKA);
+    assert.deepEqual(g.details, { alasan: "belumTerbuka" });
+    // Sakelar lewat kelolaProgram.simpan (hanya kunci sertifikat).
+    await admin.panggil("kelolaProgram", { aksi: "simpan", programId: pid, perubahan: { sertifikat: { templatNomor: TEMPLAT, terbuka: true } } });
+    assert.deepEqual((await baca(`program/${pid}`)).sertifikat, { templatNomor: TEMPLAT, terbuka: true });
+    g = await galat(buka(peserta, kodeP), "failed-precondition", M.GALAT_BELUM_ADA_BERKAS);
+    assert.deepEqual(g.details, { alasan: "belumAdaBerkas" });
+    const t = await tautan([
+      { kode: kodeP, url: URL_BERKAS },
+      { kode: kodeT, url: "https://contoh.id/tentor.pdf" },
+      { kode: "ZZZZZZZZZZZZ", url: URL_BERKAS },
+    ]);
+    assert.deepEqual(t, { disimpan: 2, dilewati: [{ kode: "ZZZZZZZZZZZZ", alasan: "tidakAda" }] });
+    assert.equal((await baca(`sertifikat/${kodeP}`)).adaBerkas, true);
+    assert.equal((await baca(`berkasSertifikat/${kodeP}`)).url, URL_BERKAS);
+    // Belum ada formulir syarat: terbuka, dan syaratTerpenuhi tercatat. pesertaB belum punya berkas.
+    await galat(buka(pesertaB, kodeB), "failed-precondition", M.GALAT_BELUM_ADA_BERKAS);
+    assert.deepEqual(await buka(tentor, kodeT), { url: "https://contoh.id/tentor.pdf" });
+    assert.ok((await baca(`sertifikat/${kodeT}`)).syaratTerpenuhi, "lolos gerbang tercatat");
+  });
+
+  test("buka: kode orang lain dan kode yang tidak ada mendapat galat yang sama", async () => {
+    const a = await galat(buka(peserta, kodeT), "permission-denied", M.GALAT_SERTIFIKAT_TIDAK_ADA);
+    const b = await galat(buka(peserta, "ZZZZZZZZZZZZ"), "permission-denied", M.GALAT_SERTIFIKAT_TIDAK_ADA);
+    assert.deepEqual([a.details, b.details], [undefined, undefined]);
+    await galat(buka(admin, kodeP), "permission-denied", M.GALAT_SERTIFIKAT_TIDAK_ADA);
+    assert.equal((await baca(`sertifikat/${kodeT}`)).uid, tentor.uid, "tidak menulis apa pun");
+  });
+
+  test("survei wajib: terkunci sampai dijawab, lalu lengket walau ada survei baru", async () => {
+    await surveiTerbit(pid, "survei-akhir");
+    const g = await galat(buka(peserta, kodeP), "failed-precondition", M.GALAT_SURVEI);
+    assert.deepEqual(g.details, { alasan: "survei", kabar: ["survei-akhir"] });
+    assert.equal((await baca(`sertifikat/${kodeP}`)).syaratTerpenuhi, null);
+    await jawabSurvei(peserta, pid, "survei-akhir");
+    assert.deepEqual(await buka(peserta, kodeP), { url: URL_BERKAS });
+    const lolos = (await baca(`sertifikat/${kodeP}`)).syaratTerpenuhi;
+    assert.ok(lolos);
+    // Survei baru setelah lolos: tetap terbuka (lengket) dan stempel tidak berubah.
+    await surveiTerbit(pid, "survei-susulan");
+    assert.deepEqual(await buka(peserta, kodeP), { url: URL_BERKAS });
+    assert.equal((await baca(`sertifikat/${kodeP}`)).syaratTerpenuhi.toMillis(), lolos.toMillis());
+    // Tentor tidak disasar survei peserta: tetap terbuka.
+    assert.deepEqual(await buka(tentor, kodeT), { url: "https://contoh.id/tentor.pdf" });
+    // Peserta kelas B: belum menjawab dua survei.
+    await tautan([{ kode: kodeB, url: URL_BERKAS }]);
+    const gB = await galat(buka(pesertaB, kodeB), "failed-precondition", M.GALAT_SURVEI);
+    assert.deepEqual(gB.details.kabar, ["survei-akhir", "survei-susulan"]);
+  });
+
+  test("ubah: tidak berubah, berubah (verifikasi ikut), dan nomor yang dipakai", async () => {
+    const isi = { nomor: "001/KK/AK/2027", nama: "Budi Peserta", peranLabel: "Peserta", keterangan: "Hadir 12 pertemuan", terbit: "2027-05-03" };
+    assert.deepEqual(await admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi }), { diubah: false });
+    assert.deepEqual(await admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nama: "Budi Santoso" }), { diubah: true });
+    assert.equal((await baca(`verifikasi/${kodeP}`)).nama, "Budi Santoso");
+    assert.equal((await baca(`sertifikat/${kodeP}`)).nama, "Budi Santoso");
+    await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nomor: "002/KK/AK/2027" }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
+    await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: "ZZZZZZZZZZZZ", ...isi }), "not-found", M.GALAT_SERTIFIKAT_TIDAK_ADA);
+  });
+
+  test("halaman verifikasi: tamu membaca lewat kode tanpa login; list dan sertifikat ditolak", async () => {
+    const tamu = buatKlien(PROYEK, "srt-tamu-verifikasi", klienLain);
+    const v = await getDoc(doc(tamu.db, `verifikasi/${kodeP}`));
+    assert.equal(v.data().status, "aktif");
+    assert.equal(v.data().nama, "Budi Santoso");
+    assert.equal((await getDoc(doc(tamu.db, "verifikasi/ZZZZZZZZZZZZ"))).exists(), false);
+    await assert.rejects(getDocs(query(collection(tamu.db, "verifikasi"), limit(1))));
+    await assert.rejects(getDoc(doc(tamu.db, `sertifikat/${kodeP}`)));
+    await assert.rejects(getDoc(doc(tamu.db, `berkasSertifikat/${kodeP}`)));
+  });
+
+  test("cabut: verifikasi menunjukkan dicabut tanpa alasan; buka, ubah, dan tautan ditolak; idempoten", async () => {
+    assert.deepEqual(await admin.panggil("kelolaKabar", { aksi: "sertifikatCabut", kode: kodeT, alasan: "Nama tertulis salah." }), { status: "dicabut" });
+    const s = await baca(`sertifikat/${kodeT}`);
+    assert.deepEqual([s.status, s.alasanCabut], ["dicabut", "Nama tertulis salah."]);
+    assert.ok(s.dicabutPada);
+    const tamu = buatKlien(PROYEK, "srt-tamu-cabut", klienLain);
+    const v = (await getDoc(doc(tamu.db, `verifikasi/${kodeT}`))).data();
+    assert.equal(v.status, "dicabut");
+    assert.equal(v.dicabutPada.toMillis(), s.dicabutPada.toMillis());
+    assert.equal("alasanCabut" in v, false);
+    const g = await galat(buka(tentor, kodeT), "failed-precondition", M.GALAT_DICABUT);
+    assert.deepEqual(g.details, { alasan: "dicabut" });
+    const isi = { nomor: s.nomor, nama: "Lain", peranLabel: s.peranLabel, keterangan: "", terbit: s.terbit };
+    await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeT, ...isi }), "failed-precondition", M.GALAT_UBAH_DICABUT);
+    assert.deepEqual(await tautan([{ kode: kodeT, url: null }]), { disimpan: 0, dilewati: [{ kode: kodeT, alasan: "dicabut" }] });
+    assert.deepEqual(await admin.panggil("kelolaKabar", { aksi: "sertifikatCabut", kode: kodeT, alasan: "Alasan lain lagi." }), { status: "dicabut" });
+    assert.equal((await baca(`sertifikat/${kodeT}`)).alasanCabut, "Nama tertulis salah.", "cabut ulang tidak menulis");
+    await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatCabut", kode: "ZZZZZZZZZZZZ", alasan: "Tidak ada." }), "not-found", M.GALAT_SERTIFIKAT_TIDAK_ADA);
+    // Nomor yang dicabut tetap terpakai; tentor bisa mendapat sertifikat baru dengan nomor lain.
+    const r = await siapkan(pid, [butir(tentor.uid, 2)]);
+    assert.deepEqual(r.dilewati, [{ uid: tentor.uid, alasan: "nomorDipakai" }]);
+    const baru = await siapkan(pid, [butir(tentor.uid, 4, { nama: "Tono Tentor", peranLabel: "Tentor" })]);
+    assert.equal(baru.dibuat, 1);
+  });
+
+  test("daftar: semua sertifikat program dengan tautan, urut nomor", async () => {
+    const r = await admin.panggil("kelolaKabar", { aksi: "sertifikatDaftar", programId: pid });
+    assert.equal(r.terpotong, false);
+    assert.deepEqual(
+      r.sertifikat.map((s) => [s.nomor, s.status, s.url !== null, s.syaratTerpenuhi]),
+      [
+        ["001/KK/AK/2027", "aktif", true, true],
+        ["002/KK/AK/2027", "dicabut", true, true],
+        ["003/KK/AK/2027", "aktif", true, false],
+        ["004/KK/AK/2027", "aktif", false, false],
+      ],
+    );
+    const p = r.sertifikat[0];
+    assert.equal(p.url, URL_BERKAS);
+    assert.equal(p.kode, kodeP);
+    assert.equal(r.sertifikat[1].alasanCabut, "Nama tertulis salah.");
+    assert.equal(typeof r.sertifikat[1].dicabutMs, "number");
+    assert.deepEqual(S.periksaKeluaran("kelolaKabar", r, "sertifikatDaftar"), []);
+  });
+
+  test("tautan null menghapus berkas dan adaBerkas", async () => {
+    assert.deepEqual(await tautan([{ kode: kodeB, url: null }]), { disimpan: 1, dilewati: [] });
+    assert.equal(await baca(`berkasSertifikat/${kodeB}`), undefined);
+    assert.equal((await baca(`sertifikat/${kodeB}`)).adaBerkas, false);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Pengaturan program
+// ---------------------------------------------------------------------------------------------
+
+describe("program.sertifikat lewat kelolaProgram", () => {
+  test("program selesai: hanya sertifikat yang boleh diubah; templat salah ditolak; salin mematikan sakelar", async () => {
+    const pid = idBaru("srt-selesai");
+    const { sertifikat: _, ...tanpaSertifikat } = { ...PROGRAM, status: "selesai", uji: false };
+    await tulis(`program/${pid}`, tanpaSertifikat);
+    const r = await admin.panggil("kelolaProgram", { aksi: "simpan", programId: pid, perubahan: { sertifikat: { templatNomor: TEMPLAT, terbuka: true } } });
+    assert.equal(r.programId, pid);
+    const p = await baca(`program/${pid}`);
+    assert.deepEqual(p.sertifikat, { templatNomor: TEMPLAT, terbuka: true });
+    assert.equal(p.status, "selesai");
+    await galat(
+      admin.panggil("kelolaProgram", { aksi: "simpan", programId: pid, perubahan: { sertifikat: { templatNomor: TEMPLAT, terbuka: false }, judul: "Judul baru" } }),
+      "failed-precondition",
+      "Program yang sudah selesai tidak bisa diubah.",
+    );
+    const g = await galatDari(admin.panggil("kelolaProgram", { aksi: "simpan", programId: pid, perubahan: { sertifikat: { templatNomor: "KK/2027", terbuka: true } } }));
+    assert.equal(g.code, "invalid-argument");
+    const salin = await admin.panggil("kelolaProgram", { aksi: "salin", sumberId: pid, judul: "Salinan bersertifikat", mulaiFase1Baru: "2028-03-06", uji: true });
+    assert.deepEqual((await baca(`program/${salin.programId}`)).sertifikat, { templatNomor: TEMPLAT, terbuka: false });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Seminar
+// ---------------------------------------------------------------------------------------------
+
+describe("sertifikat seminar: hanya yang hadir", () => {
+  test("calon layak hanya yang hadir; siapkan melewati yang belum hadir", async () => {
+    const pid = idBaru("srt-seminar");
+    await semaiSeminar(pid, { sertifikat: { templatNomor: "SEM-{n}", terbuka: true } });
+    const hadir = await alur.akun("srt-sem-hadir");
+    const absen = await alur.akun("srt-sem-absen");
+    await semaiPendaftar(pid, hadir.uid, { seminar: true, hadir: true, nama: "Hadir" });
+    await semaiPendaftar(pid, absen.uid, { seminar: true, nama: "Absen" });
+    const c = await admin.panggil("kelolaKabar", { aksi: "sertifikatCalon", programId: pid });
+    assert.equal(c.jenis, "seminar");
+    assert.deepEqual(
+      Object.fromEntries(c.calon.map((x) => [x.uid, [x.hadir, x.layak]])),
+      { [hadir.uid]: [1, true], [absen.uid]: [0, false] },
+    );
+    const r = await siapkan(pid, [butir(hadir.uid, 1, { nomor: "SEM-001" }), butir(absen.uid, 2, { nomor: "SEM-002" })]);
+    assert.equal(r.dibuat, 1);
+    assert.deepEqual(r.dilewati, [{ uid: absen.uid, alasan: "belumHadir" }]);
+    const kode = kodeDari(r, hadir.uid);
+    const s = await baca(`sertifikat/${kode}`);
+    assert.deepEqual([s.peran, s.kelas, s.periode], ["peserta", null, M.periodeProgram(SEMINAR)]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Kaskade
+// ---------------------------------------------------------------------------------------------
+
+describe("sertifikat: kaskade", () => {
+  /** Program dengan satu sertifikat aktif bertautan untuk `k` (dan satu milik orang lain). */
+  async function programBersertifikat(awalan, k, ubah = {}) {
+    const pid = idBaru(awalan);
+    await semaiProgram(pid, { jumlahPendaftar: 2, ...ubah });
+    const lain = await alur.akun(`${awalan}-lain`);
+    await semaiPendaftar(pid, k.uid);
+    await semaiPendaftar(pid, lain.uid, { nama: "Orang Lain" });
+    const r = await siapkan(pid, [butir(k.uid, 1), butir(lain.uid, 2)]);
+    const kode = kodeDari(r, k.uid);
+    const kodeLain = kodeDari(r, lain.uid);
+    await tautan([
+      { kode, url: URL_BERKAS },
+      { kode: kodeLain, url: URL_BERKAS },
+    ]);
+    assert.deepEqual(await jejak(kode), SEMUA_ADA);
+    return { pid, kode, kodeLain, lain };
+  }
+
+  test("keluarProgram menghapus sertifikat program itu saja", async () => {
+    const k = await alur.akun("srt-keluar");
+    const a = await programBersertifikat("srt-keluar-a", k);
+    const b = await programBersertifikat("srt-keluar-b", k);
+    assert.deepEqual(await k.panggil("keluarProgram", { programId: a.pid }), { keluar: true });
+    assert.deepEqual(await jejak(a.kode), SEMUA_HILANG);
+    assert.deepEqual(await jejak(a.kodeLain), SEMUA_ADA, "sertifikat orang lain tetap");
+    assert.deepEqual(await jejak(b.kode), SEMUA_ADA, "sertifikat program lain tetap");
+  });
+
+  test("kelolaPendaftar.hapus menghapus sertifikat orang itu di program itu", async () => {
+    const k = await alur.akun("srt-hapus-pendaftar");
+    const a = await programBersertifikat("srt-hapus-pendaftar", k);
+    assert.deepEqual(await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: a.pid, uid: k.uid }), { dihapus: true });
+    assert.deepEqual(await jejak(a.kode), SEMUA_HILANG);
+    assert.deepEqual(await jejak(a.kodeLain), SEMUA_ADA);
+  });
+
+  test("hapusAkunSaya menghapus semua sertifikat akun, termasuk program yang sudah dihapus", async () => {
+    const k = await alur.akun("srt-hapus-akun");
+    const a = await programBersertifikat("srt-hapus-akun-a", k);
+    const b = await programBersertifikat("srt-hapus-akun-b", k);
+    // Sertifikat yatim: programnya sudah tidak ada.
+    const yatim = "YT0000000001";
+    await tulis(`sertifikat/${yatim}`, { ...(await baca(`sertifikat/${a.kode}`)), programId: "program-sudah-hilang", nomor: "999/KK" });
+    await tulis(`verifikasi/${yatim}`, await baca(`verifikasi/${a.kode}`));
+    assert.deepEqual(await k.panggil("hapusAkunSaya", {}), { dihapus: true });
+    for (const kode of [a.kode, b.kode, yatim]) assert.deepEqual(await jejak(kode), SEMUA_HILANG, kode);
+    assert.deepEqual(await jejak(a.kodeLain), SEMUA_ADA);
+    assert.deepEqual(await jejak(b.kodeLain), SEMUA_ADA);
+  });
+
+  test("batalDaftarProgram tidak menyentuh sertifikat", async () => {
+    // Sertifikat milik orang yang pendaftarannya sudah tidak diterima (mis. disemai dari masa lalu) tetap ada.
+    const k = await alur.akun("srt-batal");
+    const a = await programBersertifikat("srt-batal", k);
+    await gabung(`program/${a.pid}/pendaftar/${k.uid}`, { status: "menunggu", kelas: null });
+    await k.panggil("batalDaftarProgram", { programId: a.pid }).catch(() => null);
+    assert.equal((await jejak(a.kode)).sertifikat, true);
+  });
+
+  test("hapusProgram uji menghapus sertifikat program; pratinjau menyebutnya", async () => {
+    const k = await alur.akun("srt-uji");
+    const a = await programBersertifikat("srt-uji", k);
+    const pr = await admin.panggil("kelolaProgram", { aksi: "pratinjauHapus", programId: a.pid });
+    assert.deepEqual(pr.sertifikat, { jumlah: 2, ikutDihapus: true });
+    const r = await admin.panggil("hapusProgram", { programId: a.pid, konfirmasi: PROGRAM.judul });
+    assert.equal(r.dihapus, true);
+    for (const kode of [a.kode, a.kodeLain]) assert.deepEqual(await jejak(kode), SEMUA_HILANG, kode);
+  });
+
+  test("hapusProgram asli mempertahankan sertifikat; pemegang tetap bisa membuka dan verifikasi tetap sah", async () => {
+    const k = await alur.akun("srt-asli");
+    const a = await programBersertifikat("srt-asli", k, { uji: false });
+    await surveiTerbit(a.pid, "survei-asli");
+    await galat(buka(k, a.kode), "failed-precondition", M.GALAT_SURVEI);
+    await gabung(`program/${a.pid}`, { status: "selesai", dataDihapus: T(Date.now() - HARI), berakhir: T(Date.now() - 800 * HARI) });
+    const pr = await admin.panggil("kelolaProgram", { aksi: "pratinjauHapus", programId: a.pid });
+    assert.deepEqual(pr.sertifikat, { jumlah: 2, ikutDihapus: false });
+    const r = await admin.panggil("hapusProgram", { programId: a.pid, konfirmasi: PROGRAM.judul });
+    assert.equal(r.dihapus, true);
+    assert.equal(await baca(`program/${a.pid}`), undefined);
+    for (const kode of [a.kode, a.kodeLain]) assert.deepEqual(await jejak(kode), SEMUA_ADA, kode);
+    // Program hilang: dianggap terbuka dan gerbang survei dilewati.
+    assert.deepEqual(await buka(k, a.kode), { url: URL_BERKAS });
+    const tamu = buatKlien(PROYEK, "srt-tamu-asli", klienLain);
+    assert.equal((await getDoc(doc(tamu.db, `verifikasi/${a.kode}`))).data().judulProgram, PROGRAM.judul);
+    // Daftar admin tetap bisa untuk program yang sudah dihapus.
+    const d = await admin.panggil("kelolaKabar", { aksi: "sertifikatDaftar", programId: a.pid });
+    assert.equal(d.sertifikat.length, 2);
+  });
+});
