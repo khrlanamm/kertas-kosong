@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,7 +87,7 @@ class HalamanEditorProgram extends ConsumerStatefulWidget {
   ConsumerState<HalamanEditorProgram> createState() => _HalamanEditorProgramState();
 }
 
-class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
+class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> with WidgetsBindingObserver {
   late String _langkah;
   late final PenandaSuntingan _penanda;
   bool _nilaiBerubah = false;
@@ -118,17 +120,55 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
   /// Langkah yang chipnya terakhir digulir ke tengah; null = belum, atau baru kembali dari layar lebar.
   String? _chipTengah;
 
+  /// Ponsel: isi langkah sudah digulir turun, jadi panel kesiapan di header disembunyikan. Kembali false begitu isi digulir ke
+  /// paling atas atau langkah berganti.
+  bool _isiDigulir = false;
+  String? _langkahDigulir;
+
   @override
   void initState() {
     super.initState();
     _penanda = ref.read(suntinganBelumDisimpanProvider);
     _langkah = widget.tab ?? 'info';
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _penanda.lepas(this);
     super.dispose();
+  }
+
+  /// Keyboard layar muncul atau hilang. Di `AdminShell` editor ini berada di dalam body Scaffold lain, yang membuang
+  /// `viewInsets` dari MediaQuery anaknya, jadi perubahan keyboard tidak sampai lewat MediaQuery: bangun ulang dari sini.
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final k = _keyboardView(context);
+    if (k != _keyboardTerakhir) setState(() => _keyboardTerakhir = k);
+  }
+
+  double _keyboardTerakhir = 0;
+
+  double _keyboardView(BuildContext context) => MediaQueryData.fromView(View.of(context)).viewInsets.bottom;
+
+  /// Tinggi keyboard layar (dp). Dibaca juga dari View karena MediaQuery di bawah Scaffold induk selalu 0 (lihat
+  /// [didChangeMetrics]).
+  double _tinggiKeyboard(BuildContext context) => math.max(MediaQuery.viewInsetsOf(context).bottom, _keyboardView(context));
+
+  /// Ciutkan header saat isi digulir turun cukup jauh, dan buka lagi di paling atas. Hanya bila isinya cukup panjang
+  /// ([ruangBebas] = batas tinggi header, paling banyak yang dibebaskan saat menciut): kalau tidak, menciutkan header membuat
+  /// isi muat satu layar, posisi gulir kembali ke 0, header membuka lagi, dan seterusnya.
+  bool _pantauGulir(ScrollUpdateNotification n, double ruangBebas) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    final px = n.metrics.pixels;
+    if (!_isiDigulir && px > 24 && n.metrics.maxScrollExtent > ruangBebas) {
+      setState(() => _isiDigulir = true);
+    } else if (_isiDigulir && px <= 0) {
+      setState(() => _isiDigulir = false);
+    }
+    return false;
   }
 
   @override
@@ -384,16 +424,17 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
   }
 
   /// Header editor: status dan penanda "Belum disimpan", lalu spanduk dan panel kesiapan. [ringkas] (layar sempit saat keyboard
-  /// terbuka) hanya menampilkan baris status: sisanya disembunyikan tetapi tetap hidup, jadi panel kesiapan tidak kehilangan
-  /// keadaan buka-tutupnya dan datanya tidak dimuat ulang tiap keyboard muncul.
-  Widget _bagianAtas(ProgramBimbel p, {required bool diubahLain, required bool ringkas, required bool lebar}) {
+  /// terbuka) hanya menampilkan baris status. [tanpaKesiapan] (layar sempit saat isi sudah digulir turun) hanya menyembunyikan
+  /// panel kesiapan: spanduk (catatan server sesudah Simpan, konflik) tetap terlihat. Bagian yang disembunyikan tetap hidup,
+  /// jadi panel kesiapan tidak kehilangan keadaan buka-tutupnya dan datanya tidak dimuat ulang.
+  Widget _bagianAtas(ProgramBimbel p, {required bool diubahLain, required bool ringkas, required bool tanpaKesiapan, required bool lebar}) {
     final selesai = p.status == StatusProgram.selesai;
     final dihapus = p.status == StatusProgram.dihapus;
     final bentrok = _konflik || diubahLain;
     final tepi = Jarak.tepi(context);
     return Lebar(
       maks: lebar ? 1100 : 960,
-      padding: ringkas ? EdgeInsets.fromLTRB(tepi, Jarak.s1, tepi, Jarak.s1) : EdgeInsets.fromLTRB(tepi, Jarak.s3, tepi, Jarak.s3),
+      padding: ringkas || tanpaKesiapan ? EdgeInsets.fromLTRB(tepi, Jarak.s1, tepi, Jarak.s1) : EdgeInsets.fromLTRB(tepi, Jarak.s3, tepi, Jarak.s3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -447,9 +488,12 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
                   ),
                 ],
                 if (!selesai && !dihapus)
-                  Padding(
-                    padding: EdgeInsets.only(top: p.bimbel ? Jarak.s3 : 0),
-                    child: PanelKesiapan(programId: p.id, padaLangkah: (l) => _pilih(p, l)),
+                  Offstage(
+                    offstage: tanpaKesiapan,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: p.bimbel ? Jarak.s3 : 0),
+                      child: PanelKesiapan(programId: p.id, padaLangkah: (l) => _pilih(p, l)),
+                    ),
                   ),
               ],
             ),
@@ -474,14 +518,23 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> {
     final lebar = ukuran.width >= 900;
     // Body Scaffold mengecil saat keyboard layar terbuka, tetapi MediaQuery.sizeOf tidak. Di ponsel header yang tinggi
     // (spanduk dan panel kesiapan) menghabiskan ruang isian, jadi saat mengetik header diciutkan ke baris status dan batas
-    // tingginya dihitung dari ruang yang tersisa di atas keyboard.
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    // tingginya dihitung dari ruang yang tersisa di atas keyboard. Saat isi sudah digulir turun, panel kesiapan disembunyikan.
+    final keyboard = _tinggiKeyboard(context);
+    if (_langkahDigulir != aktif) {
+      _langkahDigulir = aktif;
+      _isiDigulir = false;
+    }
     final ringkas = !lebar && keyboard > 0;
-    final tinggiHeaderMaks = (ukuran.height - keyboard) * (ringkas ? 0.2 : 0.4);
-    final isi = _isi(p, aktif);
+    final tanpaKesiapan = ringkas || (!lebar && _isiDigulir);
+    final tinggiHeaderPenuh = (ukuran.height - keyboard) * 0.4;
+    final tinggiHeaderMaks = ringkas ? (ukuran.height - keyboard) * 0.2 : tinggiHeaderPenuh;
+    final isi = NotificationListener<ScrollUpdateNotification>(
+      onNotification: (n) => !lebar && _pantauGulir(n, tinggiHeaderPenuh),
+      child: _isi(p, aktif),
+    );
     final atas = ConstrainedBox(
       constraints: BoxConstraints(maxHeight: tinggiHeaderMaks),
-      child: SingleChildScrollView(child: _bagianAtas(p, diubahLain: diubahLain, ringkas: ringkas, lebar: lebar)),
+      child: SingleChildScrollView(child: _bagianAtas(p, diubahLain: diubahLain, ringkas: ringkas, tanpaKesiapan: tanpaKesiapan, lebar: lebar)),
     );
     // Chip aktif di ponsel digulir ke tengah saat editor dibuka dan setiap kali langkah berganti.
     if (lebar) {

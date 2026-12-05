@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/admin/admin_shell.dart';
 import 'package:portal/halaman/bimbel/admin/daftar_program.dart';
 import 'package:portal/halaman/bimbel/admin/editor_program.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart';
@@ -60,19 +61,23 @@ FakeFungsiBimbel fungsiEditorSimpan([String programId = idProgramContoh]) =>
 
 /// Aplikasi kecil dengan router: daftar program, editor, dan halaman siswa palsu.
 /// [lokasi] = alamat awal. Mengembalikan router supaya tes bisa memeriksa alamat.
-GoRouter routerAdmin({String lokasi = '/admin/program'}) => GoRouter(
-  initialLocation: lokasi,
-  routes: [
-    GoRoute(
-      path: '/admin/program',
-      builder: (context, state) => const HalamanDaftarProgram(),
-      routes: [
-        GoRoute(path: ':id', builder: (context, state) => HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab'])),
-      ],
-    ),
-    GoRoute(path: '/program/:id', builder: (context, state) => const Scaffold(body: Text('Halaman siswa'))),
-  ],
-);
+GoRouter routerAdmin({String lokasi = '/admin/program', bool shell = false}) {
+  final program = GoRoute(
+    path: '/admin/program',
+    builder: (context, state) => const HalamanDaftarProgram(),
+    routes: [
+      GoRoute(path: ':id', builder: (context, state) => HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab'])),
+    ],
+  );
+  return GoRouter(
+    initialLocation: lokasi,
+    routes: [
+      // [shell]: di dalam AdminShell seperti aplikasi asli (Scaffold induk membuang viewInsets dari MediaQuery editor).
+      if (shell) ShellRoute(builder: (context, state, child) => AdminShell(lokasi: state.matchedLocation, child: child), routes: [program]) else program,
+      GoRoute(path: '/program/:id', builder: (context, state) => const Scaffold(body: Text('Halaman siswa'))),
+    ],
+  );
+}
 
 /// Pasang aplikasi dengan router admin di [tester].
 Future<GoRouter> pasangAdmin(
@@ -84,9 +89,10 @@ Future<GoRouter> pasangAdmin(
   double tinggi = 844,
   double skala = 1.0,
   bool tunggu = true,
+  bool shell = false,
 }) async {
   aturLayar(tester, lebar, tinggi);
-  final router = routerAdmin(lokasi: lokasi);
+  final router = routerAdmin(lokasi: lokasi, shell: shell);
   addTearDown(router.dispose);
   addTearDown(repo.tutup);
   await tester.pumpWidget(

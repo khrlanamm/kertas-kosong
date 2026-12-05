@@ -4,6 +4,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_info.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_poin.dart';
 import 'package:portal/halaman/bimbel/admin/panel_kesiapan.dart';
+import 'package:portal/halaman/bimbel/admin/widget_program.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -43,7 +44,7 @@ FakeRepoBimbel _repo() {
 }
 
 /// Buka editor dengan header setinggi mungkin: panel kesiapan terbuka berisi empat butir dan catatan server.
-Future<FakeFungsiBimbel> _buka(WidgetTester tester, {String tab = 'info', double lebar = 360, double tinggi = 640, double skala = 1.0}) async {
+Future<FakeFungsiBimbel> _buka(WidgetTester tester, {String tab = 'info', double lebar = 360, double tinggi = 640, double skala = 1.0, bool shell = false}) async {
   final fungsi = FakeFungsiBimbel()
     ..atur(Kontrak.callableKelolaProgram, _kesiapanTinggi(), aksi: Kontrak.aksiKelolaProgramKesiapan)
     ..atur(
@@ -51,15 +52,18 @@ Future<FakeFungsiBimbel> _buka(WidgetTester tester, {String tab = 'info', double
       {'programId': idProgramContoh, 'peringatan': ['Pertemuan 3 jatuh di luar rentang fase baru.', 'Satu catatan lagi dari server supaya spanduknya tinggi.']},
       aksi: Kontrak.aksiKelolaProgramSimpan,
     );
-  await pasangAdmin(tester, repo: _repo(), fungsi: fungsi, lokasi: '/admin/program/$idProgramContoh?tab=$tab', lebar: lebar, tinggi: tinggi, skala: skala);
+  await pasangAdmin(tester, repo: _repo(), fungsi: fungsi, lokasi: '/admin/program/$idProgramContoh?tab=$tab', lebar: lebar, tinggi: tinggi, skala: skala, shell: shell);
   return fungsi;
 }
 
-/// Ubah satu isian lalu simpan supaya muncul spanduk catatan server, dan ubah lagi supaya "Belum disimpan" tampil.
+/// Ubah satu isian lalu simpan supaya muncul spanduk catatan server, dan ubah lagi supaya "Belum disimpan" tampil. Lalu gulir
+/// isi kembali ke paling atas: isi yang digulir turun menyembunyikan panel kesiapan.
 Future<void> _munculkanSemuaSpanduk(WidgetTester tester) async {
   await isi(tester, find.widgetWithText(TextField, 'Poin hadir'), '30');
   await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
   await isi(tester, find.widgetWithText(TextField, 'Poin hadir'), '31');
+  await tester.drag(find.byType(LangkahPoin), const Offset(0, 3000));
+  await tester.pumpAndSettle();
 }
 
 void keyboardTerbuka(WidgetTester tester, double tinggi) {
@@ -104,8 +108,11 @@ void main() {
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsOneWidget);
-      expect(find.text('Ada yang perlu diperbaiki'), findsOneWidget);
       expect(find.text('Belum disimpan'), findsWidgets);
+      // Kolom yang difokus tadi digulir ke atas keyboard, jadi isi masih tergulir: panel kesiapan kembali di paling atas.
+      await tester.drag(find.byType(LangkahPoin), const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      expect(find.text('Ada yang perlu diperbaiki'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -128,6 +135,21 @@ void main() {
       expect(find.byType(PanelKesiapan), findsOneWidget);
       expect(butir, findsNothing, reason: 'keadaan lipat tidak kembali ke bawaan');
       expect(panggilan(), sebelum, reason: 'kesiapan tidak diminta ulang ke server');
+    });
+
+    testWidgets('di dalam AdminShell (seperti aplikasi asli) keyboard tetap menciutkan header', (tester) async {
+      await _buka(tester, tab: 'poin', shell: true);
+      expect(find.byType(PanelKesiapan), findsOneWidget);
+
+      keyboardTerbuka(tester, 280);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(PanelKesiapan), findsNothing, reason: 'Scaffold AdminShell membuang viewInsets; editor membacanya dari View');
+      expect(tester.getSize(find.byType(LangkahPoin)).height, greaterThanOrEqualTo(_isiMin));
+
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(find.byType(PanelKesiapan), findsOneWidget);
     });
 
     testWidgets('penanda "Belum disimpan" tetap terlihat selagi mengetik', (tester) async {
@@ -158,6 +180,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsOneWidget, reason: 'layar lebar punya ruang, header tidak diciutkan');
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ponsel: isi digulir turun menciutkan header, kembali ke atas membukanya lagi', (tester) async {
+      await _buka(tester, lebar: 390, tinggi: 844, shell: true);
+      expect(find.byType(PanelKesiapan), findsOneWidget);
+      final tinggiIsi = tester.getSize(find.byType(LangkahInfo)).height;
+
+      await tester.drag(find.byType(LangkahInfo), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(find.byType(PanelKesiapan), findsNothing, reason: 'panel kesiapan disembunyikan');
+      expect(find.byType(PanelKesiapan, skipOffstage: false), findsOneWidget, reason: 'disembunyikan, bukan dibuang');
+      expect(find.byType(LabelStatusProgram), findsOneWidget, reason: 'baris status tetap terlihat');
+      expect(tester.getSize(find.byType(LangkahInfo)).height, greaterThan(tinggiIsi + 100));
+
+      await tester.drag(find.byType(LangkahInfo), const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      expect(find.byType(PanelKesiapan), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ponsel: spanduk catatan server sesudah Simpan tetap terlihat walau isi sudah digulir turun', (tester) async {
+      await _buka(tester, tab: 'poin', lebar: 390, tinggi: 844, shell: true);
+      await isi(tester, find.widgetWithText(TextField, 'Poin hadir'), '30');
+      await tester.drag(find.byType(LangkahPoin), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(find.byType(PanelKesiapan), findsNothing);
+      expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('layar lebar: menggulir isi tidak menciutkan header', (tester) async {
+      await _buka(tester, lebar: 1280, tinggi: 800);
+      await tester.drag(find.byType(LangkahInfo), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(find.byType(PanelKesiapan), findsOneWidget);
     });
 
     testWidgets('ponsel tanpa keyboard: header tetap lengkap', (tester) async {
