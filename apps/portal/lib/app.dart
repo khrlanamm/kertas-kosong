@@ -9,6 +9,7 @@ import 'rute.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'tema.dart';
 import 'util/siap.dart';
+import 'widget/penjaga_keyboard.dart';
 
 class PortalApp extends ConsumerStatefulWidget {
   const PortalApp({super.key});
@@ -72,8 +73,9 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       debugShowCheckedModeBanner: false,
       theme: buatTema(),
       routerConfig: router,
-      // Popup kabar dipasang di atas navigator supaya berlaku untuk semua halaman anggota, termasuk seminar.
-      builder: (context, child) => PenjagaKabar(router: router, child: child ?? const SizedBox.shrink()),
+      // Popup kabar dipasang di atas navigator supaya berlaku untuk semua halaman anggota, termasuk seminar. PenjagaKeyboard
+      // menampilkan lagi kolom yang difokus sesudah keyboard Safari iOS muncul (lihat kelasnya).
+      builder: (context, child) => PenjagaKeyboard(child: PenjagaKabar(router: router, child: child ?? const SizedBox.shrink())),
       locale: const Locale('id', 'ID'),
       supportedLocales: const [Locale('id', 'ID'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

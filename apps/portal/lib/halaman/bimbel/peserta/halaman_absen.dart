@@ -543,6 +543,9 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
                   enabled: !_mengirim,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
+                  // Keypad angka iOS tidak punya tombol kirim: saat kolom difokus, tombol Kirim di bawahnya ikut digulir ke
+                  // atas keyboard (jarak s4 + tinggi tombol 48 + jarak tepi).
+                  scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 20 + Jarak.s4 + 48 + 20),
                   autofillHints: null,
                   enableSuggestions: false,
                   autocorrect: false,
