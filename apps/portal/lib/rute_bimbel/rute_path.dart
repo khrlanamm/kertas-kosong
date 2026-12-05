@@ -52,6 +52,10 @@ abstract final class Rute {
   /// `/masuk` dengan tujuan kembali [ke] (hanya bila diberikan).
   static String masuk({String? ke}) => ke == null || ke.isEmpty ? masukHalaman : '$masukHalaman?ke=${Uri.encodeComponent(ke)}';
 
+  /// `/profil` dengan tujuan kembali [ke] (mis. formulir pendaftaran beserta query-nya): halaman Profil menampilkan tombol
+  /// "Kembali ke formulir" dan kembali ke sana setelah disimpan. Profil hanya memakainya bila tujuan itu aman (`layak`).
+  static String profilKe(String? ke) => ke == null || ke.isEmpty ? profil : '$profil?ke=${Uri.encodeQueryComponent(ke)}';
+
   static String soalSayaDetail(String soalId) => '$soalSaya/${_k(soalId)}';
 
   static String pertemuan(String programId, String pertemuanId) => '/pertemuan/${_k(programId)}/${_k(pertemuanId)}';

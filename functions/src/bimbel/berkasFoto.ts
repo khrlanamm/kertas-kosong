@@ -103,3 +103,74 @@ export function keluaranFoto(byte: Uint8Array): { tipe: TipeFoto; base64: string
   const base64 = Buffer.from(byte.buffer, byte.byteOffset, byte.byteLength).toString("base64");
   return base64.length <= BATAS.ambilFotoMaksByte ? { tipe, base64 } : null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Foto formal akun (A-141 sampai A-143): satu foto per akun di `fotoAkun/{uid}/formal`, disalin ke `foto/{pid}/{uid}/formal`
+// setiap pendaftaran bimbel. Folder akar `fotoAkun/` sengaja berbeda dari `foto/` supaya tidak pernah bertabrakan dengan id
+// program (`foto/{pid}/...`) dan supaya sapuan `foto/` per program tidak menyentuhnya.
+// ---------------------------------------------------------------------------------------------
+
+/** Folder foto akun `fotoAkun/{uid}/` (garis miring penutup: u1 bukan u10). Melempar `Error` bila uid tidak aman. */
+export function awalanFotoAkun(uid: unknown): string {
+  if (!idDokumenAman(uid)) throw new Error("Id foto tidak valid.");
+  return `fotoAkun/${uid}/`;
+}
+
+/** Jalur foto formal akun `fotoAkun/{uid}/formal`. */
+export function jalurFotoAkun(uid: unknown): string {
+  return `${awalanFotoAkun(uid)}formal`;
+}
+
+/** Ringkasan satu pendaftaran milik sendiri untuk adopsi dan sinkron foto akun. */
+export interface PendaftaranFoto {
+  programId: string;
+  /** `pendaftar.fotoPath` (bimbel); kosong atau tidak ada berarti pendaftaran ini tidak punya salinan foto. */
+  fotoPath?: unknown;
+  /** `pendaftar.dibuat` dalam milidetik; 0 bila tidak ada. */
+  dibuatMs: number;
+  /** Dokumen program (`jenis`, `status`, `dataDihapus`); null bila program sudah tidak ada. */
+  program: { jenis?: unknown; status?: unknown; dataDihapus?: unknown } | null;
+}
+
+const punyaFoto = (p: PendaftaranFoto): boolean => typeof p.fotoPath === "string" && p.fotoPath.length > 0;
+
+/**
+ * Calon adopsi foto akun (A-143), urut dari pendaftaran terbaru: pendaftaran milik sendiri yang punya `fotoPath` (bimbel), di
+ * program yang masih ada dan tidak sedang dihapus (`dihapus`), termasuk yang sudah selesai, selama datanya belum dihapus.
+ * Paling banyak `maks` id; pemanggil mencoba berkasnya satu per satu sampai ada yang sah. Urutan seri: id program.
+ */
+export function calonAdopsiFoto(daftar: readonly PendaftaranFoto[], maks: number = BATAS.fotoAkunPendaftarMaks): string[] {
+  const sah = (p: PendaftaranFoto): boolean => {
+    const prog = p.program;
+    if (!punyaFoto(p) || !idDokumenAman(p.programId) || prog === null || prog.status === "dihapus") return false;
+    return prog.dataDihapus === undefined || prog.dataDihapus === null;
+  };
+  return daftar
+    .filter(sah)
+    .sort((a, b) => b.dibuatMs - a.dibuatMs || (a.programId < b.programId ? -1 : a.programId > b.programId ? 1 : 0))
+    .slice(0, Math.max(0, maks))
+    .map((p) => p.programId);
+}
+
+/**
+ * Pendaftaran yang salinan fotonya diperbarui saat foto akun berganti (A-143): program bimbel yang masih ada, statusnya bukan
+ * `selesai`/`dihapus`, dan datanya belum dihapus (`dataDihapus` kosong), dengan pendaftar yang punya `fotoPath`. `kecuali`
+ * (program yang baru saja ditulis pemanggil) dilewati. Paling banyak `maks` (urut terbaru dulu); `dilewati` = sisa yang
+ * memenuhi syarat tetapi melebihi batas (dicatat pemanggil).
+ */
+export function rencanaSinkronFoto(
+  daftar: readonly PendaftaranFoto[],
+  opsi: { kecuali?: string; maks?: number } = {},
+): { programId: string[]; dilewati: number } {
+  const maks = Math.max(0, opsi.maks ?? BATAS.fotoAkunPendaftarMaks);
+  const sah = daftar
+    .filter((p) => {
+      if (!punyaFoto(p) || p.programId === opsi.kecuali || !idDokumenAman(p.programId)) return false;
+      const prog = p.program;
+      if (prog === null || prog.jenis !== "bimbel") return false;
+      if (prog.status === "selesai" || prog.status === "dihapus") return false;
+      return prog.dataDihapus === undefined || prog.dataDihapus === null;
+    })
+    .sort((a, b) => b.dibuatMs - a.dibuatMs || (a.programId < b.programId ? -1 : a.programId > b.programId ? 1 : 0));
+  return { programId: sah.slice(0, maks).map((p) => p.programId), dilewati: Math.max(0, sah.length - maks) };
+}

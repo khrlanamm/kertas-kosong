@@ -142,7 +142,7 @@ test("bimbel: butuh persetujuan, data lengkap, dan foto; menunggu seleksi; tryou
   const anak = dataBimbel({ tanggalLahir: lahirUsia(16), eligibleSnbp: "ya", nomorSnbp: "4270012345", wali: waliLengkap });
   await assert.rejects(a.panggil("daftarProgram", { programId: "bim", data: anak, foto }), /Persetujuan orang tua atau wali/);
   const dataAnak = { ...anak, setuju: { ...setuju, waliRekaman: true, waliFoto: true } };
-  await assert.rejects(a.panggil("daftarProgram", { programId: "bim", data: dataAnak }), /Foto formal belum diunggah/);
+  await assert.rejects(a.panggil("daftarProgram", { programId: "bim", data: dataAnak }), /Foto formal belum ada di profil/);
   assert.equal((await getDoc(doc(a.db, `program/bim/pendaftar/${uidA}`))).exists(), false);
 
   const r = await a.panggil("daftarProgram", { programId: "bim", data: dataAnak, foto });

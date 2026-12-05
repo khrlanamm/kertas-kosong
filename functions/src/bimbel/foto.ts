@@ -2,7 +2,7 @@ import { onCall } from "firebase-functions/v2/https";
 import { pengirimTunggal } from "./kirim.js";
 import { pengendali } from "./foto/pengendali.js";
 
-/** Pemilik atau admin: ambil foto formal lewat server (kontrak bagian 8.9). */
+/** Pemilik atau admin: ambil foto pendaftar lewat server; dengan `aksi`: foto formal akun milik sendiri (kontrak bagian 8.9, A-141). */
 export const ambilFoto = onCall(
   {
     timeoutSeconds: 60,

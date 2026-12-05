@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/model.dart';
@@ -56,7 +57,9 @@ void main() {
     expect(j['judul'], 'Data saya di Portal Bimbel');
     expect(j['diunduhPada'], '2027-03-15T05:00:00.000Z');
     expect(j['versiPortal'], 'uji-1');
-    expect(j['versiKebijakan'], '2026-12');
+    expect(j['versiKebijakan'], Kontrak.versiKebijakan);
+    // Tanpa keterangan foto formal di profil: kuncinya tidak ditulis.
+    expect(j.containsKey('adaFotoAkun'), isFalse);
     expect(j['profil']['sekolah'], 'SMA Contoh 1');
     expect(j['keanggotaan']['peran'], 'peserta');
     expect(j['riwayatHadir'].single['poinBonus'], 2);
@@ -64,6 +67,15 @@ void main() {
     expect(jsonEncode(j), isNot(contains('uid-pengurus-rahasia')));
     expect(jsonEncode(j), isNot(contains('catatanInternal')));
     expect(jsonEncode(j), isNot(contains('fotoPath')));
+  });
+
+  test('adaFotoAkun hanya berupa tanda, tanpa gambar', () {
+    final d = _data(anggota: keanggotaanPesertaContoh());
+    String json(bool? ada) => bangunJsonDataSaya(d, waktu: DateTime.utc(2027, 3, 15, 5), versiPortal: 'uji-1', adaFotoAkun: ada);
+    expect((jsonDecode(json(true)) as Map)['adaFotoAkun'], isTrue);
+    expect((jsonDecode(json(false)) as Map)['adaFotoAkun'], isFalse);
+    expect((jsonDecode(json(null)) as Map).containsKey('adaFotoAkun'), isFalse);
+    expect(json(true).toLowerCase(), isNot(contains('base64')));
   });
 
   test('tanpa keanggotaan dan pendaftaran: kunci ada dengan nilai null', () {

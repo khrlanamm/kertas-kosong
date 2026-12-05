@@ -26,6 +26,7 @@ async function semaiStorage() {
     const st = konteks.storage();
     await Promise.all([
       unggah(st, `foto/${ID.utama}/pesertaA/formal`, { tipe: "image/jpeg" }),
+      unggah(st, "fotoAkun/pesertaA/formal", { tipe: "image/jpeg", pemilik: "pesertaA" }),
       unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_1.pdf`, { tipe: "application/pdf", pemilik: "tentorApu" }),
       unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_2.pdf`, { tipe: "application/pdf", pemilik: "tentorBpu" }),
       unggah(st, `bank/tentorApu/g1.png`, { tipe: "image/png" }),
@@ -112,6 +113,16 @@ for (const a of SEMUA) {
   kasus("foto", a, "create", false, (st) => unggah(st, `foto/${ID.utama}/${uidIsi(a)}/formal`, { tipe: "image/jpeg" }), { tulis: true, sasaran: "foto sendiri" });
   kasus("foto", a, "update", false, (st) => unggah(st, FOTO, { tipe: "image/jpeg" }), { tulis: true, sasaran: "menimpa foto pesertaA" });
   kasus("foto", a, "delete", false, (st) => deleteObject(ref(st, FOTO)), { tulis: true });
+}
+// fotoAkun/**: foto formal akun (A-141; MATRIKS_AKSES "storage:fotoAkun/**"), juga ditolak untuk semua aktor.
+const FOTO_AKUN = "fotoAkun/pesertaA/formal";
+for (const a of SEMUA) {
+  kasus("fotoAkun", a, "get", false, (st) => getBytes(ref(st, FOTO_AKUN)), { sasaran: "foto akun pesertaA" });
+  kasus("fotoAkun", a, "get", false, (st) => getBytes(ref(st, `fotoAkun/${uidIsi(a)}/formal`)), { sasaran: "foto akun sendiri" });
+  kasus("fotoAkun", a, "list", false, (st) => listAll(ref(st, "fotoAkun")), { sasaran: "folder akar" });
+  kasus("fotoAkun", a, "create", false, (st) => unggah(st, `fotoAkun/${uidIsi(a)}/formal`, { tipe: "image/jpeg", pemilik: uidIsi(a) }), { tulis: true, sasaran: "foto akun sendiri" });
+  kasus("fotoAkun", a, "update", false, (st) => unggah(st, FOTO_AKUN, { tipe: "image/jpeg" }), { tulis: true, sasaran: "menimpa foto akun pesertaA" });
+  kasus("fotoAkun", a, "delete", false, (st) => deleteObject(ref(st, FOTO_AKUN)), { tulis: true });
 }
 for (const a of ["peserta", "admin"]) {
   serangan("foto: pemilik/admin tidak bisa menulis dengan metadata pemilik", a, false, (st) => unggah(st, `foto/${ID.utama}/${uidIsi(a)}/formal`, { tipe: "image/png", pemilik: uidIsi(a) }));

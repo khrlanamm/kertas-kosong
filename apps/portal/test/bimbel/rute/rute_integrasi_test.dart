@@ -95,7 +95,8 @@ class _Dunia {
         ..isiProgram(id, null)
         ..isiPertemuan(id, const []);
     }
-    fungsi = FakeFungsiBimbel();
+    // Profil dan formulir daftar bimbel memuat foto formal di profil saat dibuka; jawab "belum ada".
+    fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, const {'ada': false, 'bisaAdopsi': false}, aksi: Kontrak.aksiAmbilFotoAkun);
   }
 
   late final FakeRepoBimbel repo;

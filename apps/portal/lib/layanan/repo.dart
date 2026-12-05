@@ -47,6 +47,9 @@ class Repo {
     'diperbarui': FieldValue.serverTimestamp(),
   });
 
+  /// Perbarui profil sendiri. Kolom pelengkap yang null tidak diubah. Kolom teks yang dikosongkan ditulis `''` (seperti
+  /// salinan profil dari server saat mendaftar), [minat] kosong ditulis `[]`, dan [wali] yang semua kolomnya kosong dihapus
+  /// dari dokumen. Kunci lain di luar daftar rules `profilValid` tidak pernah ditulis.
   Future<void> perbaruiProfil(
     String uid, {
     required String nama,
@@ -54,12 +57,24 @@ class Repo {
     required String kelas,
     required String kota,
     required String noHp,
+    String? alamat,
+    String? tanggalLahir,
+    List<Minat>? minat,
+    String? eligibleSnbp,
+    String? nomorSnbp,
+    Wali? wali,
   }) => _pengguna.doc(uid).update({
     'nama': nama,
     'sekolah': sekolah,
     'kelas': kelas,
     'kota': kota,
     'noHp': noHp,
+    'alamat': ?alamat,
+    'tanggalLahir': ?tanggalLahir,
+    if (minat != null) 'minat': [for (final m in minat) m.keMap()],
+    'eligibleSnbp': ?eligibleSnbp,
+    'nomorSnbp': ?nomorSnbp,
+    if (wali != null) 'wali': wali.kosong ? FieldValue.delete() : wali.keMap(),
     'diperbarui': FieldValue.serverTimestamp(),
   });
 

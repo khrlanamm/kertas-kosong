@@ -82,9 +82,9 @@ Centang:
 
 Langkah:
 
-1. Akun peserta membuka tautan pendaftaran dari langkah **Pendaftaran** (`/program/<id>/daftar/peserta`), atau `/daftar/peserta`. Isi data, pilih foto formal, tulis surat motivasi (paling sedikit 100 karakter), centang semua persetujuan, dan kirim.
+1. Akun peserta melengkapi data akun dan mengunggah foto formal di **Profil**, lalu membuka tautan pendaftaran dari langkah **Pendaftaran** (`/program/<id>/daftar/peserta`), atau `/daftar/peserta`. Tulis surat motivasi (paling sedikit 100 karakter), centang semua persetujuan, dan kirim.
 2. Ulangi untuk tentor dengan akun tentor (`/daftar/tentor`) dan fasilitator dengan akun fasilitator (`/daftar/fasilitator`).
-3. Uji sekali dengan tanggal lahir di bawah 18 tahun: formulir meminta data wali dan dua persetujuan tambahan.
+3. Uji sekali dengan tanggal lahir di bawah 18 tahun (diisi di Profil): formulir meminta data wali dari profil dan dua persetujuan tambahan.
 4. Admin memeriksa langkah **Pendaftar**: tiga pendaftar berstatus Menunggu, foto tampil lewat **Tampilkan foto**, surat motivasi terbaca, dan pemakaian kuota benar.
 
 Hasil yang diharapkan: pendaftaran berhasil dan peserta melihat statusnya di halaman program. Pendaftaran tidak mengirim email.
@@ -113,25 +113,27 @@ Centang:
 Langkah:
 
 1. Admin membuka langkah **Pendaftaran** program uji. Kartu **Syarat media sosial** berisi tautan akun komunitas dan centang per peran. Program baru mencentang Instagram dan YouTube untuk ketiga peran. Ubah satu centang, tekan **Simpan**, buka ulang, dan pastikan tersimpan.
-2. Akun dengan profil lengkap membuka formulir pendaftaran peserta. Data akun tampil ringkas di kartu **Data dari akun**; hanya surat motivasi, foto, bukti, dan persetujuan yang perlu diisi. Tekan **Ubah** dan pastikan semua isian muncul dengan nilai yang sama.
-3. Akun dengan nomor HP profil yang tidak sah (misalnya terlalu pendek): kolom nomor HP tampil sebagai isian dengan galat "Nomor HP tidak valid." sejak formulir dibuka.
+2. Akun dengan profil lengkap dan foto formal di profil membuka formulir pendaftaran peserta. Data akun dan foto tampil terkunci di kartu **Data dari akun**; hanya surat motivasi, bukti, dan persetujuan yang perlu diisi. Tekan **Ubah di profil**, ubah alamat, tekan **Simpan perubahan**: portal kembali ke formulir dan alamat baru tampil.
+3. Akun dengan nomor HP profil yang tidak sah (misalnya terlalu pendek): kartu **Data dari akun** menampilkan galat "Nomor HP tidak valid." dengan tombol **Lengkapi di profil**, dan formulir tidak bisa dikirim sampai nomornya diperbaiki di Profil.
 4. Di bagian **Syarat media sosial**, tekan **Buka Instagram** dan **Buka YouTube** (terbuka di tab baru), lalu unggah tangkapan layar dari ponsel. Pratinjau tampil, dan ukuran yang tertulis di bawahnya kurang dari 1,5 MB.
 5. Kirim tanpa salah satu bukti: formulir menolak dengan "Bukti mengikuti Instagram belum diunggah." atau "Bukti subscribe YouTube belum diunggah.".
 6. Setelah terkirim, buka **Ubah data**: bukti tertulis sudah tersimpan, tombol "Lihat bukti tersimpan" menampilkannya, dan menyimpan tanpa bukti baru berhasil.
 7. Admin membuka panel detail pendaftar di langkah **Pendaftar**: tab **Instagram** dan **YouTube** menampilkan bukti setelah tombolnya ditekan.
-8. Akun yang pernah terdaftar dengan foto di program bimbel lain (misalnya data uji lama) membuka formulir program baru: pilihan **Pakai foto formal dari pendaftaran sebelumnya** tampil, dan pendaftaran tanpa memilih foto baru berhasil dengan foto lama.
-9. Seminar uji dengan absen dibuka: orang baru daftar di tempat tanpa diminta bukti.
+8. Akun yang pernah terdaftar dengan foto di program bimbel lain (misalnya data uji lama) tetapi belum punya foto di profil: Profil menampilkan **Pakai foto pendaftaran sebelumnya**, dan pendaftaran ke program baru tanpa foto di profil tetap berhasil dengan foto lama, yang lalu tampil di Profil.
+9. Ganti foto di Profil dengan **Ganti foto formal**: admin membuka **Tampilkan foto** di pendaftar program yang masih berjalan dan melihat foto baru.
+10. Seminar uji dengan absen dibuka dan syarat bukti menyala: orang baru daftar di tempat dan diminta isian lengkap serta bukti media sosial.
 
 Centang:
 
 - [ ] Pengaturan sosmed tersimpan per peran
-- [ ] Data akun diringkas dan bisa diubah
-- [ ] Nomor HP tidak sah tampil sebagai isian dengan galat
+- [ ] Data akun terkunci di formulir dan diubah lewat Profil, lalu kembali ke formulir
+- [ ] Nomor HP tidak sah memblokir kirim dengan tombol ke Profil
 - [ ] Bukti wajib ditegakkan, diperkecil, dan terkirim
 - [ ] Ubah pendaftaran tanpa bukti baru berhasil
 - [ ] Admin melihat bukti di tab
-- [ ] Foto formal lama bisa dipakai ulang
-- [ ] Daftar di tempat seminar tanpa bukti
+- [ ] Foto formal lama dipakai otomatis atau lewat Profil
+- [ ] Ganti foto di Profil sampai ke pendaftaran yang berjalan
+- [ ] Daftar di tempat seminar wajib bukti
 
 ### S3. Seleksi dan penempatan
 

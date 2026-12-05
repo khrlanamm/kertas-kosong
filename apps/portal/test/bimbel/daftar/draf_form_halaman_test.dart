@@ -34,10 +34,10 @@ Future<Pasangan> _pasang(WidgetTester tester, {PenyimpanDrafMemori? draf}) {
     fungsi: fungsi,
     pengguna: penggunaLengkap(),
     draf: draf,
-    tambahan: [pilihFotoPalsu(pngKecil), perkecilPalsu(jpegKecil)],
   );
 }
 
+/// Draf bentuk lama yang masih memuat kunci data akun (`nama`); kunci itu diabaikan, surat motivasi dipulihkan.
 String _draf({required DateTime ditulis, String nama = 'Nama Dari Draf'}) => jsonEncode({
   'v': 1,
   't': ditulis.millisecondsSinceEpoch,
@@ -55,16 +55,17 @@ void main() {
     testWidgets('draf berumur 6 hari masih dipulihkan', (tester) async {
       final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka.subtract(const Duration(days: 6)))});
       await _pasang(tester, draf: draf);
-      expect(_isiKolom(tester, 'isian-nama'), 'Nama Dari Draf');
+      expect(_isiKolom(tester, 'isian-motivasi'), 'Draf surat motivasi');
+      // Nama selalu dari profil, bukan dari draf lama.
+      expect(find.text('Nama Dari Draf'), findsNothing);
       expect(banner, findsOneWidget);
     });
 
     testWidgets('draf berumur 8 hari diabaikan dan dihapus dari browser', (tester) async {
       final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka.subtract(const Duration(days: 8)))});
       await _pasang(tester, draf: draf);
-      // Nama profil yang sah diringkas di kartu "Data dari akun".
+      expect(_isiKolom(tester, 'isian-motivasi'), isEmpty);
       expect(find.descendant(of: find.byKey(const ValueKey('ringkasan-akun')), matching: find.text('Rani Contoh')), findsOneWidget);
-      expect(find.byKey(const ValueKey('isian-nama')), findsNothing);
       expect(banner, findsNothing);
       expect(draf.isi, isEmpty);
     });

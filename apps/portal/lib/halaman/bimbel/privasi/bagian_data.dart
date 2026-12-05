@@ -127,7 +127,7 @@ class IsiProfil extends StatelessWidget {
         BarisData('Pilihan jurusan dan kampus', p.minat.map((m) => m.toString()).join('\n'), tampilBilaKosong: false),
         BarisData('Eligible SNBP', _eligible(p.eligibleSnbp), tampilBilaKosong: false),
         BarisData('Nomor pendaftaran SNBP', p.nomorSnbp, tampilBilaKosong: false),
-        if (p.wali != null) BarisData('Orang tua atau wali', [p.wali!.nama, p.wali!.noHp].where((e) => e.isNotEmpty).join(', '), tampilBilaKosong: false),
+        if (p.wali != null) BarisData('Orang tua atau wali', [p.wali!.nama, p.wali!.noHp, p.wali!.hubungan].where((e) => e.isNotEmpty).join(', '), tampilBilaKosong: false),
       ],
     );
   }

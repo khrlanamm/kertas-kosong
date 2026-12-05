@@ -1369,6 +1369,12 @@ function penyemaiRegistri(uid, lain, ps) {
       },
       ada: async () => (await bucket.getFiles({ prefix: "foto/" }))[0].some((b) => b.name.includes(`/${uid}/`)),
     },
+    fotoAkun: {
+      // Foto formal akun (A-144): milik akun, tanpa programId. Hanya hapus akun yang menghapusnya.
+      semai: () =>
+        bucket.file(`fotoAkun/${uid}/formal`).save(Buffer.from("foto-akun-contoh"), { contentType: "image/jpeg", resumable: false, metadata: { metadata: { pemilik: uid } } }),
+      ada: async () => (await bucket.file(`fotoAkun/${uid}/formal`).exists())[0],
+    },
     profil: {
       semai: () => gabung(`pengguna/${uid}`, SALINAN_PROFIL),
       ada: async () => {
@@ -1452,11 +1458,12 @@ describe("redteam: tidak ada jejak setelah hapus", () => {
     assert.deepEqual(await u.panggil("keluarProgram", { programId: q }), { keluar: true });
 
     // Akun tetap ada, jadi dokumen `pengguna/{uid}` (isian profil milik pengguna) boleh tersisa; salinan pendaftarannya tidak.
-    // Gambar soal bank dan status baca kabar milik AKUN (bukan program) tidak disentuh keluar program; hanya hapus akun yang
-    // menghapusnya.
+    // Gambar soal bank, foto formal akun, dan status baca kabar milik AKUN (bukan program) tidak disentuh keluar program; hanya
+    // hapus akun yang menghapusnya.
     const tambahan = [
       { pola: new RegExp(`^pengguna/${u.uid}$`), kolom: "(id)" },
       { pola: new RegExp(`^bank/${u.uid}/`), kolom: "(nama berkas)" },
+      { pola: new RegExp(`^fotoAkun/${u.uid}/formal$`), kolom: "(nama berkas)" },
       { pola: new RegExp(`^bacaanKabar/${u.uid}$`), kolom: "(id)" },
     ];
     const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))];
@@ -1464,10 +1471,11 @@ describe("redteam: tidak ada jejak setelah hapus", () => {
     assert.deepEqual(liar, [], `uid masih tersisa setelah keluar program: ${JSON.stringify(liar)}`);
     assert.ok(await salinanTiada(u.uid), "salinan data pendaftaran di profil dibersihkan");
     for (const nama of Object.keys(penyemai)) {
-      if (nama === "profil" || nama === "bank" || nama === "bacaanKabar") continue;
+      if (nama === "profil" || nama === "bank" || nama === "bacaanKabar" || nama === "fotoAkun") continue;
       assert.equal(await penyemai[nama].ada(), false, `jejak ${nama} masih ada setelah keluar program`);
     }
     assert.equal(await penyemai.bacaanKabar.ada(), true, "status baca kabar milik akun tetap setelah keluar program");
+    assert.equal(await penyemai.fotoAkun.ada(), true, "foto formal akun tetap setelah keluar program");
     assert.deepEqual(await daftarBank(u.uid), ["rt-gambar-draf.png", "rt-gambar-lepas.png"], "gambar bank milik akun tetap setelah keluar program");
     assert.equal((await baca(`program/${q}`)).jumlahPendaftar, 4);
   });
@@ -1484,11 +1492,12 @@ describe("redteam: tidak ada jejak setelah hapus", () => {
 
     assert.deepEqual(await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: q, uid: u.uid }), { dihapus: true });
 
-    // Gambar soal bank dan status baca kabar milik akun tidak termasuk data program: tetap setelah admin melepas orang itu
-    // dari program.
+    // Gambar soal bank, foto formal akun, dan status baca kabar milik akun tidak termasuk data program: tetap setelah admin
+    // melepas orang itu dari program.
     const tambahan = [
       { pola: new RegExp(`^pengguna/${u.uid}$`), kolom: "(id)" },
       { pola: new RegExp(`^bank/${u.uid}/`), kolom: "(nama berkas)" },
+      { pola: new RegExp(`^fotoAkun/${u.uid}/formal$`), kolom: "(nama berkas)" },
       { pola: new RegExp(`^bacaanKabar/${u.uid}$`), kolom: "(id)" },
     ];
     const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))];
@@ -1499,6 +1508,7 @@ describe("redteam: tidak ada jejak setelah hapus", () => {
     assert.equal(await penyemai.jawaban.ada(), false, "jawaban formulir ikut terhapus");
     assert.equal(await penyemai.jawabanBerkas.ada(), false, "berkas jawaban ikut terhapus");
     assert.equal(await penyemai.bacaanKabar.ada(), true, "status baca kabar milik akun tetap");
+    assert.equal(await penyemai.fotoAkun.ada(), true, "foto formal akun tetap");
   });
 });
 
@@ -1601,6 +1611,27 @@ describe("hapusDataUid: pelaksana dipanggil langsung", () => {
     assert.equal(await adaFoto(p2, "uid-ft-2"), true, "foto program lain tidak tersentuh");
     assert.equal(await K.hapusFotoProgram("..", bucket), 0, "id tidak aman diabaikan");
     assert.equal(await K.hapusFotoProgram(p1, bucket), 0, "ulang aman");
+  });
+
+  test("sapuFotoAkunUid (A-144): hanya fotoAkun/{uid}/, bukan u10 dan bukan foto pendaftar", async () => {
+    const p1 = idBaru("hd-foto-akun");
+    for (const uid of ["uid-fa-1", "uid-fa-10"]) {
+      await bucket.file(`fotoAkun/${uid}/formal`).save(Buffer.from("foto-akun"), { contentType: "image/jpeg", resumable: false });
+      await unggahFoto(p1, uid);
+    }
+    assert.equal(await K.sapuFotoAkunUid("uid-fa-1", bucket), 1);
+    assert.equal((await bucket.file("fotoAkun/uid-fa-1/formal").exists())[0], false);
+    assert.equal((await bucket.file("fotoAkun/uid-fa-10/formal").exists())[0], true, "garis miring penutup: u10 tidak ikut");
+    assert.equal(await adaFoto(p1, "uid-fa-1"), true, "salinan foto pendaftar bukan urusan sapuan foto akun");
+    assert.equal(await K.sapuFotoAkunUid("uid-fa-1", bucket), 0, "ulang aman");
+    await assert.rejects(() => K.sapuFotoAkunUid("..", bucket), /tidak valid/);
+    // hapusDataUid per program (keluar, batal, retensi) tidak menyentuh foto akun; hanya hapus akun (programId null).
+    const r = await K.hapusDataUid(dbA, "uid-fa-10", { programId: p1, bucket });
+    assert.equal(r.entri.fotoAkun, 0);
+    assert.equal((await bucket.file("fotoAkun/uid-fa-10/formal").exists())[0], true);
+    const akun = await K.hapusDataUid(dbA, "uid-fa-10", { programId: null, bucket });
+    assert.equal(akun.entri.fotoAkun, 1);
+    assert.equal((await bucket.file("fotoAkun/uid-fa-10/formal").exists())[0], false);
   });
 });
 

@@ -9,12 +9,21 @@ enum Peran { siswa, admin }
 
 /// Orang tua atau wali peserta bimbel yang berusia di bawah 18 tahun.
 class Wali {
-  const Wali(this.nama, this.noHp);
+  const Wali(this.nama, this.noHp, [this.hubungan = '']);
 
   final String nama;
   final String noHp;
 
-  static Wali? dariMap(Object? v) => v is Map ? Wali(v['nama'] as String? ?? '', v['noHp'] as String? ?? '') : null;
+  /// Hubungan wali dengan pemilik akun (mis. "Ibu"); kosong pada profil lama.
+  final String hubungan;
+
+  /// Semua kolom kosong (setelah dipangkas).
+  bool get kosong => nama.trim().isEmpty && noHp.trim().isEmpty && hubungan.trim().isEmpty;
+
+  static Wali? dariMap(Object? v) =>
+      v is Map ? Wali(v['nama'] as String? ?? '', v['noHp'] as String? ?? '', v['hubungan'] as String? ?? '') : null;
+
+  Json keMap() => {'nama': nama, 'noHp': noHp, 'hubungan': hubungan};
 }
 
 class Pengguna {

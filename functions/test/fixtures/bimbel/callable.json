@@ -776,6 +776,34 @@
       }
     },
     {
+      "nama": "foto akun: lihat (A-141)",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akun"
+      }
+    },
+    {
+      "nama": "foto akun: unggah atau ganti dari Profil",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akunSimpan",
+        "foto": {
+          "tipe": "image/jpeg",
+          "base64": "AAAA"
+        }
+      }
+    },
+    {
+      "nama": "foto akun: adopsi foto pendaftaran terbaru",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akunAdopsi"
+      }
+    },
+    {
       "nama": "waktu server",
       "callable": "waktuServer",
       "arah": "masukan",
@@ -1320,6 +1348,45 @@
       "data": {
         "tipe": "image/jpeg",
         "base64": "AAAA"
+      }
+    },
+    {
+      "nama": "foto akun ada",
+      "callable": "ambilFoto",
+      "aksi": "akun",
+      "arah": "keluaran",
+      "data": {
+        "ada": true,
+        "tipe": "image/png",
+        "base64": "AAAA"
+      }
+    },
+    {
+      "nama": "foto akun belum ada, bisa adopsi",
+      "callable": "ambilFoto",
+      "aksi": "akun",
+      "arah": "keluaran",
+      "data": {
+        "ada": false,
+        "bisaAdopsi": true
+      }
+    },
+    {
+      "nama": "foto akun tersimpan dan disinkron",
+      "callable": "ambilFoto",
+      "aksi": "akunSimpan",
+      "arah": "keluaran",
+      "data": {
+        "disinkron": 1
+      }
+    },
+    {
+      "nama": "foto akun diadopsi",
+      "callable": "ambilFoto",
+      "aksi": "akunAdopsi",
+      "arah": "keluaran",
+      "data": {
+        "disinkron": 0
       }
     },
     {
@@ -6025,6 +6092,103 @@
       "data": {
         "programId": "prog-uji-2027",
         "jenis": "bukti-instagram"
+      }
+    },
+    {
+      "nama": "foto akun: tanpa programId dan uid",
+      "galat": "programId",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akun",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "foto akun: uid orang lain ditolak",
+      "galat": "uid",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akunSimpan",
+        "uid": "uid-peserta-1",
+        "foto": {
+          "tipe": "image/jpeg",
+          "base64": "AAAA"
+        }
+      }
+    },
+    {
+      "nama": "foto akun: simpan tanpa foto",
+      "galat": "foto",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akunSimpan"
+      }
+    },
+    {
+      "nama": "foto akun: tipe SVG",
+      "galat": "tipe",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akunSimpan",
+        "foto": {
+          "tipe": "image/svg+xml",
+          "base64": "AAAA"
+        }
+      }
+    },
+    {
+      "nama": "ambilFoto: aksi tidak dikenal",
+      "galat": "aksi tidak dikenal",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "hapus"
+      }
+    },
+    {
+      "nama": "ambilFoto: aksi bukan teks",
+      "galat": "aksi tidak dikenal",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": 1,
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "keluaran: foto akun ada tanpa isi",
+      "galat": "foto ada butuh",
+      "callable": "ambilFoto",
+      "aksi": "akun",
+      "arah": "keluaran",
+      "data": {
+        "ada": true
+      }
+    },
+    {
+      "nama": "keluaran: foto akun tidak ada tetapi berisi",
+      "galat": "tanpa isi",
+      "callable": "ambilFoto",
+      "aksi": "akun",
+      "arah": "keluaran",
+      "data": {
+        "ada": false,
+        "bisaAdopsi": false,
+        "base64": "AAAA"
+      }
+    },
+    {
+      "nama": "keluaran: foto akun disinkron negatif",
+      "galat": "disinkron",
+      "callable": "ambilFoto",
+      "aksi": "akunSimpan",
+      "arah": "keluaran",
+      "data": {
+        "disinkron": -1
       }
     },
     {

@@ -10,6 +10,7 @@ import { petaAksiKelolaPresensi, AKSI_PRESENSI } from "../../lib/bimbel/presensi
 import { petaAksiKelolaAbstrak, AKSI_ABSTRAK } from "../../lib/bimbel/abstrak/aksi.js";
 import { petaAksiKelolaBankSoal, AKSI_BANKSOAL } from "../../lib/bimbel/banksoal/aksi.js";
 import { petaAksiKelolaKabar, AKSI_KABAR } from "../../lib/bimbel/kabar/aksi.js";
+import { petaAksiAmbilFoto, AKSI_FOTO } from "../../lib/bimbel/foto/aksi.js";
 import * as barrel from "../../lib/bimbel/index.js";
 import * as akar from "../../lib/index.js";
 
@@ -125,6 +126,7 @@ const semuaPeta = [
   ["kelolaAbstrak", AKSI_ABSTRAK, petaAksiKelolaAbstrak, ["kirim", "tinjau"]],
   ["kelolaBankSoal", AKSI_BANKSOAL, petaAksiKelolaBankSoal, ["salinKeTryout"]],
   ["kelolaKabar", AKSI_KABAR, petaAksiKelolaKabar, ["simpan", "terbit", "tarik", "hapus", "hasil", "ambilBerkasJawaban", "jawab", "ambilBerkas"]],
+  ["ambilFoto", AKSI_FOTO, petaAksiAmbilFoto, ["akun", "akunSimpan", "akunAdopsi"]],
 ];
 
 for (const [nama, daftar, peta, kontrak] of semuaPeta) {
@@ -173,6 +175,15 @@ test("callable tanpa aksi: harus masuk dan terverifikasi sebelum pengendali berj
       nama,
     );
   }
+});
+
+test("ambilFoto: aksi opsional (A-141); aksi yang tidak dikenal ditolak sebelum Firestore dibaca", async () => {
+  for (const aksi of ["tidakAda", "constructor", 1, null]) {
+    await assert.rejects(barrel.ambilFoto.run(reqMasuk({ aksi })), kodeDan("invalid-argument", "Aksi tidak dikenal."), String(aksi));
+  }
+  // Masukan aksi yang tidak sah ditolak oleh skema, juga sebelum Storage atau Firestore disentuh.
+  await assert.rejects(barrel.ambilFoto.run(reqMasuk({ aksi: "akun", programId: "p1" })), kodeDan("invalid-argument"));
+  await assert.rejects(barrel.ambilFoto.run(reqMasuk({ aksi: "akunSimpan" })), kodeDan("invalid-argument"));
 });
 
 test("waktuServer: hanya perlu masuk, mengembalikan jam server dan mengabaikan payload", async () => {

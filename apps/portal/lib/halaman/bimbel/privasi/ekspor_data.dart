@@ -41,7 +41,7 @@ Map<String, Object?> _profil(Pengguna p) => {
   'minat': [for (final m in p.minat) m.keMap()],
   'eligibleSnbp': p.eligibleSnbp,
   'nomorSnbp': p.nomorSnbp,
-  if (p.wali != null) 'wali': {'nama': p.wali!.nama, 'noHp': p.wali!.noHp},
+  if (p.wali != null) 'wali': p.wali!.keMap(),
 };
 
 Map<String, Object?> _keanggotaan(Keanggotaan k) => {
@@ -206,7 +206,8 @@ Map<String, Object?> _sesi(Sesi s, Map<String, String> judul) => {
 
 /// Isi berkas unduhan sebagai JSON berindentasi. [waktu] = jam server saat mengunduh. Bagian yang gagal dimuat tidak
 /// disertakan dan namanya dicatat di `bagianGagalDimuat`.
-String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String versiPortal}) {
+/// [adaFotoAkun] = ada foto formal di profil akun (A-141); null bila belum bisa diketahui (kunci itu tidak ditulis).
+String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String versiPortal, bool? adaFotoAkun}) {
   final peta = <String, Object?>{
     'judul': 'Data saya di Portal Bimbel',
     'diunduhPada': _waktu(waktu),
@@ -216,6 +217,7 @@ String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String 
         'Berkas ini dibuat di perangkatmu dari data yang tampil di halaman Data saya. Foto formal, bukti media sosial, dan isi '
         'berkas jawaban formulir tidak disertakan; yang ikut hanya keterangannya.',
     if (d.pengguna.hasValue) 'profil': d.pengguna.value == null ? null : _profil(d.pengguna.value!),
+    'adaFotoAkun': ?adaFotoAkun,
     if (d.keanggotaan.hasValue) 'keanggotaan': d.anggota == null ? null : _keanggotaan(d.anggota!),
     if (d.pendaftar.hasValue) 'pendaftaran': d.pendaftar.value == null ? null : _pendaftaran(d.pendaftar.value!),
     if (d.skor.hasValue) 'poin': d.skor.value == null ? null : _skor(d.skor.value!),

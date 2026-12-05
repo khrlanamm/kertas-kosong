@@ -167,6 +167,12 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
   'kelolaBankSoal.salinKeTryout': (f, d) =>
       f.salinKeTryout(ujianId: d['ujianId'] as String, subtesId: d['subtesId'] as String, soalIds: daftarString(d['soalIds'])),
   'ambilFoto': (f, d) => f.ambilFoto(d['programId'] as String, uid: d['uid'] as String?, jenis: JenisFoto.dariTepat(d['jenis'])),
+  'ambilFoto.akun': (f, d) => f.ambilFotoAkun(),
+  'ambilFoto.akunSimpan': (f, d) {
+    final foto = d['foto'] as Map;
+    return f.simpanFotoAkun((bytes: base64Decode(foto['base64'] as String), lebar: 0, tinggi: 0, tipe: foto['tipe'] as String));
+  },
+  'ambilFoto.akunAdopsi': (f, d) => f.adopsiFotoAkun(),
   'waktuServer': (f, d) => f.waktuServer(),
   'kelolaKabar.simpan': (f, d) {
     final s = d['sasaran'] as Map;
@@ -421,6 +427,16 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
     expect(r.base64, o['base64']);
     expect(r.bytes, base64Decode(o['base64'] as String));
   },
+  'ambilFoto.akun': (h, o) {
+    final r = h as FotoAkun;
+    expect(r.ada, o['ada']);
+    expect(r.bisaAdopsi, o['bisaAdopsi'] ?? false);
+    expect(r.tipe, o['tipe'] ?? '');
+    expect(r.base64, o['base64'] ?? '');
+    expect(r.bytes, o['ada'] == true ? base64Decode(o['base64'] as String) : isNull);
+  },
+  'ambilFoto.akunSimpan': (h, o) => expect(h, o['disinkron']),
+  'ambilFoto.akunAdopsi': (h, o) => expect(h, o['disinkron']),
   'waktuServer': (h, o) => expect(h, o['sekarangMs']),
   'kelolaKabar.simpan': (h, o) => expect(h, o['dibuat']),
   'kelolaKabar.terbit': (h, o) => expect((h as StatusKabar).nilai, o['status']),
@@ -609,6 +625,7 @@ void main() {
         for (final a in Kontrak.daftarAksiKelolaAbstrak) '${Kontrak.callableKelolaAbstrak}.$a',
         for (final a in Kontrak.daftarAksiKelolaBankSoal) '${Kontrak.callableKelolaBankSoal}.$a',
         for (final a in Kontrak.daftarAksiKelolaKabar) '${Kontrak.callableKelolaKabar}.$a',
+        for (final a in Kontrak.daftarAksiAmbilFoto) '${Kontrak.callableAmbilFoto}.$a',
       };
       expect(dipakai, harapan, reason: 'tiap callable dan aksi kontrak harus punya metode dan contoh masukan');
     });
@@ -800,6 +817,36 @@ void main() {
         foto: (bytes: bytes, lebar: 10, tinggi: 10, tipe: 'image/jpeg'),
       );
       expect(fake.terakhir!.data['foto'], {'tipe': 'image/jpeg', 'base64': base64Encode(bytes)});
+    });
+
+    test('daftarProgram tidak lagi mengirim foto atau fotoDari (foto formal dari profil)', () async {
+      final fake = _fakeLonggar();
+      await fake.daftarProgram(programId: 'p', data: const DataPeserta(nama: 'Siti'));
+      expect(fake.terakhir!.data.keys, unorderedEquals(['programId', 'peran', 'data']));
+    });
+
+    test('foto formal di profil: lihat, unggah, dan adopsi memakai aksi kontrak', () async {
+      final fake = FakeFungsiBimbel()
+        ..atur(Kontrak.callableAmbilFoto, {'ada': false, 'bisaAdopsi': true, 'tipe': 'x'}, aksi: Kontrak.aksiAmbilFotoAkun)
+        ..atur(Kontrak.callableAmbilFoto, {'disinkron': 2}, aksi: Kontrak.aksiAmbilFotoAkunSimpan)
+        ..atur(Kontrak.callableAmbilFoto, {'disinkron': 1}, aksi: Kontrak.aksiAmbilFotoAkunAdopsi);
+      final lihat = await fake.ambilFotoAkun();
+      expect(lihat.ada, isFalse);
+      expect(lihat.bisaAdopsi, isTrue);
+      expect(lihat.bytes, isNull);
+      expect(fake.terakhir!.data, {'aksi': Kontrak.aksiAmbilFotoAkun});
+
+      final bytes = Uint8List.fromList([1, 2, 3]);
+      expect(await fake.simpanFotoAkun((bytes: bytes, lebar: 1, tinggi: 1, tipe: 'image/jpeg')), 2);
+      expect(fake.terakhir!.data, {
+        'aksi': Kontrak.aksiAmbilFotoAkunSimpan,
+        'foto': {'tipe': 'image/jpeg', 'base64': base64Encode(bytes)},
+      });
+      expect(await fake.adopsiFotoAkun(), 1);
+      expect(fake.terakhir!.data, {'aksi': Kontrak.aksiAmbilFotoAkunAdopsi});
+      // Foto ada: bisaAdopsi selalu false walau server mengirimnya.
+      expect(FotoAkun.dariMap({'ada': true, 'bisaAdopsi': true, 'tipe': 'image/png', 'base64': '***'}).bisaAdopsi, isFalse);
+      expect(FotoAkun.dariMap({'ada': true, 'base64': '***'}).bytes, isNull);
     });
 
     test('KeputusanPendaftar: kelas hanya dikirim bila ada atau dikosongkan eksplisit', () {

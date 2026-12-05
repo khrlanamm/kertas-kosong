@@ -115,14 +115,13 @@ void main() {
     final png = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 1, 2]);
     final jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 3]);
 
-    test('bukti dikirim per platform sebagai tipe dan base64; fotoDari apa adanya', () async {
+    test('bukti dikirim per platform sebagai tipe dan base64; daftarProgram tidak mengirim foto atau fotoDari', () async {
       final fake = _fake();
       const data = DataStaf(peran: PeranProgram.tentor, nama: 'Budi');
       await fake.daftarProgram(
         programId: 'p',
         data: data,
         bukti: {PlatformSosmed.youtube: (bytes: jpeg, lebar: 1, tinggi: 1, tipe: 'image/jpeg'), PlatformSosmed.instagram: (bytes: png, lebar: 1, tinggi: 1, tipe: 'image/png')},
-        fotoDari: 'program-lama',
       );
       expect(fake.terakhir!.data, {
         'programId': 'p',
@@ -132,8 +131,13 @@ void main() {
           'instagram': {'tipe': 'image/png', 'base64': base64Encode(png)},
           'youtube': {'tipe': 'image/jpeg', 'base64': base64Encode(jpeg)},
         },
-        'fotoDari': 'program-lama',
       });
+    });
+
+    test('bentuk mentah lama: fotoDari masih diteruskan apa adanya (contoh kontrak)', () async {
+      final fake = _fake();
+      await fake.daftarProgramPeta(programId: 'p', peran: PeranProgram.tentor, data: const {}, fotoDari: 'program-lama');
+      expect(fake.terakhir!.data['fotoDari'], 'program-lama');
     });
 
     test('tanpa bukti dan fotoDari: kunci tidak dikirim', () async {

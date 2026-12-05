@@ -15,9 +15,9 @@ function akunSudahHilang(galat: unknown): boolean {
  *
  * Urutan: (1) tolak admin; (2) kaskade per-uid untuk SEMUA program dan bagian global (registri 8.10: pendaftar dengan
  * penghitung, keanggotaan, skor, absen, abstrak, koreksi, catatan internal, coba, keluar dari slot, kolom pelaku,
- * bank soal, gambar soal bank `bank/{uid}/` yang tidak lagi dirujuk butir yang dipertahankan, foto); (3) `sesi` tryout;
- * (4) profil `pengguna`; (5) akun Auth; (6) sapuan akhir: sisa pendaftar, profil
- * yang hidup lagi, status baca kabar, dan `foto/*`. Akun Auth dihapus paling akhir, supaya pengguna masih bisa mengulang bila ada langkah
+ * bank soal, gambar soal bank `bank/{uid}/` yang tidak lagi dirujuk butir yang dipertahankan, foto pendaftar, foto formal akun
+ * `fotoAkun/{uid}/`); (3) `sesi` tryout; (4) profil `pengguna`; (5) akun Auth; (6) sapuan akhir: sisa pendaftar, profil
+ * yang hidup lagi, status baca kabar, `foto/*`, dan `fotoAkun/{uid}/` (A-144). Akun Auth dihapus paling akhir, supaya pengguna masih bisa mengulang bila ada langkah
  * yang gagal.
  *
  * Aman diulang: langkah yang sudah selesai tidak mengubah apa pun, program yang sudah hilang tidak membuat gagal, dan
@@ -33,7 +33,7 @@ export const hapusAkunSaya = onCall({ timeoutSeconds: 300 }, async (req) => {
   }
 
   // Salinan profil tidak perlu dibersihkan satu per satu: dokumen `pengguna` dihapus utuh di bawah.
-  const { hapusDataUid, sapuFotoUid } = await import("./bimbel/kaskadeUid.js");
+  const { hapusDataUid, sapuFotoAkunUid, sapuFotoUid } = await import("./bimbel/kaskadeUid.js");
   await hapusDataUid(db(), uid, { programId: null, kecuali: ["profil"] });
 
   const sesi = await db().collection("sesi").where("uid", "==", uid).get();
@@ -59,5 +59,6 @@ export const hapusAkunSaya = onCall({ timeoutSeconds: 300 }, async (req) => {
   // tulisan baru begitu profil hilang).
   await db().collection("bacaanKabar").doc(uid).delete();
   await sapuFotoUid(uid);
+  await sapuFotoAkunUid(uid);
   return { dihapus: true };
 });

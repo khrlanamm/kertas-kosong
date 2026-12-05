@@ -286,6 +286,14 @@ describe("bukti media sosial: pesan galat persis kontrak", () => {
   });
 });
 
+describe("foto formal akun: pesan galat persis kontrak (A-141, A-142)", () => {
+  test("teks tetap", () => {
+    assert.equal(A.GALAT_FOTO_AKUN_BELUM, "Foto formal belum ada di profil. Unggah foto formal di halaman Profil lebih dulu.");
+    assert.equal(A.GALAT_FOTO_AKUN_ADA, "Foto formal di profil sudah ada.");
+    assert.equal(A.GALAT_FOTO_SIMPAN, "Foto formal gagal disimpan. Coba lagi.");
+  });
+});
+
 describe("sosmedWajib", () => {
   const sosmed = (wajib) => ({ sosmed: { akun: {}, wajib } });
 
@@ -316,12 +324,9 @@ describe("galatBuktiKurang", () => {
   });
 });
 
-describe("lewatiSyaratSosmedSeminar (daftar di tempat)", () => {
-  test("hanya pendaftar baru selama absen seminar terbuka", () => {
-    assert.equal(A.lewatiSyaratSosmedSeminar(true, false), true);
-    assert.equal(A.lewatiSyaratSosmedSeminar(true, true), false, "kirim ulang tetap mengikuti syarat");
-    assert.equal(A.lewatiSyaratSosmedSeminar(false, false), false);
-    assert.equal(A.lewatiSyaratSosmedSeminar(false, true), false);
+describe("daftar di tempat (A-146)", () => {
+  test("tidak ada lagi pengecualian bukti media sosial untuk daftar di tempat", () => {
+    assert.equal(A.lewatiSyaratSosmedSeminar, undefined);
   });
 });
 

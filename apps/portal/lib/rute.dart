@@ -55,7 +55,7 @@ import 'widget/umum.dart';
 ///
 /// Peta rute (jalur tanpa shell tampil layar penuh; pembangun jalurnya ada di `Rute`):
 /// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
-/// - Tanpa shell: `/profil`, `/data-saya`, `/kabar`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
+/// - Tanpa shell: `/profil` (query `ke`), `/data-saya`, `/kabar`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
 ///   `ke`), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/admin/program/:id/qr` (layar QR
 ///   seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
 ///   penuh, jadi di luar shell), serta tryout `/ujian`, `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`. Daftar tryout
@@ -124,7 +124,7 @@ List<RouteBase> tabelRute() => [
   GoRoute(path: Rute.masukHalaman, builder: (context, state) => const HalamanMasuk()),
   GoRoute(path: Rute.verifikasiEmail, builder: (context, state) => const HalamanVerifikasiEmail()),
   GoRoute(path: Rute.lengkapiProfil, builder: (context, state) => const HalamanLengkapiProfil()),
-  GoRoute(path: Rute.profil, builder: (context, state) => const HalamanProfil()),
+  GoRoute(path: Rute.profil, builder: (context, state) => HalamanProfil(ke: state.uri.queryParameters['ke'])),
   GoRoute(path: Rute.dataSaya, builder: (context, state) => const HalamanDataSaya()),
   GoRoute(path: Rute.kabar, builder: (context, state) => const HalamanKabar()),
   GoRoute(

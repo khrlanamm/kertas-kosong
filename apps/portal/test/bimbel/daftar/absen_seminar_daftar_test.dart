@@ -5,6 +5,7 @@ import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
+import 'package:portal/layanan/bimbel/pilih_foto.dart' show siapkanFotoBersisiProvider;
 
 import '../bantu/bantu_seminar.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -42,6 +43,51 @@ void main() {
       expect(p.router.state.uri.toString(), _keAbsen);
       expect(find.text('Absen palsu $_keAbsen'), findsOneWidget);
       expect(find.text('Pendaftaranmu terkirim. Kamu sudah terdaftar.'), findsOneWidget);
+    });
+
+    testWidgets('daftar di tempat seminar yang mewajibkan media sosial: bukti wajib, lalu terkirim dan kembali ke absen', (tester) async {
+      final wajib = seminarContoh(
+        timpa: {
+          'sosmed': {
+            'akun': {'instagram': Kontrak.akunSosmedBawaanInstagram},
+            'wajib': {'peserta': ['instagram'], 'tentor': <String>[], 'fasilitator': <String>[]},
+          },
+        },
+      );
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'diterima'});
+      final p = await pasangDaftar(
+        tester,
+        lokasi: _lokasiForm(ke: _keAbsen),
+        repo: _repoProgram(wajib),
+        fungsi: fungsi,
+        sekarang: sekarangSeminar,
+        tambahan: [
+          pilihFotoPalsu(pngKecil, nama: 'layar.png'),
+          siapkanFotoBersisiProvider.overrideWithValue((bytes, {required sisiMaks}) async => (bytes: jpegKecil, lebar: 720, tinggi: sisiMaks, tipe: 'image/jpeg')),
+        ],
+      );
+      expect(find.textContaining('Daftar di tempat. Absen seminar sedang dibuka'), findsOneWidget);
+      expect(find.text('Syarat media sosial'), findsWidgets);
+      await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+      expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram), isEmpty);
+      expect(find.text('Bukti mengikuti Instagram belum diunggah.'), findsWidgets);
+
+      await ketuk(tester, find.byKey(const ValueKey('tombol-pilih-bukti-instagram')));
+      await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+      expect((fungsi.panggilanUntuk(Kontrak.callableDaftarProgram).single.data['bukti'] as Map).keys, ['instagram']);
+      expect(p.router.state.uri.toString(), _keAbsen);
+    });
+
+    testWidgets('daftar di tempat: Ubah di profil membawa tujuan absen, kembali ke formulir yang sama', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'diterima'});
+      final p = await pasangDaftar(tester, lokasi: _lokasiForm(ke: _keAbsen), repo: _repoProgram(seminarContoh()), fungsi: fungsi, sekarang: sekarangSeminar);
+      await ketuk(tester, find.text('Ubah di profil'));
+      expect(p.lokasi, '/profil');
+      expect(find.text('Profil palsu ke=${_lokasiForm(ke: _keAbsen)}'), findsOneWidget);
+      await ketuk(tester, find.text('Kembali palsu'));
+      await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+      expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram), hasLength(1));
+      expect(p.router.state.uri.toString(), _keAbsen);
     });
 
     testWidgets('di luar periode pendaftaran dan absen ditutup: pendaftaran tetap tertutup', (tester) async {

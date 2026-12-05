@@ -97,9 +97,9 @@ Tekan **Simpan** setelah mengisi semua kartu.
 
 Tautan pendaftaran untuk dibagikan ada di bawah tiap kartu, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
 
-Pendaftar bimbel mengisi data pribadi, memilih foto formal, mengunggah bukti media sosial bila diwajibkan, dan menyetujui kebijakan privasi. Peserta juga menulis surat motivasi, dan peserta di bawah 18 tahun mengisi data orang tua atau wali dengan persetujuan tambahan.
+Pendaftar bimbel memakai data akun dan foto formal dari halaman **Profil**, mengunggah bukti media sosial bila diwajibkan, dan menyetujui kebijakan privasi. Peserta juga menulis surat motivasi, dan peserta di bawah 18 tahun memakai data orang tua atau wali dari profil dengan persetujuan tambahan di formulir.
 
-Data akun yang sudah lengkap dan sah tidak perlu diketik ulang: formulir meringkasnya di kartu **Data dari akun**, dan pendaftar menekan **Ubah** bila ingin menggantinya. Hanya data yang kosong atau tidak sah yang tampil sebagai isian. Pendaftar yang pernah mengunggah foto formal di program bimbel lain bisa mencentang **Pakai foto formal dari pendaftaran sebelumnya** alih-alih memilih foto baru. Di bagian **Syarat media sosial**, pendaftar menekan **Buka Instagram** atau **Buka YouTube**, mengikuti atau subscribe, lalu mengunggah tangkapan layarnya.
+Data akun (nama, nomor HP, alamat, kota, sekolah, kelas, minat, tanggal lahir, data SNBP, data orang tua atau wali) dan foto formal tampil terkunci di kartu **Data dari akun**. Untuk menggantinya, pendaftar menekan **Ubah di profil**, menyimpan di halaman Profil, lalu kembali ke formulir dengan **Kembali ke formulir**. Data akun yang kosong atau tidak sah memblokir pengiriman dengan pesan dan tombol **Lengkapi di profil**. Satu akun punya satu foto formal: foto itu disalin ke setiap pendaftaran bimbel, dan bila diganti di Profil, salinan di pendaftaran yang masih berjalan ikut diganti. Akun lama yang belum punya foto di profil memakai foto pendaftaran bimbel terakhirnya secara otomatis. Jawaban khusus program (surat motivasi, pertanyaan tambahan, data kuliah tentor dan fasilitator, persetujuan, bukti media sosial) tetap diisi di formulir. Di bagian **Syarat media sosial**, pendaftar menekan **Buka Instagram** atau **Buka YouTube**, mengikuti atau subscribe, lalu mengunggah tangkapan layarnya.
 
 ## 5. Kesiapan dan menerbitkan program
 
@@ -254,7 +254,7 @@ Di hari acara:
 8. Setelah sesi absen selesai, tekan **Tutup absen** dan konfirmasi. Yang sudah hadir tetap tercatat.
 9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah, status pendaftaran, hadir atau tidak, jam hadir, dan caranya).
 
-Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
+Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Formulirnya sama lengkap dengan pendaftaran biasa, termasuk tangkapan layar bukti media sosial bila seminar mewajibkannya. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
 
 Setelah program ditandai selesai, absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
 
@@ -434,7 +434,7 @@ Tombol **Buka Google Meet** punya keterangan di bawahnya:
 - Program sudah melewati tanggal berakhir: pendaftaran ditutup walau jendela peran masih terbuka.
 - Pendaftar masih terdaftar di program lain: "Kamu masih terdaftar di program lain: <judul>." Mereka perlu keluar dari program itu dulu, atau admin menghapus pendaftarannya.
 - Pendaftar sudah pernah ditolak di program ini: "Pendaftaranmu di program ini tidak diterima." Lihat bagian 6.
-- Foto formal belum diunggah atau tidak valid (harus JPEG, PNG, atau WebP, paling besar 1,5 MB setelah diperkecil), atau persetujuan kebijakan privasi terbaru belum dicentang.
+- Foto formal belum ada di profil ("Foto formal belum ada di profil. Unggah foto formal di halaman Profil lebih dulu.") atau tidak valid (harus JPEG, PNG, atau WebP, paling besar 1,5 MB setelah diperkecil), data akun di profil belum lengkap, atau persetujuan kebijakan privasi terbaru belum dicentang. Minta pendaftar membuka **Profil**, melengkapi data atau foto, lalu mengirim ulang.
 
 ### Kuota penuh
 

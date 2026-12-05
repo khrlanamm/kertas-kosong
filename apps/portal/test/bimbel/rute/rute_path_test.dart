@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/rute.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
+import 'package:portal/rute_bimbel/tentukan_redirect.dart' show layak;
 
 /// Pola jalur lengkap semua rute di tabel (anak digabung dengan induknya; shell tidak menambah jalur).
 List<String> _pola(List<RouteBase> rute, [String awal = '']) {
@@ -50,6 +51,7 @@ void main() {
     'verifikasiEmail': Rute.verifikasiEmail,
     'lengkapiProfil': Rute.lengkapiProfil,
     'profil': Rute.profil,
+    'profilKe': Rute.profilKe(Rute.formDaftar('p1', PeranProgram.peserta, ke: '/absen?p=p1')),
     'dataSaya': Rute.dataSaya,
     'kabar': Rute.kabar,
     'beranda': Rute.beranda,
@@ -245,6 +247,24 @@ void main() {
       final uri = Uri.parse(Rute.absen(programId: 'a&b', pertemuanId: 'c d', token: 'e=f'));
       expect(uri.path, '/absen');
       expect(uri.queryParameters, {'p': 'a&b', 's': 'c d', 'k': 'e=f'});
+    });
+
+    test('profilKe membawa formulir beserta query-nya sebagai satu nilai ke; ke kosong dibuang', () {
+      expect(Rute.profilKe(null), '/profil');
+      expect(Rute.profilKe(''), '/profil');
+      final form = Rute.formDaftar('p1', PeranProgram.peserta, ke: Rute.absen(programId: 'p1'));
+      final uri = Uri.parse(Rute.profilKe(form));
+      expect(uri.path, '/profil');
+      expect(uri.queryParameters, {'ke': form});
+      // Dua tingkat: tujuan formulir tetap utuh setelah dibaca dua kali.
+      expect(Uri.parse(uri.queryParameters['ke']!).queryParameters, {'ke': '/absen?p=p1'});
+      expect(layak(uri.queryParameters['ke']), isTrue);
+    });
+
+    test('profil menolak ke yang bukan jalur dalam portal (sama dengan ke router)', () {
+      for (final ke in ['https://contoh.example/x', '//contoh.example', r'/\contoh.example', 'javascript:alert(1)', 'program/p1', '/masuk', '/%2F%2Fcontoh.example']) {
+        expect(layak(Uri.parse(Rute.profilKe(ke)).queryParameters['ke']), isFalse, reason: ke);
+      }
     });
 
     test('/masuk(ke) mengencode tujuan penuh dengan query-nya', () {

@@ -50,7 +50,7 @@ class BagianPersetujuan extends StatelessWidget {
           const SizedBox(height: Jarak.s4),
           Spanduk(
             ikon: Icons.badge_outlined,
-            isi: Text(TeksPersetujuan.namaTampilPeserta(tampilNama, isian.nama.text), key: const ValueKey('info-nama-tampil')),
+            isi: Text(TeksPersetujuan.namaTampilPeserta(tampilNama, isian.nama), key: const ValueKey('info-nama-tampil')),
           ),
         ],
         const SizedBox(height: Jarak.s4),
