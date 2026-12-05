@@ -89,10 +89,13 @@ class _DialogDaruratState extends ConsumerState<_DialogDarurat> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     style: Theme.of(context).textTheme.bodyLarge,
                     initialValue: _subtesId,
                     decoration: const InputDecoration(labelText: 'Subtes'),
-                    items: [for (final s in _dimulai) DropdownMenuItem(value: s.id, child: Text(s.nama))],
+                    items: [
+                      for (final s in _dimulai) DropdownMenuItem(value: s.id, child: Text(s.nama, overflow: TextOverflow.ellipsis)),
+                    ],
                     onChanged: (v) => setState(() {
                       _subtesId = v;
                       _aksi = v == _sesi.subtesAktif ? AksiPengerjaan.tambahWaktu : AksiPengerjaan.bukaUlang;

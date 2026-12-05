@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_anggota.dart' show Slot;
 import '../../../data/bimbel/model_kelas.dart' show Meet, Pertemuan, StatusPertemuan;
-import '../../../data/bimbel/model_program.dart' show PeranProgram, ProgramBimbel;
+import '../../../data/bimbel/model_program.dart' show Fase, PeranProgram, ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
@@ -155,7 +155,7 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
 
     final fase = {for (final p in saya) p.fase}.toList()..sort();
     final terpilih = fase.contains(_fasePilihan) ? _fasePilihan! : _faseAwal(program, saya, sekarang);
-    final tampil = [for (final p in saya) if (p.fase == terpilih) p];
+    final tampil = [for (final p in saya) if (p.fase == terpilih) p]..sort(_urutJadwal);
     final uid = widget.konteks.keanggotaan.uid;
 
     return Column(
@@ -200,10 +200,23 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
     );
   }
 
-  static String _labelFase(ProgramBimbel program, int no) {
-    final nama = program.faseNomor(no)?.nama.trim() ?? '';
-    return nama.isEmpty ? 'Fase $no' : 'Fase $no: $nama';
+  /// Urut menurut waktu mulai (yang belum berjadwal terakhir), lalu id: fasilitator memeriksa pertemuan sesuai urutan harinya,
+  /// bukan urutan mapel.
+  static int _urutJadwal(Pertemuan a, Pertemuan b) {
+    final ma = a.mulai;
+    final mb = b.mulai;
+    if (ma != null && mb != null) {
+      final c = ma.compareTo(mb);
+      if (c != 0) return c;
+    } else if (ma != null) {
+      return -1;
+    } else if (mb != null) {
+      return 1;
+    }
+    return a.id.compareTo(b.id);
   }
+
+  static String _labelFase(ProgramBimbel program, int no) => Fase.label(no, program.faseNomor(no)?.nama ?? '');
 
   /// "Kamu memegang Matematika di kelas A dan B."
   static String _ringkasSlot(ProgramBimbel program, List<Slot> slot) {

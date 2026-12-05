@@ -17,10 +17,14 @@ import 'provider_bersama.dart';
 const double sasaranSentuh = 48;
 
 /// Susunan filter yang menyesuaikan lebar: berjajar bila muat, bertumpuk bila sempit atau teks besar.
+///
+/// [rapat]: di ponsel (lebar di bawah 600) dua filter sebaris walau tiap kolom di bawah lebar minimum, supaya empat filter
+/// pendek (kelompok, mapel, kelas, fase) tidak memakan separuh layar. Teks diperbesar tetap bertumpuk.
 class BarisFilter extends StatelessWidget {
-  const BarisFilter({super.key, required this.anak});
+  const BarisFilter({super.key, required this.anak, this.rapat = false});
 
   final List<Widget> anak;
+  final bool rapat;
 
   static const double _jarak = 12;
   static const double _lebarMin = 220;
@@ -29,7 +33,9 @@ class BarisFilter extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
       final maks = c.maxWidth.isFinite ? c.maxWidth : 600.0;
-      final kolom = ((maks + _jarak) / (_lebarMin + _jarak)).floor().clamp(1, anak.isEmpty ? 1 : anak.length).toInt();
+      final teksBesar = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
+      final duaDiPonsel = rapat && maks < 600 && maks >= 300 && !teksBesar && anak.length > 1;
+      final kolom = duaDiPonsel ? 2 : ((maks + _jarak) / (_lebarMin + _jarak)).floor().clamp(1, anak.isEmpty ? 1 : anak.length).toInt();
       final lebar = (maks - _jarak * (kolom - 1)) / kolom;
       return Wrap(
         spacing: _jarak,

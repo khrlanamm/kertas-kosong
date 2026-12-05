@@ -34,7 +34,7 @@ void main() {
       expect(find.text('Kelas B · Penalaran Matematika'), findsOneWidget);
       expect(find.text('Fasilitator: Dewi Contoh'), findsNWidgets(2));
       // Tiga fase per slot.
-      expect(find.text('Fase 1: Fase 1'), findsNWidgets(2));
+      expect(find.text('Fase 1'), findsNWidgets(2));
       // A_pk_1 sudah mulai: jadwal WIB, dua materi, rekaman, tiga hadir.
       expect(find.textContaining('2 Maret 2027, 09.00 WIB'), findsOneWidget);
       expect(find.text('2 materi'), findsOneWidget);
@@ -225,11 +225,11 @@ void main() {
             'Beranda tentor',
             'Slot mengajarmu',
             'Kelas A · Pengetahuan Kuantitatif',
-            'Fase 1: Fase 1',
+            'Fase 1',
             '2 materi',
             'Hadir: 3 peserta',
             'Kelola materi',
-            'Fase 3: Fase 3',
+            'Fase 3',
             'Kelas B · Penalaran Matematika',
             'Pertemuan ini belum disiapkan panitia.',
             'Buka Soal saya',

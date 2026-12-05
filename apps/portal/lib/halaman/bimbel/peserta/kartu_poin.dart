@@ -77,14 +77,25 @@ class KartuPoin extends ConsumerWidget {
             skor,
             pesanMemuat: 'Memuat poinmu',
             ulangi: () => ref.invalidate(skorSayaProvider(kunci)),
-            data: (s) => Wrap(
-              spacing: Jarak.s3,
-              runSpacing: Jarak.s3,
-              children: [
-                _Angka(label: 'Poin kamu', nilai: formatAngka(s?.poinTampil ?? 0), keterangan: s == null ? 'Belum ada poin' : null),
-                _Angka(label: 'Hadir', nilai: formatAngka(s?.hadir ?? 0), keterangan: (s?.lintas ?? 0) > 0 ? '${s?.lintas} lintas kelas' : 'pertemuan'),
-              ],
-            ),
+            data: (s) {
+              final poin = _Angka(label: 'Poin kamu', nilai: formatAngka(s?.poinTampil ?? 0), keterangan: s == null ? 'Belum ada poin' : null);
+              final hadir = _Angka(label: 'Hadir', nilai: formatAngka(s?.hadir ?? 0), keterangan: (s?.lintas ?? 0) > 0 ? '${s?.lintas} lintas kelas' : 'pertemuan');
+              // Dua ubin sama lebar dan sama tinggi mengisi baris; bertumpuk bila tiap ubin kurang dari 140 dp (dikali skala
+              // teks), supaya angka besar tidak terpotong.
+              return LayoutBuilder(
+                builder: (context, batas) {
+                  if (batas.maxWidth < 2 * MediaQuery.textScalerOf(context).scale(140) + Jarak.s3) {
+                    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [poin, const SizedBox(height: Jarak.s3), hadir]);
+                  }
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [Expanded(child: poin), const SizedBox(width: Jarak.s3), Expanded(child: hadir)],
+                    ),
+                  );
+                },
+              );
+            },
           ),
           if (skor.value == null && !skor.isLoading && !skor.hasError)
             const Padding(padding: EdgeInsets.only(top: Jarak.s2), child: Text('Absen di pertemuan pertamamu untuk mulai mengumpulkan poin.')),

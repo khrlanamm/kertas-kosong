@@ -347,23 +347,42 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                           _berubah = true;
                         }),
                       ),
-                      ListTile(
-                        title: const Text('Kumpulkan otomatis setelah'),
-                        subtitle: const Text('Subtes dikumpulkan otomatis jika pelanggaran mencapai batas ini.'),
-                        trailing: DropdownButton<int>(
-                          style: Theme.of(context).textTheme.bodyLarge,
-                          value: [0, 3, 5, 10].contains(_atur.batasPelanggaran) ? _atur.batasPelanggaran : 0,
-                          items: const [
-                            DropdownMenuItem(value: 0, child: Text('Hanya dicatat')),
-                            DropdownMenuItem(value: 3, child: Text('3 pelanggaran')),
-                            DropdownMenuItem(value: 5, child: Text('5 pelanggaran')),
-                            DropdownMenuItem(value: 10, child: Text('10 pelanggaran')),
-                          ],
-                          onChanged: (v) => setState(() {
-                            _atur = _atur.salin(batasPelanggaran: v ?? 0);
-                            _berubah = true;
-                          }),
-                        ),
+                      LayoutBuilder(
+                        builder: (context, batas) {
+                          const keterangan = 'Subtes dikumpulkan otomatis jika pelanggaran mencapai batas ini.';
+                          final sempit = batas.maxWidth < 600;
+                          final pilihan = DropdownButton<int>(
+                            isExpanded: sempit,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                            value: [0, 3, 5, 10].contains(_atur.batasPelanggaran) ? _atur.batasPelanggaran : 0,
+                            items: const [
+                              DropdownMenuItem(value: 0, child: Text('Hanya dicatat')),
+                              DropdownMenuItem(value: 3, child: Text('3 pelanggaran')),
+                              DropdownMenuItem(value: 5, child: Text('5 pelanggaran')),
+                              DropdownMenuItem(value: 10, child: Text('10 pelanggaran')),
+                            ],
+                            onChanged: (v) => setState(() {
+                              _atur = _atur.salin(batasPelanggaran: v ?? 0);
+                              _berubah = true;
+                            }),
+                          );
+                          // Di ponsel pilihan turun ke bawah keterangan: sebagai trailing ia memakan seluruh lebar baris
+                          // saat teks diperbesar.
+                          if (sempit) {
+                            return ListTile(
+                              title: const Text('Kumpulkan otomatis setelah'),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [const Text(keterangan), pilihan],
+                              ),
+                            );
+                          }
+                          return ListTile(
+                            title: const Text('Kumpulkan otomatis setelah'),
+                            subtitle: const Text(keterangan),
+                            trailing: pilihan,
+                          );
+                        },
                       ),
                     ],
                   ],
@@ -412,13 +431,16 @@ class _PilihProgram extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final program = ref.watch(semuaProgramProvider).value ?? const <Program>[];
     final ada = nilai == null || program.any((p) => p.id == nilai);
+    // isExpanded + ellipsis: judul program panjang tidak boleh melebarkan kolom melewati layar ponsel.
     return DropdownButtonFormField<String?>(
+      isExpanded: true,
       style: Theme.of(context).textTheme.bodyLarge,
       initialValue: ada ? nilai : null,
       decoration: const InputDecoration(labelText: 'Siapa yang boleh mengerjakan'),
       items: [
-        const DropdownMenuItem<String?>(value: null, child: Text('Semua siswa yang punya akun')),
-        for (final p in program) DropdownMenuItem<String?>(value: p.id, child: Text('Hanya peserta diterima: ${p.judul}')),
+        const DropdownMenuItem<String?>(value: null, child: Text('Semua siswa yang punya akun', overflow: TextOverflow.ellipsis)),
+        for (final p in program)
+          DropdownMenuItem<String?>(value: p.id, child: Text('Hanya peserta diterima: ${p.judul}', overflow: TextOverflow.ellipsis)),
       ],
       onChanged: onUbah,
     );

@@ -285,6 +285,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
           children: [
             Expanded(
               child: DropdownButtonFormField<String?>(
+                isExpanded: true,
                 style: Theme.of(context).textTheme.bodyLarge,
                 initialValue: stimulus.any((s) => s.id == _stimulusId) ? _stimulusId : null,
                 decoration: const InputDecoration(labelText: 'Bacaan yang dipakai soal ini'),

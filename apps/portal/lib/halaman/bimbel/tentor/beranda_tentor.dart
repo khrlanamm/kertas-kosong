@@ -214,7 +214,7 @@ class _BarisPertemuan extends ConsumerWidget {
     final p = pertemuan;
     final id = Pertemuan.buatId(slot.kelas, slot.mapel, fase.no);
     final kunci = (programId: konteks.programId, pertemuanId: id);
-    final namaFase = fase.nama.trim().isEmpty ? 'Fase ${fase.no}' : 'Fase ${fase.no}: ${fase.nama.trim()}';
+    final namaFase = Fase.label(fase.no, fase.nama);
     final mulai = p?.mulai;
     final sudahMulai = mulai != null && !sekarang.isBefore(mulai);
     final materi = p == null ? null : ref.watch(materiTentorProvider(kunci));

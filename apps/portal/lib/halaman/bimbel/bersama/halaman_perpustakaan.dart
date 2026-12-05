@@ -82,6 +82,7 @@ class _IsiPerpustakaanState extends ConsumerState<IsiPerpustakaan> {
     final anak = <Widget>[
       const KepalaHalaman(judul: 'Perpustakaan', keterangan: 'Rekaman dan materi dari semua kelas. Kamu boleh belajar dari kelas mana pun.', jarakBawah: Jarak.s4),
       BarisFilter(
+        rapat: true,
         anak: [
           DropdownFilter<KelompokPerpustakaan>(
             label: 'Kelompokkan',

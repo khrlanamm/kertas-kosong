@@ -211,6 +211,12 @@ class Fase {
 
   Json keMap() => {'no': no, 'nama': nama, 'mulai': mulai, 'selesai': selesai};
 
+  /// "Fase 2: Pendalaman". Nama kosong atau nama bawaan ("Fase 2", dari tombol Tambah fase) cukup "Fase 2", bukan "Fase 2: Fase 2".
+  static String label(int no, String nama) {
+    final n = nama.trim();
+    return n.isEmpty || n.toLowerCase() == 'fase $no' ? 'Fase $no' : 'Fase $no: $n';
+  }
+
   /// Tanggal kalender sah dari teks `YYYY-MM-DD` (UTC tengah malam, hanya dipakai sebagai wadah tahun-bulan-hari), atau null.
   static DateTime? tanggal(String teks) {
     if (!RegExp(Kontrak.polaTanggalWib).hasMatch(teks)) return null;

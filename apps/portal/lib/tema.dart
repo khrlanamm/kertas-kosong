@@ -110,9 +110,16 @@ extension GayaTeksPortal on TextTheme {
   TextStyle get angka => (titleLarge ?? const TextStyle()).copyWith(
     fontWeight: FontWeight.w800,
     color: Warna.tinta900,
-    fontFeatures: const [FontFeature.tabularFigures()],
+    fontFeatures: const [FontFeature.tabularFigures(), ...fiturTeks],
   );
 }
+
+/// Fitur font untuk semua gaya teks. Plus Jakarta Sans punya `calt` (contextual alternates) yang menggambar huruf x di
+/// samping angka sebagai tanda kali: soal "3x + 2" tampil "3× + 2". Soal dan jawaban harus tampil apa adanya, jadi fitur itu
+/// dimatikan. Gaya yang mengatur `fontFeatures` sendiri harus menyertakan daftar ini juga.
+const List<FontFeature> fiturTeks = [FontFeature.disable('calt')];
+
+TextStyle? _tanpaCalt(TextStyle? s) => s?.copyWith(fontFeatures: fiturTeks);
 
 /// Keluarga font portal (Plus Jakarta Sans, dibundel di assets/fonts). Tiap ketebalan punya berkasnya sendiri, jadi
 /// `copyWith(fontWeight: ...)` di layar mana pun memakai huruf tebal yang asli.
@@ -137,7 +144,7 @@ ThemeData buatTema() {
   );
   final dasar = ThemeData(colorScheme: skema, useMaterial3: true, fontFamily: keluargaFont);
   final t = dasar.textTheme;
-  final teks = t.copyWith(
+  final gaya = t.copyWith(
     headlineLarge: t.headlineLarge?.copyWith(fontWeight: FontWeight.w800, color: Warna.tinta950, letterSpacing: -0.5),
     headlineMedium: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: Warna.tinta950, letterSpacing: -0.4),
     headlineSmall: t.headlineSmall?.copyWith(fontSize: 24, fontWeight: FontWeight.w800, color: Warna.tinta950, letterSpacing: -0.3),
@@ -148,6 +155,23 @@ ThemeData buatTema() {
     bodyMedium: t.bodyMedium?.copyWith(color: Warna.teks),
     bodySmall: t.bodySmall?.copyWith(color: Warna.teksRedup),
     labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+  );
+  final teks = TextTheme(
+    displayLarge: _tanpaCalt(gaya.displayLarge),
+    displayMedium: _tanpaCalt(gaya.displayMedium),
+    displaySmall: _tanpaCalt(gaya.displaySmall),
+    headlineLarge: _tanpaCalt(gaya.headlineLarge),
+    headlineMedium: _tanpaCalt(gaya.headlineMedium),
+    headlineSmall: _tanpaCalt(gaya.headlineSmall),
+    titleLarge: _tanpaCalt(gaya.titleLarge),
+    titleMedium: _tanpaCalt(gaya.titleMedium),
+    titleSmall: _tanpaCalt(gaya.titleSmall),
+    bodyLarge: _tanpaCalt(gaya.bodyLarge),
+    bodyMedium: _tanpaCalt(gaya.bodyMedium),
+    bodySmall: _tanpaCalt(gaya.bodySmall),
+    labelLarge: _tanpaCalt(gaya.labelLarge),
+    labelMedium: _tanpaCalt(gaya.labelMedium),
+    labelSmall: _tanpaCalt(gaya.labelSmall),
   );
 
   const ukuranTombol = Size(64, 48);
@@ -305,6 +329,9 @@ ThemeData buatTema() {
       shape: const RoundedRectangleBorder(borderRadius: Sudut.rSedang),
     ),
     dialogTheme: DialogThemeData(
+      // Jarak tepi 16 dp (bawaan 40): di ponsel 390 dp dialog jadi 358 dp, bukan 310 dp. Layar lebar tidak berubah karena
+      // lebar dialog dibatasi isinya.
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: Sudut.rDialog),

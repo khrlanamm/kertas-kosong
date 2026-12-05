@@ -86,6 +86,7 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
     final anak = <Widget>[
       const KepalaHalaman(judul: 'Jadwal', keterangan: 'Jadwal semua kelas per fase. Kamu boleh ikut kelas lain; kehadiranmu tetap dihitung.', jarakBawah: Jarak.s4),
       BarisFilter(
+        rapat: true,
         anak: [
           if (program.kelas.length > 1)
             DropdownFilter<String>(

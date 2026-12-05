@@ -266,6 +266,11 @@ void main() {
     expect(find.text('Belum ada poin'), findsOneWidget);
     expect(find.textContaining('Absen di pertemuan pertamamu'), findsOneWidget);
     expect(find.text('belum ada peserta berpoin'), findsOneWidget);
+    // Ponsel 390: ubin Poin kamu dan Hadir sebaris, sama lebar dan sama tinggi (tidak menyisakan ruang kosong di kanan).
+    Rect ubin(String label) => tester.getRect(find.ancestor(of: find.text(label), matching: find.byType(Container)).first);
+    expect(ubin('Poin kamu').top, ubin('Hadir').top);
+    expect(ubin('Poin kamu').width, closeTo(ubin('Hadir').width, 0.5));
+    expect(ubin('Poin kamu').height, closeTo(ubin('Hadir').height, 0.5));
     expect(find.text('Belum ada poin. Poin dari absen, abstrak, hadiah, dan koreksi akan muncul di sini.'), findsOneWidget);
   });
 

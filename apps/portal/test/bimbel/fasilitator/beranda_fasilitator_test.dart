@@ -53,10 +53,27 @@ void main() {
       expect(find.widgetWithText(OutlinedButton, 'Detail'), findsNWidgets(2));
     });
 
+    testWidgets('pertemuan urut menurut waktu mulai, bukan kelas atau mapel', (tester) async {
+      final env = LingkunganUji();
+      env.isiDasar(
+        pertemuan: [
+          buatPertemuan(mulai: mulaiUji.add(const Duration(days: 2)), selesai: selesaiUji.add(const Duration(days: 2))),
+          buatPertemuan(kelas: 'B', mulai: mulaiUji, selesai: selesaiUji),
+        ],
+      );
+      for (final id in ['A_pu_1', 'B_pu_1']) {
+        env.isiPertemuanSaya(id);
+      }
+      await env.pasang(tester, lokasi: '/beranda');
+      final atasB = tester.getTopLeft(find.text('Penalaran Umum, kelas B')).dy;
+      final atasA = tester.getTopLeft(find.text('Penalaran Umum, kelas A')).dy;
+      expect(atasB, lessThan(atasA), reason: 'kelas B lebih dulu mulai');
+    });
+
     testWidgets('pilih fase lain menampilkan pertemuannya', (tester) async {
       final env = _dasar();
       await env.pasang(tester, lokasi: '/beranda');
-      await ketuk(tester, find.widgetWithText(ChoiceChip, 'Fase 2: Fase 2'));
+      await ketuk(tester, find.widgetWithText(ChoiceChip, 'Fase 2'));
       expect(find.text('Penalaran Umum, kelas A'), findsOneWidget);
       expect(find.text('Penalaran Umum, kelas B'), findsNothing);
       expect(find.textContaining('Fase 2 · '), findsOneWidget);
