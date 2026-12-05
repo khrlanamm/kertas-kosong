@@ -5,9 +5,11 @@ import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/model_program.dart';
+import '../../../data/bimbel/model_sertifikat.dart';
 import '../../../data/model.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/peringkat.dart';
+import '../../../util/bimbel/sertifikat.dart' show formatKodeSertifikat, tanggalTerbitPanjang;
 import '../../../util/waktu.dart';
 
 // Tampilan murni tiap bagian "Data saya": menerima data yang sudah dimuat dan menampilkannya apa adanya dalam bahasa awam.
@@ -561,6 +563,50 @@ class IsiTryout extends StatelessWidget {
                     ].join(' · '),
                     style: const TextStyle(color: Warna.teksRedup),
                   ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sertifikat
+
+/// Sertifikat milik saya: isi yang tercetak, status, dan kodenya. Tautan berkas tidak ditampilkan (hanya diberikan saat
+/// sertifikat dibuka di halaman Sertifikat saya).
+class IsiSertifikatSaya extends StatelessWidget {
+  const IsiSertifikatSaya({super.key, required this.daftar});
+
+  final List<Sertifikat> daftar;
+
+  @override
+  Widget build(BuildContext context) {
+    if (daftar.isEmpty) return const PesanKosong('Belum ada sertifikat atas namamu.');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final s in daftar)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Semantics(
+              container: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.judulProgram.isEmpty ? 'Sertifikat' : s.judulProgram, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(
+                    'Status: ${s.status.label}${s.dicabutPada == null ? '' : ' (${formatTanggal(s.dicabutPada!)})'}',
+                    style: const TextStyle(color: Warna.teksRedup),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('Nomor ${s.nomor}, ${s.peranLabel}'),
+                  Text('Nama tercetak: ${s.nama}'),
+                  if (s.keterangan.isNotEmpty) Text('Keterangan: ${s.keterangan}'),
+                  Text('Terbit ${tanggalTerbitPanjang(s.terbit)}, kode ${formatKodeSertifikat(s.kode)}'),
+                  if ((s.alasanCabut ?? '').isNotEmpty) Text('Alasan dicabut: ${s.alasanCabut}'),
                 ],
               ),
             ),

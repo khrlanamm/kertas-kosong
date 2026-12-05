@@ -8,6 +8,7 @@ import '../../../data/bimbel/model_anggota.dart' show PendaftarProgram, Slot;
 import '../../../data/bimbel/model_bank.dart' show SoalBank;
 import '../../../data/bimbel/model_kabar.dart' show BacaanKabar;
 import '../../../data/bimbel/model_program.dart' show PlatformSosmed;
+import '../../../data/bimbel/model_sertifikat.dart' show Sertifikat;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../konfigurasi.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -282,6 +283,15 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                 ikon: Icons.mark_email_read_outlined,
                 keterangan: 'Dipakai untuk menghitung kabar baru di lonceng dan supaya popup yang sudah kamu konfirmasi tidak muncul lagi.',
                 isi: (b) => IsiBacaanKabar(bacaan: b),
+              ),
+              jarak,
+              _bagian<List<Sertifikat>>(
+                d,
+                d.sertifikat,
+                judul: 'Sertifikat',
+                ikon: Icons.workspace_premium_outlined,
+                keterangan: 'Sertifikat atas namamu. Nama, peran, program, dan tanggal terbitnya bisa dibaca siapa pun yang memegang kodenya.',
+                isi: (daftar) => IsiSertifikatSaya(daftar: daftar),
               ),
               jarak,
               KartuBagian(

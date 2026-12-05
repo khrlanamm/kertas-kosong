@@ -8,8 +8,10 @@ import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_kabar.dart';
 import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/model_program.dart' show PeranProgram, PlatformSosmed;
+import '../../../data/bimbel/model_sertifikat.dart';
 import '../../../data/model.dart';
 import '../../../util/bimbel/kabar.dart' show labelOpsiKabar;
+import '../../../util/bimbel/sertifikat.dart' show formatKodeSertifikat, urlVerifikasiSertifikat;
 import '../../../util/waktu.dart';
 import 'data_saya_provider.dart';
 
@@ -190,6 +192,28 @@ Map<String, Object?> _jawabanKabar(JawabanKabarSaya j) {
 
 Map<String, Object?> _bacaanKabar(BacaanKabar b) => {'terakhirDilihat': _waktu(b.terakhirDilihat), 'dikonfirmasi': b.dikonfirmasi};
 
+/// Satu sertifikat: hanya datanya, tanpa tautan berkas (tautan diberikan saat sertifikat dibuka).
+Map<String, Object?> _sertifikat(Sertifikat s) => {
+  'kode': formatKodeSertifikat(s.kode),
+  'urlVerifikasi': urlVerifikasiSertifikat(s.kode),
+  'programId': s.programId,
+  'judulProgram': s.judulProgram,
+  'peran': s.peran,
+  'kelas': s.kelas,
+  'nama': s.nama,
+  'nomor': s.nomor,
+  'peranLabel': s.peranLabel,
+  'keterangan': s.keterangan,
+  'periode': s.periode,
+  'terbit': s.terbit,
+  'status': s.status.nilai,
+  'alasanCabut': s.alasanCabut,
+  'dicabutPada': _waktu(s.dicabutPada),
+  'adaBerkas': s.adaBerkas,
+  'surveiTerpenuhi': _waktu(s.syaratTerpenuhi),
+  'dibuat': _waktu(s.dibuat),
+};
+
 Map<String, Object?> _sesi(Sesi s, Map<String, String> judul) => {
   'ujianId': s.ujianId,
   'judul': judul[s.ujianId],
@@ -231,6 +255,7 @@ String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String 
     if (d.pendaftaranLain.hasValue) 'pendaftaranLain': [for (final p in d.pendaftaranLain.value!) _pendaftaran(p)],
     if (d.jawabanKabar.hasValue) 'jawabanFormulir': [for (final j in d.jawabanKabar.value!) _jawabanKabar(j)],
     if (d.bacaanKabar.hasValue) 'bacaanKabar': d.bacaanKabar.value == null ? null : _bacaanKabar(d.bacaanKabar.value!),
+    if (d.sertifikat.hasValue) 'sertifikat': [for (final s in d.sertifikat.value!) _sertifikat(s)],
     'bagianGagalDimuat': d.bagianGagal,
   };
   return const JsonEncoder.withIndent('  ').convert(peta);

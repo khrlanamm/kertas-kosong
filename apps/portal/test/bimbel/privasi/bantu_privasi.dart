@@ -17,6 +17,7 @@ import 'package:portal/layanan/fungsi.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/fake_repo_sertifikat.dart';
 import '../bantu/fixture_bimbel.dart';
 import '../rute/bantu_rute.dart';
 
@@ -238,6 +239,7 @@ Future<HasilPasang> pasangDataSaya(
   bool tanpaProfil = false,
   bool profilMemuat = false,
   List<Override> tambahan = const [],
+  FakeRepoSertifikat? sertifikat,
 }) async {
   final repo = FakeRepoBimbel();
   addTearDown(repo.tutup);
@@ -261,7 +263,7 @@ Future<HasilPasang> pasangDataSaya(
     tester,
     router,
     [
-      ...overrideBimbel(fungsi: f, repo: repo, uid: uidSaya, sekarang: waktuAktif),
+      ...overrideBimbel(fungsi: f, repo: repo, uid: uidSaya, sekarang: waktuAktif, sertifikat: sertifikat),
       if (profilMemuat) penggunaProvider.overrideWith((ref) => Completer<Pengguna?>().future.asStream()) else penggunaPalsu(tanpaProfil ? null : (pengguna ?? penggunaContoh(admin: admin))),
       sesiPalsu(sesi),
       ujianPalsu(ujian),

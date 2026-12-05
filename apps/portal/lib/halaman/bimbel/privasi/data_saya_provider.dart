@@ -5,8 +5,10 @@ import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_kabar.dart';
 import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/model_program.dart';
+import '../../../data/bimbel/model_sertifikat.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/bimbel/providers_kabar.dart' show kabarProgramSayaProvider;
+import '../../../data/bimbel/providers_sertifikat.dart' show sertifikatSayaProvider;
 import '../../../data/model.dart';
 import '../../../data/providers.dart';
 import '../../../util/bimbel/peringkat.dart';
@@ -112,6 +114,7 @@ class DataSaya {
     this.soalBank = const AsyncData<List<SoalBank>>([]),
     this.jawabanKabar = const AsyncData<List<JawabanKabarSaya>>([]),
     this.bacaanKabar = const AsyncData<BacaanKabar?>(null),
+    this.sertifikat = const AsyncData<List<Sertifikat>>([]),
   });
 
   final String? uid;
@@ -150,6 +153,9 @@ class DataSaya {
 
   /// Status baca kabar: kapan halaman Kabar terakhir dibuka dan popup yang sudah dikonfirmasi.
   final AsyncValue<BacaanKabar?> bacaanKabar;
+
+  /// Sertifikat milik saya, terbaru dulu (tanpa tautan berkas: tautan hanya diberikan saat sertifikat dibuka).
+  final AsyncValue<List<Sertifikat>> sertifikat;
 
   /// Judul program [pid] bila terbaca, untuk label.
   String? judulProgram(String pid) {
@@ -196,6 +202,7 @@ class DataSaya {
     ('soalBank', soalBank),
     ('jawabanFormulir', jawabanKabar),
     ('bacaanKabar', bacaanKabar),
+    ('sertifikat', sertifikat),
   ];
 
   /// Masih ada bagian yang memuat. Peringkat tidak dihitung: ia tidak ikut diunduh.
@@ -336,6 +343,7 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
     soalBank: tentor ? ref.watch(bankSoalSayaProvider) : const AsyncData<List<SoalBank>>([]),
     jawabanKabar: jawabanKabar,
     bacaanKabar: uid == null ? const AsyncData<BacaanKabar?>(null) : ref.watch(bacaanKabarSayaProvider(uid)),
+    sertifikat: uid == null ? const AsyncData<List<Sertifikat>>([]) : ref.watch(sertifikatSayaProvider),
   );
 });
 
@@ -369,6 +377,7 @@ void muatUlangDataSaya(WidgetRef ref, DataSaya d) {
     ref.invalidate(jawabanKabarProgramSayaProvider);
     ref.invalidate(kabarProgramSayaProvider);
     ref.invalidate(bacaanKabarSayaProvider(id));
+    ref.invalidate(sertifikatSayaProvider);
   }
 }
 
