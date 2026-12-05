@@ -25,6 +25,7 @@ import {
   alumniBaru,
   BACAAN_KABAR_ADA,
   bacaanBaru,
+  KODE_SERTIFIKAT,
   buatLingkungan,
   dbAktor,
   fasilitatorSlot,
@@ -980,12 +981,102 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   serangan("collection-group pendaftar: tamu ditolak", "tamu", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "pesertaA"))), { tulis: false });
   serangan("collection-group pendaftar: admin tanpa saringan diterima", "admin", true, (db) => getDocs(query(collectionGroup(db, "pendaftar"), batas(300))), { tulis: false });
   // `alumni` koleksi akar: rule-nya tanpa wildcard rekursif, jadi query collection-group atasnya ditolak, admin juga.
-  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "hadiah", "kampanye", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni", "kabar", "jawaban", "bacaanKabar"]) {
+  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "hadiah", "kampanye", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni", "kabar", "jawaban", "bacaanKabar", "sertifikat", "verifikasi", "berkasSertifikat"]) {
     for (const a of ["peserta", "tentor", "fasilitator", "sahBukanAnggota", "admin"]) {
       serangan(`collection-group ${nama}: tidak ada rule collection-group`, a, false, (db) => getDocs(query(collectionGroup(db, nama), batas(100))), { tulis: false });
     }
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Sertifikat (A-149, A-153; MATRIKS_AKSES "sertifikat/{kode}", "verifikasi/{kode}", "berkasSertifikat/{kode}").
+// sertifikat: pemilik akun sah membaca miliknya (get; list `where uid == saya` limit <= 50); admin semua tanpa batas; tulis
+// ditolak semua (lewat kelolaKabar). verifikasi: `get` untuk siapa pun termasuk tamu; list dan tulis ditolak semua, admin
+// juga. berkasSertifikat: tanpa rule, semua ditolak termasuk admin.
+
+{
+  const K = "sertifikat";
+  const kodeMilik = (a) => KODE_SERTIFIKAT[u(a)];
+  const pemilikSah = (a) => SAH.includes(a) && a !== "admin";
+  const sertBaru = (a) => ({
+    uid: uidIsi(a),
+    programId: ID.utama,
+    judulProgram: "Bimbel contoh",
+    peran: "peserta",
+    kelas: null,
+    nama: "Klien",
+    nomor: "999/KK/2027",
+    peranLabel: "Peserta",
+    keterangan: "",
+    periode: "",
+    terbit: "2027-05-03",
+    status: "aktif",
+    alasanCabut: null,
+    dicabutPada: null,
+    adaBerkas: false,
+    syaratTerpenuhi: null,
+    dibuat: stempel(),
+    diperbarui: stempel(),
+  });
+  for (const a of SEMUA) {
+    if (PUNYA_DOKUMEN.includes(a)) {
+      const kode = kodeMilik(a);
+      kasus(K, a, "get", pemilikSah(a), baca(`sertifikat/${kode}`), { sasaran: "milik sendiri" });
+      kasus(K, a, "list limit 50", pemilikSah(a), daftar("sertifikat", where("uid", "==", u(a)), batas(50)), { sasaran: "where uid == saya (kueri sertifikatSaya)" });
+      kasus(K, a, "list tanpa limit", false, daftar("sertifikat", where("uid", "==", u(a))), { sasaran: "where uid == saya" });
+      kasus(K, a, "list limit 51", false, daftar("sertifikat", where("uid", "==", u(a)), batas(51)), { sasaran: "where uid == saya, melebihi batas" });
+      kasus(K, a, "update", false, ubah(`sertifikat/${kode}`, { syaratTerpenuhi: stempel() }), { tulis: true, sasaran: "milik sendiri: syaratTerpenuhi" });
+      kasus(K, a, "update", false, ubah(`sertifikat/${kode}`, { status: "aktif", nama: "Nama Baru" }), { tulis: true, sasaran: "milik sendiri: nama" });
+      kasus(K, a, "delete", false, hapus(`sertifikat/${kode}`), { tulis: true, sasaran: "milik sendiri" });
+    }
+    kasus(K, a, "get", admin(a) || a === "peserta", baca(`sertifikat/${KODE_SERTIFIKAT.pesertaA}`), { sasaran: "milik pesertaA" });
+    kasus(K, a, "list limit 50", admin(a), daftar("sertifikat", batas(50)), { sasaran: "tanpa saringan uid" });
+    kasus(K, a, "list limit 50", admin(a) || a === "peserta", daftar("sertifikat", where("uid", "==", "pesertaA"), batas(50)), { sasaran: "where uid == pesertaA" });
+    kasus(K, a, "list tanpa limit", admin(a), daftar("sertifikat", where("programId", "==", ID.utama)), { sasaran: "where programId == (sertifikatDaftar admin)" });
+    kasus(K, a, "create", false, buat(`sertifikat/BARU${String(SEMUA.indexOf(a)).padStart(8, "0")}`, sertBaru(a)), { tulis: true, sasaran: "uid diri sendiri" });
+    kasus(K, a, "update", false, ubah(`sertifikat/${KODE_SERTIFIKAT.pesertaA}`, { status: "dicabut" }), { tulis: true, sasaran: "milik pesertaA" });
+    kasus(K, a, "delete", false, hapus(`sertifikat/${KODE_SERTIFIKAT.pesertaA}`), { tulis: true, sasaran: "milik pesertaA" });
+  }
+}
+
+{
+  const K = "verifikasi";
+  const kode = KODE_SERTIFIKAT.pesertaA;
+  for (const a of SEMUA) {
+    kasus(K, a, "get", true, baca(`verifikasi/${kode}`), { sasaran: "kode yang dipegang" });
+    kasus(K, a, "get", true, baca("verifikasi/ZZZZZZZZZZZZ"), { sasaran: "kode yang tidak ada" });
+    kasus(K, a, "list limit 1", false, daftar("verifikasi", batas(1)));
+    kasus(K, a, "list limit 10", false, daftar("verifikasi", where("nomor", "==", "003/KK/2027"), batas(10)), { sasaran: "menebak nomor" });
+    kasus(K, a, "list tanpa limit", false, daftar("verifikasi"));
+    kasus(K, a, "create", false, buat(`verifikasi/BARU${String(SEMUA.indexOf(a)).padStart(8, "0")}`, { nomor: "1", nama: "Palsu", peranLabel: "Peserta", judulProgram: "Palsu", periode: "", keterangan: "", terbit: "2027-05-03", status: "aktif", dicabutPada: null }), { tulis: true });
+    kasus(K, a, "update", false, ubah(`verifikasi/${kode}`, { status: "aktif", nama: "Diubah" }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(`verifikasi/${kode}`), { tulis: true });
+  }
+}
+
+{
+  const K = "berkasSertifikat";
+  for (const a of SEMUA) {
+    const kode = PUNYA_DOKUMEN.includes(a) ? KODE_SERTIFIKAT[u(a)] : KODE_SERTIFIKAT.pesertaA;
+    kasus(K, a, "get", false, baca(`berkasSertifikat/${kode}`), { sasaran: PUNYA_DOKUMEN.includes(a) ? "sertifikat sendiri" : "milik pesertaA" });
+    kasus(K, a, "list limit 10", false, daftar("berkasSertifikat", batas(10)));
+    kasus(K, a, "create", false, buat(`berkasSertifikat/BARU${String(SEMUA.indexOf(a)).padStart(8, "0")}`, { url: "https://contoh.id/x.pdf", diperbarui: stempel() }), { tulis: true });
+    kasus(K, a, "update", false, ubah(`berkasSertifikat/${kode}`, { url: "https://contoh.id/palsu.pdf", diperbarui: stempel() }), { tulis: true });
+    kasus(K, a, "delete", false, hapus(`berkasSertifikat/${kode}`), { tulis: true });
+  }
+}
+
+// Serangan sertifikat: memanen kode lewat list, membaca berkas lewat kode orang lain, dan menulis status dicabut palsu.
+serangan("sertifikat: peserta tidak bisa list semua sertifikat dengan limit 50", "peserta", false, daftar("sertifikat", batas(50)), { tulis: false });
+serangan("sertifikat: peserta tidak bisa list sertifikat satu program", "peserta", false, daftar("sertifikat", where("programId", "==", ID.utama), batas(50)), { tulis: false });
+serangan("sertifikat: peserta tidak membaca sertifikat tentor lewat kodenya", "peserta", false, baca(`sertifikat/${KODE_SERTIFIKAT.tentorApu}`), { tulis: false });
+serangan("verifikasi: tamu membaca data verifikasi lewat kode", "tamu", true, baca(`verifikasi/${KODE_SERTIFIKAT.tentorApu}`), { tulis: false });
+serangan("verifikasi: tamu tidak bisa list verifikasi", "tamu", false, daftar("verifikasi", batas(1)), { tulis: false });
+serangan("verifikasi: admin tidak bisa list verifikasi", "admin", false, daftar("verifikasi", batas(1)), { tulis: false });
+serangan("verifikasi: tamu tidak bisa membaca sertifikat lewat kode", "tamu", false, baca(`sertifikat/${KODE_SERTIFIKAT.pesertaA}`), { tulis: false });
+serangan("verifikasi: tamu tidak bisa membaca tautan berkas lewat kode", "tamu", false, baca(`berkasSertifikat/${KODE_SERTIFIKAT.pesertaA}`), { tulis: false });
+serangan("verifikasi: tamu tidak bisa menulis status sah", "tamu", false, ubah(`verifikasi/${KODE_SERTIFIKAT.pesertaA}`, { status: "aktif" }));
+serangan("berkasSertifikat: pemilik tidak membaca tautan berkasnya langsung", "peserta", false, baca(`berkasSertifikat/${KODE_SERTIFIKAT.pesertaA}`), { tulis: false });
 
 // ---------------------------------------------------------------------------------------------
 // Vektor tautan lewat penulisan klien non-admin (dan admin): meet.tautan, pertemuan.linkRekaman, materi.url

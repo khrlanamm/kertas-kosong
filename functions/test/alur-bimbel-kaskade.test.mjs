@@ -1376,7 +1376,60 @@ function penyemaiRegistri(uid, lain, ps) {
         bucket.file(`fotoAkun/${uid}/formal`).save(Buffer.from("foto-akun-contoh"), { contentType: "image/jpeg", resumable: false, metadata: { metadata: { pemilik: uid } } }),
       ada: async () => (await bucket.file(`fotoAkun/${uid}/formal`).exists())[0],
     },
+    sertifikat: {
+      // Sertifikat (A-154) di program peserta dan program staf, masing-masing dengan verifikasi publik dan tautan berkasnya.
+      // Keluar dari satu program menghapus sertifikat program itu saja; hapus akun menghapus semuanya.
+      semai: async () => {
+        const kode = [];
+        for (const pid of [...new Set([ps.utama, ps.staf])]) {
+          const k = kodeSertifikatUji();
+          kode.push(k);
+          await semaiSertifikat(k, uid, pid);
+        }
+        kodeSertifikatPer.set(uid, kode);
+      },
+      ada: async () => {
+        for (const k of kodeSertifikatPer.get(uid) ?? []) {
+          if ((await ada(`sertifikat/${k}`)) || (await ada(`verifikasi/${k}`)) || (await ada(`berkasSertifikat/${k}`))) return true;
+        }
+        return (await koleksi("sertifikat")).some((d) => d.uid === uid);
+      },
+    },
   };
+}
+
+/** Kode sertifikat uji yang unik dan sah (Crockford base32, 12 karakter). */
+let urutSertifikat = 0;
+const kodeSertifikatUji = () => `RT${String(++urutSertifikat).padStart(10, "0")}`;
+/** Kode sertifikat yang disemai per uid (untuk memeriksa verifikasi dan berkas yang tanpa uid). */
+const kodeSertifikatPer = new Map();
+
+/** Sertifikat aktif beserta verifikasi dan tautan berkas (A-149), disemai langsung. */
+async function semaiSertifikat(kode, uid, pid) {
+  const t = T(Date.now() - HARI);
+  const s = {
+    uid,
+    programId: pid,
+    judulProgram: "Program uji",
+    peran: "peserta",
+    kelas: "A",
+    nama: "Siti Aminah",
+    nomor: `${kode.slice(-3)}/KK`,
+    peranLabel: "Peserta",
+    keterangan: "",
+    periode: "",
+    terbit: "2027-05-03",
+    status: "aktif",
+    alasanCabut: null,
+    dicabutPada: null,
+    adaBerkas: true,
+    syaratTerpenuhi: null,
+    dibuat: t,
+    diperbarui: t,
+  };
+  await tulis(`sertifikat/${kode}`, s);
+  await tulis(`verifikasi/${kode}`, { nomor: s.nomor, nama: s.nama, peranLabel: s.peranLabel, judulProgram: s.judulProgram, periode: "", keterangan: "", terbit: s.terbit, status: "aktif", dicabutPada: null });
+  await tulis(`berkasSertifikat/${kode}`, { url: "https://contoh.id/sertifikat.pdf", diperbarui: t });
 }
 
 /** Jejak pelaku di dokumen milik orang lain (daftar putih): kolom, bukan data uid itu sendiri. */
