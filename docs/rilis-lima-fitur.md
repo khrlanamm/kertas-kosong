@@ -12,6 +12,20 @@ Dirilis pagi hari 5 Desember 2026, setelah Anam mengizinkan Dart di macOS dan se
 - Rules Firestore, rules Storage, dan portal naik dalam satu perintah. `VERSI_PORTAL` yang tayang: `2026-12-05-0723-c0ad16e`.
 - Website `/privasi` belum dideploy. Anam menyetujui teksnya. "Terakhir diperbarui" diisi tanggal rilis yang sebenarnya. Versi persetujuan harus selalu naik, dan kenaikannya ikut rilis lanjutan karena server dan portal memakai konstanta yang sama.
 
+### Rilis lanjutan, 5 Desember 2026 10.34 WIB
+
+- Foto formal satu per akun, formulir daftar menampilkan data akun tanpa bisa diubah di sana, daftar di tempat wajib bukti follow, berkas jawaban kabar tidak lagi tertimpa, data profil disimpan sampai akun dihapus (A-148).
+- `main` `5855880`, tag `rilis-lanjutan-2026-12-05-final`. Tag `rilis-lanjutan-2026-12-05` menunjuk `a1a5870`, yang tidak pernah dideploy.
+- 23 fungsi, rules, portal (`2026-12-05-1034-5855880`), dan website `/privasi` ("Terakhir diperbarui 5 Desember 2026. Versi persetujuan: 2026-12-05.") naik.
+
+### Rilis M4 sertifikat dan templat survei, 5 Desember 2026 14.15 WIB
+
+- Sertifikat terverifikasi (A-149 sampai A-155): langkah admin **Sertifikat**, halaman `/sertifikat`, halaman verifikasi publik `/v/XXXX-XXXX-XXXX` tanpa login, unduh CSV dan QR (ZIP), tempel link berkas, cabut, dan gerbang survei sebelum sertifikat dibuka.
+- Templat survei peserta bimbel, tim pengajar bimbel, dan seminar; pilihan Skala 1-5; ringkasan rata-rata di hasil kabar.
+- Gerbang: `npm test` 2834, kontrak cocok, `flutter analyze` bersih, `flutter test` 3813, build portal dan website, `astro check` 0 galat, emulator 4920/4920, mutan rules 100/100 (rules sama dengan yang diuji agen server).
+- `main` `4c9488c`, tag `rilis-sertifikat-2026-12-05`. 23 fungsi (14.14), rules Firestore dan Storage, portal (`2026-12-05-1414-4c9488c`), dan website naik. 22 callable publik. Tamu bisa membaca `verifikasi/{kode}`, tetapi tidak `sertifikat/{kode}`.
+- Belum dicoba tangan di produksi. Skenario S15 di `docs/uji-coba-desember.md` (scan QR tanpa login) dan alur sertifikat di `docs/panduan-admin-bimbel.md` bagian 21.
+
 Sebelum rilis, Dart sempat diblokir macOS sejak 4 Desember sekitar pukul 23.37. Anam menyetujui pesan izinnya pada 5 Desember pagi.
 
 ## 2. Isi branch
