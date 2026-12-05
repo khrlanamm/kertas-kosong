@@ -7238,6 +7238,7 @@
     },
     {
       "nama": "templat sertifikat tanpa {n}",
+      "id": "prog-uji-2027",
       "data": {
         "jenis": "bimbel",
         "judul": "Bimbel UTBK Angkatan Contoh",
@@ -7387,6 +7388,7 @@
     },
     {
       "nama": "templat sertifikat dengan dua {n}",
+      "id": "prog-uji-2027",
       "data": {
         "jenis": "bimbel",
         "judul": "Bimbel UTBK Angkatan Contoh",
@@ -7536,6 +7538,7 @@
     },
     {
       "nama": "pengaturan sertifikat tanpa sakelar terbuka",
+      "id": "prog-uji-2027",
       "data": {
         "jenis": "bimbel",
         "judul": "Bimbel UTBK Angkatan Contoh",
