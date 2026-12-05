@@ -104,9 +104,11 @@ void main() {
           if (k.filter.isNotEmpty) expect(() => rencanaKueri(k), throwsArgumentError);
         });
 
-        test('repo_bimbel.dart memakai entri ini', () {
-          final sumber = File('lib/layanan/bimbel/repo_bimbel.dart').readAsStringSync();
-          expect(sumber, contains('Kontrak.${namaKonstanta(k.id)}'), reason: 'tiap kueri registri harus punya jalur baca di RepoBimbel');
+        test('repo_bimbel.dart atau repo_sertifikat.dart memakai entri ini', () {
+          final sumber = [
+            for (final f in ['repo_bimbel.dart', 'repo_sertifikat.dart']) File('lib/layanan/bimbel/$f').readAsStringSync(),
+          ].join('\n');
+          expect(sumber, contains('Kontrak.${namaKonstanta(k.id)}'), reason: 'tiap kueri registri harus punya jalur baca di RepoBimbel atau RepoSertifikat');
         });
       });
     }

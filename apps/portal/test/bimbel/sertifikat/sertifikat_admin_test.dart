@@ -232,7 +232,7 @@ void main() {
       await ketuk(tester, find.byTooltip('Ubah baris').last);
       await isi(tester, find.descendant(of: find.byType(AlertDialog), matching: _kolom('Nomor')), '004/KK/2027');
       await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Simpan')));
-      expect(find.text('Nomor 004/KK/2027 dipakai lebih dari sekali.'), findsOneWidget);
+      expect(find.text('• Nomor 004/KK/2027 dipakai lebih dari sekali.'), findsOneWidget);
       expect(_aktif(tester, 'Siapkan'), isFalse);
     });
   });

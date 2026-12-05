@@ -46,10 +46,13 @@ Timestamp ts(DateTime t) => Timestamp.fromDate(t);
 Map<String, Object?> kesiapanSiap() => {'tahap': Kontrak.tahapKesiapanMulaiKelas, 'blokir': <Object?>[], 'peringatan': <Object?>[]};
 
 /// Fungsi palsu untuk tes yang memasang editor program utuh: editor memanggil `kesiapan` saat dibuka dan sesudah menyimpan
-/// (panel kesiapan), dan fungsi palsu bawaan menolak callable yang belum diprogram, jadi jawabannya diprogram siap di sini.
+/// (panel kesiapan) dan langkah Sertifikat memuat calon serta daftar sertifikat, dan fungsi palsu bawaan menolak callable yang belum diprogram, jadi jawabannya diprogram siap di sini.
 /// [fungsi] (bila diberikan) menambahkan program kesiapan di atas yang sudah ada; program jawaban lain sesudah ini.
-FakeFungsiBimbel fungsiEditor([FakeFungsiBimbel? fungsi]) =>
-    (fungsi ?? FakeFungsiBimbel())..atur(Kontrak.callableKelolaProgram, kesiapanSiap(), aksi: Kontrak.aksiKelolaProgramKesiapan);
+FakeFungsiBimbel fungsiEditor([FakeFungsiBimbel? fungsi]) => (fungsi ?? FakeFungsiBimbel())
+  ..atur(Kontrak.callableKelolaProgram, kesiapanSiap(), aksi: Kontrak.aksiKelolaProgramKesiapan)
+  // Langkah Sertifikat memuat calon dan daftar sertifikat lewat kelolaKabar; editor contoh belum punya keduanya.
+  ..atur(Kontrak.callableKelolaKabar, {'jenis': 'bimbel', 'terpotong': false, 'calon': <Object?>[]}, aksi: Kontrak.aksiKelolaKabarSertifikatCalon)
+  ..atur(Kontrak.callableKelolaKabar, {'terpotong': false, 'sertifikat': <Object?>[]}, aksi: Kontrak.aksiKelolaKabarSertifikatDaftar);
 
 /// Fungsi palsu editor yang juga menjawab `simpan` dengan sukses polos (tanpa peringatan dan tanpa hitung ulang).
 FakeFungsiBimbel fungsiEditorSimpan([String programId = idProgramContoh]) =>
