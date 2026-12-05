@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
+import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
+import 'package:portal/halaman/bimbel/admin/kabar/susunan_kabar.dart' show opsiSkala5, opsiYaMungkinTidak;
 import 'package:portal/halaman/bimbel/admin/langkah_kabar.dart';
 import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart' show pembuatIdKabarProvider;
 
@@ -13,8 +15,8 @@ import '../bantu/fixture_bimbel.dart';
 import '../bersama/bantu_bersama.dart' show aturLayar, siapkanLokal;
 import 'bantu_kabar.dart';
 
-// Langkah Kabar editor program: kabar baru tersimpan sebagai draf, Terbitkan menyimpan dulu, batas pembangun formulir, dan
-// kunci perubahan pada formulir yang sudah dijawab.
+// Langkah Kabar editor program: kabar baru tersimpan sebagai draf, Terbitkan menyimpan dulu, batas pembangun formulir, kunci
+// perubahan pada formulir yang sudah dijawab, templat survei, Skala 1-5, syarat sertifikat, dan ringkasan hasil.
 
 const _snbp = 'formulir SNBP terbit untuk peserta kelas A dan B, pertanyaan bersyarat dan berkas';
 
@@ -23,10 +25,11 @@ Kabar _kabarFixture(String nama) {
   return Kabar.dariMap(k.id, k.data, programId: idProgramContoh);
 }
 
-Future<FakeFungsiBimbel> _pasang(WidgetTester tester, {List<Kabar> kabar = const [], FakeFungsiBimbel? fungsi}) async {
+Future<FakeFungsiBimbel> _pasang(WidgetTester tester, {List<Kabar> kabar = const [], FakeFungsiBimbel? fungsi, ProgramBimbel? program}) async {
   aturLayar(tester, 1280, 1000);
+  final p = program ?? programContoh();
   final repo = FakeRepoBimbel()
-    ..isiProgram(idProgramContoh, programContoh())
+    ..isiProgram(idProgramContoh, p)
     ..isiKabarProgramAdmin(idProgramContoh, kabar);
   addTearDown(repo.tutup);
   final f = fungsi ?? FakeFungsiBimbel();
@@ -38,7 +41,7 @@ Future<FakeFungsiBimbel> _pasang(WidgetTester tester, {List<Kabar> kabar = const
         ...overrideBimbel(repo: repo, fungsi: f, uid: uidAdminContoh, sekarang: sekarangKabar),
         pembuatIdKabarProvider.overrideWithValue(() => 'kab-uji'),
       ],
-      child: MaterialApp(home: Scaffold(body: LangkahKabar(program: programContoh()))),
+      child: MaterialApp(home: Scaffold(body: LangkahKabar(program: p))),
     ),
   );
   await tester.pumpAndSettle();
@@ -49,6 +52,48 @@ Future<FakeFungsiBimbel> _pasang(WidgetTester tester, {List<Kabar> kabar = const
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).first;
 
 bool _aktif(WidgetTester tester, String teks) => tester.widget<ButtonStyleButton>(_tombol(teks)).enabled;
+
+const _sertifikat = 'Wajib diisi sebelum sertifikat dibuka';
+
+/// Tutup pesan bawah ("Templat dipakai...") yang menutupi tombol Simpan.
+Future<void> _tutupPesan(WidgetTester tester) async {
+  expect(find.text('Templat dipakai. Periksa isinya, lalu tekan Simpan.'), findsOneWidget);
+  ScaffoldMessenger.of(tester.element(find.byType(LangkahKabar))).removeCurrentSnackBar();
+  await tester.pumpAndSettle();
+}
+
+SwitchListTile _saklar(WidgetTester tester, String judul) => tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, judul));
+
+/// Kabar formulir survei kecil yang sudah dijawab tiga orang: satu Skala 1-5, satu Ya/Mungkin/Tidak, satu teks.
+Kabar _survei() => Kabar(
+  id: 'survei',
+  programId: idProgramContoh,
+  judul: 'Survei kepuasan',
+  jenis: JenisKabar.formulir,
+  status: StatusKabar.terbit,
+  mulai: DateTime.utc(2027, 3, 25),
+  jumlahJawaban: 3,
+  formulir: const FormulirKabar(
+    syaratSertifikat: true,
+    pertanyaan: [
+      PertanyaanKabar(id: 'puas', label: 'Pengalaman keseluruhan', jenis: JenisPertanyaan.pilihan, wajib: true, opsi: opsiSkala5),
+      PertanyaanKabar(id: 'rekomen', label: 'Rekomendasi ke teman', jenis: JenisPertanyaan.pilihan, opsi: opsiYaMungkinTidak),
+      PertanyaanKabar(id: 'saran', label: 'Saran', maks: 300),
+    ],
+  ),
+);
+
+Map<String, Object?> _jawabanHasil(String uid, String skala, String? rekomen) => {
+  'uid': uid,
+  'nama': 'Anggota $uid',
+  'peran': 'peserta',
+  'kelas': 'A',
+  'isian': {
+    'puas': {'pilihan': [skala]},
+    if (rekomen != null) 'rekomen': {'pilihan': [rekomen]},
+  },
+  'dikirimMs': sekarangKabar.millisecondsSinceEpoch,
+};
 
 void main() {
   setUpAll(siapkanLokal);
@@ -138,6 +183,10 @@ void main() {
     expect(_aktif(tester, 'Hapus'), isFalse);
     expect(_aktif(tester, 'Tarik'), isTrue);
     expect(tester.widget<SegmentedButton<JenisKabar>>(find.byType(SegmentedButton<JenisKabar>)).onSelectionChanged, isNull);
+    // Templat tidak ditawarkan dan syarat sertifikat terkunci (server menolak mengubahnya setelah ada jawaban).
+    expect(find.text('Pakai templat survei'), findsNothing);
+    expect(_saklar(tester, _sertifikat).onChanged, isNull);
+    expect(find.textContaining('Terkunci karena formulir sudah dijawab.'), findsOneWidget);
     final hapusPertanyaan = find.ancestor(of: find.byTooltip('Hapus pertanyaan'), matching: find.byType(IconButton));
     expect(hapusPertanyaan, findsNWidgets(snbp.formulir!.pertanyaan.length));
     for (final e in hapusPertanyaan.evaluate()) {
@@ -147,5 +196,119 @@ void main() {
     await ketuk(tester, find.text('Tambah teks'));
     expect(find.text('Pertanyaan baru pada formulir yang sudah dijawab tidak boleh wajib.'), findsOneWidget);
     expect(find.textContaining('Lihat hasil'), findsOneWidget);
+  });
+
+  testWidgets('Pakai templat survei: bimbel menawarkan dua templat; Simpan mengirim survei peserta dengan syarat sertifikat', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dibuat': true}, aksi: Kontrak.aksiKelolaKabarSimpan);
+    await _pasang(tester, fungsi: fungsi);
+    await ketuk(tester, find.text('Buat kabar'));
+    expect(find.text(_sertifikat), findsNothing, reason: 'hanya untuk formulir');
+    await ketuk(tester, find.text('Formulir'));
+    expect(_saklar(tester, _sertifikat).value, isFalse, reason: 'kabar baru tidak menjadi syarat sertifikat');
+    await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Draf lama');
+    await ketuk(tester, find.text('Pakai templat survei'));
+    expect(find.text('Pilih templat survei'), findsOneWidget);
+    expect(find.text('Survei peserta bimbel'), findsOneWidget);
+    expect(find.text('Survei tim pengajar bimbel'), findsOneWidget);
+    expect(find.text('Survei seminar'), findsNothing);
+    expect(find.textContaining('akan diganti'), findsOneWidget);
+    await ketuk(tester, find.text('Survei peserta bimbel'));
+    expect(find.text('Pilih templat survei'), findsNothing);
+    await _tutupPesan(tester);
+    expect(_saklar(tester, _sertifikat).value, isTrue);
+    expect(_saklar(tester, 'Tampilkan sebagai popup').value, isTrue);
+    expect(find.text('10 dari ${Kontrak.batasKabarPertanyaanMaks} pertanyaan · 0 dari ${Kontrak.batasKabarBerkasMaks} unggah berkas'), findsOneWidget);
+    await ketuk(tester, find.text('Simpan'));
+    final p = fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSimpan).single;
+    expect(p.data['judul'], 'Survei kepuasan peserta bimbel');
+    expect(p.data['isi'] as String, contains('**1** (sangat kurang)'));
+    expect(p.data['jenis'], 'formulir');
+    expect(p.data['popup'], isTrue);
+    expect(p.data['sasaran'], {'peran': ['peserta'], 'kelas': <String>[]});
+    final formulir = p.data['formulir'] as Map;
+    expect(formulir['syaratSertifikat'], isTrue);
+    final pertanyaan = formulir['pertanyaan'] as List;
+    expect(pertanyaan, hasLength(10));
+    expect(pertanyaan.first, {
+      'id': 'puas',
+      'label': 'Secara keseluruhan, bagaimana pengalamanmu ikut bimbel ini?',
+      'jenis': 'pilihan',
+      'wajib': true,
+      'opsi': [for (final o in opsiSkala5) o.keMap()],
+    });
+    expect((pertanyaan.last as Map)['jenis'], 'teks');
+    expect((pertanyaan.last as Map)['wajib'], isFalse);
+  });
+
+  testWidgets('Pakai templat survei: seminar hanya menawarkan survei seminar untuk peserta', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dibuat': true}, aksi: Kontrak.aksiKelolaKabarSimpan);
+    await _pasang(tester, fungsi: fungsi, program: programContoh(nama: 'seminar lama dengan kuota besar', id: idProgramContoh));
+    await ketuk(tester, find.text('Buat kabar'));
+    await ketuk(tester, find.text('Pakai templat survei'));
+    expect(find.text('Survei seminar'), findsOneWidget);
+    expect(find.text('Survei peserta bimbel'), findsNothing);
+    expect(find.textContaining('akan diganti'), findsNothing, reason: 'editor masih kosong');
+    await ketuk(tester, find.text('Survei seminar'));
+    await _tutupPesan(tester);
+    await ketuk(tester, find.text('Simpan'));
+    final p = fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSimpan).single;
+    expect(p.data['sasaran'], {'peran': ['peserta'], 'kelas': <String>[]});
+    expect(((p.data['formulir'] as Map)['pertanyaan'] as List).map((q) => (q as Map)['id']), ['puas', 'materi', 'pembicara', 'waktu', 'teknis', 'rekomen', 'saran']);
+  });
+
+  testWidgets('Skala 1-5: Tambah skala 1-5 dan Pakai skala 1-5 memberi lima opsi pilihan tunggal; syarat sertifikat bisa dinyalakan', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dibuat': true}, aksi: Kontrak.aksiKelolaKabarSimpan);
+    await _pasang(tester, fungsi: fungsi);
+    await ketuk(tester, find.text('Buat kabar'));
+    await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Penilaian kelas');
+    await ketuk(tester, find.text('Formulir'));
+    await ketuk(tester, find.text('Tambah skala 1-5'));
+    expect(find.widgetWithText(TextField, 'Opsi 5'), findsOneWidget);
+    expect(find.text('3 - Cukup'), findsOneWidget);
+    await isi(tester, find.widgetWithText(TextField, 'Pertanyaan'), 'Kelas hari ini');
+    // Pertanyaan pilihan ganda Ya/Tidak diubah menjadi skala: opsi diganti dan pilihan ganda dimatikan.
+    await ketuk(tester, find.text('Tambah pilihan'));
+    await isi(tester, find.widgetWithText(TextField, 'Pertanyaan').last, 'Tentor hari ini');
+    await ketuk(tester, find.text('Boleh pilih lebih dari satu').last);
+    await ketuk(tester, find.text('Pakai skala 1-5').last);
+    expect(find.text('5 - Sangat baik'), findsNWidgets(2));
+    await ketuk(tester, find.text(_sertifikat));
+    await ketuk(tester, find.text('Simpan'));
+    final formulir = fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSimpan).single.data['formulir'] as Map;
+    expect(formulir['syaratSertifikat'], isTrue);
+    final pertanyaan = (formulir['pertanyaan'] as List).cast<Map>();
+    expect(pertanyaan, hasLength(2));
+    for (final q in pertanyaan) {
+      expect(q['jenis'], 'pilihan');
+      expect(q.containsKey('banyak'), isFalse, reason: 'pilihan tunggal');
+      expect(q['opsi'], [for (final o in opsiSkala5) o.keMap()]);
+    }
+  });
+
+  testWidgets('hasil: ringkasan pilihan tunggal dengan rata-rata Skala 1-5 di atas tabel', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaKabar, {
+        'jumlahJawaban': 3,
+        'terpotong': false,
+        'jawaban': [_jawabanHasil('u1', 'skala5', 'ya'), _jawabanHasil('u2', 'skala4', 'ya'), _jawabanHasil('u3', 'skala4', null)],
+        'belum': <Object?>[],
+      }, aksi: Kontrak.aksiKelolaKabarHasil);
+    await _pasang(tester, fungsi: fungsi, kabar: [_survei()]);
+    expect(find.textContaining('3 jawaban · Syarat sertifikat'), findsOneWidget);
+    await ketuk(tester, find.text('Survei kepuasan'));
+    await ketuk(tester, find.text('Lihat hasil (3 jawaban)'));
+    expect(find.text('Ringkasan pilihan'), findsOneWidget);
+    expect(find.text('Rata-rata 4,3 dari 5 (3 jawaban)'), findsOneWidget);
+    final puas = find.byKey(const ValueKey('ringkasan-puas'));
+    expect(find.descendant(of: puas, matching: find.text('2 (67%)')), findsOneWidget);
+    expect(find.descendant(of: puas, matching: find.text('1 (33%)')), findsOneWidget);
+    final rekomen = find.byKey(const ValueKey('ringkasan-rekomen'));
+    expect(find.descendant(of: rekomen, matching: find.text('2 jawaban')), findsOneWidget);
+    expect(find.descendant(of: rekomen, matching: find.text('2 (100%)')), findsOneWidget);
+    // Teks tidak diringkas; tabel tetap ada.
+    expect(find.byKey(const ValueKey('ringkasan-saran')), findsNothing);
+    expect(find.byType(DataTable), findsOneWidget);
+    // Ringkasan tampil di atas tabel.
+    expect(tester.getTopLeft(find.text('Ringkasan pilihan')).dy, lessThan(tester.getTopLeft(find.byType(DataTable)).dy));
   });
 }
