@@ -22,7 +22,8 @@ typedef PengunduhByte = Future<void> Function(String namaBerkas, Uint8List data,
 
 final pengunduhByteProvider = Provider<PengunduhByte>((ref) => unduh.unduhByte);
 
-/// Hasil formulir satu kabar program: tabel jawaban, anggota sasaran yang belum mengisi, unduh CSV, dan lihat berkas.
+/// Hasil formulir satu kabar program: ringkasan pertanyaan pilihan tunggal (rata-rata untuk Skala 1-5), tabel jawaban,
+/// anggota sasaran yang belum mengisi, unduh CSV, dan lihat berkas.
 class HasilKabarAdmin extends ConsumerStatefulWidget {
   const HasilKabarAdmin({super.key, required this.programId, required this.kabar});
 
@@ -80,6 +81,78 @@ class _HasilKabarAdminState extends ConsumerState<HasilKabarAdmin> {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 280),
       child: Text(teks.isEmpty ? '-' : teks, maxLines: 4, overflow: TextOverflow.ellipsis),
+    );
+  }
+
+  Widget _ringkasan(List<RingkasanPilihan> semua) {
+    final tema = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Ringkasan pilihan', style: tema.titleSmall),
+        const SizedBox(height: Jarak.s2),
+        LayoutBuilder(
+          builder: (context, batas) {
+            final lebar = batas.maxWidth < 420 ? batas.maxWidth : 420.0;
+            return Wrap(
+              spacing: Jarak.s3,
+              runSpacing: Jarak.s3,
+              children: [
+                for (final r in semua) SizedBox(key: ValueKey('ringkasan-${r.pertanyaan.id}'), width: lebar, child: _kartuRingkasan(r)),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: Jarak.s4),
+      ],
+    );
+  }
+
+  Widget _kartuRingkasan(RingkasanPilihan r) {
+    final tema = Theme.of(context).textTheme;
+    final rata = r.rataRata;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(Jarak.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(r.pertanyaan.label, style: tema.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: Jarak.s1),
+            Text(
+              rata == null ? '${r.jumlah} jawaban' : teksRataRataSkala(rata, r.jumlah),
+              style: rata == null ? tema.bodySmall?.copyWith(color: Warna.teksRedup) : tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: Jarak.s2),
+            for (final h in r.hitungan)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Jarak.s1),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(h.opsi.label, style: tema.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    const SizedBox(width: Jarak.s2),
+                    SizedBox(
+                      width: 96,
+                      child: LinearProgressIndicator(
+                        value: r.jumlah == 0 ? 0 : h.jumlah / r.jumlah,
+                        minHeight: 6,
+                        borderRadius: Sudut.rPil,
+                        color: Warna.tinta600,
+                        backgroundColor: Warna.tinta100,
+                        semanticsLabel: h.opsi.label,
+                      ),
+                    ),
+                    SizedBox(
+                      width: 72,
+                      child: Text('${h.jumlah} (${teksPersen(h.jumlah, r.jumlah)})', style: tema.bodySmall, textAlign: TextAlign.end),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -148,8 +221,10 @@ class _HasilKabarAdminState extends ConsumerState<HasilKabarAdmin> {
             ),
           if (h.jawaban.isEmpty)
             const Kosong(ikon: Icons.inbox_outlined, judul: 'Belum ada jawaban', pesan: 'Jawaban anggota tampil di sini setelah formulir diisi.')
-          else
+          else ...[
+            if (ringkasanPilihanKabar(_formulir, h) case final r when r.isNotEmpty) _ringkasan(r),
             _tabel(h),
+          ],
           const SizedBox(height: Jarak.s4),
           Text('Belum mengisi (${h.belum.length})', style: tema.titleSmall),
           const SizedBox(height: Jarak.s2),

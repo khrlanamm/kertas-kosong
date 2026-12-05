@@ -183,7 +183,8 @@ class FormulirKabar {
 
   final List<PertanyaanKabar> pertanyaan;
 
-  /// Disimpan untuk milestone sertifikat; editor portal belum mengubahnya.
+  /// Formulir ini syarat membuka sertifikat (M4). Diatur di editor kabar ("Wajib diisi sebelum sertifikat dibuka") dan
+  /// terkunci setelah formulir dijawab.
   final bool syaratSertifikat;
 
   factory FormulirKabar.dariMap(Object? v) {

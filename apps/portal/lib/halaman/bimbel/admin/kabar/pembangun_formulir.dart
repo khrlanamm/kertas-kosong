@@ -12,6 +12,7 @@ import 'susunan_kabar.dart';
 /// [terkunci] = banyak pertanyaan awal yang sudah dijawab anggota: urutan, jenis, wajib, pilihan ganda, batas karakter,
 /// syarat tampil, dan opsinya tidak bisa diubah (label, keterangan, dan label opsi masih boleh). Selama ada pertanyaan
 /// terkunci, urutan tidak bisa diubah dan pertanyaan baru tidak boleh wajib. Paling banyak 20 pertanyaan dan 2 unggah berkas.
+/// Pertanyaan pilihan bisa memakai opsi siap pakai Ya/Tidak atau Skala 1-5 (pilihan tunggal, lihat [opsiSkala5]).
 class PembangunFormulir extends StatefulWidget {
   const PembangunFormulir({super.key, required this.awal, required this.padaUbah, this.terkunci = 0, this.aktif = true});
 
@@ -45,9 +46,20 @@ class _PembangunFormulirState extends State<PembangunFormulir> {
 
   void _ganti(int i, PertanyaanKabar p) => _ubah([..._p]..[i] = p);
 
-  void _tambah(JenisPertanyaan jenis) {
+  void _tambah(JenisPertanyaan jenis, {bool skala = false}) {
     final id = idBaruKabar('p', [..._p.map((p) => p.id), ..._kendali.keys.map((k) => k.split('/').first)]);
-    _ubah([..._p, pertanyaanBaru(id, jenis)]);
+    final baru = pertanyaanBaru(id, jenis);
+    _ubah([..._p, if (skala) jadikanSkala5(baru) else baru]);
+  }
+
+  /// Ganti opsi pertanyaan ke-[i] dengan opsi siap pakai [opsi]; pengendali teks opsi yang sama id-nya dibuang supaya
+  /// kolomnya menampilkan label baru.
+  void _pakaiOpsi(int i, List<OpsiKabar> opsi, {bool tunggal = false}) {
+    final p = _p[i];
+    for (final o in opsi) {
+      _kendali.remove('${p.id}/opsi/${o.id}')?.dispose();
+    }
+    _ganti(i, tunggal ? p.salin(opsi: opsi, banyak: false) : p.salin(opsi: opsi));
   }
 
   void _hapus(int i) => _ubah([..._p]..removeAt(i));
@@ -89,6 +101,11 @@ class _PembangunFormulirState extends State<PembangunFormulir> {
               onPressed: bisaTambah ? () => _tambah(JenisPertanyaan.pilihan) : null,
               icon: const Icon(Icons.radio_button_checked),
               label: const Text('Tambah pilihan'),
+            ),
+            OutlinedButton.icon(
+              onPressed: bisaTambah ? () => _tambah(JenisPertanyaan.pilihan, skala: true) : null,
+              icon: const Icon(Icons.linear_scale),
+              label: const Text('Tambah skala 1-5'),
             ),
             OutlinedButton.icon(
               onPressed: bisaTambah ? () => _tambah(JenisPertanyaan.teks) : null,
@@ -256,16 +273,10 @@ class _PembangunFormulirState extends State<PembangunFormulir> {
             icon: const Icon(Icons.add),
             label: const Text('Tambah opsi'),
           ),
+          TextButton(onPressed: ubahStruktur ? () => _pakaiOpsi(i, opsiYaTidak) : null, child: const Text('Pakai Ya/Tidak')),
           TextButton(
-            onPressed: ubahStruktur
-                ? () {
-                    for (final o in opsiYaTidak) {
-                      _kendali.remove('${p.id}/opsi/${o.id}')?.dispose();
-                    }
-                    _ganti(i, _p[i].salin(opsi: opsiYaTidak));
-                  }
-                : null,
-            child: const Text('Pakai Ya/Tidak'),
+            onPressed: ubahStruktur ? () => _pakaiOpsi(i, opsiSkala5, tunggal: true) : null,
+            child: const Text('Pakai skala 1-5'),
           ),
         ],
       ),
