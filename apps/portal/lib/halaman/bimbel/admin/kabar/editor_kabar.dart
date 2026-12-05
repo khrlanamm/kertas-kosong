@@ -17,6 +17,7 @@ import 'dialog_peringkat_tryout.dart';
 import 'hasil_kabar.dart';
 import 'pembangun_formulir.dart';
 import 'susunan_kabar.dart';
+import 'templat_survei.dart';
 
 /// Editor satu kabar. [programId] null = kabar umum (hanya info, tanpa sasaran dan formulir). [kabar] = data tersimpan
 /// terbaru (null = kabar baru dengan id [idKabar], dibuat pemanggil; dipakai ulang saat menyimpan lagi). [program] memberi
@@ -54,6 +55,10 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
   late final Set<String> _peran = {...?widget.kabar?.sasaran.peran};
   late final Set<String> _kelas = {...?widget.kabar?.sasaran.kelas};
   late List<PertanyaanKabar> _pertanyaan = [...?widget.kabar?.formulir?.pertanyaan];
+  late bool _syaratSertifikat = widget.kabar?.formulir?.syaratSertifikat ?? false;
+
+  /// Naik setiap templat dipakai: pembangun formulir dipasang ulang dengan pertanyaan templat.
+  int _putaranTemplat = 0;
 
   /// Kabar sudah ada di server (tersimpan minimal sekali).
   late bool _tersimpan = widget.kabar != null;
@@ -95,9 +100,13 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
     ],
   );
 
-  FormulirKabar? get _formulir => _jenis == JenisKabar.formulir
-      ? formulirKirim(_pertanyaan, syaratSertifikat: widget.kabar?.formulir?.syaratSertifikat ?? false)
-      : null;
+  FormulirKabar? get _formulir => _jenis == JenisKabar.formulir ? formulirKirim(_pertanyaan, syaratSertifikat: _syaratSertifikat) : null;
+
+  /// Templat survei untuk jenis program ini (kosong untuk kabar umum atau bila program belum dimuat).
+  List<TemplatSurvei> get _templat {
+    final program = widget.program;
+    return _umum || program == null ? const [] : templatSurveiUntuk(program.jenis);
+  }
 
   List<String> _galat() {
     final g = <String>[];
@@ -234,6 +243,30 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
     _ubah(() => _isi.value = TextEditingValue(text: hasil.teks, selection: TextSelection.collapsed(offset: hasil.kursor)));
   }
 
+  /// Pilih templat survei lalu ganti judul, isi, tampil, sasaran, dan formulir dengannya (belum disimpan).
+  Future<void> _pakaiTemplat() async {
+    final adaIsi = _judul.text.trim().isNotEmpty || _isi.text.trim().isNotEmpty || _pertanyaan.isNotEmpty;
+    final t = await showDialog<TemplatSurvei>(
+      context: context,
+      builder: (context) => _DialogTemplatSurvei(templat: _templat, menimpa: adaIsi),
+    );
+    if (t == null || !mounted) return;
+    _ubah(() {
+      _judul.text = t.judul;
+      _isi.text = t.isi;
+      _jenis = JenisKabar.formulir;
+      _popup = t.popup;
+      _peran
+        ..clear()
+        ..addAll(t.peran);
+      _kelas.clear();
+      _pertanyaan = [...t.pertanyaan];
+      _syaratSertifikat = t.syaratSertifikat;
+      _putaranTemplat++;
+    });
+    tampilkanPesan(context, 'Templat dipakai. Periksa isinya, lalu tekan Simpan.');
+  }
+
   Future<void> _pilihMulai() async {
     final awal = _mulai ?? ref.read(jamServerProvider).sekarang();
     final t = await pilihWaktuWib(context, awal);
@@ -337,12 +370,23 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
             if (k != null && k.berformulir) Label('${k.jumlahJawaban} jawaban', ikon: Icons.assignment_turned_in_outlined),
           ],
         ),
+        if (!_umum && !_dijawab && _templat.isNotEmpty) ...[
+          const SizedBox(height: Jarak.s3),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: aktif ? () => unawaited(_pakaiTemplat()) : null,
+              icon: const Icon(Icons.poll_outlined),
+              label: const Text('Pakai templat survei'),
+            ),
+          ),
+        ],
         if (_dijawab) ...[
           const SizedBox(height: Jarak.s3),
           const Spanduk(
             nada: Nada.peringatan,
             pesan:
-                'Formulir ini sudah dijawab. Jenis, waktu mulai, dan pertanyaan lama terkunci; teks pertanyaan, keterangan, dan '
+                'Formulir ini sudah dijawab. Jenis, waktu mulai, syarat sertifikat, dan pertanyaan lama terkunci; teks pertanyaan, keterangan, dan '
                 'label opsinya masih bisa diubah. Pertanyaan baru hanya bisa ditambahkan di akhir dan tidak wajib. Sasaran hanya '
                 'bisa diperluas. Kabar yang sudah dijawab tidak bisa dihapus; tarik saja.',
           ),
@@ -409,7 +453,19 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
         if (!_umum) _sasaranBagian(),
         if (!_umum && _jenis == JenisKabar.formulir)
           _bagian('Formulir', keterangan: 'Paling banyak ${Kontrak.batasKabarPertanyaanMaks} pertanyaan dan ${Kontrak.batasKabarBerkasMaks} unggah berkas.', [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Wajib diisi sebelum sertifikat dibuka'),
+              subtitle: Text(
+                'Selama kabar ini terbit, anggota sasaran baru bisa membuka sertifikat program setelah mengisi formulir ini. '
+                'Cocok untuk survei di akhir program.${_dijawab ? ' Terkunci karena formulir sudah dijawab.' : ''}',
+              ),
+              value: _syaratSertifikat,
+              onChanged: aktif && !_dijawab ? (v) => _ubah(() => _syaratSertifikat = v) : null,
+            ),
+            const SizedBox(height: Jarak.s2),
             PembangunFormulir(
+              key: ValueKey('pembangun-$_putaranTemplat'),
               awal: _pertanyaan,
               terkunci: _terkunci,
               aktif: aktif,
@@ -451,6 +507,56 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
             ),
         ],
       ],
+    );
+  }
+}
+
+/// Pilihan templat survei. Mengembalikan templat yang dipilih, atau null bila batal.
+class _DialogTemplatSurvei extends StatelessWidget {
+  const _DialogTemplatSurvei({required this.templat, required this.menimpa});
+
+  final List<TemplatSurvei> templat;
+
+  /// Editor sudah berisi: beri tahu bahwa isinya akan diganti.
+  final bool menimpa;
+
+  static String _sasaran(TemplatSurvei t) =>
+      t.peran.isEmpty ? 'semua anggota' : t.peran.map((p) => PeranProgram.dari(p).label.toLowerCase()).join(' dan ');
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    return AlertDialog(
+      title: const Text('Pilih templat survei'),
+      scrollable: true,
+      content: SizedBox(
+        width: 520,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Templat mengisi judul, isi, popup, sasaran, dan pertanyaan formulir. Semuanya masih bisa diubah sebelum disimpan.',
+              style: tema.bodyMedium,
+            ),
+            if (menimpa) ...[
+              const SizedBox(height: Jarak.s2),
+              const Spanduk(nada: Nada.peringatan, pesan: 'Judul, isi, sasaran, dan pertanyaan yang sudah diisi akan diganti.'),
+            ],
+            const SizedBox(height: Jarak.s2),
+            for (final t in templat)
+              ListTile(
+                key: ValueKey('templat-${t.nama}'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.poll_outlined),
+                title: Text(t.nama),
+                subtitle: Text('${t.ringkas} ${t.pertanyaan.length} pertanyaan, untuk ${_sasaran(t)}.'),
+                onTap: () => Navigator.of(context).pop(t),
+              ),
+          ],
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal'))],
     );
   }
 }

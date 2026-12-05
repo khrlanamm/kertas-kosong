@@ -14,6 +14,36 @@ import '../../../../util/waktu.dart';
 /// Opsi siap pakai "Ya/Tidak".
 const List<OpsiKabar> opsiYaTidak = [OpsiKabar(id: 'ya', label: 'Ya'), OpsiKabar(id: 'tidak', label: 'Tidak')];
 
+/// Opsi siap pakai "Ya/Mungkin/Tidak" (rekomendasi atau minat ikut lagi).
+const List<OpsiKabar> opsiYaMungkinTidak = [
+  OpsiKabar(id: 'ya', label: 'Ya'),
+  OpsiKabar(id: 'mungkin', label: 'Mungkin'),
+  OpsiKabar(id: 'tidak', label: 'Tidak'),
+];
+
+/// Opsi siap pakai "Skala 1-5" untuk penilaian. Id tetap `skala1` sampai `skala5` (nilai 1 sampai 5) supaya rata-rata di
+/// hasil tetap benar walau label opsinya diubah.
+const List<OpsiKabar> opsiSkala5 = [
+  OpsiKabar(id: 'skala1', label: '1 - Sangat kurang'),
+  OpsiKabar(id: 'skala2', label: '2 - Kurang'),
+  OpsiKabar(id: 'skala3', label: '3 - Cukup'),
+  OpsiKabar(id: 'skala4', label: '4 - Baik'),
+  OpsiKabar(id: 'skala5', label: '5 - Sangat baik'),
+];
+
+/// [p] menjadi pertanyaan pilihan tunggal dengan opsi [opsiSkala5] (jenis lain diubah ke pilihan lebih dulu).
+PertanyaanKabar jadikanSkala5(PertanyaanKabar p) => gantiJenisPertanyaan(p, JenisPertanyaan.pilihan).salin(banyak: false, opsi: opsiSkala5);
+
+/// Nilai 1 sampai 5 per id opsi bila [p] pertanyaan Skala 1-5: pilihan tunggal yang id opsinya tepat [opsiSkala5] menurut
+/// urutan (labelnya boleh diubah). Null bila bukan.
+Map<String, int>? nilaiSkala5(PertanyaanKabar p) {
+  if (p.jenis != JenisPertanyaan.pilihan || p.banyak || p.opsi.length != opsiSkala5.length) return null;
+  for (var i = 0; i < opsiSkala5.length; i++) {
+    if (p.opsi[i].id != opsiSkala5[i].id) return null;
+  }
+  return {for (var i = 0; i < opsiSkala5.length; i++) opsiSkala5[i].id: i + 1};
+}
+
 /// Id baru berpola `^[a-z0-9]{1,12}$` yang belum dipakai: [awalan] diikuti angka terkecil yang kosong.
 String idBaruKabar(String awalan, Iterable<String> ada) {
   final terpakai = ada.toSet();
@@ -125,6 +155,45 @@ List<List<Object?>> barisCsvHasilKabar(FormulirKabar f, HasilKabar h) => [
       for (final p in f.pertanyaan) teksIsianKabar(p, j.isian[p.id]),
     ],
 ];
+
+/// Ringkasan satu pertanyaan pilihan tunggal di hasil formulir: banyak jawaban per opsi (urutan opsi), banyak orang yang
+/// memilih salah satu opsi ([jumlah]), dan rata-rata untuk pertanyaan Skala 1-5 (null bila bukan skala atau belum dijawab).
+typedef RingkasanPilihan = ({PertanyaanKabar pertanyaan, List<({OpsiKabar opsi, int jumlah})> hitungan, int jumlah, double? rataRata});
+
+/// Ringkasan semua pertanyaan pilihan tunggal [f] dari jawaban yang dimuat [h]. Pilihan ganda, teks, dan berkas dilewati;
+/// id opsi yang tidak dikenal tidak dihitung.
+List<RingkasanPilihan> ringkasanPilihanKabar(FormulirKabar f, HasilKabar h) => [
+  for (final p in f.pertanyaan)
+    if (p.jenis == JenisPertanyaan.pilihan && !p.banyak) _ringkasPilihan(p, h),
+];
+
+RingkasanPilihan _ringkasPilihan(PertanyaanKabar p, HasilKabar h) {
+  final hitung = {for (final o in p.opsi) o.id: 0};
+  final skala = nilaiSkala5(p);
+  var jumlah = 0;
+  var total = 0;
+  for (final j in h.jawaban) {
+    final dipilih = (j.isian[p.id]?.pilihan ?? const <String>[]).where(hitung.containsKey).toSet();
+    if (dipilih.isEmpty) continue;
+    jumlah++;
+    for (final id in dipilih) {
+      hitung[id] = hitung[id]! + 1;
+      total += skala?[id] ?? 0;
+    }
+  }
+  return (
+    pertanyaan: p,
+    hitungan: [for (final o in p.opsi) (opsi: o, jumlah: hitung[o.id]!)],
+    jumlah: jumlah,
+    rataRata: skala == null || jumlah == 0 ? null : total / jumlah,
+  );
+}
+
+/// "Rata-rata 4,3 dari 5 (27 jawaban)": satu angka di belakang koma desimal Indonesia.
+String teksRataRataSkala(double rata, int jumlah) => 'Rata-rata ${rata.toStringAsFixed(1).replaceAll('.', ',')} dari 5 ($jumlah jawaban)';
+
+/// Persen bulat [bagian] dari [total] (0 bila total 0), mis. "33%".
+String teksPersen(int bagian, int total) => '${total == 0 ? 0 : (bagian * 100 / total).round()}%';
 
 /// Nama berkas CSV hasil kabar: huruf dan angka judul, selain itu tanda hubung.
 String namaCsvHasilKabar(String judul) {

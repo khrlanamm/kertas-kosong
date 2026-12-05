@@ -56,6 +56,7 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
       if (mulai != null) 'Mulai ${formatTanggalSingkat(mulai)}',
       if (!k.umum) ringkasSasaran(k.sasaran),
       if (k.berformulir) '${k.jumlahJawaban} jawaban',
+      if (k.berformulir && k.formulir!.syaratSertifikat) 'Syarat sertifikat',
       if (k.popup) 'Popup',
       if (k.otomatis) 'Otomatis dari jadwal',
     ].join(' · ');
