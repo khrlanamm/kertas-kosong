@@ -158,7 +158,7 @@ async function sumberFotoBimbel(db: Firestore, uid: string, masukan: MasukanDaft
  * Bukti wajib menurut `program.sosmed.wajib[peran]` (A-124): saat ubah boleh tidak dikirim bila berkasnya sudah ada. Data yang
  * bisa dipakai ulang disalin ke profil. Jam hanya dari server.
  */
-export const daftarProgram = onCall({ timeoutSeconds: 60, memory: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10 }, async (req) => {
+export const daftarProgram = onCall({ timeoutSeconds: 60, memory: "1GiB", cpu: 1, concurrency: 20, maxInstances: 10 }, async (req) => {
   const uid = wajibMasuk(req);
   wajibTerverifikasi(req);
 

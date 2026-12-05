@@ -152,7 +152,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | `ambilFoto` | callable | 60 | 512MiB | 1 | 20 | 10 | 0 | mengembalikan foto pendaftar kepada pemilik atau admin; dengan `aksi`: foto formal akun milik pemanggil (lihat, unggah, adopsi) |
 | `aturPengerjaan` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | admin membantu peserta tryout (tambah waktu, buka ulang, ulang) |
 | `batalDaftarProgram` | callable | 60 | 256MiB | 1 | 40 | 10 | bawaan | pemilik membatalkan pendaftaran |
-| `daftarProgram` | callable | 60 | 512MiB | 1 | 20 | 10 | bawaan | mendaftar: peran, foto, kunci satu program, kuota |
+| `daftarProgram` | callable | 60 | 1024MiB | 1 | 20 | 10 | bawaan | mendaftar: peran, foto, kunci satu program, kuota |
 | `hapusAkunSaya` | callable | 300 | bawaan | bawaan | bawaan | 10 | bawaan | pemilik menghapus akun dan seluruh datanya |
 | `hapusPendaftarProgram` | callable | 300 | bawaan | bawaan | bawaan | 10 | bawaan | admin menghapus data pendaftar satu program |
 | `hapusProgram` | callable | 540 | 512MiB | bawaan | 1 | 3 | 0 | admin menghapus program beserta datanya |
