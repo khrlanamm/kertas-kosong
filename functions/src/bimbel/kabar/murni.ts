@@ -5,6 +5,8 @@
  * - `rencanaSimpan`: bentuk tersimpan dari masukan `simpan`, termasuk kunci perubahan setelah formulir dijawab.
  * - `periksaTerbuka`, `anggotaDariPendaftar`, `sasaranCocok`: urutan pemeriksaan `jawab`.
  * - `putuskanIsian`: isian akhir dari masukan `jawab` (pertanyaan bersyarat, wajib, opsi, panjang teks, berkas).
+ * - `jalurBerkasJawaban`, `jalurBerkasSah`, `berkasLepas`: nama unik berkas jawaban dan jalur dari dokumen yang boleh dipakai (A-138).
+ * - `kabarBerubah`: kabar berubah di antara pembacaan awal `jawab` dan transaksinya (A-139).
  * - `dekodeBerkasJawaban`: berkas base64 (PDF, JPEG, PNG, WebP menurut tanda tangan byte, paling besar 2 MiB).
  * - `rencanaKabarJadwal`: kabar otomatis `sumber: 'jadwal'` untuk geser jadwal (M1).
  */
