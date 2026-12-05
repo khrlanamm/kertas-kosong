@@ -33,7 +33,8 @@ List<Kasus> kasus(String berkas, String kunci) {
   final isi = muatJson(berkas) as Map<String, dynamic>;
   return [
     for (final k in isi[kunci] as List)
-      (nama: k['nama'] as String, id: k['id'] as String, data: hidrasi(k['data']) as Map<String, dynamic>),
+      // Kasus tidak sah sebagian tanpa `id` (mis. pengaturan sertifikat A-150); id bawaan cukup untuk parser.
+      (nama: k['nama'] as String, id: k['id'] as String? ?? 'tanpa-id', data: hidrasi(k['data']) as Map<String, dynamic>),
   ];
 }
 
