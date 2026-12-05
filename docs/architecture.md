@@ -129,6 +129,7 @@ Semua waktu adalah `Timestamp` dari jam server, kecuali tanggal fase yang berupa
 | Jalur | Tulis | Baca | Catatan |
 |---|---|---|---|
 | `foto/{pid}/{uid}/formal` | server saja | server saja, lewat fungsi `ambilFoto` | tidak ada rule yang cocok, jadi klien ditolak; paling besar 1,5 MB; tipe diperiksa dari tanda tangan berkas |
+| `fotoAkun/{uid}/formal` | server saja, lewat `ambilFoto` (`akunSimpan`, `akunAdopsi`) dan `daftarProgram` | server saja, lewat `ambilFoto` (`akun`, pemilik saja) | satu foto formal per akun; disalin ke `foto/{pid}/{uid}/formal` setiap pendaftaran bimbel dan ke pendaftaran yang masih berjalan setiap kali diganti; dihapus hanya saat akun dihapus |
 | `foto/{pid}/{uid}/bukti-{platform}` | server saja | server saja, lewat fungsi `ambilFoto` (`jenis`) | tangkapan layar bukti mengikuti Instagram atau YouTube komunitas (bimbel dan seminar); aturan berkas sama dengan foto formal; ikut terhapus bersama folder `foto/{pid}/{uid}/` |
 | `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin | akun sah | paling besar 20 MiB; PDF, gambar, teks polos, dan dokumen Office; HTML, SVG, dan JavaScript ditolak |
 | `bank/{uid}/{berkas}` | pemilik folder yang tentor diterima | pemilik, admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
@@ -148,7 +149,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | Fungsi | Jenis | Timeout | Memori | CPU | Concurrency | Maks instans | Min instans | Keterangan |
 |---|---|---|---|---|---|---|---|---|
 | `absen` | callable | 30 | 512MiB | 1 | 40 | 20 | MIN_ABSEN | peserta mencatat hadir (pertemuan bimbel, atau seminar tanpa `pertemuanId`) dengan token QR atau kode 6 digit |
-| `ambilFoto` | callable | 60 | 512MiB | 1 | 20 | 10 | 0 | mengembalikan foto formal kepada pemilik atau admin |
+| `ambilFoto` | callable | 60 | 512MiB | 1 | 20 | 10 | 0 | mengembalikan foto pendaftar kepada pemilik atau admin; dengan `aksi`: foto formal akun milik pemanggil (lihat, unggah, adopsi) |
 | `aturPengerjaan` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | admin membantu peserta tryout (tambah waktu, buka ulang, ulang) |
 | `batalDaftarProgram` | callable | 60 | 256MiB | 1 | 40 | 10 | bawaan | pemilik membatalkan pendaftaran |
 | `daftarProgram` | callable | 60 | 512MiB | 1 | 20 | 10 | bawaan | mendaftar: peran, foto, kunci satu program, kuota |
@@ -181,7 +182,7 @@ Catatan konfigurasi:
 
 ### 6.2 Callable berparameter aksi
 
-Enam callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masing (preseden `aturPengerjaan`). Pengirim aksi hanya menjalankan pemeriksaan masuk dan terverifikasi; tiap pengendali khusus admin atau staf wajib memanggil pemeriksaan perannya sendiri, dan tiap aksi punya tes bahwa non-admin ditolak.
+Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masing (preseden `aturPengerjaan`). Pada `ambilFoto` kolom `aksi` opsional: tanpa `aksi` fungsi itu tetap membaca berkas pendaftar per program seperti sebelumnya, dengan `aksi` ia mengurus foto formal akun milik pemanggil. Pengirim aksi hanya menjalankan pemeriksaan masuk dan terverifikasi; tiap pengendali khusus admin atau staf wajib memanggil pemeriksaan perannya sendiri, dan tiap aksi punya tes bahwa non-admin ditolak.
 
 | Callable | Aksi |
 |---|---|
@@ -191,6 +192,7 @@ Enam callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masi
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
 | `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `jawab`, `ambilBerkas` |
+| `ambilFoto` | `akun`, `akunSimpan`, `akunAdopsi` |
 
 ### 6.3 Ketentuan umum
 
@@ -260,8 +262,8 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 ### Pendaftaran
 
 1. Pengguna melengkapi profil, lalu memilih program (`/daftar`, `/daftar/<peran>`, atau `/program/<id>`).
-2. Formulir menyetujui kebijakan privasi terbaru dan memperkecil foto serta tangkapan layar bukti media sosial di peramban. Kolom yang sudah sah dari profil diringkas di kartu "Data dari akun".
-3. Fungsi `daftarProgram` memeriksa program terbit, jendela pendaftaran peran, persetujuan (versi harus sama persis dengan `VERSI_KEBIJAKAN`), data per peran, foto (ukuran dan tanda tangan berkas, atau foto formal pendaftaran sendiri lewat `fotoDari`), bukti media sosial yang diwajibkan `program.sosmed`, dan kuota. Foto dan bukti ditulis ke `foto/{pid}/{uid}/` oleh server sebelum transaksi, dan seluruh folder itu dihapus kembali bila pendaftaran pertama gagal.
+2. Formulir menyetujui kebijakan privasi terbaru dan memperkecil tangkapan layar bukti media sosial di peramban. Data akun (nama, kontak, alamat, sekolah, minat, data SNBP, wali) dan foto formal akun tampil terkunci di kartu "Data dari akun"; mengubahnya hanya lewat halaman Profil.
+3. Fungsi `daftarProgram` memeriksa program terbit, jendela pendaftaran peran, persetujuan (versi harus sama persis dengan `VERSI_KEBIJAKAN`), data per peran, foto formal akun (`fotoAkun/{uid}/formal`, atau foto pendaftaran terbaru milik sendiri yang diadopsi otomatis), bukti media sosial yang diwajibkan `program.sosmed`, dan kuota. Salinan foto dan bukti ditulis ke `foto/{pid}/{uid}/` oleh server sebelum transaksi, dan seluruh folder itu dihapus kembali bila pendaftaran pertama gagal.
 4. Satu transaksi menulis `pendaftar`, kunci `keanggotaan` (keputusan buat, timpa, sama, atau tolak), penghitung, dan salinan data yang aman ke profil.
 5. Admin memutuskan lewat `kelolaPendaftar` (`putuskan`, `bagiKelas`), lalu menempatkan staf (`aturSlot`). Beranda anggota membaca `keanggotaan`.
 
