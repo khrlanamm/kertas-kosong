@@ -110,7 +110,13 @@ async function kabarTerbit(masukan) {
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n", "latin1");
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("contoh-isi-png")]);
 const berkasMasuk = (buf, tipe, nama) => ({ tipe, base64: buf.toString("base64"), nama });
+/** Nama tetap berkas jawaban sebelum A-138 (`{kabarId}_{qid}`); berkas baru memakai `{kabarId}_{qid}_{acak}`. */
 const jalurBerkas = (pid, uid, kabarId, qid) => `jawaban/${pid}/${uid}/${kabarId}_${qid}`;
+/** `isian[qid].berkas.path` jawaban tersimpan. */
+const jalurTersimpan = async (pid, uid, kabarId, qid) => (await baca(`program/${pid}/jawaban/${kabarId}_${uid}`))?.isian?.[qid]?.berkas?.path;
+/** Jalur berkas baru: nama unik untuk program, uid, kabar, dan pertanyaan itu, bukan nama tetap lama. */
+const harapJalurUnik = (path, pid, uid, kabarId, qid) =>
+  assert.ok(M.jalurBerkasSah(path, pid, uid, kabarId, qid) && path !== jalurBerkas(pid, uid, kabarId, qid), `bukan nama unik: ${path}`);
 const adaBerkas = async (path) => (await bucket.file(path).exists())[0];
 const unggah = (path, uid, buf = PDF) => bucket.file(path).save(buf, { contentType: "application/pdf", resumable: false, metadata: { metadata: { pemilik: uid } } });
 const berkasDiAwalan = async (awalan) => (await bucket.getFiles({ prefix: awalan }))[0].map((b) => b.name).sort();
@@ -333,16 +339,19 @@ describe("jawab, ambilBerkas, hasil, dan kunci perubahan", () => {
     const j = await baca(`program/${pid}/jawaban/${ID}_${pA.uid}`);
     assert.equal(j.uid, pA.uid);
     assert.equal(j.kabarId, ID);
+    const path = j.isian.bukti?.berkas?.path;
+    harapJalurUnik(path, pid, pA.uid, ID, "bukti");
     assert.deepEqual(j.isian, {
       status: { pilihan: ["ya"] },
       kampus: { teks: "Universitas Contoh" },
-      bukti: { berkas: { path: jalurBerkas(pid, pA.uid, ID, "bukti"), nama: "bukti.pdf", tipe: "application/pdf", ukuran: PDF.length } },
+      bukti: { berkas: { path, nama: "bukti.pdf", tipe: "application/pdf", ukuran: PDF.length } },
       minat: { pilihan: ["to", "kj"] },
     });
     assert.equal(ms(j.dikirim), k.diperbaruiMs);
     assert.deepEqual(S.periksaBentukDokumen("jawaban", j, `${ID}_${pA.uid}`), []);
     assert.equal((await baca(`program/${pid}/kabar/${ID}`)).jumlahJawaban, 1);
-    const [meta] = await bucket.file(jalurBerkas(pid, pA.uid, ID, "bukti")).getMetadata();
+    assert.deepEqual(await berkasDiAwalan(`jawaban/${pid}/${pA.uid}/`), [path]);
+    const [meta] = await bucket.file(path).getMetadata();
     assert.equal(meta.contentType, "application/pdf");
     assert.equal(meta.metadata?.pemilik, pA.uid);
     // Pemilik membaca jawabannya lewat rules (kueri jawabanSaya); anggota lain tidak.
@@ -359,29 +368,35 @@ describe("jawab, ambilBerkas, hasil, dan kunci perubahan", () => {
   });
 
   test("kirim ulang tanpa berkas mempertahankan berkas; penghitung tetap; isian lama diganti utuh", async () => {
+    const path = await jalurTersimpan(pid, pA.uid, ID, "bukti");
     const k = await pA.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id: ID, isian: { status: { pilihan: ["ya"] }, kampus: { teks: "ITB" } } });
     assert.equal(k.dikirim, false);
     const j = await baca(`program/${pid}/jawaban/${ID}_${pA.uid}`);
     assert.deepEqual(j.isian, {
       status: { pilihan: ["ya"] },
       kampus: { teks: "ITB" },
-      bukti: { berkas: { path: jalurBerkas(pid, pA.uid, ID, "bukti"), nama: "bukti.pdf", tipe: "application/pdf", ukuran: PDF.length } },
+      bukti: { berkas: { path, nama: "bukti.pdf", tipe: "application/pdf", ukuran: PDF.length } },
     });
     assert.equal(ms(j.diperbarui), k.diperbaruiMs);
     assert.ok(ms(j.dikirim) <= ms(j.diperbarui));
     assert.equal((await baca(`program/${pid}/kabar/${ID}`)).jumlahJawaban, 1);
-    assert.equal(await adaBerkas(jalurBerkas(pid, pA.uid, ID, "bukti")), true);
+    assert.deepEqual(await berkasDiAwalan(`jawaban/${pid}/${pA.uid}/`), [path]);
   });
 
   test("berkas baru menggantikan yang lama; pertanyaan berkas yang tersembunyi membuang berkasnya", async () => {
+    const lama = await jalurTersimpan(pid, pA.uid, ID, "bukti");
     await pA.panggil("kelolaKabar", jawabLengkap(pid, ID, { berkas: { bukti: berkasMasuk(PNG, "image/png", "bukti.png") } }));
+    const baru = await jalurTersimpan(pid, pA.uid, ID, "bukti");
+    harapJalurUnik(baru, pid, pA.uid, ID, "bukti");
+    assert.notEqual(baru, lama, "unggahan baru tidak menimpa berkas lama");
+    assert.deepEqual(await berkasDiAwalan(`jawaban/${pid}/${pA.uid}/`), [baru], "berkas lama dihapus setelah jawaban tersimpan");
     const b = await pA.panggil("kelolaKabar", { aksi: "ambilBerkas", programId: pid, id: ID, qid: "bukti" });
     assert.deepEqual(b, { tipe: "image/png", base64: PNG.toString("base64"), nama: "bukti.png" });
 
     const k = await pA.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id: ID, isian: { status: { pilihan: ["tidak"] }, kampus: { teks: "diabaikan" } } });
     assert.equal(k.dikirim, false);
     assert.deepEqual((await baca(`program/${pid}/jawaban/${ID}_${pA.uid}`)).isian, { status: { pilihan: ["tidak"] } });
-    assert.equal(await adaBerkas(jalurBerkas(pid, pA.uid, ID, "bukti")), false);
+    assert.deepEqual(await berkasDiAwalan(`jawaban/${pid}/${pA.uid}/`), []);
     await galat(pA.panggil("kelolaKabar", { aksi: "ambilBerkas", programId: pid, id: ID, qid: "bukti" }), "not-found", M.GALAT_BERKAS_TIDAK_ADA);
     // Kembali menjawab lengkap untuk tes berikutnya.
     await pA.panggil("kelolaKabar", jawabLengkap(pid, ID));
@@ -508,6 +523,142 @@ describe("jawab, ambilBerkas, hasil, dan kunci perubahan", () => {
 });
 
 // ---------------------------------------------------------------------------------------------
+// Berkas jawaban tidak pernah hilang (A-138) dan kabar dibaca ulang di transaksi (A-139)
+// ---------------------------------------------------------------------------------------------
+
+describe("berkas jawaban aman saat diganti, transaksi gagal, atau formulir berubah", () => {
+  const ID = "aman";
+  let pid, k, A;
+  const awalan = () => `jawaban/${pid}/${k.uid}/`;
+  const dok = () => baca(`program/${pid}/jawaban/${ID}_${k.uid}`);
+  const ambil = (akun = k) => akun.panggil("kelolaKabar", { aksi: "ambilBerkas", programId: pid, id: ID, qid: "bukti" });
+  const ambilAdmin = () => admin.panggil("kelolaKabar", { aksi: "ambilBerkasJawaban", programId: pid, id: ID, uid: k.uid, qid: "bukti" });
+  /** `jawab` di proses tes (Admin SDK ke emulator) dengan kait di antara unggahan dan transaksi. */
+  const jawabLangsung = (masukan, sebelumTransaksi) => A.jawabSebagai(dbA, k.uid, masukan, { bucket, sebelumTransaksi });
+  const isianYa = { status: { pilihan: ["ya"] }, kampus: { teks: "UI" } };
+
+  before(async () => {
+    A = await import("../lib/bimbel/kabar/anggota.js");
+    pid = idBaru("kb-aman");
+    await semaiProgram(pid);
+    k = await alur.akun("kb-aman-1");
+    await semaiPendaftar(pid, k.uid);
+    await kabarTerbit(masukanSimpan(pid, ID, { sasaran: { peran: [], kelas: [] } }));
+  });
+
+  test("jawaban lama bernama tetap tetap terbaca; ganti berkas memakai nama unik dan menghapus yang lama setelah tersimpan", async () => {
+    const lama = jalurBerkas(pid, k.uid, ID, "bukti");
+    await unggah(lama, k.uid);
+    const jam = T(Date.now());
+    await tulis(`program/${pid}/jawaban/${ID}_${k.uid}`, {
+      uid: k.uid,
+      kabarId: ID,
+      isian: { ...isianYa, bukti: { berkas: { path: lama, nama: "lama.pdf", tipe: "application/pdf", ukuran: PDF.length } } },
+      dikirim: jam,
+      diperbarui: jam,
+    });
+    const isiLama = { tipe: "application/pdf", base64: PDF.toString("base64"), nama: "lama.pdf" };
+    assert.deepEqual(await ambil(), isiLama);
+    assert.deepEqual(await ambilAdmin(), isiLama);
+
+    assert.equal((await k.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id: ID, isian: { ...isianYa, kampus: { teks: "ITB" } } })).dikirim, false);
+    assert.equal((await dok()).isian.bukti.berkas.path, lama, "kirim ulang tanpa berkas mempertahankan nama lama");
+    assert.deepEqual(await berkasDiAwalan(awalan()), [lama]);
+
+    await k.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id: ID, isian: isianYa, berkas: { bukti: berkasMasuk(PNG, "image/png", "baru.png") } });
+    const baru = (await dok()).isian.bukti.berkas.path;
+    harapJalurUnik(baru, pid, k.uid, ID, "bukti");
+    assert.deepEqual(await berkasDiAwalan(awalan()), [baru]);
+    assert.deepEqual(await ambil(), { tipe: "image/png", base64: PNG.toString("base64"), nama: "baru.png" });
+  });
+
+  test("transaksi gagal sesudah unggahan: jawaban dan berkas lama utuh, hanya berkas baru kiriman itu yang dibuang", async () => {
+    const sebelum = await dok();
+    const lama = sebelum.isian.bukti.berkas.path;
+    const kiriman = { aksi: "jawab", programId: pid, id: ID, isian: isianYa, berkas: { bukti: berkasMasuk(PDF, "application/pdf", "gagal.pdf") } };
+    await galat(
+      jawabLangsung(kiriman, async () => {
+        const ada = await berkasDiAwalan(awalan());
+        assert.equal(ada.length, 2, "berkas baru tertulis di samping yang lama, tidak menimpanya");
+        assert.ok(ada.includes(lama));
+        // hapusProgram menandai program lebih dulu: transaksi jawab lalu ditolak.
+        await alur.seed((db) => setDoc(doc(db, `program/${pid}`), { status: "dihapus" }, { merge: true }));
+      }),
+      "failed-precondition",
+      M.GALAT_PROGRAM_DIHAPUS,
+    );
+    await alur.seed((db) => setDoc(doc(db, `program/${pid}`), { status: "terbit" }, { merge: true }));
+    assert.deepEqual(await dok(), sebelum);
+    assert.deepEqual(await berkasDiAwalan(awalan()), [lama]);
+    assert.deepEqual(await ambil(), { tipe: "image/png", base64: PNG.toString("base64"), nama: "baru.png" });
+  });
+
+  test("kabar disunting atau ditarik di sela-sela: 'Formulir baru saja diubah', tanpa menulis; kirim ulang lalu berhasil", async () => {
+    const ubahan = [
+      ["disunting", () => admin.panggil("kelolaKabar", masukanSimpan(pid, ID, { sasaran: { peran: [], kelas: [] }, judul: "Formulir SNBP (diubah)" })), async () => {}],
+      [
+        "ditarik",
+        () => admin.panggil("kelolaKabar", { aksi: "tarik", programId: pid, id: ID }),
+        () => admin.panggil("kelolaKabar", { aksi: "terbit", programId: pid, id: ID }),
+      ],
+    ];
+    for (const [nama, ubah, pulihkan] of ubahan) {
+      const sebelum = await dok();
+      const lama = sebelum.isian.bukti.berkas.path;
+      const kabarSebelum = await baca(`program/${pid}/kabar/${ID}`);
+      const kiriman = { aksi: "jawab", programId: pid, id: ID, isian: { ...isianYa, kampus: { teks: "UGM" } }, berkas: { bukti: berkasMasuk(PDF, "application/pdf", "ubah.pdf") } };
+      const g = await galatDari(jawabLangsung(kiriman, async () => void (await ubah())));
+      assert.deepEqual(g, { code: "aborted", message: A.GALAT_FORMULIR_BERUBAH }, nama);
+      assert.deepEqual(await dok(), sebelum, nama);
+      assert.deepEqual(await berkasDiAwalan(awalan()), [lama], nama);
+      assert.equal((await baca(`program/${pid}/kabar/${ID}`)).jumlahJawaban, kabarSebelum.jumlahJawaban, nama);
+      await pulihkan();
+      const r = await jawabLangsung(kiriman);
+      assert.equal(r.dikirim, false, nama);
+      const baru = (await dok()).isian.bukti.berkas.path;
+      harapJalurUnik(baru, pid, k.uid, ID, "bukti");
+      assert.equal((await dok()).isian.kampus.teks, "UGM", nama);
+      assert.deepEqual(await berkasDiAwalan(awalan()), [baru], nama);
+    }
+    assert.equal(A.GALAT_FORMULIR_BERUBAH, "Formulir baru saja diubah. Kirim ulang jawabanmu.");
+  });
+
+  test("kiriman pertama yang kabarnya disunting di sela-sela tidak menaikkan penghitung dan tidak meninggalkan berkas", async () => {
+    const lain = await alur.akun("kb-aman-2");
+    await semaiPendaftar(pid, lain.uid);
+    const jumlah = (await baca(`program/${pid}/kabar/${ID}`)).jumlahJawaban;
+    const kiriman = { aksi: "jawab", programId: pid, id: ID, isian: isianYa, berkas: { bukti: berkasMasuk(PDF, "application/pdf", "pertama.pdf") } };
+    const g = await galatDari(
+      A.jawabSebagai(dbA, lain.uid, kiriman, {
+        bucket,
+        sebelumTransaksi: async () => void (await admin.panggil("kelolaKabar", masukanSimpan(pid, ID, { sasaran: { peran: [], kelas: [] }, judul: "Formulir SNBP (lagi)" }))),
+      }),
+    );
+    assert.deepEqual(g, { code: "aborted", message: A.GALAT_FORMULIR_BERUBAH });
+    assert.equal(await baca(`program/${pid}/jawaban/${ID}_${lain.uid}`), undefined);
+    assert.deepEqual(await berkasDiAwalan(`jawaban/${pid}/${lain.uid}/`), []);
+    assert.equal((await baca(`program/${pid}/kabar/${ID}`)).jumlahJawaban, jumlah);
+  });
+
+  test("jalur rusak di dokumen jawaban tidak membuka dan tidak menghapus berkas orang lain", async () => {
+    const korban = `${jalurBerkas(pid, "uid-korban", ID, "bukti")}_${"a".repeat(20)}`;
+    await unggah(korban, "uid-korban");
+    const sebelum = await dok();
+    const milik = sebelum.isian.bukti.berkas.path;
+    for (const path of [korban, `jawaban/${pid}/${k.uid}/${ID}_bukti_../../uid-korban/${ID}_bukti_${"a".repeat(20)}`, `${jalurBerkas(pid, k.uid, ID, "kampus")}_${"b".repeat(20)}`]) {
+      await tulis(`program/${pid}/jawaban/${ID}_${k.uid}`, { ...sebelum, isian: { ...sebelum.isian, bukti: { berkas: { ...sebelum.isian.bukti.berkas, path } } } });
+      await galat(ambil(), "not-found", M.GALAT_BERKAS_TIDAK_ADA);
+      await galat(ambilAdmin(), "not-found", M.GALAT_BERKAS_TIDAK_ADA);
+    }
+    // Pertanyaan berkas kini tersembunyi: jalur rusak tidak ikut dihapus (berkas milik sendiri yang yatim disapu kaskade per uid).
+    await k.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id: ID, isian: { status: { pilihan: ["tidak"] } } });
+    assert.equal(await adaBerkas(korban), true);
+    assert.equal(await adaBerkas(milik), true);
+    assert.deepEqual((await dok()).isian, { status: { pilihan: ["tidak"] } });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
 // Seminar dan kabar otomatis jadwal
 // ---------------------------------------------------------------------------------------------
 
@@ -567,7 +718,8 @@ describe("kaskade jawaban, berkas, dan status baca kabar", () => {
     await k.panggil("kelolaKabar", jawabLengkap(pid, "f"));
     await setDoc(doc(k.db, `bacaanKabar/${k.uid}`), { terakhirDilihat: T(Date.now() - 1000), dikonfirmasi: [`${pid}/f`], diperbarui: serverTimestamp() });
     assert.ok(await baca(`program/${pid}/jawaban/f_${k.uid}`));
-    assert.equal(await adaBerkas(jalurBerkas(pid, k.uid, "f", "bukti")), true);
+    harapJalurUnik(await jalurTersimpan(pid, k.uid, "f", "bukti"), pid, k.uid, "f", "bukti");
+    assert.deepEqual(await berkasDiAwalan(`jawaban/${pid}/${k.uid}/`), [await jalurTersimpan(pid, k.uid, "f", "bukti")]);
     assert.ok(await baca(`bacaanKabar/${k.uid}`));
     return k;
   }
@@ -649,6 +801,7 @@ describe("kaskade jawaban, berkas, dan status baca kabar", () => {
     const pid = await programDenganFormulir("kb-hapus-program");
     const k = await anggotaMenjawab(pid, "kb-hapus-program-1");
     await unggah(jalurBerkas(pid, "uid-yatim", "f", "bukti"), "uid-yatim");
+    await unggah(`${jalurBerkas(pid, "uid-yatim", "f", "bukti")}_${"0".repeat(20)}`, "uid-yatim");
     const r = await admin.panggil("hapusProgram", { programId: pid, konfirmasi: PROGRAM.judul });
     assert.equal(r.dihapus, true);
     assert.equal(await baca(`program/${pid}`), undefined);

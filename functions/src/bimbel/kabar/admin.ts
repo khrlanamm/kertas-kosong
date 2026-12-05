@@ -11,6 +11,7 @@ import {
   type Firestore,
   type Query,
 } from "firebase-admin/firestore";
+import * as logger from "firebase-functions/logger";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { idDokumen, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { jalankanTransaksi } from "../kaskadeUid.js";
@@ -45,7 +46,7 @@ import {
   anggotaDariPendaftar,
   idJawaban,
   isianKeluaran,
-  jalurBerkasJawaban,
+  jalurBerkasSah,
   keluaranBerkas,
   msDari,
   peranPendaftar,
@@ -283,8 +284,9 @@ async function samakanPenghitung(db: Firestore, ref: DocumentReference<DocumentD
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Berkas satu jawaban (`isian[qid].berkas`), dibaca dari jalur yang dibangun ulang dari id (bukan dari dokumen). Dipakai
- * `ambilBerkasJawaban` (admin) dan `ambilBerkas` (pemilik).
+ * Berkas satu jawaban (`isian[qid].berkas`). Jalur dibaca dari dokumen (`berkas.path`: nama unik sejak A-138, atau nama tetap
+ * lama) dan harus lolos `jalurBerkasSah` untuk program, uid, kabar, dan pertanyaan yang diminta; jalur lain dianggap berkas
+ * tidak ada. Dipakai `ambilBerkasJawaban` (admin) dan `ambilBerkas` (pemilik).
  */
 export async function bacaBerkasIsian(db: Firestore, programId: string, kabarId: string, uid: string, qid: string): Promise<KeluaranKabarBerkas> {
   const snap = await refProgram(db, programId).collection(KOLEKSI.jawaban).doc(idJawaban(kabarId, idDokumen(uid, "uid"))).get();
@@ -293,7 +295,12 @@ export async function bacaBerkasIsian(db: Firestore, programId: string, kabarId:
   const butir = typeof isian === "object" && isian !== null ? (isian as Record<string, unknown>)[qid] : undefined;
   const meta = typeof butir === "object" && butir !== null ? (butir as { berkas?: unknown }).berkas : undefined;
   if (typeof meta !== "object" || meta === null) throw new HttpsError("not-found", GALAT_BERKAS_TIDAK_ADA);
-  const byte = await bacaBerkasJawaban(jalurBerkasJawaban(programId, uid, kabarId, qid));
+  const path: unknown = (meta as { path?: unknown }).path;
+  if (!jalurBerkasSah(path, programId, uid, kabarId, qid)) {
+    logger.warn("Jalur berkas jawaban tidak sah.", { programId, kabarId, qid });
+    throw new HttpsError("not-found", GALAT_BERKAS_TIDAK_ADA);
+  }
+  const byte = await bacaBerkasJawaban(path);
   const nama: unknown = (meta as { nama?: unknown }).nama;
   const keluaran = byte === null ? null : keluaranBerkas(byte, typeof nama === "string" ? nama : "");
   if (keluaran === null) throw new HttpsError("not-found", GALAT_BERKAS_TIDAK_ADA);
