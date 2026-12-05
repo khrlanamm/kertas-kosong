@@ -5,7 +5,7 @@ import 'susunan_kabar.dart';
 
 // Templat survei untuk kabar formulir program (tombol "Pakai templat survei" di editor kabar). Semua teks templat ada di
 // berkas ini supaya mudah direvisi pemilik. Aturan yang harus tetap dipegang saat mengubahnya (dites di
-// test/bimbel/kabar/templat_survei_test.dart):
+// test/bimbel/kabar/survei_test.dart):
 //   - judul 3 sampai 120 karakter, isi (Markdown) paling banyak 5000 karakter;
 //   - paling banyak 20 pertanyaan; id pertanyaan unik, huruf kecil dan angka, paling panjang 12 karakter;
 //   - label pertanyaan paling banyak 200 karakter, keterangan 300, label opsi 100, pilihan 2 sampai 10 opsi;
@@ -43,7 +43,7 @@ class TemplatSurvei {
   final List<PertanyaanKabar> pertanyaan;
   final bool popup;
 
-  /// Formulir menjadi syarat membuka sertifikat (tombol "Wajib diisi sebelum sertifikat dibuka").
+  /// Formulir menjadi syarat membuka sertifikat (sakelar "Wajib diisi sebelum sertifikat dibuka").
   final bool syaratSertifikat;
 }
 
