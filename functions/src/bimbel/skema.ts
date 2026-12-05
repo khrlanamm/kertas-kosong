@@ -13,8 +13,15 @@
 
 export const VERSI_KONTRAK = "1.2";
 
-/** Versi teks persetujuan; `data.setuju.versi` harus SAMA PERSIS (bagian 3). */
-export const VERSI_KEBIJAKAN = "2026-12";
+/**
+ * Versi teks persetujuan; `data.setuju.versi` harus SAMA PERSIS (bagian 3). Sejak A-145 berbentuk tanggal `YYYY-MM-DD` (hari
+ * terbit kebijakan); versi lama `YYYY-MM` yang sudah tersimpan tetap sah sebagai data. Versi baru harus SELALU lebih besar
+ * (urutan teks) daripada semua versi di `RIWAYAT_VERSI_KEBIJAKAN`; tes kontrak menjaganya.
+ */
+export const VERSI_KEBIJAKAN = "2026-12-05";
+
+/** Versi persetujuan yang pernah dipakai, urut dari yang terlama; yang terakhir adalah `VERSI_KEBIJAKAN` (A-145). */
+export const RIWAYAT_VERSI_KEBIJAKAN = ["2026-12", VERSI_KEBIJAKAN] as const;
 
 export const ENUM = {
   peran: ["peserta", "tentor", "fasilitator"],
@@ -210,7 +217,15 @@ export const AKSI = {
   kelolaBankSoal: ["salinKeTryout"],
   // Kabar dan formulir (A-130): enam aksi admin, lalu dua aksi anggota. Aksi sertifikat (M4) menyusul dengan awalan `sertifikat`.
   kelolaKabar: ["simpan", "terbit", "tarik", "hapus", "hasil", "ambilBerkasJawaban", "jawab", "ambilBerkas"],
+  // Foto formal akun (A-141): `aksi` OPSIONAL. Tanpa `aksi` = bentuk lama (berkas pendaftar per program, A-126).
+  ambilFoto: ["akun", "akunSimpan", "akunAdopsi"],
 } as const;
+
+/**
+ * Callable ber-aksi yang tetap menerima panggilan TANPA `aksi` dengan bentuk lamanya (skema `SKEMA_CALLABLE[callable]`):
+ * `ambilFoto` dipakai portal lama dan tampilan admin per program (A-141).
+ */
+export const AKSI_OPSIONAL = ["ambilFoto"] as const;
 
 /**
  * Konfigurasi runtime per fungsi (bagian 8.0). `minInstances: null` = parameter deploy (`MIN_ABSEN`, bawaan 0).
@@ -318,6 +333,12 @@ export const BATAS = {
   geserAlasanMin: 5,
   geserAlasanMaks: 200,
   riwayatJadwalMaks: 20,
+  /**
+   * Foto formal akun (A-142, A-143): paling banyak pendaftaran milik satu uid yang diperiksa saat menyalin foto akun ke
+   * pendaftaran yang masih berjalan, dan saat mencari foto pendaftaran terbaru untuk diadopsi. Satu orang hanya punya satu
+   * pendaftaran bimbel aktif (invarian 2), jadi batas ini jauh di atas kebutuhan; sisanya dilewati dan dicatat di log.
+   */
+  fotoAkunPendaftarMaks: 20,
   limitDaftar300: 300,
   limitDaftar100: 100,
   limitPertemuan: 100,
@@ -423,7 +444,8 @@ export const POLA = {
   kunciBacaanKabar: String.raw`^(_|[A-Za-z0-9][A-Za-z0-9_-]{0,127})/[A-Za-z0-9][A-Za-z0-9-]{0,59}$`,
   tanggalWib: String.raw`^\d{4}-\d{2}-\d{2}$`,
   noHp: String.raw`^08\d{7,12}$`,
-  versiKebijakan: String.raw`^\d{4}-\d{2}$`,
+  /** `YYYY-MM-DD` sejak A-145; `YYYY-MM` (versi lama yang tersimpan) tetap sah sebagai data. */
+  versiKebijakan: String.raw`^\d{4}-\d{2}(-\d{2})?$`,
   token: String.raw`^[A-Za-z0-9_-]{16}$`,
   kode: String.raw`^\d{6}$`,
   kunciHex: String.raw`^[0-9a-f]{64}$`,
@@ -1067,10 +1089,17 @@ export interface MasukanDaftarProgram {
   programId: string;
   peran?: Peran;
   data: Record<string, unknown>;
+  /**
+   * BENTUK LAMA (portal sebelum A-142, satu rilis): foto formal baru, diperlakukan sebagai foto akun. Portal baru tidak
+   * mengirimnya; server menyalin foto formal akun ke pendaftaran.
+   */
   foto?: { tipe: string; base64: string };
   /** Tangkapan layar bukti mengikuti akun komunitas (A-125). */
   bukti?: Partial<Record<PlatformSosmed, { tipe: string; base64: string }>>;
-  /** Pakai foto formal pendaftaran sendiri di program ini (bimbel saja; tidak boleh bersama `foto`, A-127). */
+  /**
+   * BENTUK LAMA (A-127, satu rilis): foto formal pendaftaran sendiri di program ini dijadikan foto akun lalu disalin. Tidak boleh
+   * bersama `foto`.
+   */
   fotoDari?: string;
 }
 export interface KeluaranDaftarProgram {
@@ -1541,6 +1570,7 @@ export interface KeluaranBankSalinKeTryout {
   dilewati: { id: string; alasan: string }[];
 }
 
+/** `ambilFoto` tanpa `aksi` (bentuk lama, A-126): berkas pendaftar di satu program. */
 export interface MasukanAmbilFoto {
   programId: string;
   uid?: string;
@@ -1550,6 +1580,25 @@ export interface MasukanAmbilFoto {
 export interface KeluaranAmbilFoto {
   tipe: string;
   base64: string;
+}
+
+// --- ambilFoto ber-aksi: foto formal akun (A-141) ---
+
+export interface MasukanFotoAkun {
+  aksi: "akun";
+}
+/** `ada` true: foto akun beserta isinya; false: `bisaAdopsi` menyatakan ada foto pendaftaran lama yang bisa dipakai. */
+export type KeluaranFotoAkun = { ada: true; tipe: string; base64: string } | { ada: false; bisaAdopsi: boolean };
+export interface MasukanFotoAkunSimpan {
+  aksi: "akunSimpan";
+  foto: { tipe: string; base64: string };
+}
+export interface MasukanFotoAkunAdopsi {
+  aksi: "akunAdopsi";
+}
+/** Hasil `akunSimpan` dan `akunAdopsi`: jumlah salinan foto di pendaftaran yang ikut diperbarui (A-143). */
+export interface KeluaranFotoAkunSimpan {
+  disinkron: number;
 }
 
 // --- kelolaKabar (A-130) ---
@@ -2079,7 +2128,7 @@ const KOLOM_PROGRAM: Record<string, Pemeriksa> = {
   diperbaruiOleh: opsi(tId),
 };
 
-const setujuCommon = { data: benar, rekaman: benar, versi: teks(7, 7, re("versiKebijakan")), pada: waktu };
+const setujuCommon = { data: benar, rekaman: benar, versi: teks(7, 10, re("versiKebijakan")), pada: waktu };
 const dataSeminarKolom: Record<string, Pemeriksa> = {
   nama: teks(1, BATAS.namaMaks),
   sekolah: teks(1, BATAS.sekolahMaks),
@@ -3210,6 +3259,26 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
     masukan: objek({ programId: tPid, uid: opsi(tId), jenis: opsi(pilihan(ENUM.jenisFoto)) }),
     keluaran: objek({ tipe: pilihan(["image/jpeg", "image/png", "image/webp"]), base64: teks(1, 4 * MiB) }),
   },
+  // Foto formal akun (A-141): pemilik saja, tanpa uid dan tanpa programId.
+  "ambilFoto.akun": {
+    masukan: objek({ aksi: aksiLiteral("akun") }),
+    keluaran: laluSilang(
+      objek({ ada: bool, tipe: opsi(pilihan(["image/jpeg", "image/png", "image/webp"])), base64: opsi(teks(1, 4 * MiB)), bisaAdopsi: opsi(bool) }),
+      (v, j) => {
+        const o = v as { ada: boolean; tipe?: unknown; base64?: unknown; bisaAdopsi?: unknown };
+        if (o.ada) return o.tipe === undefined || o.base64 === undefined || o.bisaAdopsi !== undefined ? [`${j}: foto ada butuh tipe dan base64 tanpa bisaAdopsi`] : [];
+        return o.bisaAdopsi === undefined || o.tipe !== undefined || o.base64 !== undefined ? [`${j}: foto tidak ada butuh bisaAdopsi tanpa isi`] : [];
+      },
+    ),
+  },
+  "ambilFoto.akunSimpan": {
+    masukan: objek({ aksi: aksiLiteral("akunSimpan"), foto: spekBerkasFoto }),
+    keluaran: objek({ disinkron: nol }),
+  },
+  "ambilFoto.akunAdopsi": {
+    masukan: objek({ aksi: aksiLiteral("akunAdopsi") }),
+    keluaran: objek({ disinkron: nol }),
+  },
   waktuServer: { masukan: objek({}), keluaran: objek({ sekarangMs: ms }) },
   // --- kelolaKabar (A-130) ---
   "kelolaKabar.simpan": {
@@ -3294,9 +3363,11 @@ function kunciCallable(callable: string, aksi?: string): string {
 function periksaSpekCallable(arah: "masukan" | "keluaran", callable: string, data: unknown, aksi?: string): string[] {
   const daftarAksi = (AKSI as Record<string, readonly string[]>)[callable];
   let a = aksi;
-  if (a === undefined && daftarAksi && arah === "masukan" && adalahObjek(data) && typeof data.aksi === "string") a = data.aksi;
-  if (daftarAksi && (a === undefined || !daftarAksi.includes(a))) return [`${callable}: aksi tidak dikenal`];
-  const spek = SKEMA_CALLABLE[kunciCallable(callable, daftarAksi ? a : undefined)];
+  if (a === undefined && daftarAksi && arah === "masukan" && adalahObjek(data) && data.aksi !== undefined) a = typeof data.aksi === "string" ? data.aksi : "";
+  // Callable dengan aksi opsional (A-141): tanpa aksi memakai skema bentuk lamanya.
+  const tanpaAksi = a === undefined && (AKSI_OPSIONAL as readonly string[]).includes(callable);
+  if (daftarAksi && !tanpaAksi && (a === undefined || !daftarAksi.includes(a))) return [`${callable}: aksi tidak dikenal`];
+  const spek = SKEMA_CALLABLE[kunciCallable(callable, daftarAksi && !tanpaAksi ? a : undefined)];
   if (!spek) return [`${callable}: callable tidak dikenal`];
   const galat: string[] = [];
   spek[arah](data, arah, galat);
@@ -3372,6 +3443,9 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "bank_soal", jangkau: "bankSoal", jalur: "bank_soal", kolom: "penulisUid", tindakan: "hapusDrafAnonimkan" },
   // Seluruh berkas pendaftar di program itu: foto formal dan bukti media sosial (A-128). Garis miring penutup: u1 bukan u10.
   { nama: "foto", jangkau: "prefixStorage", jalur: "foto/{pid}/{uid}/", tindakan: "hapus" },
+  // Foto formal AKUN (A-141, A-144): milik akun, tanpa `{pid}`, jadi hanya hapus akun yang menghapusnya (bukan keluar program,
+  // batal, atau retensi program). Salinannya per pendaftaran tetap di `foto/{pid}/{uid}/formal` (entri `foto`).
+  { nama: "fotoAkun", jangkau: "prefixStorage", jalur: "fotoAkun/{uid}/", tindakan: "hapus" },
   // Status baca kabar milik AKUN (tanpa `programId`): `keluarProgram` tidak menyentuhnya; hanya hapus akun yang menghapusnya.
   { nama: "bacaanKabar", jangkau: "dokumenUid", jalur: "bacaanKabar/{uid}", tindakan: "hapus" },
   { nama: "profil", jangkau: "profil", jalur: "pengguna/{uid}", tindakan: "bersihkanSalinan" },
@@ -3507,6 +3581,8 @@ export const MATRIKS_AKSES = {
   bank_soal: baris(X, X, X, X, X, sel("sendiri", "sendiri", "buat dan ubah milik sendiri"), X, sel("semua", "langsung")),
   "ujian/{id}/soal|stimulus": baris(X, X, X, X, X, X, X, sel("semua", "langsung", "tidak berubah dari rules lama")),
   "storage:foto/**": baris(X, X, X, X, X, X, X, X),
+  // Foto formal akun (A-141): hanya server (Admin SDK); pemilik membaca dan menggantinya lewat ambilFoto ber-aksi.
+  "storage:fotoAkun/**": baris(X, X, X, X, X, X, X, X),
   // Konsultasi Jurusan (A-117): anggota diterima membaca hanya bila program keanggotaannya mencentang `konsultasi`.
   "alumni/{id}": baris(
     X, X, X,
@@ -3583,6 +3659,16 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     kataKunci: ["foto", "foto formal"],
     istilahTeks: ["foto formal"],
     retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  // A-144: satu foto formal per akun (`fotoAkun/{uid}/formal`), diganti hanya dari halaman Profil dan disalin ke pendaftaran.
+  {
+    data: "Foto formal di profil (satu foto untuk semua pendaftaran)",
+    pemroses: "Firebase Storage (server)",
+    siapaMelihat: "pemilik",
+    kataKunci: ["fotoAkun", "foto formal di profil"],
+    istilahTeks: ["foto formal di profil"],
+    retensi: "sampai akun dihapus",
     dihapusSaatAkunDihapus: "ya",
   },
   // A-129: tangkapan layar mengikuti akun komunitas, disimpan di samping foto formal (`foto/{pid}/{uid}/bukti-*`).
@@ -3794,6 +3880,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
 /** Jalur Storage dan baris inventaris terkait (`kataKunci`), atau null bila bukan data pribadi. */
 export const JALUR_STORAGE = [
   { pola: "foto/{pid}/{uid}/formal", tulis: "server", baca: "server", inventaris: "foto" },
+  { pola: "fotoAkun/{uid}/formal", tulis: "server", baca: "server", inventaris: "fotoAkun" },
   { pola: "foto/{pid}/{uid}/bukti-{platform}", tulis: "server", baca: "server", inventaris: "bukti media sosial" },
   { pola: "materi/{pid}/{pertemuanId}/{berkas}", tulis: "tentor slot atau admin", baca: "akun portal sah", inventaris: "materi" },
   { pola: "bank/{uid}/{berkas}", tulis: "penulis (tentor)", baca: "pemilik, admin", inventaris: "bank" },

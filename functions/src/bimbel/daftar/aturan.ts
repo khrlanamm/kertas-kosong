@@ -40,6 +40,15 @@ export const GALAT_BUKTI_TIDAK_VALID: Readonly<Record<PlatformSosmed, string>> =
 export const GALAT_FOTO_LAMA = "Foto lama tidak ditemukan.";
 /** Kontrak 8.1 (A-127): `foto` dan `fotoDari` tidak boleh dikirim bersamaan. */
 export const GALAT_FOTO_GANDA = "Pilih satu: unggah foto formal baru atau pakai foto lama.";
+/**
+ * Kontrak 8.1 (A-142): pendaftaran bimbel tanpa foto formal akun dan tanpa foto pendaftaran lama yang bisa diadopsi. Foto
+ * hanya bisa ditambahkan dari halaman Profil.
+ */
+export const GALAT_FOTO_AKUN_BELUM = "Foto formal belum ada di profil. Unggah foto formal di halaman Profil lebih dulu.";
+/** Kontrak 8.9 (A-141): `ambilFoto.akunAdopsi` saat foto akun sudah ada. */
+export const GALAT_FOTO_AKUN_ADA = "Foto formal di profil sudah ada.";
+/** Kontrak 8.9 (A-141): penyimpanan foto akun ke Storage gagal. */
+export const GALAT_FOTO_SIMPAN = "Foto formal gagal disimpan. Coba lagi.";
 
 export const galatPeranLain = (peranLama: Peran): string => `Kamu sudah mendaftar sebagai ${peranLama} di program ini.`;
 export const galatProgramLain = (judul: string): string => `Kamu masih terdaftar di program lain: ${judul}.`;
@@ -258,14 +267,6 @@ export function galatBuktiKurang(wajib: readonly PlatformSosmed[], tersedia: Ite
   const ada = new Set(tersedia);
   const kurang = wajib.find((p) => !ada.has(p));
   return kurang === undefined ? null : GALAT_BUKTI_BELUM[kurang];
-}
-
-/**
- * Daftar di tempat saat seminar (A-125, default pemilik): pendaftar seminar BARU yang mendaftar selama absen seminar terbuka
- * (cermin program) tidak diwajibkan bukti media sosial. Kirim ulang (pendaftar lama) tetap mengikuti syarat.
- */
-export function lewatiSyaratSosmedSeminar(absenTerbuka: boolean, adaPendaftarLama: boolean): boolean {
-  return absenTerbuka && !adaPendaftarLama;
 }
 
 /** Dekode dan periksa satu bukti (aturan sama dengan foto formal); galat memakai pesan platformnya. */

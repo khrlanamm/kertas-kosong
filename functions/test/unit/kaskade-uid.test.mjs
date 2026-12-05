@@ -123,6 +123,22 @@ describe("registri dibaca dari skema.ts", () => {
     assert.match(baris.pemroses, /Storage/, "inventaris Soal bank menyebut Storage sebagai pemroses gambarnya");
   });
 
+  test("entri fotoAkun (A-144): foto formal milik akun, hanya dihapus saat hapus akun", () => {
+    const e = S.KOLEKSI_DATA_PER_UID.find((x) => x.nama === "fotoAkun");
+    assert.deepEqual({ ...e }, { nama: "fotoAkun", jangkau: "prefixStorage", jalur: "fotoAkun/{uid}/", tindakan: "hapus" });
+    assert.ok(!K.jalurMemuat(e.jalur, "pid"), "tanpa {pid}: keluar program, batal, dan retensi program tidak menyentuhnya");
+    assert.equal(K.isiJalur(e.jalur, { uid: "u1" }), "fotoAkun/u1/");
+    assert.ok(!"fotoAkun/u10/formal".startsWith(K.isiJalur(e.jalur, { uid: "u1" })), "garis miring penutup mencegah u1 menghapus u10");
+    for (const daftar of [K.ENTRI_PII_PENDAFTAR, K.ENTRI_DATA_PESERTA]) assert.ok(!daftar.includes("fotoAkun"));
+    const nama = S.KOLEKSI_DATA_PER_UID.map((x) => x.nama);
+    assert.ok(nama.indexOf("fotoAkun") < nama.indexOf("profil"), "salinan profil tetap paling akhir");
+    assert.equal(S.JALUR_STORAGE.find((j) => j.pola === "fotoAkun/{uid}/formal")?.inventaris, "fotoAkun");
+    const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("fotoAkun"));
+    assert.equal(baris.retensi, "sampai akun dihapus");
+    assert.equal(baris.dihapusSaatAkunDihapus, "ya");
+    assert.equal(baris.siapaMelihat, "pemilik");
+  });
+
   test("hanya entri dengan indeks collection-group yang dipakai untuk menemukan program", () => {
     const ditemukan = Object.fromEntries(S.KOLEKSI_DATA_PER_UID.map((e) => [e.nama, K.penemuProgram(e)]));
     for (const n of ["pendaftar", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "materi.penulisUid"]) assert.ok(ditemukan[n], `${n} punya penemu`);
@@ -140,6 +156,7 @@ describe("registri dibaca dari skema.ts", () => {
       "bank",
       "bank_soal",
       "foto",
+      "fotoAkun",
       "jawabanBerkas",
       "bacaanKabar",
       "profil",
@@ -294,6 +311,7 @@ describe("jalur registri", () => {
       bank: "bank",
       bank_soal: "bank_soal",
       foto: "foto",
+      fotoAkun: "fotoAkun",
       bacaanKabar: "bacaanKabar",
       profil: "pengguna",
     };

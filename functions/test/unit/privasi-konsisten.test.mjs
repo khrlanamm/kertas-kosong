@@ -177,16 +177,26 @@ describe("privasi.astro: alat kelas dan versi kebijakan", () => {
   });
 
   test(`versi kebijakan ${S.VERSI_KEBIJAKAN} tercantum`, () => {
-    assert.match(S.VERSI_KEBIJAKAN, /^\d{4}-\d{2}$/);
-    assert.ok(teks.includes(S.VERSI_KEBIJAKAN), `halaman tidak mencantumkan versi persetujuan ${S.VERSI_KEBIJAKAN}`);
+    // Sejak A-145 versi berbentuk tanggal terbit YYYY-MM-DD.
+    assert.match(S.VERSI_KEBIJAKAN, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(teks.includes(`Versi persetujuan: ${S.VERSI_KEBIJAKAN}.`), `halaman tidak mencantumkan "Versi persetujuan: ${S.VERSI_KEBIJAKAN}."`);
   });
 
-  test("tanggal pembaruan sesuai versi kebijakan", () => {
-    const [tahun, bulan] = S.VERSI_KEBIJAKAN.split("-");
-    const label = `${NAMA_BULAN[Number(bulan) - 1]} ${tahun}`;
-    // Hari terbit boleh ditulis (keputusan pemilik no. 4); bulan dan tahunnya harus sama dengan versi kebijakan.
-    const pola = new RegExp(`(?<!${HURUF_ANGKA})Terakhir diperbarui (?:(?:[1-9]|[12]\\d|3[01]) )?${label}(?!${HURUF_ANGKA})`, "iu");
-    assert.match(teks, pola, `halaman harus berbunyi "Terakhir diperbarui ${label}" atau "Terakhir diperbarui <hari> ${label}"`);
+  test("versi kebijakan selalu naik dan versi lama tetap sah sebagai data", () => {
+    const riwayat = S.RIWAYAT_VERSI_KEBIJAKAN;
+    assert.equal(riwayat.at(-1), S.VERSI_KEBIJAKAN, "versi terakhir di riwayat adalah VERSI_KEBIJAKAN");
+    for (let i = 1; i < riwayat.length; i++) assert.ok(riwayat[i] > riwayat[i - 1], `${riwayat[i]} harus lebih besar dari ${riwayat[i - 1]}`);
+    const pola = new RegExp(S.POLA.versiKebijakan);
+    for (const v of riwayat) assert.match(v, pola, `versi tersimpan ${v} tetap lolos pola`);
+    for (const v of ["2026-1", "26-12", "2026-12-5", "2026-12-05x", "2026/12/05"]) assert.doesNotMatch(v, pola, v);
+  });
+
+  test("tanggal pembaruan sama dengan tanggal versi kebijakan", () => {
+    const [tahun, bulan, hari] = S.VERSI_KEBIJAKAN.split("-");
+    // Keputusan pemilik 5 Desember 2026: tanggal "Terakhir diperbarui" adalah tanggal terbit yang sebenarnya, sama dengan versi.
+    const label = `${Number(hari)} ${NAMA_BULAN[Number(bulan) - 1]} ${tahun}`;
+    const pola = new RegExp(`(?<!${HURUF_ANGKA})Terakhir diperbarui ${label}(?!${HURUF_ANGKA})`, "iu");
+    assert.match(teks, pola, `halaman harus berbunyi "Terakhir diperbarui ${label}"`);
   });
 });
 

@@ -25,7 +25,6 @@ import {
   kuotaPenuhBimbel,
   kuotaPenuhSeminar,
   peranPendaftar,
-  lewatiSyaratSosmedSeminar,
   programTersembunyi,
   putusanBatal,
   salinanProfil,
@@ -272,10 +271,9 @@ export async function daftarSeminar(m: MasukanDaftarSeminar): Promise<HasilDafta
         if (galatLama !== null) throw new HttpsError("failed-precondition", galatLama);
       }
       const bukti = buktiTersedia(m, lama !== null);
-      if (!lewatiSyaratSosmedSeminar(absenTerbuka, lama !== null)) {
-        const galatBukti = galatBuktiKurang(sosmedWajib(program, "peserta"), bukti);
-        if (galatBukti !== null) throw new HttpsError("invalid-argument", galatBukti);
-      }
+      // Daftar di tempat juga wajib bukti (A-146).
+      const galatBukti = galatBuktiKurang(sosmedWajib(program, "peserta"), bukti);
+      if (galatBukti !== null) throw new HttpsError("invalid-argument", galatBukti);
       const buktiPath = petaBuktiPath(programId, uid, bukti);
 
       let status: HasilDaftar["status"];

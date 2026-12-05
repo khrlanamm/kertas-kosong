@@ -65,7 +65,7 @@ const daftarFixtureDokumen = () =>
 describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
   test("versi dan kebijakan", () => {
     assert.equal(S.VERSI_KONTRAK, "1.2");
-    assert.equal(S.VERSI_KEBIJAKAN, "2026-12");
+    assert.equal(S.VERSI_KEBIJAKAN, "2026-12-05");
   });
 
   test("batas bagian 3", () => {
@@ -235,6 +235,8 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.deepEqual([...S.AKSI.kelolaAbstrak], ["kirim", "tinjau"]);
     assert.deepEqual([...S.AKSI.kelolaBankSoal], ["salinKeTryout"]);
     assert.deepEqual([...S.AKSI.kelolaKabar], ["simpan", "terbit", "tarik", "hapus", "hasil", "ambilBerkasJawaban", "jawab", "ambilBerkas"]);
+    assert.deepEqual([...S.AKSI.ambilFoto], ["akun", "akunSimpan", "akunAdopsi"]);
+    assert.deepEqual([...S.AKSI_OPSIONAL], ["ambilFoto"], "hanya ambilFoto yang menerima panggilan tanpa aksi (A-141)");
     assert.deepEqual({ ...S.KONFIGURASI_FUNGSI.kelolaKabar }, { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 });
     for (const n of Object.keys(S.AKSI)) assert.ok(S.CALLABLE[n], `aksi untuk callable tak dikenal: ${n}`);
     for (const n of Object.keys(S.KONFIGURASI_FUNGSI)) assert.ok(S.CALLABLE[n] || S.FUNGSI_TERJADWAL[n], `konfigurasi untuk fungsi tak dikenal: ${n}`);
@@ -316,7 +318,7 @@ describe("(a) kontrak.dart", () => {
     assert.match(dart, /static const String koleksiBankSoal = r'bank_soal';/);
     assert.match(dart, /static const String callableKelolaProgram = r'kelolaProgram';/);
     assert.match(dart, /static const int batasKuotaMaks = 300;/);
-    assert.match(dart, /static const String versiKebijakan = r'2026-12';/);
+    assert.match(dart, /static const String versiKebijakan = r'2026-12-05';/);
     assert.match(dart, /static const List<KueriKlien> daftarKueriKlien/);
     assert.match(dart, /id: r'pu', nama: r'Penalaran Umum', singkatan: r'PU'/);
     for (const k of S.KUERI_KLIEN) assert.ok(dart.includes(`id: r'${k.id}'`), `kueri ${k.id} tidak ada di kontrak.dart`);
@@ -940,7 +942,7 @@ describe("MATRIKS_AKSES mengikuti bagian 6", () => {
   });
 
   test("rahasia, coba, dan foto tertutup untuk semua termasuk admin", () => {
-    for (const j of ["program/{pid}/pertemuan/{id}/rahasia|coba", "program/{pid}/rahasia", "storage:foto/**"]) {
+    for (const j of ["program/{pid}/pertemuan/{id}/rahasia|coba", "program/{pid}/rahasia", "storage:foto/**", "storage:fotoAkun/**"]) {
       for (const [aktor, sel] of Object.entries(M[j])) assert.deepEqual([sel.baca, sel.tulis], ["tidak", "tidak"], `${j}: ${aktor}`);
     }
     assert.equal(M["program/{pid}/catatanInternal/{uid}"].peserta.baca, "tidak");

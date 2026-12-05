@@ -9,7 +9,7 @@ import {
   galatJendelaSeminar,
   galatPendaftarLama,
   galatProgramBerakhir,
-  GALAT_FOTO_BELUM,
+  GALAT_FOTO_AKUN_BELUM,
   GALAT_FOTO_GANDA,
   GALAT_FOTO_LAMA,
   GALAT_PROFIL,
@@ -17,7 +17,6 @@ import {
   GALAT_SEMINAR_FOTO,
   GALAT_SEMINAR_PERAN,
   idMapelProgram,
-  lewatiSyaratSosmedSeminar,
   periksaFotoLama,
   siapkanBukti,
   siapkanFoto,
@@ -27,6 +26,7 @@ import { bersihkanSetelahBatal } from "./bimbel/daftar/bersihkan.js";
 import { bacaFoto, fotoAda, hapusFotoYatim, simpanFoto } from "./bimbel/daftar/foto.js";
 import { batalkanPendaftaran, buktiTersedia, daftarBimbel, daftarSeminar } from "./bimbel/daftar/transaksi.js";
 import type { TipeFoto } from "./bimbel/berkasFoto.js";
+import { bacaFotoAkun, cariFotoAdopsi, jadikanFotoAkun } from "./bimbel/foto/berkasAkun.js";
 import { jendelaDaftar, konfigPeran, programAktif } from "./bimbel/peran.js";
 import { muatProgram } from "./bimbel/program/umum.js";
 import {
@@ -130,11 +130,31 @@ async function denganBerkas<T>(programId: string, uid: string, berkas: readonly 
 }
 
 /**
+ * Foto formal pendaftaran bimbel (A-142): satu foto per akun, disalin ke `foto/{pid}/{uid}/formal` setiap kirim (baru dan ubah).
+ * Sumber, urut: bentuk lama `foto` atau `fotoDari` (satu rilis; menjadi foto akun baru), foto akun `fotoAkun/{uid}/formal`, lalu
+ * adopsi foto pendaftaran terbaru milik sendiri (otomatis, tanpa migrasi; menjadi foto akun). Tidak ada sama sekali:
+ * "Foto formal belum ada di profil. ...". `jadiFotoAkun` true bila foto ini harus disimpan sebagai foto akun setelah berhasil.
+ */
+async function sumberFotoBimbel(db: Firestore, uid: string, masukan: MasukanDaftarProgram): Promise<{ foto: BerkasTulis; jadiFotoAkun: boolean }> {
+  if (masukan.foto !== undefined) {
+    const siap = siapkanFoto(masukan.foto);
+    if (siap.galat !== null) throw new HttpsError("invalid-argument", siap.galat);
+    return { foto: { jenis: "formal", byte: siap.byte, tipe: siap.tipe }, jadiFotoAkun: true };
+  }
+  if (masukan.fotoDari !== undefined) return { foto: await muatFotoLama(db, uid, masukan.fotoDari), jadiFotoAkun: true };
+  const akun = await bacaFotoAkun(uid);
+  if (akun !== null) return { foto: { jenis: "formal", byte: akun.byte, tipe: akun.tipe }, jadiFotoAkun: false };
+  const adopsi = await cariFotoAdopsi(db, uid);
+  if (adopsi === null) throw new HttpsError("failed-precondition", GALAT_FOTO_AKUN_BELUM);
+  return { foto: { jenis: "formal", byte: adopsi.byte, tipe: adopsi.tipe }, jadiFotoAkun: true };
+}
+
+/**
  * Daftar (atau perbarui data pendaftaran) ke program. Kontrak 8.1. Urutan galat: id dan bentuk masukan (termasuk `foto` bersama
  * `fotoDari`), program, periode, persetujuan, data, foto, bukti media sosial, kuota, kunci. Seminar: hanya peserta, tanpa foto
  * formal, tanpa keanggotaan; pendaftar baru juga boleh di luar periode selama absen seminar terbuka (daftar di tempat, A-113),
- * dan pendaftar baru selama absen seminar terbuka tidak diwajibkan bukti (A-125). Bimbel: tiga peran, foto formal wajib saat
- * pendaftaran pertama (unggah baru atau `fotoDari` pendaftaran sendiri, A-127), kunci satu program lewat `keanggotaan`.
+ * dengan syarat bukti media sosial yang sama seperti pendaftar biasa (A-146). Bimbel: tiga peran, foto formal akun disalin ke
+ * pendaftaran (A-142, `sumberFotoBimbel`), kunci satu program lewat `keanggotaan`.
  * Bukti wajib menurut `program.sosmed.wajib[peran]` (A-124): saat ubah boleh tidak dikirim bila berkasnya sudah ada. Data yang
  * bisa dipakai ulang disalin ke profil. Jam hanya dari server.
  */
@@ -176,10 +196,9 @@ export const daftarProgram = onCall({ timeoutSeconds: 60, memory: "512MiB", cpu:
     const sudahAda = sLama.exists;
     const tersimpan = sudahAda && idDokumenAman(uid) ? await buktiTersimpan(programId, uid, bukti) : [];
     const lengkap = { buktiDikirim: platformDari(bukti), buktiTersimpan: tersimpan };
-    if (!lewatiSyaratSosmedSeminar(absenTerbuka, sudahAda)) {
-      const galatBukti = galatBuktiKurang(sosmedWajib(program, "peserta"), buktiTersedia(lengkap, sudahAda));
-      if (galatBukti !== null) throw new HttpsError("invalid-argument", galatBukti);
-    }
+    // Daftar di tempat juga wajib bukti (A-146): tidak ada pengecualian saat absen seminar terbuka.
+    const galatBukti = galatBuktiKurang(sosmedWajib(program, "peserta"), buktiTersedia(lengkap, sudahAda));
+    if (galatBukti !== null) throw new HttpsError("invalid-argument", galatBukti);
     if (sudahAda) {
       const galatLama = galatPendaftarLama(sLama.data() ?? {}, "peserta");
       if (galatLama !== null) throw new HttpsError("failed-precondition", galatLama);
@@ -211,19 +230,9 @@ export const daftarProgram = onCall({ timeoutSeconds: 60, memory: "512MiB", cpu:
   });
   if (hasil.galat !== null) throw new HttpsError("invalid-argument", hasil.galat);
 
-  // Foto formal: wajib saat pendaftaran pertama (unggah baru atau foto pendaftaran sendiri di program lain); saat ubah opsional
-  // bila berkas sudah ada di Storage.
+  // Foto formal akun (A-142): selalu disalin ulang, juga saat ubah, supaya pendaftaran memakai foto akun terbaru.
   const sudahAda = sPendaftar.exists;
-  let foto: BerkasTulis | null = null;
-  if (masukan.foto !== undefined) {
-    const siap = siapkanFoto(masukan.foto);
-    if (siap.galat !== null) throw new HttpsError("invalid-argument", siap.galat);
-    foto = { jenis: "formal", byte: siap.byte, tipe: siap.tipe };
-  } else if (masukan.fotoDari !== undefined) {
-    foto = await muatFotoLama(db, uid, masukan.fotoDari);
-  } else if (!sudahAda || !(await fotoAda(programId, uid))) {
-    throw new HttpsError("invalid-argument", GALAT_FOTO_BELUM);
-  }
+  const { foto, jadiFotoAkun } = await sumberFotoBimbel(db, uid, masukan);
 
   // Bukti media sosial (A-125): setelah foto. Saat ubah, berkas yang sudah ada memenuhi syarat.
   const bukti = siapkanSemuaBukti(masukan.bukti);
@@ -237,10 +246,12 @@ export const daftarProgram = onCall({ timeoutSeconds: 60, memory: "512MiB", cpu:
     if (galatLama !== null) throw new HttpsError("failed-precondition", galatLama);
   }
 
-  const berkas = foto === null ? bukti : [foto, ...bukti];
-  const { status } = await denganBerkas(programId, uid, berkas, sudahAda, () =>
-    daftarBimbel({ db, uid, email, programId, peran, data: hasil.data, fotoDikirim: foto !== null, ...lengkap }),
+  const { status } = await denganBerkas(programId, uid, [foto, ...bukti], sudahAda, () =>
+    daftarBimbel({ db, uid, email, programId, peran, data: hasil.data, fotoDikirim: true, ...lengkap }),
   );
+  // Foto dari bentuk lama atau adopsi menjadi foto akun, lalu disalin ke pendaftaran lain yang masih berjalan (A-142, A-143).
+  // Upaya terbaik SETELAH berhasil: pendaftaran ini sudah memegang salinannya.
+  if (jadiFotoAkun) await jadikanFotoAkun(db, uid, { byte: foto.byte, tipe: foto.tipe }, programId);
   return { status };
 });
 

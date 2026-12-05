@@ -274,3 +274,59 @@ describe("keluaranFoto", () => {
     assert.equal(F.keluaranFoto(Buffer.alloc(0)), null);
   });
 });
+
+describe("foto formal akun (A-141 sampai A-143)", () => {
+  test("jalur fotoAkun/{uid}/formal, terpisah dari foto/{pid}/", () => {
+    assert.equal(F.awalanFotoAkun("u1"), "fotoAkun/u1/");
+    assert.equal(F.jalurFotoAkun("u1"), "fotoAkun/u1/formal");
+    assert.ok(!F.jalurFotoAkun("u1").startsWith("foto/"), "sapuan foto/ per program tidak menyentuh foto akun");
+    assert.ok(!"fotoAkun/u10/formal".startsWith(F.awalanFotoAkun("u1")), "garis miring penutup: u1 bukan u10");
+    for (const u of ["", "..", "a/b", "../u1", "__x__", 7, null]) assert.throws(() => F.jalurFotoAkun(u), /tidak valid/, String(u));
+    assert.ok(S.JALUR_STORAGE.some((j) => j.pola === "fotoAkun/{uid}/formal" && j.tulis === "server" && j.baca === "server"));
+  });
+
+  const prog = (o = {}) => ({ jenis: "bimbel", status: "terbit", ...o });
+  const p = (programId, dibuatMs, o = {}) => ({ programId, fotoPath: `foto/${programId}/u1/formal`, dibuatMs, program: prog(), ...o });
+
+  test("calonAdopsiFoto: terbaru dulu, hanya yang punya foto, program ada dan datanya belum dihapus", () => {
+    const daftar = [
+      p("lama", 10),
+      p("baru", 30),
+      p("tengah", 20, { program: prog({ status: "selesai" }) }),
+      p("tanpaFoto", 40, { fotoPath: undefined }),
+      p("kosong", 41, { fotoPath: "" }),
+      p("hilang", 50, { program: null }),
+      p("dihapus", 60, { program: prog({ status: "dihapus" }) }),
+      p("dataHapus", 70, { program: prog({ status: "selesai", dataDihapus: 123 }) }),
+      p("../x", 80),
+    ];
+    assert.deepEqual(F.calonAdopsiFoto(daftar), ["baru", "tengah", "lama"]);
+    assert.deepEqual(F.calonAdopsiFoto(daftar, 2), ["baru", "tengah"]);
+    assert.deepEqual(F.calonAdopsiFoto([p("b", 5), p("a", 5)]), ["a", "b"], "seri: urut id program");
+    assert.deepEqual(F.calonAdopsiFoto([]), []);
+  });
+
+  test("rencanaSinkronFoto: hanya pendaftaran bimbel yang masih berjalan, berbatas, kecuali program pemanggil", () => {
+    const daftar = [
+      p("aktif", 10),
+      p("draf", 11, { program: prog({ status: "draf" }) }),
+      p("selesai", 12, { program: prog({ status: "selesai" }) }),
+      p("dihapus", 13, { program: prog({ status: "dihapus" }) }),
+      p("dataHapus", 14, { program: prog({ dataDihapus: 1 }) }),
+      p("seminar", 15, { program: prog({ jenis: "seminar" }), fotoPath: undefined }),
+      p("seminarFoto", 16, { program: prog({ jenis: "seminar" }) }),
+      p("hilang", 17, { program: null }),
+      p("tanpaFoto", 18, { fotoPath: undefined }),
+      p("sendiri", 19),
+    ];
+    assert.deepEqual(F.rencanaSinkronFoto(daftar, { kecuali: "sendiri" }), { programId: ["draf", "aktif"], dilewati: 0 });
+    assert.deepEqual(F.rencanaSinkronFoto(daftar), { programId: ["sendiri", "draf", "aktif"], dilewati: 0 });
+    assert.deepEqual(F.rencanaSinkronFoto(daftar, { maks: 1 }), { programId: ["sendiri"], dilewati: 2 });
+    assert.equal(S.BATAS.fotoAkunPendaftarMaks, 20);
+    const banyak = Array.from({ length: 25 }, (_, i) => p(`p${String(i).padStart(2, "0")}`, i));
+    const r = F.rencanaSinkronFoto(banyak);
+    assert.equal(r.programId.length, S.BATAS.fotoAkunPendaftarMaks);
+    assert.equal(r.dilewati, 5);
+    assert.equal(r.programId[0], "p24", "terbaru dulu");
+  });
+});

@@ -14,7 +14,7 @@ abstract final class Kontrak {
   // Versi
   // ------------------------------------------------------------------------------------------
   static const String versi = r'1.2';
-  static const String versiKebijakan = r'2026-12';
+  static const String versiKebijakan = r'2026-12-05';
 
   // ------------------------------------------------------------------------------------------
   // Nama koleksi
@@ -112,6 +112,10 @@ abstract final class Kontrak {
   static const String aksiKelolaKabarJawab = r'jawab';
   static const String aksiKelolaKabarAmbilBerkas = r'ambilBerkas';
   static const List<String> daftarAksiKelolaKabar = [r'simpan', r'terbit', r'tarik', r'hapus', r'hasil', r'ambilBerkasJawaban', r'jawab', r'ambilBerkas'];
+  static const String aksiAmbilFotoAkun = r'akun';
+  static const String aksiAmbilFotoAkunSimpan = r'akunSimpan';
+  static const String aksiAmbilFotoAkunAdopsi = r'akunAdopsi';
+  static const List<String> daftarAksiAmbilFoto = [r'akun', r'akunSimpan', r'akunAdopsi'];
 
   // ------------------------------------------------------------------------------------------
   // Enum (nilai teks yang disimpan)
@@ -298,6 +302,7 @@ abstract final class Kontrak {
   static const int batasGeserAlasanMin = 5;
   static const int batasGeserAlasanMaks = 200;
   static const int batasRiwayatJadwalMaks = 20;
+  static const int batasFotoAkunPendaftarMaks = 20;
   static const int batasLimitDaftar300 = 300;
   static const int batasLimitDaftar100 = 100;
   static const int batasLimitPertemuan = 100;
@@ -399,7 +404,7 @@ abstract final class Kontrak {
   static const String polaKunciBacaanKabar = r'^(_|[A-Za-z0-9][A-Za-z0-9_-]{0,127})/[A-Za-z0-9][A-Za-z0-9-]{0,59}$';
   static const String polaTanggalWib = r'^\d{4}-\d{2}-\d{2}$';
   static const String polaNoHp = r'^08\d{7,12}$';
-  static const String polaVersiKebijakan = r'^\d{4}-\d{2}$';
+  static const String polaVersiKebijakan = r'^\d{4}-\d{2}(-\d{2})?$';
   static const String polaToken = r'^[A-Za-z0-9_-]{16}$';
   static const String polaKode = r'^\d{6}$';
   static const String polaKunciHex = r'^[0-9a-f]{64}$';

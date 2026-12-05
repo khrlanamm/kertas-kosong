@@ -518,6 +518,17 @@ export async function sapuFotoUid(uid: string, bucket?: Bucket): Promise<number>
 }
 
 /**
+ * Sapu foto formal AKUN milik uid (`fotoAkun/{uid}/`, A-144). Dipakai sekali lagi di akhir hapus akun, untuk foto akun yang
+ * tertulis serentak (unggah dari Profil atau pendaftaran bentuk lama) setelah kaskade selesai.
+ */
+export async function sapuFotoAkunUid(uid: string, bucket?: Bucket): Promise<number> {
+  if (!segmenAman(uid)) throw new Error("uid tidak valid");
+  const e = KOLEKSI_DATA_PER_UID.find((x) => x.jangkau === "prefixStorage" && x.nama === "fotoAkun");
+  if (!e) throw new Error("Registri tidak memuat entri fotoAkun");
+  return hapusBerkasAwalan(bucket ?? (await bucketBawaan()), isiJalur(e.jalur, { uid }));
+}
+
+/**
  * Uid yang punya data kegiatan di satu program: dokumen `skor` (id = uid), kolom `uid` di `absen`, `abstrak`, `koreksi`, `hadiah`,
  * dan `jawaban`, dan dokumen `coba` (id = uid) di semua pertemuan. Hanya uid yang aman sebagai segmen jalur; dokumen dengan `uid`
  * rusak tidak bisa dijangkau per-uid.
@@ -773,13 +784,15 @@ async function berkasBankDipertahankan(db: Firestore, uid: string): Promise<Set<
 }
 
 /**
- * Prefix Storage milik AKUN (tanpa `{pid}`), mis. `bank/{uid}/`. Hanya untuk hapus akun (`pid` null): berkas ini milik orang
- * itu, bukan milik program, jadi `keluarProgram` dan `kelolaPendaftar.hapus` tidak menyentuhnya. Berkas yang masih dirujuk
- * butir bank soal yang dipertahankan tidak dihapus (`berkasBankDipertahankan`); rujukan hanya dibaca bila memang ada berkasnya.
+ * Prefix Storage milik AKUN (tanpa `{pid}`): `bank/{uid}/` dan `fotoAkun/{uid}/` (A-144). Hanya untuk hapus akun (`pid` null):
+ * berkas ini milik orang itu, bukan milik program, jadi `keluarProgram`, `batalDaftarProgram`, dan `kelolaPendaftar.hapus` tidak
+ * menyentuhnya. Khusus `bank`: berkas yang masih dirujuk butir bank soal yang dipertahankan tidak dihapus
+ * (`berkasBankDipertahankan`); rujukan hanya dibaca bila memang ada berkasnya. Entri lain dihapus seluruhnya.
  */
 async function jalankanPrefixStorageAkun(k: Konteks, e: EntriDataPerUid, pid: string | null): Promise<void> {
   if (pid !== null || !idDokumenAman(k.uid)) return;
-  tambah(k, e.nama, await hapusBerkasAwalan(await k.bucket(), isiJalur(e.jalur, { uid: k.uid }), () => berkasBankDipertahankan(k.db, k.uid)));
+  const pertahankan = e.nama === "bank" ? () => berkasBankDipertahankan(k.db, k.uid) : undefined;
+  tambah(k, e.nama, await hapusBerkasAwalan(await k.bucket(), isiJalur(e.jalur, { uid: k.uid }), pertahankan));
 }
 
 /**
