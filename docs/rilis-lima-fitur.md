@@ -2,23 +2,17 @@
 
 Catatan serah terima untuk Anam, ditulis 5 Desember 2026 dini hari. Branch `integrasi-lima-fitur` berisi M1, M2, dan M3. M4 (sertifikat) belum dikerjakan. `main` dan produksi belum berubah (`57975e0`, tag `rilis-konsultasi-hadiah-2026-12-04`).
 
-## 1. Status: belum dirilis
+## 1. Status: dirilis 5 Desember 2026
 
-Belum ada yang di-merge ke `main`, di-push, atau di-deploy. Alasannya, tes Flutter belum bisa dijalankan. Sejak 4 Desember sekitar pukul 23.37, macOS memblokir program Dart bawaan Flutter (`/opt/homebrew/share/flutter/bin/cache/dart-sdk/bin/dart`):
+Dirilis pagi hari 5 Desember 2026, setelah Anam mengizinkan Dart di macOS dan semua gerbang lolos (bagian 3).
 
-- Program itu menggantung saat dijalankan, sehingga `flutter analyze`, `flutter test`, dan `flutter build web` tidak bisa jalan.
-- Log kernel menulis "ASP: Security policy would not allow process".
-- Berkasnya membawa atribut `com.apple.quarantine`.
+- `main` di-fast-forward ke `c0ad16e`, di-push, dan diberi tag `rilis-lima-fitur-2026-12-05`.
+- Indeks naik, dan indeks `kabar(status, mulai desc)` serta override `jawaban.uid` sudah READY.
+- Ke-23 fungsi naik satu per satu (06.58 sampai 07.22 WIB) tanpa galat kuota. `periksa-fungsi-publik`: 22 callable publik, termasuk `kelolaKabar`.
+- Rules Firestore, rules Storage, dan portal naik dalam satu perintah. `VERSI_PORTAL` yang tayang: `2026-12-05-0723-c0ad16e`.
+- Website `/privasi` belum dideploy. Anam menyetujui teksnya. "Terakhir diperbarui" diisi tanggal rilis yang sebenarnya. Versi persetujuan harus selalu naik, dan kenaikannya ikut rilis lanjutan karena server dan portal memakai konstanta yang sama.
 
-Pengaturan keamanan sistem tidak diubah, karena itu keputusan pemilik Mac. Izin rilis malam ini mensyaratkan semua tes lolos, jadi rilis ditunda.
-
-Pilihan untuk membuka blokir, pilih salah satu:
-
-1. Buka **System Settings > Privacy & Security**. Bila ada pesan tentang `dart` yang diblokir, tekan **Allow Anyway**, lalu jalankan `dart --version` sekali lagi.
-2. Hapus atribut karantina dari SDK Flutter yang dipasang lewat Homebrew. Lakukan ini hanya bila Anda yakin berkasnya asli dari paket Homebrew:
-   `xattr -dr com.apple.quarantine /opt/homebrew/share/flutter/bin/cache/dart-sdk`
-
-Pemeriksaan cepat: `timeout 20 /opt/homebrew/share/flutter/bin/cache/dart-sdk/bin/dart --version` harus mencetak versi, bukan keluar dengan kode 124.
+Sebelum rilis, Dart sempat diblokir macOS sejak 4 Desember sekitar pukul 23.37. Anam menyetujui pesan izinnya pada 5 Desember pagi.
 
 ## 2. Isi branch
 
@@ -49,7 +43,9 @@ Semua angka di bawah diambil di `integrasi-lima-fitur`.
 | `npm run test:emulator` | 4510 dari 4510 lolos, di `2a1e5fd` dan diulang setelah semua perbaikan server |
 | `npm run uji:mutasi` | 89 mutan, 89 terbunuh |
 | `apps/web`: `astro check` dan `astro build` | 0 galat, 24 halaman |
-| `flutter analyze`, `flutter test`, `flutter build web` | belum bisa dijalankan (Dart diblokir) |
+| `flutter analyze` | bersih |
+| `flutter test` (berkas tes yang terlacak) | 3604 lolos |
+| `flutter build web` (emulator) | lolos |
 
 Kode portal M3 dan Data saya ditulis tanpa pernah dikompilasi. Peninjau statis sudah mencocokkan API Riverpod 3.4.3, go_router 18.1.2, dan file_picker dengan sumber paketnya, dan galat yang ditemukan sudah diperbaiki di `f671f9a`. Tetap anggap kemungkinan ada galat analyzer atau tes widget yang perlu dibetulkan saat Dart jalan lagi.
 
