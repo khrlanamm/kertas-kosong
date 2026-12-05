@@ -463,6 +463,40 @@ Centang:
 - [ ] Ubah jawaban mempertahankan berkas lama
 - [ ] Tarik dan kabar umum
 
+### S15. Sertifikat dan verifikasi QR tanpa login
+
+Jalankan sesudah S6 (ada peserta yang hadir) dan sebelum S12. Siapkan satu ponsel yang belum login ke portal, dan satu PDF contoh di Google Drive yang bisa dibuka siapa saja yang memiliki link. Cara pakainya ada di [panduan admin bagian 21](panduan-admin-bimbel.md#21-sertifikat).
+
+Langkah:
+
+1. Admin membuat formulir kabar survei untuk peserta dengan **Wajib diisi sebelum sertifikat dibuka**, lalu menerbitkannya.
+2. Admin membuka langkah **Sertifikat**, mengisi **Templat nomor** `{n}/UJI/2026`, menekan **Simpan**, mengisi **Minimal hadir** 1, menekan **Periksa nomor**, mengubah satu baris lewat **Ubah baris**, lalu menekan **Siapkan**.
+3. Admin menekan **Unduh CSV** dan **Unduh QR (ZIP)**, lalu menekan **Tempel link** dan menempel nomor peserta pertama dengan tautan PDF contoh.
+4. Peserta pertama membuka menu akun **Sertifikat saya** sebelum **Sertifikat bisa dibuka** dinyalakan.
+5. Admin menyalakan **Sertifikat bisa dibuka** dan menekan **Simpan**. Peserta pertama menekan **Isi survei dulu**, mengirim survei, lalu menekan **Buka sertifikat**.
+6. Di ponsel yang belum login, pindai salah satu gambar QR dari berkas ZIP dengan kamera.
+7. Di ponsel itu, buka `/v`, ketik kode sertifikat dengan huruf kecil dan spasi, lalu tekan **Periksa**. Ulangi dengan kode yang diubah satu hurufnya.
+8. Admin menekan **Cabut** pada sertifikat peserta kedua dengan alasan, lalu memindai QR peserta kedua lagi.
+
+Hasil yang diharapkan:
+
+- Langkah 2: nomor mulai 001/UJI/2026 dan tidak ada nomor ganda. Peserta yang hadir kurang dari satu kali tidak tercentang.
+- Langkah 3: CSV berpemisah koma dan terbuka rapi di Google Sheets. ZIP berisi satu PNG per sertifikat yang terbaca kamera ponsel. Pratinjau tempel menyebut satu baris cocok.
+- Langkah 4: kartu sertifikat tampil, tetapi menjelaskan bahwa sertifikat belum bisa dibuka.
+- Langkah 5: formulir survei terbuka dari tombol itu. Setelah terkirim, PDF terbuka di tab baru (atau lewat **Buka lagi** bila tab baru ditahan).
+- Langkah 6: halaman verifikasi terbuka tanpa diminta login, menampilkan **Sertifikat sah** dengan nomor, nama, peran, program, dan tanggal terbit, tanpa menu akun dan tanpa popup kabar.
+- Langkah 7: kode yang benar membuka hasil yang sama. Kode yang diubah menampilkan **Sertifikat tidak ditemukan**.
+- Langkah 8: halaman menampilkan **Sertifikat dicabut** dengan tanggal, tanpa alasan. Peserta kedua tidak bisa membuka berkasnya.
+
+Centang:
+
+- [ ] Nomor dari templat, **Minimal hadir**, dan ubah baris benar
+- [ ] CSV dan QR (ZIP) siap dipakai di Canva
+- [ ] Tempel tautan mencocokkan nomor
+- [ ] Survei wajib sebelum **Buka sertifikat**
+- [ ] QR terbuka tanpa login di ponsel lain
+- [ ] Kode salah dan sertifikat dicabut tampil benar
+
 ## 3. Daftar periksa ponsel
 
 Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
@@ -594,5 +628,6 @@ Aturan tangkapan layar: tutup nama, email, nomor telepon, dan wajah. Jangan mene
 | S12 Salin dan hapus program uji | | | | |
 | S13 Geser jadwal dengan alasan | | | | |
 | S14 Kabar, lonceng, dan popup formulir | | | | |
+| S15 Sertifikat dan verifikasi QR tanpa login | | | | |
 | Daftar periksa ponsel | | | | |
 | Uji beban | Alat uji beban | 3 Des 2026 | Ya | 150 akun, `MIN_ABSEN=1`, jalan `beban-20261203-135649`; rincian di bagian 4 |

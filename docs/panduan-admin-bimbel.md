@@ -47,7 +47,7 @@ Program baru berstatus Draf dan belum terlihat oleh peserta. Untuk seminar, isi 
 
 Cara memakai editor:
 
-- Program bimbel punya dua belas langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, **Hadiah**, **Kabar**, dan **Lanjutan**. Seminar punya enam langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, dan **Lanjutan**. Langkah **Kabar** dibahas di bagian 20. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
+- Program bimbel punya tiga belas langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, **Hadiah**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Seminar punya tujuh langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Langkah **Kabar** dibahas di bagian 20, langkah **Sertifikat** di bagian 21. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
 - Langkah yang berisi isian punya tombol **Simpan** sendiri. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**.
 - Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa.
 - Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang.
@@ -526,3 +526,42 @@ Menarik dan menghapus: **Tarik** menyembunyikan kabar dari anggota dan menutup f
 Kabar otomatis: menggeser jadwal (bagian 8.1) menerbitkan kabar info untuk kelas pertemuan itu, tanpa popup. Kabar ini bertanda "Otomatis dari jadwal" di daftar kabar.
 
 Batasan saat ini: anggota hanya melihat 100 kabar terbit terbaru per program dan 100 kabar umum terbaru. Hasil formulir dan unduhan berkas hanya untuk admin. Anggota melihat jawaban formulirnya sendiri, beserta tombol unduh berkasnya, di **Data saya**.
+
+## 21. Sertifikat
+
+Sertifikat dibuat di Canva dari data portal, disimpan di Google Drive, lalu tautannya ditempel kembali ke portal. Setiap sertifikat punya kode unik 12 karakter. QR di sertifikat membuka halaman verifikasi `/v/<kode>` yang bisa dibuka siapa pun tanpa login. Pemegang membuka berkasnya dari menu akun **Sertifikat saya**, dari halaman program, atau dari kartu program selesai di beranda.
+
+Siapa yang bisa menerima:
+
+- Bimbel: anggota diterima semua peran (peserta, tentor, fasilitator). Isi **Minimal hadir** untuk mencentang otomatis peserta yang hadir sebanyak itu atau lebih; tentor dan fasilitator ikut tercentang. Centangan bisa diubah satu per satu.
+- Seminar: peserta diterima yang tercatat hadir. Yang hadir langsung tercentang; yang belum hadir tidak bisa dipilih.
+- Orang yang sudah punya sertifikat di program itu tidak bisa dipilih lagi.
+
+Langkah kerja:
+
+1. Buka langkah **Sertifikat** di editor program. Isi **Templat nomor**, misalnya `{n}/KK/UTBK/2027`. Portal mengganti `{n}` dengan nomor urut tiga digit (001, 002, dan seterusnya). Biarkan **Sertifikat bisa dibuka** mati dulu, lalu tekan **Simpan**. Pengaturan ini tetap bisa diubah setelah program ditandai selesai.
+2. Bila peserta wajib mengisi survei dulu, buat formulir di langkah **Kabar** (bagian 20) dan nyalakan **Wajib diisi sebelum sertifikat dibuka**. Pemeriksaan ini dilakukan server, jadi tidak bisa dilewati.
+3. Di **Siapkan sertifikat**, isi **Minimal hadir** (bimbel), periksa centangan, dan pilih **Tanggal terbit**. **Pilih semua** dan **Kosongkan** membantu memilih cepat.
+4. Tekan **Periksa nomor**. Portal mengisi nomor dari templat dan melewati nomor yang sudah dipakai, termasuk nomor sertifikat yang dicabut. Tekan ikon **Ubah baris** untuk mengganti nomor, nama, peran, atau keterangan satu orang, misalnya "Tentor Penalaran Umum". Nomor yang dipakai dua kali ditolak.
+5. Tekan **Siapkan**. Portal mengirim paling banyak 100 orang sekali kirim dan mengulang sampai selesai. Program draf belum bisa menyiapkan sertifikat.
+6. Di **Sertifikat yang sudah disiapkan**, tekan **Unduh CSV**. Berkasnya berpemisah koma dengan kolom `nomor`, `nama`, `peran`, `keterangan`, `periode`, `tanggal_terbit`, `url_verifikasi`, `kode`, dan `url_berkas`. Sertifikat yang dicabut tidak ikut.
+7. Tekan **Unduh QR (ZIP)**. Isinya satu gambar QR per sertifikat (PNG, paling kecil 600 piksel, dengan tepi putih), dinamai dari nomor sertifikatnya.
+8. Di Canva, buat desain sertifikat lalu pakai fitur "Bulk create" dengan berkas CSV tadi: hubungkan kolom nama, nomor, peran, keterangan, periode, dan tanggal ke teks di desain, dan pasang gambar QR yang namanya sama dengan nomornya. Unduh hasilnya sebagai PDF per orang.
+9. Unggah PDF ke satu folder Google Drive. Atur aksesnya "Siapa saja yang memiliki link" sebagai Pelihat, supaya pemegang bisa membukanya tanpa meminta akses.
+10. Tekan **Tempel link**. Tempel satu baris per sertifikat: nomor atau kode, lalu tautan berkasnya, dipisah koma, titik koma, atau tab (dua kolom yang disalin dari Google Sheets bisa langsung ditempel). Baris judul kolom dilewati. Portal menampilkan berapa baris yang cocok dan alasan baris yang tidak cocok sebelum disimpan. Tautan harus diawali `https://`.
+11. Setelah semua tautan ditempel, nyalakan **Sertifikat bisa dibuka** lalu tekan **Simpan**.
+
+Memperbaiki dan mencabut:
+
+- **Ubah** pada satu sertifikat mengganti nomor, nama, peran, keterangan, tanggal terbit, atau tautan berkasnya. Halaman verifikasi langsung ikut berubah. Bila isi tercetak berubah, buat ulang berkasnya di Canva lalu tempel tautan baru.
+- **Cabut** meminta alasan 5 sampai 200 karakter, lalu tekan **Cabut sertifikat**. Halaman verifikasi menampilkan **Sertifikat dicabut** beserta tanggalnya, tanpa alasan. Pemegang tidak bisa membuka berkasnya lagi. Pencabutan tidak bisa dibatalkan; siapkan sertifikat baru bila perlu.
+- Nomor sertifikat yang dicabut tetap terpakai dan tidak dipakai ulang oleh **Periksa nomor**.
+
+Yang dilihat pemegang:
+
+- **Buka sertifikat** membuka berkas di tab baru. Bila peramban menahan tab baru, pesan di bawah layar punya tombol **Buka lagi**.
+- Bila survei wajib belum diisi, tombolnya menjadi **Isi survei dulu** dan membuka formulir itu. Setelah terkirim, pemegang menekan **Buka sertifikat** lagi. Setelah sekali lolos, survei tidak diminta lagi.
+- Selama **Sertifikat bisa dibuka** mati atau tautan berkas belum ada, kartu sertifikat menjelaskan bahwa berkasnya belum bisa dibuka. Halaman verifikasi tetap bisa dibuka.
+- **Salin tautan verifikasi** menyalin alamat `/v/<kode>` untuk dibagikan, misalnya ke panitia beasiswa.
+
+Data pribadi: tautan berkas hanya dibaca server dan tidak ikut di unduhan **Data saya**. Anggota yang memakai **Keluar dari program** atau **Hapus akun saya** ikut kehilangan sertifikatnya; kodenya lalu tampil **Sertifikat tidak ditemukan**. Menghapus program uji ikut menghapus sertifikatnya, sedangkan sertifikat program sungguhan tetap ada.

@@ -16,12 +16,14 @@ Portal punya dua bagian besar: program bimbel multi-fase (pendaftaran tiga peran
 
 ## 2. Peta rute
 
-Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk anggota program, dan `/daftar` untuk yang lain. Pengguna yang belum masuk dialihkan ke `/masuk`, yang belum memverifikasi email ke `/verifikasi-email`, dan yang belum punya profil ke `/lengkapi-profil`; tujuan asli dibawa lewat parameter `ke` dan dipulihkan setelahnya, termasuk untuk `/absen`. Non-admin tidak bisa membuka rute di bawah `/admin`. Rute khusus anggota dialihkan ke `/daftar` bagi yang bukan anggota. Alamat lama `/cbt` dialihkan ke `/` (dan website mengalihkan `/cbt` ke portal).
+Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk anggota program, dan `/daftar` untuk yang lain. Pengguna yang belum masuk dialihkan ke `/masuk`, yang belum memverifikasi email ke `/verifikasi-email`, dan yang belum punya profil ke `/lengkapi-profil`; tujuan asli dibawa lewat parameter `ke` dan dipulihkan setelahnya, termasuk untuk `/absen`. Non-admin tidak bisa membuka rute di bawah `/admin`. Rute khusus anggota dialihkan ke `/daftar` bagi yang bukan anggota. Alamat lama `/cbt` dialihkan ke `/` (dan website mengalihkan `/cbt` ke portal). Halaman verifikasi sertifikat `/v` dan `/v/<kode>` tidak pernah dialihkan: siapa pun yang memindai QR sertifikat bisa membukanya tanpa akun.
 
 | Rute | Untuk | Isi |
 |---|---|---|
 | `/masuk`, `/verifikasi-email`, `/lengkapi-profil`, `/memuat` | semua | gerbang login, verifikasi email, profil, dan layar muat |
 | `/profil`, `/data-saya` | akun masuk | profil dan data saya |
+| `/v`, `/v/<kode>` | semua, tanpa login | verifikasi sertifikat dari QR: **Sertifikat sah** (nomor, nama, peran, program, periode, keterangan, tanggal terbit), **Sertifikat dicabut**, atau **Sertifikat tidak ditemukan**; `/v` meminta kode. Tanpa menu akun dan tanpa popup kabar |
+| `/sertifikat` | akun berprofil | sertifikat milik sendiri: **Buka sertifikat**, **Isi survei dulu**, salin tautan verifikasi; juga di menu akun (**Sertifikat saya**) |
 | `/kabar` | akun berprofil | kabar umum dan kabar program (sesuai sasaran), formulir: isi dan ubah jawaban; membuka halaman ini menandai semua kabar sudah dilihat |
 | `/daftar` | akun masuk | daftar program yang pendaftarannya dibuka |
 | `/daftar/<peran>` | akun masuk | tujuan tombol daftar di website: satu program terbuka langsung membuka formulirnya, beberapa program menampilkan pilihan |
@@ -51,7 +53,7 @@ Anggota memakai kerangka navigasi bawah (layar sempit) atau samping (layar lebar
 
 ### Program
 
-Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Editor program bimbel punya dua belas langkah, seminar enam (**Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Lanjutan**):
+Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Editor program bimbel punya tiga belas langkah, seminar tujuh (**Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Sertifikat**, **Lanjutan**):
 
 | Langkah | Isi |
 |---|---|
@@ -67,6 +69,7 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | **Peringkat** | papan peringkat (dengan kolom Hadiah), koreksi poin, hitung ulang |
 | **Hadiah** | kampanye poin: penerima dan poinnya, isi dari peringkat tryout, ubah, batalkan |
 | **Kabar** | kabar program dan formulir: info atau formulir, popup, waktu tayang, sasaran peran dan kelas, penyusun pertanyaan (termasuk skala 1-5), templat survei menurut jenis program, syarat sertifikat (`formulir.syaratSertifikat`), sisipkan peringkat tryout, terbitkan, tarik, hapus, hasil dengan ringkasan pilihan dan rata-rata skala, berkas jawaban, CSV |
+| **Sertifikat** | templat nomor dan sakelar **Sertifikat bisa dibuka** (juga untuk program selesai), pilih penerima dengan **Minimal hadir**, **Periksa nomor**, **Siapkan**, **Unduh CSV**, **Unduh QR (ZIP)**, **Tempel link**, ubah, cabut |
 | **Lanjutan** | terbitkan, kembalikan ke draf, tandai selesai, salin, isi data contoh, turunkan rekaman, hapus |
 
 Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih kurang sebelum terbit, dan ikon untuk melihat halaman program seperti yang dilihat siswa. Setiap langkah punya tombol **Simpan** sendiri dan peringatan bila ada perubahan yang belum disimpan. Penjelasan langkah demi langkah ada di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
@@ -131,7 +134,16 @@ Semua anggota memakai `/jadwal` (jadwal kedua kelas dengan kelas sendiri disorot
 
 ### Kabar
 
-Lonceng di bilah atas menghitung kabar terbit yang masih tayang dan dimulai sesudah `bacaanKabar.terakhirDilihat`; membuka `/kabar` menandai semuanya sudah dilihat. Halaman itu memuat kabar umum dan kabar program dari keanggotaan diterima, disaring menurut sasaran peran dan kelas, terbaru di atas. Kabar `popup` tampil sebagai dialog satu per satu (yang mulai paling awal dulu) hanya di halaman anggota (`/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/konsultasi`, `/daftar`, `/program/<id>`, `/kabar`), tidak saat mengerjakan tryout, absen, atau di halaman admin. Popup info hilang setelah **Mengerti** (tercatat di `bacaanKabar.dikonfirmasi`); popup formulir kembali setiap sesi sampai diisi, dan **Nanti** hanya menundanya di sesi itu. Formulir dikirim lewat `kelolaKabar.jawab`: pertanyaan bersyarat yang tersembunyi tidak dikirim, dan berkas (PDF, JPG, PNG, atau WebP, paling besar 2 MB) dikirim sebagai base64. **Ubah jawaban** tersedia selama formulir dibuka. Beranda peserta, tentor, dan fasilitator, juga kartu penjelasan di `/beranda` (mis. pendaftaran yang sedang ditinjau atau program selesai), memuat kartu **Kabar terbaru**: paling banyak tiga kabar terbaru dengan penanda **Baru** menurut aturan lonceng; mengetuk kabar atau **Lihat semua kabar** membuka `/kabar`, dan kartu ini tidak menandai kabar sudah dilihat. Kartu tidak tampil selama kabar dimuat, saat gagal dimuat, atau bila belum ada kabar. Cara admin menyusun kabar ada di [panduan admin bagian 20](panduan-admin-bimbel.md#20-kabar-dan-formulir).
+Lonceng di bilah atas menghitung kabar terbit yang masih tayang dan dimulai sesudah `bacaanKabar.terakhirDilihat`; membuka `/kabar` menandai semuanya sudah dilihat. Halaman itu memuat kabar umum dan kabar program dari keanggotaan diterima, disaring menurut sasaran peran dan kelas, terbaru di atas. Kabar `popup` tampil sebagai dialog satu per satu (yang mulai paling awal dulu) hanya di halaman anggota (`/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/konsultasi`, `/daftar`, `/program/<id>`, `/kabar`, `/sertifikat`), tidak saat mengerjakan tryout, absen, atau di halaman admin. Popup info hilang setelah **Mengerti** (tercatat di `bacaanKabar.dikonfirmasi`); popup formulir kembali setiap sesi sampai diisi, dan **Nanti** hanya menundanya di sesi itu. Formulir dikirim lewat `kelolaKabar.jawab`: pertanyaan bersyarat yang tersembunyi tidak dikirim, dan berkas (PDF, JPG, PNG, atau WebP, paling besar 2 MB) dikirim sebagai base64. **Ubah jawaban** tersedia selama formulir dibuka. Beranda peserta, tentor, dan fasilitator, juga kartu penjelasan di `/beranda` (mis. pendaftaran yang sedang ditinjau atau program selesai), memuat kartu **Kabar terbaru**: paling banyak tiga kabar terbaru dengan penanda **Baru** menurut aturan lonceng; mengetuk kabar atau **Lihat semua kabar** membuka `/kabar`, dan kartu ini tidak menandai kabar sudah dilihat. Kartu tidak tampil selama kabar dimuat, saat gagal dimuat, atau bila belum ada kabar. Cara admin menyusun kabar ada di [panduan admin bagian 20](panduan-admin-bimbel.md#20-kabar-dan-formulir).
+
+### Sertifikat
+
+Sertifikat dibuat panitia di luar portal (Canva) dari data yang disiapkan di langkah **Sertifikat** editor program ([panduan admin bagian 21](panduan-admin-bimbel.md#21-sertifikat)). Setiap sertifikat punya kode 12 karakter yang dicetak sebagai QR berisi `https://kertas-kosong-portal.web.app/v/XXXX-XXXX-XXXX`. Kode yang diketik boleh huruf kecil, berspasi, atau berstrip; huruf O dibaca angka 0, I dan L dibaca 1.
+
+- `/v/<kode>` membaca `verifikasi/{kode}` tanpa login dan menampilkan **Sertifikat sah**, **Sertifikat dicabut** (dengan tanggal dicabut, tanpa alasan), atau **Sertifikat tidak ditemukan**. `/v` meminta kode lalu **Periksa**.
+- `/sertifikat` (menu akun **Sertifikat saya**) memuat sertifikat milik sendiri, terbaru dulu (kueri `sertifikatSaya`). Kartu yang sama tampil di `/program/<id>` dan di kartu program selesai di `/beranda`. **Buka sertifikat** meminta tautan berkas lewat `kelolaKabar.sertifikatBuka` lalu membukanya di tab baru; bila peramban menahan tab baru, **Buka lagi** di pesan bawah membukanya dengan ketukan baru.
+- Sertifikat terkunci bila dicabut, bila panitia belum menyalakan **Sertifikat bisa dibuka**, bila tautan berkas belum ditempel, atau bila formulir kabar program yang ditandai **Wajib diisi sebelum sertifikat dibuka** belum diisi. Untuk yang terakhir tombolnya menjadi **Isi survei dulu**, yang membuka formulir itu; setelah sekali lolos, sertifikat tidak menunggu survei lagi. Server memeriksa ulang semua syarat ini.
+- Tautan berkas tidak pernah dibaca langsung dari Firestore dan tidak ikut di **Data saya**. **Keluar dari program** dan **Hapus akun saya** ikut menghapus sertifikat orang itu, sehingga kodenya tampil tidak ditemukan.
 
 ### Absen
 
