@@ -258,7 +258,9 @@ void main() {
       test('sertifikat: ${k.nama}', () {
         final s = Sertifikat.dariMap(k.id, k.data);
         expect(s.kode, k.id);
-        expect(s.uid, k.data['uid']);
+        expect(s.uid, k.data['uid'] ?? '');
+        expect(s.peran, k.data['peran'] ?? '');
+        expect(s.tambahan, k.data['tambahan'] ?? false);
         expect(s.programId, k.data['programId']);
         expect(s.judulProgram, k.data['judulProgram']);
         expect(s.nomor, k.data['nomor']);

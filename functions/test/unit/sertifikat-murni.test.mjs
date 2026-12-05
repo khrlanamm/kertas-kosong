@@ -373,3 +373,83 @@ describe("skema masukan sertifikat", () => {
     assert.ok(S.periksaMasukan("kelolaKabar", { aksi: "sertifikatTautan", daftar: lebih }).length > 0);
   });
 });
+
+describe("sertifikat tambahan (A-156, A-157)", () => {
+  const ada = [
+    { kode: "AAAAAAAAAAAA", uid: "u-anggota", nomor: "001/KK", status: "aktif" },
+    { kode: "CCCCCCCCCCCC", uid: "u-tamu", nomor: "045/KK", status: "aktif", tambahan: true },
+    { kode: "DDDDDDDDDDDD", uid: "", nomor: "046/KK", status: "aktif", tambahan: true },
+  ];
+
+  test("aktifPerUid melewati sertifikat tambahan, termasuk yang tersambung ke akun", () => {
+    const peta = M.aktifPerUid(ada);
+    assert.deepEqual([...peta.entries()], [["u-anggota", "AAAAAAAAAAAA"]]);
+  });
+
+  test("akun yang tersambung ke sertifikat tambahan tetap bisa menerima sertifikat anggota; nomornya tetap terpakai", () => {
+    const daftar = [
+      { uid: "u-tamu", nomor: "002/KK", nama: "Tamu", peranLabel: "Peserta", keterangan: "" },
+      { uid: "u-lain", nomor: "045/KK", nama: "Lain", peranLabel: "Peserta", keterangan: "" },
+    ];
+    const terdaftar = new Map([
+      ["u-tamu", pendaftar("peserta")],
+      ["u-lain", pendaftar("peserta")],
+    ]);
+    const r = M.rencanaSiapkan("bimbel", daftar, terdaftar, ada);
+    assert.deepEqual(r.buat.map((b) => b.uid), ["u-tamu"]);
+    assert.deepEqual(r.dilewati, [{ uid: "u-lain", alasan: "nomorDipakai" }]);
+    const calon = M.daftarCalon("bimbel", [{ uid: "u-tamu", data: pendaftar("peserta"), nama: "Tamu" }], new Map(), ada);
+    assert.equal(calon[0].sertifikatKode, null);
+  });
+
+  test("galatNomorTambahan: nomor anggota, tambahan, dan yang dicabut terpakai", () => {
+    assert.equal(M.galatNomorTambahan("001/KK", ada), M.GALAT_NOMOR_DIPAKAI);
+    assert.equal(M.galatNomorTambahan("046/KK", ada), M.GALAT_NOMOR_DIPAKAI);
+    assert.equal(M.galatNomorTambahan("002/KK", [...ada, { kode: "EEEEEEEEEEEE", uid: "u", nomor: "002/KK", status: "dicabut" }]), M.GALAT_NOMOR_DIPAKAI);
+    assert.equal(M.galatNomorTambahan("047/KK", ada), null);
+  });
+
+  test("galatProgramSertifikat: draf dan sedang dihapus ditolak, terbit dan selesai boleh", () => {
+    assert.equal(M.galatProgramSertifikat({ status: "draf" }), M.GALAT_PROGRAM_DRAF);
+    assert.equal(M.galatProgramSertifikat({ status: "dihapus" }), M.GALAT_PROGRAM_DIHAPUS);
+    assert.equal(M.galatProgramSertifikat({ status: "terbit" }), null);
+    assert.equal(M.galatProgramSertifikat({ status: "selesai" }), null);
+  });
+
+  test("isiSertifikatTambahan: tanpa peran dan kelas, sah menurut skema bersama persetujuan; verifikasi tanpa uid", () => {
+    const program = { judul: "Seminar Ayo Kuliah 2027", jenis: "seminar", waktuAcara: "Sabtu, 6 Februari 2027", status: "terbit" };
+    const m = { programId: "prog-1", terbit: "2027-02-06", nomor: "045/KK", nama: "Dr. Andi", peranLabel: "Pemateri", keterangan: "", uid: null };
+    const isi = M.isiSertifikatTambahan(m, program);
+    assert.equal(isi.tambahan, true);
+    assert.equal(isi.peran, null);
+    assert.equal(isi.kelas, null);
+    assert.equal(isi.uid, null);
+    assert.equal(isi.periode, "Sabtu, 6 Februari 2027");
+    assert.equal(isi.judulProgram, "Seminar Ayo Kuliah 2027");
+    const dok = { ...isi, persetujuanTampil: waktu(SEKARANG), dibuat: waktu(SEKARANG), diperbarui: waktu(SEKARANG) };
+    assert.deepEqual(S.periksaBentukDokumen("sertifikat", dok, "7K3M9QX2HC5V"), []);
+    assert.deepEqual(S.periksaBentukDokumen("sertifikat", { ...dok, uid: "uid-tamu" }, "7K3M9QX2HC5V"), []);
+    assert.ok(S.periksaBentukDokumen("sertifikat", { ...dok, persetujuanTampil: null }, "7K3M9QX2HC5V").length > 0);
+    const v = M.dataVerifikasi(isi);
+    assert.equal("uid" in v, false);
+    assert.equal("tambahan" in v, false);
+    assert.deepEqual(S.periksaBentukDokumen("verifikasi", v, "7K3M9QX2HC5V"), []);
+  });
+
+  test("surveiDilewati: sertifikat tambahan selalu melewati gerbang survei", () => {
+    const terbuka = { status: "selesai", sertifikat: { templatNomor: "{n}", terbuka: true } };
+    assert.equal(M.surveiDilewati({ uid: "u1", status: "aktif", syaratTerpenuhi: null, tambahan: true }, terbuka), true);
+    assert.equal(M.surveiDilewati({ uid: "u1", status: "aktif", syaratTerpenuhi: null, tambahan: false }, terbuka), false);
+  });
+
+  test("skema masukan: persetujuan wajib true, uid wajib ada (boleh null), tanpa peran", () => {
+    const m = { aksi: "sertifikatTambahan", programId: "prog-uji-2027", terbit: "2027-05-03", nomor: "045/KK", nama: "Dr. Andi", peranLabel: "Pemateri", keterangan: "", uid: null, setujuTampil: true };
+    assert.deepEqual(S.periksaMasukan("kelolaKabar", m), []);
+    assert.deepEqual(S.periksaMasukan("kelolaKabar", { ...m, uid: "uid-tamu" }), []);
+    assert.deepEqual(S.periksaMasukan("kelolaKabar", { ...m, setujuTampil: false }), [`masukan.setujuTampil: ${S.GALAT_SETUJU_TAMPIL}`]);
+    assert.ok(S.periksaMasukan("kelolaKabar", { ...m, setujuTampil: "true" }).length > 0);
+    assert.ok(S.periksaMasukan("kelolaKabar", { ...m, peran: "tentor" }).length > 0);
+    assert.deepEqual(S.periksaMasukan("kelolaKabar", { aksi: "sertifikatSambung", kode: "7K3M9QX2HC5V", uid: null }), []);
+    assert.deepEqual(S.periksaMasukan("kelolaKabar", { aksi: "sertifikatHapus", kode: "7K3M9QX2HC5V" }), []);
+  });
+});

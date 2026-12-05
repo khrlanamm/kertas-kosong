@@ -45,6 +45,7 @@ Sertifikat _sertifikat({
   bool berkas = true,
   bool dicabut = false,
   DateTime? syarat,
+  bool tambahan = false,
 }) => Sertifikat(
   kode: kode,
   uid: uidPesertaContoh,
@@ -62,6 +63,7 @@ Sertifikat _sertifikat({
   dicabutPada: dicabut ? DateTime.utc(2027, 5, 6, 2) : null,
   adaBerkas: berkas,
   syaratTerpenuhi: syarat,
+  tambahan: tambahan,
   dibuat: DateTime.utc(2027, 5, 3, 3),
 );
 
@@ -233,6 +235,13 @@ void main() {
       await _pasang(tester, saya: [_sertifikat(syarat: DateTime.utc(2027, 5, 5))], kabar: [_survei()]);
       expect(_aktif(tester, 'Buka sertifikat'), isTrue);
       expect(find.text('Isi survei dulu'), findsNothing);
+    });
+
+    testWidgets('sertifikat tambahan (A-156) tidak dikunci survei program', (tester) async {
+      await _pasang(tester, saya: [_sertifikat(tambahan: true)], kabar: [_survei()]);
+      expect(find.text('Isi survei dulu'), findsNothing);
+      expect(find.textContaining(pesanSertifikatSurvei), findsNothing);
+      expect(_aktif(tester, 'Buka sertifikat'), isTrue);
     });
 
     testWidgets('survei sudah ditutup sebelum diisi: diberi tahu untuk menghubungi panitia', (tester) async {

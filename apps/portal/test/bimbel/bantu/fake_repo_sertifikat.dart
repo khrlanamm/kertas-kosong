@@ -54,7 +54,7 @@ class FakeRepoSertifikat implements RepoSertifikat {
       } else {
         c.add(urutSertifikatTerbaru([
           for (final s in saya)
-            if (s.uid.isEmpty || s.uid == uid) s,
+            if (s.uid == uid) s,
         ]));
       }
     }

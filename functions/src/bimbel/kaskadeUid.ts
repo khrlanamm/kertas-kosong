@@ -9,7 +9,8 @@
  *
  * Entri tanpa `{pid}` di jalurnya (`keanggotaan`, `bank`, `bank_soal`, `fotoAkun`, `bacaanKabar`, `sertifikat`) jalan sekali
  * setelah semua program. Entri `bank` (gambar soal bank milik akun) hanya jalan untuk hapus akun, tidak untuk keluar dari
- * satu program. Entri `sertifikat` (A-154) untuk satu program hanya menghapus sertifikat program itu.
+ * satu program. Entri `sertifikat` (A-154) untuk satu program hanya menghapus sertifikat anggota program itu; sertifikat
+ * tambahan yang disambungkan ke akun hanya ikut terhapus bersama akun (A-158).
  *
  * Profil `pengguna/{uid}` (termasuk data yang diisi di Profil dan ditampilkan formulir pendaftaran: nomor HP, alamat,
  * tanggal lahir, SNBP, minat, wali) BUKAN entri registri (A-148): milik akun, tidak dibersihkan per program atau oleh
@@ -761,11 +762,15 @@ export async function hapusSertifikatKode(db: Firestore, penulis: PenulisMassal,
   await penulis.tunggu();
 }
 
-/** Sertifikat milik uid (semua program, atau hanya program `pid`) beserta verifikasi dan tautan berkasnya. */
+/**
+ * Sertifikat milik uid beserta verifikasi dan tautan berkasnya: hapus akun (`pid` null) menghapus semuanya, termasuk
+ * sertifikat tambahan yang disambungkan ke akun itu; untuk satu program (`pid`) hanya sertifikat anggota program itu, karena
+ * sertifikat tambahan bukan bagian dari pendaftaran (A-158).
+ */
 async function jalankanSertifikat(k: Konteks, e: EntriDataPerUid, pid: string | null): Promise<void> {
   if (!e.kolom) throw new Error(`Entri ${e.nama}: kolom wajib`);
-  const snap = await k.db.collection(isiJalur(e.jalur, {})).where(e.kolom, "==", k.uid).select("programId").get();
-  const kode = snap.docs.filter((d) => pid === null || d.get("programId") === pid).map((d) => d.id);
+  const snap = await k.db.collection(isiJalur(e.jalur, {})).where(e.kolom, "==", k.uid).select("programId", "tambahan").get();
+  const kode = snap.docs.filter((d) => pid === null || (d.get("programId") === pid && d.get("tambahan") !== true)).map((d) => d.id);
   await hapusSertifikatKode(k.db, k.penulis, kode);
   tambah(k, e.nama, kode.length);
 }

@@ -536,6 +536,7 @@ Siapa yang bisa menerima:
 - Bimbel: anggota diterima semua peran (peserta, tentor, fasilitator). Isi **Minimal hadir** untuk mencentang otomatis peserta yang hadir sebanyak itu atau lebih; tentor dan fasilitator ikut tercentang. Centangan bisa diubah satu per satu.
 - Seminar: peserta diterima yang tercatat hadir. Yang hadir langsung tercentang; yang belum hadir tidak bisa dipilih.
 - Orang yang sudah punya sertifikat di program itu tidak bisa dipilih lagi.
+- Pemateri, narasumber, moderator, MC, panitia, juri, dan orang lain yang tidak mendaftar menerima **sertifikat tambahan** (lihat di bawah).
 
 Langkah kerja:
 
@@ -556,6 +557,21 @@ Memperbaiki dan mencabut:
 - **Ubah** pada satu sertifikat mengganti nomor, nama, peran, keterangan, tanggal terbit, atau tautan berkasnya. Halaman verifikasi langsung ikut berubah. Bila isi tercetak berubah, buat ulang berkasnya di Canva lalu tempel tautan baru.
 - **Cabut** meminta alasan 5 sampai 200 karakter, lalu tekan **Cabut sertifikat**. Halaman verifikasi menampilkan **Sertifikat dicabut** beserta tanggalnya, tanpa alasan. Pemegang tidak bisa membuka berkasnya lagi. Pencabutan tidak bisa dibatalkan; siapkan sertifikat baru bila perlu.
 - Nomor sertifikat yang dicabut tetap terpakai dan tidak dipakai ulang oleh **Periksa nomor**.
+
+Sertifikat tambahan (untuk orang yang tidak mendaftar):
+
+1. Di langkah **Sertifikat**, tekan **Tambah sertifikat tambahan**. Program draf belum bisa membuatnya.
+2. Isi **Nama di sertifikat**, pilih peran (Pemateri, Narasumber, Moderator, MC, Panitia, Juri) atau ketik peran lain, lalu isi keterangan bila perlu, misalnya judul materi. **Nomor** sudah terisi nomor berikutnya dari templat dan boleh diganti. Nomor yang sudah dipakai sertifikat lain ditolak.
+3. Bila orang itu punya akun portal, tekan **Sambungkan ke akun** lalu cari nama atau emailnya. Sertifikatnya lalu tampil di **Sertifikat saya** orang itu, tanpa mendaftarkannya ke program. Tanpa akun, berkasnya Anda kirim sendiri, misalnya lewat WhatsApp.
+4. Tanyakan dulu kepada orang itu, lalu centang **Orang ini setuju namanya tampil di halaman verifikasi**. Tanpa centang, sertifikat tidak bisa disimpan.
+5. Tekan **Simpan**, atau **Simpan dan tambah lagi** untuk langsung mengisi orang berikutnya.
+
+Sertifikat tambahan tampil di **Sertifikat yang sudah disiapkan** dengan label **Tambahan**, dan ikut CSV, QR (ZIP), **Tempel link**, **Ubah**, dan **Cabut** seperti sertifikat lain. Yang berbeda:
+
+- Tidak ada survei wajib. **Sertifikat bisa dibuka** dan tautan berkas tetap berlaku untuk yang tersambung ke akun.
+- Ikon akun di barisnya menyambungkan ke akun lain atau memutuskan sambungan.
+- **Hapus** menghapus sertifikat tambahan beserta halaman verifikasinya, misalnya bila orang itu meminta namanya dihapus. Kodenya lalu tampil **Sertifikat tidak ditemukan** dan nomornya bisa dipakai lagi. Sertifikat anggota tidak bisa dihapus, hanya dicabut.
+- Sertifikat tambahan disimpan sampai panitia menghapusnya. Bila tersambung ke akun, sertifikat itu ikut terhapus saat akun itu dihapus. Sertifikat itu tidak terhapus saat pemiliknya keluar dari program atau dikeluarkan admin.
 
 Yang dilihat pemegang:
 

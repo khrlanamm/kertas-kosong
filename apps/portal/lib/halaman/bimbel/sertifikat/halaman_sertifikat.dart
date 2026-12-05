@@ -135,13 +135,13 @@ class _KartuSertifikatState extends ConsumerState<KartuSertifikat> {
     return p.sertifikat?.terbuka == true;
   }
 
-  /// Formulir syarat sertifikat program ini yang terlihat dan belum diisi. Kosong bila gerbangnya tidak berlaku lagi
-  /// (sudah pernah lolos, atau data program sudah dihapus). Dari build pakai [pantau] true; dari callback pakai false
+  /// Formulir syarat sertifikat program ini yang terlihat dan belum diisi. Kosong bila gerbangnya tidak berlaku (sertifikat
+  /// tambahan, A-156) atau tidak berlaku lagi (sudah pernah lolos, atau data program sudah dihapus). Dari build pakai [pantau] true; dari callback pakai false
   /// supaya provider dibaca, bukan dipantau.
   List<ButirKabar> _surveiBelum({Set<String>? hanya, bool pantau = false}) {
     final programP = programBimbelProvider(_s.programId);
     final p = (pantau ? ref.watch(programP) : ref.read(programP)).value;
-    if (_s.syaratTerpenuhi != null || p?.dataDihapus != null || p?.status == StatusProgram.dihapus) return const [];
+    if (_s.tambahan || _s.syaratTerpenuhi != null || p?.dataDihapus != null || p?.status == StatusProgram.dihapus) return const [];
     final keadaan = (pantau ? ref.watch(keadaanKabarProvider) : ref.read(keadaanKabarProvider)).value;
     if (keadaan == null) return const [];
     return [

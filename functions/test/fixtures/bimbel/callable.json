@@ -2080,6 +2080,7 @@
             "dicabutMs": null,
             "url": "https://drive.google.com/file/d/1AbCdEf/view",
             "syaratTerpenuhi": true,
+            "tambahan": false,
             "dibuatMs": 1809396000000
           },
           {
@@ -2098,6 +2099,26 @@
             "dicabutMs": 1809568800000,
             "url": null,
             "syaratTerpenuhi": false,
+            "tambahan": false,
+            "dibuatMs": 1809396000000
+          },
+          {
+            "kode": "4P5Q6R7S8T9V",
+            "uid": null,
+            "nama": "Dr. Andi Pratama",
+            "nomor": "045/KK/AK/2027",
+            "peran": null,
+            "kelas": null,
+            "peranLabel": "Pemateri",
+            "keterangan": "Pemateri Seminar Strategi UTBK",
+            "periode": "1 Februari 2027 – 30 April 2027",
+            "terbit": "2027-05-03",
+            "status": "aktif",
+            "alasanCabut": null,
+            "dicabutMs": null,
+            "url": null,
+            "syaratTerpenuhi": false,
+            "tambahan": true,
             "dibuatMs": 1809396000000
           }
         ]
@@ -2119,6 +2140,95 @@
       "arah": "keluaran",
       "data": {
         "url": "https://drive.google.com/file/d/1AbCdEf/view"
+      }
+    },
+    {
+      "nama": "sertifikat tambahan tanpa akun",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatTambahan",
+        "programId": "prog-uji-2027",
+        "terbit": "2027-05-03",
+        "nomor": "045/KK/AK/2027",
+        "nama": "Dr. Andi Pratama",
+        "peranLabel": "Pemateri",
+        "keterangan": "Pemateri Seminar Strategi UTBK",
+        "uid": null,
+        "setujuTampil": true
+      }
+    },
+    {
+      "nama": "sertifikat tambahan tersambung ke akun",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatTambahan",
+        "programId": "prog-uji-2027",
+        "terbit": "2027-05-03",
+        "nomor": "046/KK/AK/2027",
+        "nama": "Rahmat Hidayat",
+        "peranLabel": "MC",
+        "keterangan": "",
+        "uid": "uid-tamu-1",
+        "setujuTampil": true
+      }
+    },
+    {
+      "nama": "sertifikat tambahan dibuat",
+      "callable": "kelolaKabar",
+      "aksi": "sertifikatTambahan",
+      "arah": "keluaran",
+      "data": {
+        "kode": "4P5Q6R7S8T9V",
+        "nomor": "045/KK/AK/2027"
+      }
+    },
+    {
+      "nama": "sambungkan sertifikat tambahan ke akun",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatSambung",
+        "kode": "4P5Q6R7S8T9V",
+        "uid": "uid-tamu-1"
+      }
+    },
+    {
+      "nama": "putuskan sambungan sertifikat tambahan",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatSambung",
+        "kode": "4P5Q6R7S8T9V",
+        "uid": null
+      }
+    },
+    {
+      "nama": "sambungan sertifikat berubah",
+      "callable": "kelolaKabar",
+      "aksi": "sertifikatSambung",
+      "arah": "keluaran",
+      "data": {
+        "diubah": true
+      }
+    },
+    {
+      "nama": "hapus sertifikat tambahan",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatHapus",
+        "kode": "4P5Q6R7S8T9V"
+      }
+    },
+    {
+      "nama": "sertifikat tambahan terhapus",
+      "callable": "kelolaKabar",
+      "aksi": "sertifikatHapus",
+      "arah": "keluaran",
+      "data": {
+        "dihapus": true
       }
     }
   ],
@@ -7936,6 +8046,175 @@
       "arah": "masukan",
       "data": {
         "aksi": "sertifikatDaftar"
+      }
+    },
+    {
+      "nama": "tambahan tanpa persetujuan nama tampil",
+      "galat": "Centang persetujuan bahwa orang ini setuju namanya tampil di halaman verifikasi.",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatTambahan",
+        "programId": "prog-uji-2027",
+        "terbit": "2027-05-03",
+        "nomor": "045/KK/AK/2027",
+        "nama": "Dr. Andi Pratama",
+        "peranLabel": "Pemateri",
+        "keterangan": "",
+        "uid": null,
+        "setujuTampil": false
+      }
+    },
+    {
+      "nama": "tambahan tanpa kolom persetujuan",
+      "galat": "masukan.setujuTampil: wajib",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatTambahan",
+        "programId": "prog-uji-2027",
+        "terbit": "2027-05-03",
+        "nomor": "045/KK/AK/2027",
+        "nama": "Dr. Andi Pratama",
+        "peranLabel": "Pemateri",
+        "keterangan": "",
+        "uid": null
+      }
+    },
+    {
+      "nama": "tambahan tanpa kolom uid",
+      "galat": "masukan.uid: wajib",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatTambahan",
+        "programId": "prog-uji-2027",
+        "terbit": "2027-05-03",
+        "nomor": "045/KK/AK/2027",
+        "nama": "Dr. Andi Pratama",
+        "peranLabel": "Pemateri",
+        "keterangan": "",
+        "setujuTampil": true
+      }
+    },
+    {
+      "nama": "tambahan dengan uid berbentuk path",
+      "galat": "masukan.uid: bentuk tidak sah",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatTambahan",
+        "programId": "prog-uji-2027",
+        "terbit": "2027-05-03",
+        "nomor": "045/KK/AK/2027",
+        "nama": "Dr. Andi Pratama",
+        "peranLabel": "Pemateri",
+        "keterangan": "",
+        "uid": "a/b",
+        "setujuTampil": true
+      }
+    },
+    {
+      "nama": "tambahan tanpa nama",
+      "galat": "masukan.nama: panjang harus 1..100",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatTambahan",
+        "programId": "prog-uji-2027",
+        "terbit": "2027-05-03",
+        "nomor": "045/KK/AK/2027",
+        "nama": "",
+        "peranLabel": "Pemateri",
+        "keterangan": "",
+        "uid": null,
+        "setujuTampil": true
+      }
+    },
+    {
+      "nama": "tambahan dengan peran pendaftaran",
+      "galat": "masukan.peran: kunci tidak dikenal",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatTambahan",
+        "programId": "prog-uji-2027",
+        "terbit": "2027-05-03",
+        "nomor": "045/KK/AK/2027",
+        "nama": "Dr. Andi Pratama",
+        "peranLabel": "Pemateri",
+        "keterangan": "",
+        "uid": null,
+        "setujuTampil": true,
+        "peran": "tentor"
+      }
+    },
+    {
+      "nama": "tambahan dengan tanggal terbit salah",
+      "galat": "masukan.terbit: tanggal WIB tidak sah",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatTambahan",
+        "programId": "prog-uji-2027",
+        "terbit": "2027-02-30",
+        "nomor": "045/KK/AK/2027",
+        "nama": "Dr. Andi Pratama",
+        "peranLabel": "Pemateri",
+        "keterangan": "",
+        "uid": null,
+        "setujuTampil": true
+      }
+    },
+    {
+      "nama": "sambung tanpa kolom uid",
+      "galat": "masukan.uid: wajib",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatSambung",
+        "kode": "4P5Q6R7S8T9V"
+      }
+    },
+    {
+      "nama": "hapus dengan kode berstrip",
+      "galat": "masukan.kode: panjang harus 12..12",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "sertifikatHapus",
+        "kode": "4P5Q-6R7S-8T9V"
+      }
+    },
+    {
+      "nama": "keluaran daftar dengan tambahan teks",
+      "galat": "tambahan: harus true atau false",
+      "callable": "kelolaKabar",
+      "arah": "keluaran",
+      "aksi": "sertifikatDaftar",
+      "data": {
+        "terpotong": false,
+        "sertifikat": [
+          {
+            "kode": "4P5Q6R7S8T9V",
+            "uid": null,
+            "nama": "Dr. Andi Pratama",
+            "nomor": "045/KK/AK/2027",
+            "peran": null,
+            "kelas": null,
+            "peranLabel": "Pemateri",
+            "keterangan": "Pemateri Seminar Strategi UTBK",
+            "periode": "1 Februari 2027 – 30 April 2027",
+            "terbit": "2027-05-03",
+            "status": "aktif",
+            "alasanCabut": null,
+            "dicabutMs": null,
+            "url": null,
+            "syaratTerpenuhi": false,
+            "tambahan": "ya",
+            "dibuatMs": 1809396000000
+          }
+        ]
       }
     },
     {

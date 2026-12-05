@@ -249,6 +249,9 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
       "sertifikatTautan",
       "sertifikatCabut",
       "sertifikatDaftar",
+      "sertifikatTambahan",
+      "sertifikatSambung",
+      "sertifikatHapus",
       "sertifikatBuka",
     ]);
     assert.deepEqual([...S.AKSI.ambilFoto], ["akun", "akunSimpan", "akunAdopsi"]);

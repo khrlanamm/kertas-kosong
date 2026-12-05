@@ -56,8 +56,9 @@ export async function sertifikatBuka(req: CallableRequest): Promise<unknown> {
     }
   }
 
-  // Catat lolos gerbang (lengket), hanya bila belum tercatat dan sertifikatnya masih milik pemanggil.
-  if (s.syaratTerpenuhi === null || s.syaratTerpenuhi === undefined) {
+  // Catat lolos gerbang (lengket), hanya bila belum tercatat dan sertifikatnya masih milik pemanggil. Sertifikat tambahan
+  // tidak punya gerbang survei (A-156), jadi tidak dicatat: admin tidak melihat "Survei lolos" untuknya.
+  if (s.tambahan !== true && (s.syaratTerpenuhi === null || s.syaratTerpenuhi === undefined)) {
     await jalankanTransaksi(db, async (tx) => {
       const ulang = await tx.get(refSert);
       if (!ulang.exists || ulang.get("uid") !== uid) return;

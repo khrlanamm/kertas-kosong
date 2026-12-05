@@ -29,6 +29,11 @@ export const GALAT_SURVEI = "Isi survei dulu untuk membuka sertifikat.";
 export const GALAT_UBAH_DICABUT = "Sertifikat yang sudah dicabut tidak bisa diubah.";
 export const GALAT_NOMOR_DIPAKAI = "Nomor sudah dipakai sertifikat lain di program ini.";
 export const GALAT_PROGRAM_DRAF = "Sertifikat hanya untuk program yang sudah terbit.";
+export const GALAT_PROGRAM_DIHAPUS = "Program sedang dihapus.";
+// Sertifikat tambahan (A-157).
+export const GALAT_AKUN_TIDAK_ADA = "Akun portal tidak ditemukan.";
+export const GALAT_HAPUS_BUKAN_TAMBAHAN = "Hanya sertifikat tambahan yang bisa dihapus. Sertifikat anggota dicabut.";
+export const GALAT_SAMBUNG_BUKAN_TAMBAHAN = "Hanya sertifikat tambahan yang bisa disambungkan ke akun.";
 
 /** Galat keputusan `sertifikatBuka` sebelum menjadi `HttpsError` (`details.alasan`, plus `kabar` untuk `survei`). */
 export interface GalatBuka {
@@ -124,6 +129,8 @@ export interface SertifikatAda {
   uid: string;
   nomor: string;
   status: string;
+  /** Sertifikat tambahan (A-156): tidak dihitung sebagai sertifikat anggota uid-nya. */
+  tambahan?: boolean;
 }
 
 /** Pendaftar seminar sudah hadir (`pendaftar.hadir` berupa objek). */
@@ -131,10 +138,13 @@ export function sudahHadirSeminar(pendaftar: Record<string, unknown> | undefined
   return typeof pendaftar?.hadir === "object" && pendaftar.hadir !== null;
 }
 
-/** Kode sertifikat AKTIF per uid. */
+/**
+ * Kode sertifikat anggota AKTIF per uid. Sertifikat tambahan dilewati (A-156): akun yang disambungkan ke sertifikat tambahan
+ * tetap bisa menerima sertifikat anggota di program yang sama.
+ */
 export function aktifPerUid(ada: readonly SertifikatAda[]): Map<string, string> {
   const peta = new Map<string, string>();
-  for (const s of ada) if (s.status === "aktif" && !peta.has(s.uid)) peta.set(s.uid, s.kode);
+  for (const s of ada) if (s.status === "aktif" && s.tambahan !== true && s.uid !== "" && !peta.has(s.uid)) peta.set(s.uid, s.kode);
   return peta;
 }
 
@@ -242,6 +252,50 @@ export function dataVerifikasi(s: Record<string, unknown>): Record<string, unkno
   };
 }
 
+/**
+ * Keadaan program untuk membuat sertifikat (siapkan dan tambahan): galat bila sedang dihapus atau masih draf; program
+ * `selesai` boleh.
+ */
+export function galatProgramSertifikat(program: Record<string, unknown>): string | null {
+  if (program.status === "dihapus") return GALAT_PROGRAM_DIHAPUS;
+  if (program.status === "draf") return GALAT_PROGRAM_DRAF;
+  return null;
+}
+
+/**
+ * Rencana `sertifikatTambahan` (A-157): nomor belum dipakai sertifikat mana pun di program ini (termasuk yang dicabut dan
+ * sertifikat anggota). Null bila boleh dibuat.
+ */
+export function galatNomorTambahan(nomor: string, ada: readonly SertifikatAda[]): string | null {
+  return ada.some((s) => s.nomor === nomor) ? GALAT_NOMOR_DIPAKAI : null;
+}
+
+/** Isi dokumen `sertifikat` tambahan (tanpa stempel waktu; pemanggil menambah `dibuat`, `diperbarui`, `persetujuanTampil`). */
+export function isiSertifikatTambahan(
+  m: { programId: string; terbit: string; nomor: string; nama: string; peranLabel: string; keterangan: string; uid: string | null },
+  program: Record<string, unknown>,
+): Record<string, unknown> {
+  return {
+    uid: m.uid,
+    programId: m.programId,
+    judulProgram: judulUntukSertifikat(program.judul),
+    periode: periodeProgram(program),
+    terbit: m.terbit,
+    peran: null,
+    kelas: null,
+    nama: m.nama,
+    nomor: m.nomor,
+    peranLabel: m.peranLabel,
+    keterangan: m.keterangan,
+    status: "aktif",
+    alasanCabut: null,
+    dicabutPada: null,
+    adaBerkas: false,
+    syaratTerpenuhi: null,
+    tambahan: true,
+  };
+}
+
 /** Judul program untuk sertifikat: dipangkas ke batas; cadangan bila kosong. */
 export function judulUntukSertifikat(judul: unknown): string {
   const j = typeof judul === "string" ? judul.trim().slice(0, BATAS.judulProgramMaks) : "";
@@ -277,8 +331,12 @@ export function programTerbuka(program: Record<string, unknown> | null): boolean
   return typeof p === "object" && p !== null && (p as Record<string, unknown>).terbuka === true;
 }
 
-/** Gerbang survei dilewati: sudah pernah lolos (lengket), program tidak ada atau sedang dihapus, atau data peserta sudah dihapus. */
+/**
+ * Gerbang survei dilewati: sertifikat tambahan (A-156; survei hanya untuk anggota), sudah pernah lolos (lengket), program
+ * tidak ada atau sedang dihapus, atau data peserta sudah dihapus.
+ */
 export function surveiDilewati(sertifikat: Record<string, unknown>, program: Record<string, unknown> | null): boolean {
+  if (sertifikat.tambahan === true) return true;
   if (msDari(sertifikat.syaratTerpenuhi) !== null) return true;
   if (program === null || program.status === "dihapus") return true;
   return msDari(program.dataDihapus) !== null;

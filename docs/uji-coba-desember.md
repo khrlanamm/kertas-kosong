@@ -477,6 +477,9 @@ Langkah:
 6. Di ponsel yang belum login, pindai salah satu gambar QR dari berkas ZIP dengan kamera.
 7. Di ponsel itu, buka `/v`, ketik kode sertifikat dengan huruf kecil dan spasi, lalu tekan **Periksa**. Ulangi dengan kode yang diubah satu hurufnya.
 8. Admin menekan **Cabut** pada sertifikat peserta kedua dengan alasan, lalu memindai QR peserta kedua lagi.
+9. Admin menekan **Tambah sertifikat tambahan**, mengisi nama pemateri contoh, memilih **Pemateri**, menekan **Simpan** tanpa mencentang persetujuan, lalu mencentang **Orang ini setuju namanya tampil di halaman verifikasi** dan menekan **Simpan dan tambah lagi**. Di dialog berikutnya, admin mengisi nama MC contoh, menekan **Sambungkan ke akun**, memilih akun uji yang tidak terdaftar di program, mencentang persetujuan, lalu menekan **Simpan**.
+10. Admin menempel tautan PDF contoh untuk nomor MC lewat **Tempel link**. Akun uji itu membuka **Sertifikat saya**, lalu menekan **Buka sertifikat**.
+11. Di ponsel yang belum login, buka `/v/<kode>` sertifikat pemateri. Admin lalu menekan **Hapus** pada sertifikat pemateri, dan halaman yang sama dimuat ulang.
 
 Hasil yang diharapkan:
 
@@ -487,6 +490,9 @@ Hasil yang diharapkan:
 - Langkah 6: halaman verifikasi terbuka tanpa diminta login, menampilkan **Sertifikat sah** dengan nomor, nama, peran, program, dan tanggal terbit, tanpa menu akun dan tanpa popup kabar.
 - Langkah 7: kode yang benar membuka hasil yang sama. Kode yang diubah menampilkan **Sertifikat tidak ditemukan**.
 - Langkah 8: halaman menampilkan **Sertifikat dicabut** dengan tanggal, tanpa alasan. Peserta kedua tidak bisa membuka berkasnya.
+- Langkah 9: **Simpan** tanpa centang ditolak dengan pesan persetujuan. Nomor terisi otomatis melanjutkan nomor peserta. Kedua sertifikat tampil berlabel **Tambahan**; yang kedua menyebut akun tersambung.
+- Langkah 10: kartu sertifikat MC tampil di akun uji tanpa survei, dan PDF terbuka. Akun uji tidak muncul di daftar pendaftar program.
+- Langkah 11: sebelum dihapus, halaman menampilkan **Sertifikat sah** dengan peran **Pemateri**. Setelah dihapus, halaman menampilkan **Sertifikat tidak ditemukan**.
 
 Centang:
 
@@ -496,6 +502,7 @@ Centang:
 - [ ] Survei wajib sebelum **Buka sertifikat**
 - [ ] QR terbuka tanpa login di ponsel lain
 - [ ] Kode salah dan sertifikat dicabut tampil benar
+- [ ] Sertifikat tambahan: persetujuan wajib, sambung ke akun tanpa mendaftar, dan **Hapus** berjalan
 
 ## 3. Daftar periksa ponsel
 

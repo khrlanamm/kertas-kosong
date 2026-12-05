@@ -1,7 +1,8 @@
 /**
- * Aksi admin sertifikat di `kelolaKabar` (kontrak bagian 8.13, A-149 sampai A-155): `sertifikatCalon`, `sertifikatSiapkan`,
- * `sertifikatUbah`, `sertifikatTautan`, `sertifikatCabut`, dan `sertifikatDaftar`. Setiap aksi memanggil `wajibAdmin` lebih
- * dulu (lewat `gerbangAdmin`), lalu memeriksa masukan.
+ * Aksi admin sertifikat di `kelolaKabar` (kontrak bagian 8.13, A-149 sampai A-157): `sertifikatCalon`, `sertifikatSiapkan`,
+ * `sertifikatUbah`, `sertifikatTautan`, `sertifikatCabut`, `sertifikatDaftar`, dan untuk sertifikat tambahan (orang yang
+ * tidak terdaftar di program) `sertifikatTambahan`, `sertifikatSambung`, `sertifikatHapus`. Setiap aksi memanggil
+ * `wajibAdmin` lebih dulu (lewat `gerbangAdmin`), lalu memeriksa masukan.
  *
  * Data: `sertifikat/{kode}` (pribadi), `verifikasi/{kode}` (publik, tanpa uid), `berkasSertifikat/{kode}` (tautan berkas,
  * hanya server). Ketiganya ditulis bersama di dalam transaksi; `verifikasi` selalu ditulis ulang utuh dari data sertifikat.
@@ -23,12 +24,18 @@ import {
   type KeluaranSertifikatCabut,
   type KeluaranSertifikatCalon,
   type KeluaranSertifikatDaftar,
+  type KeluaranSertifikatHapus,
+  type KeluaranSertifikatSambung,
   type KeluaranSertifikatSiapkan,
+  type KeluaranSertifikatTambahan,
   type KeluaranSertifikatTautan,
   type KeluaranSertifikatUbah,
   type MasukanSertifikatCabut,
+  type MasukanSertifikatHapus,
   type MasukanSertifikatProgram,
+  type MasukanSertifikatSambung,
   type MasukanSertifikatSiapkan,
+  type MasukanSertifikatTambahan,
   type MasukanSertifikatTautan,
   type MasukanSertifikatUbah,
   type Peran,
@@ -37,13 +44,18 @@ import {
 } from "../skema.js";
 import {
   BYTE_KODE,
+  GALAT_AKUN_TIDAK_ADA,
+  GALAT_HAPUS_BUKAN_TAMBAHAN,
   GALAT_NOMOR_DIPAKAI,
-  GALAT_PROGRAM_DRAF,
+  GALAT_SAMBUNG_BUKAN_TAMBAHAN,
   GALAT_SERTIFIKAT_TIDAK_ADA,
   GALAT_UBAH_DICABUT,
   buatKode,
   daftarCalon,
   dataVerifikasi,
+  galatNomorTambahan,
+  galatProgramSertifikat,
+  isiSertifikatTambahan,
   judulUntukSertifikat,
   periodeProgram,
   rencanaSiapkan,
@@ -58,6 +70,7 @@ const PERCOBAAN_KODE = 5;
 export const refSertifikat = (db: Firestore, kode: string) => db.collection(KOLEKSI.sertifikat).doc(kode);
 export const refVerifikasi = (db: Firestore, kode: string) => db.collection(KOLEKSI.verifikasi).doc(kode);
 export const refBerkasSertifikat = (db: Firestore, kode: string) => db.collection(KOLEKSI.berkasSertifikat).doc(kode);
+const refPengguna = (db: Firestore, uid: string) => db.collection(KOLEKSI.pengguna).doc(uid);
 
 /** Sertifikat satu program (ringkas; urutan bebas). */
 function kueriSertifikatProgram(db: Firestore, programId: string) {
@@ -65,7 +78,13 @@ function kueriSertifikatProgram(db: Firestore, programId: string) {
 }
 
 function ringkas(d: { id: string; get(k: string): unknown }): SertifikatAda {
-  return { kode: d.id, uid: String(d.get("uid") ?? ""), nomor: String(d.get("nomor") ?? ""), status: String(d.get("status") ?? "") };
+  return {
+    kode: d.id,
+    uid: String(d.get("uid") ?? ""),
+    nomor: String(d.get("nomor") ?? ""),
+    status: String(d.get("status") ?? ""),
+    tambahan: d.get("tambahan") === true,
+  };
 }
 
 const jenisDari = (program: DocumentData): JenisProgram => (program.jenis === "seminar" ? "seminar" : "bimbel");
@@ -87,7 +106,7 @@ export async function sertifikatCalon(req: CallableRequest): Promise<unknown> {
   const [diterima, skor, ada] = await Promise.all([
     ref.collection(KOLEKSI.pendaftar).where("status", "==", "diterima").limit(maks + 1).get(),
     jenis === "bimbel" ? ref.collection(KOLEKSI.skor).select("hadir").limit(maks).get() : null,
-    kueriSertifikatProgram(db, m.programId).select("uid", "nomor", "status").get(),
+    kueriSertifikatProgram(db, m.programId).select("uid", "nomor", "status", "tambahan").get(),
   ]);
   const hadir = new Map<string, number>();
   for (const d of skor?.docs ?? []) {
@@ -145,8 +164,8 @@ export async function sertifikatSiapkan(req: CallableRequest): Promise<unknown> 
     const snapProgram = await tx.get(refProg);
     if (!snapProgram.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
     const program = snapProgram.data() ?? {};
-    if (program.status === "dihapus") throw new HttpsError("failed-precondition", "Program sedang dihapus.");
-    if (program.status === "draf") throw new HttpsError("failed-precondition", GALAT_PROGRAM_DRAF);
+    const galatProgram = galatProgramSertifikat(program);
+    if (galatProgram !== null) throw new HttpsError("failed-precondition", galatProgram);
     const jenis = jenisDari(program);
 
     const snapPendaftar = await tx.getAll(...m.daftar.map((b) => refProg.collection(KOLEKSI.pendaftar).doc(b.uid)));
@@ -292,10 +311,11 @@ export async function sertifikatDaftar(req: CallableRequest): Promise<unknown> {
   }
   const sertifikat: SertifikatAdmin[] = dok.map((d) => {
     const x = d.data();
-    const peran = peranAtau(x.peran);
+    const tambahan = x.tambahan === true;
+    const peran = tambahan ? null : peranAtau(x.peran);
     return {
       kode: d.id,
-      uid: teksAtau(x.uid),
+      uid: typeof x.uid === "string" && x.uid !== "" ? x.uid : null,
       nama: teksAtau(x.nama),
       nomor: teksAtau(x.nomor),
       peran,
@@ -309,10 +329,95 @@ export async function sertifikatDaftar(req: CallableRequest): Promise<unknown> {
       dicabutMs: msDari(x.dicabutPada),
       url: url.get(d.id) ?? null,
       syaratTerpenuhi: msDari(x.syaratTerpenuhi) !== null,
+      tambahan,
       dibuatMs: msDari(x.dibuat) ?? 0,
     };
   });
   sertifikat.sort((a, b) => a.nomor.localeCompare(b.nomor, "id", { numeric: true }) || (a.kode < b.kode ? -1 : 1));
   const keluaran: KeluaranSertifikatDaftar = { terpotong: snap.size > batas, sertifikat };
   return keluaran;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sertifikat tambahan (A-157): sertifikatTambahan, sertifikatSambung, sertifikatHapus
+// ---------------------------------------------------------------------------------------------
+
+/** Akun portal yang akan disambungkan harus punya profil `pengguna/{uid}`. */
+async function wajibAkun(db: Firestore, tx: Transaction, uid: string | null): Promise<void> {
+  if (uid === null) return;
+  const snap = await tx.get(refPengguna(db, uid));
+  if (!snap.exists) throw new HttpsError("not-found", GALAT_AKUN_TIDAK_ADA);
+}
+
+/**
+ * `sertifikatTambahan {programId, terbit, nomor, nama, peranLabel, keterangan, uid|null, setujuTampil: true}`: satu sertifikat
+ * untuk orang yang tidak terdaftar di program (pemateri, MC, panitia, dan lainnya). SATU transaksi: program dibaca ulang
+ * (draf dan sedang dihapus ditolak), akun yang disambungkan harus ada, nomor belum dipakai sertifikat mana pun di program
+ * ini. Tanpa peran pendaftaran, tanpa gerbang survei; `persetujuanTampil` mencatat saat admin menyatakan persetujuan nama
+ * tampil. Menyambungkan akun TIDAK mendaftarkannya ke program.
+ */
+export async function sertifikatTambahan(req: CallableRequest): Promise<unknown> {
+  const { db, m } = await gerbangAdmin<MasukanSertifikatTambahan>(req);
+  await muatProgramKabar(db, m.programId);
+  const refProg = refProgram(db, m.programId);
+  return jalankanTransaksi(db, async (tx): Promise<KeluaranSertifikatTambahan> => {
+    const snapProgram = await tx.get(refProg);
+    if (!snapProgram.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
+    const program = snapProgram.data() ?? {};
+    const galatProgram = galatProgramSertifikat(program);
+    if (galatProgram !== null) throw new HttpsError("failed-precondition", galatProgram);
+    await wajibAkun(db, tx, m.uid);
+    const ada = (await tx.get(kueriSertifikatProgram(db, m.programId).select("uid", "nomor", "status", "tambahan"))).docs.map(ringkas);
+    const galatNomor = galatNomorTambahan(m.nomor, ada);
+    if (galatNomor !== null) throw new HttpsError("already-exists", galatNomor);
+    const [kode] = (await kodeBaru(db, tx, 1)) as [string];
+    const data = isiSertifikatTambahan(m, program);
+    const sekarang = FieldValue.serverTimestamp();
+    tx.create(refSertifikat(db, kode), { ...data, persetujuanTampil: sekarang, dibuat: sekarang, diperbarui: sekarang });
+    tx.create(refVerifikasi(db, kode), dataVerifikasi(data));
+    return { kode, nomor: m.nomor };
+  });
+}
+
+/** Baca sertifikat tambahan di transaksi; sertifikat anggota ditolak dengan `pesan`. */
+async function bacaTambahan(tx: Transaction, ref: DocumentReference, pesan: string): Promise<DocumentData> {
+  const lama = await bacaSertifikat(tx, ref);
+  if (lama.tambahan !== true) throw new HttpsError("failed-precondition", pesan);
+  return lama;
+}
+
+/**
+ * `sertifikatSambung {kode, uid|null}`: sambungkan sertifikat tambahan ke akun portal (muncul di `/sertifikat` akun itu), atau
+ * putuskan (null). Hanya `uid` yang berubah; halaman verifikasi tidak memuat uid sehingga tidak ditulis ulang. Sertifikat
+ * yang dicabut boleh (misalnya untuk memutuskan sambungan). Tanpa perubahan: `{diubah: false}`.
+ */
+export async function sertifikatSambung(req: CallableRequest): Promise<unknown> {
+  const { db, m } = await gerbangAdmin<MasukanSertifikatSambung>(req);
+  const ref = refSertifikat(db, m.kode);
+  return jalankanTransaksi(db, async (tx): Promise<KeluaranSertifikatSambung> => {
+    const lama = await bacaTambahan(tx, ref, GALAT_SAMBUNG_BUKAN_TAMBAHAN);
+    if ((lama.uid ?? null) === m.uid) return { diubah: false };
+    await wajibAkun(db, tx, m.uid);
+    tx.update(ref, { uid: m.uid, diperbarui: FieldValue.serverTimestamp() });
+    return { diubah: true };
+  });
+}
+
+/**
+ * `sertifikatHapus {kode}`: hapus sertifikat tambahan beserta `verifikasi` dan `berkasSertifikat`-nya dalam satu transaksi
+ * (misalnya atas permintaan orangnya). Kode dan QR-nya lalu tidak berlaku. Sertifikat anggota ditolak (dicabut, bukan
+ * dihapus). Kode yang tidak ada: `{dihapus: false}` (idempoten).
+ */
+export async function sertifikatHapus(req: CallableRequest): Promise<unknown> {
+  const { db, m } = await gerbangAdmin<MasukanSertifikatHapus>(req);
+  const ref = refSertifikat(db, m.kode);
+  return jalankanTransaksi(db, async (tx): Promise<KeluaranSertifikatHapus> => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return { dihapus: false };
+    if (snap.get("tambahan") !== true) throw new HttpsError("failed-precondition", GALAT_HAPUS_BUKAN_TAMBAHAN);
+    tx.delete(refVerifikasi(db, m.kode));
+    tx.delete(refBerkasSertifikat(db, m.kode));
+    tx.delete(ref);
+    return { dihapus: true };
+  });
 }

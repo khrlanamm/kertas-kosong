@@ -120,8 +120,11 @@ abstract final class Kontrak {
   static const String aksiKelolaKabarSertifikatTautan = r'sertifikatTautan';
   static const String aksiKelolaKabarSertifikatCabut = r'sertifikatCabut';
   static const String aksiKelolaKabarSertifikatDaftar = r'sertifikatDaftar';
+  static const String aksiKelolaKabarSertifikatTambahan = r'sertifikatTambahan';
+  static const String aksiKelolaKabarSertifikatSambung = r'sertifikatSambung';
+  static const String aksiKelolaKabarSertifikatHapus = r'sertifikatHapus';
   static const String aksiKelolaKabarSertifikatBuka = r'sertifikatBuka';
-  static const List<String> daftarAksiKelolaKabar = [r'simpan', r'terbit', r'tarik', r'hapus', r'hasil', r'ambilBerkasJawaban', r'jawab', r'ambilBerkas', r'sertifikatCalon', r'sertifikatSiapkan', r'sertifikatUbah', r'sertifikatTautan', r'sertifikatCabut', r'sertifikatDaftar', r'sertifikatBuka'];
+  static const List<String> daftarAksiKelolaKabar = [r'simpan', r'terbit', r'tarik', r'hapus', r'hasil', r'ambilBerkasJawaban', r'jawab', r'ambilBerkas', r'sertifikatCalon', r'sertifikatSiapkan', r'sertifikatUbah', r'sertifikatTautan', r'sertifikatCabut', r'sertifikatDaftar', r'sertifikatTambahan', r'sertifikatSambung', r'sertifikatHapus', r'sertifikatBuka'];
   static const String aksiAmbilFotoAkun = r'akun';
   static const String aksiAmbilFotoAkunSimpan = r'akunSimpan';
   static const String aksiAmbilFotoAkunAdopsi = r'akunAdopsi';

@@ -8,6 +8,8 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/model_sertifikat.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../data/bimbel/providers_sertifikat.dart';
+import '../../../../data/model.dart' show Pengguna;
+import '../../../../data/providers.dart' show repoProvider;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart' show HasilDaftarSertifikat;
 import '../../../../tema.dart';
@@ -19,9 +21,14 @@ import '../../../../widget/umum.dart';
 import '../kabar/hasil_kabar.dart' show pengunduhByteProvider;
 import '../pendaftar/providers_pendaftar.dart' show unduhTeksProvider;
 import 'dialog_sertifikat.dart';
+import 'tambahan_sertifikat.dart' show bukaDialogPilihAkun;
+
+/// Akun portal yang disambungkan ke sertifikat tambahan (A-157), dibaca per uid supaya panel tidak memuat semua akun.
+final akunTersambungProvider = StreamProvider.autoDispose.family<Pengguna?, String>((ref, uid) => ref.watch(repoProvider).pantauPengguna(uid));
 
 /// Bagian "Sertifikat yang sudah disiapkan" langkah Sertifikat (`sertifikatDaftar`): ringkasan, **Unduh CSV** untuk Canva
-/// Bulk Create, **Unduh QR (ZIP)**, **Tempel link** berkas, dan per baris **Ubah** atau **Cabut**.
+/// Bulk Create, **Unduh QR (ZIP)**, **Tempel link** berkas, dan per baris **Ubah** atau **Cabut**. Sertifikat tambahan
+/// (A-157) mendapat lencana "Tambahan", **Sambungkan ke akun**, dan **Hapus**.
 class PanelDaftarSertifikat extends ConsumerStatefulWidget {
   const PanelDaftarSertifikat({super.key, required this.program, this.aktif = true});
 
@@ -108,6 +115,36 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
     });
   }
 
+  Future<void> _sambung(SertifikatAdmin s) async {
+    final p = await bukaDialogPilihAkun(context, bisaPutus: s.tersambung);
+    if (p == null || !mounted) return;
+    await _jalankan(() async {
+      final akun = p.akun;
+      final berubah = await ref.read(fungsiBimbelProvider).sertifikatSambung(s.kode, akun?.uid);
+      _muatUlang();
+      if (!berubah) return null;
+      return akun == null ? 'Sambungan sertifikat ${s.nomor} diputus.' : 'Sertifikat ${s.nomor} disambungkan ke ${akun.nama}.';
+    });
+  }
+
+  Future<void> _hapus(SertifikatAdmin s) async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Hapus sertifikat ${s.nomor}?',
+      isi:
+          'Sertifikat tambahan untuk ${s.nama} dihapus beserta halaman verifikasinya. Kode dan QR-nya tidak berlaku lagi, dan '
+          'nomornya bisa dipakai lagi. Tindakan ini tidak bisa dibatalkan.',
+      ya: 'Hapus sertifikat',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    await _jalankan(() async {
+      await ref.read(fungsiBimbelProvider).sertifikatHapus(s.kode);
+      _muatUlang();
+      return 'Sertifikat ${s.nomor} dihapus.';
+    });
+  }
+
   Future<void> _salin(SertifikatAdmin s) async {
     await Clipboard.setData(ClipboardData(text: urlVerifikasiSertifikat(s.kode)));
     if (mounted) tampilkanPesan(context, 'Tautan verifikasi ${s.nomor} disalin.');
@@ -136,6 +173,11 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
     final tanpaBerkas = sah.where((s) => !s.adaBerkas).length;
     final survei = sah.where((s) => s.syaratTerpenuhi).length;
     final aktif = widget.aktif && !_sibuk;
+    // Nama akun yang disambungkan ke sertifikat tambahan: hanya dokumen akun yang tersambung yang dibaca.
+    final akun = <String, Pengguna?>{
+      for (final s in daftar)
+        if (s.tambahan && s.tersambung) s.uid: ref.watch(akunTersambungProvider(s.uid)).value,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -159,14 +201,16 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
           ],
         ),
         const SizedBox(height: Jarak.s3),
-        for (final s in daftar) _baris(s, aktif),
+        for (final s in daftar) _baris(s, aktif, akun),
       ],
     );
   }
 
-  Widget _baris(SertifikatAdmin s, bool aktif) {
+  Widget _baris(SertifikatAdmin s, bool aktif, Map<String, Pengguna?> akun) {
     final tema = Theme.of(context).textTheme;
+    final pemilik = akun[s.uid];
     final label = <Widget>[
+      if (s.tambahan) const Label('Tambahan', nada: Nada.info),
       if (!s.aktif)
         const Label('Dicabut', nada: Nada.bahaya)
       else ...[
@@ -189,6 +233,15 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
                   [s.peranLabel, if (s.kelas != null) 'kelas ${s.kelas}', formatKodeSertifikat(s.kode), if (s.keterangan.isNotEmpty) s.keterangan].join(', '),
                   style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
                 ),
+                if (s.tambahan)
+                  Text(
+                    !s.tersambung
+                        ? 'Tanpa akun portal'
+                        : pemilik == null
+                        ? 'Tersambung ke akun portal'
+                        : 'Tersambung ke akun ${pemilik.nama} (${pemilik.email})',
+                    style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
+                  ),
                 if (!s.aktif && (s.alasanCabut ?? '').isNotEmpty) Text('Alasan: ${s.alasanCabut}', style: tema.bodySmall),
                 const SizedBox(height: Jarak.s1),
                 Wrap(spacing: Jarak.s1, runSpacing: Jarak.s1, children: label),
@@ -198,8 +251,15 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
           IconButton(tooltip: 'Salin tautan verifikasi', onPressed: () => unawaited(_salin(s)), icon: const Icon(Icons.link)),
           if (s.aktif) ...[
             IconButton(tooltip: 'Ubah', onPressed: aktif ? () => _ubah(s) : null, icon: const Icon(Icons.edit_outlined)),
+            if (s.tambahan)
+              IconButton(
+                tooltip: s.tersambung ? 'Ganti atau putuskan akun' : 'Sambungkan ke akun',
+                onPressed: aktif ? () => _sambung(s) : null,
+                icon: Icon(s.tersambung ? Icons.manage_accounts_outlined : Icons.person_add_alt_outlined),
+              ),
             IconButton(tooltip: 'Cabut', onPressed: aktif ? () => _cabut(s) : null, icon: const Icon(Icons.block, color: Warna.salah)),
           ],
+          if (s.tambahan) IconButton(tooltip: 'Hapus', onPressed: aktif ? () => _hapus(s) : null, icon: const Icon(Icons.delete_outline, color: Warna.salah)),
         ],
       ),
     );

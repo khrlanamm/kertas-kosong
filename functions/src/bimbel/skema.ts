@@ -230,8 +230,8 @@ export const AKSI = {
   ],
   kelolaAbstrak: ["kirim", "tinjau"],
   kelolaBankSoal: ["salinKeTryout"],
-  // Kabar dan formulir (A-130): enam aksi admin, lalu dua aksi anggota. Sertifikat (A-151, A-152): enam aksi admin berawalan
-  // `sertifikat`, lalu satu aksi pemegang (`sertifikatBuka`).
+  // Kabar dan formulir (A-130): enam aksi admin, lalu dua aksi anggota. Sertifikat (A-151, A-152, A-157): sembilan aksi admin
+  // berawalan `sertifikat` (tiga terakhir untuk sertifikat tambahan), lalu satu aksi pemegang (`sertifikatBuka`).
   kelolaKabar: [
     "simpan",
     "terbit",
@@ -247,6 +247,9 @@ export const AKSI = {
     "sertifikatTautan",
     "sertifikatCabut",
     "sertifikatDaftar",
+    "sertifikatTambahan",
+    "sertifikatSambung",
+    "sertifikatHapus",
     "sertifikatBuka",
   ],
   // Foto formal akun (A-141): `aksi` OPSIONAL. Tanpa `aksi` = bentuk lama (berkas pendaftar per program, A-126).
@@ -1137,10 +1140,12 @@ export interface DokBacaanKabar {
  * retensi 2 tahun. `judulProgram`, `periode`, `peran`, dan `kelas` disalin saat dibuat.
  */
 export interface DokSertifikat {
-  uid: string;
+  /** Pemilik. Sertifikat tambahan (A-156): uid akun yang disambungkan admin, atau null bila tidak tersambung. */
+  uid: string | null;
   programId: string;
   judulProgram: string;
-  peran: Peran;
+  /** Peran pendaftaran; null tepat untuk sertifikat tambahan (A-156). */
+  peran: Peran | null;
   kelas: string | null;
   nama: string;
   nomor: string;
@@ -1155,6 +1160,13 @@ export interface DokSertifikat {
   adaBerkas: boolean;
   /** Gerbang survei pernah lolos (lengket): `sertifikatBuka` tidak memeriksa formulir lagi. */
   syaratTerpenuhi: Stempel | null;
+  /**
+   * Sertifikat tambahan (A-156): untuk orang yang tidak terdaftar di program (pemateri, MC, panitia, dan lainnya), dibuat
+   * lewat `sertifikatTambahan`. Tidak ada = sertifikat anggota.
+   */
+  tambahan?: boolean;
+  /** Saat admin menyatakan orang itu setuju namanya tampil di halaman verifikasi (A-156); terisi tepat untuk tambahan. */
+  persetujuanTampil?: Stempel | null;
   dibuat: Stempel;
   diperbarui: Stempel;
 }
@@ -1841,6 +1853,26 @@ export interface MasukanSertifikatBuka {
   aksi: "sertifikatBuka";
   kode: string;
 }
+// --- kelolaKabar: sertifikat tambahan (A-157) ---
+export interface MasukanSertifikatTambahan extends IsiSertifikat {
+  aksi: "sertifikatTambahan";
+  programId: string;
+  terbit: string;
+  /** Akun portal yang disambungkan (sertifikat muncul di `/sertifikat` miliknya), atau null. */
+  uid: string | null;
+  /** Admin menyatakan orang itu setuju namanya tampil di halaman verifikasi; harus true. */
+  setujuTampil: true;
+}
+export interface MasukanSertifikatSambung {
+  aksi: "sertifikatSambung";
+  kode: string;
+  /** null = putuskan sambungan. */
+  uid: string | null;
+}
+export interface MasukanSertifikatHapus {
+  aksi: "sertifikatHapus";
+  kode: string;
+}
 
 export type MasukanKelolaKabar =
   | MasukanKabarSimpan
@@ -1854,7 +1886,10 @@ export type MasukanKelolaKabar =
   | MasukanSertifikatUbah
   | MasukanSertifikatTautan
   | MasukanSertifikatCabut
-  | MasukanSertifikatBuka;
+  | MasukanSertifikatBuka
+  | MasukanSertifikatTambahan
+  | MasukanSertifikatSambung
+  | MasukanSertifikatHapus;
 
 export interface KeluaranKabarSimpan {
   /** true bila kabar baru dibuat (status draf), false bila yang ada diperbarui. */
@@ -1931,10 +1966,12 @@ export interface KeluaranSertifikatCabut {
 /** Satu sertifikat di daftar admin (`sertifikatDaftar`); `url` hanya untuk admin. */
 export interface SertifikatAdmin {
   kode: string;
-  uid: string;
+  /** null = sertifikat tambahan yang tidak tersambung ke akun (A-156). */
+  uid: string | null;
   nama: string;
   nomor: string;
-  peran: Peran;
+  /** null tepat untuk sertifikat tambahan (A-156). */
+  peran: Peran | null;
   kelas: string | null;
   peranLabel: string;
   keterangan: string;
@@ -1945,6 +1982,8 @@ export interface SertifikatAdmin {
   dicabutMs: number | null;
   url: string | null;
   syaratTerpenuhi: boolean;
+  /** Sertifikat tambahan (A-156). */
+  tambahan: boolean;
   dibuatMs: number;
 }
 export interface KeluaranSertifikatDaftar {
@@ -1953,6 +1992,16 @@ export interface KeluaranSertifikatDaftar {
 }
 export interface KeluaranSertifikatBuka {
   url: string;
+}
+export interface KeluaranSertifikatTambahan {
+  kode: string;
+  nomor: string;
+}
+export interface KeluaranSertifikatSambung {
+  diubah: boolean;
+}
+export interface KeluaranSertifikatHapus {
+  dihapus: boolean;
 }
 
 export type MasukanWaktuServer = Record<string, never>;
@@ -2460,6 +2509,9 @@ const spekAnggotaSlot = larik(objek({ uid: tId, nama: teks(1, BATAS.namaMaks) })
 
 // --- Sertifikat (A-149) ---
 
+/** Pesan bila centang persetujuan nama tampil tidak dikirim (A-157); dikutip kontrak bagian 8.13. */
+export const GALAT_SETUJU_TAMPIL = "Centang persetujuan bahwa orang ini setuju namanya tampil di halaman verifikasi.";
+
 const tKodeSertifikat = teks(BATAS.sertifikatKodePanjang, BATAS.sertifikatKodePanjang, RE_KODE_SERTIFIKAT);
 /** Isian sertifikat yang diisi admin (sama di dokumen `sertifikat`, `verifikasi`, dan masukan siapkan/ubah). */
 const kolomIsiSertifikat: Record<string, Pemeriksa> = {
@@ -2886,10 +2938,10 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     diperbarui: waktu,
   }),
   sertifikat: objek({
-    uid: tId,
+    uid: atauNull(tId),
     programId: tId,
     judulProgram: teks(BATAS.judulProgramMin, BATAS.judulProgramMaks),
-    peran: pilihan(ENUM.peran),
+    peran: atauNull(pilihan(ENUM.peran)),
     kelas: atauNull(tKelas),
     ...kolomIsiSertifikat,
     periode: teks(0, BATAS.sertifikatPeriodeMaks),
@@ -2899,6 +2951,8 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     dicabutPada: atauNull(waktu),
     adaBerkas: bool,
     syaratTerpenuhi: atauNull(waktu),
+    tambahan: opsi(bool),
+    persetujuanTampil: opsi(atauNull(waktu)),
     dibuat: waktu,
     diperbarui: waktu,
   }),
@@ -3143,6 +3197,15 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
       if (nama === "sertifikat") {
         cek((d.status === "dicabut") === (d.alasanCabut !== null), "alasanCabut: terisi tepat untuk sertifikat yang dicabut");
         if (d.peran !== "peserta") cek(d.kelas === null, "kelas: hanya peserta yang punya kelas");
+        // Sertifikat tambahan (A-156): tanpa peran pendaftaran, dengan persetujuan nama tampil; uid boleh null (tidak tersambung).
+        if (d.tambahan === true) {
+          cek(d.peran === null, "peran: sertifikat tambahan tidak punya peran pendaftaran");
+          cek(d.persetujuanTampil !== null && d.persetujuanTampil !== undefined, "persetujuanTampil: wajib untuk sertifikat tambahan");
+        } else {
+          cek(d.uid !== null, "uid: wajib untuk sertifikat anggota");
+          cek(d.peran !== null, "peran: wajib untuk sertifikat anggota");
+          cek(d.persetujuanTampil === null || d.persetujuanTampil === undefined, "persetujuanTampil: hanya untuk sertifikat tambahan");
+        }
       }
       break;
     }
@@ -3752,9 +3815,9 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
       sertifikat: larik(
         objek({
           kode: tKodeSertifikat,
-          uid: tId,
+          uid: atauNull(tId),
           ...kolomIsiSertifikat,
-          peran: pilihan(ENUM.peran),
+          peran: atauNull(pilihan(ENUM.peran)),
           kelas: atauNull(tKelas),
           periode: teks(0, BATAS.sertifikatPeriodeMaks),
           terbit: tanggal,
@@ -3763,6 +3826,7 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
           dicabutMs: atauNull(ms),
           url: atauNull(kustom((v) => tautanHttps(v, BATAS.tautanMaks), "harus tautan https")),
           syaratTerpenuhi: bool,
+          tambahan: bool,
           dibuatMs: ms,
         }),
         0,
@@ -3774,6 +3838,26 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
   "kelolaKabar.sertifikatBuka": {
     masukan: objek({ aksi: aksiLiteral("sertifikatBuka"), kode: tKodeSertifikat }),
     keluaran: objek({ url: kustom((v) => tautanHttps(v, BATAS.tautanMaks), "harus tautan https") }),
+  },
+  // Sertifikat tambahan (A-157): untuk orang yang tidak terdaftar di program.
+  "kelolaKabar.sertifikatTambahan": {
+    masukan: objek({
+      aksi: aksiLiteral("sertifikatTambahan"),
+      programId: tPid,
+      terbit: tanggal,
+      ...kolomIsiSertifikat,
+      uid: atauNull(tId),
+      setujuTampil: kustom((v) => v === true, GALAT_SETUJU_TAMPIL),
+    }),
+    keluaran: objek({ kode: tKodeSertifikat, nomor: kolomIsiSertifikat.nomor as Pemeriksa }),
+  },
+  "kelolaKabar.sertifikatSambung": {
+    masukan: objek({ aksi: aksiLiteral("sertifikatSambung"), kode: tKodeSertifikat, uid: atauNull(tId) }),
+    keluaran: objek({ diubah: bool }),
+  },
+  "kelolaKabar.sertifikatHapus": {
+    masukan: objek({ aksi: aksiLiteral("sertifikatHapus"), kode: tKodeSertifikat }),
+    keluaran: objek({ dihapus: bool }),
   },
 };
 
@@ -4324,6 +4408,16 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     istilahTeks: ["halaman verifikasi", "tanpa login", "kode QR"],
     retensi: "sampai akun dihapus, keluar dari program, atau dihapus panitia dari program",
     dihapusSaatAkunDihapus: "ya",
+  },
+  // Sertifikat tambahan (A-159): orang yang tidak mendaftar; disimpan sampai dihapus panitia, atau bersama akun yang disambungkan.
+  {
+    data: "Sertifikat tambahan untuk orang yang tidak mendaftar (nama, peran, keterangan, nomor, tanggal terbit, persetujuan nama tampil, akun yang disambungkan bila ada) beserta data verifikasinya",
+    pemroses: "Firestore (sertifikat, verifikasi, dan berkasSertifikat)",
+    siapaMelihat: "admin; pemilik akun yang disambungkan; data verifikasi: siapa pun yang memegang kode",
+    kataKunci: ["sertifikat tambahan"],
+    istilahTeks: ["sertifikat tambahan", "setuju namanya tampil di halaman verifikasi", "sampai panitia menghapusnya"],
+    retensi: "sampai dihapus panitia; bila disambungkan ke akun, juga ikut terhapus saat akun itu dihapus",
+    dihapusSaatAkunDihapus: "sebagian",
   },
   {
     data: "Status baca kabar (kapan terakhir membuka kotak kabar, kabar yang sudah dikonfirmasi)",

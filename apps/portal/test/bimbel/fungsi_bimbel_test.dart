@@ -241,6 +241,15 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
   'kelolaKabar.sertifikatCabut': (f, d) => f.sertifikatCabut(d['kode'] as String, d['alasan'] as String),
   'kelolaKabar.sertifikatDaftar': (f, d) => f.sertifikatDaftar(d['programId'] as String),
   'kelolaKabar.sertifikatBuka': (f, d) => f.sertifikatBuka(d['kode'] as String),
+  'kelolaKabar.sertifikatTambahan': (f, d) => f.sertifikatTambahan(
+    programId: d['programId'] as String,
+    terbit: d['terbit'] as String,
+    isi: IsiSertifikat(nomor: d['nomor'] as String, nama: d['nama'] as String, peranLabel: d['peranLabel'] as String, keterangan: d['keterangan'] as String),
+    uid: d['uid'] as String?,
+    setujuTampil: d['setujuTampil'] as bool,
+  ),
+  'kelolaKabar.sertifikatSambung': (f, d) => f.sertifikatSambung(d['kode'] as String, d['uid'] as String?),
+  'kelolaKabar.sertifikatHapus': (f, d) => f.sertifikatHapus(d['kode'] as String),
 };
 
 /// Periksa hasil parse terhadap contoh keluaran [o]; nilai yang diharapkan DIBACA dari contoh itu.
@@ -569,10 +578,12 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
       final s = r.sertifikat[i];
       final e = daftar[i];
       expect(s.kode, e['kode']);
-      expect(s.uid, e['uid']);
+      expect(s.uid, e['uid'] ?? '');
       expect(s.nama, e['nama']);
       expect(s.nomor, e['nomor']);
-      expect(s.peran, e['peran']);
+      expect(s.peran, e['peran'] ?? '');
+      expect(s.tambahan, e['tambahan']);
+      expect(s.tersambung, e['uid'] != null);
       expect(s.kelas, e['kelas']);
       expect(s.peranLabel, e['peranLabel']);
       expect(s.keterangan, e['keterangan']);
@@ -587,6 +598,13 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
     }
   },
   'kelolaKabar.sertifikatBuka': (h, o) => expect(h, o['url']),
+  'kelolaKabar.sertifikatTambahan': (h, o) {
+    final r = h as ({String kode, String nomor});
+    expect(r.kode, o['kode']);
+    expect(r.nomor, o['nomor']);
+  },
+  'kelolaKabar.sertifikatSambung': (h, o) => expect(h, o['diubah']),
+  'kelolaKabar.sertifikatHapus': (h, o) => expect(h, o['dihapus']),
 };
 
 /// Argumen sembarang untuk memanggil metode saat yang diuji adalah keluarannya.

@@ -8,9 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/model_sertifikat.dart';
+import 'package:portal/data/model.dart' show Pengguna, Peran;
+import 'package:portal/data/providers.dart' show semuaPenggunaProvider;
 import 'package:portal/halaman/bimbel/admin/kabar/hasil_kabar.dart' show pengunduhByteProvider;
 import 'package:portal/halaman/bimbel/admin/langkah_sertifikat.dart';
 import 'package:portal/halaman/bimbel/admin/pendaftar/providers_pendaftar.dart' show unduhTeksProvider;
+import 'package:portal/halaman/bimbel/admin/sertifikat/daftar_sertifikat.dart' show akunTersambungProvider;
+import 'package:portal/halaman/bimbel/admin/sertifikat/tambahan_sertifikat.dart' show pesanSetujuTampil, saringAkun;
 import 'package:portal/util/bimbel/sertifikat.dart';
 
 import '../admin/bantu_langkah.dart';
@@ -78,6 +82,19 @@ FakeFungsiBimbel _fungsi({Map<String, Object?>? calon, Map<String, Object?>? daf
 
 typedef _Hasil = ({PerekamSimpan perekam, List<(String, String)> teks, List<(String, Uint8List)> byte});
 
+const _akunTamu = Pengguna(uid: 'uid-tamu', nama: 'Rahmat Hidayat', email: 'rahmat@contoh.id', peran: Peran.siswa);
+const _akunLain = Pengguna(uid: 'uid-lain', nama: 'Sinta Ayu', email: 'sinta@contoh.id', peran: Peran.siswa);
+
+/// Sertifikat tambahan di daftar admin (A-156): tanpa peran pendaftaran, [uid] null bila tidak tersambung.
+Map<String, Object?> _tambahan(String kode, String nomor, String nama, {String? uid, String peranLabel = 'Pemateri'}) => {
+  ..._sert(kode, nomor, nama),
+  'uid': uid,
+  'peran': null,
+  'kelas': null,
+  'peranLabel': peranLabel,
+  'tambahan': true,
+};
+
 Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? fungsi, double lebar = 1280, double tinggi = 1000, double skala = 1}) async {
   aturLayar(tester, lebar, tinggi);
   final perekam = PerekamSimpan();
@@ -97,6 +114,8 @@ Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? 
         ...overrideBimbel(repo: repo, fungsi: fungsi ?? _fungsi(), uid: uidAdminContoh),
         unduhTeksProvider.overrideWithValue((nama, isi, {mime = 'text/plain'}) async => teks.add((nama, isi))),
         pengunduhByteProvider.overrideWithValue((nama, data, {mime = 'application/octet-stream'}) async => byte.add((nama, data))),
+        semuaPenggunaProvider.overrideWith((ref) => Stream.value(const [_akunTamu, _akunLain])),
+        akunTersambungProvider.overrideWith((ref, uid) => Stream.value({for (final a in const [_akunTamu, _akunLain]) a.uid: a}[uid])),
       ],
       child: MaterialApp.router(
         theme: temaUji,
@@ -343,6 +362,109 @@ void main() {
     });
   });
 
+  group('sertifikat tambahan (A-157)', () {
+    final daftarTambahan = {
+      'terpotong': false,
+      'sertifikat': [
+        ..._daftar['sertifikat']! as List,
+        _tambahan('4P5Q6R7S8T9V', '004/KK/2027', 'Dr. Andi Pratama', uid: 'uid-tamu'),
+        _tambahan('4P5Q6R7S8T9W', '005/KK/2027', 'Nadia Putri', peranLabel: 'MC'),
+      ],
+    };
+    final dialog = find.byType(AlertDialog);
+    Finder diDialog(Finder f) => find.descendant(of: dialog, matching: f);
+
+    testWidgets('dialog: nomor berikutnya dari templat, persetujuan wajib, akun dipilih lewat cari, lalu sertifikatTambahan', (tester) async {
+      final f = _fungsi()..atur(Kontrak.callableKelolaKabar, {'kode': '4P5Q6R7S8T9V', 'nomor': '004/KK/2027'}, aksi: Kontrak.aksiKelolaKabarSertifikatTambahan);
+      await _pasang(tester, _program(sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': false}), fungsi: f);
+      await ketuk(tester, _tombol('Tambah sertifikat tambahan'));
+      // Nomor 001..003 sudah dipakai (termasuk yang dicabut).
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('tambahan-nomor'))).controller!.text, '004/KK/2027');
+      await isi(tester, find.byKey(const ValueKey('tambahan-nama')), 'Dr. Andi Pratama');
+      await ketuk(tester, diDialog(find.text('Pemateri')));
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('tambahan-peran'))).controller!.text, 'Pemateri');
+      await ketuk(tester, diDialog(find.text('Simpan')));
+      expect(dialog, findsOneWidget, reason: 'persetujuan nama tampil belum dicentang');
+      expect(find.text(pesanSetujuTampil), findsOneWidget);
+      expect(f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatTambahan), isEmpty);
+
+      await ketuk(tester, diDialog(find.text('Sambungkan ke akun')));
+      await isi(tester, find.byKey(const ValueKey('cari-akun')), 'rahmat');
+      expect(find.byKey(const ValueKey('akun-uid-lain')), findsNothing);
+      await ketuk(tester, find.byKey(const ValueKey('akun-uid-tamu')));
+      expect(find.text('Rahmat Hidayat (rahmat@contoh.id)'), findsOneWidget);
+      await ketuk(tester, find.byKey(const ValueKey('tambahan-setuju')));
+      await ketuk(tester, diDialog(find.text('Simpan')));
+      expect(dialog, findsNothing);
+      final kirim = f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatTambahan).single.data as Map;
+      expect(kirim, {
+        'aksi': Kontrak.aksiKelolaKabarSertifikatTambahan,
+        'programId': idProgramContoh,
+        'terbit': kirim['terbit'],
+        'nomor': '004/KK/2027',
+        'nama': 'Dr. Andi Pratama',
+        'peranLabel': 'Pemateri',
+        'keterangan': '',
+        'uid': 'uid-tamu',
+        'setujuTampil': true,
+      });
+      expect(RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(kirim['terbit'] as String), isTrue);
+      expect(find.textContaining('Sertifikat 004/KK/2027 untuk Dr. Andi Pratama dibuat.'), findsOneWidget);
+    });
+
+    testWidgets('Simpan dan tambah lagi membuka dialog berikutnya; tanpa akun mengirim uid null', (tester) async {
+      final f = _fungsi()..atur(Kontrak.callableKelolaKabar, {'kode': '4P5Q6R7S8T9V', 'nomor': '004/KK/2027'}, aksi: Kontrak.aksiKelolaKabarSertifikatTambahan);
+      await _pasang(tester, _program(sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': false}), fungsi: f);
+      await ketuk(tester, _tombol('Tambah sertifikat tambahan'));
+      await isi(tester, find.byKey(const ValueKey('tambahan-nama')), 'Nadia Putri');
+      await isi(tester, find.byKey(const ValueKey('tambahan-peran')), 'Pembawa acara');
+      await ketuk(tester, find.byKey(const ValueKey('tambahan-setuju')));
+      await ketuk(tester, diDialog(find.text('Simpan dan tambah lagi')));
+      expect(dialog, findsOneWidget, reason: 'dialog berikutnya terbuka');
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('tambahan-nama'))).controller!.text, isEmpty);
+      final kirim = f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatTambahan).single.data as Map;
+      expect([kirim['uid'], kirim['peranLabel'], kirim['setujuTampil']], [null, 'Pembawa acara', true]);
+      await ketuk(tester, diDialog(find.text('Batal')));
+      expect(dialog, findsNothing);
+    });
+
+    testWidgets('daftar: lencana Tambahan, akun tersambung, Hapus hanya untuk tambahan dengan konfirmasi', (tester) async {
+      final f = _fungsi(daftar: daftarTambahan)..atur(Kontrak.callableKelolaKabar, {'dihapus': true}, aksi: Kontrak.aksiKelolaKabarSertifikatHapus);
+      await _pasang(tester, _program(), fungsi: f);
+      expect(find.text('Tambahan'), findsNWidgets(2));
+      expect(find.text('Tersambung ke akun Rahmat Hidayat (rahmat@contoh.id)'), findsOneWidget);
+      expect(find.text('Tanpa akun portal'), findsOneWidget);
+      expect(find.byTooltip('Hapus'), findsNWidgets(2));
+      await ketuk(tester, find.byTooltip('Hapus').last);
+      expect(find.text('Hapus sertifikat 005/KK/2027?'), findsOneWidget);
+      await ketuk(tester, diDialog(find.text('Hapus sertifikat')));
+      expect(f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatHapus).single.data, {
+        'aksi': Kontrak.aksiKelolaKabarSertifikatHapus,
+        'kode': '4P5Q6R7S8T9W',
+      });
+    });
+
+    testWidgets('sambung dan putus lewat sertifikatSambung', (tester) async {
+      final f = _fungsi(daftar: daftarTambahan)..atur(Kontrak.callableKelolaKabar, {'diubah': true}, aksi: Kontrak.aksiKelolaKabarSertifikatSambung);
+      await _pasang(tester, _program(), fungsi: f);
+      await ketuk(tester, find.byTooltip('Sambungkan ke akun'));
+      await isi(tester, find.byKey(const ValueKey('cari-akun')), 'sinta');
+      await ketuk(tester, find.byKey(const ValueKey('akun-uid-lain')));
+      await ketuk(tester, find.byTooltip('Ganti atau putuskan akun'));
+      await ketuk(tester, diDialog(find.text('Putuskan sambungan')));
+      expect([for (final p in f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatSambung)) p.data], [
+        {'aksi': Kontrak.aksiKelolaKabarSertifikatSambung, 'kode': '4P5Q6R7S8T9W', 'uid': 'uid-lain'},
+        {'aksi': Kontrak.aksiKelolaKabarSertifikatSambung, 'kode': '4P5Q6R7S8T9V', 'uid': null},
+      ]);
+    });
+
+    test('saringAkun: nama atau email tanpa beda huruf besar-kecil; kosong tanpa hasil', () {
+      expect(saringAkun(const [_akunTamu, _akunLain], ''), isEmpty);
+      expect(saringAkun(const [_akunTamu, _akunLain], 'SINTA@'), [_akunLain]);
+      expect(saringAkun(const [_akunTamu, _akunLain], 'hidayat'), [_akunTamu]);
+    });
+  });
+
   group('tanpa luapan', () {
     for (final (lebar, tinggi) in ukuranLayar) {
       for (final skala in skalaTeks) {
@@ -351,6 +473,21 @@ void main() {
           expect(tester.takeException(), isNull);
           await isi(tester, _kolom('Minimal hadir'), '10');
           await ketuk(tester, _tombol('Periksa nomor'));
+          expect(tester.takeException(), isNull);
+        });
+        testWidgets('${lebar.toInt()}x${tinggi.toInt()} skala $skala dengan sertifikat tambahan dan dialognya', (tester) async {
+          final daftar = {
+            'terpotong': false,
+            'sertifikat': [
+              _tambahan('4P5Q6R7S8T9V', '045/KK/2027', 'Dr. Andi Pratama, M.Pd.', uid: 'uid-tamu'),
+              _tambahan('4P5Q6R7S8T9W', '046/KK/2027', 'Rahmat Hidayat', peranLabel: 'Moderator'),
+            ],
+          };
+          await _pasang(tester, _program(sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': true}), fungsi: _fungsi(daftar: daftar), lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(tester.takeException(), isNull);
+          await ketuk(tester, _tombol('Tambah sertifikat tambahan'));
+          expect(tester.takeException(), isNull);
+          await ketuk(tester, find.text('Simpan').last);
           expect(tester.takeException(), isNull);
         });
       }

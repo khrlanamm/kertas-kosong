@@ -120,6 +120,100 @@
           "_t": "2027-05-04T02:00:00Z"
         }
       }
+    },
+    {
+      "nama": "sertifikat tambahan tanpa akun (A-156)",
+      "id": "4P5Q6R7S8T9V",
+      "data": {
+        "uid": null,
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": null,
+        "kelas": null,
+        "nama": "Dr. Andi Pratama",
+        "nomor": "045/KK/AK/2027",
+        "peranLabel": "Pemateri",
+        "keterangan": "Pemateri Seminar Strategi UTBK",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "tambahan": true,
+        "persetujuanTampil": {
+          "_t": "2027-05-03T01:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "sertifikat tambahan tersambung ke akun (A-156)",
+      "id": "4P5Q6R7S8T9W",
+      "data": {
+        "uid": "uid-tamu-1",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": null,
+        "kelas": null,
+        "nama": "Rahmat Hidayat",
+        "nomor": "046/KK/AK/2027",
+        "peranLabel": "MC",
+        "keterangan": "",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": true,
+        "syaratTerpenuhi": null,
+        "tambahan": true,
+        "persetujuanTampil": {
+          "_t": "2027-05-03T01:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "sertifikat anggota dengan tambahan false dan tanpa persetujuan",
+      "id": "4P5Q6R7S8T9X",
+      "data": {
+        "uid": "uid-tentor-1",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "tentor",
+        "kelas": null,
+        "nama": "Budi Santoso",
+        "nomor": "002/KK/AK/2027",
+        "peranLabel": "Tentor Penalaran Umum",
+        "keterangan": "",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "tambahan": false,
+        "persetujuanTampil": null,
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      }
     }
   ],
   "tidakSah": [
@@ -403,6 +497,257 @@
         }
       },
       "galat": "sertifikat.adaBerkas: wajib"
+    },
+    {
+      "nama": "tambahan dengan peran pendaftaran",
+      "id": "4P5Q6R7S8T9Y",
+      "data": {
+        "uid": null,
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "tentor",
+        "kelas": null,
+        "nama": "Dr. Andi Pratama",
+        "nomor": "045/KK/AK/2027",
+        "peranLabel": "Pemateri",
+        "keterangan": "Pemateri Seminar Strategi UTBK",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "tambahan": true,
+        "persetujuanTampil": {
+          "_t": "2027-05-03T01:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "peran: sertifikat tambahan tidak punya peran pendaftaran"
+    },
+    {
+      "nama": "tambahan tanpa persetujuan nama tampil",
+      "id": "4P5Q6R7S8T9Y",
+      "data": {
+        "uid": null,
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": null,
+        "kelas": null,
+        "nama": "Dr. Andi Pratama",
+        "nomor": "045/KK/AK/2027",
+        "peranLabel": "Pemateri",
+        "keterangan": "Pemateri Seminar Strategi UTBK",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "tambahan": true,
+        "persetujuanTampil": null,
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "persetujuanTampil: wajib untuk sertifikat tambahan"
+    },
+    {
+      "nama": "tambahan tanpa kolom persetujuan",
+      "id": "4P5Q6R7S8T9Y",
+      "data": {
+        "uid": null,
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": null,
+        "kelas": null,
+        "nama": "Dr. Andi Pratama",
+        "nomor": "045/KK/AK/2027",
+        "peranLabel": "Pemateri",
+        "keterangan": "Pemateri Seminar Strategi UTBK",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "tambahan": true,
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "persetujuanTampil: wajib untuk sertifikat tambahan"
+    },
+    {
+      "nama": "tambahan berupa teks",
+      "id": "4P5Q6R7S8T9Y",
+      "data": {
+        "uid": null,
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": null,
+        "kelas": null,
+        "nama": "Dr. Andi Pratama",
+        "nomor": "045/KK/AK/2027",
+        "peranLabel": "Pemateri",
+        "keterangan": "Pemateri Seminar Strategi UTBK",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "tambahan": "ya",
+        "persetujuanTampil": {
+          "_t": "2027-05-03T01:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "tambahan: harus true atau false"
+    },
+    {
+      "nama": "tambahan dengan kelas",
+      "id": "4P5Q6R7S8T9Y",
+      "data": {
+        "uid": null,
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": null,
+        "kelas": "A",
+        "nama": "Dr. Andi Pratama",
+        "nomor": "045/KK/AK/2027",
+        "peranLabel": "Pemateri",
+        "keterangan": "Pemateri Seminar Strategi UTBK",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "tambahan": true,
+        "persetujuanTampil": {
+          "_t": "2027-05-03T01:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "kelas: hanya peserta yang punya kelas"
+    },
+    {
+      "nama": "anggota tanpa uid",
+      "id": "4P5Q6R7S8T9Z",
+      "data": {
+        "uid": null,
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "tentor",
+        "kelas": null,
+        "nama": "Budi Santoso",
+        "nomor": "002/KK/AK/2027",
+        "peranLabel": "Tentor Penalaran Umum",
+        "keterangan": "",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "uid: wajib untuk sertifikat anggota"
+    },
+    {
+      "nama": "anggota tanpa peran",
+      "id": "4P5Q6R7S8T9Z",
+      "data": {
+        "uid": "uid-tentor-1",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": null,
+        "kelas": null,
+        "nama": "Budi Santoso",
+        "nomor": "002/KK/AK/2027",
+        "peranLabel": "Tentor Penalaran Umum",
+        "keterangan": "",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "peran: wajib untuk sertifikat anggota"
+    },
+    {
+      "nama": "anggota dengan persetujuan nama tampil",
+      "id": "4P5Q6R7S8T9Z",
+      "data": {
+        "uid": "uid-tentor-1",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "tentor",
+        "kelas": null,
+        "nama": "Budi Santoso",
+        "nomor": "002/KK/AK/2027",
+        "peranLabel": "Tentor Penalaran Umum",
+        "keterangan": "",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "tambahan": false,
+        "persetujuanTampil": {
+          "_t": "2027-05-03T01:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "persetujuanTampil: hanya untuk sertifikat tambahan"
     }
   ]
 }

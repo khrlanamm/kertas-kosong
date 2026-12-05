@@ -11,11 +11,12 @@ import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'sertifikat/daftar_sertifikat.dart';
 import 'sertifikat/siapkan_sertifikat.dart';
+import 'sertifikat/tambahan_sertifikat.dart';
 import 'widget_program.dart';
 
 /// Langkah "Sertifikat" (bimbel dan seminar; kontrak 4.20 sampai 4.22, 8.13, A-150): pengaturan templat nomor dan sakelar
 /// **Sertifikat bisa dibuka** (lewat `kelolaProgram.simpan`, juga untuk program selesai), menyiapkan sertifikat untuk
-/// penerima, dan mengelola sertifikat yang sudah ada. Berkasnya dibuat di luar portal (Canva) lalu tautannya ditempel.
+/// penerima, sertifikat tambahan untuk orang yang tidak mendaftar (A-157), dan mengelola sertifikat yang sudah ada. Berkasnya dibuat di luar portal (Canva) lalu tautannya ditempel.
 class LangkahSertifikat extends ConsumerStatefulWidget {
   const LangkahSertifikat({super.key, required this.konteks});
 
@@ -136,6 +137,8 @@ class _LangkahSertifikatState extends ConsumerState<LangkahSertifikat> {
                 const Spanduk(nada: Nada.info, pesan: 'Sertifikat bisa disiapkan setelah program terbit.')
               else if (!_bacaSaja) ...[
                 PanelSiapkanSertifikat(program: _p, templat: () => _templat.text.trim()),
+                const SizedBox(height: Jarak.s5),
+                PanelSertifikatTambahan(program: _p, templat: () => _templat.text.trim()),
                 const SizedBox(height: Jarak.s5),
                 PanelDaftarSertifikat(program: _p),
               ],

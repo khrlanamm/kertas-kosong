@@ -713,6 +713,36 @@ class FungsiBimbel {
   Future<HasilDaftarSertifikat> sertifikatDaftar(String programId) async =>
       HasilDaftarSertifikat.dariMap(await _kabar(Kontrak.aksiKelolaKabarSertifikatDaftar, {'programId': programId}));
 
+  /// Buat satu sertifikat tambahan (admin, A-157) untuk orang yang tidak terdaftar di program. [uid] = akun portal yang
+  /// disambungkan, atau null. [setujuTampil] harus true: admin menyatakan orang itu setuju namanya tampil di halaman
+  /// verifikasi. Mengembalikan kode dan nomornya.
+  Future<({String kode, String nomor})> sertifikatTambahan({
+    required String programId,
+    required String terbit,
+    required IsiSertifikat isi,
+    String? uid,
+    required bool setujuTampil,
+  }) async {
+    final d = await _kabar(Kontrak.aksiKelolaKabarSertifikatTambahan, {
+      'programId': programId,
+      'terbit': terbit,
+      'nomor': isi.nomor,
+      'nama': isi.nama,
+      'peranLabel': isi.peranLabel,
+      'keterangan': isi.keterangan,
+      'uid': uid,
+      'setujuTampil': setujuTampil,
+    });
+    return (kode: teksDari(d['kode']), nomor: teksDari(d['nomor']));
+  }
+
+  /// Sambungkan sertifikat tambahan ke akun [uid], atau putuskan (null). True bila ada yang berubah.
+  Future<bool> sertifikatSambung(String kode, String? uid) async =>
+      boolDari((await _kabar(Kontrak.aksiKelolaKabarSertifikatSambung, {'kode': kode, 'uid': uid}))['diubah']);
+
+  /// Hapus sertifikat tambahan beserta halaman verifikasinya. False bila kodenya sudah tidak ada.
+  Future<bool> sertifikatHapus(String kode) async => boolDari((await _kabar(Kontrak.aksiKelolaKabarSertifikatHapus, {'kode': kode}))['dihapus']);
+
   /// Tautan berkas sertifikat milik sendiri (pemegang). Galat `failed-precondition` membawa `details.alasan` (lihat
   /// `Kontrak.daftarAlasanSertifikat`) dan, untuk survei, `details.kabar` (id formulir yang belum diisi).
   Future<String> sertifikatBuka(String kode) async => teksDari((await _kabar(Kontrak.aksiKelolaKabarSertifikatBuka, {'kode': kode}))['url']);

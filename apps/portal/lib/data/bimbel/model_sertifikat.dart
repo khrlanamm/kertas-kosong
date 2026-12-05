@@ -66,6 +66,7 @@ class Sertifikat {
     this.dicabutPada,
     this.adaBerkas = false,
     this.syaratTerpenuhi,
+    this.tambahan = false,
     this.dibuat,
     this.diperbarui,
   });
@@ -77,7 +78,7 @@ class Sertifikat {
   /// Disalin saat dibuat: sertifikat tetap utuh setelah programnya dihapus.
   final String judulProgram;
 
-  /// Peran pendaftaran (`peserta`, `tentor`, `fasilitator`).
+  /// Peran pendaftaran (`peserta`, `tentor`, `fasilitator`); kosong untuk sertifikat tambahan.
   final String peran;
   final String? kelas;
   final String nama;
@@ -101,6 +102,9 @@ class Sertifikat {
 
   /// Gerbang survei pernah lolos (lengket): sertifikat tidak menunggu survei lagi.
   final DateTime? syaratTerpenuhi;
+
+  /// Sertifikat tambahan (A-156): untuk orang yang tidak terdaftar di program (pemateri, MC, panitia), tanpa gerbang survei.
+  final bool tambahan;
   final DateTime? dibuat;
   final DateTime? diperbarui;
 
@@ -128,6 +132,7 @@ class Sertifikat {
       dicabutPada: waktuDari(m['dicabutPada']),
       adaBerkas: boolDari(m['adaBerkas']),
       syaratTerpenuhi: waktuDari(m['syaratTerpenuhi']),
+      tambahan: boolDari(m['tambahan']),
       dibuat: waktuDari(m['dibuat']),
       diperbarui: waktuDari(m['diperbarui']),
     );
@@ -242,10 +247,13 @@ class SertifikatAdmin {
     this.dicabut,
     this.url,
     this.syaratTerpenuhi = false,
+    this.tambahan = false,
     this.dibuat,
   });
 
   final String kode;
+
+  /// Pemilik; kosong untuk sertifikat tambahan yang tidak tersambung ke akun.
   final String uid;
   final String nama;
   final String nomor;
@@ -262,10 +270,16 @@ class SertifikatAdmin {
   /// Tautan berkas sertifikat; null bila belum ditempel.
   final String? url;
   final bool syaratTerpenuhi;
+
+  /// Sertifikat tambahan (A-156): orang yang tidak terdaftar di program; bisa dihapus dan disambungkan ke akun.
+  final bool tambahan;
   final DateTime? dibuat;
 
   bool get aktif => status == StatusSertifikat.aktif;
   bool get adaBerkas => url != null;
+
+  /// Sertifikat tambahan yang tersambung ke akun portal.
+  bool get tersambung => uid.isNotEmpty;
 
   factory SertifikatAdmin.dariMap(Object? v) {
     final m = petaDari(v);
@@ -285,6 +299,7 @@ class SertifikatAdmin {
       dicabut: waktuDari(m['dicabutMs']),
       url: teksAtauNull(m['url']),
       syaratTerpenuhi: boolDari(m['syaratTerpenuhi']),
+      tambahan: boolDari(m['tambahan']),
       dibuat: waktuDari(m['dibuatMs']),
     );
   }

@@ -211,6 +211,7 @@ Map<String, Object?> _sertifikat(Sertifikat s) => {
   'dicabutPada': _waktu(s.dicabutPada),
   'adaBerkas': s.adaBerkas,
   'surveiTerpenuhi': _waktu(s.syaratTerpenuhi),
+  'tambahan': s.tambahan,
   'dibuat': _waktu(s.dibuat),
 };
 

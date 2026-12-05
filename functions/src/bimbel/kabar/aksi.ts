@@ -3,7 +3,17 @@ import type { Pengendali } from "../kirim.js";
 import { AKSI } from "../skema.js";
 import { ambilBerkasJawaban, hapus, hasil, simpan, tarik, terbit } from "./admin.js";
 import { ambilBerkas, jawab } from "./anggota.js";
-import { sertifikatCabut, sertifikatCalon, sertifikatDaftar, sertifikatSiapkan, sertifikatTautan, sertifikatUbah } from "../sertifikat/admin.js";
+import {
+  sertifikatCabut,
+  sertifikatCalon,
+  sertifikatDaftar,
+  sertifikatHapus,
+  sertifikatSambung,
+  sertifikatSiapkan,
+  sertifikatTambahan,
+  sertifikatTautan,
+  sertifikatUbah,
+} from "../sertifikat/admin.js";
 import { sertifikatBuka } from "../sertifikat/pemegang.js";
 
 /** Nama aksi kelolaKabar. Sumber tunggal: AKSI di skema.ts. */
@@ -29,6 +39,10 @@ const pengendaliMentah: Readonly<Record<AksiKelolaKabar, Pengendali>> = {
   sertifikatTautan,
   sertifikatCabut,
   sertifikatDaftar,
+  // Sertifikat tambahan, admin saja (A-157).
+  sertifikatTambahan,
+  sertifikatSambung,
+  sertifikatHapus,
   // Pemegang sertifikat (sertifikat/pemegang.ts): hanya pemiliknya.
   sertifikatBuka,
 };

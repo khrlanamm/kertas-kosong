@@ -194,7 +194,7 @@ Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-mas
 | `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba`, `bukaSeminar`, `tutupSeminar`, `hadirSeminar`, `hapusHadirSeminar`, `kampanyeSimpan`, `hadiahAtur`, `kampanyeBatal`, `geserJadwal` |
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
-| `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `jawab`, `ambilBerkas`, `sertifikatCalon`, `sertifikatSiapkan`, `sertifikatUbah`, `sertifikatTautan`, `sertifikatCabut`, `sertifikatDaftar`, `sertifikatBuka` |
+| `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `jawab`, `ambilBerkas`, `sertifikatCalon`, `sertifikatSiapkan`, `sertifikatUbah`, `sertifikatTautan`, `sertifikatCabut`, `sertifikatDaftar`, `sertifikatTambahan`, `sertifikatSambung`, `sertifikatHapus`, `sertifikatBuka` |
 | `ambilFoto` | `akun`, `akunSimpan`, `akunAdopsi` |
 
 ### 6.3 Ketentuan umum
@@ -310,6 +310,7 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 3. Admin membuat berkasnya di luar portal (mis. Canva ke PDF di Google Drive) dengan QR `https://kertas-kosong-portal.web.app/v/XXXX-XXXX-XXXX`, lalu menempelkan tautannya lewat `sertifikatTautan` (`berkasSertifikat/{kode}`, hanya server).
 4. Admin menyalakan sakelar `program.sertifikat.terbuka`. Pemegang melihat sertifikatnya (kueri `sertifikatSaya`) dan membukanya lewat `sertifikatBuka`, yang mewajibkan formulir kabar ber-`syaratSertifikat` yang menyasarnya sudah dijawab. Siapa pun yang memindai QR membaca `verifikasi/{kode}` tanpa login.
 5. Sertifikat tetap sampai akun dihapus, keluar dari program, atau dihapus dari program (tidak ikut retensi 2 tahun); `hapusProgram` hanya menghapus sertifikat program `uji`. `sertifikatCabut` membuat halaman verifikasi menampilkan "Dicabut".
+6. Sertifikat tambahan (A-156, A-157) untuk orang yang tidak terdaftar (pemateri, MC, panitia): `sertifikatTambahan` membuat satu sertifikat bertanda `tambahan`, tanpa peran pendaftaran dan tanpa gerbang survei, setelah admin mencentang persetujuan nama tampil. `uid` boleh null atau akun portal yang disambungkan (`sertifikatSambung`); sambungan tidak mendaftarkan orangnya ke program. `sertifikatHapus` menghapus sertifikat tambahan beserta verifikasi dan tautannya. Keluar atau dihapus dari program tidak menyentuhnya; hapus akun yang disambungkan ikut menghapusnya (A-158).
 
 ### Bank soal ke tryout
 

@@ -98,6 +98,7 @@ void main() {
       'dicabutPada': null,
       'adaBerkas': true,
       'surveiTerpenuhi': '2027-05-05T03:00:00.000Z',
+      'tambahan': false,
       'dibuat': '2027-05-03T03:00:00.000Z',
     });
     expect(daftar.last['status'], 'dicabut');
