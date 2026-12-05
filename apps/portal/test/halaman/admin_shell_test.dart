@@ -13,11 +13,13 @@ import 'package:portal/tema.dart';
 import '../bimbel/bersama/bantu_bersama.dart' show aturLayar, skalaTeks, ukuranLayar;
 
 // Kerangka panel admin: enam menu (Program, Tryout, Bank soal, Pengguna, Alumni, Kabar), bilah bawah di bawah 900 dp dan rel di
-// atasnya. Bilah bawah ponsel (di bawah 480 dp) hanya memuat lima menu pertama supaya label tetap satu baris.
-// Font portal asli dimuat supaya lebar label terukur seperti di peramban (font bawaan tes selebar 1 em per huruf).
+// atasnya. Bilah bawah ponsel (di bawah 480 dp) memuat empat menu pertama dan Lainnya, yang membuka lembar bawah berisi Alumni
+// dan Kabar, supaya label tetap satu baris. Font portal asli dimuat supaya lebar label terukur seperti di peramban (font bawaan
+// tes selebar 1 em per huruf).
 
-const List<String> _menu = ['Program', 'Tryout', 'Bank soal', 'Pengguna', 'Alumni'];
-const List<String> _menuPenuh = [..._menu, 'Kabar'];
+const List<String> _menu = ['Program', 'Tryout', 'Bank soal', 'Pengguna', 'Lainnya'];
+const List<String> _menuLainnya = ['Alumni', 'Kabar'];
+const List<String> _menuPenuh = ['Program', 'Tryout', 'Bank soal', 'Pengguna', 'Alumni', 'Kabar'];
 
 Future<void> _muatFont() async {
   final pemuat = FontLoader(keluargaFont);
@@ -35,7 +37,7 @@ Future<GoRouter> _pasang(WidgetTester tester, {String lokasi = Rute.adminAlumni,
       ShellRoute(
         builder: (context, state, child) => AdminShell(lokasi: state.matchedLocation, child: child),
         routes: [
-          for (final r in [Rute.adminProgram, Rute.adminUjian, Rute.adminBankSoal, Rute.adminPengguna, Rute.adminAlumni, Rute.adminKabar])
+          for (final r in [Rute.adminProgram, Rute.adminUjian, Rute.adminBankSoal, Rute.adminPengguna, Rute.adminAlumni, Rute.adminKabar, _ruteLain])
             GoRoute(path: r, builder: (context, state) => Center(child: Text('isi $r'))),
         ],
       ),
@@ -53,28 +55,70 @@ Future<GoRouter> _pasang(WidgetTester tester, {String lokasi = Rute.adminAlumni,
   return router;
 }
 
+/// Rute admin di luar keenam menu (tidak ada di portal saat ini): tidak boleh menyorot menu mana pun.
+const String _ruteLain = '/admin/lain';
+
 Finder _label(String teks) => find.descendant(of: find.byType(NavigationBar), matching: find.text(teks));
+
+Finder _diLembar(String teks) => find.descendant(of: find.byType(BottomSheet), matching: find.text(teks));
+
+List<String?> _labelBilah(WidgetTester tester) => [for (final d in tester.widgetList<NavigationDestination>(find.byType(NavigationDestination))) d.label];
+
+int _terpilihBilah(WidgetTester tester) => tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+
+Future<void> _ketuk(WidgetTester tester, Finder f) async {
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
 
 void main() {
   setUpAll(_muatFont);
 
-  testWidgets('bilah bawah: lima menu berurutan dengan Alumni terakhir dan terpilih di /admin/alumni', (tester) async {
+  testWidgets('bilah bawah ponsel: empat menu lalu Lainnya; /admin/alumni menyorot Lainnya', (tester) async {
     await _pasang(tester);
-    expect([for (final d in tester.widgetList<NavigationDestination>(find.byType(NavigationDestination))) d.label], _menu);
-    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 4);
+    expect(_labelBilah(tester), _menu);
+    expect(_terpilihBilah(tester), 4);
     expect(find.text('isi ${Rute.adminAlumni}'), findsOneWidget);
+    expect(find.text('Alumni'), findsNothing);
+    expect(find.text('Kabar'), findsNothing);
   });
 
-  testWidgets('ketuk Alumni membuka /admin/alumni; ketuk Program kembali', (tester) async {
+  testWidgets('Lainnya membuka lembar berisi Alumni dan Kabar; ketuk Kabar membuka /admin/kabar dan Lainnya tetap tersorot', (tester) async {
     final router = await _pasang(tester, lokasi: Rute.adminProgram);
-    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
-    await tester.tap(_label('Alumni'));
-    await tester.pumpAndSettle();
+    expect(_terpilihBilah(tester), 0);
+    await _ketuk(tester, _label('Lainnya'));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    for (final teks in _menuLainnya) {
+      expect(_diLembar(teks), findsOneWidget, reason: teks);
+    }
+    expect(_terpilihBilah(tester), 0, reason: 'membuka lembar tidak mengubah halaman');
+    await _ketuk(tester, _diLembar('Kabar'));
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(router.routerDelegate.currentConfiguration.uri.path, Rute.adminKabar);
+    expect(find.text('isi ${Rute.adminKabar}'), findsOneWidget);
+    expect(_terpilihBilah(tester), 4);
+    // Lembar menandai halaman yang sedang terbuka.
+    await _ketuk(tester, _label('Lainnya'));
+    expect(tester.widget<ListTile>(find.ancestor(of: _diLembar('Kabar'), matching: find.byType(ListTile))).selected, isTrue);
+    expect(tester.widget<ListTile>(find.ancestor(of: _diLembar('Alumni'), matching: find.byType(ListTile))).selected, isFalse);
+    await _ketuk(tester, _diLembar('Alumni'));
     expect(router.routerDelegate.currentConfiguration.uri.path, Rute.adminAlumni);
-    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 4);
-    await tester.tap(_label('Program'));
-    await tester.pumpAndSettle();
+    expect(_terpilihBilah(tester), 4);
+    await _ketuk(tester, _label('Program'));
     expect(router.routerDelegate.currentConfiguration.uri.path, Rute.adminProgram);
+    expect(_terpilihBilah(tester), 0);
+  });
+
+  testWidgets('halaman di luar menu: rel dan bilah bawah tidak menyorot apa pun', (tester) async {
+    await _pasang(tester, lokasi: _ruteLain, lebar: 1280, tinggi: 800);
+    expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex, isNull);
+    await _pasang(tester, lokasi: _ruteLain);
+    // NavigationBar selalu memilih satu indeks; item itu harus tergambar sama dengan item lain yang tidak terpilih.
+    TextStyle? gaya(String teks) => tester.renderObject<RenderParagraph>(_label(teks)).text.style;
+    expect(gaya('Program')?.fontWeight, gaya('Tryout')?.fontWeight);
+    expect(gaya('Program')?.color, gaya('Tryout')?.color);
+    final indikator = NavigationBarTheme.of(tester.element(find.byType(NavigationBar))).indicatorColor;
+    expect(indikator, Colors.transparent);
   });
 
   testWidgets('rel di layar lebar memuat keenam menu', (tester) async {
@@ -82,6 +126,7 @@ void main() {
     final rel = tester.widget<NavigationRail>(find.byType(NavigationRail));
     expect([for (final d in rel.destinations) (d.label as Text).data], _menuPenuh);
     expect(rel.selectedIndex, 4);
+    expect(find.byType(NavigationBar), findsNothing);
   });
 
   testWidgets('rel: ketuk Kabar membuka /admin/kabar dan menyorotnya', (tester) async {
@@ -92,37 +137,60 @@ void main() {
     expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex, 5);
   });
 
-  testWidgets('bilah bawah tablet (768 dp) memuat keenam menu; ponsel (390 dp) lima', (tester) async {
+  testWidgets('bilah bawah tablet (768 dp) memuat keenam menu tanpa Lainnya; ponsel (390 dp) empat dan Lainnya', (tester) async {
     await _pasang(tester, lebar: 768, tinggi: 1024, lokasi: Rute.adminKabar);
-    expect([for (final d in tester.widgetList<NavigationDestination>(find.byType(NavigationDestination))) d.label], _menuPenuh);
-    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 5);
-    await _pasang(tester);
-    expect([for (final d in tester.widgetList<NavigationDestination>(find.byType(NavigationDestination))) d.label], _menu);
+    expect(_labelBilah(tester), _menuPenuh);
+    expect(_terpilihBilah(tester), 5);
+    await _pasang(tester, lebar: 479, lokasi: Rute.adminKabar);
+    expect(_labelBilah(tester), _menu);
+    expect(_terpilihBilah(tester), 4);
+    await _pasang(tester, lebar: 480, lokasi: Rute.adminKabar);
+    expect(_labelBilah(tester), _menuPenuh);
   });
 
   for (final skala in skalaTeks) {
-    testWidgets('390 dp, skala teks $skala: tiap label muat satu baris dan item minimal 48 dp', (tester) async {
+    testWidgets('390 dp, skala teks $skala: tiap label satu baris dan item minimal 48 dp, di bilah dan di lembar Lainnya', (tester) async {
       await _pasang(tester, skala: skala);
-      for (final teks in _menu) {
-        final p = tester.renderObject<RenderParagraph>(_label(teks));
+      void satuBaris(Finder f, String teks) {
+        final p = tester.renderObject<RenderParagraph>(f);
         // Lebar alami label (tanpa dibungkus) tidak melebihi lebar yang tersedia: satu baris.
         expect(p.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(p.size.width + 0.5), reason: '"$teks" terbungkus');
+      }
+
+      for (final teks in _menu) {
+        satuBaris(_label(teks), teks);
       }
       for (var i = 0; i < _menu.length; i++) {
         final ukuran = tester.getSize(find.byType(NavigationDestination).at(i));
         expect(ukuran.width, greaterThanOrEqualTo(48));
         expect(ukuran.height, greaterThanOrEqualTo(48));
       }
+      await _ketuk(tester, _label('Lainnya'));
+      for (final teks in _menuLainnya) {
+        satuBaris(_diLembar(teks), teks);
+        final ukuran = tester.getSize(find.ancestor(of: _diLembar(teks), matching: find.byType(ListTile)));
+        expect(ukuran.height, greaterThanOrEqualTo(48), reason: teks);
+      }
     });
   }
 
   for (final (lebar, tinggi) in ukuranLayar) {
     for (final skala in skalaTeks) {
-      testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
+      testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala, termasuk lembar Lainnya', (tester) async {
         await _pasang(tester, lebar: lebar, tinggi: tinggi, skala: skala);
         expect(tester.takeException(), isNull);
-        for (final teks in _menu) {
+        final ponsel = lebar < AdminShell.lebarEnamMenu;
+        for (final teks in ponsel ? _menu : _menuPenuh) {
           expect(find.text(teks), findsOneWidget, reason: teks);
+        }
+        if (ponsel) {
+          await _ketuk(tester, _label('Lainnya'));
+          expect(tester.takeException(), isNull);
+          for (final teks in _menuLainnya) {
+            expect(_diLembar(teks), findsOneWidget, reason: teks);
+            // Bisa dijangkau: di dalam layar.
+            expect(tester.getRect(_diLembar(teks)).bottom, lessThanOrEqualTo(tinggi), reason: teks);
+          }
         }
       });
     }
