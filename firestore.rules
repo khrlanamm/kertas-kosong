@@ -607,6 +607,21 @@ service cloud.firestore {
         && exists(dokPengguna());
     }
 
+    // Sertifikat (A-149, A-153): pemilik membaca miliknya (list wajib `where uid == saya` dan limit <= 50); admin semua. Ditulis
+    // hanya server (kelolaKabar.sertifikat*). Tautan berkas ada di `berkasSertifikat/{kode}`, yang sengaja tanpa rule.
+    match /sertifikat/{kode} {
+      allow get: if (portalSah() && resource.data.uid == request.auth.uid) || admin();
+      allow list: if (portalSah() && request.query.limit <= 50 && resource.data.uid == request.auth.uid) || admin();
+      allow write: if false;
+    }
+
+    // Verifikasi publik sertifikat (A-149, A-153): siapa pun yang memegang kode membaca satu dokumen, tanpa login. Tanpa list,
+    // supaya kode tidak bisa dihimpun; tanpa uid dan tanpa alasan pencabutan. Ditulis hanya server.
+    match /verifikasi/{kode} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
     // Daftar pendaftaran milik sendiri di semua program (collection group query). Admin ikut diizinkan.
     // Satu-satunya aturan collection group; nama subkoleksi `pendaftar` tidak dipakai di tempat lain.
     match /{jalur=**}/pendaftar/{uid} {

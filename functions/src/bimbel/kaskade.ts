@@ -1,5 +1,6 @@
 // Kaskade tingkat PROGRAM: pratinjau dan penghapusan program beserta isinya (kontrak bagian 4.15, 8.3 `pratinjauHapus`,
-// 8.4 `hapusProgram`, 8.10, 12; amandemen A-09, A-31, A-56). Kaskade per-uid (registri `KOLEKSI_DATA_PER_UID`) ada di berkas
+// 8.4 `hapusProgram`, 8.10, 12; amandemen A-09, A-31, A-56, A-154: sertifikat program `uji` ikut terhapus, sertifikat program
+// asli tetap). Kaskade per-uid (registri `KOLEKSI_DATA_PER_UID`) ada di berkas
 // lain; berkas ini tidak menyentuhnya.
 //
 // Modul BERAT (Storage, penghapusan massal): diimpor malas di dalam pengendali (`await import("../kaskade.js")`), bukan
@@ -449,7 +450,7 @@ export async function pratinjauKaskade(
   programId: string,
 ): Promise<KeluaranProgramPratinjauHapus> {
   const ref = db.collection(KOLEKSI.program).doc(programId);
-  const [pendaftar, keanggotaan, materi, absen, bank, ujian, foto] = await Promise.all([
+  const [pendaftar, keanggotaan, materi, absen, bank, ujian, foto, sertifikat, program] = await Promise.all([
     ref.collection(KOLEKSI.pendaftar).count().get(),
     db.collection(KOLEKSI.keanggotaan).where("programId", "==", programId).count().get(),
     ref.collection(KOLEKSI.materi).count().get(),
@@ -457,6 +458,8 @@ export async function pratinjauKaskade(
     db.collection(KOLEKSI.bankSoal).where("programId", "==", programId).count().get(),
     db.collection(KOLEKSI.ujian).where("programId", "==", programId).limit(TRYOUT_PRATINJAU_MAKS).get(),
     hitungBerkasStorage(bucket, awalanStorageProgram(programId)[0]),
+    db.collection(KOLEKSI.sertifikat).where("programId", "==", programId).count().get(),
+    ref.get(),
   ]);
   const tryout = await Promise.all(
     ujian.docs.map(async (d) => ({
@@ -476,7 +479,28 @@ export async function pratinjauKaskade(
     },
     tryout,
     jumlahBankSoal: bank.data().count,
+    sertifikat: { jumlah: sertifikat.data().count, ikutDihapus: program.get("uji") === true },
   };
+}
+
+/**
+ * Hapus semua sertifikat satu program beserta `verifikasi` dan `berkasSertifikat`-nya (A-154; hanya untuk program `uji`).
+ * Per batch 130 sertifikat (tiga dokumen per sertifikat, terkomit bersama). Berhalaman dan idempoten.
+ */
+export async function hapusSertifikatProgram(db: Firestore, programId: string): Promise<number> {
+  let jumlah = 0;
+  for (;;) {
+    const snap = await db.collection(KOLEKSI.sertifikat).where("programId", "==", programId).select().limit(130).get();
+    if (snap.empty) return jumlah;
+    const batch = db.batch();
+    for (const d of snap.docs) {
+      batch.delete(db.collection(KOLEKSI.verifikasi).doc(d.id));
+      batch.delete(db.collection(KOLEKSI.berkasSertifikat).doc(d.id));
+      batch.delete(d.ref);
+    }
+    await batch.commit();
+    jumlah += snap.size;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -516,6 +540,7 @@ async function tandaiDihapus(db: Firestore, ref: DocumentReference<DocumentData>
  * (0) periksa konfirmasi, kelayakan (termasuk isi bagi draf kosong), dan `hapusUjianIds` TANPA mengubah apa pun;
  * (1) tandai `dihapus`; (2) Storage `foto/{pid}/` dan `materi/{pid}/`; (3) `keanggotaan` ber-`programId` ini;
  * (4) tryout: yang di `hapusUjianIds` dihapus, sisanya dilepas; (5) `bank_soal`: draf dan perlu_revisi dihapus, sisanya dilepas;
+ * (5b) program `uji` saja: sertifikat beserta verifikasi dan tautan berkasnya (sertifikat program asli tetap, A-154);
  * (6) SATU sapuan `keanggotaan` lagi untuk penulis yang terlambat (keanggotaan ada di luar subpohon program, jadi tidak ikut
  * terhapus oleh langkah berikutnya); (7) seluruh subpohon dokumen program, lalu dokumen program (rahasia dan coba di bawah
  * pertemuan ikut).
@@ -538,6 +563,7 @@ export async function hapusProgramLengkap(
   const anggota = await hapusKeanggotaanProgram(db, m.programId);
   const { dilepas } = await lepasAtauHapusUjian(db, bucket, m.programId, m.hapusUjianIds);
   await urusBankSoalProgram(db, m.programId);
+  if (data.uji === true) await hapusSertifikatProgram(db, m.programId);
   // Penulis yang terlambat (mis. `putuskan` yang sudah membaca program sebelum ditandai `dihapus`) bisa menulis keanggotaan
   // sesudah sapuan pertama; sapuan terakhir tepat sebelum pohon dihapus menutup celahnya.
   const terlambat = await hapusKeanggotaanProgram(db, m.programId);

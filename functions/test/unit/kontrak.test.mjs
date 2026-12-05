@@ -234,7 +234,23 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     ]);
     assert.deepEqual([...S.AKSI.kelolaAbstrak], ["kirim", "tinjau"]);
     assert.deepEqual([...S.AKSI.kelolaBankSoal], ["salinKeTryout"]);
-    assert.deepEqual([...S.AKSI.kelolaKabar], ["simpan", "terbit", "tarik", "hapus", "hasil", "ambilBerkasJawaban", "jawab", "ambilBerkas"]);
+    assert.deepEqual([...S.AKSI.kelolaKabar], [
+      "simpan",
+      "terbit",
+      "tarik",
+      "hapus",
+      "hasil",
+      "ambilBerkasJawaban",
+      "jawab",
+      "ambilBerkas",
+      "sertifikatCalon",
+      "sertifikatSiapkan",
+      "sertifikatUbah",
+      "sertifikatTautan",
+      "sertifikatCabut",
+      "sertifikatDaftar",
+      "sertifikatBuka",
+    ]);
     assert.deepEqual([...S.AKSI.ambilFoto], ["akun", "akunSimpan", "akunAdopsi"]);
     assert.deepEqual([...S.AKSI_OPSIONAL], ["ambilFoto"], "hanya ambilFoto yang menerima panggilan tanpa aksi (A-141)");
     assert.deepEqual({ ...S.KONFIGURASI_FUNGSI.kelolaKabar }, { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 });
@@ -278,6 +294,9 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.deepEqual([...S.ENUM.jenisKabar], ["info", "formulir"]);
     assert.deepEqual([...S.ENUM.jenisPertanyaanKabar], ["pilihan", "teks", "berkas"]);
     assert.deepEqual([...S.ENUM.sumberKabar], ["admin", "jadwal"]);
+    assert.deepEqual([...S.ENUM.statusSertifikat], ["aktif", "dicabut"]);
+    assert.deepEqual([...S.ENUM.alasanSertifikat], ["dicabut", "belumTerbuka", "belumAdaBerkas", "survei"]);
+    assert.deepEqual([...S.ENUM.alasanLewatSertifikat], ["bukanAnggota", "belumHadir", "sudahAda", "nomorDipakai", "tidakAda", "dicabut"]);
     for (const [grup, daftar] of Object.entries(S.ENUM)) assert.equal(new Set(daftar).size, daftar.length, `${grup} memuat nilai ganda`);
   });
 
@@ -332,7 +351,7 @@ describe("(b) fixture dokumen sah lolos dan tidak sah ditolak", () => {
 
   test("ada fixture untuk setiap jenis dokumen", () => {
     const dicakup = new Set(berkas.map((n) => bacaJson(join(folderFixture, n)).dokumen));
-    for (const nama of ["program", "pendaftar", "catatanInternal", "keanggotaan", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "kampanye", "hadiah", "abstrak", "rahasiaKunci", "coba", "rahasiaSeminar", "bankSoal", "alumni", "kabar", "jawaban", "bacaanKabar"]) {
+    for (const nama of ["program", "pendaftar", "catatanInternal", "keanggotaan", "slot", "pertemuan", "meet", "materi", "absen", "skor", "koreksi", "kampanye", "hadiah", "abstrak", "rahasiaKunci", "coba", "rahasiaSeminar", "bankSoal", "alumni", "kabar", "jawaban", "bacaanKabar", "sertifikat", "berkasSertifikat", "verifikasi"]) {
       assert.ok(dicakup.has(nama), `fixture ${nama} belum ada`);
     }
   });
@@ -935,12 +954,33 @@ describe("MATRIKS_AKSES mengikuti bagian 6", () => {
   });
 
   test("tamu dan akun sandi belum verifikasi tidak membaca konten program", () => {
+    // Satu-satunya pengecualian (A-149, A-153): halaman verifikasi sertifikat publik, `get` saja, tanpa list dan tanpa tulis.
+    const PUBLIK = "verifikasi/{kode}";
     for (const [jalur, baris] of Object.entries(M)) {
-      assert.equal(baris.tamu.baca, "tidak", `${jalur}: tamu`);
       assert.equal(baris.tamu.tulis, "tidak", `${jalur}: tamu tulis`);
+      if (jalur === PUBLIK) continue;
+      assert.equal(baris.tamu.baca, "tidak", `${jalur}: tamu`);
       if (jalur !== "keanggotaan/{uid}") assert.equal(baris.sandiBelumVerifikasi.baca, "tidak", `${jalur}: sandi belum verifikasi`);
     }
     assert.equal(M["keanggotaan/{uid}"].sandiBelumVerifikasi.baca, "sendiri");
+    for (const [aktor, sel] of Object.entries(M[PUBLIK])) {
+      assert.equal(sel.baca, "get", `${PUBLIK}: ${aktor} hanya get`);
+      assert.notEqual(sel.tulis, "langsung", `${PUBLIK}: ${aktor} tidak menulis langsung`);
+    }
+  });
+
+  test("sertifikat: pemilik saja dengan limit 50; tautan berkas tertutup untuk semua termasuk admin", () => {
+    const s = M["sertifikat/{kode}"];
+    for (const a of ["tamu", "sandiBelumVerifikasi"]) assert.equal(s[a].baca, "tidak", a);
+    for (const a of ["sahBukanAnggota", "peserta", "menunggu", "tentor", "fasilitator"]) {
+      assert.equal(s[a].baca, "sendiri", a);
+      assert.equal(s[a].limit, S.BATAS.limitSertifikatSaya, a);
+      assert.equal(s[a].tulis, "tidak", a);
+    }
+    assert.deepEqual([s.admin.baca, s.admin.tulis], ["semua", "lewatFungsi"]);
+    for (const [aktor, sel] of Object.entries(M["berkasSertifikat/{kode}"])) assert.deepEqual([sel.baca, sel.tulis], ["tidak", "tidak"], aktor);
+    const kueri = S.KUERI_KLIEN.find((k) => k.id === "sertifikatSaya");
+    assert.deepEqual({ ...kueri, filter: [...kueri.filter], urutan: [...kueri.urutan] }, { id: "sertifikatSaya", jalur: "sertifikat", filter: ["uid =="], urutan: [], limit: 50, indeks: "" });
   });
 
   test("rahasia, coba, dan foto tertutup untuk semua termasuk admin", () => {

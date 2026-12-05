@@ -945,6 +945,155 @@
           }
         }
       }
+    },
+    {
+      "nama": "bimbel selesai dengan pengaturan sertifikat",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Bimbel UTBK Angkatan Contoh",
+        "deskripsi": "Program contoh **tiga fase** untuk uji kontrak.",
+        "status": "selesai",
+        "uji": true,
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 200,
+        "seleksi": "manual",
+        "jumlahPendaftar": 0,
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "asal",
+                "label": "Dari mana kamu tahu program ini?",
+                "wajib": false,
+                "maks": 300
+              }
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": []
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": []
+          }
+        },
+        "jumlahTentor": 0,
+        "jumlahFasilitator": 0,
+        "kelas": [
+          "A",
+          "B"
+        ],
+        "mapel": [
+          {
+            "id": "pu",
+            "nama": "Penalaran Umum",
+            "singkatan": "PU"
+          },
+          {
+            "id": "ppu",
+            "nama": "Pengetahuan dan Pemahaman Umum",
+            "singkatan": "PPU"
+          },
+          {
+            "id": "pbm",
+            "nama": "Pemahaman Bacaan dan Menulis",
+            "singkatan": "PBM"
+          },
+          {
+            "id": "pk",
+            "nama": "Pengetahuan Kuantitatif",
+            "singkatan": "PK"
+          },
+          {
+            "id": "lbi",
+            "nama": "Literasi dalam Bahasa Indonesia",
+            "singkatan": "LBI"
+          },
+          {
+            "id": "lbe",
+            "nama": "Literasi dalam Bahasa Inggris",
+            "singkatan": "LBE"
+          },
+          {
+            "id": "pm",
+            "nama": "Penalaran Matematika",
+            "singkatan": "PM"
+          }
+        ],
+        "fase": [
+          {
+            "no": 1,
+            "nama": "Fase 1",
+            "mulai": "2027-03-01",
+            "selesai": "2027-03-14"
+          },
+          {
+            "no": 2,
+            "nama": "Fase 2",
+            "mulai": "2027-03-15",
+            "selesai": "2027-03-28"
+          },
+          {
+            "no": 3,
+            "nama": "Fase 3",
+            "mulai": "2027-03-29",
+            "selesai": "2027-04-11"
+          }
+        ],
+        "berakhir": {
+          "_t": "2027-04-26T00:00:00Z"
+        },
+        "panduan": {
+          "peserta": "Panduan peserta.",
+          "tentor": "Panduan tentor.",
+          "fasilitator": "Panduan fasilitator."
+        },
+        "poin": {
+          "hadir": 10,
+          "lintasKelas": 0,
+          "bonusMaks": 5,
+          "kodeDetik": 60,
+          "absenMenit": 120,
+          "abstrak": 5,
+          "abstrakHari": 14
+        },
+        "tampilNama": "singkat",
+        "pertemuanDibuat": true,
+        "dibuatOleh": "uid-admin-1",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin-1",
+        "sertifikat": {
+          "templatNomor": "{n}/KK/AK/2027",
+          "terbuka": true
+        }
+      },
+      "id": "prog-uji-2027"
     }
   ],
   "tidakSah": [
@@ -7086,6 +7235,452 @@
           }
         }
       }
+    },
+    {
+      "nama": "templat sertifikat tanpa {n}",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Bimbel UTBK Angkatan Contoh",
+        "deskripsi": "Program contoh **tiga fase** untuk uji kontrak.",
+        "status": "terbit",
+        "uji": true,
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 200,
+        "seleksi": "manual",
+        "jumlahPendaftar": 0,
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "asal",
+                "label": "Dari mana kamu tahu program ini?",
+                "wajib": false,
+                "maks": 300
+              }
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": []
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": []
+          }
+        },
+        "jumlahTentor": 0,
+        "jumlahFasilitator": 0,
+        "kelas": [
+          "A",
+          "B"
+        ],
+        "mapel": [
+          {
+            "id": "pu",
+            "nama": "Penalaran Umum",
+            "singkatan": "PU"
+          },
+          {
+            "id": "ppu",
+            "nama": "Pengetahuan dan Pemahaman Umum",
+            "singkatan": "PPU"
+          },
+          {
+            "id": "pbm",
+            "nama": "Pemahaman Bacaan dan Menulis",
+            "singkatan": "PBM"
+          },
+          {
+            "id": "pk",
+            "nama": "Pengetahuan Kuantitatif",
+            "singkatan": "PK"
+          },
+          {
+            "id": "lbi",
+            "nama": "Literasi dalam Bahasa Indonesia",
+            "singkatan": "LBI"
+          },
+          {
+            "id": "lbe",
+            "nama": "Literasi dalam Bahasa Inggris",
+            "singkatan": "LBE"
+          },
+          {
+            "id": "pm",
+            "nama": "Penalaran Matematika",
+            "singkatan": "PM"
+          }
+        ],
+        "fase": [
+          {
+            "no": 1,
+            "nama": "Fase 1",
+            "mulai": "2027-03-01",
+            "selesai": "2027-03-14"
+          },
+          {
+            "no": 2,
+            "nama": "Fase 2",
+            "mulai": "2027-03-15",
+            "selesai": "2027-03-28"
+          },
+          {
+            "no": 3,
+            "nama": "Fase 3",
+            "mulai": "2027-03-29",
+            "selesai": "2027-04-11"
+          }
+        ],
+        "berakhir": {
+          "_t": "2027-04-26T00:00:00Z"
+        },
+        "panduan": {
+          "peserta": "Panduan peserta.",
+          "tentor": "Panduan tentor.",
+          "fasilitator": "Panduan fasilitator."
+        },
+        "poin": {
+          "hadir": 10,
+          "lintasKelas": 0,
+          "bonusMaks": 5,
+          "kodeDetik": 60,
+          "absenMenit": 120,
+          "abstrak": 5,
+          "abstrakHari": 14
+        },
+        "tampilNama": "singkat",
+        "pertemuanDibuat": true,
+        "dibuatOleh": "uid-admin-1",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin-1",
+        "sertifikat": {
+          "templatNomor": "KK/AK/2027",
+          "terbuka": false
+        }
+      },
+      "galat": "sertifikat.templatNomor: templat harus memuat tepat satu {n}"
+    },
+    {
+      "nama": "templat sertifikat dengan dua {n}",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Bimbel UTBK Angkatan Contoh",
+        "deskripsi": "Program contoh **tiga fase** untuk uji kontrak.",
+        "status": "terbit",
+        "uji": true,
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 200,
+        "seleksi": "manual",
+        "jumlahPendaftar": 0,
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "asal",
+                "label": "Dari mana kamu tahu program ini?",
+                "wajib": false,
+                "maks": 300
+              }
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": []
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": []
+          }
+        },
+        "jumlahTentor": 0,
+        "jumlahFasilitator": 0,
+        "kelas": [
+          "A",
+          "B"
+        ],
+        "mapel": [
+          {
+            "id": "pu",
+            "nama": "Penalaran Umum",
+            "singkatan": "PU"
+          },
+          {
+            "id": "ppu",
+            "nama": "Pengetahuan dan Pemahaman Umum",
+            "singkatan": "PPU"
+          },
+          {
+            "id": "pbm",
+            "nama": "Pemahaman Bacaan dan Menulis",
+            "singkatan": "PBM"
+          },
+          {
+            "id": "pk",
+            "nama": "Pengetahuan Kuantitatif",
+            "singkatan": "PK"
+          },
+          {
+            "id": "lbi",
+            "nama": "Literasi dalam Bahasa Indonesia",
+            "singkatan": "LBI"
+          },
+          {
+            "id": "lbe",
+            "nama": "Literasi dalam Bahasa Inggris",
+            "singkatan": "LBE"
+          },
+          {
+            "id": "pm",
+            "nama": "Penalaran Matematika",
+            "singkatan": "PM"
+          }
+        ],
+        "fase": [
+          {
+            "no": 1,
+            "nama": "Fase 1",
+            "mulai": "2027-03-01",
+            "selesai": "2027-03-14"
+          },
+          {
+            "no": 2,
+            "nama": "Fase 2",
+            "mulai": "2027-03-15",
+            "selesai": "2027-03-28"
+          },
+          {
+            "no": 3,
+            "nama": "Fase 3",
+            "mulai": "2027-03-29",
+            "selesai": "2027-04-11"
+          }
+        ],
+        "berakhir": {
+          "_t": "2027-04-26T00:00:00Z"
+        },
+        "panduan": {
+          "peserta": "Panduan peserta.",
+          "tentor": "Panduan tentor.",
+          "fasilitator": "Panduan fasilitator."
+        },
+        "poin": {
+          "hadir": 10,
+          "lintasKelas": 0,
+          "bonusMaks": 5,
+          "kodeDetik": 60,
+          "absenMenit": 120,
+          "abstrak": 5,
+          "abstrakHari": 14
+        },
+        "tampilNama": "singkat",
+        "pertemuanDibuat": true,
+        "dibuatOleh": "uid-admin-1",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin-1",
+        "sertifikat": {
+          "templatNomor": "{n}/{n}/2027",
+          "terbuka": false
+        }
+      },
+      "galat": "sertifikat.templatNomor"
+    },
+    {
+      "nama": "pengaturan sertifikat tanpa sakelar terbuka",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Bimbel UTBK Angkatan Contoh",
+        "deskripsi": "Program contoh **tiga fase** untuk uji kontrak.",
+        "status": "terbit",
+        "uji": true,
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 200,
+        "seleksi": "manual",
+        "jumlahPendaftar": 0,
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "asal",
+                "label": "Dari mana kamu tahu program ini?",
+                "wajib": false,
+                "maks": 300
+              }
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": []
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": []
+          }
+        },
+        "jumlahTentor": 0,
+        "jumlahFasilitator": 0,
+        "kelas": [
+          "A",
+          "B"
+        ],
+        "mapel": [
+          {
+            "id": "pu",
+            "nama": "Penalaran Umum",
+            "singkatan": "PU"
+          },
+          {
+            "id": "ppu",
+            "nama": "Pengetahuan dan Pemahaman Umum",
+            "singkatan": "PPU"
+          },
+          {
+            "id": "pbm",
+            "nama": "Pemahaman Bacaan dan Menulis",
+            "singkatan": "PBM"
+          },
+          {
+            "id": "pk",
+            "nama": "Pengetahuan Kuantitatif",
+            "singkatan": "PK"
+          },
+          {
+            "id": "lbi",
+            "nama": "Literasi dalam Bahasa Indonesia",
+            "singkatan": "LBI"
+          },
+          {
+            "id": "lbe",
+            "nama": "Literasi dalam Bahasa Inggris",
+            "singkatan": "LBE"
+          },
+          {
+            "id": "pm",
+            "nama": "Penalaran Matematika",
+            "singkatan": "PM"
+          }
+        ],
+        "fase": [
+          {
+            "no": 1,
+            "nama": "Fase 1",
+            "mulai": "2027-03-01",
+            "selesai": "2027-03-14"
+          },
+          {
+            "no": 2,
+            "nama": "Fase 2",
+            "mulai": "2027-03-15",
+            "selesai": "2027-03-28"
+          },
+          {
+            "no": 3,
+            "nama": "Fase 3",
+            "mulai": "2027-03-29",
+            "selesai": "2027-04-11"
+          }
+        ],
+        "berakhir": {
+          "_t": "2027-04-26T00:00:00Z"
+        },
+        "panduan": {
+          "peserta": "Panduan peserta.",
+          "tentor": "Panduan tentor.",
+          "fasilitator": "Panduan fasilitator."
+        },
+        "poin": {
+          "hadir": 10,
+          "lintasKelas": 0,
+          "bonusMaks": 5,
+          "kodeDetik": 60,
+          "absenMenit": 120,
+          "abstrak": 5,
+          "abstrakHari": 14
+        },
+        "tampilNama": "singkat",
+        "pertemuanDibuat": true,
+        "dibuatOleh": "uid-admin-1",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin-1",
+        "sertifikat": {
+          "templatNomor": "{n}/KK/2027"
+        }
+      },
+      "galat": "sertifikat.terbuka: wajib"
     }
   ]
 }

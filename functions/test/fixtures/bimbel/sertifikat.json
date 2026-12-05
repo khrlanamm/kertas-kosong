@@ -1,0 +1,408 @@
+{
+  "dokumen": "sertifikat",
+  "sah": [
+    {
+      "nama": "peserta bimbel dengan berkas dan survei terpenuhi",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "peserta",
+        "kelas": "A",
+        "nama": "Siti Aminah",
+        "nomor": "001/KK/AK/2027",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": true,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tentor tanpa kelas, belum ada berkas",
+      "id": "0A1B2C3D4E5F",
+      "data": {
+        "uid": "uid-tentor-1",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "tentor",
+        "kelas": null,
+        "nama": "Budi Santoso",
+        "nomor": "002/KK/AK/2027",
+        "peranLabel": "Tentor Penalaran Umum",
+        "keterangan": "",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "sertifikat dicabut dengan alasan",
+      "id": "Z9Y8X7W6V5T4",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "peserta",
+        "kelas": "A",
+        "nama": "Siti Aminah",
+        "nomor": "001/KK/AK/2027",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "dicabut",
+        "alasanCabut": "Nama tertulis salah, diganti sertifikat baru.",
+        "dicabutPada": {
+          "_t": "2027-05-06T02:00:00Z"
+        },
+        "adaBerkas": true,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "seminar dengan periode waktu acara",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Seminar Kampus Impian",
+        "peran": "peserta",
+        "kelas": null,
+        "nama": "Siti Aminah",
+        "nomor": "SEM-01/2027 (umum)",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "Sabtu, 14 Maret 2027 pukul 09.00 WIB",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": true,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "kode dengan huruf I",
+      "id": "7K3M9QX2HC5I",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "peserta",
+        "kelas": "A",
+        "nama": "Siti Aminah",
+        "nomor": "001/KK/AK/2027",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": true,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "id: kode sertifikat tidak sah"
+    },
+    {
+      "nama": "dicabut tanpa alasan",
+      "id": "Z9Y8X7W6V5T4",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "peserta",
+        "kelas": "A",
+        "nama": "Siti Aminah",
+        "nomor": "001/KK/AK/2027",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "dicabut",
+        "alasanCabut": null,
+        "dicabutPada": {
+          "_t": "2027-05-06T02:00:00Z"
+        },
+        "adaBerkas": true,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "alasanCabut: terisi tepat untuk sertifikat yang dicabut"
+    },
+    {
+      "nama": "aktif dengan tanggal cabut",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "peserta",
+        "kelas": "A",
+        "nama": "Siti Aminah",
+        "nomor": "001/KK/AK/2027",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": {
+          "_t": "2027-05-06T02:00:00Z"
+        },
+        "adaBerkas": true,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "dicabutPada: terisi tepat"
+    },
+    {
+      "nama": "staf dengan kelas",
+      "id": "0A1B2C3D4E5F",
+      "data": {
+        "uid": "uid-tentor-1",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "tentor",
+        "kelas": "A",
+        "nama": "Budi Santoso",
+        "nomor": "002/KK/AK/2027",
+        "peranLabel": "Tentor Penalaran Umum",
+        "keterangan": "",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": false,
+        "syaratTerpenuhi": null,
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "kelas: hanya peserta yang punya kelas"
+    },
+    {
+      "nama": "nomor diawali garis miring",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "peserta",
+        "kelas": "A",
+        "nama": "Siti Aminah",
+        "nomor": "/001/2027",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": true,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "sertifikat.nomor: nomor harus"
+    },
+    {
+      "nama": "tanggal terbit bukan tanggal",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "peserta",
+        "kelas": "A",
+        "nama": "Siti Aminah",
+        "nomor": "001/KK/AK/2027",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "3 Mei 2027",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": true,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "sertifikat.terbit: tanggal WIB tidak sah"
+    },
+    {
+      "nama": "status tidak dikenal",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "peserta",
+        "kelas": "A",
+        "nama": "Siti Aminah",
+        "nomor": "001/KK/AK/2027",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "kedaluwarsa",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": true,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "sertifikat.status: nilai tidak dikenal"
+    },
+    {
+      "nama": "kunci tambahan email",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "peserta",
+        "kelas": "A",
+        "nama": "Siti Aminah",
+        "nomor": "001/KK/AK/2027",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "adaBerkas": true,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        },
+        "email": "siti@contoh.id"
+      },
+      "galat": "sertifikat.email: kunci tidak dikenal"
+    },
+    {
+      "nama": "adaBerkas hilang",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "uid": "uid-peserta-2",
+        "programId": "prog-uji-2027",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "peran": "peserta",
+        "kelas": "A",
+        "nama": "Siti Aminah",
+        "nomor": "001/KK/AK/2027",
+        "peranLabel": "Peserta",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "alasanCabut": null,
+        "dicabutPada": null,
+        "syaratTerpenuhi": {
+          "_t": "2027-05-05T03:00:00Z"
+        },
+        "dibuat": {
+          "_t": "2027-05-03T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "sertifikat.adaBerkas: wajib"
+    }
+  ]
+}

@@ -27,6 +27,9 @@ abstract final class Kontrak {
   static const String koleksiAlumni = r'alumni';
   static const String koleksiKabar = r'kabar';
   static const String koleksiBacaanKabar = r'bacaanKabar';
+  static const String koleksiSertifikat = r'sertifikat';
+  static const String koleksiBerkasSertifikat = r'berkasSertifikat';
+  static const String koleksiVerifikasi = r'verifikasi';
   static const String koleksiPendaftar = r'pendaftar';
   static const String koleksiCatatanInternal = r'catatanInternal';
   static const String koleksiSlot = r'slot';
@@ -111,7 +114,14 @@ abstract final class Kontrak {
   static const String aksiKelolaKabarAmbilBerkasJawaban = r'ambilBerkasJawaban';
   static const String aksiKelolaKabarJawab = r'jawab';
   static const String aksiKelolaKabarAmbilBerkas = r'ambilBerkas';
-  static const List<String> daftarAksiKelolaKabar = [r'simpan', r'terbit', r'tarik', r'hapus', r'hasil', r'ambilBerkasJawaban', r'jawab', r'ambilBerkas'];
+  static const String aksiKelolaKabarSertifikatCalon = r'sertifikatCalon';
+  static const String aksiKelolaKabarSertifikatSiapkan = r'sertifikatSiapkan';
+  static const String aksiKelolaKabarSertifikatUbah = r'sertifikatUbah';
+  static const String aksiKelolaKabarSertifikatTautan = r'sertifikatTautan';
+  static const String aksiKelolaKabarSertifikatCabut = r'sertifikatCabut';
+  static const String aksiKelolaKabarSertifikatDaftar = r'sertifikatDaftar';
+  static const String aksiKelolaKabarSertifikatBuka = r'sertifikatBuka';
+  static const List<String> daftarAksiKelolaKabar = [r'simpan', r'terbit', r'tarik', r'hapus', r'hasil', r'ambilBerkasJawaban', r'jawab', r'ambilBerkas', r'sertifikatCalon', r'sertifikatSiapkan', r'sertifikatUbah', r'sertifikatTautan', r'sertifikatCabut', r'sertifikatDaftar', r'sertifikatBuka'];
   static const String aksiAmbilFotoAkun = r'akun';
   static const String aksiAmbilFotoAkunSimpan = r'akunSimpan';
   static const String aksiAmbilFotoAkunAdopsi = r'akunAdopsi';
@@ -224,6 +234,21 @@ abstract final class Kontrak {
   static const String sumberKabarAdmin = r'admin';
   static const String sumberKabarJadwal = r'jadwal';
   static const List<String> daftarSumberKabar = [r'admin', r'jadwal'];
+  static const String statusSertifikatAktif = r'aktif';
+  static const String statusSertifikatDicabut = r'dicabut';
+  static const List<String> daftarStatusSertifikat = [r'aktif', r'dicabut'];
+  static const String alasanSertifikatDicabut = r'dicabut';
+  static const String alasanSertifikatBelumTerbuka = r'belumTerbuka';
+  static const String alasanSertifikatBelumAdaBerkas = r'belumAdaBerkas';
+  static const String alasanSertifikatSurvei = r'survei';
+  static const List<String> daftarAlasanSertifikat = [r'dicabut', r'belumTerbuka', r'belumAdaBerkas', r'survei'];
+  static const String alasanLewatSertifikatBukanAnggota = r'bukanAnggota';
+  static const String alasanLewatSertifikatBelumHadir = r'belumHadir';
+  static const String alasanLewatSertifikatSudahAda = r'sudahAda';
+  static const String alasanLewatSertifikatNomorDipakai = r'nomorDipakai';
+  static const String alasanLewatSertifikatTidakAda = r'tidakAda';
+  static const String alasanLewatSertifikatDicabut = r'dicabut';
+  static const List<String> daftarAlasanLewatSertifikat = [r'bukanAnggota', r'belumHadir', r'sudahAda', r'nomorDipakai', r'tidakAda', r'dicabut'];
 
   // ------------------------------------------------------------------------------------------
   // Batas dan angka
@@ -362,6 +387,20 @@ abstract final class Kontrak {
   static const int batasLimitKabarAdmin = 200;
   static const int batasLimitJawabanSaya = 100;
   static const int batasLimitJawabanKabar = 900;
+  static const int batasSertifikatKodePanjang = 12;
+  static const int batasSertifikatNomorMaks = 60;
+  static const int batasSertifikatTemplatMaks = 50;
+  static const int batasSertifikatNomorDigit = 3;
+  static const int batasSertifikatNamaMaks = 100;
+  static const int batasSertifikatPeranLabelMaks = 60;
+  static const int batasSertifikatKeteranganMaks = 200;
+  static const int batasSertifikatPeriodeMaks = 200;
+  static const int batasSertifikatAlasanMin = 5;
+  static const int batasSertifikatAlasanMaks = 200;
+  static const int batasSertifikatSiapkanMaks = 100;
+  static const int batasSertifikatTautanMaks = 300;
+  static const int batasLimitSertifikatSaya = 50;
+  static const int batasLimitSertifikatProgram = 1000;
   static const int poinBawaanHadir = 10;
   static const int poinBawaanLintasKelas = 0;
   static const int poinBawaanBonusMaks = 5;
@@ -410,6 +449,9 @@ abstract final class Kontrak {
   static const String polaKunciHex = r'^[0-9a-f]{64}$';
   static const String polaAngkatan = r'^\d{4}$';
   static const String polaBerkasFotoAlumni = r'^[A-Za-z0-9_.-]{1,80}$';
+  static const String polaKodeSertifikat = r'^[0-9A-HJKMNP-TV-Z]{12}$';
+  static const String polaNomorSertifikat = r'^[A-Za-z0-9]([A-Za-z0-9 ./_()-]*[A-Za-z0-9.)])?$';
+  static const String polaTemplatNomorSertifikat = r'^[A-Za-z0-9 ./_()-]*\{n\}[A-Za-z0-9 ./_()-]*$';
   static const String polaHostTautan = r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$';
   static const String polaKarakterTautan = r'^[\x21-\x7e]+$';
   static const String polaKarakterTautanTerlarang = r'[\\"<>`]';
@@ -435,9 +477,15 @@ abstract final class Kontrak {
   static const String akunSosmedBawaanYoutube = r'https://www.youtube.com/@komunitaskertaskosong';
 
   // ------------------------------------------------------------------------------------------
+  // Sertifikat: awalan URL verifikasi publik (URL = awalan + kode XXXX-XXXX-XXXX) dan alfabet kode
+  // ------------------------------------------------------------------------------------------
+  static const String urlVerifikasiSertifikat = r'https://kertas-kosong-portal.web.app/v/';
+  static const String alfabetKodeSertifikat = r'0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+  // ------------------------------------------------------------------------------------------
   // Perubahan program yang boleh dikirim ke kelolaProgram.simpan
   // ------------------------------------------------------------------------------------------
-  static const List<String> daftarKunciPerubahanProgram = [r'judul', r'deskripsi', r'status', r'uji', r'buka', r'tutup', r'kuota', r'seleksi', r'waktuAcara', r'tempat', r'pendaftaran', r'kelas', r'mapel', r'fase', r'berakhir', r'panduan', r'poin', r'tampilNama', r'konsultasi', r'sosmed'];
+  static const List<String> daftarKunciPerubahanProgram = [r'judul', r'deskripsi', r'status', r'uji', r'buka', r'tutup', r'kuota', r'seleksi', r'waktuAcara', r'tempat', r'pendaftaran', r'kelas', r'mapel', r'fase', r'berakhir', r'panduan', r'poin', r'tampilNama', r'konsultasi', r'sosmed', r'sertifikat'];
 
   // ------------------------------------------------------------------------------------------
   // Mapel bawaan
@@ -484,6 +532,7 @@ abstract final class Kontrak {
   static const KueriKlien kueriKabarAdmin = (id: r'kabarAdmin', jalur: r'kabar', filter: [], urutan: [r'mulai desc'], limit: 200, indeks: r'');
   static const KueriKlien kueriJawabanSaya = (id: r'jawabanSaya', jalur: r'program/{pid}/jawaban', filter: [r'uid =='], urutan: [], limit: 100, indeks: r'');
   static const KueriKlien kueriJawabanKabar = (id: r'jawabanKabar', jalur: r'program/{pid}/jawaban', filter: [r'kabarId =='], urutan: [], limit: 900, indeks: r'');
+  static const KueriKlien kueriSertifikatSaya = (id: r'sertifikatSaya', jalur: r'sertifikat', filter: [r'uid =='], urutan: [], limit: 50, indeks: r'');
   static const List<KueriKlien> daftarKueriKlien = [
     kueriPertemuanProgram,
     kueriSlotProgram,
@@ -514,5 +563,6 @@ abstract final class Kontrak {
     kueriKabarAdmin,
     kueriJawabanSaya,
     kueriJawabanKabar,
+    kueriSertifikatSaya,
   ];
 }

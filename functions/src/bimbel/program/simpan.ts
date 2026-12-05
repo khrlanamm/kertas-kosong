@@ -5,7 +5,7 @@ import { KOLEKSI, periksaMasukan, type KeluaranProgramSimpan, type MasukanProgra
 import { mapelSlot, petakanTransaksiTertutup } from "../pendaftar/umum.js";
 import { perubahanStruktur, rencanaPertemuan } from "../struktur.js";
 import { hitungKesiapanProgram } from "./kumpulKesiapan.js";
-import { peringatanJadwalLuarFase, periksaProgram, petakanWaktuProgram, type DokumenProgram } from "./periksaProgram.js";
+import { hanyaSertifikat, peringatanJadwalLuarFase, periksaProgram, petakanWaktuProgram, type DokumenProgram } from "./periksaProgram.js";
 import { batasiPeringatanTeks, dimensiHilang, pertemuanKosong, slotKosong, strukturProgram } from "./sinkron.js";
 import { muatProgram, ms, refProgram, wajibBisaDiubah } from "./umum.js";
 
@@ -193,7 +193,8 @@ async function ubah(db: Firestore, uid: string, m: MasukanProgramSimpan, program
       db.runTransaction(async (tx) => {
         const sekarangMs = Date.now();
         const { ref, data: lama } = await muatProgram(db, programId, tx);
-        wajibBisaDiubah(lama);
+        // Program selesai hanya boleh mengubah pengaturan sertifikat (A-150); periksaProgram menegakkannya.
+        if (!(lama.status === "selesai" && hanyaSertifikat(m.perubahan))) wajibBisaDiubah(lama);
         if (m.diperbaruiMs !== undefined && m.diperbaruiMs !== ms(lama.diperbarui)) throw new HttpsError("failed-precondition", PESAN_BASI);
 
         const periksa = periksaProgram({ lama, perubahan: m.perubahan, jenis: m.jenis, sekarangMs, konfirmasi: m.konfirmasi });

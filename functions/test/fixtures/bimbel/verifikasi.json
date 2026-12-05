@@ -1,0 +1,138 @@
+{
+  "dokumen": "verifikasi",
+  "sah": [
+    {
+      "nama": "sertifikat sah",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "nomor": "001/KK/AK/2027",
+        "nama": "Siti Aminah",
+        "peranLabel": "Peserta",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "dicabutPada": null
+      }
+    },
+    {
+      "nama": "sertifikat dicabut tanpa alasan",
+      "id": "Z9Y8X7W6V5T4",
+      "data": {
+        "nomor": "001/KK/AK/2027",
+        "nama": "Siti Aminah",
+        "peranLabel": "Peserta",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "terbit": "2027-05-03",
+        "status": "dicabut",
+        "dicabutPada": {
+          "_t": "2027-05-06T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "keterangan dan periode kosong",
+      "id": "0A1B2C3D4E5F",
+      "data": {
+        "nomor": "001/KK/AK/2027",
+        "nama": "Siti Aminah",
+        "peranLabel": "Peserta",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "periode": "",
+        "keterangan": "",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "dicabutPada": null
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "memuat uid",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "nomor": "001/KK/AK/2027",
+        "nama": "Siti Aminah",
+        "peranLabel": "Peserta",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "dicabutPada": null,
+        "uid": "uid-peserta-2"
+      },
+      "galat": "verifikasi.uid: kunci tidak dikenal"
+    },
+    {
+      "nama": "memuat alasan pencabutan",
+      "id": "Z9Y8X7W6V5T4",
+      "data": {
+        "nomor": "001/KK/AK/2027",
+        "nama": "Siti Aminah",
+        "peranLabel": "Peserta",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "terbit": "2027-05-03",
+        "status": "dicabut",
+        "dicabutPada": {
+          "_t": "2027-05-06T02:00:00Z"
+        },
+        "alasanCabut": "Nama salah."
+      },
+      "galat": "verifikasi.alasanCabut: kunci tidak dikenal"
+    },
+    {
+      "nama": "dicabut tanpa tanggal",
+      "id": "Z9Y8X7W6V5T4",
+      "data": {
+        "nomor": "001/KK/AK/2027",
+        "nama": "Siti Aminah",
+        "peranLabel": "Peserta",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "terbit": "2027-05-03",
+        "status": "dicabut",
+        "dicabutPada": null
+      },
+      "galat": "dicabutPada: terisi tepat"
+    },
+    {
+      "nama": "kode huruf kecil",
+      "id": "7k3m9qx2hc5v",
+      "data": {
+        "nomor": "001/KK/AK/2027",
+        "nama": "Siti Aminah",
+        "peranLabel": "Peserta",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "dicabutPada": null
+      },
+      "galat": "id: kode sertifikat tidak sah"
+    },
+    {
+      "nama": "nama kosong",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "nomor": "001/KK/AK/2027",
+        "nama": "",
+        "peranLabel": "Peserta",
+        "judulProgram": "Bimbel Ayo Kuliah 2027",
+        "periode": "1 Februari 2027 – 30 April 2027",
+        "keterangan": "Peserta dengan kehadiran 12 pertemuan",
+        "terbit": "2027-05-03",
+        "status": "aktif",
+        "dicabutPada": null
+      },
+      "galat": "verifikasi.nama: panjang harus 1..100"
+    }
+  ]
+}

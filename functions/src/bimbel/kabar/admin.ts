@@ -56,7 +56,7 @@ import {
 } from "./murni.js";
 
 /** Admin dan masukan sah. */
-async function gerbangAdmin<T>(req: CallableRequest): Promise<{ db: Firestore; m: T }> {
+export async function gerbangAdmin<T>(req: CallableRequest): Promise<{ db: Firestore; m: T }> {
   const uid = wajibMasuk(req);
   await wajibAdmin(uid);
   const galat = periksaMasukan(CALLABLE.kelolaKabar, req.data);

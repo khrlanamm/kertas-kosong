@@ -1,0 +1,61 @@
+{
+  "dokumen": "berkasSertifikat",
+  "sah": [
+    {
+      "nama": "tautan Google Drive",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "url": "https://drive.google.com/file/d/1AbCdEf/view",
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tautan host lain",
+      "id": "0A1B2C3D4E5F",
+      "data": {
+        "url": "https://contoh.id/sertifikat/002.pdf",
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      }
+    }
+  ],
+  "tidakSah": [
+    {
+      "nama": "tautan http",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "url": "http://drive.google.com/file/d/1AbCdEf/view",
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "berkasSertifikat.url: harus tautan https"
+    },
+    {
+      "nama": "memuat uid",
+      "id": "7K3M9QX2HC5V",
+      "data": {
+        "url": "https://drive.google.com/x",
+        "uid": "uid-peserta-2",
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "berkasSertifikat.uid: kunci tidak dikenal"
+    },
+    {
+      "nama": "id bukan kode",
+      "id": "sertifikat-1",
+      "data": {
+        "url": "https://drive.google.com/x",
+        "diperbarui": {
+          "_t": "2027-05-04T02:00:00Z"
+        }
+      },
+      "galat": "id: kode sertifikat tidak sah"
+    }
+  ]
+}

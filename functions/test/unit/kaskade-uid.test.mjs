@@ -115,6 +115,7 @@ describe("registri dibaca dari skema.ts", () => {
       "bank",
       "bacaanKabar",
       "fotoAkun",
+      "sertifikat",
     ]) {
       assert.ok(!K.ENTRI_DATA_PESERTA.includes(n), `${n} tidak boleh ikut: tim pengajar, materi, pertemuan, dan data milik akun tetap`);
     }
@@ -172,6 +173,7 @@ describe("registri dibaca dari skema.ts", () => {
       "fotoAkun",
       "jawabanBerkas",
       "bacaanKabar",
+      "sertifikat",
     ]) {
       assert.equal(ditemukan[n], null, `${n} tidak punya indeks collection-group`);
     }
@@ -325,6 +327,7 @@ describe("jalur registri", () => {
       foto: "foto",
       fotoAkun: "fotoAkun",
       bacaanKabar: "bacaanKabar",
+      sertifikat: "sertifikat",
     };
     for (const e of S.KOLEKSI_DATA_PER_UID) assert.equal(K.koleksiDariJalur(e.jalur), harap[e.nama], e.nama);
     assert.equal(Object.keys(harap).length, S.KOLEKSI_DATA_PER_UID.length, "tabel harapan mencakup seluruh registri");
@@ -343,6 +346,22 @@ describe("jalur registri", () => {
     assert.ok(!K.jalurMemuat(cari("bacaanKabar").jalur, "pid"));
     const nama = S.KOLEKSI_DATA_PER_UID.map((e) => e.nama);
     assert.ok(nama.indexOf("jawaban") < nama.indexOf("jawabanBerkas"), "dokumen jawaban dihapus sebelum berkasnya");
+  });
+
+  test("entri sertifikat (A-154): milik akun, tidak ikut retensi, PII pendaftar, atau batal daftar", () => {
+    const e = { ...S.KOLEKSI_DATA_PER_UID.find((x) => x.nama === "sertifikat") };
+    assert.deepEqual(e, { nama: "sertifikat", jangkau: "sertifikat", jalur: "sertifikat", kolom: "uid", tindakan: "hapus" });
+    assert.equal(K.TINDAKAN_JANGKAU.sertifikat, "hapus");
+    assert.ok(!K.jalurMemuat(e.jalur, "pid"), "tanpa {pid}: hapus akun menjalankannya sekali setelah semua program");
+    for (const daftar of [K.ENTRI_PII_PENDAFTAR, K.ENTRI_DATA_PESERTA]) assert.ok(!daftar.includes("sertifikat"));
+    // Rencana keluar program dan hapus akun (semua entri) memuatnya.
+    assert.ok(K.rencanaEntri({}).some((x) => x.nama === "sertifikat"));
+    for (const kunci of ["sertifikat", "berkasSertifikat"]) {
+      assert.ok(S.INVENTARIS_DATA.some((b) => b.kataKunci.includes(kunci)), `inventaris tanpa ${kunci}`);
+    }
+    const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("sertifikat"));
+    assert.match(baris.retensi, /^sampai akun dihapus/);
+    assert.equal(baris.dihapusSaatAkunDihapus, "ya");
   });
 
   test("awalanProgram dan awalanTetap untuk foto", () => {

@@ -11,6 +11,7 @@ import {
   periksaBentukDokumen,
   tanggalWibValid,
   tautanSosmedValid,
+  templatNomorValid,
   uraiIdPertemuan,
   type Fase,
   type JenisProgram,
@@ -68,6 +69,8 @@ export const PESAN_SOSMED_BENTUK = "Pengaturan media sosial tidak sah.";
 export const PESAN_SOSMED_INSTAGRAM = "Tautan Instagram harus https://www.instagram.com/nama-akun.";
 export const PESAN_SOSMED_YOUTUBE = "Tautan YouTube harus https://www.youtube.com/@nama-kanal.";
 export const PESAN_SOSMED_SEMINAR = "Seminar hanya bisa mewajibkan bukti media sosial untuk peserta.";
+export const PESAN_SERTIFIKAT_BENTUK = "Pengaturan sertifikat tidak sah.";
+export const PESAN_SERTIFIKAT_TEMPLAT = `Templat nomor sertifikat harus memuat tepat satu {n} (nomor urut), paling panjang ${BATAS.sertifikatTemplatMaks} karakter, dan hanya huruf, angka, spasi, atau . / _ ( ) -.`;
 
 const OFFSET_WIB_MS = 7 * 3_600_000;
 const ID_DITAMPILKAN = 5;
@@ -192,6 +195,19 @@ export function periksaSosmed(v: unknown, jenis: JenisProgram): string | null {
   return null;
 }
 
+/** Pemeriksaan ramah `sertifikat` (A-150): bentuk `{templatNomor, terbuka}` dan templat nomor yang sah. */
+export function periksaPengaturanSertifikat(v: unknown): string | null {
+  if (!adalahObjek(v) || typeof v.terbuka !== "boolean") return PESAN_SERTIFIKAT_BENTUK;
+  if (Object.keys(v).some((k) => k !== "templatNomor" && k !== "terbuka")) return PESAN_SERTIFIKAT_BENTUK;
+  return templatNomorValid(v.templatNomor) ? null : PESAN_SERTIFIKAT_TEMPLAT;
+}
+
+/** Perubahan hanya berisi `sertifikat`: boleh juga untuk program `selesai` (A-150). */
+export function hanyaSertifikat(perubahan: Readonly<Record<string, unknown>>): boolean {
+  const kunci = Object.keys(perubahan).filter((k) => perubahan[k] !== undefined);
+  return kunci.length === 1 && kunci[0] === "sertifikat";
+}
+
 /** Salah satu penghitung (pendaftar, tentor, fasilitator) lebih dari 0. Penghitung yang hilang dibaca 0. */
 const punyaPendaftar = (d: Readonly<DokumenProgram>): boolean =>
   PENGHITUNG.some((k) => {
@@ -220,10 +236,16 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     if (!(KUNCI_PERUBAHAN_PROGRAM as readonly string[]).includes(k)) return gagal(`Kolom ${k} tidak bisa dikirim.`);
   }
 
-  // 2. keadaan lama: selesai final, dihapus sementara
+  // 2. keadaan lama: selesai final (kecuali pengaturan sertifikat, A-150), dihapus sementara
   if (lama !== null) {
     if (lama.status === "dihapus") return gagal("Program sedang dihapus.", "failed-precondition");
-    if (lama.status === "selesai") return gagal("Program yang sudah selesai tidak bisa diubah.", "failed-precondition");
+    if (lama.status === "selesai") {
+      if (!hanyaSertifikat(perubahan)) return gagal("Program yang sudah selesai tidak bisa diubah.", "failed-precondition");
+      const galatSertifikat = periksaPengaturanSertifikat(perubahan.sertifikat);
+      if (galatSertifikat !== null) return gagal(galatSertifikat);
+      const tulis: DokumenProgram = { sertifikat: perubahan.sertifikat };
+      return { ok: true, dokumenBaru: { ...petakanWaktuProgram(lama, keMs), ...tulis, diperbarui: sekarangMs }, tulis, peringatan: [], perluHitungUlang: false };
+    }
   }
 
   // 3. jenis
@@ -258,6 +280,12 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
   if (perubahan.sosmed !== undefined) {
     const galatSosmed = periksaSosmed(perubahan.sosmed, jenis);
     if (galatSosmed !== null) return gagal(galatSosmed);
+  }
+
+  // 5d. sertifikat (A-150): templat nomor dan sakelar terbuka
+  if (perubahan.sertifikat !== undefined) {
+    const galatSertifikat = periksaPengaturanSertifikat(perubahan.sertifikat);
+    if (galatSertifikat !== null) return gagal(galatSertifikat);
   }
 
   // 6. waktu masukan

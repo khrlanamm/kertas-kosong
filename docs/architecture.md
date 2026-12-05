@@ -118,6 +118,9 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `bank_soal/{id}` | soal buatan tentor, status tinjauan | penulis, admin | penulis (draf dan revisi), admin |
 | `kabar/{id}` | kabar umum untuk semua akun (info saja, tanpa formulir dan sasaran) | akun sah bila terbit (dengan `limit`), admin | fungsi |
 | `bacaanKabar/{uid}` | status baca kabar: `terakhirDilihat` dan daftar kabar popup yang sudah dikonfirmasi | pemilik | pemilik (kunci tertutup) |
+| `sertifikat/{kode}` | sertifikat satu orang di satu program: nomor, nama, peran, keterangan, tanggal terbit, status (aktif atau dicabut), `adaBerkas`, `syaratTerpenuhi`; salinan judul dan periode program | pemilik (dengan `limit`), admin | fungsi |
+| `berkasSertifikat/{kode}` | tautan berkas sertifikat (dibuat di luar portal) | tidak ada (lewat `kelolaKabar`) | fungsi |
+| `verifikasi/{kode}` | data publik halaman verifikasi (`URL_VERIFIKASI_SERTIFIKAT` + kode berstrip): nomor, nama, peran, judul program, periode, keterangan, tanggal terbit, status; tanpa uid | siapa pun lewat `get` (tanpa login, tanpa list) | fungsi |
 | `alumni/{id}` | direktori Konsultasi Jurusan (global): nama, kampus, fakultas, jurusan, prodi, nomor WhatsApp, label, `konselor`, foto, catatan persetujuan | anggota diterima program bimbel yang mencentang `konsultasi` (dengan `limit`), admin | admin |
 
 Koleksi lama portal sebelumnya (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) masih berisi data tetapi terkunci oleh rules dan tidak dipakai portal baru; namanya tidak boleh dipakai ulang. Subkoleksi lama `program/{pid}/jadwal` dipensiunkan dan rule-nya dihapus. Nama subkoleksi `pendaftar` hanya dipakai di bawah `program`, karena satu-satunya rule collection-group di Firestore menyasar nama itu.
@@ -160,7 +163,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | `hitungUlangSkor` | callable | 300 | 512MiB | bawaan | 1 | 3 | 0 | admin membangun ulang skor peringkat program (berhalaman) |
 | `kelolaAbstrak` | callable | 60 | 256MiB | 1 | 40 | 10 | 0 | peserta mengirim abstrak, peninjau menilai |
 | `kelolaBankSoal` | callable | 300 | 512MiB | 1 | 10 | 5 | 0 | admin menyalin soal bank yang disetujui ke tryout |
-| `kelolaKabar` | callable | 120 | 512MiB | 1 | 20 | 10 | 0 | admin mengelola kabar dan formulir; anggota menjawab formulir dan mengambil berkas jawabannya |
+| `kelolaKabar` | callable | 120 | 512MiB | 1 | 20 | 10 | 0 | admin mengelola kabar, formulir, dan sertifikat; anggota menjawab formulir dan mengambil berkas jawabannya; pemegang membuka sertifikatnya |
 | `kelolaPendaftar` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin memutuskan pendaftar, membagi kelas, dan mengatur slot |
 | `kelolaPresensi` | callable | 60 | 256MiB | 1 | 20 | 20 | 0 | buka dan tutup absen, bonus, hadir manual, koreksi poin, kampanye poin; absen seminar (admin) |
 | `kelolaProgram` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin membuat, mengubah, menyalin, dan menjadwalkan program |
@@ -178,7 +181,7 @@ Catatan konfigurasi:
 - `hapusProgram` dan `hitungUlangSkor` fungsi tersendiri dengan concurrency 1 supaya pemindaian dan penghapusan besar tidak mengganggu jalur absen yang panas.
 - Kombinasi `cpu: 1` dengan concurrency lebih dari 1 belum pernah diverifikasi lewat deploy sungguhan; bila CLI menolak, turunkan concurrency fungsi itu ke 1 (lihat [rilis-bimbel.md](rilis-bimbel.md)).
 - Modul berat (tryout, kaskade hapus, bank soal) diimpor malas di dalam pengendali yang membutuhkannya, supaya cold start tetap ringan.
-- `retensi` (terjadwal harian 03:00 WIB, `Asia/Jakarta`): 12 bulan setelah `berakhir` mengosongkan semua `linkRekaman` program dan mengisi `rekamanDiturunkan`; 24 bulan setelah `berakhir` menghapus data peserta lewat registri per-uid (pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, jawaban formulir kabar beserta berkasnya, kunci percobaan, foto) dan mengisi `dataDihapus`. Slot, materi, Meet, bank soal, dan profil `pengguna` (data pendaftaran di profil tetap sampai akun dihapus) tidak disentuh. Program uji dan seminar dilewati, dan fungsi ini idempoten. Galat satu program tidak menghentikan program lain: galat dikumpulkan lalu dilempar di akhir supaya muncul di pemantauan, tanpa data pribadi di log.
+- `retensi` (terjadwal harian 03:00 WIB, `Asia/Jakarta`): 12 bulan setelah `berakhir` mengosongkan semua `linkRekaman` program dan mengisi `rekamanDiturunkan`; 24 bulan setelah `berakhir` menghapus data peserta lewat registri per-uid (pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, jawaban formulir kabar beserta berkasnya, kunci percobaan, foto) dan mengisi `dataDihapus`. Slot, materi, Meet, bank soal, sertifikat, dan profil `pengguna` (data pendaftaran di profil tetap sampai akun dihapus) tidak disentuh. Program uji dan seminar dilewati, dan fungsi ini idempoten. Galat satu program tidak menghentikan program lain: galat dikumpulkan lalu dilempar di akhir supaya muncul di pemantauan, tanpa data pribadi di log.
 
 ### 6.2 Callable berparameter aksi
 
@@ -191,7 +194,7 @@ Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-mas
 | `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba`, `bukaSeminar`, `tutupSeminar`, `hadirSeminar`, `hapusHadirSeminar`, `kampanyeSimpan`, `hadiahAtur`, `kampanyeBatal`, `geserJadwal` |
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
-| `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `jawab`, `ambilBerkas` |
+| `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `jawab`, `ambilBerkas`, `sertifikatCalon`, `sertifikatSiapkan`, `sertifikatUbah`, `sertifikatTautan`, `sertifikatCabut`, `sertifikatDaftar`, `sertifikatBuka` |
 | `ambilFoto` | `akun`, `akunSimpan`, `akunAdopsi` |
 
 ### 6.3 Ketentuan umum
@@ -210,7 +213,7 @@ Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-mas
 - Pembantu utama: `masuk()` (sudah login), `portalSah()` (email terverifikasi, tanpa pencarian), `admin()` (membaca `pengguna`), `anggotaDiterima(pid)`, `programBerjalan(pid)` (program aktif menurut kontrak), `tentorSlot`, `fasilitatorSlot`, dan `stafSlot` (uid ada di larik `tentorUid` atau `fasilitatorUid` slot, karena rules tidak bisa mencocokkan uid di dalam larik peta), serta pemeriksa tautan (`hostMeet`, `hostRekaman`, `tautanHttps`, `bukanTautanRapat`).
 - `keanggotaan/{uid}` dibaca dengan variabel jalur, bukan `resource.data.uid`: pendengar yang ditolak karena dokumen belum ada tidak pulih saat server membuatnya.
 - Semua tulis klien wajib memakai `request.time` untuk `diperbarui` dan `dibuat`.
-- Daftar `absen`, `skor`, `koreksi`, `hadiah`, `abstrak`, `jawaban` untuk non-admin wajib memakai `limit()` (paling banyak 300), dan daftar `materi`, `meet`, dan `kabar` paling banyak 100. Tanpa `limit` ditolak.
+- Daftar `absen`, `skor`, `koreksi`, `hadiah`, `abstrak`, `jawaban` untuk non-admin wajib memakai `limit()` (paling banyak 300), daftar `materi`, `meet`, dan `kabar` paling banyak 100, dan daftar `sertifikat` milik sendiri paling banyak 50. Tanpa `limit` ditolak. `verifikasi` hanya bisa dibaca per dokumen (`get`, juga tanpa login); list ditolak untuk semua.
 - Tidak ada rule collection-group selain `pendaftar` (milik sendiri dan admin).
 - Pembatasan tautan ada di tiga tempat (rules, `skema.ts`, dan Dart) dan harus lolos vektor yang sama. Bila berbeda, rules yang menang.
 - Gerbang rules: `npm run test:rules` (matriks akses dan id) dan `npm run uji:mutasi` (melonggarkan rules satu per satu; tes harus gagal untuk tiap pelonggaran).
@@ -299,6 +302,14 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 2. Portal membaca kabar terbit (`limit` 100), menyaring sasaran dan waktu tayang di layar, menampilkan lonceng dengan jumlah kabar sejak `bacaanKabar.terakhirDilihat`, dan menampilkan kabar `popup` sekali sampai dikonfirmasi (`bacaanKabar.dikonfirmasi`).
 3. Anggota diterima mengisi formulir lewat aksi `jawab` selama terbuka. Berkas (PDF atau gambar, paling besar 2 MB) dikirim sebagai base64 dan ditulis server ke berkas baru `jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}` sebelum transaksi. Transaksi membaca ulang kabarnya dan menolak kiriman bila formulir baru saja diubah. Berkas lama yang diganti baru dihapus setelah jawaban tersimpan, dan transaksi yang gagal hanya membuang berkas baru, jadi berkas yang dirujuk jawaban tidak pernah hilang. Jawaban boleh diubah sampai formulir ditutup.
 4. Admin melihat rekap (`hasil`: jawaban beserta daftar yang belum menjawab) dan mengambil berkas lewat `ambilBerkasJawaban`, lalu menarik kabar (`tarik`) bila perlu.
+
+### Sertifikat terverifikasi
+
+1. Admin mengisi templat nomor program (`program.sertifikat.templatNomor`, mis. `{n}/KK/AK/2027`) lewat `kelolaProgram.simpan`, juga setelah program selesai.
+2. `kelolaKabar` aksi `sertifikatCalon` memberi pendaftar diterima beserta jumlah hadirnya (seminar: yang sudah hadir); portal mengisi nomor dari templat, lalu `sertifikatSiapkan` membuat `sertifikat/{kode}` dan `verifikasi/{kode}` dengan kode acak 12 karakter.
+3. Admin membuat berkasnya di luar portal (mis. Canva ke PDF di Google Drive) dengan QR `https://kertas-kosong-portal.web.app/v/XXXX-XXXX-XXXX`, lalu menempelkan tautannya lewat `sertifikatTautan` (`berkasSertifikat/{kode}`, hanya server).
+4. Admin menyalakan sakelar `program.sertifikat.terbuka`. Pemegang melihat sertifikatnya (kueri `sertifikatSaya`) dan membukanya lewat `sertifikatBuka`, yang mewajibkan formulir kabar ber-`syaratSertifikat` yang menyasarnya sudah dijawab. Siapa pun yang memindai QR membaca `verifikasi/{kode}` tanpa login.
+5. Sertifikat tetap sampai akun dihapus, keluar dari program, atau dihapus dari program (tidak ikut retensi 2 tahun); `hapusProgram` hanya menghapus sertifikat program `uji`. `sertifikatCabut` membuat halaman verifikasi menampilkan "Dicabut".
 
 ### Bank soal ke tryout
 

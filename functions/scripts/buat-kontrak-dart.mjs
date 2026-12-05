@@ -106,6 +106,10 @@ for (const [platform, daftar] of Object.entries(s.HOST_SOSMED)) daftarK(`host${p
 seksi("Akun media sosial komunitas (bawaan program baru)");
 for (const [platform, url] of Object.entries(s.AKUN_SOSMED_BAWAAN)) teksK(`akunSosmedBawaan${pascal(platform)}`, url);
 
+seksi("Sertifikat: awalan URL verifikasi publik (URL = awalan + kode XXXX-XXXX-XXXX) dan alfabet kode");
+teksK("urlVerifikasiSertifikat", s.URL_VERIFIKASI_SERTIFIKAT);
+teksK("alfabetKodeSertifikat", s.ALFABET_KODE_SERTIFIKAT);
+
 seksi("Perubahan program yang boleh dikirim ke kelolaProgram.simpan");
 daftarK("daftarKunciPerubahanProgram", s.KUNCI_PERUBAHAN_PROGRAM);
 

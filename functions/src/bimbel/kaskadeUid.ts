@@ -7,8 +7,9 @@
  * menjalankan tindakan tiap entri menurut `jangkau`-nya. Entri baru dengan `jangkau` atau `tindakan` yang belum
  * dikenal membuat pelaksana MELEMPAR galat (bukan melewatkannya diam-diam), karena data pribadi tidak boleh tertinggal.
  *
- * Entri tanpa `{pid}` di jalurnya (`keanggotaan`, `bank`, `bank_soal`, `fotoAkun`, `bacaanKabar`) jalan sekali setelah semua
- * program. Entri `bank` (gambar soal bank milik akun) hanya jalan untuk hapus akun, tidak untuk keluar dari satu program.
+ * Entri tanpa `{pid}` di jalurnya (`keanggotaan`, `bank`, `bank_soal`, `fotoAkun`, `bacaanKabar`, `sertifikat`) jalan sekali
+ * setelah semua program. Entri `bank` (gambar soal bank milik akun) hanya jalan untuk hapus akun, tidak untuk keluar dari
+ * satu program. Entri `sertifikat` (A-154) untuk satu program hanya menghapus sertifikat program itu.
  *
  * Profil `pengguna/{uid}` (termasuk data yang diisi di Profil dan ditampilkan formulir pendaftaran: nomor HP, alamat,
  * tanggal lahir, SNBP, minat, wali) BUKAN entri registri (A-148): milik akun, tidak dibersihkan per program atau oleh
@@ -124,6 +125,7 @@ export const TINDAKAN_JANGKAU: Readonly<Record<CaraJangkau, Tindakan>> = {
   kolomPelaku: "isiNull",
   bankSoal: "hapusDrafAnonimkan",
   prefixStorage: "hapus",
+  sertifikat: "hapus",
 };
 
 const NAMA_PENDAFTAR = "pendaftar";
@@ -743,6 +745,31 @@ async function jalankanBankSoal(k: Konteks, e: EntriDataPerUid, pid: string | nu
   await k.penulis.tunggu();
 }
 
+/**
+ * Hapus sertifikat berkode `kode` beserta datanya (A-154), berurutan: `verifikasi` dan `berkasSertifikat` lebih dulu, lalu
+ * dokumen `sertifikat` paling akhir. Bila proses mati di tengah jalan, dokumen sertifikat masih ada dan panggilan ulang
+ * menemukannya lagi. Dokumen yang sudah hilang diabaikan.
+ */
+export async function hapusSertifikatKode(db: Firestore, penulis: PenulisMassal, kode: readonly string[]): Promise<void> {
+  if (kode.length === 0) return;
+  for (const k of kode) {
+    penulis.hapus(db.collection(KOLEKSI.verifikasi).doc(k));
+    penulis.hapus(db.collection(KOLEKSI.berkasSertifikat).doc(k));
+  }
+  await penulis.tunggu();
+  for (const k of kode) penulis.hapus(db.collection(KOLEKSI.sertifikat).doc(k));
+  await penulis.tunggu();
+}
+
+/** Sertifikat milik uid (semua program, atau hanya program `pid`) beserta verifikasi dan tautan berkasnya. */
+async function jalankanSertifikat(k: Konteks, e: EntriDataPerUid, pid: string | null): Promise<void> {
+  if (!e.kolom) throw new Error(`Entri ${e.nama}: kolom wajib`);
+  const snap = await k.db.collection(isiJalur(e.jalur, {})).where(e.kolom, "==", k.uid).select("programId").get();
+  const kode = snap.docs.filter((d) => pid === null || d.get("programId") === pid).map((d) => d.id);
+  await hapusSertifikatKode(k.db, k.penulis, kode);
+  tambah(k, e.nama, kode.length);
+}
+
 async function jalankanPrefixStorage(k: Konteks, e: EntriDataPerUid, pid: string): Promise<void> {
   // Berkas hanya mungkin ada di jalur dengan id aman (daftarProgram memvalidasi keduanya).
   if (!idDokumenAman(pid) || !idDokumenAman(k.uid)) return;
@@ -806,6 +833,8 @@ async function jalankanEntri(k: Konteks, e: EntriDataPerUid, pid: string | null)
       return jalankanBankSoal(k, e, pid);
     case "prefixStorage":
       return perluPid(e) ? jalankanPrefixStorage(k, e, wajibPid(e, pid)) : jalankanPrefixStorageAkun(k, e, pid);
+    case "sertifikat":
+      return jalankanSertifikat(k, e, pid);
   }
 }
 

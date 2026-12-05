@@ -791,7 +791,7 @@ describe("klaim tentang functions/scripts/periksa-produksi.mjs", () => {
 
   test("daftar koleksi di skrip sama dengan skema", () => {
     assert.deepEqual([...skrip.KOLEKSI_LAMA], [...skema.KOLEKSI_LAMA]);
-    assert.deepEqual([...skrip.KOLEKSI_BARU_AKAR].sort(), [skema.KOLEKSI.keanggotaan, skema.KOLEKSI.bankSoal, skema.KOLEKSI.alumni, skema.KOLEKSI.kabar, skema.KOLEKSI.bacaanKabar].sort());
+    assert.deepEqual([...skrip.KOLEKSI_BARU_AKAR].sort(), [skema.KOLEKSI.keanggotaan, skema.KOLEKSI.bankSoal, skema.KOLEKSI.alumni, skema.KOLEKSI.kabar, skema.KOLEKSI.bacaanKabar, skema.KOLEKSI.sertifikat, skema.KOLEKSI.berkasSertifikat, skema.KOLEKSI.verifikasi].sort());
     const subkoleksi = [...skema.KOLEKSI_ANAK_PROGRAM.filter((k) => k !== "pendaftar"), ...skema.KOLEKSI_ANAK_PERTEMUAN];
     assert.deepEqual([...skrip.SUBKOLEKSI_BARU].sort(), subkoleksi.sort());
   });

@@ -143,6 +143,11 @@ export function susunPerubahanSalinan(sumber: Readonly<DokumenProgram>, judul: s
   for (const k of ["deskripsi", "kelas", "mapel", "kuota", "seleksi", "panduan", "poin", "tampilNama", "konsultasi", "sosmed"] as const) {
     if (polos[k] !== undefined) perubahan[k] = polos[k];
   }
+  // Templat nomor sertifikat ikut, tetapi sakelar "bisa dibuka" selalu mati di program baru (A-150).
+  const sertifikat = polos.sertifikat;
+  if (adalahObjek(sertifikat) && typeof sertifikat.templatNomor === "string") {
+    perubahan.sertifikat = { templatNomor: sertifikat.templatNomor, terbuka: false };
+  }
   for (const k of ["buka", "tutup"] as const) {
     if (polos[k] !== undefined) perubahan[k] = geserWaktu(polos[k]);
   }

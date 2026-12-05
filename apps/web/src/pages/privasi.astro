@@ -97,6 +97,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           unggah, misalnya bukti pengumuman kelulusan), serta status baca kabar: kapan terakhir kamu membuka kotak kabar dan
           kabar mana yang sudah kamu konfirmasi.
         </li>
+        <li>
+          <strong>Sertifikat:</strong> nomor sertifikat, nama yang dicetak, peran (misalnya peserta atau tentor), keterangan,
+          tanggal terbit, status sah atau dicabut, tautan berkas sertifikat yang ditempel panitia, serta catatan bahwa
+          survei syarat sertifikat sudah kamu isi. Berkas sertifikatnya sendiri dibuat panitia di luar portal (misalnya di
+          Google Drive).
+        </li>
         <li><strong>Catatan internal panitia</strong> saat seleksi. Hanya panitia yang bisa membacanya.</li>
         <li><strong>Tentor:</strong> soal yang kamu tulis ke bank soal, serta materi dan catatan tentor yang kamu unggah.</li>
         <li><strong>Fasilitator:</strong> tautan Google Meet dan tautan rekaman yang kamu pasang.</li>
@@ -180,6 +186,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </li>
         <li>Status pendaftaran, keanggotaan program, koreksi poin beserta alasannya, dan hadiah poin yang kamu terima.</li>
         <li>Jawaban formulir dan berkas yang kamu unggah lewat formulir kabar.</li>
+        <li>
+          Daftar sertifikatmu. Tautan berkas sertifikat tidak bisa dibaca langsung dari browser: server memberikannya hanya
+          kepada pemilik sertifikat, setelah panitia membuka sertifikat dan survei syaratnya sudah kamu isi.
+        </li>
       </ul>
 
       <h3>Hanya panitia</h3>
@@ -218,6 +228,16 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </li>
         <li><strong>Materi dan catatan tentor</strong>, serta jadwal dan susunan kelas program.</li>
       </ul>
+
+      <h3>Siapa pun yang memegang kode sertifikat, tanpa login</h3>
+      <p>
+        Setiap sertifikat punya kode unik 12 karakter dan kode QR menuju halaman verifikasi di portal. Siapa pun yang
+        memegang kode itu atau memindai kode QR-nya, misalnya kampus atau pemberi beasiswa, bisa membuka halaman verifikasi
+        tanpa login. Halaman verifikasi menampilkan nomor sertifikat, nama yang dicetak, peran, judul program, periode,
+        keterangan, tanggal terbit, dan status sah atau dicabut. Halaman ini tidak menampilkan email, akun, atau alasan
+        pencabutan, dan daftar semua sertifikat tidak bisa dibuka. Bagikan kode sertifikatmu hanya kepada pihak yang perlu
+        memeriksanya.
+      </p>
 
       <h2>Layanan yang kami pakai</h2>
       <ul>
@@ -309,6 +329,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
               <td class="px-4 py-3 text-slate-700">Sampai akunmu dihapus.</td>
             </tr>
             <tr class="align-top">
+              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+                Sertifikat, tautan berkas sertifikat, dan data di halaman verifikasi
+              </th>
+              <td class="px-4 py-3 text-slate-700">
+                Sampai akunmu dihapus, kamu keluar dari program itu, atau panitia menghapusmu dari program itu. Tidak ikut
+                dihapus 2 tahun setelah program berakhir, supaya sertifikat tetap bisa diperiksa.
+              </td>
+            </tr>
+            <tr class="align-top">
               <th scope="row" class="px-4 py-3 font-medium text-slate-900">Direktori Konsultasi Jurusan (data alumni dan konselor jurusan)</th>
               <td class="px-4 py-3 text-slate-700">Sampai dihapus panitia, atau sampai orang yang bersangkutan meminta datanya dihapus.</td>
             </tr>
@@ -325,14 +354,14 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li>Melihat dan memperbaiki data profil di halaman Profil portal.</li>
         <li>
           <strong>Keluar dari program</strong> kapan saja tanpa menghapus akun. Pendaftaran, keanggotaan, absen, poin,
-          abstrak, koreksi poin, hadiah poin, jawaban formulir, foto formal, dan tangkapan layar bukti media sosialmu di
-          program itu ikut terhapus. Foto formal di profil dan data pendaftaran di profil tetap tersimpan sampai akun dihapus.
+          abstrak, koreksi poin, hadiah poin, jawaban formulir, sertifikat, foto formal, dan tangkapan layar bukti media
+          sosialmu di program itu ikut terhapus. Foto formal di profil dan data pendaftaran di profil tetap tersimpan sampai akun dihapus.
         </li>
         <li>
           <strong>Menghapus akun</strong> beserta seluruh datamu di halaman Profil portal. Pendaftaran, absen, poin,
-          abstrak, koreksi poin, hadiah poin, jawaban formulir, status baca kabar, foto formal (termasuk foto formal di
-          profil), tangkapan layar bukti media sosial, profil (termasuk data pendaftaran di profil), dan hasil tryout ikut
-          terhapus.
+          abstrak, koreksi poin, hadiah poin, jawaban formulir, status baca kabar, sertifikat beserta halaman verifikasinya,
+          foto formal (termasuk foto formal di profil), tangkapan layar bukti media sosial, profil (termasuk data
+          pendaftaran di profil), dan hasil tryout ikut terhapus.
         </li>
         <li>
           <strong>Meminta rekaman diturunkan.</strong> Kirim email ke panitia dengan menyebutkan program dan pertemuan yang

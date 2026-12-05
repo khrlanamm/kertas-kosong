@@ -68,6 +68,12 @@ export const ENUM = {
   jenisKabar: ["info", "formulir"],
   jenisPertanyaanKabar: ["pilihan", "teks", "berkas"],
   sumberKabar: ["admin", "jadwal"],
+  // Sertifikat terverifikasi (A-149)
+  statusSertifikat: ["aktif", "dicabut"],
+  /** `details.alasan` galat `kelolaKabar.sertifikatBuka` (`failed-precondition`). */
+  alasanSertifikat: ["dicabut", "belumTerbuka", "belumAdaBerkas", "survei"],
+  /** `dilewati[].alasan` keluaran `sertifikatSiapkan` dan `sertifikatTautan`. */
+  alasanLewatSertifikat: ["bukanAnggota", "belumHadir", "sudahAda", "nomorDipakai", "tidakAda", "dicabut"],
 } as const;
 
 type NilaiEnum<K extends keyof typeof ENUM> = (typeof ENUM)[K][number];
@@ -95,6 +101,9 @@ export type StatusKabar = NilaiEnum<"statusKabar">;
 export type JenisKabar = NilaiEnum<"jenisKabar">;
 export type JenisPertanyaanKabar = NilaiEnum<"jenisPertanyaanKabar">;
 export type SumberKabar = NilaiEnum<"sumberKabar">;
+export type StatusSertifikat = NilaiEnum<"statusSertifikat">;
+export type AlasanSertifikat = NilaiEnum<"alasanSertifikat">;
+export type AlasanLewatSertifikat = NilaiEnum<"alasanLewatSertifikat">;
 
 // ---------------------------------------------------------------------------------------------
 // 2. Nama koleksi, callable, aksi
@@ -112,6 +121,12 @@ export const KOLEKSI = {
   kabar: "kabar",
   /** Status baca kabar `bacaanKabar/{uid}` (akar, ditulis klien pemiliknya; A-130). */
   bacaanKabar: "bacaanKabar",
+  /** Sertifikat pribadi `sertifikat/{kode}` (akar; pemilik dan admin membaca, hanya server menulis; A-149). */
+  sertifikat: "sertifikat",
+  /** Tautan berkas sertifikat `berkasSertifikat/{kode}` (akar; tanpa rule, hanya server; A-149). */
+  berkasSertifikat: "berkasSertifikat",
+  /** Data verifikasi publik `verifikasi/{kode}` (akar; `get` tanpa login, tanpa list; A-149). */
+  verifikasi: "verifikasi",
   // anak `program/{pid}`
   pendaftar: "pendaftar",
   catatanInternal: "catatanInternal",
@@ -215,8 +230,25 @@ export const AKSI = {
   ],
   kelolaAbstrak: ["kirim", "tinjau"],
   kelolaBankSoal: ["salinKeTryout"],
-  // Kabar dan formulir (A-130): enam aksi admin, lalu dua aksi anggota. Aksi sertifikat (M4) menyusul dengan awalan `sertifikat`.
-  kelolaKabar: ["simpan", "terbit", "tarik", "hapus", "hasil", "ambilBerkasJawaban", "jawab", "ambilBerkas"],
+  // Kabar dan formulir (A-130): enam aksi admin, lalu dua aksi anggota. Sertifikat (A-151, A-152): enam aksi admin berawalan
+  // `sertifikat`, lalu satu aksi pemegang (`sertifikatBuka`).
+  kelolaKabar: [
+    "simpan",
+    "terbit",
+    "tarik",
+    "hapus",
+    "hasil",
+    "ambilBerkasJawaban",
+    "jawab",
+    "ambilBerkas",
+    "sertifikatCalon",
+    "sertifikatSiapkan",
+    "sertifikatUbah",
+    "sertifikatTautan",
+    "sertifikatCabut",
+    "sertifikatDaftar",
+    "sertifikatBuka",
+  ],
   // Foto formal akun (A-141): `aksi` OPSIONAL. Tanpa `aksi` = bentuk lama (berkas pendaftar per program, A-126).
   ambilFoto: ["akun", "akunSimpan", "akunAdopsi"],
 } as const;
@@ -400,6 +432,21 @@ export const BATAS = {
   limitKabarAdmin: 200,
   limitJawabanSaya: 100,
   limitJawabanKabar: 900,
+  // Sertifikat terverifikasi (A-149)
+  sertifikatKodePanjang: 12,
+  sertifikatNomorMaks: 60,
+  sertifikatTemplatMaks: 50,
+  sertifikatNomorDigit: 3,
+  sertifikatNamaMaks: 100,
+  sertifikatPeranLabelMaks: 60,
+  sertifikatKeteranganMaks: 200,
+  sertifikatPeriodeMaks: 200,
+  sertifikatAlasanMin: 5,
+  sertifikatAlasanMaks: 200,
+  sertifikatSiapkanMaks: 100,
+  sertifikatTautanMaks: 300,
+  limitSertifikatSaya: 50,
+  limitSertifikatProgram: 1000,
 } as const;
 
 export const POIN_BAWAAN = {
@@ -452,6 +499,12 @@ export const POLA = {
   angkatan: String.raw`^\d{4}$`,
   /** Nama berkas foto alumni di `alumni/{id}/{berkas}` (A-117). */
   berkasFotoAlumni: String.raw`^[A-Za-z0-9_.-]{1,80}$`,
+  /** Kode sertifikat tersimpan (id dokumen, A-149): 12 karakter Crockford base32 tanpa I, L, O, U, huruf besar, tanpa strip. */
+  kodeSertifikat: String.raw`^[0-9A-HJKMNP-TV-Z]{12}$`,
+  /** Nomor sertifikat (A-149): huruf, angka, spasi, dan `. / _ ( ) -`; diawali huruf atau angka, diakhiri huruf, angka, `.`, atau `)`. */
+  nomorSertifikat: String.raw`^[A-Za-z0-9]([A-Za-z0-9 ./_()-]*[A-Za-z0-9.)])?$`,
+  /** Templat nomor sertifikat program (A-149): karakter nomor ditambah tepat satu `{n}` (nomor urut 3 digit). */
+  templatNomorSertifikat: String.raw`^[A-Za-z0-9 ./_()-]*\{n\}[A-Za-z0-9 ./_()-]*$`,
   // tautan (bagian 3 dan 13)
   hostTautan: String.raw`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`,
   karakterTautan: String.raw`^[\x21-\x7e]+$`,
@@ -474,6 +527,9 @@ const RE_ID_PERTANYAAN = re("idPertanyaan");
 const RE_TANGGAL = re("tanggalWib");
 const RE_HP = re("noHp");
 const RE_BERKAS_FOTO_ALUMNI = re("berkasFotoAlumni");
+const RE_KODE_SERTIFIKAT = re("kodeSertifikat");
+const RE_NOMOR_SERTIFIKAT = re("nomorSertifikat");
+const RE_TEMPLAT_NOMOR = re("templatNomorSertifikat");
 const RE_TOKEN = re("token");
 const RE_KODE = re("kode");
 const RE_HOST = re("hostTautan");
@@ -528,6 +584,15 @@ export type TipeBerkasJawaban = (typeof TIPE_BERKAS_JAWABAN)[number];
 
 /** Waktu retensi (bulan setelah program berakhir). */
 export const RETENSI = { rekamanBulan: 12, dataPesertaBulan: 24 } as const;
+
+/**
+ * Awalan URL verifikasi publik sertifikat (A-149): URL lengkap = awalan + kode berstrip `XXXX-XXXX-XXXX`. Domain produksi
+ * portal; QR yang sudah tercetak memakainya, jadi bila domain berganti, domain lama wajib tetap mengalihkan.
+ */
+export const URL_VERIFIKASI_SERTIFIKAT = "https://kertas-kosong-portal.web.app/v/";
+
+/** Alfabet Crockford base32 kode sertifikat (A-149): tanpa I, L, O, U. */
+export const ALFABET_KODE_SERTIFIKAT = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 // ---------------------------------------------------------------------------------------------
 // 4. Tipe dokumen (bagian 4)
@@ -590,6 +655,15 @@ export interface PengaturanSosmed {
   wajib: Record<Peran, PlatformSosmed[]>;
 }
 
+/**
+ * `program.sertifikat` (A-150): templat nomor sertifikat (`{n}` diganti nomor urut 3 digit oleh portal) dan sakelar
+ * "sertifikat bisa dibuka" untuk pemegang. Tidak ada = belum diatur (sertifikat belum bisa dibuka).
+ */
+export interface PengaturanSertifikat {
+  templatNomor: string;
+  terbuka: boolean;
+}
+
 export interface DokProgram {
   jenis: JenisProgram;
   judul: string;
@@ -617,6 +691,8 @@ export interface DokProgram {
   konsultasi?: boolean;
   /** Syarat bukti media sosial per peran (A-124). Tidak ada = tidak ada syarat. Seminar hanya `peserta`. */
   sosmed?: PengaturanSosmed;
+  /** Pengaturan sertifikat (A-150); boleh diubah juga saat program `selesai`. */
+  sertifikat?: PengaturanSertifikat;
   pertemuanDibuat?: boolean;
   rekamanDiturunkan?: Stempel;
   dataDihapus?: Stempel;
@@ -1055,6 +1131,56 @@ export interface DokBacaanKabar {
   diperbarui: Stempel;
 }
 
+/**
+ * Sertifikat pribadi `sertifikat/{kode}` (A-149): id = kode 12 karakter. Ditulis hanya server (`kelolaKabar.sertifikat*`);
+ * dibaca pemilik (`uid`) dan admin. Tetap sampai akun dihapus, keluar dari program, atau dihapus dari program; tidak ikut
+ * retensi 2 tahun. `judulProgram`, `periode`, `peran`, dan `kelas` disalin saat dibuat.
+ */
+export interface DokSertifikat {
+  uid: string;
+  programId: string;
+  judulProgram: string;
+  peran: Peran;
+  kelas: string | null;
+  nama: string;
+  nomor: string;
+  peranLabel: string;
+  keterangan: string;
+  periode: string;
+  terbit: string;
+  status: StatusSertifikat;
+  alasanCabut: string | null;
+  dicabutPada: Stempel | null;
+  /** Cermin keberadaan `berkasSertifikat/{kode}` (tautannya sendiri tidak pernah terbaca klien). */
+  adaBerkas: boolean;
+  /** Gerbang survei pernah lolos (lengket): `sertifikatBuka` tidak memeriksa formulir lagi. */
+  syaratTerpenuhi: Stempel | null;
+  dibuat: Stempel;
+  diperbarui: Stempel;
+}
+
+/** Tautan berkas sertifikat `berkasSertifikat/{kode}` (A-149): tanpa rule, hanya server; diberikan lewat `sertifikatBuka`. */
+export interface DokBerkasSertifikat {
+  url: string;
+  diperbarui: Stempel;
+}
+
+/**
+ * Data verifikasi publik `verifikasi/{kode}` (A-149): dibaca siapa pun yang memegang kode (`get`, tanpa login), tanpa list.
+ * Tanpa uid dan tanpa alasan pencabutan.
+ */
+export interface DokVerifikasi {
+  nomor: string;
+  nama: string;
+  peranLabel: string;
+  judulProgram: string;
+  periode: string;
+  keterangan: string;
+  terbit: string;
+  status: StatusSertifikat;
+  dicabutPada: Stempel | null;
+}
+
 export interface DokumenSkema {
   program: DokProgram;
   pendaftar: DokPendaftar;
@@ -1078,6 +1204,9 @@ export interface DokumenSkema {
   kabar: DokKabar;
   jawaban: DokJawaban;
   bacaanKabar: DokBacaanKabar;
+  sertifikat: DokSertifikat;
+  berkasSertifikat: DokBerkasSertifikat;
+  verifikasi: DokVerifikasi;
 }
 export type NamaDokumen = keyof DokumenSkema;
 
@@ -1137,6 +1266,7 @@ export const KUNCI_PERUBAHAN_PROGRAM = [
   "tampilNama",
   "konsultasi",
   "sosmed",
+  "sertifikat",
 ] as const;
 
 /**
@@ -1216,6 +1346,8 @@ export interface KeluaranProgramPratinjauHapus {
   hitungan: { pendaftar: number; keanggotaan: number; foto: number; materi: number; absen: number };
   tryout: { ujianId: string; judul: string; jumlahSoal: number }[];
   jumlahBankSoal: number;
+  /** Sertifikat program ini (A-154): ikut terhapus hanya bila program `uji`; sertifikat program asli tetap. */
+  sertifikat: { jumlah: number; ikutDihapus: boolean };
 }
 export interface KeluaranProgramBuatPertemuan {
   dibuat: number;
@@ -1671,13 +1803,58 @@ export interface MasukanKabarAmbilBerkas {
   id: string;
   qid: string;
 }
+// --- kelolaKabar: sertifikat (A-151, A-152) ---
+
+export interface MasukanSertifikatProgram {
+  aksi: "sertifikatCalon" | "sertifikatDaftar";
+  programId: string;
+}
+export interface IsiSertifikat {
+  nomor: string;
+  nama: string;
+  peranLabel: string;
+  keterangan: string;
+}
+export interface MasukanSertifikatSiapkan {
+  aksi: "sertifikatSiapkan";
+  programId: string;
+  /** Tanggal terbit `YYYY-MM-DD` (WIB) untuk semua sertifikat dalam panggilan ini. */
+  terbit: string;
+  daftar: (IsiSertifikat & { uid: string })[];
+}
+export interface MasukanSertifikatUbah extends IsiSertifikat {
+  aksi: "sertifikatUbah";
+  kode: string;
+  terbit: string;
+}
+export interface MasukanSertifikatTautan {
+  aksi: "sertifikatTautan";
+  /** `url` null = hapus tautan. */
+  daftar: { kode: string; url: string | null }[];
+}
+export interface MasukanSertifikatCabut {
+  aksi: "sertifikatCabut";
+  kode: string;
+  alasan: string;
+}
+export interface MasukanSertifikatBuka {
+  aksi: "sertifikatBuka";
+  kode: string;
+}
+
 export type MasukanKelolaKabar =
   | MasukanKabarSimpan
   | MasukanKabarRujuk
   | MasukanKabarHasil
   | MasukanKabarAmbilBerkasJawaban
   | MasukanKabarJawab
-  | MasukanKabarAmbilBerkas;
+  | MasukanKabarAmbilBerkas
+  | MasukanSertifikatProgram
+  | MasukanSertifikatSiapkan
+  | MasukanSertifikatUbah
+  | MasukanSertifikatTautan
+  | MasukanSertifikatCabut
+  | MasukanSertifikatBuka;
 
 export interface KeluaranKabarSimpan {
   /** true bila kabar baru dibuat (status draf), false bila yang ada diperbarui. */
@@ -1716,6 +1893,68 @@ export interface KeluaranKabarJawab {
   diperbaruiMs: number;
 }
 
+/** Satu calon penerima sertifikat (`sertifikatCalon`). */
+export interface CalonSertifikat {
+  uid: string;
+  /** Nama lengkap dari data pendaftaran. */
+  nama: string;
+  peran: Peran;
+  kelas: string | null;
+  /** Bimbel: jumlah hadir peserta (`skor.hadir`, 0 bila belum ada), null untuk tentor dan fasilitator. Seminar: 1 atau 0. */
+  hadir: number | null;
+  /** Memenuhi syarat dasar: bimbel semua yang diterima; seminar yang diterima dan sudah hadir. */
+  layak: boolean;
+  /** Kode sertifikat aktif orang ini di program ini, bila ada. */
+  sertifikatKode: string | null;
+}
+export interface KeluaranSertifikatCalon {
+  jenis: JenisProgram;
+  /** true bila pendaftar diterima lebih dari yang dibaca (3 x kuota maksimal). */
+  terpotong: boolean;
+  calon: CalonSertifikat[];
+}
+export interface KeluaranSertifikatSiapkan {
+  dibuat: number;
+  sertifikat: { uid: string; kode: string; nomor: string }[];
+  dilewati: { uid: string; alasan: AlasanLewatSertifikat }[];
+}
+export interface KeluaranSertifikatUbah {
+  diubah: boolean;
+}
+export interface KeluaranSertifikatTautan {
+  disimpan: number;
+  dilewati: { kode: string; alasan: AlasanLewatSertifikat }[];
+}
+export interface KeluaranSertifikatCabut {
+  status: StatusSertifikat;
+}
+/** Satu sertifikat di daftar admin (`sertifikatDaftar`); `url` hanya untuk admin. */
+export interface SertifikatAdmin {
+  kode: string;
+  uid: string;
+  nama: string;
+  nomor: string;
+  peran: Peran;
+  kelas: string | null;
+  peranLabel: string;
+  keterangan: string;
+  periode: string;
+  terbit: string;
+  status: StatusSertifikat;
+  alasanCabut: string | null;
+  dicabutMs: number | null;
+  url: string | null;
+  syaratTerpenuhi: boolean;
+  dibuatMs: number;
+}
+export interface KeluaranSertifikatDaftar {
+  terpotong: boolean;
+  sertifikat: SertifikatAdmin[];
+}
+export interface KeluaranSertifikatBuka {
+  url: string;
+}
+
 export type MasukanWaktuServer = Record<string, never>;
 export interface KeluaranWaktuServer {
   sekarangMs: number;
@@ -1727,6 +1966,31 @@ export interface KeluaranWaktuServer {
 
 export function idKelasValid(v: unknown): v is string {
   return typeof v === "string" && RE_ID_KELAS.test(v);
+}
+
+/** Kode sertifikat tersimpan: 12 karakter Crockford base32 huruf besar, tanpa strip (A-149). */
+export function kodeSertifikatValid(v: unknown): v is string {
+  return typeof v === "string" && RE_KODE_SERTIFIKAT.test(v);
+}
+
+/** Nomor sertifikat: 1..`BATAS.sertifikatNomorMaks` karakter menurut `POLA.nomorSertifikat` (A-149). */
+export function nomorSertifikatValid(v: unknown): v is string {
+  return typeof v === "string" && v.length >= 1 && v.length <= BATAS.sertifikatNomorMaks && RE_NOMOR_SERTIFIKAT.test(v);
+}
+
+/** Isi `{n}` templat nomor dengan nomor urut `n` (minimal `BATAS.sertifikatNomorDigit` digit, diisi nol di depan). */
+export function isiTemplatNomor(templat: string, n: number): string {
+  return templat.replace("{n}", String(n).padStart(BATAS.sertifikatNomorDigit, "0"));
+}
+
+/**
+ * Templat nomor sertifikat program (A-149): 3..`BATAS.sertifikatTemplatMaks` karakter, tepat satu `{n}`, karakter lain
+ * karakter nomor, dan hasil isian nomor 1 (`001`) adalah nomor yang sah.
+ */
+export function templatNomorValid(v: unknown): v is string {
+  if (typeof v !== "string" || v.length < 3 || v.length > BATAS.sertifikatTemplatMaks) return false;
+  if (!RE_TEMPLAT_NOMOR.test(v) || v.indexOf("{n}") !== v.lastIndexOf("{n}")) return false;
+  return nomorSertifikatValid(isiTemplatNomor(v, 1));
 }
 
 export function idMapelValid(v: unknown): v is string {
@@ -2115,6 +2379,12 @@ const KOLOM_PROGRAM: Record<string, Pemeriksa> = {
       wajib: objek({ peserta: wajibSosmedSpek, tentor: wajibSosmedSpek, fasilitator: wajibSosmedSpek }),
     }),
   ),
+  sertifikat: opsi(
+    objek({
+      templatNomor: kustom(templatNomorValid, "templat harus memuat tepat satu {n}, huruf, angka, spasi, atau . / _ ( ) -"),
+      terbuka: bool,
+    }),
+  ),
   pertemuanDibuat: opsi(bool),
   rekamanDiturunkan: opsi(waktu),
   dataDihapus: opsi(waktu),
@@ -2187,6 +2457,17 @@ const kolomRahasia: Record<string, Pemeriksa> = {
 };
 
 const spekAnggotaSlot = larik(objek({ uid: tId, nama: teks(1, BATAS.namaMaks) }), 0, 50, "uid");
+
+// --- Sertifikat (A-149) ---
+
+const tKodeSertifikat = teks(BATAS.sertifikatKodePanjang, BATAS.sertifikatKodePanjang, RE_KODE_SERTIFIKAT);
+/** Isian sertifikat yang diisi admin (sama di dokumen `sertifikat`, `verifikasi`, dan masukan siapkan/ubah). */
+const kolomIsiSertifikat: Record<string, Pemeriksa> = {
+  nomor: kustom(nomorSertifikatValid, `nomor harus 1..${BATAS.sertifikatNomorMaks} karakter: huruf, angka, spasi, atau . / _ ( ) -`),
+  nama: teks(1, BATAS.sertifikatNamaMaks),
+  peranLabel: teks(1, BATAS.sertifikatPeranLabelMaks),
+  keterangan: teks(0, BATAS.sertifikatKeteranganMaks),
+};
 
 // --- Kabar dan formulir (A-130) ---
 
@@ -2604,6 +2885,35 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     dikonfirmasi: larik(teks(3, 190, re("kunciBacaanKabar")), 0, BATAS.bacaanDikonfirmasiMaks, true),
     diperbarui: waktu,
   }),
+  sertifikat: objek({
+    uid: tId,
+    programId: tId,
+    judulProgram: teks(BATAS.judulProgramMin, BATAS.judulProgramMaks),
+    peran: pilihan(ENUM.peran),
+    kelas: atauNull(tKelas),
+    ...kolomIsiSertifikat,
+    periode: teks(0, BATAS.sertifikatPeriodeMaks),
+    terbit: tanggal,
+    status: pilihan(ENUM.statusSertifikat),
+    alasanCabut: atauNull(teks(BATAS.sertifikatAlasanMin, BATAS.sertifikatAlasanMaks)),
+    dicabutPada: atauNull(waktu),
+    adaBerkas: bool,
+    syaratTerpenuhi: atauNull(waktu),
+    dibuat: waktu,
+    diperbarui: waktu,
+  }),
+  berkasSertifikat: objek({
+    url: kustom((v) => tautanHttps(v, BATAS.tautanMaks), "harus tautan https"),
+    diperbarui: waktu,
+  }),
+  verifikasi: objek({
+    ...kolomIsiSertifikat,
+    judulProgram: teks(BATAS.judulProgramMin, BATAS.judulProgramMaks),
+    periode: teks(0, BATAS.sertifikatPeriodeMaks),
+    terbit: tanggal,
+    status: pilihan(ENUM.statusSertifikat),
+    dicabutPada: atauNull(waktu),
+  }),
 };
 
 function ms_(v: unknown): number | null {
@@ -2826,6 +3136,20 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
       }
       break;
     }
+    case "sertifikat":
+    case "verifikasi": {
+      if (id !== undefined) cek(RE_KODE_SERTIFIKAT.test(id), "id: kode sertifikat tidak sah");
+      cek((d.status === "dicabut") === (d.dicabutPada !== null), "dicabutPada: terisi tepat untuk sertifikat yang dicabut");
+      if (nama === "sertifikat") {
+        cek((d.status === "dicabut") === (d.alasanCabut !== null), "alasanCabut: terisi tepat untuk sertifikat yang dicabut");
+        if (d.peran !== "peserta") cek(d.kelas === null, "kelas: hanya peserta yang punya kelas");
+      }
+      break;
+    }
+    case "berkasSertifikat": {
+      if (id !== undefined) cek(RE_KODE_SERTIFIKAT.test(id), "id: kode sertifikat tidak sah");
+      break;
+    }
     default:
       break;
   }
@@ -2995,6 +3319,7 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
       hitungan: objek({ pendaftar: nol, keanggotaan: nol, foto: nol, materi: nol, absen: nol }),
       tryout: larik(objek({ ujianId: tId, judul: teks(0, 200), jumlahSoal: nol }), 0, 1000),
       jumlahBankSoal: nol,
+      sertifikat: objek({ jumlah: nol, ikutDihapus: bool }),
     }),
   },
   "kelolaProgram.buatPertemuan": {
@@ -3356,6 +3681,100 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
     masukan: objek({ aksi: aksiLiteral("ambilBerkas"), programId: tPid, id: tKabar, qid: tPertanyaanKabar }),
     keluaran: spekKeluaranBerkasJawaban,
   },
+  // --- kelolaKabar: sertifikat (A-151, A-152) ---
+  "kelolaKabar.sertifikatCalon": {
+    masukan: objek({ aksi: aksiLiteral("sertifikatCalon"), programId: tPid }),
+    keluaran: objek({
+      jenis: pilihan(ENUM.jenisProgram),
+      terpotong: bool,
+      calon: larik(
+        objek({
+          uid: tId,
+          nama: teks(0, BATAS.namaMaks),
+          peran: pilihan(ENUM.peran),
+          kelas: atauNull(tKelas),
+          hadir: atauNull(nol),
+          layak: bool,
+          sertifikatKode: atauNull(tKodeSertifikat),
+        }),
+        0,
+        3 * BATAS.kuotaMaks,
+        "uid",
+      ),
+    }),
+  },
+  "kelolaKabar.sertifikatSiapkan": {
+    masukan: laluSilang(
+      objek({
+        aksi: aksiLiteral("sertifikatSiapkan"),
+        programId: tPid,
+        terbit: tanggal,
+        daftar: larik(objek({ uid: tId, ...kolomIsiSertifikat }), 1, BATAS.sertifikatSiapkanMaks, "uid"),
+      }),
+      (v, j) => {
+        const nomor = ((v as MasukanSertifikatSiapkan).daftar ?? []).map((x) => x.nomor);
+        return new Set(nomor).size === nomor.length ? [] : [`${j}.daftar: Nomor sertifikat dalam daftar tidak boleh sama.`];
+      },
+    ),
+    keluaran: objek({
+      dibuat: nol,
+      sertifikat: larik(objek({ uid: tId, kode: tKodeSertifikat, nomor: kolomIsiSertifikat.nomor as Pemeriksa }), 0, BATAS.sertifikatSiapkanMaks, "uid"),
+      dilewati: larik(objek({ uid: tId, alasan: pilihan(ENUM.alasanLewatSertifikat) }), 0, BATAS.sertifikatSiapkanMaks, "uid"),
+    }),
+  },
+  "kelolaKabar.sertifikatUbah": {
+    masukan: objek({ aksi: aksiLiteral("sertifikatUbah"), kode: tKodeSertifikat, ...kolomIsiSertifikat, terbit: tanggal }),
+    keluaran: objek({ diubah: bool }),
+  },
+  "kelolaKabar.sertifikatTautan": {
+    masukan: objek({
+      aksi: aksiLiteral("sertifikatTautan"),
+      daftar: larik(
+        objek({ kode: tKodeSertifikat, url: atauNull(kustom((v) => tautanHttps(v, BATAS.tautanMaks), "harus tautan https")) }),
+        1,
+        BATAS.sertifikatTautanMaks,
+        "kode",
+      ),
+    }),
+    keluaran: objek({
+      disimpan: nol,
+      dilewati: larik(objek({ kode: tKodeSertifikat, alasan: pilihan(ENUM.alasanLewatSertifikat) }), 0, BATAS.sertifikatTautanMaks, "kode"),
+    }),
+  },
+  "kelolaKabar.sertifikatCabut": {
+    masukan: objek({ aksi: aksiLiteral("sertifikatCabut"), kode: tKodeSertifikat, alasan: teks(BATAS.sertifikatAlasanMin, BATAS.sertifikatAlasanMaks) }),
+    keluaran: objek({ status: pilihan(ENUM.statusSertifikat) }),
+  },
+  "kelolaKabar.sertifikatDaftar": {
+    masukan: objek({ aksi: aksiLiteral("sertifikatDaftar"), programId: tPid }),
+    keluaran: objek({
+      terpotong: bool,
+      sertifikat: larik(
+        objek({
+          kode: tKodeSertifikat,
+          uid: tId,
+          ...kolomIsiSertifikat,
+          peran: pilihan(ENUM.peran),
+          kelas: atauNull(tKelas),
+          periode: teks(0, BATAS.sertifikatPeriodeMaks),
+          terbit: tanggal,
+          status: pilihan(ENUM.statusSertifikat),
+          alasanCabut: atauNull(teks(BATAS.sertifikatAlasanMin, BATAS.sertifikatAlasanMaks)),
+          dicabutMs: atauNull(ms),
+          url: atauNull(kustom((v) => tautanHttps(v, BATAS.tautanMaks), "harus tautan https")),
+          syaratTerpenuhi: bool,
+          dibuatMs: ms,
+        }),
+        0,
+        BATAS.limitSertifikatProgram,
+        "kode",
+      ),
+    }),
+  },
+  "kelolaKabar.sertifikatBuka": {
+    masukan: objek({ aksi: aksiLiteral("sertifikatBuka"), kode: tKodeSertifikat }),
+    keluaran: objek({ url: kustom((v) => tautanHttps(v, BATAS.tautanMaks), "harus tautan https") }),
+  },
 };
 
 function kunciCallable(callable: string, aksi?: string): string {
@@ -3396,7 +3815,8 @@ export type CaraJangkau =
   | "larikSlot" // hapus uid dari larik `slot`
   | "kolomPelaku" // kolom berisi uid pelaku, diisi null
   | "bankSoal" // `bank_soal where penulisUid == uid`
-  | "prefixStorage"; // hapus berkas berawalan jalur
+  | "prefixStorage" // hapus berkas berawalan jalur
+  | "sertifikat"; // `sertifikat where uid == uid` (satu program: yang `programId`-nya cocok) beserta `verifikasi` dan `berkasSertifikat`
 
 export type Tindakan = "hapus" | "isiNull" | "keluarkan" | "hapusDrafAnonimkan";
 
@@ -3453,6 +3873,10 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "fotoAkun", jangkau: "prefixStorage", jalur: "fotoAkun/{uid}/", tindakan: "hapus" },
   // Status baca kabar milik AKUN (tanpa `programId`): `keluarProgram` tidak menyentuhnya; hanya hapus akun yang menghapusnya.
   { nama: "bacaanKabar", jangkau: "dokumenUid", jalur: "bacaanKabar/{uid}", tindakan: "hapus" },
+  // Sertifikat (A-154): `sertifikat/{kode}` milik uid beserta `verifikasi/{kode}` dan `berkasSertifikat/{kode}` (urutan hapus:
+  // verifikasi, berkas, lalu sertifikat). Satu program: hanya sertifikat program itu (keluar program, hapus dari program).
+  // Tidak termasuk data peserta yang dihapus retensi 2 tahun atau `hapusPendaftarProgram`: tetap sampai akun dihapus.
+  { nama: "sertifikat", jangkau: "sertifikat", jalur: "sertifikat", kolom: "uid", tindakan: "hapus" },
 ];
 
 export const AKTOR_MATRIKS = [
@@ -3637,6 +4061,29 @@ export const MATRIKS_AKSES = {
   ),
   // Berkas jawaban formulir: hanya server (Admin SDK); dibaca lewat kelolaKabar.ambilBerkas dan ambilBerkasJawaban.
   "storage:jawaban/**": baris(X, X, X, X, X, X, X, X),
+  // Sertifikat (A-153): pemilik membaca miliknya (list `where uid == saya`, limit <= 50); admin semua. Tulis hanya server.
+  "sertifikat/{kode}": baris(
+    X, X,
+    sel("sendiri", "tidak", "milik sendiri; list where uid == saya, limit <= 50", 50),
+    sel("sendiri", "tidak", "milik sendiri; list where uid == saya, limit <= 50", 50),
+    sel("sendiri", "tidak", "milik sendiri; list where uid == saya, limit <= 50", 50),
+    sel("sendiri", "tidak", "milik sendiri; list where uid == saya, limit <= 50", 50),
+    sel("sendiri", "tidak", "milik sendiri; list where uid == saya, limit <= 50", 50),
+    sel("semua", "lewatFungsi"),
+  ),
+  // Verifikasi publik (A-153): `get` untuk siapa pun yang memegang kode, termasuk tamu tanpa login; list ditolak semua.
+  "verifikasi/{kode}": baris(
+    sel("get", "tidak", "tanpa login; hanya get, tanpa list"),
+    sel("get", "tidak", "hanya get, tanpa list"),
+    sel("get", "tidak", "hanya get, tanpa list"),
+    sel("get", "tidak", "hanya get, tanpa list"),
+    sel("get", "tidak", "hanya get, tanpa list"),
+    sel("get", "tidak", "hanya get, tanpa list"),
+    sel("get", "tidak", "hanya get, tanpa list"),
+    sel("get", "lewatFungsi", "hanya get, tanpa list"),
+  ),
+  // Tautan berkas sertifikat (A-153): tanpa rule; hanya server, diberikan ke pemilik lewat kelolaKabar.sertifikatBuka.
+  "berkasSertifikat/{kode}": baris(X, X, X, X, X, X, X, X),
 } as const satisfies Record<string, Record<AktorMatriks, SelMatriks>>;
 export type JalurMatriks = keyof typeof MATRIKS_AKSES;
 
@@ -3859,6 +4306,25 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     retensi: "bimbel: 2 tahun setelah program berakhir; seminar: selama pendaftaran seminar ada",
     dihapusSaatAkunDihapus: "ya",
   },
+  // Sertifikat terverifikasi (A-155): tidak ikut retensi 2 tahun.
+  {
+    data: "Sertifikat (nomor, nama, peran, keterangan, tanggal terbit, status, tautan berkas sertifikat, catatan survei terpenuhi)",
+    pemroses: "Firestore (sertifikat dan berkasSertifikat)",
+    siapaMelihat: "pemilik, admin; tautan berkas hanya lewat server untuk pemilik",
+    kataKunci: ["sertifikat", "berkasSertifikat"],
+    istilahTeks: ["sertifikat", "tautan berkas sertifikat"],
+    retensi: "sampai akun dihapus, keluar dari program, atau dihapus panitia dari program",
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Data verifikasi sertifikat (nomor, nama, peran, judul program, periode, keterangan, tanggal terbit, status sah atau dicabut)",
+    pemroses: "Firestore (verifikasi)",
+    siapaMelihat: "siapa pun yang memegang kode atau memindai QR sertifikat, tanpa login",
+    kataKunci: ["verifikasi", "halaman verifikasi"],
+    istilahTeks: ["halaman verifikasi", "tanpa login", "kode QR"],
+    retensi: "sampai akun dihapus, keluar dari program, atau dihapus panitia dari program",
+    dihapusSaatAkunDihapus: "ya",
+  },
   {
     data: "Status baca kabar (kapan terakhir membuka kotak kabar, kabar yang sudah dikonfirmasi)",
     pemroses: "Firestore (bacaanKabar)",
@@ -3974,6 +4440,8 @@ export const KUERI_KLIEN: readonly KueriKlien[] = [
   { id: "kabarAdmin", jalur: "kabar", filter: [], urutan: ["mulai desc"], limit: BATAS.limitKabarAdmin, indeks: "" },
   { id: "jawabanSaya", jalur: "program/{pid}/jawaban", filter: ["uid =="], urutan: [], limit: BATAS.limitJawabanSaya, indeks: "" },
   { id: "jawabanKabar", jalur: "program/{pid}/jawaban", filter: ["kabarId =="], urutan: [], limit: BATAS.limitJawabanKabar, indeks: "" },
+  // Sertifikat milik sendiri (A-153): rules mewajibkan `uid == saya` dan limit <= 50. Halaman verifikasi memakai get, bukan query.
+  { id: "sertifikatSaya", jalur: "sertifikat", filter: ["uid =="], urutan: [], limit: BATAS.limitSertifikatSaya, indeks: "" },
 ];
 
 /** Indeks Firestore yang wajib ada (bagian 11): override collection-group (dua lingkup) dan komposit. */
