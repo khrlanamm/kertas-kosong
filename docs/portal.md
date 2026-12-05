@@ -66,7 +66,7 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan, reset kunci percobaan |
 | **Peringkat** | papan peringkat (dengan kolom Hadiah), koreksi poin, hitung ulang |
 | **Hadiah** | kampanye poin: penerima dan poinnya, isi dari peringkat tryout, ubah, batalkan |
-| **Kabar** | kabar program dan formulir: info atau formulir, popup, waktu tayang, sasaran peran dan kelas, penyusun pertanyaan, sisipkan peringkat tryout, terbitkan, tarik, hapus, hasil, berkas jawaban, CSV |
+| **Kabar** | kabar program dan formulir: info atau formulir, popup, waktu tayang, sasaran peran dan kelas, penyusun pertanyaan (termasuk skala 1-5), templat survei menurut jenis program, syarat sertifikat (`formulir.syaratSertifikat`), sisipkan peringkat tryout, terbitkan, tarik, hapus, hasil dengan ringkasan pilihan dan rata-rata skala, berkas jawaban, CSV |
 | **Lanjutan** | terbitkan, kembalikan ke draf, tandai selesai, salin, isi data contoh, turunkan rekaman, hapus |
 
 Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih kurang sebelum terbit, dan ikon untuk melihat halaman program seperti yang dilihat siswa. Setiap langkah punya tombol **Simpan** sendiri dan peringatan bila ada perubahan yang belum disimpan. Penjelasan langkah demi langkah ada di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
