@@ -13,7 +13,7 @@ Empat akun cukup: satu admin dan satu akun untuk tiap peran (peserta, tentor, fa
 - Semua akun harus bisa masuk dengan Google, atau email dan sandi yang sudah diverifikasi lewat tautan di email, dan sudah melengkapi profil. Pakai kotak surat milik panitia (misalnya alias plus dari email pengurus). Jangan menulis alamat email sungguhan di lembar hasil.
 - Akun admin adalah akun pemilik yang sudah dijadikan admin. Cara menjadikan admin ada di [portal.md](portal.md).
 - Satu akun bisa berputar memerankan tiga peran. Aturannya satu program satu peran pada satu waktu, jadi agar akun yang sama bisa mendaftar lagi sebagai peran lain, admin harus lebih dulu menekan **Hapus pendaftar** pada pendaftarannya. Cara ini juga dipakai di S3 dan S11.
-- Pakai gambar netral (bukan foto orang sungguhan) untuk foto formal uji.
+- Pakai gambar netral (bukan foto orang sungguhan) untuk Foto Profil uji.
 - Siapkan satu ponsel Android (Chrome) dan satu iPhone (Safari) untuk S6 dan daftar periksa ponsel.
 
 ### Data uji siap pakai (alternatif)
@@ -24,7 +24,7 @@ Empat akun cukup: satu admin dan satu akun untuk tiap peran (peserta, tentor, fa
 - 20 akun `uji.*@example.com` yang sudah terverifikasi dan memakai satu sandi bersama: 7 tentor (satu per mapel, di kelas A dan B), 2 fasilitator (satu per kelas), 8 peserta diterima, dan 3 pendaftar menunggu;
 - contoh Meet fase 1, materi, dua soal bank soal yang diajukan, dan satu tryout program.
 
-Program, jadwal, pendaftaran dengan foto dan bukti media sosial (gambar siluet yang sama, karena program baru mewajibkan bukti untuk semua peran), seleksi, dan penempatan dibuat lewat callable asli oleh admin penyemai sementara. Akun penyemai itu dihapus begitu selesai, dan admin penguji tetap akun pemilik.
+Program, jadwal, foto profil (gambar siluet, bukan foto orang), pendaftaran dengan jawaban dan satu unggahan gambar, seleksi, dan penempatan dibuat lewat callable asli oleh admin penyemai sementara. Akun penyemai itu dihapus begitu selesai, dan admin penguji tetap akun pemilik.
 
 ```bash
 cd functions
@@ -59,7 +59,7 @@ Langkah:
 
 1. Admin membuka `/admin/program` dan membuat program uji seperti di atas.
 2. Langkah **Struktur**: tekan **Pakai 7 mapel UTBK**, isi tiga fase bertanggal, tekan **Simpan**, lalu **Buat pertemuan**.
-3. Langkah **Pendaftaran**: isi **Buka** dan **Tutup** untuk tiga peran, kuota, **Seleksi manual**, info, panduan, dan satu **Tambah pertanyaan** untuk peserta. Tekan **Simpan**.
+3. Langkah **Pendaftaran**: isi **Buka** dan **Tutup** untuk tiga peran, kuota, **Seleksi manual**, info, dan panduan. Di **Status yang boleh mendaftar**, centang **Siswa SMA** dan **Gap Year** untuk peserta, serta **Mahasiswa/Lulusan S1** dan **Mahasiswa/Lulusan S2** untuk tentor dan fasilitator. Untuk peserta, tekan **Tambah pertanyaan** dan buat satu pertanyaan tiap jenis (**Teks**, **Pilihan**, **Unggah gambar**, **Unggah PDF**), salah satunya dengan alamat web di keterangan dan **Tambah gambar**. Tekan **Simpan**.
 4. Langkah **Info**: pastikan tanggal berakhir terisi (**Pakai bawaan**). Langkah **Poin**: biarkan bawaan.
 5. Baca panel **Kesiapan program**, lalu di langkah **Lanjutan** tekan **Terbitkan**.
 
@@ -67,7 +67,7 @@ Hasil yang diharapkan:
 
 - Ringkasan struktur tertulis "2 kelas x 7 mapel x 3 fase = 42 pertemuan" dan tombol berubah menjadi **Selaraskan pertemuan** setelah pertemuan dibuat.
 - Sebelum terbit, akun peserta melihat "Program tidak ditemukan." untuk tautan program. Sesudah terbit, program muncul di `/daftar`.
-- Negatif: menerbitkan tanpa kuota peserta ditolak dengan pesan kuota 1 sampai 300; menerbitkan sebelum **Buat pertemuan** ditolak dan jendela "Program belum bisa diterbitkan" menyebut alasannya.
+- Negatif: selama centang status yang wajib masih kosong, panel kesiapan menandainya dan terbit ditolak; menerbitkan tanpa kuota peserta ditolak dengan pesan kuota 1 sampai 300; menerbitkan sebelum **Buat pertemuan** ditolak dan jendela "Program belum bisa diterbitkan" menyebut alasannya.
 - Setelah ada pendaftar (S2), **Kembalikan ke draf** tidak bisa dipakai.
 
 Centang:
@@ -76,64 +76,66 @@ Centang:
 - [ ] 42 pertemuan dan 14 slot terbentuk
 - [ ] Panel kesiapan sesuai kenyataan
 - [ ] Terbit berhasil dan program terlihat oleh peserta
-- [ ] Penolakan terbit tanpa kuota atau tanpa pertemuan benar
+- [ ] Penolakan terbit tanpa status, kuota, atau pertemuan benar
+- [ ] Empat jenis pertanyaan, keterangan, dan gambar penjelas tersimpan
 
 ### S2. Mendaftar tiga peran dengan foto
 
 Langkah:
 
-1. Akun peserta melengkapi data akun dan mengunggah foto formal di **Profil**, lalu membuka tautan pendaftaran dari langkah **Pendaftaran** (`/program/<id>/daftar/peserta`), atau `/daftar/peserta`. Tulis surat motivasi (paling sedikit 100 karakter), centang semua persetujuan, dan kirim.
-2. Ulangi untuk tentor dengan akun tentor (`/daftar/tentor`) dan fasilitator dengan akun fasilitator (`/daftar/fasilitator`).
-3. Uji sekali dengan tanggal lahir di bawah 18 tahun (diisi di Profil): formulir meminta data wali dari profil dan dua persetujuan tambahan.
-4. Admin memeriksa langkah **Pendaftar**: tiga pendaftar berstatus Menunggu, foto tampil lewat **Tampilkan foto**, surat motivasi terbaca, dan pemakaian kuota benar.
+1. Dengan akun yang belum ada, buka tautan pendaftaran peserta dari langkah **Pendaftaran** (`/program/<id>/daftar/peserta`). Halaman masuk terbuka di mode membuat akun; sesudah memverifikasi email, lengkapi profil sebagai siswa SMA termasuk Foto Profil. Portal kembali ke formulir.
+2. Isi pertanyaan (termasuk unggahan gambar dan PDF), ketuk alamat web di keterangan, centang semua persetujuan, dan kirim.
+3. Ulangi untuk tentor dengan akun berstatus S1 (`/daftar/tentor`) dan fasilitator (`/daftar/fasilitator`).
+4. Uji sekali dengan tanggal lahir di bawah 18 tahun (diisi di Profil): formulir meminta satu persetujuan tambahan bahwa orang tua atau wali sudah mengizinkan.
+5. Admin memeriksa langkah **Pendaftar**: tiga pendaftar berstatus Menunggu, foto tampil lewat **Tampilkan foto**, jawaban terbaca, berkas terbuka lewat **Lihat berkas**, dan pemakaian kuota benar.
 
 Hasil yang diharapkan: pendaftaran berhasil dan peserta melihat statusnya di halaman program. Pendaftaran tidak mengirim email.
 
 Negatif:
 
+- Akun berstatus S1 membuka pendaftaran peserta yang hanya menerima SMA dan gap year: ditolak dengan alasan dan tombol ke Profil.
 - Akun peserta mencoba mendaftar sebagai tentor di program yang sama: ditolak dengan pesan "Kamu sudah mendaftar sebagai peserta di program ini."
 - Dua tab dengan akun yang sama menekan kirim hampir bersamaan (misalnya sebagai peserta dan sebagai tentor): tepat satu pendaftaran tersimpan, yang lain ditolak (dengan pesan peran lain atau "Server sedang sibuk. Coba lagi."). Periksa di **Pendaftar** bahwa hanya ada satu dokumen dan kuota hanya bertambah satu.
-- Berkas foto bukan gambar (misalnya PDF): ditolak dengan "Berkas harus berupa gambar JPEG, PNG, atau WebP."
+- Berkas PDF dipilih sebagai Foto Profil, atau gambar dipilih untuk pertanyaan **Unggah PDF**: ditolak saat dipilih.
+- Berkas PDF lebih dari 2 MB ditolak saat dipilih.
 - Mendaftar sebelum **Buka** atau sesudah **Tutup**: "Pendaftaran peserta belum dibuka." dan "Pendaftaran peserta sudah ditutup."
-- Mengirim tanpa mencentang persetujuan: formulir menolak.
+- Mengirim tanpa mencentang persetujuan atau tanpa jawaban wajib: formulir menolak.
 - Peserta menekan **Batalkan pendaftaran** saat masih Menunggu: berhasil, dan bisa mendaftar lagi.
 
 Centang:
 
-- [ ] Tiga peran mendaftar dengan foto
-- [ ] Peserta di bawah 18 tahun diminta data wali
+- [ ] Tautan pendaftaran tanpa akun sampai ke formulir sesudah membuat akun dan melengkapi profil
+- [ ] Tiga peran mendaftar
+- [ ] Peserta di bawah 18 tahun diminta persetujuan izin orang tua
+- [ ] Status yang tidak diterima ditolak dengan alasan
 - [ ] Peran kedua di program yang sama ditolak
 - [ ] Dua tab serentak menghasilkan satu pendaftaran
-- [ ] Foto non-gambar ditolak
+- [ ] Berkas yang salah jenis atau terlalu besar ditolak
 - [ ] Jendela buka dan tutup ditegakkan
 - [ ] Pembatalan pendaftaran berfungsi
 
-### S2a. Data dari akun dan syarat media sosial
+### S2a. Data dari profil, pertanyaan, dan CSV
 
 Langkah:
 
-1. Admin membuka langkah **Pendaftaran** program uji. Kartu **Syarat media sosial** berisi tautan akun komunitas dan centang per peran. Program baru mencentang Instagram dan YouTube untuk ketiga peran. Ubah satu centang, tekan **Simpan**, buka ulang, dan pastikan tersimpan.
-2. Akun dengan profil lengkap dan foto formal di profil membuka formulir pendaftaran peserta. Data akun dan foto tampil terkunci di kartu **Data dari akun**; hanya surat motivasi, bukti, dan persetujuan yang perlu diisi. Tekan **Ubah di profil**, ubah alamat, tekan **Simpan perubahan**: portal kembali ke formulir dan alamat baru tampil.
-3. Akun dengan nomor HP profil yang tidak sah (misalnya terlalu pendek): kartu **Data dari akun** menampilkan galat "Nomor HP tidak valid." dengan tombol **Lengkapi di profil**, dan formulir tidak bisa dikirim sampai nomornya diperbaiki di Profil.
-4. Di bagian **Syarat media sosial**, tekan **Buka Instagram** dan **Buka YouTube** (terbuka di tab baru), lalu unggah tangkapan layar dari ponsel. Pratinjau tampil, dan ukuran yang tertulis di bawahnya kurang dari 1,5 MB.
-5. Kirim tanpa salah satu bukti: formulir menolak dengan "Bukti mengikuti Instagram belum diunggah." atau "Bukti subscribe YouTube belum diunggah.".
-6. Setelah terkirim, buka **Ubah data**: bukti tertulis sudah tersimpan, tombol "Lihat bukti tersimpan" menampilkannya, dan menyimpan tanpa bukti baru berhasil.
-7. Admin membuka panel detail pendaftar di langkah **Pendaftar**: tab **Instagram** dan **YouTube** menampilkan bukti setelah tombolnya ditekan.
-8. Akun yang pernah terdaftar dengan foto di program bimbel lain (misalnya data uji lama) tetapi belum punya foto di profil: Profil menampilkan **Pakai foto pendaftaran sebelumnya**, dan pendaftaran ke program baru tanpa foto di profil tetap berhasil dengan foto lama, yang lalu tampil di Profil.
-9. Ganti foto di Profil dengan **Ganti foto formal**: admin membuka **Tampilkan foto** di pendaftar program yang masih berjalan dan melihat foto baru.
-10. Seminar uji dengan absen dibuka dan syarat bukti menyala: orang baru daftar di tempat dan diminta isian lengkap serta bukti media sosial.
+1. Akun dengan profil lengkap membuka formulir pendaftaran peserta. Data diri dan Foto Profil tampil terkunci di bagian **Data dari profil**. Tekan **Ubah di profil**, ubah alamat, tekan **Simpan perubahan**: portal kembali ke formulir dan alamat baru tampil.
+2. Setelah terkirim, buka **Ubah data**: berkas tersimpan bisa dilihat, dan menyimpan tanpa memilih berkas baru berhasil.
+3. Admin membuka panel detail pendaftar di langkah **Pendaftar**: profil sesuai statusnya, dan tiap unggahan terbuka lewat **Lihat berkas**.
+4. Admin menekan **Unduh CSV** dan membuka berkasnya di Google Sheets: ada nomor WhatsApp (nol di depan tidak hilang), alamat, tanggal lahir, dan satu kolom per pertanyaan; isian yang diawali `=` tampil sebagai teks.
+5. Ganti Foto Profil di halaman **Profil**: admin membuka **Tampilkan foto** di pendaftar program yang masih berjalan dan melihat foto baru.
+6. Admin mengubah centang status peserta menjadi hanya **Gap Year**: pendaftar lama tetap terdaftar, akun SMA baru ditolak.
+7. Admin menyalin program (S12): salinan membawa centang status, pertanyaan, dan gambar penjelasnya.
+8. Seminar uji dengan absen dibuka: orang baru daftar di tempat dan diminta profil lengkap serta jawaban wajib.
 
 Centang:
 
-- [ ] Pengaturan sosmed tersimpan per peran
-- [ ] Data akun terkunci di formulir dan diubah lewat Profil, lalu kembali ke formulir
-- [ ] Nomor HP tidak sah memblokir kirim dengan tombol ke Profil
-- [ ] Bukti wajib ditegakkan, diperkecil, dan terkirim
-- [ ] Ubah pendaftaran tanpa bukti baru berhasil
-- [ ] Admin melihat bukti di tab
-- [ ] Foto formal lama dipakai otomatis atau lewat Profil
+- [ ] Data profil terkunci di formulir dan diubah lewat Profil, lalu kembali ke formulir
+- [ ] Ubah pendaftaran tanpa berkas baru berhasil
+- [ ] Admin melihat profil dan membuka berkas jawaban
+- [ ] CSV lengkap dan terbuka rapi
 - [ ] Ganti foto di Profil sampai ke pendaftaran yang berjalan
-- [ ] Daftar di tempat seminar wajib bukti
+- [ ] Perubahan status hanya berlaku bagi pendaftar baru
+- [ ] Daftar di tempat seminar menegakkan profil dan pertanyaan wajib
 
 ### S3. Seleksi dan penempatan
 
@@ -348,13 +350,13 @@ Langkah:
 1. Admin menekan **Hapus pendaftar** pada akun tentor (ketik HAPUS, tekan **Hapus data**).
 2. Peserta membuka `/data-saya`: tekan **Unduh data saya**, lalu **Keluar dari program** (ketik judul program).
 3. Akun lain (peserta kedua atau fasilitator) menekan **Hapus akun saya** (ketik HAPUS).
-4. Di Firebase Console, buka Storage dan telusuri folder `foto/<id program>/`: folder milik ketiga akun tadi (foto formal dan kedua bukti media sosial) harus hilang. Cek juga di Firestore bahwa `keanggotaan` dan `skor` milik mereka hilang.
+4. Di Firebase Console, buka Storage dan telusuri folder `foto/<id program>/`: folder milik ketiga akun tadi (foto pendaftaran dan berkas jawaban) harus hilang. Cek juga di Firestore bahwa `keanggotaan` dan `skor` milik mereka hilang.
 5. Admin mencoba menghapus akunnya sendiri.
 
 Hasil yang diharapkan:
 
 - Akun yang datanya dihapus kehilangan akses program dan keluar dari peringkat; slotnya kosong; hitungan program berkurang.
-- Berkas foto formal dan bukti media sosial tidak ada lagi di Storage untuk akun yang dihapus (satu per satu).
+- Foto pendaftaran dan berkas jawaban tidak ada lagi di Storage untuk akun yang dihapus (satu per satu).
 - Yang tetap ada, sesuai kebijakan privasi: rekaman, materi tentor tanpa nama, dan soal bank yang sudah diajukan atau disetujui tanpa nama.
 - Akun admin tidak bisa dihapus dari portal: "Akun admin tidak bisa dihapus. Minta admin lain menurunkan peranmu terlebih dahulu."
 
@@ -363,7 +365,7 @@ Centang:
 - [ ] Hapus pendaftar membersihkan data dan slot
 - [ ] Keluar dari program membersihkan data peserta
 - [ ] Hapus akun menghapus akun dan data
-- [ ] Foto formal hilang dari Storage
+- [ ] Foto dan berkas jawaban hilang dari Storage
 - [ ] Admin tidak bisa menghapus dirinya
 
 ### S12. Menyalin program lalu menghapus program uji

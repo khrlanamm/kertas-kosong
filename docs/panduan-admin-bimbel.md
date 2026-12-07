@@ -82,30 +82,56 @@ Buka langkah **Pendaftaran**. Ada satu kartu untuk tiap peran, berjudul "Pendaft
 | **Seleksi manual** atau **Otomatis** | Hanya untuk peserta. Manual: panitia menerima atau menolak satu per satu. Otomatis: langsung diterima selama kuota masih ada. Tentor dan fasilitator selalu diseleksi manual. |
 | Info untuk pendaftar | Teks Markdown yang tampil di halaman program untuk peran itu. |
 | Panduan | Teks Markdown untuk peran itu (khusus bimbel). Tampil di halaman program sebagai bagian yang bisa dibuka, dan di beranda tentor, fasilitator, dan peserta sesudah diterima. |
-| Pertanyaan tambahan | Tekan **Tambah pertanyaan**, tulis pertanyaannya, atur panjang jawaban (20 sampai 1000 karakter), dan nyalakan **Wajib dijawab** bila perlu. Paling banyak 5 per peran. Jawabannya muncul di panel detail pendaftar. |
+| **Status yang boleh mendaftar** | Centang satu atau lebih: **Siswa SMA**, **Gap Year**, **Mahasiswa/Lulusan S1**, **Mahasiswa/Lulusan S2**. Lihat bagian 4.1. |
+| Pertanyaan tambahan | Pertanyaan sendiri per peran, termasuk unggahan gambar dan PDF. Lihat bagian 4.2. |
 
-### 4.1 Syarat media sosial
+### 4.1 Siapa yang boleh mendaftar
 
-Kartu **Syarat media sosial** ada di bawah kartu peran. Isinya:
+Setiap kartu peran punya bagian **Status yang boleh mendaftar**. Contoh: bimbel yang pesertanya hanya anak SMA dan gap year mencentang **Siswa SMA** dan **Gap Year** di kartu peserta. Status diambil dari profil pendaftar; D3 dan D4 masuk pilihan S1.
 
-- **Tautan Instagram** dan **Tautan YouTube**: akun komunitas yang dibuka pendaftar. Bawaannya `https://www.instagram.com/komunitaskertaskosong` dan `https://www.youtube.com/@komunitaskertaskosong`. Tautan harus https dengan host `instagram.com` atau `youtube.com` (boleh dengan `www.`) dan nama akunnya.
-- Centang **Wajib mengunggah bukti** per peran dan platform, misalnya "Peserta: bukti Instagram". Program bimbel baru mewajibkan kedua bukti untuk ketiga peran. Seminar baru mewajibkan kedua bukti untuk peserta saja, dan seminar memang tidak bisa mewajibkan bukti untuk tentor atau fasilitator.
+- Peran tanpa satu pun centang berarti pendaftarannya tertutup bagi pendaftar baru.
+- Peserta wajib punya centang sebelum program diterbitkan, juga di seminar. Tentor dan fasilitator wajib bila **Buka** dan **Tutup** perannya sudah diisi.
+- Program yang sudah terbit tidak bisa disimpan dari langkah mana pun selama centang yang wajib masih kosong. Pesannya "Pilih jenjang yang boleh mendaftar sebagai peserta sebelum program diterbitkan." (dengan nama peran yang sesuai). Di bimbel butir ini tampil di panel **Kesiapan program**; di seminar tampil sebagai peringatan di atas editor.
+- Syarat hanya diperiksa untuk pendaftar baru. Mengubah centang tidak membatalkan pendaftaran yang sudah masuk.
+- Seminar hanya punya kartu peserta.
 
-Program lama yang dibuat sebelum fitur ini tidak mewajibkan bukti apa pun sampai pengaturan ini diubah dan disimpan. Pendaftar yang sudah mendaftar tidak diminta bukti lagi, kecuali saat mereka mengubah pendaftarannya. Pendaftar seminar yang daftar di tempat saat absen seminar dibuka tidak diminta bukti.
+### 4.2 Pertanyaan pendaftaran
+
+Tekan **Tambah pertanyaan** di kartu peran. Paling banyak 15 per peran, dan paling banyak 5 di antaranya berupa unggahan. Nama, nomor WhatsApp, alamat, tanggal lahir, dan pendidikan sudah ikut dari profil, jadi tidak perlu ditanyakan lagi.
+
+Untuk tiap pertanyaan:
+
+- **Jenis jawaban**:
+  - **Teks**: atur panjang jawaban (paling banyak 3000 karakter); bawaannya 300.
+  - **Pilihan**: pendaftar memilih satu dari 2 sampai 20 opsi. Tambah dengan **Tambah opsi**.
+  - **Unggah gambar**: satu gambar JPG, PNG, atau WebP. Gambar diperkecil di perangkat pendaftar sebelum dikirim.
+  - **Unggah PDF**: satu berkas PDF, paling besar 2 MB.
+- Tulis pertanyaannya, dan bila perlu keterangannya (boleh beberapa baris). Alamat web yang diawali `https://`, `http://`, atau `www.` bisa diketuk pendaftar; yang dibuka selalu versi `https://`.
+- **Tambah gambar** untuk memasang gambar penjelas (poster, contoh twibbon, tangkapan layar). Gantinya **Ganti gambar** dan **Hapus gambar**. Jangan pasang gambar yang memuat data pribadi.
+- Nyalakan **Wajib dijawab** bila perlu.
+- Ubah urutan dengan tombol panah, atau hapus dengan ikon tempat sampah.
+
+Semua berkas dalam satu kiriman paling besar 8 MB. Tekan **Simpan** supaya perubahan, termasuk gambar yang baru diunggah, berlaku. Minta unggahan hanya bila perlu, dan jangan minta KTP, kartu keluarga, atau dokumen identitas lain.
+
+Contoh syarat mengikuti akun media sosial (pengganti bukti Instagram dan YouTube yang lama): tulis pertanyaan "Ikuti Instagram komunitas lalu unggah tangkapan layarnya", taruh alamat akunnya di keterangan, pilih **Unggah gambar**, dan nyalakan **Wajib dijawab**.
+
+Program bimbel baru sudah berisi satu pertanyaan peserta, "Surat motivasi", yang boleh diubah atau dihapus. Mengubah pertanyaan sesudah ada pendaftar tidak mengubah jawaban yang sudah masuk: jawaban untuk pertanyaan yang dihapus tetap tampil di panel detail dan CSV dengan kode pertanyaannya. Pendaftar yang mengirim ulang formulir harus mengisi pertanyaan wajib yang baru.
 
 Tekan **Simpan** setelah mengisi semua kartu.
 
 Tautan pendaftaran untuk dibagikan ada di bawah tiap kartu, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
 
-Pendaftar bimbel memakai data akun dan foto formal dari halaman **Profil**, mengunggah bukti media sosial bila diwajibkan, dan menyetujui kebijakan privasi. Peserta juga menulis surat motivasi, dan peserta di bawah 18 tahun memakai data orang tua atau wali dari profil dengan persetujuan tambahan di formulir.
+Pendaftar tidak mengetik ulang data diri. Sebelum bisa membuka halaman lain, setiap akun melengkapi **Profil**: data diri, nomor WhatsApp, alamat, status pendidikan dengan sekolah atau kampusnya, dan Foto Profil. Formulir pendaftaran menampilkan semuanya, terkunci, di bagian **Data dari profil**. Untuk menggantinya, pendaftar menekan **Ubah di profil**, menyimpan di halaman Profil, lalu kembali ke formulir. Profil yang belum lengkap memblokir pengiriman dengan tombol **Lengkapi di profil**.
 
-Data akun (nama, nomor HP, alamat, kota, sekolah, kelas, minat, tanggal lahir, data SNBP, data orang tua atau wali) dan foto formal tampil terkunci di kartu **Data dari akun**. Untuk menggantinya, pendaftar menekan **Ubah di profil**, menyimpan di halaman Profil, lalu kembali ke formulir dengan **Kembali ke formulir**. Data akun yang kosong atau tidak sah memblokir pengiriman dengan pesan dan tombol **Lengkapi di profil**. Satu akun punya satu foto formal: foto itu disalin ke setiap pendaftaran bimbel, dan bila diganti di Profil, salinan di pendaftaran yang masih berjalan ikut diganti. Akun lama yang belum punya foto di profil memakai foto pendaftaran bimbel terakhirnya secara otomatis. Jawaban khusus program (surat motivasi, pertanyaan tambahan, data kuliah tentor dan fasilitator, persetujuan, bukti media sosial) tetap diisi di formulir. Di bagian **Syarat media sosial**, pendaftar menekan **Buka Instagram** atau **Buka YouTube**, mengikuti atau subscribe, lalu mengunggah tangkapan layarnya.
+Data di pendaftaran adalah salinan saat formulir dikirim; perubahan profil sesudahnya baru masuk bila pendaftar mengirim ulang. Pengecualian: Foto Profil. Satu akun punya satu foto, disalin ke setiap pendaftaran bimbel, dan bila diganti di Profil, salinan di pendaftaran yang masih berjalan ikut diganti.
+
+Selain data profil, formulir berisi pilihan mapel dan pengalaman (tentor dan fasilitator), **Pertanyaan dari panitia**, dan persetujuan. Pendaftar di bawah 18 tahun mencentang satu persetujuan tambahan bahwa orang tua atau wali sudah mengizinkan.
 
 ## 5. Kesiapan dan menerbitkan program
 
 Panel **Kesiapan program** di atas editor memeriksa program bimbel dan menunjukkan apa yang masih kurang. Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **Siap terbit, ada peringatan**. Tiap butir diawali "Harus diperbaiki" (menghalangi terbit) atau "Sebaiknya diperbaiki" (hanya saran) dan punya tombol berlabel "Perbaiki: Struktur", "Perbaiki: Jadwal", dan seterusnya sesuai langkahnya, yang membuka langkah terkait. Tekan **Segarkan** untuk memeriksa ulang.
 
-Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat. Selain itu server menolak terbit bila kuota peserta belum diisi (1 sampai 300), walaupun panel hanya menandainya sebagai peringatan.
+Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat; status yang boleh mendaftar belum dicentang (bagian 4.1). Selain itu server menolak terbit bila kuota peserta belum diisi (1 sampai 300), walaupun panel hanya menandainya sebagai peringatan.
 
 Yang hanya peringatan: tanggal buka atau tutup, panduan, atau kuota sebuah peran belum diisi; slot tanpa tentor atau fasilitator; pertemuan fase 1 belum berjadwal atau belum punya tautan Meet; peserta diterima tanpa kelas; lebih dari 10 pendaftar masih menunggu keputusan.
 
@@ -124,10 +150,10 @@ Buka langkah **Pendaftar**.
 1. Pilih peran: **Peserta**, **Tentor**, atau **Fasilitator**. Angka di sebelahnya adalah jumlah pendaftar peran itu.
 2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, tidak diterima, dan pemakaian kuota. Gunakan pencarian dan saringan **Status**, **Kelas**, dan **Urutan**.
 3. Ketuk satu baris untuk membuka panel detail. Isinya:
-   - Tab **Foto formal**, **Instagram**, dan **YouTube** (seminar hanya dua tab terakhir). Isinya tidak langsung dimuat; tekan **Tampilkan foto**, atau "Tampilkan bukti Instagram" dan "Tampilkan bukti YouTube" di tab bukti. Bukti media sosial dipakai hanya untuk memeriksa syarat pendaftaran. Tab bukti menulis "Pendaftar ini tidak mengunggah bukti ..." bila buktinya tidak ada, misalnya untuk pendaftar lama atau pendaftar seminar yang daftar di tempat.
-   - Foto formal hanya terlihat oleh admin dan pemiliknya. Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta izinnya kepada orang tua atau wali (nomornya ada di data wali). Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto formal.
-   - Data diri, sekolah atau kampus, pilihan mapel (tentor dan fasilitator), data wali bila di bawah 18 tahun, jawaban pertanyaan tambahan, dan persetujuan.
-   - **Surat motivasi** (peserta): baca isi suratnya.
+   - Foto (khusus bimbel). Tidak langsung dimuat; tekan **Tampilkan foto**.
+   - Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta juga izin orang tua atau walinya. Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto pendaftar.
+   - Profil saat mendaftar sesuai statusnya (kontak, alamat, sekolah atau kampus, minat atau riwayat kuliah), pilihan mapel (tentor dan fasilitator), jawaban pertanyaan, dan persetujuan.
+   - Jawaban unggahan menampilkan nama berkas; tekan **Lihat berkas** untuk membukanya. Gambar dipratinjau, PDF diunduh dulu.
 4. Putuskan dengan tombol di panel:
    - **Terima**, atau **Terima & berikutnya** untuk menerima lalu pindah ke pendaftar yang masih menunggu berikutnya.
    - **Tolak**. Pendaftar yang sudah diterima akan keluar dari kelas, peringkat, atau slot.
@@ -137,7 +163,7 @@ Buka langkah **Pendaftar**.
    - **Catatan untuk pendaftar** terlihat oleh pendaftar di halaman programnya.
    - **Catatan internal** hanya terlihat oleh admin (untuk hasil wawancara atau penilaian).
 
-Untuk banyak pendaftar sekaligus: centang baris atau **Pilih semua yang tampil**, lalu tekan **Terima**, **Tolak**, atau **Tentukan kelas**. Paling banyak 300 pendaftar sekali proses. Hasilnya dirinci per orang, dan yang gagal tetap terpilih supaya bisa dicoba lagi. **Bagi kelas otomatis** membagi peserta diterima yang belum berkelas secara seimbang menurut urutan mendaftar; kelas tiap peserta tetap bisa diubah sesudahnya. **Unduh CSV** mengunduh daftar yang sedang tampil, tanpa foto.
+Untuk banyak pendaftar sekaligus: centang baris atau **Pilih semua yang tampil**, lalu tekan **Terima**, **Tolak**, atau **Tentukan kelas**. Paling banyak 300 pendaftar sekali proses. Hasilnya dirinci per orang, dan yang gagal tetap terpilih supaya bisa dicoba lagi. **Bagi kelas otomatis** membagi peserta diterima yang belum berkelas secara seimbang menurut urutan mendaftar; kelas tiap peserta tetap bisa diubah sesudahnya. **Unduh CSV** mengunduh daftar yang sedang tampil: semua data profil (termasuk nomor WhatsApp, alamat, dan tanggal lahir), persetujuan, catatan untuk pendaftar, dan satu kolom per pertanyaan. Foto dan isi berkas tidak ikut; untuk unggahan hanya nama berkasnya. Berkas ini memuat data pribadi: simpan di tempat yang hanya bisa dibuka panitia, jangan kirim ke grup, dan hapus bila sudah tidak dipakai. Nomor WhatsApp ditulis berkelompok empat angka supaya nol di depan tidak hilang di Excel atau Sheets. Isian yang diawali `=`, `+`, `-`, atau `@` diberi tanda petik di depan supaya tidak dijalankan sebagai rumus.
 
 Aturan yang perlu diingat:
 
@@ -252,9 +278,9 @@ Di hari acara:
 6. Hadir yang salah: buka saringan **Sudah hadir**, lalu tekan **Hapus hadir** pada nama itu dan konfirmasi.
 7. Bila kode bocor ke luar ruangan, tekan **Putar ulang kode**. Kode lama langsung mati; yang sudah hadir tidak terpengaruh.
 8. Setelah sesi absen selesai, tekan **Tutup absen** dan konfirmasi. Yang sudah hadir tetap tercatat.
-9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah, status pendaftaran, hadir atau tidak, jam hadir, dan caranya).
+9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah atau kampus, status pendaftaran, hadir atau tidak, jam hadir, dan caranya, disusul data profil dan jawaban pendaftaran). Berkas ini memuat data pribadi: jangan bagikan apa adanya; hapus dulu kolom yang tidak diperlukan.
 
-Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Formulirnya sama lengkap dengan pendaftaran biasa, termasuk tangkapan layar bukti media sosial bila seminar mewajibkannya. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
+Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Syaratnya sama dengan pendaftaran biasa: profil lengkap termasuk Foto Profil, status yang diterima, dan semua pertanyaan wajib. Orang yang belum punya akun perlu membuat akun, memverifikasi email, dan melengkapi profil dulu, jadi minta peserta melakukannya sebelum datang. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
 
 Setelah program ditandai selesai, absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
 
@@ -339,13 +365,13 @@ Masa simpan rekaman di portal yang dijanjikan kebijakan privasi: 12 bulan setela
 
 ## 12. Menghapus data peserta setelah masa simpan
 
-Masa simpan data peserta (foto formal, data pendaftaran, catatan internal, kunci keanggotaan, skor, absen, abstrak, koreksi poin, dan hadiah poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya.
+Masa simpan data peserta (foto, data pendaftaran dan jawaban berikut berkasnya, catatan internal, kunci keanggotaan, skor, absen, abstrak, koreksi poin, dan hadiah poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya.
 
 Cara yang tersedia di portal sekarang:
 
 - Per orang: buka panel detail di langkah **Pendaftar**, tekan **Hapus pendaftar**, ketik HAPUS, lalu tekan **Hapus data**. Seluruh data orang itu di program tersebut terhapus, termasuk foto, absen, dan poin.
 - Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), atau **Hapus akun saya** (ketik HAPUS).
-- Yang tetap ada setelah itu: profil akun orang itu beserta data yang diisinya di Profil (nomor HP, alamat, tanggal lahir, minat, data SNBP, data orang tua atau wali) dan foto formal di profil, sampai akunnya dihapus; rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
+- Yang tetap ada setelah itu: profil akun orang itu beserta data yang diisinya di Profil (nomor WhatsApp, alamat, tanggal lahir, pendidikan, minat) dan Foto Profil, sampai akunnya dihapus; rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
 
 > Penghapusan otomatis: fungsi `retensi` menghapus data peserta setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi, slot, dan bank soal tetap). Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
 
@@ -356,7 +382,7 @@ Cara yang tersedia di portal sekarang:
 3. Pilih **Mulai fase 1 baru**. Bawaannya tepat 364 hari setelah fase 1 program sumber, supaya hari dalam pekan sama. Semua tanggal bergeser sebanyak selisih itu: fase, tanggal buka dan tutup semua peran, tanggal berakhir, dan jadwal pertemuan (jamnya tetap).
 4. Tekan **Salin**. Program baru berstatus Draf dan langsung terbuka di editor.
 
-Yang ikut disalin: jenis, deskripsi, kelas, mapel, fase, aturan pendaftaran semua peran (termasuk pertanyaan tambahan), pengaturan poin, nama tampil, panduan, dan jadwal pertemuan. Struktur dan pertemuan dibuat otomatis. Yang tidak disalin: orang (pendaftar, anggota, penempatan), materi, tautan Meet, rekaman, dan absen. Hanya program bimbel yang bisa disalin; program yang sudah selesai atau program uji boleh disalin.
+Yang ikut disalin: jenis, deskripsi, kelas, mapel, fase, aturan pendaftaran semua peran (termasuk status yang boleh mendaftar dan pertanyaan tambahan beserta gambarnya), pengaturan poin, nama tampil, panduan, dan jadwal pertemuan. Struktur dan pertemuan dibuat otomatis. Yang tidak disalin: orang (pendaftar, anggota, penempatan), materi, tautan Meet, rekaman, dan absen. Hanya program bimbel yang bisa disalin; program yang sudah selesai atau program uji boleh disalin.
 
 Sesudah menyalin: periksa tanggal buka dan tutup pendaftaran, tanggal berakhir, dan jadwal; isi ulang penempatan dan tautan Meet; lalu lewati lagi bagian 5 sampai program siap diterbitkan.
 
@@ -434,7 +460,8 @@ Tombol **Buka Google Meet** punya keterangan di bawahnya:
 - Program sudah melewati tanggal berakhir: pendaftaran ditutup walau jendela peran masih terbuka.
 - Pendaftar masih terdaftar di program lain: "Kamu masih terdaftar di program lain: <judul>." Mereka perlu keluar dari program itu dulu, atau admin menghapus pendaftarannya.
 - Pendaftar sudah pernah ditolak di program ini: "Pendaftaranmu di program ini tidak diterima." Lihat bagian 6.
-- Foto formal belum ada di profil ("Foto formal belum ada di profil. Unggah foto formal di halaman Profil lebih dulu.") atau tidak valid (harus JPEG, PNG, atau WebP, paling besar 1,5 MB setelah diperkecil), data akun di profil belum lengkap, atau persetujuan kebijakan privasi terbaru belum dicentang. Minta pendaftar membuka **Profil**, melengkapi data atau foto, lalu mengirim ulang.
+- Status di profil pendaftar tidak termasuk yang diterima ("Jenjang di profilmu tidak diterima untuk pendaftaran ini."), atau belum ada status yang dicentang di kartu perannya (pendaftar melihat "belum dibuka"). Periksa **Status yang boleh mendaftar** (bagian 4.1), atau minta pendaftar memperbaiki statusnya di **Profil**.
+- Profil belum lengkap ("Lengkapi profil terlebih dahulu."), Foto Profil belum ada ("Foto profil belum ada. Unggah di halaman Profil lebih dulu."), atau persetujuan kebijakan privasi terbaru belum dicentang. Minta pendaftar membuka **Profil**, melengkapinya, lalu mengirim ulang.
 
 ### Kuota penuh
 
