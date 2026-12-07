@@ -54,7 +54,7 @@ void main() {
 
   group('bimbel', () {
     testWidgets('berisi: judul, deskripsi, struktur, kartu peran dengan info, jendela, dan kuota', (tester) async {
-      await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar()));
+      await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programSemuaJenjang()));
       expect(find.text('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
       expect(find.textContaining('Program contoh', findRichText: true), findsOneWidget);
       expect(find.text('Struktur program'), findsOneWidget);
@@ -84,11 +84,22 @@ void main() {
     });
 
     testWidgets('tombol Daftar sebagai membuka formulir', (tester) async {
-      final repo = _repo(programDaftar());
+      final repo = _repo(programSemuaJenjang());
       final p = await pasangDaftar(tester, lokasi: '/program/$_pid', repo: repo);
       await ketuk(tester, find.text('Daftar sebagai Fasilitator'));
       expect(p.lokasi, '/program/$_pid/daftar/fasilitator');
-      expect(find.byKey(const ValueKey('isian-kampus')), findsOneWidget);
+      expect(find.byKey(const ValueKey('isian-pengalaman')), findsOneWidget);
+    });
+
+    testWidgets('status tidak diterima: "Untuk:", alasan, dan Buka profil yang kembali ke halaman ini', (tester) async {
+      final p = await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar()));
+      expect(find.text('Untuk: Siswa SMA, Gap Year.'), findsOneWidget);
+      expect(find.textContaining('Pendaftaran tentor hanya untuk Mahasiswa/Lulusan S1, Mahasiswa/Lulusan S2. Status di profilmu: Siswa SMA.'), findsOneWidget);
+      expect(find.text('Daftar sebagai Peserta'), findsOneWidget);
+      expect(find.text('Daftar sebagai Tentor'), findsNothing);
+      await ketuk(tester, find.text('Buka profil').first);
+      expect(p.lokasi, '/profil');
+      expect(find.text('Profil palsu ke=/program/$_pid'), findsOneWidget);
     });
 
     testWidgets('jendela tutup dan penuh: tidak ada tombol daftar', (tester) async {
@@ -199,6 +210,18 @@ void main() {
       await pasangDaftar(tester, lokasi: '/program/${s.id}', repo: _repo(s, saya: pendaftarStatus('diterima')));
       expect(find.textContaining('Sampai jumpa di acara'), findsOneWidget);
       expect(find.text('Batalkan pendaftaran'), findsOneWidget);
+    });
+
+    testWidgets('status tidak diterima seminar: alasan dan Buka profil, tanpa tombol daftar', (tester) async {
+      final s = seminar({
+        'pendaftaran': {
+          'peserta': {'jenjang': ['s1', 's2']},
+        },
+      });
+      await pasangDaftar(tester, lokasi: '/program/${s.id}', repo: _repo(s));
+      expect(find.textContaining('Seminar ini hanya untuk Mahasiswa/Lulusan S1, Mahasiswa/Lulusan S2.'), findsOneWidget);
+      expect(find.text('Buka profil'), findsOneWidget);
+      expect(find.text('Daftar seminar'), findsNothing);
     });
 
     testWidgets('pendaftaran ditutup: tidak ada tombol daftar', (tester) async {

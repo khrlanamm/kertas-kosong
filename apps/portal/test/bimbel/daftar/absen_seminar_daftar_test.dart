@@ -5,7 +5,6 @@ import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
-import 'package:portal/layanan/bimbel/pilih_foto.dart' show siapkanFotoBersisiProvider;
 
 import '../bantu/bantu_seminar.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -30,6 +29,12 @@ PendaftarProgram _saya({StatusPendaftar status = StatusPendaftar.diterima, ({Dat
 
 String _lokasiForm({String? ke}) => '/program/$idSeminar/daftar/peserta${ke == null ? '' : '?ke=${Uri.encodeQueryComponent(ke)}'}';
 
+/// Centang persetujuan data lalu kirim.
+Future<void> _setujuLaluKirim(WidgetTester tester) async {
+  await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('setuju-data')), matching: find.byType(Checkbox)));
+  await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+}
+
 void main() {
   setUpAll(siapkanLokal);
 
@@ -38,44 +43,53 @@ void main() {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'diterima'});
       final p = await pasangDaftar(tester, lokasi: _lokasiForm(ke: _keAbsen), repo: _repoProgram(seminarContoh()), fungsi: fungsi, sekarang: sekarangSeminar);
       expect(find.textContaining('Daftar di tempat. Absen seminar sedang dibuka'), findsOneWidget);
-      await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+      await _setujuLaluKirim(tester);
       expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram).single.data['programId'], idSeminar);
       expect(p.router.state.uri.toString(), _keAbsen);
       expect(find.text('Absen palsu $_keAbsen'), findsOneWidget);
       expect(find.text('Pendaftaranmu terkirim. Kamu sudah terdaftar.'), findsOneWidget);
     });
 
-    testWidgets('daftar di tempat seminar yang mewajibkan media sosial: bukti wajib, lalu terkirim dan kembali ke absen', (tester) async {
-      final wajib = seminarContoh(
+    testWidgets('daftar di tempat seminar berpertanyaan wajib: dijawab dulu, lalu terkirim dan kembali ke absen', (tester) async {
+      final bertanya = seminarContoh(
         timpa: {
-          'sosmed': {
-            'akun': {'instagram': Kontrak.akunSosmedBawaanInstagram},
-            'wajib': {'peserta': ['instagram'], 'tentor': <String>[], 'fasilitator': <String>[]},
+          'pendaftaran': {
+            'peserta': {
+              'info': '',
+              'pertanyaan': [
+                {'id': 'asal', 'label': 'Asal info', 'jenis': 'teks', 'wajib': true, 'maks': 100},
+              ],
+              'jenjang': ['sma'],
+            },
           },
         },
       );
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'diterima'});
-      final p = await pasangDaftar(
-        tester,
-        lokasi: _lokasiForm(ke: _keAbsen),
-        repo: _repoProgram(wajib),
-        fungsi: fungsi,
-        sekarang: sekarangSeminar,
-        tambahan: [
-          pilihFotoPalsu(pngKecil, nama: 'layar.png'),
-          siapkanFotoBersisiProvider.overrideWithValue((bytes, {required sisiMaks}) async => (bytes: jpegKecil, lebar: 720, tinggi: sisiMaks, tipe: 'image/jpeg')),
-        ],
-      );
-      expect(find.textContaining('Daftar di tempat. Absen seminar sedang dibuka'), findsOneWidget);
-      expect(find.text('Syarat media sosial'), findsWidgets);
-      await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+      final p = await pasangDaftar(tester, lokasi: _lokasiForm(ke: _keAbsen), repo: _repoProgram(bertanya), fungsi: fungsi, sekarang: sekarangSeminar);
+      await _setujuLaluKirim(tester);
       expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram), isEmpty);
-      expect(find.text('Bukti mengikuti Instagram belum diunggah.'), findsWidgets);
-
-      await ketuk(tester, find.byKey(const ValueKey('tombol-pilih-bukti-instagram')));
+      final kolom = find.descendant(of: find.byKey(const ValueKey('pertanyaan-asal')), matching: find.byType(TextField));
+      await tester.ensureVisible(kolom);
+      await tester.enterText(kolom, 'Poster');
+      await tester.pumpAndSettle();
       await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
-      expect((fungsi.panggilanUntuk(Kontrak.callableDaftarProgram).single.data['bukti'] as Map).keys, ['instagram']);
+      expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram).single.data['isian'], {
+        'asal': {'teks': 'Poster'},
+      });
       expect(p.router.state.uri.toString(), _keAbsen);
+    });
+
+    testWidgets('daftar di tempat: jenjang yang tidak diterima tetap ditahan', (tester) async {
+      final khusus = seminarContoh(
+        timpa: {
+          'pendaftaran': {
+            'peserta': {'info': '', 'pertanyaan': <Object?>[], 'jenjang': ['s1']},
+          },
+        },
+      );
+      await pasangDaftar(tester, lokasi: _lokasiForm(ke: _keAbsen), repo: _repoProgram(khusus), sekarang: sekarangSeminar);
+      expect(find.text('Pendaftaran ini bukan untuk statusmu'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tombol-kirim')), findsNothing);
     });
 
     testWidgets('daftar di tempat: Ubah di profil membawa tujuan absen, kembali ke formulir yang sama', (tester) async {
@@ -85,7 +99,7 @@ void main() {
       expect(p.lokasi, '/profil');
       expect(find.text('Profil palsu ke=${_lokasiForm(ke: _keAbsen)}'), findsOneWidget);
       await ketuk(tester, find.text('Kembali palsu'));
-      await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+      await _setujuLaluKirim(tester);
       expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram), hasLength(1));
       expect(p.router.state.uri.toString(), _keAbsen);
     });
@@ -112,7 +126,7 @@ void main() {
           ..isiProgram(s.id, s)
           ..isiPendaftarSaya(s.id, uidPesertaContoh, null);
         final p = await pasangDaftar(tester, lokasi: '/program/${s.id}/daftar/peserta?ke=${Uri.encodeQueryComponent(ke)}', repo: repo, fungsi: fungsi);
-        await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+        await _setujuLaluKirim(tester);
         expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram), hasLength(1));
         // Layar sukses biasa, tanpa berpindah.
         expect(find.text('Pendaftaranmu terkirim'), findsOneWidget);
@@ -128,7 +142,7 @@ void main() {
         ..isiPendaftarSaya(s.id, uidPesertaContoh, null);
       final p = await pasangDaftar(tester, lokasi: '/program/${s.id}/daftar/peserta?ke=${Uri.encodeQueryComponent('/absen?p=${s.id}')}', repo: repo, fungsi: fungsi);
       expect(find.textContaining('Daftar di tempat'), findsNothing);
-      await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
+      await _setujuLaluKirim(tester);
       expect(p.router.state.uri.toString(), '/absen?p=${s.id}');
       expect(find.text('Pendaftaranmu terkirim dan menunggu panitia.'), findsOneWidget);
     });

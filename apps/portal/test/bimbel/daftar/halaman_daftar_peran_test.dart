@@ -38,10 +38,10 @@ void main() {
   });
 
   testWidgets('tepat satu program dibuka: langsung diganti ke formulir peran itu', (tester) async {
-    final p = await pasangDaftar(tester, lokasi: '/daftar/tentor', repo: _repo([programDaftar()]));
+    final p = await pasangDaftar(tester, lokasi: '/daftar/tentor', repo: _repo([programSemuaJenjang()]));
     expect(p.lokasi, '/program/$_pid/daftar/tentor');
     expect(find.text('Daftar sebagai Tentor'), findsOneWidget);
-    expect(find.byKey(const ValueKey('isian-kampus')), findsOneWidget);
+    expect(find.byKey(const ValueKey('isian-pengalaman')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -78,6 +78,23 @@ void main() {
     ]);
     final p = await pasangDaftar(tester, lokasi: '/daftar/tentor', repo: repo);
     expect(p.lokasi, '/program/prog-dua/daftar/tentor');
+  });
+
+  testWidgets('program yang belum memilih jenjang untuk peran itu dilewati', (tester) async {
+    final tanpa = programDaftar(id: 'prog-dua', timpa: {
+      'pendaftaran': {
+        'peserta': {'info': ''},
+      },
+    });
+    final p = await pasangDaftar(tester, lokasi: '/daftar/peserta', repo: _repo([programDaftar(), tanpa]));
+    expect(p.lokasi, '/program/$_pid/daftar/peserta');
+  });
+
+  testWidgets('daftar pilihan menyebut jenjang yang diterima tiap program', (tester) async {
+    final repo = _repo([programDaftar(), programSemuaJenjang(id: 'prog-dua', timpa: {'judul': 'Bimbel Terbuka'})]);
+    await pasangDaftar(tester, lokasi: '/daftar/peserta', repo: repo);
+    expect(find.textContaining('Untuk: Siswa SMA, Gap Year.'), findsOneWidget);
+    expect(find.textContaining('Untuk: Siswa SMA, Gap Year, Mahasiswa/Lulusan S1, Mahasiswa/Lulusan S2.'), findsOneWidget);
   });
 
   testWidgets('tidak ada program: pesan ramah dan tombol ke daftar', (tester) async {

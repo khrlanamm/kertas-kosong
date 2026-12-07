@@ -26,7 +26,7 @@ void main() {
 
   group('pemirsa di semua persetujuan', () {
     test('rekaman dan tim pengajar memakai istilah pemirsa yang sama', () {
-      for (final t in [TeksPersetujuan.pesertaRekaman, TeksPersetujuan.stafRekaman, TeksPersetujuan.waliRekaman, TeksPersetujuan.stafTampilTim]) {
+      for (final t in [TeksPersetujuan.pesertaRekaman, TeksPersetujuan.stafRekaman, TeksPersetujuan.izinOrangTua, TeksPersetujuan.stafTampilTim]) {
         expect(t, contains(_pemirsa));
       }
     });
@@ -36,8 +36,8 @@ void main() {
         TeksPersetujuan.pesertaData,
         TeksPersetujuan.pesertaRekaman,
         TeksPersetujuan.pesertaKontrak,
-        TeksPersetujuan.waliRekaman,
-        TeksPersetujuan.waliFoto,
+        TeksPersetujuan.izinOrangTua,
+        TeksPersetujuan.seminarData,
         TeksPersetujuan.stafData,
         TeksPersetujuan.stafRekaman,
         TeksPersetujuan.stafTampilTim,
@@ -45,6 +45,16 @@ void main() {
       ];
       for (final t in semua) {
         expect(t.toLowerCase(), isNot(contains('semua peserta')), reason: t);
+      }
+    });
+  });
+
+  group('data yang disalin dari profil', () {
+    test('peserta, staf, dan seminar menyebut data profil dan jawaban atau berkas, hanya panitia', () {
+      for (final t in [TeksPersetujuan.pesertaData, TeksPersetujuan.stafData, TeksPersetujuan.seminarData]) {
+        expect(t, contains('Data profilku'));
+        expect(t, contains('berkas yang kukirim'));
+        expect(t, contains('hanya panitia'));
       }
     });
   });

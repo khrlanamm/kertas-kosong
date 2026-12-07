@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/model.dart' show Minat, Peran, Pengguna;
+import 'package:portal/data/model.dart' show Pengguna;
 import 'package:portal/halaman/bimbel/daftar/form/isian_form.dart';
 import 'package:portal/halaman/bimbel/daftar/form/kolom.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_form_daftar.dart';
@@ -20,19 +20,22 @@ import 'bantu_daftar.dart';
 IsianForm _isian(PeranProgram peran, {bool seminar = false, Pengguna? akun}) =>
     IsianForm(peran: peran, seminar: seminar, sekarang: () => DateTime.utc(2027, 2, 1, 5), akun: akun);
 
-Pengguna _akun({String tanggalLahir = '', bool lengkap = false}) => Pengguna(
-  uid: 'u',
-  nama: 'Rani',
-  email: 'rani@contoh.id',
-  peran: Peran.siswa,
-  tanggalLahir: tanggalLahir,
-  noHp: lengkap ? '081234567890' : '',
-  alamat: lengkap ? 'Jalan Contoh Nomor 1' : '',
-  kota: lengkap ? 'Kota' : '',
-  sekolah: lengkap ? 'SMA' : '',
-  kelas: lengkap ? 'Kelas XII' : '',
-  minat: lengkap ? const [Minat('UNAIR', 'Kedokteran')] : const [],
+/// Program contoh dengan satu pertanyaan teks wajib untuk peserta.
+ProgramBimbel _programWajib() => programDaftar(
+  timpa: {
+    'pendaftaran': {
+      'peserta': {
+        'info': '',
+        'pertanyaan': [
+          {'id': 'asal', 'label': 'Asal', 'jenis': 'teks', 'wajib': true, 'maks': 100},
+        ],
+        'jenjang': ['sma', 'gapYear'],
+      },
+    },
+  },
 );
+
+const String _galatAsal = 'Pertanyaan "Asal" wajib diisi.';
 
 Future<Pasangan> _pasang(
   WidgetTester tester, {
@@ -52,7 +55,11 @@ Future<Pasangan> _pasang(
     lokasi: '/program/${p.id}/daftar/$peran',
     repo: repo,
     fungsi: FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'menunggu'}),
-    pengguna: penggunaLengkap(tanggalLahir: tanggalLahir, tanpaIsi: !profilLengkap),
+    pengguna: penggunaLengkap(
+      tanggalLahir: tanggalLahir,
+      jenjang: peran == 'peserta' ? Kontrak.jenjangSma : Kontrak.jenjangS1,
+      kota: profilLengkap ? 'Kota Contoh' : '',
+    ),
     lebar: lebar,
     tinggi: tinggi,
   );
@@ -81,74 +88,51 @@ void main() {
   setUpAll(siapkanLokal);
 
   group('bagian yang tampil', () {
-    test('peserta dewasa, peserta di bawah 18, staf, dan seminar: data akun selalu satu bagian pertama', () {
-      final dewasa = _isian(PeranProgram.peserta, akun: _akun(tanggalLahir: '2005-01-20'));
-      expect(dewasa.bagianTampil, [BagianForm.akun, BagianForm.motivasi, BagianForm.persetujuan]);
-      dewasa.pertanyaan = const [Pertanyaan(id: 'asal', label: 'Asal', wajib: false, maks: 100)];
-      expect(dewasa.bagianTampil, contains(BagianForm.pertanyaan));
-      expect(dewasa.bagianTampil.indexOf(BagianForm.pertanyaan), dewasa.bagianTampil.indexOf(BagianForm.persetujuan) - 1);
-
-      // Wali tidak lagi bagian tersendiri: barisnya ada di kartu Data dari akun.
-      final remaja = _isian(PeranProgram.peserta, akun: _akun(tanggalLahir: '2010-05-17'));
-      expect(remaja.bagianTampil, [BagianForm.akun, BagianForm.motivasi, BagianForm.persetujuan]);
-      expect(remaja.kolomAkun, containsAll([KolomAkun.namaWali, KolomAkun.hpWali, KolomAkun.hubunganWali]));
-      expect(dewasa.kolomAkun, isNot(contains(KolomAkun.namaWali)));
-
-      for (final staf in [PeranProgram.tentor, PeranProgram.fasilitator]) {
-        expect(_isian(staf).bagianTampil, [BagianForm.akun, BagianForm.kuliah, BagianForm.persetujuan], reason: staf.nilai);
-        expect(_isian(staf).kolomAkun, [KolomAkun.nama, KolomAkun.noHp, KolomAkun.alamat, KolomAkun.kota], reason: staf.nilai);
+    test('profil selalu bagian pertama dan persetujuan terakhir; staf dan pertanyaan di antaranya', () {
+      final peserta = _isian(PeranProgram.peserta, akun: penggunaLengkap());
+      expect(peserta.bagianTampil, [BagianForm.akun, BagianForm.persetujuan]);
+      peserta.pertanyaan = const [Pertanyaan(id: 'asal', label: 'Asal', wajib: false, maks: 100)];
+      expect(peserta.bagianTampil, [BagianForm.akun, BagianForm.pertanyaan, BagianForm.persetujuan]);
+      for (final peran in [PeranProgram.tentor, PeranProgram.fasilitator]) {
+        final staf = _isian(peran);
+        expect(staf.bagianTampil, [BagianForm.akun, BagianForm.staf, BagianForm.persetujuan], reason: peran.nilai);
+        staf.dispose();
       }
       final seminar = _isian(PeranProgram.peserta, seminar: true);
-      expect(seminar.bagianTampil, [BagianForm.akun]);
-      expect(seminar.kolomAkun, [KolomAkun.nama, KolomAkun.noHp, KolomAkun.alamat, KolomAkun.kota, KolomAkun.sekolah, KolomAkun.kelas, KolomAkun.minat]);
-      for (final f in [dewasa, remaja, seminar]) {
-        f.dispose();
-      }
+      expect(seminar.bagianTampil, [BagianForm.akun, BagianForm.persetujuan]);
+      peserta.dispose();
+      seminar.dispose();
     });
   });
 
   group('ringkasanGalatPerBagian', () {
-    test('peserta dengan profil kosong: tiap pesan ditandai bagiannya, urut seperti layar, dan sama dengan ringkasanGalat', () {
-      final f = _isian(PeranProgram.peserta, akun: _akun(tanggalLahir: '2010-05-17'))
-        ..fotoAkunBelumAda = true
+    test('tiap pesan ditandai bagiannya, urut seperti layar, dan sama dengan ringkasanGalat', () {
+      final f = _isian(PeranProgram.peserta, akun: penggunaLengkap(tanggalLahir: '2010-05-17', kota: ''))
         ..pertanyaan = const [Pertanyaan(id: 'asal', label: 'Asal', wajib: true, maks: 100)];
       final g = f.ringkasanGalatPerBagian();
       expect([for (final x in g) x.pesan], f.ringkasanGalat());
-      expect(g.first, (bagian: BagianForm.akun, pesan: 'Nomor HP/WhatsApp belum diisi di profil.'));
-      expect(g, containsAll([
-        (bagian: BagianForm.akun, pesan: 'Kota/kabupaten belum diisi di profil.'),
-        (bagian: BagianForm.akun, pesan: 'Minat jurusan dan kampus belum diisi di profil.'),
-        (bagian: BagianForm.akun, pesan: 'Status eligible SNBP belum diisi di profil.'),
-        (bagian: BagianForm.akun, pesan: 'Hubungan wali dengan kamu belum diisi di profil.'),
-        (bagian: BagianForm.akun, pesan: 'Foto formal belum ada di profil.'),
-        (bagian: BagianForm.motivasi, pesan: 'Surat motivasi minimal 100 karakter.'),
-        (bagian: BagianForm.pertanyaan, pesan: 'Pertanyaan "Asal" wajib dijawab.'),
-        (bagian: BagianForm.persetujuan, pesan: 'Semua persetujuan wajib dicentang.'),
-        (bagian: BagianForm.persetujuan, pesan: 'Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.'),
-      ]));
-      // Nama sah tidak muncul.
-      expect(g.map((x) => x.pesan), isNot(contains('Nama lengkap belum diisi di profil.')));
-      // Urutan bagian tidak pernah mundur: ringkasan dibaca dari atas ke bawah seperti formulirnya.
-      final urutan = [for (final x in g) x.bagian.index];
-      expect(urutan, orderedEquals([...urutan]..sort()));
-      // Semua bagian yang disebut memang tampil.
+      expect(g, [
+        (bagian: BagianForm.akun, pesan: pesanProfilBelumLengkap),
+        (bagian: BagianForm.pertanyaan, pesan: _galatAsal),
+        (bagian: BagianForm.persetujuan, pesan: pesanSemuaPersetujuan),
+        (bagian: BagianForm.persetujuan, pesan: pesanIzinOrangTua),
+      ]);
       expect(f.bagianTampil, containsAll({for (final x in g) x.bagian}));
       f.dispose();
     });
 
-    test('staf: mapel di bagian kuliah, kesanggupan di bagian persetujuan', () {
-      final f = _isian(PeranProgram.tentor);
+    test('staf: mapel di bagian staf, kesanggupan di bagian persetujuan', () {
+      final f = _isian(PeranProgram.tentor, akun: penggunaLengkap(jenjang: Kontrak.jenjangS1));
       final g = f.ringkasanGalatPerBagian();
-      expect(g, contains((bagian: BagianForm.kuliah, pesan: 'Pilih 1 sampai 3 mapel.')));
-      expect(g, contains((bagian: BagianForm.persetujuan, pesan: 'Kesanggupan mengikuti program wajib dicentang.')));
-      expect(g.map((x) => x.bagian), isNot(contains(BagianForm.motivasi)));
+      expect(g, contains((bagian: BagianForm.staf, pesan: 'Pilih 1 sampai 3 mapel.')));
+      expect(g, contains((bagian: BagianForm.persetujuan, pesan: pesanKesanggupan)));
       final urutan = [for (final x in g) x.bagian.index];
       expect(urutan, orderedEquals([...urutan]..sort()));
       f.dispose();
     });
 
-    test('tanpa galat: kosong; seminar tidak memeriksa foto formal', () {
-      final f = _isian(PeranProgram.peserta, seminar: true, akun: _akun(lengkap: true))..fotoAkunBelumAda = true;
+    test('tanpa galat: kosong', () {
+      final f = _isian(PeranProgram.peserta, seminar: true, akun: penggunaLengkap())..setujuData = true;
       expect(f.ringkasanGalatPerBagian(), isEmpty);
       expect(f.ringkasanGalat(), isEmpty);
       f.dispose();
@@ -156,66 +140,54 @@ void main() {
   });
 
   group('kartu bagian bernomor', () {
-    testWidgets('peserta: data akun, surat motivasi, pertanyaan, dan persetujuan (4 bagian), lengkap atau belum', (tester) async {
+    testWidgets('peserta: profil, pertanyaan, dan persetujuan (3 bagian), lengkap atau belum', (tester) async {
       for (final lengkap in [true, false]) {
         await _pasang(tester, profilLengkap: lengkap);
-        expect(_kartu(tester), [for (var i = 1; i <= 4; i++) (i, 4)], reason: 'profil lengkap $lengkap');
-        expect(find.descendant(of: _kartuBerjudul('Data dari akun'), matching: find.text('BAGIAN 1 DARI 4')), findsOneWidget);
-        expect(find.descendant(of: _kartuBerjudul('Surat motivasi'), matching: find.text('BAGIAN 2 DARI 4')), findsOneWidget);
-        expect(find.descendant(of: _kartuBerjudul('Pertanyaan dari panitia'), matching: find.text('BAGIAN 3 DARI 4')), findsOneWidget);
-        expect(find.descendant(of: _kartuBerjudul('Persetujuan'), matching: find.text('BAGIAN 4 DARI 4')), findsOneWidget);
-        expect(find.text('Sekolah dan minat'), findsNothing);
+        expect(_kartu(tester), [(1, 3), (2, 3), (3, 3)], reason: 'profil lengkap $lengkap');
+        expect(find.descendant(of: _kartuBerjudul('Data dari profil'), matching: find.text('BAGIAN 1 DARI 3')), findsOneWidget);
+        expect(find.descendant(of: _kartuBerjudul('Pertanyaan dari panitia'), matching: find.text('BAGIAN 2 DARI 3')), findsOneWidget);
+        expect(find.descendant(of: _kartuBerjudul('Persetujuan'), matching: find.text('BAGIAN 3 DARI 3')), findsOneWidget);
       }
     });
 
-    testWidgets('peserta di bawah 18: baris wali ada di kartu Data dari akun, jumlah bagian tetap 4', (tester) async {
-      await _pasang(tester, tanggalLahir: '2010-05-17');
-      expect(_kartu(tester), [for (var i = 1; i <= 4; i++) (i, 4)]);
-      expect(find.descendant(of: _kartuBerjudul('Data dari akun'), matching: find.text('Nama orang tua atau wali')), findsOneWidget);
-    });
-
-    testWidgets('tentor: 3 bagian tanpa motivasi', (tester) async {
+    testWidgets('tentor: 3 bagian', (tester) async {
       await _pasang(tester, peran: 'tentor');
       expect(_kartu(tester), [(1, 3), (2, 3), (3, 3)]);
-      expect(find.descendant(of: _kartuBerjudul('Kuliah'), matching: find.text('BAGIAN 2 DARI 3')), findsOneWidget);
-      // Subjudul di dalam bagian tidak bernomor.
-      expect(find.descendant(of: _kartuBerjudul('Mapel yang kamu pilih'), matching: find.textContaining('BAGIAN 2')), findsOneWidget);
+      expect(find.descendant(of: _kartuBerjudul('Mapel dan pengalaman'), matching: find.text('BAGIAN 2 DARI 3')), findsOneWidget);
       expect(find.textContaining('BAGIAN 4'), findsNothing);
     });
 
-    testWidgets('seminar: satu bagian Data dari akun, lengkap atau belum', (tester) async {
+    testWidgets('seminar: profil dan persetujuan', (tester) async {
       final s = seminarDaftar();
       await _pasang(tester, program: s);
-      expect(_kartu(tester), [(1, 1)]);
+      expect(_kartu(tester), [(1, 2), (2, 2)]);
       await _pasang(tester, program: s, profilLengkap: false);
-      expect(_kartu(tester), [(1, 1)]);
+      expect(_kartu(tester), [(1, 2), (2, 2)]);
       expect(find.text('Lengkapi di profil'), findsOneWidget);
     });
   });
 
   group('lompat ke bagian', () {
     testWidgets('kirim gagal: formulir menggulir ke bagian pertama yang galat', (tester) async {
-      await _pasang(tester);
-      // Data akun dan foto formal lengkap dari profil: galat pertama ada di surat motivasi.
+      await _pasang(tester, program: _programWajib());
       await _kirim(tester);
-      final kartu = _kartuBerjudul('Surat motivasi');
-      final atas = _atasDiViewport(tester, kartu);
-      expect(atas, inInclusiveRange(0, 100), reason: 'kartu surat motivasi berada di dekat tepi atas, posisi $atas');
+      final atas = _atasDiViewport(tester, _kartuBerjudul('Pertanyaan dari panitia'));
+      expect(atas, inInclusiveRange(0, 100), reason: 'kartu pertanyaan berada di dekat tepi atas, posisi $atas');
       expect(find.byKey(const ValueKey('ringkasan-galat')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('ketuk baris ringkasan: kartu bagiannya digulir ke atas layar', (tester) async {
-      await _pasang(tester, profilLengkap: false);
+      await _pasang(tester, program: _programWajib(), profilLengkap: false);
       await _kirim(tester);
       final ringkasan = find.byKey(const ValueKey('ringkasan-galat'));
-      expect(find.descendant(of: ringkasan, matching: find.widgetWithText(TextButton, 'Asal sekolah belum diisi di profil.')), findsOneWidget);
-      final baris = find.descendant(of: ringkasan, matching: find.widgetWithText(TextButton, 'Surat motivasi minimal 100 karakter.'));
+      expect(find.descendant(of: ringkasan, matching: find.widgetWithText(TextButton, pesanProfilBelumLengkap)), findsOneWidget);
+      final baris = find.descendant(of: ringkasan, matching: find.widgetWithText(TextButton, _galatAsal));
       expect(baris, findsOneWidget);
       expect(tester.getSize(baris).height, greaterThanOrEqualTo(48));
       await tester.ensureVisible(baris);
       await tester.pumpAndSettle();
-      final kartu = _kartuBerjudul('Surat motivasi');
+      final kartu = _kartuBerjudul('Pertanyaan dari panitia');
       expect(_atasDiViewport(tester, kartu), isNot(inInclusiveRange(0, 100)), reason: 'sebelum diketuk, kartunya jauh dari tepi atas');
       await tester.tap(baris);
       await tester.pumpAndSettle();
@@ -226,14 +198,14 @@ void main() {
     testWidgets('gerakan dikurangi: lompatan langsung tanpa animasi', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-      await _pasang(tester, profilLengkap: false);
+      await _pasang(tester, program: _programWajib(), profilLengkap: false);
       await _kirim(tester);
-      final baris = find.descendant(of: find.byKey(const ValueKey('ringkasan-galat')), matching: find.widgetWithText(TextButton, 'Surat motivasi minimal 100 karakter.'));
+      final baris = find.descendant(of: find.byKey(const ValueKey('ringkasan-galat')), matching: find.widgetWithText(TextButton, _galatAsal));
       await tester.ensureVisible(baris);
       await tester.pumpAndSettle();
       await tester.tap(baris);
       await tester.pump();
-      expect(_atasDiViewport(tester, _kartuBerjudul('Surat motivasi')), inInclusiveRange(0, 100));
+      expect(_atasDiViewport(tester, _kartuBerjudul('Pertanyaan dari panitia')), inInclusiveRange(0, 100));
     });
   });
 
@@ -262,9 +234,10 @@ void main() {
       expect(_atasDiViewport(tester, _kartuBerjudul('Persetujuan')), inInclusiveRange(0, 100));
 
       await _kirim(tester);
-      // Data dari akun: nomor HP, alamat, kota, sekolah, kelas, minat, dan status SNBP kosong. Pertanyaan dari panitia tidak
-      // wajib: tanda centang.
-      expect(find.descendant(of: find.byKey(const ValueKey('indeks-akun')), matching: find.text('7')), findsOneWidget);
+      // Profil belum lengkap: satu galat. Pertanyaan dari panitia tidak wajib: tanda centang.
+      // Dua angka "1" di baris pertama: nomor bagian dan jumlah galatnya.
+      expect(find.descendant(of: find.byKey(const ValueKey('indeks-akun')), matching: find.byIcon(Icons.error_outline)), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('indeks-akun')), matching: find.text('1')), findsNWidgets(2));
       expect(find.descendant(of: find.byKey(const ValueKey('indeks-pertanyaan')), matching: find.byIcon(Icons.check_circle)), findsOneWidget);
       expect(tester.getSize(find.byKey(const ValueKey('indeks-akun'))).height, greaterThanOrEqualTo(48));
     });
@@ -280,20 +253,20 @@ void main() {
 
       expect(disorot(), ['akun']);
 
-      // Gulir sendiri sampai kartu Surat motivasi ada di atas layar: sorotan pindah ke sana.
+      // Gulir sendiri sampai kartu pertanyaan ada di atas layar: sorotan pindah ke sana.
       final formulir = find.byType(Scrollable).first;
-      while (_atasDiViewport(tester, _kartuBerjudul('Surat motivasi')) > 100) {
+      while (_atasDiViewport(tester, _kartuBerjudul('Pertanyaan dari panitia')) > 100) {
         await tester.drag(formulir, const Offset(0, -150));
         await tester.pump();
       }
-      expect(disorot(), ['motivasi']);
+      expect(disorot(), ['pertanyaan']);
 
       // Ketuk baris indeks: sorotan langsung pindah dan bertahan selama gulir otomatis.
-      await tester.tap(find.byKey(const ValueKey('indeks-pertanyaan')));
+      await tester.tap(find.byKey(const ValueKey('indeks-akun')));
       await tester.pump();
-      expect(disorot(), ['pertanyaan']);
+      expect(disorot(), ['akun']);
       await tester.pumpAndSettle();
-      expect(disorot(), ['pertanyaan']);
+      expect(disorot(), ['akun']);
 
       // Ujung bawah formulir: bagian terakhir disorot walau kartunya pendek.
       await tester.drag(formulir, const Offset(0, -20000));

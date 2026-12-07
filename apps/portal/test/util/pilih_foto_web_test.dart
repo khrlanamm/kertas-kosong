@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// `pilih_foto_web.dart` tidak dikompilasi oleh flutter test, jadi pembacaan berkas di sana dijaga lewat pemindaian sumber
 /// (seperti `web_js_test.dart`): isi berkas hanya boleh dibaca lewat `bacaBerkasFoto`, yang memeriksa ukuran lebih dulu
-/// (logikanya teruji di VM pada bagian_foto_test.dart). Berkas video atau RAW ratusan MB tidak boleh sampai ke `arrayBuffer`.
+/// (logikanya teruji di VM pada bimbel/daftar/bagian_foto_test.dart). Berkas video atau RAW ratusan MB tidak boleh sampai ke `arrayBuffer`.
 void main() {
   test('pilih_foto_web.dart memeriksa ukuran berkas sebelum arrayBuffer lewat bacaBerkasFoto', () {
     final isi = File('lib/layanan/bimbel/pilih_foto_web.dart').readAsStringSync();

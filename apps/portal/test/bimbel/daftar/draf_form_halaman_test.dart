@@ -37,14 +37,21 @@ Future<Pasangan> _pasang(WidgetTester tester, {PenyimpanDrafMemori? draf}) {
   );
 }
 
-/// Draf bentuk lama yang masih memuat kunci data akun (`nama`); kunci itu diabaikan, surat motivasi dipulihkan.
-String _draf({required DateTime ditulis, String nama = 'Nama Dari Draf'}) => jsonEncode({
-  'v': 1,
+String _draf({required DateTime ditulis}) => jsonEncode({
+  'v': 2,
   't': ditulis.millisecondsSinceEpoch,
-  'teks': {'nama': nama, 'motivasi': 'Draf surat motivasi'},
+  'teks': {'asal': 'Draf jawaban'},
 });
 
-String _isiKolom(WidgetTester tester, String kunci) => tester.widget<TextFormField>(find.byKey(ValueKey(kunci))).controller!.text;
+Finder get _kolom => find.descendant(of: find.byKey(const ValueKey('pertanyaan-asal')), matching: find.byType(TextField));
+
+String _isiKolom(WidgetTester tester) => tester.widget<TextField>(_kolom).controller!.text;
+
+Future<void> _ketik(WidgetTester tester, String teks) async {
+  await tester.ensureVisible(_kolom);
+  await tester.enterText(_kolom, teks);
+  await tester.pump();
+}
 
 void main() {
   setUpAll(siapkanLokal);
@@ -55,7 +62,7 @@ void main() {
     testWidgets('draf berumur 6 hari masih dipulihkan', (tester) async {
       final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka.subtract(const Duration(days: 6)))});
       await _pasang(tester, draf: draf);
-      expect(_isiKolom(tester, 'isian-motivasi'), 'Draf surat motivasi');
+      expect(_isiKolom(tester), 'Draf jawaban');
       // Nama selalu dari profil, bukan dari draf lama.
       expect(find.text('Nama Dari Draf'), findsNothing);
       expect(banner, findsOneWidget);
@@ -64,7 +71,7 @@ void main() {
     testWidgets('draf berumur 8 hari diabaikan dan dihapus dari browser', (tester) async {
       final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka.subtract(const Duration(days: 8)))});
       await _pasang(tester, draf: draf);
-      expect(_isiKolom(tester, 'isian-motivasi'), isEmpty);
+      expect(_isiKolom(tester), isEmpty);
       expect(find.descendant(of: find.byKey(const ValueKey('ringkasan-akun')), matching: find.text('Rani Contoh')), findsOneWidget);
       expect(banner, findsNothing);
       expect(draf.isi, isEmpty);
@@ -75,7 +82,7 @@ void main() {
     testWidgets('draf yang ditulis diberi stempel waktu jam server', (tester) async {
       final draf = PenyimpanDrafMemori();
       await _pasang(tester, draf: draf);
-      await isi(tester, 'isian-motivasi', 'Draf yang sedang kuketik');
+      await _ketik(tester, 'Draf yang sedang kuketik');
       final tersimpan = jsonDecode(draf.isi[_kunci]!) as Map;
       expect(tersimpan['t'], waktuBuka.millisecondsSinceEpoch);
     });
@@ -88,7 +95,7 @@ void main() {
       expect(banner, findsNothing);
       expect(find.text('Hapus draf'), findsNothing);
 
-      await isi(tester, 'isian-motivasi', 'Draf yang sedang kuketik');
+      await _ketik(tester, 'Draf yang sedang kuketik');
       expect(banner, findsOneWidget);
       expect(find.text('Draf disimpan di browser ini.'), findsOneWidget);
       expect(find.textContaining('komputer bersama'), findsOneWidget);
@@ -106,7 +113,7 @@ void main() {
     testWidgets('Hapus draf pada draf yang baru diketik menghapusnya dari browser dan menyembunyikan catatan', (tester) async {
       final draf = PenyimpanDrafMemori();
       await _pasang(tester, draf: draf);
-      await isi(tester, 'isian-motivasi', 'Draf yang sedang kuketik');
+      await _ketik(tester, 'Draf yang sedang kuketik');
       expect(draf.isi.containsKey(_kunci), isTrue);
 
       await ketuk(tester, find.text('Hapus draf'));
@@ -115,14 +122,14 @@ void main() {
       expect(find.text('Draf dihapus dari browser ini.'), findsOneWidget);
 
       // Mengetik lagi membuat draf baru, dan catatannya muncul lagi.
-      await isi(tester, 'isian-motivasi', 'Draf yang sedang kuketik lagi');
+      await _ketik(tester, 'Draf yang sedang kuketik lagi');
       expect(banner, findsOneWidget);
       expect(draf.isi.containsKey(_kunci), isTrue);
     });
 
     testWidgets('penyimpanan yang diblokir: tidak ada catatan yang berbohong soal draf tersimpan', (tester) async {
       await _pasang(tester, draf: _MemoriTolakTulis());
-      await isi(tester, 'isian-motivasi', 'Draf yang sedang kuketik');
+      await _ketik(tester, 'Draf yang sedang kuketik');
       expect(banner, findsNothing);
       expect(find.text('Hapus draf'), findsNothing);
     });

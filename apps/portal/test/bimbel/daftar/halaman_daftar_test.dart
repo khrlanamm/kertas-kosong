@@ -46,7 +46,7 @@ void main() {
 
   testWidgets('berisi: kartu program bimbel terbit dengan struktur, fase, dan tiga baris peran; seminar, draf, dan selesai tidak tampil', (tester) async {
     final repo = _repoDengan([
-      programDaftar(),
+      programSemuaJenjang(),
       seminarDaftar(),
       programDaftar(id: 'prog-draf', timpa: {'judul': 'Program Draf', 'status': 'draf'}),
       programDaftar(id: 'prog-selesai', timpa: {'judul': 'Program Selesai', 'status': 'selesai'}),
@@ -104,9 +104,21 @@ void main() {
     expect(find.textContaining('Daftar sebagai'), findsNothing);
   });
 
+  testWidgets('peran yang tidak menerima statusku: "Untuk:", keterangan, dan Buka profil', (tester) async {
+    final p = await pasangDaftar(tester, repo: _repoDengan([programDaftar()]));
+    expect(find.text('Untuk: Siswa SMA, Gap Year.'), findsOneWidget);
+    expect(find.text('Untuk: Mahasiswa/Lulusan S1, Mahasiswa/Lulusan S2.'), findsNWidgets(2));
+    expect(find.text('Status di profilmu belum termasuk.'), findsNWidgets(2));
+    expect(find.text('Daftar sebagai Peserta'), findsOneWidget);
+    expect(find.text('Daftar sebagai Tentor'), findsNothing);
+    await ketuk(tester, find.text('Buka profil').first);
+    expect(p.lokasi, '/profil');
+    expect(find.text('Profil palsu ke=/daftar'), findsOneWidget);
+  });
+
   testWidgets('tombol Daftar sebagai membuka formulir peran itu', (tester) async {
-    final repo = _repoDengan([programDaftar()])
-      ..isiProgram(_pid, programDaftar())
+    final repo = _repoDengan([programSemuaJenjang()])
+      ..isiProgram(_pid, programSemuaJenjang())
       ..isiPendaftarSaya(_pid, uidPesertaContoh, null);
     final p = await pasangDaftar(tester, repo: repo);
     await ketuk(tester, find.text('Daftar sebagai Tentor'));
@@ -180,7 +192,7 @@ void main() {
     for (final (lebar, tinggi) in ukuranLayar) {
       for (final skala in skalaTeks) {
         testWidgets('${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
-          final repo = _repoDengan([programDaftar(), programJendela(id: 'prog-dua', pesertaTerisi: 200, bukaTentor: DateTime.utc(2027, 3, 10, 1), tutupTentor: DateTime.utc(2027, 3, 20, 1))])
+          final repo = _repoDengan([programSemuaJenjang(), programJendela(id: 'prog-dua', pesertaTerisi: 200, bukaTentor: DateTime.utc(2027, 3, 10, 1), tutupTentor: DateTime.utc(2027, 3, 20, 1))])
             ..isiPendaftarSaya(_pid, uidPesertaContoh, pendaftarStatus('ditolak', catatan: 'Berkas belum lengkap, mohon lengkapi data sekolah dan foto.'));
           await pasangDaftar(tester, repo: repo, lebar: lebar, tinggi: tinggi, skala: skala);
           expect(find.text('Bimbel UTBK Angkatan Contoh'), findsWidgets);

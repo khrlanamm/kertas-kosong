@@ -18,10 +18,18 @@ const String judulSeminar = 'Seminar Contoh';
 /// Saat absen fixture "seminar dengan absen dibuka" terbuka: 08.00 WIB di hari acara (absen sampai 12.00 WIB).
 final DateTime sekarangSeminar = DateTime.utc(2027, 3, 6, 1);
 
+/// `pendaftaran` seminar yang menerima semua jenjang.
+const Map<String, Object?> pendaftaranSemuaJenjang = {
+  'peserta': {'info': '', 'pertanyaan': <Object?>[], 'jenjang': ['sma', 'gapYear', 's1', 's2']},
+};
+
 /// Program seminar dari fixture [nama]; bawaan absennya sedang dibuka. [timpa] mengganti kolom dokumen.
 ProgramBimbel seminarContoh({String nama = 'seminar dengan absen dibuka', Map<String, Object?> timpa = const {}}) {
   final k = kasusSah('program').firstWhere((k) => k.nama == nama);
-  final data = Map<String, dynamic>.from(k.data)..addAll(timpa);
+  final data = Map<String, dynamic>.from(k.data);
+  // Fixture seminar lama belum punya jenjang; tanpa jenjang pendaftaran belum dibuka.
+  data['pendaftaran'] ??= pendaftaranSemuaJenjang;
+  data.addAll(timpa);
   return ProgramBimbel.dariMap(k.id, data);
 }
 
