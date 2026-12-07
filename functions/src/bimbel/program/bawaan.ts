@@ -1,4 +1,13 @@
-import { MAPEL_BAWAAN, POIN_BAWAAN, awalHariWibMs, geserTanggal, tanggalWibValid, type JenisProgram } from "../skema.js";
+import {
+  BATAS,
+  MAPEL_BAWAAN,
+  POIN_BAWAAN,
+  awalHariWibMs,
+  geserTanggal,
+  tanggalWibValid,
+  type JenisProgram,
+  type PertanyaanPendaftaran,
+} from "../skema.js";
 
 /**
  * Nilai awal dokumen program dan penyusun perubahan `salin` (kontrak 4.1, 8.3, A-33).
@@ -20,16 +29,33 @@ export const HARI_PENDAFTARAN_BAWAAN = 14;
 
 const adalahObjek = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Pengaturan pendaftaran per peran yang masih kosong tetapi berbentuk sah (kontrak 4.1). */
+/** Pertanyaan peserta bawaan program bimbel baru (A-165). Admin boleh mengubah atau menghapusnya. */
+export const PERTANYAAN_MOTIVASI: Readonly<PertanyaanPendaftaran> = {
+  id: "motivasi",
+  label: "Surat motivasi",
+  keterangan: "Ceritakan mengapa kamu ingin ikut program ini.",
+  jenis: "teks",
+  wajib: true,
+  banyak: false,
+  opsi: [],
+  maks: BATAS.pendaftaranTeksMaks,
+  tampilJika: null,
+  ilustrasi: null,
+};
+
+/**
+ * Pengaturan pendaftaran per peran yang masih kosong tetapi berbentuk sah (kontrak 4.1). `jenjang` kosong: pendaftaran peran itu
+ * tertutup sampai admin memilihnya (A-164). Seminar memakai bentuk yang sama; hanya `peserta` yang dipakai.
+ */
 export function pendaftaranKosong(): DokumenProgram {
-  const staf = () => ({ buka: null, tutup: null, kuota: null, info: "", pertanyaan: [] });
-  return { peserta: { info: "", pertanyaan: [] }, tentor: staf(), fasilitator: staf() };
+  const staf = () => ({ buka: null, tutup: null, kuota: null, info: "", pertanyaan: [], jenjang: [] });
+  return { peserta: { info: "", pertanyaan: [], jenjang: [] }, tentor: staf(), fasilitator: staf() };
 }
 
 /**
  * Isi awal dokumen program baru. Meniru `buatProgram` lama (buka sekarang, tutup 14 hari lagi, seleksi `manual` untuk
  * bimbel dan `otomatis` untuk seminar, kelas A dan B untuk bimbel, kolom seminar kosong) dan untuk bimbel ditambah
- * tujuh mapel UTBK, poin bawaan, `tampilNama` `singkat`, pendaftaran per peran yang kosong, panduan kosong, fase kosong,
+ * tujuh mapel UTBK, poin bawaan, `tampilNama` `singkat`, pertanyaan peserta "Surat motivasi", panduan kosong, fase kosong,
  * `konsultasi` false (A-117), dan `pertemuanDibuat` false. Kuota bimbel `null` (kontrak: 1..300 hanya wajib saat terbit; 0 tidak sah di dokumen
  * bimbel), kuota seminar 0 (tanpa batas, perilaku lama). Judul kosong: pemanggil wajib mengisinya. Penghitung 0.
  * `dibuat` dan `diperbarui` hanya pengisi supaya dokumen bisa diperiksa; pengendali menulis jam server.
@@ -51,14 +77,17 @@ export function nilaiAwalProgram(jenis: JenisProgram, sekarangMs: number): Dokum
     jumlahFasilitator: 0,
     waktuAcara: "",
     tempat: "",
+    pendaftaran: pendaftaranKosong(),
     kelas: bimbel ? ["A", "B"] : [],
     dibuat: sekarangMs,
     diperbarui: sekarangMs,
   };
   if (!bimbel) return dasar;
+  const pendaftaran = pendaftaranKosong();
+  (pendaftaran.peserta as DokumenProgram).pertanyaan = [{ ...PERTANYAAN_MOTIVASI, opsi: [] }];
   return {
     ...dasar,
-    pendaftaran: pendaftaranKosong(),
+    pendaftaran,
     mapel: MAPEL_BAWAAN.map((m) => ({ ...m })),
     fase: [],
     berakhir: null,

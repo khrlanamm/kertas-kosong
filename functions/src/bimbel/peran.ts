@@ -7,7 +7,7 @@
  * - `jendelaDaftar`: sebelum buka, buka, atau tutup.
  * - `putusanKunci`: keputusan atas kunci unik `keanggotaan/{uid}` saat mendaftar.
  */
-import { ENUM, type PertanyaanTambahan, type Peran, type Seleksi, type Stempel } from "./skema.js";
+import { ENUM, type Jenjang, type PertanyaanPendaftaran, type Peran, type Seleksi, type Stempel } from "./skema.js";
 
 /** Nama penghitung di dokumen program untuk tiap peran. */
 export type Penghitung = "jumlahPendaftar" | "jumlahTentor" | "jumlahFasilitator";
@@ -24,7 +24,7 @@ export interface ProgramPeran {
   kuota?: number | null;
   seleksi?: string;
   pendaftaran?: {
-    peserta?: { pertanyaan?: readonly PertanyaanTambahan[] } | null;
+    peserta?: { pertanyaan?: readonly PertanyaanPendaftaran[]; jenjang?: readonly Jenjang[] } | null;
     tentor?: KonfigStafLonggar | null;
     fasilitator?: KonfigStafLonggar | null;
   } | null;
@@ -34,7 +34,8 @@ interface KonfigStafLonggar {
   buka?: WaktuLonggar;
   tutup?: WaktuLonggar;
   kuota?: number | null;
-  pertanyaan?: readonly PertanyaanTambahan[];
+  pertanyaan?: readonly PertanyaanPendaftaran[];
+  jenjang?: readonly Jenjang[];
 }
 
 export interface KonfigPeran {
@@ -46,7 +47,9 @@ export interface KonfigPeran {
   kuota: number | null;
   seleksi: Seleksi;
   penghitung: Penghitung;
-  pertanyaan: PertanyaanTambahan[];
+  pertanyaan: PertanyaanPendaftaran[];
+  /** Jenjang yang boleh mendaftar (A-164). Kosong berarti tertutup. */
+  jenjang: Jenjang[];
 }
 
 export type JendelaDaftar = "belum" | "buka" | "tutup";
@@ -84,8 +87,12 @@ function kuotaAman(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
-function pertanyaanAman(v: unknown): PertanyaanTambahan[] {
-  return Array.isArray(v) ? (v as PertanyaanTambahan[]) : [];
+function pertanyaanAman(v: unknown): PertanyaanPendaftaran[] {
+  return Array.isArray(v) ? (v as PertanyaanPendaftaran[]) : [];
+}
+
+function jenjangAman(v: unknown): Jenjang[] {
+  return Array.isArray(v) ? (v.filter((x) => (ENUM.jenjang as readonly unknown[]).includes(x)) as Jenjang[]) : [];
 }
 
 /** Peran sah: tepat salah satu dari `peserta`, `tentor`, `fasilitator`. */
@@ -123,12 +130,13 @@ export function konfigPeran(program: ProgramPeran | null | undefined, peran: Per
       seleksi: p.seleksi === "otomatis" ? "otomatis" : "manual",
       penghitung,
       pertanyaan: pertanyaanAman(p.pendaftaran?.peserta?.pertanyaan),
+      jenjang: jenjangAman(p.pendaftaran?.peserta?.jenjang),
     };
   }
   // Staf: seleksi selalu manual. Tanpa konfigurasi (dokumen lama) pendaftaran staf tertutup.
   const k = p.pendaftaran?.[peran];
   if (!k || typeof k !== "object") {
-    return { bukaMs: null, tutupMs: null, kuota: null, seleksi: "manual", penghitung, pertanyaan: [] };
+    return { bukaMs: null, tutupMs: null, kuota: null, seleksi: "manual", penghitung, pertanyaan: [], jenjang: [] };
   }
   return {
     bukaMs: ms(k.buka),
@@ -137,6 +145,7 @@ export function konfigPeran(program: ProgramPeran | null | undefined, peran: Per
     seleksi: "manual",
     penghitung,
     pertanyaan: pertanyaanAman(k.pertanyaan),
+    jenjang: jenjangAman(k.jenjang),
   };
 }
 

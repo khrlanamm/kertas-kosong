@@ -9,7 +9,7 @@ import { BATAS, idDokumenAman } from "./skema.js";
 export const TIPE_FOTO = ["image/jpeg", "image/png", "image/webp"] as const;
 export type TipeFoto = (typeof TIPE_FOTO)[number];
 
-export const GALAT_FOTO = "Foto formal tidak valid.";
+export const GALAT_FOTO = "Foto profil tidak valid.";
 
 const PANJANG_TANDA_TANGAN = 12;
 
@@ -122,18 +122,17 @@ const punyaFoto = (p: PendaftaranFoto): boolean => typeof p.fotoPath === "string
 
 /**
  * Pendaftaran yang salinan fotonya diperbarui saat foto akun berganti (A-143): program bimbel yang masih ada, statusnya bukan
- * `selesai`/`dihapus`, dan datanya belum dihapus (`dataDihapus` kosong), dengan pendaftar yang punya `fotoPath`. `kecuali`
- * (program yang baru saja ditulis pemanggil) dilewati. Paling banyak `maks` (urut terbaru dulu); `dilewati` = sisa yang
- * memenuhi syarat tetapi melebihi batas (dicatat pemanggil).
+ * `selesai`/`dihapus`, dan datanya belum dihapus (`dataDihapus` kosong), dengan pendaftar yang punya `fotoPath`. Paling banyak
+ * `maks` (urut terbaru dulu); `dilewati` = sisa yang memenuhi syarat tetapi melebihi batas (dicatat pemanggil).
  */
 export function rencanaSinkronFoto(
   daftar: readonly PendaftaranFoto[],
-  opsi: { kecuali?: string; maks?: number } = {},
+  opsi: { maks?: number } = {},
 ): { programId: string[]; dilewati: number } {
   const maks = Math.max(0, opsi.maks ?? BATAS.fotoAkunPendaftarMaks);
   const sah = daftar
     .filter((p) => {
-      if (!punyaFoto(p) || p.programId === opsi.kecuali || !idDokumenAman(p.programId)) return false;
+      if (!punyaFoto(p) || !idDokumenAman(p.programId)) return false;
       const prog = p.program;
       if (prog === null || prog.jenis !== "bimbel") return false;
       if (prog.status === "selesai" || prog.status === "dihapus") return false;

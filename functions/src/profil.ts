@@ -1,5 +1,5 @@
 /**
- * Profil akun `pengguna/{uid}` (kontrak 4.19, A-160, A-161): kelengkapan, nomor WhatsApp, usia, asal instansi, dan salinannya
+ * Profil akun `pengguna/{uid}` (kontrak 4.23, A-160, A-161): kelengkapan, nomor WhatsApp, usia, asal instansi, dan salinannya
  * ke pendaftaran. Modul MURNI: tanpa Firebase dan tanpa jam global (`sekarang` disuntik).
  *
  * `periksaProfil`, `normalNoHpProfil`, `usiaPada`, dan `instansi` punya cermin Dart di `apps/portal/lib/util/`; keduanya diuji

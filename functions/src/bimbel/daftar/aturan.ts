@@ -3,9 +3,10 @@
  * waktu dan keadaan dokumen disuntik pemanggil. Semua pesan galat kontrak ada di sini supaya pengendali, transaksi,
  * dan tes memakai satu sumber.
  */
+import { periksaProfil } from "../../profil.js";
 import { dekodeFotoBase64, deteksiTipeFoto, GALAT_FOTO, periksaFoto, type TipeFoto } from "../berkasFoto.js";
 import { peranValid, type JendelaDaftar } from "../peran.js";
-import { BATAS, type JenisProgram, type Peran, type Seleksi } from "../skema.js";
+import { BATAS, type Peran, type Seleksi } from "../skema.js";
 
 // ---------------------------------------------------------------------------------------------
 // Pesan galat (persis kontrak 8.1 dan 8.2)
@@ -13,7 +14,6 @@ import { BATAS, type JenisProgram, type Peran, type Seleksi } from "../skema.js"
 
 export const GALAT_PROGRAM_TIDAK_ADA = "Program tidak ditemukan.";
 export const GALAT_PROFIL = "Lengkapi profil terlebih dahulu.";
-export const GALAT_FOTO_BELUM = "Foto formal belum diunggah.";
 export const GALAT_DITOLAK = "Pendaftaranmu di program ini tidak diterima.";
 export const GALAT_KUOTA = "Kuota pendaftaran sudah penuh.";
 export const GALAT_BELUM_TERDAFTAR = "Kamu belum terdaftar di program ini.";
@@ -25,9 +25,11 @@ export const GALAT_PROGRAM_TIDAK_AKTIF = "Program sudah tidak aktif. Pendaftaran
 export const GALAT_BATAL_SUDAH_HADIR = "Kamu sudah tercatat hadir di seminar ini. Pendaftaran tidak bisa dibatalkan.";
 
 /** Kontrak 8.1 (A-142): akun belum punya foto profil. Foto hanya bisa ditambahkan dari halaman Profil. */
-export const GALAT_FOTO_AKUN_BELUM = "Foto formal belum ada di profil. Unggah foto formal di halaman Profil lebih dulu.";
-/** Kontrak 8.9 (A-141): penyimpanan foto akun ke Storage gagal. */
-export const GALAT_FOTO_SIMPAN = "Foto formal gagal disimpan. Coba lagi.";
+export const GALAT_FOTO_AKUN_BELUM = "Foto profil belum ada. Unggah di halaman Profil lebih dulu.";
+/** Kontrak 8.9 (A-141): penyimpanan foto ke Storage gagal. */
+export const GALAT_FOTO_SIMPAN = "Foto profil gagal disimpan. Coba lagi.";
+/** Kontrak 8.1 (A-164): jenjang di profil tidak ada di daftar jenjang peran itu. */
+export const GALAT_JENJANG = "Jenjang di profilmu tidak diterima untuk pendaftaran ini.";
 
 export const galatPeranLain = (peranLama: Peran): string => `Kamu sudah mendaftar sebagai ${peranLama} di program ini.`;
 export const galatProgramLain = (judul: string): string => `Kamu masih terdaftar di program lain: ${judul}.`;
@@ -151,39 +153,27 @@ export function putusanBatal(p: {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Salinan aman ke profil pengguna (whitelist `profilValid` di firestore.rules; tidak boleh menambah kunci baru)
+// Syarat profil dan jenjang (A-163, A-164)
 // ---------------------------------------------------------------------------------------------
 
-export interface SalinanProfil {
-  /** Bidang yang digabungkan ke `pengguna/{uid}`. */
-  isi: Record<string, unknown>;
-  /** Bidang yang dihapus dari profil (pemanggil memakai `FieldValue.delete()`). */
-  hapus: string[];
+/**
+ * Profil harus ada dan lengkap (`periksaProfil`) sebelum mendaftar, juga saat kirim ulang. Foto profil dilaporkan terpisah,
+ * hanya bila sisanya sudah lengkap. Null bila boleh.
+ */
+export function galatKelengkapanProfil(profil: unknown, sekarang: Date): string | null {
+  if (profil === undefined || profil === null) return GALAT_PROFIL;
+  const kurang = periksaProfil(profil, sekarang);
+  if (kurang.some((k) => k !== "adaFoto")) return GALAT_PROFIL;
+  return kurang.length > 0 ? GALAT_FOTO_AKUN_BELUM : null;
 }
 
 /**
- * Subset aman data pendaftaran untuk profil: nama, noHp, alamat, kota untuk semua; bidang lama peserta (sekolah, kelas,
- * minat) untuk seminar dan peserta bimbel; tanggal lahir, SNBP, dan wali hanya untuk peserta bimbel. Staf tidak
- * menyentuh bidang sekolah. Semua kunci ada di whitelist `profilValid`.
+ * Syarat jenjang peran itu, HANYA untuk pendaftar baru. Daftar kosong berarti pendaftaran peran itu belum dibuka (`peran` null
+ * untuk seminar). Null bila boleh.
  */
-export function salinanProfil(jenis: JenisProgram, peran: Peran, data: Readonly<Record<string, unknown>>): SalinanProfil {
-  const isi: Record<string, unknown> = { nama: data.nama, noHp: data.noHp, alamat: data.alamat };
-  const hapus: string[] = [];
-  // Seminar lama: kota hanya disalin bila terisi (kolom itu opsional di formulir lama).
-  if (data.kota) isi.kota = data.kota;
-  if (jenis === "seminar" || peran === "peserta") {
-    isi.sekolah = data.sekolah;
-    isi.kelas = data.kelas;
-    isi.minat = data.minat;
-  }
-  if (jenis === "bimbel" && peran === "peserta") {
-    isi.tanggalLahir = data.tanggalLahir;
-    isi.eligibleSnbp = data.eligibleSnbp;
-    isi.nomorSnbp = data.nomorSnbp ?? "";
-    if (data.wali) isi.wali = data.wali;
-    else hapus.push("wali");
-  }
-  return { isi, hapus };
+export function galatJenjang(diterima: readonly string[], jenjang: unknown, peran: Peran | null): string | null {
+  if (diterima.length === 0) return galatJendela("belum", peran);
+  return typeof jenjang === "string" && diterima.includes(jenjang) ? null : GALAT_JENJANG;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -199,7 +189,7 @@ export type HasilSiapFoto =
 
 /**
  * Dekode dan periksa foto dari klien: base64 baku, ukuran <= 1,5 MiB setelah decode, tipe yang dinyatakan cocok dengan
- * 12 byte pertama. Galat selalu "Foto formal tidak valid.".
+ * 12 byte pertama. Galat selalu "Foto profil tidak valid.".
  */
 export function siapkanFoto(foto: { tipe: unknown; base64: unknown }): HasilSiapFoto {
   const d = dekodeFotoBase64(foto.base64);
@@ -211,7 +201,7 @@ export function siapkanFoto(foto: { tipe: unknown; base64: unknown }): HasilSiap
 
 /**
  * Periksa ulang byte foto yang sudah tersimpan sebelum disalin: ukuran 12..`BATAS.fotoMaksByte` dan tanda tangan
- * JPEG/PNG/WebP. Tipe diambil dari tanda tangan. Galat "Foto formal tidak valid.".
+ * JPEG/PNG/WebP. Tipe diambil dari tanda tangan. Galat "Foto profil tidak valid.".
  */
 export function periksaFotoLama(byte: Uint8Array): HasilSiapFoto {
   const tipe = deteksiTipeFoto(byte);

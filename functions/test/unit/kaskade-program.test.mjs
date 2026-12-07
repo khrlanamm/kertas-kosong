@@ -769,28 +769,33 @@ describe("isi dokumen data uji", () => {
     }
   });
 
-  test("data pendaftar lolos periksaPendaftaranPeran (validator pendaftaran) dan sudah ternormalisasi", () => {
+  test("bagian formulir di data pendaftar lolos periksaIsianPendaftaran dan sudah ternormalisasi", () => {
     const k = buatKonteks();
     const mapelIds = PROGRAM_LENGKAP.mapel.map((m) => m.id);
     for (const item of U.rencanaPeranUji("p1", 300, BATAS_STANDAR)) {
       const { data } = U.bangunPendaftarUji(k, item);
       const { pada: _pada, ...setuju } = data.setuju;
-      const masukan = { ...data, setuju };
-      const hasil = P.periksaPendaftaranPeran(item.peran, masukan, { mapelIds, versiKebijakan: S.VERSI_KEBIJAKAN });
+      const formulir = {
+        setuju,
+        ...(item.peran === "peserta"
+          ? {}
+          : { pilihanMapel: data.pilihanMapel, pengalaman: data.pengalaman, kesanggupan: data.kesanggupan }),
+      };
+      const ctx = { mapelIds, versiKebijakan: S.VERSI_KEBIJAKAN, anak: false };
+      const hasil = P.periksaIsianPendaftaran("bimbel", item.peran, formulir, ctx);
       assert.equal(hasil.galat, null, `${item.uid}: ${hasil.galat}`);
-      assert.deepEqual(JSON.parse(JSON.stringify(hasil.data)), JSON.parse(JSON.stringify(masukan)), `${item.uid} sudah ternormalisasi`);
+      assert.deepEqual(JSON.parse(JSON.stringify(hasil.data)), JSON.parse(JSON.stringify(formulir)), `${item.uid} sudah ternormalisasi`);
     }
   });
 
-  test("peserta dewasa tanpa wali dan tanpa persetujuan wali", () => {
+  test("peserta dewasa tanpa izin orang tua, dengan jawaban surat motivasi", () => {
     const k = buatKonteks();
     for (const item of rencana.filter((r) => r.peran === "peserta")) {
       const { data } = U.bangunPendaftarUji(k, item);
       assert.equal(data.wali, undefined);
-      assert.equal(data.setuju.waliRekaman, undefined);
-      assert.equal(data.setuju.waliFoto, undefined);
+      assert.equal(data.setuju.izinOrangTua, undefined);
       assert.ok(Number(data.tanggalLahir.slice(0, 4)) <= 2007, `usia >= 18: ${data.tanggalLahir}`);
-      assert.ok(S.hitungKarakter(data.motivasi) >= 100);
+      assert.ok(data.isian.motivasi.teks.length > 0);
     }
   });
 

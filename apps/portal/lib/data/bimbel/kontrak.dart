@@ -14,7 +14,7 @@ abstract final class Kontrak {
   // Versi
   // ------------------------------------------------------------------------------------------
   static const String versi = r'1.2';
-  static const String versiKebijakan = r'2026-12-05';
+  static const String versiKebijakan = r'2026-12-07';
 
   // ------------------------------------------------------------------------------------------
   // Nama koleksi
@@ -127,7 +127,8 @@ abstract final class Kontrak {
   static const List<String> daftarAksiKelolaKabar = [r'simpan', r'terbit', r'tarik', r'hapus', r'hasil', r'ambilBerkasJawaban', r'jawab', r'ambilBerkas', r'sertifikatCalon', r'sertifikatSiapkan', r'sertifikatUbah', r'sertifikatTautan', r'sertifikatCabut', r'sertifikatDaftar', r'sertifikatTambahan', r'sertifikatSambung', r'sertifikatHapus', r'sertifikatBuka'];
   static const String aksiAmbilFotoAkun = r'akun';
   static const String aksiAmbilFotoAkunSimpan = r'akunSimpan';
-  static const List<String> daftarAksiAmbilFoto = [r'akun', r'akunSimpan'];
+  static const String aksiAmbilFotoJawaban = r'jawaban';
+  static const List<String> daftarAksiAmbilFoto = [r'akun', r'akunSimpan', r'jawaban'];
 
   // ------------------------------------------------------------------------------------------
   // Enum (nilai teks yang disimpan)
@@ -207,10 +208,6 @@ abstract final class Kontrak {
   static const String olehPeranAdmin = r'admin';
   static const String olehPeranFasilitator = r'fasilitator';
   static const List<String> daftarOlehPeran = [r'admin', r'fasilitator'];
-  static const String eligibleSnbpYa = r'ya';
-  static const String eligibleSnbpTidak = r'tidak';
-  static const String eligibleSnbpBelumTahu = r'belumTahu';
-  static const List<String> daftarEligibleSnbp = [r'ya', r'tidak', r'belumTahu'];
   static const String jenjangSma = r'sma';
   static const String jenjangGapYear = r'gapYear';
   static const String jenjangS1 = r's1';
@@ -235,6 +232,11 @@ abstract final class Kontrak {
   static const String jenisPertanyaanKabarTeks = r'teks';
   static const String jenisPertanyaanKabarBerkas = r'berkas';
   static const List<String> daftarJenisPertanyaanKabar = [r'pilihan', r'teks', r'berkas'];
+  static const String jenisPertanyaanPendaftaranPilihan = r'pilihan';
+  static const String jenisPertanyaanPendaftaranTeks = r'teks';
+  static const String jenisPertanyaanPendaftaranBerkas = r'berkas';
+  static const String jenisPertanyaanPendaftaranGambar = r'gambar';
+  static const List<String> daftarJenisPertanyaanPendaftaran = [r'pilihan', r'teks', r'berkas', r'gambar'];
   static const String sumberKabarAdmin = r'admin';
   static const String sumberKabarJadwal = r'jadwal';
   static const List<String> daftarSumberKabar = [r'admin', r'jadwal'];
@@ -262,7 +264,6 @@ abstract final class Kontrak {
   static const int batasMapelNamaMaks = 100;
   static const int batasMapelSingkatanMaks = 12;
   static const int batasFaseNamaMaks = 60;
-  static const int batasWaliHubunganMaks = 40;
   static const int batasKelasMaks = 4;
   static const int batasMapelMaks = 10;
   static const int batasPertemuanProgramMaks = 100;
@@ -277,12 +278,12 @@ abstract final class Kontrak {
   static const int batasInfoPendaftaranMaks = 5000;
   static const int batasKuotaMin = 1;
   static const int batasKuotaMaks = 300;
-  static const int batasPertanyaanMaks = 5;
-  static const int batasPertanyaanLabelMin = 1;
-  static const int batasPertanyaanLabelMaks = 120;
-  static const int batasPertanyaanJawabanMin = 20;
-  static const int batasPertanyaanJawabanMaks = 1000;
-  static const int batasPertanyaanJawabanBawaan = 300;
+  static const int batasPendaftaranPertanyaanMaks = 15;
+  static const int batasPendaftaranBerkasMaks = 5;
+  static const int batasPendaftaranKeteranganMaks = 2000;
+  static const int batasPendaftaranOpsiMaks = 20;
+  static const int batasPendaftaranTeksMaks = 3000;
+  static const int batasPendaftaranBerkasTotalByte = 8388608;
   static const int batasBerakhirMinHari = 7;
   static const int batasBukaAbsenSebelumMenit = 60;
   static const int batasBukaAbsenSesudahMenit = 180;
@@ -298,9 +299,6 @@ abstract final class Kontrak {
   static const int batasAbsenSeminarMenit = 240;
   static const int batasAlamatMin = 5;
   static const int batasAlamatMaks = 300;
-  static const int batasAlamatSeminarMin = 5;
-  static const int batasSuratMotivasiMin = 100;
-  static const int batasSuratMotivasiMaks = 3000;
   static const int batasAbstrakMin = 100;
   static const int batasAbstrakMaks = 1500;
   static const int batasTautanMaks = 500;
@@ -354,7 +352,6 @@ abstract final class Kontrak {
   static const int batasAngkatanMin = 1980;
   static const int batasNamaMaks = 100;
   static const int batasSekolahMaks = 150;
-  static const int batasKelasSekolahMaks = 50;
   static const int batasKotaMaks = 100;
   static const int batasProvinsiMaks = 100;
   static const int batasNegaraMaks = 100;
@@ -366,7 +363,6 @@ abstract final class Kontrak {
   static const int batasMinatMaks = 3;
   static const int batasPilihanMapelMin = 1;
   static const int batasPilihanMapelMaks = 3;
-  static const int batasNomorSnbpMaks = 30;
   static const int batasPengalamanMaks = 1000;
   static const int batasBankTeksMaks = 5000;
   static const int batasBankOpsiMaks = 1000;
@@ -446,6 +442,7 @@ abstract final class Kontrak {
   static const String polaIdKelas = r'^[A-Za-z0-9]{1,10}$';
   static const String polaIdMapel = r'^[a-z0-9]{1,12}$';
   static const String polaIdPertanyaan = r'^[a-z0-9]{1,12}$';
+  static const String polaUrlIlustrasi = r'^https?://[^/]+/v0/b/[^/]+/o/pertanyaan%2F[A-Za-z0-9_-]+%2F[A-Za-z0-9._-]+(\?.*)?$';
   static const String polaIdDokumenAman = r'^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$';
   static const String polaIdPertemuan = r'^([A-Za-z0-9]{1,10})_([a-z0-9]{1,12})_([0-9]{1,2})$';
   static const String polaIdKampanye = r'^[A-Za-z0-9][A-Za-z0-9-]{0,59}$';

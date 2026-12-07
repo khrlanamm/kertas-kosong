@@ -39,8 +39,8 @@ async function fotoPendaftar(req: CallableRequest): Promise<unknown> {
 }
 
 /**
- * Pintu `ambilFoto`: tanpa `aksi` = berkas pendaftar per program (bentuk lama di atas, A-126); dengan `aksi` = foto formal akun
- * (`akun`, `akunSimpan`, A-141). Aksi yang tidak dikenal ditolak "Aksi tidak dikenal.".
+ * Pintu `ambilFoto`: tanpa `aksi` = foto pendaftar per program (di atas, A-126); dengan `aksi` = foto profil akun (`akun`,
+ * `akunSimpan`, A-141) atau berkas jawaban pendaftaran (`jawaban`, A-166). Aksi yang tidak dikenal ditolak "Aksi tidak dikenal.".
  */
 export async function pengendali(req: CallableRequest): Promise<unknown> {
   const data: unknown = req.data;

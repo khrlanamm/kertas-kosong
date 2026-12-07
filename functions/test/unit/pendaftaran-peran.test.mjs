@@ -1,591 +1,436 @@
-// Tes murni periksaPendaftaranPeran (kontrak bagian 4.2 dan 8.1), paritas noHp, dan keselarasan dengan skema dokumen.
-// Tanpa emulator. Semua data palsu (@contoh.id).
+// Tes murni isi pendaftaran (kontrak 4.2 dan 8.1, A-163 sampai A-166): persetujuan dan data staf, pertanyaan pendaftaran,
+// jawaban dan berkas, susunan `pendaftar.data`, dan keselarasannya dengan skema dokumen. Tanpa emulator. Semua data palsu.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { dataStaf, profilAnak, profilLengkap, SEMUA_JENJANG, setuju } from "../bantu-profil.mjs";
 
 const D = await import("../../lib/pendaftaran.js");
 const S = await import("../../lib/bimbel/skema.js");
+const A = await import("../../lib/bimbel/daftar/aturan.js");
+const J = await import("../../lib/bimbel/daftar/jawaban.js");
+const U = await import("../../lib/bimbel/daftar/susun.js");
+const I = await import("../../lib/bimbel/program/ilustrasi.js");
+const G = await import("../../lib/bimbel/banksoal/salin/gambar.js");
 
-const here = dirname(fileURLToPath(import.meta.url));
-const vektor = JSON.parse(readFileSync(join(here, "../fixtures/bimbel/vektor-validasi.json"), "utf8"));
-
-const SEKARANG = new Date("2027-03-01T05:00:00Z");
+const SEKARANG = new Date("2026-12-07T03:00:00Z");
 const VERSI = S.VERSI_KEBIJAKAN;
 const MAPEL = ["pu", "ppu", "pbm", "pk", "lbi", "lbe", "pm"];
-const ctx = (lebih = {}) => ({ mapelIds: MAPEL, versiKebijakan: VERSI, sekarang: SEKARANG, ...lebih });
+const MiB = 1024 * 1024;
 
-const motivasiSah = "Saya ingin belajar bersama dan bertumbuh di program ini. ".repeat(3);
-
-function masukanPeserta(lebih = {}) {
-  return {
-    nama: "  Siti   Aminah ",
-    sekolah: "SMA Contoh 1",
-    kelas: "12 IPA",
-    kota: "Kota Contoh",
-    noHp: "+62 812-3456-7890",
-    alamat: "Jalan Contoh Nomor 1, Kota Contoh",
-    minat: [{ kampus: "Universitas Contoh", jurusan: "Teknik Contoh" }],
-    tanggalLahir: "2005-01-20",
-    eligibleSnbp: "tidak",
-    motivasi: motivasiSah,
-    setuju: { data: true, rekaman: true, kontrak: true, versi: VERSI },
-    ...lebih,
-  };
-}
-
-function masukanAnak(lebih = {}) {
-  return masukanPeserta({
-    tanggalLahir: "2009-05-17",
-    wali: { nama: "Aminah Contoh", noHp: "0812 9876 5432", hubungan: "Ibu" },
-    setuju: { data: true, rekaman: true, kontrak: true, versi: VERSI, waliRekaman: true, waliFoto: true },
-    ...lebih,
-  });
-}
-
-function masukanStaf(lebih = {}) {
-  return {
-    nama: "Budi Contoh",
-    noHp: "0812-1111-2222",
-    alamat: "Jalan Contoh Nomor 2, Kota Contoh",
-    kota: "Kota Contoh",
-    kampus: "Universitas Contoh",
-    jurusan: "Matematika",
-    angkatan: "2023",
-    pilihanMapel: ["pk", "pm"],
-    pengalaman: "Pernah mengajar privat dua tahun.",
-    kesanggupan: true,
-    setuju: { data: true, rekaman: true, tampilTim: true, versi: VERSI },
-    ...lebih,
-  };
-}
-
-const galat = (peran, masukan, c = ctx()) => {
-  const h = D.periksaPendaftaranPeran(peran, masukan, c);
-  assert.equal(h.data, null, `harus gagal: ${JSON.stringify(h.data)?.slice(0, 120)}`);
-  assert.equal(typeof h.galat, "string");
-  return h.galat;
-};
-const sah = (peran, masukan, c = ctx()) => {
-  const h = D.periksaPendaftaranPeran(peran, masukan, c);
+const ctx = (ubah = {}) => ({ versiKebijakan: VERSI, mapelIds: MAPEL, anak: false, ...ubah });
+const isianSah = (jenis, peran, m, c = ctx()) => {
+  const h = D.periksaIsianPendaftaran(jenis, peran, m, c);
   assert.equal(h.galat, null, `harus lolos: ${h.galat}`);
   return h.data;
 };
+const isianGagal = (jenis, peran, m, c = ctx()) => {
+  const h = D.periksaIsianPendaftaran(jenis, peran, m, c);
+  assert.equal(h.data, null);
+  return h.galat;
+};
 
-describe("paritas normalNoHp dengan normalNoHpSkema", () => {
-  test("semua vektor noHp memberi hasil sama di kedua fungsi", () => {
-    assert.ok(vektor.noHp.length >= 10);
-    for (const v of vektor.noHp) {
-      assert.equal(D.normalNoHp(v.masukan), v.hasil, `normalNoHp(${JSON.stringify(v.masukan)})`);
-      assert.equal(S.normalNoHpSkema(v.masukan), v.hasil, `normalNoHpSkema(${JSON.stringify(v.masukan)})`);
-      assert.equal(D.normalNoHp(v.masukan), S.normalNoHpSkema(v.masukan));
-    }
+const berkas = (byte, tipe, nama = "berkas") => ({ tipe, nama, base64: byte.toString("base64") });
+const pdf = (n = 64) => berkas(Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(Math.max(0, n - 9), 1)]), "application/pdf", "a.pdf");
+const jpg = (n = 64) => berkas(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(Math.max(0, n - 4), 1)]), "image/jpeg", "a.jpg");
+
+const q = (id, jenis, ubah = {}) =>
+  S.normalPertanyaanPendaftaran({
+    id,
+    label: `Tanya ${id}`,
+    jenis,
+    wajib: false,
+    ...(jenis === "pilihan" ? { opsi: [{ id: "ya", label: "Ya" }, { id: "tidak", label: "Tidak" }] } : {}),
+    ...ubah,
   });
-});
 
-describe("peran tidak dikenal dan masukan rusak", () => {
-  test("peran di luar tiga peran ditolak", () => {
-    for (const p of ["admin", "", null, undefined, "Peserta", "constructor"]) {
-      assert.equal(galat(p, masukanPeserta()), "Peran tidak dikenal.", String(p));
-    }
+// -------------------------------------------------------------------------------------------------
+
+describe("persetujuan (periksaIsianPendaftaran)", () => {
+  test("seminar hanya butuh persetujuan data; kunci lain diabaikan", () => {
+    const d = isianSah("seminar", "peserta", { setuju: setuju("seminar", { rekaman: false }), nama: "x", motivasi: "y" });
+    assert.deepEqual(d, { setuju: { data: true, versi: VERSI } });
   });
 
-  test("masukan bukan objek tidak melempar", () => {
-    for (const m of [null, undefined, "x", 5, [], true]) {
-      for (const peran of ["peserta", "tentor", "fasilitator"]) {
-        assert.equal(typeof galat(peran, m), "string");
+  test("peserta butuh data, rekaman, kontrak", () => {
+    assert.deepEqual(isianSah("bimbel", "peserta", { setuju: setuju("peserta") }), {
+      setuju: { data: true, versi: VERSI, rekaman: true, kontrak: true },
+    });
+    for (const k of ["data", "rekaman", "kontrak"]) {
+      for (const v of [false, "true", undefined]) {
+        assert.equal(isianGagal("bimbel", "peserta", { setuju: setuju("peserta", { [k]: v }) }), D.GALAT_SETUJU, `${k}=${v}`);
       }
     }
   });
-});
 
-describe("peserta", () => {
-  test("data sah dinormalkan dan tanpa setuju.pada", () => {
-    const d = sah("peserta", masukanPeserta());
-    assert.equal(d.nama, "Siti Aminah");
-    assert.equal(d.noHp, "081234567890");
-    assert.equal(d.tanggalLahir, "2005-01-20");
-    assert.equal(d.eligibleSnbp, "tidak");
-    assert.equal(d.nomorSnbp, "");
-    assert.equal(d.motivasi, motivasiSah.trim());
-    assert.deepEqual(d.setuju, { data: true, rekaman: true, kontrak: true, versi: VERSI });
-    assert.equal("pada" in d.setuju, false);
-    assert.equal("wali" in d, false);
-    assert.equal("tambahan" in d, false);
-  });
-
-  test("hanya kunci yang dikenal skema", () => {
-    const d = sah("peserta", masukanPeserta({ ekstra: "x", peran: "admin", status: "diterima" }));
-    assert.deepEqual(
-      Object.keys(d).sort(),
-      ["alamat", "eligibleSnbp", "kelas", "kota", "minat", "motivasi", "nama", "noHp", "nomorSnbp", "sekolah", "setuju", "tanggalLahir"],
-    );
-  });
-
-  test("peserta dewasa tidak membawa wali walau dikirim", () => {
-    const d = sah("peserta", masukanPeserta({ wali: { nama: "X", noHp: "081234567890", hubungan: "Ayah" } }));
-    assert.equal("wali" in d, false);
-    assert.equal("waliRekaman" in d.setuju, false);
-  });
-
-  test("setuju.waliRekaman/waliFoto dari peserta dewasa tidak ikut tersimpan", () => {
-    const d = sah("peserta", masukanPeserta({ setuju: { data: true, rekaman: true, kontrak: true, versi: VERSI, waliRekaman: true, waliFoto: true } }));
-    assert.deepEqual(d.setuju, { data: true, rekaman: true, kontrak: true, versi: VERSI });
-  });
-
-  test("nomor SNBP wajib bila eligible ya, dan dibersihkan dari spasi", () => {
-    assert.match(galat("peserta", masukanPeserta({ eligibleSnbp: "ya" })), /nomor pendaftaran SNBP/);
-    const d = sah("peserta", masukanPeserta({ eligibleSnbp: "ya", nomorSnbp: " 12345 6789 " }));
-    assert.equal(d.nomorSnbp, "123456789");
-  });
-
-  describe("usia 18 tahun pada tanggal daftar", () => {
-    // sekarang = 2027-03-01 (UTC). Lahir 2009-03-02: ulang tahun ke-18 jatuh besok, jadi 17 tahun 364 hari.
-    test("17 tahun 364 hari: wajib wali dan persetujuan wali", () => {
-      const lahir = "2009-03-02";
-      assert.equal(D.usiaPada(lahir, SEKARANG), 17);
-      const tanpaWali = masukanPeserta({ tanggalLahir: lahir });
-      assert.equal(galat("peserta", tanpaWali), "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.");
-      const denganSetujuTanpaWali = masukanPeserta({
-        tanggalLahir: lahir,
-        setuju: { data: true, rekaman: true, kontrak: true, versi: VERSI, waliRekaman: true, waliFoto: true },
-      });
-      assert.match(galat("peserta", denganSetujuTanpaWali), /orang tua atau wali wajib diisi/);
-      const ok = sah("peserta", masukanAnak({ tanggalLahir: lahir }));
-      assert.deepEqual(ok.wali, { nama: "Aminah Contoh", noHp: "081298765432", hubungan: "Ibu" });
-      assert.deepEqual(ok.setuju, { data: true, rekaman: true, kontrak: true, versi: VERSI, waliRekaman: true, waliFoto: true });
-    });
-
-    test("tepat 18 tahun 0 hari: dewasa, tanpa wali", () => {
-      const lahir = "2009-03-01";
-      assert.equal(D.usiaPada(lahir, SEKARANG), 18);
-      const d = sah("peserta", masukanPeserta({ tanggalLahir: lahir }));
-      assert.equal("wali" in d, false);
-      assert.equal("waliFoto" in d.setuju, false);
-    });
-
-    test("batas ikut jam yang disuntik: sehari lebih awal menjadi anak, sehari sesudahnya dewasa", () => {
-      const lahir = "2009-03-01";
-      const kemarin = ctx({ sekarang: new Date("2027-02-28T05:00:00Z") });
-      assert.equal(galat("peserta", masukanPeserta({ tanggalLahir: lahir }), kemarin), "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.");
-      const besok = ctx({ sekarang: new Date("2027-03-02T05:00:00Z") });
-      sah("peserta", masukanPeserta({ tanggalLahir: lahir }), besok);
-    });
-
-    test("anak: persetujuan wali kurang satu saja ditolak", () => {
-      for (const kunci of ["waliRekaman", "waliFoto"]) {
-        const m = masukanAnak();
-        m.setuju[kunci] = false;
-        assert.equal(galat("peserta", m), "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.", kunci);
-        delete m.setuju[kunci];
-        assert.equal(galat("peserta", m), "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.", `hilang ${kunci}`);
-        m.setuju[kunci] = "true";
-        assert.equal(galat("peserta", m), "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.", `teks ${kunci}`);
+  test("versi kebijakan harus sama persis dan dicek lebih dulu", () => {
+    for (const jenis of ["seminar", "bimbel"]) {
+      for (const v of ["2026-12-05", "", undefined]) {
+        assert.equal(isianGagal(jenis, "peserta", { setuju: { versi: v } }), D.GALAT_VERSI);
       }
-    });
-
-    test("anak: nama, noHp, dan hubungan wali wajib", () => {
-      assert.match(galat("peserta", masukanAnak({ wali: { nama: "", noHp: "081298765432", hubungan: "Ibu" } })), /orang tua atau wali wajib diisi/);
-      assert.match(galat("peserta", masukanAnak({ wali: { nama: "Ibu", noHp: "123", hubungan: "Ibu" } })), /Nomor HP orang tua atau wali/);
-      assert.match(galat("peserta", masukanAnak({ wali: { nama: "Ibu", noHp: "081298765432", hubungan: "  " } })), /Hubungan/);
-      assert.match(galat("peserta", masukanAnak({ wali: { nama: "Ibu", noHp: "081298765432" } })), /Hubungan/);
-      assert.match(galat("peserta", masukanAnak({ wali: { nama: "Ibu", noHp: "081298765432", hubungan: "x".repeat(41) } })), /terlalu panjang/);
-      assert.equal(sah("peserta", masukanAnak({ wali: { nama: "Ibu", noHp: "081298765432", hubungan: "x".repeat(40) } })).wali.hubungan.length, 40);
-    });
-
-    test("tanggal lahir tidak valid atau di luar rentang usia ditolak", () => {
-      for (const t of ["2009-02-30", "17-05-2009", "", null, undefined, 20090517, "2020-01-01", "1990-01-01"]) {
-        assert.match(galat("peserta", masukanPeserta({ tanggalLahir: t })), /Tanggal lahir/, String(t));
-      }
-    });
+    }
+    assert.equal(isianGagal("bimbel", "peserta", null), D.GALAT_VERSI);
   });
 
-  describe("persetujuan dan versi kebijakan", () => {
-    test("versi harus sama persis", () => {
-      for (const v of ["2026-11", "2027-01", "2026-12 ", " 2026-12", "2026-1", "", null, undefined, 202612]) {
-        const m = masukanPeserta({ setuju: { data: true, rekaman: true, kontrak: true, versi: v } });
-        assert.equal(galat("peserta", m), "Setujui kebijakan privasi terbaru lebih dulu.", String(v));
-      }
-    });
-
-    test("versi mengikuti ctx, bukan konstanta global", () => {
-      const c = ctx({ versiKebijakan: "2027-01" });
-      assert.equal(galat("peserta", masukanPeserta(), c), "Setujui kebijakan privasi terbaru lebih dulu.");
-      const m = masukanPeserta({ setuju: { data: true, rekaman: true, kontrak: true, versi: "2027-01" } });
-      assert.equal(sah("peserta", m, c).setuju.versi, "2027-01");
-    });
-
-    test("setuju hilang atau bukan objek: pesan versi", () => {
-      for (const s of [undefined, null, "ya", [], 1]) {
-        assert.equal(galat("peserta", masukanPeserta({ setuju: s })), "Setujui kebijakan privasi terbaru lebih dulu.", String(s));
-      }
-    });
-
-    test("versi dicek sebelum data lain, termasuk sebelum data yang rusak", () => {
-      const m = masukanPeserta({ nama: "", setuju: { data: true, rekaman: true, kontrak: true, versi: "lama" } });
-      assert.equal(galat("peserta", m), "Setujui kebijakan privasi terbaru lebih dulu.");
-    });
-
-    test("data, rekaman, kontrak masing-masing wajib persis true", () => {
-      for (const kunci of ["data", "rekaman", "kontrak"]) {
-        for (const nilai of [false, "true", 1, null, undefined]) {
-          const s = { data: true, rekaman: true, kontrak: true, versi: VERSI, [kunci]: nilai };
-          assert.equal(galat("peserta", masukanPeserta({ setuju: s })), "Semua persetujuan wajib dicentang.", `${kunci}=${String(nilai)}`);
-        }
-      }
-    });
+  test("di bawah 18: satu centang izin orang tua untuk semua jenis dan peran", () => {
+    const anak = ctx({ anak: true });
+    for (const [jenis, peran, m] of [
+      ["seminar", "peserta", { setuju: setuju("seminar") }],
+      ["bimbel", "peserta", { setuju: setuju("peserta") }],
+      ["bimbel", "tentor", dataStaf()],
+    ]) {
+      assert.equal(isianGagal(jenis, peran, m, anak), D.GALAT_IZIN_ORANG_TUA, `${jenis} ${peran}`);
+      const d = isianSah(jenis, peran, { ...m, setuju: { ...m.setuju, izinOrangTua: true } }, anak);
+      assert.equal(d.setuju.izinOrangTua, true);
+    }
   });
 
-  describe("surat motivasi", () => {
-    const huruf = (n) => "m".repeat(n);
-
-    test("99 karakter ditolak, 100 lolos", () => {
-      assert.equal(galat("peserta", masukanPeserta({ motivasi: huruf(99) })), "Surat motivasi minimal 100 karakter.");
-      assert.equal(sah("peserta", masukanPeserta({ motivasi: huruf(100) })).motivasi.length, 100);
-    });
-
-    test("3000 lolos, 3001 ditolak", () => {
-      assert.equal(sah("peserta", masukanPeserta({ motivasi: huruf(3000) })).motivasi.length, 3000);
-      assert.match(galat("peserta", masukanPeserta({ motivasi: huruf(3001) })), /maksimal 3000/);
-    });
-
-    test("CRLF dihitung satu karakter dan disimpan sebagai LF", () => {
-      const m = huruf(50) + "\r\n" + huruf(49); // mentah 101, dihitung 100
-      assert.equal(m.length, 101);
-      const d = sah("peserta", masukanPeserta({ motivasi: m }));
-      assert.equal(d.motivasi, huruf(50) + "\n" + huruf(49));
-      assert.equal(S.hitungKarakter(d.motivasi), 100);
-      assert.equal(galat("peserta", masukanPeserta({ motivasi: huruf(50) + "\r\n" + huruf(48) })), "Surat motivasi minimal 100 karakter.");
-    });
-
-    test("tepi dipangkas, spasi di tengah tidak digabung", () => {
-      const d = sah("peserta", masukanPeserta({ motivasi: "   " + huruf(40) + " ".repeat(20) + huruf(40) + "  \n" }));
-      assert.equal(d.motivasi, huruf(40) + " ".repeat(20) + huruf(40));
-      assert.equal(d.motivasi.length, 100);
-      assert.equal(galat("peserta", masukanPeserta({ motivasi: "   " + huruf(99) + "   " })), "Surat motivasi minimal 100 karakter.");
-    });
-
-    test("emoji dihitung dua (panjang UTF-16)", () => {
-      assert.equal(sah("peserta", masukanPeserta({ motivasi: "😀".repeat(50) })).motivasi.length, 100);
-      assert.equal(galat("peserta", masukanPeserta({ motivasi: "😀".repeat(49) + "m" })), "Surat motivasi minimal 100 karakter.");
-      assert.match(galat("peserta", masukanPeserta({ motivasi: "😀".repeat(1501) })), /maksimal 3000/);
-    });
-
-    test("bukan teks atau hilang ditolak dengan pesan minimal", () => {
-      for (const v of [undefined, null, 5, {}, ["a"]]) {
-        assert.equal(galat("peserta", masukanPeserta({ motivasi: v })), "Surat motivasi minimal 100 karakter.", String(v));
-      }
-    });
-  });
-
-  describe("alamat, kota, dan batas panjang", () => {
-    test("alamat 9 ditolak, 10 lolos, 300 lolos, 301 ditolak", () => {
-      assert.match(galat("peserta", masukanPeserta({ alamat: "a".repeat(9) })), /Alamat minimal 10/);
-      assert.equal(sah("peserta", masukanPeserta({ alamat: "a".repeat(10) })).alamat.length, 10);
-      assert.equal(sah("peserta", masukanPeserta({ alamat: "a".repeat(300) })).alamat.length, 300);
-      assert.match(galat("peserta", masukanPeserta({ alamat: "a".repeat(301) })), /Alamat terlalu panjang/);
-    });
-
-    test("alamat kosong: Alamat wajib diisi", () => {
-      assert.equal(galat("peserta", masukanPeserta({ alamat: "   " })), "Alamat wajib diisi.");
-    });
-
-    test("kota wajib (skema menolak kota kosong)", () => {
-      for (const k of ["", "   ", undefined, null, 5]) assert.equal(galat("peserta", masukanPeserta({ kota: k })), "Kota wajib diisi.", String(k));
-    });
-
-    test("bidang yang melebihi batas ditolak, bukan dipotong diam-diam", () => {
-      assert.match(galat("peserta", masukanPeserta({ nama: "n".repeat(101) })), /Nama terlalu panjang/);
-      assert.match(galat("peserta", masukanPeserta({ sekolah: "s".repeat(151) })), /sekolah terlalu panjang/);
-      assert.match(galat("peserta", masukanPeserta({ kelas: "k".repeat(51) })), /Kelas terlalu panjang/);
-      assert.match(galat("peserta", masukanPeserta({ kota: "k".repeat(101) })), /Kota terlalu panjang/);
-      assert.match(galat("peserta", masukanPeserta({ minat: [{ kampus: "k".repeat(101), jurusan: "j" }] })), /Kampus terlalu panjang/);
-      assert.match(galat("peserta", masukanPeserta({ minat: [{ kampus: "k", jurusan: "j".repeat(101) }] })), /Jurusan terlalu panjang/);
-      assert.match(galat("peserta", masukanPeserta({ eligibleSnbp: "ya", nomorSnbp: "1".repeat(31) })), /SNBP terlalu panjang/);
-      // tepat di batas lolos
-      const d = sah("peserta", masukanPeserta({ nama: "n".repeat(100), sekolah: "s".repeat(150), kelas: "k".repeat(50), kota: "k".repeat(100) }));
-      assert.equal(d.nama.length, 100);
-      assert.equal(d.sekolah.length, 150);
-    });
-
-    test("minat: minimal satu, maksimal tiga, tiap butir lengkap", () => {
-      assert.match(galat("peserta", masukanPeserta({ minat: [] })), /minimal satu/);
-      assert.match(galat("peserta", masukanPeserta({ minat: [{ kampus: "A", jurusan: "" }] })), /jurusan dan kampus/);
-      const empat = Array.from({ length: 4 }, (_, i) => ({ kampus: `K${i}`, jurusan: `J${i}` }));
-      assert.match(galat("peserta", masukanPeserta({ minat: empat })), /maksimal tiga/);
-      assert.equal(sah("peserta", masukanPeserta({ minat: empat.slice(0, 3) })).minat.length, 3);
-    });
-
-    test("nomor HP dinormalkan atau ditolak", () => {
-      assert.match(galat("peserta", masukanPeserta({ noHp: "12345" })), /Nomor HP/);
-      assert.equal(sah("peserta", masukanPeserta({ noHp: "6281234567890" })).noHp, "081234567890");
-    });
-  });
-
-  describe("jawaban tambahan", () => {
-    const pertanyaan = [
-      { id: "asal", label: "Tahu program dari mana", wajib: true },
-      { id: "catatan", label: "Catatan", wajib: false, maks: 20 },
-    ];
-    const c = () => ctx({ pertanyaan });
-
-    test("jawaban sah masuk ke tambahan; jawaban opsional kosong dibuang", () => {
-      const d = sah("peserta", masukanPeserta({ tambahan: { asal: "  Dari teman  ", catatan: "   " } }), c());
-      assert.deepEqual(d.tambahan, { asal: "Dari teman" });
-    });
-
-    test("id tak dikenal ditolak, termasuk kunci berbahaya", () => {
-      assert.equal(galat("peserta", masukanPeserta({ tambahan: { asal: "x", lain: "y" } }), c()), "Pertanyaan tidak dikenal.");
-      const jahat = JSON.parse('{"asal":"x","__proto__":"y"}');
-      assert.equal(galat("peserta", masukanPeserta({ tambahan: jahat }), c()), "Pertanyaan tidak dikenal.");
-      assert.equal(galat("peserta", masukanPeserta({ tambahan: { constructor: "y" } }), c()), "Pertanyaan tidak dikenal.");
-    });
-
-    test("tanpa pertanyaan di program, semua jawaban ditolak", () => {
-      assert.equal(galat("peserta", masukanPeserta({ tambahan: { asal: "x" } })), "Pertanyaan tidak dikenal.");
-      assert.equal("tambahan" in sah("peserta", masukanPeserta({ tambahan: {} })), false);
-    });
-
-    test("pertanyaan wajib harus terisi (kosong, spasi, hilang)", () => {
-      for (const t of [{}, { asal: "" }, { asal: "   " }, { asal: null }, undefined, null]) {
-        assert.match(galat("peserta", masukanPeserta({ tambahan: t }), c()), /wajib dijawab/, JSON.stringify(t));
-      }
-    });
-
-    test("panjang jawaban memakai maks pertanyaan, bawaan 300", () => {
-      assert.equal(sah("peserta", masukanPeserta({ tambahan: { asal: "a", catatan: "c".repeat(20) } }), c()).tambahan.catatan.length, 20);
-      assert.match(galat("peserta", masukanPeserta({ tambahan: { asal: "a", catatan: "c".repeat(21) } }), c()), /terlalu panjang \(maksimal 20/);
-      assert.equal(sah("peserta", masukanPeserta({ tambahan: { asal: "a".repeat(300) } }), c()).tambahan.asal.length, 300);
-      assert.match(galat("peserta", masukanPeserta({ tambahan: { asal: "a".repeat(301) } }), c()), /terlalu panjang \(maksimal 300/);
-    });
-
-    test("tipe jawaban salah ditolak", () => {
-      for (const t of [{ asal: 5 }, { asal: ["x"] }, { asal: { a: 1 } }, [], "teks", 5]) {
-        assert.equal(galat("peserta", masukanPeserta({ tambahan: t }), c()), "Jawaban tambahan tidak valid.", JSON.stringify(t));
-      }
-    });
-
-    test("CRLF jawaban menjadi LF", () => {
-      const d = sah("peserta", masukanPeserta({ tambahan: { asal: "a\r\nb" } }), c());
-      assert.equal(d.tambahan.asal, "a\nb");
-    });
+  test("dewasa: izinOrangTua tidak disimpan walau dikirim", () => {
+    const d = isianSah("bimbel", "peserta", { setuju: setuju("peserta", { izinOrangTua: true }) });
+    assert.equal("izinOrangTua" in d.setuju, false);
   });
 });
 
-describe("staf (tentor dan fasilitator)", () => {
+describe("data staf", () => {
   for (const peran of ["tentor", "fasilitator"]) {
-    describe(peran, () => {
-      test("data sah dinormalkan, tanpa setuju.pada dan tanpa kolom peserta", () => {
-        const d = sah(peran, masukanStaf({ nama: "  Budi   Contoh ", kampus: " Universitas  Contoh " }));
-        assert.equal(d.nama, "Budi Contoh");
-        assert.equal(d.kampus, "Universitas Contoh");
-        assert.equal(d.noHp, "081211112222");
-        assert.equal(d.angkatan, "2023");
-        assert.deepEqual(d.pilihanMapel, ["pk", "pm"]);
-        assert.equal(d.pengalaman, "Pernah mengajar privat dua tahun.");
-        assert.equal(d.kesanggupan, true);
-        assert.deepEqual(d.setuju, { data: true, rekaman: true, tampilTim: true, versi: VERSI });
-        assert.equal("pada" in d.setuju, false);
-        assert.deepEqual(
-          Object.keys(d).sort(),
-          ["alamat", "angkatan", "jurusan", "kampus", "kesanggupan", "kota", "nama", "noHp", "pengalaman", "pilihanMapel", "setuju"],
-        );
+    test(`${peran}: mapel, pengalaman, kesanggupan, tampilTim`, () => {
+      const d = isianSah("bimbel", peran, dataStaf({ kampus: "diabaikan", nama: "diabaikan" }));
+      assert.deepEqual(d, {
+        pilihanMapel: ["pu"],
+        pengalaman: "Pernah mengajar privat.",
+        kesanggupan: true,
+        setuju: { data: true, versi: VERSI, rekaman: true, tampilTim: true },
       });
-
-      test("pengalaman opsional: kosong atau hilang tidak disimpan", () => {
-        for (const p of [undefined, null, "", "   "]) {
-          assert.equal("pengalaman" in sah(peran, masukanStaf({ pengalaman: p })), false, String(p));
-        }
-      });
-
-      test("pengalaman: batas 1000 dari skema; di atasnya ditolak", () => {
-        assert.equal(S.BATAS.pengalamanMaks, 1000);
-        assert.equal(sah(peran, masukanStaf({ pengalaman: "p".repeat(1000) })).pengalaman.length, 1000);
-        assert.match(galat(peran, masukanStaf({ pengalaman: "p".repeat(1001) })), /Pengalaman terlalu panjang/);
-        assert.equal(galat(peran, masukanStaf({ pengalaman: 5 })), "Pengalaman tidak valid.");
-      });
-
-      test("pilihan mapel: 1 sampai 3, unik, subset daftar program", () => {
-        assert.deepEqual(sah(peran, masukanStaf({ pilihanMapel: ["pu"] })).pilihanMapel, ["pu"]);
-        assert.equal(sah(peran, masukanStaf({ pilihanMapel: ["pu", "pk", "pm"] })).pilihanMapel.length, 3);
-        for (const p of [[], ["pu", "pk", "pm", "lbi"], undefined, null, "pu", { 0: "pu" }]) {
-          assert.equal(galat(peran, masukanStaf({ pilihanMapel: p })), "Pilih 1 sampai 3 mapel.", JSON.stringify(p));
-        }
-      });
-
-      test("mapel di luar daftar program ditolak (walau bentuknya sah)", () => {
-        assert.equal(galat(peran, masukanStaf({ pilihanMapel: ["pu", "fisika"] })), "Mapel tidak tersedia di program ini.");
-        assert.equal(galat(peran, masukanStaf({ pilihanMapel: ["pu"] }), ctx({ mapelIds: ["pk", "pm"] })), "Mapel tidak tersedia di program ini.");
-        assert.deepEqual(sah(peran, masukanStaf({ pilihanMapel: ["fisika"] }), ctx({ mapelIds: ["fisika"] })).pilihanMapel, ["fisika"]);
-      });
-
-      test("mapel tidak sah bentuknya atau bukan teks ditolak", () => {
-        for (const x of ["PU", "p_u", "", "pu ", 5, null, {}, ["pu"], "__proto__", "constructor"]) {
-          assert.equal(galat(peran, masukanStaf({ pilihanMapel: [x] }), ctx({ mapelIds: [...MAPEL, "__proto__"] })), "Mapel tidak tersedia di program ini.", JSON.stringify(x));
-        }
-      });
-
-      test("mapel duplikat ditolak", () => {
-        assert.equal(galat(peran, masukanStaf({ pilihanMapel: ["pu", "pu"] })), "Daftar memuat duplikat.");
-        assert.equal(galat(peran, masukanStaf({ pilihanMapel: ["pk", "pm", "pk"] })), "Daftar memuat duplikat.");
-      });
-
-      test("angkatan: empat digit dan masuk akal terhadap jam yang disuntik", () => {
-        for (const a of ["2000", "2023", "2027", 2023]) assert.equal(sah(peran, masukanStaf({ angkatan: a })).angkatan, String(a));
-        for (const a of ["1999", "2028", "202", "20233", "abcd", "", " 2o23", "2023.0", null, undefined, 2023.5, 99999, {}]) {
-          assert.match(galat(peran, masukanStaf({ angkatan: a })), /Angkatan tidak valid/, String(a));
-        }
-        sah(peran, masukanStaf({ angkatan: "2028" }), ctx({ sekarang: new Date("2028-06-01T00:00:00Z") }));
-      });
-
-      test("alamat 9 ditolak, 10 lolos, 301 ditolak; kota, kampus, jurusan wajib", () => {
-        assert.match(galat(peran, masukanStaf({ alamat: "a".repeat(9) })), /Alamat minimal 10/);
-        assert.equal(sah(peran, masukanStaf({ alamat: "a".repeat(10) })).alamat.length, 10);
-        assert.match(galat(peran, masukanStaf({ alamat: "a".repeat(301) })), /Alamat terlalu panjang/);
-        assert.equal(galat(peran, masukanStaf({ alamat: "" })), "Alamat wajib diisi.");
-        assert.equal(galat(peran, masukanStaf({ kota: " " })), "Kota wajib diisi.");
-        assert.equal(galat(peran, masukanStaf({ kampus: "" })), "Kampus wajib diisi.");
-        assert.equal(galat(peran, masukanStaf({ jurusan: undefined })), "Jurusan wajib diisi.");
-        assert.equal(galat(peran, masukanStaf({ nama: "" })), "Nama wajib diisi.");
-        assert.match(galat(peran, masukanStaf({ nama: "n".repeat(101) })), /Nama terlalu panjang/);
-        assert.match(galat(peran, masukanStaf({ kampus: "k".repeat(101) })), /Kampus terlalu panjang/);
-        assert.match(galat(peran, masukanStaf({ noHp: "123" })), /Nomor HP/);
-      });
-
-      test("kesanggupan wajib persis true", () => {
-        for (const v of [false, "true", 1, null, undefined]) {
-          assert.match(galat(peran, masukanStaf({ kesanggupan: v })), /Kesanggupan/, String(v));
-        }
-      });
-
-      test("versi kebijakan harus sama persis dan dicek lebih dulu", () => {
-        for (const v of ["2026-11", "", null, undefined, "2026-12 "]) {
-          const s = { data: true, rekaman: true, tampilTim: true, versi: v };
-          assert.equal(galat(peran, masukanStaf({ setuju: s })), "Setujui kebijakan privasi terbaru lebih dulu.", String(v));
-        }
-        const s = { data: true, rekaman: true, tampilTim: true, versi: "lama" };
-        assert.equal(galat(peran, masukanStaf({ nama: "", setuju: s })), "Setujui kebijakan privasi terbaru lebih dulu.");
-      });
-
-      test("persetujuan data dan rekaman wajib true; tampilTim harus boolean (false boleh)", () => {
-        for (const kunci of ["data", "rekaman"]) {
-          for (const nilai of [false, "true", null, undefined]) {
-            const s = { data: true, rekaman: true, tampilTim: true, versi: VERSI, [kunci]: nilai };
-            assert.equal(galat(peran, masukanStaf({ setuju: s })), "Semua persetujuan wajib dicentang.", `${kunci}=${String(nilai)}`);
-          }
-        }
-        for (const nilai of ["true", 1, null, undefined]) {
-          const s = { data: true, rekaman: true, tampilTim: nilai, versi: VERSI };
-          assert.equal(galat(peran, masukanStaf({ setuju: s })), "Semua persetujuan wajib dicentang.", String(nilai));
-        }
-        const tanpaTim = sah(peran, masukanStaf({ setuju: { data: true, rekaman: true, tampilTim: false, versi: VERSI } }));
-        assert.equal(tanpaTim.setuju.tampilTim, false);
-      });
-
-      test("jawaban tambahan divalidasi terhadap pertanyaan peran", () => {
-        const pertanyaan = [{ id: "pengalaman", label: "Pengalaman mengajar", wajib: true, maks: 50 }];
-        const c = ctx({ pertanyaan });
-        assert.match(galat(peran, masukanStaf(), c), /wajib dijawab/);
-        assert.deepEqual(sah(peran, masukanStaf({ tambahan: { pengalaman: " dua tahun " } }), c).tambahan, { pengalaman: "dua tahun" });
-        assert.equal(galat(peran, masukanStaf({ tambahan: { pengalaman: "x", asing: "y" } }), c), "Pertanyaan tidak dikenal.");
-        assert.match(galat(peran, masukanStaf({ tambahan: { pengalaman: "x".repeat(51) } }), c), /terlalu panjang \(maksimal 50/);
-        assert.equal(galat(peran, masukanStaf({ tambahan: { asing: "y" } })), "Pertanyaan tidak dikenal.");
-      });
-
-      test("kolom khusus peserta tidak ikut tersimpan", () => {
-        const d = sah(peran, masukanStaf({ motivasi: motivasiSah, tanggalLahir: "2005-01-20", wali: { nama: "x" }, sekolah: "SMA" }));
-        for (const k of ["motivasi", "tanggalLahir", "wali", "sekolah", "minat"]) assert.equal(k in d, false, k);
-      });
+      assert.equal("pengalaman" in isianSah("bimbel", peran, dataStaf({ pengalaman: "  " })), false);
+      assert.equal(isianSah("bimbel", peran, dataStaf({ setuju: setuju(peran, { tampilTim: false }) })).setuju.tampilTim, false);
+      assert.equal(isianGagal("bimbel", peran, dataStaf({ setuju: setuju(peran, { tampilTim: "ya" }) })), D.GALAT_SETUJU);
+      assert.equal(isianGagal("bimbel", peran, dataStaf({ pilihanMapel: [] })), `Pilih ${S.BATAS.pilihanMapelMin} sampai ${S.BATAS.pilihanMapelMaks} mapel.`);
+      assert.equal(isianGagal("bimbel", peran, dataStaf({ pilihanMapel: ["asing"] })), D.GALAT_MAPEL_TIDAK_ADA);
+      assert.equal(isianGagal("bimbel", peran, dataStaf({ pilihanMapel: ["pu", "pu"] })), "Daftar memuat duplikat.");
+      assert.equal(isianGagal("bimbel", peran, dataStaf({ pengalaman: 5 })), "Pengalaman tidak valid.");
+      assert.match(isianGagal("bimbel", peran, dataStaf({ pengalaman: "x".repeat(S.BATAS.pengalamanMaks + 1) })), /terlalu panjang/);
+      assert.equal(isianGagal("bimbel", peran, dataStaf({ kesanggupan: "true" })), "Kesanggupan mengikuti program wajib dicentang.");
     });
   }
 });
 
-describe("keselarasan dengan skema dokumen pendaftar", () => {
-  const WAKTU = Date.parse("2027-03-01T01:00:00Z");
-  const stempel = { toMillis: () => WAKTU };
+describe("syarat profil dan jenjang", () => {
+  test("profil hilang atau belum lengkap, lalu foto", () => {
+    const lengkap = { ...profilLengkap("sma"), adaFoto: true };
+    assert.equal(A.galatKelengkapanProfil(undefined, SEKARANG), A.GALAT_PROFIL);
+    assert.equal(A.galatKelengkapanProfil({ ...lengkap, kodePos: "" }, SEKARANG), A.GALAT_PROFIL);
+    assert.equal(A.galatKelengkapanProfil({ ...lengkap, adaFoto: false }, SEKARANG), A.GALAT_FOTO_AKUN_BELUM);
+    assert.equal(A.galatKelengkapanProfil({ ...lengkap, adaFoto: false, nama: "" }, SEKARANG), A.GALAT_PROFIL);
+    assert.equal(A.galatKelengkapanProfil(lengkap, SEKARANG), null);
+  });
 
-  /** Bungkus keluaran data menjadi dokumen pendaftar lengkap seperti yang ditulis server. */
-  function bungkus(uid, peran, data) {
-    return {
-      uid,
-      email: `${uid}@contoh.id`,
-      programId: "prog-uji-2027",
-      jenis: "bimbel",
-      peran,
-      data: { ...data, setuju: { ...data.setuju, pada: stempel } },
-      status: "menunggu",
-      fotoPath: `foto/prog-uji-2027/${uid}/formal`,
-      dibuat: stempel,
-      diperbarui: stempel,
-    };
-  }
+  test("daftar jenjang kosong menutup pendaftaran; jenjang lain ditolak", () => {
+    assert.equal(A.galatJenjang([], "sma", "tentor"), "Pendaftaran tentor belum dibuka.");
+    assert.equal(A.galatJenjang([], "sma", null), "Pendaftaran belum dibuka.");
+    assert.equal(A.galatJenjang(["s1", "s2"], "sma", "peserta"), "Jenjang di profilmu tidak diterima untuk pendaftaran ini.");
+    assert.equal(A.galatJenjang(["s1"], undefined, "peserta"), A.GALAT_JENJANG);
+    assert.equal(A.galatJenjang(["sma"], "sma", "peserta"), null);
+  });
+});
 
-  const kasus = [
-    ["peserta dewasa", "peserta", () => masukanPeserta()],
-    ["peserta di bawah 18 dengan wali", "peserta", () => masukanAnak()],
-    ["peserta dengan tambahan dan nomor SNBP", "peserta", () => masukanPeserta({ eligibleSnbp: "ya", nomorSnbp: "SNBP-12345", tambahan: { asal: "Dari teman" } })],
-    ["tentor", "tentor", () => masukanStaf()],
-    ["fasilitator", "fasilitator", () => masukanStaf({ pilihanMapel: ["pu"], pengalaman: undefined })],
-    ["staf dengan tambahan", "tentor", () => masukanStaf({ tambahan: { asal: "Dari teman" } })],
-  ];
+describe("pertanyaan pendaftaran (A-165)", () => {
+  const periksa = (daftar) => S.periksaPertanyaanPendaftaran(daftar);
 
-  for (const [nama, peran, buat] of kasus) {
-    test(`${nama}: periksaBentukDokumen('pendaftar') tanpa galat`, () => {
-      const c = ctx({ pertanyaan: [{ id: "asal", label: "Asal", wajib: false }] });
-      const data = sah(peran, buat(), c);
-      const uid = `uid-${peran}-1`;
-      assert.deepEqual(S.periksaBentukDokumen("pendaftar", bungkus(uid, peran, data), uid), []);
+  test("bentuk tersimpan: bawaan diisi, keterangan banyak baris dipertahankan", () => {
+    const p = S.normalPertanyaanPendaftaran({ id: "a", label: " Alasan ", jenis: "teks", wajib: true, keterangan: " baris 1\r\nbaris 2 " });
+    assert.deepEqual(p, {
+      id: "a",
+      label: "Alasan",
+      keterangan: "baris 1\nbaris 2",
+      jenis: "teks",
+      wajib: true,
+      banyak: false,
+      opsi: [],
+      maks: S.BATAS.kabarTeksBawaan,
+      tampilJika: null,
+      ilustrasi: null,
     });
+    assert.deepEqual(periksa([p, q("b", "pilihan"), q("c", "berkas"), q("d", "gambar")]), []);
+  });
+
+  test("batas: opsi 2..20, teks 3000, lima unggahan, satu pilihan, tanpa syarat tampil", () => {
+    const opsi = (n) => Array.from({ length: n }, (_, i) => ({ id: `o${i}`, label: `O${i}` }));
+    assert.deepEqual(periksa([q("a", "pilihan", { opsi: opsi(20) })]), []);
+    assert.match(periksa([q("a", "pilihan", { opsi: opsi(21) })]).join(), /opsi/);
+    assert.match(periksa([q("a", "pilihan", { opsi: opsi(1) })]).join(), /2 sampai 20 opsi/);
+    assert.deepEqual(periksa([q("a", "teks", { maks: 3000 })]), []);
+    assert.match(periksa([q("a", "teks", { maks: 3001 })]).join(), /maks/);
+    assert.match(periksa([q("a", "gambar", { maks: 10 })]).join(), /hanya untuk pertanyaan teks/);
+    const unggah = (n) => Array.from({ length: n }, (_, i) => q(`u${i}`, i % 2 ? "gambar" : "berkas"));
+    assert.deepEqual(periksa(unggah(5)), []);
+    assert.match(periksa(unggah(6)).join(), /Paling banyak 5 pertanyaan unggahan per peran\./);
+    assert.match(periksa([q("a", "pilihan", { banyak: true })]).join(), /satu pilihan/);
+    assert.match(periksa([q("a", "pilihan"), q("b", "teks", { tampilJika: { id: "a", nilai: "ya" } })]).join(), /tidak bersyarat/);
+    assert.match(periksa([q("a", "teks", { label: "  " })]).join(), /label/);
+    assert.deepEqual(periksa([q("a", "teks", { keterangan: "x".repeat(2000) })]), []);
+    assert.match(periksa([q("a", "teks", { keterangan: "x".repeat(2001) })]).join(), /keterangan/);
+  });
+
+  test("batas formulir kabar tidak berubah dan menolak jenis gambar", () => {
+    const kabar = (jenis, ubah = {}) => ({
+      pertanyaan: [{ id: "a", label: "A", keterangan: "", jenis, wajib: false, banyak: false, opsi: [], maks: null, tampilJika: null, ...ubah }],
+      syaratSertifikat: false,
+    });
+    assert.deepEqual(S.periksaFormulirKabar(kabar("berkas")), []);
+    assert.ok(S.periksaFormulirKabar(kabar("gambar")).length > 0);
+    assert.ok(S.periksaFormulirKabar(kabar("teks", { maks: 2001 })).length > 0);
+    assert.ok(S.periksaFormulirKabar(kabar("teks", { maks: 100, keterangan: "x".repeat(301) })).length > 0);
+    const opsi = Array.from({ length: 11 }, (_, i) => ({ id: `o${i}`, label: `O${i}` }));
+    assert.ok(S.periksaFormulirKabar(kabar("pilihan", { opsi })).length > 0);
+  });
+
+  test("pertanyaan dari dokumen program: butir rusak dilewati", () => {
+    const hasil = J.pertanyaanProgram([q("a", "teks"), null, { id: "b" }, { id: "c", label: "C", jenis: "asing", wajib: true }]);
+    assert.deepEqual(hasil.map((x) => x.id), ["a"]);
+  });
+});
+
+describe("gambar ilustrasi (A-166)", () => {
+  const prod = G.buatKonteksGambar("proyek.appspot.com", {});
+  const url = (bucket, objek, host = "https://firebasestorage.googleapis.com") =>
+    `${host}/v0/b/${bucket}/o/${encodeURIComponent(objek)}?alt=media&token=t`;
+
+  test("hanya bucket sendiri pada pertanyaan/{pid}/", () => {
+    assert.equal(I.ilustrasiSendiri(url("proyek.appspot.com", "pertanyaan/p1/g.png"), prod), true);
+    assert.equal(I.ilustrasiSendiri(url("proyek.appspot.com", "pertanyaan/program-lain/g.png"), prod), true);
+    for (const salah of [
+      url("lain.appspot.com", "pertanyaan/p1/g.png"),
+      url("proyek.appspot.com", "foto/p1/u/formal"),
+      url("proyek.appspot.com", "pertanyaan/p1/../g.png"),
+      url("proyek.appspot.com", "pertanyaan/p1/a/b.png"),
+      url("proyek.appspot.com", "pertanyaan/p1/g.png", "https://contoh.com"),
+      url("proyek.appspot.com", "pertanyaan/p1/g.png", "http://firebasestorage.googleapis.com"),
+      "bukan url",
+    ]) {
+      assert.equal(I.ilustrasiSendiri(salah, prod), false, salah);
+    }
+  });
+
+  test("emulator hanya diterima bila lingkungannya emulator", () => {
+    const emu = G.buatKonteksGambar("proyek.appspot.com", { FIREBASE_STORAGE_EMULATOR_HOST: "127.0.0.1:9199" });
+    const u = url("proyek.appspot.com", "pertanyaan/p1/g.png", "http://127.0.0.1:9199");
+    assert.equal(I.ilustrasiSendiri(u, emu), true);
+    assert.equal(I.ilustrasiSendiri(u, prod), false);
+  });
+
+  test("seluruh pendaftaran diperiksa", () => {
+    const sah = url("proyek.appspot.com", "pertanyaan/p1/g.png");
+    const p = (u) => ({ peserta: { pertanyaan: [{ id: "a" }, { id: "b", ilustrasi: u }] }, tentor: { pertanyaan: [] } });
+    assert.equal(I.ilustrasiPendaftaranSah(p(sah), prod), true);
+    assert.equal(I.ilustrasiPendaftaranSah(p(null), prod), true);
+    assert.equal(I.ilustrasiPendaftaranSah(p("https://contoh.com/x.png"), prod), false);
+    assert.equal(I.ilustrasiPendaftaranSah(undefined, prod), true);
+  });
+});
+
+describe("berkas jawaban", () => {
+  const pertanyaan = [q("p", "berkas"), q("g", "gambar"), q("t", "teks"), q("p2", "berkas"), q("p3", "berkas"), q("p4", "berkas"), q("p5", "berkas")];
+  const galat = (masukan) => J.periksaBerkasDaftar(pertanyaan, masukan).galat;
+
+  test("berkas hanya PDF, gambar hanya gambar", () => {
+    assert.equal(galat({ p: pdf(), g: jpg() }), null);
+    assert.equal(galat({ p: jpg() }), J.GALAT_BERKAS_PDF);
+    assert.equal(galat({ g: pdf() }), J.GALAT_BERKAS_GAMBAR);
+    assert.equal(galat({ p: { ...pdf(), tipe: "image/jpeg" } }), J.GALAT_BERKAS_PDF);
+    assert.equal(galat({ p: { ...pdf(), base64: "bukan base64!" } }), J.GALAT_BERKAS_PDF);
+  });
+
+  test("pertanyaan tidak dikenal, bukan unggahan, atau nama rusak", () => {
+    assert.equal(galat({ asing: pdf() }), "Jawaban memuat pertanyaan yang tidak ada di formulir ini.");
+    assert.equal(galat({ t: pdf() }), "Bentuk jawaban tidak sesuai jenis pertanyaannya.");
+    assert.equal(galat({ p: { ...pdf(), nama: " " } }), "Nama berkas tidak valid.");
+  });
+
+  test("2 MiB per berkas dan 8 MiB sekali kirim", () => {
+    assert.equal(galat({ p: pdf(2 * MiB) }), null);
+    assert.equal(galat({ p: pdf(2 * MiB + 1) }), J.GALAT_BERKAS_PDF);
+    const empat = { p: pdf(2 * MiB), p2: pdf(2 * MiB), p3: pdf(2 * MiB), p4: pdf(2 * MiB) };
+    assert.equal(galat(empat), null);
+    assert.equal(galat({ ...empat, p5: pdf(64) }), J.GALAT_BERKAS_TOTAL);
+    assert.equal(J.GALAT_BERKAS_TOTAL, "Total berkas paling besar 8 MB sekali kirim.");
+  });
+
+  test("jalur: di folder pendaftar, hanya sah untuk orang dan pertanyaan itu", () => {
+    const acak = "0123456789abcdef0123";
+    const path = J.jalurJawabanDaftar("p1", "u1", "q1", acak);
+    assert.equal(path, `foto/p1/u1/tanya_q1_${acak}`);
+    assert.equal(J.jalurJawabanDaftarSah(path, "p1", "u1", "q1"), true);
+    for (const [pid, uid, qid] of [["p2", "u1", "q1"], ["p1", "u2", "q1"], ["p1", "u1", "q2"]]) {
+      assert.equal(J.jalurJawabanDaftarSah(path, pid, uid, qid), false);
+    }
+    assert.equal(J.jalurJawabanDaftarSah("foto/p1/u1/formal", "p1", "u1", "q1"), false);
+    assert.equal(J.jalurJawabanDaftarSah(`${path}/x`, "p1", "u1", "q1"), false);
+    assert.throws(() => J.jalurJawabanDaftar("p1", "u1", "q1", "xyz"));
+  });
+});
+
+describe("susunIsianDaftar: kirim ulang", () => {
+  const acak = (c) => c.repeat(20);
+  const jalurLama = (qid) => `foto/p1/u1/tanya_${qid}_${acak("a")}`;
+  const lama = {
+    cv: { berkas: { path: jalurLama("cv"), nama: "cv.pdf", tipe: "application/pdf", ukuran: 10 } },
+    t: { teks: "lama" },
+  };
+  const susun = (ubah) =>
+    J.susunIsianDaftar({
+      programId: "p1",
+      uid: "u1",
+      pertanyaan: [q("cv", "berkas", { wajib: true }), q("t", "teks")],
+      isian: {},
+      berkas: {},
+      lama,
+      jalur: (qid) => `foto/p1/u1/tanya_${qid}_${acak("b")}`,
+      ...ubah,
+    });
+
+  test("tanpa berkas baru, berkas lama dipertahankan; teks yang tidak dikirim hilang", () => {
+    const h = susun({});
+    assert.equal(h.galat, null);
+    assert.deepEqual(h.isian, { cv: lama.cv });
+    assert.deepEqual([h.tulis, h.lepas], [[], []]);
+  });
+
+  test("berkas baru menggantikan dan melepas yang lama", () => {
+    const h = susun({ berkas: { cv: { tipe: "application/pdf", nama: "baru.pdf", ukuran: 5, byte: Buffer.alloc(5) } } });
+    assert.equal(h.isian.cv.berkas.path, `foto/p1/u1/tanya_cv_${acak("b")}`);
+    assert.deepEqual([h.tulis, h.lepas], [["cv"], [jalurLama("cv")]]);
+  });
+
+  test("jenis berubah menjadi gambar: PDF lama tidak lagi menjawab, dan dilepas", () => {
+    const pertanyaan = [q("cv", "gambar", { wajib: true })];
+    assert.equal(susun({ pertanyaan, lama: { cv: lama.cv } }).galat, 'Pertanyaan "Tanya cv" wajib diisi.');
+    const h = susun({ pertanyaan: [q("cv", "gambar")], lama: { cv: lama.cv } });
+    assert.deepEqual([h.isian, h.lepas], [{}, [jalurLama("cv")]]);
+  });
+
+  test("jalur tersimpan yang tidak sah tidak dipakai dan tidak dihapus", () => {
+    const rusak = { cv: { berkas: { ...lama.cv.berkas, path: "foto/p1/orang-lain/formal" } } };
+    const h = susun({ pertanyaan: [q("cv", "berkas")], lama: rusak });
+    assert.deepEqual([h.isian, h.lepas], [{}, []]);
+  });
+});
+
+// -------------------------------------------------------------------------------------------------
+
+describe("susunPendaftaran", () => {
+  const konfig = (ubah = {}) => ({ pertanyaan: [], jenjang: [...S.ENUM.jenjang], ...ubah });
+  const kiriman = (ubah = {}) => ({
+    programId: "prog-1",
+    uid: "u1",
+    jenis: "bimbel",
+    peran: "peserta",
+    data: { setuju: setuju("peserta") },
+    isian: {},
+    berkas: {},
+    jalur: (qid) => `foto/prog-1/u1/tanya_${qid}_${"c".repeat(20)}`,
+    ...ubah,
+  });
+  const keadaan = (ubah = {}) => ({
+    program: { mapel: MAPEL.map((id) => ({ id })) },
+    konfig: konfig(),
+    profil: { ...profilLengkap("sma"), adaFoto: true },
+    lama: null,
+    sekarang: SEKARANG,
+    ...ubah,
+  });
+  const ditolak = (k, s, pesan, kode) =>
+    assert.throws(
+      () => U.susunPendaftaran(k, s),
+      (e) => e.message === pesan && (kode === undefined || e.code === kode),
+    );
+
+  const stempel = { toMillis: () => SEKARANG.getTime() };
+  const dokumen = (k, data) => ({
+    uid: "u1",
+    email: "u1@contoh.id",
+    programId: "prog-1",
+    jenis: k.jenis,
+    ...(k.jenis === "bimbel" ? { peran: k.peran, fotoPath: "foto/prog-1/u1/formal" } : {}),
+    data: { ...data, setuju: { ...data.setuju, pada: stempel } },
+    status: "menunggu",
+    kelas: null,
+    dibuat: stempel,
+    diperbarui: stempel,
+  });
+
+  for (const jenjang of SEMUA_JENJANG) {
+    for (const [jenis, peran, data] of [
+      ["bimbel", "peserta", { setuju: setuju("peserta") }],
+      ["bimbel", "tentor", dataStaf()],
+      ["seminar", "peserta", { setuju: setuju("seminar") }],
+    ]) {
+      test(`${jenis} ${peran} ${jenjang}: hasilnya lolos skema dokumen pendaftar`, () => {
+        const k = kiriman({ jenis, peran, data });
+        const h = U.susunPendaftaran(k, keadaan({ profil: { ...profilLengkap(jenjang), adaFoto: true } }));
+        assert.equal(h.data.jenjang, jenjang);
+        assert.equal("isian" in h.data, false);
+        assert.deepEqual(S.periksaBentukDokumen("pendaftar", dokumen(k, h.data), "u1"), []);
+      });
+    }
   }
 
-  test("peserta tanpa wali tetap lolos skema dengan peran kosong (dibaca peserta)", () => {
-    const data = sah("peserta", masukanPeserta());
-    const dok = bungkus("uid-peserta-9", "", data);
-    assert.deepEqual(S.periksaBentukDokumen("pendaftar", dok, "uid-peserta-9"), []);
+  test("data akun dari profil, bukan dari klien", () => {
+    const h = U.susunPendaftaran(kiriman({ data: { setuju: setuju("peserta"), nama: "Palsu", noHp: "089999999999" } }), keadaan());
+    assert.deepEqual([h.data.nama, h.data.noHp], ["Adik Pejuang", "081234567890"]);
   });
 
-  test("buktiPath (A-125): bimbel dan seminar; jalur harus dihitung server untuk pendaftar itu", () => {
-    const data = sah("peserta", masukanPeserta());
-    const uid = "uid-peserta-1";
-    const buktiPath = { instagram: `foto/prog-uji-2027/${uid}/bukti-instagram`, youtube: `foto/prog-uji-2027/${uid}/bukti-youtube` };
-    assert.deepEqual(S.periksaBentukDokumen("pendaftar", { ...bungkus(uid, "peserta", data), buktiPath }, uid), []);
-    assert.deepEqual(S.periksaBentukDokumen("pendaftar", { ...bungkus(uid, "peserta", data), buktiPath: { youtube: buktiPath.youtube } }, uid), []);
-    const salah = [
-      { instagram: `foto/prog-lain/${uid}/bukti-instagram` },
-      { instagram: `foto/prog-uji-2027/uid-lain/bukti-instagram` },
-      { youtube: `foto/prog-uji-2027/${uid}/bukti-instagram` },
-      { instagram: `foto/prog-uji-2027/${uid}/formal` },
-      { tiktok: `foto/prog-uji-2027/${uid}/bukti-tiktok` },
-      "foto/prog-uji-2027",
-    ];
-    for (const b of salah) {
-      assert.ok(S.periksaBentukDokumen("pendaftar", { ...bungkus(uid, "peserta", data), buktiPath: b }, uid).length > 0, JSON.stringify(b));
+  test("jawaban dan berkas ikut tersimpan dan lolos skema", () => {
+    const pertanyaan = [q("motivasi", "teks", { wajib: true }), q("pil", "pilihan"), q("cv", "berkas"), q("ktm", "gambar")];
+    const k = kiriman({ isian: { motivasi: { teks: " semangat " }, pil: { pilihan: ["ya"] } }, berkas: { cv: pdf(), ktm: jpg() } });
+    const h = U.susunPendaftaran(k, keadaan({ konfig: konfig({ pertanyaan }) }));
+    assert.deepEqual(h.data.isian.motivasi, { teks: "semangat" });
+    assert.deepEqual(h.data.isian.pil, { pilihan: ["ya"] });
+    assert.equal(h.data.isian.cv.berkas.nama, "a.pdf");
+    assert.deepEqual(h.tulis.map((x) => x.path), [k.jalur("cv"), k.jalur("ktm")]);
+    assert.deepEqual(S.periksaBentukDokumen("pendaftar", dokumen(k, h.data), "u1"), []);
+  });
+
+  test("urutan galat: profil, foto, jenjang, persetujuan, jawaban", () => {
+    const burukData = kiriman({ data: {}, isian: { asing: { teks: "x" } } });
+    const burukKonfig = konfig({ jenjang: ["s2"] });
+    ditolak(burukData, keadaan({ profil: undefined, konfig: burukKonfig }), A.GALAT_PROFIL, "failed-precondition");
+    ditolak(burukData, keadaan({ profil: profilLengkap("sma"), konfig: burukKonfig }), A.GALAT_FOTO_AKUN_BELUM, "failed-precondition");
+    ditolak(burukData, keadaan({ konfig: burukKonfig }), A.GALAT_JENJANG, "failed-precondition");
+    ditolak(burukData, keadaan(), D.GALAT_VERSI, "invalid-argument");
+    ditolak(kiriman({ isian: { asing: { teks: "x" } } }), keadaan(), "Jawaban memuat pertanyaan yang tidak ada di formulir ini.", "invalid-argument");
+  });
+
+  test("jenjang hanya diperiksa untuk pendaftar baru", () => {
+    const s = keadaan({ konfig: konfig({ jenjang: ["s2"] }) });
+    ditolak(kiriman(), s, A.GALAT_JENJANG);
+    assert.equal(U.susunPendaftaran(kiriman(), { ...s, lama: { data: {} } }).data.jenjang, "sma");
+    ditolak(kiriman(), keadaan({ konfig: konfig({ jenjang: [] }) }), "Pendaftaran peserta belum dibuka.");
+    ditolak(kiriman({ jenis: "seminar" }), keadaan({ konfig: konfig({ jenjang: [] }) }), "Pendaftaran belum dibuka.");
+  });
+
+  test("di bawah 18 ditentukan dari profil", () => {
+    const s = keadaan({ profil: { ...profilAnak({ tanggalLahir: "2010-06-01" }), adaFoto: true } });
+    ditolak(kiriman(), s, D.GALAT_IZIN_ORANG_TUA, "invalid-argument");
+    const h = U.susunPendaftaran(kiriman({ data: { setuju: setuju("peserta", { izinOrangTua: true }) } }), s);
+    assert.equal(h.data.setuju.izinOrangTua, true);
+    ditolak(kiriman(), keadaan({ profil: { ...profilAnak({ setujuWali: false }), adaFoto: true } }), A.GALAT_PROFIL);
+  });
+
+  test("skema dokumen menolak data yang dirusak (pelindung dari tes yang selalu lolos)", () => {
+    const k = kiriman();
+    const { data } = U.susunPendaftaran(k, keadaan());
+    for (const rusak of [
+      { ...data, ekstra: 1 },
+      { ...data, kampus: "Universitas Contoh" },
+      { ...data, sekolah: undefined },
+      { ...data, motivasi: "kolom lama" },
+      { ...data, isian: { a: { teks: "x".repeat(3001) } } },
+    ]) {
+      const bersih = JSON.parse(JSON.stringify(rusak));
+      assert.ok(S.periksaBentukDokumen("pendaftar", dokumen(k, bersih), "u1").length > 0, JSON.stringify(rusak).slice(0, 80));
     }
-    const seminar = {
-      uid,
-      email: `${uid}@contoh.id`,
-      programId: "seminar-1",
-      jenis: "seminar",
-      data: { nama: "Siti", sekolah: "SMA 1", kelas: "12", kota: "Bandung", noHp: "081234567890", alamat: "Jl. Mawar 1", minat: [{ kampus: "UI", jurusan: "Hukum" }] },
-      status: "diterima",
-      kelas: null,
-      dibuat: { toMillis: () => 0 },
-      diperbarui: { toMillis: () => 0 },
-    };
-    assert.deepEqual(S.periksaBentukDokumen("pendaftar", { ...seminar, buktiPath: { instagram: `foto/seminar-1/${uid}/bukti-instagram` } }, uid), []);
-    assert.ok(
-      S.periksaBentukDokumen("pendaftar", { ...seminar, fotoPath: `foto/seminar-1/${uid}/formal` }, uid).length > 0,
-      "seminar tetap tanpa foto formal",
-    );
-  });
-
-  test("pemeriksa skema memang menolak bila keluaran dirusak (pelindung dari tes yang selalu lolos)", () => {
-    const data = sah("peserta", masukanPeserta());
-    const dok = bungkus("uid-peserta-1", "peserta", { ...data, ekstra: 1 });
-    assert.ok(S.periksaBentukDokumen("pendaftar", dok, "uid-peserta-1").length > 0);
-    const pendek = bungkus("uid-peserta-1", "peserta", { ...data, motivasi: "pendek" });
-    assert.ok(S.periksaBentukDokumen("pendaftar", pendek, "uid-peserta-1").length > 0);
+    assert.ok(S.periksaBentukDokumen("pendaftar", { ...dokumen(k, data), fotoPath: "foto/lain/u1/formal" }, "u1").length > 0);
+    const sem = kiriman({ jenis: "seminar", data: { setuju: setuju("seminar") } });
+    const dok = dokumen(sem, U.susunPendaftaran(sem, keadaan()).data);
+    assert.ok(S.periksaBentukDokumen("pendaftar", { ...dok, fotoPath: "foto/prog-1/u1/formal" }, "u1").length > 0, "seminar tanpa foto");
   });
 });

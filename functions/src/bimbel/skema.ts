@@ -18,10 +18,10 @@ export const VERSI_KONTRAK = "1.2";
  * terbit kebijakan); versi lama `YYYY-MM` yang sudah tersimpan tetap sah sebagai data. Versi baru harus SELALU lebih besar
  * (urutan teks) daripada semua versi di `RIWAYAT_VERSI_KEBIJAKAN`; tes kontrak menjaganya.
  */
-export const VERSI_KEBIJAKAN = "2026-12-05";
+export const VERSI_KEBIJAKAN = "2026-12-07";
 
 /** Versi persetujuan yang pernah dipakai, urut dari yang terlama; yang terakhir adalah `VERSI_KEBIJAKAN` (A-145). */
-export const RIWAYAT_VERSI_KEBIJAKAN = ["2026-12", VERSI_KEBIJAKAN] as const;
+export const RIWAYAT_VERSI_KEBIJAKAN = ["2026-12", "2026-12-05", VERSI_KEBIJAKAN] as const;
 
 export const ENUM = {
   peran: ["peserta", "tentor", "fasilitator"],
@@ -57,7 +57,6 @@ export const ENUM = {
   jenisBentrok: ["kelas", "orang"],
   /** Peran pelaku `geserJadwal` di `pertemuan.riwayatJadwal` (peran, bukan uid: registri penghapusan tidak berubah). */
   olehPeran: ["admin", "fasilitator"],
-  eligibleSnbp: ["ya", "tidak", "belumTahu"],
   /** Jenjang di profil akun (A-160): SMA, Gap Year, S1 (D3 dan D4 ikut S1), S2. */
   jenjang: ["sma", "gapYear", "s1", "s2"],
   /** Kelas di profil jenjang SMA (A-160). */
@@ -67,6 +66,8 @@ export const ENUM = {
   statusKabar: ["draf", "terbit", "ditarik"],
   jenisKabar: ["info", "formulir"],
   jenisPertanyaanKabar: ["pilihan", "teks", "berkas"],
+  /** Jenis pertanyaan pendaftaran (A-165): `berkas` hanya PDF, `gambar` hanya JPG, PNG, atau WebP. */
+  jenisPertanyaanPendaftaran: ["pilihan", "teks", "berkas", "gambar"],
   sumberKabar: ["admin", "jadwal"],
   // Sertifikat terverifikasi (A-149)
   statusSertifikat: ["aktif", "dicabut"],
@@ -99,6 +100,7 @@ export type Jenjang = NilaiEnum<"jenjang">;
 export type StatusKabar = NilaiEnum<"statusKabar">;
 export type JenisKabar = NilaiEnum<"jenisKabar">;
 export type JenisPertanyaanKabar = NilaiEnum<"jenisPertanyaanKabar">;
+export type JenisPertanyaanPendaftaran = NilaiEnum<"jenisPertanyaanPendaftaran">;
 export type SumberKabar = NilaiEnum<"sumberKabar">;
 export type StatusSertifikat = NilaiEnum<"statusSertifikat">;
 export type AlasanSertifikat = NilaiEnum<"alasanSertifikat">;
@@ -252,7 +254,7 @@ export const AKSI = {
     "sertifikatBuka",
   ],
   // Foto profil akun (A-141): `aksi` OPSIONAL. Tanpa `aksi` = foto pendaftar di satu program (A-126).
-  ambilFoto: ["akun", "akunSimpan"],
+  ambilFoto: ["akun", "akunSimpan", "jawaban"],
 } as const;
 
 /**
@@ -278,7 +280,7 @@ export const KONFIGURASI_FUNGSI = {
   ambilFoto: { timeoutSeconds: 60, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
   keluarProgram: { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 10, maxInstances: 5, minInstances: 0 },
   waktuServer: { timeoutSeconds: 10, memori: "256MiB", cpu: 1, concurrency: 80, maxInstances: 10, minInstances: 0 },
-  daftarProgram: { timeoutSeconds: 60, memori: "1GiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
+  daftarProgram: { timeoutSeconds: 120, memori: "1GiB", cpu: 1, concurrency: 10, maxInstances: 10, minInstances: 0 },
   batalDaftarProgram: { timeoutSeconds: 60, memori: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10, minInstances: 0 },
   kelolaKabar: { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
   retensi: { timeoutSeconds: 540, memori: "512MiB", cpu: null, concurrency: null, maxInstances: 1, minInstances: null },
@@ -296,7 +298,6 @@ export const BATAS = {
   mapelNamaMaks: 100,
   mapelSingkatanMaks: 12,
   faseNamaMaks: 60,
-  waliHubunganMaks: 40,
   kelasMaks: 4,
   mapelMaks: 10,
   pertemuanProgramMaks: 100,
@@ -311,12 +312,16 @@ export const BATAS = {
   infoPendaftaranMaks: 5000,
   kuotaMin: 1,
   kuotaMaks: 300,
-  pertanyaanMaks: 5,
-  pertanyaanLabelMin: 1,
-  pertanyaanLabelMaks: 120,
-  pertanyaanJawabanMin: 20,
-  pertanyaanJawabanMaks: 1000,
-  pertanyaanJawabanBawaan: 300,
+  // Pertanyaan pendaftaran (A-165). Label, opsi, dan nama berkas memakai batas formulir kabar.
+  /** Pertanyaan per peran. */
+  pendaftaranPertanyaanMaks: 15,
+  /** Pertanyaan unggahan (berkas dan gambar) per peran. */
+  pendaftaranBerkasMaks: 5,
+  pendaftaranKeteranganMaks: 2000,
+  pendaftaranOpsiMaks: 20,
+  pendaftaranTeksMaks: 3000,
+  /** Jumlah byte semua berkas dalam satu panggilan `daftarProgram`. */
+  pendaftaranBerkasTotalByte: 8 * MiB,
   berakhirMinHari: 7,
   bukaAbsenSebelumMenit: 60,
   bukaAbsenSesudahMenit: 180,
@@ -334,9 +339,6 @@ export const BATAS = {
   /** Alamat jalan di profil; provinsi, kabupaten atau kota, dan kode pos terpisah (A-160). */
   alamatMin: 5,
   alamatMaks: 300,
-  alamatSeminarMin: 5,
-  suratMotivasiMin: 100,
-  suratMotivasiMaks: 3000,
   abstrakMin: 100,
   abstrakMaks: 1500,
   tautanMaks: 500,
@@ -397,7 +399,6 @@ export const BATAS = {
   angkatanMin: 1980,
   namaMaks: 100,
   sekolahMaks: 150,
-  kelasSekolahMaks: 50,
   kotaMaks: 100,
   provinsiMaks: 100,
   negaraMaks: 100,
@@ -409,7 +410,6 @@ export const BATAS = {
   minatMaks: 3,
   pilihanMapelMin: 1,
   pilihanMapelMaks: 3,
-  nomorSnbpMaks: 30,
   pengalamanMaks: 1000,
   bankTeksMaks: 5000,
   bankOpsiMaks: 1000,
@@ -491,6 +491,8 @@ export const POLA = {
   idKelas: String.raw`^[A-Za-z0-9]{1,10}$`,
   idMapel: String.raw`^[a-z0-9]{1,12}$`,
   idPertanyaan: String.raw`^[a-z0-9]{1,12}$`,
+  /** URL unduhan gambar ilustrasi pertanyaan (A-166): objek `pertanyaan/{pid}/{berkas}`. Server juga memeriksa host dan bucket. */
+  urlIlustrasi: String.raw`^https?://[^/]+/v0/b/[^/]+/o/pertanyaan%2F[A-Za-z0-9_-]+%2F[A-Za-z0-9._-]+(\?.*)?$`,
   idDokumenAman: String.raw`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`,
   idPertemuan: String.raw`^([A-Za-z0-9]{1,10})_([a-z0-9]{1,12})_([0-9]{1,2})$`,
   /** Id kampanye tanpa garis bawah, supaya id hadiah `{idKampanye}_{uid}` tidak ambigu. */
@@ -615,16 +617,44 @@ export interface Fase {
   selesai: string;
 }
 
-export interface PertanyaanTambahan {
+/**
+ * Satu pertanyaan pendaftaran (A-165), bentuk tersimpan. Sama dengan pertanyaan kabar ditambah `ilustrasi`, jenis `gambar`,
+ * `banyak` selalu false, dan `tampilJika` selalu null. `opsi` 2..20 hanya untuk pilihan; `maks` 1..3000 hanya untuk teks.
+ */
+export interface PertanyaanPendaftaran {
   id: string;
   label: string;
+  /** Teks biasa banyak baris; tautan di dalamnya ditampilkan bisa diklik. */
+  keterangan: string;
+  jenis: JenisPertanyaanPendaftaran;
   wajib: boolean;
-  maks?: number;
+  banyak: false;
+  opsi: OpsiPertanyaanKabar[];
+  maks: number | null;
+  tampilJika: null;
+  /** URL unduhan gambar `pertanyaan/{pid}/{berkas}`, atau null. */
+  ilustrasi: string | null;
+}
+
+/** Pertanyaan pada masukan `kelolaProgram.simpan`: kunci selain id, label, jenis, wajib boleh dilewati (server mengisi bawaan). */
+export interface MasukanPertanyaanPendaftaran {
+  id: string;
+  label: string;
+  keterangan?: string;
+  jenis: JenisPertanyaanPendaftaran;
+  wajib: boolean;
+  banyak?: boolean;
+  opsi?: OpsiPertanyaanKabar[];
+  maks?: number | null;
+  tampilJika?: TampilJikaKabar | null;
+  ilustrasi?: string | null;
 }
 
 export interface KonfigurasiPeserta {
   info: string;
-  pertanyaan: PertanyaanTambahan[];
+  pertanyaan: PertanyaanPendaftaran[];
+  /** Jenjang yang boleh mendaftar (A-164). Kosong berarti pendaftaran peran ini tertutup. */
+  jenjang: Jenjang[];
 }
 
 export interface KonfigurasiStaf {
@@ -632,7 +662,8 @@ export interface KonfigurasiStaf {
   tutup: Stempel | null;
   kuota: number | null;
   info: string;
-  pertanyaan: PertanyaanTambahan[];
+  pertanyaan: PertanyaanPendaftaran[];
+  jenjang: Jenjang[];
 }
 
 export interface PengaturanPoin {
@@ -697,12 +728,6 @@ export interface DokProgram {
   diperbaruiOleh?: string;
 }
 
-export interface Wali {
-  nama: string;
-  noHp: string;
-  hubungan: string;
-}
-
 /** Data satu jenjang kuliah di profil (`pengguna.s1`, `pengguna.s2`). `tahunMasuk` teks empat digit. */
 export interface Kuliah {
   kampus: string;
@@ -743,56 +768,41 @@ export interface Minat {
   jurusan: string;
 }
 
-export interface SetujuPeserta {
+/** Persetujuan saat mendaftar (A-165). `izinOrangTua` hanya ada untuk pendaftar di bawah 18 tahun. */
+export interface SetujuSeminar {
   data: boolean;
+  versi: string;
+  izinOrangTua?: true;
+  pada: Stempel;
+}
+
+export interface SetujuPeserta extends SetujuSeminar {
   rekaman: boolean;
   kontrak: boolean;
-  versi: string;
-  waliRekaman?: boolean;
-  waliFoto?: boolean;
-  pada: Stempel;
 }
 
-export interface SetujuStaf {
-  data: boolean;
+export interface SetujuStaf extends SetujuSeminar {
   rekaman: boolean;
   tampilTim: boolean;
-  versi: string;
-  pada: Stempel;
 }
 
-export interface DataSeminar {
-  nama: string;
-  sekolah: string;
-  kelas: string;
-  kota: string;
-  noHp: string;
-  alamat: string;
-  minat: Minat[];
+/** `pendaftar.data`: salinan profil ditambah jawaban pertanyaan pendaftaran. */
+export interface DataPendaftar extends DataProfilSalin {
+  isian?: Record<string, IsianJawaban>;
 }
 
-export interface DataPeserta extends DataSeminar {
-  tanggalLahir: string;
-  eligibleSnbp: NilaiEnum<"eligibleSnbp">;
-  nomorSnbp: string;
-  wali?: Wali;
-  motivasi: string;
-  tambahan?: Record<string, string>;
+export interface DataSeminar extends DataPendaftar {
+  setuju: SetujuSeminar;
+}
+
+export interface DataPeserta extends DataPendaftar {
   setuju: SetujuPeserta;
 }
 
-export interface DataStaf {
-  nama: string;
-  noHp: string;
-  alamat: string;
-  kota: string;
-  kampus: string;
-  jurusan: string;
-  angkatan: string;
+export interface DataStaf extends DataPendaftar {
   pilihanMapel: string[];
   pengalaman?: string;
   kesanggupan: true;
-  tambahan?: Record<string, string>;
   setuju: SetujuStaf;
 }
 
@@ -1247,7 +1257,12 @@ export type NamaDokumen = keyof DokumenSkema;
 export interface MasukanDaftarProgram {
   programId: string;
   peran?: Peran;
+  /** `setuju`, dan untuk staf `pilihanMapel`, `pengalaman`, `kesanggupan`. Data akun dibaca server dari profil. */
   data: Record<string, unknown>;
+  /** Jawaban teks dan pilihan per id pertanyaan. */
+  isian?: Record<string, IsianMasukan>;
+  /** Berkas baru per pertanyaan unggahan. Tanpa entri: berkas yang tersimpan dipertahankan. */
+  berkas?: Record<string, BerkasMasukan>;
 }
 export interface KeluaranDaftarProgram {
   status: StatusPendaftar;
@@ -1729,7 +1744,20 @@ export interface KeluaranAmbilFoto {
   base64: string;
 }
 
-// --- ambilFoto ber-aksi: foto formal akun (A-141) ---
+/** `ambilFoto {aksi: 'jawaban'}` (A-166): satu berkas jawaban pendaftaran, untuk pemiliknya atau admin. */
+export interface MasukanAmbilFotoJawaban {
+  aksi: "jawaban";
+  programId: string;
+  uid?: string;
+  qid: string;
+}
+export interface KeluaranAmbilFotoJawaban {
+  tipe: TipeBerkasJawaban;
+  base64: string;
+  nama: string;
+}
+
+// --- ambilFoto ber-aksi: foto profil akun (A-141) ---
 
 export interface MasukanFotoAkun {
   aksi: "akun";
@@ -2164,7 +2192,7 @@ export function normalNoHpSkema(v: unknown): string | null {
   return RE_HP.test(n) ? n : null;
 }
 
-/** Normalisasi teks panjang (surat motivasi, abstrak): `\r\n` jadi `\n`, tepi dipangkas, spasi tengah TIDAK digabung. */
+/** Normalisasi teks panjang (jawaban, abstrak): `\r\n` jadi `\n`, tepi dipangkas, spasi tengah TIDAK digabung. */
 export function normalTeksPanjang(v: string): string {
   return v.replace(/\r\n/g, "\n").trim();
 }
@@ -2172,12 +2200,6 @@ export function normalTeksPanjang(v: string): string {
 /** Jumlah karakter = panjang UTF-16 (`.length`, sama dengan Dart `String.length`) setelah `normalTeksPanjang`. */
 export function hitungKarakter(v: string): number {
   return normalTeksPanjang(v).length;
-}
-
-export function suratMotivasiValid(v: unknown): boolean {
-  if (typeof v !== "string") return false;
-  const n = hitungKarakter(v);
-  return n >= BATAS.suratMotivasiMin && n <= BATAS.suratMotivasiMaks;
 }
 
 export function abstrakValid(v: unknown): boolean {
@@ -2324,14 +2346,6 @@ function objek(kolom: Record<string, Pemeriksa>): Pemeriksa {
     for (const k of Object.keys(v)) if (!Object.hasOwn(kolom, k)) g.push(`${j}.${k}: kunci tidak dikenal`);
   };
 }
-const petaTeks = (maks: number, kunci: RegExp): Pemeriksa => (v, j, g) => {
-  if (!adalahObjek(v)) return void g.push(`${j}: harus objek`);
-  for (const [k, x] of Object.entries(v)) {
-    if (!kunci.test(k)) g.push(`${j}.${k}: kunci tidak sah`);
-    teks(0, maks)(x, `${j}.${k}`, g);
-  }
-};
-
 const tId = teks(1, BATAS.idDokumenMaks, RE_ID_AMAN);
 const tKelas = teks(1, BATAS.idKelasMaks, RE_ID_KELAS);
 const tMapel = teks(1, BATAS.idMapelMaks, RE_ID_MAPEL);
@@ -2343,17 +2357,51 @@ const poinSpek: Record<string, Pemeriksa> = Object.fromEntries(
   Object.entries(POIN_RENTANG).map(([k, [a, b]]) => [k, bulat(a, b)]),
 );
 
-const pertanyaanSpek = larik(
-  objek({
-    id: teks(1, BATAS.idMapelMaks, re("idPertanyaan")),
-    label: teks(BATAS.pertanyaanLabelMin, BATAS.pertanyaanLabelMaks),
-    wajib: bool,
-    maks: opsi(bulat(BATAS.pertanyaanJawabanMin, BATAS.pertanyaanJawabanMaks)),
-  }),
+// --- Pertanyaan pendaftaran (A-165). Didefinisikan di sini karena dipakai spek program. ---
+
+const tPertanyaanKabar = teks(1, BATAS.idMapelMaks, RE_ID_PERTANYAAN);
+const spekTampilJika = objek({ id: tPertanyaanKabar, nilai: tPertanyaanKabar });
+const tIlustrasi = teks(1, 1000, re("urlIlustrasi"));
+const spekOpsiDaftar = larik(
+  objek({ id: tPertanyaanKabar, label: teks(1, BATAS.kabarOpsiLabelMaks) }),
   0,
-  BATAS.pertanyaanMaks,
+  BATAS.pendaftaranOpsiMaks,
   "id",
 );
+
+const kolomPertanyaanDaftar: Record<string, Pemeriksa> = {
+  id: tPertanyaanKabar,
+  label: teks(1, BATAS.kabarLabelMaks),
+  jenis: pilihan(ENUM.jenisPertanyaanPendaftaran),
+  wajib: bool,
+};
+/** Pertanyaan tersimpan: semua kunci wajib. */
+const spekPertanyaanDaftar = objek({
+  ...kolomPertanyaanDaftar,
+  keterangan: teks(0, BATAS.pendaftaranKeteranganMaks),
+  banyak: bool,
+  opsi: spekOpsiDaftar,
+  maks: atauNull(bulat(1, BATAS.pendaftaranTeksMaks)),
+  tampilJika: atauNull(spekTampilJika),
+  ilustrasi: atauNull(tIlustrasi),
+});
+/** Pertanyaan masukan: selain id, label, jenis, wajib boleh dilewati. */
+const spekMasukanPertanyaanDaftar = objek({
+  ...kolomPertanyaanDaftar,
+  keterangan: opsi(teks(0, BATAS.pendaftaranKeteranganMaks)),
+  banyak: opsi(bool),
+  opsi: opsi(spekOpsiDaftar),
+  maks: opsi(atauNull(bulat(1, BATAS.pendaftaranTeksMaks))),
+  tampilJika: opsi(atauNull(spekTampilJika)),
+  ilustrasi: opsi(atauNull(tIlustrasi)),
+});
+
+/** Daftar pertanyaan satu peran: bentuk masukan, lalu bentuk tersimpan setelah dinormalkan, lalu silang. */
+const pertanyaanSpek = laluSilang(
+  larik(spekMasukanPertanyaanDaftar, 0, BATAS.pendaftaranPertanyaanMaks, "id"),
+  (v, j) => periksaPertanyaanPendaftaran((v as MasukanPertanyaanPendaftaran[]).map(normalPertanyaanPendaftaran), j),
+);
+const jenjangDiterima = opsi(larik(pilihan(ENUM.jenjang), 0, ENUM.jenjang.length, true));
 
 const kuotaSpek = atauNull(bulat(0, Number.MAX_SAFE_INTEGER));
 const stafSpek = objek({
@@ -2362,6 +2410,7 @@ const stafSpek = objek({
   kuota: atauNull(bulat(BATAS.kuotaMin, BATAS.kuotaMaks)),
   info: teks(0, BATAS.infoPendaftaranMaks),
   pertanyaan: pertanyaanSpek,
+  jenjang: jenjangDiterima,
 });
 
 /** Spesifikasi kolom `program`; dipakai juga untuk memeriksa nilai `perubahan` di `kelolaProgram.simpan`. */
@@ -2380,7 +2429,7 @@ const KOLOM_PROGRAM: Record<string, Pemeriksa> = {
   tempat: opsi(teks(0, 500)),
   pendaftaran: opsi(
     objek({
-      peserta: objek({ info: teks(0, BATAS.infoPendaftaranMaks), pertanyaan: pertanyaanSpek }),
+      peserta: objek({ info: teks(0, BATAS.infoPendaftaranMaks), pertanyaan: pertanyaanSpek, jenjang: jenjangDiterima }),
       tentor: stafSpek,
       fasilitator: stafSpek,
     }),
@@ -2429,47 +2478,6 @@ const KOLOM_PROGRAM: Record<string, Pemeriksa> = {
   diperbaruiOleh: opsi(tId),
 };
 
-const setujuCommon = { data: benar, rekaman: benar, versi: teks(7, 10, re("versiKebijakan")), pada: waktu };
-const dataSeminarKolom: Record<string, Pemeriksa> = {
-  nama: teks(1, BATAS.namaMaks),
-  sekolah: teks(1, BATAS.sekolahMaks),
-  kelas: teks(1, BATAS.kelasSekolahMaks),
-  kota: teks(1, BATAS.kotaMaks),
-  noHp: tHp,
-  alamat: teks(BATAS.alamatSeminarMin, BATAS.alamatMaks),
-  minat: larik(
-    objek({ kampus: teks(1, 100), jurusan: teks(1, 100) }),
-    BATAS.minatMin,
-    BATAS.minatMaks,
-  ),
-};
-const spekDataSeminar = objek(dataSeminarKolom);
-const spekDataPeserta = objek({
-  ...dataSeminarKolom,
-  alamat: teks(BATAS.alamatMin, BATAS.alamatMaks),
-  tanggalLahir: tanggal,
-  eligibleSnbp: pilihan(ENUM.eligibleSnbp),
-  nomorSnbp: teks(0, BATAS.nomorSnbpMaks),
-  wali: opsi(objek({ nama: teks(1, BATAS.namaMaks), noHp: tHp, hubungan: teks(1, BATAS.waliHubunganMaks) })),
-  motivasi: kustom(suratMotivasiValid, `harus ${BATAS.suratMotivasiMin}..${BATAS.suratMotivasiMaks} karakter`),
-  tambahan: opsi(petaTeks(BATAS.pertanyaanJawabanMaks, re("idPertanyaan"))),
-  setuju: objek({ ...setujuCommon, kontrak: benar, waliRekaman: opsi(benar), waliFoto: opsi(benar) }),
-});
-const spekDataStaf = objek({
-  nama: teks(1, BATAS.namaMaks),
-  noHp: tHp,
-  alamat: teks(BATAS.alamatMin, BATAS.alamatMaks),
-  kota: teks(1, BATAS.kotaMaks),
-  kampus: teks(1, 100),
-  jurusan: teks(1, 100),
-  angkatan: teks(4, 4, re("angkatan")),
-  pilihanMapel: larik(tMapel, BATAS.pilihanMapelMin, BATAS.pilihanMapelMaks, true),
-  pengalaman: opsi(teks(0, BATAS.pengalamanMaks)),
-  kesanggupan: benar,
-  tambahan: opsi(petaTeks(BATAS.pertanyaanJawabanMaks, re("idPertanyaan"))),
-  setuju: objek({ ...setujuCommon, tampilTim: bool }),
-});
-
 /** Kolom penghitung percobaan kode: dokumen `coba` pertemuan bimbel (ditambah `uid`) dan `pendaftar.coba` seminar. */
 const kolomCoba: Record<string, Pemeriksa> = {
   bukaKe: nol,
@@ -2506,8 +2514,6 @@ const kolomIsiSertifikat: Record<string, Pemeriksa> = {
 // --- Kabar dan formulir (A-130) ---
 
 const tKabar = teks(1, 60, RE_ID_KABAR);
-const tPertanyaanKabar = teks(1, BATAS.idMapelMaks, RE_ID_PERTANYAAN);
-
 /** Peta berkunci pola dengan paling banyak `maks` butir; tiap nilai diperiksa `nilai`. */
 function peta(kunci: RegExp, nilai: Pemeriksa, maks: number): Pemeriksa {
   return (v, j, g) => {
@@ -2531,7 +2537,6 @@ function laluSilang(p: Pemeriksa, f: (v: unknown, j: string) => string[]): Pemer
 }
 
 const spekOpsiKabar = larik(objek({ id: tPertanyaanKabar, label: teks(1, BATAS.kabarOpsiLabelMaks) }), 0, BATAS.kabarOpsiMaks, "id");
-const spekTampilJika = objek({ id: tPertanyaanKabar, nilai: tPertanyaanKabar });
 
 /** Pertanyaan tersimpan: semua kunci wajib. */
 const spekPertanyaanKabar = objek({
@@ -2590,27 +2595,38 @@ export function normalFormulirKabar(m: MasukanFormulirKabar): FormulirKabar {
   return { pertanyaan: m.pertanyaan.map(normalPertanyaanKabar), syaratSertifikat: m.syaratSertifikat };
 }
 
+/** Batas yang berbeda antara formulir kabar dan pertanyaan pendaftaran. */
+interface AturanFormulir {
+  opsiMaks: number;
+  /** Jenis yang mengunggah berkas. */
+  unggah: readonly string[];
+  unggahMaks: number;
+  galatUnggah: string;
+}
+
+type PertanyaanSilang = Pick<PertanyaanKabar, "id" | "opsi" | "maks" | "banyak" | "tampilJika"> & { jenis: string };
+
 /**
- * Pemeriksaan silang formulir tersimpan (bentuk dasar sudah sah): kunci per jenis, paling banyak `BATAS.kabarBerkasMaks`
- * pertanyaan berkas, dan `tampilJika` SATU TINGKAT: merujuk pertanyaan pilihan yang LEBIH AWAL dan tidak bersyarat, dengan
- * `nilai` salah satu opsinya. Aturan ini mencegah rujukan maju dan siklus. Mengembalikan daftar galat (kosong = sah).
+ * Silang daftar pertanyaan tersimpan (bentuk dasar sudah sah): kunci per jenis, batas pertanyaan unggahan, dan `tampilJika`
+ * SATU TINGKAT: merujuk pertanyaan pilihan yang LEBIH AWAL dan tidak bersyarat, dengan `nilai` salah satu opsinya. Aturan ini
+ * mencegah rujukan maju dan siklus. `jalur` menunjuk larik pertanyaannya.
  */
-export function galatFormulirKabar(f: FormulirKabar, jalur = "formulir"): string[] {
+function galatPertanyaan(pertanyaan: readonly PertanyaanSilang[], jalur: string, a: AturanFormulir): string[] {
   const g: string[] = [];
-  const sebelumnya = new Map<string, PertanyaanKabar>();
-  let berkas = 0;
-  f.pertanyaan.forEach((p, i) => {
-    const j = `${jalur}.pertanyaan[${i}]`;
+  const sebelumnya = new Map<string, PertanyaanSilang>();
+  let unggahan = 0;
+  pertanyaan.forEach((p, i) => {
+    const j = `${jalur}[${i}]`;
     if (p.jenis === "pilihan") {
-      if (p.opsi.length < BATAS.kabarOpsiMin) g.push(`${j}.opsi: Pertanyaan pilihan butuh ${BATAS.kabarOpsiMin} sampai ${BATAS.kabarOpsiMaks} opsi.`);
+      if (p.opsi.length < BATAS.kabarOpsiMin) g.push(`${j}.opsi: Pertanyaan pilihan butuh ${BATAS.kabarOpsiMin} sampai ${a.opsiMaks} opsi.`);
       if (p.maks !== null) g.push(`${j}.maks: hanya untuk pertanyaan teks`);
     } else {
       if (p.opsi.length > 0) g.push(`${j}.opsi: hanya untuk pertanyaan pilihan`);
       if (p.banyak) g.push(`${j}.banyak: hanya untuk pertanyaan pilihan`);
       if (p.jenis === "teks" && p.maks === null) g.push(`${j}.maks: wajib untuk pertanyaan teks`);
-      if (p.jenis === "berkas" && p.maks !== null) g.push(`${j}.maks: hanya untuk pertanyaan teks`);
+      if (a.unggah.includes(p.jenis) && p.maks !== null) g.push(`${j}.maks: hanya untuk pertanyaan teks`);
     }
-    if (p.jenis === "berkas") berkas += 1;
+    if (a.unggah.includes(p.jenis)) unggahan += 1;
     if (p.tampilJika !== null) {
       const rujukan = sebelumnya.get(p.tampilJika.id);
       if (rujukan === undefined || rujukan.jenis !== "pilihan" || rujukan.tampilJika !== null) {
@@ -2621,8 +2637,51 @@ export function galatFormulirKabar(f: FormulirKabar, jalur = "formulir"): string
     }
     sebelumnya.set(p.id, p);
   });
-  if (berkas > BATAS.kabarBerkasMaks) g.push(`${jalur}.pertanyaan: Paling banyak ${BATAS.kabarBerkasMaks} pertanyaan unggah berkas per formulir.`);
+  if (unggahan > a.unggahMaks) g.push(`${jalur}: ${a.galatUnggah}`);
   return g;
+}
+
+/** Pemeriksaan silang formulir kabar tersimpan. Mengembalikan daftar galat (kosong = sah). */
+export function galatFormulirKabar(f: FormulirKabar, jalur = "formulir"): string[] {
+  return galatPertanyaan(f.pertanyaan, `${jalur}.pertanyaan`, {
+    opsiMaks: BATAS.kabarOpsiMaks,
+    unggah: ["berkas"],
+    unggahMaks: BATAS.kabarBerkasMaks,
+    galatUnggah: `Paling banyak ${BATAS.kabarBerkasMaks} pertanyaan unggah berkas per formulir.`,
+  });
+}
+
+/**
+ * Bentuk tersimpan dari pertanyaan pendaftaran (A-165): seperti `normalPertanyaanKabar`, dengan `keterangan` banyak baris dan
+ * `ilustrasi` bawaan null. Tidak memvalidasi.
+ */
+export function normalPertanyaanPendaftaran(m: MasukanPertanyaanPendaftaran): PertanyaanPendaftaran {
+  const dasar = normalPertanyaanKabar(m as unknown as MasukanPertanyaanKabar);
+  return {
+    ...dasar,
+    jenis: m.jenis,
+    keterangan: normalTeksPanjang(m.keterangan ?? ""),
+    ilustrasi: m.ilustrasi ? m.ilustrasi : null,
+  } as PertanyaanPendaftaran;
+}
+
+/** Bentuk dan silang daftar pertanyaan pendaftaran tersimpan: satu pilihan saja, tanpa syarat tampil. */
+export function periksaPertanyaanPendaftaran(pertanyaan: readonly unknown[], jalur = "pertanyaan"): string[] {
+  const g: string[] = [];
+  pertanyaan.forEach((p, i) => spekPertanyaanDaftar(p, `${jalur}[${i}]`, g));
+  if (g.length > 0) return g;
+  const daftar = pertanyaan as readonly PertanyaanPendaftaran[];
+  daftar.forEach((p, i) => {
+    if (p.banyak) g.push(`${jalur}[${i}].banyak: pertanyaan pendaftaran hanya menerima satu pilihan`);
+    if (p.tampilJika !== null) g.push(`${jalur}[${i}].tampilJika: pertanyaan pendaftaran tidak bersyarat`);
+  });
+  if (g.length > 0) return g;
+  return galatPertanyaan(daftar, jalur, {
+    opsiMaks: BATAS.pendaftaranOpsiMaks,
+    unggah: ["berkas", "gambar"],
+    unggahMaks: BATAS.pendaftaranBerkasMaks,
+    galatUnggah: `Paling banyak ${BATAS.pendaftaranBerkasMaks} pertanyaan unggahan per peran.`,
+  });
 }
 
 /** Bentuk dan silang formulir tersimpan sekaligus. */
@@ -2661,6 +2720,80 @@ const spekIsianJawaban = menurutKunci({
   teks: objek({ teks: tIsianTeks }),
   pilihan: objek({ pilihan: tIsianPilihan }),
   berkas: objek({ berkas: spekBerkasJawaban }),
+});
+
+// --- Data pendaftar (A-163, A-165) ---
+
+const spekIsianDaftar = menurutKunci({
+  teks: objek({ teks: teks(1, BATAS.pendaftaranTeksMaks) }),
+  pilihan: objek({ pilihan: larik(tPertanyaanKabar, 1, BATAS.pendaftaranOpsiMaks, true) }),
+  berkas: objek({ berkas: spekBerkasJawaban }),
+});
+
+const tTahun = teks(4, 4, re("angkatan"));
+const kolomProfilSalin: Record<string, Pemeriksa> = {
+  nama: teks(1, BATAS.namaMaks),
+  noHp: teks(9, 16, re("noHpProfil")),
+  tanggalLahir: tanggal,
+  negara: opsi(teks(1, BATAS.negaraMaks)),
+  kotaLuar: opsi(teks(1, BATAS.kotaMaks)),
+  provinsi: teks(1, BATAS.provinsiMaks),
+  kota: teks(1, BATAS.kotaMaks),
+  alamat: teks(BATAS.alamatMin, BATAS.alamatMaks),
+  kodePos: teks(5, 5, re("kodePos")),
+  jenjang: pilihan(ENUM.jenjang),
+  sekolah: opsi(teks(1, BATAS.sekolahMaks)),
+  kelas: opsi(pilihan(ENUM.kelasSma)),
+  tahunLulus: opsi(tTahun),
+  minat: opsi(
+    larik(
+      objek({ kampus: teks(1, BATAS.minatTeksMaks), jurusan: teks(1, BATAS.minatTeksMaks) }),
+      BATAS.minatMin,
+      BATAS.minatMaks,
+    ),
+  ),
+  kampus: opsi(teks(1, BATAS.kampusMaks)),
+  fakultas: opsi(teks(1, BATAS.fakultasMaks)),
+  jurusan: opsi(teks(1, BATAS.prodiMaks)),
+  angkatan: opsi(tTahun),
+  s1: opsi(
+    objek({
+      kampus: teks(1, BATAS.kampusMaks),
+      fakultas: teks(1, BATAS.fakultasMaks),
+      prodi: teks(1, BATAS.prodiMaks),
+      tahunMasuk: tTahun,
+    }),
+  ),
+  isian: opsi(peta(RE_ID_PERTANYAAN, spekIsianDaftar, BATAS.pendaftaranPertanyaanMaks)),
+};
+
+/** Kolom salinan profil yang ada tepat untuk jenjang itu. */
+const KOLOM_PER_JENJANG: Record<Jenjang, readonly string[]> = {
+  sma: ["sekolah", "kelas", "minat"],
+  gapYear: ["sekolah", "tahunLulus", "minat"],
+  s1: ["kampus", "fakultas", "jurusan", "angkatan"],
+  s2: ["kampus", "fakultas", "jurusan", "angkatan", "s1"],
+};
+
+function spekDataDaftar(tambahan: Record<string, Pemeriksa>): Pemeriksa {
+  return laluSilang(objek({ ...kolomProfilSalin, ...tambahan }), (v, j) => {
+    const d = v as Record<string, unknown>;
+    const wajib = KOLOM_PER_JENJANG[d.jenjang as Jenjang];
+    const semua = [...new Set(Object.values(KOLOM_PER_JENJANG).flat())];
+    return semua
+      .filter((k) => wajib.includes(k) !== (d[k] !== undefined))
+      .map((k) => `${j}.${k}: ${wajib.includes(k) ? "wajib" : "tidak dipakai"} untuk jenjang ${String(d.jenjang)}`);
+  });
+}
+
+const setujuDasar = { data: benar, versi: teks(7, 10, re("versiKebijakan")), pada: waktu, izinOrangTua: opsi(benar) };
+const spekDataSeminar = spekDataDaftar({ setuju: objek(setujuDasar) });
+const spekDataPeserta = spekDataDaftar({ setuju: objek({ ...setujuDasar, rekaman: benar, kontrak: benar }) });
+const spekDataStaf = spekDataDaftar({
+  pilihanMapel: larik(tMapel, BATAS.pilihanMapelMin, BATAS.pilihanMapelMaks, true),
+  pengalaman: opsi(teks(0, BATAS.pengalamanMaks)),
+  kesanggupan: benar,
+  setuju: objek({ ...setujuDasar, rekaman: benar, tampilTim: bool }),
 });
 
 /** Pilih pemeriksa menurut kunci pertama objek yang dikenal (`teks` bila tidak ada yang cocok). */
@@ -3306,6 +3439,28 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
       programId: tPid,
       peran: opsi(pilihan(ENUM.peran)),
       data: kustom(adalahObjek, "harus objek"),
+      isian: opsi(
+        peta(
+          RE_ID_PERTANYAAN,
+          menurutKunci({
+            teks: objek({ teks: teks(0, BATAS.pendaftaranTeksMaks) }),
+            pilihan: objek({ pilihan: larik(tPertanyaanKabar, 0, BATAS.pendaftaranOpsiMaks, true) }),
+          }),
+          BATAS.pendaftaranPertanyaanMaks,
+        ),
+      ),
+      // Panjang base64 dibatasi total saja: ukuran per berkas diperiksa pengendali supaya pesannya bisa dibaca orang.
+      berkas: opsi(
+        peta(
+          RE_ID_PERTANYAAN,
+          objek({
+            tipe: pilihan(TIPE_BERKAS_JAWABAN),
+            base64: teks(1, panjangBase64Maks(BATAS.pendaftaranBerkasTotalByte)),
+            nama: teks(1, BATAS.jawabanBerkasNamaMaks),
+          }),
+          BATAS.pendaftaranBerkasMaks,
+        ),
+      ),
     }),
     keluaran: objek({ status: pilihan(ENUM.statusPendaftar) }),
   },
@@ -3616,7 +3771,11 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
     masukan: objek({ programId: tPid, uid: opsi(tId) }),
     keluaran: objek({ tipe: pilihan(["image/jpeg", "image/png", "image/webp"]), base64: teks(1, 4 * MiB) }),
   },
-  // Foto formal akun (A-141): pemilik saja, tanpa uid dan tanpa programId.
+  "ambilFoto.jawaban": {
+    masukan: objek({ aksi: aksiLiteral("jawaban"), programId: tPid, uid: opsi(tId), qid: tPertanyaanKabar }),
+    keluaran: spekKeluaranBerkasJawaban,
+  },
+  // Foto profil akun (A-141): pemilik saja, tanpa uid dan tanpa programId.
   "ambilFoto.akun": {
     masukan: objek({ aksi: aksiLiteral("akun") }),
     keluaran: laluSilang(
@@ -4151,31 +4310,40 @@ const DUA_TAHUN = "2 tahun setelah program berakhir";
 /** Inventaris data dan retensi (bagian 12); sumber kebijakan privasi. */
 export const INVENTARIS_DATA: readonly BarisInventaris[] = [
   {
-    data: "Foto formal",
+    data: "Salinan foto profil di pendaftaran program",
     pemroses: "Firebase Storage (server)",
     siapaMelihat: "pemilik, admin",
-    kataKunci: ["foto", "foto formal"],
-    istilahTeks: ["foto formal"],
+    kataKunci: ["foto", "foto profil di pendaftaran"],
+    istilahTeks: ["foto profil"],
     retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
-  // A-144: satu foto formal per akun (`fotoAkun/{uid}/formal`), diganti hanya dari halaman Profil dan disalin ke pendaftaran.
+  // A-144: satu foto profil per akun (`fotoAkun/{uid}/formal`), diganti hanya dari halaman Profil dan disalin ke pendaftaran.
   {
-    data: "Foto formal di profil (satu foto untuk semua pendaftaran)",
+    data: "Foto profil (satu pas foto untuk semua pendaftaran)",
     pemroses: "Firebase Storage (server)",
     siapaMelihat: "pemilik",
-    kataKunci: ["fotoAkun", "foto formal di profil"],
-    istilahTeks: ["foto formal di profil"],
+    kataKunci: ["fotoAkun", "foto profil"],
+    istilahTeks: ["foto profil"],
     retensi: "sampai akun dihapus",
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Alamat, nomor HP, tanggal lahir, wali, surat motivasi, data staf",
+    data: "Salinan profil di pendaftaran (alamat, nomor HP, tanggal lahir, pendidikan), persetujuan, data staf",
     pemroses: "Firestore",
     siapaMelihat: "pemilik, admin",
-    kataKunci: ["pendaftar", "alamat", "nomor HP", "tanggal lahir", "wali", "surat motivasi", "data staf"],
-    istilahTeks: ["alamat", "nomor HP", "tanggal lahir", "surat motivasi"],
+    kataKunci: ["pendaftar", "alamat", "nomor HP", "tanggal lahir", "jenjang pendidikan", "data staf"],
+    istilahTeks: ["alamat", "nomor HP", "tanggal lahir", "jenjang pendidikan"],
     retensi: DUA_TAHUN,
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Jawaban pendaftaran (pertanyaan dari panitia, mis. surat motivasi) dan berkas atau gambar yang diunggah",
+    pemroses: "Firestore dan Firebase Storage (server)",
+    siapaMelihat: "pemilik, admin",
+    kataKunci: ["jawaban pendaftaran"],
+    istilahTeks: ["jawaban pendaftaran", "surat motivasi"],
+    retensi: "bimbel: 2 tahun setelah program berakhir; seminar: selama pendaftaran seminar ada",
     dihapusSaatAkunDihapus: "ya",
   },
   {
@@ -4306,7 +4474,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Data pendaftaran di profil (nomor HP, alamat, tanggal lahir, wali, minat, nomor SNBP), diisi dan diubah di Profil",
+    data: "Data pendaftaran di profil (nomor HP, alamat, tanggal lahir, pendidikan, minat, persetujuan orang tua), diisi dan diubah di Profil",
     pemroses: "Firestore (pengguna)",
     siapaMelihat: "pemilik, admin",
     kataKunci: ["profil", "pengguna"],
@@ -4384,7 +4552,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
   // Bukan data di server: draf isian formulir pendaftaran di peramban perangkat (localStorage), dihapus oleh klien. Umur 7 hari =
   // `umurDrafMaks` di apps/portal/lib/util/bimbel/draf_form.dart (dijaga tes privasi-konsisten).
   {
-    data: "Draf formulir pendaftaran yang belum dikirim (nama, nomor HP, alamat, data wali, surat motivasi; di peramban perangkat)",
+    data: "Draf formulir pendaftaran yang belum dikirim (jawaban, pilihan mapel, pengalaman; di peramban perangkat)",
     pemroses: "Peramban perangkat (localStorage)",
     siapaMelihat: "siapa pun yang memakai peramban itu (kunci draf memuat uid akun)",
     kataKunci: ["draf formulir"],
@@ -4398,6 +4566,8 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
 export const JALUR_STORAGE = [
   { pola: "foto/{pid}/{uid}/formal", tulis: "server", baca: "server", inventaris: "foto" },
   { pola: "fotoAkun/{uid}/formal", tulis: "server", baca: "server", inventaris: "fotoAkun" },
+  { pola: "foto/{pid}/{uid}/tanya_{qid}_{acak}", tulis: "server", baca: "server", inventaris: "jawaban pendaftaran" },
+  { pola: "pertanyaan/{pid}/{berkas}", tulis: "admin", baca: "akun login", inventaris: null },
   { pola: "materi/{pid}/{pertemuanId}/{berkas}", tulis: "tentor slot atau admin", baca: "akun portal sah", inventaris: "materi" },
   { pola: "bank/{uid}/{berkas}", tulis: "penulis (tentor)", baca: "pemilik, admin", inventaris: "bank" },
   { pola: "soal/{ujianId}/{berkas}", tulis: "admin", baca: "akun login", inventaris: null },

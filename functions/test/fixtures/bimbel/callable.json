@@ -2,70 +2,80 @@
   "keterangan": "Contoh permintaan (arah masukan) dan respons (arah keluaran) callable. `aksi` pada baris keluaran menunjuk aksi callable berparameter aksi.",
   "sah": [
     {
-      "nama": "daftar peserta dengan foto",
+      "nama": "daftar peserta dengan jawaban",
       "callable": "daftarProgram",
       "arah": "masukan",
       "data": {
         "programId": "prog-uji-2027",
         "peran": "peserta",
         "data": {
-          "nama": "Siti Aminah"
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12-07"
+          }
         },
-        "foto": {
-          "tipe": "image/jpeg",
-          "base64": "AAAA"
-        }
-      }
-    },
-    {
-      "nama": "daftar staf tanpa foto",
-      "callable": "daftarProgram",
-      "arah": "masukan",
-      "data": {
-        "programId": "prog-uji-2027",
-        "peran": "tentor",
-        "data": {
-          "nama": "Budi"
-        }
-      }
-    },
-    {
-      "nama": "daftar dengan bukti media sosial",
-      "callable": "daftarProgram",
-      "arah": "masukan",
-      "data": {
-        "programId": "prog-uji-2027",
-        "peran": "peserta",
-        "data": {
-          "nama": "Siti Aminah"
-        },
-        "foto": {
-          "tipe": "image/jpeg",
-          "base64": "AAAA"
-        },
-        "bukti": {
-          "instagram": {
-            "tipe": "image/png",
-            "base64": "AAAA"
+        "isian": {
+          "motivasi": {
+            "teks": "Ingin belajar."
           },
-          "youtube": {
-            "tipe": "image/webp",
-            "base64": "AAAA"
+          "pilih": {
+            "pilihan": [
+              "a"
+            ]
           }
         }
       }
     },
     {
-      "nama": "daftar dengan foto formal pendaftaran sebelumnya",
+      "nama": "daftar tentor",
       "callable": "daftarProgram",
       "arah": "masukan",
       "data": {
         "programId": "prog-uji-2027",
         "peran": "tentor",
         "data": {
-          "nama": "Budi"
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "tampilTim": false,
+            "versi": "2026-12-07"
+          },
+          "pilihanMapel": [
+            "pu"
+          ],
+          "kesanggupan": true
+        }
+      }
+    },
+    {
+      "nama": "daftar dengan berkas jawaban",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "data": {
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12-07"
+          }
         },
-        "fotoDari": "prog-uji-2026"
+        "berkas": {
+          "bukti": {
+            "tipe": "application/pdf",
+            "base64": "AAAA",
+            "nama": "bukti.pdf"
+          },
+          "foto": {
+            "tipe": "image/png",
+            "base64": "AAAA",
+            "nama": "a.png"
+          }
+        }
       }
     },
     {
@@ -757,25 +767,6 @@
       }
     },
     {
-      "nama": "ambil bukti Instagram (admin)",
-      "callable": "ambilFoto",
-      "arah": "masukan",
-      "data": {
-        "programId": "prog-uji-2027",
-        "uid": "uid-peserta-1",
-        "jenis": "instagram"
-      }
-    },
-    {
-      "nama": "ambil foto formal dengan jenis",
-      "callable": "ambilFoto",
-      "arah": "masukan",
-      "data": {
-        "programId": "prog-uji-2027",
-        "jenis": "formal"
-      }
-    },
-    {
       "nama": "foto akun: lihat (A-141)",
       "callable": "ambilFoto",
       "arah": "masukan",
@@ -793,14 +784,6 @@
           "tipe": "image/jpeg",
           "base64": "AAAA"
         }
-      }
-    },
-    {
-      "nama": "foto akun: adopsi foto pendaftaran terbaru",
-      "callable": "ambilFoto",
-      "arah": "masukan",
-      "data": {
-        "aksi": "akunAdopsi"
       }
     },
     {
@@ -1366,31 +1349,12 @@
       }
     },
     {
-      "nama": "foto akun belum ada, bisa adopsi",
-      "callable": "ambilFoto",
-      "aksi": "akun",
-      "arah": "keluaran",
-      "data": {
-        "ada": false,
-        "bisaAdopsi": true
-      }
-    },
-    {
       "nama": "foto akun tersimpan dan disinkron",
       "callable": "ambilFoto",
       "aksi": "akunSimpan",
       "arah": "keluaran",
       "data": {
         "disinkron": 1
-      }
-    },
-    {
-      "nama": "foto akun diadopsi",
-      "callable": "ambilFoto",
-      "aksi": "akunAdopsi",
-      "arah": "keluaran",
-      "data": {
-        "disinkron": 0
       }
     },
     {
@@ -2230,6 +2194,37 @@
       "data": {
         "dihapus": true
       }
+    },
+    {
+      "nama": "berkas jawaban pendaftaran (admin)",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "jawaban",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "qid": "bukti"
+      }
+    },
+    {
+      "nama": "berkas jawaban pendaftaran",
+      "callable": "ambilFoto",
+      "aksi": "jawaban",
+      "arah": "keluaran",
+      "data": {
+        "tipe": "application/pdf",
+        "base64": "AAAA",
+        "nama": "bukti.pdf"
+      }
+    },
+    {
+      "nama": "foto akun belum ada",
+      "callable": "ambilFoto",
+      "aksi": "akun",
+      "arah": "keluaran",
+      "data": {
+        "ada": false
+      }
     }
   ],
   "tidakSah": [
@@ -2306,69 +2301,153 @@
       }
     },
     {
-      "nama": "daftar: foto SVG",
-      "galat": "tipe",
+      "nama": "daftar: foto akun tidak lagi dikirim",
+      "galat": "foto: kunci tidak dikenal",
       "callable": "daftarProgram",
       "arah": "masukan",
       "data": {
         "programId": "prog-uji-2027",
-        "peran": "peserta",
         "data": {
-          "nama": "Siti Aminah"
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12-07"
+          }
         },
         "foto": {
-          "tipe": "image/svg+xml",
+          "tipe": "image/jpeg",
           "base64": "AAAA"
         }
       }
     },
     {
-      "nama": "daftar: bukti platform tidak dikenal",
-      "galat": "bukti.tiktok",
+      "nama": "daftar: fotoDari tidak lagi diterima",
+      "galat": "fotoDari: kunci tidak dikenal",
       "callable": "daftarProgram",
       "arah": "masukan",
       "data": {
         "programId": "prog-uji-2027",
-        "data": {
-          "nama": "Siti Aminah"
-        },
-        "bukti": {
-          "tiktok": {
-            "tipe": "image/png",
-            "base64": "AAAA"
-          }
-        }
+        "data": {},
+        "fotoDari": "prog-uji-2026"
       }
     },
     {
-      "nama": "daftar: bukti SVG",
+      "nama": "daftar: bukti media sosial tidak lagi diterima",
+      "galat": "bukti: kunci tidak dikenal",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {},
+        "bukti": {}
+      }
+    },
+    {
+      "nama": "daftar: berkas SVG",
       "galat": "tipe",
       "callable": "daftarProgram",
       "arah": "masukan",
       "data": {
         "programId": "prog-uji-2027",
-        "data": {
-          "nama": "Siti Aminah"
-        },
-        "bukti": {
-          "instagram": {
+        "data": {},
+        "berkas": {
+          "bukti": {
             "tipe": "image/svg+xml",
+            "base64": "AAAA",
+            "nama": "a.svg"
+          }
+        }
+      }
+    },
+    {
+      "nama": "daftar: berkas tanpa nama",
+      "galat": "nama",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {},
+        "berkas": {
+          "bukti": {
+            "tipe": "application/pdf",
             "base64": "AAAA"
           }
         }
       }
     },
     {
-      "nama": "daftar: fotoDari berbentuk path",
-      "galat": "fotoDari",
+      "nama": "daftar: enam berkas",
+      "galat": "berkas",
       "callable": "daftarProgram",
       "arah": "masukan",
       "data": {
         "programId": "prog-uji-2027",
-        "data": {
-          "nama": "Siti Aminah"
-        },
-        "fotoDari": "../prog-lain"
+        "data": {},
+        "berkas": {
+          "q0": {
+            "tipe": "application/pdf",
+            "base64": "AAAA",
+            "nama": "bukti.pdf"
+          },
+          "q1": {
+            "tipe": "application/pdf",
+            "base64": "AAAA",
+            "nama": "bukti.pdf"
+          },
+          "q2": {
+            "tipe": "application/pdf",
+            "base64": "AAAA",
+            "nama": "bukti.pdf"
+          },
+          "q3": {
+            "tipe": "application/pdf",
+            "base64": "AAAA",
+            "nama": "bukti.pdf"
+          },
+          "q4": {
+            "tipe": "application/pdf",
+            "base64": "AAAA",
+            "nama": "bukti.pdf"
+          },
+          "q5": {
+            "tipe": "application/pdf",
+            "base64": "AAAA",
+            "nama": "bukti.pdf"
+          }
+        }
+      }
+    },
+    {
+      "nama": "daftar: isian memuat jalur berkas",
+      "galat": "isian",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {},
+        "isian": {
+          "bukti": {
+            "berkas": {
+              "path": "foto/x/y/z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "nama": "daftar: teks jawaban 3001",
+      "galat": "isian",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {},
+        "isian": {
+          "motivasi": {
+            "teks": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
       }
     },
     {
@@ -6435,16 +6514,6 @@
       }
     },
     {
-      "nama": "ambilFoto: jenis tidak dikenal",
-      "galat": "jenis",
-      "callable": "ambilFoto",
-      "arah": "masukan",
-      "data": {
-        "programId": "prog-uji-2027",
-        "jenis": "bukti-instagram"
-      }
-    },
-    {
       "nama": "foto akun: tanpa programId dan uid",
       "galat": "programId",
       "callable": "ambilFoto",
@@ -6517,18 +6586,6 @@
       "arah": "keluaran",
       "data": {
         "ada": true
-      }
-    },
-    {
-      "nama": "keluaran: foto akun tidak ada tetapi berisi",
-      "galat": "tanpa isi",
-      "callable": "ambilFoto",
-      "aksi": "akun",
-      "arah": "keluaran",
-      "data": {
-        "ada": false,
-        "bisaAdopsi": false,
-        "base64": "AAAA"
       }
     },
     {
@@ -8243,6 +8300,48 @@
         ]
       },
       "aksi": "sertifikatSiapkan"
+    },
+    {
+      "nama": "ambilFoto: jenis tidak lagi diterima",
+      "galat": "jenis: kunci tidak dikenal",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "jenis": "formal"
+      }
+    },
+    {
+      "nama": "ambilFoto jawaban: tanpa qid",
+      "galat": "qid",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "jawaban",
+        "programId": "prog-uji-2027"
+      }
+    },
+    {
+      "nama": "keluaran: foto akun tidak ada tetapi berisi",
+      "galat": "tanpa isi",
+      "callable": "ambilFoto",
+      "aksi": "akun",
+      "arah": "keluaran",
+      "data": {
+        "ada": false,
+        "base64": "AAAA"
+      }
+    },
+    {
+      "nama": "keluaran: foto akun tidak ada dengan bisaAdopsi",
+      "galat": "bisaAdopsi",
+      "callable": "ambilFoto",
+      "aksi": "akun",
+      "arah": "keluaran",
+      "data": {
+        "ada": false,
+        "bisaAdopsi": false
+      }
     }
   ]
 }

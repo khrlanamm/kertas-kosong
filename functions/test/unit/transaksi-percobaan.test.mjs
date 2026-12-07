@@ -1,6 +1,6 @@
 // Percobaan ulang transaksi pendaftaran dan pembatalan harus bisa dicapai di dalam timeout fungsi. Admin SDK menunggu
 // (backoff eksponensial) sebelum tiap percobaan ulang; dengan 10 percobaan jeda kumulatifnya sekitar 75 detik, melampaui
-// timeout 60 detik `daftarProgram` dan `batalDaftarProgram`, jadi percobaan terakhir tidak pernah tercapai. Tanpa emulator.
+// timeout 60 detik `batalDaftarProgram` (dan terlalu lama untuk `daftarProgram`, 120 detik). Tanpa emulator.
 //
 // Berkas ini SENGAJA mengimpor lib/index.js (node --test menjalankan tiap berkas di proses sendiri) supaya timeout yang
 // diperiksa adalah timeout fungsi yang benar-benar diekspor (`__endpoint`), bukan salinan angka di tes.
@@ -98,24 +98,5 @@ describe("OPSI_TRANSAKSI.maxAttempts", () => {
 
   test("nilai lama (10) melanggar aturan yang sama, jadi tes ini memang menangkapnya", () => {
     for (const nama of ["daftarProgram", "batalDaftarProgram"]) assert.ok(!(jumlahJeda(10) < 0.6 * timeoutMs(akar[nama])), nama);
-  });
-});
-
-describe("bukti media sosial di transaksi (A-125)", () => {
-  test("buktiTersedia: berkas tersimpan hanya dihitung untuk pendaftar lama", () => {
-    const m = { buktiDikirim: ["youtube"], buktiTersimpan: ["instagram"] };
-    assert.deepEqual(T.buktiTersedia(m, true), ["instagram", "youtube"]);
-    assert.deepEqual(T.buktiTersedia(m, false), ["youtube"]);
-    assert.deepEqual(T.buktiTersedia({ buktiDikirim: [], buktiTersimpan: [] }, true), []);
-    // Pemanggil langsung transaksi (uji lama) tanpa kedua kolom: tidak ada bukti.
-    assert.deepEqual(T.buktiTersedia({}, true), []);
-  });
-
-  test("petaBuktiPath: jalur dihitung server; kosong menjadi null", () => {
-    assert.equal(T.petaBuktiPath("p1", "u1", []), null);
-    assert.deepEqual(T.petaBuktiPath("p1", "u1", ["instagram", "youtube"]), {
-      instagram: "foto/p1/u1/bukti-instagram",
-      youtube: "foto/p1/u1/bukti-youtube",
-    });
   });
 });

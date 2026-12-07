@@ -65,7 +65,7 @@ const daftarFixtureDokumen = () =>
 describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
   test("versi dan kebijakan", () => {
     assert.equal(S.VERSI_KONTRAK, "1.2");
-    assert.equal(S.VERSI_KEBIJAKAN, "2026-12-05");
+    assert.equal(S.VERSI_KEBIJAKAN, "2026-12-07");
   });
 
   test("batas bagian 3", () => {
@@ -78,10 +78,12 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.judulProgramMaks, 120);
     assert.equal(B.deskripsiMaks, 5000);
     assert.equal(B.panduanMaks, 5000);
-    assert.equal(B.pertanyaanMaks, 5);
-    assert.equal(B.pertanyaanJawabanMin, 20);
-    assert.equal(B.pertanyaanJawabanMaks, 1000);
-    assert.equal(B.pertanyaanJawabanBawaan, 300);
+    assert.equal(B.pendaftaranPertanyaanMaks, 15);
+    assert.equal(B.pendaftaranBerkasMaks, 5);
+    assert.equal(B.pendaftaranKeteranganMaks, 2000);
+    assert.equal(B.pendaftaranOpsiMaks, 20);
+    assert.equal(B.pendaftaranTeksMaks, 3000);
+    assert.equal(B.pendaftaranBerkasTotalByte, 8 * 1024 * 1024);
     assert.equal(B.berakhirMinHari, 7);
     assert.equal(B.bukaAbsenSebelumMenit, 60);
     assert.equal(B.bukaAbsenSesudahMenit, 180);
@@ -91,11 +93,8 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.kodeKunciMenit, 5);
     assert.equal(B.kodeJumlahKunciMenetap, 3);
     assert.equal(B.kodeTebakanMaks, 15);
-    assert.equal(B.alamatMin, 10);
+    assert.equal(B.alamatMin, 5);
     assert.equal(B.alamatMaks, 300);
-    assert.equal(B.alamatSeminarMin, 5);
-    assert.equal(B.suratMotivasiMin, 100);
-    assert.equal(B.suratMotivasiMaks, 3000);
     assert.equal(B.abstrakMin, 100);
     assert.equal(B.abstrakMaks, 1500);
     assert.equal(B.koreksiDeltaMaks, 1000);
@@ -128,7 +127,6 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.mapelNamaMaks, 100);
     assert.equal(B.mapelSingkatanMaks, 12);
     assert.equal(B.faseNamaMaks, 60);
-    assert.equal(B.waliHubunganMaks, 40);
     assert.equal(B.kelasMaks, 4);
     assert.equal(B.mapelMaks, 10);
     assert.equal(B.pertemuanProgramMaks, 100);
@@ -142,8 +140,14 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.salinKeTryoutMaks, 100);
     assert.equal(B.usiaDewasa, 18);
     assert.equal(B.usiaPesertaMin, 12);
-    assert.equal(B.usiaPesertaMaks, 30);
-    assert.equal(B.angkatanMin, 2000);
+    assert.equal(B.usiaPesertaMaks, 80);
+    assert.equal(B.angkatanMin, 1980);
+    assert.equal(B.provinsiMaks, 100);
+    assert.equal(B.negaraMaks, 100);
+    assert.equal(B.kampusMaks, 150);
+    assert.equal(B.fakultasMaks, 150);
+    assert.equal(B.prodiMaks, 150);
+    assert.equal(B.minatTeksMaks, 100);
     assert.equal(B.absenSeminarMenit, 240);
     // Kabar dan formulir (A-130)
     assert.equal(B.kabarJudulMin, 3);
@@ -254,7 +258,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
       "sertifikatHapus",
       "sertifikatBuka",
     ]);
-    assert.deepEqual([...S.AKSI.ambilFoto], ["akun", "akunSimpan", "akunAdopsi"]);
+    assert.deepEqual([...S.AKSI.ambilFoto], ["akun", "akunSimpan", "jawaban"]);
     assert.deepEqual([...S.AKSI_OPSIONAL], ["ambilFoto"], "hanya ambilFoto yang menerima panggilan tanpa aksi (A-141)");
     assert.deepEqual({ ...S.KONFIGURASI_FUNGSI.kelolaKabar }, { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 });
     for (const n of Object.keys(S.AKSI)) assert.ok(S.CALLABLE[n], `aksi untuk callable tak dikenal: ${n}`);
@@ -340,7 +344,7 @@ describe("(a) kontrak.dart", () => {
     assert.match(dart, /static const String koleksiBankSoal = r'bank_soal';/);
     assert.match(dart, /static const String callableKelolaProgram = r'kelolaProgram';/);
     assert.match(dart, /static const int batasKuotaMaks = 300;/);
-    assert.match(dart, /static const String versiKebijakan = r'2026-12-05';/);
+    assert.match(dart, /static const String versiKebijakan = r'2026-12-07';/);
     assert.match(dart, /static const List<KueriKlien> daftarKueriKlien/);
     assert.match(dart, /id: r'pu', nama: r'Penalaran Umum', singkatan: r'PU'/);
     for (const k of S.KUERI_KLIEN) assert.ok(dart.includes(`id: r'${k.id}'`), `kueri ${k.id} tidak ada di kontrak.dart`);
@@ -488,10 +492,8 @@ describe("(b) pembantu validasi lain", () => {
   test("hitungKarakter", () => {
     for (const x of v.hitungKarakter) assert.equal(S.hitungKarakter(x.teks), x.hasil, JSON.stringify(x.teks));
   });
-  test("surat motivasi dan abstrak", () => {
-    for (const x of v.suratMotivasi) assert.equal(S.suratMotivasiValid(x.teks), x.valid, x.catatan ?? `${x.teks.length}`);
+  test("abstrak", () => {
     for (const x of v.abstrak) assert.equal(S.abstrakValid(x.teks), x.valid, x.catatan ?? `${x.teks.length}`);
-    assert.equal(S.suratMotivasiValid(123), false);
     assert.equal(S.abstrakValid(null), false);
   });
   test("tanggal WIB", () => {
@@ -523,30 +525,6 @@ describe("(b) pembantu validasi lain", () => {
       assert.equal(S.bukanTautanRapat(salah), false, salah);
     }
     assert.equal(S.bukanTautanRapat(5), false);
-  });
-});
-
-// ------------------------------------------------------------------ (c2) vektor tautan akun media sosial (A-124)
-
-describe("(c2) vektor tautan media sosial lolos tautanSosmedValid sesuai platform", () => {
-  const vektor = bacaJson(join(folderFixture, "vektor-tautan-sosmed.json"));
-
-  test("dua platform, sah dan tidak sah", () => {
-    for (const platform of S.ENUM.platformSosmed) {
-      const daftar = vektor.filter((x) => x.platform === platform);
-      assert.ok(daftar.some((x) => x.valid) && daftar.some((x) => !x.valid), `${platform}: butuh sah dan tidak sah`);
-    }
-    for (const x of vektor) assert.ok(S.ENUM.platformSosmed.includes(x.platform));
-  });
-
-  for (const x of vektor) {
-    test(`${x.platform} ${x.valid ? "sah" : "tidak sah"}: ${x.catatan}`, () => {
-      assert.equal(S.tautanSosmedValid(x.platform, x.url), x.valid, x.url);
-    });
-  }
-
-  test("akun bawaan program sah", () => {
-    for (const [platform, url] of Object.entries(S.AKUN_SOSMED_BAWAAN)) assert.equal(S.tautanSosmedValid(platform, url), true, url);
   });
 });
 

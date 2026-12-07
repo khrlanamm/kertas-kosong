@@ -7,7 +7,7 @@ const F = await import("../../lib/bimbel/berkasFoto.js");
 const S = await import("../../lib/bimbel/skema.js");
 
 const MAKS = 1572864;
-const GALAT = "Foto formal tidak valid.";
+const GALAT = "Foto profil tidak valid.";
 
 /** Buat buffer berukuran `n` byte dengan awalan `awal` (sisanya nol). */
 function buatBerkas(awal, n = awal.length) {
@@ -227,27 +227,13 @@ describe("jalurFoto", () => {
     assert.throws(() => F.jalurFoto("a".repeat(129), "u"), /tidak valid/);
   });
 
-  test("jenis: formal bawaan, bukti media sosial di folder yang sama (A-125)", () => {
-    assert.equal(F.jalurFoto("p1", "u1", "formal"), "foto/p1/u1/formal");
-    assert.equal(F.jalurFoto("p1", "u1", "instagram"), "foto/p1/u1/bukti-instagram");
-    assert.equal(F.jalurFoto("p1", "u1", "youtube"), "foto/p1/u1/bukti-youtube");
-    assert.equal(F.jalurBukti("p1", "u1", "instagram"), "foto/p1/u1/bukti-instagram");
-    for (const j of S.ENUM.jenisFoto) assert.ok(F.jalurFoto("p1", "u1", j).startsWith(F.awalanFotoPendaftar("p1", "u1")));
+  test("folder pendaftar memuat foto dan berkas jawaban", () => {
     assert.equal(F.awalanFotoPendaftar("p1", "u1"), "foto/p1/u1/");
-  });
-
-  test("jenis tidak dikenal ditolak, tidak menjadi segmen jalur", () => {
-    for (const j of ["", "tiktok", "../formal", "bukti-instagram", "Formal"]) {
-      assert.throws(() => F.jalurFoto("p1", "u1", j), /tidak valid/, j);
-    }
+    assert.ok(F.jalurFoto("p1", "u1").startsWith(F.awalanFotoPendaftar("p1", "u1")));
     assert.throws(() => F.awalanFotoPendaftar("p1", "../u1"), /tidak valid/);
-  });
-
-  test("pola JALUR_STORAGE mencakup foto formal dan bukti", () => {
     const pola = S.JALUR_STORAGE.map((j) => j.pola);
     assert.ok(pola.includes("foto/{pid}/{uid}/formal"));
-    assert.ok(pola.includes("foto/{pid}/{uid}/bukti-{platform}"));
-    for (const p of S.ENUM.platformSosmed) assert.equal(F.namaBerkasFoto(p), `bukti-${p}`);
+    assert.ok(pola.includes("foto/{pid}/{uid}/tanya_{qid}_{acak}"));
   });
 });
 
@@ -288,25 +274,7 @@ describe("foto formal akun (A-141 sampai A-143)", () => {
   const prog = (o = {}) => ({ jenis: "bimbel", status: "terbit", ...o });
   const p = (programId, dibuatMs, o = {}) => ({ programId, fotoPath: `foto/${programId}/u1/formal`, dibuatMs, program: prog(), ...o });
 
-  test("calonAdopsiFoto: terbaru dulu, hanya yang punya foto, program ada dan datanya belum dihapus", () => {
-    const daftar = [
-      p("lama", 10),
-      p("baru", 30),
-      p("tengah", 20, { program: prog({ status: "selesai" }) }),
-      p("tanpaFoto", 40, { fotoPath: undefined }),
-      p("kosong", 41, { fotoPath: "" }),
-      p("hilang", 50, { program: null }),
-      p("dihapus", 60, { program: prog({ status: "dihapus" }) }),
-      p("dataHapus", 70, { program: prog({ status: "selesai", dataDihapus: 123 }) }),
-      p("../x", 80),
-    ];
-    assert.deepEqual(F.calonAdopsiFoto(daftar), ["baru", "tengah", "lama"]);
-    assert.deepEqual(F.calonAdopsiFoto(daftar, 2), ["baru", "tengah"]);
-    assert.deepEqual(F.calonAdopsiFoto([p("b", 5), p("a", 5)]), ["a", "b"], "seri: urut id program");
-    assert.deepEqual(F.calonAdopsiFoto([]), []);
-  });
-
-  test("rencanaSinkronFoto: hanya pendaftaran bimbel yang masih berjalan, berbatas, kecuali program pemanggil", () => {
+  test("rencanaSinkronFoto: hanya pendaftaran bimbel yang masih berjalan, berbatas", () => {
     const daftar = [
       p("aktif", 10),
       p("draf", 11, { program: prog({ status: "draf" }) }),
@@ -319,7 +287,6 @@ describe("foto formal akun (A-141 sampai A-143)", () => {
       p("tanpaFoto", 18, { fotoPath: undefined }),
       p("sendiri", 19),
     ];
-    assert.deepEqual(F.rencanaSinkronFoto(daftar, { kecuali: "sendiri" }), { programId: ["draf", "aktif"], dilewati: 0 });
     assert.deepEqual(F.rencanaSinkronFoto(daftar), { programId: ["sendiri", "draf", "aktif"], dilewati: 0 });
     assert.deepEqual(F.rencanaSinkronFoto(daftar, { maks: 1 }), { programId: ["sendiri"], dilewati: 2 });
     assert.equal(S.BATAS.fotoAkunPendaftarMaks, 20);

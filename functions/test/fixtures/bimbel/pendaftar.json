@@ -2,7 +2,7 @@
   "dokumen": "pendaftar",
   "sah": [
     {
-      "nama": "peserta di bawah 18 dengan wali",
+      "nama": "peserta di bawah 18 dengan izin orang tua",
       "id": "uid-peserta-1",
       "data": {
         "uid": "uid-peserta-1",
@@ -12,36 +12,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12-05",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -60,7 +56,7 @@
       }
     },
     {
-      "nama": "peserta dewasa tanpa wali, diterima berkelas",
+      "nama": "peserta dewasa gap year, diterima berkelas",
       "id": "uid-peserta-2",
       "data": {
         "uid": "uid-peserta-2",
@@ -70,29 +66,31 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2006-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "gapYear",
+          "sekolah": "SMA Contoh 1",
+          "tahunLulus": "2025",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2005-01-20",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -125,29 +123,31 @@
         "peran": "",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2006-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "gapYear",
+          "sekolah": "SMA Contoh 1",
+          "tahunLulus": "2025",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2005-01-20",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -177,9 +177,14 @@
         "data": {
           "nama": "Budi Contoh",
           "noHp": "081211112222",
-          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "tanggalLahir": "2001-02-03",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "s1",
           "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas MIPA",
           "jurusan": "Matematika",
           "angkatan": "2023",
           "pilihanMapel": [
@@ -192,7 +197,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -220,13 +225,26 @@
         "jenis": "bimbel",
         "peran": "fasilitator",
         "data": {
-          "nama": "Dewi Contoh",
-          "noHp": "081211112222",
-          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "nama": "Sari Contoh",
+          "noHp": "+6591234567",
+          "tanggalLahir": "1999-08-09",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
-          "kampus": "Universitas Contoh",
-          "jurusan": "Matematika",
-          "angkatan": "2023",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "s2",
+          "negara": "Singapura",
+          "kotaLuar": "Singapura",
+          "kampus": "Institut Contoh",
+          "fakultas": "Pascasarjana",
+          "jurusan": "Pendidikan",
+          "angkatan": "2025",
+          "s1": {
+            "kampus": "Universitas Contoh",
+            "fakultas": "Fakultas MIPA",
+            "prodi": "Matematika",
+            "tahunMasuk": "2019"
+          },
           "pilihanMapel": [
             "pu"
           ],
@@ -236,7 +254,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -266,9 +284,14 @@
         "data": {
           "nama": "Budi Contoh",
           "noHp": "081211112222",
-          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "tanggalLahir": "2001-02-03",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "s1",
           "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas MIPA",
           "jurusan": "Matematika",
           "angkatan": "2023",
           "pilihanMapel": [
@@ -281,7 +304,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": false,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -309,17 +332,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "status": "menunggu",
         "dibuat": {
@@ -340,17 +374,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "status": "diterima",
         "dibuat": {
@@ -382,17 +427,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "status": "diterima",
         "dibuat": {
@@ -424,17 +480,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "status": "diterima",
         "dibuat": {
@@ -461,102 +528,76 @@
       }
     },
     {
-      "nama": "peserta dengan bukti media sosial (A-125)",
-      "id": "uid-peserta-2",
+      "nama": "peserta dengan jawaban pilihan dan berkas",
+      "id": "uid-peserta-1",
       "data": {
-        "uid": "uid-peserta-2",
-        "email": "uid-peserta-2@contoh.id",
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
         "programId": "prog-uji-2027",
         "jenis": "bimbel",
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2005-01-20",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar."
+            },
+            "pilih": {
+              "pilihan": [
+                "a"
+              ]
+            },
+            "bukti": {
+              "berkas": {
+                "path": "foto/prog-uji-2027/uid-peserta-1/tanya_bukti_0123456789abcdef",
+                "nama": "bukti.pdf",
+                "tipe": "application/pdf",
+                "ukuran": 1234
+              }
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
           }
         },
-        "fotoPath": "foto/prog-uji-2027/uid-peserta-2/formal",
-        "status": "diterima",
-        "kelas": "A",
-        "catatanAdmin": "Dokumen lengkap.",
-        "dibuat": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diputuskanOleh": "uid-admin-1",
-        "diputuskanPada": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "buktiPath": {
-          "instagram": "foto/prog-uji-2027/uid-peserta-2/bukti-instagram",
-          "youtube": "foto/prog-uji-2027/uid-peserta-2/bukti-youtube"
-        }
-      }
-    },
-    {
-      "nama": "seminar dengan bukti Instagram saja (A-125)",
-      "id": "uid-peserta-4",
-      "data": {
-        "uid": "uid-peserta-4",
-        "email": "uid-peserta-4@contoh.id",
-        "programId": "seminar-1",
-        "jenis": "seminar",
-        "data": {
-          "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
-          "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
-          "minat": [
-            {
-              "kampus": "Universitas Contoh",
-              "jurusan": "Teknik Contoh"
-            }
-          ]
-        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
         "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
         "dibuat": {
           "_t": "2027-03-01T01:00:00Z"
         },
         "diperbarui": {
           "_t": "2027-03-01T01:00:00Z"
-        },
-        "buktiPath": {
-          "instagram": "foto/seminar-1/uid-peserta-4/bukti-instagram"
         }
       }
     }
   ],
   "tidakSah": [
     {
-      "nama": "alamat peserta 9 karakter",
+      "nama": "alamat peserta 4 karakter",
       "id": "uid-peserta-1",
       "galat": "alamat",
       "data": {
@@ -567,213 +608,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jl. Mawar",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jl. ",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
-            "pada": {
-              "_t": "2027-03-01T01:00:00Z"
-            }
-          }
-        },
-        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
-        "status": "menunggu",
-        "kelas": null,
-        "catatanAdmin": "",
-        "dibuat": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-03-01T01:00:00Z"
-        }
-      }
-    },
-    {
-      "nama": "surat motivasi 99 karakter",
-      "id": "uid-peserta-1",
-      "galat": "motivasi",
-      "data": {
-        "uid": "uid-peserta-1",
-        "email": "uid-peserta-1@contoh.id",
-        "programId": "prog-uji-2027",
-        "jenis": "bimbel",
-        "peran": "peserta",
-        "data": {
-          "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
-          "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
-          "minat": [
-            {
-              "kampus": "Universitas Contoh",
-              "jurusan": "Teknik Contoh"
-            }
-          ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-          "tambahan": {
-            "asal": "Dari teman"
-          },
-          "setuju": {
-            "data": true,
-            "rekaman": true,
-            "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
-            "pada": {
-              "_t": "2027-03-01T01:00:00Z"
-            }
-          }
-        },
-        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
-        "status": "menunggu",
-        "kelas": null,
-        "catatanAdmin": "",
-        "dibuat": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-03-01T01:00:00Z"
-        }
-      }
-    },
-    {
-      "nama": "surat motivasi 3001 karakter",
-      "id": "uid-peserta-1",
-      "galat": "motivasi",
-      "data": {
-        "uid": "uid-peserta-1",
-        "email": "uid-peserta-1@contoh.id",
-        "programId": "prog-uji-2027",
-        "jenis": "bimbel",
-        "peran": "peserta",
-        "data": {
-          "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
-          "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
-          "minat": [
-            {
-              "kampus": "Universitas Contoh",
-              "jurusan": "Teknik Contoh"
-            }
-          ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-          "tambahan": {
-            "asal": "Dari teman"
-          },
-          "setuju": {
-            "data": true,
-            "rekaman": true,
-            "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
-            "pada": {
-              "_t": "2027-03-01T01:00:00Z"
-            }
-          }
-        },
-        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
-        "status": "menunggu",
-        "kelas": null,
-        "catatanAdmin": "",
-        "dibuat": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-03-01T01:00:00Z"
-        }
-      }
-    },
-    {
-      "nama": "surat motivasi hanya spasi di tepi",
-      "id": "uid-peserta-1",
-      "galat": "motivasi",
-      "data": {
-        "uid": "uid-peserta-1",
-        "email": "uid-peserta-1@contoh.id",
-        "programId": "prog-uji-2027",
-        "jenis": "bimbel",
-        "peran": "peserta",
-        "data": {
-          "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
-          "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
-          "minat": [
-            {
-              "kampus": "Universitas Contoh",
-              "jurusan": "Teknik Contoh"
-            }
-          ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "                                                  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx                                                  ",
-          "tambahan": {
-            "asal": "Dari teman"
-          },
-          "setuju": {
-            "data": true,
-            "rekaman": true,
-            "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -803,36 +663,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
+          "noHp": "+62 812-3456-7890",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
-          "noHp": "+6281234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -862,36 +718,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
+          "noHp": "08123",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
-          "noHp": "0812345",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -921,40 +773,311 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2008-02-30",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-02-30",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
           }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kode pos bukan lima angka",
+      "id": "uid-peserta-1",
+      "galat": "kodePos",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "noHp": "081234567890",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "6115",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "jenjang tidak dikenal",
+      "id": "uid-peserta-1",
+      "galat": "jenjang",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "noHp": "081234567890",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "s3",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "SMA tanpa kelas",
+      "id": "uid-peserta-1",
+      "galat": "kelas",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "noHp": "081234567890",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "kelas SMA bebas",
+      "id": "uid-peserta-1",
+      "galat": "kelas",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "noHp": "081234567890",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "12 IPA",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "SMA dengan kolom kuliah",
+      "id": "uid-peserta-1",
+      "galat": "kampus",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "noHp": "081234567890",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          },
+          "kampus": "Universitas Contoh"
         },
         "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
         "status": "menunggu",
@@ -980,36 +1103,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": false,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1039,36 +1158,87 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": false,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
+        },
+        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
+        "status": "menunggu",
+        "kelas": null,
+        "catatanAdmin": "",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "izin orang tua bernilai false",
+      "id": "uid-peserta-1",
+      "galat": "izinOrangTua",
+      "data": {
+        "uid": "uid-peserta-1",
+        "email": "uid-peserta-1@contoh.id",
+        "programId": "prog-uji-2027",
+        "jenis": "bimbel",
+        "peran": "peserta",
+        "data": {
+          "nama": "Siti Aminah",
+          "noHp": "081234567890",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
+          "minat": [
+            {
+              "kampus": "Universitas Contoh",
+              "jurusan": "Teknik Contoh"
+            }
+          ],
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
+          },
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "izinOrangTua": false,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1098,36 +1268,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "26-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "12/2026",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1157,31 +1323,27 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1211,11 +1373,15 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
@@ -1234,25 +1400,17 @@
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1271,9 +1429,9 @@
       }
     },
     {
-      "nama": "eligible SNBP tidak dikenal",
+      "nama": "kolom wali lama",
       "id": "uid-peserta-1",
-      "galat": "eligibleSnbp",
+      "galat": "kunci tidak dikenal",
       "data": {
         "uid": "uid-peserta-1",
         "email": "uid-peserta-1@contoh.id",
@@ -1282,39 +1440,38 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "mungkin",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
+          },
+          "wali": {
+            "nama": "A"
           }
         },
         "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
@@ -1341,41 +1498,37 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
           },
-          "nik": "1234567890123456"
+          "motivasi": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
         },
         "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
         "status": "menunggu",
@@ -1390,9 +1543,9 @@
       }
     },
     {
-      "nama": "kunci tambahan huruf besar",
+      "nama": "jawaban teks 3001 karakter",
       "id": "uid-peserta-1",
-      "galat": "tambahan",
+      "galat": "isian",
       "data": {
         "uid": "uid-peserta-1",
         "email": "uid-peserta-1@contoh.id",
@@ -1401,95 +1554,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "Asal": "x"
+          "isian": {
+            "motivasi": {
+              "teks": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
-            "pada": {
-              "_t": "2027-03-01T01:00:00Z"
-            }
-          }
-        },
-        "fotoPath": "foto/prog-uji-2027/uid-peserta-1/formal",
-        "status": "menunggu",
-        "kelas": null,
-        "catatanAdmin": "",
-        "dibuat": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-03-01T01:00:00Z"
-        }
-      }
-    },
-    {
-      "nama": "jawaban tambahan 1001 karakter",
-      "id": "uid-peserta-1",
-      "galat": "tambahan",
-      "data": {
-        "uid": "uid-peserta-1",
-        "email": "uid-peserta-1@contoh.id",
-        "programId": "prog-uji-2027",
-        "jenis": "bimbel",
-        "peran": "peserta",
-        "data": {
-          "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
-          "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
-          "minat": [
-            {
-              "kampus": "Universitas Contoh",
-              "jurusan": "Teknik Contoh"
-            }
-          ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-          },
-          "setuju": {
-            "data": true,
-            "rekaman": true,
-            "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1520,16 +1610,21 @@
         "data": {
           "nama": "Budi Contoh",
           "noHp": "081211112222",
-          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "tanggalLahir": "2001-02-03",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "s1",
           "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas MIPA",
           "jurusan": "Matematika",
           "angkatan": "2023",
           "pilihanMapel": [
             "pu",
             "ppu",
-            "pk",
-            "pm"
+            "pbm",
+            "pk"
           ],
           "pengalaman": "Pernah mengajar privat dua tahun.",
           "kesanggupan": true,
@@ -1537,7 +1632,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1568,9 +1663,14 @@
         "data": {
           "nama": "Budi Contoh",
           "noHp": "081211112222",
-          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "tanggalLahir": "2001-02-03",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "s1",
           "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas MIPA",
           "jurusan": "Matematika",
           "angkatan": "2023",
           "pilihanMapel": [],
@@ -1580,7 +1680,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1611,9 +1711,14 @@
         "data": {
           "nama": "Budi Contoh",
           "noHp": "081211112222",
-          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "tanggalLahir": "2001-02-03",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "s1",
           "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas MIPA",
           "jurusan": "Matematika",
           "angkatan": "2023",
           "pilihanMapel": [
@@ -1626,7 +1731,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1657,9 +1762,14 @@
         "data": {
           "nama": "Budi Contoh",
           "noHp": "081211112222",
-          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "tanggalLahir": "2001-02-03",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "s1",
           "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas MIPA",
           "jurusan": "Matematika",
           "angkatan": "2023",
           "pilihanMapel": [
@@ -1672,7 +1782,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1703,9 +1813,14 @@
         "data": {
           "nama": "Budi Contoh",
           "noHp": "081211112222",
-          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "tanggalLahir": "2001-02-03",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "s1",
           "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas MIPA",
           "jurusan": "Matematika",
           "angkatan": "23",
           "pilihanMapel": [
@@ -1718,7 +1833,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1749,9 +1864,14 @@
         "data": {
           "nama": "Budi Contoh",
           "noHp": "081211112222",
-          "alamat": "Jalan Contoh Nomor 2, Kota Contoh",
+          "tanggalLahir": "2001-02-03",
+          "provinsi": "Jawa Timur",
           "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "s1",
           "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas MIPA",
           "jurusan": "Matematika",
           "angkatan": "2023",
           "pilihanMapel": [
@@ -1764,12 +1884,12 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
-            }
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. "
+            },
+            "kontrak": true
+          }
         },
         "fotoPath": "foto/prog-uji-2027/uid-tentor-1/formal",
         "status": "menunggu",
@@ -1795,36 +1915,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1854,36 +1970,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1913,36 +2025,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1971,17 +2079,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "fotoPath": "foto/seminar-1/uid-peserta-4/formal",
         "status": "menunggu",
@@ -2005,29 +2124,31 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2006-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "gapYear",
+          "sekolah": "SMA Contoh 1",
+          "tahunLulus": "2025",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2005-01-20",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2068,29 +2189,31 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2006-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "gapYear",
+          "sekolah": "SMA Contoh 1",
+          "tahunLulus": "2025",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2005-01-20",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2133,17 +2256,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "status": "diterima",
         "dibuat": {
@@ -2176,17 +2310,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "status": "diterima",
         "dibuat": {
@@ -2219,17 +2364,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "status": "diterima",
         "dibuat": {
@@ -2262,17 +2418,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "status": "diterima",
         "dibuat": {
@@ -2302,17 +2469,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "status": "diterima",
         "dibuat": {
@@ -2349,17 +2527,28 @@
         "jenis": "seminar",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2005-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XII",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
-          ]
+          ],
+          "setuju": {
+            "data": true,
+            "versi": "2026-12-07",
+            "pada": {
+              "_t": "2027-03-01T01:00:00Z"
+            }
+          }
         },
         "status": "diterima",
         "dibuat": {
@@ -2396,36 +2585,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2455,36 +2640,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2514,36 +2695,32 @@
         "peran": "admin",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2573,36 +2750,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2632,36 +2805,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2691,36 +2860,32 @@
         "peran": "peserta",
         "data": {
           "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
           "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
+          "tanggalLahir": "2010-05-17",
+          "provinsi": "Jawa Timur",
+          "kota": "Kota Contoh",
+          "alamat": "Jalan Contoh Nomor 1",
+          "kodePos": "61155",
+          "jenjang": "sma",
+          "sekolah": "SMA Contoh 1",
+          "kelas": "XI",
           "minat": [
             {
               "kampus": "Universitas Contoh",
               "jurusan": "Teknik Contoh"
             }
           ],
-          "tanggalLahir": "2008-05-17",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "wali": {
-            "nama": "Aminah Contoh",
-            "noHp": "081298765432",
-            "hubungan": "Ibu"
-          },
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
+          "isian": {
+            "motivasi": {
+              "teks": "Saya ingin belajar bersama dan bertumbuh di program ini."
+            }
           },
           "setuju": {
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12",
-            "waliRekaman": true,
-            "waliFoto": true,
+            "izinOrangTua": true,
+            "versi": "2026-12-07",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2737,183 +2902,6 @@
           "_t": "2027-03-01T01:00:00Z"
         },
         "fotoUrl": "https://contoh.id/foto.jpg"
-      }
-    },
-    {
-      "nama": "buktiPath milik orang lain",
-      "id": "uid-peserta-2",
-      "galat": "buktiPath",
-      "data": {
-        "uid": "uid-peserta-2",
-        "email": "uid-peserta-2@contoh.id",
-        "programId": "prog-uji-2027",
-        "jenis": "bimbel",
-        "peran": "peserta",
-        "data": {
-          "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
-          "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
-          "minat": [
-            {
-              "kampus": "Universitas Contoh",
-              "jurusan": "Teknik Contoh"
-            }
-          ],
-          "tanggalLahir": "2005-01-20",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
-          },
-          "setuju": {
-            "data": true,
-            "rekaman": true,
-            "kontrak": true,
-            "versi": "2026-12",
-            "pada": {
-              "_t": "2027-03-01T01:00:00Z"
-            }
-          }
-        },
-        "fotoPath": "foto/prog-uji-2027/uid-peserta-2/formal",
-        "status": "diterima",
-        "kelas": "A",
-        "catatanAdmin": "Dokumen lengkap.",
-        "dibuat": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diputuskanOleh": "uid-admin-1",
-        "diputuskanPada": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "buktiPath": {
-          "instagram": "foto/prog-uji-2027/uid-peserta-1/bukti-instagram"
-        }
-      }
-    },
-    {
-      "nama": "buktiPath platform tertukar",
-      "id": "uid-peserta-2",
-      "galat": "buktiPath",
-      "data": {
-        "uid": "uid-peserta-2",
-        "email": "uid-peserta-2@contoh.id",
-        "programId": "prog-uji-2027",
-        "jenis": "bimbel",
-        "peran": "peserta",
-        "data": {
-          "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
-          "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
-          "minat": [
-            {
-              "kampus": "Universitas Contoh",
-              "jurusan": "Teknik Contoh"
-            }
-          ],
-          "tanggalLahir": "2005-01-20",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
-          },
-          "setuju": {
-            "data": true,
-            "rekaman": true,
-            "kontrak": true,
-            "versi": "2026-12",
-            "pada": {
-              "_t": "2027-03-01T01:00:00Z"
-            }
-          }
-        },
-        "fotoPath": "foto/prog-uji-2027/uid-peserta-2/formal",
-        "status": "diterima",
-        "kelas": "A",
-        "catatanAdmin": "Dokumen lengkap.",
-        "dibuat": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diputuskanOleh": "uid-admin-1",
-        "diputuskanPada": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "buktiPath": {
-          "youtube": "foto/prog-uji-2027/uid-peserta-2/bukti-instagram"
-        }
-      }
-    },
-    {
-      "nama": "buktiPath platform tidak dikenal",
-      "id": "uid-peserta-2",
-      "galat": "buktiPath",
-      "data": {
-        "uid": "uid-peserta-2",
-        "email": "uid-peserta-2@contoh.id",
-        "programId": "prog-uji-2027",
-        "jenis": "bimbel",
-        "peran": "peserta",
-        "data": {
-          "nama": "Siti Aminah",
-          "sekolah": "SMA Contoh 1",
-          "kelas": "12 IPA",
-          "kota": "Kota Contoh",
-          "noHp": "081234567890",
-          "alamat": "Jalan Contoh Nomor 1, Kota Contoh",
-          "minat": [
-            {
-              "kampus": "Universitas Contoh",
-              "jurusan": "Teknik Contoh"
-            }
-          ],
-          "tanggalLahir": "2005-01-20",
-          "eligibleSnbp": "tidak",
-          "nomorSnbp": "",
-          "motivasi": "Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. Saya ingin belajar bersama dan bertumbuh di program ini. ",
-          "tambahan": {
-            "asal": "Dari teman"
-          },
-          "setuju": {
-            "data": true,
-            "rekaman": true,
-            "kontrak": true,
-            "versi": "2026-12",
-            "pada": {
-              "_t": "2027-03-01T01:00:00Z"
-            }
-          }
-        },
-        "fotoPath": "foto/prog-uji-2027/uid-peserta-2/formal",
-        "status": "diterima",
-        "kelas": "A",
-        "catatanAdmin": "Dokumen lengkap.",
-        "dibuat": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "diputuskanOleh": "uid-admin-1",
-        "diputuskanPada": {
-          "_t": "2027-03-01T01:00:00Z"
-        },
-        "buktiPath": {
-          "tiktok": "foto/prog-uji-2027/uid-peserta-2/bukti-tiktok"
-        }
       }
     }
   ]

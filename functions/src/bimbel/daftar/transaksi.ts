@@ -1,7 +1,6 @@
 import { FieldValue, Timestamp, type DocumentData, type DocumentSnapshot, type Firestore } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi } from "../../akses.js";
-import type { DataPendaftaran, DataPendaftaranPeran } from "../../pendaftaran.js";
 import { cerminSeminarTerbuka, sudahHadirSeminar } from "../absen/seminar.js";
 import { jalurFoto } from "../berkasFoto.js";
 import { jendelaDaftar, konfigPeran, programAktif, putusanKunci, type KeanggotaanLama } from "../peran.js";
@@ -16,7 +15,6 @@ import {
   GALAT_BELUM_TERDAFTAR,
   GALAT_DIPUTUSKAN,
   GALAT_KUOTA,
-  GALAT_PROFIL,
   GALAT_PROGRAM_TIDAK_ADA,
   GALAT_PROGRAM_TIDAK_AKTIF,
   jumlahDari,
@@ -25,20 +23,21 @@ import {
   peranPendaftar,
   programTersembunyi,
   putusanBatal,
-  salinanProfil,
   statusAwal,
 } from "./aturan.js";
+import type { HasilSusun, KeadaanDaftar } from "./susun.js";
 
 /**
  * Transaksi pendaftaran dan pembatalan (kontrak 8.1 dan 8.2). Semua keadaan yang menentukan keputusan dibaca di DALAM
- * transaksi (program, pendaftar, keanggotaan, profil), jadi periode, kuota, dan kunci satu-program diperiksa pada
- * keadaan terbaru. Tidak ada efek samping di luar Firestore di dalam transaksi: foto ditangani pemanggil.
+ * transaksi (program, pendaftar, keanggotaan, profil), jadi periode, kuota, kunci satu-program, kelengkapan profil, jenjang,
+ * dan pertanyaan diperiksa pada keadaan terbaru. Tidak ada efek samping di luar Firestore di dalam transaksi: foto dan berkas
+ * jawaban ditangani pemanggil.
  */
 
 /**
  * Pendaftaran serentak ke satu program berebut penghitung, jadi percobaan ulang bawaan Admin SDK (5) dinaikkan sedikit.
  * Jangan lebih tinggi tanpa menghitung jeda: SDK menunggu 1 detik x 1,5^k (jitter +-50%) sebelum percobaan ke-(k+2), jadi
- * 10 percobaan butuh sekitar 75 detik, melampaui timeout 60 detik fungsi, jadi percobaan terakhirnya praktis tak pernah
+ * 10 percobaan butuh sekitar 75 detik, terlalu lama untuk orang yang menunggu di formulir (timeout fungsi 120 detik), jadi percobaan terakhirnya praktis tak pernah
  * tercapai (hanya menyesatkan). 6 percobaan butuh sekitar 13 detik. `test/unit/transaksi-percobaan.test.mjs` menjaga batas ini.
  */
 export const OPSI_TRANSAKSI = { maxAttempts: 6 } as const;
@@ -47,7 +46,12 @@ export interface HasilDaftar {
   status: "menunggu" | "diterima";
   /** True bila dokumen pendaftar baru dibuat (bukan kirim ulang). */
   baru: boolean;
+  /** Berkas jawaban lama yang tidak dirujuk lagi; pemanggil menghapusnya. */
+  lepas: string[];
 }
+
+/** `susunPendaftaran` yang sudah terikat pada kiriman: dijalankan transaksi pada keadaan terbaru. */
+export type Susun = (keadaan: KeadaanDaftar) => HasilSusun;
 
 function programTerbit(snap: DocumentSnapshot): DocumentData {
   const data = snap.data();
@@ -59,13 +63,6 @@ function programTerbit(snap: DocumentSnapshot): DocumentData {
 
 const stempelServer = () => FieldValue.serverTimestamp();
 
-/** Gabungkan salinan aman ke profil. Profil harus sudah ada (diperiksa pemanggil): `update` menolak dokumen yang hilang. */
-function profilUbah(salinan: ReturnType<typeof salinanProfil>): Record<string, unknown> {
-  const ubah: Record<string, unknown> = { ...salinan.isi, diperbarui: stempelServer() };
-  for (const kolom of salinan.hapus) ubah[kolom] = FieldValue.delete();
-  return ubah;
-}
-
 // ---------------------------------------------------------------------------------------------
 // Pendaftaran bimbel
 // ---------------------------------------------------------------------------------------------
@@ -76,16 +73,16 @@ export interface MasukanDaftarBimbel {
   email: string;
   programId: string;
   peran: Peran;
-  /** Hasil `periksaPendaftaranPeran`; `setuju.pada` belum ada, diisi di sini. Foto sudah ditulis pemanggil ke Storage. */
-  data: DataPendaftaranPeran;
+  /** `setuju.pada` belum ada di hasilnya, diisi di sini. Foto dan berkas baru sudah ditulis pemanggil ke Storage. */
+  susun: Susun;
 }
 
 /**
- * Daftar atau ubah pendaftaran bimbel. Urutan galat: program, periode, profil, pendaftar lama (ditolak, peran lain), kuota,
- * kunci. Mengembalikan status pendaftar (kirim ulang tidak mengubah status dan tidak menaikkan penghitung).
+ * Daftar atau ubah pendaftaran bimbel. Urutan galat: program, periode, isi pendaftaran (`susunPendaftaran`), pendaftar lama
+ * (ditolak, peran lain), kuota, kunci. Mengembalikan status pendaftar (kirim ulang tidak mengubah status dan tidak menaikkan penghitung).
  */
 export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar> {
-  const { db, uid, email, programId, peran, data } = m;
+  const { db, uid, email, programId, peran, susun } = m;
   const refProg = db.collection(KOLEKSI.program).doc(programId);
   const refPendaftar = refProg.collection(KOLEKSI.pendaftar).doc(uid);
   const refAnggota = db.collection(KOLEKSI.keanggotaan).doc(uid);
@@ -104,9 +101,9 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
       // Program yang sudah berakhir menutup pendaftaran walau jendela peran masih terbuka (A-72). Pengendali memeriksanya
       // lebih dulu, sebelum foto ditulis; ini pemeriksaan ulang pada keadaan terbaru.
       if (!programAktif(program, sekarangMs)) throw new HttpsError("failed-precondition", galatProgramBerakhir(peran));
-      if (!sPengguna.exists) throw new HttpsError("failed-precondition", GALAT_PROFIL);
-
       const lama = sPendaftar.exists ? (sPendaftar.data() ?? {}) : null;
+      const siap = susun({ program, konfig, profil: sPengguna.data(), lama, sekarang: new Date(sekarangMs) });
+      const { data } = siap;
       if (lama) {
         const galatLama = galatPendaftarLama(lama, peran);
         if (galatLama !== null) throw new HttpsError("failed-precondition", galatLama);
@@ -180,8 +177,7 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
         else tx.set(refAnggota, dokAnggota);
       }
 
-      tx.update(refPengguna, profilUbah(salinanProfil("bimbel", peran, data as unknown as Record<string, unknown>)));
-      return { status: statusAkhir, baru: lama === null } satisfies HasilDaftar;
+      return { status: statusAkhir, baru: lama === null, lepas: siap.lepas } satisfies HasilDaftar;
     }, OPSI_TRANSAKSI),
   );
 }
@@ -195,8 +191,7 @@ export interface MasukanDaftarSeminar {
   uid: string;
   email: string;
   programId: string;
-  /** Hasil `periksaPendaftaran('seminar', ...)`. */
-  data: DataPendaftaran;
+  susun: Susun;
 }
 
 /**
@@ -206,7 +201,7 @@ export interface MasukanDaftarSeminar {
  * dibaca transaksi ini (`galatJendelaSeminar`); kirim ulang tetap mengikuti periode. Status dan kuota tidak berubah.
  */
 export async function daftarSeminar(m: MasukanDaftarSeminar): Promise<HasilDaftar> {
-  const { db, uid, email, programId, data } = m;
+  const { db, uid, email, programId, susun } = m;
   const refProg = db.collection(KOLEKSI.program).doc(programId);
   const refPendaftar = refProg.collection(KOLEKSI.pendaftar).doc(uid);
   const refPengguna = db.collection(KOLEKSI.pengguna).doc(uid);
@@ -219,9 +214,11 @@ export async function daftarSeminar(m: MasukanDaftarSeminar): Promise<HasilDafta
       const program = programTerbit(sProgram);
       const lama = sPendaftar.exists ? (sPendaftar.data() ?? {}) : null;
       const absenTerbuka = cerminSeminarTerbuka(program, sekarangMs);
-      const galatWaktu = galatJendelaSeminar(jendelaDaftar(konfigPeran(program, "peserta"), sekarangMs), absenTerbuka, lama !== null);
+      const konfig = konfigPeran(program, "peserta");
+      const galatWaktu = galatJendelaSeminar(jendelaDaftar(konfig, sekarangMs), absenTerbuka, lama !== null);
       if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
-      if (!sPengguna.exists) throw new HttpsError("failed-precondition", GALAT_PROFIL);
+      const siap = susun({ program, konfig, profil: sPengguna.data(), lama, sekarang: new Date(sekarangMs) });
+      const data = { ...siap.data, setuju: { ...siap.data.setuju, pada: Timestamp.fromMillis(sekarangMs) } };
       if (lama) {
         const galatLama = galatPendaftarLama(lama, "peserta");
         if (galatLama !== null) throw new HttpsError("failed-precondition", galatLama);
@@ -250,8 +247,7 @@ export async function daftarSeminar(m: MasukanDaftarSeminar): Promise<HasilDafta
         tx.update(refProg, { jumlahPendaftar: FieldValue.increment(1) });
       }
 
-      tx.update(refPengguna, profilUbah(salinanProfil("seminar", "peserta", data as unknown as Record<string, unknown>)));
-      return { status, baru: lama === null } satisfies HasilDaftar;
+      return { status, baru: lama === null, lepas: siap.lepas } satisfies HasilDaftar;
     }, OPSI_TRANSAKSI),
   );
 }

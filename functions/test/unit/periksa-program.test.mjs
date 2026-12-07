@@ -4,20 +4,24 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
-import { MS_HARI, PESAN_SALINAN_TERLALU_JAUH, nilaiAwalProgram, pendaftaranKosong, susunPerubahanSalinan } from "../../lib/bimbel/program/bawaan.js";
+import {
+  MS_HARI,
+  PERTANYAAN_MOTIVASI,
+  PESAN_SALINAN_TERLALU_JAUH,
+  nilaiAwalProgram,
+  pendaftaranKosong,
+  susunPerubahanSalinan,
+} from "../../lib/bimbel/program/bawaan.js";
 import {
   PESAN_BELUM_LEWAT_FASE,
   PESAN_KONSULTASI_BIMBEL,
   PESAN_KONSULTASI_BOOL,
   PESAN_KUOTA,
-  PESAN_SOSMED_BENTUK,
-  PESAN_SOSMED_INSTAGRAM,
-  PESAN_SOSMED_SEMINAR,
-  PESAN_SOSMED_YOUTUBE,
   PESAN_TUTUP_SETELAH_BUKA,
   WAKTU_MAKS_MS,
   berakhirBawaanMs,
   periksaProgram,
+  pesanJenjangKosong,
   peringatanJadwalLuarFase,
   petakanWaktuProgram,
   tanggalWibDariMs,
@@ -65,7 +69,12 @@ const SEMINAR_LAMA = "seminar lama dengan kuota besar";
 
 /** Program bimbel contoh yang sudah ada (draf, belum berpertemuan, bukan uji) dengan perubahan `ubah`. */
 const lamaBimbel = (ubah = {}) => ({ ...fixtureProgram(PROGRAM_LENGKAP), status: "draf", pertemuanDibuat: false, uji: false, ...ubah });
-const lamaSeminar = (ubah = {}) => ({ ...fixtureProgram(SEMINAR_LAMA), ...ubah });
+/** Seminar contoh yang sudah memilih jenjang peserta (program terbit wajib punya, A-164). */
+const lamaSeminar = (ubah = {}) => ({
+  ...fixtureProgram(SEMINAR_LAMA),
+  pendaftaran: { ...pendaftaranKosong(), peserta: { info: "", pertanyaan: [], jenjang: ["sma", "gapYear"] } },
+  ...ubah,
+});
 
 const keMsTes = (v) => (v === null ? null : v.toMillis());
 /** `pendaftaran` program contoh dengan waktu berupa milidetik, seperti yang dikirim klien (JSON tidak membawa Timestamp). */
@@ -124,10 +133,9 @@ describe("nilai awal dokumen program", () => {
     assert.equal(d.pertemuanDibuat, false);
     assert.deepEqual([d.jumlahPendaftar, d.jumlahTentor, d.jumlahFasilitator], [0, 0, 0]);
     assert.deepEqual(d.panduan, { peserta: "", tentor: "", fasilitator: "" });
-    assert.deepEqual(d.pendaftaran, pendaftaranKosong());
-    assert.deepEqual(d.pendaftaran.peserta, { info: "", pertanyaan: [] });
+    assert.deepEqual(d.pendaftaran.peserta, { info: "", pertanyaan: [{ ...PERTANYAAN_MOTIVASI }], jenjang: [] });
     for (const peran of ["tentor", "fasilitator"]) {
-      assert.deepEqual(d.pendaftaran[peran], { buka: null, tutup: null, kuota: null, info: "", pertanyaan: [] });
+      assert.deepEqual(d.pendaftaran[peran], { buka: null, tutup: null, kuota: null, info: "", pertanyaan: [], jenjang: [] });
     }
   });
 
@@ -139,7 +147,8 @@ describe("nilai awal dokumen program", () => {
     assert.deepEqual(d.kelas, []);
     assert.equal(d.waktuAcara, "");
     assert.equal(d.tempat, "");
-    for (const k of ["mapel", "fase", "poin", "pendaftaran", "panduan", "tampilNama", "pertemuanDibuat", "berakhir"]) {
+    assert.deepEqual(d.pendaftaran, pendaftaranKosong(), "seminar: tanpa pertanyaan bawaan, jenjang belum dipilih");
+    for (const k of ["mapel", "fase", "poin", "panduan", "tampilNama", "pertemuanDibuat", "berakhir"]) {
       assert.equal(k in d, false, `seminar tidak punya ${k}`);
     }
   });
@@ -324,7 +333,7 @@ describe("periksaProgram: ubah program yang ada", () => {
 
   test("tidak mengubah masukan (lama dan perubahan dibekukan)", () => {
     const lama = bekukan(lamaBimbel());
-    const perubahan = bekukan({ fase: FASE_3.map((f) => ({ ...f })), kuota: 120, pendaftaran: { ...pendaftaranMs(), peserta: { info: "x", pertanyaan: [] } } });
+    const perubahan = bekukan({ fase: FASE_3.map((f) => ({ ...f })), kuota: 120, pendaftaran: { ...pendaftaranMs(), peserta: { info: "x", pertanyaan: [], jenjang: ["sma"] } } });
     harusOk(periksa(lama, perubahan));
   });
 
@@ -430,71 +439,54 @@ describe("periksaProgram: konsultasi (A-117)", () => {
   });
 });
 
-describe("periksaProgram: sosmed (A-124)", () => {
-  const IG = "https://www.instagram.com/komunitaskertaskosong";
-  const YT = "https://www.youtube.com/@komunitaskertaskosong";
-  const sosmed = (wajib = {}, akun = {}) => ({
-    akun: { instagram: IG, youtube: YT, ...akun },
-    wajib: { peserta: [], tentor: [], fasilitator: [], ...wajib },
+describe("periksaProgram: jenjang per peran (A-164)", () => {
+  /** Pendaftaran contoh dengan `jenjang` peran tertentu diganti; `undefined` menghapus kolomnya. */
+  const dengan = (peran, jenjang) => {
+    const p = pendaftaranMs();
+    const konfig = { ...p[peran], jenjang };
+    if (jenjang === undefined) delete konfig.jenjang;
+    return { ...p, [peran]: konfig };
+  };
+
+  test("pesan persis kontrak", () => {
+    assert.equal(pesanJenjangKosong("tentor"), "Pilih jenjang yang boleh mendaftar sebagai tentor sebelum program diterbitkan.");
   });
 
-  test("program baru mendapat bawaan: bimbel semua peran keduanya, seminar hanya peserta", () => {
-    assert.deepEqual(nilaiAwalProgram("bimbel", SEKARANG).sosmed, {
-      akun: { instagram: IG, youtube: YT },
-      wajib: { peserta: ["instagram", "youtube"], tentor: ["instagram", "youtube"], fasilitator: ["instagram", "youtube"] },
-    });
-    assert.deepEqual(nilaiAwalProgram("seminar", SEKARANG).sosmed, {
-      akun: { instagram: IG, youtube: YT },
-      wajib: { peserta: ["instagram", "youtube"], tentor: [], fasilitator: [] },
-    });
+  test("draf boleh kosong; menerbitkan butuh jenjang peserta dan staf yang berjendela", () => {
+    for (const peran of ["peserta", "tentor", "fasilitator"]) {
+      for (const kosong of [[], undefined]) {
+        const pendaftaran = dengan(peran, kosong);
+        harusOk(periksa(lamaBimbel(), { pendaftaran }), `draf ${peran}`);
+        harusGagal(periksa(lamaBimbel(), { status: "terbit", pendaftaran }), pesanJenjangKosong(peran));
+        harusGagal(periksa(lamaBimbel({ status: "terbit" }), { pendaftaran }), pesanJenjangKosong(peran));
+      }
+    }
+  });
+
+  test("staf tanpa jendela pendaftaran tidak perlu jenjang", () => {
+    const pendaftaran = pendaftaranMs();
+    pendaftaran.tentor = { ...pendaftaran.tentor, buka: null, tutup: null, jenjang: [] };
+    harusOk(periksa(lamaBimbel(), { status: "terbit", pendaftaran }));
+  });
+
+  test("seminar: hanya jenjang peserta; seminar tanpa pendaftaran tidak bisa terbit", () => {
+    harusOk(periksa(lamaSeminar({ status: "draf" }), { status: "terbit" }));
+    harusGagal(periksa(lamaSeminar({ status: "draf", pendaftaran: undefined }), { status: "terbit" }), pesanJenjangKosong("peserta"));
+    harusGagal(periksa(lamaSeminar(), { pendaftaran: pendaftaranKosong() }), pesanJenjangKosong("peserta"));
+  });
+
+  test("jenjang asing atau ganda ditolak pada status apa pun", () => {
+    for (const salah of [["s3"], ["sma", "sma"], "sma"]) {
+      assert.equal(periksa(lamaBimbel(), { pendaftaran: dengan("peserta", salah) }).ok, false, JSON.stringify(salah));
+    }
+  });
+
+  test("program baru mulai tertutup dan tetap sah sebagai draf", () => {
     for (const jenis of ["bimbel", "seminar"]) {
       const baru = harusOk(buat(jenis, { judul: "X" }));
-      assert.deepEqual(baru.dokumenBaru.sosmed, nilaiAwalProgram(jenis, SEKARANG).sosmed);
+      assert.deepEqual(baru.dokumenBaru.pendaftaran.peserta.jenjang, []);
       assert.deepEqual(periksaBentukDokumen("program", baru.dokumenBaru), []);
     }
-  });
-
-  test("admin mengubah tautan dan peran; program lama tanpa sosmed tetap sah", () => {
-    const ubah = harusOk(periksa(lamaBimbel(), { sosmed: sosmed({ tentor: ["youtube"] }, { instagram: "https://instagram.com/akun.lain" }) }));
-    assert.deepEqual(ubah.tulis.sosmed.wajib.tentor, ["youtube"]);
-    assert.equal(ubah.tulis.sosmed.akun.instagram, "https://instagram.com/akun.lain");
-    harusOk(periksa(lamaBimbel(), { judul: "Tanpa sosmed" }));
-    harusOk(periksa(lamaSeminar(), { sosmed: sosmed({ peserta: ["instagram"] }) }));
-  });
-
-  test("tautan harus https dengan host platformnya dan jalur akun", () => {
-    for (const salah of ["http://www.instagram.com/k", "https://www.instagram.com", "https://www.instagram.com/", "https://instagram.com.evil.com/k", "https://m.instagram.com/k", "https://www.youtube.com/@k", "", 5]) {
-      harusGagal(periksa(lamaBimbel(), { sosmed: sosmed({}, { instagram: salah }) }), PESAN_SOSMED_INSTAGRAM);
-    }
-    for (const salah of ["https://youtu.be/abc", "https://www.instagram.com/k", "https://WWW.youtube.com/@k", "https://www.youtube.com@evil.com/x"]) {
-      harusGagal(periksa(lamaBimbel(), { sosmed: sosmed({}, { youtube: salah }) }), PESAN_SOSMED_YOUTUBE);
-    }
-    harusOk(periksa(lamaBimbel(), { sosmed: sosmed({}, { youtube: "https://youtube.com/channel/UC123" }) }));
-  });
-
-  test("bentuk salah: platform asing, duplikat, bukan larik, peran hilang, kunci asing", () => {
-    harusGagal(periksa(lamaBimbel(), { sosmed: sosmed({ peserta: ["tiktok"] }) }), PESAN_SOSMED_BENTUK);
-    harusGagal(periksa(lamaBimbel(), { sosmed: sosmed({ peserta: ["instagram", "instagram"] }) }), PESAN_SOSMED_BENTUK);
-    harusGagal(periksa(lamaBimbel(), { sosmed: sosmed({ tentor: "instagram" }) }), PESAN_SOSMED_BENTUK);
-    harusGagal(periksa(lamaBimbel(), { sosmed: { akun: { instagram: IG, youtube: YT }, wajib: { peserta: [] } } }), PESAN_SOSMED_BENTUK);
-    harusGagal(periksa(lamaBimbel(), { sosmed: null }), PESAN_SOSMED_BENTUK);
-    const asing = periksa(lamaBimbel(), { sosmed: { ...sosmed(), lain: 1 } });
-    assert.equal(asing.ok, false);
-  });
-
-  test("seminar hanya boleh mewajibkan peserta", () => {
-    harusGagal(periksa(lamaSeminar(), { sosmed: sosmed({ tentor: ["instagram"] }) }), PESAN_SOSMED_SEMINAR);
-    harusGagal(buat("seminar", { judul: "S", sosmed: sosmed({ fasilitator: ["youtube"] }) }), PESAN_SOSMED_SEMINAR);
-    harusOk(periksa(lamaBimbel(), { sosmed: sosmed({ fasilitator: ["youtube"] }) }));
-  });
-
-  test("salinan membawa sosmed sumber; sumber tanpa sosmed tidak menambahkannya", () => {
-    const s = sosmed({ peserta: ["youtube"] });
-    const salin = susunPerubahanSalinan(lamaBimbel({ sosmed: s }), "Baru", "2027-06-07");
-    assert.equal(salin.ok, true);
-    assert.deepEqual(salin.perubahan.sosmed, s);
-    const tanpa = susunPerubahanSalinan(lamaBimbel(), "Baru", "2027-06-07");
-    assert.equal("sosmed" in tanpa.perubahan, false);
   });
 });
 
@@ -1018,14 +1010,41 @@ describe("periksaProgram: dokumen lama dari klien lama", () => {
 });
 
 describe("periksaProgram: bentuk dokumen sebagai jaring terakhir", () => {
-  test("pertanyaan tambahan: lebih dari 5, id ganda, id huruf besar ditolak", () => {
+  test("pertanyaan pendaftaran: lebih dari 15, id ganda, id huruf besar, dan lebih dari 5 unggahan ditolak", () => {
     const lama = lamaBimbel();
-    const dengan = (pertanyaan) => ({ pendaftaran: { ...pendaftaranMs(), peserta: { info: "", pertanyaan } } });
-    const butir = (id) => ({ id, label: `Pertanyaan ${id}`, wajib: false });
-    harusOk(periksa(lama, dengan(["a", "b", "c", "d", "e"].map(butir))));
-    assert.equal(periksa(lama, dengan(["a", "b", "c", "d", "e", "f"].map(butir))).ok, false);
+    const dengan = (pertanyaan) => ({ pendaftaran: { ...pendaftaranMs(), peserta: { info: "", pertanyaan, jenjang: ["sma"] } } });
+    const butir = (id, jenis = "teks") => ({ id, label: `Pertanyaan ${id}`, jenis, wajib: false });
+    const banyak = (n, jenis) => Array.from({ length: n }, (_, i) => butir(`q${i}`, jenis));
+    harusOk(periksa(lama, dengan(banyak(15))));
+    assert.equal(periksa(lama, dengan(banyak(16))).ok, false);
+    harusOk(periksa(lama, dengan(banyak(5, "gambar"))));
+    assert.equal(periksa(lama, dengan(banyak(6, "berkas"))).ok, false);
     assert.equal(periksa(lama, dengan([butir("a"), butir("a")])).ok, false);
     assert.equal(periksa(lama, dengan([butir("Asal")])).ok, false);
+  });
+
+  test("pertanyaan dinormalkan sebelum disimpan, juga untuk seminar", () => {
+    const pendaftaran = pendaftaranKosong();
+    pendaftaran.peserta = {
+      info: "",
+      jenjang: ["sma"],
+      pertanyaan: [{ id: "asal", label: "  Asal  ", jenis: "teks", wajib: false }],
+    };
+    for (const lama of [lamaSeminar(), lamaBimbel()]) {
+      const h = harusOk(periksa(lama, { pendaftaran }));
+      assert.deepEqual(h.tulis.pendaftaran.peserta.pertanyaan[0], {
+        id: "asal",
+        label: "Asal",
+        keterangan: "",
+        jenis: "teks",
+        wajib: false,
+        banyak: false,
+        opsi: [],
+        maks: BATAS.kabarTeksBawaan,
+        tampilJika: null,
+        ilustrasi: null,
+      });
+    }
   });
 
   test("teks terlalu panjang dan enum asing ditolak", () => {
@@ -1182,7 +1201,7 @@ describe("susunPerubahanSalinan", () => {
       assert.equal(p.pendaftaran[peran].info, sumber.pendaftaran[peran].info);
     }
     assert.deepEqual(p.pendaftaran.peserta, sumber.pendaftaran.peserta);
-    assert.deepEqual(p.pendaftaran.peserta.pertanyaan[0], { id: "asal", label: "Dari mana kamu tahu program ini?", wajib: false, maks: 300 });
+    assert.deepEqual(p.pendaftaran.peserta.pertanyaan[0], { id: "asal", label: "Dari mana kamu tahu program ini?", jenis: "teks", wajib: false, maks: 300 });
   });
 
   test("jam dinding WIB tetap: pukul 08:00 WIB tetap 08:00 WIB setelah digeser", () => {

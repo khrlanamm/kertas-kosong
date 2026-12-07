@@ -1,6 +1,5 @@
 // Tes murni aturan pendaftaran dan pembatalan program (kontrak bagian 8.1 dan 8.2). Tanpa emulator dan tanpa Firebase.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
 const A = await import("../../lib/bimbel/daftar/aturan.js");
@@ -12,12 +11,10 @@ describe("pesan galat persis kontrak", () => {
   test("teks tetap", () => {
     assert.equal(A.GALAT_PROGRAM_TIDAK_ADA, "Program tidak ditemukan.");
     assert.equal(A.GALAT_PROFIL, "Lengkapi profil terlebih dahulu.");
-    assert.equal(A.GALAT_FOTO_BELUM, "Foto formal belum diunggah.");
     assert.equal(A.GALAT_DITOLAK, "Pendaftaranmu di program ini tidak diterima.");
     assert.equal(A.GALAT_KUOTA, "Kuota pendaftaran sudah penuh.");
     assert.equal(A.GALAT_BELUM_TERDAFTAR, "Kamu belum terdaftar di program ini.");
     assert.equal(A.GALAT_DIPUTUSKAN, "Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan.");
-    assert.equal(A.GALAT_SEMINAR_FOTO, "Seminar tidak memakai foto.");
     assert.equal(A.galatPeranLain("tentor"), "Kamu sudah mendaftar sebagai tentor di program ini.");
     assert.equal(A.galatProgramLain("Bimbel Contoh"), "Kamu masih terdaftar di program lain: Bimbel Contoh.");
   });
@@ -136,92 +133,6 @@ describe("putusanBatal", () => {
   });
 });
 
-describe("salinanProfil", () => {
-  const dataPeserta = {
-    nama: "Siti Aminah",
-    sekolah: "SMA Contoh 1",
-    kelas: "Kelas XII",
-    kota: "Kota Contoh",
-    noHp: "081234567890",
-    alamat: "Jalan Contoh Nomor 1",
-    minat: [{ kampus: "Universitas Contoh", jurusan: "Teknik Contoh" }],
-    tanggalLahir: "2005-01-20",
-    eligibleSnbp: "tidak",
-    nomorSnbp: "",
-    motivasi: "rahasia motivasi",
-    setuju: { data: true },
-  };
-  const dataStaf = {
-    nama: "Budi Contoh",
-    noHp: "081211112222",
-    alamat: "Jalan Contoh Nomor 2",
-    kota: "Kota Contoh",
-    kampus: "Universitas Contoh",
-    jurusan: "Matematika",
-    angkatan: "2023",
-    pilihanMapel: ["pk"],
-    kesanggupan: true,
-  };
-
-  // Daftar kunci profil yang diizinkan, dibaca dari firestore.rules supaya tidak bisa menyimpang diam-diam.
-  const rules = readFileSync(new URL("../../../firestore.rules", import.meta.url), "utf8");
-  const cocok = /function profilValid\(d\)\s*\{\s*return d\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)/.exec(rules);
-  const whitelist = cocok ? [...cocok[1].matchAll(/'([^']+)'/g)].map((m) => m[1]) : [];
-
-  test("whitelist profil terbaca dari firestore.rules", () => {
-    assert.ok(whitelist.length >= 10, "daftar kunci profilValid tidak terbaca");
-    assert.ok(whitelist.includes("nama") && whitelist.includes("wali") && whitelist.includes("diperbarui"));
-  });
-
-  test("peserta bimbel dewasa: bidang lama peserta, tanpa wali, wali dihapus", () => {
-    const { isi, hapus } = A.salinanProfil("bimbel", "peserta", dataPeserta);
-    assert.deepEqual(Object.keys(isi).sort(), [
-      "alamat", "eligibleSnbp", "kelas", "kota", "minat", "nama", "noHp", "nomorSnbp", "sekolah", "tanggalLahir",
-    ]);
-    assert.deepEqual(hapus, ["wali"]);
-    assert.equal(isi.nomorSnbp, "");
-  });
-
-  test("peserta bimbel di bawah 18: wali ikut disalin dan tidak dihapus", () => {
-    const wali = { nama: "Aminah Contoh", noHp: "081298765432", hubungan: "Ibu" };
-    const { isi, hapus } = A.salinanProfil("bimbel", "peserta", { ...dataPeserta, wali });
-    assert.deepEqual(isi.wali, wali);
-    assert.deepEqual(hapus, []);
-  });
-
-  test("staf hanya nama, noHp, alamat, kota (tidak menyentuh bidang sekolah)", () => {
-    for (const peran of ["tentor", "fasilitator"]) {
-      const { isi, hapus } = A.salinanProfil("bimbel", peran, dataStaf);
-      assert.deepEqual(Object.keys(isi).sort(), ["alamat", "kota", "nama", "noHp"], peran);
-      assert.deepEqual(hapus, [], peran);
-    }
-  });
-
-  test("seminar: bidang lama tanpa tanggal lahir, SNBP, dan wali; kota hanya bila terisi", () => {
-    const seminar = { nama: "A", sekolah: "S", kelas: "K", kota: "", noHp: "081234567890", alamat: "Jl. Raya 1", minat: [] };
-    const { isi, hapus } = A.salinanProfil("seminar", "peserta", seminar);
-    assert.deepEqual(Object.keys(isi).sort(), ["alamat", "kelas", "minat", "nama", "noHp", "sekolah"]);
-    assert.deepEqual(hapus, []);
-    assert.equal(A.salinanProfil("seminar", "peserta", { ...seminar, kota: "Gresik" }).isi.kota, "Gresik");
-  });
-
-  test("tidak membawa surat motivasi, persetujuan, atau data staf ke profil, dan semua kunci ada di whitelist", () => {
-    const kasus = [
-      A.salinanProfil("bimbel", "peserta", { ...dataPeserta, wali: { nama: "W", noHp: "081200000000", hubungan: "Ayah" } }),
-      A.salinanProfil("bimbel", "peserta", dataPeserta),
-      A.salinanProfil("bimbel", "tentor", dataStaf),
-      A.salinanProfil("bimbel", "fasilitator", dataStaf),
-      A.salinanProfil("seminar", "peserta", dataPeserta),
-    ];
-    for (const { isi, hapus } of kasus) {
-      for (const k of [...Object.keys(isi), ...hapus, "diperbarui"]) assert.ok(whitelist.includes(k), `kunci di luar whitelist: ${k}`);
-      for (const k of ["motivasi", "setuju", "kampus", "jurusan", "angkatan", "pilihanMapel", "kesanggupan", "tambahan"]) {
-        assert.ok(!(k in isi), `bocor ke profil: ${k}`);
-      }
-    }
-  });
-});
-
 describe("siapkanFoto", () => {
   const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01];
   const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d];
@@ -273,85 +184,17 @@ describe("siapkanFoto", () => {
   });
 });
 
-// ------------------------------------------------------------------ bukti media sosial dan foto lama (A-124 sampai A-127)
+// ------------------------------------------------------------------ foto profil
 
-describe("bukti media sosial: pesan galat persis kontrak", () => {
+describe("foto profil dan jenjang: pesan galat persis kontrak (A-142, A-164)", () => {
   test("teks tetap", () => {
-    assert.equal(A.GALAT_BUKTI_BELUM.instagram, "Bukti mengikuti Instagram belum diunggah.");
-    assert.equal(A.GALAT_BUKTI_BELUM.youtube, "Bukti subscribe YouTube belum diunggah.");
-    assert.equal(A.GALAT_BUKTI_TIDAK_VALID.instagram, "Bukti mengikuti Instagram tidak valid.");
-    assert.equal(A.GALAT_BUKTI_TIDAK_VALID.youtube, "Bukti subscribe YouTube tidak valid.");
-    assert.equal(A.GALAT_FOTO_LAMA, "Foto lama tidak ditemukan.");
-    assert.equal(A.GALAT_FOTO_GANDA, "Pilih satu: unggah foto formal baru atau pakai foto lama.");
+    assert.equal(A.GALAT_FOTO_AKUN_BELUM, "Foto profil belum ada. Unggah di halaman Profil lebih dulu.");
+    assert.equal(A.GALAT_FOTO_SIMPAN, "Foto profil gagal disimpan. Coba lagi.");
+    assert.equal(A.GALAT_JENJANG, "Jenjang di profilmu tidak diterima untuk pendaftaran ini.");
   });
 });
 
-describe("foto formal akun: pesan galat persis kontrak (A-141, A-142)", () => {
-  test("teks tetap", () => {
-    assert.equal(A.GALAT_FOTO_AKUN_BELUM, "Foto formal belum ada di profil. Unggah foto formal di halaman Profil lebih dulu.");
-    assert.equal(A.GALAT_FOTO_AKUN_ADA, "Foto formal di profil sudah ada.");
-    assert.equal(A.GALAT_FOTO_SIMPAN, "Foto formal gagal disimpan. Coba lagi.");
-  });
-});
-
-describe("sosmedWajib", () => {
-  const sosmed = (wajib) => ({ sosmed: { akun: {}, wajib } });
-
-  test("program tanpa sosmed (program lama) tidak mewajibkan apa pun", () => {
-    for (const peran of ["peserta", "tentor", "fasilitator"]) assert.deepEqual(A.sosmedWajib({}, peran), []);
-    assert.deepEqual(A.sosmedWajib({ sosmed: null }, "peserta"), []);
-    assert.deepEqual(A.sosmedWajib({ sosmed: { akun: {} } }, "peserta"), []);
-    assert.deepEqual(A.sosmedWajib({ sosmed: { wajib: { peserta: "instagram" } } }, "peserta"), []);
-  });
-
-  test("per peran, urut platform, nilai asing diabaikan", () => {
-    const p = sosmed({ peserta: ["youtube", "instagram"], tentor: ["youtube"], fasilitator: [] });
-    assert.deepEqual(A.sosmedWajib(p, "peserta"), ["instagram", "youtube"]);
-    assert.deepEqual(A.sosmedWajib(p, "tentor"), ["youtube"]);
-    assert.deepEqual(A.sosmedWajib(p, "fasilitator"), []);
-    assert.deepEqual(A.sosmedWajib(sosmed({ peserta: ["tiktok", "instagram"] }), "peserta"), ["instagram"]);
-  });
-});
-
-describe("galatBuktiKurang", () => {
-  test("null bila semua wajib tersedia; pesan platform pertama yang kurang", () => {
-    assert.equal(A.galatBuktiKurang([], []), null);
-    assert.equal(A.galatBuktiKurang(["instagram", "youtube"], ["youtube", "instagram"]), null);
-    assert.equal(A.galatBuktiKurang(["instagram", "youtube"], []), A.GALAT_BUKTI_BELUM.instagram);
-    assert.equal(A.galatBuktiKurang(["instagram", "youtube"], ["instagram"]), A.GALAT_BUKTI_BELUM.youtube);
-    assert.equal(A.galatBuktiKurang(["youtube"], new Set(["instagram"])), A.GALAT_BUKTI_BELUM.youtube);
-    assert.equal(A.galatBuktiKurang([], ["instagram"]), null, "bukti yang tidak diwajibkan tetap boleh");
-  });
-});
-
-describe("daftar di tempat (A-146)", () => {
-  test("tidak ada lagi pengecualian bukti media sosial untuk daftar di tempat", () => {
-    assert.equal(A.lewatiSyaratSosmedSeminar, undefined);
-  });
-});
-
-describe("siapkanBukti", () => {
-  const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01];
-  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d];
-  const berkas = (awal, n = awal.length) => {
-    const b = Buffer.alloc(n);
-    Buffer.from(awal).copy(b);
-    return b;
-  };
-  const kirim = (tipe, b) => ({ tipe, base64: b.toString("base64") });
-
-  test("aturan sama dengan foto formal; galat memakai pesan platformnya", () => {
-    const sah = A.siapkanBukti("instagram", kirim("image/png", berkas(PNG, 300)));
-    assert.equal(sah.galat, null);
-    assert.equal(sah.tipe, "image/png");
-    assert.equal(A.siapkanBukti("instagram", kirim("image/jpeg", berkas(PNG))).galat, A.GALAT_BUKTI_TIDAK_VALID.instagram);
-    assert.equal(A.siapkanBukti("youtube", kirim("image/jpeg", berkas(JPEG, MAKS + 1))).galat, A.GALAT_BUKTI_TIDAK_VALID.youtube);
-    assert.equal(A.siapkanBukti("youtube", { tipe: "image/jpeg", base64: "data:image/jpeg;base64,AAAA" }).galat, A.GALAT_BUKTI_TIDAK_VALID.youtube);
-    assert.equal(A.siapkanBukti("youtube", kirim("image/svg+xml", Buffer.from("<svg></svg>....."))).galat, A.GALAT_BUKTI_TIDAK_VALID.youtube);
-  });
-});
-
-describe("periksaFotoLama (fotoDari)", () => {
+describe("periksaFotoLama", () => {
   const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01];
   test("tanda tangan dan ukuran diperiksa ulang; tipe dari isi", () => {
     const b = Buffer.alloc(200);

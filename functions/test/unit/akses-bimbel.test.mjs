@@ -150,7 +150,7 @@ const semuaPeta = [
       "sertifikatBuka",
     ],
   ],
-  ["ambilFoto", AKSI_FOTO, petaAksiAmbilFoto, ["akun", "akunSimpan", "akunAdopsi"]],
+  ["ambilFoto", AKSI_FOTO, petaAksiAmbilFoto, ["akun", "akunSimpan", "jawaban"]],
 ];
 
 for (const [nama, daftar, peta, kontrak] of semuaPeta) {
@@ -268,7 +268,7 @@ test("opsi runtime sesuai tabel kontrak bagian 8.0", () => {
   assert.equal(barrel.absen.__endpoint.cpu, 1);
 
   // Fungsi lama yang berubah (diekspor lewat index akar): daftarProgram dan batalDaftarProgram ada di tabel 8.0.
-  const tabelAkar = { daftarProgram: [60, 1024, 20, 10], batalDaftarProgram: [60, 256, 40, 10] };
+  const tabelAkar = { daftarProgram: [120, 1024, 10, 10], batalDaftarProgram: [60, 256, 40, 10] };
   for (const [nama, [timeout, memori, konkurensi, maks]] of Object.entries(tabelAkar)) {
     const ep = akar[nama].__endpoint;
     assert.equal(ep.timeoutSeconds, timeout, `${nama} timeout`);

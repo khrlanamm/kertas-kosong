@@ -23,6 +23,7 @@ import {
   type IsianJawaban,
   type IsianKeluaran,
   type IsianMasukan,
+  type JenisPertanyaanPendaftaran,
   type MasukanKabarSimpan,
   type Peran,
   type PertanyaanKabar,
@@ -279,10 +280,22 @@ export function periksaTerbuka(kabar: Record<string, unknown> | null, sekarangMs
 }
 
 /**
+ * Bagian formulir yang dibaca pengisian. Dipakai formulir kabar dan pertanyaan pendaftaran (A-165); `gambar` hanya ada di
+ * pendaftaran.
+ */
+export interface FormulirIsian {
+  pertanyaan: readonly (Pick<PertanyaanKabar, "id" | "label" | "wajib" | "banyak" | "opsi" | "maks" | "tampilJika"> & {
+    jenis: JenisPertanyaanPendaftaran;
+  })[];
+}
+
+const unggahan = (jenis: string): boolean => jenis === "berkas" || jenis === "gambar";
+
+/**
  * Id pertanyaan yang tampil untuk jawaban pilihan `pilihan`. Pertanyaan tanpa `tampilJika` selalu tampil; pertanyaan bersyarat
  * tampil bila jawaban pertanyaan rujukannya (selalu tidak bersyarat, `galatFormulirKabar`) memuat opsi `nilai`.
  */
-export function pertanyaanTampil(formulir: FormulirKabar, pilihan: Readonly<Record<string, readonly string[]>>): Set<string> {
+export function pertanyaanTampil(formulir: FormulirIsian, pilihan: Readonly<Record<string, readonly string[]>>): Set<string> {
   const tampil = new Set<string>();
   for (const p of formulir.pertanyaan) {
     if (p.tampilJika === null || (pilihan[p.tampilJika.id] ?? []).includes(p.tampilJika.nilai)) tampil.add(p.id);
@@ -331,7 +344,7 @@ function berkasLama(lama: Record<string, unknown> | null, qid: string): IsianJaw
  * kosong berarti tidak dijawab; pertanyaan wajib yang tampil harus dijawab.
  */
 export function putuskanIsian(
-  formulir: FormulirKabar,
+  formulir: FormulirIsian,
   masukan: Readonly<Record<string, IsianMasukan>>,
   berkasBaru: Readonly<Record<string, BerkasSiap>>,
   lama: Record<string, unknown> | null,
@@ -347,7 +360,7 @@ export function putuskanIsian(
   for (const qid of Object.keys(berkasBaru)) {
     const p = menurutId.get(qid);
     if (p === undefined) return tolakIsian(GALAT_PERTANYAAN_TIDAK_DIKENAL);
-    if (p.jenis !== "berkas") return tolakIsian(GALAT_ISIAN_SALAH_JENIS);
+    if (!unggahan(p.jenis)) return tolakIsian(GALAT_ISIAN_SALAH_JENIS);
   }
 
   const pilihanMasuk: Record<string, string[]> = {};
@@ -359,7 +372,7 @@ export function putuskanIsian(
   const buang: string[] = [];
   for (const p of formulir.pertanyaan) {
     if (!tampil.has(p.id)) {
-      if (p.jenis === "berkas" && berkasLama(lama, p.id) !== null) buang.push(p.id);
+      if (unggahan(p.jenis) && berkasLama(lama, p.id) !== null) buang.push(p.id);
       continue;
     }
     let dijawab = false;

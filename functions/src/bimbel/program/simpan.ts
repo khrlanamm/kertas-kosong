@@ -1,9 +1,12 @@
+import { getApp } from "firebase-admin/app";
 import { FieldValue, Timestamp, getFirestore, type DocumentData, type DocumentReference, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { KOLEKSI, periksaMasukan, type KeluaranProgramSimpan, type MasukanProgramSimpan } from "../skema.js";
 import { mapelSlot, petakanTransaksiTertutup } from "../pendaftar/umum.js";
 import { perubahanStruktur, rencanaPertemuan } from "../struktur.js";
+import { buatKonteksGambar } from "../banksoal/salin/gambar.js";
+import { GALAT_ILUSTRASI, ilustrasiPendaftaranSah } from "./ilustrasi.js";
 import { hitungKesiapanProgram } from "./kumpulKesiapan.js";
 import { hanyaSertifikat, peringatanJadwalLuarFase, periksaProgram, petakanWaktuProgram, type DokumenProgram } from "./periksaProgram.js";
 import { batasiPeringatanTeks, dimensiHilang, pertemuanKosong, slotKosong, strukturProgram } from "./sinkron.js";
@@ -238,6 +241,8 @@ export async function simpan(req: CallableRequest): Promise<unknown> {
   const galat = periksaMasukan("kelolaProgram", req.data);
   if (galat.length > 0) throw new HttpsError("invalid-argument", galat[0]);
   const masukan = req.data as MasukanProgramSimpan;
+  const konteks = buatKonteksGambar(getApp().options.storageBucket, process.env);
+  if (!ilustrasiPendaftaranSah(masukan.perubahan.pendaftaran, konteks)) throw new HttpsError("invalid-argument", GALAT_ILUSTRASI);
 
   const db = getFirestore();
   return masukan.programId === undefined ? buat(db, uid, masukan) : ubah(db, uid, masukan, masukan.programId);

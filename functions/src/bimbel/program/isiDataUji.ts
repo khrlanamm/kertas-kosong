@@ -150,7 +150,7 @@ const SEKOLAH = ["SMAN 1 Contoh", "SMAN 2 Contoh", "SMA Harapan Contoh", "SMAS N
 const KOTA = ["Gresik", "Surabaya", "Lamongan", "Sidoarjo", "Malang"];
 const KAMPUS = ["Universitas Contoh", "Institut Teknologi Contoh", "Universitas Negeri Contoh"];
 const JURUSAN = ["Teknik Informatika", "Pendidikan Matematika", "Kedokteran", "Akuntansi", "Sastra Inggris"];
-const ELIGIBLE_SNBP = ["ya", "tidak", "belumTahu"] as const;
+const KELAS_SMA = ["X", "XI", "XII"] as const;
 const MOTIVASI =
   "Saya ingin belajar lebih terarah untuk menghadapi UTBK dan masuk ke program studi impian. " +
   "Saya siap mengikuti seluruh sesi dengan disiplin dan aktif bertanya kepada tentor.";
@@ -227,21 +227,28 @@ function tanggalLahirUji(n: number): string {
   return `${tahun}-${String(bulan).padStart(2, "0")}-${String(hari).padStart(2, "0")}`;
 }
 
-function dataPesertaUji(k: KonteksUji, item: ItemUji): DocumentData {
-  const { n } = item;
-  const eligibleSnbp = pilih(ELIGIBLE_SNBP, n);
+/** Salinan profil palsu yang sama untuk semua peran (bentuk `salinProfil`, A-163). */
+function dasarUji(n: number): DocumentData {
   return {
     nama: namaUji(n),
-    sekolah: pilih(SEKOLAH, n),
-    kelas: n % 5 === 0 ? "Alumni" : "Kelas XII",
-    kota: pilih(KOTA, n),
     noHp: noHpUji(n),
-    alamat: `Jalan Contoh No. ${n}, Kecamatan Contoh`,
-    minat: [{ kampus: pilih(KAMPUS, n), jurusan: pilih(JURUSAN, n * 3) }],
     tanggalLahir: tanggalLahirUji(n),
-    eligibleSnbp,
-    nomorSnbp: eligibleSnbp === "ya" ? `SNBP-UJI-${String(n).padStart(4, "0")}` : "",
-    motivasi: MOTIVASI,
+    provinsi: "Jawa Timur",
+    kota: pilih(KOTA, n),
+    alamat: `Jalan Contoh No. ${n}, Kecamatan Contoh`,
+    kodePos: "61161",
+  };
+}
+
+function dataPesertaUji(k: KonteksUji, item: ItemUji): DocumentData {
+  const { n } = item;
+  return {
+    ...dasarUji(n),
+    jenjang: "sma",
+    sekolah: pilih(SEKOLAH, n),
+    kelas: pilih(KELAS_SMA, n),
+    minat: [{ kampus: pilih(KAMPUS, n), jurusan: pilih(JURUSAN, n * 3) }],
+    isian: { motivasi: { teks: MOTIVASI } },
     setuju: { data: true, rekaman: true, kontrak: true, versi: VERSI_KEBIJAKAN, pada: k.waktu },
   };
 }
@@ -252,11 +259,10 @@ function dataStafUji(k: KonteksUji, item: ItemUji): DocumentData {
   const pilihanMapel = [pilih(mapel, item.urut - 1)];
   if (mapel.length > 1 && item.urut % 2 === 0) pilihanMapel.push(pilih(mapel, item.urut));
   return {
-    nama: namaUji(n),
-    noHp: noHpUji(n),
-    alamat: `Jalan Contoh No. ${n}, Kecamatan Contoh`,
-    kota: pilih(KOTA, n),
+    ...dasarUji(n),
+    jenjang: "s1",
     kampus: pilih(KAMPUS, n),
+    fakultas: "Fakultas Contoh",
     jurusan: pilih(JURUSAN, n * 3),
     angkatan: String(2021 + (n % 5)),
     pilihanMapel,

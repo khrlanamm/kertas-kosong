@@ -28,8 +28,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -41,7 +46,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -52,7 +61,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -280,8 +293,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -293,7 +311,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -304,7 +326,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -425,8 +451,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -438,7 +469,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -449,7 +484,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -570,8 +609,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -583,7 +627,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -594,7 +642,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -693,7 +745,7 @@
       }
     },
     {
-      "nama": "lima pertanyaan tambahan",
+      "nama": "lima belas pertanyaan, lima di antaranya unggahan",
       "id": "prog-uji-2027",
       "data": {
         "jenis": "bimbel",
@@ -715,30 +767,99 @@
             "info": "",
             "pertanyaan": [
               {
-                "id": "a",
-                "label": "Pertanyaan a",
+                "id": "q1",
+                "label": "Pertanyaan 1",
+                "jenis": "berkas",
                 "wajib": true
               },
               {
-                "id": "b",
-                "label": "Pertanyaan b",
+                "id": "q2",
+                "label": "Pertanyaan 2",
+                "jenis": "berkas",
                 "wajib": true
               },
               {
-                "id": "c",
-                "label": "Pertanyaan c",
+                "id": "q3",
+                "label": "Pertanyaan 3",
+                "jenis": "berkas",
                 "wajib": true
               },
               {
-                "id": "d",
-                "label": "Pertanyaan d",
+                "id": "q4",
+                "label": "Pertanyaan 4",
+                "jenis": "berkas",
                 "wajib": true
               },
               {
-                "id": "e",
-                "label": "Pertanyaan e",
+                "id": "q5",
+                "label": "Pertanyaan 5",
+                "jenis": "berkas",
+                "wajib": true
+              },
+              {
+                "id": "q6",
+                "label": "Pertanyaan 6",
+                "jenis": "teks",
+                "wajib": true
+              },
+              {
+                "id": "q7",
+                "label": "Pertanyaan 7",
+                "jenis": "teks",
+                "wajib": true
+              },
+              {
+                "id": "q8",
+                "label": "Pertanyaan 8",
+                "jenis": "teks",
+                "wajib": true
+              },
+              {
+                "id": "q9",
+                "label": "Pertanyaan 9",
+                "jenis": "teks",
+                "wajib": true
+              },
+              {
+                "id": "q10",
+                "label": "Pertanyaan 10",
+                "jenis": "teks",
+                "wajib": true
+              },
+              {
+                "id": "q11",
+                "label": "Pertanyaan 11",
+                "jenis": "teks",
+                "wajib": true
+              },
+              {
+                "id": "q12",
+                "label": "Pertanyaan 12",
+                "jenis": "teks",
+                "wajib": true
+              },
+              {
+                "id": "q13",
+                "label": "Pertanyaan 13",
+                "jenis": "teks",
+                "wajib": true
+              },
+              {
+                "id": "q14",
+                "label": "Pertanyaan 14",
+                "jenis": "teks",
+                "wajib": true
+              },
+              {
+                "id": "q15",
+                "label": "Pertanyaan 15",
+                "jenis": "teks",
                 "wajib": true
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -750,7 +871,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -761,7 +886,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -874,79 +1003,6 @@
       }
     },
     {
-      "nama": "bimbel draf dengan syarat media sosial (A-124)",
-      "id": "prog-uji-2027",
-      "data": {
-        "jenis": "bimbel",
-        "judul": "Draf",
-        "deskripsi": "",
-        "status": "draf",
-        "dibuat": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "sosmed": {
-          "akun": {
-            "instagram": "https://www.instagram.com/komunitaskertaskosong",
-            "youtube": "https://www.youtube.com/@komunitaskertaskosong"
-          },
-          "wajib": {
-            "peserta": [
-              "instagram",
-              "youtube"
-            ],
-            "tentor": [
-              "youtube"
-            ],
-            "fasilitator": []
-          }
-        }
-      }
-    },
-    {
-      "nama": "seminar dengan syarat media sosial peserta (A-124)",
-      "id": "seminar-1",
-      "data": {
-        "jenis": "seminar",
-        "judul": "Seminar Contoh",
-        "deskripsi": "",
-        "status": "terbit",
-        "buka": {
-          "_t": "2027-01-05T01:00:00Z"
-        },
-        "tutup": {
-          "_t": "2027-02-20T16:59:00Z"
-        },
-        "kuota": 1000,
-        "seleksi": "otomatis",
-        "jumlahPendaftar": 3,
-        "waktuAcara": "Sabtu, 6 Maret 2027",
-        "tempat": "Aula Contoh",
-        "dibuat": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "sosmed": {
-          "akun": {
-            "instagram": "https://instagram.com/akun.lain",
-            "youtube": "https://youtube.com/channel/UC123"
-          },
-          "wajib": {
-            "peserta": [
-              "instagram",
-              "youtube"
-            ],
-            "tentor": [],
-            "fasilitator": []
-          }
-        }
-      }
-    },
-    {
       "nama": "bimbel selesai dengan pengaturan sertifikat",
       "data": {
         "jenis": "bimbel",
@@ -971,8 +1027,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -984,7 +1045,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -995,7 +1060,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -1094,6 +1163,114 @@
         }
       },
       "id": "prog-uji-2027"
+    },
+    {
+      "nama": "seminar dengan jenjang dan semua jenis pertanyaan",
+      "id": "seminar-1",
+      "data": {
+        "jenis": "seminar",
+        "judul": "Seminar Contoh",
+        "deskripsi": "",
+        "status": "terbit",
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 1000,
+        "seleksi": "otomatis",
+        "jumlahPendaftar": 3,
+        "waktuAcara": "Sabtu, 6 Maret 2027",
+        "tempat": "Aula Contoh",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "pilih",
+                "label": "Pilih satu",
+                "jenis": "pilihan",
+                "wajib": true,
+                "keterangan": "Baris pertama.\nBaris kedua.",
+                "banyak": false,
+                "opsi": [
+                  {
+                    "id": "a",
+                    "label": "Ya"
+                  },
+                  {
+                    "id": "b",
+                    "label": "Tidak"
+                  }
+                ],
+                "maks": null,
+                "tampilJika": null,
+                "ilustrasi": "https://firebasestorage.googleapis.com/v0/b/kertaskosongid.firebasestorage.app/o/pertanyaan%2Fprog-uji-2027%2Fcontoh.png?alt=media&token=abc"
+              },
+              {
+                "id": "cerita",
+                "label": "Ceritakan",
+                "jenis": "teks",
+                "wajib": true,
+                "maks": 3000
+              },
+              {
+                "id": "bukti",
+                "label": "Unggah PDF",
+                "jenis": "berkas",
+                "wajib": false
+              },
+              {
+                "id": "foto",
+                "label": "Unggah gambar",
+                "jenis": "gambar",
+                "wajib": false
+              }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          }
+        }
+      }
     }
   ],
   "tidakSah": [
@@ -1124,8 +1301,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -1137,7 +1319,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -1148,7 +1334,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -1270,8 +1460,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -1283,7 +1478,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -1294,7 +1493,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -1416,8 +1619,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -1429,7 +1637,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -1440,7 +1652,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -1562,8 +1778,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -1575,7 +1796,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -1586,7 +1811,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -1708,8 +1937,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -1721,7 +1955,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -1732,7 +1970,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -1854,8 +2096,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -1867,7 +2114,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -1878,7 +2129,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -2000,8 +2255,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -2013,7 +2273,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -2024,7 +2288,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -2146,8 +2414,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -2159,7 +2432,11 @@
             },
             "kuota": 301,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -2170,7 +2447,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -2292,8 +2573,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -2305,7 +2591,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -2316,7 +2606,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -2438,8 +2732,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -2451,7 +2750,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -2462,7 +2765,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -2584,8 +2891,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -2597,7 +2909,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -2608,7 +2924,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -2730,8 +3050,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -2743,7 +3068,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -2754,7 +3083,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -2875,8 +3208,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -2888,7 +3226,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -2899,7 +3241,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -2991,8 +3337,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -3004,7 +3355,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -3015,7 +3370,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -3107,8 +3466,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -3120,7 +3484,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -3131,7 +3499,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -3228,8 +3600,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -3241,7 +3618,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -3252,7 +3633,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -3374,8 +3759,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -3387,7 +3777,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -3398,7 +3792,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -3514,8 +3912,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -3527,7 +3930,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -3538,7 +3945,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -3648,8 +4059,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -3661,7 +4077,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -3672,7 +4092,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -3782,8 +4206,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -3795,7 +4224,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -3806,7 +4239,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -3916,8 +4353,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -3929,7 +4371,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -3940,7 +4386,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -4122,8 +4572,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -4135,7 +4590,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -4146,7 +4605,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -4268,8 +4731,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -4281,7 +4749,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -4292,7 +4764,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -4414,8 +4890,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -4427,7 +4908,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -4438,7 +4923,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -4560,8 +5049,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -4573,7 +5067,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -4584,7 +5082,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -4706,8 +5208,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -4719,7 +5226,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -4730,7 +5241,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -4852,8 +5367,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -4865,7 +5385,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -4876,7 +5400,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -4998,8 +5526,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -5011,7 +5544,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -5022,7 +5559,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -5144,8 +5685,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -5157,7 +5703,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -5168,7 +5718,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -5290,8 +5844,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -5303,7 +5862,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -5314,7 +5877,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -5436,8 +6003,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -5449,7 +6021,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -5460,7 +6036,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -5582,8 +6162,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -5595,7 +6180,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -5606,7 +6195,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -5722,8 +6315,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -5735,7 +6333,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -5746,7 +6348,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -5842,7 +6448,7 @@
       }
     },
     {
-      "nama": "enam pertanyaan tambahan",
+      "nama": "enam belas pertanyaan",
       "id": "prog-uji-2027",
       "galat": "jumlah",
       "data": {
@@ -5865,35 +6471,105 @@
             "info": "",
             "pertanyaan": [
               {
-                "id": "a",
-                "label": "a",
+                "id": "q1",
+                "label": "Pertanyaan 1",
+                "jenis": "teks",
                 "wajib": false
               },
               {
-                "id": "b",
-                "label": "b",
+                "id": "q2",
+                "label": "Pertanyaan 2",
+                "jenis": "teks",
                 "wajib": false
               },
               {
-                "id": "c",
-                "label": "c",
+                "id": "q3",
+                "label": "Pertanyaan 3",
+                "jenis": "teks",
                 "wajib": false
               },
               {
-                "id": "d",
-                "label": "d",
+                "id": "q4",
+                "label": "Pertanyaan 4",
+                "jenis": "teks",
                 "wajib": false
               },
               {
-                "id": "e",
-                "label": "e",
+                "id": "q5",
+                "label": "Pertanyaan 5",
+                "jenis": "teks",
                 "wajib": false
               },
               {
-                "id": "f",
-                "label": "f",
+                "id": "q6",
+                "label": "Pertanyaan 6",
+                "jenis": "teks",
+                "wajib": false
+              },
+              {
+                "id": "q7",
+                "label": "Pertanyaan 7",
+                "jenis": "teks",
+                "wajib": false
+              },
+              {
+                "id": "q8",
+                "label": "Pertanyaan 8",
+                "jenis": "teks",
+                "wajib": false
+              },
+              {
+                "id": "q9",
+                "label": "Pertanyaan 9",
+                "jenis": "teks",
+                "wajib": false
+              },
+              {
+                "id": "q10",
+                "label": "Pertanyaan 10",
+                "jenis": "teks",
+                "wajib": false
+              },
+              {
+                "id": "q11",
+                "label": "Pertanyaan 11",
+                "jenis": "teks",
+                "wajib": false
+              },
+              {
+                "id": "q12",
+                "label": "Pertanyaan 12",
+                "jenis": "teks",
+                "wajib": false
+              },
+              {
+                "id": "q13",
+                "label": "Pertanyaan 13",
+                "jenis": "teks",
+                "wajib": false
+              },
+              {
+                "id": "q14",
+                "label": "Pertanyaan 14",
+                "jenis": "teks",
+                "wajib": false
+              },
+              {
+                "id": "q15",
+                "label": "Pertanyaan 15",
+                "jenis": "teks",
+                "wajib": false
+              },
+              {
+                "id": "q16",
+                "label": "Pertanyaan 16",
+                "jenis": "teks",
                 "wajib": false
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -5905,7 +6581,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -5916,7 +6596,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -6012,7 +6696,7 @@
       }
     },
     {
-      "nama": "pertanyaan maks 19",
+      "nama": "pertanyaan maks 3001",
       "id": "prog-uji-2027",
       "galat": "maks",
       "data": {
@@ -6038,8 +6722,13 @@
                 "id": "a",
                 "label": "A",
                 "wajib": false,
-                "maks": 19
+                "maks": 3001,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -6051,7 +6740,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -6062,7 +6755,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -6183,8 +6880,13 @@
               {
                 "id": "Asal",
                 "label": "A",
-                "wajib": false
+                "wajib": false,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -6196,7 +6898,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -6207,7 +6913,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -6329,8 +7039,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -6342,7 +7057,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -6353,7 +7072,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -6475,8 +7198,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -6488,7 +7216,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -6499,7 +7231,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -6622,8 +7358,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -6635,7 +7376,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -6646,7 +7391,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -6763,8 +7512,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -6776,7 +7530,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -6787,7 +7545,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -7061,182 +7823,6 @@
       }
     },
     {
-      "nama": "seminar mewajibkan bukti untuk tentor",
-      "id": "seminar-1",
-      "galat": "sosmed",
-      "data": {
-        "jenis": "seminar",
-        "judul": "Seminar Contoh",
-        "deskripsi": "",
-        "status": "terbit",
-        "buka": {
-          "_t": "2027-01-05T01:00:00Z"
-        },
-        "tutup": {
-          "_t": "2027-02-20T16:59:00Z"
-        },
-        "kuota": 1000,
-        "seleksi": "otomatis",
-        "jumlahPendaftar": 3,
-        "waktuAcara": "Sabtu, 6 Maret 2027",
-        "tempat": "Aula Contoh",
-        "dibuat": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "sosmed": {
-          "akun": {
-            "instagram": "https://instagram.com/akun.lain",
-            "youtube": "https://youtube.com/channel/UC123"
-          },
-          "wajib": {
-            "peserta": [
-              "instagram",
-              "youtube"
-            ],
-            "tentor": [
-              "instagram"
-            ],
-            "fasilitator": []
-          }
-        }
-      }
-    },
-    {
-      "nama": "sosmed tautan Instagram bukan host Instagram",
-      "id": "prog-uji-2027",
-      "galat": "sosmed.akun.instagram",
-      "data": {
-        "jenis": "bimbel",
-        "judul": "Draf",
-        "deskripsi": "",
-        "status": "draf",
-        "dibuat": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "sosmed": {
-          "akun": {
-            "instagram": "https://instagram.com.evil.com/x",
-            "youtube": "https://www.youtube.com/@komunitaskertaskosong"
-          },
-          "wajib": {
-            "peserta": [
-              "instagram",
-              "youtube"
-            ],
-            "tentor": [
-              "youtube"
-            ],
-            "fasilitator": []
-          }
-        }
-      }
-    },
-    {
-      "nama": "sosmed tautan YouTube tanpa jalur akun",
-      "id": "prog-uji-2027",
-      "galat": "sosmed.akun.youtube",
-      "data": {
-        "jenis": "bimbel",
-        "judul": "Draf",
-        "deskripsi": "",
-        "status": "draf",
-        "dibuat": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "sosmed": {
-          "akun": {
-            "instagram": "https://www.instagram.com/komunitaskertaskosong",
-            "youtube": "https://www.youtube.com/"
-          },
-          "wajib": {
-            "peserta": [
-              "instagram",
-              "youtube"
-            ],
-            "tentor": [
-              "youtube"
-            ],
-            "fasilitator": []
-          }
-        }
-      }
-    },
-    {
-      "nama": "sosmed platform ganda",
-      "id": "prog-uji-2027",
-      "galat": "sosmed.wajib.peserta",
-      "data": {
-        "jenis": "bimbel",
-        "judul": "Draf",
-        "deskripsi": "",
-        "status": "draf",
-        "dibuat": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "sosmed": {
-          "akun": {
-            "instagram": "https://www.instagram.com/komunitaskertaskosong",
-            "youtube": "https://www.youtube.com/@komunitaskertaskosong"
-          },
-          "wajib": {
-            "peserta": [
-              "instagram",
-              "instagram"
-            ],
-            "tentor": [
-              "youtube"
-            ],
-            "fasilitator": []
-          }
-        }
-      }
-    },
-    {
-      "nama": "sosmed platform tidak dikenal",
-      "id": "prog-uji-2027",
-      "galat": "sosmed.wajib.tentor",
-      "data": {
-        "jenis": "bimbel",
-        "judul": "Draf",
-        "deskripsi": "",
-        "status": "draf",
-        "dibuat": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "diperbarui": {
-          "_t": "2027-01-02T03:00:00Z"
-        },
-        "sosmed": {
-          "akun": {
-            "instagram": "https://www.instagram.com/komunitaskertaskosong",
-            "youtube": "https://www.youtube.com/@komunitaskertaskosong"
-          },
-          "wajib": {
-            "peserta": [
-              "instagram",
-              "youtube"
-            ],
-            "tentor": [
-              "tiktok"
-            ],
-            "fasilitator": []
-          }
-        }
-      }
-    },
-    {
       "nama": "templat sertifikat tanpa {n}",
       "id": "prog-uji-2027",
       "data": {
@@ -7262,8 +7848,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -7275,7 +7866,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -7286,7 +7881,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -7412,8 +8011,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -7425,7 +8029,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -7436,7 +8044,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -7562,8 +8174,13 @@
                 "id": "asal",
                 "label": "Dari mana kamu tahu program ini?",
                 "wajib": false,
-                "maks": 300
+                "maks": 300,
+                "jenis": "teks"
               }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
             ]
           },
           "tentor": {
@@ -7575,7 +8192,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           },
           "fasilitator": {
             "buka": {
@@ -7586,7 +8207,11 @@
             },
             "kuota": 14,
             "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
-            "pertanyaan": []
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
           }
         },
         "jumlahTentor": 0,
@@ -7684,6 +8309,964 @@
         }
       },
       "galat": "sertifikat.terbuka: wajib"
+    },
+    {
+      "nama": "jenjang tidak dikenal",
+      "id": "prog-uji-2027",
+      "galat": "jenjang",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Bimbel UTBK Angkatan Contoh",
+        "deskripsi": "Program contoh **tiga fase** untuk uji kontrak.",
+        "status": "terbit",
+        "uji": true,
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 200,
+        "seleksi": "manual",
+        "jumlahPendaftar": 0,
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "asal",
+                "label": "Dari mana kamu tahu program ini?",
+                "wajib": false,
+                "maks": 300,
+                "jenis": "teks"
+              }
+            ],
+            "jenjang": [
+              "sma",
+              "s3"
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "jumlahTentor": 0,
+        "jumlahFasilitator": 0,
+        "kelas": [
+          "A",
+          "B"
+        ],
+        "mapel": [
+          {
+            "id": "pu",
+            "nama": "Penalaran Umum",
+            "singkatan": "PU"
+          },
+          {
+            "id": "ppu",
+            "nama": "Pengetahuan dan Pemahaman Umum",
+            "singkatan": "PPU"
+          },
+          {
+            "id": "pbm",
+            "nama": "Pemahaman Bacaan dan Menulis",
+            "singkatan": "PBM"
+          },
+          {
+            "id": "pk",
+            "nama": "Pengetahuan Kuantitatif",
+            "singkatan": "PK"
+          },
+          {
+            "id": "lbi",
+            "nama": "Literasi dalam Bahasa Indonesia",
+            "singkatan": "LBI"
+          },
+          {
+            "id": "lbe",
+            "nama": "Literasi dalam Bahasa Inggris",
+            "singkatan": "LBE"
+          },
+          {
+            "id": "pm",
+            "nama": "Penalaran Matematika",
+            "singkatan": "PM"
+          }
+        ],
+        "fase": [
+          {
+            "no": 1,
+            "nama": "Fase 1",
+            "mulai": "2027-03-01",
+            "selesai": "2027-03-14"
+          },
+          {
+            "no": 2,
+            "nama": "Fase 2",
+            "mulai": "2027-03-15",
+            "selesai": "2027-03-28"
+          },
+          {
+            "no": 3,
+            "nama": "Fase 3",
+            "mulai": "2027-03-29",
+            "selesai": "2027-04-11"
+          }
+        ],
+        "berakhir": {
+          "_t": "2027-04-26T00:00:00Z"
+        },
+        "panduan": {
+          "peserta": "Panduan peserta.",
+          "tentor": "Panduan tentor.",
+          "fasilitator": "Panduan fasilitator."
+        },
+        "poin": {
+          "hadir": 10,
+          "lintasKelas": 0,
+          "bonusMaks": 5,
+          "kodeDetik": 60,
+          "absenMenit": 120,
+          "abstrak": 5,
+          "abstrakHari": 14
+        },
+        "tampilNama": "singkat",
+        "pertemuanDibuat": true,
+        "dibuatOleh": "uid-admin-1",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "jenjang ganda",
+      "id": "prog-uji-2027",
+      "galat": "jenjang",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Bimbel UTBK Angkatan Contoh",
+        "deskripsi": "Program contoh **tiga fase** untuk uji kontrak.",
+        "status": "terbit",
+        "uji": true,
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 200,
+        "seleksi": "manual",
+        "jumlahPendaftar": 0,
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "asal",
+                "label": "Dari mana kamu tahu program ini?",
+                "wajib": false,
+                "maks": 300,
+                "jenis": "teks"
+              }
+            ],
+            "jenjang": [
+              "sma",
+              "sma"
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "jumlahTentor": 0,
+        "jumlahFasilitator": 0,
+        "kelas": [
+          "A",
+          "B"
+        ],
+        "mapel": [
+          {
+            "id": "pu",
+            "nama": "Penalaran Umum",
+            "singkatan": "PU"
+          },
+          {
+            "id": "ppu",
+            "nama": "Pengetahuan dan Pemahaman Umum",
+            "singkatan": "PPU"
+          },
+          {
+            "id": "pbm",
+            "nama": "Pemahaman Bacaan dan Menulis",
+            "singkatan": "PBM"
+          },
+          {
+            "id": "pk",
+            "nama": "Pengetahuan Kuantitatif",
+            "singkatan": "PK"
+          },
+          {
+            "id": "lbi",
+            "nama": "Literasi dalam Bahasa Indonesia",
+            "singkatan": "LBI"
+          },
+          {
+            "id": "lbe",
+            "nama": "Literasi dalam Bahasa Inggris",
+            "singkatan": "LBE"
+          },
+          {
+            "id": "pm",
+            "nama": "Penalaran Matematika",
+            "singkatan": "PM"
+          }
+        ],
+        "fase": [
+          {
+            "no": 1,
+            "nama": "Fase 1",
+            "mulai": "2027-03-01",
+            "selesai": "2027-03-14"
+          },
+          {
+            "no": 2,
+            "nama": "Fase 2",
+            "mulai": "2027-03-15",
+            "selesai": "2027-03-28"
+          },
+          {
+            "no": 3,
+            "nama": "Fase 3",
+            "mulai": "2027-03-29",
+            "selesai": "2027-04-11"
+          }
+        ],
+        "berakhir": {
+          "_t": "2027-04-26T00:00:00Z"
+        },
+        "panduan": {
+          "peserta": "Panduan peserta.",
+          "tentor": "Panduan tentor.",
+          "fasilitator": "Panduan fasilitator."
+        },
+        "poin": {
+          "hadir": 10,
+          "lintasKelas": 0,
+          "bonusMaks": 5,
+          "kodeDetik": 60,
+          "absenMenit": 120,
+          "abstrak": 5,
+          "abstrakHari": 14
+        },
+        "tampilNama": "singkat",
+        "pertemuanDibuat": true,
+        "dibuatOleh": "uid-admin-1",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "pertanyaan pilihan dengan satu opsi",
+      "id": "prog-uji-2027",
+      "galat": "opsi",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Bimbel UTBK Angkatan Contoh",
+        "deskripsi": "Program contoh **tiga fase** untuk uji kontrak.",
+        "status": "terbit",
+        "uji": true,
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 200,
+        "seleksi": "manual",
+        "jumlahPendaftar": 0,
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "p",
+                "label": "Pilih",
+                "jenis": "pilihan",
+                "wajib": true,
+                "opsi": [
+                  {
+                    "id": "a",
+                    "label": "Ya"
+                  }
+                ]
+              }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "jumlahTentor": 0,
+        "jumlahFasilitator": 0,
+        "kelas": [
+          "A",
+          "B"
+        ],
+        "mapel": [
+          {
+            "id": "pu",
+            "nama": "Penalaran Umum",
+            "singkatan": "PU"
+          },
+          {
+            "id": "ppu",
+            "nama": "Pengetahuan dan Pemahaman Umum",
+            "singkatan": "PPU"
+          },
+          {
+            "id": "pbm",
+            "nama": "Pemahaman Bacaan dan Menulis",
+            "singkatan": "PBM"
+          },
+          {
+            "id": "pk",
+            "nama": "Pengetahuan Kuantitatif",
+            "singkatan": "PK"
+          },
+          {
+            "id": "lbi",
+            "nama": "Literasi dalam Bahasa Indonesia",
+            "singkatan": "LBI"
+          },
+          {
+            "id": "lbe",
+            "nama": "Literasi dalam Bahasa Inggris",
+            "singkatan": "LBE"
+          },
+          {
+            "id": "pm",
+            "nama": "Penalaran Matematika",
+            "singkatan": "PM"
+          }
+        ],
+        "fase": [
+          {
+            "no": 1,
+            "nama": "Fase 1",
+            "mulai": "2027-03-01",
+            "selesai": "2027-03-14"
+          },
+          {
+            "no": 2,
+            "nama": "Fase 2",
+            "mulai": "2027-03-15",
+            "selesai": "2027-03-28"
+          },
+          {
+            "no": 3,
+            "nama": "Fase 3",
+            "mulai": "2027-03-29",
+            "selesai": "2027-04-11"
+          }
+        ],
+        "berakhir": {
+          "_t": "2027-04-26T00:00:00Z"
+        },
+        "panduan": {
+          "peserta": "Panduan peserta.",
+          "tentor": "Panduan tentor.",
+          "fasilitator": "Panduan fasilitator."
+        },
+        "poin": {
+          "hadir": 10,
+          "lintasKelas": 0,
+          "bonusMaks": 5,
+          "kodeDetik": 60,
+          "absenMenit": 120,
+          "abstrak": 5,
+          "abstrakHari": 14
+        },
+        "tampilNama": "singkat",
+        "pertemuanDibuat": true,
+        "dibuatOleh": "uid-admin-1",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "ilustrasi bukan tautan penyimpanan",
+      "id": "prog-uji-2027",
+      "galat": "ilustrasi",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Bimbel UTBK Angkatan Contoh",
+        "deskripsi": "Program contoh **tiga fase** untuk uji kontrak.",
+        "status": "terbit",
+        "uji": true,
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 200,
+        "seleksi": "manual",
+        "jumlahPendaftar": 0,
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "p",
+                "label": "Teks",
+                "jenis": "teks",
+                "wajib": true,
+                "ilustrasi": "https://contoh.id/a.png"
+              }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "jumlahTentor": 0,
+        "jumlahFasilitator": 0,
+        "kelas": [
+          "A",
+          "B"
+        ],
+        "mapel": [
+          {
+            "id": "pu",
+            "nama": "Penalaran Umum",
+            "singkatan": "PU"
+          },
+          {
+            "id": "ppu",
+            "nama": "Pengetahuan dan Pemahaman Umum",
+            "singkatan": "PPU"
+          },
+          {
+            "id": "pbm",
+            "nama": "Pemahaman Bacaan dan Menulis",
+            "singkatan": "PBM"
+          },
+          {
+            "id": "pk",
+            "nama": "Pengetahuan Kuantitatif",
+            "singkatan": "PK"
+          },
+          {
+            "id": "lbi",
+            "nama": "Literasi dalam Bahasa Indonesia",
+            "singkatan": "LBI"
+          },
+          {
+            "id": "lbe",
+            "nama": "Literasi dalam Bahasa Inggris",
+            "singkatan": "LBE"
+          },
+          {
+            "id": "pm",
+            "nama": "Penalaran Matematika",
+            "singkatan": "PM"
+          }
+        ],
+        "fase": [
+          {
+            "no": 1,
+            "nama": "Fase 1",
+            "mulai": "2027-03-01",
+            "selesai": "2027-03-14"
+          },
+          {
+            "no": 2,
+            "nama": "Fase 2",
+            "mulai": "2027-03-15",
+            "selesai": "2027-03-28"
+          },
+          {
+            "no": 3,
+            "nama": "Fase 3",
+            "mulai": "2027-03-29",
+            "selesai": "2027-04-11"
+          }
+        ],
+        "berakhir": {
+          "_t": "2027-04-26T00:00:00Z"
+        },
+        "panduan": {
+          "peserta": "Panduan peserta.",
+          "tentor": "Panduan tentor.",
+          "fasilitator": "Panduan fasilitator."
+        },
+        "poin": {
+          "hadir": 10,
+          "lintasKelas": 0,
+          "bonusMaks": 5,
+          "kodeDetik": 60,
+          "absenMenit": 120,
+          "abstrak": 5,
+          "abstrakHari": 14
+        },
+        "tampilNama": "singkat",
+        "pertemuanDibuat": true,
+        "dibuatOleh": "uid-admin-1",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "keterangan pertanyaan 2001 karakter",
+      "id": "prog-uji-2027",
+      "galat": "keterangan",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Bimbel UTBK Angkatan Contoh",
+        "deskripsi": "Program contoh **tiga fase** untuk uji kontrak.",
+        "status": "terbit",
+        "uji": true,
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 200,
+        "seleksi": "manual",
+        "jumlahPendaftar": 0,
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "p",
+                "label": "Teks",
+                "jenis": "teks",
+                "wajib": true,
+                "keterangan": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "jumlahTentor": 0,
+        "jumlahFasilitator": 0,
+        "kelas": [
+          "A",
+          "B"
+        ],
+        "mapel": [
+          {
+            "id": "pu",
+            "nama": "Penalaran Umum",
+            "singkatan": "PU"
+          },
+          {
+            "id": "ppu",
+            "nama": "Pengetahuan dan Pemahaman Umum",
+            "singkatan": "PPU"
+          },
+          {
+            "id": "pbm",
+            "nama": "Pemahaman Bacaan dan Menulis",
+            "singkatan": "PBM"
+          },
+          {
+            "id": "pk",
+            "nama": "Pengetahuan Kuantitatif",
+            "singkatan": "PK"
+          },
+          {
+            "id": "lbi",
+            "nama": "Literasi dalam Bahasa Indonesia",
+            "singkatan": "LBI"
+          },
+          {
+            "id": "lbe",
+            "nama": "Literasi dalam Bahasa Inggris",
+            "singkatan": "LBE"
+          },
+          {
+            "id": "pm",
+            "nama": "Penalaran Matematika",
+            "singkatan": "PM"
+          }
+        ],
+        "fase": [
+          {
+            "no": 1,
+            "nama": "Fase 1",
+            "mulai": "2027-03-01",
+            "selesai": "2027-03-14"
+          },
+          {
+            "no": 2,
+            "nama": "Fase 2",
+            "mulai": "2027-03-15",
+            "selesai": "2027-03-28"
+          },
+          {
+            "no": 3,
+            "nama": "Fase 3",
+            "mulai": "2027-03-29",
+            "selesai": "2027-04-11"
+          }
+        ],
+        "berakhir": {
+          "_t": "2027-04-26T00:00:00Z"
+        },
+        "panduan": {
+          "peserta": "Panduan peserta.",
+          "tentor": "Panduan tentor.",
+          "fasilitator": "Panduan fasilitator."
+        },
+        "poin": {
+          "hadir": 10,
+          "lintasKelas": 0,
+          "bonusMaks": 5,
+          "kodeDetik": 60,
+          "absenMenit": 120,
+          "abstrak": 5,
+          "abstrakHari": 14
+        },
+        "tampilNama": "singkat",
+        "pertemuanDibuat": true,
+        "dibuatOleh": "uid-admin-1",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin-1"
+      }
+    },
+    {
+      "nama": "jenis pertanyaan tidak dikenal",
+      "id": "prog-uji-2027",
+      "galat": "jenis",
+      "data": {
+        "jenis": "bimbel",
+        "judul": "Bimbel UTBK Angkatan Contoh",
+        "deskripsi": "Program contoh **tiga fase** untuk uji kontrak.",
+        "status": "terbit",
+        "uji": true,
+        "buka": {
+          "_t": "2027-01-05T01:00:00Z"
+        },
+        "tutup": {
+          "_t": "2027-02-20T16:59:00Z"
+        },
+        "kuota": 200,
+        "seleksi": "manual",
+        "jumlahPendaftar": 0,
+        "pendaftaran": {
+          "peserta": {
+            "info": "Terbuka untuk siswa kelas 12 dan alumni.",
+            "pertanyaan": [
+              {
+                "id": "p",
+                "label": "Teks",
+                "jenis": "angka",
+                "wajib": true
+              }
+            ],
+            "jenjang": [
+              "sma",
+              "gapYear"
+            ]
+          },
+          "tentor": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          },
+          "fasilitator": {
+            "buka": {
+              "_t": "2027-01-05T01:00:00Z"
+            },
+            "tutup": {
+              "_t": "2027-02-20T16:59:00Z"
+            },
+            "kuota": 14,
+            "info": "Pendaftaran terbuka untuk mahasiswa dan alumni.",
+            "pertanyaan": [],
+            "jenjang": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "jumlahTentor": 0,
+        "jumlahFasilitator": 0,
+        "kelas": [
+          "A",
+          "B"
+        ],
+        "mapel": [
+          {
+            "id": "pu",
+            "nama": "Penalaran Umum",
+            "singkatan": "PU"
+          },
+          {
+            "id": "ppu",
+            "nama": "Pengetahuan dan Pemahaman Umum",
+            "singkatan": "PPU"
+          },
+          {
+            "id": "pbm",
+            "nama": "Pemahaman Bacaan dan Menulis",
+            "singkatan": "PBM"
+          },
+          {
+            "id": "pk",
+            "nama": "Pengetahuan Kuantitatif",
+            "singkatan": "PK"
+          },
+          {
+            "id": "lbi",
+            "nama": "Literasi dalam Bahasa Indonesia",
+            "singkatan": "LBI"
+          },
+          {
+            "id": "lbe",
+            "nama": "Literasi dalam Bahasa Inggris",
+            "singkatan": "LBE"
+          },
+          {
+            "id": "pm",
+            "nama": "Penalaran Matematika",
+            "singkatan": "PM"
+          }
+        ],
+        "fase": [
+          {
+            "no": 1,
+            "nama": "Fase 1",
+            "mulai": "2027-03-01",
+            "selesai": "2027-03-14"
+          },
+          {
+            "no": 2,
+            "nama": "Fase 2",
+            "mulai": "2027-03-15",
+            "selesai": "2027-03-28"
+          },
+          {
+            "no": 3,
+            "nama": "Fase 3",
+            "mulai": "2027-03-29",
+            "selesai": "2027-04-11"
+          }
+        ],
+        "berakhir": {
+          "_t": "2027-04-26T00:00:00Z"
+        },
+        "panduan": {
+          "peserta": "Panduan peserta.",
+          "tentor": "Panduan tentor.",
+          "fasilitator": "Panduan fasilitator."
+        },
+        "poin": {
+          "hadir": 10,
+          "lintasKelas": 0,
+          "bonusMaks": 5,
+          "kodeDetik": 60,
+          "absenMenit": 120,
+          "abstrak": 5,
+          "abstrakHari": 14
+        },
+        "tampilNama": "singkat",
+        "pertemuanDibuat": true,
+        "dibuatOleh": "uid-admin-1",
+        "dibuat": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-01-02T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin-1"
+      }
     }
   ]
 }

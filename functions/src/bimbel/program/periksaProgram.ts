@@ -6,6 +6,7 @@ import {
   akhirFaseMs,
   batasBerakhirMinimalMs,
   geserTanggal,
+  normalPertanyaanPendaftaran,
   pertemuanDalamFase,
   periksaBentukDokumen,
   tanggalWibValid,
@@ -13,6 +14,7 @@ import {
   uraiIdPertemuan,
   type Fase,
   type JenisProgram,
+  type MasukanPertanyaanPendaftaran,
 } from "../skema.js";
 import { periksaStruktur } from "../struktur.js";
 import { WAKTU_MAKS_MS, nilaiAwalProgram, type DokumenProgram } from "./bawaan.js";
@@ -63,6 +65,9 @@ export const PESAN_BELUM_LEWAT_FASE = "Program belum melewati fase terakhir. Uba
 export const PESAN_KONSULTASI_BOOL = "Pilihan Konsultasi Jurusan harus true atau false.";
 export const PESAN_KONSULTASI_BIMBEL = "Konsultasi Jurusan hanya untuk program bimbel.";
 export const PESAN_KUOTA = `Kuota peserta harus bilangan bulat ${BATAS.kuotaMin} sampai ${BATAS.kuotaMaks}.`;
+/** A-164: pendaftaran peran tanpa jenjang selalu tertutup, jadi program tidak boleh terbit seperti itu. */
+export const pesanJenjangKosong = (peran: string): string =>
+  `Pilih jenjang yang boleh mendaftar sebagai ${peran} sebelum program diterbitkan.`;
 export const PESAN_SERTIFIKAT_BENTUK = "Pengaturan sertifikat tidak sah.";
 export const PESAN_SERTIFIKAT_TEMPLAT = `Templat nomor sertifikat harus memuat tepat satu {n} (nomor urut), paling panjang ${BATAS.sertifikatTemplatMaks} karakter, dan hanya huruf, angka, spasi, atau . / _ ( ) -.`;
 
@@ -184,6 +189,47 @@ export function hanyaSertifikat(perubahan: Readonly<Record<string, unknown>>): b
   return kunci.length === 1 && kunci[0] === "sertifikat";
 }
 
+/**
+ * `pendaftaran` dengan pertanyaan yang sudah berbentuk tersimpan (A-165). Bentuk yang salah dibiarkan apa adanya supaya
+ * pemeriksa bentuk dokumen yang melaporkannya.
+ */
+function rapikanPertanyaan(pendaftaran: unknown): unknown {
+  if (!adalahObjek(pendaftaran)) return pendaftaran;
+  const hasil: DokumenProgram = {};
+  for (const [peran, konfigurasi] of Object.entries(pendaftaran)) {
+    if (!adalahObjek(konfigurasi) || !Array.isArray(konfigurasi.pertanyaan)) {
+      hasil[peran] = konfigurasi;
+      continue;
+    }
+    const sah = konfigurasi.pertanyaan.every(
+      (q) => adalahObjek(q) && typeof q.label === "string" && (q.opsi === undefined || (Array.isArray(q.opsi) && q.opsi.every((o) => adalahObjek(o) && typeof o.label === "string"))) && (q.keterangan === undefined || typeof q.keterangan === "string"),
+    );
+    hasil[peran] = sah
+      ? { ...konfigurasi, pertanyaan: (konfigurasi.pertanyaan as MasukanPertanyaanPendaftaran[]).map(normalPertanyaanPendaftaran) }
+      : konfigurasi;
+  }
+  return hasil;
+}
+
+/**
+ * Peran yang pendaftarannya akan dibuka tetapi belum memilih jenjang: peserta selalu (seminar juga), staf bimbel bila
+ * `buka` dan `tutup` terisi.
+ */
+function peranTanpaJenjang(jenis: JenisProgram, pendaftaran: unknown): string | null {
+  const p = adalahObjek(pendaftaran) ? pendaftaran : {};
+  const kosong = (peran: string): boolean => {
+    const k = p[peran];
+    return !adalahObjek(k) || !Array.isArray(k.jenjang) || k.jenjang.length === 0;
+  };
+  if (kosong("peserta")) return "peserta";
+  if (jenis !== "bimbel") return null;
+  for (const peran of PERAN_STAF) {
+    const k = p[peran];
+    if (adalahObjek(k) && k.buka !== null && k.buka !== undefined && k.tutup !== null && k.tutup !== undefined && kosong(peran)) return peran;
+  }
+  return null;
+}
+
 /** Salah satu penghitung (pendaftar, tentor, fasilitator) lebih dari 0. Penghitung yang hilang dibaca 0. */
 const punyaPendaftar = (d: Readonly<DokumenProgram>): boolean =>
   PENGHITUNG.some((k) => {
@@ -268,6 +314,7 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     dasar.uji = typeof perubahan.uji === "boolean" ? perubahan.uji : m.uji === true;
     delete terapan.uji;
   }
+  if (terapan.pendaftaran !== undefined) terapan.pendaftaran = rapikanPertanyaan(terapan.pendaftaran);
   const gabung: DokumenProgram = { ...dasar, ...terapan };
   if (gabung.dibuat === undefined) gabung.dibuat = sekarangMs;
   gabung.diperbarui = sekarangMs;
@@ -335,6 +382,12 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     } else if (typeof k !== "number" || !Number.isInteger(k) || k < BATAS.kuotaMin || k > BATAS.kuotaMaks) {
       return gagal(PESAN_KUOTA);
     }
+  }
+
+  // 12b. jenjang per peran wajib dipilih saat terbit (A-164)
+  if (gabung.status === "terbit") {
+    const peran = peranTanpaJenjang(jenis, gabung.pendaftaran);
+    if (peran !== null) return gagal(pesanJenjangKosong(peran));
   }
 
   // 13. batas `berakhir`: akhir fase terakhir + max(7, abstrakHari) hari

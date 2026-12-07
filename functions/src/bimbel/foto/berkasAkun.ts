@@ -87,12 +87,12 @@ export async function pendaftaranFoto(db: Firestore, uid: string): Promise<Penda
 
 /**
  * Salin foto akun ke setiap pendaftaran uid yang masih berjalan (A-143, `rencanaSinkronFoto`): program bimbel bukan
- * `selesai`/`dihapus`, data belum dihapus, pendaftar punya `fotoPath`; `kecuali` dilewati. Upaya terbaik dan berbatas
+ * `selesai`/`dihapus`, data belum dihapus, pendaftar punya `fotoPath`. Upaya terbaik dan berbatas
  * (`BATAS.fotoAkunPendaftarMaks`; sisanya hanya dicatat): galat per pendaftaran dicatat tanpa data pribadi dan tidak dilempar.
  * Pendaftar yang hilang serentak (batal, keluar) membuat salinannya dihapus lagi (invarian 14). Mengembalikan jumlah salinan
  * yang diperbarui.
  */
-export async function sinkronFotoAkun(db: Firestore, uid: string, foto: FotoSiap, opsi: { kecuali?: string } = {}): Promise<number> {
+export async function sinkronFotoAkun(db: Firestore, uid: string, foto: FotoSiap): Promise<number> {
   let daftar: PendaftaranFoto[];
   try {
     daftar = await pendaftaranFoto(db, uid);
@@ -100,7 +100,7 @@ export async function sinkronFotoAkun(db: Firestore, uid: string, foto: FotoSiap
     logger.warn("Pendaftaran untuk sinkron foto akun tidak terbaca.", { kode: kodeGalat(galat) });
     return 0;
   }
-  const rencana = rencanaSinkronFoto(daftar, { kecuali: opsi.kecuali });
+  const rencana = rencanaSinkronFoto(daftar);
   if (rencana.dilewati > 0) {
     logger.warn("Sinkron foto akun melewati pendaftaran di atas batas.", { dilewati: rencana.dilewati, batas: BATAS.fotoAkunPendaftarMaks });
   }
