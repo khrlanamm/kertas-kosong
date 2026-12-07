@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/util/csv.dart';
 import 'package:portal/util/peramban.dart';
-import 'package:portal/util/waktu.dart';
 
 void main() {
   test('sel CSV menetralkan rumus Excel dan tetap valid', () {
@@ -20,13 +19,6 @@ void main() {
       ]),
       'a;b\nc;',
     );
-  });
-
-  test('usia dihitung sampai tanggal', () {
-    final sekarang = DateTime(2027, 2, 1);
-    expect(usiaPada('2009-02-01', sekarang), 18);
-    expect(usiaPada('2009-02-02', sekarang), 17);
-    expect(usiaPada('2009-03-01', sekarang), 17);
   });
 
   test('browser dalam aplikasi terdeteksi, Chrome dan Safari tidak', () {

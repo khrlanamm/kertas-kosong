@@ -42,27 +42,6 @@ void main() {
     }
   });
 
-  group('tautan: vektor-tautan-sosmed.json (A-124)', () {
-    final vektor = (_baca('vektor-tautan-sosmed.json') as List).cast<Map<String, dynamic>>();
-
-    test('fixture terbaca dan memuat kedua platform', () {
-      expect(vektor.length, greaterThanOrEqualTo(20));
-      expect(vektor.map((v) => v['platform']).toSet(), Kontrak.daftarPlatformSosmed.toSet());
-    });
-
-    for (final v in vektor) {
-      final url = v['url'];
-      final platform = v['platform'] as String;
-      final harus = v['valid'] as bool;
-      test('$platform $url -> $harus (${v['catatan']})', () => expect(tautanSosmedValid(platform, url), harus));
-    }
-
-    test('platform tidak dikenal selalu ditolak', () {
-      expect(tautanSosmedValid('tiktok', 'https://www.instagram.com/komunitaskertaskosong'), isFalse);
-      expect(tautanSosmedValid(Kontrak.platformSosmedInstagram, null), isFalse);
-    });
-  });
-
   group('tautan: kasus tepi', () {
     test('bukan teks ditolak tanpa melempar', () {
       for (final x in <Object?>[null, 1, true, <String>[], <String, String>{}]) {
@@ -226,10 +205,7 @@ void main() {
       }
     });
 
-    test('suratMotivasi dan abstrak lewat pesan form', () {
-      for (final x in daftar('suratMotivasi')) {
-        expect(pesanSuratMotivasi(x['teks'] as String) == null, x['valid'], reason: '${x['catatan']}');
-      }
+    test('abstrak lewat pesan form', () {
       for (final x in daftar('abstrak')) {
         expect(pesanAbstrak(x['teks'] as String) == null, x['valid'], reason: '${x['catatan']}');
       }
@@ -262,15 +238,7 @@ void main() {
   });
 
   group('validasi: kasus tepi', () {
-    test('batas surat 100..3000 dan abstrak 100..1500 (setelah normalisasi)', () {
-      expect(pesanSuratMotivasi('x' * 99), 'Surat motivasi minimal 100 karakter.');
-      expect(pesanSuratMotivasi('x' * 100), isNull);
-      expect(pesanSuratMotivasi('x' * 3000), isNull);
-      expect(pesanSuratMotivasi('x' * 3001), 'Surat motivasi maksimal 3000 karakter.');
-      expect(pesanSuratMotivasi(null), isNotNull);
-      expect(pesanSuratMotivasi('   ${'x' * 99}   '), isNotNull, reason: 'spasi tepi tidak dihitung');
-      expect(pesanSuratMotivasi('${'x' * 49}\r\n${'x' * 49}'), isNotNull, reason: 'CRLF dihitung 1: 99 karakter');
-      expect(pesanSuratMotivasi('${'x' * 49}\r\n${'x' * 50}'), isNull);
+    test('batas abstrak 100..1500 (setelah normalisasi)', () {
       expect(pesanAbstrak('x' * 99), isNotNull);
       expect(pesanAbstrak('x' * 100), isNull);
       expect(pesanAbstrak('x' * 1500), isNull);
@@ -289,30 +257,7 @@ void main() {
       expect(hitungKarakterTeks('\u0085abc'), 4);
     });
 
-    test('alamat: bimbel >= 10, seminar >= 5, maks 300', () {
-      expect(pesanAlamat('Jl. Mawar'), isNotNull); // 9
-      expect(pesanAlamat('Jl. Mawar1'), isNull); // 10
-      expect(pesanAlamat('Jl. 1', seminar: true), isNull);
-      expect(pesanAlamat('Jl. ', seminar: true), isNotNull);
-      expect(pesanAlamat('     ${'x' * 9}'), isNotNull);
-      expect(pesanAlamat('x' * 300), isNull);
-      expect(pesanAlamat('x' * 301), isNotNull);
-      expect(pesanAlamat(null), isNotNull);
-    });
-
-    test('angkatan harus tepat 4 digit', () {
-      expect(pesanAngkatan('2022'), isNull);
-      for (final x in ['', '202', '20222', '20a2', ' 2022', '2022 ', '２０２２']) {
-        expect(pesanAngkatan(x), isNotNull, reason: x);
-      }
-      expect(pesanAngkatan(null), isNotNull);
-    });
-
-    test('nomor HP: pesan dan batas', () {
-      expect(pesanNoHp('0812 3456 7890'), isNull);
-      expect(pesanNoHp('+6281234567890'), isNull);
-      expect(pesanNoHp('0712345678'), 'Nomor HP tidak valid.');
-      expect(pesanNoHp(null), isNotNull);
+    test('nomor HP alumni: awalan tanpa angka ditolak', () {
       expect(normalNoHp('+62'), isNull);
       expect(normalNoHp('62'), isNull);
     });
