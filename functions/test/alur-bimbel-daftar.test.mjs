@@ -2255,6 +2255,32 @@ describe("jawaban dan berkas pendaftaran", () => {
     assert.equal(await bacaPendaftar(seminar, a.uid), undefined);
   });
 
+  test("keluar, hapus akun, hapus data pendaftar, dan hapus program tidak menyisakan berkas jawaban; gambar pertanyaan tetap", async () => {
+    const admin = await alur.akun("tanya-hapus-admin", { admin: true });
+    const pid = await bimbelTanya({ uji: true });
+    const judul = "Bimbel Hapus Berkas";
+    const lain = await bimbelTanya({ uji: true, judul });
+    const [keluar, hapus, tinggal, ikutProgram] = await Promise.all(["keluar", "akun", "tinggal", "program"].map((n) => alur.akun(`tanya-hapus-${n}`)));
+    const kirim = { berkas: { surat: pdf(), layar: gambar() } };
+    for (const x of [keluar, hapus, tinggal]) await daftarPeserta(x, pid, kirim);
+    await daftarPeserta(ikutProgram, lain, kirim);
+    for (const x of [keluar, hapus, tinggal]) assert.equal((await berkasFolder(pid, x.uid)).length, 3, `prasyarat ${x.nama}`);
+
+    await panggil(keluar, "keluarProgram", { programId: pid });
+    assert.deepEqual(await berkasFolder(pid, keluar.uid), []);
+    await panggil(hapus, "hapusAkunSaya", {});
+    assert.deepEqual(await berkasFolder(pid, hapus.uid), []);
+    await ubahProgram(pid, { berakhir: waktu(-MENIT) });
+    await panggil(admin, "hapusPendaftarProgram", { programId: pid });
+    assert.deepEqual(await berkasFolder(pid, tinggal.uid), []);
+
+    const ilustrasi = bucket.file(`pertanyaan/${lain}/ilustrasi.png`);
+    await ilustrasi.save(buatBerkas(PNG), { contentType: "image/png", resumable: false });
+    await panggil(admin, "hapusProgram", { programId: lain, konfirmasi: judul });
+    assert.deepEqual(await berkasFolder(lain, ikutProgram.uid), []);
+    assert.equal((await ilustrasi.exists())[0], true, "program salinan masih merujuk gambar ini");
+  });
+
   test("ambilFoto jawaban: pemilik dan admin membaca (juga 2 MiB); orang lain ditolak; yang tidak ada tidak ditemukan", async () => {
     const pid = await bimbelTanya();
     const a = await alur.akun("tanya-ambil");
