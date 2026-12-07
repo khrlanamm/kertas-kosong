@@ -1,0 +1,46 @@
+// Tautan pendaftaran yang dibuka orang sebelum akunnya siap. Fungsi murni, seperti `tentukan_redirect.dart`: halaman gerbang
+// memakainya untuk menunjukkan langkah menuju formulir, bukan layar masuk generik.
+
+import 'tentukan_redirect.dart' show layak;
+
+/// Keterangan satu tautan pendaftaran.
+class TujuanDaftar {
+  const TujuanDaftar({required this.judul, this.langkahAkhir = 'Isi formulir'});
+
+  final String judul;
+
+  /// Nama langkah ketiga, sesudah akun dan profil.
+  final String langkahAkhir;
+}
+
+const Set<String> _peran = {'peserta', 'tentor', 'fasilitator'};
+
+/// [ke] sebagai tautan pendaftaran, atau null bila bukan (atau tidak aman dipakai sebagai tujuan kembali).
+///
+/// Bentuknya: formulir (`/program/:id/daftar/:peran`), tombol di website (`/daftar/:peran`), halaman program yang tautannya
+/// dibagikan untuk seminar (`/program/:id`), dan absen seminar (`/absen?p` tanpa `s`; `s` berarti pertemuan bimbel, yang
+/// orangnya sudah punya akun).
+TujuanDaftar? tujuanDaftar(String? ke) {
+  if (!layak(ke)) return null;
+  final uri = Uri.parse(ke!);
+  final segmen = [for (final s in uri.pathSegments) if (s.isNotEmpty) s];
+  return switch (segmen) {
+    ['program', _, 'daftar', final p] when _peran.contains(p) => TujuanDaftar(judul: 'Daftar sebagai $p'),
+    ['daftar', final p] when _peran.contains(p) => TujuanDaftar(judul: 'Daftar sebagai $p'),
+    ['program', _] => const TujuanDaftar(judul: 'Daftar program'),
+    ['absen'] when (uri.queryParameters['p'] ?? '').isNotEmpty && !uri.queryParameters.containsKey('s') =>
+      const TujuanDaftar(judul: 'Absen seminar', langkahAkhir: 'Absen'),
+    _ => null,
+  };
+}
+
+/// Alamat lengkap yang dibawa email verifikasi supaya tombol "Lanjutkan" kembali ke pendaftaran. Null bila [ke] bukan tautan
+/// pendaftaran atau [basis] bukan halaman web. Token QR (`k`) tidak ikut, karena alamat ini tersimpan di email.
+String? urlLanjut(String? ke, Uri basis) {
+  if (tujuanDaftar(ke) == null || !(basis.scheme == 'https' || basis.scheme == 'http')) return null;
+  var tujuan = Uri.parse(ke!);
+  if (tujuan.queryParameters.containsKey('k')) {
+    tujuan = tujuan.replace(queryParameters: {...tujuan.queryParameters}..remove('k'));
+  }
+  return '${basis.origin}$tujuan';
+}

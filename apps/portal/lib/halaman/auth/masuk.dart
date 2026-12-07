@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../layanan/auth.dart';
+import '../../rute_bimbel/tujuan_daftar.dart';
 import '../../tema.dart';
 import '../../util/peramban.dart';
 import '../../widget/ikon_google.dart';
@@ -11,12 +12,16 @@ import '../../widget/latar.dart';
 import '../../widget/merek.dart';
 import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
+import 'langkah_daftar.dart';
 
 /// Lebar mulai dari mana halaman masuk tampil dua kolom: panel merek di kiri dan formulir di kanan.
 const double _lebarDuaKolom = 900;
 
 class HalamanMasuk extends ConsumerStatefulWidget {
-  const HalamanMasuk({super.key, this.browserDalamAplikasi});
+  const HalamanMasuk({super.key, this.ke, this.browserDalamAplikasi});
+
+  /// Tujuan sesudah masuk. Bila berupa tautan pendaftaran, halaman terbuka di mode buat akun dan menunjukkan langkahnya.
+  final String? ke;
 
   /// Paksa tampilan untuk browser bawaan aplikasi (untuk tes); null = dideteksi dari user agent.
   final bool? browserDalamAplikasi;
@@ -29,7 +34,8 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _sandi = TextEditingController();
-  bool _daftar = false;
+  late final _tujuan = tujuanDaftar(widget.ke);
+  late bool _daftar = _tujuan != null;
   bool _sibuk = false;
   bool _sandiTerlihat = false;
   String? _galat;
@@ -58,7 +64,7 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
   Future<void> _kirimEmail() async {
     if (!_form.currentState!.validate()) return;
     final auth = ref.read(layananAuthProvider);
-    await _jalankan(() => _daftar ? auth.daftarEmail(_email.text, _sandi.text) : auth.masukEmail(_email.text, _sandi.text));
+    await _jalankan(() => _daftar ? auth.daftarEmail(_email.text, _sandi.text, lanjutUrl: urlLanjut(widget.ke, Uri.base)) : auth.masukEmail(_email.text, _sandi.text));
   }
 
   Future<void> _lupaSandi() async {
@@ -116,11 +122,14 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
         ),
         const SizedBox(height: Jarak.s2),
         Text(
-          _daftar ? 'Buat akun untuk mengikuti tryout dan kegiatan bimbel.' : 'Masuk untuk mengikuti tryout dan kegiatan bimbel.',
+          _tujuan != null
+              ? (_daftar ? 'Buat akun dulu untuk melanjutkan pendaftaran.' : 'Masuk untuk melanjutkan pendaftaran.')
+              : (_daftar ? 'Buat akun untuk mengikuti tryout dan kegiatan bimbel.' : 'Masuk untuk mengikuti tryout dan kegiatan bimbel.'),
           textAlign: rata,
           style: tema.bodyMedium?.copyWith(color: Warna.teksRedup),
         ),
         const SizedBox(height: Jarak.s6),
+        if (_tujuan case final tujuan?) ...[LangkahDaftar(tujuan: tujuan, langkah: 1), const SizedBox(height: Jarak.s4)],
         if (widget.browserDalamAplikasi ?? diBrowserDalamAplikasi) ...[
           Spanduk(
             nada: Nada.sorot,
@@ -147,7 +156,7 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
           OutlinedButton.icon(
             onPressed: _sibuk ? null : () => _jalankan(ref.read(layananAuthProvider).masukGoogle),
             icon: const IkonGoogle(),
-            label: const Text('Masuk dengan Google'),
+            label: Text(_daftar ? 'Daftar dengan Google' : 'Masuk dengan Google'),
           ),
           const SizedBox(height: Jarak.s5),
           // Garis pemisah di belakang teks: teks boleh turun baris pada huruf besar tanpa meluap.

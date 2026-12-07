@@ -14,14 +14,27 @@ class LayananAuth {
   /// Perubahan status masuk. Begitu tidak ada akun yang masuk, semua draf formulir di browser ini dihapus juga: sesi bisa
   /// berakhir tanpa tombol Keluar (token dicabut, akun dihapus dari perangkat lain, keluar di tab lain). Begitu ada akun
   /// yang masuk lagi, tanda [baruKeluar] dihapus.
-  Stream<User?> get perubahan => _auth.authStateChanges().map((akun) {
+  Stream<User?> get perubahan => _auth.authStateChanges().asyncMap((akun) async {
     if (akun == null) {
       hapusSemuaDrafForm(penyimpanDraf);
     } else {
       _baruKeluar = false;
+      await _selaraskanToken(akun);
     }
     return akun;
   });
+
+  /// Akun email yang baru diverifikasi lewat tautan di email bisa masih memegang token lama (`email_verified` false), yang
+  /// ditolak rules. Token diperbarui sekali sebelum portal memakainya.
+  Future<void> _selaraskanToken(User akun) async {
+    try {
+      if (!akun.emailVerified) return;
+      final token = await akun.getIdTokenResult();
+      if (token.claims?['email_verified'] != true) await akun.getIdToken(true);
+    } catch (_) {
+      // Token tidak terbaca (mis. luring): halaman yang membacanya punya tombol "Coba lagi" sendiri.
+    }
+  }
 
   User? get pengguna => _auth.currentUser;
 
@@ -32,12 +45,28 @@ class LayananAuth {
 
   Future<void> masukEmail(String email, String sandi) => _auth.signInWithEmailAndPassword(email: email.trim(), password: sandi);
 
-  Future<void> daftarEmail(String email, String sandi) async {
+  Future<void> daftarEmail(String email, String sandi, {String? lanjutUrl}) async {
     final kredensial = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: sandi);
-    await kredensial.user?.sendEmailVerification();
+    final akun = kredensial.user;
+    if (akun != null) await _kirimVerifikasiKe(akun, lanjutUrl);
   }
 
-  Future<void> kirimVerifikasi() async => _auth.currentUser?.sendEmailVerification();
+  Future<void> kirimVerifikasi({String? lanjutUrl}) async {
+    final akun = _auth.currentUser;
+    if (akun != null) await _kirimVerifikasiKe(akun, lanjutUrl);
+  }
+
+  /// Email verifikasi dengan tombol "Lanjutkan" ke [lanjutUrl]. Domain yang belum diizinkan di Firebase Auth tidak boleh
+  /// menggagalkan pendaftaran: email dikirim tanpa tautan balik.
+  Future<void> _kirimVerifikasiKe(User akun, String? lanjutUrl) async {
+    if (lanjutUrl == null) return akun.sendEmailVerification();
+    try {
+      await akun.sendEmailVerification(ActionCodeSettings(url: lanjutUrl));
+    } on FirebaseAuthException catch (e) {
+      if (!const {'unauthorized-continue-uri', 'invalid-continue-uri'}.contains(e.code)) rethrow;
+      await akun.sendEmailVerification();
+    }
+  }
 
   /// Muat ulang status akun dan perbarui token, supaya server ikut melihat email sudah terverifikasi.
   /// Mengembalikan true jika akun tidak lagi perlu verifikasi.
@@ -53,9 +82,15 @@ class LayananAuth {
 
   /// Keluar dari akun. Semua draf formulir pendaftaran di browser ini dihapus lebih dulu: isinya data pribadi (nama, nomor
   /// HP, alamat, data wali) dan komputer bisa dipakai orang berikutnya. Semua jalur keluar lewat sini, jadi satu tempat cukup.
-  Future<void> keluar() async {
+  Future<void> keluar() => _keluar(ingatTujuan: false);
+
+  /// Keluar di tengah pendaftaran (mis. salah email): sama dengan [keluar], tetapi router tetap membawa tautan pendaftaran
+  /// supaya akun berikutnya sampai di formulir yang sama.
+  Future<void> keluarTetapKeTujuan() => _keluar(ingatTujuan: true);
+
+  Future<void> _keluar({required bool ingatTujuan}) async {
     hapusSemuaDrafForm(penyimpanDraf);
-    _baruKeluar = true;
+    _baruKeluar = !ingatTujuan;
     try {
       await _auth.signOut();
     } catch (_) {
