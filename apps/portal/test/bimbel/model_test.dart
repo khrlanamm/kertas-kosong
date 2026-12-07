@@ -209,7 +209,7 @@ void main() {
       expect(pend.keys, Kontrak.daftarPeran);
       expect((pend['tentor'] as Map)['kuota'], 14);
       expect((pend['tentor'] as Map)['buka'], (k.data['pendaftaran']['tentor']['buka'] as Timestamp).millisecondsSinceEpoch);
-      expect((pend['peserta'] as Map).keys, ['info', 'pertanyaan'], reason: 'buka, tutup, kuota peserta ada di tingkat atas');
+      expect((pend['peserta'] as Map).keys, ['info', 'pertanyaan', 'jenjang'], reason: 'buka, tutup, kuota peserta ada di tingkat atas');
     });
 
     test('program draf kosong dan seminar lama tidak mengarang tanggal', () {
@@ -235,12 +235,12 @@ void main() {
       expect(seminar.aturan(PeranProgram.peserta).kuota, greaterThan(0));
     });
 
-    test('tampilNama lengkap, rekaman diturunkan, dan lima pertanyaan tambahan', () {
+    test('tampilNama lengkap, rekaman diturunkan, dan batas pertanyaan', () {
       final a = ProgramBimbel.dariMap('x', satu('program', 'tampilNama lengkap dan rekaman diturunkan').data);
       expect(a.tampilNama, TampilNama.lengkap);
       expect(a.rekamanDiturunkan, samaWaktu(DateTime.utc(2028, 5, 1)));
-      final b = ProgramBimbel.dariMap('x', satu('program', 'lima pertanyaan tambahan').data);
-      expect(b.aturan(PeranProgram.peserta).pertanyaan.length, Kontrak.batasPertanyaanMaks);
+      final b = ProgramBimbel.dariMap('x', satu('program', 'lima belas pertanyaan, lima di antaranya unggahan').data);
+      expect(b.aturan(PeranProgram.peserta).pertanyaan.length, Kontrak.batasPendaftaranPertanyaanMaks);
       final c = ProgramBimbel.dariMap('x', satu('program', 'abstrakHari 30 menggeser batas berakhir').data);
       expect(c.poin.abstrakHari, 30);
     });
@@ -284,6 +284,29 @@ void main() {
       expect(p.faseBerjalan(DateTime.utc(2027, 3, 14, 16, 59, 59))?.no, 1);
       expect(p.faseBerjalan(DateTime.utc(2027, 3, 14, 17))?.no, 2, reason: '00:00 WIB 15 Maret masuk fase 2');
       expect(p.faseBerjalan(DateTime.utc(2027, 4, 11, 17)), isNull, reason: 'setelah fase terakhir');
+    });
+  });
+
+  group('pertanyaan dan jenjang pendaftaran', () {
+    test('semua jenis pertanyaan terbaca dan disimpan ulang apa adanya', () {
+      final data = satu('program', 'seminar dengan jenjang dan semua jenis pertanyaan').data;
+      final a = ProgramBimbel.dariMap('x', data).aturan(PeranProgram.peserta);
+      final sumber = ((data['pendaftaran'] as Map)['peserta'] as Map)['pertanyaan'] as List;
+      expect([for (final q in a.pertanyaan) q.jenis.name], [for (final q in sumber) (q as Map)['jenis']]);
+      for (var i = 0; i < sumber.length; i++) {
+        final peta = a.pertanyaan[i].keMap();
+        for (final e in (sumber[i] as Map).entries) {
+          expect(peta[e.key], e.value, reason: '${a.pertanyaan[i].id}.${e.key}');
+        }
+      }
+    });
+
+    test('jenjang disusun menurut urutan kontrak, nilai asing dibuang, kosong berarti tertutup', () {
+      final a = AturanPeran.dariMap({'jenjang': ['s2', 'aneh', 'sma']});
+      expect(a.jenjang, [Kontrak.jenjangSma, Kontrak.jenjangS2]);
+      expect(a.menerima(Kontrak.jenjangSma), isTrue);
+      expect(a.menerima(Kontrak.jenjangGapYear), isFalse);
+      expect(AturanPeran.dariMap(const {}).menerima(Kontrak.jenjangSma), isFalse);
     });
   });
 
@@ -794,9 +817,8 @@ void main() {
         expect(p.kelas, k.data['kelas'], reason: k.nama);
         expect(p.nama, (k.data['data'] as Map)['nama'], reason: k.nama);
         expect(p.dibuat, isNotNull, reason: k.nama);
-        expect(p.data.peran, p.peran, reason: k.nama);
-        expect(p.data is DataStaf, p.peran.staf, reason: k.nama);
-        expect(p.data is DataPeserta, !p.peran.staf, reason: k.nama);
+        expect(p.data.jenjang, (k.data['data'] as Map)['jenjang'], reason: k.nama);
+        expect(p.data.pilihanMapel.isNotEmpty, p.peran.staf, reason: k.nama);
       }
     });
 
@@ -823,67 +845,74 @@ void main() {
       expect(CaraHadir.dari('aneh'), isNull);
     });
 
-    test('peserta di bawah 18 dengan wali dan persetujuan wali', () {
-      final p = PendaftarProgram.dariMap('uid-peserta-1', satu('pendaftar', 'peserta di bawah 18 dengan wali').data);
-      final d = p.data as DataPeserta;
+    test('peserta di bawah 18 dengan izin orang tua', () {
+      final p = PendaftarProgram.dariMap('uid-peserta-1', satu('pendaftar', 'peserta di bawah 18 dengan izin orang tua').data);
+      final d = p.data;
       expect(p.peran, PeranProgram.peserta);
       expect(p.status, StatusPendaftar.menunggu);
       expect(p.kelas, isNull);
       expect(p.jenis, JenisProgram.bimbel);
       expect(p.fotoPath, 'foto/prog-uji-2027/uid-peserta-1/formal');
-      expect(d.wali?.nama, 'Aminah Contoh');
-      expect(d.wali?.hubungan, 'Ibu');
-      expect(d.setuju.waliRekaman, isTrue);
-      expect(d.setuju.waliFoto, isTrue);
+      expect(d.setuju.izinOrangTua, isTrue);
       expect(d.setuju.versi, Kontrak.versiKebijakan);
       expect(d.setuju.pada, samaWaktu(DateTime.utc(2027, 3, 1, 1)));
-      expect(d.tambahan, {'asal': 'Dari teman'});
+      expect(d.isian['motivasi']?.teks, isNotEmpty);
       expect(d.minat.single.kampus, 'Universitas Contoh');
-      expect(d.tanggalLahir, '2008-05-17');
-      // Lahir 17 Mei 2008: usia dihitung dari tanggal UTC seperti server (A-66; sama atau lebih ketat daripada WIB).
-      expect(d.usia(DateTime.utc(2026, 5, 16, 23, 59)), 17, reason: '23.59 UTC 16 Mei: belum ulang tahun');
-      expect(d.usia(DateTime.utc(2026, 5, 17)), 18, reason: '00.00 UTC 17 Mei');
-      expect(d.perluWali(DateTime.utc(2026, 5, 16, 23, 59)), isTrue);
-      expect(d.perluWali(DateTime.utc(2026, 5, 17)), isFalse);
-      expect(const DataPeserta(tanggalLahir: 'rusak').perluWali(DateTime.utc(2027)), isTrue, reason: 'tanggal rusak: sisi aman');
+      expect(d.tanggalLahir, '2010-05-17');
+      expect(d.instansi, 'SMA Contoh 1');
     });
 
     test('peserta dewasa diterima berkelas', () {
-      final p = PendaftarProgram.dariMap('uid-peserta-2', satu('pendaftar', 'peserta dewasa tanpa wali, diterima berkelas').data);
+      final p = PendaftarProgram.dariMap('uid-peserta-2', satu('pendaftar', 'peserta dewasa gap year, diterima berkelas').data);
       expect(p.status, StatusPendaftar.diterima);
       expect(p.diterima, isTrue);
       expect(p.kelas, 'A');
       expect(p.diputuskanOleh, isNotNull);
       expect(p.diputuskanPada, isNotNull);
-      expect((p.data as DataPeserta).wali, isNull);
+      expect(p.data.jenjang, Kontrak.jenjangGapYear);
+      expect(p.data.tahunLulus, '2025');
+      expect(p.data.setuju.izinOrangTua, isFalse);
+    });
+
+    test('jawaban pilihan dan berkas', () {
+      final p = PendaftarProgram.dariMap('uid-peserta-1', satu('pendaftar', 'peserta dengan jawaban pilihan dan berkas').data);
+      expect(p.data.isian['pilih']?.pilihan, ['a']);
+      final berkas = p.data.isian['bukti']?.berkas;
+      expect(berkas?.nama, 'bukti.pdf');
+      expect(berkas?.ukuran, 1234);
+      expect(berkas?.path, startsWith('foto/prog-uji-2027/'));
     });
 
     test('peran kosong dibaca sebagai peserta; seminar tanpa peran dan foto', () {
       final kosong = PendaftarProgram.dariMap('u', satu('pendaftar', 'peran kosong dibaca sebagai peserta').data);
       expect(kosong.peran, PeranProgram.peserta);
-      expect(kosong.data, isA<DataPeserta>());
       final seminar = PendaftarProgram.dariMap('u', satu('pendaftar', 'seminar tanpa foto dan tanpa peran').data);
       expect(seminar.peran, PeranProgram.peserta);
       expect(seminar.fotoPath, isEmpty);
-      expect(seminar.data, isA<DataPeserta>());
+      expect(seminar.data.setuju.rekaman, isNull);
+      expect(seminar.data.setuju.kontrak, isNull);
       expect(seminar.nama, 'Siti Aminah');
     });
 
-    test('staf: tentor, fasilitator, dan persetujuan tampil di tim', () {
+    test('staf: tentor S1, fasilitator S2 di luar negeri, dan persetujuan tampil di tim', () {
       final t = PendaftarProgram.dariMap('uid-tentor-1', satu('pendaftar', 'tentor menunggu').data);
-      final dt = t.data as DataStaf;
       expect(t.peran, PeranProgram.tentor);
-      expect(dt.pilihanMapel, ['pk', 'pm']);
-      expect(dt.angkatan, '2023');
-      expect(dt.kesanggupan, isTrue);
-      expect(dt.setuju.tampilTim, isTrue);
-      expect(dt.pengalaman, isNotEmpty);
+      expect(t.data.pilihanMapel, ['pk', 'pm']);
+      expect(t.data.angkatan, '2023');
+      expect(t.data.kesanggupan, isTrue);
+      expect(t.data.setuju.tampilTim, isTrue);
+      expect(t.data.pengalaman, isNotEmpty);
+      expect(t.data.instansi, 'Universitas Contoh');
       final f = PendaftarProgram.dariMap('uid-fasil-1', satu('pendaftar', 'fasilitator diterima').data);
       expect(f.peran, PeranProgram.fasilitator);
-      expect(f.data.peran, PeranProgram.fasilitator);
       expect(f.diterima, isTrue);
+      expect(f.data.negara, 'Singapura');
+      expect(f.data.noHp, '+6591234567');
+      expect(f.data.s1?.prodi, 'Matematika');
+      expect(f.data.instansi, 'Institut Contoh');
+      expect((f.data.isiProfil['s2'] as Map)['prodi'], 'Pendidikan');
       final tanpa = PendaftarProgram.dariMap('u', satu('pendaftar', 'staf tidak setuju tampil di tim').data);
-      expect((tanpa.data as DataStaf).setuju.tampilTim, isFalse);
+      expect(tanpa.data.setuju.tampilTim, isFalse);
     });
 
     test('programId diambil dari induk bila dokumen tidak memuatnya', () {
@@ -892,56 +921,16 @@ void main() {
       expect(PendaftarProgram.dariMap('u', {'programId': 'lain'}, programIdInduk: 'prog-1').programId, 'lain');
     });
 
-    test('keMap untuk daftarProgram: bentuk kontrak, tanpa setuju.pada, dan putaran stabil', () {
+    test('keMap: isi dokumen tanpa setuju.pada, putaran stabil, dan bisa menjadi JSON', () {
       for (final k in sah('pendaftar')) {
         final p = PendaftarProgram.dariMap(k.id, k.data);
         final peta = p.data.keMap();
-        final setuju = peta['setuju'] as Map;
-        expect(setuju.containsKey('pada'), isFalse, reason: '${k.nama}: server yang menulis setuju.pada');
-        expect(peta.containsKey('motivasi'), !p.peran.staf, reason: k.nama);
-        expect(peta.containsKey('pilihanMapel'), p.peran.staf, reason: k.nama);
-        final ulang = DataPendaftar.dariMap(peta, p.peran).keMap();
-        expect(ulang, peta, reason: k.nama);
-        // Bentuk yang dikirim bisa di-encode sebagai JSON (tanpa Timestamp).
+        final sumber = Map<String, dynamic>.from(k.data['data'] as Map);
+        final setuju = Map<String, dynamic>.from(sumber['setuju'] as Map)..remove('pada');
+        expect(peta, {...sumber, 'setuju': setuju}, reason: k.nama);
+        expect(DataPendaftar.dariMap(peta).keMap(), peta, reason: k.nama);
         expect(() => jsonEncode(peta), returnsNormally, reason: k.nama);
       }
-    });
-
-    test('keMap meneruskan isi fixture untuk kolom yang dikirim', () {
-      final k = satu('pendaftar', 'peserta di bawah 18 dengan wali');
-      final peta = (PendaftarProgram.dariMap(k.id, k.data).data as DataPeserta).keMap();
-      final sumber = k.data['data'] as Map<String, dynamic>;
-      for (final kunci in ['nama', 'sekolah', 'kelas', 'kota', 'noHp', 'alamat', 'minat', 'tanggalLahir', 'eligibleSnbp', 'nomorSnbp', 'wali', 'motivasi', 'tambahan']) {
-        expect(peta[kunci], sumber[kunci], reason: kunci);
-      }
-      final setuju = peta['setuju'] as Map;
-      // Versi persetujuan diteruskan apa adanya dari dokumen (bukan versi kebijakan terbaru).
-      expect(setuju, {'data': true, 'rekaman': true, 'kontrak': true, 'versi': (sumber['setuju'] as Map)['versi'], 'waliRekaman': true, 'waliFoto': true});
-
-      final t = satu('pendaftar', 'tentor menunggu');
-      final petaT = (PendaftarProgram.dariMap(t.id, t.data).data as DataStaf).keMap();
-      final sumberT = t.data['data'] as Map<String, dynamic>;
-      for (final kunci in ['nama', 'noHp', 'alamat', 'kota', 'kampus', 'jurusan', 'angkatan', 'pilihanMapel', 'pengalaman', 'kesanggupan']) {
-        expect(petaT[kunci], sumberT[kunci], reason: kunci);
-      }
-      expect(petaT['setuju'], {'data': true, 'rekaman': true, 'tampilTim': true, 'versi': (sumberT['setuju'] as Map)['versi']});
-    });
-
-    test('kolom opsional kosong tidak dikirim', () {
-      final peta = const DataStaf(peran: PeranProgram.tentor, nama: 'Budi').keMap();
-      expect(peta.containsKey('pengalaman'), isFalse);
-      expect(peta.containsKey('tambahan'), isFalse);
-      final peserta = const DataPeserta(nama: 'Siti').keMap();
-      expect(peserta.containsKey('wali'), isFalse);
-      expect(peserta.containsKey('tambahan'), isFalse);
-      expect((peserta['setuju'] as Map).containsKey('waliRekaman'), isFalse);
-      expect((const DataPeserta(tambahan: {'asal': 'x'}).keMap())['tambahan'], {'asal': 'x'});
-    });
-
-    test('versi kebijakan bawaan formulir baru sama dengan kontrak', () {
-      expect(const PersetujuanPeserta().versi, Kontrak.versiKebijakan);
-      expect(const PersetujuanStaf().versi, Kontrak.versiKebijakan);
-      expect(const PersetujuanPeserta().data, isFalse);
     });
   });
 
@@ -1168,9 +1157,8 @@ void main() {
         expect(() => AturanPeran.dariMap(m), returnsNormally);
         expect(() => KodeAbsen.dariMap(m), returnsNormally);
         expect(() => HasilAbsen.dariMap(m), returnsNormally);
-        expect(() => DataPeserta.dariMap(m).keMap(), returnsNormally);
-        expect(() => DataStaf.dariMap(m).keMap(), returnsNormally);
-        expect(() => DataPendaftar.dariMap(m, PeranProgram.fasilitator).keMap(), returnsNormally);
+        expect(() => DataPendaftar.dariMap(m).keMap(), returnsNormally);
+        expect(() => DataPendaftar.dariMap(m).isiProfil, returnsNormally);
         expect(() => Orang.dariMap(m), returnsNormally);
         expect(() => StimulusBank.dariMap(m), returnsNormally);
         expect(() => AlasanAbsen.dari(m), returnsNormally);
@@ -1219,5 +1207,5 @@ const _semuaKolom = [
   'teks', 'penulisUid', 'kelasAsal', 'kelasPertemuan', 'lintasKelas', 'waktu', 'poinDasar', 'poinBonus', 'bonusOlehUid', 'bonusPada',
   'manual', 'manualOlehUid', 'manualPada', 'poin', 'hadir', 'lintas', 'bonus', 'abstrak', 'koreksi', 'delta', 'alasan', 'olehUid',
   'ditinjauOlehUid', 'ditinjauPada', 'opsi', 'pernyataan', 'labelBs', 'kunci', 'pembahasan', 'stimulus', 'kelompok', 'tingkat',
-  'penulisNama', 'ditinjauOleh', 'dipakaiDi', 'minat', 'wali', 'setuju', 'tambahan', 'motivasi', 'pilihanMapel', 'sekolah', 'tanggalLahir',
+  'penulisNama', 'ditinjauOleh', 'dipakaiDi', 'minat', 'setuju', 'isian', 's1', 'jenjang', 'pilihanMapel', 'sekolah', 'tanggalLahir',
 ];
