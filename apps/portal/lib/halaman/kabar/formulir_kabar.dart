@@ -15,6 +15,7 @@ import '../../tema.dart';
 import '../../util/bimbel/kabar.dart';
 import '../../util/waktu.dart';
 import '../../widget/konten.dart';
+import '../../widget/pertanyaan.dart';
 import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
 
@@ -25,8 +26,8 @@ import '../../widget/umum.dart';
 typedef PemilihBerkasJawaban = Future<BerkasPilihan?> Function();
 
 /// Pemilih berkas asli (file_picker). Ukuran diperiksa SEBELUM isinya dibaca, jadi berkas besar tidak memenuhi memori.
-Future<BerkasPilihan?> pilihBerkasJawaban() async {
-  final hasil = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ekstensiBerkasJawaban);
+Future<BerkasPilihan?> pilihBerkasJawaban({List<String> ekstensi = ekstensiBerkasJawaban}) async {
+  final hasil = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ekstensi);
   if (hasil.isEmpty) return null;
   final f = hasil.first;
   final ukuran = await f.length() ?? 0;
@@ -250,89 +251,41 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
   Widget _pertanyaan(BuildContext context, PertanyaanKabar p, {required bool aktif}) {
     final tema = Theme.of(context).textTheme;
     final galat = _galat[p.id] ?? _galatBerkas[p.id];
-    final kepala = <Widget>[
-      Text(p.wajib ? '${p.label} *' : p.label, style: tema.titleSmall),
-      if (p.keterangan.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Text(p.keterangan, style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
-        ),
-      const SizedBox(height: Jarak.s2),
-    ];
     final Widget isian = switch (p.jenis) {
-      JenisPertanyaan.teks => TextField(
+      JenisPertanyaan.teks => IsianTeks(
         controller: _teks[p.id],
-        enabled: aktif,
-        maxLength: p.maksTeks,
-        minLines: p.maksTeks > Kontrak.batasKabarTeksBawaan ? 3 : 1,
-        maxLines: p.maksTeks > Kontrak.batasKabarTeksBawaan ? 8 : 3,
-        decoration: InputDecoration(hintText: 'Jawabanmu', errorText: galat, errorMaxLines: 3),
+        aktif: aktif,
+        maks: p.maksTeks,
+        lipat: Kontrak.batasKabarTeksBawaan,
+        galat: galat,
         onChanged: (_) => _berubah(),
       ),
-      JenisPertanyaan.pilihan when p.banyak => _pilihanBanyak(p, aktif, galat),
-      JenisPertanyaan.pilihan => _pilihanSatu(p, aktif, galat),
-      JenisPertanyaan.berkas => _berkas(context, p, aktif, galat),
+      JenisPertanyaan.pilihan when p.banyak => IsianBanyakPilihan(
+        opsi: p.opsi,
+        dipilih: _pilihan[p.id] ?? const <String>[],
+        aktif: aktif,
+        galat: galat,
+        onUbah: (opsi, pilih) => _centang(p, opsi, pilih),
+      ),
+      JenisPertanyaan.pilihan => IsianSatuPilihan(
+        opsi: p.opsi,
+        dipilih: _pilihan[p.id]?.firstOrNull,
+        wajib: p.wajib,
+        aktif: aktif,
+        galat: galat,
+        onPilih: (v) => _pilihSatu(p, v),
+      ),
+      JenisPertanyaan.berkas => _berkas(p, aktif, galat),
     };
-    return Semantics(
-      container: true,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...kepala, isian]),
+    return BlokPertanyaan(
+      label: p.label,
+      wajib: p.wajib,
+      keterangan: p.keterangan.isEmpty ? null : Text(p.keterangan, style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
+      child: isian,
     );
   }
 
-  Widget _teksGalat(String? galat) => galat == null
-      ? const SizedBox.shrink()
-      : Padding(
-          padding: const EdgeInsets.only(top: Jarak.s1),
-          child: Text(galat, style: const TextStyle(color: Warna.salah)),
-        );
-
-  Widget _pilihanSatu(PertanyaanKabar p, bool aktif, String? galat) {
-    final d = _pilihan[p.id] ?? const <String>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RadioGroup<String>(
-          groupValue: d.isEmpty ? null : d.first,
-          onChanged: (v) {
-            if (aktif) _pilihSatu(p, v);
-          },
-          child: Column(
-            children: [
-              for (final o in p.opsi) RadioListTile<String>(value: o.id, enabled: aktif, title: Text(o.label), contentPadding: EdgeInsets.zero),
-            ],
-          ),
-        ),
-        if (!p.wajib && d.isNotEmpty && aktif)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(onPressed: () => _pilihSatu(p, null), child: const Text('Kosongkan pilihan')),
-          ),
-        _teksGalat(galat),
-      ],
-    );
-  }
-
-  Widget _pilihanBanyak(PertanyaanKabar p, bool aktif, String? galat) {
-    final d = _pilihan[p.id] ?? const <String>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Boleh pilih lebih dari satu.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.teksRedup)),
-        for (final o in p.opsi)
-          CheckboxListTile(
-            value: d.contains(o.id),
-            enabled: aktif,
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(o.label),
-            onChanged: (v) => _centang(p, o.id, v ?? false),
-          ),
-        _teksGalat(galat),
-      ],
-    );
-  }
-
-  Widget _berkas(BuildContext context, PertanyaanKabar p, bool aktif, String? galat) {
+  Widget _berkas(PertanyaanKabar p, bool aktif, String? galat) {
     final baru = _berkasBaru[p.id];
     final tersimpan = _berkasTersimpan[p.id];
     final keterangan = baru != null
@@ -340,21 +293,12 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
         : tersimpan != null
         ? 'Berkas sudah diunggah: ${tersimpan.nama}. Pilih berkas lain untuk menggantinya.'
         : 'PDF, JPG, PNG, atau WebP, paling besar 2 MB.';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(keterangan, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.teksRedup)),
-        const SizedBox(height: Jarak.s2),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            onPressed: aktif ? () => unawaited(_pilihBerkas(p)) : null,
-            icon: const Icon(Icons.upload_file),
-            label: Text(baru != null || tersimpan != null ? 'Ganti berkas' : 'Pilih berkas'),
-          ),
-        ),
-        _teksGalat(galat),
-      ],
+    return IsianUnggah(
+      keterangan: keterangan,
+      ada: baru != null || tersimpan != null,
+      aktif: aktif,
+      galat: galat,
+      onPilih: () => unawaited(_pilihBerkas(p)),
     );
   }
 }
