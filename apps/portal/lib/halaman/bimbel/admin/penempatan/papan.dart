@@ -22,7 +22,7 @@ List<KandidatPenempatan> kandidatDari(List<PendaftarProgram> pendaftar, List<Slo
           nama: d.nama.isEmpty ? d.uid : d.nama,
           peran: d.peran.nilai,
           status: d.status.name,
-          pilihanMapel: d.data is DataStaf ? (d.data as DataStaf).pilihanMapel : const <String>[],
+          pilihanMapel: d.data.pilihanMapel,
         ),
   ];
   final ada = {for (final k in hasil) k.uid};

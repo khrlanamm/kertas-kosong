@@ -1,89 +1,187 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'bimbel/kontrak.dart';
+
 typedef Json = Map<String, dynamic>;
 
 DateTime? _waktu(Object? v) => v is Timestamp ? v.toDate() : null;
+String _teks(Object? v) => v is String ? v : '';
 List<T> _daftar<T>(Object? v, T Function(Object? e) ubah) => v is List ? v.map(ubah).toList() : <T>[];
 
 enum Peran { siswa, admin }
 
-/// Orang tua atau wali peserta bimbel yang berusia di bawah 18 tahun.
-class Wali {
-  const Wali(this.nama, this.noHp, [this.hubungan = '']);
+/// Data satu jenjang kuliah di profil (`s1` atau `s2`).
+class Kuliah {
+  const Kuliah({this.kampus = '', this.fakultas = '', this.prodi = '', this.tahunMasuk = ''});
 
-  final String nama;
-  final String noHp;
+  final String kampus;
+  final String fakultas;
 
-  /// Hubungan wali dengan pemilik akun (mis. "Ibu"); kosong pada profil lama.
-  final String hubungan;
+  /// Program studi.
+  final String prodi;
 
-  /// Semua kolom kosong (setelah dipangkas).
-  bool get kosong => nama.trim().isEmpty && noHp.trim().isEmpty && hubungan.trim().isEmpty;
+  /// Empat digit.
+  final String tahunMasuk;
 
-  static Wali? dariMap(Object? v) =>
-      v is Map ? Wali(v['nama'] as String? ?? '', v['noHp'] as String? ?? '', v['hubungan'] as String? ?? '') : null;
+  static Kuliah? dariMap(Object? v) => v is Map
+      ? Kuliah(kampus: _teks(v['kampus']), fakultas: _teks(v['fakultas']), prodi: _teks(v['prodi']), tahunMasuk: _teks(v['tahunMasuk']))
+      : null;
 
-  Json keMap() => {'nama': nama, 'noHp': noHp, 'hubungan': hubungan};
+  Json keMap() => {'kampus': kampus, 'fakultas': fakultas, 'prodi': prodi, 'tahunMasuk': tahunMasuk};
 }
 
+/// Profil akun `pengguna/{uid}` (kontrak 4.23). Kelengkapannya diputuskan `periksaProfil` (`util/profil.dart`).
 class Pengguna {
   const Pengguna({
     required this.uid,
     required this.nama,
     required this.email,
     required this.peran,
+    this.noHp = '',
+    this.tanggalLahir = '',
+    this.negara = '',
+    this.kotaLuar = '',
+    this.provinsi = '',
+    this.kota = '',
+    this.alamat = '',
+    this.kodePos = '',
+    this.jenjang = '',
     this.sekolah = '',
     this.kelas = '',
-    this.kota = '',
-    this.noHp = '',
-    this.alamat = '',
+    this.tahunLulus = '',
     this.minat = const [],
-    this.tanggalLahir = '',
-    this.eligibleSnbp = '',
-    this.nomorSnbp = '',
-    this.wali,
+    this.s1,
+    this.s2,
+    this.setujuData = false,
+    this.setujuWali = false,
+    this.versiPersetujuan = '',
+    this.adaFoto = false,
   });
 
   final String uid;
   final String nama;
   final String email;
   final Peran peran;
-  final String sekolah;
-  final String kelas;
-  final String kota;
+
+  /// Nomor WhatsApp: `08...` atau `+<kode negara>...`.
   final String noHp;
-  final String alamat;
-  final List<Minat> minat;
 
   /// Format YYYY-MM-DD.
   final String tanggalLahir;
 
-  /// "ya", "tidak", "belumTahu", atau kosong.
-  final String eligibleSnbp;
-  final String nomorSnbp;
-  final Wali? wali;
+  /// Kosong = tinggal di Indonesia.
+  final String negara;
+
+  /// Kota atau negara bagian bila tinggal di luar negeri.
+  final String kotaLuar;
+
+  /// Alamat Indonesia (wajib juga bagi yang tinggal di luar negeri).
+  final String provinsi;
+
+  /// Kabupaten atau kota.
+  final String kota;
+  final String alamat;
+  final String kodePos;
+
+  /// `sma`, `gapYear`, `s1`, `s2`, atau kosong.
+  final String jenjang;
+
+  /// Jenjang `sma` dan `gapYear`.
+  final String sekolah;
+
+  /// `X`, `XI`, atau `XII` (jenjang `sma`).
+  final String kelas;
+  final String tahunLulus;
+  final List<Minat> minat;
+  final Kuliah? s1;
+  final Kuliah? s2;
+  final bool setujuData;
+  final bool setujuWali;
+  final String versiPersetujuan;
+
+  /// Foto Profil sudah diunggah. Hanya ditulis server.
+  final bool adaFoto;
 
   bool get admin => peran == Peran.admin;
 
-  factory Pengguna.dariDok(DocumentSnapshot<Json> d) {
-    final m = d.data() ?? const {};
-    return Pengguna(
-      uid: d.id,
-      nama: m['nama'] as String? ?? '',
-      email: m['email'] as String? ?? '',
-      peran: m['peran'] == 'admin' ? Peran.admin : Peran.siswa,
-      sekolah: m['sekolah'] as String? ?? '',
-      kelas: m['kelas'] as String? ?? '',
-      kota: m['kota'] as String? ?? '',
-      noHp: m['noHp'] as String? ?? '',
-      alamat: m['alamat'] as String? ?? '',
-      minat: _daftar(m['minat'], Minat.dariMap),
-      tanggalLahir: m['tanggalLahir'] as String? ?? '',
-      eligibleSnbp: m['eligibleSnbp'] as String? ?? '',
-      nomorSnbp: m['nomorSnbp'] as String? ?? '',
-      wali: Wali.dariMap(m['wali']),
-    );
+  bool get luarNegeri => negara.trim().isNotEmpty;
+
+  /// Bentuk dokumen yang dibaca `periksaProfil` dan `instansi`.
+  Json get isiProfil => {
+    'nama': nama,
+    'noHp': noHp,
+    'tanggalLahir': tanggalLahir,
+    'negara': negara,
+    'kotaLuar': kotaLuar,
+    'provinsi': provinsi,
+    'kota': kota,
+    'alamat': alamat,
+    'kodePos': kodePos,
+    'jenjang': jenjang,
+    'sekolah': sekolah,
+    'kelas': kelas,
+    'tahunLulus': tahunLulus,
+    'minat': [for (final m in minat) m.keMap()],
+    's1': s1?.keMap(),
+    's2': s2?.keMap(),
+    'setujuData': setujuData,
+    'setujuWali': setujuWali,
+    'adaFoto': adaFoto,
+  };
+
+  /// Kolom yang ditulis pemiliknya saat menyimpan profil: hanya yang berlaku untuk domisili dan jenjangnya.
+  Json keSimpan() {
+    final sma = jenjang == Kontrak.jenjangSma;
+    final gapYear = jenjang == Kontrak.jenjangGapYear;
+    final s2Jenjang = jenjang == Kontrak.jenjangS2;
+    return {
+      'nama': nama,
+      'noHp': noHp,
+      'tanggalLahir': tanggalLahir,
+      if (luarNegeri) ...{'negara': negara, 'kotaLuar': kotaLuar},
+      'provinsi': provinsi,
+      'kota': kota,
+      'alamat': alamat,
+      'kodePos': kodePos,
+      'jenjang': jenjang,
+      if (sma || gapYear) ...{'sekolah': sekolah, 'minat': [for (final m in minat) m.keMap()]},
+      if (sma) 'kelas': kelas,
+      if (gapYear) 'tahunLulus': tahunLulus,
+      if (jenjang == Kontrak.jenjangS1 || s2Jenjang) 's1': ?s1?.keMap(),
+      if (s2Jenjang) 's2': ?s2?.keMap(),
+      'setujuData': setujuData,
+      'setujuWali': setujuWali,
+      'versiPersetujuan': versiPersetujuan,
+    };
   }
+
+  factory Pengguna.dariDok(DocumentSnapshot<Json> d) => Pengguna.dariMap(d.id, d.data() ?? const {});
+
+  factory Pengguna.dariMap(String uid, Map<String, dynamic> m) => Pengguna(
+    uid: uid,
+    nama: _teks(m['nama']),
+    email: _teks(m['email']),
+    peran: m['peran'] == 'admin' ? Peran.admin : Peran.siswa,
+    noHp: _teks(m['noHp']),
+    tanggalLahir: _teks(m['tanggalLahir']),
+    negara: _teks(m['negara']),
+    kotaLuar: _teks(m['kotaLuar']),
+    provinsi: _teks(m['provinsi']),
+    kota: _teks(m['kota']),
+    alamat: _teks(m['alamat']),
+    kodePos: _teks(m['kodePos']),
+    jenjang: _teks(m['jenjang']),
+    sekolah: _teks(m['sekolah']),
+    kelas: _teks(m['kelas']),
+    tahunLulus: _teks(m['tahunLulus']),
+    minat: _daftar(m['minat'], Minat.dariMap),
+    s1: Kuliah.dariMap(m['s1']),
+    s2: Kuliah.dariMap(m['s2']),
+    setujuData: m['setujuData'] == true,
+    setujuWali: m['setujuWali'] == true,
+    versiPersetujuan: _teks(m['versiPersetujuan']),
+    adaFoto: m['adaFoto'] == true,
+  );
 }
 
 class Minat {
@@ -824,22 +922,7 @@ class Pendaftar {
       email: m['email'] as String? ?? '',
       status: StatusPendaftar.dari(m['status']),
       kelas: kelas == null || kelas.isEmpty ? null : kelas,
-      data: Pengguna(
-        uid: d.id,
-        nama: data['nama'] as String? ?? '',
-        email: m['email'] as String? ?? '',
-        peran: Peran.siswa,
-        sekolah: data['sekolah'] as String? ?? '',
-        kelas: data['kelas'] as String? ?? '',
-        kota: data['kota'] as String? ?? '',
-        noHp: data['noHp'] as String? ?? '',
-        alamat: data['alamat'] as String? ?? '',
-        minat: _daftar(data['minat'], Minat.dariMap),
-        tanggalLahir: data['tanggalLahir'] as String? ?? '',
-        eligibleSnbp: data['eligibleSnbp'] as String? ?? '',
-        nomorSnbp: data['nomorSnbp'] as String? ?? '',
-        wali: Wali.dariMap(data['wali']),
-      ),
+      data: Pengguna.dariMap(d.id, {...data, 'email': m['email'], 'peran': 'siswa'}),
       dibuat: _waktu(m['dibuat']),
       catatanAdmin: m['catatanAdmin'] as String? ?? '',
       peran: m['peran'] is String ? m['peran'] as String : '',

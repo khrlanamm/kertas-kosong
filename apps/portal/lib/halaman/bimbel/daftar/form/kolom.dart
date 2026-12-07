@@ -124,7 +124,7 @@ class LencanaNomor extends StatelessWidget {
 }
 
 /// Judul satu bagian formulir. Di dalam [KartuBagianForm] judul utama tampil bernomor ("BAGIAN 2 DARI 8" dan lencana);
-/// [sub] untuk subjudul di dalam bagian (mis. pilihan mapel, persetujuan wali).
+/// [sub] untuk subjudul di dalam bagian (mis. pilihan mapel).
 class JudulBagian extends StatelessWidget {
   const JudulBagian(this.judul, {super.key, this.keterangan, this.sub = false});
 

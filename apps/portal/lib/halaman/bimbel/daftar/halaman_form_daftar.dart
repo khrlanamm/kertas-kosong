@@ -16,14 +16,13 @@ import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
-import '../../../widget/bimbel/foto_akun.dart' show fotoAkunProvider;
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'form/bagian_data.dart';
-import 'form/bagian_foto.dart';
 import 'form/bagian_persetujuan.dart';
+import 'form/bagian_pertanyaan.dart';
 import 'form/isian_form.dart';
 import 'form/kartu_status.dart';
 import 'form/kolom.dart';
@@ -32,12 +31,13 @@ import 'form/penyedia_daftar.dart';
 import 'form/ringkasan_akun.dart';
 
 /// Formulir pendaftaran (rute /program/:id/daftar/:peran): satu widget dengan bagian per peran (peserta, tentor,
-/// fasilitator) dan bentuk lama untuk seminar. Mode ubah bila akun sudah mendaftar: judul "Perbarui pendaftaran", tombol
-/// "Simpan perubahan". Pendaftaran yang ditolak hanya menampilkan alasannya.
+/// fasilitator) dan untuk seminar. Mode ubah bila akun sudah mendaftar: judul "Perbarui pendaftaran", tombol "Simpan
+/// perubahan". Pendaftaran yang ditolak hanya menampilkan alasannya. Pendaftar baru yang statusnya tidak diterima peran itu
+/// melihat alasannya dan tombol ke Profil.
 ///
-/// Data akun (dan untuk bimbel foto formal) dibaca langsung dari profil dan hanya bisa diubah di halaman Profil: kartu
-/// "Data dari akun" membuka `/profil?ke=<formulir ini>`, dan Profil kembali ke sini setelah disimpan. Isian formulir yang
-/// belum terkirim tetap ada karena Profil dibuka di atas formulir (push).
+/// Data akun dan Foto Profil dibaca dari profil dan hanya bisa diubah di halaman Profil: kartu "Data dari profil" membuka
+/// `/profil?ke=<formulir ini>`, dan Profil kembali ke sini setelah disimpan. Isian formulir yang belum terkirim tetap ada
+/// karena Profil dibuka di atas formulir (push).
 ///
 /// Seminar yang absennya sedang dibuka menerima pendaftar baru walau periode pendaftaran sudah lewat (daftar di tempat;
 /// kuota tetap berlaku). Query [ke] (mis. `/absen?p=<id>`) adalah tujuan setelah pendaftaran terkirim; hanya dipakai bila
@@ -186,9 +186,6 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     _ubah = saya != null && saya.status != StatusPendaftar.ditolak && (_seminar || saya.peran == widget.peran);
     _isian = IsianForm(peran: widget.peran, seminar: _seminar, sekarang: () => ref.read(jamServerProvider).sekarang(), akun: widget.profil);
     _isian.pertanyaan = _program.aturan(widget.peran).pertanyaan;
-    // Daftar di tempat seminar juga wajib bukti media sosial bila programnya mewajibkan (sama dengan server).
-    _isian.sosmedWajib = _program.sosmedWajib(widget.peran);
-    _isian.buktiTersimpan = _ubah && saya != null ? saya.buktiPath.keys.toSet() : const {};
 
     if (_ubah && saya != null) _isian.isiDariPendaftar(saya);
 
@@ -207,8 +204,9 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   @override
   void didUpdateWidget(covariant _FormDaftarIsi lama) {
     super.didUpdateWidget(lama);
-    // Profil berubah (mis. baru disimpan di halaman Profil): data akun di formulir ikut yang terbaru.
+    // Profil berubah (mis. baru disimpan di halaman Profil) atau panitia mengubah pertanyaan: formulir ikut yang terbaru.
     _isian.akun = widget.profil;
+    _isian.pertanyaan = widget.program.aturan(widget.peran).pertanyaan;
   }
 
   /// Buka Profil di atas formulir ini; Profil kembali ke sini (pop) setelah disimpan.
@@ -258,18 +256,17 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       _galatServer = null;
       _sibuk = true;
     });
-    final fungsi = ref.read(fungsiBimbelProvider);
     try {
-      final StatusPendaftar status;
-      final bukti = {for (final p in _isian.sosmedWajib) p: ?_isian.bukti[p]};
-      // Foto formal tidak dikirim: server memakai foto di profil (atau foto pendaftaran sebelumnya lalu menyimpannya di profil).
-      if (_seminar) {
-        status = await fungsi.daftarProgramPeta(programId: _program.id, peran: PeranProgram.peserta, data: _isian.buatSeminar(), bukti: bukti);
-      } else if (_isian.staf) {
-        status = await fungsi.daftarProgram(programId: _program.id, data: _isian.buatStaf(), bukti: bukti);
-      } else {
-        status = await fungsi.daftarProgram(programId: _program.id, data: _isian.buatPeserta(), bukti: bukti);
-      }
+      // Data akun dan foto tidak dikirim: server menyalinnya dari profil.
+      final status = await ref
+          .read(fungsiBimbelProvider)
+          .daftarProgram(
+            programId: _program.id,
+            peran: _seminar ? PeranProgram.peserta : widget.peran,
+            data: _isian.buatData(),
+            isian: _isian.buatIsian(),
+            berkas: _isian.buatBerkas(),
+          );
       hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
       _adaDraf = false;
       if (!mounted) return;
@@ -379,12 +376,22 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (!(p.terbit && p.aktif(sekarang))) {
       return blok('Pendaftaran sudah ditutup', 'Program ini sudah tidak membuka pendaftaran.', aksi: [keProgram]);
     }
+    final alasan = saya == null ? alasanJenjang(p, peran, widget.profil?.jenjang ?? '') : null;
+    final Widget? tolakJenjang = alasan == null
+        ? null
+        : blok(
+            'Pendaftaran ini bukan untuk statusmu',
+            '$alasan Kalau statusmu sudah berubah, perbarui di Profil.',
+            aksi: [FilledButton(key: const ValueKey('tombol-buka-profil'), onPressed: _keProfil, child: const Text('Buka profil')), keProgram],
+          );
     if (_diTempat(sekarang)) {
-      // Di luar periode pendaftaran pun boleh, tetapi kuota tetap berlaku.
-      if (!p.aturan(peran).penuh(p.penghitung.untuk(peran))) return null;
-      return blok('Kuota pendaftaran sudah penuh.', 'Kuota seminar ini sudah terisi semua. Minta bantuan panitia di lokasi.', aksi: [keProgram]);
+      // Di luar periode pendaftaran pun boleh, tetapi kuota dan syarat jenjang tetap berlaku.
+      if (p.aturan(peran).penuh(p.penghitung.untuk(peran))) {
+        return blok('Kuota pendaftaran sudah penuh.', 'Kuota seminar ini sudah terisi semua. Minta bantuan panitia di lokasi.', aksi: [keProgram]);
+      }
+      if (p.aturan(peran).jenjang.isNotEmpty) return tolakJenjang;
     }
-    final keadaan = keadaanPeran(p, peran, sekarang);
+    final keadaan = keadaanPeran(p, peran, sekarang, baru: saya == null);
     if (keadaan == KeadaanPeran.belumBuka || keadaan == KeadaanPeran.belumDiatur) {
       return blok(
         'Pendaftaran $nama belum dibuka',
@@ -402,12 +409,14 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (keadaan == KeadaanPeran.penuh && saya == null) {
       return blok('Kuota pendaftaran sudah penuh.', 'Kuota $nama di program ini sudah terisi semua. Lihat program lain yang masih dibuka.', aksi: [keProgram]);
     }
-    return null;
+    return tolakJenjang;
   }
 
   Widget _bannerGalat(BuildContext context, String pesan) {
     final kecil = pesan.toLowerCase();
-    final Widget? aksi = kecil.contains('program lain') || kecil.contains('sudah mendaftar sebagai') || kecil.contains('tidak diterima')
+    final Widget? aksi = kecil.contains('profil')
+        ? FilledButton(onPressed: _keProfil, child: const Text('Buka profil'))
+        : kecil.contains('program lain') || kecil.contains('sudah mendaftar sebagai') || kecil.contains('tidak diterima')
         ? FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda'))
         : (kecil.contains('kuota') ? OutlinedButton(onPressed: () => context.go(Rute.daftar), child: const Text('Lihat program lain')) : null);
     return Spanduk(key: const ValueKey('galat-server'), nada: Nada.bahaya, umumkan: true, labelIkon: 'Galat', judul: pesan, aksi: aksi);
@@ -474,15 +483,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final halangan = _halangan(context, sekarang);
     if (halangan != null) return _kerangka(_judul, SingleChildScrollView(child: Lebar(maks: 640, child: halangan)));
 
-    if (!_seminar) {
-      // Foto formal di profil: hanya "belum ada dan tidak bisa diambil dari pendaftaran lama" yang menghalangi. Selama memuat
-      // atau bila gagal dimuat, server yang memeriksa saat mengirim.
-      final foto = ref.watch(fotoAkunProvider);
-      final f = foto.hasError ? null : foto.value;
-      _isian.fotoAkunBelumAda = f != null && !f.ada && !f.bisaAdopsi;
-    }
-
     final aturan = p.aturan(widget.peran);
+    final untuk = teksUntukJenjang(p, widget.peran);
     final tema = Theme.of(context);
     final nonaktif = _sibuk;
     final saya = widget.saya;
@@ -490,10 +492,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final galat = _sudahKirim ? _isian.ringkasanGalatPerBagian() : const <GalatBagian>[];
     final isiBagian = <BagianForm, Widget Function()>{
       BagianForm.akun: () => BagianDataAkun(isian: _isian, email: widget.email, keProfil: _keProfil, nonaktif: nonaktif),
-      BagianForm.motivasi: () => BagianMotivasi(isian: _isian, nonaktif: nonaktif),
-      BagianForm.kuliah: () => BagianStaf(isian: _isian, program: p, nonaktif: nonaktif),
-      BagianForm.pertanyaan: () => BagianTambahan(isian: _isian, pertanyaan: aturan.pertanyaan, nonaktif: nonaktif),
-      BagianForm.sosmed: () => BagianSosmed(isian: _isian, programId: p.id, tautan: p.tautanSosmed, nonaktif: nonaktif),
+      BagianForm.staf: () => BagianStaf(isian: _isian, program: p, nonaktif: nonaktif),
+      BagianForm.pertanyaan: () => BagianPertanyaan(isian: _isian, programId: p.id, nonaktif: nonaktif),
       BagianForm.persetujuan: () => BagianPersetujuan(isian: _isian, tampilNama: p.tampilNama, nonaktif: nonaktif),
     };
 
@@ -509,13 +509,14 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
                 ? (_diTempat(sekarang) && keadaanPeran(p, PeranProgram.peserta, sekarang) != KeadaanPeran.dibuka
                       ? 'Daftar di tempat. Absen seminar sedang dibuka, jadi kamu masih bisa mendaftar.'
                       : 'Pendaftaran seminar. ${teksKeadaanPeran(p, PeranProgram.peserta, sekarang)}')
-                : 'Peran: ${widget.peran.label}. ${teksKeadaanPeran(p, widget.peran, sekarang)}',
+                : 'Peran: ${widget.peran.label}. ${teksKeadaanPeran(p, widget.peran, sekarang, baru: saya == null)}',
             jarakBawah: Jarak.s4,
           ),
+          if (untuk.isNotEmpty) ...[Text(untuk, style: tema.textTheme.titleSmall), const SizedBox(height: Jarak.s2)],
           if (aturan.info.trim().isNotEmpty) ...[Konten(aturan.info, style: tema.textTheme.bodyMedium?.copyWith(height: 1.5)), const SizedBox(height: Jarak.s2)],
           if (_ubah && saya != null) ...[KartuStatusDaftar(saya: saya, jenis: p.jenis), const SizedBox(height: Jarak.s4)],
           Text(
-            'Data akun diambil dari profilmu dan hanya bisa diubah di Profil. Isi bagian lainnya sebelum mengirim.',
+            'Data diri diambil dari profilmu dan hanya bisa diubah di Profil. Isi bagian lainnya sebelum mengirim.',
             style: tema.textTheme.bodyMedium?.copyWith(color: Warna.teksRedup),
           ),
           if (_adaDraf) ...[

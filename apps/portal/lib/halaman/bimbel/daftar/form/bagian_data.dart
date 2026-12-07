@@ -3,61 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/bimbel/kontrak.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../tema.dart';
-import '../../../../util/bimbel/validasi.dart' show hitungKarakterTeks;
 import 'isian_form.dart';
 import 'kolom.dart';
 
-/// Bagian-bagian isian khusus program di formulir pendaftaran (surat motivasi, kuliah, pertanyaan panitia). Data akun tidak
-/// diisi di sini (lihat `ringkasan_akun.dart`). Semuanya stateless: keadaan ada di [IsianForm], dan perubahan memanggil
-/// `ubah(...)` supaya layar membangun ulang dan draf tersimpan.
-
-const double _jarak = Jarak.s3;
-
-/// Surat motivasi 100-3000 karakter dengan penghitung.
-class BagianMotivasi extends StatelessWidget {
-  const BagianMotivasi({super.key, required this.isian, required this.nonaktif});
-
-  final IsianForm isian;
-  final bool nonaktif;
-
-  @override
-  Widget build(BuildContext context) {
-    final n = hitungKarakterTeks(isian.motivasi.text);
-    final cukup = n >= Kontrak.batasSuratMotivasiMin && n <= Kontrak.batasSuratMotivasiMaks;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        JudulBagian(
-          BagianForm.motivasi.judul,
-          keterangan: 'Ceritakan kenapa kamu ingin ikut dan apa yang ingin kamu capai. Tulis dengan kata-katamu sendiri.',
-        ),
-        kolomTeks(
-          kunci: const ValueKey('isian-motivasi'),
-          controller: isian.motivasi,
-          label: 'Surat motivasi',
-          minBaris: 6,
-          maksBaris: 14,
-          validator: (_) => isian.cekMotivasi(),
-          aktif: !nonaktif,
-        ),
-        const SizedBox(height: Jarak.s1),
-        Semantics(
-          liveRegion: true,
-          child: Padding(
-            padding: const EdgeInsets.only(left: Jarak.s3),
-            child: Text(
-              '$n karakter (minimal ${Kontrak.batasSuratMotivasiMin}, maksimal ${Kontrak.batasSuratMotivasiMaks})${cukup ? '. Sudah cukup.' : ''}',
-              key: const ValueKey('penghitung-motivasi'),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cukup ? Nada.sukses.ikon : Warna.teksRedup, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Kampus, jurusan, angkatan, pilihan mapel 1-3, pengalaman, dan kesanggupan (tentor dan fasilitator).
+/// Isian khusus tentor dan fasilitator: pilihan mapel 1-3 dan pengalaman. Data kuliah diambil dari profil (lihat
+/// `ringkasan_akun.dart`), pertanyaan panitia di `bagian_pertanyaan.dart`. Keadaan ada di [IsianForm].
 class BagianStaf extends StatelessWidget {
   const BagianStaf({super.key, required this.isian, required this.program, required this.nonaktif});
 
@@ -72,38 +22,9 @@ class BagianStaf extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        JudulBagian(BagianForm.kuliah.judul),
-        kolomTeks(
-          kunci: const ValueKey('isian-kampus'),
-          controller: isian.kampus,
-          label: 'Kampus',
-          petunjuk: 'Contoh: Universitas Airlangga',
-          batas: Kontrak.batasKotaMaks,
-          validator: (_) => isian.cekKampus(),
-          aktif: !nonaktif,
-        ),
-        const SizedBox(height: _jarak),
-        kolomTeks(
-          kunci: const ValueKey('isian-jurusan'),
-          controller: isian.jurusan,
-          label: 'Jurusan',
-          batas: Kontrak.batasKotaMaks,
-          validator: (_) => isian.cekJurusan(),
-          aktif: !nonaktif,
-        ),
-        const SizedBox(height: _jarak),
-        kolomTeks(
-          kunci: const ValueKey('isian-angkatan'),
-          controller: isian.angkatan,
-          label: 'Angkatan',
-          petunjuk: 'Contoh: 2023',
-          bantuan: 'Tahun masuk kuliah, 4 digit.',
-          jenis: TextInputType.number,
-          batas: 4,
-          validator: (_) => isian.cekAngkatan(),
-          aktif: !nonaktif,
-        ),
-        JudulBagian('Mapel yang kamu pilih', keterangan: 'Pilih 1 sampai ${Kontrak.batasPilihanMapelMaks} mapel yang ingin kamu pegang sebagai $peran.', sub: true),
+        JudulBagian(BagianForm.staf.judul),
+        Text('Pilih 1 sampai ${Kontrak.batasPilihanMapelMaks} mapel yang ingin kamu pegang sebagai $peran.', style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: Jarak.s2),
         FormField<List<String>>(
           key: ValueKey('isian-mapel-${isian.pilihanMapel.join(',')}'),
           initialValue: isian.pilihanMapel,
@@ -151,41 +72,6 @@ class BagianStaf extends StatelessWidget {
           validator: (_) => isian.cekPengalaman(),
           aktif: !nonaktif,
         ),
-      ],
-    );
-  }
-}
-
-/// Pertanyaan tambahan dari panitia untuk peran ini.
-class BagianTambahan extends StatelessWidget {
-  const BagianTambahan({super.key, required this.isian, required this.pertanyaan, required this.nonaktif});
-
-  final IsianForm isian;
-  final List<Pertanyaan> pertanyaan;
-  final bool nonaktif;
-
-  @override
-  Widget build(BuildContext context) {
-    if (pertanyaan.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        JudulBagian(BagianForm.pertanyaan.judul),
-        for (final (i, q) in pertanyaan.indexed)
-          Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : _jarak),
-            child: kolomTeks(
-              kunci: ValueKey('isian-tambahan-${q.id}'),
-              controller: isian.jawaban(q.id),
-              label: q.wajib ? q.label : '${q.label} (tidak wajib)',
-              bantuan: 'Maksimal ${q.maks} karakter.',
-              batas: q.maks,
-              minBaris: 2,
-              maksBaris: 6,
-              validator: (_) => isian.cekJawaban(q),
-              aktif: !nonaktif,
-            ),
-          ),
       ],
     );
   }

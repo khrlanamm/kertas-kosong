@@ -127,6 +127,8 @@ class _KartuProgram extends ConsumerWidget {
                     peran: peran,
                     sekarang: sekarang,
                     padaDaftar: () => context.push(Rute.formDaftar(program.id, peran)),
+                    jenjang: ref.watch(penggunaProvider).value?.jenjang,
+                    keProfil: () => context.push(Rute.profilKe(Rute.daftar)),
                   ),
                 ),
             const SizedBox(height: Jarak.s1),
@@ -201,7 +203,7 @@ class _StatusSaya extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bisaUbah = saya.status != StatusPendaftar.ditolak && keadaanPeran(program, saya.peran, sekarang) == KeadaanPeran.dibuka;
+    final bisaUbah = saya.status != StatusPendaftar.ditolak && keadaanPeran(program, saya.peran, sekarang, baru: false) == KeadaanPeran.dibuka;
     return KartuStatusDaftar(
       saya: saya,
       jenis: JenisProgram.bimbel,

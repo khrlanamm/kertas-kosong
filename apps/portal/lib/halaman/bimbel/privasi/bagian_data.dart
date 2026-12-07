@@ -1,32 +1,23 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_bank.dart';
+import '../../../data/bimbel/model_kabar.dart' show IsianKabar;
 import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/model_sertifikat.dart';
 import '../../../data/model.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/peringkat.dart';
+import '../../../util/bimbel/kabar.dart' show ukuranBerkasTeks;
 import '../../../util/bimbel/sertifikat.dart' show formatKodeSertifikat, tanggalTerbitPanjang;
 import '../../../util/waktu.dart';
+import '../../../widget/bimbel/berkas_pendaftaran.dart';
+import '../../../widget/ringkasan_profil.dart';
 
 // Tampilan murni tiap bagian "Data saya": menerima data yang sudah dimuat dan menampilkannya apa adanya dalam bahasa awam.
 // Tanpa provider dan tanpa jaringan, jadi mudah diuji. Teks sekunder memakai warna yang kontrasnya lolos AA di atas putih.
 
-
-String _tanggalLahir(String v) {
-  final t = DateTime.tryParse(v);
-  return t == null ? v : DateFormat('d MMMM y', 'id_ID').format(t);
-}
-
-String _eligible(String v) => switch (v) {
-  'ya' => 'Ya',
-  'tidak' => 'Tidak',
-  'belumTahu' => 'Belum tahu',
-  _ => v,
-};
 
 String _ya(bool v) => v ? 'Ya' : 'Tidak';
 
@@ -117,19 +108,12 @@ class IsiProfil extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        BarisData('Nama', p.nama),
         BarisData('Email', p.email),
         BarisData('Jenis akun', p.admin ? 'Admin' : 'Siswa'),
-        BarisData('Sekolah', p.sekolah),
-        BarisData('Kelas atau status', p.kelas),
-        BarisData('Kota', p.kota),
-        BarisData('Nomor HP', p.noHp),
-        BarisData('Alamat', p.alamat, tampilBilaKosong: false),
-        BarisData('Tanggal lahir', p.tanggalLahir.isEmpty ? '' : _tanggalLahir(p.tanggalLahir), tampilBilaKosong: false),
-        BarisData('Pilihan jurusan dan kampus', p.minat.map((m) => m.toString()).join('\n'), tampilBilaKosong: false),
-        BarisData('Eligible SNBP', _eligible(p.eligibleSnbp), tampilBilaKosong: false),
-        BarisData('Nomor pendaftaran SNBP', p.nomorSnbp, tampilBilaKosong: false),
-        if (p.wali != null) BarisData('Orang tua atau wali', [p.wali!.nama, p.wali!.noHp, p.wali!.hubungan].where((e) => e.isNotEmpty).join(', '), tampilBilaKosong: false),
+        for (final b in barisProfil(p.isiProfil)) BarisData(b.label, b.nilai),
+        BarisData('Setuju data disimpan', p.setujuData ? 'Ya' : 'Belum'),
+        if (p.setujuWali) const BarisData('Izin orang tua atau wali', 'Ya'),
+        BarisData('Versi kebijakan yang disetujui', p.versiPersetujuan, tampilBilaKosong: false),
       ],
     );
   }
@@ -172,67 +156,65 @@ class IsiPendaftaran extends StatelessWidget {
   /// Tampilkan judul program di atas (untuk daftar pendaftaran di beberapa program).
   final bool tampilJudul;
 
-  String _labelPertanyaan(String id) {
+  Pertanyaan? _pertanyaan(String id) {
     for (final q in program?.aturan(pendaftar.peran).pertanyaan ?? const <Pertanyaan>[]) {
-      if (q.id == id) return q.label.isEmpty ? id : q.label;
+      if (q.id == id) return q;
     }
-    return id;
+    return null;
   }
 
-  List<Widget> _tambahan(Map<String, String> t) => [for (final e in t.entries) BarisData(_labelPertanyaan(e.key), e.value)];
+  /// Satu jawaban pertanyaan. Berkas bisa dibuka; panitia mungkin sudah mengubah pertanyaannya, jadi label cadangannya id.
+  List<Widget> _jawaban(String id, IsianKabar i) {
+    final q = _pertanyaan(id);
+    final label = q == null || q.label.isEmpty ? id : q.label;
+    final berkas = i.berkas;
+    final pilihan = i.pilihan;
+    if (berkas != null) {
+      return [
+        BarisData(label, '${berkas.nama} (${ukuranBerkasTeks(berkas.ukuran)})'),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TombolBerkasPendaftaran(programId: pendaftar.programId, qid: id, judul: label),
+        ),
+      ];
+    }
+    if (pilihan != null) {
+      return [BarisData(label, [for (final o in pilihan) q?.opsi.where((x) => x.id == o).firstOrNull?.label ?? o].join(', '))];
+    }
+    return [BarisData(label, i.teks ?? '')];
+  }
 
-  List<Widget> _dataPeserta(DataPeserta d) => [
-    BarisData('Nama', d.nama),
-    BarisData('Sekolah', d.sekolah),
-    BarisData('Kelas sekolah', d.kelas),
-    BarisData('Kota', d.kota),
-    BarisData('Nomor HP', d.noHp),
-    BarisData('Alamat', d.alamat),
-    BarisData('Tanggal lahir', d.tanggalLahir.isEmpty ? '' : _tanggalLahir(d.tanggalLahir)),
-    BarisData('Pilihan jurusan dan kampus', d.minat.map((m) => m.toString()).join('\n')),
-    BarisData('Eligible SNBP', _eligible(d.eligibleSnbp)),
-    BarisData('Nomor pendaftaran SNBP', d.nomorSnbp, tampilBilaKosong: false),
-    if (d.wali != null) ...[
-      BarisData('Nama orang tua atau wali', d.wali!.nama),
-      BarisData('Nomor HP orang tua atau wali', d.wali!.noHp),
-      BarisData('Hubungan dengan wali', d.wali!.hubungan),
-    ],
-    BarisData('Surat motivasi', d.motivasi),
-    ..._tambahan(d.tambahan),
-    const _JudulKecil('Persetujuan'),
-    BarisData('Data pribadi boleh dipakai untuk program', _ya(d.setuju.data)),
-    BarisData('Kelas boleh direkam', _ya(d.setuju.rekaman)),
-    BarisData('Kontrak belajar', _ya(d.setuju.kontrak)),
-    if (d.setuju.waliRekaman != null) BarisData('Wali setuju kelas direkam', _ya(d.setuju.waliRekaman!)),
-    if (d.setuju.waliFoto != null) BarisData('Wali setuju foto formal dipakai', _ya(d.setuju.waliFoto!)),
-    BarisData('Versi kebijakan yang disetujui', d.setuju.versi),
-    BarisData('Disetujui pada', d.setuju.pada == null ? '' : formatTanggalJam(d.setuju.pada!)),
-  ];
+  /// Jawaban menurut urutan pertanyaan program; jawaban pertanyaan yang sudah dihapus menyusul.
+  List<Widget> _semuaJawaban(Map<String, IsianKabar> isian) {
+    final urut = [for (final q in program?.aturan(pendaftar.peran).pertanyaan ?? const <Pertanyaan>[]) if (isian.containsKey(q.id)) q.id];
+    final lain = [for (final id in isian.keys) if (!urut.contains(id)) id];
+    return [for (final id in [...urut, ...lain]) ..._jawaban(id, isian[id]!)];
+  }
 
-  List<Widget> _dataStaf(DataStaf d) => [
-    BarisData('Nama', d.nama),
-    BarisData('Nomor HP', d.noHp),
-    BarisData('Alamat', d.alamat),
-    BarisData('Kota', d.kota),
-    BarisData('Kampus', d.kampus),
-    BarisData('Jurusan', d.jurusan),
-    BarisData('Angkatan', d.angkatan),
-    BarisData('Pilihan mapel', d.pilihanMapel.map((m) => namaMapel(m, program)).join(', ')),
-    BarisData('Pengalaman', d.pengalaman, tampilBilaKosong: false),
-    BarisData('Sanggup mengikuti seluruh program', _ya(d.kesanggupan)),
-    ..._tambahan(d.tambahan),
-    const _JudulKecil('Persetujuan'),
-    BarisData('Data pribadi boleh dipakai untuk program', _ya(d.setuju.data)),
-    BarisData('Kelas boleh direkam', _ya(d.setuju.rekaman)),
-    BarisData('Nama boleh tampil di tim pengajar', _ya(d.setuju.tampilTim)),
-    BarisData('Versi kebijakan yang disetujui', d.setuju.versi),
-    BarisData('Disetujui pada', d.setuju.pada == null ? '' : formatTanggalJam(d.setuju.pada!)),
-  ];
+  List<Widget> _data(DataPendaftar d) {
+    final s = d.setuju;
+    return [
+      for (final b in barisProfil(d.isiProfil)) BarisData(b.label, b.nilai),
+      if (pendaftar.peran.staf) ...[
+        BarisData('Pilihan mapel', d.pilihanMapel.map((m) => namaMapel(m, program)).join(', ')),
+        BarisData('Pengalaman', d.pengalaman, tampilBilaKosong: false),
+        BarisData('Sanggup mengikuti seluruh program', _ya(d.kesanggupan)),
+      ],
+      if (d.isian.isNotEmpty) ...[const _JudulKecil('Jawabanmu'), ..._semuaJawaban(d.isian)],
+      const _JudulKecil('Persetujuan'),
+      BarisData('Data pribadi boleh dipakai untuk program', _ya(s.data)),
+      if (s.rekaman != null) BarisData('Kelas boleh direkam', _ya(s.rekaman!)),
+      if (s.kontrak != null) BarisData('Kontrak belajar', _ya(s.kontrak!)),
+      if (s.tampilTim != null) BarisData('Nama boleh tampil di tim pengajar', _ya(s.tampilTim!)),
+      if (s.izinOrangTua) const BarisData('Izin orang tua atau wali', 'Ya'),
+      BarisData('Versi kebijakan yang disetujui', s.versi),
+      BarisData('Disetujui pada', s.pada == null ? '' : formatTanggalJam(s.pada!)),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = pendaftar;
-    final data = p.data;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -245,26 +227,14 @@ class IsiPendaftaran extends StatelessWidget {
         BarisData('Catatan dari panitia', p.catatanAdmin, tampilBilaKosong: false),
         if (p.jenis == JenisProgram.seminar)
           BarisData('Hadir di seminar', p.hadir == null ? 'Belum tercatat' : '${formatTanggalJam(p.hadir!.waktu)} (${p.hadir!.cara.label})'),
-        BarisData(
-          'Foto formal',
-          p.fotoPath.isEmpty
-              ? 'Tidak ada'
-              // Pendaftaran di program lain tidak punya kartu Foto formal; fotonya ikut terhapus bersama pendaftarannya.
-              : (tampilJudul ? 'Tersimpan di server. Ikut terhapus bila pendaftaran ini dihapus.' : 'Tersimpan (lihat bagian Foto formal)'),
-        ),
-        BarisData(
-          'Bukti media sosial',
-          [
-            for (final s in PlatformSosmed.values)
-              if (p.adaBukti(s)) s.label,
-          ].join(', '),
-          tampilBilaKosong: false,
-        ),
-        const _JudulKecil('Data yang kamu kirim'),
-        ...switch (data) {
-          DataPeserta d => _dataPeserta(d),
-          DataStaf d => _dataStaf(d),
-        },
+        if (p.fotoPath.isNotEmpty)
+          BarisData(
+            'Foto di pendaftaran',
+            // Pendaftaran di program lain tidak punya kartu foto; fotonya ikut terhapus bersama pendaftarannya.
+            tampilJudul ? 'Tersimpan di server. Ikut terhapus bila pendaftaran ini dihapus.' : 'Tersimpan (lihat bagian Foto di pendaftaran)',
+          ),
+        const _JudulKecil('Data pendaftaran'),
+        ..._data(p.data),
       ],
     );
   }

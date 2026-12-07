@@ -1,11 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart' show TimeOfDay;
 
-import '../../util/bimbel/tautan.dart' show tautanSosmedValid;
 import '../../util/waktu.dart';
 import '../model.dart' show JenisProgram, Json;
 import 'dasar.dart';
 import 'kontrak.dart';
+import 'model_kabar.dart' show OpsiKabar;
 import 'model_sertifikat.dart' show PengaturanSertifikat;
 
 /// Peran di dalam satu program bimbel (kontrak bagian 1). Bukan `Peran` akun (siswa atau admin).
@@ -60,114 +60,6 @@ enum TampilNama {
   final String label;
 
   static TampilNama dari(Object? v) => values.firstWhere((t) => t.nilai == v, orElse: () => singkat);
-}
-
-/// Akun media sosial komunitas yang bisa diwajibkan dibuktikan saat mendaftar (kontrak 4.1 `sosmed`, A-124).
-enum PlatformSosmed {
-  instagram(Kontrak.platformSosmedInstagram, 'Instagram', Kontrak.akunSosmedBawaanInstagram),
-  youtube(Kontrak.platformSosmedYoutube, 'YouTube', Kontrak.akunSosmedBawaanYoutube);
-
-  const PlatformSosmed(this.nilai, this.label, this.tautanBawaan);
-
-  /// Teks yang disimpan di Firestore dan dikirim ke fungsi.
-  final String nilai;
-  final String label;
-
-  /// Akun komunitas bawaan (`AKUN_SOSMED_BAWAAN` di server).
-  final String tautanBawaan;
-
-  /// Null bila [v] bukan salah satu nilai platform.
-  static PlatformSosmed? dariTepat(Object? v) {
-    for (final p in values) {
-      if (p.nilai == v) return p;
-    }
-    return null;
-  }
-}
-
-/// Jenis berkas pendaftar yang bisa diambil lewat `ambilFoto` (A-126): foto formal atau bukti satu platform.
-enum JenisFoto {
-  formal(Kontrak.jenisFotoFormal, 'Foto formal'),
-  instagram(Kontrak.jenisFotoInstagram, 'Instagram'),
-  youtube(Kontrak.jenisFotoYoutube, 'YouTube');
-
-  const JenisFoto(this.nilai, this.label);
-
-  final String nilai;
-  final String label;
-
-  /// Bukti media sosial untuk [platform].
-  static JenisFoto bukti(PlatformSosmed platform) => switch (platform) {
-    PlatformSosmed.instagram => JenisFoto.instagram,
-    PlatformSosmed.youtube => JenisFoto.youtube,
-  };
-
-  /// Null bila [v] bukan salah satu nilai jenis.
-  static JenisFoto? dariTepat(Object? v) {
-    for (final j in values) {
-      if (j.nilai == v) return j;
-    }
-    return null;
-  }
-}
-
-/// `program.sosmed` (A-124): tautan akun komunitas dan platform yang wajib dibuktikan dengan tangkapan layar per peran.
-/// Program tanpa kunci ini tidak mewajibkan apa pun (lihat [ProgramBimbel.sosmed]).
-class PengaturanSosmed {
-  const PengaturanSosmed({this.akun = const {}, this.wajib = const {}});
-
-  /// Tautan akun per platform. Platform yang tidak ada memakai [PlatformSosmed.tautanBawaan].
-  final Map<PlatformSosmed, String> akun;
-
-  /// Platform wajib per peran, urut seperti [PlatformSosmed.values]. Peran yang tidak ada tidak mewajibkan apa pun.
-  final Map<PeranProgram, List<PlatformSosmed>> wajib;
-
-  /// Tanpa syarat: tautan bawaan, tidak ada peran yang wajib.
-  static const PengaturanSosmed kosong = PengaturanSosmed();
-
-  /// Pengaturan program baru, sama dengan `sosmedBawaan` di server: bimbel mewajibkan kedua bukti untuk semua peran,
-  /// seminar hanya untuk peserta.
-  factory PengaturanSosmed.bawaan(JenisProgram jenis) => PengaturanSosmed(
-    wajib: {
-      for (final r in PeranProgram.values)
-        if (jenis == JenisProgram.bimbel || r == PeranProgram.peserta) r: PlatformSosmed.values,
-    },
-  );
-
-  /// Membaca secara lunak seperti `sosmedWajib` di server: daftar yang bukan larik dianggap kosong, platform yang tidak
-  /// dikenal diabaikan.
-  factory PengaturanSosmed.dariMap(Object? v) {
-    final m = petaDari(v);
-    final akun = petaDari(m['akun']);
-    final wajib = petaDari(m['wajib']);
-    return PengaturanSosmed(
-      akun: {
-        for (final p in PlatformSosmed.values)
-          if (akun[p.nilai] is String && (akun[p.nilai] as String).isNotEmpty) p: akun[p.nilai] as String,
-      },
-      wajib: {
-        for (final r in PeranProgram.values)
-          if (wajib[r.nilai] is List) r: [for (final p in PlatformSosmed.values) if ((wajib[r.nilai] as List).contains(p.nilai)) p],
-      },
-    );
-  }
-
-  /// Tautan [platform] yang aman dibuka: tautan program bila sah, selain itu akun bawaan.
-  String tautan(PlatformSosmed platform) {
-    final t = akun[platform];
-    return t != null && tautanSosmedValid(platform.nilai, t) ? t : platform.tautanBawaan;
-  }
-
-  /// Platform yang wajib dibuktikan [peran], urut seperti [PlatformSosmed.values].
-  List<PlatformSosmed> wajibUntuk(PeranProgram peran) => wajib[peran] ?? const [];
-
-  /// Bentuk `sosmed` untuk `kelolaProgram.simpan`: kedua tautan dan ketiga peran selalu ada.
-  Json keMap() => {
-    'akun': {for (final p in PlatformSosmed.values) p.nilai: akun[p] ?? p.tautanBawaan},
-    'wajib': {
-      for (final r in PeranProgram.values) r.nilai: [for (final p in wajibUntuk(r)) p.nilai],
-    },
-  };
 }
 
 class Mapel {
@@ -331,28 +223,105 @@ class PengaturanPoin {
   );
 }
 
-/// Pertanyaan tambahan di formulir pendaftaran; jawabannya masuk ke `data.tambahan{id: teks}`.
+/// Jenis pertanyaan pendaftaran program (A-165).
+enum JenisPertanyaanDaftar {
+  teks(Kontrak.jenisPertanyaanPendaftaranTeks, 'Teks'),
+  pilihan(Kontrak.jenisPertanyaanPendaftaranPilihan, 'Pilihan'),
+  gambar(Kontrak.jenisPertanyaanPendaftaranGambar, 'Unggah gambar'),
+  berkas(Kontrak.jenisPertanyaanPendaftaranBerkas, 'Unggah PDF');
+
+  const JenisPertanyaanDaftar(this.nilai, this.label);
+
+  final String nilai;
+  final String label;
+
+  /// Jawabannya berupa berkas.
+  bool get unggahan => this == gambar || this == berkas;
+
+  /// Jenis tidak dikenal dibaca sebagai teks.
+  static JenisPertanyaanDaftar dari(Object? v) => values.firstWhere((j) => j.nilai == v, orElse: () => teks);
+}
+
+/// Satu pertanyaan formulir pendaftaran (kontrak 4.1); jawabannya di `pendaftar.data.isian.{id}`.
 class Pertanyaan {
-  const Pertanyaan({required this.id, this.label = '', this.wajib = false, this.maks = Kontrak.batasPertanyaanJawabanBawaan});
+  const Pertanyaan({
+    required this.id,
+    this.label = '',
+    this.keterangan = '',
+    this.jenis = JenisPertanyaanDaftar.teks,
+    this.wajib = false,
+    this.opsi = const [],
+    this.maks,
+    this.ilustrasi,
+  });
 
   final String id;
   final String label;
+
+  /// Teks biasa, boleh banyak baris dan memuat alamat web.
+  final String keterangan;
+  final JenisPertanyaanDaftar jenis;
   final bool wajib;
 
-  /// Panjang jawaban maksimum (20..1000, bawaan 300).
-  final int maks;
+  /// Hanya jenis pilihan; selalu satu jawaban.
+  final List<OpsiKabar> opsi;
+
+  /// Hanya jenis teks: batas karakter jawaban.
+  final int? maks;
+
+  /// URL gambar penjelas di Storage proyek sendiri, atau null.
+  final String? ilustrasi;
+
+  int get maksTeks => maks ?? Kontrak.batasKabarTeksBawaan;
 
   factory Pertanyaan.dariMap(Object? v) {
     final m = petaDari(v);
+    final jenis = JenisPertanyaanDaftar.dari(m['jenis']);
     return Pertanyaan(
       id: teksDari(m['id']),
       label: teksDari(m['label']),
+      keterangan: teksDari(m['keterangan']),
+      jenis: jenis,
       wajib: boolDari(m['wajib']),
-      maks: intDari(m['maks'], Kontrak.batasPertanyaanJawabanBawaan),
+      opsi: daftarDari(m['opsi'], OpsiKabar.dariMap),
+      maks: jenis == JenisPertanyaanDaftar.teks ? intDari(m['maks'], Kontrak.batasKabarTeksBawaan) : null,
+      ilustrasi: teksAtauNull(m['ilustrasi']),
     );
   }
 
-  Json keMap() => {'id': id, 'label': label, 'wajib': wajib, 'maks': maks};
+  Pertanyaan salin({
+    String? label,
+    String? keterangan,
+    JenisPertanyaanDaftar? jenis,
+    bool? wajib,
+    List<OpsiKabar>? opsi,
+    int? maks,
+    String? ilustrasi,
+    bool hapusIlustrasi = false,
+  }) => Pertanyaan(
+    id: id,
+    label: label ?? this.label,
+    keterangan: keterangan ?? this.keterangan,
+    jenis: jenis ?? this.jenis,
+    wajib: wajib ?? this.wajib,
+    opsi: opsi ?? this.opsi,
+    maks: maks ?? this.maks,
+    ilustrasi: hapusIlustrasi ? null : (ilustrasi ?? this.ilustrasi),
+  );
+
+  /// Bentuk lengkap seperti yang disimpan server.
+  Json keMap() => {
+    'id': id,
+    'label': label,
+    'keterangan': keterangan,
+    'jenis': jenis.nilai,
+    'wajib': wajib,
+    'banyak': false,
+    'opsi': jenis == JenisPertanyaanDaftar.pilihan ? [for (final o in opsi) o.keMap()] : <Object>[],
+    'maks': jenis == JenisPertanyaanDaftar.teks ? maksTeks : null,
+    'tampilJika': null,
+    'ilustrasi': ilustrasi,
+  };
 }
 
 /// Keadaan pendaftaran satu peran pada suatu waktu.
@@ -360,7 +329,7 @@ enum StatusPendaftaran { belumDiatur, belumBuka, dibuka, ditutup }
 
 /// Aturan pendaftaran satu peran. Peserta dibaca dari kolom tingkat atas program, staf dari `pendaftaran.{peran}`.
 class AturanPeran {
-  const AturanPeran({this.buka, this.tutup, this.kuota = 0, this.seleksiManual = true, this.info = '', this.pertanyaan = const []});
+  const AturanPeran({this.buka, this.tutup, this.kuota = 0, this.seleksiManual = true, this.info = '', this.pertanyaan = const [], this.jenjang = const []});
 
   /// Periode pendaftaran; null bila belum diatur.
   final DateTime? buka;
@@ -374,6 +343,9 @@ class AturanPeran {
   final String info;
   final List<Pertanyaan> pertanyaan;
 
+  /// Jenjang profil yang boleh mendaftar (`Kontrak.daftarJenjang`), urut tetap. Kosong = pendaftaran peran ini tertutup.
+  final List<String> jenjang;
+
   factory AturanPeran.dariMap(Object? v, {bool seleksiManual = true}) {
     final m = petaDari(v);
     return AturanPeran(
@@ -383,8 +355,12 @@ class AturanPeran {
       seleksiManual: seleksiManual,
       info: teksDari(m['info']),
       pertanyaan: daftarDari(m['pertanyaan'], Pertanyaan.dariMap),
+      jenjang: [for (final j in Kontrak.daftarJenjang) if (daftarTeks(m['jenjang']).contains(j)) j],
     );
   }
+
+  /// Orang berjenjang [j] boleh mendaftar.
+  bool menerima(String j) => jenjang.contains(j);
 
   /// `buka` dan `tutup` keduanya terisi.
   bool get periodeDiatur => buka != null && tutup != null;
@@ -411,10 +387,11 @@ class AturanPeran {
     'kuota': kuota > 0 ? kuota : null,
     'info': info,
     'pertanyaan': [for (final p in pertanyaan) p.keMap()],
+    'jenjang': jenjang,
   };
 
   /// Bentuk `pendaftaran.peserta`; buka, tutup, kuota, dan seleksi peserta ada di tingkat atas program.
-  Json keMapPeserta() => {'info': info, 'pertanyaan': [for (final p in pertanyaan) p.keMap()]};
+  Json keMapPeserta() => {'info': info, 'pertanyaan': [for (final p in pertanyaan) p.keMap()], 'jenjang': jenjang};
 }
 
 /// Penghitung pendaftar `menunggu` + `diterima` per peran. Hanya ditulis server.
@@ -453,7 +430,6 @@ class ProgramBimbel {
     this.poin = const PengaturanPoin(),
     this.tampilNama = TampilNama.singkat,
     this.konsultasi = false,
-    this.sosmed,
     this.sertifikat,
     this.panduanPerPeran = const {},
     this.penghitung = const Penghitung(),
@@ -494,9 +470,6 @@ class ProgramBimbel {
   /// Konsultasi Jurusan dibuka untuk anggota diterima (hanya bimbel).
   final bool konsultasi;
 
-  /// Syarat media sosial (A-124); null bila program tidak memuat kunci `sosmed` (tidak ada yang wajib).
-  final PengaturanSosmed? sosmed;
-
   /// Pengaturan sertifikat (A-150); null bila program belum mengaturnya (sertifikat belum bisa dibuka).
   final PengaturanSertifikat? sertifikat;
   final Map<PeranProgram, String> panduanPerPeran;
@@ -536,6 +509,7 @@ class ProgramBimbel {
       'kuota': m['kuota'],
       'info': petaDari(pendaftaran['peserta'])['info'],
       'pertanyaan': petaDari(pendaftaran['peserta'])['pertanyaan'],
+      'jenjang': petaDari(pendaftaran['peserta'])['jenjang'],
     };
     return ProgramBimbel(
       id: id,
@@ -557,7 +531,6 @@ class ProgramBimbel {
       poin: PengaturanPoin.dariMap(m['poin']),
       tampilNama: TampilNama.dari(m['tampilNama']),
       konsultasi: boolDari(m['konsultasi']),
-      sosmed: m['sosmed'] is Map ? PengaturanSosmed.dariMap(m['sosmed']) : null,
       sertifikat: m['sertifikat'] is Map ? PengaturanSertifikat.dariMap(m['sertifikat']) : null,
       panduanPerPeran: {for (final p in PeranProgram.values) p: teksDari(panduan[p.nilai])},
       penghitung: Penghitung(
@@ -585,12 +558,6 @@ class ProgramBimbel {
   /// Halaman Konsultasi Jurusan terbuka untuk anggota program ini: hanya program bimbel yang mencentangnya.
   bool get konsultasiTerbuka => bimbel && konsultasi;
   bool get terbit => status == StatusProgram.terbit;
-
-  /// Platform yang wajib dibuktikan pendaftar [peran]; kosong bila program tidak memuat `sosmed`.
-  List<PlatformSosmed> sosmedWajib(PeranProgram peran) => sosmed?.wajibUntuk(peran) ?? const [];
-
-  /// Tautan akun [platform] untuk tombol "Buka".
-  String tautanSosmed(PlatformSosmed platform) => (sosmed ?? PengaturanSosmed.kosong).tautan(platform);
 
   /// Aturan pendaftaran satu peran (peserta dari kolom tingkat atas, staf dari `pendaftaran.{peran}`).
   AturanPeran aturan(PeranProgram peran) => aturanPerPeran[peran] ?? const AturanPeran();
@@ -668,8 +635,6 @@ class ProgramBimbel {
     'poin': poin.keMap(),
     'tampilNama': tampilNama.nilai,
     'konsultasi': konsultasi,
-    // Program tanpa `sosmed` dikirim sebagai pengaturan tanpa syarat: artinya sama (tidak ada yang wajib).
-    'sosmed': (sosmed ?? PengaturanSosmed.kosong).keMap(),
     // Null = belum diatur. Server menolak `sertifikat: null`, jadi peta ini tidak boleh dikirim utuh ke `simpan`; langkah
     // Sertifikat mengirim kunci ini sendiri.
     'sertifikat': sertifikat?.keMap(),

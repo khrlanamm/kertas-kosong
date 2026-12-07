@@ -5,8 +5,11 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 import '../data/model.dart';
 
-/// Versi teks persetujuan yang dicentang pengguna saat melengkapi profil.
-const versiPersetujuan = '2026-11';
+/// Kolom profil yang hanya ada pada sebagian jenjang atau domisili: dihapus dari dokumen bila tidak berlaku lagi.
+const List<String> kolomProfilBersyarat = ['negara', 'kotaLuar', 'sekolah', 'kelas', 'tahunLulus', 'minat', 's1', 's2'];
+
+/// Kolom profil lama (data wali dan SNBP) yang dihapus setiap menyimpan.
+const List<String> kolomProfilLama = ['wali', 'eligibleSnbp', 'nomorSnbp'];
 
 /// Akses Firestore dan Storage.
 class Repo {
@@ -24,59 +27,21 @@ class Repo {
 
   Stream<Pengguna?> pantauPengguna(String uid) => _pengguna.doc(uid).snapshots().map((d) => d.exists ? Pengguna.dariDok(d) : null);
 
-  Future<void> simpanProfilBaru({
-    required String uid,
-    required String email,
-    required String nama,
-    required String sekolah,
-    required String kelas,
-    required String kota,
-    required String noHp,
-  }) => _pengguna.doc(uid).set({
-    'nama': nama,
-    'email': email,
-    'peran': 'siswa',
-    'sekolah': sekolah,
-    'kelas': kelas,
-    'kota': kota,
-    'noHp': noHp,
-    'setujuData': true,
-    'setujuWali': true,
-    'versiPersetujuan': versiPersetujuan,
-    'dibuat': FieldValue.serverTimestamp(),
-    'diperbarui': FieldValue.serverTimestamp(),
-  });
-
-  /// Perbarui profil sendiri. Kolom pelengkap yang null tidak diubah. Kolom teks yang dikosongkan ditulis `''` (seperti
-  /// salinan profil dari server saat mendaftar), [minat] kosong ditulis `[]`, dan [wali] yang semua kolomnya kosong dihapus
-  /// dari dokumen. Kunci lain di luar daftar rules `profilValid` tidak pernah ditulis.
-  Future<void> perbaruiProfil(
-    String uid, {
-    required String nama,
-    required String sekolah,
-    required String kelas,
-    required String kota,
-    required String noHp,
-    String? alamat,
-    String? tanggalLahir,
-    List<Minat>? minat,
-    String? eligibleSnbp,
-    String? nomorSnbp,
-    Wali? wali,
-  }) => _pengguna.doc(uid).update({
-    'nama': nama,
-    'sekolah': sekolah,
-    'kelas': kelas,
-    'kota': kota,
-    'noHp': noHp,
-    'alamat': ?alamat,
-    'tanggalLahir': ?tanggalLahir,
-    if (minat != null) 'minat': [for (final m in minat) m.keMap()],
-    'eligibleSnbp': ?eligibleSnbp,
-    'nomorSnbp': ?nomorSnbp,
-    if (wali != null) 'wali': wali.kosong ? FieldValue.delete() : wali.keMap(),
-    'diperbarui': FieldValue.serverTimestamp(),
-  });
+  /// Simpan profil sendiri. [p] dibuat formulir profil; yang ditulis hanya [Pengguna.keSimpan]. [baru] membuat dokumennya
+  /// (peran `siswa`); selain itu peran, email, waktu dibuat, dan `adaFoto` tidak disentuh (ditolak rules).
+  Future<void> simpanProfil(Pengguna p, {required bool baru}) {
+    final isi = p.keSimpan();
+    final dok = _pengguna.doc(p.uid);
+    if (baru) {
+      return dok.set({...isi, 'email': p.email, 'peran': 'siswa', 'dibuat': FieldValue.serverTimestamp(), 'diperbarui': FieldValue.serverTimestamp()});
+    }
+    return dok.update({
+      ...isi,
+      for (final k in [...kolomProfilBersyarat, ...kolomProfilLama])
+        if (!isi.containsKey(k)) k: FieldValue.delete(),
+      'diperbarui': FieldValue.serverTimestamp(),
+    });
+  }
 
   Stream<List<Pengguna>> pantauSemuaPengguna() => _pengguna.orderBy('nama').snapshots().map((s) => s.docs.map(Pengguna.dariDok).toList());
 

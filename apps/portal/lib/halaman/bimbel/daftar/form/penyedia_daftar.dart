@@ -5,6 +5,7 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../data/providers.dart' show authProvider;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../../util/profil.dart' show labelJenjang, teksJenjang;
 import '../../../../util/waktu.dart';
 
 // Penyedia data dan pembantu murni untuk halaman pendaftaran (daftar program, daftar peran, halaman program, formulir).
@@ -29,10 +30,13 @@ bool programTakTerbaca(Object galat) => GalatBimbel.dari(galat).kode == 'permiss
 enum KeadaanPeran { belumDiatur, belumBuka, dibuka, ditutup, penuh }
 
 /// Keadaan pendaftaran [peran] di [program] pada [sekarang] (jam server). Jendela waktu didahulukan; `penuh` hanya bila
-/// jendela sedang dibuka dan penghitung (menunggu + diterima) sudah mencapai kuota.
-KeadaanPeran keadaanPeran(ProgramBimbel program, PeranProgram peran, DateTime sekarang) {
+/// jendela sedang dibuka dan penghitung (menunggu + diterima) sudah mencapai kuota. Peran tanpa jenjang yang diterima belum
+/// dibuka bagi pendaftar baru (sama dengan server); [baru] false untuk yang sudah mendaftar.
+KeadaanPeran keadaanPeran(ProgramBimbel program, PeranProgram peran, DateTime sekarang, {bool baru = true}) {
   final aturan = program.aturan(peran);
-  return switch (aturan.status(sekarang)) {
+  final status = aturan.status(sekarang);
+  if (baru && aturan.jenjang.isEmpty && status != StatusPendaftaran.ditutup) return KeadaanPeran.belumDiatur;
+  return switch (status) {
     StatusPendaftaran.belumDiatur => KeadaanPeran.belumDiatur,
     StatusPendaftaran.belumBuka => KeadaanPeran.belumBuka,
     StatusPendaftaran.ditutup => KeadaanPeran.ditutup,
@@ -41,15 +45,30 @@ KeadaanPeran keadaanPeran(ProgramBimbel program, PeranProgram peran, DateTime se
 }
 
 /// Kalimat ramah untuk keadaan pendaftaran satu peran.
-String teksKeadaanPeran(ProgramBimbel program, PeranProgram peran, DateTime sekarang) {
+String teksKeadaanPeran(ProgramBimbel program, PeranProgram peran, DateTime sekarang, {bool baru = true}) {
   final aturan = program.aturan(peran);
-  return switch (keadaanPeran(program, peran, sekarang)) {
+  return switch (keadaanPeran(program, peran, sekarang, baru: baru)) {
     KeadaanPeran.belumDiatur => 'Belum dibuka.',
     KeadaanPeran.belumBuka => 'Belum dibuka. Pendaftaran dibuka ${formatTanggalSingkat(aturan.buka!)}.',
     KeadaanPeran.dibuka => 'Dibuka sampai ${formatTanggalSingkat(aturan.tutup!)}.',
     KeadaanPeran.ditutup => 'Pendaftaran sudah ditutup.',
     KeadaanPeran.penuh => 'Kuota sudah penuh.',
   };
+}
+
+/// "Untuk: Siswa SMA, Gap Year." Kosong bila panitia belum memilih jenjang.
+String teksUntukJenjang(ProgramBimbel program, PeranProgram peran) {
+  final jenjang = program.aturan(peran).jenjang;
+  return jenjang.isEmpty ? '' : 'Untuk: ${teksJenjang(jenjang)}.';
+}
+
+/// Kenapa orang berstatus [jenjang] tidak bisa mendaftar, atau null bila boleh. Daftar jenjang kosong bukan alasan di sini:
+/// itu "belum dibuka" ([keadaanPeran]). Hanya berlaku bagi pendaftar baru.
+String? alasanJenjang(ProgramBimbel program, PeranProgram peran, String jenjang) {
+  final aturan = program.aturan(peran);
+  if (aturan.jenjang.isEmpty || aturan.menerima(jenjang)) return null;
+  final apa = program.bimbel ? 'Pendaftaran ${peran.label.toLowerCase()}' : 'Seminar ini';
+  return '$apa hanya untuk ${teksJenjang(aturan.jenjang)}. Status di profilmu: ${labelJenjang[jenjang] ?? 'belum diisi'}.';
 }
 
 /// Teks kuota, mis. "Kuota 200 orang, tersisa 197". Kosong bila kuota belum diatur.

@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
-import '../../konfigurasi.dart';
+import '../../rute_bimbel/rute_path.dart';
 import '../../rute_bimbel/tujuan_daftar.dart';
 import '../../tema.dart';
 import '../../widget/form_profil.dart';
@@ -10,6 +11,8 @@ import '../../widget/umum.dart';
 import 'kerangka_gerbang.dart';
 import 'langkah_daftar.dart';
 
+/// Gerbang profil (`/lengkapi-profil`): akun yang belum punya profil lengkap ditahan di sini (kecuali admin). Router
+/// membawa pengguna ke tujuan aslinya ([ke]) begitu profilnya lengkap.
 class HalamanLengkapiProfil extends ConsumerStatefulWidget {
   const HalamanLengkapiProfil({super.key, this.ke});
 
@@ -21,36 +24,18 @@ class HalamanLengkapiProfil extends ConsumerStatefulWidget {
 }
 
 class _HalamanLengkapiProfilState extends ConsumerState<HalamanLengkapiProfil> {
-  bool _sibuk = false;
-
-  Future<void> _simpan(DataProfil d) async {
-    final user = ref.read(authProvider).value;
-    if (user == null) return;
-    setState(() => _sibuk = true);
-    try {
-      await ref
-          .read(repoProvider)
-          .simpanProfilBaru(
-            uid: user.uid,
-            email: user.email ?? '',
-            nama: d.nama,
-            sekolah: d.sekolah,
-            kelas: d.kelas,
-            kota: d.kota,
-            noHp: d.noHp,
-          );
-    } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal menyimpan profil: $e', galat: true);
-    } finally {
-      if (mounted) setState(() => _sibuk = false);
-    }
-  }
+  /// Sudah punya dokumen profil saat halaman dibuka. Dicatat sekali supaya judul tidak berubah di tengah penyimpanan.
+  bool? _sudahPunya;
 
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).value;
+    final pengguna = ref.watch(penggunaProvider);
     final tema = Theme.of(context).textTheme;
     final tujuan = tujuanDaftar(widget.ke);
+    final memuat = user == null || (pengguna.isLoading && !pengguna.hasValue);
+    if (!memuat) _sudahPunya ??= pengguna.value != null;
+    final punya = _sudahPunya ?? false;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Lengkapi profil'),
@@ -64,26 +49,45 @@ class _HalamanLengkapiProfilState extends ConsumerState<HalamanLengkapiProfil> {
           ),
         ],
       ),
-      body: KerangkaGerbang(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (tujuan != null) ...[LangkahDaftar(tujuan: tujuan, langkah: 2), const SizedBox(height: Jarak.s5)],
-            Semantics(header: true, child: Text('Halo! Isi data diri kamu dulu.', style: tema.headlineSmall)),
-            const SizedBox(height: Jarak.s1),
-            Text('Masuk sebagai ${user?.email ?? '-'}', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
-            const SizedBox(height: Jarak.s6),
-            FormProfil(
-              nama: user?.displayName ?? '',
-              tombol: 'Simpan dan lanjutkan',
-              sibuk: _sibuk,
-              mintaPersetujuan: true,
-              urlPrivasi: '${Konfigurasi.urlWebsite}/privasi',
-              onSimpan: _simpan,
+      body: memuat
+          ? const Memuat()
+          : KerangkaGerbang(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (tujuan != null) ...[LangkahDaftar(tujuan: tujuan, langkah: 2), const SizedBox(height: Jarak.s5)],
+                  Semantics(header: true, child: Text(punya ? 'Lengkapi profilmu dulu.' : 'Halo! Isi data diri kamu dulu.', style: tema.headlineSmall)),
+                  const SizedBox(height: Jarak.s1),
+                  Text('Masuk sebagai ${user.email ?? '-'}', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+                  const SizedBox(height: Jarak.s2),
+                  Text(
+                    punya
+                        ? 'Ada data wajib yang belum lengkap. Kolom yang kurang ditandai merah.'
+                        : 'Semua kolom wajib diisi. Data ini dipakai untuk setiap pendaftaran, jadi cukup diisi sekali.',
+                    style: tema.bodyMedium,
+                  ),
+                  const SizedBox(height: Jarak.s6),
+                  FormProfil(
+                    uid: user.uid,
+                    email: user.email ?? '',
+                    awal: pengguna.value,
+                    namaAwal: user.displayName ?? '',
+                    tombol: 'Simpan dan lanjutkan',
+                    validasiAwal: punya,
+                  ),
+                  if (punya) ...[
+                    const SizedBox(height: Jarak.s4),
+                    // Data yang sudah tersimpan tetap bisa dilihat, diunduh, dan dihapus selama profil belum lengkap.
+                    TextButton.icon(
+                      key: const ValueKey('gerbang-data-saya'),
+                      onPressed: () => context.push(Rute.dataSaya),
+                      icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+                      label: const Text('Lihat, unduh, atau hapus data saya'),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ],
-        ),
-      ),
     );
   }
 }

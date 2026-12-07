@@ -21,7 +21,7 @@ bool bisaDihapusSendiri(PendaftarProgram p) => p.jenis == JenisProgram.bimbel ||
 
 /// Tombol "Hapus pendaftaran ini" untuk satu pendaftaran di "Pendaftaran di program lain" (Data saya). Pendaftar yang
 /// ditolak tidak punya keanggotaan, jadi tombol "Keluar dari program" tidak ada untuknya; tanpa tombol ini ia hanya bisa
-/// menghapus datanya (foto wajah, alamat, tanggal lahir, wali) dengan menghapus seluruh akun (kontrak 8.2, A-76).
+/// menghapus datanya (foto wajah, alamat, tanggal lahir, berkas) dengan menghapus seluruh akun (kontrak 8.2, A-76).
 class AksiHapusPendaftaran extends ConsumerStatefulWidget {
   const AksiHapusPendaftaran({super.key, required this.pendaftar, this.program, this.padaSelesai});
 
@@ -48,8 +48,8 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
       judul: 'Hapus pendaftaran ini?',
       isi: seminar
           ? 'Pendaftaranmu di $nama dibatalkan dan datanya dihapus. Kamu bisa mendaftar lagi selama pendaftaran masih dibuka.'
-          : 'Pendaftaranmu di $nama dan semua datanya di program itu (foto formal, alamat, nomor HP, data wali, surat motivasi, dan '
-                'lainnya) dihapus permanen dan tidak bisa dikembalikan. Akunmu dan data di profilmu tetap ada.',
+          : 'Pendaftaranmu di $nama dan semua datanya di program itu (foto, alamat, nomor HP, tanggal lahir, jawaban dan berkas '
+                'yang kamu unggah, dan lainnya) dihapus permanen dan tidak bisa dikembalikan. Akunmu dan data di profilmu tetap ada.',
       ya: 'Hapus pendaftaran',
       kata: kataHapusPendaftaran,
     );

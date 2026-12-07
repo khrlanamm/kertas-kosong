@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../tema.dart';
+import '../../util/profil.dart' show instansi;
 import '../../widget/bilah_atas.dart';
 import '../../widget/umum.dart';
 
@@ -48,7 +49,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
         error: (e, _) => PesanGalat('Gagal memuat pengguna: $e'),
         data: (daftar) {
           final q = _cari.toLowerCase();
-          final hasil = daftar.where((p) => q.isEmpty || '${p.nama} ${p.email} ${p.sekolah} ${p.kota}'.toLowerCase().contains(q)).toList();
+          final hasil = daftar.where((p) => q.isEmpty || '${p.nama} ${p.email} ${instansi(p.isiProfil)} ${p.kota}'.toLowerCase().contains(q)).toList();
           final admin = daftar.where((p) => p.admin).length;
           return ListView(
             children: [
@@ -75,7 +76,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
                             ),
                           ),
                           title: Text(p.nama),
-                          subtitle: Text([p.email, p.sekolah, p.kelas, p.kota, p.noHp].where((x) => x.isNotEmpty).join(' · ')),
+                          subtitle: Text([p.email, instansi(p.isiProfil), p.kelas, p.kota, p.noHp].where((x) => x.isNotEmpty).join(' · ')),
                           trailing: DropdownButton<Peran>(
                             style: Theme.of(context).textTheme.bodyLarge,
                             value: p.peran,

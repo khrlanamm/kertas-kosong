@@ -7,7 +7,7 @@ import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_kabar.dart';
 import '../../../data/bimbel/model_presensi.dart';
-import '../../../data/bimbel/model_program.dart' show PeranProgram, PlatformSosmed;
+import '../../../data/bimbel/model_program.dart' show PeranProgram, Pertanyaan, ProgramBimbel;
 import '../../../data/bimbel/model_sertifikat.dart';
 import '../../../data/model.dart';
 import '../../../util/bimbel/kabar.dart' show labelOpsiKabar;
@@ -15,9 +15,9 @@ import '../../../util/bimbel/sertifikat.dart' show formatKodeSertifikat, urlVeri
 import '../../../util/waktu.dart';
 import 'data_saya_provider.dart';
 
-// Membangun berkas JSON "Unduh data saya" di klien dari data yang sudah termuat. Murni (tanpa jaringan). Foto formal, bukti
-// media sosial, dan isi berkas jawaban formulir tidak ikut (hanya keterangannya): semuanya hanya terbaca lewat server dan
-// tidak boleh tersimpan di berkas yang mudah dibagikan. Jalur Storage juga tidak disertakan. Uid pengurus (jejak tindakan)
+// Membangun berkas JSON "Unduh data saya" di klien dari data yang sudah termuat. Murni (tanpa jaringan). Foto dan isi
+// berkas yang diunggah tidak ikut (hanya keterangannya): semuanya hanya terbaca lewat server dan tidak boleh tersimpan di
+// berkas yang mudah dibagikan. Jalur Storage juga tidak disertakan. Uid pengurus (jejak tindakan)
 // juga tidak disertakan. Materi yang ditulis tentor belum ikut: rules hanya mengizinkan membaca materi per pertemuan, jadi
 // materi per penulis tidak bisa dikumpulkan di sini.
 
@@ -31,19 +31,9 @@ String namaBerkasDataSaya(DateTime waktu) {
 }
 
 Map<String, Object?> _profil(Pengguna p) => {
-  'nama': p.nama,
   'email': p.email,
   'peranAkun': p.admin ? 'admin' : 'siswa',
-  'sekolah': p.sekolah,
-  'kelas': p.kelas,
-  'kota': p.kota,
-  'noHp': p.noHp,
-  'alamat': p.alamat,
-  'tanggalLahir': p.tanggalLahir,
-  'minat': [for (final m in p.minat) m.keMap()],
-  'eligibleSnbp': p.eligibleSnbp,
-  'nomorSnbp': p.nomorSnbp,
-  if (p.wali != null) 'wali': p.wali!.keMap(),
+  ...p.keSimpan(),
 };
 
 Map<String, Object?> _keanggotaan(Keanggotaan k) => {
@@ -57,14 +47,31 @@ Map<String, Object?> _keanggotaan(Keanggotaan k) => {
   'diperbarui': _waktu(k.diperbarui),
 };
 
-Map<String, Object?> _pendaftaran(PendaftarProgram p) {
-  final setujuPada = switch (p.data) {
-    DataPeserta d => d.setuju.pada,
-    DataStaf d => d.setuju.pada,
+/// Jawaban satu pertanyaan pendaftaran, tanpa jalur Storage. Label ikut bila pertanyaannya masih ada.
+Map<String, Object?> _isianDaftar(IsianKabar i, Pertanyaan? q) {
+  final pilihan = i.pilihan;
+  final berkas = i.berkas;
+  return {
+    if (q != null) 'pertanyaan': q.label,
+    if (i.teks != null) 'teks': i.teks,
+    if (pilihan != null) ...{
+      'pilihan': pilihan,
+      if (q != null) 'labelPilihan': [for (final id in pilihan) q.opsi.where((o) => o.id == id).firstOrNull?.label ?? id],
+    },
+    if (berkas != null) 'berkas': {'nama': berkas.nama, 'tipe': berkas.tipe, 'ukuran': berkas.ukuran},
   };
+}
+
+Map<String, Object?> _pendaftaran(PendaftarProgram p, ProgramBimbel? program) {
   final data = Map<String, Object?>.of(p.data.keMap());
   final setuju = data['setuju'];
-  if (setuju is Map) data['setuju'] = {...setuju, 'pada': _waktu(setujuPada)};
+  if (setuju is Map) data['setuju'] = {...setuju, 'pada': _waktu(p.data.setuju.pada)};
+  if (p.data.isian.isNotEmpty) {
+    final pertanyaan = program?.aturan(p.peran).pertanyaan ?? const <Pertanyaan>[];
+    data['isian'] = {
+      for (final e in p.data.isian.entries) e.key: _isianDaftar(e.value, pertanyaan.where((q) => q.id == e.key).firstOrNull),
+    };
+  }
   return {
     'programId': p.programId,
     'jenis': p.jenis.name,
@@ -73,8 +80,6 @@ Map<String, Object?> _pendaftaran(PendaftarProgram p) {
     'kelas': p.kelas,
     'catatanDariPanitia': p.catatanAdmin,
     'adaFoto': p.fotoPath.isNotEmpty,
-    // Bukti media sosial: hanya ada atau tidaknya per platform, tanpa gambar dan tanpa jalur Storage.
-    'adaBuktiSosmed': {for (final s in PlatformSosmed.values) s.nilai: p.adaBukti(s)},
     'dibuat': _waktu(p.dibuat),
     'diperbarui': _waktu(p.diperbarui),
     'diputuskanPada': _waktu(p.diputuskanPada),
@@ -231,7 +236,7 @@ Map<String, Object?> _sesi(Sesi s, Map<String, String> judul) => {
 
 /// Isi berkas unduhan sebagai JSON berindentasi. [waktu] = jam server saat mengunduh. Bagian yang gagal dimuat tidak
 /// disertakan dan namanya dicatat di `bagianGagalDimuat`.
-/// [adaFotoAkun] = ada foto formal di profil akun (A-141); null bila belum bisa diketahui (kunci itu tidak ditulis).
+/// [adaFotoAkun] = ada foto profil (A-141); null bila belum bisa diketahui (kunci itu tidak ditulis).
 String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String versiPortal, bool? adaFotoAkun}) {
   final peta = <String, Object?>{
     'judul': 'Data saya di Portal Bimbel',
@@ -239,12 +244,12 @@ String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String 
     'versiPortal': versiPortal,
     'versiKebijakan': Kontrak.versiKebijakan,
     'catatan':
-        'Berkas ini dibuat di perangkatmu dari data yang tampil di halaman Data saya. Foto formal, bukti media sosial, dan isi '
-        'berkas jawaban formulir tidak disertakan; yang ikut hanya keterangannya.',
+        'Berkas ini dibuat di perangkatmu dari data yang tampil di halaman Data saya. Foto dan isi berkas yang kamu unggah tidak '
+        'disertakan; yang ikut hanya keterangannya.',
     if (d.pengguna.hasValue) 'profil': d.pengguna.value == null ? null : _profil(d.pengguna.value!),
     'adaFotoAkun': ?adaFotoAkun,
     if (d.keanggotaan.hasValue) 'keanggotaan': d.anggota == null ? null : _keanggotaan(d.anggota!),
-    if (d.pendaftar.hasValue) 'pendaftaran': d.pendaftar.value == null ? null : _pendaftaran(d.pendaftar.value!),
+    if (d.pendaftar.hasValue) 'pendaftaran': d.pendaftar.value == null ? null : _pendaftaran(d.pendaftar.value!, d.program),
     if (d.skor.hasValue) 'poin': d.skor.value == null ? null : _skor(d.skor.value!),
     if (d.absen.hasValue) 'riwayatHadir': [for (final a in d.absen.value!) _absen(a)],
     if (d.koreksi.hasValue) 'koreksiPoin': [for (final k in d.koreksi.value!) _koreksi(k)],
@@ -253,7 +258,7 @@ String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String 
     if (d.slotStaf.hasValue) 'namaDiTimPengajar': [for (final s in d.slotStaf.value!) _slotStaf(s, d.uid)],
     if (d.soalBank.hasValue) 'soalBank': [for (final s in d.soalBank.value!) _soalBank(s)],
     if (d.tryout.hasValue) 'tryout': [for (final s in d.tryout.value!) _sesi(s, d.judulUjian)],
-    if (d.pendaftaranLain.hasValue) 'pendaftaranLain': [for (final p in d.pendaftaranLain.value!) _pendaftaran(p)],
+    if (d.pendaftaranLain.hasValue) 'pendaftaranLain': [for (final p in d.pendaftaranLain.value!) _pendaftaran(p, d.programLain[p.programId])],
     if (d.jawabanKabar.hasValue) 'jawabanFormulir': [for (final j in d.jawabanKabar.value!) _jawabanKabar(j)],
     if (d.bacaanKabar.hasValue) 'bacaanKabar': d.bacaanKabar.value == null ? null : _bacaanKabar(d.bacaanKabar.value!),
     if (d.sertifikat.hasValue) 'sertifikat': [for (final s in d.sertifikat.value!) _sertifikat(s)],

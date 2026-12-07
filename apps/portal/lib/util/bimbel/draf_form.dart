@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'draf_form_stub.dart' if (dart.library.js_interop) 'draf_form_web.dart' as platform;
 
-/// Draf teks formulir pendaftaran di penyimpanan browser (`localStorage`). Hanya isian teks dan pilihan biasa:
-/// TANPA foto dan TANPA centang persetujuan (persetujuan harus diberikan sadar setiap kali). Semua metode aman:
-/// penyimpanan yang gagal atau rusak dibaca sebagai "tidak ada draf".
+/// Draf teks formulir pendaftaran di penyimpanan browser (`localStorage`). Hanya isian teks dan pilihan (pengalaman, mapel,
+/// jawaban pertanyaan): TANPA data profil, TANPA berkas, dan TANPA centang persetujuan (persetujuan harus diberikan sadar
+/// setiap kali). Semua metode aman: penyimpanan yang gagal atau rusak dibaca sebagai "tidak ada draf".
 ///
-/// Isinya data pribadi (nama, nomor HP, alamat, data wali) dan komputer bisa dipakai orang lain, jadi draf tidak boleh
-/// tinggal selamanya: dihapus saat keluar akun, hapus akun, dan keluar program, dan paling lama [umurDrafMaks].
+/// Jawaban bisa memuat data pribadi dan komputer bisa dipakai orang lain, jadi draf tidak boleh tinggal selamanya: dihapus
+/// saat keluar akun, hapus akun, dan keluar program, dan paling lama [umurDrafMaks].
 abstract class PenyimpanDraf {
   const PenyimpanDraf();
 

@@ -49,6 +49,7 @@ import 'layanan/auth.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'rute_bimbel/tentukan_redirect.dart';
 import 'tema.dart';
+import 'util/profil.dart';
 import 'util/bimbel/suntingan_belum_disimpan.dart';
 import 'widget/umum.dart';
 
@@ -91,7 +92,7 @@ final ruteProvider = Provider<GoRouter>((ref) {
           ? StatusProfil.memuat
           : pengguna.value == null
           ? StatusProfil.tidakAda
-          : StatusProfil.ada(admin: pengguna.value!.admin);
+          : StatusProfil.ada(admin: pengguna.value!.admin, lengkap: periksaProfil(pengguna.value!.isiProfil, ref.read(jamServerProvider).sekarang()).isEmpty);
 
       final konteks = ref.read(konteksSayaProvider);
       // Galat dibaca "ada": beranda menampilkan galatnya dengan tombol "Coba lagi" (lihat StatusKonteks).

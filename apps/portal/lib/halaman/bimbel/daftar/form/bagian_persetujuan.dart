@@ -30,6 +30,7 @@ class BagianPersetujuan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final peserta = isian.peserta;
+    final seminar = isian.seminar;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -58,20 +59,21 @@ class BagianPersetujuan extends StatelessWidget {
           children: [
             KotakSetuju(
               key: const ValueKey('setuju-data'),
-              judul: peserta ? TeksPersetujuan.pesertaDataJudul : TeksPersetujuan.stafDataJudul,
-              teks: peserta ? TeksPersetujuan.pesertaData : TeksPersetujuan.stafData,
+              judul: seminar ? TeksPersetujuan.seminarDataJudul : (peserta ? TeksPersetujuan.pesertaDataJudul : TeksPersetujuan.stafDataJudul),
+              teks: seminar ? TeksPersetujuan.seminarData : (peserta ? TeksPersetujuan.pesertaData : TeksPersetujuan.stafData),
               nilai: isian.setujuData,
               padaUbah: (v) => isian.ubah(() => isian.setujuData = v),
               aktif: !nonaktif,
             ),
-            KotakSetuju(
-              key: const ValueKey('setuju-rekaman'),
-              judul: peserta ? TeksPersetujuan.pesertaRekamanJudul : TeksPersetujuan.stafRekamanJudul,
-              teks: peserta ? TeksPersetujuan.pesertaRekaman : TeksPersetujuan.stafRekaman,
-              nilai: isian.setujuRekaman,
-              padaUbah: (v) => isian.ubah(() => isian.setujuRekaman = v),
-              aktif: !nonaktif,
-            ),
+            if (!seminar)
+              KotakSetuju(
+                key: const ValueKey('setuju-rekaman'),
+                judul: peserta ? TeksPersetujuan.pesertaRekamanJudul : TeksPersetujuan.stafRekamanJudul,
+                teks: peserta ? TeksPersetujuan.pesertaRekaman : TeksPersetujuan.stafRekaman,
+                nilai: isian.setujuRekaman,
+                padaUbah: (v) => isian.ubah(() => isian.setujuRekaman = v),
+                aktif: !nonaktif,
+              ),
             if (peserta)
               KotakSetuju(
                 key: const ValueKey('setuju-kontrak'),
@@ -80,8 +82,8 @@ class BagianPersetujuan extends StatelessWidget {
                 nilai: isian.setujuKontrak,
                 padaUbah: (v) => isian.ubah(() => isian.setujuKontrak = v),
                 aktif: !nonaktif,
-              )
-            else ...[
+              ),
+            if (isian.staf) ...[
               KotakSetuju(
                 key: const ValueKey('setuju-tampil-tim'),
                 judul: TeksPersetujuan.stafTampilTimJudul,
@@ -96,38 +98,23 @@ class BagianPersetujuan extends StatelessWidget {
                 judul: TeksPersetujuan.stafKesanggupanJudul,
                 teks: TeksPersetujuan.stafKesanggupan,
                 nilai: isian.kesanggupan,
-                pesanGalat: 'Kesanggupan mengikuti program wajib dicentang.',
+                pesanGalat: pesanKesanggupan,
                 padaUbah: (v) => isian.ubah(() => isian.kesanggupan = v),
                 aktif: !nonaktif,
               ),
             ],
+            if (isian.anak)
+              KotakSetuju(
+                key: const ValueKey('setuju-izin-orang-tua'),
+                judul: TeksPersetujuan.izinOrangTuaJudul,
+                teks: TeksPersetujuan.izinOrangTua,
+                nilai: isian.izinOrangTua,
+                pesanGalat: pesanIzinOrangTua,
+                padaUbah: (v) => isian.ubah(() => isian.izinOrangTua = v),
+                aktif: !nonaktif,
+              ),
           ],
         ),
-        if (isian.perluWali) ...[
-          const JudulBagian(TeksPersetujuan.waliJudulBagian, keterangan: TeksPersetujuan.waliPengantar, sub: true),
-          _KotakCentang(
-            children: [
-              KotakSetuju(
-                key: const ValueKey('setuju-wali-rekaman'),
-                judul: TeksPersetujuan.waliRekamanJudul,
-                teks: TeksPersetujuan.waliRekaman,
-                nilai: isian.setujuWaliRekaman,
-                pesanGalat: 'Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.',
-                padaUbah: (v) => isian.ubah(() => isian.setujuWaliRekaman = v),
-                aktif: !nonaktif,
-              ),
-              KotakSetuju(
-                key: const ValueKey('setuju-wali-foto'),
-                judul: TeksPersetujuan.waliFotoJudul,
-                teks: TeksPersetujuan.waliFoto,
-                nilai: isian.setujuWaliFoto,
-                pesanGalat: 'Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.',
-                padaUbah: (v) => isian.ubah(() => isian.setujuWaliFoto = v),
-                aktif: !nonaktif,
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }

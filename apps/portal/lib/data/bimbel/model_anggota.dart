@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../util/waktu.dart';
-import '../model.dart' show JenisProgram, Json, Minat, StatusPendaftar;
+import '../model.dart' show JenisProgram, Json, Kuliah, Minat, StatusPendaftar;
 import 'dasar.dart';
 import 'kontrak.dart';
+import 'model_kabar.dart' show IsianKabar, isianDari;
 import 'model_presensi.dart' show HadirSeminar;
 import 'model_program.dart';
 
@@ -142,275 +142,225 @@ class Slot {
   bool get belumLengkap => tentorUid.isEmpty || fasilitatorUid.isEmpty;
 }
 
-/// Wali peserta berusia di bawah 18 tahun. Berbeda dari `Wali` di data/model.dart karena memuat `hubungan`.
-class DataWali {
-  const DataWali({this.nama = '', this.noHp = '', this.hubungan = ''});
-
-  final String nama;
-  final String noHp;
-  final String hubungan;
-
-  static DataWali? dariMap(Object? v) {
-    if (v is! Map) return null;
-    final m = petaDari(v);
-    return DataWali(nama: teksDari(m['nama']), noHp: teksDari(m['noHp']), hubungan: teksDari(m['hubungan']));
-  }
-
-  Json keMap() => {'nama': nama, 'noHp': noHp, 'hubungan': hubungan};
-}
-
-/// Persetujuan peserta. `pada` hanya terbaca dari dokumen; server yang menulisnya, jadi tidak dikirim ([keMap]).
-class PersetujuanPeserta {
-  const PersetujuanPeserta({
-    this.data = false,
-    this.rekaman = false,
-    this.kontrak = false,
-    this.versi = Kontrak.versiKebijakan,
-    this.waliRekaman,
-    this.waliFoto,
-    this.pada,
-  });
+/// Persetujuan tersimpan di `pendaftar.data.setuju` (ditulis server). Kolom null tidak berlaku untuk peran atau jenis
+/// programnya: seminar hanya memuat [data] dan [versi].
+class Persetujuan {
+  const Persetujuan({this.data = false, this.rekaman, this.kontrak, this.tampilTim, this.izinOrangTua = false, this.versi = '', this.pada});
 
   final bool data;
-  final bool rekaman;
-  final bool kontrak;
 
-  /// Harus sama persis dengan `Kontrak.versiKebijakan` saat mendaftar.
+  /// Peserta bimbel dan staf.
+  final bool? rekaman;
+
+  /// Kontrak belajar peserta bimbel.
+  final bool? kontrak;
+
+  /// Staf: namanya boleh tampil di tim pengajar.
+  final bool? tampilTim;
+
+  /// Pendaftar di bawah 18 tahun.
+  final bool izinOrangTua;
   final String versi;
-
-  /// Hanya untuk peserta di bawah 18 tahun.
-  final bool? waliRekaman;
-  final bool? waliFoto;
   final DateTime? pada;
 
-  factory PersetujuanPeserta.dariMap(Object? v) {
+  factory Persetujuan.dariMap(Object? v) {
     final m = petaDari(v);
-    return PersetujuanPeserta(
+    bool? mungkin(String k) => m[k] is bool ? m[k] as bool : null;
+    return Persetujuan(
       data: boolDari(m['data']),
-      rekaman: boolDari(m['rekaman']),
-      kontrak: boolDari(m['kontrak']),
+      rekaman: mungkin('rekaman'),
+      kontrak: mungkin('kontrak'),
+      tampilTim: mungkin('tampilTim'),
+      izinOrangTua: boolDari(m['izinOrangTua']),
       versi: teksDari(m['versi']),
-      waliRekaman: m['waliRekaman'] is bool ? m['waliRekaman'] as bool : null,
-      waliFoto: m['waliFoto'] is bool ? m['waliFoto'] as bool : null,
       pada: waktuDari(m['pada']),
     );
   }
 
+  /// Tanpa [pada].
   Json keMap() => {
     'data': data,
-    'rekaman': rekaman,
-    'kontrak': kontrak,
+    'rekaman': ?rekaman,
+    'kontrak': ?kontrak,
+    'tampilTim': ?tampilTim,
+    if (izinOrangTua) 'izinOrangTua': true,
     'versi': versi,
-    'waliRekaman': ?waliRekaman,
-    'waliFoto': ?waliFoto,
   };
 }
 
-/// Persetujuan staf. `tampilTim` = boleh tampil di tim pengajar.
-class PersetujuanStaf {
-  const PersetujuanStaf({this.data = false, this.rekaman = false, this.tampilTim = false, this.versi = Kontrak.versiKebijakan, this.pada});
-
-  final bool data;
-  final bool rekaman;
-  final bool tampilTim;
-  final String versi;
-  final DateTime? pada;
-
-  factory PersetujuanStaf.dariMap(Object? v) {
-    final m = petaDari(v);
-    return PersetujuanStaf(
-      data: boolDari(m['data']),
-      rekaman: boolDari(m['rekaman']),
-      tampilTim: boolDari(m['tampilTim']),
-      versi: teksDari(m['versi']),
-      pada: waktuDari(m['pada']),
-    );
-  }
-
-  Json keMap() => {'data': data, 'rekaman': rekaman, 'tampilTim': tampilTim, 'versi': versi};
-}
-
-/// Isi formulir pendaftaran (`pendaftar.data`). [keMap] menghasilkan `data` yang dikirim ke `daftarProgram`.
-sealed class DataPendaftar {
-  const DataPendaftar();
-
-  /// Membaca `data` menurut peran: staf menjadi [DataStaf], selain itu [DataPeserta].
-  factory DataPendaftar.dariMap(Object? v, PeranProgram peran) => peran.staf ? DataStaf.dariMap(v, peran) : DataPeserta.dariMap(v);
-
-  PeranProgram get peran;
-  String get nama;
-
-  /// Jawaban pertanyaan tambahan, `{idPertanyaan: teks}`.
-  Map<String, String> get tambahan;
-
-  /// Bentuk yang dikirim ke `daftarProgram` (tanpa `setuju.pada`, yang ditulis server).
-  Json keMap();
-}
-
-class DataPeserta extends DataPendaftar {
-  const DataPeserta({
+/// Isi `pendaftar.data` (kontrak 4.2, A-163, A-165): salinan profil saat mendaftar, persetujuan, isian staf, dan jawaban.
+/// Hanya ditulis server; portal tidak mengirim data akun.
+class DataPendaftar {
+  const DataPendaftar({
     this.nama = '',
+    this.noHp = '',
+    this.tanggalLahir = '',
+    this.negara = '',
+    this.kotaLuar = '',
+    this.provinsi = '',
+    this.kota = '',
+    this.alamat = '',
+    this.kodePos = '',
+    this.jenjang = '',
     this.sekolah = '',
     this.kelas = '',
-    this.kota = '',
-    this.noHp = '',
-    this.alamat = '',
+    this.tahunLulus = '',
     this.minat = const [],
-    this.tanggalLahir = '',
-    this.eligibleSnbp = '',
-    this.nomorSnbp = '',
-    this.wali,
-    this.motivasi = '',
-    this.tambahan = const {},
-    this.setuju = const PersetujuanPeserta(),
+    this.kampus = '',
+    this.fakultas = '',
+    this.jurusan = '',
+    this.angkatan = '',
+    this.s1,
+    this.pilihanMapel = const [],
+    this.pengalaman = '',
+    this.kesanggupan = false,
+    this.setuju = const Persetujuan(),
+    this.isian = const {},
   });
 
-  @override
   final String nama;
-  final String sekolah;
-
-  /// Kelas sekolah, mis. "12 IPA" (bukan kelas bimbel).
-  final String kelas;
-  final String kota;
   final String noHp;
-  final String alamat;
-  final List<Minat> minat;
 
   /// `YYYY-MM-DD`.
   final String tanggalLahir;
 
-  /// "ya", "tidak", "belumTahu", atau kosong.
-  final String eligibleSnbp;
-  final String nomorSnbp;
-  final DataWali? wali;
-  final String motivasi;
-  @override
-  final Map<String, String> tambahan;
-  final PersetujuanPeserta setuju;
-
-  @override
-  PeranProgram get peran => PeranProgram.peserta;
-
-  factory DataPeserta.dariMap(Object? v) {
-    final m = petaDari(v);
-    return DataPeserta(
-      nama: teksDari(m['nama']),
-      sekolah: teksDari(m['sekolah']),
-      kelas: teksDari(m['kelas']),
-      kota: teksDari(m['kota']),
-      noHp: teksDari(m['noHp']),
-      alamat: teksDari(m['alamat']),
-      minat: daftarDari(m['minat'], Minat.dariMap),
-      tanggalLahir: teksDari(m['tanggalLahir']),
-      eligibleSnbp: teksDari(m['eligibleSnbp']),
-      nomorSnbp: teksDari(m['nomorSnbp']),
-      wali: DataWali.dariMap(m['wali']),
-      motivasi: teksDari(m['motivasi']),
-      tambahan: petaTeks(m['tambahan']),
-      setuju: PersetujuanPeserta.dariMap(m['setuju']),
-    );
-  }
-
-  /// Usia pada [sekarang]; null bila `tanggalLahir` bukan tanggal sah. Memakai tanggal UTC seperti server (selalu sama atau
-  /// lebih ketat daripada tanggal WIB; A-66). Server menghitung ulang; ini hanya untuk tampilan formulir.
-  int? usia(DateTime sekarang) => Fase.tanggal(tanggalLahir) == null ? null : usiaPada(tanggalLahir, sekarang.toUtc());
-
-  /// Wajib wali bila usia di bawah `Kontrak.batasUsiaDewasa`. Tanggal lahir tidak sah dianggap wajib (sisi aman).
-  bool perluWali(DateTime sekarang) => (usia(sekarang) ?? 0) < Kontrak.batasUsiaDewasa;
-
-  @override
-  Json keMap() => {
-    'nama': nama,
-    'sekolah': sekolah,
-    'kelas': kelas,
-    'kota': kota,
-    'noHp': noHp,
-    'alamat': alamat,
-    'minat': [for (final x in minat) x.keMap()],
-    'tanggalLahir': tanggalLahir,
-    'eligibleSnbp': eligibleSnbp,
-    'nomorSnbp': nomorSnbp,
-    'wali': ?wali?.keMap(),
-    'motivasi': motivasi,
-    if (tambahan.isNotEmpty) 'tambahan': tambahan,
-    'setuju': setuju.keMap(),
-  };
-}
-
-class DataStaf extends DataPendaftar {
-  const DataStaf({
-    required this.peran,
-    this.nama = '',
-    this.noHp = '',
-    this.alamat = '',
-    this.kota = '',
-    this.kampus = '',
-    this.jurusan = '',
-    this.angkatan = '',
-    this.pilihanMapel = const [],
-    this.pengalaman = '',
-    this.kesanggupan = false,
-    this.tambahan = const {},
-    this.setuju = const PersetujuanStaf(),
-  });
-
-  /// `tentor` atau `fasilitator`.
-  @override
-  final PeranProgram peran;
-  @override
-  final String nama;
-  final String noHp;
-  final String alamat;
+  /// Kosong = tinggal di Indonesia.
+  final String negara;
+  final String kotaLuar;
+  final String provinsi;
   final String kota;
+  final String alamat;
+  final String kodePos;
+
+  /// `Kontrak.daftarJenjang`.
+  final String jenjang;
+  final String sekolah;
+
+  /// Kelas sekolah (`X`, `XI`, `XII`), bukan kelas bimbel.
+  final String kelas;
+  final String tahunLulus;
+  final List<Minat> minat;
+
+  /// Jenjang `s1` dan `s2`: kampus yang sedang atau terakhir ditempuh.
   final String kampus;
+  final String fakultas;
+
+  /// Program studi.
   final String jurusan;
 
-  /// Tahun angkatan, 4 digit.
+  /// Tahun masuk.
   final String angkatan;
 
-  /// 1..3 id mapel.
+  /// Pendidikan S1 sebelumnya (hanya jenjang `s2`).
+  final Kuliah? s1;
+
+  /// Staf: 1..3 id mapel.
   final List<String> pilihanMapel;
   final String pengalaman;
   final bool kesanggupan;
-  @override
-  final Map<String, String> tambahan;
-  final PersetujuanStaf setuju;
+  final Persetujuan setuju;
 
-  /// Peran staf bawaan [PeranProgram.tentor] bila [peran] bukan staf.
-  factory DataStaf.dariMap(Object? v, [PeranProgram peran = PeranProgram.tentor]) {
+  /// Jawaban pertanyaan program, `{idPertanyaan: isian}`.
+  final Map<String, IsianKabar> isian;
+
+  factory DataPendaftar.dariMap(Object? v) {
     final m = petaDari(v);
-    return DataStaf(
-      peran: peran.staf ? peran : PeranProgram.tentor,
+    return DataPendaftar(
       nama: teksDari(m['nama']),
       noHp: teksDari(m['noHp']),
-      alamat: teksDari(m['alamat']),
+      tanggalLahir: teksDari(m['tanggalLahir']),
+      negara: teksDari(m['negara']),
+      kotaLuar: teksDari(m['kotaLuar']),
+      provinsi: teksDari(m['provinsi']),
       kota: teksDari(m['kota']),
+      alamat: teksDari(m['alamat']),
+      kodePos: teksDari(m['kodePos']),
+      jenjang: teksDari(m['jenjang']),
+      sekolah: teksDari(m['sekolah']),
+      kelas: teksDari(m['kelas']),
+      tahunLulus: teksDari(m['tahunLulus']),
+      minat: daftarDari(m['minat'], Minat.dariMap),
       kampus: teksDari(m['kampus']),
+      fakultas: teksDari(m['fakultas']),
       jurusan: teksDari(m['jurusan']),
       angkatan: teksDari(m['angkatan']),
+      s1: Kuliah.dariMap(m['s1']),
       pilihanMapel: daftarTeks(m['pilihanMapel']),
       pengalaman: teksDari(m['pengalaman']),
       kesanggupan: boolDari(m['kesanggupan']),
-      tambahan: petaTeks(m['tambahan']),
-      setuju: PersetujuanStaf.dariMap(m['setuju']),
+      setuju: Persetujuan.dariMap(m['setuju']),
+      isian: isianDari(m['isian']),
     );
   }
 
-  @override
-  Json keMap() => {
-    'nama': nama,
-    'noHp': noHp,
-    'alamat': alamat,
-    'kota': kota,
-    'kampus': kampus,
-    'jurusan': jurusan,
-    'angkatan': angkatan,
-    'pilihanMapel': pilihanMapel,
-    if (pengalaman.isNotEmpty) 'pengalaman': pengalaman,
-    'kesanggupan': kesanggupan,
-    if (tambahan.isNotEmpty) 'tambahan': tambahan,
-    'setuju': setuju.keMap(),
-  };
+  /// Salinan profil ini dalam bentuk dokumen `pengguna/{uid}` (kebalikan `salinProfil` server), untuk tampilan.
+  Json get isiProfil {
+    final kini = {'kampus': kampus, 'fakultas': fakultas, 'prodi': jurusan, 'tahunMasuk': angkatan};
+    return {
+      'nama': nama,
+      'noHp': noHp,
+      'tanggalLahir': tanggalLahir,
+      'negara': negara,
+      'kotaLuar': kotaLuar,
+      'provinsi': provinsi,
+      'kota': kota,
+      'alamat': alamat,
+      'kodePos': kodePos,
+      'jenjang': jenjang,
+      'sekolah': sekolah,
+      'kelas': kelas,
+      'tahunLulus': tahunLulus,
+      'minat': [for (final x in minat) x.keMap()],
+      's1': jenjang == Kontrak.jenjangS1 ? kini : s1?.keMap(),
+      's2': jenjang == Kontrak.jenjangS2 ? kini : null,
+    };
+  }
+
+  /// Asal ringkas: kampus untuk jenjang kuliah, selain itu sekolah.
+  String get instansi => jenjang == Kontrak.jenjangS1 || jenjang == Kontrak.jenjangS2 || sekolah.isEmpty ? kampus : sekolah;
+
+  /// Bentuk tersimpan tanpa `setuju.pada`; kolom kosong dilewati. Dipakai unduhan Data saya.
+  Json keMap() {
+    final teks = <String, String>{
+      'nama': nama,
+      'noHp': noHp,
+      'tanggalLahir': tanggalLahir,
+      'negara': negara,
+      'kotaLuar': kotaLuar,
+      'provinsi': provinsi,
+      'kota': kota,
+      'alamat': alamat,
+      'kodePos': kodePos,
+      'jenjang': jenjang,
+      'sekolah': sekolah,
+      'kelas': kelas,
+      'tahunLulus': tahunLulus,
+      'kampus': kampus,
+      'fakultas': fakultas,
+      'jurusan': jurusan,
+      'angkatan': angkatan,
+      'pengalaman': pengalaman,
+    };
+    return {
+      for (final e in teks.entries)
+        if (e.value.isNotEmpty) e.key: e.value,
+      if (minat.isNotEmpty) 'minat': [for (final x in minat) x.keMap()],
+      's1': ?s1?.keMap(),
+      if (pilihanMapel.isNotEmpty) 'pilihanMapel': pilihanMapel,
+      if (kesanggupan) 'kesanggupan': true,
+      'setuju': setuju.keMap(),
+      if (isian.isNotEmpty) 'isian': {for (final e in isian.entries) e.key: _isianKeMap(e.value)},
+    };
+  }
+
+  static Json _isianKeMap(IsianKabar i) {
+    final berkas = i.berkas;
+    return {
+      'teks': ?i.teks,
+      'pilihan': ?i.pilihan,
+      if (berkas != null) 'berkas': {'path': ?berkas.path, 'nama': berkas.nama, 'tipe': berkas.tipe, 'ukuran': berkas.ukuran},
+    };
+  }
 }
 
 /// Dokumen `program/{pid}/pendaftar/{uid}` untuk program bimbel. Dinamai `PendaftarProgram` supaya tidak bentrok dengan
@@ -426,7 +376,6 @@ class PendaftarProgram {
     this.kelas,
     required this.data,
     this.fotoPath = '',
-    this.buktiPath = const {},
     this.catatanAdmin = '',
     this.dibuat,
     this.diperbarui,
@@ -450,10 +399,6 @@ class PendaftarProgram {
 
   /// Selalu `foto/{pid}/{uid}/formal` bila ada foto; foto hanya terbaca lewat `ambilFoto`.
   final String fotoPath;
-
-  /// Bukti media sosial yang tersimpan (A-125): selalu `foto/{pid}/{uid}/bukti-{platform}`; berkasnya hanya terbaca lewat
-  /// `ambilFoto` dengan `jenis`. Kosong bila belum ada bukti.
-  final Map<PlatformSosmed, String> buktiPath;
 
   /// Terlihat oleh pendaftar.
   final String catatanAdmin;
@@ -479,12 +424,8 @@ class PendaftarProgram {
       peran: peran,
       status: StatusPendaftar.dari(m['status']),
       kelas: teksAtauNull(m['kelas']),
-      data: DataPendaftar.dariMap(m['data'], peran),
+      data: DataPendaftar.dariMap(m['data']),
       fotoPath: teksDari(m['fotoPath']),
-      buktiPath: {
-        for (final p in PlatformSosmed.values)
-          if (teksDari(petaDari(m['buktiPath'])[p.nilai]).isNotEmpty) p: teksDari(petaDari(m['buktiPath'])[p.nilai]),
-      },
       catatanAdmin: teksDari(m['catatanAdmin']),
       dibuat: waktuDari(m['dibuat']),
       diperbarui: waktuDari(m['diperbarui']),
@@ -499,7 +440,4 @@ class PendaftarProgram {
 
   /// Ada foto formal tersimpan.
   bool get adaFoto => fotoPath.isNotEmpty;
-
-  /// Ada bukti [platform] tersimpan.
-  bool adaBukti(PlatformSosmed platform) => buktiPath.containsKey(platform);
 }

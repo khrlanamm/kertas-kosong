@@ -8,17 +8,14 @@ import '../../layanan/fungsi.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../rute_bimbel/tentukan_redirect.dart' show layak;
 import '../../tema.dart';
-import '../../util/bimbel/jam_server.dart' show jamServerProvider;
+import '../../util/profil.dart' show labelJenjang;
 import '../../util/versi_portal.dart';
 import '../../widget/bilah_atas.dart';
-import '../../widget/bimbel/foto_akun.dart';
 import '../../widget/form_profil.dart';
-import '../../widget/kartu_bagian.dart';
 import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
 
-/// Halaman Profil (rute `/profil`): satu-satunya tempat mengubah data akun dan foto formal yang dipakai formulir
-/// pendaftaran. Query [ke] (mis. formulir pendaftaran beserta query-nya) menampilkan tombol "Kembali ke formulir" dan membuat
+/// Halaman Profil (rute `/profil`): tempat mengubah profil dan foto profil yang dipakai setiap pendaftaran. Query [ke] (mis. formulir pendaftaran beserta query-nya) menampilkan tombol "Kembali ke formulir" dan membuat
 /// halaman kembali ke sana setelah "Simpan perubahan" berhasil. [ke] hanya dipakai bila lolos pemeriksaan yang sama dengan
 /// `ke` router ([layak]: jalur dalam portal); selain itu diabaikan.
 class HalamanProfil extends ConsumerStatefulWidget {
@@ -39,36 +36,6 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
   /// Kembali ke formulir: tutup halaman ini bila dibuka di atas formulir (isian formulir yang belum terkirim tetap ada),
   /// selain itu buka [ke].
   void _kembaliKe(String ke) => context.canPop() ? context.pop() : context.go(ke);
-
-  Future<void> _simpan(DataProfil d) async {
-    final p = ref.read(penggunaProvider).value;
-    if (p == null) return;
-    setState(() => _sibuk = true);
-    try {
-      await ref.read(repoProvider).perbaruiProfil(
-        p.uid,
-        nama: d.nama,
-        sekolah: d.sekolah,
-        kelas: d.kelas,
-        kota: d.kota,
-        noHp: d.noHp,
-        alamat: d.alamat,
-        tanggalLahir: d.tanggalLahir,
-        minat: d.minat,
-        eligibleSnbp: d.eligibleSnbp,
-        nomorSnbp: d.nomorSnbp,
-        wali: d.wali,
-      );
-      if (!mounted) return;
-      tampilkanPesan(context, 'Profil tersimpan.');
-      final ke = _ke;
-      if (ke != null) _kembaliKe(ke);
-    } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal menyimpan: $e', galat: true);
-    } finally {
-      if (mounted) setState(() => _sibuk = false);
-    }
-  }
 
   Future<void> _hapusAkun() async {
     final ya = await konfirmasiKetik(
@@ -127,29 +94,19 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                     ],
                     _KepalaProfil(p),
                     const SizedBox(height: Jarak.s6),
-                    const KartuBagian(judul: 'Foto formal', ikon: Icons.portrait_outlined, child: BagianFotoAkun()),
-                    const SizedBox(height: Jarak.s4),
-                    KartuBagian(
-                      judul: 'Data diri',
-                      ikon: Icons.badge_outlined,
-                      child: FormProfil(
-                        nama: p.nama,
-                        sekolah: p.sekolah,
-                        kelas: p.kelas,
-                        kota: p.kota,
-                        noHp: p.noHp,
-                        alamat: p.alamat,
-                        tanggalLahir: p.tanggalLahir,
-                        minat: p.minat,
-                        eligibleSnbp: p.eligibleSnbp,
-                        nomorSnbp: p.nomorSnbp,
-                        wali: p.wali,
-                        lengkap: true,
-                        sekarang: () => ref.read(jamServerProvider).sekarang(),
-                        validasiAwal: ke != null,
-                        tombol: 'Simpan perubahan',
-                        sibuk: _sibuk,
-                        onSimpan: _simpan,
+                    Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(Jarak.tepi(context)),
+                        child: FormProfil(
+                          // Akun lain tidak boleh mewarisi isian formulir ini.
+                          key: ValueKey('form-profil-${p.uid}'),
+                          uid: p.uid,
+                          email: p.email,
+                          awal: p,
+                          tombol: 'Simpan perubahan',
+                          validasiAwal: ke != null,
+                          onTersimpan: ke == null ? null : () => _kembaliKe(ke),
+                        ),
                       ),
                     ),
                     const SizedBox(height: Jarak.s4),
@@ -235,7 +192,7 @@ class _KepalaProfil extends StatelessWidget {
               ],
               Text(p.email, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
               const SizedBox(height: Jarak.s2),
-              Label(p.admin ? 'Admin' : 'Siswa', nada: p.admin ? Nada.sorot : Nada.info),
+              Label(p.admin ? 'Admin' : (labelJenjang[p.jenjang] ?? 'Siswa'), nada: p.admin ? Nada.sorot : Nada.info),
             ],
           ),
         ),

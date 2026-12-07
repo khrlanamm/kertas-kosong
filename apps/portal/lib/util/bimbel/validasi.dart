@@ -1,7 +1,7 @@
 import '../../data/bimbel/kontrak.dart';
 
 /// Validasi form program bimbel. Padanan Dart dari pembantu di `skema.ts` (`normalNoHpSkema`, `hitungKarakter`,
-/// `suratMotivasiValid`, `abstrakValid`, `normalKodeEnamDigit`, `bentukMasukanKodeValid`, `namaTampil`).
+/// `abstrakValid`, `normalKodeEnamDigit`, `bentukMasukanKodeValid`, `namaTampil`).
 /// Semua fungsi murni. Fungsi `pesan...` mengembalikan null bila sah, atau pesan galat pendek untuk `validator` form.
 /// Acuan perilaku: `functions/test/fixtures/bimbel/vektor-validasi.json`. Server tetap memeriksa ulang.
 
@@ -16,13 +16,18 @@ final RegExp _pembuangKode = RegExp('[$_spasi-]');
 final RegExp _noHp = RegExp(Kontrak.polaNoHp);
 final RegExp _kode = RegExp(Kontrak.polaKode);
 final RegExp _token = RegExp(Kontrak.polaToken);
-final RegExp _angkatan = RegExp(Kontrak.polaAngkatan);
+
+/// Teks pendek seperti server (`rapi`): pangkas tepi dan gabungkan spasi. Bukan teks dibaca kosong.
+String rapiTeks(Object? v) => v is String ? v.replaceAll(_tepiSpasi, '').replaceAll(_spasiRuas, ' ') : '';
+
+/// Buang spasi, titik, strip, dan kurung dari nomor telepon.
+String buangPemisahNoHp(String v) => v.replaceAll(_pembuangNoHp, '');
 
 /// Normalkan nomor HP Indonesia ke `08xxxxxxxxxx`; null bila tidak sah atau bukan teks.
 /// `+62`/`62` di awal menjadi `0`; spasi, kurung, titik, dan strip dibuang.
 String? normalNoHp(Object? v) {
   if (v is! String) return null;
-  var n = v.replaceAll(_pembuangNoHp, '');
+  var n = buangPemisahNoHp(v);
   if (n.startsWith('+62')) {
     n = '0${n.substring(3)}';
   } else if (n.startsWith('62')) {
@@ -35,7 +40,7 @@ String? normalNoHp(Object? v) {
 String normalTeksPanjang(String v) => v.replaceAll('\r\n', '\n').replaceAll(_tepiSpasi, '');
 
 /// Jumlah karakter = panjang UTF-16 (`String.length`, sama dengan `.length` JS; emoji dihitung 2)
-/// setelah [normalTeksPanjang]. Dipakai untuk surat motivasi dan abstrak.
+/// setelah [normalTeksPanjang]. Dipakai untuk jawaban teks panjang dan abstrak.
 int hitungKarakterTeks(String v) => normalTeksPanjang(v).length;
 
 /// Kode 6 digit setelah membuang spasi dan strip; null bila bentuk salah atau bukan teks.
@@ -71,14 +76,6 @@ String namaTampil(String nama, String mode) {
 // Batas dan pesan form
 // ---------------------------------------------------------------------------------------------
 
-/// Surat motivasi: 100..3000 karakter (setelah normalisasi). Null bila sah.
-String? pesanSuratMotivasi(String? v) {
-  final n = hitungKarakterTeks(v ?? '');
-  if (n < Kontrak.batasSuratMotivasiMin) return 'Surat motivasi minimal ${Kontrak.batasSuratMotivasiMin} karakter.';
-  if (n > Kontrak.batasSuratMotivasiMaks) return 'Surat motivasi maksimal ${Kontrak.batasSuratMotivasiMaks} karakter.';
-  return null;
-}
-
 /// Abstrak: 100..1500 karakter (setelah normalisasi). Null bila sah.
 String? pesanAbstrak(String? v) {
   final n = hitungKarakterTeks(v ?? '');
@@ -86,21 +83,6 @@ String? pesanAbstrak(String? v) {
   if (n > Kontrak.batasAbstrakMaks) return 'Abstrak maksimal ${Kontrak.batasAbstrakMaks} karakter.';
   return null;
 }
-
-/// Alamat: bimbel 10..300 karakter; [seminar] (pendaftaran seminar lama) minimal 5. Panjang dihitung setelah dipangkas.
-String? pesanAlamat(String? v, {bool seminar = false}) {
-  final n = normalTeksPanjang(v ?? '').length;
-  final min = seminar ? Kontrak.batasAlamatSeminarMin : Kontrak.batasAlamatMin;
-  if (n < min) return 'Alamat minimal $min karakter.';
-  if (n > Kontrak.batasAlamatMaks) return 'Alamat maksimal ${Kontrak.batasAlamatMaks} karakter.';
-  return null;
-}
-
-/// Nomor HP (setelah normalisasi `^08\d{7,12}$`). Null bila sah.
-String? pesanNoHp(String? v) => normalNoHp(v) == null ? 'Nomor HP tidak valid.' : null;
-
-/// Angkatan: tepat 4 digit (`^\d{4}$`), tanpa spasi. Null bila sah.
-String? pesanAngkatan(String? v) => _angkatan.hasMatch(v ?? '') ? null : 'Angkatan harus 4 digit, misalnya 2022.';
 
 /// Kode absen 6 digit yang diketik peserta (spasi dan strip diabaikan). Null bila sah.
 String? pesanKodeAbsen(String? v) => normalKodeEnamDigit(v) == null ? 'Kode harus 6 digit.' : null;

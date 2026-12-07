@@ -1,26 +1,21 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/bimbel/kontrak.dart';
 import '../../../../data/bimbel/model_anggota.dart';
+import '../../../../data/bimbel/model_kabar.dart' show BerkasJawaban;
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/teks_persetujuan.dart';
-import '../../../../data/model.dart' show Minat, Pengguna;
-import '../../../../util/bimbel/gambar.dart' show FotoSiap;
+import '../../../../data/model.dart' show Pengguna;
+import '../../../../layanan/bimbel/hasil_fungsi.dart' show BerkasKirimKabar;
+import '../../../../util/bimbel/kabar.dart' show pesanTeksPanjangKabar, pesanWajibKabar;
 import '../../../../util/bimbel/validasi.dart';
-import '../../../../widget/validasi_akun.dart';
-
-export '../../../../widget/validasi_akun.dart' show KolomAkun;
-
-final int _angkatanMin = Kontrak.batasAngkatanMin;
+import '../../../../util/profil.dart';
 
 /// Bagian formulir pendaftaran menurut urutan tampil. Tidak semua tampil untuk tiap peran ([IsianForm.bagianTampil]).
 enum BagianForm {
-  akun('Data dari akun'),
-  motivasi('Surat motivasi'),
-  kuliah('Kuliah'),
+  akun('Data dari profil'),
+  staf('Mapel dan pengalaman'),
   pertanyaan('Pertanyaan dari panitia'),
-  sosmed('Syarat media sosial'),
   persetujuan(TeksPersetujuan.judulBagian);
 
   const BagianForm(this.judul);
@@ -29,82 +24,71 @@ enum BagianForm {
   final String judul;
 }
 
-/// Pesan bukti media sosial yang belum diunggah, sama dengan `GALAT_BUKTI_BELUM` di server (A-125).
-const Map<PlatformSosmed, String> pesanBuktiBelum = {
-  PlatformSosmed.instagram: 'Bukti mengikuti Instagram belum diunggah.',
-  PlatformSosmed.youtube: 'Bukti subscribe YouTube belum diunggah.',
-};
-
-/// Pesan foto formal yang belum ada di profil dan tidak bisa diambil dari pendaftaran sebelumnya.
-const String pesanFotoAkunBelumAda = 'Foto formal belum ada di profil.';
+/// Pesan yang sama dengan server.
+const String pesanProfilBelumLengkap = 'Lengkapi profil terlebih dahulu.';
+const String pesanFotoProfilBelumAda = 'Foto profil belum ada. Unggah di halaman Profil lebih dulu.';
+const String pesanSemuaPersetujuan = 'Semua persetujuan wajib dicentang.';
+const String pesanIzinOrangTua = 'Persetujuan orang tua atau wali wajib untuk pendaftar di bawah 18 tahun.';
+const String pesanKesanggupan = 'Kesanggupan mengikuti program wajib dicentang.';
+const String pesanTotalBerkas = 'Total berkas paling besar ${Kontrak.batasPendaftaranBerkasTotalByte ~/ (1024 * 1024)} MB sekali kirim.';
 
 /// Seluruh isian formulir pendaftaran (semua peran dan seminar), validasinya, dan pembentukan data yang dikirim.
-/// Layar hanya menampilkan dan memanggil metode di sini. Pesan galat mengikuti server (`validasi.dart`,
-/// `validasi_akun.dart`, `functions/src/pendaftaran.ts`). Setiap perubahan isian memanggil [notifyListeners].
+/// Layar hanya menampilkan dan memanggil metode di sini. Pesan galat mengikuti server. Setiap perubahan isian memanggil
+/// [notifyListeners].
 ///
-/// Data akun (nama, nomor HP, alamat, sekolah, minat, tanggal lahir, SNBP, wali) TIDAK diisi di sini: nilainya dibaca dari
-/// profil ([akun]) dan hanya bisa diubah di halaman Profil. Formulir tetap mengirimnya di `data` (kontrak server tidak
-/// berubah). Draf hanya menyimpan jawaban khusus program (surat motivasi, data kuliah, pertanyaan panitia).
+/// Data akun dan foto TIDAK diisi dan TIDAK dikirim: server menyalinnya dari profil. Yang dikirim hanya persetujuan, isian
+/// staf, dan jawaban pertanyaan program. Draf hanya menyimpan isian teks dan pilihan.
 class IsianForm extends ChangeNotifier {
   IsianForm({required this.peran, required this.seminar, required this.sekarang, this.akun});
 
   final PeranProgram peran;
 
-  /// Pendaftaran seminar: bentuk lama (peserta saja, tanpa foto, tanpa surat motivasi dan persetujuan).
+  /// Pendaftaran seminar: peserta saja, tanpa persetujuan rekaman dan kontrak belajar.
   final bool seminar;
 
-  /// Jam server; dipakai untuk menghitung usia dan batas angkatan.
+  /// Jam server; dipakai untuk menghitung usia dan kelengkapan profil.
   final DateTime Function() sekarang;
 
-  /// Profil akun (`pengguna/{uid}`), sumber semua data akun. Diperbarui layar setiap kali profil berubah.
+  /// Profil akun (`pengguna/{uid}`). Diperbarui layar setiap kali profil berubah.
   Pengguna? akun;
 
-  /// Foto formal belum ada di profil dan tidak ada foto pendaftaran lama yang bisa dipakai (`ambilFoto` aksi `akun`).
-  /// False selama memuat atau bila gagal dimuat: server tetap memeriksa saat mengirim.
-  bool fotoAkunBelumAda = false;
-
-  /// Pertanyaan tambahan program untuk peran ini; diperbarui layar saat program berubah.
+  /// Pertanyaan program untuk peran ini; diperbarui layar saat program berubah.
   List<Pertanyaan> pertanyaan = const [];
 
   bool get staf => !seminar && peran.staf;
   bool get peserta => !seminar && !peran.staf;
 
-  // Peserta
-  final motivasi = TextEditingController();
-
   // Staf
-  final kampus = TextEditingController();
-  final jurusan = TextEditingController();
-  final angkatan = TextEditingController();
   final pengalaman = TextEditingController();
   final List<String> pilihanMapel = [];
 
-  final Map<String, TextEditingController> _tambahan = {};
+  // Jawaban pertanyaan program
+  final Map<String, TextEditingController> _jawaban = {};
+
+  /// Opsi terpilih per pertanyaan pilihan.
+  final Map<String, String> pilihan = {};
+
+  /// Berkas yang baru dipilih (gambar sudah diperkecil); tidak masuk draf.
+  final Map<String, BerkasKirimKabar> berkasBaru = {};
+
+  /// Berkas yang sudah tersimpan di server (mode ubah). Tanpa pilihan baru, server mempertahankannya.
+  final Map<String, BerkasJawaban> berkasTersimpan = {};
+
+  /// Pilihan berkas yang ditolak (terlalu besar atau jenisnya salah), per pertanyaan.
+  final Map<String, String> galatPilihBerkas = {};
 
   // Persetujuan (tidak masuk draf)
   bool setujuData = false;
   bool setujuRekaman = false;
   bool setujuKontrak = false;
-  bool setujuWaliRekaman = false;
-  bool setujuWaliFoto = false;
   bool setujuTampilTim = false;
+  bool izinOrangTua = false;
   bool kesanggupan = false;
-
-  // Syarat media sosial (tidak masuk draf)
-  /// Platform yang wajib dibuktikan peran ini di program ini; kosong bila tidak ada.
-  List<PlatformSosmed> sosmedWajib = const [];
-
-  /// Bukti yang sudah tersimpan di server (mode ubah).
-  Set<PlatformSosmed> buktiTersimpan = const {};
-
-  /// Tangkapan layar yang dipilih dan sudah diperkecil, per platform.
-  final Map<PlatformSosmed, FotoSiap> bukti = {};
-  final Map<PlatformSosmed, String> namaBukti = {};
 
   final Map<TextEditingController, String> _teksTerakhir = {};
   bool _dibuang = false;
 
-  List<TextEditingController> get _semuaTeks => [motivasi, kampus, jurusan, angkatan, pengalaman, ..._tambahan.values];
+  List<TextEditingController> get _semuaTeks => [pengalaman, ..._jawaban.values];
 
   /// Pasang pendengar perubahan pada semua kolom teks yang ada. Dipanggil sekali setelah isian awal diisi, dan lagi
   /// saat kolom pertanyaan baru dibuat ([_pantau]).
@@ -126,15 +110,15 @@ class IsianForm extends ChangeNotifier {
 
   /// Kolom jawaban untuk pertanyaan [id]; dibuat saat pertama diminta.
   TextEditingController jawaban(String id) {
-    final ada = _tambahan[id];
+    final ada = _jawaban[id];
     if (ada != null) return ada;
     final baru = TextEditingController();
-    _tambahan[id] = baru;
+    _jawaban[id] = baru;
     _pantau(baru);
     return baru;
   }
 
-  /// Ubah pilihan non-teks (centang, mapel, bukti) lalu beri tahu pendengar.
+  /// Ubah pilihan non-teks (centang, mapel, opsi, berkas) lalu beri tahu pendengar.
   void ubah(VoidCallback perubahan) {
     perubahan();
     notifyListeners();
@@ -160,128 +144,25 @@ class IsianForm extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Data akun (dari profil, hanya dibaca)
+  // Profil (hanya dibaca)
 
   String get nama => akun?.nama ?? '';
-  String get noHp => akun?.noHp ?? '';
-  String get alamat => akun?.alamat ?? '';
-  String get kota => akun?.kota ?? '';
-  String get sekolah => akun?.sekolah ?? '';
-  String get kelas => akun?.kelas ?? '';
-  List<Minat> get minat => akun?.minat ?? const [];
-  String get tanggalLahir => akun?.tanggalLahir ?? '';
-  String get eligibleSnbp => akun?.eligibleSnbp ?? '';
-  String get nomorSnbp => akun?.nomorSnbp ?? '';
-  String get namaWali => akun?.wali?.nama ?? '';
-  String get hpWali => akun?.wali?.noHp ?? '';
-  String get hubunganWali => akun?.wali?.hubungan ?? '';
 
-  /// Usia pada hari ini menurut tanggal UTC jam server, sama dengan server. Null bila tanggal lahir kosong atau tidak sah.
-  int? usia() => usiaPada(tanggalLahir, sekarang());
+  /// Pendaftar di bawah 18 tahun: izin orang tua wajib.
+  bool get anak => dibawahUmur(akun?.tanggalLahir, sekarang());
 
-  /// Peserta di bawah 18 tahun: wali dan persetujuan wali wajib.
-  bool get perluWali => peserta && (usia() ?? Kontrak.batasUsiaDewasa) < Kontrak.batasUsiaDewasa;
+  /// Kolom profil yang masih kurang (`periksaProfil`).
+  List<String> get kurangProfil => periksaProfil(akun?.isiProfil, sekarang());
 
-  /// Kolom akun yang dipakai pendaftaran peran ini (sama dengan isi `buatPeserta`, `buatStaf`, `buatSeminar`), menurut
-  /// urutan tampil di kartu "Data dari akun".
-  List<KolomAkun> get kolomAkun => [
-    KolomAkun.nama,
-    KolomAkun.noHp,
-    KolomAkun.alamat,
-    KolomAkun.kota,
-    if (peserta || seminar) ...[KolomAkun.sekolah, KolomAkun.kelas, KolomAkun.minat],
-    if (peserta) ...[
-      KolomAkun.tanggalLahir,
-      KolomAkun.eligibleSnbp,
-      if (eligibleSnbp == 'ya') KolomAkun.nomorSnbp,
-      if (perluWali) ...[KolomAkun.namaWali, KolomAkun.hpWali, KolomAkun.hubunganWali],
-    ],
-  ];
-
-  List<Minat> _minatTerisi() => [
-    for (final m in minat)
-      if (m.kampus.trim().isNotEmpty || m.jurusan.trim().isNotEmpty) Minat(m.kampus.trim(), m.jurusan.trim()),
-  ].take(Kontrak.batasMinatMaks).toList();
-
-  String _mentah(KolomAkun k) => switch (k) {
-    KolomAkun.nama => nama,
-    KolomAkun.noHp => noHp,
-    KolomAkun.alamat => alamat,
-    KolomAkun.kota => kota,
-    KolomAkun.sekolah => sekolah,
-    KolomAkun.kelas => kelas,
-    KolomAkun.minat => _minatTerisi().join('\n'),
-    KolomAkun.tanggalLahir => tanggalLahir,
-    KolomAkun.eligibleSnbp => eligibleSnbp,
-    KolomAkun.nomorSnbp => nomorSnbp,
-    KolomAkun.namaWali => namaWali,
-    KolomAkun.hpWali => hpWali,
-    KolomAkun.hubunganWali => hubunganWali,
-  };
-
-  /// Nilai kolom akun untuk ditampilkan (tanggal dan pilihan dalam kata-kata); kosong bila belum diisi.
-  String tampilAkun(KolomAkun k) {
-    final v = _mentah(k).trim();
-    if (v.isEmpty) return '';
-    return switch (k) {
-      KolomAkun.noHp || KolomAkun.hpWali => bentukNoHp(v),
-      KolomAkun.minat => [for (final m in _minatTerisi()) [m.jurusan, m.kampus].where((e) => e.isNotEmpty).join(', ')].join('\n'),
-      KolomAkun.tanggalLahir => switch (Fase.tanggal(v)) {
-        final t? => DateFormat('d MMMM y', 'id_ID').format(t),
-        null => v,
-      },
-      KolomAkun.eligibleSnbp => switch (v) {
-        'ya' => 'Ya, eligible SNBP',
-        final lain => labelEligibleSnbp[lain] ?? lain,
-      },
-      _ => v,
-    };
+  /// Galat profil dengan pesan server, atau null bila lengkap.
+  String? cekProfil() {
+    final kurang = kurangProfil;
+    if (kurang.isEmpty) return null;
+    return kurang.every((k) => k == 'adaFoto') ? pesanFotoProfilBelumAda : pesanProfilBelumLengkap;
   }
-
-  /// Galat satu kolom akun: "<Label> belum diisi di profil." bila kosong, atau pesan validator yang sama dengan Profil dan
-  /// server bila terisi tetapi tidak sah. Null bila sah.
-  String? galatAkun(KolomAkun k) {
-    if (_mentah(k).trim().isEmpty) return k.belumDiisi;
-    return switch (k) {
-      KolomAkun.nama => cekNama(nama),
-      KolomAkun.noHp => cekNoHp(noHp),
-      KolomAkun.alamat => cekAlamat(alamat, seminar: seminar),
-      KolomAkun.kota => cekKota(kota),
-      KolomAkun.sekolah => cekSekolah(sekolah),
-      KolomAkun.kelas => cekKelas(kelas),
-      KolomAkun.minat => cekMinat(minat),
-      KolomAkun.tanggalLahir => cekTanggalLahir(tanggalLahir, sekarang()),
-      KolomAkun.eligibleSnbp => cekEligible(eligibleSnbp),
-      KolomAkun.nomorSnbp => cekNomorSnbp(eligibleSnbp, nomorSnbp),
-      KolomAkun.namaWali => cekNamaWali(namaWali),
-      KolomAkun.hpWali => cekHpWali(hpWali),
-      KolomAkun.hubunganWali => cekHubunganWali(hubunganWali),
-    };
-  }
-
-  /// Galat foto formal di profil (hanya bimbel).
-  String? cekFotoAkun() => !seminar && fotoAkunBelumAda ? pesanFotoAkunBelumAda : null;
-
-  /// Ada data akun (atau foto) yang harus dilengkapi di Profil sebelum mengirim.
-  bool get akunBelumLengkap => cekFotoAkun() != null || kolomAkun.any((k) => galatAkun(k) != null);
 
   // ---------------------------------------------------------------------------------------------
-  // Validasi isian khusus program (pesan sama dengan server)
-
-  static String? _wajib(String v, String pesan) => v.trim().isEmpty ? pesan : null;
-
-  String? cekMotivasi() => pesanSuratMotivasi(motivasi.text);
-
-  String? cekKampus() => _wajib(kampus.text, 'Kampus wajib diisi.');
-  String? cekJurusan() => _wajib(jurusan.text, 'Jurusan wajib diisi.');
-
-  String? cekAngkatan() {
-    final g = pesanAngkatan(angkatan.text.trim());
-    if (g != null) return g;
-    final tahun = int.parse(angkatan.text.trim());
-    if (tahun < _angkatanMin || tahun > sekarang().toUtc().year) return 'Angkatan tidak valid. Isi tahun empat digit.';
-    return null;
-  }
+  // Validasi
 
   String? cekMapel() {
     if (pilihanMapel.length < Kontrak.batasPilihanMapelMin || pilihanMapel.length > Kontrak.batasPilihanMapelMaks) {
@@ -293,211 +174,187 @@ class IsianForm extends ChangeNotifier {
   String? cekPengalaman() =>
       hitungKarakterTeks(pengalaman.text) > Kontrak.batasPengalamanMaks ? 'Pengalaman terlalu panjang (maksimal ${Kontrak.batasPengalamanMaks} karakter).' : null;
 
-  String? cekKesanggupan() => kesanggupan ? null : 'Kesanggupan mengikuti program wajib dicentang.';
+  String? cekKesanggupan() => kesanggupan ? null : pesanKesanggupan;
 
-  String? cekJawaban(Pertanyaan q) {
-    final teks = normalTeksPanjang(jawaban(q.id).text);
-    if (teks.isEmpty) return q.wajib ? 'Pertanyaan "${q.label}" wajib dijawab.' : null;
-    if (hitungKarakterTeks(teks) > q.maks) return 'Jawaban "${q.label}" terlalu panjang (maksimal ${q.maks} karakter).';
-    return null;
+  /// Opsi terpilih yang masih ada di pertanyaan [q].
+  String? opsiTerpilih(Pertanyaan q) {
+    final id = pilihan[q.id];
+    return q.opsi.any((o) => o.id == id) ? id : null;
   }
 
-  /// Bukti [platform] wajib tetapi belum dipilih dan belum tersimpan.
-  String? cekBukti(PlatformSosmed platform) =>
-      sosmedWajib.contains(platform) && bukti[platform] == null && !buktiTersimpan.contains(platform) ? pesanBuktiBelum[platform] : null;
+  /// Berkas tersimpan yang jenisnya masih cocok dengan pertanyaan [q] (server membuang yang tidak cocok).
+  BerkasJawaban? tersimpan(Pertanyaan q) {
+    final b = berkasTersimpan[q.id];
+    if (b == null || !q.jenis.unggahan) return null;
+    final cocok = q.jenis == JenisPertanyaanDaftar.gambar ? b.tipe.startsWith('image/') : b.tipe == 'application/pdf';
+    return cocok ? b : null;
+  }
 
-  String? cekSetujuUmum() => setujuData && setujuRekaman && (peserta ? setujuKontrak : true) ? null : 'Semua persetujuan wajib dicentang.';
+  String? cekJawaban(Pertanyaan q) {
+    final galatPilih = galatPilihBerkas[q.id];
+    if (galatPilih != null) return galatPilih;
+    switch (q.jenis) {
+      case JenisPertanyaanDaftar.teks:
+        final teks = normalTeksPanjang(jawaban(q.id).text);
+        if (teks.isEmpty) return q.wajib ? pesanWajibKabar(q.label) : null;
+        return teks.length > q.maksTeks ? pesanTeksPanjangKabar(q.label, q.maksTeks) : null;
+      case JenisPertanyaanDaftar.pilihan:
+        return q.wajib && opsiTerpilih(q) == null ? pesanWajibKabar(q.label) : null;
+      case JenisPertanyaanDaftar.gambar || JenisPertanyaanDaftar.berkas:
+        return q.wajib && berkasBaru[q.id] == null && tersimpan(q) == null ? pesanWajibKabar(q.label) : null;
+    }
+  }
 
-  String? cekSetujuWali() => perluWali && !(setujuWaliRekaman && setujuWaliFoto) ? 'Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.' : null;
+  /// Total berkas baru melewati batas sekali kirim.
+  String? cekTotalBerkas() =>
+      buatBerkas().values.fold<int>(0, (n, b) => n + b.bytes.length) > Kontrak.batasPendaftaranBerkasTotalByte ? pesanTotalBerkas : null;
+
+  String? cekSetujuUmum() => setujuData && (seminar || setujuRekaman) && (!peserta || setujuKontrak) ? null : pesanSemuaPersetujuan;
+
+  String? cekIzinOrangTua() => anak && !izinOrangTua ? pesanIzinOrangTua : null;
 
   /// Bagian formulir yang tampil untuk peran ini, menurut urutan di layar. Nomor "Bagian n dari N" dihitung dari daftar ini.
   List<BagianForm> get bagianTampil => [
     BagianForm.akun,
-    if (peserta) BagianForm.motivasi,
-    if (staf) BagianForm.kuliah,
-    if (!seminar && pertanyaan.isNotEmpty) BagianForm.pertanyaan,
-    if (sosmedWajib.isNotEmpty) BagianForm.sosmed,
-    if (!seminar) BagianForm.persetujuan,
+    if (staf) BagianForm.staf,
+    if (pertanyaan.isNotEmpty) BagianForm.pertanyaan,
+    BagianForm.persetujuan,
   ];
 
   /// Semua galat yang tersisa beserta bagiannya, menurut urutan tampil di layar. Dipakai ringkasan di atas tombol kirim
   /// (tiap baris melompat ke bagiannya) dan indeks bagian di layar lebar.
   List<({BagianForm bagian, String pesan})> ringkasanGalatPerBagian() {
     final g = <(BagianForm, String?)>[
-      for (final k in kolomAkun) (BagianForm.akun, galatAkun(k)),
-      (BagianForm.akun, cekFotoAkun()),
-      if (peserta) (BagianForm.motivasi, cekMotivasi()),
+      (BagianForm.akun, cekProfil()),
       if (staf) ...[
-        (BagianForm.kuliah, cekKampus()),
-        (BagianForm.kuliah, cekJurusan()),
-        (BagianForm.kuliah, cekAngkatan()),
-        (BagianForm.kuliah, cekMapel()),
-        (BagianForm.kuliah, cekPengalaman()),
+        (BagianForm.staf, cekMapel()),
+        (BagianForm.staf, cekPengalaman()),
       ],
-      if (!seminar) ...[for (final q in pertanyaan) (BagianForm.pertanyaan, cekJawaban(q))],
-      for (final p in PlatformSosmed.values) (BagianForm.sosmed, cekBukti(p)),
-      if (!seminar) (BagianForm.persetujuan, cekSetujuUmum()),
+      for (final q in pertanyaan) (BagianForm.pertanyaan, cekJawaban(q)),
+      (BagianForm.pertanyaan, cekTotalBerkas()),
+      (BagianForm.persetujuan, cekSetujuUmum()),
       // Kotak kesanggupan ada di bagian persetujuan, sesudah persetujuan data dan rekaman.
       if (staf) (BagianForm.persetujuan, cekKesanggupan()),
-      if (peserta) (BagianForm.persetujuan, cekSetujuWali()),
+      (BagianForm.persetujuan, cekIzinOrangTua()),
     ];
     return [for (final (bagian, pesan) in g) if (pesan != null) (bagian: bagian, pesan: pesan)];
   }
 
-  /// Semua galat yang tersisa menurut urutan tampil di layar, untuk ringkasan di atas tombol kirim.
+  /// Semua galat yang tersisa menurut urutan tampil di layar.
   List<String> ringkasanGalat() => [for (final g in ringkasanGalatPerBagian()) g.pesan];
 
   // ---------------------------------------------------------------------------------------------
-  // Pembentukan data (data akun dari profil, sisanya dari isian)
+  // Pembentukan masukan `daftarProgram`
 
-  Map<String, String> _jawabanTambahan() {
-    final hasil = <String, String>{};
+  /// `data`: persetujuan, dan untuk staf pilihan mapel, pengalaman, kesanggupan.
+  Map<String, Object?> buatData() => {
+    'setuju': <String, Object?>{
+      'data': setujuData,
+      'versi': TeksPersetujuan.versi,
+      if (peserta) ...{'rekaman': setujuRekaman, 'kontrak': setujuKontrak},
+      if (staf) ...{'rekaman': setujuRekaman, 'tampilTim': setujuTampilTim},
+      if (anak) 'izinOrangTua': izinOrangTua,
+    },
+    if (staf) ...{
+      'pilihanMapel': List.of(pilihanMapel),
+      'pengalaman': normalTeksPanjang(pengalaman.text),
+      'kesanggupan': kesanggupan,
+    },
+  };
+
+  /// `isian`: jawaban teks dan pilihan yang terisi.
+  Map<String, Object?> buatIsian() {
+    final hasil = <String, Object?>{};
     for (final q in pertanyaan) {
-      final teks = normalTeksPanjang(jawaban(q.id).text);
-      if (teks.isNotEmpty) hasil[q.id] = teks;
+      if (q.jenis == JenisPertanyaanDaftar.teks) {
+        final teks = normalTeksPanjang(jawaban(q.id).text);
+        if (teks.isNotEmpty) hasil[q.id] = {'teks': teks};
+      } else if (q.jenis == JenisPertanyaanDaftar.pilihan) {
+        final opsi = opsiTerpilih(q);
+        if (opsi != null) {
+          hasil[q.id] = {
+            'pilihan': [opsi],
+          };
+        }
+      }
     }
     return hasil;
   }
 
-  /// Data peserta untuk `daftarProgram`. Hanya untuk peran peserta bimbel.
-  DataPeserta buatPeserta() {
-    final wali = perluWali ? DataWali(nama: namaWali.trim(), noHp: bentukNoHp(hpWali), hubungan: hubunganWali.trim()) : null;
-    return DataPeserta(
-      nama: nama.trim(),
-      sekolah: sekolah.trim(),
-      kelas: kelas.trim(),
-      kota: kota.trim(),
-      noHp: bentukNoHp(noHp),
-      alamat: normalTeksPanjang(alamat),
-      minat: _minatTerisi(),
-      tanggalLahir: tanggalLahir.trim(),
-      eligibleSnbp: eligibleSnbp.trim(),
-      nomorSnbp: eligibleSnbp == 'ya' ? normalNomorSnbp(nomorSnbp) : '',
-      wali: wali,
-      motivasi: normalTeksPanjang(motivasi.text),
-      tambahan: _jawabanTambahan(),
-      setuju: PersetujuanPeserta(
-        data: setujuData,
-        rekaman: setujuRekaman,
-        kontrak: setujuKontrak,
-        versi: TeksPersetujuan.versi,
-        waliRekaman: perluWali ? setujuWaliRekaman : null,
-        waliFoto: perluWali ? setujuWaliFoto : null,
-      ),
-    );
-  }
-
-  /// Data tentor atau fasilitator untuk `daftarProgram`.
-  DataStaf buatStaf() => DataStaf(
-    peran: peran,
-    nama: nama.trim(),
-    noHp: bentukNoHp(noHp),
-    alamat: normalTeksPanjang(alamat),
-    kota: kota.trim(),
-    kampus: kampus.text.trim(),
-    jurusan: jurusan.text.trim(),
-    angkatan: angkatan.text.trim(),
-    pilihanMapel: List.of(pilihanMapel),
-    pengalaman: normalTeksPanjang(pengalaman.text),
-    kesanggupan: kesanggupan,
-    tambahan: _jawabanTambahan(),
-    setuju: PersetujuanStaf(data: setujuData, rekaman: setujuRekaman, tampilTim: setujuTampilTim, versi: TeksPersetujuan.versi),
-  );
-
-  /// Isi `data` pendaftaran seminar (bentuk lama): tanpa persetujuan, foto, dan surat motivasi.
-  Map<String, Object?> buatSeminar() => {
-    'nama': nama.trim(),
-    'sekolah': sekolah.trim(),
-    'kelas': kelas.trim(),
-    'kota': kota.trim(),
-    'noHp': bentukNoHp(noHp),
-    'alamat': normalTeksPanjang(alamat),
-    'minat': [for (final m in _minatTerisi()) m.keMap()],
+  /// `berkas`: hanya yang baru dipilih.
+  Map<String, BerkasKirimKabar> buatBerkas() => {
+    for (final q in pertanyaan)
+      if (q.jenis.unggahan) q.id: ?berkasBaru[q.id],
   };
 
   // ---------------------------------------------------------------------------------------------
   // Isian awal
 
-  String _pangkas(String v, int maks) => v.length > maks ? v.substring(0, maks) : v;
-
-  /// Isi jawaban khusus program dari pendaftaran sendiri (mode ubah). Data akun tetap dari profil. Persetujuan TIDAK diisi:
-  /// harus dicentang lagi saat menyimpan.
+  /// Isi dari pendaftaran sendiri (mode ubah). Persetujuan TIDAK diisi: harus dicentang lagi saat menyimpan.
   void isiDariPendaftar(PendaftarProgram s) {
     final d = s.data;
-    if (d is DataStaf && staf) {
-      kampus.text = d.kampus;
-      jurusan.text = d.jurusan;
-      angkatan.text = d.angkatan;
+    if (staf) {
       pilihanMapel
         ..clear()
         ..addAll(d.pilihanMapel.take(Kontrak.batasPilihanMapelMaks));
       pengalaman.text = d.pengalaman;
-    } else if (d is DataPeserta && peserta) {
-      motivasi.text = d.motivasi;
     }
-    for (final e in d.tambahan.entries) {
-      jawaban(e.key).text = e.value;
+    for (final e in d.isian.entries) {
+      final teks = e.value.teks;
+      final opsi = e.value.pilihan;
+      final berkas = e.value.berkas;
+      if (teks != null) jawaban(e.key).text = teks;
+      if (opsi != null && opsi.isNotEmpty) pilihan[e.key] = opsi.first;
+      if (berkas != null) berkasTersimpan[e.key] = berkas;
     }
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Draf (jawaban khusus program saja; tanpa data akun, foto, bukti, dan persetujuan)
+  // Draf (isian teks dan pilihan saja; tanpa berkas dan persetujuan)
 
   Map<String, Object?> keDraf() => {
-    'v': 1,
-    'teks': {
-      'motivasi': motivasi.text,
-      'kampus': kampus.text,
-      'jurusan': jurusan.text,
-      'angkatan': angkatan.text,
-      'pengalaman': pengalaman.text,
-    },
-    'tambahan': {for (final e in _tambahan.entries) e.key: e.value.text},
-    'pilih': {'pilihanMapel': pilihanMapel},
+    'v': 2,
+    'pengalaman': pengalaman.text,
+    'mapel': pilihanMapel,
+    'teks': {for (final e in _jawaban.entries) e.key: e.value.text},
+    'pilihan': {...pilihan},
   };
 
-  /// Pulihkan isian dari draf. Mengembalikan true bila ada yang dipulihkan. Draf yang rusak diabaikan. Kunci data akun dari
-  /// draf lama (nama, nomor HP, minat, kelas, tanggal lahir, dan lainnya) diabaikan: data akun selalu dari profil.
+  /// Pulihkan isian dari draf. Mengembalikan true bila ada yang dipulihkan. Draf rusak atau bentuk lama diabaikan.
   bool daripadaDraf(Map<String, Object?> draf) {
-    if (draf['v'] != 1) return false;
+    if (draf['v'] != 2) return false;
     var ada = false;
-    String teks(Object? v, int maks) => v is String ? _pangkas(v, maks) : '';
-    final t = draf['teks'];
-    if (t is Map) {
-      void isi(TextEditingController c, String kunci, int maks) {
-        final v = teks(t[kunci], maks);
-        if (v.isNotEmpty) {
-          c.text = v;
-          ada = true;
-        }
+    String teks(Object? v, int maks) => v is String ? (v.length > maks ? v.substring(0, maks) : v) : '';
+    if (staf) {
+      final p = teks(draf['pengalaman'], Kontrak.batasPengalamanMaks);
+      if (p.isNotEmpty) {
+        pengalaman.text = p;
+        ada = true;
       }
-
-      if (peserta) isi(motivasi, 'motivasi', 6000);
-      if (staf) {
-        isi(kampus, 'kampus', 200);
-        isi(jurusan, 'jurusan', 200);
-        isi(angkatan, 'angkatan', 8);
-        isi(pengalaman, 'pengalaman', 2000);
-      }
-    }
-    final tb = draf['tambahan'];
-    if (!seminar && tb is Map) {
-      for (final q in pertanyaan) {
-        final v = teks(tb[q.id], 2000);
-        if (v.isNotEmpty) {
-          jawaban(q.id).text = v;
-          ada = true;
-        }
-      }
-    }
-    final p = draf['pilih'];
-    if (p is Map && staf && p['pilihanMapel'] is List) {
-      final daftar = [for (final e in p['pilihanMapel'] as List) if (e is String) e].take(Kontrak.batasPilihanMapelMaks).toList();
+      final m = draf['mapel'];
+      final daftar = [if (m is List) for (final e in m) if (e is String) e].take(Kontrak.batasPilihanMapelMaks).toList();
       if (daftar.isNotEmpty) {
         pilihanMapel
           ..clear()
           ..addAll(daftar);
         ada = true;
+      }
+    }
+    final jawabanDraf = draf['teks'];
+    final pilihanDraf = draf['pilihan'];
+    for (final q in pertanyaan) {
+      if (q.jenis == JenisPertanyaanDaftar.teks && jawabanDraf is Map) {
+        final v = teks(jawabanDraf[q.id], q.maksTeks);
+        if (v.isNotEmpty) {
+          jawaban(q.id).text = v;
+          ada = true;
+        }
+      } else if (q.jenis == JenisPertanyaanDaftar.pilihan && pilihanDraf is Map) {
+        final v = pilihanDraf[q.id];
+        if (v is String && q.opsi.any((o) => o.id == v)) {
+          pilihan[q.id] = v;
+          ada = true;
+        }
       }
     }
     return ada;

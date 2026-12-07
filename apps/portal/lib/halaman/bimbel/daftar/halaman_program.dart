@@ -6,6 +6,7 @@ import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/model.dart' show StatusPendaftar;
+import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
@@ -16,6 +17,7 @@ import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenit
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/latar.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import '../sertifikat/halaman_sertifikat.dart' show SertifikatProgramSaya;
 import 'form/baris_peran.dart';
@@ -140,7 +142,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
 
   Widget _statusSaya(BuildContext context, ProgramBimbel p, PendaftarProgram saya, DateTime sekarang) {
     final aktif = p.terbit && p.aktif(sekarang);
-    final dibuka = aktif && keadaanPeran(p, saya.peran, sekarang) == KeadaanPeran.dibuka;
+    final dibuka = aktif && keadaanPeran(p, saya.peran, sekarang, baru: false) == KeadaanPeran.dibuka;
     final bisaUbah = dibuka && saya.status != StatusPendaftar.ditolak;
     final aturan = p.aturan(saya.peran);
     // Menunggu boleh dibatalkan kapan saja; peserta yang langsung diterima (seleksi otomatis) hanya selama pendaftaran dibuka.
@@ -200,7 +202,9 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
             sekarang: sekarang,
             saya: saya,
             aktif: aktif,
+            jenjang: ref.watch(penggunaProvider).value?.jenjang ?? '',
             padaDaftar: () => context.push(Rute.formDaftar(p.id, peran)),
+            keProfil: () => context.push(Rute.profilKe(Rute.program(p.id))),
           ),
         ),
     ];
@@ -213,12 +217,15 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     final aktif = p.terbit && p.aktif(sekarang);
     final aturan = p.aturan(PeranProgram.peserta);
     final kuota = teksKuota(p, PeranProgram.peserta);
-    final keadaan = keadaanPeran(p, PeranProgram.peserta, sekarang);
+    final keadaan = keadaanPeran(p, PeranProgram.peserta, sekarang, baru: saya == null);
     final tema = Theme.of(context).textTheme;
+    final untuk = teksUntukJenjang(p, PeranProgram.peserta);
+    final alasan = saya == null ? alasanJenjang(p, PeranProgram.peserta, ref.watch(penggunaProvider).value?.jenjang ?? '') : null;
     // Absen dibuka: pendaftar baru boleh daftar di tempat walau periode pendaftaran sudah lewat (kuota tetap berlaku), lalu
     // langsung kembali ke halaman absen.
     final absenDibuka = aktif && p.absenSeminarTerbukaPada(sekarang);
-    final diTempat = absenDibuka && keadaan != KeadaanPeran.dibuka && !aturan.penuh(p.penghitung.untuk(PeranProgram.peserta));
+    // Peran tanpa jenjang yang diterima tertutup, juga untuk daftar di tempat.
+    final diTempat = absenDibuka && keadaan != KeadaanPeran.dibuka && aturan.jenjang.isNotEmpty && !aturan.penuh(p.penghitung.untuk(PeranProgram.peserta));
     final bisaDaftar = saya == null && aktif && (keadaan == KeadaanPeran.dibuka || diTempat);
     final keAbsen = absenDibuka ? Rute.absen(programId: p.id) : null;
     return [
@@ -257,13 +264,19 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
                   ),
                 ],
               ),
+              if (untuk.isNotEmpty) ...[const SizedBox(height: Jarak.s3), Text(untuk, style: tema.titleSmall)],
               if (aturan.info.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), Konten(aturan.info, style: tema.bodyMedium?.copyWith(height: 1.5))],
               const SizedBox(height: Jarak.s3),
               Text(
-                diTempat ? 'Pendaftaran sudah lewat, tetapi kamu masih bisa daftar di tempat selama absen dibuka.' : (aktif ? teksKeadaanPeran(p, PeranProgram.peserta, sekarang) : 'Pendaftaran sudah ditutup.'),
+                diTempat
+                    ? 'Pendaftaran sudah lewat, tetapi kamu masih bisa daftar di tempat selama absen dibuka.'
+                    : (aktif ? teksKeadaanPeran(p, PeranProgram.peserta, sekarang, baru: saya == null) : 'Pendaftaran sudah ditutup.'),
                 style: tema.bodyMedium,
               ),
-              if (bisaDaftar) ...[
+              if (bisaDaftar && alasan != null) ...[
+                const SizedBox(height: Jarak.s3),
+                _TolakJenjang(alasan: alasan, keProfil: () => context.push(Rute.profilKe(Rute.program(p.id)))),
+              ] else if (bisaDaftar) ...[
                 const SizedBox(height: Jarak.s4),
                 FilledButton(
                   onPressed: () => context.push(Rute.formDaftar(p.id, PeranProgram.peserta, ke: keAbsen)),
@@ -386,25 +399,41 @@ class _Struktur extends StatelessWidget {
 /// panduan, dan tombol daftar atau ubah data. Kartu dengan tombol bisa diketuk di mana saja (tombolnya tetap satu-satunya
 /// sasaran untuk pembaca layar dan keyboard).
 class _KartuPeran extends StatelessWidget {
-  const _KartuPeran({required this.program, required this.peran, required this.sekarang, required this.saya, required this.aktif, required this.padaDaftar});
+  const _KartuPeran({
+    required this.program,
+    required this.peran,
+    required this.sekarang,
+    required this.saya,
+    required this.aktif,
+    required this.jenjang,
+    required this.padaDaftar,
+    required this.keProfil,
+  });
 
   final ProgramBimbel program;
   final PeranProgram peran;
   final DateTime sekarang;
   final PendaftarProgram? saya;
   final bool aktif;
+
+  /// Status di profil akun ini.
+  final String jenjang;
   final VoidCallback padaDaftar;
+  final VoidCallback keProfil;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final aturan = program.aturan(peran);
     final panduan = program.panduan(peran);
-    final keadaan = aktif ? keadaanPeran(program, peran, sekarang) : KeadaanPeran.ditutup;
-    final dibuka = aktif && keadaan == KeadaanPeran.dibuka;
     final saya = this.saya;
-    final daftar = dibuka && saya == null;
-    final ubah = dibuka && saya != null && saya.peran == peran && saya.status != StatusPendaftar.ditolak;
+    final milik = saya != null && saya.peran == peran;
+    final keadaan = aktif ? keadaanPeran(program, peran, sekarang, baru: !milik) : KeadaanPeran.ditutup;
+    final dibuka = aktif && keadaan == KeadaanPeran.dibuka;
+    final alasan = dibuka && saya == null ? alasanJenjang(program, peran, jenjang) : null;
+    final daftar = dibuka && saya == null && alasan == null;
+    final ubah = dibuka && milik && saya.status != StatusPendaftar.ditolak;
+    final untuk = teksUntukJenjang(program, peran);
     final kuota = teksKuota(program, peran);
     final tepi = MediaQuery.sizeOf(context).width >= 600 ? Jarak.s5 : Jarak.s4;
     return Card(
@@ -431,9 +460,10 @@ class _KartuPeran extends StatelessWidget {
                   ),
                 ],
               ),
+              if (untuk.isNotEmpty && aktif) ...[const SizedBox(height: Jarak.s3), Text(untuk, style: tema.titleSmall)],
               if (aturan.info.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), Konten(aturan.info, style: tema.bodyMedium?.copyWith(height: 1.5))],
               const SizedBox(height: Jarak.s3),
-              if (aktif) Text(teksKeadaanPeran(program, peran, sekarang), style: tema.bodyMedium) else const Text('Pendaftaran sudah ditutup.'),
+              if (aktif) Text(teksKeadaanPeran(program, peran, sekarang, baru: !milik), style: tema.bodyMedium) else const Text('Pendaftaran sudah ditutup.'),
               if (kuota.isNotEmpty && aktif) Text(kuota, style: tema.bodySmall),
               if (panduan.trim().isNotEmpty) ...[
                 const SizedBox(height: Jarak.s2),
@@ -445,6 +475,7 @@ class _KartuPeran extends StatelessWidget {
                   children: [Align(alignment: Alignment.centerLeft, child: Konten(panduan, style: tema.bodyMedium?.copyWith(height: 1.5)))],
                 ),
               ],
+              if (alasan != null) ...[const SizedBox(height: Jarak.s3), _TolakJenjang(alasan: alasan, keProfil: keProfil)],
               if (daftar) ...[
                 const SizedBox(height: Jarak.s2),
                 Align(alignment: Alignment.centerLeft, child: FilledButton(onPressed: padaDaftar, child: Text('Daftar sebagai ${peran.label}'))),
@@ -459,6 +490,21 @@ class _KartuPeran extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Alasan status di profil tidak bisa mendaftar, dengan tombol ke Profil.
+class _TolakJenjang extends StatelessWidget {
+  const _TolakJenjang({required this.alasan, required this.keProfil});
+
+  final String alasan;
+  final VoidCallback keProfil;
+
+  @override
+  Widget build(BuildContext context) => Spanduk(
+    nada: Nada.peringatan,
+    pesan: alasan,
+    aksi: OutlinedButton.icon(onPressed: keProfil, icon: const Icon(Icons.person_outline), label: const Text('Buka profil')),
+  );
 }
 
 class _Baris extends StatelessWidget {

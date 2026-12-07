@@ -1,4 +1,4 @@
-import 'validasi.dart';
+import '../profil.dart';
 
 // Tautan WhatsApp untuk tombol "Chat WhatsApp" di direktori Konsultasi Jurusan. Murni supaya bisa diuji unit.
 
@@ -38,14 +38,15 @@ String pesanPembukaWa({
   return '$buka. $tanya';
 }
 
-/// `https://wa.me/62...?text=...` dari nomor bentuk apa pun yang diterima [normalNoHp]; null bila nomornya tidak sah.
+/// `https://wa.me/...?text=...` dari nomor bentuk apa pun yang diterima [normalNoHpProfil]: `08...` menjadi `62...`,
+/// nomor luar negeri `+<kode negara>...` tanpa tanda tambahnya. Null bila nomornya tidak sah.
 Uri? tautanWa(String noWa, {String pesan = ''}) {
-  final n = normalNoHp(noWa);
+  final n = normalNoHpProfil(noWa);
   if (n == null) return null;
   return Uri(
     scheme: 'https',
     host: 'wa.me',
-    path: '/62${n.substring(1)}',
+    path: n.startsWith('+') ? '/${n.substring(1)}' : '/62${n.substring(1)}',
     // `encodeComponent` (spasi = %20), bukan `queryParameters` (spasi = +), supaya pesan pasti terbaca utuh.
     query: pesan.isEmpty ? null : 'text=${Uri.encodeComponent(pesan)}',
   );

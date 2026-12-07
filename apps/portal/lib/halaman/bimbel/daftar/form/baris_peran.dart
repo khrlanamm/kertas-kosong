@@ -70,19 +70,25 @@ class JudulPeran extends StatelessWidget {
 /// tombol "Daftar sebagai ..." bila [padaDaftar] diberikan dan peran sedang dibuka. Ubin yang dibuka bisa diketuk di mana
 /// saja (tombolnya tetap satu-satunya sasaran untuk pembaca layar dan keyboard).
 class BarisPeranDaftar extends StatelessWidget {
-  const BarisPeranDaftar({super.key, required this.program, required this.peran, required this.sekarang, this.padaDaftar});
+  const BarisPeranDaftar({super.key, required this.program, required this.peran, required this.sekarang, this.padaDaftar, this.jenjang, this.keProfil});
 
   final ProgramBimbel program;
   final PeranProgram peran;
   final DateTime sekarang;
   final VoidCallback? padaDaftar;
 
+  /// Status di profil; bila peran dibuka tetapi tidak menerimanya, tombol daftar diganti keterangan dan [keProfil].
+  final String? jenjang;
+  final VoidCallback? keProfil;
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final keadaan = keadaanPeran(program, peran, sekarang);
     final kuota = teksKuota(program, peran);
-    final daftar = padaDaftar != null && keadaan == KeadaanPeran.dibuka ? padaDaftar : null;
+    final untuk = teksUntukJenjang(program, peran);
+    final alasan = keadaan == KeadaanPeran.dibuka && jenjang != null ? alasanJenjang(program, peran, jenjang!) : null;
+    final daftar = padaDaftar != null && keadaan == KeadaanPeran.dibuka && alasan == null ? padaDaftar : null;
     final tombol = daftar == null ? null : FilledButton.tonal(onPressed: daftar, child: Text('Daftar sebagai ${peran.label}'));
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,6 +98,12 @@ class BarisPeranDaftar extends StatelessWidget {
         const SizedBox(height: Jarak.s1),
         Text(teksKeadaanPeran(program, peran, sekarang), style: tema.bodyMedium),
         if (kuota.isNotEmpty && keadaan != KeadaanPeran.penuh && keadaan != KeadaanPeran.ditutup) Text(kuota, style: tema.bodySmall),
+        if (untuk.isNotEmpty) Text(untuk, style: tema.bodySmall),
+        if (alasan != null) ...[
+          Text('Status di profilmu belum termasuk.', style: tema.bodySmall?.copyWith(color: Nada.peringatan.teks, fontWeight: FontWeight.w700)),
+          if (keProfil != null)
+            TextButton(onPressed: keProfil, child: Text('Buka profil', semanticsLabel: 'Buka profil untuk daftar ${peran.label}')),
+        ],
       ],
     );
     return Material(

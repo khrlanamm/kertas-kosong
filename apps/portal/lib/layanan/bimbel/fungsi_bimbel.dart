@@ -4,10 +4,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../data/bimbel/dasar.dart';
 import '../../data/bimbel/kontrak.dart';
-import '../../data/bimbel/model_anggota.dart' show DataPendaftar;
 import '../../data/bimbel/model_kabar.dart' show FormulirKabar, JenisKabar, SasaranKabar, StatusKabar;
 import '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen, StatusAbsen, StatusAbstrak, SumberKampanye;
-import '../../data/bimbel/model_program.dart' show JenisFoto, PeranProgram, PlatformSosmed;
+import '../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../data/bimbel/model_sertifikat.dart' show IsiSertifikat;
 import '../../data/model.dart' show JenisProgram, StatusPendaftar;
 import '../../util/bimbel/gambar.dart' show FotoSiap;
@@ -145,33 +144,22 @@ class FungsiBimbel {
   // ---------------------------------------------------------------------------------------------
   // Pendaftaran (8.1, 8.2)
 
-  /// Daftar atau ubah pendaftaran dari isian formulir. [data] menentukan peran. Foto formal bimbel tidak dikirim: server
-  /// menyalin foto formal di profil akun (A-142), jadi foto hanya diunggah lewat [simpanFotoAkun]. [bukti] = tangkapan layar
-  /// media sosial per platform (A-125); yang tidak dikirim tetap memakai berkas tersimpan.
+  /// Daftar atau perbarui pendaftaran. Data akun dan foto diambil server dari profil, jadi yang dikirim hanya [data]
+  /// (`setuju`, dan untuk staf `pilihanMapel`, `pengalaman`, `kesanggupan`), jawaban teks dan pilihan ([isian], bentuk
+  /// `{qid: {teks}|{pilihan}}`), dan berkas baru per pertanyaan unggahan ([berkas]).
   Future<StatusPendaftar> daftarProgram({
-    required String programId,
-    required DataPendaftar data,
-    Map<PlatformSosmed, FotoSiap> bukti = const {},
-  }) => daftarProgramPeta(programId: programId, peran: data.peran, data: data.keMap(), bukti: bukti);
-
-  /// Bentuk mentah [daftarProgram]; [data] sudah berupa `DataPendaftar.keMap()`. [foto] dan [fotoDari] adalah bentuk lama
-  /// yang masih diterima server selama satu rilis; portal tidak lagi mengirimnya (formulir memakai foto di profil), tetapi
-  /// keduanya tetap ada supaya contoh masukan kontrak (`callable.json`) teruji persis.
-  Future<StatusPendaftar> daftarProgramPeta({
     required String programId,
     required PeranProgram peran,
     required Map<String, Object?> data,
-    FotoSiap? foto,
-    Map<PlatformSosmed, FotoSiap> bukti = const {},
-    String? fotoDari,
+    Map<String, Object?> isian = const {},
+    Map<String, BerkasKirimKabar> berkas = const {},
   }) async {
     final d = await _kirim(Kontrak.callableDaftarProgram, {
       'programId': programId,
       'peran': peran.nilai,
       'data': data,
-      if (foto != null) 'foto': _berkas(foto),
-      if (bukti.isNotEmpty) 'bukti': {for (final p in PlatformSosmed.values) if (bukti[p] case final b?) p.nilai: _berkas(b)},
-      'fotoDari': ?fotoDari,
+      if (isian.isNotEmpty) 'isian': isian,
+      if (berkas.isNotEmpty) 'berkas': {for (final e in berkas.entries) e.key: e.value.keMap()},
     }, BatasWaktu.daftarProgram);
     return StatusPendaftar.dari(d['status']);
   }
@@ -541,25 +529,23 @@ class FungsiBimbel {
     }, BatasWaktu.kelolaBankSoal),
   );
 
-  /// Berkas pendaftar (pemilik untuk dirinya, admin untuk siapa pun): foto formal, atau bukti media sosial bila [jenis]
-  /// diisi (A-126). [jenis] null tidak dikirim (server membaca foto formal).
-  Future<FotoFormal> ambilFoto(String programId, {String? uid, JenisFoto? jenis}) async => FotoFormal.dariMap(
-    await _kirim(Kontrak.callableAmbilFoto, {'programId': programId, 'uid': ?uid, 'jenis': ?jenis?.nilai}, BatasWaktu.ambilFoto),
+  /// Foto formal satu pendaftaran bimbel (pemilik sendiri, atau admin dengan [uid]).
+  Future<FotoFormal> ambilFoto(String programId, {String? uid}) async =>
+      FotoFormal.dariMap(await _kirim(Kontrak.callableAmbilFoto, {'programId': programId, 'uid': ?uid}, BatasWaktu.ambilFoto));
+
+  /// Berkas jawaban satu pertanyaan unggahan pada pendaftaran (pemilik sendiri, atau admin dengan [uid]).
+  Future<BerkasKabar> ambilBerkasPendaftaran(String programId, String qid, {String? uid}) async => BerkasKabar.dariMap(
+    await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoJawaban, 'programId': programId, 'uid': ?uid, 'qid': qid}, BatasWaktu.ambilFoto),
   );
 
-  /// Foto formal di profil akun sendiri (A-141). Bila belum ada, [FotoAkun.bisaAdopsi] menandai foto pendaftaran bimbel
-  /// lama yang bisa dipakai.
+  /// Foto Profil akun sendiri (A-141).
   Future<FotoAkun> ambilFotoAkun() async =>
       FotoAkun.dariMap(await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkun}, BatasWaktu.ambilFoto));
 
-  /// Unggah atau ganti foto formal di profil (sudah diperkecil di browser). Server ikut menyalinnya ke pendaftaran bimbel
-  /// yang masih bisa diubah; mengembalikan jumlah pendaftaran yang disinkronkan.
+  /// Unggah atau ganti Foto Profil (sudah diperkecil di browser); dokumen profil harus sudah ada. Server ikut menyalinnya
+  /// ke pendaftaran yang masih berjalan; mengembalikan jumlah pendaftaran yang disinkronkan.
   Future<int> simpanFotoAkun(FotoSiap foto) async =>
       intDari((await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkunSimpan, 'foto': _berkas(foto)}, BatasWaktu.ambilFoto))['disinkron']);
-
-  /// Pakai foto formal pendaftaran bimbel terbaru sebagai foto di profil. Mengembalikan jumlah pendaftaran yang disinkronkan.
-  Future<int> adopsiFotoAkun() async =>
-      intDari((await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkunAdopsi}, BatasWaktu.ambilFoto))['disinkron']);
 
   // ---------------------------------------------------------------------------------------------
   // kelolaKabar (8.13): admin menyimpan, menerbitkan, menarik, menghapus, dan melihat hasil; anggota menjawab formulir.

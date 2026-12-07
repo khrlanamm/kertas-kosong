@@ -56,7 +56,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
       context,
       judul: 'Keluar dari program?',
       isi:
-          'Kamu akan keluar dari $nama. Pendaftaran, keanggotaan, poin, riwayat hadir, abstrak, koreksi poin, hadiah poin, foto formal, dan sertifikatmu di '
+          'Kamu akan keluar dari $nama. Pendaftaran, keanggotaan, poin, riwayat hadir, abstrak, koreksi poin, hadiah poin, foto dan berkas pendaftaran, dan sertifikatmu di '
           'program ini dihapus permanen dan tidak bisa dikembalikan. Sertifikat yang terhapus tidak bisa dibuka atau diverifikasi lagi. Akunmu dan data '
           'di profilmu tetap ada.',
       ya: 'Keluar dari program',
@@ -86,7 +86,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
       context,
       judul: 'Hapus akun?',
       isi:
-          'Akun, profil, semua pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto formal, sertifikat, dan hasil tryoutmu dihapus '
+          'Akun, profil, semua pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto profil, berkas jawaban, sertifikat, dan hasil tryoutmu dihapus '
           'permanen dan tidak bisa dikembalikan.',
       ya: 'Hapus akun saya',
       kata: kataHapusAkun,
@@ -150,7 +150,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
             judulStyle: tema.titleSmall,
             penjelasan:
                 'Kamu keluar dari ${nama.isEmpty ? 'program ini' : nama} tanpa menghapus akunmu. Yang dihapus di program itu: pendaftaran, keanggotaan, '
-                'riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto formal, dan sertifikatmu. Profilmu (termasuk nomor HP, alamat, dan foto formal di '
+                'riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto dan berkas pendaftaran, dan sertifikatmu. Profilmu (termasuk nomor HP, alamat, dan foto '
                 'profil) tetap sampai akun dihapus. Jejak tindakan pengurus tidak ikut dihapus; isinya hanya kode akun pengurus, bukan namamu.',
             tombol: OutlinedButton.icon(
               onPressed: _sibuk ? null : _keluarProgram,
@@ -166,7 +166,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
           judul: 'Hapus akun saya',
           judulStyle: tema.titleSmall,
           penjelasan:
-              'Akun dan seluruh datamu dihapus permanen: profil, pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto formal, sertifikat, '
+              'Akun dan seluruh datamu dihapus permanen: profil, pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto profil, berkas jawaban, sertifikat, '
               'dan hasil tryout. '
               'Yang tetap ada: rekaman kelas yang memuat dirimu (lihat "Minta rekaman diturunkan" di bawah), materi dan soal bank yang kamu tulis sebagai '
               'tentor tanpa namamu (draf soal ikut terhapus), dan jejak tindakan pengurus.',

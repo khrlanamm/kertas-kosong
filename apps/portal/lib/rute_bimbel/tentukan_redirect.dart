@@ -10,28 +10,32 @@ enum StatusKonteks { memuat, tidakAda, ada }
 
 enum JenisProfil { memuat, tidakAda, ada }
 
-/// Keadaan profil akun (`penggunaProvider`). Pakai [StatusProfil.memuat], [StatusProfil.tidakAda], atau `StatusProfil.ada(admin: ...)`.
+/// Keadaan profil akun (`penggunaProvider`). Pakai [StatusProfil.memuat], [StatusProfil.tidakAda], atau
+/// `StatusProfil.ada(admin: ..., lengkap: ...)`.
 class StatusProfil {
-  const StatusProfil._(this.jenis, this.admin);
+  const StatusProfil._(this.jenis, this.admin, this.lengkap);
 
-  const StatusProfil.ada({required bool admin}) : this._(JenisProfil.ada, admin);
+  const StatusProfil.ada({required bool admin, bool lengkap = true}) : this._(JenisProfil.ada, admin, lengkap);
 
-  static const memuat = StatusProfil._(JenisProfil.memuat, false);
-  static const tidakAda = StatusProfil._(JenisProfil.tidakAda, false);
+  static const memuat = StatusProfil._(JenisProfil.memuat, false, false);
+  static const tidakAda = StatusProfil._(JenisProfil.tidakAda, false, false);
 
   final JenisProfil jenis;
 
   /// Hanya berarti bila [jenis] adalah [JenisProfil.ada].
   final bool admin;
 
-  @override
-  bool operator ==(Object other) => other is StatusProfil && other.jenis == jenis && other.admin == admin;
+  /// `periksaProfil` kosong. Hanya berarti bila [jenis] adalah [JenisProfil.ada].
+  final bool lengkap;
 
   @override
-  int get hashCode => Object.hash(jenis, admin);
+  bool operator ==(Object other) => other is StatusProfil && other.jenis == jenis && other.admin == admin && other.lengkap == lengkap;
 
   @override
-  String toString() => jenis == JenisProfil.ada ? 'StatusProfil.ada(admin: $admin)' : 'StatusProfil.${jenis.name}';
+  int get hashCode => Object.hash(jenis, admin, lengkap);
+
+  @override
+  String toString() => jenis == JenisProfil.ada ? 'StatusProfil.ada(admin: $admin, lengkap: $lengkap)' : 'StatusProfil.${jenis.name}';
 }
 
 /// Halaman gerbang: tempat pengguna ditahan sampai syaratnya terpenuhi. Mereka membawa tujuan asli lewat parameter `ke`.
@@ -86,7 +90,8 @@ String _gerbang(String halaman, String? tujuan) =>
 /// Tentukan ke mana [lokasi] harus dialihkan, atau null bila boleh tetap di sana.
 ///
 /// Urutan: `/cbt` ke `/`; `/v` (verifikasi sertifikat) selalu boleh; tunggu login dan profil (dan konteks untuk non-admin); belum masuk ke `/masuk`; email belum
-/// terverifikasi ke `/verifikasi-email`; profil belum ada ke `/lengkapi-profil`; keluar dari halaman gerbang ke tujuan asli
+/// terverifikasi ke `/verifikasi-email`; profil belum ada ke `/lengkapi-profil`; non-admin dengan profil belum lengkap juga
+/// ditahan di `/lengkapi-profil` (hanya `/data-saya` yang tetap terbuka); keluar dari halaman gerbang ke tujuan asli
 /// (`ke`) bila layak; `/` ke beranda menurut peran; lalu pembatasan rute admin dan rute khusus anggota.
 ///
 /// [ingatTujuan] false (sesudah tombol Keluar) membuat halaman masuk tidak membawa `ke`: akun berikutnya tidak boleh dibawa
@@ -123,6 +128,13 @@ String? tentukanRedirect({
   if (profil.jenis == JenisProfil.tidakAda) return di == '/lengkapi-profil' ? null : _gerbang('/lengkapi-profil', tujuan);
 
   final admin = profil.admin;
+
+  // Profil wajib lengkap untuk memakai portal (A-161). Data saya tetap terbuka: melihat dan menghapus data tidak boleh
+  // bersyarat mengisi data baru.
+  if (!admin && !profil.lengkap) {
+    if (di == '/lengkapi-profil' || di == '/data-saya') return null;
+    return _gerbang('/lengkapi-profil', tujuan);
+  }
 
   // Non-admin menunggu konteks keanggotaan supaya keputusan di bawah tidak berkedip ke `/daftar`.
   if (!admin && konteks == StatusKonteks.memuat) {

@@ -374,21 +374,17 @@ Uint8List? _dekode(String base64) {
   }
 }
 
-/// Keluaran `ambilFoto` aksi `akun`: foto formal yang tersimpan di profil akun (satu foto per akun, dipakai setiap
-/// pendaftaran bimbel). Bila belum ada, [bisaAdopsi] menandai ada foto formal dari pendaftaran bimbel sebelumnya yang
-/// akan dipakai (dan disimpan di profil) saat mendaftar, atau lewat aksi `akunAdopsi`.
+/// Keluaran `ambilFoto` aksi `akun`: Foto Profil akun (satu foto per akun, dipakai setiap pendaftaran).
 class FotoAkun {
-  const FotoAkun({required this.ada, this.bisaAdopsi = false, this.tipe = '', this.base64 = ''});
+  const FotoAkun({required this.ada, this.tipe = '', this.base64 = ''});
 
   final bool ada;
-  final bool bisaAdopsi;
   final String tipe;
   final String base64;
 
   factory FotoAkun.dariMap(Object? v) {
     final m = petaDari(v);
-    final ada = boolDari(m['ada']);
-    return FotoAkun(ada: ada, bisaAdopsi: !ada && boolDari(m['bisaAdopsi']), tipe: teksDari(m['tipe']), base64: teksDari(m['base64']));
+    return FotoAkun(ada: boolDari(m['ada']), tipe: teksDari(m['tipe']), base64: teksDari(m['base64']));
   }
 
   /// Byte gambar untuk `Image.memory`, atau null bila tidak ada atau base64 rusak.
@@ -398,7 +394,8 @@ class FotoAkun {
 // ---------------------------------------------------------------------------------------------
 // kelolaKabar (8.13)
 
-/// Satu berkas jawaban formulir yang dikirim ke `kelolaKabar.jawab` (PDF, JPEG, PNG, atau WebP; paling besar 2 MiB).
+/// Satu berkas jawaban formulir yang dikirim ke `kelolaKabar.jawab` atau `daftarProgram` (PDF, JPEG, PNG, atau WebP;
+/// paling besar 2 MiB).
 class BerkasKirimKabar {
   const BerkasKirimKabar({required this.nama, required this.tipe, required this.bytes});
 

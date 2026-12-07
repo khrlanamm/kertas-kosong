@@ -4,13 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../widget/bimbel/foto_akun.dart';
+import '../../../../widget/ringkasan_profil.dart';
 import '../../../../widget/spanduk.dart';
 import 'isian_form.dart';
 import 'kolom.dart';
 
-/// Bagian "Data dari akun": semua data akun yang ikut terkirim bersama pendaftaran (dari profil, hanya bisa diubah di
-/// halaman Profil), email akun, dan untuk bimbel foto formal di profil. Kolom wajib yang kosong atau tidak sah langsung
-/// ditandai, dan tombol "Lengkapi di profil" membawa ke Profil. Selama ada galat di sini pendaftaran tidak bisa dikirim.
+/// Bagian "Data dari profil": data yang ikut tersalin ke pendaftaran (hanya bisa diubah di halaman Profil), email akun,
+/// dan Foto Profil. Profil yang belum lengkap menahan pengiriman, dengan tombol "Lengkapi di profil".
 class BagianDataAkun extends StatelessWidget {
   const BagianDataAkun({super.key, required this.isian, required this.email, required this.keProfil, required this.nonaktif});
 
@@ -24,6 +24,7 @@ class BagianDataAkun extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
+    final galat = isian.cekProfil();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -48,24 +49,22 @@ class BagianDataAkun extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (email.isNotEmpty) _Baris(label: 'Email', nilai: email),
-              for (final k in isian.kolomAkun) _Baris(key: ValueKey('akun-${k.name}'), label: k.label, nilai: isian.tampilAkun(k), galat: isian.galatAkun(k)),
-              if (!isian.seminar) ...[
-                const SizedBox(height: Jarak.s2),
-                Text('Foto formal', style: tema.labelMedium?.copyWith(color: Warna.teksRedup)),
-                const SizedBox(height: Jarak.s1),
-                const FotoAkunFormulir(),
-              ],
+              if (email.isNotEmpty) BarisRingkasan(label: 'Email', nilai: email),
+              for (final b in barisProfil(isian.akun?.isiProfil)) BarisRingkasan(key: ValueKey('akun-${b.kunci}'), label: b.label, nilai: b.nilai),
+              const SizedBox(height: Jarak.s2),
+              Text('Foto Profil', style: tema.labelMedium?.copyWith(color: Warna.teksRedup)),
+              const SizedBox(height: Jarak.s1),
+              const FotoAkunFormulir(),
             ],
           ),
         ),
-        if (isian.akunBelumLengkap) ...[
+        if (galat != null) ...[
           const SizedBox(height: Jarak.s3),
           Spanduk(
             key: const ValueKey('akun-belum-lengkap'),
             nada: Nada.bahaya,
-            judul: 'Lengkapi data akun di profil sebelum mengirim.',
-            pesan: 'Data yang ditandai di atas belum diisi atau belum sesuai. Setelah disimpan di Profil, kamu kembali ke formulir ini.',
+            judul: galat,
+            pesan: 'Setelah disimpan di Profil, kamu kembali ke formulir ini.',
             aksi: FilledButton.icon(
               key: const ValueKey('tombol-lengkapi-profil'),
               onPressed: nonaktif ? null : keProfil,
@@ -79,40 +78,8 @@ class BagianDataAkun extends StatelessWidget {
   }
 }
 
-/// Satu baris data akun: label, nilai (atau "Belum diisi"), dan galatnya bila ada.
-class _Baris extends StatelessWidget {
-  const _Baris({super.key, required this.label, required this.nilai, this.galat});
-
-  final String label;
-  final String nilai;
-  final String? galat;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context).textTheme;
-    final g = galat;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Jarak.s2),
-      child: MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: tema.labelMedium?.copyWith(color: Warna.teksRedup)),
-            Text(
-              nilai.isEmpty ? 'Belum diisi' : nilai,
-              style: tema.bodyMedium?.copyWith(color: nilai.isEmpty ? Warna.teksRedup : Warna.tinta900, fontStyle: nilai.isEmpty ? FontStyle.italic : null),
-            ),
-            if (g != null) Text(g, style: gayaGalat(context)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Foto formal di profil di dalam kartu "Data dari akun" (hanya dibaca). Foto yang belum ada tetapi bisa diambil dari
-/// pendaftaran sebelumnya tidak menghalangi pengiriman: server memakainya dan menyimpannya di profil. Gagal memuat juga tidak
-/// menghalangi (server tetap memeriksa); tombol "Coba lagi" memuat ulang.
+/// Foto Profil di dalam kartu "Data dari profil" (hanya dibaca). Gagal memuat tidak menghalangi pengiriman: server tetap
+/// memeriksa; tombol "Coba lagi" memuat ulang.
 class FotoAkunFormulir extends ConsumerWidget {
   const FotoAkunFormulir({super.key});
 
@@ -124,7 +91,7 @@ class FotoAkunFormulir extends ConsumerWidget {
         children: [
           SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           SizedBox(width: Jarak.s2),
-          Expanded(child: Text('Memuat foto formal...')),
+          Expanded(child: Text('Memuat foto profil...')),
         ],
       );
     }
@@ -134,7 +101,7 @@ class FotoAkunFormulir extends ConsumerWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: Jarak.s2,
         children: [
-          Text('Foto formal belum bisa dimuat. ${GalatBimbel.dari(foto.error!).pesan}'),
+          Text('Foto profil belum bisa dimuat. ${GalatBimbel.dari(foto.error!).pesan}'),
           TextButton(key: const ValueKey('coba-lagi-foto-akun'), onPressed: () => ref.invalidate(fotoAkunProvider), child: const Text('Coba lagi')),
         ],
       );
@@ -144,12 +111,9 @@ class FotoAkunFormulir extends ConsumerWidget {
     if (f.ada) {
       return Align(
         alignment: Alignment.centerLeft,
-        child: bytes == null ? const Text('Foto formal sudah ada di profil.') : PratinjauFotoAkun(bytes: bytes),
+        child: bytes == null ? const Text('Foto profil sudah ada.') : PratinjauFotoAkun(bytes: bytes),
       );
     }
-    if (f.bisaAdopsi) {
-      return const Text('Foto formal dari pendaftaran sebelumnya akan dipakai dan disimpan di profil.', key: ValueKey('foto-akun-adopsi'));
-    }
-    return Text(pesanFotoAkunBelumAda, key: const ValueKey('galat-foto-akun'), style: gayaGalat(context));
+    return Text(pesanFotoProfilBelumAda, key: const ValueKey('galat-foto-akun'), style: gayaGalat(context));
   }
 }

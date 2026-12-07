@@ -47,7 +47,7 @@ class HalamanDaftarPeran extends ConsumerWidget {
       error: (e, _) => _Kerangka(judul: 'Daftar', isi: PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programTerbitBimbelProvider))),
       data: (semua) {
         final terbuka = programBimbelTerbuka(semua, sekarang, sertakanUji: admin);
-        final dibuka = [for (final p in terbuka) if (p.aturan(dikenal).sedangDibuka(sekarang)) p];
+        final dibuka = [for (final p in terbuka) if (p.aturan(dikenal).sedangDibuka(sekarang) && p.aturan(dikenal).jenjang.isNotEmpty) p];
         final namaPeran = dikenal.label.toLowerCase();
 
         if (dibuka.length == 1) {
@@ -125,6 +125,7 @@ class _KartuPilihan extends StatelessWidget {
                     const SizedBox(height: Jarak.s1),
                     Text(teksKeadaanPeran(program, peran, sekarang), style: tema.bodyMedium),
                     if (kuota.isNotEmpty) Text(kuota, style: tema.bodySmall),
+                    Text(teksUntukJenjang(program, peran), style: tema.bodySmall),
                     const SizedBox(height: Jarak.s3),
                     FilledButton(onPressed: buka, child: Text('Daftar di ${program.judul}')),
                   ],

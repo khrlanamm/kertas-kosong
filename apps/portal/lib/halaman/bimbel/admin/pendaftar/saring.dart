@@ -23,21 +23,11 @@ const String kelasSemua = 'semua';
 /// Nilai saringan kelas: belum dibagi (kelas kosong).
 const String kelasBelumDibagi = '-';
 
-/// Sekolah (peserta) atau kampus (staf); kosong bila tidak ada.
-String sekolahAtauKampus(PendaftarProgram d) {
-  final data = d.data;
-  if (data is DataStaf) return data.kampus;
-  if (data is DataPeserta) return data.sekolah;
-  return '';
-}
+/// Asal ringkas: sekolah atau kampus menurut jenjang; kosong bila tidak ada.
+String sekolahAtauKampus(PendaftarProgram d) => d.data.instansi;
 
 /// Kota pendaftar; kosong bila tidak ada.
-String kotaPendaftar(PendaftarProgram d) {
-  final data = d.data;
-  if (data is DataStaf) return data.kota;
-  if (data is DataPeserta) return data.kota;
-  return '';
-}
+String kotaPendaftar(PendaftarProgram d) => d.data.kota;
 
 /// Cocok dengan kata kunci [cari] pada nama, email, atau sekolah/kampus (tanpa membedakan huruf besar atau kecil).
 bool cocokCari(PendaftarProgram d, String cari) {
@@ -117,7 +107,7 @@ String? menungguBerikutnya(List<String> urutan, String uid, StatusPendaftar? Fun
   return null;
 }
 
-/// Isi CSV daftar pendaftar tanpa foto dan tanpa kolom sensitif (alamat, nomor HP, tanggal lahir, wali, surat motivasi).
+/// Isi CSV daftar pendaftar tanpa foto dan tanpa kolom sensitif (alamat, nomor HP, tanggal lahir, jawaban).
 String csvPendaftar(List<PendaftarProgram> daftar) {
   const kepala = ['Nama', 'Email', 'Peran', 'Status', 'Kelas', 'Sekolah atau kampus', 'Kota', 'Dibuat'];
   return barisCsv([

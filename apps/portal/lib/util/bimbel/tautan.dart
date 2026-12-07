@@ -3,7 +3,7 @@ import '../../data/bimbel/kontrak.dart';
 /// Pembantu tautan program bimbel (kontrak bagian 3). Padanan Dart dari `uraiTautanHttps`, `tautanMeetValid`,
 /// `tautanRekamanValid`, `tautanMateriValid`, `tautanAbstrakValid`, dan `bukanTautanRapat` di `skema.ts`.
 /// Semua fungsi murni; masukan bertipe `Object?` supaya nilai bukan teks (null, angka) ditolak, bukan melempar.
-/// Acuan perilaku: `functions/test/fixtures/bimbel/vektor-tautan.json` dan `vektor-tautan-sosmed.json`.
+/// Acuan perilaku: `functions/test/fixtures/bimbel/vektor-tautan.json`.
 
 final RegExp _karakterTautan = RegExp(Kontrak.polaKarakterTautan);
 final RegExp _terlarang = RegExp(Kontrak.polaKarakterTautanTerlarang);
@@ -76,16 +76,3 @@ bool tautanRekamanValid(Object? v) {
 
 /// Catatan pertemuan dan teks materi ditolak bila memuat tautan rapat (pengurangan risiko, bukan jaminan).
 bool bukanTautanRapat(Object? v) => v is String && !_rapat.hasMatch(v);
-
-/// Tautan akun media sosial komunitas (`tautanSosmedValid`, A-124): host tepat milik [platform] (`instagram.com` atau
-/// `youtube.com`, boleh dengan `www.`) dan jalur akun yang tidak kosong. [platform] adalah nilai platform di kontrak
-/// (`Kontrak.platformSosmedInstagram` atau `Kontrak.platformSosmedYoutube`); nilai lain selalu ditolak.
-bool tautanSosmedValid(String platform, Object? v) {
-  final host = switch (platform) {
-    Kontrak.platformSosmedInstagram => Kontrak.hostInstagram,
-    Kontrak.platformSosmedYoutube => Kontrak.hostYoutube,
-    _ => const <String>[],
-  };
-  final u = uraiTautanHttps(v);
-  return u != null && host.contains(u.host) && u.jalur.length > 1;
-}
