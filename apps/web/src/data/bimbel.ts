@@ -148,8 +148,8 @@ export const pesertaBimbel = {
   sasaran: "Siswa kelas XII SMA, SMK, dan sederajat, serta alumni yang ingin mengikuti UTBK-SNBT.",
   syarat: [
     "Punya akun Google atau email yang sudah diverifikasi untuk masuk ke Portal Bimbel.",
-    "Mengisi data wajib: alamat, nomor HP, dan foto formal. Peserta di bawah 18 tahun juga mengisi data orang tua atau wali.",
-    "Menulis surat motivasi.",
+    "Melengkapi profil: data diri, alamat, pendidikan, nomor HP, dan foto profil. Peserta di bawah 18 tahun juga butuh izin orang tua atau wali.",
+    "Menjawab pertanyaan pendaftaran, misalnya surat motivasi.",
     "Berkomitmen mengikuti rangkaian bimbingan sampai selesai dan menyepakati kontrak belajar.",
   ],
   didapat: [
@@ -188,7 +188,7 @@ export const faqKapanDibuka = {
 
 export const faqCaraDaftar = {
   q: "Bagaimana cara mendaftar dan apa saja yang diisi?",
-  a: "Semua pendaftaran, untuk peserta, tentor, dan fasilitator, lewat Portal Bimbel dengan akun Google atau email yang sudah diverifikasi. Semua peran mengisi alamat, nomor HP, dan foto formal. Peserta juga menulis surat motivasi, dan yang berusia di bawah 18 tahun mengisi data orang tua atau wali. Tentor dan fasilitator mengisi kampus, jurusan, angkatan, dan memilih mapel. Bila program memintanya, pendaftar juga mengunggah tangkapan layar bukti mengikuti Instagram dan subscribe YouTube komunitas. Foto formal dan tangkapan layar itu hanya bisa dilihat kamu dan panitia.",
+  a: "Semua pendaftaran, untuk peserta, tentor, dan fasilitator, lewat Portal Bimbel dengan akun Google atau email yang sudah diverifikasi. Pertama lengkapi profil sekali: data diri, alamat, pendidikan, nomor HP, dan foto profil. Lalu isi formulir program: pertanyaan dari panitia, misalnya surat motivasi atau unggahan berkas, dan persetujuan. Tentor dan fasilitator juga memilih mapel. Peserta di bawah 18 tahun butuh izin orang tua atau wali. Foto profil di pendaftaran dan berkas yang kamu unggah hanya bisa dilihat kamu dan panitia.",
 };
 
 export const faqSeleksi = {
@@ -208,7 +208,7 @@ export const faqRekaman = {
 
 export const faqHapusData = {
   q: "Bagaimana cara menghapus data saya?",
-  a: "Buka halaman Profil di portal lalu hapus akunmu. Pendaftaran, absen, poin, abstrak, koreksi poin, dan foto formalmu ikut terhapus. Kamu juga bisa keluar dari program tanpa menghapus akun. Rekaman kelas disimpan di Google Drive atau YouTube, jadi untuk menurunkannya hubungi panitia. Rinciannya ada di halaman Kebijakan Privasi.",
+  a: "Buka halaman Profil di portal lalu hapus akunmu. Pendaftaran, absen, poin, abstrak, koreksi poin, jawaban beserta berkasnya, dan foto profilmu ikut terhapus. Kamu juga bisa keluar dari program tanpa menghapus akun. Rekaman kelas disimpan di Google Drive atau YouTube, jadi untuk menurunkannya hubungi panitia. Rinciannya ada di halaman Kebijakan Privasi.",
 };
 
 export const faqBimbel = [

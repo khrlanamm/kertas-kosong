@@ -30,7 +30,7 @@ Satu project Firebase (`kertas-kosong`) dengan paket Blaze, region `asia-southea
 | Login | Firebase Authentication: Google serta email dan kata sandi |
 | Data | Cloud Firestore |
 | Logika yang tidak boleh di klien | Cloud Functions generasi 2 (TypeScript, Node 22) |
-| Foto formal, materi, gambar soal, media website | Cloud Storage |
+| Foto profil, berkas jawaban pendaftaran, materi, gambar soal, media website | Cloud Storage |
 | Jam resmi, penjadwalan harian | Fungsi `waktuServer` dan fungsi terjadwal `retensi` |
 
 Notifikasi (FCM, email, WhatsApp) belum ada. Pengurus memberi kabar lewat kanal lain.
@@ -63,7 +63,7 @@ Peran akun disimpan di dokumen `pengguna/{uid}`, kolom `peran`, bernilai `siswa`
 
 Admin ditentukan oleh dokumen itu, bukan oleh custom claim. Rules Firestore dan Storage (fungsi `admin()`) dan fungsi di server (`wajibAdmin` di `functions/src/akses.ts`) membaca dokumen `pengguna/{uid}` pada setiap pemeriksaan. Akibatnya perubahan peran berlaku langsung tanpa keluar-masuk, dan pemeriksaan admin memakai satu atau dua pembacaan dokumen. Hanya ada satu tingkat admin (superadmin).
 
-Dokumen `pengguna` tidak diberi kunci baru untuk fitur bimbel: aturan profil memakai daftar kunci tertutup, dan kunci tambahan akan memblokir edit profil.
+Dokumen `pengguna` memakai daftar kunci tertutup di rules (kontrak 4.23). Profilnya per jenjang pendidikan (`sma`, `gapYear`, `s1`, `s2`) dan menjadi satu-satunya sumber data akun saat mendaftar program. Kelengkapannya diputuskan `periksaProfil` (`functions/src/profil.ts`, dicerminkan di portal); rules hanya memeriksa bentuk dan ukuran. Kolom `adaFoto` hanya ditulis server.
 
 ### Peran dalam program: peserta, tentor, fasilitator
 
@@ -82,7 +82,7 @@ Matriks lengkap (delapan aktor dikali semua jalur) ada di bagian 6 kontrak dan d
 | Program terbit atau selesai | tidak | baca | baca | baca | baca | baca semua |
 | Tautan Meet (`meet`) | tidak | tidak | baca (diterima) | baca (diterima) | baca dan tulis slot sendiri | baca dan tulis |
 | Pertemuan, slot, materi, absen, skor | tidak | baca | baca | baca; tulis materi slot sendiri | baca; tulis rekaman dan catatan slot sendiri | baca |
-| Foto formal | tidak | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | lewat fungsi |
+| Foto profil dan berkas jawaban pendaftaran | tidak | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | lewat fungsi |
 | Soal bank | tidak | tidak | tidak | milik sendiri | tidak | semua |
 | Soal dan kunci tryout | tidak | tidak | tidak, hanya lewat fungsi saat sesi berjalan | tidak | tidak | semua |
 
@@ -92,13 +92,13 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 
 | Jalur | Isi | Baca | Tulis |
 |---|---|---|---|
-| `pengguna/{uid}` | profil: nama, sekolah, kelas, kota, kontak, `peran` | pemilik, admin | pemilik (bukan `peran`, `email`); admin hanya `peran` |
+| `pengguna/{uid}` | profil: nama, kontak, tanggal lahir, alamat, jenjang pendidikan dan rinciannya, persetujuan, `adaFoto`, `peran` | pemilik, admin | pemilik (bukan `peran`, `email`, `adaFoto`); admin hanya `peran`; `adaFoto` fungsi |
 | `ujian/{ujianId}` | tryout: subtes, jadwal, aturan, `programId` opsional | admin; akun masuk bila terbit | admin |
 | `ujian/{ujianId}/soal/{soalId}` dan `stimulus/{stimulusId}` | soal, kunci, bacaan | admin | admin |
 | `sesi/{sesiId}` dan `sesi/{sesiId}/pengerjaan/{subtesId}` | sesi tryout dan jawaban | pemilik, admin | fungsi; pemilik hanya jawaban, tanda ragu, dan catatan pengawasan |
 | `keanggotaan/{uid}` | kunci unik satu orang di satu program: `programId`, `peran`, `status`, `kelas`, `mapel`, `nama` | pemilik, admin | fungsi |
-| `program/{pid}` | satu angkatan: jenis, judul, status, buka dan tutup, kuota, seleksi, struktur (`kelas`, `mapel`, `fase`), `poin`, `tampilNama`, `konsultasi`, `sosmed` (syarat bukti media sosial per peran), `berakhir`, panduan, penghitung; seminar: cermin keadaan absen (`absenDibuka`, `absenSampai`, `bukaKe`) | akun sah bila terbit atau selesai; admin semua | fungsi |
-| `program/{pid}/pendaftar/{uid}` | data pendaftaran, `fotoPath`, `buktiPath`, status, kelas, `catatanAdmin`; seminar: `hadir` dan penghitung percobaan kode `coba` | pemilik, admin | fungsi; admin hanya `catatanAdmin` |
+| `program/{pid}` | satu angkatan: jenis, judul, status, buka dan tutup, kuota, seleksi, struktur (`kelas`, `mapel`, `fase`), `poin`, `tampilNama`, `konsultasi`, `pendaftaran` (jenjang yang diterima dan pertanyaan per peran), `berakhir`, panduan, penghitung; seminar: cermin keadaan absen (`absenDibuka`, `absenSampai`, `bukaKe`) | akun sah bila terbit atau selesai; admin semua | fungsi |
+| `program/{pid}/pendaftar/{uid}` | salinan profil, persetujuan, jawaban pendaftaran (`data`), `fotoPath`, status, kelas, `catatanAdmin`; seminar: `hadir` dan penghitung percobaan kode `coba` | pemilik, admin | fungsi; admin hanya `catatanAdmin` |
 | `program/{pid}/catatanInternal/{uid}` | catatan seleksi untuk admin | admin | admin |
 | `program/{pid}/slot/{kelas_mapel}` | tentor dan fasilitator satu kelas dan mapel | akun sah | fungsi |
 | `program/{pid}/pertemuan/{kelas_mapel_fase}` | jadwal dan riwayat geser (`riwayatJadwal`), `linkRekaman`, `catatan`, keadaan absen | akun sah | fungsi; admin judul, catatan, rekaman; fasilitator slot catatan dan rekaman |
@@ -132,8 +132,9 @@ Semua waktu adalah `Timestamp` dari jam server, kecuali tanggal fase yang berupa
 | Jalur | Tulis | Baca | Catatan |
 |---|---|---|---|
 | `foto/{pid}/{uid}/formal` | server saja | server saja, lewat fungsi `ambilFoto` | tidak ada rule yang cocok, jadi klien ditolak; paling besar 1,5 MB; tipe diperiksa dari tanda tangan berkas |
-| `fotoAkun/{uid}/formal` | server saja, lewat `ambilFoto` (`akunSimpan`, `akunAdopsi`) dan `daftarProgram` | server saja, lewat `ambilFoto` (`akun`, pemilik saja) | satu foto formal per akun; disalin ke `foto/{pid}/{uid}/formal` setiap pendaftaran bimbel dan ke pendaftaran yang masih berjalan setiap kali diganti; dihapus hanya saat akun dihapus |
-| `foto/{pid}/{uid}/bukti-{platform}` | server saja | server saja, lewat fungsi `ambilFoto` (`jenis`) | tangkapan layar bukti mengikuti Instagram atau YouTube komunitas (bimbel dan seminar); aturan berkas sama dengan foto formal; ikut terhapus bersama folder `foto/{pid}/{uid}/` |
+| `fotoAkun/{uid}/formal` | server saja, lewat `ambilFoto` (`akunSimpan`) | server saja, lewat `ambilFoto` (`akun`, pemilik saja) | satu foto profil per akun; disalin ke `foto/{pid}/{uid}/formal` setiap pendaftaran bimbel dan ke pendaftaran yang masih berjalan setiap kali diganti; dihapus hanya saat akun dihapus |
+| `foto/{pid}/{uid}/tanya_{qid}_{acak}` | server saja, di dalam `daftarProgram` | server saja, lewat `ambilFoto` (`jawaban`, pemilik atau admin) | berkas jawaban pendaftaran (bimbel dan seminar): PDF, atau gambar JPEG, PNG, WebP, paling besar 2 MiB menurut tanda tangan berkas; nama baru tiap unggahan; ikut terhapus bersama folder `foto/{pid}/{uid}/` |
+| `pertanyaan/{pid}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar ilustrasi pertanyaan pendaftaran: JPEG, PNG, atau WebP di bawah 2 MiB; URL bertokennya disimpan di `program.pendaftaran`; tidak ikut terhapus bersama program karena program salinan merujuknya |
 | `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin | akun sah | paling besar 20 MiB; PDF, gambar, teks polos, dan dokumen Office; HTML, SVG, dan JavaScript ditolak |
 | `bank/{uid}/{berkas}` | pemilik folder yang tentor diterima | pemilik, admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
 | `soal/{ujianId}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
@@ -141,7 +142,7 @@ Semua waktu adalah `Timestamp` dari jam server, kecuali tanggal fase yang berupa
 | `jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}` | server saja | server saja, lewat `kelolaKabar` (`ambilBerkas` pemilik, `ambilBerkasJawaban` admin) | berkas jawaban formulir kabar; tidak ada rule yang cocok, jadi klien ditolak; PDF, JPEG, PNG, atau WebP paling besar 2 MiB, tipe diperiksa dari tanda tangan berkas; `{acak}` = 20 digit heksadesimal, nama baru tiap unggahan (berkas sebelum A-138 bernama `{kabarId}_{qid}` tanpa akhiran dan tetap dibaca); jalur dibaca dari `jawaban.isian[qid].berkas.path` dan diperiksa sebelum dipakai |
 | `website/` | skrip media (Admin SDK) | tidak ada akses klien | media website, ditarik saat build lewat `functions/scripts/media.mjs` |
 
-Tidak ada URL unduhan bertoken yang disimpan di Firestore, kecuali gambar soal tryout yang memang tertanam di teks soal dan foto direktori Konsultasi Jurusan (`alumni.fotoUrl`), yang dimuat per kartu tanpa pemeriksaan rules Storage. Data `alumni` bersifat global, jadi tidak ikut kaskade hapus program dan retensi; admin menghapus berkas fotonya saat mengganti foto atau menghapus orangnya. Rules Storage dibatasi paling banyak dua pencarian dokumen per permintaan, jadi pemeriksaan program berjalan tidak dilakukan di Storage; dokumen `materi` di Firestore tetap yang membeku. Berkas yatim dibersihkan oleh penghapusan program.
+Tidak ada URL unduhan bertoken yang disimpan di Firestore, kecuali gambar soal tryout yang memang tertanam di teks soal, gambar ilustrasi pertanyaan pendaftaran, dan foto direktori Konsultasi Jurusan (`alumni.fotoUrl`), yang dimuat per kartu tanpa pemeriksaan rules Storage. Data `alumni` bersifat global, jadi tidak ikut kaskade hapus program dan retensi; admin menghapus berkas fotonya saat mengganti foto atau menghapus orangnya. Rules Storage dibatasi paling banyak dua pencarian dokumen per permintaan, jadi pemeriksaan program berjalan tidak dilakukan di Storage; dokumen `materi` di Firestore tetap yang membeku. Berkas yatim dibersihkan oleh penghapusan program.
 
 ## 6. Fungsi
 
@@ -152,10 +153,10 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | Fungsi | Jenis | Timeout | Memori | CPU | Concurrency | Maks instans | Min instans | Keterangan |
 |---|---|---|---|---|---|---|---|---|
 | `absen` | callable | 30 | 512MiB | 1 | 40 | 20 | MIN_ABSEN | peserta mencatat hadir (pertemuan bimbel, atau seminar tanpa `pertemuanId`) dengan token QR atau kode 6 digit |
-| `ambilFoto` | callable | 60 | 512MiB | 1 | 20 | 10 | 0 | mengembalikan foto pendaftar kepada pemilik atau admin; dengan `aksi`: foto formal akun milik pemanggil (lihat, unggah, adopsi) |
+| `ambilFoto` | callable | 60 | 512MiB | 1 | 20 | 10 | 0 | mengembalikan salinan foto pendaftar kepada pemilik atau admin; dengan `aksi`: foto profil milik pemanggil (lihat, unggah) atau berkas jawaban pendaftaran |
 | `aturPengerjaan` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | admin membantu peserta tryout (tambah waktu, buka ulang, ulang) |
 | `batalDaftarProgram` | callable | 60 | 256MiB | 1 | 40 | 10 | bawaan | pemilik membatalkan pendaftaran |
-| `daftarProgram` | callable | 60 | 1024MiB | 1 | 20 | 10 | bawaan | mendaftar: peran, foto, kunci satu program, kuota |
+| `daftarProgram` | callable | 120 | 1024MiB | 1 | 10 | 10 | bawaan | mendaftar: syarat profil dan jenjang, jawaban dan berkas, kunci satu program, kuota |
 | `hapusAkunSaya` | callable | 300 | bawaan | bawaan | bawaan | 10 | bawaan | pemilik menghapus akun dan seluruh datanya |
 | `hapusPendaftarProgram` | callable | 300 | bawaan | bawaan | bawaan | 10 | bawaan | admin menghapus data pendaftar satu program |
 | `hapusProgram` | callable | 540 | 512MiB | bawaan | 1 | 3 | 0 | admin menghapus program beserta datanya |
@@ -185,7 +186,7 @@ Catatan konfigurasi:
 
 ### 6.2 Callable berparameter aksi
 
-Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masing (preseden `aturPengerjaan`). Pada `ambilFoto` kolom `aksi` opsional: tanpa `aksi` fungsi itu tetap membaca berkas pendaftar per program seperti sebelumnya, dengan `aksi` ia mengurus foto formal akun milik pemanggil. Pengirim aksi hanya menjalankan pemeriksaan masuk dan terverifikasi; tiap pengendali khusus admin atau staf wajib memanggil pemeriksaan perannya sendiri, dan tiap aksi punya tes bahwa non-admin ditolak.
+Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masing (preseden `aturPengerjaan`). Pada `ambilFoto` kolom `aksi` opsional: tanpa `aksi` fungsi itu tetap membaca berkas pendaftar per program seperti sebelumnya, dengan `aksi` ia mengurus foto profil milik pemanggil atau mengambil satu berkas jawaban pendaftaran. Pengirim aksi hanya menjalankan pemeriksaan masuk dan terverifikasi; tiap pengendali khusus admin atau staf wajib memanggil pemeriksaan perannya sendiri, dan tiap aksi punya tes bahwa non-admin ditolak.
 
 | Callable | Aksi |
 |---|---|
@@ -195,7 +196,7 @@ Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-mas
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
 | `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `jawab`, `ambilBerkas`, `sertifikatCalon`, `sertifikatSiapkan`, `sertifikatUbah`, `sertifikatTautan`, `sertifikatCabut`, `sertifikatDaftar`, `sertifikatTambahan`, `sertifikatSambung`, `sertifikatHapus`, `sertifikatBuka` |
-| `ambilFoto` | `akun`, `akunSimpan`, `akunAdopsi` |
+| `ambilFoto` | `akun`, `akunSimpan`, `jawaban` |
 
 ### 6.3 Ketentuan umum
 
@@ -264,10 +265,10 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 
 ### Pendaftaran
 
-1. Pengguna melengkapi profil, lalu memilih program (`/daftar`, `/daftar/<peran>`, atau `/program/<id>`).
-2. Formulir menyetujui kebijakan privasi terbaru dan memperkecil tangkapan layar bukti media sosial di peramban. Data akun (nama, kontak, alamat, sekolah, minat, data SNBP, wali) dan foto formal akun tampil terkunci di kartu "Data dari akun"; mengubahnya hanya lewat halaman Profil.
-3. Fungsi `daftarProgram` memeriksa program terbit, jendela pendaftaran peran, persetujuan (versi harus sama persis dengan `VERSI_KEBIJAKAN`), data per peran, foto formal akun (`fotoAkun/{uid}/formal`, atau foto pendaftaran terbaru milik sendiri yang diadopsi otomatis), bukti media sosial yang diwajibkan `program.sosmed`, dan kuota. Salinan foto dan bukti ditulis ke `foto/{pid}/{uid}/` oleh server sebelum transaksi, dan seluruh folder itu dihapus kembali bila pendaftaran pertama gagal.
-4. Satu transaksi menulis `pendaftar`, kunci `keanggotaan` (keputusan buat, timpa, sama, atau tolak), penghitung, dan salinan data yang aman ke profil.
+1. Pengguna melengkapi profil dan foto profil sekali, lalu memilih program (`/daftar`, `/daftar/<peran>`, atau `/program/<id>`).
+2. Formulir berisi pertanyaan program (pilihan, teks, unggahan PDF atau gambar), pilihan mapel untuk staf, dan persetujuan (termasuk izin orang tua untuk yang di bawah 18). Data akun tidak diisi atau dikirim dari formulir.
+3. Fungsi `daftarProgram` memeriksa program terbit, jendela pendaftaran peran, kelengkapan profil dan foto, jenjang yang diterima (pendaftar baru), persetujuan (versi harus sama persis dengan `VERSI_KEBIJAKAN`), jawaban, dan kuota. Salinan foto (bimbel) dan berkas jawaban ditulis ke `foto/{pid}/{uid}/` oleh server sebelum transaksi; bila gagal, hanya berkas yang ditulis panggilan itu yang dihapus, dan berkas lama yang diganti baru dihapus setelah transaksi berhasil.
+4. Satu transaksi membaca ulang profil dan program, lalu menulis `pendaftar` (salinan profil dan jawaban), kunci `keanggotaan` (keputusan buat, timpa, sama, atau tolak), dan penghitung.
 5. Admin memutuskan lewat `kelolaPendaftar` (`putuskan`, `bagiKelas`), lalu menempatkan staf (`aturSlot`). Beranda anggota membaca `keanggotaan`.
 
 ### Hari kelas
@@ -321,7 +322,7 @@ Tentor menulis soal (`bank_soal`), mengajukannya, dan admin menyetujui atau memi
 - Admin ditentukan oleh `pengguna/{uid}.peran`, bukan custom claim (bagian 3). Semua cek admin di fungsi lewat `wajibAdmin`.
 - Admin tidak menulis `program`, `slot`, atau data pendaftar langsung dari klien; semuanya lewat fungsi yang menjaga kuota, kunci satu program, dan penghitung. Admin hanya menulis `catatanAdmin`, `catatanInternal`, dan beberapa kolom konten lewat rules.
 - `keanggotaan/{uid}` adalah kunci unik satu program, dibuat dan diperiksa di dalam transaksi pendaftaran, dan hanya dihapus bila menunjuk program yang sedang diproses.
-- Foto formal tidak pernah menyentuh rules: ditulis dan dibaca server saja, dikembalikan sebagai byte lewat `ambilFoto`, tanpa URL bertoken. Foto tidak pernah ada tanpa pendaftar.
+- Foto profil dan berkas jawaban tidak pernah menyentuh rules: ditulis dan dibaca server saja, dikembalikan sebagai byte lewat `ambilFoto`, tanpa URL bertoken. Berkas di `foto/{pid}/{uid}/` tidak pernah ada tanpa pendaftar.
 - Kode QR memakai HMAC dengan rahasia acak per pembukaan yang tidak pernah terbaca klien, termasuk admin. Kode berganti tiap 60 detik (bawaan), dan server menerima jendela sekarang dan sebelumnya. Percobaan kode 6 digit dibatasi secara atomik di dalam transaksi `absen` (5 gagal berturut-turut mengunci 5 menit, paling banyak 15 tebakan per pembukaan). Absen seminar memakai rahasia per program dan label HMAC `acara`, jadi kodenya tidak pernah sah untuk pertemuan, dan penghitung percobaannya ada di dokumen pendaftar. Pengiriman ulang tangkapan layar oleh peserta yang hadir tidak bisa dicegah penuh; kontrol yang ada: pergantian kode, batas percobaan, fasilitator bisa memutar ulang kode dan menutup absen, hadir manual, dan jejak waktu absen.
 - Anggota dicek sebelum kode, supaya orang luar tidak mendapat petunjuk apakah kodenya benar.
 - Tautan dibatasi ketat: Meet hanya `meet.google.com` dan Zoom, rekaman hanya Drive, YouTube, dan rekaman Zoom, selalu `https` tanpa kredensial, port, atau alamat angka. Tautan materi dan abstrak boleh `https` apa saja, ditampilkan dengan nama host dan dibuka di tab baru. Catatan dan teks materi menolak tautan rapat.

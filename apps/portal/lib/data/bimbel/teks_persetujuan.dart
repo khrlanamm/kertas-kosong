@@ -30,11 +30,11 @@ abstract final class TeksPersetujuan {
 
   static const String pesertaDataJudul = 'Data pendaftaranku boleh disimpan dan dipakai panitia';
   static const String pesertaData =
-      'Data yang kuisi di formulir ini (nama, nomor HP, alamat, sekolah, minat kampus dan jurusan, tanggal lahir, surat motivasi, '
-      'foto formal, dan tangkapan layar bukti media sosial bila program memintanya) disimpan untuk seleksi dan pengelolaan program. '
-      'Yang bisa melihatnya hanya panitia. Foto formal dan tangkapan layar hanya bisa dilihat olehku dan panitia, dan tidak dipakai '
-      'di luar portal (misalnya di sertifikat atau media sosial) tanpa izin yang diminta terpisah. Data pendaftar dihapus otomatis '
-      '2 tahun setelah program berakhir.';
+      'Data profilku (nama, nomor HP, alamat, tanggal lahir, pendidikan, serta minat kampus dan jurusan), foto profil, dan jawaban '
+      'serta berkas yang kukirim di formulir ini disimpan untuk seleksi dan pengelolaan program. Yang bisa melihatnya hanya '
+      'panitia. Foto dan berkas hanya bisa dibuka olehku dan panitia, dan foto tidak dipakai di luar portal (misalnya di '
+      'sertifikat atau media sosial) tanpa izin yang diminta terpisah. Data pendaftar dihapus otomatis 2 tahun setelah program '
+      'berakhir.';
 
   static const String pesertaRekamanJudul = 'Kelas boleh direkam, termasuk wajah dan suaraku';
   static const String pesertaRekaman =
@@ -47,29 +47,33 @@ abstract final class TeksPersetujuan {
       'Aku akan mengikuti kelas dengan sungguh-sungguh: hadir tepat waktu, mengisi absen sendiri lewat kode QR atau kode 6 digit '
       '(tidak mewakilkan atau mengabsenkan orang lain), menjaga sopan santun di kelas, dan tidak membagikan tautan kelas kepada orang lain.';
 
-  // Wali (peserta di bawah 18 tahun)
+  // ---------------------------------------------------------------------------------------------
+  // Pendaftar di bawah 18 tahun (semua peran, bimbel dan seminar)
 
-  static const String waliJudulBagian = 'Persetujuan orang tua atau wali';
-  static const String waliPengantar =
-      'Karena usiamu di bawah 18 tahun, orang tua atau wali perlu mengizinkan dua hal berikut. Tanyakan dulu sebelum mencentang.';
+  static const String izinOrangTuaJudul = 'Orang tua atau wali sudah mengizinkan aku ikut program ini';
+  static const String izinOrangTua =
+      'Karena usiaku di bawah 18 tahun, aku sudah meminta izin. Orang tua atau wali mengizinkan aku mendaftar, dataku dan foto '
+      'profilku disimpan untuk panitia, serta wajah dan suaraku direkam bila program ini punya kelas. Rekaman dapat dilihat oleh '
+      'semua akun yang masuk ke portal ini. Foto tidak dipakai di luar portal tanpa izin orang tua atau wali yang diminta '
+      'terpisah.';
 
-  static const String waliRekamanJudul = 'Orang tua atau wali mengizinkan aku direkam di kelas';
-  static const String waliRekaman =
-      'Orang tua atau wali mengizinkan wajah dan suaraku direkam di kelas. Rekaman dapat dilihat oleh semua akun yang masuk ke portal ini.';
+  // ---------------------------------------------------------------------------------------------
+  // Seminar
 
-  static const String waliFotoJudul = 'Orang tua atau wali mengizinkan foto formalku disimpan';
-  static const String waliFoto =
-      'Orang tua atau wali mengizinkan foto formalku disimpan di server program dan dilihat hanya oleh panitia. Foto ini tidak '
-      'dipakai di luar portal tanpa izin orang tua atau wali yang diminta terpisah.';
+  static const String seminarDataJudul = 'Data pendaftaranku boleh disimpan dan dipakai panitia';
+  static const String seminarData =
+      'Data profilku (nama, nomor HP, alamat, tanggal lahir, dan pendidikan) serta jawaban dan berkas yang kukirim di formulir '
+      'ini disimpan untuk mengelola seminar. Yang bisa melihatnya hanya panitia. Data ini ikut terhapus bila aku membatalkan '
+      'pendaftaran atau menghapus akun.';
 
   // ---------------------------------------------------------------------------------------------
   // Tentor dan fasilitator
 
   static const String stafDataJudul = 'Data pendaftaranku boleh disimpan dan dipakai panitia';
   static const String stafData =
-      'Data yang kuisi di formulir ini (nama, nomor HP, alamat, kampus, jurusan, pengalaman, foto formal, dan tangkapan layar bukti '
-      'media sosial bila program memintanya) disimpan untuk seleksi dan pengelolaan program. Yang bisa melihatnya hanya panitia. '
-      'Foto formal dan tangkapan layar hanya bisa dilihat olehku dan panitia, dan tidak dipakai di luar portal (misalnya di '
+      'Data profilku (nama, nomor HP, alamat, tanggal lahir, dan pendidikan), foto profil, pilihan mapel, pengalaman, dan jawaban '
+      'serta berkas yang kukirim di formulir ini disimpan untuk seleksi dan pengelolaan program. Yang bisa melihatnya hanya '
+      'panitia. Foto dan berkas hanya bisa dibuka olehku dan panitia, dan foto tidak dipakai di luar portal (misalnya di '
       'sertifikat atau media sosial) tanpa izin yang diminta terpisah. Data pendaftar dihapus otomatis 2 tahun setelah program '
       'berakhir.';
 

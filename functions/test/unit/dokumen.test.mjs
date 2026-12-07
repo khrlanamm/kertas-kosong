@@ -691,8 +691,8 @@ describe("angka batas di dokumen sama dengan kode", () => {
     periksaAngka("panduan", /Batasnya (\d+) pertemuan/, [B.pertemuanProgramMaks]);
     periksaAngka("panduan", /Bilangan (\d+) sampai (\d+)\. Yang dihitung/, [B.kuotaMin, B.kuotaMaks]);
     periksaAngka("panduan", /Paling banyak (\d+) pendaftar sekali proses/, [B.putuskanMaks]);
-    periksaAngka("panduan", /Paling banyak (\d+) per peran/, [B.pertanyaanMaks]);
-    periksaAngka("panduan", /panjang jawaban \((\d+) sampai (\d+) karakter\)/, [B.pertanyaanJawabanMin, B.pertanyaanJawabanMaks]);
+    periksaAngka("panduan", /Paling banyak (\d+) per peran/, [B.pendaftaranPertanyaanMaks]);
+    periksaAngka("panduan", /panjang jawaban \(paling banyak (\d+) karakter\)/, [B.pendaftaranTeksMaks]);
   });
 
   test("jadwal, absen, kode, dan abstrak", () => {
@@ -701,7 +701,6 @@ describe("angka batas di dokumen sama dengan kode", () => {
     periksaAngka("panduan", /setelah (\d+) kali salah kode 6 digit berturut-turut, peserta dikunci (\d+) menit, dan paling banyak (\d+) tebakan/, [B.kodeGagalBeruntunKunci, B.kodeKunciMenit, B.kodeTebakanMaks]);
     periksaAngka("panduan", /ringkasan (\d+) sampai (\d+) karakter/, [B.abstrakMin, B.abstrakMaks]);
     periksaAngka("panduan", /paling banyak (\d+)\) dan \*\*Alasan\*\* \(paling sedikit (\d+) karakter\)/, [B.koreksiDeltaMaks, B.koreksiAlasanMin]);
-    periksaAngka("portal", /surat motivasi \((\d+) sampai (\d+) karakter\)/, [B.suratMotivasiMin, B.suratMotivasiMaks]);
   });
 
   test("masa simpan, versi kebijakan, dan tanggal kebijakan", () => {

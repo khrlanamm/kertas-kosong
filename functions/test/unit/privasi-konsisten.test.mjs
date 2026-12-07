@@ -296,7 +296,7 @@ describe("teks persetujuan Dart: pemirsa sama dengan inventaris dan halaman priv
   test("persetujuan rekaman: pemirsa sama dengan inventaris rekaman", () => {
     const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("rekaman"));
     assert.match(baris.siapaMelihat, /semua akun portal/);
-    for (const nama of ["pesertaRekaman", "stafRekaman", "waliRekaman"]) {
+    for (const nama of ["pesertaRekaman", "stafRekaman", "izinOrangTua"]) {
       assert.match(teksPersetujuan(nama), /semua akun yang masuk ke portal ini/, nama);
     }
   });
@@ -306,8 +306,8 @@ describe("teks persetujuan Dart: pemirsa sama dengan inventaris dan halaman priv
       "pesertaData",
       "pesertaRekaman",
       "pesertaKontrak",
-      "waliRekaman",
-      "waliFoto",
+      "izinOrangTua",
+      "seminarData",
       "stafData",
       "stafRekaman",
       "stafTampilTim",

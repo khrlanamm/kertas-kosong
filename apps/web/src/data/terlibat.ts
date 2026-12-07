@@ -24,7 +24,7 @@ export const tentor = {
     "Memiliki semangat berbagi dan jiwa kerelawanan.",
     "Bersedia mengikuti seluruh rangkaian program, dari fase pertama sampai terakhir.",
     "Bersedia mengajar secara daring lewat Google Meet dan tampil di rekaman kelas.",
-    "Melengkapi data di portal: alamat, nomor HP, foto formal, kampus, jurusan, dan angkatan.",
+    "Melengkapi profil di portal: data diri, alamat, nomor HP, pendidikan, dan foto profil.",
   ],
   didapat:
     "Sertifikat relawan, pengalaman mengajar, jejaring, dan merchandise. Tentor didampingi fasilitator di setiap kelas dan bisa menulis soal ke bank soal. Panitia meninjau soal itu, lalu soal yang disetujui bisa dipakai di tryout.",
@@ -46,7 +46,7 @@ export const fasilitator = {
     "Bersedia mendampingi kelas secara daring lewat Google Meet dan tampil di rekaman kelas.",
     "Bersedia mengikuti seluruh rangkaian program, dari fase pertama sampai terakhir.",
     "Punya perangkat dan koneksi internet yang stabil untuk menampilkan kode QR saat kelas.",
-    "Melengkapi data di portal: alamat, nomor HP, foto formal, kampus, jurusan, dan angkatan, serta memilih mapel yang ingin didampingi.",
+    "Melengkapi profil di portal: data diri, alamat, nomor HP, pendidikan, dan foto profil, serta memilih mapel yang ingin didampingi.",
   ],
   didapat: "Sertifikat relawan, pengalaman mengelola kelas daring, dan grup untuk saling membantu.",
   alur: alurRelawan,
