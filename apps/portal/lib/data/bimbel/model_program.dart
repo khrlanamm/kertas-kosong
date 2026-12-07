@@ -565,6 +565,14 @@ class ProgramBimbel {
   /// Panduan Markdown untuk satu peran; kosong bila belum ditulis.
   String panduan(PeranProgram peran) => panduanPerPeran[peran] ?? '';
 
+  /// Peran yang pendaftarannya akan dibuka tetapi belum memilih jenjang (cermin `peranTanpaJenjang` di server, A-164):
+  /// peserta selalu (seminar juga), staf bimbel bila buka dan tutupnya terisi. Program terbit tidak bisa disimpan selama
+  /// daftar ini berisi, dan `kelolaProgram.kesiapan` tidak memuatnya.
+  List<PeranProgram> get peranTanpaJenjang => [
+    for (final peran in PeranProgram.values)
+      if (aturan(peran).jenjang.isEmpty && (peran == PeranProgram.peserta || (bimbel && aturan(peran).periodeDiatur))) peran,
+  ];
+
   /// Program berakhir: `status == selesai` ATAU (`berakhir` terisi dan [sekarang] >= `berakhir`). Kontrak bagian 1.
   bool sudahBerakhir(DateTime sekarang) {
     final b = berakhir;

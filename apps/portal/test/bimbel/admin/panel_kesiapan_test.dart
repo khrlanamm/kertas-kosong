@@ -37,7 +37,13 @@ Map<String, Object?> hasilPeringatan() => {
   'peringatan': [butir('jadwalFase1Kosong', 'Ada pertemuan Fase 1 yang belum berjadwal.', 'jadwal')],
 };
 
-ProgramBimbel programContohPanel({JenisProgram jenis = JenisProgram.bimbel}) => ProgramBimbel(id: pid, jenis: jenis, judul: 'Program Uji', pertemuanDibuat: true);
+ProgramBimbel programContohPanel({JenisProgram jenis = JenisProgram.bimbel, List<String> jenjang = const ['sma']}) => ProgramBimbel(
+  id: pid,
+  jenis: jenis,
+  judul: 'Program Uji',
+  pertemuanDibuat: true,
+  aturanPerPeran: {PeranProgram.peserta: AturanPeran(jenjang: jenjang)},
+);
 
 class Suasana {
   Suasana(this.repo, this.fungsi);
@@ -48,10 +54,10 @@ class Suasana {
   int get jumlahPanggilan => fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramKesiapan).length;
 }
 
-Suasana siapkan(Map<String, Object?>? hasil, {JenisProgram jenis = JenisProgram.bimbel}) {
+Suasana siapkan(Map<String, Object?>? hasil, {JenisProgram jenis = JenisProgram.bimbel, List<String> jenjang = const ['sma']}) {
   final repo = FakeRepoBimbel();
   addTearDown(repo.tutup);
-  repo.isiProgram(pid, programContohPanel(jenis: jenis));
+  repo.isiProgram(pid, programContohPanel(jenis: jenis, jenjang: jenjang));
   repo.isiPertemuan(pid, const []);
   final fungsi = FakeFungsiBimbel();
   if (hasil != null) fungsi.atur(Kontrak.callableKelolaProgram, hasil, aksi: Kontrak.aksiKelolaProgramKesiapan);
@@ -177,6 +183,49 @@ void main() {
       expect(find.byKey(const Key('panel-kesiapan')), findsNothing);
       expect(find.byType(Card), findsNothing);
       expect(s.jumlahPanggilan, 0);
+    });
+  });
+
+  // `kesiapan` di server tidak memuat jenjang, padahal tanpa jenjang program tidak bisa diterbitkan (A-164).
+  group('jenjang belum dipilih', () {
+    testWidgets('bimbel: ditambahkan sebagai penghalang walaupun server bilang siap', (tester) async {
+      final dibuka = <String>[];
+      final s = siapkan(hasilSiap(), jenjang: const []);
+      await tampil(tester, s, padaLangkah: dibuka.add);
+      await tester.pumpAndSettle();
+      expect(find.text('Siap terbit'), findsNothing);
+      expect(find.text('Ada yang perlu diperbaiki'), findsOneWidget);
+      expect(find.textContaining('Pilih jenjang yang boleh mendaftar sebagai peserta sebelum program diterbitkan.'), findsOneWidget);
+      final tombol = find.text('Perbaiki: Pendaftaran');
+      await tester.ensureVisible(tombol);
+      await tester.tap(tombol);
+      expect(dibuka, ['pendaftaran']);
+    });
+
+    testWidgets('seminar: hanya peringatan jenjang, tanpa memanggil server', (tester) async {
+      final dibuka = <String>[];
+      final s = siapkan(null, jenis: JenisProgram.seminar, jenjang: const []);
+      await tampil(tester, s, padaLangkah: dibuka.add);
+      await tester.pumpAndSettle();
+      expect(find.text('Kesiapan program'), findsNothing);
+      expect(find.byKey(const Key('peringatan-jenjang')), findsOneWidget);
+      expect(s.jumlahPanggilan, 0);
+      await tester.tap(find.byKey(const Key('perbaiki-jenjang')));
+      expect(dibuka, ['pendaftaran']);
+    });
+
+    test('staf bimbel wajib hanya bila periodenya diisi; staf seminar tidak pernah', () {
+      final buka = DateTime.utc(2027);
+      ProgramBimbel p(JenisProgram jenis) => ProgramBimbel(
+        id: pid,
+        jenis: jenis,
+        aturanPerPeran: {
+          PeranProgram.peserta: const AturanPeran(jenjang: ['sma']),
+          PeranProgram.tentor: AturanPeran(buka: buka, tutup: buka.add(const Duration(days: 1))),
+        },
+      );
+      expect(p(JenisProgram.bimbel).peranTanpaJenjang, [PeranProgram.tentor]);
+      expect(p(JenisProgram.seminar).peranTanpaJenjang, isEmpty);
     });
   });
 

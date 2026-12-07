@@ -140,6 +140,28 @@ TampilanKesiapan terjemahkanKesiapan(HasilKesiapan hasil) {
   return TampilanKesiapan(tahap: hasil.tahap, langkah: langkah, tombol: urut);
 }
 
+/// Pesan server bila program terbit disimpan tanpa jenjang untuk [peran] (`peserta`, `tentor`, atau `fasilitator`).
+String pesanJenjangKosong(String peran) => 'Pilih jenjang yang boleh mendaftar sebagai $peran sebelum program diterbitkan.';
+
+/// [tampilan] ditambah butir penghalang yang diperiksa portal sendiri: `kesiapan` tidak memuat jenjang, padahal server
+/// menolak menerbitkan dan menyimpan program tanpanya. [peran] = peran yang belum memilih jenjang.
+TampilanKesiapan tambahButirJenjang(TampilanKesiapan tampilan, List<String> peran) {
+  if (peran.isEmpty) return tampilan;
+  ButirKesiapan butir(TombolPerbaiki t) => (kode: t.kode, pesan: t.pesan, langkah: t.langkah);
+  return terjemahkanKesiapan((
+    tahap: tampilan.tahap,
+    blokir: [
+      for (final p in peran) (kode: 'jenjang_$p', pesan: pesanJenjangKosong(p), langkah: 'pendaftaran'),
+      for (final t in tampilan.tombol)
+        if (t.blokir) butir(t),
+    ],
+    peringatan: [
+      for (final t in tampilan.tombol)
+        if (!t.blokir) butir(t),
+    ],
+  ));
+}
+
 /// Baca hasil callable (peta mentah dari `Callable.call().data`) menjadi [HasilKesiapan]. Bentuk yang salah
 /// menghasilkan daftar kosong untuk bagian itu; butir tanpa pesan atau langkah diberi nilai bawaan aman.
 HasilKesiapan hasilKesiapanDariPeta(Object? data) {

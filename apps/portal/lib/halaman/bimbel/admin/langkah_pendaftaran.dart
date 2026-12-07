@@ -5,38 +5,22 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/dasar.dart' show keMs;
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
+import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../layanan/bimbel/pilih_foto.dart';
+import '../../../layanan/bimbel/tulis_bank.dart' show batasGambarBankByte;
+import '../../../layanan/bimbel/tulis_ilustrasi.dart';
 import '../../../tema.dart';
-import '../../../util/template.dart' show idAcak;
+import '../../../util/bimbel/kesiapan_ui.dart' show pesanJenjangKosong;
+import '../../../util/profil.dart' show labelJenjang;
+import '../../../widget/bimbel/foto_akun.dart' show pilihGambar;
 import '../../../widget/kartu_bagian.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import 'editor_pertanyaan.dart';
 import 'widget_program.dart';
 
-/// Editor satu pertanyaan. [asal] disimpan supaya jenis, keterangan, opsi, dan gambar yang belum bisa diubah di sini tidak
-/// hilang saat disimpan.
-class _EditTanya {
-  _EditTanya({required this.id, this.asal})
-    : label = TextEditingController(text: asal?.label ?? ''),
-      maks = TextEditingController(text: '${asal?.maksTeks ?? Kontrak.batasKabarTeksBawaan}'),
-      wajib = asal?.wajib ?? false;
-
-  final String id;
-  final Pertanyaan? asal;
-  final TextEditingController label;
-  bool wajib;
-  final TextEditingController maks;
-
-  bool get teks => (asal?.jenis ?? JenisPertanyaanDaftar.teks) == JenisPertanyaanDaftar.teks;
-
-  Pertanyaan hasil() {
-    final dasar = asal ?? Pertanyaan(id: id);
-    return dasar.salin(label: label.text.trim(), wajib: wajib, maks: teks ? int.parse(maks.text.trim()) : null);
-  }
-
-  void dispose() {
-    label.dispose();
-    maks.dispose();
-  }
-}
+/// Sisi terpanjang gambar penjelas pertanyaan setelah diperkecil.
+const int sisiMaksIlustrasi = 1600;
 
 class _EditPeran {
   _EditPeran(this.peran, ProgramBimbel p) {
@@ -47,7 +31,8 @@ class _EditPeran {
     seleksiManual = a.seleksiManual;
     info.text = a.info;
     panduan.text = p.panduan(peran);
-    tanya = [for (final q in a.pertanyaan) _EditTanya(id: q.id, asal: q)];
+    jenjang = {...a.jenjang};
+    tanya = [for (final q in a.pertanyaan) EditTanya(id: q.id, asal: q)];
   }
 
   final PeranProgram peran;
@@ -57,7 +42,11 @@ class _EditPeran {
   bool seleksiManual = true;
   final TextEditingController info = TextEditingController();
   final TextEditingController panduan = TextEditingController();
-  late List<_EditTanya> tanya;
+  late Set<String> jenjang;
+  late List<EditTanya> tanya;
+
+  /// Jenjang terpilih dalam urutan tetap.
+  List<String> get jenjangUrut => [for (final j in Kontrak.daftarJenjang) if (jenjang.contains(j)) j];
 
   void dispose() {
     kuota.dispose();
@@ -78,7 +67,8 @@ String? asalPortal() {
 /// Jalur tautan pendaftaran satu peran. Bimbel: `/program/{id}/daftar/{peran}`; seminar memakai halaman program yang sudah ada.
 String jalurTautanDaftar(ProgramBimbel p, PeranProgram peran) => p.bimbel ? '/program/${p.id}/daftar/${peran.nilai}' : '/program/${p.id}';
 
-/// Langkah "Pendaftaran": aturan buka, tutup, kuota, seleksi, info, pertanyaan, dan panduan per peran, plus tautan pendaftaran.
+/// Langkah "Pendaftaran": aturan buka, tutup, kuota, seleksi, status yang boleh mendaftar, info, pertanyaan, dan panduan per
+/// peran, plus tautan pendaftaran.
 class LangkahPendaftaran extends ConsumerStatefulWidget {
   const LangkahPendaftaran({super.key, required this.konteks, this.asalTautan});
 
@@ -139,23 +129,17 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
       final k = int.tryParse(teksKuota);
       if (k == null || k < Kontrak.batasKuotaMin || k > Kontrak.batasKuotaMaks) g.add('Kuota harus ${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks}.');
     }
-    for (var i = 0; i < e.tanya.length; i++) {
-      final q = e.tanya[i];
-      final label = q.label.text.trim();
-      if (label.isEmpty || label.length > Kontrak.batasKabarLabelMaks) g.add('Pertanyaan ${i + 1}: tulis pertanyaannya, paling banyak ${Kontrak.batasKabarLabelMaks} karakter.');
-      if (!q.teks) continue;
-      final m = int.tryParse(q.maks.text.trim());
-      if (m == null || m < 1 || m > Kontrak.batasPendaftaranTeksMaks) {
-        g.add('Pertanyaan ${i + 1}: panjang jawaban 1 sampai ${Kontrak.batasPendaftaranTeksMaks} karakter.');
-      }
-    }
+    if (_p.status == StatusProgram.terbit && e.jenjang.isEmpty && _jenjangWajib(e)) g.add(pesanJenjangKosong(e.peran.nilai));
+    g.addAll(galatDaftarTanya(e.tanya));
     return g;
   }
 
-  Map<String, Object?> _pertanyaan(_EditPeran e) => {
+  /// Peran yang tidak boleh kosong jenjangnya di program terbit (cermin server): peserta selalu, staf bimbel bila periodenya diisi.
+  bool _jenjangWajib(_EditPeran e) => e.peran == PeranProgram.peserta || (_p.bimbel && e.buka != null && e.tutup != null);
+
+  Map<String, Object?> _isianPeran(_EditPeran e) => {
     'pertanyaan': [for (final q in e.tanya) q.hasil().keMap()],
-    // Pilihan jenjang belum bisa diubah di sini; dikirim ulang apa adanya supaya tidak terhapus.
-    'jenjang': _p.aturan(e.peran).jenjang,
+    'jenjang': e.jenjangUrut,
   };
 
   Map<String, Object?> _staf(_EditPeran e) => {
@@ -164,7 +148,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     // Kuota kosong atau 0 berarti belum diatur: dikirim null (server hanya menerima 1..300 atau null untuk staf).
     'kuota': _kuotaStaf(e.kuota.text),
     'info': e.info.text.trim(),
-    ..._pertanyaan(e),
+    ..._isianPeran(e),
   };
 
   static int? _kuotaStaf(String teks) {
@@ -173,7 +157,14 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
   }
 
   Future<void> _simpan() async {
-    final semua = [for (final e in _peran) ..._galat(e)];
+    if (_peran.any((e) => e.tanya.any((q) => q.mengunggah))) {
+      tampilkanPesan(context, 'Tunggu sampai gambar selesai diunggah.', galat: true);
+      return;
+    }
+    final semua = [
+      for (final e in _peran)
+        for (final g in _galat(e)) _p.bimbel ? '${e.peran.label}: $g' : g,
+    ];
     if (semua.isNotEmpty) {
       tampilkanPesan(context, semua.first, galat: true);
       return;
@@ -185,7 +176,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
       'kuota': int.tryParse(ps.kuota.text.trim()) ?? 0,
       'seleksi': ps.seleksiManual ? Kontrak.seleksiManual : Kontrak.seleksiOtomatis,
       'pendaftaran': {
-        PeranProgram.peserta.nilai: {'info': ps.info.text.trim(), ..._pertanyaan(ps)},
+        PeranProgram.peserta.nilai: {'info': ps.info.text.trim(), ..._isianPeran(ps)},
         // Peta `pendaftaran` menggantikan nilai lama seluruhnya: peran yang tidak diedit dikirim ulang apa adanya.
         for (final r in const [PeranProgram.tentor, PeranProgram.fasilitator]) r.nilai: _p.bimbel ? _staf(_edit(r)) : _p.aturan(r).keMapStaf(),
       },
@@ -223,7 +214,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
 
   void _tambahTanya(_EditPeran e) {
     if (e.tanya.length >= Kontrak.batasPendaftaranPertanyaanMaks) return;
-    setState(() => e.tanya.add(_EditTanya(id: idAcak('q'))));
+    setState(() => e.tanya.add(EditTanya.baru()));
     _tandai();
   }
 
@@ -231,6 +222,88 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     final q = e.tanya.removeAt(i);
     WidgetsBinding.instance.addPostFrameCallback((_) => q.dispose());
     _tandai();
+  }
+
+  void _geserTanya(_EditPeran e, int i, int arah) {
+    final j = i + arah;
+    if (j < 0 || j >= e.tanya.length) return;
+    final q = e.tanya.removeAt(i);
+    e.tanya.insert(j, q);
+    _tandai();
+  }
+
+  /// Pilih gambar penjelas, perkecil, lalu unggah. URL-nya baru tersimpan di program setelah "Simpan".
+  Future<void> _pilihIlustrasi(EditTanya q) async {
+    if (q.mengunggah) return;
+    final perkecil = ref.read(siapkanFotoBersisiProvider);
+    final tulis = ref.read(tulisIlustrasiProvider);
+    if (q.galatGambar != null) setState(() => q.galatGambar = null);
+    String? url;
+    String? galat;
+    try {
+      final hasil = await pilihGambar(
+        ref,
+        (bytes) => perkecil(bytes, sisiMaks: sisiMaksIlustrasi),
+        pesanBesar: 'Gambar masih lebih besar dari 2 MB setelah diperkecil. Pilih gambar lain.',
+        maksByte: batasGambarBankByte - 1,
+        // Ditandai sibuk baru setelah berkas terpilih: pemilih berkas yang dibatalkan tidak selalu memberi kabar.
+        mulai: () {
+          if (mounted) setState(() => q.mengunggah = true);
+        },
+      );
+      if (hasil != null) url = await tulis.unggah(_p.id, hasil.foto.bytes);
+    } on FormatException catch (e) {
+      galat = e.message;
+    } catch (e) {
+      galat = GalatBimbel.dari(e).pesan;
+    }
+    // Layar sudah ditutup atau pertanyaannya sudah dihapus: tidak ada yang perlu diperbarui.
+    if (!mounted || !_peran.any((e) => e.tanya.contains(q))) return;
+    q.mengunggah = false;
+    q.galatGambar = galat;
+    if (url == null) {
+      setState(() {});
+      return;
+    }
+    q.ilustrasi = url;
+    _tandai();
+  }
+
+  /// Pemilih status (jenjang) yang boleh mendaftar sebagai satu peran.
+  List<Widget> _pilihJenjang(_EditPeran e) {
+    final tema = Theme.of(context).textTheme;
+    final nama = e.peran.label.toLowerCase();
+    return [
+      Semantics(header: true, child: Text('Status yang boleh mendaftar', style: tema.titleSmall)),
+      const SizedBox(height: Jarak.s1),
+      Text('Hanya pendaftar dengan status yang dicentang yang bisa mendaftar sebagai $nama.', style: tema.bodySmall),
+      for (final j in Kontrak.daftarJenjang)
+        CheckboxListTile(
+          key: ValueKey('jenjang-${e.peran.nilai}-$j'),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: e.jenjang.contains(j),
+          onChanged: _aktif
+              ? (v) {
+                  if (v ?? false) {
+                    e.jenjang.add(j);
+                  } else {
+                    e.jenjang.remove(j);
+                  }
+                  _tandai();
+                }
+              : null,
+          title: Text(labelJenjang[j]!),
+        ),
+      if (e.jenjang.isEmpty)
+        Spanduk(
+          key: ValueKey('jenjang-kosong-${e.peran.nilai}'),
+          nada: Nada.peringatan,
+          pesan: _jenjangWajib(e)
+              ? 'Belum ada status yang dipilih. Pendaftaran $nama tertutup, dan program tidak bisa diterbitkan atau disimpan saat terbit.'
+              : 'Belum ada status yang dipilih. Pendaftaran $nama tertutup.',
+        ),
+    ];
   }
 
   Widget _tautan(PeranProgram peran) {
@@ -332,6 +405,8 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
           else
             const Text('Seleksi tentor dan fasilitator selalu manual oleh panitia.'),
           const SizedBox(height: Jarak.s3),
+          ..._pilihJenjang(e),
+          const SizedBox(height: Jarak.s4),
           EditorMarkdown(controller: e.info, label: 'Info untuk pendaftar ${peran.label.toLowerCase()}', maks: Kontrak.batasInfoPendaftaranMaks, aktif: _aktif, padaUbah: _tandai, minBaris: 3),
           if (_p.bimbel) ...[
             const SizedBox(height: Jarak.s3),
@@ -342,11 +417,30 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
             header: true,
             child: Text('Pertanyaan tambahan (${e.tanya.length} dari ${Kontrak.batasPendaftaranPertanyaanMaks})', style: Theme.of(context).textTheme.titleSmall),
           ),
+          const SizedBox(height: Jarak.s1),
+          Text(
+            '${jumlahUnggahan(e.tanya)} dari ${Kontrak.batasPendaftaranBerkasMaks} pertanyaan unggahan. Nama, nomor WhatsApp, alamat, sekolah atau kampus, '
+            'dan data profil lain sudah ikut otomatis: tidak perlu ditanyakan lagi.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           const SizedBox(height: Jarak.s2),
-          for (var i = 0; i < e.tanya.length; i++) ...[
-            _barisTanya(e, i),
-            const SizedBox(height: Jarak.s3),
-          ],
+          for (var i = 0; i < e.tanya.length; i++)
+            Padding(
+              key: ValueKey('tanya-${e.peran.nilai}-${e.tanya[i].id}'),
+              padding: const EdgeInsets.only(bottom: Jarak.s3),
+              child: KartuTanya(
+                tanya: e.tanya[i],
+                peran: e.peran.label.toLowerCase(),
+                nomor: i + 1,
+                jumlah: e.tanya.length,
+                aktif: _aktif,
+                bolehUnggahan: jumlahUnggahan(e.tanya) < Kontrak.batasPendaftaranBerkasMaks,
+                padaUbah: _tandai,
+                padaGeser: (arah) => _geserTanya(e, i, arah),
+                padaHapus: () => _hapusTanya(e, i),
+                padaPilihGambar: () => _pilihIlustrasi(e.tanya[i]),
+              ),
+            ),
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
@@ -362,59 +456,6 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
             DaftarGalat(galat),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _barisTanya(_EditPeran e, int i) {
-    final q = e.tanya[i];
-    final nama = e.peran.label.toLowerCase();
-    // Material (bukan Container berwarna) supaya warna dan percikan SwitchListTile di dalamnya tetap terlihat.
-    return Material(
-      color: Warna.tinta50,
-      shape: RoundedRectangleBorder(borderRadius: Sudut.rSedang, side: const BorderSide(color: Warna.garis)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s1, Jarak.s3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text('Pertanyaan ${i + 1}', style: Theme.of(context).textTheme.titleSmall)),
-                IconButton(tooltip: 'Hapus pertanyaan ${i + 1} untuk $nama', onPressed: _aktif ? () => _hapusTanya(e, i) : null, icon: const Icon(Icons.delete_outline)),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: Jarak.s2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: q.label,
-                    enabled: _aktif,
-                    maxLength: Kontrak.batasKabarLabelMaks,
-                    decoration: InputDecoration(labelText: 'Pertanyaan $nama ${i + 1}', counterText: ''),
-                    onChanged: (_) => _tandai(),
-                  ),
-                  const SizedBox(height: Jarak.s2),
-                  if (q.teks)
-                    KolomAngka(controller: q.maks, label: 'Panjang jawaban maksimal ${i + 1}', aktif: _aktif, padaUbah: _tandai, bantuan: '1 sampai ${Kontrak.batasPendaftaranTeksMaks} karakter'),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: q.wajib,
-                    onChanged: _aktif
-                        ? (v) {
-                            q.wajib = v;
-                            _tandai();
-                          }
-                        : null,
-                    title: Text('Wajib dijawab (pertanyaan $nama ${i + 1})'),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

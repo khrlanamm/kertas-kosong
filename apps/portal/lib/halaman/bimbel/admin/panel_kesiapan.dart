@@ -5,13 +5,16 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/kesiapan_ui.dart';
+import '../../../widget/spanduk.dart';
 import 'jadwal/kesiapan_provider.dart';
 
 /// Panel kesiapan program di atas editor. `padaLangkah` dipanggil dengan nama langkah editor (`info`, `struktur`,
 /// `pendaftaran`, `pendaftar`, `penempatan`, `jadwal`, `poin`) saat admin menekan tombol "perbaiki".
 ///
 /// Memanggil `kelolaProgram.kesiapan`; dimuat ulang otomatis saat program atau jadwal pertemuan berubah, dan lewat
-/// tombol "Segarkan". Program seminar tidak punya panel. Galat memuat hanya pesan kecil: editor tetap bisa dipakai.
+/// tombol "Segarkan". Jenjang yang belum dipilih tidak ada di `kesiapan`, jadi portal menambahkannya sendiri. Program
+/// seminar tidak punya panel: hanya peringatan jenjang bila perlu. Galat memuat hanya pesan kecil: editor tetap bisa
+/// dipakai.
 class PanelKesiapan extends ConsumerStatefulWidget {
   const PanelKesiapan({super.key, required this.programId, required this.padaLangkah});
 
@@ -30,7 +33,25 @@ class _PanelKesiapanState extends ConsumerState<PanelKesiapan> {
     final id = widget.programId;
     // Tunggu program dimuat dulu: seminar tidak punya panel dan tidak perlu memanggil server.
     final program = ref.watch(programBimbelProvider(id)).value;
-    if (program == null || !program.bimbel) return const SizedBox.shrink();
+    if (program == null) return const SizedBox.shrink();
+    final tanpaJenjang = [for (final p in program.peranTanpaJenjang) p.nilai];
+    if (!program.bimbel) {
+      if (tanpaJenjang.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: Jarak.s3),
+        child: Spanduk(
+          key: const Key('peringatan-jenjang'),
+          nada: Nada.peringatan,
+          pesan: '${pesanJenjangKosong(tanpaJenjang.first)} Selama kosong, pendaftaran tertutup.',
+          aksi: TextButton(
+            key: const Key('perbaiki-jenjang'),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => widget.padaLangkah('pendaftaran'),
+            child: const Text('Perbaiki: Pendaftaran'),
+          ),
+        ),
+      );
+    }
     final kesiapan = ref.watch(kesiapanProgramProvider(id));
     void segarkan() => ref.invalidate(kesiapanProgramProvider(id));
 
@@ -52,7 +73,8 @@ class _PanelKesiapanState extends ConsumerState<PanelKesiapan> {
           label: const Text('Coba lagi'),
         ),
       ),
-      data: (t) {
+      data: (hasil) {
+        final t = tambahButirJenjang(hasil, tanpaJenjang);
         final terbuka = _terbuka ?? !t.siap;
         return _Panel(
           tampilan: t,

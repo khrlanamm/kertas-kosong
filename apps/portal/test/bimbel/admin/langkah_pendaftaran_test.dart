@@ -37,9 +37,11 @@ void main() {
     expect(find.textContaining('Panduan peserta'), findsNothing);
     expect(tester.widget<TextField>(_kolom('Kuota peserta (kosong atau 0 = tanpa batas)')).controller!.text, '1000');
     await isi(tester, _kolom('Kuota peserta (kosong atau 0 = tanpa batas)'), '1200');
+    await ketuk(tester, find.byKey(const ValueKey('jenjang-peserta-sma')));
     await ketuk(tester, _simpan);
     final p = r.panggilan.single.perubahan;
     expect(p.keys.toSet(), {'buka', 'tutup', 'kuota', 'seleksi', 'pendaftaran'});
+    expect(((p['pendaftaran'] as Map)['peserta'] as Map)['jenjang'], ['sma']);
     expect(p['kuota'], 1200);
     expect(p['seleksi'], 'otomatis');
     final pendaftaran = p['pendaftaran'] as Map;
@@ -86,7 +88,7 @@ void main() {
     expect((pendaftaran['peserta'] as Map).keys.toSet(), {'info', 'pertanyaan', 'jenjang'});
     expect((pendaftaran['tentor'] as Map)['kuota'], 20);
     expect((pendaftaran['tentor'] as Map).keys.toSet(), {'buka', 'tutup', 'kuota', 'info', 'pertanyaan', 'jenjang'});
-    // Jenjang yang sudah diatur tidak hilang saat disimpan (pemilihnya belum ada di layar ini).
+    // Jenjang yang sudah diatur tidak hilang saat disimpan.
     expect((pendaftaran['peserta'] as Map)['jenjang'], program.aturan(PeranProgram.peserta).jenjang);
     expect((pendaftaran['fasilitator'] as Map)['kuota'], 14);
     expect(p['panduan'], {'peserta': 'Panduan peserta.', 'tentor': 'Panduan tentor.', 'fasilitator': 'Panduan fasilitator.'});
@@ -136,6 +138,9 @@ void main() {
     expect(find.textContaining('Pertanyaan 2: tulis pertanyaannya'), findsOneWidget);
     await ketuk(tester, _simpan);
     expect(r.panggilan, isEmpty);
+    // Tunggu pesan galat di bawah layar hilang supaya tidak menutupi tombol Simpan.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await isi(tester, _kolom('Pertanyaan peserta 2'), 'Kelas berapa kamu?');
     await isi(tester, _kolom('Panjang jawaban maksimal 2'), '5000');
     expect(find.textContaining('Pertanyaan 2: panjang jawaban 1 sampai ${Kontrak.batasPendaftaranTeksMaks} karakter.'), findsOneWidget);

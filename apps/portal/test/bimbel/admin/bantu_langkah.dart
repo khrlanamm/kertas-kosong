@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -141,6 +142,7 @@ Future<PerekamSimpan> pasangLangkah(
   double skala = 1.0,
   PerekamSimpan? perekam,
   DateTime? sekarang,
+  List<Override> tambahan = const [],
 }) async {
   aturLayar(tester, lebar, tinggi);
   final r = perekam ?? PerekamSimpan();
@@ -158,7 +160,7 @@ Future<PerekamSimpan> pasangLangkah(
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
-      overrides: overrideBimbel(repo: fakeRepo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: sekarang),
+      overrides: [...overrideBimbel(repo: fakeRepo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: sekarang), ...tambahan],
       child: MaterialApp.router(
         theme: temaUji,
         routerConfig: router,
