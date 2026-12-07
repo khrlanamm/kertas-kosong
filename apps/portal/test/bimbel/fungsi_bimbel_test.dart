@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
-import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
@@ -45,19 +44,16 @@ List<String> daftarString(Object? v) => [for (final e in v as List) e as String]
 /// Panggil metode FungsiBimbel yang sepadan dengan contoh masukan, dengan argumen yang DIBACA dari contoh itu.
 final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> d)> dispatcherMasukan = {
   'daftarProgram': (f, d) {
-    FotoSiap? berkas(Object? v) {
-      if (v is! Map) return null;
-      return (bytes: base64Decode(v['base64'] as String), lebar: 0, tinggi: 0, tipe: v['tipe'] as String);
-    }
-
-    final bukti = d['bukti'] is Map ? d['bukti'] as Map : const {};
-    return f.daftarProgramPeta(
+    final berkas = d['berkas'] is Map ? d['berkas'] as Map : const {};
+    return f.daftarProgram(
       programId: d['programId'] as String,
       peran: PeranProgram.dariTepat(d['peran'])!,
       data: Map<String, Object?>.from(d['data'] as Map),
-      foto: berkas(d['foto']),
-      bukti: {for (final p in PlatformSosmed.values) p: ?berkas(bukti[p.nilai])},
-      fotoDari: d['fotoDari'] as String?,
+      isian: d['isian'] is Map ? Map<String, Object?>.from(d['isian'] as Map) : const {},
+      berkas: {
+        for (final e in berkas.entries)
+          e.key as String: BerkasKirimKabar(nama: e.value['nama'] as String, tipe: e.value['tipe'] as String, bytes: base64Decode(e.value['base64'] as String)),
+      },
     );
   },
   'batalDaftarProgram': (f, d) => f.batalDaftarProgram(d['programId'] as String),
@@ -167,13 +163,13 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
   ),
   'kelolaBankSoal.salinKeTryout': (f, d) =>
       f.salinKeTryout(ujianId: d['ujianId'] as String, subtesId: d['subtesId'] as String, soalIds: daftarString(d['soalIds'])),
-  'ambilFoto': (f, d) => f.ambilFoto(d['programId'] as String, uid: d['uid'] as String?, jenis: JenisFoto.dariTepat(d['jenis'])),
+  'ambilFoto': (f, d) => f.ambilFoto(d['programId'] as String, uid: d['uid'] as String?),
+  'ambilFoto.jawaban': (f, d) => f.ambilBerkasPendaftaran(d['programId'] as String, d['qid'] as String, uid: d['uid'] as String?),
   'ambilFoto.akun': (f, d) => f.ambilFotoAkun(),
   'ambilFoto.akunSimpan': (f, d) {
     final foto = d['foto'] as Map;
     return f.simpanFotoAkun((bytes: base64Decode(foto['base64'] as String), lebar: 0, tinggi: 0, tipe: foto['tipe'] as String));
   },
-  'ambilFoto.akunAdopsi': (f, d) => f.adopsiFotoAkun(),
   'waktuServer': (f, d) => f.waktuServer(),
   'kelolaKabar.simpan': (f, d) {
     final s = d['sasaran'] as Map;
@@ -469,13 +465,17 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
   'ambilFoto.akun': (h, o) {
     final r = h as FotoAkun;
     expect(r.ada, o['ada']);
-    expect(r.bisaAdopsi, o['bisaAdopsi'] ?? false);
     expect(r.tipe, o['tipe'] ?? '');
     expect(r.base64, o['base64'] ?? '');
     expect(r.bytes, o['ada'] == true ? base64Decode(o['base64'] as String) : isNull);
   },
   'ambilFoto.akunSimpan': (h, o) => expect(h, o['disinkron']),
-  'ambilFoto.akunAdopsi': (h, o) => expect(h, o['disinkron']),
+  'ambilFoto.jawaban': (h, o) {
+    final r = h as BerkasKabar;
+    expect(r.tipe, o['tipe']);
+    expect(r.nama, o['nama']);
+    expect(r.base64, o['base64']);
+  },
   'waktuServer': (h, o) => expect(h, o['sekarangMs']),
   'kelolaKabar.simpan': (h, o) => expect(h, o['dibuat']),
   'kelolaKabar.terbit': (h, o) => expect((h as StatusKabar).nilai, o['status']),
@@ -693,7 +693,7 @@ void main() {
       expect((await f.simpanProgram(perubahan: {'judul': 'x'})).perluHitungUlang, isFalse);
       expect((await f.kesiapan('p')).blokir, isEmpty);
       expect((await f.absen(programId: 'p', pertemuanId: 'A_pu_1', kode: '123456')).status, StatusAbsen.sudahAbsen);
-      expect(await f.daftarProgramPeta(programId: 'p', peran: PeranProgram.peserta, data: {}), StatusPendaftar.menunggu);
+      expect(await f.daftarProgram(programId: 'p', peran: PeranProgram.peserta, data: {}), StatusPendaftar.menunggu);
       expect((await f.hitungUlangSkor('p')).selesai, isTrue);
       expect((await f.ambilFoto('p')).bytes, isNull);
       expect((await f.putuskan('p', [const KeputusanPendaftar.tolak('u')])).hasil, isEmpty);
@@ -791,7 +791,7 @@ void main() {
     test('pesan server Indonesia dipertahankan', () async {
       final fake = FakeFungsiBimbel()..aturGalat(Kontrak.callableDaftarProgram, _GalatFungsi('failed-precondition', 'Kuota pendaftaran sudah penuh.'));
       await expectLater(
-        fake.daftarProgramPeta(programId: 'p', peran: PeranProgram.peserta, data: {}),
+        fake.daftarProgram(programId: 'p', peran: PeranProgram.peserta, data: {}),
         throwsA(isA<GalatBimbel>().having((g) => g.pesan, 'pesan', 'Kuota pendaftaran sudah penuh.')),
       );
     });
@@ -900,43 +900,37 @@ void main() {
       expect(fake.panggilan, isEmpty);
     });
 
-    test('daftarProgram dari DataPeserta dan DataStaf mengirim peran dan keMap', () async {
+    test('daftarProgram tidak mengirim data akun atau foto; isian dan berkas hanya bila ada', () async {
       final fake = FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'diterima'});
-      const peserta = DataPeserta(nama: 'Siti Aminah', motivasi: 'x');
-      expect(await fake.daftarProgram(programId: 'p', data: peserta), StatusPendaftar.diterima);
-      expect(fake.terakhir!.data, {'programId': 'p', 'peran': 'peserta', 'data': peserta.keMap()});
+      expect(await fake.daftarProgram(programId: 'p', peran: PeranProgram.fasilitator, data: {'setuju': {}}), StatusPendaftar.diterima);
+      expect(fake.terakhir!.data, {'programId': 'p', 'peran': 'fasilitator', 'data': {'setuju': {}}});
 
-      const staf = DataStaf(peran: PeranProgram.fasilitator, nama: 'Budi', pilihanMapel: ['pu']);
-      await fake.daftarProgram(programId: 'p', data: staf);
-      expect(fake.terakhir!.data, {'programId': 'p', 'peran': 'fasilitator', 'data': staf.keMap()});
-    });
-
-    test('foto dikirim sebagai tipe dan base64', () async {
-      final fake = _fakeLonggar();
-      final bytes = Uint8List.fromList([1, 2, 3, 4, 5]);
-      await fake.daftarProgramPeta(
+      final bytes = Uint8List.fromList([37, 80, 68, 70]);
+      await fake.daftarProgram(
         programId: 'p',
         peran: PeranProgram.peserta,
         data: {},
-        foto: (bytes: bytes, lebar: 10, tinggi: 10, tipe: 'image/jpeg'),
+        isian: {'q1': {'teks': 'x'}},
+        berkas: {'q2': BerkasKirimKabar(nama: 'rapor.pdf', tipe: 'application/pdf', bytes: bytes)},
       );
-      expect(fake.terakhir!.data['foto'], {'tipe': 'image/jpeg', 'base64': base64Encode(bytes)});
+      expect(fake.terakhir!.data['isian'], {'q1': {'teks': 'x'}});
+      expect(fake.terakhir!.data['berkas'], {
+        'q2': {'tipe': 'application/pdf', 'base64': base64Encode(bytes), 'nama': 'rapor.pdf'},
+      });
     });
 
-    test('daftarProgram tidak lagi mengirim foto atau fotoDari (foto formal dari profil)', () async {
+    test('daftarProgram menunggu sampai 120 detik', () async {
       final fake = _fakeLonggar();
-      await fake.daftarProgram(programId: 'p', data: const DataPeserta(nama: 'Siti'));
-      expect(fake.terakhir!.data.keys, unorderedEquals(['programId', 'peran', 'data']));
+      await fake.daftarProgram(programId: 'p', peran: PeranProgram.peserta, data: {});
+      expect(fake.terakhir!.batas, const Duration(seconds: 120));
     });
 
-    test('foto formal di profil: lihat, unggah, dan adopsi memakai aksi kontrak', () async {
+    test('Foto Profil: lihat dan unggah memakai aksi kontrak', () async {
       final fake = FakeFungsiBimbel()
-        ..atur(Kontrak.callableAmbilFoto, {'ada': false, 'bisaAdopsi': true, 'tipe': 'x'}, aksi: Kontrak.aksiAmbilFotoAkun)
-        ..atur(Kontrak.callableAmbilFoto, {'disinkron': 2}, aksi: Kontrak.aksiAmbilFotoAkunSimpan)
-        ..atur(Kontrak.callableAmbilFoto, {'disinkron': 1}, aksi: Kontrak.aksiAmbilFotoAkunAdopsi);
+        ..atur(Kontrak.callableAmbilFoto, {'ada': false}, aksi: Kontrak.aksiAmbilFotoAkun)
+        ..atur(Kontrak.callableAmbilFoto, {'disinkron': 2}, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
       final lihat = await fake.ambilFotoAkun();
       expect(lihat.ada, isFalse);
-      expect(lihat.bisaAdopsi, isTrue);
       expect(lihat.bytes, isNull);
       expect(fake.terakhir!.data, {'aksi': Kontrak.aksiAmbilFotoAkun});
 
@@ -946,10 +940,6 @@ void main() {
         'aksi': Kontrak.aksiAmbilFotoAkunSimpan,
         'foto': {'tipe': 'image/jpeg', 'base64': base64Encode(bytes)},
       });
-      expect(await fake.adopsiFotoAkun(), 1);
-      expect(fake.terakhir!.data, {'aksi': Kontrak.aksiAmbilFotoAkunAdopsi});
-      // Foto ada: bisaAdopsi selalu false walau server mengirimnya.
-      expect(FotoAkun.dariMap({'ada': true, 'bisaAdopsi': true, 'tipe': 'image/png', 'base64': '***'}).bisaAdopsi, isFalse);
       expect(FotoAkun.dariMap({'ada': true, 'base64': '***'}).bytes, isNull);
     });
 
