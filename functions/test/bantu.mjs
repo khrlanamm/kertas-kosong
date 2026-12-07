@@ -3,6 +3,7 @@ import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
 import { connectFirestoreEmulator, doc, getFirestore, setDoc } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
+import { profilLengkap } from "./bantu-profil.mjs";
 
 /** Tandai email akun terverifikasi di emulator Auth, lalu perbarui token pengguna. */
 export async function tandaiTerverifikasi(project, user) {
@@ -33,18 +34,21 @@ export function buatKlien(project, nama, daftar) {
 
 export const tutupKlien = (daftar) => Promise.all(daftar.map((a) => deleteApp(a)));
 
-/** Daftarkan akun dengan profil lengkap. Email langsung terverifikasi, kecuali diminta lain. */
-export async function daftarAkun(project, klien, email, { terverifikasi = true } = {}) {
+/** Pas foto JPEG kecil (tanda tangan JPEG + isi) dalam bentuk kiriman `ambilFoto.akunSimpan`. */
+export const BYTE_FOTO = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]), Buffer.alloc(1024, 7)]);
+export const FOTO = { tipe: "image/jpeg", base64: BYTE_FOTO.toString("base64") };
+
+/**
+ * Daftarkan akun dengan profil lengkap dan foto profil, siap mendaftar program (A-160, A-162).
+ * Email langsung terverifikasi, kecuali diminta lain. `foto`: true (foto bawaan), false (tanpa foto), atau `{tipe, base64}`.
+ * Foto diunggah lewat fungsi, jadi akun yang belum terverifikasi tidak punya foto; panggil `unggahFoto` setelah memverifikasinya.
+ */
+export async function daftarAkun(project, klien, email, { terverifikasi = true, jenjang = "sma", profil = {}, foto = true } = {}) {
   const { user } = await createUserWithEmailAndPassword(klien.auth, email, "rahasia123");
   if (terverifikasi) await tandaiTerverifikasi(project, user);
-  await setDoc(doc(klien.db, `pengguna/${user.uid}`), {
-    nama: "Adik Pejuang",
-    email,
-    peran: "siswa",
-    sekolah: "SMAN 1 Dukun",
-    kelas: "Kelas XII",
-    kota: "Gresik",
-    setujuData: true,
-  });
+  await setDoc(doc(klien.db, `pengguna/${user.uid}`), { ...profilLengkap(jenjang, profil), email: user.email, peran: "siswa" });
+  if (foto && terverifikasi) await unggahFoto(klien, foto === true ? FOTO : foto);
   return user.uid;
 }
+
+export const unggahFoto = (klien, foto = FOTO) => klien.panggil("ambilFoto", { aksi: "akunSimpan", foto });

@@ -1,4 +1,4 @@
-// Tes rules Firebase Storage program bimbel: foto, materi, bank, soal, alumni (Konsultasi Jurusan, A-117).
+// Tes rules Firebase Storage program bimbel: foto, materi, bank, soal, pertanyaan pendaftaran (A-166), alumni (A-117).
 // Diturunkan HANYA dari kontrak docs/program-bimbel.md versi 1.2 (bagian 4.15, 6, 7, 13 dan amandemen A-46), bukan dari storage.rules.
 // Memakai emulator Storage dan Firestore: rules materi dan bank membaca dokumen Firestore lewat firestore.get,
 // jadi data seed Firestore yang sama dengan tes matriks dipakai di sini.
@@ -31,6 +31,7 @@ async function semaiStorage() {
       unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_2.pdf`, { tipe: "application/pdf", pemilik: "tentorBpu" }),
       unggah(st, `bank/tentorApu/g1.png`, { tipe: "image/png" }),
       unggah(st, `soal/u1/s1.png`, { tipe: "image/png" }),
+      unggah(st, `pertanyaan/${ID.utama}/q1.png`, { tipe: "image/png" }),
       unggah(st, `alumni/${ALUMNI.berfoto}/foto-1.jpg`, { tipe: "image/jpeg" }),
     ]);
   });
@@ -300,6 +301,33 @@ for (const a of SEMUA) {
   serangan("soal: tentor tidak bisa list", "tentor", false, (st) => listAll(ref(st, "soal/u1")), { tulis: false });
   serangan("soal: peserta tidak bisa list seluruh folder soal", "peserta", false, (st) => listAll(ref(st, "soal")), { tulis: false });
   serangan("soal: peserta membaca gambar soal (akun login)", "peserta", true, (st) => getBytes(ref(st, "soal/u1/s1.png")), { tulis: false });
+}
+
+// ---------------------------------------------------------------------------------------------
+// pertanyaan/{pid}/{berkas} (A-166): gambar ilustrasi pertanyaan pendaftaran; aturan sama dengan soal.
+
+const GAMBAR_TANYA = `pertanyaan/${ID.utama}/q1.png`;
+for (const a of SEMUA) {
+  kasus("pertanyaan", a, "get", a !== "tamu", (st) => getBytes(ref(st, GAMBAR_TANYA)));
+  kasus("pertanyaan", a, "list", admin(a), (st) => listAll(ref(st, `pertanyaan/${ID.utama}`)));
+  kasus("pertanyaan", a, "create", admin(a), (st) => unggah(st, `pertanyaan/${ID.utama}/g${baru()}.png`, { tipe: "image/png" }), { tulis: true });
+  kasus("pertanyaan", a, "update", admin(a), (st) => unggah(st, GAMBAR_TANYA, { tipe: "image/png" }), { tulis: true, sasaran: "menimpa gambar pertanyaan" });
+  kasus("pertanyaan", a, "delete", admin(a), (st) => deleteObject(ref(st, GAMBAR_TANYA)), { tulis: true });
+}
+{
+  const A = "admin";
+  const jalurBaru = (ekstensi = "png") => `pertanyaan/${ID.utama}/g${baru()}.${ekstensi}`;
+  for (const [tipe, ekstensi] of [["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"]]) {
+    serangan(`pertanyaan: ${tipe} diizinkan`, A, true, (st) => unggah(st, jalurBaru(ekstensi), { tipe }));
+  }
+  for (const [tipe, ekstensi] of [["image/svg+xml", "svg"], ["text/html", "html"], ["application/pdf", "pdf"]]) {
+    serangan(`pertanyaan: ${tipe} ditolak`, A, false, (st) => unggah(st, jalurBaru(ekstensi), { tipe }));
+  }
+  serangan("pertanyaan: 2 MiB - 1 byte diterima", A, true, (st) => unggah(st, jalurBaru(), { tipe: "image/png", ukuran: 2 * MIB - 1 }));
+  serangan("pertanyaan: tepat 2 MiB ditolak", A, false, (st) => unggah(st, jalurBaru(), { tipe: "image/png", ukuran: 2 * MIB }));
+  serangan("pertanyaan: path berlapis ditolak", A, false, (st) => unggah(st, `pertanyaan/${ID.utama}/sub/g${baru()}.png`, { tipe: "image/png" }));
+  serangan("pertanyaan: tentor tidak bisa menulis", "tentor", false, (st) => unggah(st, jalurBaru(), { tipe: "image/png" }));
+  serangan("pertanyaan: peserta tidak bisa menghapus", "peserta", false, (st) => deleteObject(ref(st, GAMBAR_TANYA)));
 }
 
 // ---------------------------------------------------------------------------------------------

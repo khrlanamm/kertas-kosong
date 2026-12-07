@@ -9,6 +9,7 @@ import { resolve } from "node:path";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { doc, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
 
+import { profilLengkap } from "./bantu-profil.mjs";
 export const PROYEK = "demo-kertas-kosong";
 
 /** Program-program di data uji. */
@@ -97,10 +98,14 @@ const sekarang = () => Date.now();
 const waktu = (selisihMs) => Timestamp.fromMillis(sekarang() + selisihMs);
 
 function dokumenPengguna() {
-  const profil = { nama: "Contoh Satu", sekolah: "SMA Contoh", kelas: "Kelas XII", kota: "Gresik", setujuData: true };
+  const profil = profilLengkap("sma", { nama: "Contoh Satu" });
   const uids = ["sandi1", "sah1", "pesertaA", "pesertaP2", "menunggu1", "tentorApu", "tentorBpu", "fasA", "fasB", "tentorBeku", "tentorMenunggu"];
   const hasil = uids.map((uid) => [`pengguna/${uid}`, { ...profil, email: `${uid}@contoh.id`, peran: "siswa" }]);
   hasil.push(["pengguna/admin1", { ...profil, email: "admin1@contoh.id", peran: "admin" }]);
+  // Penanda foto milik server (A-162): satu profil sudah punya, dipakai untuk membuktikan klien tidak bisa mencabutnya.
+  hasil.find(([jalur]) => jalur === "pengguna/pesertaA")[1].adaFoto = true;
+  // Profil bentuk lama (sebelum A-160): pemiliknya harus bisa menyimpan bentuk baru sambil menghapus kunci lama.
+  hasil.push(["pengguna/lama1", { nama: "Contoh Lama", email: "lama1@contoh.id", peran: "siswa", sekolah: "SMA Contoh", kelas: "Kelas XII", kota: "Gresik", wali: { nama: "Ibu" }, eligibleSnbp: "ya", nomorSnbp: "1", setujuData: true }]);
   return hasil;
 }
 

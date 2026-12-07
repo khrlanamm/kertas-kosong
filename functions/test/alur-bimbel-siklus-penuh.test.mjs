@@ -36,6 +36,7 @@ import {
   pindaiStorage,
   potretFirestore,
 } from "./bantu-siklus-penuh.mjs";
+import { lahirUsia } from "./bantu-profil.mjs";
 
 const S = await import("../lib/bimbel/skema.js");
 const KJ = await import("../lib/bimbel/kodeJendela.js");
@@ -75,11 +76,11 @@ const SELESAI_HARI_INI = STEMPEL - 5 * MENIT;
 const TEKS_ABSTRAK = "Ringkasan pertemuan dengan kata-kata sendiri, ditulis setelah menonton rekaman. ".repeat(2).trim();
 const REKAMAN = { A_pu_1: "https://youtu.be/sp-rekaman-a", B_pu_1: "https://youtu.be/sp-rekaman-b" };
 const NAMA_PESERTA = ["Rani Contoh", "Bima Contoh", "Cici Contoh", "Dedi Contoh", "Eka Contoh", "Fajar Contoh", "Gita Contoh"];
-/** Peserta ke-3 (indeks 2) berusia 16 tahun: wajib wali. */
+/** Peserta ke-3 (indeks 2) berusia 16 tahun: wajib izin orang tua atau wali. */
 const INDEKS_ANAK = 2;
 
 let alur, appAdmin, dbA, authA, bucket;
-let admin, belum, balap;
+let admin, belum, balap, tanpaFoto;
 /** Tujuh pendaftar peserta: p[0..5] diterima, p[6] ditolak. */
 const p = [];
 let tentorA, tentorB, fasilA, fasilB;
@@ -106,9 +107,16 @@ const presensi = (akun, aksi, pertemuanId, data = {}) =>
 const kodeAbsen = (akun, pertemuanId) => akun.panggil("kodeAbsen", { programId: pid, pertemuanId });
 const absen = (akun, pertemuanId, data) => akun.panggil("absen", { programId: pid, pertemuanId, ...data });
 const abstrak = (akun, aksi, pertemuanId, data = {}) => akun.panggil("kelolaAbstrak", { aksi, programId: pid, pertemuanId, ...data });
-// Program dibuat lewat `simpan`, jadi memakai `sosmed` bawaan (A-124): semua peran wajib bukti Instagram dan YouTube.
-const buktiSah = () => ({ instagram: fotoJpeg(7), youtube: fotoJpeg(8) });
-const daftar = (akun, programId, data, lebih = {}) => akun.panggil("daftarProgram", { programId, data, foto: fotoJpeg(), bukti: buktiSah(), ...lebih });
+// Jawaban formulir program utama (A-165): surat motivasi bawaan untuk peserta, dan satu pertanyaan unggahan gambar untuk semua
+// peran, sehingga setiap pendaftar punya salinan foto dan satu berkas jawaban. Program lain di skenario tanpa pertanyaan.
+const PERTANYAAN_BUKTI = { id: "bukti", label: "Bukti mengikuti akun komunitas", jenis: "gambar", wajib: true };
+const MOTIVASI = "Saya ingin belajar bersama dan bertumbuh di program ini.";
+const jawaban = (peran = "peserta") => ({
+  ...(peran === "peserta" ? { isian: { motivasi: { teks: MOTIVASI } } } : {}),
+  berkas: { bukti: { nama: "bukti.jpg", ...fotoJpeg(7) } },
+});
+const daftar = (akun, programId, data, lebih = {}) =>
+  akun.panggil("daftarProgram", { programId, data, ...(programId === pid ? jawaban(lebih.peran) : {}), ...lebih });
 const salinKe = (akun, ujianId, soalIds) => akun.panggil("kelolaBankSoal", { aksi: "salinKeTryout", ujianId, subtesId: "pu", soalIds });
 
 const keluaranSah = (callable, r, aksi) => assert.deepEqual(S.periksaKeluaran(callable, r, aksi), [], `keluaran ${callable}${aksi ? "." + aksi : ""}: ${JSON.stringify(r)}`);
@@ -256,19 +264,23 @@ before(async () => {
   authA = authAdmin(appAdmin);
   bucket = storageAdmin(appAdmin).bucket();
 
-  const akun = async (nama, namaLengkap, opsi) => {
-    const a = { ...(await alur.akun(`sp-${nama}`, opsi)), namaLengkap };
+  const akun = async (nama, namaLengkap, { profil, ...opsi } = {}) => {
+    const a = { ...(await alur.akun(`sp-${nama}`, { ...opsi, profil: { nama: namaLengkap, ...profil } })), namaLengkap };
     semuaAkun.push(a);
     return a;
   };
   admin = await akun("admin", "Admin Contoh", { admin: true });
-  for (const [i, nama] of NAMA_PESERTA.entries()) p.push(await akun(`peserta-${i + 1}`, nama));
-  tentorA = await akun("tentor-a", "Tono Pengajar");
-  tentorB = await akun("tentor-b", "Tina Pengajar");
-  fasilA = await akun("fasil-a", "Fafa Pendamping");
-  fasilB = await akun("fasil-b", "Fifi Pendamping");
+  const anak = { tanggalLahir: lahirUsia(16), kelas: "X", setujuWali: true };
+  for (const [i, nama] of NAMA_PESERTA.entries()) {
+    p.push(await akun(`peserta-${i + 1}`, nama, { profil: i === INDEKS_ANAK ? anak : {}, foto: fotoJpeg(i + 1) }));
+  }
+  tentorA = await akun("tentor-a", "Tono Pengajar", { jenjang: "s1" });
+  tentorB = await akun("tentor-b", "Tina Pengajar", { jenjang: "s1" });
+  fasilA = await akun("fasil-a", "Fafa Pendamping", { jenjang: "s1" });
+  fasilB = await akun("fasil-b", "Fifi Pendamping", { jenjang: "s2" });
   belum = await akun("belum-verifikasi", "Belum Verifikasi", { terverifikasi: false });
   balap = await akun("balapan", "Balapan Contoh");
+  tanpaFoto = await akun("tanpa-foto", "Tanpa Foto", { foto: false });
 
   // Keadaan awal untuk fase 12: Firestore baru dikosongkan `siapkanAlur`, jadi isinya hanya profil akun di atas.
   akarAwal = await hitungAkar(dbA);
@@ -334,7 +346,10 @@ test("1. admin: simpan (struktur bawaan), buatPertemuan (42), aturJadwal, kesiap
   keluaranSah("kelolaProgram", k0, "kesiapan");
   assert.equal(k0.tahap, "terbit");
   assert.deepEqual(kode(k0.blokir), ["pertemuanBelumDibuat"]);
-  await harusGagal(kelolaProgram(admin, "simpan", { perubahan: { status: "terbit", kuota: 50 } }), "failed-precondition", /^Program belum siap diterbitkan: /, "terbit sebelum pertemuan dibuat");
+  const tanpaJenjang = { status: "terbit", kuota: 50 };
+  await harusGagal(kelolaProgram(admin, "simpan", { perubahan: tanpaJenjang }), "invalid-argument", "Pilih jenjang yang boleh mendaftar sebagai peserta sebelum program diterbitkan.", "terbit tanpa jenjang");
+  const berjenjang = { ...tanpaJenjang, pendaftaran: { ...draf.pendaftaran, peserta: { ...draf.pendaftaran.peserta, jenjang: ["sma"] } } };
+  await harusGagal(kelolaProgram(admin, "simpan", { perubahan: berjenjang }), "failed-precondition", /^Program belum siap diterbitkan: /, "terbit sebelum pertemuan dibuat");
   await harusGagal(kelolaProgram(p[0], "buatPertemuan"), "permission-denied", "Hanya admin yang boleh melakukan ini.", "buatPertemuan oleh bukan admin");
 
   const bp = await kelolaProgram(admin, "buatPertemuan");
@@ -365,13 +380,15 @@ test("1. admin: simpan (struktur bawaan), buatPertemuan (42), aturJadwal, kesiap
     assert.ok(kode(k1.peringatan).includes(butir), `peringatan ${butir}`);
   }
 
-  const staf = { buka: STEMPEL - JAM, tutup: STEMPEL + 7 * HARI, kuota: 5, info: "", pertanyaan: [] };
+  assert.deepEqual(draf.pendaftaran.peserta.pertanyaan.map((q) => [q.id, q.jenis, q.wajib]), [["motivasi", "teks", true]], "pertanyaan bawaan (A-165)");
+  const peserta = { info: "", jenjang: ["sma", "gapYear"], pertanyaan: [...draf.pendaftaran.peserta.pertanyaan, PERTANYAAN_BUKTI] };
+  const staf = { buka: STEMPEL - JAM, tutup: STEMPEL + 7 * HARI, kuota: 5, info: "", jenjang: ["s1", "s2"], pertanyaan: [PERTANYAAN_BUKTI] };
   const terbit = {
     status: "terbit",
     kuota: 50,
     buka: STEMPEL - JAM,
     tutup: STEMPEL + 7 * HARI,
-    pendaftaran: { peserta: { info: "", pertanyaan: [] }, tentor: staf, fasilitator: staf },
+    pendaftaran: { peserta, tentor: staf, fasilitator: staf },
   };
   // Token konkurensi dibaca dengan Admin SDK: `toMillis()` Admin membulatkan ke bawah seperti server, SDK web tidak.
   const token = (await dbA.doc(`program/${pid}`).get()).get("diperbarui").toMillis();
@@ -400,27 +417,28 @@ test("1. admin: simpan (struktur bawaan), buatPertemuan (42), aturJadwal, kesiap
 // 2. Pendaftaran
 // ---------------------------------------------------------------------------------------------
 
-test("2. pendaftaran: 7 peserta (satu di bawah 18 dengan wali), 2 tentor, 2 fasilitator dengan foto; penolakan dan balapan", async () => {
-  // Ditolak lebih dulu: email belum terverifikasi, dan anak tanpa wali.
-  await harusGagal(daftar(belum, pid, dataPeserta("Belum Verifikasi")), "failed-precondition", "Verifikasi email kamu terlebih dahulu.", "email belum terverifikasi");
+test("2. pendaftaran: 7 peserta (satu di bawah 18 dengan izin orang tua), 2 tentor, 2 fasilitator dengan foto; penolakan dan balapan", async () => {
+  // Ditolak lebih dulu: email belum terverifikasi, anak tanpa izin orang tua, tanpa foto profil, dan jenjang yang tidak diterima.
+  await harusGagal(daftar(belum, pid, dataPeserta()), "failed-precondition", "Verifikasi email kamu terlebih dahulu.", "email belum terverifikasi");
   const anak = p[INDEKS_ANAK];
-  const gWali = await galat(daftar(anak, pid, dataPeserta(anak.namaLengkap, { tanggalLahir: dataPesertaAnak("x").tanggalLahir })));
-  assert.equal(gWali?.message, "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.");
-  for (const akun of [belum, anak]) {
+  await harusGagal(daftar(anak, pid, dataPeserta()), "invalid-argument", "Persetujuan orang tua atau wali wajib untuk pendaftar di bawah 18 tahun.", "tanpa izin");
+  await harusGagal(daftar(tanpaFoto, pid, dataPeserta()), "failed-precondition", "Foto profil belum ada. Unggah di halaman Profil lebih dulu.", "tanpa foto");
+  await harusGagal(daftar(tentorA, pid, dataPeserta()), "failed-precondition", "Jenjang di profilmu tidak diterima untuk pendaftaran ini.", "jenjang tidak diterima");
+  for (const akun of [belum, anak, tanpaFoto, tentorA]) {
     assert.equal(await baca(P(`pendaftar/${akun.uid}`)), undefined);
     assert.equal(await baca(`keanggotaan/${akun.uid}`), undefined);
-    assert.equal(await adaFoto(pid, akun.uid), false, "foto tidak tertinggal setelah ditolak");
+    assert.deepEqual(await berkasDi(bucket, `foto/${pid}/${akun.uid}/`), [], "foto dan berkas jawaban tidak tertinggal setelah ditolak");
   }
 
   // Pendaftaran berurutan (urutan `dibuat` dipakai bagiKelas).
   for (const [i, akun] of p.entries()) {
-    const data = i === INDEKS_ANAK ? dataPesertaAnak(akun.namaLengkap) : dataPeserta(akun.namaLengkap);
-    const r = await daftar(akun, pid, data, { foto: fotoJpeg(i + 1) });
+    const data = i === INDEKS_ANAK ? dataPesertaAnak() : dataPeserta();
+    const r = await daftar(akun, pid, data);
     keluaranSah("daftarProgram", r);
     assert.deepEqual(r, { status: "menunggu" }, `peserta ${i + 1}: seleksi manual`);
   }
   for (const [akun, peran] of [[tentorA, "tentor"], [tentorB, "tentor"], [fasilA, "fasilitator"], [fasilB, "fasilitator"]]) {
-    assert.deepEqual(await daftar(akun, pid, dataStaf(akun.namaLengkap), { peran }), { status: "menunggu" }, akun.namaLengkap);
+    assert.deepEqual(await daftar(akun, pid, dataStaf(), { peran }), { status: "menunggu" }, akun.namaLengkap);
   }
 
   const program = await baca(`program/${pid}`);
@@ -432,15 +450,21 @@ test("2. pendaftaran: 7 peserta (satu di bawah 18 dengan wali), 2 tentor, 2 fasi
     assert.equal(d.status, "menunggu");
     assert.equal(d.fotoPath, jalurFoto(pid, d.id));
     assert.equal(await adaFoto(pid, d.id), true, `foto ${d.id}`);
+    const unggahan = d.data.isian.bukti.berkas;
+    assert.match(unggahan.path, new RegExp(`^foto/${pid}/${d.id}/tanya_bukti_[0-9a-f]{20}$`), d.id);
+    assert.deepEqual(await berkasDi(bucket, `foto/${pid}/${d.id}/`), [jalurFoto(pid, d.id), unggahan.path].sort(), d.id);
     const anggota = await baca(`keanggotaan/${d.id}`);
     assert.deepEqual([anggota.programId, anggota.peran, anggota.status, anggota.kelas], [pid, d.peran, "menunggu", null]);
   }
   const dokAnak = await baca(P(`pendaftar/${anak.uid}`));
-  assert.deepEqual(dokAnak.data.wali, dataPesertaAnak("x").wali);
-  assert.deepEqual([dokAnak.data.setuju.waliRekaman, dokAnak.data.setuju.waliFoto, dokAnak.data.setuju.versi], [true, true, S.VERSI_KEBIJAKAN]);
+  assert.deepEqual([dokAnak.data.setuju.izinOrangTua, dokAnak.data.setuju.versi], [true, S.VERSI_KEBIJAKAN]);
+  // Salinan profil dan jawaban (A-163, A-165).
+  assert.deepEqual([dokAnak.data.nama, dokAnak.data.jenjang, dokAnak.data.sekolah, dokAnak.data.kelas], [anak.namaLengkap, "sma", "SMAN 1 Dukun", "X"]);
+  assert.deepEqual(dokAnak.data.isian.motivasi, { teks: MOTIVASI });
+  const dokTentor = await baca(P(`pendaftar/${tentorA.uid}`));
+  assert.deepEqual([dokTentor.data.kampus, dokTentor.data.jurusan, dokTentor.data.angkatan], ["Universitas Contoh", "Teknik Sipil", "2022"]);
   assert.ok(ms(dokAnak.data.setuju.pada) > STEMPEL - MENIT, "setuju.pada ditulis server");
   assert.equal((await baca(P(`pendaftar/${tentorA.uid}`))).peran, "tentor");
-  assert.equal((await baca(`pengguna/${p[0].uid}`)).noHp, "081234567890", "subset aman disalin ke profil");
 
   // Foto hanya lewat server: pemilik mengambil fotonya sendiri, orang lain tidak.
   const foto = await p[0].panggil("ambilFoto", { programId: pid });
@@ -449,13 +473,14 @@ test("2. pendaftaran: 7 peserta (satu di bawah 18 dengan wali), 2 tentor, 2 fasi
 
   // Peran kedua di program yang sama ditolak, tanpa menimpa foto dan data yang ada.
   await harusGagal(
-    daftar(p[0], pid, dataStaf(p[0].namaLengkap), { peran: "tentor", foto: fotoJpeg(99) }),
+    daftar(p[0], pid, dataStaf(), { peran: "tentor" }),
     "failed-precondition",
     "Kamu sudah mendaftar sebagai peserta di program ini.",
     "peran kedua",
   );
   assert.equal((await baca(P(`pendaftar/${p[0].uid}`))).peran, "peserta");
   assert.deepEqual(await unduhFoto(pid, p[0].uid), Buffer.from(fotoJpeg(1).base64, "base64"), "foto lama tidak tertimpa panggilan yang ditolak");
+  assert.equal((await berkasDi(bucket, `foto/${pid}/${p[0].uid}/`)).length, 2, "panggilan yang ditolak tidak meninggalkan berkas");
 
   // Program bimbel LAIN yang terbit (program uji yang disemai; hanya dipakai untuk kunci satu-program dan balapan).
   const dasar = fixtureSah("program", "bimbel lengkap 7 mapel 2 kelas 3 fase").data;
@@ -474,20 +499,20 @@ test("2. pendaftaran: 7 peserta (satu di bawah 18 dengan wali), 2 tentor, 2 fasi
       jumlahFasilitator: 0,
       berakhir: Timestamp.fromMillis(Date.now() + 90 * HARI),
       pendaftaran: {
-        peserta: { info: "", pertanyaan: [] },
+        peserta: { info: "", pertanyaan: [], jenjang: ["sma"] },
         tentor: { ...dasar.pendaftaran.tentor, ...jendela, kuota: 5 },
         fasilitator: { ...dasar.pendaftaran.fasilitator, ...jendela, kuota: 5 },
       },
     }),
   );
-  await harusGagal(daftar(p[0], PID_LAIN, dataPeserta(p[0].namaLengkap)), "failed-precondition", `Kamu masih terdaftar di program lain: ${JUDUL}.`, "program lain");
+  await harusGagal(daftar(p[0], PID_LAIN, dataPeserta()), "failed-precondition", `Kamu masih terdaftar di program lain: ${JUDUL}.`, "program lain");
   assert.equal(await baca(`program/${PID_LAIN}/pendaftar/${p[0].uid}`), undefined);
   assert.equal(await adaFoto(PID_LAIN, p[0].uid), false);
   assert.equal((await baca(`keanggotaan/${p[0].uid}`)).programId, pid);
 
   // Satu akun mendaftar ke dua program SERENTAK: keadaan akhir tepat satu pendaftaran (siapa yang menang tidak ditegaskan).
   const tujuan = [pid, PID_LAIN];
-  const coba = (programId) => galat(daftar(balap, programId, dataPeserta(balap.namaLengkap)));
+  const coba = (programId) => galat(daftar(balap, programId, dataPeserta()));
   let akhir = await Promise.all(tujuan.map(coba));
   for (let i = 0; i < 6 && akhir.some((g) => g !== null && ["aborted", "already-exists"].includes(g.code)); i++) {
     // Galat balapan sementara ("Server sedang sibuk.") diulang seperti klien sungguhan.
@@ -551,7 +576,7 @@ test("3. kelolaPendaftar: putuskan (terima, tolak satu), bagiKelas, aturSlot; ke
   const tolak = await baca(P(`pendaftar/${p[6].uid}`));
   assert.deepEqual([tolak.status, tolak.kelas, tolak.diputuskanOleh], ["ditolak", null, admin.uid]);
   assert.equal(await baca(`keanggotaan/${p[6].uid}`), undefined, "ditolak: tanpa keanggotaan");
-  await harusGagal(daftar(p[6], pid, dataPeserta(p[6].namaLengkap)), "failed-precondition", "Pendaftaranmu di program ini tidak diterima.", "ditolak lengket");
+  await harusGagal(daftar(p[6], pid, dataPeserta()), "failed-precondition", "Pendaftaranmu di program ini tidak diterima.", "ditolak lengket");
   for (const i of [0, 1, 3, 4]) {
     const anggota = await baca(`keanggotaan/${p[i].uid}`);
     assert.deepEqual([anggota.status, anggota.kelas, anggota.nama], ["diterima", i < 2 ? "A" : "B", p[i].namaLengkap]);
@@ -1002,7 +1027,7 @@ test("8. data pribadi: satu peserta keluarProgram, satu peserta hapusAkunSaya; p
 
   // a3 keluar dari program: akun tetap, semua datanya di program hilang.
   const profilA3Sebelum = await baca(`pengguna/${a3.uid}`);
-  for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat"]) assert.ok(kolom in profilA3Sebelum, `prasyarat: data profil ${kolom} ada`);
+  for (const kolom of ["noHp", "alamat", "tanggalLahir", "jenjang", "minat", "adaFoto"]) assert.ok(kolom in profilA3Sebelum, `prasyarat: data profil ${kolom} ada`);
   const keluar = await a3.panggil("keluarProgram", { programId: pid });
   keluaranSah("keluarProgram", keluar);
   assert.deepEqual(keluar, { keluar: true });
@@ -1036,8 +1061,8 @@ test("8. data pribadi: satu peserta keluarProgram, satu peserta hapusAkunSaya; p
   assert.deepEqual(await koleksi(P("catatanInternal")), []);
   const { [a3.uid]: _a3, [b1.uid]: _b1, ...harap } = skorLain;
   assert.deepEqual(await skorSemua(), harap, "skor orang lain tidak berubah");
-  // 9 pendaftar, masing-masing foto formal + bukti Instagram + bukti YouTube.
-  assert.equal((await berkasDi(bucket, `foto/${pid}/`)).length, 27);
+  // 9 pendaftar, masing-masing salinan foto profil dan satu berkas jawaban.
+  assert.equal((await berkasDi(bucket, `foto/${pid}/`)).length, 18);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -1133,7 +1158,7 @@ test("10. retensi: 13 bulan setelah berakhir hanya rekaman; 25 bulan data pesert
     pertemuan: (await koleksi(P("pertemuan"))).length,
   });
   const sebelum = await hitung();
-  assert.deepEqual(sebelum, { pendaftar: 9, absen: 3, skor: 4, abstrak: 1, koreksi: 1, foto: 27, slot: 14, materi: 2, meet: 14, pertemuan: 42 });
+  assert.deepEqual(sebelum, { pendaftar: 9, absen: 3, skor: 4, abstrak: 1, koreksi: 1, foto: 18, slot: 14, materi: 2, meet: 14, pertemuan: 42 });
 
   // Belum jatuh tempo (berakhir masih di masa depan): tidak ada yang dilakukan.
   assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
@@ -1249,7 +1274,8 @@ test("12. kebersihan akhir: koleksi akar kembali seperti awal, kecuali yang menu
   // Storage: tidak ada berkas baru yang tersisa (foto dan materi program terhapus; tidak ada gambar bank atau soal). Foto formal
   // akun (`fotoAkun/{uid}/formal`, A-144) milik akun yang masih ada, jadi tetap; milik akun yang dihapus (b1) sudah hilang.
   const akhir = await berkasDi(bucket);
-  assert.deepEqual(akhir.filter((n) => !n.startsWith("fotoAkun/")), berkasAwal);
+  const tanpaFotoAkun = (daftarBerkas) => daftarBerkas.filter((n) => !n.startsWith("fotoAkun/"));
+  assert.deepEqual(tanpaFotoAkun(akhir), tanpaFotoAkun(berkasAwal));
   const fotoAkun = akhir.filter((n) => n.startsWith("fotoAkun/"));
   assert.ok(fotoAkun.length > 0, "pendaftar yang akunnya masih ada tetap punya foto akun");
   for (const n of fotoAkun) assert.match(n, /^fotoAkun\/[^/]+\/formal$/);

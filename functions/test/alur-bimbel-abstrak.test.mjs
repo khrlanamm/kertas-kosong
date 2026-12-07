@@ -164,7 +164,7 @@ const dokAbstrak = ({ uid, pertemuanId, status = "diajukan", poin = 0, teks = TE
 const dokSkor = (uid, o = {}) => ({ uid, nama: "Siti A.", kelas: "A", poin: 0, hadir: 0, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, diperbarui: ts(BASIS), ...o });
 
 function dokPendaftarPeserta(pid, uid, { status = "diterima", kelas = "A", nama = "Siti Aminah" } = {}) {
-  const f = fixtureSah("pendaftar", "peserta dewasa tanpa wali, diterima berkelas").data;
+  const f = fixtureSah("pendaftar", "peserta dewasa gap year, diterima berkelas").data;
   const d = {
     ...f,
     uid,

@@ -49,7 +49,7 @@ const ms = (v) => (v !== null && typeof v === "object" && typeof v.toMillis === 
 
 const PROGRAM = fixtureSah("program", "bimbel lengkap 7 mapel 2 kelas 3 fase").data;
 const SEMINAR = fixtureSah("program", "seminar lama dengan kuota besar").data;
-const PENDAFTAR = fixtureSah("pendaftar", "peserta dewasa tanpa wali, diterima berkelas").data;
+const PENDAFTAR = fixtureSah("pendaftar", "peserta dewasa gap year, diterima berkelas").data;
 const PENDAFTAR_SEMINAR = fixtureSah("pendaftar", "seminar tanpa foto dan tanpa peran").data;
 
 /** Program bimbel `uji` (dilewati retensi; boleh dihapus `hapusProgram`) kecuali diubah. */

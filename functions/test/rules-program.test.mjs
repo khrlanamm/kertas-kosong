@@ -20,6 +20,7 @@ import {
   updateDoc,
   where,
 } from "firebase/firestore";
+import { profilLengkap } from "./bantu-profil.mjs";
 
 let env;
 before(async () => {
@@ -194,24 +195,13 @@ test("catatan pelanggaran hanya bisa bertambah", async () => {
   await assertFails(updateDoc(ref, { pelanggaran: "nol" }));
 });
 
-test("profil boleh menyimpan data pendaftaran tambahan", async () => {
+test("profil boleh menyimpan data pendaftaran sesuai jenjang; kolom lama dan kolom asing ditolak", async () => {
   const db = sebagai("s9");
-  await assertSucceeds(
-    setDoc(doc(db, "pengguna/s9"), {
-      nama: "S9",
-      email: "s9@k3.id",
-      peran: "siswa",
-      sekolah: "SMA",
-      kelas: "Kelas XII",
-      kota: "Gresik",
-      alamat: "Jl. Mawar 1",
-      minat: [{ kampus: "UNESA", jurusan: "Matematika" }],
-      tanggalLahir: "2009-05-17",
-      eligibleSnbp: "ya",
-      nomorSnbp: "4270012345",
-      setujuData: true,
-    }),
-  );
+  const profil = { ...profilLengkap("s2"), email: "s9@k3.id", peran: "siswa" };
+  for (const lama of [{ eligibleSnbp: "ya" }, { nomorSnbp: "4270012345" }]) {
+    await assertFails(setDoc(doc(db, "pengguna/s9"), { ...profil, ...lama }));
+  }
+  await assertSucceeds(setDoc(doc(db, "pengguna/s9"), profil));
   await assertFails(updateDoc(doc(db, "pengguna/s9"), { hobi: "membaca" }));
 });
 

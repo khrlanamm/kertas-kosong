@@ -9,7 +9,8 @@ import { getStorage } from "firebase-admin/storage";
 import { getFirestore as firestoreAdmin } from "firebase-admin/firestore";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { deleteDoc, deleteField, doc, getDoc, setDoc, Timestamp, updateDoc } from "firebase/firestore";
-import { buatKlien, tandaiTerverifikasi, tutupKlien } from "./bantu.mjs";
+import { buatKlien, tandaiTerverifikasi, tutupKlien, unggahFoto } from "./bantu.mjs";
+import { dataStaf as dataStafDasar, pendaftaranTerbuka, profilAnak, profilLengkap, setuju } from "./bantu-profil.mjs";
 import { fixtureSah, galatDari as galatMentah, PROYEK, siapkanAlur } from "./bantu-alur-bimbel.mjs";
 
 /**
@@ -22,20 +23,15 @@ async function galatDari(janji) {
 }
 
 const S = await import("../lib/bimbel/skema.js");
-const P = await import("../lib/pendaftaran.js");
 const T = await import("../lib/bimbel/daftar/transaksi.js");
+const { susunPendaftaran } = await import("../lib/bimbel/daftar/susun.js");
+const { salinProfil } = await import("../lib/profil.js");
 
 const MENIT = 60_000;
 const JAM = 60 * MENIT;
 const HARI = 24 * JAM;
 const waktu = (selisihMs) => Timestamp.fromMillis(Date.now() + selisihMs);
 const MAKS_FOTO = 1572864;
-
-// Kunci profil yang boleh ada di pengguna/{uid} (profilValid di firestore.rules).
-const KUNCI_PROFIL = [
-  "nama", "email", "peran", "sekolah", "kelas", "kota", "noHp", "alamat", "minat", "tanggalLahir", "eligibleSnbp",
-  "nomorSnbp", "wali", "setujuData", "setujuWali", "versiPersetujuan", "dibuat", "diperbarui",
-];
 
 let alur;
 let appAdmin;
@@ -59,6 +55,9 @@ after(async () => {
 
 const PROGRAM_DASAR = fixtureSah("program", "bimbel lengkap 7 mapel 2 kelas 3 fase").data;
 
+/** Semua jenjang diterima, supaya tes yang tidak menguji jenjang bebas memakai satu akun untuk peran apa pun. */
+const SEMUA = [...S.ENUM.jenjang];
+
 /** Program bimbel terbit; pendaftaran ketiga peran terbuka sekarang. Bidang boleh ditimpa lewat `lebih` atau `staf`. */
 function programBimbel(lebih = {}, { tentor = {}, fasilitator = {} } = {}) {
   const dasar = PROGRAM_DASAR.pendaftaran;
@@ -76,9 +75,9 @@ function programBimbel(lebih = {}, { tentor = {}, fasilitator = {} } = {}) {
     jumlahFasilitator: 0,
     berakhir: waktu(90 * HARI),
     pendaftaran: {
-      peserta: dasar.peserta,
-      tentor: { ...dasar.tentor, buka: waktu(-JAM), tutup: waktu(HARI), kuota: 5, ...tentor },
-      fasilitator: { ...dasar.fasilitator, buka: waktu(-JAM), tutup: waktu(HARI), kuota: 5, ...fasilitator },
+      peserta: { ...dasar.peserta, jenjang: SEMUA },
+      tentor: { ...dasar.tentor, buka: waktu(-JAM), tutup: waktu(HARI), kuota: 5, jenjang: SEMUA, ...tentor },
+      fasilitator: { ...dasar.fasilitator, buka: waktu(-JAM), tutup: waktu(HARI), kuota: 5, jenjang: SEMUA, ...fasilitator },
     },
     ...lebih,
   };
@@ -97,6 +96,7 @@ function programSeminar(lebih = {}) {
     jumlahPendaftar: 0,
     waktuAcara: "Sabtu, 6 Maret 2027",
     tempat: "Aula Contoh",
+    pendaftaran: pendaftaranTerbuka(),
     dibuat: waktu(-HARI),
     diperbarui: waktu(-HARI),
     ...lebih,
@@ -130,66 +130,17 @@ const anggotaSeed = (uid, programId, lebih = {}) => ({
 });
 const semaiAnggota = (uid, programId, lebih) => alur.seed((db) => setDoc(doc(db, `keanggotaan/${uid}`), anggotaSeed(uid, programId, lebih)));
 
-const tahunIni = new Date().getUTCFullYear();
-/** Tanggal lahir yang selalu berusia tepat `usia` tahun (lahir 1 Januari). */
-const lahirUsia = (usia) => `${tahunIni - usia}-01-01`;
-
-const motivasi = "Saya ingin belajar bersama dan bertumbuh di program ini. ".repeat(3);
-
-function dataPeserta(lebih = {}) {
-  return {
-    nama: "Siti Aminah",
-    sekolah: "SMA Contoh 1",
-    kelas: "Kelas XII",
-    kota: "Kota Contoh",
-    noHp: "081234567890",
-    alamat: "Jalan Contoh Nomor 1, Kota Contoh",
-    minat: [{ kampus: "Universitas Contoh", jurusan: "Teknik Contoh" }],
-    tanggalLahir: lahirUsia(20),
-    eligibleSnbp: "tidak",
-    nomorSnbp: "",
-    motivasi,
-    setuju: { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN },
-    ...lebih,
-  };
-}
-
-const wali = { nama: "Aminah Contoh", noHp: "081298765432", hubungan: "Ibu" };
-const dataPesertaAnak = (lebih = {}) =>
-  dataPeserta({
-    tanggalLahir: lahirUsia(16),
-    wali,
-    setuju: { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN, waliRekaman: true, waliFoto: true },
-    ...lebih,
-  });
-
-function dataStaf(lebih = {}) {
-  return {
-    nama: "Budi Contoh",
-    noHp: "081211112222",
-    alamat: "Jalan Contoh Nomor 2, Kota Contoh",
-    kota: "Kota Contoh",
-    kampus: "Universitas Contoh",
-    jurusan: "Matematika",
-    angkatan: "2023",
-    pilihanMapel: ["pk", "pm"],
-    pengalaman: "Pernah mengajar privat dua tahun.",
-    kesanggupan: true,
-    setuju: { data: true, rekaman: true, tampilTim: true, versi: S.VERSI_KEBIJAKAN },
-    ...lebih,
-  };
-}
-
-const dataSeminar = (lebih = {}) => ({
-  nama: "Adik Pejuang",
-  sekolah: "SMAN 1 Dukun",
-  kelas: "Kelas XII",
-  kota: "Gresik",
-  noHp: "081234567890",
-  alamat: "Jl. Raya Dukun 1",
-  minat: [{ kampus: "UNESA", jurusan: "Pendidikan Matematika" }],
-  ...lebih,
-});
+// `data` yang dikirim formulir: persetujuan (dan isian staf). Data akun diambil server dari profil (A-163).
+const dataPeserta = (lebih = {}) => ({ setuju: setuju("peserta"), ...lebih });
+const dataPesertaAnak = () => dataPeserta({ setuju: setuju("peserta", { izinOrangTua: true }) });
+const dataStaf = (lebih = {}) =>
+  dataStafDasar({ pilihanMapel: ["pk", "pm"], pengalaman: "Pernah mengajar privat dua tahun.", ...lebih });
+const dataSeminar = (lebih = {}) => ({ setuju: setuju("seminar"), ...lebih });
+const PROFIL_ANAK = (() => {
+  const { tanggalLahir, kelas, setujuWali } = profilAnak();
+  return { tanggalLahir, kelas, setujuWali };
+})();
+const ubahProfil = (uid, perubahan) => alur.seed((db) => updateDoc(doc(db, `pengguna/${uid}`), perubahan));
 
 const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d];
@@ -210,7 +161,7 @@ const adaFotoAkun = async (uid) => (await bucket.file(jalurFotoAkun(uid)).exists
 const unduhFotoAkun = async (uid) => (await bucket.file(jalurFotoAkun(uid)).download())[0];
 const simpanFotoAkunSeed = (uid, byte = buatBerkas(JPEG, 4096, 5), contentType = "image/jpeg") =>
   bucket.file(jalurFotoAkun(uid)).save(byte, { contentType, resumable: false, metadata: { metadata: { pemilik: uid } } });
-const FOTO_AKUN_BELUM = "Foto formal belum ada di profil. Unggah foto formal di halaman Profil lebih dulu.";
+const FOTO_AKUN_BELUM = "Foto profil belum ada. Unggah di halaman Profil lebih dulu.";
 const adaFoto = async (pid, uid) => (await bucket.file(jalurFoto(pid, uid)).exists())[0];
 const unduhFoto = async (pid, uid) => (await bucket.file(jalurFoto(pid, uid)).download())[0];
 const simpanFotoSeed = (pid, uid, byte = buatBerkas(JPEG, 4096), contentType = "image/jpeg") =>
@@ -226,7 +177,7 @@ const pendaftarSeed = (pid, uid, lebih = {}) => ({
   programId: pid,
   jenis: "bimbel",
   peran: "peserta",
-  data: dataPeserta({ setuju: { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN, pada: waktu(-HARI) } }),
+  data: { ...salinProfil(profilLengkap()), setuju: { ...setuju("peserta"), pada: waktu(-HARI) } },
   fotoPath: jalurFoto(pid, uid),
   status: "menunggu",
   kelas: null,
@@ -251,11 +202,10 @@ function tanpaUndefined(nilai) {
 }
 const panggil = (akun, nama, data) => akun.panggil(nama, tanpaUndefined(data));
 
-/** Daftar sebagai peserta dewasa dengan foto JPEG kecil; `lebih` menimpa isi permintaan. */
-const daftarPeserta = (akun, programId, lebih = {}) =>
-  panggil(akun, "daftarProgram", { programId, data: dataPeserta(), foto: fotoJpeg(), ...lebih });
+/** Daftar sebagai peserta (data akun dan foto dari profil); `lebih` menimpa isi permintaan. */
+const daftarPeserta = (akun, programId, lebih = {}) => panggil(akun, "daftarProgram", { programId, data: dataPeserta(), ...lebih });
 const daftarStaf = (akun, programId, peran, lebih = {}) =>
-  panggil(akun, "daftarProgram", { programId, peran, data: dataStaf(), foto: fotoJpeg(), ...lebih });
+  panggil(akun, "daftarProgram", { programId, peran, data: dataStaf(), ...lebih });
 const daftarSeminar = (akun, programId, lebih = {}) => panggil(akun, "daftarProgram", { programId, data: dataSeminar(), ...lebih });
 const batal = (akun, programId) => panggil(akun, "batalDaftarProgram", { programId });
 const ambilFoto = (akun, data) => panggil(akun, "ambilFoto", data);
@@ -334,9 +284,11 @@ async function pindaiJejakProgram(pid, cari) {
 // Peserta
 
 describe("peserta", () => {
-  test("peserta dewasa: pendaftar, keanggotaan, foto, penghitung, dan profil", async () => {
+  test("peserta dewasa: pendaftar dari salinan profil, keanggotaan, foto, penghitung; profil tidak ditulis", async () => {
     const pid = await semaiProgram();
     const a = await alur.akun("peserta-dewasa");
+    const profilAwal = await alur.baca(`pengguna/${a.uid}`);
+    assert.equal(profilAwal.adaFoto, true, "prasyarat: server menandai foto profil (A-162)");
     const sebelum = Date.now();
     const hasil = await daftarPeserta(a, pid);
     assert.deepEqual(hasil, { status: "menunggu" });
@@ -353,25 +305,21 @@ describe("peserta", () => {
     assert.equal(p.kelas, null);
     assert.equal(p.catatanAdmin, "");
     assert.equal(p.fotoPath, jalurFoto(pid, a.uid));
-    assert.equal(p.data.nama, "Siti Aminah");
-    assert.equal(p.data.motivasi.length > 100, true);
-    assert.equal("foto" in p.data, false, "foto tidak disimpan di dokumen");
-    assert.deepEqual(
-      { ...p.data.setuju, pada: undefined },
-      { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN, pada: undefined },
-    );
-    assert.ok(ms(p.data.setuju.pada) >= sebelum - 1000 && ms(p.data.setuju.pada) <= Date.now() + 1000, "setuju.pada dari jam server");
+    const { setuju: tersimpan, ...salinan } = p.data;
+    assert.deepEqual(salinan, salinProfil(profilAwal), "data = salinan profil, tanpa isian");
+    assert.deepEqual({ ...tersimpan, pada: undefined }, { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN, pada: undefined });
+    assert.ok(ms(tersimpan.pada) >= sebelum - 1000 && ms(tersimpan.pada) <= Date.now() + 1000, "setuju.pada dari jam server");
     assert.ok(ms(p.dibuat) >= sebelum - 1000);
 
     const k = await bacaAnggota(a.uid);
     assert.deepEqual(S.periksaBentukDokumen("keanggotaan", k, a.uid), []);
     assert.deepEqual(
       { ...k, dibuat: undefined, diperbarui: undefined },
-      { uid: a.uid, programId: pid, peran: "peserta", status: "menunggu", kelas: null, mapel: [], nama: "Siti Aminah", dibuat: undefined, diperbarui: undefined },
+      { uid: a.uid, programId: pid, peran: "peserta", status: "menunggu", kelas: null, mapel: [], nama: profilAwal.nama, dibuat: undefined, diperbarui: undefined },
     );
 
-    // Foto di bucket: isi sama, tipe tersimpan, metadata pemilik.
-    assert.ok((await unduhFoto(pid, a.uid)).equals(buatBerkas(JPEG)));
+    // Salinan foto profil di bucket: isi sama, tipe tersimpan, metadata pemilik.
+    assert.ok((await unduhFoto(pid, a.uid)).equals(await unduhFotoAkun(a.uid)));
     const [meta] = await bucket.file(jalurFoto(pid, a.uid)).getMetadata();
     assert.equal(meta.contentType, "image/jpeg");
     assert.equal(meta.metadata.pemilik, a.uid);
@@ -382,23 +330,7 @@ describe("peserta", () => {
     assert.equal(program.jumlahFasilitator, 0);
     assert.equal(ms(program.diperbarui), ms(PROGRAM_DASAR.diperbarui), "program.diperbarui (token konkurensi simpan) tidak disentuh");
 
-    // Profil: bidang lama peserta tersalin, hanya kunci whitelist, dan tetap sah menurut rules (klien bisa menyuntingnya).
-    const profil = await alur.baca(`pengguna/${a.uid}`);
-    assert.equal(profil.nama, "Siti Aminah");
-    assert.equal(profil.noHp, "081234567890");
-    assert.equal(profil.alamat, "Jalan Contoh Nomor 1, Kota Contoh");
-    assert.equal(profil.kota, "Kota Contoh");
-    assert.equal(profil.sekolah, "SMA Contoh 1");
-    assert.equal(profil.tanggalLahir, lahirUsia(20));
-    assert.equal(profil.eligibleSnbp, "tidak");
-    assert.equal(profil.nomorSnbp, "");
-    assert.deepEqual(profil.minat, dataPeserta().minat);
-    assert.equal("wali" in profil, false);
-    assert.equal("motivasi" in profil, false);
-    assert.equal("setuju" in profil, false);
-    for (const kunci of Object.keys(profil)) assert.ok(KUNCI_PROFIL.includes(kunci), `kunci profil di luar whitelist: ${kunci}`);
-    await updateDoc(doc(a.db, `pengguna/${a.uid}`), { kota: "Kota Baru" });
-    assert.equal((await alur.baca(`pengguna/${a.uid}`)).kota, "Kota Baru");
+    assert.deepEqual(await alur.baca(`pengguna/${a.uid}`), profilAwal, "profil tidak ditulis pendaftaran");
   });
 
   test("pemilik membaca pendaftar dan keanggotaannya lewat rules; orang lain tidak; admin membaca", async () => {
@@ -415,51 +347,27 @@ describe("peserta", () => {
     await assert.rejects(getDoc(doc(lain.db, `keanggotaan/${a.uid}`)), /permission|insufficient/i);
   });
 
-  test("peserta di bawah 18: butuh persetujuan wali, data wali, dan hubungan; tersimpan lengkap", async () => {
+  test("di bawah 18 menurut profil: wajib izin orang tua untuk peserta, staf, dan seminar (A-165)", async () => {
     const pid = await semaiProgram();
-    const a = await alur.akun("peserta-anak");
-    const tanpaPersetujuanWali = dataPesertaAnak({ setuju: { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN } });
-    await harapGalat(
-      daftarPeserta(a, pid, { data: tanpaPersetujuanWali }),
-      "invalid-argument",
-      "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.",
-      "tanpa persetujuan wali",
-    );
-    await harapGalat(
-      daftarPeserta(a, pid, { data: dataPesertaAnak({ setuju: { ...dataPesertaAnak().setuju, waliFoto: false } }) }),
-      "invalid-argument",
-      "Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.",
-      "waliFoto false",
-    );
-    await harapGalat(
-      daftarPeserta(a, pid, { data: dataPesertaAnak({ wali: undefined }) }),
-      "invalid-argument",
-      "Nama orang tua atau wali wajib diisi untuk peserta di bawah 18 tahun.",
-      "tanpa wali",
-    );
-    await harapGalat(
-      daftarPeserta(a, pid, { data: dataPesertaAnak({ wali: { nama: "Aminah Contoh", noHp: "081298765432" } }) }),
-      "invalid-argument",
-      "Hubungan dengan peserta wajib diisi.",
-      "tanpa hubungan",
-    );
+    const seminar = await semaiSeminar();
+    const a = await alur.akun("peserta-anak", { profil: PROFIL_ANAK });
+    const pesan = "Persetujuan orang tua atau wali wajib untuk pendaftar di bawah 18 tahun.";
+    await harapGalat(daftarPeserta(a, pid), "invalid-argument", pesan, "tanpa izin");
+    await harapGalat(daftarPeserta(a, pid, { data: dataPeserta({ setuju: setuju("peserta", { izinOrangTua: false }) }) }), "invalid-argument", pesan, "izin false");
+    await harapGalat(daftarStaf(a, pid, "tentor"), "invalid-argument", pesan, "staf");
+    await harapGalat(daftarSeminar(a, seminar), "invalid-argument", pesan, "seminar");
     await tidakAdaJejak(pid, a.uid);
+    assert.equal(await bacaPendaftar(seminar, a.uid), undefined);
 
     assert.deepEqual(await daftarPeserta(a, pid, { data: dataPesertaAnak() }), { status: "menunggu" });
-    const p = await bacaPendaftar(pid, a.uid);
-    assert.deepEqual(p.data.wali, wali);
-    assert.equal(p.data.setuju.waliRekaman, true);
-    assert.equal(p.data.setuju.waliFoto, true);
-    assert.deepEqual((await alur.baca(`pengguna/${a.uid}`)).wali, wali);
-  });
+    assert.equal((await bacaPendaftar(pid, a.uid)).data.setuju.izinOrangTua, true);
+    await daftarSeminar(a, seminar, { data: dataSeminar({ setuju: setuju("seminar", { izinOrangTua: true }) }) });
+    assert.equal((await bacaPendaftar(seminar, a.uid)).data.setuju.izinOrangTua, true);
 
-  test("peserta dewasa tidak membawa wali: wali dibuang dari profil bila sebelumnya ada", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("peserta-wali-hilang");
-    await alur.seed((db) => updateDoc(doc(db, `pengguna/${a.uid}`), { wali }));
-    await daftarPeserta(a, pid);
-    assert.equal("wali" in (await alur.baca(`pengguna/${a.uid}`)), false);
-    assert.equal("wali" in (await bacaPendaftar(pid, a.uid)).data, false);
+    // Orang dewasa yang mengirim centang itu: tidak disimpan.
+    const dewasa = await alur.akun("peserta-dewasa-izin");
+    await daftarPeserta(dewasa, pid, { data: dataPesertaAnak() });
+    assert.equal("izinOrangTua" in (await bacaPendaftar(pid, dewasa.uid)).data.setuju, false);
   });
 
   test("versi kebijakan salah atau hilang ditolak dan tidak menulis apa pun", async () => {
@@ -476,29 +384,22 @@ describe("peserta", () => {
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 0);
   });
 
-  test("persetujuan yang tidak lengkap, surat motivasi pendek, dan pertanyaan tambahan divalidasi", async () => {
+  test("persetujuan yang tidak lengkap dan isian pertanyaan yang tidak dikenal ditolak; jawaban tersimpan", async () => {
     const pid = await semaiProgram();
     const a = await alur.akun("peserta-validasi");
-    const setuju = { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN };
     await harapGalat(
-      daftarPeserta(a, pid, { data: dataPeserta({ setuju: { ...setuju, kontrak: false } }) }),
+      daftarPeserta(a, pid, { data: dataPeserta({ setuju: setuju("peserta", { kontrak: false }) }) }),
       "invalid-argument",
       "Semua persetujuan wajib dicentang.",
     );
     await harapGalat(
-      daftarPeserta(a, pid, { data: dataPeserta({ motivasi: "Terlalu pendek." }) }),
+      daftarPeserta(a, pid, { isian: { lain: { teks: "x" } } }),
       "invalid-argument",
-      "Surat motivasi minimal 100 karakter.",
-    );
-    await harapGalat(
-      daftarPeserta(a, pid, { data: dataPeserta({ tambahan: { tidakAda: "x" } }) }),
-      "invalid-argument",
-      "Pertanyaan tidak dikenal.",
+      "Jawaban memuat pertanyaan yang tidak ada di formulir ini.",
     );
     await tidakAdaJejak(pid, a.uid);
-    // Jawaban pertanyaan program tersimpan di data.tambahan.
-    await daftarPeserta(a, pid, { data: dataPeserta({ tambahan: { asal: "Dari teman" } }) });
-    assert.deepEqual((await bacaPendaftar(pid, a.uid)).data.tambahan, { asal: "Dari teman" });
+    await daftarPeserta(a, pid, { isian: { asal: { teks: "Dari teman" } } });
+    assert.deepEqual((await bacaPendaftar(pid, a.uid)).data.isian, { asal: { teks: "Dari teman" } });
   });
 
   test("seleksi otomatis: peserta langsung diterima dan keanggotaannya diterima", async () => {
@@ -517,9 +418,9 @@ describe("peserta", () => {
 // Staf
 
 describe("tentor dan fasilitator", () => {
-  test("tentor: pendaftar, keanggotaan, penghitung, foto, dan profil terbatas", async () => {
+  test("tentor: pendaftar memuat kampus, jurusan, dan angkatan dari profil; keanggotaan, penghitung, foto", async () => {
     const pid = await semaiProgram();
-    const a = await alur.akun("tentor-ok");
+    const a = await alur.akun("tentor-ok", { jenjang: "s1" });
     const profilAwal = await alur.baca(`pengguna/${a.uid}`);
     const hasil = await daftarStaf(a, pid, "tentor");
     assert.deepEqual(hasil, { status: "menunggu" });
@@ -534,7 +435,7 @@ describe("tentor dan fasilitator", () => {
     assert.equal(p.email, profilAwal.email);
     assert.equal(p.fotoPath, jalurFoto(pid, a.uid));
     assert.deepEqual(p.data.pilihanMapel, ["pk", "pm"]);
-    assert.equal(p.data.angkatan, "2023");
+    assert.deepEqual([p.data.kampus, p.data.fakultas, p.data.jurusan, p.data.angkatan], [profilAwal.s1.kampus, profilAwal.s1.fakultas, profilAwal.s1.prodi, profilAwal.s1.tahunMasuk]);
     assert.equal(p.data.kesanggupan, true);
     assert.equal(p.data.setuju.tampilTim, true);
     assert.equal(p.data.setuju.versi, S.VERSI_KEBIJAKAN);
@@ -546,7 +447,7 @@ describe("tentor dan fasilitator", () => {
     assert.equal(k.status, "menunggu");
     assert.equal(k.kelas, null);
     assert.deepEqual(k.mapel, []);
-    assert.equal(k.nama, "Budi Contoh");
+    assert.equal(k.nama, profilAwal.nama);
     assert.equal(k.programId, pid);
 
     assert.equal(await adaFoto(pid, a.uid), true);
@@ -554,19 +455,7 @@ describe("tentor dan fasilitator", () => {
     assert.equal(program.jumlahTentor, 1);
     assert.equal(program.jumlahPendaftar, 0, "penghitung peserta tidak ikut naik");
     assert.equal(program.jumlahFasilitator, 0);
-
-    // Profil: hanya nama, noHp, alamat, kota yang berubah; tidak ada bidang sekolah atau data staf.
-    const profil = await alur.baca(`pengguna/${a.uid}`);
-    assert.equal(profil.nama, "Budi Contoh");
-    assert.equal(profil.noHp, "081211112222");
-    assert.equal(profil.alamat, "Jalan Contoh Nomor 2, Kota Contoh");
-    assert.equal(profil.kota, "Kota Contoh");
-    assert.equal(profil.sekolah, profilAwal.sekolah);
-    assert.equal(profil.kelas, profilAwal.kelas);
-    for (const kunci of ["tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali", "kampus", "jurusan", "angkatan", "pilihanMapel"]) {
-      assert.equal(kunci in profil, false, `bidang ${kunci} tidak boleh ada di profil`);
-    }
-    for (const kunci of Object.keys(profil)) assert.ok(KUNCI_PROFIL.includes(kunci), `kunci profil di luar whitelist: ${kunci}`);
+    assert.deepEqual(await alur.baca(`pengguna/${a.uid}`), profilAwal);
   });
 
   test("fasilitator: penghitungnya sendiri", async () => {
@@ -605,77 +494,160 @@ describe("tentor dan fasilitator", () => {
     assert.equal((await bacaAnggota(f.uid)).status, "menunggu");
   });
 
-  test("persetujuan tampil di tim berupa boolean; kesanggupan wajib; data staf divalidasi", async () => {
+  test("persetujuan tampil di tim berupa boolean; kesanggupan wajib; versi kebijakan diperiksa", async () => {
     const pid = await semaiProgram();
     const a = await alur.akun("tentor-validasi");
-    const setuju = { data: true, rekaman: true, tampilTim: false, versi: S.VERSI_KEBIJAKAN };
-    await daftarStaf(a, pid, "tentor", { data: dataStaf({ setuju }) });
+    const tidakTampil = setuju("tentor", { tampilTim: false });
+    await daftarStaf(a, pid, "tentor", { data: dataStaf({ setuju: tidakTampil }) });
     assert.equal((await bacaPendaftar(pid, a.uid)).data.setuju.tampilTim, false, "boleh tidak tampil di tim");
 
     const b = await alur.akun("tentor-validasi-b");
     await harapGalat(daftarStaf(b, pid, "tentor", { data: dataStaf({ kesanggupan: false }) }), "invalid-argument", "Kesanggupan mengikuti program wajib dicentang.");
-    await harapGalat(daftarStaf(b, pid, "tentor", { data: dataStaf({ setuju: { ...setuju, tampilTim: "ya" } }) }), "invalid-argument", "Semua persetujuan wajib dicentang.");
-    await harapGalat(daftarStaf(b, pid, "tentor", { data: dataStaf({ setuju: { ...setuju, versi: "2026-11" } }) }), "invalid-argument", "Setujui kebijakan privasi terbaru lebih dulu.");
-    await harapGalat(daftarStaf(b, pid, "tentor", { data: dataStaf({ angkatan: "20" }) }), "invalid-argument", "Angkatan tidak valid. Isi tahun empat digit.");
-    await harapGalat(daftarStaf(b, pid, "tentor", { data: dataStaf({ kampus: "" }) }), "invalid-argument", "Kampus wajib diisi.");
+    await harapGalat(daftarStaf(b, pid, "tentor", { data: dataStaf({ setuju: { ...tidakTampil, tampilTim: "ya" } }) }), "invalid-argument", "Semua persetujuan wajib dicentang.");
+    await harapGalat(daftarStaf(b, pid, "tentor", { data: dataStaf({ setuju: { ...tidakTampil, versi: "2026-11" } }) }), "invalid-argument", "Setujui kebijakan privasi terbaru lebih dulu.");
     await tidakAdaJejak(pid, b.uid);
   });
 
-  test("pertanyaan tambahan staf: wajib dijawab dan tersimpan", async () => {
-    const pid = await semaiProgram({}, { tentor: { pertanyaan: [{ id: "motif", label: "Kenapa ingin mengajar?", wajib: true, maks: 200 }] } });
+  test("pertanyaan staf: wajib dijawab, batas panjang, dan tersimpan di data.isian", async () => {
+    const pertanyaan = [{ id: "motif", label: "Kenapa ingin mengajar?", jenis: "teks", wajib: true, maks: 200 }];
+    const pid = await semaiProgram({}, { tentor: { pertanyaan } });
     const a = await alur.akun("tentor-tambahan");
-    await harapGalat(daftarStaf(a, pid, "tentor"), "invalid-argument", 'Pertanyaan "Kenapa ingin mengajar?" wajib dijawab.');
-    await harapGalat(daftarStaf(a, pid, "tentor", { data: dataStaf({ tambahan: { motif: "x".repeat(201) } }) }), "invalid-argument");
-    await daftarStaf(a, pid, "tentor", { data: dataStaf({ tambahan: { motif: "Ingin berbagi ilmu." } }) });
-    assert.deepEqual((await bacaPendaftar(pid, a.uid)).data.tambahan, { motif: "Ingin berbagi ilmu." });
+    await harapGalat(daftarStaf(a, pid, "tentor"), "invalid-argument", 'Pertanyaan "Kenapa ingin mengajar?" wajib diisi.');
+    await harapGalat(daftarStaf(a, pid, "tentor", { isian: { motif: { teks: "x".repeat(201) } } }), "invalid-argument", 'Jawaban "Kenapa ingin mengajar?" maksimal 200 karakter.');
+    await daftarStaf(a, pid, "tentor", { isian: { motif: { teks: "Ingin berbagi ilmu." } } });
+    assert.deepEqual((await bacaPendaftar(pid, a.uid)).data.isian, { motif: { teks: "Ingin berbagi ilmu." } });
   });
 });
 
 // ---------------------------------------------------------------------------------------------
-// Foto
+// Syarat profil dan jenjang (A-163, A-164)
 
-describe("foto formal", () => {
-  test("pendaftaran pertama tanpa foto akun dan tanpa foto lama ditolak untuk semua peran (A-142)", async () => {
+const GALAT_PROFIL = "Lengkapi profil terlebih dahulu.";
+const GALAT_JENJANG = "Jenjang di profilmu tidak diterima untuk pendaftaran ini.";
+
+describe("syarat profil dan jenjang", () => {
+  test("profil yang belum lengkap ditolak untuk semua peran dan seminar, tanpa jejak", async () => {
     const pid = await semaiProgram();
-    const a = await alur.akun("foto-tanpa");
-    await harapGalat(daftarPeserta(a, pid, { foto: undefined }), "failed-precondition", FOTO_AKUN_BELUM, "peserta");
-    await harapGalat(daftarStaf(a, pid, "tentor", { foto: undefined }), "failed-precondition", FOTO_AKUN_BELUM, "tentor");
-    await harapGalat(daftarStaf(a, pid, "fasilitator", { foto: undefined }), "failed-precondition", FOTO_AKUN_BELUM, "fasilitator");
+    const seminar = await semaiSeminar();
+    const a = await alur.akun("profil-kurang");
+    const utuh = await alur.baca(`pengguna/${a.uid}`);
+    const kurang = {
+      "tanpa kode pos": { kodePos: deleteField() },
+      "nomor HP salah": { noHp: "123" },
+      "tanpa jenjang": { jenjang: deleteField() },
+      "tanpa minat": { minat: [] },
+      "tanpa persetujuan data": { setujuData: false },
+      "luar negeri tanpa kota": { negara: "Jepang" },
+    };
+    for (const [nama, perubahan] of Object.entries(kurang)) {
+      await ubahProfil(a.uid, perubahan);
+      await harapGalat(daftarPeserta(a, pid), "failed-precondition", GALAT_PROFIL, nama);
+      await harapGalat(daftarStaf(a, pid, "tentor"), "failed-precondition", GALAT_PROFIL, `${nama} (staf)`);
+      await harapGalat(daftarSeminar(a, seminar), "failed-precondition", GALAT_PROFIL, `${nama} (seminar)`);
+      await alur.seed((db) => setDoc(doc(db, `pengguna/${a.uid}`), utuh));
+    }
+    await tidakAdaJejak(pid, a.uid);
+    assert.equal(await bacaPendaftar(seminar, a.uid), undefined);
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" }, "profil utuh lolos");
+  });
+
+  test("tiap jenjang menyalin kolomnya sendiri; alamat luar negeri ikut", async () => {
+    const pid = await semaiProgram();
+    const harap = {
+      sma: ["alamat", "jenjang", "kelas", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tanggalLahir"],
+      gapYear: ["alamat", "jenjang", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tahunLulus", "tanggalLahir"],
+      s1: ["alamat", "angkatan", "fakultas", "jenjang", "jurusan", "kampus", "kodePos", "kota", "nama", "noHp", "provinsi", "setuju", "tanggalLahir"],
+      s2: ["alamat", "angkatan", "fakultas", "jenjang", "jurusan", "kampus", "kodePos", "kota", "nama", "noHp", "provinsi", "s1", "setuju", "tanggalLahir"],
+    };
+    for (const [jenjang, kunci] of Object.entries(harap)) {
+      const a = await alur.akun(`salin-${jenjang.toLowerCase()}`, { jenjang });
+      await daftarPeserta(a, pid);
+      const p = await bacaPendaftar(pid, a.uid);
+      assert.deepEqual(Object.keys(p.data).sort(), kunci, jenjang);
+      assert.deepEqual(S.periksaBentukDokumen("pendaftar", p, a.uid), [], jenjang);
+    }
+    const luar = await alur.akun("jenjang-luar", { profil: { negara: "Jepang", kotaLuar: "Osaka", noHp: "+819012345678" } });
+    await daftarPeserta(luar, pid);
+    const data = (await bacaPendaftar(pid, luar.uid)).data;
+    assert.deepEqual([data.negara, data.kotaLuar, data.noHp], ["Jepang", "Osaka", "+819012345678"]);
+  });
+
+  test("jenjang di luar daftar peran ditolak; daftar kosong berarti belum dibuka; seminar juga", async () => {
+    const pid = await semaiProgram({}, { tentor: { jenjang: ["s1", "s2"] }, fasilitator: { jenjang: [] } });
+    const seminar = await semaiSeminar({ pendaftaran: pendaftaranTerbuka({ peserta: { info: "", pertanyaan: [], jenjang: ["s1"] } }) });
+    const tertutup = await semaiSeminar({ pendaftaran: {} });
+    const a = await alur.akun("jenjang-sma");
+    await harapGalat(daftarStaf(a, pid, "tentor"), "failed-precondition", GALAT_JENJANG, "tentor");
+    await harapGalat(daftarStaf(a, pid, "fasilitator"), "failed-precondition", "Pendaftaran fasilitator belum dibuka.", "daftar kosong");
+    await harapGalat(daftarSeminar(a, seminar), "failed-precondition", GALAT_JENJANG, "seminar");
+    await harapGalat(daftarSeminar(a, tertutup), "failed-precondition", "Pendaftaran belum dibuka.", "seminar tanpa pengaturan");
+    await tidakAdaJejak(pid, a.uid);
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" }, "peran peserta menerima SMA");
+  });
+
+  test("syarat jenjang hanya untuk pendaftar baru; yang sudah terdaftar tetap boleh mengubah", async () => {
+    const pid = await semaiProgram();
+    const a = await alur.akun("jenjang-lama");
+    await daftarPeserta(a, pid);
+    await ubahProgram(pid, { "pendaftaran.peserta.jenjang": ["s1"] });
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
+    const b = await alur.akun("jenjang-baru");
+    await harapGalat(daftarPeserta(b, pid), "failed-precondition", GALAT_JENJANG);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Foto profil (A-141, A-142, A-162)
+
+describe("foto profil", () => {
+  const simpan = (akun, foto) => panggil(akun, "ambilFoto", { aksi: "akunSimpan", foto });
+  const tanpaFoto = (nama) => alur.akun(nama, { foto: false });
+
+  test("tanpa foto profil ditolak untuk semua peran dan seminar (A-142)", async () => {
+    const pid = await semaiProgram();
+    const seminar = await semaiSeminar();
+    const a = await tanpaFoto("foto-tanpa");
+    await harapGalat(daftarPeserta(a, pid), "failed-precondition", FOTO_AKUN_BELUM, "peserta");
+    await harapGalat(daftarStaf(a, pid, "tentor"), "failed-precondition", FOTO_AKUN_BELUM, "tentor");
+    await harapGalat(daftarStaf(a, pid, "fasilitator"), "failed-precondition", FOTO_AKUN_BELUM, "fasilitator");
+    await harapGalat(daftarSeminar(a, seminar), "failed-precondition", FOTO_AKUN_BELUM, "seminar");
     await tidakAdaJejak(pid, a.uid);
     assert.equal(await adaFotoAkun(a.uid), false);
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 0);
   });
 
-  test("SVG, GIF, dan HTML yang mengaku image/png ditolak", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("foto-palsu");
+  test("SVG, GIF, dan HTML yang mengaku gambar ditolak dan tidak menandai adaFoto", async () => {
+    const a = await tanpaFoto("foto-palsu");
     const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script></svg>');
     const gif = Buffer.concat([Buffer.from("GIF89a"), Buffer.alloc(64)]);
     const html = Buffer.from("<!DOCTYPE html><html><body>bukan foto</body></html>");
     for (const [nama, byte] of [["svg", svg], ["gif", gif], ["html", html]]) {
       for (const tipe of ["image/png", "image/jpeg", "image/webp"]) {
-        await harapGalat(daftarPeserta(a, pid, { foto: kirimFoto(tipe, byte) }), "invalid-argument", "Foto formal tidak valid.", `${nama} sebagai ${tipe}`);
+        await harapGalat(simpan(a, kirimFoto(tipe, byte)), "invalid-argument", "Foto profil tidak valid.", `${nama} sebagai ${tipe}`);
       }
     }
-    await tidakAdaJejak(pid, a.uid);
+    assert.equal(await adaFotoAkun(a.uid), false);
+    assert.equal("adaFoto" in (await alur.baca(`pengguna/${a.uid}`)), false);
   });
 
   test("tipe yang dinyatakan harus cocok dengan tanda tangan berkas", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("foto-tipe");
-    await harapGalat(daftarPeserta(a, pid, { foto: kirimFoto("image/jpeg", buatBerkas(PNG)) }), "invalid-argument", "Foto formal tidak valid.", "PNG sebagai JPEG");
-    await harapGalat(daftarPeserta(a, pid, { foto: kirimFoto("image/png", buatBerkas(WEBP)) }), "invalid-argument", "Foto formal tidak valid.", "WebP sebagai PNG");
-    await harapGalat(daftarPeserta(a, pid, { foto: kirimFoto("image/webp", buatBerkas(JPEG)) }), "invalid-argument", "Foto formal tidak valid.", "JPEG sebagai WebP");
-    // Berkas yang lebih pendek dari 12 byte tidak punya tanda tangan lengkap.
-    await harapGalat(daftarPeserta(a, pid, { foto: kirimFoto("image/jpeg", Buffer.from(JPEG.slice(0, 8))) }), "invalid-argument", "Foto formal tidak valid.", "terlalu pendek");
-    await tidakAdaJejak(pid, a.uid);
+    const a = await tanpaFoto("foto-tipe");
+    const kasus = [
+      ["PNG sebagai JPEG", kirimFoto("image/jpeg", buatBerkas(PNG))],
+      ["WebP sebagai PNG", kirimFoto("image/png", buatBerkas(WEBP))],
+      ["JPEG sebagai WebP", kirimFoto("image/webp", buatBerkas(JPEG))],
+      // Berkas yang lebih pendek dari 12 byte tidak punya tanda tangan lengkap.
+      ["terlalu pendek", kirimFoto("image/jpeg", Buffer.from(JPEG.slice(0, 8)))],
+    ];
+    for (const [nama, foto] of kasus) await harapGalat(simpan(a, foto), "invalid-argument", "Foto profil tidak valid.", nama);
+    assert.equal(await adaFotoAkun(a.uid), false);
   });
 
-  test("JPEG, PNG, dan WebP sah disimpan dengan contentType masing-masing", async () => {
+  test("JPEG, PNG, dan WebP sah; salinan pendaftaran memakai contentType masing-masing", async () => {
     const pid = await semaiProgram();
     for (const [tipe, awal] of [["image/jpeg", JPEG], ["image/png", PNG], ["image/webp", WEBP]]) {
-      const a = await alur.akun(`foto-sah-${tipe.slice(6)}`);
-      await daftarPeserta(a, pid, { foto: kirimFoto(tipe, buatBerkas(awal, 3000)) });
+      const a = await alur.akun(`foto-sah-${tipe.slice(6)}`, { foto: kirimFoto(tipe, buatBerkas(awal, 3000)) });
+      await daftarPeserta(a, pid);
       const [meta] = await bucket.file(jalurFoto(pid, a.uid)).getMetadata();
       assert.equal(meta.contentType, tipe);
       assert.equal(Number(meta.size), 3000);
@@ -683,18 +655,16 @@ describe("foto formal", () => {
   });
 
   test("batas ukuran: tepat 1.572.864 byte sah, lebih satu byte ditolak", async () => {
-    const pid = await semaiProgram();
-    const pas = await alur.akun("foto-pas");
-    const lebih = await alur.akun("foto-lebih");
-    await daftarPeserta(pas, pid, { foto: fotoJpeg(MAKS_FOTO) });
-    assert.equal((await unduhFoto(pid, pas.uid)).length, MAKS_FOTO);
-    await harapGalat(daftarPeserta(lebih, pid, { foto: fotoJpeg(MAKS_FOTO + 1) }), "invalid-argument", "Foto formal tidak valid.");
-    await tidakAdaJejak(pid, lebih.uid);
+    const pas = await tanpaFoto("foto-pas");
+    const lebih = await tanpaFoto("foto-lebih");
+    await simpan(pas, fotoJpeg(MAKS_FOTO));
+    assert.equal((await unduhFotoAkun(pas.uid)).length, MAKS_FOTO);
+    await harapGalat(simpan(lebih, fotoJpeg(MAKS_FOTO + 1)), "invalid-argument", "Foto profil tidak valid.");
+    assert.equal(await adaFotoAkun(lebih.uid), false);
   });
 
   test("base64 rusak ditolak: karakter ilegal, URL data, spasi, base64url, padding salah", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("foto-base64");
+    const a = await tanpaFoto("foto-base64");
     const sah = buatBerkas(JPEG, 90).toString("base64");
     const buruk = {
       "karakter ilegal": `${sah}!!`,
@@ -706,14 +676,13 @@ describe("foto formal", () => {
       "bukan base64": "bukan foto sama sekali",
     };
     for (const [nama, base64] of Object.entries(buruk)) {
-      await harapGalat(daftarPeserta(a, pid, { foto: { tipe: "image/jpeg", base64 } }), "invalid-argument", "Foto formal tidak valid.", nama);
+      await harapGalat(simpan(a, { tipe: "image/jpeg", base64 }), "invalid-argument", "Foto profil tidak valid.", nama);
     }
-    await tidakAdaJejak(pid, a.uid);
+    assert.equal(await adaFotoAkun(a.uid), false);
   });
 
   test("bentuk foto di luar kontrak ditolak sebagai masukan tidak sah", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("foto-bentuk");
+    const a = await tanpaFoto("foto-bentuk");
     const kasus = [
       { tipe: "image/gif", base64: "AAAA" },
       { tipe: "image/svg+xml", base64: "AAAA" },
@@ -723,81 +692,25 @@ describe("foto formal", () => {
       { base64: "AAAA" },
       "bukan objek",
     ];
-    for (const foto of kasus) await harapGalat(daftarPeserta(a, pid, { foto }), "invalid-argument", undefined, JSON.stringify(foto).slice(0, 60));
-    await tidakAdaJejak(pid, a.uid);
+    for (const foto of kasus) await harapGalat(simpan(a, foto), "invalid-argument", undefined, JSON.stringify(foto).slice(0, 60));
   });
 
-  test("saat ubah foto opsional: tanpa foto memakai yang lama, dengan foto menggantinya", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("foto-ubah");
-    await daftarPeserta(a, pid, { foto: fotoJpeg(2048, 1) });
-    const pertama = await unduhFoto(pid, a.uid);
-
-    const alamatBaru = "Jalan Contoh Nomor 9, Kota Contoh";
-    assert.deepEqual(await daftarPeserta(a, pid, { data: dataPeserta({ alamat: alamatBaru }), foto: undefined }), { status: "menunggu" });
-    assert.equal((await bacaPendaftar(pid, a.uid)).data.alamat, alamatBaru);
-    assert.ok((await unduhFoto(pid, a.uid)).equals(pertama), "foto lama tetap");
-
-    await daftarPeserta(a, pid, { foto: fotoJpeg(2048, 2) });
-    const kedua = await unduhFoto(pid, a.uid);
-    assert.equal(kedua.equals(pertama), false, "foto diganti");
-    assert.ok(kedua.equals(buatBerkas(JPEG, 2048, 2)));
-    assert.equal((await bacaPendaftar(pid, a.uid)).fotoPath, jalurFoto(pid, a.uid));
-  });
-
-  test("foto baru yang tidak valid saat ubah ditolak dan foto lama tetap", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("foto-ubah-buruk");
-    await daftarPeserta(a, pid, { foto: fotoJpeg(2048, 1) });
-    const lama = await unduhFoto(pid, a.uid);
-    await harapGalat(daftarPeserta(a, pid, { foto: kirimFoto("image/png", Buffer.from("<svg/>")) }), "invalid-argument", "Foto formal tidak valid.");
-    assert.ok((await unduhFoto(pid, a.uid)).equals(lama));
-  });
-
-  test("ubah tanpa foto padahal berkas di Storage hilang: salinan dipulihkan dari foto akun", async () => {
+  test("kirim ulang: salinan yang hilang dipulihkan dari foto akun; tanpa foto akun ditolak dan data tetap", async () => {
     const pid = await semaiProgram();
     const a = await alur.akun("foto-hilang");
     await daftarPeserta(a, pid);
     await bucket.file(jalurFoto(pid, a.uid)).delete();
-    const alamatBaru = "Jalan Contoh Nomor 7, Kota Contoh";
-    assert.deepEqual(await daftarPeserta(a, pid, { data: dataPeserta({ alamat: alamatBaru }), foto: undefined }), { status: "menunggu" });
-    assert.equal((await bacaPendaftar(pid, a.uid)).data.alamat, alamatBaru);
-    assert.ok((await unduhFoto(pid, a.uid)).equals(await unduhFotoAkun(a.uid)), "salinan sama dengan foto akun");
-  });
-
-  test("ubah tanpa foto saat foto akun dan berkas pendaftaran sama-sama hilang: ditolak dan data tidak berubah", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("foto-hilang-semua");
-    await daftarPeserta(a, pid);
-    await bucket.file(jalurFoto(pid, a.uid)).delete();
-    await bucket.file(jalurFotoAkun(a.uid)).delete();
-    await harapGalat(
-      daftarPeserta(a, pid, { data: dataPeserta({ alamat: "Jalan Contoh Nomor 7, Kota Contoh" }), foto: undefined }),
-      "failed-precondition",
-      FOTO_AKUN_BELUM,
-    );
-    assert.equal((await bacaPendaftar(pid, a.uid)).data.alamat, "Jalan Contoh Nomor 1, Kota Contoh");
-    // Mengunggah foto lagi (bentuk lama) memulihkan salinan dan foto akun.
-    await daftarPeserta(a, pid);
-    assert.equal(await adaFoto(pid, a.uid), true);
-    assert.equal(await adaFotoAkun(a.uid), true);
-  });
-
-  test("pendaftar lama tanpa fotoPath (data sebelum fitur ini) wajib melengkapi foto saat kirim ulang", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("foto-lama");
-    const lama = pendaftarSeed(pid, a.uid);
-    delete lama.fotoPath;
-    delete lama.peran;
-    await alur.seed((db) => setDoc(doc(db, `program/${pid}/pendaftar/${a.uid}`), lama));
-    await harapGalat(daftarPeserta(a, pid, { foto: undefined }), "failed-precondition", FOTO_AKUN_BELUM);
     assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
-    const p = await bacaPendaftar(pid, a.uid);
-    assert.equal(p.fotoPath, jalurFoto(pid, a.uid));
-    assert.equal(p.peran, "peserta");
-    // Keanggotaan dibuat untuk pendaftar lama (jalur migrasi), penghitung tidak naik karena pendaftarnya sudah ada.
-    assert.equal((await bacaAnggota(a.uid)).programId, pid);
-    assert.equal((await bacaProgram(pid)).jumlahPendaftar, 0);
+    assert.ok((await unduhFoto(pid, a.uid)).equals(await unduhFotoAkun(a.uid)), "salinan sama dengan foto akun");
+
+    const sebelum = await bacaPendaftar(pid, a.uid);
+    await bucket.file(jalurFotoAkun(a.uid)).delete();
+    await ubahProfil(a.uid, { alamat: "Jalan Contoh Nomor 7" });
+    await harapGalat(daftarPeserta(a, pid), "failed-precondition", FOTO_AKUN_BELUM);
+    assert.deepEqual(await bacaPendaftar(pid, a.uid), sebelum);
+    await unggahFoto(a);
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
+    assert.equal((await bacaPendaftar(pid, a.uid)).data.alamat, "Jalan Contoh Nomor 7");
   });
 });
 
@@ -890,30 +803,22 @@ describe("program berakhir menutup pendaftaran (A-72)", () => {
     assert.equal((await alur.bacaKoleksi(`program/${pid}/pendaftar`)).length, 0);
   });
 
-  test("pendaftar lama yang mengirim foto baru ditolak dan fotonya TIDAK tertimpa (peserta, tentor, fasilitator)", async () => {
+  test("pendaftar lama yang mengirim ulang ditolak; salinan foto, dokumen, dan keanggotaan tidak berubah (semua peran)", async () => {
     const pid = await semaiProgram();
     for (const [peran, daftar] of PERAN) {
       const a = await alur.akun(`berakhir-lama-${peran}`);
-      await daftar(a, pid, { foto: fotoJpeg(2048, 1) });
+      await daftar(a, pid);
       const sebelum = await ambilFoto(a, { programId: pid });
       const dokSebelum = await bacaPendaftar(pid, a.uid);
       const anggotaSebelum = await bacaAnggota(a.uid);
-      assert.ok(Buffer.from(sebelum.base64, "base64").equals(buatBerkas(JPEG, 2048, 1)), `${peran}: prasyarat foto pertama`);
 
       await ubahProgram(pid, { berakhir: waktu(-MENIT) }); // program berakhir, jendela peran tetap terbuka (tutup besok)
-      const alamatBaru = "Jalan Contoh Nomor 9, Kota Contoh";
-      await harapGalat(
-        daftar(a, pid, { foto: fotoJpeg(2048, 2), data: peran === "peserta" ? dataPeserta({ alamat: alamatBaru }) : dataStaf({ alamat: alamatBaru }) }),
-        "failed-precondition",
-        `Pendaftaran ${peran} sudah ditutup.`,
-        peran,
-      );
+      await simpanFotoAkunSeed(a.uid, buatBerkas(JPEG, 2048, 2)); // foto akun baru yang tidak boleh tersalin
+      await ubahProfil(a.uid, { alamat: "Jalan Contoh Nomor 9" });
+      await harapGalat(daftar(a, pid), "failed-precondition", `Pendaftaran ${peran} sudah ditutup.`, peran);
 
-      const sesudah = await ambilFoto(a, { programId: pid });
-      assert.deepEqual(sesudah, sebelum, `${peran}: foto lama (diambil lewat ambilFoto) tidak berubah`);
-      assert.ok((await unduhFoto(pid, a.uid)).equals(buatBerkas(JPEG, 2048, 1)), `${peran}: byte di Storage utuh`);
-      const dokSesudah = await bacaPendaftar(pid, a.uid);
-      assert.deepEqual(dokSesudah, dokSebelum, `${peran}: dokumen pendaftar tidak ditulis`);
+      assert.deepEqual(await ambilFoto(a, { programId: pid }), sebelum, `${peran}: foto lama tidak berubah`);
+      assert.deepEqual(await bacaPendaftar(pid, a.uid), dokSebelum, `${peran}: dokumen pendaftar tidak ditulis`);
       assert.deepEqual(await bacaAnggota(a.uid), anggotaSebelum, `${peran}: keanggotaan tidak ditulis`);
       await ubahProgram(pid, { berakhir: waktu(90 * HARI) }); // pulihkan untuk peran berikutnya
     }
@@ -923,23 +828,19 @@ describe("program berakhir menutup pendaftaran (A-72)", () => {
     const pid = await semaiBerakhir();
     const a = await alur.akun("berakhir-yatim");
     await simpanFotoSeed(pid, a.uid, buatBerkas(JPEG, 3000, 7));
-    await harapGalat(daftarPeserta(a, pid, { foto: fotoJpeg(2048, 2) }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
+    await harapGalat(daftarPeserta(a, pid), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
     assert.equal(await adaFoto(pid, a.uid), true, "foto yatim tidak dihapus oleh pembersihan karena tidak pernah ditimpa");
     assert.ok((await unduhFoto(pid, a.uid)).equals(buatBerkas(JPEG, 3000, 7)), "isinya sama persis dengan sebelum panggilan");
     assert.equal(await bacaPendaftar(pid, a.uid), undefined);
   });
 
-  test("kirim ulang tanpa foto ke program yang sudah berakhir juga ditolak dan datanya tidak berubah", async () => {
+  test("kirim ulang ke program yang sudah berakhir juga ditolak dan datanya tidak berubah", async () => {
     const pid = await semaiProgram();
-    const a = await alur.akun("berakhir-tanpa-foto");
+    const a = await alur.akun("berakhir-ulang");
     await daftarPeserta(a, pid);
     const sebelum = await bacaPendaftar(pid, a.uid);
     await ubahProgram(pid, { berakhir: waktu(-MENIT) });
-    await harapGalat(
-      daftarPeserta(a, pid, { data: dataPeserta({ alamat: "Jalan Contoh Nomor 9, Kota Contoh" }), foto: undefined }),
-      "failed-precondition",
-      "Pendaftaran peserta sudah ditutup.",
-    );
+    await harapGalat(daftarPeserta(a, pid, { isian: { asal: { teks: "Baru" } } }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
     assert.deepEqual(await bacaPendaftar(pid, a.uid), sebelum);
   });
 
@@ -1000,7 +901,8 @@ describe("kuota", () => {
     await daftarPeserta(a, pid);
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
     await harapGalat(daftarPeserta(b, pid), "resource-exhausted", "Kuota pendaftaran sudah penuh.");
-    assert.deepEqual(await daftarPeserta(a, pid, { data: dataPeserta({ kota: "Kota Lain" }) }), { status: "menunggu" });
+    await ubahProfil(a.uid, { kota: "Kota Lain" });
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
     assert.equal((await bacaPendaftar(pid, a.uid)).data.kota, "Kota Lain");
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
   });
@@ -1025,13 +927,14 @@ describe("satu peran per program", () => {
   test("peran kedua di program yang sama ditolak; foto dan data pertama tidak tersentuh", async () => {
     const pid = await semaiProgram();
     const a = await alur.akun("peran-kedua");
-    await daftarStaf(a, pid, "tentor", { foto: fotoJpeg(2048, 1) });
+    await daftarStaf(a, pid, "tentor");
     const foto = await unduhFoto(pid, a.uid);
+    await simpanFotoAkunSeed(a.uid, buatBerkas(JPEG, 2048, 9)); // percobaan yang ditolak tidak boleh menyalinnya
     const anggota = await bacaAnggota(a.uid);
 
     const pesan = "Kamu sudah mendaftar sebagai tentor di program ini.";
-    await harapGalat(daftarStaf(a, pid, "fasilitator", { foto: fotoJpeg(2048, 9) }), "failed-precondition", pesan, "fasilitator");
-    await harapGalat(daftarPeserta(a, pid, { foto: fotoJpeg(2048, 9) }), "failed-precondition", pesan, "peserta");
+    await harapGalat(daftarStaf(a, pid, "fasilitator"), "failed-precondition", pesan, "fasilitator");
+    await harapGalat(daftarPeserta(a, pid), "failed-precondition", pesan, "peserta");
 
     assert.ok((await unduhFoto(pid, a.uid)).equals(foto), "foto tidak ditimpa oleh percobaan yang ditolak");
     assert.deepEqual(await bacaAnggota(a.uid), anggota);
@@ -1101,7 +1004,7 @@ describe("kunci keanggotaan", () => {
       assert.equal(k.peran, "peserta", nama);
       assert.equal(k.status, "menunggu", nama);
       assert.deepEqual(k.mapel, [], nama);
-      assert.equal(k.nama, "Siti Aminah", nama);
+      assert.equal(k.nama, "Adik Pejuang", nama);
       assert.ok(ms(k.dibuat) > dibuatLama, `${nama}: keanggotaan ditimpa seluruhnya (dibuat baru)`);
     }
     // Program lama hilang sama sekali.
@@ -1131,13 +1034,16 @@ describe("kunci keanggotaan", () => {
     await daftarPeserta(a, pid);
     const sebelum = await bacaAnggota(a.uid);
     const programSebelum = await bacaProgram(pid);
-    for (let i = 0; i < 3; i++) assert.deepEqual(await daftarPeserta(a, pid, { data: dataPeserta({ nama: `Siti Aminah ${i}` }) }), { status: "menunggu" });
+    for (let i = 0; i < 3; i++) {
+      await ubahProfil(a.uid, { nama: `Adik Pejuang ${i}` });
+      assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
+    }
     const sesudah = await bacaAnggota(a.uid);
     assert.deepEqual(sesudah, sebelum, "keanggotaan tidak ditulis ulang (nama dan diperbarui tetap)");
-    assert.equal(sesudah.nama, "Siti Aminah");
+    assert.equal(sesudah.nama, "Adik Pejuang");
     const programSesudah = await bacaProgram(pid);
     assert.equal(programSesudah.jumlahPendaftar, programSebelum.jumlahPendaftar);
-    assert.equal((await bacaPendaftar(pid, a.uid)).data.nama, "Siti Aminah 2");
+    assert.equal((await bacaPendaftar(pid, a.uid)).data.nama, "Adik Pejuang 2");
   });
 
   test("keanggotaan menunjuk program ini tetapi pendaftarnya belum ada: ditulis ulang mengikuti pendaftar baru", async () => {
@@ -1148,7 +1054,7 @@ describe("kunci keanggotaan", () => {
     const k = await bacaAnggota(a.uid);
     assert.equal(k.status, "menunggu");
     assert.equal(k.kelas, null);
-    assert.equal(k.nama, "Siti Aminah");
+    assert.equal(k.nama, "Adik Pejuang");
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
   });
 
@@ -1165,23 +1071,22 @@ describe("kunci keanggotaan", () => {
 // Kirim ulang dan pendaftar ditolak
 
 describe("kirim ulang dan penolakan", () => {
-  test("kirim ulang mengubah data dan setuju.pada, bukan status, dibuat, atau penghitung", async () => {
+  test("kirim ulang mengambil profil terbaru dan setuju.pada, bukan status, dibuat, atau penghitung", async () => {
     const pid = await semaiProgram();
     const a = await alur.akun("ulang-data");
     await daftarPeserta(a, pid);
     const pertama = await bacaPendaftar(pid, a.uid);
-    const hasil = await daftarPeserta(a, pid, { data: dataPeserta({ alamat: "Jalan Contoh Nomor 3, Kota Contoh", nama: "Siti Aminah Putri" }) });
-    assert.deepEqual(hasil, { status: "menunggu" });
+    await ubahProfil(a.uid, { alamat: "Jalan Contoh Nomor 3", nama: "Adik Pejuang Putri" });
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
     const kedua = await bacaPendaftar(pid, a.uid);
-    assert.equal(kedua.data.alamat, "Jalan Contoh Nomor 3, Kota Contoh");
-    assert.equal(kedua.data.nama, "Siti Aminah Putri");
+    assert.equal(kedua.data.alamat, "Jalan Contoh Nomor 3");
+    assert.equal(kedua.data.nama, "Adik Pejuang Putri");
     assert.equal(ms(kedua.dibuat), ms(pertama.dibuat));
     assert.ok(ms(kedua.diperbarui) >= ms(pertama.diperbarui));
     assert.ok(ms(kedua.data.setuju.pada) >= ms(pertama.data.setuju.pada));
     assert.equal(kedua.status, "menunggu");
     assert.equal(kedua.uid, a.uid);
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
-    assert.equal((await alur.baca(`pengguna/${a.uid}`)).alamat, "Jalan Contoh Nomor 3, Kota Contoh");
   });
 
   test("pendaftar yang sudah diputuskan admin (diterima, kelas A) tetap diterima dan berkelas saat kirim ulang", async () => {
@@ -1192,7 +1097,8 @@ describe("kirim ulang dan penolakan", () => {
       await updateDoc(doc(db, `program/${pid}/pendaftar/${a.uid}`), { status: "diterima", kelas: "A", catatanAdmin: "Lengkap." });
       await updateDoc(doc(db, `keanggotaan/${a.uid}`), { status: "diterima", kelas: "A" });
     });
-    assert.deepEqual(await daftarPeserta(a, pid, { data: dataPeserta({ kota: "Kota Pindah" }) }), { status: "diterima" });
+    await ubahProfil(a.uid, { kota: "Kota Pindah" });
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "diterima" });
     const p = await bacaPendaftar(pid, a.uid);
     assert.equal(p.status, "diterima");
     assert.equal(p.kelas, "A");
@@ -1243,7 +1149,8 @@ describe("kirim ulang dan penolakan", () => {
       uid: "orang-lain",
       programId: "program-lain",
       diputuskanOleh: "admin-palsu",
-      setuju: { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN, pada: 0, diterima: true },
+      nama: "Nama Dari Klien",
+      setuju: setuju("peserta", { pada: 0, diterima: true }),
     });
     assert.deepEqual(await daftarPeserta(a, pid, { data }), { status: "menunggu" });
     const p = await bacaPendaftar(pid, a.uid);
@@ -1254,8 +1161,9 @@ describe("kirim ulang dan penolakan", () => {
     assert.equal(p.programId, pid);
     assert.equal(p.fotoPath, jalurFoto(pid, a.uid));
     assert.equal("diputuskanOleh" in p, false);
-    const kunciSah = ["alamat", "eligibleSnbp", "kelas", "kota", "minat", "motivasi", "nama", "noHp", "nomorSnbp", "sekolah", "setuju", "tanggalLahir"];
+    const kunciSah = ["alamat", "jenjang", "kelas", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tanggalLahir"];
     assert.deepEqual(Object.keys(p.data).sort(), kunciSah.sort());
+    assert.equal(p.data.nama, "Adik Pejuang", "data akun tidak bisa dikirim klien");
     assert.deepEqual(Object.keys(p.data.setuju).sort(), ["data", "kontrak", "pada", "rekaman", "versi"]);
     assert.ok(ms(p.data.setuju.pada) > 1_000_000_000_000, "setuju.pada ditulis server, bukan nilai kiriman");
   });
@@ -1265,9 +1173,10 @@ describe("kirim ulang dan penolakan", () => {
 // Seminar: perilaku lama tetap (tanpa peran, foto, dan keanggotaan)
 
 describe("seminar", () => {
-  test("seleksi otomatis: langsung diterima; tanpa peran, foto, atau keanggotaan; profil terisi seperti dulu", async () => {
+  test("seleksi otomatis: langsung diterima; salinan profil dan persetujuan; tanpa peran, foto, atau keanggotaan", async () => {
     const pid = await semaiSeminar();
     const a = await alur.akun("seminar-ok");
+    const profilAwal = await alur.baca(`pengguna/${a.uid}`);
     const hasil = await daftarSeminar(a, pid);
     assert.deepEqual(hasil, { status: "diterima" });
     assert.deepEqual(S.periksaKeluaran("daftarProgram", hasil), []);
@@ -1279,16 +1188,13 @@ describe("seminar", () => {
     assert.equal(p.kelas, null);
     assert.equal("peran" in p, false);
     assert.equal("fotoPath" in p, false);
-    assert.deepEqual(p.data, dataSeminar());
+    const { setuju: tersimpan, ...salinan } = p.data;
+    assert.deepEqual(salinan, salinProfil(profilAwal));
+    assert.deepEqual([tersimpan.data, tersimpan.versi], [true, S.VERSI_KEBIJAKAN]);
     assert.equal(await bacaAnggota(a.uid), undefined, "seminar tidak menyentuh keanggotaan");
     assert.equal(await adaFoto(pid, a.uid), false);
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
-
-    const profil = await alur.baca(`pengguna/${a.uid}`);
-    assert.equal(profil.alamat, "Jl. Raya Dukun 1");
-    assert.deepEqual(profil.minat, dataSeminar().minat);
-    for (const kunci of ["tanggalLahir", "eligibleSnbp", "nomorSnbp", "wali"]) assert.equal(kunci in profil, false, kunci);
-    for (const kunci of Object.keys(profil)) assert.ok(KUNCI_PROFIL.includes(kunci), `kunci profil di luar whitelist: ${kunci}`);
+    assert.deepEqual(await alur.baca(`pengguna/${a.uid}`), profilAwal);
   });
 
   test("seleksi manual: menunggu", async () => {
@@ -1298,20 +1204,16 @@ describe("seminar", () => {
     assert.equal((await bacaPendaftar(pid, a.uid)).status, "menunggu");
   });
 
-  test("foto dan peran selain peserta ditolak; galat data mendahului galat foto", async () => {
+  test("peran selain peserta ditolak; persetujuan seminar wajib; kunci lama foto tidak dikenal", async () => {
     const pid = await semaiSeminar();
     const a = await alur.akun("seminar-foto");
-    await harapGalat(daftarSeminar(a, pid, { foto: fotoJpeg() }), "invalid-argument", "Seminar tidak memakai foto.", "foto");
-    await harapGalat(daftarSeminar(a, pid, { foto: kirimFoto("image/png", buatBerkas(PNG)) }), "invalid-argument", "Seminar tidak memakai foto.", "foto png");
-    await harapGalat(
-      daftarSeminar(a, pid, { data: dataSeminar({ alamat: "" }), foto: fotoJpeg() }),
-      "invalid-argument",
-      "Alamat wajib diisi.",
-      "galat data mendahului galat foto",
-    );
+    const g = await harapGalat(daftarSeminar(a, pid, { foto: fotoJpeg() }), "invalid-argument", undefined, "foto");
+    assert.match(g.message, /kunci tidak dikenal/);
     for (const peran of ["tentor", "fasilitator"]) {
       await harapGalat(daftarSeminar(a, pid, { peran }), "invalid-argument", "Seminar hanya untuk peserta.", peran);
     }
+    await harapGalat(daftarSeminar(a, pid, { data: {} }), "invalid-argument", "Setujui kebijakan privasi terbaru lebih dulu.", "tanpa setuju");
+    await harapGalat(daftarSeminar(a, pid, { data: dataSeminar({ setuju: setuju("seminar", { data: false }) }) }), "invalid-argument", "Semua persetujuan wajib dicentang.");
     await tidakAdaJejak(pid, a.uid);
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 0);
     assert.deepEqual(await daftarSeminar(a, pid, { peran: "peserta" }), { status: "diterima" }, "peran peserta eksplisit sah");
@@ -1349,7 +1251,8 @@ describe("seminar", () => {
     await harapGalat(daftarSeminar(b, batas), "resource-exhausted", "Kuota pendaftaran sudah penuh.");
     assert.equal(await bacaPendaftar(batas, b.uid), undefined);
     // Yang sudah terdaftar tetap boleh mengubah datanya walau kuota penuh.
-    assert.deepEqual(await daftarSeminar(a, batas, { data: dataSeminar({ kota: "Surabaya" }) }), { status: "diterima" });
+    await ubahProfil(a.uid, { kota: "Kota Surabaya" });
+    assert.deepEqual(await daftarSeminar(a, batas), { status: "diterima" });
     assert.equal((await bacaProgram(batas)).jumlahPendaftar, 1);
   });
 
@@ -1367,28 +1270,22 @@ describe("seminar", () => {
     const pid = await semaiSeminar();
     const a = await alur.akun("seminar-ulang");
     await daftarSeminar(a, pid);
-    assert.deepEqual(await daftarSeminar(a, pid, { data: dataSeminar({ alamat: "Jl. Baru 22, Gresik" }) }), { status: "diterima" });
-    assert.equal((await bacaPendaftar(pid, a.uid)).data.alamat, "Jl. Baru 22, Gresik");
+    await ubahProfil(a.uid, { alamat: "Jl. Baru 22" });
+    assert.deepEqual(await daftarSeminar(a, pid), { status: "diterima" });
+    assert.equal((await bacaPendaftar(pid, a.uid)).data.alamat, "Jl. Baru 22");
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
     await alur.seed((db) => updateDoc(doc(db, `program/${pid}/pendaftar/${a.uid}`), { status: "ditolak" }));
     await harapGalat(daftarSeminar(a, pid), "failed-precondition", "Pendaftaranmu di program ini tidak diterima.");
   });
 
-  test("validasi data seminar tetap seperti semula", async () => {
-    const pid = await semaiSeminar();
-    const a = await alur.akun("seminar-validasi");
-    const kasus = [
-      [{ nama: "" }, "Nama wajib diisi."],
-      [{ sekolah: "" }, "Asal sekolah wajib diisi."],
-      [{ kelas: "" }, "Kelas wajib diisi."],
-      [{ noHp: "123" }, "Nomor HP tidak valid. Gunakan format 08xxxxxxxxxx."],
-      [{ alamat: "ab" }, "Alamat wajib diisi."],
-      [{ minat: [] }, "Isi minimal satu pilihan jurusan dan kampus."],
-    ];
-    for (const [lebih, pesan] of kasus) {
-      await harapGalat(daftarSeminar(a, pid, { data: dataSeminar(lebih) }), "invalid-argument", pesan, pesan);
-    }
+  test("pertanyaan seminar divalidasi dan disimpan", async () => {
+    const pertanyaan = [{ id: "harapan", label: "Harapanmu?", jenis: "teks", wajib: true, maks: 200 }];
+    const pid = await semaiSeminar({ pendaftaran: pendaftaranTerbuka({ peserta: { info: "", pertanyaan, jenjang: SEMUA } }) });
+    const a = await alur.akun("seminar-tanya");
+    await harapGalat(daftarSeminar(a, pid), "invalid-argument", 'Pertanyaan "Harapanmu?" wajib diisi.');
     await tidakAdaJejak(pid, a.uid);
+    await daftarSeminar(a, pid, { isian: { harapan: { teks: "Tahu jurusan." } } });
+    assert.deepEqual((await bacaPendaftar(pid, a.uid)).data.isian, { harapan: { teks: "Tahu jurusan." } });
   });
 });
 
@@ -1425,7 +1322,7 @@ describe("batalDaftarProgram", () => {
     await batal(a, pid);
     assert.equal(await adaFoto(pid, a.uid), false, "salinan di pendaftaran ikut terhapus");
     assert.equal(await adaFotoAkun(a.uid), true, "foto akun milik akun, bukan milik pendaftaran");
-    assert.deepEqual(await daftarPeserta(a, pid, { foto: undefined }), { status: "menunggu" });
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
     assert.ok((await unduhFoto(pid, a.uid)).equals(await unduhFotoAkun(a.uid)));
     assert.equal((await bacaAnggota(a.uid)).programId, pid);
@@ -1573,9 +1470,9 @@ describe("batalDaftarProgram", () => {
   test("setelah batal: catatan internal admin hilang; data profil tetap (A-148); pendaftar, keanggotaan, foto, dan penghitung seperti semula", async () => {
     const pid = await semaiProgram();
     const lain = await semaiProgram({ judul: "Bimbel Lain Catatan" });
-    const a = await alur.akun("batal-sisa");
+    const a = await alur.akun("batal-sisa", { profil: PROFIL_ANAK });
     const kontrol = await alur.akun("batal-sisa-kontrol");
-    await daftarPeserta(a, pid, { data: dataPesertaAnak() }); // memuat wali
+    await daftarPeserta(a, pid, { data: dataPesertaAnak() });
     await daftarPeserta(kontrol, pid);
     const catatan = { uid: a.uid, teks: "Catatan rahasia seleksi: kurang aktif", diperbarui: waktu(-MENIT) };
     await alur.seed(async (db) => {
@@ -1585,7 +1482,7 @@ describe("batalDaftarProgram", () => {
       await setDoc(doc(db, `program/${lain}/catatanInternal/${a.uid}`), catatan);
     });
     const profil = await alur.baca(`pengguna/${a.uid}`);
-    for (const kolom of ["noHp", "alamat", "tanggalLahir", "eligibleSnbp", "nomorSnbp", "minat", "wali"]) assert.ok(kolom in profil, `prasyarat: data profil ${kolom} ada`);
+    for (const kolom of ["noHp", "alamat", "tanggalLahir", "jenjang", "minat", "setujuWali", "adaFoto"]) assert.ok(kolom in profil, `prasyarat: data profil ${kolom} ada`);
     assert.equal((await pindaiJejakProgram(pid, a.uid)).length > 0, true, "prasyarat: pemindai menemukan jejak sebelum batal");
 
     assert.deepEqual(await batal(a, pid), { dibatalkan: true });
@@ -1686,6 +1583,7 @@ describe("batalDaftarProgram", () => {
     const pid = await semaiProgram({ jumlahPendaftar: 1 });
     const a = await alur.akun("batal-tanpa-salinan");
     await semaiPendaftar(pid, a.uid, { status: "menunggu" });
+    await ubahProfil(a.uid, { noHp: deleteField() });
     assert.equal("noHp" in (await alur.baca(`pengguna/${a.uid}`)), false, "prasyarat: profil tanpa data pendaftaran");
     assert.deepEqual(await batal(a, pid), { dibatalkan: true });
     assert.equal(await bacaPendaftar(pid, a.uid), undefined);
@@ -1744,9 +1642,9 @@ describe("batalDaftarProgram", () => {
 describe("ambilFoto", () => {
   test("pemilik mengambil fotonya sendiri (tanpa uid atau dengan uid sendiri); isi dan tipe sama", async () => {
     const pid = await semaiProgram();
-    const a = await alur.akun("foto-pemilik");
     const byte = buatBerkas(PNG, 5000, 7);
-    await daftarPeserta(a, pid, { foto: kirimFoto("image/png", byte) });
+    const a = await alur.akun("foto-pemilik", { foto: kirimFoto("image/png", byte) });
+    await daftarPeserta(a, pid);
     for (const data of [{ programId: pid }, { programId: pid, uid: a.uid }]) {
       const hasil = await ambilFoto(a, data);
       assert.deepEqual(S.periksaKeluaran("ambilFoto", hasil), []);
@@ -1758,8 +1656,8 @@ describe("ambilFoto", () => {
 
   test("foto terbesar (1.572.864 byte) bisa diambil utuh", async () => {
     const pid = await semaiProgram();
-    const a = await alur.akun("foto-besar");
-    await daftarPeserta(a, pid, { foto: fotoJpeg(MAKS_FOTO, 3) });
+    const a = await alur.akun("foto-besar", { foto: fotoJpeg(MAKS_FOTO, 3) });
+    await daftarPeserta(a, pid);
     const hasil = await ambilFoto(a, { programId: pid });
     assert.deepEqual(S.periksaKeluaran("ambilFoto", hasil), []);
     assert.ok(Buffer.from(hasil.base64, "base64").equals(buatBerkas(JPEG, MAKS_FOTO, 3)));
@@ -1768,10 +1666,10 @@ describe("ambilFoto", () => {
   test("admin mengambil foto siapa pun, termasuk staf", async () => {
     const pid = await semaiProgram();
     const admin = await alur.akun("foto-admin", { admin: true });
-    const a = await alur.akun("foto-admin-peserta");
-    const t = await alur.akun("foto-admin-tentor");
-    await daftarPeserta(a, pid, { foto: fotoJpeg(3000, 1) });
-    await daftarStaf(t, pid, "tentor", { foto: kirimFoto("image/webp", buatBerkas(WEBP, 3000, 2)) });
+    const a = await alur.akun("foto-admin-peserta", { foto: fotoJpeg(3000, 1) });
+    const t = await alur.akun("foto-admin-tentor", { foto: kirimFoto("image/webp", buatBerkas(WEBP, 3000, 2)) });
+    await daftarPeserta(a, pid);
+    await daftarStaf(t, pid, "tentor");
     const h1 = await ambilFoto(admin, { programId: pid, uid: a.uid });
     assert.equal(h1.tipe, "image/jpeg");
     assert.ok(Buffer.from(h1.base64, "base64").equals(buatBerkas(JPEG, 3000, 1)));
@@ -1892,7 +1790,7 @@ describe("akun dan masukan tidak sah", () => {
   test("bentuk masukan di luar kontrak ditolak: programId, peran, data, kunci tak dikenal, null pada kunci opsional", async () => {
     const pid = await semaiProgram();
     const a = await alur.akun("masukan-buruk");
-    const dasar = { programId: pid, data: dataPeserta(), foto: fotoJpeg() };
+    const dasar = { programId: pid, data: dataPeserta() };
     const kasus = [
       ["tanpa programId", { ...dasar, programId: undefined }],
       ["programId bukan teks", { ...dasar, programId: 7 }],
@@ -1906,7 +1804,11 @@ describe("akun dan masukan tidak sah", () => {
       ["data larik", { ...dasar, data: [] }],
       ["data teks", { ...dasar, data: "teks" }],
       ["data null", { ...dasar, data: null }],
-      ["foto null", { ...dasar, foto: null }],
+      ["kunci foto lama tak dikenal", { ...dasar, foto: fotoJpeg() }],
+      ["kunci bukti lama tak dikenal", { ...dasar, bukti: {} }],
+      ["isian larik", { ...dasar, isian: [] }],
+      ["isian null", { ...dasar, isian: null }],
+      ["berkas teks", { ...dasar, berkas: "x" }],
       ["kunci uid tak dikenal", { ...dasar, uid: "orang-lain" }],
       ["kunci status tak dikenal", { ...dasar, status: "diterima" }],
     ];
@@ -1947,7 +1849,7 @@ describe("konkurensi", () => {
     const pids = [];
     for (let i = 0; i < 5; i++) pids.push(await semaiProgram({ judul: `Bimbel Balapan ${i + 1}` }));
     const a = await alur.akun("balapan-lima");
-    const kirim = (i) => daftarPeserta(a, pids[i], { foto: fotoJpeg(2048, i + 1) });
+    const kirim = (i) => daftarPeserta(a, pids[i]);
     const hasil = await selesaikan(await Promise.all(pids.map((_, i) => galatDari(kirim(i)))), kirim);
 
     assert.equal(hasil.filter((g) => g === null).length, 1, JSON.stringify(hasil));
@@ -1971,7 +1873,7 @@ describe("konkurensi", () => {
     const pid = await semaiProgram({ kuota: 5 });
     const semua = [];
     for (let i = 0; i < 12; i++) semua.push(await alur.akun(`kuota-balapan-${i}`));
-    const kirim = (i) => daftarPeserta(semua[i], pid, { foto: fotoJpeg(2048, i + 1) });
+    const kirim = (i) => daftarPeserta(semua[i], pid);
     const hasil = await selesaikan(await Promise.all(semua.map((_, i) => galatDari(kirim(i)))), kirim);
 
     const menang = semua.filter((_, i) => hasil[i] === null);
@@ -1995,7 +1897,7 @@ describe("konkurensi", () => {
     const pid = await semaiProgram({}, { tentor: { kuota: 2 } });
     const semua = [];
     for (let i = 0; i < 5; i++) semua.push(await alur.akun(`kuota-tentor-${i}`));
-    const kirim = (i) => daftarStaf(semua[i], pid, "tentor", { foto: fotoJpeg(2048, i + 1) });
+    const kirim = (i) => daftarStaf(semua[i], pid, "tentor");
     const hasil = await selesaikan(await Promise.all(semua.map((_, i) => galatDari(kirim(i)))), kirim);
 
     assert.equal(hasil.filter((g) => g === null).length, 2, JSON.stringify(hasil.map((g) => g?.code ?? "ok")));
@@ -2038,7 +1940,7 @@ describe("konkurensi", () => {
     await daftarPeserta(a, p1);
     const anggota = await bacaAnggota(a.uid);
     const pekerjaan = [
-      ...[0, 1, 2].map((i) => () => daftarPeserta(a, p1, { data: dataPeserta({ alamat: `Jalan Contoh Nomor 1${i}, Kota Contoh` }) })),
+      ...[0, 1, 2].map((i) => () => daftarPeserta(a, p1, { isian: { asal: { teks: `Jawaban ${i}` } } })),
       ...[0, 1, 2].map(() => () => daftarPeserta(a, p2)),
     ];
     const hasil = await Promise.all(pekerjaan.map((f) => sampaiTenang(f)));
@@ -2053,7 +1955,7 @@ describe("konkurensi", () => {
     assert.equal(await adaFoto(p2, a.uid), false);
     assert.equal((await bacaProgram(p1)).jumlahPendaftar, 1);
     assert.equal((await bacaProgram(p2)).jumlahPendaftar, 0);
-    assert.match((await bacaPendaftar(p1, a.uid)).data.alamat, /^Jalan Contoh Nomor 1[012], Kota Contoh$/);
+    assert.match((await bacaPendaftar(p1, a.uid)).data.isian.asal.teks, /^Jawaban [012]$/);
     assert.equal(await adaFoto(p1, a.uid), true);
   });
 
@@ -2082,19 +1984,11 @@ describe("konkurensi", () => {
 // keadaan yang bisa berubah antara pemeriksaan awal dan transaksi diperiksa ULANG di dalam transaksi.
 
 describe("transaksi memeriksa ulang keadaan terbaru", () => {
-  const dataSah = () =>
-    P.periksaPendaftaranPeran("peserta", dataPeserta(), {
-      mapelIds: ["pu"],
-      pertanyaan: [],
-      versiKebijakan: S.VERSI_KEBIJAKAN,
-      sekarang: new Date(),
-    }).data;
-  const langsung = (m) =>
-    T.daftarBimbel({ db: firestoreAdmin(appAdmin), email: "langsung@contoh.id", peran: "peserta", data: dataSah(), fotoDikirim: true, ...m });
-
-  test("data sah untuk uji ini memang lolos pemeriksaan", () => {
-    assert.ok(dataSah(), "dataPeserta() harus lolos periksaPendaftaranPeran");
-  });
+  /** `susunPendaftaran` seperti yang dipakai pengendali, tanpa berkas. */
+  const susunDari = (uid, programId, peran, data) => (keadaan) =>
+    susunPendaftaran({ programId, uid, jenis: "bimbel", peran, data, isian: {}, berkas: {}, jalur: () => "" }, keadaan);
+  const langsung = ({ uid, programId, peran = "peserta", data = peran === "peserta" ? dataPeserta() : dataStaf() }) =>
+    T.daftarBimbel({ db: firestoreAdmin(appAdmin), email: "langsung@contoh.id", uid, programId, peran, susun: susunDari(uid, programId, peran, data) });
 
   test("jendela: belum dibuka dan sudah ditutup ditolak walau pengendali tidak memeriksanya", async () => {
     const belum = await semaiProgram({ buka: waktu(2 * HARI), tutup: waktu(3 * HARI) });
@@ -2114,24 +2008,24 @@ describe("transaksi memeriksa ulang keadaan terbaru", () => {
     await harapGalat(langsung({ uid: a.uid, programId: "program-tidak-ada" }), "not-found", "Program tidak ditemukan.", "tidak ada");
   });
 
-  test("profil yang hilang ditolak", async () => {
+  test("profil hilang, belum lengkap, tanpa foto, atau jenjang tidak diterima ditolak di dalam transaksi", async () => {
     const pid = await semaiProgram();
-    const a = await akunTanpaProfil("langsung-profil");
-    await harapGalat(langsung({ uid: a.uid, programId: pid }), "failed-precondition", "Lengkapi profil terlebih dahulu.");
-    assert.equal(await bacaPendaftar(pid, a.uid), undefined);
-    assert.equal((await bacaProgram(pid)).jumlahPendaftar, 0);
-  });
-
-  test("pendaftar BARU tanpa foto ditolak; pendaftar yang sudah ada boleh mengubah data tanpa foto baru", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("langsung-foto");
-    await harapGalat(langsung({ uid: a.uid, programId: pid, fotoDikirim: false }), "invalid-argument", "Foto formal belum diunggah.", "baru");
+    const khusus = await semaiProgram({}, { tentor: { jenjang: ["s2"] } });
+    const hilang = await akunTanpaProfil("langsung-profil");
+    await harapGalat(langsung({ uid: hilang.uid, programId: pid }), "failed-precondition", "Lengkapi profil terlebih dahulu.", "tanpa dokumen");
+    const a = await alur.akun("langsung-foto", { foto: false });
+    await harapGalat(langsung({ uid: a.uid, programId: pid }), "failed-precondition", FOTO_AKUN_BELUM, "tanpa foto");
+    await unggahFoto(a);
+    await harapGalat(langsung({ uid: a.uid, programId: khusus, peran: "tentor" }), "failed-precondition", GALAT_JENJANG, "jenjang");
+    await ubahProfil(a.uid, { kodePos: "" });
+    await harapGalat(langsung({ uid: a.uid, programId: pid }), "failed-precondition", "Lengkapi profil terlebih dahulu.", "belum lengkap");
     assert.equal(await bacaPendaftar(pid, a.uid), undefined);
     assert.equal(await bacaAnggota(a.uid), undefined);
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 0);
 
-    await daftarPeserta(a, pid);
-    assert.deepEqual(await langsung({ uid: a.uid, programId: pid, fotoDikirim: false }), { status: "menunggu", baru: false });
+    await ubahProfil(a.uid, { kodePos: "61161" });
+    assert.deepEqual(await langsung({ uid: a.uid, programId: pid }), { status: "menunggu", baru: true, lepas: [] });
+    assert.deepEqual(await langsung({ uid: a.uid, programId: pid }), { status: "menunggu", baru: false, lepas: [] });
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
   });
 
@@ -2167,19 +2061,12 @@ describe("transaksi memeriksa ulang keadaan terbaru", () => {
 
   test("program yang sudah berakhir menutup pendaftaran walau jendela perannya terbuka (A-72), untuk setiap peran", async () => {
     const pid = await semaiProgram({ berakhir: waktu(-MENIT) });
-    const dataStafSah = (peran) =>
-      P.periksaPendaftaranPeran(peran, dataStaf(), {
-        mapelIds: ["pk", "pm"],
-        pertanyaan: [],
-        versiKebijakan: S.VERSI_KEBIJAKAN,
-        sekarang: new Date(),
-      }).data;
     const a = await alur.akun("langsung-berakhir-peserta");
     await harapGalat(langsung({ uid: a.uid, programId: pid }), "failed-precondition", "Pendaftaran peserta sudah ditutup.", "peserta");
     for (const peran of ["tentor", "fasilitator"]) {
       const s = await alur.akun(`langsung-berakhir-${peran}`);
       await harapGalat(
-        langsung({ uid: s.uid, programId: pid, peran, data: dataStafSah(peran) }),
+        langsung({ uid: s.uid, programId: pid, peran }),
         "failed-precondition",
         `Pendaftaran ${peran} sudah ditutup.`,
         peran,
@@ -2192,14 +2079,13 @@ describe("transaksi memeriksa ulang keadaan terbaru", () => {
     assert.deepEqual([program.jumlahPendaftar, program.jumlahTentor, program.jumlahFasilitator], [0, 0, 0]);
   });
 
-  test("pendaftar lama di program yang berakhir: transaksi menolak kirim ulang tanpa menulis (juga tanpa foto baru)", async () => {
+  test("pendaftar lama di program yang berakhir: transaksi menolak kirim ulang tanpa menulis", async () => {
     const pid = await semaiProgram();
     const a = await alur.akun("langsung-berakhir-lama");
     await daftarPeserta(a, pid);
     const sebelum = await bacaPendaftar(pid, a.uid);
     await ubahProgram(pid, { berakhir: waktu(-MENIT) });
-    await harapGalat(langsung({ uid: a.uid, programId: pid, fotoDikirim: false }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
-    await harapGalat(langsung({ uid: a.uid, programId: pid, fotoDikirim: true }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
+    await harapGalat(langsung({ uid: a.uid, programId: pid }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
     assert.deepEqual(await bacaPendaftar(pid, a.uid), sebelum);
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
   });
@@ -2226,245 +2112,169 @@ describe("transaksi memeriksa ulang keadaan terbaru", () => {
 
 
 // ---------------------------------------------------------------------------------------------
-// Bukti media sosial dan foto lama (A-124 sampai A-128)
+// Jawaban dan berkas pendaftaran (A-165, A-166)
 // ---------------------------------------------------------------------------------------------
 
-describe("bukti media sosial (A-125)", () => {
-  const SOSMED = (wajib) => ({
-    sosmed: {
-      akun: { instagram: S.AKUN_SOSMED_BAWAAN.instagram, youtube: S.AKUN_SOSMED_BAWAAN.youtube },
-      wajib: { peserta: [], tentor: [], fasilitator: [], ...wajib },
-    },
-  });
-  const SEMUA_PERAN = SOSMED({ peserta: ["instagram", "youtube"], tentor: ["instagram", "youtube"], fasilitator: ["instagram"] });
-  const buktiPng = (isi = 1) => kirimFoto("image/png", buatBerkas(PNG, 1024, isi));
-  const buktiWebp = (isi = 2) => kirimFoto("image/webp", buatBerkas(WEBP, 1024, isi));
-  const jalurBukti = (pid, uid, platform) => `foto/${pid}/${uid}/bukti-${platform}`;
-  const unduh = async (jalur) => (await bucket.file(jalur).download())[0];
+describe("jawaban dan berkas pendaftaran", () => {
+  const MIB = 1024 * 1024;
+  const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a, 0x25, 0xe2, 0xe3];
+  const pdf = (n = 2048, isi = 1, nama = "surat.pdf") => ({ nama, ...kirimFoto("application/pdf", buatBerkas(PDF, n, isi)) });
+  const gambar = (n = 2048, isi = 2, nama = "layar.png") => ({ nama, ...kirimFoto("image/png", buatBerkas(PNG, n, isi)) });
+  const PERTANYAAN = [
+    { id: "surat", label: "Surat rekomendasi", jenis: "berkas", wajib: true },
+    { id: "layar", label: "Tangkapan layar", jenis: "gambar", wajib: false },
+    { id: "asal", label: "Asal informasi", jenis: "pilihan", wajib: false, opsi: [{ id: "ig", label: "Instagram" }, { id: "tm", label: "Teman" }] },
+  ];
+  const bimbelTanya = (lebih = {}, pertanyaan = PERTANYAAN) =>
+    semaiProgram({ ...lebih, pendaftaran: { ...programBimbel().pendaftaran, peserta: { info: "", pertanyaan, jenjang: SEMUA } } });
+  const seminarTanya = (lebih = {}) => semaiSeminar({ pendaftaran: pendaftaranTerbuka({ peserta: { info: "", pertanyaan: PERTANYAAN, jenjang: SEMUA } }), ...lebih });
   /** Nama berkas di folder pendaftar, terurut. */
-  const berkas = async (pid, uid) => (await bucket.getFiles({ prefix: `foto/${pid}/${uid}/` }))[0].map((f) => f.name.split("/").pop()).sort();
-  const lengkap = (pid, uid) => ({ instagram: jalurBukti(pid, uid, "instagram"), youtube: jalurBukti(pid, uid, "youtube") });
+  const berkasFolder = async (pid, uid) => (await bucket.getFiles({ prefix: `foto/${pid}/${uid}/` }))[0].map((f) => f.name).sort();
+  const unduh = async (jalur) => (await bucket.file(jalur).download())[0];
+  const ambilJawaban = (akun, data) => panggil(akun, "ambilFoto", { aksi: "jawaban", ...data });
 
-  test("bimbel: peserta dan tentor dengan kedua bukti; berkas dan buktiPath ditulis server", async () => {
-    const pid = await semaiProgram(SEMUA_PERAN);
-    const a = await alur.akun("bukti-peserta");
-    const t = await alur.akun("bukti-tentor");
-    assert.deepEqual(await daftarPeserta(a, pid, { bukti: { instagram: buktiPng(), youtube: buktiWebp() } }), { status: "menunggu" });
-    assert.deepEqual(await daftarStaf(t, pid, "tentor", { bukti: { instagram: buktiPng(3), youtube: buktiPng(4) } }), { status: "menunggu" });
-
+  test("bimbel: PDF, gambar, dan pilihan tersimpan; berkas ditulis server di folder pendaftar", async () => {
+    const pid = await bimbelTanya();
+    const a = await alur.akun("tanya-bimbel");
+    await daftarPeserta(a, pid, { isian: { asal: { pilihan: ["ig"] } }, berkas: { surat: pdf(), layar: gambar() } });
     const p = await bacaPendaftar(pid, a.uid);
     assert.deepEqual(S.periksaBentukDokumen("pendaftar", p, a.uid), []);
-    assert.deepEqual(p.buktiPath, lengkap(pid, a.uid));
-    assert.deepEqual(await berkas(pid, a.uid), ["bukti-instagram", "bukti-youtube", "formal"]);
-    assert.deepEqual(await unduh(jalurBukti(pid, a.uid, "youtube")), buatBerkas(WEBP, 1024, 2));
-    const [meta] = await bucket.file(jalurBukti(pid, a.uid, "instagram")).getMetadata();
-    assert.equal(meta.contentType, "image/png");
+    const { surat, layar, asal } = p.data.isian;
+    assert.deepEqual(asal, { pilihan: ["ig"] });
+    assert.match(surat.berkas.path, new RegExp(`^foto/${pid}/${a.uid}/tanya_surat_[0-9a-f]{20}$`));
+    assert.deepEqual({ ...surat.berkas, path: undefined }, { path: undefined, nama: "surat.pdf", tipe: "application/pdf", ukuran: 2048 });
+    assert.equal(layar.berkas.tipe, "image/png");
+    assert.deepEqual(await berkasFolder(pid, a.uid), [jalurFoto(pid, a.uid), layar.berkas.path, surat.berkas.path].sort());
+    assert.ok((await unduh(surat.berkas.path)).equals(buatBerkas(PDF, 2048, 1)));
+    const [meta] = await bucket.file(surat.berkas.path).getMetadata();
+    assert.equal(meta.contentType, "application/pdf");
     assert.equal(meta.metadata.pemilik, a.uid);
-    assert.deepEqual((await bacaPendaftar(pid, t.uid)).buktiPath, lengkap(pid, t.uid));
   });
 
-  test("bukti kurang ditolak per peran tanpa jejak; peran tanpa syarat boleh tanpa bukti", async () => {
-    const pid = await semaiProgram(SOSMED({ peserta: ["instagram", "youtube"], tentor: ["instagram"] }));
-    const a = await alur.akun("bukti-kurang");
-    const t = await alur.akun("bukti-kurang-tentor");
-    const f = await alur.akun("bukti-tanpa-syarat");
-    await harapGalat(daftarPeserta(a, pid), "invalid-argument", "Bukti mengikuti Instagram belum diunggah.", "tanpa bukti");
-    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: buktiPng() } }), "invalid-argument", "Bukti subscribe YouTube belum diunggah.", "hanya IG");
+  test("wajib kosong, jenis berkas salah, dan ukuran lebih ditolak tanpa meninggalkan berkas", async () => {
+    const pid = await bimbelTanya();
+    const a = await alur.akun("tanya-salah");
+    const pesanPdf = "Berkas harus PDF dengan ukuran paling besar 2 MB.";
+    const pesanGambar = "Gambar harus JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.";
+    await harapGalat(daftarPeserta(a, pid), "invalid-argument", 'Pertanyaan "Surat rekomendasi" wajib diisi.');
+    await harapGalat(daftarPeserta(a, pid, { berkas: { surat: gambar() } }), "invalid-argument", pesanPdf, "gambar untuk PDF");
+    await harapGalat(daftarPeserta(a, pid, { berkas: { surat: pdf(), layar: pdf() } }), "invalid-argument", pesanGambar, "PDF untuk gambar");
+    await harapGalat(daftarPeserta(a, pid, { berkas: { surat: { nama: "x.pdf", ...kirimFoto("application/pdf", buatBerkas(PNG)) } } }), "invalid-argument", pesanPdf, "tanda tangan");
+    await harapGalat(daftarPeserta(a, pid, { berkas: { surat: pdf(2 * MIB + 1) } }), "invalid-argument", pesanPdf, "lebih 2 MiB");
+    await harapGalat(daftarPeserta(a, pid, { berkas: { surat: pdf(), asal: gambar() } }), "invalid-argument", "Bentuk jawaban tidak sesuai jenis pertanyaannya.");
+    await harapGalat(daftarPeserta(a, pid, { berkas: { surat: pdf() }, isian: { asal: { pilihan: ["zz"] } } }), "invalid-argument", "Pilihan jawaban tidak dikenal.");
     await tidakAdaJejak(pid, a.uid);
-    assert.deepEqual(await berkas(pid, a.uid), [], "bukti yang sempat ditulis dibersihkan");
-    await harapGalat(daftarStaf(t, pid, "tentor", { bukti: { youtube: buktiPng() } }), "invalid-argument", "Bukti mengikuti Instagram belum diunggah.", "tentor");
-    assert.deepEqual(await berkas(pid, t.uid), []);
-    assert.deepEqual(await daftarStaf(f, pid, "fasilitator"), { status: "menunggu" }, "fasilitator tanpa syarat");
-    assert.equal("buktiPath" in (await bacaPendaftar(pid, f.uid)), false);
-    assert.equal((await bacaProgram(pid)).jumlahPendaftar, 0);
+    assert.deepEqual(await berkasFolder(pid, a.uid), []);
   });
 
-  test("program lama tanpa sosmed tidak mewajibkan apa pun", async () => {
-    const pid = await semaiProgram();
-    const a = await alur.akun("bukti-program-lama");
-    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
-    assert.equal("buktiPath" in (await bacaPendaftar(pid, a.uid)), false);
+  test("empat berkas 2 MiB (8 MiB) sekali kirim diterima; lima ditolak karena total", async () => {
+    const pertanyaan = ["a", "b", "c", "d", "e"].map((id) => ({ id, label: `Berkas ${id}`, jenis: "berkas", wajib: false }));
+    const pid = await bimbelTanya({}, pertanyaan);
+    const a = await alur.akun("tanya-besar");
+    const berkas = (ids) => Object.fromEntries(ids.map((id) => [id, pdf(2 * MIB, 3, `${id}.pdf`)]));
+    await harapGalat(daftarPeserta(a, pid, { berkas: berkas(["a", "b", "c", "d", "e"]) }), "invalid-argument", "Total berkas paling besar 8 MB sekali kirim.");
+    assert.deepEqual(await berkasFolder(pid, a.uid), []);
+    assert.deepEqual(await daftarPeserta(a, pid, { berkas: berkas(["a", "b", "c", "d"]) }), { status: "menunggu" });
+    assert.equal((await berkasFolder(pid, a.uid)).length, 5, "empat berkas jawaban dan salinan foto");
   });
 
-  test("ubah pendaftaran: bukti tersimpan cukup; bukti baru menggantikan satu platform saja", async () => {
-    const pid = await semaiProgram(SEMUA_PERAN);
-    const a = await alur.akun("bukti-ubah");
-    await daftarPeserta(a, pid, { bukti: { instagram: buktiPng(1), youtube: buktiPng(2) } });
-    assert.deepEqual(await daftarPeserta(a, pid, { foto: undefined, data: dataPeserta({ kota: "Kota Baru" }) }), { status: "menunggu" });
-    let p = await bacaPendaftar(pid, a.uid);
-    assert.equal(p.data.kota, "Kota Baru");
-    assert.deepEqual(p.buktiPath, lengkap(pid, a.uid));
+  test("kirim ulang tanpa berkas mempertahankannya; berkas pengganti menghapus yang lama setelah tersimpan", async () => {
+    const pid = await bimbelTanya();
+    const a = await alur.akun("tanya-ulang");
+    await daftarPeserta(a, pid, { berkas: { surat: pdf(2048, 1), layar: gambar() } });
+    const awal = (await bacaPendaftar(pid, a.uid)).data.isian;
 
-    await daftarPeserta(a, pid, { foto: undefined, bukti: { youtube: buktiWebp(9) } });
-    p = await bacaPendaftar(pid, a.uid);
-    assert.deepEqual(p.buktiPath, lengkap(pid, a.uid));
-    assert.deepEqual(await unduh(jalurBukti(pid, a.uid, "youtube")), buatBerkas(WEBP, 1024, 9));
-    assert.deepEqual(await unduh(jalurBukti(pid, a.uid, "instagram")), buatBerkas(PNG, 1024, 1), "instagram tidak tersentuh");
+    await daftarPeserta(a, pid, { isian: { asal: { pilihan: ["tm"] } } });
+    let isian = (await bacaPendaftar(pid, a.uid)).data.isian;
+    assert.deepEqual([isian.surat, isian.layar, isian.asal], [awal.surat, awal.layar, { pilihan: ["tm"] }]);
 
-    // Berkas yang hilang dari Storage tidak dihitung tersimpan: kirim ulang tanpa bukti ditolak.
-    await bucket.file(jalurBukti(pid, a.uid, "instagram")).delete();
-    await harapGalat(daftarPeserta(a, pid, { foto: undefined }), "invalid-argument", "Bukti mengikuti Instagram belum diunggah.", "berkas hilang");
-    assert.ok(await bacaPendaftar(pid, a.uid), "pendaftar lama tetap ada");
+    await daftarPeserta(a, pid, { berkas: { surat: pdf(3000, 7) } });
+    isian = (await bacaPendaftar(pid, a.uid)).data.isian;
+    assert.notEqual(isian.surat.berkas.path, awal.surat.berkas.path);
+    assert.deepEqual(isian.layar, awal.layar);
+    assert.equal("asal" in isian, false, "teks dan pilihan diganti seluruhnya");
+    assert.deepEqual(await berkasFolder(pid, a.uid), [jalurFoto(pid, a.uid), isian.layar.berkas.path, isian.surat.berkas.path].sort());
+    assert.ok((await unduh(isian.surat.berkas.path)).equals(buatBerkas(PDF, 3000, 7)));
   });
 
-  test("tipe atau tanda tangan salah ditolak dengan pesan per platform; foto formal salah didahulukan", async () => {
-    const pid = await semaiProgram(SEMUA_PERAN);
-    const a = await alur.akun("bukti-salah");
-    const jpegSebagaiPng = kirimFoto("image/png", buatBerkas(JPEG, 1024));
-    const bukanGambar = kirimFoto("image/png", Buffer.from("bukan gambar sama sekali, hanya teks biasa"));
-    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: jpegSebagaiPng, youtube: buktiPng() } }), "invalid-argument", "Bukti mengikuti Instagram tidak valid.", "tanda tangan");
-    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: buktiPng(), youtube: bukanGambar } }), "invalid-argument", "Bukti subscribe YouTube tidak valid.", "bukan gambar");
-    const besar = kirimFoto("image/png", buatBerkas(PNG, MAKS_FOTO + 1));
-    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: buktiPng(), youtube: besar } }), "invalid-argument", "Bukti subscribe YouTube tidak valid.", "terlalu besar");
-    await harapGalat(
-      daftarPeserta(a, pid, { foto: kirimFoto("image/png", buatBerkas(JPEG)), bukti: { instagram: jpegSebagaiPng } }),
-      "invalid-argument",
-      "Foto formal tidak valid.",
-      "foto didahulukan",
-    );
-    await tidakAdaJejak(pid, a.uid);
-    assert.deepEqual(await berkas(pid, a.uid), []);
+  test("kirim ulang yang gagal tidak merusak berkas tersimpan", async () => {
+    const pid = await bimbelTanya();
+    const a = await alur.akun("tanya-gagal");
+    await daftarPeserta(a, pid, { berkas: { surat: pdf(2048, 1) } });
+    const dok = await bacaPendaftar(pid, a.uid);
+    const folder = await berkasFolder(pid, a.uid);
+
+    await harapGalat(daftarPeserta(a, pid, { berkas: { surat: pdf(3000, 7), layar: pdf() } }), "invalid-argument", undefined, "berkas kedua salah jenis");
+    await harapGalat(daftarPeserta(a, pid, { berkas: { surat: pdf(3000, 7) }, isian: { asal: { pilihan: ["zz"] } } }), "invalid-argument", undefined, "pilihan salah");
+    await harapGalat(daftarStaf(a, pid, "tentor"), "failed-precondition", "Kamu sudah mendaftar sebagai peserta di program ini.");
+    await ubahProgram(pid, { tutup: waktu(-MENIT) });
+    await harapGalat(daftarPeserta(a, pid, { berkas: { surat: pdf(3000, 7) } }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
+
+    assert.deepEqual(await bacaPendaftar(pid, a.uid), dok);
+    assert.deepEqual(await berkasFolder(pid, a.uid), folder);
+    assert.ok((await unduh(dok.data.isian.surat.berkas.path)).equals(buatBerkas(PDF, 2048, 1)));
   });
 
-  test("seminar: bukti peserta wajib, tersimpan tanpa foto formal; foto tetap ditolak", async () => {
-    const pid = await semaiSeminar(SOSMED({ peserta: ["instagram", "youtube"] }));
-    const a = await alur.akun("bukti-seminar");
-    await harapGalat(daftarSeminar(a, pid, { bukti: { instagram: buktiPng() } }), "invalid-argument", "Bukti subscribe YouTube belum diunggah.");
-    await harapGalat(daftarSeminar(a, pid, { foto: fotoJpeg(), bukti: { instagram: buktiPng(), youtube: buktiPng() } }), "invalid-argument", "Seminar tidak memakai foto.");
-    assert.deepEqual(await berkas(pid, a.uid), []);
-    assert.deepEqual(await daftarSeminar(a, pid, { bukti: { instagram: buktiPng(), youtube: buktiWebp() } }), { status: "diterima" });
+  test("transaksi gagal (kuota penuh, kunci program lain): berkas yang sudah ditulis dibersihkan", async () => {
+    const penuh = await bimbelTanya({ kuota: 1, jumlahPendaftar: 1 });
+    const lain = await semaiProgram({ judul: "Bimbel Pengunci Berkas" });
+    const bebas = await bimbelTanya();
+    const a = await alur.akun("tanya-kuota");
+    await harapGalat(daftarPeserta(a, penuh, { berkas: { surat: pdf() } }), "resource-exhausted", "Kuota pendaftaran sudah penuh.");
+    await daftarPeserta(a, lain);
+    await harapGalat(daftarPeserta(a, bebas, { berkas: { surat: pdf() } }), "failed-precondition", "Kamu masih terdaftar di program lain: Bimbel Pengunci Berkas.");
+    for (const pid of [penuh, bebas]) assert.deepEqual(await berkasFolder(pid, a.uid), [], pid);
+  });
+
+  test("seminar: berkas tersimpan tanpa foto; daftar di tempat tetap wajib menjawab", async () => {
+    const pid = await seminarTanya();
+    const a = await alur.akun("tanya-seminar");
+    await harapGalat(daftarSeminar(a, pid), "invalid-argument", 'Pertanyaan "Surat rekomendasi" wajib diisi.');
+    await daftarSeminar(a, pid, { berkas: { surat: pdf() } });
     const p = await bacaPendaftar(pid, a.uid);
     assert.deepEqual(S.periksaBentukDokumen("pendaftar", p, a.uid), []);
-    assert.deepEqual(p.buktiPath, lengkap(pid, a.uid));
     assert.equal("fotoPath" in p, false);
-    assert.deepEqual(await berkas(pid, a.uid), ["bukti-instagram", "bukti-youtube"]);
-    // Kirim ulang tanpa bukti baru: berkas tersimpan cukup.
-    assert.deepEqual(await daftarSeminar(a, pid, { data: dataSeminar({ kota: "Surabaya" }) }), { status: "diterima" });
-    assert.deepEqual((await bacaPendaftar(pid, a.uid)).buktiPath, lengkap(pid, a.uid));
-  });
+    assert.deepEqual(await berkasFolder(pid, a.uid), [p.data.isian.surat.berkas.path]);
 
-  test("seminar daftar di tempat (absen terbuka, di luar periode): bukti tetap wajib seperti pendaftar biasa (A-146)", async () => {
-    const pid = await semaiSeminar({
-      ...SOSMED({ peserta: ["instagram", "youtube"] }),
-      buka: waktu(-3 * HARI),
-      tutup: waktu(-HARI),
-      absenDibuka: true,
-      absenSampai: waktu(2 * JAM),
-      bukaKe: 1,
-    });
-    const a = await alur.akun("bukti-di-tempat");
-    await harapGalat(daftarSeminar(a, pid), "invalid-argument", "Bukti mengikuti Instagram belum diunggah.", "di tempat tanpa bukti");
-    await harapGalat(daftarSeminar(a, pid, { bukti: { instagram: buktiPng() } }), "invalid-argument", "Bukti subscribe YouTube belum diunggah.");
-    assert.equal(await bacaPendaftar(pid, a.uid), undefined);
-    assert.deepEqual(await berkas(pid, a.uid), [], "penolakan tidak meninggalkan berkas");
-    assert.deepEqual(await daftarSeminar(a, pid, { bukti: { instagram: buktiPng(), youtube: buktiWebp() } }), { status: "diterima" });
-    assert.deepEqual((await bacaPendaftar(pid, a.uid)).buktiPath, lengkap(pid, a.uid));
-
-    // Selama absen terbuka dan dalam periode, pendaftar lama juga tetap mengikuti syarat.
-    const dalam = await semaiSeminar({ ...SOSMED({ peserta: ["instagram"] }), absenDibuka: true, absenSampai: waktu(2 * JAM), bukaKe: 1 });
-    const b = await alur.akun("bukti-di-tempat-lama");
-    await alur.seed((db) =>
-      setDoc(doc(db, `program/${dalam}/pendaftar/${b.uid}`), {
-        uid: b.uid,
-        email: `${b.uid}@contoh.id`,
-        programId: dalam,
-        jenis: "seminar",
-        data: dataSeminar(),
-        status: "diterima",
-        kelas: null,
-        catatanAdmin: "",
-        dibuat: waktu(-HARI),
-        diperbarui: waktu(-HARI),
-      }),
-    );
-    await harapGalat(daftarSeminar(b, dalam), "invalid-argument", "Bukti mengikuti Instagram belum diunggah.", "pendaftar lama");
-  });
-
-  test("transaksi gagal (kuota penuh): bukti dan foto yang sudah ditulis dibersihkan", async () => {
-    const pid = await semaiProgram({ ...SEMUA_PERAN, kuota: 1, jumlahPendaftar: 1 });
-    const a = await alur.akun("bukti-kuota");
-    await harapGalat(daftarPeserta(a, pid, { bukti: { instagram: buktiPng(), youtube: buktiPng() } }), "resource-exhausted", "Kuota pendaftaran sudah penuh.");
-    await tidakAdaJejak(pid, a.uid);
-    assert.deepEqual(await berkas(pid, a.uid), []);
+    const diTempat = await seminarTanya({ buka: waktu(-3 * HARI), tutup: waktu(-HARI), absenDibuka: true, absenSampai: waktu(2 * JAM), bukaKe: 1 });
+    const b = await alur.akun("tanya-di-tempat");
+    await harapGalat(daftarSeminar(b, diTempat), "invalid-argument", 'Pertanyaan "Surat rekomendasi" wajib diisi.');
+    assert.deepEqual(await daftarSeminar(b, diTempat, { berkas: { surat: pdf() } }), { status: "diterima" });
   });
 
   test("batal: bimbel dan seminar menghapus semua berkas pendaftar", async () => {
-    const bimbel = await semaiProgram(SEMUA_PERAN);
-    const seminar = await semaiSeminar(SOSMED({ peserta: ["instagram", "youtube"] }));
-    const a = await alur.akun("bukti-batal");
-    await daftarPeserta(a, bimbel, { bukti: { instagram: buktiPng(), youtube: buktiPng() } });
-    await daftarSeminar(a, seminar, { bukti: { instagram: buktiPng(), youtube: buktiPng() } });
-    assert.deepEqual(await berkas(bimbel, a.uid), ["bukti-instagram", "bukti-youtube", "formal"]);
+    const bimbel = await bimbelTanya();
+    const seminar = await seminarTanya();
+    const a = await alur.akun("tanya-batal");
+    await daftarPeserta(a, bimbel, { berkas: { surat: pdf(), layar: gambar() } });
+    await daftarSeminar(a, seminar, { berkas: { surat: pdf() } });
     assert.deepEqual(await batal(a, bimbel), { dibatalkan: true });
-    assert.deepEqual(await berkas(bimbel, a.uid), []);
+    assert.deepEqual(await berkasFolder(bimbel, a.uid), []);
     assert.deepEqual(await batal(a, seminar), { dibatalkan: true });
-    assert.deepEqual(await berkas(seminar, a.uid), []);
+    assert.deepEqual(await berkasFolder(seminar, a.uid), []);
     assert.equal(await bacaPendaftar(seminar, a.uid), undefined);
   });
 
-  test("ambilFoto jenis: pemilik dan admin melihat bukti; orang lain ditolak; bukti yang tidak ada tidak ditemukan", async () => {
-    const pid = await semaiProgram(SOSMED({ peserta: ["instagram"] }));
-    const a = await alur.akun("bukti-ambil");
-    const lain = await alur.akun("bukti-ambil-lain");
-    const admin = await alur.akun("bukti-ambil-admin", { admin: true });
-    await daftarPeserta(a, pid, { bukti: { instagram: buktiWebp(5) } });
-    const milik = await ambilFoto(a, { programId: pid, jenis: "instagram" });
-    assert.deepEqual(S.periksaKeluaran("ambilFoto", milik), []);
-    assert.deepEqual(milik, { tipe: "image/webp", base64: buatBerkas(WEBP, 1024, 5).toString("base64") });
-    assert.deepEqual(await ambilFoto(admin, { programId: pid, uid: a.uid, jenis: "instagram" }), milik);
-    assert.equal((await ambilFoto(a, { programId: pid, jenis: "formal" })).tipe, "image/jpeg", "jenis formal sama dengan tanpa jenis");
-    await harapGalat(ambilFoto(lain, { programId: pid, uid: a.uid, jenis: "instagram" }), "permission-denied", "Hanya admin atau pemilik yang boleh melihat foto.");
-    await harapGalat(ambilFoto(a, { programId: pid, jenis: "youtube" }), "not-found", "Foto tidak ditemukan.");
-    await harapGalat(ambilFoto(a, { programId: pid, jenis: "bukti-instagram" }), "invalid-argument", undefined, "jenis asing");
-  });
-});
+  test("ambilFoto jawaban: pemilik dan admin membaca (juga 2 MiB); orang lain ditolak; yang tidak ada tidak ditemukan", async () => {
+    const pid = await bimbelTanya();
+    const a = await alur.akun("tanya-ambil");
+    const lain = await alur.akun("tanya-ambil-lain");
+    const admin = await alur.akun("tanya-ambil-admin", { admin: true });
+    await daftarPeserta(a, pid, { berkas: { surat: pdf(2 * MIB, 5, "Rekomendasi guru.pdf") } });
 
-describe("foto formal dari pendaftaran sebelumnya (fotoDari, A-127)", () => {
-  test("foto lama milik sendiri disalin ke program baru dan diperiksa ulang", async () => {
-    const lama = await semaiProgram({ judul: "Bimbel Lama" });
-    const baru = await semaiProgram({ judul: "Bimbel Baru" });
-    const a = await alur.akun("foto-dari");
-    await daftarPeserta(a, lama, { foto: fotoJpeg(3000, 7) });
-    // Keluar dulu supaya kunci keanggotaan tidak menghalangi; foto lama ikut terhapus bila pendaftar dihapus, jadi
-    // pendaftaran lama disemai ulang sebagai pendaftar ditolak (bebas mendaftar lagi) dengan berkas tetap ada.
-    await alur.seed(async (db) => {
-      await updateDoc(doc(db, `program/${lama}/pendaftar/${a.uid}`), { status: "ditolak" });
-      await deleteDoc(doc(db, `keanggotaan/${a.uid}`));
-    });
-    assert.deepEqual(await daftarPeserta(a, baru, { foto: undefined, fotoDari: lama }), { status: "menunggu" });
-    const p = await bacaPendaftar(baru, a.uid);
-    assert.equal(p.fotoPath, jalurFoto(baru, a.uid));
-    assert.deepEqual(await unduhFoto(baru, a.uid), buatBerkas(JPEG, 3000, 7));
-    assert.ok(await adaFoto(lama, a.uid), "foto lama tidak dipindah");
-    assert.deepEqual(await unduhFotoAkun(a.uid), buatBerkas(JPEG, 3000, 7), "bentuk lama fotoDari menjadi foto akun (A-142)");
-  });
+    const milik = await ambilJawaban(a, { programId: pid, qid: "surat" });
+    assert.deepEqual(S.periksaKeluaran("ambilFoto", milik, "jawaban"), []);
+    assert.deepEqual([milik.tipe, milik.nama], ["application/pdf", "Rekomendasi guru.pdf"]);
+    assert.ok(Buffer.from(milik.base64, "base64").equals(buatBerkas(PDF, 2 * MIB, 5)));
+    assert.deepEqual(await ambilJawaban(admin, { programId: pid, uid: a.uid, qid: "surat" }), milik);
 
-  test("foto milik orang lain, foto yang hilang, dan program tanpa pendaftaran ditolak tanpa jejak", async () => {
-    const lama = await semaiProgram({ judul: "Bimbel Lama Orang" });
-    const baru = await semaiProgram({ judul: "Bimbel Baru Orang" });
-    const korban = await alur.akun("foto-dari-korban");
-    const a = await alur.akun("foto-dari-penyusup");
-    await semaiPendaftar(lama, korban.uid, { status: "ditolak" });
-    await simpanFotoSeed(lama, korban.uid);
-    await harapGalat(daftarPeserta(a, baru, { foto: undefined, fotoDari: lama }), "not-found", "Foto lama tidak ditemukan.", "milik orang lain");
-    await harapGalat(daftarPeserta(a, baru, { foto: undefined, fotoDari: "program-tidak-ada" }), "not-found", "Foto lama tidak ditemukan.", "program tidak ada");
-    // Pendaftar ada tetapi berkasnya hilang.
-    await semaiPendaftar(lama, a.uid, { status: "ditolak" });
-    await harapGalat(daftarPeserta(a, baru, { foto: undefined, fotoDari: lama }), "not-found", "Foto lama tidak ditemukan.", "berkas hilang");
-    // Berkas lama yang rusak (bukan gambar) diperiksa ulang.
-    await bucket.file(jalurFoto(lama, a.uid)).save(Buffer.from("bukan gambar sama sekali"), { contentType: "image/jpeg", resumable: false });
-    await harapGalat(daftarPeserta(a, baru, { foto: undefined, fotoDari: lama }), "invalid-argument", "Foto formal tidak valid.", "berkas rusak");
-    await tidakAdaJejak(baru, a.uid);
-  });
-
-  test("foto dan fotoDari sekaligus ditolak; seminar menolak fotoDari", async () => {
-    const lama = await semaiProgram({ judul: "Bimbel Lama Ganda" });
-    const baru = await semaiProgram({ judul: "Bimbel Baru Ganda" });
-    const seminar = await semaiSeminar();
-    const a = await alur.akun("foto-dari-ganda");
-    await harapGalat(daftarPeserta(a, baru, { fotoDari: lama }), "invalid-argument", "Pilih satu: unggah foto formal baru atau pakai foto lama.");
-    await harapGalat(daftarSeminar(a, seminar, { fotoDari: lama }), "invalid-argument", "Seminar tidak memakai foto.");
-    await tidakAdaJejak(baru, a.uid);
+    await harapGalat(ambilJawaban(lain, { programId: pid, uid: a.uid, qid: "surat" }), "permission-denied");
+    await harapGalat(ambilJawaban(a, { programId: pid, qid: "layar" }), "not-found", "Berkas tidak ditemukan.", "tidak dijawab");
+    await harapGalat(ambilJawaban(lain, { programId: pid, qid: "surat" }), "not-found", "Berkas tidak ditemukan.", "bukan pendaftar");
+    await harapGalat(ambilJawaban(a, { programId: pid, qid: "a/b" }), "invalid-argument", undefined, "qid berbahaya");
+    // Jalur di dokumen yang menunjuk ke luar folder pertanyaan itu tidak dilayani.
+    await alur.seed((db) => updateDoc(doc(db, `program/${pid}/pendaftar/${a.uid}`), { "data.isian.surat.berkas.path": jalurFoto(pid, a.uid) }));
+    await harapGalat(ambilJawaban(a, { programId: pid, qid: "surat" }), "not-found", "Berkas tidak ditemukan.", "jalur dialihkan");
   });
 });
 
@@ -2472,16 +2282,13 @@ describe("foto formal dari pendaftaran sebelumnya (fotoDari, A-127)", () => {
 // Foto formal akun (A-141 sampai A-143)
 // ---------------------------------------------------------------------------------------------
 
-describe("foto formal akun (A-141 sampai A-143)", () => {
+describe("foto profil akun: ambilFoto akun dan akunSimpan (A-141, A-143, A-162)", () => {
   const fotoAkun = (akun, data) => panggil(akun, "ambilFoto", data);
 
-  test("akun baru: belum ada foto dan tidak ada yang bisa diadopsi; simpan lalu lihat; isi diperiksa", async () => {
-    const a = await alur.akun("akun-foto-baru");
-    assert.deepEqual(await fotoAkun(a, { aksi: "akun" }), { ada: false, bisaAdopsi: false });
-    await harapGalat(fotoAkun(a, { aksi: "akunAdopsi" }), "not-found", "Foto lama tidak ditemukan.");
-    await harapGalat(fotoAkun(a, { aksi: "akunSimpan", foto: kirimFoto("image/png", Buffer.from("<svg/>")) }), "invalid-argument", "Foto formal tidak valid.");
-    await harapGalat(fotoAkun(a, { aksi: "akunSimpan", foto: fotoJpeg(MAKS_FOTO + 1) }), "invalid-argument", "Foto formal tidak valid.");
-    assert.equal(await adaFotoAkun(a.uid), false);
+  test("akun tanpa foto: lihat, simpan, lalu lihat lagi; server menandai adaFoto", async () => {
+    const a = await alur.akun("akun-foto-baru", { foto: false });
+    assert.deepEqual(await fotoAkun(a, { aksi: "akun" }), { ada: false });
+    await harapGalat(fotoAkun(a, { aksi: "akunAdopsi" }), "invalid-argument", "Aksi tidak dikenal.", "aksi lama dihapus");
 
     const byte = buatBerkas(PNG, 3000, 4);
     assert.deepEqual(await fotoAkun(a, { aksi: "akunSimpan", foto: kirimFoto("image/png", byte) }), { disinkron: 0 });
@@ -2489,33 +2296,33 @@ describe("foto formal akun (A-141 sampai A-143)", () => {
     const [meta] = await bucket.file(jalurFotoAkun(a.uid)).getMetadata();
     assert.equal(meta.contentType, "image/png");
     assert.equal(meta.metadata?.pemilik, a.uid);
-    await harapGalat(fotoAkun(a, { aksi: "akunAdopsi" }), "failed-precondition", "Foto formal di profil sudah ada.");
+    assert.equal((await alur.baca(`pengguna/${a.uid}`)).adaFoto, true);
   });
 
   test("hanya pemilik: uid dan programId tidak diterima; akun tanpa profil ditolak tanpa menulis berkas", async () => {
-    const a = await alur.akun("akun-foto-pemilik");
-    const admin = await alur.akun("akun-foto-admin", { admin: true });
+    const a = await alur.akun("akun-foto-pemilik", { foto: false });
+    const admin = await alur.akun("akun-foto-admin", { admin: true, foto: false });
     await simpanFotoAkunSeed(a.uid);
     await harapGalat(fotoAkun(admin, { aksi: "akun", uid: a.uid }), "invalid-argument", undefined, "admin tidak membaca foto akun");
     await harapGalat(fotoAkun(admin, { aksi: "akunSimpan", uid: a.uid, foto: fotoJpeg() }), "invalid-argument", undefined, "admin tidak mengganti foto akun");
     await harapGalat(fotoAkun(a, { aksi: "akun", programId: "p1" }), "invalid-argument");
     await harapGalat(fotoAkun(a, { aksi: "hapus" }), "invalid-argument", "Aksi tidak dikenal.");
-    assert.deepEqual(await fotoAkun(admin, { aksi: "akun" }), { ada: false, bisaAdopsi: false }, "admin hanya melihat foto akunnya sendiri");
+    assert.deepEqual(await fotoAkun(admin, { aksi: "akun" }), { ada: false }, "admin hanya melihat foto akunnya sendiri");
 
     const t = await akunTanpaProfil("akun-foto");
     await harapGalat(fotoAkun(t, { aksi: "akunSimpan", foto: fotoJpeg() }), "failed-precondition", "Lengkapi profil terlebih dahulu.");
-    await harapGalat(fotoAkun(t, { aksi: "akunAdopsi" }), "failed-precondition", "Lengkapi profil terlebih dahulu.");
     assert.equal(await adaFotoAkun(t.uid), false);
+    assert.equal(await alur.baca(`pengguna/${t.uid}`), undefined);
   });
 
-  test("daftarProgram tanpa foto menyalin foto akun, juga untuk staf; foto akun tidak berubah", async () => {
+  test("daftarProgram menyalin foto profil, juga untuk staf; foto akun tidak berubah", async () => {
     const pid = await semaiProgram();
     const a = await alur.akun("akun-foto-daftar");
     const t = await alur.akun("akun-foto-tentor");
     const byte = buatBerkas(WEBP, 2500, 8);
     for (const akun of [a, t]) await fotoAkun(akun, { aksi: "akunSimpan", foto: kirimFoto("image/webp", byte) });
-    assert.deepEqual(await daftarPeserta(a, pid, { foto: undefined }), { status: "menunggu" });
-    assert.deepEqual(await daftarStaf(t, pid, "tentor", { foto: undefined }), { status: "menunggu" });
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
+    assert.deepEqual(await daftarStaf(t, pid, "tentor"), { status: "menunggu" });
     for (const akun of [a, t]) {
       assert.ok((await unduhFoto(pid, akun.uid)).equals(byte));
       assert.equal((await bucket.file(jalurFoto(pid, akun.uid)).getMetadata())[0].contentType, "image/webp");
@@ -2534,7 +2341,8 @@ describe("foto formal akun (A-141 sampai A-143)", () => {
     const seminar = await semaiSeminar();
     const a = await alur.akun("akun-foto-sinkron");
     const lama = buatBerkas(JPEG, 2048, 1);
-    await daftarPeserta(a, aktif, { foto: kirimFoto("image/jpeg", lama) });
+    await fotoAkun(a, { aksi: "akunSimpan", foto: kirimFoto("image/jpeg", lama) });
+    await daftarPeserta(a, aktif);
     for (const pid of [selesai, dataHapus]) {
       await semaiPendaftar(pid, a.uid, { status: "diterima" });
       await simpanFotoSeed(pid, a.uid, lama);
@@ -2550,57 +2358,4 @@ describe("foto formal akun (A-141 sampai A-143)", () => {
     assert.equal((await bucket.file(jalurFoto(aktif, a.uid)).getMetadata())[0].contentType, "image/png");
   });
 
-  test("bentuk lama daftarProgram.foto menjadi foto akun dan disalin ke pendaftaran lain yang masih berjalan", async () => {
-    const pertama = await semaiProgram({ judul: "Bimbel Pertama" });
-    const kedua = await semaiProgram({ judul: "Bimbel Kedua" });
-    const a = await alur.akun("akun-foto-lama");
-    // Pendaftaran di program kedua dari masa sebelum foto akun (tanpa keanggotaan, jadi tidak mengunci).
-    await semaiPendaftar(kedua, a.uid, { status: "ditolak" });
-    await simpanFotoSeed(kedua, a.uid, buatBerkas(JPEG, 2048, 1));
-    const baru = buatBerkas(JPEG, 2048, 9);
-    assert.deepEqual(await daftarPeserta(a, pertama, { foto: kirimFoto("image/jpeg", baru) }), { status: "menunggu" });
-    assert.ok((await unduhFoto(pertama, a.uid)).equals(baru));
-    assert.ok((await unduhFotoAkun(a.uid)).equals(baru), "foto lama dari portal lama menjadi foto akun");
-    assert.ok((await unduhFoto(kedua, a.uid)).equals(baru), "salinan di pendaftaran lain ikut diganti");
-  });
-
-  test("adopsi tanpa migrasi: atas permintaan dari Profil, dan otomatis saat daftar tanpa foto akun", async () => {
-    const lama = await semaiProgram({ judul: "Bimbel Lama Adopsi", status: "selesai" });
-    const lebihLama = await semaiProgram({ judul: "Bimbel Lebih Lama Adopsi", status: "selesai" });
-    const a = await alur.akun("akun-foto-adopsi");
-    const byteLama = buatBerkas(JPEG, 2048, 3);
-    const byteLebihLama = buatBerkas(JPEG, 2048, 4);
-    await semaiPendaftar(lama, a.uid, { status: "diterima", dibuat: waktu(-10 * HARI) });
-    await simpanFotoSeed(lama, a.uid, byteLama);
-    await semaiPendaftar(lebihLama, a.uid, { status: "diterima", dibuat: waktu(-100 * HARI) });
-    await simpanFotoSeed(lebihLama, a.uid, byteLebihLama);
-
-    assert.deepEqual(await fotoAkun(a, { aksi: "akun" }), { ada: false, bisaAdopsi: true });
-    assert.deepEqual(await fotoAkun(a, { aksi: "akunAdopsi" }), { disinkron: 0 }, "program selesai tidak disinkron");
-    assert.ok((await unduhFotoAkun(a.uid)).equals(byteLama), "foto pendaftaran TERBARU yang diadopsi");
-    assert.ok((await unduhFoto(lebihLama, a.uid)).equals(byteLebihLama));
-
-    // Otomatis: akun lain tanpa foto akun, dengan pendaftaran lama berfoto, mendaftar ke program baru tanpa foto.
-    const b = await alur.akun("akun-foto-adopsi-otomatis");
-    await semaiPendaftar(lama, b.uid, { status: "diterima" });
-    const byteB = buatBerkas(PNG, 2048, 6);
-    await simpanFotoSeed(lama, b.uid, byteB, "image/png");
-    const baru = await semaiProgram({ judul: "Bimbel Baru Adopsi" });
-    assert.deepEqual(await daftarPeserta(b, baru, { foto: undefined }), { status: "menunggu" });
-    assert.ok((await unduhFoto(baru, b.uid)).equals(byteB));
-    assert.ok((await unduhFotoAkun(b.uid)).equals(byteB), "foto yang diadopsi otomatis menjadi foto akun");
-  });
-
-  test("berkas lama yang rusak tidak diadopsi; galat foto akun mendahului galat bukti", async () => {
-    const lama = await semaiProgram({ judul: "Bimbel Rusak", status: "selesai" });
-    const baru = await semaiProgram({ sosmed: { akun: { instagram: S.AKUN_SOSMED_BAWAAN.instagram }, wajib: { peserta: ["instagram"], tentor: [], fasilitator: [] } } });
-    const a = await alur.akun("akun-foto-rusak");
-    await semaiPendaftar(lama, a.uid, { status: "diterima" });
-    await bucket.file(jalurFoto(lama, a.uid)).save(Buffer.from("bukan gambar"), { contentType: "image/jpeg", resumable: false });
-    assert.deepEqual(await fotoAkun(a, { aksi: "akun" }), { ada: false, bisaAdopsi: true }, "keberadaan berkas saja; isi diperiksa saat adopsi");
-    await harapGalat(fotoAkun(a, { aksi: "akunAdopsi" }), "not-found", "Foto lama tidak ditemukan.");
-    await harapGalat(daftarPeserta(a, baru, { foto: undefined }), "failed-precondition", FOTO_AKUN_BELUM);
-    await tidakAdaJejak(baru, a.uid);
-    assert.equal(await adaFotoAkun(a.uid), false);
-  });
 });

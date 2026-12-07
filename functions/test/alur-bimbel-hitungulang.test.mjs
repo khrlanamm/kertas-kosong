@@ -56,7 +56,7 @@ const dokKeanggotaan = (uid, { programId, peran = "peserta", status = "diterima"
 });
 
 function dokPendaftar(pid, uid, { peran = "peserta", status = "diterima", kelas = "A", nama = "Siti Aminah" } = {}) {
-  const f = fixtureSah("pendaftar", "peserta dewasa tanpa wali, diterima berkelas").data;
+  const f = fixtureSah("pendaftar", "peserta dewasa gap year, diterima berkelas").data;
   const d = { ...f, uid, email: `${uid}@contoh.id`, programId: pid, peran, status, kelas, fotoPath: `foto/${pid}/${uid}/formal`, data: { ...f.data, nama }, catatanAdmin: "", dibuat: LAMPAU, diperbarui: LAMPAU };
   delete d.diputuskanOleh;
   delete d.diputuskanPada;

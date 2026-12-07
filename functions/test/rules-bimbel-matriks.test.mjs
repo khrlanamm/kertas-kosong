@@ -7,7 +7,7 @@ import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import {
   collection,
   collectionGroup,
-  deleteDoc,
+  deleteDoc, deleteField,
   doc,
   getDoc,
   getDocs,
@@ -45,6 +45,7 @@ import {
   tentorSlot,
   urlFotoAlumni,
 } from "./bantu-bimbel.mjs";
+import { profilLengkap } from "./bantu-profil.mjs";
 
 let env;
 let kotor = false;
@@ -957,6 +958,24 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   serangan("eskalasi: peserta tidak menjadikan diri admin lewat pengguna", "peserta", false, ubah("pengguna/pesertaA", { peran: "admin" }));
   serangan("eskalasi: kunci baru di pengguna ditolak", "peserta", false, ubah("pengguna/pesertaA", { keanggotaan: { programId: ID.utama, peran: "tentor" } }));
   serangan("eskalasi: kunci slot di pengguna ditolak", "tentor", false, ubah("pengguna/tentorApu", { slot: ["A_pu", "B_pu"] }));
+
+  // Profil per jenjang (A-160) dan penanda foto milik server (A-162).
+  const akunBaru = (uid) => (e) => e.authenticatedContext(uid, { email: `${uid}@contoh.id`, email_verified: true }).firestore();
+  const profilBaru = (uid, ubahan = {}) => ({ ...profilLengkap("sma"), email: `${uid}@contoh.id`, peran: "siswa", ...ubahan });
+  serangan("profil: pemilik menyimpan profilnya", "peserta", true, ubah("pengguna/pesertaA", { nama: "Nama Baru" }));
+  for (const jenjang of ["sma", "gapYear", "s1", "s2"]) {
+    serangan(`profil: akun baru membuat profil lengkap jenjang ${jenjang}`, akunBaru("baru1"), true, buat("pengguna/baru1", { ...profilLengkap(jenjang), email: "baru1@contoh.id", peran: "siswa" }));
+  }
+  serangan("profil: akun baru tidak membuat profil dengan adaFoto", akunBaru("baru1"), false, buat("pengguna/baru1", profilBaru("baru1", { adaFoto: true })));
+  serangan("profil: pemilik tidak menandai adaFoto sendiri", "tentor", false, ubah("pengguna/tentorApu", { adaFoto: true }));
+  serangan("profil: pemilik tidak mengubah adaFoto", "peserta", false, ubah("pengguna/pesertaA", { adaFoto: false }));
+  serangan("profil: pemilik tidak menghapus adaFoto", "peserta", false, ubah("pengguna/pesertaA", { adaFoto: deleteField() }));
+  serangan("profil: kunci lama dihapus saat menyimpan bentuk baru", akunBaru("lama1"), true, ubah("pengguna/lama1", { ...profilLengkap("sma"), wali: deleteField(), eligibleSnbp: deleteField(), nomorSnbp: deleteField() }));
+  serangan("profil: kunci lama yang dibiarkan ditolak", akunBaru("lama1"), false, ubah("pengguna/lama1", profilLengkap("sma")));
+  serangan("profil: data kuliah dengan kunci asing ditolak", "peserta", false, ubah("pengguna/pesertaA", { s1: { ...profilLengkap("s1").s1, nim: "1" } }));
+  serangan("profil: data kuliah bukan peta ditolak", "peserta", false, ubah("pengguna/pesertaA", { s2: "Universitas Contoh" }));
+  serangan("profil: lebih dari 3 minat ditolak", "peserta", false, ubah("pengguna/pesertaA", { minat: Array(4).fill({ kampus: "A", jurusan: "B" }) }));
+  serangan("profil: kode pos 6 digit ditolak", "peserta", false, ubah("pengguna/pesertaA", { kodePos: "123456" }));
   serangan("eskalasi: peserta tidak memasukkan diri ke slot", "peserta", false, ubah(P(ID.utama, "slot/A_pu"), { tentorUid: ["tentorApu", "pesertaA"] }));
   serangan("eskalasi: tentor tidak memasukkan diri ke slot lain", "tentor", false, ubah(P(ID.utama, "slot/B_pu"), { tentorUid: ["tentorBpu", "tentorApu"] }));
   serangan("eskalasi: peserta tidak mengubah status pendaftarnya", "peserta", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { status: "diterima", kelas: "B" }));

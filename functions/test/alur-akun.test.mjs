@@ -5,7 +5,8 @@ import { after, before, test } from "node:test";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { doc, getDoc, setDoc, Timestamp, updateDoc } from "firebase/firestore";
-import { buatKlien, daftarAkun, tandaiTerverifikasi, tutupKlien } from "./bantu.mjs";
+import { buatKlien, daftarAkun, tandaiTerverifikasi, tutupKlien, unggahFoto } from "./bantu.mjs";
+import { pendaftaranTerbuka, profilLengkap, setuju } from "./bantu-profil.mjs";
 
 const PROJECT = "demo-kertas-kosong";
 const jam = 3_600_000;
@@ -21,15 +22,8 @@ const baca = async (jalur) => {
   return hasil;
 };
 
-const dataPendaftaran = {
-  nama: "Adik Pejuang",
-  sekolah: "SMAN 1 Dukun",
-  kelas: "Kelas XII",
-  kota: "Gresik",
-  noHp: "081234567890",
-  alamat: "Jl. Raya Dukun 1",
-  minat: [{ kampus: "UNESA", jurusan: "Pendidikan Matematika" }],
-};
+const dataPendaftaran = { setuju: setuju("seminar") };
+const profil = profilLengkap();
 
 before(async () => {
   const [host, port] = process.env.FIRESTORE_EMULATOR_HOST.split(":");
@@ -44,7 +38,7 @@ before(async () => {
     await setDoc(doc(db, `pengguna/${uidAdmin}`), { peran: "admin" }, { merge: true });
     const buka = Timestamp.fromMillis(Date.now() - jam);
     const tutup = Timestamp.fromMillis(Date.now() + jam);
-    await setDoc(doc(db, "program/sem"), { jenis: "seminar", judul: "Seminar", status: "terbit", buka, tutup, seleksi: "otomatis", jumlahPendaftar: 0 });
+    await setDoc(doc(db, "program/sem"), { jenis: "seminar", judul: "Seminar", status: "terbit", buka, tutup, seleksi: "otomatis", pendaftaran: pendaftaranTerbuka(), jumlahPendaftar: 0 });
     await setDoc(doc(db, "ujian/to"), {
       judul: "Tryout",
       status: "terbit",
@@ -69,6 +63,7 @@ test("akun email harus terverifikasi sebelum mendaftar atau mengerjakan tryout",
   await assert.rejects(k.panggil("mulaiSubtes", { ujianId: "to", subtesId: "pu" }), /Verifikasi email/);
 
   await tandaiTerverifikasi(PROJECT, k.auth.currentUser);
+  await unggahFoto(k);
   assert.equal((await k.panggil("daftarProgram", { programId: "sem", data: dataPendaftaran })).status, "diterima");
   await k.panggil("batalDaftarProgram", { programId: "sem" });
 });
@@ -99,7 +94,7 @@ test("data pendaftar dihapus admin setelah pendaftaran ditutup; data di profil t
   const k = buatKlien(PROJECT, "akun-retensi", aplikasi);
   const uid = await daftarAkun(PROJECT, k, `akun-r${Date.now()}@contoh.id`);
   await k.panggil("daftarProgram", { programId: "sem", data: dataPendaftaran });
-  assert.equal((await baca(`pengguna/${uid}`)).alamat, dataPendaftaran.alamat);
+  assert.equal((await baca(`program/sem/pendaftar/${uid}`)).data.alamat, profil.alamat);
 
   await assert.rejects(k.panggil("hapusPendaftarProgram", { programId: "sem" }), /Hanya admin/);
   await assert.rejects(admin.panggil("hapusPendaftarProgram", { programId: "sem" }), /setelah pendaftaran ditutup/);
@@ -110,11 +105,8 @@ test("data pendaftar dihapus admin setelah pendaftaran ditutup; data di profil t
   assert.equal(await baca(`program/sem/pendaftar/${uid}`), undefined);
   assert.equal((await baca("program/sem")).jumlahPendaftar, 0);
   assert.ok((await baca("program/sem")).dataDihapus, "penanda data dihapus terisi");
-  const profil = await baca(`pengguna/${uid}`);
-  assert.equal(profil.nama, "Adik Pejuang");
-  assert.equal(profil.alamat, dataPendaftaran.alamat);
-  assert.equal(profil.noHp, dataPendaftaran.noHp);
-  assert.deepEqual(profil.minat, dataPendaftaran.minat);
+  const tersimpan = await baca(`pengguna/${uid}`);
+  for (const kunci of ["nama", "alamat", "noHp", "minat"]) assert.deepEqual(tersimpan[kunci], profil[kunci], kunci);
 
   // Hapus akun menghapus dokumen profil utuh, termasuk data pendaftaran di profil.
   assert.deepEqual(await k.panggil("hapusAkunSaya", {}), { dihapus: true });

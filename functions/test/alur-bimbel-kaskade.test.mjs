@@ -48,7 +48,7 @@ const koleksi = (jalur) => alur.bacaKoleksi(jalur);
 const F = (berkas, nama) => fixtureSah(berkas, nama).data;
 const DASAR = {
   program: F("program", "bimbel lengkap 7 mapel 2 kelas 3 fase"),
-  pendaftarPeserta: F("pendaftar", "peserta dewasa tanpa wali, diterima berkelas"),
+  pendaftarPeserta: F("pendaftar", "peserta dewasa gap year, diterima berkelas"),
   pendaftarTentor: F("pendaftar", "tentor menunggu"),
   pendaftarFasilitator: F("pendaftar", "fasilitator diterima"),
   pendaftarSeminar: F("pendaftar", "seminar tanpa foto dan tanpa peran"),
@@ -367,7 +367,7 @@ describe("keluarProgram", () => {
     assert.ok(await salinanAda(u.uid), "A-148: data pendaftaran di profil tetap walau tidak terdaftar di program lain");
     const profil = await baca(`pengguna/${u.uid}`);
     assert.equal(profil.nama, "Adik Pejuang", "isian profil milik pengguna tetap");
-    assert.equal(profil.kota, "Gresik");
+    assert.equal(profil.kota, "Kabupaten Gresik");
     assert.equal(profil.peran, "siswa", "akun tidak dihapus");
     assert.deepEqual(await jejakPeserta(pid, "uid-kontrol-1"), JEJAK_ADA, "orang lain tidak tersentuh");
     assert.equal((await baca("keanggotaan/uid-kontrol-1")).programId, pid);

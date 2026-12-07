@@ -1,7 +1,7 @@
 // Pembantu tes siklus penuh program bimbel (test/alur-bimbel-siklus-penuh.test.mjs): pembaca galat, isi formulir pendaftaran
 // palsu (@contoh.id), dan pemindai seluruh emulator (pola redteam di alur-bimbel-kaskade.test.mjs).
 
-const S = await import("../lib/bimbel/skema.js");
+import { dataStaf as dataStafDasar, setuju } from "./bantu-profil.mjs";
 
 export const MENIT = 60_000;
 export const JAM = 60 * MENIT;
@@ -25,60 +25,15 @@ export async function galat(janji) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Isi formulir pendaftaran
+// Isi formulir pendaftaran (data akun dari profil, A-163)
 // ---------------------------------------------------------------------------------------------
 
-const tahunIni = new Date().getUTCFullYear();
-/** Tanggal lahir yang selalu berusia tepat `usia` tahun (lahir 1 Januari). */
-export const lahirUsia = (usia) => `${tahunIni - usia}-01-01`;
+export const dataPeserta = (ubah = {}) => ({ setuju: setuju("peserta"), ...ubah });
 
-const MOTIVASI = "Saya ingin belajar bersama dan bertumbuh di program ini. ".repeat(3);
+/** Peserta di bawah 18 tahun: ditambah izin orang tua atau wali (A-165). */
+export const dataPesertaAnak = (ubah = {}) => dataPeserta({ setuju: setuju("peserta", { izinOrangTua: true }), ...ubah });
 
-export function dataPeserta(nama, lebih = {}) {
-  return {
-    nama,
-    sekolah: "SMA Contoh 1",
-    kelas: "Kelas XII",
-    kota: "Kota Contoh",
-    noHp: "081234567890",
-    alamat: "Jalan Contoh Nomor 1, Kota Contoh",
-    minat: [{ kampus: "Universitas Contoh", jurusan: "Teknik Contoh" }],
-    tanggalLahir: lahirUsia(20),
-    eligibleSnbp: "tidak",
-    nomorSnbp: "",
-    motivasi: MOTIVASI,
-    setuju: { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN },
-    ...lebih,
-  };
-}
-
-export const WALI = { nama: "Ibu Contoh", noHp: "081298765432", hubungan: "Ibu" };
-
-/** Peserta 16 tahun dengan wali dan dua persetujuan wali (kontrak 8.1, A-05). */
-export const dataPesertaAnak = (nama, lebih = {}) =>
-  dataPeserta(nama, {
-    tanggalLahir: lahirUsia(16),
-    wali: WALI,
-    setuju: { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN, waliRekaman: true, waliFoto: true },
-    ...lebih,
-  });
-
-export function dataStaf(nama, lebih = {}) {
-  return {
-    nama,
-    noHp: "081211112222",
-    alamat: "Jalan Contoh Nomor 2, Kota Contoh",
-    kota: "Kota Contoh",
-    kampus: "Universitas Contoh",
-    jurusan: "Matematika",
-    angkatan: "2023",
-    pilihanMapel: ["pu", "pk"],
-    pengalaman: "Pernah mengajar privat dua tahun.",
-    kesanggupan: true,
-    setuju: { data: true, rekaman: true, tampilTim: true, versi: S.VERSI_KEBIJAKAN },
-    ...lebih,
-  };
-}
+export const dataStaf = (ubah = {}) => dataStafDasar({ pilihanMapel: ["pu", "pk"], ...ubah });
 
 const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01];
 /** Foto JPEG palsu `n` byte (tanda tangan sah); `isi` membedakan dua foto yang berukuran sama. */

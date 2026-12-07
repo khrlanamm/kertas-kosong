@@ -11,6 +11,7 @@ import { getFirestore as firestoreAdmin, Timestamp as TimestampAdmin } from "fir
 import { doc, Timestamp, writeBatch } from "firebase/firestore";
 import { buatKlien, tutupKlien } from "./bantu.mjs";
 import { PROYEK, fixtureSah, siapkanAlur } from "./bantu-alur-bimbel.mjs";
+import { pendaftaranTerbuka, setuju } from "./bantu-profil.mjs";
 
 const S = await import("../lib/bimbel/skema.js");
 const KJ = await import("../lib/bimbel/kodeJendela.js");
@@ -126,6 +127,7 @@ function dokProgram(u = {}) {
     judul: "Seminar Absen Uji",
     buka: ts(n - HARI),
     tutup: ts(n + HARI),
+    pendaftaran: pendaftaranTerbuka(),
     jumlahPendaftar: 0,
     dibuat: ts(DIPERBARUI_LAMA),
     diperbarui: ts(DIPERBARUI_LAMA),
@@ -191,20 +193,7 @@ function kodeSalah(opsi = {}) {
 const absen = (akun, P, data) => akun.panggil("absen", { programId: P, ...data });
 const presensi = (akun, aksi, P, data = {}) => akun.panggil("kelolaPresensi", { aksi, programId: P, ...data });
 const kodeAbsen = (akun, P) => akun.panggil("kodeAbsen", { programId: P });
-const daftar = (akun, P, data = {}) =>
-  akun.panggil("daftarProgram", {
-    programId: P,
-    data: {
-      nama: "Adik Pejuang",
-      sekolah: "SMAN 1 Dukun",
-      kelas: "Kelas XII",
-      kota: "Gresik",
-      noHp: "081234567890",
-      alamat: "Jl. Raya Dukun 1",
-      minat: [{ kampus: "UNESA", jurusan: "Pendidikan Matematika" }],
-      ...data,
-    },
-  });
+const daftar = (akun, P) => akun.panggil("daftarProgram", { programId: P, data: { setuju: setuju("seminar") } });
 
 const keluaranSah = (callable, r, aksi) => assert.deepEqual(S.periksaKeluaran(callable, r, aksi), [], `keluaran ${callable}.${aksi ?? ""}: ${JSON.stringify(r)}`);
 const dokumenSah = (nama, data, id) => assert.deepEqual(S.periksaBentukDokumen(nama, data, id), [], `${nama}: ${JSON.stringify(data)}`);
@@ -693,7 +682,7 @@ test("daftar di tempat: boleh saat periode tutup dan absen terbuka; kuota penuh 
   harusGalat(await galatDari(daftar(b, P)), { code: "resource-exhausted", pesan: "Kuota pendaftaran sudah penuh.", ket: "kuota penuh" });
   assert.equal(await baca.pendaftar(P, b.uid), undefined);
   // Kirim ulang (pendaftar sudah ada) tetap mengikuti periode biasa.
-  harusGalat(await galatDari(daftar(a, P, { alamat: "Jl. Baru 22, Gresik" })), { code: "failed-precondition", pesan: "Pendaftaran sudah ditutup.", ket: "kirim ulang" });
+  harusGalat(await galatDari(daftar(a, P)), { code: "failed-precondition", pesan: "Pendaftaran sudah ditutup.", ket: "kirim ulang" });
   harusGalat(await galatDari(daftar(lama, P)), { code: "failed-precondition", pesan: "Pendaftaran sudah ditutup.", ket: "kirim ulang pendaftar lama" });
   assert.equal((await baca.pendaftar(P, a.uid)).data.alamat, da.data.alamat);
 

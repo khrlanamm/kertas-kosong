@@ -47,7 +47,7 @@ function keAdmin(nilai) {
 const F = (berkas, nama) => keAdmin(fixtureSah(berkas, nama).data);
 const DASAR = {
   program: F("program", "bimbel lengkap 7 mapel 2 kelas 3 fase"),
-  pendaftarPeserta: F("pendaftar", "peserta dewasa tanpa wali, diterima berkelas"),
+  pendaftarPeserta: F("pendaftar", "peserta dewasa gap year, diterima berkelas"),
   pendaftarTentor: F("pendaftar", "tentor menunggu"),
   pendaftarFasilitator: F("pendaftar", "fasilitator diterima"),
   keanggotaanPeserta: F("keanggotaan", "peserta diterima berkelas"),

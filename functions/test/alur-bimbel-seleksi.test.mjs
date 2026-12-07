@@ -79,7 +79,7 @@ function dokPendaftar(pid, uid, o = {}) {
     return { ...f, uid, email: `${uid}@contoh.id`, programId: pid, status, data: { ...f.data, nama }, dibuat: waktu, diperbarui: waktu };
   }
   const peserta = peran === "peserta" || peran === "";
-  const f = fixtureSah("pendaftar", peserta ? "peserta dewasa tanpa wali, diterima berkelas" : "tentor menunggu").data;
+  const f = fixtureSah("pendaftar", peserta ? "peserta dewasa gap year, diterima berkelas" : "tentor menunggu").data;
   const dokumen = {
     ...f,
     uid,

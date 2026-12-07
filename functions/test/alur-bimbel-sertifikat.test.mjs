@@ -45,7 +45,7 @@ const koleksi = (jalur) => alur.bacaKoleksi(jalur);
 
 const PROGRAM = fixtureSah("program", "bimbel lengkap 7 mapel 2 kelas 3 fase").data;
 const SEMINAR = fixtureSah("program", "seminar lama dengan kuota besar").data;
-const PENDAFTAR = fixtureSah("pendaftar", "peserta dewasa tanpa wali, diterima berkelas").data;
+const PENDAFTAR = fixtureSah("pendaftar", "peserta dewasa gap year, diterima berkelas").data;
 const PENDAFTAR_SEMINAR = fixtureSah("pendaftar", "seminar tanpa foto dan tanpa peran").data;
 const SKOR = fixtureSah("skor", "skor biasa").data;
 const TEMPLAT = "{n}/KK/AK/2027";

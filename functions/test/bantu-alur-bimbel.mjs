@@ -39,7 +39,7 @@ export async function galatDari(janji) {
  * Siapkan lingkungan alur: rules Firestore terpasang, Firestore dikosongkan. Kembalikan:
  * - `seed(fn)`: jalankan `fn(db)` dengan rules dimatikan (Firestore Web SDK).
  * - `baca(jalur)`: data dokumen atau undefined; `bacaKoleksi(jalur)`: [{id, ...data}].
- * - `akun(nama, {admin, terverifikasi})`: akun Auth baru dengan profil siswa (atau admin) dan klien `{auth, db, panggil, uid}`.
+ * - `akun(nama, {admin, terverifikasi, jenjang, profil, foto})`: akun Auth baru dengan profil lengkap dan foto profil (lihat `daftarAkun`) dan klien `{auth, db, panggil, uid}`.
  * - `bersihkan()`: tutup semua klien dan lingkungan (panggil di `after`).
  */
 export async function siapkanAlur() {
@@ -66,10 +66,10 @@ export async function siapkanAlur() {
     return hasil;
   };
   let urut = 0;
-  const akun = async (nama, { admin = false, terverifikasi = true } = {}) => {
+  const akun = async (nama, { admin = false, ...opsi } = {}) => {
     urut += 1;
     const klien = buatKlien(PROYEK, `${nama}-${urut}`, aplikasi);
-    const uid = await daftarAkun(PROYEK, klien, `${nama}${urut}-${Date.now()}@contoh.id`, { terverifikasi });
+    const uid = await daftarAkun(PROYEK, klien, `${nama}${urut}-${Date.now()}@contoh.id`, opsi);
     if (admin) await seed((db) => setDoc(doc(db, `pengguna/${uid}`), { peran: "admin" }, { merge: true }));
     return { ...klien, uid, nama };
   };

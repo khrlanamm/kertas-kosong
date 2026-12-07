@@ -12,9 +12,11 @@ import {
   awalHariWibMs,
   batasBerakhirMinimalMs,
   geserTanggal,
+  normalPertanyaanPendaftaran,
   periksaBentukDokumen,
   periksaKeluaran,
 } from "../lib/bimbel/skema.js";
+import { pendaftaranTerbuka } from "./bantu-profil.mjs";
 
 const MENIT = 60_000;
 const JAM = 3_600_000;
@@ -23,6 +25,19 @@ const PROGRAM_LENGKAP = "bimbel lengkap 7 mapel 2 kelas 3 fase";
 const SEMINAR_LAMA = "seminar lama dengan kuota besar";
 const MAPEL = ["pu", "ppu", "pbm", "pk", "lbi", "lbe", "pm"];
 const PESAN_KUOTA = "Kuota peserta harus bilangan bulat 1 sampai 300.";
+const pesanJenjang = (peran) => `Pilih jenjang yang boleh mendaftar sebagai ${peran} sebelum program diterbitkan.`;
+const SURAT_MOTIVASI = {
+  id: "motivasi",
+  label: "Surat motivasi",
+  keterangan: "Ceritakan mengapa kamu ingin ikut program ini.",
+  jenis: "teks",
+  wajib: true,
+  banyak: false,
+  opsi: [],
+  maks: 3000,
+  tampilJika: null,
+  ilustrasi: null,
+};
 
 let alur;
 let admin;
@@ -77,6 +92,10 @@ function dasarProgram(ubah = {}, nama = PROGRAM_LENGKAP) {
   // dibuat dan diperbarui di masa lalu (jam server nyata) supaya kenaikan `diperbarui` bisa diuji
   const lampau = Timestamp.fromMillis(Date.now() - 24 * JAM);
   const data = { ...fixtureSah("program", nama).data, dibuat: lampau, diperbarui: lampau, ...ubah };
+  // Seminar contoh ini sudah terbit, jadi butuh jenjang yang boleh mendaftar (A-164).
+  if (nama === SEMINAR_LAMA && !("pendaftaran" in data)) data.pendaftaran = pendaftaranTerbuka();
+  // Server selalu menyimpan pertanyaan dalam bentuk lengkap (A-165).
+  for (const p of Object.values(data.pendaftaran ?? {})) p.pertanyaan = p.pertanyaan.map(normalPertanyaanPendaftaran);
   for (const k of Object.keys(data)) if (data[k] === undefined) delete data[k];
   return data;
 }
@@ -347,9 +366,9 @@ describe("simpan: buat program baru", () => {
     assert.deepEqual(data.poin, POIN_BAWAAN);
     assert.equal(data.tampilNama, "singkat");
     assert.deepEqual(data.panduan, { peserta: "", tentor: "", fasilitator: "" });
-    assert.deepEqual(data.pendaftaran.peserta, { info: "", pertanyaan: [] });
+    assert.deepEqual(data.pendaftaran.peserta, { info: "", pertanyaan: [SURAT_MOTIVASI], jenjang: [] });
     for (const peran of ["tentor", "fasilitator"]) {
-      assert.deepEqual(data.pendaftaran[peran], { buka: null, tutup: null, kuota: null, info: "", pertanyaan: [] });
+      assert.deepEqual(data.pendaftaran[peran], { buka: null, tutup: null, kuota: null, info: "", pertanyaan: [], jenjang: [] });
     }
     assert.equal((await bacaDok(r.programId, "pertemuan")).length, 0, "belum ada pertemuan");
     assert.equal((await bacaDok(r.programId, "slot")).length, 0, "belum ada slot");
@@ -369,7 +388,8 @@ describe("simpan: buat program baru", () => {
     assert.deepEqual(data.kelas, []);
     assert.equal(data.waktuAcara, "");
     assert.equal(data.tempat, "");
-    for (const k of ["mapel", "fase", "poin", "pendaftaran", "panduan", "tampilNama", "pertemuanDibuat", "berakhir"]) {
+    assert.deepEqual(data.pendaftaran.peserta, { info: "", pertanyaan: [], jenjang: [] });
+    for (const k of ["mapel", "fase", "poin", "panduan", "tampilNama", "pertemuanDibuat", "berakhir"]) {
       assert.equal(k in data, false, `seminar tanpa ${k}`);
     }
   });
@@ -1005,8 +1025,12 @@ describe("simpan: transisi status", () => {
 
     test("ditolak bila kesiapan memblokir: butir pertama yang dilaporkan (program baru tanpa fase)", async () => {
       const { programId } = await simpan(admin, { jenis: "bimbel", perubahan: { judul: "Baru Kosong", kuota: 100 } });
+      // Jenjang diperiksa lebih dulu daripada daftar kesiapan (A-164).
+      await harapkan(simpan(admin, { programId, perubahan: { status: "terbit" } }), "invalid-argument", pesanJenjang("peserta"));
+      const { pendaftaran } = await bacaProgram(programId);
+      pendaftaran.peserta.jenjang = ["sma"];
       await harapkan(
-        simpan(admin, { programId, perubahan: { status: "terbit" } }),
+        simpan(admin, { programId, perubahan: { status: "terbit", pendaftaran } }),
         "failed-precondition",
         "Program belum siap diterbitkan: Belum ada fase. Tambahkan minimal satu fase.",
       );
@@ -1062,6 +1086,18 @@ describe("simpan: transisi status", () => {
       const data = await bacaProgram(id);
       assert.equal(data.status, "draf");
       assert.deepEqual(data.kelas, ["A", "B"], "kelas baru ikut ditolak bersama perubahan statusnya (satu transaksi)");
+    });
+
+    test("staf yang punya jendela pendaftaran juga wajib punya jenjang; seminar juga", async () => {
+      const id = await semaiProgram(idBaru("terbit-jenjang"));
+      for (const peran of ["tentor", "fasilitator"]) {
+        const pendaftaran = pendaftaranMs();
+        pendaftaran[peran] = { ...pendaftaran[peran], jenjang: [] };
+        await harapkan(simpan(admin, { programId: id, perubahan: { status: "terbit", pendaftaran } }), "invalid-argument", pesanJenjang(peran));
+      }
+      const seminar = await semaiProgram(idBaru("terbit-jenjang-seminar"), { status: "draf", pendaftaran: pendaftaranTerbuka({ peserta: { info: "", pertanyaan: [], jenjang: [] } }) }, SEMINAR_LAMA);
+      await harapkan(simpan(admin, { programId: seminar, perubahan: { status: "terbit" } }), "invalid-argument", pesanJenjang("peserta"));
+      assert.equal((await bacaProgram(seminar)).status, "draf");
     });
 
     test("seminar bisa terbit tanpa gerbang bimbel", async () => {
