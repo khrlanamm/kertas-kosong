@@ -77,6 +77,9 @@ flutter:
   assets:
     - assets/kertas.png
     - assets/fonts/OFL.txt
+    - assets/wilayah.json
+    - assets/negara.json
+    - assets/wilayah-LICENSE.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:

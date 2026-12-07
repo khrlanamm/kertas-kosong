@@ -1,0 +1,6 @@
+wilayah.json: daftar provinsi dan kabupaten/kota Indonesia.
+Sumber: idn-area-data oleh Fityan (https://github.com/fityannugroho/idn-area-data).
+Basis data tersedia di bawah Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+Diubah dari CSV menjadi JSON (nama provinsi ke daftar nama kabupaten/kota).
+
+negara.json: nama negara berbahasa Indonesia dari Unicode CLDR.
