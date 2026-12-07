@@ -4,11 +4,10 @@
 
 import '../../../../data/bimbel/model_anggota.dart';
 import '../../../../data/bimbel/model_presensi.dart' show CaraHadir;
-import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/model.dart' show StatusPendaftar;
 import '../../../../util/csv.dart';
 import '../../../../util/waktu.dart';
-import '../pendaftar/saring.dart';
+import '../pendaftar/saring.dart' show cocokCari, sekolahAtauKampus;
 
 /// Saringan daftar hadir seminar.
 enum SaringanHadir {
@@ -120,18 +119,14 @@ int _nama(PendaftarProgram a, PendaftarProgram b) {
   return (utama: belum, menunggu: menunggu);
 }
 
-/// Isi CSV daftar hadir seminar: semua pendaftar aktif urut nama. Tujuh kolom pertama adalah kehadiran (status, hadir atau
-/// tidak, jam hadir WIB, caranya; hanya pendaftar diterima yang bisa tercatat hadir), disusul data pendaftaran dan jawaban
-/// yang sama dengan CSV pendaftar. Memuat data pribadi.
-String csvHadirSeminar(Iterable<PendaftarProgram> daftar, {required ProgramBimbel program}) {
+/// Isi CSV daftar hadir seminar: semua pendaftar aktif urut nama, dengan status, hadir atau tidak, jam hadir (WIB), dan
+/// caranya. Hanya pendaftar diterima yang bisa tercatat hadir. Tanpa kolom sensitif (alamat, nomor HP, tanggal lahir);
+/// data lengkap ada di CSV pendaftar.
+String csvHadirSeminar(Iterable<PendaftarProgram> daftar) {
+  const kepala = ['Nama', 'Email', 'Sekolah atau kampus', 'Status pendaftaran', 'Hadir', 'Waktu hadir', 'Cara hadir'];
   final urut = [...daftar]..sort(_nama);
-  final lain = <KolomCsv>[
-    ...kolomProfilCsv,
-    ...kolomPendaftaranCsv(program, PeranProgram.peserta),
-    ...kolomJawabanCsv(urut, program.aturan(PeranProgram.peserta).pertanyaan),
-  ];
   return barisCsv([
-    ['Nama', 'Email', 'Sekolah atau kampus', 'Status pendaftaran', 'Hadir', 'Waktu hadir', 'Cara hadir', for (final k in lain) k.judul],
+    kepala,
     for (final d in urut)
       [
         d.nama,
@@ -141,7 +136,6 @@ String csvHadirSeminar(Iterable<PendaftarProgram> daftar, {required ProgramBimbe
         sudahHadir(d) ? 'Ya' : 'Tidak',
         sudahHadir(d) ? formatTanggalSingkat(d.hadir!.waktu) : '',
         sudahHadir(d) ? d.hadir!.cara.label : '',
-        for (final k in lain) k.isi(d),
       ],
   ]);
 }
