@@ -25,19 +25,27 @@ export async function wajibProfilFoto(db: Firestore, uid: string): Promise<void>
 }
 
 /**
- * Tulis foto akun, pastikan profil masih ada (hapus akun serentak: foto dihapus lagi), lalu salin ke pendaftaran yang masih
- * berjalan kecuali `kecuali` (A-143). Mengembalikan jumlah salinan yang diperbarui.
+ * Tulis foto akun, tandai `pengguna/{uid}.adaFoto` (A-162; `update` menolak profil yang hilang karena hapus akun serentak, lalu
+ * fotonya dihapus lagi), kemudian salin ke pendaftaran yang masih berjalan (A-143). Mengembalikan jumlah salinan yang
+ * diperbarui.
  */
-export async function gantiFotoAkun(db: Firestore, uid: string, foto: FotoSiap, kecuali?: string): Promise<number> {
+export async function gantiFotoAkun(db: Firestore, uid: string, foto: FotoSiap): Promise<number> {
   try {
     await simpanFotoAkun(uid, foto);
   } catch (galat) {
     logger.error("Foto akun gagal disimpan.", { kode: kodeGalat(galat) });
     throw new HttpsError("internal", GALAT_FOTO_SIMPAN);
   }
-  if (!(await profilAda(db, uid))) {
+  try {
+    await db.collection(KOLEKSI.pengguna).doc(uid).update({ adaFoto: true });
+  } catch (galat) {
+    if (await profilAda(db, uid)) {
+      // Profilnya ada tetapi penandaannya gagal: kirim ulang foto yang sama memperbaikinya.
+      logger.error("Penanda foto akun gagal disimpan.", { kode: kodeGalat(galat) });
+      throw new HttpsError("internal", GALAT_FOTO_SIMPAN);
+    }
     await hapusFotoAkunTerbaik(uid);
     throw new HttpsError("failed-precondition", GALAT_PROFIL);
   }
-  return sinkronFotoAkun(db, uid, foto, kecuali === undefined ? {} : { kecuali });
+  return sinkronFotoAkun(db, uid, foto);
 }

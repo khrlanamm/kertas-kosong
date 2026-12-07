@@ -553,5 +553,1433 @@
       "mode": "lengkap",
       "hasil": ""
     }
+  ],
+  "noHpProfil": [
+    {
+      "masukan": "081234567890",
+      "hasil": "081234567890"
+    },
+    {
+      "masukan": "+62 812-3456-7890",
+      "hasil": "081234567890"
+    },
+    {
+      "masukan": "6281234567890",
+      "hasil": "081234567890"
+    },
+    {
+      "masukan": "(0812) 3456.7890",
+      "hasil": "081234567890"
+    },
+    {
+      "masukan": "+60 12-345 6789",
+      "hasil": "+60123456789"
+    },
+    {
+      "masukan": "+1 (202) 555-0143",
+      "hasil": "+12025550143"
+    },
+    {
+      "masukan": "+8613800138000",
+      "hasil": "+8613800138000"
+    },
+    {
+      "masukan": "+123456789012345",
+      "hasil": "+123456789012345"
+    },
+    {
+      "masukan": "+1234567890123456",
+      "hasil": null
+    },
+    {
+      "masukan": "+1234567",
+      "hasil": null
+    },
+    {
+      "masukan": "+0123456789",
+      "hasil": null
+    },
+    {
+      "masukan": "60123456789",
+      "hasil": null
+    },
+    {
+      "masukan": "+622112345678",
+      "hasil": null
+    },
+    {
+      "masukan": "0212345678",
+      "hasil": null
+    },
+    {
+      "masukan": "08123456",
+      "hasil": null
+    },
+    {
+      "masukan": "",
+      "hasil": null
+    },
+    {
+      "masukan": null,
+      "hasil": null
+    },
+    {
+      "masukan": 81234567890,
+      "hasil": null
+    }
+  ],
+  "instansi": [
+    {
+      "nama": "sekolah untuk SMA",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": "SMA Contoh 1"
+    },
+    {
+      "nama": "sekolah untuk gap year",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "gapYear",
+        "sekolah": "SMA Contoh 1",
+        "tahunLulus": "2025",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": "SMA Contoh 1"
+    },
+    {
+      "nama": "kampus untuk S1",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        }
+      },
+      "hasil": "Universitas Contoh"
+    },
+    {
+      "nama": "kampus S2 untuk S2",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s2",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        },
+        "s2": {
+          "kampus": "Institut Contoh",
+          "fakultas": "Pascasarjana",
+          "prodi": "Manajemen",
+          "tahunMasuk": "2026"
+        }
+      },
+      "hasil": "Institut Contoh"
+    },
+    {
+      "nama": "sekolah lama diabaikan untuk S1",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        },
+        "sekolah": "SMA Lama"
+      },
+      "hasil": "Universitas Contoh"
+    },
+    {
+      "nama": "tanpa jenjang memakai sekolah",
+      "profil": {
+        "sekolah": " SMA  Contoh "
+      },
+      "hasil": "SMA Contoh"
+    },
+    {
+      "nama": "kosong",
+      "profil": {},
+      "hasil": ""
+    }
+  ],
+  "profil": [
+    {
+      "nama": "sma lengkap",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": []
+    },
+    {
+      "nama": "gapYear lengkap",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "gapYear",
+        "sekolah": "SMA Contoh 1",
+        "tahunLulus": "2025",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": []
+    },
+    {
+      "nama": "s1 lengkap",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        }
+      },
+      "hasil": []
+    },
+    {
+      "nama": "s2 lengkap",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s2",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        },
+        "s2": {
+          "kampus": "Institut Contoh",
+          "fakultas": "Pascasarjana",
+          "prodi": "Manajemen",
+          "tahunMasuk": "2026"
+        }
+      },
+      "hasil": []
+    },
+    {
+      "nama": "kosong",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {},
+      "hasil": [
+        "nama",
+        "noHp",
+        "tanggalLahir",
+        "provinsi",
+        "kota",
+        "alamat",
+        "kodePos",
+        "jenjang",
+        "setujuData",
+        "adaFoto"
+      ]
+    },
+    {
+      "nama": "hanya foto belum ada",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "adaFoto"
+      ]
+    },
+    {
+      "nama": "adaFoto false",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": false,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "adaFoto"
+      ]
+    },
+    {
+      "nama": "nama hanya spasi",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "   ",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "nama"
+      ]
+    },
+    {
+      "nama": "nama 101 karakter",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "nama"
+      ]
+    },
+    {
+      "nama": "nomor luar negeri sah",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "+60123456789",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        }
+      },
+      "hasil": []
+    },
+    {
+      "nama": "nomor luar negeri tanpa plus",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "60123456789",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        }
+      },
+      "hasil": [
+        "noHp"
+      ]
+    },
+    {
+      "nama": "tanggal tidak ada di kalender",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2008-02-30",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "tanggalLahir"
+      ]
+    },
+    {
+      "nama": "terlalu muda",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2015-01-01",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "tanggalLahir"
+      ]
+    },
+    {
+      "nama": "batas usia atas 80 sah",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "1946-01-01",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        }
+      },
+      "hasil": []
+    },
+    {
+      "nama": "di atas 80",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "1945-12-31",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        }
+      },
+      "hasil": [
+        "tanggalLahir"
+      ]
+    },
+    {
+      "nama": "alamat 4 karakter",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jl 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "alamat"
+      ]
+    },
+    {
+      "nama": "alamat 5 karakter",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jl. 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": []
+    },
+    {
+      "nama": "kode pos 4 digit",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "6116",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "kodePos"
+      ]
+    },
+    {
+      "nama": "kode pos berhuruf",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "6116a",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "kodePos"
+      ]
+    },
+    {
+      "nama": "provinsi dan kota kosong",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "",
+        "kota": "",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "provinsi",
+        "kota"
+      ]
+    },
+    {
+      "nama": "negara kosong berarti Indonesia",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ],
+        "negara": ""
+      },
+      "hasil": []
+    },
+    {
+      "nama": "luar negeri lengkap",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s2",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        },
+        "s2": {
+          "kampus": "Institut Contoh",
+          "fakultas": "Pascasarjana",
+          "prodi": "Manajemen",
+          "tahunMasuk": "2026"
+        },
+        "negara": "Malaysia",
+        "kotaLuar": "Kuala Lumpur"
+      },
+      "hasil": []
+    },
+    {
+      "nama": "luar negeri tanpa kota",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s2",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        },
+        "s2": {
+          "kampus": "Institut Contoh",
+          "fakultas": "Pascasarjana",
+          "prodi": "Manajemen",
+          "tahunMasuk": "2026"
+        },
+        "negara": "Malaysia"
+      },
+      "hasil": [
+        "kotaLuar"
+      ]
+    },
+    {
+      "nama": "negara bukan teks",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ],
+        "negara": 5
+      },
+      "hasil": [
+        "negara"
+      ]
+    },
+    {
+      "nama": "jenjang tidak dikenal",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "d3",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "jenjang"
+      ]
+    },
+    {
+      "nama": "jenjang kosong",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "jenjang"
+      ]
+    },
+    {
+      "nama": "sma tanpa sekolah, kelas, minat",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma"
+      },
+      "hasil": [
+        "sekolah",
+        "kelas",
+        "minat"
+      ]
+    },
+    {
+      "nama": "sma kelas bentuk lama",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "Kelas XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "kelas"
+      ]
+    },
+    {
+      "nama": "sma minat empat",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          },
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          },
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          },
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "minat"
+      ]
+    },
+    {
+      "nama": "sma minat tanpa jurusan",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": " "
+          }
+        ]
+      },
+      "hasil": [
+        "minat"
+      ]
+    },
+    {
+      "nama": "gap year tanpa tahun lulus",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "gapYear",
+        "sekolah": "SMA Contoh 1",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "tahunLulus"
+      ]
+    },
+    {
+      "nama": "gap year tahun lulus di masa depan",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "gapYear",
+        "sekolah": "SMA Contoh 1",
+        "tahunLulus": "2027",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "tahunLulus"
+      ]
+    },
+    {
+      "nama": "gap year tidak butuh kelas",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "gapYear",
+        "sekolah": "SMA Contoh 1",
+        "tahunLulus": "2025",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": []
+    },
+    {
+      "nama": "s1 tanpa data kuliah",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1"
+      },
+      "hasil": [
+        "s1"
+      ]
+    },
+    {
+      "nama": "s1 fakultas kosong",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        }
+      },
+      "hasil": [
+        "s1"
+      ]
+    },
+    {
+      "nama": "s1 tahun masuk 1980 sah",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "1980"
+        }
+      },
+      "hasil": []
+    },
+    {
+      "nama": "s1 tahun masuk 1979",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "1979"
+        }
+      },
+      "hasil": [
+        "s1"
+      ]
+    },
+    {
+      "nama": "s1 tahun masuk angka, bukan teks",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s1",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": 2022
+        }
+      },
+      "hasil": [
+        "s1"
+      ]
+    },
+    {
+      "nama": "s2 tanpa s2",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s2",
+        "s1": {
+          "kampus": "Universitas Contoh",
+          "fakultas": "Fakultas Teknik",
+          "prodi": "Teknik Sipil",
+          "tahunMasuk": "2022"
+        }
+      },
+      "hasil": [
+        "s2"
+      ]
+    },
+    {
+      "nama": "s2 tanpa s1 dan s2",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "s2"
+      },
+      "hasil": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "nama": "tanpa persetujuan data",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": false,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "setujuData"
+      ]
+    },
+    {
+      "nama": "di bawah 18 tanpa izin orang tua",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2010-06-01",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "setujuWali"
+      ]
+    },
+    {
+      "nama": "di bawah 18 dengan izin orang tua",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2010-06-01",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ],
+        "setujuWali": true
+      },
+      "hasil": []
+    },
+    {
+      "nama": "dewasa tidak butuh izin orang tua",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ],
+        "setujuWali": false
+      },
+      "hasil": []
+    },
+    {
+      "nama": "ulang tahun ke-18 tepat tengah malam WIB",
+      "sekarang": "2026-12-07T17:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2008-12-08",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": []
+    },
+    {
+      "nama": "sedetik sebelum ulang tahun ke-18 WIB",
+      "sekarang": "2026-12-07T16:59:59Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2008-12-08",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "setujuWali"
+      ]
+    },
+    {
+      "nama": "tahun berjalan mengikuti WIB",
+      "sekarang": "2026-12-31T17:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "gapYear",
+        "sekolah": "SMA Contoh 1",
+        "tahunLulus": "2027",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": []
+    }
   ]
 }

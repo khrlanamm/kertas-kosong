@@ -46,22 +46,38 @@ service cloud.firestore {
       return !(kunci in d) || teks(d[kunci], maks);
     }
 
+    // Data jenjang kuliah di profil (s1, s2): hanya empat kunci ini.
+    function kuliahSah(k) {
+      return k is map && k.keys().hasOnly(['kampus', 'fakultas', 'prodi', 'tahunMasuk'])
+        && opsional(k, 'kampus', 150)
+        && opsional(k, 'fakultas', 150)
+        && opsional(k, 'prodi', 150)
+        && opsional(k, 'tahunMasuk', 4);
+    }
+
+    // Profil akun (A-160): rules hanya memeriksa bentuk dan ukuran. Kelengkapan per jenjang diperiksa server
+    // (functions/src/profil.ts) saat mendaftar. `adaFoto` hanya ditulis server (lihat create dan update di /pengguna).
     function profilValid(d) {
-      return d.keys().hasOnly(['nama', 'email', 'peran', 'sekolah', 'kelas', 'kota', 'noHp', 'alamat', 'minat',
-          'tanggalLahir', 'eligibleSnbp', 'nomorSnbp', 'wali', 'setujuData', 'setujuWali', 'versiPersetujuan',
-          'dibuat', 'diperbarui'])
+      return d.keys().hasOnly(['nama', 'email', 'peran', 'noHp', 'tanggalLahir', 'negara', 'kotaLuar', 'provinsi', 'kota',
+          'alamat', 'kodePos', 'jenjang', 'sekolah', 'kelas', 'tahunLulus', 'minat', 's1', 's2', 'setujuData',
+          'setujuWali', 'versiPersetujuan', 'adaFoto', 'dibuat', 'diperbarui'])
         && teks(d.nama, 100) && d.nama.size() > 0
-        && teks(d.sekolah, 150)
-        && teks(d.kelas, 50)
-        && teks(d.kota, 100)
         && opsional(d, 'noHp', 20)
-        && opsional(d, 'alamat', 300)
         && opsional(d, 'tanggalLahir', 10)
-        && opsional(d, 'eligibleSnbp', 20)
-        && opsional(d, 'nomorSnbp', 30)
+        && opsional(d, 'negara', 100)
+        && opsional(d, 'kotaLuar', 100)
+        && opsional(d, 'provinsi', 100)
+        && opsional(d, 'kota', 100)
+        && opsional(d, 'alamat', 300)
+        && opsional(d, 'kodePos', 5)
+        && opsional(d, 'jenjang', 10)
+        && opsional(d, 'sekolah', 150)
+        && opsional(d, 'kelas', 3)
+        && opsional(d, 'tahunLulus', 4)
         && opsional(d, 'versiPersetujuan', 20)
         && (!('minat' in d) || (d.minat is list && d.minat.size() <= 3))
-        && (!('wali' in d) || d.wali is map)
+        && (!('s1' in d) || kuliahSah(d.s1))
+        && (!('s2' in d) || kuliahSah(d.s2))
         && (!('setujuWali' in d) || d.setujuWali is bool)
         && d.setujuData == true;
     }
@@ -323,12 +339,13 @@ service cloud.firestore {
       allow create: if masuk() && request.auth.uid == uid
         && request.resource.data.peran == 'siswa'
         && request.resource.data.email == request.auth.token.email
+        && !('adaFoto' in request.resource.data)
         && profilValid(request.resource.data);
 
-      // Pengguna mengubah profilnya sendiri (bukan peran/email), atau admin mengubah peran.
+      // Pengguna mengubah profilnya sendiri (bukan peran, email, atau penanda foto), atau admin mengubah peran.
       allow update: if masuk() && (
         (request.auth.uid == uid
-          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['peran', 'email', 'dibuat'])
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['peran', 'email', 'dibuat', 'adaFoto'])
           && profilValid(request.resource.data))
         || (admin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['peran', 'diperbarui'])

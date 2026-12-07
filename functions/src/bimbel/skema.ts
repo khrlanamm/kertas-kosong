@@ -58,6 +58,10 @@ export const ENUM = {
   /** Peran pelaku `geserJadwal` di `pertemuan.riwayatJadwal` (peran, bukan uid: registri penghapusan tidak berubah). */
   olehPeran: ["admin", "fasilitator"],
   eligibleSnbp: ["ya", "tidak", "belumTahu"],
+  /** Jenjang di profil akun (A-160): SMA, Gap Year, S1 (D3 dan D4 ikut S1), S2. */
+  jenjang: ["sma", "gapYear", "s1", "s2"],
+  /** Kelas di profil jenjang SMA (A-160). */
+  kelasSma: ["X", "XI", "XII"],
   jenisTautan: ["meet", "rekaman", "materi"],
   // Kabar dan formulir (A-130)
   statusKabar: ["draf", "terbit", "ditarik"],
@@ -91,6 +95,7 @@ export type TipeSoalBank = NilaiEnum<"tipeSoal">;
 export type TahapKesiapan = NilaiEnum<"tahapKesiapan">;
 export type JenisTautan = NilaiEnum<"jenisTautan">;
 export type OlehPeran = NilaiEnum<"olehPeran">;
+export type Jenjang = NilaiEnum<"jenjang">;
 export type StatusKabar = NilaiEnum<"statusKabar">;
 export type JenisKabar = NilaiEnum<"jenisKabar">;
 export type JenisPertanyaanKabar = NilaiEnum<"jenisPertanyaanKabar">;
@@ -326,7 +331,8 @@ export const BATAS = {
   kodeBerlakuDepan: 5,
   /** Lama absen seminar terbuka per pembukaan (menit). */
   absenSeminarMenit: 240,
-  alamatMin: 10,
+  /** Alamat jalan di profil; provinsi, kabupaten atau kota, dan kode pos terpisah (A-160). */
+  alamatMin: 5,
   alamatMaks: 300,
   alamatSeminarMin: 5,
   suratMotivasiMin: 100,
@@ -386,12 +392,19 @@ export const BATAS = {
   isiDataUjiMaks: 300,
   usiaDewasa: 18,
   usiaPesertaMin: 12,
-  usiaPesertaMaks: 30,
-  angkatanMin: 2000,
+  usiaPesertaMaks: 80,
+  /** Tahun masuk kuliah dan tahun lulus sekolah paling lama yang diterima. */
+  angkatanMin: 1980,
   namaMaks: 100,
   sekolahMaks: 150,
   kelasSekolahMaks: 50,
   kotaMaks: 100,
+  provinsiMaks: 100,
+  negaraMaks: 100,
+  kampusMaks: 150,
+  fakultasMaks: 150,
+  prodiMaks: 150,
+  minatTeksMaks: 100,
   minatMin: 1,
   minatMaks: 3,
   pilihanMapelMin: 1,
@@ -488,6 +501,9 @@ export const POLA = {
   kunciBacaanKabar: String.raw`^(_|[A-Za-z0-9][A-Za-z0-9_-]{0,127})/[A-Za-z0-9][A-Za-z0-9-]{0,59}$`,
   tanggalWib: String.raw`^\d{4}-\d{2}-\d{2}$`,
   noHp: String.raw`^08\d{7,12}$`,
+  /** Nomor WhatsApp profil setelah dinormalkan: `08...`, atau `+<kode negara>...` untuk luar negeri (A-160). */
+  noHpProfil: String.raw`^(08\d{7,12}|\+[1-9]\d{7,14})$`,
+  kodePos: String.raw`^\d{5}$`,
   /** `YYYY-MM-DD` sejak A-145; `YYYY-MM` (versi lama yang tersimpan) tetap sah sebagai data. */
   versiKebijakan: String.raw`^\d{4}-\d{2}(-\d{2})?$`,
   token: String.raw`^[A-Za-z0-9_-]{16}$`,
@@ -685,6 +701,41 @@ export interface Wali {
   nama: string;
   noHp: string;
   hubungan: string;
+}
+
+/** Data satu jenjang kuliah di profil (`pengguna.s1`, `pengguna.s2`). `tahunMasuk` teks empat digit. */
+export interface Kuliah {
+  kampus: string;
+  fakultas: string;
+  prodi: string;
+  tahunMasuk: string;
+}
+
+/**
+ * Salinan profil di `pendaftar.data` (A-163, `salinProfil` di `profil.ts`). Kolom di bawah `jenjang` bergantung jenjangnya:
+ * SMA `sekolah, kelas, minat`; Gap Year `sekolah, tahunLulus, minat`; S1 `kampus, fakultas, jurusan, angkatan`; S2 sama dengan
+ * S1 (diisi dari S2) ditambah `s1`. `negara` dan `kotaLuar` hanya untuk yang tinggal di luar negeri.
+ */
+export interface DataProfilSalin {
+  nama: string;
+  noHp: string;
+  tanggalLahir: string;
+  negara?: string;
+  kotaLuar?: string;
+  provinsi: string;
+  kota: string;
+  alamat: string;
+  kodePos: string;
+  jenjang: Jenjang;
+  sekolah?: string;
+  kelas?: string;
+  tahunLulus?: string;
+  minat?: Minat[];
+  kampus?: string;
+  fakultas?: string;
+  jurusan?: string;
+  angkatan?: string;
+  s1?: Kuliah;
 }
 
 export interface Minat {

@@ -2,6 +2,7 @@ import { getFirestore, Timestamp, FieldValue, type Transaction, type DocumentRef
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 import { idDokumen, wajibTerverifikasi } from "./akses.js";
 import { acakDaftar, acakSoal, nilaiSubtes, skorBerbobot, skorRataSesi, type Soal } from "./penilaian.js";
+import { instansi } from "./profil.js";
 
 const db = () => getFirestore();
 
@@ -34,7 +35,11 @@ interface Pengguna {
   nama: string;
   email: string;
   peran: "siswa" | "admin";
+  /** Kolom profil per jenjang (A-160); asal instansi dibaca lewat `instansi`. */
+  jenjang?: string;
   sekolah?: string;
+  s1?: unknown;
+  s2?: unknown;
 }
 
 interface Pengerjaan {
@@ -232,7 +237,7 @@ export const mulaiSubtes = onCall(async (req) => {
           uid,
           ujianId,
           nama: pengguna.nama,
-          sekolah: pengguna.sekolah ?? "",
+          sekolah: instansi(pengguna),
           status: "berlangsung",
           subtesAktif: null,
           subtesSelesai: [],
