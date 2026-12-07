@@ -236,7 +236,8 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
 
   Future<void> _unduh(ProgramBimbel p, List<PendaftarProgram> daftar) async {
     try {
-      await ref.read(unduhTeksProvider)(namaBerkasCsv(p.judul, p.bimbel ? _peran.label : null), csvPendaftar(daftar), mime: 'text/csv');
+      final peran = p.bimbel ? _peran : PeranProgram.peserta;
+      await ref.read(unduhTeksProvider)(namaBerkasCsv(p.judul, p.bimbel ? peran.label : null), csvPendaftar(daftar, program: p, peran: peran), mime: 'text/csv');
       if (mounted) tampilkanPesan(context, 'Berkas CSV diunduh (${daftar.length} baris).');
     } catch (_) {
       if (mounted) tampilkanPesan(context, 'Berkas CSV belum bisa diunduh di perangkat ini. Coba dari peramban web.', galat: true);

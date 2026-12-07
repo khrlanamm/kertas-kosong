@@ -8,6 +8,9 @@ void main() {
     expect(selCsv('+6281234'), "'+6281234");
     expect(selCsv('-1'), "'-1");
     expect(selCsv('@SUM(A1)'), "'@SUM(A1)");
+    expect(selCsv('\n=1+1'), '"\'\n=1+1"');
+    // CR saja juga memulai baris baru di Excel: selnya harus dikutip supaya `=` sesudahnya tidak menjadi awal sel.
+    expect(selCsv('a\r=1+1'), '"a\r=1+1"');
     expect(selCsv('Adik; Pejuang'), '"Adik; Pejuang"');
     expect(selCsv('Adik Pejuang'), 'Adik Pejuang');
     expect(selCsv(null), '');

@@ -4,6 +4,7 @@ import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/halaman/bimbel/admin/seminar/hitungan_hadir_seminar.dart';
 
+import '../../bantu/bantu_csv.dart';
 import '../../bantu/bantu_seminar.dart';
 
 void main() {
@@ -55,19 +56,20 @@ void main() {
   });
 
   group('CSV', () {
-    test('semua pendaftar urut nama dengan status, hadir, jam WIB, dan cara; tanpa kolom sensitif', () {
-      final csv = csvHadirSeminar(pendaftarSeminarContoh());
-      final baris = csv.replaceFirst('\uFEFF', '').trim().split(RegExp(r'\r?\n'));
-      expect(baris.first, 'Nama;Email;Sekolah;Status pendaftaran;Hadir;Waktu hadir;Cara hadir');
-      expect(baris, hasLength(6));
-      expect(baris[1], startsWith('Ani Lestari;u-ani@contoh.id;SMA Negeri 1;Diterima;Ya;'));
-      expect(baris[1], contains('08.10'));
-      expect(baris[1], endsWith(';QR'));
-      expect(baris[2], endsWith(';Dicatat admin'));
-      expect(baris[3], 'Citra Dewi;u-citra@contoh.id;SMA Negeri 3;Diterima;Tidak;;');
-      expect(baris[5], 'Eka Putri;u-eka@contoh.id;SMK Contoh;Menunggu verifikasi;Tidak;;');
-      expect(csv, isNot(contains('081234567890')));
-      expect(csv, isNot(contains('Jalan Contoh')));
+    test('semua pendaftar urut nama: kehadiran di depan, disusul data pendaftaran seperti CSV pendaftar', () {
+      final csv = csvHadirSeminar(pendaftarSeminarContoh(), program: seminarContoh());
+      final kepala = uraiCsv(csv).first;
+      expect(kepala.take(7), ['Nama', 'Email', 'Sekolah atau kampus', 'Status pendaftaran', 'Hadir', 'Waktu hadir', 'Cara hadir']);
+      expect(kepala, containsAll(['Nomor WhatsApp', 'Tanggal lahir', 'Alamat', 'Status pendidikan', 'Versi kebijakan']));
+      final baris = petaCsv(csv);
+      expect([for (final b in baris) b['Nama']], ['Ani Lestari', 'Budi Santoso', 'Citra Dewi', 'Dodi Pratama', 'Eka Putri']);
+      expect(baris[0]['Hadir'], 'Ya');
+      expect(baris[0]['Waktu hadir'], contains('08.10'));
+      expect(baris[0]['Cara hadir'], 'QR');
+      expect(baris[1]['Cara hadir'], 'Dicatat admin');
+      expect(baris[2]['Hadir'], 'Tidak');
+      expect(baris[2]['Waktu hadir'], '');
+      expect(baris[4]['Status pendaftaran'], 'Menunggu verifikasi');
     });
 
     test('nama berkas aman', () {

@@ -107,7 +107,7 @@ class _LangkahAbsenSeminarState extends ConsumerState<LangkahAbsenSeminar> {
   Future<void> _unduh(ProgramBimbel p) async {
     final daftar = ref.read(pendaftarProgramProvider(p.id)).value;
     if (daftar == null) return;
-    final ok = await unduhCsv(context, ref, namaBerkasHadirSeminar(p.judul), csvHadirSeminar(daftar));
+    final ok = await unduhCsv(context, ref, namaBerkasHadirSeminar(p.judul), csvHadirSeminar(daftar, program: p));
     if (ok && mounted) tampilkanPesan(context, 'Berkas CSV diunduh (${daftar.length} baris).');
   }
 

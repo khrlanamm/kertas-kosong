@@ -10,6 +10,7 @@ import '../../../../layanan/bimbel/fungsi_bimbel.dart' show KeputusanPendaftar;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/waktu.dart';
+import '../../../../widget/bimbel/berkas_pendaftaran.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
 import '../widget_program.dart' show programBacaSaja;
@@ -241,7 +242,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
     );
   }
 
-  Widget _blokData(BagianDetail b) => Padding(
+  Widget _blokData(BagianDetail b, String uid) => Padding(
     padding: const EdgeInsets.only(top: Jarak.s5),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,6 +258,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
                 Text(r.label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: Warna.teksRedup)),
                 const SizedBox(height: 2),
                 SelectableText(r.isi, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teks)),
+                if (r.berkas != null) ...[
+                  const SizedBox(height: Jarak.s1),
+                  TombolBerkasPendaftaran(programId: widget.programId, qid: r.berkas!, uid: uid, judul: r.label),
+                ],
               ],
             ),
           ),
@@ -376,7 +381,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
                     const SizedBox(height: Jarak.s2),
                     FotoPendaftar(key: ValueKey('foto-${d.uid}'), programId: widget.programId, uid: d.uid, nama: d.nama, adaFoto: d.adaFoto),
                   ],
-                  for (final b in bagian) _blokData(b),
+                  for (final b in bagian) _blokData(b, d.uid),
                   const SizedBox(height: Jarak.s6),
                   EditorCatatan(
                     key: ValueKey('catatan-admin-${d.uid}'),

@@ -51,7 +51,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
     final kepala = [
       'Peringkat',
       'Nama',
-      'Sekolah',
+      'Sekolah atau kampus',
       'Status',
       for (final s in u.subtes) ...[
         '${s.singkatan.isEmpty ? s.nama : s.singkatan} benar',
@@ -146,7 +146,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                     columns: [
                       const DataColumn(label: Text('#')),
                       const DataColumn(label: Text('Nama')),
-                      const DataColumn(label: Text('Sekolah')),
+                      const DataColumn(label: Text('Sekolah atau kampus')),
                       for (final s in u.subtes) DataColumn(label: Text(s.singkatan.isEmpty ? s.nama : s.singkatan), numeric: true),
                       const DataColumn(label: Text('Benar'), numeric: true),
                       const DataColumn(label: Text('Skor'), numeric: true),

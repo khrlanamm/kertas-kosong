@@ -5,28 +5,25 @@ import '../../../../data/bimbel/model_kabar.dart' show IsianKabar;
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../util/waktu.dart';
 import '../../../../widget/ringkasan_profil.dart';
+import 'saring.dart' show teksJawaban;
 
-typedef BarisDetail = ({String label, String isi});
+/// [berkas] = id pertanyaan bila jawabannya berkas yang bisa dibuka.
+typedef BarisDetail = ({String label, String isi, String? berkas});
 typedef BagianDetail = ({String judul, List<BarisDetail> baris});
 
-BarisDetail _b(String label, String isi) => (label: label, isi: isi.trim().isEmpty ? '-' : isi.trim());
+BarisDetail _b(String label, String isi, {String? berkas}) => (label: label, isi: isi.trim().isEmpty ? '-' : isi.trim(), berkas: berkas);
 
 String _ya(bool v) => v ? 'Ya' : 'Tidak';
 
 String _waktu(DateTime? t) => t == null ? '-' : formatTanggalJam(t);
 
-/// Jawaban dengan label pertanyaan dari program; id yang pertanyaannya sudah dihapus tampil apa adanya. Berkas hanya
-/// disebut namanya.
+/// Jawaban menurut urutan pertanyaan di program; jawaban yang pertanyaannya sudah dihapus menyusul dengan id-nya.
 List<BarisDetail> _jawaban(Map<String, IsianKabar> isian, List<Pertanyaan> pertanyaan) {
   final menurutId = {for (final q in pertanyaan) q.id: q};
+  final urut = [for (final q in pertanyaan) if (isian.containsKey(q.id)) q.id, for (final id in isian.keys) if (!menurutId.containsKey(id)) id];
   return [
-    for (final e in isian.entries)
-      _b(
-        menurutId[e.key]?.label ?? e.key,
-        e.value.teks ??
-            e.value.berkas?.nama ??
-            [for (final id in e.value.pilihan ?? const <String>[]) menurutId[e.key]?.opsi.where((o) => o.id == id).firstOrNull?.label ?? id].join(', '),
-      ),
+    for (final id in urut)
+      _b(menurutId[id]?.label ?? id, teksJawaban(isian[id]!, menurutId[id]), berkas: isian[id]!.berkas == null ? null : id),
   ];
 }
 

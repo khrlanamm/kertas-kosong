@@ -176,7 +176,7 @@ class _PanelHadirSeminarState extends ConsumerState<PanelHadirSeminar> {
         TextField(
           key: const ValueKey('cari-hadir'),
           controller: _cari,
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Cari nama atau sekolah'),
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Cari nama, sekolah, atau kampus'),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: Jarak.s3),

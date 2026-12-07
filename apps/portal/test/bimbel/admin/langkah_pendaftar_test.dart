@@ -1,9 +1,12 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
-import 'package:portal/data/bimbel/model_program.dart' show PeranProgram;
+import 'package:portal/data/bimbel/model_program.dart' show JenisPertanyaanDaftar, PeranProgram;
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
 import 'package:portal/halaman/bimbel/admin/pendaftar/panel_detail.dart';
@@ -15,7 +18,8 @@ import 'package:portal/layanan/bimbel/repo_bimbel.dart' show CatatanInternal;
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
-import 'bantu_langkah.dart' show programSeminar, skalaTeks, ukuranLayar;
+import 'bantu_langkah.dart' show programSeminar, programUbah, skalaTeks, ukuranLayar;
+import '../bantu/bantu_csv.dart';
 import 'pendaftar/bantu_seleksi.dart';
 import '../bantu/bantu_telusur.dart';
 
@@ -82,17 +86,86 @@ void main() {
       expect(menungguBerikutnya(['a', 'c'], 'a', status), isNull);
     });
 
-    test('csvPendaftar tanpa kolom sensitif dan namaBerkasCsv aman', () {
-      final isi = csvPendaftar(dasar().take(2).toList());
-      final baris = isi.split('\n');
-      expect(baris.first, 'Nama;Email;Peran;Status;Kelas;Sekolah atau kampus;Kota;Dibuat');
-      expect(baris, hasLength(3));
-      expect(baris[2], startsWith('Rudi Hartono;p2@contoh.id;Peserta;Diterima;A;SMA Harapan;Kota Contoh;'));
-      for (final terlarang in ['0812', 'Jalan Contoh', 'Aminah Contoh', 'foto', '2008-05-17', 'motivasi']) {
-        expect(isi, isNot(contains(terlarang)));
-      }
+    test('csvPendaftar memuat semua data pendaftaran peserta dan namaBerkasCsv aman', () {
+      final isi = csvPendaftar(dasar().take(2).toList(), program: programBimbel(), peran: PeranProgram.peserta);
+      final tanya = programBimbel().aturan(PeranProgram.peserta).pertanyaan.single.label;
+      expect(uraiCsv(isi).first, [
+        'Nama', 'Email', 'Peran', 'Status pendaftaran', 'Kelas bimbel', 'Sekolah atau kampus', 'Dibuat', //
+        'Nomor WhatsApp', 'Tanggal lahir', 'Alamat', 'Kabupaten atau kota', 'Provinsi', 'Kode pos', 'Negara', 'Kota di luar negeri', //
+        'Status pendidikan', 'Sekolah', 'Kelas sekolah', 'Tahun lulus', 'Minat jurusan dan kampus', //
+        'Kampus S1', 'Fakultas S1', 'Program studi S1', 'Tahun masuk S1', 'Kampus S2', 'Fakultas S2', 'Program studi S2', 'Tahun masuk S2', //
+        'Setuju rekaman kelas', 'Setuju kontrak belajar', 'Izin orang tua atau wali', 'Versi kebijakan', 'Catatan untuk pendaftar', //
+        tanya,
+      ]);
+      final rudi = petaCsv(isi)[1];
+      expect(rudi['Nama'], 'Rudi Hartono');
+      expect(rudi['Kelas bimbel'], 'A');
+      expect(rudi['Nomor WhatsApp'], '0812 3456 7890');
+      expect(rudi['Tanggal lahir'], '2010-05-17');
+      expect(rudi['Alamat'], 'Jalan Contoh Nomor 1');
+      expect(rudi['Status pendidikan'], 'Siswa SMA');
+      expect(rudi['Kelas sekolah'], 'XII');
+      expect(rudi['Minat jurusan dan kampus'], 'Teknik Contoh, Universitas Contoh');
+      expect(rudi['Kampus S1'], '');
+      expect(rudi['Setuju kontrak belajar'], 'Ya');
+      expect(rudi[tanya], 'Dari teman');
+      expect(isi, isNot(contains('foto/')));
       expect(namaBerkasCsv('Bimbel UTBK / 2027!', 'Peserta'), 'pendaftar-bimbel-utbk-2027-peserta.csv');
       expect(namaBerkasCsv('???', null), 'pendaftar-program.csv');
+    });
+
+    test('csvPendaftar: kolom staf, jawaban berupa label dan nama berkas, jawaban lama, dan teks berbahaya dinetralkan', () {
+      final program = programUbah(nama: 'seminar dengan jenjang dan semua jenis pertanyaan');
+      final tanya = program.aturan(PeranProgram.peserta).pertanyaan;
+      PendaftarProgram isi(Map<String, Object?> data) => PendaftarProgram.dariMap('u1', {
+        'uid': 'u1',
+        'email': 'u1@contoh.id',
+        'peran': 'peserta',
+        'status': 'menunggu',
+        'data': {'nama': '=1+1', 'jenjang': 's2', 'negara': 'Singapura', 'kotaLuar': '@kota', 'noHp': '+6591234567', ...data},
+      });
+      final jawaban = {
+        for (final q in tanya)
+          q.id: switch (q.jenis) {
+            JenisPertanyaanDaftar.teks => {'teks': '=HYPERLINK("x")\r\nbaris dua'},
+            JenisPertanyaanDaftar.pilihan => {'pilihan': [q.opsi.last.id]},
+            _ => {
+              'berkas': {'nama': '-rumus.pdf', 'tipe': 'application/pdf', 'ukuran': 10, 'path': 'jawaban/rahasia'},
+            },
+          },
+        'dihapus1': {'teks': 'isian lama'},
+      };
+      final csv = csvPendaftar(
+        [isi({'kampus': 'Kampus Dua', 'jurusan': 'Fisika', 's1': {'kampus': 'Kampus Satu', 'prodi': 'Kimia', 'tahunMasuk': '2018'}, 'isian': jawaban})],
+        program: program,
+        peran: PeranProgram.peserta,
+      );
+      final b = petaCsv(csv).single;
+      expect(b['Nama'], "'=1+1");
+      expect(b['Nomor WhatsApp'], "'+6591234567");
+      expect(b['Kota di luar negeri'], "'@kota");
+      expect(b['Kampus S1'], 'Kampus Satu');
+      expect(b['Program studi S1'], 'Kimia');
+      expect(b['Kampus S2'], 'Kampus Dua');
+      expect(b['Program studi S2'], 'Fisika');
+      expect(b['Jawaban lama (dihapus1)'], 'isian lama');
+      for (final q in tanya) {
+        expect(b[q.label], switch (q.jenis) {
+          JenisPertanyaanDaftar.teks => '\'=HYPERLINK("x")\r\nbaris dua',
+          JenisPertanyaanDaftar.pilihan => q.opsi.last.label,
+          _ => "'-rumus.pdf",
+        });
+      }
+      expect(csv, isNot(contains('jawaban/rahasia')));
+      expect(b.keys, isNot(contains('Kelas bimbel')));
+
+      final staf = petaCsv(csvPendaftar([buatStaf('t1')], program: programBimbel(), peran: PeranProgram.tentor)).single;
+      expect(staf['Mapel yang dipilih'], isNotEmpty);
+      expect(staf['Pengalaman mengajar'], 'Pernah mengajar privat dua tahun.');
+      expect(staf['Sanggup mengikuti program'], 'Ya');
+      expect(staf['Setuju tampil di tim pengajar'], 'Ya');
+      expect(staf['Program studi S1'], 'Matematika');
+      expect(staf.keys, isNot(contains('Setuju kontrak belajar')));
     });
 
     test('ringkasKeputusan menghitung berhasil, galat, peringatan, dan uid tanpa jawaban', () {
@@ -264,6 +337,40 @@ void main() {
       ]) {
         expect(dalamDialog(find.text(teks)), findsOneWidget, reason: teks);
       }
+    });
+
+    testWidgets('jawaban unggahan: nama berkas tampil dan bisa dibuka atas nama pendaftar itu', (tester) async {
+      final dasarP = buatPeserta('p9');
+      final berkas = PendaftarProgram.dariMap('p9', {
+        'uid': 'p9',
+        'email': 'p9@contoh.id',
+        'peran': 'peserta',
+        'status': 'menunggu',
+        'data': {
+          ...dasarP.data.keMap(),
+          'isian': {
+            // Pertanyaan yang sudah dihapus dari program tetap tampil dengan id-nya, di bawah yang masih ada.
+            'lama1': {'berkas': {'nama': 'bukti-ikuti.png', 'tipe': 'image/png', 'ukuran': 10}},
+            'asal': {'teks': 'Dari teman'},
+          },
+        },
+        'dibuat': dasarP.dibuat == null ? null : Timestamp.fromDate(dasarP.dibuat!),
+      }, programIdInduk: pid);
+      final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: [berkas]), tinggi: 1400);
+      await bukaDetail(tester, 'p9');
+      expect(dalamDialog(find.text('bukti-ikuti.png')), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Dari teman')).dy, lessThan(tester.getTopLeft(find.text('bukti-ikuti.png')).dy));
+      expect(find.byKey(const ValueKey('lihat-berkas-asal')), findsNothing);
+      p.fungsi.atur(Kontrak.callableAmbilFoto, {'tipe': 'application/pdf', 'base64': base64Encode([37, 80, 68, 70]), 'nama': 'bukti.pdf'}, aksi: Kontrak.aksiAmbilFotoJawaban);
+      expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto), isEmpty, reason: 'berkas baru diminta saat tombol ditekan');
+      await ketukDi(tester, find.byKey(const ValueKey('lihat-berkas-lama1')));
+      expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoJawaban).single.data, {
+        'aksi': Kontrak.aksiAmbilFotoJawaban,
+        'programId': pid,
+        'qid': 'lama1',
+        'uid': 'p9',
+      });
+      expect(find.text('bukti.pdf berupa PDF. Unduh untuk membukanya.'), findsOneWidget);
     });
 
     testWidgets('tentor: data staf, nama mapel, dan pengalaman', (tester) async {
@@ -671,19 +778,16 @@ void main() {
   });
 
   group('CSV', () {
-    testWidgets('mengunduh daftar yang tampil tanpa foto dan kolom sensitif', (tester) async {
+    testWidgets('mengunduh daftar yang tampil dengan data lengkap tanpa foto', (tester) async {
       final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
       await ketukDi(tester, find.text('Unduh CSV (3)'));
       final u = p.unduh.unduhan.single;
       expect(u.nama, 'pendaftar-bimbel-utbk-angkatan-contoh-peserta.csv');
       expect(u.mime, 'text/csv');
       final baris = u.isi.split('\n');
-      expect(baris.first, 'Nama;Email;Peran;Status;Kelas;Sekolah atau kampus;Kota;Dibuat');
       expect(baris, hasLength(4));
-      expect(baris[1], startsWith('Siti Aminah;p1@contoh.id;Peserta;Menunggu verifikasi;;SMA Contoh 1;Kota Contoh;"5 Jan 2027, 10.00 WIB"'));
-      for (final terlarang in ['0812', 'Jalan Contoh', 'foto/', 'Aminah Contoh']) {
-        expect(u.isi, isNot(contains(terlarang)));
-      }
+      expect(baris[1], startsWith('Siti Aminah;p1@contoh.id;Peserta;Menunggu verifikasi;;SMA Contoh 1;"5 Jan 2027, 10.00 WIB";0812 3456 7890;2010-05-17;Jalan Contoh Nomor 1;'));
+      expect(u.isi, isNot(contains('foto/')));
     });
 
     testWidgets('mengikuti pencarian dan tab staf', (tester) async {
@@ -697,7 +801,7 @@ void main() {
       await ketukDi(tester, find.byKey(const ValueKey('tab-peran-tentor')));
       await ketukDi(tester, find.text('Unduh CSV (1)'));
       expect(p.unduh.unduhan.last.nama, 'pendaftar-bimbel-utbk-angkatan-contoh-tentor.csv');
-      expect(p.unduh.unduhan.last.isi, contains('Budi Contoh;t1@contoh.id;Tentor;Menunggu verifikasi;;Universitas Contoh;Kota Contoh;'));
+      expect(p.unduh.unduhan.last.isi, contains('Budi Contoh;t1@contoh.id;Tentor;Menunggu verifikasi;;Universitas Contoh;'));
     });
 
     testWidgets('galat unduhan memberi pesan ramah', (tester) async {

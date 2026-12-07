@@ -1,9 +1,11 @@
 // Pembantu murni langkah Pendaftar: menyaring, mengurutkan, menghitung, dan menyusun CSV. Tanpa Flutter dan tanpa jam.
 
 import '../../../../data/bimbel/model_anggota.dart';
+import '../../../../data/bimbel/model_kabar.dart' show IsianKabar;
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/model.dart' show StatusPendaftar;
 import '../../../../util/csv.dart';
+import '../../../../util/profil.dart' show labelJenjang;
 import '../../../../util/waktu.dart';
 
 /// Urutan daftar pendaftar.
@@ -107,13 +109,99 @@ String? menungguBerikutnya(List<String> urutan, String uid, StatusPendaftar? Fun
   return null;
 }
 
-/// Isi CSV daftar pendaftar tanpa foto dan tanpa kolom sensitif (alamat, nomor HP, tanggal lahir, jawaban).
-String csvPendaftar(List<PendaftarProgram> daftar) {
-  const kepala = ['Nama', 'Email', 'Peran', 'Status', 'Kelas', 'Sekolah atau kampus', 'Kota', 'Dibuat'];
+/// Satu jawaban sebagai teks: jawaban teks apa adanya, pilihan berupa label opsinya, unggahan berupa nama berkasnya.
+String teksJawaban(IsianKabar j, Pertanyaan? q) =>
+    j.teks ?? j.berkas?.nama ?? [for (final id in j.pilihan ?? const <String>[]) q?.opsi.where((o) => o.id == id).firstOrNull?.label ?? id].join(', ');
+
+/// Satu kolom CSV: judul dan isinya untuk satu pendaftar.
+typedef KolomCsv = ({String judul, String Function(PendaftarProgram d) isi});
+
+KolomCsv _kolom(String judul, String Function(PendaftarProgram d) isi) => (judul: judul, isi: isi);
+
+String _ya(bool? v) => v == null ? '' : (v ? 'Ya' : 'Tidak');
+
+/// Nomor yang hanya berisi angka dikelompokkan per empat supaya Excel dan Sheets membacanya sebagai teks: nol di depan
+/// tidak hilang dan nomor panjang tidak menjadi 8,1E+11.
+String nomorUntukCsv(String nomor) => RegExp(r'^\d{6,}$').hasMatch(nomor) ? nomor.replaceAllMapped(RegExp(r'\d{4}(?=\d)'), (m) => '${m[0]} ') : nomor;
+
+/// Satu isian riwayat kuliah (`s1` atau `s2`) dari salinan profil.
+String _kuliah(PendaftarProgram d, String jenjang, String kunci) {
+  final v = d.data.isiProfil[jenjang];
+  return v is Map ? '${v[kunci] ?? ''}' : '';
+}
+
+/// Salinan profil saat mendaftar: kontak, domisili, dan pendidikan semua status (yang tidak berlaku kosong).
+final List<KolomCsv> kolomProfilCsv = List.unmodifiable([
+  _kolom('Nomor WhatsApp', (d) => nomorUntukCsv(d.data.noHp)),
+  _kolom('Tanggal lahir', (d) => d.data.tanggalLahir),
+  _kolom('Alamat', (d) => d.data.alamat),
+  _kolom('Kabupaten atau kota', (d) => d.data.kota),
+  _kolom('Provinsi', (d) => d.data.provinsi),
+  _kolom('Kode pos', (d) => d.data.kodePos),
+  _kolom('Negara', (d) => d.data.negara),
+  _kolom('Kota di luar negeri', (d) => d.data.kotaLuar),
+  _kolom('Status pendidikan', (d) => labelJenjang[d.data.jenjang] ?? d.data.jenjang),
+  _kolom('Sekolah', (d) => d.data.sekolah),
+  _kolom('Kelas sekolah', (d) => d.data.kelas),
+  _kolom('Tahun lulus', (d) => d.data.tahunLulus),
+  _kolom('Minat jurusan dan kampus', (d) => [for (final m in d.data.minat) [m.jurusan, m.kampus].where((e) => e.isNotEmpty).join(', ')].join(' | ')),
+  for (final (jenjang, nama) in const [('s1', 'S1'), ('s2', 'S2')]) ...[
+    _kolom('Kampus $nama', (d) => _kuliah(d, jenjang, 'kampus')),
+    _kolom('Fakultas $nama', (d) => _kuliah(d, jenjang, 'fakultas')),
+    _kolom('Program studi $nama', (d) => _kuliah(d, jenjang, 'prodi')),
+    _kolom('Tahun masuk $nama', (d) => _kuliah(d, jenjang, 'tahunMasuk')),
+  ],
+]);
+
+/// Isian staf, persetujuan, dan catatan panitia, menurut jenis program dan [peran].
+List<KolomCsv> kolomPendaftaranCsv(ProgramBimbel program, PeranProgram peran) => [
+  if (peran.staf) ...[
+    _kolom('Mapel yang dipilih', (d) => d.data.pilihanMapel.map(program.namaMapel).join(', ')),
+    _kolom('Pengalaman mengajar', (d) => d.data.pengalaman),
+    _kolom('Sanggup mengikuti program', (d) => _ya(d.data.kesanggupan)),
+  ],
+  if (program.bimbel) _kolom('Setuju rekaman kelas', (d) => _ya(d.data.setuju.rekaman)),
+  if (program.bimbel && !peran.staf) _kolom('Setuju kontrak belajar', (d) => _ya(d.data.setuju.kontrak)),
+  if (peran.staf) _kolom('Setuju tampil di tim pengajar', (d) => _ya(d.data.setuju.tampilTim)),
+  _kolom('Izin orang tua atau wali', (d) => d.data.setuju.izinOrangTua ? 'Ya' : ''),
+  _kolom('Versi kebijakan', (d) => d.data.setuju.versi),
+  _kolom('Catatan untuk pendaftar', (d) => d.catatanAdmin),
+];
+
+/// Satu kolom per pertanyaan peran itu menurut urutan di program, lalu satu kolom per jawaban lama yang pertanyaannya sudah
+/// dihapus (berjudul id-nya) supaya tidak ada isian yang tertinggal.
+List<KolomCsv> kolomJawabanCsv(Iterable<PendaftarProgram> daftar, List<Pertanyaan> pertanyaan) {
+  final dikenal = {for (final q in pertanyaan) q.id};
+  final lama = <String>{for (final d in daftar) ...d.data.isian.keys.where((id) => !dikenal.contains(id))};
+  String isi(PendaftarProgram d, String id, Pertanyaan? q) {
+    final j = d.data.isian[id];
+    return j == null ? '' : teksJawaban(j, q);
+  }
+
+  return [
+    for (final q in pertanyaan) _kolom(q.label, (d) => isi(d, q.id, q)),
+    for (final id in lama) _kolom('Jawaban lama ($id)', (d) => isi(d, id, null)),
+  ];
+}
+
+/// Isi CSV daftar pendaftar satu peran: semua data pendaftaran dan jawaban, tanpa foto dan tanpa isi berkas unggahan
+/// (hanya nama berkasnya). Memuat data pribadi; setiap sel lewat perlindungan rumus [selCsv].
+String csvPendaftar(List<PendaftarProgram> daftar, {required ProgramBimbel program, required PeranProgram peran}) {
+  final kolom = <KolomCsv>[
+    _kolom('Nama', (d) => d.nama),
+    _kolom('Email', (d) => d.email),
+    _kolom('Peran', (d) => d.peran.label),
+    _kolom('Status pendaftaran', (d) => d.status.label),
+    if (program.bimbel) _kolom('Kelas bimbel', (d) => d.kelas ?? ''),
+    _kolom('Sekolah atau kampus', sekolahAtauKampus),
+    _kolom('Dibuat', (d) => d.dibuat == null ? '' : formatTanggalSingkat(d.dibuat!)),
+    ...kolomProfilCsv,
+    ...kolomPendaftaranCsv(program, peran),
+    ...kolomJawabanCsv(daftar, program.aturan(peran).pertanyaan),
+  ];
   return barisCsv([
-    kepala,
-    for (final d in daftar)
-      [d.nama, d.email, d.peran.label, d.status.label, d.kelas ?? '', sekolahAtauKampus(d), kotaPendaftar(d), if (d.dibuat == null) '' else formatTanggalSingkat(d.dibuat!)],
+    [for (final k in kolom) k.judul],
+    for (final d in daftar) [for (final k in kolom) k.isi(d)],
   ]);
 }
 
