@@ -12,7 +12,6 @@ import 'package:portal/data/model.dart' show JenisProgram, StatusPendaftar;
 import 'package:portal/layanan/bimbel/fungsi_bimbel.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/hasil_fungsi.dart';
-import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
 
 import 'bantu/fake_fungsi_bimbel.dart';
 import 'bantu/fixture_bimbel.dart' show muatFixture;
