@@ -49,7 +49,7 @@ export interface OpsiHapusDataPendaftar {
  *
  * Bimbel: SEMUA data peserta per uid (`ENTRI_DATA_PESERTA`), foto seluruh program (termasuk foto yatim), tiga penghitung diatur
  * ulang ke 0, lalu `dataDihapus` diisi (nilai pertama dipertahankan bila `program.dataDihapus` sudah terisi). Seminar: hanya
- * PII pendaftar (`ENTRI_PII_PENDAFTAR`, termasuk jawaban formulir kabar), berkas `foto/{pid}/` (bukti media sosial, A-128), dan
+ * PII pendaftar (`ENTRI_PII_PENDAFTAR`, termasuk jawaban formulir kabar), berkas `foto/{pid}/` (berkas jawaban pendaftaran, A-128), dan
  * penghitung pendaftar. Keduanya menyapu seluruh berkas jawaban program (`jawaban/{pid}/`). `program` adalah isi dokumen program yang dibaca pemanggil;
  * hanya `jenis` dan `dataDihapus` yang dipakai. Galat di tengah jalan dilempar tanpa mengisi `dataDihapus`, jadi panggilan
  * ulang melanjutkan. Aman diulang. Mengembalikan jumlah dokumen `pendaftar` (nilai `dihapus` keluaran callable).
@@ -74,7 +74,7 @@ export async function hapusDataPendaftarProgram(
     await hapusDataUid(db, uid, { programId: ref.id, hanya: entri, kecuali: ["foto"], penghitung: false, pendaftarTerakhir: true, ...bucket });
   });
 
-  // Bimbel dan seminar (A-128): seminar menyimpan bukti media sosial di `foto/{pid}/{uid}/` juga.
+  // Bimbel dan seminar (A-128): seminar menyimpan berkas jawaban pendaftaran di `foto/{pid}/{uid}/` juga.
   await hapusFotoProgram(ref.id, opsi.bucket);
   // Berkas jawaban formulir yang yatim (mis. unggahan yang transaksinya gagal) ikut tersapu, bimbel maupun seminar.
   await hapusBerkasJawabanProgram(ref.id, opsi.bucket);

@@ -59,10 +59,6 @@ export const ENUM = {
   olehPeran: ["admin", "fasilitator"],
   eligibleSnbp: ["ya", "tidak", "belumTahu"],
   jenisTautan: ["meet", "rekaman", "materi"],
-  /** Akun media sosial komunitas yang bisa diwajibkan saat mendaftar (`program.sosmed`, A-124). */
-  platformSosmed: ["instagram", "youtube"],
-  /** Berkas per pendaftar di `foto/{pid}/{uid}/`: foto formal dan bukti media sosial (`ambilFoto.jenis`, A-126). */
-  jenisFoto: ["formal", "instagram", "youtube"],
   // Kabar dan formulir (A-130)
   statusKabar: ["draf", "terbit", "ditarik"],
   jenisKabar: ["info", "formulir"],
@@ -81,8 +77,6 @@ export type Peran = NilaiEnum<"peran">;
 export type JenisProgram = NilaiEnum<"jenisProgram">;
 export type StatusProgram = NilaiEnum<"statusProgram">;
 export type StatusPendaftar = NilaiEnum<"statusPendaftar">;
-export type PlatformSosmed = NilaiEnum<"platformSosmed">;
-export type JenisFoto = NilaiEnum<"jenisFoto">;
 export type StatusKeanggotaan = NilaiEnum<"statusKeanggotaan">;
 export type StatusAbstrak = NilaiEnum<"statusAbstrak">;
 export type StatusKampanye = NilaiEnum<"statusKampanye">;
@@ -252,8 +246,8 @@ export const AKSI = {
     "sertifikatHapus",
     "sertifikatBuka",
   ],
-  // Foto formal akun (A-141): `aksi` OPSIONAL. Tanpa `aksi` = bentuk lama (berkas pendaftar per program, A-126).
-  ambilFoto: ["akun", "akunSimpan", "akunAdopsi"],
+  // Foto profil akun (A-141): `aksi` OPSIONAL. Tanpa `aksi` = foto pendaftar di satu program (A-126).
+  ambilFoto: ["akun", "akunSimpan"],
 } as const;
 
 /**
@@ -370,7 +364,7 @@ export const BATAS = {
   riwayatJadwalMaks: 20,
   /**
    * Foto formal akun (A-142, A-143): paling banyak pendaftaran milik satu uid yang diperiksa saat menyalin foto akun ke
-   * pendaftaran yang masih berjalan, dan saat mencari foto pendaftaran terbaru untuk diadopsi. Satu orang hanya punya satu
+   * pendaftaran yang masih berjalan. Satu orang hanya punya satu
    * pendaftaran bimbel aktif (invarian 2), jadi batas ini jauh di atas kebutuhan; sisanya dilewati dan dicatat di log.
    */
   fotoAkunPendaftarMaks: 20,
@@ -567,20 +561,6 @@ export const HOST_REKAMAN = {
   zoomAwalanJalur: "/rec/",
 } as const;
 
-/**
- * Host tautan akun media sosial di `program.sosmed.akun` (A-124): tepat salah satu host platformnya, dengan jalur akun
- * (bukan hanya `/`). Bentuk dasar tautan sama dengan semua tautan lain (`uraiTautanHttps`).
- */
-export const HOST_SOSMED = {
-  instagram: ["instagram.com", "www.instagram.com"],
-  youtube: ["youtube.com", "www.youtube.com"],
-} as const;
-
-/** Akun komunitas yang diisi ke program baru (A-124); admin bisa menggantinya per program. */
-export const AKUN_SOSMED_BAWAAN = {
-  instagram: "https://www.instagram.com/komunitaskertaskosong",
-  youtube: "https://www.youtube.com/@komunitaskertaskosong",
-} as const;
 /** Tipe berkas jawaban formulir kabar yang diterima; tipe dideteksi dari tanda tangan byte, bukan dari nama berkas (A-130). */
 export const TIPE_BERKAS_JAWABAN = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 export type TipeBerkasJawaban = (typeof TIPE_BERKAS_JAWABAN)[number];
@@ -650,15 +630,6 @@ export interface PengaturanPoin {
 }
 
 /**
- * `program.sosmed` (A-124): tautan akun komunitas dan platform yang wajib dibuktikan (tangkapan layar) per peran saat
- * mendaftar. Daftar `wajib` bebas duplikat dan hanya berisi `ENUM.platformSosmed`; seminar hanya boleh mengisi `peserta`.
- */
-export interface PengaturanSosmed {
-  akun: Record<PlatformSosmed, string>;
-  wajib: Record<Peran, PlatformSosmed[]>;
-}
-
-/**
  * `program.sertifikat` (A-150): templat nomor sertifikat (`{n}` diganti nomor urut 3 digit oleh portal) dan sakelar
  * "sertifikat bisa dibuka" untuk pemegang. Tidak ada = belum diatur (sertifikat belum bisa dibuka).
  */
@@ -692,8 +663,6 @@ export interface DokProgram {
   tampilNama?: TampilNama;
   /** Konsultasi Jurusan dibuka untuk anggota diterima (hanya bimbel, A-117). */
   konsultasi?: boolean;
-  /** Syarat bukti media sosial per peran (A-124). Tidak ada = tidak ada syarat. Seminar hanya `peserta`. */
-  sosmed?: PengaturanSosmed;
   /** Pengaturan sertifikat (A-150); boleh diubah juga saat program `selesai`. */
   sertifikat?: PengaturanSertifikat;
   pertemuanDibuat?: boolean;
@@ -794,8 +763,6 @@ export interface DokPendaftar {
   peran?: Peran | "";
   data: DataSeminar | DataPeserta | DataStaf;
   fotoPath?: string;
-  /** Jalur bukti media sosial yang tersimpan, `foto/{pid}/{uid}/bukti-{platform}` (dihitung server, A-125). */
-  buktiPath?: Partial<Record<PlatformSosmed, string>>;
   status: StatusPendaftar;
   kelas?: string | null;
   catatanAdmin?: string;
@@ -1230,18 +1197,6 @@ export interface MasukanDaftarProgram {
   programId: string;
   peran?: Peran;
   data: Record<string, unknown>;
-  /**
-   * BENTUK LAMA (portal sebelum A-142, satu rilis): foto formal baru, diperlakukan sebagai foto akun. Portal baru tidak
-   * mengirimnya; server menyalin foto formal akun ke pendaftaran.
-   */
-  foto?: { tipe: string; base64: string };
-  /** Tangkapan layar bukti mengikuti akun komunitas (A-125). */
-  bukti?: Partial<Record<PlatformSosmed, { tipe: string; base64: string }>>;
-  /**
-   * BENTUK LAMA (A-127, satu rilis): foto formal pendaftaran sendiri di program ini dijadikan foto akun lalu disalin. Tidak boleh
-   * bersama `foto`.
-   */
-  fotoDari?: string;
 }
 export interface KeluaranDaftarProgram {
   status: StatusPendaftar;
@@ -1277,7 +1232,6 @@ export const KUNCI_PERUBAHAN_PROGRAM = [
   "poin",
   "tampilNama",
   "konsultasi",
-  "sosmed",
   "sertifikat",
 ] as const;
 
@@ -1714,12 +1668,10 @@ export interface KeluaranBankSalinKeTryout {
   dilewati: { id: string; alasan: string }[];
 }
 
-/** `ambilFoto` tanpa `aksi` (bentuk lama, A-126): berkas pendaftar di satu program. */
+/** `ambilFoto` tanpa `aksi` (A-126): foto pendaftar di satu program. */
 export interface MasukanAmbilFoto {
   programId: string;
   uid?: string;
-  /** Bawaan `formal` (A-126). */
-  jenis?: JenisFoto;
 }
 export interface KeluaranAmbilFoto {
   tipe: string;
@@ -1731,16 +1683,13 @@ export interface KeluaranAmbilFoto {
 export interface MasukanFotoAkun {
   aksi: "akun";
 }
-/** `ada` true: foto akun beserta isinya; false: `bisaAdopsi` menyatakan ada foto pendaftaran lama yang bisa dipakai. */
-export type KeluaranFotoAkun = { ada: true; tipe: string; base64: string } | { ada: false; bisaAdopsi: boolean };
+/** `ada` true: foto akun beserta isinya; false: akun belum punya foto. */
+export type KeluaranFotoAkun = { ada: true; tipe: string; base64: string } | { ada: false };
 export interface MasukanFotoAkunSimpan {
   aksi: "akunSimpan";
   foto: { tipe: string; base64: string };
 }
-export interface MasukanFotoAkunAdopsi {
-  aksi: "akunAdopsi";
-}
-/** Hasil `akunSimpan` dan `akunAdopsi`: jumlah salinan foto di pendaftaran yang ikut diperbarui (A-143). */
+/** Hasil `akunSimpan`: jumlah salinan foto di pendaftaran yang ikut diperbarui (A-143). */
 export interface KeluaranFotoAkunSimpan {
   disinkron: number;
 }
@@ -2136,13 +2085,6 @@ export function tautanRekamanValid(v: unknown): boolean {
   );
 }
 
-/** Tautan akun media sosial (A-124): host tepat `HOST_SOSMED[platform]` dan jalur akun yang tidak kosong. */
-export function tautanSosmedValid(platform: PlatformSosmed, v: unknown): boolean {
-  const u = uraiTautanHttps(v, BATAS.tautanMaks);
-  if (!u) return false;
-  return (HOST_SOSMED[platform] as readonly string[]).includes(u.host) && u.jalur.length > 1;
-}
-
 /** Tautan abstrak opsional: kosong atau `tautanHttps`. */
 export function tautanAbstrakValid(v: unknown): boolean {
   return v === "" || tautanHttps(v, BATAS.tautanMaks);
@@ -2371,8 +2313,6 @@ const stafSpek = objek({
   pertanyaan: pertanyaanSpek,
 });
 
-const wajibSosmedSpek = larik(pilihan(ENUM.platformSosmed), 0, ENUM.platformSosmed.length, true);
-
 /** Spesifikasi kolom `program`; dipakai juga untuk memeriksa nilai `perubahan` di `kelolaProgram.simpan`. */
 const KOLOM_PROGRAM: Record<string, Pemeriksa> = {
   jenis: pilihan(ENUM.jenisProgram),
@@ -2419,15 +2359,6 @@ const KOLOM_PROGRAM: Record<string, Pemeriksa> = {
   poin: opsi(objek(poinSpek)),
   tampilNama: opsi(pilihan(ENUM.tampilNama)),
   konsultasi: opsi(bool),
-  sosmed: opsi(
-    objek({
-      akun: objek({
-        instagram: kustom((v) => tautanSosmedValid("instagram", v), "harus tautan https instagram.com"),
-        youtube: kustom((v) => tautanSosmedValid("youtube", v), "harus tautan https youtube.com"),
-      }),
-      wajib: objek({ peserta: wajibSosmedSpek, tentor: wajibSosmedSpek, fasilitator: wajibSosmedSpek }),
-    }),
-  ),
   sertifikat: opsi(
     objek({
       templatNomor: kustom(templatNomorValid, "templat harus memuat tepat satu {n}, huruf, angka, spasi, atau . / _ ( ) -"),
@@ -2701,7 +2632,6 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     peran: opsi(pilihan(["", ...ENUM.peran])),
     data: apa,
     fotoPath: opsi(teks(1, 400)),
-    buktiPath: opsi(objek({ instagram: opsi(teks(1, 400)), youtube: opsi(teks(1, 400)) })),
     status: pilihan(ENUM.statusPendaftar),
     kelas: opsi(atauNull(tKelas)),
     catatanAdmin: opsi(teks(0, BATAS.catatanAdminMaks)),
@@ -3012,12 +2942,6 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
         for (const k of KOLOM_CERMIN_ABSEN_SEMINAR) cek(d[k] === undefined, `${k}: kolom absen hanya untuk program seminar`);
       }
       if (d.jenis !== "bimbel") cek(d.konsultasi !== true, "konsultasi: Konsultasi Jurusan hanya untuk program bimbel.");
-      if (d.jenis === "seminar" && adalahObjek(d.sosmed) && adalahObjek(d.sosmed.wajib)) {
-        const wajib = d.sosmed.wajib;
-        for (const peran of ["tentor", "fasilitator"] as const) {
-          cek(!Array.isArray(wajib[peran]) || wajib[peran].length === 0, `sosmed.wajib.${peran}: seminar hanya mewajibkan peserta`);
-        }
-      }
       if (d.absenDibuka === true) cek(ms_(d.absenSampai) !== null, "absenSampai: wajib saat absen dibuka");
       if (Array.isArray(d.fase) && d.fase.length > 0 && adalahObjek(d.fase[d.fase.length - 1])) {
         const akhir = (d.fase[d.fase.length - 1] as Record<string, unknown>).selesai;
@@ -3037,11 +2961,6 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
       if (d.jenis === "seminar") cek(d.fotoPath === undefined, "fotoPath: seminar tanpa foto");
       if (d.jenis === "bimbel" && typeof d.programId === "string" && typeof d.uid === "string") {
         cek(d.fotoPath === `foto/${d.programId}/${d.uid}/formal`, "fotoPath: harus foto/{programId}/{uid}/formal");
-      }
-      if (adalahObjek(d.buktiPath) && typeof d.programId === "string" && typeof d.uid === "string") {
-        for (const [platform, jalur] of Object.entries(d.buktiPath)) {
-          cek(jalur === `foto/${d.programId}/${d.uid}/bukti-${platform}`, `buktiPath.${platform}: harus foto/{programId}/{uid}/bukti-${platform}`);
-        }
       }
       if (d.status === "ditolak") cek(d.kelas === undefined || d.kelas === null, "kelas: pendaftar ditolak tanpa kelas");
       if (d.jenis !== "seminar") {
@@ -3327,7 +3246,7 @@ function perubahanProgram(v: unknown, j: string, g: string[]) {
   }
 }
 
-/** Gambar dari klien (foto formal, bukti media sosial): isi diperiksa server (`dekodeFotoBase64`, tanda tangan berkas). */
+/** Foto profil dari klien: isi diperiksa server (`dekodeFotoBase64`, tanda tangan berkas). */
 const spekBerkasFoto = objek({ tipe: pilihan(["image/jpeg", "image/png", "image/webp"]), base64: teks(1, 4 * MiB) });
 
 export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
@@ -3336,9 +3255,6 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
       programId: tPid,
       peran: opsi(pilihan(ENUM.peran)),
       data: kustom(adalahObjek, "harus objek"),
-      foto: opsi(spekBerkasFoto),
-      bukti: opsi(objek({ instagram: opsi(spekBerkasFoto), youtube: opsi(spekBerkasFoto) })),
-      fotoDari: opsi(tPid),
     }),
     keluaran: objek({ status: pilihan(ENUM.statusPendaftar) }),
   },
@@ -3646,27 +3562,23 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
     keluaran: objek({ disalin: nol, dilewati: larik(objek({ id: tId, alasan: teks(0, 300) }), 0, BATAS.salinKeTryoutMaks) }),
   },
   ambilFoto: {
-    masukan: objek({ programId: tPid, uid: opsi(tId), jenis: opsi(pilihan(ENUM.jenisFoto)) }),
+    masukan: objek({ programId: tPid, uid: opsi(tId) }),
     keluaran: objek({ tipe: pilihan(["image/jpeg", "image/png", "image/webp"]), base64: teks(1, 4 * MiB) }),
   },
   // Foto formal akun (A-141): pemilik saja, tanpa uid dan tanpa programId.
   "ambilFoto.akun": {
     masukan: objek({ aksi: aksiLiteral("akun") }),
     keluaran: laluSilang(
-      objek({ ada: bool, tipe: opsi(pilihan(["image/jpeg", "image/png", "image/webp"])), base64: opsi(teks(1, 4 * MiB)), bisaAdopsi: opsi(bool) }),
+      objek({ ada: bool, tipe: opsi(pilihan(["image/jpeg", "image/png", "image/webp"])), base64: opsi(teks(1, 4 * MiB)) }),
       (v, j) => {
-        const o = v as { ada: boolean; tipe?: unknown; base64?: unknown; bisaAdopsi?: unknown };
-        if (o.ada) return o.tipe === undefined || o.base64 === undefined || o.bisaAdopsi !== undefined ? [`${j}: foto ada butuh tipe dan base64 tanpa bisaAdopsi`] : [];
-        return o.bisaAdopsi === undefined || o.tipe !== undefined || o.base64 !== undefined ? [`${j}: foto tidak ada butuh bisaAdopsi tanpa isi`] : [];
+        const o = v as { ada: boolean; tipe?: unknown; base64?: unknown };
+        if (o.ada) return o.tipe === undefined || o.base64 === undefined ? [`${j}: foto ada butuh tipe dan base64`] : [];
+        return o.tipe !== undefined || o.base64 !== undefined ? [`${j}: foto tidak ada tanpa isi`] : [];
       },
     ),
   },
   "ambilFoto.akunSimpan": {
     masukan: objek({ aksi: aksiLiteral("akunSimpan"), foto: spekBerkasFoto }),
-    keluaran: objek({ disinkron: nol }),
-  },
-  "ambilFoto.akunAdopsi": {
-    masukan: objek({ aksi: aksiLiteral("akunAdopsi") }),
     keluaran: objek({ disinkron: nol }),
   },
   waktuServer: { masukan: objek({}), keluaran: objek({ sekarangMs: ms }) },
@@ -3950,7 +3862,7 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   // rujukan dibaca sebelum butirnya dianonimkan.
   { nama: "bank", jangkau: "prefixStorage", jalur: "bank/{uid}/", tindakan: "hapus" },
   { nama: "bank_soal", jangkau: "bankSoal", jalur: "bank_soal", kolom: "penulisUid", tindakan: "hapusDrafAnonimkan" },
-  // Seluruh berkas pendaftar di program itu: foto formal dan bukti media sosial (A-128). Garis miring penutup: u1 bukan u10.
+  // Seluruh berkas pendaftar di program itu: foto formal dan berkas jawaban pendaftaran (A-128). Garis miring penutup: u1 bukan u10.
   { nama: "foto", jangkau: "prefixStorage", jalur: "foto/{pid}/{uid}/", tindakan: "hapus" },
   // Foto formal AKUN (A-141, A-144): milik akun, tanpa `{pid}`, jadi hanya hapus akun yang menghapusnya (bukan keluar program,
   // batal, atau retensi program). Salinannya per pendaftaran tetap di `foto/{pid}/{uid}/formal` (entri `foto`).
@@ -4206,16 +4118,6 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     retensi: "sampai akun dihapus",
     dihapusSaatAkunDihapus: "ya",
   },
-  // A-129: tangkapan layar mengikuti akun komunitas, disimpan di samping foto formal (`foto/{pid}/{uid}/bukti-*`).
-  {
-    data: "Bukti media sosial (tangkapan layar mengikuti Instagram dan subscribe YouTube komunitas)",
-    pemroses: "Firebase Storage (server)",
-    siapaMelihat: "pemilik, admin",
-    kataKunci: ["bukti media sosial", "bukti-instagram", "bukti-youtube"],
-    istilahTeks: ["tangkapan layar", "bukti mengikuti"],
-    retensi: "bimbel: 2 tahun setelah program berakhir; seminar: selama pendaftaran seminar ada",
-    dihapusSaatAkunDihapus: "ya",
-  },
   {
     data: "Alamat, nomor HP, tanggal lahir, wali, surat motivasi, data staf",
     pemroses: "Firestore",
@@ -4445,7 +4347,6 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
 export const JALUR_STORAGE = [
   { pola: "foto/{pid}/{uid}/formal", tulis: "server", baca: "server", inventaris: "foto" },
   { pola: "fotoAkun/{uid}/formal", tulis: "server", baca: "server", inventaris: "fotoAkun" },
-  { pola: "foto/{pid}/{uid}/bukti-{platform}", tulis: "server", baca: "server", inventaris: "bukti media sosial" },
   { pola: "materi/{pid}/{pertemuanId}/{berkas}", tulis: "tentor slot atau admin", baca: "akun portal sah", inventaris: "materi" },
   { pola: "bank/{uid}/{berkas}", tulis: "penulis (tentor)", baca: "pemilik, admin", inventaris: "bank" },
   { pola: "soal/{ujianId}/{berkas}", tulis: "admin", baca: "akun login", inventaris: null },

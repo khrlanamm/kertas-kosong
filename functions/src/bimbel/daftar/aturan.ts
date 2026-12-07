@@ -5,7 +5,7 @@
  */
 import { dekodeFotoBase64, deteksiTipeFoto, GALAT_FOTO, periksaFoto, type TipeFoto } from "../berkasFoto.js";
 import { peranValid, type JendelaDaftar } from "../peran.js";
-import { BATAS, ENUM, type JenisProgram, type Peran, type PlatformSosmed, type Seleksi } from "../skema.js";
+import { BATAS, type JenisProgram, type Peran, type Seleksi } from "../skema.js";
 
 // ---------------------------------------------------------------------------------------------
 // Pesan galat (persis kontrak 8.1 dan 8.2)
@@ -18,35 +18,14 @@ export const GALAT_DITOLAK = "Pendaftaranmu di program ini tidak diterima.";
 export const GALAT_KUOTA = "Kuota pendaftaran sudah penuh.";
 export const GALAT_BELUM_TERDAFTAR = "Kamu belum terdaftar di program ini.";
 export const GALAT_DIPUTUSKAN = "Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan.";
-/** Kontrak 8.1: "Seminar hanya peserta dan tanpa foto". */
-export const GALAT_SEMINAR_FOTO = "Seminar tidak memakai foto.";
 export const GALAT_SEMINAR_PERAN = "Seminar hanya untuk peserta.";
 /** Kontrak 8.2 tidak menyebut pesan untuk program yang sudah tidak aktif; kalimat ini dipilih sendiri. */
 export const GALAT_PROGRAM_TIDAK_AKTIF = "Program sudah tidak aktif. Pendaftaran tidak bisa dibatalkan.";
 /** Kontrak 8.2 (A-114): pendaftar seminar yang sudah tercatat hadir tidak bisa membatalkan sendiri. */
 export const GALAT_BATAL_SUDAH_HADIR = "Kamu sudah tercatat hadir di seminar ini. Pendaftaran tidak bisa dibatalkan.";
 
-/** Kontrak 8.1 (A-125): bukti media sosial yang wajib tetapi belum ada, per platform. */
-export const GALAT_BUKTI_BELUM: Readonly<Record<PlatformSosmed, string>> = {
-  instagram: "Bukti mengikuti Instagram belum diunggah.",
-  youtube: "Bukti subscribe YouTube belum diunggah.",
-};
-/** Kontrak 8.1 (A-125): berkas bukti yang dikirim bukan gambar sah (tipe, ukuran, tanda tangan). */
-export const GALAT_BUKTI_TIDAK_VALID: Readonly<Record<PlatformSosmed, string>> = {
-  instagram: "Bukti mengikuti Instagram tidak valid.",
-  youtube: "Bukti subscribe YouTube tidak valid.",
-};
-/** Kontrak 8.1 (A-127): `fotoDari` menunjuk pendaftaran atau berkas foto formal milik sendiri yang tidak ada. */
-export const GALAT_FOTO_LAMA = "Foto lama tidak ditemukan.";
-/** Kontrak 8.1 (A-127): `foto` dan `fotoDari` tidak boleh dikirim bersamaan. */
-export const GALAT_FOTO_GANDA = "Pilih satu: unggah foto formal baru atau pakai foto lama.";
-/**
- * Kontrak 8.1 (A-142): pendaftaran bimbel tanpa foto formal akun dan tanpa foto pendaftaran lama yang bisa diadopsi. Foto
- * hanya bisa ditambahkan dari halaman Profil.
- */
+/** Kontrak 8.1 (A-142): akun belum punya foto profil. Foto hanya bisa ditambahkan dari halaman Profil. */
 export const GALAT_FOTO_AKUN_BELUM = "Foto formal belum ada di profil. Unggah foto formal di halaman Profil lebih dulu.";
-/** Kontrak 8.9 (A-141): `ambilFoto.akunAdopsi` saat foto akun sudah ada. */
-export const GALAT_FOTO_AKUN_ADA = "Foto formal di profil sudah ada.";
 /** Kontrak 8.9 (A-141): penyimpanan foto akun ke Storage gagal. */
 export const GALAT_FOTO_SIMPAN = "Foto formal gagal disimpan. Coba lagi.";
 
@@ -231,46 +210,11 @@ export function siapkanFoto(foto: { tipe: unknown; base64: unknown }): HasilSiap
 }
 
 /**
- * Periksa ulang byte foto formal lama (`fotoDari`, A-127) sebelum disalin: ukuran 12..`BATAS.fotoMaksByte` dan tanda tangan
+ * Periksa ulang byte foto yang sudah tersimpan sebelum disalin: ukuran 12..`BATAS.fotoMaksByte` dan tanda tangan
  * JPEG/PNG/WebP. Tipe diambil dari tanda tangan. Galat "Foto formal tidak valid.".
  */
 export function periksaFotoLama(byte: Uint8Array): HasilSiapFoto {
   const tipe = deteksiTipeFoto(byte);
   if (tipe === null || byte.length > BATAS.fotoMaksByte) return { galat: GALAT_FOTO, byte: null, tipe: null };
   return { galat: null, byte: Buffer.from(byte.buffer, byte.byteOffset, byte.byteLength), tipe };
-}
-
-// ---------------------------------------------------------------------------------------------
-// Bukti media sosial (A-124, A-125)
-// ---------------------------------------------------------------------------------------------
-
-/**
- * Platform yang wajib dibuktikan `peran` menurut `program.sosmed.wajib`, urut `ENUM.platformSosmed`. Program tanpa kunci
- * `sosmed` (program lama) atau dengan bentuk rusak tidak mewajibkan apa pun. Seminar hanya membaca `peserta` (pemanggil
- * selalu mengirim `peserta` untuk seminar).
- */
-export function sosmedWajib(program: { sosmed?: unknown }, peran: Peran): PlatformSosmed[] {
-  const sosmed = program.sosmed;
-  if (typeof sosmed !== "object" || sosmed === null) return [];
-  const wajib = (sosmed as { wajib?: unknown }).wajib;
-  if (typeof wajib !== "object" || wajib === null) return [];
-  const daftar = (wajib as Record<string, unknown>)[peran];
-  if (!Array.isArray(daftar)) return [];
-  return ENUM.platformSosmed.filter((p) => daftar.includes(p));
-}
-
-/**
- * Pesan untuk platform wajib PERTAMA (urut `wajib`) yang tidak ada di `tersedia` (bukti yang dikirim panggilan ini, ditambah
- * berkas yang sudah tersimpan untuk pendaftar lama); null bila semuanya ada.
- */
-export function galatBuktiKurang(wajib: readonly PlatformSosmed[], tersedia: Iterable<PlatformSosmed>): string | null {
-  const ada = new Set(tersedia);
-  const kurang = wajib.find((p) => !ada.has(p));
-  return kurang === undefined ? null : GALAT_BUKTI_BELUM[kurang];
-}
-
-/** Dekode dan periksa satu bukti (aturan sama dengan foto formal); galat memakai pesan platformnya. */
-export function siapkanBukti(platform: PlatformSosmed, bukti: { tipe: unknown; base64: unknown }): HasilSiapFoto {
-  const hasil = siapkanFoto(bukti);
-  return hasil.galat === null ? hasil : { galat: GALAT_BUKTI_TIDAK_VALID[platform], byte: null, tipe: null };
 }

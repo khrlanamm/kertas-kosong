@@ -1,4 +1,4 @@
-import { BATAS, ENUM, idDokumenAman, type JenisFoto, type PlatformSosmed } from "./skema.js";
+import { BATAS, idDokumenAman } from "./skema.js";
 
 // ---------------------------------------------------------------------------------------------
 // Pembantu MURNI foto formal (kontrak bagian 3, 4.15, 8.1, 8.9): tanpa Firebase dan tanpa jam.
@@ -71,23 +71,9 @@ export function dekodeFotoBase64(str: unknown): HasilDekodeFoto {
   return { galat: null, byte, tipe };
 }
 
-/** Nama berkas per jenis di folder pendaftar: `formal`, `bukti-instagram`, `bukti-youtube` (A-125). */
-export function namaBerkasFoto(jenis: JenisFoto): string {
-  if (!(ENUM.jenisFoto as readonly string[]).includes(jenis)) throw new Error("Jenis foto tidak valid.");
-  return jenis === "formal" ? "formal" : `bukti-${jenis}`;
-}
-
-/**
- * Jalur Storage berkas pendaftar: `foto/{pid}/{uid}/formal` (bawaan) atau `foto/{pid}/{uid}/bukti-{platform}`. Melempar
- * `Error` bila id kosong, berisi `/`, atau `..`, atau jenis tidak dikenal.
- */
-export function jalurFoto(pid: unknown, uid: unknown, jenis: JenisFoto = "formal"): string {
-  return `${awalanFotoPendaftar(pid, uid)}${namaBerkasFoto(jenis)}`;
-}
-
-/** Jalur bukti media sosial `foto/{pid}/{uid}/bukti-{platform}` (A-125). */
-export function jalurBukti(pid: unknown, uid: unknown, platform: PlatformSosmed): string {
-  return jalurFoto(pid, uid, platform);
+/** Jalur foto pendaftar `foto/{pid}/{uid}/formal`. Melempar `Error` bila id kosong, berisi `/`, atau `..`. */
+export function jalurFoto(pid: unknown, uid: unknown): string {
+  return `${awalanFotoPendaftar(pid, uid)}formal`;
 }
 
 /** Folder semua berkas satu pendaftar di satu program, `foto/{pid}/{uid}/` (garis miring penutup: u1 bukan u10). */
@@ -121,7 +107,7 @@ export function jalurFotoAkun(uid: unknown): string {
   return `${awalanFotoAkun(uid)}formal`;
 }
 
-/** Ringkasan satu pendaftaran milik sendiri untuk adopsi dan sinkron foto akun. */
+/** Ringkasan satu pendaftaran milik sendiri untuk sinkron foto akun. */
 export interface PendaftaranFoto {
   programId: string;
   /** `pendaftar.fotoPath` (bimbel); kosong atau tidak ada berarti pendaftaran ini tidak punya salinan foto. */
@@ -133,24 +119,6 @@ export interface PendaftaranFoto {
 }
 
 const punyaFoto = (p: PendaftaranFoto): boolean => typeof p.fotoPath === "string" && p.fotoPath.length > 0;
-
-/**
- * Calon adopsi foto akun (A-143), urut dari pendaftaran terbaru: pendaftaran milik sendiri yang punya `fotoPath` (bimbel), di
- * program yang masih ada dan tidak sedang dihapus (`dihapus`), termasuk yang sudah selesai, selama datanya belum dihapus.
- * Paling banyak `maks` id; pemanggil mencoba berkasnya satu per satu sampai ada yang sah. Urutan seri: id program.
- */
-export function calonAdopsiFoto(daftar: readonly PendaftaranFoto[], maks: number = BATAS.fotoAkunPendaftarMaks): string[] {
-  const sah = (p: PendaftaranFoto): boolean => {
-    const prog = p.program;
-    if (!punyaFoto(p) || !idDokumenAman(p.programId) || prog === null || prog.status === "dihapus") return false;
-    return prog.dataDihapus === undefined || prog.dataDihapus === null;
-  };
-  return daftar
-    .filter(sah)
-    .sort((a, b) => b.dibuatMs - a.dibuatMs || (a.programId < b.programId ? -1 : a.programId > b.programId ? 1 : 0))
-    .slice(0, Math.max(0, maks))
-    .map((p) => p.programId);
-}
 
 /**
  * Pendaftaran yang salinan fotonya diperbarui saat foto akun berganti (A-143): program bimbel yang masih ada, statusnya bukan

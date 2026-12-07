@@ -1,17 +1,17 @@
 import { type Firestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import * as logger from "firebase-functions/logger";
-import { calonAdopsiFoto, jalurFotoAkun, rencanaSinkronFoto, type PendaftaranFoto, type TipeFoto } from "../berkasFoto.js";
+import { jalurFotoAkun, rencanaSinkronFoto, type PendaftaranFoto, type TipeFoto } from "../berkasFoto.js";
 import { periksaFotoLama } from "../daftar/aturan.js";
 import { kodeGalat } from "../daftar/bersihkan.js";
-import { bacaFoto, fotoAda, hapusFotoTerbaik, simpanFoto } from "../daftar/foto.js";
+import { hapusFotoTerbaik, simpanFoto } from "../daftar/foto.js";
 import { BATAS, KOLEKSI } from "../skema.js";
 
 /**
  * Foto formal AKUN (kontrak 4.15, 8.1, 8.9; A-141 sampai A-143). Satu foto per akun di `fotoAkun/{uid}/formal`, hanya ditulis
  * dan dibaca server (Admin SDK; rules Storage menolak semua klien). Setiap pendaftaran bimbel memakai SALINANNYA di
  * `foto/{pid}/{uid}/formal` (tampilan admin, kaskade, dan retensi 2 tahun tetap per program). Foto akun hanya diganti dari
- * halaman Profil (`ambilFoto.akunSimpan`), lewat adopsi foto pendaftaran lama, atau lewat bentuk lama `daftarProgram.foto`.
+ * halaman Profil (`ambilFoto.akunSimpan`).
  */
 
 /** Foto yang sudah lolos pemeriksaan isi (tanda tangan dan ukuran). */
@@ -20,7 +20,7 @@ export interface FotoSiap {
   tipe: TipeFoto;
 }
 
-/** Jumlah pendaftaran yang dibaca untuk adopsi dan sinkron (jauh di atas `BATAS.fotoAkunPendaftarMaks`). */
+/** Jumlah pendaftaran yang dibaca untuk sinkron (jauh di atas `BATAS.fotoAkunPendaftarMaks`). */
 const BACA_PENDAFTARAN_MAKS = 100;
 
 function berkasAkun(uid: string) {
@@ -42,12 +42,6 @@ export async function bacaFotoAkun(uid: string): Promise<FotoSiap | null> {
   }
   const siap = periksaFotoLama(isi);
   return siap.galat === null ? { byte: siap.byte, tipe: siap.tipe } : null;
-}
-
-/** Apakah berkas foto akun ada (tanpa mengunduh). */
-export async function fotoAkunAda(uid: string): Promise<boolean> {
-  const [ada] = await berkasAkun(uid).exists();
-  return ada;
 }
 
 /** Tulis (timpa) foto akun. Metadata kustom `pemilik` memuat uid pemilik, sama dengan berkas pendaftar. */
@@ -91,28 +85,6 @@ export async function pendaftaranFoto(db: Firestore, uid: string): Promise<Penda
   });
 }
 
-/** Adakah foto pendaftaran lama yang bisa diadopsi (hanya keberadaan berkas, tanpa mengunduh). */
-export async function adaCalonAdopsi(db: Firestore, uid: string): Promise<boolean> {
-  for (const pid of calonAdopsiFoto(await pendaftaranFoto(db, uid))) {
-    if (await fotoAda(pid, uid, "formal")) return true;
-  }
-  return false;
-}
-
-/**
- * Foto formal pendaftaran terbaru milik sendiri yang sah untuk dijadikan foto akun (A-143), atau null. Berkas yang hilang atau
- * isinya bukan foto sah dilewati; paling banyak `BATAS.fotoAkunPendaftarMaks` pendaftaran dicoba.
- */
-export async function cariFotoAdopsi(db: Firestore, uid: string): Promise<(FotoSiap & { programId: string }) | null> {
-  for (const pid of calonAdopsiFoto(await pendaftaranFoto(db, uid))) {
-    const byte = await bacaFoto(pid, uid, "formal");
-    if (byte === null) continue;
-    const siap = periksaFotoLama(byte);
-    if (siap.galat === null) return { programId: pid, byte: siap.byte, tipe: siap.tipe };
-  }
-  return null;
-}
-
 /**
  * Salin foto akun ke setiap pendaftaran uid yang masih berjalan (A-143, `rencanaSinkronFoto`): program bimbel bukan
  * `selesai`/`dihapus`, data belum dihapus, pendaftar punya `fotoPath`; `kecuali` dilewati. Upaya terbaik dan berbatas
@@ -135,7 +107,7 @@ export async function sinkronFotoAkun(db: Firestore, uid: string, foto: FotoSiap
   let n = 0;
   for (const programId of rencana.programId) {
     try {
-      await simpanFoto(programId, uid, foto.byte, foto.tipe, "formal");
+      await simpanFoto(programId, uid, foto.byte, foto.tipe);
       const pendaftar = await db.collection(KOLEKSI.program).doc(programId).collection(KOLEKSI.pendaftar).doc(uid).get();
       if (!pendaftar.exists) {
         await hapusFotoTerbaik(programId, uid);
@@ -147,22 +119,4 @@ export async function sinkronFotoAkun(db: Firestore, uid: string, foto: FotoSiap
     }
   }
   return n;
-}
-
-/**
- * Jadikan `foto` foto akun lalu sinkronkan ke pendaftaran lain (A-142: bentuk lama `daftarProgram.foto`/`fotoDari` dan adopsi
- * otomatis, dipanggil SETELAH pendaftaran berhasil). Upaya terbaik: pendaftarannya sendiri sudah memegang salinan foto, jadi
- * galat apa pun hanya dicatat. Bila profil hilang serentak (hapus akun), foto akun dihapus lagi.
- */
-export async function jadikanFotoAkun(db: Firestore, uid: string, foto: FotoSiap, kecuali: string): Promise<void> {
-  try {
-    await simpanFotoAkun(uid, foto);
-    if (!(await db.collection(KOLEKSI.pengguna).doc(uid).get()).exists) {
-      await hapusFotoAkunTerbaik(uid);
-      return;
-    }
-    await sinkronFotoAkun(db, uid, foto, { kecuali });
-  } catch (galat) {
-    logger.warn("Foto akun dari pendaftaran gagal disimpan.", { programId: kecuali, kode: kodeGalat(galat) });
-  }
 }

@@ -1,6 +1,5 @@
 import {
   BATAS,
-  ENUM,
   KUNCI_PERUBAHAN_PROGRAM,
   POIN_BAWAAN,
   POIN_RENTANG,
@@ -10,7 +9,6 @@ import {
   pertemuanDalamFase,
   periksaBentukDokumen,
   tanggalWibValid,
-  tautanSosmedValid,
   templatNomorValid,
   uraiIdPertemuan,
   type Fase,
@@ -65,10 +63,6 @@ export const PESAN_BELUM_LEWAT_FASE = "Program belum melewati fase terakhir. Uba
 export const PESAN_KONSULTASI_BOOL = "Pilihan Konsultasi Jurusan harus true atau false.";
 export const PESAN_KONSULTASI_BIMBEL = "Konsultasi Jurusan hanya untuk program bimbel.";
 export const PESAN_KUOTA = `Kuota peserta harus bilangan bulat ${BATAS.kuotaMin} sampai ${BATAS.kuotaMaks}.`;
-export const PESAN_SOSMED_BENTUK = "Pengaturan media sosial tidak sah.";
-export const PESAN_SOSMED_INSTAGRAM = "Tautan Instagram harus https://www.instagram.com/nama-akun.";
-export const PESAN_SOSMED_YOUTUBE = "Tautan YouTube harus https://www.youtube.com/@nama-kanal.";
-export const PESAN_SOSMED_SEMINAR = "Seminar hanya bisa mewajibkan bukti media sosial untuk peserta.";
 export const PESAN_SERTIFIKAT_BENTUK = "Pengaturan sertifikat tidak sah.";
 export const PESAN_SERTIFIKAT_TEMPLAT = `Templat nomor sertifikat harus memuat tepat satu {n} (nomor urut), paling panjang ${BATAS.sertifikatTemplatMaks} karakter, dan hanya huruf, angka, spasi, atau . / _ ( ) -.`;
 
@@ -177,24 +171,6 @@ function periksaWaktuMasukan(p: DokumenProgram): string | null {
   return null;
 }
 
-/**
- * Pemeriksaan ramah `sosmed` (A-124): bentuk `{akun, wajib}`, tautan Instagram dan YouTube dengan host yang benar, daftar
- * `wajib` per peran tanpa duplikat dan hanya `ENUM.platformSosmed`, dan seminar hanya `peserta`. Kunci tak dikenal ditolak
- * pemeriksa bentuk dokumen. Mengembalikan pesan galat atau null.
- */
-export function periksaSosmed(v: unknown, jenis: JenisProgram): string | null {
-  if (!adalahObjek(v) || !adalahObjek(v.akun) || !adalahObjek(v.wajib)) return PESAN_SOSMED_BENTUK;
-  if (!tautanSosmedValid("instagram", v.akun.instagram)) return PESAN_SOSMED_INSTAGRAM;
-  if (!tautanSosmedValid("youtube", v.akun.youtube)) return PESAN_SOSMED_YOUTUBE;
-  const platform: readonly unknown[] = ENUM.platformSosmed;
-  for (const peran of ENUM.peran) {
-    const daftar = v.wajib[peran];
-    if (!Array.isArray(daftar) || daftar.some((x) => !platform.includes(x)) || new Set(daftar).size !== daftar.length) return PESAN_SOSMED_BENTUK;
-    if (jenis === "seminar" && peran !== "peserta" && daftar.length > 0) return PESAN_SOSMED_SEMINAR;
-  }
-  return null;
-}
-
 /** Pemeriksaan ramah `sertifikat` (A-150): bentuk `{templatNomor, terbuka}` dan templat nomor yang sah. */
 export function periksaPengaturanSertifikat(v: unknown): string | null {
   if (!adalahObjek(v) || typeof v.terbuka !== "boolean") return PESAN_SERTIFIKAT_BENTUK;
@@ -276,13 +252,7 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
   if (perubahan.konsultasi !== undefined && typeof perubahan.konsultasi !== "boolean") return gagal(PESAN_KONSULTASI_BOOL);
   if (perubahan.konsultasi === true && jenis !== "bimbel") return gagal(PESAN_KONSULTASI_BIMBEL);
 
-  // 5c. sosmed (A-124): pesan yang bisa dibaca admin, sebelum pemeriksa bentuk dokumen di langkah 14
-  if (perubahan.sosmed !== undefined) {
-    const galatSosmed = periksaSosmed(perubahan.sosmed, jenis);
-    if (galatSosmed !== null) return gagal(galatSosmed);
-  }
-
-  // 5d. sertifikat (A-150): templat nomor dan sakelar terbuka
+  // 5c. sertifikat (A-150): templat nomor dan sakelar terbuka
   if (perubahan.sertifikat !== undefined) {
     const galatSertifikat = periksaPengaturanSertifikat(perubahan.sertifikat);
     if (galatSertifikat !== null) return gagal(galatSertifikat);

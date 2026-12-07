@@ -3,11 +3,10 @@ import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi } from "../../akses.js";
 import type { DataPendaftaran, DataPendaftaranPeran } from "../../pendaftaran.js";
 import { cerminSeminarTerbuka, sudahHadirSeminar } from "../absen/seminar.js";
-import { jalurBukti, jalurFoto } from "../berkasFoto.js";
+import { jalurFoto } from "../berkasFoto.js";
 import { jendelaDaftar, konfigPeran, programAktif, putusanKunci, type KeanggotaanLama } from "../peran.js";
-import { ENUM, idDokumenAman, KOLEKSI, type JenisProgram, type Peran, type PlatformSosmed } from "../skema.js";
+import { idDokumenAman, KOLEKSI, type JenisProgram, type Peran } from "../skema.js";
 import {
-  galatBuktiKurang,
   galatJendela,
   galatJendelaSeminar,
   galatPendaftarLama,
@@ -16,7 +15,6 @@ import {
   GALAT_BATAL_SUDAH_HADIR,
   GALAT_BELUM_TERDAFTAR,
   GALAT_DIPUTUSKAN,
-  GALAT_FOTO_BELUM,
   GALAT_KUOTA,
   GALAT_PROFIL,
   GALAT_PROGRAM_TIDAK_ADA,
@@ -28,7 +26,6 @@ import {
   programTersembunyi,
   putusanBatal,
   salinanProfil,
-  sosmedWajib,
   statusAwal,
 } from "./aturan.js";
 
@@ -69,57 +66,26 @@ function profilUbah(salinan: ReturnType<typeof salinanProfil>): Record<string, u
   return ubah;
 }
 
-/**
- * Bukti media sosial yang dipakai pendaftaran ini (A-125): yang dikirim panggilan ini, ditambah berkas yang sudah tersimpan
- * bila pendaftarnya sudah ada (pendaftar baru tidak mewarisi berkas yatim). Urut `ENUM.platformSosmed`.
- */
-export function buktiTersedia(m: BuktiDaftar, adaPendaftarLama: boolean): PlatformSosmed[] {
-  const ada = new Set<PlatformSosmed>(m.buktiDikirim ?? []);
-  if (adaPendaftarLama) for (const p of m.buktiTersimpan ?? []) ada.add(p);
-  return ENUM.platformSosmed.filter((p) => ada.has(p));
-}
-
-/** `pendaftar.buktiPath` dari daftar platform (jalur dihitung server); null bila kosong. */
-export function petaBuktiPath(programId: string, uid: string, platform: readonly PlatformSosmed[]): Partial<Record<PlatformSosmed, string>> | null {
-  if (platform.length === 0) return null;
-  return Object.fromEntries(platform.map((p) => [p, jalurBukti(programId, uid, p)]));
-}
-
-/** Bukti media sosial yang menyertai pendaftaran (pengendali sudah menulis berkas yang dikirim ke Storage). */
-export interface BuktiDaftar {
-  /** Platform yang berkasnya ditulis panggilan ini. Tidak ada = tidak ada. */
-  buktiDikirim?: readonly PlatformSosmed[];
-  /** Platform yang berkasnya sudah ada di Storage sebelum panggilan ini (hanya dihitung untuk pendaftar lama). Tidak ada = tidak ada. */
-  buktiTersimpan?: readonly PlatformSosmed[];
-}
-
 // ---------------------------------------------------------------------------------------------
 // Pendaftaran bimbel
 // ---------------------------------------------------------------------------------------------
 
-export interface MasukanDaftarBimbel extends BuktiDaftar {
+export interface MasukanDaftarBimbel {
   db: Firestore;
   uid: string;
   email: string;
   programId: string;
   peran: Peran;
-  /** Hasil `periksaPendaftaranPeran`; `setuju.pada` belum ada, diisi di sini. */
+  /** Hasil `periksaPendaftaranPeran`; `setuju.pada` belum ada, diisi di sini. Foto sudah ditulis pemanggil ke Storage. */
   data: DataPendaftaranPeran;
-  /**
-   * True bila panggilan ini sudah menulis foto ke Storage. Pendaftar BARU tanpa foto ditolak di dalam transaksi juga:
-   * pemanggil memeriksanya lebih dulu, tetapi pembatalan serentak bisa menghapus pendaftar (dan fotonya) di antara
-   * pemeriksaan itu dan transaksi.
-   */
-  fotoDikirim: boolean;
 }
 
 /**
- * Daftar atau ubah pendaftaran bimbel. Urutan galat: program, periode, profil, pendaftar lama (ditolak, peran lain)
- * atau foto (pendaftar baru), bukti media sosial (dibaca ulang dari `program.sosmed`, A-125), kuota, kunci. Mengembalikan
- * status pendaftar (kirim ulang tidak mengubah status dan tidak menaikkan penghitung).
+ * Daftar atau ubah pendaftaran bimbel. Urutan galat: program, periode, profil, pendaftar lama (ditolak, peran lain), kuota,
+ * kunci. Mengembalikan status pendaftar (kirim ulang tidak mengubah status dan tidak menaikkan penghitung).
  */
 export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar> {
-  const { db, uid, email, programId, peran, data, fotoDikirim } = m;
+  const { db, uid, email, programId, peran, data } = m;
   const refProg = db.collection(KOLEKSI.program).doc(programId);
   const refPendaftar = refProg.collection(KOLEKSI.pendaftar).doc(uid);
   const refAnggota = db.collection(KOLEKSI.keanggotaan).doc(uid);
@@ -144,15 +110,8 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
       if (lama) {
         const galatLama = galatPendaftarLama(lama, peran);
         if (galatLama !== null) throw new HttpsError("failed-precondition", galatLama);
-      } else if (!fotoDikirim) {
-        throw new HttpsError("invalid-argument", GALAT_FOTO_BELUM);
       }
-      // Syarat bukti dibaca ulang dari program di transaksi: admin bisa menyalakannya di antara pemeriksaan awal dan sini.
-      const bukti = buktiTersedia(m, lama !== null);
-      const galatBukti = galatBuktiKurang(sosmedWajib(program, peran), bukti);
-      if (galatBukti !== null) throw new HttpsError("invalid-argument", galatBukti);
       if (!lama && kuotaPenuhBimbel(konfig.kuota, program[konfig.penghitung])) throw new HttpsError("resource-exhausted", GALAT_KUOTA);
-      const buktiPath = petaBuktiPath(programId, uid, bukti);
 
       // Kunci satu orang satu program (invarian 1 sampai 3): keputusan murni `putusanKunci`.
       const anggota = sAnggota.exists ? (sAnggota.data() ?? {}) : null;
@@ -183,7 +142,6 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
           data: dataTulis,
           peran,
           fotoPath,
-          buktiPath: buktiPath ?? FieldValue.delete(),
           diperbarui: stempelServer(),
         });
       } else {
@@ -195,7 +153,6 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
           peran,
           data: dataTulis,
           fotoPath,
-          ...(buktiPath === null ? {} : { buktiPath }),
           status: statusAkhir,
           kelas: null,
           catatanAdmin: "",
@@ -233,7 +190,7 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
 // Pendaftaran seminar (semantik lama, tanpa peran, foto, dan keanggotaan)
 // ---------------------------------------------------------------------------------------------
 
-export interface MasukanDaftarSeminar extends BuktiDaftar {
+export interface MasukanDaftarSeminar {
   db: Firestore;
   uid: string;
   email: string;
@@ -247,7 +204,6 @@ export interface MasukanDaftarSeminar extends BuktiDaftar {
  * batas; status awal `diterima` bila seleksi otomatis. Periode dan kuota diperiksa pada keadaan transaksi. Daftar di tempat
  * (A-113): pendaftar BARU juga boleh di luar periode selama absen seminar terbuka menurut cermin di dokumen program yang sudah
  * dibaca transaksi ini (`galatJendelaSeminar`); kirim ulang tetap mengikuti periode. Status dan kuota tidak berubah.
- * Bukti media sosial (A-125) mengikuti `program.sosmed.wajib.peserta`, kecuali pendaftar baru selama absen seminar terbuka.
  */
 export async function daftarSeminar(m: MasukanDaftarSeminar): Promise<HasilDaftar> {
   const { db, uid, email, programId, data } = m;
@@ -270,16 +226,11 @@ export async function daftarSeminar(m: MasukanDaftarSeminar): Promise<HasilDafta
         const galatLama = galatPendaftarLama(lama, "peserta");
         if (galatLama !== null) throw new HttpsError("failed-precondition", galatLama);
       }
-      const bukti = buktiTersedia(m, lama !== null);
-      // Daftar di tempat juga wajib bukti (A-146).
-      const galatBukti = galatBuktiKurang(sosmedWajib(program, "peserta"), bukti);
-      if (galatBukti !== null) throw new HttpsError("invalid-argument", galatBukti);
-      const buktiPath = petaBuktiPath(programId, uid, bukti);
 
       let status: HasilDaftar["status"];
       if (lama) {
         status = lama.status === "diterima" ? "diterima" : "menunggu";
-        tx.update(refPendaftar, { data, buktiPath: buktiPath ?? FieldValue.delete(), diperbarui: stempelServer() });
+        tx.update(refPendaftar, { data, diperbarui: stempelServer() });
       } else {
         if (kuotaPenuhSeminar(program.kuota, program.jumlahPendaftar)) {
           throw new HttpsError("resource-exhausted", GALAT_KUOTA);
@@ -291,7 +242,6 @@ export async function daftarSeminar(m: MasukanDaftarSeminar): Promise<HasilDafta
           programId,
           jenis: "seminar",
           data,
-          ...(buktiPath === null ? {} : { buktiPath }),
           status,
           kelas: null,
           dibuat: stempelServer(),

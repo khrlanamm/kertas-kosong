@@ -2,36 +2,30 @@ import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import * as logger from "firebase-functions/logger";
 import { awalanFotoPendaftar, jalurFoto, type TipeFoto } from "../berkasFoto.js";
-import { KOLEKSI, type JenisFoto } from "../skema.js";
+import { KOLEKSI } from "../skema.js";
 
 /**
- * Berkas pendaftar di Storage (kontrak 4.15 dan 8.1): foto formal `foto/{pid}/{uid}/formal` dan bukti media sosial
- * `foto/{pid}/{uid}/bukti-{platform}` (A-125). Hanya server (Admin SDK) yang menulis dan membaca; rules Storage menolak semua
- * akses klien. Fungsi di sini tidak memeriksa isi berkas: itu tugas `siapkanFoto`/`siapkanBukti` (aturan.ts).
+ * Berkas pendaftar di Storage (kontrak 4.15 dan 8.1): foto `foto/{pid}/{uid}/formal` dan berkas jawaban pendaftaran di folder
+ * yang sama. Hanya server (Admin SDK) yang menulis dan membaca; rules Storage menolak semua akses klien. Fungsi di sini tidak
+ * memeriksa isi berkas: itu tugas pemanggil.
  */
 
-function berkas(programId: string, uid: string, jenis: JenisFoto) {
-  return getStorage().bucket().file(jalurFoto(programId, uid, jenis));
+function berkas(programId: string, uid: string) {
+  return getStorage().bucket().file(jalurFoto(programId, uid));
 }
 
-/** Tulis berkas (menimpa yang lama). Metadata kustom `pemilik` memuat uid pemilik. Bawaan foto formal. */
-export async function simpanFoto(programId: string, uid: string, byte: Buffer, tipe: TipeFoto, jenis: JenisFoto = "formal"): Promise<void> {
-  await berkas(programId, uid, jenis).save(byte, {
+/** Tulis foto pendaftar (menimpa yang lama). Metadata kustom `pemilik` memuat uid pemilik. */
+export async function simpanFoto(programId: string, uid: string, byte: Buffer, tipe: TipeFoto): Promise<void> {
+  await berkas(programId, uid).save(byte, {
     contentType: tipe,
     metadata: { metadata: { pemilik: uid } },
     resumable: false,
   });
 }
 
-/** Apakah berkas ada di Storage. Bawaan foto formal. */
-export async function fotoAda(programId: string, uid: string, jenis: JenisFoto = "formal"): Promise<boolean> {
-  const [ada] = await berkas(programId, uid, jenis).exists();
-  return ada;
-}
-
-/** Baca byte berkas; null bila tidak ada. Bawaan foto formal. */
-export async function bacaFoto(programId: string, uid: string, jenis: JenisFoto = "formal"): Promise<Buffer | null> {
-  const f = berkas(programId, uid, jenis);
+/** Byte foto pendaftar; null bila tidak ada. */
+export async function bacaFoto(programId: string, uid: string): Promise<Buffer | null> {
+  const f = berkas(programId, uid);
   const [ada] = await f.exists();
   if (!ada) return null;
   const [isi] = await f.download();
@@ -39,7 +33,7 @@ export async function bacaFoto(programId: string, uid: string, jenis: JenisFoto 
 }
 
 /**
- * Hapus SEMUA berkas pendaftar di program itu (`foto/{pid}/{uid}/`: foto formal dan bukti media sosial), upaya terbaik:
+ * Hapus SEMUA berkas pendaftar di program itu (`foto/{pid}/{uid}/`: foto dan berkas jawaban), upaya terbaik:
  * galat dicatat (tanpa data pribadi) dan tidak dilempar ulang.
  */
 export async function hapusFotoTerbaik(programId: string, uid: string): Promise<void> {
@@ -52,7 +46,7 @@ export async function hapusFotoTerbaik(programId: string, uid: string): Promise<
 }
 
 /**
- * Pembersihan setelah pendaftaran gagal atau dibatalkan: berkas pendaftar (foto formal dan bukti) dihapus HANYA bila
+ * Pembersihan setelah pendaftaran gagal atau dibatalkan: berkas pendaftar (foto dan berkas jawaban) dihapus HANYA bila
  * pendaftar memang tidak ada (invarian 14: berkas tidak pernah ada tanpa pendaftar). Dibaca ulang dulu supaya pendaftaran
  * serentak dari orang yang sama (klik ganda) yang sudah berhasil tidak kehilangan berkasnya. Upaya terbaik: galat apa pun
  * tidak menutupi galat asli.

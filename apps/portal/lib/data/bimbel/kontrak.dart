@@ -127,8 +127,7 @@ abstract final class Kontrak {
   static const List<String> daftarAksiKelolaKabar = [r'simpan', r'terbit', r'tarik', r'hapus', r'hasil', r'ambilBerkasJawaban', r'jawab', r'ambilBerkas', r'sertifikatCalon', r'sertifikatSiapkan', r'sertifikatUbah', r'sertifikatTautan', r'sertifikatCabut', r'sertifikatDaftar', r'sertifikatTambahan', r'sertifikatSambung', r'sertifikatHapus', r'sertifikatBuka'];
   static const String aksiAmbilFotoAkun = r'akun';
   static const String aksiAmbilFotoAkunSimpan = r'akunSimpan';
-  static const String aksiAmbilFotoAkunAdopsi = r'akunAdopsi';
-  static const List<String> daftarAksiAmbilFoto = [r'akun', r'akunSimpan', r'akunAdopsi'];
+  static const List<String> daftarAksiAmbilFoto = [r'akun', r'akunSimpan'];
 
   // ------------------------------------------------------------------------------------------
   // Enum (nilai teks yang disimpan)
@@ -216,13 +215,6 @@ abstract final class Kontrak {
   static const String jenisTautanRekaman = r'rekaman';
   static const String jenisTautanMateri = r'materi';
   static const List<String> daftarJenisTautan = [r'meet', r'rekaman', r'materi'];
-  static const String platformSosmedInstagram = r'instagram';
-  static const String platformSosmedYoutube = r'youtube';
-  static const List<String> daftarPlatformSosmed = [r'instagram', r'youtube'];
-  static const String jenisFotoFormal = r'formal';
-  static const String jenisFotoInstagram = r'instagram';
-  static const String jenisFotoYoutube = r'youtube';
-  static const List<String> daftarJenisFoto = [r'formal', r'instagram', r'youtube'];
   static const String statusKabarDraf = r'draf';
   static const String statusKabarTerbit = r'terbit';
   static const String statusKabarDitarik = r'ditarik';
@@ -470,14 +462,6 @@ abstract final class Kontrak {
   static const List<String> hostRekamanTepat = [r'drive.google.com', r'youtube.com', r'www.youtube.com', r'youtu.be'];
   static const String hostRekamanZoom = r'zoom.us';
   static const String hostRekamanZoomAwalanJalur = r'/rec/';
-  static const List<String> hostInstagram = [r'instagram.com', r'www.instagram.com'];
-  static const List<String> hostYoutube = [r'youtube.com', r'www.youtube.com'];
-
-  // ------------------------------------------------------------------------------------------
-  // Akun media sosial komunitas (bawaan program baru)
-  // ------------------------------------------------------------------------------------------
-  static const String akunSosmedBawaanInstagram = r'https://www.instagram.com/komunitaskertaskosong';
-  static const String akunSosmedBawaanYoutube = r'https://www.youtube.com/@komunitaskertaskosong';
 
   // ------------------------------------------------------------------------------------------
   // Sertifikat: awalan URL verifikasi publik (URL = awalan + kode XXXX-XXXX-XXXX) dan alfabet kode
@@ -488,7 +472,7 @@ abstract final class Kontrak {
   // ------------------------------------------------------------------------------------------
   // Perubahan program yang boleh dikirim ke kelolaProgram.simpan
   // ------------------------------------------------------------------------------------------
-  static const List<String> daftarKunciPerubahanProgram = [r'judul', r'deskripsi', r'status', r'uji', r'buka', r'tutup', r'kuota', r'seleksi', r'waktuAcara', r'tempat', r'pendaftaran', r'kelas', r'mapel', r'fase', r'berakhir', r'panduan', r'poin', r'tampilNama', r'konsultasi', r'sosmed', r'sertifikat'];
+  static const List<String> daftarKunciPerubahanProgram = [r'judul', r'deskripsi', r'status', r'uji', r'buka', r'tutup', r'kuota', r'seleksi', r'waktuAcara', r'tempat', r'pendaftaran', r'kelas', r'mapel', r'fase', r'berakhir', r'panduan', r'poin', r'tampilNama', r'konsultasi', r'sertifikat'];
 
   // ------------------------------------------------------------------------------------------
   // Mapel bawaan
