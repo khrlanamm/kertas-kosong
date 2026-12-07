@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_alumni.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
@@ -32,8 +33,31 @@ void aturLayar(WidgetTester tester, double lebar, double tinggi) {
   addTearDown(tester.view.reset);
 }
 
-Pengguna penggunaContoh({bool admin = false, String uid = uidPesertaContoh, String nama = 'Rani Contoh'}) =>
-    Pengguna(uid: uid, nama: nama, email: 'rani@contoh.id', peran: admin ? Peran.admin : Peran.siswa);
+/// Akun contoh dengan profil lengkap (siswa SMA, dewasa), supaya penjagaan profil tidak menahan rute. [lengkap] false
+/// hanya mengisi nama, seperti dokumen lama.
+Pengguna penggunaContoh({bool admin = false, String uid = uidPesertaContoh, String nama = 'Rani Contoh', bool lengkap = true}) {
+  final peran = admin ? Peran.admin : Peran.siswa;
+  if (!lengkap) return Pengguna(uid: uid, nama: nama, email: 'rani@contoh.id', peran: peran);
+  return Pengguna(
+    uid: uid,
+    nama: nama,
+    email: 'rani@contoh.id',
+    peran: peran,
+    noHp: '081234567890',
+    tanggalLahir: '2005-01-20',
+    provinsi: 'Jawa Timur',
+    kota: 'Kota Contoh',
+    alamat: 'Jalan Contoh Nomor 1',
+    kodePos: '61155',
+    jenjang: 'sma',
+    sekolah: 'SMA Contoh 1',
+    kelas: 'XII',
+    minat: const [Minat('Universitas Contoh', 'Teknik Contoh')],
+    setujuData: true,
+    versiPersetujuan: Kontrak.versiKebijakan,
+    adaFoto: true,
+  );
+}
 
 Override penggunaPalsu(Pengguna? pengguna) => penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(pengguna));
 

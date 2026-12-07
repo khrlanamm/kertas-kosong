@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart' show ThemeData;
+import 'package:portal/data/wilayah.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
@@ -27,6 +28,15 @@ import 'fake_repo_sertifikat.dart';
 // Contoh:
 //   final repo = FakeRepoBimbel()..isiProgram(idProgramContoh, programContoh());
 //   await tester.pumpWidget(ProviderScope(overrides: overrideBimbel(repo: repo, uid: uidPesertaContoh), child: ...));
+
+/// Daftar wilayah kecil pengganti aset.
+const Wilayah wilayahContoh = Wilayah(
+  provinsi: {
+    'Jawa Timur': ['Kota Contoh', 'Kabupaten Contoh'],
+    'Jawa Tengah': ['Kota Lain'],
+  },
+  negara: ['Malaysia', 'Singapura'],
+);
 
 const String idProgramContoh = 'prog-uji-2027';
 const String uidPesertaContoh = 'uid-peserta-2';
@@ -200,4 +210,6 @@ List<Override> overrideBimbel({
   if (akun) authPalsu(uid),
   if (akun) pendaftaranKabarSayaProvider.overrideWith((ref) => Stream<List<Pendaftar>>.value(pendaftaranKabar)),
   if (sekarang != null) ...[jamTetap(sekarang), detakTetap(sekarang)],
+  // Pemuatan aset tidak selesai di jam palsu tes widget; formulir profil memakai daftar kecil ini.
+  wilayahProvider.overrideWith((ref) => wilayahContoh),
 ];

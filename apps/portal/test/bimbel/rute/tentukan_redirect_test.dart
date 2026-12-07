@@ -176,6 +176,34 @@ void main() {
     });
   });
 
+  group('profil belum lengkap', () {
+    const belum = StatusProfil.ada(admin: false, lengkap: false);
+
+    test('semua rute dialihkan ke /lengkapi-profil dengan tujuan terbawa, termasuk /profil', () {
+      for (final lokasi in ['/beranda', '/daftar/tentor', '/program/p1/daftar/peserta', '/profil', '/ujian', '/absen?p=p1']) {
+        final hasil = _r(lokasi, profil: belum);
+        expect(_jalur(hasil), '/lengkapi-profil', reason: lokasi);
+        expect(_ke(hasil), lokasi, reason: lokasi);
+      }
+      expect(_r('/', profil: belum), '/lengkapi-profil');
+    });
+
+    test('Data saya dan verifikasi sertifikat tetap terbuka', () {
+      expect(_r('/data-saya', profil: belum), isNull);
+      expect(_r('/v/ABC123', profil: belum), isNull);
+    });
+
+    test('di halaman gerbang tujuan asli bertahan, juga sebelum konteks keanggotaan selesai', () {
+      expect(_r('/lengkapi-profil?ke=%2Fdaftar%2Ftentor', profil: belum, konteks: StatusKonteks.memuat), isNull);
+      expect(_r('/masuk?ke=%2Fdaftar%2Ftentor', profil: belum), '/lengkapi-profil?ke=%2Fdaftar%2Ftentor');
+      expect(_r('/memuat?ke=%2Fprogram%2Fp1', profil: belum), '/lengkapi-profil?ke=%2Fprogram%2Fp1');
+    });
+
+    test('admin tidak ditahan', () {
+      expect(_r('/admin/program', profil: const StatusProfil.ada(admin: true, lengkap: false)), isNull);
+    });
+  });
+
   group('lengkapi profil', () {
     test('profil belum ada: ke /lengkapi-profil dengan tujuan terbawa', () {
       for (final lokasi in _lokasiPenting.where((l) => l != '/')) {

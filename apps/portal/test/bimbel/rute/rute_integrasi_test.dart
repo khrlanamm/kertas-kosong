@@ -98,8 +98,8 @@ class _Dunia {
         ..isiProgram(id, null)
         ..isiPertemuan(id, const []);
     }
-    // Profil dan formulir daftar bimbel memuat foto formal di profil saat dibuka; jawab "belum ada".
-    fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, const {'ada': false, 'bisaAdopsi': false}, aksi: Kontrak.aksiAmbilFotoAkun);
+    // Profil dan formulir daftar bimbel memuat Foto Profil saat dibuka; jawab "belum ada".
+    fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, const {'ada': false}, aksi: Kontrak.aksiAmbilFotoAkun);
   }
 
   late final FakeRepoBimbel repo;
@@ -393,6 +393,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(_lokasi(tester), '/daftar/tentor');
       expect(find.text('Pendaftaran tentor belum dibuka'), findsOneWidget);
+    });
+
+    testWidgets('profil belum lengkap: ditahan di /lengkapi-profil, Data saya tetap terbuka, lalu ke tujuan', (tester) async {
+      final dunia = await _mulai(tester);
+      await _ke(tester, '/daftar/tentor');
+      dunia.siapkan(_peserta);
+      dunia.profil = penggunaContoh(lengkap: false);
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/lengkapi-profil');
+      expect(Uri.parse(_lokasi(tester)).queryParameters['ke'], '/daftar/tentor');
+
+      await _ke(tester, '/data-saya');
+      expect(_jalur(tester), '/data-saya');
+
+      await _ke(tester, '/daftar/tentor');
+      expect(_jalur(tester), '/lengkapi-profil');
+      dunia.profil = penggunaContoh();
+      _wadah(tester).invalidate(penggunaProvider);
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/daftar/tentor');
     });
 
     testWidgets('verifikasi email: ke terbawa dan dipakai setelah terverifikasi', (tester) async {
