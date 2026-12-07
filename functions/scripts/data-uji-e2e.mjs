@@ -7,13 +7,13 @@
  *   node scripts/data-uji-e2e.mjs --target=produksi --proyek=kertas-kosong --saya-paham [--mulai=2026-12-07]
  *   node scripts/data-uji-e2e.mjs --target=produksi --proyek=kertas-kosong --saya-paham --bersihkan=<runId>
  *
- * Program, pertemuan, jadwal, pendaftaran (dengan foto dan bukti media sosial), seleksi, dan penempatan dibuat lewat callable asli, sama
+ * Program, pertemuan, jadwal, foto profil, pendaftaran (dengan jawaban dan satu unggahan gambar), seleksi, dan penempatan dibuat lewat callable asli, sama
  * seperti di portal. Callable admin dipanggil oleh akun admin penyemai sementara yang dihapus begitu selesai.
  * Akun dan profil dibuat dengan Admin SDK (email terverifikasi, satu sandi bersama). Meet, materi, bank soal, dan
  * tryout tidak punya callable, jadi ditulis Admin SDK sesudah dicek dengan skema kontrak.
  *
  * Manifest `functions/.uji-e2e/<runId>.json` (tidak masuk git) memuat id, email, dan SANDI akun dummy. Pembersihan
- * (`--bersihkan`) menghapus program, tryout, bank soal program, keanggotaan, foto dan materi di Storage, profil, dan akun.
+ * (`--bersihkan`) menghapus program, tryout, bank soal program, keanggotaan, foto (termasuk foto profil akun) dan materi di Storage, profil, dan akun.
  *
  * Kode keluar: 0 berhasil, 1 gagal (sisa dibersihkan otomatis), 2 opsi atau lingkungan salah.
  */
@@ -99,7 +99,7 @@ const PESERTA = {
 };
 const MENUNGGU = ["Indah Sari", "Joko Santoso", "Kirana Ayu"];
 const SEKOLAH = ["SMAN 1 Contoh", "SMAN 2 Contoh", "MAN 1 Contoh", "SMK Contoh Mandiri"];
-const KOTA = ["Gresik", "Lamongan", "Surabaya", "Sidoarjo"];
+const KOTA = ["Kabupaten Gresik", "Kabupaten Lamongan", "Kota Surabaya", "Kabupaten Sidoarjo"];
 const MINAT = [
   { kampus: "Universitas Indonesia", jurusan: "Kedokteran" },
   { kampus: "Institut Teknologi Bandung", jurusan: "Teknik Informatika" },
@@ -129,7 +129,7 @@ function sandiBersama() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Foto formal netral (PNG siluet, bukan foto orang)
+// Foto profil netral (PNG siluet, bukan foto orang)
 // ---------------------------------------------------------------------------------------------
 
 const WARNA = [
@@ -219,45 +219,66 @@ function rencanaJadwal(fase) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Isi formulir pendaftaran
+// Profil akun dan isi formulir pendaftaran
 // ---------------------------------------------------------------------------------------------
 
 const tahunIni = new Date().getUTCFullYear();
 
-function dataPeserta(a, i) {
+/** Profil lengkap (A-160): peserta SMA kelas XII atau gap year, staf mahasiswa S1. `adaFoto` ditulis server saat foto diunggah. */
+function profilDummy(r, i) {
+  const staf = r.peran === "tentor" || r.peran === "fasilitator";
+  const kota = staf ? "Kota Surabaya" : KOTA[i % KOTA.length];
+  const pendidikan = staf
+    ? {
+        jenjang: "s1",
+        s1: {
+          kampus: r.mapel ? TENTOR[r.mapel][1] : "Universitas Negeri Surabaya",
+          fakultas: "Fakultas Contoh",
+          prodi: r.mapel ? TENTOR[r.mapel][2] : "Pendidikan Sosiologi",
+          tahunMasuk: String(tahunIni - 3 - (i % 3)),
+        },
+      }
+    : {
+        sekolah: SEKOLAH[i % SEKOLAH.length],
+        minat: [MINAT[i % MINAT.length], MINAT[(i + 2) % MINAT.length]],
+        ...(i % 3 === 2 ? { jenjang: "gapYear", tahunLulus: String(tahunIni - 1) } : { jenjang: "sma", kelas: "XII" }),
+      };
   return {
-    nama: a.nama,
-    sekolah: SEKOLAH[i % SEKOLAH.length],
-    kelas: i % 3 === 2 ? "Alumni (gap year)" : "Kelas XII",
-    kota: KOTA[i % KOTA.length],
+    nama: r.nama,
     noHp: `0812${String(30000000 + i * 1111).padStart(8, "0")}`,
-    alamat: `Jalan Uji Coba Nomor ${i + 1}, ${KOTA[i % KOTA.length]}`,
-    minat: [MINAT[i % MINAT.length], MINAT[(i + 2) % MINAT.length]],
-    tanggalLahir: `${tahunIni - 19 - (i % 2)}-0${(i % 9) + 1}-15`,
-    eligibleSnbp: ["tidak", "belumTahu", "tidak"][i % 3],
-    nomorSnbp: "",
-    motivasi: MOTIVASI,
-    tambahan: { asal: ["Instagram", "Teman sekolah", "Guru BK"][i % 3] },
-    setuju: { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN },
+    tanggalLahir: `${tahunIni - (staf ? 22 : 19) - (i % 2)}-0${(i % 9) + 1}-15`,
+    provinsi: "Jawa Timur",
+    kota,
+    alamat: `Jalan Uji Coba Nomor ${i + 1}`,
+    kodePos: "61100",
+    ...pendidikan,
+    setujuData: true,
+    versiPersetujuan: S.VERSI_KEBIJAKAN,
   };
 }
 
-function dataStaf(a, i) {
-  const kampus = a.mapel ? TENTOR[a.mapel][1] : "Universitas Negeri Surabaya";
-  const jurusan = a.mapel ? TENTOR[a.mapel][2] : "Pendidikan Sosiologi";
+const PERTANYAAN_PESERTA = [
+  { id: "motivasi", label: "Surat motivasi", keterangan: "Ceritakan alasanmu ikut program ini.", jenis: "teks", wajib: true, maks: 3000 },
+  { id: "asal", label: "Dari mana kamu tahu program ini?", jenis: "pilihan", wajib: false, opsi: [{ id: "ig", label: "Instagram" }, { id: "teman", label: "Teman sekolah" }, { id: "guru", label: "Guru BK" }] },
+  { id: "bukti", label: "Tangkapan layar mengikuti Instagram komunitas", jenis: "gambar", wajib: true },
+];
+
+/** Isian `daftarProgram` di luar data profil. */
+function kirimanDaftar(r, i) {
+  if (r.peran === "peserta") {
+    return {
+      data: { setuju: { data: true, rekaman: true, kontrak: true, versi: S.VERSI_KEBIJAKAN } },
+      isian: { motivasi: { teks: MOTIVASI }, asal: { pilihan: [["ig", "teman", "guru"][i % 3]] } },
+      berkas: { bukti: { nama: "tangkapan-layar.png", ...fotoPng(i + 1) } },
+    };
+  }
   return {
-    nama: a.nama,
-    noHp: `0813${String(40000000 + i * 1111).padStart(8, "0")}`,
-    alamat: `Jalan Relawan Nomor ${i + 1}, Surabaya`,
-    kota: "Surabaya",
-    kampus,
-    jurusan,
-    angkatan: String(tahunIni - 3 - (i % 3)),
-    pilihanMapel: a.mapel ? [a.mapel] : ["pu", "pbm"],
-    pengalaman: a.peran === "tentor" ? "Pernah menjadi tentor sebaya selama dua tahun." : "Pernah menjadi panitia kegiatan belajar di kampus.",
-    kesanggupan: true,
-    tambahan: {},
-    setuju: { data: true, rekaman: true, tampilTim: true, versi: S.VERSI_KEBIJAKAN },
+    data: {
+      pilihanMapel: r.mapel ? [r.mapel] : ["pu", "pbm"],
+      pengalaman: r.peran === "tentor" ? "Pernah menjadi tentor sebaya selama dua tahun." : "Pernah menjadi panitia kegiatan belajar di kampus.",
+      kesanggupan: true,
+      setuju: { data: true, rekaman: true, tampilTim: true, versi: S.VERSI_KEBIJAKAN },
+    },
   };
 }
 
@@ -286,6 +307,7 @@ const EMAIL_UJI = /^uji\.[a-z0-9.-]+@example\.com$/;
 async function bersihkan(ling, m, namaBucket) {
   const db = getFirestore(ling.appAdmin);
   const auth = getAuth(ling.appAdmin);
+  const bucket = getStorage(ling.appAdmin).bucket(namaBucket);
   const { programId: P, ujianId: U } = m.isi;
   const uidUji = m.isi.akun.filter((a) => a.uid && EMAIL_UJI.test(a.email));
 
@@ -305,7 +327,6 @@ async function bersihkan(ling, m, namaBucket) {
     await db.recursiveDelete(db.doc(`program/${P}`));
     const anggota = await db.collection("keanggotaan").where("programId", "==", P).get();
     for (const d of anggota.docs) await d.ref.delete();
-    const bucket = getStorage(ling.appAdmin).bucket(namaBucket);
     for (const awalan of [`foto/${P}/`, `materi/${P}/`]) await bucket.deleteFiles({ prefix: awalan }).catch(() => {});
     log(`program ${P}, ${idBank.size} bank soal, ${anggota.size} keanggotaan, dan berkas Storage dihapus`);
   }
@@ -314,6 +335,7 @@ async function bersihkan(ling, m, namaBucket) {
     if (!u || u.email !== a.email) continue;
     const profil = await db.doc(`pengguna/${u.uid}`).get();
     if (profil.exists && profil.get("email") === a.email) await profil.ref.delete();
+    await bucket.file(`fotoAkun/${u.uid}/formal`).delete().catch(() => {});
     await auth.deleteUser(u.uid);
   }
   log("akun dan profil dummy dihapus");
@@ -400,18 +422,11 @@ try {
     r.uid = u.uid;
     r.sandi = kataSandi;
     m.simpan();
-    const staf = r.peran === "tentor" || r.peran === "fasilitator";
+    const isiProfil = r.peran === "admin" ? { nama: r.nama, setujuData: true } : profilDummy(r, rencana.indexOf(r));
     await db.doc(`pengguna/${u.uid}`).set({
-      nama: r.nama,
+      ...isiProfil,
       email: r.email,
       peran: r.peran === "admin" ? "admin" : "siswa",
-      sekolah: staf ? (r.mapel ? TENTOR[r.mapel][1] : "Universitas Negeri Surabaya") : "SMAN 1 Contoh",
-      kelas: staf ? "Mahasiswa" : "Kelas XII",
-      kota: staf ? "Surabaya" : "Gresik",
-      noHp: "081200000000",
-      setujuData: true,
-      setujuWali: true,
-      versiPersetujuan: "2026-11",
       dibuat: ts(Date.now()),
       diperbarui: ts(Date.now()),
     });
@@ -424,6 +439,8 @@ try {
   const panggil = (akun, nama, data) => akun.panggil(nama, data, 120_000);
   const admin = (aksi, data = {}) => panggil(penyemai, "kelolaProgram", { aksi, ...data });
   log("semua akun masuk");
+  for (const [i, r] of rencana.entries()) await panggil(k[r.kunci], "ambilFoto", { aksi: "akunSimpan", foto: fotoPng(i) });
+  log(`${rencana.length} foto profil diunggah`);
 
   // 2. Program: buat (uji), pertemuan, jadwal, terbit dengan pendaftaran dibuka sampai Minggu sebelum fase 1
   const panduan = {
@@ -452,7 +469,7 @@ try {
 
   const tutupDaftar = msWib(mulai) - MENIT;
   const bukaDaftar = Date.now() - JAM;
-  const staf = (kuota, info) => ({ buka: bukaDaftar, tutup: tutupDaftar, kuota, info, pertanyaan: [] });
+  const staf = (kuota, info) => ({ buka: bukaDaftar, tutup: tutupDaftar, kuota, info, pertanyaan: [], jenjang: ["s1", "s2"] });
   await admin("simpan", {
     programId: P,
     perubahan: {
@@ -462,10 +479,7 @@ try {
       kuota: 30,
       seleksi: "manual",
       pendaftaran: {
-        peserta: {
-          info: "Terbuka untuk siswa kelas 12 dan alumni. Data uji.",
-          pertanyaan: [{ id: "asal", label: "Dari mana kamu tahu program ini?", wajib: false, maks: 300 }],
-        },
+        peserta: { info: "Terbuka untuk siswa kelas 12 dan gap year. Data uji.", jenjang: ["sma", "gapYear"], pertanyaan: PERTANYAAN_PESERTA },
         tentor: staf(14, "Untuk mahasiswa dan alumni. Data uji."),
         fasilitator: staf(7, "Untuk mahasiswa dan alumni. Data uji."),
       },
@@ -473,13 +487,8 @@ try {
   });
   log("program terbit; pendaftaran dibuka sampai Minggu 23.59 WIB");
 
-  // 3. Pendaftaran dengan foto dan bukti media sosial, berurutan. Program baru mewajibkan bukti Instagram dan YouTube untuk
-  // semua peran (`sosmed` bawaan, A-124); gambar siluet yang sama dipakai sebagai tangkapan layar dummy.
-  for (const [i, r] of rencana.entries()) {
-    const data = r.peran === "peserta" ? dataPeserta(r, i) : dataStaf(r, i);
-    const bukti = { instagram: fotoPng(i + 1), youtube: fotoPng(i + 2) };
-    await panggil(k[r.kunci], "daftarProgram", { programId: P, peran: r.peran, data, foto: fotoPng(i), bukti });
-  }
+  // 3. Pendaftaran, berurutan. Data akun diambil server dari profil; formulir hanya mengirim persetujuan, isian staf, dan jawaban.
+  for (const [i, r] of rencana.entries()) await panggil(k[r.kunci], "daftarProgram", { programId: P, peran: r.peran, ...kirimanDaftar(r, i) });
   log(`${rencana.length} pendaftaran terkirim`);
 
   // 4. Seleksi: staf dan 8 peserta diterima; 3 pendaftar tetap menunggu

@@ -700,6 +700,21 @@ const MUTAN = [
     cari: "allow get: if true;\n      allow list, write: if false;\n    }",
     ganti: "allow get: if true;\n      allow list, write: if false;\n    }\n    match /berkasSertifikat/{kode} {\n      allow get: if portalSah();\n    }",
   },
+  // --- Firestore: penanda foto profil milik server (A-162)
+  {
+    id: "F85-profil-create-adaFoto",
+    target: "firestore",
+    deskripsi: "profil create: klien boleh membawa adaFoto (mendaftar tanpa foto)",
+    cari: "&& !('adaFoto' in request.resource.data)",
+    ganti: "",
+  },
+  {
+    id: "F86-profil-update-adaFoto",
+    target: "firestore",
+    deskripsi: "profil update: adaFoto keluar dari kunci terlarang",
+    cari: "hasAny(['peran', 'email', 'dibuat', 'adaFoto'])",
+    ganti: "hasAny(['peran', 'email', 'dibuat'])",
+  },
   // --- Storage
   {
     id: "S01-storage-portalSah-tanpa-verifikasi",
@@ -791,8 +806,8 @@ const MUTAN = [
     id: "S12-soal-list-semua",
     target: "storage",
     deskripsi: "soal list: admin diganti masuk()",
-    cari: "allow list: if admin();\n      allow create, update: if gambarSoal() && admin();",
-    ganti: "allow list: if request.auth != null;\n      allow create, update: if gambarSoal() && admin();",
+    cari: "match /soal/{ujianId}/{namaBerkas} {\n      allow get: if request.auth != null;\n      allow list: if admin();",
+    ganti: "match /soal/{ujianId}/{namaBerkas} {\n      allow get: if request.auth != null;\n      allow list: if request.auth != null;",
   },
   // --- Storage: alumni (Konsultasi Jurusan, A-117)
   {
@@ -822,6 +837,21 @@ const MUTAN = [
     deskripsi: "alumni delete: admin() diganti akun masuk",
     cari: "allow create, update: if gambarAlumni() && admin();\n      allow delete: if admin();",
     ganti: "allow create, update: if gambarAlumni() && admin();\n      allow delete: if request.auth != null;",
+  },
+  // --- Storage: gambar ilustrasi pertanyaan pendaftaran (A-166)
+  {
+    id: "S17-pertanyaan-tulis-akun-masuk",
+    target: "storage",
+    deskripsi: "pertanyaan create/update: admin() diganti akun masuk",
+    cari: "match /pertanyaan/{pid}/{namaBerkas} {\n      allow get: if request.auth != null;\n      allow list: if admin();\n      allow create, update: if gambarSoal() && admin();",
+    ganti: "match /pertanyaan/{pid}/{namaBerkas} {\n      allow get: if request.auth != null;\n      allow list: if admin();\n      allow create, update: if gambarSoal() && request.auth != null;",
+  },
+  {
+    id: "S18-pertanyaan-tanpa-gambarSoal",
+    target: "storage",
+    deskripsi: "pertanyaan create/update: pemeriksaan jenis dan ukuran gambar dilepas",
+    cari: "match /pertanyaan/{pid}/{namaBerkas} {\n      allow get: if request.auth != null;\n      allow list: if admin();\n      allow create, update: if gambarSoal() && admin();",
+    ganti: "match /pertanyaan/{pid}/{namaBerkas} {\n      allow get: if request.auth != null;\n      allow list: if admin();\n      allow create, update: if admin();",
   },
 ];
 

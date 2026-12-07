@@ -122,13 +122,18 @@ export async function buatAkun(ling, manifest, jumlah, { log = () => {} } = {}) 
           nama,
           email,
           peran: "siswa",
-          sekolah: "Uji Beban",
-          kelas: "Kelas XII",
-          kota: "Uji Beban",
           noHp: "080000000000",
+          tanggalLahir: "2005-01-15",
+          provinsi: "Jawa Timur",
+          kota: "Uji Beban",
+          alamat: "Uji Beban",
+          kodePos: "00000",
+          jenjang: "sma",
+          sekolah: "Uji Beban",
+          kelas: "XII",
+          minat: [{ kampus: "Uji Beban", jurusan: "Uji Beban" }],
           setujuData: true,
-          setujuWali: true,
-          versiPersetujuan: "2026-11",
+          versiPersetujuan: S.VERSI_KEBIJAKAN,
           dibuat: ts(Date.now()),
           diperbarui: ts(Date.now()),
         });
@@ -236,7 +241,7 @@ export async function semaiProgram(ling, manifest, akun, pertemuanIds) {
   }
 
   const dasarAnggota = fixture("keanggotaan", "peserta diterima berkelas");
-  const dasarPendaftar = fixture("pendaftar", "peserta dewasa tanpa wali, diterima berkelas");
+  const dasarPendaftar = fixture("pendaftar", "peserta dewasa gap year, diterima berkelas");
   const n = ts(Date.now());
   for (const a of akun) {
     const anggota = { ...dasarAnggota, uid: a.uid, programId: P, kelas: a.kelas, nama: a.nama, dibuat: n, diperbarui: n };
