@@ -119,7 +119,7 @@ void main() {
   testWidgets('Keluar dari program memperingatkan bahwa sertifikat program ikut terhapus', (tester) async {
     await pasangDataSaya(tester, isi: isiLengkap, sertifikat: FakeRepoSertifikat(saya: _sertifikat));
     await _tekan(tester, _tombol('Keluar dari program'));
-    expect(find.textContaining('foto formal, dan sertifikatmu di program ini dihapus permanen'), findsOneWidget);
+    expect(find.textContaining('foto dan berkas pendaftaran, dan sertifikatmu di'), findsOneWidget);
     expect(find.textContaining('tidak bisa dibuka atau diverifikasi lagi'), findsOneWidget);
   });
 }

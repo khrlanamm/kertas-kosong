@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_kabar.dart' show BerkasJawaban, IsianKabar;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
@@ -67,9 +68,12 @@ void main() {
       expect(find.text(_judulProgram), findsWidgets);
       expect(find.text('Peserta'), findsWidgets);
       expect(find.text('Diterima'), findsWidgets);
-      // Pendaftaran lengkap: surat motivasi, wali, persetujuan, versi, waktu.
-      expect(find.textContaining('SURAT-MOTIVASI-LENGKAP'), findsWidgets);
-      expect(find.text('Bapak Contoh'), findsWidgets);
+      // Pendaftaran lengkap: jawaban pertanyaan, izin orang tua, persetujuan, versi, waktu.
+      // Juga di pendaftaran program lain.
+      expect(find.text('Jawabanmu'), findsWidgets);
+      expect(find.text('Dari mana kamu tahu program ini?'), findsWidgets);
+      expect(find.textContaining('JAWABAN-ASAL-LENGKAP'), findsWidgets);
+      expect(find.text('Izin orang tua atau wali'), findsWidgets);
       expect(find.text(Kontrak.versiKebijakan), findsWidgets);
       expect(find.textContaining('Disetujui pada'), findsWidgets);
       expect(find.text('Silakan cek jadwal kelas.'), findsWidgets);
@@ -108,11 +112,12 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.text('Tentor'), findsWidgets);
-      expect(find.text('Matematika'), findsOneWidget);
+      expect(find.text('Matematika, Fakultas Contoh, Universitas Contoh (masuk 2023)'), findsOneWidget);
+      expect(find.text('Mengajar privat dua tahun.'), findsOneWidget);
       expect(find.text('Poin dan peringkat'), findsNothing);
       expect(find.text('Riwayat hadir'), findsNothing);
       expect(find.text('Abstrak'), findsNothing);
-      expect(find.text('Foto formal'), findsWidgets);
+      expect(find.text('Foto di pendaftaran'), findsWidgets);
     });
 
     testWidgets('peserta yang masih menunggu belum punya poin dan hadir', (tester) async {
@@ -176,7 +181,7 @@ void main() {
         },
       );
       expect(find.text(_teksGagal), findsOneWidget);
-      expect(find.textContaining('SURAT-MOTIVASI-LENGKAP'), findsWidgets);
+      expect(find.textContaining('JAWABAN-ASAL-LENGKAP'), findsWidgets);
       expect(find.text('Total 2 kali hadir'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -194,7 +199,7 @@ void main() {
     });
   });
 
-  group('foto formal', () {
+  group('foto di pendaftaran', () {
     testWidgets('tombol memanggil ambilFoto lalu menampilkan dan menyembunyikan foto', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'tipe': 'image/png', 'base64': pngKecilBase64});
       await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
@@ -206,7 +211,7 @@ void main() {
       expect(panggilan, hasLength(1));
       expect(panggilan.single.data['programId'], idProgramContoh);
       expect(find.byType(Image), findsOneWidget);
-      expect(find.bySemanticsLabel('Foto formal milikmu'), findsOneWidget);
+      expect(find.bySemanticsLabel('Foto di pendaftaran milikmu'), findsOneWidget);
 
       await _tekan(tester, find.text('Sembunyikan foto'));
       expect(find.byType(Image), findsNothing);
@@ -240,43 +245,66 @@ void main() {
     testWidgets('pendaftaran tanpa foto tidak menawarkan tombol', (tester) async {
       await pasangDataSaya(tester, isi: (repo) => isiLengkap(repo, pendaftar: pendaftarPeserta(foto: '')));
       expect(find.text('Tampilkan foto saya'), findsNothing);
-      expect(find.textContaining('Tidak ada foto formal'), findsOneWidget);
+      expect(find.text('Tidak ada foto yang tersimpan untuk pendaftaranmu.'), findsOneWidget);
     });
   });
 
-  group('foto formal di profil', () {
+  group('foto profil', () {
     testWidgets('dimuat hanya saat tombol ditekan lewat ambilFoto aksi akun, lalu tampil dan bisa disembunyikan', (tester) async {
       final h = await pasangDataSaya(tester, isi: isiLengkap);
-      expect(find.text('Foto formal di profil'), findsOneWidget);
+      expect(find.text('Foto Profil'), findsOneWidget);
       expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto), isEmpty);
-      await _tekan(tester, find.text('Tampilkan foto formal di profil'));
+      await _tekan(tester, find.text('Tampilkan foto profil'));
       expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkun).single.data, {'aksi': Kontrak.aksiAmbilFotoAkun});
-      expect(find.bySemanticsLabel('Foto formal di profil milikmu'), findsOneWidget);
+      expect(find.bySemanticsLabel('Foto profil milikmu'), findsOneWidget);
       await _tekan(tester, find.text('Sembunyikan foto'));
-      expect(find.text('Tampilkan foto formal di profil'), findsOneWidget);
+      expect(find.text('Tampilkan foto profil'), findsOneWidget);
     });
 
     testWidgets('belum ada foto di profil: keterangan, tanpa gambar', (tester) async {
-      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'ada': false, 'bisaAdopsi': true}, aksi: Kontrak.aksiAmbilFotoAkun);
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'ada': false}, aksi: Kontrak.aksiAmbilFotoAkun);
       await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
-      await _tekan(tester, find.text('Tampilkan foto formal di profil'));
-      expect(find.text('Belum ada foto formal di profil.'), findsOneWidget);
-      expect(find.bySemanticsLabel('Foto formal di profil milikmu'), findsNothing);
+      await _tekan(tester, find.text('Tampilkan foto profil'));
+      expect(find.text('Belum ada foto profil.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Foto profil milikmu'), findsNothing);
     });
 
     testWidgets('galat ditampilkan dan tombol bisa dicoba lagi', (tester) async {
       final fungsi = FakeFungsiBimbel()
         ..aturGalat(Kontrak.callableAmbilFoto, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiAmbilFotoAkun);
       await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi);
-      await _tekan(tester, find.text('Tampilkan foto formal di profil'));
+      await _tekan(tester, find.text('Tampilkan foto profil'));
       expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
-      expect(_aktif(tester, _tombol('Tampilkan foto formal di profil')), isTrue);
+      expect(_aktif(tester, _tombol('Tampilkan foto profil')), isTrue);
+    });
+  });
+
+  group('jawaban berkas', () {
+    const berkas = IsianKabar.berkas(BerkasJawaban(nama: 'rapor.pdf', tipe: 'application/pdf', ukuran: 2048, path: 'jawabanDaftar/prog/uid/asal'));
+
+    testWidgets('tampil nama dan ukurannya, isinya diambil hanya saat dibuka lewat ambilFoto aksi jawaban', (tester) async {
+      final fungsi = FakeFungsiBimbel()
+        ..atur(Kontrak.callableAmbilFoto, {'tipe': 'application/pdf', 'base64': base64Encode([37, 80, 68, 70]), 'nama': 'rapor.pdf'}, aksi: Kontrak.aksiAmbilFotoJawaban);
+      await pasangDataSaya(tester, isi: (repo) => isiLengkap(repo, pendaftar: pendaftarPeserta(isian: const {'asal': berkas})), fungsi: fungsi);
+      expect(find.text('rapor.pdf (2 KB)'), findsOneWidget);
+      expect(fungsi.panggilanUntuk(Kontrak.callableAmbilFoto), isEmpty);
+      await _tekan(tester, find.byKey(const ValueKey('lihat-berkas-asal')));
+      final p = fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoJawaban).single;
+      expect(p.data, {'aksi': Kontrak.aksiAmbilFotoJawaban, 'programId': idProgramContoh, 'qid': 'asal'});
+    });
+
+    testWidgets('jalur Storage tidak ikut unduhan', (tester) async {
+      final h = await pasangDataSaya(tester, isi: (repo) => isiLengkap(repo, pendaftar: pendaftarPeserta(isian: const {'asal': berkas})));
+      await _tekan(tester, find.text('Unduh data saya'));
+      final isi = h.unduhan.daftar.single.isi;
+      expect(isi, contains('rapor.pdf'));
+      expect(isi, isNot(contains('jawabanDaftar/')));
     });
   });
 
   group('unduh data saya', () {
-    testWidgets('foto formal di profil yang tidak ada atau gagal dimuat tidak menggagalkan unduhan', (tester) async {
-      final kosong = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'ada': false, 'bisaAdopsi': false}, aksi: Kontrak.aksiAmbilFotoAkun);
+    testWidgets('foto profil yang tidak ada atau gagal dimuat tidak menggagalkan unduhan', (tester) async {
+      final kosong = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'ada': false}, aksi: Kontrak.aksiAmbilFotoAkun);
       final a = await pasangDataSaya(tester, isi: isiLengkap, fungsi: kosong);
       await _tekan(tester, find.text('Unduh data saya'));
       expect((jsonDecode(a.unduhan.daftar.single.isi) as Map)['adaFotoAkun'], isFalse);
@@ -316,9 +344,10 @@ void main() {
       expect(j['keanggotaan']['peran'], 'peserta');
       expect(j['pendaftaran']['adaFoto'], isTrue);
       expect(j['pendaftaran'].containsKey('fotoPath'), isFalse);
-      expect(j['pendaftaran']['data']['motivasi'], contains('SURAT-MOTIVASI-LENGKAP'));
+      expect(j['pendaftaran']['data']['isian']['asal']['teks'], contains('JAWABAN-ASAL-LENGKAP'));
+      expect(j['pendaftaran']['data']['setuju']['izinOrangTua'], isTrue);
       expect(j['pendaftaran']['data']['setuju']['versi'], Kontrak.versiKebijakan);
-      // Foto formal di profil: hanya keberadaannya, tanpa gambar.
+      // Foto Profil: hanya keberadaannya, tanpa gambar.
       expect(j['adaFotoAkun'], isTrue);
       expect(j['pendaftaran']['data']['setuju']['pada'], '2027-01-10T03:00:00.000Z');
       expect(j['poin']['poin'], 42);
@@ -511,14 +540,14 @@ void main() {
             _judulProgram,
             'Pendaftaran',
             'Silakan cek jadwal kelas.',
-            'Bapak Contoh',
+            'Jawabanmu',
             'Hasil tryout',
             'Kelola datamu',
             'Keluar dari program',
             'Hapus akun saya',
             'Buka halaman kontak',
           ]));
-          expect(h.memuat('SURAT-MOTIVASI-LENGKAP'), isTrue);
+          expect(h.memuat('JAWABAN-ASAL-LENGKAP'), isTrue);
         });
 
         testWidgets('kosong ${lebar.toInt()}x${tinggi.toInt()} skala $skala tanpa overflow', (tester) async {

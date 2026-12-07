@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_kabar.dart' show IsianKabar;
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart';
@@ -70,12 +71,16 @@ class PencatatUnduhan {
   }
 }
 
+/// Jawaban panjang pertanyaan "asal" di formulir pendaftaran fixture.
+const String jawabanAsal = 'JAWABAN-ASAL-LENGKAP: saya tahu dari kakak kelas yang ikut tahun lalu dan menyarankan saya mendaftar.';
+
+/// Peserta SMA di bawah 18 tahun.
 PendaftarProgram pendaftarPeserta({
   String pid = idProgramContoh,
   String uid = uidSaya,
   StatusPendaftar status = StatusPendaftar.diterima,
   String foto = 'foto/prog/uid/formal',
-  Map<PlatformSosmed, String> bukti = const {},
+  Map<String, IsianKabar> isian = const {'asal': IsianKabar.teks(jawabanAsal)},
 }) => PendaftarProgram(
   uid: uid,
   programId: pid,
@@ -84,28 +89,27 @@ PendaftarProgram pendaftarPeserta({
   status: status,
   kelas: 'A',
   fotoPath: foto,
-  buktiPath: bukti,
   catatanAdmin: 'Silakan cek jadwal kelas.',
   dibuat: DateTime.utc(2027, 1, 10, 3),
   diputuskanPada: DateTime.utc(2027, 1, 12, 3),
-  data: DataPeserta(
+  data: DataPendaftar(
     nama: 'Rani Contoh',
-    sekolah: 'SMA Contoh 1',
-    kelas: 'Kelas XII',
-    kota: 'Kota Contoh',
     noHp: '081200000001',
-    alamat: 'Jalan Contoh Nomor 1, Kota Contoh',
-    minat: const [Minat('Universitas Contoh', 'Teknik Contoh')],
     tanggalLahir: '2009-05-17',
-    eligibleSnbp: 'ya',
-    nomorSnbp: 'SNBP-0001',
-    wali: const DataWali(nama: 'Bapak Contoh', noHp: '081200000002', hubungan: 'Ayah'),
-    motivasi: 'SURAT-MOTIVASI-LENGKAP: saya ingin belajar bersama teman-teman supaya siap menghadapi UTBK dan kuliah di jurusan impian.',
-    tambahan: const {'asal': 'Dari kakak kelas'},
-    setuju: PersetujuanPeserta(data: true, rekaman: true, kontrak: true, versi: Kontrak.versiKebijakan, waliRekaman: true, waliFoto: true, pada: DateTime.utc(2027, 1, 10, 3)),
+    provinsi: 'Jawa Timur',
+    kota: 'Kota Contoh',
+    alamat: 'Jalan Contoh Nomor 1, Kota Contoh',
+    kodePos: '61155',
+    jenjang: Kontrak.jenjangSma,
+    sekolah: 'SMA Contoh 1',
+    kelas: 'XII',
+    minat: const [Minat('Universitas Contoh', 'Teknik Contoh')],
+    isian: isian,
+    setuju: Persetujuan(data: true, rekaman: true, kontrak: true, izinOrangTua: true, versi: Kontrak.versiKebijakan, pada: DateTime.utc(2027, 1, 10, 3)),
   ),
 );
 
+/// Tentor mahasiswa S1.
 PendaftarProgram pendaftarTentor() => PendaftarProgram(
   uid: uidTentorContoh,
   programId: idProgramContoh,
@@ -114,19 +118,23 @@ PendaftarProgram pendaftarTentor() => PendaftarProgram(
   status: StatusPendaftar.diterima,
   fotoPath: 'foto/prog/uid/formal',
   dibuat: DateTime.utc(2027, 1, 5, 3),
-  data: DataStaf(
-    peran: PeranProgram.tentor,
+  data: DataPendaftar(
     nama: 'Tentor Contoh',
     noHp: '081200000003',
-    alamat: 'Jalan Contoh Nomor 3',
+    tanggalLahir: '2004-03-02',
+    provinsi: 'Jawa Timur',
     kota: 'Kota Contoh',
+    alamat: 'Jalan Contoh Nomor 3',
+    kodePos: '61155',
+    jenjang: Kontrak.jenjangS1,
     kampus: 'Universitas Contoh',
+    fakultas: 'Fakultas Contoh',
     jurusan: 'Matematika',
     angkatan: '2023',
     pilihanMapel: const ['pk', 'pm'],
     pengalaman: 'Mengajar privat dua tahun.',
     kesanggupan: true,
-    setuju: PersetujuanStaf(data: true, rekaman: true, tampilTim: true, versi: Kontrak.versiKebijakan, pada: DateTime.utc(2027, 1, 5, 3)),
+    setuju: Persetujuan(data: true, rekaman: true, tampilTim: true, versi: Kontrak.versiKebijakan, pada: DateTime.utc(2027, 1, 5, 3)),
   ),
 );
 
@@ -254,7 +262,7 @@ Future<HasilPasang> pasangDataSaya(
   }
   isi?.call(repo);
   final f = fungsi ?? FakeFungsiBimbel();
-  // Foto formal di profil (dimuat saat tombolnya ditekan dan saat mengunduh): bawaannya ada, kecuali tes memprogram sendiri.
+  // Foto Profil (dimuat saat tombolnya ditekan dan saat mengunduh): bawaannya ada, kecuali tes memprogram sendiri.
   if (!f.diprogram(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkun)) {
     f.atur(Kontrak.callableAmbilFoto, {'ada': true, 'tipe': 'image/png', 'base64': pngKecilBase64}, aksi: Kontrak.aksiAmbilFotoAkun);
   }

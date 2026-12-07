@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,18 +7,22 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider;
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
+import 'package:portal/data/wilayah.dart';
 import 'package:portal/halaman/siswa/profil.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/util/versi_portal.dart';
 import 'package:portal/widget/bilah_atas.dart';
+import 'package:portal/widget/bimbel/foto_akun.dart' show pesanFotoProfilBesar;
+import 'package:portal/widget/form_profil.dart';
 
+import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
-import '../daftar/bantu_daftar.dart' show fotoAkunAda, fotoAkunKosong, siapkanLokal;
+import '../daftar/bantu_daftar.dart' show fotoAkunAda, fotoAkunKosong, penggunaLengkap, siapkanLokal;
 import '../rute/bantu_rute.dart';
 import 'bantu_privasi.dart';
-import '../bantu/bantu_telusur.dart';
 
 /// Formulir pendaftaran palsu: tombol membuka Profil di atasnya (push) dengan tujuan kembali ke sini.
 const String _form = '/program/p1/daftar/peserta';
@@ -41,91 +47,46 @@ GoRouter _router({String lokasi = '/profil'}) => GoRouter(
   ],
 );
 
-/// Dropdown "Kelas atau status" di widget/form_profil.dart (bukan milik tes ini) meluap di tes karena font uji Ahem lebih
-/// lebar daripada font asli: butir terpanjangnya, "Alumni (lulus 2 tahun lalu)", lebih lebar dari layar kecil. Overflow
-/// dari dropdown itu diabaikan; overflow lain tetap menggagalkan tes.
-Future<void> _abaikanDropdown(Future<void> Function() isi) async {
-  final asli = FlutterError.onError;
-  FlutterError.onError = (d) {
-    if (!d.toString().contains('dropdown.dart')) asli?.call(d);
-  };
-  try {
-    await isi();
-  } finally {
-    FlutterError.onError = asli;
-  }
-}
-
-void _uji(String nama, Future<void> Function(WidgetTester tester) isi) => testWidgets(nama, (tester) => _abaikanDropdown(() => isi(tester)));
-
-/// Pengganti [Repo]: hanya `perbaruiProfil` yang hidup; mencatat semua argumennya.
+/// Pengganti [Repo]: hanya `simpanProfil` yang hidup; mencatat semua argumennya.
 class _RepoProfil implements Repo {
-  final List<Map<String, Object?>> disimpan = [];
+  _RepoProfil(this.urutan);
+
+  /// Catatan bersama urutan penyimpanan (dokumen dulu, baru foto).
+  final List<String> urutan;
+  final List<({Pengguna profil, bool baru})> disimpan = [];
+  Object? galat;
 
   @override
-  Future<void> perbaruiProfil(
-    String uid, {
-    required String nama,
-    required String sekolah,
-    required String kelas,
-    required String kota,
-    required String noHp,
-    String? alamat,
-    String? tanggalLahir,
-    List<Minat>? minat,
-    String? eligibleSnbp,
-    String? nomorSnbp,
-    Wali? wali,
-  }) async {
-    disimpan.add({
-      'uid': uid,
-      'nama': nama,
-      'sekolah': sekolah,
-      'kelas': kelas,
-      'kota': kota,
-      'noHp': noHp,
-      'alamat': alamat,
-      'tanggalLahir': tanggalLahir,
-      'minat': minat == null ? null : [for (final m in minat) m.keMap()],
-      'eligibleSnbp': eligibleSnbp,
-      'nomorSnbp': nomorSnbp,
-      'wali': wali?.keMap(),
-    });
+  Future<void> simpanProfil(Pengguna p, {required bool baru}) async {
+    if (galat != null) throw galat!;
+    urutan.add('dokumen');
+    disimpan.add((profil: p, baru: baru));
   }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Profil siswa dengan kolom wajib (nama, sekolah, kelas, kota) terisi dan kolom pelengkap kosong.
-Pengguna _profilDasar({String noHp = '', String tanggalLahir = ''}) => Pengguna(
-  uid: uidSaya,
-  nama: 'Rani Contoh',
-  email: 'rani@contoh.id',
-  peran: Peran.siswa,
-  sekolah: 'SMA Contoh 1',
-  kelas: 'Kelas XII',
-  kota: 'Kota Contoh',
-  noHp: noHp,
-  tanggalLahir: tanggalLahir,
-);
-
 typedef _Pasangan = ({GoRouter router, FungsiLamaPalsu lama, AuthLayananPalsu auth, _RepoProfil repo, FakeFungsiBimbel fungsi});
+
+/// Jam tes: 1 Februari 2027.
+final DateTime _kini = DateTime.utc(2027, 2, 1, 5);
 
 Future<_Pasangan> _pasang(
   WidgetTester tester, {
   bool admin = false,
   Pengguna? pengguna,
   String lokasi = '/profil',
-  Map<String, Object?> fotoAkun = fotoAkunKosong,
+  Map<String, Object?>? fotoAkun,
   double lebar = 390,
   double tinggi = 844,
   double skala = 1.0,
 }) async {
+  final urutan = <String>[];
   final lama = FungsiLamaPalsu();
   final auth = AuthLayananPalsu();
-  final repo = _RepoProfil();
-  final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, fotoAkun, aksi: Kontrak.aksiAmbilFotoAkun);
+  final repo = _RepoProfil(urutan);
+  final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, fotoAkun ?? fotoAkunAda, aksi: Kontrak.aksiAmbilFotoAkun);
   final router = _router(lokasi: lokasi);
   await pasangRouter(
     tester,
@@ -137,7 +98,8 @@ Future<_Pasangan> _pasang(
       layananAuthProvider.overrideWithValue(auth),
       repoProvider.overrideWithValue(repo),
       fungsiBimbelProvider.overrideWithValue(fungsi),
-      jamTetap(DateTime.utc(2027, 2, 1, 5)),
+      wilayahProvider.overrideWith((ref) => wilayahContoh),
+      jamTetap(_kini),
     ],
     lebar: lebar,
     tinggi: tinggi,
@@ -155,14 +117,30 @@ Future<void> _ketuk(WidgetTester tester, Finder f) async {
   await tester.pumpAndSettle();
 }
 
+Finder _kunci(String k) => find.byKey(ValueKey(k));
+
 Future<void> _isi(WidgetTester tester, String kunci, String teks) async {
-  final f = find.byKey(ValueKey(kunci));
+  final f = _kunci(kunci);
   await tester.ensureVisible(f);
   await tester.enterText(f, teks);
-  await tester.pump();
+  await tester.pumpAndSettle();
 }
 
-Future<void> _simpan(WidgetTester tester) => _ketuk(tester, find.byKey(const ValueKey('tombol-simpan-profil')));
+/// Pilih [nilai] di dropdown berkunci [kunci].
+Future<void> _pilih(WidgetTester tester, String kunci, String nilai) async {
+  await _ketuk(tester, _kunci(kunci));
+  await tester.tap(find.text(nilai).last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _simpan(WidgetTester tester) => _ketuk(tester, _kunci('tombol-simpan-profil'));
+
+/// Pesan validasi tampil di formulir.
+Future<void> _adaPesan(WidgetTester tester, List<String> daftar) async {
+  for (final pesan in daftar) {
+    expect(find.text(pesan, skipOffstage: false), findsWidgets, reason: pesan);
+  }
+}
 
 void main() {
   setUpAll(siapkanLokal);
@@ -171,7 +149,7 @@ void main() {
     expect(versiPortal, 'dev');
   });
 
-  _uji('menampilkan versi portal, tautan Data saya, menu akun, dan tombol kembali', (tester) async {
+  testWidgets('menampilkan versi portal, tautan Data saya, menu akun, dan tombol kembali', (tester) async {
     await _pasang(tester);
     expect(find.text('Profil'), findsWidgets);
     expect(find.text('Versi portal'), findsOneWidget);
@@ -179,37 +157,32 @@ void main() {
     expect(find.text('Data saya'), findsOneWidget);
     expect(find.byType(MenuAkun), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
-    // Fungsi yang sudah ada tetap tersedia.
     expect(find.text('Simpan perubahan'), findsOneWidget);
     expect(find.text('Keluar'), findsOneWidget);
     expect(find.text('Hapus akun dan data saya'), findsOneWidget);
+    // Label jenis akun mengikuti status di profil.
+    expect(find.text('Siswa SMA'), findsWidgets);
     // Tanpa tujuan kembali: tidak ada tombol ke formulir.
     expect(find.text('Kembali ke formulir'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  _uji('tautan Data saya membuka /data-saya', (tester) async {
+  testWidgets('tautan Data saya membuka /data-saya', (tester) async {
     final h = await _pasang(tester);
-    final tautan = find.text('Data saya');
-    await tester.ensureVisible(tautan);
-    await tester.tap(tautan);
-    await tester.pumpAndSettle();
+    await _ketuk(tester, find.text('Data saya'));
     expect(h.router.state.uri.path, '/data-saya');
   });
 
-  _uji('kembali tanpa riwayat menuju beranda', (tester) async {
+  testWidgets('kembali tanpa riwayat menuju beranda', (tester) async {
     final h = await _pasang(tester);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(h.router.state.uri.path, '/beranda');
   });
 
-  _uji('hapus akun lama tetap memanggil fungsi lama', (tester) async {
+  testWidgets('hapus akun lama tetap memanggil fungsi lama', (tester) async {
     final h = await _pasang(tester);
-    final tombol = find.text('Hapus akun dan data saya');
-    await tester.ensureVisible(tombol);
-    await tester.tap(tombol);
-    await tester.pumpAndSettle();
+    await _ketuk(tester, find.text('Hapus akun dan data saya'));
     await tester.enterText(find.byType(TextField).last, 'HAPUS');
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Hapus akun'));
@@ -220,148 +193,221 @@ void main() {
     expect(h.auth.keluarDipanggil, 1);
   });
 
-  _uji('admin tidak melihat tombol hapus akun tetapi tetap melihat versi dan Data saya', (tester) async {
+  testWidgets('admin tidak melihat tombol hapus akun tetapi tetap melihat versi dan Data saya', (tester) async {
     await _pasang(tester, admin: true);
     expect(find.text('Hapus akun dan data saya'), findsNothing);
     expect(find.text('Versi portal'), findsOneWidget);
     expect(find.text('Data saya'), findsOneWidget);
   });
 
-  group('data akun lengkap', () {
-    _uji('semua data akun yang dipakai pendaftaran bisa diubah dan tersimpan lewat perbaruiProfil', (tester) async {
-      final h = await _pasang(tester, pengguna: _profilDasar(tanggalLahir: '2005-01-20'));
-      for (final kunci in ['profil-alamat', 'profil-minat-jurusan-0', 'profil-minat-kampus-0', 'profil-wali-nama', 'profil-wali-hp', 'profil-wali-hubungan']) {
-        expect(find.byKey(ValueKey(kunci)), findsOneWidget, reason: kunci);
-      }
-      await _isi(tester, 'profil-nohp', '+62 812-3456-7890');
-      await _isi(tester, 'profil-alamat', 'Jalan Contoh Nomor 1, Kota Contoh');
-      await _isi(tester, 'profil-minat-jurusan-0', 'Kedokteran');
-      await _isi(tester, 'profil-minat-kampus-0', 'UNAIR');
-      await _ketuk(tester, find.byKey(const ValueKey('profil-tambah-minat')));
-      await _isi(tester, 'profil-minat-jurusan-1', 'Farmasi');
-      await _isi(tester, 'profil-minat-kampus-1', 'UGM');
-      await _ketuk(tester, find.byKey(const ValueKey('profil-eligible-pilih-ya')));
-      await _isi(tester, 'profil-nomor-snbp', 'AB 123 45');
-      await _isi(tester, 'profil-wali-nama', 'Aminah Contoh');
-      await _isi(tester, 'profil-wali-hp', '0812 9876 5432');
-      await _isi(tester, 'profil-wali-hubungan', 'Ibu');
+  group('isian per status dan domisili', () {
+    testWidgets('profil lengkap tersimpan apa adanya, tanpa persetujuan ulang dan tanpa mengirim foto', (tester) async {
+      final h = await _pasang(tester);
+      expect(_kunci('profil-setuju-data'), findsNothing);
+      expect(_kunci('profil-setuju-wali'), findsNothing);
+      expect(_kunci('profil-atribusi-wilayah'), findsOneWidget);
       await _simpan(tester);
 
-      expect(h.repo.disimpan.single, {
-        'uid': uidSaya,
-        'nama': 'Rani Contoh',
-        'sekolah': 'SMA Contoh 1',
-        'kelas': 'Kelas XII',
-        'kota': 'Kota Contoh',
-        'noHp': '081234567890',
-        'alamat': 'Jalan Contoh Nomor 1, Kota Contoh',
-        'tanggalLahir': '2005-01-20',
-        'minat': [
-          {'kampus': 'UNAIR', 'jurusan': 'Kedokteran'},
-          {'kampus': 'UGM', 'jurusan': 'Farmasi'},
-        ],
-        'eligibleSnbp': 'ya',
-        'nomorSnbp': 'AB12345',
-        'wali': {'nama': 'Aminah Contoh', 'noHp': '081298765432', 'hubungan': 'Ibu'},
-      });
+      final s = h.repo.disimpan.single;
+      expect(s.baru, isFalse);
+      expect(s.profil.keSimpan(), penggunaContoh().keSimpan());
+      expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunSimpan), isEmpty);
       expect(find.text('Profil tersimpan.'), findsOneWidget);
-      // Tanpa tujuan kembali: tetap di Profil.
       expect(_lokasi(h.router), '/profil');
     });
 
-    _uji('kolom pelengkap boleh kosong: tersimpan kosong, wali kosong, minat kosong', (tester) async {
-      final h = await _pasang(tester, pengguna: _profilDasar());
+    testWidgets('nomor dirapikan, minat bisa ditambah', (tester) async {
+      final h = await _pasang(tester);
+      await _isi(tester, 'profil-nohp', '+62 812-3456-7899');
+      await _ketuk(tester, _kunci('profil-tambah-minat'));
+      await _isi(tester, 'profil-minat-jurusan-1', 'Farmasi');
+      await _isi(tester, 'profil-minat-kampus-1', 'UGM');
       await _simpan(tester);
-      final d = h.repo.disimpan.single;
-      expect(d['noHp'], '');
-      expect(d['alamat'], '');
-      expect(d['tanggalLahir'], '');
-      expect(d['minat'], isEmpty);
-      expect(d['eligibleSnbp'], '');
-      expect(d['nomorSnbp'], '');
-      expect(d['wali'], {'nama': '', 'noHp': '', 'hubungan': ''});
+      final p = h.repo.disimpan.single.profil;
+      expect(p.noHp, '081234567899');
+      expect([for (final m in p.minat) m.keMap()], [
+        {'kampus': 'Universitas Contoh', 'jurusan': 'Teknik Contoh'},
+        {'kampus': 'UGM', 'jurusan': 'Farmasi'},
+      ]);
     });
 
-    _uji('validator sama dengan formulir pendaftaran: yang terisi harus sah', (tester) async {
-      final h = await _pasang(tester, pengguna: _profilDasar());
-      await _isi(tester, 'profil-nohp', '12345');
-      await _isi(tester, 'profil-alamat', 'Jl. A');
-      await _isi(tester, 'profil-minat-kampus-0', 'UNAIR');
-      await _ketuk(tester, find.byKey(const ValueKey('profil-eligible-pilih-ya')));
-      await _isi(tester, 'profil-nomor-snbp', '1');
-      await _isi(tester, 'profil-wali-hp', '123');
+    testWidgets('semua kolom wajib: profil yang hanya bernama tidak tersimpan', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaContoh(lengkap: false), fotoAkun: fotoAkunKosong);
       await _simpan(tester);
       expect(h.repo.disimpan, isEmpty);
-      for (final pesan in [
-        'Nomor HP tidak valid.',
-        'Alamat minimal 10 karakter.',
-        'Isi jurusannya.',
-        'Isi nomor pendaftaran SNBP (5-30 karakter angka/huruf).',
-        'Nomor HP orang tua atau wali tidak valid. Gunakan format 08xxxxxxxxxx.',
-      ]) {
-        final f = find.text(pesan);
-        await tester.ensureVisible(f.first);
-        expect(f, findsWidgets, reason: pesan);
+      await _adaPesan(tester, [
+        'Foto profil wajib diunggah.',
+        'Pilih provinsi.',
+        'Pilih statusmu.',
+        'Centang persetujuan untuk melanjutkan.',
+      ]);
+    });
+
+    testWidgets('tinggal di luar negeri: negara, kota, nomor internasional, dan alamat Indonesia', (tester) async {
+      final h = await _pasang(tester);
+      expect(_kunci('profil-negara'), findsNothing);
+      await _ketuk(tester, _kunci('profil-domisili-luar'));
+      expect(find.text('Alamat di Indonesia'), findsOneWidget);
+      await _simpan(tester);
+      expect(h.repo.disimpan, isEmpty);
+      await _adaPesan(tester, ['Pilih negara tempat tinggalmu.']);
+
+      await _pilih(tester, 'profil-negara', 'Malaysia');
+      await _isi(tester, 'profil-kota-luar', 'Kuala Lumpur');
+      await _isi(tester, 'profil-nohp', '+60 12-345 6789');
+      await _simpan(tester);
+      final p = h.repo.disimpan.single.profil;
+      expect(p.negara, 'Malaysia');
+      expect(p.kotaLuar, 'Kuala Lumpur');
+      expect(p.noHp, '+60123456789');
+      expect(p.provinsi, 'Jawa Timur');
+      expect(p.kodePos, '61155');
+    });
+
+    testWidgets('S2 meminta kuliah S1 dan S2; isian sekolah tidak ikut disimpan', (tester) async {
+      final h = await _pasang(tester);
+      await _ketuk(tester, _kunci('profil-jenjang-${Kontrak.jenjangS2}'));
+      expect(_kunci('profil-sekolah'), findsNothing);
+      await _simpan(tester);
+      expect(h.repo.disimpan, isEmpty);
+
+      for (final awalan in ['s1', 's2']) {
+        await _isi(tester, 'profil-$awalan-kampus', 'Universitas $awalan');
+        await _isi(tester, 'profil-$awalan-fakultas', 'Fakultas $awalan');
+        await _isi(tester, 'profil-$awalan-prodi', 'Prodi $awalan');
+        await _isi(tester, 'profil-$awalan-tahun', awalan == 's1' ? '2020' : '2025');
       }
+      await _simpan(tester);
+      final p = h.repo.disimpan.single.profil;
+      expect(p.jenjang, Kontrak.jenjangS2);
+      expect(p.s1!.keMap(), {'kampus': 'Universitas s1', 'fakultas': 'Fakultas s1', 'prodi': 'Prodi s1', 'tahunMasuk': '2020'});
+      expect(p.s2!.tahunMasuk, '2025');
+      expect(p.keSimpan().keys, isNot(contains('sekolah')));
+      expect(p.keSimpan().keys, isNot(contains('minat')));
     });
 
-    _uji('kolom wajib tetap wajib', (tester) async {
-      final h = await _pasang(tester, pengguna: penggunaContoh());
+    testWidgets('gap year meminta tahun lulus, bukan kelas', (tester) async {
+      final h = await _pasang(tester);
+      await _ketuk(tester, _kunci('profil-jenjang-${Kontrak.jenjangGapYear}'));
+      expect(_kunci('profil-kelas'), findsNothing);
+      await _isi(tester, 'profil-tahun-lulus', '2026');
       await _simpan(tester);
-      expect(h.repo.disimpan, isEmpty);
-      expect(find.text('Asal sekolah wajib diisi.'), findsOneWidget);
-      expect(find.text('Kota wajib diisi.'), findsOneWidget);
-      expect(find.text('Kelas wajib diisi.'), findsOneWidget);
+      final p = h.repo.disimpan.single.profil;
+      expect(p.tahunLulus, '2026');
+      expect(p.keSimpan().keys, isNot(contains('kelas')));
     });
 
-    _uji('tanggal lahir di luar batas server ditolak dengan pesan yang sama', (tester) async {
-      final h = await _pasang(tester, pengguna: _profilDasar(tanggalLahir: '2020-01-01'));
+    testWidgets('di bawah 18 tahun: izin orang tua wajib dicentang', (tester) async {
+      // Belum pernah mencentang izin.
+      final anak = Pengguna.dariMap(uidSaya, {...penggunaLengkap(tanggalLahir: '2010-05-17').keSimpan(), 'setujuWali': false, 'adaFoto': true});
+      final h = await _pasang(tester, pengguna: anak);
+      expect(find.text(teksIzinWaliProfil), findsOneWidget);
       await _simpan(tester);
       expect(h.repo.disimpan, isEmpty);
-      expect(find.text('Tanggal lahir tidak valid.'), findsOneWidget);
+      await _adaPesan(tester, ['Centang izin orang tua atau wali untuk melanjutkan.']);
+      await _ketuk(tester, _kunci('profil-setuju-wali'));
+      await _simpan(tester);
+      expect(h.repo.disimpan.single.profil.setujuWali, isTrue);
+    });
+
+    testWidgets('kebijakan berganti versi: persetujuan data diminta lagi', (tester) async {
+      final lama = Pengguna.dariMap(uidSaya, {...penggunaContoh().keSimpan(), 'versiPersetujuan': '2025-01-01', 'adaFoto': true});
+      final h = await _pasang(tester, pengguna: lama);
+      await _simpan(tester);
+      expect(h.repo.disimpan, isEmpty);
+      await _ketuk(tester, _kunci('profil-setuju-data'));
+      await _simpan(tester);
+      expect(h.repo.disimpan.single.profil.versiPersetujuan, Kontrak.versiKebijakan);
+    });
+  });
+
+  group('foto profil', () {
+    testWidgets('kartu memuat foto tersimpan: kosong berarti Unggah, ada berarti Ganti', (tester) async {
+      final a = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false), fotoAkun: fotoAkunKosong);
+      expect(find.text('Unggah foto'), findsOneWidget);
+      expect(a.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkun), hasLength(1));
+      await _pasang(tester);
+      expect(_kunci('pratinjau-foto-akun'), findsOneWidget);
+      expect(find.text('Ganti foto'), findsOneWidget);
+    });
+
+    testWidgets('foto lama yang belum tercatat di profil dikirim setelah dokumennya tersimpan', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false));
+      var urutanSaatFoto = const <String>[];
+      final tahan = h.fungsi.tahan(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await tester.ensureVisible(_kunci('tombol-simpan-profil'));
+      await tester.pumpAndSettle();
+      await tester.tap(_kunci('tombol-simpan-profil'));
+      await tester.pump();
+      await tester.pump();
+      urutanSaatFoto = [...h.repo.urutan];
+      expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunSimpan), hasLength(1));
+      expect(urutanSaatFoto, ['dokumen']);
+      tahan.complete({'disinkron': 0});
+      await tester.pumpAndSettle();
+      expect(find.text('Profil tersimpan.'), findsOneWidget);
+    });
+
+    testWidgets('foto gagal terunggah: data tetap tersimpan dan pesannya menyebut itu', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false), lokasi: Rute.profilKe(_form));
+      h.fungsi.aturGalat(Kontrak.callableAmbilFoto, GalatBimbel(kode: 'invalid-argument', pesan: pesanFotoProfilBesar), aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await _simpan(tester);
+      expect(h.repo.disimpan, hasLength(1));
+      expect(find.text('Data profil tersimpan, tetapi foto belum terunggah. $pesanFotoProfilBesar'), findsOneWidget);
+      // Belum berhasil seluruhnya: tetap di Profil.
+      expect(_lokasi(h.router), '/profil');
+    });
+
+    testWidgets('dokumen gagal tersimpan: foto tidak dikirim', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false));
+      h.repo.galat = const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+      await _simpan(tester);
+      expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunSimpan), isEmpty);
+      expect(find.text('Profil belum tersimpan. ${GalatBimbel.pesanTakTerjangkau}'), findsOneWidget);
     });
   });
 
   group('kembali ke formulir (query ke)', () {
-    _uji('dibuka dari formulir: simpan berhasil menutup Profil dan kembali ke formulir', (tester) async {
-      final h = await _pasang(tester, pengguna: _profilDasar(), lokasi: _form);
+    testWidgets('dibuka dari formulir: simpan berhasil menutup Profil dan kembali ke formulir', (tester) async {
+      final h = await _pasang(tester, lokasi: _form);
       await _ketuk(tester, find.text('Buka profil'));
       expect(_lokasi(h.router), '/profil');
       expect(find.text('Kembali ke formulir'), findsOneWidget);
-      await _isi(tester, 'profil-alamat', 'Jalan Contoh Nomor 1, Kota Contoh');
+      await _isi(tester, 'profil-alamat', 'Jalan Contoh Nomor 2, Kota Contoh');
       await _simpan(tester);
-      expect(h.repo.disimpan.single['alamat'], 'Jalan Contoh Nomor 1, Kota Contoh');
+      expect(h.repo.disimpan.single.profil.alamat, 'Jalan Contoh Nomor 2, Kota Contoh');
       expect(_lokasi(h.router), _form);
       expect(find.text('Formulir palsu'), findsOneWidget);
       expect(find.text('Profil tersimpan.'), findsOneWidget);
     });
 
-    _uji('Kembali ke formulir tanpa menyimpan menutup Profil', (tester) async {
-      final h = await _pasang(tester, pengguna: _profilDasar(), lokasi: _form);
+    testWidgets('Kembali ke formulir tanpa menyimpan menutup Profil', (tester) async {
+      final h = await _pasang(tester, lokasi: _form);
       await _ketuk(tester, find.text('Buka profil'));
       await _ketuk(tester, find.text('Kembali ke formulir'));
       expect(_lokasi(h.router), _form);
       expect(h.repo.disimpan, isEmpty);
     });
 
-    _uji('dibuka langsung lewat tautan (tanpa riwayat): Kembali ke formulir dan simpan membuka tujuan ke', (tester) async {
-      final a = await _pasang(tester, pengguna: _profilDasar(), lokasi: Rute.profilKe(_form));
+    testWidgets('dibuka langsung lewat tautan (tanpa riwayat): Kembali ke formulir dan simpan membuka tujuan ke', (tester) async {
+      final a = await _pasang(tester, lokasi: Rute.profilKe(_form));
       await _ketuk(tester, find.text('Kembali ke formulir'));
       expect(_lokasi(a.router), _form);
 
-      final b = await _pasang(tester, pengguna: _profilDasar(), lokasi: Rute.profilKe(_form));
+      final b = await _pasang(tester, lokasi: Rute.profilKe(_form));
       await _simpan(tester);
       expect(_lokasi(b.router), _form);
     });
 
-    _uji('datang dari formulir: kolom yang tidak sah langsung ditandai', (tester) async {
-      await _pasang(tester, pengguna: _profilDasar(noHp: '0812-345'), lokasi: Rute.profilKe(_form));
-      expect(find.text('Nomor HP tidak valid.'), findsOneWidget);
+    testWidgets('datang dari formulir: kolom yang tidak sah langsung ditandai', (tester) async {
+      await _pasang(tester, pengguna: penggunaLengkap(noHp: '0812-345'), lokasi: Rute.profilKe(_form));
+      await tester.pumpAndSettle();
+      await _adaPesan(tester, ['Nomor tidak valid. Contoh: 081234567890, atau +6591234567 untuk luar negeri.']);
     });
 
     for (final ke in ['https://contoh.example/form', '//contoh.example', r'/\contoh.example', 'program/p1', '/masuk', '/${'a' * 600}']) {
-      _uji('ke tidak aman diabaikan: "${ke.length > 40 ? '${ke.substring(0, 40)}...' : ke}"', (tester) async {
-        final h = await _pasang(tester, pengguna: _profilDasar(), lokasi: '/profil?ke=${Uri.encodeQueryComponent(ke)}');
+      testWidgets('ke tidak aman diabaikan: "${ke.length > 40 ? '${ke.substring(0, 40)}...' : ke}"', (tester) async {
+        final h = await _pasang(tester, lokasi: '/profil?ke=${Uri.encodeQueryComponent(ke)}');
         expect(find.text('Kembali ke formulir'), findsNothing);
         await _simpan(tester);
         expect(h.repo.disimpan, hasLength(1));
@@ -374,34 +420,25 @@ void main() {
     }
   });
 
-  group('foto formal', () {
-    _uji('kartu Foto formal memuat foto di profil: kosong berarti Unggah, ada berarti Ganti', (tester) async {
-      final a = await _pasang(tester);
-      expect(find.text('Foto formal'), findsOneWidget);
-      expect(find.text('Unggah foto formal'), findsOneWidget);
-      expect(a.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkun), hasLength(1));
-      await _pasang(tester, fotoAkun: fotoAkunAda);
-      expect(find.byKey(const ValueKey('pratinjau-foto-akun')), findsOneWidget);
-      expect(find.text('Ganti foto formal'), findsOneWidget);
-    });
-  });
-
   group('ukuran layar dan skala teks', () {
     for (final (lebar, tinggi) in ukuranLayar) {
       for (final skala in skalaTeks) {
-        _uji('profil ${lebar.toInt()}x${tinggi.toInt()} skala $skala tanpa overflow', (tester) async {
-          await _pasang(tester, lebar: lebar, tinggi: tinggi, skala: skala, lokasi: Rute.profilKe(_form));
+        testWidgets('profil ${lebar.toInt()}x${tinggi.toInt()} skala $skala tanpa overflow', (tester) async {
+          // Di bawah umur dan datang dari formulir: semua potongan tampil.
+          await _pasang(tester, pengguna: penggunaLengkap(tanggalLahir: '2010-05-17'), lebar: lebar, tinggi: tinggi, skala: skala, lokasi: Rute.profilKe(_form));
           // Telusuri seluruh halaman profil bertahap sampai versi portal di paling bawah.
           final h = await telusuriSemua(tester);
           expect(h.teks, containsAll([
             'Kembali ke formulir',
             'rani@contoh.id',
-            'Foto formal',
-            'Unggah foto formal',
+            'Foto profil',
+            'Ganti foto',
             'Nama lengkap',
+            'Domisili',
+            'Status pendidikan',
             'Asal sekolah',
             'Minat jurusan dan kampus',
-            'Orang tua atau wali',
+            teksIzinWaliProfil,
             'Simpan perubahan',
             'Data saya',
             'Keluar',

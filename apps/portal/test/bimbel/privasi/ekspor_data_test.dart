@@ -5,11 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
-import 'package:portal/data/model.dart';
 import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart';
 import 'package:portal/halaman/bimbel/privasi/ekspor_data.dart';
 
 import '../bantu/fixture_bimbel.dart';
+import '../rute/bantu_rute.dart';
 import 'bantu_privasi.dart';
 
 DataSaya _data({
@@ -19,7 +19,7 @@ DataSaya _data({
   Keanggotaan? anggota,
 }) => DataSaya(
   uid: uidSaya,
-  pengguna: const AsyncData(Pengguna(uid: uidSaya, nama: 'Rani Contoh', email: 'rani@contoh.id', peran: Peran.siswa, sekolah: 'SMA Contoh 1')),
+  pengguna: AsyncData(penggunaContoh()),
   keanggotaan: AsyncData(anggota),
   pendaftar: pendaftar ?? AsyncData(pendaftarPeserta()),
   skor: skor ?? AsyncData(skorSaya()),
@@ -58,7 +58,7 @@ void main() {
     expect(j['diunduhPada'], '2027-03-15T05:00:00.000Z');
     expect(j['versiPortal'], 'uji-1');
     expect(j['versiKebijakan'], Kontrak.versiKebijakan);
-    // Tanpa keterangan foto formal di profil: kuncinya tidak ditulis.
+    // Tanpa keterangan Foto Profil: kuncinya tidak ditulis.
     expect(j.containsKey('adaFotoAkun'), isFalse);
     expect(j['profil']['sekolah'], 'SMA Contoh 1');
     expect(j['keanggotaan']['peran'], 'peserta');
@@ -89,10 +89,18 @@ void main() {
   test('pendaftaran staf memuat data staf dan persetujuannya', () {
     final j = _urai(_data(pendaftar: AsyncData(pendaftarTentor())));
     final data = j['pendaftaran']['data'] as Map<String, dynamic>;
+    expect(data['jenjang'], Kontrak.jenjangS1);
     expect(data['kampus'], 'Universitas Contoh');
     expect(data['pilihanMapel'], ['pk', 'pm']);
     expect(data['setuju']['tampilTim'], isTrue);
     expect(data['setuju']['pada'], '2027-01-05T03:00:00.000Z');
+  });
+
+  test('profil di unduhan hanya memuat kolom yang berlaku, tanpa data wali atau SNBP', () {
+    final profil = _urai(_data(anggota: keanggotaanPesertaContoh()))['profil'] as Map<String, dynamic>;
+    for (final k in ['wali', 'eligibleSnbp', 'nomorSnbp', 'negara', 'kotaLuar', 's1', 's2', 'tahunLulus']) {
+      expect(profil.containsKey(k), isFalse, reason: k);
+    }
   });
 
   test('bagian memuat dilewati dan bagian galat dicatat', () {

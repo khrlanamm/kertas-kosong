@@ -13,7 +13,7 @@ import '../bantu/fixture_bimbel.dart';
 import 'bantu_privasi.dart';
 
 // Pendaftar yang ditolak tidak punya keanggotaan, jadi tombol "Keluar dari program" tidak ada untuknya. Padahal datanya
-// (foto wajah, alamat, tanggal lahir, wali) tetap tersimpan sampai retensi 2 tahun. Tiap pendaftaran di "Pendaftaran di
+// (foto wajah, alamat, tanggal lahir, jawaban) tetap tersimpan sampai retensi 2 tahun. Tiap pendaftaran di "Pendaftaran di
 // program lain" kini punya tombol "Hapus pendaftaran ini" (kontrak 8.2, A-76).
 
 const String _pidTolak = 'prog-tolak';

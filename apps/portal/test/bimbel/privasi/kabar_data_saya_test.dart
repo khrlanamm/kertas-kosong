@@ -7,7 +7,6 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
-import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/halaman/bimbel/admin/kabar/hasil_kabar.dart' show pengunduhByteProvider;
 import 'package:portal/halaman/bimbel/privasi/bagian_data.dart';
@@ -19,8 +18,8 @@ import '../bantu/fixture_bimbel.dart';
 import '../kabar/bantu_kabar.dart' show formulirKabarContoh;
 import 'bantu_privasi.dart';
 
-// Data saya memuat semua data kabar milik akun (jawaban formulir beserta keterangan berkasnya, dan catatan baca kabar) serta
-// bukti media sosial pendaftaran. Gambar dan isi berkas hanya diambil dari server saat tombol ditekan dan tidak ikut unduhan.
+// Data saya memuat semua data kabar milik akun: jawaban formulir beserta keterangan berkasnya, dan catatan baca kabar. Isi
+// berkas hanya diambil dari server saat tombol ditekan dan tidak ikut unduhan.
 
 const String _teksGagal = 'Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.';
 const String _pidLain = 'seminar-1';
@@ -65,14 +64,14 @@ final JawabanKabar _jawabanLain = JawabanKabar(
 
 final BacaanKabar _bacaan = BacaanKabar(terakhirDilihat: DateTime.utc(2027, 3, 10, 3), dikonfirmasi: const ['$idProgramContoh/info-1', '_/libur']);
 
-void _isi(FakeRepoBimbel repo, {Map<PlatformSosmed, String> bukti = const {}, Map<PlatformSosmed, String> buktiLain = const {}}) {
-  isiLengkap(repo, pendaftar: pendaftarPeserta(bukti: bukti));
+void _isi(FakeRepoBimbel repo) {
+  isiLengkap(repo);
   repo
     ..isiKabarProgram(idProgramContoh, [_snbp])
     ..isiJawabanSaya(idProgramContoh, uidSaya, [_jawabanSnbp])
     ..isiBacaanKabar(uidSaya, _bacaan)
     ..isiProgram(_pidLain, programContoh(id: _pidLain))
-    ..isiPendaftarSaya(_pidLain, uidSaya, pendaftarPeserta(pid: _pidLain, status: StatusPendaftar.menunggu, foto: '', bukti: buktiLain))
+    ..isiPendaftarSaya(_pidLain, uidSaya, pendaftarPeserta(pid: _pidLain, status: StatusPendaftar.menunggu, foto: ''))
     // Terisi di repo, tetapi Data saya tidak boleh membacanya: saya bukan anggota diterima program ini.
     ..isiKabarProgram(_pidLain, [Kabar(id: 'hadir', programId: _pidLain, judul: 'JUDUL-TIDAK-BOLEH-TERBACA', status: StatusKabar.terbit)])
     ..isiJawabanSaya(_pidLain, uidSaya, [_jawabanLain]);
@@ -181,52 +180,9 @@ void main() {
     });
   });
 
-  group('bukti media sosial', () {
-    testWidgets('pendaftaran program: kartu bukti, ambilFoto dengan jenis, dan hanya platform yang tersimpan', (tester) async {
-      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'tipe': 'image/png', 'base64': pngKecilBase64});
-      await pasangDataSaya(tester, isi: (repo) => _isi(repo, bukti: {PlatformSosmed.instagram: 'bukti/prog/uid/instagram'}), fungsi: fungsi);
-      expect(_nilai(tester, 'Bukti media sosial'), 'Instagram');
-      expect(find.text('Tampilkan bukti YouTube'), findsNothing);
-
-      await _tekan(tester, _tombol('Tampilkan bukti Instagram'));
-      final p = fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).single;
-      expect(p.data['programId'], idProgramContoh);
-      expect(p.data['jenis'], 'instagram');
-      expect(find.bySemanticsLabel('Bukti Instagram milikmu'), findsOneWidget);
-
-      await _tekan(tester, _tombol('Sembunyikan bukti Instagram'));
-      expect(find.bySemanticsLabel('Bukti Instagram milikmu'), findsNothing);
-    });
-
-    testWidgets('tanpa bukti tidak ada kartu bukti', (tester) async {
-      await pasangDataSaya(tester, isi: _isi, pendaftaranLama: [pendaftarLama(_pidLain)]);
-      // Baris "Bukti media sosial" di pendaftaran tersembunyi bila kosong, dan kartunya tidak ada.
-      expect(find.text('Bukti media sosial'), findsNothing);
-      expect(find.textContaining('Tampilkan bukti'), findsNothing);
-    });
-
-    testWidgets('pendaftaran di program lain (mis. seminar) juga menampilkan buktinya', (tester) async {
-      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'tipe': 'image/png', 'base64': pngKecilBase64});
-      await pasangDataSaya(
-        tester,
-        isi: (repo) => _isi(repo, buktiLain: {PlatformSosmed.youtube: 'bukti/seminar/uid/youtube'}),
-        pendaftaranLama: [pendaftarLama(_pidLain)],
-        fungsi: fungsi,
-      );
-      await _tekan(tester, _tombol('Tampilkan bukti YouTube'));
-      final p = fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).single;
-      expect(p.data['programId'], _pidLain);
-      expect(p.data['jenis'], 'youtube');
-    });
-  });
-
   group('unduhan JSON', () {
-    testWidgets('jawaban, catatan baca, dan ada atau tidaknya bukti; tanpa gambar, isi berkas, dan jalur Storage', (tester) async {
-      final h = await pasangDataSaya(
-        tester,
-        isi: (repo) => _isi(repo, bukti: {PlatformSosmed.instagram: 'bukti/prog/uid/instagram'}),
-        pendaftaranLama: [pendaftarLama(_pidLain)],
-      );
+    testWidgets('jawaban dan catatan baca; tanpa gambar, isi berkas, dan jalur Storage', (tester) async {
+      final h = await pasangDataSaya(tester, isi: _isi, pendaftaranLama: [pendaftarLama(_pidLain)]);
       await _tekan(tester, find.text('Unduh data saya'));
       final isi = h.unduhan.daftar.single.isi;
       final j = jsonDecode(isi) as Map<String, dynamic>;
@@ -256,12 +212,9 @@ void main() {
         'terakhirDilihat': '2027-03-10T03:00:00.000Z',
         'dikonfirmasi': ['$idProgramContoh/info-1', '_/libur'],
       });
-      expect(j['pendaftaran']['adaBuktiSosmed'], {'instagram': true, 'youtube': false});
-      expect(j['pendaftaranLain'].single['adaBuktiSosmed'], {'instagram': false, 'youtube': false});
       expect(j['bagianGagalDimuat'], isEmpty);
 
       expect(isi, isNot(contains(_jalurBerkas)));
-      expect(isi, isNot(contains('bukti/prog/uid/instagram')));
       expect(isi, isNot(contains('JUDUL-TIDAK-BOLEH-TERBACA')));
       expect(isi, isNot(contains('base64')));
     });
