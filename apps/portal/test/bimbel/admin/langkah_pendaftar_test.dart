@@ -251,35 +251,28 @@ void main() {
       for (final teks in [
         'p1@contoh.id',
         '081234567890',
-        '17 Mei 2008',
-        'Jalan Contoh Nomor 1, Kota Contoh',
+        '17 Mei 2010',
+        'Jalan Contoh Nomor 1, Kota Contoh, Jawa Timur 61155',
+        'Siswa SMA',
         'SMA Contoh 1',
-        '12 IPA',
-        'Tidak eligible',
-        'Aminah Contoh',
-        '081298765432',
-        'Ibu',
-        'Teknik Contoh - Universitas Contoh',
-        'Saya ingin belajar bersama dan bertumbuh di program ini.',
+        'XII',
+        'Teknik Contoh, Universitas Contoh',
         'Dari mana kamu tahu program ini?',
         'Dari teman',
-        'Wali setuju rekaman',
-        '2026-12',
+        'Izin orang tua atau wali',
+        '2026-12-07',
       ]) {
         expect(dalamDialog(find.text(teks)), findsOneWidget, reason: teks);
       }
-      expect(dalamDialog(find.text('Surat motivasi')), findsOneWidget);
-      expect(dalamDialog(find.text('Foto formal')), findsOneWidget);
     });
 
     testWidgets('tentor: data staf, nama mapel, dan pengalaman', (tester) async {
       await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
       await ketukDi(tester, find.byKey(const ValueKey('tab-peran-tentor')));
       await bukaDetail(tester, 't1');
-      for (final teks in ['Universitas Contoh', 'Matematika', '2023', 'Pengetahuan Kuantitatif, Penalaran Matematika', 'Pernah mengajar privat dua tahun.', 'Tampil di tim pengajar']) {
+      for (final teks in ['Matematika, Fakultas MIPA, Universitas Contoh (masuk 2023)', 'Pengetahuan Kuantitatif, Penalaran Matematika', 'Pernah mengajar privat dua tahun.', 'Tampil di tim pengajar']) {
         expect(dalamDialog(find.text(teks)), findsOneWidget, reason: teks);
       }
-      expect(dalamDialog(find.text('Tanggal lahir')), findsNothing);
     });
 
     testWidgets('foto dimuat malas lewat ambilFoto dengan indikator memuat', (tester) async {
@@ -322,7 +315,7 @@ void main() {
       await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1', foto: false)]), tinggi: 1400);
       await bukaDetail(tester, 'p1');
       expect(find.text('Tampilkan foto'), findsNothing);
-      expect(find.text('Pendaftar ini tidak mengunggah foto.'), findsOneWidget);
+      expect(find.text('Pendaftaran ini tidak punya foto.'), findsOneWidget);
     });
 
     testWidgets('catatan untuk pendaftar dan catatan internal tersimpan lewat repo', (tester) async {

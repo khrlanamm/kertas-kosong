@@ -25,7 +25,7 @@ const String _idBaru = 'kam-tes-baru';
 
 /// Peserta diterima program dengan [uid], [nama], dan [kelas].
 PendaftarProgram _peserta(String uid, String nama, {String? kelas = 'A', String status = 'diterima', String peran = 'peserta'}) {
-  final k = kasusSah('pendaftar').firstWhere((k) => k.nama == 'peserta dewasa tanpa wali, diterima berkelas');
+  final k = kasusSah('pendaftar').firstWhere((k) => k.nama == 'peserta dewasa gap year, diterima berkelas');
   final data = Map<String, dynamic>.from(k.data)
     ..['uid'] = uid
     ..['status'] = status

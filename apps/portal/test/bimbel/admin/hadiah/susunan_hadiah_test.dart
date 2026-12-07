@@ -42,14 +42,14 @@ void main() {
   });
 
   test('barisDariHadiah memberi nama dari pendaftar; yang bukan peserta lagi ditandai', () {
-    final p = pendaftarContoh(nama: 'peserta dewasa tanpa wali, diterima berkelas');
+    final p = pendaftarContoh(nama: 'peserta dewasa gap year, diterima berkelas');
     final baris = barisDariHadiah([_h(p.uid, 10), _h('hilang', 5)], [p]);
     expect(baris.map((b) => b.nama), containsAll([p.nama, 'Bukan peserta lagi']));
     expect(baris.firstWhere((b) => b.uid == p.uid).kelas, p.kelas);
   });
 
   test('calonDariTryout: hanya sesi berskor dan bukan uji; peringkat di antara yang berskor; teratas melewati bukan peserta', () {
-    final p = pendaftarContoh(nama: 'peserta dewasa tanpa wali, diterima berkelas');
+    final p = pendaftarContoh(nama: 'peserta dewasa gap year, diterima berkelas');
     final sesi = urutkanSesiTryout([
       const Sesi(id: '1', uid: 'luar', ujianId: 'u', nama: 'Luar', skorRata: 900),
       Sesi(id: '2', uid: p.uid, ujianId: 'u', nama: 'Peserta', skorRata: 800),

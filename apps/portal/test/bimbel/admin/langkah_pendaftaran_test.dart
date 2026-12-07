@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftaran.dart';
 
@@ -82,9 +83,11 @@ void main() {
     expect(p['kuota'], 200);
     expect(p['buka'], program.aturan(PeranProgram.peserta).buka!.millisecondsSinceEpoch);
     final pendaftaran = p['pendaftaran'] as Map;
-    expect((pendaftaran['peserta'] as Map).keys.toSet(), {'info', 'pertanyaan'});
+    expect((pendaftaran['peserta'] as Map).keys.toSet(), {'info', 'pertanyaan', 'jenjang'});
     expect((pendaftaran['tentor'] as Map)['kuota'], 20);
-    expect((pendaftaran['tentor'] as Map).keys.toSet(), {'buka', 'tutup', 'kuota', 'info', 'pertanyaan'});
+    expect((pendaftaran['tentor'] as Map).keys.toSet(), {'buka', 'tutup', 'kuota', 'info', 'pertanyaan', 'jenjang'});
+    // Jenjang yang sudah diatur tidak hilang saat disimpan (pemilihnya belum ada di layar ini).
+    expect((pendaftaran['peserta'] as Map)['jenjang'], program.aturan(PeranProgram.peserta).jenjang);
     expect((pendaftaran['fasilitator'] as Map)['kuota'], 14);
     expect(p['panduan'], {'peserta': 'Panduan peserta.', 'tentor': 'Panduan tentor.', 'fasilitator': 'Panduan fasilitator.'});
     expect(find.text('Tersimpan'), findsOneWidget);
@@ -126,16 +129,16 @@ void main() {
     expect(r2.panggilan.single.perubahan['tutup'], isNull);
   });
 
-  testWidgets('pertanyaan tambahan: tambah, validasi label dan panjang, hapus, dan batas lima', (tester) async {
+  testWidgets('pertanyaan tambahan: tambah, validasi label dan panjang, hapus, dan batas lima belas', (tester) async {
     final r = await _pasang(tester, programUbah());
     await ketuk(tester, find.widgetWithText(OutlinedButton, 'Tambah pertanyaan').first);
-    expect(find.text('Pertanyaan tambahan (2 dari 5)'), findsOneWidget);
+    expect(find.text('Pertanyaan tambahan (2 dari 15)'), findsOneWidget);
     expect(find.textContaining('Pertanyaan 2: tulis pertanyaannya'), findsOneWidget);
     await ketuk(tester, _simpan);
     expect(r.panggilan, isEmpty);
     await isi(tester, _kolom('Pertanyaan peserta 2'), 'Kelas berapa kamu?');
     await isi(tester, _kolom('Panjang jawaban maksimal 2'), '5000');
-    expect(find.textContaining('Pertanyaan 2: panjang jawaban 20 sampai 1000 karakter.'), findsOneWidget);
+    expect(find.textContaining('Pertanyaan 2: panjang jawaban 1 sampai ${Kontrak.batasPendaftaranTeksMaks} karakter.'), findsOneWidget);
     await isi(tester, _kolom('Panjang jawaban maksimal 2'), '120');
     await ketuk(tester, find.text('Wajib dijawab (pertanyaan peserta 2)'));
     await ketuk(tester, _simpan);
@@ -146,12 +149,12 @@ void main() {
     expect((tanya[1] as Map)['wajib'], isTrue);
     expect((tanya[1] as Map)['id'], matches(RegExp(r'^[a-z0-9]{1,12}$')));
 
-    final lima = programUbah(nama: 'lima pertanyaan tambahan');
-    await _pasang(tester, lima);
-    expect(find.text('Pertanyaan tambahan (5 dari 5)'), findsOneWidget);
+    final penuh = programUbah(nama: 'lima belas pertanyaan, lima di antaranya unggahan');
+    await _pasang(tester, penuh);
+    expect(find.text('Pertanyaan tambahan (15 dari 15)'), findsOneWidget);
     expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Tambah pertanyaan').first).onPressed, isNull);
-    await ketuk(tester, find.byTooltip('Hapus pertanyaan 5 untuk peserta'));
-    expect(find.text('Pertanyaan tambahan (4 dari 5)'), findsOneWidget);
+    await ketuk(tester, find.byTooltip('Hapus pertanyaan 15 untuk peserta'));
+    expect(find.text('Pertanyaan tambahan (14 dari 15)'), findsOneWidget);
   });
 
   testWidgets('simpan gagal: tetap belum disimpan', (tester) async {
@@ -179,7 +182,7 @@ void main() {
         final h = await telusuriSemua(tester);
         expect(h.teks, containsAll([
           'Pendaftaran Peserta',
-          'Pertanyaan tambahan (1 dari 5)',
+          'Pertanyaan tambahan (1 dari 15)',
           'Salin tautan peserta',
           '• Kuota harus 1 sampai 300.',
           'Pendaftaran Tentor',
