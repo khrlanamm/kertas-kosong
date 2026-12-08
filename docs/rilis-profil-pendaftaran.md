@@ -19,6 +19,10 @@ Rombakan profil akun dan formulir pendaftaran, berlaku untuk peserta, tentor, da
 8. Negara domisili dipilih lewat dialog dengan pencarian.
 9. Kebijakan privasi diperbarui; versi persetujuan `2026-12-08`.
 
+## Tambahan teks privasi, 8 Desember 2026
+
+Atas permintaan pemilik, "Hak kamu" di `/privasi` kini menyebut bahwa berkas jawaban pendaftaran bisa diganti, dan yang tidak wajib bisa dihapus. Hanya `hosting:kertas-kosong` yang di-deploy ulang. Versi persetujuan tetap `2026-12-08`: saat perubahan ini dibuat, produksi tidak punya program atau pendaftar, dan tidak ada akun yang menyetujui versi tersebut.
+
 ## Data produksi yang dihapus sebelum deploy
 
 - 20 akun uji `uji.*@example.com`, profilnya, dan 2 butir bank soal buatan mereka (`data-uji-e2e.mjs --bersihkan=e2e-20261203-144658`).
@@ -34,7 +38,6 @@ Sesudahnya tidak ada program di produksi. Program baru harus diberi pilihan stat
 ## Batasan yang diketahui
 
 - Pendaftaran seminar tidak menyalin foto profil.
-- Teks privasi belum menyebut bahwa berkas jawaban opsional bisa dihapus.
 - Pada ukuran HP di browser komputer, roda mouse tidak menggulir editor program selama panel "Kesiapan program" terbuka. Melipat panel mengatasinya. Penyebabnya belum diselidiki.
 
 ## Bila harus dibatalkan
