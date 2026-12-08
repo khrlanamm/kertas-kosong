@@ -19,6 +19,7 @@ import {
   BATAS,
   normalPertanyaanPendaftaran,
   periksaPertanyaanPendaftaran,
+  pertanyaanTersimpan,
   type BerkasMasukan,
   type IsianJawaban,
   type IsianMasukan,
@@ -42,6 +43,7 @@ const tipeCocok = (jenis: string, tipe: string): boolean => (jenis === "gambar" 
 /** Pertanyaan tersimpan di dokumen program dalam bentuk lengkap; butir yang rusak dilewati supaya tidak mengunci pendaftaran. */
 export function pertanyaanProgram(daftar: readonly unknown[]): PertanyaanPendaftaran[] {
   return daftar
+    .map(pertanyaanTersimpan)
     .filter((q) => {
       const r = rekam(q);
       return typeof r.id === "string" && typeof r.label === "string";

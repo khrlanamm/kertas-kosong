@@ -1009,6 +1009,41 @@ describe("periksaProgram: dokumen lama dari klien lama", () => {
   });
 });
 
+describe("periksaProgram: pertanyaan tersimpan dari sebelum ada jenis", () => {
+  /** Bentuk lama: `{id, label, wajib, maks?}` saja, tanpa jenjang. */
+  const PERTANYAAN_LAMA = [{ id: "motivasi", label: "Surat motivasi", wajib: true, maks: 1000 }, { id: "qlama", label: "Asal info", wajib: false }];
+  const pendaftaranLama = () => {
+    const p = pendaftaranMs();
+    return { ...p, peserta: { info: "", pertanyaan: PERTANYAAN_LAMA } };
+  };
+  const BENTUK_BARU = [
+    { id: "motivasi", label: "Surat motivasi", keterangan: "", jenis: "teks", wajib: true, banyak: false, opsi: [], maks: 1000, tampilJika: null, ilustrasi: null },
+    { id: "qlama", label: "Asal info", keterangan: "", jenis: "teks", wajib: false, banyak: false, opsi: [], maks: 300, tampilJika: null, ilustrasi: null },
+  ];
+
+  test("kolom lain tetap bisa disimpan tanpa menulis ulang pendaftaran", () => {
+    const h = harusOk(periksa(lamaBimbel({ pendaftaran: pendaftaranLama() }), { judul: "Judul Baru" }));
+    assert.deepEqual(h.tulis, { judul: "Judul Baru" });
+    assert.deepEqual(h.dokumenBaru.pendaftaran.peserta.pertanyaan, BENTUK_BARU);
+  });
+
+  test("program terbit dengan pertanyaan lama bisa diselesaikan", () => {
+    const lama = lamaBimbel({ status: "terbit", uji: true, pendaftaran: pendaftaranLama() });
+    harusOk(periksa(lama, { status: "selesai" }, { konfirmasi: lama.judul }));
+  });
+
+  test("salinan program lama menulis bentuk baru", () => {
+    const susun = susunPerubahanSalinan(lamaBimbel({ pendaftaran: pendaftaranLama() }), "Angkatan Baru", "2027-06-07");
+    assert.equal(susun.ok, true);
+    const h = harusOk(buat("bimbel", susun.perubahan));
+    assert.deepEqual(h.dokumenBaru.pendaftaran.peserta.pertanyaan, BENTUK_BARU);
+  });
+
+  test("kiriman klien tetap wajib menyebut jenis", () => {
+    harusGagal(periksa(lamaBimbel(), { pendaftaran: pendaftaranLama() }), /jenis/);
+  });
+});
+
 describe("periksaProgram: bentuk dokumen sebagai jaring terakhir", () => {
   test("pertanyaan pendaftaran: lebih dari 15, id ganda, id huruf besar, dan lebih dari 5 unggahan ditolak", () => {
     const lama = lamaBimbel();

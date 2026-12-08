@@ -2665,6 +2665,28 @@ export function normalPertanyaanPendaftaran(m: MasukanPertanyaanPendaftaran): Pe
   } as PertanyaanPendaftaran;
 }
 
+/**
+ * Pertanyaan yang sudah TERSIMPAN dari sebelum ada jenis (`{id, label, wajib, maks?}`) dibaca sebagai pertanyaan teks.
+ * Hanya untuk dokumen yang sudah ada: kiriman klien tetap wajib menyebut `jenis`. Nilai lain dikembalikan apa adanya.
+ */
+export function pertanyaanTersimpan(q: unknown): unknown {
+  if (q === null || typeof q !== "object" || Array.isArray(q)) return q;
+  const r = q as Record<string, unknown>;
+  if (r.jenis !== undefined || typeof r.id !== "string" || typeof r.label !== "string") return q;
+  return normalPertanyaanPendaftaran({ ...r, jenis: "teks", wajib: r.wajib === true } as unknown as MasukanPertanyaanPendaftaran);
+}
+
+/** `pendaftaran` tersimpan dengan pertanyaan semua peran lewat `pertanyaanTersimpan`. */
+export function pendaftaranTersimpan(pendaftaran: unknown): unknown {
+  if (pendaftaran === null || typeof pendaftaran !== "object" || Array.isArray(pendaftaran)) return pendaftaran;
+  return Object.fromEntries(
+    Object.entries(pendaftaran as Record<string, unknown>).map(([peran, nilai]) => {
+      const daftar = (nilai as { pertanyaan?: unknown } | null)?.pertanyaan;
+      return [peran, Array.isArray(daftar) ? { ...(nilai as object), pertanyaan: daftar.map(pertanyaanTersimpan) } : nilai];
+    }),
+  );
+}
+
 /** Bentuk dan silang daftar pertanyaan pendaftaran tersimpan: satu pilihan saja, tanpa syarat tampil. */
 export function periksaPertanyaanPendaftaran(pertanyaan: readonly unknown[], jalur = "pertanyaan"): string[] {
   const g: string[] = [];

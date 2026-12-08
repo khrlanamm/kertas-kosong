@@ -187,6 +187,11 @@ describe("pertanyaan pendaftaran (A-165)", () => {
     const hasil = J.pertanyaanProgram([q("a", "teks"), null, { id: "b" }, { id: "c", label: "C", jenis: "asing", wajib: true }]);
     assert.deepEqual(hasil.map((x) => x.id), ["a"]);
   });
+
+  test("pertanyaan tersimpan dari sebelum ada jenis tetap ditanyakan sebagai teks", () => {
+    const hasil = J.pertanyaanProgram([{ id: "motivasi", label: "Surat motivasi", wajib: true, maks: 1000 }]);
+    assert.deepEqual(hasil.map((x) => [x.id, x.jenis, x.wajib, x.maks]), [["motivasi", "teks", true, 1000]]);
+  });
 });
 
 describe("gambar ilustrasi (A-166)", () => {

@@ -4,6 +4,7 @@ import {
   POIN_BAWAAN,
   awalHariWibMs,
   geserTanggal,
+  pendaftaranTersimpan,
   tanggalWibValid,
   type JenisProgram,
   type PertanyaanPendaftaran,
@@ -169,7 +170,7 @@ export function susunPerubahanSalinan(sumber: Readonly<DokumenProgram>, judul: s
   if (typeof polos.berakhir === "number") perubahan.berakhir = geserWaktu(polos.berakhir);
 
   if (polos.pendaftaran !== undefined) {
-    const pendaftaran = polos.pendaftaran;
+    const pendaftaran = pendaftaranTersimpan(polos.pendaftaran);
     if (!adalahObjek(pendaftaran)) {
       perubahan.pendaftaran = pendaftaran;
     } else {

@@ -7,6 +7,7 @@ import {
   batasBerakhirMinimalMs,
   geserTanggal,
   normalPertanyaanPendaftaran,
+  pendaftaranTersimpan,
   pertemuanDalamFase,
   periksaBentukDokumen,
   tanggalWibValid,
@@ -314,6 +315,8 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     dasar.uji = typeof perubahan.uji === "boolean" ? perubahan.uji : m.uji === true;
     delete terapan.uji;
   }
+  // Pertanyaan lama di dokumen tersimpan tidak boleh mengunci penyimpanan kolom lain atau penyelesaian program.
+  if (dasar.pendaftaran !== undefined) dasar.pendaftaran = pendaftaranTersimpan(dasar.pendaftaran);
   if (terapan.pendaftaran !== undefined) terapan.pendaftaran = rapikanPertanyaan(terapan.pendaftaran);
   const gabung: DokumenProgram = { ...dasar, ...terapan };
   if (gabung.dibuat === undefined) gabung.dibuat = sekarangMs;
