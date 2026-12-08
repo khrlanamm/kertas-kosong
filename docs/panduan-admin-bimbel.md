@@ -97,7 +97,7 @@ Setiap kartu peran punya bagian **Status yang boleh mendaftar**. Contoh: bimbel 
 
 ### 4.2 Pertanyaan pendaftaran
 
-Di atas daftar pertanyaan tiap kartu peran ada kotak **Data otomatis**, tertutup di awal; ketuk untuk membukanya. Isinya nama data yang sudah terkumpul tanpa ditanyakan: **Data profil** (foto, nama, email, nomor WhatsApp, tanggal lahir, dan domisili), **Data status** untuk status yang sedang dicentang (daftarnya berubah begitu centang diubah), dan **Isian bawaan formulir** (persetujuan, izin orang tua untuk yang di bawah 18 tahun, serta mapel, pengalaman, dan kesanggupan untuk tentor dan fasilitator). Buat pertanyaan hanya untuk yang belum ada di situ. Di seminar, foto wajib ada di profil pendaftar tetapi tidak tersalin ke pendaftaran.
+Di atas daftar pertanyaan tiap kartu peran ada kotak **Data otomatis**, tertutup di awal; ketuk untuk membukanya. Isinya nama data yang sudah terkumpul tanpa ditanyakan: **Data profil** (foto, nama, email, nomor WhatsApp, username Instagram, tanggal lahir, dan domisili), **Data status** untuk status yang sedang dicentang (daftarnya berubah begitu centang diubah), dan **Isian bawaan formulir** (persetujuan, izin orang tua untuk yang di bawah 18 tahun, serta mapel, pengalaman, dan kesanggupan untuk tentor dan fasilitator). Buat pertanyaan hanya untuk yang belum ada di situ. Di seminar, foto wajib ada di profil pendaftar tetapi tidak tersalin ke pendaftaran.
 
 Tekan **Tambah pertanyaan** di kartu peran. Paling banyak 15 per peran, dan paling banyak 5 di antaranya berupa unggahan.
 
@@ -125,7 +125,7 @@ Tekan **Simpan** setelah mengisi semua kartu.
 
 Tautan pendaftaran untuk dibagikan ada di bawah tiap kartu, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
 
-Pendaftar tidak mengetik ulang data diri. Sebelum bisa membuka halaman lain, setiap akun melengkapi **Profil**: data diri, nomor WhatsApp, alamat, status pendidikan dengan sekolah atau kampusnya, dan Foto Profil. Formulir pendaftaran menampilkan semuanya, terkunci, di bagian **Data dari profil**, dalam dua kotak **Data profil** dan **Data status** yang terbuka di awal dan bisa ditutup. Untuk menggantinya, pendaftar menekan **Ubah di profil**, menyimpan di halaman Profil, lalu kembali ke formulir. Profil yang belum lengkap memblokir pengiriman dengan tombol **Lengkapi di profil**.
+Pendaftar tidak mengetik ulang data diri. Sebelum bisa membuka halaman lain, setiap akun melengkapi **Profil**: data diri, nomor WhatsApp, username Instagram, alamat, status pendidikan dengan sekolah atau kampusnya, dan Foto Profil. Formulir pendaftaran menampilkan semuanya, terkunci, di bagian **Data dari profil**, dalam dua kotak **Data profil** dan **Data status** yang terbuka di awal dan bisa ditutup. Untuk menggantinya, pendaftar menekan **Ubah di profil**, menyimpan di halaman Profil, lalu kembali ke formulir. Profil yang belum lengkap memblokir pengiriman dengan tombol **Lengkapi di profil**.
 
 Data di pendaftaran adalah salinan saat formulir dikirim; perubahan profil sesudahnya baru masuk bila pendaftar mengirim ulang. Pengecualian: Foto Profil. Satu akun punya satu foto, disalin ke setiap pendaftaran bimbel, dan bila diganti di Profil, salinan di pendaftaran yang masih berjalan ikut diganti.
 
@@ -282,11 +282,13 @@ Di hari acara:
 6. Hadir yang salah: buka saringan **Sudah hadir**, lalu tekan **Hapus hadir** pada nama itu dan konfirmasi.
 7. Bila kode bocor ke luar ruangan, tekan **Putar ulang kode**. Kode lama langsung mati; yang sudah hadir tidak terpengaruh.
 8. Setelah sesi absen selesai, tekan **Tutup absen** dan konfirmasi. Yang sudah hadir tetap tercatat.
-9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah atau kampus, status pendaftaran, hadir atau tidak, jam hadir, dan caranya). Berkas ini tidak memuat nomor WhatsApp, alamat, atau tanggal lahir; data lengkap ada di CSV langkah **Pendaftar**.
+9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah atau kampus, status pendaftaran, hadir atau tidak, jam hadir, dan caranya). Berkas ini tidak memuat nomor WhatsApp, username Instagram, alamat, atau tanggal lahir; data lengkap ada di CSV langkah **Pendaftar**.
 
 Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Syaratnya sama dengan pendaftaran biasa: profil lengkap termasuk Foto Profil, status yang diterima, dan semua pertanyaan wajib. Orang yang belum punya akun perlu membuat akun, memverifikasi email, dan melengkapi profil dulu, jadi minta peserta melakukannya sebelum datang. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
 
 Setelah program ditandai selesai, absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
+
+Di beranda siswa, seminar tampil di kartu **Seminar** selama pendaftarannya dibuka atau akan dibuka, dan tetap tampil bagi yang sudah mendaftar sampai Anda menandai program selesai. Seminar uji coba hanya terlihat oleh admin dan oleh yang sudah mendaftar di sana.
 
 Batasan saat ini: tidak ada pengingat otomatis untuk menutup absen; absen tertutup sendiri setelah 4 jam.
 
@@ -375,7 +377,7 @@ Cara yang tersedia di portal sekarang:
 
 - Per orang: buka panel detail di langkah **Pendaftar**, tekan **Hapus pendaftar**, ketik HAPUS, lalu tekan **Hapus data**. Seluruh data orang itu di program tersebut terhapus, termasuk foto, absen, dan poin.
 - Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), atau **Hapus akun saya** (ketik HAPUS).
-- Yang tetap ada setelah itu: profil akun orang itu beserta data yang diisinya di Profil (nomor WhatsApp, alamat, tanggal lahir, pendidikan, minat) dan Foto Profil, sampai akunnya dihapus; rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
+- Yang tetap ada setelah itu: profil akun orang itu beserta data yang diisinya di Profil (nomor WhatsApp, username Instagram, alamat, tanggal lahir, pendidikan, minat) dan Foto Profil, sampai akunnya dihapus; rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
 
 > Penghapusan otomatis: fungsi `retensi` menghapus data peserta setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi, slot, dan bank soal tetap). Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
 
