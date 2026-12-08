@@ -101,7 +101,7 @@ void main() {
     final repo = _repo([]);
     final p = await pasangDaftar(tester, lokasi: '/daftar/tentor', repo: repo);
     expect(find.text('Pendaftaran tentor belum dibuka'), findsOneWidget);
-    expect(find.text('Pantau Instagram kami untuk kabar terbaru.'), findsOneWidget);
+    expect(find.text('Pantau Instagram kami untuk kabar terbaru'), findsOneWidget);
     await ketuk(tester, find.text('Lihat semua program'));
     expect(p.lokasi, '/daftar');
   });
@@ -117,7 +117,7 @@ void main() {
     final repo = _repo([programDaftar()]);
     await pasangDaftar(tester, lokasi: '/daftar/peserta', repo: repo, sekarang: waktuSesudahTutup);
     expect(find.text('Pendaftaran peserta belum dibuka'), findsOneWidget);
-    expect(find.text('Pantau Instagram kami untuk kabar terbaru.'), findsOneWidget);
+    expect(find.text('Pantau Instagram kami untuk kabar terbaru'), findsOneWidget);
   });
 
   testWidgets('memuat: indikator dan pesan', (tester) async {

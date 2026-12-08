@@ -14,6 +14,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
+import '../daftar/bantu_daftar.dart' show seminarDaftar, siapkanLokal, waktuBuka;
 import 'bantu_rute.dart';
 import '../bantu/bantu_telusur.dart';
 
@@ -48,6 +49,7 @@ Future<_Hasil> _pasang(
   DateTime? waktu,
   FakeFungsiBimbel? fungsi,
   FakeRepoBimbel? repoLain,
+  List<ProgramBimbel>? terbit,
   double lebar = 390,
   double tinggi = 844,
   double skala = 1.0,
@@ -62,6 +64,7 @@ Future<_Hasil> _pasang(
     if (slot != null) repo.isiSlot(anggota.programId, slot);
   }
   if (anggota != null) isiKosongAnggota(repo, anggota, slot: anggota.peran == PeranProgram.peserta);
+  if (terbit != null) repo.isiProgramTerbit(terbit);
   final f = fungsi ?? FakeFungsiBimbel();
   final router = _router();
   await pasangRouter(
@@ -85,6 +88,31 @@ Keanggotaan _pesertaTanpaKelas() => anggotaDiterima(PeranProgram.peserta, tanpaK
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
 
 void main() {
+  group('seminar di beranda anggota', () {
+    setUpAll(siapkanLokal);
+
+    for (final peran in PeranProgram.values) {
+      for (final (lebar, skala) in [(360.0, 2.0), (1280.0, 1.0)]) {
+        testWidgets('${peran.name} ${lebar.toInt()} skala $skala: seminar yang pendaftarannya dibuka tampil', (tester) async {
+          await _pasang(
+            tester,
+            anggota: anggotaDiterima(peran),
+            program: programContoh(),
+            slot: const [],
+            terbit: [seminarDaftar()],
+            waktu: waktuBuka,
+            lebar: lebar,
+            tinggi: 2400,
+            skala: skala,
+          );
+          await tester.scrollUntilVisible(find.text('Seminar Contoh'), 300, scrollable: find.byType(Scrollable).first);
+          expect(find.text('Seminar Contoh'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+
   group('keadaan data', () {
     testWidgets('memuat: pesan memuat', (tester) async {
       await _pasang(tester, isiKeanggotaan: false, tunggu: false);

@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/model.dart' show Kuliah, Minat, Peran, Pengguna;
+import 'package:portal/data/model.dart' show Kuliah, Minat, Pendaftar, Peran, Pengguna;
 import 'package:portal/data/providers.dart' show penggunaProvider;
 import 'package:portal/halaman/bimbel/daftar/halaman_daftar.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_daftar_peran.dart';
@@ -70,6 +70,7 @@ Pengguna penggunaLengkap({
   String jenjang = Kontrak.jenjangSma,
   bool tanpaIsi = false,
   String noHp = '081234567890',
+  String instagram = 'rani.contoh',
   String negara = '',
   String kotaLuar = '',
   String kota = 'Kota Contoh',
@@ -86,6 +87,7 @@ Pengguna penggunaLengkap({
     email: 'rani@contoh.id',
     peran: Peran.siswa,
     noHp: noHp,
+    instagram: instagram,
     tanggalLahir: tanggalLahir,
     negara: negara,
     kotaLuar: kotaLuar,
@@ -213,6 +215,8 @@ Future<Pasangan> pasangDaftar(
   Stream<Pengguna?>? aliranPengguna,
   DateTime? sekarang,
   PenyimpanDrafMemori? draf,
+  List<Pendaftar> pendaftaranKabar = const [],
+  Stream<List<Pendaftar>>? aliranPendaftaranKabar,
   List<Override> tambahan = const [],
   double lebar = 390,
   double tinggi = 844,
@@ -231,7 +235,14 @@ Future<Pasangan> pasangDaftar(
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        ...overrideBimbel(repo: r, fungsi: f, uid: uidPesertaContoh, sekarang: sekarang ?? waktuBuka),
+        ...overrideBimbel(
+          repo: r,
+          fungsi: f,
+          uid: uidPesertaContoh,
+          sekarang: sekarang ?? waktuBuka,
+          pendaftaranKabar: pendaftaranKabar,
+          aliranPendaftaranKabar: aliranPendaftaranKabar,
+        ),
         penggunaProvider.overrideWith((ref) => aliranPengguna ?? Stream<Pengguna?>.value(pengguna ?? penggunaLengkap())),
         penyimpanDrafProvider.overrideWithValue(d),
         ...tambahan,

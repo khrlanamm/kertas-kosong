@@ -202,13 +202,14 @@ List<Override> overrideBimbel({
   bool akun = true,
   DateTime? sekarang,
   List<Pendaftar> pendaftaranKabar = const [],
+  Stream<List<Pendaftar>>? aliranPendaftaranKabar,
   FakeRepoSertifikat? sertifikat,
 }) => [
   if (fungsi != null) fungsiBimbelProvider.overrideWithValue(fungsi),
   if (repo != null) repoBimbelProvider.overrideWithValue(repo),
   repoSertifikatProvider.overrideWithValue(sertifikat ?? FakeRepoSertifikat()),
   if (akun) authPalsu(uid),
-  if (akun) pendaftaranKabarSayaProvider.overrideWith((ref) => Stream<List<Pendaftar>>.value(pendaftaranKabar)),
+  if (akun) pendaftaranKabarSayaProvider.overrideWith((ref) => aliranPendaftaranKabar ?? Stream<List<Pendaftar>>.value(pendaftaranKabar)),
   if (sekarang != null) ...[jamTetap(sekarang), detakTetap(sekarang)],
   // Pemuatan aset tidak selesai di jam palsu tes widget; formulir profil memakai daftar kecil ini.
   wilayahProvider.overrideWith((ref) => wilayahContoh),

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/model.dart' show Pengguna, Peran;
+import 'package:portal/data/model.dart' show Pendaftar, Pengguna, Peran, StatusPendaftar;
+import 'package:portal/konfigurasi.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -26,7 +30,7 @@ void main() {
   testWidgets('kosong: pesan ramah', (tester) async {
     await pasangDaftar(tester, repo: _repoDengan([]));
     expect(find.text('Belum ada pendaftaran yang dibuka.'), findsOneWidget);
-    expect(find.text('Pantau Instagram kami.'), findsOneWidget);
+    expect(find.text('Pantau Instagram kami'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -44,7 +48,7 @@ void main() {
     expect(find.text('Coba lagi'), findsNothing);
   });
 
-  testWidgets('berisi: kartu program bimbel terbit dengan struktur, fase, dan tiga baris peran; seminar, draf, dan selesai tidak tampil', (tester) async {
+  testWidgets('berisi: kartu program bimbel terbit dengan struktur, fase, dan tiga baris peran; draf dan selesai tidak tampil', (tester) async {
     final repo = _repoDengan([
       programSemuaJenjang(),
       seminarDaftar(),
@@ -53,7 +57,7 @@ void main() {
     ]);
     await pasangDaftar(tester, repo: repo);
     expect(find.text('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
-    expect(find.text('Seminar Contoh'), findsNothing);
+    expect(find.text('Seminar Contoh'), findsOneWidget);
     expect(find.text('Program Draf'), findsNothing);
     expect(find.text('Program Selesai'), findsNothing);
     expect(find.text('2 kelas, 7 mapel, 3 fase'), findsOneWidget);
@@ -63,7 +67,8 @@ void main() {
       expect(find.text(peran), findsOneWidget);
       expect(find.text('Daftar sebagai $peran'), findsOneWidget);
     }
-    expect(find.textContaining('Dibuka sampai'), findsNWidgets(3));
+    // Tiga baris peran bimbel dan satu baris seminar.
+    expect(find.textContaining('Dibuka sampai'), findsNWidgets(4));
     expect(find.text('Kuota 200 orang, tersisa 200.'), findsOneWidget);
     expect(find.text('Kuota 14 orang, tersisa 14.'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
@@ -186,6 +191,121 @@ void main() {
       expect(find.text('Ubah data'), findsNothing);
       expect(find.text('Buka beranda'), findsOneWidget);
     });
+  });
+
+  group('seminar di beranda', () {
+    const sid = 'seminar-1';
+    Pendaftar milik(StatusPendaftar status) => Pendaftar(
+      uid: uidPesertaContoh,
+      programId: sid,
+      email: 'rani@contoh.id',
+      status: status,
+      data: penggunaLengkap(),
+    );
+
+    testWidgets('pendaftaran dibuka: tampil tanpa keadaan kosong, mengetuk membuka halaman seminar', (tester) async {
+      final repo = _repoDengan([seminarDaftar()])..isiProgram(sid, seminarDaftar());
+      final p = await pasangDaftar(tester, repo: repo);
+      expect(find.text('Beranda'), findsOneWidget);
+      expect(find.text('Seminar'), findsOneWidget);
+      expect(find.textContaining('Sabtu, 6 Maret 2027'), findsOneWidget);
+      expect(find.textContaining('Dibuka sampai'), findsOneWidget);
+      expect(find.text('Belum ada pendaftaran yang dibuka.'), findsNothing);
+      expect(find.text('Pilih programmu'), findsNothing);
+      await ketuk(tester, find.text('Seminar Contoh'));
+      expect(p.lokasi, '/program/$sid');
+    });
+
+    testWidgets('akan dibuka: tampil dengan tanggal buka', (tester) async {
+      await pasangDaftar(tester, repo: _repoDengan([seminarDaftar()]), sekarang: waktuSebelumBuka);
+      expect(find.text('Seminar Contoh'), findsOneWidget);
+      expect(find.textContaining('Belum dibuka. Pendaftaran dibuka'), findsOneWidget);
+    });
+
+    testWidgets('sudah ditutup dan belum mendaftar: tidak tampil', (tester) async {
+      await pasangDaftar(tester, repo: _repoDengan([seminarDaftar()]), sekarang: waktuSesudahTutup);
+      expect(find.text('Seminar Contoh'), findsNothing);
+      expect(find.text('Belum ada pendaftaran yang dibuka.'), findsOneWidget);
+    });
+
+    for (final status in StatusPendaftar.values) {
+      testWidgets('sudah mendaftar (${status.name}): tampil dengan statusnya walau pendaftaran sudah ditutup', (tester) async {
+        await pasangDaftar(tester, repo: _repoDengan([seminarDaftar()]), sekarang: waktuSesudahTutup, pendaftaranKabar: [milik(status)]);
+        expect(find.text('Seminar Contoh'), findsOneWidget);
+        expect(find.text(status.label), findsOneWidget);
+        expect(find.text('Belum ada pendaftaran yang dibuka.'), findsNothing);
+      });
+    }
+
+    testWidgets('seminar uji coba: hanya terlihat oleh yang sudah mendaftar', (tester) async {
+      final uji = seminarDaftar(timpa: {'uji': true});
+      await pasangDaftar(tester, repo: _repoDengan([uji]));
+      expect(find.text('Seminar Contoh'), findsNothing);
+
+      await pasangDaftar(tester, repo: _repoDengan([uji]), pendaftaranKabar: [milik(StatusPendaftar.diterima)]);
+      expect(find.text('Seminar Contoh'), findsOneWidget);
+      expect(find.text('Diterima'), findsOneWidget);
+    });
+
+    testWidgets('seminar yang ditandai selesai tidak tampil walau sudah mendaftar', (tester) async {
+      await pasangDaftar(
+        tester,
+        repo: _repoDengan([seminarDaftar(timpa: {'status': 'selesai'})]),
+        pendaftaranKabar: [milik(StatusPendaftar.diterima)],
+      );
+      expect(find.text('Seminar Contoh'), findsNothing);
+      expect(find.text('Belum ada pendaftaran yang dibuka.'), findsOneWidget);
+    });
+
+    testWidgets('pendaftaran sendiri belum datang: memuat, bukan keadaan kosong atau "dibuka"', (tester) async {
+      final aliran = StreamController<List<Pendaftar>>();
+      addTearDown(aliran.close);
+      await pasangDaftar(tester, repo: _repoDengan([seminarDaftar()]), aliranPendaftaranKabar: aliran.stream, tunggu: false);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Memuat program'), findsOneWidget);
+      expect(find.textContaining('Dibuka sampai'), findsNothing);
+      expect(find.text('Belum ada pendaftaran yang dibuka.'), findsNothing);
+      aliran.add([milik(StatusPendaftar.diterima)]);
+      await tester.pumpAndSettle();
+      expect(find.text('Diterima'), findsOneWidget);
+    });
+
+    testWidgets('pendaftaran sendiri gagal dimuat: diberi tahu dengan Coba lagi', (tester) async {
+      await pasangDaftar(
+        tester,
+        repo: _repoDengan([seminarDaftar()]),
+        aliranPendaftaranKabar: Stream<List<Pendaftar>>.error(const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau)),
+      );
+      expect(find.text('Status pendaftaran seminarmu belum bisa dimuat.'), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+      expect(find.text('Seminar Contoh'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('anggota program: judul halaman tetap "Daftar program"', (tester) async {
+      final repo = _repoDengan([programDaftar()])
+        ..isiKeanggotaan(uidPesertaContoh, keanggotaanContoh())
+        ..isiProgram(_pid, programDaftar());
+      await pasangDaftar(tester, repo: repo);
+      expect(find.text('Daftar program'), findsOneWidget);
+      expect(find.text('Beranda'), findsNothing);
+    });
+  });
+
+  testWidgets('keadaan kosong: mengetuk Instagram membuka akun komunitas', (tester) async {
+    final dibuka = <String>[];
+    await pasangDaftar(
+      tester,
+      repo: _repoDengan([]),
+      tambahan: [
+        pembukaTautanProvider.overrideWithValue((url) async {
+          dibuka.add(url);
+          return true;
+        }),
+      ],
+    );
+    await ketuk(tester, find.text('Pantau Instagram kami'));
+    expect(dibuka, [Konfigurasi.urlInstagram]);
   });
 
   group('ukuran layar dan skala teks', () {

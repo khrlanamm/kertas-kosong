@@ -12,6 +12,7 @@ import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/kepala_halaman.dart';
+import '../../../widget/tautan_instagram.dart';
 import '../../../widget/umum.dart';
 import 'form/baris_peran.dart';
 import 'form/penyedia_daftar.dart';
@@ -80,8 +81,17 @@ class HalamanDaftarPeran extends ConsumerWidget {
           isi: Kosong(
             ikon: Icons.event_busy_outlined,
             judul: 'Pendaftaran $namaPeran belum dibuka',
-            pesan: akan.isEmpty ? 'Pantau Instagram kami untuk kabar terbaru.' : 'Pendaftaran $namaPeran dibuka ${formatTanggalSingkat(akan.first)}.',
-            aksi: FilledButton(onPressed: () => context.go(Rute.daftar), child: const Text('Lihat semua program')),
+            pesan: akan.isEmpty ? null : 'Pendaftaran $namaPeran dibuka ${formatTanggalSingkat(akan.first)}.',
+            aksi: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (akan.isEmpty) ...[
+                  const TautanInstagram(teks: 'Pantau Instagram kami untuk kabar terbaru'),
+                  const SizedBox(height: Jarak.s3),
+                ],
+                FilledButton(onPressed: () => context.go(Rute.daftar), child: const Text('Lihat semua program')),
+              ],
+            ),
           ),
         );
       },

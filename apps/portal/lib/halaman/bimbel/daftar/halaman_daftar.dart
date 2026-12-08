@@ -13,17 +13,17 @@ import '../../../tema.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
-import '../../../util/waktu.dart';
 import '../../../widget/kepala_halaman.dart';
-import '../../../widget/spanduk.dart';
+import '../../../widget/tautan_instagram.dart';
 import '../../../widget/umum.dart';
+import 'bagian_seminar.dart';
 import 'form/baris_peran.dart';
 import 'form/kartu_status.dart';
 import 'form/penyedia_daftar.dart';
 
-/// Daftar program bimbel yang pendaftarannya terbuka (rute /daftar). Seminar tidak didaftar di sini, kecuali spanduk di
-/// atas untuk seminar yang absennya sedang dibuka (tautan ke `/absen?p=<id>`). Tiap kartu menunjukkan keadaan pendaftaran
-/// tiga peran; bila akun sudah mendaftar di program itu, kartu menampilkan statusnya.
+/// Beranda akun yang belum menjadi anggota program, dan daftar program bagi yang lain (rute /daftar). Di atas bagian Seminar
+/// ([BagianSeminar]: spanduk absen, seminar yang didaftar, dan yang dibuka), lalu program bimbel yang pendaftarannya terbuka.
+/// Tiap kartu bimbel menunjukkan keadaan pendaftaran tiga peran; bila akun sudah mendaftar, kartu menampilkan statusnya.
 class HalamanDaftar extends ConsumerWidget {
   const HalamanDaftar({super.key});
 
@@ -33,42 +33,37 @@ class HalamanDaftar extends ConsumerWidget {
     // Jam menit: jendela pendaftaran tidak butuh detik, dan seluruh daftar tidak perlu dibangun ulang tiap detik.
     final sekarang = ref.watch(sekarangMenitProvider);
     final admin = ref.watch(penggunaProvider).value?.admin ?? false;
+    final anggota = ref.watch(konteksSayaProvider.select((a) => a.value != null));
+    final seminar = ref.watch(seminarRumahProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Daftar program'), actions: const [MenuAkun()]),
+      appBar: AppBar(title: Text(anggota || admin ? 'Daftar program' : 'Beranda'), actions: const [MenuAkun()]),
       body: program.when(
         loading: () => const Memuat(pesan: 'Memuat program'),
         error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programTerbitBimbelProvider)),
         data: (semua) {
           final daftar = programBimbelTerbuka(semua, sekarang, sertakanUji: admin);
-          final seminar = seminarAbsenDibuka(semua, sekarang, sertakanUji: admin);
           return ListView(
             children: [
               Lebar(
                 maks: 760,
-                child: daftar.isEmpty
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final p in seminar) _SpandukAbsenSeminar(program: p),
-                          const Kosong(
-                            ikon: Icons.event_busy_outlined,
-                            judul: 'Belum ada pendaftaran yang dibuka.',
-                            pesan: 'Pantau Instagram kami.',
-                          ),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final p in seminar) _SpandukAbsenSeminar(program: p),
-                          const KepalaHalaman(
-                            judul: 'Pilih programmu',
-                            keterangan: 'Pilih peran yang kamu minati. Satu akun hanya bisa terdaftar di satu program yang sedang berjalan.',
-                          ),
-                          for (final p in daftar)
-                            Padding(padding: const EdgeInsets.only(bottom: Jarak.s4), child: _KartuProgram(program: p, sekarang: sekarang)),
-                        ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const BagianSeminar(jarakBawah: Jarak.s4),
+                    if (daftar.isNotEmpty) ...[
+                      const KepalaHalaman(
+                        judul: 'Pilih programmu',
+                        keterangan: 'Pilih peran yang kamu minati. Satu akun hanya bisa terdaftar di satu program bimbel yang sedang berjalan.',
                       ),
+                      for (final p in daftar)
+                        Padding(padding: const EdgeInsets.only(bottom: Jarak.s4), child: _KartuProgram(program: p, sekarang: sekarang)),
+                    ] else if (seminar.memuat)
+                      const Memuat(pesan: 'Memuat program')
+                    // Spanduk absen saja bukan pendaftaran yang dibuka: keadaan kosong tetap tampil di bawahnya.
+                    else if (seminar.daftar.isEmpty && !seminar.galat)
+                      const Kosong(ikon: Icons.event_busy_outlined, judul: 'Belum ada pendaftaran yang dibuka.', aksi: TautanInstagram()),
+                  ],
+                ),
               ),
             ],
           );
@@ -137,33 +132,6 @@ class _KartuProgram extends ConsumerWidget {
               child: TextButton(onPressed: () => context.push(Rute.program(program.id)), child: const Text('Lihat detail program')),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Spanduk seminar yang absennya sedang dibuka, dengan tombol **Absen** ke halaman absen seminar.
-class _SpandukAbsenSeminar extends StatelessWidget {
-  const _SpandukAbsenSeminar({required this.program});
-
-  final ProgramBimbel program;
-
-  @override
-  Widget build(BuildContext context) {
-    final sampai = program.absenSampai;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Jarak.s4),
-      child: Spanduk(
-        key: ValueKey('spanduk-absen-${program.id}'),
-        nada: Nada.sukses,
-        ikon: Icons.qr_code_2,
-        judul: 'Absen ${program.judul.isEmpty ? 'seminar' : program.judul} sedang dibuka',
-        pesan: '${sampai == null ? '' : 'Sampai ${formatJam(sampai)}. '}Pindai QR di layar panitia, atau ketik kodenya di halaman absen.',
-        aksi: FilledButton.icon(
-          onPressed: () => context.push(Rute.absen(programId: program.id)),
-          icon: const Icon(Icons.how_to_reg_outlined),
-          label: const Text('Absen'),
         ),
       ),
     );

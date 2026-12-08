@@ -19,6 +19,7 @@ import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import '../daftar/bagian_seminar.dart';
 import '../../kabar/kartu_kabar_terbaru.dart';
 import '../konsultasi/kartu_konsultasi.dart';
 import 'halaman_kelola_materi.dart';
@@ -107,6 +108,7 @@ class BerandaTentor extends ConsumerWidget {
                 },
               ),
               const SizedBox(height: Jarak.s6),
+              const BagianSeminar(jarakBawah: Jarak.s4),
               const KartuKabarTerbaru(jarakBawah: Jarak.s4),
               _KartuSoalSaya(uid: uid),
               if (program?.konsultasiTerbuka ?? false) ...[const SizedBox(height: Jarak.s4), const KartuKonsultasi()],

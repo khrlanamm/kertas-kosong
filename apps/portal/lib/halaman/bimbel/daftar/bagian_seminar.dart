@@ -1,0 +1,135 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../data/bimbel/model_program.dart';
+import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
+import '../../../data/model.dart' show StatusPendaftar;
+import '../../../data/providers.dart' show penggunaProvider;
+import '../../../rute_bimbel/rute_path.dart';
+import '../../../tema.dart';
+import '../../../util/waktu.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
+import '../../../widget/kartu_bagian.dart';
+import '../../../widget/spanduk.dart';
+import '../../../widget/umum.dart';
+import 'form/penyedia_daftar.dart';
+
+/// Seminar di beranda (`/daftar` dan beranda anggota, A-171): spanduk absen yang sedang dibuka, lalu kartu **Seminar** berisi
+/// seminar yang didaftar sendiri dan yang pendaftarannya terbuka atau akan dibuka ([seminarRumah]). Mengetuk baris membuka
+/// halaman program, tempat mendaftar, mengubah data, dan absen. Tidak tampil sama sekali (tanpa jarak) bila tidak ada isinya.
+class BagianSeminar extends ConsumerWidget {
+  const BagianSeminar({super.key, this.jarakAtas = 0, this.jarakBawah = 0});
+
+  final double jarakAtas;
+  final double jarakBawah;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final semua = ref.watch(programTerbitBimbelProvider).value ?? const <ProgramBimbel>[];
+    final sekarang = ref.watch(sekarangMenitProvider);
+    final admin = ref.watch(penggunaProvider).value?.admin ?? false;
+    final seminar = ref.watch(seminarRumahProvider);
+    final milik = {for (final s in seminar.daftar) if (s.status != null) s.program.id};
+    // Spanduk seminar uji coba hanya untuk admin dan untuk yang sudah mendaftar di sana.
+    final absen = [
+      for (final p in seminarAbsenDibuka(semua, sekarang, sertakanUji: true))
+        if (admin || !p.uji || milik.contains(p.id)) p,
+    ];
+    final isi = <Widget>[
+      for (final p in absen) _SpandukAbsenSeminar(program: p),
+      if (seminar.galat)
+        GalatSebaris('Status pendaftaran seminarmu belum bisa dimuat.', ulangi: () => ref.invalidate(pendaftaranKabarSayaProvider)),
+      if (seminar.daftar.isNotEmpty)
+        KartuBagian(
+          judul: 'Seminar',
+          ikon: Icons.groups_outlined,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, s) in seminar.daftar.indexed) ...[
+                if (i > 0) const Divider(height: Jarak.s2),
+                _BarisSeminar(key: ValueKey('seminar-${s.program.id}'), seminar: s, sekarang: sekarang),
+              ],
+            ],
+          ),
+        ),
+    ];
+    if (isi.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(top: jarakAtas, bottom: jarakBawah),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, w) in isi.indexed) ...[if (i > 0) const SizedBox(height: Jarak.s4), w],
+        ],
+      ),
+    );
+  }
+}
+
+/// Spanduk seminar yang absennya sedang dibuka, dengan tombol **Absen** ke halaman absen seminar.
+class _SpandukAbsenSeminar extends StatelessWidget {
+  const _SpandukAbsenSeminar({required this.program});
+
+  final ProgramBimbel program;
+
+  @override
+  Widget build(BuildContext context) {
+    final sampai = program.absenSampai;
+    return Spanduk(
+      key: ValueKey('spanduk-absen-${program.id}'),
+      nada: Nada.sukses,
+      ikon: Icons.qr_code_2,
+      judul: 'Absen ${program.judul.isEmpty ? 'seminar' : program.judul} sedang dibuka',
+      pesan: '${sampai == null ? '' : 'Sampai ${formatJam(sampai)}. '}Pindai QR di layar panitia, atau ketik kodenya di halaman absen.',
+      aksi: FilledButton.icon(
+        onPressed: () => context.push(Rute.absen(programId: program.id)),
+        icon: const Icon(Icons.how_to_reg_outlined),
+        label: const Text('Absen'),
+      ),
+    );
+  }
+}
+
+/// Satu seminar: judul, waktu dan tempat acara, lalu status pendaftaran sendiri atau keadaan pendaftarannya.
+class _BarisSeminar extends StatelessWidget {
+  const _BarisSeminar({super.key, required this.seminar, required this.sekarang});
+
+  final SeminarRumah seminar;
+  final DateTime sekarang;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final p = seminar.program;
+    final status = seminar.status;
+    final acara = [p.waktuAcara, p.tempat].where((e) => e.isNotEmpty).join(' · ');
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: Jarak.s2),
+      title: Text(p.judul.isEmpty ? 'Seminar' : p.judul, style: tema.titleSmall),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (acara.isNotEmpty) Text(acara),
+          const SizedBox(height: Jarak.s1),
+          if (status == null)
+            Text(teksKeadaanPeran(p, PeranProgram.peserta, sekarang), style: tema.bodySmall?.copyWith(color: Warna.teksRedup))
+          else
+            Label(
+              status.label,
+              nada: switch (status) {
+                StatusPendaftar.diterima => Nada.sukses,
+                StatusPendaftar.menunggu => Nada.peringatan,
+                StatusPendaftar.ditolak => Nada.bahaya,
+              },
+            ),
+        ],
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(Rute.program(p.id)),
+    );
+  }
+}

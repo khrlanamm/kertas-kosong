@@ -13,6 +13,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/umum.dart';
+import '../daftar/bagian_seminar.dart';
 import '../../kabar/kartu_kabar_terbaru.dart';
 import '../fasilitator/beranda_fasilitator.dart';
 import '../peserta/beranda_peserta.dart';
@@ -81,6 +82,7 @@ class _KartuPengarah extends StatelessWidget {
                     pesan: pesan,
                     aksi: bawah.isEmpty ? null : Column(mainAxisSize: MainAxisSize.min, children: bawah),
                   ),
+                  const BagianSeminar(jarakAtas: Jarak.s5),
                   const KartuKabarTerbaru(jarakAtas: Jarak.s5),
                 ],
               ),

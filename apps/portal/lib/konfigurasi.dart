@@ -26,6 +26,9 @@ class Konfigurasi {
 
   static const urlWebsite = String.fromEnvironment('URL_WEBSITE', defaultValue: 'https://kertas-kosong.web.app');
 
+  /// Sama dengan tautan Instagram di website (`apps/web/src/config/site.ts`).
+  static const urlInstagram = 'https://www.instagram.com/komunitaskertaskosong';
+
   static bool get lengkap => apiKey.isNotEmpty && appId.isNotEmpty && projectId.isNotEmpty;
 
   static Future<void> siapkanFirebase() async {

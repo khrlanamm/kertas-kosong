@@ -12,6 +12,7 @@ import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import '../daftar/bagian_seminar.dart';
 import '../../kabar/kartu_kabar_terbaru.dart';
 import '../konsultasi/kartu_konsultasi.dart';
 import 'kartu_pertemuan.dart';
@@ -100,6 +101,7 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
     final peta = {for (final m in meet.value ?? const <Meet>[]) m.id: m};
     // Kabar terbaru dan Konsultasi Jurusan di akhir halaman: daftar periksa pertemuan tetap yang pertama terlihat.
     final belakang = <Widget>[
+      const BagianSeminar(jarakAtas: Jarak.s6),
       const KartuKabarTerbaru(jarakAtas: Jarak.s6),
       if (program.konsultasiTerbuka) ...[const SizedBox(height: Jarak.s6), const KartuKonsultasi()],
     ];

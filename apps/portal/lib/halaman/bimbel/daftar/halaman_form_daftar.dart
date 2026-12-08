@@ -19,6 +19,7 @@ import '../../../widget/bilah_atas.dart';
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
+import '../../../widget/tautan_instagram.dart';
 import '../../../widget/umum.dart';
 import 'form/bagian_data.dart';
 import 'form/bagian_persetujuan.dart';
@@ -354,7 +355,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final saya = widget.saya;
     final peran = widget.peran;
     final nama = peran.label.toLowerCase();
-    Widget blok(String judul, String pesan, {List<Widget> aksi = const []}) => _Blok(judul: judul, pesan: pesan, aksi: aksi);
+    Widget blok(String judul, String? pesan, {List<Widget> aksi = const []}) => _Blok(judul: judul, pesan: pesan, aksi: aksi);
     final keProgram = OutlinedButton(onPressed: () => context.go(Rute.daftar), child: const Text('Lihat program lain'));
     final keBeranda = FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda'));
 
@@ -401,8 +402,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (keadaan == KeadaanPeran.belumBuka || keadaan == KeadaanPeran.belumDiatur) {
       return blok(
         'Pendaftaran $nama belum dibuka',
-        keadaan == KeadaanPeran.belumBuka ? 'Pendaftaran dibuka ${formatTanggalSingkat(p.aturan(peran).buka!)}.' : 'Pantau Instagram kami untuk kabar terbaru.',
-        aksi: [keProgram],
+        keadaan == KeadaanPeran.belumBuka ? 'Pendaftaran dibuka ${formatTanggalSingkat(p.aturan(peran).buka!)}.' : null,
+        aksi: [if (keadaan != KeadaanPeran.belumBuka) const TautanInstagram(teks: 'Pantau Instagram kami untuk kabar terbaru'), keProgram],
       );
     }
     if (keadaan == KeadaanPeran.ditutup) {
@@ -742,7 +743,7 @@ class _Blok extends StatelessWidget {
   const _Blok({required this.judul, required this.pesan, required this.aksi});
 
   final String judul;
-  final String pesan;
+  final String? pesan;
   final List<Widget> aksi;
 
   @override
@@ -766,8 +767,10 @@ class _Blok extends StatelessWidget {
             ),
             const SizedBox(height: Jarak.s4),
             Text(judul, textAlign: TextAlign.center, style: tema.titleMedium),
-            const SizedBox(height: Jarak.s2),
-            Text(pesan, textAlign: TextAlign.center, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+            if (pesan != null) ...[
+              const SizedBox(height: Jarak.s2),
+              Text(pesan!, textAlign: TextAlign.center, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+            ],
             if (aksi.isNotEmpty) ...[
               const SizedBox(height: Jarak.s5),
               Wrap(alignment: WrapAlignment.center, spacing: Jarak.s2, runSpacing: Jarak.s2, children: aksi),

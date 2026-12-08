@@ -7,6 +7,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/umum.dart';
+import '../daftar/bagian_seminar.dart';
 import '../../kabar/kartu_kabar_terbaru.dart';
 import '../konsultasi/kartu_konsultasi.dart';
 import 'kartu_info.dart';
@@ -50,6 +51,7 @@ class BerandaPeserta extends ConsumerWidget {
 
     final pertemuan = KartuPertemuanBerikutnya(konteks: konteks, program: program);
     final kelasLain = KartuKelasLain(konteks: konteks, program: program);
+    const seminar = BagianSeminar(jarakBawah: Jarak.s4);
     const kabar = KartuKabarTerbaru(jarakBawah: Jarak.s4);
     final poin = KartuPoin(konteks: konteks);
     final lencana = KartuLencana(konteks: konteks);
@@ -81,11 +83,11 @@ class BerandaPeserta extends ConsumerWidget {
                       children: [
                         Expanded(child: Column(children: [kelasLain, jadwal, tim, rekaman, ?konsultasi])),
                         const SizedBox(width: Jarak.s4),
-                        Expanded(child: Column(children: [kabar, poin, lencana, riwayat, caraAbsen, panduan])),
+                        Expanded(child: Column(children: [seminar, kabar, poin, lencana, riwayat, caraAbsen, panduan])),
                       ],
                     )
                   else
-                    Column(children: [kelasLain, kabar, poin, lencana, jadwal, tim, rekaman, ?konsultasi, riwayat, caraAbsen, panduan]),
+                    Column(children: [kelasLain, seminar, kabar, poin, lencana, jadwal, tim, rekaman, ?konsultasi, riwayat, caraAbsen, panduan]),
                 ],
               ),
             ),

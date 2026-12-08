@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../data/bimbel/model_anggota.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
-import '../../../../data/providers.dart' show authProvider;
+import '../../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
+import '../../../../data/model.dart' show Pendaftar, StatusPendaftar;
+import '../../../../data/providers.dart' show authProvider, penggunaProvider;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../util/profil.dart' show labelJenjang, teksJenjang;
 import '../../../../util/waktu.dart';
+import '../../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 
 // Penyedia data dan pembantu murni untuk halaman pendaftaran (daftar program, daftar peran, halaman program, formulir).
 
@@ -114,3 +117,44 @@ List<ProgramBimbel> seminarAbsenDibuka(List<ProgramBimbel> semua, DateTime sekar
   hasil.sort((a, b) => a.absenSampai!.compareTo(b.absenSampai!));
   return hasil;
 }
+
+/// Satu seminar di beranda: programnya, dan status pendaftaran sendiri (null bila belum mendaftar).
+typedef SeminarRumah = ({ProgramBimbel program, StatusPendaftar? status});
+
+/// Seminar untuk beranda (A-171), dari program terbit yang masih berjalan. Yang sudah didaftar selalu ikut, apa pun statusnya
+/// (termasuk seminar uji coba). Yang belum didaftar hanya bila pendaftarannya dibuka, akan dibuka, atau penuh; seminar uji
+/// coba hanya bagi admin ([sertakanUji]). Milik sendiri lebih dulu, lalu yang terbaru.
+List<SeminarRumah> seminarRumah(List<ProgramBimbel> semua, List<Pendaftar> milik, DateTime sekarang, {bool sertakanUji = false}) {
+  final status = {for (final d in milik) d.programId: d.status};
+  bool tampil(ProgramBimbel p) {
+    if (p.bimbel || !p.terbit || !p.aktif(sekarang)) return false;
+    if (status.containsKey(p.id)) return true;
+    if (p.uji && !sertakanUji) return false;
+    final keadaan = keadaanPeran(p, PeranProgram.peserta, sekarang);
+    return keadaan != KeadaanPeran.belumDiatur && keadaan != KeadaanPeran.ditutup;
+  }
+
+  final hasil = <SeminarRumah>[for (final p in semua) if (tampil(p)) (program: p, status: status[p.id])];
+  final nol = DateTime.fromMillisecondsSinceEpoch(0);
+  hasil.sort((a, b) {
+    if ((a.status == null) != (b.status == null)) return a.status == null ? 1 : -1;
+    return (b.program.dibuat ?? nol).compareTo(a.program.dibuat ?? nol);
+  });
+  return hasil;
+}
+
+/// Isi bagian Seminar di beranda. [memuat]: pendaftaran sendiri belum datang, jadi daftarnya ditahan supaya seminar yang sudah
+/// didaftar tidak sempat tertulis "dibuka". [galat]: pendaftaran sendiri gagal dimuat.
+typedef KeadaanSeminarRumah = ({List<SeminarRumah> daftar, bool memuat, bool galat});
+
+final seminarRumahProvider = Provider.autoDispose<KeadaanSeminarRumah>((ref) {
+  const kosong = (daftar: <SeminarRumah>[], memuat: false, galat: false);
+  final semua = ref.watch(programTerbitBimbelProvider).value;
+  // Tanpa seminar tidak perlu membuka pendengar pendaftaran.
+  if (semua == null || !semua.any((p) => !p.bimbel && p.terbit)) return kosong;
+  final milik = ref.watch(pendaftaranKabarSayaProvider);
+  if (!milik.hasValue && !milik.hasError) return (daftar: const <SeminarRumah>[], memuat: true, galat: false);
+  final sekarang = ref.watch(sekarangMenitProvider);
+  final admin = ref.watch(penggunaProvider).value?.admin ?? false;
+  return (daftar: seminarRumah(semua, milik.value ?? const [], sekarang, sertakanUji: admin), memuat: false, galat: milik.hasError);
+});
