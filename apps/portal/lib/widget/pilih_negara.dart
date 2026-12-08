@@ -9,7 +9,7 @@ String kunciCariNegara(String s) => rapiTeks(s).toLowerCase().replaceAll('’', 
 
 /// Kolom "Negara": tampak seperti kolom isian dan membuka dialog berisi kotak cari dan daftar. Dialog dipakai supaya hampir
 /// dua ratus negara bisa dicari, juga saat keyboard ponsel terbuka.
-class KolomNegara extends StatelessWidget {
+class KolomNegara extends StatefulWidget {
   const KolomNegara({super.key, required this.nilai, required this.daftar, required this.onChanged, required this.pesanKosong});
 
   /// Negara tersimpan; yang tidak ada di [daftar] dianggap belum dipilih.
@@ -19,28 +19,51 @@ class KolomNegara extends StatelessWidget {
   final String pesanKosong;
 
   @override
+  State<KolomNegara> createState() => _KolomNegaraState();
+}
+
+class _KolomNegaraState extends State<KolomNegara> {
+  final _fokus = FocusNode(debugLabel: 'kolom-negara');
+  bool _terfokus = false;
+  bool _disorot = false;
+
+  @override
+  void dispose() {
+    _fokus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Jarak.s3),
     child: FormField<String>(
-      initialValue: daftar.contains(nilai) ? nilai : null,
-      validator: (v) => v == null ? pesanKosong : null,
+      initialValue: widget.daftar.contains(widget.nilai) ? widget.nilai : null,
+      validator: (v) => v == null ? widget.pesanKosong : null,
       builder: (f) {
         Future<void> buka() async {
-          // Fokus dilepas dulu supaya keyboard tidak muncul lagi di kolom lama saat dialog ditutup.
-          FocusManager.instance.primaryFocus?.unfocus();
-          final pilihan = await showDialog<String>(context: context, builder: (_) => _DialogNegara(daftar: daftar, terpilih: f.value));
-          if (pilihan == null || !f.mounted) return;
-          onChanged(pilihan);
+          // Fokus dipindah ke kolom ini dulu: keyboard kolom lama tertutup, dan setelah dialog ditutup fokus kembali ke sini.
+          _fokus.requestFocus();
+          final pilihan = await showDialog<String>(context: context, builder: (_) => _DialogNegara(daftar: widget.daftar, terpilih: f.value));
+          if (!f.mounted) return;
+          _fokus.requestFocus();
+          if (pilihan == null) return;
+          widget.onChanged(pilihan);
           f.didChange(pilihan);
         }
 
         return Semantics(
           button: true,
           child: InkWell(
+            focusNode: _fokus,
+            onFocusChange: (v) => setState(() => _terfokus = v),
+            onHover: (v) => setState(() => _disorot = v),
             onTap: buka,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: InputDecorator(
+                // Latar isian yang pekat menutupi sorotan InkWell, jadi fokus dan sorotan digambar oleh dekorasinya.
+                isFocused: _terfokus,
+                isHovering: _disorot,
                 decoration: InputDecoration(labelText: 'Negara', errorText: f.errorText, errorMaxLines: 3, suffixIcon: const Icon(Icons.search)),
                 // Ukuran huruf disamakan dengan kolom pilihan di sekitarnya.
                 child: Text(f.value ?? 'Pilih negara', style: Theme.of(context).textTheme.bodyLarge, maxLines: 1, overflow: TextOverflow.ellipsis),

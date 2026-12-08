@@ -162,7 +162,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
                           }
                         : null,
                     icon: const Icon(Icons.undo),
-                    label: const Text('Batalkan'),
+                    label: Text('Batalkan', semanticsLabel: 'Batalkan penghapusan ${q.label}'),
                   )
                 else if (!q.wajib)
                   TextButton.icon(
@@ -174,7 +174,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
                           }
                         : null,
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text('Hapus berkas'),
+                    label: Text('Hapus berkas', semanticsLabel: 'Hapus berkas ${q.label}'),
                   ),
               ],
             ),
