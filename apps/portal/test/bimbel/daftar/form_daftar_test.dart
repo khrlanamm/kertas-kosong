@@ -17,6 +17,7 @@ import 'package:portal/layanan/bimbel/pilih_foto.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
+import 'package:portal/util/bimbel/kabar.dart' show namaGambarJawaban;
 import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import 'package:portal/widget/pertanyaan.dart';
 
@@ -565,12 +566,26 @@ void main() {
       );
       await ketuk(tester, find.text('Pilih gambar'));
       expect(sisi, [sisiMaksGambarJawaban]);
-      expect(find.textContaining('Akan diunggah: layar.png'), findsOneWidget);
+      // Isinya sekarang JPEG, jadi ekstensinya ikut diganti.
+      expect(find.textContaining('Akan diunggah: layar.jpg'), findsOneWidget);
       await _lengkapiPeserta(tester);
       await kirim(tester);
       expect(_payload(p)['berkas'], {
-        'layar': {'tipe': 'image/jpeg', 'base64': base64Encode(jpegKecil), 'nama': 'layar.png'},
+        'layar': {'tipe': 'image/jpeg', 'base64': base64Encode(jpegKecil), 'nama': 'layar.jpg'},
       });
+    });
+
+    test('nama berkas gambar mengikuti jenis isinya', () {
+      expect(namaGambarJawaban('layar.PNG', 'image/jpeg'), 'layar.jpg');
+      expect(namaGambarJawaban('IMG_1.heic', 'image/jpeg'), 'IMG_1.jpg');
+      expect(namaGambarJawaban('pindai.jpeg', 'image/jpeg'), 'pindai.jpeg');
+      expect(namaGambarJawaban('pindai.JPG', 'image/jpeg'), 'pindai.JPG');
+      expect(namaGambarJawaban('nilai 3.12', 'image/jpeg'), 'nilai 3.12.jpg');
+      expect(namaGambarJawaban('', 'image/jpeg'), 'berkas.jpg');
+      expect(namaGambarJawaban('gambar.webp', 'image/webp'), 'gambar.webp');
+      final panjang = namaGambarJawaban('${'a' * 300}.png', 'image/jpeg');
+      expect(panjang.length, Kontrak.batasJawabanBerkasNamaMaks);
+      expect(panjang, endsWith('a.jpg'));
     });
 
     testWidgets('selagi gambar diperkecil pengiriman ditahan, lalu gambarnya ikut terkirim', (tester) async {

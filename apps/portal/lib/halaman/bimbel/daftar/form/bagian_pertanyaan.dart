@@ -9,7 +9,7 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart' show BerkasKirimKabar;
 import '../../../../layanan/bimbel/pilih_foto.dart';
 import '../../../../tema.dart';
-import '../../../../util/bimbel/kabar.dart' show namaBerkasJawaban, tipeBerkasJawaban, ukuranBerkasTeks;
+import '../../../../util/bimbel/kabar.dart' show namaBerkasJawaban, namaGambarJawaban, tipeBerkasJawaban, ukuranBerkasTeks;
 import '../../../../widget/bimbel/berkas_pendaftaran.dart';
 import '../../../../widget/bimbel/foto_akun.dart' show pilihGambar;
 import '../../../../widget/pertanyaan.dart';
@@ -72,7 +72,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
       if (!mounted || hasil == null) return;
       _isian.ubah(() {
         _isian.galatPilihBerkas.remove(q.id);
-        _isian.berkasBaru[q.id] = BerkasKirimKabar(nama: namaBerkasJawaban(hasil.nama), tipe: hasil.foto.tipe, bytes: hasil.foto.bytes);
+        _isian.berkasBaru[q.id] = BerkasKirimKabar(nama: namaGambarJawaban(hasil.nama, hasil.foto.tipe), tipe: hasil.foto.tipe, bytes: hasil.foto.bytes);
       });
     } on FormatException catch (e) {
       if (mounted) _isian.ubah(() => _isian.galatPilihBerkas[q.id] = e.message);

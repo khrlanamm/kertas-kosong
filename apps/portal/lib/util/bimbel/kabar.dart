@@ -301,6 +301,22 @@ String namaBerkasJawaban(String nama) {
   return n.length > Kontrak.batasJawabanBerkasNamaMaks ? n.substring(n.length - Kontrak.batasJawabanBerkasNamaMaks) : n;
 }
 
+/// Nama berkas untuk gambar jawaban: setelah diperkecil isinya berjenis [tipe], jadi ekstensinya harus cocok.
+String namaGambarJawaban(String nama, String tipe) {
+  const ekstensi = {'image/jpeg': ['jpg', 'jpeg'], 'image/png': ['png'], 'image/webp': ['webp']};
+  const ekstensiGambar = {'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'gif', 'bmp', 'avif'};
+  final bersih = namaBerkasJawaban(nama);
+  final cocok = ekstensi[tipe];
+  if (cocok == null) return bersih;
+  final titik = bersih.lastIndexOf('.');
+  final lama = titik < 0 ? '' : bersih.substring(titik + 1).toLowerCase();
+  if (cocok.contains(lama)) return bersih;
+  // Titik biasa di tengah nama ("nilai 3.12") bukan ekstensi.
+  final pokok = ekstensiGambar.contains(lama) ? bersih.substring(0, titik) : bersih;
+  // Bila terlalu panjang, [namaBerkasJawaban] membuang bagian depan, jadi ekstensinya tetap utuh.
+  return namaBerkasJawaban('${pokok.isEmpty ? 'berkas' : pokok}.${cocok.first}');
+}
+
 /// Ekstensi yang ditawarkan pemilih berkas jawaban.
 const List<String> ekstensiBerkasJawaban = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
 
