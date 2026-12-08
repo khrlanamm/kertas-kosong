@@ -88,7 +88,7 @@ class DataOtomatisEditor extends StatelessWidget {
     );
     return KotakLipat(
       judul: 'Data otomatis',
-      keterangan: 'Sudah ikut tanpa perlu ditanyakan. Buka untuk melihat daftarnya.',
+      keterangan: 'Sudah ikut tanpa perlu ditanyakan.',
       children: [
         Text('Semua di bawah ini sudah terkumpul otomatis, jadi tidak perlu ditanyakan lagi di pertanyaan tambahan.', style: tema.bodyMedium),
         sub(judulDataProfil),

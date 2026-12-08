@@ -42,7 +42,8 @@ class KolomNegara extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 48),
               child: InputDecorator(
                 decoration: InputDecoration(labelText: 'Negara', errorText: f.errorText, errorMaxLines: 3, suffixIcon: const Icon(Icons.search)),
-                child: Text(f.value ?? 'Pilih negara', maxLines: 1, overflow: TextOverflow.ellipsis),
+                // Ukuran huruf disamakan dengan kolom pilihan di sekitarnya.
+                child: Text(f.value ?? 'Pilih negara', style: Theme.of(context).textTheme.bodyLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
             ),
           ),
