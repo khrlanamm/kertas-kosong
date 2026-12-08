@@ -3,14 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
+import '../../../../util/profil.dart' show kunciDataStatus;
 import '../../../../widget/bimbel/foto_akun.dart';
+import '../../../../widget/data_otomatis.dart';
 import '../../../../widget/ringkasan_profil.dart';
 import '../../../../widget/spanduk.dart';
 import 'isian_form.dart';
 import 'kolom.dart';
 
-/// Bagian "Data dari profil": data yang ikut tersalin ke pendaftaran (hanya bisa diubah di halaman Profil), email akun,
-/// dan Foto Profil. Profil yang belum lengkap menahan pengiriman, dengan tombol "Lengkapi di profil".
+/// Bagian "Data dari profil": data yang ikut tersalin ke pendaftaran (hanya bisa diubah di halaman Profil), dalam dua
+/// kotak yang terbuka di awal: "Data profil" (termasuk email akun dan Foto Profil) dan "Data status". Tombol ke Profil dan
+/// peringatan profil belum lengkap ada di luar kotak, jadi tetap terlihat saat ditutup. Profil yang belum lengkap menahan
+/// pengiriman, dengan tombol "Lengkapi di profil".
 class BagianDataAkun extends StatelessWidget {
   const BagianDataAkun({super.key, required this.isian, required this.email, required this.keProfil, required this.nonaktif});
 
@@ -25,6 +29,8 @@ class BagianDataAkun extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final galat = isian.cekProfil();
+    final baris = barisProfil(isian.akun?.isiProfil);
+    Widget satu(BarisProfil b) => BarisRingkasan(key: ValueKey('akun-${b.kunci}'), label: b.label, nilai: b.nilai);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -42,21 +48,35 @@ class BagianDataAkun extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Jarak.s4),
-        Container(
+        Column(
           key: const ValueKey('ringkasan-akun'),
-          padding: const EdgeInsets.all(Jarak.s4),
-          decoration: BoxDecoration(color: Warna.tinta50, border: Border.all(color: Warna.garis), borderRadius: Sudut.rSedang),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (email.isNotEmpty) BarisRingkasan(label: 'Email', nilai: email),
-              for (final b in barisProfil(isian.akun?.isiProfil)) BarisRingkasan(key: ValueKey('akun-${b.kunci}'), label: b.label, nilai: b.nilai),
-              const SizedBox(height: Jarak.s2),
-              Text('Foto Profil', style: tema.labelMedium?.copyWith(color: Warna.teksRedup)),
-              const SizedBox(height: Jarak.s1),
-              const FotoAkunFormulir(),
-            ],
-          ),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            KotakLipat(
+              key: const ValueKey('akun-data-profil'),
+              judul: judulDataProfil,
+              terbukaAwal: true,
+              children: [
+                if (email.isNotEmpty) BarisRingkasan(label: 'Email', nilai: email),
+                for (final b in baris)
+                  if (!kunciDataStatus(b.kunci)) satu(b),
+                const SizedBox(height: Jarak.s2),
+                Text('Foto Profil', style: tema.labelMedium?.copyWith(color: Warna.teksRedup)),
+                const SizedBox(height: Jarak.s1),
+                const FotoAkunFormulir(),
+              ],
+            ),
+            const SizedBox(height: Jarak.s3),
+            KotakLipat(
+              key: const ValueKey('akun-data-status'),
+              judul: judulDataStatus,
+              terbukaAwal: true,
+              children: [
+                for (final b in baris)
+                  if (kunciDataStatus(b.kunci)) satu(b),
+              ],
+            ),
+          ],
         ),
         if (galat != null) ...[
           const SizedBox(height: Jarak.s3),

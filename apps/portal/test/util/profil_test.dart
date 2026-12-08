@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/util/bimbel/tautan_wa.dart';
 import 'package:portal/util/profil.dart';
+import 'package:portal/widget/ringkasan_profil.dart';
 
 // Vektor yang sama dengan `functions/test/profil.test.ts`.
 const _berkas = '../../functions/test/fixtures/bimbel/vektor-validasi.json';
@@ -39,6 +41,57 @@ void main() {
       expect(dibawahUmur('2009-02-02', DateTime.utc(2027, 1, 31, 17)), isTrue);
       expect(dibawahUmur('2009-02-30', DateTime.utc(2027, 1, 31)), isFalse, reason: 'tanggal tidak ada');
       expect(dibawahUmur('', DateTime.utc(2027, 1, 31)), isFalse);
+    });
+  });
+
+  group('daftar data otomatis tidak melenceng dari periksaProfil', () {
+    final kini = DateTime.utc(2027, 1, 31);
+    final umum = {for (final k in kolomDataProfil) k.kunci};
+    // Persetujuan bukan data yang ditampilkan.
+    const bukanData = {'setujuData', 'setujuWali'};
+
+    /// Semua kunci yang bisa diminta untuk [jenjang]: profil kosong, anak yang tinggal di luar negeri tanpa kota, dan
+    /// kolom negara yang bentuknya salah.
+    Set<String> diminta(String? jenjang) => {
+      ...periksaProfil({'jenjang': jenjang}, kini),
+      ...periksaProfil({'jenjang': jenjang, 'negara': 'Malaysia', 'tanggalLahir': '2015-01-01'}, kini),
+      ...periksaProfil({'jenjang': jenjang, 'negara': 7}, kini),
+    };
+
+    test('setiap jenjang punya daftar kolom statusnya', () {
+      expect(kolomDataStatus.keys, Kontrak.daftarJenjang);
+    });
+
+    for (final j in Kontrak.daftarJenjang) {
+      test('$j: semua kunci yang diwajibkan ada di daftar, dan daftar status tidak memuat yang tidak diwajibkan', () {
+        final status = {for (final k in kolomDataStatus[j]!) k.kunci};
+        final kunci = diminta(j);
+        expect(kunci, containsAll(['setujuData', 'setujuWali', 'kotaLuar', 'negara']), reason: 'pancingan tes masih bekerja');
+        expect(kunci.difference(bukanData).difference({...umum, ...status, kolomJenjang.kunci}), isEmpty);
+        expect(status.difference(kunci), isEmpty);
+        expect(status.intersection(umum), isEmpty);
+      });
+    }
+
+    test('jenjang kosong tercakup, dan pembagian kelompok mengikuti daftar', () {
+      expect(diminta(null), contains(kolomJenjang.kunci));
+      expect(kunciDataStatus(kolomJenjang.kunci), isTrue);
+      for (final d in kolomDataStatus.values) {
+        for (final k in d) {
+          expect(kunciDataStatus(k.kunci), isTrue, reason: k.kunci);
+        }
+      }
+      for (final k in umum) {
+        expect(kunciDataStatus(k), isFalse, reason: k);
+      }
+    });
+
+    test('setiap baris ringkasan profil masuk salah satu kelompok', () {
+      for (final j in Kontrak.daftarJenjang) {
+        for (final b in barisProfil({'jenjang': j, 'negara': 'Malaysia'})) {
+          expect(umum.contains(b.kunci) || kunciDataStatus(b.kunci), isTrue, reason: '$j ${b.kunci}');
+        }
+      }
     });
   });
 

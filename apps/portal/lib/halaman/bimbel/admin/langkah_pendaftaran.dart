@@ -13,6 +13,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/kesiapan_ui.dart' show pesanJenjangKosong;
 import '../../../util/profil.dart' show labelJenjang;
 import '../../../widget/bimbel/foto_akun.dart' show pilihGambar;
+import '../../../widget/data_otomatis.dart';
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -413,14 +414,16 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
             EditorMarkdown(controller: e.panduan, label: 'Panduan ${peran.label.toLowerCase()}', maks: Kontrak.batasPanduanMaks, aktif: _aktif, padaUbah: _tandai, minBaris: 3),
           ],
           const SizedBox(height: Jarak.s4),
+          // Kunci: peringatan status di atas bisa muncul atau hilang tanpa menutup kotak yang sedang dibuka.
+          DataOtomatisEditor(key: ValueKey('data-otomatis-${peran.nilai}'), peran: peran, seminar: !_p.bimbel, jenjang: e.jenjangUrut),
+          const SizedBox(height: Jarak.s4),
           Semantics(
             header: true,
             child: Text('Pertanyaan tambahan (${e.tanya.length} dari ${Kontrak.batasPendaftaranPertanyaanMaks})', style: Theme.of(context).textTheme.titleSmall),
           ),
           const SizedBox(height: Jarak.s1),
           Text(
-            '${jumlahUnggahan(e.tanya)} dari ${Kontrak.batasPendaftaranBerkasMaks} pertanyaan unggahan. Nama, nomor WhatsApp, alamat, sekolah atau kampus, '
-            'dan data profil lain sudah ikut otomatis: tidak perlu ditanyakan lagi.',
+            '${jumlahUnggahan(e.tanya)} dari ${Kontrak.batasPendaftaranBerkasMaks} pertanyaan unggahan. Tanyakan hanya yang belum ada di Data otomatis.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: Jarak.s2),

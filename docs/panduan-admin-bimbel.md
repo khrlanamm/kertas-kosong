@@ -97,7 +97,9 @@ Setiap kartu peran punya bagian **Status yang boleh mendaftar**. Contoh: bimbel 
 
 ### 4.2 Pertanyaan pendaftaran
 
-Tekan **Tambah pertanyaan** di kartu peran. Paling banyak 15 per peran, dan paling banyak 5 di antaranya berupa unggahan. Nama, nomor WhatsApp, alamat, tanggal lahir, dan pendidikan sudah ikut dari profil, jadi tidak perlu ditanyakan lagi.
+Di atas daftar pertanyaan tiap kartu peran ada kotak **Data otomatis**, tertutup di awal; ketuk untuk membukanya. Isinya nama data yang sudah terkumpul tanpa ditanyakan: **Data profil** (foto, nama, email, nomor WhatsApp, tanggal lahir, dan domisili), **Data status** untuk status yang sedang dicentang (daftarnya berubah begitu centang diubah), dan **Isian bawaan formulir** (persetujuan, izin orang tua untuk yang di bawah 18 tahun, serta mapel, pengalaman, dan kesanggupan untuk tentor dan fasilitator). Buat pertanyaan hanya untuk yang belum ada di situ. Di seminar, foto wajib ada di profil pendaftar tetapi tidak tersalin ke pendaftaran.
+
+Tekan **Tambah pertanyaan** di kartu peran. Paling banyak 15 per peran, dan paling banyak 5 di antaranya berupa unggahan.
 
 Untuk tiap pertanyaan:
 
@@ -121,7 +123,7 @@ Tekan **Simpan** setelah mengisi semua kartu.
 
 Tautan pendaftaran untuk dibagikan ada di bawah tiap kartu, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
 
-Pendaftar tidak mengetik ulang data diri. Sebelum bisa membuka halaman lain, setiap akun melengkapi **Profil**: data diri, nomor WhatsApp, alamat, status pendidikan dengan sekolah atau kampusnya, dan Foto Profil. Formulir pendaftaran menampilkan semuanya, terkunci, di bagian **Data dari profil**. Untuk menggantinya, pendaftar menekan **Ubah di profil**, menyimpan di halaman Profil, lalu kembali ke formulir. Profil yang belum lengkap memblokir pengiriman dengan tombol **Lengkapi di profil**.
+Pendaftar tidak mengetik ulang data diri. Sebelum bisa membuka halaman lain, setiap akun melengkapi **Profil**: data diri, nomor WhatsApp, alamat, status pendidikan dengan sekolah atau kampusnya, dan Foto Profil. Formulir pendaftaran menampilkan semuanya, terkunci, di bagian **Data dari profil**, dalam dua kotak **Data profil** dan **Data status** yang terbuka di awal dan bisa ditutup. Untuk menggantinya, pendaftar menekan **Ubah di profil**, menyimpan di halaman Profil, lalu kembali ke formulir. Profil yang belum lengkap memblokir pengiriman dengan tombol **Lengkapi di profil**.
 
 Data di pendaftaran adalah salinan saat formulir dikirim; perubahan profil sesudahnya baru masuk bila pendaftar mengirim ulang. Pengecualian: Foto Profil. Satu akun punya satu foto, disalin ke setiap pendaftaran bimbel, dan bila diganti di Profil, salinan di pendaftaran yang masih berjalan ikut diganti.
 

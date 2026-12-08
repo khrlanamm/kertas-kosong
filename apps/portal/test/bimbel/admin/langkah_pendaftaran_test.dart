@@ -162,6 +162,74 @@ void main() {
     expect(find.text('Pertanyaan tambahan (14 dari 15)'), findsOneWidget);
   });
 
+  testWidgets('data otomatis: tertutup di awal, di atas pertanyaan, dan data status mengikuti centang', (tester) async {
+    await _pasang(tester, programUbah());
+    Finder diKartu(String peran, String teks) => find.descendant(of: find.byKey(ValueKey('data-otomatis-$peran')), matching: find.text(teks));
+    for (final peran in ['peserta', 'tentor', 'fasilitator']) {
+      expect(diKartu(peran, 'Data otomatis'), findsOneWidget, reason: peran);
+      expect(diKartu(peran, 'Nomor WhatsApp'), findsNothing, reason: '$peran: tertutup di awal');
+    }
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('data-otomatis-peserta'))).dy,
+      lessThan(tester.getTopLeft(find.text('Pertanyaan tambahan (1 dari 15)')).dy),
+    );
+
+    await ketuk(tester, diKartu('peserta', 'Data otomatis'));
+    for (final teks in [
+      'Semua di bawah ini sudah terkumpul otomatis, jadi tidak perlu ditanyakan lagi di pertanyaan tambahan.',
+      'Data profil',
+      'Foto profil',
+      'Email akun',
+      'Nomor WhatsApp',
+      'Kode pos',
+      'Data status',
+      'Siswa SMA',
+      'Kelas',
+      'Gap Year',
+      'Tahun lulus',
+      'Persetujuan data, rekaman kelas, dan kontrak belajar',
+      'Izin orang tua atau wali (pendaftar di bawah 18 tahun)',
+    ]) {
+      expect(diKartu('peserta', teks), findsOneWidget, reason: teks);
+    }
+    expect(diKartu('peserta', 'S1: universitas, fakultas, program studi, tahun masuk'), findsNothing);
+    expect(diKartu('peserta', 'Pengalaman mengajar (tidak wajib)'), findsNothing);
+
+    // Mencentang status langsung mengubah isinya tanpa menutup kotak.
+    await ketuk(tester, find.byKey(const ValueKey('jenjang-peserta-sma')));
+    expect(diKartu('peserta', 'Kelas'), findsNothing);
+    expect(diKartu('peserta', 'Tahun lulus'), findsOneWidget);
+    await ketuk(tester, find.byKey(const ValueKey('jenjang-peserta-gapYear')));
+    expect(diKartu('peserta', 'Centang status yang boleh mendaftar untuk melihat data status yang ikut.'), findsOneWidget);
+    expect(diKartu('peserta', 'Tahun lulus'), findsNothing);
+    await ketuk(tester, find.byKey(const ValueKey('jenjang-peserta-s2')));
+    expect(diKartu('peserta', 'S1: universitas, fakultas, program studi, tahun masuk'), findsOneWidget);
+    expect(diKartu('peserta', 'S2: universitas, fakultas, program studi, tahun masuk'), findsOneWidget);
+    expect(diKartu('peserta', 'Centang status yang boleh mendaftar untuk melihat data status yang ikut.'), findsNothing);
+
+    await ketuk(tester, diKartu('tentor', 'Data otomatis'));
+    for (final teks in [
+      'Mapel yang ingin dipegang (1 sampai 3)',
+      'Pengalaman mengajar (tidak wajib)',
+      'Kesanggupan mengikuti seluruh program',
+      'Persetujuan data dan rekaman kelas, serta tampil di tim pengajar (tidak wajib)',
+      'Mahasiswa/Lulusan S1',
+      'Mahasiswa/Lulusan S2',
+    ]) {
+      expect(diKartu('tentor', teks), findsOneWidget, reason: teks);
+    }
+  });
+
+  testWidgets('data otomatis seminar: foto tidak tersalin, dan persetujuan data saja', (tester) async {
+    await _pasang(tester, programSeminar());
+    final kartu = find.byKey(const ValueKey('data-otomatis-peserta'));
+    await ketuk(tester, find.descendant(of: kartu, matching: find.text('Data otomatis')));
+    expect(find.descendant(of: kartu, matching: find.text('Foto profil (wajib ada, tetapi tidak tersalin ke pendaftaran seminar)')), findsOneWidget);
+    expect(find.descendant(of: kartu, matching: find.text('Persetujuan penyimpanan data')), findsOneWidget);
+    expect(find.descendant(of: kartu, matching: find.textContaining('kontrak belajar')), findsNothing);
+    expect(find.descendant(of: kartu, matching: find.textContaining('Mapel')), findsNothing);
+  });
+
   testWidgets('simpan gagal: tetap belum disimpan', (tester) async {
     final r = PerekamSimpan()..hasil = 'Terjadi kesalahan. Coba lagi.';
     await pasangLangkah(tester, (r) => LangkahPendaftaran(konteks: r.konteks(programUbah()), asalTautan: _asal), perekam: r);
@@ -183,10 +251,15 @@ void main() {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
         await _pasang(tester, programUbah(), lebar: lebar, tinggi: tinggi, skala: skala);
         await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '999');
+        // Kotak data otomatis ikut diukur dalam keadaan terbuka.
+        await ketuk(tester, find.text('Data otomatis').first);
         // Telusuri ketiga bagian peran bertahap sampai tombol Simpan di paling bawah.
+        await gulirKeAwal(tester);
         final h = await telusuriSemua(tester);
         expect(h.teks, containsAll([
           'Pendaftaran Peserta',
+          'Data otomatis',
+          'Izin orang tua atau wali (pendaftar di bawah 18 tahun)',
           'Pertanyaan tambahan (1 dari 15)',
           'Salin tautan peserta',
           '• Kuota harus 1 sampai 300.',

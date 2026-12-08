@@ -158,6 +158,51 @@ String teksJenjang(Iterable<String> daftar) {
   return [for (final j in Kontrak.daftarJenjang) if (isi.contains(j)) labelJenjang[j]!].join(', ');
 }
 
+// ---------------------------------------------------------------------------------------------
+// Data yang ikut otomatis ke pendaftaran
+// ---------------------------------------------------------------------------------------------
+
+/// Satu kolom profil yang ikut ke pendaftaran: [kunci] seperti di `pengguna/{uid}`, [label] nama kolomnya di layar.
+typedef KolomProfil = ({String kunci, String label});
+
+/// Kolom "Data profil", berlaku untuk semua pendaftar.
+///
+/// Bersama [kolomJenjang] dan [kolomDataStatus] inilah satu-satunya daftar yang dipakai pratinjau data otomatis di editor
+/// program dan pembagian ringkasan di formulir pendaftaran. Tes menjaga supaya semua kunci yang diwajibkan [periksaProfil]
+/// ada di sini; persetujuan (`setujuData`, `setujuWali`) bukan data.
+const List<KolomProfil> kolomDataProfil = [
+  (kunci: 'adaFoto', label: 'Foto profil'),
+  (kunci: 'nama', label: 'Nama lengkap'),
+  (kunci: 'email', label: 'Email akun'),
+  (kunci: 'noHp', label: 'Nomor WhatsApp'),
+  (kunci: 'tanggalLahir', label: 'Tanggal lahir'),
+  (kunci: 'negara', label: 'Negara (bila tinggal di luar negeri)'),
+  (kunci: 'kotaLuar', label: 'Kota atau negara bagian (bila tinggal di luar negeri)'),
+  (kunci: 'provinsi', label: 'Provinsi'),
+  (kunci: 'kota', label: 'Kabupaten/kota'),
+  (kunci: 'alamat', label: 'Alamat lengkap'),
+  (kunci: 'kodePos', label: 'Kode pos'),
+];
+
+/// Status pendidikan itu sendiri: baris pertama "Data status" di formulir, dan judul tiap kelompok di editor.
+const KolomProfil kolomJenjang = (kunci: 'jenjang', label: 'Status pendidikan');
+
+const KolomProfil _sekolah = (kunci: 'sekolah', label: 'Asal sekolah');
+const KolomProfil _minat = (kunci: 'minat', label: 'Kampus dan jurusan yang dituju');
+const KolomProfil _kuliahS1 = (kunci: 's1', label: 'S1: universitas, fakultas, program studi, tahun masuk');
+const KolomProfil _kuliahS2 = (kunci: 's2', label: 'S2: universitas, fakultas, program studi, tahun masuk');
+
+/// Kolom "Data status" per jenjang.
+const Map<String, List<KolomProfil>> kolomDataStatus = {
+  Kontrak.jenjangSma: [_sekolah, (kunci: 'kelas', label: 'Kelas'), _minat],
+  Kontrak.jenjangGapYear: [_sekolah, (kunci: 'tahunLulus', label: 'Tahun lulus'), _minat],
+  Kontrak.jenjangS1: [_kuliahS1],
+  Kontrak.jenjangS2: [_kuliahS1, _kuliahS2],
+};
+
+/// Kunci ini termasuk "Data status", bukan "Data profil".
+bool kunciDataStatus(String kunci) => kunci == kolomJenjang.kunci || kolomDataStatus.values.any((d) => d.any((k) => k.kunci == kunci));
+
 /// Wajib diisi, paling panjang [maks] karakter. [nama] dipakai di awal pesan, misalnya "Asal sekolah".
 String? cekTeksProfil(String? v, String nama, int maks) {
   final n = rapiTeks(v).length;

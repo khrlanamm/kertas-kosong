@@ -266,6 +266,34 @@ void main() {
       expect(find.text('Profil palsu ke=/program/$_pid/daftar/peserta'), findsOneWidget);
     });
 
+    testWidgets('Data profil dan Data status terbuka di awal dan bisa ditutup; tombol dan peringatan tetap terlihat', (tester) async {
+      await pasangForm(tester, pengguna: penggunaLengkap(kota: ''));
+      final profil = find.byKey(const ValueKey('akun-data-profil'));
+      final status = find.byKey(const ValueKey('akun-data-status'));
+      Finder di(Finder kotak, String kunci) => find.descendant(of: kotak, matching: _barisAkun(kunci));
+      for (final k in ['nama', 'noHp', 'tanggalLahir', 'alamat']) {
+        expect(di(profil, k), findsOneWidget, reason: k);
+        expect(di(status, k), findsNothing, reason: k);
+      }
+      for (final k in ['jenjang', 'sekolah', 'kelas', 'minat']) {
+        expect(di(status, k), findsOneWidget, reason: k);
+        expect(di(profil, k), findsNothing, reason: k);
+      }
+      expect(find.descendant(of: profil, matching: find.byKey(const ValueKey('pratinjau-foto-akun'))), findsOneWidget);
+
+      await ketuk(tester, find.text('Data profil'));
+      await ketuk(tester, find.text('Data status'));
+      expect(_barisAkun('nama'), findsNothing);
+      expect(_barisAkun('sekolah'), findsNothing);
+      expect(find.byKey(const ValueKey('tombol-ubah-profil')), findsOneWidget);
+      expect(find.byKey(const ValueKey('akun-belum-lengkap')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tombol-lengkapi-profil')), findsOneWidget);
+
+      await ketuk(tester, find.text('Data status'));
+      expect(_diBaris('sekolah', 'SMA Contoh 1'), findsOneWidget);
+      expect(_barisAkun('nama'), findsNothing, reason: 'kotak lain tetap tertutup');
+    });
+
     testWidgets('hanya foto yang belum ada: pesan foto profil, sama dengan server', (tester) async {
       final p = await pasangForm(tester, pengguna: penggunaLengkap(adaFoto: false), fotoAkun: fotoAkunKosong);
       expect(find.byKey(const ValueKey('galat-foto-akun')), findsOneWidget);
