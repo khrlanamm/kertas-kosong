@@ -118,6 +118,7 @@ describe("syarat profil dan jenjang", () => {
     const lengkap = { ...profilLengkap("sma"), adaFoto: true };
     assert.equal(A.galatKelengkapanProfil(undefined, SEKARANG), A.GALAT_PROFIL);
     assert.equal(A.galatKelengkapanProfil({ ...lengkap, kodePos: "" }, SEKARANG), A.GALAT_PROFIL);
+    assert.equal(A.galatKelengkapanProfil({ ...lengkap, instagram: "" }, SEKARANG), A.GALAT_PROFIL);
     assert.equal(A.galatKelengkapanProfil({ ...lengkap, adaFoto: false }, SEKARANG), A.GALAT_FOTO_AKUN_BELUM);
     assert.equal(A.galatKelengkapanProfil({ ...lengkap, adaFoto: false, nama: "" }, SEKARANG), A.GALAT_PROFIL);
     assert.equal(A.galatKelengkapanProfil(lengkap, SEKARANG), null);

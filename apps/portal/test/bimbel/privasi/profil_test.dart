@@ -231,6 +231,23 @@ void main() {
       expect(_lokasi(h.router), '/profil');
     });
 
+    testWidgets('Instagram: tautan atau @ yang ditempel disimpan sebagai username; kosong dan tidak sah ditolak', (tester) async {
+      final h = await _pasang(tester);
+      await _isi(tester, 'profil-instagram', '');
+      await _simpan(tester);
+      expect(h.repo.disimpan, isEmpty);
+      await _adaPesan(tester, ['Username Instagram wajib diisi.']);
+
+      await _isi(tester, 'profil-instagram', 'nama dengan spasi');
+      await _simpan(tester);
+      expect(h.repo.disimpan, isEmpty);
+
+      await _isi(tester, 'profil-instagram', 'https://www.instagram.com/Rani.Contoh/?igsh=abc123def456');
+      await _simpan(tester);
+      expect(h.repo.disimpan.single.profil.instagram, 'rani.contoh');
+      expect(h.repo.disimpan.single.profil.keSimpan()['instagram'], 'rani.contoh');
+    });
+
     testWidgets('nomor dirapikan, minat bisa ditambah', (tester) async {
       final h = await _pasang(tester);
       await _isi(tester, 'profil-nohp', '+62 812-3456-7899');

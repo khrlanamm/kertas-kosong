@@ -133,6 +133,7 @@ String _kuliah(PendaftarProgram d, String jenjang, String kunci) {
 /// Salinan profil saat mendaftar: kontak, domisili, dan pendidikan semua status (yang tidak berlaku kosong).
 final List<KolomCsv> kolomProfilCsv = List.unmodifiable([
   _kolom('Nomor WhatsApp', (d) => nomorUntukCsv(d.data.noHp)),
+  _kolom('Instagram', (d) => d.data.instagram),
   _kolom('Tanggal lahir', (d) => d.data.tanggalLahir),
   _kolom('Alamat', (d) => d.data.alamat),
   _kolom('Kabupaten atau kota', (d) => d.data.kota),

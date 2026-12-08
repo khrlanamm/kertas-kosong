@@ -123,6 +123,7 @@ export async function buatAkun(ling, manifest, jumlah, { log = () => {} } = {}) 
           email,
           peran: "siswa",
           noHp: "080000000000",
+          instagram: "uji.beban",
           tanggalLahir: "2005-01-15",
           provinsi: "Jawa Timur",
           kota: "Uji Beban",

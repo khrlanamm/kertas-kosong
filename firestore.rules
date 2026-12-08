@@ -58,11 +58,12 @@ service cloud.firestore {
     // Profil akun (A-160): rules hanya memeriksa bentuk dan ukuran. Kelengkapan per jenjang diperiksa server
     // (functions/src/profil.ts) saat mendaftar. `adaFoto` hanya ditulis server (lihat create dan update di /pengguna).
     function profilValid(d) {
-      return d.keys().hasOnly(['nama', 'email', 'peran', 'noHp', 'tanggalLahir', 'negara', 'kotaLuar', 'provinsi', 'kota',
+      return d.keys().hasOnly(['nama', 'email', 'peran', 'noHp', 'instagram', 'tanggalLahir', 'negara', 'kotaLuar', 'provinsi', 'kota',
           'alamat', 'kodePos', 'jenjang', 'sekolah', 'kelas', 'tahunLulus', 'minat', 's1', 's2', 'setujuData',
           'setujuWali', 'versiPersetujuan', 'adaFoto', 'dibuat', 'diperbarui'])
         && teks(d.nama, 100) && d.nama.size() > 0
         && opsional(d, 'noHp', 20)
+        && opsional(d, 'instagram', 30)
         && opsional(d, 'tanggalLahir', 10)
         && opsional(d, 'negara', 100)
         && opsional(d, 'kotaLuar', 100)

@@ -42,6 +42,7 @@ List<BarisProfil> barisProfil(Object? profil) {
   return [
     baris('nama', 'Nama', teks('nama')),
     baris('noHp', 'Nomor WhatsApp', teks('noHp')),
+    baris('instagram', 'Instagram', teks('instagram').isEmpty ? '' : '@${teks('instagram')}'),
     baris('tanggalLahir', 'Tanggal lahir', teks('tanggalLahir').isEmpty ? '' : _tanggal(teks('tanggalLahir'))),
     if (luar) baris('negara', 'Tinggal di', [teks('kotaLuar'), teks('negara')].where((e) => e.isNotEmpty).join(', ')),
     baris('alamat', luar ? 'Alamat di Indonesia' : 'Alamat', alamat),

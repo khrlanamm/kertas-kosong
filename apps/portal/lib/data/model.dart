@@ -38,6 +38,7 @@ class Pengguna {
     required this.email,
     required this.peran,
     this.noHp = '',
+    this.instagram = '',
     this.tanggalLahir = '',
     this.negara = '',
     this.kotaLuar = '',
@@ -65,6 +66,9 @@ class Pengguna {
 
   /// Nomor WhatsApp: `08...` atau `+<kode negara>...`.
   final String noHp;
+
+  /// Username Instagram tanpa `@` (A-170).
+  final String instagram;
 
   /// Format YYYY-MM-DD.
   final String tanggalLahir;
@@ -110,6 +114,7 @@ class Pengguna {
   Json get isiProfil => {
     'nama': nama,
     'noHp': noHp,
+    'instagram': instagram,
     'tanggalLahir': tanggalLahir,
     'negara': negara,
     'kotaLuar': kotaLuar,
@@ -137,6 +142,7 @@ class Pengguna {
     return {
       'nama': nama,
       'noHp': noHp,
+      'instagram': instagram,
       'tanggalLahir': tanggalLahir,
       if (luarNegeri) ...{'negara': negara, 'kotaLuar': kotaLuar},
       'provinsi': provinsi,
@@ -163,6 +169,7 @@ class Pengguna {
     email: _teks(m['email']),
     peran: m['peran'] == 'admin' ? Peran.admin : Peran.siswa,
     noHp: _teks(m['noHp']),
+    instagram: _teks(m['instagram']),
     tanggalLahir: _teks(m['tanggalLahir']),
     negara: _teks(m['negara']),
     kotaLuar: _teks(m['kotaLuar']),

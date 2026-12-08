@@ -310,6 +310,8 @@ export const BATAS = {
   deskripsiMaks: 5000,
   panduanMaks: 5000,
   infoPendaftaranMaks: 5000,
+  /** Username Instagram profil tanpa `@` (A-170). */
+  instagramMaks: 30,
   kuotaMin: 1,
   kuotaMaks: 300,
   // Pertanyaan pendaftaran (A-165). Label, opsi, dan nama berkas memakai batas formulir kabar.
@@ -506,6 +508,8 @@ export const POLA = {
   /** Nomor WhatsApp profil setelah dinormalkan: `08...`, atau `+<kode negara>...` untuk luar negeri (A-160). */
   noHpProfil: String.raw`^(08\d{7,12}|\+[1-9]\d{7,14})$`,
   kodePos: String.raw`^\d{5}$`,
+  /** Username Instagram sesudah dinormalkan: huruf kecil, angka, titik, garis bawah; titik tidak di tepi atau ganda (A-170). */
+  instagramProfil: String.raw`^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9._]{1,30}$`,
   /** `YYYY-MM-DD` sejak A-145; `YYYY-MM` (versi lama yang tersimpan) tetap sah sebagai data. */
   versiKebijakan: String.raw`^\d{4}-\d{2}(-\d{2})?$`,
   token: String.raw`^[A-Za-z0-9_-]{16}$`,
@@ -744,6 +748,8 @@ export interface Kuliah {
 export interface DataProfilSalin {
   nama: string;
   noHp: string;
+  /** Tidak ada pada pendaftaran sebelum A-170. */
+  instagram?: string;
   tanggalLahir: string;
   negara?: string;
   kotaLuar?: string;
@@ -2758,6 +2764,7 @@ const tTahun = teks(4, 4, re("angkatan"));
 const kolomProfilSalin: Record<string, Pemeriksa> = {
   nama: teks(1, BATAS.namaMaks),
   noHp: teks(9, 16, re("noHpProfil")),
+  instagram: opsi(teks(1, BATAS.instagramMaks, re("instagramProfil"))),
   tanggalLahir: tanggal,
   negara: opsi(teks(1, BATAS.negaraMaks)),
   kotaLuar: opsi(teks(1, BATAS.kotaMaks)),
@@ -4354,11 +4361,11 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Salinan profil di pendaftaran (alamat, nomor HP, tanggal lahir, pendidikan), persetujuan, data staf",
+    data: "Salinan profil di pendaftaran (alamat, nomor HP, username Instagram, tanggal lahir, pendidikan), persetujuan, data staf",
     pemroses: "Firestore",
     siapaMelihat: "pemilik, admin",
-    kataKunci: ["pendaftar", "alamat", "nomor HP", "tanggal lahir", "jenjang pendidikan", "data staf"],
-    istilahTeks: ["alamat", "nomor HP", "tanggal lahir", "jenjang pendidikan"],
+    kataKunci: ["pendaftar", "alamat", "nomor HP", "username Instagram", "tanggal lahir", "jenjang pendidikan", "data staf"],
+    istilahTeks: ["alamat", "nomor HP", "username Instagram", "tanggal lahir", "jenjang pendidikan"],
     retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
@@ -4499,7 +4506,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Data pendaftaran di profil (nomor HP, alamat, tanggal lahir, pendidikan, minat, persetujuan orang tua), diisi dan diubah di Profil",
+    data: "Data pendaftaran di profil (nomor HP, username Instagram, alamat, tanggal lahir, pendidikan, minat, persetujuan orang tua), diisi dan diubah di Profil",
     pemroses: "Firestore (pengguna)",
     siapaMelihat: "pemilik, admin",
     kataKunci: ["profil", "pengguna"],

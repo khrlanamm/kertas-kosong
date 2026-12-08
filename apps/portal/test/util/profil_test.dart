@@ -21,6 +21,12 @@ void main() {
       }
     });
 
+    test('normalInstagramProfil', () {
+      for (final x in daftar('instagramProfil')) {
+        expect(normalInstagramProfil(x['masukan']), x['hasil'], reason: jsonEncode(x['masukan']));
+      }
+    });
+
     test('instansi', () {
       for (final x in daftar('instansi')) {
         expect(instansi(x['profil']), x['hasil'], reason: '${x['nama']}');

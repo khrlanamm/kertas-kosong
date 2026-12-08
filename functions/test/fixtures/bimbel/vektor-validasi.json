@@ -585,12 +585,36 @@
       "hasil": null
     }
   ],
+  "instagramProfil": [
+    {"masukan": "siti.aminah", "hasil": "siti.aminah"},
+    {"masukan": "@siti_aminah", "hasil": "siti_aminah"},
+    {"masukan": "  Siti.Aminah99 ", "hasil": "siti.aminah99"},
+    {"masukan": "https://www.instagram.com/Siti.Aminah/", "hasil": "siti.aminah"},
+    {"masukan": "instagram.com/siti.aminah?igsh=abc123", "hasil": "siti.aminah"},
+    {"masukan": "https://m.instagram.com/@siti.aminah", "hasil": "siti.aminah"},
+    {"masukan": "a", "hasil": "a"},
+    {"masukan": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hasil": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    {"masukan": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hasil": null},
+    {"masukan": "", "hasil": null},
+    {"masukan": "@", "hasil": null},
+    {"masukan": "@@siti", "hasil": null},
+    {"masukan": ".siti", "hasil": null},
+    {"masukan": "siti.", "hasil": null},
+    {"masukan": "si..ti", "hasil": null},
+    {"masukan": "siti aminah", "hasil": null},
+    {"masukan": "siti-aminah", "hasil": null},
+    {"masukan": "https://www.instagram.com/p/Cxyz123/", "hasil": null},
+    {"masukan": "https://example.com/siti", "hasil": null},
+    {"masukan": null, "hasil": null},
+    {"masukan": 12345, "hasil": null}
+  ],
   "instansi": [
     {
       "nama": "sekolah untuk SMA",
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -615,6 +639,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -639,6 +664,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -661,6 +687,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -689,6 +716,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -727,6 +755,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -752,6 +781,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -777,6 +807,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -800,6 +831,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -830,6 +862,7 @@
       "hasil": [
         "nama",
         "noHp",
+        "instagram",
         "tanggalLahir",
         "provinsi",
         "kota",
@@ -846,6 +879,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -872,6 +906,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -899,6 +934,7 @@
       "profil": {
         "nama": "   ",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -926,6 +962,7 @@
       "profil": {
         "nama": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -953,6 +990,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "+60123456789",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -976,6 +1014,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "60123456789",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1001,6 +1040,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2008-02-30",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1028,6 +1068,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2015-01-01",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1055,6 +1096,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "1946-01-01",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1078,6 +1120,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "1945-12-31",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1103,6 +1146,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1130,6 +1174,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1155,6 +1200,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1182,6 +1228,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1209,6 +1256,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "",
         "kota": "",
@@ -1237,6 +1285,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1263,6 +1312,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1294,6 +1344,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1326,6 +1377,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1354,6 +1406,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1381,6 +1434,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1407,6 +1461,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1428,6 +1483,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1455,6 +1511,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1494,6 +1551,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1521,6 +1579,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1547,6 +1606,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1574,6 +1634,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1599,6 +1660,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1618,6 +1680,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1643,6 +1706,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1666,6 +1730,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1691,6 +1756,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1716,6 +1782,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1741,6 +1808,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1761,6 +1829,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1788,6 +1857,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2010-06-01",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1815,6 +1885,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2010-06-01",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1841,6 +1912,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1867,6 +1939,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2008-12-08",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1892,6 +1965,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2008-12-08",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1919,6 +1993,7 @@
       "profil": {
         "nama": "Siti Aminah",
         "noHp": "081234567890",
+        "instagram": "siti.aminah",
         "tanggalLahir": "2004-05-17",
         "provinsi": "Jawa Timur",
         "kota": "Kabupaten Gresik",
@@ -1929,6 +2004,87 @@
         "jenjang": "gapYear",
         "sekolah": "SMA Contoh 1",
         "tahunLulus": "2027",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": []
+    },
+    {
+      "nama": "tanpa instagram",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "instagram"
+      ]
+    },
+    {
+      "nama": "instagram tidak sah",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "instagram": "nama dengan spasi",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
+        "minat": [
+          {
+            "kampus": "Universitas Contoh",
+            "jurusan": "Teknik Informatika"
+          }
+        ]
+      },
+      "hasil": [
+        "instagram"
+      ]
+    },
+    {
+      "nama": "instagram berupa tautan profil",
+      "sekarang": "2026-12-07T03:00:00Z",
+      "profil": {
+        "nama": "Siti Aminah",
+        "noHp": "081234567890",
+        "instagram": "https://www.instagram.com/siti.aminah/",
+        "tanggalLahir": "2004-05-17",
+        "provinsi": "Jawa Timur",
+        "kota": "Kabupaten Gresik",
+        "alamat": "Jalan Contoh Nomor 1",
+        "kodePos": "61161",
+        "setujuData": true,
+        "adaFoto": true,
+        "jenjang": "sma",
+        "sekolah": "SMA Contoh 1",
+        "kelas": "XII",
         "minat": [
           {
             "kampus": "Universitas Contoh",

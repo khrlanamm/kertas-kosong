@@ -1,14 +1,18 @@
 import '../data/bimbel/kontrak.dart';
 import 'bimbel/validasi.dart';
 
-// Profil akun `pengguna/{uid}` (kontrak 4.23, A-160, A-161): kelengkapan, nomor WhatsApp, usia, dan asal instansi.
+// Profil akun `pengguna/{uid}` (kontrak 4.23, A-160, A-161, A-170): kelengkapan, nomor WhatsApp, username Instagram, usia,
+// dan asal instansi.
 //
 // Cermin Dart dari `functions/src/profil.ts`. Keduanya diuji dengan vektor yang sama di
-// `functions/test/fixtures/bimbel/vektor-validasi.json` (kunci `profil`, `noHpProfil`, `instansi`), jadi perubahan di
+// `functions/test/fixtures/bimbel/vektor-validasi.json` (kunci `profil`, `noHpProfil`, `instagramProfil`, `instansi`), jadi perubahan di
 // satu sisi harus diikuti sisi lain. Semua fungsi murni: `sekarang` selalu disuntik. Server tetap memeriksa ulang.
 
 final RegExp _noHpProfil = RegExp(Kontrak.polaNoHpProfil);
 final RegExp _kodePos = RegExp(Kontrak.polaKodePos);
+final RegExp _instagram = RegExp(Kontrak.polaInstagramProfil);
+// Tautan halaman profil Instagram (bukan tautan kiriman); grup 1 username. Masukan sudah huruf kecil.
+final RegExp _tautanInstagram = RegExp(r'^(?:https?://)?(?:www\.|m\.)?instagram\.com/([^/?#]+)/?(?:[?#].*)?$');
 final RegExp _tahun = RegExp(Kontrak.polaAngkatan);
 final RegExp _tanggal = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
@@ -30,6 +34,16 @@ String? normalNoHpProfil(Object? v) {
     n = '0${n.substring(2)}';
   }
   return _noHpProfil.hasMatch(n) ? n : null;
+}
+
+/// Username Instagram profil: huruf kecil tanpa `@`. Menerima `@nama` atau tautan halaman profil yang ditempel. Null bila
+/// tidak sah.
+String? normalInstagramProfil(Object? v) {
+  if (v is! String) return null;
+  var n = v.trim().toLowerCase();
+  n = _tautanInstagram.firstMatch(n)?.group(1) ?? n;
+  if (n.startsWith('@')) n = n.substring(1);
+  return _instagram.hasMatch(n) ? n : null;
 }
 
 DateTime _hariWib(DateTime sekarang) => sekarang.toUtc().add(const Duration(hours: 7));
@@ -86,7 +100,7 @@ bool _kuliahSah(Object? v, DateTime sekarang) {
 
 /// Kolom profil yang belum terisi atau tidak sah, dalam urutan tetap; daftar kosong berarti profil lengkap.
 ///
-/// [profil] berbentuk dokumen `pengguna/{uid}`. Kunci yang mungkin: `nama, noHp, tanggalLahir, negara, kotaLuar,
+/// [profil] berbentuk dokumen `pengguna/{uid}`. Kunci yang mungkin: `nama, noHp, instagram, tanggalLahir, negara, kotaLuar,
 /// provinsi, kota, alamat, kodePos, jenjang, sekolah, kelas, tahunLulus, minat, s1, s2, setujuData, setujuWali,
 /// adaFoto`. Kolom per jenjang hanya diperiksa bila `jenjang` sah. `adaFoto` hanya ditulis server; formulir profil
 /// boleh mengabaikannya sebelum foto diunggah.
@@ -100,6 +114,7 @@ List<String> periksaProfil(Object? profil, DateTime sekarang) {
   final negara = p['negara'];
   wajib('nama', _terisi(p['nama'], Kontrak.batasNamaMaks));
   wajib('noHp', normalNoHpProfil(p['noHp']) != null);
+  wajib('instagram', normalInstagramProfil(p['instagram']) != null);
   wajib('tanggalLahir', tanggalLahirValid(p['tanggalLahir'], sekarang));
   wajib('negara', (negara == null || negara is String) && rapiTeks(negara).length <= Kontrak.batasNegaraMaks);
   if (rapiTeks(negara).isNotEmpty) wajib('kotaLuar', _terisi(p['kotaLuar'], Kontrak.batasKotaMaks));
@@ -175,6 +190,7 @@ const List<KolomProfil> kolomDataProfil = [
   (kunci: 'nama', label: 'Nama lengkap'),
   (kunci: 'email', label: 'Email akun'),
   (kunci: 'noHp', label: 'Nomor WhatsApp'),
+  (kunci: 'instagram', label: 'Username Instagram'),
   (kunci: 'tanggalLahir', label: 'Tanggal lahir'),
   (kunci: 'negara', label: 'Negara (bila tinggal di luar negeri)'),
   (kunci: 'kotaLuar', label: 'Kota atau negara bagian (bila tinggal di luar negeri)'),
@@ -214,6 +230,11 @@ String? cekTeksProfil(String? v, String nama, int maks) {
 String? cekNoHpProfil(String? v) {
   if (rapiTeks(v).isEmpty) return 'Nomor WhatsApp wajib diisi.';
   return normalNoHpProfil(v) == null ? 'Nomor tidak valid. Contoh: 081234567890, atau +6591234567 untuk luar negeri.' : null;
+}
+
+String? cekInstagramProfil(String? v) {
+  if (rapiTeks(v).isEmpty) return 'Username Instagram wajib diisi.';
+  return normalInstagramProfil(v) == null ? 'Username tidak valid. Contoh: nama.kamu (huruf, angka, titik, atau garis bawah).' : null;
 }
 
 String? cekTanggalLahir(String? v, DateTime sekarang) {

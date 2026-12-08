@@ -50,7 +50,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
         data: (daftar) {
           final q = _cari.toLowerCase();
           final hasil = daftar
-              .where((p) => q.isEmpty || '${p.nama} ${p.email} ${labelJenjang[p.jenjang] ?? ''} ${instansi(p.isiProfil)} ${p.kota} ${p.negara}'.toLowerCase().contains(q))
+              .where((p) => q.isEmpty || '${p.nama} ${p.email} ${labelJenjang[p.jenjang] ?? ''} ${instansi(p.isiProfil)} ${p.kota} ${p.negara} ${p.instagram}'.toLowerCase().contains(q))
               .toList();
           final admin = daftar.where((p) => p.admin).length;
           return ListView(
@@ -60,7 +60,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     TextField(
-                      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Cari nama, email, status, sekolah, kampus, atau kota'),
+                      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Cari nama, email, Instagram, status, sekolah, kampus, atau kota'),
                       onChanged: (v) => setState(() => _cari = v.trim()),
                     ),
                     const SizedBox(height: 12),
@@ -79,7 +79,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
                           ),
                           title: Text(p.nama),
                           subtitle: Text(
-                            [p.email, labelJenjang[p.jenjang] ?? '', instansi(p.isiProfil), if (p.kelas.isNotEmpty) 'Kelas ${p.kelas}', p.kota, p.negara, p.noHp]
+                            [p.email, labelJenjang[p.jenjang] ?? '', instansi(p.isiProfil), if (p.kelas.isNotEmpty) 'Kelas ${p.kelas}', p.kota, p.negara, p.noHp, if (p.instagram.isNotEmpty) '@${p.instagram}']
                                 .where((x) => x.isNotEmpty)
                                 .join(' · '),
                           ),

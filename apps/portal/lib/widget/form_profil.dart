@@ -113,6 +113,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   late final Pengguna? _awal = widget.awal;
   late final _nama = TextEditingController(text: (_awal?.nama ?? '').isEmpty ? widget.namaAwal : _awal!.nama);
   late final _noHp = TextEditingController(text: _awal?.noHp ?? '');
+  late final _instagram = TextEditingController(text: _awal?.instagram ?? '');
   late final _kotaLuar = TextEditingController(text: _awal?.kotaLuar ?? '');
   late final _alamat = TextEditingController(text: _awal?.alamat ?? '');
   late final _kodePos = TextEditingController(text: _awal?.kodePos ?? '');
@@ -162,7 +163,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
 
   @override
   void dispose() {
-    for (final c in [_nama, _noHp, _kotaLuar, _alamat, _kodePos, _sekolah, _tahunLulus]) {
+    for (final c in [_nama, _noHp, _instagram, _kotaLuar, _alamat, _kodePos, _sekolah, _tahunLulus]) {
       c.dispose();
     }
     _s1.buang();
@@ -186,6 +187,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       peran: widget.awal?.peran ?? Peran.siswa,
       nama: rapiTeks(_nama.text),
       noHp: normalNoHpProfil(_noHp.text)!,
+      instagram: normalInstagramProfil(_instagram.text)!,
       tanggalLahir: _tanggalLahir,
       negara: _luar ? _negara! : '',
       kotaLuar: _luar ? rapiTeks(_kotaLuar.text) : '',
@@ -738,6 +740,17 @@ class _FormProfilState extends ConsumerState<FormProfil> {
             jenis: TextInputType.phone,
             batas: 24,
             validator: cekNoHpProfil,
+          ),
+          _teks(
+            kunci: 'profil-instagram',
+            controller: _instagram,
+            label: 'Username Instagram',
+            petunjuk: 'nama.kamu',
+            bantuan: 'Tanpa tanda @. Tautan profil juga boleh ditempel di sini.',
+            jenis: TextInputType.url,
+            // Longgar supaya tautan yang ditempel tidak terpotong sebelum dinormalkan.
+            batas: 200,
+            validator: cekInstagramProfil,
           ),
           _kolomTanggalLahir(),
           ..._domisili(),

@@ -276,6 +276,7 @@ abstract final class Kontrak {
   static const int batasDeskripsiMaks = 5000;
   static const int batasPanduanMaks = 5000;
   static const int batasInfoPendaftaranMaks = 5000;
+  static const int batasInstagramMaks = 30;
   static const int batasKuotaMin = 1;
   static const int batasKuotaMaks = 300;
   static const int batasPendaftaranPertanyaanMaks = 15;
@@ -452,6 +453,7 @@ abstract final class Kontrak {
   static const String polaNoHp = r'^08\d{7,12}$';
   static const String polaNoHpProfil = r'^(08\d{7,12}|\+[1-9]\d{7,14})$';
   static const String polaKodePos = r'^\d{5}$';
+  static const String polaInstagramProfil = r'^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9._]{1,30}$';
   static const String polaVersiKebijakan = r'^\d{4}-\d{2}(-\d{2})?$';
   static const String polaToken = r'^[A-Za-z0-9_-]{16}$';
   static const String polaKode = r'^\d{6}$';

@@ -44,6 +44,7 @@ Pengguna penggunaContoh({bool admin = false, String uid = uidPesertaContoh, Stri
     email: 'rani@contoh.id',
     peran: peran,
     noHp: '081234567890',
+    instagram: 'anggota.contoh',
     tanggalLahir: '2005-01-20',
     provinsi: 'Jawa Timur',
     kota: 'Kota Contoh',

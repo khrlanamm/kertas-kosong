@@ -194,6 +194,7 @@ class DataPendaftar {
   const DataPendaftar({
     this.nama = '',
     this.noHp = '',
+    this.instagram = '',
     this.tanggalLahir = '',
     this.negara = '',
     this.kotaLuar = '',
@@ -220,6 +221,9 @@ class DataPendaftar {
 
   final String nama;
   final String noHp;
+
+  /// Kosong pada pendaftaran sebelum A-170.
+  final String instagram;
 
   /// `YYYY-MM-DD`.
   final String tanggalLahir;
@@ -268,6 +272,7 @@ class DataPendaftar {
     return DataPendaftar(
       nama: teksDari(m['nama']),
       noHp: teksDari(m['noHp']),
+      instagram: teksDari(m['instagram']),
       tanggalLahir: teksDari(m['tanggalLahir']),
       negara: teksDari(m['negara']),
       kotaLuar: teksDari(m['kotaLuar']),
@@ -299,6 +304,7 @@ class DataPendaftar {
     return {
       'nama': nama,
       'noHp': noHp,
+      'instagram': instagram,
       'tanggalLahir': tanggalLahir,
       'negara': negara,
       'kotaLuar': kotaLuar,
@@ -324,6 +330,7 @@ class DataPendaftar {
     final teks = <String, String>{
       'nama': nama,
       'noHp': noHp,
+      'instagram': instagram,
       'tanggalLahir': tanggalLahir,
       'negara': negara,
       'kotaLuar': kotaLuar,

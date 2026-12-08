@@ -2,8 +2,9 @@
  * Profil akun `pengguna/{uid}` (kontrak 4.23, A-160, A-161): kelengkapan, nomor WhatsApp, usia, asal instansi, dan salinannya
  * ke pendaftaran. Modul MURNI: tanpa Firebase dan tanpa jam global (`sekarang` disuntik).
  *
- * `periksaProfil`, `normalNoHpProfil`, `usiaPada`, dan `instansi` punya cermin Dart di `apps/portal/lib/util/`; keduanya diuji
- * dengan vektor yang sama di `test/fixtures/bimbel/vektor-validasi.json` (kunci `profil`, `noHpProfil`, `instansi`).
+ * `periksaProfil`, `normalNoHpProfil`, `normalInstagramProfil`, `usiaPada`, dan `instansi` punya cermin Dart di
+ * `apps/portal/lib/util/`; keduanya diuji dengan vektor yang sama di `test/fixtures/bimbel/vektor-validasi.json` (kunci
+ * `profil`, `noHpProfil`, `instagramProfil`, `instansi`).
  */
 
 import { BATAS, ENUM, POLA, type DataProfilSalin, type Jenjang, type Kuliah, type Minat } from "./bimbel/skema.js";
@@ -22,6 +23,9 @@ const terisi = (v: unknown, maks: number, min = 1): boolean => {
 
 const RE_HP_PROFIL = new RegExp(POLA.noHpProfil);
 const RE_KODE_POS = new RegExp(POLA.kodePos);
+const RE_INSTAGRAM = new RegExp(POLA.instagramProfil);
+/** Tautan halaman profil Instagram (bukan tautan kiriman); grup 1 username. Masukan sudah huruf kecil. */
+const RE_TAUTAN_INSTAGRAM = /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^/?#]+)\/?(?:[?#].*)?$/;
 const RE_TAHUN = new RegExp(POLA.angkatan);
 const RE_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
 const OFFSET_WIB_MS = 7 * 3_600_000;
@@ -36,6 +40,18 @@ export function normalNoHpProfil(v: unknown): string | null {
   if (n.startsWith("+62")) n = "0" + n.slice(3);
   else if (n.startsWith("62")) n = "0" + n.slice(2);
   return RE_HP_PROFIL.test(n) ? n : null;
+}
+
+/**
+ * Username Instagram profil: huruf kecil tanpa `@`. Menerima `@nama` atau tautan halaman profil yang ditempel. Null bila
+ * tidak sah.
+ */
+export function normalInstagramProfil(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  let n = v.trim().toLowerCase();
+  n = RE_TAUTAN_INSTAGRAM.exec(n)?.[1] ?? n;
+  if (n.startsWith("@")) n = n.slice(1);
+  return RE_INSTAGRAM.test(n) ? n : null;
 }
 
 /** Tanggal kalender WIB pada `sekarang`: [tahun, bulan 1..12, hari]. */
@@ -103,7 +119,7 @@ const luarNegeri = (p: Rekam): boolean => rapi(p.negara) !== "";
 
 /**
  * Kolom profil yang belum terisi atau tidak sah, dalam urutan tetap; daftar kosong berarti profil lengkap. Kunci yang mungkin:
- * `nama, noHp, tanggalLahir, negara, kotaLuar, provinsi, kota, alamat, kodePos, jenjang, sekolah, kelas, tahunLulus, minat,
+ * `nama, noHp, instagram, tanggalLahir, negara, kotaLuar, provinsi, kota, alamat, kodePos, jenjang, sekolah, kelas, tahunLulus, minat,
  * s1, s2, setujuData, setujuWali, adaFoto`. Kolom per jenjang hanya diperiksa bila `jenjang` sah. `adaFoto` hanya ditulis
  * server; formulir profil boleh mengabaikannya sebelum foto diunggah.
  */
@@ -116,6 +132,7 @@ export function periksaProfil(profil: unknown, sekarang: Date): string[] {
 
   wajib("nama", terisi(p.nama, BATAS.namaMaks));
   wajib("noHp", normalNoHpProfil(p.noHp) !== null);
+  wajib("instagram", normalInstagramProfil(p.instagram) !== null);
   wajib("tanggalLahir", tanggalLahirValid(p.tanggalLahir, sekarang));
   wajib("negara", (p.negara === undefined || p.negara === null || typeof p.negara === "string") && rapi(p.negara).length <= BATAS.negaraMaks);
   if (luarNegeri(p)) wajib("kotaLuar", terisi(p.kotaLuar, BATAS.kotaMaks));
@@ -174,6 +191,7 @@ export function salinProfil(profil: unknown): DataProfilSalin {
   const dasar: DataProfilSalin = {
     nama: rapi(p.nama),
     noHp: normalNoHpProfil(p.noHp) ?? "",
+    instagram: normalInstagramProfil(p.instagram) ?? "",
     tanggalLahir: rapi(p.tanggalLahir),
     ...(luarNegeri(p) ? { negara: rapi(p.negara), kotaLuar: rapi(p.kotaLuar) } : {}),
     provinsi: rapi(p.provinsi),

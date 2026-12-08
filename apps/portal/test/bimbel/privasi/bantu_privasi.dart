@@ -95,6 +95,7 @@ PendaftarProgram pendaftarPeserta({
   data: DataPendaftar(
     nama: 'Rani Contoh',
     noHp: '081200000001',
+    instagram: 'rani.contoh',
     tanggalLahir: '2009-05-17',
     provinsi: 'Jawa Timur',
     kota: 'Kota Contoh',
@@ -121,6 +122,7 @@ PendaftarProgram pendaftarTentor() => PendaftarProgram(
   data: DataPendaftar(
     nama: 'Tentor Contoh',
     noHp: '081200000003',
+    instagram: 'tentor.contoh',
     tanggalLahir: '2004-03-02',
     provinsi: 'Jawa Timur',
     kota: 'Kota Contoh',

@@ -534,6 +534,7 @@ describe("syarat profil dan jenjang", () => {
     const kurang = {
       "tanpa kode pos": { kodePos: deleteField() },
       "nomor HP salah": { noHp: "123" },
+      "tanpa Instagram": { instagram: deleteField() },
       "tanpa jenjang": { jenjang: deleteField() },
       "tanpa minat": { minat: [] },
       "tanpa persetujuan data": { setujuData: false },
@@ -554,10 +555,10 @@ describe("syarat profil dan jenjang", () => {
   test("tiap jenjang menyalin kolomnya sendiri; alamat luar negeri ikut", async () => {
     const pid = await semaiProgram();
     const harap = {
-      sma: ["alamat", "jenjang", "kelas", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tanggalLahir"],
-      gapYear: ["alamat", "jenjang", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tahunLulus", "tanggalLahir"],
-      s1: ["alamat", "angkatan", "fakultas", "jenjang", "jurusan", "kampus", "kodePos", "kota", "nama", "noHp", "provinsi", "setuju", "tanggalLahir"],
-      s2: ["alamat", "angkatan", "fakultas", "jenjang", "jurusan", "kampus", "kodePos", "kota", "nama", "noHp", "provinsi", "s1", "setuju", "tanggalLahir"],
+      sma: ["alamat", "instagram", "jenjang", "kelas", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tanggalLahir"],
+      gapYear: ["alamat", "instagram", "jenjang", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tahunLulus", "tanggalLahir"],
+      s1: ["alamat", "angkatan", "fakultas", "instagram", "jenjang", "jurusan", "kampus", "kodePos", "kota", "nama", "noHp", "provinsi", "setuju", "tanggalLahir"],
+      s2: ["alamat", "angkatan", "fakultas", "instagram", "jenjang", "jurusan", "kampus", "kodePos", "kota", "nama", "noHp", "provinsi", "s1", "setuju", "tanggalLahir"],
     };
     for (const [jenjang, kunci] of Object.entries(harap)) {
       const a = await alur.akun(`salin-${jenjang.toLowerCase()}`, { jenjang });
@@ -1161,7 +1162,7 @@ describe("kirim ulang dan penolakan", () => {
     assert.equal(p.programId, pid);
     assert.equal(p.fotoPath, jalurFoto(pid, a.uid));
     assert.equal("diputuskanOleh" in p, false);
-    const kunciSah = ["alamat", "jenjang", "kelas", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tanggalLahir"];
+    const kunciSah = ["alamat", "instagram", "jenjang", "kelas", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tanggalLahir"];
     assert.deepEqual(Object.keys(p.data).sort(), kunciSah.sort());
     assert.equal(p.data.nama, "Adik Pejuang", "data akun tidak bisa dikirim klien");
     assert.deepEqual(Object.keys(p.data.setuju).sort(), ["data", "kontrak", "pada", "rekaman", "versi"]);

@@ -1,6 +1,6 @@
 // Tes profil akun (kontrak 4.19, A-160 sampai A-163): functions/src/profil.ts. Tanpa emulator.
 //
-// Vektor `profil`, `noHpProfil`, dan `instansi` di test/fixtures/bimbel/vektor-validasi.json juga dipakai cermin Dart di
+// Vektor `profil`, `noHpProfil`, `instagramProfil`, dan `instansi` di test/fixtures/bimbel/vektor-validasi.json juga dipakai cermin Dart di
 // apps/portal, jadi keduanya harus memberi hasil yang persis sama (termasuk urutan kunci).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -28,6 +28,10 @@ describe("vektor bersama", () => {
     for (const x of v.noHpProfil) assert.equal(P.normalNoHpProfil(x.masukan), x.hasil, String(x.masukan));
   });
 
+  test("normalInstagramProfil", () => {
+    for (const x of v.instagramProfil) assert.equal(P.normalInstagramProfil(x.masukan), x.hasil, String(x.masukan));
+  });
+
   test("instansi", () => {
     for (const x of v.instansi) assert.equal(P.instansi(x.profil), x.hasil, x.nama);
   });
@@ -49,6 +53,7 @@ describe("salinProfil (nama kolom datar di pendaftar.data)", () => {
     assert.deepEqual(s, {
       nama: "Siti Aminah",
       noHp: "081234567890",
+      instagram: "siti.aminah",
       tanggalLahir: "2004-05-17",
       provinsi: "Jawa Timur",
       kota: "Kabupaten Gresik",

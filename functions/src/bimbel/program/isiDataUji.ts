@@ -232,6 +232,7 @@ function dasarUji(n: number): DocumentData {
   return {
     nama: namaUji(n),
     noHp: noHpUji(n),
+    instagram: `contoh.uji${n}`,
     tanggalLahir: tanggalLahirUji(n),
     provinsi: "Jawa Timur",
     kota: pilih(KOTA, n),

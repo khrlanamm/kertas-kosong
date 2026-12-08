@@ -20,6 +20,7 @@ export function profilLengkap(jenjang = "sma", ubah = {}) {
   return structuredClone({
     nama: "Adik Pejuang",
     noHp: "081234567890",
+    instagram: "adik.pejuang",
     tanggalLahir: "2004-05-17",
     provinsi: "Jawa Timur",
     kota: "Kabupaten Gresik",

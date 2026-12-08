@@ -976,6 +976,9 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   serangan("profil: data kuliah bukan peta ditolak", "peserta", false, ubah("pengguna/pesertaA", { s2: "Universitas Contoh" }));
   serangan("profil: lebih dari 3 minat ditolak", "peserta", false, ubah("pengguna/pesertaA", { minat: Array(4).fill({ kampus: "A", jurusan: "B" }) }));
   serangan("profil: kode pos 6 digit ditolak", "peserta", false, ubah("pengguna/pesertaA", { kodePos: "123456" }));
+  serangan("profil: pemilik mengisi username Instagram", "peserta", true, ubah("pengguna/pesertaA", { instagram: "a".repeat(30) }));
+  serangan("profil: username Instagram 31 karakter ditolak", "peserta", false, ubah("pengguna/pesertaA", { instagram: "a".repeat(31) }));
+  serangan("profil: username Instagram bukan teks ditolak", "peserta", false, ubah("pengguna/pesertaA", { instagram: 1 }));
   serangan("eskalasi: peserta tidak memasukkan diri ke slot", "peserta", false, ubah(P(ID.utama, "slot/A_pu"), { tentorUid: ["tentorApu", "pesertaA"] }));
   serangan("eskalasi: tentor tidak memasukkan diri ke slot lain", "tentor", false, ubah(P(ID.utama, "slot/B_pu"), { tentorUid: ["tentorBpu", "tentorApu"] }));
   serangan("eskalasi: peserta tidak mengubah status pendaftarnya", "peserta", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { status: "diterima", kelas: "B" }));
