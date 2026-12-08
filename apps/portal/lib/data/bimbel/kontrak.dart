@@ -14,7 +14,7 @@ abstract final class Kontrak {
   // Versi
   // ------------------------------------------------------------------------------------------
   static const String versi = r'1.2';
-  static const String versiKebijakan = r'2026-12-07';
+  static const String versiKebijakan = r'2026-12-08';
 
   // ------------------------------------------------------------------------------------------
   // Nama koleksi

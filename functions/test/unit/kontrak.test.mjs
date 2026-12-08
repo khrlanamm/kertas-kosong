@@ -65,7 +65,7 @@ const daftarFixtureDokumen = () =>
 describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
   test("versi dan kebijakan", () => {
     assert.equal(S.VERSI_KONTRAK, "1.2");
-    assert.equal(S.VERSI_KEBIJAKAN, "2026-12-07");
+    assert.equal(S.VERSI_KEBIJAKAN, "2026-12-08");
   });
 
   test("batas bagian 3", () => {
@@ -344,7 +344,7 @@ describe("(a) kontrak.dart", () => {
     assert.match(dart, /static const String koleksiBankSoal = r'bank_soal';/);
     assert.match(dart, /static const String callableKelolaProgram = r'kelolaProgram';/);
     assert.match(dart, /static const int batasKuotaMaks = 300;/);
-    assert.match(dart, /static const String versiKebijakan = r'2026-12-07';/);
+    assert.match(dart, /static const String versiKebijakan = r'2026-12-08';/);
     assert.match(dart, /static const List<KueriKlien> daftarKueriKlien/);
     assert.match(dart, /id: r'pu', nama: r'Penalaran Umum', singkatan: r'PU'/);
     for (const k of S.KUERI_KLIEN) assert.ok(dart.includes(`id: r'${k.id}'`), `kueri ${k.id} tidak ada di kontrak.dart`);

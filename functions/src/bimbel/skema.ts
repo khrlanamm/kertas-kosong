@@ -18,7 +18,7 @@ export const VERSI_KONTRAK = "1.2";
  * terbit kebijakan); versi lama `YYYY-MM` yang sudah tersimpan tetap sah sebagai data. Versi baru harus SELALU lebih besar
  * (urutan teks) daripada semua versi di `RIWAYAT_VERSI_KEBIJAKAN`; tes kontrak menjaganya.
  */
-export const VERSI_KEBIJAKAN = "2026-12-07";
+export const VERSI_KEBIJAKAN = "2026-12-08";
 
 /** Versi persetujuan yang pernah dipakai, urut dari yang terlama; yang terakhir adalah `VERSI_KEBIJAKAN` (A-145). */
 export const RIWAYAT_VERSI_KEBIJAKAN = ["2026-12", "2026-12-05", VERSI_KEBIJAKAN] as const;

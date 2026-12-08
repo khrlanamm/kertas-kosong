@@ -333,7 +333,7 @@ void main() {
         'Dari mana kamu tahu program ini?',
         'Dari teman',
         'Izin orang tua atau wali',
-        '2026-12-07',
+        '2026-12-08',
       ]) {
         expect(dalamDialog(find.text(teks)), findsOneWidget, reason: teks);
       }

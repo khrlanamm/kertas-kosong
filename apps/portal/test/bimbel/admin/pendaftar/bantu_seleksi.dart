@@ -61,7 +61,7 @@ PendaftarProgram buatPeserta(
       'isian': {
         'asal': {'teks': 'Dari teman'},
       },
-      'setuju': {'data': true, 'rekaman': true, 'kontrak': true, 'izinOrangTua': true, 'versi': '2026-12-07', 'pada': waktuDaftar(menit)},
+      'setuju': {'data': true, 'rekaman': true, 'kontrak': true, 'izinOrangTua': true, 'versi': '2026-12-08', 'pada': waktuDaftar(menit)},
     },
     'fotoPath': foto ? 'foto/$programId/$uid/formal' : '',
     'status': status,
@@ -105,7 +105,7 @@ PendaftarProgram buatStaf(
       'pilihanMapel': mapel,
       'pengalaman': 'Pernah mengajar privat dua tahun.',
       'kesanggupan': true,
-      'setuju': {'data': true, 'rekaman': true, 'tampilTim': true, 'versi': '2026-12-07', 'pada': waktuDaftar(menit)},
+      'setuju': {'data': true, 'rekaman': true, 'tampilTim': true, 'versi': '2026-12-08', 'pada': waktuDaftar(menit)},
     },
     'fotoPath': foto ? 'foto/$pid/$uid/formal' : '',
     'status': status,

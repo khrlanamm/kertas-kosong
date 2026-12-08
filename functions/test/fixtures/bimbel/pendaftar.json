@@ -37,7 +37,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -90,7 +90,7 @@
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -147,7 +147,7 @@
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -197,7 +197,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -254,7 +254,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -304,7 +304,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": false,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -349,7 +349,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -391,7 +391,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -444,7 +444,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -497,7 +497,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -576,7 +576,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -633,7 +633,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -688,7 +688,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -743,7 +743,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -798,7 +798,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -853,7 +853,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -908,7 +908,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -962,7 +962,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1017,7 +1017,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1072,7 +1072,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1128,7 +1128,7 @@
             "rekaman": true,
             "kontrak": false,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1183,7 +1183,7 @@
             "rekaman": false,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1238,7 +1238,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": false,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1343,7 +1343,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1410,7 +1410,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1465,7 +1465,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1523,7 +1523,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1579,7 +1579,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1632,7 +1632,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1680,7 +1680,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1731,7 +1731,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1782,7 +1782,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1833,7 +1833,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1884,7 +1884,7 @@
             "data": true,
             "rekaman": true,
             "tampilTim": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             },
@@ -1940,7 +1940,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -1995,7 +1995,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2050,7 +2050,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2096,7 +2096,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2148,7 +2148,7 @@
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2213,7 +2213,7 @@
             "data": true,
             "rekaman": true,
             "kontrak": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2273,7 +2273,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2327,7 +2327,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2381,7 +2381,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2435,7 +2435,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2486,7 +2486,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2544,7 +2544,7 @@
           ],
           "setuju": {
             "data": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2610,7 +2610,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2665,7 +2665,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2720,7 +2720,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2775,7 +2775,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2830,7 +2830,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }
@@ -2885,7 +2885,7 @@
             "rekaman": true,
             "kontrak": true,
             "izinOrangTua": true,
-            "versi": "2026-12-07",
+            "versi": "2026-12-08",
             "pada": {
               "_t": "2027-03-01T01:00:00Z"
             }

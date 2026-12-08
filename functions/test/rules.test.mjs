@@ -73,7 +73,7 @@ test("pengguna baru hanya bisa membuat profilnya sendiri sebagai siswa", async (
 test("profil menyimpan persetujuan orang tua; kunci lama dan penanda foto ditolak", async () => {
   const db = env.authenticatedContext("siswa3", { email: "siswa3@contoh.id" }).firestore();
   const ref = doc(db, "pengguna/siswa3");
-  await assertSucceeds(setDoc(ref, { ...profil("siswa3@contoh.id"), setujuWali: true, versiPersetujuan: "2026-12-07" }));
+  await assertSucceeds(setDoc(ref, { ...profil("siswa3@contoh.id"), setujuWali: true, versiPersetujuan: "2026-12-08" }));
   await assertFails(updateDoc(ref, { wali: { nama: "Ibu", noHp: "081211112222" } }));
   await assertFails(updateDoc(ref, { setujuWali: "ya" }));
   await assertFails(updateDoc(ref, { adaFoto: true }));
