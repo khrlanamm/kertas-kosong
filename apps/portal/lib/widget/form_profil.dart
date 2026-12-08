@@ -17,6 +17,7 @@ import '../util/bimbel/jam_server.dart' show jamServerProvider;
 import '../util/bimbel/validasi.dart' show rapiTeks;
 import '../util/profil.dart';
 import 'bimbel/foto_akun.dart';
+import 'pilih_negara.dart';
 
 /// Teks persetujuan penyimpanan data di formulir profil.
 const String teksSetujuProfil =
@@ -418,9 +419,8 @@ class _FormProfilState extends ConsumerState<FormProfil> {
         )
       else ...[
         if (_luar) ...[
-          _pilihan(
+          KolomNegara(
             key: const ValueKey('profil-negara'),
-            label: 'Negara',
             nilai: _negara,
             daftar: w.negara,
             onChanged: (v) => setState(() => _negara = v),

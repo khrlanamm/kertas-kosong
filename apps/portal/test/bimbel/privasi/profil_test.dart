@@ -72,6 +72,14 @@ class _RepoProfil implements Repo {
 
 typedef _Pasangan = ({GoRouter router, FungsiLamaPalsu lama, AuthLayananPalsu auth, _RepoProfil repo, FakeFungsiBimbel fungsi});
 
+/// Daftar negara yang cukup panjang untuk dicari.
+const Wilayah _wilayahBanyakNegara = Wilayah(
+  provinsi: {
+    'Jawa Timur': ['Kota Contoh', 'Kabupaten Contoh'],
+  },
+  negara: ['Afganistan', 'Amerika Serikat', 'Australia', 'Belanda', 'Côte d’Ivoire', 'Jepang', 'Malaysia', 'Mesir', 'Singapura', 'Turki'],
+);
+
 /// Jam tes: 1 Februari 2027.
 final DateTime _kini = DateTime.utc(2027, 2, 1, 5);
 
@@ -133,7 +141,7 @@ Future<void> _isi(WidgetTester tester, String kunci, String teks) async {
   await tester.pumpAndSettle();
 }
 
-/// Pilih [nilai] di dropdown berkunci [kunci].
+/// Pilih [nilai] di dropdown, atau di dialog negara, yang dibuka lewat kolom berkunci [kunci].
 Future<void> _pilih(WidgetTester tester, String kunci, String nilai) async {
   await _ketuk(tester, _kunci(kunci));
   await tester.tap(find.text(nilai).last);
@@ -320,6 +328,74 @@ void main() {
       expect(p.noHp, '+60123456789');
       expect(p.provinsi, 'Jawa Timur');
       expect(p.kodePos, '61155');
+    });
+
+    testWidgets('negara dipilih lewat dialog dengan pencarian; menutup dialog tidak mengubah pilihan', (tester) async {
+      final h = await _pasang(tester, wilayah: wilayahProvider.overrideWith((ref) => _wilayahBanyakNegara));
+      await _ketuk(tester, _kunci('profil-domisili-luar'));
+      await _ketuk(tester, _kunci('profil-negara'));
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('Afganistan'), findsOneWidget);
+      // Di ponsel kotak cari tidak langsung terfokus, supaya daftarnya terlihat dulu.
+      expect(tester.widget<TextField>(_kunci('cari-negara')).autofocus, isFalse);
+
+      await tester.enterText(_kunci('cari-negara'), '  cote d\'iv');
+      await tester.pumpAndSettle();
+      expect(find.text('Côte d’Ivoire'), findsOneWidget);
+      expect(find.text('Afganistan'), findsNothing);
+      await tester.enterText(_kunci('cari-negara'), 'tidak ada negaranya');
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada negara yang cocok dengan pencarian.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Tutup daftar negara'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.descendant(of: _kunci('profil-negara'), matching: find.text('Pilih negara')), findsOneWidget);
+
+      await _ketuk(tester, _kunci('profil-negara'));
+      expect(tester.widget<TextField>(_kunci('cari-negara')).controller!.text, isEmpty);
+      await tester.enterText(_kunci('cari-negara'), 'SINGA');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Singapura'));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: _kunci('profil-negara'), matching: find.text('Singapura')), findsOneWidget);
+      await _isi(tester, 'profil-kota-luar', 'Singapura');
+      await _isi(tester, 'profil-nohp', '+6591234567');
+      await _simpan(tester);
+      expect(h.repo.disimpan.single.profil.negara, 'Singapura');
+
+      // Dibuka lagi: pilihan sekarang ditandai.
+      await _ketuk(tester, _kunci('profil-negara'));
+      expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Singapura')).selected, isTrue);
+      await tester.tap(find.byTooltip('Tutup daftar negara'));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: _kunci('profil-negara'), matching: find.text('Singapura')), findsOneWidget);
+    });
+
+    testWidgets('dialog negara tetap bisa dipakai saat keyboard ponsel terbuka', (tester) async {
+      await _pasang(tester, lebar: 360, tinggi: 640, skala: 2.0, wilayah: wilayahProvider.overrideWith((ref) => _wilayahBanyakNegara));
+      await _ketuk(tester, _kunci('profil-domisili-luar'));
+      await _ketuk(tester, _kunci('profil-negara'));
+      await tester.tap(_kunci('cari-negara'));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getBottomLeft(_kunci('cari-negara')).dy, lessThan(340));
+      await tester.enterText(_kunci('cari-negara'), 'malay');
+      await tester.pumpAndSettle();
+      final hasil = find.widgetWithText(ListTile, 'Malaysia');
+      expect(tester.getBottomLeft(hasil).dy, lessThanOrEqualTo(340));
+      await tester.tap(hasil);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: _kunci('profil-negara'), matching: find.text('Malaysia')), findsOneWidget);
+    });
+
+    testWidgets('negara tersimpan yang tidak ada di daftar dianggap belum dipilih', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(negara: 'Atlantis', kotaLuar: 'Kota Laut', noHp: '+60123456789'));
+      expect(find.descendant(of: _kunci('profil-negara'), matching: find.text('Pilih negara')), findsOneWidget);
+      await _simpan(tester);
+      expect(h.repo.disimpan, isEmpty);
+      await _adaPesan(tester, ['Pilih negara tempat tinggalmu.']);
     });
 
     testWidgets('S2 meminta kuliah S1 dan S2; isian sekolah tidak ikut disimpan', (tester) async {

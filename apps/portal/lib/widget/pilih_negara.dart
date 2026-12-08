@@ -1,0 +1,138 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../tema.dart';
+import '../util/bimbel/validasi.dart' show rapiTeks;
+
+/// Bentuk teks untuk mencocokkan pencarian: tanpa beda huruf besar, tanda petik, dan aksen, jadi "cote d'ivoire" menemukan
+/// "Côte d’Ivoire" (satu-satunya nama beraksen di daftar).
+String kunciCariNegara(String s) => rapiTeks(s).toLowerCase().replaceAll('’', "'").replaceAll('ô', 'o');
+
+/// Kolom "Negara": tampak seperti kolom isian dan membuka dialog berisi kotak cari dan daftar. Dialog dipakai supaya hampir
+/// dua ratus negara bisa dicari, juga saat keyboard ponsel terbuka.
+class KolomNegara extends StatelessWidget {
+  const KolomNegara({super.key, required this.nilai, required this.daftar, required this.onChanged, required this.pesanKosong});
+
+  /// Negara tersimpan; yang tidak ada di [daftar] dianggap belum dipilih.
+  final String? nilai;
+  final List<String> daftar;
+  final ValueChanged<String> onChanged;
+  final String pesanKosong;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Jarak.s3),
+    child: FormField<String>(
+      initialValue: daftar.contains(nilai) ? nilai : null,
+      validator: (v) => v == null ? pesanKosong : null,
+      builder: (f) {
+        Future<void> buka() async {
+          // Fokus dilepas dulu supaya keyboard tidak muncul lagi di kolom lama saat dialog ditutup.
+          FocusManager.instance.primaryFocus?.unfocus();
+          final pilihan = await showDialog<String>(context: context, builder: (_) => _DialogNegara(daftar: daftar, terpilih: f.value));
+          if (pilihan == null || !f.mounted) return;
+          onChanged(pilihan);
+          f.didChange(pilihan);
+        }
+
+        return Semantics(
+          button: true,
+          child: InkWell(
+            onTap: buka,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: InputDecorator(
+                decoration: InputDecoration(labelText: 'Negara', errorText: f.errorText, errorMaxLines: 3, suffixIcon: const Icon(Icons.search)),
+                child: Text(f.value ?? 'Pilih negara', maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+class _DialogNegara extends StatefulWidget {
+  const _DialogNegara({required this.daftar, required this.terpilih});
+
+  final List<String> daftar;
+  final String? terpilih;
+
+  @override
+  State<_DialogNegara> createState() => _DialogNegaraState();
+}
+
+class _DialogNegaraState extends State<_DialogNegara> {
+  final _cari = TextEditingController();
+  final _gulir = ScrollController();
+
+  @override
+  void dispose() {
+    _cari.dispose();
+    _gulir.dispose();
+    super.dispose();
+  }
+
+  void _saring(String _) {
+    // Hasil baru selalu dibaca dari atas.
+    if (_gulir.hasClients) _gulir.jumpTo(0);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ukuran = MediaQuery.sizeOf(context);
+    final sempit = ukuran.width < 600 || ukuran.height < 500;
+    final q = kunciCariNegara(_cari.text);
+    final tampil = [for (final n in widget.daftar) if (q.isEmpty || kunciCariNegara(n).contains(q)) n];
+    // Hanya satu baris di atas daftar, supaya daftarnya tetap terlihat saat keyboard memakan setengah layar.
+    final isi = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s3, Jarak.s2, Jarak.s2),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('cari-negara'),
+                  controller: _cari,
+                  // Di ponsel keyboard baru muncul saat kotak cari diketuk, supaya daftarnya terlihat dulu.
+                  autofocus: !sempit,
+                  textInputAction: TextInputAction.search,
+                  autocorrect: false,
+                  decoration: const InputDecoration(labelText: 'Cari negara', prefixIcon: Icon(Icons.search)),
+                  onChanged: _saring,
+                ),
+              ),
+              IconButton(tooltip: 'Tutup daftar negara', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+            ],
+          ),
+        ),
+        Expanded(
+          child: tampil.isEmpty
+              ? const SingleChildScrollView(padding: EdgeInsets.all(Jarak.s5), child: Text('Tidak ada negara yang cocok dengan pencarian.'))
+              : ListView.builder(
+                  controller: _gulir,
+                  itemCount: tampil.length,
+                  itemBuilder: (context, i) {
+                    final nama = tampil[i];
+                    final dipilih = nama == widget.terpilih;
+                    return ListTile(
+                      title: Text(nama),
+                      selected: dipilih,
+                      trailing: dipilih ? const Icon(Icons.check) : null,
+                      onTap: () => Navigator.of(context).pop(nama),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+    if (sempit) return Dialog.fullscreen(child: SafeArea(child: isi));
+    return Dialog(
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(width: 420, height: 560, child: isi),
+    );
+  }
+}
