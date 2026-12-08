@@ -2215,6 +2215,53 @@ describe("jawaban dan berkas pendaftaran", () => {
     assert.ok((await unduh(dok.data.isian.surat.berkas.path)).equals(buatBerkas(PDF, 2048, 1)));
   });
 
+  test("hapusBerkas: kiriman yang ditolak tidak menghapus apa pun; yang berhasil menghapus berkas dari Storage", async () => {
+    const pid = await bimbelTanya();
+    const a = await alur.akun("tanya-hapus-berkas");
+    await daftarPeserta(a, pid, { berkas: { surat: pdf(2048, 1), layar: gambar() } });
+    const dok = await bacaPendaftar(pid, a.uid);
+    const { surat, layar } = dok.data.isian;
+    const folder = await berkasFolder(pid, a.uid);
+
+    const tolak = (lebih, pesan, nama) => harapGalat(daftarPeserta(a, pid, lebih), "invalid-argument", pesan, nama);
+    await tolak({ hapusBerkas: ["surat"] }, 'Pertanyaan "Surat rekomendasi" wajib diisi.', "wajib jadi kosong");
+    await tolak({ hapusBerkas: ["layar", "asal"] }, "Bentuk jawaban tidak sesuai jenis pertanyaannya.", "bukan unggahan");
+    await tolak({ hapusBerkas: ["layar", "asing"] }, "Jawaban memuat pertanyaan yang tidak ada di formulir ini.", "tak dikenal");
+    await tolak({ hapusBerkas: ["layar", "layar"] }, undefined, "ganda");
+    await tolak({ hapusBerkas: ["layar"], isian: { asal: { pilihan: ["zz"] } } }, "Pilihan jawaban tidak dikenal.", "jawaban lain salah");
+    await ubahProgram(pid, { tutup: waktu(-MENIT) });
+    await harapGalat(daftarPeserta(a, pid, { hapusBerkas: ["layar"] }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
+    assert.deepEqual(await bacaPendaftar(pid, a.uid), dok);
+    assert.deepEqual(await berkasFolder(pid, a.uid), folder);
+
+    await ubahProgram(pid, { tutup: waktu(HARI) });
+    assert.deepEqual(await daftarPeserta(a, pid, { hapusBerkas: ["layar"] }), { status: "menunggu" });
+    const isian = (await bacaPendaftar(pid, a.uid)).data.isian;
+    assert.deepEqual(isian, { surat });
+    assert.deepEqual(await berkasFolder(pid, a.uid), [jalurFoto(pid, a.uid), surat.berkas.path].sort());
+    assert.equal((await bucket.file(layar.berkas.path).exists())[0], false);
+    await harapGalat(ambilJawaban(a, { programId: pid, qid: "layar" }), "not-found", "Berkas tidak ditemukan.");
+  });
+
+  test("hapusBerkas: jawaban terakhir yang dihapus tidak menyisakan kunci isian; berlaku juga di seminar", async () => {
+    const opsional = [{ id: "layar", label: "Tangkapan layar", jenis: "gambar", wajib: false }];
+    const pid = await bimbelTanya({}, opsional);
+    const a = await alur.akun("tanya-hapus-terakhir");
+    await daftarPeserta(a, pid, { berkas: { layar: gambar() } });
+    await daftarPeserta(a, pid, { hapusBerkas: ["layar"] });
+    const p = await bacaPendaftar(pid, a.uid);
+    assert.equal("isian" in p.data, false);
+    assert.deepEqual(S.periksaBentukDokumen("pendaftar", p, a.uid), []);
+    assert.deepEqual(await berkasFolder(pid, a.uid), [jalurFoto(pid, a.uid)]);
+
+    const seminar = await seminarTanya();
+    await daftarSeminar(a, seminar, { berkas: { surat: pdf(), layar: gambar() } });
+    await daftarSeminar(a, seminar, { hapusBerkas: ["layar"] });
+    const s = await bacaPendaftar(seminar, a.uid);
+    assert.deepEqual(Object.keys(s.data.isian), ["surat"]);
+    assert.deepEqual(await berkasFolder(seminar, a.uid), [s.data.isian.surat.berkas.path]);
+  });
+
   test("transaksi gagal (kuota penuh, kunci program lain): berkas yang sudah ditulis dibersihkan", async () => {
     const penuh = await bimbelTanya({ kuota: 1, jumlahPendaftar: 1 });
     const lain = await semaiProgram({ judul: "Bimbel Pengunci Berkas" });

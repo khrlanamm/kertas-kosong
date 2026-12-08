@@ -31,6 +31,8 @@ export interface KirimanDaftar {
   berkas: Readonly<Record<string, { tipe: string; base64: string; nama: string }>>;
   /** Jalur Storage berkas BARU per pertanyaan (nama unik). */
   jalur: (qid: string) => string;
+  /** Pertanyaan unggahan yang berkas tersimpannya dilepas (A-169). */
+  hapusBerkas?: readonly string[];
 }
 
 /** Keadaan dokumen yang menentukan isi pendaftaran. */
@@ -83,6 +85,7 @@ export function susunPendaftaran(m: KirimanDaftar, k: KeadaanDaftar): HasilSusun
     berkas: dekode.berkas,
     lama: lamaData?.isian,
     jalur: m.jalur,
+    hapusBerkas: m.hapusBerkas,
   });
   if (isian.galat !== null) throw new HttpsError("invalid-argument", isian.galat);
 

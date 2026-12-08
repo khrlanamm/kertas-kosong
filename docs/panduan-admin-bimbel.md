@@ -115,6 +115,8 @@ Untuk tiap pertanyaan:
 
 Semua berkas dalam satu kiriman paling besar 8 MB. Tekan **Simpan** supaya perubahan, termasuk gambar yang baru diunggah, berlaku. Minta unggahan hanya bila perlu, dan jangan minta KTP, kartu keluarga, atau dokumen identitas lain.
 
+Selama formulirnya masih bisa diubah, pendaftar bisa mengganti berkas yang sudah dikirim. Berkas yang tidak wajib juga bisa dibuang dengan **Hapus berkas**, dan tandanya bisa ditarik lagi dengan **Batalkan** sebelum disimpan. Sesudah tersimpan, berkas itu terhapus dari server dan tidak bisa dikembalikan.
+
 Contoh syarat mengikuti akun media sosial (pengganti bukti Instagram dan YouTube yang lama): tulis pertanyaan "Ikuti Instagram komunitas lalu unggah tangkapan layarnya", taruh alamat akunnya di keterangan, pilih **Unggah gambar**, dan nyalakan **Wajib dijawab**.
 
 Program bimbel baru sudah berisi satu pertanyaan peserta, "Surat motivasi", yang boleh diubah atau dihapus. Mengubah pertanyaan sesudah ada pendaftar tidak mengubah jawaban yang sudah masuk: jawaban untuk pertanyaan yang dihapus tetap tampil di panel detail dan CSV dengan kode pertanyaannya. Pendaftar yang mengirim ulang formulir harus mengisi pertanyaan wajib yang baru.

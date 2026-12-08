@@ -53,6 +53,7 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
         for (final e in berkas.entries)
           e.key as String: BerkasKirimKabar(nama: e.value['nama'] as String, tipe: e.value['tipe'] as String, bytes: base64Decode(e.value['base64'] as String)),
       },
+      hapusBerkas: d['hapusBerkas'] == null ? const [] : daftarString(d['hapusBerkas']),
     );
   },
   'batalDaftarProgram': (f, d) => f.batalDaftarProgram(d['programId'] as String),

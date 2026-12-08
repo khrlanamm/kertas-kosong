@@ -317,6 +317,29 @@ describe("susunIsianDaftar: kirim ulang", () => {
     const h = susun({ pertanyaan: [q("cv", "berkas")], lama: rusak });
     assert.deepEqual([h.isian, h.lepas], [{}, []]);
   });
+
+  test("hapusBerkas: berkas opsional tidak dipertahankan dan dilepas; yang lain tetap", () => {
+    const dua = { ...lama, ktm: { berkas: { path: jalurLama("ktm"), nama: "ktm.pdf", tipe: "application/pdf", ukuran: 10 } } };
+    const pertanyaan = [q("cv", "berkas"), q("ktm", "berkas"), q("t", "teks")];
+    const h = susun({ pertanyaan, lama: dua, hapusBerkas: ["cv"] });
+    assert.equal(h.galat, null);
+    assert.deepEqual(h.isian, { ktm: dua.ktm });
+    assert.deepEqual([h.tulis, h.lepas], [[], [jalurLama("cv")]]);
+    // Tanpa berkas tersimpan, penghapusan tidak berbuat apa-apa.
+    assert.deepEqual([susun({ pertanyaan, lama: null, hapusBerkas: ["cv"] }).lepas, susun({ pertanyaan, lama: null, hapusBerkas: ["cv"] }).isian], [[], {}]);
+  });
+
+  test("hapusBerkas: pertanyaan wajib yang jadi kosong tetap ditolak, kecuali diganti berkas baru", () => {
+    assert.equal(susun({ hapusBerkas: ["cv"] }).galat, 'Pertanyaan "Tanya cv" wajib diisi.');
+    const h = susun({ hapusBerkas: ["cv"], berkas: { cv: { tipe: "application/pdf", nama: "baru.pdf", ukuran: 5, byte: Buffer.alloc(5) } } });
+    assert.deepEqual([h.galat, h.isian.cv.berkas.nama, h.lepas], [null, "baru.pdf", [jalurLama("cv")]]);
+  });
+
+  test("hapusBerkas: hanya pertanyaan unggahan formulir ini", () => {
+    assert.equal(susun({ hapusBerkas: ["asing"] }).galat, "Jawaban memuat pertanyaan yang tidak ada di formulir ini.");
+    assert.equal(susun({ hapusBerkas: ["t"] }).galat, "Bentuk jawaban tidak sesuai jenis pertanyaannya.");
+    assert.equal(susun({ hapusBerkas: [] }).galat, null);
+  });
 });
 
 // -------------------------------------------------------------------------------------------------
@@ -392,6 +415,16 @@ describe("susunPendaftaran", () => {
     assert.equal(h.data.isian.cv.berkas.nama, "a.pdf");
     assert.deepEqual(h.tulis.map((x) => x.path), [k.jalur("cv"), k.jalur("ktm")]);
     assert.deepEqual(S.periksaBentukDokumen("pendaftar", dokumen(k, h.data), "u1"), []);
+  });
+
+  test("hapusBerkas diteruskan: berkas lama dilepas dan kunci isian hilang dari data", () => {
+    const path = `foto/prog-1/u1/tanya_cv_${"a".repeat(20)}`;
+    const lama = { data: { isian: { cv: { berkas: { path, nama: "cv.pdf", tipe: "application/pdf", ukuran: 10 } } } } };
+    const s = keadaan({ konfig: konfig({ pertanyaan: [q("cv", "berkas")] }), lama });
+    assert.deepEqual(U.susunPendaftaran(kiriman(), s).data.isian, lama.data.isian);
+    const h = U.susunPendaftaran(kiriman({ hapusBerkas: ["cv"] }), s);
+    assert.deepEqual([h.lepas, h.tulis, "isian" in h.data], [[path], [], false]);
+    ditolak(kiriman({ hapusBerkas: ["asing"] }), s, "Jawaban memuat pertanyaan yang tidak ada di formulir ini.", "invalid-argument");
   });
 
   test("urutan galat: profil, foto, jenjang, persetujuan, jawaban", () => {

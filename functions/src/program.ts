@@ -141,6 +141,7 @@ export const daftarProgram = onCall({ timeoutSeconds: 120, memory: "1GiB", cpu: 
     isian: masukan.isian ?? {},
     berkas: masukan.berkas ?? {},
     jalur: (qid) => jalur.get(qid) as string,
+    hapusBerkas: masukan.hapusBerkas ?? [],
   };
   const susun = (keadaan: KeadaanDaftar) => susunPendaftaran(kiriman, keadaan);
 

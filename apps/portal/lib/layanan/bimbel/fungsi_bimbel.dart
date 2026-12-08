@@ -146,13 +146,15 @@ class FungsiBimbel {
 
   /// Daftar atau perbarui pendaftaran. Data akun dan foto diambil server dari profil, jadi yang dikirim hanya [data]
   /// (`setuju`, dan untuk staf `pilihanMapel`, `pengalaman`, `kesanggupan`), jawaban teks dan pilihan ([isian], bentuk
-  /// `{qid: {teks}|{pilihan}}`), dan berkas baru per pertanyaan unggahan ([berkas]).
+  /// `{qid: {teks}|{pilihan}}`), berkas baru per pertanyaan unggahan ([berkas]), dan id pertanyaan yang berkas
+  /// tersimpannya dihapus ([hapusBerkas]).
   Future<StatusPendaftar> daftarProgram({
     required String programId,
     required PeranProgram peran,
     required Map<String, Object?> data,
     Map<String, Object?> isian = const {},
     Map<String, BerkasKirimKabar> berkas = const {},
+    List<String> hapusBerkas = const [],
   }) async {
     final d = await _kirim(Kontrak.callableDaftarProgram, {
       'programId': programId,
@@ -160,6 +162,7 @@ class FungsiBimbel {
       'data': data,
       if (isian.isNotEmpty) 'isian': isian,
       if (berkas.isNotEmpty) 'berkas': {for (final e in berkas.entries) e.key: e.value.keMap()},
+      if (hapusBerkas.isNotEmpty) 'hapusBerkas': hapusBerkas,
     }, BatasWaktu.daftarProgram);
     return StatusPendaftar.dari(d['status']);
   }

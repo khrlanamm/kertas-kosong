@@ -1263,6 +1263,8 @@ export interface MasukanDaftarProgram {
   isian?: Record<string, IsianMasukan>;
   /** Berkas baru per pertanyaan unggahan. Tanpa entri: berkas yang tersimpan dipertahankan. */
   berkas?: Record<string, BerkasMasukan>;
+  /** Id pertanyaan unggahan yang berkas tersimpannya tidak dipertahankan (A-169). */
+  hapusBerkas?: string[];
 }
 export interface KeluaranDaftarProgram {
   status: StatusPendaftar;
@@ -3483,6 +3485,7 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
           BATAS.pendaftaranBerkasMaks,
         ),
       ),
+      hapusBerkas: opsi(larik(tPertanyaanKabar, 0, BATAS.pendaftaranBerkasMaks, true)),
     }),
     keluaran: objek({ status: pilihan(ENUM.statusPendaftar) }),
   },

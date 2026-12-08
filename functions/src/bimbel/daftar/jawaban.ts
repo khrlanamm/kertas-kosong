@@ -112,7 +112,8 @@ export type HasilIsianDaftar =
 
 /**
  * Isian akhir satu pendaftaran. `lama` = `data.isian` tersimpan (null bila belum ada). Pertanyaan unggahan tanpa berkas baru
- * mempertahankan berkas tersimpan, asalkan jalurnya sah dan tipenya masih cocok dengan jenis pertanyaan sekarang.
+ * mempertahankan berkas tersimpan, asalkan jalurnya sah, tipenya masih cocok dengan jenis pertanyaan sekarang, dan idnya tidak
+ * ada di `hapusBerkas` (A-169). `hapusBerkas` hanya boleh menyebut pertanyaan unggahan formulir ini.
  */
 export function susunIsianDaftar(o: {
   programId: string;
@@ -122,12 +123,19 @@ export function susunIsianDaftar(o: {
   berkas: Readonly<Record<string, BerkasDaftar>>;
   lama: unknown;
   jalur: (qid: string) => string;
+  hapusBerkas?: readonly string[];
 }): HasilIsianDaftar {
+  const buang = new Set(o.hapusBerkas ?? []);
+  for (const qid of buang) {
+    const q = o.pertanyaan.find((x) => x.id === qid);
+    if (q === undefined) return { galat: GALAT_PERTANYAAN_TIDAK_DIKENAL };
+    if (!unggahan(q.jenis)) return { galat: GALAT_ISIAN_SALAH_JENIS };
+  }
   const sah = (qid: string, path: string) => jalurJawabanDaftarSah(path, o.programId, o.uid, qid);
   const lama = o.lama === undefined || o.lama === null ? null : rekam(o.lama);
   const dipertahankan: Rekam = {};
   for (const q of o.pertanyaan) {
-    if (!unggahan(q.jenis)) continue;
+    if (!unggahan(q.jenis) || buang.has(q.id)) continue;
     const b = rekam(rekam(lama?.[q.id]).berkas);
     if (sah(q.id, b.path as string) && typeof b.tipe === "string" && tipeCocok(q.jenis, b.tipe)) dipertahankan[q.id] = lama?.[q.id];
   }

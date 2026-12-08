@@ -79,6 +79,27 @@
       }
     },
     {
+      "nama": "daftar ulang dengan menghapus berkas tersimpan",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "data": {
+          "setuju": {
+            "data": true,
+            "rekaman": true,
+            "kontrak": true,
+            "versi": "2026-12-07"
+          }
+        },
+        "hapusBerkas": [
+          "bukti",
+          "foto"
+        ]
+      }
+    },
+    {
       "nama": "batal daftar",
       "callable": "batalDaftarProgram",
       "arah": "masukan",
@@ -2358,6 +2379,62 @@
             "nama": "a.svg"
           }
         }
+      }
+    },
+    {
+      "nama": "daftar: hapusBerkas ganda",
+      "galat": "Daftar memuat duplikat.",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {},
+        "hapusBerkas": [
+          "bukti",
+          "bukti"
+        ]
+      }
+    },
+    {
+      "nama": "daftar: hapusBerkas lebih dari lima",
+      "galat": "hapusBerkas: jumlah harus 0..5",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {},
+        "hapusBerkas": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ]
+      }
+    },
+    {
+      "nama": "daftar: hapusBerkas bukan id pertanyaan",
+      "galat": "hapusBerkas[0]",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {},
+        "hapusBerkas": [
+          "../formal"
+        ]
+      }
+    },
+    {
+      "nama": "daftar: hapusBerkas bukan larik",
+      "galat": "hapusBerkas: harus larik",
+      "callable": "daftarProgram",
+      "arah": "masukan",
+      "data": {
+        "programId": "prog-uji-2027",
+        "data": {},
+        "hapusBerkas": "bukti"
       }
     },
     {
