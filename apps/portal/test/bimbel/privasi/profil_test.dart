@@ -1,3 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,6 +84,9 @@ Future<_Pasangan> _pasang(
   double lebar = 390,
   double tinggi = 844,
   double skala = 1.0,
+  Override? wilayah,
+  bool asetAsli = false,
+  bool tunggu = true,
 }) async {
   final urutan = <String>[];
   final lama = FungsiLamaPalsu();
@@ -96,12 +104,13 @@ Future<_Pasangan> _pasang(
       layananAuthProvider.overrideWithValue(auth),
       repoProvider.overrideWithValue(repo),
       fungsiBimbelProvider.overrideWithValue(fungsi),
-      wilayahProvider.overrideWith((ref) => wilayahContoh),
+      if (!asetAsli) wilayah ?? wilayahProvider.overrideWith((ref) => wilayahContoh),
       jamTetap(_kini),
     ],
     lebar: lebar,
     tinggi: tinggi,
     skala: skala,
+    tunggu: tunggu,
   );
   return (router: router, lama: lama, auth: auth, repo: repo, fungsi: fungsi);
 }
@@ -239,6 +248,57 @@ void main() {
         'Pilih statusmu.',
         'Centang persetujuan untuk melanjutkan.',
       ]);
+    });
+
+    group('daftar wilayah belum termuat', () {
+      const pesan = 'Domisili belum bisa dipilih karena daftar wilayah belum termuat. Tunggu sebentar atau tekan Coba lagi.';
+
+      /// Seperti [_ketuk] tanpa `pumpAndSettle`: batang tunggu daftar wilayah tidak pernah diam.
+      Future<void> ketuk(WidgetTester tester, Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(f);
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      Override tidakSelesai() => wilayahProvider.overrideWith((ref) => Completer<Wilayah>().future);
+
+      testWidgets('pindah ke luar negeri: tidak disimpan, pesannya terlihat, ada Coba lagi', (tester) async {
+        final h = await _pasang(tester, wilayah: tidakSelesai(), tunggu: false);
+        await tester.pump(const Duration(milliseconds: 300));
+        await ketuk(tester, _kunci('profil-domisili-luar'));
+        await ketuk(tester, _kunci('tombol-simpan-profil'));
+        expect(h.repo.disimpan, isEmpty);
+        expect(find.text(pesan, skipOffstage: false), findsOneWidget);
+        expect(find.text('Coba lagi', skipOffstage: false), findsOneWidget);
+      });
+
+      testWidgets('profil dengan domisili tersimpan tetap bisa disimpan', (tester) async {
+        final h = await _pasang(tester, wilayah: tidakSelesai(), tunggu: false);
+        await tester.pump(const Duration(milliseconds: 300));
+        await ketuk(tester, _kunci('tombol-simpan-profil'));
+        expect(h.repo.disimpan.single.profil.provinsi, 'Jawa Timur');
+      });
+
+      testWidgets('Coba lagi memuat ulang aset yang tadi gagal', (tester) async {
+        var gagal = true;
+        const aset = {'assets/wilayah.json': '{"Jawa Timur":["Kabupaten Gresik"]}', 'assets/negara.json': '["Malaysia"]'};
+        tester.binding.defaultBinaryMessenger.setMockMessageHandler('flutter/assets', (pesanAset) async {
+          final kunci = utf8.decode(pesanAset!.buffer.asUint8List(pesanAset.offsetInBytes, pesanAset.lengthInBytes));
+          final isi = aset[kunci];
+          return gagal || isi == null ? null : ByteData.sublistView(Uint8List.fromList(utf8.encode(isi)));
+        });
+        addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMessageHandler('flutter/assets', null));
+        // Provider asli: pemuatan asetnya yang diuji.
+        await _pasang(tester, asetAsli: true, tunggu: false);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Daftar wilayah gagal dimuat.', skipOffstage: false), findsOneWidget);
+
+        gagal = false;
+        await ketuk(tester, find.text('Coba lagi', skipOffstage: false));
+        await tester.pumpAndSettle();
+        expect(_kunci('profil-provinsi'), findsOneWidget);
+      });
     });
 
     testWidgets('tinggal di luar negeri: negara, kota, nomor internasional, dan alamat Indonesia', (tester) async {

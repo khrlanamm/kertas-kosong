@@ -26,6 +26,9 @@ const String teksSetujuProfil =
 /// Teks izin orang tua di formulir profil, hanya untuk pemilik akun di bawah 18 tahun.
 const String teksIzinWaliProfil = 'Usia saya di bawah 18 tahun dan orang tua atau wali saya sudah mengizinkan.';
 
+/// Penyimpanan ditahan karena domisili belum bisa dipilih.
+const String pesanWilayahBelumDimuat = 'Domisili belum bisa dipilih karena daftar wilayah belum termuat. Tunggu sebentar atau tekan Coba lagi.';
+
 /// Satu pilihan kampus dan jurusan.
 class _BarisMinat {
   _BarisMinat([String kampus = '', String jurusan = '']) : kampus = TextEditingController(text: kampus), jurusan = TextEditingController(text: jurusan);
@@ -394,16 +397,25 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       ),
       const SizedBox(height: Jarak.s2),
       if (w == null)
-        wilayah.hasError
-            ? Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: Jarak.s2,
-                children: [
-                  const Text('Daftar wilayah gagal dimuat.'),
-                  TextButton(onPressed: () => ref.invalidate(wilayahProvider), child: const Text('Coba lagi')),
+        // Tanpa daftar tidak ada kolom provinsi, kota, dan negara, jadi isian inilah yang menahan penyimpanan.
+        FormField<bool>(
+          validator: (_) => _provinsi == null || _kota == null || (_luar && _negara == null) ? pesanWilayahBelumDimuat : null,
+          builder: (f) => Padding(
+            padding: const EdgeInsets.only(bottom: Jarak.s3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (wilayah.hasError) const Text('Daftar wilayah gagal dimuat.') else const LinearProgressIndicator(),
+                if (f.hasError) ...[
+                  const SizedBox(height: Jarak.s2),
+                  Text(f.errorText!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.salah)),
                 ],
-              )
-            : const Padding(padding: EdgeInsets.symmetric(vertical: Jarak.s3), child: LinearProgressIndicator())
+                if (wilayah.hasError || f.hasError)
+                  TextButton(onPressed: () => ref.invalidate(wilayahProvider), child: const Text('Coba lagi')),
+              ],
+            ),
+          ),
+        )
       else ...[
         if (_luar) ...[
           _pilihan(

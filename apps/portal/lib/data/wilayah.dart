@@ -22,7 +22,11 @@ class Wilayah {
   );
 }
 
-/// Dimuat saat formulir domisili pertama kali dibuka, lalu disimpan selama aplikasi hidup.
+/// Dimuat saat formulir domisili pertama kali dibuka, lalu disimpan selama aplikasi hidup. Tanpa cache aset: cache itu
+/// juga menyimpan pemuatan yang gagal, sehingga "Coba lagi" tidak pernah berhasil.
 final wilayahProvider = FutureProvider<Wilayah>(
-  (ref) async => Wilayah.urai(await rootBundle.loadString('assets/wilayah.json'), await rootBundle.loadString('assets/negara.json')),
+  (ref) async => Wilayah.urai(
+    await rootBundle.loadString('assets/wilayah.json', cache: false),
+    await rootBundle.loadString('assets/negara.json', cache: false),
+  ),
 );
