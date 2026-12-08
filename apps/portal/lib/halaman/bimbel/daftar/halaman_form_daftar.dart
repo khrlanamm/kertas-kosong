@@ -239,6 +239,11 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
 
   Future<void> _kirim() async {
     if (_sibuk) return;
+    // Mengirim sekarang akan berhasil tanpa gambar yang baru dipilih.
+    if (_isian.gambarDiproses.isNotEmpty) {
+      tampilkanPesan(context, pesanGambarMasihDiproses, galat: true);
+      return;
+    }
     _isian.pertanyaan = _program.aturan(widget.peran).pertanyaan;
     final okForm = _form.currentState?.validate() ?? false;
     final galat = _isian.ringkasanGalatPerBagian();

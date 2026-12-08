@@ -16,6 +16,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/pilih_foto.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import 'package:portal/util/bimbel/draf_form.dart';
+import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
 import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import 'package:portal/widget/pertanyaan.dart';
 
@@ -570,6 +571,37 @@ void main() {
       expect(_payload(p)['berkas'], {
         'layar': {'tipe': 'image/jpeg', 'base64': base64Encode(jpegKecil), 'nama': 'layar.png'},
       });
+    });
+
+    testWidgets('selagi gambar diperkecil pengiriman ditahan, lalu gambarnya ikut terkirim', (tester) async {
+      final selesai = Completer<FotoSiap>();
+      final p = await pasangForm(
+        tester,
+        program: tanyaGambar,
+        tambahan: [pilihFotoPalsu(pngKecil, nama: 'layar.png'), siapkanFotoBersisiProvider.overrideWithValue((bytes, {required sisiMaks}) => selesai.future)],
+      );
+      await _lengkapiPeserta(tester);
+      // Tanpa pumpAndSettle selama pemrosesan: penanda berputarnya tidak pernah diam.
+      await tester.ensureVisible(find.text('Pilih gambar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pilih gambar'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Memproses'), findsOneWidget);
+      final tombol = find.byKey(const ValueKey('tombol-kirim'));
+      await tester.ensureVisible(tombol);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(tombol);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(_terkirim(p), isEmpty);
+      expect(find.text(pesanGambarMasihDiproses), findsOneWidget);
+
+      selesai.complete((bytes: jpegKecil, lebar: 720, tinggi: 960, tipe: 'image/jpeg'));
+      await tester.pumpAndSettle();
+      // Tunggu pesan tadi hilang; selama tampil ia menutupi tombol kirim.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await kirim(tester);
+      expect((_payload(p)['berkas'] as Map).keys, ['layar']);
     });
 
     testWidgets('gambar yang tetap di atas 2 MB ditolak dan menahan pengiriman sampai dibatalkan', (tester) async {

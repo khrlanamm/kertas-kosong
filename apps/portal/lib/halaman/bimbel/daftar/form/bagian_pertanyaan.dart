@@ -22,6 +22,7 @@ const int sisiMaksGambarJawaban = 1600;
 
 const String pesanGalatPdfDaftar = 'Berkas harus PDF dengan ukuran paling besar 2 MB.';
 const String pesanGalatGambarDaftar = 'Gambar harus JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.';
+const String pesanGambarMasihDiproses = 'Gambar masih diproses. Tunggu sebentar, lalu kirim lagi.';
 
 /// Pemilih berkas PDF untuk jawaban pendaftaran; diganti di tes.
 final pemilihPdfDaftarProvider = Provider<PemilihBerkasJawaban>((ref) => () => pilihBerkasJawaban(ekstensi: const ['pdf']));
@@ -39,8 +40,6 @@ class BagianPertanyaan extends ConsumerStatefulWidget {
 }
 
 class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
-  final Set<String> _memproses = {};
-
   IsianForm get _isian => widget.isian;
 
   Future<void> _pilihPdf(Pertanyaan q) async {
@@ -67,7 +66,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
         pesanBesar: pesanGalatGambarDaftar,
         maksByte: Kontrak.batasJawabanBerkasMaksByte,
         mulai: () {
-          if (mounted) setState(() => _memproses.add(q.id));
+          if (mounted) _isian.ubah(() => _isian.gambarDiproses.add(q.id));
         },
       );
       if (!mounted || hasil == null) return;
@@ -78,7 +77,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
     } on FormatException catch (e) {
       if (mounted) _isian.ubah(() => _isian.galatPilihBerkas[q.id] = e.message);
     } finally {
-      if (mounted) setState(() => _memproses.remove(q.id));
+      if (mounted) _isian.ubah(() => _isian.gambarDiproses.remove(q.id));
     }
   }
 
@@ -117,7 +116,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
           keterangan: keterangan,
           ada: baru != null || tersimpan != null,
           aktif: aktif,
-          memproses: _memproses.contains(q.id),
+          memproses: _isian.gambarDiproses.contains(q.id),
           galat: galat,
           labelPilih: gambar ? 'Pilih gambar' : 'Pilih berkas',
           labelGanti: gambar ? 'Ganti gambar' : 'Ganti berkas',

@@ -77,6 +77,9 @@ class IsianForm extends ChangeNotifier {
   /// Pilihan berkas yang ditolak (terlalu besar atau jenisnya salah), per pertanyaan.
   final Map<String, String> galatPilihBerkas = {};
 
+  /// Pertanyaan yang gambarnya masih diperkecil; selama belum kosong formulir tidak boleh dikirim.
+  final Set<String> gambarDiproses = {};
+
   // Persetujuan (tidak masuk draf)
   bool setujuData = false;
   bool setujuRekaman = false;
