@@ -37,7 +37,7 @@ const String pesanTotalBerkas = 'Total berkas paling besar ${Kontrak.batasPendaf
 /// [notifyListeners].
 ///
 /// Data akun dan foto TIDAK diisi dan TIDAK dikirim: server menyalinnya dari profil. Yang dikirim hanya persetujuan, isian
-/// staf, dan jawaban pertanyaan program. Draf hanya menyimpan isian teks dan pilihan.
+/// staf, jawaban pertanyaan program, dan daftar berkas tersimpan yang dihapus. Draf hanya menyimpan isian teks dan pilihan.
 class IsianForm extends ChangeNotifier {
   IsianForm({required this.peran, required this.seminar, required this.sekarang, this.akun});
 
@@ -73,6 +73,9 @@ class IsianForm extends ChangeNotifier {
 
   /// Berkas yang sudah tersimpan di server (mode ubah). Tanpa pilihan baru, server mempertahankannya.
   final Map<String, BerkasJawaban> berkasTersimpan = {};
+
+  /// Pertanyaan yang berkas tersimpannya akan dihapus saat disimpan; bisa dibatalkan sebelum itu. Tidak masuk draf.
+  final Set<String> hapusBerkas = {};
 
   /// Pilihan berkas yang ditolak (terlalu besar atau jenisnya salah), per pertanyaan.
   final Map<String, String> galatPilihBerkas = {};
@@ -193,6 +196,9 @@ class IsianForm extends ChangeNotifier {
     return cocok ? b : null;
   }
 
+  /// Berkas tersimpan yang tetap dipakai bila tidak ada pilihan baru: [tersimpan] yang tidak ditandai untuk dihapus.
+  BerkasJawaban? dipertahankan(Pertanyaan q) => hapusBerkas.contains(q.id) ? null : tersimpan(q);
+
   String? cekJawaban(Pertanyaan q) {
     final galatPilih = galatPilihBerkas[q.id];
     if (galatPilih != null) return galatPilih;
@@ -204,7 +210,7 @@ class IsianForm extends ChangeNotifier {
       case JenisPertanyaanDaftar.pilihan:
         return q.wajib && opsiTerpilih(q) == null ? pesanWajibKabar(q.label) : null;
       case JenisPertanyaanDaftar.gambar || JenisPertanyaanDaftar.berkas:
-        return q.wajib && berkasBaru[q.id] == null && tersimpan(q) == null ? pesanWajibKabar(q.label) : null;
+        return q.wajib && berkasBaru[q.id] == null && dipertahankan(q) == null ? pesanWajibKabar(q.label) : null;
     }
   }
 
@@ -289,6 +295,12 @@ class IsianForm extends ChangeNotifier {
     for (final q in pertanyaan)
       if (q.jenis.unggahan) q.id: ?berkasBaru[q.id],
   };
+
+  /// `hapusBerkas`: berkas tersimpan yang dibuang tanpa pengganti. Berkas baru sudah menggantikan yang lama.
+  List<String> buatHapusBerkas() => [
+    for (final q in pertanyaan)
+      if (hapusBerkas.contains(q.id) && berkasBaru[q.id] == null && tersimpan(q) != null) q.id,
+  ];
 
   // ---------------------------------------------------------------------------------------------
   // Isian awal

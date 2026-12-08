@@ -271,6 +271,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
             data: _isian.buatData(),
             isian: _isian.buatIsian(),
             berkas: _isian.buatBerkas(),
+            hapusBerkas: _isian.buatHapusBerkas(),
           );
       hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
       _adaDraf = false;

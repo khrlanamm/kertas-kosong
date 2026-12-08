@@ -97,13 +97,26 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
     ),
   );
 
+  /// Tandai atau batalkan penghapusan berkas tersimpan. Berlaku saat pendaftaran disimpan.
+  void _tandaiHapus(Pertanyaan q, bool hapus) => _isian.ubah(() {
+    if (hapus) {
+      _isian.hapusBerkas.add(q.id);
+      _isian.galatPilihBerkas.remove(q.id);
+    } else {
+      _isian.hapusBerkas.remove(q.id);
+    }
+  });
+
   Widget _unggah(Pertanyaan q, bool aktif, String? galat, VoidCallback sesudah) {
     final gambar = q.jenis == JenisPertanyaanDaftar.gambar;
     final baru = _isian.berkasBaru[q.id];
     final tersimpan = _isian.tersimpan(q);
+    final dihapus = tersimpan != null && _isian.hapusBerkas.contains(q.id);
     final benda = gambar ? 'Gambar' : 'Berkas';
     final keterangan = baru != null
         ? 'Akan diunggah: ${baru.nama} (${ukuranBerkasTeks(baru.bytes.length)})'
+        : dihapus
+        ? '$benda ${tersimpan.nama} akan dihapus saat kamu menyimpan.'
         : tersimpan != null
         ? '$benda sudah diunggah: ${tersimpan.nama}. Pilih ${benda.toLowerCase()} lain untuk menggantinya.'
         : gambar
@@ -114,7 +127,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
       children: [
         IsianUnggah(
           keterangan: keterangan,
-          ada: baru != null || tersimpan != null,
+          ada: baru != null || _isian.dipertahankan(q) != null,
           aktif: aktif,
           memproses: _isian.gambarDiproses.contains(q.id),
           galat: galat,
@@ -131,11 +144,39 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
               : null,
         ),
         if (baru == null && tersimpan != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(top: Jarak.s2),
-              child: TombolBerkasPendaftaran(programId: widget.programId, qid: q.id, judul: q.label),
+          Padding(
+            padding: const EdgeInsets.only(top: Jarak.s2),
+            child: Wrap(
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (!dihapus) TombolBerkasPendaftaran(programId: widget.programId, qid: q.id, judul: q.label),
+                if (dihapus)
+                  TextButton.icon(
+                    key: ValueKey('batal-hapus-${q.id}'),
+                    onPressed: aktif
+                        ? () {
+                            _tandaiHapus(q, false);
+                            sesudah();
+                          }
+                        : null,
+                    icon: const Icon(Icons.undo),
+                    label: const Text('Batalkan'),
+                  )
+                else if (!q.wajib)
+                  TextButton.icon(
+                    key: ValueKey('hapus-berkas-${q.id}'),
+                    onPressed: aktif
+                        ? () {
+                            _tandaiHapus(q, true);
+                            sesudah();
+                          }
+                        : null,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Hapus berkas'),
+                  ),
+              ],
             ),
           ),
       ],

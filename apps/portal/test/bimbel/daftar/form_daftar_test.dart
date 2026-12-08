@@ -155,13 +155,13 @@ Override _perkecilJawaban(Uint8List hasil, [List<int>? sisi]) => siapkanFotoBers
 });
 
 /// Pendaftaran milik akun uji yang sudah punya berkas tersimpan di pertanyaan `bukti`.
-PendaftarProgram _sayaBerberkas() {
+PendaftarProgram _sayaBerberkas({String nama = 'lama.pdf', String tipe = 'application/pdf'}) {
   final k = kasusSah('pendaftar').firstWhere((k) => k.nama == _kasusDewasa);
   final data = Map<String, dynamic>.from(k.data);
   data['data'] = Map<String, dynamic>.from(data['data'] as Map)
     ..['isian'] = {
       'bukti': {
-        'berkas': {'path': 'foto/$_pid/$uidPesertaContoh/tanya_bukti_0123', 'nama': 'lama.pdf', 'tipe': 'application/pdf', 'ukuran': 1234},
+        'berkas': {'path': 'foto/$_pid/$uidPesertaContoh/tanya_bukti_0123', 'nama': nama, 'tipe': tipe, 'ukuran': 1234},
       },
     };
   return PendaftarProgram.dariMap(uidPesertaContoh, data, programIdInduk: _pid);
@@ -737,6 +737,69 @@ void main() {
       await _lengkapiPeserta(tester);
       await kirim(tester);
       expect(((_payload(p)['berkas'] as Map)['bukti'] as Map)['nama'], 'baru.pdf');
+    });
+
+    final opsionalPdf = _programTanya([_q('bukti', 'berkas', label: 'Bukti')]);
+    final hapus = find.byKey(const ValueKey('hapus-berkas-bukti'));
+    final batalHapus = find.byKey(const ValueKey('batal-hapus-bukti'));
+
+    testWidgets('berkas opsional tersimpan bisa dihapus: tanda bisa dibatalkan, lalu id-nya dikirim', (tester) async {
+      final p = await pasangForm(tester, program: opsionalPdf, saya: _sayaBerberkas());
+      expect(find.descendant(of: hapus, matching: find.text('Hapus berkas')), findsOneWidget);
+      expect(batalHapus, findsNothing);
+
+      await ketuk(tester, hapus);
+      expect(find.text('Berkas lama.pdf akan dihapus saat kamu menyimpan.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('lihat-berkas-bukti')), findsNothing);
+      expect(find.text('Pilih berkas'), findsOneWidget);
+      expect(hapus, findsNothing);
+
+      await ketuk(tester, batalHapus);
+      expect(find.textContaining('Berkas sudah diunggah: lama.pdf'), findsOneWidget);
+      expect(find.byKey(const ValueKey('lihat-berkas-bukti')), findsOneWidget);
+
+      await ketuk(tester, hapus);
+      await _lengkapiPeserta(tester);
+      await kirim(tester);
+      expect(_payload(p)['hapusBerkas'], ['bukti']);
+      expect(_payload(p).containsKey('berkas'), isFalse);
+      expect(find.text('Perubahan tersimpan'), findsWidgets);
+    });
+
+    testWidgets('tanpa penghapusan kunci hapusBerkas tidak dikirim; pertanyaan wajib tidak punya tombol hapus', (tester) async {
+      final p = await pasangForm(tester, program: tanyaPdf, saya: _sayaBerberkas());
+      expect(hapus, findsNothing);
+      await _lengkapiPeserta(tester);
+      await kirim(tester);
+      expect(_payload(p).containsKey('hapusBerkas'), isFalse);
+    });
+
+    testWidgets('berkas pengganti mengalahkan tanda hapus; membatalkan pilihan kembali ke tanda hapus', (tester) async {
+      final p = await pasangForm(tester, program: opsionalPdf, saya: _sayaBerberkas(), tambahan: [_pdfPalsu(_pdf(80), nama: 'baru.pdf')]);
+      await ketuk(tester, hapus);
+      await ketuk(tester, find.text('Pilih berkas'));
+      expect(find.textContaining('Akan diunggah: baru.pdf'), findsOneWidget);
+      expect(batalHapus, findsNothing);
+      await ketuk(tester, find.text('Batal pilih'));
+      expect(find.text('Berkas lama.pdf akan dihapus saat kamu menyimpan.'), findsOneWidget);
+      await ketuk(tester, find.text('Pilih berkas'));
+      await _lengkapiPeserta(tester);
+      await kirim(tester);
+      expect(((_payload(p)['berkas'] as Map)['bukti'] as Map)['nama'], 'baru.pdf');
+      expect(_payload(p).containsKey('hapusBerkas'), isFalse);
+    });
+
+    testWidgets('gambar opsional tersimpan juga bisa dihapus; berkas yang jenisnya tidak cocok lagi tidak ditawarkan', (tester) async {
+      final opsionalGambar = _programTanya([_q('bukti', 'gambar', label: 'Bukti')]);
+      final p = await pasangForm(tester, program: opsionalGambar, saya: _sayaBerberkas(nama: 'lama.jpg', tipe: 'image/jpeg'));
+      await ketuk(tester, hapus);
+      expect(find.text('Gambar lama.jpg akan dihapus saat kamu menyimpan.'), findsOneWidget);
+      await _lengkapiPeserta(tester);
+      await kirim(tester);
+      expect(_payload(p)['hapusBerkas'], ['bukti']);
+
+      await pasangForm(tester, program: opsionalGambar, saya: _sayaBerberkas());
+      expect(hapus, findsNothing);
     });
   });
 
