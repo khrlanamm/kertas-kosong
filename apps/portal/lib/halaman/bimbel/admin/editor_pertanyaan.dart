@@ -323,7 +323,7 @@ class KartuTanya extends StatelessWidget {
     final redup = Theme.of(context).textTheme.bodySmall;
     return switch (q.jenis) {
       JenisPertanyaanDaftar.teks => [
-        KolomAngka(controller: q.maks, label: 'Panjang jawaban maksimal $nomor', aktif: aktif, padaUbah: padaUbah, bantuan: '1 sampai ${Kontrak.batasPendaftaranTeksMaks} karakter'),
+        KolomAngka(controller: q.maks, label: 'Batas karakter (pertanyaan $nomor)', aktif: aktif, padaUbah: padaUbah, bantuan: '1 sampai ${Kontrak.batasPendaftaranTeksMaks} karakter'),
       ],
       JenisPertanyaanDaftar.pilihan => [
         for (var k = 0; k < q.opsi.length; k++)

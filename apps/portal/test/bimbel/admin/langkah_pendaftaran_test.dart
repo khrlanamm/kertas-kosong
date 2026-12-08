@@ -142,9 +142,9 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     await isi(tester, _kolom('Pertanyaan peserta 2'), 'Kelas berapa kamu?');
-    await isi(tester, _kolom('Panjang jawaban maksimal 2'), '5000');
+    await isi(tester, _kolom('Batas karakter (pertanyaan 2)'), '5000');
     expect(find.textContaining('Pertanyaan 2: panjang jawaban 1 sampai ${Kontrak.batasPendaftaranTeksMaks} karakter.'), findsOneWidget);
-    await isi(tester, _kolom('Panjang jawaban maksimal 2'), '120');
+    await isi(tester, _kolom('Batas karakter (pertanyaan 2)'), '120');
     await ketuk(tester, find.text('Wajib dijawab (pertanyaan peserta 2)'));
     await ketuk(tester, _simpan);
     final tanya = (((r.panggilan.single.perubahan['pendaftaran'] as Map)['peserta']) as Map)['pertanyaan'] as List;
