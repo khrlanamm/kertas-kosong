@@ -280,9 +280,14 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   }
 
   Future<void> _buatPertemuan() async {
+    // Panggilan pertama menandai program (`pertemuanDibuat`), jadi dokumennya berubah oleh admin ini sendiri. Panggilan
+    // berikutnya tidak menulis apa pun ke program.
+    final menandai = !_p.pertemuanDibuat;
+    if (menandai) widget.konteks.padaTulisSendiri(true);
     setState(() => _membuat = true);
     final hasil = await cobaAksi(context, () => ref.read(fungsiBimbelProvider).buatPertemuan(_p.id));
     if (!mounted) return;
+    if (menandai && hasil == null) widget.konteks.padaTulisSendiri(false);
     setState(() {
       _membuat = false;
       if (hasil != null) _hasilBuat = hasil;

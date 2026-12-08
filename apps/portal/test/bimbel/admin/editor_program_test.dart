@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
@@ -192,6 +194,52 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'Muat ulang'), findsNothing);
     expect(tester.widget<TextField>(_kolom('Poin hadir')).controller!.text, '10');
     expect(find.text('Belum disimpan'), findsNothing);
+  });
+
+  group('Buat pertemuan menandai program', () {
+    ProgramBimbel versi(int jam, {bool dibuat = true}) => programDraf(timpa: {'pertemuanDibuat': dibuat, 'diperbarui': ts(DateTime.utc(2027, 1, 2, jam))});
+    final spanduk = find.textContaining('baru saja diubah orang lain');
+
+    Future<void> terbitkan(WidgetTester tester, FakeRepoBimbel repo, ProgramBimbel p) async {
+      repo.isiProgram(p.id, p);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('perubahan dari tanda itu bukan perubahan orang lain, juga bila datang sebelum jawaban server', (tester) async {
+      final jawaban = Completer<Map<String, Object?>>();
+      final fungsi = FakeFungsiBimbel()..aturDengan(Kontrak.callableKelolaProgram, (_) => jawaban.future, aksi: Kontrak.aksiKelolaProgramBuatPertemuan);
+      final h = await _buka(tester, versi(3, dibuat: false), tab: 'struktur', fungsi: fungsi);
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Buat pertemuan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Buat pertemuan'));
+      await tester.pump();
+      await terbitkan(tester, h.repo, versi(4));
+      expect(spanduk, findsNothing);
+      jawaban.complete({'dibuat': 4, 'ada': 0, 'peringatan': <Object?>[]});
+      await tester.pumpAndSettle();
+      expect(spanduk, findsNothing);
+      // Perubahan sesudahnya tetap dikenali sebagai milik orang lain.
+      await terbitkan(tester, h.repo, versi(5));
+      expect(spanduk, findsOneWidget);
+    });
+
+    testWidgets('panggilan gagal: perubahan berikutnya tetap dianggap milik orang lain', (tester) async {
+      final fungsi = FakeFungsiBimbel()
+        ..aturGalat(Kontrak.callableKelolaProgram, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaProgramBuatPertemuan);
+      final h = await _buka(tester, versi(3, dibuat: false), tab: 'struktur', fungsi: fungsi);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Buat pertemuan'));
+      await terbitkan(tester, h.repo, versi(4, dibuat: false));
+      expect(spanduk, findsOneWidget);
+    });
+
+    testWidgets('Selaraskan tidak menulis dokumen program, jadi perubahan sesudahnya milik orang lain', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'dibuat': 0, 'ada': 4, 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaProgramBuatPertemuan);
+      final h = await _buka(tester, versi(3), tab: 'struktur', fungsi: fungsi);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Selaraskan pertemuan'));
+      await terbitkan(tester, h.repo, versi(4));
+      expect(spanduk, findsOneWidget);
+    });
   });
 
   testWidgets('program diubah orang lain saat dibuka: spanduk Muat ulang; simpanan sendiri tidak memicunya', (tester) async {

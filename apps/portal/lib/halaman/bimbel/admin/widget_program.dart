@@ -29,7 +29,7 @@ typedef SimpanLangkah = Future<String?> Function(Map<String, Object?> perubahan,
 
 /// Yang diberikan kerangka editor ke setiap langkah.
 class KonteksLangkah {
-  const KonteksLangkah({required this.program, required this.bacaSaja, required this.simpan, required this.padaBerubah});
+  const KonteksLangkah({required this.program, required this.bacaSaja, required this.simpan, required this.padaBerubah, required this.padaTulisSendiri});
 
   final ProgramBimbel program;
 
@@ -39,6 +39,10 @@ class KonteksLangkah {
 
   /// Dipanggil langkah saat ada atau tidaknya perubahan yang belum disimpan berganti.
   final ValueChanged<bool> padaBerubah;
+
+  /// Untuk aksi di luar [simpan] yang membuat server memperbarui dokumen program: `true` sebelum memanggil (versi
+  /// berikutnya milik admin ini sendiri), `false` bila aksinya gagal.
+  final ValueChanged<bool> padaTulisSendiri;
 }
 
 /// Program tidak boleh diubah lagi.

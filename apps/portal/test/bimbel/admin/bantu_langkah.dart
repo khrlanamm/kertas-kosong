@@ -128,7 +128,7 @@ class PerekamSimpan {
   }
 
   KonteksLangkah konteks(ProgramBimbel program, {bool bacaSaja = false}) =>
-      KonteksLangkah(program: program, bacaSaja: bacaSaja, simpan: simpan, padaBerubah: perubahanBerganti.add);
+      KonteksLangkah(program: program, bacaSaja: bacaSaja, simpan: simpan, padaBerubah: perubahanBerganti.add, padaTulisSendiri: (_) {});
 }
 
 /// Pasang satu langkah langsung (tanpa kerangka editor) di dalam Scaffold.

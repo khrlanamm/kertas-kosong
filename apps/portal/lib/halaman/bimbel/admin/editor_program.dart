@@ -280,6 +280,9 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       padaBerubah: (b) {
         if (mounted && _berubah != b) setState(() => _berubah = b);
       },
+      padaTulisSendiri: (akan) {
+        if (mounted) setState(() => _adopsi = akan);
+      },
     );
     final kunci = ValueKey('$id-$_versi');
     final langkah = switch (id) {
