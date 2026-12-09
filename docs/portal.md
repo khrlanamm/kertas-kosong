@@ -42,7 +42,7 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 | `/admin/program`, `/admin/program/<id>` | admin | daftar program dan editor program (parameter `tab` memilih langkah) |
 | `/admin/program/<id>/qr` | admin | layar QR absen seminar, layar penuh di luar menu admin (untuk proyektor) |
 | `/admin/ujian`, `/admin/ujian/<id>`, `/admin/ujian/<id>/soal/<soal>` | admin | tryout, editor tryout, dan editor soal |
-| `/admin/bank-soal`, `/admin/bank-soal/<soalId>` | admin | antrean dan peninjauan soal bank |
+| `/admin/bank-soal`, `/admin/bank-soal/<soalId>` | admin | antrean dan peninjauan soal bank; `<soalId>` `baru` untuk menulis soal |
 | `/admin/pengguna` | admin | daftar pengguna dan peran |
 | `/admin/alumni` | admin | direktori Konsultasi Jurusan: tambah, ubah, hapus alumni dan konselor jurusan |
 | `/admin/kabar` | admin | kabar umum untuk semua akun berprofil (info saja); kabar program ada di langkah **Kabar** editor program |
@@ -92,7 +92,7 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
 
 ### Bank soal
 
-Tentor menulis soal untuk mapel slotnya; admin meninjau, meminta revisi, menyetujui, dan menyalin soal yang disetujui ke tryout (gambar ikut disalin otomatis). Detailnya ada di panduan admin.
+Tentor menulis soal untuk mapel slotnya; admin meninjau, meminta revisi, menyetujui, dan menyalin soal yang disetujui ke tryout (gambar ikut disalin otomatis). Admin juga bisa menulis soal sendiri (**Soal baru**). Detailnya ada di panduan admin.
 
 ### Pengguna
 

@@ -166,6 +166,16 @@ void main() {
     });
   });
 
+  group('soal baru', () {
+    testWidgets('tombol Soal baru membuka editor admin', (tester) async {
+      final h = await _pasang(tester);
+      await tester.tap(find.text('Soal baru'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/baru');
+      expect(find.text('Mapel soal'), findsOneWidget);
+    });
+  });
+
   group('salin ke tryout', () {
     testWidgets('hanya butir disetujui yang punya kotak centang; bilah pilihan muncul', (tester) async {
       await _pasang(tester);
@@ -346,7 +356,7 @@ void main() {
             r.isiBankSoalSemua(const []);
           }, lebar: l, tinggi: t, skala: skala);
           final k = await telusuriSemua(tester);
-          expect(k.teks, containsAll(['Bank soal', 'Tidak ada soal yang menunggu', 'Soal dari tentor muncul di sini.']));
+          expect(k.teks, containsAll(['Bank soal', 'Tidak ada soal yang menunggu', 'Soal dari tentor dan admin muncul di sini.']));
           expect(find.text('Tidak ada soal yang menunggu'), findsOneWidget);
         });
       }

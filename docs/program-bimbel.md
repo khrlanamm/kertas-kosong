@@ -4,7 +4,7 @@ Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Bi
 
 Pendamping mesin: `functions/src/bimbel/skema.ts` (nama, batas, validator murni, registri), `apps/portal/lib/data/bimbel/kontrak.dart` (konstanta kembar yang DIHASILKAN dari `skema.ts` oleh `npm run kontrak:dart`), `functions/test/fixtures/bimbel/` (contoh dokumen, vektor tautan, vektor validasi), dan tes paritas `functions/test/unit/kontrak.test.mjs`.
 
-Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-172 di bagian 16; A-123 tidak dipakai). Dibekukan sebagai tag `kontrak-v1`.
+Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-173 di bagian 16; A-123 tidak dipakai). Dibekukan sebagai tag `kontrak-v1`.
 
 ## 1. Istilah
 
@@ -215,7 +215,7 @@ Seminar (A-112): `program/{pid}/rahasia/kunci` `{kunci: hex 32 byte, bukaKe ≥ 
 
 ### 4.14 `bank_soal/{id}`
 
-`mapel, tipe, teks, opsi[], pernyataan[], labelBs[], kunci, pembahasan, stimulus?{judul,teks}, kelompok?, tingkat?, status ('draf'|'diajukan'|'perlu_revisi'|'disetujui'), penulisUid, penulisNama, programId, catatanAdmin, ditinjauOleh, ditinjauPada, dipakaiDi[{ujianId,soalId}], dibuat, diperbarui`. Bentuk soal sama dengan `ujian/{id}/soal` (lihat `penilaian.ts`). Kolom isi: `tipe, teks, opsi, pernyataan, labelBs, kunci, pembahasan, stimulus, kelompok, tingkat, status, diperbarui`.
+`mapel, tipe, teks, opsi[], pernyataan[], labelBs[], kunci, pembahasan, stimulus?{judul,teks}, kelompok?, tingkat?, status ('draf'|'diajukan'|'perlu_revisi'|'disetujui'), penulisUid, penulisNama, programId, catatanAdmin, ditinjauOleh, ditinjauPada, dipakaiDi[{ujianId,soalId}], dibuat, diperbarui`. Bentuk soal sama dengan `ujian/{id}/soal` (lihat `penilaian.ts`). Kolom isi: `tipe, teks, opsi, pernyataan, labelBs, kunci, pembahasan, stimulus, kelompok, tingkat, status, diperbarui`. Soal buatan admin (A-173): `programId: null`, `penulisUid` admin, status `draf` atau langsung `disetujui` dengan `ditinjauOleh` admin itu.
 
 ### 4.15 Storage
 
@@ -226,7 +226,7 @@ Seminar (A-112): `program/{pid}/rahasia/kunci` `{kunci: hex 32 byte, bukaKe ≥ 
 | `foto/{pid}/{uid}/tanya_{qid}_{acak}` (A-166; bimbel dan seminar) | HANYA server di dalam `daftarProgram`; PDF atau gambar menurut tanda tangan byte, ≤ 2 MiB; `{acak}` 20 digit heksadesimal kecil, nama baru tiap unggahan, tidak pernah menimpa | HANYA server lewat `ambilFoto.jawaban` (pemilik atau admin), dari `path` di dokumen pendaftar yang diperiksa dulu; klien tidak punya akses |
 | `pertanyaan/{pid}/{berkas}` (A-166) | admin; `< 2 MiB`; jpeg/png/webp (gambar ilustrasi pertanyaan; sama dengan `soal`); hapus: admin. TIDAK ikut terhapus bersama program, karena program salinan merujuk gambar yang sama | akun masuk (`get`); `list` hanya admin |
 | `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin (status program TIDAK diperiksa di Storage karena butuh pencarian ketiga; dokumen `materi` di Firestore tetap beku); ≤ 20 MiB; `contentType` salah satu `application/pdf`, `image/jpeg`, `image/png`, `image/webp`, `text/plain`, `application/vnd.openxmlformats-officedocument.*` (docx, pptx, xlsx); DITOLAK `text/html`, `image/svg+xml`, `application/javascript`; metadata `pemilik == uid`; nama berkas diawali `{pertemuanId}_` dengan karakter `[A-Za-z0-9._-]` (pola ketat `{id materi}.{ekstensi}` hanya ditegakkan di Firestore `materi.path`); menimpa: tentor hanya bila metadata pemilik berkas lama == uid dan masih tentor slot, admin bebas; hapus: pemilik (metadata) atau admin | akun portal sah (`get`) |
-| `bank/{uid}/{berkas}` | pemilik folder yang keanggotaannya tentor `diterima` (program berjalan tidak diperiksa); `< 2 MiB` (tepat 2 MiB ditolak, sama dengan `soal`); jpeg/png/webp; hapus: pemilik; admin tidak menulis atau menghapus | pemilik, admin |
+| `bank/{uid}/{berkas}` | pemilik folder yang admin atau keanggotaannya tentor `diterima` (program berjalan tidak diperiksa), email terverifikasi; `< 2 MiB` (tepat 2 MiB ditolak, sama dengan `soal`); jpeg/png/webp; hapus: pemilik. Admin tidak menulis atau menghapus di folder orang lain; gambar yang ia sisipkan ke soal orang lain masuk ke foldernya sendiri (A-173) | pemilik, admin |
 | `soal/{ujianId}/{berkas}` | admin ≤ 2 MiB (`< 2 * 1024 * 1024`), jpeg/png/webp | `masuk()` (`get`; akun sandi belum verifikasi pun); `list` hanya admin |
 
 | `alumni/{id}/{berkas}` | admin; `< 1 MiB`; jpeg/png/webp; nama berkas `foto-{waktu}.{ekstensi}` (pola `berkasFotoAlumni`) | admin (`get`, `list`); anggota membuka foto lewat URL bertoken di `alumni.fotoUrl` (A-118) |
@@ -310,7 +310,7 @@ Kelengkapan (A-161) diputuskan satu fungsi murni `periksaProfil(profil, sekarang
 - Keanggotaan: mengikuti pendaftar: `menunggu`, `diterima`; tidak ada saat `ditolak` atau tanpa pendaftar. Tidak dihapus saat program selesai.
 - Pertemuan: `belum dijadwalkan` (`mulai` null) → `terjadwal` → `absen terbuka` (`absenDibuka` dan sekarang < `absenSampai`) → `selesai`. Pertemuan dengan `absenSampai` lewat dianggap tertutup walau `absenDibuka` masih true.
 - Abstrak: `diajukan → diterima | ditolak`; peserta boleh mengubah selama belum `diterima`.
-- Bank soal: `draf → diajukan → disetujui | perlu_revisi → diajukan`.
+- Bank soal: `draf → diajukan → disetujui | perlu_revisi → diajukan`. Soal buatan admin tidak lewat antrean: `draf → disetujui`, atau langsung `disetujui` (A-173).
 - Kabar (A-130): `draf → terbit ⇄ ditarik`. `terbit` ulang mengisi `terbitPada` lagi; `tarik` pada draf ditolak; `hapus` hanya bila belum ada jawaban (status apa pun).
 - Kesiapan program (hanya baca, dihitung `kesiapan`): tahap `terbit` (blokir), `bukaPendaftaran` (peringatan), `mulaiKelas` (peringatan).
 
@@ -849,3 +849,4 @@ Amandemen dari tinjauan independen M1 (`wue7067hy`): 34 temuan bertahan dari 36 
 | A-170 | Profil akun mendapat kolom wajib `instagram` (username tanpa `@`, bagian 3 dan 4.23), disalin ke pendaftaran, tampil di ringkasan profil, CSV pendaftar, dan daftar Pengguna. Teks persetujuan, inventaris (12), dan `privasi.astro` menyebutnya. Versi kebijakan tetap `2026-12-08` tanpa persetujuan ulang (keputusan pemilik 8 Desember 2026). Akun lama diminta mengisinya lewat gerbang profil; pendaftaran lama tidak diisi surut. |
 | A-171 | Beranda menampilkan seminar: `/daftar` (judul **Beranda** bagi yang belum menjadi anggota) dan beranda anggota memuat spanduk absen serta kartu **Seminar** berisi seminar terbit yang masih berjalan, yaitu yang sudah didaftar (status apa pun) dan yang pendaftarannya dibuka, akan dibuka, atau penuh. Mengubah A-105: seminar uji coba juga tampil bagi akun yang sudah mendaftar di sana. Keadaan kosong menautkan Instagram komunitas. |
 | A-172 | Pemilih tanggal fase (langkah Struktur) saling membatasi: tanggal **Selesai** tidak bisa dipilih sebelum **Mulai**, dan **Mulai** tidak bisa sesudah **Selesai** (3). Aturan simpan di form dan server tidak berubah. |
+| A-173 | Admin menyumbang soal ke bank (4.14, 4.15, 5, 8.10). Tombol **Soal baru** di `/admin/bank-soal` membuka `/admin/bank-soal/baru`: soal tanpa program, disimpan sebagai draf atau **Simpan dan setujui**; draf buatan admin (`draf` dengan `programId` null) bisa disetujui dan dihapus. Menggantikan butir "admin tidak menulis" pada A-46 untuk folder admin sendiri: admin mengunggah gambar ke `bank/{uid admin}/`, juga saat menyunting soal orang lain. Karena itu hapus akun mempertahankan berkas `bank/{uid}/` yang dirujuk butir bank soal mana pun yang tetap ada, bukan hanya butir penulis itu. **Data saya** menampilkan soal bank bagi siapa pun yang menulisnya. Rules Firestore dan indeks tidak berubah. |

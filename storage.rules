@@ -5,7 +5,7 @@ rules_version = '2';
 // - soal/{ujianId}/: gambar soal (grafik, tabel, ilustrasi) diunggah admin. Peserta melihatnya lewat URL
 //   unduhan yang tertanam di teks soal.
 // - materi/{pid}/{pertemuanId}/: berkas materi tentor slot itu atau admin. Dibaca akun portal sah.
-// - bank/{uid}/: gambar soal bank milik tentor.
+// - bank/{uid}/: gambar soal bank di folder pengunggahnya, tentor diterima atau admin (A-173).
 // - alumni/{id}/: foto direktori Konsultasi Jurusan (A-117), hanya admin lewat SDK. Anggota memuatnya lewat URL unduhan
 //   bertoken yang tersimpan di dokumen alumni/{id} (fotoUrl), seperti gambar soal.
 // - pertanyaan/{pid}/: gambar ilustrasi pertanyaan pendaftaran (A-166), diunggah admin. Pendaftar memuatnya lewat URL
@@ -83,7 +83,8 @@ service firebase.storage {
       allow delete: if (portalSah() && resource.metadata.pemilik == request.auth.uid) || admin();
     }
 
-    // Gambar soal bank milik tentor. Tulis oleh tentor diterima (keanggotaan) ke folder sendiri; baca pemilik dan admin.
+    // Gambar soal bank. Tulis oleh admin atau tentor diterima (keanggotaan) ke folder SENDIRI (A-173), juga untuk soal
+    // tulisan orang lain yang disunting admin; baca pemilik dan admin (admin 1 + keanggotaan 1 = tepat 2 pencarian).
     match /bank/{uid}/{namaBerkas} {
       function tentorDiterima() {
         let k = firestore.get(/databases/(default)/documents/keanggotaan/$(request.auth.uid)).data;
@@ -92,7 +93,7 @@ service firebase.storage {
 
       allow read: if request.auth != null && (request.auth.uid == uid || admin());
       allow create, update: if request.auth != null && request.auth.uid == uid && gambarSoal()
-        && portalSah() && tentorDiterima();
+        && portalSah() && (admin() || tentorDiterima());
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 

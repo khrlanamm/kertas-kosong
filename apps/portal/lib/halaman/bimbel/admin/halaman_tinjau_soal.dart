@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,15 +9,15 @@ import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart' show programAdminProvider;
 import '../../../data/model.dart' show Stimulus, Ujian;
-import '../../../data/providers.dart' show authProvider, semuaUjianProvider;
+import '../../../data/providers.dart' show authProvider, penggunaProvider, semuaUjianProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_bank.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
-import '../../../widget/editor_konten.dart' show BerkasGambar;
-import '../../../widget/spanduk.dart';
+import '../../../widget/editor_konten.dart' show PemilihGambar;
 import '../../../widget/umum.dart';
 import '../../admin/editor_soal.dart' show PratinjauSoal;
 import '../banksoal/formulir_bank.dart';
@@ -23,7 +25,8 @@ import '../banksoal/penyedia_bank.dart';
 import '../banksoal/tampilan_bank.dart';
 
 /// Tinjau satu butir bank soal (rute /admin/bank-soal/:soalId): tampilan seperti peserta dengan kunci dan pembahasan, lalu
-/// setujui, minta revisi, kembalikan ke antrean, atau ubah isi.
+/// setujui, minta revisi, kembalikan ke antrean, atau ubah isi. Id `baru` membuat soal buatan admin (tanpa program), yang
+/// disimpan sebagai draf atau langsung disetujui (A-173).
 class HalamanTinjauSoal extends ConsumerStatefulWidget {
   const HalamanTinjauSoal({super.key, required this.soalId});
 
@@ -34,17 +37,47 @@ class HalamanTinjauSoal extends ConsumerStatefulWidget {
 }
 
 class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
-  /// Terisi saat mode ubah isi.
+  /// Terisi saat mode ubah isi, dan sejak awal untuk soal baru.
   KontrolBank? _kontrol;
   bool _sibuk = false;
 
+  /// Mapel soal baru.
+  String? _mapel;
+  late final PenandaSuntingan _penanda;
+
+  bool get _baru => widget.soalId == 'baru';
+  bool get _berubah => _kontrol?.berubah ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
+    if (_baru) {
+      _kontrol = KontrolBank()
+        ..siapkanBaru()
+        ..addListener(_perbarui);
+    }
+  }
+
   @override
   void dispose() {
+    _penanda.lepas(this);
     _kontrol?.dispose();
     super.dispose();
   }
 
-  void _kembali() => context.canPop() ? context.pop() : context.go(Rute.adminBankSoal);
+  void _keluar() => context.canPop() ? context.pop() : context.go(Rute.adminBankSoal);
+
+  /// Dipakai tombol kembali di bilah atas dan [PopScope]: perubahan yang belum disimpan tidak dibuang tanpa konfirmasi.
+  Future<void> _kembali() async {
+    if (_berubah) {
+      final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan pada soal ini belum disimpan.', ya: 'Buang', bahaya: true);
+      if (!ya || !mounted) return;
+      // Sudah dikonfirmasi di sini: penjaga rute tidak perlu bertanya lagi.
+      _penanda.lepas(this);
+    }
+    _keluar();
+  }
 
   void _mulaiUbah(SoalBank soal) {
     final k = KontrolBank()..isiDari(soal);
@@ -53,16 +86,22 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   }
 
   void _perbarui() {
+    // Penjaga rute (onExit di rute.dart) membaca tanda ini untuk Back peramban dan navigasi lain di luar tombol kembali.
+    _penanda.atur(this, _berubah);
     if (mounted) setState(() {});
   }
 
-  /// Admin tidak punya izin menulis ke Storage `bank/` (kontrak 4.15), jadi pemilih gambar tidak dibuka sama sekali.
-  Future<BerkasGambar?> _tolakUnggah() async {
-    tampilkanPesan(context, 'Admin tidak bisa mengunggah gambar ke bank soal. Minta penulis soal yang menggantinya.', galat: true);
-    return null;
+  void _pilihMapel(String? mapel) => setState(() => _mapel = mapel);
+
+  /// Gambar admin masuk ke folder Storage miliknya sendiri (`bank/{uid}/`), juga pada soal tulisan orang lain.
+  Future<String> _unggah(Uint8List data, String nama, String mime) async {
+    final uid = await _uidAdmin();
+    if (uid == null) throw const GalatBimbel(kode: 'unauthenticated', pesan: 'Silakan masuk terlebih dahulu.');
+    return ref.read(tulisBankProvider).unggahGambar(uid, data, nama);
   }
 
   void _akhiriUbah() {
+    _penanda.lepas(this);
     final k = _kontrol;
     setState(() => _kontrol = null);
     // Dibuang setelah bingkai berikutnya supaya formulir yang masih terpasang tidak memakai pengendali yang sudah dibuang.
@@ -150,54 +189,122 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     if (ok && mounted) _akhiriUbah();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final data = ref.watch(bankSoalSemuaProvider);
-    // Dipantau sejak awal supaya uid peninjau sudah siap saat tombol tindakan ditekan.
-    ref.watch(authProvider);
-    final program = ref.watch(programAdminProvider).value ?? const <ProgramBimbel>[];
-    final ujian = ref.watch(semuaUjianProvider).value ?? const <Ujian>[];
-    return Scaffold(
+  /// Simpan soal baru atau draf buatan admin: tetap `draf`, atau langsung `disetujui` ([setujui] true). Draf boleh setengah
+  /// jadi; yang disetujui wajib lengkap. [lama] null berarti soal baru.
+  Future<void> _simpanAdmin(SoalBank? lama, {required bool setujui}) async {
+    final k = _kontrol;
+    if (k == null) return;
+    final mapel = lama?.mapel ?? _mapel;
+    if (mapel == null) {
+      tampilkanPesan(context, 'Pilih mapel soal dulu.', galat: true);
+      return;
+    }
+    final status = setujui ? StatusBank.disetujui : StatusBank.draf;
+    final butir = k.bentuk(id: lama?.id ?? '', mapel: mapel, status: status);
+    final masalah = periksaSebelumSimpanBank(butir, lengkap: setujui);
+    if (masalah != null) {
+      tampilkanPesan(context, masalah, galat: true);
+      return;
+    }
+    final ok = await _jalankan(
+      () async {
+        final uid = await _uidAdmin();
+        if (uid == null) throw const GalatBimbel(kode: 'unauthenticated', pesan: 'Silakan masuk terlebih dahulu.');
+        final tulis = ref.read(tulisBankProvider);
+        if (lama == null) {
+          final nama = ref.read(penggunaProvider).value?.nama.trim() ?? '';
+          await tulis.buat(uid: uid, nama: nama, programId: null, mapel: mapel, isi: butir, status: status);
+        } else {
+          await tulis.ubahAdmin(lama.id, butir, disetujuiOleh: setujui ? uid : null);
+        }
+      },
+      setujui ? 'Soal disimpan dan disetujui.' : (lama == null ? 'Draf tersimpan. Lihat di tab Semua.' : 'Draf tersimpan.'),
+      'Gagal menyimpan',
+    );
+    if (!ok || !mounted) return;
+    if (lama != null) {
+      _akhiriUbah();
+      return;
+    }
+    k.soal.berubah = false;
+    _penanda.lepas(this);
+    _keluar();
+  }
+
+  Future<void> _hapus(SoalBank soal) async {
+    final ya = await konfirmasi(context, judul: 'Hapus soal ini?', isi: 'Soal yang dihapus tidak bisa dikembalikan.', ya: 'Hapus', bahaya: true);
+    if (!ya || !mounted) return;
+    final ok = await _jalankan(() => ref.read(tulisBankProvider).hapus(soal.id), 'Soal dihapus.', 'Gagal menghapus');
+    if (!ok || !mounted) return;
+    _kontrol?.soal.berubah = false;
+    _penanda.lepas(this);
+    _keluar();
+  }
+
+  /// Kerangka halaman. [PopScope] menahan kembali sistem selama ada perubahan yang belum disimpan.
+  Widget _rangka(Widget isi, {List<Widget> aksi = const []}) => PopScope(
+    canPop: !_berubah,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _kembali();
+    },
+    child: Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: _kembali),
-        title: const Text('Tinjau soal'),
-        actions: const [MenuAkun()],
+        title: Text(_baru ? 'Soal baru' : 'Tinjau soal'),
+        actions: [...aksi, const MenuAkun()],
       ),
-      body: data.when(
+      body: isi,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    // Dipantau sejak awal supaya uid dan nama admin sudah siap saat tombol tindakan ditekan.
+    ref.watch(authProvider);
+    ref.watch(penggunaProvider);
+    final program = ref.watch(programAdminProvider).value ?? const <ProgramBimbel>[];
+    final ujian = ref.watch(semuaUjianProvider).value ?? const <Ujian>[];
+    final pemilih = ref.watch(pemilihGambarBankProvider);
+    Widget badan(SoalBank? soal) => _Isi(state: this, soal: soal, program: program, ujian: ujian, pemilih: pemilih);
+    if (_baru) return _rangka(badan(null));
+    final data = ref.watch(bankSoalSemuaProvider);
+    final tampil = data.value?.where((s) => s.id == widget.soalId).firstOrNull;
+    return _rangka(
+      data.when(
         loading: () => const Memuat(pesan: 'Memuat soal'),
         error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(bankSoalSemuaProvider)),
         data: (daftar) {
           final soal = daftar.where((s) => s.id == widget.soalId).firstOrNull;
           if (soal == null) return const PesanGalat('Soal tidak ditemukan.');
-          return _Isi(state: this, soal: soal, program: program, ujian: ujian);
+          return badan(soal);
         },
       ),
+      aksi: [
+        if (tampil != null && tampil.drafAdmin)
+          IconButton(tooltip: 'Hapus soal', icon: const Icon(Icons.delete_outline), onPressed: _sibuk ? null : () => _hapus(tampil)),
+      ],
     );
   }
 }
 
 class _Isi extends StatelessWidget {
-  const _Isi({required this.state, required this.soal, required this.program, required this.ujian});
+  const _Isi({required this.state, required this.soal, required this.program, required this.ujian, required this.pemilih});
 
   final _HalamanTinjauSoalState state;
-  final SoalBank soal;
+
+  /// Null untuk soal baru.
+  final SoalBank? soal;
   final List<ProgramBimbel> program;
   final List<Ujian> ujian;
+  final PemilihGambar? pemilih;
 
-  @override
-  Widget build(BuildContext context) {
+  /// Kepala soal yang sudah ada: status, mapel, penulis, waktu, pemakaian, dan catatan.
+  List<Widget> _kepalaSoal(BuildContext context, SoalBank soal) {
     final tema = Theme.of(context);
-    final k = state._kontrol;
-    final sibuk = state._sibuk;
-    final mengubah = k != null;
     final penulis = soal.penulisNama.trim().isEmpty ? 'Penulis tidak diketahui' : soal.penulisNama;
     String judulUjian(String id) => ujian.where((u) => u.id == id).firstOrNull?.judul ?? id;
     final pemakaian = {for (final p in soal.dipakaiDi) p.ujianId};
-
-    final butir = mengubah ? k.bentuk(id: soal.id, mapel: soal.mapel, status: soal.status) : soal;
-    final stimulus = butir.stimulus == null ? null : Stimulus(id: '', subtesId: '', judul: butir.stimulus!.judul, teks: butir.stimulus!.teks);
-
-    final kepala = <Widget>[
+    return [
       Wrap(
         spacing: Jarak.s2,
         runSpacing: 6,
@@ -224,6 +331,41 @@ class _Isi extends StatelessWidget {
       if (soal.catatanAdmin.isNotEmpty) ...[const SizedBox(height: Jarak.s3), KotakCatatanAdmin(soal.catatanAdmin)],
       const SizedBox(height: Jarak.s4),
     ];
+  }
+
+  /// Kepala soal baru: pilihan mapel.
+  List<Widget> _kepalaBaru(BuildContext context) => [
+    DropdownButtonFormField<String>(
+      style: Theme.of(context).textTheme.bodyLarge,
+      initialValue: state._mapel,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Mapel soal', helperText: 'Tidak bisa diubah setelah disimpan.', helperMaxLines: 3),
+      items: [
+        for (final i in idMapelBank(program))
+          DropdownMenuItem(
+            value: i,
+            child: Text(namaMapelBank(i, program), overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: state._pilihMapel,
+    ),
+    const SizedBox(height: Jarak.s5),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final soal = this.soal;
+    final k = state._kontrol;
+    final sibuk = state._sibuk;
+    final mengubah = k != null;
+    // Soal baru dan draf buatan admin disimpan sebagai draf atau langsung disetujui.
+    final milikAdmin = soal == null || soal.drafAdmin;
+
+    final butir = mengubah ? k.bentuk(id: soal?.id ?? '', mapel: soal?.mapel ?? state._mapel ?? '', status: soal?.status ?? StatusBank.draf) : soal!;
+    final stimulus = butir.stimulus == null ? null : Stimulus(id: '', subtesId: '', judul: butir.stimulus!.judul, teks: butir.stimulus!.teks);
+
+    final kepala = soal == null ? _kepalaBaru(context) : _kepalaSoal(context, soal);
 
     final Widget isi;
     if (mengubah) {
@@ -237,9 +379,7 @@ class _Isi extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ...kepala,
-                const _Catatan('Admin bebas mengubah isi soal. Gambar baru tidak bisa diunggah dari sini; minta penulis menggantinya bila perlu.'),
-                const SizedBox(height: Jarak.s4),
-                FormulirBank(kontrol: k, pemilihGambar: () => state._tolakUnggah()),
+                FormulirBank(kontrol: k, unggah: state._unggah, periksaGambar: periksaGambarBank, pemilihGambar: pemilih),
                 const SizedBox(height: Jarak.s6),
                 PratinjauSoal(soal: butir.soal, stimulus: stimulus),
                 const SizedBox(height: Jarak.s6),
@@ -259,7 +399,7 @@ class _Isi extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ...kepala,
-                PratinjauSoal(soal: soal.soal, stimulus: stimulus, judul: 'Tampilan peserta (dengan kunci dan pembahasan)'),
+                PratinjauSoal(soal: butir.soal, stimulus: stimulus, judul: 'Tampilan peserta (dengan kunci dan pembahasan)'),
                 const SizedBox(height: Jarak.s6),
               ],
             ),
@@ -268,19 +408,27 @@ class _Isi extends StatelessWidget {
       );
     }
 
-    final tombol = mengubah
-        ? [
-            OutlinedButton(onPressed: sibuk ? null : state._batalUbah, child: const Text('Batal')),
-            FilledButton(onPressed: sibuk ? null : () => state._simpanUbah(soal), child: const Text('Simpan perubahan')),
-          ]
-        : [
-            OutlinedButton.icon(onPressed: sibuk ? null : () => state._mulaiUbah(soal), icon: const Icon(Icons.edit_outlined), label: const Text('Ubah isi')),
-            if (soal.status == StatusBank.perluRevisi || soal.status == StatusBank.disetujui)
-              OutlinedButton(onPressed: sibuk ? null : () => state._kembalikan(soal), child: const Text('Kembalikan ke diajukan')),
-            if (soal.status == StatusBank.diajukan || soal.status == StatusBank.disetujui)
-              OutlinedButton(onPressed: sibuk ? null : () => state._mintaRevisi(soal), child: const Text('Minta revisi')),
-            if (soal.status == StatusBank.diajukan) FilledButton(onPressed: sibuk ? null : () => state._setujui(soal), child: const Text('Setujui')),
-          ];
+    final List<Widget> tombol;
+    if (mengubah) {
+      tombol = [
+        if (soal != null) OutlinedButton(onPressed: sibuk ? null : state._batalUbah, child: const Text('Batal')),
+        if (milikAdmin) ...[
+          OutlinedButton(onPressed: sibuk ? null : () => state._simpanAdmin(soal, setujui: false), child: const Text('Simpan draf')),
+          FilledButton(onPressed: sibuk ? null : () => state._simpanAdmin(soal, setujui: true), child: const Text('Simpan dan setujui')),
+        ] else
+          FilledButton(onPressed: sibuk ? null : () => state._simpanUbah(soal), child: const Text('Simpan perubahan')),
+      ];
+    } else {
+      final s = butir;
+      tombol = [
+        OutlinedButton.icon(onPressed: sibuk ? null : () => state._mulaiUbah(s), icon: const Icon(Icons.edit_outlined), label: const Text('Ubah isi')),
+        if (s.status == StatusBank.perluRevisi || s.status == StatusBank.disetujui)
+          OutlinedButton(onPressed: sibuk ? null : () => state._kembalikan(s), child: const Text('Kembalikan ke diajukan')),
+        if (s.status == StatusBank.diajukan || s.status == StatusBank.disetujui)
+          OutlinedButton(onPressed: sibuk ? null : () => state._mintaRevisi(s), child: const Text('Minta revisi')),
+        if (s.status == StatusBank.diajukan || s.drafAdmin) FilledButton(onPressed: sibuk ? null : () => state._setujui(s), child: const Text('Setujui')),
+      ];
+    }
 
     return Column(
       children: [
@@ -307,15 +455,6 @@ class _Isi extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Catatan extends StatelessWidget {
-  const _Catatan(this.teks);
-
-  final String teks;
-
-  @override
-  Widget build(BuildContext context) => Spanduk(pesan: teks, labelIkon: 'Informasi');
 }
 
 /// Dialog catatan revisi: catatan wajib diisi dan paling banyak `Kontrak.batasCatatanAdminMaks` karakter.

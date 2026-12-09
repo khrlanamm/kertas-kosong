@@ -267,7 +267,13 @@ List<RouteBase> tabelRute() => [
         path: Rute.adminBankSoal,
         builder: (context, state) => const HalamanBankSoalAdmin(),
         routes: [
-          GoRoute(path: ':soalId', builder: (context, state) => HalamanTinjauSoal(soalId: state.pathParameters['soalId']!)),
+          GoRoute(
+            path: ':soalId',
+            // Termasuk soal baru buatan admin: perubahan belum disimpan tidak hilang tanpa konfirmasi.
+            onExit: tanyaBuangSuntingan,
+            builder: (context, state) =>
+                HalamanTinjauSoal(key: ValueKey(state.pathParameters['soalId']), soalId: state.pathParameters['soalId']!),
+          ),
         ],
       ),
       GoRoute(path: Rute.adminPengguna, builder: (context, state) => const HalamanDaftarPengguna()),

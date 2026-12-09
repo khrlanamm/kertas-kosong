@@ -789,26 +789,22 @@ function kolomPenulisBank(): string {
 }
 
 /**
- * Nama berkas `bank/{uid}/` yang HARUS dipertahankan: yang dirujuk butir `diajukan`/`disetujui` penulis itu (butir ini
- * dipertahankan dan dianonimkan, dan butir yang disetujui masih membutuhkan gambarnya sampai disalin ke tryout). Rujukan
- * butir `draf` dan `perlu_revisi` tidak dihitung karena butirnya dihapus. Butir yang SUDAH dianonimkan oleh panggilan
- * sebelumnya yang terputus tidak lagi menunjuk uid (`penulisUid` null), tetapi teksnya masih merujuk berkas itu, jadi
- * dibaca juga: tanpa itu panggilan ulang akan menghapus gambar yang masih dipakai.
+ * Nama berkas `bank/{uid}/` yang HARUS dipertahankan: yang dirujuk butir bank soal mana pun yang tetap ada setelah kaskade.
+ * Hanya butir milik uid itu sendiri yang akan dihapus (`draf`, `perlu_revisi`) yang tidak dihitung. Butir orang lain ikut
+ * dibaca karena admin boleh mengunggah gambar ke soal tulisan orang lain (A-173), dan butir yang SUDAH dianonimkan oleh
+ * panggilan sebelumnya yang terputus tidak lagi menunjuk uid tetapi teksnya masih merujuk berkas itu.
  */
 async function berkasBankDipertahankan(db: Firestore, uid: string): Promise<Set<string>> {
-  const koleksi = db.collection(KOLEKSI.bankSoal);
   const penulis = kolomPenulisBank();
-  const kolom = ["status", ...KOLOM_TEKS_BANK_SOAL];
-  const [milik, yatim] = await Promise.all([
-    koleksi.where(penulis, "==", uid).select(...kolom).get(),
-    koleksi.where(penulis, "==", null).select(...kolom).get(),
-  ]);
+  const snap = await db
+    .collection(KOLEKSI.bankSoal)
+    .select(penulis, "status", ...KOLOM_TEKS_BANK_SOAL)
+    .get();
   const hasil = new Set<string>();
-  for (const d of milik.docs) {
-    if (rencanaBankSoal(d.get("status")) !== "anonimkan") continue;
+  for (const d of snap.docs) {
+    if (d.get(penulis) === uid && rencanaBankSoal(d.get("status")) === "hapus") continue;
     for (const nama of namaBerkasBankDirujuk(d.data(), uid)) hasil.add(nama);
   }
-  for (const d of yatim.docs) for (const nama of namaBerkasBankDirujuk(d.data(), uid)) hasil.add(nama);
   return hasil;
 }
 

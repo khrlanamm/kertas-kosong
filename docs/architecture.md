@@ -115,7 +115,7 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `program/{pid}/pertemuan/{id}/rahasia/kunci` | rahasia HMAC kode QR per pembukaan | tidak ada | fungsi |
 | `program/{pid}/pertemuan/{id}/coba/{uid}` | penghitung percobaan kode 6 digit | tidak ada | fungsi |
 | `program/{pid}/rahasia/kunci` | rahasia HMAC kode QR absen seminar per pembukaan (sumber kebenaran; program menyimpan cerminnya) | tidak ada | fungsi |
-| `bank_soal/{id}` | soal buatan tentor, status tinjauan | penulis, admin | penulis (draf dan revisi), admin |
+| `bank_soal/{id}` | soal buatan tentor atau admin, status tinjauan | penulis, admin | penulis (draf dan revisi), admin |
 | `kabar/{id}` | kabar umum untuk semua akun (info saja, tanpa formulir dan sasaran) | akun sah bila terbit (dengan `limit`), admin | fungsi |
 | `bacaanKabar/{uid}` | status baca kabar: `terakhirDilihat` dan daftar kabar popup yang sudah dikonfirmasi | pemilik | pemilik (kunci tertutup) |
 | `sertifikat/{kode}` | sertifikat satu orang di satu program: nomor, nama, peran, keterangan, tanggal terbit, status (aktif atau dicabut), `adaBerkas`, `syaratTerpenuhi`; salinan judul dan periode program | pemilik (dengan `limit`), admin | fungsi |
@@ -136,7 +136,7 @@ Semua waktu adalah `Timestamp` dari jam server, kecuali tanggal fase yang berupa
 | `foto/{pid}/{uid}/tanya_{qid}_{acak}` | server saja, di dalam `daftarProgram` | server saja, lewat `ambilFoto` (`jawaban`, pemilik atau admin) | berkas jawaban pendaftaran (bimbel dan seminar): PDF, atau gambar JPEG, PNG, WebP, paling besar 2 MiB menurut tanda tangan berkas; nama baru tiap unggahan; ikut terhapus bersama folder `foto/{pid}/{uid}/` |
 | `pertanyaan/{pid}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar ilustrasi pertanyaan pendaftaran: JPEG, PNG, atau WebP di bawah 2 MiB; URL bertokennya disimpan di `program.pendaftaran`; tidak ikut terhapus bersama program karena program salinan merujuknya |
 | `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin | akun sah | paling besar 20 MiB; PDF, gambar, teks polos, dan dokumen Office; HTML, SVG, dan JavaScript ditolak |
-| `bank/{uid}/{berkas}` | pemilik folder yang tentor diterima | pemilik, admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
+| `bank/{uid}/{berkas}` | pemilik folder yang admin atau tentor diterima | pemilik, admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
 | `soal/{ujianId}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
 | `alumni/{id}/{berkas}` | admin | admin; anggota lewat URL bertoken di dokumen `alumni` | foto direktori Konsultasi Jurusan; gambar JPEG, PNG, atau WebP di bawah 1 MiB |
 | `jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}` | server saja | server saja, lewat `kelolaKabar` (`ambilBerkas` pemilik, `ambilBerkasJawaban` admin) | berkas jawaban formulir kabar; tidak ada rule yang cocok, jadi klien ditolak; PDF, JPEG, PNG, atau WebP paling besar 2 MiB, tipe diperiksa dari tanda tangan berkas; `{acak}` = 20 digit heksadesimal, nama baru tiap unggahan (berkas sebelum A-138 bernama `{kabarId}_{qid}` tanpa akhiran dan tetap dibaca); jalur dibaca dari `jawaban.isian[qid].berkas.path` dan diperiksa sebelum dipakai |
@@ -315,7 +315,7 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 
 ### Bank soal ke tryout
 
-Tentor menulis soal (`bank_soal`), mengajukannya, dan admin menyetujui atau meminta revisi. `kelolaBankSoal` aksi `salinKeTryout` menyalin butir yang disetujui ke `ujian/{ujianId}/soal` (idempoten), menyalin gambar `bank/{uid}/` ke `soal/{ujianId}/`, dan menambah jumlah soal subtes.
+Tentor menulis soal (`bank_soal`), mengajukannya, dan admin menyetujui atau meminta revisi; admin juga bisa menulis soal yang langsung disetujui. `kelolaBankSoal` aksi `salinKeTryout` menyalin butir yang disetujui ke `ujian/{ujianId}/soal` (idempoten), menyalin gambar `bank/{uid}/` ke `soal/{ujianId}/`, dan menambah jumlah soal subtes.
 
 ## 11. Keputusan keamanan
 

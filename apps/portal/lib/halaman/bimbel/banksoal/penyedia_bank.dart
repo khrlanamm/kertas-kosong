@@ -73,6 +73,9 @@ String namaMapelBank(String id, [Iterable<ProgramBimbel> program = const []]) {
   return id;
 }
 
+/// Id mapel yang bisa dipilih admin: mapel bawaan kontrak, lalu mapel semua program.
+Set<String> idMapelBank(Iterable<ProgramBimbel> program) => {...Mapel.bawaan.map((m) => m.id), for (final p in program) ...p.mapel.map((m) => m.id)};
+
 /// Tentor yang boleh membuka layar soal: peran tentor dan sudah diterima. [mapel] adalah mapel slotnya yang juga mapel
 /// program; [berakhir] true membekukan penulisan (program selesai atau melewati batas akhir).
 class AksesTentor {

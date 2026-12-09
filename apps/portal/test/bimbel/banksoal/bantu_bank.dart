@@ -17,6 +17,7 @@ import 'package:portal/halaman/bimbel/banksoal/halaman_soal_saya.dart';
 import 'package:portal/halaman/bimbel/banksoal/penyedia_bank.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_bank.dart';
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 import 'package:portal/widget/editor_konten.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -64,7 +65,7 @@ class FakeTulisBank implements TulisBank {
   Future<String> buat({
     required String uid,
     required String nama,
-    required String programId,
+    required String? programId,
     required String mapel,
     required SoalBank isi,
     required StatusBank status,
@@ -94,9 +95,9 @@ class FakeTulisBank implements TulisBank {
   }
 
   @override
-  Future<void> ubahAdmin(String id, SoalBank isi) async {
+  Future<void> ubahAdmin(String id, SoalBank isi, {String? disetujuiOleh}) async {
     await _lalu();
-    tulisan.add(TulisanBank('ubahAdmin', id, PayloadBank.ubahAdmin(isi)));
+    tulisan.add(TulisanBank('ubahAdmin', id, PayloadBank.ubahAdmin(isi, disetujuiOleh: disetujuiOleh)));
   }
 
   @override
@@ -172,7 +173,9 @@ GoRouter routerBank({required String awal}) => GoRouter(
     GoRoute(
       path: '/admin/bank-soal',
       builder: (context, state) => const HalamanBankSoalAdmin(),
-      routes: [GoRoute(path: ':soalId', builder: (context, state) => HalamanTinjauSoal(soalId: state.pathParameters['soalId']!))],
+      routes: [
+        GoRoute(path: ':soalId', onExit: tanyaBuangSuntingan, builder: (context, state) => HalamanTinjauSoal(soalId: state.pathParameters['soalId']!)),
+      ],
     ),
   ],
 );

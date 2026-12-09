@@ -237,12 +237,12 @@ serangan("materi: program berakhir terlewat tetap menerima unggahan tentor slot 
 }
 
 // ---------------------------------------------------------------------------------------------
-// bank/{uid}/{berkas}: penulis (tentor) <= 2 MiB jpeg/png/webp; baca pemilik dan admin
+// bank/{uid}/{berkas}: penulis (tentor atau admin) <= 2 MiB jpeg/png/webp; baca pemilik dan admin
 
 for (const a of SEMUA) {
-  // A-46: admin tidak menulis atau menghapus bank (folder sendiri maupun folder tentor); admin hanya membaca.
-  const tentorPenulis = a === "tentor" || a === "tentorLain";
-  kasus("bank", a, "create", tentorPenulis, (st) => unggah(st, `bank/${uidIsi(a)}/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder sendiri" });
+  // A-173: tentor diterima dan admin menulis ke folder SENDIRI; admin tidak menulis ke atau menghapus dari folder tentor.
+  const penulisBank = a === "tentor" || a === "tentorLain" || admin(a);
+  kasus("bank", a, "create", penulisBank, (st) => unggah(st, `bank/${uidIsi(a)}/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder sendiri" });
   kasus("bank", a, "create", a === "tentor", (st) => unggah(st, `bank/tentorApu/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder tentorApu" });
   kasus("bank", a, "get", admin(a) || a === "tentor", (st) => getBytes(ref(st, "bank/tentorApu/g1.png")), { sasaran: "milik tentorApu" });
   // Hapus = hak tulis folder: hanya pemilik folder (admin ditolak).
@@ -271,6 +271,10 @@ for (const a of SEMUA) {
   serangan("bank: tentor yang keanggotaannya menunggu tidak bisa menulis", tentorMenunggu, false, (st) => unggah(st, `bank/tentorMenunggu/g${baru()}.png`, { tipe: "image/png" }));
   const tentorSandiBank = { label: "tentor dengan email belum terverifikasi", st: (e) => e.authenticatedContext("tentorApu", { email: "tentorApu@contoh.id", email_verified: false }).storage() };
   serangan("bank: email belum terverifikasi tidak bisa menulis walau tentor", tentorSandiBank, false, (st) => unggah(st, `bank/tentorApu/g${baru()}.png`, { tipe: "image/png" }));
+  serangan("bank: admin SVG ditolak", "admin", false, (st) => unggah(st, `bank/admin1/g${baru()}.svg`, { tipe: "image/svg+xml" }));
+  serangan("bank: admin 2 MiB + 1 byte ditolak", "admin", false, (st) => unggah(st, `bank/admin1/g${baru()}.png`, { tipe: "image/png", ukuran: 2 * MIB + 1 }));
+  const adminSandiBank = { label: "admin dengan email belum terverifikasi", st: (e) => e.authenticatedContext("admin1", { email: "admin1@contoh.id", email_verified: false }).storage() };
+  serangan("bank: email belum terverifikasi tidak bisa menulis walau admin", adminSandiBank, false, (st) => unggah(st, `bank/admin1/g${baru()}.png`, { tipe: "image/png" }));
 }
 
 // ---------------------------------------------------------------------------------------------

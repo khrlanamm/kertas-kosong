@@ -404,6 +404,8 @@ Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersi
 
 Tentor menulis soal di menu **Soal saya** (**Soal baru**), menyimpannya sebagai **Simpan draf**, lalu **Ajukan**. Soal yang sudah diajukan tidak bisa diubah sampai admin selesai memeriksanya. Tentor hanya menulis untuk mapel slotnya dan hanya melihat soal buatannya sendiri.
 
+Admin juga bisa menyumbang soal. Di menu **Bank soal**, tekan **Soal baru**, pilih **Mapel soal** (tidak bisa diubah setelah disimpan), isi soalnya, lalu tekan **Simpan draf** atau **Simpan dan setujui**. Soal buatan admin tidak terikat program dan tidak masuk antrean. Draf boleh setengah jadi dan ditemukan di saringan **Semua**; buka draf itu untuk **Ubah isi**, **Setujui**, atau **Hapus soal**. Soal yang disetujui harus lengkap.
+
 Admin memeriksa di menu **Bank soal**:
 
 1. Saring dengan **Diajukan**, **Perlu revisi**, **Disetujui**, atau **Semua**, dan dengan **Mapel**.
@@ -411,7 +413,7 @@ Admin memeriksa di menu **Bank soal**:
 3. Putuskan:
    - **Setujui**. Soal yang belum lengkap tidak bisa disetujui.
    - **Minta revisi**: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya dan bisa mengajukan lagi.
-   - **Ubah isi** lalu **Simpan perubahan**: admin bebas mengubah isi, tetapi tidak bisa mengunggah gambar baru; minta penulis menggantinya.
+   - **Ubah isi** lalu **Simpan perubahan**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar.
    - **Kembalikan ke diajukan** untuk soal yang sudah diputuskan.
 4. Untuk memakai soal di tryout: di daftar, tekan **Pilih yang disetujui** (atau centang satu per satu), lalu **Salin ke tryout**. Pilih **Tryout tujuan** dan **Subtes tujuan** (tryout harus sudah dibuat di menu **Tryout**), lalu tekan **Salin ke tryout** lagi. Paling banyak 100 soal sekali salin. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya; gambar pada soal disalin otomatis, dan soal yang gambarnya gagal disalin dilewati. Soal yang sudah pernah disalin ke tryout itu dilewati.
 

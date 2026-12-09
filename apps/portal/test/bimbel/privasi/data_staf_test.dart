@@ -126,6 +126,30 @@ void main() {
       expect(find.text('Kamu belum menulis soal bank.'), findsOneWidget);
     });
 
+    testWidgets('admin dan bekas admin dengan soal bank melihat dan mengunduhnya', (tester) async {
+      final h = await pasangDataSaya(
+        tester,
+        admin: true,
+        isi: (repo) {
+          isiKosong(repo);
+          repo.isiBankSoalSaya(uidSaya, _soal());
+        },
+      );
+      expect(find.text(judulSoal), findsOneWidget);
+      expect(find.text(judulTim), findsNothing);
+      await _tekan(tester, _tombol('Unduh data saya'));
+      expect((jsonDecode(h.unduhan.daftar.single.isi) as Map<String, dynamic>)['soalBank'], hasLength(4));
+
+      await pasangDataSaya(
+        tester,
+        isi: (repo) {
+          isiKosong(repo);
+          repo.isiBankSoalSaya(uidSaya, _soal());
+        },
+      );
+      expect(find.text(judulSoal), findsOneWidget);
+    });
+
     testWidgets('peserta, admin, dan akun tanpa keanggotaan tidak melihat bagian ini', (tester) async {
       await pasangDataSaya(tester, isi: isiLengkap);
       expect(find.text(judulTim), findsNothing);
@@ -140,7 +164,7 @@ void main() {
 
     testWidgets('kalimat pembuka menyebut data yang ada, dan materi disebut terus terang', (tester) async {
       await pasangDataSaya(tester, isi: isiLengkap);
-      expect(find.textContaining('nama di daftar tim pengajar dan soal bank'), findsOneWidget);
+      expect(find.textContaining('Soal bank yang kamu tulis ikut ditampilkan'), findsOneWidget);
       expect(find.textContaining('Materi yang kamu tulis sebagai tentor'), findsOneWidget);
       expect(find.textContaining('semua data tentangmu'), findsNothing);
     });
@@ -225,6 +249,7 @@ void main() {
     testWidgets('unduhan menunggu sampai slot dan soal bank selesai dimuat', (tester) async {
       await pasangDataSaya(
         tester,
+        soalBankMemuat: true,
         isi: (repo) {
           _isiTentor(repo, soal: false); // soal bank belum diisi: masih memuat
         },

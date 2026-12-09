@@ -168,8 +168,8 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
           penjelasan:
               'Akun dan seluruh datamu dihapus permanen: profil, pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto profil, berkas jawaban, sertifikat, '
               'dan hasil tryout. '
-              'Yang tetap ada: rekaman kelas yang memuat dirimu (lihat "Minta rekaman diturunkan" di bawah), materi dan soal bank yang kamu tulis sebagai '
-              'tentor tanpa namamu (draf soal ikut terhapus), dan jejak tindakan pengurus.',
+              'Yang tetap ada: rekaman kelas yang memuat dirimu (lihat "Minta rekaman diturunkan" di bawah), materi yang kamu tulis sebagai tentor dan '
+              'soal bank yang kamu tulis, tanpa namamu (draf soal ikut terhapus), dan jejak tindakan pengurus.',
           catatan: widget.admin ? 'Akun admin tidak bisa dihapus dari sini. Hubungi pengelola portal bila akun ini memang perlu dihapus.' : null,
           tombol: FilledButton.icon(
             onPressed: hapusDinonaktifkan ? null : _hapusAkun,

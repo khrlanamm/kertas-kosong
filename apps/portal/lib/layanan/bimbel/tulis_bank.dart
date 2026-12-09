@@ -10,9 +10,10 @@ import '../../data/model.dart' show Json, TipeSoal;
 import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
 
-// Tulisan klien untuk bank soal (kontrak bagian 4.14, 4.15, 7 butir 12; A-45 dan A-46). Isi `bank_soal` ditulis langsung oleh
-// tentor (buat, ubah isi, hapus) dan admin (tinjau, ubah isi); gambar soal diunggah ke Storage `bank/{uid}/`. Kunci dokumen
-// yang dikirim PERSIS yang diizinkan firestore.rules; pembangun payload di sini murni dan diuji tersendiri.
+// Tulisan klien untuk bank soal (kontrak bagian 4.14, 4.15, 7 butir 12; A-45, A-46, dan A-173). Isi `bank_soal` ditulis
+// langsung oleh tentor (buat, ubah isi, hapus) dan admin (buat, tinjau, ubah isi, hapus draf sendiri); gambar soal diunggah ke
+// Storage `bank/{uid}/` milik pengunggah. Kunci dokumen yang dikirim tentor PERSIS yang diizinkan firestore.rules; pembangun
+// payload di sini murni dan diuji tersendiri.
 
 /// Awalan jalur Storage gambar soal bank (kontrak bagian 4.15): `bank/{uid}/{berkas}`.
 const String awalanStorageBank = 'bank';
@@ -103,7 +104,7 @@ String? periksaBatasBank(SoalBank b) {
   return null;
 }
 
-/// Pemeriksaan sebelum simpan. [lengkap] true (ajukan, atau simpan oleh admin) mewajibkan soal lengkap; false (draf) hanya
+/// Pemeriksaan sebelum simpan. [lengkap] true (ajukan, setujui, atau ubah isi oleh admin) mewajibkan soal lengkap; false (draf) hanya
 /// mewajibkan teks soal, supaya penulis bisa menyimpan pekerjaan setengah jadi.
 String? periksaSebelumSimpanBank(SoalBank b, {required bool lengkap}) {
   if (lengkap) {
@@ -137,11 +138,12 @@ Json _isi(SoalBank b) {
 
 /// Nama dan isi butir yang dikirim: payload murni untuk tiap tulisan. Nilai waktu server berupa [FieldValue].
 abstract final class PayloadBank {
-  /// `create` oleh tentor: persis [kunciBuatBank]. Tanpa `catatanAdmin`, `ditinjauOleh`, `ditinjauPada`, `dipakaiDi`.
+  /// `create`. Tentor: persis [kunciBuatBank], tanpa `catatanAdmin`, `ditinjauOleh`, `ditinjauPada`, `dipakaiDi`. Admin:
+  /// [programId] null, dan boleh langsung `disetujui`; jejak peninjau ([setujui]) ikut dalam tulisan yang sama.
   static Json buat({
     required String uid,
     required String nama,
-    required String programId,
+    required String? programId,
     required String mapel,
     required SoalBank isi,
     required StatusBank status,
@@ -154,13 +156,18 @@ abstract final class PayloadBank {
     'status': status.nilai,
     'dibuat': FieldValue.serverTimestamp(),
     'diperbarui': FieldValue.serverTimestamp(),
+    if (status == StatusBank.disetujui) ...setujui(uid),
   };
 
   /// `update` oleh tentor: persis [kunciUbahBank]; `mapel` dan `programId` tidak dikirim.
   static Json ubahPenulis(SoalBank isi, StatusBank status) => {..._isi(isi), 'status': status.nilai, 'diperbarui': FieldValue.serverTimestamp()};
 
-  /// Admin mengubah isi tanpa mengubah status.
-  static Json ubahAdmin(SoalBank isi) => {..._isi(isi), 'diperbarui': FieldValue.serverTimestamp()};
+  /// Admin mengubah isi tanpa mengubah status, atau sekaligus menyetujui bila [disetujuiOleh] (uid admin) diberikan.
+  static Json ubahAdmin(SoalBank isi, {String? disetujuiOleh}) => {
+    ..._isi(isi),
+    'diperbarui': FieldValue.serverTimestamp(),
+    if (disetujuiOleh != null) ...setujui(disetujuiOleh),
+  };
 
   /// Admin menyetujui; catatan revisi lama dikosongkan supaya tidak menempel pada butir yang sudah disetujui.
   static Json setujui(String uidAdmin) => {
@@ -201,11 +208,11 @@ class TulisBank {
     }
   }
 
-  /// Buat butir baru oleh tentor; mengembalikan id dokumennya.
+  /// Buat butir baru oleh tentor atau admin ([PayloadBank.buat]); mengembalikan id dokumennya.
   Future<String> buat({
     required String uid,
     required String nama,
-    required String programId,
+    required String? programId,
     required String mapel,
     required SoalBank isi,
     required StatusBank status,
@@ -219,7 +226,7 @@ class TulisBank {
   Future<void> ubahPenulis(String id, SoalBank isi, StatusBank status) =>
       _bungkus(() => _dok(id).update(PayloadBank.ubahPenulis(isi, status)));
 
-  /// Tentor menghapus butir miliknya (draf atau perlu revisi).
+  /// Tentor menghapus butir miliknya (draf atau perlu revisi); admin menghapus draf buatan admin.
   Future<void> hapus(String id) => _bungkus(() => _dok(id).delete());
 
   /// Unggah gambar soal ke `bank/{uid}/{waktu}-{nama}` dan kembalikan URL unduhannya. Tipe konten diambil dari byte awal.
@@ -234,8 +241,9 @@ class TulisBank {
     return ref.getDownloadURL();
   });
 
-  /// Admin menyimpan perubahan isi.
-  Future<void> ubahAdmin(String id, SoalBank isi) => _bungkus(() => _dok(id).update(PayloadBank.ubahAdmin(isi)));
+  /// Admin menyimpan perubahan isi; [disetujuiOleh] sekaligus menyetujui.
+  Future<void> ubahAdmin(String id, SoalBank isi, {String? disetujuiOleh}) =>
+      _bungkus(() => _dok(id).update(PayloadBank.ubahAdmin(isi, disetujuiOleh: disetujuiOleh)));
 
   Future<void> setujui(String id, String uidAdmin) => _bungkus(() => _dok(id).update(PayloadBank.setujui(uidAdmin)));
 

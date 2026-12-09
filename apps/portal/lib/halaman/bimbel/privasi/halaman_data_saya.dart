@@ -111,7 +111,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                       'Di sini kamu bisa melihat data akunmu yang tersimpan di Portal Bimbel, mengunduh salinannya, dan menghapusnya: profil, '
                       'keanggotaan, pendaftaran beserta foto dan berkas yang kamu unggah, poin, riwayat hadir, koreksi poin, hadiah poin, abstrak, '
                       'jawaban formulir kabar, catatan baca kabar, dan hasil tryout. Bagi tentor dan fasilitator ada juga '
-                      'nama di daftar tim pengajar dan soal bank. Materi yang kamu tulis sebagai tentor belum tampil di sini; lihat di halaman Materi '
+                      'nama di daftar tim pengajar. Soal bank yang kamu tulis ikut ditampilkan. Materi yang kamu tulis sebagai tentor belum tampil di sini; lihat di halaman Materi '
                       'tiap pertemuan. Kebijakan privasi versi ${Kontrak.versiKebijakan}.',
                     ),
                     const SizedBox(height: Jarak.s4),
@@ -211,7 +211,8 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                   isi: (slot) => IsiTimPengajar(slot: slot, uid: d.uid, program: d.program),
                 ),
               ],
-              if (d.tentor) ...[
+              // Admin dan bekas admin atau tentor juga bisa punya soal, jadi bagian tampil menurut isinya.
+              if (d.tentor || d.soalBank.hasError || (d.soalBank.value?.isNotEmpty ?? false)) ...[
                 jarak,
                 _bagian<List<SoalBank>>(d, d.soalBank, judul: 'Soal bank yang kamu tulis', ikon: Icons.library_books_outlined, isi: (soal) => IsiSoalBank(daftar: soal)),
               ],

@@ -4100,8 +4100,8 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
     tindakan: "isiNull",
   },
   // Gambar soal bank milik akun (bukan program): hanya dijalankan saat hapus akun (`programId` null), tidak oleh `keluarProgram`.
-  // Berkas yang masih dirujuk butir `diajukan`/`disetujui` penulis itu dipertahankan; urutannya SEBELUM `bank_soal` supaya
-  // rujukan dibaca sebelum butirnya dianonimkan.
+  // Berkas yang masih dirujuk butir yang tetap ada (milik siapa pun, A-173) dipertahankan; urutannya SEBELUM `bank_soal`
+  // supaya rujukan dibaca sebelum butirnya dianonimkan.
   { nama: "bank", jangkau: "prefixStorage", jalur: "bank/{uid}/", tindakan: "hapus" },
   { nama: "bank_soal", jangkau: "bankSoal", jalur: "bank_soal", kolom: "penulisUid", tindakan: "hapusDrafAnonimkan" },
   // Seluruh berkas pendaftar di program itu: foto formal dan berkas jawaban pendaftaran (A-128). Garis miring penutup: u1 bukan u10.
@@ -4601,7 +4601,7 @@ export const JALUR_STORAGE = [
   { pola: "foto/{pid}/{uid}/tanya_{qid}_{acak}", tulis: "server", baca: "server", inventaris: "jawaban pendaftaran" },
   { pola: "pertanyaan/{pid}/{berkas}", tulis: "admin", baca: "akun login", inventaris: null },
   { pola: "materi/{pid}/{pertemuanId}/{berkas}", tulis: "tentor slot atau admin", baca: "akun portal sah", inventaris: "materi" },
-  { pola: "bank/{uid}/{berkas}", tulis: "penulis (tentor)", baca: "pemilik, admin", inventaris: "bank" },
+  { pola: "bank/{uid}/{berkas}", tulis: "penulis (tentor atau admin)", baca: "pemilik, admin", inventaris: "bank" },
   { pola: "soal/{ujianId}/{berkas}", tulis: "admin", baca: "akun login", inventaris: null },
   { pola: "alumni/{id}/{berkas}", tulis: "admin", baca: "admin (anggota lewat URL bertoken)", inventaris: "alumni" },
   { pola: "jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}", tulis: "server", baca: "server", inventaris: "jawabanBerkas" },

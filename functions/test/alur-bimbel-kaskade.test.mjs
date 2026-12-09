@@ -1183,6 +1183,23 @@ describe("gambar soal bank (Storage bank/{uid}/)", () => {
     assert.deepEqual(await daftarBank(uid), ["aneh.png", "dipakai-juga.webp", "dipakai.png"]);
   });
 
+  test("gambar yang diunggah bekas admin ke soal orang lain tetap ada; yang hanya dirujuk draf atau revisinya sendiri dihapus", async () => {
+    const uid = "uid-gb-bekas-admin";
+    const butir = (id, status, penulisUid, nama) => soalBankIsi(id, { status, penulisUid, programId: null }, { teks: `![](${urlBank(uid, nama)})` });
+    for (const nama of ["di-soal-orang.png", "di-draf-orang.png", "di-soal-sendiri.png", "di-draf-sendiri.png", "di-revisi-sendiri.png"]) {
+      await unggahBank(uid, nama);
+    }
+    await butir("gb-admin-orang", "disetujui", "uid-gb-orang", "di-soal-orang.png");
+    await butir("gb-admin-orang-draf", "draf", "uid-gb-orang", "di-draf-orang.png");
+    await butir("gb-admin-sendiri", "disetujui", uid, "di-soal-sendiri.png");
+    await butir("gb-admin-sendiri-draf", "draf", uid, "di-draf-sendiri.png");
+    await butir("gb-admin-sendiri-revisi", "perlu_revisi", uid, "di-revisi-sendiri.png");
+
+    const r = await K.hapusDataUid(dbA, uid, { programId: null, hanya: ["bank", "bank_soal"], bucket });
+    assert.equal(r.entri.bank, 2);
+    assert.deepEqual(await daftarBank(uid), ["di-draf-orang.png", "di-soal-orang.png", "di-soal-sendiri.png"]);
+  });
+
   test("tanpa butir sama sekali: semua gambar dihapus; tanpa gambar: tidak ada yang terjadi", async () => {
     const [ada1, ada0] = ["uid-gb-tanpa-butir", "uid-gb-tanpa-gambar"];
     for (const nama of ["a.png", "b.png", "c.png"]) await unggahBank(ada1, nama);

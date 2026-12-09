@@ -307,12 +307,13 @@ Langkah:
 3. Tentor membaca catatannya, memperbaiki, dan menekan **Ajukan** lagi. Admin menekan **Setujui**.
 4. Admin membuat tryout di menu **Tryout** (dengan satu subtes), lalu di **Bank soal** menekan **Pilih yang disetujui** dan **Salin ke tryout**. Pilih **Tryout tujuan** dan **Subtes tujuan**.
 5. Buka tryout itu: soalnya ada, bergambar, dan kuncinya benar saat dikerjakan sebagai peserta.
+6. Admin menekan **Soal baru** di **Bank soal**, memilih **Mapel soal**, menulis soal bergambar, lalu **Simpan dan setujui**. Salin soal itu ke tryout yang sama.
 
 Hasil yang diharapkan:
 
 - Soal yang diajukan tidak bisa diubah tentor sampai ditinjau; catatan revisi terbaca penulis.
 - Salin ke tryout menghasilkan "1 soal disalin"; menyalin lagi melewati soal yang sudah ada. Gambar muncul di tryout.
-- Tentor tidak melihat soal tentor lain maupun kunci tryout. Admin tidak bisa mengunggah gambar ke bank soal.
+- Tentor tidak melihat soal tentor lain maupun kunci tryout. Soal buatan admin langsung berstatus Disetujui dan gambarnya ikut tersalin.
 - Soal yang sudah diajukan atau disetujui tidak ikut terhapus saat program uji dihapus (S12); catat soal uji ini untuk dibersihkan.
 
 Centang:

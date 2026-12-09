@@ -145,7 +145,7 @@ class DataSaya {
   /// tampil bagi semua akun portal. Kosong untuk akun lain.
   final AsyncValue<List<Slot>> slotStaf;
 
-  /// Soal bank milik saya (tentor). Kosong untuk akun lain.
+  /// Soal bank yang saya tulis (tentor atau admin, A-173). Kosong untuk akun yang tidak pernah menulis soal.
   final AsyncValue<List<SoalBank>> soalBank;
 
   /// Jawaban formulir kabar di semua program tempat saya pernah mendaftar, terbaru di atas.
@@ -225,7 +225,6 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
   final kunci = pid == null || uid == null ? null : (pid: pid, uid: uid);
   final diterimaPeserta = k != null && k.diterima && k.peran == PeranProgram.peserta;
   final stafDiterima = k != null && k.diterima && k.peran.staf;
-  final tentor = k != null && k.peran == PeranProgram.tentor;
 
   AsyncValue<T> ambil<T>(bool aktif, AsyncValue<T> Function(KunciSaya) baca, T kosong) => aktif && kunci != null ? baca(kunci) : AsyncData<T>(kosong);
 
@@ -340,7 +339,7 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
     pendaftaranLain: lain,
     programLain: programLain,
     slotStaf: stafDiterima ? ref.watch(slotSayaProvider) : const AsyncData<List<Slot>>([]),
-    soalBank: tentor ? ref.watch(bankSoalSayaProvider) : const AsyncData<List<SoalBank>>([]),
+    soalBank: ref.watch(bankSoalSayaProvider),
     jawabanKabar: jawabanKabar,
     bacaanKabar: uid == null ? const AsyncData<BacaanKabar?>(null) : ref.watch(bacaanKabarSayaProvider(uid)),
     sertifikat: uid == null ? const AsyncData<List<Sertifikat>>([]) : ref.watch(sertifikatSayaProvider),
@@ -368,9 +367,10 @@ void muatUlangDataSaya(WidgetRef ref, DataSaya d) {
     ref.invalidate(abstrakProgramSayaProvider(c));
     muatUlangPeringkat(ref, pid);
     ref.invalidate(slotProgramProvider(pid));
-    ref.invalidate(bankSoalSayaProvider);
   }
   if (id != null) {
+    // Admin menulis soal tanpa keanggotaan program, jadi tidak bergantung pada [pid].
+    ref.invalidate(bankSoalSayaProvider);
     for (final p in d.pendaftaranLain.value ?? const <PendaftarProgram>[]) {
       ref.invalidate(pendaftarProgramSayaProvider((pid: p.programId, uid: id)));
     }

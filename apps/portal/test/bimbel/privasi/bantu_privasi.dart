@@ -253,9 +253,12 @@ Future<HasilPasang> pasangDataSaya(
   bool profilMemuat = false,
   List<Override> tambahan = const [],
   FakeRepoSertifikat? sertifikat,
+  bool soalBankMemuat = false,
 }) async {
   final repo = FakeRepoBimbel();
   addTearDown(repo.tutup);
+  // Soal bank dibaca untuk setiap akun (admin juga menulis soal); bawaannya kosong, kecuali tes memintanya terus memuat.
+  if (!soalBankMemuat) repo.isiBankSoalSaya(uidSaya, const []);
   // Kabar: tanpa jawaban dan tanpa catatan baca, kecuali [isi] mengisinya (isi belakangan menimpa). Tanpa ini bagian kabar
   // terus memuat dan tombol unduh tidak pernah aktif.
   repo.isiBacaanKabar(uidSaya, null);

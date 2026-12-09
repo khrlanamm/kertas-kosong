@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_bank.dart';
-import '../../../data/bimbel/model_program.dart' show Mapel, ProgramBimbel;
+import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart' show programAdminProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -15,8 +15,8 @@ import '../banksoal/dialog_salin.dart';
 import '../banksoal/penyedia_bank.dart';
 import '../banksoal/tampilan_bank.dart';
 
-/// Antrean tinjau bank soal (rute /admin/bank-soal): tab Diajukan, Perlu revisi, Disetujui, dan Semua, saringan mapel, dan
-/// penyalinan butir yang disetujui ke tryout.
+/// Antrean tinjau bank soal (rute /admin/bank-soal): tab Diajukan, Perlu revisi, Disetujui, dan Semua, saringan mapel,
+/// penyalinan butir yang disetujui ke tryout, dan tombol menulis soal baru oleh admin.
 class HalamanBankSoalAdmin extends ConsumerStatefulWidget {
   const HalamanBankSoalAdmin({super.key});
 
@@ -46,7 +46,7 @@ class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
   }
 
   List<DropdownMenuItem<String?>> _itemMapel(List<ProgramBimbel> program) {
-    final id = <String>{...Mapel.bawaan.map((m) => m.id), for (final p in program) ...p.mapel.map((m) => m.id)};
+    final id = idMapelBank(program);
     if (_mapel != null) id.add(_mapel!);
     return [
       const DropdownMenuItem<String?>(value: null, child: Text('Semua mapel')),
@@ -100,6 +100,14 @@ class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
             ),
           ],
         ),
+        // Disembunyikan selama ada pilihan supaya tidak menumpuk dengan bilah "Salin ke tryout".
+        floatingActionButton: _terpilih.isEmpty
+            ? FloatingActionButton.extended(
+                onPressed: () => context.push(Rute.adminBankSoalDetail('baru')),
+                icon: const Icon(Icons.add),
+                label: const Text('Soal baru'),
+              )
+            : null,
         bottomNavigationBar: _terpilih.isEmpty
             ? null
             : Material(
@@ -162,7 +170,7 @@ class _Antrean extends ConsumerWidget {
                     StatusBank.disetujui => 'Belum ada soal yang disetujui',
                     _ => 'Belum ada soal',
                   },
-                  pesan: saringan.mapel == null ? 'Soal dari tentor muncul di sini.' : 'Coba pilih mapel lain atau semua mapel.',
+                  pesan: saringan.mapel == null ? 'Soal dari tentor dan admin muncul di sini.' : 'Coba pilih mapel lain atau semua mapel.',
                 ),
               ),
             ],
@@ -170,7 +178,8 @@ class _Antrean extends ConsumerWidget {
         }
         final bisaDipilih = [for (final b in daftar) if (b.status == StatusBank.disetujui) b];
         return ListView.builder(
-          padding: const EdgeInsets.only(bottom: Jarak.s6),
+          // Ruang bawah supaya baris terakhir tidak tertutup tombol "Soal baru".
+          padding: const EdgeInsets.only(bottom: 96),
           itemCount: daftar.length + 1,
           itemBuilder: (context, i) {
             if (i == 0) {

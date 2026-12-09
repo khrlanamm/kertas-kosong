@@ -792,7 +792,7 @@ const MUTAN = [
     id: "S10-bank-tanpa-tentor",
     target: "storage",
     deskripsi: "bank create: keanggotaan tentor diterima dilepas",
-    cari: "&& portalSah() && tentorDiterima();",
+    cari: "&& portalSah() && (admin() || tentorDiterima());",
     ganti: "&& portalSah();",
   },
   {

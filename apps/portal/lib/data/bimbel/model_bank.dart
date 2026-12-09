@@ -104,6 +104,10 @@ class SoalBank {
   TipeSoal get tipe => soal.tipe;
   bool get bisaDiubahPenulis => status.bisaDiubahPenulis;
 
+  /// Draf buatan admin (A-173): draf tentor selalu membawa `programId`, dan penghapusan program atau akun menghapus draf,
+  /// bukan melepasnya. Admin boleh menyetujui dan menghapusnya.
+  bool get drafAdmin => status == StatusBank.draf && programId == null;
+
   factory SoalBank.dariDok(DocumentSnapshot<Json> d) => SoalBank.dariMap(d.id, d.data());
 
   /// Membaca dokumen secara lunak. Kunci dibaca menurut `tipe` seperti `Soal.dariDok`; tipe tidak dikenal menjadi pilihan ganda.
