@@ -204,7 +204,14 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
 
   Future<void> _pilihTanggal(_EditFase f, {required bool mulai}) async {
     final awal = mulai ? f.mulai : f.selesai;
-    final t = await pilihTanggalWib(context, awal: awal.isEmpty ? null : awal, bantuan: mulai ? 'Tanggal mulai fase (WIB)' : 'Tanggal selesai fase (WIB)');
+    final t = await pilihTanggalWib(
+      context,
+      awal: awal.isEmpty ? null : awal,
+      // Selesai tidak bisa sebelum mulai, dan mulai tidak bisa sesudah selesai.
+      minimal: mulai ? null : f.mulai,
+      maksimal: mulai ? f.selesai : null,
+      bantuan: mulai ? 'Tanggal mulai fase (WIB)' : 'Tanggal selesai fase (WIB)',
+    );
     if (t == null || !mounted) return;
     setState(() => mulai ? f.mulai = t : f.selesai = t);
     _tandai();

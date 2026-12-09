@@ -4,7 +4,7 @@ Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Bi
 
 Pendamping mesin: `functions/src/bimbel/skema.ts` (nama, batas, validator murni, registri), `apps/portal/lib/data/bimbel/kontrak.dart` (konstanta kembar yang DIHASILKAN dari `skema.ts` oleh `npm run kontrak:dart`), `functions/test/fixtures/bimbel/` (contoh dokumen, vektor tautan, vektor validasi), dan tes paritas `functions/test/unit/kontrak.test.mjs`.
 
-Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-171 di bagian 16; A-123 tidak dipakai). Dibekukan sebagai tag `kontrak-v1`.
+Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-172 di bagian 16; A-123 tidak dipakai). Dibekukan sebagai tag `kontrak-v1`.
 
 ## 1. Istilah
 
@@ -848,3 +848,4 @@ Amandemen dari tinjauan independen M1 (`wue7067hy`): 34 temuan bertahan dari 36 
 | A-169 | `daftarProgram` menerima `hapusBerkas` (8.1): pendaftar bisa menghapus berkas unggahan opsional yang sudah tersimpan. Berkasnya dihapus dari Storage setelah dokumen tersimpan; kiriman yang ditolak tidak menghapus apa pun. |
 | A-170 | Profil akun mendapat kolom wajib `instagram` (username tanpa `@`, bagian 3 dan 4.23), disalin ke pendaftaran, tampil di ringkasan profil, CSV pendaftar, dan daftar Pengguna. Teks persetujuan, inventaris (12), dan `privasi.astro` menyebutnya. Versi kebijakan tetap `2026-12-08` tanpa persetujuan ulang (keputusan pemilik 8 Desember 2026). Akun lama diminta mengisinya lewat gerbang profil; pendaftaran lama tidak diisi surut. |
 | A-171 | Beranda menampilkan seminar: `/daftar` (judul **Beranda** bagi yang belum menjadi anggota) dan beranda anggota memuat spanduk absen serta kartu **Seminar** berisi seminar terbit yang masih berjalan, yaitu yang sudah didaftar (status apa pun) dan yang pendaftarannya dibuka, akan dibuka, atau penuh. Mengubah A-105: seminar uji coba juga tampil bagi akun yang sudah mendaftar di sana. Keadaan kosong menautkan Instagram komunitas. |
+| A-172 | Pemilih tanggal fase (langkah Struktur) saling membatasi: tanggal **Selesai** tidak bisa dipilih sebelum **Mulai**, dan **Mulai** tidak bisa sesudah **Selesai** (3). Aturan simpan di form dan server tidak berubah. |

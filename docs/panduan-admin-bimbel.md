@@ -64,7 +64,7 @@ Lalu buka langkah **Struktur**:
 
 1. Kelas: tampil sebagai "Kelas A" dan "Kelas B". Ketik **Id kelas baru** (huruf atau angka, tanpa spasi) lalu tekan **Tambah kelas**. Paling banyak 4 kelas.
 2. Mata pelajaran: tekan **Pakai 7 mapel UTBK** untuk mengisi tujuh mapel bawaan, atau **Tambah mapel** untuk mapel sendiri (isi **Nama mapel**, **Singkatan**, dan **Id** huruf kecil). Paling banyak 10 mapel.
-3. Fase: tekan **Tambah fase**, beri nama, lalu pilih tanggal **Mulai** dan **Selesai**. Fase harus berurutan dan tidak boleh tumpang tindih. Fase baru otomatis diisi untuk sepekan, mulai sehari setelah fase sebelumnya selesai. Paling banyak 12 fase.
+3. Fase: tekan **Tambah fase**, beri nama, lalu pilih tanggal **Mulai** dan **Selesai**. Pemilih tanggal tidak membolehkan **Selesai** sebelum **Mulai**; untuk memundurkan fase melewati tanggal selesainya, ubah **Selesai** dulu. Fase harus berurutan dan tidak boleh tumpang tindih. Fase baru otomatis diisi untuk sepekan, mulai sehari setelah fase sebelumnya selesai. Paling banyak 12 fase.
 4. Periksa ringkasan di bawahnya, misalnya "2 kelas x 7 mapel x 3 fase = 42 pertemuan". Batasnya 100 pertemuan.
 5. Tekan **Simpan**.
 6. Pada kartu Pertemuan, tekan **Buat pertemuan**. Sistem membuat satu pertemuan untuk setiap kombinasi kelas, mapel, dan fase, juga 14 slot untuk penempatan. Tombol harus ditekan setelah struktur disimpan; sebelum itu tombolnya mati.

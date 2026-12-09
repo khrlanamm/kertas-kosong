@@ -153,6 +153,46 @@ void main() {
     expect(((r.panggilan.single.perubahan['fase'] as List).first as Map)['mulai'], '2027-03-05');
   });
 
+  testWidgets('pemilih tanggal fase membatasi mulai <= selesai', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    DatePickerDialog pemilih() => tester.widget<DatePickerDialog>(find.byType(DatePickerDialog));
+    Future<void> tutup() async {
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+    }
+
+    await ketuk(tester, find.textContaining('Selesai: 14 Maret 2027'));
+    expect(pemilih().firstDate, DateTime(2027, 3, 1));
+    expect(pemilih().lastDate, DateTime(2035, 12, 31));
+    await tutup();
+
+    await ketuk(tester, find.textContaining('Mulai: 1 Maret 2027'));
+    expect(pemilih().firstDate, DateTime(2024));
+    expect(pemilih().lastDate, DateTime(2027, 3, 14));
+    await tutup();
+  });
+
+  testWidgets('pemilih tanggal fase: pasangan kosong tidak membatasi, dan tanggal di luar 2024-2035 tidak gagal', (tester) async {
+    final program = programDraf(timpa: {
+      'fase': [
+        {'no': 1, 'nama': 'Fase 1', 'mulai': '2040-01-10', 'selesai': ''},
+      ],
+    });
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(program)));
+    DatePickerDialog pemilih() => tester.widget<DatePickerDialog>(find.byType(DatePickerDialog));
+
+    await ketuk(tester, find.textContaining('Mulai: 10 Januari 2040'));
+    expect(pemilih().firstDate, DateTime(2024));
+    expect(pemilih().lastDate, DateTime(2035, 12, 31));
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
+    await ketuk(tester, find.textContaining('Selesai:'));
+    expect(pemilih().firstDate, DateTime(2040, 1, 10));
+    expect(pemilih().lastDate, DateTime(2040, 1, 10));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('simpan mengirim hanya kelas, mapel, dan fase', (tester) async {
     final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
     await ketuk(tester, find.byTooltip('Hapus kelas B'));

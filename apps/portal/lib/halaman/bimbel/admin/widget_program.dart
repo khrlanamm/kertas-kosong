@@ -87,13 +87,28 @@ DateTime? batasBerakhirMinimal(List<Fase> fase, int abstrakHari) {
   return akhir.add(Duration(days: hari));
 }
 
-/// Pilih tanggal kalender (WIB). Mengembalikan `YYYY-MM-DD` atau null bila dibatalkan.
-Future<String?> pilihTanggalWib(BuildContext context, {String? awal, String bantuan = 'Pilih tanggal (WIB)'}) async {
-  final tersimpan = awal == null ? null : Fase.tanggal(awal);
+/// Pilih tanggal kalender (WIB). Mengembalikan `YYYY-MM-DD` atau null bila dibatalkan. [minimal] dan [maksimal] (`YYYY-MM-DD`)
+/// membatasi tanggal yang bisa dipilih; teks kosong atau tidak sah berarti tanpa batas.
+Future<String?> pilihTanggalWib(BuildContext context, {String? awal, String? minimal, String? maksimal, String bantuan = 'Pilih tanggal (WIB)'}) async {
+  DateTime? hari(String? teks) {
+    final t = teks == null ? null : Fase.tanggal(teks);
+    return t == null ? null : DateTime(t.year, t.month, t.day);
+  }
+
+  final tersimpan = hari(awal);
   final wib = keWib(DateTime.now());
-  final batasBawah = DateTime(2024);
-  final batasAtas = DateTime(2035, 12, 31);
-  var mulai = tersimpan == null ? DateTime(wib.year, wib.month, wib.day) : DateTime(tersimpan.year, tersimpan.month, tersimpan.day);
+  final bawah = hari(minimal);
+  var batasBawah = bawah ?? DateTime(2024);
+  var batasAtas = hari(maksimal) ?? DateTime(2035, 12, 31);
+  // Batas di luar rentang bawaan tidak boleh membalik rentang pemilih (showDatePicker menuntut awal <= akhir).
+  if (batasAtas.isBefore(batasBawah)) {
+    if (bawah != null) {
+      batasAtas = batasBawah;
+    } else {
+      batasBawah = batasAtas;
+    }
+  }
+  var mulai = tersimpan ?? DateTime(wib.year, wib.month, wib.day);
   if (mulai.isBefore(batasBawah)) mulai = batasBawah;
   if (mulai.isAfter(batasAtas)) mulai = batasAtas;
   final hasil = await showDatePicker(context: context, initialDate: mulai, firstDate: batasBawah, lastDate: batasAtas, helpText: bantuan);
