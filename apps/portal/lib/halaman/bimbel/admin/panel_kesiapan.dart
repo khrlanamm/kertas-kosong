@@ -261,6 +261,8 @@ class _Panel extends StatelessWidget {
             constraints: const BoxConstraints(maxHeight: _tinggiIsiMaks),
             child: Scrollbar(
               controller: gulir,
+              // Selalu terlihat: tanda bahwa masih ada butir di bawah tepi panel.
+              thumbVisibility: true,
               child: SingleChildScrollView(
                 controller: gulir,
                 padding: const EdgeInsets.fromLTRB(Jarak.s3, 0, Jarak.s3, Jarak.s2),

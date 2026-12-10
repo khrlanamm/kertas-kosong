@@ -708,7 +708,9 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     }
     final ringkas = !lebar && keyboard > 0;
     final tanpaKesiapan = ringkas || (!lebar && _isiDigulir);
-    final tinggiHeaderPenuh = (ukuran.height - keyboard) * 0.4;
+    // Layar lebar memberi header lebih banyak ruang (55%): panel kesiapan terlipat sejak awal, jadi ruang ini baru terpakai
+    // saat admin membukanya sendiri atau ada penghalang, dan saat itu daftar butirnya yang ingin dibaca.
+    final tinggiHeaderPenuh = (ukuran.height - keyboard) * (lebar ? 0.55 : 0.4);
     final tinggiHeaderMaks = ringkas ? (ukuran.height - keyboard) * 0.2 : tinggiHeaderPenuh;
     final isi = NotificationListener<ScrollUpdateNotification>(
       onNotification: (n) => !lebar && _pantauGulir(n, tinggiHeaderPenuh),
