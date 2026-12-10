@@ -4,13 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../tema.dart';
 import '../../util/template.dart';
 import '../../util/waktu.dart';
 import '../../widget/umum.dart';
 import 'dialog_stimulus.dart';
 
-/// Kelola subtes, soal, dan bacaan satu tryout.
+/// Kelola subtes, soal, dan bacaan satu tryout. Layar lebar (>= 1100): daftar subtes di kiri, soal di kanan. Layar sempit:
+/// strip chip subtes di atas (jumlah soal/target, ikon bila target belum terpenuhi) dan tombol "Kelola subtes" yang membuka
+/// daftar subtes lengkap di lembar bawah, supaya daftar soal langsung terlihat.
 class TabSoal extends ConsumerStatefulWidget {
   const TabSoal({super.key, required this.ujian, this.subtesAwal});
 
@@ -43,7 +46,7 @@ class _TabSoalState extends ConsumerState<TabSoal> {
     try {
       await ref.read(repoProvider).simpanSubtes(_u.id, daftar);
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal menyimpan subtes: $e', galat: true);
+      if (mounted) tampilkanPesan(context, 'Gagal menyimpan subtes: ${GalatBimbel.dari(e).pesan}', galat: true);
     }
   }
 
@@ -79,6 +82,35 @@ class _TabSoalState extends ConsumerState<TabSoal> {
     await _simpanSubtes(daftar);
   }
 
+  /// Lembar bawah berisi daftar subtes lengkap (tambah, ubah, urutkan, hapus) untuk layar sempit. Tryout dipantau langsung
+  /// supaya perubahan subtes langsung tampil di lembar yang masih terbuka.
+  Future<void> _kelolaSubtes() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (konteks) => Consumer(
+      builder: (konteks, ref, _) {
+        final u = ref.watch(ujianProvider(_u.id)).value ?? _u;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: _DaftarSubtes(
+            ujian: u,
+            terpilih: _terpilih,
+            onPilih: (id) {
+              setState(() => _subtes = id);
+              Navigator.pop(konteks);
+            },
+            onTambah: () => _editSubtes(),
+            onEdit: _editSubtes,
+            onHapus: _hapusSubtes,
+            onPindah: _pindahSubtes,
+          ),
+        );
+      },
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final soal = ref.watch(soalProvider(_u.id));
@@ -86,19 +118,9 @@ class _TabSoalState extends ConsumerState<TabSoal> {
     final lebar = MediaQuery.sizeOf(context).width >= 1100;
     final terpilih = _terpilih;
 
-    final daftarSubtes = _DaftarSubtes(
-      ujian: _u,
-      terpilih: terpilih,
-      onPilih: (id) => setState(() => _subtes = id),
-      onTambah: () => _editSubtes(),
-      onEdit: _editSubtes,
-      onHapus: _hapusSubtes,
-      onPindah: _pindahSubtes,
-    );
-
     final isi = soal.when(
-      loading: () => const Memuat(),
-      error: (e, _) => PesanGalat('Gagal memuat soal: $e'),
+      loading: () => const Memuat(pesan: 'Memuat soal'),
+      error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(soalProvider(_u.id))),
       data: (semua) {
         if (terpilih == null) {
           return const Kosong(ikon: Icons.view_list, judul: 'Belum ada subtes', pesan: 'Tambahkan subtes terlebih dahulu.');
@@ -114,6 +136,15 @@ class _TabSoalState extends ConsumerState<TabSoal> {
     );
 
     if (lebar) {
+      final daftarSubtes = _DaftarSubtes(
+        ujian: _u,
+        terpilih: terpilih,
+        onPilih: (id) => setState(() => _subtes = id),
+        onTambah: () => _editSubtes(),
+        onEdit: _editSubtes,
+        onHapus: _hapusSubtes,
+        onPindah: _pindahSubtes,
+      );
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -126,13 +157,85 @@ class _TabSoalState extends ConsumerState<TabSoal> {
         ],
       );
     }
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(padding: const EdgeInsets.all(16), child: daftarSubtes),
-        ),
-        SliverFillRemaining(hasScrollBody: true, child: isi),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _StripSubtes(ujian: _u, terpilih: terpilih, onPilih: (id) => setState(() => _subtes = id), onKelola: _kelolaSubtes),
+        const Divider(height: 1),
+        Expanded(child: isi),
       ],
+    );
+  }
+}
+
+/// Strip subtes untuk layar sempit: chip per subtes (singkatan dan jumlah soal/target) yang bisa digeser mendatar, tombol
+/// "Kelola subtes", dan baris total soal dan durasi.
+class _StripSubtes extends StatelessWidget {
+  const _StripSubtes({required this.ujian, required this.terpilih, required this.onPilih, required this.onKelola});
+
+  final Ujian ujian;
+  final String? terpilih;
+  final ValueChanged<String> onPilih;
+  final VoidCallback onKelola;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      if (ujian.subtes.isEmpty) Text('Belum ada subtes', style: tema.textTheme.bodyMedium),
+                      for (final s in ujian.subtes)
+                        Padding(
+                          padding: const EdgeInsets.only(right: Jarak.s2),
+                          child: _ChipSubtes(subtes: s, jumlah: ujian.jumlahSoal[s.id] ?? 0, terpilih: s.id == terpilih, onPilih: () => onPilih(s.id)),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              IconButton(tooltip: 'Kelola subtes', icon: const Icon(Icons.tune), onPressed: onKelola),
+            ],
+          ),
+          Text('${ujian.totalSoal} soal · ${formatDurasi(ujian.totalDetik)}', style: tema.textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChipSubtes extends StatelessWidget {
+  const _ChipSubtes({required this.subtes, required this.jumlah, required this.terpilih, required this.onPilih});
+
+  final Subtes subtes;
+  final int jumlah;
+  final bool terpilih;
+  final VoidCallback onPilih;
+
+  @override
+  Widget build(BuildContext context) {
+    final cukup = subtes.targetSoal == 0 || jumlah == subtes.targetSoal;
+    final nama = subtes.singkatan.isEmpty ? subtes.nama : subtes.singkatan;
+    return Tooltip(
+      message: cukup ? subtes.label : '${subtes.label}: jumlah soal belum sesuai target',
+      child: ChoiceChip(
+        key: ValueKey('chip-subtes-${subtes.id}'),
+        avatar: cukup ? null : const Icon(Icons.error_outline, color: Warna.raguTeks),
+        showCheckmark: false,
+        label: Text('$nama $jumlah${subtes.targetSoal > 0 ? '/${subtes.targetSoal}' : ''}'),
+        selected: terpilih,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        onSelected: (_) => onPilih(),
+      ),
     );
   }
 }

@@ -124,12 +124,30 @@ void main() {
       expect(env.layar.dinyalakan, 1);
     });
 
-    testWidgets('layar sempit: QR di atas daftar', (tester) async {
+    testWidgets('layar sempit: judul, tombol absen, QR, lalu daftar', (tester) async {
       final env = _Env();
       await env.pasang(tester, lebar: 390, tinggi: 844);
       expect(find.byType(KodeQr), findsOneWidget);
+      // Tombol Buka/Tutup absen terjangkau tanpa menggulir melewati QR.
+      final atasTombol = tester.getTopLeft(_tombol('Tutup absen')).dy;
+      expect(atasTombol, greaterThan(tester.getBottomLeft(find.text(seminarContoh().judul)).dy));
+      expect(atasTombol, lessThan(tester.getTopLeft(find.byType(KodeQr)).dy));
+      expect(atasTombol, lessThan(844), reason: 'terlihat tanpa menggulir');
       await tester.dragUntilVisible(find.text('Citra Dewi'), find.byType(CustomScrollView).first, const Offset(0, -300));
       expect(tester.getTopLeft(find.text('Citra Dewi')).dy, greaterThan(tester.getBottomLeft(find.byType(KodeQr)).dy));
+    });
+
+    testWidgets('penjelasan mode layar bersama di balik ikon info', (tester) async {
+      final env = _Env();
+      await env.pasang(tester, lebar: 390, tinggi: 844);
+      expect(find.textContaining('aman untuk proyektor'), findsNothing);
+      await ketuk(tester, find.byTooltip('Tentang mode layar bersama'));
+      expect(find.textContaining('tanpa nama peserta, jadi aman untuk proyektor'), findsOneWidget);
+      expect(find.textContaining('Pantau daftar hadir dari perangkat lain.'), findsOneWidget);
+      await ketuk(tester, _tombol('Tutup').last);
+      expect(find.textContaining('aman untuk proyektor'), findsNothing);
+      expect(find.byType(KodeQr), findsOneWidget, reason: 'tetap di layar QR, bukan mode layar bersama');
+      expect(_tombol('Tutup absen'), findsOneWidget);
     });
 
     testWidgets('mode layar bersama: hanya QR, kode, dan angka hadir; tanpa nama; angka mengikuti aliran', (tester) async {

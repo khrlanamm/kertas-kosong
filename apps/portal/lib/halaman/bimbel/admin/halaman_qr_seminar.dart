@@ -211,12 +211,13 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
         return PanelHadirSeminar(
           program: p,
           padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s4, Jarak.s10),
+          // Ponsel: tombol Buka/Tutup absen di atas QR, supaya langsung terjangkau tanpa menggulir melewati QR.
           kepala: [
             _kepala(context, p),
             const SizedBox(height: Jarak.s4),
-            Center(child: kode),
-            const SizedBox(height: Jarak.s4),
             kontrol,
+            const SizedBox(height: Jarak.s4),
+            Center(child: kode),
             const SizedBox(height: Jarak.s6),
           ],
         );
@@ -261,6 +262,20 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
     }
     return kartuKodeTerbuka(k, ukuranQr);
   }
+
+  static const _penjelasanLayarBersama =
+      'Mode layar bersama hanya menampilkan QR, kode, dan jumlah yang hadir, tanpa nama peserta, jadi aman untuk proyektor. '
+      'Pantau daftar hadir dari perangkat lain.';
+
+  Future<void> _jelaskanLayarBersama() => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: const Text('Mode layar bersama'),
+      content: const Text(_penjelasanLayarBersama),
+      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup'))],
+    ),
+  );
 
   Widget _kontrol(BuildContext context, ProgramBimbel p, ({bool terbuka, int bukaKe}) k) {
     final tema = Theme.of(context);
@@ -308,10 +323,19 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
                       label: const Text('Buka absen'),
                     )
                   else ...[
-                    FilledButton.icon(
-                      onPressed: () => setState(() => _bersama = true),
-                      icon: const Icon(Icons.cast_outlined),
-                      label: const Text('Mode layar bersama'),
+                    // Tombol info menempel pada tombolnya, juga saat baris tombol terlipat.
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: FilledButton.icon(
+                            onPressed: () => setState(() => _bersama = true),
+                            icon: const Icon(Icons.cast_outlined),
+                            label: const Text('Mode layar bersama'),
+                          ),
+                        ),
+                        IconButton(tooltip: 'Tentang mode layar bersama', icon: const Icon(Icons.info_outline), onPressed: _jelaskanLayarBersama),
+                      ],
                     ),
                     if (bisaBuka)
                       OutlinedButton.icon(onPressed: sibukAksi ? null : putarUlangKode, icon: const Icon(Icons.autorenew), label: const Text('Putar ulang kode')),
@@ -321,14 +345,6 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
               ),
             ],
             if (galatAksi != null) ...[const SizedBox(height: Jarak.s3), Spanduk(nada: Nada.bahaya, pesan: galatAksi!, umumkan: true)],
-            if (k.terbuka) ...[
-              const SizedBox(height: Jarak.s3),
-              Text(
-                'Mode layar bersama hanya menampilkan QR, kode, dan jumlah yang hadir, tanpa nama peserta, jadi aman untuk proyektor. '
-                'Pantau daftar hadir dari perangkat lain.',
-                style: tema.textTheme.bodySmall,
-              ),
-            ],
           ],
         ),
       ),
