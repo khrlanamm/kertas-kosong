@@ -435,10 +435,19 @@ void main() {
       }, aksi: Kontrak.aksiKelolaProgramKesiapan);
     final router = await pasangAdmin(tester, repo: _repo(p), fungsi: fungsi, lokasi: '/admin/program/${p.id}?tab=pendaftaran', lebar: 1280, tinggi: 800);
     expect(find.byKey(const Key('sedang-dibuka-pendaftaran')), findsOneWidget);
+    expect(find.text('Pendaftaran Peserta'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lencana-kesiapan-tentor')), findsOneWidget, reason: 'butir kesiapan peran tentor');
+    expect(find.byKey(const ValueKey('lencana-kesiapan-peserta')), findsNothing);
     await ketuk(tester, find.text('Buka tab Tentor'));
     expect(router.state.uri.queryParameters['tab'], 'pendaftaran');
     expect(router.state.uri.queryParameters['bagian'], 'tentor');
     expect(find.text('Pindah langkah?'), findsNothing);
+    expect(find.text('Pendaftaran Tentor'), findsOneWidget);
+    // Admin pindah tab sendiri, lalu tautan yang sama membuka tab tentor lagi.
+    await ketuk(tester, find.byKey(const ValueKey('tab-pendaftaran-peserta')));
+    expect(find.text('Pendaftaran Peserta'), findsOneWidget);
+    await ketuk(tester, find.text('Buka tab Tentor'));
+    expect(find.text('Pendaftaran Tentor'), findsOneWidget);
     await ketuk(tester, find.byKey(const Key('buka-langkah-info')));
     expect(router.state.uri.queryParameters['tab'], 'info');
     expect(router.state.uri.queryParameters.containsKey('bagian'), isFalse);
@@ -513,7 +522,7 @@ void main() {
   const isiBimbel = <String, List<String>>{
     'info': ['Judul dan deskripsi', 'Nama di papan peringkat', 'Program berakhir', 'Pakai bawaan'],
     'struktur': ['Kelas A', 'Mata pelajaran', 'Mapel 1', 'Mapel 7', 'Fase 3', '2 kelas x 7 mapel x 3 fase = 42 pertemuan', 'Selaraskan pertemuan'],
-    'pendaftaran': ['Pendaftaran Peserta', 'Salin tautan peserta', 'Pendaftaran Tentor', 'Pendaftaran Fasilitator', 'Salin tautan fasilitator'],
+    'pendaftaran': ['Peserta', 'Tentor', 'Fasilitator', 'Pendaftaran Peserta', 'Salin tautan peserta'],
     'pendaftar': ['Peserta (0)', 'Bagi kelas otomatis', 'Belum ada pendaftar'],
     'penempatan': ['Buat pertemuan dulu', 'Buka langkah Struktur'],
     'jadwal': ['Belum ada pertemuan.', 'Isian cepat', 'Fase 1 (0/0)'],

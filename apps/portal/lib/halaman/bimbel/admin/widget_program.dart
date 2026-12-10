@@ -47,6 +47,7 @@ class KonteksLangkah {
     required this.padaBerubah,
     required this.padaTulisSendiri,
     this.bagian,
+    this.peringatanBagian = const {},
   });
 
   final ProgramBimbel program;
@@ -64,6 +65,9 @@ class KonteksLangkah {
 
   /// Bagian langkah yang diminta dibuka (lihat [PermintaanBagian]); null bila tidak ada.
   final PermintaanBagian? bagian;
+
+  /// Jumlah butir kesiapan per bagian langkah ini (mis. `{'tentor': 2}` di langkah Pendaftaran), untuk lencana tab bagian.
+  final Map<String, int> peringatanBagian;
 }
 
 /// Saluran laporan "ada perubahan yang belum disimpan" untuk langkah yang tidak memakai [KonteksLangkah] (Jadwal, Penempatan,

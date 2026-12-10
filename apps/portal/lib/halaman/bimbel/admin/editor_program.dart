@@ -9,11 +9,13 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/kesiapan_ui.dart' show tambahButirJenjang;
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import 'jadwal/kesiapan_provider.dart' show kesiapanProgramProvider;
 import 'jadwal/pindah_langkah.dart';
 import 'langkah_absen_seminar.dart';
 import 'langkah_info.dart';
@@ -330,8 +332,23 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   // ---------------------------------------------------------------------------------------------
   // Tampilan
 
+  /// Jumlah butir kesiapan per peran, untuk lencana tab langkah Pendaftaran bimbel. Hanya dibaca saat langkah itu terbuka dan
+  /// panel kesiapan tampil (program belum selesai): panel sudah memuat datanya, jadi tidak ada panggilan tambahan.
+  Map<String, int> _peringatanBagian(ProgramBimbel p, String langkah) {
+    if (langkah != 'pendaftaran' || !p.bimbel || programBacaSaja(p)) return const {};
+    final t = ref.watch(kesiapanProgramProvider(p.id)).value;
+    if (t == null) return const {};
+    final hitung = <String, int>{};
+    for (final b in tambahButirJenjang(t, [for (final r in p.peranTanpaJenjang) r.nilai]).tombol) {
+      final g = b.bagian;
+      if (g != null) hitung[g] = (hitung[g] ?? 0) + 1;
+    }
+    return hitung;
+  }
+
   Widget _isi(ProgramBimbel p, String id) {
     final konteks = KonteksLangkah(
+      peringatanBagian: _peringatanBagian(p, id),
       program: p,
       bacaSaja: programBacaSaja(p),
       simpan: _simpan,
