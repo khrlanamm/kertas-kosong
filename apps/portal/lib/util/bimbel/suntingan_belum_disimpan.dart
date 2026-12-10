@@ -13,8 +13,14 @@ import '../../widget/umum.dart';
 /// Sengaja objek biasa, bukan state Riverpod: tidak ada widget yang perlu dibangun ulang olehnya, dan editor harus bisa
 /// melepas tandanya di `dispose` (saat pohon widget sedang difinalisasi, provider tidak boleh diubah). Tanda dipegang per
 /// pemilik supaya editor lama yang baru di-dispose tidak menghapus tanda editor baru yang sudah terpasang.
+///
+/// Tiap tanda boleh punya lingkup: `matchedLocation` rute pemiliknya (mis. `/admin/ujian/u1`). Rute bertingkat menjalankan
+/// `onExit` setiap rute yang ditinggalkan, dari yang terdalam; dengan lingkup, `onExit` editor tryout tidak ikut bertanya
+/// atas suntingan editor soal di rute anaknya (dan sebaliknya), jadi dialog tidak muncul dua kali. Tanda tanpa lingkup
+/// berlaku di rute mana pun (perilaku lama).
 class PenandaSuntingan {
-  final Set<Object> _pemilik = {};
+  /// Pemilik yang punya perubahan, beserta lingkupnya (null = semua rute).
+  final Map<Object, String?> _pemilik = {};
 
   /// Dialog konfirmasi sedang terbuka; permintaan keluar berikutnya ditolak supaya dialog tidak bertumpuk.
   bool _bertanya = false;
@@ -22,10 +28,15 @@ class PenandaSuntingan {
   /// Ada editor dengan perubahan yang belum disimpan.
   bool get ada => _pemilik.isNotEmpty;
 
-  /// [pemilik] (State editor) melaporkan keadaannya saat ini.
-  void atur(Object pemilik, bool berubah) {
+  /// Ada perubahan yang belum disimpan milik rute di [lokasi] (`matchedLocation`): tanda tanpa lingkup, atau yang
+  /// lingkupnya sama dengan [lokasi].
+  bool adaDi(String lokasi) => _pemilik.values.any((l) => l == null || l == lokasi);
+
+  /// [pemilik] (State editor) melaporkan keadaannya saat ini. [lingkup] = `matchedLocation` rute editornya; null bila
+  /// tanda berlaku di rute mana pun.
+  void atur(Object pemilik, bool berubah, {String? lingkup}) {
     if (berubah) {
-      _pemilik.add(pemilik);
+      _pemilik[pemilik] = lingkup;
     } else {
       _pemilik.remove(pemilik);
     }
@@ -37,15 +48,15 @@ class PenandaSuntingan {
 
 final suntinganBelumDisimpanProvider = Provider<PenandaSuntingan>((ref) => PenandaSuntingan());
 
-/// `GoRoute.onExit` rute editor. Mengembalikan false (navigasi dibatalkan) bila ada perubahan belum disimpan dan pengguna
-/// memilih tetap di halaman.
+/// `GoRoute.onExit` rute editor. Mengembalikan false (navigasi dibatalkan) bila ada perubahan belum disimpan milik rute
+/// yang ditinggalkan ([PenandaSuntingan.adaDi]) dan pengguna memilih tetap di halaman.
 ///
 /// Pengalihan gerbang tidak ditahan: bila pengalihan tingkat atas router sendiri menolak alamat editor ini (keluar akun,
 /// email belum terverifikasi, profil atau keanggotaan hilang), pengguna memang tidak boleh lagi di sini, jadi keluar tanpa
 /// dialog. Tombol kembali editor sudah bertanya sendiri dan melepas tandanya sebelum bernavigasi, jadi tidak ada dialog ganda.
 Future<bool> tanyaBuangSuntingan(BuildContext context, GoRouterState state) async {
   final penanda = ProviderScope.containerOf(context, listen: false).read(suntinganBelumDisimpanProvider);
-  if (!penanda.ada) return true;
+  if (!penanda.adaDi(state.matchedLocation)) return true;
   final router = GoRouter.maybeOf(context);
   if (router != null) {
     final tujuan = await router.configuration.topRedirect(context, state);

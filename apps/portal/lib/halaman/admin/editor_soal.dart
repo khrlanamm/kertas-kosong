@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/bimbel/galat_bimbel.dart';
+import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
+import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/template.dart';
 import '../../widget/editor_konten.dart';
 import '../../widget/jawaban.dart';
@@ -136,22 +139,30 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   int _urutan = 0;
   String? _stimulusId;
   final _kontrol = KontrolSoal();
+  late final PenandaSuntingan _penanda;
 
   bool get _baru => widget.soalId == 'baru';
+
+  static const _tidakDitemukan = 'Soal tidak ditemukan.';
 
   @override
   void initState() {
     super.initState();
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
     _kontrol.addListener(_perbarui);
     _muat();
   }
 
   void _perbarui() {
+    // Penjaga rute (onExit di rute.dart) membaca tanda ini untuk Back peramban dan menu admin. Lingkupnya rute soal ini
+    // (sama dengan matchedLocation-nya), supaya onExit editor tryout di rute induk tidak ikut bertanya.
+    _penanda.atur(this, _kontrol.berubah, lingkup: Rute.adminUjianSoal(widget.ujianId, widget.soalId));
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _penanda.lepas(this);
     _kontrol
       ..removeListener(_perbarui)
       ..dispose();
@@ -159,6 +170,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   }
 
   Future<void> _muat() async {
+    if (_galat != null) setState(() => _galat = null);
     try {
       if (_baru) {
         _subtesId = widget.subtesId ?? '';
@@ -169,7 +181,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
       } else {
         final s = await ref.read(repoProvider).ambilSoal(widget.ujianId, widget.soalId);
         if (s == null) {
-          setState(() => _galat = 'Soal tidak ditemukan.');
+          setState(() => _galat = _tidakDitemukan);
           return;
         }
         _subtesId = s.subtesId;
@@ -179,7 +191,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
       }
       setState(() => _siap = true);
     } catch (e) {
-      setState(() => _galat = 'Gagal memuat soal: $e');
+      if (mounted) setState(() => _galat = GalatBimbel.dari(e).pesan);
     }
   }
 
@@ -196,6 +208,9 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     try {
       await ref.read(repoProvider).simpanSoal(widget.ujianId, soal);
       if (!mounted) return;
+      // Sudah tersimpan: penjaga rute tidak perlu bertanya saat kembali ke daftar soal.
+      _kontrol.berubah = false;
+      _penanda.lepas(this);
       tampilkanPesan(context, 'Soal tersimpan.');
       if (lanjut) {
         context.go('/admin/ujian/${widget.ujianId}/soal/baru?subtes=$_subtesId&n=${DateTime.now().millisecondsSinceEpoch}');
@@ -205,7 +220,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     } catch (e) {
       if (mounted) {
         setState(() => _sibuk = false);
-        tampilkanPesan(context, 'Gagal menyimpan: $e', galat: true);
+        tampilkanPesan(context, 'Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
       }
     }
   }
@@ -220,13 +235,23 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
         bahaya: true,
       );
       if (!ya || !mounted) return;
+      // Sudah dikonfirmasi di sini: penjaga rute tidak perlu bertanya lagi.
+      _kontrol.berubah = false;
+      _penanda.lepas(this);
     }
+    if (!mounted) return;
     context.go('/admin/ujian/${widget.ujianId}?tab=soal&subtes=$_subtesId');
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_galat != null) return Scaffold(appBar: AppBar(), body: PesanGalat(_galat!));
+    if (_galat != null) {
+      return Scaffold(
+        appBar: AppBar(leading: BackButton(onPressed: () => context.go(Rute.adminUjianDetail(widget.ujianId, tab: 'soal')))),
+        // "Soal tidak ditemukan" tidak berubah bila dimuat ulang; galat lain (jaringan, izin) bisa dicoba lagi.
+        body: PesanGalat(_galat!, ulangi: _galat == _tidakDitemukan ? null : _muat),
+      );
+    }
     if (!_siap) return const Scaffold(body: Memuat());
 
     final ujian = ref.watch(ujianProvider(widget.ujianId)).value;

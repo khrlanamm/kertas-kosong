@@ -241,6 +241,8 @@ List<RouteBase> tabelRute() => [
             routes: [
               GoRoute(
                 path: 'soal/:soal',
+                // Editor soal melapor dengan lingkup rutenya sendiri; onExit rute induk tidak ikut bertanya.
+                onExit: tanyaBuangSuntingan,
                 builder: (context, state) => HalamanEditorSoal(
                   key: ValueKey(state.uri.toString()),
                   ujianId: state.pathParameters['id']!,
@@ -278,7 +280,8 @@ List<RouteBase> tabelRute() => [
       ),
       GoRoute(path: Rute.adminPengguna, builder: (context, state) => const HalamanDaftarPengguna()),
       GoRoute(path: Rute.adminAlumni, builder: (context, state) => const HalamanAlumniAdmin()),
-      GoRoute(path: Rute.adminKabar, builder: (context, state) => const HalamanKabarAdmin()),
+      // Editor kabar umum terbuka di halaman ini (tanpa rute anak); ia melapor ke PenandaSuntingan tanpa lingkup.
+      GoRoute(path: Rute.adminKabar, onExit: tanyaBuangSuntingan, builder: (context, state) => const HalamanKabarAdmin()),
     ],
   ),
 ];

@@ -154,6 +154,54 @@ Future<void> _jawab(WidgetTester tester, String tombol) async {
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
 
+  group('PenandaSuntingan: lingkup rute', () {
+    test('tanda tanpa lingkup berlaku di rute mana pun (perilaku lama)', () {
+      final p = PenandaSuntingan();
+      final editor = Object();
+      expect(p.ada, isFalse);
+      expect(p.adaDi('/admin/program/p1'), isFalse);
+      p.atur(editor, true);
+      expect(p.ada, isTrue);
+      expect(p.adaDi('/admin/program/p1'), isTrue);
+      expect(p.adaDi('/admin/ujian/u1'), isTrue);
+      p.atur(editor, false);
+      expect(p.ada, isFalse);
+      expect(p.adaDi('/admin/program/p1'), isFalse);
+    });
+
+    test('tanda berlingkup hanya berlaku di rute itu', () {
+      final p = PenandaSuntingan();
+      final pengaturan = Object();
+      final soal = Object();
+      p.atur(pengaturan, true, lingkup: '/admin/ujian/u1');
+      expect(p.adaDi('/admin/ujian/u1'), isTrue);
+      expect(p.adaDi('/admin/ujian/u1/soal/s1'), isFalse, reason: 'rute anak tidak bertanya atas suntingan induknya');
+      expect(p.adaDi('/admin/ujian/u2'), isFalse);
+
+      p.atur(soal, true, lingkup: '/admin/ujian/u1/soal/s1');
+      expect(p.adaDi('/admin/ujian/u1/soal/s1'), isTrue);
+      expect(p.adaDi('/admin/ujian/u1'), isTrue);
+
+      p.lepas(pengaturan);
+      expect(p.adaDi('/admin/ujian/u1'), isFalse, reason: 'rute induk tidak bertanya atas suntingan editor soal');
+      expect(p.adaDi('/admin/ujian/u1/soal/s1'), isTrue);
+      expect(p.ada, isTrue);
+
+      p.atur(soal, false, lingkup: '/admin/ujian/u1/soal/s1');
+      expect(p.ada, isFalse);
+    });
+
+    test('lapor ulang memperbarui lingkup pemilik yang sama', () {
+      final p = PenandaSuntingan();
+      final editor = Object();
+      p.atur(editor, true, lingkup: '/admin/ujian/u1');
+      p.atur(editor, true);
+      expect(p.adaDi('/admin/kabar'), isTrue);
+      p.atur(editor, true, lingkup: '/admin/ujian/u1');
+      expect(p.adaDi('/admin/kabar'), isFalse);
+    });
+  });
+
   group('editor soal tentor', () {
     testWidgets('go() dengan perubahan: dialog; Batal membatalkan navigasi, Buang melanjutkan', (tester) async {
       await _mulai(tester, awal: _editorBaru);

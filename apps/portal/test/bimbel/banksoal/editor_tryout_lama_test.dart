@@ -8,6 +8,7 @@ import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/editor_soal.dart';
 import 'package:portal/layanan/repo.dart';
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 import 'package:portal/widget/editor_konten.dart';
 
 import '../rute/bantu_rute.dart';
@@ -59,6 +60,19 @@ class _RepoLama implements Repo {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Repo yang gagal memuat soal sampai [gagal] dimatikan.
+class _RepoGagal extends _RepoLama {
+  _RepoGagal() : super([_soalPg()]);
+
+  bool gagal = true;
+
+  @override
+  Future<Soal?> ambilSoal(String ujianId, String soalId) async {
+    if (gagal) throw Exception('jaringan putus');
+    return super.ambilSoal(ujianId, soalId);
+  }
+}
+
 Soal _soalPg() => const Soal(
   id: 's1',
   subtesId: 'pk',
@@ -90,20 +104,39 @@ Soal _soalIsian() => const Soal(
   kunciIsian: KunciIsian(jawaban: ['12'], numerik: true, toleransi: 0),
 );
 
+/// Router terakhir yang dipasang [_pasang].
+late GoRouter _router;
+
+/// Bentuk rute sama dengan aplikasi: editor soal anak rute editor tryout, keduanya dijaga `onExit`.
 Future<_RepoLama> _pasang(WidgetTester tester, String soalId, {List<Soal>? soal, double lebar = 1280, double tinggi = 800, double skala = 1.0, String? subtes = 'pk'}) async {
   final repo = _RepoLama(soal ?? [_soalPg(), _soalBs(), _soalIsian()]);
-  final router = GoRouter(
+  _router = GoRouter(
     initialLocation: '/admin/ujian/u1/soal/$soalId${subtes == null ? '' : '?subtes=$subtes'}',
     routes: [
-      GoRoute(path: '/admin/ujian/:id', builder: (context, state) => Scaffold(body: Text('daftar soal ${state.uri.queryParameters['tab']}'))),
+      GoRoute(path: '/lain', builder: (context, state) => const Scaffold(body: Text('halaman lain'))),
       GoRoute(
-        path: '/admin/ujian/:id/soal/:soal',
-        builder: (context, state) => HalamanEditorSoal(ujianId: state.pathParameters['id']!, soalId: state.pathParameters['soal']!, subtesId: state.uri.queryParameters['subtes']),
+        path: '/admin/ujian/:id',
+        onExit: tanyaBuangSuntingan,
+        builder: (context, state) => Scaffold(body: Text('daftar soal ${state.uri.queryParameters['tab']}')),
+        routes: [
+          GoRoute(
+            path: 'soal/:soal',
+            onExit: tanyaBuangSuntingan,
+            builder: (context, state) => HalamanEditorSoal(ujianId: state.pathParameters['id']!, soalId: state.pathParameters['soal']!, subtesId: state.uri.queryParameters['subtes']),
+          ),
+        ],
       ),
     ],
   );
-  await pasangRouter(tester, router, [repoProvider.overrideWithValue(repo)], lebar: lebar, tinggi: tinggi, skala: skala);
+  await pasangRouter(tester, _router, [repoProvider.overrideWithValue(repo)], lebar: lebar, tinggi: tinggi, skala: skala);
   return repo;
+}
+
+PenandaSuntingan _penanda(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(MaterialApp))).read(suntinganBelumDisimpanProvider);
+
+Future<void> _ke(WidgetTester tester, String lokasi) async {
+  _router.go(lokasi);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _isi(WidgetTester tester, String label, String teks) async {
@@ -204,6 +237,86 @@ void main() {
     testWidgets('soal tidak ditemukan', (tester) async {
       await _pasang(tester, 'hilang');
       expect(find.text('Soal tidak ditemukan.'), findsOneWidget);
+      expect(find.text('Coba lagi'), findsNothing, reason: 'memuat ulang tidak mengubah apa pun');
+    });
+  });
+
+  group('penjaga rute editor soal tryout', () {
+    const judul = 'Buang perubahan?';
+
+    testWidgets('go() dengan perubahan: dialog; Batal tetap di editor, Buang melanjutkan', (tester) async {
+      await _pasang(tester, 's1');
+      expect(_penanda(tester).ada, isFalse);
+      await _isi(tester, 'Pertanyaan', 'Diubah');
+      expect(_penanda(tester).adaDi('/admin/ujian/u1/soal/s1'), isTrue);
+      expect(_penanda(tester).adaDi('/admin/ujian/u1'), isFalse, reason: 'lingkup tanda = rute soal, bukan rute tryout');
+
+      await _ke(tester, '/lain');
+      expect(find.text(judul), findsOneWidget, reason: 'satu dialog walau dua rute ditinggalkan');
+      await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+      await tester.pumpAndSettle();
+      expect(find.text(judul), findsNothing);
+      expect(_router.state.uri.path, '/admin/ujian/u1/soal/s1');
+      expect(find.text('Diubah'), findsWidgets, reason: 'isi editor tidak hilang');
+
+      await _ke(tester, '/lain');
+      expect(find.text(judul), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(find.text(judul), findsNothing, reason: 'rute tryout tidak bertanya lagi');
+      expect(find.text('halaman lain'), findsOneWidget);
+      expect(_penanda(tester).ada, isFalse);
+    });
+
+    testWidgets('setelah simpan: kembali ke daftar soal tanpa dialog', (tester) async {
+      final repo = await _pasang(tester, 's1');
+      await _isi(tester, 'Pertanyaan', 'Berapakah 9 - 4?');
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(repo.disimpan, hasLength(1));
+      expect(find.text(judul), findsNothing);
+      expect(find.text('daftar soal soal'), findsOneWidget);
+      expect(_penanda(tester).ada, isFalse);
+    });
+
+    testWidgets('tombol kembali lalu Buang: satu dialog saja', (tester) async {
+      await _pasang(tester, 's1');
+      await _isi(tester, 'Pertanyaan', 'Diubah');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text(judul), findsOneWidget);
+      expect(find.text('Perubahan pada soal ini belum disimpan.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(find.text(judul), findsNothing, reason: 'penjaga rute tidak bertanya lagi');
+      expect(find.text('daftar soal soal'), findsOneWidget);
+      expect(_penanda(tester).ada, isFalse);
+    });
+
+    testWidgets('tanpa perubahan: pindah tanpa dialog', (tester) async {
+      await _pasang(tester, 's1');
+      await _ke(tester, '/lain');
+      expect(find.text(judul), findsNothing);
+      expect(find.text('halaman lain'), findsOneWidget);
+    });
+
+    testWidgets('galat memuat: pesan ramah dengan Coba lagi', (tester) async {
+      final repo = _RepoGagal();
+      _router = GoRouter(
+        initialLocation: '/admin/ujian/u1/soal/s1',
+        routes: [
+          GoRoute(
+            path: '/admin/ujian/:id/soal/:soal',
+            builder: (context, state) => HalamanEditorSoal(ujianId: state.pathParameters['id']!, soalId: state.pathParameters['soal']!),
+          ),
+        ],
+      );
+      await pasangRouter(tester, _router, [repoProvider.overrideWithValue(repo)], lebar: 1280, tinggi: 800);
+      expect(find.textContaining('Exception'), findsNothing);
+      expect(find.text('Coba lagi'), findsOneWidget);
+      repo.gagal = false;
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ubah soal · PK'), findsOneWidget);
     });
   });
 
