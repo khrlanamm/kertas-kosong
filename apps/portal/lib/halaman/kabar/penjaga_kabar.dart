@@ -29,7 +29,8 @@ const Duration jedaUlangPenjagaKabar = Duration(seconds: 2);
 ///
 /// Popup hanya tampil di [rutePopupKabar], untuk akun yang sudah masuk dan berprofil, satu per satu menurut waktu mulai, dan
 /// tidak selama dialog lain terbuka. Formulir popup tampil lagi setiap portal dibuka sampai dijawab; **Nanti** menundanya
-/// selama sesi ini. Info popup tampil sampai ditekan **Mengerti**.
+/// selama sesi ini. Info popup tampil sampai ditekan **Mengerti**. Bila ada beberapa popup, **Lewati semua** menahan sisanya
+/// selama sesi ini.
 class PenjagaKabar extends ConsumerStatefulWidget {
   const PenjagaKabar({super.key, required this.router, required this.child});
 
@@ -92,6 +93,7 @@ class _PenjagaKabarState extends ConsumerState<PenjagaKabar> {
   Future<void> _periksa() async {
     if (_tampil || !mounted) return;
     if (ref.read(uidAktifProvider) == null || ref.read(penggunaProvider).value == null) return;
+    if (ref.read(popupKabarDilewatiProvider)) return;
     // `state` mengikuti rute yang di-push (absen, QR, tryout); `currentConfiguration.uri` tetap rute dasarnya.
     if (widget.router.routerDelegate.currentConfiguration.isEmpty || !ruteBolehPopup(widget.router.state.uri.path)) return;
     final keadaan = ref.read(keadaanKabarProvider).value;
@@ -108,7 +110,7 @@ class _PenjagaKabarState extends ConsumerState<PenjagaKabar> {
     final butir = antrean.first;
     _tampil = true;
     try {
-      await tampilkanPopupKabar(navigator.context, butir);
+      await tampilkanPopupKabar(navigator.context, butir, sisa: antrean.length - 1);
     } finally {
       _tampil = false;
     }

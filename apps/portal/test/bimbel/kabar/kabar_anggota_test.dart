@@ -154,6 +154,66 @@ void main() {
     });
   });
 
+  group('Lewati semua dan isian yang belum dikirim', () {
+    testWidgets('beberapa popup: Lewati semua menahan sisanya selama sesi ini tanpa menulis apa pun', (tester) async {
+      final h = await _pasang(tester, umum: [infoKabar('b', mulai: DateTime.utc(2027, 3, 24)), infoKabar('a', mulai: DateTime.utc(2027, 3, 22))]);
+      expect(find.text('Info a'), findsOneWidget);
+      await tester.tap(find.text('Lewati semua'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      expect(find.text(pesanLewatiSemuaKabar), findsOneWidget);
+      await _ke(tester, h.router, Rute.jadwal);
+      await _ke(tester, h.router, Rute.beranda);
+      expect(_dialog, findsNothing);
+      expect(h.repo.bacaanDitulis, isEmpty);
+    });
+
+    testWidgets('satu popup saja: tanpa Lewati semua', (tester) async {
+      await _pasang(tester, umum: [infoKabar('i1')]);
+      expect(_dialog, findsOneWidget);
+      expect(find.text('Lewati semua'), findsNothing);
+    });
+
+    testWidgets('formulir popup yang sudah diubah: Nanti meminta konfirmasi dulu', (tester) async {
+      final h = await _pasang(tester, program: [formulirKabar('f1')]);
+      await tester.tap(find.descendant(of: _dialog, matching: find.text('Ya')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nanti'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tutup formulir?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Formulir f1'), findsOneWidget);
+      await tester.tap(find.text('Nanti'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Tutup'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      expect(h.fungsi.panggilan, isEmpty);
+    });
+
+    testWidgets('halaman Kabar: ketuk di luar menutup formulir yang belum diubah; yang sudah diubah bertanya dulu', (tester) async {
+      await _pasang(tester, penjaga: false, awal: Rute.kabar, program: [formulirKabar('f1', popup: false)]);
+      await tester.tap(find.text('Isi formulir'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+
+      await tester.tap(find.text('Isi formulir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: _dialog, matching: find.text('Ya')));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Tutup formulir?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Formulir f1'), findsWidgets);
+      expect(find.text('Kirim jawaban'), findsOneWidget);
+    });
+  });
+
   group('lonceng dan halaman Kabar', () {
     testWidgets('lonceng menghitung kabar baru dan membuka /kabar, yang menandai semuanya sudah dilihat', (tester) async {
       final h = await _pasang(

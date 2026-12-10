@@ -131,7 +131,8 @@ List<RouteBase> tabelRute() => [
   GoRoute(path: Rute.masukHalaman, builder: (context, state) => HalamanMasuk(ke: state.uri.queryParameters['ke'])),
   GoRoute(path: Rute.verifikasiEmail, builder: (context, state) => HalamanVerifikasiEmail(ke: state.uri.queryParameters['ke'])),
   GoRoute(path: Rute.lengkapiProfil, builder: (context, state) => HalamanLengkapiProfil(ke: state.uri.queryParameters['ke'])),
-  GoRoute(path: Rute.profil, builder: (context, state) => HalamanProfil(ke: state.uri.queryParameters['ke'])),
+  // onExit: Back peramban dan go() dari menu tidak lewat PopScope halaman Profil.
+  GoRoute(path: Rute.profil, onExit: tanyaBuangSuntingan, builder: (context, state) => HalamanProfil(ke: state.uri.queryParameters['ke'])),
   GoRoute(path: Rute.dataSaya, builder: (context, state) => const HalamanDataSaya()),
   GoRoute(path: Rute.kabar, builder: (context, state) => const HalamanKabar()),
   GoRoute(path: Rute.sertifikat, builder: (context, state) => const HalamanSertifikat()),
@@ -176,6 +177,8 @@ List<RouteBase> tabelRute() => [
     routes: [
       GoRoute(
         path: 'qr',
+        // Bonus yang belum disimpan: Back peramban dan go() dari menu tidak lewat PopScope layar QR.
+        onExit: tanyaBuangSuntingan,
         builder: (context, state) => HalamanQrAbsen(programId: state.pathParameters['programId']!, pertemuanId: state.pathParameters['id']!),
       ),
     ],
