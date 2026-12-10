@@ -174,7 +174,15 @@ GoRouter routerBank({required String awal}) => GoRouter(
       path: '/admin/bank-soal',
       builder: (context, state) => const HalamanBankSoalAdmin(),
       routes: [
-        GoRoute(path: ':soalId', onExit: tanyaBuangSuntingan, builder: (context, state) => HalamanTinjauSoal(soalId: state.pathParameters['soalId']!)),
+        GoRoute(
+          path: ':soalId',
+          onExit: tanyaBuangSuntingan,
+          builder: (context, state) => HalamanTinjauSoal(
+            key: ValueKey(state.pathParameters['soalId']),
+            soalId: state.pathParameters['soalId']!,
+            mapel: state.uri.queryParameters['mapel'],
+          ),
+        ),
       ],
     ),
   ],

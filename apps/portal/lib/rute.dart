@@ -275,8 +275,11 @@ List<RouteBase> tabelRute() => [
             path: ':soalId',
             // Termasuk soal baru buatan admin: perubahan belum disimpan tidak hilang tanpa konfirmasi.
             onExit: tanyaBuangSuntingan,
-            builder: (context, state) =>
-                HalamanTinjauSoal(key: ValueKey(state.pathParameters['soalId']), soalId: state.pathParameters['soalId']!),
+            builder: (context, state) => HalamanTinjauSoal(
+              key: ValueKey(state.pathParameters['soalId']),
+              soalId: state.pathParameters['soalId']!,
+              mapel: state.uri.queryParameters['mapel'],
+            ),
           ),
         ],
       ),

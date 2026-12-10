@@ -306,6 +306,7 @@ class _Antrean extends ConsumerWidget {
               child: _BarisAntrean(
                 butir: b,
                 namaMapel: namaMapelBank(b.mapel, program),
+                mapelSaring: saringan.mapel,
                 dipilih: terpilih.contains(b.id),
                 ruangCentang: saringan.status == null || saringan.status == StatusBank.disetujui,
                 ubahPilihan: (v) => ubahPilihan(b, v),
@@ -319,10 +320,20 @@ class _Antrean extends ConsumerWidget {
 }
 
 class _BarisAntrean extends StatelessWidget {
-  const _BarisAntrean({required this.butir, required this.namaMapel, required this.dipilih, required this.ruangCentang, required this.ubahPilihan});
+  const _BarisAntrean({
+    required this.butir,
+    required this.namaMapel,
+    required this.mapelSaring,
+    required this.dipilih,
+    required this.ruangCentang,
+    required this.ubahPilihan,
+  });
 
   final SoalBank butir;
   final String namaMapel;
+
+  /// Saringan mapel antrean; dibawa ke halaman tinjau supaya "Setujui & berikutnya" mengikuti antrean yang sama.
+  final String? mapelSaring;
   final bool dipilih;
 
   /// Sisakan lajur kotak centang (tab yang memuat butir disetujui).
@@ -357,7 +368,7 @@ class _BarisAntrean extends StatelessWidget {
                 )
               : SizedBox(width: ruangCentang ? 48 : 0, height: 48);
           final isi = InkWell(
-            onTap: () => context.push(Rute.adminBankSoalDetail(butir.id)),
+            onTap: () => context.push(Rute.adminBankSoalDetail(butir.id, mapel: mapelSaring)),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: Jarak.s3),
               child: lebar

@@ -29,6 +29,8 @@ Future<HasilPasang> _pasang(
   double skala = 1.0,
   bool tunggu = true,
   PemilihGambar? pemilih,
+  List<SoalBank>? antrean,
+  Map<String, List<SoalBank>> antreanMapel = const {},
 }) => pasangBank(
   tester,
   awal: '/admin/bank-soal/$id',
@@ -43,6 +45,10 @@ Future<HasilPasang> _pasang(
     if (soal != null) r.isiBankSoalSemua(soal);
     for (final s in StatusBank.values) {
       r.isiBankSoalStatus(s, const []);
+    }
+    if (antrean != null) r.isiBankSoalStatus(StatusBank.diajukan, antrean);
+    for (final MapEntry(key: mapel, value: daftar) in antreanMapel.entries) {
+      r.isiBankSoalMapelStatus(mapel, StatusBank.diajukan, daftar);
     }
   },
 );
@@ -159,7 +165,9 @@ void main() {
       expect(t.payload['ditinjauOleh'], uidAdminContoh);
       expect(t.payload['ditinjauPada'], isA<FieldValue>());
       expect(t.payload['diperbarui'], isA<FieldValue>());
-      expect(find.text('Soal disetujui.'), findsOneWidget);
+      // Antrean Diajukan contoh kosong: tidak ada soal berikutnya, jadi kembali ke daftar.
+      expect(find.text('Soal disetujui. Antrean sudah habis.'), findsOneWidget);
+      expect(h.lokasi, '/admin/bank-soal');
     });
 
     testWidgets('soal yang belum lengkap tidak disetujui', (tester) async {
@@ -177,6 +185,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Gagal menyetujui: Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
       expect(tester.widget<ButtonStyleButton>(tombolBank('Setujui')).onPressed, isNotNull);
+    });
+  });
+
+  group('setujui & berikutnya', () {
+    SoalBank diajukan(String id, String teks, {String mapel = 'pk'}) =>
+        butirBank('pilihan ganda draf', id: id, timpa: {'status': 'diajukan', 'teks': teks, 'mapel': mapel});
+    final d3 = diajukan('d3', 'Soal antrean ketiga');
+    final dPm = diajukan('d-pm', 'Soal antrean penalaran', mapel: 'pm');
+
+    testWidgets('soal berikutnya di antrean: setujui lalu pindah ke soal itu', (tester) async {
+      final h = await _pasang(tester, 'd1', soal: [..._semua, d3, dPm], antrean: [_diajukan(), dPm, d3]);
+      expect(tombolBank('Setujui'), findsOneWidget);
+      expect(tombolBank('Setujui & berikutnya'), findsOneWidget);
+      await tester.tap(tombolBank('Setujui & berikutnya'));
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan.single.aksi, 'setujui');
+      expect(h.tulis.tulisan.single.id, 'd1');
+      expect(h.lokasi, '/admin/bank-soal/d-pm');
+      expect(find.text('Soal antrean penalaran'), findsOneWidget);
+      expect(find.text('Soal disetujui.'), findsOneWidget);
+    });
+
+    testWidgets('saringan mapel dari daftar dipakai: urutan antrean mapel itu', (tester) async {
+      final h = await _pasang(tester, 'd1?mapel=pk', soal: [..._semua, d3, dPm], antrean: [_diajukan(), dPm, d3], antreanMapel: {'pk': [_diajukan(), d3]});
+      await tester.tap(tombolBank('Setujui & berikutnya'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/d3?mapel=pk');
+      expect(find.text('Soal antrean ketiga'), findsOneWidget);
+    });
+
+    testWidgets('soal terakhir di antrean: berikutnya diambil dari awal antrean', (tester) async {
+      final h = await _pasang(tester, 'd1', soal: [..._semua, d3], antrean: [d3, _diajukan()]);
+      await tester.tap(tombolBank('Setujui & berikutnya'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/d3');
+    });
+
+    testWidgets('setujui biasa saat masih ada antrean: tetap di halaman', (tester) async {
+      final h = await _pasang(tester, 'd1', soal: [..._semua, d3], antrean: [_diajukan(), d3]);
+      await tester.tap(tombolBank('Setujui'));
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan.single.id, 'd1');
+      expect(h.lokasi, '/admin/bank-soal/d1');
+      expect(find.text('Soal disetujui.'), findsOneWidget);
+    });
+
+    testWidgets('satu-satunya di antrean: hanya Setujui, lalu kembali dengan pesan antrean habis', (tester) async {
+      final h = await _pasang(tester, 'd1', soal: _semua, antrean: [_diajukan()]);
+      expect(tombolBank('Setujui & berikutnya'), findsNothing);
+      await tester.tap(tombolBank('Setujui'));
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan.single.id, 'd1');
+      expect(find.text('Soal disetujui. Antrean sudah habis.'), findsOneWidget);
+      expect(h.lokasi, '/admin/bank-soal');
+    });
+
+    testWidgets('soal yang tidak diajukan tidak punya Setujui & berikutnya', (tester) async {
+      await _pasang(tester, 'a1', soal: _semua, antrean: [_diajukan(), d3]);
+      expect(tombolBank('Setujui'), findsOneWidget);
+      expect(tombolBank('Setujui & berikutnya'), findsNothing);
     });
   });
 
@@ -308,6 +376,21 @@ void main() {
       expect(h.tulis.unggahan.single.uid, uidAdminContoh);
       await ketuk(tester, tombolBank('Simpan perubahan'));
       expect(h.tulis.tulisan.single.payload['teks'], contains(h.tulis.urlGambar));
+    });
+
+    testWidgets('layar lebar: formulir dan pratinjau berdampingan; ponsel bertumpuk', (tester) async {
+      await _pasang(tester, 'd1', soal: _semua, lebar: 1280, tinggi: 800);
+      await tester.tap(tombolBank('Ubah isi'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VerticalDivider), findsOneWidget);
+      final pratinjau = tester.getTopLeft(find.text('Pratinjau (seperti dilihat peserta, dengan kunci)'));
+      expect(pratinjau.dx, greaterThan(tester.getTopLeft(find.text('Tipe soal')).dx + 400));
+      expect(pratinjau.dy, lessThan(200), reason: 'pratinjau di atas, sejajar formulir');
+
+      await _pasang(tester, 'd1', soal: _semua);
+      await tester.tap(tombolBank('Ubah isi'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VerticalDivider), findsNothing);
     });
 
     testWidgets('galat simpan: pesan dan tetap dalam mode ubah', (tester) async {

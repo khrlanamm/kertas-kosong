@@ -164,6 +164,14 @@ void main() {
       expect(h.lokasi, '/admin/bank-soal/d1');
       expect(find.text('Tinjau soal'), findsOneWidget);
     });
+
+    testWidgets('saringan mapel ikut ke halaman tinjau (antrean Setujui & berikutnya)', (tester) async {
+      final h = await _pasang(tester);
+      await _pilihDropdown(tester, find.byType(DropdownButtonFormField<String?>), 'Penalaran Matematika');
+      await tester.tap(find.text('Soal diajukan tentang peluang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/d2?mapel=pm');
+    });
   });
 
   group('tab Draf, hitungan tab, dan cari', () {

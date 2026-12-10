@@ -108,7 +108,10 @@ abstract final class Rute {
   /// Layar QR absen seminar layar penuh (admin), di luar kerangka admin.
   static String adminProgramQr(String id) => '$adminProgram/${_k(id)}/qr';
 
-  static String adminBankSoalDetail(String id) => '$adminBankSoal/${_k(id)}';
+  /// Tinjau satu butir bank soal. [mapel] (query `mapel`) = saringan mapel antrean asal, supaya "Setujui & berikutnya" memakai
+  /// urutan antrean yang sama dengan tab Diajukan.
+  static String adminBankSoalDetail(String id, {String? mapel}) =>
+      mapel == null || mapel.isEmpty ? '$adminBankSoal/${_k(id)}' : '$adminBankSoal/${_k(id)}?mapel=${Uri.encodeQueryComponent(mapel)}';
 
   static String adminUjianDetail(String id, {String? tab, String? subtes}) {
     final query = <String, String>{

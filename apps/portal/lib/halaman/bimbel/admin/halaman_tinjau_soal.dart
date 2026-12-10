@@ -27,10 +27,16 @@ import '../banksoal/tampilan_bank.dart';
 /// Tinjau satu butir bank soal (rute /admin/bank-soal/:soalId): tampilan seperti peserta dengan kunci dan pembahasan, lalu
 /// setujui, minta revisi, kembalikan ke antrean, atau ubah isi. Id `baru` membuat soal buatan admin (tanpa program), yang
 /// disimpan sebagai draf atau langsung disetujui (A-173).
+///
+/// Soal Diajukan bisa disetujui lalu langsung pindah ke soal berikutnya di antrean Diajukan ("Setujui & berikutnya"), dengan
+/// urutan dan saringan [mapel] yang sama dengan tab Diajukan di daftar bank soal.
 class HalamanTinjauSoal extends ConsumerStatefulWidget {
-  const HalamanTinjauSoal({super.key, required this.soalId});
+  const HalamanTinjauSoal({super.key, required this.soalId, this.mapel});
 
   final String soalId;
+
+  /// Saringan mapel antrean asal (query `mapel`); null = semua mapel.
+  final String? mapel;
 
   @override
   ConsumerState<HalamanTinjauSoal> createState() => _HalamanTinjauSoalState();
@@ -136,19 +142,49 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   /// Uid admin yang sedang masuk; menunggu status login bila belum diketahui.
   Future<String?> _uidAdmin() async => (await ref.read(authProvider.future))?.uid;
 
-  Future<void> _setujui(SoalBank soal) async {
+  /// Antrean Diajukan dengan saringan mapel halaman ini (urutan sama dengan tab Diajukan).
+  SaringanBank get _saringanAntrean => SaringanBank(status: StatusBank.diajukan, mapel: widget.mapel);
+
+  /// Id soal sesudah [soal] di antrean Diajukan yang sudah termuat: butir sesudahnya, atau butir lain pertama bila [soal]
+  /// yang terakhir. Null bila antrean belum termuat atau tidak ada soal lain.
+  String? _berikutnya(SoalBank soal, List<SoalBank>? antrean) {
+    if (antrean == null) return null;
+    final lain = [for (final s in antrean) if (s.id != soal.id) s];
+    if (lain.isEmpty) return null;
+    final i = antrean.indexWhere((s) => s.id == soal.id);
+    final sesudah = i < 0 ? null : antrean.skip(i + 1).firstOrNull;
+    return (sesudah ?? lain.first).id;
+  }
+
+  /// Setujui [soal]. [lanjut] true: pindah ke soal berikutnya di antrean. Soal diajukan yang merupakan butir terakhir antrean
+  /// kembali ke daftar sesudah disetujui.
+  Future<void> _setujui(SoalBank soal, {bool lanjut = false}) async {
     final masalah = soal.periksa();
     if (masalah != null) {
       tampilkanPesan(context, 'Soal belum lengkap, jadi belum bisa disetujui. $masalah', galat: true);
       return;
     }
+    // Ditentukan sebelum menulis: sesudah disetujui, soal ini keluar dari antrean.
+    final antrean = soal.status == StatusBank.diajukan ? ref.read(bankSoalAntreanProvider(_saringanAntrean)).value : null;
+    final berikutnya = _berikutnya(soal, antrean);
+    final habis = antrean != null && berikutnya == null;
     final uid = await _uidAdmin();
     if (!mounted) return;
     if (uid == null) {
       tampilkanPesan(context, 'Silakan masuk terlebih dahulu.', galat: true);
       return;
     }
-    await _jalankan(() => ref.read(tulisBankProvider).setujui(soal.id, uid), 'Soal disetujui.', 'Gagal menyetujui');
+    final ok = await _jalankan(
+      () => ref.read(tulisBankProvider).setujui(soal.id, uid),
+      habis ? 'Soal disetujui. Antrean sudah habis.' : 'Soal disetujui.',
+      'Gagal menyetujui',
+    );
+    if (!ok || !mounted) return;
+    if (lanjut && berikutnya != null) {
+      context.pushReplacement(Rute.adminBankSoalDetail(berikutnya, mapel: widget.mapel));
+    } else if (habis) {
+      _keluar();
+    }
   }
 
   Future<void> _mintaRevisi(SoalBank soal) async {
@@ -265,10 +301,14 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     final program = ref.watch(programAdminProvider).value ?? const <ProgramBimbel>[];
     final ujian = ref.watch(semuaUjianProvider).value ?? const <Ujian>[];
     final pemilih = ref.watch(pemilihGambarBankProvider);
-    Widget badan(SoalBank? soal) => _Isi(state: this, soal: soal, program: program, ujian: ujian, pemilih: pemilih);
+    List<SoalBank>? antrean;
+    Widget badan(SoalBank? soal) =>
+        _Isi(state: this, soal: soal, program: program, ujian: ujian, pemilih: pemilih, adaBerikutnya: soal != null && _berikutnya(soal, antrean) != null);
     if (_baru) return _rangka(badan(null));
     final data = ref.watch(bankSoalSemuaProvider);
     final tampil = data.value?.where((s) => s.id == widget.soalId).firstOrNull;
+    // Antrean Diajukan dipantau selama soal ini diajukan, untuk tombol "Setujui & berikutnya".
+    if (tampil?.status == StatusBank.diajukan) antrean = ref.watch(bankSoalAntreanProvider(_saringanAntrean)).value;
     return _rangka(
       data.when(
         loading: () => const Memuat(pesan: 'Memuat soal'),
@@ -288,7 +328,10 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
 }
 
 class _Isi extends StatelessWidget {
-  const _Isi({required this.state, required this.soal, required this.program, required this.ujian, required this.pemilih});
+  const _Isi({required this.state, required this.soal, required this.program, required this.ujian, required this.pemilih, this.adaBerikutnya = false});
+
+  /// Ada soal lain di antrean Diajukan: tampilkan "Setujui & berikutnya".
+  final bool adaBerikutnya;
 
   final _HalamanTinjauSoalState state;
 
@@ -368,7 +411,33 @@ class _Isi extends StatelessWidget {
     final kepala = soal == null ? _kepalaBaru(context) : _kepalaSoal(context, soal);
 
     final Widget isi;
-    if (mengubah) {
+    // Layar lebar: formulir dan pratinjau berdampingan, seperti editor soal tryout.
+    final berdampingan = MediaQuery.sizeOf(context).width >= 1200;
+    if (mengubah && berdampingan) {
+      isi = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(Jarak.s5),
+              children: [
+                ...kepala,
+                FormulirBank(kontrol: k, unggah: state._unggah, periksaGambar: periksaGambarBank, pemilihGambar: pemilih),
+                const SizedBox(height: Jarak.s6),
+              ],
+            ),
+          ),
+          const VerticalDivider(width: 1),
+          SizedBox(
+            width: 480,
+            child: ListView(
+              padding: const EdgeInsets.all(Jarak.s5),
+              children: [PratinjauSoal(soal: butir.soal, stimulus: stimulus)],
+            ),
+          ),
+        ],
+      );
+    } else if (mengubah) {
       isi = ListView(
         padding: const EdgeInsets.all(Jarak.s4),
         children: [
@@ -426,7 +495,11 @@ class _Isi extends StatelessWidget {
           OutlinedButton(onPressed: sibuk ? null : () => state._kembalikan(s), child: const Text('Kembalikan ke diajukan')),
         if (s.status == StatusBank.diajukan || s.status == StatusBank.disetujui)
           OutlinedButton(onPressed: sibuk ? null : () => state._mintaRevisi(s), child: const Text('Minta revisi')),
-        if (s.status == StatusBank.diajukan || s.drafAdmin) FilledButton(onPressed: sibuk ? null : () => state._setujui(s), child: const Text('Setujui')),
+        if ((s.status == StatusBank.diajukan || s.drafAdmin) && adaBerikutnya) ...[
+          OutlinedButton(onPressed: sibuk ? null : () => state._setujui(s), child: const Text('Setujui')),
+          FilledButton(onPressed: sibuk ? null : () => state._setujui(s, lanjut: true), child: const Text('Setujui & berikutnya')),
+        ] else if (s.status == StatusBank.diajukan || s.drafAdmin)
+          FilledButton(onPressed: sibuk ? null : () => state._setujui(s), child: const Text('Setujui')),
       ];
     }
 
