@@ -3,16 +3,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/fungsi.dart';
 import '../../tema.dart';
 import '../../util/csv.dart';
 import '../../util/pengawas.dart';
 import '../../util/peringkat_tryout.dart';
+import '../../util/saring.dart';
 import '../../util/unduh.dart';
 import '../../util/waktu.dart';
+import '../../widget/saringan.dart';
 import '../../widget/umum.dart';
 import 'dialog_darurat.dart';
 
+/// Saringan peserta di tabel hasil.
+enum _SaringHasil {
+  semua('Semua', 'semua'),
+  belumSelesai('Belum selesai', 'belum-selesai'),
+  pelanggaran('Ada pelanggaran', 'pelanggaran');
+
+  const _SaringHasil(this.label, this.kunci);
+
+  final String label;
+  final String kunci;
+
+  bool cocok(Sesi s) => switch (this) {
+    semua => true,
+    belumSelesai => !s.selesai,
+    pelanggaran => s.pelanggaran > 0,
+  };
+}
+
+/// Kolom tabel hasil yang bisa diurutkan. Indeks kolom DataTable bergeser sebanyak jumlah subtes.
+enum _Urut { peringkat, nama, benar, skor, pelanggaran }
+
+/// Hasil peserta satu tryout: hitung skor, unduh CSV, dan tabel peserta yang bisa dicari, disaring, dan diurutkan. Kolom "#"
+/// selalu peringkat (urutan `urutkanSesiTryout`), apa pun urutan tabel.
 class TabHasil extends ConsumerStatefulWidget {
   const TabHasil({super.key, required this.ujian});
 
@@ -24,6 +50,53 @@ class TabHasil extends ConsumerStatefulWidget {
 
 class _TabHasilState extends ConsumerState<TabHasil> {
   bool _menghitung = false;
+  final _cari = TextEditingController();
+  _SaringHasil _saring = _SaringHasil.semua;
+  _Urut _urut = _Urut.peringkat;
+  bool _naik = true;
+
+  @override
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
+  }
+
+  void _reset() => setState(() {
+    _cari.clear();
+    _saring = _SaringHasil.semua;
+  });
+
+  /// Urutkan [sesi] menurut kolom terpilih; seri diurutkan menurut peringkat.
+  List<Sesi> _urutkan(List<Sesi> sesi, Map<String, int> peringkat) {
+    int nilai(Sesi a, Sesi b) => switch (_urut) {
+      _Urut.peringkat => 0,
+      _Urut.nama => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()),
+      _Urut.benar => (a.hasil.isEmpty ? -1 : a.totalBenar).compareTo(b.hasil.isEmpty ? -1 : b.totalBenar),
+      _Urut.skor => (a.skorRata ?? -1).compareTo(b.skorRata ?? -1),
+      _Urut.pelanggaran => a.pelanggaran.compareTo(b.pelanggaran),
+    };
+    return [...sesi]..sort((a, b) {
+      final n = nilai(a, b);
+      final banding = n != 0 ? n : peringkat[a.id]!.compareTo(peringkat[b.id]!);
+      return _naik ? banding : -banding;
+    });
+  }
+
+  /// Teks penjelasan cara skor dihitung (dialog ikon info).
+  String _penjelasanSkor() =>
+      '${widget.ujian.pengaturan.hasilSegera ? 'Sebelum skor dihitung, tabel menampilkan jumlah benar.' : 'Jumlah benar baru muncul setelah tryout ditutup dan skor dihitung, supaya hasil tidak bisa dibaca peserta.'} '
+      'Skor berbobot memberi nilai lebih pada soal yang jarang dijawab benar, dengan skala 200-1000 seperti laporan UTBK. '
+      'Subtes yang tidak dikerjakan bernilai 200. Ini perkiraan, bukan IRT resmi.';
+
+  Future<void> _jelaskanSkor() => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: const Text('Cara skor dihitung'),
+      content: Text(_penjelasanSkor()),
+      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup'))],
+    ),
+  );
 
   Future<void> _hitung() async {
     final ya = await konfirmasi(
@@ -84,14 +157,31 @@ class _TabHasilState extends ConsumerState<TabHasil> {
     final sesi = ref.watch(sesiUjianProvider(u.id));
     final sekarang = ref.watch(detakProvider).value ?? DateTime.now();
     final tutup = u.sudahTutup(sekarang);
-    final tema = Theme.of(context);
 
     return sesi.when(
-      loading: () => const Memuat(),
-      error: (e, _) => PesanGalat('Gagal memuat hasil: $e'),
+      loading: () => const Memuat(pesan: 'Memuat hasil'),
+      error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(sesiUjianProvider(u.id))),
       data: (daftar) {
         final terurut = urutkanSesiTryout(daftar);
+        final peringkat = {for (final (i, s) in terurut.indexed) s.id: i + 1};
         final selesai = daftar.where((s) => s.selesai).length;
+        final cocok = [
+          for (final s in terurut)
+            if (cocokCari([s.nama, s.sekolah], _cari.text)) s,
+        ];
+        final tampil = _urutkan(cocok.where(_saring.cocok).toList(), peringkat);
+        final n = u.subtes.length;
+        void urutkan(_Urut urut, bool naik) => setState(() {
+          _urut = urut;
+          _naik = naik;
+        });
+        final indeksUrut = switch (_urut) {
+          _Urut.peringkat => 0,
+          _Urut.nama => 1,
+          _Urut.benar => 3 + n,
+          _Urut.skor => 4 + n,
+          _Urut.pelanggaran => 5 + n,
+        };
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
@@ -120,14 +210,8 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                   icon: const Icon(Icons.download),
                   label: const Text('Unduh CSV'),
                 ),
+                IconButton(tooltip: 'Cara skor dihitung', icon: const Icon(Icons.info_outline), onPressed: _jelaskanSkor),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${u.pengaturan.hasilSegera ? 'Sebelum skor dihitung, tabel menampilkan jumlah benar.' : 'Jumlah benar baru muncul setelah tryout ditutup dan skor dihitung, supaya hasil tidak bisa dibaca peserta.'} '
-              'Skor berbobot memberi nilai lebih pada soal yang jarang dijawab benar, dengan skala 200-1000 seperti laporan UTBK. '
-              'Subtes yang tidak dikerjakan bernilai 200. Ini perkiraan, bukan IRT resmi.',
-              style: tema.textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
             if (daftar.isEmpty)
@@ -136,63 +220,82 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                 judul: 'Belum ada peserta',
                 pesan: 'Hasil peserta muncul di sini begitu mereka mulai mengerjakan.',
               )
-            else
-              Card(
+            else ...[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: KolomCari(key: const ValueKey('cari-hasil'), controller: _cari, label: 'Cari nama atau sekolah', padaUbah: () => setState(() {})),
+              ),
+              const SizedBox(height: Jarak.s3),
+              ChipSaring<_SaringHasil>(
+                awalanKunci: 'saring-hasil',
+                terpilih: _saring,
+                padaPilih: (v) => setState(() => _saring = v),
+                pilihan: [for (final f in _SaringHasil.values) PilihanSaring(f, f.label, jumlah: cocok.where(f.cocok).length, kunci: f.kunci)],
+              ),
+              const SizedBox(height: Jarak.s2),
+              RingkasanSaring(tampil: tampil.length, total: daftar.length, satuan: 'peserta'),
+              const SizedBox(height: Jarak.s3),
+              if (tampil.isEmpty)
+                KosongSaring(padaReset: _reset)
+              else
+                Card(
                 clipBehavior: Clip.antiAlias,
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: DataTable(
                     headingRowColor: const WidgetStatePropertyAll(Warna.tintaMuda),
+                    sortColumnIndex: indeksUrut,
+                    sortAscending: _naik,
                     columns: [
-                      const DataColumn(label: Text('#')),
-                      const DataColumn(label: Text('Nama')),
+                      DataColumn(label: const Text('#'), tooltip: 'Peringkat', onSort: (_, naik) => urutkan(_Urut.peringkat, naik)),
+                      DataColumn(label: const Text('Nama'), onSort: (_, naik) => urutkan(_Urut.nama, naik)),
                       const DataColumn(label: Text('Sekolah atau kampus')),
                       for (final s in u.subtes) DataColumn(label: Text(s.singkatan.isEmpty ? s.nama : s.singkatan), numeric: true),
-                      const DataColumn(label: Text('Benar'), numeric: true),
-                      const DataColumn(label: Text('Skor'), numeric: true),
-                      const DataColumn(label: Text('Pelanggaran'), numeric: true),
+                      DataColumn(label: const Text('Benar'), numeric: true, onSort: (_, naik) => urutkan(_Urut.benar, naik)),
+                      DataColumn(label: const Text('Skor'), numeric: true, onSort: (_, naik) => urutkan(_Urut.skor, naik)),
+                      DataColumn(label: const Text('Pelanggaran'), numeric: true, onSort: (_, naik) => urutkan(_Urut.pelanggaran, naik)),
                       const DataColumn(label: Text('Bantuan')),
                     ],
                     rows: [
-                      for (var i = 0; i < terurut.length; i++)
+                      for (final x in tampil)
                         DataRow(
                           cells: [
-                            DataCell(Text('${i + 1}')),
+                            DataCell(Text('${peringkat[x.id]}')),
                             DataCell(
                               Row(
                                 children: [
-                                  Text(terurut[i].nama),
-                                  if (!terurut[i].selesai)
+                                  Text(x.nama),
+                                  if (!x.selesai)
                                     const Padding(
                                       padding: EdgeInsets.only(left: 8),
                                       child: Label('belum selesai', warna: Warna.ragu),
                                     ),
-                                  if (terurut[i].subtesAktif != null)
+                                  if (x.subtesAktif != null)
                                     Padding(
                                       padding: const EdgeInsets.only(left: 8),
-                                      child: Label('mengerjakan ${_namaSubtes(terurut[i].subtesAktif!)}'),
+                                      child: Label('mengerjakan ${_namaSubtes(x.subtesAktif!)}'),
                                     ),
                                 ],
                               ),
                             ),
-                            DataCell(Text(terurut[i].sekolah)),
-                            for (final s in u.subtes) DataCell(Text(_sel(terurut[i].hasil[s.id]))),
-                            DataCell(Text(terurut[i].hasil.isEmpty ? '-' : '${terurut[i].totalBenar}')),
-                            DataCell(Text(terurut[i].skorRata == null ? '-' : formatAngka(terurut[i].skorRata!, desimal: 2))),
+                            DataCell(Text(x.sekolah)),
+                            for (final s in u.subtes) DataCell(Text(_sel(x.hasil[s.id]))),
+                            DataCell(Text(x.hasil.isEmpty ? '-' : '${x.totalBenar}')),
+                            DataCell(Text(x.skorRata == null ? '-' : formatAngka(x.skorRata!, desimal: 2))),
                             DataCell(
-                              terurut[i].pelanggaran == 0
+                              x.pelanggaran == 0
                                   ? const Text('0')
                                   : TextButton(
-                                      onPressed: () => _rincian(terurut[i]),
+                                      onPressed: () => _rincian(x),
                                       style: TextButton.styleFrom(foregroundColor: Warna.salah),
-                                      child: Text('${terurut[i].pelanggaran}'),
+                                      child: Text('${x.pelanggaran}'),
                                     ),
                             ),
                             DataCell(
                               IconButton(
                                 tooltip: 'Bantu peserta: tambah waktu, buka ulang, atau ulang subtes',
                                 icon: const Icon(Icons.support_outlined),
-                                onPressed: () => bukaDialogDarurat(context, ujian: u, sesi: terurut[i]),
+                                onPressed: () => bukaDialogDarurat(context, ujian: u, sesi: x),
                               ),
                             ),
                           ],
@@ -201,6 +304,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                   ),
                 ),
               ),
+            ],
           ],
         );
       },
