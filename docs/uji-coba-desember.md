@@ -122,7 +122,7 @@ Langkah:
 2. Setelah terkirim, buka **Ubah data**: berkas tersimpan bisa dilihat, dan menyimpan tanpa memilih berkas baru berhasil.
 3. Admin membuka panel detail pendaftar di langkah **Pendaftar**: profil sesuai statusnya, dan tiap unggahan terbuka lewat **Lihat berkas**.
 4. Admin menekan **Unduh CSV** dan membuka berkasnya di Google Sheets: ada nomor WhatsApp (nol di depan tidak hilang), alamat, tanggal lahir, dan satu kolom per pertanyaan; isian yang diawali `=` tampil sebagai teks.
-5. Ganti Foto Profil di halaman **Profil**: admin membuka **Tampilkan foto** di pendaftar program yang masih berjalan dan melihat foto baru.
+5. Ganti Foto Profil di halaman **Profil**: pilih foto ponsel tegak, geser dan perbesar di dialog **Potong foto**, tekan **Pakai foto**, lalu simpan. Admin membuka **Tampilkan foto** di pendaftar program yang masih berjalan, melihat foto baru yang persegi dan tidak miring, lalu menekan **Unduh foto**: berkasnya JPEG 1080 x 1080.
 6. Admin mengubah centang status peserta menjadi hanya **Gap Year**: pendaftar lama tetap terdaftar, akun SMA baru ditolak.
 7. Admin menyalin program (S12): salinan membawa centang status, pertanyaan, dan gambar penjelasnya.
 8. Seminar uji dengan absen dibuka: orang baru daftar di tempat dan diminta profil lengkap serta jawaban wajib.

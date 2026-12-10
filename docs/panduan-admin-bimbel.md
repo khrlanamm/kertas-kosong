@@ -157,7 +157,7 @@ Buka langkah **Pendaftar**.
 1. Pilih peran: **Peserta**, **Tentor**, atau **Fasilitator**. Angka di sebelahnya adalah jumlah pendaftar peran itu.
 2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, tidak diterima, dan pemakaian kuota. Gunakan pencarian dan saringan **Status**, **Kelas**, dan **Urutan**.
 3. Ketuk satu baris untuk membuka panel detail. Isinya:
-   - Foto (khusus bimbel). Tidak langsung dimuat; tekan **Tampilkan foto**.
+   - Foto (khusus bimbel). Tidak langsung dimuat; tekan **Tampilkan foto**. Setelah tampil, **Unduh foto** menyimpan berkasnya (persegi 1080 x 1080 untuk foto yang diunggah sejak 10 Desember 2026).
    - Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta juga izin orang tua atau walinya. Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto pendaftar.
    - Profil saat mendaftar sesuai statusnya (kontak, alamat, sekolah atau kampus, minat atau riwayat kuliah), pilihan mapel (tentor dan fasilitator), jawaban pertanyaan, dan persetujuan.
    - Pilihan mapel bernomor menurut prioritas pendaftar, misalnya "1. Penalaran Umum, 2. Literasi dalam Bahasa Inggris". Nomor 1 adalah pilihan utamanya. Formulir memberi tahu pendaftar bahwa panitia mengutamakan urutan ini.
@@ -505,7 +505,7 @@ Menambah atau mengubah:
 
 1. Buka menu **Alumni**, lalu tekan **Tambah alumni**.
 2. Isi **Nama**, **Kampus**, **Jurusan**, dan **Nomor WhatsApp** (wajib), serta **Fakultas**, **Program studi**, dan **Label** bila ada, misalnya "Alumni Bimbel Ayo Kuliah 2024". Saat mengetik kampus atau jurusan, pilih ejaan yang sudah muncul di saran supaya saringan di halaman peserta tetap rapi.
-3. Pilih foto bila ada. Foto diperkecil otomatis.
+3. Pilih foto bila ada, lalu atur potongannya di dialog **Potong foto** dan tekan **Pakai foto**. Foto disimpan persegi, paling besar 1080 x 1080. **Lihat contoh foto** menunjukkan foto yang pas: wajah jelas, gaya bebas, tidak terlalu dekat.
 4. Nyalakan **Konselor jurusan** untuk orang yang tampil di bagian atas. Konselor tidak diulang di daftar alumni di bawahnya.
 5. Centang persetujuan, lalu simpan.
 
