@@ -8,54 +8,161 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/model.dart' show JenisProgram;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../util/saring.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/saringan.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
-/// Daftar semua program (rute /admin/program): buka, salin, dan buat program baru.
-class HalamanDaftarProgram extends ConsumerWidget {
+/// Daftar semua program (rute /admin/program): cari, saring menurut status dan jenis, buka, salin, dan buat program baru.
+class HalamanDaftarProgram extends ConsumerStatefulWidget {
   const HalamanDaftarProgram({super.key});
 
-  Future<void> _baru(BuildContext context) async {
-    final id = await showDialog<String>(context: context, builder: (_) => const _DialogProgramBaru());
-    if (id != null && id.isNotEmpty && context.mounted) context.go('/admin/program/$id');
-  }
+  @override
+  ConsumerState<HalamanDaftarProgram> createState() => _HalamanDaftarProgramState();
+}
+
+class _HalamanDaftarProgramState extends ConsumerState<HalamanDaftarProgram> {
+  final _cari = TextEditingController();
+
+  /// Status terpilih; null = semua.
+  StatusProgram? _status;
+
+  /// Jenis terpilih; null = semua jenis.
+  JenisProgram? _jenis;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
+  }
+
+  Future<void> _baru() async {
+    final id = await showDialog<String>(context: context, builder: (_) => const _DialogProgramBaru());
+    if (id != null && id.isNotEmpty && mounted) context.go('/admin/program/$id');
+  }
+
+  void _reset() => setState(() {
+    _cari.clear();
+    _status = null;
+    _jenis = null;
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final program = ref.watch(programAdminProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Program'), actions: const [MenuAkun()]),
-      floatingActionButton: FloatingActionButton.extended(onPressed: () => _baru(context), icon: const Icon(Icons.add), label: const Text('Program baru')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _baru, icon: const Icon(Icons.add), label: const Text('Program baru')),
       body: program.when(
         loading: () => const Memuat(pesan: 'Memuat program'),
         error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programAdminProvider)),
-        data: (daftar) {
-          final nol = DateTime.fromMillisecondsSinceEpoch(0);
-          final urut = [...daftar]..sort((a, b) => (b.dibuat ?? nol).compareTo(a.dibuat ?? nol));
-          return ListView(
-            children: [
-              Lebar(
-                child: urut.isEmpty
-                    ? Kosong(
-                        ikon: Icons.app_registration,
-                        judul: 'Belum ada program',
-                        pesan: 'Buat program bimbel atau seminar untuk membuka pendaftaran di portal.',
-                        aksi: FilledButton(onPressed: () => _baru(context), child: const Text('Program baru')),
-                      )
-                    : Column(
-                        children: [
-                          for (final p in urut) Padding(padding: const EdgeInsets.only(bottom: Jarak.s3), child: _KartuProgram(program: p)),
-                          const SizedBox(height: 72),
-                        ],
-                      ),
-              ),
-            ],
-          );
-        },
+        data: _isi,
       ),
+    );
+  }
+
+  Widget _isi(List<ProgramBimbel> daftar) {
+    final tepi = Jarak.tepi(context);
+    if (daftar.isEmpty) {
+      return ListView(
+        children: [
+          Lebar(
+            child: Kosong(
+              ikon: Icons.app_registration,
+              judul: 'Belum ada program',
+              pesan: 'Buat program bimbel atau seminar untuk membuka pendaftaran di portal.',
+              aksi: FilledButton(onPressed: _baru, child: const Text('Program baru')),
+            ),
+          ),
+        ],
+      );
+    }
+    final nol = DateTime.fromMillisecondsSinceEpoch(0);
+    final urut = [...daftar]..sort((a, b) => (b.dibuat ?? nol).compareTo(a.dibuat ?? nol));
+    final cocok = [
+      for (final p in urut)
+        if (cocokCari([p.judul, p.tempat, p.waktuAcara], _cari.text)) p,
+    ];
+    // Hitungan berfaset: chip status dihitung di dalam jenis terpilih, chip jenis di dalam status terpilih.
+    final dalamJenis = [
+      for (final p in cocok)
+        if (_jenis == null || p.jenis == _jenis) p,
+    ];
+    final dalamStatus = [
+      for (final p in cocok)
+        if (_status == null || p.status == _status) p,
+    ];
+    final hasil = [
+      for (final p in dalamJenis)
+        if (_status == null || p.status == _status) p,
+    ];
+    final adaDihapus = daftar.any((p) => p.status == StatusProgram.dihapus) || _status == StatusProgram.dihapus;
+    final penuh = daftar.length >= Kontrak.kueriProgramAdmin.limit;
+
+    final kepala = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (penuh) ...[
+          Spanduk(
+            key: const ValueKey('program-penuh'),
+            nada: Nada.peringatan,
+            ikon: Icons.warning_amber_rounded,
+            pesan: 'Daftar sudah mencapai ${Kontrak.kueriProgramAdmin.limit} program; program di atas batas ini tidak dimuat dan tidak ikut dicari.',
+          ),
+          const SizedBox(height: Jarak.s4),
+        ],
+        KolomCari(
+          key: const ValueKey('cari-program'),
+          controller: _cari,
+          label: 'Cari judul, tempat, atau waktu acara',
+          padaUbah: () => setState(() {}),
+        ),
+        const SizedBox(height: Jarak.s3),
+        ChipSaring<StatusProgram?>(
+          awalanKunci: 'saring-program',
+          terpilih: _status,
+          padaPilih: (v) => setState(() => _status = v),
+          pilihan: [
+            PilihanSaring(null, 'Semua', jumlah: dalamJenis.length, kunci: 'semua'),
+            for (final s in StatusProgram.values)
+              if (s != StatusProgram.dihapus || adaDihapus)
+                PilihanSaring(s, s.label, jumlah: dalamJenis.where((p) => p.status == s).length, kunci: s.nilai),
+          ],
+        ),
+        const SizedBox(height: Jarak.s2),
+        ChipSaring<JenisProgram?>(
+          awalanKunci: 'saring-program',
+          terpilih: _jenis,
+          padaPilih: (v) => setState(() => _jenis = v),
+          pilihan: [
+            PilihanSaring(null, 'Semua jenis', jumlah: dalamStatus.length, kunci: 'jenis-semua'),
+            for (final j in [JenisProgram.bimbel, JenisProgram.seminar])
+              PilihanSaring(j, j.label, jumlah: dalamStatus.where((p) => p.jenis == j).length, kunci: j.name),
+          ],
+        ),
+        const SizedBox(height: Jarak.s2),
+        RingkasanSaring(tampil: hasil.length, total: daftar.length, satuan: 'program'),
+        const SizedBox(height: Jarak.s3),
+        if (hasil.isEmpty) KosongSaring(padaReset: _reset),
+      ],
+    );
+
+    // Dibangun malas, satu kartu per program, di dalam lebar konten yang sama dengan kepala. Ruang 88 di bawah untuk
+    // tombol Program baru yang melayang.
+    return ListView.builder(
+      itemCount: hasil.length + 1,
+      itemBuilder: (context, i) {
+        if (i == 0) return Lebar(padding: EdgeInsets.fromLTRB(tepi, tepi, tepi, hasil.isEmpty ? 88 : 0), child: kepala);
+        final p = hasil[i - 1];
+        return Lebar(
+          key: ValueKey('program-${p.id}'),
+          padding: EdgeInsets.fromLTRB(tepi, 0, tepi, i == hasil.length ? 88 : Jarak.s3),
+          child: _KartuProgram(program: p),
+        );
+      },
     );
   }
 }

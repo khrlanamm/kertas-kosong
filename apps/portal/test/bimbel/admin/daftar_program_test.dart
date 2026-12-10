@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -47,7 +48,8 @@ void main() {
     final baru = programUbah(id: 'prog-baru', timpa: {'judul': 'Program baru uji', 'dibuat': ts(DateTime.utc(2027, 1, 1)), 'jumlahPendaftar': 12, 'jumlahTentor': 3, 'jumlahFasilitator': 2});
     final seminar = programSeminar();
     final repo = FakeRepoBimbel()..isiProgramAdmin([lama, baru, seminar]);
-    await pasangAdmin(tester, repo: repo);
+    // Daftar dibangun malas dan kepala saringan menambah tinggi: layar tinggi supaya ketiga kartu terlihat sekaligus.
+    await pasangAdmin(tester, repo: repo, tinggi: 1600);
     expect(find.text('Program baru uji'), findsOneWidget);
     expect(find.text('Program lama'), findsOneWidget);
     expect(find.text('Terbit'), findsWidgets);
@@ -182,6 +184,86 @@ void main() {
     expect(p.data['judul'], 'Bimbel UTBK Angkatan Contoh (salinan)');
     expect(p.data['mulaiFase1Baru'], '2028-02-28');
     expect(router.state.uri.path, '/admin/program/salinan-1');
+  });
+
+  group('cari dan saring', () {
+    List<ProgramBimbel> tiga() => [
+      programUbah(id: 'p-terbit', timpa: {'judul': 'Bimbel Terbit Jakarta', 'status': 'terbit', 'dibuat': ts(DateTime.utc(2027, 3, 1))}),
+      programUbah(id: 'p-draf', timpa: {'judul': 'Bimbel Draf Surabaya', 'status': 'draf', 'dibuat': ts(DateTime.utc(2027, 2, 1))}),
+      programUbah(
+        nama: 'seminar lama dengan kuota besar',
+        id: 'p-seminar',
+        timpa: {'judul': 'Seminar Kampus', 'status': 'terbit', 'tempat': 'Aula Kota Malang', 'waktuAcara': 'Sabtu pagi', 'dibuat': ts(DateTime.utc(2027, 1, 1))},
+      ),
+    ];
+    Finder chip(String kunci) => find.byKey(ValueKey('saring-program-$kunci'));
+    String label(WidgetTester tester, String kunci) => (tester.widget<ChoiceChip>(chip(kunci)).label as Text).data!;
+
+    testWidgets('chip status dan jenis berhitungan; Sedang dihapus hanya bila ada', (tester) async {
+      await pasangAdmin(tester, repo: FakeRepoBimbel()..isiProgramAdmin(tiga()), lebar: 1280, tinggi: 800);
+      expect(label(tester, 'semua'), 'Semua (3)');
+      expect(label(tester, 'draf'), 'Draf (1)');
+      expect(label(tester, 'terbit'), 'Terbit (2)');
+      expect(label(tester, 'selesai'), 'Selesai (0)');
+      expect(chip('dihapus'), findsNothing);
+      expect(label(tester, 'jenis-semua'), 'Semua jenis (3)');
+      expect(label(tester, 'bimbel'), 'Bimbel (2)');
+      expect(label(tester, 'seminar'), 'Seminar (1)');
+      expect(find.text('Menampilkan 3 dari 3 program.'), findsOneWidget);
+
+      // Hitungan berfaset: memilih Terbit mengubah hitungan jenis, memilih Bimbel mengubah hitungan status.
+      await ketuk(tester, chip('terbit'));
+      expect(label(tester, 'bimbel'), 'Bimbel (1)');
+      expect(label(tester, 'seminar'), 'Seminar (1)');
+      expect(label(tester, 'draf'), 'Draf (1)', reason: 'hitungan status tidak tersaring oleh status sendiri');
+      expect(find.text('Bimbel Draf Surabaya'), findsNothing);
+      await ketuk(tester, chip('bimbel'));
+      expect(label(tester, 'terbit'), 'Terbit (1)');
+      expect(label(tester, 'draf'), 'Draf (1)');
+      expect(find.text('Bimbel Terbit Jakarta'), findsOneWidget);
+      expect(find.text('Seminar Kampus'), findsNothing);
+      expect(find.text('Menampilkan 1 dari 3 program.'), findsOneWidget);
+
+      final dihapus = programUbah(id: 'p-hapus', timpa: {'judul': 'Program Lama', 'status': 'dihapus'});
+      await pasangAdmin(tester, repo: FakeRepoBimbel()..isiProgramAdmin([...tiga(), dihapus]), lebar: 1280, tinggi: 800);
+      expect(label(tester, 'dihapus'), 'Sedang dihapus (1)');
+    });
+
+    testWidgets('cari judul, tempat, dan waktu acara; tidak cocok lalu Tampilkan semua', (tester) async {
+      await pasangAdmin(tester, repo: FakeRepoBimbel()..isiProgramAdmin(tiga()), lebar: 1280, tinggi: 800);
+      await isi(tester, find.byKey(const ValueKey('cari-program')), 'malang');
+      expect(find.text('Seminar Kampus'), findsOneWidget);
+      expect(find.text('Bimbel Terbit Jakarta'), findsNothing);
+      expect(label(tester, 'semua'), 'Semua (1)');
+      expect(find.text('Menampilkan 1 dari 3 program.'), findsOneWidget);
+      await isi(tester, find.byKey(const ValueKey('cari-program')), 'sabtu');
+      expect(find.text('Seminar Kampus'), findsOneWidget);
+      await isi(tester, find.byKey(const ValueKey('cari-program')), 'bimbel surabaya');
+      expect(find.text('Bimbel Draf Surabaya'), findsOneWidget);
+      expect(find.text('Seminar Kampus'), findsNothing);
+
+      // Cari "surabaya" lalu pilih Terbit: tidak ada yang cocok.
+      await ketuk(tester, chip('terbit'));
+      expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+      expect(find.text('Belum ada program'), findsNothing);
+      await ketuk(tester, find.text('Tampilkan semua'));
+      expect(find.text('Tidak ada yang cocok'), findsNothing);
+      expect(find.text('Menampilkan 3 dari 3 program.'), findsOneWidget);
+      expect(tester.widget<ChoiceChip>(chip('semua')).selected, isTrue);
+      expect(tester.widget<TextField>(find.descendant(of: find.byKey(const ValueKey('cari-program')), matching: find.byType(TextField))).controller!.text, isEmpty);
+    });
+
+    testWidgets('daftar mencapai batas kueri: catatan bahwa sisanya tidak dimuat', (tester) async {
+      final banyak = [
+        for (var i = 0; i < Kontrak.kueriProgramAdmin.limit; i++) programUbah(id: 'p$i', timpa: {'judul': 'Program $i'}),
+      ];
+      await pasangAdmin(tester, repo: FakeRepoBimbel()..isiProgramAdmin(banyak), lebar: 1280, tinggi: 800);
+      expect(find.byKey(const ValueKey('program-penuh')), findsOneWidget);
+      expect(find.textContaining('Daftar sudah mencapai 200 program'), findsOneWidget);
+
+      await pasangAdmin(tester, repo: FakeRepoBimbel()..isiProgramAdmin(tiga()), lebar: 1280, tinggi: 800);
+      expect(find.byKey(const ValueKey('program-penuh')), findsNothing);
+    });
   });
 
   for (final (lebar, tinggi) in ukuranLayar) {
