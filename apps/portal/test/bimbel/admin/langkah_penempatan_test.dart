@@ -206,9 +206,36 @@ void main() {
       expect(find.text('Fasilitator 0/7'), findsOneWidget);
       expect(find.byKey(const ValueKey('peringatan-lunak')), findsOneWidget);
       expect(find.byKey(const ValueKey('peringatan-keras')), findsNothing);
+      // Peringatan lunak terlipat: hanya judul dan jumlahnya.
+      expect(find.textContaining('Kelas A, PK belum punya tentor.'), findsNothing);
+      expect(find.textContaining(RegExp(r'^Tampilkan \d+ peringatan$')), findsOneWidget);
+      await ketukDi(tester, find.byKey(const ValueKey('lipat-peringatan-lunak')));
       expect(find.textContaining('Kelas A, PK belum punya tentor.'), findsOneWidget);
       expect(find.textContaining('A_pk'), findsNothing);
       expect(find.text('Belum diisi'), findsNWidgets(14 + 7));
+      await ketukDi(tester, find.byKey(const ValueKey('lipat-peringatan-lunak')));
+      expect(find.textContaining('Kelas A, PK belum punya tentor.'), findsNothing);
+    });
+
+    testWidgets('saringan mapel: semua, belum lengkap, dan diubah', (tester) async {
+      final d = penempatanPenuh();
+      final slot = [for (final s in d.slot) s.id == 'A_pk' ? Slot(id: s.id, kelas: s.kelas, mapel: s.mapel, fasilitator: s.fasilitator, fasilitatorUid: s.fasilitatorUid) : s];
+      await pasang(tester, _widget, siapkan: isi(slot: slot, pendaftar: d.pendaftar), tinggi: 3000);
+      expect(find.text('Semua mapel (7)'), findsOneWidget);
+      expect(find.text('Belum lengkap (1)'), findsOneWidget);
+      expect(find.text('Diubah (0)'), findsOneWidget);
+      await ketukDi(tester, find.byKey(const ValueKey('saring-penempatan-kosong')));
+      expect(find.byKey(const ValueKey('baris-mapel-pk')), findsOneWidget);
+      expect(find.byKey(const ValueKey('baris-mapel-pu')), findsNothing);
+      await ketukDi(tester, find.byKey(const ValueKey('saring-penempatan-diubah')));
+      expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+      await ketukDi(tester, find.text('Tampilkan semua'));
+      expect(find.byKey(const ValueKey('baris-mapel-pu')), findsOneWidget);
+      await pilihOrang(tester, 'A_pk', 't03');
+      expect(find.text('Diubah (1)'), findsOneWidget);
+      await ketukDi(tester, find.byKey(const ValueKey('saring-penempatan-diubah')));
+      expect(find.byKey(const ValueKey('baris-mapel-pk')), findsOneWidget);
+      expect(find.byKey(const ValueKey('baris-mapel-pm')), findsNothing);
     });
   });
 
@@ -305,6 +332,7 @@ void main() {
     testWidgets('lunak: bukan pilihan mapel tetap bisa disimpan', (tester) async {
       await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
       await pilihOrang(tester, 'A_pk', 'citra');
+      await ketukDi(tester, find.byKey(const ValueKey('lipat-peringatan-lunak')));
       expect(find.textContaining('PK bukan pilihan mapel Citra Contoh.'), findsOneWidget);
       expect(find.byKey(const ValueKey('peringatan-keras')), findsNothing);
       expect(find.text('Bukan pilihan mapel ini'), findsOneWidget);
@@ -368,6 +396,17 @@ void main() {
       expect(find.textContaining('Belum ada saran'), findsOneWidget);
       expect(find.byKey(const ValueKey('spanduk-saran')), findsNothing);
       expect(find.text('Tentor 0/14'), findsOneWidget);
+      await ketukDi(tester, find.byKey(const ValueKey('tutup-info-saran')));
+      expect(find.textContaining('Belum ada saran'), findsNothing);
+    });
+
+    testWidgets('Tutup catatan saran tidak membuang saran yang sudah diterapkan', (tester) async {
+      await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
+      await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
+      await ketukDi(tester, find.byKey(const ValueKey('tutup-saran')));
+      expect(find.byKey(const ValueKey('spanduk-saran')), findsNothing);
+      expect(find.byKey(const ValueKey('orang-A_pu-citra')), findsOneWidget);
+      expect(find.textContaining('Belum disimpan ('), findsOneWidget);
     });
 
     testWidgets('tombol saran nonaktif bila tidak ada sel kosong', (tester) async {
@@ -408,6 +447,8 @@ void main() {
       expect(find.text('Belum disimpan (3 slot)'), findsNothing);
       expect(aktif(tester, 'Simpan penempatan'), isFalse);
       expect(find.text('Tentor 2/14'), findsOneWidget);
+      await ketukDi(tester, find.byKey(const ValueKey('tutup-hasil-simpan')));
+      expect(banner, findsNothing);
     });
 
     testWidgets('galat dari server (belum diterima) ditampilkan dan perubahan tetap ada', (tester) async {
@@ -514,6 +555,11 @@ expect(find.byKey(const ValueKey('baris-mapel-pm')), findsOneWidget);
         testWidgets('slot kosong, saran, peringatan, dan pemilih ${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
           final slot = semuaSlot(tentor: {'A_pu': ('gita', 'Gita Contoh')});
           await pasang(tester, _widget, siapkan: isi(slot: slot), lebar: lebar, tinggi: tinggi, skala: skala);
+          expect(tester.takeException(), isNull);
+          await tester.ensureVisible(find.byKey(const ValueKey('lipat-peringatan-lunak')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('lipat-peringatan-lunak')));
+          await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           await tester.ensureVisible(find.byKey(const ValueKey('tombol-saran')));
           await tester.pumpAndSettle();
