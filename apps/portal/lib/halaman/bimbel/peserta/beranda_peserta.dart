@@ -18,8 +18,8 @@ import 'kartu_poin.dart';
 const double lebarDuaKolomPeserta = 900;
 
 /// Beranda peserta (diterima, sudah berkelas): spanduk absen seminar (bila dibuka), pertemuan berikutnya, Konsultasi Jurusan
-/// (bila dibuka), kelas lain (satu baris terlipat), kabar terbaru (bila ada), poin dan peringkat, lencana, jadwal terdekat,
-/// tim pengajar, rekaman, riwayat poin, cara absen, dan panduan program. Tiap bagian memuat datanya sendiri dan menangani memuat, kosong, dan galat tanpa memblokir bagian lain
+/// (bila dibuka), kelas lain (satu baris terlipat), kabar terbaru (bila ada), satu kartu poin (poin, peringkat, lencana, dan
+/// poin terbaru), jadwal terdekat, tim pengajar, rekaman, cara absen, dan panduan program. Tiap bagian memuat datanya sendiri dan menangani memuat, kosong, dan galat tanpa memblokir bagian lain
 /// (kabar terbaru tidak tampil selama memuat, saat gagal, atau tanpa kabar). Tanpa Scaffold: bilah atas dan menu dari
 /// `AnggotaShell`.
 class BerandaPeserta extends ConsumerWidget {
@@ -55,13 +55,11 @@ class BerandaPeserta extends ConsumerWidget {
     const spandukSeminar = BagianSeminar.spanduk(jarakBawah: Jarak.s4);
     const seminar = BagianSeminar(jarakBawah: Jarak.s4, spanduk: false);
     const kabar = KartuKabarTerbaru(jarakBawah: Jarak.s4);
-    final poin = KartuPoin(konteks: konteks);
-    final lencana = KartuLencana(konteks: konteks);
+    final poin = KartuPoin(konteks: konteks, program: program);
     final jadwal = KartuJadwalTerdekat(konteks: konteks, program: program);
     final tim = KartuTim(konteks: konteks, program: program);
     final rekaman = KartuRekaman(konteks: konteks, program: program);
     final konsultasi = program.konsultasiTerbuka ? const KartuKonsultasi(jarakBawah: Jarak.s4) : null;
-    final riwayat = KartuRiwayat(konteks: konteks, program: program);
     const caraAbsen = PanelCaraAbsen();
     final panduan = PanelPanduan(program: program);
 
@@ -88,11 +86,11 @@ class BerandaPeserta extends ConsumerWidget {
                       children: [
                         Expanded(child: Column(children: [kelasLain, jadwal, tim, rekaman])),
                         const SizedBox(width: Jarak.s4),
-                        Expanded(child: Column(children: [seminar, kabar, poin, lencana, riwayat, caraAbsen, panduan])),
+                        Expanded(child: Column(children: [seminar, kabar, poin, caraAbsen, panduan])),
                       ],
                     )
                   else
-                    Column(children: [kelasLain, seminar, kabar, poin, lencana, jadwal, tim, rekaman, riwayat, caraAbsen, panduan]),
+                    Column(children: [kelasLain, seminar, kabar, poin, jadwal, tim, rekaman, caraAbsen, panduan]),
                 ],
               ),
             ),

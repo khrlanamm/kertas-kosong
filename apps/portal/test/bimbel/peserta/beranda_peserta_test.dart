@@ -5,7 +5,7 @@ import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_presensi.dart' show Hadiah;
 import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
-import 'package:portal/halaman/bimbel/peserta/kartu_poin.dart' show KartuRiwayat;
+import 'package:portal/halaman/bimbel/peserta/kartu_poin.dart' show KartuPoin;
 import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/umum.dart';
@@ -39,7 +39,7 @@ void main() {
             'Jadwal terdekat',
             'Tim pengajar kelas A',
             'Rekaman terbaru',
-            'Riwayat poin',
+            'Poin terbaru',
             'Cara absen',
             'Panduan program',
           ]) {
@@ -61,7 +61,7 @@ void main() {
       final h = await telusuriSemua(tester);
       expect(
         h.teks,
-        containsAll(['Pertemuan berikutnya', 'Buka Google Meet', 'Kelas lain sedang berlangsung', 'Poin dan peringkat', 'Lencana', 'Jadwal terdekat', 'Tim pengajar kelas A', 'Rekaman terbaru', 'Riwayat poin', 'Cara absen', 'Panduan program']),
+        containsAll(['Pertemuan berikutnya', 'Buka Google Meet', 'Kelas lain sedang berlangsung', 'Poin dan peringkat', 'Lencana', 'Jadwal terdekat', 'Tim pengajar kelas A', 'Rekaman terbaru', 'Poin terbaru', 'Cara absen', 'Panduan program']),
         reason: '$lebar x $tinggi',
       );
     }
@@ -236,7 +236,7 @@ void main() {
     expect(find.textContaining('Sedang berlangsung, selesai pukul 10.30 WIB'), findsOneWidget);
   });
 
-  testWidgets('poin, peringkat, klasemen kelas, dan tautan Lihat peringkat', (tester) async {
+  testWidgets('poin, posisi, urutan kelas sendiri, dan tautan Lihat peringkat', (tester) async {
     final repo = FakeRepoBimbel();
     isiBeranda(repo);
     final router = await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
@@ -244,10 +244,10 @@ void main() {
     // Rani dan Dito sama-sama 30 poin di belakang Ayu (50): peringkat 2, seri.
     expect(find.text('2'), findsWidgets);
     expect(find.text('dari 4 peserta'), findsOneWidget);
-    expect(find.text('Kelas A (kelasmu)'), findsOneWidget);
-    expect(find.text('Kelas B'), findsOneWidget);
-    expect(find.textContaining('2 peserta · 60 poin'), findsOneWidget);
-    expect(find.textContaining('2 peserta · 70 poin'), findsOneWidget);
+    // Kelas A (60 poin) di belakang kelas B (70 poin). Klasemen lengkap hanya di halaman Peringkat.
+    expect(find.text('Urutan kelas A'), findsOneWidget);
+    expect(find.text('dari 2 kelas · 60 poin'), findsOneWidget);
+    expect(find.text('Kelas B'), findsNothing);
     await ketuk(tester, find.text('Lihat peringkat'));
     expect(router.state.uri.path, '/peringkat');
   });
@@ -279,18 +279,26 @@ void main() {
     expect(ubin('Poin kamu').top, ubin('Hadir').top);
     expect(ubin('Poin kamu').width, closeTo(ubin('Hadir').width, 0.5));
     expect(ubin('Poin kamu').height, closeTo(ubin('Hadir').height, 0.5));
-    expect(find.text('Belum ada poin. Poin dari absen, abstrak, hadiah, dan koreksi akan muncul di sini.'), findsOneWidget);
+    // Tanpa catatan poin, bagian Poin terbaru tidak tampil (ajakan absen sudah ada di atas).
+    expect(find.text('Poin terbaru'), findsNothing);
   });
 
-  testWidgets('lencana: hadir perdana dan lintas kelas diraih, bonus diraih, lainnya berkemajuan', (tester) async {
+  testWidgets('lencana ringkas: tujuh ikon, empat diraih, yang paling dekat, dan Lihat semua lencana ke /peringkat', (tester) async {
     final repo = FakeRepoBimbel();
     isiBeranda(repo);
-    await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+    final router = await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
     // Hadir perdana, lengkap satu mapel (PU hanya punya fase 1), lintas kelas, dan bonus.
     expect(find.text('4 dari 7 lencana diraih.'), findsOneWidget);
-    expect(find.text('Diraih'), findsNWidgets(4));
-    expect(find.text('Belum diraih'), findsWidgets);
-    expect(find.byType(LinearProgressIndicator), findsWidgets);
+    Finder tooltip(bool Function(String pesan) cocok) => find.byWidgetPredicate((w) => w is Tooltip && cocok(w.message ?? ''));
+    // Tooltip lencana berbentuk "Judul: status"; tooltip lain di kartu (Segarkan peringkat) tidak ikut.
+    expect(tooltip((p) => p.contains(': ')), findsNWidgets(7));
+    expect(tooltip((p) => p.endsWith(': Diraih')), findsNWidgets(4));
+    expect(find.byIcon(Icons.check), findsNWidgets(4));
+    expect(find.textContaining('Paling dekat: '), findsOneWidget);
+    // Deskripsi dan kemajuan tiap lencana tidak lagi di beranda.
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await ketuk(tester, find.text('Lihat semua lencana'));
+    expect(router.state.uri.path, '/peringkat');
   });
 
   testWidgets('tim pengajar kelas sendiri: tentor dan fasilitator, dan yang belum ditentukan', (tester) async {
@@ -358,7 +366,7 @@ void main() {
     expect(find.textContaining('Belum ada rekaman'), findsOneWidget);
   });
 
-  testWidgets('riwayat poin: ringkasan per sumber, lalu kehadiran (mapel, fase, kelas, dasar dan bonus, lintas), hadiah, dan koreksi', (tester) async {
+  testWidgets('poin terbaru: tiga catatan terbaru (hadiah, koreksi, kehadiran) tanpa ringkasan per sumber', (tester) async {
     final repo = FakeRepoBimbel();
     isiBeranda(
       repo,
@@ -374,36 +382,30 @@ void main() {
       ],
     );
     await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
-    final kartu = find.ancestor(of: find.text('Riwayat poin'), matching: find.byType(KartuRiwayat));
+    final kartu = find.byType(KartuPoin);
     Finder di(String teks) => find.descendant(of: kartu, matching: find.text(teks));
-    // Ringkasan: dua kali hadir (satu lintas kelas) 20 dasar, bonus 2, hadiah 25, koreksi 5, total 52.
-    expect(di('2 kali hadir, 1 lintas kelas'), findsOneWidget);
-    expect(di('+20'), findsOneWidget);
-    expect(di('52'), findsOneWidget);
-    // Catatan terbaru: hadiah (09.00), koreksi (08.00), lalu dua kehadiran.
+    expect(di('Poin terbaru'), findsOneWidget);
+    // Ringkasan per sumber hanya di halaman Riwayat poin.
+    expect(di('2 kali hadir, 1 lintas kelas'), findsNothing);
+    // Terbaru: hadiah (09.00), koreksi (08.00), lalu satu kehadiran; kehadiran kedua hanya di halaman Riwayat poin.
     expect(di('Juara Tryout Akbar 1'), findsOneWidget);
-    expect(di('Peringkat 2 Tryout Akbar 1'), findsOneWidget);
-    expect(di('+25'), findsNWidgets(2), reason: 'baris ringkasan Hadiah dan baris catatannya');
-    expect(di('+12'), findsOneWidget);
-    expect(di('10 dasar + 2 bonus'), findsOneWidget);
-    expect(di('+10'), findsOneWidget);
-    expect(di('Fase 1 · Kelas B'), findsOneWidget);
-    expect(di('lintas kelas'), findsOneWidget);
     expect(di('Bonus aktif bertanya'), findsOneWidget);
-    final y = [for (final t in ['Juara Tryout Akbar 1', 'Bonus aktif bertanya', 'Fase 1 · Kelas B']) tester.getTopLeft(di(t)).dy];
+    expect(di('+25'), findsOneWidget);
+    final y = [for (final t in ['Juara Tryout Akbar 1', 'Bonus aktif bertanya']) tester.getTopLeft(di(t)).dy];
     expect(y, orderedEquals([...y]..sort()));
+    expect(di('Lihat semua riwayat (4)'), findsOneWidget);
   });
 
-  testWidgets('riwayat lebih dari lima: lima terbaru dan Lihat semua riwayat membuka /peringkat/riwayat', (tester) async {
+  testWidgets('riwayat lebih dari tiga: tiga terbaru dan Lihat semua riwayat membuka /peringkat/riwayat', (tester) async {
     final repo = FakeRepoBimbel();
     final absen = [for (var i = 0; i < 12; i++) absenUji('pu', i + 1, 'A', waktu: DateTime.utc(2027, 3, 1, i))];
     isiBeranda(repo, absen: absen);
     final router = await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
-    // Terbaru: absen pukul 11, 10, 9, 8, lalu koreksi pukul 8 (kehadiran lebih dulu bila waktunya sama).
+    // Terbaru: absen pukul 11, 10, dan 9; sisanya (termasuk koreksi pukul 8) di halaman Riwayat poin.
     expect(find.text('Fase 12 · Kelas A'), findsOneWidget);
-    expect(find.text('Fase 9 · Kelas A'), findsOneWidget);
-    expect(find.text('Bonus aktif bertanya'), findsOneWidget);
-    expect(find.text('Fase 8 · Kelas A'), findsNothing);
+    expect(find.text('Fase 10 · Kelas A'), findsOneWidget);
+    expect(find.text('Fase 9 · Kelas A'), findsNothing);
+    expect(find.text('Bonus aktif bertanya'), findsNothing);
     await ketuk(tester, find.text('Lihat semua riwayat (13)'));
     expect(router.routerDelegate.currentConfiguration.uri.path, '/peringkat/riwayat');
   });
