@@ -66,7 +66,7 @@ void main() {
 
     _ujiSemantik('label mengikuti isi sel (Ganti) dan tetap bisa diaktifkan', (tester) async {
       var dipilih = 0;
-      await _pasang(tester, sel(padaPilih: () => dipilih++, orang: const [(uid: 'u1', nama: 'Budi Contoh', cocok: true)]));
+      await _pasang(tester, sel(padaPilih: () => dipilih++, orang: const [(uid: 'u1', nama: 'Budi Contoh', cocok: true, nomor: 1)]));
       final tombol = _berlabel('Ganti orang untuk Tentor kelas A');
       expect(_data(tombol).hasAction(SemanticsAction.tap), isTrue);
       tester.semantics.tap(tombol);

@@ -3,10 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/bimbel/kontrak.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../tema.dart';
+import '../../../../widget/spanduk.dart';
+import '../../../../widget/umum.dart';
 import 'isian_form.dart';
 import 'kolom.dart';
 
-/// Isian khusus tentor dan fasilitator: pilihan mapel 1-3 dan pengalaman. Data kuliah diambil dari profil (lihat
+/// Isian khusus tentor dan fasilitator: pilihan mapel 1-3 dan pengalaman. Urutan centang adalah urutan prioritas
+/// (`pilihanMapel[0]` = Pilihan 1); tiap mapel yang dicentang diberi tanda nomornya. Data kuliah diambil dari profil (lihat
 /// `ringkasan_akun.dart`), pertanyaan panitia di `bagian_pertanyaan.dart`. Keadaan ada di [IsianForm].
 class BagianStaf extends StatelessWidget {
   const BagianStaf({super.key, required this.isian, required this.program, required this.nonaktif});
@@ -24,6 +27,15 @@ class BagianStaf extends StatelessWidget {
       children: [
         JudulBagian(BagianForm.staf.judul),
         Text('Pilih 1 sampai ${Kontrak.batasPilihanMapelMaks} mapel yang ingin kamu pegang sebagai $peran.', style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: Jarak.s3),
+        const Spanduk(
+          key: ValueKey('info-urutan-mapel'),
+          ikon: Icons.format_list_numbered,
+          judul: 'Urutan pilihan menentukan prioritas',
+          pesan:
+              'Kalau memilih lebih dari satu, urutan centang menjadi Pilihan 1, 2, dan 3. Pilihan 1 adalah pilihan utamamu, '
+              'dan panitia mengutamakan pilihanmu sesuai urutan ini. Untuk mengubah urutan, lepas centang lalu centang lagi.',
+        ),
         const SizedBox(height: Jarak.s2),
         FormField<List<String>>(
           key: ValueKey('isian-mapel-${isian.pilihanMapel.join(',')}'),
@@ -46,6 +58,9 @@ class BagianStaf extends StatelessWidget {
                   controlAffinity: ListTileControlAffinity.leading,
                   contentPadding: EdgeInsets.zero,
                   title: Text(m.nama),
+                  secondary: isian.pilihanMapel.contains(m.id)
+                      ? Label('Pilihan ${isian.pilihanMapel.indexOf(m.id) + 1}', key: ValueKey('nomor-mapel-${m.id}'), nada: Nada.info)
+                      : null,
                 ),
               if (penuh)
                 Padding(

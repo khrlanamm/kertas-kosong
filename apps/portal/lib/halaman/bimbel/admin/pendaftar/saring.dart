@@ -4,6 +4,7 @@ import '../../../../data/bimbel/model_anggota.dart';
 import '../../../../data/bimbel/model_kabar.dart' show IsianKabar;
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/model.dart' show StatusPendaftar;
+import '../../../../util/bimbel/penempatan.dart' show teksPilihanMapel;
 import '../../../../util/csv.dart';
 import '../../../../util/profil.dart' show labelJenjang;
 import '../../../../util/waktu.dart';
@@ -157,7 +158,7 @@ final List<KolomCsv> kolomProfilCsv = List.unmodifiable([
 /// Isian staf, persetujuan, dan catatan panitia, menurut jenis program dan [peran].
 List<KolomCsv> kolomPendaftaranCsv(ProgramBimbel program, PeranProgram peran) => [
   if (peran.staf) ...[
-    _kolom('Mapel yang dipilih', (d) => d.data.pilihanMapel.map(program.namaMapel).join(', ')),
+    _kolom('Mapel yang dipilih', (d) => teksPilihanMapel(d.data.pilihanMapel, program.namaMapel)),
     _kolom('Pengalaman mengajar', (d) => d.data.pengalaman),
     _kolom('Sanggup mengikuti program', (d) => _ya(d.data.kesanggupan)),
   ],

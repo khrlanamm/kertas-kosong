@@ -160,7 +160,9 @@ void main() {
       expect(b.keys, isNot(contains('Kelas bimbel')));
 
       final staf = petaCsv(csvPendaftar([buatStaf('t1')], program: programBimbel(), peran: PeranProgram.tentor)).single;
-      expect(staf['Mapel yang dipilih'], isNotEmpty);
+      // Bernomor menurut urutan pilihan pendaftar (buatStaf memilih pk lalu pm).
+      final p = programBimbel();
+      expect(staf['Mapel yang dipilih'], '1. ${p.namaMapel('pk')}, 2. ${p.namaMapel('pm')}');
       expect(staf['Pengalaman mengajar'], 'Pernah mengajar privat dua tahun.');
       expect(staf['Sanggup mengikuti program'], 'Ya');
       expect(staf['Setuju tampil di tim pengajar'], 'Ya');
@@ -377,7 +379,7 @@ void main() {
       await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
       await ketukDi(tester, find.byKey(const ValueKey('tab-peran-tentor')));
       await bukaDetail(tester, 't1');
-      for (final teks in ['Matematika, Fakultas MIPA, Universitas Contoh (masuk 2023)', 'Pengetahuan Kuantitatif, Penalaran Matematika', 'Pernah mengajar privat dua tahun.', 'Tampil di tim pengajar']) {
+      for (final teks in ['Matematika, Fakultas MIPA, Universitas Contoh (masuk 2023)', '1. Pengetahuan Kuantitatif, 2. Penalaran Matematika', 'Pernah mengajar privat dua tahun.', 'Tampil di tim pengajar']) {
         expect(dalamDialog(find.text(teks)), findsOneWidget, reason: teks);
       }
     });

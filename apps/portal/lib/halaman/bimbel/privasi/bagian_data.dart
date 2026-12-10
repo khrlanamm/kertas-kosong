@@ -8,6 +8,7 @@ import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/model_sertifikat.dart';
 import '../../../data/model.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/penempatan.dart' show teksPilihanMapel;
 import '../../../util/bimbel/peringkat.dart';
 import '../../../util/bimbel/kabar.dart' show ukuranBerkasTeks;
 import '../../../util/bimbel/sertifikat.dart' show formatKodeSertifikat, tanggalTerbitPanjang;
@@ -196,7 +197,7 @@ class IsiPendaftaran extends StatelessWidget {
     return [
       for (final b in barisProfil(d.isiProfil)) BarisData(b.label, b.nilai),
       if (pendaftar.peran.staf) ...[
-        BarisData('Pilihan mapel', d.pilihanMapel.map((m) => namaMapel(m, program)).join(', ')),
+        BarisData('Pilihan mapel', teksPilihanMapel(d.pilihanMapel, (m) => namaMapel(m, program))),
         BarisData('Pengalaman', d.pengalaman, tampilBilaKosong: false),
         BarisData('Sanggup mengikuti seluruh program', _ya(d.kesanggupan)),
       ],

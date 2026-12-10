@@ -157,6 +157,7 @@ Buka langkah **Pendaftar**.
    - Foto (khusus bimbel). Tidak langsung dimuat; tekan **Tampilkan foto**.
    - Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta juga izin orang tua atau walinya. Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto pendaftar.
    - Profil saat mendaftar sesuai statusnya (kontak, alamat, sekolah atau kampus, minat atau riwayat kuliah), pilihan mapel (tentor dan fasilitator), jawaban pertanyaan, dan persetujuan.
+   - Pilihan mapel bernomor menurut prioritas pendaftar, misalnya "1. Penalaran Umum, 2. Literasi dalam Bahasa Inggris". Nomor 1 adalah pilihan utamanya. Formulir memberi tahu pendaftar bahwa panitia mengutamakan urutan ini.
    - Jawaban unggahan menampilkan nama berkas; tekan **Lihat berkas** untuk membukanya. Gambar dipratinjau, PDF diunduh dulu.
 4. Putuskan dengan tombol di panel:
    - **Terima**, atau **Terima & berikutnya** untuk menerima lalu pindah ke pendaftar yang masih menunggu berikutnya.
@@ -180,8 +181,8 @@ Aturan yang perlu diingat:
 Buka langkah **Penempatan**. Langkah ini baru terisi setelah pertemuan dibuat.
 
 - Tabelnya berisi satu kartu per mapel dengan sel "Tentor kelas A", "Tentor kelas B", dan **Fasilitator**. Fasilitator berlaku untuk semua kelas pada mapel itu. Hitungan di atas menunjukkan kemajuan, misalnya "Tentor 14/14" dan "Fasilitator 7/7".
-- Tekan **Pilih** (atau **Ganti**, **Tambah**) pada satu sel, lalu pilih orangnya dari daftar. Daftar hanya memuat tentor atau fasilitator yang sudah diterima dan belum ditempatkan di tempat lain. Tiap nama diberi tanda "Cocok preferensi" bila mapel itu termasuk pilihan mapelnya.
-- **Saran penempatan** mengisi sel kosong dengan kandidat yang cocok. Periksa hasilnya; **Batalkan saran** mengembalikan isiannya.
+- Tekan **Pilih** (atau **Ganti**, **Tambah**) pada satu sel, lalu pilih orangnya dari daftar. Daftar hanya memuat tentor atau fasilitator yang sudah diterima dan belum ditempatkan di tempat lain. Tiap nama diberi tanda "Pilihan 1", "Pilihan 2", atau "Pilihan 3" bila mapel itu termasuk pilihan mapelnya (nomor menurut prioritas pendaftar), atau "Bukan pilihan mapel ini". Yang menaruh mapel itu sebagai pilihan 1 tampil paling atas.
+- **Saran penempatan** mengisi sel kosong dengan kandidat yang cocok, mendahulukan orang yang menaruh mapel sel itu di nomor pilihan lebih kecil. Periksa hasilnya; **Batalkan saran** mengembalikan isiannya.
 - Tekan **Simpan penempatan**. Semua perubahan disimpan sekaligus: bila ada yang gagal, tidak ada yang tersimpan. **Buang perubahan** mengembalikan ke yang tersimpan.
 - Peringatan keras (misalnya orang yang belum diterima, atau nama ganda di satu slot) harus dibereskan sebelum menyimpan. Peringatan lunak hanya saran: tentor di lebih dari satu slot, fasilitator memegang lebih dari satu mapel, slot tanpa tentor, atau mapel yang bukan pilihan orangnya.
 

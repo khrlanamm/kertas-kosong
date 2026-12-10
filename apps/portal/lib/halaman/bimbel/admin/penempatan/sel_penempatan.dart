@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
+import '../../../../util/bimbel/penempatan.dart' show teksPreferensi;
 
-/// Satu orang di sebuah sel. [cocok] null = belum diketahui (mis. data pendaftar tidak ada).
-typedef OrangSel = ({String uid, String nama, bool? cocok});
+/// Satu orang di sebuah sel. [cocok] null = belum diketahui (mis. data pendaftar tidak ada). [nomor] = nomor pilihan
+/// mapel sel ini bagi orang itu (1 = pilihan utama), diisi bila [cocok] true.
+typedef OrangSel = ({String uid, String nama, bool? cocok, int? nomor});
 
 /// Satu sel matriks penempatan: judul, orang yang ditempatkan, dan tombol untuk memilih atau menghapus.
 /// Sel yang berbeda dari data tersimpan ditandai dengan ikon dan teks, bukan warna saja.
@@ -76,7 +78,7 @@ class SelPenempatan extends StatelessWidget {
                               const SizedBox(width: Jarak.s1),
                               Flexible(
                                 child: Text(
-                                  o.cocok! ? 'Cocok preferensi' : 'Bukan pilihan mapel ini',
+                                  teksPreferensi(o.cocok! ? o.nomor : null),
                                   style: tema.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: (o.cocok! ? Nada.sukses : Nada.peringatan).ikon),
                                 ),
                               ),

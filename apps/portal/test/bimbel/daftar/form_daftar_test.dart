@@ -20,6 +20,7 @@ import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
 import 'package:portal/util/bimbel/kabar.dart' show namaGambarJawaban;
 import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import 'package:portal/widget/pertanyaan.dart';
+import 'package:portal/widget/umum.dart' show Label;
 
 import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -486,6 +487,40 @@ void main() {
       expect(_terkirim(p), isEmpty);
     });
 
+    testWidgets('urutan centang menjadi Pilihan 1, 2, 3 dan dikirim menurut urutan itu', (tester) async {
+      Finder nomor(String m) => find.byKey(ValueKey('nomor-mapel-$m'));
+      String teksNomor(String m) => tester.widget<Label>(nomor(m)).teks;
+      Future<void> ketukMapel(String m) => ketuk(tester, find.descendant(of: find.byKey(ValueKey('mapel-$m')), matching: find.byType(Checkbox)));
+
+      final p = await pasangForm(tester, peran: 'fasilitator');
+      expect(find.text('Pilih 1 sampai 3 mapel yang ingin kamu pegang sebagai fasilitator.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('info-urutan-mapel')), findsOneWidget);
+      expect(find.text('Urutan pilihan menentukan prioritas'), findsOneWidget);
+      expect(find.textContaining('Pilihan 1 adalah pilihan utamamu'), findsOneWidget);
+      expect(nomor('pm'), findsNothing);
+
+      await ketukMapel('pm');
+      await ketukMapel('pu');
+      await ketukMapel('pk');
+      expect(teksNomor('pm'), 'Pilihan 1');
+      expect(teksNomor('pu'), 'Pilihan 2');
+      expect(teksNomor('pk'), 'Pilihan 3');
+
+      // Lepas Pilihan 1: yang lain naik; dicentang lagi menjadi pilihan terakhir.
+      await ketukMapel('pm');
+      expect(nomor('pm'), findsNothing);
+      expect(teksNomor('pu'), 'Pilihan 1');
+      expect(teksNomor('pk'), 'Pilihan 2');
+      await ketukMapel('pm');
+      expect(teksNomor('pm'), 'Pilihan 3');
+
+      await centang(tester, 'setuju-data');
+      await centang(tester, 'setuju-rekaman');
+      await centang(tester, 'setuju-kesanggupan');
+      await kirim(tester);
+      expect((_payload(p)['data'] as Map)['pilihanMapel'], ['pu', 'pk', 'pm']);
+    });
+
     testWidgets('teks persetujuan staf: rekaman dapat dilihat semua akun, tampil di tim tidak wajib', (tester) async {
       await pasangForm(tester, peran: 'tentor');
       expect(find.textContaining('Wajah dan suaraku bisa terlihat dan terdengar di rekaman'), findsOneWidget);
@@ -946,6 +981,8 @@ void main() {
       final p = await pasangForm(tester, peran: 'tentor', saya: pendaftarContoh(nama: 'tentor menunggu'));
       expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('mapel-pk'))).value, isTrue);
       expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('mapel-pu'))).value, isFalse);
+      expect(tester.widget<Label>(find.byKey(const ValueKey('nomor-mapel-pk'))).teks, 'Pilihan 1');
+      expect(tester.widget<Label>(find.byKey(const ValueKey('nomor-mapel-pm'))).teks, 'Pilihan 2');
       await centang(tester, 'setuju-data');
       await centang(tester, 'setuju-rekaman');
       await centang(tester, 'setuju-kesanggupan');

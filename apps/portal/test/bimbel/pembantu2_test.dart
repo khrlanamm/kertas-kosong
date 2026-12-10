@@ -618,6 +618,30 @@ void main() {
       expect(h.map((e) => e.uid), ['x2', 'x3', 'x1']);
     });
 
+    test('kandidatTersedia mengurutkan menurut nomor pilihan mapel slot: pilihan 1 sebelum pilihan 2', () {
+      final banyak = [
+        k('x1', 'tentor', ['pk', 'pu']),
+        k('x2', 'tentor', ['pu', 'pk']),
+        k('x3', 'tentor', ['pm']),
+        k('x4', 'tentor', ['pm', 'pk', 'pu']),
+      ];
+      final slot = [s('A', 'pu', [], [])];
+      final h = kandidatTersedia(slot, banyak, (slotId: 'A_pu', peran: 'tentor'));
+      expect(h.map((e) => e.uid), ['x2', 'x1', 'x4', 'x3']);
+    });
+
+    test('nomorPilihan, teksPreferensi, dan teksPilihanMapel', () {
+      final x = k('x', 'tentor', ['pk', 'pu', 'pm']);
+      expect(nomorPilihan(x, 'pk'), 1);
+      expect(nomorPilihan(x, 'pm'), 3);
+      expect(nomorPilihan(x, 'lbe'), isNull);
+      expect(teksPreferensi(2), 'Pilihan 2');
+      expect(teksPreferensi(null), 'Bukan pilihan mapel ini');
+      expect(teksPilihanMapel(['pk', 'pu', 'pm'], (m) => m.toUpperCase()), '1. PK, 2. PU, 3. PM');
+      expect(teksPilihanMapel(['pk'], (m) => m.toUpperCase()), 'PK');
+      expect(teksPilihanMapel(const [], (m) => m), '');
+    });
+
     test('kandidatTersedia fasilitator: kelas lain di mapel sama tidak menghalangi, mapel lain menghalangi', () {
       final slot = [s('A', 'pu', ['t1'], ['f1']), s('B', 'pu', [], []), s('A', 'pk', ['t2'], ['f2'])];
       final extra = [...kandidat, k('f4', 'fasilitator', ['pu'])];

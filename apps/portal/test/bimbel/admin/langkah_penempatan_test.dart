@@ -76,6 +76,37 @@ void main() {
       expect(p2['A_pk']!.tentor, ['dedi']);
     });
 
+    test('saranPenempatan mendahulukan nomor pilihan terkecil untuk mapel sel', () {
+      final slot = <SlotPenempatan>[(id: 'A_pk', kelas: 'A', mapel: 'pk', tentor: [], fasilitator: [])];
+      final kandidat = <KandidatPenempatan>[
+        // Ana dan Fa lebih dulu menurut nama, tetapi PK hanya pilihan 2 mereka.
+        (uid: 'ana', nama: 'Ana', peran: 'tentor', status: 'diterima', pilihanMapel: ['pm', 'pk']),
+        (uid: 'bayu', nama: 'Bayu', peran: 'tentor', status: 'diterima', pilihanMapel: ['pk']),
+        (uid: 'fa', nama: 'Fa', peran: 'fasilitator', status: 'diterima', pilihanMapel: ['pu', 'pk']),
+        (uid: 'fb', nama: 'Fb', peran: 'fasilitator', status: 'diterima', pilihanMapel: ['pk', 'pu']),
+      ];
+      final hasil = saranPenempatan(slot, kandidat);
+      expect(hasil.terisi, 2);
+      expect(hasil.slot.single.tentor, ['bayu']);
+      expect(hasil.slot.single.fasilitator, ['fb']);
+    });
+
+    test('saranPenempatan: pilihan 1 mengalahkan orang dengan peminat lebih sedikit', () {
+      final slot = <SlotPenempatan>[
+        (id: 'A_pk', kelas: 'A', mapel: 'pk', tentor: [], fasilitator: []),
+        (id: 'A_pu', kelas: 'A', mapel: 'pu', tentor: [], fasilitator: []),
+      ];
+      final kandidat = <KandidatPenempatan>[
+        // Ana hanya cocok di PK (peminat 0), tetapi PK pilihan 2-nya; Budi memilih PK sebagai pilihan 1 dan juga PU.
+        (uid: 'ana', nama: 'Ana', peran: 'tentor', status: 'diterima', pilihanMapel: ['pm', 'pk']),
+        (uid: 'budi', nama: 'Budi', peran: 'tentor', status: 'diterima', pilihanMapel: ['pk', 'pu']),
+        (uid: 'cici', nama: 'Cici', peran: 'tentor', status: 'diterima', pilihanMapel: ['pu']),
+      ];
+      final peta = {for (final s in saranPenempatan(slot, kandidat).slot) s.id: s};
+      expect(peta['A_pk']!.tentor, ['budi']);
+      expect(peta['A_pu']!.tentor, ['cici']);
+    });
+
     test('slotBerubah, samaIsi, dan hitungSelKosong', () {
       final dasar = slotPenempatanDari(semuaSlot());
       final baru = aturSel(dasar, peran: Kontrak.peranFasilitator, slotIds: ['A_pk', 'B_pk'], uid: ['fani']);
@@ -163,7 +194,7 @@ void main() {
       expect(find.byKey(const ValueKey('baris-mapel-pk')), findsOneWidget);
       expect(find.text('Pengetahuan Kuantitatif'), findsOneWidget);
       expect(find.text('Tentor 03'), findsOneWidget);
-      expect(find.text('Cocok preferensi'), findsWidgets);
+      expect(find.text('Pilihan 1'), findsWidgets);
       expect(aktif(tester, 'Simpan penempatan'), isFalse);
       expect(find.text('Belum disimpan'), findsNothing);
     });
@@ -190,11 +221,11 @@ void main() {
       expect(kandidat('citra'), findsOneWidget);
       expect(kandidat('gita'), findsNothing);
       expect(kandidat('eka'), findsNothing);
-      expect(find.text('Memilih: PK, PM'), findsOneWidget);
+      expect(find.text('Memilih: 1. PK, 2. PM'), findsOneWidget);
       expect(find.text('Bukan pilihan mapel ini'), findsOneWidget);
-      expect(find.text('Cocok preferensi'), findsNWidgets(2));
+      expect(find.text('Pilihan 1'), findsNWidgets(2));
       expect(find.text('1 pendaftar lain masih menunggu keputusan dan belum bisa dipilih.'), findsOneWidget);
-      // Cocok preferensi (Budi, Dedi) di atas yang tidak cocok (Citra).
+      // Yang memilih PK (Budi, Dedi) di atas yang tidak memilihnya (Citra).
       expect(tester.getTopLeft(kandidat('dedi')).dy, lessThan(tester.getTopLeft(kandidat('citra')).dy));
       await tester.enterText(find.widgetWithText(TextField, 'Cari nama'), 'ded');
       await tester.pumpAndSettle();

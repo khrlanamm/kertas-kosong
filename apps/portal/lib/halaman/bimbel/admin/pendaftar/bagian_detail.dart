@@ -3,6 +3,7 @@
 import '../../../../data/bimbel/model_anggota.dart';
 import '../../../../data/bimbel/model_kabar.dart' show IsianKabar;
 import '../../../../data/bimbel/model_program.dart';
+import '../../../../util/bimbel/penempatan.dart' show teksPilihanMapel;
 import '../../../../util/waktu.dart';
 import '../../../../widget/ringkasan_profil.dart';
 import 'saring.dart' show teksJawaban;
@@ -39,7 +40,7 @@ List<BagianDetail> bagianDetail(PendaftarProgram d, ProgramBimbel program) {
   tambah('Profil saat mendaftar', [_b('Email', d.email), for (final b in barisProfil(data.isiProfil)) _b(b.label, b.nilai)]);
   if (d.peran.staf) {
     tambah('Pilihan mapel', [
-      _b('Mapel yang dipilih', data.pilihanMapel.map(program.namaMapel).join(', ')),
+      _b('Mapel yang dipilih', teksPilihanMapel(data.pilihanMapel, program.namaMapel)),
       _b('Pengalaman mengajar', data.pengalaman),
       _b('Sanggup mengikuti program', _ya(data.kesanggupan)),
     ]);

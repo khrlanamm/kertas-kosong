@@ -44,11 +44,12 @@ class _PemilihOrangState extends State<_PemilihOrang> {
 
   String _mapelKandidat(KandidatPenempatan k) {
     if (k.pilihanMapel.isEmpty) return 'Belum memilih mapel';
-    return 'Memilih: ${k.pilihanMapel.map((m) => widget.program.mapelId(m)?.tampil ?? m).join(', ')}';
+    return 'Memilih: ${teksPilihanMapel(k.pilihanMapel, (m) => widget.program.mapelId(m)?.tampil ?? m)}';
   }
 
   Widget _baris(KandidatPenempatan k) {
-    final cocok = cocokPreferensi(k, widget.mapelId);
+    final nomor = nomorPilihan(k, widget.mapelId);
+    final cocok = nomor != null;
     final warna = (cocok ? Nada.sukses : Nada.peringatan).ikon;
     return ListTile(
       key: ValueKey('kandidat-${k.uid}'),
@@ -65,7 +66,7 @@ class _PemilihOrangState extends State<_PemilihOrang> {
               Icon(cocok ? Icons.thumb_up_alt_outlined : Icons.info_outline, size: 16, color: warna),
               const SizedBox(width: Jarak.s1),
               Flexible(
-                child: Text(cocok ? 'Cocok preferensi' : 'Bukan pilihan mapel ini', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: warna, fontWeight: FontWeight.w600)),
+                child: Text(teksPreferensi(nomor), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: warna, fontWeight: FontWeight.w600)),
               ),
             ],
           ),

@@ -82,6 +82,7 @@ typedef HasilSaran = ({List<SlotPenempatan> slot, int terisi});
 /// Isi sel kosong dari preferensi mapel kandidat DITERIMA, tanpa menimpa isian yang sudah ada. Hanya kandidat yang memilih
 /// mapel slot itu yang dipakai; sel tanpa kandidat cocok dibiarkan kosong. Tiap orang paling banyak sekali (tentor: satu slot;
 /// fasilitator: satu mapel). Yang paling sulit diisi (kandidat cocok paling sedikit) didahulukan, jadi hasilnya deterministik.
+/// Untuk satu sel, kandidat yang menaruh mapel itu di nomor pilihan lebih kecil didahulukan (pilihan 1 dulu).
 HasilSaran saranPenempatan(List<SlotPenempatan> slot, List<KandidatPenempatan> kandidat) {
   var kerja = [for (final s in slot) s];
   var terisi = 0;
@@ -101,9 +102,10 @@ HasilSaran saranPenempatan(List<SlotPenempatan> slot, List<KandidatPenempatan> k
     }
     if (pilihSlot == null) break;
     final s = kerja.firstWhere((x) => x.id == pilihSlot);
-    // Orang yang cocok di paling sedikit slot kosong lain didahulukan; seri menurut urutan kandidat (nama).
+    // Nomor pilihan terkecil untuk mapel slot ini didahulukan, lalu orang yang cocok di paling sedikit slot kosong lain;
+    // seri menurut urutan kandidat (nama).
     int peminat(KandidatPenempatan k) => kerja.where((x) => x.tentor.isEmpty && x.id != s.id && cocokPreferensi(k, x.mapel)).length;
-    final orang = pilihKandidat.reduce((a, b) => peminat(b) < peminat(a) ? b : a);
+    final orang = _terbaik(pilihKandidat, s.mapel, peminat);
     kerja = aturSel(kerja, peran: Kontrak.peranTentor, slotIds: [pilihSlot], uid: [orang.uid]);
     terisi++;
   }
@@ -126,11 +128,22 @@ HasilSaran saranPenempatan(List<SlotPenempatan> slot, List<KandidatPenempatan> k
     final m = pilihMapel;
     bool kosongMapel(String mapel) => kerja.where((s) => s.mapel == mapel).every((s) => s.fasilitator.isEmpty);
     int peminat(KandidatPenempatan k) => mapelUnik(kerja).where((x) => x != m && kosongMapel(x) && cocokPreferensi(k, x)).length;
-    final orang = pilihKandidat.reduce((a, b) => peminat(b) < peminat(a) ? b : a);
+    final orang = _terbaik(pilihKandidat, m, peminat);
     kerja = aturSel(kerja, peran: Kontrak.peranFasilitator, slotIds: [for (final s in kerja) if (s.mapel == m) s.id], uid: [orang.uid]);
     terisi++;
   }
   return (slot: kerja, terisi: terisi);
+}
+
+/// Kandidat terbaik untuk [mapel] dari [calon] (semua memilih mapel itu): nomor pilihan terkecil, lalu [peminat] terkecil.
+/// Seri: yang lebih dulu di [calon].
+KandidatPenempatan _terbaik(List<KandidatPenempatan> calon, String mapel, int Function(KandidatPenempatan) peminat) {
+  int nomor(KandidatPenempatan k) => nomorPilihan(k, mapel) ?? Kontrak.batasPilihanMapelMaks + 1;
+  return calon.reduce((a, b) {
+    final na = nomor(a), nb = nomor(b);
+    if (na != nb) return nb < na ? b : a;
+    return peminat(b) < peminat(a) ? b : a;
+  });
 }
 
 /// Ganti id slot (`A_pk`) di [pesan] dengan sebutan ramah ("kelas A, PK"). [slot] memberi kelas dan mapel tiap id.

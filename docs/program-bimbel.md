@@ -4,7 +4,7 @@ Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Bi
 
 Pendamping mesin: `functions/src/bimbel/skema.ts` (nama, batas, validator murni, registri), `apps/portal/lib/data/bimbel/kontrak.dart` (konstanta kembar yang DIHASILKAN dari `skema.ts` oleh `npm run kontrak:dart`), `functions/test/fixtures/bimbel/` (contoh dokumen, vektor tautan, vektor validasi), dan tes paritas `functions/test/unit/kontrak.test.mjs`.
 
-Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-173 di bagian 16; A-123 tidak dipakai). Dibekukan sebagai tag `kontrak-v1`.
+Status: versi 1.2 (setelah tinjauan independen M1 dan penyelesaian pertanyaan implementasi M1; amandemen A-01 sampai A-175 di bagian 16; A-123 tidak dipakai). Dibekukan sebagai tag `kontrak-v1`.
 
 ## 1. Istilah
 
@@ -152,7 +152,7 @@ Seminar saja, hanya server (A-112): `hadir {waktu, cara: 'qr'|'kode'|'manual', o
 
 - Salinan profil, nama kolom datar: `nama, noHp, instagram` (A-170; tidak ada pada pendaftaran lama), `tanggalLahir, provinsi, kota, alamat, kodePos, jenjang`, ditambah `negara, kotaLuar` bila tinggal di luar negeri. Per jenjang: `sma` → `sekolah, kelas` (`X|XI|XII`), `minat[]`; `gapYear` → `sekolah, tahunLulus, minat[]`; `s1` → `kampus, fakultas, jurusan` (= program studi), `angkatan` (= tahun masuk); `s2` → sama dari data S2, ditambah `s1{kampus, fakultas, prodi, tahunMasuk}`.
 - `setuju`: `{data: true, versi, pada}`, ditambah `izinOrangTua: true` bila pendaftar di bawah 18; peserta bimbel `rekaman: true, kontrak: true`; staf `rekaman: true, tampilTim: bool`.
-- Staf saja: `pilihanMapel[1..3], pengalaman?, kesanggupan: true`.
+- Staf saja: `pilihanMapel[1..3], pengalaman?, kesanggupan: true`. Urutan `pilihanMapel` adalah urutan prioritas pendaftar: elemen pertama = Pilihan 1, pilihan utama (A-175).
 - `isian?` (bila ada yang dijawab): `{qid: {teks} | {pilihan: [idOpsi]} | {berkas: {path, nama, tipe, ukuran}}}`; `path` = `foto/{pid}/{uid}/tanya_{qid}_{acak}`.
 
 ### 4.3 `program/{pid}/catatanInternal/{uid}`
@@ -851,3 +851,4 @@ Amandemen dari tinjauan independen M1 (`wue7067hy`): 34 temuan bertahan dari 36 
 | A-172 | Pemilih tanggal fase (langkah Struktur) saling membatasi: tanggal **Selesai** tidak bisa dipilih sebelum **Mulai**, dan **Mulai** tidak bisa sesudah **Selesai** (3). Aturan simpan di form dan server tidak berubah. |
 | A-173 | Admin menyumbang soal ke bank (4.14, 4.15, 5, 8.10). Tombol **Soal baru** di `/admin/bank-soal` membuka `/admin/bank-soal/baru`: soal tanpa program, disimpan sebagai draf atau **Simpan dan setujui**; draf buatan admin (`draf` dengan `programId` null) bisa disetujui dan dihapus. Menggantikan butir "admin tidak menulis" pada A-46 untuk folder admin sendiri: admin mengunggah gambar ke `bank/{uid admin}/`, juga saat menyunting soal orang lain. Karena itu hapus akun mempertahankan berkas `bank/{uid}/` yang dirujuk butir bank soal mana pun yang tetap ada, bukan hanya butir penulis itu. **Data saya** menampilkan soal bank bagi siapa pun yang menulisnya. Rules Firestore dan indeks tidak berubah. |
 | A-174 | Beranda admin adalah panel admin: `/beranda` mengalihkan admin ke `/admin/program`, juga bila akunnya terdaftar di sebuah program. Menu akun admin tidak lagi memuat **Tampilan anggota**, dan kartu "Kamu masuk sebagai admin" di `/beranda` dihapus. Rute anggota lain (`/jadwal`, `/pertemuan`, dan seterusnya) tetap terbuka bagi admin. | keputusan pemilik 10 Desember 2026: menu itu hanya membuka beranda kosong bagi admin |
+| A-175 | Urutan `pilihanMapel` staf bermakna prioritas (4.2): elemen pertama = **Pilihan 1**, pilihan utama. Formulir tentor dan fasilitator menjelaskannya dalam spanduk **Urutan pilihan menentukan prioritas**, menomori tiap mapel yang dicentang (Pilihan 1 sampai 3) menurut urutan centang, dan mengirim larik menurut urutan itu; urutan diubah dengan melepas lalu mencentang lagi. Nomornya tampil di detail pendaftar admin, CSV ("1. A, 2. B"), **Data saya** milik pendaftar, pemilih penempatan, dan sel penempatan ("Pilihan 1" menggantikan "Cocok preferensi"). Pemilih mengurutkan kandidat menurut nomor pilihan mapel sel itu, dan **Saran penempatan** mendahulukan nomor pilihan terkecil sebelum jumlah peminat. Server, rules, dan bentuk data tidak berubah. |

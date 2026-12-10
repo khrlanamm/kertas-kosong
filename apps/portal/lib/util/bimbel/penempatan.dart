@@ -45,6 +45,21 @@ abstract final class JenisPeringatanPenempatan {
 /// Apakah [mapel] ada di pilihan mapel kandidat.
 bool cocokPreferensi(KandidatPenempatan kandidat, String mapel) => kandidat.pilihanMapel.contains(mapel);
 
+/// Nomor pilihan [mapel] bagi kandidat menurut urutan di formulir (1 = pilihan utama), atau null bila bukan pilihannya.
+int? nomorPilihan(KandidatPenempatan kandidat, String mapel) {
+  final i = kandidat.pilihanMapel.indexOf(mapel);
+  return i < 0 ? null : i + 1;
+}
+
+/// Tanda preferensi di sel dan pemilih: "Pilihan 1" sampai "Pilihan 3", atau "Bukan pilihan mapel ini".
+String teksPreferensi(int? nomor) => nomor == null ? 'Bukan pilihan mapel ini' : 'Pilihan $nomor';
+
+/// Pilihan mapel bernomor menurut urutan pendaftar, mis. "1. PU, 2. PK". Satu pilihan ditulis tanpa nomor.
+String teksPilihanMapel(List<String> mapel, String Function(String id) nama) {
+  if (mapel.length == 1) return nama(mapel.single);
+  return [for (var i = 0; i < mapel.length; i++) '${i + 1}. ${nama(mapel[i])}'].join(', ');
+}
+
 PeringatanPenempatan _p(String jenis, String pesan, {bool lunak = true, String? slotId, String? uid}) =>
     (jenis: jenis, lunak: lunak, slotId: slotId, uid: uid, pesan: pesan);
 
@@ -190,7 +205,8 @@ SelMatriks _selFasilitator(List<SlotPenempatan> slot, String mapel) {
 /// Kandidat yang boleh dipilih untuk sel [slotTarget]: peran cocok, sudah `diterima`, dan belum ditempatkan di
 /// tempat lain atau sedang menempati sel itu. Untuk tentor "tempat lain" = slot mana pun selain target. Untuk
 /// fasilitator = slot mapel lain (slot mapel yang sama di kelas lain tidak menghalangi karena satu fasilitator
-/// lazim memegang satu mapel di semua kelas). Urutan: cocok preferensi mapel slot dulu, lalu nama.
+/// lazim memegang satu mapel di semua kelas). Urutan: nomor pilihan mapel slot (pilihan 1 dulu, yang tidak memilihnya
+/// paling akhir), lalu nama.
 List<KandidatPenempatan> kandidatTersedia(
   List<SlotPenempatan> slot,
   List<KandidatPenempatan> kandidat,
@@ -215,8 +231,8 @@ List<KandidatPenempatan> kandidatTersedia(
       .where((k) => menempati.contains(k.uid) || !terpakaiLain.contains(k.uid))
       .toList();
   hasil.sort((a, b) {
-    final ca = cocokPreferensi(a, target.mapel) ? 0 : 1;
-    final cb = cocokPreferensi(b, target.mapel) ? 0 : 1;
+    final ca = nomorPilihan(a, target.mapel) ?? Kontrak.batasPilihanMapelMaks + 1;
+    final cb = nomorPilihan(b, target.mapel) ?? Kontrak.batasPilihanMapelMaks + 1;
     if (ca != cb) return ca.compareTo(cb);
     return a.nama.toLowerCase().compareTo(b.nama.toLowerCase());
   });

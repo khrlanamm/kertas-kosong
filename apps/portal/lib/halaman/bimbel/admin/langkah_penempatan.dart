@@ -257,6 +257,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
               uid: uid,
               nama: nama[uid] ?? uid,
               cocok: peta[uid] == null || peta[uid]!.status != 'diterima' ? null : cocokPreferensi(peta[uid]!, mapel),
+              nomor: peta[uid] == null ? null : nomorPilihan(peta[uid]!, mapel),
             ),
         ],
         padaPilih: () => _pilih(p, s, mapel, '$judul, $namaMapel', urut, kandidat, pendaftar),
