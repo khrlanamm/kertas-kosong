@@ -352,22 +352,43 @@ class TombolTampilkanLagi extends StatelessWidget {
   );
 }
 
-class DaftarGalat extends StatelessWidget {
-  const DaftarGalat(this.galat, {super.key, this.judul = 'Perlu diperbaiki'});
+class DaftarGalat extends StatefulWidget {
+  const DaftarGalat(this.galat, {super.key, this.judul = 'Perlu diperbaiki', this.maks});
 
   final List<String> galat;
   final String judul;
 
+  /// Paling banyak sekian galat yang tampil dulu, dengan tombol "Lihat semua (n)". Null: semua tampil.
+  final int? maks;
+
+  @override
+  State<DaftarGalat> createState() => _DaftarGalatState();
+}
+
+class _DaftarGalatState extends State<DaftarGalat> {
+  bool _semua = false;
+
   @override
   Widget build(BuildContext context) {
+    final galat = widget.galat;
     if (galat.isEmpty) return const SizedBox.shrink();
+    final maks = widget.maks;
+    final dipotong = maks != null && galat.length > maks;
+    final tampil = dipotong && !_semua ? galat.take(maks) : galat;
     return Spanduk(
       nada: Nada.bahaya,
-      judul: judul,
+      judul: widget.judul,
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final g in galat) Padding(padding: const EdgeInsets.only(top: 2), child: Text('• $g')),
+          for (final g in tampil) Padding(padding: const EdgeInsets.only(top: 2), child: Text('• $g')),
+          if (dipotong)
+            TextButton(
+              key: const Key('galat-lihat-semua'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: Jarak.s2)),
+              onPressed: () => setState(() => _semua = !_semua),
+              child: Text(_semua ? 'Tampilkan lebih sedikit' : 'Lihat semua (${galat.length})'),
+            ),
         ],
       ),
     );

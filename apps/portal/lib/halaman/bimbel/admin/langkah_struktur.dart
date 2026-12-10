@@ -307,6 +307,18 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   /// Kotak satu butir (mapel, fase) di dalam kartu.
   static final BoxDecoration _kotakButir = BoxDecoration(color: Warna.tinta50, border: Border.all(color: Warna.garis), borderRadius: Sudut.rSedang);
 
+  /// Lebar kotak butir (dibagi skala teks) mulai dari mana mapel dan fase tampil satu baris per butir.
+  static const double _lebarSebaris = 600;
+
+  /// Mapel dan fase satu baris per butir bila kotaknya cukup lebar untuk teks sebesar ini: tujuh mapel muat di satu layar.
+  bool _sebaris(BoxConstraints c) => c.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= _lebarSebaris;
+
+  /// Label butir di kiri baris (layout sebaris), sejajar dengan kolom isian.
+  Widget _labelSebaris(String teks) => SizedBox(
+    width: 72,
+    child: Padding(padding: const EdgeInsets.only(top: Jarak.s4), child: Text(teks, style: Theme.of(context).textTheme.titleSmall)),
+  );
+
   Widget _kartuKelas() => KartuBagian(
     judul: 'Kelas',
     ikon: Icons.meeting_room_outlined,
@@ -379,65 +391,85 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
 
   Widget _barisMapel(int i) {
     final m = _mapel[i];
+    final nama = TextField(
+      controller: m.nama,
+      enabled: _aktif,
+      maxLength: Kontrak.batasMapelNamaMaks,
+      decoration: InputDecoration(labelText: 'Nama mapel ${i + 1}', counterText: ''),
+      onChanged: (_) => _padaSingkatan(m),
+    );
+    final singkatan = TextField(
+      controller: m.singkatan,
+      enabled: _aktif,
+      maxLength: Kontrak.batasMapelSingkatanMaks,
+      decoration: InputDecoration(labelText: 'Singkatan ${i + 1}', counterText: ''),
+      onChanged: (_) => _padaSingkatan(m),
+    );
+    final id = TextField(
+      controller: m.id,
+      enabled: _aktif,
+      maxLength: Kontrak.batasIdMapelMaks,
+      decoration: InputDecoration(labelText: 'Id ${i + 1}', helperText: 'huruf kecil', counterText: ''),
+      onChanged: (_) {
+        m.idManual = true;
+        _tandai();
+      },
+    );
+    final hapus = IconButton(tooltip: 'Hapus mapel ${i + 1}', onPressed: _aktif ? () => _hapusMapel(i) : null, icon: const Icon(Icons.delete_outline));
     return Container(
       padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s1, Jarak.s3),
       decoration: _kotakButir,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text('Mapel ${i + 1}', style: Theme.of(context).textTheme.titleSmall)),
-              IconButton(tooltip: 'Hapus mapel ${i + 1}', onPressed: _aktif ? () => _hapusMapel(i) : null, icon: const Icon(Icons.delete_outline)),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: Jarak.s2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: m.nama,
-                  enabled: _aktif,
-                  maxLength: Kontrak.batasMapelNamaMaks,
-                  decoration: InputDecoration(labelText: 'Nama mapel ${i + 1}', counterText: ''),
-                  onChanged: (_) => _padaSingkatan(m),
-                ),
-                const SizedBox(height: Jarak.s3),
-                Row(
+      child: LayoutBuilder(
+        builder: (context, c) => _sebaris(c)
+            ? Padding(
+                padding: const EdgeInsets.only(top: Jarak.s2),
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: m.singkatan,
-                        enabled: _aktif,
-                        maxLength: Kontrak.batasMapelSingkatanMaks,
-                        decoration: InputDecoration(labelText: 'Singkatan ${i + 1}', counterText: ''),
-                        onChanged: (_) => _padaSingkatan(m),
-                      ),
-                    ),
+                    _labelSebaris('Mapel ${i + 1}'),
+                    Expanded(flex: 4, child: nama),
                     const SizedBox(width: Jarak.s3),
-                    Expanded(
-                      child: TextField(
-                        controller: m.id,
-                        enabled: _aktif,
-                        maxLength: Kontrak.batasIdMapelMaks,
-                        decoration: InputDecoration(labelText: 'Id ${i + 1}', helperText: 'huruf kecil', counterText: ''),
-                        onChanged: (_) {
-                          m.idManual = true;
-                          _tandai();
-                        },
-                      ),
-                    ),
+                    Expanded(flex: 2, child: singkatan),
+                    const SizedBox(width: Jarak.s3),
+                    Expanded(flex: 2, child: id),
+                    Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: hapus),
                   ],
                 ),
-              ],
-            ),
-          ),
-        ],
+              )
+            : _barisMapelBertumpuk(i, nama, singkatan, id, hapus),
       ),
     );
   }
+
+  Widget _barisMapelBertumpuk(int i, Widget nama, Widget singkatan, Widget id, Widget hapus) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(child: Text('Mapel ${i + 1}', style: Theme.of(context).textTheme.titleSmall)),
+          hapus,
+        ],
+      ),
+      Padding(
+        padding: const EdgeInsets.only(right: Jarak.s2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            nama,
+            const SizedBox(height: Jarak.s3),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: singkatan),
+                const SizedBox(width: Jarak.s3),
+                Expanded(child: id),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 
   Widget _kartuFase() => KartuBagian(
     judul: 'Fase',
@@ -461,43 +493,58 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
 
   Widget _barisFase(int i) {
     final f = _fase[i];
+    final nama = TextField(
+      controller: f.nama,
+      enabled: _aktif,
+      maxLength: Kontrak.batasFaseNamaMaks,
+      decoration: InputDecoration(labelText: 'Nama fase ${i + 1}', counterText: ''),
+      onChanged: (_) => _tandai(),
+    );
+    final tanggal = Wrap(
+      spacing: Jarak.s2,
+      runSpacing: Jarak.s2,
+      children: [
+        TombolTanggal(label: 'Mulai', nilai: f.mulai, aktif: _aktif, padaPilih: () => _pilihTanggal(f, mulai: true)),
+        TombolTanggal(label: 'Selesai', nilai: f.selesai, aktif: _aktif, padaPilih: () => _pilihTanggal(f, mulai: false)),
+      ],
+    );
+    final hapus = IconButton(tooltip: 'Hapus fase ${i + 1}', onPressed: _aktif ? () => _hapusFase(i) : null, icon: const Icon(Icons.delete_outline));
     return Container(
       padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s1, Jarak.s3),
       decoration: _kotakButir,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text('Fase ${i + 1}', style: Theme.of(context).textTheme.titleSmall)),
-              IconButton(tooltip: 'Hapus fase ${i + 1}', onPressed: _aktif ? () => _hapusFase(i) : null, icon: const Icon(Icons.delete_outline)),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: Jarak.s2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: f.nama,
-                  enabled: _aktif,
-                  maxLength: Kontrak.batasFaseNamaMaks,
-                  decoration: InputDecoration(labelText: 'Nama fase ${i + 1}', counterText: ''),
-                  onChanged: (_) => _tandai(),
-                ),
-                const SizedBox(height: Jarak.s3),
-                Wrap(
-                  spacing: Jarak.s2,
-                  runSpacing: Jarak.s2,
+      child: LayoutBuilder(
+        builder: (context, c) => _sebaris(c)
+            ? Padding(
+                padding: const EdgeInsets.only(top: Jarak.s2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TombolTanggal(label: 'Mulai', nilai: f.mulai, aktif: _aktif, padaPilih: () => _pilihTanggal(f, mulai: true)),
-                    TombolTanggal(label: 'Selesai', nilai: f.selesai, aktif: _aktif, padaPilih: () => _pilihTanggal(f, mulai: false)),
+                    _labelSebaris('Fase ${i + 1}'),
+                    Expanded(flex: 2, child: nama),
+                    const SizedBox(width: Jarak.s3),
+                    Expanded(flex: 3, child: Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: tanggal)),
+                    Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: hapus),
                   ],
                 ),
-              ],
-            ),
-          ),
-        ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text('Fase ${i + 1}', style: Theme.of(context).textTheme.titleSmall)),
+                      hapus,
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: Jarak.s2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [nama, const SizedBox(height: Jarak.s3), tanggal],
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -584,7 +631,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
               ),
               if (galat.isNotEmpty) ...[
                 const SizedBox(height: Jarak.s3),
-                DaftarGalat(galat),
+                DaftarGalat(galat, maks: 5),
               ],
               const SizedBox(height: Jarak.s4),
               BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),

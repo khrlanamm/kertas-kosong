@@ -465,6 +465,22 @@ void main() {
       expect(find.descendant(of: sel('A_ppu_1'), matching: find.text('Bentrok')), findsOneWidget);
     });
 
+    testWidgets('daftar bentrok panjang: tiga baris dulu, Lihat semua membuka sisanya', (tester) async {
+      // Tujuh mapel kelas A di fase 1 pada jam yang sama: 21 pasangan bentrok.
+      final s = siapkan(daftar: semuaPertemuan(isi: (id) => id.startsWith('A_') && id.endsWith('_1') ? duaJam(1) : null));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(find.text('Ada 21 jadwal yang bertabrakan'), findsOneWidget);
+      final baris = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('peringatan-kelas|'));
+      expect(baris, findsNWidgets(3));
+      await ketuk(tester, find.byKey(const Key('lihat-semua-bentrok')));
+      expect(baris, findsNWidgets(21));
+      expect(find.text('Tampilkan lebih sedikit'), findsOneWidget);
+      await ketuk(tester, find.byKey(const Key('lihat-semua-bentrok')));
+      expect(baris, findsNWidgets(3));
+      expect(find.text('Lihat semua (21)'), findsOneWidget);
+    });
+
     testWidgets('bentrok orang memakai nama pengajar dari slot', (tester) async {
       final slot = [
         Slot(id: 'A_pu', kelas: 'A', mapel: 'pu', tentor: const [Orang(uid: 'u1', nama: 'Bu Sari')], tentorUid: const ['u1']),
