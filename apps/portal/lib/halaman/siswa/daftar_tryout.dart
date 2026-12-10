@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/bimbel/providers_bimbel.dart' show konteksSayaProvider;
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../util/waktu.dart';
@@ -36,7 +37,7 @@ class HalamanDaftarTryout extends ConsumerWidget {
               const KepalaHalaman(judul: 'Tryout', keterangan: 'Semangat, adik pejuang. Kerjakan tryout di sini.'),
               ujian.when(
                 loading: () => const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat()),
-                error: (e, _) => PesanGalat('Gagal memuat daftar tryout: $e'),
+                error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(ujianTerbitProvider)),
                 data: (semua) {
                   final daftar = semua.where((u) => u.programId == null || u.programId == programDiterima).toList();
                   return daftar.isEmpty
