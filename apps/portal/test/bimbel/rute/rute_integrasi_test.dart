@@ -488,10 +488,12 @@ void main() {
     testWidgets('admin: semua rute tanpa keanggotaan', (tester) async {
       await _mulai(tester, user: _admin, admin: true);
       expect(_jalur(tester), '/admin/program');
-      for (final lokasi in ['/admin/bank-soal', '/admin/bank-soal/s1', '/beranda', '/jadwal', '/pertemuan/p/A_pu_1', '/pertemuan/p/A_pu_1/qr', '/daftar']) {
+      for (final lokasi in ['/admin/bank-soal', '/admin/bank-soal/s1', '/jadwal', '/pertemuan/p/A_pu_1', '/pertemuan/p/A_pu_1/qr', '/daftar']) {
         await _ke(tester, lokasi);
         expect(_jalur(tester), lokasi, reason: lokasi);
       }
+      await _ke(tester, '/beranda');
+      expect(_jalur(tester), '/admin/program');
     });
 
     testWidgets('/admin dialihkan ke /admin/program', (tester) async {

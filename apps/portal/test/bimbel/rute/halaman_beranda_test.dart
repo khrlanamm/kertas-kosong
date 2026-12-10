@@ -162,15 +162,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.router.state.uri.path, '/daftar');
     });
-
-    testWidgets('admin: kartu penjelasan dengan tombol ke panel admin', (tester) async {
-      final h = await _pasang(tester, admin: true);
-      expect(find.text('Kamu masuk sebagai admin'), findsOneWidget);
-      expect(find.text('Belum terdaftar'), findsNothing);
-      await tester.tap(_tombol('Buka panel admin'));
-      await tester.pumpAndSettle();
-      expect(h.router.state.uri.path, '/admin/program');
-    });
   });
 
   group('menunggu', () {
@@ -410,7 +401,6 @@ void main() {
     final varian = <String, Future<void> Function(WidgetTester, double, double, double)>{
       'memuat': (t, w, h, s) => _pasang(t, isiKeanggotaan: false, tunggu: false, lebar: w, tinggi: h, skala: s),
       'belum terdaftar': (t, w, h, s) => _pasang(t, lebar: w, tinggi: h, skala: s),
-      'admin': (t, w, h, s) => _pasang(t, admin: true, lebar: w, tinggi: h, skala: s),
       'menunggu': (t, w, h, s) => _pasang(t, anggota: anggotaMenunggu(PeranProgram.fasilitator), program: programContoh(), lebar: w, tinggi: h, skala: s),
       'selesai': (t, w, h, s) => _pasang(t, anggota: anggotaDiterima(PeranProgram.peserta), program: programContoh(), waktu: waktuSesudahBerakhir, lebar: w, tinggi: h, skala: s),
       'selesai dengan konsultasi': (t, w, h, s) =>
@@ -449,7 +439,6 @@ void main() {
     const isi = <String, List<String>>{
       'memuat': ['Memuat berandamu'],
       'belum terdaftar': ['Belum terdaftar', 'Lihat program'],
-      'admin': ['Kamu masuk sebagai admin', 'Buka panel admin'],
       'menunggu': ['Pendaftaranmu sedang ditinjau panitia', 'Bimbel UTBK Angkatan Contoh', 'Batalkan pendaftaran'],
       'selesai': ['Program sudah selesai', 'Lihat peringkat', 'Buka perpustakaan', 'Daftar program baru'],
       'selesai dengan konsultasi': ['Program sudah selesai', 'Buka perpustakaan', 'Konsultasi jurusan', 'Daftar program baru'],

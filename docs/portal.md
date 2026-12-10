@@ -16,7 +16,7 @@ Portal punya dua bagian besar: program bimbel multi-fase (pendaftaran tiga peran
 
 ## 2. Peta rute
 
-Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk anggota program, dan `/daftar` untuk yang lain. Pengguna yang belum masuk dialihkan ke `/masuk`, yang belum memverifikasi email ke `/verifikasi-email`, dan yang belum punya profil ke `/lengkapi-profil`; tujuan asli dibawa lewat parameter `ke` dan dipulihkan setelahnya, termasuk untuk `/absen`. Non-admin tidak bisa membuka rute di bawah `/admin`. Rute khusus anggota dialihkan ke `/daftar` bagi yang bukan anggota. Alamat lama `/cbt` dialihkan ke `/` (dan website mengalihkan `/cbt` ke portal). Halaman verifikasi sertifikat `/v` dan `/v/<kode>` tidak pernah dialihkan: siapa pun yang memindai QR sertifikat bisa membukanya tanpa akun.
+Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk anggota program, dan `/daftar` untuk yang lain. Admin yang membuka `/beranda` juga dialihkan ke `/admin/program`, walau akunnya terdaftar di sebuah program. Pengguna yang belum masuk dialihkan ke `/masuk`, yang belum memverifikasi email ke `/verifikasi-email`, dan yang belum punya profil ke `/lengkapi-profil`; tujuan asli dibawa lewat parameter `ke` dan dipulihkan setelahnya, termasuk untuk `/absen`. Non-admin tidak bisa membuka rute di bawah `/admin`. Rute khusus anggota dialihkan ke `/daftar` bagi yang bukan anggota. Alamat lama `/cbt` dialihkan ke `/` (dan website mengalihkan `/cbt` ke portal). Halaman verifikasi sertifikat `/v` dan `/v/<kode>` tidak pernah dialihkan: siapa pun yang memindai QR sertifikat bisa membukanya tanpa akun.
 
 | Rute | Untuk | Isi |
 |---|---|---|

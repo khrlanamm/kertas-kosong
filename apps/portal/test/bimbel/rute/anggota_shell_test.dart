@@ -265,7 +265,7 @@ void main() {
       expect(find.byType(NavigationBar), findsNothing);
     });
 
-    testWidgets('menu akun: Profil dan Data saya; admin melihat Panel admin dan Tampilan anggota', (tester) async {
+    testWidgets('menu akun: Profil dan Data saya; hanya admin melihat Panel admin', (tester) async {
       await _buka(tester, _kasus[0]);
       await tester.tap(find.byTooltip('Akun'));
       await tester.pumpAndSettle();
@@ -274,7 +274,6 @@ void main() {
       expect(find.text('Keluar'), findsOneWidget);
       expect(find.text('Jadwal bimbel'), findsNothing);
       expect(find.text('Panel admin'), findsNothing);
-      expect(find.text('Tampilan anggota'), findsNothing);
     });
 
     testWidgets('menu akun admin', (tester) async {
@@ -282,7 +281,7 @@ void main() {
       await tester.tap(find.byTooltip('Akun'));
       await tester.pumpAndSettle();
       expect(find.text('Panel admin'), findsOneWidget);
-      expect(find.text('Tampilan anggota'), findsOneWidget);
+      expect(find.text('Tampilan anggota'), findsNothing);
       expect(find.text('Data saya'), findsOneWidget);
     });
   });

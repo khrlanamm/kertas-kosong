@@ -338,6 +338,12 @@ void main() {
       expect(_r('/', konteks: _anggota), '/beranda');
       expect(_r('/', konteks: _bukanAnggota), '/daftar');
     });
+
+    test('/beranda admin ke /admin/program, juga bila terdaftar di program', () {
+      expect(_r('/beranda', profil: _admin), '/admin/program');
+      expect(_r('/beranda', profil: _admin, konteks: _bukanAnggota), '/admin/program');
+      expect(_r('/beranda/', profil: _admin), '/admin/program');
+    });
   });
 
   group('rute admin', () {
@@ -392,8 +398,8 @@ void main() {
       }
     });
 
-    test('admin boleh walau tanpa konteks', () {
-      for (final l in khusus) {
+    test('admin boleh walau tanpa konteks, kecuali /beranda', () {
+      for (final l in khusus.where((l) => l != '/beranda')) {
         expect(_r(l, profil: _admin, konteks: _bukanAnggota), isNull, reason: l);
       }
     });

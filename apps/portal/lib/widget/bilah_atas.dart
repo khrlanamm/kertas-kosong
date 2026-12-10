@@ -28,8 +28,6 @@ class MenuAkun extends ConsumerWidget {
             context.push(Rute.sertifikat);
           case 'dataSaya':
             context.push(Rute.dataSaya);
-          case 'anggota':
-            context.go(Rute.beranda);
           case 'admin':
             context.go(Rute.adminProgram);
           case 'keluar':
@@ -51,16 +49,11 @@ class MenuAkun extends ConsumerWidget {
           value: 'dataSaya',
           child: ListTile(leading: Icon(Icons.privacy_tip_outlined), title: Text('Data saya')),
         ),
-        if (pengguna?.admin ?? false) ...[
+        if (pengguna?.admin ?? false)
           const PopupMenuItem(
             value: 'admin',
             child: ListTile(leading: Icon(Icons.admin_panel_settings_outlined), title: Text('Panel admin')),
           ),
-          const PopupMenuItem(
-            value: 'anggota',
-            child: ListTile(leading: Icon(Icons.school_outlined), title: Text('Tampilan anggota')),
-          ),
-        ],
         const PopupMenuItem(
           value: 'keluar',
           child: ListTile(leading: Icon(Icons.logout), title: Text('Keluar')),

@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/bimbel/providers_sertifikat.dart' show sertifikatSayaProvider;
-import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
@@ -118,20 +117,11 @@ class _RincianPendaftaran extends StatelessWidget {
   );
 }
 
-class _TanpaKonteks extends ConsumerWidget {
+class _TanpaKonteks extends StatelessWidget {
   const _TanpaKonteks();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final admin = ref.watch(penggunaProvider).value?.admin ?? false;
-    if (admin) {
-      return _KartuPengarah(
-        ikon: Icons.admin_panel_settings_outlined,
-        judul: 'Kamu masuk sebagai admin',
-        pesan: 'Beranda anggota terisi bila akunmu terdaftar di sebuah program. Kelola program dan pendaftar lewat panel admin.',
-        aksi: [FilledButton(onPressed: () => context.go(Rute.adminProgram), child: const Text('Buka panel admin'))],
-      );
-    }
+  Widget build(BuildContext context) {
     return _KartuPengarah(
       ikon: Icons.how_to_reg_outlined,
       judul: 'Belum terdaftar',

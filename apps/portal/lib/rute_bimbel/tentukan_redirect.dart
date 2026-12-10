@@ -92,7 +92,8 @@ String _gerbang(String halaman, String? tujuan) =>
 /// Urutan: `/cbt` ke `/`; `/v` (verifikasi sertifikat) selalu boleh; tunggu login dan profil (dan konteks untuk non-admin); belum masuk ke `/masuk`; email belum
 /// terverifikasi ke `/verifikasi-email`; profil belum ada ke `/lengkapi-profil`; non-admin dengan profil belum lengkap juga
 /// ditahan di `/lengkapi-profil` (hanya `/data-saya` yang tetap terbuka); keluar dari halaman gerbang ke tujuan asli
-/// (`ke`) bila layak; `/` ke beranda menurut peran; lalu pembatasan rute admin dan rute khusus anggota.
+/// (`ke`) bila layak; `/` ke beranda menurut peran, dan `/beranda` admin ke panel admin; lalu pembatasan rute admin dan rute
+/// khusus anggota.
 ///
 /// [ingatTujuan] false (sesudah tombol Keluar) membuat halaman masuk tidak membawa `ke`: akun berikutnya tidak boleh dibawa
 /// ke halaman terakhir akun sebelumnya.
@@ -148,6 +149,8 @@ String? tentukanRedirect({
   final rumah = anggota ? '/beranda' : '/daftar';
 
   if (di == '/') return admin ? '/admin/program' : rumah;
+  // Beranda admin adalah panel admin, juga bila akunnya terdaftar di sebuah program.
+  if (admin && di == '/beranda') return '/admin/program';
   if (!admin && _awalan(di, '/admin')) return rumah;
   if (!admin && !anggota && _awalanAnggota.any((a) => _awalan(di, a))) return '/daftar';
   return null;
