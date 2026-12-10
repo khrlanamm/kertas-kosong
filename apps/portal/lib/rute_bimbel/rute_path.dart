@@ -62,6 +62,9 @@ abstract final class Rute {
   /// "Kembali ke formulir" dan kembali ke sana setelah disimpan. Profil hanya memakainya bila tujuan itu aman (`layak`).
   static String profilKe(String? ke) => ke == null || ke.isEmpty ? profil : '$profil?ke=${Uri.encodeQueryComponent(ke)}';
 
+  /// `/data-saya` yang langsung menggulir ke satu bagian ([bagian] = id bagian halaman Data saya, mis. `hapus-akun`).
+  static String dataSayaBagian(String bagian) => '$dataSaya?bagian=${Uri.encodeQueryComponent(bagian)}';
+
   static String soalSayaDetail(String soalId) => '$soalSaya/${_k(soalId)}';
 
   static String pertemuan(String programId, String pertemuanId) => '/pertemuan/${_k(programId)}/${_k(pertemuanId)}';

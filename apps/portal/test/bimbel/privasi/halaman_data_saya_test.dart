@@ -101,6 +101,22 @@ void main() {
       expect(find.textContaining('jejak tindakan pengurus', findRichText: true, skipOffstage: false), findsWidgets);
     });
 
+    testWidgets('dibuka dari tombol hapus akun di Profil (?bagian=hapus-akun): blok Hapus akun saya langsung terlihat', (tester) async {
+      await pasangDataSaya(tester, isi: _isiSemua, sesi: [sesiContoh()], ujian: [ujianContoh()], awal: '/data-saya?bagian=hapus-akun');
+      await tester.pumpAndSettle();
+      final layar = tester.getRect(find.byType(Scaffold).first);
+      final tombol = tester.getRect(_tombol('Hapus akun saya').first);
+      expect(layar.contains(tombol.center), isTrue, reason: 'tombol hapus akun terlihat tanpa menggulir');
+      expect(tester.getRect(find.text('Lompat ke bagian')).bottom, lessThan(layar.top), reason: 'halaman sudah tergulir ke bawah');
+    });
+
+    testWidgets('bagian yang tidak dikenal diabaikan: halaman dibuka dari atas', (tester) async {
+      await pasangDataSaya(tester, isi: _isiSemua, awal: '/data-saya?bagian=entah');
+      await tester.pumpAndSettle();
+      expect(find.text('Lompat ke bagian'), findsOneWidget);
+      expect(tester.getRect(find.text('Lompat ke bagian')).top, greaterThan(0));
+    });
+
     testWidgets('tentor hanya melihat bagian yang berlaku untuk staf', (tester) async {
       await pasangDataSaya(
         tester,

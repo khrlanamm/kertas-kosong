@@ -29,7 +29,7 @@ const String pesanHapusDiproses = 'Penghapusan sedang diproses. Kamu dikeluarkan
 /// Aksi yang mengubah atau menghapus data: keluar dari program, hapus akun, dan permintaan menurunkan rekaman. Tiap aksi
 /// menjelaskan dengan bahasa awam apa yang dihapus dan apa yang tidak, sejalan dengan kebijakan privasi.
 class AksiAkun extends ConsumerStatefulWidget {
-  const AksiAkun({super.key, required this.anggota, this.program, required this.admin, this.profilMemuat = false});
+  const AksiAkun({super.key, required this.anggota, this.program, required this.admin, this.profilMemuat = false, this.kunciHapus});
 
   final Keanggotaan? anggota;
   final ProgramBimbel? program;
@@ -39,6 +39,9 @@ class AksiAkun extends ConsumerStatefulWidget {
 
   /// Jenis akun belum diketahui: hapus akun belum boleh ditekan.
   final bool profilMemuat;
+
+  /// Penanda blok "Hapus akun saya", supaya halaman bisa menggulir langsung ke sana (tombol hapus akun di Profil).
+  final Key? kunciHapus;
 
   @override
   ConsumerState<AksiAkun> createState() => _AksiAkunState();
@@ -162,6 +165,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
           const SizedBox(height: Jarak.s5),
         ],
         _Blok(
+          key: widget.kunciHapus,
           bahaya: true,
           judul: 'Hapus akun saya',
           judulStyle: tema.titleSmall,
@@ -201,7 +205,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
 /// Satu aksi: judul, penjelasan, catatan opsional, dan tombol. [bahaya] membingkainya dengan warna nada bahaya, untuk
 /// tindakan yang menghapus seluruh akun.
 class _Blok extends StatelessWidget {
-  const _Blok({required this.judul, this.judulStyle, required this.penjelasan, this.catatan, required this.tombol, this.bahaya = false});
+  const _Blok({super.key, required this.judul, this.judulStyle, required this.penjelasan, this.catatan, required this.tombol, this.bahaya = false});
 
   final String judul;
   final TextStyle? judulStyle;

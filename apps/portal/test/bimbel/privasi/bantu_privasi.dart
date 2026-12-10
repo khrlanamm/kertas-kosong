@@ -213,10 +213,10 @@ Pendaftar pendaftarLama(String pid) => Pendaftar(
   data: const Pengguna(uid: uidSaya, nama: 'Rani Contoh', email: 'rani@contoh.id', peran: Peran.siswa),
 );
 
-GoRouter routerData() => GoRouter(
-  initialLocation: '/data-saya',
+GoRouter routerData({String awal = '/data-saya'}) => GoRouter(
+  initialLocation: awal,
   routes: [
-    GoRoute(path: '/data-saya', builder: (context, state) => const HalamanDataSaya()),
+    GoRoute(path: '/data-saya', builder: (context, state) => HalamanDataSaya(bagian: state.uri.queryParameters['bagian'])),
     for (final p in ['/daftar', '/masuk', '/beranda', '/profil'])
       GoRoute(path: p, builder: (context, state) => Scaffold(appBar: AppBar(), body: Center(child: Text('tujuan $p')))),
   ],
@@ -254,6 +254,7 @@ Future<HasilPasang> pasangDataSaya(
   List<Override> tambahan = const [],
   FakeRepoSertifikat? sertifikat,
   bool soalBankMemuat = false,
+  String awal = '/data-saya',
 }) async {
   final repo = FakeRepoBimbel();
   addTearDown(repo.tutup);
@@ -274,7 +275,7 @@ Future<HasilPasang> pasangDataSaya(
   final l = lama ?? FungsiLamaPalsu();
   final a = auth ?? AuthLayananPalsu();
   final unduhan = PencatatUnduhan();
-  final router = routerData();
+  final router = routerData(awal: awal);
   await pasangRouter(
     tester,
     router,

@@ -232,17 +232,14 @@ void main() {
     });
   });
 
-  testWidgets('hapus akun lama tetap memanggil fungsi lama', (tester) async {
+  testWidgets('hapus akun membuka blok Hapus akun saya di Data saya, tanpa dialog dan tanpa memanggil fungsi', (tester) async {
     final h = await _pasang(tester);
+    expect(find.textContaining('Penghapusannya ada di halaman Data saya'), findsOneWidget);
     await _ketuk(tester, find.text('Hapus akun dan data saya'));
-    await tester.enterText(find.byType(TextField).last, 'HAPUS');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Hapus akun'));
-    // Setelah berhasil, profil tetap "sibuk" sampai router memindahkan layar, jadi jangan menunggu animasinya selesai.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(h.lama.hapusDipanggil, 1);
-    expect(h.auth.keluarDipanggil, 1);
+    expect(find.text('Hapus akun?'), findsNothing);
+    expect(h.router.state.uri.toString(), '/data-saya?bagian=hapus-akun');
+    expect(h.lama.hapusDipanggil, 0);
+    expect(h.auth.keluarDipanggil, 0);
   });
 
   testWidgets('admin tidak melihat tombol hapus akun tetapi tetap melihat versi dan Data saya', (tester) async {

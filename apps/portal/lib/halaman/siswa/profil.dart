@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
-import '../../layanan/fungsi.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../rute_bimbel/tentukan_redirect.dart' show layak;
 import '../../tema.dart';
@@ -29,8 +28,6 @@ class HalamanProfil extends ConsumerStatefulWidget {
 }
 
 class _HalamanProfilState extends ConsumerState<HalamanProfil> {
-  bool _sibuk = false;
-
   /// Isian profil berbeda dari yang tersimpan. Kembali lewat tombol, gestur, atau rute lain (onExit di rute.dart) bertanya dulu.
   bool _berubah = false;
   late final PenandaSuntingan _penanda;
@@ -78,28 +75,6 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
 
   void _kembali() => context.canPop() ? context.pop() : context.go(_ke ?? Rute.beranda);
 
-  Future<void> _hapusAkun() async {
-    final ya = await konfirmasiKetik(
-      context,
-      judul: 'Hapus akun?',
-      isi: 'Profil, pendaftaran, dan hasil tryout kamu akan dihapus permanen dan tidak bisa dikembalikan.',
-      ya: 'Hapus akun',
-    );
-    if (!ya || !mounted) return;
-    final fungsi = ref.read(fungsiProvider);
-    final auth = ref.read(layananAuthProvider);
-    setState(() => _sibuk = true);
-    try {
-      await fungsi.hapusAkunSaya();
-      await auth.keluar();
-    } catch (e) {
-      if (mounted) {
-        setState(() => _sibuk = false);
-        tampilkanPesan(context, pesanGalat(e), galat: true);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = ref.watch(penggunaProvider).value;
@@ -136,7 +111,7 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                         pesan: 'Lengkapi atau ubah datanya, lalu tekan "Simpan perubahan". Kamu otomatis kembali ke formulir.',
                         aksi: OutlinedButton.icon(
                           key: const ValueKey('tombol-kembali-formulir'),
-                          onPressed: _sibuk ? null : () => _tinggalkan(() => _kembaliKe(ke)),
+                          onPressed: () => _tinggalkan(() => _kembaliKe(ke)),
                           icon: const Icon(Icons.arrow_back),
                           label: const Text('Kembali ke formulir'),
                         ),
@@ -181,13 +156,16 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                     ),
                     if (!p.admin) ...[
                       const SizedBox(height: Jarak.s8),
+                      // Penghapusan hanya ada di Data saya (satu jalur, dengan rincian data yang terhapus dan yang tetap ada);
+                      // Profil tetap pintu masuknya, sesuai kebijakan privasi dan FAQ situs.
                       Spanduk(
                         nada: Nada.bahaya,
                         ikon: Icons.delete_outline,
                         judul: 'Hapus akun',
-                        pesan: 'Akun dan semua datamu dihapus permanen. Tindakan ini tidak bisa dibatalkan.',
+                        pesan: 'Akun dan semua datamu dihapus permanen. Penghapusannya ada di halaman Data saya, beserta rincian data yang ikut terhapus dan yang tetap ada.',
                         aksi: TextButton.icon(
-                          onPressed: _sibuk ? null : _hapusAkun,
+                          key: const ValueKey('profil-hapus-akun'),
+                          onPressed: () => context.push(Rute.dataSayaBagian('hapus-akun')),
                           style: TextButton.styleFrom(
                             foregroundColor: Warna.salah,
                             backgroundColor: Colors.white,

@@ -27,9 +27,13 @@ import 'kabar_saya.dart';
 
 /// Data saya (`/data-saya`): ringkasan semua data milik akun di portal, unduhan salinannya, dan aksi untuk keluar dari
 /// program, menghapus akun, atau meminta rekaman diturunkan (kontrak bagian 8.2, 8.9, 8.11, 12). Daftar lompat di atas
-/// membawa ke tiap bagian dengan satu ketukan.
+/// membawa ke tiap bagian dengan satu ketukan. Query [bagian] (mis. `hapus-akun` dari tombol hapus akun di Profil) menggulir ke
+/// bagian itu sekali, sesudah semua bagian selesai dimuat supaya posisinya tidak bergeser lagi.
 class HalamanDataSaya extends ConsumerStatefulWidget {
-  const HalamanDataSaya({super.key});
+  const HalamanDataSaya({super.key, this.bagian});
+
+  /// Id bagian tujuan (kunci di `_kunci`); id yang tidak dikenal diabaikan.
+  final String? bagian;
 
   @override
   ConsumerState<HalamanDataSaya> createState() => _HalamanDataSayaState();
@@ -38,9 +42,12 @@ class HalamanDataSaya extends ConsumerStatefulWidget {
 class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
   bool _mengunduh = false;
 
+  /// Lompatan ke [HalamanDataSaya.bagian] sudah dijadwalkan; hanya sekali per halaman.
+  bool _sudahLompat = false;
+
   /// Penanda tiap bagian untuk daftar lompat di atas halaman.
   final Map<String, GlobalKey> _kunci = {
-    for (final id in ['profil', 'keanggotaan', 'poin', 'staf', 'soal', 'lain', 'tryout', 'kabar', 'sertifikat', 'kelola']) id: GlobalKey(debugLabel: 'data-saya-$id'),
+    for (final id in ['profil', 'keanggotaan', 'poin', 'staf', 'soal', 'lain', 'tryout', 'kabar', 'sertifikat', 'kelola', 'hapus-akun']) id: GlobalKey(debugLabel: 'data-saya-$id'),
   };
 
   void _lompat(String id) {
@@ -137,6 +144,13 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
     final d = ref.watch(dataSayaProvider);
     final k = d.anggota;
     final pid = k?.programId ?? '';
+    final tujuan = widget.bagian;
+    if (tujuan != null && !_sudahLompat && !d.masihMemuat && _kunci.containsKey(tujuan)) {
+      _sudahLompat = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _lompat(tujuan);
+      });
+    }
     const jarak = SizedBox(height: Jarak.s4);
     final catatan = Theme.of(context).textTheme.bodySmall;
     return Scaffold(
@@ -346,7 +360,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                 judul: 'Kelola datamu',
                 ikon: Icons.manage_accounts_outlined,
                 keterangan: 'Tindakan di bawah ini tidak bisa dibatalkan.',
-                child: AksiAkun(anggota: k, program: d.program, admin: d.admin, profilMemuat: d.pengguna.isLoading),
+                child: AksiAkun(anggota: k, program: d.program, admin: d.admin, profilMemuat: d.pengguna.isLoading, kunciHapus: _kunci['hapus-akun']),
               ),
             ],
           ),

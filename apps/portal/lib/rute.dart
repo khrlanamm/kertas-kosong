@@ -133,7 +133,7 @@ List<RouteBase> tabelRute() => [
   GoRoute(path: Rute.lengkapiProfil, builder: (context, state) => HalamanLengkapiProfil(ke: state.uri.queryParameters['ke'])),
   // onExit: Back peramban dan go() dari menu tidak lewat PopScope halaman Profil.
   GoRoute(path: Rute.profil, onExit: tanyaBuangSuntingan, builder: (context, state) => HalamanProfil(ke: state.uri.queryParameters['ke'])),
-  GoRoute(path: Rute.dataSaya, builder: (context, state) => const HalamanDataSaya()),
+  GoRoute(path: Rute.dataSaya, builder: (context, state) => HalamanDataSaya(bagian: state.uri.queryParameters['bagian'])),
   GoRoute(path: Rute.kabar, builder: (context, state) => const HalamanKabar()),
   GoRoute(path: Rute.sertifikat, builder: (context, state) => const HalamanSertifikat()),
   GoRoute(
