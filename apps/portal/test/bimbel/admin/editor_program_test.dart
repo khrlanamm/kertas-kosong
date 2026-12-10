@@ -11,6 +11,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_penempatan.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_hadiah.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_kabar.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_struktur.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -176,6 +177,50 @@ void main() {
     expect([for (final k in h.fungsi.kunciPanggilan) if (k != '${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramKesiapan}') k], ['${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramSimpan}']);
   });
 
+  group('bilah Simpan menempel di bawah', () {
+    final tombol = find.byKey(const Key('simpan-langkah'));
+
+    testWidgets('Struktur yang digulir 2000 px: tombol Simpan tetap di layar dan menyimpan', (tester) async {
+      final program = programUbah();
+      final h = await _buka(tester, program, tab: 'struktur', fungsi: fungsiEditorSimpan(program.id), lebar: 1280, tinggi: 800);
+      expect(tombol, findsOneWidget);
+      expect(find.text('Tersimpan'), findsOneWidget);
+      await isi(tester, _kolom('Nama mapel 1'), 'Penalaran Umum Baru');
+      await tester.drag(find.byType(LangkahStruktur), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      final kotak = tester.getRect(tombol);
+      expect(kotak.bottom, lessThanOrEqualTo(800));
+      expect(kotak.top, greaterThan(400), reason: 'bilah di tepi bawah editor');
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      final p = h.fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan).single;
+      expect((p.data['perubahan'] as Map).keys, ['kelas', 'mapel', 'fase']);
+      expect(find.text('Tersimpan'), findsOneWidget);
+    });
+
+    testWidgets('tombol nonaktif tanpa perubahan; hanya ada satu tombol Simpan', (tester) async {
+      await _buka(tester, programUbah(), tab: 'poin', lebar: 1280, tinggi: 800);
+      expect(tester.widget<FilledButton>(tombol).onPressed, isNull);
+      await isi(tester, _kolom('Poin hadir'), '30');
+      expect(tester.widget<FilledButton>(tombol).onPressed, isNotNull);
+      expect(_simpan, findsOneWidget);
+    });
+
+    testWidgets('tanpa bilah di langkah Jadwal (simpan sendiri) dan di program selesai', (tester) async {
+      await _buka(tester, programUbah(), tab: 'jadwal');
+      expect(find.byType(LangkahJadwal), findsOneWidget);
+      expect(tombol, findsNothing);
+      await ketuk(tester, _langkah('poin'));
+      expect(tombol, findsOneWidget);
+      await ketuk(tester, _langkah('jadwal'));
+      expect(tombol, findsNothing, reason: 'bilah dilepas saat langkahnya ditutup');
+
+      await _buka(tester, programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'), tab: 'poin');
+      expect(tombol, findsNothing);
+      expect(find.text('Tersimpan'), findsNothing);
+    });
+  });
+
   testWidgets('konflik token: pesan server, tombol Muat ulang, dan konfirmasi sebelum membuang perubahan', (tester) async {
     final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableKelolaProgram, const GalatBimbel(kode: 'aborted', pesan: 'Data sudah diubah orang lain. Muat ulang.'), aksi: Kontrak.aksiKelolaProgramSimpan);
     await _buka(tester, programUbah(), tab: 'poin', fungsi: fungsi);
@@ -251,7 +296,9 @@ void main() {
     h.repo.isiProgram(program.id, programUbah(timpa: {'diperbarui': ts(DateTime.utc(2027, 1, 2, 4))}));
     await tester.pumpAndSettle();
     expect(find.textContaining('baru saja diubah orang lain'), findsNothing);
-    // Simpan lagi memakai token baru.
+    // Simpan lagi memakai token baru. Tunggu pesan "Perubahan disimpan." hilang: pesan itu menutupi bilah Simpan di bawah.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await isi(tester, _kolom('Poin hadir'), '31');
     await ketuk(tester, _simpan);
     final panggilan = h.fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan);

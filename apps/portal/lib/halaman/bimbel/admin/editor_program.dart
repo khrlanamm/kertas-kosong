@@ -10,6 +10,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -126,6 +127,9 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   bool _konflik = false;
   List<String> _peringatan = const [];
 
+  /// Tombol Simpan langkah yang sedang dibuka (lewat [BarisSimpan] langkahnya), ditampilkan di bilah yang menempel di bawah.
+  final PengendaliBilahSimpan _bilahSimpan = PengendaliBilahSimpan();
+
   /// Kunci chip langkah di ponsel, supaya chip aktif bisa digulir ke tengah deretan.
   final Map<String, GlobalKey> _kunciChip = {};
 
@@ -150,6 +154,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _penanda.lepas(this);
+    _bilahSimpan.dispose();
     super.dispose();
   }
 
@@ -367,7 +372,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
           _pilih(p, n.langkah, bagian: n.bagian);
           return true;
         },
-        child: SaluranBerubah(padaBerubah: konteks.padaBerubah, child: langkah),
+        child: SaluranBerubah(
+          padaBerubah: konteks.padaBerubah,
+          child: WadahBilahSimpan(pengendali: _bilahSimpan, child: langkah),
+        ),
       ),
     );
   }
@@ -528,6 +536,21 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
           ),
       ],
     );
+    // Keyboard terbuka di ponsel: tidak ada bilah bawah (ruang isian sempit), tombol Simpan pindah ke kanan baris status,
+    // di luar ruang gulirnya supaya selalu terlihat.
+    final simpanRingkas = ListenableBuilder(
+      listenable: _bilahSimpan,
+      builder: (context, _) => !_bilahSimpan.aktif
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(left: Jarak.s2),
+              child: FilledButton.tonal(
+                key: const Key('simpan-langkah'),
+                onPressed: _bilahSimpan.bisaSimpan ? _bilahSimpan.simpan : null,
+                child: Text(_bilahSimpan.keadaan.sibuk ? 'Menyimpan...' : 'Simpan'),
+              ),
+            ),
+    );
     final spanduk = <Widget>[
       if (selesai || dihapus) ...[
         const SizedBox(height: Jarak.s3),
@@ -575,10 +598,17 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
                 children: [
                   Flexible(
                     flex: ringkas ? 1 : 0,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: ringkas ? double.infinity : c.maxHeight / 2),
-                      child: SingleChildScrollView(primary: false, child: statusBaris),
-                    ),
+                    child: ringkas
+                        ? Row(
+                            children: [
+                              Expanded(child: SingleChildScrollView(primary: false, child: statusBaris)),
+                              simpanRingkas,
+                            ],
+                          )
+                        : ConstrainedBox(
+                            constraints: BoxConstraints(maxHeight: c.maxHeight / 2),
+                            child: SingleChildScrollView(primary: false, child: statusBaris),
+                          ),
                   ),
                   Flexible(
                     flex: spandukTerlihat ? 1 : 0,
@@ -611,6 +641,32 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       ),
     );
   }
+
+  /// Bilah Simpan yang menempel di bawah isi langkah: penanda "Belum disimpan"/"Tersimpan" dan tombol Simpan langkah yang
+  /// sedang dibuka. Hanya untuk langkah berisian yang bisa diubah (yang memasang [BarisSimpan]); tidak tampil di ponsel saat
+  /// keyboard terbuka ([ringkas]): tombolnya ada di baris status.
+  Widget _bilahBawah({required bool ringkas}) => ListenableBuilder(
+    listenable: _bilahSimpan,
+    builder: (context, _) {
+      if (!_bilahSimpan.aktif || ringkas) return const SizedBox.shrink();
+      final (:berubah, :sibuk) = _bilahSimpan.keadaan;
+      return BilahAksi(
+        keterangan: PenandaSimpan(berubah: berubah),
+        aksi: [
+          FilledButton(
+            key: const Key('simpan-langkah'),
+            onPressed: _bilahSimpan.bisaSimpan ? _bilahSimpan.simpan : null,
+            child: sibuk
+                ? const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)), SizedBox(width: 10), Flexible(child: Text('Menyimpan...'))],
+                  )
+                : const Text('Simpan'),
+          ),
+        ],
+      );
+    },
+  );
 
   Widget _kerangka(ProgramBimbel p) {
     // Token: diambil saat pertama dimuat, dan setelah simpanan sendiri bila data berikutnya sudah masuk.
@@ -682,6 +738,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
                         atas,
                         const Divider(height: 1),
                         Expanded(child: isi),
+                        _bilahBawah(ringkas: ringkas),
                       ],
                     ),
                   ),
@@ -693,6 +750,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
                   ColoredBox(color: Colors.white, child: _deretChip(p, aktif)),
                   const Divider(height: 1),
                   Expanded(child: isi),
+                  _bilahBawah(ringkas: ringkas),
                 ],
               ),
       ),

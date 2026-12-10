@@ -349,8 +349,71 @@ class DaftarGalat extends StatelessWidget {
   }
 }
 
+/// Keadaan tombol Simpan langkah yang sedang dibuka, untuk bilah Simpan editor program yang menempel di bawah. Satu pemilik
+/// sekaligus: [BarisSimpan] langkah yang terpasang mendaftar dan memperbarui keadaannya, dan melepasnya saat dibuang.
+class PengendaliBilahSimpan extends ChangeNotifier {
+  Object? _pemilik;
+  bool _berubah = false;
+  bool _sibuk = false;
+  VoidCallback? _padaSimpan;
+  bool _dibuang = false;
+
+  /// Ada langkah yang memakai bilah Simpan.
+  bool get aktif => _pemilik != null;
+  ({bool berubah, bool sibuk}) get keadaan => (berubah: _berubah, sibuk: _sibuk);
+
+  /// Tombol Simpan bisa ditekan.
+  bool get bisaSimpan => aktif && _berubah && !_sibuk;
+
+  void simpan() {
+    if (bisaSimpan) _padaSimpan?.call();
+  }
+
+  void daftar(Object pemilik, {required bool berubah, required bool sibuk, required VoidCallback padaSimpan}) {
+    if (_dibuang) return;
+    final berganti = _pemilik != pemilik || _berubah != berubah || _sibuk != sibuk;
+    _pemilik = pemilik;
+    _berubah = berubah;
+    _sibuk = sibuk;
+    _padaSimpan = padaSimpan;
+    if (berganti) notifyListeners();
+  }
+
+  void lepas(Object pemilik) {
+    if (_dibuang || _pemilik != pemilik) return;
+    _pemilik = null;
+    _padaSimpan = null;
+    _berubah = false;
+    _sibuk = false;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _dibuang = true;
+    super.dispose();
+  }
+}
+
+/// Memberi [PengendaliBilahSimpan] editor ke langkah di bawahnya. Tanpa wadah ini (langkah dipasang sendiri) [BarisSimpan]
+/// tampil di tempatnya.
+class WadahBilahSimpan extends InheritedWidget {
+  const WadahBilahSimpan({super.key, required this.pengendali, required super.child});
+
+  final PengendaliBilahSimpan pengendali;
+
+  static PengendaliBilahSimpan? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<WadahBilahSimpan>()?.pengendali;
+
+  @override
+  bool updateShouldNotify(WadahBilahSimpan lama) => pengendali != lama.pengendali;
+}
+
 /// Tombol Simpan sebuah langkah dengan penanda "Belum disimpan". Dinonaktifkan selama proses dan bila tidak ada perubahan.
-class BarisSimpan extends StatelessWidget {
+///
+/// Di dalam editor program ([WadahBilahSimpan]) tombolnya pindah ke bilah yang menempel di bawah editor, jadi tetap terlihat
+/// walau isi langkah panjang: baris ini hanya mendaftarkan keadaannya (sesudah frame) dan tidak menggambar apa pun. Di luar
+/// editor baris ini tampil di tempatnya. [bacaSaja]: tanpa tombol, juga tanpa bilah.
+class BarisSimpan extends StatefulWidget {
   const BarisSimpan({super.key, required this.berubah, required this.sibuk, required this.padaSimpan, this.bacaSaja = false});
 
   final bool berubah;
@@ -359,15 +422,73 @@ class BarisSimpan extends StatelessWidget {
   final bool bacaSaja;
 
   @override
+  State<BarisSimpan> createState() => _BarisSimpanState();
+}
+
+class _BarisSimpanState extends State<BarisSimpan> {
+  PengendaliBilahSimpan? _wadah;
+  bool _dijadwalkan = false;
+
+  /// Kirim keadaan terbaru ke bilah sesudah frame: bilah ada di atas langkah ini, jadi tidak boleh dibangun ulang dari sini
+  /// selagi pohon widget sedang dibangun.
+  void _kirim() {
+    if (_wadah == null || _dijadwalkan) return;
+    _dijadwalkan = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _dijadwalkan = false;
+        final w = _wadah;
+        if (!mounted || w == null) return;
+        if (widget.bacaSaja) {
+          w.lepas(this);
+        } else {
+          w.daftar(this, berubah: widget.berubah, sibuk: widget.sibuk, padaSimpan: () => widget.padaSimpan());
+        }
+      })
+      ..ensureVisualUpdate();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final baru = WadahBilahSimpan.maybeOf(context);
+    if (baru != _wadah) {
+      final lama = _wadah;
+      if (lama != null) WidgetsBinding.instance.addPostFrameCallback((_) => lama.lepas(this));
+      _wadah = baru;
+    }
+    _kirim();
+  }
+
+  @override
+  void didUpdateWidget(BarisSimpan lama) {
+    super.didUpdateWidget(lama);
+    if (lama.berubah != widget.berubah || lama.sibuk != widget.sibuk || lama.bacaSaja != widget.bacaSaja) _kirim();
+  }
+
+  @override
+  void dispose() {
+    final w = _wadah;
+    if (w != null) {
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => w.lepas(this))
+        ..ensureVisualUpdate();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (bacaSaja) return const SizedBox.shrink();
+    if (widget.bacaSaja || _wadah != null) return const SizedBox.shrink();
+    final berubah = widget.berubah;
+    final sibuk = widget.sibuk;
     return Wrap(
       spacing: Jarak.s4,
       runSpacing: Jarak.s2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         FilledButton(
-          onPressed: !berubah || sibuk ? null : padaSimpan,
+          onPressed: !berubah || sibuk ? null : widget.padaSimpan,
           child: sibuk
               ? const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -375,19 +496,29 @@ class BarisSimpan extends StatelessWidget {
                 )
               : const Text('Simpan'),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(berubah ? Icons.edit_note : Icons.check_circle_outline, size: 20, color: berubah ? Warna.raguTeks : Warna.benar),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(berubah ? 'Belum disimpan' : 'Tersimpan', style: TextStyle(color: berubah ? Warna.raguTeks : Warna.benar, fontWeight: FontWeight.w600)),
-            ),
-          ],
-        ),
+        PenandaSimpan(berubah: berubah),
       ],
     );
   }
+}
+
+/// Ikon dan teks "Belum disimpan" atau "Tersimpan".
+class PenandaSimpan extends StatelessWidget {
+  const PenandaSimpan({super.key, required this.berubah});
+
+  final bool berubah;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(berubah ? Icons.edit_note : Icons.check_circle_outline, size: 20, color: berubah ? Warna.raguTeks : Warna.benar),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(berubah ? 'Belum disimpan' : 'Tersimpan', style: TextStyle(color: berubah ? Warna.raguTeks : Warna.benar, fontWeight: FontWeight.w600)),
+      ),
+    ],
+  );
 }
 
 /// Kolom angka bulat (digit saja) dengan label dan keterangan galat.
