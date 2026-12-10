@@ -404,7 +404,7 @@ gcloud firestore databases restore --source-backup=<nama-backup> --destination-d
 
 ## 11. Absen QR, ringkas
 
-Di layar QR, daftar hadir bisa dicari menurut nama. Bonus yang diubah memunculkan bilah bawah **Simpan bonus (n)**, dan meninggalkan layar sebelum menyimpan meminta konfirmasi.
+Di layar QR, daftar hadir bisa dicari menurut nama. Bonus yang diubah memunculkan bilah bawah **Simpan bonus** dengan jumlah bonus yang diubah, misalnya "Simpan bonus (3)", dan meninggalkan layar sebelum menyimpan meminta konfirmasi.
 
 Fasilitator membuka absen di layar QR; QR berganti tiap 60 detik (bawaan, diatur di langkah Poin) dan kode 6 digit di bawahnya berganti bersamaan. Server menerima kode jendela sekarang dan sebelumnya, jadi sebuah kode berlaku sekitar 1 sampai 2 menit. Lima kode 6 digit salah berturut-turut mengunci peserta lima menit, dengan paling banyak 15 tebakan per pembukaan; salah memindai QR tidak dihitung. Peserta yang hadir tetap bisa meneruskan tangkapan layar atau membacakan kode selama masih berlaku; ini tidak bisa dicegah sepenuhnya, dan pengendalinya (putar ulang kode, tutup absen, hadir manual, waktu absen di ekspor) dijelaskan di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
 
