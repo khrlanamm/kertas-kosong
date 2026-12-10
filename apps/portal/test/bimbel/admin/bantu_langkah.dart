@@ -67,7 +67,11 @@ GoRouter routerAdmin({String lokasi = '/admin/program', bool shell = false}) {
     path: '/admin/program',
     builder: (context, state) => const HalamanDaftarProgram(),
     routes: [
-      GoRoute(path: ':id', builder: (context, state) => HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab'])),
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab'], bagian: state.uri.queryParameters['bagian']),
+      ),
     ],
   );
   return GoRouter(

@@ -27,9 +27,27 @@ bool galatKonflik(Object galat) => GalatBimbel.dari(galat).pesan == pesanKonflik
 /// [diam] true: galat tidak ditampilkan sebagai pesan (pemanggil menampilkannya sendiri, mis. dalam dialog).
 typedef SimpanLangkah = Future<String?> Function(Map<String, Object?> perubahan, {String? konfirmasi, bool diam});
 
+/// Permintaan membuka satu bagian di dalam langkah (mis. tab peran `tentor` di Pendaftaran), dari tautan panel kesiapan atau
+/// query `bagian`. [nomor] naik di setiap permintaan, jadi permintaan bagian yang sama untuk kedua kalinya (sesudah admin
+/// pindah tab sendiri) tetap dikenali sebagai permintaan baru.
+@immutable
+class PermintaanBagian {
+  const PermintaanBagian(this.bagian, this.nomor);
+
+  final String bagian;
+  final int nomor;
+}
+
 /// Yang diberikan kerangka editor ke setiap langkah.
 class KonteksLangkah {
-  const KonteksLangkah({required this.program, required this.bacaSaja, required this.simpan, required this.padaBerubah, required this.padaTulisSendiri});
+  const KonteksLangkah({
+    required this.program,
+    required this.bacaSaja,
+    required this.simpan,
+    required this.padaBerubah,
+    required this.padaTulisSendiri,
+    this.bagian,
+  });
 
   final ProgramBimbel program;
 
@@ -43,6 +61,9 @@ class KonteksLangkah {
   /// Untuk aksi di luar [simpan] yang membuat server memperbarui dokumen program: `true` sebelum memanggil (versi
   /// berikutnya milik admin ini sendiri), `false` bila aksinya gagal.
   final ValueChanged<bool> padaTulisSendiri;
+
+  /// Bagian langkah yang diminta dibuka (lihat [PermintaanBagian]); null bila tidak ada.
+  final PermintaanBagian? bagian;
 }
 
 /// Program tidak boleh diubah lagi.

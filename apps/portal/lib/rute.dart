@@ -259,7 +259,11 @@ List<RouteBase> tabelRute() => [
           GoRoute(
             path: ':id',
             onExit: tanyaBuangSuntingan,
-            builder: (context, state) => HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab']),
+            builder: (context, state) => HalamanEditorProgram(
+              programId: state.pathParameters['id']!,
+              tab: state.uri.queryParameters['tab'],
+              bagian: state.uri.queryParameters['bagian'],
+            ),
           ),
         ],
       ),

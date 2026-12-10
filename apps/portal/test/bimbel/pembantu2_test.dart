@@ -721,6 +721,24 @@ void main() {
       expect(t.untukLangkah('info')!.status, StatusLangkah.terblokir);
     });
 
+    test('bagian: peran butir Pendaftaran dari akhiran kode server atau kode jenjang; langkah lain tanpa bagian', () {
+      TombolPerbaiki t(String kode, [String langkah = 'pendaftaran']) => TombolPerbaiki(kode: kode, pesan: '', langkah: langkah, blokir: false);
+      expect(t('waktuDaftarTentor').bagian, 'tentor');
+      expect(t('panduanFasilitator').bagian, 'fasilitator');
+      expect(t('kuotaPeserta').bagian, 'peserta');
+      expect(t('jenjang_tentor').bagian, 'tentor');
+      expect(t('jenjang_peserta').bagian, 'peserta');
+      expect(t('pertanyaanRusak').bagian, isNull);
+      expect(t('waktuDaftarTentor', 'jadwal').bagian, isNull);
+      // Butir jenjang buatan portal juga membawa perannya.
+      final j = tambahButirJenjang(terjemahkanKesiapan((tahap: 'terbit', blokir: const [], peringatan: const [])), ['fasilitator']);
+      expect(j.tombol.single.bagian, 'fasilitator');
+      expect(labelBagian('tentor'), 'Tentor');
+      expect(labelBagian('lain'), 'lain');
+      expect(labelLangkah('penempatan'), 'Penempatan');
+      expect(labelLangkah('baru'), 'baru');
+    });
+
     test('tahap tidak dikenal memakai namanya sendiri; ikon per status berbeda', () {
       final t = terjemahkanKesiapan((tahap: 'baru', blokir: const [], peringatan: const []));
       expect(t.judulTahap, 'baru');

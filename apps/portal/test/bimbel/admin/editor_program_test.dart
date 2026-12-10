@@ -374,6 +374,31 @@ void main() {
     expect(h2.router.state.uri.path, '/admin/program');
   });
 
+  testWidgets('panel kesiapan: tautan peran ke langkah yang sedang dibuka menambah bagian ke alamat; Buka langkah lain berpindah', (tester) async {
+    final p = programUbah();
+    final fungsi = fungsiEditor()
+      ..atur(Kontrak.callableKelolaProgram, {
+        'tahap': Kontrak.tahapKesiapanTerbit,
+        'blokir': [
+          {'kode': 'berakhirTidakSah', 'pesan': 'Tanggal berakhir belum diatur.', 'langkah': 'info'},
+        ],
+        'peringatan': [
+          {'kode': 'waktuDaftarTentor', 'pesan': 'Pendaftaran tentor belum punya tanggal buka dan tutup.', 'langkah': 'pendaftaran'},
+        ],
+      }, aksi: Kontrak.aksiKelolaProgramKesiapan);
+    final router = await pasangAdmin(tester, repo: _repo(p), fungsi: fungsi, lokasi: '/admin/program/${p.id}?tab=pendaftaran', lebar: 1280, tinggi: 800);
+    expect(find.byKey(const Key('sedang-dibuka-pendaftaran')), findsOneWidget);
+    await ketuk(tester, find.text('Buka tab Tentor'));
+    expect(router.state.uri.queryParameters['tab'], 'pendaftaran');
+    expect(router.state.uri.queryParameters['bagian'], 'tentor');
+    expect(find.text('Pindah langkah?'), findsNothing);
+    await ketuk(tester, find.byKey(const Key('buka-langkah-info')));
+    expect(router.state.uri.queryParameters['tab'], 'info');
+    expect(router.state.uri.queryParameters.containsKey('bagian'), isFalse);
+    expect(_kolom('Judul'), findsOneWidget);
+    expect(find.byKey(const Key('sedang-dibuka-info')), findsOneWidget);
+  });
+
   testWidgets('lihat sebagai siswa membuka halaman program', (tester) async {
     final h = await _buka(tester, programUbah());
     await ketuk(tester, find.byTooltip('Lihat sebagai siswa'));
