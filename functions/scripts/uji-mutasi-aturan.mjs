@@ -715,6 +715,14 @@ const MUTAN = [
     cari: "hasAny(['peran', 'email', 'dibuat', 'adaFoto'])",
     ganti: "hasAny(['peran', 'email', 'dibuat'])",
   },
+  // --- Firestore: jenis kelamin di profil (A-176)
+  {
+    id: "F87-profil-jenisKelamin-bebas",
+    target: "firestore",
+    deskripsi: "profil: jenisKelamin boleh berisi apa saja",
+    cari: "&& (!('jenisKelamin' in d) || d.jenisKelamin in ['lakiLaki', 'perempuan'])",
+    ganti: "",
+  },
   // --- Storage
   {
     id: "S01-storage-portalSah-tanpa-verifikasi",
