@@ -19,10 +19,11 @@ import '../../../widget/kartu_bagian.dart';
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/umum.dart';
+import '../peserta/widget_peserta.dart' show TombolAbsen;
 
 /// Detail satu pertemuan (`/pertemuan/:programId/:id`, di luar cangkang anggota): judul, mapel, kelas, fase, jadwal, status,
 /// catatan, rekaman, materi (dimuat saat halaman dibuka), daftar hadir, dan, bagi peserta yang berhak, kartu abstrak.
-/// Tautan Meet hanya untuk anggota diterima dan admin. Fasilitator slot dan admin mendapat tombol ke layar QR; meninjau
+/// Tautan Meet hanya untuk anggota diterima dan admin. Peserta mendapat tombol Absen selama absen terbuka. Fasilitator slot dan admin mendapat tombol ke layar QR; meninjau
 /// abstrak dilakukan di layar QR, bukan di sini.
 class HalamanPertemuan extends StatelessWidget {
   const HalamanPertemuan({super.key, required this.programId, required this.pertemuanId});
@@ -130,6 +131,8 @@ class _Isi extends ConsumerWidget {
     // Slot yang gagal dimuat menyembunyikan tombol QR tanpa kabar bila tidak diberi tahu.
     final slotGagal = !bolehQr && (slotAsync?.hasError ?? false);
 
+    final absenTerbuka = tampil.peserta && p.absenTerbuka(sekarang);
+
     final tema = Theme.of(context).textTheme;
     return ListView(
       children: [
@@ -162,6 +165,11 @@ class _Isi extends ConsumerWidget {
                       Text('$namaFase: ${rentangFase(fase)}', style: tema.bodySmall),
                     ],
                     if (tampil.bolehMeet) ...[const SizedBox(height: Jarak.s3), Align(alignment: Alignment.centerLeft, child: meetBagian)],
+                    // Peserta yang membuka pertemuan saat absen terbuka langsung bisa absen dari sini, seperti di beranda.
+                    if (absenTerbuka) ...[
+                      const SizedBox(height: Jarak.s2),
+                      Align(alignment: Alignment.centerLeft, child: TombolAbsen(programId: program.id, pertemuanId: p.id)),
+                    ],
                     if (bolehQr) ...[
                       const SizedBox(height: Jarak.s2),
                       Align(

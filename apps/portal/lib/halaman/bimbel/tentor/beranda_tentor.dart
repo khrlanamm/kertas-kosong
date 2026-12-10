@@ -55,6 +55,8 @@ class BerandaTentor extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               KepalaHalaman(judul: adaJudul ? program.judul : 'Beranda tentor', keterangan: adaJudul ? 'Beranda tentor' : null),
+              // Absen seminar yang sedang dibuka selalu paling atas.
+              const BagianSeminar.spanduk(jarakBawah: Jarak.s5),
               if (bacaSaja) ...[
                 const Spanduk(
                   ikon: Icons.flag_outlined,
@@ -108,7 +110,7 @@ class BerandaTentor extends ConsumerWidget {
                 },
               ),
               const SizedBox(height: Jarak.s6),
-              const BagianSeminar(jarakBawah: Jarak.s4),
+              const BagianSeminar(jarakBawah: Jarak.s4, spanduk: false),
               const KartuKabarTerbaru(jarakBawah: Jarak.s4),
               _KartuSoalSaya(uid: uid),
               if (program?.konsultasiTerbuka ?? false) ...[const SizedBox(height: Jarak.s4), const KartuKonsultasi()],
@@ -444,12 +446,17 @@ class _KartuPenjelasan extends StatelessWidget {
     'Jadwal, tautan rapat, dan rekaman diatur oleh panitia dan fasilitator.',
   ];
 
+  // Terlipat di awal: tentor yang sudah paham tidak perlu menggulir melewatinya setiap kali.
   @override
-  Widget build(BuildContext context) => KartuBagian(
-    judul: 'Yang bisa kamu lakukan sebagai tentor',
-    ikon: Icons.tips_and_updates_outlined,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => Card(
+    key: const ValueKey('penjelasan-tentor'),
+    clipBehavior: Clip.antiAlias,
+    child: ExpansionTile(
+      tilePadding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s1),
+      childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      leading: const UbinIkon(Icons.tips_and_updates_outlined),
+      title: Text('Yang bisa kamu lakukan sebagai tentor', style: Theme.of(context).textTheme.titleMedium),
       children: [
         for (final (i, b) in _butir.indexed)
           Padding(

@@ -403,6 +403,29 @@ void main() {
       expect(find.text('Buka layar QR absen'), findsNothing);
     });
 
+    testWidgets('peserta: absen terbuka memberi tombol Absen yang membuka halaman absen', (tester) async {
+      // B_pk_2 absen terbuka sampai 13.00 WIB; peserta kelas A boleh absen lintas kelas.
+      final l = await _pasang(tester, pertemuanId: 'B_pk_2', sekarang: sekarang);
+      final tombol = find.widgetWithText(FilledButton, 'Absen');
+      expect(tombol, findsOneWidget);
+      await _lihat(tester, tombol);
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      expect(l.lokasi, '/absen');
+      expect(find.textContaining('s=B_pk_2'), findsOneWidget);
+    });
+
+    testWidgets('tanpa tombol Absen: absen tertutup, atau bukan peserta', (tester) async {
+      await _pasang(tester, pertemuanId: 'A_pu_2', sekarang: sekarang);
+      expect(find.widgetWithText(FilledButton, 'Absen'), findsNothing);
+      await _pasang(tester, pertemuanId: 'B_pk_2', sekarang: DateTime.utc(2027, 3, 15, 6, 1));
+      expect(find.widgetWithText(FilledButton, 'Absen'), findsNothing);
+      await _pasang(tester, pertemuanId: 'B_pk_2', anggota: anggotaUji(PeranProgram.tentor), sekarang: sekarang);
+      expect(find.widgetWithText(FilledButton, 'Absen'), findsNothing);
+      await _pasang(tester, pertemuanId: 'B_pk_2', anggota: anggotaUji(PeranProgram.peserta, diterima: false), sekarang: sekarang);
+      expect(find.widgetWithText(FilledButton, 'Absen'), findsNothing);
+    });
+
     testWidgets('meninjau abstrak tidak ada di layar ini', (tester) async {
       await _pasang(tester, admin: true);
       expect(find.textContaining('Tinjau'), findsNothing);

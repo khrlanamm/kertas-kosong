@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/widget/merek.dart';
 
@@ -60,5 +61,74 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('MerekTautan', () {
+    Future<GoRouter> pasang(WidgetTester tester, Widget merek) async {
+      final router = GoRouter(
+        initialLocation: '/lain',
+        routes: [
+          GoRoute(path: '/lain', builder: (context, state) => Scaffold(body: Center(child: merek))),
+          GoRoute(path: '/beranda', builder: (context, state) => const Scaffold(body: Text('isi beranda'))),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      return router;
+    }
+
+    testWidgets('ketuk merek membuka tujuan', (tester) async {
+      final router = await pasang(tester, const MerekTautan(tujuan: '/beranda'));
+      expect(find.text('Kertas Kosong'), findsOneWidget);
+      await tester.tap(find.byType(MerekTautan));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/beranda');
+      expect(find.text('isi beranda'), findsOneWidget);
+    });
+
+    testWidgets('dibaca sebagai satu tautan ke beranda dengan tooltip', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await pasang(tester, const MerekTautan(tujuan: '/beranda'));
+      expect(
+        tester.getSemantics(find.byType(MerekTautan)),
+        matchesSemantics(label: 'Komunitas Kertas Kosong, ke beranda', isLink: true, hasTapAction: true),
+      );
+      expect(find.byTooltip('Ke beranda'), findsOneWidget);
+      semantik.dispose();
+    });
+
+    testWidgets('sasaran sentuh minimal 48 dp, juga saat ringkas', (tester) async {
+      await pasang(tester, const MerekTautan(tujuan: '/beranda', ukuran: 20, ringkas: true));
+      expect(find.text('Kertas Kosong'), findsNothing);
+      final ukuran = tester.getSize(find.byType(InkWell));
+      expect(ukuran.width, greaterThanOrEqualTo(48));
+      expect(ukuran.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('padaKetuk dipakai sebagai pengganti tujuan', (tester) async {
+      var diketuk = 0;
+      await pasang(tester, MerekTautan(padaKetuk: () => diketuk++, keterangan: 'Buka situs', labelSemantik: 'Komunitas Kertas Kosong, buka situs'));
+      await tester.tap(find.byType(MerekTautan));
+      await tester.pump();
+      expect(diketuk, 1);
+      expect(find.byTooltip('Buka situs'), findsOneWidget);
+    });
+
+    testWidgets('lebarAlami sama dengan lebar yang digambar', (tester) async {
+      late BuildContext konteks;
+      await pasang(
+        tester,
+        Builder(
+          builder: (context) {
+            konteks = context;
+            return const Row(mainAxisSize: MainAxisSize.min, children: [MerekTautan(tujuan: '/beranda')]);
+          },
+        ),
+      );
+      final lebar = tester.getSize(find.byType(MerekTautan)).width;
+      expect(MerekTautan.lebarAlami(konteks), closeTo(lebar, 1.5));
+      expect(MerekTautan.lebarAlami(konteks, ringkas: true), lessThan(lebar));
+    });
   });
 }

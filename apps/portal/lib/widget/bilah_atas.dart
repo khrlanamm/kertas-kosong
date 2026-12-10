@@ -7,7 +7,16 @@ import '../rute_bimbel/rute_path.dart';
 import '../tema.dart';
 import 'lonceng_kabar.dart';
 
-/// Menu akun di pojok kanan atas, didahului lonceng kabar ([LoncengKabar]).
+/// Tombol ikon **Ke beranda** untuk `AppBar.leading` halaman tanpa cangkang, hanya bila tidak ada halaman sebelumnya untuk
+/// kembali (dibuka dari tautan atau dimuat ulang). Null membuat `AppBar` memakai tombol kembali bawaannya. `/beranda`
+/// dialihkan router ke panel admin untuk admin dan ke `/daftar` untuk akun tanpa program.
+Widget? tombolBerandaBilaPerlu(BuildContext context, {String tujuan = Rute.beranda}) => context.canPop()
+    ? null
+    : IconButton(tooltip: 'Ke beranda', icon: const Icon(Icons.home_outlined), onPressed: () => context.go(tujuan));
+
+/// Menu akun di pojok kanan atas, didahului lonceng kabar ([LoncengKabar]). Selain urusan akun, menu ini memuat jalan pulang
+/// yang sama dari halaman mana pun: **Beranda** (admin dialihkan router ke panel admin, akun tanpa program ke `/daftar`) dan
+/// **Tryout** (tryout umum terbuka untuk semua akun).
 class MenuAkun extends ConsumerWidget {
   const MenuAkun({super.key});
 
@@ -22,6 +31,10 @@ class MenuAkun extends ConsumerWidget {
       offset: const Offset(0, 48),
       onSelected: (v) async {
         switch (v) {
+          case 'beranda':
+            context.go(Rute.beranda);
+          case 'tryout':
+            context.go(Rute.ujian);
           case 'profil':
             context.push(Rute.profil);
           case 'sertifikat':
@@ -36,6 +49,15 @@ class MenuAkun extends ConsumerWidget {
       },
       itemBuilder: (context) => [
         PopupMenuItem(enabled: false, child: Text(pengguna?.email ?? '', style: const TextStyle(color: Warna.teksRedup))),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: 'beranda',
+          child: ListTile(leading: Icon(Icons.home_outlined), title: Text('Beranda')),
+        ),
+        const PopupMenuItem(
+          value: 'tryout',
+          child: ListTile(leading: Icon(Icons.edit_note), title: Text('Tryout')),
+        ),
         const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'profil',

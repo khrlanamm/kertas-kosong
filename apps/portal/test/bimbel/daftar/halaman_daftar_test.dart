@@ -290,6 +290,21 @@ void main() {
       expect(find.text('Daftar program'), findsOneWidget);
       expect(find.text('Beranda'), findsNothing);
     });
+
+    testWidgets('anggota program tanpa halaman sebelumnya: ikon Ke beranda membuka /beranda', (tester) async {
+      final repo = _repoDengan([programDaftar()])
+        ..isiKeanggotaan(uidPesertaContoh, keanggotaanContoh())
+        ..isiProgram(_pid, programDaftar());
+      final p = await pasangDaftar(tester, repo: repo);
+      await ketuk(tester, find.byTooltip('Ke beranda'));
+      expect(p.lokasi, '/beranda');
+    });
+
+    testWidgets('bukan anggota: /daftar adalah berandanya, tanpa ikon Ke beranda', (tester) async {
+      await pasangDaftar(tester, repo: _repoDengan([programDaftar()]));
+      expect(find.text('Beranda'), findsOneWidget);
+      expect(find.byTooltip('Ke beranda'), findsNothing);
+    });
   });
 
   testWidgets('keadaan kosong: mengetuk Instagram membuka akun komunitas', (tester) async {

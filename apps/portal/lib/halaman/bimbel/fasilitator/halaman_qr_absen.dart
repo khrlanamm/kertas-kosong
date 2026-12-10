@@ -9,7 +9,9 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/layar_nyala.dart' show LayarNyala;
+import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/waktu.dart';
+import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/latar.dart';
 import '../../../widget/spanduk.dart';
@@ -43,6 +45,11 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
 
   bool _bersama = false;
 
+  /// Bonus yang belum disimpan di daftar hadir: tombol simpannya menempel di bilah bawah, dan meninggalkan halaman bertanya
+  /// dulu (PopScope di sini, onExit rute untuk Back peramban dan menu).
+  final PengendaliBonus _bonus = PengendaliBonus();
+  late final PenandaSuntingan _penanda;
+
   /// Wake lock sudah diminta (hanya setelah akses terbukti, supaya orang lain tidak menahan layar).
   bool _layarMenyala = false;
 
@@ -64,12 +71,38 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _layar = ref.read(layarNyalaProvider);
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
+    _bonus.addListener(_bonusBerubah);
+  }
+
+  void _bonusBerubah() {
+    _penanda.atur(this, _bonus.berubah > 0);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _kembali() async {
+    if (_bonus.berubah > 0) {
+      final buang = await konfirmasi(
+        context,
+        judul: 'Buang bonus yang belum disimpan?',
+        isi: 'Bonus ${_bonus.berubah} peserta belum disimpan dan akan hilang.',
+        ya: 'Buang',
+        bahaya: true,
+      );
+      if (!buang || !mounted) return;
+    }
+    _penanda.lepas(this);
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     if (_layarMenyala) unawaited(_layar.matikan());
+    _penanda.lepas(this);
+    _bonus
+      ..removeListener(_bonusBerubah)
+      ..dispose();
     super.dispose();
   }
 
@@ -149,9 +182,24 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     }
     // Tombol kembali bawaan selalu ada: rute `qr` bersarang di bawah `/pertemuan/:programId/:id`, jadi tumpukan halaman (juga
     // saat dibuka langsung lewat tautan atau markah) memuat halaman pertemuan, yang sendiri punya ikon ke beranda.
-    return Scaffold(
-      appBar: AppBar(title: const Text('Layar QR absen'), actions: const [MenuAkun()]),
-      body: LatarGarisBuku(child: badan),
+    final berubah = _bonus.berubah;
+    return PopScope(
+      canPop: berubah == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_kembali());
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Layar QR absen'), actions: const [MenuAkun()]),
+        body: LatarGarisBuku(child: badan),
+        // Hanya selama ada bonus yang diubah: bilah ini tidak boleh menutupi kartu QR tanpa alasan.
+        bottomNavigationBar: berubah == 0 && !_bonus.sibuk
+            ? null
+            : BilahAksi(
+                keterangan: Text('Bonus $berubah peserta belum disimpan.'),
+                sibuk: _bonus.sibuk,
+                aksi: [TombolSimpanBonus(berubah: berubah, menyimpan: _bonus.sibuk, simpan: _bonus.simpan)],
+              ),
+      ),
     );
   }
 
@@ -222,7 +270,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
         final kontrol = _kontrol(context, program, p, keadaan, berakhir);
         final daftar = p.terjadwal
             ? [
-                DaftarHadir(program: program, pertemuan: p, bacaSaja: berakhir),
+                DaftarHadir(program: program, pertemuan: p, bacaSaja: berakhir, pengendali: _bonus),
                 const SizedBox(height: Jarak.s8),
                 DaftarAbstrak(program: program, pertemuan: p, bacaSaja: berakhir),
               ]

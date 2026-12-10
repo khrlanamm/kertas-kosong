@@ -11,8 +11,10 @@ import '../../../layanan/bimbel/fungsi_bimbel.dart' show BonusPeserta;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/peringkat.dart' show labelNama;
+import '../../../util/saring.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show JudulBagian;
+import '../../../widget/saringan.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'dialog_tambah_hadir.dart';
@@ -27,16 +29,44 @@ int? uraiBonus(String teks, int maks) {
   return n != null && n >= 0 && n <= maks ? n : null;
 }
 
+/// Keadaan bonus yang belum disimpan, dibagikan [DaftarHadir] ke halaman induknya supaya tombol Simpan bonus bisa menempel di
+/// bilah bawah halaman dan halaman bisa bertanya sebelum ditinggalkan.
+class PengendaliBonus extends ChangeNotifier {
+  int _berubah = 0;
+  bool _sibuk = false;
+  VoidCallback? _simpan;
+
+  /// Jumlah baris yang bonusnya berbeda dari nilai tersimpan.
+  int get berubah => _berubah;
+
+  /// Bonus sedang dikirim, atau catatan hadir sedang dihapus.
+  bool get sibuk => _sibuk;
+
+  /// Simpan semua bonus yang berubah; null bila tidak ada yang bisa disimpan.
+  VoidCallback? get simpan => _simpan;
+
+  void _atur({required int berubah, required bool sibuk, required VoidCallback? simpan}) {
+    final ganti = berubah != _berubah || sibuk != _sibuk || (simpan == null) != (_simpan == null);
+    _berubah = berubah;
+    _sibuk = sibuk;
+    _simpan = simpan;
+    if (ganti) notifyListeners();
+  }
+}
+
 /// Daftar hadir langsung satu pertemuan: nama, kelas asal, penanda lintas kelas dan manual, waktu, poin dasar, editor bonus
-/// per baris, tambah hadir manual, dan hapus hadir. Hanya untuk fasilitator slot dan admin; jangan dibagikan lewat Meet.
+/// per baris, pencarian nama, tambah hadir manual, dan hapus hadir. Hanya untuk fasilitator slot dan admin; jangan dibagikan
+/// lewat Meet. Dengan [pengendali], tombol Simpan bonus tidak tampil di sini tetapi di bilah bawah halaman induk.
 class DaftarHadir extends ConsumerStatefulWidget {
-  const DaftarHadir({super.key, required this.program, required this.pertemuan, this.bacaSaja = false});
+  const DaftarHadir({super.key, required this.program, required this.pertemuan, this.bacaSaja = false, this.pengendali});
 
   final ProgramBimbel program;
   final Pertemuan pertemuan;
 
   /// Program selesai: hanya tampil, tanpa aksi.
   final bool bacaSaja;
+
+  final PengendaliBonus? pengendali;
 
   @override
   ConsumerState<DaftarHadir> createState() => _DaftarHadirState();
@@ -60,6 +90,14 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
 
   /// Jumlah hadir baru yang ditaruh di bawah karena urutan sedang ditahan.
   int _tertahan = 0;
+
+  final TextEditingController _cari = TextEditingController();
+
+  @override
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
+  }
 
   KunciPertemuan get _kunci => (programId: widget.program.id, pertemuanId: widget.pertemuan.id);
   int get _bonusMaks => widget.program.poin.bonusMaks;
@@ -201,6 +239,20 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     final lintas = daftar.where((a) => a.lintasKelas).length;
     final berubah = _berubah(daftar);
     final sibuk = _menyimpan || _uidDihapus != null;
+    final simpan = widget.bacaSaja || sibuk || berubah.isEmpty ? null : () => _simpanBonus(daftar);
+    final pengendali = widget.pengendali;
+    if (pengendali != null) {
+      // Setelah bingkai: halaman induk membangun ulang bilah bawahnya, dan itu tidak boleh terjadi di tengah build ini.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) pengendali._atur(berubah: widget.bacaSaja ? 0 : berubah.length, sibuk: sibuk, simpan: simpan);
+      });
+    }
+    // Pencarian hanya menyaring tampilan; bonus baris yang tersembunyi tetap ikut disimpan.
+    final kueri = _cari.text;
+    final tampil = [
+      for (final a in daftar)
+        if (cocokCari([nama[a.uid], labelNama(nama[a.uid] ?? '')], kueri)) a,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -223,13 +275,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
                 icon: const Icon(Icons.person_add_alt_1_outlined),
                 label: const Text('Tambah hadir manual'),
               ),
-              FilledButton.icon(
-                onPressed: sibuk || berubah.isEmpty ? null : () => _simpanBonus(daftar),
-                icon: _menyimpan
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.save_outlined),
-                label: Text(berubah.isEmpty ? 'Simpan bonus' : 'Simpan bonus (${berubah.length})'),
-              ),
+              if (pengendali == null) TombolSimpanBonus(berubah: berubah.length, menyimpan: _menyimpan, simpan: simpan),
             ],
           ),
         if (!widget.bacaSaja) ...[
@@ -241,10 +287,19 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
           Spanduk(nada: Nada.bahaya, pesan: _galatBonus!),
         ],
         const SizedBox(height: Jarak.s3),
+        if (daftar.length > 1) ...[
+          KolomCari(controller: _cari, label: 'Cari nama peserta', padaUbah: () => setState(() {})),
+          const SizedBox(height: Jarak.s3),
+        ],
         if (daftar.isEmpty)
           const Kosong(ikon: Icons.how_to_reg_outlined, judul: 'Belum ada yang hadir', pesan: 'Peserta yang absen akan muncul di sini secara langsung.')
+        else if (tampil.isEmpty)
+          KosongSaring(
+            pesan: 'Tidak ada peserta hadir dengan nama itu.',
+            padaReset: () => setState(_cari.clear),
+          )
         else
-          for (final a in daftar)
+          for (final a in tampil)
             Padding(
               key: ValueKey(a.uid),
               padding: const EdgeInsets.only(bottom: Jarak.s2),
@@ -270,6 +325,22 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
       ],
     );
   }
+}
+
+/// Tombol Simpan bonus beserta jumlah baris yang berubah. Dipakai di daftar hadir dan di bilah bawah halaman QR.
+class TombolSimpanBonus extends StatelessWidget {
+  const TombolSimpanBonus({super.key, required this.berubah, required this.menyimpan, required this.simpan});
+
+  final int berubah;
+  final bool menyimpan;
+  final VoidCallback? simpan;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    onPressed: simpan,
+    icon: menyimpan ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save_outlined),
+    label: Text(berubah == 0 ? 'Simpan bonus' : 'Simpan bonus ($berubah)'),
+  );
 }
 
 class _BarisHadir extends StatefulWidget {

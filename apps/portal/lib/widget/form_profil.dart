@@ -87,6 +87,7 @@ class FormProfil extends ConsumerStatefulWidget {
     required this.tombol,
     this.validasiAwal = false,
     this.onTersimpan,
+    this.onBerubah,
   });
 
   final String uid;
@@ -102,6 +103,10 @@ class FormProfil extends ConsumerStatefulWidget {
   /// Tandai kolom yang kurang sejak formulir dibuka.
   final bool validasiAwal;
   final VoidCallback? onTersimpan;
+
+  /// Dipanggil saat isian mulai berbeda dari yang tersimpan (true) atau kembali sama, termasuk sesudah tersimpan (false).
+  /// Halaman Profil memakainya untuk meminta konfirmasi sebelum perubahan yang belum disimpan terbuang.
+  final ValueChanged<bool>? onBerubah;
 
   @override
   ConsumerState<FormProfil> createState() => _FormProfilState();
@@ -144,6 +149,41 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   late AutovalidateMode _validasi = widget.validasiAwal ? AutovalidateMode.always : AutovalidateMode.disabled;
 
   static String? _isiAtauNull(String? v) => (v ?? '').isEmpty ? null : v;
+
+  /// Jejak semua isian, untuk [FormProfil.onBerubah].
+  String _tanda() => [
+    for (final c in [_nama, _noHp, _instagram, _kotaLuar, _alamat, _kodePos, _sekolah, _tahunLulus]) c.text,
+    for (final k in [_s1, _s2]) ...[k.kampus.text, k.fakultas.text, k.prodi.text, k.tahunMasuk.text],
+    for (final m in _minat) '${m.kampus.text}|${m.jurusan.text}',
+    _tanggalLahir,
+    '$_luar',
+    '$_negara',
+    '$_provinsi',
+    '$_kota',
+    '$_jenjang',
+    '$_kelas',
+    '$_setuju',
+    '$_izinWali',
+    '${_fotoBaru != null}',
+  ].join('\u0000');
+
+  late String _tandaTersimpan;
+  bool _berubahTerlapor = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tandaTersimpan = _tanda();
+  }
+
+  void _laporBerubah() {
+    final lapor = widget.onBerubah;
+    if (lapor == null || !mounted) return;
+    final berubah = _tanda() != _tandaTersimpan;
+    if (berubah == _berubahTerlapor) return;
+    _berubahTerlapor = berubah;
+    lapor(berubah);
+  }
 
   List<_BarisMinat> _awalMinat() {
     final isi = (_awal?.minat ?? const <Minat>[]).where((m) => m.kampus.isNotEmpty || m.jurusan.isNotEmpty).take(Kontrak.batasMinatMaks).toList();
@@ -263,7 +303,11 @@ class _FormProfilState extends ConsumerState<FormProfil> {
         }
       }
       _tampilkan(pesan, 'Profil tersimpan.');
-      if (mounted) widget.onTersimpan?.call();
+      if (mounted) {
+        _tandaTersimpan = _tanda();
+        _laporBerubah();
+        widget.onTersimpan?.call();
+      }
     } catch (e) {
       final sebab = GalatBimbel.dari(e).pesan;
       _tampilkan(
@@ -703,9 +747,14 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     // Foto dipantau di sini juga, supaya pemeriksaan wajib foto membaca nilai terbaru.
     ref.watch(fotoAkunProvider);
     final sibuk = _menyimpan || _memprosesFoto;
+    if (widget.onBerubah != null) {
+      // Sebagian isian (tanggal, pilihan, foto) berubah lewat setState, bukan lewat Form.onChanged.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _laporBerubah());
+    }
     return Form(
       key: _form,
       autovalidateMode: _validasi,
+      onChanged: widget.onBerubah == null ? null : _laporBerubah,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

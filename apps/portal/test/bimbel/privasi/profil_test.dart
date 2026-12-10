@@ -195,6 +195,35 @@ void main() {
     expect(h.router.state.uri.path, '/beranda');
   });
 
+  group('perubahan belum disimpan', () {
+    testWidgets('kembali dengan perubahan: konfirmasi; Batal tetap di sini, Buang pergi', (tester) async {
+      final h = await _pasang(tester);
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(h.router.state.uri.path, '/profil');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(h.router.state.uri.path, '/beranda');
+    });
+
+    testWidgets('kembali tanpa perubahan atau sesudah tersimpan: tanpa konfirmasi', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap());
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      await _simpan(tester);
+      expect(h.repo.disimpan, hasLength(1));
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsNothing);
+      expect(h.router.state.uri.path, '/beranda');
+    });
+  });
+
   testWidgets('hapus akun lama tetap memanggil fungsi lama', (tester) async {
     final h = await _pasang(tester);
     await _ketuk(tester, find.text('Hapus akun dan data saya'));

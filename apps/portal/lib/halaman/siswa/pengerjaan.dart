@@ -28,6 +28,8 @@ class HalamanPengerjaan extends ConsumerStatefulWidget {
 }
 
 class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
+  /// Untuk menutup laci daftar soal di ponsel. `Navigator.maybePop` tidak bisa: PopScope halaman ini menahan semua pop.
+  final GlobalKey<ScaffoldState> _kunciRangka = GlobalKey();
   DataPengerjaan? _data;
   String? _galat;
   int _indeks = 0;
@@ -294,14 +296,14 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   @override
   Widget build(BuildContext context) {
     final data = _data;
-    if (_galat != null) {
-      return Scaffold(
-        appBar: AppBar(leading: BackButton(onPressed: () => context.go('/ujian/${widget.ujianId}'))),
-        body: PesanGalat(_galat!, ulangi: _muat),
-      );
-    }
+    // Galat dan subtes tanpa soal: bilah atas dengan tombol kembali ke detail tryout, bukan layar buntu.
+    Widget buntu(String pesan, {VoidCallback? ulangi}) => Scaffold(
+      appBar: AppBar(leading: BackButton(onPressed: () => context.go('/ujian/${widget.ujianId}'))),
+      body: PesanGalat(pesan, ulangi: ulangi),
+    );
+    if (_galat != null) return buntu(_galat!, ulangi: _muat);
     if (data == null) return const Scaffold(body: Memuat(pesan: 'Menyiapkan soal...'));
-    if (data.soal.isEmpty) return const Scaffold(body: PesanGalat('Subtes ini belum memiliki soal.'));
+    if (data.soal.isEmpty) return buntu('Subtes ini belum memiliki soal.');
 
     final lebar = MediaQuery.sizeOf(context).width >= 1000;
     final soal = data.soal[_indeks];
@@ -312,7 +314,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       ragu: (id) => _ragu[id] ?? false,
       onPilih: (i) {
         setState(() => _indeks = i);
-        if (!lebar) Navigator.of(context).maybePop();
+        if (!lebar) _kunciRangka.currentState?.closeEndDrawer();
+      },
+      // Dari daftar soal juga bisa langsung mengumpulkan, dengan konfirmasi yang sama seperti tombol di bilah bawah.
+      onKumpulkan: () {
+        if (!lebar) _kunciRangka.currentState?.closeEndDrawer();
+        unawaited(_kumpulkan());
       },
     );
 
@@ -322,6 +329,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
         if (!didPop) tampilkanPesan(context, 'Gunakan tombol Kumpulkan untuk menyelesaikan subtes.');
       },
       child: Scaffold(
+        key: _kunciRangka,
         appBar: AppBar(
           automaticallyImplyLeading: false,
           titleSpacing: 16,
@@ -333,7 +341,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                 child: Label('$_pelanggaran pelanggaran', warna: Warna.salah),
               ),
             const SizedBox(width: Jarak.s2),
-            _IndikatorSimpan(status: _simpan, ulangi: () => Future.wait(_antrean.toList().map(_simpanSatu))),
+            _IndikatorSimpan(status: _simpan, ringkas: !lebar, ulangi: () => Future.wait(_antrean.toList().map(_simpanSatu))),
             const SizedBox(width: Jarak.s2),
             _Pewaktu(sisa: _sisa),
             const SizedBox(width: Jarak.s2),
@@ -523,13 +531,14 @@ class _TampilanSoal extends StatelessWidget {
 }
 
 class _Navigasi extends StatelessWidget {
-  const _Navigasi({required this.soal, required this.indeks, required this.terisi, required this.ragu, required this.onPilih});
+  const _Navigasi({required this.soal, required this.indeks, required this.terisi, required this.ragu, required this.onPilih, required this.onKumpulkan});
 
   final List<SoalPeserta> soal;
   final int indeks;
   final bool Function(SoalPeserta) terisi;
   final bool Function(String) ragu;
   final ValueChanged<int> onPilih;
+  final VoidCallback onKumpulkan;
 
   @override
   Widget build(BuildContext context) {
@@ -558,6 +567,15 @@ class _Navigasi extends StatelessWidget {
             _Keterangan(warna: Warna.ragu, teks: 'Ragu-ragu'),
             _Keterangan(warna: Colors.white, teks: 'Belum dijawab', tepi: true),
           ],
+        ),
+        const SizedBox(height: Jarak.s5),
+        const Divider(height: 1),
+        const SizedBox(height: Jarak.s4),
+        FilledButton.icon(
+          key: const ValueKey('kumpulkan-dari-daftar'),
+          onPressed: onKumpulkan,
+          icon: const Icon(Icons.send),
+          label: const Text('Kumpulkan subtes'),
         ),
       ],
     );
@@ -660,10 +678,13 @@ class _Pewaktu extends StatelessWidget {
 }
 
 class _IndikatorSimpan extends StatelessWidget {
-  const _IndikatorSimpan({required this.status, required this.ulangi});
+  const _IndikatorSimpan({required this.status, required this.ulangi, this.ringkas = false});
 
   final _StatusSimpan status;
   final VoidCallback ulangi;
+
+  /// Ponsel: gagal simpan berupa tombol ikon bertooltip supaya judul subtes tidak terhimpit.
+  final bool ringkas;
 
   @override
   Widget build(BuildContext context) => switch (status) {
@@ -675,7 +696,14 @@ class _IndikatorSimpan extends StatelessWidget {
       message: 'Menyimpan jawaban...',
       child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
     ),
+    _StatusSimpan.gagal when ringkas => IconButton(
+      key: const ValueKey('gagal-simpan'),
+      tooltip: 'Gagal menyimpan. Coba lagi',
+      onPressed: ulangi,
+      icon: const Icon(Icons.cloud_off, color: Warna.salah),
+    ),
     _StatusSimpan.gagal => TextButton.icon(
+      key: const ValueKey('gagal-simpan'),
       onPressed: ulangi,
       icon: const Icon(Icons.cloud_off, color: Warna.salah),
       label: const Text('Gagal menyimpan. Coba lagi', style: TextStyle(color: Warna.salah)),

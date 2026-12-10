@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_sertifikat.dart';
 import '../../../data/bimbel/providers_sertifikat.dart';
+import '../../../konfigurasi.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/sertifikat.dart';
 import '../../../util/waktu.dart' show formatTanggal;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import '../../../widget/merek.dart';
 import '../../../widget/umum.dart';
 
@@ -48,7 +50,16 @@ class HalamanVerifikasi extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Align(alignment: Alignment.centerLeft, child: MerekPortal(ukuran: 40)),
+                // Halaman publik tanpa akun: merek membuka situs komunitas, bukan beranda portal.
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: MerekTautan(
+                    ukuran: 40,
+                    keterangan: 'Buka situs Kertas Kosong',
+                    labelSemantik: 'Komunitas Kertas Kosong, buka situs',
+                    padaKetuk: () => _bukaSitus(context, ref),
+                  ),
+                ),
                 const SizedBox(height: Jarak.s6),
                 Semantics(header: true, child: Text('Verifikasi sertifikat', style: Theme.of(context).textTheme.headlineSmall)),
                 const SizedBox(height: Jarak.s4),
@@ -65,6 +76,14 @@ class HalamanVerifikasi extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _bukaSitus(BuildContext context, WidgetRef ref) async {
+  try {
+    await ref.read(pembukaTautanProvider)(Konfigurasi.urlWebsite);
+  } catch (_) {
+    if (context.mounted) tampilkanPesan(context, 'Situs tidak bisa dibuka. Coba lagi.', galat: true);
   }
 }
 

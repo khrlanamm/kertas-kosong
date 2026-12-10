@@ -75,13 +75,15 @@ class _KartuPengarah extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Absen seminar yang sedang dibuka selalu paling atas.
+                  const BagianSeminar.spanduk(jarakBawah: Jarak.s5),
                   Kosong(
                     ikon: ikon,
                     judul: judul,
                     pesan: pesan,
                     aksi: bawah.isEmpty ? null : Column(mainAxisSize: MainAxisSize.min, children: bawah),
                   ),
-                  const BagianSeminar(jarakAtas: Jarak.s5),
+                  const BagianSeminar(jarakAtas: Jarak.s5, spanduk: false),
                   const KartuKabarTerbaru(jarakAtas: Jarak.s5),
                 ],
               ),

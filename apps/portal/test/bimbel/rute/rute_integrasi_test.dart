@@ -19,6 +19,8 @@ import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_penempatan.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/halaman/bimbel/anggota_shell.dart';
+import 'package:portal/widget/merek.dart';
+import 'package:portal/halaman/siswa/daftar_tryout.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_peringkat.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
 import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
@@ -539,11 +541,11 @@ void main() {
   group('cangkang dan jalur', () {
     testWidgets('rute anggota memakai cangkang; rute tanpa shell tidak', (tester) async {
       await _mulai(tester, user: _tentor, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh), slot: [slotContoh(nama: 'slot lengkap')]);
-      for (final lokasi in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya']) {
+      for (final lokasi in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya', '/ujian']) {
         await _ke(tester, lokasi);
         expect(find.byType(AnggotaShell), findsOneWidget, reason: lokasi);
       }
-      for (final lokasi in ['/soal-saya/s1', '/pertemuan/prog/A_pu_1', '/pertemuan/prog/A_pu_1/qr', '/profil', '/data-saya', '/ujian']) {
+      for (final lokasi in ['/soal-saya/s1', '/pertemuan/prog/A_pu_1', '/pertemuan/prog/A_pu_1/qr', '/profil', '/data-saya']) {
         await _ke(tester, lokasi);
         expect(find.byType(AnggotaShell), findsNothing, reason: lokasi);
       }
@@ -568,11 +570,26 @@ void main() {
       expect(_jalur(tester), '/beranda');
     });
 
-    testWidgets('tryout: daftar di luar shell, tombol Beranda kembali ke beranda', (tester) async {
+    testWidgets('tryout: daftar di dalam shell, bilah bawah tetap ada dan merek kembali ke beranda', (tester) async {
       await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Tryout')));
       await tester.pumpAndSettle();
       expect(_jalur(tester), '/ujian');
+      expect(find.byType(HalamanDaftarTryout), findsOneWidget);
+      expect(find.byType(AnggotaShell), findsOneWidget);
+      await tester.tap(find.byType(MerekTautan));
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/beranda');
+    });
+
+    testWidgets('bukan anggota: /ujian di dalam shell; merek kembali ke /daftar', (tester) async {
+      await _mulai(tester, user: _peserta);
+      await _ke(tester, '/ujian');
+      expect(find.byType(AnggotaShell), findsOneWidget);
+      expect(find.byType(HalamanDaftarTryout), findsOneWidget);
+      await tester.tap(find.byType(MerekTautan));
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/daftar');
     });
   });
 

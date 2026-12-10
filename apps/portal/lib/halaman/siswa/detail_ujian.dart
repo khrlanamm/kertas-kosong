@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../tema.dart';
 import '../../util/waktu.dart';
 import '../../widget/bilah_atas.dart';
@@ -32,7 +33,7 @@ class HalamanDetailUjian extends ConsumerWidget {
       ),
       body: ujian.when(
         loading: () => const Memuat(),
-        error: (e, _) => PesanGalat('Tryout tidak dapat dimuat: $e'),
+        error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(ujianProvider(ujianId))),
         data: (u) => u == null
             ? const PesanGalat('Tryout tidak ditemukan atau belum dibuka.')
             : _Isi(ujian: u, sesi: sesi, sekarang: sekarang, admin: pengguna?.admin ?? false),

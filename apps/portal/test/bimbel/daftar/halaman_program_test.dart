@@ -232,6 +232,63 @@ void main() {
     });
   });
 
+  group('deskripsi panjang dan aksi di bilah bawah ponsel', () {
+    final panjang = [for (var i = 1; i <= 30; i++) 'Paragraf deskripsi nomor $i.'].join('\n\n');
+
+    testWidgets('deskripsi panjang dipendekkan; Selengkapnya membuka, Sembunyikan menutup', (tester) async {
+      await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programSemuaJenjang(timpa: {'deskripsi': panjang})));
+      expect(find.text('Selengkapnya'), findsOneWidget);
+      final tinggiPendek = tester.getSize(find.byKey(const ValueKey('deskripsi-lipat'))).height;
+      expect(tinggiPendek, greaterThanOrEqualTo(48));
+      final atasStruktur = tester.getTopLeft(find.text('Struktur program')).dy;
+      await ketuk(tester, find.text('Selengkapnya'));
+      expect(find.text('Sembunyikan'), findsOneWidget);
+      await tester.ensureVisible(find.text('Struktur program'));
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.text('Sembunyikan'));
+      expect(find.text('Selengkapnya'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Struktur program')).dy, closeTo(atasStruktur, 1));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('deskripsi pendek: tanpa Selengkapnya', (tester) async {
+      await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programSemuaJenjang()));
+      expect(find.text('Selengkapnya'), findsNothing);
+    });
+
+    testWidgets('ponsel, bimbel terbuka: Pilih peran di bilah bawah menggulir ke kartu peran', (tester) async {
+      await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programSemuaJenjang(timpa: {'deskripsi': panjang})));
+      final tombol = find.byKey(const ValueKey('aksi-bawah-pilih-peran'));
+      expect(tombol, findsOneWidget);
+      expect(tester.getRect(tombol).bottom, lessThanOrEqualTo(844));
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      final judul = tester.getRect(find.text('Peran dan pendaftaran'));
+      expect(judul.top, greaterThanOrEqualTo(0));
+      expect(judul.bottom, lessThan(tester.getRect(tombol).top));
+    });
+
+    testWidgets('layar lebar atau tanpa aksi: tanpa bilah bawah', (tester) async {
+      await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programSemuaJenjang()), lebar: 1280, tinggi: 800);
+      expect(find.byKey(const ValueKey('aksi-bawah-pilih-peran')), findsNothing);
+      await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar(timpa: {'status': 'selesai'})));
+      expect(find.byKey(const ValueKey('aksi-bawah-pilih-peran')), findsNothing);
+      await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programSemuaJenjang(), saya: pendaftarStatus('menunggu')));
+      expect(find.byKey(const ValueKey('aksi-bawah-pilih-peran')), findsNothing);
+    });
+
+    testWidgets('ponsel, seminar terbuka: Daftar sekarang membuka formulir seminar', (tester) async {
+      final s = seminarDaftar();
+      final p = await pasangDaftar(tester, lokasi: '/program/${s.id}', repo: _repo(s));
+      expect(find.text('Daftar seminar'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('aksi-bawah-daftar')));
+      await tester.pumpAndSettle();
+      expect(p.lokasi, '/program/${s.id}/daftar/peserta');
+    });
+  });
+
   group('ukuran layar dan skala teks', () {
     for (final (lebar, tinggi) in ukuranLayar) {
       for (final skala in skalaTeks) {

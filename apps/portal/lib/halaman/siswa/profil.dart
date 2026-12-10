@@ -8,6 +8,7 @@ import '../../layanan/fungsi.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../rute_bimbel/tentukan_redirect.dart' show layak;
 import '../../tema.dart';
+import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/profil.dart' show labelJenjang;
 import '../../util/versi_portal.dart';
 import '../../widget/bilah_atas.dart';
@@ -30,12 +31,52 @@ class HalamanProfil extends ConsumerStatefulWidget {
 class _HalamanProfilState extends ConsumerState<HalamanProfil> {
   bool _sibuk = false;
 
+  /// Isian profil berbeda dari yang tersimpan. Kembali lewat tombol, gestur, atau rute lain (onExit di rute.dart) bertanya dulu.
+  bool _berubah = false;
+  late final PenandaSuntingan _penanda;
+
+  @override
+  void initState() {
+    super.initState();
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
+  }
+
+  @override
+  void dispose() {
+    _penanda.lepas(this);
+    super.dispose();
+  }
+
+  void _aturBerubah(bool berubah) {
+    _penanda.atur(this, berubah);
+    if (mounted && berubah != _berubah) setState(() => _berubah = berubah);
+  }
+
+  /// Keluar dari halaman lewat [pergi]; perubahan yang belum disimpan dibuang hanya sesudah dikonfirmasi.
+  Future<void> _tinggalkan(VoidCallback pergi) async {
+    if (_berubah) {
+      final buang = await konfirmasi(
+        context,
+        judul: 'Buang perubahan?',
+        isi: 'Perubahan profil yang belum disimpan akan hilang.',
+        ya: 'Buang',
+        bahaya: true,
+      );
+      if (!buang || !mounted) return;
+      _penanda.lepas(this);
+      setState(() => _berubah = false);
+    }
+    pergi();
+  }
+
   /// Tujuan kembali yang aman, atau null.
   String? get _ke => layak(widget.ke) ? widget.ke : null;
 
   /// Kembali ke formulir: tutup halaman ini bila dibuka di atas formulir (isian formulir yang belum terkirim tetap ada),
   /// selain itu buka [ke].
   void _kembaliKe(String ke) => context.canPop() ? context.pop() : context.go(ke);
+
+  void _kembali() => context.canPop() ? context.pop() : context.go(_ke ?? Rute.beranda);
 
   Future<void> _hapusAkun() async {
     final ya = await konfirmasiKetik(
@@ -63,9 +104,19 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
   Widget build(BuildContext context) {
     final p = ref.watch(penggunaProvider).value;
     final ke = _ke;
+    return PopScope(
+      canPop: !_berubah,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _tinggalkan(_kembali);
+      },
+      child: _rangka(context, p, ke),
+    );
+  }
+
+  Widget _rangka(BuildContext context, Pengguna? p, String? ke) {
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(onPressed: () => context.canPop() ? context.pop() : context.go(ke ?? Rute.beranda)),
+        leading: BackButton(onPressed: () => _tinggalkan(_kembali)),
         title: const Text('Profil'),
         actions: const [MenuAkun()],
       ),
@@ -85,7 +136,7 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                         pesan: 'Lengkapi atau ubah datanya, lalu tekan "Simpan perubahan". Kamu otomatis kembali ke formulir.',
                         aksi: OutlinedButton.icon(
                           key: const ValueKey('tombol-kembali-formulir'),
-                          onPressed: _sibuk ? null : () => _kembaliKe(ke),
+                          onPressed: _sibuk ? null : () => _tinggalkan(() => _kembaliKe(ke)),
                           icon: const Icon(Icons.arrow_back),
                           label: const Text('Kembali ke formulir'),
                         ),
@@ -106,6 +157,7 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                           tombol: 'Simpan perubahan',
                           validasiAwal: ke != null,
                           onTersimpan: ke == null ? null : () => _kembaliKe(ke),
+                          onBerubah: _aturBerubah,
                         ),
                       ),
                     ),

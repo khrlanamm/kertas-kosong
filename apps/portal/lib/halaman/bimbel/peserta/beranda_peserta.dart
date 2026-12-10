@@ -17,9 +17,9 @@ import 'kartu_poin.dart';
 /// Lebar area konten mulai dari mana beranda dibagi dua kolom.
 const double lebarDuaKolomPeserta = 900;
 
-/// Beranda peserta (diterima, sudah berkelas): pertemuan berikutnya, kelas lain, kabar terbaru (bila ada), poin dan
-/// peringkat, lencana, jadwal terdekat, tim pengajar, rekaman, Konsultasi Jurusan (bila dibuka), riwayat poin, cara absen, dan
-/// panduan program. Tiap bagian memuat datanya sendiri dan menangani memuat, kosong, dan galat tanpa memblokir bagian lain
+/// Beranda peserta (diterima, sudah berkelas): spanduk absen seminar (bila dibuka), pertemuan berikutnya, Konsultasi Jurusan
+/// (bila dibuka), kelas lain (satu baris terlipat), kabar terbaru (bila ada), poin dan peringkat, lencana, jadwal terdekat,
+/// tim pengajar, rekaman, riwayat poin, cara absen, dan panduan program. Tiap bagian memuat datanya sendiri dan menangani memuat, kosong, dan galat tanpa memblokir bagian lain
 /// (kabar terbaru tidak tampil selama memuat, saat gagal, atau tanpa kabar). Tanpa Scaffold: bilah atas dan menu dari
 /// `AnggotaShell`.
 class BerandaPeserta extends ConsumerWidget {
@@ -51,7 +51,9 @@ class BerandaPeserta extends ConsumerWidget {
 
     final pertemuan = KartuPertemuanBerikutnya(konteks: konteks, program: program);
     final kelasLain = KartuKelasLain(konteks: konteks, program: program);
-    const seminar = BagianSeminar(jarakBawah: Jarak.s4);
+    // Spanduk absen seminar paling atas (mendesak); kartu Seminar tetap di kolom kanan.
+    const spandukSeminar = BagianSeminar.spanduk(jarakBawah: Jarak.s4);
+    const seminar = BagianSeminar(jarakBawah: Jarak.s4, spanduk: false);
     const kabar = KartuKabarTerbaru(jarakBawah: Jarak.s4);
     final poin = KartuPoin(konteks: konteks);
     final lencana = KartuLencana(konteks: konteks);
@@ -63,8 +65,9 @@ class BerandaPeserta extends ConsumerWidget {
     const caraAbsen = PanelCaraAbsen();
     final panduan = PanelPanduan(program: program);
 
-    // Pertemuan berikutnya adalah kartu utama: selebar halaman di atas kolom. Di layar lebar sisanya dibagi dua kolom
-    // (kegiatan kelas di kiri, kabar, poin, dan panduan di kanan); di layar sempit satu kolom.
+    // Pertemuan berikutnya adalah kartu utama: selebar halaman di atas kolom, didahului spanduk absen seminar bila ada. Konsultasi
+    // Jurusan langsung di bawahnya supaya mudah ditemukan. Di layar lebar sisanya dibagi dua kolom (kegiatan kelas di kiri,
+    // kabar, poin, dan panduan di kanan); di layar sempit satu kolom.
     return LayoutBuilder(
       builder: (context, batas) {
         final dua = batas.maxWidth >= lebarDuaKolomPeserta;
@@ -76,18 +79,20 @@ class BerandaPeserta extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   KepalaHalaman(judul: sapaan, keterangan: 'Kelas ${konteks.kelas ?? '-'} · ${program.judul}'),
+                  spandukSeminar,
                   pertemuan,
+                  ?konsultasi,
                   if (dua)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Column(children: [kelasLain, jadwal, tim, rekaman, ?konsultasi])),
+                        Expanded(child: Column(children: [kelasLain, jadwal, tim, rekaman])),
                         const SizedBox(width: Jarak.s4),
                         Expanded(child: Column(children: [seminar, kabar, poin, lencana, riwayat, caraAbsen, panduan])),
                       ],
                     )
                   else
-                    Column(children: [kelasLain, seminar, kabar, poin, lencana, jadwal, tim, rekaman, ?konsultasi, riwayat, caraAbsen, panduan]),
+                    Column(children: [kelasLain, seminar, kabar, poin, lencana, jadwal, tim, rekaman, riwayat, caraAbsen, panduan]),
                 ],
               ),
             ),

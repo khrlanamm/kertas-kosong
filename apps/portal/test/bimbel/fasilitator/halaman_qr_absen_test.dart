@@ -5,6 +5,7 @@ import 'package:portal/data/bimbel/model_presensi.dart' show StatusAbstrak;
 import 'package:portal/data/bimbel/model_program.dart' show PeranProgram;
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/bimbel/kode_qr.dart';
 
 import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
@@ -403,6 +404,46 @@ void main() {
       expect(tester.getTopLeft(find.text('Siti A.')).dy, lessThan(tester.getTopLeft(find.text('Budi S.')).dy));
     });
 
+    testWidgets('cari nama menyaring baris; bonus baris yang tersembunyi tetap ikut disimpan', (tester) async {
+      final env = dua();
+      env.fungsi.atur(Kontrak.callableKelolaPresensi, {'diperbarui': 1}, aksi: Kontrak.aksiKelolaPresensiBonus);
+      await env.pasang(tester, lebar: 1280, tinggi: 800);
+      await isiTeks(tester, find.widgetWithText(TextField, 'Bonus').first, '4');
+      await isiTeks(tester, find.widgetWithText(TextField, 'Cari nama peserta'), 'budi');
+      expect(find.text('Budi S.'), findsOneWidget);
+      expect(find.text('Siti A.'), findsNothing);
+      await isiTeks(tester, find.widgetWithText(TextField, 'Cari nama peserta'), 'tidak ada');
+      expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+      await ketuk(tester, find.text('Tampilkan semua'));
+      expect(find.text('Siti A.'), findsOneWidget);
+      await isiTeks(tester, find.widgetWithText(TextField, 'Cari nama peserta'), 'budi');
+      await ketuk(tester, find.text('Simpan bonus (1)'));
+      expect(env.presensi(Kontrak.aksiKelolaPresensiBonus).single.data['daftar'], [
+        {'uid': 'uid-peserta-2', 'bonus': 4},
+      ]);
+    });
+
+    testWidgets('meninggalkan layar dengan bonus belum disimpan bertanya dulu', (tester) async {
+      final env = dua();
+      await env.pasang(tester, lebar: 1280, tinggi: 800);
+      await isiTeks(tester, find.widgetWithText(TextField, 'Bonus').first, '3');
+      await ketuk(tester, find.byType(BackButton));
+      expect(find.text('Buang bonus yang belum disimpan?'), findsOneWidget);
+      await ketuk(tester, find.text('Batal'));
+      expect(find.text('Layar QR absen'), findsOneWidget);
+      await ketuk(tester, find.byType(BackButton));
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Buang'));
+      expect(find.text('Detail palsu A_pu_1'), findsOneWidget);
+    });
+
+    testWidgets('tanpa perubahan bonus: kembali langsung', (tester) async {
+      final env = dua();
+      await env.pasang(tester, lebar: 1280, tinggi: 800);
+      await ketuk(tester, find.byType(BackButton));
+      expect(find.text('Buang bonus yang belum disimpan?'), findsNothing);
+      expect(find.text('Detail palsu A_pu_1'), findsOneWidget);
+    });
+
     testWidgets('daftar kosong', (tester) async {
       final env = _terbuka();
       await env.pasang(tester);
@@ -436,11 +477,14 @@ void main() {
       final env = dua();
       env.fungsi.atur(Kontrak.callableKelolaPresensi, {'diperbarui': 1}, aksi: Kontrak.aksiKelolaPresensiBonus);
       await env.pasang(tester, lebar: 1280, tinggi: 800);
-      final tombol = find.ancestor(of: find.text('Simpan bonus'), matching: find.byType(FilledButton));
-      expect(tester.widget<FilledButton>(tombol).onPressed, isNull);
+      // Belum ada bonus yang diubah: bilah simpan tidak menutupi layar.
+      expect(find.text('Simpan bonus'), findsNothing);
+      expect(find.byType(BilahAksi), findsNothing);
 
       await isiTeks(tester, find.widgetWithText(TextField, 'Bonus').first, '3');
       expect(find.text('Simpan bonus (1)'), findsOneWidget);
+      expect(find.ancestor(of: find.text('Simpan bonus (1)'), matching: find.byType(BilahAksi)), findsOneWidget);
+      expect(find.text('Bonus 1 peserta belum disimpan.'), findsOneWidget);
       await ketuk(tester, find.text('Simpan bonus (1)'));
 
       final panggilan = env.presensi(Kontrak.aksiKelolaPresensiBonus);

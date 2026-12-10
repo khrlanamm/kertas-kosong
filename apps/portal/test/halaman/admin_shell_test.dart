@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/halaman/admin/admin_shell.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/tema.dart';
+import 'package:portal/widget/merek.dart';
 
 import '../bimbel/bersama/bantu_bersama.dart' show aturLayar, skalaTeks, ukuranLayar;
 
@@ -127,6 +128,36 @@ void main() {
     expect([for (final d in rel.destinations) (d.label as Text).data], _menuPenuh);
     expect(rel.selectedIndex, 4);
     expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('layar lebar: bilah merek 56 dp di atas rel; merek bertulisan dan label Admin; ketuk ke /admin/program', (tester) async {
+    final router = await _pasang(tester, lebar: 1280, tinggi: 800, lokasi: Rute.adminKabar);
+    final bilah = tester.getRect(find.byType(BilahMerekAdmin));
+    expect(bilah, const Rect.fromLTWH(0, 0, 1280, 56));
+    expect(tester.getRect(find.byType(NavigationRail)).top, greaterThanOrEqualTo(bilah.bottom));
+    expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).leading, isNull);
+    expect(find.descendant(of: find.byType(BilahMerekAdmin), matching: find.text('Kertas Kosong')), findsOneWidget);
+    expect(find.descendant(of: find.byType(BilahMerekAdmin), matching: find.text('Admin')), findsOneWidget);
+    expect(find.byTooltip('Ke beranda'), findsOneWidget);
+    await _ketuk(tester, find.byType(MerekTautan));
+    expect(router.routerDelegate.currentConfiguration.uri.path, Rute.adminProgram);
+    expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex, 0);
+  });
+
+  testWidgets('layar lebar, skala teks 2: merek tinggal tanda kertas dan tetap bisa diketuk', (tester) async {
+    final router = await _pasang(tester, lebar: 1280, tinggi: 800, skala: 2, lokasi: Rute.adminKabar);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Kertas Kosong'), findsNothing);
+    expect(find.text('Admin'), findsOneWidget);
+    expect(tester.getSize(find.byType(BilahMerekAdmin)).height, 56);
+    await _ketuk(tester, find.byType(MerekTautan));
+    expect(router.routerDelegate.currentConfiguration.uri.path, Rute.adminProgram);
+  });
+
+  testWidgets('ponsel tidak berubah: tanpa bilah merek', (tester) async {
+    await _pasang(tester);
+    expect(find.byType(BilahMerekAdmin), findsNothing);
+    expect(find.byType(MerekTautan), findsNothing);
   });
 
   testWidgets('rel: ketuk Kabar membuka /admin/kabar dan menyorotnya', (tester) async {

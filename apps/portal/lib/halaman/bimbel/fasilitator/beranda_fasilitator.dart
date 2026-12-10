@@ -101,13 +101,26 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
     final peta = {for (final m in meet.value ?? const <Meet>[]) m.id: m};
     // Kabar terbaru dan Konsultasi Jurusan di akhir halaman: daftar periksa pertemuan tetap yang pertama terlihat.
     final belakang = <Widget>[
-      const BagianSeminar(jarakAtas: Jarak.s6),
+      const BagianSeminar(jarakAtas: Jarak.s6, spanduk: false),
       const KartuKabarTerbaru(jarakAtas: Jarak.s6),
       if (program.konsultasiTerbuka) ...[const SizedBox(height: Jarak.s6), const KartuKonsultasi()],
     ];
 
+    // Judul memakai nama program seperti beranda tentor; ringkasan slot di baris sendiri di bawahnya.
+    final adaJudul = program.judul.trim().isNotEmpty;
+    final ringkasan = slot.isEmpty ? null : _ringkasSlot(program, slot);
     final depan = <Widget>[
-      KepalaHalaman(judul: 'Beranda fasilitator', keterangan: slot.isEmpty ? null : _ringkasSlot(program, slot)),
+      KepalaHalaman(
+        judul: adaJudul ? program.judul : 'Beranda fasilitator',
+        keterangan: adaJudul ? 'Beranda fasilitator' : ringkasan,
+        jarakBawah: adaJudul && ringkasan != null ? Jarak.s1 : Jarak.s5,
+      ),
+      if (adaJudul && ringkasan != null) ...[
+        Text(ringkasan, style: tema.textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+        const SizedBox(height: Jarak.s5),
+      ],
+      // Absen seminar yang sedang dibuka selalu paling atas.
+      const BagianSeminar.spanduk(jarakBawah: Jarak.s5),
       if (berakhir) ...[
         const Spanduk(labelIkon: 'Pemberitahuan', ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Kamu hanya bisa melihat datanya.'),
         const SizedBox(height: Jarak.s3),

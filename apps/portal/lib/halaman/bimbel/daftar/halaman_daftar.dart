@@ -36,7 +36,13 @@ class HalamanDaftar extends ConsumerWidget {
     final anggota = ref.watch(konteksSayaProvider.select((a) => a.value != null));
     final seminar = ref.watch(seminarRumahProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(anggota || admin ? 'Daftar program' : 'Beranda'), actions: const [MenuAkun()]),
+      // Bagi akun tanpa program halaman ini adalah berandanya sendiri; anggota dan admin mendapat jalan pulang bila tidak ada
+      // halaman sebelumnya.
+      appBar: AppBar(
+        leading: anggota || admin ? tombolBerandaBilaPerlu(context) : null,
+        title: Text(anggota || admin ? 'Daftar program' : 'Beranda'),
+        actions: const [MenuAkun()],
+      ),
       body: program.when(
         loading: () => const Memuat(pesan: 'Memuat program'),
         error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programTerbitBimbelProvider)),

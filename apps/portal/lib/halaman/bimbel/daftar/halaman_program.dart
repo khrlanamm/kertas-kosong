@@ -11,6 +11,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/waktu.dart';
+import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris, JudulBagian;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
@@ -37,6 +38,9 @@ class HalamanProgram extends ConsumerStatefulWidget {
 
 class _HalamanProgramState extends ConsumerState<HalamanProgram> {
   bool _membatalkan = false;
+
+  /// Judul bagian "Peran dan pendaftaran", tujuan tombol **Pilih peran** di bilah bawah ponsel.
+  final _kunciPeran = GlobalKey();
 
   void _kembali() => context.canPop() ? context.pop() : context.go(Rute.daftar);
 
@@ -100,8 +104,12 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
         if (p == null) return tidakAda();
         final sayaAsync = ref.watch(pendaftarSayaProvider(p.id));
         final saya = sayaAsync.value;
+        final aksiBawah = MediaQuery.sizeOf(context).width < 600 ? _aksiMenempel(context, p, saya, sekarang) : null;
         return Scaffold(
           appBar: appBar,
+          // Ponsel: aksi utama halaman (pilih peran, daftar seminar, atau absen) menempel di bawah karena tombol aslinya jauh di
+          // bawah deskripsi dan struktur.
+          bottomNavigationBar: aksiBawah == null ? null : BilahAksi(aksi: [aksiBawah]),
           body: ListView(
             children: [
               Lebar(
@@ -136,8 +144,52 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
       Align(alignment: Alignment.centerLeft, child: Label(p.jenis.label, nada: Nada.info)),
       const SizedBox(height: Jarak.s3),
       Semantics(header: true, child: TeksStabilo(p.judul, style: tema.textTheme.headlineSmall)),
-      if (p.deskripsi.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), Konten(p.deskripsi)],
+      if (p.deskripsi.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), _Deskripsi(teks: p.deskripsi)],
     ];
+  }
+
+  /// Tombol aksi utama untuk bilah bawah ponsel, atau null bila halaman ini tidak punya aksi yang bisa dilakukan sekarang.
+  /// Labelnya berbeda dari tombol aslinya di halaman supaya keduanya tidak tertukar.
+  Widget? _aksiMenempel(BuildContext context, ProgramBimbel p, PendaftarProgram? saya, DateTime sekarang) {
+    final aktif = p.terbit && p.aktif(sekarang);
+    if (!aktif) return null;
+    final jenjang = ref.watch(penggunaProvider).value?.jenjang ?? '';
+    if (p.bimbel) {
+      final bisa = saya == null &&
+          PeranProgram.values.any((peran) => keadaanPeran(p, peran, sekarang, baru: true) == KeadaanPeran.dibuka && alasanJenjang(p, peran, jenjang) == null);
+      if (!bisa) return null;
+      return FilledButton.icon(
+        key: const ValueKey('aksi-bawah-pilih-peran'),
+        onPressed: () {
+          final tujuan = _kunciPeran.currentContext;
+          if (tujuan != null) Scrollable.ensureVisible(tujuan, duration: const Duration(milliseconds: 300));
+        },
+        icon: const Icon(Icons.how_to_reg_outlined),
+        label: const Text('Pilih peran'),
+      );
+    }
+    final aturan = p.aturan(PeranProgram.peserta);
+    final keadaan = keadaanPeran(p, PeranProgram.peserta, sekarang, baru: saya == null);
+    final absenDibuka = p.absenSeminarTerbukaPada(sekarang);
+    final diTempat = absenDibuka && keadaan != KeadaanPeran.dibuka && aturan.jenjang.isNotEmpty && !aturan.penuh(p.penghitung.untuk(PeranProgram.peserta));
+    final bisaDaftar = saya == null && (keadaan == KeadaanPeran.dibuka || diTempat) && alasanJenjang(p, PeranProgram.peserta, jenjang) == null;
+    if (bisaDaftar) {
+      return FilledButton(
+        key: const ValueKey('aksi-bawah-daftar'),
+        onPressed: () => context.push(Rute.formDaftar(p.id, PeranProgram.peserta, ke: absenDibuka ? Rute.absen(programId: p.id) : null)),
+        child: const Text('Daftar sekarang'),
+      );
+    }
+    final bisaAbsen = absenDibuka && saya != null && saya.hadir == null && saya.status == StatusPendaftar.diterima;
+    if (bisaAbsen) {
+      return FilledButton.icon(
+        key: const ValueKey('aksi-bawah-absen'),
+        onPressed: () => context.push(Rute.absen(programId: p.id)),
+        icon: const Icon(Icons.how_to_reg_outlined),
+        label: const Text('Absen sekarang'),
+      );
+    }
+    return null;
   }
 
   Widget _statusSaya(BuildContext context, ProgramBimbel p, PendaftarProgram saya, DateTime sekarang) {
@@ -186,6 +238,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
       KartuBagian(judul: 'Struktur program', ikon: Icons.view_module_outlined, child: _Struktur(program: p)),
       const SizedBox(height: Jarak.s8),
       JudulBagian(
+        key: _kunciPeran,
         'Peran dan pendaftaran',
         ikon: Icons.how_to_reg_outlined,
         keterangan: aktif
@@ -292,6 +345,109 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
         _KartuAbsenSeminar(program: p, saya: saya!, absenDibuka: absenDibuka),
       ],
     ];
+  }
+}
+
+/// Deskripsi program. Yang lebih panjang dari sekitar enam baris dipendekkan dengan tombol **Selengkapnya** (dan
+/// **Sembunyikan** sesudah dibuka) supaya struktur dan kartu peran tidak tenggelam di bawahnya.
+class _Deskripsi extends StatefulWidget {
+  const _Deskripsi({required this.teks});
+
+  final String teks;
+
+  @override
+  State<_Deskripsi> createState() => _DeskripsiState();
+}
+
+class _DeskripsiState extends State<_Deskripsi> {
+  static const int _baris = 6;
+
+  final _gulir = ScrollController();
+  bool _terbuka = false;
+  bool _terpotong = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _periksaNanti();
+  }
+
+  @override
+  void didUpdateWidget(_Deskripsi lama) {
+    super.didUpdateWidget(lama);
+    if (lama.teks != widget.teks) _periksaNanti();
+  }
+
+  @override
+  void dispose() {
+    _gulir.dispose();
+    super.dispose();
+  }
+
+  /// Isi terpotong bila area gulir tersembunyi punya sisa; diperiksa sesudah tata letak (gambar yang dimuat belakangan juga).
+  void _periksaNanti() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || _terbuka || !_gulir.hasClients) return;
+    final potong = _gulir.position.maxScrollExtent > 0.5;
+    if (potong != _terpotong) setState(() => _terpotong = potong);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final konten = Konten(widget.teks);
+    final tombol = TextButton.icon(
+      key: const ValueKey('deskripsi-lipat'),
+      style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: Jarak.s2)),
+      onPressed: () {
+        setState(() => _terbuka = !_terbuka);
+        if (!_terbuka) _periksaNanti();
+      },
+      icon: Icon(_terbuka ? Icons.expand_less : Icons.expand_more),
+      label: Text(_terbuka ? 'Sembunyikan' : 'Selengkapnya'),
+    );
+    if (_terbuka) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [konten, tombol]);
+    }
+    final gaya = Theme.of(context).textTheme.bodyMedium;
+    final tinggi = MediaQuery.textScalerOf(context).scale((gaya?.fontSize ?? 14) * (gaya?.height ?? 1.5)) * _baris;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (_) {
+            _periksaNanti();
+            return false;
+          },
+          child: Stack(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: tinggi),
+                // Tidak bisa digulir sendiri: roda tetikus dan sentuhan tetap menggulir halaman.
+                child: SingleChildScrollView(controller: _gulir, physics: const NeverScrollableScrollPhysics(), child: konten),
+              ),
+              if (_terpotong)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: Jarak.s6,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0), Theme.of(context).scaffoldBackgroundColor],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (_terpotong) tombol,
+      ],
+    );
   }
 }
 
