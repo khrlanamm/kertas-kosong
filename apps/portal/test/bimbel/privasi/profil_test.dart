@@ -277,6 +277,39 @@ void main() {
       expect(h.repo.disimpan.single.profil.keSimpan()['instagram'], 'rani.contoh');
     });
 
+    testWidgets('jenis kelamin: akun lama tanpa isian dibuka tanpa galat, wajib dipilih saat menyimpan (A-176)', (tester) async {
+      final lama = penggunaContoh();
+      final tanpa = Pengguna.dariMap(lama.uid, {...lama.keSimpan(), 'email': lama.email, 'adaFoto': true}..remove('jenisKelamin'));
+      expect(tanpa.jenisKelamin, isEmpty);
+      final h = await _pasang(tester, pengguna: tanpa);
+      expect(_kunci('profil-jenis-kelamin'), findsOneWidget);
+      expect(find.text('Pilih jenis kelamin.', skipOffstage: false), findsNothing, reason: 'tidak ditandai sebelum menyimpan');
+      expect(find.text('Laki-laki'), findsOneWidget);
+      expect(find.text('Perempuan'), findsOneWidget);
+
+      await _simpan(tester);
+      expect(h.repo.disimpan, isEmpty);
+      await _adaPesan(tester, ['Pilih jenis kelamin.']);
+
+      await _ketuk(tester, _kunci('profil-jenis-kelamin-${Kontrak.jenisKelaminLakiLaki}'));
+      expect(find.text('Pilih jenis kelamin.', skipOffstage: false), findsNothing);
+      await _simpan(tester);
+      final p = h.repo.disimpan.single.profil;
+      expect(p.jenisKelamin, Kontrak.jenisKelaminLakiLaki);
+      expect(p.keSimpan()['jenisKelamin'], 'lakiLaki');
+    });
+
+    testWidgets('jenis kelamin tersimpan terpilih dan bisa diganti', (tester) async {
+      final h = await _pasang(tester);
+      final perempuan = tester.widget<RadioGroup<String>>(
+        find.ancestor(of: _kunci('profil-jenis-kelamin-${Kontrak.jenisKelaminPerempuan}'), matching: find.byType(RadioGroup<String>)),
+      );
+      expect(perempuan.groupValue, Kontrak.jenisKelaminPerempuan);
+      await _ketuk(tester, _kunci('profil-jenis-kelamin-${Kontrak.jenisKelaminLakiLaki}'));
+      await _simpan(tester);
+      expect(h.repo.disimpan.single.profil.jenisKelamin, Kontrak.jenisKelaminLakiLaki);
+    });
+
     testWidgets('nomor dirapikan, minat bisa ditambah', (tester) async {
       final h = await _pasang(tester);
       await _isi(tester, 'profil-nohp', '+62 812-3456-7899');
@@ -298,6 +331,7 @@ void main() {
       expect(h.repo.disimpan, isEmpty);
       await _adaPesan(tester, [
         'Foto profil wajib diunggah.',
+        'Pilih jenis kelamin.',
         'Pilih provinsi.',
         'Pilih statusmu.',
         'Centang persetujuan untuk melanjutkan.',

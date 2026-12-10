@@ -6,7 +6,7 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/model.dart' show StatusPendaftar;
 import '../../../../util/bimbel/penempatan.dart' show teksPilihanMapel;
 import '../../../../util/csv.dart';
-import '../../../../util/profil.dart' show labelJenjang;
+import '../../../../util/profil.dart' show labelJenisKelamin, labelJenjang;
 import '../../../../util/waktu.dart';
 
 /// Urutan daftar pendaftar.
@@ -135,6 +135,7 @@ String _kuliah(PendaftarProgram d, String jenjang, String kunci) {
 final List<KolomCsv> kolomProfilCsv = List.unmodifiable([
   _kolom('Nomor WhatsApp', (d) => nomorUntukCsv(d.data.noHp)),
   _kolom('Instagram', (d) => d.data.instagram),
+  _kolom('Jenis kelamin', (d) => labelJenisKelamin[d.data.jenisKelamin] ?? d.data.jenisKelamin),
   _kolom('Tanggal lahir', (d) => d.data.tanggalLahir),
   _kolom('Alamat', (d) => d.data.alamat),
   _kolom('Kabupaten atau kota', (d) => d.data.kota),

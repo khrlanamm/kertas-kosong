@@ -555,10 +555,10 @@ describe("syarat profil dan jenjang", () => {
   test("tiap jenjang menyalin kolomnya sendiri; alamat luar negeri ikut", async () => {
     const pid = await semaiProgram();
     const harap = {
-      sma: ["alamat", "instagram", "jenjang", "kelas", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tanggalLahir"],
-      gapYear: ["alamat", "instagram", "jenjang", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tahunLulus", "tanggalLahir"],
-      s1: ["alamat", "angkatan", "fakultas", "instagram", "jenjang", "jurusan", "kampus", "kodePos", "kota", "nama", "noHp", "provinsi", "setuju", "tanggalLahir"],
-      s2: ["alamat", "angkatan", "fakultas", "instagram", "jenjang", "jurusan", "kampus", "kodePos", "kota", "nama", "noHp", "provinsi", "s1", "setuju", "tanggalLahir"],
+      sma: ["alamat", "instagram", "jenisKelamin", "jenjang", "kelas", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tanggalLahir"],
+      gapYear: ["alamat", "instagram", "jenisKelamin", "jenjang", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tahunLulus", "tanggalLahir"],
+      s1: ["alamat", "angkatan", "fakultas", "instagram", "jenisKelamin", "jenjang", "jurusan", "kampus", "kodePos", "kota", "nama", "noHp", "provinsi", "setuju", "tanggalLahir"],
+      s2: ["alamat", "angkatan", "fakultas", "instagram", "jenisKelamin", "jenjang", "jurusan", "kampus", "kodePos", "kota", "nama", "noHp", "provinsi", "s1", "setuju", "tanggalLahir"],
     };
     for (const [jenjang, kunci] of Object.entries(harap)) {
       const a = await alur.akun(`salin-${jenjang.toLowerCase()}`, { jenjang });
@@ -571,6 +571,22 @@ describe("syarat profil dan jenjang", () => {
     await daftarPeserta(luar, pid);
     const data = (await bacaPendaftar(pid, luar.uid)).data;
     assert.deepEqual([data.negara, data.kotaLuar, data.noHp], ["Jepang", "Osaka", "+819012345678"]);
+  });
+
+  test("akun lama tanpa jenis kelamin tetap bisa mendaftar; salinannya tanpa jenisKelamin (A-176)", async () => {
+    const pid = await semaiProgram();
+    const seminar = await semaiSeminar();
+    const a = await alur.akun("tanpa-jenis-kelamin");
+    await ubahProfil(a.uid, { jenisKelamin: deleteField() });
+    assert.deepEqual(await daftarPeserta(a, pid), { status: "menunggu" });
+    assert.deepEqual(await daftarSeminar(a, seminar), { status: "diterima" });
+    for (const p of [await bacaPendaftar(pid, a.uid), await bacaPendaftar(seminar, a.uid)]) {
+      assert.equal("jenisKelamin" in p.data, false);
+      assert.deepEqual(S.periksaBentukDokumen("pendaftar", p, a.uid), []);
+    }
+    const b = await alur.akun("laki-laki", { profil: { jenisKelamin: "lakiLaki" } });
+    await daftarPeserta(b, pid);
+    assert.equal((await bacaPendaftar(pid, b.uid)).data.jenisKelamin, "lakiLaki");
   });
 
   test("jenjang di luar daftar peran ditolak; daftar kosong berarti belum dibuka; seminar juga", async () => {
@@ -1162,7 +1178,7 @@ describe("kirim ulang dan penolakan", () => {
     assert.equal(p.programId, pid);
     assert.equal(p.fotoPath, jalurFoto(pid, a.uid));
     assert.equal("diputuskanOleh" in p, false);
-    const kunciSah = ["alamat", "instagram", "jenjang", "kelas", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tanggalLahir"];
+    const kunciSah = ["alamat", "instagram", "jenisKelamin", "jenjang", "kelas", "kodePos", "kota", "minat", "nama", "noHp", "provinsi", "sekolah", "setuju", "tanggalLahir"];
     assert.deepEqual(Object.keys(p.data).sort(), kunciSah.sort());
     assert.equal(p.data.nama, "Adik Pejuang", "data akun tidak bisa dikirim klien");
     assert.deepEqual(Object.keys(p.data.setuju).sort(), ["data", "kontrak", "pada", "rekaman", "versi"]);

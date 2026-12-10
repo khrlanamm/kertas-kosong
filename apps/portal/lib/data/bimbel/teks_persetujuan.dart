@@ -30,7 +30,7 @@ abstract final class TeksPersetujuan {
 
   static const String pesertaDataJudul = 'Data pendaftaranku boleh disimpan dan dipakai panitia';
   static const String pesertaData =
-      'Data profilku (nama, nomor HP, username Instagram, alamat, tanggal lahir, pendidikan, serta minat kampus dan jurusan), foto profil, dan jawaban '
+      'Data profilku (nama, nomor HP, username Instagram, jenis kelamin, alamat, tanggal lahir, pendidikan, serta minat kampus dan jurusan), foto profil, dan jawaban '
       'serta berkas yang kukirim di formulir ini disimpan untuk seleksi dan pengelolaan program. Yang bisa melihatnya hanya '
       'panitia. Foto dan berkas hanya bisa dibuka olehku dan panitia, dan foto tidak dipakai di luar portal (misalnya di '
       'sertifikat atau media sosial) tanpa izin yang diminta terpisah. Data pendaftar dihapus otomatis 2 tahun setelah program '
@@ -62,7 +62,7 @@ abstract final class TeksPersetujuan {
 
   static const String seminarDataJudul = 'Data pendaftaranku boleh disimpan dan dipakai panitia';
   static const String seminarData =
-      'Data profilku (nama, nomor HP, username Instagram, alamat, tanggal lahir, dan pendidikan) serta jawaban dan berkas yang kukirim di formulir '
+      'Data profilku (nama, nomor HP, username Instagram, jenis kelamin, alamat, tanggal lahir, dan pendidikan) serta jawaban dan berkas yang kukirim di formulir '
       'ini disimpan untuk mengelola seminar. Yang bisa melihatnya hanya panitia. Data ini ikut terhapus bila aku membatalkan '
       'pendaftaran atau menghapus akun.';
 
@@ -71,7 +71,7 @@ abstract final class TeksPersetujuan {
 
   static const String stafDataJudul = 'Data pendaftaranku boleh disimpan dan dipakai panitia';
   static const String stafData =
-      'Data profilku (nama, nomor HP, username Instagram, alamat, tanggal lahir, dan pendidikan), foto profil, pilihan mapel, pengalaman, dan jawaban '
+      'Data profilku (nama, nomor HP, username Instagram, jenis kelamin, alamat, tanggal lahir, dan pendidikan), foto profil, pilihan mapel, pengalaman, dan jawaban '
       'serta berkas yang kukirim di formulir ini disimpan untuk seleksi dan pengelolaan program. Yang bisa melihatnya hanya '
       'panitia. Foto dan berkas hanya bisa dibuka olehku dan panitia, dan foto tidak dipakai di luar portal (misalnya di '
       'sertifikat atau media sosial) tanpa izin yang diminta terpisah. Data pendaftar dihapus otomatis 2 tahun setelah program '

@@ -1,8 +1,8 @@
 import '../data/bimbel/kontrak.dart';
 import 'bimbel/validasi.dart';
 
-// Profil akun `pengguna/{uid}` (kontrak 4.23, A-160, A-161, A-170): kelengkapan, nomor WhatsApp, username Instagram, usia,
-// dan asal instansi.
+// Profil akun `pengguna/{uid}` (kontrak 4.23, A-160, A-161, A-170, A-176): kelengkapan, nomor WhatsApp, username Instagram,
+// jenis kelamin, usia, dan asal instansi.
 //
 // Cermin Dart dari `functions/src/profil.ts`. Keduanya diuji dengan vektor yang sama di
 // `functions/test/fixtures/bimbel/vektor-validasi.json` (kunci `profil`, `noHpProfil`, `instagramProfil`, `instansi`), jadi perubahan di
@@ -104,6 +104,9 @@ bool _kuliahSah(Object? v, DateTime sekarang) {
 /// provinsi, kota, alamat, kodePos, jenjang, sekolah, kelas, tahunLulus, minat, s1, s2, setujuData, setujuWali,
 /// adaFoto`. Kolom per jenjang hanya diperiksa bila `jenjang` sah. `adaFoto` hanya ditulis server; formulir profil
 /// boleh mengabaikannya sebelum foto diunggah.
+///
+/// `jenisKelamin` sengaja tidak diperiksa (A-176): wajib di formulir Profil ([cekJenisKelamin]), tetapi akun lama yang
+/// belum mengisinya tetap dianggap lengkap.
 List<String> periksaProfil(Object? profil, DateTime sekarang) {
   final p = _rekam(profil);
   final kurang = <String>[];
@@ -167,6 +170,12 @@ const Map<String, String> labelJenjang = {
   Kontrak.jenjangS2: 'Mahasiswa/Lulusan S2',
 };
 
+/// Label jenis kelamin (A-176) di Profil, ringkasan profil, dan CSV pendaftar.
+const Map<String, String> labelJenisKelamin = {
+  Kontrak.jenisKelaminLakiLaki: 'Laki-laki',
+  Kontrak.jenisKelaminPerempuan: 'Perempuan',
+};
+
 /// "Siswa SMA, Gap Year" untuk daftar jenjang yang diterima, selalu dalam urutan tetap. Nilai tak dikenal dilewati.
 String teksJenjang(Iterable<String> daftar) {
   final isi = daftar.toSet();
@@ -184,10 +193,11 @@ typedef KolomProfil = ({String kunci, String label});
 ///
 /// Bersama [kolomJenjang] dan [kolomDataStatus] inilah satu-satunya daftar yang dipakai pratinjau data otomatis di editor
 /// program dan pembagian ringkasan di formulir pendaftaran. Tes menjaga supaya semua kunci yang diwajibkan [periksaProfil]
-/// ada di sini; persetujuan (`setujuData`, `setujuWali`) bukan data.
+/// ada di sini; persetujuan (`setujuData`, `setujuWali`) bukan data. `jenisKelamin` ikut tersalin bila terisi (A-176).
 const List<KolomProfil> kolomDataProfil = [
   (kunci: 'adaFoto', label: 'Foto profil'),
   (kunci: 'nama', label: 'Nama lengkap'),
+  (kunci: 'jenisKelamin', label: 'Jenis kelamin'),
   (kunci: 'email', label: 'Email akun'),
   (kunci: 'noHp', label: 'Nomor WhatsApp'),
   (kunci: 'instagram', label: 'Username Instagram'),
@@ -236,6 +246,9 @@ String? cekInstagramProfil(String? v) {
   if (rapiTeks(v).isEmpty) return 'Username Instagram wajib diisi.';
   return normalInstagramProfil(v) == null ? 'Username tidak valid. Contoh: nama.kamu (huruf, angka, titik, atau garis bawah).' : null;
 }
+
+/// Wajib di formulir Profil, juga saat akun lama menyunting profilnya (A-176).
+String? cekJenisKelamin(String? v) => Kontrak.daftarJenisKelamin.contains(v) ? null : 'Pilih jenis kelamin.';
 
 String? cekTanggalLahir(String? v, DateTime sekarang) {
   if (rapiTeks(v).isEmpty) return 'Tanggal lahir wajib diisi.';

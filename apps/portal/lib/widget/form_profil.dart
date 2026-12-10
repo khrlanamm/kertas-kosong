@@ -73,7 +73,8 @@ class _IsianKuliah {
 }
 
 /// Satu-satunya formulir profil akun, dipakai `/lengkapi-profil` dan `/profil`: foto profil, data diri, domisili, status
-/// pendidikan, dan persetujuan. Semua wajib, sesuai `periksaProfil`.
+/// pendidikan, dan persetujuan. Semua wajib, sesuai `periksaProfil`; jenis kelamin juga wajib di sini walau `periksaProfil`
+/// tidak memeriksanya, supaya akun lama tidak tertahan (A-176).
 ///
 /// Menyimpan menulis dokumen profil dulu, baru foto (server menolak foto bila dokumennya belum ada). [onTersimpan]
 /// dipanggil hanya bila keduanya berhasil.
@@ -128,6 +129,8 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   late final _s2 = _IsianKuliah(_awal?.s2);
   late final List<_BarisMinat> _minat = _awalMinat();
 
+  /// Kosong pada akun lama yang belum mengisinya (A-176): formulir menahan penyimpanan sampai dipilih.
+  late String? _jenisKelamin = Kontrak.daftarJenisKelamin.contains(_awal?.jenisKelamin) ? _awal!.jenisKelamin : null;
   late String _tanggalLahir = _awal?.tanggalLahir ?? '';
   late bool _luar = _awal?.luarNegeri ?? false;
   late String? _negara = _isiAtauNull(_awal?.negara);
@@ -228,6 +231,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       nama: rapiTeks(_nama.text),
       noHp: normalNoHpProfil(_noHp.text)!,
       instagram: normalInstagramProfil(_instagram.text)!,
+      jenisKelamin: _jenisKelamin!,
       tanggalLahir: _tanggalLahir,
       negara: _luar ? _negara! : '',
       kotaLuar: _luar ? rapiTeks(_kotaLuar.text) : '',
@@ -381,6 +385,46 @@ class _FormProfilState extends ConsumerState<FormProfil> {
           Semantics(header: true, child: Text(judul, style: tema.titleSmall)),
           if (keterangan != null) ...[const SizedBox(height: Jarak.s1), Text(keterangan, style: tema.bodySmall)],
         ],
+      ),
+    );
+  }
+
+  /// Dua pilihan, berdampingan; wajib dipilih (A-176).
+  Widget _kolomJenisKelamin() {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Jarak.s3),
+      child: FormField<String>(
+        key: const ValueKey('profil-jenis-kelamin'),
+        initialValue: _jenisKelamin,
+        validator: (_) => cekJenisKelamin(_jenisKelamin),
+        builder: (f) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Jenis kelamin', style: tema.textTheme.bodySmall?.copyWith(color: f.hasError ? tema.colorScheme.error : Warna.teksRedup)),
+            RadioGroup<String>(
+              groupValue: _jenisKelamin,
+              onChanged: (v) {
+                setState(() => _jenisKelamin = v);
+                f.didChange(v);
+              },
+              child: Row(
+                children: [
+                  for (final j in Kontrak.daftarJenisKelamin)
+                    Expanded(
+                      child: RadioListTile<String>(
+                        key: ValueKey('profil-jenis-kelamin-$j'),
+                        value: j,
+                        title: Text(labelJenisKelamin[j]!),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (f.hasError) Text(f.errorText!, style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.error)),
+          ],
+        ),
       ),
     );
   }
@@ -780,6 +824,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
             batas: Kontrak.batasNamaMaks,
             validator: (v) => cekTeksProfil(v, 'Nama lengkap', Kontrak.batasNamaMaks),
           ),
+          _kolomJenisKelamin(),
           _teks(
             kunci: 'profil-nohp',
             controller: _noHp,

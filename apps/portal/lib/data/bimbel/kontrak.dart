@@ -217,6 +217,9 @@ abstract final class Kontrak {
   static const String kelasSmaXI = r'XI';
   static const String kelasSmaXII = r'XII';
   static const List<String> daftarKelasSma = [r'X', r'XI', r'XII'];
+  static const String jenisKelaminLakiLaki = r'lakiLaki';
+  static const String jenisKelaminPerempuan = r'perempuan';
+  static const List<String> daftarJenisKelamin = [r'lakiLaki', r'perempuan'];
   static const String jenisTautanMeet = r'meet';
   static const String jenisTautanRekaman = r'rekaman';
   static const String jenisTautanMateri = r'materi';

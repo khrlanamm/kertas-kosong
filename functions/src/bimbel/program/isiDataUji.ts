@@ -233,6 +233,7 @@ function dasarUji(n: number): DocumentData {
     nama: namaUji(n),
     noHp: noHpUji(n),
     instagram: `contoh.uji${n}`,
+    jenisKelamin: n % 2 === 0 ? "perempuan" : "lakiLaki",
     tanggalLahir: tanggalLahirUji(n),
     provinsi: "Jawa Timur",
     kota: pilih(KOTA, n),

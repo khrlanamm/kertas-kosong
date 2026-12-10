@@ -195,6 +195,7 @@ class DataPendaftar {
     this.nama = '',
     this.noHp = '',
     this.instagram = '',
+    this.jenisKelamin = '',
     this.tanggalLahir = '',
     this.negara = '',
     this.kotaLuar = '',
@@ -224,6 +225,9 @@ class DataPendaftar {
 
   /// Kosong pada pendaftaran sebelum A-170.
   final String instagram;
+
+  /// `Kontrak.daftarJenisKelamin`; kosong bila profilnya belum mengisi saat mendaftar (A-176).
+  final String jenisKelamin;
 
   /// `YYYY-MM-DD`.
   final String tanggalLahir;
@@ -273,6 +277,7 @@ class DataPendaftar {
       nama: teksDari(m['nama']),
       noHp: teksDari(m['noHp']),
       instagram: teksDari(m['instagram']),
+      jenisKelamin: teksDari(m['jenisKelamin']),
       tanggalLahir: teksDari(m['tanggalLahir']),
       negara: teksDari(m['negara']),
       kotaLuar: teksDari(m['kotaLuar']),
@@ -305,6 +310,7 @@ class DataPendaftar {
       'nama': nama,
       'noHp': noHp,
       'instagram': instagram,
+      'jenisKelamin': jenisKelamin,
       'tanggalLahir': tanggalLahir,
       'negara': negara,
       'kotaLuar': kotaLuar,
@@ -331,6 +337,7 @@ class DataPendaftar {
       'nama': nama,
       'noHp': noHp,
       'instagram': instagram,
+      'jenisKelamin': jenisKelamin,
       'tanggalLahir': tanggalLahir,
       'negara': negara,
       'kotaLuar': kotaLuar,

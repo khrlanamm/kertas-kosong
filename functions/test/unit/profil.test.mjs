@@ -66,6 +66,18 @@ describe("salinProfil (nama kolom datar di pendaftar.data)", () => {
     });
   });
 
+  test("jenis kelamin disalin hanya bila sah; profil tanpa jenis kelamin tetap lengkap (A-176)", () => {
+    const dasar = lengkap("sma lengkap");
+    assert.equal(P.salinProfil({ ...dasar, jenisKelamin: "lakiLaki" }).jenisKelamin, "lakiLaki");
+    assert.equal(P.salinProfil({ ...dasar, jenisKelamin: "perempuan" }).jenisKelamin, "perempuan");
+    for (const x of [undefined, "", "L", "Laki-laki", 1]) {
+      assert.equal("jenisKelamin" in P.salinProfil({ ...dasar, jenisKelamin: x }), false, String(x));
+    }
+    const { jenisKelamin: _, ...tanpa } = dasar;
+    assert.deepEqual(P.periksaProfil({ ...tanpa, adaFoto: true }, sekarang), []);
+    assert.deepEqual(P.periksaProfil({ ...tanpa, jenisKelamin: "lainnya", adaFoto: true }, sekarang), []);
+  });
+
   test("Gap Year: tahun lulus, bukan kelas", () => {
     const s = P.salinProfil({ ...lengkap("gapYear lengkap"), kelas: "XII" });
     assert.equal(s.tahunLulus, "2025");

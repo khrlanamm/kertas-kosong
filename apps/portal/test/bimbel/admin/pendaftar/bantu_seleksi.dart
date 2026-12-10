@@ -54,6 +54,7 @@ PendaftarProgram buatPeserta(
       'kodePos': '61155',
       'noHp': '081234567890',
       'instagram': 'contoh.peserta',
+      'jenisKelamin': 'perempuan',
       'alamat': 'Jalan Contoh Nomor 1',
       'minat': [
         {'kampus': 'Universitas Contoh', 'jurusan': 'Teknik Contoh'},

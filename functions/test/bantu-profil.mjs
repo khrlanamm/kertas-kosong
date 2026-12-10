@@ -21,6 +21,7 @@ export function profilLengkap(jenjang = "sma", ubah = {}) {
     nama: "Adik Pejuang",
     noHp: "081234567890",
     instagram: "adik.pejuang",
+    jenisKelamin: "perempuan",
     tanggalLahir: "2004-05-17",
     provinsi: "Jawa Timur",
     kota: "Kabupaten Gresik",

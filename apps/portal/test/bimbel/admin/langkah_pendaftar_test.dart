@@ -97,7 +97,7 @@ void main() {
       final tanya = programBimbel().aturan(PeranProgram.peserta).pertanyaan.single.label;
       expect(uraiCsv(isi).first, [
         'Nama', 'Email', 'Peran', 'Status pendaftaran', 'Kelas bimbel', 'Sekolah atau kampus', 'Dibuat', //
-        'Nomor WhatsApp', 'Instagram', 'Tanggal lahir', 'Alamat', 'Kabupaten atau kota', 'Provinsi', 'Kode pos', 'Negara', 'Kota di luar negeri', //
+        'Nomor WhatsApp', 'Instagram', 'Jenis kelamin', 'Tanggal lahir', 'Alamat', 'Kabupaten atau kota', 'Provinsi', 'Kode pos', 'Negara', 'Kota di luar negeri', //
         'Status pendidikan', 'Sekolah', 'Kelas sekolah', 'Tahun lulus', 'Minat jurusan dan kampus', //
         'Kampus S1', 'Fakultas S1', 'Program studi S1', 'Tahun masuk S1', 'Kampus S2', 'Fakultas S2', 'Program studi S2', 'Tahun masuk S2', //
         'Setuju rekaman kelas', 'Setuju kontrak belajar', 'Izin orang tua atau wali', 'Versi kebijakan', 'Catatan untuk pendaftar', //
@@ -814,7 +814,7 @@ void main() {
       expect(u.mime, 'text/csv');
       final baris = u.isi.split('\n');
       expect(baris, hasLength(4));
-      expect(baris[1], startsWith('Siti Aminah;p1@contoh.id;Peserta;Menunggu verifikasi;;SMA Contoh 1;"5 Jan 2027, 10.00 WIB";0812 3456 7890;contoh.peserta;2010-05-17;Jalan Contoh Nomor 1;'));
+      expect(baris[1], startsWith('Siti Aminah;p1@contoh.id;Peserta;Menunggu verifikasi;;SMA Contoh 1;"5 Jan 2027, 10.00 WIB";0812 3456 7890;contoh.peserta;Perempuan;2010-05-17;Jalan Contoh Nomor 1;'));
       expect(u.isi, isNot(contains('foto/')));
     });
 

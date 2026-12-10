@@ -39,6 +39,7 @@ class Pengguna {
     required this.peran,
     this.noHp = '',
     this.instagram = '',
+    this.jenisKelamin = '',
     this.tanggalLahir = '',
     this.negara = '',
     this.kotaLuar = '',
@@ -69,6 +70,9 @@ class Pengguna {
 
   /// Username Instagram tanpa `@` (A-170).
   final String instagram;
+
+  /// `Kontrak.daftarJenisKelamin`, atau kosong pada akun lama yang belum mengisinya (A-176).
+  final String jenisKelamin;
 
   /// Format YYYY-MM-DD.
   final String tanggalLahir;
@@ -115,6 +119,7 @@ class Pengguna {
     'nama': nama,
     'noHp': noHp,
     'instagram': instagram,
+    'jenisKelamin': jenisKelamin,
     'tanggalLahir': tanggalLahir,
     'negara': negara,
     'kotaLuar': kotaLuar,
@@ -143,6 +148,8 @@ class Pengguna {
       'nama': nama,
       'noHp': noHp,
       'instagram': instagram,
+      // Formulir Profil mewajibkannya; kosong tidak ditulis karena rules hanya menerima dua nilai.
+      if (jenisKelamin.isNotEmpty) 'jenisKelamin': jenisKelamin,
       'tanggalLahir': tanggalLahir,
       if (luarNegeri) ...{'negara': negara, 'kotaLuar': kotaLuar},
       'provinsi': provinsi,
@@ -170,6 +177,7 @@ class Pengguna {
     peran: m['peran'] == 'admin' ? Peran.admin : Peran.siswa,
     noHp: _teks(m['noHp']),
     instagram: _teks(m['instagram']),
+    jenisKelamin: _teks(m['jenisKelamin']),
     tanggalLahir: _teks(m['tanggalLahir']),
     negara: _teks(m['negara']),
     kotaLuar: _teks(m['kotaLuar']),

@@ -7,7 +7,7 @@
  * `profil`, `noHpProfil`, `instagramProfil`, `instansi`).
  */
 
-import { BATAS, ENUM, POLA, type DataProfilSalin, type Jenjang, type Kuliah, type Minat } from "./bimbel/skema.js";
+import { BATAS, ENUM, POLA, type DataProfilSalin, type JenisKelamin, type Jenjang, type Kuliah, type Minat } from "./bimbel/skema.js";
 
 type Rekam = Record<string, unknown>;
 
@@ -114,6 +114,9 @@ function kuliahSah(v: unknown, sekarang: Date): boolean {
 
 const jenjangDari = (v: unknown): Jenjang | null => ((ENUM.jenjang as readonly unknown[]).includes(v) ? (v as Jenjang) : null);
 
+const jenisKelaminDari = (v: unknown): JenisKelamin | null =>
+  (ENUM.jenisKelamin as readonly unknown[]).includes(v) ? (v as JenisKelamin) : null;
+
 /** Tinggal di luar negeri: `negara` terisi (Indonesia disimpan kosong atau tidak ada). */
 const luarNegeri = (p: Rekam): boolean => rapi(p.negara) !== "";
 
@@ -122,6 +125,9 @@ const luarNegeri = (p: Rekam): boolean => rapi(p.negara) !== "";
  * `nama, noHp, instagram, tanggalLahir, negara, kotaLuar, provinsi, kota, alamat, kodePos, jenjang, sekolah, kelas, tahunLulus, minat,
  * s1, s2, setujuData, setujuWali, adaFoto`. Kolom per jenjang hanya diperiksa bila `jenjang` sah. `adaFoto` hanya ditulis
  * server; formulir profil boleh mengabaikannya sebelum foto diunggah.
+ *
+ * `jenisKelamin` sengaja tidak diperiksa (A-176): wajib di formulir Profil, tetapi akun lama yang belum mengisinya tetap
+ * dianggap lengkap.
  */
 export function periksaProfil(profil: unknown, sekarang: Date): string[] {
   const p = rekam(profil);
@@ -183,15 +189,17 @@ const minatRapi = (v: unknown): Minat[] =>
 /**
  * Salinan profil ke `pendaftar.data` (A-163), nama kolomnya datar seperti sebelumnya. Hanya dipanggil untuk profil yang lolos
  * `periksaProfil`. Jenjang S1 dan S2 menulis `kampus`, `fakultas`, `jurusan` (program studi), dan `angkatan` (tahun masuk) dari
- * jenjang yang sedang ditempuh; S2 juga menyimpan `s1` sebelumnya.
+ * jenjang yang sedang ditempuh; S2 juga menyimpan `s1` sebelumnya. `jenisKelamin` hanya disalin bila terisi dan sah (A-176).
  */
 export function salinProfil(profil: unknown): DataProfilSalin {
   const p = rekam(profil);
   const jenjang = jenjangDari(p.jenjang) ?? "sma";
+  const jenisKelamin = jenisKelaminDari(p.jenisKelamin);
   const dasar: DataProfilSalin = {
     nama: rapi(p.nama),
     noHp: normalNoHpProfil(p.noHp) ?? "",
     instagram: normalInstagramProfil(p.instagram) ?? "",
+    ...(jenisKelamin ? { jenisKelamin } : {}),
     tanggalLahir: rapi(p.tanggalLahir),
     ...(luarNegeri(p) ? { negara: rapi(p.negara), kotaLuar: rapi(p.kotaLuar) } : {}),
     provinsi: rapi(p.provinsi),

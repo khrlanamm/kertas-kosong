@@ -123,6 +123,37 @@ void main() {
     });
   });
 
+  group('jenis kelamin (A-176)', () {
+    test('wajib di formulir, hanya dua pilihan', () {
+      expect(Kontrak.daftarJenisKelamin, ['lakiLaki', 'perempuan']);
+      expect(labelJenisKelamin.keys, Kontrak.daftarJenisKelamin);
+      expect(labelJenisKelamin.values, ['Laki-laki', 'Perempuan']);
+      for (final j in Kontrak.daftarJenisKelamin) {
+        expect(cekJenisKelamin(j), isNull, reason: j);
+      }
+      for (final j in [null, '', 'L', 'Laki-laki', 'lainnya']) {
+        expect(cekJenisKelamin(j), 'Pilih jenis kelamin.', reason: '$j');
+      }
+    });
+
+    test('periksaProfil tidak memintanya: akun lama tanpa jenis kelamin tetap lengkap', () {
+      final lengkap = daftar('profil').firstWhere((x) => x['nama'] == 'sma lengkap');
+      final kini = DateTime.parse(lengkap['sekarang'] as String);
+      final profil = Map<String, dynamic>.of(lengkap['profil'] as Map<String, dynamic>);
+      expect(profil.containsKey('jenisKelamin'), isFalse);
+      expect(periksaProfil(profil, kini), isEmpty);
+      expect(periksaProfil({...profil, 'jenisKelamin': 'perempuan'}, kini), isEmpty);
+    });
+
+    test('ringkasan profil: label, atau kosong bila belum diisi', () {
+      String nilai(Map<String, Object?> p) => barisProfil(p).firstWhere((b) => b.kunci == 'jenisKelamin').nilai;
+      expect(nilai({'jenisKelamin': 'lakiLaki'}), 'Laki-laki');
+      expect(nilai({'jenisKelamin': 'perempuan'}), 'Perempuan');
+      expect(nilai({}), '');
+      expect(nilai({'jenisKelamin': 'asing'}), '');
+    });
+  });
+
   test('tautanWa: nomor luar negeri memakai kode negaranya sendiri', () {
     expect(tautanWa('+6591234567').toString(), 'https://wa.me/6591234567');
     expect(tautanWa('+62 812-3456-7890').toString(), 'https://wa.me/6281234567890');

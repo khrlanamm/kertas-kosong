@@ -41,6 +41,7 @@ List<BarisProfil> barisProfil(Object? profil) {
   BarisProfil baris(String kunci, String label, String nilai) => (kunci: kunci, label: label, nilai: nilai);
   return [
     baris('nama', 'Nama', teks('nama')),
+    baris('jenisKelamin', 'Jenis kelamin', labelJenisKelamin[teks('jenisKelamin')] ?? ''),
     baris('noHp', 'Nomor WhatsApp', teks('noHp')),
     baris('instagram', 'Instagram', teks('instagram').isEmpty ? '' : '@${teks('instagram')}'),
     baris('tanggalLahir', 'Tanggal lahir', teks('tanggalLahir').isEmpty ? '' : _tanggal(teks('tanggalLahir'))),

@@ -979,6 +979,14 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   serangan("profil: pemilik mengisi username Instagram", "peserta", true, ubah("pengguna/pesertaA", { instagram: "a".repeat(30) }));
   serangan("profil: username Instagram 31 karakter ditolak", "peserta", false, ubah("pengguna/pesertaA", { instagram: "a".repeat(31) }));
   serangan("profil: username Instagram bukan teks ditolak", "peserta", false, ubah("pengguna/pesertaA", { instagram: 1 }));
+  // Jenis kelamin (A-176): dua nilai saja; akun lama tanpa kolom ini tetap bisa menyimpan profil.
+  for (const jk of ["lakiLaki", "perempuan"]) {
+    serangan(`profil: pemilik mengisi jenis kelamin ${jk}`, "peserta", true, ubah("pengguna/pesertaA", { jenisKelamin: jk }));
+  }
+  for (const jk of ["L", "laki-laki", "", "lainnya", 1, true]) {
+    serangan(`profil: jenis kelamin ${JSON.stringify(jk)} ditolak`, "peserta", false, ubah("pengguna/pesertaA", { jenisKelamin: jk }));
+  }
+  serangan("profil: akun baru membuat profil dengan jenis kelamin", akunBaru("baru1"), true, buat("pengguna/baru1", profilBaru("baru1", { jenisKelamin: "perempuan" })));
   serangan("eskalasi: peserta tidak memasukkan diri ke slot", "peserta", false, ubah(P(ID.utama, "slot/A_pu"), { tentorUid: ["tentorApu", "pesertaA"] }));
   serangan("eskalasi: tentor tidak memasukkan diri ke slot lain", "tentor", false, ubah(P(ID.utama, "slot/B_pu"), { tentorUid: ["tentorBpu", "tentorApu"] }));
   serangan("eskalasi: peserta tidak mengubah status pendaftarnya", "peserta", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { status: "diterima", kelas: "B" }));

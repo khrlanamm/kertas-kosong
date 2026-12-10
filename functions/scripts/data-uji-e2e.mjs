@@ -247,6 +247,7 @@ function profilDummy(r, i) {
     nama: r.nama,
     noHp: `0812${String(30000000 + i * 1111).padStart(8, "0")}`,
     instagram: `uji.e2e${i + 1}`,
+    jenisKelamin: i % 2 === 0 ? "perempuan" : "lakiLaki",
     tanggalLahir: `${tahunIni - (staf ? 22 : 19) - (i % 2)}-0${(i % 9) + 1}-15`,
     provinsi: "Jawa Timur",
     kota,
