@@ -16,10 +16,12 @@ import '../../../../tema.dart';
 import '../../../../util/bimbel/qr_sertifikat.dart';
 import '../../../../util/bimbel/sertifikat.dart';
 import '../../../../widget/kartu_bagian.dart';
+import '../../../../widget/saringan.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
 import '../kabar/hasil_kabar.dart' show pengunduhByteProvider;
 import '../pendaftar/providers_pendaftar.dart' show unduhTeksProvider;
+import '../widget_program.dart' show TombolTampilkanLagi, barisPerHalaman;
 import 'dialog_sertifikat.dart';
 import 'tambahan_sertifikat.dart' show bukaDialogPilihAkun;
 
@@ -28,7 +30,8 @@ final akunTersambungProvider = StreamProvider.autoDispose.family<Pengguna?, Stri
 
 /// Bagian "Sertifikat yang sudah disiapkan" langkah Sertifikat (`sertifikatDaftar`): ringkasan, **Unduh CSV** untuk Canva
 /// Bulk Create, **Unduh QR (ZIP)**, **Tempel link** berkas, dan per baris **Ubah** atau **Cabut**. Sertifikat tambahan
-/// (A-157) mendapat lencana "Tambahan", **Sambungkan ke akun**, dan **Hapus**.
+/// (A-157) mendapat lencana "Tambahan", **Sambungkan ke akun**, dan **Hapus**. Baris bisa disaring menurut keadaan berkas,
+/// tambahan, dan dicabut; daftar panjang tampil [barisPerHalaman] baris dulu. Unduhan dan Tempel link tetap untuk semua.
 class PanelDaftarSertifikat extends ConsumerStatefulWidget {
   const PanelDaftarSertifikat({super.key, required this.program, this.aktif = true});
 
@@ -39,8 +42,30 @@ class PanelDaftarSertifikat extends ConsumerStatefulWidget {
   ConsumerState<PanelDaftarSertifikat> createState() => _PanelDaftarSertifikatState();
 }
 
+/// Saringan baris daftar sertifikat.
+enum _Saring {
+  semua('Semua'),
+  tanpaBerkas('Belum ada berkas'),
+  berkas('Berkas ada'),
+  tambahan('Tambahan'),
+  dicabut('Dicabut');
+
+  const _Saring(this.label);
+  final String label;
+
+  bool cocok(SertifikatAdmin s) => switch (this) {
+    semua => true,
+    tanpaBerkas => s.aktif && !s.adaBerkas,
+    berkas => s.aktif && s.adaBerkas,
+    tambahan => s.tambahan,
+    dicabut => !s.aktif,
+  };
+}
+
 class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
   bool _sibuk = false;
+  _Saring _saring = _Saring.semua;
+  int _batas = barisPerHalaman;
 
   String get _pid => widget.program.id;
 
@@ -173,9 +198,11 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
     final tanpaBerkas = sah.where((s) => !s.adaBerkas).length;
     final survei = sah.where((s) => s.syaratTerpenuhi).length;
     final aktif = widget.aktif && !_sibuk;
-    // Nama akun yang disambungkan ke sertifikat tambahan: hanya dokumen akun yang tersambung yang dibaca.
+    final saring = _saring == _Saring.semua || daftar.any(_saring.cocok) ? _saring : _Saring.semua;
+    final tampil = [for (final s in daftar) if (saring.cocok(s)) s];
+    // Nama akun yang disambungkan ke sertifikat tambahan: hanya dokumen akun tersambung yang tampil yang dibaca.
     final akun = <String, Pengguna?>{
-      for (final s in daftar)
+      for (final s in tampil.take(_batas))
         if (s.tambahan && s.tersambung) s.uid: ref.watch(akunTersambungProvider(s.uid)).value,
     };
     return Column(
@@ -201,7 +228,25 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
           ],
         ),
         const SizedBox(height: Jarak.s3),
-        for (final s in daftar) _baris(s, aktif, akun),
+        ChipSaring<_Saring>(
+          awalanKunci: 'saring-sertifikat',
+          pilihan: [
+            for (final p in _Saring.values)
+              // Tambahan dan Dicabut hanya bila ada isinya.
+              if (p.index < _Saring.tambahan.index || daftar.any(p.cocok)) PilihanSaring(p, p.label, jumlah: daftar.where(p.cocok).length, kunci: p.name),
+          ],
+          terpilih: saring,
+          padaPilih: (p) => setState(() {
+            _saring = p;
+            _batas = barisPerHalaman;
+          }),
+        ),
+        const SizedBox(height: Jarak.s2),
+        if (tampil.isEmpty)
+          KosongSaring(padaReset: () => setState(() => _saring = _Saring.semua), pesan: 'Tidak ada sertifikat dengan keadaan ini. Pilih Semua.'),
+        for (final s in tampil.take(_batas)) _baris(s, aktif, akun),
+        if (tampil.length > _batas)
+          TombolTampilkanLagi(key: const ValueKey('tampilkan-lagi-sertifikat'), sisa: tampil.length - _batas, padaTekan: () => setState(() => _batas += barisPerHalaman)),
       ],
     );
   }

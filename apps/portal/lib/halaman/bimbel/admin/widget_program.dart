@@ -331,6 +331,27 @@ class KepalaLangkah extends StatelessWidget {
 }
 
 /// Daftar galat validasi lokal dengan ikon dan judul.
+/// Banyak baris daftar panjang (calon dan sertifikat) yang tampil dulu; "Tampilkan lagi" menambah sebanyak ini.
+const int barisPerHalaman = 50;
+
+/// Tombol "Tampilkan 50 lagi" di bawah daftar panjang yang dipotong. [sisa] = baris yang belum tampil.
+class TombolTampilkanLagi extends StatelessWidget {
+  const TombolTampilkanLagi({super.key, required this.sisa, required this.padaTekan});
+
+  final int sisa;
+  final VoidCallback padaTekan;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      onPressed: padaTekan,
+      icon: const Icon(Icons.expand_more),
+      label: Text('Tampilkan ${sisa < barisPerHalaman ? sisa : barisPerHalaman} lagi'),
+    ),
+  );
+}
+
 class DaftarGalat extends StatelessWidget {
   const DaftarGalat(this.galat, {super.key, this.judul = 'Perlu diperbaiki'});
 

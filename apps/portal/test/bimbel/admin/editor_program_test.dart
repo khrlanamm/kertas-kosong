@@ -531,7 +531,7 @@ void main() {
     'peringkat': ['Peringkat peserta', 'Hitung ulang peringkat', 'Belum ada skor'],
     'hadiah': ['Kampanye poin', 'Buat kampanye', 'Belum ada kampanye'],
     'kabar': ['Kabar dan formulir', 'Buat kabar', 'Belum ada kabar'],
-    'sertifikat': ['Pengaturan sertifikat', 'Templat nomor', 'Sertifikat bisa dibuka', 'Siapkan sertifikat', 'Belum ada pendaftar diterima.', 'Belum ada sertifikat yang disiapkan.'],
+    'sertifikat': ['Pengaturan', 'Siapkan', 'Tambahan', 'Daftar (0)', 'Pengaturan sertifikat', 'Templat nomor', 'Sertifikat bisa dibuka'],
     'lanjutan': ['Status program', 'Tandai selesai', 'Salin program', 'Turunkan rekaman', 'Hapus program beserta datanya'],
   };
   const isiSeminar = <String, List<String>>{
@@ -540,7 +540,7 @@ void main() {
     'pendaftar': ['0 pendaftar', 'Belum ada pendaftar'],
     'absen': ['Absen belum dibuka.', 'Buka absen', 'Buka layar QR', 'Unduh CSV', '0 dari 0 peserta sudah hadir', 'Belum ada peserta diterima'],
     'kabar': ['Kabar dan formulir', 'Buat kabar', 'Belum ada kabar'],
-    'sertifikat': ['Pengaturan sertifikat', 'Templat nomor', 'Sertifikat bisa dibuka', 'Siapkan sertifikat', 'Belum ada pendaftar diterima.', 'Belum ada sertifikat yang disiapkan.'],
+    'sertifikat': ['Pengaturan', 'Siapkan', 'Tambahan', 'Daftar (0)', 'Pengaturan sertifikat', 'Templat nomor', 'Sertifikat bisa dibuka'],
     'lanjutan': ['Status program', 'Tandai selesai', 'Hapus program beserta datanya'],
   };
 
