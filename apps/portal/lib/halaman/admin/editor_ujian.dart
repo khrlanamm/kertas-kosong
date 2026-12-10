@@ -28,7 +28,15 @@ class HalamanEditorUjian extends ConsumerStatefulWidget {
 class _HalamanEditorUjianState extends ConsumerState<HalamanEditorUjian> with SingleTickerProviderStateMixin {
   // TabController milik halaman, bukan DefaultTabController berkunci tab: mengganti kunci membangun ulang semua tab dan
   // membuang suntingan Pengaturan yang belum disimpan.
-  late final TabController _tab = TabController(length: 3, vsync: this, initialIndex: _indeks(widget.tab));
+  // Dibuat di initState, bukan malas di build: halaman yang gagal memuat tidak pernah membaca `_tab`, dan pembuatan malas
+  // di dispose meminta ticker dari elemen yang sudah dilepas.
+  late final TabController _tab;
+
+  @override
+  void initState() {
+    super.initState();
+    _tab = TabController(length: 3, vsync: this, initialIndex: _indeks(widget.tab));
+  }
 
   static int _indeks(String? tab) => switch (tab) {
     'soal' => 1,

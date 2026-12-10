@@ -48,7 +48,7 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
   }
 
   void _aturBerubah(bool berubah) {
-    _penanda.atur(this, berubah);
+    _penanda.atur(this, berubah, lingkup: Rute.profil);
     if (mounted && berubah != _berubah) setState(() => _berubah = berubah);
   }
 

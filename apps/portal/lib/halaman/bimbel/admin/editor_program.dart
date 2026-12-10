@@ -106,7 +106,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// di luar tombol kembali halaman ini.
   set _berubah(bool nilai) {
     _nilaiBerubah = nilai;
-    _penanda.atur(this, nilai);
+    _penanda.atur(this, nilai, lingkup: Rute.adminProgramEditor(widget.programId));
   }
 
   /// Dinaikkan saat "Muat ulang" supaya langkah dibangun ulang dari data terbaru.

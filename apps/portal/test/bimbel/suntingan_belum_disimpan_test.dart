@@ -381,5 +381,23 @@ void main() {
       expect(find.text(_judulDialog), findsNothing);
       expect(_lokasi(tester), '/admin/program');
     });
+
+    testWidgets('Profil dibuka di atas editor yang berubah: kembali dari Profil tanpa dialog, suntingan tetap', (tester) async {
+      final dunia = await _mulai(tester, admin: true, awal: editor);
+      await isiKolom(tester, 'Judul', 'Judul yang diubah');
+      await tester.pumpAndSettle();
+      // Menu akun membuka Profil dengan push; editor tetap terpasang di bawahnya.
+      unawaited(_router(tester).push('/profil'));
+      await tester.pumpAndSettle();
+      // Profil memuat foto akun lewat fungsi yang tidak diprogram di dunia ini; tes ini hanya tentang navigasi.
+      dunia.fungsi.ambilTakDiprogram();
+      expect(_lokasi(tester), '/profil');
+      _router(tester).pop();
+      await tester.pumpAndSettle();
+      expect(find.text(_judulDialog), findsNothing, reason: 'tanda editor berlingkup rute editor, bukan /profil');
+      expect(_lokasi(tester), editor);
+      expect(find.text('Judul yang diubah'), findsWidgets);
+      expect(_adaTanda(tester), isTrue);
+    });
   });
 }

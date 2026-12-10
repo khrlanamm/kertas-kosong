@@ -26,7 +26,9 @@ class HalamanJadwalProgram extends StatelessWidget {
   const HalamanJadwalProgram({super.key});
 
   @override
-  Widget build(BuildContext context) => LatarProgram(pembangun: (context, tampil) => IsiJadwal(tampil: tampil));
+  // Kunci per program: saringan kelas dan fase dimulai ulang saat admin berganti program, jadi tidak menyaring dengan fase
+  // yang tidak ada di program baru.
+  Widget build(BuildContext context) => LatarProgram(pembangun: (context, tampil) => IsiJadwal(key: ValueKey(tampil.program.id), tampil: tampil));
 }
 
 /// Isi jadwal untuk satu program yang sudah dimuat.

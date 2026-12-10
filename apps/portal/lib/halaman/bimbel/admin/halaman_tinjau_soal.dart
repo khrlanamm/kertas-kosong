@@ -93,7 +93,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
 
   void _perbarui() {
     // Penjaga rute (onExit di rute.dart) membaca tanda ini untuk Back peramban dan navigasi lain di luar tombol kembali.
-    _penanda.atur(this, _berubah);
+    _penanda.atur(this, _berubah, lingkup: Rute.adminBankSoalDetail(widget.soalId));
     if (mounted) setState(() {});
   }
 

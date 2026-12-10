@@ -50,7 +50,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
 
   void _perbarui() {
     // Penjaga rute (onExit di rute.dart) membaca tanda ini untuk Back peramban dan navigasi lain di luar tombol kembali.
-    _penanda.atur(this, _kontrol.berubah);
+    _penanda.atur(this, _kontrol.berubah, lingkup: Rute.soalSayaDetail(widget.soalId));
     if (mounted) setState(() {});
   }
 

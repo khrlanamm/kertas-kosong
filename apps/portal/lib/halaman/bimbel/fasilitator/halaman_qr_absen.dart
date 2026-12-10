@@ -7,6 +7,7 @@ import '../../../data/bimbel/model_kelas.dart' show Pertemuan;
 import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/layar_nyala.dart' show LayarNyala;
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
@@ -76,7 +77,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
   }
 
   void _bonusBerubah() {
-    _penanda.atur(this, _bonus.berubah > 0);
+    _penanda.atur(this, _bonus.berubah > 0, lingkup: Rute.qrAbsen(widget.programId, widget.pertemuanId));
     if (mounted) setState(() {});
   }
 

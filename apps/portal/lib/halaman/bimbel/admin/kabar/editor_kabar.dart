@@ -8,6 +8,7 @@ import '../../../../data/bimbel/model_kabar.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../../rute_bimbel/rute_path.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/kabar.dart';
 import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
@@ -98,7 +99,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
 
   void _lapor() {
     laporBerubah(_berubah);
-    if (SaluranBerubah.maybeOf(context) == null) _penanda.atur(this, _berubah);
+    if (SaluranBerubah.maybeOf(context) == null) _penanda.atur(this, _berubah, lingkup: Rute.adminKabar);
   }
 
   /// Perubahan sudah dibuang atau kabarnya dihapus: lepas penanda sebelum kembali ke daftar.
