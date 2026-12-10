@@ -234,7 +234,48 @@ void main() {
     // Pertanyaan baru boleh ditambahkan di akhir, tetapi tidak wajib.
     await ketuk(tester, find.text('Tambah teks'));
     expect(find.text('Pertanyaan baru pada formulir yang sudah dijawab tidak boleh wajib.'), findsOneWidget);
-    expect(find.textContaining('Lihat hasil'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tab-kabar-hasil')), findsOneWidget);
+  });
+
+  testWidgets('bilah atas tetap terlihat: Simpan dan Terbitkan bisa ditekan tanpa menggulir ke bawah', (tester) async {
+    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dibuat': true}, aksi: Kontrak.aksiKelolaKabarSimpan);
+    await _pasang(tester, fungsi: fungsi);
+    await tester.tap(find.text('Buat kabar'));
+    await tester.pumpAndSettle();
+    await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Libur nasional');
+    // Gulir isian sampai ujung: bilah atas tidak ikut tergulir.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -5000));
+    await tester.pumpAndSettle();
+    final simpan = _tombol('Simpan');
+    expect(tester.getTopLeft(simpan).dy, lessThan(120));
+    expect(tester.getTopLeft(find.text('Daftar kabar')).dy, lessThan(120));
+    await tester.tap(simpan);
+    await tester.pumpAndSettle();
+    expect(fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSimpan), hasLength(1));
+    // Kabar info tanpa formulir: tidak ada tab Isian dan Hasil.
+    expect(find.byKey(const ValueKey('tab-kabar-isian')), findsNothing);
+  });
+
+  testWidgets('pertanyaan bisa diciutkan satu per satu dan sekaligus; isiannya tidak hilang', (tester) async {
+    await _pasang(tester);
+    await ketuk(tester, find.text('Buat kabar'));
+    await ketuk(tester, find.text('Formulir'));
+    await ketuk(tester, find.text('Tambah teks'));
+    expect(find.byKey(const ValueKey('lipat-semua-pertanyaan')), findsNothing, reason: 'satu pertanyaan tidak perlu Ciutkan semua');
+    await ketuk(tester, find.text('Tambah teks'));
+    final kolom = find.widgetWithText(TextField, 'Pertanyaan');
+    expect(kolom, findsNWidgets(2));
+    await isi(tester, kolom.first, 'Asal sekolah');
+    await ketuk(tester, find.byKey(const ValueKey('lipat-pertanyaan-p1')));
+    expect(kolom, findsOneWidget, reason: 'pertanyaan 1 diciutkan');
+    expect(find.text('Asal sekolah'), findsOneWidget, reason: 'teks pertanyaan tampil di baris ringkas');
+    await ketuk(tester, find.text('Ciutkan semua'));
+    expect(kolom, findsNothing);
+    expect(find.text('(pertanyaan belum ditulis)'), findsOneWidget);
+    await ketuk(tester, find.text('Buka semua'));
+    expect(kolom, findsNWidgets(2));
+    expect(tester.widget<TextField>(kolom.first).controller!.text, 'Asal sekolah');
+    expect(find.text('Ciutkan semua'), findsOneWidget);
   });
 
   testWidgets('Pakai templat survei: bimbel menawarkan dua templat; Simpan mengirim survei peserta dengan syarat sertifikat', (tester) async {
@@ -335,7 +376,9 @@ void main() {
     await _pasang(tester, fungsi: fungsi, kabar: [_survei()]);
     expect(find.textContaining('3 jawaban · Syarat sertifikat'), findsOneWidget);
     await ketuk(tester, find.text('Survei kepuasan'));
-    await ketuk(tester, find.text('Lihat hasil (3 jawaban)'));
+    expect(find.text('Ringkasan pilihan'), findsNothing, reason: 'hasil baru dimuat saat tabnya dibuka');
+    expect(fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarHasil), isEmpty);
+    await ketuk(tester, find.text('Hasil (3 jawaban)'));
     expect(find.text('Ringkasan pilihan'), findsOneWidget);
     expect(find.text('Rata-rata 4,3 dari 5 (3 jawaban)'), findsOneWidget);
     final puas = find.byKey(const ValueKey('ringkasan-puas'));
@@ -349,5 +392,11 @@ void main() {
     expect(find.byType(DataTable), findsOneWidget);
     // Ringkasan tampil di atas tabel.
     expect(tester.getTopLeft(find.text('Ringkasan pilihan')).dy, lessThan(tester.getTopLeft(find.byType(DataTable)).dy));
+    // Kembali ke Isian: kolom judul masih ada, hasil tetap terpasang tanpa memuat ulang.
+    expect(find.widgetWithText(TextField, 'Judul'), findsNothing);
+    await ketuk(tester, find.byKey(const ValueKey('tab-kabar-isian')));
+    expect(find.widgetWithText(TextField, 'Judul'), findsOneWidget);
+    await ketuk(tester, find.byKey(const ValueKey('tab-kabar-hasil')));
+    expect(fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarHasil), hasLength(1));
   });
 }

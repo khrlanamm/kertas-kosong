@@ -99,17 +99,16 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
     final buka = _buka;
     if (buka != null) {
       final terbaru = widget.kabar.value?.where((k) => k.id == buka.id).firstOrNull ?? buka.kabar;
-      return _bungkus(
-        EditorKabar(
-          // Kunci hanya id: status dan jumlah jawaban yang berubah tidak boleh memasang ulang editor.
-          key: ValueKey('editor-kabar-${buka.id}'),
-          programId: widget.programId,
-          idKabar: buka.id,
-          kabar: terbaru,
-          program: widget.program,
-          bacaSaja: widget.bacaSaja,
-          padaSelesai: () => setState(() => _buka = null),
-        ),
+      // Editor mengatur guliran sendiri: bilah aksinya menempel di atas.
+      return EditorKabar(
+        // Kunci hanya id: status dan jumlah jawaban yang berubah tidak boleh memasang ulang editor.
+        key: ValueKey('editor-kabar-${buka.id}'),
+        programId: widget.programId,
+        idKabar: buka.id,
+        kabar: terbaru,
+        program: widget.program,
+        bacaSaja: widget.bacaSaja,
+        padaSelesai: () => setState(() => _buka = null),
       );
     }
     return switch (widget.kabar) {

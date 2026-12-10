@@ -9,6 +9,7 @@ import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../../tema.dart';
+import '../../../../widget/bilah_aksi.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
 import '../widget_program.dart' show LaporBerubah;
@@ -18,6 +19,9 @@ import 'susunan_hadiah.dart';
 /// Editor satu kampanye poin: judul, keterangan, dan penerima beserta poinnya. [kampanye] null = kampanye baru dengan id
 /// [idKampanye] (dibuat pemanggil; dipakai ulang saat menyimpan lagi, jadi pembuatan idempoten). [padaSelesai] dipanggil
 /// saat admin kembali ke daftar.
+///
+/// Kembali ke daftar, Simpan, dan Batalkan kampanye ada di bilah atas yang tetap terlihat saat daftar penerima yang
+/// panjang digulir. Butuh tinggi terbatas (isi bergulir sendiri).
 class EditorKampanye extends ConsumerStatefulWidget {
   const EditorKampanye({super.key, required this.programId, required this.idKampanye, this.kampanye, required this.padaSelesai});
 
@@ -51,6 +55,10 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
   String? _galatKirim;
   /// Penerima yang dilewati server pada penyimpanan terakhir, dengan nama saat itu.
   List<({String nama, String alasan})> _dilewati = const [];
+
+  /// Daftar orang dilewati dibuka penuh. Tertutup, hanya [_dilewatiMaks] baris pertama yang tampil.
+  bool _semuaDilewati = false;
+  static const int _dilewatiMaks = 5;
 
   bool get _baru => _kepalaTersimpan == null;
   bool get _dibatalkan => widget.kampanye?.dibatalkan ?? false;
@@ -138,6 +146,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
       _sibuk = true;
       _galatKirim = null;
       _dilewati = const [];
+      _semuaDilewati = false;
     });
     final fungsi = ref.read(fungsiBimbelProvider);
     try {
@@ -229,11 +238,6 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(onPressed: _sibuk ? null : () => _kembali(tersimpan), icon: const Icon(Icons.arrow_back), label: const Text('Semua kampanye')),
-        ),
-        const SizedBox(height: Jarak.s2),
         if (_dibatalkan) ...[
           const Spanduk(nada: Nada.peringatan, pesan: 'Kampanye ini sudah dibatalkan. Hadiahnya tidak lagi dihitung di peringkat.'),
           const SizedBox(height: Jarak.s3),
@@ -376,50 +380,61 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
     );
   }
 
-  Widget _aksi(List<Hadiah> tersimpan) {
+  /// Bilah atas yang tetap terlihat: kembali ke daftar, Simpan, dan Batalkan kampanye.
+  Widget _bilah(List<Hadiah> tersimpan) {
     final jumlah = tersimpan.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_dilewati.isNotEmpty) ...[
-          Spanduk(
-            nada: Nada.peringatan,
-            umumkan: true,
-            judul: '${_dilewati.length} orang dilewati',
-            isi: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [for (final d in _dilewati) Text('${d.nama}: ${d.alasan}')],
-            ),
+    return BilahAksi(
+      atas: true,
+      sibuk: _sibuk,
+      keterangan: TextButton.icon(onPressed: _sibuk ? null : () => _kembali(tersimpan), icon: const Icon(Icons.arrow_back), label: const Text('Semua kampanye')),
+      aksi: [
+        if (!_dibatalkan)
+          FilledButton.icon(
+            onPressed: _sibuk ? null : () => _simpan(tersimpan),
+            icon: const Icon(Icons.save_outlined),
+            label: Text(_sibuk ? 'Menyimpan...' : 'Simpan kampanye'),
           ),
-          const SizedBox(height: Jarak.s3),
-        ],
-        if (_galatKirim != null) ...[
-          Spanduk(nada: Nada.bahaya, umumkan: true, pesan: _galatKirim!),
-          const SizedBox(height: Jarak.s3),
-        ],
-        Wrap(
-          spacing: Jarak.s2,
-          runSpacing: Jarak.s2,
-          alignment: WrapAlignment.spaceBetween,
-          children: [
-            if (!_dibatalkan)
-              FilledButton.icon(
-                onPressed: _sibuk ? null : () => _simpan(tersimpan),
-                icon: const Icon(Icons.save_outlined),
-                label: Text(_sibuk ? 'Menyimpan...' : 'Simpan kampanye'),
-              ),
-            if (!_baru && (!_dibatalkan || jumlah > 0))
-              OutlinedButton.icon(
-                onPressed: _sibuk ? null : () => _batalkan(jumlah),
-                style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
-                icon: const Icon(Icons.block),
-                label: Text(_dibatalkan ? 'Lanjutkan pembatalan' : 'Batalkan kampanye'),
-              ),
-          ],
-        ),
+        if (!_baru && (!_dibatalkan || jumlah > 0))
+          OutlinedButton.icon(
+            onPressed: _sibuk ? null : () => _batalkan(jumlah),
+            style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
+            icon: const Icon(Icons.block),
+            label: Text(_dibatalkan ? 'Lanjutkan pembatalan' : 'Batalkan kampanye'),
+          ),
       ],
     );
   }
+
+  /// Hasil simpan terakhir: orang yang dilewati server (lima dulu) dan galat kirim. Di atas isian supaya terlihat tanpa
+  /// menggulir, karena tombol Simpan ada di bilah atas.
+  List<Widget> _hasilKirim() => [
+    if (_dilewati.isNotEmpty) ...[
+      Spanduk(
+        key: const ValueKey('dilewati'),
+        nada: Nada.peringatan,
+        umumkan: true,
+        judul: '${_dilewati.length} orang dilewati',
+        isi: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final d in _semuaDilewati ? _dilewati : _dilewati.take(_dilewatiMaks)) Text('${d.nama}: ${d.alasan}'),
+            if (_dilewati.length > _dilewatiMaks)
+              TextButton(
+                key: const ValueKey('lihat-semua-dilewati'),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: Jarak.s2)),
+                onPressed: () => setState(() => _semuaDilewati = !_semuaDilewati),
+                child: Text(_semuaDilewati ? 'Tampilkan lebih sedikit' : 'Lihat semua (${_dilewati.length})'),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: Jarak.s3),
+    ],
+    if (_galatKirim != null) ...[
+      Spanduk(nada: Nada.bahaya, umumkan: true, pesan: _galatKirim!),
+      const SizedBox(height: Jarak.s3),
+    ],
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -444,11 +459,26 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _kepala(tersimpan),
-          const SizedBox(height: Jarak.s4),
-          _penerima(peserta),
-          const SizedBox(height: Jarak.s4),
-          _aksi(tersimpan),
+          _bilah(tersimpan),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(top: Jarak.s4, bottom: Jarak.s10),
+              children: [
+                Lebar(
+                  maks: 900,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ..._hasilKirim(),
+                      _kepala(tersimpan),
+                      const SizedBox(height: Jarak.s4),
+                      _penerima(peserta),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
