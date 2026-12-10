@@ -376,7 +376,7 @@ abstract final class Kontrak {
   static const int batasAlumniLabelMaks = 80;
   static const int batasAlumniFotoUrlMaks = 1000;
   static const int batasAlumniFotoMaksByte = 1048576;
-  static const int batasAlumniFotoSisiMaks = 480;
+  static const int batasAlumniFotoSisiMaks = 1080;
   static const int batasLimitAlumni = 300;
   static const int batasKabarJudulMin = 3;
   static const int batasKabarJudulMaks = 120;

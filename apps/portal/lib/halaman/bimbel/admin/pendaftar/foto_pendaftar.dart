@@ -6,9 +6,24 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
+import '../../../../widget/umum.dart';
+import '../kabar/hasil_kabar.dart' show pengunduhByteProvider;
+
+/// Nama berkas unduhan foto pendaftar: `foto-<nama>.<ekstensi>` (huruf dan angka saja, selain itu tanda hubung; paling
+/// panjang 60 karakter nama). Ekstensi mengikuti [tipe]; tipe tak dikenal menjadi `.jpg` (portal selalu mengirim JPEG).
+String namaBerkasFotoPendaftar(String nama, String tipe) {
+  var aman = nama.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+  if (aman.length > 60) aman = aman.substring(0, 60).replaceAll(RegExp(r'-+$'), '');
+  final ekstensi = switch (tipe) {
+    'image/png' => 'png',
+    'image/webp' => 'webp',
+    _ => 'jpg',
+  };
+  return 'foto-${aman.isEmpty ? 'pendaftar' : aman}.$ekstensi';
+}
 
 /// Foto di pendaftaran. Dimuat hanya saat admin menekan tombolnya (lewat `ambilFoto`), disimpan di keadaan widget ini saja
-/// (bukan di cache global), dan hilang saat panel ditutup.
+/// (bukan di cache global), dan hilang saat panel ditutup. Setelah tampil, admin bisa mengunduhnya (mis. untuk postingan).
 class FotoPendaftar extends ConsumerStatefulWidget {
   const FotoPendaftar({super.key, required this.programId, required this.uid, required this.nama, required this.adaFoto});
 
@@ -25,6 +40,7 @@ class FotoPendaftar extends ConsumerStatefulWidget {
 
 class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
   Uint8List? _bytes;
+  String _tipe = '';
   bool _memuat = false;
   String? _galat;
 
@@ -40,6 +56,7 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
       setState(() {
         _memuat = false;
         _bytes = bytes;
+        _tipe = foto.tipe;
         if (bytes == null) _galat = 'Foto tidak bisa ditampilkan. Coba lagi.';
       });
     } catch (e) {
@@ -51,6 +68,16 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
     }
   }
 
+  Future<void> _unduh(Uint8List bytes) async {
+    try {
+      await ref.read(pengunduhByteProvider)(namaBerkasFotoPendaftar(widget.nama, _tipe), bytes, mime: _tipe.isEmpty ? 'image/jpeg' : _tipe);
+    } on UnsupportedError {
+      if (mounted) tampilkanPesan(context, 'Unduh berkas hanya tersedia di versi web.', galat: true);
+    } catch (_) {
+      if (mounted) tampilkanPesan(context, 'Foto belum bisa diunduh. Coba lagi.', galat: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!widget.adaFoto) return const Text('Pendaftaran ini tidak punya foto.');
@@ -58,7 +85,7 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (bytes != null)
+        if (bytes != null) ...[
           Semantics(
             image: true,
             label: 'Foto ${widget.nama}',
@@ -76,8 +103,15 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
                 ),
               ),
             ),
-          )
-        else if (_memuat)
+          ),
+          const SizedBox(height: Jarak.s2),
+          OutlinedButton.icon(
+            key: ValueKey('unduh-foto-${widget.uid}'),
+            onPressed: () => _unduh(bytes),
+            icon: const Icon(Icons.download_outlined),
+            label: const Text('Unduh foto'),
+          ),
+        ] else if (_memuat)
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [

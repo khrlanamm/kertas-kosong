@@ -7,13 +7,13 @@ import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_alumni.dart';
 import '../../../data/providers.dart' show authProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
-import '../../../layanan/bimbel/pilih_foto.dart';
 import '../../../layanan/bimbel/tulis_alumni.dart';
 import '../../../tema.dart';
-import '../../../util/bimbel/gambar.dart' show masukanMaksByte, tipeDariBytes;
 import '../../../util/bimbel/saring_alumni.dart';
 import '../../../util/bimbel/validasi.dart' show normalNoHp;
 import '../../../util/waktu.dart' show formatTanggal;
+import '../../../widget/bimbel/foto_akun.dart' show pilihFotoPersegi;
+import '../../../widget/bimbel/panduan_foto.dart';
 import '../../../widget/spanduk.dart';
 import 'avatar_alumni.dart';
 
@@ -69,9 +69,6 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
   late final List<String> _saranJurusan;
   late final List<String> _saranProdi;
   late final List<String> _saranLabel;
-
-  static const String _pesanFormat = 'Berkas harus berupa gambar JPEG, PNG, atau WebP.';
-  static const String _pesanTerlaluBesar = 'Berkas terlalu besar. Pilih foto yang ukurannya di bawah 20 MB.';
 
   Alumni? get _lama => widget.ubah;
   bool get _mengubah => _lama != null;
@@ -149,46 +146,20 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
 
   Future<void> _pilihFoto() async {
     setState(() => _galatFoto = null);
-    BerkasFoto? berkas;
     try {
-      berkas = await ref.read(pilihFotoProvider)();
-    } on UnsupportedError {
-      if (mounted) setState(() => _galatFoto = 'Memilih foto belum bisa di perangkat ini. Buka portal lewat browser.');
-      return;
-    } on BerkasFotoTerlaluBesar {
-      // Pemilih menolak berkas besar sebelum membacanya ke memori.
-      if (mounted) setState(() => _galatFoto = _pesanTerlaluBesar);
-      return;
-    } catch (_) {
-      if (mounted) setState(() => _galatFoto = 'Berkas tidak bisa dibaca. Coba pilih foto lain.');
-      return;
-    }
-    if (berkas == null || !mounted) return;
-    final bytes = berkas.bytes;
-    if (bytes.isEmpty || tipeDariBytes(bytes) == null) {
-      setState(() => _galatFoto = _pesanFormat);
-      return;
-    }
-    if (bytes.length > masukanMaksByte) {
-      setState(() => _galatFoto = _pesanTerlaluBesar);
-      return;
-    }
-    setState(() => _memprosesFoto = true);
-    try {
-      final hasil = await ref.read(siapkanFotoBersisiProvider)(bytes, sisiMaks: Kontrak.batasAlumniFotoSisiMaks);
-      if (!mounted) return;
-      // Diperkecil ke 480 px hasilnya jauh di bawah 1 MB; tetap dijaga karena Storage menolak berkas sebesar itu.
-      if (hasil.bytes.isEmpty || tipeDariBytes(hasil.bytes) == null) {
-        setState(() => _galatFoto = _pesanFormat);
-      } else if (hasil.bytes.length >= Kontrak.batasAlumniFotoMaksByte) {
-        setState(() => _galatFoto = 'Foto masih terlalu besar (maksimal 1 MB) meski sudah diperkecil. Coba foto lain.');
-      } else {
-        setState(() => _foto = FotoBaru(hasil.bytes));
-      }
+      final hasil = await pilihFotoPersegi(
+        context,
+        ref,
+        // Storage menolak berkas 1 MiB ke atas; hasil 1080 px biasanya jauh di bawahnya.
+        maksByte: Kontrak.batasAlumniFotoMaksByte - 1,
+        pesanBesar: 'Foto masih terlalu besar (maksimal 1 MB) meski sudah diperkecil. Coba foto lain.',
+        memproses: (v) {
+          if (mounted) setState(() => _memprosesFoto = v);
+        },
+      );
+      if (hasil != null && mounted) setState(() => _foto = FotoBaru(hasil.foto.bytes));
     } on FormatException catch (e) {
-      if (mounted) setState(() => _galatFoto = e.message.isEmpty ? _pesanFormat : e.message);
-    } catch (_) {
-      if (mounted) setState(() => _galatFoto = 'Foto tidak bisa diproses. Coba foto lain.');
+      if (mounted) setState(() => _galatFoto = e.message);
     } finally {
       if (mounted) setState(() => _memprosesFoto = false);
     }
@@ -333,6 +304,8 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
           ],
         ),
         const SizedBox(height: Jarak.s2),
+        const PoinPanduanFoto(),
+        const SizedBox(height: Jarak.s1),
         Wrap(
           spacing: Jarak.s2,
           runSpacing: Jarak.s2,

@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../../data/bimbel/kontrak.dart';
 import 'dimensi_gambar.dart';
 import 'gambar_stub.dart' if (dart.library.js_interop) 'gambar_web.dart' as platform;
+import 'potong_persegi.dart';
 
-/// Pembantu foto formal pendaftar (kontrak bagian 3 dan 10): foto diperkecil di browser sebelum diunggah.
+/// Pembantu Foto Profil dan gambar unggahan lain (kontrak bagian 3 dan 10): foto diperkecil di browser sebelum diunggah.
 /// Bagian murni ada di sini; pengolahan piksel ada di `gambar_web.dart` (web) dan `gambar_stub.dart` (lainnya).
 
 /// Hasil [siapkanFoto]. [lebar] dan [tinggi] bernilai 0 bila tidak diketahui (platform tanpa pengolah gambar).
@@ -56,16 +58,24 @@ bool _ascii(Uint8List b, int dari, String s) {
 const String pesanFotoTerlaluBanyakPiksel = 'Resolusi foto terlalu tinggi. Pilih foto lain atau kecilkan ukurannya dulu.';
 
 /// Perkecil foto: sisi terpanjang <= [sisiMaks], latar putih (menghilangkan transparansi), keluaran `image/jpeg`
-/// dengan mutu [mutu]. Di web memakai kanvas browser; di platform lain mengembalikan [bytes] apa adanya.
+/// dengan mutu [mutu]. Bila [potong] ada, hasilnya persegi: potongan itu dari gambar asli, sisinya paling besar [sisiMaks]
+/// dan tidak pernah diperbesar. Bila hasil melewati [maksByte], mutu diturunkan bertahap. Di web memakai kanvas browser;
+/// di platform lain mengembalikan [bytes] apa adanya.
 /// Melempar [FormatException] bila berkas bukan gambar yang bisa dibaca atau ukuran pikselnya (dibaca dari header,
 /// sebelum didekode) lebih dari [batasPikselMasukan], atau [ArgumentError] bila masukan kosong atau lebih dari
 /// [masukanMaksByte].
-Future<FotoSiap> siapkanFoto(Uint8List bytes, {int sisiMaks = sisiMaksBawaan, double mutu = mutuBawaan}) async {
+Future<FotoSiap> siapkanFoto(
+  Uint8List bytes, {
+  int sisiMaks = sisiMaksBawaan,
+  double mutu = mutuBawaan,
+  Potongan? potong,
+  int maksByte = Kontrak.batasFotoMaksByte,
+}) async {
   if (bytes.isEmpty) throw ArgumentError('Berkas kosong.');
   if (bytes.length > masukanMaksByte) throw ArgumentError('Berkas terlalu besar.');
   if (sisiMaks <= 0) throw ArgumentError.value(sisiMaks, 'sisiMaks', 'Harus positif.');
   // Dekode mengalokasikan semua piksel sekaligus; gambar yang kecil dalam byte tetapi raksasa dalam piksel menjatuhkan tab.
   final dimensi = bacaDimensiGambar(bytes);
   if (dimensi != null && melebihiBatasPiksel(dimensi.lebar, dimensi.tinggi)) throw const FormatException(pesanFotoTerlaluBanyakPiksel);
-  return platform.siapkanFotoPlatform(bytes, sisiMaks, mutu.clamp(0.1, 1.0).toDouble());
+  return platform.siapkanFotoPlatform(bytes, sisiMaks, mutu.clamp(0.1, 1.0).toDouble(), potong: potong, maksByte: maksByte);
 }

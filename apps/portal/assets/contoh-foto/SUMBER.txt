@@ -1,0 +1,38 @@
+Foto contoh panduan Foto Profil (widget/bimbel/panduan_foto.dart)
+=================================================================
+
+Semua foto diambil dari Wikimedia Commons, dipotong persegi, dan diperkecil ke 480 x 480 piksel.
+Diambil 10 Desember 2026.
+
+pas-1.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:A_masters_student_of_Mathematics_shows_off_her_Wikipedia_backpack_in_Bandung,_Indonesia._May_5,_2017.jpg
+  Pembuat: Roby Pernawan
+  Lisensi: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+  Olahan : dipotong persegi dan diperkecil. Olahan ini juga berlisensi CC BY-SA 4.0.
+
+pas-2.jpg dan kurang-dekat.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Lau_keith_2016_(Unsplash).jpg
+  Pembuat: Lau Keith (Unsplash)
+  Lisensi: CC0 1.0
+  Olahan : pas-2 dipotong persegi; kurang-dekat dipotong sangat dekat (dahi dan dagu terpotong).
+
+pas-3.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Stockholm_man_with_headphones_(Unsplash).jpg
+  Pembuat: Yingchou Han (Unsplash)
+  Lisensi: CC0 1.0
+
+pas-4.jpg dan kurang-gelap.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Man_with_crossed_arms_(Unsplash).jpg
+  Pembuat: Warren Wong (Unsplash)
+  Lisensi: CC0 1.0
+  Olahan : kurang-gelap digelapkan dan diburamkan.
+
+kurang-jauh.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Raga_%26_Anisa_(Unsplash).jpg
+  Pembuat: Hanny Naibaho (Unsplash)
+  Lisensi: CC0 1.0
+
+kurang-tertutup.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Adjusiting_His_Sunglasses_(Unsplash).jpg
+  Pembuat: Abdiel Ibarra (Unsplash)
+  Lisensi: CC0 1.0

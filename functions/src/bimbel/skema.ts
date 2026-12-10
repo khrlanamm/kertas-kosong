@@ -425,7 +425,7 @@ export const BATAS = {
   alumniLabelMaks: 80,
   alumniFotoUrlMaks: 1000,
   alumniFotoMaksByte: 1 * MiB,
-  alumniFotoSisiMaks: 480,
+  alumniFotoSisiMaks: 1080, // sisi foto persegi hasil potong di klien; server tidak memakainya
   limitAlumni: 300,
   // Kabar dan formulir (A-130)
   kabarJudulMin: 3,

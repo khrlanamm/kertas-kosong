@@ -326,6 +326,8 @@ void main() {
       expect(hasil.tinggi, 0);
       final lain = await siapkanFoto(Uint8List.fromList([1, 2, 3]));
       expect(lain.tipe, 'application/octet-stream');
+      final persegi = await siapkanFoto(b, potong: (x: 0.1, y: 0, sisi: 0.5), maksByte: 1000);
+      expect(persegi.bytes, b, reason: 'potong dan batas byte hanya berlaku di kanvas web');
     });
 
     test('siapkanFoto: masukan kosong, terlalu besar, atau sisiMaks tidak sah menjadi galat Future', () async {

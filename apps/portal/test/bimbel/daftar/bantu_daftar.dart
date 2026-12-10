@@ -148,9 +148,9 @@ ProgramBimbel seminarDaftar({Map<String, Object?> timpa = const {}}) {
 Override pilihFotoPalsu(Uint8List? bytes, {String nama = 'foto-formal.png'}) =>
     pilihFotoProvider.overrideWithValue(() async => bytes == null ? null : (nama: nama, bytes: bytes));
 
-/// Pemerkecil palsu: mengembalikan [hasil] tanpa mengolah piksel (di VM tidak ada kanvas).
+/// Pemotong foto persegi palsu: mengembalikan [hasil] tanpa mengolah piksel (di VM tidak ada kanvas).
 Override perkecilPalsu(Uint8List hasil, {String tipe = 'image/jpeg'}) =>
-    siapkanFotoProvider.overrideWithValue((bytes) async => (bytes: hasil, lebar: 1000, tinggi: 1000, tipe: tipe));
+    siapkanFotoPersegiProvider.overrideWithValue((bytes, potong, {required maksByte}) async => (bytes: hasil, lebar: 1080, tinggi: 1080, tipe: tipe));
 
 /// Router kecil: daftar program, daftar peran, halaman program, formulir (dengan query `ke`), serta beranda, halaman
 /// absen, dan halaman Profil palsu. Profil palsu menampilkan query `ke` dan tombol "Kembali palsu" yang menutupnya.

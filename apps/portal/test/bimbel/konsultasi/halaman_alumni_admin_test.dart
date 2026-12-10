@@ -14,6 +14,8 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/pilih_foto.dart';
 import 'package:portal/layanan/bimbel/tulis_alumni.dart';
 import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
+import 'package:portal/util/bimbel/potong_persegi.dart';
+import 'package:portal/widget/bimbel/potong_foto.dart' show potongFotoProvider;
 import 'package:portal/util/waktu.dart' show formatTanggal;
 
 import '../admin/bantu_langkah.dart' show ketuk, isi;
@@ -92,6 +94,7 @@ Future<_Uji> _pasang(
   bool isiRepo = true,
   PemilihFoto? pilih,
   PemerkecilFotoBersisi? perkecil,
+  PemotongFotoPersegi? persegi,
   double lebar = 390,
   double tinggi = 1600,
   double skala = 1.0,
@@ -115,6 +118,9 @@ Future<_Uji> _pasang(
         tulisAlumniProvider.overrideWithValue(tulis),
         if (pilih != null) pilihFotoProvider.overrideWithValue(pilih),
         if (perkecil != null) siapkanFotoBersisiProvider.overrideWithValue(perkecil),
+        // Dialog potong dilewati (punya tesnya sendiri): langsung "Pakai foto" dengan potongan penuh.
+        potongFotoProvider.overrideWithValue((context, {required pratinjau, sisiTerpendek}) async => (x: 0.0, y: 0.0, sisi: 1.0)),
+        siapkanFotoPersegiProvider.overrideWithValue(persegi ?? (bytes, potong, {required maksByte}) async => (bytes: _jpeg, lebar: 1080, tinggi: 1080, tipe: 'image/jpeg')),
       ],
       child: MaterialApp(
         theme: temaUji,
@@ -372,20 +378,29 @@ void main() {
   });
 
   group('foto', () {
-    testWidgets('pilih foto: diperkecil ke 480 px lalu diunggah sebagai foto baru', (tester) async {
+    testWidgets('pilih foto: pratinjau, dipotong persegi dari berkas asli, lalu diunggah sebagai foto baru', (tester) async {
       final sisi = <int>[];
+      final dipotong = <({Uint8List bytes, Potongan potong, int maksByte})>[];
       final u = await _pasang(
         tester,
         pilih: () async => (nama: 'saya.png', bytes: _png),
         perkecil: (bytes, {required sisiMaks}) async {
           sisi.add(sisiMaks);
-          return (bytes: _jpeg, lebar: 480, tinggi: 480, tipe: 'image/jpeg');
+          return (bytes: _jpeg, lebar: 400, tinggi: 300, tipe: 'image/jpeg');
+        },
+        persegi: (bytes, potong, {required maksByte}) async {
+          dipotong.add((bytes: bytes, potong: potong, maksByte: maksByte));
+          return (bytes: _jpeg, lebar: 1080, tinggi: 1080, tipe: 'image/jpeg');
         },
       );
       await _bukaTambah(tester);
       expect(find.text('Belum ada foto. Tanpa foto, inisial nama yang tampil.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('lihat-contoh-foto')), findsOneWidget);
       await ketuk(tester, find.byKey(const ValueKey('tombol-pilih-foto-alumni')));
-      expect(sisi, [Kontrak.batasAlumniFotoSisiMaks]);
+      expect(sisi, [sisiPratinjauPotong], reason: 'pratinjau dialog potong');
+      expect(dipotong.single.bytes, _png, reason: 'potongan diambil dari berkas asli, bukan pratinjau');
+      expect(dipotong.single.potong, (x: 0.0, y: 0.0, sisi: 1.0));
+      expect(dipotong.single.maksByte, Kontrak.batasAlumniFotoMaksByte - 1, reason: 'Storage menolak 1 MiB ke atas');
       expect(find.byKey(const ValueKey('pratinjau-foto-alumni')), findsOneWidget);
       expect(find.text('Ganti foto'), findsOneWidget);
       expect(find.text('Hapus foto'), findsOneWidget);
@@ -401,7 +416,7 @@ void main() {
       final u = await _pasang(
         tester,
         pilih: () async => (nama: 'baru.png', bytes: _png),
-        perkecil: (bytes, {required sisiMaks}) async => (bytes: _jpeg, lebar: 480, tinggi: 480, tipe: 'image/jpeg'),
+        perkecil: (bytes, {required sisiMaks}) async => (bytes: _jpeg, lebar: 400, tinggi: 300, tipe: 'image/jpeg'),
       );
       await _ketukDiBaris(tester, 'a2', 'Ubah');
       await ketuk(tester, _diDialog(find.text('Ganti foto')));
@@ -414,7 +429,7 @@ void main() {
     testWidgets('foto ditolak: terlalu besar, bukan gambar, resolusi raksasa, atau masih di atas 1 MB', (tester) async {
       Object? lempar;
       Uint8List bytesPilihan = _png;
-      FotoSiap? hasil;
+      FotoSiap hasil = (bytes: _jpeg, lebar: 1080, tinggi: 1080, tipe: 'image/jpeg');
       Object? galatPerkecil;
       final u = await _pasang(
         tester,
@@ -426,8 +441,9 @@ void main() {
         perkecil: (bytes, {required sisiMaks}) async {
           final g = galatPerkecil;
           if (g != null) throw g;
-          return hasil!;
+          return (bytes: _jpeg, lebar: 400, tinggi: 300, tipe: 'image/jpeg');
         },
+        persegi: (bytes, potong, {required maksByte}) async => hasil,
       );
       await _bukaTambah(tester);
       Future<String> coba() async {
@@ -444,7 +460,7 @@ void main() {
       galatPerkecil = const FormatException('Resolusi foto terlalu tinggi. Pilih foto lain atau kecilkan ukurannya dulu.');
       expect(await coba(), 'Resolusi foto terlalu tinggi. Pilih foto lain atau kecilkan ukurannya dulu.');
       galatPerkecil = null;
-      hasil = (bytes: Uint8List.fromList([..._jpeg, ...List.filled(Kontrak.batasAlumniFotoMaksByte, 0)]), lebar: 480, tinggi: 480, tipe: 'image/jpeg');
+      hasil = (bytes: Uint8List.fromList([..._jpeg, ...List.filled(Kontrak.batasAlumniFotoMaksByte - _jpeg.length, 0)]), lebar: 1080, tinggi: 1080, tipe: 'image/jpeg');
       expect(await coba(), 'Foto masih terlalu besar (maksimal 1 MB) meski sudah diperkecil. Coba foto lain.');
       expect(find.byKey(const ValueKey('pratinjau-foto-alumni')), findsNothing);
       expect(u.tulis.log, isEmpty);
@@ -459,7 +475,7 @@ void main() {
       expect(find.text('Memproses foto'), findsOneWidget);
       expect(tester.widget<TextField>(_kolom('Nama')).enabled, isFalse);
       expect(tester.widget<FilledButton>(_simpan).onPressed, isNull);
-      selesai.complete((bytes: _jpeg, lebar: 480, tinggi: 480, tipe: 'image/jpeg'));
+      selesai.complete((bytes: _jpeg, lebar: 400, tinggi: 300, tipe: 'image/jpeg'));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(_kolom('Nama')).enabled, isTrue);
       expect(find.byKey(const ValueKey('pratinjau-foto-alumni')), findsOneWidget);

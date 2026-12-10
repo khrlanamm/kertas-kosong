@@ -80,6 +80,7 @@ flutter:
     - assets/wilayah.json
     - assets/negara.json
     - assets/wilayah-LICENSE.txt
+    - assets/contoh-foto/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

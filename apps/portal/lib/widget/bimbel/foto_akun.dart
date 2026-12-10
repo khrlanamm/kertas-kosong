@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,11 +10,15 @@ import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/bimbel/hasil_fungsi.dart' show FotoAkun;
 import '../../layanan/bimbel/pilih_foto.dart';
 import '../../tema.dart';
+import '../../util/bimbel/dimensi_gambar.dart' show bacaDimensiGambar;
 import '../../util/bimbel/gambar.dart' show FotoSiap, masukanMaksByte, tipeDariBytes;
+import '../../util/bimbel/potong_persegi.dart';
+import 'panduan_foto.dart';
+import 'potong_foto.dart';
 
-// Foto Profil (A-141, A-162): satu foto formal per akun, wajib untuk semua pendaftaran, disalin server ke pendaftaran
-// bimbel. Dipilih di formulir profil dan tersimpan bersama profil; formulir pendaftaran dan Data saya hanya
-// menampilkannya.
+// Foto Profil (A-141, A-162): satu foto per akun, wajib untuk semua pendaftaran, disalin server ke pendaftaran bimbel.
+// Dipilih di formulir profil, dipotong persegi 1080 px, dan tersimpan bersama profil; formulir pendaftaran dan Data saya
+// hanya menampilkannya.
 
 Duration? _tanpaUlang(int percobaan, Object galat) => null;
 
@@ -27,20 +32,12 @@ const String _pesanTerlaluBesar = 'Berkas terlalu besar. Pilih foto yang ukurann
 /// Pesan Foto Profil yang tetap di atas 1,5 MB setelah diperkecil.
 const String pesanFotoProfilBesar = 'Foto masih terlalu besar (maksimal 1,5 MB) meski sudah diperkecil. Coba foto lain yang lebih sederhana.';
 
-/// Pilih satu gambar lalu perkecil dengan [perkecil]. Mengembalikan gambar dan nama berkas, atau melempar
-/// [FormatException] dengan pesan untuk pengguna. Null bila pengguna batal memilih. [mulai] dipanggil setelah berkas lolos
-/// pemeriksaan awal, tepat sebelum diperkecil (memperkecil bisa memakan beberapa detik). Hasil di atas [maksByte] ditolak
-/// dengan [pesanBesar].
-Future<({FotoSiap foto, String nama})?> pilihGambar(
-  WidgetRef ref,
-  Future<FotoSiap> Function(Uint8List bytes) perkecil, {
-  required String pesanBesar,
-  VoidCallback? mulai,
-  int maksByte = Kontrak.batasFotoMaksByte,
-}) async {
+/// Buka pemilih lalu periksa berkasnya (tipe dari tanda tangan, paling besar 20 MB). Null bila pengguna batal memilih;
+/// melempar [FormatException] dengan pesan untuk pengguna.
+Future<BerkasFoto?> _pilihBerkasGambar(PemilihFoto pilih) async {
   BerkasFoto? berkas;
   try {
-    berkas = await ref.read(pilihFotoProvider)();
+    berkas = await pilih();
   } on UnsupportedError {
     throw const FormatException('Memilih foto belum bisa di perangkat ini. Buka portal lewat browser.');
   } on BerkasFotoTerlaluBesar {
@@ -53,16 +50,77 @@ Future<({FotoSiap foto, String nama})?> pilihGambar(
   final bytes = berkas.bytes;
   if (bytes.isEmpty || tipeDariBytes(bytes) == null) throw const FormatException(_pesanFormat);
   if (bytes.length > masukanMaksByte) throw const FormatException(_pesanTerlaluBesar);
-  mulai?.call();
-  final FotoSiap hasil;
+  return berkas;
+}
+
+/// Jalankan [olah] dan ubah galatnya menjadi [FormatException] dengan pesan untuk pengguna.
+Future<FotoSiap> _olahFoto(Future<FotoSiap> Function() olah) async {
   try {
-    hasil = await perkecil(bytes);
+    return await olah();
   } on FormatException catch (e) {
     throw FormatException(e.message.isEmpty ? _pesanFormat : e.message);
   } catch (_) {
     throw const FormatException('Foto tidak bisa diproses. Coba foto lain.');
   }
+}
+
+/// Pilih satu gambar lalu perkecil dengan [perkecil] (tanpa dipotong: gambar ilustrasi dan gambar jawaban). Mengembalikan
+/// gambar dan nama berkas, atau melempar [FormatException] dengan pesan untuk pengguna. Null bila pengguna batal memilih.
+/// [mulai] dipanggil setelah berkas lolos pemeriksaan awal, tepat sebelum diperkecil (memperkecil bisa memakan beberapa
+/// detik). Hasil di atas [maksByte] ditolak dengan [pesanBesar].
+Future<({FotoSiap foto, String nama})?> pilihGambar(
+  WidgetRef ref,
+  Future<FotoSiap> Function(Uint8List bytes) perkecil, {
+  required String pesanBesar,
+  VoidCallback? mulai,
+  int maksByte = Kontrak.batasFotoMaksByte,
+}) async {
+  final berkas = await _pilihBerkasGambar(ref.read(pilihFotoProvider));
+  if (berkas == null) return null;
+  mulai?.call();
+  final hasil = await _olahFoto(() => perkecil(berkas.bytes));
   if (hasil.bytes.length > maksByte) throw FormatException(pesanBesar);
+  return (foto: hasil, nama: berkas.nama);
+}
+
+/// Pilih foto lalu potong persegi (Foto Profil dan foto alumni): berkas diperiksa, dibuat pratinjau, pengguna memotongnya di
+/// dialog "Potong foto", lalu potongan itu diambil dari berkas ASLI dan diperkecil ke paling besar 1080 x 1080 JPEG.
+/// Null bila pengguna batal memilih atau batal memotong; melempar [FormatException] dengan pesan untuk pengguna. Hasil di
+/// atas [maksByte] ditolak dengan [pesanBesar]. [memproses] menerima true selama foto diolah (sebelum dan sesudah dialog)
+/// dan false saat dialog terbuka; pemanggil tetap mengembalikannya ke false sesudah selesai.
+Future<({FotoSiap foto, String nama})?> pilihFotoPersegi(
+  BuildContext context,
+  WidgetRef ref, {
+  required String pesanBesar,
+  int maksByte = Kontrak.batasFotoMaksByte,
+  ValueChanged<bool>? memproses,
+}) async {
+  // Semua provider dibaca di awal: pemanggil bisa dibuang selama menunggu, dan ref tidak boleh dipakai sesudah itu.
+  final pilih = ref.read(pilihFotoProvider);
+  final pratinjauFoto = ref.read(siapkanFotoBersisiProvider);
+  final bukaPotong = ref.read(potongFotoProvider);
+  final potongFoto = ref.read(siapkanFotoPersegiProvider);
+
+  final berkas = await _pilihBerkasGambar(pilih);
+  if (berkas == null) return null;
+  final bytes = berkas.bytes;
+  memproses?.call(true);
+  final pratinjau = await _olahFoto(() => pratinjauFoto(bytes, sisiMaks: sisiPratinjauPotong));
+  memproses?.call(false);
+  if (!context.mounted) return null;
+  final dimensi = bacaDimensiGambar(bytes);
+  final Potongan? potong;
+  try {
+    potong = await bukaPotong(context, pratinjau: pratinjau, sisiTerpendek: dimensi == null ? null : math.min(dimensi.lebar, dimensi.tinggi));
+  } on FormatException catch (e) {
+    throw FormatException(e.message.isEmpty ? _pesanFormat : e.message);
+  }
+  if (potong == null || !context.mounted) return null;
+  final dipotong = potong;
+  memproses?.call(true);
+  final hasil = await _olahFoto(() => potongFoto(bytes, dipotong, maksByte: maksByte));
+  if (hasil.bytes.length > maksByte) throw FormatException(pesanBesar);
+  if (hasil.bytes.isEmpty || tipeDariBytes(hasil.bytes) == null) throw const FormatException(_pesanFormat);
   return (foto: hasil, nama: berkas.nama);
 }
 
@@ -121,7 +179,7 @@ class _KolomFotoProfilState extends ConsumerState<KolomFotoProfil> {
   Future<void> _pilih() async {
     setState(() => _galatPilih = null);
     try {
-      final hasil = await pilihGambar(ref, ref.read(siapkanFotoProvider), pesanBesar: pesanFotoProfilBesar, mulai: () => _atur(true));
+      final hasil = await pilihFotoPersegi(context, ref, pesanBesar: pesanFotoProfilBesar, memproses: _atur);
       if (hasil != null && mounted) widget.onPilih(hasil.foto);
     } on FormatException catch (e) {
       if (mounted) setState(() => _galatPilih = e.message);
@@ -175,9 +233,8 @@ class _KolomFotoProfilState extends ConsumerState<KolomFotoProfil> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Pakai foto formal: wajah terlihat jelas, berpakaian rapi, latar polos. Foto hanya bisa dilihat olehmu dan panitia.',
-          style: tema.bodySmall,
+        const PoinPanduanFoto(
+          catatan: 'Foto hanya bisa dilihat olehmu dan panitia. Bila akan diposting di media sosial komunitas, panitia minta izinmu dulu.',
         ),
         const SizedBox(height: Jarak.s3),
         pratinjau,
