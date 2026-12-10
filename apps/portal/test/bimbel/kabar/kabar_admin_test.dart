@@ -122,6 +122,26 @@ void main() {
     expect(p.data['formulir'], isNull);
   });
 
+  testWidgets('daftar disaring menurut status dan jenis; tanpa hasil menampilkan Tampilkan semua', (tester) async {
+    final draf = Kabar(id: 'draf-info', programId: idProgramContoh, judul: 'Libur nasional', mulai: DateTime.utc(2027, 3, 20));
+    await _pasang(tester, kabar: [_survei(), _kabarFixture(_snbp), draf]);
+    expect(find.text('Semua status (3)'), findsOneWidget);
+    expect(find.text('Terbit (2)'), findsOneWidget);
+    expect(find.text('Draf (1)'), findsOneWidget);
+    expect(find.text('Formulir (2)'), findsOneWidget);
+    await ketuk(tester, find.byKey(const ValueKey('saring-kabar-status-draf')));
+    expect(find.text('Libur nasional'), findsOneWidget);
+    expect(find.text('Survei kepuasan'), findsNothing);
+    expect(find.text('Menampilkan 1 dari 3 kabar.'), findsOneWidget);
+    expect(find.text('Formulir (0)'), findsOneWidget, reason: 'hitungan jenis mengikuti saringan status');
+    await ketuk(tester, find.byKey(const ValueKey('saring-kabar-jenis-formulir')));
+    expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+    await ketuk(tester, find.text('Tampilkan semua'));
+    expect(find.byKey(const ValueKey('kabar-admin-draf-info')), findsOneWidget);
+    expect(find.byKey(const ValueKey('kabar-admin-survei')), findsOneWidget);
+    expect(find.textContaining('Menampilkan'), findsNothing);
+  });
+
   group('perubahan belum disimpan', () {
     PenandaSuntingan penanda(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(LangkahKabar))).read(suntinganBelumDisimpanProvider);
 

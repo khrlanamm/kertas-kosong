@@ -9,6 +9,7 @@ import '../../../data/model.dart' show StatusPendaftar;
 import '../../../layanan/bimbel/fungsi_bimbel.dart' show KeputusanPendaftar;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show BarisFilter;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -387,9 +388,8 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     );
   }
 
-  Widget _batang(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> daftar, bool bacaSaja) {
-    final aktif = !bacaSaja && !_sibuk;
-    final sasaran = [for (final d in daftar) if (_dipilih.contains(d.uid)) d];
+  /// Centang "Pilih semua yang tampil". Aksinya ada di [_bilahMassal].
+  Widget _pilihSemuaBaris(List<PendaftarProgram> daftar, bool bacaSaja) {
     final semuaTerpilih = daftar.isNotEmpty && daftar.every((d) => _dipilih.contains(d.uid));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -413,44 +413,35 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
               ),
             ),
           ),
-        if (sasaran.isNotEmpty && !bacaSaja)
-          Card(
-            key: const ValueKey('batang-massal'),
-            color: Warna.tinta50,
-            shape: RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: const BorderSide(color: Warna.tinta200)),
-            child: Padding(
-              padding: const EdgeInsets.all(Jarak.s4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.checklist, size: 20, color: Warna.tinta700),
-                      const SizedBox(width: Jarak.s2),
-                      Expanded(child: Text('${sasaran.length} dipilih', style: Theme.of(context).textTheme.titleSmall)),
-                    ],
-                  ),
-                  const SizedBox(height: Jarak.s3),
-                  Wrap(
-                    spacing: Jarak.s2,
-                    runSpacing: Jarak.s2,
-                    children: [
-                      FilledButton.icon(onPressed: aktif ? () => _terimaMassal(semua, sasaran) : null, icon: const Icon(Icons.check), label: const Text('Terima')),
-                      OutlinedButton.icon(
-                        onPressed: aktif ? () => _tolakMassal(semua, sasaran) : null,
-                        style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
-                        icon: const Icon(Icons.close),
-                        label: const Text('Tolak'),
-                      ),
-                      if (p.bimbel && _peran == PeranProgram.peserta)
-                        OutlinedButton.icon(onPressed: aktif ? () => _kelasMassal(p, semua, sasaran) : null, icon: const Icon(Icons.class_outlined), label: const Text('Tentukan kelas')),
-                      TextButton(onPressed: _sibuk ? null : () => setState(_dipilih.clear), child: const Text('Kosongkan pilihan')),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+      ],
+    );
+  }
+
+  /// Aksi untuk baris yang dipilih, menempel di bawah daftar supaya tetap terjangkau saat daftar panjang digulir.
+  Widget _bilahMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> sasaran) {
+    final aktif = !_sibuk;
+    return BilahAksi(
+      key: const ValueKey('batang-massal'),
+      sibuk: _sibuk,
+      keterangan: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.checklist, size: 20, color: Warna.tinta700),
+          const SizedBox(width: Jarak.s2),
+          Flexible(child: Text('${sasaran.length} dipilih', style: Theme.of(context).textTheme.titleSmall)),
+        ],
+      ),
+      aksi: [
+        TextButton(onPressed: _sibuk ? null : () => setState(_dipilih.clear), child: const Text('Kosongkan pilihan')),
+        if (p.bimbel && _peran == PeranProgram.peserta)
+          OutlinedButton.icon(onPressed: aktif ? () => _kelasMassal(p, semua, sasaran) : null, icon: const Icon(Icons.class_outlined), label: const Text('Tentukan kelas')),
+        OutlinedButton.icon(
+          onPressed: aktif ? () => _tolakMassal(semua, sasaran) : null,
+          style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
+          icon: const Icon(Icons.close),
+          label: const Text('Tolak'),
+        ),
+        FilledButton.icon(onPressed: aktif ? () => _terimaMassal(semua, sasaran) : null, icon: const Icon(Icons.check), label: const Text('Terima')),
       ],
     );
   }
@@ -521,7 +512,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
             ),
           ),
         _spandukHasil(),
-        _batang(p, dibaca, daftar, bacaSaja),
+        _pilihSemuaBaris(daftar, bacaSaja),
         const SizedBox(height: Jarak.s2),
         Text('Menampilkan ${daftar.length} dari ${peranIni.length} pendaftar.', style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: Jarak.s2),
@@ -565,7 +556,8 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     final urutanUid = [for (final d in daftar) d.uid];
     final tampilKelas = p.bimbel && _peran == PeranProgram.peserta;
     final ditolakDibuka = _status == StatusPendaftar.ditolak;
-    return ListView.builder(
+    final sasaran = bacaSaja ? const <PendaftarProgram>[] : [for (final d in daftar) if (_dipilih.contains(d.uid)) d];
+    final isi = ListView.builder(
       padding: const EdgeInsets.only(bottom: Jarak.s8),
       itemCount: 2 + daftar.length,
       itemBuilder: (context, i) {
@@ -603,6 +595,12 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
           ),
         );
       },
+    );
+    return Column(
+      children: [
+        Expanded(child: isi),
+        if (sasaran.isNotEmpty) _bilahMassal(p, bacaan.dibaca, sasaran),
+      ],
     );
   }
 }
