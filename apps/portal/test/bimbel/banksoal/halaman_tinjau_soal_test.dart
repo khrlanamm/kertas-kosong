@@ -356,7 +356,7 @@ void main() {
       expect(t.payload['penulisNama'], 'Admin Contoh');
       expect(t.payload.containsKey('ditinjauOleh'), isFalse);
       expect(h.lokasi, '/admin/bank-soal');
-      expect(find.text('Draf tersimpan. Lihat di tab Semua.'), findsOneWidget);
+      expect(find.text('Draf tersimpan. Lihat di tab Draf.'), findsOneWidget);
     });
 
     testWidgets('soal belum lengkap tidak bisa disetujui', (tester) async {

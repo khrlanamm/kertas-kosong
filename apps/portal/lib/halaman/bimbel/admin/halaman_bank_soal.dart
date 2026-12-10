@@ -8,15 +8,19 @@ import '../../../data/bimbel/providers_bimbel.dart' show programAdminProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/saring.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show BarisFilter;
+import '../../../widget/saringan.dart';
 import '../../../widget/umum.dart';
 import '../banksoal/dialog_salin.dart';
 import '../banksoal/penyedia_bank.dart';
 import '../banksoal/tampilan_bank.dart';
 
-/// Antrean tinjau bank soal (rute /admin/bank-soal): tab Diajukan, Perlu revisi, Disetujui, dan Semua, saringan mapel,
-/// penyalinan butir yang disetujui ke tryout, dan tombol menulis soal baru oleh admin.
+/// Antrean tinjau bank soal (rute /admin/bank-soal): tab Diajukan, Perlu revisi, Disetujui, Draf (draf buatan admin), dan
+/// Semua, saringan mapel, pencarian teks soal dan penulis, penyalinan butir yang disetujui ke tryout, dan tombol menulis soal
+/// baru oleh admin.
 class HalamanBankSoalAdmin extends ConsumerStatefulWidget {
   const HalamanBankSoalAdmin({super.key});
 
@@ -24,16 +28,32 @@ class HalamanBankSoalAdmin extends ConsumerStatefulWidget {
   ConsumerState<HalamanBankSoalAdmin> createState() => _HalamanBankSoalAdminState();
 }
 
-/// Tab antrean menurut urutan tampil; status null berarti Semua.
-const List<({String label, StatusBank? status})> _tab = [
-  (label: 'Diajukan', status: StatusBank.diajukan),
-  (label: 'Perlu revisi', status: StatusBank.perluRevisi),
-  (label: 'Disetujui', status: StatusBank.disetujui),
-  (label: 'Semua', status: null),
+/// Tab antrean menurut urutan tampil; status null berarti Semua. [hitung]: tab menampilkan jumlah butir. Disetujui dan Semua
+/// tanpa hitungan supaya halaman tidak menambah pendengar 300 dokumen yang tidak sedang dilihat.
+const List<({String label, StatusBank? status, bool hitung})> _tab = [
+  (label: 'Diajukan', status: StatusBank.diajukan, hitung: true),
+  (label: 'Perlu revisi', status: StatusBank.perluRevisi, hitung: true),
+  (label: 'Disetujui', status: StatusBank.disetujui, hitung: false),
+  (label: 'Draf', status: StatusBank.draf, hitung: true),
+  (label: 'Semua', status: null, hitung: false),
 ];
+
+/// Batas kueri antrean bank soal (registri `bankSoal*`).
+const int _batasKueri = 300;
+
+/// Butir yang tampil di tab [status] dari hasil kuerinya. Kueri status draf juga memuat draf tentor (milik program, belum
+/// diajukan); tab Draf hanya untuk draf buatan admin.
+List<SoalBank> _butirTab(StatusBank? status, List<SoalBank> hasil) => status == StatusBank.draf ? [for (final b in hasil) if (b.drafAdmin) b] : hasil;
 
 class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
   String? _mapel;
+  final _cari = TextEditingController();
+
+  @override
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
+  }
 
   /// Butir disetujui yang dicentang untuk disalin (id ke butir terakhir yang terlihat).
   final Map<String, SoalBank> _terpilih = {};
@@ -58,6 +78,35 @@ class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
     ];
   }
 
+  /// Jumlah butir tab [status] (dengan saringan mapel) untuk label tab; null selama memuat atau gagal. Memakai provider yang
+  /// sama dengan isi tab, jadi tidak ada kueri tambahan saat tab itu dibuka.
+  String? _hitungan(StatusBank status) {
+    final hasil = ref.watch(bankSoalAntreanProvider(SaringanBank(status: status, mapel: _mapel))).value;
+    if (hasil == null) return null;
+    final n = _butirTab(status, hasil).length;
+    return hasil.length >= _batasKueri ? '$n+' : '$n';
+  }
+
+  Widget _labelTab(BuildContext context, String label, String? hitungan) {
+    if (hitungan == null) return Text(label);
+    final skema = Theme.of(context).colorScheme;
+    // Label dan hitungan dua Text terpisah: pencari tab dengan teks label persis tetap bekerja.
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label),
+        const SizedBox(width: Jarak.s2),
+        DecoratedBox(
+          decoration: BoxDecoration(color: skema.surfaceContainerHighest, borderRadius: BorderRadius.circular(10)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+            child: Text(hitungan, style: Theme.of(context).textTheme.labelSmall),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final program = ref.watch(programAdminProvider).value ?? const <ProgramBimbel>[];
@@ -67,21 +116,32 @@ class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
         appBar: AppBar(
           title: const Text('Bank soal'),
           actions: const [MenuAkun()],
-          bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [for (final t in _tab) Tab(text: t.label)]),
+          bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              for (final t in _tab) Tab(child: _labelTab(context, t.label, t.hitung && t.status != null ? _hitungan(t.status!) : null)),
+            ],
+          ),
         ),
         body: Column(
           children: [
             Lebar(
               maks: 1100,
               padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s3, Jarak.s4, Jarak.s1),
-              child: DropdownButtonFormField<String?>(
-                style: Theme.of(context).textTheme.bodyLarge,
-                key: ValueKey('mapel-${_mapel ?? ''}'),
-                initialValue: _mapel,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Mapel'),
-                items: _itemMapel(program),
-                onChanged: (v) => setState(() => _mapel = v),
+              child: BarisFilter(
+                anak: [
+                  DropdownButtonFormField<String?>(
+                    style: Theme.of(context).textTheme.bodyLarge,
+                    key: ValueKey('mapel-${_mapel ?? ''}'),
+                    initialValue: _mapel,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Mapel'),
+                    items: _itemMapel(program),
+                    onChanged: (v) => setState(() => _mapel = v),
+                  ),
+                  KolomCari(key: const ValueKey('cari-bank'), controller: _cari, label: 'Cari teks soal atau penulis', padaUbah: () => setState(() {})),
+                ],
               ),
             ),
             Expanded(
@@ -91,6 +151,8 @@ class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
                     _Antrean(
                       key: ValueKey('antrean-${t.status?.nilai ?? 'semua'}'),
                       saringan: SaringanBank(status: t.status, mapel: _mapel),
+                      cari: _cari.text,
+                      hapusCari: () => setState(_cari.clear),
                       program: program,
                       terpilih: _terpilih.keys.toSet(),
                       ubahPilihan: _ubahPilihan,
@@ -143,9 +205,21 @@ class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
 }
 
 class _Antrean extends ConsumerWidget {
-  const _Antrean({super.key, required this.saringan, required this.program, required this.terpilih, required this.ubahPilihan});
+  const _Antrean({
+    super.key,
+    required this.saringan,
+    required this.cari,
+    required this.hapusCari,
+    required this.program,
+    required this.terpilih,
+    required this.ubahPilihan,
+  });
 
   final SaringanBank saringan;
+
+  /// Kata pencarian (teks soal dan nama penulis); kosong = semua.
+  final String cari;
+  final VoidCallback hapusCari;
   final List<ProgramBimbel> program;
   final Set<String> terpilih;
   final void Function(SoalBank, bool) ubahPilihan;
@@ -156,7 +230,8 @@ class _Antrean extends ConsumerWidget {
     return data.when(
       loading: () => const Memuat(pesan: 'Memuat soal'),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(bankSoalAntreanProvider(saringan))),
-      data: (daftar) {
+      data: (hasil) {
+        final daftar = _butirTab(saringan.status, hasil);
         if (daftar.isEmpty) {
           return ListView(
             children: [
@@ -168,20 +243,34 @@ class _Antrean extends ConsumerWidget {
                     StatusBank.diajukan => 'Tidak ada soal yang menunggu',
                     StatusBank.perluRevisi => 'Tidak ada soal yang perlu revisi',
                     StatusBank.disetujui => 'Belum ada soal yang disetujui',
+                    StatusBank.draf => 'Belum ada draf',
                     _ => 'Belum ada soal',
                   },
-                  pesan: saringan.mapel == null ? 'Soal dari tentor dan admin muncul di sini.' : 'Coba pilih mapel lain atau semua mapel.',
+                  pesan: saringan.mapel != null
+                      ? 'Coba pilih mapel lain atau semua mapel.'
+                      : saringan.status == StatusBank.draf
+                      ? 'Soal baru yang kamu simpan sebagai draf muncul di sini.'
+                      : 'Soal dari tentor dan admin muncul di sini.',
                 ),
               ),
             ],
           );
         }
-        final bisaDipilih = [for (final b in daftar) if (b.status == StatusBank.disetujui) b];
+        final adaCari = cari.trim().isNotEmpty;
+        final tampil = adaCari ? [for (final b in daftar) if (cocokCari([b.soal.teks, b.penulisNama], cari)) b] : daftar;
+        // "Pilih yang disetujui" bekerja pada butir yang sedang tampil (sesudah pencarian).
+        final bisaDipilih = [for (final b in tampil) if (b.status == StatusBank.disetujui) b];
         return ListView.builder(
           // Ruang bawah supaya baris terakhir tidak tertutup tombol "Soal baru".
           padding: const EdgeInsets.only(bottom: 96),
-          itemCount: daftar.length + 1,
+          itemCount: tampil.isEmpty ? 2 : tampil.length + 1,
           itemBuilder: (context, i) {
+            if (i == 1 && tampil.isEmpty) {
+              return Lebar(
+                maks: 1100,
+                child: KosongSaring(padaReset: hapusCari, pesan: 'Coba kata lain, atau hapus pencarian.'),
+              );
+            }
             if (i == 0) {
               return Lebar(
                 maks: 1100,
@@ -193,7 +282,10 @@ class _Antrean extends ConsumerWidget {
                   // Satu anak dengan spaceBetween malah ditaruh di tengah; hitungan soal tetap rata kiri.
                   alignment: bisaDipilih.isEmpty ? WrapAlignment.start : WrapAlignment.spaceBetween,
                   children: [
-                    Text('${daftar.length} soal${daftar.length >= 300 ? ' (300 terbaru)' : ''}', style: Theme.of(context).textTheme.bodySmall),
+                    if (adaCari)
+                      RingkasanSaring(tampil: tampil.length, total: daftar.length, satuan: 'soal')
+                    else
+                      Text('${daftar.length} soal${hasil.length >= _batasKueri ? ' ($_batasKueri terbaru)' : ''}', style: Theme.of(context).textTheme.bodySmall),
                     if (bisaDipilih.isNotEmpty)
                       TextButton(
                         onPressed: () {
@@ -207,7 +299,7 @@ class _Antrean extends ConsumerWidget {
                 ),
               );
             }
-            final b = daftar[i - 1];
+            final b = tampil[i - 1];
             return Lebar(
               maks: 1100,
               padding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s3),

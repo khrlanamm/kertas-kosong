@@ -218,7 +218,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
           await tulis.ubahAdmin(lama.id, butir, disetujuiOleh: setujui ? uid : null);
         }
       },
-      setujui ? 'Soal disimpan dan disetujui.' : (lama == null ? 'Draf tersimpan. Lihat di tab Semua.' : 'Draf tersimpan.'),
+      setujui ? 'Soal disimpan dan disetujui.' : (lama == null ? 'Draf tersimpan. Lihat di tab Draf.' : 'Draf tersimpan.'),
       'Gagal menyimpan',
     );
     if (!ok || !mounted) return;

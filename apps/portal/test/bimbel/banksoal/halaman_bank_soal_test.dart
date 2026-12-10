@@ -166,6 +166,89 @@ void main() {
     });
   });
 
+  group('tab Draf, hitungan tab, dan cari', () {
+    // Draf admin tanpa programId; draf tentor (fixture) membawa programId.
+    final drafAdmin = butirLengkap(
+      'x-admin',
+      StatusBank.draf,
+      teks: 'Soal draf buatan admin',
+      penulisNama: 'Admin Contoh',
+      timpa: {'programId': null, 'diperbarui': Timestamp.fromDate(DateTime.utc(2027, 3, 10, 1, 3))},
+    );
+    final drafTentor = butirLengkap('x-tentor', StatusBank.draf, teks: 'Soal draf milik tentor', timpa: {'diperbarui': Timestamp.fromDate(DateTime.utc(2027, 3, 10, 1, 2))});
+
+    void isiDraf(FakeRepoBimbel r) => r.isiBankSoalStatus(StatusBank.draf, [drafAdmin, drafTentor]);
+
+    Finder hitungan(String tab, String n) => find.descendant(of: find.widgetWithText(Tab, tab), matching: find.text(n));
+    int teksDiTab(String tab) => find.descendant(of: find.widgetWithText(Tab, tab), matching: find.byType(Text)).evaluate().length;
+
+    testWidgets('tab Draf sebelum Semua; hitungan hanya di Diajukan, Perlu revisi, dan Draf', (tester) async {
+      await _pasang(tester, isi: isiDraf);
+      final urutan = [for (final t in ['Diajukan', 'Perlu revisi', 'Disetujui', 'Draf', 'Semua']) tester.getTopLeft(find.widgetWithText(Tab, t)).dx];
+      expect(urutan, orderedEquals([...urutan]..sort()));
+      expect(hitungan('Diajukan', '2'), findsOneWidget);
+      expect(hitungan('Perlu revisi', '1'), findsOneWidget);
+      expect(hitungan('Draf', '1'), findsOneWidget, reason: 'draf tentor tidak dihitung');
+      expect(teksDiTab('Disetujui'), 1, reason: 'tanpa hitungan');
+      expect(teksDiTab('Semua'), 1, reason: 'tanpa hitungan');
+    });
+
+    testWidgets('tab Draf hanya memuat draf buatan admin', (tester) async {
+      await _pasang(tester, isi: isiDraf);
+      await _buka(tester, 'Draf');
+      expect(find.text('Soal draf buatan admin'), findsOneWidget);
+      expect(find.text('Soal draf milik tentor'), findsNothing);
+      expect(find.text('1 soal'), findsOneWidget);
+    });
+
+    testWidgets('tab Draf kosong: dijelaskan', (tester) async {
+      await _pasang(tester, isi: (r) => r.isiBankSoalStatus(StatusBank.draf, [drafTentor]));
+      expect(hitungan('Draf', '0'), findsOneWidget);
+      await _buka(tester, 'Draf');
+      expect(find.text('Belum ada draf'), findsOneWidget);
+    });
+
+    testWidgets('hitungan pada batas kueri tampil 300+', (tester) async {
+      final banyak = [for (var i = 0; i < 300; i++) _b('q$i', StatusBank.diajukan, 'Soal antre $i', i % 50)];
+      await _pasang(tester, isi: (r) => r.isiBankSoalStatus(StatusBank.diajukan, banyak));
+      expect(hitungan('Diajukan', '300+'), findsOneWidget);
+    });
+
+    testWidgets('cari teks soal dan penulis; tidak cocok lalu Tampilkan semua', (tester) async {
+      await _pasang(tester);
+      final cari = find.byKey(const ValueKey('cari-bank'));
+      await tester.enterText(cari, 'peluang');
+      await tester.pumpAndSettle();
+      expect(find.text('Soal diajukan tentang peluang'), findsOneWidget);
+      expect(find.text('Soal diajukan tentang pecahan'), findsNothing);
+      expect(find.text('Menampilkan 1 dari 2 soal.'), findsOneWidget);
+      expect(find.text('2 soal'), findsNothing);
+
+      await tester.enterText(cari, 'sari');
+      await tester.pumpAndSettle();
+      expect(find.text('Soal diajukan tentang peluang'), findsOneWidget, reason: 'penulis Sari Contoh');
+      expect(find.text('Soal diajukan tentang pecahan'), findsNothing);
+
+      await tester.enterText(cari, 'tidak ada kata ini');
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+      await tester.tap(find.text('Tampilkan semua'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 soal'), findsOneWidget);
+      expect(find.text('Soal diajukan tentang pecahan'), findsOneWidget);
+    });
+
+    testWidgets('Pilih yang disetujui hanya memilih butir hasil pencarian', (tester) async {
+      await _pasang(tester);
+      await _buka(tester, 'Disetujui');
+      await tester.enterText(find.byKey(const ValueKey('cari-bank')), 'statistika');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pilih yang disetujui (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 soal dipilih'), findsOneWidget);
+    });
+  });
+
   group('soal baru', () {
     testWidgets('tombol Soal baru membuka editor admin', (tester) async {
       final h = await _pasang(tester);
