@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../data/bimbel/providers_bimbel.dart';
+import '../../data/providers.dart' show penggunaProvider;
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../widget/bilah_atas.dart';
@@ -24,6 +25,12 @@ const _peringkat = _ItemMenu(Icons.leaderboard_outlined, 'Peringkat', Rute.perin
 const _tryout = _ItemMenu(Icons.edit_note, 'Tryout', Rute.ujian);
 const _soalSaya = _ItemMenu(Icons.quiz_outlined, 'Soal saya', Rute.soalSaya);
 const _konsultasi = _ItemMenu(Icons.school_outlined, 'Konsultasi', Rute.konsultasi);
+
+/// Beranda akun tanpa program adalah `/daftar` (lihat `tentukanRedirect`).
+const _berandaTamu = _ItemMenu(Icons.home_outlined, 'Beranda', Rute.daftar);
+
+/// Menu akun yang belum menjadi anggota program. Satu-satunya halaman cangkang yang boleh dibukanya adalah daftar tryout.
+const List<_ItemMenu> _menuTamu = [_berandaTamu, _tryout];
 
 /// Menu menurut peran program. Akun tanpa konteks (admin yang melihat halaman anggota) memakai menu peserta.
 const Map<PeranProgram, List<_ItemMenu>> _menuPeran = {
@@ -46,7 +53,8 @@ class AnggotaShell extends ConsumerWidget {
   final String lokasi;
   final Widget child;
 
-  static List<_ItemMenu> _menuUntuk(KonteksSaya? konteks, {required bool lebar}) {
+  static List<_ItemMenu> _menuUntuk(KonteksSaya? konteks, {required bool lebar, bool tamu = false}) {
+    if (tamu) return _menuTamu;
     // Staf yang masih menunggu belum berhak atas menu staf.
     final diterima = konteks != null && konteks.diterima ? konteks : null;
     final menu = _menuPeran[diterima?.peran ?? PeranProgram.peserta]!;
@@ -62,10 +70,14 @@ class AnggotaShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final konteks = ref.watch(konteksSayaProvider).value;
+    final konteksAsync = ref.watch(konteksSayaProvider);
+    final konteks = konteksAsync.value;
+    // Tamu: sudah pasti tanpa program dan bukan admin. Selama konteks atau profil masih dimuat, menu peserta tetap tampil.
+    final pengguna = ref.watch(penggunaProvider).value;
+    final tamu = konteksAsync.hasValue && konteks == null && pengguna != null && !pengguna.admin;
     final lebarLayar = MediaQuery.sizeOf(context).width;
     final lebar = lebarLayar >= lebarRelAnggota;
-    final menu = _menuUntuk(konteks, lebar: lebar);
+    final menu = _menuUntuk(konteks, lebar: lebar, tamu: tamu);
     final terpilih = _terpilih(menu);
     final judul = konteks?.program?.judul.trim() ?? '';
     // Satu bilah atas seperti situs: merek bertulisan di kiri (ketuk ke beranda), nama program, lalu menu akun. Di layar
@@ -75,6 +87,7 @@ class AnggotaShell extends ConsumerWidget {
       titleSpacing: Jarak.s2,
       title: JudulBilahAnggota(
         judul: judul.isEmpty ? 'Portal Bimbel' : judul,
+        tujuan: tamu ? Rute.daftar : Rute.beranda,
         lebar: lebar,
         paksaRingkas: MediaQuery.textScalerOf(context).scale(1) > 1.3 || lebarLayar < 360,
       ),
@@ -125,9 +138,12 @@ class AnggotaShell extends ConsumerWidget {
 /// mengalah menjadi tanda kertas saja. [paksaRingkas] (teks diperbesar di atas 1,3 atau layar di bawah 360 dp) selalu
 /// memakai tanda kertas saja supaya muat di tinggi bilah, dan nama program tetap tampil.
 class JudulBilahAnggota extends StatelessWidget {
-  const JudulBilahAnggota({super.key, required this.judul, required this.lebar, required this.paksaRingkas});
+  const JudulBilahAnggota({super.key, required this.judul, required this.lebar, required this.paksaRingkas, this.tujuan = Rute.beranda});
 
   final String judul;
+
+  /// Beranda akun ini: `/beranda` (admin dialihkan router ke panel admin) atau `/daftar` bagi akun tanpa program.
+  final String tujuan;
   final bool lebar;
   final bool paksaRingkas;
 
@@ -143,7 +159,7 @@ class JudulBilahAnggota extends StatelessWidget {
       final tampilJudul = muatBerdua || ringkas;
       return Row(
         children: [
-          MerekTautan(tujuan: Rute.beranda, ukuran: ukuran, ringkas: ringkas),
+          MerekTautan(tujuan: tujuan, ukuran: ukuran, ringkas: ringkas),
           if (tampilJudul) ...[
             if (!ringkas)
               Container(width: 1, height: 24, margin: const EdgeInsets.only(left: Jarak.s1), color: Warna.garis),

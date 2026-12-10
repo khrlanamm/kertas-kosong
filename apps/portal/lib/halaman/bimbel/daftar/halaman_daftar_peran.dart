@@ -157,7 +157,7 @@ class _Kerangka extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(judul), actions: const [MenuAkun()]),
+    appBar: AppBar(leading: tombolBerandaBilaPerlu(context), title: Text(judul), actions: const [MenuAkun()]),
     body: ListView(children: [Lebar(maks: 640, child: isi)]),
   );
 }

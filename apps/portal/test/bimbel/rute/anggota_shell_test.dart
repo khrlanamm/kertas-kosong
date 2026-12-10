@@ -366,13 +366,51 @@ void main() {
       expect(find.text('isi /perpustakaan'), findsOneWidget);
     });
 
-    testWidgets('Tryout membuka /ujian di luar shell', (tester) async {
+    testWidgets('Tryout membuka /ujian di dalam shell: bilah bawah tetap ada dan Tryout tersorot', (tester) async {
       final router = await _buka(tester, _kasus[0]);
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Tryout')));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/ujian');
-      expect(find.text('halaman tryout'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.text('isi /ujian'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 4);
+    });
+
+    testWidgets('akun tanpa program di /ujian: menu hanya Beranda (ke /daftar) dan Tryout', (tester) async {
+      final k = (nama: 'tamu', anggota: null, admin: false, menu: const ['Beranda', 'Tryout']);
+      final router = await _buka(tester, k, lokasi: '/ujian');
+      expect([for (final d in tester.widgetList<NavigationDestination>(find.byType(NavigationDestination))) d.label], k.menu);
+      expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Beranda')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/daftar');
+      // Rel layar lebar sama, dan merek juga menuju /daftar.
+      final router2 = await _buka(tester, k, lokasi: '/ujian', lebar: 1280, tinggi: 800);
+      expect([for (final d in tester.widget<NavigationRail>(find.byType(NavigationRail)).destinations) (d.label as Text).data], k.menu);
+      await tester.tap(find.byType(MerekTautan));
+      await tester.pumpAndSettle();
+      expect(router2.state.uri.path, '/daftar');
+    });
+
+    testWidgets('menu akun: Beranda dan Tryout membuka halamannya dari halaman mana pun', (tester) async {
+      final router = await _buka(tester, _kasus[1], lokasi: '/jadwal');
+      await tester.tap(find.byTooltip('Akun'));
+      await tester.pumpAndSettle();
+      final menu = find.byType(PopupMenuItem<String>);
+      expect(find.descendant(of: menu, matching: find.text('Beranda')), findsOneWidget);
+      expect(find.descendant(of: menu, matching: find.text('Tryout')), findsOneWidget);
+      // Urutan: Beranda dan Tryout sebelum urusan akun.
+      final urut = [for (final t in ['Beranda', 'Tryout', 'Profil', 'Keluar']) tester.getTopLeft(find.descendant(of: menu, matching: find.text(t))).dy];
+      expect(urut, orderedEquals([...urut]..sort()));
+      await tester.tap(find.descendant(of: menu, matching: find.text('Tryout')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/ujian');
+      expect(find.text('isi /ujian'), findsOneWidget);
+      await tester.tap(find.byTooltip('Akun'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(PopupMenuItem<String>), matching: find.text('Beranda')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/beranda');
     });
 
     testWidgets('menu akun: Profil dan Data saya; hanya admin melihat Panel admin', (tester) async {

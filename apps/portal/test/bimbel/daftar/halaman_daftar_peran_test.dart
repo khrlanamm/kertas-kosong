@@ -32,6 +32,14 @@ void main() {
     expect(p.lokasi, '/daftar');
   });
 
+  // /daftar/:peran adalah anak /daftar, jadi selalu ada halaman sebelumnya: tombol kembali, bukan ikon beranda.
+  testWidgets('dibuka langsung: tombol kembali ke /daftar, tanpa ikon Ke beranda', (tester) async {
+    final p = await pasangDaftar(tester, lokasi: '/daftar/dukun', repo: _repo([])..isiProgramTerbit([]));
+    expect(find.byTooltip('Ke beranda'), findsNothing);
+    await ketuk(tester, find.byType(BackButton));
+    expect(p.lokasi, '/daftar');
+  });
+
   testWidgets('peran dengan huruf besar atau kosong tidak dianggap peran', (tester) async {
     await pasangDaftar(tester, lokasi: '/daftar/Tentor', repo: _repo([]));
     expect(find.text('Peran tidak dikenal'), findsOneWidget);

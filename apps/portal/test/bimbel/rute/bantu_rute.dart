@@ -103,18 +103,19 @@ ProgramBimbel programContohKonsultasi({bool konsultasi = true}) {
   return ProgramBimbel.dariMap(k.id, {...k.data, 'konsultasi': konsultasi});
 }
 
-/// Router kecil: `AnggotaShell` membungkus enam halaman anggota palsu, ditambah `/ujian` di luar shell.
+/// Router kecil: `AnggotaShell` membungkus tujuh halaman anggota palsu (termasuk daftar tryout `/ujian`), ditambah `/daftar`
+/// dan `/profil` di luar shell.
 GoRouter routerShell({String lokasi = '/beranda'}) => GoRouter(
   initialLocation: lokasi,
   routes: [
     ShellRoute(
       builder: (context, state, child) => AnggotaShell(lokasi: state.matchedLocation, child: child),
       routes: [
-        for (final p in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya', '/konsultasi'])
+        for (final p in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya', '/konsultasi', '/ujian'])
           GoRoute(path: p, builder: (context, state) => Center(child: Text('isi $p'))),
       ],
     ),
-    GoRoute(path: '/ujian', builder: (context, state) => const Scaffold(body: Center(child: Text('halaman tryout')))),
+    GoRoute(path: '/daftar', builder: (context, state) => const Scaffold(body: Center(child: Text('halaman daftar')))),
     GoRoute(path: '/profil', builder: (context, state) => const Scaffold(body: Center(child: Text('halaman profil')))),
   ],
 );

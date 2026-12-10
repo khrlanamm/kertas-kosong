@@ -62,10 +62,9 @@ import 'widget/umum.dart';
 /// - Tanpa shell: `/profil` (query `ke`), `/data-saya`, `/kabar`, `/sertifikat`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
 ///   `ke`), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/admin/program/:id/qr` (layar QR
 ///   seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
-///   penuh, jadi di luar shell), serta tryout `/ujian`, `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`. Daftar tryout
-///   tetap tanpa shell karena akun yang bukan anggota (tanpa konteks) juga memakainya; menu "Tryout" di `AnggotaShell` membukanya,
-///   dan halamannya punya tombol Beranda.
-/// - `AnggotaShell`: `/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/soal-saya`.
+///   penuh, jadi di luar shell), serta tryout `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`.
+/// - `AnggotaShell`: `/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/soal-saya`, `/konsultasi`, dan daftar tryout
+///   `/ujian`. Akun tanpa program juga membuka `/ujian`; cangkangnya lalu hanya memuat Beranda (`/daftar`) dan Tryout.
 /// - `AdminShell`: `/admin/program`, `/admin/ujian`, `/admin/bank-soal`, `/admin/pengguna`, `/admin/alumni`, `/admin/kabar`
 ///   beserta anaknya.
 final ruteProvider = Provider<GoRouter>((ref) {
@@ -200,24 +199,20 @@ List<RouteBase> tabelRute() => [
       ),
       GoRoute(path: Rute.soalSaya, builder: (context, state) => const HalamanSoalSaya()),
       GoRoute(path: Rute.konsultasi, builder: (context, state) => const HalamanKonsultasi()),
+      // Daftar tryout di dalam cangkang supaya menu Tryout tidak membuang bilah bawah atau rel. Detail, pengerjaan, dan
+      // pembahasan tetap layar penuh di bawah.
+      GoRoute(path: Rute.ujian, builder: (context, state) => const HalamanDaftarTryout()),
     ],
   ),
   GoRoute(
-    path: Rute.ujian,
-    builder: (context, state) => const HalamanDaftarTryout(),
+    path: '${Rute.ujian}/:id',
+    builder: (context, state) => HalamanDetailUjian(ujianId: state.pathParameters['id']!),
     routes: [
       GoRoute(
-        path: ':id',
-        builder: (context, state) => HalamanDetailUjian(ujianId: state.pathParameters['id']!),
-        routes: [
-          GoRoute(
-            path: 'kerjakan/:subtes',
-            builder: (context, state) =>
-                HalamanPengerjaan(ujianId: state.pathParameters['id']!, subtesId: state.pathParameters['subtes']!),
-          ),
-          GoRoute(path: 'pembahasan', builder: (context, state) => HalamanPembahasan(ujianId: state.pathParameters['id']!)),
-        ],
+        path: 'kerjakan/:subtes',
+        builder: (context, state) => HalamanPengerjaan(ujianId: state.pathParameters['id']!, subtesId: state.pathParameters['subtes']!),
       ),
+      GoRoute(path: 'pembahasan', builder: (context, state) => HalamanPembahasan(ujianId: state.pathParameters['id']!)),
     ],
   ),
   // Layar QR seminar: layar penuh tanpa kerangka admin (proyektor), jadi di luar ShellRoute admin dan sebelum rute
