@@ -53,7 +53,7 @@ Anggota memakai kerangka navigasi bawah (layar sempit) atau samping (layar lebar
 
 ### Program
 
-Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Editor program bimbel punya tiga belas langkah, seminar tujuh (**Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Sertifikat**, **Lanjutan**):
+Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bimbel** atau **Seminar**, judul, dan pilihan program uji coba), dan menu per kartu (**Buka**, **Salin**). Daftar bisa dicari menurut judul, tempat, atau waktu acara, dan disaring menurut status (**Draf**, **Terbit**, **Selesai**) dan jenis (**Bimbel**, **Seminar**). Angka di tiap pilihan menunjukkan jumlah program yang cocok, dan di atas daftar tertulis "Menampilkan X dari Y program". Daftar memuat paling banyak 200 program; bila batas itu tercapai, muncul peringatan karena program di atas batas tidak tampil dan tidak ikut dicari. Editor program bimbel punya tiga belas langkah, seminar tujuh (**Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Sertifikat**, **Lanjutan**):
 
 | Langkah | Isi |
 |---|---|
@@ -77,6 +77,7 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
 ### Tryout
 
 - Membuat tryout dari template UTBK-SNBT 2026 atau dari nol.
+- Daftar tryout bisa dicari menurut judul dan disaring menurut status: **Draf**, **Belum dibuka**, **Berlangsung**, atau **Ditutup**, dengan jumlah di tiap pilihan.
 - Mengatur status draf atau terbit, jadwal buka dan tutup dalam WIB, dan aturan pengerjaan:
   - acak urutan soal;
   - acak urutan pilihan jawaban;
@@ -84,19 +85,20 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
   - hasil langsung tampil, atau baru ada setelah tryout ditutup dan skor dihitung;
   - pembahasan dibuka setelah tryout ditutup.
 - Membatasi siapa yang boleh mengerjakan: semua siswa yang punya akun, atau hanya peserta yang diterima di satu program (diperiksa di server; tentor dan fasilitator tidak ikut sebagai siswa).
-- Mengelola subtes: nama, durasi (boleh desimal, misalnya 42,5 menit), target jumlah soal, dan urutan.
+- Tab **Pengaturan** punya tombol **Simpan perubahan** yang menempel di bawah layar, dengan keterangan "Ada perubahan yang belum disimpan." atau "Semua perubahan tersimpan.". Perubahan yang belum disimpan tetap ada saat pindah tab atau membuka editor soal. Meninggalkan editor tryout atau editor soal lewat menu, tombol kembali, atau alamat yang diketik saat masih ada perubahan memunculkan dialog **Buang perubahan?**.
+- Mengelola subtes: nama, durasi (boleh desimal, misalnya 42,5 menit), target jumlah soal, dan urutan. Di ponsel, subtes tampil sebagai deretan chip di atas daftar soal (misalnya "PU 20/20", dengan ikon peringatan bila jumlah soal belum sesuai target); tombol **Kelola subtes** membuka daftar subtes lengkap untuk menambah, mengubah, mengurutkan, atau menghapus.
 - Menyusun soal dalam empat tipe (lihat bagian 6) dan bacaan atau stimulus yang dipakai beberapa soal.
 - Editor soal mendukung Markdown, tabel, rumus LaTeX, dan unggah gambar, dengan pratinjau langsung beserta kuncinya.
-- Tab Hasil: jumlah benar per subtes, subtes yang sedang dikerjakan tiap peserta, **Hitung skor** atau **Hitung ulang skor** (setelah kunci diperbaiki), **Unduh CSV**, dan bantuan untuk peserta yang mengalami kendala (bagian 7).
+- Tab Hasil: jumlah benar per subtes, subtes yang sedang dikerjakan tiap peserta, **Hitung skor** atau **Hitung ulang skor** (setelah kunci diperbaiki), **Unduh CSV**, dan bantuan untuk peserta yang mengalami kendala (bagian 7). Tabel bisa dicari menurut nama atau sekolah, disaring dengan **Belum selesai** atau **Ada pelanggaran**, dan diurutkan dengan mengetuk judul kolom **#**, **Nama**, **Benar**, **Skor**, atau **Pelanggaran**. Kolom **#** selalu menunjukkan peringkat, apa pun urutan tabel. Penjelasan cara skor dihitung ada di balik ikon info **Cara skor dihitung**.
 - **Coba sebagai peserta** kapan saja. Percobaan admin tidak ikut dinilai.
 
 ### Bank soal
 
-Tentor menulis soal untuk mapel slotnya; admin meninjau, meminta revisi, menyetujui, dan menyalin soal yang disetujui ke tryout (gambar ikut disalin otomatis). Admin juga bisa menulis soal sendiri (**Soal baru**). Detailnya ada di panduan admin.
+Tentor menulis soal untuk mapel slotnya; admin meninjau, meminta revisi, menyetujui, dan menyalin soal yang disetujui ke tryout (gambar ikut disalin otomatis). Admin juga bisa menulis soal sendiri (**Soal baru**); draf buatan admin ada di tab **Draf**. Tab **Diajukan**, **Perlu revisi**, dan **Draf** menampilkan jumlah soalnya ("300+" bila lebih dari batas muat). Kolom cari di samping saringan mapel mencocokkan teks soal dan nama penulis. Di halaman **Tinjau soal**, soal yang diajukan bisa disetujui dengan **Setujui & berikutnya** untuk langsung membuka soal berikutnya di antrean yang sama. Detailnya ada di panduan admin.
 
 ### Pengguna
 
-Menu **Pengguna** mencari pengguna dan mengatur peran siswa atau admin. Dari sinilah admin tambahan diangkat.
+Menu **Pengguna** mencari pengguna menurut nama, email, Instagram, status, sekolah atau kampus, dan kota, menyaring menurut peran (**Siswa**, **Admin**), dan mengatur peran siswa atau admin. Tiap baris menampilkan kontak dan baris kedua berisi status, sekolah atau kampus, kelas, dan kota, supaya nama yang mirip mudah dibedakan. Dari sinilah admin tambahan diangkat.
 
 ### Alumni (Konsultasi Jurusan)
 

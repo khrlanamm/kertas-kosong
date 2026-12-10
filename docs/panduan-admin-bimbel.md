@@ -276,7 +276,7 @@ Sebelum hari acara:
 Di hari acara:
 
 1. Buka langkah **Absen**, lalu tekan **Buka absen**. Absen terbuka 4 jam sejak dibuka. Baris keadaan di atas tombol menunjukkan sampai jam berapa.
-2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Keluar dengan ikon di pojok kanan atas.
+2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Ikon info di samping tombol itu menjelaskan mode ini. Keluar dengan ikon di pojok kanan atas. Di ponsel, tombol **Buka absen** dan **Tutup absen** ada di atas QR, jadi bisa ditekan tanpa menggulir.
 3. Di perangkat kedua, buka langkah **Absen** (atau **Buka layar QR** tanpa mode layar bersama). Angka "X dari Y peserta sudah hadir", rincian cara hadir (QR, kode, dicatat admin), dan daftar **Belum hadir** berubah sendiri setiap ada yang absen.
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen di portal dan mengetik kode 6 digit dari layar.
 5. Peserta yang tidak bisa memindai: cari namanya di kolom pencarian, lalu tekan **Tandai hadir**. Pendaftar yang masih menunggu tampil dengan petunjuk "Terima dulu di langkah Pendaftar" dan belum bisa ditandai.
@@ -405,18 +405,19 @@ Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersi
 
 Tentor menulis soal di menu **Soal saya** (**Soal baru**), menyimpannya sebagai **Simpan draf**, lalu **Ajukan**. Soal yang sudah diajukan tidak bisa diubah sampai admin selesai memeriksanya. Tentor hanya menulis untuk mapel slotnya dan hanya melihat soal buatannya sendiri.
 
-Admin juga bisa menyumbang soal. Di menu **Bank soal**, tekan **Soal baru**, pilih **Mapel soal** (tidak bisa diubah setelah disimpan), isi soalnya, lalu tekan **Simpan draf** atau **Simpan dan setujui**. Soal buatan admin tidak terikat program dan tidak masuk antrean. Draf boleh setengah jadi dan ditemukan di saringan **Semua**; buka draf itu untuk **Ubah isi**, **Setujui**, atau **Hapus soal**. Soal yang disetujui harus lengkap.
+Admin juga bisa menyumbang soal. Di menu **Bank soal**, tekan **Soal baru**, pilih **Mapel soal** (tidak bisa diubah setelah disimpan), isi soalnya, lalu tekan **Simpan draf** atau **Simpan dan setujui**. Soal buatan admin tidak terikat program dan tidak masuk antrean. Draf boleh setengah jadi dan ditemukan di tab **Draf**; buka draf itu untuk **Ubah isi**, **Setujui**, atau **Hapus soal**. Soal yang disetujui harus lengkap.
 
 Admin memeriksa di menu **Bank soal**:
 
-1. Saring dengan **Diajukan**, **Perlu revisi**, **Disetujui**, atau **Semua**, dan dengan **Mapel**.
+1. Pilih tab **Diajukan**, **Perlu revisi**, **Disetujui**, **Draf**, atau **Semua**, lalu saring dengan **Mapel** bila perlu. Tab **Diajukan**, **Perlu revisi**, dan **Draf** menampilkan jumlah soalnya; "300+" berarti lebih dari 300 soal, dan hanya 300 yang terbaru yang dimuat. Untuk mencari soal tertentu, ketik sebagian teks soal atau nama penulis di kolom **Cari teks soal atau penulis**.
 2. Ketuk satu soal untuk membuka **Tinjau soal**. Bagian "Tampilan peserta (dengan kunci dan pembahasan)" menunjukkan soalnya seperti yang dilihat peserta.
 3. Putuskan:
    - **Setujui**. Soal yang belum lengkap tidak bisa disetujui.
+   - **Setujui & berikutnya** (hanya untuk soal yang diajukan, bila masih ada soal lain di antrean): menyetujui soal ini lalu langsung membuka soal berikutnya di tab **Diajukan**, dengan saringan mapel yang sama. Setelah soal terakhir disetujui, halaman kembali ke daftar dengan pesan "Soal disetujui. Antrean sudah habis.".
    - **Minta revisi**: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya dan bisa mengajukan lagi.
-   - **Ubah isi** lalu **Simpan perubahan**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar.
+   - **Ubah isi** lalu **Simpan perubahan**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar. Di layar lebar, formulir dan pratinjau tampil berdampingan.
    - **Kembalikan ke diajukan** untuk soal yang sudah diputuskan.
-4. Untuk memakai soal di tryout: di daftar, tekan **Pilih yang disetujui** (atau centang satu per satu), lalu **Salin ke tryout**. Pilih **Tryout tujuan** dan **Subtes tujuan** (tryout harus sudah dibuat di menu **Tryout**), lalu tekan **Salin ke tryout** lagi. Paling banyak 100 soal sekali salin. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya; gambar pada soal disalin otomatis, dan soal yang gambarnya gagal disalin dilewati. Soal yang sudah pernah disalin ke tryout itu dilewati.
+4. Untuk memakai soal di tryout: di daftar, tekan **Pilih yang disetujui** (atau centang satu per satu; bila sedang mencari, yang dipilih hanya soal yang tampil), lalu **Salin ke tryout**. Pilih **Tryout tujuan** dan **Subtes tujuan** (tryout harus sudah dibuat di menu **Tryout**), lalu tekan **Salin ke tryout** lagi. Paling banyak 100 soal sekali salin. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya; gambar pada soal disalin otomatis, dan soal yang gambarnya gagal disalin dilewati. Soal yang sudah pernah disalin ke tryout itu dilewati.
 
 Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengubah salinan di tryout.
 
