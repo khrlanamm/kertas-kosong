@@ -212,6 +212,14 @@ void main() {
       expect(h.router.state.uri.path, '/beranda');
     });
 
+    testWidgets('mengganti jenis kelamin juga dihitung perubahan', (tester) async {
+      await _pasang(tester);
+      await _ketuk(tester, _kunci('profil-jenis-kelamin-${Kontrak.jenisKelaminLakiLaki}'));
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+    });
+
     testWidgets('kembali tanpa perubahan atau sesudah tersimpan: tanpa konfirmasi', (tester) async {
       final h = await _pasang(tester, pengguna: penggunaLengkap());
       await _isi(tester, 'profil-instagram', 'akun.baru');

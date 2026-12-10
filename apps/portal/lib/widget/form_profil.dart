@@ -158,6 +158,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     for (final c in [_nama, _noHp, _instagram, _kotaLuar, _alamat, _kodePos, _sekolah, _tahunLulus]) c.text,
     for (final k in [_s1, _s2]) ...[k.kampus.text, k.fakultas.text, k.prodi.text, k.tahunMasuk.text],
     for (final m in _minat) '${m.kampus.text}|${m.jurusan.text}',
+    '$_jenisKelamin',
     _tanggalLahir,
     '$_luar',
     '$_negara',
