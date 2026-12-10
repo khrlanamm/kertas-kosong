@@ -51,6 +51,9 @@ const int _gagalBeruntunMaks = 3;
 
 /// Tabel kehadiran per pertemuan. Hitungan dibaca SATU KALI per pertemuan (bukan stream), berurutan, baik saat barisnya
 /// dibuka maupun lewat "Muat hitungan" untuk semua pertemuan yang tampil.
+///
+/// Saringan fase dimulai di fase yang mencakup hari ini (tanggal WIB dari [sekarang], jam server) bila fase itu punya
+/// pertemuan; selain itu semua fase. Pilihan admin sesudahnya tidak ditimpa.
 class TabelKehadiran extends ConsumerStatefulWidget {
   const TabelKehadiran({super.key, required this.program, required this.pertemuan, required this.sekarang});
 
@@ -64,7 +67,7 @@ class TabelKehadiran extends ConsumerStatefulWidget {
 
 class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
   final Map<String, MuatanHitungan> _data = {};
-  int? _fase;
+  late int? _fase = _faseAwal();
   String? _kelas;
   String? _mapel;
 
@@ -73,6 +76,12 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
   ({int selesai, int total})? _maju;
 
   String get _pid => widget.program.id;
+
+  /// Fase hari ini (WIB) bila punya pertemuan di tabel ini; null = semua fase.
+  int? _faseAwal() {
+    final no = widget.program.faseBerjalan(widget.sekarang)?.no;
+    return no != null && widget.pertemuan.any((p) => p.fase == no) ? no : null;
+  }
 
   List<Pertemuan> get _tampil => [
     for (final p in widget.pertemuan)
@@ -217,6 +226,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
 
   Widget _saring() {
     final fase = {for (final p in widget.pertemuan) p.fase}.toList()..sort();
+    final hariIni = widget.program.faseBerjalan(widget.sekarang)?.no;
     final kelas = {for (final p in widget.pertemuan) p.kelas}.toList()..sort();
     final mapel = {for (final p in widget.pertemuan) p.mapel}.toList()..sort();
     return BarisFilter(
@@ -229,7 +239,8 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
           decoration: const InputDecoration(labelText: 'Fase'),
           items: [
             const DropdownMenuItem<int?>(value: null, child: Text('Semua fase')),
-            for (final f in fase) DropdownMenuItem<int?>(value: f, child: Text('Fase $f', overflow: TextOverflow.ellipsis)),
+            for (final f in fase)
+              DropdownMenuItem<int?>(value: f, child: Text(f == hariIni ? 'Fase $f (hari ini)' : 'Fase $f', overflow: TextOverflow.ellipsis)),
           ],
           onChanged: (v) => setState(() => _fase = v),
         ),

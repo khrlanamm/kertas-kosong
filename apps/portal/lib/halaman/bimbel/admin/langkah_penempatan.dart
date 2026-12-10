@@ -13,13 +13,14 @@ import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilAturSlot;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/penempatan.dart';
+import '../../../widget/saringan.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'penempatan/panel_peringatan.dart';
 import 'penempatan/papan.dart';
 import 'penempatan/pemilih_orang.dart';
 import 'penempatan/sel_penempatan.dart';
-import 'widget_program.dart' show KepalaLangkah, programBacaSaja;
+import 'widget_program.dart' show KepalaLangkah, LaporBerubah, programBacaSaja;
 
 /// Langkah "Penempatan" (bimbel): matriks mapel x [tentor tiap kelas, fasilitator]. Isian disimpan sekaligus lewat `aturSlot`
 /// (semua-atau-tidak). Hanya tersedia setelah pertemuan dibuat di langkah Struktur.
@@ -32,7 +33,7 @@ class LangkahPenempatan extends ConsumerStatefulWidget {
   ConsumerState<LangkahPenempatan> createState() => _LangkahPenempatanState();
 }
 
-class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
+class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with LaporBerubah<LangkahPenempatan> {
   /// Isi yang sedang diedit dan isi yang dianggap tersimpan di server, per id slot.
   Map<String, SlotPenempatan> _lokal = {};
   Map<String, SlotPenempatan> _dasar = {};
@@ -46,6 +47,9 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
   bool _sibuk = false;
   String? _galat;
   HasilAturSlot? _hasilSimpan;
+
+  /// Saringan baris matriks (satu baris per mapel): `semua`, `kosong` (ada sel belum diisi), atau `diubah` (belum disimpan).
+  String _saring = 'semua';
 
   /// Gabungkan slot dari server: slot yang belum diubah admin mengikuti server, yang sudah diubah dipertahankan.
   void _sinkron(List<Slot> slot) {
@@ -198,6 +202,12 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
     ],
   );
 
+  /// Baris mapel yang masih punya sel kosong (slot ada, belum ada orang).
+  static bool _kosong(BarisMatriks b) => b.sel.any((s) => s.slotIds.isNotEmpty && s.uid.isEmpty);
+
+  /// Baris mapel yang punya sel belum disimpan.
+  static bool _diubah(BarisMatriks b, Set<String> berubahIds) => b.sel.any((s) => s.slotIds.any(berubahIds.contains));
+
   Widget _hitungan(HasilPenempatan hasil, int targetTentor, int targetFasilitator) {
     Widget chip(String teks, bool lengkap) {
       final nada = lengkap ? Nada.sukses : Nada.peringatan;
@@ -349,12 +359,17 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
     final targetFasilitator = mapelUnik(urut).length;
     final hasil = periksaPenempatan(slot: urut, kandidat: kandidat, targetTentor: targetTentor, targetFasilitator: targetFasilitator);
     final berubah = slotBerubah(urut, _dasar);
+    laporBerubah(berubah.isNotEmpty);
     final berubahIds = berubah.toSet();
     final adaKeras = hasil.peringatan.any((x) => !x.lunak);
     final aktif = !bacaSaja && !_sibuk;
     final matriksBaris = matriks(urut, kelasUrut: kelasUrut, mapelUrut: mapelUrut);
     final bisaSaran = aktif && hitungSelKosong(urut) > 0;
     String ramah(String pesan) => pesanRamah(pesan, urut, p);
+    final barisTampil = [
+      for (final b in matriksBaris)
+        if (_saring == 'semua' || (_saring == 'kosong' && _kosong(b)) || (_saring == 'diubah' && _diubah(b, berubahIds))) b,
+    ];
 
     return ListView(
       padding: const EdgeInsets.only(bottom: Jarak.s8),
@@ -417,10 +432,26 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
                   key: const ValueKey('spanduk-saran'),
                   ikon: Icons.auto_fix_high,
                   pesan: 'Saran diterapkan di $_jumlahSaran sel. Periksa dulu, lalu simpan. Isian yang sudah kamu pilih tidak diubah.',
-                  aksi: OutlinedButton.icon(onPressed: aktif ? _batalkanSaran : null, icon: const Icon(Icons.undo), label: const Text('Batalkan saran')),
+                  aksi: Wrap(
+                    spacing: Jarak.s2,
+                    runSpacing: Jarak.s2,
+                    children: [
+                      OutlinedButton.icon(onPressed: aktif ? _batalkanSaran : null, icon: const Icon(Icons.undo), label: const Text('Batalkan saran')),
+                      // Menutup catatan tidak membuang saran yang sudah diterapkan; hanya Batalkan saran yang tidak bisa lagi.
+                      TextButton(key: const ValueKey('tutup-saran'), onPressed: () => setState(() => _sebelumSaran = null), child: const Text('Tutup')),
+                    ],
+                  ),
                 ),
               ],
-              if (_infoSaran != null) ...[const SizedBox(height: Jarak.s3), Spanduk(ikon: Icons.info_outline, pesan: _infoSaran!)],
+              if (_infoSaran != null) ...[
+                const SizedBox(height: Jarak.s3),
+                Spanduk(
+                  key: const ValueKey('info-saran'),
+                  ikon: Icons.info_outline,
+                  pesan: _infoSaran!,
+                  aksi: TextButton(key: const ValueKey('tutup-info-saran'), onPressed: () => setState(() => _infoSaran = null), child: const Text('Tutup')),
+                ),
+              ],
               if (_galat != null) ...[
                 const SizedBox(height: Jarak.s3),
                 Semantics(liveRegion: true, child: Spanduk(key: const ValueKey('galat-simpan'), ikon: Icons.error_outline, nada: Nada.bahaya, pesan: _galat!)),
@@ -438,14 +469,31 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
                       if (_hasilSimpan!.peringatan.isNotEmpty) 'Catatan dari server:',
                       for (final w in _hasilSimpan!.peringatan) '• ${ramah(w)}',
                     ].join('\n'),
+                    aksi: TextButton(key: const ValueKey('tutup-hasil-simpan'), onPressed: () => setState(() => _hasilSimpan = null), child: const Text('Tutup')),
                   ),
                 ),
               ],
               const SizedBox(height: Jarak.s4),
+              ChipSaring<String>(
+                awalanKunci: 'saring-penempatan',
+                pilihan: [
+                  PilihanSaring('semua', 'Semua mapel', jumlah: matriksBaris.length),
+                  PilihanSaring('kosong', 'Belum lengkap', jumlah: matriksBaris.where(_kosong).length),
+                  PilihanSaring('diubah', 'Diubah', jumlah: matriksBaris.where((b) => _diubah(b, berubahIds)).length),
+                ],
+                terpilih: _saring,
+                padaPilih: (v) => setState(() => _saring = v),
+              ),
+              const SizedBox(height: Jarak.s3),
+              if (barisTampil.isEmpty)
+                KosongSaring(
+                  padaReset: () => setState(() => _saring = 'semua'),
+                  pesan: _saring == 'kosong' ? 'Semua sel sudah diisi. Pilih Semua mapel.' : 'Belum ada perubahan. Pilih Semua mapel.',
+                ),
             ],
           ),
         ),
-        for (final b in matriksBaris) _kolom(_baris(p, b, kelasUrut, urut, kandidat, pendaftar, nama, berubahIds, aktif)),
+        for (final b in barisTampil) _kolom(_baris(p, b, kelasUrut, urut, kandidat, pendaftar, nama, berubahIds, aktif)),
       ],
     );
   }

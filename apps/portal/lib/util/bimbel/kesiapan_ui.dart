@@ -25,6 +25,17 @@ const Map<String, String> _labelLangkah = {
   'poin': 'Poin',
 };
 
+/// Peran pendaftaran, berurutan seperti tab di langkah Pendaftaran.
+const List<String> _peranPendaftaran = [Kontrak.peranPeserta, Kontrak.peranTentor, Kontrak.peranFasilitator];
+
+const Map<String, String> _labelPeran = {Kontrak.peranPeserta: 'Peserta', Kontrak.peranTentor: 'Tentor', Kontrak.peranFasilitator: 'Fasilitator'};
+
+/// Label langkah editor ("Penempatan"); nama langkah apa adanya bila tidak dikenal.
+String labelLangkah(String langkah) => _labelLangkah[langkah] ?? langkah;
+
+/// Label bagian langkah (peran di Pendaftaran: "Tentor"); nama bagian apa adanya bila tidak dikenal.
+String labelBagian(String bagian) => _labelPeran[bagian] ?? bagian;
+
 const Map<String, String> _labelTahap = {
   Kontrak.tahapKesiapanTerbit: 'Siap diterbitkan',
   Kontrak.tahapKesiapanBukaPendaftaran: 'Siap membuka pendaftaran',
@@ -65,7 +76,19 @@ class TombolPerbaiki {
   final String langkah;
   final bool blokir;
 
-  String get label => 'Perbaiki: ${_labelLangkah[langkah] ?? langkah}';
+  String get label => 'Perbaiki: ${labelLangkah(langkah)}';
+
+  /// Bagian di dalam [langkah] yang perlu dibuka: peran untuk butir langkah Pendaftaran, dibaca dari akhiran kode server
+  /// (`waktuDaftarTentor`, `panduanFasilitator`, `kuotaPeserta`) atau kode jenjang portal (`jenjang_tentor`). Null untuk
+  /// langkah lain dan kode tanpa peran.
+  String? get bagian {
+    if (langkah != 'pendaftaran') return null;
+    final k = kode.toLowerCase();
+    for (final p in _peranPendaftaran) {
+      if (k == 'jenjang_$p' || k.endsWith(p)) return p;
+    }
+    return null;
+  }
 }
 
 /// Model tampilan kesiapan.

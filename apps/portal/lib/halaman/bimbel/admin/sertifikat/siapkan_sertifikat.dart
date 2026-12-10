@@ -10,7 +10,9 @@ import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart' show HasilCalonSertifikat;
 import '../../../../tema.dart';
 import '../../../../util/bimbel/sertifikat.dart';
+import '../../../../util/saring.dart';
 import '../../../../widget/kartu_bagian.dart';
+import '../../../../widget/saringan.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
 import '../widget_program.dart';
@@ -18,15 +20,19 @@ import 'dialog_sertifikat.dart';
 
 /// Bagian "Siapkan sertifikat" langkah Sertifikat: pilih penerima dari calon (`sertifikatCalon`), dengan **Minimal hadir**
 /// untuk bimbel, pilih tanggal terbit, periksa nomor dari templat (bisa diubah per baris), lalu **Siapkan** (paling banyak
-/// 100 per panggilan; daftar lebih panjang dikirim bertahap).
+/// 100 per panggilan; daftar lebih panjang dikirim bertahap). Calon bisa disaring per peran dan dicari menurut nama; daftar
+/// panjang tampil [barisPerHalaman] baris dulu.
 class PanelSiapkanSertifikat extends ConsumerStatefulWidget {
-  const PanelSiapkanSertifikat({super.key, required this.program, required this.templat, this.aktif = true});
+  const PanelSiapkanSertifikat({super.key, required this.program, required this.templat, this.aktif = true, this.padaPengaturan});
 
   final ProgramBimbel program;
 
   /// Templat nomor yang sedang tertulis di pengaturan (boleh belum disimpan).
   final String Function() templat;
   final bool aktif;
+
+  /// Buka bagian Pengaturan (tab lain di langkah Sertifikat) saat templat nomor belum sah.
+  final VoidCallback? padaPengaturan;
 
   @override
   ConsumerState<PanelSiapkanSertifikat> createState() => _PanelSiapkanSertifikatState();
@@ -42,12 +48,30 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
   List<IsiSertifikat>? _isian;
   bool _sibuk = false;
 
+  /// Saringan peran ('' = semua) dan kata cari nama.
+  String _peran = '';
+  final TextEditingController _cari = TextEditingController();
+
+  /// Jumlah calon yang ditampilkan; bertambah [barisPerHalaman] tiap "Tampilkan lagi".
+  int _batas = barisPerHalaman;
+
   String get _pid => widget.program.id;
 
   @override
   void dispose() {
     _minimal.dispose();
+    _cari.dispose();
     super.dispose();
+  }
+
+  void _aturSaring({String? peran}) => setState(() {
+    if (peran != null) _peran = peran;
+    _batas = barisPerHalaman;
+  });
+
+  void _resetSaring() {
+    _cari.clear();
+    _aturSaring(peran: '');
   }
 
   Set<String> _terpilih(List<CalonSertifikat> calon) =>
@@ -62,6 +86,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
     final templat = widget.templat();
     if (!templatNomorSah(templat)) {
       tampilkanPesan(context, 'Isi templat nomor yang sah di Pengaturan sertifikat dulu. $pesanTemplatNomor', galat: true);
+      widget.padaPengaturan?.call();
       return;
     }
     setState(() => _isian = isianAwal(calon, terpilih, templat, {for (final s in ada) s.nomor}));
@@ -141,6 +166,16 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
     final bisa = [for (final c in calon) if (calonBisaDipilih(c)) c];
     final aktif = widget.aktif && !_sibuk;
     if (calon.isEmpty) return const Text('Belum ada pendaftar diterima.', style: TextStyle(color: Warna.teksRedup));
+    final peranAda = <String>[
+      for (final p in const [Kontrak.peranPeserta, Kontrak.peranTentor, Kontrak.peranFasilitator])
+        if (calon.any((c) => c.peran == p)) p,
+    ];
+    final peran = peranAda.contains(_peran) ? _peran : '';
+    final tampil = [for (final c in calon) if ((peran.isEmpty || c.peran == peran) && cocokCari([c.nama], _cari.text)) c];
+    final disaring = tampil.length != calon.length;
+    // Pilih semua dan Kosongkan berlaku untuk calon yang sedang tampil; tanpa saringan berarti semua calon.
+    final bisaTampil = {for (final c in tampil) if (calonBisaDipilih(c)) c.uid};
+    final tampilUid = {for (final c in tampil) c.uid};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -172,14 +207,33 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
                 if (t != null && mounted) setState(() => _terbit = t);
               },
             ),
-            TextButton(onPressed: aktif ? () => setState(() => _pilih = {for (final c in bisa) c.uid}) : null, child: const Text('Pilih semua')),
-            TextButton(onPressed: aktif ? () => setState(() => _pilih = <String>{}) : null, child: const Text('Kosongkan')),
+            TextButton(onPressed: aktif ? () => setState(() => _pilih = {...terpilih, ...bisaTampil}) : null, child: const Text('Pilih semua')),
+            TextButton(onPressed: aktif ? () => setState(() => _pilih = terpilih.difference(tampilUid)) : null, child: const Text('Kosongkan')),
           ],
         ),
         const SizedBox(height: Jarak.s2),
         Text('Dipilih ${terpilih.length} dari ${bisa.length} calon yang bisa dipilih.', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: Jarak.s3),
+        KolomCari(controller: _cari, label: 'Cari nama', padaUbah: _aturSaring),
+        if (peranAda.length > 1) ...[
+          const SizedBox(height: Jarak.s2),
+          ChipSaring<String>(
+            awalanKunci: 'saring-calon',
+            pilihan: [
+              PilihanSaring('', 'Semua', jumlah: calon.length, kunci: 'semua'),
+              for (final p in peranAda) PilihanSaring(p, labelPeranSertifikat(p), jumlah: calon.where((c) => c.peran == p).length),
+            ],
+            terpilih: peran,
+            padaPilih: (p) => _aturSaring(peran: p),
+          ),
+        ],
+        if (disaring) ...[
+          const SizedBox(height: Jarak.s2),
+          RingkasanSaring(tampil: tampil.length, total: calon.length, satuan: 'calon'),
+        ],
         const SizedBox(height: Jarak.s2),
-        for (final c in calon)
+        if (tampil.isEmpty) KosongSaring(padaReset: _resetSaring, pesan: 'Coba nama lain atau pilih Semua.'),
+        for (final c in tampil.take(_batas))
           CheckboxListTile(
             key: ValueKey('calon-${c.uid}'),
             value: terpilih.contains(c.uid),
@@ -190,6 +244,12 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             contentPadding: EdgeInsets.zero,
             title: Text(c.nama.isEmpty ? '(tanpa nama)' : c.nama),
             subtitle: Text(_subjudul(c)),
+          ),
+        if (tampil.length > _batas)
+          TombolTampilkanLagi(
+            key: const ValueKey('tampilkan-lagi-calon'),
+            sisa: tampil.length - _batas,
+            padaTekan: () => setState(() => _batas += barisPerHalaman),
           ),
         const SizedBox(height: Jarak.s3),
         Align(

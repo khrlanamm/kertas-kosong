@@ -58,21 +58,21 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | Langkah | Isi |
 |---|---|
 | **Info** | judul, deskripsi Markdown, nama di papan peringkat (singkat atau lengkap), tanggal berakhir; seminar: waktu dan tempat acara |
-| **Struktur** | kelas, mapel (preset 7 mapel UTBK), fase bertanggal, dan pembuatan pertemuan |
-| **Pendaftaran** | per peran: buka, tutup, kuota, seleksi, status yang boleh mendaftar, info, panduan, pertanyaan (teks, pilihan, unggah gambar, unggah PDF), dan tautan pendaftaran yang bisa disalin |
-| **Pendaftar** | daftar per peran, foto, profil saat mendaftar, jawaban berikut berkasnya, terima, tolak, bagi kelas, catatan, CSV berisi data lengkap, hapus pendaftar |
+| **Struktur** | kelas, mapel (preset 7 mapel UTBK), fase bertanggal, dan pembuatan pertemuan; di layar lebar satu mapel dan satu fase per baris |
+| **Pendaftaran** | satu tab per peran (**Peserta**, **Tentor**, **Fasilitator**, dengan lencana bila ada galat atau butir kesiapan): buka, tutup, kuota, seleksi, status yang boleh mendaftar, info, panduan, pertanyaan (teks, pilihan, unggah gambar, unggah PDF), dan tautan pendaftaran yang bisa disalin |
+| **Pendaftar** | daftar per peran, foto, profil saat mendaftar, jawaban berikut berkasnya, terima, tolak, bagi kelas, catatan, CSV berisi data lengkap, hapus pendaftar; aksi untuk baris terpilih ada di bilah bawah |
 | **Absen** | hanya seminar: buka, tutup, dan putar ulang absen, buka layar QR, daftar hadir langsung, tandai atau hapus hadir, CSV daftar hadir |
-| **Penempatan** | menempatkan tentor dan fasilitator di slot kelas dan mapel |
-| **Jadwal** | jadwal tiap pertemuan, isian cepat, peringatan bentrok, dan **Geser dengan alasan** untuk satu pertemuan berjadwal |
+| **Penempatan** | menempatkan tentor dan fasilitator di slot kelas dan mapel, saringan mapel (**Belum lengkap**, **Diubah**), peringatan ringan yang dilipat |
+| **Jadwal** | jadwal tiap pertemuan, isian cepat, peringatan bentrok (tiga dulu, sisanya lewat **Lihat semua**), dan **Geser dengan alasan** untuk satu pertemuan berjadwal |
 | **Poin** | poin hadir, lintas kelas, bonus, kode QR, lama absen, abstrak |
-| **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan, reset kunci percobaan |
+| **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan (mulai di fase hari ini), reset kunci percobaan |
 | **Peringkat** | papan peringkat (dengan kolom Hadiah), koreksi poin, hitung ulang |
 | **Hadiah** | kampanye poin: penerima dan poinnya, isi dari peringkat tryout, ubah, batalkan |
-| **Kabar** | kabar program dan formulir: info atau formulir, popup, waktu tayang, sasaran peran dan kelas, penyusun pertanyaan (termasuk skala 1-5), templat survei menurut jenis program, syarat sertifikat (`formulir.syaratSertifikat`), sisipkan peringkat tryout, terbitkan, tarik, hapus, hasil dengan ringkasan pilihan dan rata-rata skala, berkas jawaban, CSV |
-| **Sertifikat** | templat nomor dan sakelar **Sertifikat bisa dibuka** (juga untuk program selesai), pilih penerima dengan **Minimal hadir**, **Periksa nomor**, **Siapkan**, **Unduh CSV**, **Unduh QR (ZIP)**, **Tempel link**, ubah, cabut |
+| **Kabar** | kabar program dan formulir, disaring menurut status dan jenis: info atau formulir, popup, waktu tayang, sasaran peran dan kelas, penyusun pertanyaan yang bisa diciutkan (termasuk skala 1-5), templat survei menurut jenis program, syarat sertifikat (`formulir.syaratSertifikat`), sisipkan peringkat tryout, terbitkan, tarik, hapus, tab **Hasil** dengan ringkasan pilihan dan rata-rata skala, berkas jawaban, CSV |
+| **Sertifikat** | tab **Pengaturan**, **Siapkan**, **Tambahan**, dan **Daftar**: templat nomor dan sakelar **Sertifikat bisa dibuka** (juga untuk program selesai), pilih penerima dengan **Minimal hadir**, cari nama, dan saringan peran, **Periksa nomor**, **Siapkan**, **Unduh CSV**, **Unduh QR (ZIP)**, **Tempel link**, saringan daftar (tanpa berkas, berisi berkas, tambahan, dicabut), ubah, cabut |
 | **Lanjutan** | terbitkan, kembalikan ke draf, tandai selesai, salin, isi data contoh, turunkan rekaman, hapus |
 
-Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih kurang sebelum terbit, dan ikon untuk melihat halaman program seperti yang dilihat siswa. Setiap langkah punya tombol **Simpan** sendiri dan peringatan bila ada perubahan yang belum disimpan. Penjelasan langkah demi langkah ada di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
+Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih kurang sebelum terbit, dan ikon untuk melihat halaman program seperti yang dilihat siswa. Panel bisa dilipat; butirnya dikelompokkan per langkah dan punya tombol yang membuka langkah itu, atau langsung tab perannya di langkah Pendaftaran. Tombol **Simpan** langkah ada di bilah yang menempel di bawah editor. Perubahan yang belum disimpan memunculkan peringatan saat pindah langkah atau keluar, juga di Jadwal, Penempatan, Hadiah, dan Kabar. Editor satu kabar dan satu kampanye hadiah punya bilah aksi sendiri di atas (kembali, **Simpan**, terbitkan atau batalkan). Penjelasan langkah demi langkah ada di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
 
 ### Tryout
 

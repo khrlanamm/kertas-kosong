@@ -253,7 +253,7 @@ class GridFase extends StatelessWidget {
 }
 
 /// Daftar peringatan bentrok yang bisa ditekan untuk menyorot sel terkait. Tidak memblokir penyimpanan.
-class DaftarPeringatan extends StatelessWidget {
+class DaftarPeringatan extends StatefulWidget {
   const DaftarPeringatan({super.key, required this.peringatan, required this.teks, required this.padaTekan, required this.sorot});
 
   final List<PeringatanBentrok> peringatan;
@@ -261,8 +261,24 @@ class DaftarPeringatan extends StatelessWidget {
   final void Function(PeringatanBentrok) padaTekan;
   final Set<String> sorot;
 
+  /// Baris bentrok yang tampil sebelum "Lihat semua": daftar panjang tidak mendorong grid jauh ke bawah.
+  static const int maks = 3;
+
+  @override
+  State<DaftarPeringatan> createState() => _DaftarPeringatanState();
+}
+
+class _DaftarPeringatanState extends State<DaftarPeringatan> {
+  bool _semua = false;
+
   @override
   Widget build(BuildContext context) {
+    final peringatan = widget.peringatan;
+    final teks = widget.teks;
+    final padaTekan = widget.padaTekan;
+    final sorot = widget.sorot;
+    final dipotong = peringatan.length > DaftarPeringatan.maks;
+    final tampil = dipotong && !_semua ? peringatan.take(DaftarPeringatan.maks) : peringatan;
     final tema = Theme.of(context).textTheme;
     const nada = Nada.peringatan;
     return Card(
@@ -289,7 +305,7 @@ class DaftarPeringatan extends StatelessWidget {
             const SizedBox(height: Jarak.s1),
             Text('Ini hanya peringatan: jadwal tetap bisa disimpan. Tekan satu baris untuk menyorot selnya di grid.', style: tema.bodySmall?.copyWith(color: nada.teks)),
             const SizedBox(height: Jarak.s2),
-            for (final b in peringatan)
+            for (final b in tampil)
               Semantics(
                 button: true,
                 label: teks(b),
@@ -313,6 +329,16 @@ class DaftarPeringatan extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
+              ),
+            if (dipotong)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: const Key('lihat-semua-bentrok'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: nada.teks),
+                  onPressed: () => setState(() => _semua = !_semua),
+                  child: Text(_semua ? 'Tampilkan lebih sedikit' : 'Lihat semua (${peringatan.length})'),
                 ),
               ),
           ],

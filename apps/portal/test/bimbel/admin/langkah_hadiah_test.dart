@@ -9,6 +9,7 @@ import 'package:portal/data/model.dart' show Sesi, Ujian;
 import 'package:portal/data/providers.dart' show semuaUjianProvider, sesiUjianProvider;
 import 'package:portal/halaman/bimbel/admin/langkah_hadiah.dart';
 import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart';
+import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -83,12 +84,20 @@ final List<Sesi> _sesi = [
   const Sesi(id: 's5', uid: 'u-admin', ujianId: 'ujian-akbar', nama: 'Uji Admin', skorRata: 999, uji: true),
 ];
 
-Future<void> _pasang(WidgetTester tester, {required FakeRepoBimbel repo, FakeFungsiBimbel? fungsi, double lebar = 390, double tinggi = 844, double skala = 1}) async {
+/// [lapor]: pasang di dalam [SaluranBerubah] seperti di editor program, dan catat laporannya.
+Future<void> _pasang(WidgetTester tester, {required FakeRepoBimbel repo, FakeFungsiBimbel? fungsi, double lebar = 390, double tinggi = 844, double skala = 1, List<bool>? lapor}) async {
   aturLayar(tester, lebar, tinggi);
   addTearDown(repo.tutup);
   final router = GoRouter(
     initialLocation: '/uji',
-    routes: [GoRoute(path: '/uji', builder: (context, state) => const Scaffold(body: LangkahHadiah(programId: _pid)))],
+    routes: [
+      GoRoute(
+        path: '/uji',
+        builder: (context, state) => Scaffold(
+          body: lapor == null ? const LangkahHadiah(programId: _pid) : SaluranBerubah(padaBerubah: lapor.add, child: const LangkahHadiah(programId: _pid)),
+        ),
+      ),
+    ],
   );
   addTearDown(router.dispose);
   await tester.pumpWidget(
@@ -223,6 +232,34 @@ void main() {
     expect(find.text('Penerima (1)'), findsOneWidget);
   });
 
+  testWidgets('banyak yang dilewati: lima dulu, lalu Lihat semua; bilah Simpan tetap di atas', (tester) async {
+    final fungsi = _fungsiSimpan(
+      hasilAtur: {
+        'diperbarui': 0,
+        'dilewati': [for (var i = 1; i <= 7; i++) {'uid': 'x$i', 'alasan': 'Bukan peserta.'}],
+      },
+    );
+    await _pasang(tester, repo: _repo(), fungsi: fungsi);
+    await ketuk(tester, _tombol('Buat kampanye'));
+    await isi(tester, _kolom('Judul kampanye'), 'Hadiah keaktifan');
+    await ketuk(tester, _tombol('Tambah peserta'));
+    await ketuk(tester, find.byKey(const ValueKey('pilih-u-ani')));
+    await ketuk(tester, _tombol('Tambah 1'));
+    await isi(tester, _kolomPenerima('u-ani', 'Poin'), '10');
+    // Gulir isian ke bawah: tombol Simpan tetap di bilah atas.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -5000));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(_tombol('Simpan kampanye')).dy, lessThan(150));
+    await tester.tap(_tombol('Simpan kampanye'));
+    await tester.pumpAndSettle();
+    expect(find.text('7 orang dilewati'), findsOneWidget);
+    expect(find.textContaining(': Bukan peserta.'), findsNWidgets(5));
+    await ketuk(tester, find.text('Lihat semua (7)'));
+    expect(find.textContaining(': Bukan peserta.'), findsNWidgets(7));
+    await ketuk(tester, find.text('Tampilkan lebih sedikit'));
+    expect(find.textContaining(': Bukan peserta.'), findsNWidgets(5));
+  });
+
   testWidgets('ambil dari tryout: hanya tryout program ini, sesi uji diabaikan, bukan peserta tidak bisa dipilih, tiga teratas dicentang', (tester) async {
     final fungsi = _fungsiSimpan(hasilAtur: {'diperbarui': 3, 'dilewati': <Object?>[]});
     await _pasang(tester, repo: _repo(), fungsi: fungsi);
@@ -295,6 +332,27 @@ void main() {
     await isi(tester, _kolom('Judul kampanye'), 'Juara');
     await ketuk(tester, _tombol('Simpan kampanye'));
     expect(find.text('Kampanye ini sudah dibatalkan.'), findsOneWidget);
+  });
+
+  testWidgets('melapor ke editor program: kampanye baru begitu diisi, lalu tersimpan', (tester) async {
+    final lapor = <bool>[];
+    await _pasang(tester, repo: _repo(), fungsi: _fungsiSimpan(), lapor: lapor);
+    await ketuk(tester, _tombol('Buat kampanye'));
+    expect(lapor, isEmpty, reason: 'kampanye baru yang masih kosong tidak perlu disimpan');
+    await isi(tester, _kolom('Judul kampanye'), 'Juara Kuis');
+    expect(lapor, [true]);
+    await ketuk(tester, _tombol('Simpan kampanye'));
+    expect(lapor, [true, false]);
+  });
+
+  testWidgets('melapor ke editor program: kembali dengan Buang melepas laporan', (tester) async {
+    final lapor = <bool>[];
+    await _pasang(tester, repo: _repo(), lapor: lapor);
+    await ketuk(tester, _tombol('Buat kampanye'));
+    await isi(tester, _kolom('Judul kampanye'), 'Juara');
+    await ketuk(tester, _tombol('Semua kampanye'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Buang'));
+    expect(lapor, [true, false]);
   });
 
   testWidgets('kembali dengan perubahan belum disimpan meminta konfirmasi', (tester) async {

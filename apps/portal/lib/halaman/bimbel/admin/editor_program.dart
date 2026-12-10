@@ -7,11 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/kesiapan_ui.dart' show tambahButirJenjang;
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import 'jadwal/kesiapan_provider.dart' show kesiapanProgramProvider;
+import 'jadwal/pindah_langkah.dart';
 import 'langkah_absen_seminar.dart';
 import 'langkah_info.dart';
 import 'langkah_jadwal.dart';
@@ -73,15 +78,18 @@ const Set<String> _langkahSiapkan = {'info', 'struktur', 'pendaftaran'};
 
 String _kelompok(String id) => _langkahSiapkan.contains(id) ? 'Siapkan' : 'Jalankan';
 
-/// Editor satu program (rute `/admin/program/:id?tab=<langkah>`): kerangka dengan navigasi langkah, panel kesiapan,
-/// penyimpanan per langkah, dan penjagaan perubahan yang belum disimpan.
+/// Editor satu program (rute `/admin/program/:id?tab=<langkah>&bagian=<bagian>`): kerangka dengan navigasi langkah, panel
+/// kesiapan, penyimpanan per langkah, dan penjagaan perubahan yang belum disimpan.
 class HalamanEditorProgram extends ConsumerStatefulWidget {
-  const HalamanEditorProgram({super.key, required this.programId, this.tab});
+  const HalamanEditorProgram({super.key, required this.programId, this.tab, this.bagian});
 
   final String programId;
 
   /// Nama langkah dari query `tab`; tidak dikenal atau kosong berarti `info`.
   final String? tab;
+
+  /// Bagian langkah dari query `bagian` (mis. tab peran `tentor` di Pendaftaran); null bila tidak ada.
+  final String? bagian;
 
   @override
   ConsumerState<HalamanEditorProgram> createState() => _HalamanEditorProgramState();
@@ -104,6 +112,13 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// Dinaikkan saat "Muat ulang" supaya langkah dibangun ulang dari data terbaru.
   int _versi = 0;
 
+  /// Bagian langkah yang terakhir diminta (tautan panel kesiapan atau query `bagian`), diteruskan ke langkah lewat
+  /// [KonteksLangkah.bagian]. [_nomorBagian] membuat setiap permintaan unik.
+  PermintaanBagian? _bagian;
+  int _nomorBagian = 0;
+
+  PermintaanBagian? _mintaBagian(String? bagian) => bagian == null || bagian.isEmpty ? null : PermintaanBagian(bagian, ++_nomorBagian);
+
   /// Token konkurensi `simpan`: `diperbarui` program saat dimuat atau setelah simpanan sendiri. Berbeda dengan `diperbarui`
   /// terkini berarti orang lain mengubah program.
   int? _token;
@@ -113,6 +128,9 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   bool _adopsi = false;
   bool _konflik = false;
   List<String> _peringatan = const [];
+
+  /// Tombol Simpan langkah yang sedang dibuka (lewat [BarisSimpan] langkahnya), ditampilkan di bilah yang menempel di bawah.
+  final PengendaliBilahSimpan _bilahSimpan = PengendaliBilahSimpan();
 
   /// Kunci chip langkah di ponsel, supaya chip aktif bisa digulir ke tengah deretan.
   final Map<String, GlobalKey> _kunciChip = {};
@@ -130,6 +148,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     super.initState();
     _penanda = ref.read(suntinganBelumDisimpanProvider);
     _langkah = widget.tab ?? 'info';
+    _bagian = _mintaBagian(widget.bagian);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -137,6 +156,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _penanda.lepas(this);
+    _bilahSimpan.dispose();
     super.dispose();
   }
 
@@ -182,8 +202,21 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _konflik = false;
       _peringatan = const [];
       _langkah = widget.tab ?? 'info';
+      _bagian = _mintaBagian(widget.bagian);
     } else if (lama.tab != widget.tab && widget.tab != null && widget.tab != _langkah) {
-      _langkah = widget.tab!;
+      if (_berubah) {
+        // Alamat berganti langkah (Back peramban, tautan) padahal ada perubahan: tanya dulu, langkah belum diganti.
+        final tujuan = widget.tab!;
+        final bagian = widget.bagian;
+        final bagianLama = lama.bagian;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _pindahDariAlamat(tujuan, bagian, bagianLama));
+      } else {
+        _langkah = widget.tab!;
+        _bagian = _mintaBagian(widget.bagian);
+      }
+    } else if (lama.bagian != widget.bagian && widget.bagian != null && widget.bagian != _bagian?.bagian) {
+      // Alamat berganti bagian di langkah yang sama (Back peramban, tautan): buka bagian itu.
+      _bagian = _mintaBagian(widget.bagian);
     }
   }
 
@@ -204,15 +237,42 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     return konfirmasi(context, judul: judul, isi: 'Perubahan di langkah ini belum disimpan dan akan hilang.', ya: ya, bahaya: true);
   }
 
-  Future<void> _pilih(ProgramBimbel p, String id) async {
-    if (id == _langkahAktif(p) || !_daftar(p).any((d) => d.id == id)) return;
+  /// Buka langkah [id], dan bila ada, [bagian] di dalamnya. Langkah yang sudah terbuka hanya diberi permintaan bagian baru
+  /// (perubahannya tidak hilang); pindah ke langkah lain meminta konfirmasi bila ada perubahan yang belum disimpan.
+  Future<void> _pilih(ProgramBimbel p, String id, {String? bagian}) async {
+    if (!_daftar(p).any((d) => d.id == id)) return;
+    if (id == _langkahAktif(p)) {
+      if (bagian == null) return;
+      setState(() => _bagian = _mintaBagian(bagian));
+      _ke(Rute.adminProgramEditor(widget.programId, langkah: id, bagian: bagian));
+      return;
+    }
     if (!await _bolehBuang('Pindah langkah?', 'Buang dan pindah') || !mounted) return;
     setState(() {
       _langkah = id;
+      _bagian = _mintaBagian(bagian);
       _berubah = false;
       _peringatan = const [];
     });
-    _ke('/admin/program/${widget.programId}?tab=$id');
+    _ke(Rute.adminProgramEditor(widget.programId, langkah: id, bagian: bagian));
+  }
+
+  /// Alamat menunjuk langkah [tujuan] saat langkah ini punya perubahan. Batal: alamat dikembalikan ke langkah yang sedang
+  /// dibuka (dengan [bagianLama]); buang: pindah ke [tujuan].
+  Future<void> _pindahDariAlamat(String tujuan, String? bagian, String? bagianLama) async {
+    if (!mounted || tujuan == _langkah) return;
+    final ya = await _bolehBuang('Pindah langkah?', 'Buang dan pindah');
+    if (!mounted) return;
+    if (!ya) {
+      _ke(Rute.adminProgramEditor(widget.programId, langkah: _langkah, bagian: bagianLama));
+      return;
+    }
+    setState(() {
+      _langkah = tujuan;
+      _bagian = _mintaBagian(bagian);
+      _berubah = false;
+      _peringatan = const [];
+    });
   }
 
   Future<void> _kembali() async {
@@ -272,8 +332,23 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   // ---------------------------------------------------------------------------------------------
   // Tampilan
 
+  /// Jumlah butir kesiapan per peran, untuk lencana tab langkah Pendaftaran bimbel. Hanya dibaca saat langkah itu terbuka dan
+  /// panel kesiapan tampil (program belum selesai): panel sudah memuat datanya, jadi tidak ada panggilan tambahan.
+  Map<String, int> _peringatanBagian(ProgramBimbel p, String langkah) {
+    if (langkah != 'pendaftaran' || !p.bimbel || programBacaSaja(p)) return const {};
+    final t = ref.watch(kesiapanProgramProvider(p.id)).value;
+    if (t == null) return const {};
+    final hitung = <String, int>{};
+    for (final b in tambahButirJenjang(t, [for (final r in p.peranTanpaJenjang) r.nilai]).tombol) {
+      final g = b.bagian;
+      if (g != null) hitung[g] = (hitung[g] ?? 0) + 1;
+    }
+    return hitung;
+  }
+
   Widget _isi(ProgramBimbel p, String id) {
     final konteks = KonteksLangkah(
+      peringatanBagian: _peringatanBagian(p, id),
       program: p,
       bacaSaja: programBacaSaja(p),
       simpan: _simpan,
@@ -283,6 +358,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       padaTulisSendiri: (akan) {
         if (mounted) setState(() => _adopsi = akan);
       },
+      bagian: _bagian,
     );
     final kunci = ValueKey('$id-$_versi');
     final langkah = switch (id) {
@@ -306,7 +382,18 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       judul: def.label,
       keterangan: def.id == 'info' && !p.bimbel ? _keteranganInfoSeminar : def.keterangan,
       kelompok: _kelompok(def.id),
-      child: langkah,
+      // Langkah tanpa KonteksLangkah (Jadwal, Penempatan, Hadiah, Kabar) melapor perubahannya lewat saluran ini, dan meminta
+      // pindah langkah (mis. "Ke langkah Struktur") lewat PindahLangkahNotification.
+      child: NotificationListener<PindahLangkahNotification>(
+        onNotification: (n) {
+          _pilih(p, n.langkah, bagian: n.bagian);
+          return true;
+        },
+        child: SaluranBerubah(
+          padaBerubah: konteks.padaBerubah,
+          child: WadahBilahSimpan(pengendali: _bilahSimpan, child: langkah),
+        ),
+      ),
     );
   }
 
@@ -426,85 +513,177 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     );
   }
 
-  /// Header editor: status dan penanda "Belum disimpan", lalu spanduk dan panel kesiapan. [ringkas] (layar sempit saat keyboard
-  /// terbuka) hanya menampilkan baris status. [tanpaKesiapan] (layar sempit saat isi sudah digulir turun) hanya menyembunyikan
-  /// panel kesiapan: spanduk (catatan server sesudah Simpan, konflik) tetap terlihat. Bagian yang disembunyikan tetap hidup,
-  /// jadi panel kesiapan tidak kehilangan keadaan buka-tutupnya dan datanya tidak dimuat ulang.
-  Widget _bagianAtas(ProgramBimbel p, {required bool diubahLain, required bool ringkas, required bool tanpaKesiapan, required bool lebar}) {
+  /// Header editor: status dan penanda "Belum disimpan", lalu spanduk dan panel kesiapan, setinggi paling banyak [tinggiMaks].
+  /// [ringkas] (layar sempit saat keyboard terbuka) hanya menampilkan baris status. [tanpaKesiapan] (layar sempit saat isi
+  /// sudah digulir turun) hanya menyembunyikan panel kesiapan: spanduk (catatan server sesudah Simpan, konflik) tetap terlihat.
+  ///
+  /// Tiap bagian punya ruang gulirnya sendiri: baris status paling banyak setengah tinggi header, lalu spanduk dan panel
+  /// berbagi sisanya (panel dua kali bagian spanduk). Kepala panel kesiapan dengan tombol lipatnya jadi selalu terlihat, tidak
+  /// ikut tergulir bersama spanduk. Susunan widgetnya selalu sama (yang disembunyikan hanya Offstage dengan flex 0), jadi panel
+  /// kesiapan tetap hidup: datanya tidak dimuat ulang saat disembunyikan lalu ditampilkan lagi.
+  Widget _bagianAtas(
+    ProgramBimbel p, {
+    required String aktif,
+    required bool diubahLain,
+    required bool ringkas,
+    required bool tanpaKesiapan,
+    required bool lebar,
+    required double tinggiMaks,
+  }) {
     final selesai = p.status == StatusProgram.selesai;
     final dihapus = p.status == StatusProgram.dihapus;
     final bentrok = _konflik || diubahLain;
     final tepi = Jarak.tepi(context);
-    return Lebar(
-      maks: lebar ? 1100 : 960,
-      padding: ringkas || tanpaKesiapan ? EdgeInsets.fromLTRB(tepi, Jarak.s1, tepi, Jarak.s1) : EdgeInsets.fromLTRB(tepi, Jarak.s3, tepi, Jarak.s3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: Jarak.s2,
-            runSpacing: Jarak.s2,
-            crossAxisAlignment: WrapCrossAlignment.center,
+    final statusBaris = Wrap(
+      spacing: Jarak.s2,
+      runSpacing: Jarak.s2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        LabelStatusProgram(p.status),
+        Label(p.jenis.label, warna: Warna.tintaTua),
+        if (p.uji) const Label('Uji', nada: Nada.peringatan),
+        if (_berubah)
+          Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              LabelStatusProgram(p.status),
-              Label(p.jenis.label, warna: Warna.tintaTua),
-              if (p.uji) const Label('Uji', nada: Nada.peringatan),
-              if (_berubah)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.edit_note, size: 20, color: Warna.raguTeks),
-                    const SizedBox(width: Jarak.s1),
-                    Flexible(child: Text('Belum disimpan', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w700))),
-                  ],
-                ),
+              const Icon(Icons.edit_note, size: 20, color: Warna.raguTeks),
+              const SizedBox(width: Jarak.s1),
+              Flexible(child: Text('Belum disimpan', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w700))),
             ],
           ),
-          Offstage(
-            offstage: ringkas,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (selesai || dihapus) ...[
-                  const SizedBox(height: Jarak.s3),
-                  Spanduk(
-                    ikon: Icons.lock_outline,
-                    pesan: selesai ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Semua isian hanya bisa dibaca, kecuali langkah Sertifikat.' : 'Program sedang dihapus. Isian tidak bisa diubah.',
+      ],
+    );
+    // Keyboard terbuka di ponsel: tidak ada bilah bawah (ruang isian sempit), tombol Simpan pindah ke kanan baris status,
+    // di luar ruang gulirnya supaya selalu terlihat.
+    final simpanRingkas = ListenableBuilder(
+      listenable: _bilahSimpan,
+      builder: (context, _) => !_bilahSimpan.aktif
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(left: Jarak.s2),
+              child: FilledButton.tonal(
+                key: const Key('simpan-langkah'),
+                onPressed: _bilahSimpan.bisaSimpan ? _bilahSimpan.simpan : null,
+                child: Text(_bilahSimpan.keadaan.sibuk ? 'Menyimpan...' : 'Simpan'),
+              ),
+            ),
+    );
+    final spanduk = <Widget>[
+      if (selesai || dihapus) ...[
+        const SizedBox(height: Jarak.s3),
+        Spanduk(
+          ikon: Icons.lock_outline,
+          pesan: selesai ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Semua isian hanya bisa dibaca, kecuali langkah Sertifikat.' : 'Program sedang dihapus. Isian tidak bisa diubah.',
+        ),
+      ],
+      if (bentrok) ...[
+        const SizedBox(height: Jarak.s3),
+        Spanduk(
+          ikon: Icons.sync_problem,
+          nada: Nada.bahaya,
+          umumkan: true,
+          pesan: _konflik ? pesanKonflikSimpan : 'Program ini baru saja diubah orang lain. Muat ulang untuk melihat versi terbaru.',
+          aksi: OutlinedButton.icon(onPressed: _muatUlang, icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
+        ),
+      ],
+      if (_peringatan.isNotEmpty) ...[
+        const SizedBox(height: Jarak.s3),
+        Spanduk(
+          nada: Nada.peringatan,
+          pesan: 'Tersimpan, dengan catatan dari server:\n${_peringatan.map((e) => '• $e').join('\n')}',
+          aksi: TextButton(onPressed: () => setState(() => _peringatan = const []), child: const Text('Tutup catatan')),
+        ),
+      ],
+    ];
+    final spandukTerlihat = spanduk.isNotEmpty && !ringkas;
+    final adaPanel = !selesai && !dihapus;
+    final panelTerlihat = adaPanel && !tanpaKesiapan;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: math.max(0, tinggiMaks)),
+      // heightFactor 1: setinggi isinya, tidak memenuhi batas tinggi seperti Align di [Lebar].
+      child: Align(
+        alignment: Alignment.topCenter,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: lebar ? 1100 : 960),
+          child: Padding(
+            padding: ringkas || tanpaKesiapan ? EdgeInsets.fromLTRB(tepi, Jarak.s1, tepi, Jarak.s1) : EdgeInsets.fromLTRB(tepi, Jarak.s3, tepi, Jarak.s3),
+            child: LayoutBuilder(
+              builder: (context, c) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(
+                    flex: ringkas ? 1 : 0,
+                    child: ringkas
+                        ? Row(
+                            children: [
+                              Expanded(child: SingleChildScrollView(primary: false, child: statusBaris)),
+                              simpanRingkas,
+                            ],
+                          )
+                        : ConstrainedBox(
+                            constraints: BoxConstraints(maxHeight: c.maxHeight / 2),
+                            child: SingleChildScrollView(primary: false, child: statusBaris),
+                          ),
                   ),
-                ],
-                if (bentrok) ...[
-                  const SizedBox(height: Jarak.s3),
-                  Spanduk(
-                    ikon: Icons.sync_problem,
-                    nada: Nada.bahaya,
-                    umumkan: true,
-                    pesan: _konflik ? pesanKonflikSimpan : 'Program ini baru saja diubah orang lain. Muat ulang untuk melihat versi terbaru.',
-                    aksi: OutlinedButton.icon(onPressed: _muatUlang, icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
-                  ),
-                ],
-                if (_peringatan.isNotEmpty) ...[
-                  const SizedBox(height: Jarak.s3),
-                  Spanduk(
-                    nada: Nada.peringatan,
-                    pesan: 'Tersimpan, dengan catatan dari server:\n${_peringatan.map((e) => '• $e').join('\n')}',
-                    aksi: TextButton(onPressed: () => setState(() => _peringatan = const []), child: const Text('Tutup catatan')),
-                  ),
-                ],
-                if (!selesai && !dihapus)
-                  Offstage(
-                    offstage: tanpaKesiapan,
-                    child: Padding(
-                      padding: EdgeInsets.only(top: p.bimbel ? Jarak.s3 : 0),
-                      child: PanelKesiapan(programId: p.id, padaLangkah: (l) => _pilih(p, l)),
+                  Flexible(
+                    flex: spandukTerlihat ? 1 : 0,
+                    child: Offstage(
+                      offstage: !spandukTerlihat,
+                      child: SingleChildScrollView(primary: false, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: spanduk)),
                     ),
                   ),
-              ],
+                  Flexible(
+                    flex: panelTerlihat ? 2 : 0,
+                    child: Offstage(
+                      offstage: !panelTerlihat,
+                      child: adaPanel
+                          ? Padding(
+                              padding: EdgeInsets.only(top: p.bimbel ? Jarak.s3 : 0),
+                              child: PanelKesiapan(
+                                programId: p.id,
+                                langkahAktif: aktif,
+                                padaLangkah: (l, {bagian}) => _pilih(p, l, bagian: bagian),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
+
+  /// Bilah Simpan yang menempel di bawah isi langkah: penanda "Belum disimpan"/"Tersimpan" dan tombol Simpan langkah yang
+  /// sedang dibuka. Hanya untuk langkah berisian yang bisa diubah (yang memasang [BarisSimpan]); tidak tampil di ponsel saat
+  /// keyboard terbuka ([ringkas]): tombolnya ada di baris status.
+  Widget _bilahBawah({required bool ringkas}) => ListenableBuilder(
+    listenable: _bilahSimpan,
+    builder: (context, _) {
+      if (!_bilahSimpan.aktif || ringkas) return const SizedBox.shrink();
+      final (:berubah, :sibuk) = _bilahSimpan.keadaan;
+      return BilahAksi(
+        keterangan: PenandaSimpan(berubah: berubah),
+        aksi: [
+          FilledButton(
+            key: const Key('simpan-langkah'),
+            onPressed: _bilahSimpan.bisaSimpan ? _bilahSimpan.simpan : null,
+            child: sibuk
+                ? const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)), SizedBox(width: 10), Flexible(child: Text('Menyimpan...'))],
+                  )
+                : const Text('Simpan'),
+          ),
+        ],
+      );
+    },
+  );
 
   Widget _kerangka(ProgramBimbel p) {
     // Token: diambil saat pertama dimuat, dan setelah simpanan sendiri bila data berikutnya sudah masuk.
@@ -535,10 +714,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       onNotification: (n) => !lebar && _pantauGulir(n, tinggiHeaderPenuh),
       child: _isi(p, aktif),
     );
-    final atas = ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: tinggiHeaderMaks),
-      child: SingleChildScrollView(child: _bagianAtas(p, diubahLain: diubahLain, ringkas: ringkas, tanpaKesiapan: tanpaKesiapan, lebar: lebar)),
-    );
+    final atas = _bagianAtas(p, aktif: aktif, diubahLain: diubahLain, ringkas: ringkas, tanpaKesiapan: tanpaKesiapan, lebar: lebar, tinggiMaks: tinggiHeaderMaks);
     // Chip aktif di ponsel digulir ke tengah saat editor dibuka dan setiap kali langkah berganti.
     if (lebar) {
       _chipTengah = null;
@@ -579,6 +755,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
                         atas,
                         const Divider(height: 1),
                         Expanded(child: isi),
+                        _bilahBawah(ringkas: ringkas),
                       ],
                     ),
                   ),
@@ -590,6 +767,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
                   ColoredBox(color: Colors.white, child: _deretChip(p, aktif)),
                   const Divider(height: 1),
                   Expanded(child: isi),
+                  _bilahBawah(ringkas: ringkas),
                 ],
               ),
       ),

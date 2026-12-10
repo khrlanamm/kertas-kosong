@@ -108,6 +108,8 @@ Future<GoRouter> _pasang(
   double tinggi = 844,
   double skala = 1.0,
   bool tunggu = true,
+  DateTime? sekarang,
+  bool semuaFase = true,
 }) async {
   aturLayar(tester, lebar, tinggi);
   addTearDown(repo.tutup);
@@ -123,7 +125,7 @@ Future<GoRouter> _pasang(
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        ...overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: _sekarang),
+        ...overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: sekarang ?? _sekarang),
         if (unduhan != null) pengunduhProvider.overrideWithValue(unduhan.panggil),
       ],
       child: MaterialApp.router(
@@ -136,6 +138,13 @@ Future<GoRouter> _pasang(
     await tester.pumpAndSettle();
   } else {
     await tester.pump(const Duration(milliseconds: 50));
+  }
+  // Tabel mulai di fase hari ini (fase 1 pada [_sekarang]). Kebanyakan tes memeriksa semua pertemuan: pilih Semua fase.
+  final saringFase = find.byType(DropdownButtonFormField<int?>);
+  if (tunggu && semuaFase && saringFase.evaluate().isNotEmpty && find.byKey(const ValueKey('saring-fase-null')).evaluate().isEmpty) {
+    await ketuk(tester, saringFase);
+    await tester.tap(find.text('Semua fase').last);
+    await tester.pumpAndSettle();
   }
   return router;
 }
@@ -251,6 +260,44 @@ void main() {
       await pilih('saring-fase-null', 'Fase 2');
       expect(find.byType(BarisPertemuan), findsOneWidget);
       expect(find.text('Kelas B · Penalaran Umum · Fase 2'), findsOneWidget);
+    });
+
+    group('fase awal', () {
+      List<String?> judul(WidgetTester tester) => [for (final t in tester.widgetList<ListTile>(find.byType(ListTile))) (t.title as Text).data];
+
+      testWidgets('mulai di fase hari ini (WIB), ditandai di pilihan; Semua fase menampilkan semuanya', (tester) async {
+        await _pasang(tester, repo: _repo(), semuaFase: false);
+        expect(find.byKey(const ValueKey('saring-fase-1')), findsOneWidget);
+        expect(find.byType(BarisPertemuan), findsNWidgets(4));
+        expect(judul(tester).every((j) => j!.endsWith('Fase 1')), isTrue);
+        expect(find.text('Fase 1 (hari ini)'), findsOneWidget);
+        await ketuk(tester, find.byKey(const ValueKey('saring-fase-1')));
+        await tester.tap(find.text('Semua fase').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(BarisPertemuan), findsNWidgets(6));
+      });
+
+      testWidgets('batas hari memakai WIB: 15 Maret 00.10 WIB (14 Maret UTC) sudah fase 2', (tester) async {
+        await _pasang(tester, repo: _repo(), semuaFase: false, sekarang: DateTime.utc(2027, 3, 14, 17, 10));
+        expect(find.byKey(const ValueKey('saring-fase-2')), findsOneWidget);
+        expect(find.byType(BarisPertemuan), findsNWidgets(2));
+      });
+
+      testWidgets('14 Maret 23.50 WIB masih fase 1', (tester) async {
+        await _pasang(tester, repo: _repo(), semuaFase: false, sekarang: DateTime.utc(2027, 3, 14, 16, 50));
+        expect(find.byKey(const ValueKey('saring-fase-1')), findsOneWidget);
+      });
+
+      testWidgets('di luar semua fase, atau fase hari ini tanpa pertemuan: semua fase', (tester) async {
+        await _pasang(tester, repo: _repo(), semuaFase: false, sekarang: DateTime.utc(2027, 5, 1, 5));
+        expect(find.byKey(const ValueKey('saring-fase-null')), findsOneWidget);
+        expect(find.byType(BarisPertemuan), findsNWidgets(6));
+        expect(find.textContaining('(hari ini)'), findsNothing);
+
+        await _pasang(tester, repo: _repo(), semuaFase: false, sekarang: DateTime.utc(2027, 4, 1, 5));
+        expect(find.byKey(const ValueKey('saring-fase-null')), findsOneWidget, reason: 'fase 3 berjalan tetapi tidak punya pertemuan di tabel');
+        expect(find.byType(BarisPertemuan), findsNWidgets(6));
+      });
     });
 
     testWidgets('saringan tanpa hasil menampilkan keadaan kosong dan mematikan tombol', (tester) async {

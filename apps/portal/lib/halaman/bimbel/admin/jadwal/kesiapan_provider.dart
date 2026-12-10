@@ -19,3 +19,18 @@ final kesiapanProgramProvider = FutureProvider.autoDispose.family<TampilanKesiap
   final hasil = await ref.read(fungsiBimbelProvider).kesiapan(programId);
   return terjemahkanKesiapan(hasil);
 });
+
+/// Pilihan admin membuka atau melipat panel kesiapan satu program: null = belum memilih (panel terbuka sendiri hanya bila ada
+/// penghalang). Sengaja tidak autoDispose: pilihan diingat selama sesi, juga saat editor ditutup lalu dibuka lagi.
+class KesiapanTerbuka extends Notifier<bool?> {
+  KesiapanTerbuka(this.programId);
+
+  final String programId;
+
+  @override
+  bool? build() => null;
+
+  void atur(bool terbuka) => state = terbuka;
+}
+
+final kesiapanTerbukaProvider = NotifierProvider.family<KesiapanTerbuka, bool?, String>(KesiapanTerbuka.new);

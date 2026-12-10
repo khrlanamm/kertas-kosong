@@ -27,9 +27,28 @@ bool galatKonflik(Object galat) => GalatBimbel.dari(galat).pesan == pesanKonflik
 /// [diam] true: galat tidak ditampilkan sebagai pesan (pemanggil menampilkannya sendiri, mis. dalam dialog).
 typedef SimpanLangkah = Future<String?> Function(Map<String, Object?> perubahan, {String? konfirmasi, bool diam});
 
+/// Permintaan membuka satu bagian di dalam langkah (mis. tab peran `tentor` di Pendaftaran), dari tautan panel kesiapan atau
+/// query `bagian`. [nomor] naik di setiap permintaan, jadi permintaan bagian yang sama untuk kedua kalinya (sesudah admin
+/// pindah tab sendiri) tetap dikenali sebagai permintaan baru.
+@immutable
+class PermintaanBagian {
+  const PermintaanBagian(this.bagian, this.nomor);
+
+  final String bagian;
+  final int nomor;
+}
+
 /// Yang diberikan kerangka editor ke setiap langkah.
 class KonteksLangkah {
-  const KonteksLangkah({required this.program, required this.bacaSaja, required this.simpan, required this.padaBerubah, required this.padaTulisSendiri});
+  const KonteksLangkah({
+    required this.program,
+    required this.bacaSaja,
+    required this.simpan,
+    required this.padaBerubah,
+    required this.padaTulisSendiri,
+    this.bagian,
+    this.peringatanBagian = const {},
+  });
 
   final ProgramBimbel program;
 
@@ -43,6 +62,64 @@ class KonteksLangkah {
   /// Untuk aksi di luar [simpan] yang membuat server memperbarui dokumen program: `true` sebelum memanggil (versi
   /// berikutnya milik admin ini sendiri), `false` bila aksinya gagal.
   final ValueChanged<bool> padaTulisSendiri;
+
+  /// Bagian langkah yang diminta dibuka (lihat [PermintaanBagian]); null bila tidak ada.
+  final PermintaanBagian? bagian;
+
+  /// Jumlah butir kesiapan per bagian langkah ini (mis. `{'tentor': 2}` di langkah Pendaftaran), untuk lencana tab bagian.
+  final Map<String, int> peringatanBagian;
+}
+
+/// Saluran laporan "ada perubahan yang belum disimpan" untuk langkah yang tidak memakai [KonteksLangkah] (Jadwal, Penempatan,
+/// editor Hadiah dan Kabar). Editor program memasangnya di atas isi langkah; di luar editor (mis. halaman `/admin/kabar` atau
+/// tes langkah mandiri) saluran ini tidak ada dan laporan diabaikan. Langkah melapor lewat [LaporBerubah].
+class SaluranBerubah extends InheritedWidget {
+  const SaluranBerubah({super.key, required this.padaBerubah, required super.child});
+
+  final ValueChanged<bool> padaBerubah;
+
+  /// Tanpa mendaftar sebagai pendengar: laporan tidak perlu membangun ulang langkah saat saluran berganti.
+  static SaluranBerubah? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<SaluranBerubah>();
+
+  @override
+  bool updateShouldNotify(SaluranBerubah lama) => false;
+}
+
+/// Pelapor perubahan untuk State langkah: panggil [laporBerubah] setiap build (atau setiap keadaan berganti). Laporan dikirim
+/// sesudah frame (aman dipanggil dari build), nilai yang sama tidak dikirim ulang, dan langkah yang dibuang saat masih
+/// melaporkan perubahan melaporkan `false` sesudah frame.
+mixin LaporBerubah<T extends StatefulWidget> on State<T> {
+  SaluranBerubah? _saluran;
+  bool _terkirim = false;
+  bool _terbaru = false;
+  bool _menunggu = false;
+
+  void laporBerubah(bool berubah) {
+    _terbaru = berubah;
+    if (mounted) _saluran = SaluranBerubah.maybeOf(context);
+    if (_menunggu || _saluran == null || _terbaru == _terkirim) return;
+    _menunggu = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _menunggu = false;
+        final saluran = _saluran;
+        if (saluran == null || !mounted || _terbaru == _terkirim) return;
+        _terkirim = _terbaru;
+        saluran.padaBerubah(_terkirim);
+      })
+      ..ensureVisualUpdate();
+  }
+
+  @override
+  void dispose() {
+    final saluran = _saluran;
+    if (saluran != null && _terkirim) {
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => saluran.padaBerubah(false))
+        ..ensureVisualUpdate();
+    }
+    super.dispose();
+  }
 }
 
 /// Program tidak boleh diubah lagi.
@@ -254,30 +331,135 @@ class KepalaLangkah extends StatelessWidget {
 }
 
 /// Daftar galat validasi lokal dengan ikon dan judul.
-class DaftarGalat extends StatelessWidget {
-  const DaftarGalat(this.galat, {super.key, this.judul = 'Perlu diperbaiki'});
+/// Banyak baris daftar panjang (calon dan sertifikat) yang tampil dulu; "Tampilkan lagi" menambah sebanyak ini.
+const int barisPerHalaman = 50;
+
+/// Tombol "Tampilkan 50 lagi" di bawah daftar panjang yang dipotong. [sisa] = baris yang belum tampil.
+class TombolTampilkanLagi extends StatelessWidget {
+  const TombolTampilkanLagi({super.key, required this.sisa, required this.padaTekan});
+
+  final int sisa;
+  final VoidCallback padaTekan;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      onPressed: padaTekan,
+      icon: const Icon(Icons.expand_more),
+      label: Text('Tampilkan ${sisa < barisPerHalaman ? sisa : barisPerHalaman} lagi'),
+    ),
+  );
+}
+
+class DaftarGalat extends StatefulWidget {
+  const DaftarGalat(this.galat, {super.key, this.judul = 'Perlu diperbaiki', this.maks});
 
   final List<String> galat;
   final String judul;
 
+  /// Paling banyak sekian galat yang tampil dulu, dengan tombol "Lihat semua (n)". Null: semua tampil.
+  final int? maks;
+
+  @override
+  State<DaftarGalat> createState() => _DaftarGalatState();
+}
+
+class _DaftarGalatState extends State<DaftarGalat> {
+  bool _semua = false;
+
   @override
   Widget build(BuildContext context) {
+    final galat = widget.galat;
     if (galat.isEmpty) return const SizedBox.shrink();
+    final maks = widget.maks;
+    final dipotong = maks != null && galat.length > maks;
+    final tampil = dipotong && !_semua ? galat.take(maks) : galat;
     return Spanduk(
       nada: Nada.bahaya,
-      judul: judul,
+      judul: widget.judul,
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final g in galat) Padding(padding: const EdgeInsets.only(top: 2), child: Text('• $g')),
+          for (final g in tampil) Padding(padding: const EdgeInsets.only(top: 2), child: Text('• $g')),
+          if (dipotong)
+            TextButton(
+              key: const Key('galat-lihat-semua'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: Jarak.s2)),
+              onPressed: () => setState(() => _semua = !_semua),
+              child: Text(_semua ? 'Tampilkan lebih sedikit' : 'Lihat semua (${galat.length})'),
+            ),
         ],
       ),
     );
   }
 }
 
+/// Keadaan tombol Simpan langkah yang sedang dibuka, untuk bilah Simpan editor program yang menempel di bawah. Satu pemilik
+/// sekaligus: [BarisSimpan] langkah yang terpasang mendaftar dan memperbarui keadaannya, dan melepasnya saat dibuang.
+class PengendaliBilahSimpan extends ChangeNotifier {
+  Object? _pemilik;
+  bool _berubah = false;
+  bool _sibuk = false;
+  VoidCallback? _padaSimpan;
+  bool _dibuang = false;
+
+  /// Ada langkah yang memakai bilah Simpan.
+  bool get aktif => _pemilik != null;
+  ({bool berubah, bool sibuk}) get keadaan => (berubah: _berubah, sibuk: _sibuk);
+
+  /// Tombol Simpan bisa ditekan.
+  bool get bisaSimpan => aktif && _berubah && !_sibuk;
+
+  void simpan() {
+    if (bisaSimpan) _padaSimpan?.call();
+  }
+
+  void daftar(Object pemilik, {required bool berubah, required bool sibuk, required VoidCallback padaSimpan}) {
+    if (_dibuang) return;
+    final berganti = _pemilik != pemilik || _berubah != berubah || _sibuk != sibuk;
+    _pemilik = pemilik;
+    _berubah = berubah;
+    _sibuk = sibuk;
+    _padaSimpan = padaSimpan;
+    if (berganti) notifyListeners();
+  }
+
+  void lepas(Object pemilik) {
+    if (_dibuang || _pemilik != pemilik) return;
+    _pemilik = null;
+    _padaSimpan = null;
+    _berubah = false;
+    _sibuk = false;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _dibuang = true;
+    super.dispose();
+  }
+}
+
+/// Memberi [PengendaliBilahSimpan] editor ke langkah di bawahnya. Tanpa wadah ini (langkah dipasang sendiri) [BarisSimpan]
+/// tampil di tempatnya.
+class WadahBilahSimpan extends InheritedWidget {
+  const WadahBilahSimpan({super.key, required this.pengendali, required super.child});
+
+  final PengendaliBilahSimpan pengendali;
+
+  static PengendaliBilahSimpan? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<WadahBilahSimpan>()?.pengendali;
+
+  @override
+  bool updateShouldNotify(WadahBilahSimpan lama) => pengendali != lama.pengendali;
+}
+
 /// Tombol Simpan sebuah langkah dengan penanda "Belum disimpan". Dinonaktifkan selama proses dan bila tidak ada perubahan.
-class BarisSimpan extends StatelessWidget {
+///
+/// Di dalam editor program ([WadahBilahSimpan]) tombolnya pindah ke bilah yang menempel di bawah editor, jadi tetap terlihat
+/// walau isi langkah panjang: baris ini hanya mendaftarkan keadaannya (sesudah frame) dan tidak menggambar apa pun. Di luar
+/// editor baris ini tampil di tempatnya. [bacaSaja]: tanpa tombol, juga tanpa bilah.
+class BarisSimpan extends StatefulWidget {
   const BarisSimpan({super.key, required this.berubah, required this.sibuk, required this.padaSimpan, this.bacaSaja = false});
 
   final bool berubah;
@@ -286,15 +468,73 @@ class BarisSimpan extends StatelessWidget {
   final bool bacaSaja;
 
   @override
+  State<BarisSimpan> createState() => _BarisSimpanState();
+}
+
+class _BarisSimpanState extends State<BarisSimpan> {
+  PengendaliBilahSimpan? _wadah;
+  bool _dijadwalkan = false;
+
+  /// Kirim keadaan terbaru ke bilah sesudah frame: bilah ada di atas langkah ini, jadi tidak boleh dibangun ulang dari sini
+  /// selagi pohon widget sedang dibangun.
+  void _kirim() {
+    if (_wadah == null || _dijadwalkan) return;
+    _dijadwalkan = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _dijadwalkan = false;
+        final w = _wadah;
+        if (!mounted || w == null) return;
+        if (widget.bacaSaja) {
+          w.lepas(this);
+        } else {
+          w.daftar(this, berubah: widget.berubah, sibuk: widget.sibuk, padaSimpan: () => widget.padaSimpan());
+        }
+      })
+      ..ensureVisualUpdate();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final baru = WadahBilahSimpan.maybeOf(context);
+    if (baru != _wadah) {
+      final lama = _wadah;
+      if (lama != null) WidgetsBinding.instance.addPostFrameCallback((_) => lama.lepas(this));
+      _wadah = baru;
+    }
+    _kirim();
+  }
+
+  @override
+  void didUpdateWidget(BarisSimpan lama) {
+    super.didUpdateWidget(lama);
+    if (lama.berubah != widget.berubah || lama.sibuk != widget.sibuk || lama.bacaSaja != widget.bacaSaja) _kirim();
+  }
+
+  @override
+  void dispose() {
+    final w = _wadah;
+    if (w != null) {
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => w.lepas(this))
+        ..ensureVisualUpdate();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (bacaSaja) return const SizedBox.shrink();
+    if (widget.bacaSaja || _wadah != null) return const SizedBox.shrink();
+    final berubah = widget.berubah;
+    final sibuk = widget.sibuk;
     return Wrap(
       spacing: Jarak.s4,
       runSpacing: Jarak.s2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         FilledButton(
-          onPressed: !berubah || sibuk ? null : padaSimpan,
+          onPressed: !berubah || sibuk ? null : widget.padaSimpan,
           child: sibuk
               ? const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -302,19 +542,29 @@ class BarisSimpan extends StatelessWidget {
                 )
               : const Text('Simpan'),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(berubah ? Icons.edit_note : Icons.check_circle_outline, size: 20, color: berubah ? Warna.raguTeks : Warna.benar),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(berubah ? 'Belum disimpan' : 'Tersimpan', style: TextStyle(color: berubah ? Warna.raguTeks : Warna.benar, fontWeight: FontWeight.w600)),
-            ),
-          ],
-        ),
+        PenandaSimpan(berubah: berubah),
       ],
     );
   }
+}
+
+/// Ikon dan teks "Belum disimpan" atau "Tersimpan".
+class PenandaSimpan extends StatelessWidget {
+  const PenandaSimpan({super.key, required this.berubah});
+
+  final bool berubah;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(berubah ? Icons.edit_note : Icons.check_circle_outline, size: 20, color: berubah ? Warna.raguTeks : Warna.benar),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(berubah ? 'Belum disimpan' : 'Tersimpan', style: TextStyle(color: berubah ? Warna.raguTeks : Warna.benar, fontWeight: FontWeight.w600)),
+      ),
+    ],
+  );
 }
 
 /// Kolom angka bulat (digit saja) dengan label dan keterangan galat.

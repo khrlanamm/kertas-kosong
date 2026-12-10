@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
@@ -29,6 +30,23 @@ Map<String, Object?> hasilBlokir() => {
     butir('jadwalFase1Kosong', 'Ada pertemuan Fase 1 yang belum berjadwal.', 'jadwal'),
     butir('slotTanpaTentor', 'Ada slot tanpa tentor atau fasilitator.', 'penempatan'),
   ],
+};
+
+/// Butir Pendaftaran per peran, ditambah satu penghalang supaya panel terbuka sendiri.
+Map<String, Object?> hasilPeran() => {
+  'tahap': Kontrak.tahapKesiapanTerbit,
+  'blokir': [butir('berakhirTidakSah', 'Tanggal berakhir belum diatur.', 'info')],
+  'peringatan': [
+    butir('waktuDaftarTentor', 'Pendaftaran tentor belum punya tanggal buka dan tutup.', 'pendaftaran'),
+    butir('panduanFasilitator', 'Panduan untuk fasilitator belum diisi.', 'pendaftaran'),
+  ],
+};
+
+/// Dua belas penghalang di beberapa langkah: isi panel lebih tinggi dari batasnya.
+Map<String, Object?> hasilBanyak() => {
+  'tahap': Kontrak.tahapKesiapanTerbit,
+  'blokir': [for (var i = 1; i <= 12; i++) butir('blokir$i', 'Penghalang nomor $i yang cukup panjang supaya barisnya terbungkus di layar sempit.', ['info', 'struktur', 'jadwal', 'penempatan'][i % 4])],
+  'peringatan': <Object?>[],
 };
 
 Map<String, Object?> hasilPeringatan() => {
@@ -64,39 +82,70 @@ Suasana siapkan(Map<String, Object?>? hasil, {JenisProgram jenis = JenisProgram.
   return Suasana(repo, fungsi);
 }
 
-Future<void> tampil(
-  WidgetTester tester,
-  Suasana s, {
-  void Function(String)? padaLangkah,
-  double lebar = 1280,
-  double tinggi = 900,
-  double skala = 1.0,
-}) async {
+/// Perekam `padaLangkah`: (langkah, bagian).
+class PerekamLangkah {
+  final List<(String, String?)> dibuka = [];
+
+  void call(String langkah, {String? bagian}) => dibuka.add((langkah, bagian));
+}
+
+/// Wadah panel. Tanpa [batas]: di dalam halaman bergulir (tinggi tanpa batas). Dengan [batas]: seperti di header editor,
+/// tingginya dibatasi dan panel di dalam Flexible.
+Widget wadah(Widget panel, {double? batas}) => Scaffold(
+  body: batas == null
+      ? SingleChildScrollView(padding: const EdgeInsets.all(12), child: panel)
+      : Padding(
+          padding: const EdgeInsets.all(12),
+          child: Align(
+            alignment: Alignment.topCenter,
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: batas),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Flexible(child: panel)]),
+            ),
+          ),
+        ),
+);
+
+void aturLayarPanel(WidgetTester tester, double lebar, double tinggi, double skala) {
   tester.view.physicalSize = Size(lebar, tinggi);
   tester.view.devicePixelRatio = 1;
   tester.platformDispatcher.textScaleFactorTestValue = skala;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
+List<Override> overridePanel(Suasana s) => overrideBimbel(repo: s.repo, fungsi: s.fungsi, uid: uidAdminContoh);
+
+Future<void> tampil(
+  WidgetTester tester,
+  Suasana s, {
+  BukaLangkah? padaLangkah,
+  String? langkahAktif,
+  double lebar = 1280,
+  double tinggi = 900,
+  double skala = 1.0,
+  double? batas,
+}) async {
+  aturLayarPanel(tester, lebar, tinggi, skala);
   await tester.pumpWidget(
     ProviderScope(
       // Seperti ProviderScope aplikasi (main.dart): tanpa percobaan ulang otomatis. Tanpa ini Riverpod 3 mengulang pembacaan yang
       // gagal sesudah 200 ms, dan hitungan panggilan tes bergantung pada berapa lama `pumpAndSettle` berjalan.
       retry: (jumlah, galat) => null,
-      overrides: overrideBimbel(repo: s.repo, fungsi: s.fungsi, uid: uidAdminContoh),
+      overrides: overridePanel(s),
       child: MaterialApp(
         theme: buatTema(),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
-            child: PanelKesiapan(programId: pid, padaLangkah: padaLangkah ?? (_) {}),
-          ),
-        ),
+        home: wadah(PanelKesiapan(programId: pid, langkahAktif: langkahAktif, padaLangkah: padaLangkah ?? (l, {bagian}) {}), batas: batas),
       ),
     ),
   );
   await tester.pump();
   await tester.pump();
 }
+
+final lipat = find.byKey(const Key('lipat-kesiapan'));
+Finder grup(String langkah) => find.byKey(Key('grup-kesiapan-$langkah'));
 
 void main() {
   group('keadaan', () {
@@ -119,32 +168,47 @@ void main() {
       expect(find.byKey(const Key('kesiapan-siap')), findsNothing);
     });
 
-    testWidgets('ada yang memblokir: terbuka, hitungan, butir blokir menonjol dengan ikon dan teks', (tester) async {
+    testWidgets('ada yang memblokir: terbuka sendiri, hitungan, ringkasan, dan grup per langkah dengan penghalang lebih dulu', (tester) async {
       final s = siapkan(hasilBlokir());
       await tampil(tester, s);
       await tester.pumpAndSettle();
       expect(find.text('Ada yang perlu diperbaiki'), findsOneWidget);
       expect(find.text('2 penghalang, 2 peringatan'), findsOneWidget);
+      expect(find.text('Info 1 · Struktur 1 · Penempatan 1 · Jadwal 1'), findsOneWidget);
+      expect(find.byKey(const Key('ringkasan-kesiapan')), findsOneWidget);
       expect(find.textContaining('Harus diperbaiki: '), findsNWidgets(2));
       expect(find.textContaining('Sebaiknya diperbaiki: '), findsNWidgets(2));
       expect(find.textContaining('Pertemuan belum dibuat. Buat dulu di langkah Struktur.'), findsOneWidget);
-      // Penanda tidak hanya warna: ikon penghalang di kepala dan tiap butir blokir.
-      expect(find.byIcon(Icons.block), findsNWidgets(3));
-      expect(find.byIcon(Icons.warning_amber_rounded), findsNWidgets(2));
-      // Blokir lebih dulu daripada peringatan.
-      final yTerblokir = tester.getTopLeft(find.textContaining('Pertemuan belum dibuat')).dy;
-      final yPeringatan = tester.getTopLeft(find.textContaining('Ada pertemuan Fase 1')).dy;
-      expect(yTerblokir, lessThan(yPeringatan));
+      // Satu grup per langkah yang punya butir; langkah tanpa butir tidak punya grup.
+      for (final l in ['info', 'struktur', 'penempatan', 'jadwal']) {
+        expect(grup(l), findsOneWidget, reason: l);
+      }
+      expect(grup('poin'), findsNothing);
+      expect(find.text('Struktur · 1'), findsOneWidget);
+      // Penanda tidak hanya warna: ikon penghalang di kepala panel, kepala grup, dan butir.
+      expect(find.descendant(of: grup('struktur'), matching: find.byIcon(Icons.block)), findsNWidgets(2));
+      expect(find.descendant(of: grup('jadwal'), matching: find.byIcon(Icons.warning_amber_rounded)), findsNWidgets(2));
+      // Grup yang menghalangi lebih dulu (Info, Struktur), lalu menurut urutan langkah editor (Penempatan sebelum Jadwal).
+      final y = [for (final l in ['info', 'struktur', 'penempatan', 'jadwal']) tester.getTopLeft(grup(l)).dy];
+      expect(y, orderedEquals([...y]..sort()));
+      expect(find.byKey(const Key('perbaiki-pertemuanBelumDibuat-struktur')), findsOneWidget);
+      expect(find.text('Tahap berikutnya: Siap diterbitkan'), findsOneWidget);
     });
 
-    testWidgets('hanya peringatan: tetap siap terbit tetapi ada peringatan', (tester) async {
+    testWidgets('hanya peringatan: terlipat sampai kepalanya diketuk', (tester) async {
       final s = siapkan(hasilPeringatan());
       await tampil(tester, s);
       await tester.pumpAndSettle();
       expect(find.text('Siap terbit, ada peringatan'), findsOneWidget);
       expect(find.text('1 peringatan'), findsOneWidget);
+      expect(find.text('Jadwal 1'), findsOneWidget, reason: 'ringkasan per langkah tetap tampil di kepala yang terlipat');
+      expect(find.textContaining('Sebaiknya diperbaiki'), findsNothing);
+      expect(find.byKey(const Key('segarkan-kesiapan')), findsNothing);
+      await tester.tap(lipat);
+      await tester.pumpAndSettle();
       expect(find.textContaining('Harus diperbaiki'), findsNothing);
       expect(find.textContaining('Sebaiknya diperbaiki: Ada pertemuan Fase 1'), findsOneWidget);
+      expect(find.byKey(const Key('segarkan-kesiapan')), findsOneWidget);
     });
 
     testWidgets('memuat: pesan kecil tanpa memblokir', (tester) async {
@@ -188,30 +252,31 @@ void main() {
 
   // `kesiapan` di server tidak memuat jenjang, padahal tanpa jenjang program tidak bisa diterbitkan (A-164).
   group('jenjang belum dipilih', () {
-    testWidgets('bimbel: ditambahkan sebagai penghalang walaupun server bilang siap', (tester) async {
-      final dibuka = <String>[];
+    testWidgets('bimbel: ditambahkan sebagai penghalang walaupun server bilang siap, tautan ke tab peran', (tester) async {
+      final r = PerekamLangkah();
       final s = siapkan(hasilSiap(), jenjang: const []);
-      await tampil(tester, s, padaLangkah: dibuka.add);
+      await tampil(tester, s, padaLangkah: r.call);
       await tester.pumpAndSettle();
       expect(find.text('Siap terbit'), findsNothing);
       expect(find.text('Ada yang perlu diperbaiki'), findsOneWidget);
       expect(find.textContaining('Pilih jenjang yang boleh mendaftar sebagai peserta sebelum program diterbitkan.'), findsOneWidget);
-      final tombol = find.text('Perbaiki: Pendaftaran');
+      await tester.tap(find.text('Buka tab Peserta'));
+      final tombol = find.text('Buka Pendaftaran');
       await tester.ensureVisible(tombol);
       await tester.tap(tombol);
-      expect(dibuka, ['pendaftaran']);
+      expect(r.dibuka, [('pendaftaran', 'peserta'), ('pendaftaran', 'peserta')]);
     });
 
     testWidgets('seminar: hanya peringatan jenjang, tanpa memanggil server', (tester) async {
-      final dibuka = <String>[];
+      final r = PerekamLangkah();
       final s = siapkan(null, jenis: JenisProgram.seminar, jenjang: const []);
-      await tampil(tester, s, padaLangkah: dibuka.add);
+      await tampil(tester, s, padaLangkah: r.call);
       await tester.pumpAndSettle();
       expect(find.text('Kesiapan program'), findsNothing);
       expect(find.byKey(const Key('peringatan-jenjang')), findsOneWidget);
       expect(s.jumlahPanggilan, 0);
       await tester.tap(find.byKey(const Key('perbaiki-jenjang')));
-      expect(dibuka, ['pendaftaran']);
+      expect(r.dibuka, [('pendaftaran', 'peserta')]);
     });
 
     test('staf bimbel wajib hanya bila periodenya diisi; staf seminar tidak pernah', () {
@@ -230,20 +295,57 @@ void main() {
   });
 
   group('aksi', () {
-    testWidgets('tombol Perbaiki memanggil padaLangkah dengan nama langkah', (tester) async {
+    testWidgets('tombol Buka di tiap grup memanggil padaLangkah dengan nama langkah', (tester) async {
       final s = siapkan(hasilBlokir());
-      final langkah = <String>[];
-      await tampil(tester, s, padaLangkah: langkah.add);
+      final r = PerekamLangkah();
+      await tampil(tester, s, padaLangkah: r.call);
       await tester.pumpAndSettle();
-      expect(find.text('Perbaiki: Struktur'), findsOneWidget);
-      expect(find.text('Perbaiki: Info'), findsOneWidget);
-      expect(find.text('Perbaiki: Jadwal'), findsOneWidget);
-      expect(find.text('Perbaiki: Penempatan'), findsOneWidget);
-      await tester.tap(find.text('Perbaiki: Struktur'));
-      await tester.tap(find.text('Perbaiki: Jadwal'));
-      await tester.tap(find.text('Perbaiki: Penempatan'));
-      await tester.tap(find.text('Perbaiki: Info'));
-      expect(langkah, ['struktur', 'jadwal', 'penempatan', 'info']);
+      for (final label in ['Struktur', 'Jadwal', 'Penempatan', 'Info']) {
+        final tombol = find.text('Buka $label');
+        expect(tombol, findsOneWidget, reason: label);
+        await tester.ensureVisible(tombol);
+        await tester.pumpAndSettle();
+        await tester.tap(tombol);
+      }
+      expect(r.dibuka, [('struktur', null), ('jadwal', null), ('penempatan', null), ('info', null)]);
+      expect(find.byKey(const Key('buka-langkah-jadwal')), findsOneWidget);
+      expect(find.text('Sedang dibuka'), findsNothing);
+    });
+
+    testWidgets('langkah yang sedang dibuka diberi label Sedang dibuka, tanpa tombol Buka', (tester) async {
+      final s = siapkan(hasilBlokir());
+      await tampil(tester, s, langkahAktif: 'jadwal');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sedang-dibuka-jadwal')), findsOneWidget);
+      expect(find.descendant(of: grup('jadwal'), matching: find.text('Sedang dibuka')), findsOneWidget);
+      expect(find.byKey(const Key('buka-langkah-jadwal')), findsNothing);
+      expect(find.byKey(const Key('buka-langkah-info')), findsOneWidget);
+      expect(find.text('Sedang dibuka'), findsOneWidget);
+    });
+
+    testWidgets('butir Pendaftaran berperan membuka tab perannya, juga saat langkahnya sedang dibuka', (tester) async {
+      final s = siapkan(hasilPeran());
+      final r = PerekamLangkah();
+      await tampil(tester, s, padaLangkah: r.call, langkahAktif: 'pendaftaran');
+      await tester.pumpAndSettle();
+      expect(find.text('Buka tab Tentor'), findsOneWidget);
+      expect(find.text('Buka tab Fasilitator'), findsOneWidget);
+      expect(find.byKey(const Key('sedang-dibuka-pendaftaran')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('perbaiki-waktuDaftarTentor-pendaftaran')));
+      await tester.tap(find.text('Buka tab Fasilitator'));
+      expect(r.dibuka, [('pendaftaran', 'tentor'), ('pendaftaran', 'fasilitator')]);
+      // Butir langkah lain tidak bisa diketuk sendiri: tombolnya di kepala grup.
+      expect(find.descendant(of: find.byKey(const Key('perbaiki-berakhirTidakSah-info')), matching: find.byType(InkWell)), findsNothing);
+    });
+
+    testWidgets('tombol Buka Pendaftaran membawa peran butir pertamanya', (tester) async {
+      final s = siapkan(hasilPeran());
+      final r = PerekamLangkah();
+      await tampil(tester, s, padaLangkah: r.call);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('buka-langkah-pendaftaran')));
+      await tester.tap(find.byKey(const Key('buka-langkah-pendaftaran')));
+      expect(r.dibuka, [('pendaftaran', 'tentor')]);
     });
 
     testWidgets('langkah tak dikenal dari server dialihkan ke info', (tester) async {
@@ -252,11 +354,11 @@ void main() {
         'blokir': [butir('baru', 'Sesuatu yang baru.', 'langkahBaru')],
         'peringatan': <Object?>[],
       });
-      final langkah = <String>[];
-      await tampil(tester, s, padaLangkah: langkah.add);
+      final r = PerekamLangkah();
+      await tampil(tester, s, padaLangkah: r.call);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Perbaiki: Info'));
-      expect(langkah, ['info']);
+      await tester.tap(find.text('Buka Info'));
+      expect(r.dibuka, [('info', null)]);
     });
 
     testWidgets('Segarkan memanggil server lagi dan menonaktifkan tombol selama memuat', (tester) async {
@@ -310,6 +412,95 @@ void main() {
     });
   });
 
+  group('lipat', () {
+    testWidgets('pilihan admin diingat saat panel dipasang ulang, dan terpisah per program', (tester) async {
+      const pid2 = 'program-kedua';
+      final s = siapkan(hasilBlokir());
+      s.repo.isiProgram(pid2, ProgramBimbel(id: pid2, judul: 'Program Dua', pertemuanDibuat: true, aturanPerPeran: {PeranProgram.peserta: const AturanPeran(jenjang: ['sma'])}));
+      s.repo.isiPertemuan(pid2, const []);
+      aturLayarPanel(tester, 1280, 900, 1);
+      final c = ProviderContainer(overrides: overridePanel(s), retry: (jumlah, galat) => null);
+      addTearDown(c.dispose);
+      Future<void> pasang(String? id) async {
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: c,
+            child: MaterialApp(
+              theme: buatTema(),
+              home: wadah(id == null ? const Text('Tanpa panel') : PanelKesiapan(key: ValueKey(id), programId: id, padaLangkah: (l, {bagian}) {})),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      final butirBlokir = find.textContaining('Harus diperbaiki: ');
+      await pasang(pid);
+      expect(butirBlokir, findsWidgets, reason: 'ada penghalang: terbuka sendiri');
+      await tester.tap(lipat);
+      await tester.pumpAndSettle();
+      expect(butirBlokir, findsNothing);
+
+      // Editor ditutup lalu dibuka lagi: tetap terlipat.
+      await pasang(null);
+      await pasang(pid);
+      expect(butirBlokir, findsNothing, reason: 'pilihan melipat diingat');
+
+      // Program lain belum dipilih: bawaannya sendiri (terbuka karena ada penghalang).
+      await pasang(pid2);
+      expect(butirBlokir, findsWidgets);
+      await pasang(pid);
+      expect(butirBlokir, findsNothing);
+    });
+
+    testWidgets('terbuka sendiri begitu muncul penghalang, selama admin belum memilih', (tester) async {
+      final s = siapkan(hasilPeringatan());
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sebaiknya diperbaiki'), findsNothing);
+      s.fungsi.atur(Kontrak.callableKelolaProgram, hasilBlokir(), aksi: Kontrak.aksiKelolaProgramKesiapan);
+      s.repo.isiPertemuan(pid, [Pertemuan(id: 'A_pu_1', kelas: 'A', mapel: 'pu', fase: 1, mulai: DateTime.utc(2027, 3, 1, 1), selesai: DateTime.utc(2027, 3, 1, 3))]);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Harus diperbaiki: '), findsNWidgets(2));
+    });
+
+    testWidgets('admin melipat: penghalang baru tidak membukanya lagi', (tester) async {
+      final s = siapkan(hasilBlokir());
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await tester.tap(lipat);
+      await tester.pumpAndSettle();
+      s.repo.isiPertemuan(pid, [Pertemuan(id: 'A_pu_1', kelas: 'A', mapel: 'pu', fase: 1, mulai: DateTime.utc(2027, 3, 1, 1), selesai: DateTime.utc(2027, 3, 1, 3))]);
+      await tester.pumpAndSettle();
+      expect(s.jumlahPanggilan, 2);
+      expect(find.textContaining('Harus diperbaiki: '), findsNothing);
+    });
+
+    for (final batas in [null, 360.0]) {
+      testWidgets('12 butir${batas == null ? '' : ' dalam header setinggi $batas'}: isi dibatasi, kepala dan Segarkan tetap bisa diketuk', (tester) async {
+        final s = siapkan(hasilBanyak());
+        await tampil(tester, s, batas: batas);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final panel = find.byKey(const Key('panel-kesiapan'));
+        if (batas != null) expect(tester.getSize(panel).height, lessThanOrEqualTo(batas));
+        // Daftar butir punya gulirnya sendiri, paling tinggi 320.
+        final daftar = find.ancestor(of: grup('info'), matching: find.byType(Scrollable)).first;
+        final posisi = tester.state<ScrollableState>(daftar).position;
+        expect(posisi.viewportDimension, lessThanOrEqualTo(320));
+        expect(posisi.maxScrollExtent, greaterThan(0));
+        posisi.jumpTo(posisi.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(find.byKey(const Key('segarkan-kesiapan'))).bottom, lessThanOrEqualTo(tester.getRect(panel).bottom));
+        expect(tester.getRect(lipat).top, greaterThanOrEqualTo(tester.getRect(panel).top));
+        await tester.tap(lipat);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Harus diperbaiki: '), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   group('empat ukuran dan dua skala teks', () {
     const ukuran = [(360.0, 640.0), (390.0, 844.0), (768.0, 1024.0), (1280.0, 800.0)];
     for (final (lebar, tinggi) in ukuran) {
@@ -343,6 +534,17 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byKey(const Key('coba-lagi-kesiapan')), findsOneWidget);
           expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('12 butir dalam header setinggi 40% layar, $nama', (tester) async {
+          final s = siapkan(hasilBanyak());
+          await tampil(tester, s, lebar: lebar, tinggi: tinggi, skala: skala, batas: tinggi * 0.4 - 60);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await tester.tap(lipat);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.textContaining('Harus diperbaiki: '), findsNothing);
         });
 
         testWidgets('memuat, $nama', (tester) async {

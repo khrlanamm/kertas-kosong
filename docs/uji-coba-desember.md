@@ -441,7 +441,7 @@ Langkah:
 4. Peserta kelas A membuka portal: tekan **Nanti**, pindah ke `/jadwal`, lalu buka halaman tryout. Muat ulang portal sesudahnya.
 5. Peserta kelas A menekan **Kirim jawaban** tanpa mengisi, memilih Ya, mencoba berkas `.txt`, lalu memilih PDF, mengisi kampus, dan mengirim.
 6. Peserta kelas B, tentor, dan akun berprofil yang bukan anggota program membuka portal dan lonceng.
-7. Admin membuka kabar "Pendataan SNBP": mencoba menghapus pertanyaan lama, menambah pertanyaan teks baru, lalu **Lihat hasil**, **Lihat berkas**, dan **Unduh CSV**.
+7. Admin membuka kabar "Pendataan SNBP": mencoba menghapus pertanyaan lama, menambah pertanyaan teks baru, lalu tab **Hasil**, **Lihat berkas**, dan **Unduh CSV**.
 8. Peserta kelas A membuka `/kabar` dan menekan **Ubah jawaban**, mengganti kampus tanpa mengganti berkas, lalu mengirim.
 9. Admin menekan **Tarik** pada formulir, lalu membuat kabar umum di menu **Kabar** dan menerbitkannya.
 

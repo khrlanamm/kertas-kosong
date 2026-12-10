@@ -101,9 +101,15 @@ abstract final class Rute {
   static String ujianPembahasan(String id) => '${ujianDetail(id)}/pembahasan';
 
   /// Editor program. [langkah] jadi query `tab` (info, struktur, pendaftaran, pendaftar, absen, penempatan, jadwal, poin,
-  /// pemantauan, peringkat, lanjutan); null berarti langkah pertama.
-  static String adminProgramEditor(String id, {String? langkah}) =>
-      langkah == null || langkah.isEmpty ? '$adminProgram/${_k(id)}' : '$adminProgram/${_k(id)}?tab=${Uri.encodeQueryComponent(langkah)}';
+  /// pemantauan, peringkat, lanjutan); null berarti langkah pertama. [bagian] jadi query `bagian`: bagian langkah yang dibuka,
+  /// mis. tab peran `tentor` di Pendaftaran.
+  static String adminProgramEditor(String id, {String? langkah, String? bagian}) {
+    final query = [
+      if (langkah != null && langkah.isNotEmpty) 'tab=${Uri.encodeQueryComponent(langkah)}',
+      if (bagian != null && bagian.isNotEmpty) 'bagian=${Uri.encodeQueryComponent(bagian)}',
+    ];
+    return query.isEmpty ? '$adminProgram/${_k(id)}' : '$adminProgram/${_k(id)}?${query.join('&')}';
+  }
 
   /// Layar QR absen seminar layar penuh (admin), di luar kerangka admin.
   static String adminProgramQr(String id) => '$adminProgram/${_k(id)}/qr';

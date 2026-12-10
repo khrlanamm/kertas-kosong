@@ -12,6 +12,7 @@ import 'package:portal/halaman/bimbel/admin/jadwal/kerangka_dialog.dart' show To
 import 'package:portal/halaman/bimbel/admin/jadwal/pemilih_waktu.dart';
 import 'package:portal/halaman/bimbel/admin/jadwal/pindah_langkah.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_jadwal.dart';
+import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart';
 import 'package:portal/util/bimbel/jadwal_grid.dart';
@@ -417,6 +418,37 @@ void main() {
     });
   });
 
+  group('lapor perubahan ke editor program', () {
+    testWidgets('ada perubahan: true sekali; dibuang: false', (tester) async {
+      final lapor = <bool>[];
+      final s = siapkan(daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null));
+      await tampil(tester, s, isi: SaluranBerubah(padaBerubah: lapor.add, child: const LangkahJadwal(programId: pid)));
+      await tester.pumpAndSettle();
+      expect(lapor, isEmpty);
+      await ketuk(tester, sel('A_pu_1'));
+      await tester.tap(find.text('Kosongkan'));
+      await tester.pumpAndSettle();
+      expect(lapor, [true]);
+      await ketuk(tester, find.byKey(const Key('buang-perubahan')));
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+      expect(lapor, [true, false]);
+    });
+
+    testWidgets('disimpan: false', (tester) async {
+      final lapor = <bool>[];
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'diterapkan': 1, 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaProgramAturJadwal);
+      final s = siapkan(fungsi: fungsi, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null));
+      await tampil(tester, s, isi: SaluranBerubah(padaBerubah: lapor.add, child: const LangkahJadwal(programId: pid)));
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await tester.tap(find.text('Kosongkan'));
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(lapor, [true, false]);
+    });
+  });
+
   group('peringatan bentrok', () {
     testWidgets('bentrok lokal ditampilkan, bisa ditekan untuk menyorot sel, dan tidak memblokir simpan', (tester) async {
       final s = siapkan(
@@ -431,6 +463,22 @@ void main() {
       await ketuk(tester, find.byKey(const Key('peringatan-kelas|A_ppu_1,A_pu_1|')));
       expect(find.descendant(of: sel('A_pu_1'), matching: find.text('Bentrok')), findsOneWidget);
       expect(find.descendant(of: sel('A_ppu_1'), matching: find.text('Bentrok')), findsOneWidget);
+    });
+
+    testWidgets('daftar bentrok panjang: tiga baris dulu, Lihat semua membuka sisanya', (tester) async {
+      // Tujuh mapel kelas A di fase 1 pada jam yang sama: 21 pasangan bentrok.
+      final s = siapkan(daftar: semuaPertemuan(isi: (id) => id.startsWith('A_') && id.endsWith('_1') ? duaJam(1) : null));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(find.text('Ada 21 jadwal yang bertabrakan'), findsOneWidget);
+      final baris = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('peringatan-kelas|'));
+      expect(baris, findsNWidgets(3));
+      await ketuk(tester, find.byKey(const Key('lihat-semua-bentrok')));
+      expect(baris, findsNWidgets(21));
+      expect(find.text('Tampilkan lebih sedikit'), findsOneWidget);
+      await ketuk(tester, find.byKey(const Key('lihat-semua-bentrok')));
+      expect(baris, findsNWidgets(3));
+      expect(find.text('Lihat semua (21)'), findsOneWidget);
     });
 
     testWidgets('bentrok orang memakai nama pengajar dari slot', (tester) async {

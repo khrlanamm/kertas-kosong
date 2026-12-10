@@ -73,7 +73,9 @@ Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selar
 
 ## 4. Pendaftaran: tiga peran
 
-Buka langkah **Pendaftaran**. Ada satu kartu untuk tiap peran, berjudul "Pendaftaran Peserta", "Pendaftaran Tentor", dan "Pendaftaran Fasilitator".
+Buka langkah **Pendaftaran**. Tiap peran punya tab sendiri: **Peserta**, **Tentor**, dan **Fasilitator**. Isi tab berupa kartu berjudul "Pendaftaran Peserta", "Pendaftaran Tentor", atau "Pendaftaran Fasilitator". Seminar hanya punya tab peserta.
+
+Tab yang isiannya masih salah diberi lencana merah berisi jumlah galatnya. Tab yang punya butir di panel **Kesiapan program** diberi ikon peringatan. Bila **Simpan** ditolak karena isian salah, tab peran pertama yang salah terbuka sendiri dan galatnya digulir ke tengah layar.
 
 | Isian | Keterangan |
 |---|---|
@@ -87,19 +89,18 @@ Buka langkah **Pendaftaran**. Ada satu kartu untuk tiap peran, berjudul "Pendaft
 
 ### 4.1 Siapa yang boleh mendaftar
 
-Setiap kartu peran punya bagian **Status yang boleh mendaftar**. Contoh: bimbel yang pesertanya hanya anak SMA dan gap year mencentang **Siswa SMA** dan **Gap Year** di kartu peserta. Status diambil dari profil pendaftar; D3 dan D4 masuk pilihan S1.
+Setiap tab peran punya bagian **Status yang boleh mendaftar**. Contoh: bimbel yang pesertanya hanya anak SMA dan gap year mencentang **Siswa SMA** dan **Gap Year** di tab **Peserta**. Status diambil dari profil pendaftar; D3 dan D4 masuk pilihan S1.
 
 - Peran tanpa satu pun centang berarti pendaftarannya tertutup bagi pendaftar baru.
 - Peserta wajib punya centang sebelum program diterbitkan, juga di seminar. Tentor dan fasilitator wajib bila **Buka** dan **Tutup** perannya sudah diisi.
 - Program yang sudah terbit tidak bisa disimpan dari langkah mana pun selama centang yang wajib masih kosong. Pesannya "Pilih jenjang yang boleh mendaftar sebagai peserta sebelum program diterbitkan." (dengan nama peran yang sesuai). Di bimbel butir ini tampil di panel **Kesiapan program**; di seminar tampil sebagai peringatan di atas editor.
 - Syarat hanya diperiksa untuk pendaftar baru. Mengubah centang tidak membatalkan pendaftaran yang sudah masuk.
-- Seminar hanya punya kartu peserta.
 
 ### 4.2 Pertanyaan pendaftaran
 
-Di atas daftar pertanyaan tiap kartu peran ada kotak **Data otomatis**, tertutup di awal; ketuk untuk membukanya. Isinya nama data yang sudah terkumpul tanpa ditanyakan: **Data profil** (foto, nama, email, nomor WhatsApp, username Instagram, tanggal lahir, dan domisili), **Data status** untuk status yang sedang dicentang (daftarnya berubah begitu centang diubah), dan **Isian bawaan formulir** (persetujuan, izin orang tua untuk yang di bawah 18 tahun, serta mapel, pengalaman, dan kesanggupan untuk tentor dan fasilitator). Buat pertanyaan hanya untuk yang belum ada di situ. Di seminar, foto wajib ada di profil pendaftar tetapi tidak tersalin ke pendaftaran.
+Di atas daftar pertanyaan tiap tab peran ada kotak **Data otomatis**, tertutup di awal; ketuk untuk membukanya. Isinya nama data yang sudah terkumpul tanpa ditanyakan: **Data profil** (foto, nama, email, nomor WhatsApp, username Instagram, tanggal lahir, dan domisili), **Data status** untuk status yang sedang dicentang (daftarnya berubah begitu centang diubah), dan **Isian bawaan formulir** (persetujuan, izin orang tua untuk yang di bawah 18 tahun, serta mapel, pengalaman, dan kesanggupan untuk tentor dan fasilitator). Buat pertanyaan hanya untuk yang belum ada di situ. Di seminar, foto wajib ada di profil pendaftar tetapi tidak tersalin ke pendaftaran.
 
-Tekan **Tambah pertanyaan** di kartu peran. Paling banyak 15 per peran, dan paling banyak 5 di antaranya berupa unggahan.
+Tekan **Tambah pertanyaan** di tab peran. Paling banyak 15 per peran, dan paling banyak 5 di antaranya berupa unggahan.
 
 Untuk tiap pertanyaan:
 
@@ -121,9 +122,9 @@ Contoh syarat mengikuti akun media sosial (pengganti bukti Instagram dan YouTube
 
 Program bimbel baru sudah berisi satu pertanyaan peserta, "Surat motivasi", yang boleh diubah atau dihapus. Mengubah pertanyaan sesudah ada pendaftar tidak mengubah jawaban yang sudah masuk: jawaban untuk pertanyaan yang dihapus tetap tampil di panel detail dan CSV dengan kode pertanyaannya. Pendaftar yang mengirim ulang formulir harus mengisi pertanyaan wajib yang baru.
 
-Tekan **Simpan** setelah mengisi semua kartu.
+Tekan **Simpan** di bilah bawah editor setelah mengisi semua tab. Satu **Simpan** menyimpan ketiga peran sekaligus.
 
-Tautan pendaftaran untuk dibagikan ada di bawah tiap kartu, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
+Tautan pendaftaran untuk dibagikan ada di bawah isi tiap tab, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
 
 Pendaftar tidak mengetik ulang data diri. Sebelum bisa membuka halaman lain, setiap akun melengkapi **Profil**: data diri, nomor WhatsApp, username Instagram, alamat, status pendidikan dengan sekolah atau kampusnya, dan Foto Profil. Formulir pendaftaran menampilkan semuanya, terkunci, di bagian **Data dari profil**, dalam dua kotak **Data profil** dan **Data status** yang terbuka di awal dan bisa ditutup. Untuk menggantinya, pendaftar menekan **Ubah di profil**, menyimpan di halaman Profil, lalu kembali ke formulir. Profil yang belum lengkap memblokir pengiriman dengan tombol **Lengkapi di profil**.
 
@@ -133,7 +134,9 @@ Selain data profil, formulir berisi pilihan mapel dan pengalaman (tentor dan fas
 
 ## 5. Kesiapan dan menerbitkan program
 
-Panel **Kesiapan program** di atas editor memeriksa program bimbel dan menunjukkan apa yang masih kurang. Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **Siap terbit, ada peringatan**. Tiap butir diawali "Harus diperbaiki" (menghalangi terbit) atau "Sebaiknya diperbaiki" (hanya saran) dan punya tombol berlabel "Perbaiki: Struktur", "Perbaiki: Jadwal", dan seterusnya sesuai langkahnya, yang membuka langkah terkait. Tekan **Segarkan** untuk memeriksa ulang.
+Panel **Kesiapan program** di atas editor memeriksa program bimbel dan menunjukkan apa yang masih kurang. Kepalanya selalu terlihat: status, jumlah butir, dan ringkasan per langkah. Ketuk kepala untuk membuka atau melipat panel. Panel terlipat di awal, kecuali ada yang menghalangi terbit; pilihan buka atau lipat diingat selama sesi.
+
+Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **Siap terbit, ada peringatan**. Butir dikelompokkan per langkah; kelompok yang menghalangi terbit ada di atas, dan kelompok langkah yang sedang dibuka diberi label "Sedang dibuka". Tiap kelompok punya tombol **Buka** dengan nama langkahnya, misalnya **Buka Struktur**. Tiap butir diawali "Harus diperbaiki" (menghalangi terbit) atau "Sebaiknya diperbaiki" (hanya saran). Butir yang menyangkut satu peran punya tombol seperti **Buka tab Tentor**, yang membuka langkah Pendaftaran langsung di tab peran itu. Di bawah daftar tertulis tahap berikutnya. Tekan **Segarkan** untuk memeriksa ulang.
 
 Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat; status yang boleh mendaftar belum dicentang (bagian 4.1). Selain itu server menolak terbit bila kuota peserta belum diisi (1 sampai 300), walaupun panel hanya menandainya sebagai peringatan.
 
@@ -337,9 +340,9 @@ Langkah **Hadiah** memberi poin ke beberapa peserta sekaligus dengan satu nama, 
    - **Tambah peserta**: cari nama dan centang peserta yang sudah diterima.
    - **Ambil dari tryout**: pilih tryout yang terhubung ke program ini. Daftar diurut menurut skor tryout. Centang N teratas lalu isi poin untuk tiap yang dipilih. Catatan "Peringkat n {judul tryout}" terisi otomatis. Akun yang bukan peserta program tampil tetapi tidak bisa dicentang. Bila skor tryout belum dihitung, hitung dulu di halaman **Hasil** tryout.
 3. Isi **Poin** tiap penerima (1 sampai 1000) dan **Catatan** bila perlu (paling banyak 100 karakter). **Isi poin sama** mengisi angka yang sama untuk semua penerima.
-4. Tekan **Simpan kampanye**. Angka yang diisi adalah poin akhir orang itu di kampanye ini, bukan tambahan. Menyimpan lagi tanpa perubahan tidak menambah poin.
+4. Tekan **Simpan kampanye** di bilah atas editor. Bilah itu tetap terlihat saat daftar penerima digulir. Angka yang diisi adalah poin akhir orang itu di kampanye ini, bukan tambahan. Menyimpan lagi tanpa perubahan tidak menambah poin.
 
-Sesudah disimpan, kampanye masih bisa diubah: tambah penerima, ganti poin atau catatan, atau keluarkan penerima dengan tombol silang lalu **Simpan kampanye**. Peringkat ikut berubah. Mengganti judul juga mengganti judul yang tampil di riwayat penerima. Orang yang ternyata bukan peserta diterima dilewati dan disebut namanya di atas tombol simpan; penerima lain tetap tersimpan.
+Sesudah disimpan, kampanye masih bisa diubah: tambah penerima, ganti poin atau catatan, atau keluarkan penerima dengan tombol silang lalu **Simpan kampanye**. Peringkat ikut berubah. Mengganti judul juga mengganti judul yang tampil di riwayat penerima. Orang yang ternyata bukan peserta diterima dilewati dan disebut namanya di atas judul kampanye (lima nama dulu, sisanya lewat **Lihat semua**); penerima lain tetap tersimpan.
 
 **Batalkan kampanye** menarik semua poin kampanye itu dari penerimanya. Kampanye yang dibatalkan tetap tampil di daftar sebagai **Dibatalkan** dan tidak bisa diaktifkan lagi. Bila pembatalan berhenti di tengah jalan (koneksi putus atau penerima sangat banyak), buka kampanye itu dan tekan **Lanjutkan pembatalan**.
 
@@ -470,7 +473,7 @@ Tombol **Buka Google Meet** punya keterangan di bawahnya:
 - Program sudah melewati tanggal berakhir: pendaftaran ditutup walau jendela peran masih terbuka.
 - Pendaftar masih terdaftar di program lain: "Kamu masih terdaftar di program lain: <judul>." Mereka perlu keluar dari program itu dulu, atau admin menghapus pendaftarannya.
 - Pendaftar sudah pernah ditolak di program ini: "Pendaftaranmu di program ini tidak diterima." Lihat bagian 6.
-- Status di profil pendaftar tidak termasuk yang diterima ("Jenjang di profilmu tidak diterima untuk pendaftaran ini."), atau belum ada status yang dicentang di kartu perannya (pendaftar melihat "belum dibuka"). Periksa **Status yang boleh mendaftar** (bagian 4.1), atau minta pendaftar memperbaiki statusnya di **Profil**.
+- Status di profil pendaftar tidak termasuk yang diterima ("Jenjang di profilmu tidak diterima untuk pendaftaran ini."), atau belum ada status yang dicentang di tab perannya (pendaftar melihat "belum dibuka"). Periksa **Status yang boleh mendaftar** (bagian 4.1), atau minta pendaftar memperbaiki statusnya di **Profil**.
 - Profil belum lengkap ("Lengkapi profil terlebih dahulu."), Foto Profil belum ada ("Foto profil belum ada. Unggah di halaman Profil lebih dulu."), atau persetujuan kebijakan privasi terbaru belum dicentang. Minta pendaftar membuka **Profil**, melengkapinya, lalu mengirim ulang.
 
 ### Kuota penuh
@@ -540,6 +543,7 @@ Menyusun formulir:
 - **Tambah teks** membuat isian teks. **Batas karakter jawaban** bawaannya 300, paling banyak 2000.
 - **Tambah unggah berkas** meminta PDF atau gambar (JPG, PNG, atau WebP), paling besar 2 MB per berkas.
 - Paling banyak 20 pertanyaan dan 2 unggah berkas per formulir. Nyalakan **Wajib diisi** untuk pertanyaan yang harus dijawab.
+- Pertanyaan bisa diciutkan menjadi satu baris (nomor, jenis, dan teks pertanyaan) dengan tombol panah di kiri judulnya. **Ciutkan semua** dan **Buka semua** berlaku untuk semua pertanyaan. Isian yang diciutkan tidak hilang.
 - **Tampilkan pertanyaan ini** membuat pertanyaan hanya muncul bila pertanyaan pilihan sebelumnya dijawab dengan opsi tertentu, misalnya bukti kelulusan hanya bila status SNBP dijawab "Ya".
 
 Survei dengan templat: di kabar baru, atau kabar yang belum dijawab, tekan **Pakai templat survei** lalu pilih templatnya. Templat mengisi judul, isi, jenis **Formulir**, popup, sasaran, dan pertanyaan, lalu menyalakan **Wajib diisi sebelum sertifikat dibuka**. Judul, isi, sasaran, dan pertanyaan yang sudah ditulis diganti. Semuanya masih bisa diubah sebelum menekan **Simpan**, dan kabar tetap draf sampai diterbitkan. Templat yang tersedia mengikuti jenis program:
@@ -556,7 +560,7 @@ Anggota mengisi formulir dari popup atau dari tombol **Isi formulir** di halaman
 
 Sesudah formulir dijawab, jenis kabar, waktu mulai, syarat sertifikat, dan pertanyaan lama terkunci. Teks pertanyaan, keterangan, dan label opsi masih bisa diubah. Pertanyaan baru hanya bisa ditambahkan di akhir dan tidak boleh wajib. Sasaran hanya bisa diperluas. Mengubah kabar yang sudah terbit meminta konfirmasi karena perubahannya langsung terlihat anggota.
 
-Melihat hasil: buka kabarnya lalu tekan **Lihat hasil**. **Ringkasan pilihan** di atas tabel menghitung jawaban per opsi (jumlah dan persen) untuk setiap pertanyaan pilihan tunggal, dan untuk pertanyaan skala 1-5 juga rata-ratanya, misalnya "Rata-rata 4,3 dari 5 (27 jawaban)". Pilihan ganda, teks, dan berkas hanya tampil di tabel. Tabel menampilkan jawaban per anggota beserta peran, kelas, dan waktu kirim. **Lihat berkas** membuka berkas jawaban, **Unduh CSV** mengunduh tabelnya (tanpa berkas), dan **Belum mengisi** mendaftar anggota sasaran yang belum menjawab. Bila jawaban sangat banyak, layar memberi tahu bahwa hanya sebagian yang dimuat, dan ringkasan juga hanya menghitung jawaban yang dimuat.
+Melihat hasil: buka kabarnya lalu pilih tab **Hasil** (berisi jumlah jawaban). Tab **Isian** kembali ke formulir tanpa membuang perubahan yang belum disimpan. **Ringkasan pilihan** di atas tabel menghitung jawaban per opsi (jumlah dan persen) untuk setiap pertanyaan pilihan tunggal, dan untuk pertanyaan skala 1-5 juga rata-ratanya, misalnya "Rata-rata 4,3 dari 5 (27 jawaban)". Pilihan ganda, teks, dan berkas hanya tampil di tabel. Tabel menampilkan jawaban per anggota beserta peran, kelas, dan waktu kirim. **Lihat berkas** membuka berkas jawaban, **Unduh CSV** mengunduh tabelnya (tanpa berkas), dan **Belum mengisi** mendaftar anggota sasaran yang belum menjawab. Bila jawaban sangat banyak, layar memberi tahu bahwa hanya sebagian yang dimuat, dan ringkasan juga hanya menghitung jawaban yang dimuat.
 
 Menarik dan menghapus: **Tarik** menyembunyikan kabar dari anggota dan menutup formulirnya. Jawaban yang sudah masuk tetap tersimpan, dan kabar bisa diterbitkan lagi. **Hapus** hanya bisa dipakai untuk kabar yang belum punya jawaban; kabar yang sudah dijawab cukup ditarik.
 

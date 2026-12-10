@@ -6,6 +6,7 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/waktu.dart' show formatTanggalSingkat;
+import '../../../../widget/saringan.dart';
 import '../../../../widget/umum.dart';
 import '../pemantauan/penyedia.dart' show pembuatIdKabarProvider;
 import 'editor_kabar.dart';
@@ -13,6 +14,8 @@ import 'susunan_kabar.dart';
 
 /// Daftar kabar admin (draf, terbit, dan ditarik) dengan tombol buat dan editor satu kabar. Dipakai langkah Kabar editor
 /// program ([programId] terisi) dan halaman kabar umum (`/admin/kabar`, [programId] null).
+///
+/// Daftar bisa disaring menurut status (draf, terbit, ditarik) dan, untuk kabar program, jenis (info atau formulir).
 class PengelolaKabar extends ConsumerStatefulWidget {
   const PengelolaKabar({
     super.key,
@@ -42,6 +45,10 @@ class PengelolaKabar extends ConsumerStatefulWidget {
 class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
   /// Kabar yang sedang disunting: id dan data tersimpannya (null = kabar baru). Null = tampilkan daftar.
   ({String id, Kabar? kabar})? _buka;
+
+  /// Saringan daftar; null = semua.
+  StatusKabar? _status;
+  JenisKabar? _jenis;
 
   void _bukaBaru() => setState(() => _buka = (id: ref.read(pembuatIdKabarProvider)(), kabar: null));
 
@@ -77,39 +84,89 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
     );
   }
 
-  Widget _daftar(List<Kabar> semua) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      widget.kepala,
-      if (!widget.bacaSaja)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(onPressed: _bukaBaru, icon: const Icon(Icons.add), label: const Text('Buat kabar')),
+  Widget _saringan(List<Kabar> semua) {
+    final sesuaiJenis = [for (final k in semua) if (_jenis == null || k.jenis == _jenis) k];
+    final sesuaiStatus = [for (final k in semua) if (_status == null || k.status == _status) k];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ChipSaring<StatusKabar?>(
+          awalanKunci: 'saring-kabar-status',
+          terpilih: _status,
+          padaPilih: (v) => setState(() => _status = v),
+          pilihan: [
+            PilihanSaring(null, 'Semua status', jumlah: sesuaiJenis.length, kunci: 'semua'),
+            for (final s in StatusKabar.values) PilihanSaring(s, s.label, jumlah: sesuaiJenis.where((k) => k.status == s).length, kunci: s.name),
+          ],
         ),
-      const SizedBox(height: Jarak.s4),
-      if (semua.isEmpty)
-        const Kosong(ikon: Icons.campaign_outlined, judul: 'Belum ada kabar', pesan: 'Kabar yang dibuat tampil di sini, terbaru di atas.')
-      else
-        for (final k in semua) _kartu(k),
-    ],
-  );
+        if (widget.programId != null) ...[
+          const SizedBox(height: Jarak.s1),
+          ChipSaring<JenisKabar?>(
+            awalanKunci: 'saring-kabar-jenis',
+            terpilih: _jenis,
+            padaPilih: (v) => setState(() => _jenis = v),
+            pilihan: [
+              PilihanSaring(null, 'Semua jenis', jumlah: sesuaiStatus.length, kunci: 'semua'),
+              for (final j in JenisKabar.values) PilihanSaring(j, j.label, jumlah: sesuaiStatus.where((k) => k.jenis == j).length, kunci: j.name),
+            ],
+          ),
+        ],
+        const SizedBox(height: Jarak.s3),
+      ],
+    );
+  }
+
+  Widget _daftar(List<Kabar> semua) {
+    final tampil = [
+      for (final k in semua)
+        if ((_status == null || k.status == _status) && (_jenis == null || k.jenis == _jenis)) k,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        widget.kepala,
+        if (!widget.bacaSaja)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(onPressed: _bukaBaru, icon: const Icon(Icons.add), label: const Text('Buat kabar')),
+          ),
+        const SizedBox(height: Jarak.s4),
+        if (semua.isEmpty)
+          const Kosong(ikon: Icons.campaign_outlined, judul: 'Belum ada kabar', pesan: 'Kabar yang dibuat tampil di sini, terbaru di atas.')
+        else ...[
+          _saringan(semua),
+          if (tampil.isEmpty)
+            KosongSaring(
+              pesan: 'Tidak ada kabar dengan saringan ini.',
+              padaReset: () => setState(() {
+                _status = null;
+                _jenis = null;
+              }),
+            )
+          else ...[
+            for (final k in tampil) _kartu(k),
+            if (tampil.length < semua.length) RingkasanSaring(tampil: tampil.length, total: semua.length, satuan: 'kabar'),
+          ],
+        ],
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final buka = _buka;
     if (buka != null) {
       final terbaru = widget.kabar.value?.where((k) => k.id == buka.id).firstOrNull ?? buka.kabar;
-      return _bungkus(
-        EditorKabar(
-          // Kunci hanya id: status dan jumlah jawaban yang berubah tidak boleh memasang ulang editor.
-          key: ValueKey('editor-kabar-${buka.id}'),
-          programId: widget.programId,
-          idKabar: buka.id,
-          kabar: terbaru,
-          program: widget.program,
-          bacaSaja: widget.bacaSaja,
-          padaSelesai: () => setState(() => _buka = null),
-        ),
+      // Editor mengatur guliran sendiri: bilah aksinya menempel di atas.
+      return EditorKabar(
+        // Kunci hanya id: status dan jumlah jawaban yang berubah tidak boleh memasang ulang editor.
+        key: ValueKey('editor-kabar-${buka.id}'),
+        programId: widget.programId,
+        idKabar: buka.id,
+        kabar: terbaru,
+        program: widget.program,
+        bacaSaja: widget.bacaSaja,
+        padaSelesai: () => setState(() => _buka = null),
       );
     }
     return switch (widget.kabar) {

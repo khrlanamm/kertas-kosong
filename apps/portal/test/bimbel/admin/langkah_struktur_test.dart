@@ -105,6 +105,36 @@ void main() {
     expect(r.panggilan, isEmpty);
   });
 
+  testWidgets('galat lebih dari lima: lima dulu, Lihat semua membuka sisanya', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    for (var i = 1; i <= 7; i++) {
+      await isi(tester, _kolom('Id $i'), 'X$i!');
+    }
+    final galat = find.textContaining(': id 1 sampai 12 huruf kecil atau angka');
+    expect(galat, findsNWidgets(5));
+    expect(find.text('Lihat semua (7)'), findsOneWidget);
+    await ketuk(tester, find.byKey(const Key('galat-lihat-semua')));
+    expect(galat, findsNWidgets(7));
+    await ketuk(tester, find.text('Tampilkan lebih sedikit'));
+    expect(galat, findsNWidgets(5));
+  });
+
+  testWidgets('layar lebar: satu baris per mapel dan per fase; ponsel bertumpuk', (tester) async {
+    double atas(Finder f) => tester.getTopLeft(f).dy;
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())), lebar: 1280, tinggi: 900);
+    expect(atas(_kolom('Singkatan 1')), atas(_kolom('Nama mapel 1')));
+    expect(atas(_kolom('Id 1')), atas(_kolom('Nama mapel 1')));
+    expect(tester.getTopLeft(_kolom('Singkatan 1')).dx, greaterThan(tester.getTopRight(_kolom('Nama mapel 1')).dx));
+    expect(atas(_kolom('Nama mapel 2')), lessThan(atas(_kolom('Nama mapel 1')) + 130), reason: 'satu baris per mapel');
+    final mulai = find.textContaining('Mulai: 1 Maret 2027');
+    expect(mulai, findsOneWidget);
+    expect((atas(mulai) - atas(_kolom('Nama fase 1'))).abs(), lessThan(24));
+
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    expect(atas(_kolom('Singkatan 1')), greaterThan(atas(_kolom('Nama mapel 1'))));
+    expect(atas(find.textContaining('Mulai: 1 Maret 2027')), greaterThan(atas(_kolom('Nama fase 1'))));
+  });
+
   testWidgets('fase: tambah fase, tumpang tindih, dan batas pertemuan 100', (tester) async {
     final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
     await ketuk(tester, find.widgetWithText(OutlinedButton, 'Tambah fase'));

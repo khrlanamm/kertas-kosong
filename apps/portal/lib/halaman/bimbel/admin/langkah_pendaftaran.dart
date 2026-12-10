@@ -16,6 +16,7 @@ import '../../../widget/bimbel/foto_akun.dart' show pilihGambar;
 import '../../../widget/data_otomatis.dart';
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/spanduk.dart';
+import '../../../widget/tab_bagian.dart';
 import '../../../widget/umum.dart';
 import 'editor_pertanyaan.dart';
 import 'widget_program.dart';
@@ -69,7 +70,8 @@ String? asalPortal() {
 String jalurTautanDaftar(ProgramBimbel p, PeranProgram peran) => p.bimbel ? '/program/${p.id}/daftar/${peran.nilai}' : '/program/${p.id}';
 
 /// Langkah "Pendaftaran": aturan buka, tutup, kuota, seleksi, status yang boleh mendaftar, info, pertanyaan, dan panduan per
-/// peran, plus tautan pendaftaran.
+/// peran, plus tautan pendaftaran. Bimbel memisahkan peran dalam tab Peserta, Tentor, Fasilitator; tab dibuka dari
+/// [KonteksLangkah.bagian] (tautan panel kesiapan) dan diberi lencana galat atau butir kesiapan.
 class LangkahPendaftaran extends ConsumerStatefulWidget {
   const LangkahPendaftaran({super.key, required this.konteks, this.asalTautan});
 
@@ -87,13 +89,35 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
   bool _berubah = false;
   bool _sibuk = false;
 
+  /// Peran yang kartunya sedang dibuka (indeks [_peran]). Hanya kartu itu yang dibangun; isian semua peran tetap di [_peran],
+  /// jadi berganti tab tidak menghapus apa pun.
+  int _tab = 0;
+
+  /// Kunci daftar galat tiap kartu, untuk menggulir ke sana saat Simpan ditolak.
+  final Map<PeranProgram, GlobalKey> _kunciGalat = {};
+
   ProgramBimbel get _p => widget.konteks.program;
   bool get _aktif => !widget.konteks.bacaSaja && !_sibuk;
+
+  int? _indeksBagian(PermintaanBagian? b) {
+    if (b == null) return null;
+    final i = _peran.indexWhere((e) => e.peran.nilai == b.bagian);
+    return i < 0 ? null : i;
+  }
 
   @override
   void initState() {
     super.initState();
     _peran = [for (final r in _p.bimbel ? PeranProgram.values : const [PeranProgram.peserta]) _EditPeran(r, _p)];
+    _tab = _indeksBagian(widget.konteks.bagian) ?? 0;
+  }
+
+  @override
+  void didUpdateWidget(LangkahPendaftaran lama) {
+    super.didUpdateWidget(lama);
+    // Permintaan baru (nomor berbeda), juga untuk peran yang sama setelah admin berpindah tab sendiri.
+    final b = widget.konteks.bagian;
+    if (b != null && b.nomor != lama.konteks.bagian?.nomor) _tab = _indeksBagian(b) ?? _tab;
   }
 
   @override
@@ -168,6 +192,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     ];
     if (semua.isNotEmpty) {
       tampilkanPesan(context, semua.first, galat: true);
+      _tunjukkanGalat();
       return;
     }
     final ps = _edit(PeranProgram.peserta);
@@ -191,6 +216,41 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
       if (hasil == null) _berubah = false;
     });
     if (hasil == null) widget.konteks.padaBerubah(false);
+  }
+
+  /// Buka tab peran pertama yang punya galat, lalu gulir ke daftar galatnya.
+  void _tunjukkanGalat() {
+    final i = _peran.indexWhere((e) => _galat(e).isNotEmpty);
+    if (i < 0) return;
+    setState(() => _tab = i);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _kunciGalat[_peran[i].peran]?.currentContext;
+      if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.5, duration: const Duration(milliseconds: 250));
+    });
+  }
+
+  /// Lencana tab peran: jumlah galat isian (merah) bila ada perubahan bergalat, atau tanda butir kesiapan dari server.
+  Widget? _lencana(_EditPeran e) {
+    final galat = _berubah ? _galat(e).length : 0;
+    if (galat > 0) {
+      return Semantics(
+        label: '$galat perlu diperbaiki',
+        child: ExcludeSemantics(
+          child: Badge(key: ValueKey('lencana-galat-${e.peran.nilai}'), backgroundColor: Warna.salah, label: Text('$galat')),
+        ),
+      );
+    }
+    final kesiapan = widget.konteks.peringatanBagian[e.peran.nilai] ?? 0;
+    if (kesiapan > 0) {
+      return Icon(
+        Icons.error_outline,
+        key: ValueKey('lencana-kesiapan-${e.peran.nilai}'),
+        size: 18,
+        color: Warna.raguTeks,
+        semanticLabel: '$kesiapan catatan kesiapan',
+      );
+    }
+    return null;
   }
 
   Future<void> _salinTautan(String teks) async {
@@ -456,7 +516,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
           _tautan(peran),
           if (galat.isNotEmpty) ...[
             const SizedBox(height: Jarak.s3),
-            DaftarGalat(galat),
+            DaftarGalat(galat, key: _kunciGalat.putIfAbsent(peran, GlobalKey.new)),
           ],
         ],
       ),
@@ -464,7 +524,10 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) {
+    final tab = _tab.clamp(0, _peran.length - 1);
+    final terpilih = _peran[tab];
+    return ListView(
     children: [
       Lebar(
         maks: 760,
@@ -472,10 +535,18 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const KepalaLangkah(),
-            for (final e in _peran) ...[
-              _kartuPeran(e),
+            if (_peran.length > 1) ...[
+              TabBagian(
+                awalanKunci: 'pendaftaran',
+                terpilih: tab,
+                padaPilih: (i) => setState(() => _tab = i),
+                tab: [for (final e in _peran) ItemTabBagian(id: e.peran.nilai, label: e.peran.label, lencana: _lencana(e))],
+              ),
               const SizedBox(height: Jarak.s4),
             ],
+            // Kunci per peran: kotak yang terbuka (mis. Data otomatis) milik kartu peran itu, bukan ikut ke peran lain.
+            KeyedSubtree(key: ValueKey('kartu-peran-${terpilih.peran.nilai}'), child: _kartuPeran(terpilih)),
+            const SizedBox(height: Jarak.s4),
             const SizedBox(height: Jarak.s1),
             BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),
             const SizedBox(height: Jarak.s10),
@@ -484,4 +555,5 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
       ),
     ],
   );
+  }
 }

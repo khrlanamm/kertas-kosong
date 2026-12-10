@@ -25,6 +25,12 @@ import '../bantu/bantu_telusur.dart';
 
 const _widget = LangkahPendaftar(programId: pid);
 
+/// Tutup pesan bawah yang sedang tampil: pesan mengambang menutupi bilah aksi massal di tepi bawah.
+Future<void> _tutupPesan(WidgetTester tester) async {
+  ScaffoldMessenger.of(tester.element(find.byType(LangkahPendaftar))).removeCurrentSnackBar();
+  await tester.pumpAndSettle();
+}
+
 List<PendaftarProgram> dasar() => [
   buatPeserta('p1', nama: 'Siti Aminah', menit: 0),
   buatPeserta('p2', nama: 'Rudi Hartono', menit: 1, status: 'diterima', kelas: 'A', sekolah: 'SMA Harapan'),
@@ -710,6 +716,7 @@ void main() {
       await ketukDi(tester, find.text('Tentukan kelas'));
       expect(find.text('Kelas hanya bisa ditentukan untuk peserta yang sudah diterima.'), findsOneWidget);
       expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar), isEmpty);
+      await _tutupPesan(tester);
 
       await ketukDi(tester, pilih('p2'));
       await ketukDi(tester, find.text('Tentukan kelas'));
@@ -722,12 +729,31 @@ void main() {
       ]));
     });
 
+    testWidgets('bilah aksi massal menempel di bawah layar selama daftar panjang digulir', (tester) async {
+      final daftar = [for (var i = 0; i < 40; i++) buatPeserta('x$i', nama: 'Peserta $i', menit: i)];
+      await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), lebar: 390, tinggi: 844);
+      final bilah = find.byKey(const ValueKey('batang-massal'));
+      expect(bilah, findsNothing, reason: 'tanpa pilihan tidak ada bilah');
+      await tester.scrollUntilVisible(pilih('x0'), 300, scrollable: find.byType(Scrollable).first);
+      await ketukDi(tester, pilih('x0'));
+      expect(find.descendant(of: bilah, matching: find.text('1 dipilih')), findsOneWidget);
+      final bawah = tester.getBottomLeft(bilah).dy;
+      expect(bawah, closeTo(844, 1), reason: 'di tepi bawah layar');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -4000));
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(bilah).dy, bawah, reason: 'tidak ikut tergulir');
+      await tester.tap(find.descendant(of: bilah, matching: find.text('Kosongkan pilihan')));
+      await tester.pumpAndSettle();
+      expect(bilah, findsNothing);
+    });
+
     testWidgets('pilih semua dibatasi 300 sekali proses', (tester) async {
       final daftar = [for (var i = 0; i < 301; i++) buatPeserta('x$i', nama: 'Peserta $i', menit: i % 50)];
       await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
       await ketukDi(tester, find.byKey(const ValueKey('pilih-semua')));
       expect(find.text('300 dipilih'), findsOneWidget);
       expect(find.text('Yang dipilih hanya 300 pertama, batas sekali proses.'), findsOneWidget);
+      await _tutupPesan(tester);
       await ketukDi(tester, find.text('Kosongkan pilihan'));
       expect(find.text('300 dipilih'), findsNothing);
     });

@@ -5,6 +5,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_info.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_poin.dart';
 import 'package:portal/halaman/bimbel/admin/panel_kesiapan.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart';
+import 'package:portal/widget/bilah_aksi.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -158,6 +159,23 @@ void main() {
       keyboardTerbuka(tester, 280);
       await tester.pumpAndSettle();
       expect(find.text('Belum disimpan'), findsWidgets);
+    });
+
+    testWidgets('tombol Simpan pindah ke baris status; bilah bawah hilang supaya isian tetap luas', (tester) async {
+      final fungsi = await _buka(tester, tab: 'poin');
+      final tombol = find.byKey(const Key('simpan-langkah'));
+      expect(find.ancestor(of: tombol, matching: find.byType(BilahAksi)), findsOneWidget, reason: 'tanpa keyboard: bilah bawah');
+      await isi(tester, find.widgetWithText(TextField, 'Poin hadir'), '30');
+      keyboardTerbuka(tester, 280);
+      await tester.pumpAndSettle();
+      expect(tombol, findsOneWidget);
+      expect(find.ancestor(of: tombol, matching: find.byType(BilahAksi)), findsNothing);
+      expect(tester.getBottomLeft(tombol).dy, lessThan(tester.getTopLeft(find.byType(LangkahPoin)).dy), reason: 'di header, di atas isian');
+      expect(tester.getSize(find.byType(LangkahPoin)).height, greaterThanOrEqualTo(_isiMin));
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan), hasLength(1));
+      expect(tester.takeException(), isNull);
     });
 
     for (final skala in [1.0, 2.0]) {

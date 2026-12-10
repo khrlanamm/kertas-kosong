@@ -10,9 +10,12 @@ import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/kabar.dart';
+import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../../../widget/bilah_aksi.dart';
 import '../../../../widget/spanduk.dart';
+import '../../../../widget/tab_bagian.dart';
 import '../../../../widget/umum.dart';
-import '../widget_program.dart' show DaftarGalat, EditorMarkdown, TombolWaktu, pilihWaktuWib;
+import '../widget_program.dart' show DaftarGalat, EditorMarkdown, LaporBerubah, SaluranBerubah, TombolWaktu, pilihWaktuWib;
 import 'dialog_peringkat_tryout.dart';
 import 'hasil_kabar.dart';
 import 'pembangun_formulir.dart';
@@ -22,6 +25,9 @@ import 'templat_survei.dart';
 /// Editor satu kabar. [programId] null = kabar umum (hanya info, tanpa sasaran dan formulir). [kabar] = data tersimpan
 /// terbaru (null = kabar baru dengan id [idKabar], dibuat pemanggil; dipakai ulang saat menyimpan lagi). [program] memberi
 /// daftar kelas (bimbel) untuk sasaran. [padaSelesai] dipanggil saat admin kembali ke daftar.
+///
+/// Kembali ke daftar, Simpan, dan Terbitkan atau Tarik ada di bilah atas yang tetap terlihat saat isian digulir. Kabar
+/// berformulir punya tab Isian dan Hasil (n jawaban). Butuh tinggi terbatas (isi bergulir sendiri).
 class EditorKabar extends ConsumerStatefulWidget {
   const EditorKabar({
     super.key,
@@ -44,7 +50,7 @@ class EditorKabar extends ConsumerStatefulWidget {
   ConsumerState<EditorKabar> createState() => _EditorKabarState();
 }
 
-class _EditorKabarState extends ConsumerState<EditorKabar> {
+class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<EditorKabar> {
   late final TextEditingController _judul = TextEditingController(text: widget.kabar?.judul ?? '');
   late final TextEditingController _isi = TextEditingController(text: widget.kabar?.isi ?? '');
   late JenisKabar _jenis = widget.programId == null ? JenisKabar.info : (widget.kabar?.jenis ?? JenisKabar.info);
@@ -65,7 +71,10 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
   bool _berubah = false;
   bool _dicoba = false;
   bool _sibuk = false;
-  bool _lihatHasil = false;
+
+  /// Tab Hasil terbuka. Hasil baru dimuat saat tab itu pertama dibuka, lalu tetap terpasang.
+  bool _tabHasil = false;
+  bool _hasilDimuat = false;
 
   static DateTime _menit(DateTime t) => DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch ~/ 60000 * 60000);
 
@@ -77,8 +86,27 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
   /// Banyak pertanyaan yang terkunci karena formulir sudah dijawab.
   int get _terkunci => _dijawab ? (widget.kabar?.formulir?.pertanyaan.length ?? 0) : 0;
 
+  /// Penjaga rute (`onExit`) untuk halaman Kabar umum. Di dalam editor program perubahan dilaporkan lewat [SaluranBerubah] dan
+  /// editor yang menjaga, jadi penanda ini tidak dipakai di sana (supaya tidak ada dua dialog).
+  late final PenandaSuntingan _penanda;
+
+  @override
+  void initState() {
+    super.initState();
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
+  }
+
+  void _lapor() {
+    laporBerubah(_berubah);
+    if (SaluranBerubah.maybeOf(context) == null) _penanda.atur(this, _berubah);
+  }
+
+  /// Perubahan sudah dibuang atau kabarnya dihapus: lepas penanda sebelum kembali ke daftar.
+  void _lepas() => _penanda.lepas(this);
+
   @override
   void dispose() {
+    _penanda.lepas(this);
     _judul.dispose();
     _isi.dispose();
     super.dispose();
@@ -205,7 +233,10 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
     final ya = await konfirmasi(context, judul: 'Hapus kabar?', isi: 'Kabar ini dihapus dan tidak bisa dikembalikan.', ya: 'Hapus', bahaya: true);
     if (!ya || !mounted) return;
     final ok = await _jalankan(() => ref.read(fungsiBimbelProvider).hapusKabar(widget.programId, widget.idKabar), 'Kabar dihapus.');
-    if (ok && mounted) widget.padaSelesai();
+    if (ok && mounted) {
+      _lepas();
+      widget.padaSelesai();
+    }
   }
 
   Future<bool> _jalankan(Future<Object?> Function() aksi, String berhasil) async {
@@ -227,6 +258,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
       final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan kabar ini belum disimpan.', ya: 'Buang', bahaya: true);
       if (!ya || !mounted) return;
     }
+    _lepas();
     widget.padaSelesai();
   }
 
@@ -353,23 +385,43 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
     final k = widget.kabar;
     final galat = _dicoba ? _galat() : const <String>[];
     final aktif = _aktif;
-    return Column(
+    _lapor();
+    final adaHasil = !_umum && k != null && k.berformulir;
+    final bilah = BilahAksi(
+      atas: true,
+      sibuk: _sibuk,
+      keterangan: Wrap(
+        spacing: Jarak.s2,
+        runSpacing: Jarak.s1,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          TextButton.icon(onPressed: _sibuk ? null : () => unawaited(_kembali()), icon: const Icon(Icons.arrow_back), label: const Text('Daftar kabar')),
+          Label(_tersimpan ? _status.label : 'Belum disimpan', nada: _status == StatusKabar.terbit ? Nada.sukses : null),
+        ],
+      ),
+      aksi: [
+        FilledButton.icon(onPressed: aktif ? () => unawaited(_tekanSimpan()) : null, icon: const Icon(Icons.save_outlined), label: const Text('Simpan')),
+        if (_status != StatusKabar.terbit)
+          OutlinedButton.icon(onPressed: aktif ? () => unawaited(_terbitkan()) : null, icon: const Icon(Icons.campaign_outlined), label: const Text('Terbitkan')),
+        if (_tersimpan && _status == StatusKabar.terbit)
+          OutlinedButton.icon(onPressed: aktif ? () => unawaited(_tarik()) : null, icon: const Icon(Icons.unpublished_outlined), label: const Text('Tarik')),
+      ],
+    );
+    final isian = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(onPressed: _sibuk ? null : () => unawaited(_kembali()), icon: const Icon(Icons.arrow_back), label: const Text('Daftar kabar')),
-        ),
-        const SizedBox(height: Jarak.s2),
-        Wrap(
-          spacing: Jarak.s2,
-          runSpacing: Jarak.s2,
-          children: [
-            Label(_tersimpan ? _status.label : 'Belum disimpan', nada: _status == StatusKabar.terbit ? Nada.sukses : null),
-            if (k != null && k.otomatis) const Label('Otomatis dari jadwal', ikon: Icons.event_repeat),
-            if (k != null && k.berformulir) Label('${k.jumlahJawaban} jawaban', ikon: Icons.assignment_turned_in_outlined),
-          ],
-        ),
+        if (k != null && (k.otomatis || k.berformulir))
+          Padding(
+            padding: const EdgeInsets.only(bottom: Jarak.s1),
+            child: Wrap(
+              spacing: Jarak.s2,
+              runSpacing: Jarak.s2,
+              children: [
+                if (k.otomatis) const Label('Otomatis dari jadwal', ikon: Icons.event_repeat),
+                if (k.berformulir) Label('${k.jumlahJawaban} jawaban', ikon: Icons.assignment_turned_in_outlined),
+              ],
+            ),
+          ),
         if (!_umum && !_dijawab && _templat.isNotEmpty) ...[
           const SizedBox(height: Jarak.s3),
           Align(
@@ -473,39 +525,58 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
             ),
           ]),
         if (galat.isNotEmpty) ...[const SizedBox(height: Jarak.s4), DaftarGalat(galat)],
-        const SizedBox(height: Jarak.s5),
-        Wrap(
-          spacing: Jarak.s2,
-          runSpacing: Jarak.s2,
-          children: [
-            FilledButton.icon(onPressed: aktif ? () => unawaited(_tekanSimpan()) : null, icon: const Icon(Icons.save_outlined), label: const Text('Simpan')),
-            if (_status != StatusKabar.terbit)
-              OutlinedButton.icon(onPressed: aktif ? () => unawaited(_terbitkan()) : null, icon: const Icon(Icons.campaign_outlined), label: const Text('Terbitkan')),
-            if (_tersimpan && _status == StatusKabar.terbit)
-              OutlinedButton.icon(onPressed: aktif ? () => unawaited(_tarik()) : null, icon: const Icon(Icons.unpublished_outlined), label: const Text('Tarik')),
-            if (_tersimpan)
-              TextButton.icon(
-                onPressed: aktif && !_dijawab ? () => unawaited(_hapus()) : null,
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Hapus'),
-              ),
-          ],
-        ),
-        if (!_umum && k != null && k.berformulir) ...[
-          const SizedBox(height: Jarak.s6),
-          const Divider(),
-          if (_lihatHasil)
-            HasilKabarAdmin(programId: widget.programId!, kabar: k)
-          else
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () => setState(() => _lihatHasil = true),
-                icon: const Icon(Icons.table_chart_outlined),
-                label: Text('Lihat hasil (${k.jumlahJawaban} jawaban)'),
-              ),
+        if (_tersimpan) ...[
+          const SizedBox(height: Jarak.s5),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: aktif && !_dijawab ? () => unawaited(_hapus()) : null,
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Hapus'),
             ),
+          ),
         ],
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        bilah,
+        if (adaHasil)
+          TabBagian(
+            awalanKunci: 'kabar',
+            terpilih: _tabHasil ? 1 : 0,
+            padaPilih: (i) => setState(() {
+              _tabHasil = i == 1;
+              if (_tabHasil) _hasilDimuat = true;
+            }),
+            tab: [
+              const ItemTabBagian(id: 'isian', label: 'Isian'),
+              ItemTabBagian(id: 'hasil', label: 'Hasil (${k.jumlahJawaban} jawaban)'),
+            ],
+          ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.only(top: Jarak.s3, bottom: Jarak.s10),
+            children: [
+              Lebar(
+                maks: 900,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Isian tetap terpasang saat tab Hasil dibuka: kolom, pembangun formulir, dan perubahannya tidak hilang.
+                    Offstage(offstage: _tabHasil, child: TickerMode(enabled: !_tabHasil, child: isian)),
+                    if (adaHasil && _hasilDimuat)
+                      Offstage(
+                        offstage: !_tabHasil,
+                        child: TickerMode(enabled: _tabHasil, child: HasilKabarAdmin(programId: widget.programId!, kabar: k)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

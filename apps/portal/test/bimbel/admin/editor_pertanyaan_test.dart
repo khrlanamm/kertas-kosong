@@ -16,6 +16,9 @@ import 'bantu_langkah.dart';
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
 Finder _jenjang(String peran, String j) => find.byKey(ValueKey('jenjang-$peran-$j'));
+
+/// Buka tab peran [peran] di langkah Pendaftaran bimbel.
+Future<void> _bukaTab(WidgetTester tester, String peran) => ketuk(tester, find.byKey(ValueKey('tab-pendaftaran-$peran')));
 const _asal = 'https://portal.contoh.id';
 const _urlGambar = 'https://firebasestorage.googleapis.com/v0/b/contoh.appspot.com/o/pertanyaan%2Fprog%2Fgambar-abc.jpg?alt=media&token=t';
 
@@ -81,12 +84,14 @@ void main() {
   group('status yang boleh mendaftar', () {
     testWidgets('pilihan tersimpan dalam urutan tetap, per peran', (tester) async {
       final r = await _pasang(tester, _tanpaJenjang(status: Kontrak.statusProgramDraf));
-      expect(find.text('Status yang boleh mendaftar'), findsNWidgets(3));
+      expect(find.text('Status yang boleh mendaftar'), findsOneWidget, reason: 'satu kartu peran per tab');
       await ketuk(tester, _jenjang('peserta', 'gapYear'));
       await ketuk(tester, _jenjang('peserta', 'sma'));
+      expect(find.byKey(const ValueKey('jenjang-kosong-peserta')), findsNothing);
+      await _bukaTab(tester, 'tentor');
       await ketuk(tester, _jenjang('tentor', 's2'));
       await ketuk(tester, _jenjang('tentor', 's1'));
-      expect(find.byKey(const ValueKey('jenjang-kosong-peserta')), findsNothing);
+      await _bukaTab(tester, 'fasilitator');
       expect(find.byKey(const ValueKey('jenjang-kosong-fasilitator')), findsOneWidget);
       await ketuk(tester, _simpan);
       expect(_peran(r, 'peserta')['jenjang'], ['sma', 'gapYear']);
@@ -97,10 +102,14 @@ void main() {
     testWidgets('program terbit: peran yang dibuka tanpa status ditolak dengan pesan server', (tester) async {
       final r = await _pasang(tester, _tanpaJenjang());
       await ketuk(tester, _jenjang('peserta', 'sma'));
-      expect(find.text('• Pilih jenjang yang boleh mendaftar sebagai tentor sebelum program diterbitkan.'), findsOneWidget);
       expect(find.text('• Pilih jenjang yang boleh mendaftar sebagai peserta sebelum program diterbitkan.'), findsNothing);
+      expect(find.byKey(const ValueKey('lencana-galat-tentor')), findsOneWidget);
+      expect(find.byKey(const ValueKey('lencana-galat-fasilitator')), findsOneWidget);
+      expect(find.byKey(const ValueKey('lencana-galat-peserta')), findsNothing);
       await ketuk(tester, _simpan);
       expect(r.panggilan, isEmpty);
+      // Simpan ditolak: tab tentor (peran pertama yang bergalat) dibuka dengan daftar galatnya.
+      expect(find.text('• Pilih jenjang yang boleh mendaftar sebagai tentor sebelum program diterbitkan.'), findsOneWidget);
     });
 
     testWidgets('seminar: hanya peserta yang dipilih; staf dikirim apa adanya', (tester) async {

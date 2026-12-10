@@ -67,7 +67,11 @@ GoRouter routerAdmin({String lokasi = '/admin/program', bool shell = false}) {
     path: '/admin/program',
     builder: (context, state) => const HalamanDaftarProgram(),
     routes: [
-      GoRoute(path: ':id', builder: (context, state) => HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab'])),
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab'], bagian: state.uri.queryParameters['bagian']),
+      ),
     ],
   );
   return GoRouter(
@@ -127,8 +131,15 @@ class PerekamSimpan {
     return hasil;
   }
 
-  KonteksLangkah konteks(ProgramBimbel program, {bool bacaSaja = false}) =>
-      KonteksLangkah(program: program, bacaSaja: bacaSaja, simpan: simpan, padaBerubah: perubahanBerganti.add, padaTulisSendiri: (_) {});
+  KonteksLangkah konteks(ProgramBimbel program, {bool bacaSaja = false, PermintaanBagian? bagian, Map<String, int> peringatanBagian = const {}}) => KonteksLangkah(
+    program: program,
+    bacaSaja: bacaSaja,
+    simpan: simpan,
+    padaBerubah: perubahanBerganti.add,
+    padaTulisSendiri: (_) {},
+    bagian: bagian,
+    peringatanBagian: peringatanBagian,
+  );
 }
 
 /// Pasang satu langkah langsung (tanpa kerangka editor) di dalam Scaffold.

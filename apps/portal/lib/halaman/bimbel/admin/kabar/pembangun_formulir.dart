@@ -13,6 +13,9 @@ import 'susunan_kabar.dart';
 /// syarat tampil, dan opsinya tidak bisa diubah (label, keterangan, dan label opsi masih boleh). Selama ada pertanyaan
 /// terkunci, urutan tidak bisa diubah dan pertanyaan baru tidak boleh wajib. Paling banyak 20 pertanyaan dan 2 unggah berkas.
 /// Pertanyaan pilihan bisa memakai opsi siap pakai Ya/Tidak atau Skala 1-5 (pilihan tunggal, lihat [opsiSkala5]).
+///
+/// Tiap kartu pertanyaan bisa diciutkan menjadi satu baris (nomor, jenis, dan teks pertanyaan) supaya formulir panjang
+/// mudah ditelusuri; "Ciutkan semua" dan "Buka semua" berlaku untuk semuanya. Isian yang diciutkan tidak hilang.
 class PembangunFormulir extends StatefulWidget {
   const PembangunFormulir({super.key, required this.awal, required this.padaUbah, this.terkunci = 0, this.aktif = true});
 
@@ -28,6 +31,11 @@ class PembangunFormulir extends StatefulWidget {
 class _PembangunFormulirState extends State<PembangunFormulir> {
   late List<PertanyaanKabar> _p = [...widget.awal];
   final Map<String, TextEditingController> _kendali = {};
+
+  /// Id pertanyaan yang sedang diciutkan.
+  final Set<String> _ciut = {};
+
+  void _lipat(String id) => setState(() => _ciut.contains(id) ? _ciut.remove(id) : _ciut.add(id));
 
   @override
   void dispose() {
@@ -79,9 +87,20 @@ class _PembangunFormulirState extends State<PembangunFormulir> {
     final tema = Theme.of(context).textTheme;
     final jumlahBerkas = _p.where((p) => p.jenis == JenisPertanyaan.berkas).length;
     final bisaTambah = widget.aktif && bisaTambahPertanyaan(_p);
+    final semuaCiut = _p.isNotEmpty && _p.every((p) => _ciut.contains(p.id));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_p.length > 1)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              key: const ValueKey('lipat-semua-pertanyaan'),
+              onPressed: () => setState(() => semuaCiut ? _ciut.clear() : _ciut.addAll(_p.map((p) => p.id))),
+              icon: Icon(semuaCiut ? Icons.unfold_more : Icons.unfold_less),
+              label: Text(semuaCiut ? 'Buka semua' : 'Ciutkan semua'),
+            ),
+          ),
         for (var i = 0; i < _p.length; i++)
           Padding(
             key: ValueKey('pertanyaan-${_p[i].id}'),
@@ -134,6 +153,7 @@ class _PembangunFormulirState extends State<PembangunFormulir> {
     final aktif = widget.aktif;
     final bolehUrut = aktif && widget.terkunci == 0;
     final tema = Theme.of(context).textTheme;
+    final ciut = _ciut.contains(p.id);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -143,7 +163,27 @@ class _PembangunFormulirState extends State<PembangunFormulir> {
           children: [
             Row(
               children: [
-                Expanded(child: Text('Pertanyaan ${i + 1} · ${p.jenis.label}', style: tema.titleSmall)),
+                IconButton(
+                  key: ValueKey('lipat-pertanyaan-${p.id}'),
+                  tooltip: ciut ? 'Buka pertanyaan ${i + 1}' : 'Ciutkan pertanyaan ${i + 1}',
+                  onPressed: () => _lipat(p.id),
+                  icon: Icon(ciut ? Icons.expand_more : Icons.expand_less),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Pertanyaan ${i + 1} · ${p.jenis.label}', style: tema.titleSmall),
+                      if (ciut)
+                        Text(
+                          p.label.trim().isEmpty ? '(pertanyaan belum ditulis)' : p.label.trim(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
+                        ),
+                    ],
+                  ),
+                ),
                 if (terkunci) const Tooltip(message: 'Sudah dijawab: hanya teks yang bisa diubah', child: Icon(Icons.lock_outline, size: 20)),
                 IconButton(
                   tooltip: 'Naikkan',
@@ -162,63 +202,70 @@ class _PembangunFormulirState extends State<PembangunFormulir> {
                 ),
               ],
             ),
-            const SizedBox(height: Jarak.s2),
-            TextField(
-              controller: _c('${p.id}/label', p.label),
-              enabled: aktif,
-              maxLength: Kontrak.batasKabarLabelMaks,
-              decoration: const InputDecoration(labelText: 'Pertanyaan'),
-              onChanged: (v) => _ganti(i, _p[i].salin(label: v)),
-            ),
-            TextField(
-              controller: _c('${p.id}/keterangan', p.keterangan),
-              enabled: aktif,
-              maxLength: Kontrak.batasKabarKeteranganMaks,
-              decoration: const InputDecoration(labelText: 'Keterangan (opsional)'),
-              onChanged: (v) => _ganti(i, _p[i].salin(keterangan: v)),
-            ),
-            SegmentedButton<JenisPertanyaan>(
-              segments: [
-                for (final j in JenisPertanyaan.values)
-                  ButtonSegment(
-                    value: j,
-                    label: Text(j.label),
-                    enabled: j == p.jenis || j != JenisPertanyaan.berkas || bisaTambahBerkas(_p),
-                  ),
-              ],
-              selected: {p.jenis},
-              onSelectionChanged: aktif && !terkunci ? (s) => _ganti(i, gantiJenisPertanyaan(_p[i], s.first)) : null,
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Wajib diisi'),
-              subtitle: !terkunci && widget.terkunci > 0 ? const Text('Pertanyaan baru pada formulir yang sudah dijawab tidak boleh wajib.') : null,
-              value: p.wajib,
-              onChanged: aktif && !terkunci && widget.terkunci == 0 ? (v) => _ganti(i, _p[i].salin(wajib: v)) : null,
-            ),
-            if (p.jenis == JenisPertanyaan.pilihan) ..._opsi(context, i, aktif: aktif, terkunci: terkunci),
-            if (p.jenis == JenisPertanyaan.teks)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Jarak.s2),
-                child: TextField(
-                  controller: _c('${p.id}/maks', '${p.maksTeks}'),
-                  enabled: aktif && !terkunci,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(labelText: 'Batas karakter jawaban', helperText: '1 sampai ${Kontrak.batasKabarTeksMaks}.'),
-                  onChanged: (v) {
-                    final n = int.tryParse(v.trim());
-                    _ganti(i, n == null ? _p[i].salin(maks: 0) : _p[i].salin(maks: n));
-                  },
-                ),
-              ),
-            if (p.jenis == JenisPertanyaan.berkas)
-              Text('Anggota mengunggah satu berkas PDF, JPG, PNG, atau WebP, paling besar 2 MB.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
-            _syarat(i, aktif: aktif && !terkunci),
+            if (!ciut) ..._isiKartu(context, i, p, aktif: aktif, terkunci: terkunci),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _isiKartu(BuildContext context, int i, PertanyaanKabar p, {required bool aktif, required bool terkunci}) {
+    final tema = Theme.of(context).textTheme;
+    return [
+      const SizedBox(height: Jarak.s2),
+      TextField(
+        controller: _c('${p.id}/label', p.label),
+        enabled: aktif,
+        maxLength: Kontrak.batasKabarLabelMaks,
+        decoration: const InputDecoration(labelText: 'Pertanyaan'),
+        onChanged: (v) => _ganti(i, _p[i].salin(label: v)),
+      ),
+      TextField(
+        controller: _c('${p.id}/keterangan', p.keterangan),
+        enabled: aktif,
+        maxLength: Kontrak.batasKabarKeteranganMaks,
+        decoration: const InputDecoration(labelText: 'Keterangan (opsional)'),
+        onChanged: (v) => _ganti(i, _p[i].salin(keterangan: v)),
+      ),
+      SegmentedButton<JenisPertanyaan>(
+        segments: [
+          for (final j in JenisPertanyaan.values)
+            ButtonSegment(
+              value: j,
+              label: Text(j.label),
+              enabled: j == p.jenis || j != JenisPertanyaan.berkas || bisaTambahBerkas(_p),
+            ),
+        ],
+        selected: {p.jenis},
+        onSelectionChanged: aktif && !terkunci ? (s) => _ganti(i, gantiJenisPertanyaan(_p[i], s.first)) : null,
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Wajib diisi'),
+        subtitle: !terkunci && widget.terkunci > 0 ? const Text('Pertanyaan baru pada formulir yang sudah dijawab tidak boleh wajib.') : null,
+        value: p.wajib,
+        onChanged: aktif && !terkunci && widget.terkunci == 0 ? (v) => _ganti(i, _p[i].salin(wajib: v)) : null,
+      ),
+      if (p.jenis == JenisPertanyaan.pilihan) ..._opsi(context, i, aktif: aktif, terkunci: terkunci),
+      if (p.jenis == JenisPertanyaan.teks)
+        Padding(
+          padding: const EdgeInsets.only(bottom: Jarak.s2),
+          child: TextField(
+            controller: _c('${p.id}/maks', '${p.maksTeks}'),
+            enabled: aktif && !terkunci,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(labelText: 'Batas karakter jawaban', helperText: '1 sampai ${Kontrak.batasKabarTeksMaks}.'),
+            onChanged: (v) {
+              final n = int.tryParse(v.trim());
+              _ganti(i, n == null ? _p[i].salin(maks: 0) : _p[i].salin(maks: n));
+            },
+          ),
+        ),
+      if (p.jenis == JenisPertanyaan.berkas)
+        Text('Anggota mengunggah satu berkas PDF, JPG, PNG, atau WebP, paling besar 2 MB.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
+      _syarat(i, aktif: aktif && !terkunci),
+    ];
   }
 
   List<Widget> _opsi(BuildContext context, int i, {required bool aktif, required bool terkunci}) {

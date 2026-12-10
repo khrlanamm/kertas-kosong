@@ -85,16 +85,15 @@ class _LangkahHadiahState extends ConsumerState<LangkahHadiah> {
     if (buka != null) {
       // Data kampanye terbaru (status dan judul) dari daftar, bila sudah ada di sana.
       final terbaru = ref.watch(kampanyeProgramProvider(widget.programId)).value?.where((k) => k.id == buka.id).firstOrNull ?? buka.kampanye;
-      return _bungkus(
-        EditorKampanye(
-          // Kunci hanya id: status yang berubah di tengah pembatalan tidak boleh memasang ulang editor (pesan dan
-          // kembali ke daftar sesudah pembatalan selesai akan hilang).
-          key: ValueKey('editor-${buka.id}'),
-          programId: widget.programId,
-          idKampanye: buka.id,
-          kampanye: terbaru,
-          padaSelesai: () => setState(() => _buka = null),
-        ),
+      // Editor mengatur guliran sendiri: bilah aksinya menempel di atas.
+      return EditorKampanye(
+        // Kunci hanya id: status yang berubah di tengah pembatalan tidak boleh memasang ulang editor (pesan dan
+        // kembali ke daftar sesudah pembatalan selesai akan hilang).
+        key: ValueKey('editor-${buka.id}'),
+        programId: widget.programId,
+        idKampanye: buka.id,
+        kampanye: terbaru,
+        padaSelesai: () => setState(() => _buka = null),
       );
     }
     final kampanye = ref.watch(kampanyeProgramProvider(widget.programId));

@@ -4,30 +4,93 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftaran.dart';
+import 'package:portal/halaman/bimbel/admin/widget_program.dart' show PermintaanBagian;
 
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
 
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
+Finder _tab(String peran) => find.byKey(ValueKey('tab-pendaftaran-$peran'));
 const _asal = 'https://portal.contoh.id';
 
-Future<PerekamSimpan> _pasang(WidgetTester tester, ProgramBimbel p, {double lebar = 390, double tinggi = 844, double skala = 1, bool bacaSaja = false}) =>
-    pasangLangkah(tester, (r) => LangkahPendaftaran(konteks: r.konteks(p, bacaSaja: bacaSaja), asalTautan: _asal), lebar: lebar, tinggi: tinggi, skala: skala);
+Future<PerekamSimpan> _pasang(
+  WidgetTester tester,
+  ProgramBimbel p, {
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1,
+  bool bacaSaja = false,
+  PermintaanBagian? bagian,
+  Map<String, int> peringatanBagian = const {},
+}) => pasangLangkah(
+  tester,
+  (r) => LangkahPendaftaran(konteks: r.konteks(p, bacaSaja: bacaSaja, bagian: bagian, peringatanBagian: peringatanBagian), asalTautan: _asal),
+  lebar: lebar,
+  tinggi: tinggi,
+  skala: skala,
+);
+
+/// Buka tab peran [peran] (bimbel).
+Future<void> _bukaTab(WidgetTester tester, String peran) async {
+  await gulirKeAwal(tester);
+  await ketuk(tester, _tab(peran));
+}
 
 void main() {
   setUpAll(siapkanLokal);
 
-  testWidgets('bimbel: tiga kartu peran dengan isian dari program', (tester) async {
+  testWidgets('bimbel: tab Peserta, Tentor, Fasilitator; hanya kartu terpilih yang dibangun, isian bertahan saat berganti tab', (tester) async {
     await _pasang(tester, programUbah());
+    for (final peran in ['peserta', 'tentor', 'fasilitator']) {
+      expect(_tab(peran), findsOneWidget, reason: peran);
+    }
     expect(find.text('Pendaftaran Peserta'), findsOneWidget);
-    expect(find.text('Pendaftaran Tentor'), findsOneWidget);
-    expect(find.text('Pendaftaran Fasilitator'), findsOneWidget);
+    expect(find.text('Pendaftaran Tentor'), findsNothing);
+    expect(find.text('Pendaftaran Fasilitator'), findsNothing);
     expect(tester.widget<TextField>(_kolom('Kuota peserta (1 sampai 300)')).controller!.text, '200');
-    expect(tester.widget<TextField>(_kolom('Kuota tentor (1 sampai 300)')).controller!.text, '14');
     expect(find.text('Seleksi manual'), findsOneWidget);
-    expect(find.text('Seleksi tentor dan fasilitator selalu manual oleh panitia.'), findsNWidgets(2));
     expect(tester.widget<TextField>(_kolom('Pertanyaan peserta 1')).controller!.text, 'Dari mana kamu tahu program ini?');
+
+    await _bukaTab(tester, 'tentor');
+    expect(find.text('Pendaftaran Tentor'), findsOneWidget);
+    expect(find.text('Pendaftaran Peserta'), findsNothing);
+    expect(tester.widget<TextField>(_kolom('Kuota tentor (1 sampai 300)')).controller!.text, '14');
+    expect(find.text('Seleksi tentor dan fasilitator selalu manual oleh panitia.'), findsOneWidget);
+    await isi(tester, _kolom('Kuota tentor (1 sampai 300)'), '20');
+
+    await _bukaTab(tester, 'fasilitator');
+    expect(find.text('Pendaftaran Fasilitator'), findsOneWidget);
+    await _bukaTab(tester, 'tentor');
+    expect(tester.widget<TextField>(_kolom('Kuota tentor (1 sampai 300)')).controller!.text, '20');
+    expect(find.text('Belum disimpan'), findsOneWidget);
+  });
+
+  testWidgets('tab dari permintaan bagian (tautan panel kesiapan); lencana kesiapan per peran', (tester) async {
+    await _pasang(tester, programUbah(), bagian: const PermintaanBagian('fasilitator', 1), peringatanBagian: {'tentor': 2});
+    expect(find.text('Pendaftaran Fasilitator'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lencana-kesiapan-tentor')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lencana-kesiapan-peserta')), findsNothing);
+    expect(find.byKey(const ValueKey('lencana-kesiapan-fasilitator')), findsNothing);
+  });
+
+  testWidgets('simpan dengan galat: tab peran pertama yang bergalat dibuka dan daftar galatnya terlihat', (tester) async {
+    final r = await _pasang(tester, programUbah());
+    await _bukaTab(tester, 'fasilitator');
+    await isi(tester, _kolom('Kuota fasilitator (1 sampai 300)'), '999');
+    await _bukaTab(tester, 'peserta');
+    expect(find.byKey(const ValueKey('lencana-galat-fasilitator')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('lencana-galat-fasilitator')), matching: find.text('1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lencana-galat-peserta')), findsNothing);
+    expect(find.text('• Kuota harus 1 sampai 300.'), findsNothing, reason: 'kartu fasilitator tidak dibangun');
+
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, isEmpty);
+    expect(find.text('Pendaftaran Fasilitator'), findsOneWidget);
+    final galat = find.text('• Kuota harus 1 sampai 300.');
+    expect(galat, findsOneWidget);
+    final y = tester.getCenter(galat).dy;
+    expect(y, inInclusiveRange(0, 844), reason: 'daftar galat digulir ke layar');
   });
 
   testWidgets('seminar: hanya kartu peserta, tanpa panduan, kuota boleh lebih dari 300', (tester) async {
@@ -57,8 +120,10 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await _pasang(tester, programUbah());
     expect(find.text('$_asal/program/prog-uji-2027/daftar/peserta'), findsOneWidget);
-    expect(find.text('$_asal/program/prog-uji-2027/daftar/tentor'), findsOneWidget);
+    await _bukaTab(tester, 'fasilitator');
     expect(find.text('$_asal/program/prog-uji-2027/daftar/fasilitator'), findsOneWidget);
+    await _bukaTab(tester, 'tentor');
+    expect(find.text('$_asal/program/prog-uji-2027/daftar/tentor'), findsOneWidget);
     await ketuk(tester, find.text('Salin tautan tentor'));
     expect(disalin, ['$_asal/program/prog-uji-2027/daftar/tentor']);
     expect(find.text('Tautan disalin.'), findsOneWidget);
@@ -67,7 +132,7 @@ void main() {
   testWidgets('tanpa asal http(s) (mis. di tes) tautan berupa jalur saja; seminar memakai halaman program', (tester) async {
     await pasangLangkah(tester, (r) => LangkahPendaftaran(konteks: r.konteks(programDraf())));
     expect(find.text('/program/prog-uji-2027/daftar/peserta'), findsOneWidget);
-    expect(find.text('Tautan baru bisa dipakai peserta setelah program diterbitkan.'), findsNWidgets(3));
+    expect(find.text('Tautan baru bisa dipakai peserta setelah program diterbitkan.'), findsOneWidget);
     await pasangLangkah(tester, (r) => LangkahPendaftaran(konteks: r.konteks(programSeminar())));
     expect(find.text('/program/seminar-1'), findsOneWidget);
     expect(jalurTautanDaftar(programSeminar(), PeranProgram.peserta), '/program/seminar-1');
@@ -77,6 +142,7 @@ void main() {
     final program = programUbah();
     final r = await _pasang(tester, program);
     await ketuk(tester, find.text('Otomatis'));
+    await _bukaTab(tester, 'tentor');
     await isi(tester, _kolom('Kuota tentor (1 sampai 300)'), '20');
     await ketuk(tester, _simpan);
     final p = r.panggilan.single.perubahan;
@@ -165,7 +231,8 @@ void main() {
   testWidgets('data otomatis: tertutup di awal, di atas pertanyaan, dan data status mengikuti centang', (tester) async {
     await _pasang(tester, programUbah());
     Finder diKartu(String peran, String teks) => find.descendant(of: find.byKey(ValueKey('data-otomatis-$peran')), matching: find.text(teks));
-    for (final peran in ['peserta', 'tentor', 'fasilitator']) {
+    for (final peran in ['tentor', 'fasilitator', 'peserta']) {
+      await _bukaTab(tester, peran);
       expect(diKartu(peran, 'Data otomatis'), findsOneWidget, reason: peran);
       expect(diKartu(peran, 'Nomor WhatsApp'), findsNothing, reason: '$peran: tertutup di awal');
     }
@@ -207,6 +274,7 @@ void main() {
     expect(diKartu('peserta', 'S2: universitas, fakultas, program studi, tahun masuk'), findsOneWidget);
     expect(diKartu('peserta', 'Centang status yang boleh mendaftar untuk melihat data status yang ikut.'), findsNothing);
 
+    await _bukaTab(tester, 'tentor');
     await ketuk(tester, diKartu('tentor', 'Data otomatis'));
     for (final teks in [
       'Mapel yang ingin dipegang (1 sampai 3)',
@@ -253,23 +321,29 @@ void main() {
         await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '999');
         // Kotak data otomatis ikut diukur dalam keadaan terbuka.
         await ketuk(tester, find.text('Data otomatis').first);
-        // Telusuri ketiga bagian peran bertahap sampai tombol Simpan di paling bawah.
+        // Telusuri kartu peserta bertahap sampai tombol Simpan di paling bawah, lalu kartu tentor dan fasilitator.
         await gulirKeAwal(tester);
         final h = await telusuriSemua(tester);
         expect(h.teks, containsAll([
+          'Peserta',
+          'Tentor',
+          'Fasilitator',
           'Pendaftaran Peserta',
           'Data otomatis',
           'Izin orang tua atau wali (pendaftar di bawah 18 tahun)',
           'Pertanyaan tambahan (1 dari 15)',
           'Salin tautan peserta',
           '• Kuota harus 1 sampai 300.',
-          'Pendaftaran Tentor',
-          'Salin tautan tentor',
-          'Pendaftaran Fasilitator',
-          'Salin tautan fasilitator',
           'Simpan',
           'Belum disimpan',
         ]));
+        for (final peran in ['tentor', 'fasilitator']) {
+          await _bukaTab(tester, peran);
+          expect(tester.takeException(), isNull);
+          final s = await telusuriSemua(tester);
+          final nama = peran == 'tentor' ? 'Tentor' : 'Fasilitator';
+          expect(s.teks, containsAll(['Pendaftaran $nama', 'Salin tautan $peran', 'Simpan']), reason: peran);
+        }
         await _pasang(tester, programSeminar(), lebar: lebar, tinggi: tinggi, skala: skala);
         final s = await telusuriSemua(tester);
         expect(s.teks, containsAll(['Pendaftaran Peserta', 'Siswa yang ikut acara.', 'Kuota peserta (kosong atau 0 = tanpa batas)', 'Salin tautan peserta', 'Simpan']));
