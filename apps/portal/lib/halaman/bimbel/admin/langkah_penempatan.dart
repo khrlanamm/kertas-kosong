@@ -19,7 +19,7 @@ import 'penempatan/panel_peringatan.dart';
 import 'penempatan/papan.dart';
 import 'penempatan/pemilih_orang.dart';
 import 'penempatan/sel_penempatan.dart';
-import 'widget_program.dart' show KepalaLangkah, programBacaSaja;
+import 'widget_program.dart' show KepalaLangkah, LaporBerubah, programBacaSaja;
 
 /// Langkah "Penempatan" (bimbel): matriks mapel x [tentor tiap kelas, fasilitator]. Isian disimpan sekaligus lewat `aturSlot`
 /// (semua-atau-tidak). Hanya tersedia setelah pertemuan dibuat di langkah Struktur.
@@ -32,7 +32,7 @@ class LangkahPenempatan extends ConsumerStatefulWidget {
   ConsumerState<LangkahPenempatan> createState() => _LangkahPenempatanState();
 }
 
-class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
+class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with LaporBerubah<LangkahPenempatan> {
   /// Isi yang sedang diedit dan isi yang dianggap tersimpan di server, per id slot.
   Map<String, SlotPenempatan> _lokal = {};
   Map<String, SlotPenempatan> _dasar = {};
@@ -349,6 +349,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> {
     final targetFasilitator = mapelUnik(urut).length;
     final hasil = periksaPenempatan(slot: urut, kandidat: kandidat, targetTentor: targetTentor, targetFasilitator: targetFasilitator);
     final berubah = slotBerubah(urut, _dasar);
+    laporBerubah(berubah.isNotEmpty);
     final berubahIds = berubah.toSet();
     final adaKeras = hasil.peringatan.any((x) => !x.lunak);
     final aktif = !bacaSaja && !_sibuk;

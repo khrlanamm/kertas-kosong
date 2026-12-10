@@ -13,6 +13,7 @@ import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import 'jadwal/pindah_langkah.dart';
 import 'langkah_absen_seminar.dart';
 import 'langkah_info.dart';
 import 'langkah_jadwal.dart';
@@ -196,8 +197,16 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _langkah = widget.tab ?? 'info';
       _bagian = _mintaBagian(widget.bagian);
     } else if (lama.tab != widget.tab && widget.tab != null && widget.tab != _langkah) {
-      _langkah = widget.tab!;
-      _bagian = _mintaBagian(widget.bagian);
+      if (_berubah) {
+        // Alamat berganti langkah (Back peramban, tautan) padahal ada perubahan: tanya dulu, langkah belum diganti.
+        final tujuan = widget.tab!;
+        final bagian = widget.bagian;
+        final bagianLama = lama.bagian;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _pindahDariAlamat(tujuan, bagian, bagianLama));
+      } else {
+        _langkah = widget.tab!;
+        _bagian = _mintaBagian(widget.bagian);
+      }
     } else if (lama.bagian != widget.bagian && widget.bagian != null && widget.bagian != _bagian?.bagian) {
       // Alamat berganti bagian di langkah yang sama (Back peramban, tautan): buka bagian itu.
       _bagian = _mintaBagian(widget.bagian);
@@ -239,6 +248,24 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _peringatan = const [];
     });
     _ke(Rute.adminProgramEditor(widget.programId, langkah: id, bagian: bagian));
+  }
+
+  /// Alamat menunjuk langkah [tujuan] saat langkah ini punya perubahan. Batal: alamat dikembalikan ke langkah yang sedang
+  /// dibuka (dengan [bagianLama]); buang: pindah ke [tujuan].
+  Future<void> _pindahDariAlamat(String tujuan, String? bagian, String? bagianLama) async {
+    if (!mounted || tujuan == _langkah) return;
+    final ya = await _bolehBuang('Pindah langkah?', 'Buang dan pindah');
+    if (!mounted) return;
+    if (!ya) {
+      _ke(Rute.adminProgramEditor(widget.programId, langkah: _langkah, bagian: bagianLama));
+      return;
+    }
+    setState(() {
+      _langkah = tujuan;
+      _bagian = _mintaBagian(bagian);
+      _berubah = false;
+      _peringatan = const [];
+    });
   }
 
   Future<void> _kembali() async {
@@ -333,7 +360,15 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       judul: def.label,
       keterangan: def.id == 'info' && !p.bimbel ? _keteranganInfoSeminar : def.keterangan,
       kelompok: _kelompok(def.id),
-      child: langkah,
+      // Langkah tanpa KonteksLangkah (Jadwal, Penempatan, Hadiah, Kabar) melapor perubahannya lewat saluran ini, dan meminta
+      // pindah langkah (mis. "Ke langkah Struktur") lewat PindahLangkahNotification.
+      child: NotificationListener<PindahLangkahNotification>(
+        onNotification: (n) {
+          _pilih(p, n.langkah, bagian: n.bagian);
+          return true;
+        },
+        child: SaluranBerubah(padaBerubah: konteks.padaBerubah, child: langkah),
+      ),
     );
   }
 

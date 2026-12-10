@@ -399,6 +399,62 @@ void main() {
     expect(find.byKey(const Key('sedang-dibuka-info')), findsOneWidget);
   });
 
+  testWidgets('Hadiah: kampanye baru yang sudah diisi menahan pindah langkah; yang masih kosong tidak', (tester) async {
+    await _buka(tester, programUbah(), tab: 'hadiah');
+    await ketuk(tester, find.text('Buat kampanye'));
+    await ketuk(tester, _langkah('poin'));
+    expect(find.text('Pindah langkah?'), findsNothing);
+    expect(_kolom('Poin hadir'), findsOneWidget);
+
+    await ketuk(tester, _langkah('hadiah'));
+    await ketuk(tester, find.text('Buat kampanye'));
+    await isi(tester, _kolom('Judul kampanye'), 'Juara Kuis');
+    expect(find.text('Belum disimpan'), findsWidgets);
+    await ketuk(tester, _langkah('poin'));
+    expect(find.text('Pindah langkah?'), findsOneWidget);
+    await ketuk(tester, find.text('Batal'));
+    expect(tester.widget<TextField>(_kolom('Judul kampanye')).controller!.text, 'Juara Kuis');
+    await ketuk(tester, _langkah('poin'));
+    await ketuk(tester, find.text('Buang dan pindah'));
+    expect(_kolom('Poin hadir'), findsOneWidget);
+    expect(find.text('Belum disimpan'), findsNothing);
+  });
+
+  testWidgets('Jadwal tanpa pertemuan: tombol Ke langkah Struktur membuka langkah Struktur', (tester) async {
+    final h = await _buka(tester, programDraf(timpa: {'pertemuanDibuat': false}), tab: 'jadwal');
+    await ketuk(tester, find.text('Ke langkah Struktur'));
+    expect(h.router.state.uri.queryParameters['tab'], 'struktur');
+    expect(find.byType(LangkahJadwal), findsNothing);
+    expect(find.text('Kelas'), findsWidgets);
+  });
+
+  testWidgets('alamat berganti langkah (Back peramban) saat ada perubahan: konfirmasi dulu, Batal mengembalikan alamat', (tester) async {
+    final h = await _buka(tester, programUbah(), tab: 'poin');
+    await isi(tester, _kolom('Poin hadir'), '30');
+    h.router.go('/admin/program/$idProgramContoh?tab=info');
+    await tester.pumpAndSettle();
+    expect(find.text('Pindah langkah?'), findsOneWidget);
+    await ketuk(tester, find.text('Batal'));
+    expect(tester.widget<TextField>(_kolom('Poin hadir')).controller!.text, '30');
+    expect(h.router.state.uri.queryParameters['tab'], 'poin');
+    expect(_kolom('Judul'), findsNothing);
+
+    h.router.go('/admin/program/$idProgramContoh?tab=info');
+    await tester.pumpAndSettle();
+    await ketuk(tester, find.text('Buang dan pindah'));
+    expect(_kolom('Judul'), findsOneWidget);
+    expect(h.router.state.uri.queryParameters['tab'], 'info');
+    expect(find.text('Belum disimpan'), findsNothing);
+  });
+
+  testWidgets('alamat berganti langkah tanpa perubahan: langsung pindah', (tester) async {
+    final h = await _buka(tester, programUbah(), tab: 'poin');
+    h.router.go('/admin/program/$idProgramContoh?tab=info');
+    await tester.pumpAndSettle();
+    expect(find.text('Pindah langkah?'), findsNothing);
+    expect(_kolom('Judul'), findsOneWidget);
+  });
+
   testWidgets('lihat sebagai siswa membuka halaman program', (tester) async {
     final h = await _buka(tester, programUbah());
     await ketuk(tester, find.byTooltip('Lihat sebagai siswa'));

@@ -5,6 +5,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_penempatan.dart';
 import 'package:portal/halaman/bimbel/admin/penempatan/papan.dart';
+import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/util/bimbel/penempatan.dart';
 
@@ -446,6 +447,18 @@ void main() {
       await ketukDi(tester, find.text('Buang perubahan'));
       expect(find.byKey(const ValueKey('orang-A_pk-dedi')), findsNothing);
       expect(find.text('Belum disimpan (1 slot)'), findsNothing);
+    });
+
+    testWidgets('melapor perubahan ke saluran editor program: memilih orang true, membuang false', (tester) async {
+      final lapor = <bool>[];
+      await pasang(tester, SaluranBerubah(padaBerubah: lapor.add, child: _widget), siapkan: isi(), tinggi: 3000);
+      expect(lapor, isEmpty);
+      await pilihOrang(tester, 'A_pk', 'dedi');
+      expect(lapor, [true]);
+      await pilihOrang(tester, 'B_pk', 'budi');
+      expect(lapor, [true], reason: 'nilai sama tidak dilaporkan ulang');
+      await ketukDi(tester, find.text('Buang perubahan'));
+      expect(lapor, [true, false]);
     });
 
     testWidgets('data baru dari server tidak menimpa isian yang belum disimpan', (tester) async {

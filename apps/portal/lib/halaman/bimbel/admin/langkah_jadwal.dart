@@ -19,7 +19,7 @@ import 'jadwal/grid_fase.dart';
 import 'jadwal/isian_cepat.dart';
 import 'jadwal/model_jadwal.dart';
 import 'jadwal/pindah_langkah.dart';
-import 'widget_program.dart' show KepalaLangkah;
+import 'widget_program.dart' show KepalaLangkah, LaporBerubah;
 
 /// Batas item per panggilan `aturJadwal` (kontrak bagian 8.3).
 const int _batasSekali = 100;
@@ -38,7 +38,7 @@ class LangkahJadwal extends ConsumerStatefulWidget {
   ConsumerState<LangkahJadwal> createState() => _LangkahJadwalState();
 }
 
-class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
+class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah<LangkahJadwal> {
   /// Perubahan lokal per id pertemuan.
   final Map<String, UbahanSel> _ubahan = {};
 
@@ -295,6 +295,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> {
     final jadwal = jadwalEfektif(server, _ubahan);
     final peringatan = _gabung(peringatanLokal(jadwal, slot), _peringatanServer);
     final berubah = _idBerubah(server);
+    laporBerubah(berubah.isNotEmpty);
     final papanSorot = _sorot.where(server.containsKey).toSet();
 
     final isi = <Widget>[

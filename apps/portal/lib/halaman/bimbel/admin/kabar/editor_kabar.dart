@@ -10,9 +10,10 @@ import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/kabar.dart';
+import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
-import '../widget_program.dart' show DaftarGalat, EditorMarkdown, TombolWaktu, pilihWaktuWib;
+import '../widget_program.dart' show DaftarGalat, EditorMarkdown, LaporBerubah, SaluranBerubah, TombolWaktu, pilihWaktuWib;
 import 'dialog_peringkat_tryout.dart';
 import 'hasil_kabar.dart';
 import 'pembangun_formulir.dart';
@@ -44,7 +45,7 @@ class EditorKabar extends ConsumerStatefulWidget {
   ConsumerState<EditorKabar> createState() => _EditorKabarState();
 }
 
-class _EditorKabarState extends ConsumerState<EditorKabar> {
+class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<EditorKabar> {
   late final TextEditingController _judul = TextEditingController(text: widget.kabar?.judul ?? '');
   late final TextEditingController _isi = TextEditingController(text: widget.kabar?.isi ?? '');
   late JenisKabar _jenis = widget.programId == null ? JenisKabar.info : (widget.kabar?.jenis ?? JenisKabar.info);
@@ -77,8 +78,27 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
   /// Banyak pertanyaan yang terkunci karena formulir sudah dijawab.
   int get _terkunci => _dijawab ? (widget.kabar?.formulir?.pertanyaan.length ?? 0) : 0;
 
+  /// Penjaga rute (`onExit`) untuk halaman Kabar umum. Di dalam editor program perubahan dilaporkan lewat [SaluranBerubah] dan
+  /// editor yang menjaga, jadi penanda ini tidak dipakai di sana (supaya tidak ada dua dialog).
+  late final PenandaSuntingan _penanda;
+
+  @override
+  void initState() {
+    super.initState();
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
+  }
+
+  void _lapor() {
+    laporBerubah(_berubah);
+    if (SaluranBerubah.maybeOf(context) == null) _penanda.atur(this, _berubah);
+  }
+
+  /// Perubahan sudah dibuang atau kabarnya dihapus: lepas penanda sebelum kembali ke daftar.
+  void _lepas() => _penanda.lepas(this);
+
   @override
   void dispose() {
+    _penanda.lepas(this);
     _judul.dispose();
     _isi.dispose();
     super.dispose();
@@ -205,7 +225,10 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
     final ya = await konfirmasi(context, judul: 'Hapus kabar?', isi: 'Kabar ini dihapus dan tidak bisa dikembalikan.', ya: 'Hapus', bahaya: true);
     if (!ya || !mounted) return;
     final ok = await _jalankan(() => ref.read(fungsiBimbelProvider).hapusKabar(widget.programId, widget.idKabar), 'Kabar dihapus.');
-    if (ok && mounted) widget.padaSelesai();
+    if (ok && mounted) {
+      _lepas();
+      widget.padaSelesai();
+    }
   }
 
   Future<bool> _jalankan(Future<Object?> Function() aksi, String berhasil) async {
@@ -227,6 +250,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
       final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan kabar ini belum disimpan.', ya: 'Buang', bahaya: true);
       if (!ya || !mounted) return;
     }
+    _lepas();
     widget.padaSelesai();
   }
 
@@ -353,6 +377,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> {
     final k = widget.kabar;
     final galat = _dicoba ? _galat() : const <String>[];
     final aktif = _aktif;
+    _lapor();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

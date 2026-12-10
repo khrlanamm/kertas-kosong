@@ -66,6 +66,58 @@ class KonteksLangkah {
   final PermintaanBagian? bagian;
 }
 
+/// Saluran laporan "ada perubahan yang belum disimpan" untuk langkah yang tidak memakai [KonteksLangkah] (Jadwal, Penempatan,
+/// editor Hadiah dan Kabar). Editor program memasangnya di atas isi langkah; di luar editor (mis. halaman `/admin/kabar` atau
+/// tes langkah mandiri) saluran ini tidak ada dan laporan diabaikan. Langkah melapor lewat [LaporBerubah].
+class SaluranBerubah extends InheritedWidget {
+  const SaluranBerubah({super.key, required this.padaBerubah, required super.child});
+
+  final ValueChanged<bool> padaBerubah;
+
+  /// Tanpa mendaftar sebagai pendengar: laporan tidak perlu membangun ulang langkah saat saluran berganti.
+  static SaluranBerubah? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<SaluranBerubah>();
+
+  @override
+  bool updateShouldNotify(SaluranBerubah lama) => false;
+}
+
+/// Pelapor perubahan untuk State langkah: panggil [laporBerubah] setiap build (atau setiap keadaan berganti). Laporan dikirim
+/// sesudah frame (aman dipanggil dari build), nilai yang sama tidak dikirim ulang, dan langkah yang dibuang saat masih
+/// melaporkan perubahan melaporkan `false` sesudah frame.
+mixin LaporBerubah<T extends StatefulWidget> on State<T> {
+  SaluranBerubah? _saluran;
+  bool _terkirim = false;
+  bool _terbaru = false;
+  bool _menunggu = false;
+
+  void laporBerubah(bool berubah) {
+    _terbaru = berubah;
+    if (mounted) _saluran = SaluranBerubah.maybeOf(context);
+    if (_menunggu || _saluran == null || _terbaru == _terkirim) return;
+    _menunggu = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _menunggu = false;
+        final saluran = _saluran;
+        if (saluran == null || !mounted || _terbaru == _terkirim) return;
+        _terkirim = _terbaru;
+        saluran.padaBerubah(_terkirim);
+      })
+      ..ensureVisualUpdate();
+  }
+
+  @override
+  void dispose() {
+    final saluran = _saluran;
+    if (saluran != null && _terkirim) {
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => saluran.padaBerubah(false))
+        ..ensureVisualUpdate();
+    }
+    super.dispose();
+  }
+}
+
 /// Program tidak boleh diubah lagi.
 bool programBacaSaja(ProgramBimbel p) => p.status == StatusProgram.selesai || p.status == StatusProgram.dihapus;
 

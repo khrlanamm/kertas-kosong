@@ -11,6 +11,7 @@ import '../../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../../tema.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
+import '../widget_program.dart' show LaporBerubah;
 import 'dialog_tryout.dart';
 import 'susunan_hadiah.dart';
 
@@ -29,7 +30,7 @@ class EditorKampanye extends ConsumerStatefulWidget {
   ConsumerState<EditorKampanye> createState() => _EditorKampanyeState();
 }
 
-class _EditorKampanyeState extends ConsumerState<EditorKampanye> {
+class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerubah<EditorKampanye> {
   late final TextEditingController _judul = TextEditingController(text: widget.kampanye?.judul ?? '');
   late final TextEditingController _keterangan = TextEditingController(text: widget.kampanye?.keterangan ?? '');
   late SumberKampanye? _sumber = widget.kampanye?.sumber;
@@ -90,6 +91,13 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> {
     if (t == null) return true;
     return t.judul != _judul.text.trim() || t.keterangan != _keterangan.text.trim() || t.sumber != _sumber;
   }
+
+  /// Kampanye baru sudah diisi sesuatu (judul, keterangan, tryout, atau penerima).
+  bool get _adaIsian => _judul.text.trim().isNotEmpty || _keterangan.text.trim().isNotEmpty || _sumber != null || _baris.isNotEmpty;
+
+  /// Yang dilaporkan ke editor program: kampanye baru begitu diisi, kampanye tersimpan bila berbeda dengan server, dan
+  /// kampanye yang dibatalkan tidak pernah (tidak bisa diubah lagi).
+  bool _perluDisimpan(List<Hadiah> tersimpan) => !_dibatalkan && (_baru ? _adaIsian : _berubah(tersimpan));
 
   bool _berubah(List<Hadiah> tersimpan) => _kepalaBerubah() || perubahanHadiah(tersimpan, _barisKini).isNotEmpty || _barisKini.any((b) => galatPoin(b.poin) != null);
 
@@ -430,6 +438,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> {
       _terisi = true;
       _aturBaris(barisDariHadiah(tersimpan, peserta));
     }
+    laporBerubah(_perluDisimpan(tersimpan));
     return PopScope(
       canPop: !_sibuk,
       child: Column(

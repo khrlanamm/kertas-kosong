@@ -7,6 +7,8 @@ import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/halaman/bimbel/admin/kabar/susunan_kabar.dart' show opsiSkala5, opsiYaMungkinTidak;
 import 'package:portal/halaman/bimbel/admin/langkah_kabar.dart';
 import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart' show pembuatIdKabarProvider;
+import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah;
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 
 import '../admin/bantu_langkah.dart' show isi, ketuk;
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -25,7 +27,8 @@ Kabar _kabarFixture(String nama) {
   return Kabar.dariMap(k.id, k.data, programId: idProgramContoh);
 }
 
-Future<FakeFungsiBimbel> _pasang(WidgetTester tester, {List<Kabar> kabar = const [], FakeFungsiBimbel? fungsi, ProgramBimbel? program}) async {
+/// [lapor]: pasang di dalam [SaluranBerubah] seperti di editor program, dan catat laporannya.
+Future<FakeFungsiBimbel> _pasang(WidgetTester tester, {List<Kabar> kabar = const [], FakeFungsiBimbel? fungsi, ProgramBimbel? program, List<bool>? lapor}) async {
   aturLayar(tester, 1280, 1000);
   final p = program ?? programContoh();
   final repo = FakeRepoBimbel()
@@ -41,7 +44,9 @@ Future<FakeFungsiBimbel> _pasang(WidgetTester tester, {List<Kabar> kabar = const
         ...overrideBimbel(repo: repo, fungsi: f, uid: uidAdminContoh, sekarang: sekarangKabar),
         pembuatIdKabarProvider.overrideWithValue(() => 'kab-uji'),
       ],
-      child: MaterialApp(home: Scaffold(body: LangkahKabar(program: p))),
+      child: MaterialApp(
+        home: Scaffold(body: lapor == null ? LangkahKabar(program: p) : SaluranBerubah(padaBerubah: lapor.add, child: LangkahKabar(program: p))),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -115,6 +120,40 @@ void main() {
     expect(p.data['sampaiMs'], isNull);
     expect(p.data['sasaran'], {'peran': <String>[], 'kelas': <String>[]});
     expect(p.data['formulir'], isNull);
+  });
+
+  group('perubahan belum disimpan', () {
+    PenandaSuntingan penanda(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(LangkahKabar))).read(suntinganBelumDisimpanProvider);
+
+    testWidgets('di editor program: melapor lewat saluran (diubah lalu disimpan), bukan lewat penanda rute', (tester) async {
+      final lapor = <bool>[];
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dibuat': true}, aksi: Kontrak.aksiKelolaKabarSimpan);
+      await _pasang(tester, fungsi: fungsi, lapor: lapor);
+      await ketuk(tester, find.text('Buat kabar'));
+      expect(lapor, isEmpty);
+      await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Libur nasional');
+      expect(lapor, [true]);
+      expect(penanda(tester).ada, isFalse, reason: 'editor program yang menjaga, jadi tidak ada dialog ganda');
+      await ketuk(tester, find.text('Simpan'));
+      expect(lapor, [true, false]);
+    });
+
+    testWidgets('tanpa editor program (halaman Kabar umum): dicatat di penanda rute, dilepas sesudah disimpan atau dibuang', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dibuat': true}, aksi: Kontrak.aksiKelolaKabarSimpan);
+      await _pasang(tester, fungsi: fungsi);
+      await ketuk(tester, find.text('Buat kabar'));
+      expect(penanda(tester).ada, isFalse);
+      await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Libur nasional');
+      expect(penanda(tester).ada, isTrue);
+      await ketuk(tester, find.text('Simpan'));
+      expect(penanda(tester).ada, isFalse);
+      await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Libur nasional lagi');
+      expect(penanda(tester).ada, isTrue);
+      await ketuk(tester, find.text('Daftar kabar'));
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Buang'));
+      expect(penanda(tester).ada, isFalse);
+    });
   });
 
   testWidgets('judul terlalu pendek tidak dikirim', (tester) async {
