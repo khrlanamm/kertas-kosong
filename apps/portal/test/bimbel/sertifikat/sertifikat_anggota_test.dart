@@ -12,11 +12,13 @@ import 'package:portal/data/providers.dart' show penggunaProvider;
 import 'package:portal/halaman/bimbel/sertifikat/halaman_sertifikat.dart';
 import 'package:portal/halaman/bimbel/sertifikat/halaman_verifikasi.dart';
 import 'package:portal/halaman/kabar/penjaga_kabar.dart';
+import 'package:portal/konfigurasi.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/util/bimbel/sertifikat.dart';
 import 'package:portal/widget/bilah_atas.dart';
 import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
+import 'package:portal/widget/merek.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -342,6 +344,14 @@ void main() {
   });
 
   group('/v verifikasi publik', () {
+    testWidgets('merek di atas membuka situs komunitas, bukan beranda portal', (tester) async {
+      final h = await _pasang(tester, awal: '/v/$_kode', masuk: false, verifikasi: {_kode: _verifikasiSah});
+      expect(find.byTooltip('Buka situs Kertas Kosong'), findsOneWidget);
+      await _ketuk(tester, find.byType(MerekTautan));
+      expect(h.dibuka, [Konfigurasi.urlWebsite]);
+      expect(h.router.state.uri.path, '/v/$_kode');
+    });
+
     testWidgets('sah, tanpa akun: semua data publik tampil, tanpa menu akun; kode berstrip huruf kecil dinormalkan', (tester) async {
       final h = await _pasang(tester, awal: '/v/7k3m-9qx2-hc5v', masuk: false, verifikasi: {_kode: _verifikasiSah});
       expect(find.text('Sertifikat sah'), findsOneWidget);

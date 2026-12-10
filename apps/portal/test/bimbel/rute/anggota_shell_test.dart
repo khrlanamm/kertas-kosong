@@ -1,8 +1,16 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show FontLoader;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/bimbel/anggota_shell.dart' show JudulBilahAnggota;
+import 'package:portal/tema.dart';
+import 'package:portal/widget/merek.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -60,7 +68,107 @@ List<String> _menuTampil(WidgetTester tester) {
   ];
 }
 
+/// Font portal asli, supaya lebar merek dan judul terukur seperti di peramban (font bawaan tes selebar 1 em per huruf).
+Future<void> _muatFont() async {
+  final pemuat = FontLoader(keluargaFont);
+  for (final berkas in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    final f = File('assets/fonts/PlusJakartaSans-$berkas.ttf');
+    if (f.existsSync()) pemuat.addFont(f.readAsBytes().then(ByteData.sublistView));
+  }
+  await pemuat.load();
+}
+
+/// Seperti [_buka] tetapi dengan tema asli portal (font Plus Jakarta Sans).
+Future<GoRouter> _bukaBertema(WidgetTester tester, {String lokasi = '/jadwal', double lebar = 390, double skala = 1.0, bool programAda = true}) async {
+  final k = _kasus.first;
+  final repo = repoUntuk(anggota: k.anggota, program: programAda ? programContoh() : null);
+  addTearDown(repo.tutup);
+  final router = routerShell(lokasi: lokasi);
+  addTearDown(router.dispose);
+  aturLayar(tester, lebar, 800);
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: [
+        ...overrideBimbel(repo: repo, fungsi: FakeFungsiBimbel(), uid: uidPesertaContoh, sekarang: waktuAktif),
+        penggunaPalsu(penggunaContoh()),
+      ],
+      child: MaterialApp.router(theme: buatTema(), routerConfig: router, builder: skalaBuilder(skala)),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return router;
+}
+
 void main() {
+  setUpAll(_muatFont);
+
+  group('merek di bilah atas', () {
+    testWidgets('ponsel 390 dp: merek bertulisan di kiri bilah, ketuk membuka beranda', (tester) async {
+      final router = await _bukaBertema(tester);
+      expect(find.byType(MerekTautan), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Kertas Kosong')), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('KOMUNITAS')), findsOneWidget);
+      // Merek di kiri, sebelum menu akun.
+      expect(tester.getRect(find.byType(MerekTautan)).left, lessThan(Jarak.s4));
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byType(MerekTautan));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/beranda');
+      expect(find.text('isi /beranda'), findsOneWidget);
+    });
+
+    testWidgets('tablet 768 dp: merek bertulisan dan nama program berdampingan', (tester) async {
+      await _bukaBertema(tester, lebar: 768);
+      expect(find.text('Kertas Kosong'), findsOneWidget);
+      expect(find.text('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
+      expect(tester.getRect(find.text('Bimbel UTBK Angkatan Contoh')).left, greaterThan(tester.getRect(find.text('Kertas Kosong')).right));
+    });
+
+    testWidgets('teks diperbesar atau layar di bawah 360 dp: tanda kertas saja, tetap bisa diketuk, nama program tampil', (tester) async {
+      for (final (lebar, skala) in [(390.0, 2.0), (359.0, 1.0), (1280.0, 2.0)]) {
+        final router = await _bukaBertema(tester, lebar: lebar, skala: skala);
+        expect(find.byType(MerekTautan), findsOneWidget, reason: '$lebar $skala');
+        expect(find.text('Kertas Kosong'), findsNothing, reason: '$lebar $skala');
+        expect(find.text('Bimbel UTBK Angkatan Contoh'), findsOneWidget, reason: '$lebar $skala');
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byType(MerekTautan));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/beranda', reason: '$lebar $skala');
+      }
+    });
+
+    testWidgets('layar lebar: satu bilah atas selebar layar di atas rel; rel tanpa logo', (tester) async {
+      final router = await _bukaBertema(tester, lebar: 1280);
+      expect(find.byType(AppBar), findsOneWidget);
+      final bilah = tester.getRect(find.byType(AppBar));
+      expect(bilah.left, 0);
+      expect(bilah.width, 1280);
+      expect(bilah.height, 56, reason: 'tinggi bilah sama dengan bilah lama');
+      expect(tester.getRect(find.byType(NavigationRail)).top, greaterThanOrEqualTo(bilah.bottom));
+      expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).leading, isNull);
+      expect(find.descendant(of: find.byType(NavigationRail), matching: find.byType(MerekPortal)), findsNothing);
+      expect(find.text('Kertas Kosong'), findsOneWidget);
+      expect(find.text('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
+      expect(find.byTooltip('Akun'), findsOneWidget);
+      await tester.tap(find.byType(MerekTautan));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/beranda');
+    });
+
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        testWidgets('tanpa overflow dengan font asli pada $lebar x $tinggi, skala $skala', (tester) async {
+          await _bukaBertema(tester, lebar: lebar, skala: skala);
+          expect(tester.takeException(), isNull);
+          expect(find.byType(JudulBilahAnggota), findsOneWidget);
+          // Merek muat di tinggi bilah.
+          expect(tester.getRect(find.byType(MerekTautan)).height, lessThanOrEqualTo(56));
+        });
+      }
+    }
+  });
+
   group('menu menurut peran', () {
     for (final k in _kasus) {
       testWidgets(k.nama, (tester) async {
@@ -156,8 +264,10 @@ void main() {
   });
 
   group('bilah atas', () {
+    // 768 dp: masih bilah bawah, tetapi cukup lebar untuk merek bertulisan dan nama program. Di ponsel sempit nama program
+    // mengalah pada merek (lihat JudulBilahAnggota).
     testWidgets('menampilkan nama program dan menu akun', (tester) async {
-      await _buka(tester, _kasus.first);
+      await _buka(tester, _kasus.first, lebar: 768, tinggi: 1024);
       expect(find.text('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
       expect(find.byTooltip('Akun'), findsOneWidget);
       // Sasaran sentuh menu akun minimal 48 dp.
@@ -167,12 +277,12 @@ void main() {
     });
 
     testWidgets('tanpa program terbaca: judul Portal Bimbel', (tester) async {
-      await _buka(tester, _kasus.first, programAda: false);
+      await _buka(tester, _kasus.first, programAda: false, lebar: 768, tinggi: 1024);
       expect(find.text('Portal Bimbel'), findsOneWidget);
     });
 
     testWidgets('admin tanpa konteks: judul Portal Bimbel', (tester) async {
-      await _buka(tester, _kasus[3]);
+      await _buka(tester, _kasus[3], lebar: 768, tinggi: 1024);
       expect(find.text('Portal Bimbel'), findsOneWidget);
     });
 

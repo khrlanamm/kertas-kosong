@@ -35,7 +35,7 @@ const Map<PeranProgram, List<_ItemMenu>> _menuPeran = {
 /// Lebar mulai dari mana menu pindah dari bilah bawah ke rel samping.
 const double lebarRelAnggota = 900;
 
-/// Cangkang halaman anggota program: bilah atas kecil (nama program dan menu akun) dan menu per peran, berupa bilah bawah
+/// Cangkang halaman anggota program: bilah atas (merek ke beranda, nama program, dan menu akun) dan menu per peran, berupa bilah bawah
 /// di layar sempit dan rel samping di layar lebar (pola sama dengan `AdminShell`). Rel layar lebar mendapat item tambahan
 /// "Konsultasi" bila anggota diterima dan programnya membuka Konsultasi Jurusan; bilah bawah ponsel tetap paling banyak lima
 /// item (keputusan pemilik), dan di sana halaman itu dibuka lewat kartu di beranda.
@@ -63,28 +63,20 @@ class AnggotaShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final konteks = ref.watch(konteksSayaProvider).value;
-    final lebar = MediaQuery.sizeOf(context).width >= lebarRelAnggota;
+    final lebarLayar = MediaQuery.sizeOf(context).width;
+    final lebar = lebarLayar >= lebarRelAnggota;
     final menu = _menuUntuk(konteks, lebar: lebar);
     final terpilih = _terpilih(menu);
     final judul = konteks?.program?.judul.trim() ?? '';
-    // Di layar sempit tanda kertas ada di kiri bilah atas; di layar lebar tanda itu pindah ke puncak rel.
+    // Satu bilah atas seperti situs: merek bertulisan di kiri (ketuk ke beranda), nama program, lalu menu akun. Di layar
+    // lebar bilah ini membentang di atas rel.
     final bilahAtas = AppBar(
       automaticallyImplyLeading: false,
-      leading: lebar
-          ? null
-          : const Padding(
-              padding: EdgeInsetsDirectional.only(start: Jarak.s4),
-              child: SizedBox(width: 56, child: Center(child: MerekPortal(ukuran: 28, tampilTeks: false))),
-            ),
-      leadingWidth: lebar ? null : Jarak.s4 + 56,
-      titleSpacing: lebar ? null : Jarak.s2,
-      // Ponsel: judul program yang panjang boleh dua baris dengan huruf sedikit lebih kecil, bukan langsung terpotong. Teks yang
-      // diperbesar tetap satu baris supaya muat di tinggi bilah.
-      title: Text(
-        judul.isEmpty ? 'Portal Bimbel' : judul,
-        maxLines: !lebar && MediaQuery.textScalerOf(context).scale(1) < 1.3 ? 2 : 1,
-        overflow: TextOverflow.ellipsis,
-        style: lebar ? null : Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
+      titleSpacing: Jarak.s2,
+      title: JudulBilahAnggota(
+        judul: judul.isEmpty ? 'Portal Bimbel' : judul,
+        lebar: lebar,
+        paksaRingkas: MediaQuery.textScalerOf(context).scale(1) > 1.3 || lebarLayar < 360,
       ),
       actions: const [MenuAkun()],
     );
@@ -108,23 +100,67 @@ class AnggotaShell extends ConsumerWidget {
       );
     }
     return Scaffold(
+      appBar: bilahAtas,
       body: Row(
         children: [
           NavigationRail(
             selectedIndex: terpilih,
             labelType: NavigationRailLabelType.all,
             backgroundColor: Colors.white,
-            leading: const Padding(
-              padding: EdgeInsets.only(top: Jarak.s1, bottom: Jarak.s6),
-              child: MerekPortal(ukuran: 32, tampilTeks: false),
-            ),
             onDestinationSelected: pilih,
             destinations: [for (final m in menu) NavigationRailDestination(icon: Icon(m.ikon), label: Text(m.label))],
           ),
           const VerticalDivider(width: 1),
-          Expanded(child: Scaffold(appBar: bilahAtas, body: child)),
+          Expanded(child: child),
         ],
       ),
     );
   }
+}
+
+/// Isi bilah atas anggota: merek yang bisa diketuk ke beranda, lalu nama program.
+///
+/// Merek bertulisan didahulukan (permintaan pemilik). Bila nama program tidak lagi punya ruang yang layak di sampingnya
+/// (ponsel umumnya), nama program disembunyikan di ponsel karena beranda sudah menampilkannya; di layar lebar merek yang
+/// mengalah menjadi tanda kertas saja. [paksaRingkas] (teks diperbesar di atas 1,3 atau layar di bawah 360 dp) selalu
+/// memakai tanda kertas saja supaya muat di tinggi bilah, dan nama program tetap tampil.
+class JudulBilahAnggota extends StatelessWidget {
+  const JudulBilahAnggota({super.key, required this.judul, required this.lebar, required this.paksaRingkas});
+
+  final String judul;
+  final bool lebar;
+  final bool paksaRingkas;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, batas) {
+      final ukuran = lebar ? 32.0 : 28.0;
+      final skala = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
+      final ruangJudul = batas.maxWidth - MerekTautan.lebarAlami(context, ukuran: ukuran) - Jarak.s3 - 1;
+      final muatBerdua = !paksaRingkas && ruangJudul >= (lebar ? 160 : 112) * skala;
+      final muatMerek = !paksaRingkas && batas.maxWidth >= MerekTautan.lebarAlami(context, ukuran: ukuran);
+      final ringkas = !(muatBerdua || (!lebar && muatMerek));
+      final tampilJudul = muatBerdua || ringkas;
+      return Row(
+        children: [
+          MerekTautan(tujuan: Rute.beranda, ukuran: ukuran, ringkas: ringkas),
+          if (tampilJudul) ...[
+            if (!ringkas)
+              Container(width: 1, height: 24, margin: const EdgeInsets.only(left: Jarak.s1), color: Warna.garis),
+            const SizedBox(width: Jarak.s2),
+            Expanded(
+              // Ponsel: judul program yang panjang boleh dua baris dengan huruf sedikit lebih kecil, bukan langsung terpotong.
+              // Teks yang diperbesar tetap satu baris supaya muat di tinggi bilah.
+              child: Text(
+                judul,
+                maxLines: !lebar && MediaQuery.textScalerOf(context).scale(1) < 1.3 ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
+              ),
+            ),
+          ],
+        ],
+      );
+    },
+  );
 }

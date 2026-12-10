@@ -8,7 +8,7 @@ import '../../widget/umum.dart';
 
 typedef _Menu = ({IconData ikon, String label, String rute});
 
-/// Kerangka panel admin dengan enam menu: rel samping mulai 900 dp, bilah bawah di bawahnya. Bilah bawah memuat keenam menu
+/// Kerangka panel admin dengan enam menu: rel samping mulai 900 dp di bawah [BilahMerekAdmin], bilah bawah di bawahnya. Bilah bawah memuat keenam menu
 /// mulai [lebarEnamMenu]; di ponsel hanya empat menu pertama ditambah **Lainnya**, yang membuka lembar bawah berisi sisanya
 /// (Alumni dan Kabar).
 class AdminShell extends StatelessWidget {
@@ -86,22 +86,13 @@ class AdminShell extends StatelessWidget {
       );
     }
     return Scaffold(
+      appBar: const BilahMerekAdmin(),
       body: Row(
         children: [
           NavigationRail(
             selectedIndex: terpilih,
             labelType: NavigationRailLabelType.all,
             backgroundColor: Colors.white,
-            leading: const Padding(
-              padding: EdgeInsets.only(top: Jarak.s1, bottom: Jarak.s6),
-              child: Column(
-                children: [
-                  MerekPortal(ukuran: 32, tampilTeks: false),
-                  SizedBox(height: Jarak.s2),
-                  Label('Admin', nada: Nada.sorot),
-                ],
-              ),
-            ),
             onDestinationSelected: (i) => context.go(_menu[i].rute),
             destinations: [for (final m in _menu) NavigationRailDestination(icon: Icon(m.ikon), label: Text(m.label))],
           ),
@@ -133,6 +124,42 @@ class AdminShell extends StatelessWidget {
                 },
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bilah merek panel admin di layar lebar (56 dp), di atas rel dan halaman: merek bertulisan yang membuka daftar Program,
+/// lalu label **Admin**. Teks yang diperbesar di atas 1,3 memakai tanda kertas saja supaya muat di tinggi bilah.
+class BilahMerekAdmin extends StatelessWidget implements PreferredSizeWidget {
+  const BilahMerekAdmin({super.key});
+
+  static const double tinggi = 56;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(tinggi);
+
+  @override
+  Widget build(BuildContext context) {
+    final ringkas = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    return Material(
+      color: Colors.white,
+      shape: const Border(bottom: BorderSide(color: Warna.garis)),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: tinggi,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Jarak.s2),
+            child: Row(
+              children: [
+                MerekTautan(tujuan: Rute.adminProgram, ukuran: 32, ringkas: ringkas),
+                const SizedBox(width: Jarak.s2),
+                const Label('Admin', nada: Nada.sorot),
+              ],
+            ),
+          ),
         ),
       ),
     );
