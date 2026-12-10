@@ -198,6 +198,12 @@ void main() {
     testWidgets('penjelasan singkat apa yang bisa dilakukan tentor', (tester) async {
       await pasangBeranda(tester, repo: repoLengkap(duaSlot: false));
       expect(find.text('Yang bisa kamu lakukan sebagai tentor'), findsOneWidget);
+      // Terlipat di awal; dibuka dengan ketukan.
+      expect(find.textContaining('maksimal 20 MB'), findsNothing);
+      await tester.ensureVisible(find.text('Yang bisa kamu lakukan sebagai tentor'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yang bisa kamu lakukan sebagai tentor'));
+      await tester.pumpAndSettle();
       expect(find.textContaining('maksimal 20 MB'), findsOneWidget);
     });
 
@@ -235,7 +241,6 @@ void main() {
             'Buka Soal saya',
             'Panduan tentor',
             'Yang bisa kamu lakukan sebagai tentor',
-            'Jadwal, tautan rapat, dan rekaman diatur oleh panitia dan fasilitator.',
           ]));
           expect(h.posisiAkhir, h.maksimum);
         });
@@ -257,7 +262,7 @@ void main() {
         'Soal saya',
         'Memuat ringkasan soalmu...',
         'Panduan tentor',
-        'Jadwal, tautan rapat, dan rekaman diatur oleh panitia dan fasilitator.',
+        'Yang bisa kamu lakukan sebagai tentor',
       ]));
     });
   });

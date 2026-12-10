@@ -20,11 +20,23 @@ import 'form/penyedia_daftar.dart';
 /// Seminar di beranda (`/daftar` dan beranda anggota, A-171): spanduk absen yang sedang dibuka, lalu kartu **Seminar** berisi
 /// seminar yang didaftar sendiri dan yang pendaftarannya terbuka atau akan dibuka ([seminarRumah]). Mengetuk baris membuka
 /// halaman program, tempat mendaftar, mengubah data, dan absen. Tidak tampil sama sekali (tanpa jarak) bila tidak ada isinya.
+///
+/// Beranda anggota memecahnya: [BagianSeminar.spanduk] paling atas (absen seminar mendesak) dan `BagianSeminar(spanduk: false)`
+/// di tempat kartu Seminar biasa. Beberapa seminar yang absennya dibuka bersamaan digabung dalam satu spanduk.
 class BagianSeminar extends ConsumerWidget {
-  const BagianSeminar({super.key, this.jarakAtas = 0, this.jarakBawah = 0});
+  const BagianSeminar({super.key, this.jarakAtas = 0, this.jarakBawah = 0, this.spanduk = true}) : kartu = true;
+
+  /// Hanya spanduk absen seminar yang sedang dibuka.
+  const BagianSeminar.spanduk({super.key, this.jarakAtas = 0, this.jarakBawah = 0}) : spanduk = true, kartu = false;
 
   final double jarakAtas;
   final double jarakBawah;
+
+  /// Tampilkan spanduk absen yang sedang dibuka.
+  final bool spanduk;
+
+  /// Tampilkan kartu Seminar (dan galat statusnya).
+  final bool kartu;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,10 +51,11 @@ class BagianSeminar extends ConsumerWidget {
         if (admin || !p.uji || milik.contains(p.id)) p,
     ];
     final isi = <Widget>[
-      for (final p in absen) _SpandukAbsenSeminar(program: p),
-      if (seminar.galat)
+      if (spanduk && absen.length == 1) _SpandukAbsenSeminar(program: absen.single),
+      if (spanduk && absen.length > 1) _SpandukAbsenGabungan(daftar: absen),
+      if (kartu && seminar.galat)
         GalatSebaris('Status pendaftaran seminarmu belum bisa dimuat.', ulangi: () => ref.invalidate(pendaftaranKabarSayaProvider)),
-      if (seminar.daftar.isNotEmpty)
+      if (kartu && seminar.daftar.isNotEmpty)
         KartuBagian(
           judul: 'Seminar',
           ikon: Icons.groups_outlined,
@@ -89,6 +102,57 @@ class _SpandukAbsenSeminar extends StatelessWidget {
         onPressed: () => context.push(Rute.absen(programId: program.id)),
         icon: const Icon(Icons.how_to_reg_outlined),
         label: const Text('Absen'),
+      ),
+    );
+  }
+}
+
+/// Satu spanduk untuk beberapa seminar yang absennya dibuka bersamaan: satu baris per seminar dengan tombol **Absen** sendiri,
+/// supaya beranda tidak dipenuhi spanduk hijau bertumpuk.
+class _SpandukAbsenGabungan extends StatelessWidget {
+  const _SpandukAbsenGabungan({required this.daftar});
+
+  final List<ProgramBimbel> daftar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    return Spanduk(
+      key: const ValueKey('spanduk-absen-gabungan'),
+      nada: Nada.sukses,
+      ikon: Icons.qr_code_2,
+      judul: 'Absen ${daftar.length} seminar sedang dibuka',
+      pesan: 'Pindai QR di layar panitia, atau ketik kodenya di halaman absen.',
+      isi: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, p) in daftar.indexed) ...[
+            if (i > 0) Divider(height: Jarak.s4, color: Nada.sukses.garis),
+            Wrap(
+              key: ValueKey('spanduk-absen-${p.id}'),
+              spacing: Jarak.s3,
+              runSpacing: Jarak.s2,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(p.judul.isEmpty ? 'Seminar' : p.judul, style: tema.titleSmall?.copyWith(color: Nada.sukses.teks)),
+                    if (p.absenSampai case final sampai?)
+                      Text('Sampai ${formatJam(sampai)}', style: tema.bodySmall?.copyWith(color: Nada.sukses.teks)),
+                  ],
+                ),
+                FilledButton.icon(
+                  onPressed: () => context.push(Rute.absen(programId: p.id)),
+                  icon: const Icon(Icons.how_to_reg_outlined),
+                  label: const Text('Absen'),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

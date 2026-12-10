@@ -154,8 +154,9 @@ class _IsiPertemuanBerikutnya extends StatelessWidget {
   }
 }
 
-/// (b) Kelas lain yang sedang berlangsung atau absennya terbuka. Tidak tampil bila tidak ada, sedang memuat, atau galat
-/// (kartu pertemuan berikutnya sudah menampilkan keadaan itu).
+/// (b) Kelas lain yang sedang berlangsung atau absennya terbuka: satu baris terlipat berhitungan ("2 kelas, absen terbuka")
+/// yang dibuka untuk melihat tombol Meet dan Absen tiap kelas. Tidak tampil bila tidak ada, sedang memuat, atau galat (kartu
+/// pertemuan berikutnya sudah menampilkan keadaan itu).
 class KartuKelasLain extends ConsumerWidget {
   const KartuKelasLain({super.key, required this.konteks, required this.program});
 
@@ -183,40 +184,49 @@ class _IsiKelasLain extends ConsumerWidget {
     final lain = kelasLainBerlangsung(daftar, konteks.kelas ?? '', sekarang);
     if (lain.isEmpty) return const SizedBox.shrink();
     final tema = Theme.of(context).textTheme;
-    return KartuBagian(
-      judul: 'Kelas lain sedang berlangsung',
-      ikon: Icons.swap_horiz,
-      jarakBawah: Jarak.s4,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Kamu boleh ikut dan absen di kelas lain. Poinnya tetap masuk, ditandai lintas kelas.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
-          for (final p in lain) ...[
-            const Divider(height: Jarak.s6),
-            Wrap(
-              spacing: Jarak.s2,
-              runSpacing: Jarak.s1,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('${program.namaMapel(p.mapel)} · Kelas ${p.kelas}', style: tema.titleSmall),
-                const Label('lintas kelas', nada: Nada.info),
-                _labelStatus(p, sekarang),
-              ],
-            ),
-            const SizedBox(height: Jarak.s1),
-            Text(teksJadwal(p), style: tema.bodySmall),
-            const SizedBox(height: Jarak.s3),
-            Wrap(
-              spacing: Jarak.s3,
-              runSpacing: Jarak.s3,
-              crossAxisAlignment: WrapCrossAlignment.start,
-              children: [
-                if (meetAktif(p, sekarang)) TombolMeet(programId: konteks.programId, pertemuan: p, sekarang: sekarang, label: 'Ikut kelas ini'),
-                if (p.absenTerbuka(sekarang)) TombolAbsen(programId: konteks.programId, pertemuanId: p.id),
-              ],
-            ),
+    final adaAbsen = lain.any((p) => p.absenTerbuka(sekarang));
+    // Satu baris terlipat dengan hitungan supaya beranda tidak didominasi kelas yang bukan kelasnya; isinya sama seperti dulu.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Jarak.s4),
+      child: Card(
+        key: const ValueKey('kelas-lain'),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s1),
+          childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          leading: const UbinIkon(Icons.swap_horiz),
+          title: Text('Kelas lain sedang berlangsung', style: tema.titleMedium),
+          subtitle: Text('${lain.length} kelas${adaAbsen ? ', absen terbuka' : ''}', style: tema.bodySmall),
+          children: [
+            Text('Kamu boleh ikut dan absen di kelas lain. Poinnya tetap masuk, ditandai lintas kelas.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+            for (final p in lain) ...[
+              const Divider(height: Jarak.s6),
+              Wrap(
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s1,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('${program.namaMapel(p.mapel)} · Kelas ${p.kelas}', style: tema.titleSmall),
+                  const Label('lintas kelas', nada: Nada.info),
+                  _labelStatus(p, sekarang),
+                ],
+              ),
+              const SizedBox(height: Jarak.s1),
+              Text(teksJadwal(p), style: tema.bodySmall),
+              const SizedBox(height: Jarak.s3),
+              Wrap(
+                spacing: Jarak.s3,
+                runSpacing: Jarak.s3,
+                crossAxisAlignment: WrapCrossAlignment.start,
+                children: [
+                  if (meetAktif(p, sekarang)) TombolMeet(programId: konteks.programId, pertemuan: p, sekarang: sekarang, label: 'Ikut kelas ini'),
+                  if (p.absenTerbuka(sekarang)) TombolAbsen(programId: konteks.programId, pertemuanId: p.id),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
