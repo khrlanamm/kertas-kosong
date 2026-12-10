@@ -5,8 +5,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/bimbel/galat_bimbel.dart';
+import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
+import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/waktu.dart';
+import '../../widget/bilah_aksi.dart';
 import '../../widget/umum.dart';
 
 class TabPengaturan extends ConsumerStatefulWidget {
@@ -18,7 +22,9 @@ class TabPengaturan extends ConsumerStatefulWidget {
   ConsumerState<TabPengaturan> createState() => _TabPengaturanState();
 }
 
-class _TabPengaturanState extends ConsumerState<TabPengaturan> {
+/// Tetap hidup saat tab lain dibuka (keep-alive), jadi suntingan yang belum disimpan tidak hilang. Suntingan dilaporkan ke
+/// [PenandaSuntingan] dengan lingkup rute editor tryout, supaya `onExit` rute itu bertanya sebelum membuangnya.
+class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKeepAliveClientMixin {
   late final _judul = TextEditingController(text: widget.ujian.judul);
   late final _deskripsi = TextEditingController(text: widget.ujian.deskripsi);
   late DateTime _buka = widget.ujian.buka;
@@ -27,15 +33,37 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
   late String? _programId = widget.ujian.programId;
   bool _sibuk = false;
   bool _berubah = false;
+  late final PenandaSuntingan _penanda;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
+  }
 
   @override
   void dispose() {
+    _penanda.lepas(this);
     _judul.dispose();
     _deskripsi.dispose();
     super.dispose();
   }
 
-  void _tandai() => setState(() => _berubah = true);
+  /// Catat [berubah] dan laporkan ke penjaga rute. Lingkupnya `matchedLocation` rute editor tryout, jadi editor soal (rute
+  /// anak) tidak ikut bertanya atas suntingan di sini.
+  void _aturBerubah(bool berubah) {
+    _berubah = berubah;
+    _penanda.atur(this, berubah, lingkup: Rute.adminUjianDetail(widget.ujian.id));
+  }
+
+  /// Jalankan [ubah] (boleh kosong) dan tandai ada perubahan.
+  void _tandai([VoidCallback? ubah]) => setState(() {
+    ubah?.call();
+    _aturBerubah(true);
+  });
 
   Future<DateTime?> _pilihWaktu(DateTime awal) async {
     final wib = keWib(awal);
@@ -77,11 +105,11 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
         'programId': _programId,
       });
       if (mounted) {
-        setState(() => _berubah = false);
+        setState(() => _aturBerubah(false));
         tampilkanPesan(context, 'Pengaturan tersimpan.');
       }
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal menyimpan: $e', galat: true);
+      if (mounted) tampilkanPesan(context, 'Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -147,7 +175,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
       await repo.perbaruiUjian(u.id, {'status': terbit ? 'terbit' : 'draf'});
       if (mounted) tampilkanPesan(context, terbit ? 'Tryout diterbitkan.' : 'Tryout dijadikan draf.');
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal: $e', galat: true);
+      if (mounted) tampilkanPesan(context, 'Gagal: ${GalatBimbel.dari(e).pesan}', galat: true);
     }
   }
 
@@ -166,14 +194,46 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
       bahaya: true,
     );
     if (!ya) return;
-    await repo.hapusUjian(widget.ujian.id);
-    if (mounted) context.go('/admin/ujian');
+    try {
+      await repo.hapusUjian(widget.ujian.id);
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, 'Gagal menghapus: ${GalatBimbel.dari(e).pesan}', galat: true);
+      return;
+    }
+    // Tryout sudah dihapus: suntingannya tidak perlu ditanyakan lagi saat keluar.
+    _penanda.lepas(this);
+    if (mounted) context.go(Rute.adminUjian);
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final tema = Theme.of(context);
     final u = widget.ujian;
+    // Tombol Simpan di bilah bawah yang menempel: terlihat tanpa menggulir, juga di ponsel.
+    return Column(
+      children: [
+        Expanded(child: _isi(tema, u)),
+        BilahAksi(
+          keterangan: Text(
+            _berubah ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan tersimpan.',
+            style: tema.textTheme.bodySmall,
+          ),
+          aksi: [
+            FilledButton(
+              key: const ValueKey('simpan-pengaturan'),
+              onPressed: _sibuk || !_berubah ? null : _simpan,
+              child: _sibuk
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(_berubah ? 'Simpan perubahan' : 'Tersimpan'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _isi(ThemeData tema, Ujian u) {
     return ListView(
       children: [
         Lebar(
@@ -222,10 +282,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                       onTap: () async {
                         final t = await _pilihWaktu(_buka);
                         if (t == null) return;
-                        setState(() {
-                          _buka = t;
-                          _berubah = true;
-                        });
+                        _tandai(() => _buka = t);
                       },
                     ),
                     const Divider(height: 1),
@@ -237,10 +294,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                       onTap: () async {
                         final t = await _pilihWaktu(_tutup);
                         if (t == null) return;
-                        setState(() {
-                          _tutup = t;
-                          _berubah = true;
-                        });
+                        _tandai(() => _tutup = t);
                       },
                     ),
                   ],
@@ -262,28 +316,19 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                       title: const Text('Acak urutan soal'),
                       subtitle: const Text('Setiap peserta mendapat urutan berbeda. Soal satu bacaan tetap berdampingan.'),
                       value: _atur.acakSoal,
-                      onChanged: (v) => setState(() {
-                        _atur = _atur.salin(acakSoal: v);
-                        _berubah = true;
-                      }),
+                      onChanged: (v) => _tandai(() => _atur = _atur.salin(acakSoal: v)),
                     ),
                     SwitchListTile(
                       title: const Text('Acak urutan pilihan jawaban'),
                       subtitle: const Text('Untuk pilihan ganda dan pilihan ganda kompleks.'),
                       value: _atur.acakOpsi,
-                      onChanged: (v) => setState(() {
-                        _atur = _atur.salin(acakOpsi: v);
-                        _berubah = true;
-                      }),
+                      onChanged: (v) => _tandai(() => _atur = _atur.salin(acakOpsi: v)),
                     ),
                     SwitchListTile(
                       title: const Text('Urutan subtes bebas'),
                       subtitle: const Text('Matikan agar subtes dikerjakan berurutan seperti UTBK.'),
                       value: _atur.urutanBebas,
-                      onChanged: (v) => setState(() {
-                        _atur = _atur.salin(urutanBebas: v);
-                        _berubah = true;
-                      }),
+                      onChanged: (v) => _tandai(() => _atur = _atur.salin(urutanBebas: v)),
                     ),
                     SwitchListTile(
                       title: const Text('Tampilkan jumlah benar segera'),
@@ -292,19 +337,13 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                         'Selama tryout berjalan, admin juga belum melihatnya.',
                       ),
                       value: _atur.hasilSegera,
-                      onChanged: (v) => setState(() {
-                        _atur = _atur.salin(hasilSegera: v);
-                        _berubah = true;
-                      }),
+                      onChanged: (v) => _tandai(() => _atur = _atur.salin(hasilSegera: v)),
                     ),
                     SwitchListTile(
                       title: const Text('Buka pembahasan setelah ditutup'),
                       subtitle: const Text('Peserta bisa melihat kunci, jawabannya, dan pembahasan.'),
                       value: _atur.tampilkanPembahasan,
-                      onChanged: (v) => setState(() {
-                        _atur = _atur.salin(tampilkanPembahasan: v);
-                        _berubah = true;
-                      }),
+                      onChanged: (v) => _tandai(() => _atur = _atur.salin(tampilkanPembahasan: v)),
                     ),
                   ],
                 ),
@@ -314,10 +353,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
               const SizedBox(height: 8),
               _PilihProgram(
                 nilai: _programId,
-                onUbah: (v) => setState(() {
-                  _programId = v;
-                  _berubah = true;
-                }),
+                onUbah: (v) => _tandai(() => _programId = v),
               ),
               const SizedBox(height: 20),
               Text('Pengawasan', style: tema.textTheme.titleMedium),
@@ -332,20 +368,14 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                         'soal ditutup saat peserta meninggalkan halaman, dan setiap pelanggaran dicatat.',
                       ),
                       value: _atur.pengawasan,
-                      onChanged: (v) => setState(() {
-                        _atur = _atur.salin(pengawasan: v);
-                        _berubah = true;
-                      }),
+                      onChanged: (v) => _tandai(() => _atur = _atur.salin(pengawasan: v)),
                     ),
                     if (_atur.pengawasan) ...[
                       SwitchListTile(
                         title: const Text('Wajib layar penuh'),
                         subtitle: const Text('Peserta diminta masuk layar penuh. Keluar dari layar penuh dicatat sebagai pelanggaran.'),
                         value: _atur.layarPenuh,
-                        onChanged: (v) => setState(() {
-                          _atur = _atur.salin(layarPenuh: v);
-                          _berubah = true;
-                        }),
+                        onChanged: (v) => _tandai(() => _atur = _atur.salin(layarPenuh: v)),
                       ),
                       LayoutBuilder(
                         builder: (context, batas) {
@@ -361,10 +391,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                               DropdownMenuItem(value: 5, child: Text('5 pelanggaran')),
                               DropdownMenuItem(value: 10, child: Text('10 pelanggaran')),
                             ],
-                            onChanged: (v) => setState(() {
-                              _atur = _atur.salin(batasPelanggaran: v ?? 0);
-                              _berubah = true;
-                            }),
+                            onChanged: (v) => _tandai(() => _atur = _atur.salin(batasPelanggaran: v ?? 0)),
                           );
                           // Di ponsel pilihan turun ke bawah keterangan: sebagai trailing ia memakan seluruh lebar baris
                           // saat teks diperbesar.
@@ -395,14 +422,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> {
                 'screenshot penuh tersedia di aplikasi Android nanti.',
                 style: tema.textTheme.bodySmall,
               ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _sibuk || !_berubah ? null : _simpan,
-                child: _sibuk
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(_berubah ? 'Simpan perubahan' : 'Tersimpan'),
-              ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 32),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(

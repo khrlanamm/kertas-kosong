@@ -1,0 +1,246 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/model.dart';
+import 'package:portal/data/providers.dart';
+import 'package:portal/halaman/admin/editor_soal.dart';
+import 'package:portal/halaman/admin/editor_ujian.dart';
+import 'package:portal/rute.dart';
+import 'package:portal/rute_bimbel/rute_path.dart';
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
+
+import '../../bimbel/rute/bantu_rute.dart';
+import 'bantu_tryout.dart';
+
+// Editor tryout admin (Pengaturan, Subtes & soal): suntingan Pengaturan bertahan saat pindah tab dan saat editor soal dibuka,
+// tombol Simpan menempel di bawah, dan rute `/admin/ujian/:id` menahan navigasi yang akan membuang suntingan. Rute diambil
+// dari `tabelRute()` aplikasi (tanpa kerangka admin), jadi `onExit` yang diuji sama dengan yang dipakai.
+
+const _judulDialog = 'Buang perubahan?';
+const _editor = '/admin/ujian/u1';
+final _simpan = find.byKey(const ValueKey('simpan-pengaturan'));
+
+Soal _soal() => const Soal(
+  id: 's1',
+  subtesId: 'pk',
+  urutan: 1,
+  tipe: TipeSoal.pg,
+  teks: 'Berapakah 2 + 2?',
+  opsi: [Opsi('a', '3'), Opsi('b', '4'), Opsi('c', '5')],
+  kunciPg: 'b',
+);
+
+/// Rute `/admin/ujian` beserta anaknya dari tabel rute aplikasi.
+GoRoute _ruteTryout() => tabelRute()
+    .whereType<ShellRoute>()
+    .expand((s) => s.routes)
+    .whereType<GoRoute>()
+    .firstWhere((r) => r.path == Rute.adminUjian);
+
+late GoRouter _router;
+
+Future<RepoTryoutPalsu> _pasang(WidgetTester tester, {double lebar = 1280, double tinggi = 800}) async {
+  final repo = RepoTryoutPalsu([_soal()]);
+  addTearDown(repo.tutup);
+  _router = GoRouter(
+    initialLocation: _editor,
+    routes: [
+      _ruteTryout(),
+      GoRoute(path: Rute.adminProgram, builder: (context, state) => const Scaffold(body: Text('daftar program'))),
+    ],
+  );
+  await pasangRouter(tester, _router, [
+    repoProvider.overrideWithValue(repo),
+    penggunaPalsu(null),
+    detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 4, 1))),
+  ], lebar: lebar, tinggi: tinggi);
+  return repo;
+}
+
+PenandaSuntingan _penanda(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(MaterialApp))).read(suntinganBelumDisimpanProvider);
+
+TextField _kolomJudul(WidgetTester tester) => tester.widget<TextField>(find.widgetWithText(TextField, 'Judul'));
+
+Future<void> _ubahJudul(WidgetTester tester, [String judul = 'Tryout Diubah']) async {
+  await tester.enterText(find.widgetWithText(TextField, 'Judul'), judul);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _ketukTab(WidgetTester tester, String label) async {
+  await tester.tap(find.widgetWithText(Tab, label));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _ke(WidgetTester tester, String lokasi) async {
+  _router.go(lokasi);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(() => initializeDateFormatting('id_ID'));
+
+  testWidgets('ponsel 390x844: Simpan terlihat tanpa menggulir, dengan keterangan keadaan', (tester) async {
+    await _pasang(tester, lebar: 390, tinggi: 844);
+    expect(find.text('Semua perubahan tersimpan.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(_simpan).onPressed, isNull);
+    expect(find.descendant(of: _simpan, matching: find.text('Tersimpan')), findsOneWidget);
+
+    await _ubahJudul(tester);
+    expect(find.text('Ada perubahan yang belum disimpan.'), findsOneWidget);
+    expect(find.descendant(of: _simpan, matching: find.text('Simpan perubahan')), findsOneWidget);
+    final kotak = tester.getRect(_simpan);
+    expect(kotak.top, greaterThanOrEqualTo(0));
+    expect(kotak.bottom, lessThanOrEqualTo(844));
+    expect(_simpan.hitTestable(), findsOneWidget, reason: 'tombol bisa diketuk tanpa menggulir');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('simpan: data terkirim, keterangan kembali tersimpan, tanda dilepas', (tester) async {
+    final repo = await _pasang(tester);
+    await _ubahJudul(tester);
+    expect(_penanda(tester).adaDi(_editor), isTrue);
+    expect(_penanda(tester).adaDi('$_editor/soal/s1'), isFalse, reason: 'lingkup tanda = rute editor tryout');
+    await tester.tap(_simpan);
+    await tester.pumpAndSettle();
+    expect(repo.pembaruan.single['judul'], 'Tryout Diubah');
+    expect(find.text('Semua perubahan tersimpan.'), findsOneWidget);
+    expect(_penanda(tester).ada, isFalse);
+  });
+
+  testWidgets('simpan gagal: pesan ramah, perubahan tetap ditandai', (tester) async {
+    final repo = await _pasang(tester);
+    repo.galatPerbarui = Exception('jaringan putus');
+    await _ubahJudul(tester);
+    await tester.tap(_simpan);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Gagal menyimpan: '), findsOneWidget);
+    expect(find.textContaining('Exception'), findsNothing);
+    expect(_penanda(tester).adaDi(_editor), isTrue);
+  });
+
+  testWidgets('suntingan Pengaturan bertahan saat pindah ke tab lain lalu kembali', (tester) async {
+    await _pasang(tester);
+    await _ubahJudul(tester);
+    await _ketukTab(tester, 'Subtes & soal');
+    expect(find.text('Tambah soal'), findsOneWidget);
+    await _ketukTab(tester, 'Pengaturan');
+    expect(_kolomJudul(tester).controller!.text, 'Tryout Diubah');
+    expect(find.text('Ada perubahan yang belum disimpan.'), findsOneWidget);
+  });
+
+  testWidgets('go() dari menu dengan suntingan: dialog; Batal tetap, Buang pindah', (tester) async {
+    await _pasang(tester);
+    await _ubahJudul(tester);
+
+    await _ke(tester, Rute.adminProgram);
+    expect(find.text(_judulDialog), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+    await tester.pumpAndSettle();
+    expect(_router.state.uri.toString(), _editor);
+    expect(_kolomJudul(tester).controller!.text, 'Tryout Diubah');
+
+    await _ke(tester, Rute.adminProgram);
+    expect(find.text(_judulDialog), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+    await tester.pumpAndSettle();
+    expect(find.text('daftar program'), findsOneWidget);
+    expect(find.byType(HalamanEditorUjian), findsNothing);
+    expect(_penanda(tester).ada, isFalse);
+  });
+
+  testWidgets('tanpa suntingan: pindah tanpa dialog; pindah tab lewat ?tab= juga tanpa dialog', (tester) async {
+    await _pasang(tester);
+    await _ke(tester, '$_editor?tab=soal');
+    expect(find.text('Tambah soal'), findsOneWidget);
+    await _ke(tester, Rute.adminProgram);
+    expect(find.text(_judulDialog), findsNothing);
+    expect(find.text('daftar program'), findsOneWidget);
+  });
+
+  testWidgets('Pengaturan berubah, buka soal, simpan soal: kembali ke ?tab=soal tanpa dialog dan suntingan tetap', (tester) async {
+    final repo = await _pasang(tester);
+    await _ubahJudul(tester);
+    await _ketukTab(tester, 'Subtes & soal');
+    await tester.tap(find.text('Berapakah 2 + 2?'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HalamanEditorSoal), findsOneWidget);
+    expect(find.text(_judulDialog), findsNothing, reason: 'membuka rute anak tidak meninggalkan editor tryout');
+
+    await tester.enterText(find.widgetWithText(TextField, 'Pertanyaan').first, 'Berapakah 3 + 3?');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+    await tester.pumpAndSettle();
+    expect(repo.disimpan.single.teks, 'Berapakah 3 + 3?');
+    expect(find.text(_judulDialog), findsNothing);
+    expect(_router.state.uri.path, _editor);
+    expect(_router.state.uri.queryParameters['tab'], 'soal');
+    expect(find.byType(HalamanEditorSoal), findsNothing);
+    expect(find.text('Tambah soal'), findsOneWidget, reason: 'tab Subtes & soal yang terbuka');
+
+    await _ketukTab(tester, 'Pengaturan');
+    expect(_kolomJudul(tester).controller!.text, 'Tryout Diubah');
+    expect(_penanda(tester).adaDi(_editor), isTrue);
+  });
+
+  testWidgets('editor soal dengan suntingan, lalu menu: satu dialog saja', (tester) async {
+    await _pasang(tester);
+    await _ketukTab(tester, 'Subtes & soal');
+    await tester.tap(find.text('Berapakah 2 + 2?'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Pertanyaan').first, 'Diubah');
+    await tester.pumpAndSettle();
+    await _ke(tester, Rute.adminProgram);
+    expect(find.text(_judulDialog), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+    await tester.pumpAndSettle();
+    expect(find.text(_judulDialog), findsNothing, reason: 'rute editor tryout tidak bertanya atas suntingan soal');
+    expect(find.text('daftar program'), findsOneWidget);
+  });
+
+  testWidgets('hapus tryout dengan suntingan: tidak ada dialog buang perubahan', (tester) async {
+    final repo = await _pasang(tester);
+    await _ubahJudul(tester);
+    final hapus = find.widgetWithText(TextButton, 'Hapus tryout');
+    await tester.ensureVisible(hapus);
+    await tester.pumpAndSettle();
+    await tester.tap(hapus);
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus tryout?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.pumpAndSettle();
+    expect(repo.dihapus, ['u1']);
+    expect(find.text(_judulDialog), findsNothing);
+    expect(_router.state.uri.toString(), Rute.adminUjian);
+    expect(find.byType(HalamanEditorUjian), findsNothing);
+  });
+
+  testWidgets('galat memuat tryout: pesan ramah, tombol kembali, dan Coba lagi', (tester) async {
+    final repo = RepoTryoutPalsu([_soal()]);
+    addTearDown(repo.tutup);
+    _router = GoRouter(initialLocation: _editor, routes: [_ruteTryout()]);
+    addTearDown(_router.dispose);
+    var gagal = true;
+    aturLayar(tester, 1280, 800);
+    await tester.pumpWidget(
+      ProviderScope(
+        // Tanpa coba ulang otomatis Riverpod: galat tetap tampil sampai tombol Coba lagi diketuk.
+        retry: (_, _) => null,
+        overrides: [
+          repoProvider.overrideWithValue(repo),
+          penggunaPalsu(null),
+          ujianProvider.overrideWith((ref, id) => gagal ? Stream<Ujian?>.error(Exception('jaringan putus')) : Stream.value(ujianContoh())),
+        ],
+        child: MaterialApp.router(routerConfig: _router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Exception'), findsNothing);
+    expect(find.byType(BackButton), findsOneWidget);
+    gagal = false;
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(Tab, 'Pengaturan'), findsOneWidget);
+  });
+}

@@ -1,0 +1,98 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:portal/data/model.dart';
+import 'package:portal/layanan/repo.dart';
+
+// Repo tryout palsu bersama untuk tes halaman admin tryout (editor tryout, editor soal, daftar, hasil). Hanya metode yang
+// dipakai halaman tryout yang diisi; panggilan lain gagal lewat noSuchMethod supaya tes tidak diam-diam memakai Firestore.
+
+/// Tryout contoh: satu subtes PK, draf, dibuka Mei 2027.
+Ujian ujianContoh({String id = 'u1', Map<String, int> jumlahSoal = const {'pk': 3}}) => Ujian(
+  id: id,
+  judul: 'Tryout Contoh',
+  terbit: false,
+  buka: DateTime.utc(2027, 5, 1),
+  tutup: DateTime.utc(2027, 5, 2),
+  subtes: const [Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200, targetSoal: 20)],
+  jumlahSoal: jumlahSoal,
+);
+
+class RepoTryoutPalsu implements Repo {
+  RepoTryoutPalsu(this.soal, {Ujian? ujian}) : ujian = ujian ?? ujianContoh();
+
+  List<Soal> soal;
+  Ujian? ujian;
+  List<Ujian> semuaUjian = const [];
+  List<Program> program = const [];
+  List<Sesi> sesi = const [];
+  bool pesertaAda = false;
+
+  /// Galat yang dilempar [perbaruiUjian] (null = berhasil).
+  Object? galatPerbarui;
+
+  final List<Soal> disimpan = [];
+  final List<Map<String, Object?>> pembaruan = [];
+  final List<String> dihapus = [];
+  final List<({String ujianId, String nama, String mime, int ukuran})> unggahan = [];
+  final StreamController<Ujian?> _ujianBaru = StreamController<Ujian?>.broadcast();
+
+  /// Kirim [u] ke pemantau tryout (mis. setelah disimpan).
+  void kirimUjian(Ujian? u) {
+    ujian = u;
+    _ujianBaru.add(u);
+  }
+
+  @override
+  Stream<List<Soal>> pantauSoal(String ujianId) => Stream.value(soal);
+
+  @override
+  Future<Soal?> ambilSoal(String ujianId, String soalId) async => soal.where((s) => s.id == soalId).firstOrNull;
+
+  @override
+  Future<String> simpanSoal(String ujianId, Soal s) async {
+    disimpan.add(s);
+    return s.id.isEmpty ? 'baru' : s.id;
+  }
+
+  @override
+  Stream<Ujian?> pantauUjian(String id) async* {
+    yield ujian;
+    yield* _ujianBaru.stream;
+  }
+
+  @override
+  Stream<List<Ujian>> pantauSemuaUjian() => Stream.value(semuaUjian);
+
+  @override
+  Future<void> perbaruiUjian(String id, Map<String, dynamic> data) async {
+    if (galatPerbarui != null) throw galatPerbarui!;
+    pembaruan.add(data);
+  }
+
+  @override
+  Future<bool> adaPeserta(String ujianId) async => pesertaAda;
+
+  @override
+  Future<void> hapusUjian(String id) async => dihapus.add(id);
+
+  @override
+  Stream<List<Stimulus>> pantauStimulus(String ujianId) => Stream.value(const []);
+
+  @override
+  Stream<List<Program>> pantauSemuaProgram() => Stream.value(program);
+
+  @override
+  Stream<List<Sesi>> pantauSesiUjian(String ujianId) => Stream.value(sesi);
+
+  @override
+  Future<String> unggahGambar(String ujianId, Uint8List data, String namaBerkas, String tipeMime) async {
+    unggahan.add((ujianId: ujianId, nama: namaBerkas, mime: tipeMime, ukuran: data.length));
+    return 'https://contoh.id/soal/$ujianId/$namaBerkas';
+  }
+
+  Future<void> tutup() => _ujianBaru.close();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

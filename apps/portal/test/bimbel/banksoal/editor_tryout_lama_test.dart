@@ -7,57 +7,28 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/editor_soal.dart';
-import 'package:portal/layanan/repo.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 import 'package:portal/widget/editor_konten.dart';
 
+import '../../halaman/admin/bantu_tryout.dart';
 import '../rute/bantu_rute.dart';
 import '../bantu/bantu_telusur.dart';
 
 // Regresi editor soal tryout lama setelah formulirnya diekstrak (KontrolSoal, FormulirSoal, PratinjauSoal) dan EditorKonten
 // diberi parameter: perilaku yang sama untuk admin tryout (kunci, simpan, gambar ke soal/{ujianId}/, batas 2 MB).
 
-class _RepoLama implements Repo {
-  _RepoLama(this.soal);
-
-  List<Soal> soal;
-  final List<Soal> disimpan = [];
-  final List<({String ujianId, String nama, String mime, int ukuran})> unggahan = [];
-  final Ujian ujian = Ujian(
-    id: 'u1',
-    judul: 'Tryout Contoh',
-    terbit: false,
-    buka: DateTime.utc(2027, 5, 1),
-    tutup: DateTime.utc(2027, 5, 2),
-    subtes: const [Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200)],
-  );
-
-  @override
-  Stream<List<Soal>> pantauSoal(String ujianId) => Stream.value(soal);
-
-  @override
-  Future<Soal?> ambilSoal(String ujianId, String soalId) async => soal.where((s) => s.id == soalId).firstOrNull;
-
-  @override
-  Future<String> simpanSoal(String ujianId, Soal s) async {
-    disimpan.add(s);
-    return s.id.isEmpty ? 'baru' : s.id;
-  }
-
-  @override
-  Stream<Ujian?> pantauUjian(String id) => Stream.value(ujian);
-
-  @override
-  Stream<List<Stimulus>> pantauStimulus(String ujianId) => Stream.value(const []);
-
-  @override
-  Future<String> unggahGambar(String ujianId, Uint8List data, String namaBerkas, String tipeMime) async {
-    unggahan.add((ujianId: ujianId, nama: namaBerkas, mime: tipeMime, ukuran: data.length));
-    return 'https://contoh.id/soal/$ujianId/$namaBerkas';
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+class _RepoLama extends RepoTryoutPalsu {
+  _RepoLama(super.soal)
+    : super(
+        ujian: Ujian(
+          id: 'u1',
+          judul: 'Tryout Contoh',
+          terbit: false,
+          buka: DateTime.utc(2027, 5, 1),
+          tutup: DateTime.utc(2027, 5, 2),
+          subtes: const [Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200)],
+        ),
+      );
 }
 
 /// Repo yang gagal memuat soal sampai [gagal] dimatikan.

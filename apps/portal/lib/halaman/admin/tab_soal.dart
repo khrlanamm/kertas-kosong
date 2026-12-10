@@ -26,6 +26,14 @@ class _TabSoalState extends ConsumerState<TabSoal> {
 
   Ujian get _u => widget.ujian;
 
+  @override
+  void didUpdateWidget(TabSoal lama) {
+    super.didUpdateWidget(lama);
+    // Tab tidak lagi dibangun ulang saat `?subtes=` berubah (mis. kembali dari editor soal), jadi pilihan diikuti di sini.
+    // Null diabaikan: saat editor soal terbuka, query rute ini ikut kosong.
+    if (widget.subtesAwal != lama.subtesAwal && widget.subtesAwal != null) _subtes = widget.subtesAwal;
+  }
+
   String? get _terpilih {
     if (_subtes != null && _u.subtes.any((s) => s.id == _subtes)) return _subtes;
     return _u.subtes.isEmpty ? null : _u.subtes.first.id;

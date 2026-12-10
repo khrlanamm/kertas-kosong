@@ -233,6 +233,8 @@ List<RouteBase> tabelRute() => [
         routes: [
           GoRoute(
             path: ':id',
+            // Pengaturan tryout yang belum disimpan (lingkup rute ini); editor soal di rute anak punya penjaga sendiri.
+            onExit: tanyaBuangSuntingan,
             builder: (context, state) => HalamanEditorUjian(
               ujianId: state.pathParameters['id']!,
               tab: state.uri.queryParameters['tab'],
