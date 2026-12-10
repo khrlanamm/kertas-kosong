@@ -26,7 +26,8 @@ import 'foto_saya.dart';
 import 'kabar_saya.dart';
 
 /// Data saya (`/data-saya`): ringkasan semua data milik akun di portal, unduhan salinannya, dan aksi untuk keluar dari
-/// program, menghapus akun, atau meminta rekaman diturunkan (kontrak bagian 8.2, 8.9, 8.11, 12).
+/// program, menghapus akun, atau meminta rekaman diturunkan (kontrak bagian 8.2, 8.9, 8.11, 12). Daftar lompat di atas
+/// membawa ke tiap bagian dengan satu ketukan.
 class HalamanDataSaya extends ConsumerStatefulWidget {
   const HalamanDataSaya({super.key});
 
@@ -36,6 +37,55 @@ class HalamanDataSaya extends ConsumerStatefulWidget {
 
 class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
   bool _mengunduh = false;
+
+  /// Penanda tiap bagian untuk daftar lompat di atas halaman.
+  final Map<String, GlobalKey> _kunci = {
+    for (final id in ['profil', 'keanggotaan', 'poin', 'staf', 'soal', 'lain', 'tryout', 'kabar', 'sertifikat', 'kelola']) id: GlobalKey(debugLabel: 'data-saya-$id'),
+  };
+
+  void _lompat(String id) {
+    final konteks = _kunci[id]?.currentContext;
+    if (konteks == null) return;
+    Scrollable.ensureVisible(konteks, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+  }
+
+  /// Daftar lompat: halaman ini panjang, jadi bagian yang dicari (mis. hapus akun) bisa dicapai dengan satu ketukan.
+  Widget _daftarLompat(DataSaya d, BuildContext context) {
+    final k = d.anggota;
+    final bagian = <(String, String)>[
+      ('profil', 'Profil dan foto'),
+      ('keanggotaan', 'Keanggotaan'),
+      if (k != null && d.pesertaDiterima) ('poin', 'Poin dan hadir'),
+      if (d.staf) ('staf', 'Tim pengajar'),
+      if (d.tentor || d.soalBank.hasError || (d.soalBank.value?.isNotEmpty ?? false)) ('soal', 'Soal bank'),
+      ('lain', 'Program lain'),
+      ('tryout', 'Tryout'),
+      ('kabar', 'Kabar'),
+      ('sertifikat', 'Sertifikat saya'),
+      ('kelola', 'Keluar atau hapus akun'),
+    ];
+    return Column(
+      key: const ValueKey('data-saya-lompat'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Lompat ke bagian', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: Jarak.s2),
+        Wrap(
+          spacing: Jarak.s2,
+          runSpacing: Jarak.s1,
+          children: [
+            for (final (id, label) in bagian)
+              ActionChip(
+                key: ValueKey('lompat-$id'),
+                label: Text(label),
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                onPressed: () => _lompat(id),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 
   Future<void> _unduh(DataSaya d) async {
     setState(() => _mengunduh = true);
@@ -68,8 +118,9 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
   }
 
   /// Satu bagian dengan keadaan memuat, galat, dan data sendiri.
-  Widget _bagian<T>(DataSaya d, AsyncValue<T> nilai, {required String judul, required IconData ikon, String? keterangan, required Widget Function(T) isi}) {
+  Widget _bagian<T>(DataSaya d, AsyncValue<T> nilai, {required String judul, required IconData ikon, String? keterangan, Key? kunci, required Widget Function(T) isi}) {
     return KartuBagian(
+      key: kunci,
       judul: judul,
       ikon: ikon,
       keterangan: keterangan,
@@ -149,13 +200,16 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                 ),
               ),
               jarak,
-              _bagian<Object?>(d, d.pengguna, judul: 'Profil', ikon: Icons.person_outline, keterangan: 'Data akunmu. Ubah lewat halaman Profil.', isi: (p) => IsiProfil(d.pengguna.value)),
+              _daftarLompat(d, context),
+              jarak,
+              _bagian<Object?>(d, d.pengguna, kunci: _kunci['profil'], judul: 'Profil', ikon: Icons.person_outline, keterangan: 'Data akunmu. Ubah lewat halaman Profil.', isi: (p) => IsiProfil(d.pengguna.value)),
               jarak,
               const KartuBagian(judul: 'Foto Profil', ikon: Icons.portrait_outlined, child: FotoAkunSaya()),
               jarak,
               _bagian<Object?>(
                 d,
                 d.keanggotaan,
+                kunci: _kunci['keanggotaan'],
                 judul: 'Keanggotaan program',
                 ikon: Icons.groups_outlined,
                 keterangan: 'Program bimbel yang kamu ikuti.',
@@ -180,6 +234,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                   _bagian<Object?>(
                     d,
                     d.skor,
+                    kunci: _kunci['poin'],
                     judul: 'Poin dan peringkat',
                     ikon: Icons.emoji_events_outlined,
                     keterangan: 'Nama, kelas, dan poinmu tampil di papan peringkat untuk semua akun portal.',
@@ -205,6 +260,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                 _bagian<List<Slot>>(
                   d,
                   d.slotStaf,
+                  kunci: _kunci['staf'],
                   judul: 'Nama di tim pengajar',
                   ikon: Icons.badge_outlined,
                   keterangan: 'Nama lengkapmu tampil di daftar tim pengajar kelas yang kamu pegang, dan terlihat oleh semua akun portal.',
@@ -214,12 +270,13 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
               // Admin dan bekas admin atau tentor juga bisa punya soal, jadi bagian tampil menurut isinya.
               if (d.tentor || d.soalBank.hasError || (d.soalBank.value?.isNotEmpty ?? false)) ...[
                 jarak,
-                _bagian<List<SoalBank>>(d, d.soalBank, judul: 'Soal bank yang kamu tulis', ikon: Icons.library_books_outlined, isi: (soal) => IsiSoalBank(daftar: soal)),
+                _bagian<List<SoalBank>>(d, d.soalBank, kunci: _kunci['soal'], judul: 'Soal bank yang kamu tulis', ikon: Icons.library_books_outlined, isi: (soal) => IsiSoalBank(daftar: soal)),
               ],
               jarak,
               _bagian<List<dynamic>>(
                 d,
                 d.pendaftaranLain,
+                kunci: _kunci['lain'],
                 judul: 'Pendaftaran di program lain',
                 ikon: Icons.event_note_outlined,
                 keterangan: 'Termasuk seminar dan pendaftaran yang tidak diterima. Pendaftaran dan datanya bisa dihapus dari sini.',
@@ -249,6 +306,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
               _bagian<List<dynamic>>(
                 d,
                 d.tryout,
+                kunci: _kunci['tryout'],
                 judul: 'Hasil tryout',
                 ikon: Icons.quiz_outlined,
                 isi: (_) => IsiTryout(daftar: d.tryout.value ?? const [], judul: d.judulUjian),
@@ -257,6 +315,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
               _bagian<List<JawabanKabarSaya>>(
                 d,
                 d.jawabanKabar,
+                kunci: _kunci['kabar'],
                 judul: 'Jawaban formulir kabar',
                 ikon: Icons.fact_check_outlined,
                 keterangan: 'Formulir yang kamu isi dari kabar program. Hanya kamu dan panitia yang bisa membaca jawabanmu.',
@@ -275,6 +334,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
               _bagian<List<Sertifikat>>(
                 d,
                 d.sertifikat,
+                kunci: _kunci['sertifikat'],
                 judul: 'Sertifikat',
                 ikon: Icons.workspace_premium_outlined,
                 keterangan: 'Sertifikat atas namamu. Nama, peran, program, dan tanggal terbitnya bisa dibaca siapa pun yang memegang kodenya.',
@@ -282,6 +342,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
               ),
               jarak,
               KartuBagian(
+                key: _kunci['kelola'],
                 judul: 'Kelola datamu',
                 ikon: Icons.manage_accounts_outlined,
                 keterangan: 'Tindakan di bawah ini tidak bisa dibatalkan.',

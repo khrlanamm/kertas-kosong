@@ -403,6 +403,7 @@ Future<Lingkungan> pasangPertemuan(
           routes: [GoRoute(path: 'qr', builder: (context, state) => Scaffold(appBar: AppBar(leading: const BackButton()), body: Text('qr ${state.pathParameters['id']}')))],
         ),
         GoRoute(path: '/jadwal', builder: (context, state) => const Scaffold(body: Text('tujuan /jadwal'))),
+        GoRoute(path: '/absen', builder: (context, state) => Scaffold(body: Text('tujuan absen ${state.uri.query}'))),
       ],
     ),
     repo: repo,

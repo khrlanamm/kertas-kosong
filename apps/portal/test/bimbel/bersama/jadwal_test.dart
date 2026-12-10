@@ -13,6 +13,28 @@ import '../bantu/bantu_telusur.dart';
 
 Meet _meet(String id) => Meet(id: id, tautan: tautanMeet);
 
+/// Lepas saringan bawaan (kelas sendiri dan fase berjalan): pilih chip "Semua fase" dan "Semua kelas".
+Future<void> _lihatSemua(WidgetTester tester) async {
+  final chip = find.byKey(const ValueKey('fase-semua'));
+  if (chip.evaluate().isNotEmpty) {
+    await tester.ensureVisible(chip);
+    await tester.pumpAndSettle();
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+  }
+  for (final k in ['Kelas A', 'Kelas B']) {
+    final pemilih = find.widgetWithText(DropdownButtonFormField<String>, k);
+    if (pemilih.evaluate().isEmpty) continue;
+    await tester.ensureVisible(pemilih);
+    await tester.pumpAndSettle();
+    await tester.tap(pemilih);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Semua kelas').last);
+    await tester.pumpAndSettle();
+    break;
+  }
+}
+
 Future<Lingkungan> _pasang(
   WidgetTester tester, {
   Keanggotaan? anggota,
@@ -52,8 +74,10 @@ void main() {
   group('isi jadwal', () {
     testWidgets('bagian per fase dengan rentang tanggal dan kartu per mapel', (tester) async {
       await _pasang(tester);
-      expect(find.text('Fase 1'), findsOneWidget);
-      expect(find.text('Fase 2'), findsOneWidget);
+      await _lihatSemua(tester);
+      // Judul bagian dan chip fase.
+      expect(find.text('Fase 1'), findsNWidgets(2));
+      expect(find.text('Fase 2'), findsNWidgets(2));
       expect(find.textContaining('1 Maret 2027 sampai 14 Maret 2027'), findsOneWidget);
       expect(find.textContaining('15 Maret 2027 sampai 28 Maret 2027'), findsOneWidget);
       expect(find.textContaining('Sedang berjalan'), findsOneWidget);
@@ -67,6 +91,7 @@ void main() {
 
     testWidgets('semua status tampil dengan teks', (tester) async {
       await _pasang(tester);
+      await _lihatSemua(tester);
       for (final s in ['Belum dijadwalkan', 'Terjadwal', 'Berlangsung', 'Absen terbuka', 'Selesai']) {
         expect(find.text(s), findsWidgets, reason: s);
       }
@@ -98,6 +123,7 @@ void main() {
       daftar[0] = digeser(daftar[0]);
       daftar[1] = digeser(daftar[1], mulaiBaru: DateTime.utc(2027, 3, 1, 3));
       await _pasang(tester, pertemuan: daftar, lebar: 1280, tinggi: 2400);
+      await _lihatSemua(tester);
       expect(find.text('Jadwal digeser'), findsOneWidget);
       expect(find.text('Semula Senin, 1 Maret 2027, 10.00 WIB sampai 11.30 WIB.'), findsOneWidget);
       expect(find.text('Alasan: Bentrok dengan ujian sekolah.'), findsOneWidget);
@@ -113,6 +139,7 @@ void main() {
 
     testWidgets('kelas sendiri disorot dan kelas lain berlabel lintas kelas', (tester) async {
       await _pasang(tester);
+      await _lihatSemua(tester);
       // Empat pertemuan kelas A (satu belum dijadwalkan) dan empat kelas B.
       expect(find.text('Kelasmu'), findsNWidgets(4));
       expect(find.text('Lintas kelas — boleh ikut'), findsNWidgets(4));
@@ -120,6 +147,7 @@ void main() {
 
     testWidgets('kelas sendiri ditempatkan lebih dulu dalam kartu mapel', (tester) async {
       await _pasang(tester, anggota: anggotaUji(PeranProgram.peserta, kelas: 'B'));
+      await _lihatSemua(tester);
       final a = tester.getTopLeft(find.text('Kelas A').first).dy;
       final b = tester.getTopLeft(find.text('Kelas B').first).dy;
       expect(b, lessThan(a));
@@ -191,6 +219,46 @@ void main() {
     });
   });
 
+  group('saringan bawaan', () {
+    testWidgets('peserta: mulai dari kelas sendiri dan fase yang sedang berjalan', (tester) async {
+      await _pasang(tester);
+      expect(find.widgetWithText(DropdownButtonFormField<String>, 'Kelas A'), findsOneWidget);
+      expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('fase-2'))).selected, isTrue);
+      expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('fase-semua'))).selected, isFalse);
+      expect(find.text('Sesi PU A fase 2'), findsOneWidget);
+      expect(find.text('Sesi PK A fase 2'), findsOneWidget);
+      expect(find.text('Sesi PU A fase 1'), findsNothing);
+      expect(find.text('Sesi PU B fase 2'), findsNothing);
+      expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
+    });
+
+    testWidgets('chip fase berpindah fase, Semua fase menampilkan semuanya', (tester) async {
+      await _pasang(tester);
+      await tester.tap(find.byKey(const ValueKey('fase-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Sesi PU A fase 1'), findsOneWidget);
+      expect(find.text('Sesi PU A fase 2'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('fase-semua')));
+      await tester.pumpAndSettle();
+      expect(find.text('Sesi PU A fase 1'), findsOneWidget);
+      expect(find.text('Sesi PU A fase 2'), findsOneWidget);
+    });
+
+    testWidgets('pilihan Semua kelas tetap ada untuk peserta', (tester) async {
+      await _pasang(tester);
+      await _lihatSemua(tester);
+      expect(find.text('Sesi PU B fase 2'), findsOneWidget);
+      expect(find.text('Lintas kelas — boleh ikut'), findsNWidgets(4));
+    });
+
+    testWidgets('di luar semua fase: mulai dari Semua fase', (tester) async {
+      await _pasang(tester, sekarang: DateTime.utc(2027, 5, 1, 3));
+      expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('fase-semua'))).selected, isTrue);
+      expect(find.text('Sesi PU A fase 1'), findsOneWidget);
+      expect(find.text('Sesi PU A fase 2'), findsOneWidget);
+    });
+  });
+
   group('filter', () {
     Future<void> pilih(WidgetTester tester, String label, String teks) async {
       await tester.tap(find.widgetWithText(DropdownButtonFormField<String>, label));
@@ -201,6 +269,7 @@ void main() {
 
     testWidgets('filter kelas menyisakan satu kelas', (tester) async {
       await _pasang(tester);
+      await _lihatSemua(tester);
       await pilih(tester, 'Semua kelas', 'Kelas B');
       expect(find.text('Kelasmu'), findsNothing);
       expect(find.text('Lintas kelas — boleh ikut'), findsNWidgets(4));
@@ -208,6 +277,7 @@ void main() {
 
     testWidgets('filter mapel menyisakan satu mapel', (tester) async {
       await _pasang(tester);
+      await _lihatSemua(tester);
       await pilih(tester, 'Semua mapel', 'Pengetahuan Kuantitatif');
       expect(find.text('Penalaran Umum'), findsNothing);
       // Dua judul kartu dan satu nilai terpilih di pemilih mapel.
@@ -217,7 +287,8 @@ void main() {
     testWidgets('tanpa hasil: kosong ramah dan hapus filter memulihkan', (tester) async {
       // Hanya A_pu_1 dan B_pu_1 pada mapel pu: filter kelas B + mapel pk fase 2 tetap ada, jadi buang dulu pertemuan B pk.
       await _pasang(tester, pertemuan: [pertemuanUji('A', 'pu', 1, mulai: DateTime.utc(2027, 3, 2, 3), selesai: DateTime.utc(2027, 3, 2, 4))]);
-      await pilih(tester, 'Semua kelas', 'Kelas B');
+      // Peserta kelas A mulai dari kelasnya sendiri.
+      await pilih(tester, 'Kelas A', 'Kelas B');
       expect(find.text('Tidak ada yang cocok'), findsOneWidget);
       await tester.tap(find.text('Hapus filter'));
       await tester.pumpAndSettle();
@@ -246,7 +317,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       repo.isiPertemuan(idProgramContoh, pertemuanLengkap());
       await tester.pumpAndSettle();
-      expect(find.text('Fase 1'), findsOneWidget);
+      expect(find.text('Sesi PU A fase 2'), findsOneWidget);
     });
 
     testWidgets('kosong: jadwal belum tersedia', (tester) async {
@@ -267,7 +338,7 @@ void main() {
       repo.isiPertemuan(idProgramContoh, pertemuanLengkap());
       await tester.tap(find.text('Coba lagi'));
       await tester.pumpAndSettle();
-      expect(find.text('Fase 1'), findsOneWidget);
+      expect(find.text('Sesi PU A fase 2'), findsOneWidget);
     });
 
     testWidgets('akun bukan anggota: belum terdaftar', (tester) async {
@@ -293,7 +364,9 @@ void main() {
           slotUji('A', 'pu', tentor: [uidPesertaContoh]),
         ],
       );
-      // A_pu_1 dan A_pu_2.
+      // Bawaan fase berjalan: A_pu_2. Semua fase: A_pu_1 dan A_pu_2.
+      expect(find.text('Kelas yang kamu ampu'), findsOneWidget);
+      await _lihatSemua(tester);
       expect(find.text('Kelas yang kamu ampu'), findsNWidgets(2));
       expect(find.text('Kelasmu'), findsNothing);
       expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
@@ -316,7 +389,8 @@ void main() {
       await _pasang(tester, admin: true);
       expect(find.text('Program yang dilihat (admin)'), findsOneWidget);
       expect(find.text('Bimbel UTBK Uji'), findsOneWidget);
-      expect(find.text('Fase 1'), findsOneWidget);
+      // Admin tanpa kelas: semua kelas sejak awal.
+      expect(find.widgetWithText(DropdownButtonFormField<String>, 'Semua kelas'), findsOneWidget);
       expect(find.text('Kelasmu'), findsNothing);
       expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
       expect(find.text('Kelas A'), findsWidgets);
@@ -334,6 +408,12 @@ void main() {
       for (final skala in skalaTeks) {
         testWidgets('${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
           await _pasang(tester, meet: [_meet('A_pu_2'), _meet('B_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 20), lebar: lebar, tinggi: tinggi, skala: skala);
+          await _lihatSemua(tester);
+          // Kembali ke atas sebelum menelusuri: memilih saringan menggulir pemilih ke layar.
+          for (final g in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
+            g.position.jumpTo(0);
+          }
+          await tester.pump();
 // Telusuri seluruh jadwal bertahap supaya setiap baris dibangun dan diukur, lalu tegaskan isinya memang ada.
           final h = await telusuriSemua(tester);
           expect(h.teks, containsAll(['Fase 1', 'Sesi PU A fase 1', 'Sesi PK A fase 1', 'Kelasmu', 'Lintas kelas — boleh ikut', 'Fase 2', 'Gabung Meet', 'Absen terbuka', 'Sesi PK B fase 2']));

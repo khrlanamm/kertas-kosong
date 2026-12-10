@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_kelas.dart';
+import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -13,10 +14,12 @@ import '../../../widget/bimbel/bersama/komponen_umum.dart';
 import '../../../widget/bimbel/bersama/latar_program.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart';
 import '../../../widget/kepala_halaman.dart';
+import '../../../widget/saringan.dart';
 import '../../../widget/umum.dart';
 
 /// Jadwal program (`/jadwal`): pertemuan KEDUA kelas per fase, lalu per mapel. Kelas sendiri disorot, kelas lain berlabel
-/// "Lintas kelas — boleh ikut". Filter kelas dan mapel. Tombol Meet untuk anggota diterima dan admin (aktif 15 menit
+/// "Lintas kelas — boleh ikut". Filter kelas (peserta mulai dari kelasnya sendiri), mapel, dan chip fase (mulai dari fase
+/// yang sedang berjalan). Tombol Meet untuk anggota diterima dan admin (aktif 15 menit
 /// sebelum mulai). Tanpa Scaffold sendiri: bilah atas dan menu disediakan `AnggotaShell`. Admin tanpa keanggotaan
 /// memilih program lewat pemilih di atas layar dan melihat semua kelas.
 class HalamanJadwalProgram extends StatelessWidget {
@@ -37,14 +40,31 @@ class IsiJadwal extends ConsumerStatefulWidget {
 }
 
 class _IsiJadwalState extends ConsumerState<IsiJadwal> {
-  // Kosong = semua.
-  String _kelas = '';
+  // Kosong = semua. Peserta berkelas mulai dari kelasnya sendiri; "Semua kelas" tetap bisa dipilih.
+  late String _kelas = _kelasSendiri(widget.tampil);
   String _mapel = '';
+
+  /// Fase pilihan pengguna: null = bawaan (fase yang sedang berjalan bila ada pertemuannya), [_semuaFase] = semua fase.
+  int? _fase;
+
+  static const int _semuaFase = 0;
+
+  static String _kelasSendiri(TampilProgram tampil) {
+    final k = tampil.kelas ?? '';
+    return tampil.program.kelas.length > 1 && tampil.program.kelas.contains(k) ? k : '';
+  }
 
   void _hapusFilter() => setState(() {
     _kelas = '';
     _mapel = '';
+    _fase = _semuaFase;
   });
+
+  /// Fase bawaan: fase yang sedang berjalan bila punya pertemuan, selain itu semua fase.
+  static int _faseBawaan(ProgramBimbel program, List<Pertemuan> daftar, DateTime sekarang) {
+    final berjalan = program.faseBerjalan(sekarang)?.no;
+    return berjalan != null && daftar.any((p) => p.fase == berjalan) ? berjalan : _semuaFase;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,9 +98,11 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
     // Baris jadwal menampilkan tombol Meet bila `bolehMeet`; selama daftar Meet gagal dimuat tombolnya disembunyikan.
     final tampilBaris = meetGagal ? tampil.denganMeetGagalDimuat() : tampil;
 
+    final nomorFase = {for (final p in daftar) p.fase}.toList()..sort();
+    final fase = _fase ?? _faseBawaan(program, daftar, sekarang);
     final tersaring = [
       for (final p in daftar)
-        if ((_kelas.isEmpty || p.kelas == _kelas) && (_mapel.isEmpty || p.mapel == _mapel)) p,
+        if ((_kelas.isEmpty || p.kelas == _kelas) && (_mapel.isEmpty || p.mapel == _mapel) && (fase == _semuaFase || p.fase == fase)) p,
     ];
 
     final anak = <Widget>[
@@ -104,6 +126,19 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
             ),
         ],
       ),
+      // Chip fase: mulai di fase yang sedang berjalan supaya pertemuan terdekat langsung terlihat.
+      if (nomorFase.length > 1) ...[
+        const SizedBox(height: Jarak.s3),
+        ChipSaring<int>(
+          awalanKunci: 'fase',
+          pilihan: [
+            const PilihanSaring(_semuaFase, 'Semua fase', kunci: 'semua'),
+            for (final no in nomorFase) PilihanSaring(no, Fase.label(no, program.faseNomor(no)?.nama ?? '')),
+          ],
+          terpilih: nomorFase.contains(fase) ? fase : _semuaFase,
+          padaPilih: (v) => setState(() => _fase = v),
+        ),
+      ],
       if (meetGagal) ...[
         const SizedBox(height: Jarak.s3),
         GalatSebaris('Tautan Meet belum bisa dimuat.', ulangi: () => ref.invalidate(meetProgramProvider(program.id))),
