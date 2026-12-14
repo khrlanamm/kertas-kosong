@@ -25,6 +25,11 @@
           "type": 301
         },
         {
+          "source": "/proposal",
+          "destination": "https://drive.google.com/file/d/19jT5K5DCWHrV8i88wyLBTk6Ci75UU7hE/view",
+          "type": 302
+        },
+        {
           "source": "/cbt",
           "destination": "https://portal.kertaskosong.id",
           "type": 302

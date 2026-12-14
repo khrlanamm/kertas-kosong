@@ -34,3 +34,13 @@ Cloudflare Email Routing meneruskan `halo@kertaskosong.id` ke `komunitaskertasko
 - Google Search Console: properti domain `kertaskosong.id` (mencakup website dan portal), diverifikasi lewat TXT. Sitemap: `https://kertaskosong.id/sitemap-index.xml` dan `https://portal.kertaskosong.id/sitemap.xml`.
 - Website membuat `robots.txt` dan sitemap sendiri dari `site` di `apps/web/astro.config.mjs`. Portal memakai `apps/portal/web/robots.txt` dan `apps/portal/web/sitemap.xml`.
 - Firebase Authentication: `portal.kertaskosong.id` ada di daftar Authorized domains.
+
+## Tautan pendek
+
+Tautan pendek dibuat sebagai `redirects` situs `kertas-kosong` di `firebase.json`, dengan tipe 302 supaya tujuannya bisa diganti tanpa tertahan cache browser.
+
+| Tautan | Tujuan |
+|---|---|
+| `kertaskosong.id/proposal` | Proposal kerja sama di Google Drive |
+
+Untuk memperbarui proposal tanpa mengubah tautan, unggah berkas baru lewat **Kelola versi** di Google Drive. ID berkas tetap sama, jadi `kertaskosong.id/proposal` langsung menuju versi terbaru. Berkas harus tetap dibagikan sebagai "Siapa saja yang memiliki link".
