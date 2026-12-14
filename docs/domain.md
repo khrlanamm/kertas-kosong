@@ -41,6 +41,6 @@ Tautan pendek dibuat sebagai `redirects` situs `kertas-kosong` di `firebase.json
 
 | Tautan | Tujuan |
 |---|---|
-| `kertaskosong.id/proposal` | Proposal kerja sama di Google Drive |
+| `kertaskosong.id/proposal-ayo-kuliah-2027` | Proposal kerja sama Ayo Kuliah 2027 di Google Drive |
 
-Untuk memperbarui proposal tanpa mengubah tautan, unggah berkas baru lewat **Kelola versi** di Google Drive. ID berkas tetap sama, jadi `kertaskosong.id/proposal` langsung menuju versi terbaru. Berkas harus tetap dibagikan sebagai "Siapa saja yang memiliki link".
+Untuk memperbarui proposal tanpa mengubah tautan, unggah berkas baru lewat **Kelola versi** di Google Drive. ID berkas tetap sama, jadi `kertaskosong.id/proposal-ayo-kuliah-2027` langsung menuju versi terbaru. Berkas harus tetap dibagikan sebagai "Siapa saja yang memiliki link".
