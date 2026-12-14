@@ -8,7 +8,7 @@ ringkasan: Bimbel gratis persiapan UTBK-SNBT untuk 74 peserta, ditutup dengan Gr
 poster: ../../assets/foto/bimbel/bimbel-2025-poster-graduation.jpg
 ---
 
-Bimbel UTBK-SNBT 2025 diikuti **74 peserta** dalam 3 kelas, dengan **21 tentor** dan **8 fasilitator** relawan. Setiap sesi berlangsung 75 menit.
+Bimbel UTBK-SNBT 2025 diikuti **74 peserta** dalam 3 kelas, dengan **21 tentor** dan **9 fasilitator** relawan. Setiap sesi berlangsung 75 menit.
 
 Program ditutup dengan **Graduation & Gear Up** pada 21 April 2025, berisi apresiasi dan penguatan mental sebelum tes.
 

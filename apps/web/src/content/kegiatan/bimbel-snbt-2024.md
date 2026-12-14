@@ -8,7 +8,7 @@ ringkasan: Bimbel gratis persiapan SNBT dalam 6 kelas, daring dan luring setiap 
 poster: ../../assets/foto/bimbel/bimbel-2024-kelas-luring.jpg
 ---
 
-Bimbel SNBT 2024 berjalan dalam **6 kelas**, secara daring dan luring setiap Sabtu di SMAN 1 Sukodadi. Setiap sesi berlangsung 60 menit.
+Bimbel SNBT 2024 diikuti **68 peserta** dari 6 sekolah dalam **6 kelas**, dengan **23 tentor** dan **9 pendamping** relawan. Kelas berlangsung daring dan luring setiap Sabtu di SMAN 1 Sukodadi, dan setiap sesi daring berlangsung 60 menit.
 
 ## Hasil
 

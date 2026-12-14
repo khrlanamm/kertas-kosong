@@ -64,6 +64,12 @@ export const seminar = [
     tema: "Bersama Menata Diri untuk Mengejar Mimpi",
     materi: "Kenapa kita harus kuliah, kuliah dengan beasiswa, strategi memilih jurusan disertai tes minat bakat",
   },
+  {
+    tahun: "2027",
+    waktu: "16 Januari, SMAN 1 Kembangbahu, Lamongan",
+    tema: "Dari Mimpi, Menjadi Nyata. Dari Perjuangan, Menjadi Cerita.",
+    materi: "Kenapa harus kuliah, beasiswa kuliah, mengenal dan mempersiapkan dunia perkuliahan",
+  },
 ];
 
 /** `foto` kosong berarti langkah itu memakai ilustrasi, karena belum ada dokumentasinya. */

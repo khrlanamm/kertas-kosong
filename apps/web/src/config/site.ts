@@ -40,10 +40,10 @@ export const site = {
   social: {
     instagram: "https://www.instagram.com/komunitaskertaskosong",
     linkedin: "https://www.linkedin.com/company/komunitaskertaskosong",
-    youtube: "",
+    youtube: "https://www.youtube.com/@komunitaskertaskosong",
     tiktok: "",
     /** Nomor WhatsApp resmi komunitas, format https://wa.me/62xxxxxxxxxx */
-    whatsapp: "",
+    whatsapp: "https://wa.me/6282301164329",
     email: "halo@kertaskosong.id",
   },
 } as const;

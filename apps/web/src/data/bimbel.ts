@@ -29,7 +29,7 @@ export const angkatan = [
     kelas: "3 kelas",
     peserta: "74 peserta",
     tentor: "21 tentor",
-    fasilitator: "8 fasilitator",
+    fasilitator: "9 fasilitator",
     durasi: "75 menit",
   },
   {
@@ -37,9 +37,9 @@ export const angkatan = [
     waktu: "18 Maret - 27 April",
     bentuk: "Daring dan luring (Sabtu, di SMAN 1 Sukodadi)",
     kelas: "6 kelas",
-    peserta: null,
-    tentor: null,
-    fasilitator: null,
+    peserta: "68 peserta",
+    tentor: "23 tentor",
+    fasilitator: "9 pendamping",
     durasi: "60 menit",
   },
 ];
@@ -164,7 +164,7 @@ export const pesertaBimbel = {
   seleksi:
     "Seleksi dilakukan panitia. Tergantung programnya, pendaftar peserta ditinjau panitia satu per satu atau diterima otomatis selama kuota masih ada.",
   jadwal:
-    "Tanggal buka dan tutup pendaftaran ditetapkan panitia untuk tiap angkatan dan diumumkan di Instagram @komunitaskertaskosong dan di portal. Kami tidak menerima pendaftaran setelah pengumuman SNBP, jadi daftarkan dirimu lebih awal.",
+    "Pendaftaran angkatan 2027 dibuka 31 Desember 2026 sampai 31 Januari 2027. Peserta, tentor, dan fasilitator yang lolos diumumkan di portal pada 1 Februari 2027. Daftarkan dirimu lebih awal.",
 };
 
 /**
@@ -183,7 +183,7 @@ export const faqSiapaBoleh = {
 
 export const faqKapanDibuka = {
   q: "Kapan pendaftaran dibuka?",
-  a: "Tanggal buka dan tutup pendaftaran ditetapkan panitia untuk tiap angkatan dan diumumkan di Instagram @komunitaskertaskosong dan di portal. Kami tidak menerima pendaftaran setelah pengumuman SNBP.",
+  a: "Untuk angkatan 2027, pendaftaran dibuka 31 Desember 2026 sampai 31 Januari 2027, dan hasilnya diumumkan di portal pada 1 Februari 2027. Untuk angkatan berikutnya, tanggalnya diumumkan di Instagram @komunitaskertaskosong dan di portal.",
 };
 
 export const faqCaraDaftar = {

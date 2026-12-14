@@ -67,7 +67,7 @@ export const perjalanan: Peristiwa[] = [
   {
     tahun: "2025",
     isi: "Seminar Ayo Kuliah 25 Januari. Bimbel UTBK-SNBT 10 Maret - 20 April untuk 74 peserta. Graduation & Gear Up 21 April. 137 baju lebaran tersalurkan. Aplikasi Mandu dirilis.",
-    foto: "bimbel/bimbel-2025-kelas-online-papan-tulis.jpg",
+    foto: "seminar/seminar-2025-panitia-di-depan-panggung.jpg",
   },
   {
     tahun: "2026",
