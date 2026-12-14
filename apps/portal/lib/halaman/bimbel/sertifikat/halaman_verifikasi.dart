@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/bimbel/model_sertifikat.dart';
 import '../../../data/bimbel/providers_sertifikat.dart';
@@ -10,12 +11,18 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/sertifikat.dart';
 import '../../../util/waktu.dart' show formatTanggal;
-import '../../../widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import '../../../widget/merek.dart';
 import '../../../widget/umum.dart';
 
-/// Halaman verifikasi sertifikat publik (`/v` dan `/v/:kode`, kontrak 4.22). Dibuka dari QR yang tercetak di sertifikat,
-/// jadi tidak memerlukan akun: tanpa menu akun, lonceng, atau popup kabar, dan router tidak pernah mengalihkannya. Isinya
+/// Pembuka situs komunitas dari halaman verifikasi: di tab yang sama, karena halaman ini dibuka dari QR dan tombolnya
+/// berarti "kembali ke halaman utama" (A-178). Diganti di tes.
+final pembukaSitusProvider = Provider<Future<bool> Function(String url)>(
+  (ref) =>
+      (url) => launchUrl(Uri.parse(url), webOnlyWindowName: '_self'),
+);
+
+/// Halaman verifikasi dokumen publik (`/v` dan `/v/:kode`, kontrak 4.22): sertifikat dan surat resmi (A-178). Dibuka dari
+/// QR yang tercetak di sertifikat atau surat, jadi tidak memerlukan akun: tanpa menu akun, lonceng, atau popup kabar, dan router tidak pernah mengalihkannya. Isinya
 /// hanya data publik `verifikasi/{kode}` (tanpa alasan pencabutan). Kode yang diketik dinormalkan seperti di server.
 class HalamanVerifikasi extends ConsumerWidget {
   const HalamanVerifikasi({super.key, this.kode});
@@ -29,14 +36,14 @@ class HalamanVerifikasi extends ConsumerWidget {
     final normal = mentah == null ? null : normalkanKodeSertifikat(mentah);
     final Widget isi;
     if (mentah == null) {
-      isi = const _FormKode(pesan: 'Ketik kode yang tercetak di sertifikat, atau pindai QR-nya dengan kamera ponsel.');
+      isi = const _FormKode(pesan: 'Ketik kode yang tercetak di sertifikat atau surat, atau pindai QR-nya dengan kamera ponsel.');
     } else if (normal == null) {
       isi = _FormKode(key: ValueKey('tidak-sah-$mentah'), awal: mentah, galatAwal: _pesanKodeTidakSah);
     } else {
       isi = ref
           .watch(verifikasiProvider(normal))
           .when(
-            loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: Jarak.s10), child: Memuat(pesan: 'Memeriksa sertifikat...')),
+            loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: Jarak.s10), child: Memuat(pesan: 'Memeriksa dokumen...')),
             error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(verifikasiProvider(normal))),
             data: (v) => v == null ? _TidakDitemukan(kode: normal) : _HasilVerifikasi(data: v),
           );
@@ -61,15 +68,25 @@ class HalamanVerifikasi extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: Jarak.s6),
-                Semantics(header: true, child: Text('Verifikasi sertifikat', style: Theme.of(context).textTheme.headlineSmall)),
+                Semantics(header: true, child: Text('Verifikasi dokumen', style: Theme.of(context).textTheme.headlineSmall)),
                 const SizedBox(height: Jarak.s4),
                 isi,
                 const SizedBox(height: Jarak.s6),
                 Text(
-                  'Halaman ini membaca data sertifikat langsung dari Portal Bimbel Komunitas Kertas Kosong. Siapa pun yang memegang '
-                  'kode sertifikat bisa memeriksanya tanpa masuk akun.',
+                  'Halaman ini membaca data sertifikat dan surat langsung dari Portal Komunitas Kertas Kosong. Siapa pun yang '
+                  'memegang kodenya bisa memeriksanya tanpa masuk akun.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.teksRedup),
                 ),
+                const SizedBox(height: Jarak.s4),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _bukaSitus(context, ref),
+                    icon: const Icon(Icons.home_outlined),
+                    label: const Text('Ke halaman utama kertaskosong.id'),
+                  ),
+                ),
+                const SizedBox(height: Jarak.s6),
               ],
             ),
           ),
@@ -81,7 +98,7 @@ class HalamanVerifikasi extends ConsumerWidget {
 
 Future<void> _bukaSitus(BuildContext context, WidgetRef ref) async {
   try {
-    await ref.read(pembukaTautanProvider)(Konfigurasi.urlWebsite);
+    await ref.read(pembukaSitusProvider)(Konfigurasi.urlWebsite);
   } catch (_) {
     if (context.mounted) tampilkanPesan(context, 'Situs tidak bisa dibuka. Coba lagi.', galat: true);
   }
@@ -135,7 +152,7 @@ class _FormKodeState extends State<_FormKode> {
             enableSuggestions: false,
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _periksa(),
-            decoration: InputDecoration(labelText: 'Kode sertifikat', hintText: 'XXXX-XXXX-XXXX', errorText: _galat, errorMaxLines: 3),
+            decoration: InputDecoration(labelText: 'Kode dokumen', hintText: 'XXXX-XXXX-XXXX', errorText: _galat, errorMaxLines: 3),
           ),
           const SizedBox(height: Jarak.s4),
           Align(
@@ -197,7 +214,20 @@ class _HasilVerifikasi extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = data;
     final dicabut = v.dicabutPada;
-    final baris = <(String, String)>[
+    final baris = v.surat
+        ? <(String, String)>[
+            ('Nomor surat', v.nomor),
+            ('Tanggal surat', tanggalTerbitPanjang(v.terbit)),
+            ('Jenis surat', v.peranLabel),
+            ('Hal', v.keterangan),
+            ('Ditujukan kepada', v.nama),
+            if (v.lampiran.isNotEmpty) ('Lampiran', v.lampiran),
+            ('Penanda tangan', v.penandaTangan),
+            ('Kegiatan', v.judulProgram),
+            if (!v.sah && dicabut != null) ('Dicabut pada', formatTanggal(dicabut)),
+            ('Kode', formatKodeSertifikat(v.kode)),
+          ]
+        : <(String, String)>[
       ('Nomor', v.nomor),
       ('Nama', v.nama),
       ('Peran', v.peranLabel),
@@ -211,7 +241,21 @@ class _HasilVerifikasi extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (v.sah)
+        if (v.surat && v.sah)
+          const _KotakStatus(
+            nada: Nada.sukses,
+            ikon: Icons.verified_outlined,
+            judul: 'Surat sah',
+            pesan: 'Surat ini diterbitkan Komunitas Kertas Kosong dan tercatat di portal.',
+          )
+        else if (v.surat)
+          const _KotakStatus(
+            nada: Nada.bahaya,
+            ikon: Icons.cancel_outlined,
+            judul: 'Surat dicabut',
+            pesan: 'Surat ini sudah dicabut komunitas dan tidak berlaku lagi.',
+          )
+        else if (v.sah)
           const _KotakStatus(
             nada: Nada.sukses,
             ikon: Icons.verified_outlined,
@@ -289,8 +333,8 @@ class _TidakDitemukan extends StatelessWidget {
       _KotakStatus(
         nada: Nada.peringatan,
         ikon: Icons.help_outline,
-        judul: 'Sertifikat tidak ditemukan',
-        pesan: 'Kode ${formatKodeSertifikat(kode)} tidak tercatat di portal. Periksa lagi kode di sertifikat, atau hubungi panitia yang menerbitkannya.',
+        judul: 'Dokumen tidak ditemukan',
+        pesan: 'Kode ${formatKodeSertifikat(kode)} tidak tercatat di portal. Periksa lagi kode di sertifikat atau surat, atau hubungi panitia yang menerbitkannya.',
       ),
       const SizedBox(height: Jarak.s4),
       _FormKode(key: ValueKey('form-$kode'), awal: formatKodeSertifikat(kode)),

@@ -152,6 +152,9 @@ class Verifikasi {
     this.terbit = '',
     this.status = StatusSertifikat.aktif,
     this.dicabutPada,
+    this.surat = false,
+    this.lampiran = '',
+    this.penandaTangan = '',
   });
 
   final String kode;
@@ -166,6 +169,16 @@ class Verifikasi {
   final String terbit;
   final StatusSertifikat status;
   final DateTime? dicabutPada;
+
+  /// Surat resmi komunitas (`jenis == surat`, A-178), bukan sertifikat. Untuk surat: [nomor] nomor surat, [terbit] tanggal
+  /// surat, [peranLabel] jenis surat, [keterangan] hal, [nama] tujuan surat, [judulProgram] kegiatan.
+  final bool surat;
+
+  /// Lampiran surat; kosong untuk sertifikat.
+  final String lampiran;
+
+  /// Nama dan jabatan penanda tangan surat; kosong untuk sertifikat.
+  final String penandaTangan;
 
   bool get sah => status == StatusSertifikat.aktif;
 
@@ -184,6 +197,9 @@ class Verifikasi {
       terbit: teksDari(m['terbit']),
       status: StatusSertifikat.dari(m['status']),
       dicabutPada: waktuDari(m['dicabutPada']),
+      surat: m['jenis'] == Kontrak.jenisVerifikasiSurat,
+      lampiran: teksDari(m['lampiran']),
+      penandaTangan: teksDari(m['penandaTangan']),
     );
   }
 }

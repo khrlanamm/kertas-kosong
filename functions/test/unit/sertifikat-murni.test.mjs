@@ -286,6 +286,41 @@ describe("dokumen verifikasi", () => {
   });
 });
 
+describe("verifikasi surat (A-178)", () => {
+  const surat = {
+    jenis: "surat",
+    nomor: "001.03/SP/GAK/K3/XII/2026",
+    nama: "Pimpinan CV. Budi Luhur",
+    peranLabel: "Surat Permohonan",
+    judulProgram: "Gerakan Ayo Kuliah 2027",
+    periode: "",
+    keterangan: "Pengantar Proposal Kemitraan Gerakan Ayo Kuliah 2027",
+    terbit: "2026-12-14",
+    status: "aktif",
+    dicabutPada: null,
+    lampiran: "1 (satu) berkas proposal",
+    penandaTangan: "Gloria Excelcise Muhamad, S.Psi. (Ketua Komunitas Kertas Kosong)",
+  };
+  test("surat lengkap sah menurut skema; lampiran boleh tidak ada", () => {
+    assert.deepEqual(S.periksaBentukDokumen("verifikasi", surat, "7K3M9QX2HC5V"), []);
+    const { lampiran: _l, ...tanpaLampiran } = surat;
+    assert.deepEqual(S.periksaBentukDokumen("verifikasi", tanpaLampiran, "7K3M9QX2HC5V"), []);
+  });
+  test("surat tanpa penanda tangan ditolak; jenis tak dikenal ditolak", () => {
+    const { penandaTangan: _p, ...tanpa } = surat;
+    assert.ok(S.periksaBentukDokumen("verifikasi", tanpa).some((g) => g.includes("penandaTangan")));
+    assert.notDeepEqual(S.periksaBentukDokumen("verifikasi", { ...surat, jenis: "memo" }), []);
+    assert.notDeepEqual(S.periksaBentukDokumen("verifikasi", { ...surat, penandaTangan: "x".repeat(301) }), []);
+  });
+  test("sertifikat (tanpa jenis atau jenis sertifikat) tidak boleh membawa lampiran atau penanda tangan", () => {
+    const { jenis: _j, lampiran: _l, penandaTangan: _p, ...sertifikat } = surat;
+    assert.deepEqual(S.periksaBentukDokumen("verifikasi", sertifikat), []);
+    assert.deepEqual(S.periksaBentukDokumen("verifikasi", { ...sertifikat, jenis: "sertifikat" }), []);
+    assert.notDeepEqual(S.periksaBentukDokumen("verifikasi", { ...sertifikat, lampiran: "x" }), []);
+    assert.notDeepEqual(S.periksaBentukDokumen("verifikasi", { ...sertifikat, jenis: "sertifikat", penandaTangan: "x" }), []);
+  });
+});
+
 describe("gerbang buka", () => {
   const milik = { uid: "u1", status: "aktif", syaratTerpenuhi: null };
   const terbuka = { status: "selesai", sertifikat: { templatNomor: "{n}", terbuka: true } };

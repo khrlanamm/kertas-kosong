@@ -289,6 +289,24 @@ void main() {
       });
     }
 
+    test('surat (A-178): jenis surat, lampiran, dan penanda tangan dibaca; tanpa jenis = sertifikat', () {
+      final s = Verifikasi.dariMap('k', {
+        'jenis': Kontrak.jenisVerifikasiSurat,
+        'nomor': '001.03/SP/GAK/K3/XII/2026',
+        'lampiran': '1 (satu) berkas proposal',
+        'penandaTangan': 'Gloria Excelcise Muhamad, S.Psi.',
+        'status': Kontrak.statusSertifikatAktif,
+      });
+      expect(s.surat, isTrue);
+      expect(s.lampiran, '1 (satu) berkas proposal');
+      expect(s.penandaTangan, 'Gloria Excelcise Muhamad, S.Psi.');
+      expect(s.sah, isTrue);
+      final lama = Verifikasi.dariMap('k', {'nomor': '001/KK', 'status': Kontrak.statusSertifikatAktif});
+      expect(lama.surat, isFalse);
+      expect(lama.lampiran, '');
+      expect(Verifikasi.dariMap('k', {'jenis': Kontrak.jenisVerifikasiSertifikat}).surat, isFalse);
+    });
+
     test('status rusak tidak pernah dibaca sah; peta kosong tidak melempar', () {
       expect(Verifikasi.dariMap('k', {'status': 'lain'}).sah, isFalse);
       expect(Sertifikat.dariMap('k', null).aktif, isFalse);

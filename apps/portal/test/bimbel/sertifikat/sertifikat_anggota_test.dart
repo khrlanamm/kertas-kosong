@@ -96,6 +96,19 @@ const Verifikasi _verifikasiSah = Verifikasi(
   terbit: '2027-05-03',
 );
 
+const Verifikasi _verifikasiSurat = Verifikasi(
+  kode: _kode,
+  nomor: '001.03/SP/GAK/K3/XII/2026',
+  nama: 'Pimpinan CV. Budi Luhur',
+  peranLabel: 'Surat Permohonan',
+  judulProgram: 'Gerakan Ayo Kuliah 2027',
+  keterangan: 'Pengantar Proposal Kemitraan Gerakan Ayo Kuliah 2027',
+  terbit: '2026-12-14',
+  surat: true,
+  lampiran: '1 (satu) berkas proposal',
+  penandaTangan: 'Gloria Excelcise Muhamad, S.Psi. (Ketua Komunitas Kertas Kosong)',
+);
+
 typedef _Hasil = ({GoRouter router, FakeRepoSertifikat sertifikat, FakeFungsiBimbel fungsi, List<String> dibuka});
 
 Future<_Hasil> _pasang(
@@ -155,6 +168,10 @@ Future<_Hasil> _pasang(
         penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(masuk ? penggunaKabar : null)),
         pembukaTautanProvider.overrideWithValue((url) async {
           dibuka.add(url);
+          return true;
+        }),
+        pembukaSitusProvider.overrideWithValue((url) async {
+          dibuka.add('situs:$url');
           return true;
         }),
       ],
@@ -348,8 +365,52 @@ void main() {
       final h = await _pasang(tester, awal: '/v/$_kode', masuk: false, verifikasi: {_kode: _verifikasiSah});
       expect(find.byTooltip('Buka situs Kertas Kosong'), findsOneWidget);
       await _ketuk(tester, find.byType(MerekTautan));
-      expect(h.dibuka, [Konfigurasi.urlWebsite]);
+      expect(h.dibuka, ['situs:${Konfigurasi.urlWebsite}']);
       expect(h.router.state.uri.path, '/v/$_kode');
+    });
+
+    testWidgets('tombol Ke halaman utama membuka kertaskosong.id di tab yang sama, juga di /v', (tester) async {
+      final h = await _pasang(tester, awal: '/v/$_kode', masuk: false, verifikasi: {_kode: _verifikasiSah});
+      await _ketuk(tester, _tombol('Ke halaman utama kertaskosong.id'));
+      expect(h.dibuka, ['situs:${Konfigurasi.urlWebsite}']);
+      expect(Konfigurasi.urlWebsite, 'https://kertaskosong.id');
+      final h2 = await _pasang(tester, awal: Rute.verifikasi, masuk: false);
+      await _ketuk(tester, _tombol('Ke halaman utama kertaskosong.id'));
+      expect(h2.dibuka, ['situs:${Konfigurasi.urlWebsite}']);
+    });
+
+    testWidgets('surat resmi: Surat sah dengan rincian surat, tanpa label sertifikat', (tester) async {
+      await _pasang(tester, awal: '/v/$_kode', masuk: false, verifikasi: {_kode: _verifikasiSurat});
+      expect(find.text('Surat sah'), findsOneWidget);
+      expect(find.text('Sertifikat sah'), findsNothing);
+      for (final t in [
+        'Nomor surat', '001.03/SP/GAK/K3/XII/2026', 'Tanggal surat', '14 Desember 2026', 'Jenis surat', 'Surat Permohonan', 'Hal',
+        'Pengantar Proposal Kemitraan Gerakan Ayo Kuliah 2027', 'Ditujukan kepada', 'Pimpinan CV. Budi Luhur', 'Lampiran',
+        '1 (satu) berkas proposal', 'Penanda tangan', 'Gloria Excelcise Muhamad, S.Psi. (Ketua Komunitas Kertas Kosong)', 'Kegiatan',
+        'Gerakan Ayo Kuliah 2027', '7K3M-9QX2-HC5V',
+      ]) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      for (final t in ['Peran', 'Program', 'Periode']) {
+        expect(find.text(t), findsNothing, reason: t);
+      }
+    });
+
+    testWidgets('surat dicabut: Surat dicabut dan tanggalnya', (tester) async {
+      final dicabut = Verifikasi(
+        kode: _kode,
+        nomor: _verifikasiSurat.nomor,
+        nama: _verifikasiSurat.nama,
+        terbit: _verifikasiSurat.terbit,
+        surat: true,
+        penandaTangan: _verifikasiSurat.penandaTangan,
+        status: StatusSertifikat.dicabut,
+        dicabutPada: DateTime.utc(2027, 1, 6, 2),
+      );
+      await _pasang(tester, awal: '/v/$_kode', masuk: false, verifikasi: {_kode: dicabut});
+      expect(find.text('Surat dicabut'), findsOneWidget);
+      expect(find.text('6 Januari 2027'), findsOneWidget);
+      expect(find.text('Surat sah'), findsNothing);
     });
 
     testWidgets('sah, tanpa akun: semua data publik tampil, tanpa menu akun; kode berstrip huruf kecil dinormalkan', (tester) async {
@@ -373,7 +434,7 @@ void main() {
 
     testWidgets('tidak ditemukan: pesan dan kolom kode untuk mencoba lagi', (tester) async {
       await _pasang(tester, awal: '/v/0A1B-2C3D-4E5F', masuk: false);
-      expect(find.text('Sertifikat tidak ditemukan'), findsOneWidget);
+      expect(find.text('Dokumen tidak ditemukan'), findsOneWidget);
       expect(find.text('Periksa'), findsOneWidget);
     });
 
@@ -418,6 +479,8 @@ void main() {
     for (final (lebar, tinggi, skala) in [(360.0, 640.0, 2.0), (1280.0, 800.0, 1.0)]) {
       testWidgets('tanpa luapan ${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
         await _pasang(tester, awal: '/v/$_kode', masuk: false, verifikasi: {_kode: _verifikasiSah}, lebar: lebar, tinggi: tinggi, skala: skala);
+        expect(tester.takeException(), isNull);
+        await _pasang(tester, awal: '/v/$_kode', masuk: false, verifikasi: {_kode: _verifikasiSurat}, lebar: lebar, tinggi: tinggi, skala: skala);
         expect(tester.takeException(), isNull);
         await _pasang(tester, awal: Rute.verifikasi, masuk: false, lebar: lebar, tinggi: tinggi, skala: skala);
         expect(tester.takeException(), isNull);

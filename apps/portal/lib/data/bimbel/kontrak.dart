@@ -246,6 +246,9 @@ abstract final class Kontrak {
   static const String statusSertifikatAktif = r'aktif';
   static const String statusSertifikatDicabut = r'dicabut';
   static const List<String> daftarStatusSertifikat = [r'aktif', r'dicabut'];
+  static const String jenisVerifikasiSertifikat = r'sertifikat';
+  static const String jenisVerifikasiSurat = r'surat';
+  static const List<String> daftarJenisVerifikasi = [r'sertifikat', r'surat'];
   static const String alasanSertifikatDicabut = r'dicabut';
   static const String alasanSertifikatBelumTerbuka = r'belumTerbuka';
   static const String alasanSertifikatBelumAdaBerkas = r'belumAdaBerkas';
@@ -405,6 +408,8 @@ abstract final class Kontrak {
   static const int batasSertifikatPeranLabelMaks = 60;
   static const int batasSertifikatKeteranganMaks = 200;
   static const int batasSertifikatPeriodeMaks = 200;
+  static const int batasSuratLampiranMaks = 100;
+  static const int batasSuratPenandaTanganMaks = 300;
   static const int batasSertifikatAlasanMin = 5;
   static const int batasSertifikatAlasanMaks = 200;
   static const int batasSertifikatSiapkanMaks = 100;

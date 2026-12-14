@@ -73,6 +73,8 @@ export const ENUM = {
   sumberKabar: ["admin", "jadwal"],
   // Sertifikat terverifikasi (A-149)
   statusSertifikat: ["aktif", "dicabut"],
+  /** Jenis dokumen `verifikasi/{kode}` (A-178): tanpa kolom `jenis` = sertifikat; `surat` = surat resmi komunitas. */
+  jenisVerifikasi: ["sertifikat", "surat"],
   /** `details.alasan` galat `kelolaKabar.sertifikatBuka` (`failed-precondition`). */
   alasanSertifikat: ["dicabut", "belumTerbuka", "belumAdaBerkas", "survei"],
   /** `dilewati[].alasan` keluaran `sertifikatSiapkan` dan `sertifikatTautan`. */
@@ -456,6 +458,9 @@ export const BATAS = {
   sertifikatPeranLabelMaks: 60,
   sertifikatKeteranganMaks: 200,
   sertifikatPeriodeMaks: 200,
+  // Verifikasi surat resmi (A-178)
+  suratLampiranMaks: 100,
+  suratPenandaTanganMaks: 300,
   sertifikatAlasanMin: 5,
   sertifikatAlasanMaks: 200,
   sertifikatSiapkanMaks: 100,
@@ -1230,6 +1235,15 @@ export interface DokVerifikasi {
   terbit: string;
   status: StatusSertifikat;
   dicabutPada: Stempel | null;
+  /**
+   * Jenis dokumen (A-178). Tanpa kolom = sertifikat. Untuk `surat`, kolom lama dipakai ulang: `nomor` nomor surat, `terbit`
+   * tanggal surat, `peranLabel` jenis surat, `keterangan` hal, `nama` tujuan surat, `judulProgram` kegiatan, `periode` kosong.
+   */
+  jenis?: NilaiEnum<"jenisVerifikasi">;
+  /** Lampiran surat, misalnya "1 (satu) berkas proposal"; hanya untuk surat. */
+  lampiran?: string;
+  /** Nama dan jabatan penanda tangan surat; wajib untuk surat, tidak ada untuk sertifikat. */
+  penandaTangan?: string;
 }
 
 export interface DokumenSkema {
@@ -3118,6 +3132,9 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     terbit: tanggal,
     status: pilihan(ENUM.statusSertifikat),
     dicabutPada: atauNull(waktu),
+    jenis: opsi(pilihan(ENUM.jenisVerifikasi)),
+    lampiran: opsi(teks(0, BATAS.suratLampiranMaks)),
+    penandaTangan: opsi(teks(1, BATAS.suratPenandaTanganMaks)),
   }),
 };
 
@@ -3346,6 +3363,11 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
           cek(d.peran !== null, "peran: wajib untuk sertifikat anggota");
           cek(d.persetujuanTampil === null || d.persetujuanTampil === undefined, "persetujuanTampil: hanya untuk sertifikat tambahan");
         }
+      } else if (d.jenis === "surat") {
+        // Surat resmi (A-178): penanda tangan wajib.
+        cek(typeof d.penandaTangan === "string", "penandaTangan: wajib untuk surat");
+      } else {
+        cek(d.lampiran === undefined && d.penandaTangan === undefined, "lampiran, penandaTangan: hanya untuk surat");
       }
       break;
     }
