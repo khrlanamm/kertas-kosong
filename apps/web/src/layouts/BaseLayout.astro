@@ -20,6 +20,21 @@ const { title, description = site.description, image = "/og.jpg", type = "websit
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`;
 const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, "") || "/", Astro.site);
 const imageUrl = new URL(image, Astro.site);
+
+// Data terstruktur untuk mesin pencari: identitas komunitas dan akun resminya.
+const organisasi = {
+  "@context": "https://schema.org",
+  "@type": "NGO",
+  name: site.name,
+  alternateName: [site.shortName, site.singkatan],
+  url: new URL("/", Astro.site).href,
+  logo: new URL("/apple-touch-icon.png", Astro.site).href,
+  description: site.description,
+  email: site.social.email || undefined,
+  foundingDate: "2016",
+  address: { "@type": "PostalAddress", addressLocality: "Lamongan", addressRegion: "Jawa Timur", addressCountry: "ID" },
+  sameAs: [site.social.instagram, site.social.linkedin, site.social.youtube, site.social.tiktok].filter(Boolean),
+};
 ---
 
 <!doctype html>
@@ -44,6 +59,7 @@ const imageUrl = new URL(image, Astro.site);
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={imageUrl} />
     <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(organisasi)} />
   </head>
   <body class="flex min-h-screen flex-col">
     <a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:shadow">

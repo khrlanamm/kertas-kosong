@@ -110,6 +110,7 @@ void main() {
     });
 
     test('menerima situs portal sendiri', () {
+      expect(ok('https://kertaskosong.id/gambar/a.png'), isTrue);
       expect(ok('https://kertas-kosong.web.app/gambar/a.png'), isTrue);
     });
 

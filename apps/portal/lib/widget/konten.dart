@@ -27,9 +27,9 @@ abstract final class KebijakanKonten {
   static const int batasUrl = 2000;
 
   /// Daftar host gambar tepercaya tambahan, satu-satunya tempat melonggarkan aturan gambar. Isi hanya nama host persis
-  /// (huruf kecil, tanpa subdomain bebas). Kosong: konten lama admin hanya memakai gambar yang diunggah lewat editor
-  /// (bucket Storage proyek ini).
-  static const List<String> hostGambarTambahan = <String>[];
+  /// (huruf kecil, tanpa subdomain bebas). `kertas-kosong.web.app` adalah alamat lama website sebelum pindah ke
+  /// kertaskosong.id; konten lama yang menautkan gambar dari sana tetap tampil.
+  static const List<String> hostGambarTambahan = <String>['kertas-kosong.web.app'];
 
   static final RegExp _terlarang = RegExp(r'[^\x21-\x7e]|[\\"<>`]');
   static final RegExp _punycode = RegExp(r'(^|\.)xn--', caseSensitive: false);

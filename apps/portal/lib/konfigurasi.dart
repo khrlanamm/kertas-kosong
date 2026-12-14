@@ -24,7 +24,7 @@ class Konfigurasi {
   /// Region Cloud Functions, sama dengan lokasi Firestore.
   static const region = 'asia-southeast2';
 
-  static const urlWebsite = String.fromEnvironment('URL_WEBSITE', defaultValue: 'https://kertas-kosong.web.app');
+  static const urlWebsite = String.fromEnvironment('URL_WEBSITE', defaultValue: 'https://kertaskosong.id');
 
   /// Sama dengan tautan Instagram di website (`apps/web/src/config/site.ts`).
   static const urlInstagram = 'https://www.instagram.com/komunitaskertaskosong';

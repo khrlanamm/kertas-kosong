@@ -6,7 +6,7 @@
  */
 
 /** Alamat Portal Bimbel. Kosong = tombol menuju portal dan semua tombol daftar tidak tampil. */
-const portal: string = "https://kertas-kosong-portal.web.app";
+const portal: string = "https://portal.kertaskosong.id";
 
 export const site = {
   name: "Komunitas Kertas Kosong",
@@ -44,7 +44,7 @@ export const site = {
     tiktok: "",
     /** Nomor WhatsApp resmi komunitas, format https://wa.me/62xxxxxxxxxx */
     whatsapp: "",
-    email: "komunitaskertaskosong9@gmail.com",
+    email: "halo@kertaskosong.id",
   },
 } as const;
 

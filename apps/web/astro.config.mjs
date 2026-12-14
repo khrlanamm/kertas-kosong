@@ -3,9 +3,9 @@ import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 
-// Alamat publik website. Ganti lewat env SITE_URL saat domain sendiri sudah siap,
-// misalnya: SITE_URL=https://kertaskosong.id npm run build
-const site = process.env.SITE_URL ?? "https://kertas-kosong.web.app";
+// Alamat publik website. Bisa diganti lewat env SITE_URL (mis. untuk pratinjau),
+// misalnya: SITE_URL=https://kertas-kosong.web.app npm run build
+const site = process.env.SITE_URL ?? "https://kertaskosong.id";
 
 export default defineConfig({
   site,

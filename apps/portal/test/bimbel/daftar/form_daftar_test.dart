@@ -243,7 +243,7 @@ void main() {
       expect(find.textContaining('semua akun yang masuk ke portal ini'), findsWidgets);
       expect(find.textContaining('Foto dan berkas hanya bisa dibuka olehku dan panitia'), findsOneWidget);
       expect(find.byKey(const ValueKey('tautan-privasi')), findsOneWidget);
-      expect(find.textContaining('kertas-kosong.web.app/privasi'), findsOneWidget);
+      expect(find.textContaining('kertaskosong.id/privasi'), findsOneWidget);
       expect(find.textContaining('versi ${Kontrak.versiKebijakan}'), findsWidgets);
       expect(find.textContaining('"Rani C."'), findsOneWidget);
     });

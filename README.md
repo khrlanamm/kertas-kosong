@@ -2,8 +2,8 @@
 
 Monorepo untuk website Komunitas Kertas Kosong dan Portal Bimbel #AyoKuliah. Semuanya memakai satu project Firebase: `kertas-kosong`.
 
-- Website: [kertas-kosong.web.app](https://kertas-kosong.web.app)
-- Portal Bimbel: [kertas-kosong-portal.web.app](https://kertas-kosong-portal.web.app)
+- Website: [kertaskosong.id](https://kertaskosong.id)
+- Portal Bimbel: [portal.kertaskosong.id](https://portal.kertaskosong.id)
 
 Portal lama, yang hanya berisi tautan, diarsipkan di branch [`arsip/portal-lama`](https://github.com/khrlanamm/kertas-kosong/tree/arsip/portal-lama).
 
