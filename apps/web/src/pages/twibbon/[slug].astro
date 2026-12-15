@@ -1,0 +1,112 @@
+---
+import Icon from "../../components/Icon.astro";
+import { daftarTwibbon, type Twibbon } from "../../data/twibbon";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+  return daftarTwibbon.map((twibbon) => ({ params: { slug: twibbon.slug }, props: { twibbon } }));
+}
+
+const { twibbon } = Astro.props as { twibbon: Twibbon };
+---
+
+<BaseLayout title={twibbon.judul} description={twibbon.deskripsi} image={twibbon.pratinjau}>
+  <section class="garis-buku border-b border-tinta-100">
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <p class="text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">Twibbon</p>
+      <h1 class="mt-3 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-5xl">{twibbon.judul}</h1>
+      <p class="mt-4 max-w-2xl text-lg leading-relaxed text-slate-600">
+        Unggah fotomu, atur posisinya, lalu unduh dan bagikan. Fotomu diproses di perangkatmu sendiri dan tidak dikirim ke
+        server kami.
+      </p>
+    </div>
+  </section>
+
+  <section
+    class="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:py-14"
+    data-twibbon
+    data-bingkai={twibbon.bingkai}
+    data-lebar={twibbon.lebar}
+    data-tinggi={twibbon.tinggi}
+    data-nama-file={twibbon.namaFile}
+  >
+    <div class="mx-auto w-full max-w-md">
+      <div class="relative overflow-hidden rounded-2xl border border-tinta-100 bg-white shadow-sm">
+        <canvas
+          data-kanvas
+          width={twibbon.lebar}
+          height={twibbon.tinggi}
+          tabindex="0"
+          aria-label="Pratinjau twibbon. Seret untuk menggeser foto, tombol panah untuk menggeser, plus dan minus untuk memperbesar."
+          class="block h-auto w-full touch-none select-none outline-none focus-visible:ring-4 focus-visible:ring-tinta-300"
+          style={`aspect-ratio:${twibbon.lebar}/${twibbon.tinggi}`}></canvas>
+        <img
+          data-bingkai-statis
+          src={twibbon.bingkai}
+          alt=""
+          width={twibbon.lebar}
+          height={twibbon.tinggi}
+          class="pointer-events-none absolute inset-0 h-full w-full"
+        />
+        <button
+          type="button"
+          data-pilih-kosong
+          class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-tinta-800"
+        >
+          <span class="tombol-utama pointer-events-none"><Icon name="ImagePlus" class="size-5" /> Unggah foto</span>
+        </button>
+      </div>
+
+      <input data-berkas type="file" accept="image/*" class="sr-only" tabindex="-1" aria-hidden="true" />
+
+      <div data-kendali hidden class="mt-5 space-y-4">
+        <label class="flex items-center gap-3 text-sm font-medium text-slate-600">
+          <Icon name="ZoomOut" class="size-5 shrink-0 text-tinta-500" />
+          <span class="sr-only">Ukuran foto</span>
+          <input data-zoom type="range" min="1" max="4" step="0.01" value="1" class="w-full accent-tinta-600" />
+          <Icon name="ZoomIn" class="size-5 shrink-0 text-tinta-500" />
+        </label>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" data-unduh class="tombol-utama"><Icon name="Download" class="size-4" /> Unduh</button>
+          <button type="button" data-bagikan hidden class="tombol-utama"><Icon name="Share2" class="size-4" /> Bagikan</button>
+          <button type="button" data-ganti class="tombol-kedua"><Icon name="RefreshCw" class="size-4" /> Ganti foto</button>
+          <button type="button" data-atur-ulang class="tombol-kedua"><Icon name="Undo2" class="size-4" /> Atur ulang</button>
+          <button type="button" data-hapus class="tombol-kedua"><Icon name="Trash2" class="size-4" /> Hapus foto</button>
+        </div>
+      </div>
+
+      <p data-pesan role="status" aria-live="polite" class="mt-4 min-h-6 text-center text-sm font-medium text-tinta-700"></p>
+      <p class="mt-1 text-center text-xs text-slate-500">Foto tidak diunggah ke server dan hilang saat halaman ditutup.</p>
+    </div>
+
+    <div class="space-y-10">
+      <div>
+        <h2 class="text-2xl font-bold tracking-tight">Cara memakai</h2>
+        <ol class="mt-5 space-y-3">
+          {
+            twibbon.instruksi.map((langkah, i) => (
+              <li class="flex gap-3 text-slate-700">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-stabilo text-sm font-bold text-tinta-900">
+                  {i + 1}
+                </span>
+                <span class="pt-0.5 [&_a]:font-semibold [&_a]:text-tinta-700 [&_a]:underline" set:html={langkah} />
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-2xl font-bold tracking-tight">Caption</h2>
+          <button type="button" data-salin class="tombol-kedua"><Icon name="Copy" class="size-4" /> <span data-salin-label>Salin caption</span></button>
+        </div>
+        <p data-caption class="mt-4 whitespace-pre-line rounded-2xl border border-tinta-100 bg-white p-5 text-[15px] leading-relaxed text-slate-700 shadow-sm">{twibbon.caption}</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import "../../scripts/twibbon";
+  </script>
+</BaseLayout>
