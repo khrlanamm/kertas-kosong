@@ -46,7 +46,11 @@ const organisasi = {
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <!-- Halaman belum punya versi gelap: paksa tampilan terang, termasuk mode gelap otomatis Chrome Android. -->
+    <meta name="color-scheme" content="only light" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <!-- Google Search memakai ikon kelipatan 48 px. -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta name="theme-color" content="#3b7186" />

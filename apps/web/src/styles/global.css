@@ -7,6 +7,11 @@
   navigation: auto;
 }
 
+/* Belum ada versi gelap: browser selalu menggambar halaman terang. */
+:root {
+  color-scheme: only light;
+}
+
 @theme {
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-tulisan: "Caveat Variable", "Segoe Print", cursive;

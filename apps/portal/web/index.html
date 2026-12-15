@@ -20,6 +20,8 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <!-- Supaya layar muat tidak digambar selebar 980px di ponsel. Flutter menggantinya dengan viewport miliknya saat mulai. -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Portal belum punya versi gelap: paksa tampilan terang, termasuk mode gelap otomatis Chrome Android. -->
+  <meta name="color-scheme" content="only light">
   <meta name="description" content="Portal Bimbel Ayo Kuliah Komunitas Kertas Kosong: tryout UTBK-SNBT, pembahasan, dan kegiatan bimbel.">
 
   <!-- Pratinjau tautan saat dibagikan -->
@@ -50,6 +52,7 @@
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preload" as="image" href="kertas.png">
   <style>
+    :root { color-scheme: only light; }
     /* Saat tryout berlangsung: teks tidak bisa diblok dan halaman tidak bisa dicetak. */
     body.sedang-ujian { -webkit-user-select: none; user-select: none; }
     @media print { body.sedang-ujian { display: none !important; } }
