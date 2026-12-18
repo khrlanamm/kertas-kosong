@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../data/bimbel/providers_bimbel.dart';
+import '../../data/bimbel/providers_konsultasi.dart';
 import '../../data/providers.dart' show penggunaProvider;
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
@@ -29,7 +30,8 @@ const _konsultasi = _ItemMenu(Icons.school_outlined, 'Konsultasi', Rute.konsulta
 /// Beranda akun tanpa program adalah `/daftar` (lihat `tentukanRedirect`).
 const _berandaTamu = _ItemMenu(Icons.home_outlined, 'Beranda', Rute.daftar);
 
-/// Menu akun yang belum menjadi anggota program. Satu-satunya halaman cangkang yang boleh dibukanya adalah daftar tryout.
+/// Menu akun yang belum menjadi anggota program: Beranda dan daftar tryout (ditambah Konsultasi di layar lebar bagi peserta
+/// seminar yang membukanya, A-179).
 const List<_ItemMenu> _menuTamu = [_berandaTamu, _tryout];
 
 /// Menu menurut peran program. Akun tanpa konteks (admin yang melihat halaman anggota) memakai menu peserta.
@@ -45,7 +47,8 @@ const double lebarRelAnggota = 900;
 /// Cangkang halaman anggota program: bilah atas (merek ke beranda, nama program, dan menu akun) dan menu per peran, berupa bilah bawah
 /// di layar sempit dan rel samping di layar lebar (pola sama dengan `AdminShell`). Rel layar lebar mendapat item tambahan
 /// "Konsultasi" bila anggota diterima dan programnya membuka Konsultasi Jurusan; bilah bawah ponsel tetap paling banyak lima
-/// item (keputusan pemilik), dan di sana halaman itu dibuka lewat kartu di beranda.
+/// item (keputusan pemilik), dan di sana halaman itu dibuka lewat kartu di beranda. Pendaftar diterima seminar yang membuka
+/// Konsultasi Jurusan (A-179) mendapat item yang sama di rel, dan di ponsel membukanya dari kartu Seminar.
 class AnggotaShell extends ConsumerWidget {
   const AnggotaShell({super.key, required this.lokasi, required this.child});
 
@@ -53,12 +56,12 @@ class AnggotaShell extends ConsumerWidget {
   final String lokasi;
   final Widget child;
 
-  static List<_ItemMenu> _menuUntuk(KonteksSaya? konteks, {required bool lebar, bool tamu = false}) {
-    if (tamu) return _menuTamu;
+  static List<_ItemMenu> _menuUntuk(KonteksSaya? konteks, {required bool lebar, bool tamu = false, bool seminarKonsultasi = false}) {
+    if (tamu) return lebar && seminarKonsultasi ? [..._menuTamu, _konsultasi] : _menuTamu;
     // Staf yang masih menunggu belum berhak atas menu staf.
     final diterima = konteks != null && konteks.diterima ? konteks : null;
     final menu = _menuPeran[diterima?.peran ?? PeranProgram.peserta]!;
-    if (lebar && diterima?.program?.konsultasiTerbuka == true) return [...menu, _konsultasi];
+    if (lebar && (diterima?.program?.konsultasiTerbuka == true || seminarKonsultasi)) return [...menu, _konsultasi];
     return menu;
   }
 
@@ -77,7 +80,9 @@ class AnggotaShell extends ConsumerWidget {
     final tamu = konteksAsync.hasValue && konteks == null && pengguna != null && !pengguna.admin;
     final lebarLayar = MediaQuery.sizeOf(context).width;
     final lebar = lebarLayar >= lebarRelAnggota;
-    final menu = _menuUntuk(konteks, lebar: lebar, tamu: tamu);
+    // Seminar hanya dihitung di layar lebar (rel); di ponsel jalannya kartu Seminar, jadi pendengarnya tidak perlu dibuka.
+    final seminarKonsultasi = lebar && !(pengguna?.admin ?? false) && ref.watch(seminarKonsultasiSayaProvider).value != null;
+    final menu = _menuUntuk(konteks, lebar: lebar, tamu: tamu, seminarKonsultasi: seminarKonsultasi);
     final terpilih = _terpilih(menu);
     final judul = konteks?.program?.judul.trim() ?? '';
     // Satu bilah atas seperti situs: merek bertulisan di kiri (ketuk ke beranda), nama program, lalu menu akun. Di layar

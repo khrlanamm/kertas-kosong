@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_alumni.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/model.dart' show JenisProgram;
+import 'package:portal/data/model.dart' show JenisProgram, Pendaftar, Pengguna, Peran, StatusPendaftar;
 import 'package:portal/halaman/bimbel/konsultasi/halaman_konsultasi.dart';
 import 'package:portal/halaman/bimbel/konsultasi/kartu_alumni.dart';
 import 'package:portal/konfigurasi.dart';
@@ -71,6 +71,8 @@ Future<Lingkungan> _pasang(
   double tinggi = 2400,
   double skala = 1.0,
   bool tunggu = true,
+  List<ProgramBimbel> programTerbit = const [],
+  List<Pendaftar> pendaftaranKabar = const [],
 }) => pasangHalaman(
   tester,
   const HalamanKonsultasi(),
@@ -82,9 +84,26 @@ Future<Lingkungan> _pasang(
   tinggi: tinggi,
   skala: skala,
   tunggu: tunggu,
+  pendaftaranKabar: pendaftaranKabar,
   siapkan: (r) {
+    r.isiProgramTerbit(programTerbit);
     if (isiAlumni) r.isiAlumni(alumni ?? _direktori());
   },
+);
+
+const _idSeminar = 'seminar-1';
+
+/// Seminar terbit (A-179) dengan atau tanpa Konsultasi Jurusan.
+ProgramBimbel _seminar({bool konsultasi = true, String id = _idSeminar, String judul = 'Seminar Ayo Kuliah'}) =>
+    ProgramBimbel(id: id, jenis: JenisProgram.seminar, judul: judul, status: StatusProgram.terbit, konsultasi: konsultasi, dibuat: DateTime.utc(2026, 12, 1));
+
+/// Pendaftaran seminar milik peserta contoh.
+Pendaftar _daftarSeminar({StatusPendaftar status = StatusPendaftar.diterima, String programId = _idSeminar}) => Pendaftar(
+  uid: uidPesertaContoh,
+  programId: programId,
+  email: 'rani@contoh.id',
+  status: status,
+  data: const Pengguna(uid: uidPesertaContoh, nama: 'Rani Contoh', email: 'rani@contoh.id', peran: Peran.siswa),
 );
 
 /// Kartu bagian yang judulnya diawali [awalan] ("Konselor jurusan (" atau "Alumni (").
@@ -351,6 +370,8 @@ void main() {
 
     testWidgets('memuat', (tester) async {
       await _pasang(tester, isiAlumni: false, tunggu: false);
+      // Keanggotaan dan program datang dulu (beberapa bingkai); direktori tidak pernah datang.
+      await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('Memuat daftar alumni'), findsOneWidget);
     });
 
@@ -387,11 +408,70 @@ void main() {
       expect(repo.alumniDibaca, 0);
     });
 
-    testWidgets('program seminar tidak punya Konsultasi Jurusan walau tercentang', (tester) async {
+    testWidgets('seminar diterima tanpa keanggotaan: penunjuk ditulis dulu, lalu direktori dan pesan pembuka seminar', (tester) async {
       final repo = _Repo();
-      await _pasang(tester, repo: repo, program: programUji(konsultasi: true, jenis: JenisProgram.seminar));
-      expect(find.text('Konsultasi Jurusan belum dibuka untuk program ini'), findsOneWidget);
+      final ling = await _pasang(tester, repo: repo, tanpaAnggota: true, programTerbit: [_seminar()], pendaftaranKabar: [_daftarSeminar()]);
+      expect(repo.tunjukKonsultasiDitulis, [(uid: uidPesertaContoh, programId: _idSeminar)]);
+      expect(find.text('Konselor jurusan (2)'), findsOneWidget);
+      expect(find.text('Alumni (3)'), findsOneWidget);
+      await tester.tap(find.descendant(of: _kartu('Rina Kartika'), matching: find.text('Chat WhatsApp')));
+      await tester.pumpAndSettle();
+      expect(Uri.parse(ling.dibuka.single).queryParameters['text'], startsWith('Halo Kak Rina, saya Rani, peserta Seminar Ayo Kuliah.'));
+    });
+
+    testWidgets('seminar diterima: seminar terbaru yang membuka Konsultasi Jurusan yang ditunjuk', (tester) async {
+      final repo = _Repo();
+      final lama = ProgramBimbel(id: 'seminar-lama', jenis: JenisProgram.seminar, judul: 'Seminar Lama', status: StatusProgram.selesai, konsultasi: true, dibuat: DateTime.utc(2025, 12, 1));
+      final tutup = ProgramBimbel(id: 'seminar-tutup', jenis: JenisProgram.seminar, judul: 'Seminar Tutup', status: StatusProgram.terbit, dibuat: DateTime.utc(2027, 1, 1));
+      await _pasang(
+        tester,
+        repo: repo,
+        tanpaAnggota: true,
+        programTerbit: [lama, _seminar(), tutup],
+        pendaftaranKabar: [_daftarSeminar(programId: 'seminar-lama'), _daftarSeminar(), _daftarSeminar(programId: 'seminar-tutup')],
+      );
+      expect(repo.tunjukKonsultasiDitulis, [(uid: uidPesertaContoh, programId: _idSeminar)]);
+      expect(find.text('Konselor jurusan (2)'), findsOneWidget);
+    });
+
+    for (final (nama, seminar, daftar) in [
+      ('pendaftaran seminar masih menunggu', _seminar(), _daftarSeminar(status: StatusPendaftar.menunggu)),
+      ('pendaftaran seminar ditolak', _seminar(), _daftarSeminar(status: StatusPendaftar.ditolak)),
+      ('seminar belum membuka Konsultasi Jurusan', _seminar(konsultasi: false), _daftarSeminar()),
+      ('mendaftar di seminar lain', _seminar(), _daftarSeminar(programId: 'seminar-lain')),
+    ]) {
+      testWidgets('$nama: Belum terdaftar, tanpa penunjuk dan tanpa membaca direktori', (tester) async {
+        final repo = _Repo();
+        await _pasang(tester, repo: repo, tanpaAnggota: true, programTerbit: [seminar], pendaftaranKabar: [daftar]);
+        expect(find.text('Belum terdaftar'), findsOneWidget);
+        expect(repo.tunjukKonsultasiDitulis, isEmpty);
+        expect(repo.alumniDibaca, 0);
+      });
+    }
+
+    testWidgets('anggota bimbel yang menunggu tetapi diterima di seminar yang membukanya: direktori lewat seminar', (tester) async {
+      final repo = _Repo();
+      await _pasang(
+        tester,
+        repo: repo,
+        anggota: anggotaUji(PeranProgram.peserta, diterima: false),
+        programTerbit: [_seminar()],
+        pendaftaranKabar: [_daftarSeminar()],
+      );
+      expect(repo.tunjukKonsultasiDitulis, [(uid: uidPesertaContoh, programId: _idSeminar)]);
+      expect(find.text('Konselor jurusan (2)'), findsOneWidget);
+    });
+
+    testWidgets('penunjuk gagal ditulis: pesan galat tanpa membaca direktori, lalu Coba lagi', (tester) async {
+      final repo = _Repo()..galatTulis = const GalatBimbel(kode: 'unavailable', pesan: 'Koneksi terputus. Coba lagi.');
+      await _pasang(tester, repo: repo, tanpaAnggota: true, programTerbit: [_seminar()], pendaftaranKabar: [_daftarSeminar()]);
+      expect(find.text('Koneksi terputus. Coba lagi.'), findsOneWidget);
       expect(repo.alumniDibaca, 0);
+      repo.galatTulis = null;
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(repo.tunjukKonsultasiDitulis, [(uid: uidPesertaContoh, programId: _idSeminar)]);
+      expect(find.text('Konselor jurusan (2)'), findsOneWidget);
     });
 
     testWidgets('bukan anggota dan bukan admin: Belum terdaftar', (tester) async {

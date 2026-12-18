@@ -58,6 +58,8 @@ export const hapusAkunSaya = onCall({ timeoutSeconds: 300 }, async (req) => {
   // Status baca kabar ditulis klien sendiri; tulisan serentak selama penghapusan bisa membuatnya hidup lagi (rules menolak
   // tulisan baru begitu profil hilang).
   await db().collection("bacaanKabar").doc(uid).delete();
+  // Penunjuk seminar Konsultasi Jurusan (A-179) juga ditulis klien sendiri, dengan alasan yang sama.
+  await db().collection("konsultasiSeminar").doc(uid).delete();
   await sapuFotoUid(uid);
   await sapuFotoAkunUid(uid);
   return { dihapus: true };

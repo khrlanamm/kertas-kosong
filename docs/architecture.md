@@ -118,10 +118,11 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `bank_soal/{id}` | soal buatan tentor atau admin, status tinjauan | penulis, admin | penulis (draf dan revisi), admin |
 | `kabar/{id}` | kabar umum untuk semua akun (info saja, tanpa formulir dan sasaran) | akun sah bila terbit (dengan `limit`), admin | fungsi |
 | `bacaanKabar/{uid}` | status baca kabar: `terakhirDilihat` dan daftar kabar popup yang sudah dikonfirmasi | pemilik | pemilik (kunci tertutup) |
+| `konsultasiSeminar/{uid}` | penunjuk seminar Konsultasi Jurusan: `programId` seminar yang membuka direktori alumni bagi pendaftar diterima (A-179) | pemilik | pemilik (kunci tertutup) |
 | `sertifikat/{kode}` | sertifikat satu orang di satu program: nomor, nama, peran, keterangan, tanggal terbit, status (aktif atau dicabut), `adaBerkas`, `syaratTerpenuhi`; salinan judul dan periode program | pemilik (dengan `limit`), admin | fungsi |
 | `berkasSertifikat/{kode}` | tautan berkas sertifikat (dibuat di luar portal) | tidak ada (lewat `kelolaKabar`) | fungsi |
 | `verifikasi/{kode}` | data publik halaman verifikasi (`URL_VERIFIKASI_SERTIFIKAT` + kode berstrip): nomor, nama, peran, judul program, periode, keterangan, tanggal terbit, status; tanpa uid | siapa pun lewat `get` (tanpa login, tanpa list) | fungsi |
-| `alumni/{id}` | direktori Konsultasi Jurusan (global): nama, kampus, fakultas, jurusan, prodi, nomor WhatsApp, label, `konselor`, foto, catatan persetujuan | anggota diterima program bimbel yang mencentang `konsultasi` (dengan `limit`), admin | admin |
+| `alumni/{id}` | direktori Konsultasi Jurusan (global): nama, kampus, fakultas, jurusan, prodi, nomor WhatsApp, label, `konselor`, foto, catatan persetujuan | anggota diterima program bimbel yang mencentang `konsultasi`, atau pendaftar diterima seminar yang mencentangnya lewat penunjuk `konsultasiSeminar/{uid}` (dengan `limit`), admin | admin |
 
 Koleksi lama portal sebelumnya (`rekaman`, `kehadiran`, `jadwal_tryout`, `tautan_penting`, `tryout`) masih berisi data tetapi terkunci oleh rules dan tidak dipakai portal baru; namanya tidak boleh dipakai ulang. Subkoleksi lama `program/{pid}/jadwal` dipensiunkan dan rule-nya dihapus. Nama subkoleksi `pendaftar` hanya dipakai di bawah `program`, karena satu-satunya rule collection-group di Firestore menyasar nama itu.
 

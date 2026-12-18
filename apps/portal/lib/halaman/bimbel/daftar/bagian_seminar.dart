@@ -190,6 +190,19 @@ class _BarisSeminar extends StatelessWidget {
                 StatusPendaftar.ditolak => Nada.bahaya,
               },
             ),
+          // Konsultasi Jurusan (A-179): pendaftar diterima seminar yang membukanya.
+          if (status == StatusPendaftar.diterima && p.konsultasiTerbuka) ...[
+            const SizedBox(height: Jarak.s2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                key: ValueKey('konsultasi-${p.id}'),
+                onPressed: () => context.go(Rute.konsultasi),
+                icon: const Icon(Icons.school_outlined),
+                label: const Text('Konsultasi Jurusan'),
+              ),
+            ),
+          ],
         ],
       ),
       trailing: const Icon(Icons.chevron_right),

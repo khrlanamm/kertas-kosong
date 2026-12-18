@@ -1351,6 +1351,12 @@ function penyemaiRegistri(uid, lain, ps) {
       semai: () => tulis(`bacaanKabar/${uid}`, { terakhirDilihat: T(Date.now() - HARI), dikonfirmasi: [`${ps.utama}/k-rt`, "_/umum-1"], diperbarui: T(Date.now() - HARI) }),
       ada: () => ada(`bacaanKabar/${uid}`),
     },
+    konsultasiSeminar: {
+      // Penunjuk seminar Konsultasi Jurusan (A-179): dokumen akun berisi programId, jadi ikut terhapus saat orang itu keluar atau
+      // dihapus dari seminar yang ditunjuknya (seperti keanggotaan), dan selalu saat akun dihapus.
+      semai: () => tulis(`konsultasiSeminar/${uid}`, { programId: ps.utama, diperbarui: T(Date.now() - HARI) }),
+      ada: () => ada(`konsultasiSeminar/${uid}`),
+    },
     "kampanye.dibuatOlehUid": {
       semai: () => tulis(`program/${ps.pelaku}/kampanye/kam-rt-buat`, { ...DASAR.kampanye, dibuatOlehUid: uid, diperbaruiOlehUid: lain }),
       ada: async () => (await baca(`program/${ps.pelaku}/kampanye/kam-rt-buat`)).dibuatOlehUid === uid,
@@ -1578,6 +1584,7 @@ describe("redteam: tidak ada jejak setelah hapus", () => {
     assert.equal(await penyemai.jawaban.ada(), false, "jawaban formulir ikut terhapus");
     assert.equal(await penyemai.jawabanBerkas.ada(), false, "berkas jawaban ikut terhapus");
     assert.equal(await penyemai.bacaanKabar.ada(), true, "status baca kabar milik akun tetap");
+    assert.equal(await penyemai.konsultasiSeminar.ada(), false, "penunjuk seminar Konsultasi Jurusan ke program ini ikut terhapus");
     assert.equal(await penyemai.fotoAkun.ada(), true, "foto formal akun tetap");
   });
 });

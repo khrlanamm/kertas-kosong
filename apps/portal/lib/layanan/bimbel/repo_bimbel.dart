@@ -254,6 +254,17 @@ class RepoBimbel {
     }
   }
 
+  /// Tulis penunjuk seminar Konsultasi Jurusan `konsultasiSeminar/{uid}` (A-179) ke [programId]. Rules: kunci tepat
+  /// `programId` (id aman) dan `diperbarui` (waktu server), hanya pemilik berprofil. Penunjuk hanya petunjuk: rules `alumni`
+  /// memeriksa ulang pendaftaran `diterima` dan centang `konsultasi` seminar itu.
+  Future<void> tunjukKonsultasiSeminar(String uid, String programId) async {
+    try {
+      await _kueri.dokumen(Kontrak.koleksiKonsultasiSeminar, uid).set({'programId': programId, 'diperbarui': FieldValue.serverTimestamp()});
+    } catch (e, st) {
+      Error.throwWithStackTrace(GalatBimbel.dari(e), st);
+    }
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Konsultasi Jurusan (direktori global, maks. 300 orang; urut nama di klien)
 

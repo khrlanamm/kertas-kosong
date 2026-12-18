@@ -44,8 +44,9 @@ const Set<String> _halamanGerbang = {'/masuk', '/memuat', '/verifikasi-email', '
 /// Panjang maksimum `ke` yang diterima.
 const int panjangKeMaks = 500;
 
-/// Awalan jalur yang hanya untuk anggota program (admin boleh semuanya).
-const List<String> _awalanAnggota = ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya', '/pertemuan', '/konsultasi'];
+/// Awalan jalur yang hanya untuk anggota program (admin boleh semuanya). `/konsultasi` tidak termasuk: peserta seminar tanpa
+/// keanggotaan juga membukanya (A-179), dan halamannya menjaga sendiri.
+const List<String> _awalanAnggota = ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/soal-saya', '/pertemuan'];
 
 /// Jalur tanpa garis miring penutup (kecuali `/`) dan tanpa query.
 String _jalur(Uri lokasi) {

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show Pendaftar, Pengguna, Peran, StatusPendaftar;
 import 'package:portal/halaman/bimbel/beranda/halaman_beranda.dart';
 import 'package:portal/halaman/bimbel/fasilitator/beranda_fasilitator.dart';
 import 'package:portal/halaman/bimbel/konsultasi/kartu_konsultasi.dart';
@@ -54,6 +55,7 @@ Future<_Hasil> _pasang(
   double tinggi = 844,
   double skala = 1.0,
   bool tunggu = true,
+  List<Pendaftar> pendaftaranKabar = const [],
 }) async {
   final uid = anggota?.uid ?? (admin ? uidAdminContoh : uidPesertaContoh);
   final repo = repoLain ?? FakeRepoBimbel();
@@ -71,7 +73,7 @@ Future<_Hasil> _pasang(
     tester,
     router,
     [
-      ...overrideBimbel(repo: repo, fungsi: f, uid: uid, sekarang: waktu ?? waktuAktif),
+      ...overrideBimbel(repo: repo, fungsi: f, uid: uid, sekarang: waktu ?? waktuAktif, pendaftaranKabar: pendaftaranKabar),
       penggunaPalsu(penggunaContoh(admin: admin, uid: uid)),
     ],
     lebar: lebar,
@@ -110,6 +112,44 @@ void main() {
           expect(tester.takeException(), isNull);
         });
       }
+    }
+  });
+
+  group('Konsultasi Jurusan peserta seminar (A-179)', () {
+    setUpAll(siapkanLokal);
+
+    Pendaftar daftar(String pid, StatusPendaftar status) => Pendaftar(
+      uid: uidPesertaContoh,
+      programId: pid,
+      email: 'rani@contoh.id',
+      status: status,
+      data: const Pengguna(uid: uidPesertaContoh, nama: 'Rani Contoh', email: 'rani@contoh.id', peran: Peran.siswa),
+    );
+
+    testWidgets('diterima di seminar yang membukanya: tombol Konsultasi Jurusan di kartu Seminar membuka /konsultasi', (tester) async {
+      final seminar = seminarDaftar(timpa: {'konsultasi': true});
+      final h = await _pasang(tester, terbit: [seminar], waktu: waktuBuka, tinggi: 2400, pendaftaranKabar: [daftar(seminar.id, StatusPendaftar.diterima)]);
+      expect(find.text('Belum terdaftar'), findsOneWidget);
+      final tombol = find.byKey(ValueKey('konsultasi-${seminar.id}'));
+      expect(tombol, findsOneWidget);
+      await tester.ensureVisible(tombol);
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      expect(h.router.state.uri.path, '/konsultasi');
+    });
+
+    for (final (nama, konsultasi, status) in [
+      ('masih menunggu', true, StatusPendaftar.menunggu),
+      ('ditolak', true, StatusPendaftar.ditolak),
+      ('seminar belum membukanya', false, StatusPendaftar.diterima),
+    ]) {
+      testWidgets('$nama: tanpa tombol Konsultasi Jurusan', (tester) async {
+        final seminar = seminarDaftar(timpa: {'konsultasi': konsultasi});
+        await _pasang(tester, terbit: [seminar], waktu: waktuBuka, tinggi: 2400, pendaftaranKabar: [daftar(seminar.id, status)]);
+        expect(find.text('Seminar Contoh'), findsOneWidget);
+        expect(find.byKey(ValueKey('konsultasi-${seminar.id}')), findsNothing);
+        expect(find.text('Konsultasi Jurusan'), findsNothing);
+      });
     }
   });
 

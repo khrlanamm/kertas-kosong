@@ -12,7 +12,7 @@ import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
-/// Langkah "Info": judul, deskripsi, nama tampil, tanggal berakhir, fitur tambahan bimbel, dan kolom khusus seminar.
+/// Langkah "Info": judul, deskripsi, nama tampil, tanggal berakhir, fitur tambahan (bimbel dan seminar), dan kolom khusus seminar.
 class LangkahInfo extends ConsumerStatefulWidget {
   const LangkahInfo({super.key, required this.konteks});
 
@@ -92,7 +92,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
       'deskripsi': _deskripsi.text.trim(),
       if (_p.bimbel) 'tampilNama': _tampilNama.nilai,
       if (_p.bimbel && _berakhir != null) 'berakhir': _berakhir!.millisecondsSinceEpoch,
-      if (_p.bimbel) 'konsultasi': _konsultasi,
+      'konsultasi': _konsultasi,
       if (!_p.bimbel) 'waktuAcara': _waktuAcara.text.trim(),
       if (!_p.bimbel) 'tempat': _tempat.text.trim(),
     };
@@ -239,37 +239,37 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                     ],
                   ),
                 ),
-                const SizedBox(height: Jarak.s4),
-                KartuBagian(
-                  judul: 'Fitur tambahan',
-                  ikon: Icons.extension_outlined,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CheckboxListTile(
-                        value: _konsultasi,
-                        onChanged: _aktif
-                            ? (v) {
-                                _konsultasi = v ?? false;
-                                _tandai();
-                              }
-                            : null,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Aktifkan Konsultasi Jurusan'),
-                        subtitle: const Text('Anggota yang diterima bisa melihat daftar konselor jurusan dan alumni beserta nomor WhatsApp-nya.'),
-                      ),
-                      // Daftar alumni berlaku untuk semua program, jadi diisi di menu tersendiri.
-                      TextButton.icon(
-                        onPressed: () => context.go(Rute.adminAlumni),
-                        icon: const Icon(Icons.arrow_forward),
-                        iconAlignment: IconAlignment.end,
-                        label: const Text('Isi daftar alumni di menu Alumni.'),
-                      ),
-                    ],
-                  ),
-                ),
               ],
+              const SizedBox(height: Jarak.s4),
+              KartuBagian(
+                judul: 'Fitur tambahan',
+                ikon: Icons.extension_outlined,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CheckboxListTile(
+                      value: _konsultasi,
+                      onChanged: _aktif
+                          ? (v) {
+                              _konsultasi = v ?? false;
+                              _tandai();
+                            }
+                          : null,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Aktifkan Konsultasi Jurusan'),
+                      subtitle: Text(teksKonsultasiProgram(bimbel: bimbel)),
+                    ),
+                    // Daftar alumni berlaku untuk semua program, jadi diisi di menu tersendiri.
+                    TextButton.icon(
+                      onPressed: () => context.go(Rute.adminAlumni),
+                      icon: const Icon(Icons.arrow_forward),
+                      iconAlignment: IconAlignment.end,
+                      label: const Text('Isi daftar alumni di menu Alumni.'),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: Jarak.s5),
               BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),
               const SizedBox(height: Jarak.s10),

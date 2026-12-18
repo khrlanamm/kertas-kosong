@@ -297,6 +297,25 @@ service cloud.firestore {
         && get(dokProgram(anggota.data.programId)).data.get('konsultasi', false) == true;
     }
 
+    // Konsultasi Jurusan peserta seminar (A-179): penunjuk `konsultasiSeminar/{uid}` memilih seminarnya, lalu program itu
+    // seminar yang mencentang `konsultasi` dan pendaftaran pemanggil di sana `diterima` (3 pencarian). Penunjuk ditulis klien
+    // sendiri, jadi semua syarat diperiksa ulang di sini. Tanpa penunjuk hasilnya salah.
+    function konsultasiSeminarTerbuka() {
+      let tunjuk = get(/databases/$(database)/documents/konsultasiSeminar/$(request.auth.uid));
+      let pid = tunjuk == null ? '' : tunjuk.data.programId;
+      let program = tunjuk == null ? null : get(dokProgram(pid));
+      return program != null && program.data.jenis == 'seminar'
+        && program.data.get('konsultasi', false) == true
+        && pendaftarDiterima(pid);
+    }
+
+    // Penunjuk seminar Konsultasi Jurusan (A-179): kunci tepat, programId berbentuk id aman, diperbarui == waktu server.
+    function konsultasiSeminarValid(d) {
+      return d.keys().hasOnly(['programId', 'diperbarui']) && d.keys().hasAll(['programId', 'diperbarui'])
+        && d.programId is string && d.programId.matches('[A-Za-z0-9][A-Za-z0-9_-]{0,127}')
+        && d.diperbarui == request.time;
+    }
+
     // Kolom dokumen alumni (SPEK_DOKUMEN.alumni): semuanya wajib, tidak ada kolom lain.
     function kolomAlumni() {
       return ['nama', 'kampus', 'fakultas', 'jurusan', 'prodi', 'noWa', 'label', 'konselor', 'fotoPath', 'fotoUrl',
@@ -601,8 +620,8 @@ service cloud.firestore {
     // (list wajib limit <= 300, kecuali admin) dan admin. Ditulis admin langsung dari klien. Foto di Storage
     // alumni/{id}/ hanya untuk admin; anggota memuatnya lewat fotoUrl bertoken.
     match /alumni/{alumniId} {
-      allow get: if (portalSah() && konsultasiTerbuka()) || admin();
-      allow list: if (portalSah() && request.query.limit <= 300 && konsultasiTerbuka()) || admin();
+      allow get: if (portalSah() && (konsultasiTerbuka() || konsultasiSeminarTerbuka())) || admin();
+      allow list: if (portalSah() && request.query.limit <= 300 && (konsultasiTerbuka() || konsultasiSeminarTerbuka())) || admin();
       allow create: if alumniValid(request.resource.data, alumniId) && alumniStempelBuat(request.resource.data)
         && admin();
       allow update: if alumniValid(request.resource.data, alumniId) && alumniStempelUbah(request.resource.data, resource.data)
@@ -624,6 +643,15 @@ service cloud.firestore {
       allow get: if portalSah() && request.auth.uid == uid;
       allow create, update: if portalSah() && request.auth.uid == uid
         && bacaanKabarValid(request.resource.data)
+        && exists(dokPengguna());
+    }
+
+    // Penunjuk seminar Konsultasi Jurusan (A-179): hanya pemiliknya, get saja (tanpa list), buat dan ubah dengan kunci tepat.
+    // Profil harus ada (preseden bacaanKabar). Tidak bisa dihapus klien (ikut terhapus bersama akun).
+    match /konsultasiSeminar/{uid} {
+      allow get: if portalSah() && request.auth.uid == uid;
+      allow create, update: if portalSah() && request.auth.uid == uid
+        && konsultasiSeminarValid(request.resource.data)
         && exists(dokPengguna());
     }
 

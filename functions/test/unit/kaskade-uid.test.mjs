@@ -327,6 +327,7 @@ describe("jalur registri", () => {
       foto: "foto",
       fotoAkun: "fotoAkun",
       bacaanKabar: "bacaanKabar",
+      konsultasiSeminar: "konsultasiSeminar",
       sertifikat: "sertifikat",
     };
     for (const e of S.KOLEKSI_DATA_PER_UID) assert.equal(K.koleksiDariJalur(e.jalur), harap[e.nama], e.nama);

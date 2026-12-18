@@ -123,6 +123,9 @@ class FakeRepoBimbel implements RepoBimbel {
   /// diperbarui supaya layar melihat hasilnya seperti Firestore (waktu server dibaca [jamBacaan]).
   final List<({String uid, DateTime? terakhirDilihat, List<String> dikonfirmasi})> bacaanDitulis = [];
 
+  /// Tulisan penunjuk `konsultasiSeminar` yang dicatat (A-179).
+  final List<({String uid, String programId})> tunjukKonsultasiDitulis = [];
+
   /// Waktu yang dipakai sebagai waktu server untuk tulisan `bacaanKabar` tanpa [DateTime] (bawaan: jam perangkat).
   DateTime Function() jamBacaan = DateTime.now;
 
@@ -340,6 +343,13 @@ class FakeRepoBimbel implements RepoBimbel {
     final rapi = rapikanDikonfirmasi(dikonfirmasi);
     bacaanDitulis.add((uid: uid, terakhirDilihat: terakhirDilihat, dikonfirmasi: rapi));
     isi(KunciRepo.bacaanKabar(uid), BacaanKabar(terakhirDilihat: terakhirDilihat ?? jamBacaan(), dikonfirmasi: rapi));
+  }
+
+  @override
+  Future<void> tunjukKonsultasiSeminar(String uid, String programId) async {
+    final g = galatTulis;
+    if (g != null) throw g;
+    tunjukKonsultasiDitulis.add((uid: uid, programId: programId));
   }
 
   @override

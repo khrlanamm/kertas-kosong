@@ -40,7 +40,7 @@ Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Al
 2. Pilih **Bimbel** (beberapa kelas, mapel, dan fase dengan absen QR) atau **Seminar** (satu acara dengan pendaftaran sederhana).
 3. Isi **Judul**, misalnya "Bimbel Ayo Kuliah 2027".
 4. Centang **Program uji coba (bisa dihapus bersih)** hanya untuk latihan atau uji coba. Pilihan ini tidak bisa diubah setelah program dibuat. Lihat bagian 14.
-5. Khusus bimbel: centang **Aktifkan Konsultasi Jurusan** bila anggota program boleh melihat daftar konselor jurusan dan alumni. Pilihan ini bisa diubah kapan saja di langkah **Info**. Lihat bagian 19.
+5. Centang **Aktifkan Konsultasi Jurusan** bila anggota program (bimbel) atau peserta seminar yang diterima boleh melihat daftar konselor jurusan dan alumni. Pilihan ini bisa diubah kapan saja di langkah **Info**. Lihat bagian 19.
 6. Tekan **Buat**. Editor program terbuka.
 
 Program baru berstatus Draf dan belum terlihat oleh peserta. Untuk seminar, isi **Waktu acara** dan **Tempat** di langkah **Info**. Program bimbel baru langsung berisi kelas A dan B, tujuh mapel UTBK, dan pengaturan poin bawaan. Tanggal buka pendaftaran peserta diisi saat program dibuat dan tanggal tutupnya 14 hari kemudian; ubah di langkah **Pendaftaran** bila tidak cocok.
@@ -497,7 +497,7 @@ Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Kuota menghitung yang me
 
 ## 19. Konsultasi Jurusan
 
-Konsultasi Jurusan adalah daftar alumni dan konselor jurusan yang bisa dihubungi peserta lewat WhatsApp. Daftarnya satu untuk semua program: isi sekali di menu **Alumni**, lalu nyalakan per program bimbel.
+Konsultasi Jurusan adalah daftar alumni dan konselor jurusan yang bisa dihubungi peserta lewat WhatsApp. Daftarnya satu untuk semua program: isi sekali di menu **Alumni**, lalu nyalakan per program bimbel atau seminar.
 
 Sebelum mengisi, minta izin orangnya lebih dulu. Foto, nama, kampus, fakultas, jurusan, program studi, label, dan nomor WhatsApp-nya akan dilihat peserta, sebagian di bawah 18 tahun. Portal mewajibkan centang persetujuan saat menambah orang dan mencatat tanggalnya.
 
@@ -509,7 +509,7 @@ Menambah atau mengubah:
 4. Nyalakan **Konselor jurusan** untuk orang yang tampil di bagian atas. Konselor tidak diulang di daftar alumni di bawahnya.
 5. Centang persetujuan, lalu simpan.
 
-Menyalakan untuk program: centang **Aktifkan Konsultasi Jurusan** saat membuat program bimbel, atau di langkah **Info**, bagian **Fitur tambahan**, lalu **Simpan**. Peserta, tentor, dan fasilitator yang sudah diterima lalu melihat kartu **Konsultasi Jurusan** di beranda (dan menu **Konsultasi** di layar lebar). Pendaftar yang masih menunggu tidak bisa membukanya.
+Menyalakan untuk program: centang **Aktifkan Konsultasi Jurusan** saat membuat program bimbel, atau di langkah **Info**, bagian **Fitur tambahan**, lalu **Simpan**. Peserta, tentor, dan fasilitator yang sudah diterima lalu melihat kartu **Konsultasi Jurusan** di beranda (dan menu **Konsultasi** di layar lebar). Untuk seminar, centang yang sama di langkah **Info** seminar: peserta seminar yang pendaftarannya **Diterima** melihat tombol **Konsultasi Jurusan** di kartu **Seminar** di berandanya. Pendaftar yang masih menunggu atau ditolak tidak bisa membukanya, dan mematikan centangnya langsung menutup halaman itu.
 
 Di halaman peserta, tombol **Chat WhatsApp** membuka WhatsApp dengan pesan pembuka yang menyebut nama, program, jurusan, dan kampus; peserta bisa mengubahnya sebelum mengirim. Nomor tidak ditampilkan sebagai teks.
 

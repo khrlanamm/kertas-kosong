@@ -381,10 +381,15 @@ void main() {
       '/peringkat',
       '/soal-saya',
       '/soal-saya/s1',
-      '/konsultasi',
       '/pertemuan/p1/A_pu_1',
       '/pertemuan/p1/A_pu_1/qr',
     ];
+
+    test('/konsultasi terbuka untuk akun tanpa keanggotaan (peserta seminar, A-179); halamannya menjaga sendiri', () {
+      expect(_r('/konsultasi', konteks: _bukanAnggota), isNull);
+      expect(_r('/konsultasi'), isNull);
+      expect(_r('/konsultasi', profil: _admin, konteks: _bukanAnggota), isNull);
+    });
 
     test('bukan anggota non-admin ke /daftar', () {
       for (final l in khusus) {

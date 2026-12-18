@@ -555,8 +555,8 @@ class ProgramBimbel {
 
   bool get bimbel => jenis == JenisProgram.bimbel;
 
-  /// Halaman Konsultasi Jurusan terbuka untuk anggota program ini: hanya program bimbel yang mencentangnya.
-  bool get konsultasiTerbuka => bimbel && konsultasi;
+  /// Halaman Konsultasi Jurusan terbuka untuk program ini: anggota diterima bimbel, atau pendaftar diterima seminar (A-179).
+  bool get konsultasiTerbuka => konsultasi;
   bool get terbit => status == StatusProgram.terbit;
 
   /// Aturan pendaftaran satu peran (peserta dari kolom tingkat atas, staf dari `pendaftaran.{peran}`).
@@ -648,3 +648,8 @@ class ProgramBimbel {
     'sertifikat': sertifikat?.keMap(),
   };
 }
+
+/// Keterangan centang **Aktifkan Konsultasi Jurusan** di editor program, menurut jenisnya (A-179).
+String teksKonsultasiProgram({required bool bimbel}) => bimbel
+    ? 'Anggota yang diterima bisa melihat daftar konselor jurusan dan alumni beserta nomor WhatsApp-nya.'
+    : 'Peserta seminar yang diterima bisa melihat daftar konselor jurusan dan alumni beserta nomor WhatsApp-nya.';

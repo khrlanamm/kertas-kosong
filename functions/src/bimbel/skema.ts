@@ -127,6 +127,8 @@ export const KOLEKSI = {
   kabar: "kabar",
   /** Status baca kabar `bacaanKabar/{uid}` (akar, ditulis klien pemiliknya; A-130). */
   bacaanKabar: "bacaanKabar",
+  /** Penunjuk seminar Konsultasi Jurusan `konsultasiSeminar/{uid}` (akar, ditulis klien pemiliknya; A-179). */
+  konsultasiSeminar: "konsultasiSeminar",
   /** Sertifikat pribadi `sertifikat/{kode}` (akar; pemilik dan admin membaca, hanya server menulis; A-149). */
   sertifikat: "sertifikat",
   /** Tautan berkas sertifikat `berkasSertifikat/{kode}` (akar; tanpa rule, hanya server; A-149). */
@@ -720,7 +722,7 @@ export interface DokProgram {
   panduan?: { peserta: string; tentor: string; fasilitator: string };
   poin?: PengaturanPoin;
   tampilNama?: TampilNama;
-  /** Konsultasi Jurusan dibuka untuk anggota diterima (hanya bimbel, A-117). */
+  /** Konsultasi Jurusan dibuka untuk anggota diterima (bimbel, A-117) atau pendaftar diterima (seminar, A-179). */
   konsultasi?: boolean;
   /** Pengaturan sertifikat (A-150); boleh diubah juga saat program `selesai`. */
   sertifikat?: PengaturanSertifikat;
@@ -1066,7 +1068,7 @@ export interface DokSoalBank {
 
 /**
  * `alumni/{id}`: satu orang di direktori Konsultasi Jurusan (A-117). Ditulis admin langsung lewat rules; dibaca anggota
- * diterima program bimbel yang mencentang `konsultasi`. `fotoPath` dan `fotoUrl` terisi atau kosong bersamaan; `fotoUrl`
+ * diterima program bimbel yang mencentang `konsultasi`, dan pendaftar diterima seminar yang mencentangnya (A-179). `fotoPath` dan `fotoUrl` terisi atau kosong bersamaan; `fotoUrl`
  * adalah URL unduhan bertoken dari `fotoPath` (pengecualian seperti gambar soal). `setuju`/`setujuOleh` mencatat centang
  * persetujuan admin saat dibuat dan tidak berubah sesudahnya.
  */
@@ -1179,6 +1181,17 @@ export interface DokBacaanKabar {
 }
 
 /**
+ * Penunjuk seminar Konsultasi Jurusan `konsultasiSeminar/{uid}` (A-179): seminar yang dipakai pendaftar untuk membuka direktori
+ * `alumni`. Ditulis klien pemiliknya lewat rules; hanya petunjuk, karena rules `alumni` memeriksa ulang pendaftar `diterima` dan
+ * program seminar yang mencentang `konsultasi`. Dihapus bersama akun, dan saat orang itu keluar atau dihapus dari seminar yang
+ * ditunjuknya (kaskade `dokumenUid` mencocokkan `programId`).
+ */
+export interface DokKonsultasiSeminar {
+  programId: string;
+  diperbarui: Stempel;
+}
+
+/**
  * Sertifikat pribadi `sertifikat/{kode}` (A-149): id = kode 12 karakter. Ditulis hanya server (`kelolaKabar.sertifikat*`);
  * dibaca pemilik (`uid`) dan admin. Tetap sampai akun dihapus, keluar dari program, atau dihapus dari program; tidak ikut
  * retensi 2 tahun. `judulProgram`, `periode`, `peran`, dan `kelas` disalin saat dibuat.
@@ -1269,6 +1282,7 @@ export interface DokumenSkema {
   kabar: DokKabar;
   jawaban: DokJawaban;
   bacaanKabar: DokBacaanKabar;
+  konsultasiSeminar: DokKonsultasiSeminar;
   sertifikat: DokSertifikat;
   berkasSertifikat: DokBerkasSertifikat;
   verifikasi: DokVerifikasi;
@@ -3102,6 +3116,10 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     dikonfirmasi: larik(teks(3, 190, re("kunciBacaanKabar")), 0, BATAS.bacaanDikonfirmasiMaks, true),
     diperbarui: waktu,
   }),
+  konsultasiSeminar: objek({
+    programId: tId,
+    diperbarui: waktu,
+  }),
   sertifikat: objek({
     uid: atauNull(tId),
     programId: tId,
@@ -3179,7 +3197,6 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
       if (d.jenis !== "seminar") {
         for (const k of KOLOM_CERMIN_ABSEN_SEMINAR) cek(d[k] === undefined, `${k}: kolom absen hanya untuk program seminar`);
       }
-      if (d.jenis !== "bimbel") cek(d.konsultasi !== true, "konsultasi: Konsultasi Jurusan hanya untuk program bimbel.");
       if (d.absenDibuka === true) cek(ms_(d.absenSampai) !== null, "absenSampai: wajib saat absen dibuka");
       if (Array.isArray(d.fase) && d.fase.length > 0 && adalahObjek(d.fase[d.fase.length - 1])) {
         const akhir = (d.fase[d.fase.length - 1] as Record<string, unknown>).selesai;
@@ -4139,6 +4156,8 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "fotoAkun", jangkau: "prefixStorage", jalur: "fotoAkun/{uid}/", tindakan: "hapus" },
   // Status baca kabar milik AKUN (tanpa `programId`): `keluarProgram` tidak menyentuhnya; hanya hapus akun yang menghapusnya.
   { nama: "bacaanKabar", jangkau: "dokumenUid", jalur: "bacaanKabar/{uid}", tindakan: "hapus" },
+  // Penunjuk seminar Konsultasi Jurusan milik AKUN (A-179): sama seperti `bacaanKabar`, hanya hapus akun yang menghapusnya.
+  { nama: "konsultasiSeminar", jangkau: "dokumenUid", jalur: "konsultasiSeminar/{uid}", tindakan: "hapus" },
   // Sertifikat (A-154): `sertifikat/{kode}` milik uid beserta `verifikasi/{kode}` dan `berkasSertifikat/{kode}` (urutan hapus:
   // verifikasi, berkas, lalu sertifikat). Satu program: hanya sertifikat program itu (keluar program, hapus dari program).
   // Tidak termasuk data peserta yang dihapus retensi 2 tahun atau `hapusPendaftarProgram`: tetap sampai akun dihapus.
@@ -4277,7 +4296,9 @@ export const MATRIKS_AKSES = {
   "storage:foto/**": baris(X, X, X, X, X, X, X, X),
   // Foto formal akun (A-141): hanya server (Admin SDK); pemilik membaca dan menggantinya lewat ambilFoto ber-aksi.
   "storage:fotoAkun/**": baris(X, X, X, X, X, X, X, X),
-  // Konsultasi Jurusan (A-117): anggota diterima membaca hanya bila program keanggotaannya mencentang `konsultasi`.
+  // Konsultasi Jurusan (A-117): anggota diterima membaca hanya bila program keanggotaannya mencentang `konsultasi`. Akun sah
+  // mana pun juga membaca bila penunjuk `konsultasiSeminar/{uid}` menunjuk seminar tempat pendaftarannya `diterima` dan seminar
+  // itu mencentang `konsultasi` (A-179); aktor matriks tidak punya penunjuk, jadi selnya tetap.
   "alumni/{id}": baris(
     X, X, X,
     sel("semua", "tidak", "program keanggotaan mencentang konsultasi; list limit <= 300", 300),
@@ -4324,6 +4345,16 @@ export const MATRIKS_AKSES = {
     sel("sendiri", "sendiri", "get saja; terakhirDilihat, dikonfirmasi (<= 200), diperbarui == request.time"),
     sel("sendiri", "sendiri", "get saja; terakhirDilihat, dikonfirmasi (<= 200), diperbarui == request.time"),
     sel("sendiri", "sendiri", "get saja; terakhirDilihat, dikonfirmasi (<= 200), diperbarui == request.time"),
+  ),
+  // Penunjuk seminar Konsultasi Jurusan (A-179): pemilik akun berprofil saja; tanpa list dan delete.
+  "konsultasiSeminar/{uid}": baris(
+    X, X,
+    sel("sendiri", "sendiri", "get saja; programId id aman, diperbarui == request.time"),
+    sel("sendiri", "sendiri", "get saja; programId id aman, diperbarui == request.time"),
+    sel("sendiri", "sendiri", "get saja; programId id aman, diperbarui == request.time"),
+    sel("sendiri", "sendiri", "get saja; programId id aman, diperbarui == request.time"),
+    sel("sendiri", "sendiri", "get saja; programId id aman, diperbarui == request.time"),
+    sel("sendiri", "sendiri", "get saja; programId id aman, diperbarui == request.time"),
   ),
   // Berkas jawaban formulir: hanya server (Admin SDK); dibaca lewat kelolaKabar.ambilBerkas dan ambilBerkasJawaban.
   "storage:jawaban/**": baris(X, X, X, X, X, X, X, X),
@@ -4607,6 +4638,15 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     kataKunci: ["bacaanKabar", "status baca kabar"],
     istilahTeks: ["status baca kabar"],
     retensi: "sampai akun dihapus",
+    dihapusSaatAkunDihapus: "ya",
+  },
+  {
+    data: "Seminar yang membuka Konsultasi Jurusan bagi peserta seminar (id program saja)",
+    pemroses: "Firestore (konsultasiSeminar)",
+    siapaMelihat: "pemilik",
+    kataKunci: ["konsultasiSeminar", "seminar Konsultasi Jurusan"],
+    istilahTeks: ["seminar yang membuka Konsultasi Jurusan", "catatan seminar Konsultasi Jurusan"],
+    retensi: "sampai akun dihapus, keluar dari seminar itu, atau dihapus panitia dari seminar itu",
     dihapusSaatAkunDihapus: "ya",
   },
   // Bukan data di server: draf isian formulir pendaftaran di peramban perangkat (localStorage), dihapus oleh klien. Umur 7 hari =

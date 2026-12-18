@@ -27,6 +27,7 @@ abstract final class Kontrak {
   static const String koleksiAlumni = r'alumni';
   static const String koleksiKabar = r'kabar';
   static const String koleksiBacaanKabar = r'bacaanKabar';
+  static const String koleksiKonsultasiSeminar = r'konsultasiSeminar';
   static const String koleksiSertifikat = r'sertifikat';
   static const String koleksiBerkasSertifikat = r'berkasSertifikat';
   static const String koleksiVerifikasi = r'verifikasi';

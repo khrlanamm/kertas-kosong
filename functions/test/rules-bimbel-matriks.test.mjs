@@ -896,6 +896,108 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
 }
 
 // ---------------------------------------------------------------------------------------------
+// konsultasiSeminar/{uid} (A-179; MATRIKS_AKSES "konsultasiSeminar/{uid}"): hanya pemilik akun sah berprofil (get, create,
+// update dengan kunci tepat); admin pun hanya miliknya sendiri; list dan delete ditolak semua.
+
+const tunjukBaru = (programId = "progSemK") => ({ programId, diperbarui: stempel() });
+
+{
+  const K = "konsultasiSeminar";
+  const pemilikSah = (a) => SAH.includes(a);
+  for (const a of SEMUA) {
+    kasus(K, a, "create", pemilikSah(a), buat(`konsultasiSeminar/${uidIsi(a)}`, tunjukBaru()), { tulis: true, sasaran: "milik sendiri" });
+    kasus(K, a, "get", pemilikSah(a), baca(`konsultasiSeminar/${uidIsi(a)}`), { sasaran: "milik sendiri, belum ada" });
+    kasus(K, a, "create", a === "peserta", buat("konsultasiSeminar/pesertaA", tunjukBaru()), { tulis: true, sasaran: "milik pesertaA" });
+    kasus(K, a, "get", a === "peserta", baca("konsultasiSeminar/pesertaA"), { sasaran: "milik pesertaA" });
+    kasus(K, a, "delete", false, hapus(`konsultasiSeminar/${uidIsi(a)}`), { tulis: true, sasaran: "milik sendiri" });
+    kasus(K, a, "list limit 10", false, daftar("konsultasiSeminar", batas(10)));
+  }
+}
+
+// Konsultasi Jurusan peserta seminar (A-179): penunjuk milik sendiri memilih seminar; rules alumni memeriksa ulang bahwa
+// program itu seminar yang mencentang `konsultasi` dan pendaftaran pemanggil di sana `diterima`. Data seminar disemai per tes.
+{
+  const SEM_K = "progSemK"; // seminar terbit, konsultasi: true
+  const SEM_T = "progSemT"; // seminar terbit, konsultasi: false
+  const SEM_LAMA = "progSemLama"; // seminar terbit tanpa kolom konsultasi (dokumen sebelum A-179)
+  const pendaftarSeminar = (pid, uid, status) => [`program/${pid}/pendaftar/${uid}`, { uid, programId: pid, jenis: "seminar", status, kelas: null, dibuat: Timestamp.fromMillis(Date.now() - 86_400_000), diperbarui: Timestamp.fromMillis(Date.now() - 86_400_000) }];
+  const programSeminar = (pid, konsultasi) => [`program/${pid}`, { jenis: "seminar", judul: `Seminar ${pid}`, status: "terbit", jumlahPendaftar: 1, ...(konsultasi === undefined ? {} : { konsultasi }), dibuat: Timestamp.fromMillis(Date.now() - 86_400_000), diperbarui: Timestamp.fromMillis(Date.now() - 86_400_000) }];
+  const AKUN = ["semA", "semMenunggu", "semDitolak", "semTutup", "semLama", "semBimbel"];
+  const tunjuk = (uid, pid) => [`konsultasiSeminar/${uid}`, { programId: pid, diperbarui: Timestamp.fromMillis(Date.now() - 1000) }];
+  const dataSeminar = (tambahan = []) => [
+    ...AKUN.map((uid) => [`pengguna/${uid}`, { ...profilLengkap("sma", { nama: "Contoh Seminar" }), email: `${uid}@contoh.id`, peran: "siswa" }]),
+    programSeminar(SEM_K, true),
+    programSeminar(SEM_T, false),
+    programSeminar(SEM_LAMA, undefined),
+    pendaftarSeminar(SEM_K, "semA", "diterima"),
+    pendaftarSeminar(SEM_K, "semMenunggu", "menunggu"),
+    pendaftarSeminar(SEM_K, "semDitolak", "ditolak"),
+    pendaftarSeminar(SEM_T, "semTutup", "diterima"),
+    pendaftarSeminar(SEM_LAMA, "semLama", "diterima"),
+    // Pendaftar bimbel diterima tanpa keanggotaan: penunjuk ke program bimbel tidak membuka apa pun (harus seminar).
+    [`program/${ID.utama}/pendaftar/semBimbel`, { uid: "semBimbel", programId: ID.utama, peran: "peserta", status: "diterima", kelas: "A", dibuat: Timestamp.fromMillis(Date.now() - 86_400_000), diperbarui: Timestamp.fromMillis(Date.now() - 86_400_000) }],
+    ...tambahan,
+  ];
+  const semaiSeminar = (tambahan) =>
+    env.withSecurityRulesDisabled(async (k) => {
+      const db = k.firestore();
+      await Promise.all(dataSeminar(tambahan).map(([jalur, data]) => setDoc(doc(db, jalur), data)));
+    });
+  const dokAlumni = `alumni/${ALUMNI.berfoto}`;
+  /** Satu tes: semai data seminar (dan `tambahan`), lalu jalankan `langkah` sebagai `uid`. */
+  const uji = (nama, uid, harap, langkah, { tambahan = [], emailVerified = true } = {}) =>
+    test(`redteam: konsultasi seminar: ${nama} | keadaan khusus | ${harap ? "boleh" : "ditolak"}`, async () => {
+      kotor = true;
+      await semaiSeminar(tambahan);
+      const db = sebagai(env, uid, { emailVerified });
+      if (harap) await assertSucceeds(langkah(db));
+      else await assertFails(langkah(db));
+    });
+
+  // Alur sah: pendaftar diterima menulis penunjuknya sendiri, lalu membaca direktori.
+  uji("pendaftar diterima menulis penunjuk ke seminarnya", "semA", true, buat("konsultasiSeminar/semA", tunjukBaru(SEM_K)));
+  uji("pendaftar diterima dengan penunjuk membaca alumni", "semA", true, baca(dokAlumni), { tambahan: [tunjuk("semA", SEM_K)] });
+  uji("pendaftar diterima dengan penunjuk list limit 300", "semA", true, daftar("alumni", batas(300)), { tambahan: [tunjuk("semA", SEM_K)] });
+  uji("pendaftar diterima dengan penunjuk list limit 301 ditolak", "semA", false, daftar("alumni", batas(301)), { tambahan: [tunjuk("semA", SEM_K)] });
+  uji("pendaftar diterima dengan penunjuk list tanpa limit ditolak", "semA", false, daftar("alumni"), { tambahan: [tunjuk("semA", SEM_K)] });
+  uji("pendaftar diterima mengganti penunjuk", "semA", true, ubah("konsultasiSeminar/semA", { programId: SEM_T, diperbarui: stempel() }), { tambahan: [tunjuk("semA", SEM_K)] });
+
+  // Tanpa hak: setiap syarat yang gagal menutup direktori.
+  uji("pendaftar diterima tanpa penunjuk tidak membaca alumni", "semA", false, baca(dokAlumni));
+  uji("pendaftar diterima tanpa penunjuk tidak list alumni", "semA", false, daftar("alumni", batas(300)));
+  uji("pendaftar menunggu tidak membaca alumni", "semMenunggu", false, baca(dokAlumni), { tambahan: [tunjuk("semMenunggu", SEM_K)] });
+  uji("pendaftar ditolak tidak membaca alumni", "semDitolak", false, baca(dokAlumni), { tambahan: [tunjuk("semDitolak", SEM_K)] });
+  uji("pendaftar diterima seminar yang menutup Konsultasi Jurusan tidak membaca", "semTutup", false, baca(dokAlumni), { tambahan: [tunjuk("semTutup", SEM_T)] });
+  uji("pendaftar diterima seminar tanpa kolom konsultasi tidak membaca", "semLama", false, daftar("alumni", batas(300)), { tambahan: [tunjuk("semLama", SEM_LAMA)] });
+  uji("penunjuk ke seminar tempat akun tidak mendaftar tidak membuka", "semTutup", false, baca(dokAlumni), { tambahan: [tunjuk("semTutup", SEM_K)] });
+  uji("akun sah bukan pendaftar dengan penunjuk tidak membaca", "sah1", false, daftar("alumni", batas(300)), { tambahan: [tunjuk("sah1", SEM_K)] });
+  uji("penunjuk ke program bimbel (pendaftar diterima tanpa keanggotaan) tidak membuka", "semBimbel", false, baca(dokAlumni), { tambahan: [tunjuk("semBimbel", ID.utama)] });
+  uji("penunjuk ke program yang tidak ada tidak membuka", "semA", false, baca(dokAlumni), { tambahan: [tunjuk("semA", "progTidakAda")] });
+  uji("sandi belum verifikasi dengan penunjuk sah tidak membaca", "semA", false, baca(dokAlumni), { tambahan: [tunjuk("semA", SEM_K)], emailVerified: false });
+  uji("pendaftar diterima dengan penunjuk tidak menulis alumni", "semA", false, buat("alumni/baru-semA", alumniBaru({ id: "baru-semA", uid: "semA" })), { tambahan: [tunjuk("semA", SEM_K)] });
+  uji("penunjuk ke seminar orang lain tidak membuka", "semMenunggu", false, baca(dokAlumni), { tambahan: [tunjuk("semMenunggu", SEM_K), tunjuk("semA", SEM_K)] });
+
+  // Bentuk penunjuk: kunci tepat, programId id aman, diperbarui waktu server, profil harus ada, hanya milik sendiri.
+  const tulisSemA = (data) => buat("konsultasiSeminar/semA", data);
+  uji("penunjuk: kunci tambahan ditolak", "semA", false, tulisSemA({ ...tunjukBaru(SEM_K), uid: "semA" }));
+  uji("penunjuk: programId hilang ditolak", "semA", false, tulisSemA({ diperbarui: stempel() }));
+  uji("penunjuk: diperbarui hilang ditolak", "semA", false, tulisSemA({ programId: SEM_K }));
+  uji("penunjuk: diperbarui waktu klien ditolak", "semA", false, tulisSemA({ programId: SEM_K, diperbarui: Timestamp.fromMillis(Date.now() - 1000) }));
+  uji("penunjuk: programId bukan teks ditolak", "semA", false, tulisSemA({ programId: 12, diperbarui: stempel() }));
+  uji("penunjuk: programId berbentuk jalur ditolak", "semA", false, tulisSemA({ programId: `${SEM_K}/pendaftar/semA`, diperbarui: stempel() }));
+  uji("penunjuk: programId kosong ditolak", "semA", false, tulisSemA({ programId: "", diperbarui: stempel() }));
+  uji("penunjuk: programId 128 karakter diterima", "semA", true, tulisSemA({ programId: "p".repeat(128), diperbarui: stempel() }));
+  uji("penunjuk: programId 129 karakter ditolak", "semA", false, tulisSemA({ programId: "p".repeat(129), diperbarui: stempel() }));
+  uji("penunjuk: menulis milik akun lain ditolak", "semA", false, buat("konsultasiSeminar/semMenunggu", tunjukBaru(SEM_K)));
+  uji("penunjuk: membaca milik akun lain ditolak", "semMenunggu", false, baca("konsultasiSeminar/semA"), { tambahan: [tunjuk("semA", SEM_K)] });
+  uji("penunjuk: pemilik membaca miliknya", "semA", true, baca("konsultasiSeminar/semA"), { tambahan: [tunjuk("semA", SEM_K)] });
+  uji("penunjuk: pemilik tidak menghapus", "semA", false, hapus("konsultasiSeminar/semA"), { tambahan: [tunjuk("semA", SEM_K)] });
+  uji("penunjuk: akun sah tanpa profil tidak menulis", "tanpaProfilSem", false, buat("konsultasiSeminar/tanpaProfilSem", tunjukBaru(SEM_K)));
+  uji("penunjuk: sandi belum verifikasi tidak menulis", "semA", false, tulisSemA(tunjukBaru(SEM_K)), { emailVerified: false });
+  uji("penunjuk: admin menulis milik akun lain ditolak", "admin1", false, buat("konsultasiSeminar/semA", tunjukBaru(SEM_K)));
+}
+
+// ---------------------------------------------------------------------------------------------
 // Serangan: kebocoran lintas program, sandi belum verifikasi, tulis absen/skor, eskalasi, collection-group
 
 {
@@ -1011,7 +1113,7 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   serangan("collection-group pendaftar: tamu ditolak", "tamu", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "pesertaA"))), { tulis: false });
   serangan("collection-group pendaftar: admin tanpa saringan diterima", "admin", true, (db) => getDocs(query(collectionGroup(db, "pendaftar"), batas(300))), { tulis: false });
   // `alumni` koleksi akar: rule-nya tanpa wildcard rekursif, jadi query collection-group atasnya ditolak, admin juga.
-  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "hadiah", "kampanye", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni", "kabar", "jawaban", "bacaanKabar", "sertifikat", "verifikasi", "berkasSertifikat"]) {
+  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "hadiah", "kampanye", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni", "kabar", "jawaban", "bacaanKabar", "konsultasiSeminar", "sertifikat", "verifikasi", "berkasSertifikat"]) {
     for (const a of ["peserta", "tentor", "fasilitator", "sahBukanAnggota", "admin"]) {
       serangan(`collection-group ${nama}: tidak ada rule collection-group`, a, false, (db) => getDocs(query(collectionGroup(db, nama), batas(100))), { tulis: false });
     }

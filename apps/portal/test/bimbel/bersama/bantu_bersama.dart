@@ -247,6 +247,7 @@ Future<Lingkungan> _pasang(
   double skala = 1.0,
   bool tunggu = true,
   Future<String> Function(String path)? urlUnduh,
+  List<Pendaftar> pendaftaranKabar = const [],
 }) async {
   final dibuka = <String>[];
   final diminta = <String>[];
@@ -255,7 +256,7 @@ Future<Lingkungan> _pasang(
   addTearDown(ling.router.dispose);
   addTearDown(repo.tutup);
   final List<Override> overrides = [
-    ...overrideBimbel(repo: repo, fungsi: fungsi, uid: uid, sekarang: sekarang ?? waktuAktif),
+    ...overrideBimbel(repo: repo, fungsi: fungsi, uid: uid, sekarang: sekarang ?? waktuAktif, pendaftaranKabar: pendaftaranKabar),
     penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(Pengguna(uid: uid, nama: 'Rani Contoh', email: 'rani@contoh.id', peran: admin ? Peran.admin : Peran.siswa))),
     pembukaTautanProvider.overrideWithValue((url) async {
       dibuka.add(url);
@@ -330,6 +331,7 @@ Future<Lingkungan> pasangHalaman(
   bool tunggu = true,
   Future<String> Function(String path)? urlUnduh,
   void Function(RepoPengintai repo)? siapkan,
+  List<Pendaftar> pendaftaranKabar = const [],
 }) {
   final uid = anggota?.uid ?? (admin ? uidAdminContoh : uidPesertaContoh);
   final repo = repoLain ?? RepoPengintai();
@@ -337,6 +339,7 @@ Future<Lingkungan> pasangHalaman(
   siapkan?.call(repo);
   return _pasang(
     tester,
+    pendaftaranKabar: pendaftaranKabar,
     router: GoRouter(
       initialLocation: '/uji',
       routes: [

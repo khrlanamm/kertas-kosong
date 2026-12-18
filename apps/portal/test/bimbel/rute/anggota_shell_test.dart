@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show JenisProgram, Pendaftar, Pengguna, Peran, StatusPendaftar;
 import 'package:portal/halaman/bimbel/anggota_shell.dart' show JudulBilahAnggota;
 import 'package:portal/tema.dart';
 import 'package:portal/widget/merek.dart';
@@ -234,6 +235,49 @@ void main() {
         await _buka(tester, k, lebar: 1280, tinggi: 800, konsultasi: true);
         expect(rel(tester), k.menu, reason: k.nama);
       }
+    });
+
+    group('peserta seminar tanpa keanggotaan (A-179)', () {
+      const pid = 'seminar-k';
+      Future<void> bukaTamu(WidgetTester tester, {required bool konsultasi, required StatusPendaftar status, double lebar = 1280}) async {
+        final repo = repoUntuk(uid: uidPesertaContoh)
+          ..isiProgramTerbit([ProgramBimbel(id: pid, jenis: JenisProgram.seminar, judul: 'Seminar K', status: StatusProgram.terbit, konsultasi: konsultasi)]);
+        addTearDown(repo.tutup);
+        final daftar = Pendaftar(
+          uid: uidPesertaContoh,
+          programId: pid,
+          email: 'rani@contoh.id',
+          status: status,
+          data: const Pengguna(uid: uidPesertaContoh, nama: 'Rani', email: 'rani@contoh.id', peran: Peran.siswa),
+        );
+        await pasangRouter(
+          tester,
+          routerShell(lokasi: '/ujian'),
+          [
+            ...overrideBimbel(repo: repo, fungsi: FakeFungsiBimbel(), uid: uidPesertaContoh, sekarang: waktuAktif, pendaftaranKabar: [daftar]),
+            penggunaPalsu(penggunaContoh(uid: uidPesertaContoh)),
+          ],
+          lebar: lebar,
+          tinggi: 800,
+        );
+      }
+
+      testWidgets('diterima di seminar yang membukanya: rel Beranda, Tryout, Konsultasi', (tester) async {
+        await bukaTamu(tester, konsultasi: true, status: StatusPendaftar.diterima);
+        expect(rel(tester), ['Beranda', 'Tryout', 'Konsultasi']);
+      });
+
+      testWidgets('menunggu, atau seminar belum membukanya: rel tanpa Konsultasi', (tester) async {
+        await bukaTamu(tester, konsultasi: true, status: StatusPendaftar.menunggu);
+        expect(rel(tester), ['Beranda', 'Tryout']);
+        await bukaTamu(tester, konsultasi: false, status: StatusPendaftar.diterima);
+        expect(rel(tester), ['Beranda', 'Tryout']);
+      });
+
+      testWidgets('ponsel: bilah bawah tetap Beranda dan Tryout', (tester) async {
+        await bukaTamu(tester, konsultasi: true, status: StatusPendaftar.diterima, lebar: 390);
+        expect([for (final d in tester.widgetList<NavigationDestination>(find.byType(NavigationDestination))) d.label], ['Beranda', 'Tryout']);
+      });
     });
 
     testWidgets('rel: terpilih di /konsultasi dan ketukan membukanya', (tester) async {

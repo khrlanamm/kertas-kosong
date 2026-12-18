@@ -64,7 +64,6 @@ export type HasilPeriksaProgram =
 export const PESAN_TUTUP_SETELAH_BUKA = "Tutup harus setelah buka.";
 export const PESAN_BELUM_LEWAT_FASE = "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.";
 export const PESAN_KONSULTASI_BOOL = "Pilihan Konsultasi Jurusan harus true atau false.";
-export const PESAN_KONSULTASI_BIMBEL = "Konsultasi Jurusan hanya untuk program bimbel.";
 export const PESAN_KUOTA = `Kuota peserta harus bilangan bulat ${BATAS.kuotaMin} sampai ${BATAS.kuotaMaks}.`;
 /** A-164: pendaftaran peran tanpa jenjang selalu tertutup, jadi program tidak boleh terbit seperti itu. */
 export const pesanJenjangKosong = (peran: string): string =>
@@ -295,9 +294,8 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     delete terapan.uji; // nilai yang sama: tidak ada yang berubah
   }
 
-  // 5b. konsultasi (A-117): boolean, dan hanya program bimbel yang boleh menyalakannya
+  // 5b. konsultasi (A-117): boolean; bimbel dan seminar sama-sama boleh menyalakannya (A-179)
   if (perubahan.konsultasi !== undefined && typeof perubahan.konsultasi !== "boolean") return gagal(PESAN_KONSULTASI_BOOL);
-  if (perubahan.konsultasi === true && jenis !== "bimbel") return gagal(PESAN_KONSULTASI_BIMBEL);
 
   // 5c. sertifikat (A-150): templat nomor dan sakelar terbuka
   if (perubahan.sertifikat !== undefined) {

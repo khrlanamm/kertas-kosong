@@ -126,13 +126,16 @@ void main() {
     expect(_kolom('Tempat'), findsOneWidget);
     expect(find.text('Nama di papan peringkat'), findsNothing);
     expect(find.text('Program berakhir'), findsNothing);
-    expect(find.text('Fitur tambahan'), findsNothing);
-    expect(find.text('Aktifkan Konsultasi Jurusan'), findsNothing);
+    // Konsultasi Jurusan juga untuk seminar (A-179), dengan keterangan untuk peserta seminar.
+    expect(find.text('Fitur tambahan'), findsOneWidget);
+    expect(find.textContaining('Peserta seminar yang diterima'), findsOneWidget);
     await isi(tester, _kolom('Waktu acara'), 'Sabtu, 23 Januari 2027');
     await isi(tester, _kolom('Tempat'), 'Aula SMAN 1');
+    await ketuk(tester, find.widgetWithText(CheckboxListTile, 'Aktifkan Konsultasi Jurusan'));
     await ketuk(tester, _simpan);
-    expect(r.panggilan.single.perubahan.keys.toSet(), {'judul', 'deskripsi', 'waktuAcara', 'tempat'});
+    expect(r.panggilan.single.perubahan.keys.toSet(), {'judul', 'deskripsi', 'waktuAcara', 'tempat', 'konsultasi'});
     expect(r.panggilan.single.perubahan['waktuAcara'], 'Sabtu, 23 Januari 2027');
+    expect(r.panggilan.single.perubahan['konsultasi'], isTrue);
   });
 
   testWidgets('simpan gagal: tetap belum disimpan', (tester) async {

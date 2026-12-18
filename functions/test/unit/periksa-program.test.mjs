@@ -14,7 +14,6 @@ import {
 } from "../../lib/bimbel/program/bawaan.js";
 import {
   PESAN_BELUM_LEWAT_FASE,
-  PESAN_KONSULTASI_BIMBEL,
   PESAN_KONSULTASI_BOOL,
   PESAN_KUOTA,
   PESAN_TUTUP_SETELAH_BUKA,
@@ -419,10 +418,12 @@ describe("periksaProgram: konsultasi (A-117)", () => {
     assert.deepEqual(mati.tulis, { konsultasi: false });
   });
 
-  test("seminar tidak boleh menyalakan konsultasi; false tetap boleh", () => {
-    harusGagal(buat("seminar", { judul: "S", konsultasi: true }), PESAN_KONSULTASI_BIMBEL);
-    harusGagal(periksa(lamaSeminar(), { konsultasi: true }), PESAN_KONSULTASI_BIMBEL);
-    harusOk(periksa(lamaSeminar(), { konsultasi: false }));
+  test("seminar boleh menyalakan dan mematikan konsultasi (A-179)", () => {
+    const baru = harusOk(buat("seminar", { judul: "S", konsultasi: true }));
+    assert.equal(baru.dokumenBaru.konsultasi, true);
+    assert.deepEqual(periksaBentukDokumen("program", baru.dokumenBaru), []);
+    assert.deepEqual(harusOk(periksa(lamaSeminar(), { konsultasi: true })).tulis, { konsultasi: true });
+    assert.deepEqual(harusOk(periksa(lamaSeminar({ konsultasi: true }), { konsultasi: false })).tulis, { konsultasi: false });
   });
 
   test("konsultasi bukan boolean ditolak", () => {

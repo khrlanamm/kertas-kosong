@@ -98,7 +98,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li>
           <strong>Kabar dan formulir:</strong> jawaban formulir yang kamu isi di portal (teks, pilihan, dan berkas yang kamu
           unggah, misalnya bukti pengumuman kelulusan), serta status baca kabar: kapan terakhir kamu membuka kotak kabar dan
-          kabar mana yang sudah kamu konfirmasi.
+          kabar mana yang sudah kamu konfirmasi. Bila kamu membuka Konsultasi Jurusan sebagai peserta seminar, portal juga
+          mencatat seminar yang membuka Konsultasi Jurusan untukmu.
         </li>
         <li>
           <strong>Sertifikat:</strong> nomor sertifikat, nama yang dicetak, peran (misalnya peserta atau tentor), keterangan,
@@ -206,8 +207,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li><strong>Soal di bank soal:</strong> penulisnya dan panitia.</li>
         <li><strong>Tautan Google Meet:</strong> anggota program yang sudah diterima dan panitia.</li>
         <li>
-          <strong>Direktori Konsultasi Jurusan:</strong> anggota program bimbel yang sudah diterima, bila panitia membuka
-          fitur itu untuk programnya, dan panitia.
+          <strong>Direktori Konsultasi Jurusan:</strong> anggota program bimbel dan peserta seminar yang sudah diterima,
+          bila panitia membuka fitur itu untuk program atau seminarnya, dan panitia.
         </li>
       </ul>
 
@@ -381,7 +382,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </li>
         <li>
           <strong>Menghapus akun</strong> beserta seluruh datamu di halaman Profil portal. Pendaftaran, absen, poin,
-          abstrak, koreksi poin, hadiah poin, jawaban formulir, status baca kabar, sertifikat beserta halaman verifikasinya,
+          abstrak, koreksi poin, hadiah poin, jawaban formulir, status baca kabar, catatan seminar Konsultasi Jurusan, sertifikat beserta halaman verifikasinya,
           foto profil beserta salinannya, jawaban pendaftaran beserta berkasnya, profil (termasuk data pendaftaran di
           profil), dan hasil tryout ikut terhapus.
         </li>
@@ -422,15 +423,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
       <h2>Direktori Konsultasi Jurusan</h2>
       <p>
-        Untuk program bimbel tertentu, panitia membuka halaman Konsultasi Jurusan: daftar alumni dan konselor jurusan yang
+        Untuk program bimbel atau seminar tertentu, panitia membuka halaman Konsultasi Jurusan: daftar alumni dan konselor jurusan yang
         bersedia ditanya tentang kampus dan jurusannya. Isinya foto, nama, kampus, fakultas, jurusan, program studi, label
         seperti "Alumni Bimbel Ayo Kuliah 2024", dan nomor WhatsApp alumni. Data ini diisi panitia, bukan oleh pengguna
         portal, dan hanya dicatat setelah orang yang bersangkutan setuju datanya ditampilkan. Panitia mencatat kapan
         persetujuan itu diberikan.
       </p>
       <p>
-        Yang bisa melihat direktori ini hanya anggota program bimbel yang sudah diterima, bila panitia membuka fitur itu
-        untuk programnya, serta panitia. Tombol WhatsApp membuka percakapan di aplikasi WhatsApp; isi percakapan itu tidak
+        Yang bisa melihat direktori ini hanya anggota program bimbel dan peserta seminar yang sudah diterima, bila panitia
+        membuka fitur itu untuk program atau seminarnya, serta panitia. Tombol WhatsApp membuka percakapan di aplikasi WhatsApp; isi percakapan itu tidak
         melewati portal. Alumni atau konselor jurusan yang ingin datanya diubah atau dihapus cukup mengirim email ke
         alamat di atas, dan kami menindaklanjutinya paling lambat 3 × 24 jam setelah email diterima.
       </p>

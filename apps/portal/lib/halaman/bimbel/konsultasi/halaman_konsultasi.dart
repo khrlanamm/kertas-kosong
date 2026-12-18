@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_alumni.dart';
+import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/bimbel/providers_konsultasi.dart';
 import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -23,14 +25,47 @@ const _keterangan = 'Tanya langsung ke kakak alumni tentang kampus dan jurusan i
 
 /// Halaman Konsultasi Jurusan untuk anggota (`/konsultasi`): konselor jurusan di atas, alumni di bawah (konselor tidak
 /// diulang), dengan pencarian dan saringan kampus dan jurusan. Terbuka untuk anggota DITERIMA (peserta, tentor, fasilitator)
-/// program bimbel yang mencentang `konsultasi`, dan untuk admin (yang tanpa keanggotaan memilih program lewat
-/// [LatarProgram]). Pengalih rute meloloskan anggota yang masih menunggu, jadi gerbangnya di sini. Tanpa Scaffold sendiri:
-/// bilah atas dan menu disediakan `AnggotaShell`.
-class HalamanKonsultasi extends StatelessWidget {
+/// program bimbel yang mencentang `konsultasi`, untuk pendaftar DITERIMA seminar yang mencentangnya (A-179, lewat
+/// [KonsultasiSeminar]), dan untuk admin (yang tanpa keanggotaan memilih program lewat [LatarProgram]). Pengalih rute
+/// meloloskan semua akun berprofil, jadi gerbangnya di sini. Tanpa Scaffold sendiri: bilah atas dan menu disediakan
+/// `AnggotaShell`.
+class HalamanKonsultasi extends ConsumerWidget {
   const HalamanKonsultasi({super.key});
 
   @override
-  Widget build(BuildContext context) => LatarProgram(pembangun: (context, tampil) => IsiKonsultasi(tampil: tampil));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final konteks = ref.watch(konteksSayaProvider);
+    // Hanya saat pertama memuat: muat ulang di belakang layar tidak boleh mengganti direktori (dan saringannya) dengan spinner.
+    if (konteks.isLoading && !konteks.hasValue) return const Memuat(pesan: 'Memuat programmu');
+    final k = konteks.value;
+    final admin = ref.watch(penggunaProvider).value?.admin ?? false;
+    // Keanggotaan bimbel yang membuka Konsultasi Jurusan dan admin memakai jalur program; selain itu seminar diterima.
+    final bimbelTerbuka = k != null && k.diterima && (k.program?.konsultasiTerbuka ?? false);
+    if (!bimbelTerbuka && !admin) {
+      final seminar = ref.watch(seminarKonsultasiSayaProvider);
+      if (seminar.isLoading && !seminar.hasValue) return const Memuat(pesan: 'Memuat programmu');
+      if (seminar.value case final program?) return KonsultasiSeminar(program: program);
+    }
+    return LatarProgram(pembangun: (context, tampil) => IsiKonsultasi(tampil: tampil));
+  }
+}
+
+/// Konsultasi Jurusan lewat seminar (A-179): tulis penunjuk `konsultasiSeminar/{uid}` ke [program] dulu, baru baca direktori,
+/// karena rules `alumni` memeriksa pendaftaran di seminar yang ditunjuk.
+class KonsultasiSeminar extends ConsumerWidget {
+  const KonsultasiSeminar({super.key, required this.program});
+
+  final ProgramBimbel program;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tunjuk = ref.watch(tunjukKonsultasiSeminarProvider(program.id));
+    return tunjuk.when(
+      loading: () => const Memuat(pesan: 'Membuka Konsultasi Jurusan'),
+      error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(tunjukKonsultasiSeminarProvider(program.id))),
+      data: (_) => DirektoriAlumni(judulProgram: program.judul, peran: 'peserta'),
+    );
+  }
 }
 
 /// Gerbang halaman untuk satu program yang sudah dimuat. Direktori baru dibaca setelah gerbang lolos, supaya akun yang tidak
@@ -67,7 +102,12 @@ class IsiKonsultasi extends StatelessWidget {
         ],
       );
     }
-    return DirektoriAlumni(tampil: tampil);
+    return DirektoriAlumni(
+      judulProgram: tampil.program.judul,
+      // Admin tanpa keanggotaan diterima memperkenalkan diri sebagai panitia.
+      peran: tampil.peran?.label.toLowerCase() ?? 'panitia',
+      namaAnggota: tampil.anggota?.nama ?? '',
+    );
   }
 }
 
@@ -96,9 +136,16 @@ class _Bingkai extends StatelessWidget {
 
 /// Direktori alumni dengan pencarian dan saringan. Keadaan saringan hanya hidup selama halaman terbuka.
 class DirektoriAlumni extends ConsumerStatefulWidget {
-  const DirektoriAlumni({super.key, required this.tampil});
+  const DirektoriAlumni({super.key, required this.judulProgram, required this.peran, this.namaAnggota = ''});
 
-  final TampilProgram tampil;
+  /// Judul program atau seminar di pesan pembuka WhatsApp.
+  final String judulProgram;
+
+  /// Peran pemanggil di pesan pembuka (huruf kecil), mis. `peserta` atau `panitia`.
+  final String peran;
+
+  /// Nama di keanggotaan, dipakai bila profil belum punya nama.
+  final String namaAnggota;
 
   @override
   ConsumerState<DirektoriAlumni> createState() => _DirektoriAlumniState();
@@ -162,12 +209,10 @@ class _DirektoriAlumniState extends ConsumerState<DirektoriAlumni> {
       );
     }
 
-    final tampil = widget.tampil;
     final pengguna = ref.watch(penggunaProvider).value?.nama.trim() ?? '';
-    final namaSaya = pengguna.isNotEmpty ? pengguna : (tampil.anggota?.nama.trim() ?? '');
-    // Admin tanpa keanggotaan diterima memperkenalkan diri sebagai panitia.
-    final peran = tampil.peran?.label.toLowerCase() ?? 'panitia';
-    final judulProgram = tampil.program.judul.trim();
+    final namaSaya = pengguna.isNotEmpty ? pengguna : widget.namaAnggota.trim();
+    final peran = widget.peran;
+    final judulProgram = widget.judulProgram.trim();
 
     final opsiKampus = pilihanKampus(semua);
     final kampus = _dalam(_kampus, opsiKampus);

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_alumni.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/bimbel/providers_konsultasi.dart' show seminarKonsultasi;
+import 'package:portal/data/model.dart' show JenisProgram, Pendaftar, Pengguna, Peran, StatusPendaftar;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_alumni.dart';
 import 'package:portal/util/bimbel/saring_alumni.dart';
@@ -72,13 +74,14 @@ void main() {
       expect(hasil.map((a) => a.id), ['a1', 'a2', 'b', 'c']);
     });
 
-    test('ProgramBimbel.konsultasi dibaca dari dokumen, dikirim keMap, dan hanya terbuka untuk bimbel', () {
+    test('ProgramBimbel.konsultasi dibaca dari dokumen, dikirim keMap, dan terbuka untuk bimbel dan seminar (A-179)', () {
       final bimbel = ProgramBimbel.dariMap('p', {'jenis': 'bimbel', 'konsultasi': true});
       expect(bimbel.konsultasi, isTrue);
       expect(bimbel.konsultasiTerbuka, isTrue);
       expect(bimbel.keMap()['konsultasi'], isTrue);
       expect(ProgramBimbel.dariMap('p', {'jenis': 'bimbel'}).konsultasiTerbuka, isFalse);
-      expect(ProgramBimbel.dariMap('s', {'jenis': 'seminar', 'konsultasi': true}).konsultasiTerbuka, isFalse);
+      expect(ProgramBimbel.dariMap('s', {'jenis': 'seminar', 'konsultasi': true}).konsultasiTerbuka, isTrue);
+      expect(ProgramBimbel.dariMap('s', {'jenis': 'seminar'}).konsultasiTerbuka, isFalse);
       expect(Kontrak.daftarKunciPerubahanProgram, contains('konsultasi'));
     });
   });
@@ -238,6 +241,37 @@ void main() {
       final tanpaFoto = TulisAlumniPalsu(awal: [orang('a2', 'Budi')]);
       expect(await hapusAlumni(tanpaFoto, orang('a2', 'Budi')), isNull);
       expect(tanpaFoto.log, ['hapus:a2']);
+    });
+  });
+
+  group('seminarKonsultasi (A-179)', () {
+    const data = Pengguna(uid: 'u', nama: 'Rani', email: 'r@contoh.id', peran: Peran.siswa);
+    Pendaftar daftar(String pid, StatusPendaftar status) => Pendaftar(uid: 'u', programId: pid, email: 'r@contoh.id', status: status, data: data);
+    ProgramBimbel program(String id, {JenisProgram jenis = JenisProgram.seminar, bool konsultasi = true, int tahun = 2026}) =>
+        ProgramBimbel(id: id, jenis: jenis, konsultasi: konsultasi, status: StatusProgram.terbit, dibuat: DateTime.utc(tahun));
+
+    test('seminar diterima yang mencentang konsultasi; yang dibuat terakhir bila lebih dari satu', () {
+      final semua = [program('s1', tahun: 2025), program('s2', tahun: 2027), program('s3', tahun: 2026)];
+      final milik = [for (final id in ['s1', 's2', 's3']) daftar(id, StatusPendaftar.diterima)];
+      expect(seminarKonsultasi(semua, milik)?.id, 's2');
+    });
+
+    test('menunggu, ditolak, seminar tanpa konsultasi, program bimbel, dan program yang tidak dimuat dilewati', () {
+      final semua = [
+        program('menunggu'),
+        program('ditolak'),
+        program('tutup', konsultasi: false),
+        program('bimbel', jenis: JenisProgram.bimbel),
+      ];
+      final milik = [
+        daftar('menunggu', StatusPendaftar.menunggu),
+        daftar('ditolak', StatusPendaftar.ditolak),
+        daftar('tutup', StatusPendaftar.diterima),
+        daftar('bimbel', StatusPendaftar.diterima),
+        daftar('hilang', StatusPendaftar.diterima),
+      ];
+      expect(seminarKonsultasi(semua, milik), isNull);
+      expect(seminarKonsultasi(const [], const []), isNull);
     });
   });
 }
