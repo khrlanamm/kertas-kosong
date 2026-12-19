@@ -1,0 +1,60 @@
+---
+import Icon from "../components/Icon.astro";
+import KartuDaftar from "../components/KartuDaftar.astro";
+import PageHero from "../components/PageHero.astro";
+import { site } from "../config/site";
+import { pengumumanBimbel } from "../data/pendaftaran";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const langkah = [
+  { ikon: "UserPlus", judul: "Buat akun", isi: "Masuk dengan akun Google atau email, lalu verifikasi email." },
+  { ikon: "ClipboardList", judul: "Lengkapi profil", isi: "Isi data diri, pendidikan, nomor HP, dan Foto Profil. Cukup sekali untuk semua pendaftaran." },
+  { ikon: "BookOpen", judul: "Isi formulir", isi: "Jawab pertanyaan pendaftaran untuk peran yang kamu pilih, lalu kirim." },
+  { ikon: "Megaphone", judul: "Pantau portal", isi: `Hasil seleksi bimbel diumumkan di portal pada ${pengumumanBimbel}. Pendaftaran seminar langsung tercatat.` },
+] as const;
+---
+
+<BaseLayout
+  title="Daftar Ayo Kuliah 2027"
+  description="Daftar Seminar dan Bimbel Ayo Kuliah 2027 sebagai peserta seminar, peserta bimbel, tentor, atau fasilitator. Gratis, lewat Portal Ayo Kuliah."
+>
+  <PageHero eyebrow="Pendaftaran dibuka 31 Desember 2026" title="Daftar Ayo Kuliah 2027">
+    <p>Pilih peranmu. Semua pendaftaran gratis dan dilakukan lewat Portal Ayo Kuliah.</p>
+  </PageHero>
+
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <KartuDaftar />
+  </section>
+
+  <section class="border-t border-tinta-100 bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      <h2 data-muncul class="text-2xl font-extrabold tracking-tight sm:text-3xl">Cara mendaftar</h2>
+      <ol data-urut class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          langkah.map((l, i) => (
+            <li class="rounded-2xl border border-tinta-100 bg-kertas p-5">
+              <span class="flex items-center gap-2 text-sm font-bold text-tinta-600">
+                <Icon name={l.ikon} class="size-5" />
+                Langkah {i + 1}
+              </span>
+              <p class="mt-2 text-lg font-bold">{l.judul}</p>
+              <p class="mt-1 text-sm leading-relaxed text-slate-600">{l.isi}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <p data-muncul class="mt-8 text-slate-600">
+        Ingin tahu lebih dulu? Baca <a href="/kegiatan/seminar-ayo-kuliah-2027" class="font-semibold text-tinta-700 underline underline-offset-2">info seminar</a>,
+        <a href="/bimbel" class="font-semibold text-tinta-700 underline underline-offset-2">info bimbel</a>, atau
+        <a href="/ayo-terlibat" class="font-semibold text-tinta-700 underline underline-offset-2">peran tentor dan fasilitator</a>.
+      </p>
+      {
+        site.social.whatsapp && (
+          <a data-muncul href={site.social.whatsapp} class="tombol-kedua mt-6" target="_blank" rel="noopener">
+            <Icon name="MessageCircle" class="size-4" /> Butuh bantuan? Hubungi sekretariat
+          </a>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>

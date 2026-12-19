@@ -38,6 +38,26 @@
           "source": "/cbt/**",
           "destination": "https://portal.kertaskosong.id",
           "type": 302
+        },
+        {
+          "source": "/daftar/seminar",
+          "destination": "https://portal.kertaskosong.id/program/seminar-ayo-kuliah-2027",
+          "type": 302
+        },
+        {
+          "source": "/daftar/peserta",
+          "destination": "https://portal.kertaskosong.id/program/bimbel-ayo-kuliah-2027/daftar/peserta",
+          "type": 302
+        },
+        {
+          "source": "/daftar/tentor",
+          "destination": "https://portal.kertaskosong.id/program/bimbel-ayo-kuliah-2027/daftar/tentor",
+          "type": 302
+        },
+        {
+          "source": "/daftar/fasilitator",
+          "destination": "https://portal.kertaskosong.id/program/bimbel-ayo-kuliah-2027/daftar/fasilitator",
+          "type": 302
         }
       ],
       "headers": [

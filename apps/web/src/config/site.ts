@@ -28,12 +28,14 @@ export const site = {
     /** Portal Bimbel (Flutter, web dulu, Android menyusul). */
     portal,
     /**
-     * Halaman daftar di portal, satu per peran. Masing-masing kosong = tombol daftar peran itu tidak tampil,
+     * Formulir daftar di portal, satu per peran, memakai alamat tetap program angkatan ini (portal A-184). Masing-masing kosong = tombol daftar peran itu tidak tampil,
      * jadi isi "" untuk menutup pendaftaran satu peran tanpa mengubah halaman lain.
      */
-    pendaftaranPeserta: portal && `${portal}/daftar/peserta`,
-    pendaftaranTentor: portal && `${portal}/daftar/tentor`,
-    pendaftaranFasilitator: portal && `${portal}/daftar/fasilitator`,
+    pendaftaranPeserta: portal && `${portal}/program/bimbel-ayo-kuliah-2027/daftar/peserta`,
+    pendaftaranTentor: portal && `${portal}/program/bimbel-ayo-kuliah-2027/daftar/tentor`,
+    pendaftaranFasilitator: portal && `${portal}/program/bimbel-ayo-kuliah-2027/daftar/fasilitator`,
+    /** Halaman Seminar Ayo Kuliah di portal (tombol daftar seminar ada di halaman itu). */
+    pendaftaranSeminar: portal && `${portal}/program/seminar-ayo-kuliah-2027`,
   },
 
   /** Media sosial dan kontak. Yang kosong tidak ditampilkan. */
@@ -55,6 +57,7 @@ export const nav = [
   { href: "/dampak", label: "Dampak" },
   { href: "/galeri", label: "Galeri" },
   { href: "/kegiatan", label: "Kegiatan" },
+  { href: "/ayo-terlibat", label: "Ayo Terlibat" },
 ] as const;
 
 /** Tautan lengkap untuk footer. */
@@ -81,6 +84,7 @@ export const peta = [
   {
     judul: "Lainnya",
     tautan: [
+      { href: "/daftar", label: "Daftar Ayo Kuliah 2027" },
       { href: "/kegiatan", label: "Kegiatan" },
       { href: "/galeri", label: "Galeri" },
       { href: "/ayo-terlibat", label: "Ayo Terlibat" },
