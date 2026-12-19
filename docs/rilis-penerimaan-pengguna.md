@@ -2,7 +2,8 @@
 
 Kontraknya ada di [program-bimbel.md](program-bimbel.md), amandemen A-180 sampai A-183. Branch `fitur/penerimaan-kontak-pengguna`.
 
-- Status: belum di-deploy. Menunggu izin pemilik.
+- Status: di-deploy 19 Desember 2026 atas izin pemilik: `firestore.rules`, fungsi `ambilFoto` lalu `kelolaKabar` (satu per satu, tanpa kendala kuota), portal (`VERSI_PORTAL=2026-12-19-1518-34a4b6f`), dan website (halaman privasi, teks disetujui pemilik). Tag `rilis-penerimaan-pengguna-2026-12-19`.
+- Sesudah deploy: `main.dart.js` produksi memuat versi baru dan "Pesan penerimaan"; `/privasi` menyebut kontak TikTok; `periksa-fungsi-publik.mjs` melaporkan 22 callable publik.
 - Commit: `22edeb8` (A-180), `ff5bf8b` dan `660606f` (A-181), `3cacf06` (A-182), `5820e0b` (A-183), ditambah commit dokumen ini.
 
 ## Urutan deploy
