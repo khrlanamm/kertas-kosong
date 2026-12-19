@@ -133,7 +133,7 @@ Semua waktu adalah `Timestamp` dari jam server, kecuali tanggal fase yang berupa
 | Jalur | Tulis | Baca | Catatan |
 |---|---|---|---|
 | `foto/{pid}/{uid}/formal` | server saja | server saja, lewat fungsi `ambilFoto` | tidak ada rule yang cocok, jadi klien ditolak; paling besar 1,5 MB; tipe diperiksa dari tanda tangan berkas |
-| `fotoAkun/{uid}/formal` | server saja, lewat `ambilFoto` (`akunSimpan`) | server saja, lewat `ambilFoto` (`akun`, pemilik saja) | satu foto profil per akun; disalin ke `foto/{pid}/{uid}/formal` setiap pendaftaran bimbel dan ke pendaftaran yang masih berjalan setiap kali diganti; dihapus hanya saat akun dihapus |
+| `fotoAkun/{uid}/formal` | server saja, lewat `ambilFoto` (`akunSimpan`) | server saja, lewat `ambilFoto` (`akun` untuk pemilik, `akunAdmin` untuk admin, A-181) | satu foto profil per akun; disalin ke `foto/{pid}/{uid}/formal` setiap pendaftaran bimbel dan ke pendaftaran yang masih berjalan setiap kali diganti; dihapus hanya saat akun dihapus |
 | `foto/{pid}/{uid}/tanya_{qid}_{acak}` | server saja, di dalam `daftarProgram` | server saja, lewat `ambilFoto` (`jawaban`, pemilik atau admin) | berkas jawaban pendaftaran (bimbel dan seminar): PDF, atau gambar JPEG, PNG, WebP, paling besar 2 MiB menurut tanda tangan berkas; nama baru tiap unggahan; ikut terhapus bersama folder `foto/{pid}/{uid}/` |
 | `pertanyaan/{pid}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar ilustrasi pertanyaan pendaftaran: JPEG, PNG, atau WebP di bawah 2 MiB; URL bertokennya disimpan di `program.pendaftaran`; tidak ikut terhapus bersama program karena program salinan merujuknya |
 | `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin | akun sah | paling besar 20 MiB; PDF, gambar, teks polos, dan dokumen Office; HTML, SVG, dan JavaScript ditolak |
@@ -154,7 +154,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | Fungsi | Jenis | Timeout | Memori | CPU | Concurrency | Maks instans | Min instans | Keterangan |
 |---|---|---|---|---|---|---|---|---|
 | `absen` | callable | 30 | 512MiB | 1 | 40 | 20 | MIN_ABSEN | peserta mencatat hadir (pertemuan bimbel, atau seminar tanpa `pertemuanId`) dengan token QR atau kode 6 digit |
-| `ambilFoto` | callable | 60 | 512MiB | 1 | 20 | 10 | 0 | mengembalikan salinan foto pendaftar kepada pemilik atau admin; dengan `aksi`: foto profil milik pemanggil (lihat, unggah) atau berkas jawaban pendaftaran |
+| `ambilFoto` | callable | 60 | 512MiB | 1 | 20 | 10 | 0 | mengembalikan salinan foto pendaftar kepada pemilik atau admin; dengan `aksi`: foto profil milik pemanggil (lihat, unggah), berkas jawaban pendaftaran, atau Foto Profil terbaru untuk admin |
 | `aturPengerjaan` | callable | bawaan | bawaan | bawaan | bawaan | 10 | bawaan | admin membantu peserta tryout (tambah waktu, buka ulang, ulang) |
 | `batalDaftarProgram` | callable | 60 | 256MiB | 1 | 40 | 10 | bawaan | pemilik membatalkan pendaftaran |
 | `daftarProgram` | callable | 120 | 1024MiB | 1 | 10 | 10 | bawaan | mendaftar: syarat profil dan jenjang, jawaban dan berkas, kunci satu program, kuota |
@@ -187,7 +187,7 @@ Catatan konfigurasi:
 
 ### 6.2 Callable berparameter aksi
 
-Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masing (preseden `aturPengerjaan`). Pada `ambilFoto` kolom `aksi` opsional: tanpa `aksi` fungsi itu tetap membaca berkas pendaftar per program seperti sebelumnya, dengan `aksi` ia mengurus foto profil milik pemanggil atau mengambil satu berkas jawaban pendaftaran. Pengirim aksi hanya menjalankan pemeriksaan masuk dan terverifikasi; tiap pengendali khusus admin atau staf wajib memanggil pemeriksaan perannya sendiri, dan tiap aksi punya tes bahwa non-admin ditolak.
+Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-masing (preseden `aturPengerjaan`). Pada `ambilFoto` kolom `aksi` opsional: tanpa `aksi` fungsi itu tetap membaca berkas pendaftar per program seperti sebelumnya, dengan `aksi` ia mengurus foto profil milik pemanggil, mengambil satu berkas jawaban pendaftaran, atau (admin) membaca Foto Profil terbaru beberapa akun. Pengirim aksi hanya menjalankan pemeriksaan masuk dan terverifikasi; tiap pengendali khusus admin atau staf wajib memanggil pemeriksaan perannya sendiri, dan tiap aksi punya tes bahwa non-admin ditolak.
 
 | Callable | Aksi |
 |---|---|
@@ -197,7 +197,7 @@ Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-mas
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
 | `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `jawab`, `ambilBerkas`, `sertifikatCalon`, `sertifikatSiapkan`, `sertifikatUbah`, `sertifikatTautan`, `sertifikatCabut`, `sertifikatDaftar`, `sertifikatTambahan`, `sertifikatSambung`, `sertifikatHapus`, `sertifikatBuka` |
-| `ambilFoto` | `akun`, `akunSimpan`, `jawaban` |
+| `ambilFoto` | `akun`, `akunSimpan`, `jawaban`, `akunAdmin` |
 
 ### 6.3 Ketentuan umum
 

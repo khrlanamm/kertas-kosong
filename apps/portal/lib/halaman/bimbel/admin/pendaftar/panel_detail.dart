@@ -242,6 +242,14 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
     );
   }
 
+  /// Kolom profil yang berubah sejak mendaftar (A-181). Tidak tampil selama memuat atau bila gagal dimuat.
+  Widget? _profilTerbaru(PendaftarProgram d) {
+    final p = ref.watch(profilTerbaruPendaftarProvider(d.uid)).value;
+    if (p == null) return null;
+    final b = bagianProfilTerbaru(d, p.isiProfil, emailTerbaru: p.email);
+    return b == null ? null : _blokData(b, d.uid);
+  }
+
   Widget _blokData(BagianDetail b, String uid) => Padding(
     padding: const EdgeInsets.only(top: Jarak.s5),
     child: Column(
@@ -375,12 +383,11 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
                   ],
                   const SizedBox(height: Jarak.s4),
                   _keputusan(d, program, bacaSaja),
-                  if (program.bimbel) ...[
-                    const SizedBox(height: Jarak.s5),
-                    Semantics(header: true, child: Text('Foto', style: Theme.of(context).textTheme.titleSmall)),
-                    const SizedBox(height: Jarak.s2),
-                    FotoPendaftar(key: ValueKey('foto-${d.uid}'), programId: widget.programId, uid: d.uid, nama: d.nama, adaFoto: d.adaFoto),
-                  ],
+                  const SizedBox(height: Jarak.s5),
+                  Semantics(header: true, child: Text('Foto', style: Theme.of(context).textTheme.titleSmall)),
+                  const SizedBox(height: Jarak.s2),
+                  FotoPendaftar(key: ValueKey('foto-${d.uid}'), programId: widget.programId, uid: d.uid, nama: d.nama, adaFoto: d.adaFoto),
+                  ?_profilTerbaru(d),
                   for (final b in bagian) _blokData(b, d.uid),
                   const SizedBox(height: Jarak.s6),
                   EditorCatatan(

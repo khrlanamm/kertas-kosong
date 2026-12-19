@@ -2449,3 +2449,32 @@ describe("foto profil akun: ambilFoto akun dan akunSimpan (A-141, A-143, A-162)"
   });
 
 });
+
+describe("Foto Profil terbaru untuk admin: ambilFoto akunAdmin (A-181)", () => {
+  const foto = (akun, data) => panggil(akun, "ambilFoto", data);
+
+  test("admin membaca foto beberapa akun sekaligus; urutan tetap; akun tanpa foto kosong", async () => {
+    const admin = await alur.akun("akun-fotoadmin-admin", { admin: true, foto: false });
+    const a = await alur.akun("akun-fotoadmin-a", { foto: false });
+    const b = await alur.akun("akun-fotoadmin-b", { foto: false });
+    const byteA = buatBerkas(JPEG, 3000, 7);
+    const byteB = buatBerkas(PNG, 2000, 8);
+    await simpanFotoAkunSeed(a.uid, byteA);
+    await simpanFotoAkunSeed(b.uid, byteB, "image/png");
+    const hasil = await foto(admin, { aksi: "akunAdmin", uids: [b.uid, "tanpa-akun", a.uid] });
+    assert.deepEqual(hasil, {
+      foto: [
+        { uid: b.uid, status: "ada", tipe: "image/png", base64: byteB.toString("base64") },
+        { uid: "tanpa-akun", status: "kosong" },
+        { uid: a.uid, status: "ada", tipe: "image/jpeg", base64: byteA.toString("base64") },
+      ],
+    });
+    assert.deepEqual(S.periksaKeluaran("ambilFoto", hasil, "akunAdmin"), []);
+  });
+
+  test("bukan admin ditolak, juga untuk fotonya sendiri", async () => {
+    const a = await alur.akun("akun-fotoadmin-siswa", { foto: false });
+    await simpanFotoAkunSeed(a.uid);
+    await harapGalat(foto(a, { aksi: "akunAdmin", uids: [a.uid] }), "permission-denied");
+  });
+});

@@ -8,6 +8,7 @@ import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show Pengguna;
 import 'package:portal/layanan/bimbel/repo_bimbel.dart';
 import 'package:portal/util/bimbel/kabar.dart' show rapikanDikonfirmasi;
 
@@ -50,6 +51,7 @@ abstract final class KunciRepo {
   static String jawabanSaya(String pid, String uid) => 'jawabanSaya:$pid:$uid';
   static String jawabanKabar(String pid, String kabarId) => 'jawabanKabar:$pid:$kabarId';
   static String bacaanKabar(String uid) => 'bacaanKabar:$uid';
+  static String profilTerbaru(String uid) => 'profilTerbaru:$uid';
 }
 
 /// Satu sumber data: menyimpan nilai atau galat terakhir dan menyiarkannya ke semua pendengar, mirip `snapshots()` Firestore
@@ -198,6 +200,7 @@ class FakeRepoBimbel implements RepoBimbel {
   void isiJawabanSaya(String pid, String uid, List<JawabanKabar> daftar) => isi(KunciRepo.jawabanSaya(pid, uid), daftar);
   void isiJawabanKabar(String pid, String kabarId, List<JawabanKabar> daftar) => isi(KunciRepo.jawabanKabar(pid, kabarId), daftar);
   void isiBacaanKabar(String uid, BacaanKabar? b) => isi(KunciRepo.bacaanKabar(uid), b);
+  void isiProfilTerbaru(String uid, Pengguna? p) => isi(KunciRepo.profilTerbaru(uid), p);
 
   // Implementasi RepoBimbel.
 
@@ -227,6 +230,9 @@ class FakeRepoBimbel implements RepoBimbel {
 
   @override
   Future<ProgramBimbel?> ambilProgram(String pid) => _ambilNilai<ProgramBimbel?>(KunciRepo.program(pid), null);
+
+  @override
+  Stream<Pengguna?> pantauProfilTerbaru(String uid) => _alir(KunciRepo.profilTerbaru(uid));
 
   @override
   Stream<List<PendaftarProgram>> pantauPendaftarProgram(String pid) => _alir(KunciRepo.pendaftarProgram(pid));

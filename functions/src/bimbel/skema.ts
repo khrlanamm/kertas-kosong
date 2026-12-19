@@ -261,7 +261,7 @@ export const AKSI = {
     "sertifikatBuka",
   ],
   // Foto profil akun (A-141): `aksi` OPSIONAL. Tanpa `aksi` = foto pendaftar di satu program (A-126).
-  ambilFoto: ["akun", "akunSimpan", "jawaban"],
+  ambilFoto: ["akun", "akunSimpan", "jawaban", "akunAdmin"],
 } as const;
 
 /**
@@ -385,6 +385,9 @@ export const BATAS = {
    * pendaftaran bimbel aktif (invarian 2), jadi batas ini jauh di atas kebutuhan; sisanya dilewati dan dicatat di log.
    */
   fotoAkunPendaftarMaks: 20,
+  /** `ambilFoto {aksi: 'akunAdmin'}` (A-181): paling banyak uid per panggilan, dan total byte foto dalam satu jawaban. */
+  fotoAkunAdminUidMaks: 10,
+  fotoAkunAdminTotalMaksByte: 6 * MiB,
   limitDaftar300: 300,
   limitDaftar100: 100,
   limitPertemuan: 100,
@@ -1821,6 +1824,22 @@ export type KeluaranFotoAkun = { ada: true; tipe: string; base64: string } | { a
 export interface MasukanFotoAkunSimpan {
   aksi: "akunSimpan";
   foto: { tipe: string; base64: string };
+}
+/** `ambilFoto {aksi: 'akunAdmin'}` (A-181): Foto Profil terbaru beberapa akun, hanya admin. */
+export interface MasukanFotoAkunAdmin {
+  aksi: "akunAdmin";
+  uids: string[];
+}
+/**
+ * Satu butir per uid, urutan sama dengan masukan. `ada`: foto beserta isinya; `kosong`: akun belum punya foto; `tunda`: tidak
+ * muat di batas byte jawaban ini, minta lagi di panggilan berikutnya.
+ */
+export type ButirFotoAkunAdmin =
+  | { uid: string; status: "ada"; tipe: string; base64: string }
+  | { uid: string; status: "kosong" }
+  | { uid: string; status: "tunda" };
+export interface KeluaranFotoAkunAdmin {
+  foto: ButirFotoAkunAdmin[];
 }
 /** Hasil `akunSimpan`: jumlah salinan foto di pendaftaran yang ikut diperbarui (A-143). */
 export interface KeluaranFotoAkunSimpan {
@@ -3879,6 +3898,30 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
       },
     ),
   },
+  // Foto Profil terbaru untuk admin (A-181): beberapa uid sekaligus.
+  "ambilFoto.akunAdmin": {
+    masukan: objek({ aksi: aksiLiteral("akunAdmin"), uids: larik(tId, 1, BATAS.fotoAkunAdminUidMaks, true) }),
+    keluaran: objek({
+      foto: larik(
+        laluSilang(
+          objek({
+            uid: tId,
+            status: pilihan(["ada", "kosong", "tunda"]),
+            tipe: opsi(pilihan(["image/jpeg", "image/png", "image/webp"])),
+            base64: opsi(teks(1, 4 * MiB)),
+          }),
+          (v, j) => {
+            const o = v as { status: string; tipe?: unknown; base64?: unknown };
+            const berisi = o.tipe !== undefined && o.base64 !== undefined;
+            const kosong = o.tipe === undefined && o.base64 === undefined;
+            return (o.status === "ada" ? berisi : kosong) ? [] : [`${j}: isi foto tidak cocok dengan status`];
+          },
+        ),
+        0,
+        BATAS.fotoAkunAdminUidMaks,
+      ),
+    }),
+  },
   "ambilFoto.akunSimpan": {
     masukan: objek({ aksi: aksiLiteral("akunSimpan"), foto: spekBerkasFoto }),
     keluaran: objek({ disinkron: nol }),
@@ -4309,7 +4352,8 @@ export const MATRIKS_AKSES = {
   bank_soal: baris(X, X, X, X, X, sel("sendiri", "sendiri", "buat dan ubah milik sendiri"), X, sel("semua", "langsung")),
   "ujian/{id}/soal|stimulus": baris(X, X, X, X, X, X, X, sel("semua", "langsung", "tidak berubah dari rules lama")),
   "storage:foto/**": baris(X, X, X, X, X, X, X, X),
-  // Foto formal akun (A-141): hanya server (Admin SDK); pemilik membaca dan menggantinya lewat ambilFoto ber-aksi.
+  // Foto formal akun (A-141): hanya server (Admin SDK); pemilik membaca dan menggantinya lewat ambilFoto ber-aksi; admin
+  // membacanya lewat `akunAdmin` (A-181).
   "storage:fotoAkun/**": baris(X, X, X, X, X, X, X, X),
   // Konsultasi Jurusan (A-117): anggota diterima membaca hanya bila program keanggotaannya mencentang `konsultasi`. Akun sah
   // mana pun juga membaca bila penunjuk `konsultasiSeminar/{uid}` menunjuk seminar tempat pendaftarannya `diterima` dan seminar
@@ -4428,7 +4472,8 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
   {
     data: "Foto profil (satu pas foto untuk semua pendaftaran)",
     pemroses: "Firebase Storage (server)",
-    siapaMelihat: "pemilik",
+    // A-181: admin membaca foto terbaru lewat `ambilFoto.akunAdmin` (panel pendaftar, menu Pengguna, ekspor).
+    siapaMelihat: "pemilik, admin",
     kataKunci: ["fotoAkun", "foto profil"],
     istilahTeks: ["foto profil"],
     retensi: "sampai akun dihapus",

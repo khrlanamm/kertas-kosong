@@ -391,6 +391,29 @@ class FotoAkun {
   Uint8List? get bytes => ada ? _dekode(base64) : null;
 }
 
+/// Satu butir keluaran `ambilFoto` aksi `akunAdmin` (A-181): Foto Profil terbaru satu akun untuk admin.
+class FotoAkunAdmin {
+  const FotoAkunAdmin({required this.uid, required this.status, this.tipe = '', this.base64 = ''});
+
+  final String uid;
+
+  /// `ada`, `kosong` (belum punya foto), atau `tunda` (tidak muat di jawaban ini; minta lagi).
+  final String status;
+  final String tipe;
+  final String base64;
+
+  bool get ada => status == 'ada';
+  bool get tunda => status == 'tunda';
+
+  factory FotoAkunAdmin.dariMap(Object? v) {
+    final m = petaDari(v);
+    return FotoAkunAdmin(uid: teksDari(m['uid']), status: teksDari(m['status']), tipe: teksDari(m['tipe']), base64: teksDari(m['base64']));
+  }
+
+  /// Byte gambar, atau null bila tidak ada atau base64 rusak.
+  Uint8List? get bytes => ada ? _dekode(base64) : null;
+}
+
 // ---------------------------------------------------------------------------------------------
 // kelolaKabar (8.13)
 

@@ -390,22 +390,32 @@ void main() {
       }
     });
 
-    testWidgets('foto dimuat malas lewat ambilFoto dengan indikator memuat', (tester) async {
+    testWidgets('foto dimuat malas: Foto Profil terbaru dulu (akunAdmin), lalu bisa beralih ke foto saat mendaftar', (tester) async {
       final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
       await bukaDetail(tester, 'p1');
       expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto), isEmpty);
       expect(find.byType(Image), findsNothing);
-      final tahan = p.fungsi.tahan(Kontrak.callableAmbilFoto);
+      final tahan = p.fungsi.tahan(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin);
       await tester.ensureVisible(find.text('Tampilkan foto'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tampilkan foto'));
       await tester.pump();
       expect(find.text('Memuat foto'), findsOneWidget);
-      tahan.complete({'tipe': 'image/png', 'base64': pngKecilBase64});
+      tahan.complete({
+        'foto': [
+          {'uid': 'p1', 'status': 'ada', 'tipe': 'image/png', 'base64': pngKecilBase64},
+        ],
+      });
       await tester.pumpAndSettle();
       expect(find.text('Memuat foto'), findsNothing);
       expect(find.byType(Image), findsOneWidget);
-      expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).single.data, {'programId': pid, 'uid': 'p1'});
+      expect(find.text('Foto Profil terbaru'), findsOneWidget);
+      expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).single.data, {'aksi': Kontrak.aksiAmbilFotoAkunAdmin, 'uids': ['p1']});
+
+      p.fungsi.atur(Kontrak.callableAmbilFoto, {'tipe': 'image/png', 'base64': pngKecilBase64});
+      await ketukDi(tester, find.text('Lihat foto saat mendaftar'));
+      expect(find.text('Foto saat mendaftar'), findsOneWidget);
+      expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).last.data, {'programId': pid, 'uid': 'p1'});
     });
 
     testWidgets('foto: galat ramah dan base64 rusak, lalu coba lagi berhasil', (tester) async {
@@ -426,11 +436,27 @@ void main() {
       expect(find.text('Foto tidak bisa ditampilkan. Coba lagi.'), findsNothing);
     });
 
-    testWidgets('pendaftar tanpa foto tidak punya tombol foto', (tester) async {
-      await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1', foto: false)]), tinggi: 1400);
+    testWidgets('pendaftar tanpa salinan foto: Foto Profil terbaru tetap bisa dimuat (A-181)', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1', foto: false)]), tinggi: 1400);
       await bukaDetail(tester, 'p1');
-      expect(find.text('Tampilkan foto'), findsNothing);
-      expect(find.text('Pendaftaran ini tidak punya foto.'), findsOneWidget);
+      p.fungsi.atur(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin, {
+        'foto': [
+          {'uid': 'p1', 'status': 'kosong'},
+        ],
+      });
+      await ketukDi(tester, find.text('Tampilkan foto'));
+      expect(find.text('Akun ini belum punya Foto Profil.'), findsOneWidget);
+
+      p.fungsi.atur(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin, {
+        'foto': [
+          {'uid': 'p1', 'status': 'ada', 'tipe': 'image/png', 'base64': pngKecilBase64},
+        ],
+      });
+      await ketukDi(tester, find.text('Coba lagi'));
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.text('Foto Profil terbaru'), findsOneWidget);
+      expect(find.text('Lihat foto saat mendaftar'), findsNothing, reason: 'tanpa salinan foto di pendaftaran');
+      expect(p.fungsi.panggilan.where((x) => x.aksi == null && x.nama == Kontrak.callableAmbilFoto), isEmpty);
     });
 
     testWidgets('catatan untuk pendaftar dan catatan internal tersimpan lewat repo', (tester) async {

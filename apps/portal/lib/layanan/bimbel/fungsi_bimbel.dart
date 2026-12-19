@@ -541,6 +541,13 @@ class FungsiBimbel {
     await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoJawaban, 'programId': programId, 'uid': ?uid, 'qid': qid}, BatasWaktu.ambilFoto),
   );
 
+  /// Foto Profil terbaru beberapa akun (admin saja, A-181; paling banyak [Kontrak.batasFotoAkunAdminUidMaks] uid). Urutan
+  /// keluaran sama dengan [uids]; butir `tunda` diminta lagi oleh pemanggil.
+  Future<List<FotoAkunAdmin>> ambilFotoAkunAdmin(List<String> uids) async => daftarDari(
+    (await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkunAdmin, 'uids': uids}, BatasWaktu.ambilFoto))['foto'],
+    FotoAkunAdmin.dariMap,
+  );
+
   /// Foto Profil akun sendiri (A-141).
   Future<FotoAkun> ambilFotoAkun() async =>
       FotoAkun.dariMap(await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkun}, BatasWaktu.ambilFoto));

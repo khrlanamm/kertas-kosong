@@ -129,7 +129,8 @@ abstract final class Kontrak {
   static const String aksiAmbilFotoAkun = r'akun';
   static const String aksiAmbilFotoAkunSimpan = r'akunSimpan';
   static const String aksiAmbilFotoJawaban = r'jawaban';
-  static const List<String> daftarAksiAmbilFoto = [r'akun', r'akunSimpan', r'jawaban'];
+  static const String aksiAmbilFotoAkunAdmin = r'akunAdmin';
+  static const List<String> daftarAksiAmbilFoto = [r'akun', r'akunSimpan', r'jawaban', r'akunAdmin'];
 
   // ------------------------------------------------------------------------------------------
   // Enum (nilai teks yang disimpan)
@@ -338,6 +339,8 @@ abstract final class Kontrak {
   static const int batasGeserAlasanMaks = 200;
   static const int batasRiwayatJadwalMaks = 20;
   static const int batasFotoAkunPendaftarMaks = 20;
+  static const int batasFotoAkunAdminUidMaks = 10;
+  static const int batasFotoAkunAdminTotalMaksByte = 6291456;
   static const int batasLimitDaftar300 = 300;
   static const int batasLimitDaftar100 = 100;
   static const int batasLimitPertemuan = 100;

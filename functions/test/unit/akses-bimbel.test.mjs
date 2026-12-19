@@ -150,7 +150,7 @@ const semuaPeta = [
       "sertifikatBuka",
     ],
   ],
-  ["ambilFoto", AKSI_FOTO, petaAksiAmbilFoto, ["akun", "akunSimpan", "jawaban"]],
+  ["ambilFoto", AKSI_FOTO, petaAksiAmbilFoto, ["akun", "akunSimpan", "jawaban", "akunAdmin"]],
 ];
 
 for (const [nama, daftar, peta, kontrak] of semuaPeta) {
@@ -208,6 +208,10 @@ test("ambilFoto: aksi opsional (A-141); aksi yang tidak dikenal ditolak sebelum 
   // Masukan aksi yang tidak sah ditolak oleh skema, juga sebelum Storage atau Firestore disentuh.
   await assert.rejects(barrel.ambilFoto.run(reqMasuk({ aksi: "akun", programId: "p1" })), kodeDan("invalid-argument"));
   await assert.rejects(barrel.ambilFoto.run(reqMasuk({ aksi: "akunSimpan" })), kodeDan("invalid-argument"));
+  // akunAdmin (A-181): uids wajib, 1 sampai 10, unik, berbentuk id.
+  for (const uids of [undefined, [], Array.from({ length: 11 }, (_, i) => `u${i}`), ["a", "a"], ["a/b"]]) {
+    await assert.rejects(barrel.ambilFoto.run(reqMasuk({ aksi: "akunAdmin", uids })), kodeDan("invalid-argument"), JSON.stringify(uids));
+  }
 });
 
 test("waktuServer: hanya perlu masuk, mengembalikan jam server dan mengabaikan payload", async () => {
