@@ -1,0 +1,41 @@
+---
+import { pendaftaran } from "../data/pendaftaran";
+import Icon from "./Icon.astro";
+
+interface Props {
+  /** Warna latar di sekitar kartu: `gelap` (kartu putih tanpa garis) atau `terang` (kartu bergaris tepi). */
+  latar?: "gelap" | "terang";
+}
+
+const { latar = "terang" } = Astro.props;
+---
+
+<ul data-urut class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  {
+    pendaftaran.map((p) => (
+      <li id={`daftar-${p.id}`} class="scroll-mt-24">
+        <a
+          href={p.href}
+          class:list={[
+            "kartu-angkat flex h-full flex-col rounded-2xl p-5 text-slate-900",
+            latar === "gelap" ? "bg-white" : "border border-tinta-100 bg-white",
+          ]}
+        >
+          <span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-tinta-600">
+            <Icon name={p.ikon} class="size-4 shrink-0" />
+            {p.peran}
+          </span>
+          <span class="mt-2 text-xl font-extrabold leading-snug">{p.judul}</span>
+          <span class="mt-1 text-sm font-medium text-slate-700">{p.untuk}</span>
+          <span class="mt-3 text-sm leading-relaxed text-slate-600">{p.ringkas}</span>
+          <span class="mt-auto pt-4">
+            <span class="block text-sm font-semibold text-slate-800">Daftar {p.tanggalDaftar}</span>
+            <span class="tombol-utama mt-3 w-full">
+              Daftar <Icon name="ArrowRight" class="size-4" />
+            </span>
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>

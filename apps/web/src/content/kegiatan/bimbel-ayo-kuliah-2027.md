@@ -6,14 +6,14 @@ tanggalSelesai: 2027-04-19
 lokasi: Daring (Portal Ayo Kuliah)
 ringkasan: Bimbel gratis persiapan UTBK-SNBT 2027 untuk tujuh mapel, bersama tentor relawan dari berbagai kampus. Pendaftaran 31 Desember 2026 sampai 31 Januari 2027.
 poster: ../../assets/foto/bimbel/bimbel-2024-offline-foto-bersama.jpg
-pendaftaran: https://portal.kertaskosong.id/daftar/peserta
+pendaftaran: https://kertaskosong.id/daftar/peserta
 ---
 
 Bimbel Ayo Kuliah 2027 adalah bimbel gratis persiapan UTBK-SNBT. Kelas berlangsung daring dalam **2 kelas** untuk **7 mapel UTBK**, dengan tiga fase pertemuan dan dua tryout.
 
 ## Pendaftaran
 
-- Dibuka **31 Desember 2026 sampai 31 Januari 2027** lewat [Portal Ayo Kuliah](https://portal.kertaskosong.id).
+- Dibuka **31 Desember 2026 sampai 31 Januari 2027** di [kertaskosong.id/daftar](/daftar).
 - Peserta, tentor, dan fasilitator yang lolos diumumkan di portal pada **1 Februari 2027**.
 - Ingin mengajar atau mendampingi? Lihat peran [tentor dan fasilitator](/ayo-terlibat).
 
