@@ -2246,6 +2246,42 @@
       "data": {
         "ada": false
       }
+    },
+    {
+      "nama": "foto akun terbaru untuk admin (A-181)",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akunAdmin",
+        "uids": [
+          "pesertaA",
+          "tentorB"
+        ]
+      }
+    },
+    {
+      "nama": "foto akun terbaru: ada, kosong, dan tunda",
+      "callable": "ambilFoto",
+      "aksi": "akunAdmin",
+      "arah": "keluaran",
+      "data": {
+        "foto": [
+          {
+            "uid": "pesertaA",
+            "status": "ada",
+            "tipe": "image/jpeg",
+            "base64": "AAAA"
+          },
+          {
+            "uid": "tentorB",
+            "status": "kosong"
+          },
+          {
+            "uid": "fasilC",
+            "status": "tunda"
+          }
+        ]
+      }
     }
   ],
   "tidakSah": [
@@ -8418,6 +8454,45 @@
       "data": {
         "ada": false,
         "bisaAdopsi": false
+      }
+    },
+    {
+      "nama": "foto akun admin: kosong tetapi berisi",
+      "galat": "status",
+      "callable": "ambilFoto",
+      "aksi": "akunAdmin",
+      "arah": "keluaran",
+      "data": {
+        "foto": [
+          {
+            "uid": "pesertaA",
+            "status": "kosong",
+            "tipe": "image/jpeg",
+            "base64": "AAAA"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "foto akun admin: lebih dari 10 uid",
+      "galat": "uids",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akunAdmin",
+        "uids": [
+          "u0",
+          "u1",
+          "u2",
+          "u3",
+          "u4",
+          "u5",
+          "u6",
+          "u7",
+          "u8",
+          "u9",
+          "u10"
+        ]
       }
     }
   ]

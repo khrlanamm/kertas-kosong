@@ -150,7 +150,7 @@ describe("registri dibaca dari skema.ts", () => {
     const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("fotoAkun"));
     assert.equal(baris.retensi, "sampai akun dihapus");
     assert.equal(baris.dihapusSaatAkunDihapus, "ya");
-    assert.equal(baris.siapaMelihat, "pemilik");
+    assert.equal(baris.siapaMelihat, "pemilik, admin"); // A-181
   });
 
   test("hanya entri dengan indeks collection-group yang dipakai untuk menemukan program", () => {
