@@ -152,7 +152,7 @@ class _Isi extends StatelessWidget {
                       : null,
                 )
               else if (tampil.isEmpty)
-                const Kosong(ikon: Icons.filter_alt_off_outlined, judul: 'Tidak ada soal yang cocok', pesan: 'Ubah saringan status atau mapel.')
+                const Kosong(ikon: Icons.filter_alt_off_outlined, judul: 'Tidak ada soal yang cocok', pesan: 'Ubah filter status atau mapel.')
               else
                 for (final s in tampil)
                   Padding(

@@ -7245,7 +7245,7 @@
     },
     {
       "nama": "sasaran kelas untuk tentor saja",
-      "galat": "Saringan kelas hanya berlaku untuk peserta.",
+      "galat": "Filter kelas hanya berlaku untuk peserta.",
       "callable": "kelolaKabar",
       "arah": "masukan",
       "data": {

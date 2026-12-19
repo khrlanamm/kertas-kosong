@@ -21,9 +21,9 @@ import '../../bimbel/admin/pendaftar/bantu_seleksi.dart' show pngKecilBase64;
 import '../../bimbel/bantu/fake_fungsi_bimbel.dart';
 import '../../bimbel/rute/bantu_rute.dart';
 
-// Daftar pengguna admin: cari, chip peran berhitungan, ringkasan "Menampilkan X dari Y pengguna." yang mengikuti saringan,
+// Daftar pengguna admin: cari, chip peran berhitungan, ringkasan "Menampilkan X dari Y pengguna." yang mengikuti filter,
 // kosong-saring, baris dua lapis (kontak, profil), galat ramah, ubah peran; A-182: Foto Profil terbaru berkelompok, label
-// pendaftaran, saringan lanjutan, detail, dan ekspor ZIP (xlsx + foto).
+// pendaftaran, satu baris filter yang tidak bisa bertentangan, detail, dan ekspor ZIP (xlsx + foto).
 
 class _RepoPeran implements Repo {
   final List<(String, Peran)> peran = [];
@@ -117,9 +117,25 @@ Future<_Pasang> _pasang(WidgetTester tester, {List<Override> sumber = const [], 
   return _Pasang(repo, fungsi, unduhan);
 }
 
-Finder _chip(String kunci) => find.byKey(ValueKey('saring-pengguna-$kunci'));
+Finder _chip(String kunci) => find.byKey(ValueKey('filter-$kunci'));
 
-String _label(WidgetTester tester, String kunci) => (tester.widget<ChoiceChip>(_chip(kunci)).label as Text).data!;
+/// Label chip filter (teks pertama di dalam chip).
+String _label(WidgetTester tester, String kunci) => tester.widget<Text>(find.descendant(of: _chip(kunci), matching: find.byType(Text)).first).data!;
+
+/// Angka akun di satu pilihan menu yang sedang terbuka.
+String _jumlah(WidgetTester tester, String item) =>
+    tester.widget<Text>(find.descendant(of: find.byKey(ValueKey(item)), matching: find.byType(Text)).last).data!;
+
+Future<void> _buka(WidgetTester tester, String chip) async {
+  await tester.tap(_chip(chip));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pilih(WidgetTester tester, String chip, String item) async {
+  await _buka(tester, chip);
+  await tester.tap(find.byKey(ValueKey(item)));
+  await tester.pumpAndSettle();
+}
 
 Future<void> _cari(WidgetTester tester, String teks) async {
   await tester.enterText(find.byKey(const ValueKey('cari-pengguna')), teks);
@@ -129,37 +145,48 @@ Future<void> _cari(WidgetTester tester, String teks) async {
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
 
-  testWidgets('chip peran berhitungan dan ringkasan mengikuti saringan', (tester) async {
+  testWidgets('satu baris filter; menu peran akun berhitungan; ringkasan mengikuti filter', (tester) async {
     await _pasang(tester);
     expect(find.text('Cari nama, email, WhatsApp, Instagram, status, sekolah, kampus, atau kota'), findsOneWidget);
-    expect(_label(tester, 'semua'), 'Semua (3)');
-    expect(_label(tester, 'siswa'), 'Siswa (2)');
-    expect(_label(tester, 'admin'), 'Admin (1)');
+    expect(find.textContaining('Saringan'), findsNothing);
+    expect(find.byType(ExpansionTile), findsNothing, reason: 'tidak ada panel filter kedua');
+    expect(_label(tester, 'peran-akun'), 'Peran akun');
     expect(find.text('Menampilkan 3 dari 3 pengguna.'), findsOneWidget);
 
-    await tester.tap(_chip('admin'));
+    await _buka(tester, 'peran-akun');
+    expect(_jumlah(tester, 'filter-peran-akun-semua'), '3');
+    expect(_jumlah(tester, 'filter-peran-akun-siswa'), '2');
+    expect(_jumlah(tester, 'filter-peran-akun-admin'), '1');
+    await tester.tap(find.byKey(const ValueKey('filter-peran-akun-admin')));
     await tester.pumpAndSettle();
+    expect(_label(tester, 'peran-akun'), 'Peran akun: Admin');
     expect(find.text('Ani Admin'), findsOneWidget);
     expect(find.text('Budi Siswa'), findsNothing);
     expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
+
+    // Hapus lewat tombol x di chip.
+    await tester.tap(find.byTooltip('Hapus filter Peran akun'));
+    await tester.pumpAndSettle();
+    expect(_label(tester, 'peran-akun'), 'Peran akun');
+    expect(find.text('Menampilkan 3 dari 3 pengguna.'), findsOneWidget);
   });
 
-  testWidgets('cari: hitungan chip dan ringkasan ikut; tidak cocok lalu Tampilkan semua', (tester) async {
+  testWidgets('cari: angka menu dan ringkasan ikut; tidak cocok lalu Tampilkan semua', (tester) async {
     await _pasang(tester);
     await _cari(tester, 'malang');
     expect(find.text('Budi Siswa'), findsOneWidget);
     expect(find.text('Citra Siswa'), findsNothing);
-    expect(_label(tester, 'semua'), 'Semua (1)');
-    expect(_label(tester, 'admin'), 'Admin (0)');
     expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
-
-    await tester.tap(_chip('admin'));
+    await _buka(tester, 'peran-akun');
+    expect(_jumlah(tester, 'filter-peran-akun-semua'), '1');
+    expect(_jumlah(tester, 'filter-peran-akun-admin'), '0');
+    await tester.tap(find.byKey(const ValueKey('filter-peran-akun-admin')));
     await tester.pumpAndSettle();
     expect(find.text('Tidak ada yang cocok'), findsOneWidget);
     await tester.tap(find.text('Tampilkan semua'));
     await tester.pumpAndSettle();
     expect(find.text('Menampilkan 3 dari 3 pengguna.'), findsOneWidget);
-    expect(tester.widget<ChoiceChip>(_chip('semua')).selected, isTrue);
+    expect(_label(tester, 'peran-akun'), 'Peran akun');
   });
 
   testWidgets('subjudul dua baris: kontak lalu profil', (tester) async {
@@ -222,26 +249,63 @@ void main() {
     expect(find.text('Bimbel UTBK 2027 · Peserta · Menunggu verifikasi'), findsOneWidget);
   });
 
-  testWidgets('saringan lanjutan: fasilitator di satu program', (tester) async {
+  testWidgets('filter program: fasilitator di satu program bimbel', (tester) async {
     await _pasang(tester);
-    await tester.tap(find.byKey(const ValueKey('saringan-lanjutan-pengguna')));
+    await _buka(tester, 'program');
+    expect(find.text('Bimbel'), findsOneWidget, reason: 'judul kelompok');
+    expect(_jumlah(tester, 'filter-program-b1'), '2');
+    expect(_jumlah(tester, 'filter-program-seminar'), '1');
+    expect(_jumlah(tester, 'filter-program-belum'), '1');
+    await tester.tap(find.byKey(const ValueKey('filter-program-b1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('saring-program')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Bimbel UTBK 2027 (Bimbel)').last);
-    await tester.pumpAndSettle();
+    expect(_label(tester, 'program'), 'Program: Bimbel UTBK 2027');
     expect(find.text('Menampilkan 2 dari 3 pengguna.'), findsOneWidget);
-    // Saringan program menyembunyikan label pendaftaran program lain.
+    // Filter program menyembunyikan label pendaftaran program lain.
     expect(find.text('Seminar Ayo Kuliah · Seminar · Diterima'), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('saring-peran-program')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Fasilitator').last);
-    await tester.pumpAndSettle();
+    await _pilih(tester, 'peran-program', 'filter-peran-program-fasilitator');
     expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
     expect(find.text('Citra Siswa'), findsOneWidget);
     expect(find.text('Ekspor (1)'), findsOneWidget);
-    expect(find.text('Saringan lanjutan (2 aktif)'), findsOneWidget);
+    expect(_label(tester, 'peran-program'), 'Peran: Fasilitator');
+
+    await tester.tap(find.byKey(const ValueKey('filter-hapus-semua')));
+    await tester.pumpAndSettle();
+    expect(find.text('Menampilkan 3 dari 3 pengguna.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('filter-hapus-semua')), findsNothing);
+  });
+
+  testWidgets('filter tidak bisa bertentangan: seminar tanpa peran, peran menyempitkan ke bimbel, belum mendaftar tanpa status', (tester) async {
+    await _pasang(tester);
+    // Peran dipilih saat semua program: lingkup ikut menjadi semua bimbel.
+    await _pilih(tester, 'peran-program', 'filter-peran-program-peserta');
+    expect(_label(tester, 'program'), 'Program: Semua bimbel');
+    expect(find.text('Budi Siswa'), findsOneWidget);
+
+    // Pilih seminar: chip peran hilang dan peran yang tadi dipilih ikut terhapus.
+    await _pilih(tester, 'program', 'filter-program-sem');
+    expect(_label(tester, 'program'), 'Program: Seminar Ayo Kuliah');
+    expect(_chip('peran-program'), findsNothing);
+    expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
+
+    // Belum mendaftar: status pendaftaran tidak berarti, chipnya hilang.
+    await _pilih(tester, 'status-pendaftaran', 'filter-status-pendaftaran-diterima');
+    await _pilih(tester, 'program', 'filter-program-belum');
+    expect(_label(tester, 'program'), 'Belum mendaftar program');
+    expect(_chip('status-pendaftaran'), findsNothing);
+    expect(_chip('peran-program'), findsNothing);
+    expect(find.text('Ani Admin'), findsOneWidget);
+    expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
+  });
+
+  testWidgets('filter akun: pendidikan, jenis kelamin, foto', (tester) async {
+    await _pasang(tester);
+    await _pilih(tester, 'foto', 'filter-foto-ada');
+    expect(_label(tester, 'foto'), 'Foto Profil: ada');
+    expect(find.text('Citra Siswa'), findsOneWidget);
+    expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
+    await _pilih(tester, 'jenjang', 'filter-jenjang-sma');
+    expect(find.text('Tidak ada yang cocok'), findsOneWidget);
   });
 
   testWidgets('ketuk kartu: detail profil dan pendaftaran', (tester) async {
@@ -275,6 +339,8 @@ void main() {
     for (final skala in skalaTeks) {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
         await _pasang(tester, lebar: lebar, tinggi: tinggi, skala: skala);
+        await _pilih(tester, 'program', 'filter-program-b1');
+        await _pilih(tester, 'peran-program', 'filter-peran-program-fasilitator');
         await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

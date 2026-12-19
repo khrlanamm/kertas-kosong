@@ -87,26 +87,26 @@ const List<String> kepalaLembarPendaftaran = [
   'Mendaftar',
 ];
 
-/// Susun dua lembar ekspor dari [baris] (sudah disaring) dengan [saringan] yang sama. [fileFoto] = uid ke jalur berkas foto
-/// di ZIP (lihat [namaBerkasFotoEkspor]); akun tanpa foto tidak ada di peta. Bila saringan memilih satu program, lembar
+/// Susun dua lembar ekspor dari [baris] (sudah difilter) dengan [filter] yang sama. [fileFoto] = uid ke jalur berkas foto
+/// di ZIP (lihat [namaBerkasFotoEkspor]); akun tanpa foto tidak ada di peta. Bila filter memilih satu program, lembar
 /// Pendaftaran menambah satu kolom per pertanyaan pendaftaran peran itu (semua peran program, menurut urutan peran).
-List<LembarXlsx> lembarEksporPengguna(List<BarisPengguna> baris, SaringanPengguna saringan, {Map<String, String> fileFoto = const {}}) {
+List<LembarXlsx> lembarEksporPengguna(List<BarisPengguna> baris, FilterPengguna filter, {Map<String, String> fileFoto = const {}}) {
   final pengguna = <List<SelXlsx>>[];
   final pendaftaran = <List<SelXlsx>>[];
 
   // Satu program dipilih: pertanyaan semua peran program itu, tanpa duplikat id.
   ProgramBimbel? satuProgram;
-  if (saringan.programId != null) {
+  if (filter.programId != null) {
     for (final b in baris) {
       for (final d in b.pendaftaran) {
-        if (d.programId == saringan.programId && d.program != null) satuProgram ??= d.program;
+        if (d.programId == filter.programId && d.program != null) satuProgram ??= d.program;
       }
     }
   }
   final pertanyaan = <String, Pertanyaan>{};
   if (satuProgram != null) {
     for (final peran in PeranProgram.values) {
-      if (saringan.peran != null && saringan.peran != peran) continue;
+      if (filter.peran != null && filter.peran != peran) continue;
       for (final q in satuProgram.aturan(peran).pertanyaan) {
         pertanyaan.putIfAbsent(q.id, () => q);
       }
@@ -118,7 +118,7 @@ List<LembarXlsx> lembarEksporPengguna(List<BarisPengguna> baris, SaringanPenggun
     final p = b.pengguna;
     final no = '${i + 1}';
     final nilai = {for (final r in barisProfil(p.isiProfil)) r.kunci: r.nilai};
-    final daftar = saringan.pendaftaranTampil(b);
+    final daftar = filter.pendaftaranTampil(b);
     final foto = fileFoto[p.uid];
     pengguna.add([
       SelXlsx(no),

@@ -39,7 +39,7 @@ import {
 export const GALAT_KABAR_TIDAK_ADA = "Kabar tidak ditemukan.";
 export const GALAT_PROGRAM_DIHAPUS = "Program sedang dihapus.";
 export const GALAT_JUDUL_PENDEK = `Judul kabar minimal ${BATAS.kabarJudulMin} karakter.`;
-export const GALAT_KELAS_SEMINAR = "Program seminar tidak punya kelas; kosongkan saringan kelas.";
+export const GALAT_KELAS_SEMINAR = "Program seminar tidak punya kelas; kosongkan filter kelas.";
 export const GALAT_KELAS_TIDAK_ADA = "Kelas sasaran tidak ada di program ini.";
 export const GALAT_TERKUNCI_PERTANYAAN = "Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.";
 export const GALAT_TERKUNCI_KABAR = "Kabar ini sudah dijawab; jenis, waktu mulai, dan syarat sertifikat tidak bisa diubah.";

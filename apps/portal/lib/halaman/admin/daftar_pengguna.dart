@@ -13,35 +13,20 @@ import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../tema.dart';
 import '../../util/admin/data_pengguna.dart';
 import '../../util/admin/ekspor_pengguna.dart';
-import '../../util/profil.dart' show instansi, labelJenisKelamin, labelJenjang;
+import '../../util/profil.dart' show instansi, labelJenjang;
 import '../../widget/bilah_atas.dart';
 import '../../widget/saringan.dart';
 import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
 import '../bimbel/admin/kabar/hasil_kabar.dart' show pengunduhByteProvider;
 import 'pengguna/detail_pengguna.dart';
+import 'pengguna/filter_pengguna.dart';
 import 'pengguna/penyedia_pengguna.dart';
 
-/// Saringan peran akun di daftar pengguna.
-enum _SaringPeran {
-  semua('Semua'),
-  siswa('Siswa'),
-  admin('Admin');
-
-  const _SaringPeran(this.label);
-
-  final String label;
-
-  Peran? get peran => switch (this) {
-    semua => null,
-    siswa => Peran.siswa,
-    admin => Peran.admin,
-  };
-}
-
-/// Daftar semua akun portal (rute /admin/pengguna, A-182): Foto Profil terbaru, pendaftaran di semua program, cari, saring
-/// menurut peran akun, program, peran program, status pendaftaran, status pendidikan, jenis kelamin, dan foto; detail
-/// lengkap per akun; ekspor hasil saringan ke Excel beserta folder foto (ZIP); dan ubah peran.
+/// Daftar semua akun portal (rute /admin/pengguna, A-182): Foto Profil terbaru, pendaftaran di semua program, cari, filter
+/// (peran akun, program atau jenisnya, peran di program, status pendaftaran, status pendidikan, jenis kelamin, foto) dalam
+/// satu baris chip ([BarisFilterPengguna]); detail lengkap per akun; ekspor hasil filter ke Excel beserta folder foto
+/// (ZIP); dan ubah peran.
 class HalamanDaftarPengguna extends ConsumerStatefulWidget {
   const HalamanDaftarPengguna({super.key});
 
@@ -51,8 +36,7 @@ class HalamanDaftarPengguna extends ConsumerStatefulWidget {
 
 class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
   final _cari = TextEditingController();
-  _SaringPeran _peran = _SaringPeran.semua;
-  SaringanPengguna _saring = const SaringanPengguna();
+  FilterPengguna _filter = const FilterPengguna();
 
   @override
   void dispose() {
@@ -83,11 +67,8 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
 
   void _reset() => setState(() {
     _cari.clear();
-    _peran = _SaringPeran.semua;
-    _saring = const SaringanPengguna();
+    _filter = const FilterPengguna();
   });
-
-  SaringanPengguna get _saringPenuh => _saring.salin(cari: _cari.text, peranAkun: () => _peran.peran);
 
   @override
   Widget build(BuildContext context) {
@@ -117,10 +98,8 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
     final program = programAsync.value ?? const <ProgramBimbel>[];
     final gabung = gabungPengguna(daftar, pendaftar, program);
 
-    final tanpaPeran = _saring.salin(cari: _cari.text);
-    final cocokTanpaPeran = tanpaPeran.terapkan(gabung);
-    final saring = _saringPenuh;
-    final hasil = saring.terapkan(gabung);
+    final filter = _filter.denganCari(_cari.text);
+    final hasil = filter.terapkan(gabung);
 
     final kepala = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,17 +111,13 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
           padaUbah: () => setState(() {}),
         ),
         const SizedBox(height: Jarak.s3),
-        ChipSaring<_SaringPeran>(
-          awalanKunci: 'saring-pengguna',
-          terpilih: _peran,
-          padaPilih: (v) => setState(() => _peran = v),
-          pilihan: [
-            for (final r in _SaringPeran.values)
-              PilihanSaring(r, r.label, jumlah: cocokTanpaPeran.where((b) => r.peran == null || b.pengguna.peran == r.peran).length, kunci: r.name),
-          ],
+        BarisFilterPengguna(
+          filter: filter,
+          semua: gabung,
+          program: program,
+          pendaftaranSiap: !pendaftaranAsync.isLoading && !programAsync.isLoading,
+          padaUbah: (f) => setState(() => _filter = f.denganCari('')),
         ),
-        const SizedBox(height: Jarak.s3),
-        _saringanLanjutan(program),
         if (pendaftaranAsync.isLoading || programAsync.isLoading) ...[
           const SizedBox(height: Jarak.s2),
           const Text('Memuat pendaftaran program...', key: ValueKey('memuat-pendaftaran-pengguna')),
@@ -172,14 +147,14 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
             RingkasanSaring(tampil: hasil.length, total: daftar.length, satuan: 'pengguna'),
             FilledButton.tonalIcon(
               key: const ValueKey('ekspor-pengguna'),
-              onPressed: hasil.isEmpty || pendaftaranAsync.isLoading ? null : () => _ekspor(hasil, saring),
+              onPressed: hasil.isEmpty || pendaftaranAsync.isLoading ? null : () => _ekspor(hasil, filter),
               icon: const Icon(Icons.download_outlined),
               label: Text('Ekspor (${hasil.length})'),
             ),
           ],
         ),
         const SizedBox(height: Jarak.s3),
-        if (hasil.isEmpty) KosongSaring(padaReset: _reset),
+        if (hasil.isEmpty) KosongSaring(padaReset: _reset, pesan: 'Coba kata lain atau hapus filter.'),
       ],
     );
     // Bisa ratusan akun: dibangun malas, satu kartu per pengguna; foto dimuat hanya untuk kartu yang tampil.
@@ -193,7 +168,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
           padding: EdgeInsets.fromLTRB(tepi, 0, tepi, i == hasil.length ? Jarak.s6 : Jarak.s2),
           child: _KartuPengguna(
             baris: b,
-            pendaftaran: saring.pendaftaranTampil(b),
+            pendaftaran: filter.pendaftaranTampil(b),
             padaUbahPeran: (v) => _ubahPeran(b.pengguna, v),
             padaBuka: () => tampilkanDetailPengguna(context, b),
           ),
@@ -202,96 +177,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
     );
   }
 
-  Widget _saringanLanjutan(List<ProgramBimbel> program) {
-    final s = _saring;
-    final urutProgram = [...program]..sort((a, b) => a.judul.toLowerCase().compareTo(b.judul.toLowerCase()));
-    Widget pilih<T>({required String kunci, required String label, required T? nilai, required List<(T, String)> opsi, required ValueChanged<T?> ubah}) => SizedBox(
-      width: 220,
-      child: DropdownButtonFormField<T?>(
-        key: ValueKey('saring-$kunci'),
-        initialValue: nilai,
-        isExpanded: true,
-        decoration: InputDecoration(labelText: label, isDense: true),
-        items: [
-          DropdownMenuItem<T?>(value: null, child: const Text('Semua')),
-          for (final (v, l) in opsi) DropdownMenuItem<T?>(value: v, child: Text(l, overflow: TextOverflow.ellipsis)),
-        ],
-        onChanged: (v) => setState(() => ubah(v)),
-      ),
-    );
-    final aktif = s.jumlahAktif;
-    return ExpansionTile(
-      key: const ValueKey('saringan-lanjutan-pengguna'),
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: Jarak.s2),
-      title: Text(aktif == 0 ? 'Saringan lanjutan' : 'Saringan lanjutan ($aktif aktif)'),
-      subtitle: const Text('Program, peran, status pendaftaran, pendidikan, jenis kelamin, foto'),
-      children: [
-        Wrap(
-          spacing: Jarak.s3,
-          runSpacing: Jarak.s3,
-          children: [
-            pilih<String>(
-              kunci: 'program',
-              label: 'Program',
-              nilai: s.programId,
-              opsi: [for (final p in urutProgram) (p.id, '${p.judul} (${p.jenis.label})')],
-              ubah: (v) => _saring = _saring.salin(programId: () => v),
-            ),
-            pilih<JenisProgram>(
-              kunci: 'jenis',
-              label: 'Jenis program',
-              nilai: s.jenis,
-              opsi: [for (final j in JenisProgram.values) (j, j.label)],
-              ubah: (v) => _saring = _saring.salin(jenis: () => v),
-            ),
-            pilih<PeranProgram>(
-              kunci: 'peran-program',
-              label: 'Peran di program',
-              nilai: s.peran,
-              opsi: [for (final r in PeranProgram.values) (r, r.label)],
-              ubah: (v) => _saring = _saring.salin(peran: () => v),
-            ),
-            pilih<StatusPendaftar>(
-              kunci: 'status-pendaftaran',
-              label: 'Status pendaftaran',
-              nilai: s.status,
-              opsi: [for (final st in StatusPendaftar.values) (st, st.label)],
-              ubah: (v) => _saring = _saring.salin(status: () => v),
-            ),
-            pilih<String>(
-              kunci: 'jenjang',
-              label: 'Status pendidikan',
-              nilai: s.jenjang,
-              opsi: [for (final j in Kontrak.daftarJenjang) (j, labelJenjang[j] ?? j)],
-              ubah: (v) => _saring = _saring.salin(jenjang: () => v),
-            ),
-            pilih<String>(
-              kunci: 'jenis-kelamin',
-              label: 'Jenis kelamin',
-              nilai: s.jenisKelamin,
-              opsi: [for (final j in Kontrak.daftarJenisKelamin) (j, labelJenisKelamin[j] ?? j)],
-              ubah: (v) => _saring = _saring.salin(jenisKelamin: () => v),
-            ),
-            pilih<bool>(
-              kunci: 'foto',
-              label: 'Foto Profil',
-              nilai: s.adaFoto,
-              opsi: const [(true, 'Sudah ada'), (false, 'Belum ada')],
-              ubah: (v) => _saring = _saring.salin(adaFoto: () => v),
-            ),
-          ],
-        ),
-        if (aktif > 0)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(onPressed: () => setState(() => _saring = SaringanPengguna(cari: _saring.cari)), child: const Text('Hapus saringan lanjutan')),
-          ),
-      ],
-    );
-  }
-
-  Future<void> _ekspor(List<BarisPengguna> hasil, SaringanPengguna saring) async {
+  Future<void> _ekspor(List<BarisPengguna> hasil, FilterPengguna filter) async {
     final denganFoto = hasil.where((b) => b.pengguna.adaFoto).map((b) => b.uid).toList();
     final kemajuan = ValueNotifier<(int, int)>((0, denganFoto.length));
     var batal = false;
@@ -346,7 +232,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
         fileFoto[hasil[i].uid] = jalur;
         isiFoto[jalur] = f.bytes;
       }
-      final xlsx = buatXlsx(lembarEksporPengguna(hasil, saring, fileFoto: fileFoto));
+      final xlsx = buatXlsx(lembarEksporPengguna(hasil, filter, fileFoto: fileFoto));
       final zip = zipEksporPengguna(xlsx, isiFoto);
       tutup();
       await ref.read(pengunduhByteProvider)(namaBerkasEksporPengguna(DateTime.now()), zip, mime: 'application/zip');

@@ -10,7 +10,7 @@ import 'package:portal/data/model.dart';
 import 'package:portal/util/admin/data_pengguna.dart';
 import 'package:portal/util/admin/ekspor_pengguna.dart';
 
-// Menu Pengguna (A-182): gabung akun dengan pendaftaran, saringan pada satu pendaftaran, lembar ekspor, dan penulis XLSX.
+// Menu Pengguna (A-182): gabung akun dengan pendaftaran, filter pada satu pendaftaran, lembar ekspor, dan penulis XLSX.
 
 final _bimbel = ProgramBimbel(
   id: 'b1',
@@ -57,44 +57,79 @@ void main() {
     });
   });
 
-  group('SaringanPengguna', () {
-    test('saringan pendaftaran berlaku bersama pada satu pendaftaran', () {
+  group('FilterPengguna', () {
+    test('filter pendaftaran berlaku bersama pada satu pendaftaran', () {
       final g = _gabung();
       // Fasilitator yang menunggu: Ani fasilitator tetapi diterima, Budi menunggu tetapi peserta. Tidak ada yang cocok.
-      expect(const SaringanPengguna(peran: PeranProgram.fasilitator, status: StatusPendaftar.menunggu).terapkan(g), isEmpty);
-      final fasil = const SaringanPengguna(programId: 'b1', peran: PeranProgram.fasilitator);
+      expect(const FilterPengguna(peran: PeranProgram.fasilitator, status: StatusPendaftar.menunggu).terapkan(g), isEmpty);
+      final fasil = const FilterPengguna(programId: 'b1', peran: PeranProgram.fasilitator);
       expect(fasil.terapkan(g).map((b) => b.uid), ['u1']);
       expect(fasil.pendaftaranTampil(g[0]).map((d) => d.programId), ['b1']);
-      expect(const SaringanPengguna(jenis: JenisProgram.seminar).terapkan(g).map((b) => b.uid), ['u1', 'u2']);
+      expect(const FilterPengguna(jenis: JenisProgram.seminar).terapkan(g).map((b) => b.uid), ['u1', 'u2']);
     });
 
     test('seminar selalu dibaca peserta', () {
       final g = _gabung();
-      final s = const SaringanPengguna(programId: 's1', peran: PeranProgram.peserta);
+      final s = const FilterPengguna(programId: 's1', peran: PeranProgram.peserta);
       expect(s.terapkan(g).map((b) => b.uid), ['u1', 'u2']);
     });
 
-    test('saringan akun: peran akun, jenjang, jenis kelamin, foto, cari', () {
+    test('filter akun: peran akun, jenjang, jenis kelamin, foto, cari', () {
       final g = _gabung();
-      expect(const SaringanPengguna(peranAkun: Peran.admin).terapkan(g).map((b) => b.uid), ['u3']);
-      expect(const SaringanPengguna(jenjang: 'sma').terapkan(g).map((b) => b.uid), ['u2']);
-      expect(const SaringanPengguna(jenisKelamin: 'perempuan').terapkan(g).map((b) => b.uid), ['u1']);
-      expect(const SaringanPengguna(adaFoto: false).terapkan(g).map((b) => b.uid), ['u2', 'u3']);
-      expect(const SaringanPengguna(cari: 'budi').terapkan(g).map((b) => b.uid), ['u2']);
-      expect(const SaringanPengguna(jenjang: 'sma', jenisKelamin: 'perempuan').jumlahAktif, 2);
+      expect(const FilterPengguna(peranAkun: Peran.admin).terapkan(g).map((b) => b.uid), ['u3']);
+      expect(const FilterPengguna(jenjang: 'sma').terapkan(g).map((b) => b.uid), ['u2']);
+      expect(const FilterPengguna(jenisKelamin: 'perempuan').terapkan(g).map((b) => b.uid), ['u1']);
+      expect(const FilterPengguna(adaFoto: false).terapkan(g).map((b) => b.uid), ['u2', 'u3']);
+      expect(const FilterPengguna(cari: 'budi').terapkan(g).map((b) => b.uid), ['u2']);
+      expect(const FilterPengguna(jenjang: 'sma', jenisKelamin: 'perempuan').jumlahAktif, 2);
     });
 
-    test('tanpa saringan pendaftaran: semua akun, termasuk yang belum mendaftar', () {
+    test('tanpa filter pendaftaran: semua akun, termasuk yang belum mendaftar', () {
       final g = gabungPengguna([_ani, _budi, const Pengguna(uid: 'u9', nama: 'Baru', email: 'baru@contoh.id', peran: Peran.siswa)], const [], const []);
-      expect(const SaringanPengguna().terapkan(g).length, 3);
-      expect(const SaringanPengguna(status: StatusPendaftar.diterima).terapkan(g), isEmpty);
+      expect(const FilterPengguna().terapkan(g).length, 3);
+      expect(const FilterPengguna(status: StatusPendaftar.diterima).terapkan(g), isEmpty);
     });
 
-    test('salin dapat mengosongkan saringan', () {
-      const s = SaringanPengguna(programId: 'b1', jenjang: 'sma');
-      final k = s.salin(programId: () => null);
-      expect(k.programId, isNull);
-      expect(k.jenjang, 'sma');
+    test('lingkup program selalu masuk akal: program menetapkan jenis, seminar tanpa peran', () {
+      const awal = FilterPengguna(jenjang: 'sma', status: StatusPendaftar.diterima);
+      final bimbel = awal.denganJenis(JenisProgram.bimbel).denganPeran(PeranProgram.fasilitator);
+      expect(bimbel.peranTersedia, isTrue);
+      expect(bimbel.peran, PeranProgram.fasilitator);
+      // Pilih program seminar: jenis ikut seminar, peran dihapus, status dan filter akun tetap.
+      final seminar = bimbel.denganProgram(_seminar);
+      expect((seminar.programId, seminar.jenis, seminar.peran, seminar.status, seminar.jenjang), ('s1', JenisProgram.seminar, null, StatusPendaftar.diterima, 'sma'));
+      expect(seminar.peranTersedia, isFalse);
+      expect(seminar.denganPeran(PeranProgram.tentor).peran, isNull, reason: 'peran tidak bisa dipasang di lingkup seminar');
+      // Pilih program bimbel: peran yang sudah dipilih tetap.
+      expect(bimbel.denganProgram(_bimbel).peran, PeranProgram.fasilitator);
+      // Ganti jenis: program terlepas.
+      final semuaJenis = bimbel.denganProgram(_bimbel).denganJenis(null);
+      expect((semuaJenis.programId, semuaJenis.jenis, semuaJenis.peran), (null, null, null));
+      expect(bimbel.denganProgram(_bimbel).jumlahAktif, 4, reason: 'program dan jenisnya dihitung satu');
+      // Peran dipilih saat lingkup semua program: lingkup menyempit ke semua bimbel.
+      final tentor = const FilterPengguna().denganPeran(PeranProgram.tentor);
+      expect((tentor.jenis, tentor.peran), (JenisProgram.bimbel, PeranProgram.tentor));
+      expect(tentor.denganPeran(null).jenis, JenisProgram.bimbel, reason: 'menghapus peran tidak mengubah lingkup');
+    });
+
+    test('belum mendaftar: hanya akun tanpa pendaftaran, filter pendaftaran lain dikosongkan', () {
+      final g = gabungPengguna([_ani, _budi, const Pengguna(uid: 'u9', nama: 'Baru', email: 'baru@contoh.id', peran: Peran.siswa)], [_daftar('u1', 'b1')], [_bimbel]);
+      final f = const FilterPengguna(status: StatusPendaftar.diterima).denganProgram(_bimbel).denganBelumMendaftar();
+      expect((f.programId, f.jenis, f.status, f.statusTersedia), (null, null, null, false));
+      expect(f.terapkan(g).map((b) => b.uid), ['u2', 'u9']);
+      expect(f.denganStatus(StatusPendaftar.menunggu).status, isNull);
+      expect(f.denganJenis(JenisProgram.bimbel).belumMendaftar, isFalse);
+      expect(f.jumlahAktif, 1);
+    });
+
+    test('hitung untuk angka pilihan, kosong menyisakan kata cari', () {
+      final g = _gabung();
+      expect(const FilterPengguna().denganJenis(JenisProgram.seminar).hitung(g), 2);
+      final f = const FilterPengguna(cari: 'ani', peranAkun: Peran.siswa, jenjang: 's1');
+      expect(f.kosong.cari, 'ani');
+      expect(f.kosong.jumlahAktif, 0);
+      expect(f.tanpaCari.cari, '');
+      expect(f.tanpaCari.jenjang, 's1');
     });
   });
 
@@ -113,7 +148,7 @@ void main() {
 
     test('lembar Pengguna dan Pendaftaran tanpa saringan program: tanpa kolom jawaban', () {
       final g = _gabung();
-      final lembar = lembarEksporPengguna(g, const SaringanPengguna(), fileFoto: {'u1': 'foto/0001_ani-fasil.jpg'});
+      final lembar = lembarEksporPengguna(g, const FilterPengguna(), fileFoto: {'u1': 'foto/0001_ani-fasil.jpg'});
       expect(lembar.map((l) => l.nama), ['Pengguna', 'Pendaftaran']);
       final p = lembar[0];
       expect(p.kepala, kepalaLembarPengguna);
@@ -130,7 +165,7 @@ void main() {
 
     test('satu program: lembar Pendaftaran menambah jawaban pertanyaan peran itu', () {
       final g = _gabung();
-      final s = const SaringanPengguna(programId: 'b1', peran: PeranProgram.fasilitator);
+      final s = const FilterPengguna(programId: 'b1', peran: PeranProgram.fasilitator);
       final lembar = lembarEksporPengguna(s.terapkan(g), s);
       final d = lembar[1];
       expect(d.kepala.last, 'Pengalaman mengajar');
@@ -163,7 +198,7 @@ void main() {
           ],
         ),
       ];
-      final lembar = lembarEksporPengguna(g, const SaringanPengguna(programId: 'b2'));
+      final lembar = lembarEksporPengguna(g, const FilterPengguna(programId: 'b2'));
       expect(lembar[1].baris.single.last.teks, 'M');
     });
 

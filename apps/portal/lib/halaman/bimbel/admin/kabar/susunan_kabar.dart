@@ -114,7 +114,7 @@ FormulirKabar formulirKirim(List<PertanyaanKabar> pertanyaan, {bool syaratSertif
 
 /// Galat sasaran (sama dengan pemeriksaan silang server).
 String? galatSasaranKabar(SasaranKabar s) =>
-    s.kelas.isNotEmpty && s.peran.isNotEmpty && !s.peran.contains(Kontrak.peranPeserta) ? 'Saringan kelas hanya berlaku untuk peserta.' : null;
+    s.kelas.isNotEmpty && s.peran.isNotEmpty && !s.peran.contains(Kontrak.peranPeserta) ? 'Filter kelas hanya berlaku untuk peserta.' : null;
 
 /// Ringkasan sasaran untuk daftar kabar admin.
 String ringkasSasaran(SasaranKabar s) {

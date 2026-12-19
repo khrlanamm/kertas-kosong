@@ -342,7 +342,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     final kelasProgram = widget.program?.bimbel ?? false ? widget.program!.kelas : const <String>[];
     return _bagian(
       'Sasaran',
-      keterangan: 'Kosongkan semua centang untuk semua anggota diterima. Saringan kelas hanya berlaku untuk peserta.',
+      keterangan: 'Kosongkan semua centang untuk semua anggota diterima. Filter kelas hanya berlaku untuk peserta.',
       [
         Wrap(
           spacing: Jarak.s2,

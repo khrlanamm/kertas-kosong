@@ -138,7 +138,7 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
           _saringan(semua),
           if (tampil.isEmpty)
             KosongSaring(
-              pesan: 'Tidak ada kabar dengan saringan ini.',
+              pesan: 'Tidak ada kabar dengan filter ini.',
               padaReset: () => setState(() {
                 _status = null;
                 _jenis = null;
