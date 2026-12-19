@@ -15,7 +15,7 @@ Bimbel Ayo Kuliah 2027 adalah bimbel gratis persiapan UTBK-SNBT. Kelas berlangsu
 
 - Dibuka **31 Desember 2026 sampai 31 Januari 2027** di [kertaskosong.id/daftar](/daftar).
 - Peserta, tentor, dan fasilitator yang lolos diumumkan di portal pada **1 Februari 2027**.
-- Ingin mengajar atau mendampingi? Lihat peran [tentor dan fasilitator](/ayo-terlibat).
+- Ingin mengajar atau mendampingi? Lihat peran [tentor dan fasilitator](/ayo-terlibat) dan baca [Panduan Relawan](/panduan-relawan).
 
 ## Rencana alur
 

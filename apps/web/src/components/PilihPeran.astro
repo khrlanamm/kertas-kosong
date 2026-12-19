@@ -1,6 +1,7 @@
 ---
 import { site } from "../config/site";
 import { pesertaBimbel } from "../data/bimbel";
+import { panduanRelawan } from "../data/panduan";
 import { donasi, fasilitator, kolaborasi, tentor } from "../data/terlibat";
 import Foto from "./Foto.astro";
 import Icon from "./Icon.astro";
@@ -101,13 +102,18 @@ const peran = [
           <p class="mt-3 text-sm text-slate-600">{tentor.jadwal}</p>
         </div>
       </div>
-      {
-        site.links.pendaftaranTentor && (
-          <a href={site.links.pendaftaranTentor} class="tombol-utama mt-6">
-            Daftar jadi tentor <Icon name="ArrowRight" class="size-4" />
-          </a>
-        )
-      }
+      <div class="mt-6 flex flex-wrap gap-3">
+        {
+          site.links.pendaftaranTentor && (
+            <a href={site.links.pendaftaranTentor} class="tombol-utama">
+              Daftar jadi tentor <Icon name="ArrowRight" class="size-4" />
+            </a>
+          )
+        }
+        <a href={panduanRelawan.alamat} class="tombol-kedua">
+          <Icon name="BookOpen" class="size-4" /> Baca panduan tentor
+        </a>
+      </div>
     </div>
     <div id="fasilitator" class="mt-10 scroll-mt-52 border-t border-tinta-100 pt-8">
       <div class="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
@@ -147,13 +153,18 @@ const peran = [
           <p class="mt-3 text-sm text-slate-600">{fasilitator.jadwal}</p>
         </div>
       </div>
-      {
-        site.links.pendaftaranFasilitator && (
-          <a href={site.links.pendaftaranFasilitator} class="tombol-utama mt-6">
-            Daftar jadi fasilitator <Icon name="ArrowRight" class="size-4" />
-          </a>
-        )
-      }
+      <div class="mt-6 flex flex-wrap gap-3">
+        {
+          site.links.pendaftaranFasilitator && (
+            <a href={site.links.pendaftaranFasilitator} class="tombol-utama">
+              Daftar jadi fasilitator <Icon name="ArrowRight" class="size-4" />
+            </a>
+          )
+        }
+        <a href={panduanRelawan.alamat} class="tombol-kedua">
+          <Icon name="BookOpen" class="size-4" /> Baca panduan fasilitator
+        </a>
+      </div>
     </div>
   </div>
 

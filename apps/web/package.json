@@ -23,6 +23,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.4",
     "lucide-static": "^1.66.0",
+    "pdfjs-dist": "^5.7.284",
     "simple-icons": "^16.36.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3"

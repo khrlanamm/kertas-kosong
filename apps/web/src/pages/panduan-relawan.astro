@@ -1,0 +1,78 @@
+---
+import Icon from "../components/Icon.astro";
+import PageHero from "../components/PageHero.astro";
+import { panduanRelawan as p } from "../data/panduan";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const isi = [
+  { ikon: "CalendarDays", teks: "Timeline dari pendaftaran sampai Graduation" },
+  { ikon: "BookOpen", teks: "Tupoksi tentor dan berapa kali mengajar" },
+  { ikon: "UserPlus", teks: "Cara mendaftar tentor langkah demi langkah" },
+  { ikon: "QrCode", teks: "Tugas fasilitator: Meet, absen QR, rekaman, abstrak" },
+  { ikon: "ShieldCheck", teks: "Hak akses portal, poin, dan etika relawan" },
+  { ikon: "MessageCircle", teks: "Masalah umum, FAQ, dan kontak panitia" },
+] as const;
+---
+
+<BaseLayout title="Panduan Relawan Bimbel Ayo Kuliah 2027" description={p.ringkas}>
+  <PageHero eyebrow="Untuk tentor dan fasilitator" title="Panduan Relawan Bimbel Ayo Kuliah 2027">
+    <p>
+      Baca dulu sebelum mendaftar jadi tentor, lalu simpan sebagai pegangan setelah kamu diterima. Bukunya bisa dibaca langsung di halaman
+      ini, atau diunduh sebagai PDF.
+    </p>
+    <Fragment slot="actions">
+      <a href="#baca" class="tombol-utama">
+        <Icon name="BookOpen" class="size-4" /> Baca sekarang
+      </a>
+      <a href={p.berkas} download={p.namaUnduhan} class="tombol-kedua">
+        <Icon name="Download" class="size-4" /> Unduh PDF ({p.ukuran})
+      </a>
+      <a href="/daftar/tentor" class="tombol-kedua">
+        Daftar jadi tentor <Icon name="ArrowRight" class="size-4" />
+      </a>
+    </Fragment>
+  </PageHero>
+
+  <section class="border-b border-tinta-100 bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <ul class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        {
+          isi.map((b) => (
+            <li class="flex items-center gap-2 text-slate-700">
+              <Icon name={b.ikon} class="size-4 shrink-0 text-tinta-500" />
+              {b.teks}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section id="baca" class="scroll-mt-16 bg-tinta-50/60">
+    <div class="sticky top-16 z-10 border-b border-tinta-100 bg-white/95 backdrop-blur">
+      <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-2 text-sm sm:px-6">
+        <span class="font-semibold text-tinta-800" data-penanda aria-live="polite">{p.halaman} halaman</span>
+        <a href={p.berkas} download={p.namaUnduhan} class="inline-flex items-center gap-1.5 font-semibold text-tinta-700 underline-offset-2 hover:underline">
+          <Icon name="Download" class="size-4" /> Unduh PDF
+        </a>
+      </div>
+    </div>
+    <div class="mx-auto max-w-4xl px-2 py-6 sm:px-6">
+      <div data-penampil data-pdf={p.berkas} class="grid gap-3 sm:gap-5">
+        <p data-status class="rounded-2xl bg-white p-6 text-center text-slate-600">Memuat buku panduan...</p>
+      </div>
+      <noscript>
+        <p class="rounded-2xl bg-white p-6 text-center text-slate-600">
+          Penampil buku butuh JavaScript. <a href={p.berkas} class="font-semibold text-tinta-700 underline">Buka PDF-nya langsung</a>.
+        </p>
+      </noscript>
+      <p class="mt-6 text-center text-sm text-slate-500">
+        Edisi {p.edisi}. Ada pertanyaan? <a href="/kontak" class="font-semibold text-tinta-700 underline underline-offset-2">Hubungi panitia</a>.
+      </p>
+    </div>
+  </section>
+
+  <script>
+    import "../scripts/panduan";
+  </script>
+</BaseLayout>
