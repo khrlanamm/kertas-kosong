@@ -1,8 +1,9 @@
-# Rilis Konsultasi Jurusan untuk peserta seminar, 18 Desember 2026
+# Rilis Konsultasi Jurusan untuk peserta seminar, 19 Desember 2026
 
 Kontraknya ada di [program-bimbel.md](program-bimbel.md), amandemen A-179.
 
-- Status: belum di-deploy. Branch `fitur-konsultasi-seminar`.
+- Status: rules, enam fungsi, dan portal (`VERSI_PORTAL=2026-12-19-1146-219b4d1`) di-deploy 19 Desember 2026 atas izin pemilik. Halaman privasi (`hosting:kertas-kosong`) belum di-deploy, menunggu pemilik menyetujui teksnya. Commit `85142e3` dan `219b4d1` di `main`, tag `rilis-konsultasi-seminar-2026-12-19`.
+- Sesudah deploy: `main.dart.js` produksi memuat versi baru dan `konsultasiSeminar`; `periksa-fungsi-publik.mjs` melaporkan 22 callable publik.
 - Gate: `functions` `npm test` 2868 lulus, `test:emulator` 5124 dari 5126 lulus (dua tes kaskade dengan ekspektasi salah, diperbaiki; `alur-bimbel-kaskade` diulang 57 dari 57 lulus), uji mutasi rules 117 dari 117 mutan terbunuh (baru: F88-F99), `flutter analyze` bersih, semua 4202 tes portal yang masuk git lulus, `flutter build web` berhasil, `kontrak:dart -- --cek` sama.
 - Urutan deploy: `firestore.rules`, lalu enam fungsi (`kelolaProgram`, `hapusAkunSaya`, `keluarProgram`, `kelolaPendaftar`, `hapusPendaftarProgram`, `retensi`), lalu `hosting:kertas-kosong-portal` lewat `apps/portal/tool/build-produksi.sh`, lalu `hosting:kertas-kosong` (halaman privasi) setelah pemilik menyetujui teksnya. Indeks dan `storage.rules` tidak berubah.
   - Rules lebih dulu: portal baru menulis `konsultasiSeminar/{uid}` dan membaca `alumni` lewat seminar, dan rules lama menolak keduanya.
