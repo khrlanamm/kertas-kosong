@@ -179,9 +179,16 @@ class PertanyaanKabar {
 
 /// Formulir sebuah kabar berjenis formulir.
 class FormulirKabar {
-  const FormulirKabar({this.pertanyaan = const [], this.syaratSertifikat = false});
+  const FormulirKabar({this.pertanyaan = const [], this.syaratSertifikat = false, this.labelKonfirmasi = ''});
 
+  /// Kosong hanya pada pesan penerimaan berjenis pengumuman (A-183).
   final List<PertanyaanKabar> pertanyaan;
+
+  /// Label tombol konfirmasi pesan penerimaan berjenis pengumuman (A-183); kosong pada formulir biasa.
+  final String labelKonfirmasi;
+
+  /// Pengumuman dengan tombol konfirmasi: tanpa pertanyaan, dijawab dengan isian kosong (A-183).
+  bool get konfirmasiSaja => pertanyaan.isEmpty;
 
   /// Formulir ini syarat membuka sertifikat (M4). Diatur di editor kabar ("Wajib diisi sebelum sertifikat dibuka") dan
   /// terkunci setelah formulir dijawab.
@@ -189,7 +196,11 @@ class FormulirKabar {
 
   factory FormulirKabar.dariMap(Object? v) {
     final m = petaDari(v);
-    return FormulirKabar(pertanyaan: daftarDari(m['pertanyaan'], PertanyaanKabar.dariMap), syaratSertifikat: boolDari(m['syaratSertifikat']));
+    return FormulirKabar(
+      pertanyaan: daftarDari(m['pertanyaan'], PertanyaanKabar.dariMap),
+      syaratSertifikat: boolDari(m['syaratSertifikat']),
+      labelKonfirmasi: teksDari(m['labelKonfirmasi']),
+    );
   }
 
   Map<String, Object?> keMapSimpan() => {'pertanyaan': [for (final p in pertanyaan) p.keMapSimpan()], 'syaratSertifikat': syaratSertifikat};
@@ -278,6 +289,12 @@ class Kabar {
   bool get berformulir => jenis == JenisKabar.formulir && formulir != null;
   bool get dijawab => jumlahJawaban > 0;
   bool get otomatis => sumber == Kontrak.sumberKabarJadwal;
+
+  /// Pesan penerimaan satu peran (A-183): diatur di langkah Pendaftaran, bukan di editor kabar.
+  bool get penerimaan => sumber == Kontrak.sumberKabarPenerimaan;
+
+  /// Peran pesan penerimaan (dari sasarannya); null untuk kabar lain.
+  String? get peranPenerimaan => penerimaan && sasaran.peran.length == 1 ? sasaran.peran.single : null;
 
   /// Kunci kabar ini di `bacaanKabar.dikonfirmasi`.
   String get kunciBacaan => kunciBacaanKabar(programId, id);

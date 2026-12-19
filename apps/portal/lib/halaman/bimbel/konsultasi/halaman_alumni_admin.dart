@@ -142,7 +142,7 @@ class _HalamanAlumniAdminState extends ConsumerState<HalamanAlumniAdmin> {
           Kosong(
             ikon: Icons.school_outlined,
             judul: 'Belum ada alumni',
-            pesan: 'Tambahkan alumni atau konselor jurusan yang bersedia dihubungi lewat WhatsApp. Mereka tampil untuk anggota program bimbel yang membuka Konsultasi Jurusan.',
+            pesan: 'Tambahkan alumni atau konselor jurusan yang bersedia dihubungi lewat WhatsApp, email, Instagram, atau TikTok. Mereka tampil untuk anggota program bimbel yang membuka Konsultasi Jurusan.',
             aksi: tombolTambah,
           )
         else ...[
@@ -219,7 +219,7 @@ class _HalamanAlumniAdminState extends ConsumerState<HalamanAlumniAdmin> {
 /// Bantalan tombol teks Ubah dan Hapus: lebih rapat dari bawaan tema, tinggi sentuh tetap 48 dp.
 const _bantalAksi = EdgeInsetsDirectional.fromSTEB(Jarak.s2, 0, Jarak.s3, 0);
 
-/// Satu baris orang: avatar, nama, penanda konselor, jurusan dan prodi, fakultas dan kampus, label, nomor WhatsApp, lalu aksi.
+/// Satu baris orang: avatar, nama, penanda konselor, jurusan dan prodi, fakultas dan kampus, label, kontak, lalu aksi.
 class _BarisAlumni extends StatelessWidget {
   const _BarisAlumni({required this.alumni, required this.sibuk, required this.onUbah, required this.onHapus});
 
@@ -254,7 +254,7 @@ class _BarisAlumni extends StatelessWidget {
                     if (studi.isNotEmpty) ...[const SizedBox(height: Jarak.s1), Text(studi, style: tema.bodyMedium)],
                     if (tempat.isNotEmpty) Text(tempat, style: redup),
                     if (a.label.trim().isNotEmpty) Text(a.label, style: redup?.copyWith(fontStyle: FontStyle.italic)),
-                    Text('WhatsApp ${a.noWa}', style: redup),
+                    Text(ringkasKontakAlumni(a), style: redup),
                   ],
                 ),
               ),
@@ -286,4 +286,16 @@ class _BarisAlumni extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ringkasan kontak satu baris untuk admin: "WhatsApp 0812... · Email a@b.c · IG @nama · TikTok @nama", atau "Belum ada
+/// kontak".
+String ringkasKontakAlumni(Alumni a) {
+  final bagian = [
+    if (a.noWa.isNotEmpty) 'WhatsApp ${a.noWa}',
+    if (a.email.isNotEmpty) 'Email ${a.email}',
+    if (a.instagram.isNotEmpty) 'IG @${a.instagram}',
+    if (a.tiktok.isNotEmpty) 'TikTok @${a.tiktok}',
+  ];
+  return bagian.isEmpty ? 'Belum ada kontak' : bagian.join(' · ');
 }

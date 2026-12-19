@@ -133,6 +133,32 @@ void main() {
       expect(h.fungsi.panggilan, isEmpty);
     });
 
+    testWidgets('pesan penerimaan pengumuman (A-183): popup dengan tombol berlabel admin, konfirmasi mengirim isian kosong', (tester) async {
+      final terima = Kabar(
+        id: 'penerimaan-peserta',
+        programId: idProgramContoh,
+        judul: 'Selamat, kamu diterima',
+        isi: 'Gabung grup WhatsApp peserta.',
+        jenis: JenisKabar.formulir,
+        popup: true,
+        mulai: DateTime.utc(2027, 3, 1),
+        status: StatusKabar.terbit,
+        sasaran: const SasaranKabar(peran: ['peserta']),
+        formulir: const FormulirKabar(labelKonfirmasi: 'Sudah bergabung grup'),
+        sumber: Kontrak.sumberKabarPenerimaan,
+      );
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dikirim': true, 'diperbaruiMs': 1}, aksi: Kontrak.aksiKelolaKabarJawab);
+      await _pasang(tester, program: [terima], fungsi: fungsi);
+      expect(find.descendant(of: _dialog, matching: find.text('Selamat, kamu diterima')), findsOneWidget);
+      expect(find.descendant(of: _dialog, matching: find.text('Kirim jawaban')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('konfirmasi-kabar')));
+      await tester.pumpAndSettle();
+      final p = fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarJawab).single;
+      expect(p.data['id'], 'penerimaan-peserta');
+      expect(p.data['isian'], isEmpty);
+      expect(find.text('Terima kasih, sudah dikonfirmasi.'), findsOneWidget);
+    });
+
     testWidgets('formulir yang sudah diisi tidak muncul sebagai popup', (tester) async {
       await _pasang(tester, program: [formulirKabar('f1')], jawaban: [jawabanKabar('f1')]);
       expect(_dialog, findsNothing);

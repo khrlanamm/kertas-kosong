@@ -113,6 +113,7 @@ abstract final class Kontrak {
   static const String aksiKelolaKabarHapus = r'hapus';
   static const String aksiKelolaKabarHasil = r'hasil';
   static const String aksiKelolaKabarAmbilBerkasJawaban = r'ambilBerkasJawaban';
+  static const String aksiKelolaKabarPenerimaanSimpan = r'penerimaanSimpan';
   static const String aksiKelolaKabarJawab = r'jawab';
   static const String aksiKelolaKabarAmbilBerkas = r'ambilBerkas';
   static const String aksiKelolaKabarSertifikatCalon = r'sertifikatCalon';
@@ -125,11 +126,12 @@ abstract final class Kontrak {
   static const String aksiKelolaKabarSertifikatSambung = r'sertifikatSambung';
   static const String aksiKelolaKabarSertifikatHapus = r'sertifikatHapus';
   static const String aksiKelolaKabarSertifikatBuka = r'sertifikatBuka';
-  static const List<String> daftarAksiKelolaKabar = [r'simpan', r'terbit', r'tarik', r'hapus', r'hasil', r'ambilBerkasJawaban', r'jawab', r'ambilBerkas', r'sertifikatCalon', r'sertifikatSiapkan', r'sertifikatUbah', r'sertifikatTautan', r'sertifikatCabut', r'sertifikatDaftar', r'sertifikatTambahan', r'sertifikatSambung', r'sertifikatHapus', r'sertifikatBuka'];
+  static const List<String> daftarAksiKelolaKabar = [r'simpan', r'terbit', r'tarik', r'hapus', r'hasil', r'ambilBerkasJawaban', r'penerimaanSimpan', r'jawab', r'ambilBerkas', r'sertifikatCalon', r'sertifikatSiapkan', r'sertifikatUbah', r'sertifikatTautan', r'sertifikatCabut', r'sertifikatDaftar', r'sertifikatTambahan', r'sertifikatSambung', r'sertifikatHapus', r'sertifikatBuka'];
   static const String aksiAmbilFotoAkun = r'akun';
   static const String aksiAmbilFotoAkunSimpan = r'akunSimpan';
   static const String aksiAmbilFotoJawaban = r'jawaban';
-  static const List<String> daftarAksiAmbilFoto = [r'akun', r'akunSimpan', r'jawaban'];
+  static const String aksiAmbilFotoAkunAdmin = r'akunAdmin';
+  static const List<String> daftarAksiAmbilFoto = [r'akun', r'akunSimpan', r'jawaban', r'akunAdmin'];
 
   // ------------------------------------------------------------------------------------------
   // Enum (nilai teks yang disimpan)
@@ -243,7 +245,8 @@ abstract final class Kontrak {
   static const List<String> daftarJenisPertanyaanPendaftaran = [r'pilihan', r'teks', r'berkas', r'gambar'];
   static const String sumberKabarAdmin = r'admin';
   static const String sumberKabarJadwal = r'jadwal';
-  static const List<String> daftarSumberKabar = [r'admin', r'jadwal'];
+  static const String sumberKabarPenerimaan = r'penerimaan';
+  static const List<String> daftarSumberKabar = [r'admin', r'jadwal', r'penerimaan'];
   static const String statusSertifikatAktif = r'aktif';
   static const String statusSertifikatDicabut = r'dicabut';
   static const List<String> daftarStatusSertifikat = [r'aktif', r'dicabut'];
@@ -338,6 +341,9 @@ abstract final class Kontrak {
   static const int batasGeserAlasanMaks = 200;
   static const int batasRiwayatJadwalMaks = 20;
   static const int batasFotoAkunPendaftarMaks = 20;
+  static const int batasFotoAkunAdminUidMaks = 10;
+  static const int batasPendaftarSemuaMaks = 5000;
+  static const int batasFotoAkunAdminTotalMaksByte = 6291456;
   static const int batasLimitDaftar300 = 300;
   static const int batasLimitDaftar100 = 100;
   static const int batasLimitPertemuan = 100;
@@ -378,6 +384,7 @@ abstract final class Kontrak {
   static const int batasBankDipakaiDiMaks = 500;
   static const int batasAlumniTeksMaks = 150;
   static const int batasAlumniLabelMaks = 80;
+  static const int batasAlumniEmailMaks = 120;
   static const int batasAlumniFotoUrlMaks = 1000;
   static const int batasAlumniFotoMaksByte = 1048576;
   static const int batasAlumniFotoSisiMaks = 1080;
@@ -392,6 +399,7 @@ abstract final class Kontrak {
   static const int batasKabarOpsiMaks = 10;
   static const int batasKabarOpsiLabelMaks = 100;
   static const int batasKabarTeksMaks = 2000;
+  static const int batasKabarLabelKonfirmasiMaks = 40;
   static const int batasKabarTeksBawaan = 300;
   static const int batasKabarBerkasMaks = 2;
   static const int batasJawabanBerkasMaksByte = 2097152;
@@ -469,6 +477,10 @@ abstract final class Kontrak {
   static const String polaKunciHex = r'^[0-9a-f]{64}$';
   static const String polaAngkatan = r'^\d{4}$';
   static const String polaBerkasFotoAlumni = r'^[A-Za-z0-9_.-]{1,80}$';
+  static const String polaKontakWaAlumni = r'^(08\d{7,12})?$';
+  static const String polaKontakEmailAlumni = r'^([^\s@]{1,64}@[^\s@]+\.[^\s@]+)?$';
+  static const String polaKontakInstagramAlumni = r'^([a-z0-9._]{1,30})?$';
+  static const String polaKontakTiktokAlumni = r'^([a-z0-9._]{2,24})?$';
   static const String polaKodeSertifikat = r'^[0-9A-HJKMNP-TV-Z]{12}$';
   static const String polaNomorSertifikat = r'^[A-Za-z0-9]([A-Za-z0-9 ./_()-]*[A-Za-z0-9.)])?$';
   static const String polaTemplatNomorSertifikat = r'^[A-Za-z0-9 ./_()-]*\{n\}[A-Za-z0-9 ./_()-]*$';
@@ -532,6 +544,7 @@ abstract final class Kontrak {
   static const KueriKlien kueriProgramTerbit = (id: r'programTerbit', jalur: r'program', filter: [r'status in'], urutan: [], limit: 100, indeks: r'');
   static const KueriKlien kueriProgramAdmin = (id: r'programAdmin', jalur: r'program', filter: [], urutan: [], limit: 200, indeks: r'');
   static const KueriKlien kueriAlumniSemua = (id: r'alumniSemua', jalur: r'alumni', filter: [], urutan: [], limit: 300, indeks: r'');
+  static const KueriKlien kueriPendaftarSemuaAdmin = (id: r'pendaftarSemuaAdmin', jalur: r'pendaftar', filter: [], urutan: [], limit: 5000, indeks: r'');
   static const KueriKlien kueriPendaftarAktif = (id: r'pendaftarAktif', jalur: r'program/{pid}/pendaftar', filter: [r'status in'], urutan: [], limit: 900, indeks: r'');
   static const KueriKlien kueriPendaftarDitolak = (id: r'pendaftarDitolak', jalur: r'program/{pid}/pendaftar', filter: [r'status =='], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriBankSoalSaya = (id: r'bankSoalSaya', jalur: r'bank_soal', filter: [r'penulisUid =='], urutan: [r'diperbarui desc'], limit: 300, indeks: r'penulisUid:ASC,diperbarui:DESC');
@@ -563,6 +576,7 @@ abstract final class Kontrak {
     kueriProgramTerbit,
     kueriProgramAdmin,
     kueriAlumniSemua,
+    kueriPendaftarSemuaAdmin,
     kueriPendaftarAktif,
     kueriPendaftarDitolak,
     kueriBankSoalSaya,

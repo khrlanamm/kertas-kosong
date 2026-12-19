@@ -119,11 +119,14 @@ class ButirKabar {
 
 /// Kabar baru (dihitung lonceng): masih dalam jendela waktunya, formulir belum diisi, popup info belum dikonfirmasi, dan
 /// terbit atau mulai setelah `terakhirDilihat`. Tanpa dokumen bacaan semua kabar dihitung; selama `terakhirDilihat` masih
-/// menunggu waktu server (baru saja ditandai) tidak ada yang dihitung.
-bool kabarBaru(ButirKabar b, BacaanKabar? bacaan, DateTime sekarang) {
+/// menunggu waktu server (baru saja ditandai) tidak ada yang dihitung. Pesan penerimaan (A-183) terus dihitung selama belum
+/// dijawab, walau halaman Kabar sudah dibuka; [penerimaanTetap] false mengabaikan aturan itu (dipakai untuk memutuskan
+/// perlu-tidaknya menulis `terakhirDilihat`, supaya pesan yang belum dijawab tidak memicu tulisan berulang).
+bool kabarBaru(ButirKabar b, BacaanKabar? bacaan, DateTime sekarang, {bool penerimaanTetap = true}) {
   final k = b.kabar;
   if (!dalamJendelaKabar(k, sekarang)) return false;
   if (k.jenis == JenisKabar.formulir && b.sudahDiisi) return false;
+  if (penerimaanTetap && k.penerimaan && k.berformulir) return true;
   if (bacaan == null) return true;
   if (bacaan.sudahDikonfirmasi(k.kunciBacaan)) return false;
   final dilihat = bacaan.terakhirDilihat;
@@ -171,7 +174,7 @@ class KeadaanKabar {
   bool get perluDitandai {
     final b = bacaan;
     if (b == null) return true;
-    return !b.tertunda && belumDibaca > 0;
+    return !b.tertunda && butir.any((x) => kabarBaru(x, bacaan, sekarang, penerimaanTetap: false));
   }
 
   List<ButirKabar> antreanPopup({Set<String> ditunda = const {}}) => antreanPopupKabar(butir, bacaan, sekarang, ditunda: ditunda);

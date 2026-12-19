@@ -4,7 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../data/bimbel/dasar.dart';
 import '../../data/bimbel/kontrak.dart';
-import '../../data/bimbel/model_kabar.dart' show FormulirKabar, JenisKabar, SasaranKabar, StatusKabar;
+import '../../data/bimbel/model_kabar.dart' show FormulirKabar, JenisKabar, PertanyaanKabar, SasaranKabar, StatusKabar;
 import '../../data/bimbel/model_presensi.dart' show HasilAbsen, KodeAbsen, StatusAbsen, StatusAbstrak, SumberKampanye;
 import '../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../data/bimbel/model_sertifikat.dart' show IsiSertifikat;
@@ -541,6 +541,13 @@ class FungsiBimbel {
     await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoJawaban, 'programId': programId, 'uid': ?uid, 'qid': qid}, BatasWaktu.ambilFoto),
   );
 
+  /// Foto Profil terbaru beberapa akun (admin saja, A-181; paling banyak [Kontrak.batasFotoAkunAdminUidMaks] uid). Urutan
+  /// keluaran sama dengan [uids]; butir `tunda` diminta lagi oleh pemanggil.
+  Future<List<FotoAkunAdmin>> ambilFotoAkunAdmin(List<String> uids) async => daftarDari(
+    (await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkunAdmin, 'uids': uids}, BatasWaktu.ambilFoto))['foto'],
+    FotoAkunAdmin.dariMap,
+  );
+
   /// Foto Profil akun sendiri (A-141).
   Future<FotoAkun> ambilFotoAkun() async =>
       FotoAkun.dariMap(await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkun}, BatasWaktu.ambilFoto));
@@ -580,6 +587,27 @@ class FungsiBimbel {
       'formulir': formulir?.keMapSimpan(),
     });
     return boolDari(d['dibuat']);
+  }
+
+  /// Simpan pesan penerimaan satu peran (admin, A-183). [pertanyaan] kosong = pengumuman dengan tombol [labelKonfirmasi];
+  /// berisi = formulir (label diabaikan). Mengembalikan id kabar (`penerimaan-<peran>`).
+  Future<String> simpanPenerimaan({
+    required String programId,
+    required String peran,
+    required String judul,
+    required String isi,
+    List<PertanyaanKabar> pertanyaan = const [],
+    String labelKonfirmasi = '',
+  }) async {
+    final d = await _kabar(Kontrak.aksiKelolaKabarPenerimaanSimpan, {
+      'programId': programId,
+      'peran': peran,
+      'judul': judul,
+      'isi': isi,
+      'pertanyaan': [for (final p in pertanyaan) p.keMapSimpan()],
+      'labelKonfirmasi': pertanyaan.isEmpty ? labelKonfirmasi : null,
+    });
+    return teksDari(d['id']);
   }
 
   /// Terbitkan kabar (admin). Mengembalikan status baru.

@@ -245,6 +245,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
       "hapus",
       "hasil",
       "ambilBerkasJawaban",
+      "penerimaanSimpan",
       "jawab",
       "ambilBerkas",
       "sertifikatCalon",
@@ -258,7 +259,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
       "sertifikatHapus",
       "sertifikatBuka",
     ]);
-    assert.deepEqual([...S.AKSI.ambilFoto], ["akun", "akunSimpan", "jawaban"]);
+    assert.deepEqual([...S.AKSI.ambilFoto], ["akun", "akunSimpan", "jawaban", "akunAdmin"]);
     assert.deepEqual([...S.AKSI_OPSIONAL], ["ambilFoto"], "hanya ambilFoto yang menerima panggilan tanpa aksi (A-141)");
     assert.deepEqual({ ...S.KONFIGURASI_FUNGSI.kelolaKabar }, { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 });
     for (const n of Object.keys(S.AKSI)) assert.ok(S.CALLABLE[n], `aksi untuk callable tak dikenal: ${n}`);
@@ -300,7 +301,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.deepEqual([...S.ENUM.statusKabar], ["draf", "terbit", "ditarik"]);
     assert.deepEqual([...S.ENUM.jenisKabar], ["info", "formulir"]);
     assert.deepEqual([...S.ENUM.jenisPertanyaanKabar], ["pilihan", "teks", "berkas"]);
-    assert.deepEqual([...S.ENUM.sumberKabar], ["admin", "jadwal"]);
+    assert.deepEqual([...S.ENUM.sumberKabar], ["admin", "jadwal", "penerimaan"]);
     assert.deepEqual([...S.ENUM.statusSertifikat], ["aktif", "dicabut"]);
     assert.deepEqual([...S.ENUM.alasanSertifikat], ["dicabut", "belumTerbuka", "belumAdaBerkas", "survei"]);
     assert.deepEqual([...S.ENUM.alasanLewatSertifikat], ["bukanAnggota", "belumHadir", "sudahAda", "nomorDipakai", "tidakAda", "dicabut"]);
@@ -409,7 +410,7 @@ describe("(b) fixture dokumen sah lolos dan tidak sah ditolak", () => {
   test("hanya data palsu: email @contoh.id, tanpa kunci rahasia", () => {
     const semua = [...berkas, "callable.json"].map((n) => readFileSync(join(folderFixture, n), "utf8"));
     for (const teks of semua) {
-      for (const m of teks.matchAll(/"email":\s*"([^"]*)"/g)) assert.match(m[1], /@contoh\.id$/, `email bukan @contoh.id: ${m[1]}`);
+      for (const m of teks.matchAll(/"email":\s*"([^"]*)"/g)) assert.match(m[1], /^$|@contoh\.id$/, `email bukan @contoh.id: ${m[1]}`);
       assert.doesNotMatch(teks, /BEGIN [A-Z ]*PRIVATE KEY|AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{12,}/);
     }
   });

@@ -11,6 +11,9 @@
         "jurusan": "Teknik Sipil dan Lingkungan",
         "prodi": "Teknik Sipil",
         "noWa": "081234567890",
+        "email": "rina@contoh.id",
+        "instagram": "rina.kartika",
+        "tiktok": "rinak",
         "label": "Alumni Bimbel Ayo Kuliah 2024",
         "konselor": true,
         "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
@@ -38,6 +41,39 @@
         "jurusan": "Kedokteran",
         "prodi": "",
         "noWa": "081234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
+        "label": "",
+        "konselor": false,
+        "fotoPath": null,
+        "fotoUrl": null,
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "semua kontak kosong",
+      "id": "alm02BudiS",
+      "data": {
+        "nama": "Budi Santoso",
+        "kampus": "Universitas Indonesia",
+        "fakultas": "",
+        "jurusan": "Kedokteran",
+        "prodi": "",
+        "noWa": "",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
         "label": "",
         "konselor": false,
         "fotoPath": null,
@@ -68,6 +104,9 @@
         "jurusan": "Teknik Sipil dan Lingkungan",
         "prodi": "Teknik Sipil",
         "noWa": "+6281234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
         "label": "Alumni Bimbel Ayo Kuliah 2024",
         "konselor": true,
         "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
@@ -96,6 +135,9 @@
         "jurusan": "",
         "prodi": "Teknik Sipil",
         "noWa": "081234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
         "label": "Alumni Bimbel Ayo Kuliah 2024",
         "konselor": true,
         "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
@@ -123,6 +165,9 @@
         "jurusan": "Teknik Sipil dan Lingkungan",
         "prodi": "Teknik Sipil",
         "noWa": "081234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
         "label": "Alumni Bimbel Ayo Kuliah 2024",
         "konselor": true,
         "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
@@ -151,6 +196,9 @@
         "jurusan": "Teknik Sipil dan Lingkungan",
         "prodi": "Teknik Sipil",
         "noWa": "081234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
         "label": "Alumni Bimbel Ayo Kuliah 2024",
         "konselor": true,
         "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
@@ -179,6 +227,9 @@
         "jurusan": "Teknik Sipil dan Lingkungan",
         "prodi": "Teknik Sipil",
         "noWa": "081234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
         "label": "Alumni Bimbel Ayo Kuliah 2024",
         "konselor": true,
         "fotoPath": null,
@@ -207,6 +258,9 @@
         "jurusan": "Teknik Sipil dan Lingkungan",
         "prodi": "Teknik Sipil",
         "noWa": "081234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
         "label": "Alumni Bimbel Ayo Kuliah 2024",
         "konselor": true,
         "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
@@ -235,6 +289,9 @@
         "jurusan": "Teknik Sipil dan Lingkungan",
         "prodi": "Teknik Sipil",
         "noWa": "081234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
         "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "konselor": true,
         "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
@@ -263,6 +320,9 @@
         "jurusan": "Teknik Sipil dan Lingkungan",
         "prodi": "Teknik Sipil",
         "noWa": "081234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
         "label": "Alumni Bimbel Ayo Kuliah 2024",
         "konselor": "ya",
         "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
@@ -291,6 +351,9 @@
         "jurusan": "Teknik Sipil dan Lingkungan",
         "prodi": "Teknik Sipil",
         "noWa": "081234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "",
         "label": "Alumni Bimbel Ayo Kuliah 2024",
         "konselor": true,
         "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
@@ -316,6 +379,9 @@
         "jurusan": "Teknik Sipil dan Lingkungan",
         "prodi": "Teknik Sipil",
         "noWa": "081234567890",
+        "email": "rina@contoh.id",
+        "instagram": "",
+        "tiktok": "",
         "label": "Alumni Bimbel Ayo Kuliah 2024",
         "konselor": true,
         "fotoPath": "alumni/alm01RinaK/foto-1764806400000.jpg",
@@ -331,7 +397,100 @@
           "_t": "2026-12-05T03:00:00Z"
         },
         "diperbaruiOleh": "uid-admin",
-        "email": "rina@contoh.id"
+        "alamat": "Jl. Contoh 1"
+      }
+    },
+    {
+      "nama": "email berspasi",
+      "id": "alm02BudiS",
+      "galat": "email",
+      "data": {
+        "nama": "Budi Santoso",
+        "kampus": "Universitas Indonesia",
+        "fakultas": "",
+        "jurusan": "Kedokteran",
+        "prodi": "",
+        "noWa": "081234567890",
+        "email": "rina kartika@contoh.id",
+        "instagram": "",
+        "tiktok": "",
+        "label": "",
+        "konselor": false,
+        "fotoPath": null,
+        "fotoUrl": null,
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "username Instagram berhuruf besar",
+      "id": "alm02BudiS",
+      "galat": "instagram",
+      "data": {
+        "nama": "Budi Santoso",
+        "kampus": "Universitas Indonesia",
+        "fakultas": "",
+        "jurusan": "Kedokteran",
+        "prodi": "",
+        "noWa": "081234567890",
+        "email": "",
+        "instagram": "Rina.Kartika",
+        "tiktok": "",
+        "label": "",
+        "konselor": false,
+        "fotoPath": null,
+        "fotoUrl": null,
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
+      }
+    },
+    {
+      "nama": "username TikTok dengan @",
+      "id": "alm02BudiS",
+      "galat": "tiktok",
+      "data": {
+        "nama": "Budi Santoso",
+        "kampus": "Universitas Indonesia",
+        "fakultas": "",
+        "jurusan": "Kedokteran",
+        "prodi": "",
+        "noWa": "081234567890",
+        "email": "",
+        "instagram": "",
+        "tiktok": "@rinak",
+        "label": "",
+        "konselor": false,
+        "fotoPath": null,
+        "fotoUrl": null,
+        "setuju": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "setujuOleh": "uid-admin",
+        "dibuat": {
+          "_t": "2026-12-04T02:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2026-12-05T03:00:00Z"
+        },
+        "diperbaruiOleh": "uid-admin"
       }
     }
   ]

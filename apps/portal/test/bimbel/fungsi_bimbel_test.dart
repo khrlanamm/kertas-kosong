@@ -166,6 +166,7 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
   'ambilFoto': (f, d) => f.ambilFoto(d['programId'] as String, uid: d['uid'] as String?),
   'ambilFoto.jawaban': (f, d) => f.ambilBerkasPendaftaran(d['programId'] as String, d['qid'] as String, uid: d['uid'] as String?),
   'ambilFoto.akun': (f, d) => f.ambilFotoAkun(),
+  'ambilFoto.akunAdmin': (f, d) => f.ambilFotoAkunAdmin(daftarString(d['uids'])),
   'ambilFoto.akunSimpan': (f, d) {
     final foto = d['foto'] as Map;
     return f.simpanFotoAkun((bytes: base64Decode(foto['base64'] as String), lebar: 0, tinggi: 0, tipe: foto['tipe'] as String));
@@ -186,6 +187,14 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
       formulir: d['formulir'] == null ? null : FormulirKabar.dariMap(d['formulir']),
     );
   },
+  'kelolaKabar.penerimaanSimpan': (f, d) => f.simpanPenerimaan(
+    programId: d['programId'] as String,
+    peran: d['peran'] as String,
+    judul: d['judul'] as String,
+    isi: d['isi'] as String,
+    pertanyaan: [for (final p in d['pertanyaan'] as List) PertanyaanKabar.dariMap(p)],
+    labelKonfirmasi: d['labelKonfirmasi'] as String? ?? '',
+  ),
   'kelolaKabar.terbit': (f, d) => f.terbitkanKabar(d['programId'] as String?, d['id'] as String),
   'kelolaKabar.tarik': (f, d) => f.tarikKabar(d['programId'] as String?, d['id'] as String),
   'kelolaKabar.hapus': (f, d) => f.hapusKabar(d['programId'] as String?, d['id'] as String),
@@ -469,6 +478,16 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
     expect(r.base64, o['base64'] ?? '');
     expect(r.bytes, o['ada'] == true ? base64Decode(o['base64'] as String) : isNull);
   },
+  'ambilFoto.akunAdmin': (h, o) {
+    final r = h as List<FotoAkunAdmin>;
+    final foto = (o['foto'] as List).cast<Map>();
+    expect(r.map((x) => x.uid), foto.map((x) => x['uid']));
+    for (var i = 0; i < r.length; i++) {
+      expect(r[i].status, foto[i]['status']);
+      expect(r[i].base64, foto[i]['base64'] ?? '');
+      expect(r[i].bytes, foto[i]['status'] == 'ada' ? base64Decode(foto[i]['base64'] as String) : isNull);
+    }
+  },
   'ambilFoto.akunSimpan': (h, o) => expect(h, o['disinkron']),
   'ambilFoto.jawaban': (h, o) {
     final r = h as BerkasKabar;
@@ -478,6 +497,7 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
   },
   'waktuServer': (h, o) => expect(h, o['sekarangMs']),
   'kelolaKabar.simpan': (h, o) => expect(h, o['dibuat']),
+  'kelolaKabar.penerimaanSimpan': (h, o) => expect(h, o['id']),
   'kelolaKabar.terbit': (h, o) => expect((h as StatusKabar).nilai, o['status']),
   'kelolaKabar.tarik': (h, o) => expect((h as StatusKabar).nilai, o['status']),
   'kelolaKabar.hapus': (h, o) => expect(h, o['dihapus']),

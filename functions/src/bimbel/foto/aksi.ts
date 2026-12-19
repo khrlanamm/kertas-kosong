@@ -1,6 +1,7 @@
 import type { Pengendali } from "../kirim.js";
 import { AKSI } from "../skema.js";
 import { akun } from "./akun.js";
+import { akunAdmin } from "./akunAdmin.js";
 import { akunSimpan } from "./akunSimpan.js";
 import { jawaban } from "./jawaban.js";
 
@@ -9,9 +10,10 @@ export const AKSI_FOTO = AKSI.ambilFoto;
 
 export type AksiAmbilFoto = (typeof AKSI_FOTO)[number];
 
-/** Satu aksi, satu pengendali. `akun` dan `akunSimpan` hanya untuk pemilik; `jawaban` juga untuk admin. */
+/** Satu aksi, satu pengendali. `akun` dan `akunSimpan` hanya untuk pemilik; `jawaban` juga untuk admin; `akunAdmin` hanya admin (A-181). */
 export const petaAksiAmbilFoto: Readonly<Record<AksiAmbilFoto, Pengendali>> = {
   akun,
   akunSimpan,
   jawaban,
+  akunAdmin,
 };

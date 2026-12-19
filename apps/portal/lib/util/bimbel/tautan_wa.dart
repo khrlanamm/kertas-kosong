@@ -51,3 +51,49 @@ Uri? tautanWa(String noWa, {String pesan = ''}) {
     query: pesan.isEmpty ? null : 'text=${Uri.encodeComponent(pesan)}',
   );
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Kontak alumni lain (A-180): email, Instagram, TikTok. Semua opsional; normalisasi dipakai form admin, tautan dipakai kartu.
+
+final RegExp _emailAlumni = RegExp(r'^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$');
+final RegExp _tiktokAlumni = RegExp(r'^[a-z0-9._]{2,24}$');
+final RegExp _tautanTiktok = RegExp(r'^(?:https?://)?(?:www\.|m\.)?tiktok\.com/@([^/?#]+)');
+
+/// Email alumni: dipangkas dan huruf kecil. Null bila tidak sah.
+String? normalEmailAlumni(Object? v) {
+  if (v is! String) return null;
+  final n = v.trim().toLowerCase();
+  return n.length <= 120 && _emailAlumni.hasMatch(n) ? n : null;
+}
+
+/// Username TikTok alumni tanpa `@`, huruf kecil. Menerima `@nama` atau tautan profil yang ditempel. Null bila tidak sah.
+String? normalTiktokAlumni(Object? v) {
+  if (v is! String) return null;
+  var n = v.trim().toLowerCase();
+  n = _tautanTiktok.firstMatch(n)?.group(1) ?? n;
+  if (n.startsWith('@')) n = n.substring(1);
+  return _tiktokAlumni.hasMatch(n) ? n : null;
+}
+
+/// `mailto:` dengan subjek dan isi pesan pembuka. Null bila email tidak sah.
+Uri? tautanEmail(String email, {String subjek = '', String pesan = ''}) {
+  final n = normalEmailAlumni(email);
+  if (n == null) return null;
+  final q = [
+    if (subjek.isNotEmpty) 'subject=${Uri.encodeComponent(subjek)}',
+    if (pesan.isNotEmpty) 'body=${Uri.encodeComponent(pesan)}',
+  ].join('&');
+  return Uri.parse('mailto:$n${q.isEmpty ? '' : '?$q'}');
+}
+
+/// Halaman profil Instagram. Null bila username tidak sah.
+Uri? tautanInstagram(String username) {
+  final n = normalInstagramProfil(username);
+  return n == null ? null : Uri.https('www.instagram.com', '/$n/');
+}
+
+/// Halaman profil TikTok. Null bila username tidak sah.
+Uri? tautanTiktok(String username) {
+  final n = normalTiktokAlumni(username);
+  return n == null ? null : Uri.https('www.tiktok.com', '/@$n');
+}

@@ -70,7 +70,8 @@ export const ENUM = {
   jenisPertanyaanKabar: ["pilihan", "teks", "berkas"],
   /** Jenis pertanyaan pendaftaran (A-165): `berkas` hanya PDF, `gambar` hanya JPG, PNG, atau WebP. */
   jenisPertanyaanPendaftaran: ["pilihan", "teks", "berkas", "gambar"],
-  sumberKabar: ["admin", "jadwal"],
+  // `penerimaan` (A-183): pesan penerimaan satu peran, id `penerimaan-<peran>`, dibuat lewat `kelolaKabar.penerimaanSimpan`.
+  sumberKabar: ["admin", "jadwal", "penerimaan"],
   // Sertifikat terverifikasi (A-149)
   statusSertifikat: ["aktif", "dicabut"],
   /** Jenis dokumen `verifikasi/{kode}` (A-178): tanpa kolom `jenis` = sertifikat; `surat` = surat resmi komunitas. */
@@ -238,7 +239,7 @@ export const AKSI = {
   ],
   kelolaAbstrak: ["kirim", "tinjau"],
   kelolaBankSoal: ["salinKeTryout"],
-  // Kabar dan formulir (A-130): enam aksi admin, lalu dua aksi anggota. Sertifikat (A-151, A-152, A-157): sembilan aksi admin
+  // Kabar dan formulir (A-130): enam aksi admin, pesan penerimaan (A-183, admin), lalu dua aksi anggota. Sertifikat (A-151, A-152, A-157): sembilan aksi admin
   // berawalan `sertifikat` (tiga terakhir untuk sertifikat tambahan), lalu satu aksi pemegang (`sertifikatBuka`).
   kelolaKabar: [
     "simpan",
@@ -247,6 +248,7 @@ export const AKSI = {
     "hapus",
     "hasil",
     "ambilBerkasJawaban",
+    "penerimaanSimpan",
     "jawab",
     "ambilBerkas",
     "sertifikatCalon",
@@ -261,7 +263,7 @@ export const AKSI = {
     "sertifikatBuka",
   ],
   // Foto profil akun (A-141): `aksi` OPSIONAL. Tanpa `aksi` = foto pendaftar di satu program (A-126).
-  ambilFoto: ["akun", "akunSimpan", "jawaban"],
+  ambilFoto: ["akun", "akunSimpan", "jawaban", "akunAdmin"],
 } as const;
 
 /**
@@ -385,6 +387,11 @@ export const BATAS = {
    * pendaftaran bimbel aktif (invarian 2), jadi batas ini jauh di atas kebutuhan; sisanya dilewati dan dicatat di log.
    */
   fotoAkunPendaftarMaks: 20,
+  /** `ambilFoto {aksi: 'akunAdmin'}` (A-181): paling banyak uid per panggilan, dan total byte foto dalam satu jawaban. */
+  fotoAkunAdminUidMaks: 10,
+  /** Batas kueri collection-group semua pendaftaran di menu Pengguna admin (A-182). */
+  pendaftarSemuaMaks: 5000,
+  fotoAkunAdminTotalMaksByte: 6 * MiB,
   limitDaftar300: 300,
   limitDaftar100: 100,
   limitPertemuan: 100,
@@ -427,6 +434,7 @@ export const BATAS = {
   // Konsultasi Jurusan (A-117)
   alumniTeksMaks: 150,
   alumniLabelMaks: 80,
+  alumniEmailMaks: 120,
   alumniFotoUrlMaks: 1000,
   alumniFotoMaksByte: 1 * MiB,
   alumniFotoSisiMaks: 1080, // sisi foto persegi hasil potong di klien; server tidak memakainya
@@ -442,6 +450,8 @@ export const BATAS = {
   kabarOpsiMaks: 10,
   kabarOpsiLabelMaks: 100,
   kabarTeksMaks: 2000,
+  /** Label tombol konfirmasi pesan penerimaan berjenis pengumuman (A-183). */
+  kabarLabelKonfirmasiMaks: 40,
   kabarTeksBawaan: 300,
   kabarBerkasMaks: 2,
   jawabanBerkasMaksByte: 2 * MiB,
@@ -528,6 +538,14 @@ export const POLA = {
   angkatan: String.raw`^\d{4}$`,
   /** Nama berkas foto alumni di `alumni/{id}/{berkas}` (A-117). */
   berkasFotoAlumni: String.raw`^[A-Za-z0-9_.-]{1,80}$`,
+  /** Kontak alumni (A-180): semuanya opsional, jadi teks kosong sah. WhatsApp `08...`. */
+  kontakWaAlumni: String.raw`^(08\d{7,12})?$`,
+  /** Email alumni (A-180): bentuk sederhana `nama@domain.tld`, tanpa spasi. */
+  kontakEmailAlumni: String.raw`^([^\s@]{1,64}@[^\s@]+\.[^\s@]+)?$`,
+  /** Username Instagram alumni tanpa `@` (A-180): huruf kecil, angka, titik, garis bawah. */
+  kontakInstagramAlumni: String.raw`^([a-z0-9._]{1,30})?$`,
+  /** Username TikTok alumni tanpa `@` (A-180): huruf kecil, angka, titik, garis bawah. */
+  kontakTiktokAlumni: String.raw`^([a-z0-9._]{2,24})?$`,
   /** Kode sertifikat tersimpan (id dokumen, A-149): 12 karakter Crockford base32 tanpa I, L, O, U, huruf besar, tanpa strip. */
   kodeSertifikat: String.raw`^[0-9A-HJKMNP-TV-Z]{12}$`,
   /** Nomor sertifikat (A-149): huruf, angka, spasi, dan `. / _ ( ) -`; diawali huruf atau angka, diakhiri huruf, angka, `.`, atau `)`. */
@@ -1078,7 +1096,11 @@ export interface DokAlumni {
   fakultas: string;
   jurusan: string;
   prodi: string;
+  /** Kontak opsional (A-180): teks kosong berarti tidak ada. Dokumen sebelum A-180 tidak punya email, instagram, tiktok. */
   noWa: string;
+  email: string;
+  instagram: string;
+  tiktok: string;
   label: string;
   konselor: boolean;
   fotoPath: string | null;
@@ -1119,9 +1141,12 @@ export interface PertanyaanKabar {
 }
 
 export interface FormulirKabar {
+  /** Minimal satu, kecuali pesan penerimaan berjenis pengumuman (A-183): kosong, dengan `labelKonfirmasi`. */
   pertanyaan: PertanyaanKabar[];
   /** Formulir ini menjadi syarat membuka sertifikat (dipakai M4). */
   syaratSertifikat: boolean;
+  /** Hanya pesan penerimaan tanpa pertanyaan (A-183): label tombol konfirmasi, mis. "Sudah bergabung grup". */
+  labelKonfirmasi?: string;
 }
 
 /** Sasaran kabar program: larik kosong = semua. `kelas` hanya menyaring peserta (staf tidak punya kelas). Kabar umum: keduanya kosong. */
@@ -1809,6 +1834,22 @@ export interface MasukanFotoAkunSimpan {
   aksi: "akunSimpan";
   foto: { tipe: string; base64: string };
 }
+/** `ambilFoto {aksi: 'akunAdmin'}` (A-181): Foto Profil terbaru beberapa akun, hanya admin. */
+export interface MasukanFotoAkunAdmin {
+  aksi: "akunAdmin";
+  uids: string[];
+}
+/**
+ * Satu butir per uid, urutan sama dengan masukan. `ada`: foto beserta isinya; `kosong`: akun belum punya foto; `tunda`: tidak
+ * muat di batas byte jawaban ini, minta lagi di panggilan berikutnya.
+ */
+export type ButirFotoAkunAdmin =
+  | { uid: string; status: "ada"; tipe: string; base64: string }
+  | { uid: string; status: "kosong" }
+  | { uid: string; status: "tunda" };
+export interface KeluaranFotoAkunAdmin {
+  foto: ButirFotoAkunAdmin[];
+}
 /** Hasil `akunSimpan`: jumlah salinan foto di pendaftaran yang ikut diperbarui (A-143). */
 export interface KeluaranFotoAkunSimpan {
   disinkron: number;
@@ -1845,6 +1886,24 @@ export interface MasukanKabarSimpan {
   sampaiMs: number | null;
   sasaran: SasaranKabar;
   formulir: MasukanFormulirKabar | null;
+}
+/**
+ * `penerimaanSimpan` (A-183): pesan penerimaan satu peran di satu program. `pertanyaan` kosong = pengumuman dengan tombol
+ * `labelKonfirmasi`; berisi = formulir (labelKonfirmasi null). Seminar hanya peran peserta.
+ */
+export interface MasukanKabarPenerimaanSimpan {
+  aksi: "penerimaanSimpan";
+  programId: string;
+  peran: Peran;
+  judul: string;
+  isi: string;
+  pertanyaan: MasukanPertanyaanKabar[];
+  labelKonfirmasi: string | null;
+}
+export interface KeluaranKabarPenerimaanSimpan {
+  /** Id kabar: `penerimaan-<peran>`. */
+  id: string;
+  dibuat: boolean;
 }
 export interface MasukanKabarRujuk {
   aksi: "terbit" | "tarik" | "hapus";
@@ -1948,6 +2007,7 @@ export type MasukanKelolaKabar =
   | MasukanKabarRujuk
   | MasukanKabarHasil
   | MasukanKabarAmbilBerkasJawaban
+  | MasukanKabarPenerimaanSimpan
   | MasukanKabarJawab
   | MasukanKabarAmbilBerkas
   | MasukanSertifikatProgram
@@ -2390,7 +2450,6 @@ function objek(kolom: Record<string, Pemeriksa>): Pemeriksa {
 const tId = teks(1, BATAS.idDokumenMaks, RE_ID_AMAN);
 const tKelas = teks(1, BATAS.idKelasMaks, RE_ID_KELAS);
 const tMapel = teks(1, BATAS.idMapelMaks, RE_ID_MAPEL);
-const tHp = teks(1, 20, RE_HP);
 const nol = bulat(0, Number.MAX_SAFE_INTEGER);
 const bulatApa = bulat(-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
 
@@ -2591,9 +2650,12 @@ const spekPertanyaanKabar = objek({
   maks: atauNull(bulat(1, BATAS.kabarTeksMaks)),
   tampilJika: atauNull(spekTampilJika),
 });
+// Bentuk tersimpan: pertanyaan boleh kosong hanya untuk pesan penerimaan berjenis pengumuman (A-183); masukan `simpan` tetap
+// minimal satu (`spekMasukanFormulirKabar`), dan `penerimaanSimpan` mewajibkan `labelKonfirmasi` bila kosong.
 const spekFormulirKabar = objek({
-  pertanyaan: larik(spekPertanyaanKabar, 1, BATAS.kabarPertanyaanMaks, "id"),
+  pertanyaan: larik(spekPertanyaanKabar, 0, BATAS.kabarPertanyaanMaks, "id"),
   syaratSertifikat: bool,
+  labelKonfirmasi: opsi(teks(1, BATAS.kabarLabelKonfirmasiMaks)),
 });
 const spekSasaranKabar = objek({
   peran: larik(pilihan(ENUM.peran), 0, ENUM.peran.length, true),
@@ -3076,7 +3138,10 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     fakultas: teks(0, BATAS.alumniTeksMaks),
     jurusan: teks(1, BATAS.alumniTeksMaks),
     prodi: teks(0, BATAS.alumniTeksMaks),
-    noWa: tHp,
+    noWa: teks(0, 20, re("kontakWaAlumni")),
+    email: teks(0, BATAS.alumniEmailMaks, re("kontakEmailAlumni")),
+    instagram: teks(0, 30, re("kontakInstagramAlumni")),
+    tiktok: teks(0, 24, re("kontakTiktokAlumni")),
     label: teks(0, BATAS.alumniLabelMaks),
     konselor: bool,
     fotoPath: atauNull(teks(1, 400)),
@@ -3454,6 +3519,19 @@ function galatSimpanKabar(m: MasukanKabarSimpan, j: string): string[] {
     g.push(`${j}.programId: Kabar umum hanya berupa info, tanpa formulir dan tanpa sasaran.`);
   }
   return g;
+}
+
+/**
+ * Silang masukan `penerimaanSimpan` (A-183): pengumuman (tanpa pertanyaan) wajib `labelKonfirmasi` yang tidak kosong setelah
+ * dipangkas, formulir tidak memakainya; pertanyaan formulir diperiksa seperti formulir `simpan`.
+ */
+function galatPenerimaanKabar(m: MasukanKabarPenerimaanSimpan, j: string): string[] {
+  if (m.pertanyaan.length === 0) {
+    if (m.labelKonfirmasi === null || m.labelKonfirmasi.trim() === "") return [`${j}.labelKonfirmasi: Pengumuman butuh label tombol konfirmasi.`];
+    return [];
+  }
+  if (m.labelKonfirmasi !== null) return [`${j}.labelKonfirmasi: Formulir tidak memakai label tombol konfirmasi.`];
+  return periksaFormulirKabar(normalFormulirKabar({ pertanyaan: m.pertanyaan, syaratSertifikat: false }), j);
 }
 
 const kolomOrangHasil: Record<string, Pemeriksa> = {
@@ -3864,6 +3942,30 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
       },
     ),
   },
+  // Foto Profil terbaru untuk admin (A-181): beberapa uid sekaligus.
+  "ambilFoto.akunAdmin": {
+    masukan: objek({ aksi: aksiLiteral("akunAdmin"), uids: larik(tId, 1, BATAS.fotoAkunAdminUidMaks, true) }),
+    keluaran: objek({
+      foto: larik(
+        laluSilang(
+          objek({
+            uid: tId,
+            status: pilihan(["ada", "kosong", "tunda"]),
+            tipe: opsi(pilihan(["image/jpeg", "image/png", "image/webp"])),
+            base64: opsi(teks(1, 4 * MiB)),
+          }),
+          (v, j) => {
+            const o = v as { status: string; tipe?: unknown; base64?: unknown };
+            const berisi = o.tipe !== undefined && o.base64 !== undefined;
+            const kosong = o.tipe === undefined && o.base64 === undefined;
+            return (o.status === "ada" ? berisi : kosong) ? [] : [`${j}: isi foto tidak cocok dengan status`];
+          },
+        ),
+        0,
+        BATAS.fotoAkunAdminUidMaks,
+      ),
+    }),
+  },
   "ambilFoto.akunSimpan": {
     masukan: objek({ aksi: aksiLiteral("akunSimpan"), foto: spekBerkasFoto }),
     keluaran: objek({ disinkron: nol }),
@@ -3918,6 +4020,21 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
   "kelolaKabar.ambilBerkasJawaban": {
     masukan: objek({ aksi: aksiLiteral("ambilBerkasJawaban"), programId: tPid, id: tKabar, uid: tId, qid: tPertanyaanKabar }),
     keluaran: spekKeluaranBerkasJawaban,
+  },
+  "kelolaKabar.penerimaanSimpan": {
+    masukan: laluSilang(
+      objek({
+        aksi: aksiLiteral("penerimaanSimpan"),
+        programId: tPid,
+        peran: pilihan(ENUM.peran),
+        judul: teks(BATAS.kabarJudulMin, BATAS.kabarJudulMaks),
+        isi: teks(0, BATAS.kabarIsiMaks),
+        pertanyaan: larik(spekMasukanPertanyaanKabar, 0, BATAS.kabarPertanyaanMaks, "id"),
+        labelKonfirmasi: atauNull(teks(1, BATAS.kabarLabelKonfirmasiMaks)),
+      }),
+      (v, j) => galatPenerimaanKabar(v as MasukanKabarPenerimaanSimpan, j),
+    ),
+    keluaran: objek({ id: tKabar, dibuat: bool }),
   },
   "kelolaKabar.jawab": {
     masukan: objek({
@@ -4294,7 +4411,8 @@ export const MATRIKS_AKSES = {
   bank_soal: baris(X, X, X, X, X, sel("sendiri", "sendiri", "buat dan ubah milik sendiri"), X, sel("semua", "langsung")),
   "ujian/{id}/soal|stimulus": baris(X, X, X, X, X, X, X, sel("semua", "langsung", "tidak berubah dari rules lama")),
   "storage:foto/**": baris(X, X, X, X, X, X, X, X),
-  // Foto formal akun (A-141): hanya server (Admin SDK); pemilik membaca dan menggantinya lewat ambilFoto ber-aksi.
+  // Foto formal akun (A-141): hanya server (Admin SDK); pemilik membaca dan menggantinya lewat ambilFoto ber-aksi; admin
+  // membacanya lewat `akunAdmin` (A-181).
   "storage:fotoAkun/**": baris(X, X, X, X, X, X, X, X),
   // Konsultasi Jurusan (A-117): anggota diterima membaca hanya bila program keanggotaannya mencentang `konsultasi`. Akun sah
   // mana pun juga membaca bila penunjuk `konsultasiSeminar/{uid}` menunjuk seminar tempat pendaftarannya `diterima` dan seminar
@@ -4413,7 +4531,8 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
   {
     data: "Foto profil (satu pas foto untuk semua pendaftaran)",
     pemroses: "Firebase Storage (server)",
-    siapaMelihat: "pemilik",
+    // A-181: admin membaca foto terbaru lewat `ambilFoto.akunAdmin` (panel pendaftar, menu Pengguna, ekspor).
+    siapaMelihat: "pemilik, admin",
     kataKunci: ["fotoAkun", "foto profil"],
     istilahTeks: ["foto profil"],
     retensi: "sampai akun dihapus",
@@ -4584,11 +4703,11 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
   },
   // Konsultasi Jurusan (A-117): orang yang datanya dicatat bukan pengguna portal; admin mencatat persetujuannya.
   {
-    data: "Direktori Konsultasi Jurusan: foto, nama, kampus, fakultas, jurusan, program studi, nomor WhatsApp, dan label alumni atau konselor jurusan",
+    data: "Direktori Konsultasi Jurusan: foto, nama, kampus, fakultas, jurusan, program studi, kontak opsional (nomor WhatsApp, email, username Instagram, username TikTok), dan label alumni atau konselor jurusan",
     pemroses: "Firestore (alumni) dan Firebase Storage (foto)",
     siapaMelihat: "anggota diterima program bimbel yang membuka Konsultasi Jurusan, admin",
     kataKunci: ["alumni", "konselor jurusan"],
-    istilahTeks: ["Konsultasi Jurusan", "konselor jurusan", "nomor WhatsApp alumni"],
+    istilahTeks: ["Konsultasi Jurusan", "konselor jurusan", "kontak alumni"],
     retensi: "sampai dihapus admin atau orang itu meminta datanya dihapus",
     dihapusSaatAkunDihapus: "tidakBerlaku",
   },
@@ -4715,6 +4834,9 @@ export const KUERI_KLIEN: readonly KueriKlien[] = [
   // Pendaftar untuk admin dibaca dua kueri. Aktif (`menunggu` + `diterima`) dihitung kuota: paling banyak kuota maksimum per
   // peran x tiga peran. `ditolak` tidak dihitung kuota dan menetap sampai retensi, jadi jumlahnya tak terbatas dan dibaca
   // terpisah, hanya saat saringan "Tidak diterima" dibuka. `in` dan `==` pada satu bidang memakai indeks otomatis (tanpa komposit).
+  // Menu Pengguna admin (A-182): semua pendaftaran semua program. KUERI COLLECTION GROUP: `jalur` adalah id koleksi
+  // (`collectionGroup("pendaftar")`, `PelaksanaKueri.ambilGrup`), bukan jalur koleksi. Tanpa saringan (indeks bawaan).
+  { id: "pendaftarSemuaAdmin", jalur: "pendaftar", filter: [], urutan: [], limit: BATAS.pendaftarSemuaMaks, indeks: "" },
   { id: "pendaftarAktif", jalur: "program/{pid}/pendaftar", filter: ["status in"], urutan: [], limit: 3 * BATAS.kuotaMaks, indeks: "" },
   { id: "pendaftarDitolak", jalur: "program/{pid}/pendaftar", filter: ["status =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
   {

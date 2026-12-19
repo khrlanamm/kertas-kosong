@@ -10,7 +10,7 @@ import '../../data/bimbel/model_kabar.dart';
 import '../../data/bimbel/model_kelas.dart';
 import '../../data/bimbel/model_presensi.dart';
 import '../../data/bimbel/model_program.dart';
-import '../../data/model.dart' show Json;
+import '../../data/model.dart' show Json, Pengguna;
 import '../../util/bimbel/kabar.dart' show rapikanDikonfirmasi;
 import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
@@ -86,6 +86,10 @@ class RepoBimbel {
   /// Semua program termasuk draf (hanya admin), paling banyak 200.
   Stream<List<ProgramBimbel>> pantauProgramAdmin() => _kueri.pantau(Kontrak.kueriProgramAdmin, ProgramBimbel.dariDok);
 
+  /// Semua pendaftaran di semua program (admin, menu Pengguna, A-182): collection group `pendaftar` tanpa saringan, dibaca
+  /// sekali, paling banyak `Kontrak.batasPendaftarSemuaMaks`.
+  Future<List<PendaftarProgram>> ambilSemuaPendaftaran() => _kueri.ambilGrup(Kontrak.kueriPendaftarSemuaAdmin, PendaftarProgram.dariDok);
+
   Future<List<ProgramBimbel>> ambilProgramAdmin() => _kueri.ambil(Kontrak.kueriProgramAdmin, ProgramBimbel.dariDok);
 
   /// Satu program; null bila tidak ada. Non-admin hanya boleh membaca yang terbit atau selesai (selain itu galat izin).
@@ -102,6 +106,9 @@ class RepoBimbel {
   /// Pendaftar AKTIF program (hanya admin): `menunggu` dan `diterima`, paling banyak 900 (kuota maksimum 300 x tiga peran),
   /// menurut waktu daftar. Pendaftar `ditolak` tidak ada di sini: jumlahnya tidak dibatasi kuota, jadi dibaca terpisah oleh
   /// [PembacaPendaftarDitolak] dan tidak mengisi batas 900 ini. Hasil sebanyak batas berarti sisanya tidak terbaca.
+  /// Profil TERBARU satu akun (`pengguna/{uid}`; admin, A-181), untuk dibandingkan dengan salinan saat mendaftar.
+  Stream<Pengguna?> pantauProfilTerbaru(String uid) => _pantauDokumen(_kueri.dokumen(Kontrak.koleksiPengguna, uid), Pengguna.dariDok);
+
   Stream<List<PendaftarProgram>> pantauPendaftarProgram(String pid) =>
       _kueri.pantau(Kontrak.kueriPendaftarAktif, PendaftarProgram.dariDok, parameter: {'pid': pid}, nilai: const [statusPendaftarAktif]).map(_urutPendaftar);
 

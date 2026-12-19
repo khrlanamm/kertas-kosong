@@ -10,7 +10,9 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_alumni.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/saring_alumni.dart';
+import '../../../util/bimbel/tautan_wa.dart' show normalEmailAlumni, normalTiktokAlumni;
 import '../../../util/bimbel/validasi.dart' show normalNoHp;
+import '../../../util/profil.dart' show normalInstagramProfil;
 import '../../../util/waktu.dart' show formatTanggal;
 import '../../../widget/bimbel/foto_akun.dart' show pilihFotoPersegi;
 import '../../../widget/bimbel/panduan_foto.dart';
@@ -26,7 +28,7 @@ Future<HasilSimpanAlumni?> tampilkanFormAlumni(BuildContext context, {Alumni? ub
   builder: (_) => FormAlumni(ubah: ubah, semua: semua),
 );
 
-/// Isian satu orang di direktori Konsultasi Jurusan: foto, data kampus, nomor WhatsApp, label, penanda konselor, dan
+/// Isian satu orang di direktori Konsultasi Jurusan: foto, data kampus, kontak opsional (WhatsApp, email, Instagram, TikTok), label, penanda konselor, dan
 /// persetujuan (wajib dicentang saat menambah; saat mengubah hanya ditampilkan tanggalnya).
 class FormAlumni extends ConsumerStatefulWidget {
   const FormAlumni({super.key, this.ubah, this.semua = const []});
@@ -46,6 +48,9 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
   late final TextEditingController _jurusan;
   late final TextEditingController _prodi;
   late final TextEditingController _noWa;
+  late final TextEditingController _email;
+  late final TextEditingController _instagram;
+  late final TextEditingController _tiktok;
   late final TextEditingController _label;
 
   /// Autocomplete yang diberi pengendali sendiri juga harus diberi fokusnya sendiri.
@@ -84,6 +89,9 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
     _jurusan = TextEditingController(text: a?.jurusan ?? '');
     _prodi = TextEditingController(text: a?.prodi ?? '');
     _noWa = TextEditingController(text: a?.noWa ?? '');
+    _email = TextEditingController(text: a?.email ?? '');
+    _instagram = TextEditingController(text: a?.instagram ?? '');
+    _tiktok = TextEditingController(text: a?.tiktok ?? '');
     _label = TextEditingController(text: a?.label ?? '');
     _konselor = a?.konselor ?? false;
     final semua = widget.semua;
@@ -96,7 +104,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
 
   @override
   void dispose() {
-    for (final c in [_nama, _kampus, _fakultas, _jurusan, _prodi, _noWa, _label]) {
+    for (final c in [_nama, _kampus, _fakultas, _jurusan, _prodi, _noWa, _email, _instagram, _tiktok, _label]) {
       c.dispose();
     }
     for (final f in [_fokusKampus, _fokusFakultas, _fokusJurusan, _fokusProdi, _fokusLabel]) {
@@ -124,15 +132,33 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
   String? get _salahProdi => _opsional(_prodi.text, 'Program studi', Kontrak.batasAlumniTeksMaks);
   String? get _salahLabel => _opsional(_label.text, 'Label', Kontrak.batasAlumniLabelMaks);
 
+  // Kontak semuanya opsional (A-180): kosong sah, terisi harus berbentuk benar.
   String? get _salahNoWa {
-    if (_noWa.text.trim().isEmpty) return 'Nomor WhatsApp wajib diisi.';
+    if (_noWa.text.trim().isEmpty) return null;
     return normalNoHp(_noWa.text) == null ? 'Nomor WhatsApp tidak valid. Contoh: 081234567890.' : null;
   }
+
+  String? get _salahEmail {
+    if (_email.text.trim().isEmpty) return null;
+    return normalEmailAlumni(_email.text) == null ? 'Email tidak valid. Contoh: nama@contoh.com.' : null;
+  }
+
+  String? get _salahInstagram {
+    if (_instagram.text.trim().isEmpty) return null;
+    return normalInstagramProfil(_instagram.text) == null ? 'Username Instagram tidak valid. Contoh: nama.kamu.' : null;
+  }
+
+  String? get _salahTiktok {
+    if (_tiktok.text.trim().isEmpty) return null;
+    return normalTiktokAlumni(_tiktok.text) == null ? 'Username TikTok tidak valid. Contoh: nama.kamu (2 sampai 24 karakter).' : null;
+  }
+
+  static String _atauKosong(String? v) => v ?? '';
 
   /// Persetujuan wajib saat menambah orang baru; data lama sudah membawa persetujuannya.
   String? get _salahSetuju => _mengubah || _setuju ? null : 'Centang persetujuan ini sebelum menyimpan.';
 
-  bool get _adaSalah => [_salahNama, _salahKampus, _salahFakultas, _salahJurusan, _salahProdi, _salahNoWa, _salahLabel, _salahSetuju].any((s) => s != null);
+  bool get _adaSalah => [_salahNama, _salahKampus, _salahFakultas, _salahJurusan, _salahProdi, _salahNoWa, _salahEmail, _salahInstagram, _salahTiktok, _salahLabel, _salahSetuju].any((s) => s != null);
 
   // -------------------------------------------------------------------------------------------------------------------------
   // Foto
@@ -196,7 +222,10 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
       fakultas: _fakultas.text.trim(),
       jurusan: _jurusan.text.trim(),
       prodi: _prodi.text.trim(),
-      noWa: normalNoHp(_noWa.text)!,
+      noWa: _atauKosong(normalNoHp(_noWa.text)),
+      email: _atauKosong(normalEmailAlumni(_email.text)),
+      instagram: _atauKosong(normalInstagramProfil(_instagram.text)),
+      tiktok: _atauKosong(normalTiktokAlumni(_tiktok.text)),
       label: _label.text.trim(),
       konselor: _konselor,
     );
@@ -363,7 +392,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
       controlAffinity: ListTileControlAffinity.leading,
       contentPadding: EdgeInsets.zero,
       isError: salah != null,
-      title: const Text('Orang ini sudah setuju foto, data, dan nomor WhatsApp-nya ditampilkan ke anggota program.'),
+      title: const Text('Orang ini sudah setuju foto, data, dan kontaknya ditampilkan ke anggota program.'),
       subtitle: salah == null ? null : Text(salah, style: tema.bodySmall?.copyWith(color: Warna.salah)),
     );
   }
@@ -430,13 +459,50 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
                 salah: _salahProdi,
               ),
               const SizedBox(height: Jarak.s2),
+              const SizedBox(height: Jarak.s2),
+              Text('Kontak (tidak wajib)', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 2),
+              Text('Isi kontak yang bersedia dibagikan. Tiap kontak yang terisi menjadi tombol di kartu alumni.', style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: Jarak.s2),
               TextField(
+                key: const ValueKey('kolom-wa-alumni'),
                 controller: _noWa,
                 enabled: !_nonaktif,
                 keyboardType: TextInputType.phone,
                 autocorrect: false,
                 textInputAction: TextInputAction.next,
-                decoration: _hiasan('Nomor WhatsApp', salah: _salahNoWa, bantuan: 'Contoh: 081234567890. Nomor ini tampil ke anggota program.'),
+                decoration: _hiasan('Nomor WhatsApp', salah: _salahNoWa, bantuan: 'Contoh: 081234567890.'),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: Jarak.s2),
+              TextField(
+                key: const ValueKey('kolom-email-alumni'),
+                controller: _email,
+                enabled: !_nonaktif,
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                decoration: _hiasan('Email', salah: _salahEmail),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: Jarak.s2),
+              TextField(
+                key: const ValueKey('kolom-instagram-alumni'),
+                controller: _instagram,
+                enabled: !_nonaktif,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                decoration: _hiasan('Username Instagram', salah: _salahInstagram, bantuan: 'Tanpa @, atau tempel tautan profilnya.'),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: Jarak.s2),
+              TextField(
+                key: const ValueKey('kolom-tiktok-alumni'),
+                controller: _tiktok,
+                enabled: !_nonaktif,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                decoration: _hiasan('Username TikTok', salah: _salahTiktok, bantuan: 'Tanpa @, atau tempel tautan profilnya.'),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: Jarak.s2),

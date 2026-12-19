@@ -2246,6 +2246,97 @@
       "data": {
         "ada": false
       }
+    },
+    {
+      "nama": "foto akun terbaru untuk admin (A-181)",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akunAdmin",
+        "uids": [
+          "pesertaA",
+          "tentorB"
+        ]
+      }
+    },
+    {
+      "nama": "foto akun terbaru: ada, kosong, dan tunda",
+      "callable": "ambilFoto",
+      "aksi": "akunAdmin",
+      "arah": "keluaran",
+      "data": {
+        "foto": [
+          {
+            "uid": "pesertaA",
+            "status": "ada",
+            "tipe": "image/jpeg",
+            "base64": "AAAA"
+          },
+          {
+            "uid": "tentorB",
+            "status": "kosong"
+          },
+          {
+            "uid": "fasilC",
+            "status": "tunda"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "pesan penerimaan pengumuman (A-183)",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "fasilitator",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [],
+        "labelKonfirmasi": "Sudah bergabung grup"
+      }
+    },
+    {
+      "nama": "pesan penerimaan formulir (A-183)",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [
+          {
+            "id": "ukuran",
+            "label": "Ukuran kaos",
+            "jenis": "pilihan",
+            "wajib": true,
+            "opsi": [
+              {
+                "id": "m",
+                "label": "M"
+              },
+              {
+                "id": "l",
+                "label": "L"
+              }
+            ]
+          }
+        ],
+        "labelKonfirmasi": null
+      }
+    },
+    {
+      "nama": "pesan penerimaan tersimpan",
+      "callable": "kelolaKabar",
+      "aksi": "penerimaanSimpan",
+      "arah": "keluaran",
+      "data": {
+        "id": "penerimaan-fasilitator",
+        "dibuat": true
+      }
     }
   ],
   "tidakSah": [
@@ -8418,6 +8509,125 @@
       "data": {
         "ada": false,
         "bisaAdopsi": false
+      }
+    },
+    {
+      "nama": "foto akun admin: kosong tetapi berisi",
+      "galat": "status",
+      "callable": "ambilFoto",
+      "aksi": "akunAdmin",
+      "arah": "keluaran",
+      "data": {
+        "foto": [
+          {
+            "uid": "pesertaA",
+            "status": "kosong",
+            "tipe": "image/jpeg",
+            "base64": "AAAA"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "foto akun admin: lebih dari 10 uid",
+      "galat": "uids",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "akunAdmin",
+        "uids": [
+          "u0",
+          "u1",
+          "u2",
+          "u3",
+          "u4",
+          "u5",
+          "u6",
+          "u7",
+          "u8",
+          "u9",
+          "u10"
+        ]
+      }
+    },
+    {
+      "nama": "pesan penerimaan: pengumuman tanpa label",
+      "galat": "labelKonfirmasi",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "fasilitator",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [],
+        "labelKonfirmasi": null
+      }
+    },
+    {
+      "nama": "pesan penerimaan: formulir dengan label",
+      "galat": "labelKonfirmasi",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [
+          {
+            "id": "ukuran",
+            "label": "Ukuran kaos",
+            "jenis": "pilihan",
+            "wajib": true,
+            "opsi": [
+              {
+                "id": "m",
+                "label": "M"
+              },
+              {
+                "id": "l",
+                "label": "L"
+              }
+            ]
+          }
+        ],
+        "labelKonfirmasi": "Kirim"
+      }
+    },
+    {
+      "nama": "pesan penerimaan: peran tidak dikenal",
+      "galat": "peran",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "admin",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [],
+        "labelKonfirmasi": "Sudah bergabung grup"
+      }
+    },
+    {
+      "nama": "pesan penerimaan: kelas tidak dikenal di masukan",
+      "galat": "kelas",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "fasilitator",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [],
+        "labelKonfirmasi": "Sudah bergabung grup",
+        "kelas": [
+          "A"
+        ]
       }
     }
   ]

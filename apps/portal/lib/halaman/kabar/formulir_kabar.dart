@@ -199,7 +199,10 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
     try {
       await ref.read(fungsiBimbelProvider).jawabKabar(programId: pid, id: _kabar.id, teks: isi.teks, pilihan: isi.pilihan, berkas: berkas);
       if (!mounted) return;
-      tampilkanPesan(context, widget.butir.sudahDiisi ? 'Jawabanmu sudah diperbarui.' : 'Jawabanmu sudah terkirim.');
+      tampilkanPesan(
+        context,
+        _formulir.konfirmasiSaja ? 'Terima kasih, sudah dikonfirmasi.' : (widget.butir.sudahDiisi ? 'Jawabanmu sudah diperbarui.' : 'Jawabanmu sudah terkirim.'),
+      );
       Navigator.of(context).pop(HasilFormulirKabar.terkirim);
     } catch (e) {
       if (!mounted) return;
@@ -255,9 +258,14 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
                 child: Text('Dibuka sampai ${formatTanggalJam(sampai)}.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
               ),
             if (widget.butir.sudahDiisi)
-              const Padding(
-                padding: EdgeInsets.only(bottom: Jarak.s3),
-                child: Spanduk(nada: Nada.sukses, pesan: 'Kamu sudah mengisi formulir ini. Jawabanmu bisa diubah selama formulir masih dibuka.'),
+              Padding(
+                padding: const EdgeInsets.only(bottom: Jarak.s3),
+                child: Spanduk(
+                  nada: Nada.sukses,
+                  pesan: _formulir.konfirmasiSaja
+                      ? 'Kamu sudah mengonfirmasi pesan ini.'
+                      : 'Kamu sudah mengisi formulir ini. Jawabanmu bisa diubah selama formulir masih dibuka.',
+                ),
               ),
             if (!terbuka)
               const Padding(
@@ -290,10 +298,24 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
           onPressed: _sibuk ? null : _tutup,
           child: Text(widget.popup ? 'Nanti' : 'Tutup'),
         ),
-        FilledButton(
-          onPressed: _sibuk || !terbuka ? null : _kirim,
-          child: Text(_sibuk ? 'Mengirim' : (widget.butir.sudahDiisi ? 'Simpan perubahan' : 'Kirim jawaban')),
-        ),
+        // Pesan penerimaan berjenis pengumuman (A-183): satu tombol konfirmasi berlabel dari admin, sekali saja.
+        if (_formulir.konfirmasiSaja)
+          FilledButton(
+            key: const ValueKey('konfirmasi-kabar'),
+            onPressed: _sibuk || !terbuka || widget.butir.sudahDiisi ? null : _kirim,
+            child: Text(
+              _sibuk
+                  ? 'Mengirim'
+                  : widget.butir.sudahDiisi
+                  ? 'Sudah dikonfirmasi'
+                  : (_formulir.labelKonfirmasi.isEmpty ? 'Konfirmasi' : _formulir.labelKonfirmasi),
+            ),
+          )
+        else
+          FilledButton(
+            onPressed: _sibuk || !terbuka ? null : _kirim,
+            child: Text(_sibuk ? 'Mengirim' : (widget.butir.sudahDiisi ? 'Simpan perubahan' : 'Kirim jawaban')),
+          ),
       ],
     );
     // Ketuk di luar dialog dan Esc lewat maybePop: ditahan selama ada isian yang berubah atau jawaban sedang dikirim.

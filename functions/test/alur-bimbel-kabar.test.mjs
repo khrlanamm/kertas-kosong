@@ -178,11 +178,12 @@ describe("kelolaKabar: gerbang", () => {
     { aksi: "hapus", programId: p, id: "ada" },
     { aksi: "hasil", programId: p, id: "ada" },
     { aksi: "ambilBerkasJawaban", programId: p, id: "ada", uid: "uid-siapa", qid: "bukti" },
+    { aksi: "penerimaanSimpan", programId: p, peran: "peserta", judul: "Selamat", isi: "", pertanyaan: [], labelKonfirmasi: "Oke" },
   ];
 
   test("non-admin (peserta diterima) ditolak di SETIAP aksi admin, sebelum pemeriksaan masukan, tanpa menulis apa pun", async () => {
     const daftar = AKSI_ADMIN(pid);
-    assert.deepEqual(daftar.map((x) => x.aksi).sort(), ["ambilBerkasJawaban", "hapus", "hasil", "simpan", "tarik", "terbit"]);
+    assert.deepEqual(daftar.map((x) => x.aksi).sort(), ["ambilBerkasJawaban", "hapus", "hasil", "penerimaanSimpan", "simpan", "tarik", "terbit"]);
     for (const m of daftar) await galat(peserta.panggil("kelolaKabar", m), "permission-denied", MSG_ADMIN);
     // Masukan rusak tetap ditolak sebagai bukan admin (admin diperiksa lebih dulu).
     await galat(peserta.panggil("kelolaKabar", { aksi: "simpan", programId: pid, id: "a_b" }), "permission-denied", MSG_ADMIN);
@@ -809,5 +810,86 @@ describe("kaskade jawaban, berkas, dan status baca kabar", () => {
     assert.deepEqual(await koleksi(`program/${pid}/jawaban`), []);
     assert.deepEqual(await berkasDiAwalan(`jawaban/${pid}/`), []);
     await galat(k.panggil("kelolaKabar", jawabLengkap(pid, "f")), "not-found", "Program tidak ditemukan.");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Pesan penerimaan (A-183)
+// ---------------------------------------------------------------------------------------------
+
+describe("kelolaKabar.penerimaanSimpan: pesan penerimaan (A-183)", () => {
+  const masukanPenerimaan = (programId, ubah = {}) => ({
+    aksi: "penerimaanSimpan",
+    programId,
+    peran: "peserta",
+    judul: "Selamat, kamu diterima",
+    isi: "Gabung grup WhatsApp peserta: https://chat.whatsapp.com/contoh",
+    pertanyaan: [],
+    labelKonfirmasi: "Sudah bergabung grup",
+    ...ubah,
+  });
+
+  test("seminar: pengumuman dibuat draf berbentuk tetap; peserta diterima belakangan mengonfirmasi dengan isian kosong; hasil melacak", async () => {
+    const pid = idBaru("kb-terima-sem");
+    await semaiSeminar(pid);
+    const awal = await alur.akun("kb-terima-sem-awal");
+    await semaiPendaftar(pid, awal.uid, { seminar: true });
+
+    const r = await admin.panggil("kelolaKabar", masukanPenerimaan(pid));
+    assert.deepEqual(r, { id: "penerimaan-peserta", dibuat: true });
+    const dok = await baca(`program/${pid}/kabar/penerimaan-peserta`);
+    assert.equal(dok.status, "draf");
+    assert.equal(dok.sumber, "penerimaan");
+    assert.equal(dok.jenis, "formulir");
+    assert.equal(dok.popup, true);
+    assert.equal(dok.sampai, null);
+    assert.deepEqual(dok.sasaran, { peran: ["peserta"], kelas: [] });
+    assert.deepEqual(dok.formulir, { pertanyaan: [], syaratSertifikat: false, labelKonfirmasi: "Sudah bergabung grup" });
+    assert.deepEqual(S.periksaBentukDokumen("kabar", dok, "penerimaan-peserta"), []);
+
+    // Simpan ulang tidak menggeser waktu mulai.
+    const mulai = ms(dok.mulai);
+    assert.deepEqual(await admin.panggil("kelolaKabar", masukanPenerimaan(pid, { judul: "Selamat bergabung" })), { id: "penerimaan-peserta", dibuat: false });
+    assert.equal(ms((await baca(`program/${pid}/kabar/penerimaan-peserta`)).mulai), mulai);
+
+    await admin.panggil("kelolaKabar", { aksi: "terbit", programId: pid, id: "penerimaan-peserta" });
+
+    // Peserta yang diterima SETELAH pesan terbit tetap kena (tidak ada saringan waktu diterima).
+    const belakangan = await alur.akun("kb-terima-sem-belakangan");
+    await semaiPendaftar(pid, belakangan.uid, { seminar: true, nama: "Budi Belakangan" });
+    const hasilJawab = await belakangan.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id: "penerimaan-peserta", isian: {} });
+    assert.equal(hasilJawab.dikirim, true);
+
+    const h = await admin.panggil("kelolaKabar", { aksi: "hasil", programId: pid, id: "penerimaan-peserta" });
+    assert.deepEqual(h.jawaban.map((j) => j.uid), [belakangan.uid]);
+    assert.deepEqual(h.belum.map((b) => b.uid), [awal.uid]);
+    // Pengumuman tidak bisa diberi isian.
+    await galat(awal.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id: "penerimaan-peserta", isian: { x: { teks: "a" } } }), "invalid-argument");
+  });
+
+  test("seminar hanya peserta; bimbel per peran dengan formulir; simpan biasa ditolak untuk pesan penerimaan", async () => {
+    const sem = idBaru("kb-terima-sem2");
+    await semaiSeminar(sem);
+    await galat(admin.panggil("kelolaKabar", masukanPenerimaan(sem, { peran: "tentor" })), "invalid-argument", M.GALAT_PENERIMAAN_SEMINAR);
+
+    const pid = idBaru("kb-terima-bim");
+    await semaiProgram(pid);
+    const fasil = await alur.akun("kb-terima-fasil");
+    await semaiPendaftar(pid, fasil.uid, { peran: "fasilitator" });
+    const peserta = await alur.akun("kb-terima-peserta");
+    await semaiPendaftar(pid, peserta.uid);
+    const ukuran = { id: "ukuran", label: "Ukuran kaos", jenis: "pilihan", wajib: true, opsi: [{ id: "m", label: "M" }, { id: "l", label: "L" }] };
+    await admin.panggil("kelolaKabar", masukanPenerimaan(pid, { peran: "fasilitator", labelKonfirmasi: null, pertanyaan: [ukuran] }));
+    await admin.panggil("kelolaKabar", { aksi: "terbit", programId: pid, id: "penerimaan-fasilitator" });
+    await galat(peserta.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id: "penerimaan-fasilitator", isian: { ukuran: { pilihan: ["m"] } } }), "permission-denied", M.GALAT_BUKAN_SASARAN);
+    await galat(fasil.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id: "penerimaan-fasilitator", isian: {} }), "invalid-argument");
+    assert.equal((await fasil.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id: "penerimaan-fasilitator", isian: { ukuran: { pilihan: ["m"] } } })).dikirim, true);
+
+    // Setelah dijawab: tidak bisa kembali menjadi pengumuman.
+    await galat(admin.panggil("kelolaKabar", masukanPenerimaan(pid, { peran: "fasilitator" })), "failed-precondition", M.GALAT_TERKUNCI_PERTANYAAN);
+    // `simpan` biasa tidak boleh membuat atau mengubah pesan penerimaan.
+    await galat(admin.panggil("kelolaKabar", masukanSimpan(pid, "penerimaan-tentor")), "failed-precondition", M.GALAT_PENERIMAAN_LEWAT_PENDAFTARAN);
+    await galat(admin.panggil("kelolaKabar", masukanSimpan(pid, "penerimaan-fasilitator")), "failed-precondition", M.GALAT_PENERIMAAN_LEWAT_PENDAFTARAN);
+    assert.equal(await baca(`program/${pid}/kabar/penerimaan-tentor`), undefined);
   });
 });

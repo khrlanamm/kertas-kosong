@@ -3,15 +3,27 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, programAdminProvider;
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/daftar_pengguna.dart';
+import 'package:portal/halaman/admin/pengguna/penyedia_pengguna.dart';
+import 'package:portal/halaman/bimbel/admin/kabar/hasil_kabar.dart' show pengunduhByteProvider;
 import 'package:portal/layanan/repo.dart';
 
+import '../../bimbel/admin/pendaftar/bantu_seleksi.dart' show pngKecilBase64;
+import '../../bimbel/bantu/fake_fungsi_bimbel.dart';
 import '../../bimbel/rute/bantu_rute.dart';
 
 // Daftar pengguna admin: cari, chip peran berhitungan, ringkasan "Menampilkan X dari Y pengguna." yang mengikuti saringan,
-// kosong-saring, baris dua lapis (kontak, profil), galat ramah, dan ubah peran.
+// kosong-saring, baris dua lapis (kontak, profil), galat ramah, ubah peran; A-182: Foto Profil terbaru berkelompok, label
+// pendaftaran, saringan lanjutan, detail, dan ekspor ZIP (xlsx + foto).
 
 class _RepoPeran implements Repo {
   final List<(String, Peran)> peran = [];
@@ -48,11 +60,40 @@ final _tiga = [
     kota: 'Kota Malang',
     negara: 'Indonesia',
   ),
-  const Pengguna(uid: 's2', nama: 'Citra Siswa', email: 'citra@contoh.id', peran: Peran.siswa, kota: 'Surabaya'),
+  const Pengguna(uid: 's2', nama: 'Citra Siswa', email: 'citra@contoh.id', peran: Peran.siswa, kota: 'Surabaya', adaFoto: true),
 ];
 
-Future<_RepoPeran> _pasang(WidgetTester tester, {List<Override> sumber = const [], double lebar = 1280, double tinggi = 800, double skala = 1.0}) async {
+final _program = [
+  ProgramBimbel(id: 'b1', jenis: JenisProgram.bimbel, judul: 'Bimbel UTBK 2027'),
+  ProgramBimbel(id: 'sem', jenis: JenisProgram.seminar, judul: 'Seminar Ayo Kuliah'),
+];
+
+final _pendaftaran = [
+  PendaftarProgram.dariMap('s2', {'programId': 'b1', 'jenis': 'bimbel', 'peran': 'fasilitator', 'status': 'diterima'}),
+  PendaftarProgram.dariMap('s1', {'programId': 'b1', 'jenis': 'bimbel', 'peran': 'peserta', 'status': 'menunggu'}),
+  PendaftarProgram.dariMap('s1', {'programId': 'sem', 'jenis': 'seminar', 'status': 'diterima'}),
+];
+
+class _Pasang {
+  _Pasang(this.repo, this.fungsi, this.unduhan);
+
+  final _RepoPeran repo;
+  final FakeFungsiBimbel fungsi;
+  final List<(String, Uint8List)> unduhan;
+}
+
+/// Jawab `ambilFoto.akunAdmin`: uid berfoto `s2` dapat PNG kecil, lainnya kosong.
+Map<String, Object?> _jawabFoto(Map<String, Object?> data) => {
+  'foto': [
+    for (final u in (data['uids'] as List).cast<String>())
+      u == 's2' ? {'uid': u, 'status': 'ada', 'tipe': 'image/png', 'base64': pngKecilBase64} : {'uid': u, 'status': 'kosong'},
+  ],
+};
+
+Future<_Pasang> _pasang(WidgetTester tester, {List<Override> sumber = const [], double lebar = 1280, double tinggi = 800, double skala = 1.0}) async {
   final repo = _RepoPeran();
+  final fungsi = FakeFungsiBimbel()..aturDengan(Kontrak.callableAmbilFoto, _jawabFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin);
+  final unduhan = <(String, Uint8List)>[];
   aturLayar(tester, lebar, tinggi);
   await tester.pumpWidget(
     ProviderScope(
@@ -62,6 +103,10 @@ Future<_RepoPeran> _pasang(WidgetTester tester, {List<Override> sumber = const [
         repoProvider.overrideWithValue(repo),
         penggunaPalsu(null),
         authProvider.overrideWith((ref) => Stream.value(null)),
+        fungsiBimbelProvider.overrideWithValue(fungsi),
+        programAdminProvider.overrideWith((ref) => Stream.value(_program)),
+        semuaPendaftaranAdminProvider.overrideWith((ref) async => _pendaftaran),
+        pengunduhByteProvider.overrideWithValue((nama, data, {mime = 'application/octet-stream'}) async => unduhan.add((nama, data))),
         if (sumber.isEmpty) semuaPenggunaProvider.overrideWith((ref) => Stream.value(_tiga)),
         ...sumber,
       ],
@@ -69,7 +114,7 @@ Future<_RepoPeran> _pasang(WidgetTester tester, {List<Override> sumber = const [
     ),
   );
   await tester.pumpAndSettle();
-  return repo;
+  return _Pasang(repo, fungsi, unduhan);
 }
 
 Finder _chip(String kunci) => find.byKey(ValueKey('saring-pengguna-$kunci'));
@@ -86,7 +131,7 @@ void main() {
 
   testWidgets('chip peran berhitungan dan ringkasan mengikuti saringan', (tester) async {
     await _pasang(tester);
-    expect(find.text('Cari nama, email, Instagram, status, sekolah, kampus, atau kota'), findsOneWidget);
+    expect(find.text('Cari nama, email, WhatsApp, Instagram, status, sekolah, kampus, atau kota'), findsOneWidget);
     expect(_label(tester, 'semua'), 'Semua (3)');
     expect(_label(tester, 'siswa'), 'Siswa (2)');
     expect(_label(tester, 'admin'), 'Admin (1)');
@@ -127,7 +172,7 @@ void main() {
   });
 
   testWidgets('ubah peran: konfirmasi, simpan; galat tampil ramah', (tester) async {
-    final repo = await _pasang(tester);
+    final repo = (await _pasang(tester)).repo;
     await tester.tap(find.byType(DropdownButton<Peran>).at(1));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Admin').last);
@@ -164,6 +209,66 @@ void main() {
   testWidgets('kosong: Belum ada pengguna', (tester) async {
     await _pasang(tester, sumber: [semuaPenggunaProvider.overrideWith((ref) => Stream.value(const <Pengguna>[]))]);
     expect(find.text('Belum ada pengguna'), findsOneWidget);
+  });
+
+  testWidgets('Foto Profil terbaru: hanya akun berfoto, satu panggilan akunAdmin; label pendaftaran per akun', (tester) async {
+    final p = await _pasang(tester);
+    final panggil = p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin);
+    expect(panggil.length, 1);
+    expect(panggil.single.data['uids'], ['s2']);
+    expect(find.bySemanticsLabel('Foto Profil Citra Siswa'), findsOneWidget);
+    expect(find.text('Bimbel UTBK 2027 · Fasilitator · Diterima'), findsOneWidget);
+    expect(find.text('Seminar Ayo Kuliah · Seminar · Diterima'), findsOneWidget);
+    expect(find.text('Bimbel UTBK 2027 · Peserta · Menunggu verifikasi'), findsOneWidget);
+  });
+
+  testWidgets('saringan lanjutan: fasilitator di satu program', (tester) async {
+    await _pasang(tester);
+    await tester.tap(find.byKey(const ValueKey('saringan-lanjutan-pengguna')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('saring-program')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bimbel UTBK 2027 (Bimbel)').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Menampilkan 2 dari 3 pengguna.'), findsOneWidget);
+    // Saringan program menyembunyikan label pendaftaran program lain.
+    expect(find.text('Seminar Ayo Kuliah · Seminar · Diterima'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('saring-peran-program')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fasilitator').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
+    expect(find.text('Citra Siswa'), findsOneWidget);
+    expect(find.text('Ekspor (1)'), findsOneWidget);
+    expect(find.text('Saringan lanjutan (2 aktif)'), findsOneWidget);
+  });
+
+  testWidgets('ketuk kartu: detail profil dan pendaftaran', (tester) async {
+    await _pasang(tester);
+    await tester.tap(find.text('Budi Siswa'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.text('Pendaftaran (2)'), findsOneWidget);
+    expect(find.text('SMA Contoh 1'), findsWidgets);
+    expect(find.text('Belum ada Foto Profil'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tutup'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+  });
+
+  testWidgets('ekspor: ZIP berisi xlsx dan foto akun berfoto, nama berkas dirujuk di lembar', (tester) async {
+    final p = await _pasang(tester);
+    await tester.tap(find.byKey(const ValueKey('ekspor-pengguna')));
+    await tester.pumpAndSettle();
+    expect(p.unduhan.length, 1);
+    expect(p.unduhan.single.$1, matches(RegExp(r'^data-pengguna-\d{4}-\d{2}-\d{2}\.zip$')));
+    final arsip = ZipDecoder().decodeBytes(p.unduhan.single.$2);
+    expect(arsip.files.map((f) => f.name), ['data-pengguna.xlsx', 'foto/0003_citra-siswa.png']);
+    final xlsx = ZipDecoder().decodeBytes(arsip.findFile('data-pengguna.xlsx')!.content as List<int>);
+    final lembar = String.fromCharCodes(xlsx.findFile('xl/worksheets/sheet1.xml')!.content as List<int>);
+    expect(lembar, contains('HYPERLINK(&quot;foto/0003_citra-siswa.png&quot;'));
+    expect(find.text('Ekspor 3 pengguna dengan 1 foto siap diunduh.'), findsOneWidget);
   });
 
   for (final (lebar, tinggi) in ukuranLayar) {

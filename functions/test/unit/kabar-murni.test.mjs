@@ -592,3 +592,84 @@ describe("registri query klien kabar (bagian 11)", () => {
     assert.ok(S.INDEKS_FIRESTORE.komposit.some((x) => x.koleksi === "kabar" && x.bidang === "status:ASC,mulai:DESC"));
   });
 });
+
+describe("pesan penerimaan (A-183)", () => {
+  const masukan = (lain = {}) => ({
+    aksi: "penerimaanSimpan",
+    programId: "prog-uji-2027",
+    peran: "fasilitator",
+    judul: "  Selamat bergabung  ",
+    isi: "Gabung grup: https://chat.whatsapp.com/contoh",
+    pertanyaan: [],
+    labelKonfirmasi: "  Sudah bergabung  ",
+    ...lain,
+  });
+  const T0 = Date.UTC(2027, 1, 1, 1);
+
+  test("id tetap per peran; simpan biasa menolak id dan sumber penerimaan", () => {
+    assert.equal(M.idKabarPenerimaan("tentor"), "penerimaan-tentor");
+    assert.ok(M.simpanDitolakPenerimaan("penerimaan-peserta", null));
+    assert.ok(M.simpanDitolakPenerimaan("abc", { sumber: "penerimaan" }));
+    assert.ok(!M.simpanDitolakPenerimaan("abc", { sumber: "admin" }));
+    assert.ok(!M.simpanDitolakPenerimaan("abc", null));
+  });
+
+  test("pengumuman: formulir berpopup tanpa batas, satu peran, label dipangkas, mulai = sekarang", () => {
+    const { isi } = ok(M.rencanaPenerimaan(masukan(), programBimbel, null, T0));
+    assert.deepEqual(isi, {
+      judul: "Selamat bergabung",
+      isi: "Gabung grup: https://chat.whatsapp.com/contoh",
+      jenis: "formulir",
+      popup: true,
+      mulaiMs: T0,
+      sampaiMs: null,
+      sasaran: { peran: ["fasilitator"], kelas: [] },
+      formulir: { pertanyaan: [], syaratSertifikat: false, labelKonfirmasi: "Sudah bergabung" },
+    });
+    assert.deepEqual(S.periksaBentukDokumen("kabar", { ...isi, mulai: new Date(T0), sampai: null, mulaiMs: undefined, sampaiMs: undefined }, "penerimaan-fasilitator").filter((g) => g.includes("formulir")), []);
+  });
+
+  test("formulir: tanpa labelKonfirmasi; mulai lama dipertahankan", () => {
+    const m = masukan({ labelKonfirmasi: null, pertanyaan: [pilihan("ukuran", "Ukuran kaos", ["m", "l"], { wajib: true })] });
+    const lama = { sumber: "penerimaan", mulai: { toMillis: () => T0 }, jumlahJawaban: 0 };
+    const { isi } = ok(M.rencanaPenerimaan(m, programBimbel, lama, T0 + 86_400_000));
+    assert.equal(isi.mulaiMs, T0);
+    assert.equal(isi.formulir.pertanyaan.length, 1);
+    assert.equal("labelKonfirmasi" in isi.formulir, false);
+  });
+
+  test("seminar hanya peserta; dokumen lama bukan penerimaan ditolak", () => {
+    galat(M.rencanaPenerimaan(masukan(), programSeminar, null, T0), "invalid-argument", M.GALAT_PENERIMAAN_SEMINAR);
+    ok(M.rencanaPenerimaan(masukan({ peran: "peserta" }), programSeminar, null, T0));
+    galat(M.rencanaPenerimaan(masukan(), programBimbel, { sumber: "admin" }, T0), "failed-precondition", M.GALAT_PENERIMAAN_LEWAT_PENDAFTARAN);
+  });
+
+  test("sudah dikonfirmasi: boleh tambah pertanyaan tidak wajib, formulir yang dijawab tidak bisa kembali jadi pengumuman", () => {
+    const lamaPengumuman = {
+      sumber: "penerimaan",
+      jenis: "formulir",
+      mulai: { toMillis: () => T0 },
+      jumlahJawaban: 2,
+      sasaran: { peran: ["fasilitator"], kelas: [] },
+      formulir: { pertanyaan: [], syaratSertifikat: false, labelKonfirmasi: "Sudah" },
+    };
+    ok(M.rencanaPenerimaan(masukan({ labelKonfirmasi: null, pertanyaan: [teks("saran", "Saran")] }), programBimbel, lamaPengumuman, T0 + 1));
+    galat(
+      M.rencanaPenerimaan(masukan({ labelKonfirmasi: null, pertanyaan: [teks("saran", "Saran", { wajib: true })] }), programBimbel, lamaPengumuman, T0 + 1),
+      "failed-precondition",
+      M.GALAT_TERKUNCI_PERTANYAAN,
+    );
+    const lamaFormulir = { ...lamaPengumuman, formulir: { pertanyaan: [{ ...teks("saran", "Saran"), keterangan: "", banyak: false, opsi: [], maks: 300, tampilJika: null }], syaratSertifikat: false } };
+    galat(M.rencanaPenerimaan(masukan(), programBimbel, lamaFormulir, T0 + 1), "failed-precondition", M.GALAT_TERKUNCI_PERTANYAAN);
+  });
+
+  test("masukan: pengumuman wajib label, formulir tanpa label, pertanyaan diperiksa", () => {
+    assert.deepEqual(S.periksaMasukan("kelolaKabar", masukan()), []);
+    const g = (m) => S.periksaMasukan("kelolaKabar", m).join(" | ");
+    assert.match(g(masukan({ labelKonfirmasi: null })), /Pengumuman butuh label tombol konfirmasi/);
+    assert.match(g(masukan({ labelKonfirmasi: "   " })), /Pengumuman butuh label tombol konfirmasi/);
+    assert.match(g(masukan({ pertanyaan: [teks("a", "A")] })), /Formulir tidak memakai label/);
+    assert.match(g(masukan({ labelKonfirmasi: null, pertanyaan: [pilihan("a", "A", ["x"])] })), /2 sampai 10 opsi/);
+    assert.match(g(masukan({ labelKonfirmasi: "x".repeat(41) })), /1\.\.40/);
+  });
+});

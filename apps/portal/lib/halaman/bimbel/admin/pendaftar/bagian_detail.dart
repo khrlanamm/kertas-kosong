@@ -28,6 +28,20 @@ List<BarisDetail> _jawaban(Map<String, IsianKabar> isian, List<Pertanyaan> perta
   ];
 }
 
+/// Perbandingan profil TERBARU akun ([terbaru], bentuk `pengguna/{uid}`) dengan salinan saat mendaftar (A-181): hanya kolom yang
+/// berubah, berlabel "... (diubah)" dan berisi nilai terbaru. Tidak ada perubahan: satu baris "Sama dengan profil saat
+/// mendaftar.". [terbaru] null (akun sudah dihapus): null.
+BagianDetail? bagianProfilTerbaru(PendaftarProgram d, Map<String, Object?>? terbaru, {String emailTerbaru = ''}) {
+  if (terbaru == null) return null;
+  final lama = {for (final b in barisProfil(d.data.isiProfil)) b.kunci: b.nilai};
+  final baris = <BarisDetail>[
+    if (emailTerbaru.isNotEmpty && emailTerbaru != d.email) _b('Email (diubah)', emailTerbaru),
+    for (final b in barisProfil(terbaru))
+      if ((lama[b.kunci] ?? '') != b.nilai) _b('${b.label} (diubah)', b.nilai),
+  ];
+  return (judul: 'Profil terbaru', baris: baris.isEmpty ? [_b('Perubahan', 'Sama dengan profil saat mendaftar.')] : baris);
+}
+
 /// Semua data [d] untuk panel detail admin. Bagian tanpa baris tidak dimasukkan.
 List<BagianDetail> bagianDetail(PendaftarProgram d, ProgramBimbel program) {
   final data = d.data;

@@ -130,6 +130,40 @@ void main() {
     });
   });
 
+  group('kontak lain (A-180)', () {
+    test('normalisasi email, TikTok, dan tautan profil', () {
+      expect(normalEmailAlumni('  Rina@Contoh.ID '), 'rina@contoh.id');
+      expect(normalEmailAlumni('rina@contoh'), isNull);
+      expect(normalEmailAlumni('rina @contoh.id'), isNull);
+      expect(normalTiktokAlumni('@RinaK'), 'rinak');
+      expect(normalTiktokAlumni('https://www.tiktok.com/@rina.k?lang=id'), 'rina.k');
+      expect(normalTiktokAlumni('r'), isNull);
+      expect(tautanInstagram('@Rina.K').toString(), 'https://www.instagram.com/rina.k/');
+      expect(tautanTiktok('rinak').toString(), 'https://www.tiktok.com/@rinak');
+      expect(tautanEmail('rina@contoh.id', subjek: 'Halo', pesan: 'a b').toString(), 'mailto:rina@contoh.id?subject=Halo&body=a%20b');
+      expect(tautanEmail(''), isNull);
+      expect(tautanInstagram(''), isNull);
+      expect(tautanTiktok(''), isNull);
+    });
+
+    test('pola normalisasi selaras dengan kontrak', () {
+      for (final e in ['rina@contoh.id', 'a.b+c@kampus.ac.id']) {
+        expect(RegExp(Kontrak.polaKontakEmailAlumni).hasMatch(normalEmailAlumni(e)!), isTrue, reason: e);
+      }
+      expect(RegExp(Kontrak.polaKontakTiktokAlumni).hasMatch(normalTiktokAlumni('@Rina.K_24')!), isTrue);
+      expect(RegExp(Kontrak.polaKontakEmailAlumni).hasMatch(''), isTrue);
+    });
+
+    test('adaKontak dan dariMap dokumen lama tanpa kolom kontak baru', () {
+      final lama = Alumni.dariMap('x', {'nama': 'Lama', 'noWa': ''});
+      expect(lama.email, '');
+      expect(lama.instagram, '');
+      expect(lama.tiktok, '');
+      expect(lama.isi.adaKontak, isFalse);
+      expect(const IsiAlumni(tiktok: 'rinak').adaKontak, isTrue);
+    });
+  });
+
   group('tautan WhatsApp', () {
     test('nomor 08, +62, dan 62 menjadi wa.me/62...; nomor tidak sah menghasilkan null', () {
       expect(tautanWa('081234567890').toString(), 'https://wa.me/6281234567890');

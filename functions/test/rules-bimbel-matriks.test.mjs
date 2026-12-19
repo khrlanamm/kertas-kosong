@@ -807,7 +807,7 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   }
 
   // Kolom.
-  serangan("alumni: kolom tak dikenal ditolak", A, false, buatAlumni(sah({ email: "rina@contoh.id" })));
+  serangan("alumni: kolom tak dikenal ditolak", A, false, buatAlumni(sah({ alamat: "Jl. Mawar 1" })));
   serangan("alumni: kolom tak dikenal saat ubah ditolak", A, false, ubahAlumni({ catatan: "x", ...jejak() }));
   {
     const { label: _label, ...tanpaLabel } = sah();
@@ -829,15 +829,35 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   serangan("alumni: nama bukan teks ditolak", A, false, buatAlumni(sah({ nama: 123 })));
   serangan("alumni: konselor bukan boolean ditolak", A, false, buatAlumni(sah({ konselor: "ya" })));
 
-  // Nomor WhatsApp ^08\d{7,12}$.
-  for (const noWa of ["081234567", "08123456789012"]) {
-    serangan(`alumni: noWa ${noWa} diterima`, A, true, buatAlumni(sah({ noWa })));
+  // Kontak opsional (A-180): nomor WhatsApp kosong atau ^08\d{7,12}$.
+  for (const noWa of ["081234567", "08123456789012", ""]) {
+    serangan(`alumni: noWa ${JSON.stringify(noWa)} diterima`, A, true, buatAlumni(sah({ noWa })));
   }
-  for (const noWa of ["+6281234567890", "6281234567890", "81234567890", "08123456", "081234567890123", "0812-3456-7890", "0812 3456 7890", " 081234567890", "08123456789a", ""]) {
+  for (const noWa of ["+6281234567890", "6281234567890", "81234567890", "08123456", "081234567890123", "0812-3456-7890", "0812 3456 7890", " 081234567890", "08123456789a"]) {
     serangan(`alumni: noWa ${JSON.stringify(noWa)} ditolak`, A, false, buatAlumni(sah({ noWa })));
   }
   serangan("alumni: noWa angka (bukan teks) ditolak", A, false, buatAlumni(sah({ noWa: 81234567890 })));
   serangan("alumni: noWa tak sah saat ubah ditolak", A, false, ubahAlumni({ noWa: "+6281234567890", ...jejak() }));
+  serangan("alumni: semua kontak kosong diterima", A, true, buatAlumni(sah({ noWa: "", email: "", instagram: "", tiktok: "" })));
+  for (const email of ["rina@contoh.id", "rina.k+bimbel@kampus.ac.id"]) {
+    serangan(`alumni: email ${email} diterima`, A, true, buatAlumni(sah({ email })));
+  }
+  for (const email of ["rina", "rina@contoh", "rina @contoh.id", "@contoh.id", `${"a".repeat(110)}@contoh.id`]) {
+    serangan(`alumni: email ${JSON.stringify(email)} ditolak`, A, false, buatAlumni(sah({ email })));
+  }
+  for (const instagram of ["rina.kartika", "rina_k", "a".repeat(30)]) {
+    serangan(`alumni: instagram ${instagram} diterima`, A, true, buatAlumni(sah({ instagram })));
+  }
+  for (const instagram of ["@rina", "Rina", "rina kartika", "a".repeat(31)]) {
+    serangan(`alumni: instagram ${JSON.stringify(instagram)} ditolak`, A, false, buatAlumni(sah({ instagram })));
+  }
+  for (const tiktok of ["rinak", "rina.k_24", "a".repeat(24)]) {
+    serangan(`alumni: tiktok ${tiktok} diterima`, A, true, buatAlumni(sah({ tiktok })));
+  }
+  for (const tiktok of ["@rinak", "r", "RinaK", "a".repeat(25)]) {
+    serangan(`alumni: tiktok ${JSON.stringify(tiktok)} ditolak`, A, false, buatAlumni(sah({ tiktok })));
+  }
+  serangan("alumni: tanpa kunci email ditolak", A, false, buatAlumni(Object.fromEntries(Object.entries(sah({})).filter(([k]) => k !== "email"))));
 
   // Foto: fotoPath = alumni/{id ini}/{berkas}, berpasangan dengan fotoUrl https.
   serangan("alumni: fotoPath ke id lain ditolak", A, false, buatAlumni(sah(foto(`alumni/${ALUMNI.berfoto}/foto-1.jpg`))));

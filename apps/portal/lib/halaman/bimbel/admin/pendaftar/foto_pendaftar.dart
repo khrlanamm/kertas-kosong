@@ -22,8 +22,10 @@ String namaBerkasFotoPendaftar(String nama, String tipe) {
   return 'foto-${aman.isEmpty ? 'pendaftar' : aman}.$ekstensi';
 }
 
-/// Foto di pendaftaran. Dimuat hanya saat admin menekan tombolnya (lewat `ambilFoto`), disimpan di keadaan widget ini saja
-/// (bukan di cache global), dan hilang saat panel ditutup. Setelah tampil, admin bisa mengunduhnya (mis. untuk postingan).
+/// Foto pendaftar untuk admin. Bawaannya Foto Profil TERBARU akun (`ambilFoto.akunAdmin`, A-181); bila pendaftaran punya
+/// salinan foto ([adaFoto], bimbel), admin bisa beralih ke **Foto saat mendaftar** (`ambilFoto` per program). Dimuat hanya saat
+/// admin menekan tombolnya, disimpan di keadaan widget ini saja (bukan di cache global), dan hilang saat panel ditutup. Setelah
+/// tampil, admin bisa mengunduhnya (mis. untuk postingan).
 class FotoPendaftar extends ConsumerStatefulWidget {
   const FotoPendaftar({super.key, required this.programId, required this.uid, required this.nama, required this.adaFoto});
 
@@ -31,7 +33,7 @@ class FotoPendaftar extends ConsumerStatefulWidget {
   final String uid;
   final String nama;
 
-  /// Dokumen pendaftar punya `fotoPath`.
+  /// Dokumen pendaftar punya `fotoPath` (salinan foto saat mendaftar).
   final bool adaFoto;
 
   @override
@@ -44,20 +46,48 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
   bool _memuat = false;
   String? _galat;
 
-  Future<void> _muat() async {
+  /// Foto yang sedang tampil berasal dari pendaftaran (bukan Foto Profil terbaru).
+  bool _saatDaftar = false;
+
+  /// Keterangan di bawah foto, mis. bila Foto Profil belum ada dan yang tampil foto saat mendaftar.
+  String? _catatan;
+
+  Future<void> _muat({bool saatDaftar = false}) async {
     setState(() {
       _memuat = true;
       _galat = null;
+      _catatan = null;
     });
+    final fungsi = ref.read(fungsiBimbelProvider);
     try {
-      final foto = await ref.read(fungsiBimbelProvider).ambilFoto(widget.programId, uid: widget.uid);
+      Uint8List? bytes;
+      var tipe = '';
+      var dariDaftar = saatDaftar;
+      String? catatan;
+      if (!saatDaftar) {
+        final hasil = await fungsi.ambilFotoAkunAdmin([widget.uid]);
+        final foto = hasil.where((f) => f.uid == widget.uid).firstOrNull;
+        if (foto != null && foto.ada) {
+          bytes = foto.bytes;
+          tipe = foto.tipe;
+        } else if (widget.adaFoto) {
+          dariDaftar = true;
+          catatan = 'Foto Profil terbaru belum ada. Yang tampil foto saat mendaftar.';
+        }
+      }
+      if (dariDaftar) {
+        final foto = await fungsi.ambilFoto(widget.programId, uid: widget.uid);
+        bytes = foto.bytes;
+        tipe = foto.tipe;
+      }
       if (!mounted) return;
-      final bytes = foto.bytes;
       setState(() {
         _memuat = false;
         _bytes = bytes;
-        _tipe = foto.tipe;
-        if (bytes == null) _galat = 'Foto tidak bisa ditampilkan. Coba lagi.';
+        _tipe = tipe;
+        _saatDaftar = dariDaftar;
+        _catatan = catatan;
+        if (bytes == null) _galat = !dariDaftar && !widget.adaFoto ? 'Akun ini belum punya Foto Profil.' : 'Foto tidak bisa ditampilkan. Coba lagi.';
       });
     } catch (e) {
       if (!mounted) return;
@@ -80,7 +110,6 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.adaFoto) return const Text('Pendaftaran ini tidak punya foto.');
     final bytes = _bytes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,12 +133,27 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
               ),
             ),
           ),
+          const SizedBox(height: Jarak.s1),
+          Text(_saatDaftar ? 'Foto saat mendaftar' : 'Foto Profil terbaru', style: Theme.of(context).textTheme.bodySmall),
+          if (_catatan != null) Text(_catatan!, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: Jarak.s2),
-          OutlinedButton.icon(
-            key: ValueKey('unduh-foto-${widget.uid}'),
-            onPressed: () => _unduh(bytes),
-            icon: const Icon(Icons.download_outlined),
-            label: const Text('Unduh foto'),
+          Wrap(
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s2,
+            children: [
+              OutlinedButton.icon(
+                key: ValueKey('unduh-foto-${widget.uid}'),
+                onPressed: () => _unduh(bytes),
+                icon: const Icon(Icons.download_outlined),
+                label: const Text('Unduh foto'),
+              ),
+              if (widget.adaFoto && _catatan == null)
+                TextButton(
+                  key: ValueKey('ganti-sumber-foto-${widget.uid}'),
+                  onPressed: () => _muat(saatDaftar: !_saatDaftar),
+                  child: Text(_saatDaftar ? 'Lihat Foto Profil terbaru' : 'Lihat foto saat mendaftar'),
+                ),
+            ],
           ),
         ] else if (_memuat)
           Row(

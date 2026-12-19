@@ -24,6 +24,7 @@ import {
   type IsianKeluaran,
   type IsianMasukan,
   type JenisPertanyaanPendaftaran,
+  type MasukanKabarPenerimaanSimpan,
   type MasukanKabarSimpan,
   type Peran,
   type PertanyaanKabar,
@@ -58,6 +59,8 @@ export const GALAT_SATU_PILIHAN = "Pertanyaan ini hanya boleh dijawab satu pilih
 export const GALAT_BERKAS = `Berkas harus PDF, JPG, PNG, atau WebP dengan ukuran paling besar ${BATAS.jawabanBerkasMaksByte / (1024 * 1024)} MB.`;
 export const GALAT_NAMA_BERKAS = "Nama berkas tidak valid.";
 export const GALAT_BERKAS_TIDAK_ADA = "Berkas tidak ditemukan.";
+export const GALAT_PENERIMAAN_SEMINAR = "Program seminar hanya punya pesan penerimaan untuk peserta.";
+export const GALAT_PENERIMAAN_LEWAT_PENDAFTARAN = "Pesan penerimaan diubah dari langkah Pendaftaran.";
 export const GALAT_JAWABAN_TIDAK_ADA = "Jawaban tidak ditemukan.";
 
 export const galatWajib = (label: string): string => `Pertanyaan "${label}" wajib diisi.`;
@@ -257,6 +260,68 @@ export function rencanaSimpan(
   }
   if (!sasaranMeluas(sasaranDari(lama.sasaran), sasaran)) return salah(GALAT_SASARAN_SEMPIT, "failed-precondition");
   return { galat: null, isi: isiBaru };
+}
+
+// ---------------------------------------------------------------------------------------------
+// pesan penerimaan (A-183)
+// ---------------------------------------------------------------------------------------------
+
+const AWALAN_PENERIMAAN = "penerimaan-";
+
+/** Id kabar pesan penerimaan satu peran: `penerimaan-<peran>` (tetap, jadi satu per peran per program). */
+export function idKabarPenerimaan(peran: Peran): string {
+  return `${AWALAN_PENERIMAAN}${peran}`;
+}
+
+/** Id ini milik pesan penerimaan (dicadangkan; `simpan` menolaknya). */
+export function idPenerimaan(id: string): boolean {
+  return id.startsWith(AWALAN_PENERIMAAN);
+}
+
+/** Kabar ini tidak boleh dibuat atau diubah lewat `simpan` biasa: id dicadangkan, atau dokumen lama bersumber penerimaan. */
+export function simpanDitolakPenerimaan(id: string, lama: Record<string, unknown> | null): boolean {
+  return idPenerimaan(id) || lama?.sumber === "penerimaan";
+}
+
+/** Isi tersimpan pesan penerimaan: isi kabar biasa ditambah `labelKonfirmasi` di formulir (pengumuman). */
+export type HasilRencanaPenerimaan = { galat: GalatKabar; isi: null } | { galat: null; isi: IsiKabar & { formulir: FormulirKabar } };
+
+/**
+ * Bentuk tersimpan pesan penerimaan (A-183) dari masukan yang sudah lolos skema: formulir berpopup, tanpa batas selesai,
+ * bersasaran satu peran, mulai = waktu dibuat (tetap setelahnya). Kunci setelah dijawab sama dengan `rencanaSimpan`
+ * (pertanyaan lama tetap, pertanyaan baru di akhir dan tidak wajib), jadi pengumuman yang sudah dikonfirmasi boleh
+ * ditambah pertanyaan tidak wajib, tetapi formulir yang sudah dijawab tidak bisa kembali menjadi pengumuman.
+ */
+export function rencanaPenerimaan(
+  m: MasukanKabarPenerimaanSimpan,
+  program: { jenis?: unknown; kelas?: unknown },
+  lama: Record<string, unknown> | null,
+  sekarangMs: number,
+): HasilRencanaPenerimaan {
+  if (program.jenis !== "bimbel" && m.peran !== "peserta") return { galat: { kode: "invalid-argument", pesan: GALAT_PENERIMAAN_SEMINAR }, isi: null };
+  if (lama !== null && lama.sumber !== "penerimaan") return { galat: { kode: "failed-precondition", pesan: GALAT_PENERIMAAN_LEWAT_PENDAFTARAN }, isi: null };
+  const mulaiLama = lama === null ? null : msDari(lama.mulai);
+  const r = rencanaSimpan(
+    {
+      aksi: "simpan",
+      programId: m.programId,
+      id: idKabarPenerimaan(m.peran),
+      judul: m.judul,
+      isi: m.isi,
+      jenis: "formulir",
+      popup: true,
+      mulaiMs: mulaiLama ?? sekarangMs,
+      sampaiMs: null,
+      sasaran: { peran: [m.peran], kelas: [] },
+      formulir: { pertanyaan: m.pertanyaan, syaratSertifikat: false },
+    },
+    program,
+    lama,
+  );
+  if (r.galat !== null) return r;
+  const formulir: FormulirKabar = { ...(r.isi.formulir as FormulirKabar) };
+  if (m.pertanyaan.length === 0 && m.labelKonfirmasi !== null) formulir.labelKonfirmasi = m.labelKonfirmasi.trim();
+  return { galat: null, isi: { ...r.isi, formulir } };
 }
 
 // ---------------------------------------------------------------------------------------------

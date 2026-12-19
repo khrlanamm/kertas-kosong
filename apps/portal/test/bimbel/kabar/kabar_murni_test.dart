@@ -230,6 +230,40 @@ void main() {
   });
 
   group('lonceng dan antrean popup', () {
+    test('pesan penerimaan (A-183): tetap dihitung baru dan tetap popup sampai dijawab, tanpa memicu tulisan terakhirDilihat', () {
+      final terima = Kabar(
+        id: 'penerimaan-peserta',
+        programId: idProgramContoh,
+        judul: 'Selamat',
+        jenis: JenisKabar.formulir,
+        popup: true,
+        mulai: DateTime.utc(2027, 3, 1),
+        status: StatusKabar.terbit,
+        sasaran: const SasaranKabar(peran: ['peserta']),
+        formulir: const FormulirKabar(labelKonfirmasi: 'Sudah bergabung'),
+        sumber: Kontrak.sumberKabarPenerimaan,
+      );
+      expect(terima.penerimaan, isTrue);
+      expect(terima.peranPenerimaan, 'peserta');
+      expect(terima.formulir!.konfirmasiSaja, isTrue);
+      KeadaanKabar k({List<JawabanKabar> jawaban = const []}) => susunKeadaanKabar(
+        anggota: [_anggota()],
+        kabarUmum: const [],
+        kabarProgram: {
+          idProgramContoh: [terima],
+        },
+        jawaban: {idProgramContoh: jawaban},
+        bacaan: BacaanKabar(terakhirDilihat: _sekarang),
+        sekarang: _sekarang,
+      );
+      expect(k().belumDibaca, 1, reason: 'sudah dilihat, tetapi belum dijawab');
+      expect(k().perluDitandai, isFalse, reason: 'tidak menulis terakhirDilihat berulang');
+      expect(k().antreanPopup().map((b) => b.kabar.id), ['penerimaan-peserta']);
+      final dijawab = k(jawaban: [const JawabanKabar(id: 'penerimaan-peserta_uid', uid: uidPesertaContoh, kabarId: 'penerimaan-peserta')]);
+      expect(dijawab.belumDibaca, 0);
+      expect(dijawab.antreanPopup(), isEmpty);
+    });
+
     test('tanpa dokumen bacaan semua kabar dalam jendela dihitung baru; formulir yang sudah diisi tidak', () {
       final keadaan = susunKeadaanKabar(
         anggota: [_anggota()],

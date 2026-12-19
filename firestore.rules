@@ -316,10 +316,11 @@ service cloud.firestore {
         && d.diperbarui == request.time;
     }
 
-    // Kolom dokumen alumni (SPEK_DOKUMEN.alumni): semuanya wajib, tidak ada kolom lain.
+    // Kolom dokumen alumni (SPEK_DOKUMEN.alumni): semuanya wajib, tidak ada kolom lain. Kontak (noWa, email, instagram,
+    // tiktok) wajib ada sebagai kunci tetapi boleh teks kosong (A-180).
     function kolomAlumni() {
-      return ['nama', 'kampus', 'fakultas', 'jurusan', 'prodi', 'noWa', 'label', 'konselor', 'fotoPath', 'fotoUrl',
-        'setuju', 'setujuOleh', 'dibuat', 'diperbarui', 'diperbaruiOleh'];
+      return ['nama', 'kampus', 'fakultas', 'jurusan', 'prodi', 'noWa', 'email', 'instagram', 'tiktok', 'label', 'konselor',
+        'fotoPath', 'fotoUrl', 'setuju', 'setujuOleh', 'dibuat', 'diperbarui', 'diperbaruiOleh'];
     }
 
     // Isi alumni sah (SPEK_DOKUMEN.alumni dan pemeriksaan silang). Id berbentuk aman (POLA.idDokumenAman) supaya aman
@@ -331,7 +332,10 @@ service cloud.firestore {
         && teks(d.kampus, 150) && d.kampus.size() >= 1
         && teks(d.jurusan, 150) && d.jurusan.size() >= 1
         && teks(d.fakultas, 150) && teks(d.prodi, 150) && teks(d.label, 80)
-        && d.noWa is string && d.noWa.matches('08[0-9]{7,12}')
+        && d.noWa is string && d.noWa.matches('(08[0-9]{7,12})?')
+        && d.email is string && d.email.size() <= 120 && d.email.matches('([^ @]{1,64}@[^ @]+[.][^ @]+)?')
+        && d.instagram is string && d.instagram.matches('([a-z0-9._]{1,30})?')
+        && d.tiktok is string && d.tiktok.matches('([a-z0-9._]{2,24})?')
         && d.konselor is bool
         && ((d.fotoPath == null && d.fotoUrl == null)
           || (d.fotoPath is string && d.fotoPath.matches('alumni/' + id + '/[A-Za-z0-9_.-]{1,80}')

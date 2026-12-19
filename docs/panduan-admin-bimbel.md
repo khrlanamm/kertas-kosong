@@ -124,6 +124,18 @@ Program bimbel baru sudah berisi satu pertanyaan peserta, "Surat motivasi", yang
 
 Tekan **Simpan** di bilah bawah editor setelah mengisi semua tab. Satu **Simpan** menyimpan ketiga peran sekaligus.
 
+### Pesan penerimaan (A-183)
+
+Di bawah tombol **Simpan** tiap tab ada kartu **Pesan penerimaan** untuk peran itu (seminar: peserta saja). Pesan ini muncul sebagai popup bagi pendaftar yang sudah diterima: langsung setelah mendaftar bila seleksinya otomatis, atau setelah kamu menerimanya di langkah Pendaftar. Popup terus muncul setiap pendaftar membuka portal sampai mereka menanggapinya. Lonceng juga terus menghitungnya, dan kartu status pendaftaran menampilkan tombol **Tanggapi pesan penerimaan**.
+
+1. Tekan **Buat pesan penerimaan**. Isi judul dan isi pesan, misalnya tautan grup WhatsApp peserta.
+2. Pilih cara menanggapi:
+   - **Pengumuman**: penerima cukup menekan satu tombol, misalnya "Sudah bergabung grup". Tulis labelnya di **Label tombol**.
+   - **Formulir**: penerima menjawab pertanyaan, misalnya konfirmasi kehadiran atau ukuran kaos. Pertanyaannya disusun seperti formulir kabar.
+3. Tekan **Simpan**, lalu **Aktifkan**. Pesan yang belum diaktifkan tidak tampil ke siapa pun.
+
+Kartu menunjukkan status (**Belum aktif**, **Aktif**, **Dinonaktifkan**) dan jumlah yang sudah menanggapi. **Lihat tanggapan** membuka daftar yang sudah dan yang belum menanggapi. **Nonaktifkan** menghentikan popup tanpa menghapus tanggapan. **Hapus** hanya tersedia selama belum ada tanggapan. Setelah ada tanggapan, pertanyaan lama terkunci (sama dengan formulir kabar) dan formulir tidak bisa kembali menjadi pengumuman; pengumuman masih boleh ditambah pertanyaan yang tidak wajib. Pesan penerimaan juga tampil di langkah **Kabar** dengan tanda "Pesan penerimaan", tetapi hanya bisa diubah dari sini. **Salin** program tidak ikut menyalin pesan penerimaan, karena tautan grup biasanya berbeda tiap tahun.
+
 Tautan pendaftaran untuk dibagikan ada di bawah isi tiap tab, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
 
 Pendaftar tidak mengetik ulang data diri. Sebelum bisa membuka halaman lain, setiap akun melengkapi **Profil**: data diri (termasuk jenis kelamin), nomor WhatsApp, username Instagram, alamat, status pendidikan dengan sekolah atau kampusnya, dan Foto Profil. Akun yang dibuat sebelum jenis kelamin ditambahkan tidak diminta mengisinya sampai pemiliknya menyimpan Profil lagi, jadi pendaftarannya bisa tertulis "Belum diisi" di jenis kelamin. Formulir pendaftaran menampilkan semuanya, terkunci, di bagian **Data dari profil**, dalam dua kotak **Data profil** dan **Data status** yang terbuka di awal dan bisa ditutup. Untuk menggantinya, pendaftar menekan **Ubah di profil**, menyimpan di halaman Profil, lalu kembali ke formulir. Profil yang belum lengkap memblokir pengiriman dengan tombol **Lengkapi di profil**.
@@ -157,8 +169,9 @@ Buka langkah **Pendaftar**.
 1. Pilih peran: **Peserta**, **Tentor**, atau **Fasilitator**. Angka di sebelahnya adalah jumlah pendaftar peran itu.
 2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, tidak diterima, dan pemakaian kuota. Gunakan pencarian dan saringan **Status**, **Kelas**, dan **Urutan**.
 3. Ketuk satu baris untuk membuka panel detail. Isinya:
-   - Foto (khusus bimbel). Tidak langsung dimuat; tekan **Tampilkan foto**. Setelah tampil, **Unduh foto** menyimpan berkasnya (persegi 1080 x 1080 untuk foto yang diunggah sejak 10 Desember 2026).
+   - Foto (bimbel dan seminar). Tidak langsung dimuat; tekan **Tampilkan foto**. Yang tampil adalah Foto Profil terbaru pendaftar, jadi foto yang diganti setelah mendaftar langsung terlihat. Pendaftaran bimbel juga menyimpan foto saat mendaftar; tekan **Lihat foto saat mendaftar** untuk membandingkannya. Setelah tampil, **Unduh foto** menyimpan berkasnya (persegi 1080 x 1080 untuk foto yang diunggah sejak 10 Desember 2026).
    - Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta juga izin orang tua atau walinya. Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto pendaftar.
+   - **Profil terbaru**: kolom profil yang diubah pendaftar setelah mendaftar (misalnya nomor WhatsApp atau sekolah baru), dengan nilai terbarunya. Bila tidak ada perubahan, tertulis "Sama dengan profil saat mendaftar." Data saat mendaftar tidak ikut berubah.
    - Profil saat mendaftar sesuai statusnya (kontak, alamat, sekolah atau kampus, minat atau riwayat kuliah), pilihan mapel (tentor dan fasilitator), jawaban pertanyaan, dan persetujuan.
    - Pilihan mapel bernomor menurut prioritas pendaftar, misalnya "1. Penalaran Umum, 2. Literasi dalam Bahasa Inggris". Nomor 1 adalah pilihan utamanya. Formulir memberi tahu pendaftar bahwa panitia mengutamakan urutan ini.
    - Jawaban unggahan menampilkan nama berkas; tekan **Lihat berkas** untuk membukanya. Gambar dipratinjau, PDF diunduh dulu.
@@ -497,14 +510,14 @@ Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Kuota menghitung yang me
 
 ## 19. Konsultasi Jurusan
 
-Konsultasi Jurusan adalah daftar alumni dan konselor jurusan yang bisa dihubungi peserta lewat WhatsApp. Daftarnya satu untuk semua program: isi sekali di menu **Alumni**, lalu nyalakan per program bimbel atau seminar.
+Konsultasi Jurusan adalah daftar alumni dan konselor jurusan yang bisa dihubungi peserta lewat WhatsApp, email, Instagram, atau TikTok. Daftarnya satu untuk semua program: isi sekali di menu **Alumni**, lalu nyalakan per program bimbel atau seminar.
 
 Sebelum mengisi, minta izin orangnya lebih dulu. Foto, nama, kampus, fakultas, jurusan, program studi, label, dan nomor WhatsApp-nya akan dilihat peserta, sebagian di bawah 18 tahun. Portal mewajibkan centang persetujuan saat menambah orang dan mencatat tanggalnya.
 
 Menambah atau mengubah:
 
 1. Buka menu **Alumni**, lalu tekan **Tambah alumni**.
-2. Isi **Nama**, **Kampus**, **Jurusan**, dan **Nomor WhatsApp** (wajib), serta **Fakultas**, **Program studi**, dan **Label** bila ada, misalnya "Alumni Bimbel Ayo Kuliah 2024". Saat mengetik kampus atau jurusan, pilih ejaan yang sudah muncul di saran supaya saringan di halaman peserta tetap rapi.
+2. Isi **Nama**, **Kampus**, dan **Jurusan** (wajib), serta **Fakultas**, **Program studi**, dan **Label** bila ada. Di bagian **Kontak (tidak wajib)** isi kontak yang boleh dibagikan: **Nomor WhatsApp**, **Email**, **Username Instagram**, dan **Username TikTok** (boleh ditulis dengan `@` atau ditempel tautan profilnya). Semua kontak boleh kosong; tiap kontak yang terisi menjadi tombol di kartu peserta. Label misalnya "Alumni Bimbel Ayo Kuliah 2024". Saat mengetik kampus atau jurusan, pilih ejaan yang sudah muncul di saran supaya saringan di halaman peserta tetap rapi.
 3. Pilih foto bila ada, lalu atur potongannya di dialog **Potong foto** dan tekan **Pakai foto**. Foto disimpan persegi, paling besar 1080 x 1080. **Lihat contoh foto** menunjukkan foto yang pas: wajah jelas, gaya bebas, tidak terlalu dekat.
 4. Nyalakan **Konselor jurusan** untuk orang yang tampil di bagian atas. Konselor tidak diulang di daftar alumni di bawahnya.
 5. Centang persetujuan, lalu simpan.
@@ -622,3 +635,20 @@ Yang dilihat pemegang:
 - **Salin tautan verifikasi** menyalin alamat `/v/<kode>` untuk dibagikan, misalnya ke panitia beasiswa.
 
 Data pribadi: tautan berkas hanya dibaca server dan tidak ikut di unduhan **Data saya**. Anggota yang memakai **Keluar dari program** atau **Hapus akun saya** ikut kehilangan sertifikatnya; kodenya lalu tampil **Sertifikat tidak ditemukan**. Menghapus program uji ikut menghapus sertifikatnya, sedangkan sertifikat program sungguhan tetap ada.
+
+## 22. Menu Pengguna: data lengkap dan ekspor
+
+Menu **Pengguna** (`/admin/pengguna`) memuat semua akun portal beserta pendaftarannya di semua program (A-182).
+
+- Setiap kartu menampilkan Foto Profil terbaru (atau inisial bila belum ada), kontak, profil singkat, dan pendaftaran akun itu, misalnya "Bimbel UTBK 2027 · Fasilitator · Diterima". Pendaftaran lebih dari tiga diringkas menjadi "+n lagi". Foto dimuat hanya untuk kartu yang tampil, sepuluh akun per panggilan.
+- Cari menurut nama, email, nomor WhatsApp, Instagram, status, sekolah, kampus, atau kota. Chip **Semua**, **Siswa**, dan **Admin** menyaring peran akun.
+- **Saringan lanjutan** berisi Program, Jenis program, Peran di program, Status pendaftaran, Status pendidikan, Jenis kelamin, dan Foto Profil. Saringan program, jenis, peran, dan status berlaku bersama pada SATU pendaftaran. Contoh: Program = Bimbel UTBK 2027 dan Peran = Fasilitator menampilkan fasilitator program itu saja, bukan peserta program itu yang pernah menjadi fasilitator di program lain. Label pendaftaran di kartu juga ikut saringan ini.
+- Ketuk kartu untuk detail: foto besar, semua isi profil, dan daftar pendaftaran. Ketuk satu pendaftaran untuk membuka tab Pendaftar program itu.
+- **Ekspor** (dengan jumlah, mis. "Ekspor (12)") mengunduh tepat sejumlah akun yang sedang tampil sebagai `data-pengguna-<tanggal>.zip`. Isinya:
+  - `data-pengguna.xlsx` dengan lembar **Pengguna** (satu baris per akun, profil terbaru, kolom **File foto**) dan lembar **Pendaftaran** (satu baris per pendaftaran yang cocok saringan). Bila saringan Program dipilih, lembar Pendaftaran menambah satu kolom per pertanyaan pendaftaran program itu (hanya peran yang dipilih, bila Peran dipilih).
+  - Folder `foto/` berisi Foto Profil terbaru, bernama `<No>_<nama>.jpg` (No = nomor baris di lembar Pengguna). Kolom **File foto** berisi jalur itu sebagai tautan. Ekstrak ZIP dulu, lalu buka xlsx dari folder hasil ekstrak, supaya tautan foto terbuka.
+  - Pengambilan foto bisa dibatalkan. Ekspor ratusan akun berfoto butuh beberapa menit.
+- Bila pendaftaran yang dimuat mencapai 5.000, halaman memberi peringatan bahwa sebagian pendaftaran mungkin tidak tampil.
+
+Data pribadi: berkas ekspor memuat data pribadi lengkap dan foto. Simpan hanya selama diperlukan, jangan dibagikan di grup umum, dan hapus setelah selesai dipakai.
+

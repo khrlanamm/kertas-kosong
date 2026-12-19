@@ -9,9 +9,10 @@ import '../../../widget/bimbel/bersama/provider_bersama.dart' show pembukaTautan
 import '../../../widget/umum.dart';
 import 'avatar_alumni.dart';
 
-/// Satu kartu orang di direktori Konsultasi Jurusan: avatar, nama, label, jurusan dan kampus, serta tombol "Chat WhatsApp"
-/// yang membuka wa.me dengan pesan pembuka (masih bisa diubah di WhatsApp sebelum dikirim). Nomor WhatsApp tidak pernah
-/// ditampilkan sebagai teks; nomor yang tidak sah menyembunyikan tombolnya. Kartu konselor berlatar tinta muda dengan label
+/// Satu kartu orang di direktori Konsultasi Jurusan: avatar, nama, label, jurusan dan kampus, serta satu tombol per kontak
+/// yang terisi (A-180): "Chat WhatsApp" membuka wa.me dengan pesan pembuka (masih bisa diubah di WhatsApp sebelum dikirim),
+/// "Email" membuka aplikasi surel dengan pesan yang sama, "Instagram" dan "TikTok" membuka halaman profilnya. Kontak tidak
+/// pernah ditampilkan sebagai teks; kontak yang tidak sah menyembunyikan tombolnya. Kartu konselor berlatar tinta muda dengan label
 /// stabilo "Konselor jurusan".
 ///
 /// [namaSaya], [peran], dan [judulProgram] mengisi pesan pembuka (lihat `pesanPembukaWa`).
@@ -35,26 +36,23 @@ class KartuAlumni extends ConsumerWidget {
   /// "Fakultas, Kampus"; bagian kosong dilewati.
   static String barisKampus(Alumni a) => [a.fakultas.trim(), a.kampus.trim()].where((s) => s.isNotEmpty).join(', ');
 
-  Uri? get _tautan => tautanWa(
-    alumni.noWa,
-    pesan: pesanPembukaWa(
-      namaAlumni: alumni.nama,
-      namaSaya: namaSaya,
-      peran: peran,
-      judulProgram: judulProgram,
-      jurusan: alumni.jurusan,
-      kampus: alumni.kampus,
-    ),
+  String get _pesan => pesanPembukaWa(
+    namaAlumni: alumni.nama,
+    namaSaya: namaSaya,
+    peran: peran,
+    judulProgram: judulProgram,
+    jurusan: alumni.jurusan,
+    kampus: alumni.kampus,
   );
 
-  Future<void> _chat(BuildContext context, WidgetRef ref, Uri tautan) async {
+  Future<void> _buka(BuildContext context, WidgetRef ref, Uri tautan, String aplikasi) async {
     var berhasil = false;
     try {
       berhasil = await ref.read(pembukaTautanProvider)(tautan.toString());
     } catch (_) {
       berhasil = false;
     }
-    if (!berhasil && context.mounted) tampilkanPesan(context, 'WhatsApp tidak bisa dibuka. Coba lagi.', galat: true);
+    if (!berhasil && context.mounted) tampilkanPesan(context, '$aplikasi tidak bisa dibuka. Coba lagi.', galat: true);
   }
 
   @override
@@ -64,8 +62,11 @@ class KartuAlumni extends ConsumerWidget {
     final nama = a.nama.trim().isEmpty ? 'Tanpa nama' : a.nama.trim();
     final jurusan = barisJurusan(a);
     final kampus = barisKampus(a);
-    final tautan = _tautan;
     final sapaan = namaDepan(a.nama);
+    final wa = tautanWa(a.noWa, pesan: _pesan);
+    final email = tautanEmail(a.email, subjek: 'Konsultasi Jurusan', pesan: _pesan);
+    final ig = tautanInstagram(a.instagram);
+    final tt = tautanTiktok(a.tiktok);
 
     final atas = Column(
       mainAxisSize: MainAxisSize.min,
@@ -103,19 +104,38 @@ class KartuAlumni extends ConsumerWidget {
       ],
     );
 
-    final bawah = tautan == null
-        ? Text('Nomor WhatsApp belum tersedia.', style: tema.bodySmall)
-        : Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Tooltip(
-              message: sapaan.isEmpty ? 'Buka WhatsApp dengan pesan pembuka' : 'Buka WhatsApp untuk chat dengan Kak $sapaan',
-              child: FilledButton.tonalIcon(
-                onPressed: () => _chat(context, ref, tautan),
-                icon: const Icon(Icons.chat_outlined),
-                label: const Text('Chat WhatsApp'),
-              ),
-            ),
-          );
+    final tombol = <Widget>[
+      if (wa != null)
+        Tooltip(
+          message: sapaan.isEmpty ? 'Buka WhatsApp dengan pesan pembuka' : 'Buka WhatsApp untuk chat dengan Kak $sapaan',
+          child: FilledButton.tonalIcon(
+            onPressed: () => _buka(context, ref, wa, 'WhatsApp'),
+            icon: const Icon(Icons.chat_outlined),
+            label: const Text('Chat WhatsApp'),
+          ),
+        ),
+      if (email != null)
+        OutlinedButton.icon(
+          onPressed: () => _buka(context, ref, email, 'Aplikasi email'),
+          icon: const Icon(Icons.mail_outline),
+          label: const Text('Email'),
+        ),
+      if (ig != null)
+        OutlinedButton.icon(
+          onPressed: () => _buka(context, ref, ig, 'Instagram'),
+          icon: const Icon(Icons.camera_alt_outlined),
+          label: const Text('Instagram'),
+        ),
+      if (tt != null)
+        OutlinedButton.icon(
+          onPressed: () => _buka(context, ref, tt, 'TikTok'),
+          icon: const Icon(Icons.music_note_outlined),
+          label: const Text('TikTok'),
+        ),
+    ];
+    final bawah = tombol.isEmpty
+        ? Text('Kontak belum tersedia.', style: tema.bodySmall)
+        : Wrap(spacing: Jarak.s2, runSpacing: Jarak.s2, children: tombol);
 
     return Semantics(
       container: true,

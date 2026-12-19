@@ -269,6 +269,44 @@
           "_t": "2027-04-20T01:00:00Z"
         }
       }
+    },
+    {
+      "nama": "pesan penerimaan pengumuman untuk fasilitator (A-183)",
+      "id": "penerimaan-fasilitator",
+      "data": {
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "jenis": "formulir",
+        "popup": true,
+        "mulai": {
+          "_t": "2027-02-01T01:00:00Z"
+        },
+        "sampai": null,
+        "status": "terbit",
+        "sasaran": {
+          "peran": [
+            "fasilitator"
+          ],
+          "kelas": []
+        },
+        "formulir": {
+          "pertanyaan": [],
+          "syaratSertifikat": false,
+          "labelKonfirmasi": "Sudah bergabung grup"
+        },
+        "sumber": "penerimaan",
+        "rujukan": null,
+        "jumlahJawaban": 3,
+        "dibuat": {
+          "_t": "2027-02-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-02-01T01:00:00Z"
+        },
+        "terbitPada": {
+          "_t": "2027-02-01T01:00:00Z"
+        }
+      }
     }
   ],
   "tidakSah": [
@@ -3027,7 +3065,7 @@
       "galat": "kabar.formulir.pertanyaan: Daftar memuat duplikat."
     },
     {
-      "nama": "formulir tanpa pertanyaan",
+      "nama": "label konfirmasi kosong",
       "id": "snbp-2027",
       "data": {
         "judul": "Formulir hasil SNBP 2027",
@@ -3052,7 +3090,8 @@
         },
         "formulir": {
           "pertanyaan": [],
-          "syaratSertifikat": true
+          "syaratSertifikat": false,
+          "labelKonfirmasi": ""
         },
         "sumber": "admin",
         "rujukan": null,
@@ -3067,7 +3106,7 @@
           "_t": "2027-03-25T01:00:00Z"
         }
       },
-      "galat": "kabar.formulir.pertanyaan: jumlah harus 1..20"
+      "galat": "kabar.formulir.labelKonfirmasi: panjang harus 1..40"
     },
     {
       "nama": "pertanyaan tersimpan tanpa keterangan",
