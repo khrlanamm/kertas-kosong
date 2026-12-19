@@ -738,7 +738,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
               tooltip: 'Lihat sebagai siswa',
               onPressed: () {
                 final router = GoRouter.maybeOf(context);
-                if (router != null) router.push('/program/${p.id}');
+                if (router != null) router.push(Rute.program(p.id));
               },
               icon: const Icon(Icons.visibility_outlined),
             ),

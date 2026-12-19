@@ -138,6 +138,11 @@ void main() {
     expect(jalurTautanDaftar(programSeminar(), PeranProgram.peserta), '/program/seminar-1');
   });
 
+  test('program dengan alamat tetap: tautan memakai slug, bukan id dokumen', () {
+    expect(jalurTautanDaftar(programUbah(id: 'x5cogOckntpq5ue0jZ7R'), PeranProgram.tentor), '/program/bimbel-ayo-kuliah-2027/daftar/tentor');
+    expect(jalurTautanDaftar(programUbah(nama: 'seminar lama dengan kuota besar', id: 'Zb028h0RMUeRy92mMq61'), PeranProgram.peserta), '/program/seminar-ayo-kuliah-2027');
+  });
+
   testWidgets('simpan mengirim kunci pendaftaran dan panduan saja, dengan seleksi otomatis', (tester) async {
     final program = programUbah();
     final r = await _pasang(tester, program);

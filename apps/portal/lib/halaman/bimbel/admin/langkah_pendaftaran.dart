@@ -9,6 +9,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/pilih_foto.dart';
 import '../../../layanan/bimbel/tulis_bank.dart' show batasGambarBankByte;
 import '../../../layanan/bimbel/tulis_ilustrasi.dart';
+import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/kesiapan_ui.dart' show pesanJenjangKosong;
 import '../../../util/profil.dart' show labelJenjang;
@@ -68,7 +69,8 @@ String? asalPortal() {
 }
 
 /// Jalur tautan pendaftaran satu peran. Bimbel: `/program/{id}/daftar/{peran}`; seminar memakai halaman program yang sudah ada.
-String jalurTautanDaftar(ProgramBimbel p, PeranProgram peran) => p.bimbel ? '/program/${p.id}/daftar/${peran.nilai}' : '/program/${p.id}';
+/// Program dengan alamat tetap memakai slug-nya sebagai pengganti id (lihat `Rute.program`).
+String jalurTautanDaftar(ProgramBimbel p, PeranProgram peran) => p.bimbel ? Rute.formDaftar(p.id, peran) : Rute.program(p.id);
 
 /// Langkah "Pendaftaran": aturan buka, tutup, kuota, seleksi, status yang boleh mendaftar, info, pertanyaan, dan panduan per
 /// peran, plus tautan pendaftaran. Bimbel memisahkan peran dalam tab Peserta, Tentor, Fasilitator; tab dibuka dari

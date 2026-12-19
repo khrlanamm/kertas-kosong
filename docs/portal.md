@@ -29,6 +29,8 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 | `/daftar/<peran>` | akun masuk | tujuan tombol daftar di website: satu program terbuka langsung membuka formulirnya, beberapa program menampilkan pilihan |
 | `/program/<id>` | akun masuk | halaman program: struktur, tiga kartu peran, panduan, daftar, ubah data, batalkan |
 | `/program/<id>/daftar/<peran>` | akun masuk | formulir pendaftaran satu peran; parameter `ke` (jalur dalam portal) adalah tujuan setelah terkirim |
+
+Di `/program/<id>`, `<id>` boleh berupa alamat tetap program (slug) dari `apps/portal/lib/rute_bimbel/alamat_program.dart`: `seminar-ayo-kuliah-2027` dan `bimbel-ayo-kuliah-2027`. Portal menukarnya ke id dokumen sebelum memuat data, dan tautan buatan portal (termasuk **Salin tautan** admin) memakai slug itu. Alamat dengan id dokumen tetap berlaku (A-184).
 | `/absen` | peserta | absen dengan parameter `p`, `s`, dan `k` dari kode QR; tanpa `k` meminta kode 6 digit; tanpa `s` untuk absen seminar |
 | `/beranda` | anggota | beranda sesuai peran |
 | `/jadwal`, `/perpustakaan`, `/peringkat` | anggota | jadwal dua kelas, rekaman dan materi, peringkat dan klasemen |

@@ -46,6 +46,7 @@ import 'halaman/siswa/pembahasan.dart';
 import 'halaman/siswa/pengerjaan.dart';
 import 'halaman/siswa/profil.dart';
 import 'layanan/auth.dart';
+import 'rute_bimbel/alamat_program.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'rute_bimbel/tentukan_redirect.dart';
 import 'tema.dart';
@@ -150,12 +151,12 @@ List<RouteBase> tabelRute() => [
   ),
   GoRoute(
     path: '/program/:id',
-    builder: (context, state) => HalamanProgram(programId: state.pathParameters['id']!),
+    builder: (context, state) => HalamanProgram(programId: idProgramDariAlamat(state.pathParameters['id']!)),
     routes: [
       GoRoute(
         path: 'daftar/:peran',
         builder: (context, state) => HalamanFormDaftar(
-          programId: state.pathParameters['id']!,
+          programId: idProgramDariAlamat(state.pathParameters['id']!),
           peran: state.pathParameters['peran']!,
           ke: state.uri.queryParameters['ke'],
         ),
