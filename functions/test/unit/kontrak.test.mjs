@@ -409,7 +409,7 @@ describe("(b) fixture dokumen sah lolos dan tidak sah ditolak", () => {
   test("hanya data palsu: email @contoh.id, tanpa kunci rahasia", () => {
     const semua = [...berkas, "callable.json"].map((n) => readFileSync(join(folderFixture, n), "utf8"));
     for (const teks of semua) {
-      for (const m of teks.matchAll(/"email":\s*"([^"]*)"/g)) assert.match(m[1], /@contoh\.id$/, `email bukan @contoh.id: ${m[1]}`);
+      for (const m of teks.matchAll(/"email":\s*"([^"]*)"/g)) assert.match(m[1], /^$|@contoh\.id$/, `email bukan @contoh.id: ${m[1]}`);
       assert.doesNotMatch(teks, /BEGIN [A-Z ]*PRIVATE KEY|AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{12,}/);
     }
   });

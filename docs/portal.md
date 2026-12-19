@@ -34,7 +34,7 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 | `/jadwal`, `/perpustakaan`, `/peringkat` | anggota | jadwal dua kelas, rekaman dan materi, peringkat dan klasemen |
 | `/peringkat/riwayat` | peserta | riwayat poin sendiri: ringkasan per sumber dan per mapel, semua catatan poin |
 | `/soal-saya`, `/soal-saya/<soalId>` | tentor | daftar dan editor soal bank |
-| `/konsultasi` | anggota diterima program bimbel yang mencentang Konsultasi Jurusan, dan pendaftar diterima seminar yang mencentangnya (A-179) | konselor jurusan dan alumni: cari, saring kampus dan jurusan, tombol WhatsApp |
+| `/konsultasi` | anggota diterima program bimbel yang mencentang Konsultasi Jurusan, dan pendaftar diterima seminar yang mencentangnya (A-179) | konselor jurusan dan alumni: cari, saring kampus dan jurusan, tombol kontak (WhatsApp, Email, Instagram, TikTok) |
 | `/pertemuan/<programId>/<id>` | anggota | detail pertemuan: jadwal, Meet, rekaman, materi, kehadiran, abstrak |
 | `/pertemuan/<programId>/<id>/qr` | fasilitator slot itu, admin | layar QR absen |
 | `/ujian`, `/ujian/<id>` | akun masuk | daftar tryout (di dalam kerangka anggota, dengan menu bawah atau samping) dan detail tryout |
@@ -102,7 +102,7 @@ Menu **Pengguna** mencari pengguna menurut nama, email, Instagram, status, sekol
 
 ### Alumni (Konsultasi Jurusan)
 
-Menu **Alumni** mengelola satu direktori global berisi alumni dan konselor jurusan: foto, nama, kampus, fakultas, jurusan, program studi, nomor WhatsApp, dan label. Menambah orang wajib mencentang persetujuan, dan tanggalnya dicatat. Direktori tampil di program bimbel dan seminar yang mencentang **Aktifkan Konsultasi Jurusan** (saat membuat program atau di langkah **Info**). Data ditulis langsung lewat rules (hanya admin); foto disimpan di Storage `alumni/{id}/`. Di emulator, menyimpan orang dengan foto ditolak karena URL unduhan emulator berawalan `http://` sedangkan rules dan kontrak mewajibkan `https://`; uji foto di program uji produksi. Detailnya ada di panduan admin bagian 19.
+Menu **Alumni** mengelola satu direktori global berisi alumni dan konselor jurusan: foto, nama, kampus, fakultas, jurusan, program studi, kontak opsional (nomor WhatsApp, email, username Instagram, username TikTok; boleh kosong semua, A-180), dan label. Menambah orang wajib mencentang persetujuan, dan tanggalnya dicatat. Direktori tampil di program bimbel dan seminar yang mencentang **Aktifkan Konsultasi Jurusan** (saat membuat program atau di langkah **Info**). Data ditulis langsung lewat rules (hanya admin); foto disimpan di Storage `alumni/{id}/`. Di emulator, menyimpan orang dengan foto ditolak karena URL unduhan emulator berawalan `http://` sedangkan rules dan kontrak mewajibkan `https://`; uji foto di program uji produksi. Detailnya ada di panduan admin bagian 19.
 
 ## 4. Anggota program
 
@@ -128,7 +128,7 @@ Beranda anggota (`/beranda`) bergantung pada keadaan akun: belum terdaftar, menu
 - Tentor: slot mengajar dengan pertemuan per fase, **Kelola materi** (tautan, catatan Markdown, atau berkas), ringkasan soal, dan panduan tentor (terlipat, dibuka dengan ketukan).
 - Fasilitator: kepala beranda berjudul nama program, daftar periksa per pertemuan (jadwal, tautan Meet, rekaman, absen, bonus, abstrak menunggu), tombol **Buka layar QR**, tombol **Geser jadwal** (selama absensi pertemuan itu belum pernah dibuka dan belum ada absen), dan panduan fasilitator.
 
-Bila program mencentang Konsultasi Jurusan, ketiga beranda menampilkan kartu **Konsultasi Jurusan** yang membuka `/konsultasi`: konselor jurusan di atas, alumni di bawah, dengan pencarian dan saringan kampus serta jurusan. Tombol **Chat WhatsApp** membuka `wa.me` dengan pesan pembuka yang masih bisa diubah.
+Bila program mencentang Konsultasi Jurusan, ketiga beranda menampilkan kartu **Konsultasi Jurusan** yang membuka `/konsultasi`: konselor jurusan di atas, alumni di bawah, dengan pencarian dan saringan kampus serta jurusan. Tiap kontak yang diisi admin menjadi tombol: **Chat WhatsApp** membuka `wa.me` dengan pesan pembuka yang masih bisa diubah, **Email** membuka aplikasi email dengan pesan yang sama, **Instagram** dan **TikTok** membuka halaman profilnya. Tanpa kontak, kartu menulis "Kontak belum tersedia." (A-180).
 
 Peserta seminar yang diterima di seminar yang mencentang Konsultasi Jurusan (A-179) membuka halaman yang sama lewat tombol **Konsultasi Jurusan** di kartu **Seminar** (beranda dan `/daftar`). Peserta seminar tidak punya keanggotaan, jadi sebelum membaca direktori portal menulis penunjuk `konsultasiSeminar/{uid}` ke seminar itu; rules memeriksa ulang pendaftaran `diterima` dan centang seminarnya. Bila ada beberapa seminar seperti itu, yang dibuat paling akhir yang dipakai. Pesan pembuka WhatsApp menyebut peran **peserta** dan judul seminarnya.
 

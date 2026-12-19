@@ -378,6 +378,7 @@ abstract final class Kontrak {
   static const int batasBankDipakaiDiMaks = 500;
   static const int batasAlumniTeksMaks = 150;
   static const int batasAlumniLabelMaks = 80;
+  static const int batasAlumniEmailMaks = 120;
   static const int batasAlumniFotoUrlMaks = 1000;
   static const int batasAlumniFotoMaksByte = 1048576;
   static const int batasAlumniFotoSisiMaks = 1080;
@@ -469,6 +470,10 @@ abstract final class Kontrak {
   static const String polaKunciHex = r'^[0-9a-f]{64}$';
   static const String polaAngkatan = r'^\d{4}$';
   static const String polaBerkasFotoAlumni = r'^[A-Za-z0-9_.-]{1,80}$';
+  static const String polaKontakWaAlumni = r'^(08\d{7,12})?$';
+  static const String polaKontakEmailAlumni = r'^([^\s@]{1,64}@[^\s@]+\.[^\s@]+)?$';
+  static const String polaKontakInstagramAlumni = r'^([a-z0-9._]{1,30})?$';
+  static const String polaKontakTiktokAlumni = r'^([a-z0-9._]{2,24})?$';
   static const String polaKodeSertifikat = r'^[0-9A-HJKMNP-TV-Z]{12}$';
   static const String polaNomorSertifikat = r'^[A-Za-z0-9]([A-Za-z0-9 ./_()-]*[A-Za-z0-9.)])?$';
   static const String polaTemplatNomorSertifikat = r'^[A-Za-z0-9 ./_()-]*\{n\}[A-Za-z0-9 ./_()-]*$';

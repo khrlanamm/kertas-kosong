@@ -428,8 +428,22 @@ const MUTAN = [
     id: "F46-alumni-noWa-bebas",
     target: "firestore",
     deskripsi: "alumni: bentuk noWa 08... tidak diperiksa",
-    cari: "&& d.noWa is string && d.noWa.matches('08[0-9]{7,12}')",
+    cari: "&& d.noWa is string && d.noWa.matches('(08[0-9]{7,12})?')",
     ganti: "&& d.noWa is string",
+  },
+  {
+    id: "F100-alumni-email-bebas",
+    target: "firestore",
+    deskripsi: "alumni: bentuk email tidak diperiksa (A-180)",
+    cari: "&& d.email is string && d.email.size() <= 120 && d.email.matches('([^ @]{1,64}@[^ @]+[.][^ @]+)?')",
+    ganti: "&& d.email is string",
+  },
+  {
+    id: "F101-alumni-tiktok-bebas",
+    target: "firestore",
+    deskripsi: "alumni: bentuk username TikTok tidak diperiksa (A-180)",
+    cari: "&& d.tiktok is string && d.tiktok.matches('([a-z0-9._]{2,24})?')",
+    ganti: "&& d.tiktok is string",
   },
   {
     id: "F47-alumni-fotoPath-id-lain",

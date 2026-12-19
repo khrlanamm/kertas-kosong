@@ -497,14 +497,14 @@ Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Kuota menghitung yang me
 
 ## 19. Konsultasi Jurusan
 
-Konsultasi Jurusan adalah daftar alumni dan konselor jurusan yang bisa dihubungi peserta lewat WhatsApp. Daftarnya satu untuk semua program: isi sekali di menu **Alumni**, lalu nyalakan per program bimbel atau seminar.
+Konsultasi Jurusan adalah daftar alumni dan konselor jurusan yang bisa dihubungi peserta lewat WhatsApp, email, Instagram, atau TikTok. Daftarnya satu untuk semua program: isi sekali di menu **Alumni**, lalu nyalakan per program bimbel atau seminar.
 
 Sebelum mengisi, minta izin orangnya lebih dulu. Foto, nama, kampus, fakultas, jurusan, program studi, label, dan nomor WhatsApp-nya akan dilihat peserta, sebagian di bawah 18 tahun. Portal mewajibkan centang persetujuan saat menambah orang dan mencatat tanggalnya.
 
 Menambah atau mengubah:
 
 1. Buka menu **Alumni**, lalu tekan **Tambah alumni**.
-2. Isi **Nama**, **Kampus**, **Jurusan**, dan **Nomor WhatsApp** (wajib), serta **Fakultas**, **Program studi**, dan **Label** bila ada, misalnya "Alumni Bimbel Ayo Kuliah 2024". Saat mengetik kampus atau jurusan, pilih ejaan yang sudah muncul di saran supaya saringan di halaman peserta tetap rapi.
+2. Isi **Nama**, **Kampus**, dan **Jurusan** (wajib), serta **Fakultas**, **Program studi**, dan **Label** bila ada. Di bagian **Kontak (tidak wajib)** isi kontak yang boleh dibagikan: **Nomor WhatsApp**, **Email**, **Username Instagram**, dan **Username TikTok** (boleh ditulis dengan `@` atau ditempel tautan profilnya). Semua kontak boleh kosong; tiap kontak yang terisi menjadi tombol di kartu peserta. Label misalnya "Alumni Bimbel Ayo Kuliah 2024". Saat mengetik kampus atau jurusan, pilih ejaan yang sudah muncul di saran supaya saringan di halaman peserta tetap rapi.
 3. Pilih foto bila ada, lalu atur potongannya di dialog **Potong foto** dan tekan **Pakai foto**. Foto disimpan persegi, paling besar 1080 x 1080. **Lihat contoh foto** menunjukkan foto yang pas: wajah jelas, gaya bebas, tidak terlalu dekat.
 4. Nyalakan **Konselor jurusan** untuk orang yang tampil di bagian atas. Konselor tidak diulang di daftar alumni di bawahnya.
 5. Centang persetujuan, lalu simpan.

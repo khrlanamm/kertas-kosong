@@ -12,6 +12,9 @@ class IsiAlumni {
     this.jurusan = '',
     this.prodi = '',
     this.noWa = '',
+    this.email = '',
+    this.instagram = '',
+    this.tiktok = '',
     this.label = '',
     this.konselor = false,
   });
@@ -22,8 +25,20 @@ class IsiAlumni {
   final String jurusan;
   final String prodi;
 
-  /// Nomor WhatsApp bentuk `08...` (hasil `normalNoHp`).
+  /// Nomor WhatsApp bentuk `08...` (hasil `normalNoHp`), atau kosong. Semua kontak opsional (A-180).
   final String noWa;
+
+  /// Email, atau kosong.
+  final String email;
+
+  /// Username Instagram tanpa `@`, huruf kecil, atau kosong.
+  final String instagram;
+
+  /// Username TikTok tanpa `@`, huruf kecil, atau kosong.
+  final String tiktok;
+
+  /// Ada setidaknya satu kontak.
+  bool get adaKontak => noWa.isNotEmpty || email.isNotEmpty || instagram.isNotEmpty || tiktok.isNotEmpty;
 
   /// Teks bebas, mis. "Alumni Bimbel Ayo Kuliah 2024".
   final String label;
@@ -39,6 +54,9 @@ class IsiAlumni {
     'jurusan': jurusan,
     'prodi': prodi,
     'noWa': noWa,
+    'email': email,
+    'instagram': instagram,
+    'tiktok': tiktok,
     'label': label,
     'konselor': konselor,
   };
@@ -52,11 +70,14 @@ class IsiAlumni {
       other.jurusan == jurusan &&
       other.prodi == prodi &&
       other.noWa == noWa &&
+      other.email == email &&
+      other.instagram == instagram &&
+      other.tiktok == tiktok &&
       other.label == label &&
       other.konselor == konselor;
 
   @override
-  int get hashCode => Object.hash(nama, kampus, fakultas, jurusan, prodi, noWa, label, konselor);
+  int get hashCode => Object.hash(nama, kampus, fakultas, jurusan, prodi, noWa, email, instagram, tiktok, label, konselor);
 }
 
 /// Satu orang di direktori Konsultasi Jurusan (`alumni/{id}`, kontrak bagian 4.16). Dibaca anggota diterima program bimbel
@@ -92,6 +113,9 @@ class Alumni {
   String get jurusan => isi.jurusan;
   String get prodi => isi.prodi;
   String get noWa => isi.noWa;
+  String get email => isi.email;
+  String get instagram => isi.instagram;
+  String get tiktok => isi.tiktok;
   String get label => isi.label;
   bool get konselor => isi.konselor;
 
@@ -112,6 +136,9 @@ class Alumni {
         jurusan: teksDari(m['jurusan']),
         prodi: teksDari(m['prodi']),
         noWa: teksDari(m['noWa']),
+        email: teksDari(m['email']),
+        instagram: teksDari(m['instagram']),
+        tiktok: teksDari(m['tiktok']),
         label: teksDari(m['label']),
         konselor: boolDari(m['konselor']),
       ),

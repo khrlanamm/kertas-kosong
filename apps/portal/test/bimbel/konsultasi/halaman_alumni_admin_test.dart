@@ -143,7 +143,7 @@ Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _dialog => find.byType(Dialog);
 Finder _diDialog(Finder f) => find.descendant(of: _dialog, matching: f);
 Finder get _simpan => _diDialog(find.widgetWithText(FilledButton, 'Simpan'));
-Finder get _centangSetuju => find.widgetWithText(CheckboxListTile, 'Orang ini sudah setuju foto, data, dan nomor WhatsApp-nya ditampilkan ke anggota program.');
+Finder get _centangSetuju => find.widgetWithText(CheckboxListTile, 'Orang ini sudah setuju foto, data, dan kontaknya ditampilkan ke anggota program.');
 
 /// Gulir daftar sampai tombol [teks] di baris [id] terbangun, lalu ketuk.
 Future<void> _ketukDiBaris(WidgetTester tester, String id, String teks) async {
@@ -245,7 +245,6 @@ void main() {
         'Nama wajib diisi.',
         'Kampus wajib diisi.',
         'Jurusan wajib diisi.',
-        'Nomor WhatsApp wajib diisi.',
         'Centang persetujuan ini sebelum menyimpan.',
         'Periksa lagi isian yang ditandai.',
       ]) {
@@ -599,7 +598,7 @@ void main() {
               'Tambah alumni',
               'Pilih foto',
               'Nama wajib diisi.',
-              'Nomor WhatsApp wajib diisi.',
+              'Kontak (tidak wajib)',
               'Konselor jurusan',
               'Centang persetujuan ini sebelum menyimpan.',
               'Periksa lagi isian yang ditandai.',

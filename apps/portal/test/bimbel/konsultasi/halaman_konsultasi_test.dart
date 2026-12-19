@@ -37,10 +37,25 @@ Alumni _orang(
   String label = '',
   bool konselor = false,
   String noWa = '081234567890',
+  String email = '',
+  String instagram = '',
+  String tiktok = '',
   String? fotoUrl,
 }) => Alumni(
   id: id,
-  isi: IsiAlumni(nama: nama, kampus: kampus, fakultas: fakultas, jurusan: jurusan, prodi: prodi, noWa: noWa, label: label, konselor: konselor),
+  isi: IsiAlumni(
+    nama: nama,
+    kampus: kampus,
+    fakultas: fakultas,
+    jurusan: jurusan,
+    prodi: prodi,
+    noWa: noWa,
+    email: email,
+    instagram: instagram,
+    tiktok: tiktok,
+    label: label,
+    konselor: konselor,
+  ),
   fotoPath: fotoUrl == null ? null : 'alumni/$id/foto.jpg',
   fotoUrl: fotoUrl,
 );
@@ -49,13 +64,13 @@ const _ugm = 'Universitas Gadjah Mada';
 const _ui = 'Universitas Indonesia';
 const _itb = 'Institut Teknologi Bandung';
 
-/// Dua konselor dan tiga alumni di tiga kampus. Dimas bernomor tidak sah.
+/// Dua konselor dan tiga alumni di tiga kampus. Dimas bernomor tidak sah. Eka juga punya email, Instagram, dan TikTok (A-180).
 List<Alumni> _direktori() => [
   _orang('k1', 'Rina Kartika', kampus: _ugm, fakultas: 'Fakultas Teknik', jurusan: 'Teknik Sipil', label: 'Konselor angkatan 2023', konselor: true),
   _orang('k2', 'Bayu Pratama', kampus: _ui, fakultas: 'Fakultas Kedokteran', jurusan: 'Kedokteran', prodi: 'Pendidikan Dokter', konselor: true, noWa: '082211112222'),
   _orang('a1', 'Citra Lestari', kampus: _ugm, fakultas: 'Fakultas Kedokteran', jurusan: 'Kedokteran', label: 'Alumni Bimbel Ayo Kuliah 2024', noWa: '+62 856-7777-8888'),
   _orang('a2', 'Dimas Saputra', kampus: _ui, fakultas: 'Fakultas Ilmu Komputer', jurusan: 'Ilmu Komputer', prodi: 'Sistem Informasi', noWa: '12345'),
-  _orang('a3', 'Eka Wulandari', kampus: _itb, fakultas: 'Sekolah Teknik Sipil dan Lingkungan', jurusan: 'Teknik Sipil', noWa: '081299990000'),
+  _orang('a3', 'Eka Wulandari', kampus: _itb, fakultas: 'Sekolah Teknik Sipil dan Lingkungan', jurusan: 'Teknik Sipil', noWa: '081299990000', email: 'eka@contoh.id', instagram: 'eka.w', tiktok: 'ekaw'),
 ];
 
 Future<Lingkungan> _pasang(
@@ -277,6 +292,26 @@ void main() {
     });
   });
 
+  group('kontak lain (A-180)', () {
+    testWidgets('email, Instagram, dan TikTok tampil hanya bila terisi dan membuka tautannya', (tester) async {
+      final ling = await _pasang(tester);
+      expect(find.text('Email'), findsOneWidget);
+      expect(find.text('Instagram'), findsOneWidget);
+      expect(find.text('TikTok'), findsOneWidget);
+      expect(find.descendant(of: _kartu('Rina Kartika'), matching: find.text('Instagram')), findsNothing);
+      await tester.ensureVisible(find.descendant(of: _kartu('Eka Wulandari'), matching: find.text('Instagram')));
+      await tester.tap(find.descendant(of: _kartu('Eka Wulandari'), matching: find.text('Instagram')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: _kartu('Eka Wulandari'), matching: find.text('TikTok')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: _kartu('Eka Wulandari'), matching: find.text('Email')));
+      await tester.pumpAndSettle();
+      expect(ling.dibuka[0], 'https://www.instagram.com/eka.w/');
+      expect(ling.dibuka[1], 'https://www.tiktok.com/@ekaw');
+      expect(ling.dibuka[2], startsWith('mailto:eka@contoh.id?subject=Konsultasi%20Jurusan&body=Halo%20Kak%20Eka'));
+    });
+  });
+
   group('Chat WhatsApp', () {
     testWidgets('membuka wa.me dengan pesan pembuka yang menyebut nama, peran, program, jurusan, dan kampus', (tester) async {
       final ling = await _pasang(tester);
@@ -310,7 +345,7 @@ void main() {
     testWidgets('nomor tidak sah: tombol tidak ada, diganti keterangan', (tester) async {
       await _pasang(tester);
       expect(find.descendant(of: _kartu('Dimas Saputra'), matching: find.text('Chat WhatsApp')), findsNothing);
-      expect(find.descendant(of: _kartu('Dimas Saputra'), matching: find.text('Nomor WhatsApp belum tersedia.')), findsOneWidget);
+      expect(find.descendant(of: _kartu('Dimas Saputra'), matching: find.text('Kontak belum tersedia.')), findsOneWidget);
       expect(find.text('Chat WhatsApp'), findsNWidgets(4));
     });
 
@@ -527,7 +562,7 @@ void main() {
         testWidgets('$lebar x $tinggi, skala teks $skala', (tester) async {
           await _pasang(tester, lebar: lebar, tinggi: tinggi, skala: skala);
           final h = await telusuriSemua(tester);
-          expect(h.teks, containsAll(['Konsultasi Jurusan', 'Konselor jurusan (2)', 'Alumni (3)', ..._semuaNama, 'Chat WhatsApp', 'Nomor WhatsApp belum tersedia.']));
+          expect(h.teks, containsAll(['Konsultasi Jurusan', 'Konselor jurusan (2)', 'Alumni (3)', ..._semuaNama, 'Chat WhatsApp', 'Kontak belum tersedia.']));
 
           await _pasang(tester, lebar: lebar, tinggi: tinggi, skala: skala, anggota: anggotaUji(PeranProgram.peserta, diterima: false));
           final g = await telusuriSemua(tester);

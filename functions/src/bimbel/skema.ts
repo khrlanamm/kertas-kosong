@@ -427,6 +427,7 @@ export const BATAS = {
   // Konsultasi Jurusan (A-117)
   alumniTeksMaks: 150,
   alumniLabelMaks: 80,
+  alumniEmailMaks: 120,
   alumniFotoUrlMaks: 1000,
   alumniFotoMaksByte: 1 * MiB,
   alumniFotoSisiMaks: 1080, // sisi foto persegi hasil potong di klien; server tidak memakainya
@@ -528,6 +529,14 @@ export const POLA = {
   angkatan: String.raw`^\d{4}$`,
   /** Nama berkas foto alumni di `alumni/{id}/{berkas}` (A-117). */
   berkasFotoAlumni: String.raw`^[A-Za-z0-9_.-]{1,80}$`,
+  /** Kontak alumni (A-180): semuanya opsional, jadi teks kosong sah. WhatsApp `08...`. */
+  kontakWaAlumni: String.raw`^(08\d{7,12})?$`,
+  /** Email alumni (A-180): bentuk sederhana `nama@domain.tld`, tanpa spasi. */
+  kontakEmailAlumni: String.raw`^([^\s@]{1,64}@[^\s@]+\.[^\s@]+)?$`,
+  /** Username Instagram alumni tanpa `@` (A-180): huruf kecil, angka, titik, garis bawah. */
+  kontakInstagramAlumni: String.raw`^([a-z0-9._]{1,30})?$`,
+  /** Username TikTok alumni tanpa `@` (A-180): huruf kecil, angka, titik, garis bawah. */
+  kontakTiktokAlumni: String.raw`^([a-z0-9._]{2,24})?$`,
   /** Kode sertifikat tersimpan (id dokumen, A-149): 12 karakter Crockford base32 tanpa I, L, O, U, huruf besar, tanpa strip. */
   kodeSertifikat: String.raw`^[0-9A-HJKMNP-TV-Z]{12}$`,
   /** Nomor sertifikat (A-149): huruf, angka, spasi, dan `. / _ ( ) -`; diawali huruf atau angka, diakhiri huruf, angka, `.`, atau `)`. */
@@ -1078,7 +1087,11 @@ export interface DokAlumni {
   fakultas: string;
   jurusan: string;
   prodi: string;
+  /** Kontak opsional (A-180): teks kosong berarti tidak ada. Dokumen sebelum A-180 tidak punya email, instagram, tiktok. */
   noWa: string;
+  email: string;
+  instagram: string;
+  tiktok: string;
   label: string;
   konselor: boolean;
   fotoPath: string | null;
@@ -2390,7 +2403,6 @@ function objek(kolom: Record<string, Pemeriksa>): Pemeriksa {
 const tId = teks(1, BATAS.idDokumenMaks, RE_ID_AMAN);
 const tKelas = teks(1, BATAS.idKelasMaks, RE_ID_KELAS);
 const tMapel = teks(1, BATAS.idMapelMaks, RE_ID_MAPEL);
-const tHp = teks(1, 20, RE_HP);
 const nol = bulat(0, Number.MAX_SAFE_INTEGER);
 const bulatApa = bulat(-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
 
@@ -3076,7 +3088,10 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
     fakultas: teks(0, BATAS.alumniTeksMaks),
     jurusan: teks(1, BATAS.alumniTeksMaks),
     prodi: teks(0, BATAS.alumniTeksMaks),
-    noWa: tHp,
+    noWa: teks(0, 20, re("kontakWaAlumni")),
+    email: teks(0, BATAS.alumniEmailMaks, re("kontakEmailAlumni")),
+    instagram: teks(0, 30, re("kontakInstagramAlumni")),
+    tiktok: teks(0, 24, re("kontakTiktokAlumni")),
     label: teks(0, BATAS.alumniLabelMaks),
     konselor: bool,
     fotoPath: atauNull(teks(1, 400)),
@@ -4584,11 +4599,11 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
   },
   // Konsultasi Jurusan (A-117): orang yang datanya dicatat bukan pengguna portal; admin mencatat persetujuannya.
   {
-    data: "Direktori Konsultasi Jurusan: foto, nama, kampus, fakultas, jurusan, program studi, nomor WhatsApp, dan label alumni atau konselor jurusan",
+    data: "Direktori Konsultasi Jurusan: foto, nama, kampus, fakultas, jurusan, program studi, kontak opsional (nomor WhatsApp, email, username Instagram, username TikTok), dan label alumni atau konselor jurusan",
     pemroses: "Firestore (alumni) dan Firebase Storage (foto)",
     siapaMelihat: "anggota diterima program bimbel yang membuka Konsultasi Jurusan, admin",
     kataKunci: ["alumni", "konselor jurusan"],
-    istilahTeks: ["Konsultasi Jurusan", "konselor jurusan", "nomor WhatsApp alumni"],
+    istilahTeks: ["Konsultasi Jurusan", "konselor jurusan", "kontak alumni"],
     retensi: "sampai dihapus admin atau orang itu meminta datanya dihapus",
     dihapusSaatAkunDihapus: "tidakBerlaku",
   },
