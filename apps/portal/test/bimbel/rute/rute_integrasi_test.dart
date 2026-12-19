@@ -23,12 +23,15 @@ import 'package:portal/widget/merek.dart';
 import 'package:portal/halaman/siswa/daftar_tryout.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_peringkat.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
+import 'package:portal/halaman/bimbel/daftar/halaman_form_daftar.dart';
+import 'package:portal/halaman/bimbel/daftar/halaman_program.dart';
 import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
 import 'package:portal/halaman/bimbel/peserta/halaman_absen.dart';
 import 'package:portal/halaman/bimbel/tentor/beranda_tentor.dart';
 import 'package:portal/layanan/auth.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute.dart';
+import 'package:portal/rute_bimbel/alamat_program.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -473,6 +476,26 @@ void main() {
         await _ke(tester, lokasi);
         expect(_lokasi(tester), lokasi);
       }
+    });
+
+    testWidgets('alamat tetap program: slug membuka program dengan id aslinya, alamat id lama tetap berlaku', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta);
+      for (final MapEntry(key: slug, value: id) in alamatProgram.entries) {
+        dunia.repo.isiProgram(id, null);
+        await _ke(tester, '/program/$slug');
+        expect(_lokasi(tester), '/program/$slug');
+        expect(tester.widget<HalamanProgram>(find.byType(HalamanProgram)).programId, id);
+        await _ke(tester, '/program/$slug/daftar/tentor');
+        expect(_lokasi(tester), '/program/$slug/daftar/tentor');
+        expect(tester.widget<HalamanFormDaftar>(find.byType(HalamanFormDaftar)).programId, id);
+        await _ke(tester, '/program/$id/daftar/peserta');
+        expect(_lokasi(tester), '/program/$id/daftar/peserta');
+        expect(tester.widget<HalamanFormDaftar>(find.byType(HalamanFormDaftar)).programId, id);
+      }
+      // Slug yang tidak dikenal dibaca sebagai id apa adanya (lalu tampil "tidak ditemukan" seperti id asing).
+      dunia.repo.isiProgram('bimbel-ayo-kuliah-2099', null);
+      await _ke(tester, '/program/bimbel-ayo-kuliah-2099');
+      expect(tester.widget<HalamanProgram>(find.byType(HalamanProgram)).programId, 'bimbel-ayo-kuliah-2099');
     });
 
     testWidgets('anggota: /admin dialihkan ke /beranda, rute anggota terbuka', (tester) async {

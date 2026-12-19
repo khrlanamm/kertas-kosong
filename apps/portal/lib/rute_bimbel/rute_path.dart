@@ -1,4 +1,5 @@
 import '../data/bimbel/model_program.dart' show PeranProgram;
+import 'alamat_program.dart';
 
 /// Pembangun jalur terpusat. Semua layar memakai `Rute.*`, bukan string mentah, supaya komponen jalur selalu ter-encode
 /// dan setiap jalur punya satu tempat untuk diubah. Setiap pembangun di sini cocok dengan satu rute di `rute.dart`
@@ -88,7 +89,8 @@ abstract final class Rute {
 
   static String daftarPeran(PeranProgram peran) => '$daftar/${_k(peran.nilai)}';
 
-  static String program(String id) => '/program/${_k(id)}';
+  /// Halaman program. Program yang punya alamat tetap (`alamat_program.dart`) memakai slug-nya, bukan id dokumen.
+  static String program(String id) => '/program/${_k(alamatProgramDariId(id))}';
 
   /// Formulir pendaftaran. [ke] (opsional) = tujuan setelah pendaftaran terkirim, mis. `/absen?p=<id>` untuk daftar di
   /// tempat saat absen seminar dibuka; formulir hanya memakainya bila tujuan itu aman (`layak`).

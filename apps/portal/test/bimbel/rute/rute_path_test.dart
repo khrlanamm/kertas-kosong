@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/rute.dart';
+import 'package:portal/rute_bimbel/alamat_program.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/rute_bimbel/tentukan_redirect.dart' show layak;
 
@@ -237,6 +238,23 @@ void main() {
       final iShell = atas.indexWhere((r) => r is ShellRouteBase && _pola(r.routes).contains('/admin/program/:id'));
       expect(iQr, isNonNegative);
       expect(iShell, greaterThan(iQr));
+    });
+
+    test('program dengan alamat tetap memakai slug; program lain memakai id', () {
+      expect(alamatProgram, isNotEmpty);
+      for (final MapEntry(key: slug, value: id) in alamatProgram.entries) {
+        expect(RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(slug), isTrue, reason: slug);
+        expect(alamatProgram.containsKey(id), isFalse, reason: 'slug tidak boleh sama dengan id program');
+        expect(idProgramDariAlamat(slug), id);
+        expect(idProgramDariAlamat(id), id);
+        expect(alamatProgramDariId(id), slug);
+        expect(Rute.program(id), '/program/$slug');
+        expect(Rute.formDaftar(id, PeranProgram.fasilitator), '/program/$slug/daftar/fasilitator');
+      }
+      expect(alamatProgram.values.toSet(), hasLength(alamatProgram.length), reason: 'satu program satu slug');
+      expect(Rute.program('p1'), '/program/p1');
+      expect(Rute.program('seminar-ayo-kuliah-2027'), '/program/seminar-ayo-kuliah-2027');
+      expect(Rute.program(idProgramDariAlamat('seminar-ayo-kuliah-2027')), '/program/seminar-ayo-kuliah-2027');
     });
 
     test('titik tunggal dan ganda di-encode', () {
