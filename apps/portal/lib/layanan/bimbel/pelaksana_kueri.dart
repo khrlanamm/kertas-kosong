@@ -198,6 +198,13 @@ class PelaksanaKueri {
     List<Object?> nilai = const [],
   }) => bangun(kueri, parameter: parameter, nilai: nilai).snapshots().map((s) => [for (final d in s.docs) ubah(d)]);
 
+  /// Ambil hasil kueri collection group [kueri] satu kali: `kueri.jalur` adalah id koleksi (mis. `pendaftar`), bukan jalur.
+  /// Hanya untuk entri registri yang ditandai collection group (`pendaftarSemuaAdmin`).
+  Future<List<T>> ambilGrup<T>(KueriKlien kueri, T Function(QueryDocumentSnapshot<Json> dok) ubah, {List<Object?> nilai = const []}) async {
+    final s = await terapkan(_db.collectionGroup(isiJalur(kueri.jalur, const {})), rencanaKueri(kueri, nilai: nilai)).get();
+    return [for (final d in s.docs) ubah(d)];
+  }
+
   /// Ambil hasil [kueri] satu kali.
   Future<List<T>> ambil<T>(
     KueriKlien kueri,

@@ -52,6 +52,7 @@ abstract final class KunciRepo {
   static String jawabanKabar(String pid, String kabarId) => 'jawabanKabar:$pid:$kabarId';
   static String bacaanKabar(String uid) => 'bacaanKabar:$uid';
   static String profilTerbaru(String uid) => 'profilTerbaru:$uid';
+  static const String semuaPendaftaran = 'semuaPendaftaran';
 }
 
 /// Satu sumber data: menyimpan nilai atau galat terakhir dan menyiarkannya ke semua pendengar, mirip `snapshots()` Firestore
@@ -233,6 +234,9 @@ class FakeRepoBimbel implements RepoBimbel {
 
   @override
   Stream<Pengguna?> pantauProfilTerbaru(String uid) => _alir(KunciRepo.profilTerbaru(uid));
+
+  @override
+  Future<List<PendaftarProgram>> ambilSemuaPendaftaran() => _ambilNilai(KunciRepo.semuaPendaftaran, const <PendaftarProgram>[]);
 
   @override
   Stream<List<PendaftarProgram>> pantauPendaftarProgram(String pid) => _alir(KunciRepo.pendaftarProgram(pid));

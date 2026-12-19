@@ -387,6 +387,8 @@ export const BATAS = {
   fotoAkunPendaftarMaks: 20,
   /** `ambilFoto {aksi: 'akunAdmin'}` (A-181): paling banyak uid per panggilan, dan total byte foto dalam satu jawaban. */
   fotoAkunAdminUidMaks: 10,
+  /** Batas kueri collection-group semua pendaftaran di menu Pengguna admin (A-182). */
+  pendaftarSemuaMaks: 5000,
   fotoAkunAdminTotalMaksByte: 6 * MiB,
   limitDaftar300: 300,
   limitDaftar100: 100,
@@ -4775,6 +4777,9 @@ export const KUERI_KLIEN: readonly KueriKlien[] = [
   // Pendaftar untuk admin dibaca dua kueri. Aktif (`menunggu` + `diterima`) dihitung kuota: paling banyak kuota maksimum per
   // peran x tiga peran. `ditolak` tidak dihitung kuota dan menetap sampai retensi, jadi jumlahnya tak terbatas dan dibaca
   // terpisah, hanya saat saringan "Tidak diterima" dibuka. `in` dan `==` pada satu bidang memakai indeks otomatis (tanpa komposit).
+  // Menu Pengguna admin (A-182): semua pendaftaran semua program. KUERI COLLECTION GROUP: `jalur` adalah id koleksi
+  // (`collectionGroup("pendaftar")`, `PelaksanaKueri.ambilGrup`), bukan jalur koleksi. Tanpa saringan (indeks bawaan).
+  { id: "pendaftarSemuaAdmin", jalur: "pendaftar", filter: [], urutan: [], limit: BATAS.pendaftarSemuaMaks, indeks: "" },
   { id: "pendaftarAktif", jalur: "program/{pid}/pendaftar", filter: ["status in"], urutan: [], limit: 3 * BATAS.kuotaMaks, indeks: "" },
   { id: "pendaftarDitolak", jalur: "program/{pid}/pendaftar", filter: ["status =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
   {

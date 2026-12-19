@@ -43,7 +43,7 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 | `/admin/program/<id>/qr` | admin | layar QR absen seminar, layar penuh di luar menu admin (untuk proyektor) |
 | `/admin/ujian`, `/admin/ujian/<id>`, `/admin/ujian/<id>/soal/<soal>` | admin | tryout, editor tryout, dan editor soal |
 | `/admin/bank-soal`, `/admin/bank-soal/<soalId>` | admin | antrean dan peninjauan soal bank; `<soalId>` `baru` untuk menulis soal |
-| `/admin/pengguna` | admin | daftar pengguna dan peran |
+| `/admin/pengguna` | admin | semua akun dengan Foto Profil terbaru dan pendaftaran di semua program; cari, saringan lanjutan, detail, ekspor ZIP (xlsx + folder foto, A-182), dan peran |
 | `/admin/alumni` | admin | direktori Konsultasi Jurusan: tambah, ubah, hapus alumni dan konselor jurusan |
 | `/admin/kabar` | admin | kabar umum untuk semua akun berprofil (info saja); kabar program ada di langkah **Kabar** editor program |
 

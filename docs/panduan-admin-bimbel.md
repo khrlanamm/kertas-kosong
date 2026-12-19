@@ -623,3 +623,20 @@ Yang dilihat pemegang:
 - **Salin tautan verifikasi** menyalin alamat `/v/<kode>` untuk dibagikan, misalnya ke panitia beasiswa.
 
 Data pribadi: tautan berkas hanya dibaca server dan tidak ikut di unduhan **Data saya**. Anggota yang memakai **Keluar dari program** atau **Hapus akun saya** ikut kehilangan sertifikatnya; kodenya lalu tampil **Sertifikat tidak ditemukan**. Menghapus program uji ikut menghapus sertifikatnya, sedangkan sertifikat program sungguhan tetap ada.
+
+## 22. Menu Pengguna: data lengkap dan ekspor
+
+Menu **Pengguna** (`/admin/pengguna`) memuat semua akun portal beserta pendaftarannya di semua program (A-182).
+
+- Setiap kartu menampilkan Foto Profil terbaru (atau inisial bila belum ada), kontak, profil singkat, dan pendaftaran akun itu, misalnya "Bimbel UTBK 2027 · Fasilitator · Diterima". Pendaftaran lebih dari tiga diringkas menjadi "+n lagi". Foto dimuat hanya untuk kartu yang tampil, sepuluh akun per panggilan.
+- Cari menurut nama, email, nomor WhatsApp, Instagram, status, sekolah, kampus, atau kota. Chip **Semua**, **Siswa**, dan **Admin** menyaring peran akun.
+- **Saringan lanjutan** berisi Program, Jenis program, Peran di program, Status pendaftaran, Status pendidikan, Jenis kelamin, dan Foto Profil. Saringan program, jenis, peran, dan status berlaku bersama pada SATU pendaftaran. Contoh: Program = Bimbel UTBK 2027 dan Peran = Fasilitator menampilkan fasilitator program itu saja, bukan peserta program itu yang pernah menjadi fasilitator di program lain. Label pendaftaran di kartu juga ikut saringan ini.
+- Ketuk kartu untuk detail: foto besar, semua isi profil, dan daftar pendaftaran. Ketuk satu pendaftaran untuk membuka tab Pendaftar program itu.
+- **Ekspor** (dengan jumlah, mis. "Ekspor (12)") mengunduh tepat sejumlah akun yang sedang tampil sebagai `data-pengguna-<tanggal>.zip`. Isinya:
+  - `data-pengguna.xlsx` dengan lembar **Pengguna** (satu baris per akun, profil terbaru, kolom **File foto**) dan lembar **Pendaftaran** (satu baris per pendaftaran yang cocok saringan). Bila saringan Program dipilih, lembar Pendaftaran menambah satu kolom per pertanyaan pendaftaran program itu (hanya peran yang dipilih, bila Peran dipilih).
+  - Folder `foto/` berisi Foto Profil terbaru, bernama `<No>_<nama>.jpg` (No = nomor baris di lembar Pengguna). Kolom **File foto** berisi jalur itu sebagai tautan. Ekstrak ZIP dulu, lalu buka xlsx dari folder hasil ekstrak, supaya tautan foto terbuka.
+  - Pengambilan foto bisa dibatalkan. Ekspor ratusan akun berfoto butuh beberapa menit.
+- Bila pendaftaran yang dimuat mencapai 5.000, halaman memberi peringatan bahwa sebagian pendaftaran mungkin tidak tampil.
+
+Data pribadi: berkas ekspor memuat data pribadi lengkap dan foto. Simpan hanya selama diperlukan, jangan dibagikan di grup umum, dan hapus setelah selesai dipakai.
+
