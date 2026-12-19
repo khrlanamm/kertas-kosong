@@ -82,7 +82,7 @@ describe("pesan galat persis kontrak (bagian 8.13)", () => {
     assert.equal(M.GALAT_KABAR_TIDAK_ADA, "Kabar tidak ditemukan.");
     assert.equal(M.GALAT_PROGRAM_DIHAPUS, "Program sedang dihapus.");
     assert.equal(M.GALAT_JUDUL_PENDEK, "Judul kabar minimal 3 karakter.");
-    assert.equal(M.GALAT_KELAS_SEMINAR, "Program seminar tidak punya kelas; kosongkan saringan kelas.");
+    assert.equal(M.GALAT_KELAS_SEMINAR, "Program seminar tidak punya kelas; kosongkan filter kelas.");
     assert.equal(M.GALAT_KELAS_TIDAK_ADA, "Kelas sasaran tidak ada di program ini.");
     assert.equal(M.GALAT_TERKUNCI_PERTANYAAN, "Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.");
     assert.equal(M.GALAT_TERKUNCI_KABAR, "Kabar ini sudah dijawab; jenis, waktu mulai, dan syarat sertifikat tidak bisa diubah.");
@@ -249,7 +249,7 @@ describe("skema masukan simpan (formulir ringkas, normalisasi, silang)", () => {
     tolak((m) => (m.sampaiMs = m.mulaiMs), "Waktu selesai harus setelah waktu mulai.");
     tolak((m) => Object.assign(m, { programId: null }), "Kabar umum hanya berupa info");
     tolak((m) => Object.assign(m, { programId: null, jenis: "info", formulir: null, sasaran: { peran: ["peserta"], kelas: [] } }), "Kabar umum hanya berupa info");
-    tolak((m) => (m.sasaran = { peran: ["tentor"], kelas: ["A"] }), "Saringan kelas hanya berlaku untuk peserta.");
+    tolak((m) => (m.sasaran = { peran: ["tentor"], kelas: ["A"] }), "Filter kelas hanya berlaku untuk peserta.");
     tolak((m) => (m.sasaran = { peran: ["admin"], kelas: [] }), "nilai tidak dikenal");
     tolak((m) => (m.sasaran = { peran: [], kelas: ["A", "A"] }), "Daftar memuat duplikat.");
     tolak((m) => (m.judul = "ab"), "panjang harus 3..120");

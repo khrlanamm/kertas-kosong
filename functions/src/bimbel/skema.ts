@@ -2817,10 +2817,10 @@ export function periksaFormulirKabar(f: unknown, jalur = "formulir"): string[] {
   return g;
 }
 
-/** Saringan kelas hanya berlaku untuk peserta: sasaran berkelas dengan saringan peran wajib memuat peserta. */
+/** Filter kelas hanya berlaku untuk peserta: sasaran berkelas dengan saringan peran wajib memuat peserta. */
 function galatSasaranKabar(s: SasaranKabar, jalur: string): string[] {
   if (s.kelas.length > 0 && s.peran.length > 0 && !s.peran.includes("peserta")) {
-    return [`${jalur}.kelas: Saringan kelas hanya berlaku untuk peserta.`];
+    return [`${jalur}.kelas: Filter kelas hanya berlaku untuk peserta.`];
   }
   return [];
 }

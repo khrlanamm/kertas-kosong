@@ -1768,7 +1768,7 @@
           "_t": "2027-03-25T01:00:00Z"
         }
       },
-      "galat": "sasaran.kelas: Saringan kelas hanya berlaku untuk peserta."
+      "galat": "sasaran.kelas: Filter kelas hanya berlaku untuk peserta."
     },
     {
       "nama": "sasaran peran ganda",

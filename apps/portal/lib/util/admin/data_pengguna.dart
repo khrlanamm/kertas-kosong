@@ -50,17 +50,25 @@ List<BarisPengguna> gabungPengguna(List<Pengguna> pengguna, List<PendaftarProgra
   return [for (final p in pengguna) BarisPengguna(pengguna: p, pendaftaran: perUid[p.uid] ?? const [])];
 }
 
-/// Saringan menu Pengguna. Saringan pendaftaran ([programId], [jenis], [peran], [status]) berlaku bersama pada SATU
-/// pendaftaran: akun cocok bila punya setidaknya satu pendaftaran yang memenuhi semuanya. Saringan akun ([peranAkun],
-/// [jenjang], [jenisKelamin], [adaFoto], [cari]) memeriksa profil akun.
-class SaringanPengguna {
-  const SaringanPengguna({
+/// Filter menu Pengguna. Filter pendaftaran berlaku bersama pada SATU pendaftaran: akun cocok bila punya setidaknya satu
+/// pendaftaran yang memenuhi semuanya. Lingkupnya satu dari empat, dijaga oleh [denganProgram], [denganJenis], dan
+/// [denganBelumMendaftar] supaya kombinasinya selalu masuk akal:
+/// - semua program ([programId] dan [jenis] null),
+/// - semua program satu jenis ([jenis] terisi, [programId] null),
+/// - satu program ([programId] terisi; [jenis] mengikuti jenis program itu),
+/// - akun yang belum mendaftar program apa pun ([belumMendaftar]; filter pendaftaran lain kosong).
+/// [peran] hanya ada di lingkup bimbel (seminar selalu peserta); memilih peran saat lingkupnya semua program mempersempit
+/// lingkup ke semua bimbel. Filter akun ([peranAkun], [jenjang], [jenisKelamin],
+/// [adaFoto], [cari]) memeriksa profil akun.
+class FilterPengguna {
+  const FilterPengguna({
     this.cari = '',
     this.peranAkun,
     this.programId,
     this.jenis,
     this.peran,
     this.status,
+    this.belumMendaftar = false,
     this.jenjang,
     this.jenisKelamin,
     this.adaFoto,
@@ -72,39 +80,91 @@ class SaringanPengguna {
   final JenisProgram? jenis;
   final PeranProgram? peran;
   final StatusPendaftar? status;
+  final bool belumMendaftar;
   final String? jenjang;
   final String? jenisKelamin;
   final bool? adaFoto;
 
-  /// Ada saringan pendaftaran yang aktif.
-  bool get adaSaringPendaftaran => programId != null || jenis != null || peran != null || status != null;
+  /// Ada filter pendaftaran yang aktif (selain [belumMendaftar]).
+  bool get adaFilterPendaftaran => programId != null || jenis != null || peran != null || status != null;
 
-  /// Jumlah saringan selain [cari] dan [peranAkun] yang aktif (untuk lencana tombol Saring).
-  int get jumlahAktif => [programId, jenis, peran, status, jenjang, jenisKelamin, adaFoto].where((v) => v != null).length;
+  /// Filter peran program tersedia di lingkup bimbel, dan di lingkup semua program (lalu menyempit ke bimbel).
+  bool get peranTersedia => !belumMendaftar && jenis != JenisProgram.seminar;
 
-  SaringanPengguna salin({
+  /// Filter status pendaftaran tidak berarti untuk akun yang belum mendaftar.
+  bool get statusTersedia => !belumMendaftar;
+
+  /// Jumlah filter aktif selain [cari]. Program dan jenisnya dihitung satu.
+  int get jumlahAktif => [
+    peranAkun,
+    programId ?? jenis ?? (belumMendaftar ? true : null),
+    peran,
+    status,
+    jenjang,
+    jenisKelamin,
+    adaFoto,
+  ].where((v) => v != null).length;
+
+  FilterPengguna _ganti({
     String? cari,
     Peran? Function()? peranAkun,
     String? Function()? programId,
     JenisProgram? Function()? jenis,
     PeranProgram? Function()? peran,
     StatusPendaftar? Function()? status,
+    bool? belumMendaftar,
     String? Function()? jenjang,
     String? Function()? jenisKelamin,
     bool? Function()? adaFoto,
-  }) => SaringanPengguna(
+  }) => FilterPengguna(
     cari: cari ?? this.cari,
     peranAkun: peranAkun == null ? this.peranAkun : peranAkun(),
     programId: programId == null ? this.programId : programId(),
     jenis: jenis == null ? this.jenis : jenis(),
     peran: peran == null ? this.peran : peran(),
     status: status == null ? this.status : status(),
+    belumMendaftar: belumMendaftar ?? this.belumMendaftar,
     jenjang: jenjang == null ? this.jenjang : jenjang(),
     jenisKelamin: jenisKelamin == null ? this.jenisKelamin : jenisKelamin(),
     adaFoto: adaFoto == null ? this.adaFoto : adaFoto(),
   );
 
-  /// Pendaftaran [d] memenuhi semua saringan pendaftaran.
+  FilterPengguna denganCari(String v) => _ganti(cari: v);
+  FilterPengguna denganPeranAkun(Peran? v) => _ganti(peranAkun: () => v);
+  FilterPengguna denganJenjang(String? v) => _ganti(jenjang: () => v);
+  FilterPengguna denganJenisKelamin(String? v) => _ganti(jenisKelamin: () => v);
+  FilterPengguna denganAdaFoto(bool? v) => _ganti(adaFoto: () => v);
+  FilterPengguna denganStatus(StatusPendaftar? v) => statusTersedia ? _ganti(status: () => v) : this;
+  FilterPengguna denganPeran(PeranProgram? v) {
+    if (v == null) return _ganti(peran: () => null);
+    if (!peranTersedia) return this;
+    return _ganti(peran: () => v, jenis: () => JenisProgram.bimbel);
+  }
+
+  /// Lingkup satu program. Jenis mengikuti program; peran dihapus bila program itu seminar.
+  FilterPengguna denganProgram(ProgramBimbel p) => _ganti(
+    programId: () => p.id,
+    jenis: () => p.jenis,
+    peran: () => p.jenis == JenisProgram.bimbel ? peran : null,
+    belumMendaftar: false,
+  );
+
+  /// Lingkup semua program satu jenis, atau semua program bila [j] null. Peran tetap hanya bila lingkupnya bimbel.
+  FilterPengguna denganJenis(JenisProgram? j) => _ganti(
+    programId: () => null,
+    jenis: () => j,
+    peran: () => j == JenisProgram.bimbel ? peran : null,
+    belumMendaftar: false,
+  );
+
+  /// Lingkup akun yang belum mendaftar program apa pun; filter pendaftaran lain dikosongkan.
+  FilterPengguna denganBelumMendaftar() =>
+      _ganti(programId: () => null, jenis: () => null, peran: () => null, status: () => null, belumMendaftar: true);
+
+  /// Hapus semua filter kecuali [cari].
+  FilterPengguna get kosong => FilterPengguna(cari: cari);
+
+  /// Pendaftaran [d] memenuhi semua filter pendaftaran.
   bool pendaftaranCocok(PendaftaranPengguna d) =>
       (programId == null || d.programId == programId) &&
       (jenis == null || d.jenis == jenis) &&
@@ -118,10 +178,19 @@ class SaringanPengguna {
       (adaFoto == null || p.adaFoto == adaFoto) &&
       cocokCari([p.nama, p.email, p.noHp, labelJenjang[p.jenjang], instansi(p.isiProfil), p.kota, p.negara, p.instagram], cari);
 
-  bool cocok(BarisPengguna b) => akunCocok(b.pengguna) && (!adaSaringPendaftaran || b.pendaftaran.any(pendaftaranCocok));
+  bool cocok(BarisPengguna b) =>
+      akunCocok(b.pengguna) &&
+      (belumMendaftar ? b.pendaftaran.isEmpty : !adaFilterPendaftaran || b.pendaftaran.any(pendaftaranCocok));
 
-  /// Pendaftaran [b] yang ikut ditampilkan dan diekspor: yang cocok saringan pendaftaran, atau semuanya bila tidak ada.
-  List<PendaftaranPengguna> pendaftaranTampil(BarisPengguna b) => adaSaringPendaftaran ? b.pendaftaran.where(pendaftaranCocok).toList() : b.pendaftaran;
+  /// Pendaftaran [b] yang ikut ditampilkan dan diekspor: yang cocok filter pendaftaran, atau semuanya bila tidak ada.
+  List<PendaftaranPengguna> pendaftaranTampil(BarisPengguna b) => adaFilterPendaftaran ? b.pendaftaran.where(pendaftaranCocok).toList() : b.pendaftaran;
 
   List<BarisPengguna> terapkan(List<BarisPengguna> semua) => semua.where(cocok).toList();
+
+  /// Banyak akun di [semua] yang cocok dengan filter ini. Untuk angka di tiap pilihan filter: panggil pada filter yang
+  /// sudah diganti satu pilihannya, dengan [semua] yang sudah disaring kata cari (lihat [tanpaCari]).
+  int hitung(List<BarisPengguna> semua) => semua.where(cocok).length;
+
+  /// Filter yang sama tanpa kata cari, untuk menghitung angka pilihan pada daftar yang sudah dicari sekali.
+  FilterPengguna get tanpaCari => _ganti(cari: '');
 }

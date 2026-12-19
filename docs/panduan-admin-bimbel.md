@@ -167,7 +167,7 @@ Program terbit tampil di portal bagi semua akun yang sudah memverifikasi email, 
 Buka langkah **Pendaftar**.
 
 1. Pilih peran: **Peserta**, **Tentor**, atau **Fasilitator**. Angka di sebelahnya adalah jumlah pendaftar peran itu.
-2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, tidak diterima, dan pemakaian kuota. Gunakan pencarian dan saringan **Status**, **Kelas**, dan **Urutan**.
+2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, tidak diterima, dan pemakaian kuota. Gunakan pencarian dan filter **Status**, **Kelas**, dan **Urutan**.
 3. Ketuk satu baris untuk membuka panel detail. Isinya:
    - Foto (bimbel dan seminar). Tidak langsung dimuat; tekan **Tampilkan foto**. Yang tampil adalah Foto Profil terbaru pendaftar, jadi foto yang diganti setelah mendaftar langsung terlihat. Pendaftaran bimbel juga menyimpan foto saat mendaftar; tekan **Lihat foto saat mendaftar** untuk membandingkannya. Setelah tampil, **Unduh foto** menyimpan berkasnya (persegi 1080 x 1080 untuk foto yang diunggah sejak 10 Desember 2026).
    - Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta juga izin orang tua atau walinya. Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto pendaftar.
@@ -296,7 +296,7 @@ Di hari acara:
 3. Di perangkat kedua, buka langkah **Absen** (atau **Buka layar QR** tanpa mode layar bersama). Angka "X dari Y peserta sudah hadir", rincian cara hadir (QR, kode, dicatat admin), dan daftar **Belum hadir** berubah sendiri setiap ada yang absen.
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen di portal dan mengetik kode 6 digit dari layar.
 5. Peserta yang tidak bisa memindai: cari namanya di kolom pencarian, lalu tekan **Tandai hadir**. Pendaftar yang masih menunggu tampil dengan petunjuk "Terima dulu di langkah Pendaftar" dan belum bisa ditandai.
-6. Hadir yang salah: buka saringan **Sudah hadir**, lalu tekan **Hapus hadir** pada nama itu dan konfirmasi.
+6. Hadir yang salah: buka filter **Sudah hadir**, lalu tekan **Hapus hadir** pada nama itu dan konfirmasi.
 7. Bila kode bocor ke luar ruangan, tekan **Putar ulang kode**. Kode lama langsung mati; yang sudah hadir tidak terpengaruh.
 8. Setelah sesi absen selesai, tekan **Tutup absen** dan konfirmasi. Yang sudah hadir tetap tercatat.
 9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah atau kampus, status pendaftaran, hadir atau tidak, jam hadir, dan caranya). Berkas ini tidak memuat nomor WhatsApp, username Instagram, alamat, atau tanggal lahir; data lengkap ada di CSV langkah **Pendaftar**.
@@ -315,14 +315,14 @@ Batasan saat ini: tidak ada pengingat otomatis untuk menutup absen; absen tertut
 
 Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada tautan Meet, sudah ada rekaman, absen pernah dibuka, dan absen terbuka sekarang. Di bawahnya tabel **Kehadiran per pertemuan**:
 
-- Saring dengan **Fase**, **Kelas**, dan **Mapel**.
+- Filter dengan **Fase**, **Kelas**, dan **Mapel**.
 - Tekan **Muat hitungan** untuk membaca jumlah hadir semua pertemuan yang tampil, atau ketuk satu baris untuk memuat satu pertemuan. Hitungan membaca paling banyak 300 absen per pertemuan.
 - **Ekspor CSV pertemuan** dan **Ekspor kehadiran** mengunduh berkas CSV. Ekspor kehadiran memuat waktu absen tiap peserta.
 - Di tiap baris: **Buka layar QR**, **Muat ulang hitungan**, dan **Reset kunci percobaan**. Reset menghapus kunci peserta yang terkunci karena terlalu banyak salah kode. Kolom ID peserta boleh dikosongkan: kosong berarti semua peserta di pertemuan itu.
 
 ### 10.2 Peringkat dan koreksi poin
 
-Langkah **Peringkat** menampilkan papan peringkat dengan saringan **Semua kelas**, **Kelas A**, dan seterusnya.
+Langkah **Peringkat** menampilkan papan peringkat dengan filter **Semua kelas**, **Kelas A**, dan seterusnya.
 
 - **Koreksi poin** pada satu peserta: isi **Perubahan poin** (bilangan bulat selain 0, misalnya 5 atau -3, paling banyak 1000) dan **Alasan** (paling sedikit 3 karakter), lalu **Simpan koreksi**. Koreksi tercatat dan terlihat oleh peserta itu. Koreksi tidak boleh membuat poin menjadi negatif.
 - **Hitung ulang peringkat** memeriksa ulang poin semua peserta dari catatan absen, koreksi, abstrak, dan hadiah, memperbaiki yang tidak cocok, dan menyegarkan nama tampil. Pakai setelah mengganti **Nama di papan peringkat** atau bila angka terlihat janggal. Prosesnya bisa memakan beberapa menit; jangan tutup halaman.
@@ -425,11 +425,11 @@ Admin juga bisa menyumbang soal. Di menu **Bank soal**, tekan **Soal baru**, pil
 
 Admin memeriksa di menu **Bank soal**:
 
-1. Pilih tab **Diajukan**, **Perlu revisi**, **Disetujui**, **Draf**, atau **Semua**, lalu saring dengan **Mapel** bila perlu. Tab **Diajukan**, **Perlu revisi**, dan **Draf** menampilkan jumlah soalnya; "300+" berarti lebih dari 300 soal, dan hanya 300 yang terbaru yang dimuat. Untuk mencari soal tertentu, ketik sebagian teks soal atau nama penulis di kolom **Cari teks soal atau penulis**.
+1. Pilih tab **Diajukan**, **Perlu revisi**, **Disetujui**, **Draf**, atau **Semua**, lalu filter dengan **Mapel** bila perlu. Tab **Diajukan**, **Perlu revisi**, dan **Draf** menampilkan jumlah soalnya; "300+" berarti lebih dari 300 soal, dan hanya 300 yang terbaru yang dimuat. Untuk mencari soal tertentu, ketik sebagian teks soal atau nama penulis di kolom **Cari teks soal atau penulis**.
 2. Ketuk satu soal untuk membuka **Tinjau soal**. Bagian "Tampilan peserta (dengan kunci dan pembahasan)" menunjukkan soalnya seperti yang dilihat peserta.
 3. Putuskan:
    - **Setujui**. Soal yang belum lengkap tidak bisa disetujui.
-   - **Setujui & berikutnya** (hanya untuk soal yang diajukan, bila masih ada soal lain di antrean): menyetujui soal ini lalu langsung membuka soal berikutnya di tab **Diajukan**, dengan saringan mapel yang sama. Setelah soal terakhir disetujui, halaman kembali ke daftar dengan pesan "Soal disetujui. Antrean sudah habis.".
+   - **Setujui & berikutnya** (hanya untuk soal yang diajukan, bila masih ada soal lain di antrean): menyetujui soal ini lalu langsung membuka soal berikutnya di tab **Diajukan**, dengan filter mapel yang sama. Setelah soal terakhir disetujui, halaman kembali ke daftar dengan pesan "Soal disetujui. Antrean sudah habis.".
    - **Minta revisi**: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya dan bisa mengajukan lagi.
    - **Ubah isi** lalu **Simpan perubahan**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar. Di layar lebar, formulir dan pratinjau tampil berdampingan.
    - **Kembalikan ke diajukan** untuk soal yang sudah diputuskan.
@@ -517,7 +517,7 @@ Sebelum mengisi, minta izin orangnya lebih dulu. Foto, nama, kampus, fakultas, j
 Menambah atau mengubah:
 
 1. Buka menu **Alumni**, lalu tekan **Tambah alumni**.
-2. Isi **Nama**, **Kampus**, dan **Jurusan** (wajib), serta **Fakultas**, **Program studi**, dan **Label** bila ada. Di bagian **Kontak (tidak wajib)** isi kontak yang boleh dibagikan: **Nomor WhatsApp**, **Email**, **Username Instagram**, dan **Username TikTok** (boleh ditulis dengan `@` atau ditempel tautan profilnya). Semua kontak boleh kosong; tiap kontak yang terisi menjadi tombol di kartu peserta. Label misalnya "Alumni Bimbel Ayo Kuliah 2024". Saat mengetik kampus atau jurusan, pilih ejaan yang sudah muncul di saran supaya saringan di halaman peserta tetap rapi.
+2. Isi **Nama**, **Kampus**, dan **Jurusan** (wajib), serta **Fakultas**, **Program studi**, dan **Label** bila ada. Di bagian **Kontak (tidak wajib)** isi kontak yang boleh dibagikan: **Nomor WhatsApp**, **Email**, **Username Instagram**, dan **Username TikTok** (boleh ditulis dengan `@` atau ditempel tautan profilnya). Semua kontak boleh kosong; tiap kontak yang terisi menjadi tombol di kartu peserta. Label misalnya "Alumni Bimbel Ayo Kuliah 2024". Saat mengetik kampus atau jurusan, pilih ejaan yang sudah muncul di saran supaya filter di halaman peserta tetap rapi.
 3. Pilih foto bila ada, lalu atur potongannya di dialog **Potong foto** dan tekan **Pakai foto**. Foto disimpan persegi, paling besar 1080 x 1080. **Lihat contoh foto** menunjukkan foto yang pas: wajah jelas, gaya bebas, tidak terlalu dekat.
 4. Nyalakan **Konselor jurusan** untuk orang yang tampil di bagian atas. Konselor tidak diulang di daftar alumni di bawahnya.
 5. Centang persetujuan, lalu simpan.
@@ -534,7 +534,7 @@ Kabar adalah pengumuman di portal. Anggota melihatnya di ikon lonceng di bilah a
 
 Ada dua macam kabar:
 
-- Kabar program dibuat di langkah **Kabar** editor program (bimbel dan seminar). Kabar ini untuk anggota diterima program itu, bisa disaring per peran dan kelas, dan bisa berupa **Info** atau **Formulir**.
+- Kabar program dibuat di langkah **Kabar** editor program (bimbel dan seminar). Kabar ini untuk anggota diterima program itu, bisa difilter per peran dan kelas, dan bisa berupa **Info** atau **Formulir**.
 - Kabar umum dibuat di menu **Kabar** admin (di ponsel: **Lainnya**, lalu **Kabar**). Kabar ini tampil untuk semua akun portal yang sudah berprofil, misalnya jadwal libur atau pemeliharaan. Kabar umum hanya berupa info, tanpa sasaran dan tanpa formulir.
 
 Membuat kabar:
@@ -542,7 +542,7 @@ Membuat kabar:
 1. Tekan **Buat kabar**.
 2. Isi **Judul** (3 sampai 120 karakter) dan **Isi kabar** (Markdown, paling banyak 5000 karakter). **Sisipkan peringkat tryout** menyisipkan tabel nilai tertinggi sebuah tryout program ini: pilih **Tryout** dan **Jumlah teratas**, lalu tekan **Sisipkan**. Nama di tabel ditulis singkat, dan hanya sesi yang sudah berskor yang masuk. Hitung skor tryout dulu di halaman **Hasil** tryout.
 3. Di bagian **Tampil**, pilih **Info** atau **Formulir**, nyalakan **Tampilkan sebagai popup** bila perlu, lalu atur **Mulai** dan **Selesai** (WIB). Kabar baru mulai saat dibuat. Tanpa waktu selesai, kabar tampil terus dan formulir tetap dibuka.
-4. Di bagian **Sasaran**, centang peran dan kelas. Tanpa centang, kabar berlaku untuk semua anggota diterima. Saringan kelas hanya berlaku untuk peserta. Sasaran mengatur siapa yang melihat kabar di halaman **Kabar**, lonceng, popup, dan formulir. Namun semua anggota diterima program secara teknis tetap bisa membaca setiap kabar yang sudah terbit, jadi jangan menulis hal rahasia untuk sebagian orang saja.
+4. Di bagian **Sasaran**, centang peran dan kelas. Tanpa centang, kabar berlaku untuk semua anggota diterima. Filter kelas hanya berlaku untuk peserta. Sasaran mengatur siapa yang melihat kabar di halaman **Kabar**, lonceng, popup, dan formulir. Namun semua anggota diterima program secara teknis tetap bisa membaca setiap kabar yang sudah terbit, jadi jangan menulis hal rahasia untuk sebagian orang saja.
 5. Untuk formulir, susun pertanyaannya di bagian **Formulir** (lihat di bawah).
 6. Tekan **Simpan**. Kabar tersimpan sebagai draf dan belum terlihat anggota.
 7. Tekan **Terbitkan**. Bila ada perubahan yang belum disimpan, perubahan disimpan dulu.
@@ -641,11 +641,13 @@ Data pribadi: tautan berkas hanya dibaca server dan tidak ikut di unduhan **Data
 Menu **Pengguna** (`/admin/pengguna`) memuat semua akun portal beserta pendaftarannya di semua program (A-182).
 
 - Setiap kartu menampilkan Foto Profil terbaru (atau inisial bila belum ada), kontak, profil singkat, dan pendaftaran akun itu, misalnya "Bimbel UTBK 2027 · Fasilitator · Diterima". Pendaftaran lebih dari tiga diringkas menjadi "+n lagi". Foto dimuat hanya untuk kartu yang tampil, sepuluh akun per panggilan.
-- Cari menurut nama, email, nomor WhatsApp, Instagram, status, sekolah, kampus, atau kota. Chip **Semua**, **Siswa**, dan **Admin** menyaring peran akun.
-- **Saringan lanjutan** berisi Program, Jenis program, Peran di program, Status pendaftaran, Status pendidikan, Jenis kelamin, dan Foto Profil. Saringan program, jenis, peran, dan status berlaku bersama pada SATU pendaftaran. Contoh: Program = Bimbel UTBK 2027 dan Peran = Fasilitator menampilkan fasilitator program itu saja, bukan peserta program itu yang pernah menjadi fasilitator di program lain. Label pendaftaran di kartu juga ikut saringan ini.
+- Cari menurut nama, email, nomor WhatsApp, Instagram, status, sekolah, kampus, atau kota.
+- Di bawah kolom cari ada satu baris filter: **Peran akun**, **Program**, **Peran di program**, **Status pendaftaran**, **Status pendidikan**, **Jenis kelamin**, dan **Foto Profil**. Ketuk satu filter untuk memilih; tiap pilihan menunjukkan jumlah akun yang cocok dengan filter lain yang sedang dipakai. Filter yang dipakai berubah warna dan menampilkan pilihannya, mis. "Program: Bimbel Ayo Kuliah 2027"; tekan tanda silang untuk menghapusnya, atau **Hapus semua filter**.
+- Jenis program dipilih lewat filter **Program**: **Semua program**, **Belum mendaftar program**, **Semua bimbel**, satu program bimbel, **Semua seminar**, atau satu seminar. Jadi program dan jenisnya tidak bisa bertentangan. Seminar hanya punya peserta, jadi **Peran di program** tidak tampil untuk seminar; memilih peran saat **Semua program** mengubah Program menjadi **Semua bimbel**. **Status pendaftaran** tidak tampil untuk **Belum mendaftar program**.
+- Filter program, peran, dan status berlaku bersama pada SATU pendaftaran. Contoh: Program = Bimbel UTBK 2027 dan Peran = Fasilitator menampilkan fasilitator program itu saja, bukan peserta program itu yang pernah menjadi fasilitator di program lain. Label pendaftaran di kartu juga hanya menampilkan pendaftaran yang cocok.
 - Ketuk kartu untuk detail: foto besar, semua isi profil, dan daftar pendaftaran. Ketuk satu pendaftaran untuk membuka tab Pendaftar program itu.
 - **Ekspor** (dengan jumlah, mis. "Ekspor (12)") mengunduh tepat sejumlah akun yang sedang tampil sebagai `data-pengguna-<tanggal>.zip`. Isinya:
-  - `data-pengguna.xlsx` dengan lembar **Pengguna** (satu baris per akun, profil terbaru, kolom **File foto**) dan lembar **Pendaftaran** (satu baris per pendaftaran yang cocok saringan). Bila saringan Program dipilih, lembar Pendaftaran menambah satu kolom per pertanyaan pendaftaran program itu (hanya peran yang dipilih, bila Peran dipilih).
+  - `data-pengguna.xlsx` dengan lembar **Pengguna** (satu baris per akun, profil terbaru, kolom **File foto**) dan lembar **Pendaftaran** (satu baris per pendaftaran yang cocok filter). Bila filter Program dipilih, lembar Pendaftaran menambah satu kolom per pertanyaan pendaftaran program itu (hanya peran yang dipilih, bila Peran dipilih).
   - Folder `foto/` berisi Foto Profil terbaru, bernama `<No>_<nama>.jpg` (No = nomor baris di lembar Pengguna). Kolom **File foto** berisi jalur itu sebagai tautan. Ekstrak ZIP dulu, lalu buka xlsx dari folder hasil ekstrak, supaya tautan foto terbuka.
   - Pengambilan foto bisa dibatalkan. Ekspor ratusan akun berfoto butuh beberapa menit.
 - Bila pendaftaran yang dimuat mencapai 5.000, halaman memberi peringatan bahwa sebagian pendaftaran mungkin tidak tampil.

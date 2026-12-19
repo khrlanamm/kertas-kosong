@@ -579,7 +579,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
                         ? 'Pendaftar yang ditolak muncul di sini.'
                         : (p.bimbel ? 'Pendaftar ${_peran.label.toLowerCase()} muncul di sini setelah mereka mendaftar lewat portal.' : 'Pendaftar muncul di sini setelah siswa mendaftar lewat portal.'),
                   )
-                : const Kosong(ikon: Icons.search_off, judul: 'Tidak ada yang cocok', pesan: 'Ubah kata kunci atau saringan untuk melihat pendaftar lain.'),
+                : const Kosong(ikon: Icons.search_off, judul: 'Tidak ada yang cocok', pesan: 'Ubah kata kunci atau filter untuk melihat pendaftar lain.'),
           );
         }
         final d = daftar[i - 2];

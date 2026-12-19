@@ -460,7 +460,7 @@ void main() {
       expect(f.pertanyaan.single.label, 'Apa?');
       expect(f.pertanyaan.single.opsi.first.label, 'Ya');
       expect(f.syaratSertifikat, isFalse);
-      expect(galatSasaranKabar(const SasaranKabar(peran: ['tentor'], kelas: ['A'])), 'Saringan kelas hanya berlaku untuk peserta.');
+      expect(galatSasaranKabar(const SasaranKabar(peran: ['tentor'], kelas: ['A'])), 'Filter kelas hanya berlaku untuk peserta.');
       expect(galatSasaranKabar(const SasaranKabar(peran: ['peserta', 'tentor'], kelas: ['A'])), isNull);
       expect(ringkasSasaran(const SasaranKabar()), 'Semua anggota');
       expect(ringkasSasaran(const SasaranKabar(peran: ['peserta'], kelas: ['A', 'B'])), 'Peserta · Kelas A, B');

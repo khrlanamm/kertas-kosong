@@ -323,7 +323,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
         ],
         const SizedBox(height: Jarak.s3),
         if (tampil.isEmpty)
-          const Kosong(ikon: Icons.filter_alt_off, judul: 'Tidak ada pertemuan yang cocok', pesan: 'Ubah penyaring fase, kelas, atau mapel.')
+          const Kosong(ikon: Icons.filter_alt_off, judul: 'Tidak ada pertemuan yang cocok', pesan: 'Ubah filter fase, kelas, atau mapel.')
         else
           for (final p in tampil)
             BarisPertemuan(
