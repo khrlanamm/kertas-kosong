@@ -1,7 +1,7 @@
 import { tanpaGalatMentah } from "../absen/galat.js";
 import type { Pengendali } from "../kirim.js";
 import { AKSI } from "../skema.js";
-import { ambilBerkasJawaban, hapus, hasil, simpan, tarik, terbit } from "./admin.js";
+import { ambilBerkasJawaban, hapus, hasil, penerimaanSimpan, simpan, tarik, terbit } from "./admin.js";
 import { ambilBerkas, jawab } from "./anggota.js";
 import {
   sertifikatCabut,
@@ -29,6 +29,8 @@ const pengendaliMentah: Readonly<Record<AksiKelolaKabar, Pengendali>> = {
   hapus,
   hasil,
   ambilBerkasJawaban,
+  // Pesan penerimaan (A-183), admin saja.
+  penerimaanSimpan,
   // Anggota (kabar/anggota.ts).
   jawab,
   ambilBerkas,

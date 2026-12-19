@@ -59,7 +59,7 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 |---|---|
 | **Info** | judul, deskripsi Markdown, nama di papan peringkat (singkat atau lengkap), tanggal berakhir; seminar: waktu dan tempat acara |
 | **Struktur** | kelas, mapel (preset 7 mapel UTBK), fase bertanggal, dan pembuatan pertemuan; di layar lebar satu mapel dan satu fase per baris |
-| **Pendaftaran** | satu tab per peran (**Peserta**, **Tentor**, **Fasilitator**, dengan lencana bila ada galat atau butir kesiapan): buka, tutup, kuota, seleksi, status yang boleh mendaftar, info, panduan, pertanyaan (teks, pilihan, unggah gambar, unggah PDF), dan tautan pendaftaran yang bisa disalin |
+| **Pendaftaran** | satu tab per peran (**Peserta**, **Tentor**, **Fasilitator**, dengan lencana bila ada galat atau butir kesiapan): buka, tutup, kuota, seleksi, status yang boleh mendaftar, info, panduan, pertanyaan (teks, pilihan, unggah gambar, unggah PDF), tautan pendaftaran yang bisa disalin, dan kartu **Pesan penerimaan** per peran (pengumuman dengan tombol konfirmasi atau formulir; popup bagi yang diterima sampai ditanggapi, A-183) |
 | **Pendaftar** | daftar per peran, Foto Profil terbaru (dengan pilihan foto saat mendaftar), profil saat mendaftar beserta kolom yang diubah sesudahnya (**Profil terbaru**, A-181), jawaban berikut berkasnya, terima, tolak, bagi kelas, catatan, CSV berisi data lengkap, hapus pendaftar; aksi untuk baris terpilih ada di bilah bawah |
 | **Absen** | hanya seminar: buka, tutup, dan putar ulang absen, buka layar QR, daftar hadir langsung, tandai atau hapus hadir, CSV daftar hadir |
 | **Penempatan** | menempatkan tentor dan fasilitator di slot kelas dan mapel, saringan mapel (**Belum lengkap**, **Diubah**), peringatan ringan yang dilipat |

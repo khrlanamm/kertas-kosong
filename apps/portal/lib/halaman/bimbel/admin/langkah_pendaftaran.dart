@@ -19,6 +19,7 @@ import '../../../widget/spanduk.dart';
 import '../../../widget/tab_bagian.dart';
 import '../../../widget/umum.dart';
 import 'editor_pertanyaan.dart';
+import 'kabar/pesan_penerimaan.dart';
 import 'widget_program.dart';
 
 /// Sisi terpanjang gambar penjelas pertanyaan setelah diperkecil.
@@ -549,6 +550,14 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
             const SizedBox(height: Jarak.s4),
             const SizedBox(height: Jarak.s1),
             BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),
+            const SizedBox(height: Jarak.s6),
+            // Pesan penerimaan (A-183) disimpan sendiri, terpisah dari tombol Simpan pendaftaran di atas.
+            KartuPesanPenerimaan(
+              key: ValueKey('penerimaan-${terpilih.peran.nilai}'),
+              program: _p,
+              peran: terpilih.peran,
+              bacaSaja: widget.konteks.bacaSaja,
+            ),
             const SizedBox(height: Jarak.s10),
           ],
         ),

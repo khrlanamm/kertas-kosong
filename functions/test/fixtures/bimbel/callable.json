@@ -2282,6 +2282,61 @@
           }
         ]
       }
+    },
+    {
+      "nama": "pesan penerimaan pengumuman (A-183)",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "fasilitator",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [],
+        "labelKonfirmasi": "Sudah bergabung grup"
+      }
+    },
+    {
+      "nama": "pesan penerimaan formulir (A-183)",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [
+          {
+            "id": "ukuran",
+            "label": "Ukuran kaos",
+            "jenis": "pilihan",
+            "wajib": true,
+            "opsi": [
+              {
+                "id": "m",
+                "label": "M"
+              },
+              {
+                "id": "l",
+                "label": "L"
+              }
+            ]
+          }
+        ],
+        "labelKonfirmasi": null
+      }
+    },
+    {
+      "nama": "pesan penerimaan tersimpan",
+      "callable": "kelolaKabar",
+      "aksi": "penerimaanSimpan",
+      "arah": "keluaran",
+      "data": {
+        "id": "penerimaan-fasilitator",
+        "dibuat": true
+      }
     }
   ],
   "tidakSah": [
@@ -8492,6 +8547,86 @@
           "u8",
           "u9",
           "u10"
+        ]
+      }
+    },
+    {
+      "nama": "pesan penerimaan: pengumuman tanpa label",
+      "galat": "labelKonfirmasi",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "fasilitator",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [],
+        "labelKonfirmasi": null
+      }
+    },
+    {
+      "nama": "pesan penerimaan: formulir dengan label",
+      "galat": "labelKonfirmasi",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "peserta",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [
+          {
+            "id": "ukuran",
+            "label": "Ukuran kaos",
+            "jenis": "pilihan",
+            "wajib": true,
+            "opsi": [
+              {
+                "id": "m",
+                "label": "M"
+              },
+              {
+                "id": "l",
+                "label": "L"
+              }
+            ]
+          }
+        ],
+        "labelKonfirmasi": "Kirim"
+      }
+    },
+    {
+      "nama": "pesan penerimaan: peran tidak dikenal",
+      "galat": "peran",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "admin",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [],
+        "labelKonfirmasi": "Sudah bergabung grup"
+      }
+    },
+    {
+      "nama": "pesan penerimaan: kelas tidak dikenal di masukan",
+      "galat": "kelas",
+      "callable": "kelolaKabar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "penerimaanSimpan",
+        "programId": "prog-uji-2027",
+        "peran": "fasilitator",
+        "judul": "Selamat bergabung, fasilitator",
+        "isi": "Gabung grup WhatsApp fasilitator: https://chat.whatsapp.com/contoh",
+        "pertanyaan": [],
+        "labelKonfirmasi": "Sudah bergabung grup",
+        "kelas": [
+          "A"
         ]
       }
     }

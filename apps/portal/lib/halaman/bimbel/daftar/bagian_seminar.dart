@@ -15,6 +15,7 @@ import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenit
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import '../../kabar/tombol_pesan_penerimaan.dart';
 import 'form/penyedia_daftar.dart';
 
 /// Seminar di beranda (`/daftar` dan beranda anggota, A-171): spanduk absen yang sedang dibuka, lalu kartu **Seminar** berisi
@@ -190,6 +191,7 @@ class _BarisSeminar extends StatelessWidget {
                 StatusPendaftar.ditolak => Nada.bahaya,
               },
             ),
+          if (status == StatusPendaftar.diterima) TombolPesanPenerimaan(programId: p.id, jarakAtas: Jarak.s2),
           // Konsultasi Jurusan (A-179): pendaftar diterima seminar yang membukanya.
           if (status == StatusPendaftar.diterima && p.konsultasiTerbuka) ...[
             const SizedBox(height: Jarak.s2),

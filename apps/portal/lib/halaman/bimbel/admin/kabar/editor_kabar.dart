@@ -411,6 +411,13 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     final isian = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (k != null && k.penerimaan) ...[
+          const Spanduk(
+            nada: Nada.info,
+            pesan: 'Ini pesan penerimaan. Ubah, aktifkan, atau nonaktifkan dari langkah Pendaftaran, tab peran yang sama. Tanggapan bisa dilihat di tab Hasil.',
+          ),
+          const SizedBox(height: Jarak.s3),
+        ],
         if (k != null && (k.otomatis || k.berformulir))
           Padding(
             padding: const EdgeInsets.only(bottom: Jarak.s1),

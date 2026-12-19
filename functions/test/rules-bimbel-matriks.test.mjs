@@ -807,7 +807,7 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   }
 
   // Kolom.
-  serangan("alumni: kolom tak dikenal ditolak", A, false, buatAlumni(sah({ email: "rina@contoh.id" })));
+  serangan("alumni: kolom tak dikenal ditolak", A, false, buatAlumni(sah({ alamat: "Jl. Mawar 1" })));
   serangan("alumni: kolom tak dikenal saat ubah ditolak", A, false, ubahAlumni({ catatan: "x", ...jejak() }));
   {
     const { label: _label, ...tanpaLabel } = sah();

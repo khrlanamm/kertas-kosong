@@ -196,7 +196,7 @@ Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-mas
 | `kelolaPresensi` | `buka`, `tutup`, `bonus`, `manual`, `hapusHadir`, `cariPeserta`, `koreksi`, `resetCoba`, `bukaSeminar`, `tutupSeminar`, `hadirSeminar`, `hapusHadirSeminar`, `kampanyeSimpan`, `hadiahAtur`, `kampanyeBatal`, `geserJadwal` |
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
-| `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `jawab`, `ambilBerkas`, `sertifikatCalon`, `sertifikatSiapkan`, `sertifikatUbah`, `sertifikatTautan`, `sertifikatCabut`, `sertifikatDaftar`, `sertifikatTambahan`, `sertifikatSambung`, `sertifikatHapus`, `sertifikatBuka` |
+| `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `penerimaanSimpan`, `jawab`, `ambilBerkas`, `sertifikatCalon`, `sertifikatSiapkan`, `sertifikatUbah`, `sertifikatTautan`, `sertifikatCabut`, `sertifikatDaftar`, `sertifikatTambahan`, `sertifikatSambung`, `sertifikatHapus`, `sertifikatBuka` |
 | `ambilFoto` | `akun`, `akunSimpan`, `jawaban`, `akunAdmin` |
 
 ### 6.3 Ketentuan umum

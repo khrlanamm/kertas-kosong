@@ -245,6 +245,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
       "hapus",
       "hasil",
       "ambilBerkasJawaban",
+      "penerimaanSimpan",
       "jawab",
       "ambilBerkas",
       "sertifikatCalon",
@@ -300,7 +301,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.deepEqual([...S.ENUM.statusKabar], ["draf", "terbit", "ditarik"]);
     assert.deepEqual([...S.ENUM.jenisKabar], ["info", "formulir"]);
     assert.deepEqual([...S.ENUM.jenisPertanyaanKabar], ["pilihan", "teks", "berkas"]);
-    assert.deepEqual([...S.ENUM.sumberKabar], ["admin", "jadwal"]);
+    assert.deepEqual([...S.ENUM.sumberKabar], ["admin", "jadwal", "penerimaan"]);
     assert.deepEqual([...S.ENUM.statusSertifikat], ["aktif", "dicabut"]);
     assert.deepEqual([...S.ENUM.alasanSertifikat], ["dicabut", "belumTerbuka", "belumAdaBerkas", "survei"]);
     assert.deepEqual([...S.ENUM.alasanLewatSertifikat], ["bukanAnggota", "belumHadir", "sudahAda", "nomorDipakai", "tidakAda", "dicabut"]);

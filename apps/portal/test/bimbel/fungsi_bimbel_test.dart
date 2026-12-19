@@ -187,6 +187,14 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
       formulir: d['formulir'] == null ? null : FormulirKabar.dariMap(d['formulir']),
     );
   },
+  'kelolaKabar.penerimaanSimpan': (f, d) => f.simpanPenerimaan(
+    programId: d['programId'] as String,
+    peran: d['peran'] as String,
+    judul: d['judul'] as String,
+    isi: d['isi'] as String,
+    pertanyaan: [for (final p in d['pertanyaan'] as List) PertanyaanKabar.dariMap(p)],
+    labelKonfirmasi: d['labelKonfirmasi'] as String? ?? '',
+  ),
   'kelolaKabar.terbit': (f, d) => f.terbitkanKabar(d['programId'] as String?, d['id'] as String),
   'kelolaKabar.tarik': (f, d) => f.tarikKabar(d['programId'] as String?, d['id'] as String),
   'kelolaKabar.hapus': (f, d) => f.hapusKabar(d['programId'] as String?, d['id'] as String),
@@ -489,6 +497,7 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
   },
   'waktuServer': (h, o) => expect(h, o['sekarangMs']),
   'kelolaKabar.simpan': (h, o) => expect(h, o['dibuat']),
+  'kelolaKabar.penerimaanSimpan': (h, o) => expect(h, o['id']),
   'kelolaKabar.terbit': (h, o) => expect((h as StatusKabar).nilai, o['status']),
   'kelolaKabar.tarik': (h, o) => expect((h as StatusKabar).nilai, o['status']),
   'kelolaKabar.hapus': (h, o) => expect(h, o['dihapus']),

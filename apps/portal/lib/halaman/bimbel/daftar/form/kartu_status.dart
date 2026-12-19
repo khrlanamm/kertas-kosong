@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/bimbel/model_anggota.dart';
 import '../../../../data/model.dart' show JenisProgram, StatusPendaftar;
 import '../../../../tema.dart';
+import '../../../kabar/tombol_pesan_penerimaan.dart';
 
 /// Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama (server: `GALAT_DITOLAK`), jadi pesannya menyebut aturan itu.
 const String _sesudahDitolak = 'Kamu tidak bisa mendaftar lagi di program ini. Bila menurutmu ada kekeliruan, hubungi panitia.';
@@ -65,6 +66,8 @@ class KartuStatusDaftar extends StatelessWidget {
                     const SizedBox(height: Jarak.s2),
                     Text('Catatan panitia: ${saya.catatanAdmin}', style: tema.bodyMedium?.copyWith(color: nada.teks)),
                   ],
+                  // Pesan penerimaan (A-183): tampil hanya bila program punya pesan aktif untuk peran ini.
+                  if (saya.status == StatusPendaftar.diterima) TombolPesanPenerimaan(programId: saya.programId, jarakAtas: Jarak.s3),
                   if (aksi != null) ...[const SizedBox(height: Jarak.s3), aksi!],
                 ],
               ),

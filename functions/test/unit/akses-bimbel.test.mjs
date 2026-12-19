@@ -136,6 +136,7 @@ const semuaPeta = [
       "hapus",
       "hasil",
       "ambilBerkasJawaban",
+      "penerimaanSimpan",
       "jawab",
       "ambilBerkas",
       "sertifikatCalon",

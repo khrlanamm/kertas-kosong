@@ -66,6 +66,7 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
       if (k.berformulir && k.formulir!.syaratSertifikat) 'Syarat sertifikat',
       if (k.popup) 'Popup',
       if (k.otomatis) 'Otomatis dari jadwal',
+      if (k.penerimaan) 'Pesan penerimaan',
     ].join(' · ');
     final redup = k.status != StatusKabar.terbit;
     return Card(
@@ -165,7 +166,8 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
         idKabar: buka.id,
         kabar: terbaru,
         program: widget.program,
-        bacaSaja: widget.bacaSaja,
+        // Pesan penerimaan (A-183) diubah dari langkah Pendaftaran; di sini hanya dibaca (termasuk tab Hasil).
+        bacaSaja: widget.bacaSaja || (terbaru?.penerimaan ?? false),
         padaSelesai: () => setState(() => _buka = null),
       );
     }

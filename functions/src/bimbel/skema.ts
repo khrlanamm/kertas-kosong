@@ -70,7 +70,8 @@ export const ENUM = {
   jenisPertanyaanKabar: ["pilihan", "teks", "berkas"],
   /** Jenis pertanyaan pendaftaran (A-165): `berkas` hanya PDF, `gambar` hanya JPG, PNG, atau WebP. */
   jenisPertanyaanPendaftaran: ["pilihan", "teks", "berkas", "gambar"],
-  sumberKabar: ["admin", "jadwal"],
+  // `penerimaan` (A-183): pesan penerimaan satu peran, id `penerimaan-<peran>`, dibuat lewat `kelolaKabar.penerimaanSimpan`.
+  sumberKabar: ["admin", "jadwal", "penerimaan"],
   // Sertifikat terverifikasi (A-149)
   statusSertifikat: ["aktif", "dicabut"],
   /** Jenis dokumen `verifikasi/{kode}` (A-178): tanpa kolom `jenis` = sertifikat; `surat` = surat resmi komunitas. */
@@ -238,7 +239,7 @@ export const AKSI = {
   ],
   kelolaAbstrak: ["kirim", "tinjau"],
   kelolaBankSoal: ["salinKeTryout"],
-  // Kabar dan formulir (A-130): enam aksi admin, lalu dua aksi anggota. Sertifikat (A-151, A-152, A-157): sembilan aksi admin
+  // Kabar dan formulir (A-130): enam aksi admin, pesan penerimaan (A-183, admin), lalu dua aksi anggota. Sertifikat (A-151, A-152, A-157): sembilan aksi admin
   // berawalan `sertifikat` (tiga terakhir untuk sertifikat tambahan), lalu satu aksi pemegang (`sertifikatBuka`).
   kelolaKabar: [
     "simpan",
@@ -247,6 +248,7 @@ export const AKSI = {
     "hapus",
     "hasil",
     "ambilBerkasJawaban",
+    "penerimaanSimpan",
     "jawab",
     "ambilBerkas",
     "sertifikatCalon",
@@ -448,6 +450,8 @@ export const BATAS = {
   kabarOpsiMaks: 10,
   kabarOpsiLabelMaks: 100,
   kabarTeksMaks: 2000,
+  /** Label tombol konfirmasi pesan penerimaan berjenis pengumuman (A-183). */
+  kabarLabelKonfirmasiMaks: 40,
   kabarTeksBawaan: 300,
   kabarBerkasMaks: 2,
   jawabanBerkasMaksByte: 2 * MiB,
@@ -1137,9 +1141,12 @@ export interface PertanyaanKabar {
 }
 
 export interface FormulirKabar {
+  /** Minimal satu, kecuali pesan penerimaan berjenis pengumuman (A-183): kosong, dengan `labelKonfirmasi`. */
   pertanyaan: PertanyaanKabar[];
   /** Formulir ini menjadi syarat membuka sertifikat (dipakai M4). */
   syaratSertifikat: boolean;
+  /** Hanya pesan penerimaan tanpa pertanyaan (A-183): label tombol konfirmasi, mis. "Sudah bergabung grup". */
+  labelKonfirmasi?: string;
 }
 
 /** Sasaran kabar program: larik kosong = semua. `kelas` hanya menyaring peserta (staf tidak punya kelas). Kabar umum: keduanya kosong. */
@@ -1880,6 +1887,24 @@ export interface MasukanKabarSimpan {
   sasaran: SasaranKabar;
   formulir: MasukanFormulirKabar | null;
 }
+/**
+ * `penerimaanSimpan` (A-183): pesan penerimaan satu peran di satu program. `pertanyaan` kosong = pengumuman dengan tombol
+ * `labelKonfirmasi`; berisi = formulir (labelKonfirmasi null). Seminar hanya peran peserta.
+ */
+export interface MasukanKabarPenerimaanSimpan {
+  aksi: "penerimaanSimpan";
+  programId: string;
+  peran: Peran;
+  judul: string;
+  isi: string;
+  pertanyaan: MasukanPertanyaanKabar[];
+  labelKonfirmasi: string | null;
+}
+export interface KeluaranKabarPenerimaanSimpan {
+  /** Id kabar: `penerimaan-<peran>`. */
+  id: string;
+  dibuat: boolean;
+}
 export interface MasukanKabarRujuk {
   aksi: "terbit" | "tarik" | "hapus";
   programId: string | null;
@@ -1982,6 +2007,7 @@ export type MasukanKelolaKabar =
   | MasukanKabarRujuk
   | MasukanKabarHasil
   | MasukanKabarAmbilBerkasJawaban
+  | MasukanKabarPenerimaanSimpan
   | MasukanKabarJawab
   | MasukanKabarAmbilBerkas
   | MasukanSertifikatProgram
@@ -2624,9 +2650,12 @@ const spekPertanyaanKabar = objek({
   maks: atauNull(bulat(1, BATAS.kabarTeksMaks)),
   tampilJika: atauNull(spekTampilJika),
 });
+// Bentuk tersimpan: pertanyaan boleh kosong hanya untuk pesan penerimaan berjenis pengumuman (A-183); masukan `simpan` tetap
+// minimal satu (`spekMasukanFormulirKabar`), dan `penerimaanSimpan` mewajibkan `labelKonfirmasi` bila kosong.
 const spekFormulirKabar = objek({
-  pertanyaan: larik(spekPertanyaanKabar, 1, BATAS.kabarPertanyaanMaks, "id"),
+  pertanyaan: larik(spekPertanyaanKabar, 0, BATAS.kabarPertanyaanMaks, "id"),
   syaratSertifikat: bool,
+  labelKonfirmasi: opsi(teks(1, BATAS.kabarLabelKonfirmasiMaks)),
 });
 const spekSasaranKabar = objek({
   peran: larik(pilihan(ENUM.peran), 0, ENUM.peran.length, true),
@@ -3492,6 +3521,19 @@ function galatSimpanKabar(m: MasukanKabarSimpan, j: string): string[] {
   return g;
 }
 
+/**
+ * Silang masukan `penerimaanSimpan` (A-183): pengumuman (tanpa pertanyaan) wajib `labelKonfirmasi` yang tidak kosong setelah
+ * dipangkas, formulir tidak memakainya; pertanyaan formulir diperiksa seperti formulir `simpan`.
+ */
+function galatPenerimaanKabar(m: MasukanKabarPenerimaanSimpan, j: string): string[] {
+  if (m.pertanyaan.length === 0) {
+    if (m.labelKonfirmasi === null || m.labelKonfirmasi.trim() === "") return [`${j}.labelKonfirmasi: Pengumuman butuh label tombol konfirmasi.`];
+    return [];
+  }
+  if (m.labelKonfirmasi !== null) return [`${j}.labelKonfirmasi: Formulir tidak memakai label tombol konfirmasi.`];
+  return periksaFormulirKabar(normalFormulirKabar({ pertanyaan: m.pertanyaan, syaratSertifikat: false }), j);
+}
+
 const kolomOrangHasil: Record<string, Pemeriksa> = {
   uid: tId,
   nama: teks(0, BATAS.namaMaks),
@@ -3978,6 +4020,21 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
   "kelolaKabar.ambilBerkasJawaban": {
     masukan: objek({ aksi: aksiLiteral("ambilBerkasJawaban"), programId: tPid, id: tKabar, uid: tId, qid: tPertanyaanKabar }),
     keluaran: spekKeluaranBerkasJawaban,
+  },
+  "kelolaKabar.penerimaanSimpan": {
+    masukan: laluSilang(
+      objek({
+        aksi: aksiLiteral("penerimaanSimpan"),
+        programId: tPid,
+        peran: pilihan(ENUM.peran),
+        judul: teks(BATAS.kabarJudulMin, BATAS.kabarJudulMaks),
+        isi: teks(0, BATAS.kabarIsiMaks),
+        pertanyaan: larik(spekMasukanPertanyaanKabar, 0, BATAS.kabarPertanyaanMaks, "id"),
+        labelKonfirmasi: atauNull(teks(1, BATAS.kabarLabelKonfirmasiMaks)),
+      }),
+      (v, j) => galatPenerimaanKabar(v as MasukanKabarPenerimaanSimpan, j),
+    ),
+    keluaran: objek({ id: tKabar, dibuat: bool }),
   },
   "kelolaKabar.jawab": {
     masukan: objek({

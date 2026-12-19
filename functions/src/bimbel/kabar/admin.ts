@@ -1,6 +1,6 @@
 /**
- * Aksi admin `kelolaKabar` (kontrak bagian 8.13, A-130): `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, dan
- * `ambilBerkasJawaban`. Setiap aksi memanggil `wajibAdmin` lebih dulu, lalu memeriksa masukan. `programId` null berarti
+ * Aksi admin `kelolaKabar` (kontrak bagian 8.13, A-130): `simpan`, `terbit`, `tarik`, `hapus`, `hasil`,
+ * `ambilBerkasJawaban`, dan `penerimaanSimpan` (pesan penerimaan, A-183). Setiap aksi memanggil `wajibAdmin` lebih dulu, lalu memeriksa masukan. `programId` null berarti
  * kabar umum `kabar/{id}` (hanya `simpan`, `terbit`, `tarik`, `hapus`).
  */
 import {
@@ -25,10 +25,12 @@ import {
   type KeluaranKabarBerkas,
   type KeluaranKabarHapus,
   type KeluaranKabarHasil,
+  type KeluaranKabarPenerimaanSimpan,
   type KeluaranKabarSimpan,
   type KeluaranKabarStatus,
   type MasukanKabarAmbilBerkasJawaban,
   type MasukanKabarHasil,
+  type MasukanKabarPenerimaanSimpan,
   type MasukanKabarRujuk,
   type MasukanKabarSimpan,
   type OrangHasilKabar,
@@ -42,16 +44,20 @@ import {
   GALAT_HAPUS_DIJAWAB,
   GALAT_JAWABAN_TIDAK_ADA,
   GALAT_KABAR_TIDAK_ADA,
+  GALAT_PENERIMAAN_LEWAT_PENDAFTARAN,
   GALAT_PROGRAM_DIHAPUS,
   anggotaDariPendaftar,
   idJawaban,
+  idKabarPenerimaan,
   isianKeluaran,
   jalurBerkasSah,
   keluaranBerkas,
   msDari,
   peranPendaftar,
+  rencanaPenerimaan,
   rencanaSimpan,
   sasaranCocok,
+  simpanDitolakPenerimaan,
   sasaranDari,
 } from "./murni.js";
 
@@ -100,6 +106,8 @@ export async function simpan(req: CallableRequest): Promise<unknown> {
   const dibuat = await jalankanTransaksi(db, async (tx): Promise<boolean> => {
     const snap = await tx.get(ref);
     const lama = snap.exists ? (snap.data() ?? {}) : null;
+    // Pesan penerimaan (A-183) hanya lewat `penerimaanSimpan`, supaya bentuknya (popup, tanpa batas, satu peran) terjaga.
+    if (simpanDitolakPenerimaan(m.id, lama)) throw new HttpsError("failed-precondition", GALAT_PENERIMAAN_LEWAT_PENDAFTARAN);
     const r = rencanaSimpan(m, program, lama);
     if (r.galat !== null) throw new HttpsError(r.galat.kode, r.galat.pesan);
     const sekarang = stempel(Date.now());
@@ -122,6 +130,40 @@ export async function simpan(req: CallableRequest): Promise<unknown> {
     return false;
   });
   const keluaran: KeluaranKabarSimpan = { dibuat };
+  return keluaran;
+}
+
+// ---------------------------------------------------------------------------------------------
+// penerimaanSimpan (A-183)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * `penerimaanSimpan {programId, peran, judul, isi, pertanyaan, labelKonfirmasi}`: buat (status `draf`) atau ubah pesan
+ * penerimaan `program/{pid}/kabar/penerimaan-<peran>`. Selalu formulir berpopup tanpa batas selesai, bersasaran peran itu,
+ * `sumber: "penerimaan"`. Terbit, tarik, hapus, dan hasil memakai aksi kabar biasa.
+ */
+export async function penerimaanSimpan(req: CallableRequest): Promise<unknown> {
+  const { db, m } = await gerbangAdmin<MasukanKabarPenerimaanSimpan>(req);
+  const program = await muatProgramKabar(db, m.programId);
+  const id = idKabarPenerimaan(m.peran);
+  const ref = refKabar(db, m.programId, id);
+  const dibuat = await jalankanTransaksi(db, async (tx): Promise<boolean> => {
+    const snap = await tx.get(ref);
+    const lama = snap.exists ? (snap.data() ?? {}) : null;
+    const nowMs = Date.now();
+    const r = rencanaPenerimaan(m, program, lama, nowMs);
+    if (r.galat !== null) throw new HttpsError(r.galat.kode, r.galat.pesan);
+    const sekarang = stempel(nowMs);
+    const { mulaiMs, sampaiMs, ...isi } = r.isi;
+    const data = { ...isi, mulai: stempel(mulaiMs), sampai: sampaiMs === null ? null : stempel(sampaiMs) };
+    if (lama === null) {
+      tx.create(ref, { ...data, status: "draf", sumber: "penerimaan", rujukan: null, jumlahJawaban: 0, dibuat: sekarang, diperbarui: sekarang, terbitPada: null });
+      return true;
+    }
+    tx.update(ref, { ...data, diperbarui: sekarang });
+    return false;
+  });
+  const keluaran: KeluaranKabarPenerimaanSimpan = { id, dibuat };
   return keluaran;
 }
 

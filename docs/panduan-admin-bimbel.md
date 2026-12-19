@@ -124,6 +124,18 @@ Program bimbel baru sudah berisi satu pertanyaan peserta, "Surat motivasi", yang
 
 Tekan **Simpan** di bilah bawah editor setelah mengisi semua tab. Satu **Simpan** menyimpan ketiga peran sekaligus.
 
+### Pesan penerimaan (A-183)
+
+Di bawah tombol **Simpan** tiap tab ada kartu **Pesan penerimaan** untuk peran itu (seminar: peserta saja). Pesan ini muncul sebagai popup bagi pendaftar yang sudah diterima: langsung setelah mendaftar bila seleksinya otomatis, atau setelah kamu menerimanya di langkah Pendaftar. Popup terus muncul setiap pendaftar membuka portal sampai mereka menanggapinya. Lonceng juga terus menghitungnya, dan kartu status pendaftaran menampilkan tombol **Tanggapi pesan penerimaan**.
+
+1. Tekan **Buat pesan penerimaan**. Isi judul dan isi pesan, misalnya tautan grup WhatsApp peserta.
+2. Pilih cara menanggapi:
+   - **Pengumuman**: penerima cukup menekan satu tombol, misalnya "Sudah bergabung grup". Tulis labelnya di **Label tombol**.
+   - **Formulir**: penerima menjawab pertanyaan, misalnya konfirmasi kehadiran atau ukuran kaos. Pertanyaannya disusun seperti formulir kabar.
+3. Tekan **Simpan**, lalu **Aktifkan**. Pesan yang belum diaktifkan tidak tampil ke siapa pun.
+
+Kartu menunjukkan status (**Belum aktif**, **Aktif**, **Dinonaktifkan**) dan jumlah yang sudah menanggapi. **Lihat tanggapan** membuka daftar yang sudah dan yang belum menanggapi. **Nonaktifkan** menghentikan popup tanpa menghapus tanggapan. **Hapus** hanya tersedia selama belum ada tanggapan. Setelah ada tanggapan, pertanyaan lama terkunci (sama dengan formulir kabar) dan formulir tidak bisa kembali menjadi pengumuman; pengumuman masih boleh ditambah pertanyaan yang tidak wajib. Pesan penerimaan juga tampil di langkah **Kabar** dengan tanda "Pesan penerimaan", tetapi hanya bisa diubah dari sini. **Salin** program tidak ikut menyalin pesan penerimaan, karena tautan grup biasanya berbeda tiap tahun.
+
 Tautan pendaftaran untuk dibagikan ada di bawah isi tiap tab, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
 
 Pendaftar tidak mengetik ulang data diri. Sebelum bisa membuka halaman lain, setiap akun melengkapi **Profil**: data diri (termasuk jenis kelamin), nomor WhatsApp, username Instagram, alamat, status pendidikan dengan sekolah atau kampusnya, dan Foto Profil. Akun yang dibuat sebelum jenis kelamin ditambahkan tidak diminta mengisinya sampai pemiliknya menyimpan Profil lagi, jadi pendaftarannya bisa tertulis "Belum diisi" di jenis kelamin. Formulir pendaftaran menampilkan semuanya, terkunci, di bagian **Data dari profil**, dalam dua kotak **Data profil** dan **Data status** yang terbuka di awal dan bisa ditutup. Untuk menggantinya, pendaftar menekan **Ubah di profil**, menyimpan di halaman Profil, lalu kembali ke formulir. Profil yang belum lengkap memblokir pengiriman dengan tombol **Lengkapi di profil**.
