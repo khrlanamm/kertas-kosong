@@ -35,6 +35,7 @@ export const pendaftaran = [
     tanggalDaftar: "31 Des 2026 - 31 Jan 2027",
     ikon: "BookOpen",
     href: "/daftar/tentor",
+    panduan: "/panduan-relawan",
   },
   {
     id: "fasilitator",

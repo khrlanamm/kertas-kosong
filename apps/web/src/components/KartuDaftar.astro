@@ -13,11 +13,11 @@ const { latar = "terang" } = Astro.props;
 <ul data-urut class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
   {
     pendaftaran.map((p) => (
-      <li id={`daftar-${p.id}`} class="scroll-mt-24">
+      <li id={`daftar-${p.id}`} class="flex scroll-mt-24 flex-col">
         <a
           href={p.href}
           class:list={[
-            "kartu-angkat flex h-full flex-col rounded-2xl p-5 text-slate-900",
+            "kartu-angkat flex flex-1 flex-col rounded-2xl p-5 text-slate-900",
             latar === "gelap" ? "bg-white" : "border border-tinta-100 bg-white",
           ]}
         >
@@ -35,6 +35,19 @@ const { latar = "terang" } = Astro.props;
             </span>
           </span>
         </a>
+        {"panduan" in p ? (
+          <a
+            href={p.panduan}
+            class:list={[
+              "mt-2 inline-flex items-center justify-center gap-1.5 text-sm font-semibold underline-offset-2 hover:underline",
+              latar === "gelap" ? "text-white" : "text-tinta-700",
+            ]}
+          >
+            <Icon name="BookOpen" class="size-4" /> Baca panduan {p.id}
+          </a>
+        ) : (
+          <span class="mt-2 hidden h-5 sm:block" aria-hidden="true" />
+        )}
       </li>
     ))
   }
