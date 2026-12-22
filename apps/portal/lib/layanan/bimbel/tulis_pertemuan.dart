@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/bimbel/kontrak.dart';
 import '../../data/model.dart' show Json;
 import '../../util/bimbel/tautan.dart';
+import '../batas_tulis.dart';
 import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
 
@@ -98,9 +99,9 @@ class PenulisPertemuanFirestore implements PenulisPertemuan {
       final meet = _dokumen(programId, Kontrak.koleksiMeet, pertemuanId);
       final data = dokumenMeet(tautan: tautan, uid: uid);
       if ((await meet.get()).exists) {
-        await meet.update(data);
+        await batasiTulis(meet.update(data));
       } else {
-        await meet.set(data);
+        await batasiTulis(meet.set(data));
       }
     } catch (e, st) {
       Error.throwWithStackTrace(GalatBimbel.dari(e), st);
@@ -118,8 +119,8 @@ class PenulisPertemuanFirestore implements PenulisPertemuan {
     final galat = galatTautanRekaman(linkRekaman) ?? galatCatatan(catatan);
     if (galat != null) throw _tolak(galat);
     try {
-      await _dokumen(programId, Kontrak.koleksiPertemuan, pertemuanId).update(
-        perubahanPertemuan(linkRekaman: linkRekaman, catatan: catatan, uid: uid),
+      await batasiTulis(
+        _dokumen(programId, Kontrak.koleksiPertemuan, pertemuanId).update(perubahanPertemuan(linkRekaman: linkRekaman, catatan: catatan, uid: uid)),
       );
     } catch (e, st) {
       Error.throwWithStackTrace(GalatBimbel.dari(e), st);

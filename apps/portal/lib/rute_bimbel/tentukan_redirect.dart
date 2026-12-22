@@ -59,6 +59,20 @@ String _jalur(Uri lokasi) {
 
 bool _awalan(String jalur, String awalan) => jalur == awalan || jalur.startsWith('$awalan/');
 
+/// Tujuan kembali dari alamat halaman gerbang (`?ke=`), utuh dengan query-nya.
+///
+/// Peramban menampilkan `/masuk?ke=/absen?p=X&s=Y&k=Z` tanpa pengodean. Bila halaman itu dimuat ulang atau alamatnya disalin,
+/// `s` dan `k` terbaca sebagai parameter halaman masuk, dan peserta mendarat di halaman absen tanpa pertemuan dan tokennya.
+/// Halaman gerbang tidak punya parameter lain, jadi sisanya dikembalikan ke tujuannya.
+String? keDariAlamat(Uri alamat) {
+  final ke = alamat.queryParameters['ke'];
+  if (ke == null || !ke.contains('?')) return ke;
+  final sisa = {...alamat.queryParametersAll}..remove('ke');
+  final tujuan = Uri.tryParse(ke);
+  if (sisa.isEmpty || tujuan == null) return ke;
+  return tujuan.replace(queryParameters: {...tujuan.queryParametersAll, ...sisa}).toString();
+}
+
 /// Apakah [ke] aman dipakai sebagai tujuan kembali (cegah open redirect dan putaran gerbang).
 ///
 /// Syarat: diawali `/` tetapi bukan `//`; tanpa `\`, karakter kontrol, atau skema (`://`, atau `:` sebelum `/` pertama);
@@ -118,7 +132,7 @@ String? tentukanRedirect({
   if (_awalan(di, '/v')) return null;
 
   final gerbang = _halamanGerbang.contains(di);
-  final ke = lokasi.queryParameters['ke'];
+  final ke = keDariAlamat(lokasi);
   // Dari halaman gerbang yang diingat adalah tujuan aslinya, bukan halaman gerbang itu sendiri.
   final tujuan = gerbang ? ke : lokasi.toString();
 

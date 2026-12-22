@@ -121,6 +121,8 @@ List<String> galatDaftarTanya(List<EditTanya> daftar) {
             g.add('$n: opsi ${k + 1} masih kosong.');
           } else if (opsi.length > Kontrak.batasKabarOpsiLabelMaks) {
             g.add('$n: opsi ${k + 1} paling banyak ${Kontrak.batasKabarOpsiLabelMaks} karakter.');
+          } else if (q.opsi.take(k).any((o) => o.label.text.trim().toLowerCase() == opsi.toLowerCase())) {
+            g.add('$n: opsi ${k + 1} sama dengan opsi lain.');
           }
         }
       case JenisPertanyaanDaftar.gambar || JenisPertanyaanDaftar.berkas:
@@ -327,31 +329,33 @@ class KartuTanya extends StatelessWidget {
       ],
       JenisPertanyaanDaftar.pilihan => [
         for (var k = 0; k < q.opsi.length; k++)
-          Row(
+          Padding(
             key: ValueKey('opsi-$peran-${q.id}-${q.opsi[k].id}'),
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: q.opsi[k].label,
-                  enabled: aktif,
-                  maxLength: Kontrak.batasKabarOpsiLabelMaks,
-                  decoration: InputDecoration(labelText: 'Opsi ${k + 1} pertanyaan $nomor', counterText: ''),
-                  onChanged: (_) => padaUbah(),
+            padding: const EdgeInsets.only(bottom: Jarak.s3),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: q.opsi[k].label,
+                    enabled: aktif,
+                    maxLength: Kontrak.batasKabarOpsiLabelMaks,
+                    decoration: InputDecoration(labelText: 'Opsi ${k + 1} pertanyaan $nomor', counterText: ''),
+                    onChanged: (_) => padaUbah(),
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Hapus opsi ${k + 1} pertanyaan $nomor untuk $peran',
-                onPressed: aktif && q.opsi.length > Kontrak.batasKabarOpsiMin
-                    ? () {
-                        q.hapusOpsi(k);
-                        padaUbah();
-                      }
-                    : null,
-                icon: const Icon(Icons.close),
-              ),
-            ],
+                IconButton(
+                  tooltip: 'Hapus opsi ${k + 1} pertanyaan $nomor untuk $peran',
+                  onPressed: aktif && q.opsi.length > Kontrak.batasKabarOpsiMin
+                      ? () {
+                          q.hapusOpsi(k);
+                          padaUbah();
+                        }
+                      : null,
+                  icon: const Icon(Icons.close),
+                ),
+                ],
+            ),
           ),
-        const SizedBox(height: Jarak.s1),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(

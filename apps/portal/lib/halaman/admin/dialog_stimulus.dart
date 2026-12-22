@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../widget/editor_konten.dart';
 import '../../widget/umum.dart';
 
@@ -15,6 +16,7 @@ Future<String?> bukaDialogStimulus(
   Stimulus? lama,
 }) => showDialog<String>(
   context: context,
+  barrierDismissible: false,
   builder: (_) => _DialogStimulus(ujianId: ujianId, subtesId: subtesId, lama: lama),
 );
 
@@ -58,7 +60,7 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> {
     } catch (e) {
       if (mounted) {
         setState(() => _sibuk = false);
-        tampilkanPesan(context, 'Gagal menyimpan bacaan: $e', galat: true);
+        tampilkanPesan(context, 'Gagal menyimpan bacaan. ${GalatBimbel.dari(e).pesan}', galat: true);
       }
     }
   }

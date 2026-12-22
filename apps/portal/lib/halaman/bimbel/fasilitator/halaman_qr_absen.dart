@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/bimbel/kontrak.dart' show Kontrak;
 import '../../../data/bimbel/model_kelas.dart' show Pertemuan;
 import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
@@ -83,12 +85,14 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
 
   Future<void> _kembali() async {
     if (_bonus.berubah > 0) {
-      final buang = await konfirmasi(
-        context,
-        judul: 'Buang bonus yang belum disimpan?',
-        isi: 'Bonus ${_bonus.berubah} peserta belum disimpan dan akan hilang.',
-        ya: 'Buang',
-        bahaya: true,
+      final buang = await _penanda.tanya(
+        () => konfirmasi(
+          context,
+          judul: 'Buang bonus yang belum disimpan?',
+          isi: 'Bonus ${_bonus.berubah} peserta belum disimpan dan akan hilang.',
+          ya: 'Buang',
+          bahaya: true,
+        ),
       );
       if (!buang || !mounted) return;
     }
@@ -373,10 +377,24 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             ? 'Program sudah berakhir.'
             : _bersama
             ? 'Kode QR tidak tampil.'
+            : _alasanBelumBisaBuka(p) != null
+            ? 'QR dan kode tampil di sini selama absensi dibuka.'
             : 'Tekan "${pernah ? 'Buka absensi lagi' : 'Buka absensi'}" untuk menampilkan QR dan kode.',
       );
     }
     return kartuKodeTerbuka(keadaan, ukuranQr);
+  }
+
+  /// Mengapa fasilitator belum atau tidak lagi bisa membuka absensi (jendela kontrak, juga ditegakkan server); null bila bisa.
+  /// Admin tidak dibatasi.
+  String? _alasanBelumBisaBuka(Pertemuan p) {
+    if (ref.watch(penggunaProvider).value?.admin ?? false) return null;
+    final mulai = p.mulai;
+    if (mulai == null || p.dalamJendelaBukaAbsen(sekarangServer)) return null;
+    final awal = mulai.subtract(const Duration(minutes: Kontrak.batasBukaAbsenSebelumMenit));
+    return sekarangServer.isBefore(awal)
+        ? 'Absensi bisa dibuka mulai ${formatTanggalSingkat(awal)}.'
+        : 'Batas waktu membuka absensi pertemuan ini sudah lewat. Minta admin bila kehadirannya masih perlu dicatat.';
   }
 
   /// Pengganti kartu QR saat kode tidak tampil, selebar kartu QR supaya tata letaknya tidak melompat.
@@ -389,6 +407,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     final tema = Theme.of(context);
     if (!p.terjadwal) return const SizedBox.shrink();
     final sampai = sampaiTampil(CerminAbsen.pertemuan(p), keadaan);
+    final tertahan = _alasanBelumBisaBuka(p);
     final kabar = berakhir
         ? 'Program sudah berakhir. Layar ini hanya untuk dilihat.'
         : keadaan.terbuka
@@ -423,7 +442,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                 children: [
                   if (!keadaan.terbuka)
                     FilledButton.icon(
-                      onPressed: sibukAksi ? null : bukaAbsen,
+                      onPressed: sibukAksi || tertahan != null ? null : bukaAbsen,
                       icon: sibukAksi
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.lock_open_outlined),
@@ -448,6 +467,10 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                   ],
                 ],
               ),
+            ],
+            if (!berakhir && !keadaan.terbuka && tertahan != null) ...[
+              const SizedBox(height: Jarak.s2),
+              Text(tertahan, style: tema.textTheme.bodySmall),
             ],
             if (galatAksi != null) ...[
               const SizedBox(height: Jarak.s3),

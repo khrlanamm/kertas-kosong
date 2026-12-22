@@ -538,7 +538,7 @@ void main() {
     testWidgets('tab asing di editor program: info tampil dan alamat tidak berubah', (tester) async {
       await _mulai(tester, user: _admin, admin: true);
       await _ke(tester, '/admin/program/$idProgramContoh?tab=tidakada');
-      expect(find.text('Deskripsi dan syarat (mendukung Markdown)'), findsOneWidget);
+      expect(find.text('Deskripsi dan syarat'), findsOneWidget);
       expect(_lokasi(tester), '/admin/program/$idProgramContoh?tab=tidakada');
       expect(tester.takeException(), isNull);
     });

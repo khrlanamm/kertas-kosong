@@ -129,7 +129,7 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
       context,
       judul: 'Tandai program selesai?',
       isi:
-          'Program yang selesai tidak bisa diubah atau dibuka lagi. Pendaftaran ditutup dan semua isian menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir.',
+          'Program yang selesai tidak bisa diubah atau dibuka lagi. Pendaftaran ditutup dan semua isian menjadi hanya-baca.${_p.bimbel ? ' Peserta tetap bisa melihat peringkat akhir.' : ''}',
       ya: 'Tandai selesai',
       kata: _p.judul,
     );
@@ -270,10 +270,13 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
         (garis) => _blok(
           garisAtas: garis,
           judul: 'Salin program',
-          keterangan: 'Membuat draf angkatan baru dengan struktur, pengaturan, dan tanggal yang digeser. Orang, materi, tautan, dan absen tidak ikut disalin.',
+          keterangan: p.bimbel
+              ? 'Membuat draf angkatan baru dengan struktur, pengaturan, dan tanggal yang digeser. Orang, materi, tautan, dan absen tidak ikut disalin.'
+              : 'Membuat draf acara baru dengan pengaturan yang sama dan tanggal yang digeser. Pendaftar dan absen tidak ikut disalin.',
           tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _salin, icon: const Icon(Icons.copy_all), label: const Text('Salin program')),
         ),
-      if (p.uji && !bacaSaja)
+      // Server hanya mengisi data contoh untuk bimbel.
+      if (p.uji && p.bimbel && !bacaSaja)
         (garis) => _blok(
           garisAtas: garis,
           judul: 'Isi data contoh',

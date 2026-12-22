@@ -9,6 +9,7 @@ import '../../data/bimbel/model_kelas.dart';
 import '../../data/model.dart' show Json;
 import '../../util/bimbel/tautan.dart';
 import '../../util/bimbel/validasi.dart' show hitungKarakterTeks, normalTeksPanjang;
+import '../batas_tulis.dart';
 import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
 
@@ -236,13 +237,13 @@ class PenyimpanMateriFirebase implements PenyimpanMateri, PemeriksaBerkasMateri 
   DocumentReference<Json> _dok(String pid, String id) => _kueri.dokumen(_jalurMateri, id, {'pid': pid});
 
   @override
-  Future<void> buat(String pid, String id, Json data) => _dok(pid, id).set(data);
+  Future<void> buat(String pid, String id, Json data) => batasiTulis(_dok(pid, id).set(data));
 
   @override
-  Future<void> perbarui(String pid, String id, Json data) => _dok(pid, id).update(data);
+  Future<void> perbarui(String pid, String id, Json data) => batasiTulis(_dok(pid, id).update(data));
 
   @override
-  Future<void> hapusDokumen(String pid, String id) => _dok(pid, id).delete();
+  Future<void> hapusDokumen(String pid, String id) => batasiTulis(_dok(pid, id).delete());
 
   @override
   Future<Materi?> ambil(String pid, String id) async {
@@ -428,6 +429,8 @@ class TulisMateriNyata implements TulisMateri {
         await _simpan.buat(programId, id, isi.data);
         return id;
       } catch (e) {
+        // Masih diantre: bukan ditolak dan bukan balapan. Berkasnya jangan dibuang, nomor lain jangan dicoba.
+        if (identical(e, galatTulisTertunda)) rethrow;
         Materi? ada;
         try {
           ada = await _simpan.ambil(programId, id);

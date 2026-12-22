@@ -271,7 +271,9 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
 
   Future<void> _kembali() async {
     if (_berubah) {
-      final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan kabar ini belum disimpan.', ya: 'Buang', bahaya: true);
+      final ya = await _penanda.tanya(
+        () => konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan kabar ini belum disimpan.', ya: 'Buang', bahaya: true),
+      );
       if (!ya || !mounted) return;
     }
     _lepas();

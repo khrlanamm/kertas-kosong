@@ -52,12 +52,14 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
   /// Keluar dari halaman lewat [pergi]; perubahan yang belum disimpan dibuang hanya sesudah dikonfirmasi.
   Future<void> _tinggalkan(VoidCallback pergi) async {
     if (_berubah) {
-      final buang = await konfirmasi(
-        context,
-        judul: 'Buang perubahan?',
-        isi: 'Perubahan profil yang belum disimpan akan hilang.',
-        ya: 'Buang',
-        bahaya: true,
+      final buang = await _penanda.tanya(
+        () => konfirmasi(
+          context,
+          judul: 'Buang perubahan?',
+          isi: 'Perubahan profil yang belum disimpan akan hilang.',
+          ya: 'Buang',
+          bahaya: true,
+        ),
       );
       if (!buang || !mounted) return;
       _penanda.lepas(this);

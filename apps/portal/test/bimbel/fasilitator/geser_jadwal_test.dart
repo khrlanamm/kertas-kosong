@@ -228,7 +228,7 @@ void main() {
       expect(find.text('Jadwal digeser'), findsOneWidget);
       expect(find.text('Jadwal baru: Rabu, 3 Maret 2027, 13.00 sampai 15.00\u00a0WIB'), findsOneWidget);
       expect(find.text('Jadwal baru bertabrakan'), findsOneWidget);
-      expect(find.text('Dewi Contoh mengajar di Kelas A, Penalaran Umum, Fase 1 dan Kelas B, Penalaran Umum, Fase 1 pada waktu yang sama.'), findsOneWidget);
+      expect(find.text('Dewi Contoh bertugas di Kelas A, Penalaran Umum, Fase 1 dan Kelas B, Penalaran Umum, Fase 1 pada waktu yang sama.'), findsOneWidget);
       expect(find.byKey(const Key('geser-sudah-ada-absen')), findsNothing);
       await ketuk(tester, find.byKey(const Key('geser-tutup')));
       expect(find.byType(Dialog), findsNothing);

@@ -120,7 +120,8 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
             TextField(
               controller: _delta,
               enabled: !_sibuk,
-              keyboardType: const TextInputType.numberWithOptions(signed: true),
+              // Papan angka iPhone tidak punya tanda minus.
+              keyboardType: TextInputType.text,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-]'))],
               decoration: InputDecoration(
                 labelText: 'Perubahan poin',

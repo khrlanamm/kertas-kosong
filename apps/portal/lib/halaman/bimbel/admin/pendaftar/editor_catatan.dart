@@ -2,6 +2,41 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
 
+/// Keadaan satu [EditorCatatan] bagi panel yang memuatnya: apakah ada ketikan yang belum disimpan, dan cara menyimpannya
+/// sebelum panel mengirim keputusan.
+class PengendaliCatatan extends ChangeNotifier {
+  _EditorCatatanState? _editor;
+  bool _kotor = false;
+
+  bool get kotor => _kotor;
+
+  /// Simpan ketikan yang belum tersimpan. True bila tidak ada yang tertinggal.
+  Future<bool> simpanBilaPerlu() async {
+    final editor = _editor;
+    if (editor == null || !_kotor) return true;
+    return editor._simpan();
+  }
+
+  void _pasang(_EditorCatatanState editor) {
+    _editor = editor;
+    _kotor = false;
+  }
+
+  void _atur(_EditorCatatanState editor, bool kotor) {
+    _editor = editor;
+    if (kotor == _kotor) return;
+    _kotor = kotor;
+    notifyListeners();
+  }
+
+  void _lepas(_EditorCatatanState editor) {
+    // Editor pendaftar berikutnya sudah terpasang lebih dulu: jangan hapus tandanya.
+    if (!identical(_editor, editor)) return;
+    _editor = null;
+    _kotor = false;
+  }
+}
+
 /// Satu kotak catatan dengan tombol simpan. [awal] = isi tersimpan saat ini; kotak ditandai "Belum disimpan" selama isinya
 /// berbeda. [simpan] mengembalikan null bila berhasil, selain itu pesan galat yang ditampilkan di bawah kotak.
 class EditorCatatan extends StatefulWidget {
@@ -14,6 +49,7 @@ class EditorCatatan extends StatefulWidget {
     required this.simpan,
     this.aktif = true,
     this.labelSimpan = 'Simpan catatan',
+    this.pengendali,
   });
 
   final String judul;
@@ -23,6 +59,7 @@ class EditorCatatan extends StatefulWidget {
   final Future<String?> Function(String teks) simpan;
   final bool aktif;
   final String labelSimpan;
+  final PengendaliCatatan? pengendali;
 
   @override
   State<EditorCatatan> createState() => _EditorCatatanState();
@@ -36,7 +73,16 @@ class _EditorCatatanState extends State<EditorCatatan> {
 
   bool get _kotor => _teks.text != _dasar;
 
-  void _berubah() => setState(() {});
+  @override
+  void initState() {
+    super.initState();
+    widget.pengendali?._pasang(this);
+  }
+
+  void _berubah() {
+    setState(() {});
+    widget.pengendali?._atur(this, _kotor);
+  }
 
   @override
   void didUpdateWidget(EditorCatatan lama) {
@@ -52,18 +98,19 @@ class _EditorCatatanState extends State<EditorCatatan> {
 
   @override
   void dispose() {
+    widget.pengendali?._lepas(this);
     _teks.dispose();
     super.dispose();
   }
 
-  Future<void> _simpan() async {
+  Future<bool> _simpan() async {
     final teks = _teks.text.trim();
     setState(() {
       _sibuk = true;
       _galat = null;
     });
     final galat = await widget.simpan(teks);
-    if (!mounted) return;
+    if (!mounted) return galat == null;
     setState(() {
       _sibuk = false;
       _galat = galat;
@@ -72,6 +119,8 @@ class _EditorCatatanState extends State<EditorCatatan> {
         _teks.text = teks;
       }
     });
+    widget.pengendali?._atur(this, _kotor);
+    return galat == null;
   }
 
   @override

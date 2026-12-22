@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +13,7 @@ import '../../../util/bimbel/validasi.dart' show hitungKarakterTeks;
 import '../../../util/waktu.dart' show formatAngka;
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
+import '../../../widget/umum.dart';
 import 'providers_tentor.dart';
 
 /// Bentuk isian materi.
@@ -82,6 +85,9 @@ class _FormMateriState extends ConsumerState<FormMateri> {
   String? _galat;
   TokenBatal? _token;
 
+  /// Judul yang diisi otomatis dari nama berkas; masih boleh diganti saat berkasnya diganti.
+  String? _judulOtomatis;
+
   KunciPertemuan get _kunci => (programId: widget.programId, pertemuanId: widget.pertemuanId);
   bool get _mengubah => widget.ubah != null;
 
@@ -106,6 +112,24 @@ class _FormMateriState extends ConsumerState<FormMateri> {
     super.dispose();
   }
 
+  /// Ada ketikan yang hilang bila dialog ditutup.
+  bool get _berubah =>
+      _judul.text != (widget.ubah?.judul ?? '') ||
+      _berkas != null ||
+      switch (widget.mode) {
+        ModeMateri.tautan => _isi.text != (widget.ubah?.url ?? ''),
+        ModeMateri.catatan => _isi.text != (widget.ubah?.teks ?? ''),
+        ModeMateri.berkas => false,
+      };
+
+  Future<void> _batal() async {
+    if (_berubah) {
+      final buang = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Isian yang belum disimpan akan hilang.', ya: 'Buang', bahaya: true);
+      if (!buang) return;
+    }
+    if (mounted) Navigator.pop(context, false);
+  }
+
   String? get _salahJudul => pesanJudulMateri(_judul.text);
 
   String? get _salahIsi => switch (widget.mode) {
@@ -121,10 +145,10 @@ class _FormMateriState extends ConsumerState<FormMateri> {
       if (b == null || !mounted) return;
       setState(() {
         _berkas = b;
-        if (_judul.text.trim().isEmpty) {
+        if (_judul.text.trim().isEmpty || _judul.text == _judulOtomatis) {
           final i = b.nama.lastIndexOf('.');
           final dasar = i > 0 ? b.nama.substring(0, i) : b.nama;
-          _judul.text = dasar.length > Kontrak.batasMateriJudulMaks ? dasar.substring(0, Kontrak.batasMateriJudulMaks) : dasar;
+          _judul.text = _judulOtomatis = dasar.length > Kontrak.batasMateriJudulMaks ? dasar.substring(0, Kontrak.batasMateriJudulMaks) : dasar;
         }
       });
     } catch (e) {
@@ -133,12 +157,12 @@ class _FormMateriState extends ConsumerState<FormMateri> {
   }
 
   Future<void> _simpan() async {
-    setState(() => _dicoba = true);
-    final salah = _salahJudul ?? _salahIsi;
-    if (salah != null) {
-      setState(() => _galat = salah);
-      return;
-    }
+    setState(() {
+      _dicoba = true;
+      _galat = null;
+    });
+    // Pesannya tampil di bawah kolomnya masing-masing.
+    if ((_salahJudul ?? _salahIsi) != null) return;
     final tulis = ref.read(tulisMateriProvider);
     final terpakai = [for (final m in ref.read(materiTentorProvider(_kunci)).value ?? const <Materi>[]) ?m.nomor];
     final token = TokenBatal();
@@ -209,13 +233,17 @@ class _FormMateriState extends ConsumerState<FormMateri> {
     final tampilSalah = _dicoba;
     final rapat = widget.mode == ModeMateri.catatan && _isi.text.isNotEmpty && !bukanTautanRapat(_isi.text);
     return PopScope(
-      canPop: !_sibuk,
+      canPop: !_sibuk && !_berubah,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_sibuk) unawaited(_batal());
+      },
       child: AlertDialog(
         scrollable: true,
         insetPadding: const EdgeInsets.all(Jarak.s4),
         title: Text(judulDialog),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+        // Lebar tetap: AlertDialog mengikuti lebar isi, sehingga kotak tulis hanya selebar 280 dan melompat mengikuti teks.
+        content: SizedBox(
+          width: 520,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -294,11 +322,11 @@ class _FormMateriState extends ConsumerState<FormMateri> {
                   label: Text(_berkas == null ? 'Pilih berkas' : 'Ganti berkas'),
                 ),
                 const SizedBox(height: Jarak.s2),
-                if (_berkas != null)
-                  Text('${_berkas!.nama} (${formatUkuranBerkas(_berkas!.ukuran)})', style: tema.bodyMedium)
-                else
-                  Text('PDF, gambar (JPG, PNG, WEBP), TXT, Word, PowerPoint, atau Excel. Maksimal 20 MB.', style: tema.bodySmall),
-                if (tampilSalah && _salahIsi != null && _berkas != null) Text(_salahIsi!, style: tema.bodySmall?.copyWith(color: Warna.salah)),
+                if (_berkas != null) Text('${_berkas!.nama} (${formatUkuranBerkas(_berkas!.ukuran)})', style: tema.bodyMedium),
+                Text('PDF, gambar (JPG, PNG, WEBP), TXT, Word, PowerPoint, atau Excel. Maksimal 20 MB.', style: tema.bodySmall),
+                // Berkas yang salah langsung ditandai saat dipilih, tidak menunggu tombol Unggah.
+                if (_salahIsi != null && (tampilSalah || _berkas != null))
+                  Semantics(liveRegion: true, child: Text(_salahIsi!, style: tema.bodySmall?.copyWith(color: Warna.salah))),
                 if (_sibuk) ...[
                   const SizedBox(height: Jarak.s3),
                   Semantics(
@@ -323,7 +351,12 @@ class _FormMateriState extends ConsumerState<FormMateri> {
           ),
         ),
         actions: [
-          TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(onPressed: _sibuk ? null : _batal, child: const Text('Batal')),
+          if (_sibuk && widget.mode != ModeMateri.berkas)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: Jarak.s2),
+              child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: 'Menyimpan')),
+            ),
           FilledButton(onPressed: _sibuk ? null : _simpan, child: Text(_mengubah ? 'Simpan perubahan' : (widget.mode == ModeMateri.berkas ? 'Unggah' : 'Simpan'))),
         ],
       ),

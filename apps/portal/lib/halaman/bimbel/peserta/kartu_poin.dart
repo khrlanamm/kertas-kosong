@@ -169,7 +169,12 @@ class _IsiPeringkat extends StatelessWidget {
   Widget build(BuildContext context) {
     final baris = [for (final s in daftar) (uid: s.uid, nama: s.nama, poin: s.poin, hadir: s.hadir)];
     final posisi = posisiSaya(baris, konteks.keanggotaan.uid);
-    final klasemen = klasemenKelas([for (final s in daftar) (uid: s.uid, nama: s.nama, kelas: s.kelas ?? '', poin: s.poin, hadir: s.hadir)]);
+    // Sama dengan KartuKlasemen di halaman Peringkat: poin tampil, dan hanya kelas program.
+    final kelasProgram = {...?konteks.program?.kelas};
+    final klasemen = klasemenKelas([
+      for (final s in daftar)
+        if (kelasProgram.contains(s.kelas)) (uid: s.uid, nama: s.nama, kelas: s.kelas!, poin: s.poinTampil, hadir: s.hadir),
+    ]);
     final kelasSaya = (konteks.kelas ?? '').trim();
     final milikku = klasemen.where((k) => k.kelas == kelasSaya).firstOrNull;
     final terpotong = daftar.length >= batasPeringkat;

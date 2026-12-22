@@ -348,15 +348,26 @@ class _DaftarSoal extends ConsumerWidget {
     final t = daftar[i];
     daftar[i] = daftar[j];
     daftar[j] = t;
-    await ref.read(repoProvider).aturUrutanSoal(ujianId, daftar);
+    await _coba(context, () => ref.read(repoProvider).aturUrutanSoal(ujianId, daftar), 'Urutan belum tersimpan.');
+  }
+
+  /// Kegagalan tanpa pesan terlihat seperti tombol yang rusak.
+  Future<void> _coba(BuildContext context, Future<void> Function() aksi, String gagal) async {
+    try {
+      await aksi();
+    } catch (e) {
+      if (context.mounted) tampilkanPesan(context, '$gagal ${GalatBimbel.dari(e).pesan}', galat: true);
+    }
   }
 
   Future<void> _hapus(BuildContext context, WidgetRef ref, Soal s, int nomor) async {
     final ya = await konfirmasi(context, judul: 'Hapus soal $nomor?', isi: 'Soal ini akan dihapus permanen.', ya: 'Hapus', bahaya: true);
-    if (!ya) return;
+    if (!ya || !context.mounted) return;
     final repo = ref.read(repoProvider);
-    await repo.hapusSoal(ujianId, s.id);
-    await repo.aturUrutanSoal(ujianId, soal.where((x) => x.id != s.id).toList());
+    await _coba(context, () async {
+      await repo.hapusSoal(ujianId, s.id);
+      await repo.aturUrutanSoal(ujianId, soal.where((x) => x.id != s.id).toList());
+    }, 'Soal belum terhapus.');
   }
 
   Future<void> _hapusStimulus(BuildContext context, WidgetRef ref, Stimulus st) async {
@@ -366,7 +377,8 @@ class _DaftarSoal extends ConsumerWidget {
       return;
     }
     final ya = await konfirmasi(context, judul: 'Hapus bacaan?', isi: '"${st.judul}" akan dihapus.', ya: 'Hapus', bahaya: true);
-    if (ya) await ref.read(repoProvider).hapusStimulus(ujianId, st.id);
+    if (!ya || !context.mounted) return;
+    await _coba(context, () => ref.read(repoProvider).hapusStimulus(ujianId, st.id), 'Bacaan belum terhapus.');
   }
 
   String _cuplikan(String teks) {

@@ -654,6 +654,18 @@ void main() {
       expect(find.text('Abstrak Budi S. ditolak.'), findsOneWidget);
     });
 
+    testWidgets('tolak tanpa catatan bertanya dulu', (tester) async {
+      final env = denganAbstrak();
+      env.fungsi.atur(Kontrak.callableKelolaAbstrak, {'poin': 0}, aksi: Kontrak.aksiKelolaAbstrakTinjau);
+      await env.pasang(tester);
+      await ketuk(tester, find.text('Tolak'));
+      expect(find.text('Tolak tanpa catatan?'), findsOneWidget);
+      expect(env.fungsi.panggilanUntuk(Kontrak.callableKelolaAbstrak), isEmpty);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Tolak tanpa catatan'));
+      final p = env.fungsi.panggilanUntuk(Kontrak.callableKelolaAbstrak, aksi: Kontrak.aksiKelolaAbstrakTinjau);
+      expect(p.single.data['status'], 'ditolak');
+    });
+
     testWidgets('galat tinjau ditampilkan dan tombol aktif kembali', (tester) async {
       final env = denganAbstrak();
       env.fungsi.aturGalat(Kontrak.callableKelolaAbstrak, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaAbstrakTinjau);

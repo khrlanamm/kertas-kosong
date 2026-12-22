@@ -443,7 +443,13 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
             ],
           ),
           const SizedBox(height: Jarak.s3),
-          KolomAngka(controller: e.kuota, label: _p.bimbel ? 'Kuota ${peran.label.toLowerCase()} (${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks})' : 'Kuota ${peran.label.toLowerCase()} (kosong atau 0 = tanpa batas)', aktif: _aktif, padaUbah: _tandai),
+          KolomAngka(
+            controller: e.kuota,
+            label: 'Kuota ${peran.label.toLowerCase()}${_p.bimbel ? ' (${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks})' : ''}',
+            bantuan: _p.bimbel ? null : 'Kosong atau 0 = tanpa batas',
+            aktif: _aktif,
+            padaUbah: _tandai,
+          ),
           const SizedBox(height: Jarak.s3),
           if (peserta)
             RadioGroup<bool>(

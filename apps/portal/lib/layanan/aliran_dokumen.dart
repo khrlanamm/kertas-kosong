@@ -42,6 +42,13 @@ Stream<QuerySnapshot<Json>> buangDaftarKosongDariCache(Stream<QuerySnapshot<Json
   });
 }
 
+/// Dokumen hasil `get()` sebuah kueri. Saat luring SDK web menjawab daftar kosong dari cache, bukan galat; tanpa pemeriksaan
+/// ini papan peringkat yang disegarkan di sinyal lemah berubah menjadi "Belum ada peringkat".
+List<QueryDocumentSnapshot<Json>> dokumenServer(QuerySnapshot<Json> s) {
+  if (s.docs.isEmpty && s.metadata.isFromCache) throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+  return s.docs;
+}
+
 /// Kesamaan isi dua nilai Firestore, sampai ke dalam peta dan daftar.
 bool samaIsi(Object? a, Object? b) {
   if (a is Map && b is Map) return a.length == b.length && a.keys.every((k) => b.containsKey(k) && samaIsi(a[k], b[k]));

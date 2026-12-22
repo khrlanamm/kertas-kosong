@@ -98,8 +98,8 @@ void main() {
     expect(find.text('Pendaftaran Peserta'), findsOneWidget);
     expect(find.text('Pendaftaran Tentor'), findsNothing);
     expect(find.textContaining('Panduan peserta'), findsNothing);
-    expect(tester.widget<TextField>(_kolom('Kuota peserta (kosong atau 0 = tanpa batas)')).controller!.text, '1000');
-    await isi(tester, _kolom('Kuota peserta (kosong atau 0 = tanpa batas)'), '1200');
+    expect(tester.widget<TextField>(_kolom('Kuota peserta')).controller!.text, '1000');
+    await isi(tester, _kolom('Kuota peserta'), '1200');
     await ketuk(tester, find.byKey(const ValueKey('jenjang-peserta-sma')));
     await ketuk(tester, _simpan);
     final p = r.panggilan.single.perubahan;
@@ -351,7 +351,7 @@ void main() {
         }
         await _pasang(tester, programSeminar(), lebar: lebar, tinggi: tinggi, skala: skala);
         final s = await telusuriSemua(tester);
-        expect(s.teks, containsAll(['Pendaftaran Peserta', 'Siswa yang ikut acara.', 'Kuota peserta (kosong atau 0 = tanpa batas)', 'Salin tautan peserta', 'Simpan']));
+        expect(s.teks, containsAll(['Pendaftaran Peserta', 'Siswa yang ikut acara.', 'Kuota peserta', 'Salin tautan peserta', 'Simpan']));
         expect(s.ada('Pendaftaran Tentor'), isFalse, reason: 'seminar hanya menerima peserta');
       });
     }

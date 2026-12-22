@@ -12,4 +12,10 @@ void main() {
     expect(cocokCari(['Bimbel', null], ''), isTrue);
     expect(cocokCari([null], 'x'), isFalse);
   });
+
+  test('tanda kutip diabaikan: papan ketik iPhone mengirim kutip melengkung', () {
+    expect(cocokCari(["Nur'aini Jum'at"], 'nur’aini'), isTrue);
+    expect(cocokCari(['Nur’aini'], "nur'aini"), isTrue);
+    expect(cocokCari(["Nur'aini"], 'nuraini'), isTrue);
+  });
 }

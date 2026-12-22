@@ -347,7 +347,8 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
         const SizedBox(height: Jarak.s3),
         TextField(
           controller: _geser,
-          keyboardType: const TextInputType.numberWithOptions(signed: true),
+          // Papan angka iPhone tidak punya tanda minus.
+          keyboardType: TextInputType.text,
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^-?\d*'))],
           decoration: const InputDecoration(labelText: 'Geser tanggal (hari)', helperText: 'Bawaan: selisih tanggal mulai kedua fase'),
           onChanged: (_) => _ubah(() {}),
@@ -383,7 +384,8 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
         const SizedBox(height: Jarak.s3),
         TextField(
           controller: _selisihMenit,
-          keyboardType: const TextInputType.numberWithOptions(signed: true),
+          // Papan angka iPhone tidak punya tanda minus.
+          keyboardType: TextInputType.text,
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^-?\d*'))],
           decoration: const InputDecoration(labelText: 'Selisih waktu (menit)', helperText: '0 = jam sama; 120 = dua jam setelahnya'),
           onChanged: (_) => _ubah(() {}),

@@ -652,6 +652,11 @@ class _DaftarPertemuanTerbuka extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pertemuan = ref.watch(pertemuanProgramProvider(programId));
     final sekarang = ref.watch(sekarangServerProvider);
+    final uid = anggota?.uid;
+    final sudah = {
+      if (uid != null)
+        for (final a in ref.watch(absenSayaProvider((programId: programId, uid: uid))).value ?? const <Absen>[]) a.pertemuanId,
+    };
     return pertemuan.when(
       skipLoadingOnReload: true,
       loading: () {
@@ -689,7 +694,7 @@ class _DaftarPertemuanTerbuka extends ConsumerWidget {
             for (final p in terbuka)
               PilihanPertemuan(
                 judul: _labelPertemuan(program, p.id),
-                keterangan: p.kelas == kelasSaya ? 'Kelasmu · absen sampai ${formatJam(p.absenSampai!)}' : 'Lintas kelas · absen sampai ${formatJam(p.absenSampai!)}',
+                keterangan: '${p.kelas == kelasSaya ? 'Kelasmu' : 'Lintas kelas'} · ${sudah.contains(p.id) ? 'kamu sudah absen' : 'absen sampai ${formatJam(p.absenSampai!)}'}',
                 terpilih: terpilih == p.id,
                 onPilih: mengirim ? null : () => padaPilih(p.id),
               ),

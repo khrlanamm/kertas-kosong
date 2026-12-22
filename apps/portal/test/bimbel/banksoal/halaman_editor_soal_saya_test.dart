@@ -390,7 +390,7 @@ void main() {
       final tulis = FakeTulisBank()..galat = const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
       final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel(), tulis: tulis, pemilih: () async => (nama: 'a.png', ekstensi: 'png', data: pngKecil()));
       await ketuk(tester, find.text('Gambar').at(1));
-      expect(find.text('Gagal mengunggah gambar: Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(find.text('Gagal mengunggah gambar. Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
       expect(h.tulis.unggahan, isEmpty);
     });
   });

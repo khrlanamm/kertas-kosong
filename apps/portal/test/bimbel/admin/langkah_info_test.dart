@@ -17,7 +17,7 @@ void main() {
   testWidgets('bimbel: menampilkan isian, nama tampil, dan batas berakhir', (tester) async {
     await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
     expect(tester.widget<TextField>(_kolom('Judul')).controller!.text, 'Bimbel UTBK Angkatan Contoh');
-    expect(find.textContaining('Deskripsi dan syarat (mendukung Markdown)'), findsOneWidget);
+    expect(find.textContaining('Deskripsi dan syarat'), findsOneWidget);
     expect(find.text('Singkat (Siti A.)'), findsOneWidget);
     expect(find.text('Lengkap'), findsOneWidget);
     expect(find.textContaining('Paling cepat 25 April 2027'), findsOneWidget);
@@ -34,7 +34,7 @@ void main() {
     final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
     expect(tester.widget<FilledButton>(_simpan).onPressed, isNull);
     await isi(tester, _kolom('Judul'), '  Bimbel Baru  ');
-    await isi(tester, _kolom('Deskripsi dan syarat (mendukung Markdown)'), '**Syarat** kelas 12');
+    await isi(tester, _kolom('Deskripsi dan syarat'), '**Syarat** kelas 12');
     await ketuk(tester, find.text('Lengkap'));
     await ketuk(tester, _simpan);
     expect(r.panggilan, hasLength(1));
@@ -166,7 +166,7 @@ void main() {
           containsAll([
             'Judul dan deskripsi',
             'Judul wajib diisi.',
-            'Deskripsi dan syarat (mendukung Markdown)',
+            'Deskripsi dan syarat',
             'Nama di papan peringkat',
             'Program berakhir',
             'Pakai bawaan',

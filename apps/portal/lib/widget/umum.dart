@@ -262,6 +262,7 @@ class KolomKetikKonfirmasi extends StatelessWidget {
         labelText: label ?? 'Ketik $tujuan untuk melanjutkan',
         helperText: 'Huruf besar atau kecil sama saja.',
         errorText: galatKetikan(ketikan, kata),
+        errorMaxLines: 6,
       ),
       onChanged: padaUbah,
     );
@@ -298,6 +299,8 @@ class _DialogKetik extends StatefulWidget {
 class _DialogKetikState extends State<_DialogKetik> {
   String _ketikan = '';
 
+  bool get _kataPanjang => widget.kata.trim().length > 12;
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
@@ -307,8 +310,19 @@ class _DialogKetikState extends State<_DialogKetik> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(widget.isi),
+        // Kata panjang (judul program) tidak muat di label kolom; tulis utuh di sini.
+        if (_kataPanjang) ...[
+          const SizedBox(height: Jarak.s3),
+          const Text('Untuk melanjutkan, ketik:'),
+          Text(widget.kata.trim(), style: const TextStyle(fontWeight: FontWeight.w700)),
+        ],
         const SizedBox(height: 16),
-        KolomKetikKonfirmasi(kata: widget.kata, ketikan: _ketikan, padaUbah: (v) => setState(() => _ketikan = v)),
+        KolomKetikKonfirmasi(
+          kata: widget.kata,
+          ketikan: _ketikan,
+          label: _kataPanjang ? 'Ketik di sini' : null,
+          padaUbah: (v) => setState(() => _ketikan = v),
+        ),
       ],
     ),
     actions: [

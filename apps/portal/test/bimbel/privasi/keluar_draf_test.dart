@@ -247,7 +247,7 @@ void main() {
       await _konfirmasi(tester, 'HAPUS');
       expect(h.auth.keluarDipanggil, 0);
       expect(h.router.state.uri.path, '/data-saya');
-      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      expect(find.textContaining('Penghapusan mungkin sudah diproses'), findsOneWidget);
       expect(find.textContaining('Penghapusan sedang diproses'), findsNothing);
       expect(draf.isi, hasLength(4));
     });

@@ -68,7 +68,7 @@ class _HalamanDaftarUjianState extends ConsumerState<HalamanDaftarUjian> {
     final hasil = await showDialog<({String judul, bool template})>(context: context, builder: (_) => const _DialogBuat());
     if (hasil == null || !mounted) return;
     final uid = ref.read(authProvider).value?.uid ?? '';
-    final besok = DateTime.now().add(const Duration(days: 7));
+    final besok = keWib(DateTime.now()).add(const Duration(days: 7));
     final buka = dariWib(DateTime(besok.year, besok.month, besok.day), const TimeOfDay(hour: 8, minute: 0));
     try {
       final id = await ref

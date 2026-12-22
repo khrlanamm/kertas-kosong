@@ -6,7 +6,9 @@ import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/bimbel/validasi.dart';
 import '../../../util/waktu.dart';
@@ -43,14 +45,25 @@ DateTime? batasKirimAbstrak(TampilProgram tampil, Pertemuan pertemuan) =>
 /// "Tidak sempat hadir? Kirim abstrak" (bila berhak dan belum mengirim), abstrak sendiri dengan statusnya (diajukan,
 /// diterima dengan poin, ditolak dengan catatan) dan tombol ubah selama belum diterima dan masih dalam batas waktu.
 /// Selain itu tidak menampilkan apa-apa.
-class KartuAbstrak extends ConsumerWidget {
+class KartuAbstrak extends ConsumerStatefulWidget {
   const KartuAbstrak({super.key, required this.tampil, required this.pertemuan});
 
   final TampilProgram tampil;
   final Pertemuan pertemuan;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<KartuAbstrak> createState() => _KartuAbstrakState();
+}
+
+class _KartuAbstrakState extends ConsumerState<KartuAbstrak> {
+  /// Ada tulisan yang belum terkirim. Kartunya tetap tampil walau batas kirim lewat saat peserta masih menulis: tanpa ini
+  /// kartu beserta tulisannya lenyap tepat di batas tanpa penjelasan.
+  bool _menulis = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tampil = widget.tampil;
+    final pertemuan = widget.pertemuan;
     if (!tampil.peserta || tampil.kelas == null || tampil.kelas != pertemuan.kelas) return const SizedBox.shrink();
     final kunci = (pid: tampil.programId, uid: tampil.uid);
     final abstrak = ref.watch(abstrakSayaProvider(kunci));
@@ -82,8 +95,18 @@ class KartuAbstrak extends ConsumerWidget {
       pertemuanDihadiri: [for (final a in absen.requireValue) a.pertemuanId],
       sekarang: sekarang,
     );
-    if (milikku == null && !berhak) return const SizedBox.shrink();
-    return _Bungkus(child: _IsiKartu(tampil: tampil, pertemuan: pertemuan, abstrak: milikku, berhak: berhak));
+    if (milikku == null && !berhak && !_menulis) return const SizedBox.shrink();
+    return _Bungkus(
+      child: _IsiKartu(
+        tampil: tampil,
+        pertemuan: pertemuan,
+        abstrak: milikku,
+        berhak: berhak,
+        padaMenulis: (ada) {
+          if (mounted && ada != _menulis) setState(() => _menulis = ada);
+        },
+      ),
+    );
   }
 }
 
@@ -103,12 +126,13 @@ class _Bungkus extends StatelessWidget {
 }
 
 class _IsiKartu extends StatefulWidget {
-  const _IsiKartu({required this.tampil, required this.pertemuan, required this.abstrak, required this.berhak});
+  const _IsiKartu({required this.tampil, required this.pertemuan, required this.abstrak, required this.berhak, required this.padaMenulis});
 
   final TampilProgram tampil;
   final Pertemuan pertemuan;
   final Abstrak? abstrak;
   final bool berhak;
+  final ValueChanged<bool> padaMenulis;
 
   @override
   State<_IsiKartu> createState() => _IsiKartuState();
@@ -134,11 +158,12 @@ class _IsiKartuState extends State<_IsiKartu> {
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup),
           ),
           const SizedBox(height: Jarak.s4),
-          FormAbstrak(tampil: widget.tampil, pertemuan: widget.pertemuan, awal: null, padaSelesai: () {}),
+          FormAbstrak(tampil: widget.tampil, pertemuan: widget.pertemuan, awal: null, bisaKirim: widget.berhak, padaMenulis: widget.padaMenulis, padaSelesai: () {}),
         ],
       );
     }
-    final bisaUbah = a.bisaDiubahPeserta && widget.berhak;
+    // Selagi formulir ubah terbuka, batas yang lewat hanya mematikan tombol kirimnya.
+    final bisaUbah = a.bisaDiubahPeserta && (widget.berhak || _mengubah);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -148,9 +173,9 @@ class _IsiKartuState extends State<_IsiKartu> {
         const SizedBox(height: Jarak.s3),
         Text(a.teks),
         if (a.tautan.isNotEmpty) _TautanAbstrak(url: a.tautan),
-        if (a.status == StatusAbstrak.ditolak && a.catatan.trim().isNotEmpty) ...[
+        if (a.status != StatusAbstrak.diajukan && a.catatan.trim().isNotEmpty) ...[
           const SizedBox(height: Jarak.s3),
-          Spanduk(nada: Nada.peringatan, ikon: Icons.rate_review_outlined, pesan: 'Catatan peninjau: ${a.catatan.trim()}'),
+          Spanduk(nada: a.status == StatusAbstrak.ditolak ? Nada.peringatan : Nada.info, ikon: Icons.rate_review_outlined, pesan: 'Catatan peninjau: ${a.catatan.trim()}'),
         ],
         if (bisaUbah) ...[
           const SizedBox(height: Jarak.s3),
@@ -165,7 +190,14 @@ class _IsiKartuState extends State<_IsiKartu> {
               ),
             )
           else
-            FormAbstrak(tampil: widget.tampil, pertemuan: widget.pertemuan, awal: a, padaSelesai: () => setState(() => _mengubah = false)),
+            FormAbstrak(
+              tampil: widget.tampil,
+              pertemuan: widget.pertemuan,
+              awal: a,
+              bisaKirim: widget.berhak,
+              padaMenulis: widget.padaMenulis,
+              padaSelesai: () => setState(() => _mengubah = false),
+            ),
         ] else if (a.status != StatusAbstrak.diterima) ...[
           const SizedBox(height: Jarak.s2),
           Text('Batas waktu mengubah abstrak sudah lewat.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
@@ -235,11 +267,25 @@ class _TautanAbstrak extends ConsumerWidget {
 /// Formulir abstrak: teks 100 sampai 1500 karakter dengan penghitung dan tautan opsional. [awal] mengisi ulang abstrak yang
 /// diubah. Tombol dinonaktifkan selama mengirim; galat server tampil sebagai pesan Indonesia.
 class FormAbstrak extends ConsumerStatefulWidget {
-  const FormAbstrak({super.key, required this.tampil, required this.pertemuan, required this.awal, required this.padaSelesai});
+  const FormAbstrak({
+    super.key,
+    required this.tampil,
+    required this.pertemuan,
+    required this.awal,
+    required this.bisaKirim,
+    required this.padaMenulis,
+    required this.padaSelesai,
+  });
 
   final TampilProgram tampil;
   final Pertemuan pertemuan;
   final Abstrak? awal;
+
+  /// False setelah batas kirim lewat: tulisan tetap bisa dibaca dan disalin.
+  final bool bisaKirim;
+
+  /// Ada atau tidaknya tulisan yang belum terkirim.
+  final ValueChanged<bool> padaMenulis;
 
   /// Dipanggil setelah berhasil terkirim.
   final VoidCallback padaSelesai;
@@ -253,16 +299,30 @@ class _FormAbstrakState extends ConsumerState<FormAbstrak> {
   late final TextEditingController _teks;
   late final TextEditingController _tautan;
   bool _sibuk = false;
+  late final PenandaSuntingan _penanda;
+  bool _menulis = false;
 
   @override
   void initState() {
     super.initState();
-    _teks = TextEditingController(text: widget.awal?.teks ?? '');
-    _tautan = TextEditingController(text: widget.awal?.tautan ?? '');
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
+    _teks = TextEditingController(text: widget.awal?.teks ?? '')..addListener(_periksaTulisan);
+    _tautan = TextEditingController(text: widget.awal?.tautan ?? '')..addListener(_periksaTulisan);
+  }
+
+  void _periksaTulisan() => _aturMenulis(_teks.text != (widget.awal?.teks ?? '') || _tautan.text != (widget.awal?.tautan ?? ''));
+
+  /// Ringkasan ditulis lama, sering sambil membuka rekaman di aplikasi lain: Back dan menu harus bertanya dulu.
+  void _aturMenulis(bool ada) {
+    _penanda.atur(this, ada, lingkup: Rute.pertemuan(widget.tampil.programId, widget.pertemuan.id));
+    if (ada == _menulis) return;
+    _menulis = ada;
+    widget.padaMenulis(ada);
   }
 
   @override
   void dispose() {
+    _penanda.lepas(this);
     _teks.dispose();
     _tautan.dispose();
     super.dispose();
@@ -282,6 +342,7 @@ class _FormAbstrakState extends ConsumerState<FormAbstrak> {
             tautan: tautan.isEmpty ? null : tautan,
           );
       if (!mounted) return;
+      _aturMenulis(false);
       tampilkanPesan(
         context,
         status == StatusAbstrak.diterima ? 'Abstrakmu diterima.' : 'Abstrak terkirim. Panitia akan meninjaunya.',
@@ -341,11 +402,19 @@ class _FormAbstrakState extends ConsumerState<FormAbstrak> {
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
-              onPressed: _sibuk ? null : _kirim,
+              onPressed: _sibuk || !widget.bisaKirim ? null : _kirim,
               icon: _sibuk ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_outlined),
               label: Text(_sibuk ? 'Mengirim' : (ubah ? 'Simpan perubahan' : 'Kirim abstrak')),
             ),
           ),
+          if (!widget.bisaKirim)
+            Padding(
+              padding: const EdgeInsets.only(top: Jarak.s2),
+              child: Text(
+                'Abstrak pertemuan ini sudah tidak bisa dikirim. Tulisanmu masih bisa disalin dari sini.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.salah),
+              ),
+            ),
           if (ubah && !_sibuk)
             Align(
               alignment: Alignment.centerLeft,

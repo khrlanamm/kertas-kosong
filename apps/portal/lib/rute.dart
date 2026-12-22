@@ -133,11 +133,11 @@ final ruteProvider = Provider<GoRouter>((ref) {
 List<RouteBase> tabelRute() => [
   GoRoute(path: Rute.akar, builder: (context, state) => const HalamanMemuat()),
   GoRoute(path: Rute.memuat, builder: (context, state) => const HalamanMemuat()),
-  GoRoute(path: Rute.masukHalaman, builder: (context, state) => HalamanMasuk(ke: state.uri.queryParameters['ke'])),
-  GoRoute(path: Rute.verifikasiEmail, builder: (context, state) => HalamanVerifikasiEmail(ke: state.uri.queryParameters['ke'])),
-  GoRoute(path: Rute.lengkapiProfil, builder: (context, state) => HalamanLengkapiProfil(ke: state.uri.queryParameters['ke'])),
+  GoRoute(path: Rute.masukHalaman, builder: (context, state) => HalamanMasuk(ke: keDariAlamat(state.uri))),
+  GoRoute(path: Rute.verifikasiEmail, builder: (context, state) => HalamanVerifikasiEmail(ke: keDariAlamat(state.uri))),
+  GoRoute(path: Rute.lengkapiProfil, builder: (context, state) => HalamanLengkapiProfil(ke: keDariAlamat(state.uri))),
   // onExit: Back peramban dan go() dari menu tidak lewat PopScope halaman Profil.
-  GoRoute(path: Rute.profil, onExit: tanyaBuangSuntingan, builder: (context, state) => HalamanProfil(ke: state.uri.queryParameters['ke'])),
+  GoRoute(path: Rute.profil, onExit: tanyaBuangSuntingan, builder: (context, state) => HalamanProfil(ke: keDariAlamat(state.uri))),
   GoRoute(path: Rute.dataSaya, builder: (context, state) => HalamanDataSaya(bagian: state.uri.queryParameters['bagian'])),
   GoRoute(path: Rute.kabar, builder: (context, state) => const HalamanKabar()),
   GoRoute(path: Rute.sertifikat, builder: (context, state) => const HalamanSertifikat()),
@@ -178,6 +178,8 @@ List<RouteBase> tabelRute() => [
   ),
   GoRoute(
     path: '/pertemuan/:programId/:id',
+    // Abstrak yang sedang ditulis.
+    onExit: tanyaBuangSuntingan,
     builder: (context, state) => HalamanPertemuan(programId: state.pathParameters['programId']!, pertemuanId: state.pathParameters['id']!),
     routes: [
       GoRoute(

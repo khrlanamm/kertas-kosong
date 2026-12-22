@@ -167,6 +167,8 @@ class _KartuSertifikatState extends ConsumerState<KartuSertifikat> {
         SnackBar(
           content: const Text('Sertifikat dibuka di tab baru. Bila tidak terbuka, tekan Buka lagi.'),
           duration: const Duration(seconds: 10),
+          // SnackBar beraksi bawaannya menetap sampai ditutup, dan ikut ke semua halaman.
+          persist: false,
           action: SnackBarAction(label: 'Buka lagi', onPressed: () => unawaited(buka(url).catchError((Object _) => false))),
         ),
       );

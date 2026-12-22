@@ -488,6 +488,19 @@ void main() {
       expect(p.repo.catatanInternalDitulis.single, (pid: pid, uid: 'p1', teks: 'Wawancara sangat bagus'));
     });
 
+    testWidgets('catatan yang belum disimpan ikut tersimpan saat memutuskan', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+      programPutuskan(p.fungsi);
+      await bukaDetail(tester, 'p1');
+      await tester.enterText(find.widgetWithText(TextField, 'Catatan untuk pendaftar'), 'Selamat bergabung.');
+      await tester.pumpAndSettle();
+      await ketukDi(tester, find.text('Terima'));
+      expect(p.repo.catatanAdminDitulis.single, (pid: pid, uid: 'p1', teks: 'Selamat bergabung.'));
+      expect(putusan(p.fungsi).data, payloadPutuskan([
+        {'uid': 'p1', 'status': 'diterima'},
+      ]));
+    });
+
     testWidgets('galat menyimpan catatan ditampilkan di bawah kotaknya', (tester) async {
       final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
       await bukaDetail(tester, 'p1');

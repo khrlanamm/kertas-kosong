@@ -55,6 +55,8 @@ class _PanelSertifikatTambahanState extends ConsumerState<PanelSertifikatTambaha
   /// menunggu server, bukan selama dialog terbuka.
   Future<void> _tambah() async {
     var lagi = true;
+    // Isian yang ditolak server (mis. nomor sudah dipakai) dibuka lagi, bukan hilang.
+    HasilSertifikatTambahan? gagal;
     while (lagi && mounted) {
       String nomor;
       try {
@@ -63,7 +65,7 @@ class _PanelSertifikatTambahanState extends ConsumerState<PanelSertifikatTambaha
         nomor = '';
       }
       if (!mounted) return;
-      final h = await bukaDialogSertifikatTambahan(context, nomor: nomor, terbit: _terbit);
+      final h = await bukaDialogSertifikatTambahan(context, nomor: nomor, terbit: _terbit, awal: gagal);
       if (h == null || !mounted) return;
       setState(() {
         _terbit = h.terbit;
@@ -76,9 +78,11 @@ class _PanelSertifikatTambahanState extends ConsumerState<PanelSertifikatTambaha
         if (!mounted) return;
         tampilkanPesan(context, 'Sertifikat ${r.nomor} untuk ${h.isi.nama} dibuat.');
         lagi = h.lagi;
+        gagal = null;
       } catch (e) {
         if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
-        lagi = false;
+        lagi = true;
+        gagal = h;
       } finally {
         if (mounted) {
           ref.invalidate(daftarSertifikatProvider(_pid));
@@ -132,30 +136,39 @@ class _PanelSertifikatTambahanState extends ConsumerState<PanelSertifikatTambaha
 typedef HasilSertifikatTambahan = ({IsiSertifikat isi, String terbit, Pengguna? akun, bool setuju, bool lagi});
 
 /// Dialog satu sertifikat tambahan. Null bila dibatalkan.
-Future<HasilSertifikatTambahan?> bukaDialogSertifikatTambahan(BuildContext context, {required String nomor, required String terbit}) =>
+Future<HasilSertifikatTambahan?> bukaDialogSertifikatTambahan(
+  BuildContext context, {
+  required String nomor,
+  required String terbit,
+  HasilSertifikatTambahan? awal,
+}) =>
     showDialog<HasilSertifikatTambahan>(
       context: context,
-      builder: (context) => _DialogSertifikatTambahan(nomor: nomor, terbit: terbit),
+      barrierDismissible: false,
+      builder: (context) => _DialogSertifikatTambahan(nomor: nomor, terbit: terbit, awal: awal),
     );
 
 class _DialogSertifikatTambahan extends StatefulWidget {
-  const _DialogSertifikatTambahan({required this.nomor, required this.terbit});
+  const _DialogSertifikatTambahan({required this.nomor, required this.terbit, this.awal});
 
   final String nomor;
   final String terbit;
+
+  /// Isian sebelumnya yang belum tersimpan.
+  final HasilSertifikatTambahan? awal;
 
   @override
   State<_DialogSertifikatTambahan> createState() => _DialogSertifikatTambahanState();
 }
 
 class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
-  late final TextEditingController _nomor = TextEditingController(text: widget.nomor);
-  final TextEditingController _nama = TextEditingController();
-  final TextEditingController _peran = TextEditingController();
-  final TextEditingController _keterangan = TextEditingController();
+  late final TextEditingController _nomor = TextEditingController(text: widget.awal?.isi.nomor ?? widget.nomor);
+  late final TextEditingController _nama = TextEditingController(text: widget.awal?.isi.nama);
+  late final TextEditingController _peran = TextEditingController(text: widget.awal?.isi.peranLabel);
+  late final TextEditingController _keterangan = TextEditingController(text: widget.awal?.isi.keterangan);
   late String _terbit = widget.terbit;
-  Pengguna? _akun;
-  bool _setuju = false;
+  late Pengguna? _akun = widget.awal?.akun;
+  late bool _setuju = widget.awal?.setuju ?? false;
   bool _dicoba = false;
 
   @override
@@ -300,6 +313,7 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
           ],
         ),
       ),
+      actionsOverflowButtonSpacing: Jarak.s2,
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
         OutlinedButton(onPressed: () => _simpan(lagi: true), child: const Text('Simpan dan tambah lagi')),
@@ -366,7 +380,7 @@ class _DialogPilihAkunState extends ConsumerState<_DialogPilihAkun> {
             const SizedBox(height: Jarak.s2),
             switch (semua) {
               AsyncValue(:final value?) => _hasil(saringAkun(value, _cari), tema),
-              AsyncValue(:final error?) => PesanGalat('Gagal memuat akun: $error'),
+              AsyncValue(:final error?) => PesanGalat('Akun belum bisa dimuat. ${GalatBimbel.dari(error).pesan}', ulangi: () => ref.invalidate(semuaPenggunaProvider)),
               _ => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat akun')),
             },
           ],
@@ -385,6 +399,7 @@ class _DialogPilihAkunState extends ConsumerState<_DialogPilihAkun> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (hasil.length >= _batasHasilAkun) Text('Hanya $_batasHasilAkun teratas yang ditampilkan. Ketik lebih lengkap.', style: tema.bodySmall),
         for (final p in hasil)
           ListTile(
             key: ValueKey('akun-${p.uid}'),

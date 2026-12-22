@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/providers.dart';
+import '../layanan/bimbel/galat_bimbel.dart';
 import '../tema.dart';
 import 'konten.dart';
 import 'umum.dart';
@@ -119,7 +120,7 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
           : await ref.read(repoProvider).unggahGambar(widget.ujianId, berkas.data, berkas.nama, mime);
       _sisipkan('\n![gambar]($url)\n');
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal mengunggah gambar: $e', galat: true);
+      if (mounted) tampilkanPesan(context, 'Gagal mengunggah gambar. ${GalatBimbel.dari(e).pesan}', galat: true);
     } finally {
       if (mounted) setState(() => _mengunggah = false);
     }

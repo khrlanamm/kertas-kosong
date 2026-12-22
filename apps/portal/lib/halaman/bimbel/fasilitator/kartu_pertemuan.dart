@@ -24,6 +24,7 @@ class KartuPertemuan extends ConsumerWidget {
     required this.program,
     required this.pertemuan,
     required this.meet,
+    this.meetSiap = true,
     required this.uid,
     required this.sekarang,
     this.bacaSaja = false,
@@ -34,6 +35,9 @@ class KartuPertemuan extends ConsumerWidget {
 
   /// Tautan Meet pertemuan ini; null bila belum dipasang.
   final Meet? meet;
+
+  /// False selama daftar Meet memuat atau gagal dimuat: "Belum dipasang" dan tombol Pasang akan menimpa tautan yang sudah ada.
+  final bool meetSiap;
 
   /// Uid fasilitator yang sedang masuk (ditulis ke `diperbaruiOleh`).
   final String uid;
@@ -47,6 +51,7 @@ class KartuPertemuan extends ConsumerWidget {
   Future<void> _ubahMeet(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (_) => DialogUbahMeet(programId: program.id, pertemuanId: pertemuan.id, uid: uid, judul: _nama, tautanAwal: meet?.tautan ?? ''),
     );
     if (ok == true && context.mounted) tampilkanPesan(context, 'Tautan Meet disimpan.');
@@ -55,6 +60,7 @@ class KartuPertemuan extends ConsumerWidget {
   Future<void> _ubahRekaman(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (_) => DialogUbahRekaman(
         programId: program.id,
         pertemuanId: pertemuan.id,
@@ -116,6 +122,7 @@ class KartuPertemuan extends ConsumerWidget {
                     switch (status) {
                       StatusPertemuan.absenTerbuka => Label(status.label, nada: Nada.sukses),
                       StatusPertemuan.belumDijadwalkan => Label(status.label, nada: Nada.peringatan),
+                      StatusPertemuan.terjadwal when p.mulai != null && !sekarang.isBefore(p.mulai!) => const Label('Sedang berlangsung', nada: Nada.sukses),
                       StatusPertemuan.terjadwal => Label(status.label, nada: Nada.info),
                       StatusPertemuan.selesai => Label(status.label, warna: Warna.teksRedup),
                     },
@@ -139,8 +146,12 @@ class KartuPertemuan extends ConsumerWidget {
                 _BarisPeriksa(
                   selesai: adaMeet,
                   judul: 'Tautan Meet',
-                  keterangan: adaMeet ? 'Sudah dipasang${hostMeet == null ? '' : ' ($hostMeet)'}' : 'Belum dipasang',
-                  labelAksi: bacaSaja ? null : (adaMeet ? 'Ubah Meet' : 'Pasang Meet'),
+                  keterangan: !meetSiap
+                      ? 'Belum bisa dimuat'
+                      : adaMeet
+                      ? 'Sudah dipasang${hostMeet == null ? '' : ' ($hostMeet)'}'
+                      : 'Belum dipasang',
+                  labelAksi: bacaSaja || !meetSiap ? null : (adaMeet ? 'Ubah Meet' : 'Pasang Meet'),
                   padaAksi: () => _ubahMeet(context),
                 ),
                 _BarisPeriksa(
@@ -161,7 +172,9 @@ class KartuPertemuan extends ConsumerWidget {
                 _BarisPeriksa(
                   selesai: (diBonus ?? 0) > 0,
                   judul: 'Bonus',
-                  keterangan: diBonus == null || hadir == null
+                  keterangan: absen.hasError
+                      ? 'Belum bisa dimuat'
+                      : diBonus == null || hadir == null
                       ? 'Memuat...'
                       : hadir == 0
                       ? 'Belum ada peserta hadir'

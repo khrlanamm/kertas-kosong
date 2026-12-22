@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_bank.dart';
 import '../../data/model.dart' show Json, TipeSoal;
+import '../batas_tulis.dart';
 import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
 
@@ -218,16 +219,16 @@ class TulisBank {
     required StatusBank status,
   }) => _bungkus(() async {
     final ref = _kueri.koleksi(Kontrak.koleksiBankSoal).doc();
-    await ref.set(PayloadBank.buat(uid: uid, nama: nama, programId: programId, mapel: mapel, isi: isi, status: status));
+    await batasiTulis(ref.set(PayloadBank.buat(uid: uid, nama: nama, programId: programId, mapel: mapel, isi: isi, status: status)));
     return ref.id;
   });
 
   /// Tentor menyimpan isi butir miliknya (draf atau perlu revisi) sebagai [status] `draf` atau `diajukan`.
   Future<void> ubahPenulis(String id, SoalBank isi, StatusBank status) =>
-      _bungkus(() => _dok(id).update(PayloadBank.ubahPenulis(isi, status)));
+      _bungkus(() => batasiTulis(_dok(id).update(PayloadBank.ubahPenulis(isi, status))));
 
   /// Tentor menghapus butir miliknya (draf atau perlu revisi); admin menghapus draf buatan admin.
-  Future<void> hapus(String id) => _bungkus(() => _dok(id).delete());
+  Future<void> hapus(String id) => _bungkus(() => batasiTulis(_dok(id).delete()));
 
   /// Unggah gambar soal ke `bank/{uid}/{waktu}-{nama}` dan kembalikan URL unduhannya. Tipe konten diambil dari byte awal.
   Future<String> unggahGambar(String uid, Uint8List data, String nama) => _bungkus(() async {
@@ -243,9 +244,9 @@ class TulisBank {
 
   /// Admin menyimpan perubahan isi; [disetujuiOleh] sekaligus menyetujui.
   Future<void> ubahAdmin(String id, SoalBank isi, {String? disetujuiOleh}) =>
-      _bungkus(() => _dok(id).update(PayloadBank.ubahAdmin(isi, disetujuiOleh: disetujuiOleh)));
+      _bungkus(() => batasiTulis(_dok(id).update(PayloadBank.ubahAdmin(isi, disetujuiOleh: disetujuiOleh))));
 
-  Future<void> setujui(String id, String uidAdmin) => _bungkus(() => _dok(id).update(PayloadBank.setujui(uidAdmin)));
+  Future<void> setujui(String id, String uidAdmin) => _bungkus(() => batasiTulis(_dok(id).update(PayloadBank.setujui(uidAdmin))));
 
   Future<void> mintaRevisi(String id, String uidAdmin, String catatan) {
     final c = catatan.trim();
@@ -255,10 +256,10 @@ class TulisBank {
     if (c.length > Kontrak.batasCatatanAdminMaks) {
       return Future.error(GalatBimbel(kode: 'invalid-argument', pesan: 'Catatan terlalu panjang (maksimal ${Kontrak.batasCatatanAdminMaks} karakter).'));
     }
-    return _bungkus(() => _dok(id).update(PayloadBank.mintaRevisi(uidAdmin, c)));
+    return _bungkus(() => batasiTulis(_dok(id).update(PayloadBank.mintaRevisi(uidAdmin, c))));
   }
 
-  Future<void> kembalikanKeDiajukan(String id) => _bungkus(() => _dok(id).update(PayloadBank.kembalikanKeDiajukan()));
+  Future<void> kembalikanKeDiajukan(String id) => _bungkus(() => batasiTulis(_dok(id).update(PayloadBank.kembalikanKeDiajukan())));
 }
 
 /// Penulis bank soal. Di-override di tes dengan fake dari test/bimbel/banksoal.

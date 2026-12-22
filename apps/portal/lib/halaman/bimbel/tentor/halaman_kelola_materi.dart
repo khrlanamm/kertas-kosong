@@ -24,7 +24,10 @@ Future<void> bukaKelolaMateri(
   required String uid,
   Map<String, String> penulis = const {},
   bool bacaSaja = false,
-}) => Navigator.of(context).push<void>(
+}) =>
+    // Navigator akar: di navigator bersarang bilah menu tetap terlihat, tetapi menekan "Beranda" tidak berbuat apa-apa karena
+    // alamatnya sudah beranda.
+    Navigator.of(context, rootNavigator: true).push<void>(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
     builder: (_) => HalamanKelolaMateri(
@@ -149,7 +152,7 @@ class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
   Widget build(BuildContext context) {
     final materi = ref.watch(materiTentorProvider(_kunci));
     return Scaffold(
-      appBar: AppBar(title: Text('Materi: ${widget.judulPertemuan}')),
+      appBar: AppBar(title: const Text('Kelola materi')),
       body: materi.when(
         loading: () => const Memuat(pesan: 'Memuat materi'),
         error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(materiTentorProvider(_kunci))),
@@ -157,6 +160,7 @@ class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
           daftar: daftar,
           uid: widget.uid,
           penulis: widget.penulis,
+          judul: widget.judulPertemuan,
           bacaSaja: widget.bacaSaja,
           sibuk: _sibuk,
           onTambah: _tambah,
@@ -172,6 +176,7 @@ class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
 
 class _Isi extends StatelessWidget {
   const _Isi({
+    required this.judul,
     required this.daftar,
     required this.uid,
     required this.penulis,
@@ -184,6 +189,8 @@ class _Isi extends StatelessWidget {
     required this.onBuka,
   });
 
+  /// Nama pertemuan utuh: di bilah atas ponsel fasenya terpotong.
+  final String judul;
   final List<Materi> daftar;
   final String uid;
   final Map<String, String> penulis;
@@ -206,6 +213,8 @@ class _Isi extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(judul, style: tema.titleMedium),
+              const SizedBox(height: Jarak.s3),
               Semantics(header: true, child: Text('${daftar.length} dari ${Kontrak.batasMateriPerPertemuanMaks} materi', style: tema.titleMedium)),
               const SizedBox(height: Jarak.s1),
               Text(
@@ -238,7 +247,7 @@ class _Isi extends StatelessWidget {
                 const Kosong(
                   ikon: Icons.folder_open_outlined,
                   judul: 'Belum ada materi',
-                  pesan: 'Materi yang kamu tambahkan akan muncul di sini dan di perpustakaan peserta.',
+                  pesan: 'Materi yang kamu tambahkan muncul di sini dan di halaman pertemuan peserta.',
                 )
               else
                 // Satu kartu berisi baris-baris materi yang dipisah garis tipis.

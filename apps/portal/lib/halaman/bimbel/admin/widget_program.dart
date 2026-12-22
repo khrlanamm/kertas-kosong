@@ -589,7 +589,8 @@ class KolomAngka extends StatelessWidget {
   );
 }
 
-/// Editor teks Markdown dengan pilihan Tulis dan Pratinjau (memakai widget [Konten]).
+/// Editor teks Markdown dengan pilihan Tulis dan Pratinjau (memakai widget [Konten]). Label harus muat di ponsel: label yang
+/// dipotong elipsis juga terpotong ekor hurufnya, karena Flutter memaksa tinggi barisnya 1.
 class EditorMarkdown extends StatefulWidget {
   const EditorMarkdown({super.key, required this.controller, required this.label, required this.maks, this.aktif = true, this.padaUbah, this.minBaris = 4});
 
@@ -630,7 +631,7 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
             minLines: widget.minBaris,
             maxLines: 14,
             maxLength: widget.maks,
-            decoration: InputDecoration(labelText: '${widget.label} (mendukung Markdown)', alignLabelWithHint: true),
+            decoration: InputDecoration(labelText: widget.label, helperText: 'Mendukung Markdown', alignLabelWithHint: true),
             onChanged: (_) {
               widget.padaUbah?.call();
               setState(() {});

@@ -224,10 +224,16 @@ HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar) {
     final isi = baris[i].trim();
     if (isi.isEmpty) continue;
     final no = i + 1;
-    final judulKolom = pertama && !isi.contains('://');
-    pertama = false;
-    if (judulKolom) continue;
     final p = isi.indexOf(_pemisahTempel);
+    // Baris pertama tanpa tautan adalah judul kolom, kecuali kolom kirinya memang nomor atau kode sertifikat: tautan yang
+    // ditempel tanpa https tidak boleh hilang diam-diam.
+    if (pertama && !isi.contains('://')) {
+      pertama = false;
+      final kiri = p < 0 ? isi : _tanpaPetik(isi.substring(0, p));
+      final kode = normalkanKodeSertifikat(kiri);
+      if (!perNomor.containsKey(kiri) && (kode == null || !perKode.containsKey(kode))) continue;
+    }
+    pertama = false;
     if (p < 0) {
       tidak.add((baris: no, teks: isi, alasan: 'Pisahkan nomor (atau kode) dan tautan dengan koma.'));
       continue;

@@ -171,6 +171,12 @@ void main() {
       ]);
     });
 
+    test('baris pertama yang salah dilaporkan, bukan dianggap judul kolom', () {
+      final h = uraiTempelTautan('009/KK/2027,https://drive.google.com/a\n', daftar);
+      expect(h.cocok, isEmpty);
+      expect(h.tidakCocok, hasLength(1));
+    });
+
     test('baris yang tidak bisa dipakai diberi alasan', () {
       final h = uraiTempelTautan(
         '001/KK/2027;https://drive.google.com/a\n'

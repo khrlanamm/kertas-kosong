@@ -48,6 +48,8 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
   }
 
   Future<void> _jalankan(Future<void> Function() aksi) async {
+    // Enter di kolom tidak melewati tombol yang mati: dua kali Enter mengirim dua pendaftaran.
+    if (_sibuk) return;
     setState(() {
       _sibuk = true;
       _galat = null;

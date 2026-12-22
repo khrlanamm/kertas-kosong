@@ -524,4 +524,20 @@ void main() {
       }
     });
   });
+
+  group('keDariAlamat', () {
+    test('tujuan terkode utuh', () {
+      expect(keDariAlamat(Uri(path: '/masuk', queryParameters: {'ke': '/absen?p=X&s=Y&k=Z'})), '/absen?p=X&s=Y&k=Z');
+      expect(keDariAlamat(Uri.parse('/masuk?ke=/beranda')), '/beranda');
+      expect(keDariAlamat(Uri.parse('/masuk')), isNull);
+    });
+
+    test('alamat tanpa pengodean (dimuat ulang atau disalin): sisa query dikembalikan ke tujuannya', () {
+      expect(keDariAlamat(Uri.parse('/masuk?ke=/absen?p=X&s=Y&k=Z')), '/absen?p=X&s=Y&k=Z');
+    });
+
+    test('parameter lain tidak ditempelkan ke tujuan tanpa query', () {
+      expect(keDariAlamat(Uri.parse('/masuk?ke=/beranda&utm=a')), '/beranda');
+    });
+  });
 }

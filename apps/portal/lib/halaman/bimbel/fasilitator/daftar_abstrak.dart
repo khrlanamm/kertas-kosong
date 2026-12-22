@@ -170,6 +170,22 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
     await _tinjau(jadiTolak ? StatusAbstrak.ditolak : StatusAbstrak.diterima);
   }
 
+  /// Peserta diminta memperbaiki dan mengirim ulang, jadi penolakan tanpa catatan ditanyakan dulu.
+  Future<void> _tolak() async {
+    if (_catatan.text.trim().isEmpty) {
+      final ya = await konfirmasi(
+        context,
+        judul: 'Tolak tanpa catatan?',
+        isi: '${widget.nama} tidak akan tahu apa yang harus diperbaiki. Tulis alasannya di kolom catatan supaya abstraknya bisa dikirim ulang.',
+        ya: 'Tolak tanpa catatan',
+        tidak: 'Tulis catatan',
+        bahaya: true,
+      );
+      if (!ya || !mounted) return;
+    }
+    await _tinjau(StatusAbstrak.ditolak);
+  }
+
   Future<void> _tinjau(StatusAbstrak status) async {
     final catatan = _catatan.text.trim();
     if (catatan.length > Kontrak.batasCatatanAbstrakMaks) {
@@ -294,7 +310,7 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
                       label: Text('Terima (+${widget.program.poin.abstrak} poin)'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: sibuk ? null : () => _tinjau(StatusAbstrak.ditolak),
+                      onPressed: sibuk ? null : _tolak,
                       icon: _memproses == StatusAbstrak.ditolak
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.close),

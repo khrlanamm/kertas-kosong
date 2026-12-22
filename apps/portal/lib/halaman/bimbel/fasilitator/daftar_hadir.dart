@@ -105,7 +105,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
   /// Baris yang bonusnya sudah diubah dari nilai tersimpan.
   List<Absen> _berubah(List<Absen> daftar) => [
     for (final a in daftar)
-      if (_teksBonus[a.uid] != null && _teksBonus[a.uid]!.trim() != '${a.poinBonus}') a,
+      if (_teksBonus[a.uid] case final teks? when teks.trim() != '${a.poinBonus}' && uraiBonus(teks, _bonusMaks) != a.poinBonus) a,
   ];
 
   void _padaFokusBonus(String uid, bool fokus) {
@@ -148,9 +148,8 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     for (final a in ubahan) {
       final n = uraiBonus(_teksBonus[a.uid]!, _bonusMaks);
       if (n == null) {
-        final pesan = pesanBonusSalah(_bonusMaks);
-        setState(() => _galatBonus = pesan);
-        tampilkanPesan(context, pesan, galat: true);
+        // Tanpa SnackBar: ia menutupi kolom terbawah, yaitu kolom yang harus dibetulkan. Kolomnya sendiri bertanda merah.
+        setState(() => _galatBonus = pesanBonusSalah(_bonusMaks));
         return;
       }
       kirim.add(BonusPeserta(uid: a.uid, bonus: n));
@@ -167,6 +166,11 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
         final potong = kirim.sublist(i, (i + Kontrak.batasBonusDaftarMaks).clamp(0, kirim.length));
         await fungsi.beriBonus(widget.program.id, widget.pertemuan.id, potong);
         tersimpan += potong.length;
+        // Sudah tersimpan: selanjutnya ikuti nilai server. Bila ketikannya tetap dipegang, perubahan dari perangkat lain
+        // dianggap "belum disimpan" di sini dan tertimpa pada penyimpanan berikutnya.
+        for (final b in potong) {
+          _teksBonus.remove(b.uid);
+        }
       }
       if (!mounted) return;
       tampilkanPesan(context, 'Bonus disimpan untuk $tersimpan peserta.');
@@ -448,7 +452,8 @@ class _BarisHadirState extends State<_BarisHadir> {
             focusNode: _fokus,
             enabled: !widget.sibuk,
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            // Koma dan minus dibiarkan terketik lalu ditolak: membuangnya diam-diam mengubah "2,5" menjadi 25.
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.\-]'))],
             maxLength: 3,
             decoration: InputDecoration(
               labelText: 'Bonus',

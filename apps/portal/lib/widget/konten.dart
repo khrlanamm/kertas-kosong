@@ -183,10 +183,11 @@ class Konten extends StatelessWidget {
   }
 
   /// Paket rumus merekam gambar tiap rumus lebih dulu. Di peramban, rekaman yang hanya berisi satu goresan ("\$x\$", "\$1\$")
-  /// sering dibuang saat pemangkasan, jadi simbolnya tidak tampil: pilihan jawaban terlihat kosong. Garis 0,01 em yang tak
-  /// kasatmata menjadikannya selalu dua goresan. Hanya terlihat di peramban, tidak di `flutter test`.
+  /// sering dibuang saat pemangkasan, jadi simbolnya tidak tampil: pilihan jawaban terlihat kosong. Garis berukuran
+  /// nol menjadikannya selalu dua goresan; ukuran lain, sekecil apa pun, terbaca sebagai titik. Hanya terlihat di peramban,
+  /// tidak di `flutter test`.
   @visibleForTesting
-  static String rumusSelaluTampil(String tex) => tex.trim().isEmpty || tex.trimRight().endsWith(r'\') ? tex : '$tex\\rule{0.01em}{0.01em}';
+  static String rumusSelaluTampil(String tex) => tex.trim().isEmpty || tex.trimRight().endsWith(r'\') ? tex : '$tex\\rule{0em}{0em}';
 
   static const _gayaMarkdown = GptMarkdownStyleSheet(
     // Rumus tidak bisa dilipat: di ponsel rumus lebar digeser ke samping, bukan terpotong.

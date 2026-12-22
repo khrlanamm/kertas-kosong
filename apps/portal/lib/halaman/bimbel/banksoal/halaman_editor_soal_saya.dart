@@ -83,12 +83,14 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
   /// belum disimpan tidak dibuang tanpa konfirmasi.
   Future<void> _kembali() async {
     if (_kontrol.berubah) {
-      final ya = await konfirmasi(
-        context,
-        judul: 'Buang perubahan?',
-        isi: 'Perubahan pada soal ini belum disimpan.',
-        ya: 'Buang',
-        bahaya: true,
+      final ya = await _penanda.tanya(
+        () => konfirmasi(
+          context,
+          judul: 'Buang perubahan?',
+          isi: 'Perubahan pada soal ini belum disimpan.',
+          ya: 'Buang',
+          bahaya: true,
+        ),
       );
       if (!ya || !mounted) return;
       // Sudah dikonfirmasi di sini: penjaga rute tidak perlu bertanya lagi.

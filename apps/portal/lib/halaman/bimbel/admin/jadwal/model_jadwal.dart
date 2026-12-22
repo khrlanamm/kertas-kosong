@@ -112,7 +112,8 @@ String teksBentrok(PeringatanBentrok b, ProgramBimbel p, List<Slot> slot) {
   final a = b.ids.isNotEmpty ? namaSel(p, b.ids[0]) : '?';
   final c = b.ids.length > 1 ? namaSel(p, b.ids[1]) : '?';
   if (b.jenis == Kontrak.jenisBentrokOrang) {
-    return '${_namaOrang(b.uid ?? '', slot)} mengajar di $a dan $c pada waktu yang sama.';
+    final fasilitator = !slot.any((s) => s.tentor.any((o) => o.uid == b.uid)) && slot.any((s) => s.fasilitator.any((o) => o.uid == b.uid));
+    return '${_namaOrang(b.uid ?? '', slot)} ${fasilitator ? 'bertugas' : 'mengajar'} di $a dan $c pada waktu yang sama.';
   }
   return 'Kelas yang sama punya dua pertemuan bersamaan: $a dan $c.';
 }

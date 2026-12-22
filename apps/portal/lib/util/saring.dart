@@ -4,8 +4,11 @@
 
 final RegExp _spasi = RegExp(r'\s+');
 
-/// Huruf kecil, tepi dipangkas, spasi berulang menjadi satu.
-String normalCari(String v) => v.trim().replaceAll(_spasi, ' ').toLowerCase();
+/// Tanda petik di nama (Nur'aini) diabaikan: orang mencari tanpa petik, dan papan ketik iPhone mengetik petik lengkung.
+final RegExp _petik = RegExp("['`\u2018\u2019\u02bc]");
+
+/// Huruf kecil, tepi dipangkas, spasi berulang menjadi satu, tanpa tanda petik.
+String normalCari(String v) => v.trim().replaceAll(_petik, '').replaceAll(_spasi, ' ').toLowerCase();
 
 /// Cocok bila setiap kata di [kueri] muncul di salah satu [kolom]. Kueri kosong selalu cocok; kolom null dilewati.
 bool cocokCari(Iterable<String?> kolom, String kueri) {

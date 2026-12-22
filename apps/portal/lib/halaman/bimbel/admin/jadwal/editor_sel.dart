@@ -118,8 +118,16 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
       awal: _jamMulai ?? const TimeOfDay(hour: 8, minute: 0),
       bantuan: 'Jam mulai (WIB)',
     );
-    if (j != null && mounted) setState(() => _jamMulai = j);
+    if (j != null && mounted) {
+      setState(() {
+        _jamMulai = j;
+        if (_jamSelesai?.hour == 0 && _jamSelesai?.minute == 0) _hariBerikut = _tengahMalam(_jamSelesai);
+      });
+    }
   }
+
+  /// 00.00 sesudah jam mulai berarti tengah malam di akhir hari itu, dalam urutan memilih apa pun.
+  bool _tengahMalam(TimeOfDay? selesai) => selesai?.hour == 0 && selesai?.minute == 0 && _jamMulai != null && (_jamMulai!.hour != 0 || _jamMulai!.minute != 0);
 
   Future<void> _pilihSelesai() async {
     final j = await ref.read(pemilihWaktuProvider).pilihJam(
@@ -131,7 +139,7 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
     setState(() {
       _jamSelesai = j;
       // 00.00 berarti tengah malam di akhir hari itu; jam lain di hari yang sama.
-      _hariBerikut = j.hour == 0 && j.minute == 0 && _jamMulai != null && (_jamMulai!.hour != 0 || _jamMulai!.minute != 0);
+      _hariBerikut = _tengahMalam(j);
     });
   }
 

@@ -77,6 +77,16 @@ Future<void> _isi(WidgetTester tester, String label, String teks) async {
 
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
 
+/// Batal dengan isian yang berubah bertanya dulu.
+Future<void> _batalBuang(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+  await tunggu(tester);
+  expect(find.text('Buang perubahan?'), findsOneWidget);
+  await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+  await tunggu(tester);
+  expect(find.text('Buang perubahan?'), findsNothing);
+}
+
 Future<void> _bukaForm(WidgetTester tester, String tombol) async {
   await sentuh(tester, find.widgetWithText(FilledButton, tombol));
   await tunggu(tester, 4);
@@ -91,7 +101,7 @@ void main() {
   group('daftar materi', () {
     testWidgets('menampilkan jenis, judul, penulis, dan aksi hanya untuk milik sendiri', (tester) async {
       await _buka(tester);
-      expect(find.textContaining('Materi: Kelas A · Pengetahuan Kuantitatif'), findsOneWidget);
+      expect(find.textContaining('Kelas A · Pengetahuan Kuantitatif'), findsOneWidget);
       expect(find.text('Tautan saya'), findsOneWidget);
       expect(find.text('Berkas saya'), findsOneWidget);
       expect(find.text('Catatan tentor lain'), findsOneWidget);
@@ -509,13 +519,11 @@ void main() {
           await _isi(tester, 'Judul materi', 'Judul yang cukup panjang untuk menguji pembungkusan baris pada layar kecil');
           await _isi(tester, 'Tautan (https://...)', 'https://sub.domain-yang-panjang.contoh.id/jalur/panjang/sekali');
           expect(tester.takeException(), isNull);
-          await tester.tap(find.widgetWithText(TextButton, 'Batal'));
-          await tunggu(tester);
+          await _batalBuang(tester);
           await _bukaForm(tester, 'Tambah catatan');
           await _isi(tester, 'Catatan (Markdown)', 'Gabung https://meet.google.com/abc-defg-hij');
           expect(tester.takeException(), isNull);
-          await tester.tap(find.widgetWithText(TextButton, 'Batal'));
-          await tunggu(tester);
+          await _batalBuang(tester);
           await _bukaForm(tester, 'Unggah berkas');
           await tester.tap(find.text('Pilih berkas'));
           await tunggu(tester);

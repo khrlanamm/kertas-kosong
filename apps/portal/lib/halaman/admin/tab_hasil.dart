@@ -142,14 +142,17 @@ class _TabHasilState extends ConsumerState<TabHasil> {
         x.nama,
         x.sekolah,
         x.selesai ? 'Selesai' : 'Belum selesai',
-        for (final s in u.subtes) ...[x.hasil[s.id]?.benar, x.hasil[s.id]?.skor?.toStringAsFixed(2)],
+        for (final s in u.subtes) ...[x.hasil[s.id]?.benar, _desimal(x.hasil[s.id]?.skor)],
         x.hasil.isEmpty ? null : x.totalBenar,
-        x.skorRata?.toStringAsFixed(2),
+        _desimal(x.skorRata),
         x.pelanggaran,
       ]);
     }
     return barisCsv([kepala, ...baris]);
   }
+
+  /// Berkasnya berpemisah titik koma untuk Excel berbahasa Indonesia, yang hanya membaca koma sebagai desimal.
+  static String? _desimal(num? n) => n?.toStringAsFixed(2).replaceAll('.', ',');
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +199,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                   runSpacing: Jarak.s2,
                   children: [
                     Label('${daftar.length} peserta', warna: Warna.tinta),
-                    Label('$selesai selesai', warna: Warna.benar),
+                    Label('$selesai selesai', nada: Nada.sukses),
                     if (u.skorDihitung != null) Label('Skor dihitung ${formatTanggalSingkat(u.skorDihitung!)}', nada: Nada.info),
                   ],
                 ),
@@ -275,7 +278,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                                   if (!x.selesai)
                                     const Padding(
                                       padding: EdgeInsets.only(left: 8),
-                                      child: Label('belum selesai', warna: Warna.ragu),
+                                      child: Label('belum selesai', nada: Nada.peringatan),
                                     ),
                                   if (x.subtesAktif != null)
                                     Padding(

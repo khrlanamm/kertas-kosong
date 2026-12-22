@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:portal/data/bimbel/model_kelas.dart' show Meet;
+import 'package:portal/data/bimbel/model_kelas.dart' show Meet, Pertemuan;
 import 'package:portal/data/bimbel/model_presensi.dart' show StatusAbstrak;
 import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
+import 'package:portal/halaman/bimbel/fasilitator/beranda_fasilitator.dart' show urutPertemuanBeranda;
 import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart';
 import 'package:portal/halaman/bimbel/konsultasi/kartu_konsultasi.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
@@ -455,5 +456,18 @@ void main() {
         });
       }
     }
+  });
+
+  test('urutPertemuanBeranda: hari ini dan sesudahnya dulu, lalu yang sudah lewat dari yang terbaru', () {
+    final sekarang = DateTime.utc(2027, 3, 3, 5);
+    Pertemuan p(int n, DateTime? mulai) => Pertemuan(id: 'A_pu_$n', kelas: 'A', mapel: 'pu', fase: n, mulai: mulai, selesai: mulai?.add(const Duration(hours: 1)));
+    final daftar = [
+      p(1, DateTime.utc(2027, 3, 1, 5)),
+      p(2, DateTime.utc(2027, 3, 2, 5)),
+      p(3, DateTime.utc(2027, 3, 3, 2)),
+      p(4, DateTime.utc(2027, 3, 4, 5)),
+      p(5, null),
+    ]..sort((a, b) => urutPertemuanBeranda(a, b, sekarang));
+    expect([for (final x in daftar) x.id], ['A_pu_3', 'A_pu_4', 'A_pu_5', 'A_pu_2', 'A_pu_1']);
   });
 }

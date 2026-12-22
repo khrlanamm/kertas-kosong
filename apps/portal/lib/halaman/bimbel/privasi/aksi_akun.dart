@@ -119,7 +119,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
     } catch (e) {
       if (mounted) {
         setState(() => _sibuk = false);
-        tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+        tampilkanPesan(context, _pesanGagalHapus(e), galat: true);
       }
     }
   }
@@ -127,6 +127,12 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
   static bool _kemungkinanTerhapus(Object e) {
     final kode = GalatBimbel.dari(e).kode;
     return kode == 'deadline-exceeded' || kode == 'unauthenticated';
+  }
+
+  /// Koneksi yang putus saat server bekerja tidak memberi tahu apakah akunnya sudah terhapus.
+  static String _pesanGagalHapus(Object e) {
+    final g = GalatBimbel.dari(e);
+    return g.kode == 'unavailable' ? 'Koneksi terputus. Penghapusan mungkin sudah diproses. Muat ulang halaman untuk memeriksa.' : g.pesan;
   }
 
   Future<void> _bukaKontak() async {

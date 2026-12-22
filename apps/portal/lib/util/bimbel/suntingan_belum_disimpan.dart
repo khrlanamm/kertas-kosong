@@ -25,6 +25,18 @@ class PenandaSuntingan {
   /// Dialog konfirmasi sedang terbuka; permintaan keluar berikutnya ditolak supaya dialog tidak bertumpuk.
   bool _bertanya = false;
 
+  /// Tampilkan [dialog] konfirmasi buang milik tombol kembali editor, selagi tidak ada dialog lain dari sini. Tanpa ini Back
+  /// peramban saat dialog tombol kembali terbuka menumpuk dialog kedua di atasnya.
+  Future<bool> tanya(Future<bool> Function() dialog) async {
+    if (_bertanya) return false;
+    _bertanya = true;
+    try {
+      return await dialog();
+    } finally {
+      _bertanya = false;
+    }
+  }
+
   /// Ada editor dengan perubahan yang belum disimpan.
   bool get ada => _pemilik.isNotEmpty;
 
@@ -93,11 +105,5 @@ Future<bool> _tanya(
     if (tujuan != null) return true;
     if (!context.mounted) return true;
   }
-  if (penanda._bertanya) return false;
-  penanda._bertanya = true;
-  try {
-    return await konfirmasi(context, judul: judul, isi: isi, ya: ya, bahaya: true);
-  } finally {
-    penanda._bertanya = false;
-  }
+  return penanda.tanya(() => konfirmasi(context, judul: judul, isi: isi, ya: ya, bahaya: true));
 }

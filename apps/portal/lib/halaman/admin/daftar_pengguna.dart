@@ -121,13 +121,18 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
         if (pendaftaranAsync.isLoading || programAsync.isLoading) ...[
           const SizedBox(height: Jarak.s2),
           const Text('Memuat pendaftaran program...', key: ValueKey('memuat-pendaftaran-pengguna')),
-        ] else if (pendaftaranAsync.hasError) ...[
+        ] else if (pendaftaranAsync.hasError || programAsync.hasError) ...[
           const SizedBox(height: Jarak.s2),
           Spanduk(
             nada: Nada.bahaya,
             ikon: Icons.error_outline,
-            pesan: 'Pendaftaran program gagal dimuat: ${GalatBimbel.dari(pendaftaranAsync.error!).pesan}',
-            aksi: TextButton(onPressed: () => ref.invalidate(semuaPendaftaranAdminProvider), child: const Text('Coba lagi')),
+            pesan: 'Pendaftaran program gagal dimuat: ${GalatBimbel.dari((pendaftaranAsync.error ?? programAsync.error)!).pesan}',
+            aksi: TextButton(
+              onPressed: () {
+                if (pendaftaranAsync.hasError) ref.invalidate(semuaPendaftaranAdminProvider);
+                if (programAsync.hasError) ref.invalidate(programAdminProvider);
+              },
+              child: const Text('Coba lagi')),
           ),
         ] else if (pendaftar.length >= Kontrak.batasPendaftarSemuaMaks) ...[
           const SizedBox(height: Jarak.s2),
@@ -147,7 +152,8 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
             RingkasanSaring(tampil: hasil.length, total: daftar.length, satuan: 'pengguna'),
             FilledButton.tonalIcon(
               key: const ValueKey('ekspor-pengguna'),
-              onPressed: hasil.isEmpty || pendaftaranAsync.isLoading ? null : () => _ekspor(hasil, filter),
+              // Tanpa daftar program atau pendaftaran, lembar Pendaftaran akan kosong tanpa penjelasan.
+              onPressed: hasil.isEmpty || !pendaftaranAsync.hasValue || !programAsync.hasValue || pendaftaranAsync.isLoading ? null : () => _ekspor(hasil, filter),
               icon: const Icon(Icons.download_outlined),
               label: Text('Ekspor (${hasil.length})'),
             ),
@@ -310,7 +316,7 @@ class _KartuPengguna extends StatelessWidget {
                 spacing: Jarak.s1,
                 runSpacing: Jarak.s1,
                 children: [
-                  for (final d in tampil) Label(d.ringkas, warna: d.status == StatusPendaftar.diterima ? Warna.benar : Warna.tintaTua),
+                  for (final d in tampil) d.status == StatusPendaftar.diterima ? Label(d.ringkas, nada: Nada.sukses) : Label(d.ringkas, warna: Warna.tintaTua),
                   if (sisa > 0) Label('+$sisa lagi', warna: Warna.teksRedup),
                 ],
               ),

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_alumni.dart';
 import '../../data/model.dart' show Json;
+import '../batas_tulis.dart';
 import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
 import 'tulis_bank.dart' show jenisGambarBank;
@@ -115,12 +116,12 @@ class TulisAlumni {
   });
 
   Future<void> buat(String id, IsiAlumni isi, {required String uid, FotoAlumni? foto}) =>
-      _bungkus(() => _dok(id).set(PayloadAlumni.buat(isi: isi, uid: uid, foto: foto)));
+      _bungkus(() => batasiTulis(_dok(id).set(PayloadAlumni.buat(isi: isi, uid: uid, foto: foto))));
 
   Future<void> ubah(String id, IsiAlumni isi, {required String uid, FotoAlumni? foto}) =>
-      _bungkus(() => _dok(id).update(PayloadAlumni.ubah(isi: isi, uid: uid, foto: foto)));
+      _bungkus(() => batasiTulis(_dok(id).update(PayloadAlumni.ubah(isi: isi, uid: uid, foto: foto))));
 
-  Future<void> hapus(String id) => _bungkus(() => _dok(id).delete());
+  Future<void> hapus(String id) => _bungkus(() => batasiTulis(_dok(id).delete()));
 }
 
 /// Penulis direktori alumni. Di-override di tes.

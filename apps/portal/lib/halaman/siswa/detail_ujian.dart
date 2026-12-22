@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/bimbel/model_program.dart' show PeranProgram;
+import '../../data/bimbel/providers_bimbel.dart' show konteksSayaProvider;
 import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
@@ -24,6 +26,14 @@ class HalamanDetailUjian extends ConsumerWidget {
     final sesi = ref.watch(sesiProvider(ujianId));
     final pengguna = ref.watch(penggunaProvider).value;
     final sekarang = ref.watch(detakProvider).value ?? DateTime.now();
+    final konteks = ref.watch(konteksSayaProvider);
+    // Selama konteks belum terbaca tidak ada yang dikunci: server tetap memeriksanya saat Mulai ditekan.
+    bool khususPeserta(Ujian u) {
+      final k = konteks.value;
+      if (u.programId == null || !konteks.hasValue) return false;
+      return k == null || !k.diterima || k.peran != PeranProgram.peserta || k.programId != u.programId;
+    }
+
 
     return Scaffold(
       appBar: AppBar(
@@ -44,7 +54,7 @@ class HalamanDetailUjian extends ConsumerWidget {
             ? sesi.hasError
                   ? PesanGalat(GalatBimbel.dari(sesi.error!).pesan, ulangi: () => ref.invalidate(sesiSayaProvider))
                   : const Memuat()
-            : _Isi(ujian: u, sesi: sesi.value, sekarang: sekarang, admin: pengguna?.admin ?? false),
+            : _Isi(ujian: u, sesi: sesi.value, sekarang: sekarang, admin: pengguna?.admin ?? false, khususPeserta: khususPeserta(u)),
       ),
     );
   }
@@ -53,14 +63,17 @@ class HalamanDetailUjian extends ConsumerWidget {
 enum _StatusSubtes { selesai, aktif, berikutnya, terkunci, tersedia }
 
 class _Isi extends StatelessWidget {
-  const _Isi({required this.ujian, required this.sesi, required this.sekarang, required this.admin});
+  const _Isi({required this.ujian, required this.sesi, required this.sekarang, required this.admin, required this.khususPeserta});
 
   final Ujian ujian;
   final Sesi? sesi;
   final DateTime sekarang;
   final bool admin;
 
-  bool get _bisaMengerjakan => admin || ujian.sedangBuka(sekarang);
+  /// Tryout program yang akun ini tidak ikuti sebagai peserta (mis. tentor): server menolak Mulai.
+  final bool khususPeserta;
+
+  bool get _bisaMengerjakan => admin || (!khususPeserta && ujian.sedangBuka(sekarang));
 
   _StatusSubtes _status(int i) {
     final s = ujian.subtes[i];
@@ -120,6 +133,7 @@ class _Isi extends StatelessWidget {
               ),
               if (ujian.deskripsi.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s4), Konten(ujian.deskripsi)],
               const SizedBox(height: Jarak.s4),
+              if (!admin && khususPeserta) const _Pemberitahuan(Icons.info_outline, 'Tryout ini hanya bisa dikerjakan peserta bimbel yang sudah diterima.'),
               if (!admin && ujian.belumDibuka(sekarang)) _Pemberitahuan(Icons.schedule, 'Tryout dibuka ${formatTanggalJam(ujian.buka)}.'),
               if (!admin && tutup) _Pemberitahuan(Icons.lock_clock, 'Tryout sudah ditutup.'),
               if (selesaiSemua) _Pemberitahuan(Icons.verified, 'Kamu sudah menyelesaikan semua subtes. Terima kasih!', nada: Nada.sukses),

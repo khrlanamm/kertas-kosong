@@ -5,6 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 import '../data/model.dart';
 import 'aliran_dokumen.dart';
+import 'batas_tulis.dart';
 
 /// Kolom profil yang hanya ada pada sebagian jenjang atau domisili: dihapus dari dokumen bila tidak berlaku lagi.
 const List<String> kolomProfilBersyarat = ['negara', 'kotaLuar', 'sekolah', 'kelas', 'tahunLulus', 'minat', 's1', 's2'];
@@ -34,20 +35,20 @@ class Repo {
     final isi = p.keSimpan();
     final dok = _pengguna.doc(p.uid);
     if (baru) {
-      return dok.set({...isi, 'email': p.email, 'peran': 'siswa', 'dibuat': FieldValue.serverTimestamp(), 'diperbarui': FieldValue.serverTimestamp()});
+      return batasiTulis(dok.set({...isi, 'email': p.email, 'peran': 'siswa', 'dibuat': FieldValue.serverTimestamp(), 'diperbarui': FieldValue.serverTimestamp()}));
     }
-    return dok.update({
+    return batasiTulis(dok.update({
       ...isi,
       for (final k in [...kolomProfilBersyarat, ...kolomProfilLama])
         if (!isi.containsKey(k)) k: FieldValue.delete(),
       'diperbarui': FieldValue.serverTimestamp(),
-    });
+    }));
   }
 
   Stream<List<Pengguna>> pantauSemuaPengguna() => pantauKueri(_pengguna.orderBy('nama')).map((s) => s.docs.map(Pengguna.dariDok).toList());
 
   Future<void> aturPeran(String uid, Peran peran) =>
-      _pengguna.doc(uid).update({'peran': peran.name, 'diperbarui': FieldValue.serverTimestamp()});
+      batasiTulis(_pengguna.doc(uid).update({'peran': peran.name, 'diperbarui': FieldValue.serverTimestamp()}));
 
   // Ujian
 
@@ -66,7 +67,7 @@ class Repo {
     required DateTime tutup,
     required String uid,
   }) async {
-    final ref = await _ujian.add({
+    final data = {
       'judul': judul,
       'deskripsi': '',
       'status': 'draf',
@@ -78,11 +79,11 @@ class Repo {
       'dibuatOleh': uid,
       'dibuat': FieldValue.serverTimestamp(),
       'diperbarui': FieldValue.serverTimestamp(),
-    });
-    return ref.id;
+    };
+    return (await batasiTulis(_ujian.add(data))).id;
   }
 
-  Future<void> perbaruiUjian(String id, Json data) => _ujian.doc(id).update({...data, 'diperbarui': FieldValue.serverTimestamp()});
+  Future<void> perbaruiUjian(String id, Json data) => batasiTulis(_ujian.doc(id).update({...data, 'diperbarui': FieldValue.serverTimestamp()}));
 
   Future<void> simpanSubtes(String id, List<Subtes> subtes) => perbaruiUjian(id, {'subtes': subtes.map((s) => s.keMap()).toList()});
 
@@ -96,9 +97,9 @@ class Repo {
       for (final d in snap.docs) {
         batch.delete(d.reference);
       }
-      await batch.commit();
+      await batasiTulis(batch.commit());
     }
-    await _ujian.doc(id).delete();
+    await batasiTulis(_ujian.doc(id).delete());
   }
 
   // Soal dan stimulus
@@ -113,17 +114,17 @@ class Repo {
 
   Future<String> simpanSoal(String ujianId, Soal soal) async {
     if (soal.id.isEmpty) {
-      final ref = await _soal(ujianId).add(soal.keMap());
+      final ref = await batasiTulis(_soal(ujianId).add(soal.keMap()));
       await sinkronJumlahSoal(ujianId);
       return ref.id;
     }
-    await _soal(ujianId).doc(soal.id).set(soal.keMap());
+    await batasiTulis(_soal(ujianId).doc(soal.id).set(soal.keMap()));
     await sinkronJumlahSoal(ujianId);
     return soal.id;
   }
 
   Future<void> hapusSoal(String ujianId, String soalId) async {
-    await _soal(ujianId).doc(soalId).delete();
+    await batasiTulis(_soal(ujianId).doc(soalId).delete());
     await sinkronJumlahSoal(ujianId);
   }
 
@@ -133,7 +134,7 @@ class Repo {
     for (var i = 0; i < terurut.length; i++) {
       batch.update(_soal(ujianId).doc(terurut[i].id), {'urutan': i + 1});
     }
-    await batch.commit();
+    await batasiTulis(batch.commit());
   }
 
   Future<void> sinkronJumlahSoal(String ujianId) async {
@@ -143,19 +144,19 @@ class Repo {
       final subtes = d.data()['subtesId'] as String? ?? '';
       jumlah[subtes] = (jumlah[subtes] ?? 0) + 1;
     }
-    await _ujian.doc(ujianId).update({'jumlahSoal': jumlah});
+    await batasiTulis(_ujian.doc(ujianId).update({'jumlahSoal': jumlah}));
   }
 
   Stream<List<Stimulus>> pantauStimulus(String ujianId) =>
       pantauKueri(_stimulus(ujianId)).map((s) => s.docs.map(Stimulus.dariDok).toList()..sort((a, b) => a.judul.compareTo(b.judul)));
 
   Future<String> simpanStimulus(String ujianId, Stimulus s) async {
-    if (s.id.isEmpty) return (await _stimulus(ujianId).add(s.keMap())).id;
-    await _stimulus(ujianId).doc(s.id).set(s.keMap());
+    if (s.id.isEmpty) return (await batasiTulis(_stimulus(ujianId).add(s.keMap()))).id;
+    await batasiTulis(_stimulus(ujianId).doc(s.id).set(s.keMap()));
     return s.id;
   }
 
-  Future<void> hapusStimulus(String ujianId, String id) => _stimulus(ujianId).doc(id).delete();
+  Future<void> hapusStimulus(String ujianId, String id) => batasiTulis(_stimulus(ujianId).doc(id).delete());
 
   // Sesi dan jawaban
 
@@ -250,7 +251,7 @@ class Repo {
       batch.delete(d.reference);
     }
     batch.delete(_program.doc(id));
-    await batch.commit();
+    await batasiTulis(batch.commit());
   }
 
   Stream<List<Pendaftar>> pantauPendaftar(String programId) =>
@@ -276,7 +277,7 @@ class Repo {
           'diperbarui': FieldValue.serverTimestamp(),
         });
       }
-      await batch.commit();
+      await batasiTulis(batch.commit());
     }
   }
 

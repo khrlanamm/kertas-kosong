@@ -147,7 +147,7 @@ void main() {
     await _buka(tester, programUbah(), tab: 'poin');
     expect(_kolom('Poin hadir'), findsOneWidget);
     await _buka(tester, programUbah(), tab: 'tidakada');
-    expect(find.text('Deskripsi dan syarat (mendukung Markdown)'), findsOneWidget);
+    expect(find.text('Deskripsi dan syarat'), findsOneWidget);
     expect(_kolom('Poin hadir'), findsNothing);
     await _buka(tester, programSeminar(), tab: 'struktur');
     expect(_kolom('Judul'), findsOneWidget);
@@ -536,7 +536,7 @@ void main() {
   };
   const isiSeminar = <String, List<String>>{
     'info': ['Judul dan deskripsi', 'Acara', 'Waktu acara', 'Tempat'],
-    'pendaftaran': ['Pendaftaran Peserta', 'Kuota peserta (kosong atau 0 = tanpa batas)', 'Salin tautan peserta'],
+    'pendaftaran': ['Pendaftaran Peserta', 'Kuota peserta', 'Salin tautan peserta'],
     'pendaftar': ['0 pendaftar', 'Belum ada pendaftar'],
     'absen': ['Absen belum dibuka.', 'Buka absen', 'Buka layar QR', 'Unduh CSV', '0 dari 0 peserta sudah hadir', 'Belum ada peserta diterima'],
     'kabar': ['Kabar dan formulir', 'Buat kabar', 'Belum ada kabar'],

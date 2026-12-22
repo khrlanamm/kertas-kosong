@@ -159,7 +159,13 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       );
       if (!ya) return;
     } else {
-      final ada = await repo.adaPeserta(u.id);
+      final bool ada;
+      try {
+        ada = await repo.adaPeserta(u.id);
+      } catch (e) {
+        if (mounted) tampilkanPesan(context, 'Belum bisa memeriksa peserta. ${GalatBimbel.dari(e).pesan}', galat: true);
+        return;
+      }
       if (!mounted) return;
       final ya = await konfirmasi(
         context,
@@ -182,7 +188,14 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
 
   Future<void> _hapus() async {
     final repo = ref.read(repoProvider);
-    if (await repo.adaPeserta(widget.ujian.id)) {
+    final bool ada;
+    try {
+      ada = await repo.adaPeserta(widget.ujian.id);
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, 'Belum bisa memeriksa peserta. ${GalatBimbel.dari(e).pesan}', galat: true);
+      return;
+    }
+    if (ada) {
       if (mounted) tampilkanPesan(context, 'Tryout yang sudah dikerjakan peserta tidak bisa dihapus.', galat: true);
       return;
     }
@@ -264,7 +277,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                 minLines: 3,
                 maxLines: 8,
                 decoration: const InputDecoration(
-                  labelText: 'Deskripsi atau petunjuk tambahan (opsional, mendukung Markdown)',
+                  labelText: 'Petunjuk tambahan (opsional)',
+                  helperText: 'Mendukung Markdown',
                   alignLabelWithHint: true,
                 ),
                 onChanged: (_) => _tandai(),

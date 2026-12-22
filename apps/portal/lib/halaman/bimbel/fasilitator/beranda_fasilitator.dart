@@ -7,6 +7,7 @@ import '../../../data/bimbel/model_program.dart' show Fase, PeranProgram, Progra
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../util/waktu.dart' show dariWib, keWib;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
@@ -20,6 +21,34 @@ import 'penyedia_fasilitator.dart' show slotDari;
 
 /// Lebar mulai dari mana kartu pertemuan tampil dua kolom.
 const double lebarDuaKolomBeranda = 760;
+
+/// Pertemuan hari ini dan sesudahnya dulu menurut waktu mulai (yang belum berjadwal terakhir), lalu pertemuan hari-hari
+/// sebelumnya dari yang paling baru. Di ponsel satu kartu setinggi layar: tanpa ini kelas yang sedang berlangsung berada di
+/// bawah semua kelas yang sudah lewat.
+int urutPertemuanBeranda(Pertemuan a, Pertemuan b, DateTime sekarang) {
+  final hariIni = dariWib(keWib(sekarang), const TimeOfDay(hour: 0, minute: 0));
+  bool lewat(Pertemuan p) => (p.selesai ?? p.mulai)?.isBefore(hariIni) ?? false;
+  final la = lewat(a);
+  final lb = lewat(b);
+  if (la != lb) return la ? 1 : -1;
+  return la ? _urutJadwal(b, a) : _urutJadwal(a, b);
+}
+
+/// Urut menurut waktu mulai (yang belum berjadwal terakhir), lalu id: fasilitator memeriksa pertemuan sesuai urutan harinya,
+/// bukan urutan mapel.
+int _urutJadwal(Pertemuan a, Pertemuan b) {
+  final ma = a.mulai;
+  final mb = b.mulai;
+  if (ma != null && mb != null) {
+    final c = ma.compareTo(mb);
+    if (c != 0) return c;
+  } else if (ma != null) {
+    return -1;
+  } else if (mb != null) {
+    return 1;
+  }
+  return a.id.compareTo(b.id);
+}
 
 /// Beranda fasilitator: daftar periksa per pertemuan untuk slot milik fasilitator (satu mapel untuk semua kelas), difilter
 /// per fase, dengan panduan fasilitator program di atasnya dan kartu kabar terbaru (bila ada) serta Konsultasi Jurusan (bila
@@ -170,7 +199,7 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
 
     final fase = {for (final p in saya) p.fase}.toList()..sort();
     final terpilih = fase.contains(_fasePilihan) ? _fasePilihan! : _faseAwal(program, saya, sekarang);
-    final tampil = [for (final p in saya) if (p.fase == terpilih) p]..sort(_urutJadwal);
+    final tampil = [for (final p in saya) if (p.fase == terpilih) p]..sort((a, b) => urutPertemuanBeranda(a, b, sekarang));
     final uid = widget.konteks.keanggotaan.uid;
 
     return Column(
@@ -204,7 +233,7 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
                   SizedBox(
                     key: ValueKey(p.id),
                     width: lebar,
-                    child: KartuPertemuan(program: program, pertemuan: p, meet: peta[p.id], uid: uid, sekarang: sekarang, bacaSaja: berakhir),
+                    child: KartuPertemuan(program: program, pertemuan: p, meet: peta[p.id], meetSiap: meet.hasValue, uid: uid, sekarang: sekarang, bacaSaja: berakhir),
                   ),
               ],
             );
@@ -213,22 +242,6 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
         ...belakang,
       ],
     );
-  }
-
-  /// Urut menurut waktu mulai (yang belum berjadwal terakhir), lalu id: fasilitator memeriksa pertemuan sesuai urutan harinya,
-  /// bukan urutan mapel.
-  static int _urutJadwal(Pertemuan a, Pertemuan b) {
-    final ma = a.mulai;
-    final mb = b.mulai;
-    if (ma != null && mb != null) {
-      final c = ma.compareTo(mb);
-      if (c != 0) return c;
-    } else if (ma != null) {
-      return -1;
-    } else if (mb != null) {
-      return 1;
-    }
-    return a.id.compareTo(b.id);
   }
 
   static String _labelFase(ProgramBimbel program, int no) => Fase.label(no, program.faseNomor(no)?.nama ?? '');

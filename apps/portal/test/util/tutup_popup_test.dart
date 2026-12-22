@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,6 +43,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Halaman b'), findsOneWidget);
     expect(find.text('Dialog'), findsNothing);
+  });
+
+  testWidgets('pindah halaman menutup halaman penuh yang dibuka tanpa alamat', (tester) async {
+    final router = await pasang(tester);
+    final konteks = tester.element(find.text('Halaman a'));
+    unawaited(Navigator.of(konteks, rootNavigator: true).push<void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Kelola materi')))));
+    await tester.pumpAndSettle();
+    expect(find.text('Kelola materi'), findsOneWidget);
+    router.go('/b');
+    await tester.pumpAndSettle();
+    expect(find.text('Kelola materi'), findsNothing);
+    expect(find.text('Halaman b'), findsOneWidget);
   });
 
   testWidgets('perubahan query tidak menutup dialog', (tester) async {

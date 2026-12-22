@@ -171,11 +171,15 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
     if (j != null && mounted) {
       setState(() {
         _jamMulai = j;
+        if (_jamSelesai?.hour == 0 && _jamSelesai?.minute == 0) _hariBerikut = _tengahMalam(_jamSelesai);
         _diubah = true;
         _galatServer = null;
       });
     }
   }
+
+  /// 00.00 sesudah jam mulai berarti tengah malam di akhir hari itu, dalam urutan memilih apa pun.
+  bool _tengahMalam(TimeOfDay? selesai) => selesai?.hour == 0 && selesai?.minute == 0 && _jamMulai != null && (_jamMulai!.hour != 0 || _jamMulai!.minute != 0);
 
   Future<void> _pilihSelesai() async {
     final j = await ref.read(pemilihWaktuProvider).pilihJam(
@@ -186,7 +190,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
     if (j == null || !mounted) return;
     setState(() {
       _jamSelesai = j;
-      _hariBerikut = j.hour == 0 && j.minute == 0 && _jamMulai != null && (_jamMulai!.hour != 0 || _jamMulai!.minute != 0);
+      _hariBerikut = _tengahMalam(j);
       _diubah = true;
       _galatServer = null;
     });
@@ -372,7 +376,10 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
           ],
         ],
       ),
-      aksi: [FilledButton(key: const Key('geser-tutup'), onPressed: () => Navigator.pop(context, hasil), child: const Text('Tutup'))],
+      aksi: [
+        if (hasil.peringatan.isNotEmpty) TextButton(onPressed: () => setState(() => _hasil = null), child: const Text('Geser lagi')),
+        FilledButton(key: const Key('geser-tutup'), onPressed: () => Navigator.pop(context, hasil), child: const Text('Tutup')),
+      ],
     );
   }
 }

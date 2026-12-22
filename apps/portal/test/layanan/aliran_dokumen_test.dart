@@ -94,4 +94,10 @@ void main() {
       expect(await jalankan([_Daftar([a, b], cache: true), _Daftar([a, b]), _Daftar([b, a])]), [2, 2]);
     });
   });
+
+  test('dokumenServer: daftar kosong dari cache adalah galat, bukan "belum ada data"', () {
+    expect(() => dokumenServer(_Daftar([], cache: true)), throwsA(isA<FirebaseException>().having((e) => e.code, 'code', 'unavailable')));
+    expect(dokumenServer(_Daftar([])), isEmpty);
+    expect(dokumenServer(_Daftar([_Dok({'n': 1})], cache: true)), hasLength(1));
+  });
 }

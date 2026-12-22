@@ -175,6 +175,10 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
     _berubah();
   }
 
+  static const _pesanPeriksa = 'Periksa lagi jawaban yang ditandai.';
+
+  bool get _masihSalah => _galat.isNotEmpty || _galatBerkas.keys.any(pertanyaanTampil(_formulir, _pilihan).contains);
+
   Future<void> _kirim() async {
     final pid = _kabar.programId;
     if (pid == null) return;
@@ -187,7 +191,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
     });
     final tampil = pertanyaanTampil(_formulir, _pilihan);
     if (galat.isNotEmpty || _galatBerkas.keys.any(tampil.contains)) {
-      setState(() => _galatKirim = 'Periksa lagi jawaban yang ditandai.');
+      setState(() => _galatKirim = _pesanPeriksa);
       return;
     }
     final isi = isianKirimKabar(_formulir, teks: teks, pilihan: _pilihan);
@@ -280,7 +284,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
                   padding: const EdgeInsets.only(top: Jarak.s4),
                   child: _pertanyaan(context, p, aktif: terbuka && !_sibuk),
                 ),
-            if (_galatKirim != null) ...[
+            if (_galatKirim != null && (_galatKirim != _pesanPeriksa || _masihSalah)) ...[
               const SizedBox(height: Jarak.s4),
               Spanduk(nada: Nada.bahaya, pesan: _galatKirim!, umumkan: true),
             ],
@@ -379,6 +383,14 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
       aktif: aktif,
       galat: galat,
       onPilih: () => unawaited(_pilihBerkas(p)),
+      // Tanpa ini berkas opsional yang ditolak menahan seluruh kiriman.
+      onBatal: baru == null && _galatBerkas[p.id] == null
+          ? null
+          : () {
+              _galatBerkas.remove(p.id);
+              _berkasBaru.remove(p.id);
+              _berubah();
+            },
     );
   }
 }

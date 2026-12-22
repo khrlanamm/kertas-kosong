@@ -77,7 +77,9 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   /// Dipakai tombol kembali di bilah atas dan [PopScope]: perubahan yang belum disimpan tidak dibuang tanpa konfirmasi.
   Future<void> _kembali() async {
     if (_berubah) {
-      final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan pada soal ini belum disimpan.', ya: 'Buang', bahaya: true);
+      final ya = await _penanda.tanya(
+        () => konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan pada soal ini belum disimpan.', ya: 'Buang', bahaya: true),
+      );
       if (!ya || !mounted) return;
       // Sudah dikonfirmasi di sini: penjaga rute tidak perlu bertanya lagi.
       _penanda.lepas(this);
@@ -116,7 +118,9 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
 
   Future<void> _batalUbah() async {
     if (_kontrol?.berubah ?? false) {
-      final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan pada soal ini belum disimpan.', ya: 'Buang', bahaya: true);
+      final ya = await _penanda.tanya(
+        () => konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan pada soal ini belum disimpan.', ya: 'Buang', bahaya: true),
+      );
       if (!ya || !mounted) return;
     }
     _akhiriUbah();
@@ -188,7 +192,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   }
 
   Future<void> _mintaRevisi(SoalBank soal) async {
-    final catatan = await showDialog<String>(context: context, builder: (_) => _DialogRevisi(awal: soal.catatanAdmin));
+    final catatan = await showDialog<String>(context: context, barrierDismissible: false, builder: (_) => _DialogRevisi(awal: soal.catatanAdmin));
     if (catatan == null || !mounted) return;
     final uid = await _uidAdmin();
     if (!mounted) return;

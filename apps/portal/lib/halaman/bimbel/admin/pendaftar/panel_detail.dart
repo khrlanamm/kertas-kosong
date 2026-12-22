@@ -49,6 +49,36 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
   bool _sibuk = false;
   String? _info;
   bool _infoGalat = false;
+  final PengendaliCatatan _catatanPendaftar = PengendaliCatatan();
+  final PengendaliCatatan _catatanTim = PengendaliCatatan();
+
+  bool get _adaCatatanBelumDisimpan => _catatanPendaftar.kotor || _catatanTim.kotor;
+
+  @override
+  void initState() {
+    super.initState();
+    _catatanPendaftar.addListener(_perbarui);
+    _catatanTim.addListener(_perbarui);
+  }
+
+  void _perbarui() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _catatanPendaftar.dispose();
+    _catatanTim.dispose();
+    super.dispose();
+  }
+
+  Future<void> _tutup() async {
+    if (_adaCatatanBelumDisimpan) {
+      final ya = await konfirmasi(context, judul: 'Buang catatan?', isi: 'Catatan yang belum disimpan akan hilang.', ya: 'Buang', bahaya: true);
+      if (!ya) return;
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
 
   PendaftarProgram? _cari(List<PendaftarProgram> semua, String uid) {
     for (final d in semua) {
@@ -71,6 +101,12 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
       _info = null;
     });
     try {
+      // Alasan yang sudah diketik ikut tersimpan lebih dulu: setelah ditolak, pendaftar pindah daftar dan kotaknya dibangun ulang.
+      if (!await _catatanPendaftar.simpanBilaPerlu() || !await _catatanTim.simpanBilaPerlu()) {
+        _kabar('Catatan belum bisa disimpan, jadi keputusan belum dikirim. Coba lagi.', galat: true);
+        return;
+      }
+      if (!mounted) return;
       final hasil = await ref.read(fungsiBimbelProvider).putuskan(widget.programId, [k]);
       final r = ringkasKeputusan(aksi, hasil, [d.uid], (_) => d.nama);
       if (!mounted) return;
@@ -333,89 +369,96 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
     final bacaSaja = programBacaSaja(program);
     final dihapus = program.status == StatusProgram.dihapus;
     final bagian = bagianDetail(d, program);
-    return kerangka(
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s3, Jarak.s2, Jarak.s2),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(d.nama.isEmpty ? '(tanpa nama)' : d.nama, style: Theme.of(context).textTheme.titleLarge, maxLines: 3, overflow: TextOverflow.ellipsis),
-                  ),
-                ),
-                IconButton(tooltip: 'Tutup', constraints: const BoxConstraints(minWidth: 48, minHeight: 48), onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s4, Jarak.s5, Jarak.s6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+    return PopScope(
+      canPop: !_adaCatatanBelumDisimpan,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _tutup();
+      },
+      child: kerangka(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s3, Jarak.s2, Jarak.s2),
+              child: Row(
                 children: [
-                  Wrap(
-                    spacing: Jarak.s2,
-                    runSpacing: Jarak.s2,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      ChipStatusPendaftar(d.status),
-                      Label(d.peran.label, warna: Warna.tintaTua),
-                      if (d.kelas != null) Label('Kelas ${d.kelas}', warna: Warna.tintaTua),
-                      if (d.dibuat != null) Text('Mendaftar ${formatTanggalSingkat(d.dibuat!)}', style: Theme.of(context).textTheme.bodySmall),
-                    ],
-                  ),
-                  if (_info != null) ...[
-                    const SizedBox(height: Jarak.s3),
-                    Semantics(
-                      liveRegion: true,
-                      child: Spanduk(
-                        ikon: _infoGalat ? Icons.error_outline : Icons.check_circle_outline,
-                        nada: _infoGalat ? Nada.bahaya : Nada.sukses,
-                        pesan: _info!,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: Jarak.s4),
-                  _keputusan(d, program, bacaSaja),
-                  const SizedBox(height: Jarak.s5),
-                  Semantics(header: true, child: Text('Foto', style: Theme.of(context).textTheme.titleSmall)),
-                  const SizedBox(height: Jarak.s2),
-                  FotoPendaftar(key: ValueKey('foto-${d.uid}'), programId: widget.programId, uid: d.uid, nama: d.nama, adaFoto: d.adaFoto),
-                  ?_profilTerbaru(d),
-                  for (final b in bagian) _blokData(b, d.uid),
-                  const SizedBox(height: Jarak.s6),
-                  EditorCatatan(
-                    key: ValueKey('catatan-admin-${d.uid}'),
-                    judul: 'Catatan untuk pendaftar',
-                    keterangan: 'Terlihat oleh pendaftar di halaman programnya.',
-                    awal: d.catatanAdmin,
-                    maks: Kontrak.batasCatatanAdminMaks,
-                    aktif: !bacaSaja,
-                    simpan: (teks) => _tulis(() => ref.read(repoBimbelProvider).tulisCatatanAdmin(widget.programId, d.uid, teks), 'Catatan untuk pendaftar disimpan.'),
-                  ),
-                  const SizedBox(height: Jarak.s6),
-                  _catatanInternal(d, bacaSaja),
-                  const SizedBox(height: Jarak.s6),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: dihapus || _sibuk ? null : () => _hapus(d),
-                      style: TextButton.styleFrom(foregroundColor: Warna.salah),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Hapus pendaftar'),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(d.nama.isEmpty ? '(tanpa nama)' : d.nama, style: Theme.of(context).textTheme.titleLarge, maxLines: 3, overflow: TextOverflow.ellipsis),
                     ),
                   ),
+                  IconButton(tooltip: 'Tutup', constraints: const BoxConstraints(minWidth: 48, minHeight: 48), onPressed: _tutup, icon: const Icon(Icons.close)),
                 ],
               ),
             ),
-          ),
-        ],
+            const Divider(height: 1),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s4, Jarak.s5, Jarak.s6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: Jarak.s2,
+                      runSpacing: Jarak.s2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ChipStatusPendaftar(d.status),
+                        Label(d.peran.label, warna: Warna.tintaTua),
+                        if (d.kelas != null) Label('Kelas ${d.kelas}', warna: Warna.tintaTua),
+                        if (d.dibuat != null) Text('Mendaftar ${formatTanggalSingkat(d.dibuat!)}', style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ),
+                    if (_info != null) ...[
+                      const SizedBox(height: Jarak.s3),
+                      Semantics(
+                        liveRegion: true,
+                        child: Spanduk(
+                          ikon: _infoGalat ? Icons.error_outline : Icons.check_circle_outline,
+                          nada: _infoGalat ? Nada.bahaya : Nada.sukses,
+                          pesan: _info!,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: Jarak.s4),
+                    _keputusan(d, program, bacaSaja),
+                    const SizedBox(height: Jarak.s5),
+                    Semantics(header: true, child: Text('Foto', style: Theme.of(context).textTheme.titleSmall)),
+                    const SizedBox(height: Jarak.s2),
+                    FotoPendaftar(key: ValueKey('foto-${d.uid}'), programId: widget.programId, uid: d.uid, nama: d.nama, adaFoto: d.adaFoto),
+                    ?_profilTerbaru(d),
+                    for (final b in bagian) _blokData(b, d.uid),
+                    const SizedBox(height: Jarak.s6),
+                    EditorCatatan(
+                      key: ValueKey('catatan-admin-${d.uid}'),
+                      pengendali: _catatanPendaftar,
+                      judul: 'Catatan untuk pendaftar',
+                      keterangan: 'Terlihat oleh pendaftar di halaman programnya.',
+                      awal: d.catatanAdmin,
+                      maks: Kontrak.batasCatatanAdminMaks,
+                      aktif: !bacaSaja,
+                      simpan: (teks) => _tulis(() => ref.read(repoBimbelProvider).tulisCatatanAdmin(widget.programId, d.uid, teks), 'Catatan untuk pendaftar disimpan.'),
+                    ),
+                    const SizedBox(height: Jarak.s6),
+                    _catatanInternal(d, bacaSaja),
+                    const SizedBox(height: Jarak.s6),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: dihapus || _sibuk ? null : () => _hapus(d),
+                        style: TextButton.styleFrom(foregroundColor: Warna.salah),
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('Hapus pendaftar'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -441,6 +484,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
       ),
       data: (c) => EditorCatatan(
         key: ValueKey('catatan-internal-${d.uid}'),
+        pengendali: _catatanTim,
         judul: 'Catatan internal',
         keterangan: 'Hanya terlihat oleh admin. Pendaftar tidak bisa melihatnya.',
         awal: c?.teks ?? '',

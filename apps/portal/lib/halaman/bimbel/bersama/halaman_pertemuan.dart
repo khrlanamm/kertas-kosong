@@ -7,6 +7,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/waktu.dart' show formatTanggalSingkat;
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bimbel/bersama/baris_jadwal.dart' show labelLintasKelas;
 import '../../../widget/bimbel/bersama/daftar_kehadiran.dart';
@@ -134,6 +135,7 @@ class _Isi extends ConsumerWidget {
     final slotGagal = !bolehQr && (slotAsync?.hasError ?? false);
 
     final absenTerbuka = tampil.peserta && p.absenTerbuka(sekarang);
+    final absenku = tampil.peserta ? ref.watch(absenSayaProvider((pid: program.id, uid: tampil.uid))).value?.where((a) => a.pertemuanId == p.id).firstOrNull : null;
 
     final tema = Theme.of(context).textTheme;
     return ListView(
@@ -168,7 +170,17 @@ class _Isi extends ConsumerWidget {
                     ],
                     if (tampil.bolehMeet) ...[const SizedBox(height: Jarak.s3), Align(alignment: Alignment.centerLeft, child: meetBagian)],
                     // Peserta yang membuka pertemuan saat absen terbuka langsung bisa absen dari sini, seperti di beranda.
-                    if (absenTerbuka) ...[
+                    if (absenku != null) ...[
+                      const SizedBox(height: Jarak.s3),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Label(
+                          absenku.waktu == null ? 'Kamu sudah absen' : 'Kamu sudah absen, ${formatTanggalSingkat(absenku.waktu!)}',
+                          nada: Nada.sukses,
+                          ikon: Icons.check_circle_outline,
+                        ),
+                      ),
+                    ] else if (absenTerbuka) ...[
                       const SizedBox(height: Jarak.s2),
                       Align(alignment: Alignment.centerLeft, child: TombolAbsen(programId: program.id, pertemuanId: p.id)),
                     ],

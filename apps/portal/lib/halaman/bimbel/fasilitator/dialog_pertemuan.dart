@@ -65,8 +65,8 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> {
     return AlertDialog(
       title: Text('Tautan Meet: ${widget.judul}'),
       scrollable: true,
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
+      content: SizedBox(
+        width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,7 +85,6 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> {
                 helperMaxLines: 2,
                 errorText: galat,
                 errorMaxLines: 3,
-                
               ),
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _menyimpan ? null : _simpan(),
@@ -176,8 +175,8 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> {
     return AlertDialog(
       title: Text('Rekaman dan catatan: ${widget.judul}'),
       scrollable: true,
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
+      content: SizedBox(
+        width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -196,7 +195,6 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> {
                 helperMaxLines: 3,
                 errorText: _sudahCoba ? galatTautanRekaman(_rekaman.text) : null,
                 errorMaxLines: 4,
-                
               ),
               onChanged: (_) => setState(() {}),
             ),

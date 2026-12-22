@@ -528,7 +528,8 @@ class _DialogPilihPesertaState extends State<_DialogPilihPeserta> {
               const Text('Semua peserta diterima sudah ada di daftar penerima.')
             else if (tampil.isEmpty)
               const Text('Tidak ada nama yang cocok.')
-            else
+            else ...[
+              if (tampil.length > 100) const Text('Hanya 100 teratas yang ditampilkan. Cari nama untuk menemukan yang lain.'),
               for (final p in tampil.take(100))
                 CheckboxListTile(
                   key: ValueKey('pilih-${p.uid}'),
@@ -539,6 +540,7 @@ class _DialogPilihPesertaState extends State<_DialogPilihPeserta> {
                   title: Text(p.nama),
                   subtitle: p.kelas == null ? null : Text('Kelas ${p.kelas}'),
                 ),
+            ],
           ],
         ),
       ),

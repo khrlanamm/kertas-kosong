@@ -22,6 +22,7 @@ Future<HasilIsiSertifikat?> bukaDialogIsiSertifikat(
   bool denganTautan = false,
 }) => showDialog<HasilIsiSertifikat>(
   context: context,
+  barrierDismissible: false,
   builder: (context) => _DialogIsiSertifikat(awal: awal, judul: judul, terbit: terbit, url: url, denganTautan: denganTautan),
 );
 
@@ -237,7 +238,7 @@ class _DialogCabutState extends State<_DialogCabut> {
 /// Dialog **Tempel link**: tempelan `nomor-atau-kode,url` per baris, pratinjau cocok dan tidak cocok, lalu kembalikan
 /// pasangan yang cocok. Null bila dibatalkan.
 Future<List<TautanCocok>?> bukaDialogTempelTautan(BuildContext context, List<SertifikatAdmin> daftar) =>
-    showDialog<List<TautanCocok>>(context: context, builder: (context) => _DialogTempel(daftar: daftar));
+    showDialog<List<TautanCocok>>(context: context, barrierDismissible: false, builder: (context) => _DialogTempel(daftar: daftar));
 
 class _DialogTempel extends StatefulWidget {
   const _DialogTempel({required this.daftar});

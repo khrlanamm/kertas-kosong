@@ -13,6 +13,7 @@ import '../../data/bimbel/model_program.dart';
 import '../../data/model.dart' show Json, Pengguna;
 import '../../util/bimbel/kabar.dart' show rapikanDikonfirmasi;
 import '../aliran_dokumen.dart';
+import '../batas_tulis.dart';
 import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
 
@@ -311,7 +312,9 @@ class RepoBimbel {
   Future<void> tulisCatatanAdmin(String pid, String uid, String teks) async {
     _periksaPanjang(teks, Kontrak.batasCatatanAdminMaks);
     try {
-      await _dokumenAnak(pid, Kontrak.koleksiPendaftar, uid).update({'catatanAdmin': teks, 'diperbarui': FieldValue.serverTimestamp()});
+      await batasiTulis(
+        _dokumenAnak(pid, Kontrak.koleksiPendaftar, uid).update({'catatanAdmin': teks, 'diperbarui': FieldValue.serverTimestamp()}),
+      );
     } catch (e, st) {
       Error.throwWithStackTrace(GalatBimbel.dari(e), st);
     }
@@ -321,7 +324,9 @@ class RepoBimbel {
   Future<void> tulisCatatanInternal(String pid, String uid, String teks) async {
     _periksaPanjang(teks, Kontrak.batasCatatanInternalMaks);
     try {
-      await _dokumenAnak(pid, Kontrak.koleksiCatatanInternal, uid).set({'uid': uid, 'teks': teks, 'diperbarui': FieldValue.serverTimestamp()});
+      await batasiTulis(
+        _dokumenAnak(pid, Kontrak.koleksiCatatanInternal, uid).set({'uid': uid, 'teks': teks, 'diperbarui': FieldValue.serverTimestamp()}),
+      );
     } catch (e, st) {
       Error.throwWithStackTrace(GalatBimbel.dari(e), st);
     }

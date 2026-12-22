@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
+import '../../../../data/bimbel/kontrak.dart' show Kontrak;
 import '../../../../data/bimbel/model_kelas.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
@@ -108,12 +109,14 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
     if (_data[p.id] == null) _muatSatu(p);
   }
 
-  /// Baca berurutan semua pertemuan di [daftar] yang belum terbaca. Berhenti setelah beberapa kegagalan beruntun.
+  /// Baca berurutan semua pertemuan di [daftar], juga yang sudah terbaca: tab ini bisa terbuka seharian, dan ekspor tidak boleh
+  /// diam-diam memakai hitungan pagi. Yang belum mulai dan sudah terbaca dilewati. Berhenti setelah beberapa kegagalan beruntun.
   /// Mengembalikan true bila semuanya terbaca.
   Future<bool> _pastikanTermuat(List<Pertemuan> daftar) async {
+    final sekarang = ref.read(jamServerProvider).sekarang();
     final perlu = [
       for (final p in daftar)
-        if (_data[p.id] is! MuatanSiap) p,
+        if (_data[p.id] is! MuatanSiap || (p.mulai != null && sekarang.isAfter(p.mulai!.subtract(const Duration(minutes: Kontrak.batasBukaAbsenSebelumMenit))))) p,
     ];
     if (perlu.isEmpty) return true;
     var selesai = 0;

@@ -238,7 +238,9 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
 
   Future<bool> _bolehBuang(String judul, String ya) async {
     if (!_berubah) return true;
-    return konfirmasi(context, judul: judul, isi: 'Perubahan di langkah ini belum disimpan dan akan hilang.', ya: ya, bahaya: true);
+    return _penanda.tanya(
+      () => konfirmasi(context, judul: judul, isi: 'Perubahan di langkah ini belum disimpan dan akan hilang.', ya: ya, bahaya: true),
+    );
   }
 
   /// Buka langkah [id], dan bila ada, [bagian] di dalamnya. Langkah yang sudah terbuka hanya diberi permintaan bagian baru
