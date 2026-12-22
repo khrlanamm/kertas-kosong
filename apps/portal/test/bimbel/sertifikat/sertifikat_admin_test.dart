@@ -16,6 +16,7 @@ import 'package:portal/halaman/bimbel/admin/pendaftar/providers_pendaftar.dart' 
 import 'package:portal/halaman/bimbel/admin/sertifikat/daftar_sertifikat.dart' show akunTersambungProvider;
 import 'package:portal/halaman/bimbel/admin/sertifikat/tambahan_sertifikat.dart' show pesanSetujuTampil, saringAkun;
 import 'package:portal/util/bimbel/sertifikat.dart';
+import 'package:portal/widget/umum.dart' show LabelKolom;
 
 import '../admin/bantu_langkah.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -130,7 +131,11 @@ Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? 
 
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.bySubtype<ButtonStyleButton>());
 bool _aktif(WidgetTester tester, String teks) => tester.widget<ButtonStyleButton>(_tombol(teks).first).onPressed != null;
-Finder _kolom(String label) => find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == label);
+Finder _kolom(String label) => find.byWidgetPredicate((w) {
+  if (w is! TextField) return false;
+  final l = w.decoration?.label;
+  return (l is LabelKolom ? l.teks : w.decoration?.labelText) == label;
+});
 bool _dicentang(WidgetTester tester, String uid) => tester.widget<CheckboxListTile>(find.byKey(ValueKey('calon-$uid'))).value ?? false;
 bool _bisaDicentang(WidgetTester tester, String uid) => tester.widget<CheckboxListTile>(find.byKey(ValueKey('calon-$uid'))).onChanged != null;
 Finder _tab(String id) => find.byKey(ValueKey('tab-sertifikat-$id'));
