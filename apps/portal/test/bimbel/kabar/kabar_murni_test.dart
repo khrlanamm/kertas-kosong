@@ -75,6 +75,14 @@ Pendaftar _pendaftar(String programId, {StatusPendaftar status = StatusPendaftar
 );
 
 void main() {
+  test('labelStatusKabar: terbit yang belum mulai adalah Terjadwal', () {
+    final sekarang = DateTime.utc(2026, 12, 22, 8);
+    expect(labelStatusKabar(StatusKabar.terbit, sekarang.add(const Duration(minutes: 1)), sekarang), 'Terjadwal');
+    expect(labelStatusKabar(StatusKabar.terbit, sekarang, sekarang), 'Terbit');
+    expect(labelStatusKabar(StatusKabar.terbit, null, sekarang), 'Terbit');
+    expect(labelStatusKabar(StatusKabar.draf, sekarang.add(const Duration(days: 1)), sekarang), 'Draf');
+  });
+
   group('model dari fixture bersama', () {
     test('kabar formulir SNBP: jenis, sasaran, pertanyaan bersyarat, dan kunci bacaan', () {
       final k = _fixtureKabar(_snbp);

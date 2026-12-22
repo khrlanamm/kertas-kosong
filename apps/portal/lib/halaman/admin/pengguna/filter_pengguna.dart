@@ -256,7 +256,8 @@ class _ItemFilter extends StatelessWidget {
       child: Text('$jumlah', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.teksRedup)),
     ),
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 320),
+      // Ikon centang, jumlah, dan bantalan menu memakan sekitar 160; sisanya untuk label supaya jumlah tetap terlihat di ponsel.
+      constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width - 160).clamp(120, 320)),
       child: Text(label, overflow: TextOverflow.ellipsis, style: terpilih ? const TextStyle(fontWeight: FontWeight.w600) : null),
     ),
   );

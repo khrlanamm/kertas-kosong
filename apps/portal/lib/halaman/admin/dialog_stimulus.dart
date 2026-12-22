@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
+import '../../tema.dart';
 import '../../widget/editor_konten.dart';
 import '../../widget/umum.dart';
 
@@ -35,6 +38,19 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> {
   late final _judul = TextEditingController(text: widget.lama?.judul ?? '');
   late final _teks = TextEditingController(text: widget.lama?.teks ?? '');
   bool _sibuk = false;
+  bool _dicoba = false;
+
+  bool get _berubah => _judul.text != (widget.lama?.judul ?? '') || _teks.text != (widget.lama?.teks ?? '');
+
+  /// Batal, Esc, atau Back: tanya dulu bila ada ketikan yang belum disimpan.
+  Future<void> _tutup() async {
+    if (_sibuk) return;
+    if (_berubah) {
+      final buang = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Isian bacaan yang belum disimpan akan hilang.', ya: 'Buang', bahaya: true);
+      if (!buang || !mounted) return;
+    }
+    Navigator.pop(context);
+  }
 
   @override
   void dispose() {
@@ -45,7 +61,8 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> {
 
   Future<void> _simpan() async {
     if (_judul.text.trim().isEmpty || _teks.text.trim().isEmpty) {
-      tampilkanPesan(context, 'Judul dan isi bacaan wajib diisi.', galat: true);
+      // Snackbar tertutup dialog, jadi pesannya ditulis di dalam dialog.
+      setState(() => _dicoba = true);
       return;
     }
     setState(() => _sibuk = true);
@@ -66,7 +83,15 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (sudah, _) {
+      if (!sudah) unawaited(_tutup());
+    },
+    child: _dialog(context),
+  );
+
+  Widget _dialog(BuildContext context) => AlertDialog(
     title: Text(widget.lama == null ? 'Tambah bacaan' : 'Ubah bacaan'),
     content: SizedBox(
       width: 720,
@@ -82,16 +107,26 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> {
             const SizedBox(height: 12),
             TextField(
               controller: _judul,
-              decoration: const InputDecoration(labelText: 'Judul (untuk peserta dan admin)', hintText: 'Contoh: Teks 1 - Sampah Plastik'),
+              decoration: InputDecoration(
+                labelText: 'Judul (untuk peserta dan admin)',
+                hintText: 'Contoh: Teks 1 - Sampah Plastik',
+                errorText: _dicoba && _judul.text.trim().isEmpty ? 'Judul bacaan wajib diisi.' : null,
+              ),
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
-            EditorKonten(controller: _teks, label: 'Isi bacaan', ujianId: widget.ujianId, minBaris: 8),
+            EditorKonten(controller: _teks, label: 'Isi bacaan', ujianId: widget.ujianId, minBaris: 8, onChanged: () => setState(() {})),
+            if (_dicoba && _teks.text.trim().isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: Jarak.s1),
+                child: Semantics(liveRegion: true, child: const Text('Isi bacaan wajib diisi.', style: TextStyle(color: Warna.salah))),
+              ),
           ],
         ),
       ),
     ),
     actions: [
-      TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
+      TextButton(onPressed: _sibuk ? null : _tutup, child: const Text('Batal')),
       FilledButton(onPressed: _sibuk ? null : _simpan, child: const Text('Simpan')),
     ],
   );

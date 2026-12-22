@@ -208,7 +208,7 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> {
               decoration: InputDecoration(
                 labelText: 'Catatan pertemuan',
                 helperText: 'Ringkasan untuk peserta. Jangan tempel tautan rapat di sini.',
-                helperMaxLines: 2,
+                helperMaxLines: 3,
                 errorText: _sudahCoba ? galatCatatan(_catatan.text) : null,
                 errorMaxLines: 3,
               ),

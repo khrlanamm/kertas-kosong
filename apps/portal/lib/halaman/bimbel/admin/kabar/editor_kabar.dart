@@ -13,6 +13,7 @@ import '../../../../tema.dart';
 import '../../../../util/bimbel/kabar.dart';
 import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../../widget/bilah_aksi.dart';
+import '../../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/tab_bagian.dart';
 import '../../../../widget/umum.dart';
@@ -403,6 +404,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     final k = widget.kabar;
     final galat = _dicoba ? _galat() : const <String>[];
     final aktif = _aktif;
+    final statusTampil = labelStatusKabar(_status, _mulai, ref.watch(sekarangMenitProvider));
     _lapor();
     final adaHasil = !_umum && k != null && k.berformulir;
     final bilah = BilahAksi(
@@ -414,7 +416,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           TextButton.icon(onPressed: _sibuk ? null : () => unawaited(_kembali()), icon: const Icon(Icons.arrow_back), label: const Text('Daftar kabar')),
-          Label(_tersimpan ? _status.label : 'Belum disimpan', nada: _status == StatusKabar.terbit ? Nada.sukses : null),
+          Label(_tersimpan ? statusTampil : 'Belum disimpan', nada: statusTampil == StatusKabar.terbit.label ? Nada.sukses : null),
         ],
       ),
       aksi: [

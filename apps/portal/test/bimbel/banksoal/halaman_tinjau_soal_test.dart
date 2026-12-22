@@ -122,8 +122,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Berapakah hasil 6 kali 7?'), findsOneWidget);
 
-      await _pasang(tester, 'tidak-ada', soal: _semua);
+      final t = await _pasang(tester, 'tidak-ada', soal: _semua, tunggu: false);
+      t.repo.isiBankSoalSatu('tidak-ada', null);
+      await tester.pumpAndSettle();
       expect(find.text('Soal tidak ditemukan.'), findsOneWidget);
+    });
+
+    testWidgets('butir lama di luar 300 terbaru dibaca sendiri', (tester) async {
+      final h = await _pasang(tester, 'lama', soal: _semua, tunggu: false);
+      h.repo.isiBankSoalSatu('lama', butirLengkap('lama', StatusBank.diajukan, teks: 'Soal lama di luar daftar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Soal lama di luar daftar'), findsOneWidget);
+      expect(find.text('Soal tidak ditemukan.'), findsNothing);
     });
 
     testWidgets('tombol kembali menuju antrean', (tester) async {

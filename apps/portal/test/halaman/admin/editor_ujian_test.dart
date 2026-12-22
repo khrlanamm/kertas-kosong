@@ -216,6 +216,22 @@ void main() {
     expect(find.byType(HalamanEditorUjian), findsNothing);
   });
 
+  testWidgets('hapus tryout: aliran kosong lebih dulu, tetap kembali ke daftar dengan pesan', (tester) async {
+    final repo = await _pasang(tester);
+    repo.kosongkanSaatHapus = true;
+    final hapus = find.widgetWithText(TextButton, 'Hapus tryout');
+    await tester.ensureVisible(hapus);
+    await tester.pumpAndSettle();
+    await tester.tap(hapus);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 60));
+    expect(repo.dihapus, ['u1']);
+    expect(_router.state.uri.toString(), Rute.adminUjian);
+    expect(find.text('Tryout tidak ditemukan.'), findsNothing);
+    expect(find.text('Tryout dihapus.'), findsOneWidget);
+  });
+
   testWidgets('galat memuat tryout: pesan ramah, tombol kembali, dan Coba lagi', (tester) async {
     final repo = RepoTryoutPalsu([_soal()]);
     addTearDown(repo.tutup);

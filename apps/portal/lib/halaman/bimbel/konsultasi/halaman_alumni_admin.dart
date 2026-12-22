@@ -124,7 +124,7 @@ class _HalamanAlumniAdminState extends ConsumerState<HalamanAlumniAdmin> {
       children: [
         KepalaHalaman(
           judul: 'Konsultasi Jurusan',
-          keterangan: 'Daftar alumni dan konselor jurusan yang tampil di program bimbel yang membuka Konsultasi Jurusan.',
+          keterangan: 'Daftar alumni dan konselor jurusan yang tampil di bimbel dan seminar yang membuka Konsultasi Jurusan.',
           ringkas: true,
           aksi: [tombolTambah],
         ),
@@ -142,7 +142,7 @@ class _HalamanAlumniAdminState extends ConsumerState<HalamanAlumniAdmin> {
           Kosong(
             ikon: Icons.school_outlined,
             judul: 'Belum ada alumni',
-            pesan: 'Tambahkan alumni atau konselor jurusan yang bersedia dihubungi lewat WhatsApp, email, Instagram, atau TikTok. Mereka tampil untuk anggota program bimbel yang membuka Konsultasi Jurusan.',
+            pesan: 'Tambahkan alumni atau konselor jurusan yang bersedia dihubungi lewat WhatsApp, email, Instagram, atau TikTok. Mereka tampil untuk peserta bimbel dan seminar yang membuka Konsultasi Jurusan.',
             aksi: tombolTambah,
           )
         else ...[

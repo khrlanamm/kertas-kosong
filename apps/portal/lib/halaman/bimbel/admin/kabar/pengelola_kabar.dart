@@ -6,6 +6,7 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/waktu.dart' show formatTanggalSingkat;
+import '../../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../../widget/saringan.dart';
 import '../../../../widget/umum.dart';
 import '../pemantauan/penyedia.dart' show pembuatIdKabarProvider;
@@ -59,7 +60,7 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
     final mulai = k.mulai;
     final rincian = [
       k.jenis.label,
-      k.status.label,
+      k.labelStatus(ref.watch(sekarangMenitProvider)),
       if (mulai != null) 'Mulai ${formatTanggalSingkat(mulai)}',
       if (!k.umum) ringkasSasaran(k.sasaran),
       if (k.berformulir) '${k.jumlahJawaban} jawaban',

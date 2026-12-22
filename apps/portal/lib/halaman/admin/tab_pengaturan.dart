@@ -207,16 +207,22 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       ya: 'Hapus',
       bahaya: true,
     );
-    if (!ya) return;
+    if (!ya || !mounted) return;
+    // Aliran data tryout menjadi kosong lebih dulu dan melepas tab ini, jadi router dan pesan diambil sebelum menunggu.
+    final id = widget.ujian.id;
+    final router = GoRouter.of(context);
+    final pesan = ScaffoldMessenger.of(context);
     try {
-      await repo.hapusUjian(widget.ujian.id);
+      await repo.hapusUjian(id);
     } catch (e) {
       if (mounted) tampilkanPesan(context, 'Gagal menghapus: ${GalatBimbel.dari(e).pesan}', galat: true);
       return;
     }
     // Tryout sudah dihapus: suntingannya tidak perlu ditanyakan lagi saat keluar.
     _penanda.lepas(this);
-    if (mounted) context.go(Rute.adminUjian);
+    if (!router.state.uri.path.startsWith('${Rute.adminUjian}/$id')) return;
+    tampilkanPesanDi(pesan, 'Tryout dihapus.');
+    router.go(Rute.adminUjian);
   }
 
   @override

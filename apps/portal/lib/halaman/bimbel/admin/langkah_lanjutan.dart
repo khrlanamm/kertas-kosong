@@ -183,10 +183,14 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
       kata: _p.judul,
     );
     if (!ya || !mounted) return;
-    final hasil = await _jalankan(() => cobaAksi(context, () => fungsi.hapusProgram(programId: _p.id, konfirmasi: _p.judul, hapusUjianIds: ujianIds)));
-    if (hasil == null || !mounted) return;
-    tampilkanPesan(context, 'Program dihapus.');
-    context.go('/admin/program');
+    // Program yang terhapus melepas langkah ini sebelum jawaban server datang, jadi router dan pesan diambil lebih dulu.
+    final id = _p.id;
+    final router = GoRouter.of(context);
+    final pesan = ScaffoldMessenger.of(context);
+    final hasil = await _jalankan(() => cobaAksi(context, () => fungsi.hapusProgram(programId: id, konfirmasi: _p.judul, hapusUjianIds: ujianIds)));
+    if (hasil == null || (!mounted && !router.state.uri.path.startsWith('/admin/program/$id'))) return;
+    tampilkanPesanDi(pesan, 'Program dihapus.');
+    router.go('/admin/program');
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -244,7 +248,7 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
             _blok(
               garisAtas: true,
               judul: 'Tandai selesai',
-              keterangan: 'Menutup program untuk selamanya: tidak bisa diubah atau dibuka lagi. Anggota tetap bisa melihat peringkat akhir.',
+              keterangan: 'Menutup program untuk selamanya: tidak bisa diubah atau dibuka lagi.${p.bimbel ? ' Anggota tetap bisa melihat peringkat akhir.' : ''}',
               alasan: belumLewat ? 'Program belum melewati fase terakhir (${tanggalIndonesia(p.fase.last.selesai)}). Ubah tanggal fase atau tanggal berakhir bila ingin menutup lebih awal.' : null,
               tombol: FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: Warna.salah),

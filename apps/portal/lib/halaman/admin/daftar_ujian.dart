@@ -114,7 +114,7 @@ class _HalamanDaftarUjianState extends ConsumerState<HalamanDaftarUjian> {
             child: Kosong(
               ikon: Icons.edit_note,
               judul: 'Belum ada tryout',
-              pesan: 'Buat tryout pertama dengan templat UTBK-SNBT: 7 subtes, 160 soal, 195 menit.',
+              pesan: 'Buat tryout pertama dengan templat UTBK-SNBT: 7 subtes, 150 soal, 195 menit.',
               aksi: FilledButton(onPressed: _buat, child: const Text('Buat tryout')),
             ),
           ),
@@ -263,7 +263,7 @@ class _DialogBuatState extends State<_DialogBuat> {
                 RadioListTile(
                   value: true,
                   title: Text('Templat UTBK-SNBT'),
-                  subtitle: Text('PU, PPU, PBM, PK, Literasi Indonesia, Literasi Inggris, Penalaran Matematika'),
+                  subtitle: Text('PU, PPU, PBM, PK, Literasi Ilmu Pengetahuan, Literasi Inggris, Penalaran Matematika'),
                 ),
                 RadioListTile(value: false, title: Text('Kosong'), subtitle: Text('Atur subtes sendiri')),
               ],

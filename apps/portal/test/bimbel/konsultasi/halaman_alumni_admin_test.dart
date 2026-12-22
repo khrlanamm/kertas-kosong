@@ -170,7 +170,7 @@ void main() {
       await _pasang(tester);
       expect(find.text('Alumni'), findsWidgets);
       expect(find.text('Konsultasi Jurusan'), findsOneWidget);
-      expect(find.text('Daftar alumni dan konselor jurusan yang tampil di program bimbel yang membuka Konsultasi Jurusan.'), findsOneWidget);
+      expect(find.text('Daftar alumni dan konselor jurusan yang tampil di bimbel dan seminar yang membuka Konsultasi Jurusan.'), findsOneWidget);
       for (final nama in ['Budi Santoso', 'Citra Lestari', 'Dewi Anggraini']) {
         expect(find.text(nama), findsOneWidget);
       }

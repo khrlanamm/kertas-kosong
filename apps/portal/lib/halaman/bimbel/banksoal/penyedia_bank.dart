@@ -27,6 +27,12 @@ final bankSoalSemuaProvider = StreamProvider.autoDispose<List<SoalBank>>(
   retry: _tanpaUlang,
 );
 
+/// Satu butir menurut id (admin), untuk butir lama di luar [bankSoalSemuaProvider].
+final bankSoalSatuProvider = StreamProvider.autoDispose.family<SoalBank?, String>(
+  (ref, id) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauBankSoalSatu(id)),
+  retry: _tanpaUlang,
+);
+
 /// Saringan antrean admin. [status] null berarti semua status; [mapel] null berarti semua mapel.
 class SaringanBank {
   const SaringanBank({this.status, this.mapel});

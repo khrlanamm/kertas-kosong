@@ -34,6 +34,9 @@ class RepoTryoutPalsu implements Repo {
   final List<Soal> disimpan = [];
   final List<Map<String, Object?>> pembaruan = [];
   final List<String> dihapus = [];
+
+  /// Seperti Firestore: aliran tryout menjadi kosong sebelum [hapusUjian] selesai.
+  bool kosongkanSaatHapus = false;
   final List<({String ujianId, String nama, String mime, int ukuran})> unggahan = [];
   final StreamController<Ujian?> _ujianBaru = StreamController<Ujian?>.broadcast();
 
@@ -74,7 +77,12 @@ class RepoTryoutPalsu implements Repo {
   Future<bool> adaPeserta(String ujianId) async => pesertaAda;
 
   @override
-  Future<void> hapusUjian(String id) async => dihapus.add(id);
+  Future<void> hapusUjian(String id) async {
+    dihapus.add(id);
+    if (!kosongkanSaatHapus) return;
+    kirimUjian(null);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
 
   @override
   Stream<List<Stimulus>> pantauStimulus(String ujianId) => Stream.value(const []);

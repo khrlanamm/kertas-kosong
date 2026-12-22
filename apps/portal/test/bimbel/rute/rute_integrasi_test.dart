@@ -153,7 +153,8 @@ class _Dunia {
         ..isiMeet(idProgramContoh, [])
         // Bank soal admin: antrean tab pertama (Diajukan) dan layar tinjau yang membaca semua butir.
         ..isiBankSoalStatus(StatusBank.diajukan, [])
-        ..isiBankSoalSemua([]);
+        ..isiBankSoalSemua([])
+        ..isiBankSoalSatu('s1', null);
     }
   }
 

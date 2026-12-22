@@ -220,8 +220,13 @@ class UbinIkon extends StatelessWidget {
   );
 }
 
-void tampilkanPesan(BuildContext context, String pesan, {bool galat = false}) {
-  ScaffoldMessenger.of(context)
+void tampilkanPesan(BuildContext context, String pesan, {bool galat = false}) =>
+    tampilkanPesanDi(ScaffoldMessenger.of(context), pesan, galat: galat);
+
+/// Seperti [tampilkanPesan], untuk aksi yang halamannya bisa sudah dilepas saat hasilnya datang: ambil [penyampai] sebelum
+/// menunggu.
+void tampilkanPesanDi(ScaffoldMessengerState penyampai, String pesan, {bool galat = false}) {
+  penyampai
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(pesan), backgroundColor: galat ? Warna.salah : null, behavior: SnackBarBehavior.floating));
 }

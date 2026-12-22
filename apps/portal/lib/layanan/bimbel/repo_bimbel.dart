@@ -289,6 +289,9 @@ class RepoBimbel {
   /// Semua butir (admin).
   Stream<List<SoalBank>> pantauBankSoalSemua() => _kueri.pantau(Kontrak.kueriBankSoalSemua, SoalBank.dariDok);
 
+  /// Satu butir (admin): butir lama di luar 300 terbaru tidak ada di [pantauBankSoalSemua].
+  Stream<SoalBank?> pantauBankSoalSatu(String id) => _pantauDokumen(_kueri.dokumen(Kontrak.koleksiBankSoal, id), SoalBank.dariDok);
+
   /// Butir menurut status (admin).
   Stream<List<SoalBank>> pantauBankSoalStatus(StatusBank status) => _kueri.pantau(Kontrak.kueriBankSoalStatus, SoalBank.dariDok, nilai: [status.nilai]);
 

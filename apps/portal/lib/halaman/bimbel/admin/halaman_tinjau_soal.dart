@@ -310,17 +310,23 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
         _Isi(state: this, soal: soal, program: program, ujian: ujian, pemilih: pemilih, adaBerikutnya: soal != null && _berikutnya(soal, antrean) != null);
     if (_baru) return _rangka(badan(null));
     final data = ref.watch(bankSoalSemuaProvider);
-    final tampil = data.value?.where((s) => s.id == widget.soalId).firstOrNull;
+    final diDaftar = data.value?.where((s) => s.id == widget.soalId).firstOrNull;
+    // Daftar hanya memuat 300 butir terbaru; butir lama dibaca sendiri supaya tetap bisa ditinjau.
+    final satu = data.hasValue && diDaftar == null ? ref.watch(bankSoalSatuProvider(widget.soalId)) : null;
+    final tampil = diDaftar ?? satu?.value;
     // Antrean Diajukan dipantau selama soal ini diajukan, untuk tombol "Setujui & berikutnya".
     if (tampil?.status == StatusBank.diajukan) antrean = ref.watch(bankSoalAntreanProvider(_saringanAntrean)).value;
     return _rangka(
       data.when(
         loading: () => const Memuat(pesan: 'Memuat soal'),
         error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(bankSoalSemuaProvider)),
-        data: (daftar) {
-          final soal = daftar.where((s) => s.id == widget.soalId).firstOrNull;
-          if (soal == null) return const PesanGalat('Soal tidak ditemukan.');
-          return badan(soal);
+        data: (_) {
+          if (tampil != null) return badan(tampil);
+          return satu!.when(
+            loading: () => const Memuat(pesan: 'Memuat soal'),
+            error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(bankSoalSatuProvider(widget.soalId))),
+            data: (_) => const PesanGalat('Soal tidak ditemukan.'),
+          );
         },
       ),
       aksi: [

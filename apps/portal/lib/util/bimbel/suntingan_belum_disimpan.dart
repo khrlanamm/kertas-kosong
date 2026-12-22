@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,16 +105,5 @@ Future<bool> _tanya(
     if (tujuan != null) return true;
     if (!context.mounted) return true;
   }
-  final keluar = await penanda.tanya(() => konfirmasi(context, judul: judul, isi: isi, ya: ya, bahaya: true));
-  if (!keluar && router != null) _kembalikanAlamat(router);
-  return keluar;
-}
-
-/// Back peramban sudah memundurkan riwayat dan alamat sebelum `onExit` dipanggil, dan go_router tidak mengembalikannya bila
-/// navigasinya dibatalkan. Tanpa ini alamat menunjuk halaman sebelumnya, dan Back berikutnya melompati satu halaman.
-void _kembalikanAlamat(GoRouter router) {
-  if (!kIsWeb) return;
-  final info = router.routeInformationParser.restoreRouteInformation(router.routerDelegate.currentConfiguration);
-  if (info == null || info.uri.path == Uri.base.path) return;
-  unawaited(SystemNavigator.routeInformationUpdated(uri: info.uri, state: info.state));
+  return penanda.tanya(() => konfirmasi(context, judul: judul, isi: isi, ya: ya, bahaya: true));
 }

@@ -35,6 +35,10 @@ enum StatusKabar {
   static StatusKabar dari(Object? v) => values.firstWhere((s) => s.nilai == v, orElse: () => draf);
 }
 
+/// Label [status] dengan memperhitungkan waktu [mulai]: "Terjadwal" selama belum tampil.
+String labelStatusKabar(StatusKabar status, DateTime? mulai, DateTime sekarang) =>
+    status == StatusKabar.terbit && mulai != null && mulai.isAfter(sekarang) ? 'Terjadwal' : status.label;
+
 enum JenisPertanyaan {
   pilihan(Kontrak.jenisPertanyaanKabarPilihan, 'Pilihan'),
   teks(Kontrak.jenisPertanyaanKabarTeks, 'Teks'),
@@ -286,6 +290,9 @@ class Kabar {
   final DateTime? terbitPada;
 
   bool get umum => programId == null;
+
+  /// Label status untuk admin: kabar terbit yang waktu mulainya belum tiba belum tampil ke siapa pun.
+  String labelStatus(DateTime sekarang) => labelStatusKabar(status, mulai, sekarang);
   bool get berformulir => jenis == JenisKabar.formulir && formulir != null;
   bool get dijawab => jumlahJawaban > 0;
   bool get otomatis => sumber == Kontrak.sumberKabarJadwal;

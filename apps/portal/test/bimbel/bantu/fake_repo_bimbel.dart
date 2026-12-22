@@ -39,6 +39,7 @@ abstract final class KunciRepo {
   static String abstrakPertemuan(String pid, String pertemuanId) => 'abstrakPertemuan:$pid:$pertemuanId';
   static String bankSoalSaya(String uid) => 'bankSoalSaya:$uid';
   static const String bankSoalSemua = 'bankSoalSemua';
+  static String bankSoalSatu(String id) => 'bankSoalSatu:$id';
   static String bankSoalStatus(StatusBank status) => 'bankSoalStatus:${status.nilai}';
   static String bankSoalMapelStatus(String mapel, StatusBank status) => 'bankSoalMapelStatus:$mapel:${status.nilai}';
   static String catatanInternal(String pid, String uid) => 'catatanInternal:$pid:$uid';
@@ -189,6 +190,7 @@ class FakeRepoBimbel implements RepoBimbel {
   void isiAbstrakPertemuan(String pid, String pertemuanId, List<Abstrak> daftar) => isi(KunciRepo.abstrakPertemuan(pid, pertemuanId), daftar);
   void isiBankSoalSaya(String uid, List<SoalBank> daftar) => isi(KunciRepo.bankSoalSaya(uid), daftar);
   void isiBankSoalSemua(List<SoalBank> daftar) => isi(KunciRepo.bankSoalSemua, daftar);
+  void isiBankSoalSatu(String id, SoalBank? soal) => isi(KunciRepo.bankSoalSatu(id), soal);
   void isiBankSoalStatus(StatusBank status, List<SoalBank> daftar) => isi(KunciRepo.bankSoalStatus(status), daftar);
   void isiBankSoalMapelStatus(String mapel, StatusBank status, List<SoalBank> daftar) => isi(KunciRepo.bankSoalMapelStatus(mapel, status), daftar);
   void isiCatatanInternal(String pid, String uid, CatatanInternal? c) => isi(KunciRepo.catatanInternal(pid, uid), c);
@@ -309,6 +311,9 @@ class FakeRepoBimbel implements RepoBimbel {
 
   @override
   Stream<List<SoalBank>> pantauBankSoalSemua() => _alir(KunciRepo.bankSoalSemua);
+
+  @override
+  Stream<SoalBank?> pantauBankSoalSatu(String id) => _alir(KunciRepo.bankSoalSatu(id));
 
   @override
   Stream<List<Alumni>> pantauAlumni() => _alir(KunciRepo.alumni);
