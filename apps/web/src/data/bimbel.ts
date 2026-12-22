@@ -5,7 +5,7 @@ export const materi = [
   "Pengetahuan dan Pemahaman Umum (PPU)",
   "Pemahaman Bacaan dan Menulis (PBM)",
   "Pengetahuan Kuantitatif (PK)",
-  "Literasi dalam Bahasa Indonesia (LBI)",
+  "Literasi Ilmu Pengetahuan (LIP)",
   "Literasi dalam Bahasa Inggris",
   "Penalaran Matematika (PM)",
 ];
@@ -164,7 +164,7 @@ export const pesertaBimbel = {
   seleksi:
     "Seleksi dilakukan panitia. Tergantung programnya, pendaftar peserta ditinjau panitia satu per satu atau diterima otomatis selama kuota masih ada.",
   jadwal:
-    "Pendaftaran angkatan 2027 dibuka 31 Desember 2026 sampai 31 Januari 2027. Peserta, tentor, dan fasilitator yang lolos diumumkan di portal pada 1 Februari 2027. Daftarkan dirimu lebih awal.",
+    "Pendaftaran peserta angkatan 2027 dibuka 31 Desember 2026 sampai 31 Januari 2027, dan pendaftaran tentor 23 Desember 2026 sampai 23 Januari 2027. Peserta, tentor, dan fasilitator yang lolos diumumkan di portal pada 1 Februari 2027. Daftarkan dirimu lebih awal.",
 };
 
 /**
@@ -183,7 +183,7 @@ export const faqSiapaBoleh = {
 
 export const faqKapanDibuka = {
   q: "Kapan pendaftaran dibuka?",
-  a: "Untuk angkatan 2027, pendaftaran dibuka 31 Desember 2026 sampai 31 Januari 2027, dan hasilnya diumumkan di portal pada 1 Februari 2027. Untuk angkatan berikutnya, tanggalnya diumumkan di Instagram @komunitaskertaskosong dan di portal.",
+  a: "Untuk angkatan 2027, pendaftaran peserta dibuka 31 Desember 2026 sampai 31 Januari 2027, dan pendaftaran tentor 23 Desember 2026 sampai 23 Januari 2027. Hasilnya diumumkan di portal pada 1 Februari 2027. Untuk angkatan berikutnya, tanggalnya diumumkan di Instagram @komunitaskertaskosong dan di portal.",
 };
 
 export const faqCaraDaftar = {

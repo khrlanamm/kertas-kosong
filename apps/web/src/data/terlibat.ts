@@ -16,7 +16,7 @@ export const tentor = {
   posisi: [
     "Tes Potensi Skolastik (PU, PPU, PBM, PK)",
     "Penalaran Matematika",
-    "Literasi dalam Bahasa Indonesia",
+    "Literasi Ilmu Pengetahuan",
     "Literasi dalam Bahasa Inggris",
   ],
   syarat: [

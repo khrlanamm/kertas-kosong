@@ -32,7 +32,7 @@ export const pendaftaran = [
     judul: "Tentor relawan",
     untuk: "Mahasiswa dan alumni yang menguasai mapel UTBK",
     ringkas: "Mengajar satu sampai tiga mapel UTBK-SNBT secara daring untuk adik-adik pejuang kuliah.",
-    tanggalDaftar: "31 Des 2026 - 31 Jan 2027",
+    tanggalDaftar: "23 Des 2026 - 23 Jan 2027",
     ikon: "BookOpen",
     href: "/daftar/tentor",
     panduan: "/panduan-relawan",
@@ -46,6 +46,7 @@ export const pendaftaran = [
     tanggalDaftar: "31 Des 2026 - 31 Jan 2027",
     ikon: "Users",
     href: "/daftar/fasilitator",
+    panduan: "/panduan-relawan",
   },
 ] as const;
 
