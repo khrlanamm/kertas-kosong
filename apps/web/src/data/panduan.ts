@@ -10,7 +10,8 @@
  */
 export const panduanRelawan = {
   alamat: "/panduan-relawan",
-  berkas: "/panduan/panduan-relawan-bimbel-ayo-kuliah-2027.pdf",
+  /** `?v=` dinaikkan tiap PDF diganti: browser menyimpan PDF selama 1 jam, jadi tanpa itu pembaca baru masih mendapat berkas lama. */
+  berkas: "/panduan/panduan-relawan-bimbel-ayo-kuliah-2027.pdf?v=2026-12-22",
   namaUnduhan: "Panduan Relawan Bimbel Ayo Kuliah 2027.pdf",
   judul: "Panduan Tentor dan Fasilitator Bimbel Ayo Kuliah 2027",
   ringkas:
