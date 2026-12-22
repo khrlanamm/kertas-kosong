@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../util/angka_isian.dart';
 import 'bimbel/kontrak.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -535,7 +536,15 @@ class Soal {
         if (pernyataan.any((p) => p.teks.trim().isEmpty)) return 'Ada pernyataan yang masih kosong.';
         if (pernyataan.any((p) => !kunciBs.containsKey(p.id))) return 'Tentukan kunci untuk setiap pernyataan.';
       case TipeSoal.isian:
-        if (kunciIsian.jawaban.where((j) => j.trim().isNotEmpty).isEmpty) return 'Isi minimal satu jawaban yang diterima.';
+        final terisi = [for (final j in kunciIsian.jawaban) if (j.trim().isNotEmpty) j.trim()];
+        if (terisi.isEmpty) return 'Isi minimal satu jawaban yang diterima.';
+        // Kunci yang bukan angka tidak pernah cocok saat dinilai sebagai angka: semua peserta dinilai salah.
+        if (kunciIsian.numerik) {
+          for (final j in terisi) {
+            if (keAngkaIsian(j) == null) return 'Kunci "$j" bukan angka. Perbaiki, atau matikan "Jawaban berupa angka".';
+            if (miripRibuan(j)) return 'Kunci "$j" terbaca sebagai desimal. Tulis ribuan tanpa titik (${j.replaceAll('.', '')}) atau desimal dengan koma.';
+          }
+        }
     }
     return null;
   }

@@ -8,6 +8,7 @@ import '../konfigurasi.dart';
 import '../layanan/auth.dart';
 import '../layanan/fungsi.dart';
 import '../layanan/repo.dart';
+import '../util/bimbel/jam_server.dart';
 import 'model.dart';
 
 final layananAuthProvider = Provider((ref) => LayananAuth(FirebaseAuth.instance));
@@ -36,13 +37,20 @@ final penggunaProvider = StreamProvider<Pengguna?>((ref) {
   return ref.watch(repoProvider).pantauPengguna(user.uid);
 });
 
-final ujianTerbitProvider = StreamProvider<List<Ujian>>((ref) => ref.watch(repoProvider).pantauUjianTerbit());
-final semuaUjianProvider = StreamProvider<List<Ujian>>((ref) => ref.watch(repoProvider).pantauSemuaUjian());
-final ujianProvider = StreamProvider.family<Ujian?, String>((ref, id) => ref.watch(repoProvider).pantauUjian(id));
-final soalProvider = StreamProvider.family<List<Soal>, String>((ref, ujianId) => ref.watch(repoProvider).pantauSoal(ujianId));
-final stimulusProvider = StreamProvider.family<List<Stimulus>, String>((ref, ujianId) => ref.watch(repoProvider).pantauStimulus(ujianId));
-final sesiUjianProvider = StreamProvider.family<List<Sesi>, String>((ref, ujianId) => ref.watch(repoProvider).pantauSesiUjian(ujianId));
-final semuaPenggunaProvider = StreamProvider<List<Pengguna>>((ref) => ref.watch(repoProvider).pantauSemuaPengguna());
+/// Repo untuk data yang bergantung pada izin akun. Provider yang memakainya dibangun ulang saat akun berganti: pendengar yang
+/// ditolak rules sewaktu keluar tidak pulih sendiri, jadi galatnya dulu tetap tampil sesudah masuk lagi di tab yang sama.
+Repo _repoAkun(Ref ref) {
+  ref.watch(authProvider.select((a) => a.value?.uid));
+  return ref.watch(repoProvider);
+}
+
+final ujianTerbitProvider = StreamProvider<List<Ujian>>((ref) => _repoAkun(ref).pantauUjianTerbit());
+final semuaUjianProvider = StreamProvider<List<Ujian>>((ref) => _repoAkun(ref).pantauSemuaUjian());
+final ujianProvider = StreamProvider.family<Ujian?, String>((ref, id) => _repoAkun(ref).pantauUjian(id));
+final soalProvider = StreamProvider.family<List<Soal>, String>((ref, ujianId) => _repoAkun(ref).pantauSoal(ujianId));
+final stimulusProvider = StreamProvider.family<List<Stimulus>, String>((ref, ujianId) => _repoAkun(ref).pantauStimulus(ujianId));
+final sesiUjianProvider = StreamProvider.family<List<Sesi>, String>((ref, ujianId) => _repoAkun(ref).pantauSesiUjian(ujianId));
+final semuaPenggunaProvider = StreamProvider<List<Pengguna>>((ref) => _repoAkun(ref).pantauSemuaPengguna());
 
 final sesiSayaProvider = StreamProvider<List<Sesi>>((ref) {
   final user = ref.watch(authProvider).value;
@@ -58,17 +66,19 @@ final sesiProvider = Provider.family<AsyncValue<Sesi?>, String>(
   (ref, ujianId) => ref.watch(sesiSayaProvider).whenData((daftar) => daftar.where((s) => s.ujianId == ujianId).firstOrNull),
 );
 
-/// Detak setiap 30 detik untuk memperbarui status "akan dibuka/berlangsung/ditutup".
+/// Detak setiap 30 detik untuk memperbarui status "akan dibuka/berlangsung/ditutup". Berbasis jam server (A-37): jam HP yang
+/// meleset tidak boleh mematikan tombol Mulai tryout yang sudah dibuka.
 final detakProvider = StreamProvider<DateTime>((ref) async* {
-  yield DateTime.now();
-  yield* Stream.periodic(const Duration(seconds: 30), (_) => DateTime.now());
+  final jam = ref.watch(jamServerProvider);
+  yield jam.sekarang();
+  yield* Stream.periodic(const Duration(seconds: 30), (_) => jam.sekarang());
 });
 
-final programTerbitProvider = StreamProvider<List<Program>>((ref) => ref.watch(repoProvider).pantauProgramTerbit());
-final semuaProgramProvider = StreamProvider<List<Program>>((ref) => ref.watch(repoProvider).pantauSemuaProgram());
-final programProvider = StreamProvider.family<Program?, String>((ref, id) => ref.watch(repoProvider).pantauProgram(id));
-final pendaftarProvider = StreamProvider.family<List<Pendaftar>, String>((ref, id) => ref.watch(repoProvider).pantauPendaftar(id));
-final jadwalProvider = StreamProvider.family<List<Jadwal>, String>((ref, id) => ref.watch(repoProvider).pantauJadwal(id));
+final programTerbitProvider = StreamProvider<List<Program>>((ref) => _repoAkun(ref).pantauProgramTerbit());
+final semuaProgramProvider = StreamProvider<List<Program>>((ref) => _repoAkun(ref).pantauSemuaProgram());
+final programProvider = StreamProvider.family<Program?, String>((ref, id) => _repoAkun(ref).pantauProgram(id));
+final pendaftarProvider = StreamProvider.family<List<Pendaftar>, String>((ref, id) => _repoAkun(ref).pantauPendaftar(id));
+final jadwalProvider = StreamProvider.family<List<Jadwal>, String>((ref, id) => _repoAkun(ref).pantauJadwal(id));
 
 /// Semua pendaftaran milik pengguna yang sedang masuk.
 final pendaftaranSayaProvider = StreamProvider<List<Pendaftar>>((ref) {

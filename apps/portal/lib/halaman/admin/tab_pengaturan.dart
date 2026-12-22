@@ -11,6 +11,7 @@ import '../../tema.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/waktu.dart';
 import '../../widget/bilah_aksi.dart';
+import '../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
 import '../../widget/umum.dart';
 
 class TabPengaturan extends ConsumerStatefulWidget {
@@ -449,16 +450,27 @@ class _PilihProgram extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final program = ref.watch(semuaProgramProvider).value ?? const <Program>[];
+    final programAsync = ref.watch(semuaProgramProvider);
+    // Tanpa daftar program, tryout yang dibatasi ke satu program akan tampil terbuka untuk semua siswa.
+    if (!programAsync.hasValue) {
+      return InputDecorator(
+        decoration: const InputDecoration(labelText: 'Siapa yang boleh mengerjakan'),
+        child: programAsync.hasError
+            ? GalatSebaris('Daftar program belum bisa dimuat.', ulangi: () => ref.invalidate(semuaProgramProvider))
+            : const Text('Memuat daftar program...'),
+      );
+    }
+    final program = programAsync.requireValue;
     final ada = nilai == null || program.any((p) => p.id == nilai);
     // isExpanded + ellipsis: judul program panjang tidak boleh melebarkan kolom melewati layar ponsel.
     return DropdownButtonFormField<String?>(
       isExpanded: true,
       style: Theme.of(context).textTheme.bodyLarge,
-      initialValue: ada ? nilai : null,
+      initialValue: nilai,
       decoration: const InputDecoration(labelText: 'Siapa yang boleh mengerjakan'),
       items: [
         const DropdownMenuItem<String?>(value: null, child: Text('Semua siswa yang punya akun', overflow: TextOverflow.ellipsis)),
+        if (!ada) DropdownMenuItem<String?>(value: nilai, child: const Text('Program yang sudah dihapus', overflow: TextOverflow.ellipsis)),
         for (final p in program)
           DropdownMenuItem<String?>(value: p.id, child: Text('Hanya peserta diterima: ${p.judul}', overflow: TextOverflow.ellipsis)),
       ],

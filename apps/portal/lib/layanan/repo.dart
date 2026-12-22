@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../data/model.dart';
+import 'aliran_dokumen.dart';
 
 /// Kolom profil yang hanya ada pada sebagian jenjang atau domisili: dihapus dari dokumen bila tidak berlaku lagi.
 const List<String> kolomProfilBersyarat = ['negara', 'kotaLuar', 'sekolah', 'kelas', 'tahunLulus', 'minat', 's1', 's2'];
@@ -25,7 +26,7 @@ class Repo {
 
   // Pengguna
 
-  Stream<Pengguna?> pantauPengguna(String uid) => _pengguna.doc(uid).snapshots().map((d) => d.exists ? Pengguna.dariDok(d) : null);
+  Stream<Pengguna?> pantauPengguna(String uid) => pantauDokumen(_pengguna.doc(uid)).map((d) => d.exists ? Pengguna.dariDok(d) : null);
 
   /// Simpan profil sendiri. [p] dibuat formulir profil; yang ditulis hanya [Pengguna.keSimpan]. [baru] membuat dokumennya
   /// (peran `siswa`); selain itu peran, email, waktu dibuat, dan `adaFoto` tidak disentuh (ditolak rules).
@@ -43,22 +44,20 @@ class Repo {
     });
   }
 
-  Stream<List<Pengguna>> pantauSemuaPengguna() => _pengguna.orderBy('nama').snapshots().map((s) => s.docs.map(Pengguna.dariDok).toList());
+  Stream<List<Pengguna>> pantauSemuaPengguna() => pantauKueri(_pengguna.orderBy('nama')).map((s) => s.docs.map(Pengguna.dariDok).toList());
 
   Future<void> aturPeran(String uid, Peran peran) =>
       _pengguna.doc(uid).update({'peran': peran.name, 'diperbarui': FieldValue.serverTimestamp()});
 
   // Ujian
 
-  Stream<List<Ujian>> pantauUjianTerbit() => _ujian
-      .where('status', isEqualTo: 'terbit')
-      .snapshots()
+  Stream<List<Ujian>> pantauUjianTerbit() => pantauKueri(_ujian.where('status', isEqualTo: 'terbit'))
       .map((s) => s.docs.map(Ujian.dariDok).toList()..sort((a, b) => b.buka.compareTo(a.buka)));
 
   Stream<List<Ujian>> pantauSemuaUjian() =>
-      _ujian.snapshots().map((s) => s.docs.map(Ujian.dariDok).toList()..sort((a, b) => b.buka.compareTo(a.buka)));
+      pantauKueri(_ujian).map((s) => s.docs.map(Ujian.dariDok).toList()..sort((a, b) => b.buka.compareTo(a.buka)));
 
-  Stream<Ujian?> pantauUjian(String id) => _ujian.doc(id).snapshots().map((d) => d.exists ? Ujian.dariDok(d) : null);
+  Stream<Ujian?> pantauUjian(String id) => pantauDokumen(_ujian.doc(id)).map((d) => d.exists ? Ujian.dariDok(d) : null);
 
   Future<String> buatUjian({
     required String judul,
@@ -105,7 +104,7 @@ class Repo {
   // Soal dan stimulus
 
   Stream<List<Soal>> pantauSoal(String ujianId) =>
-      _soal(ujianId).snapshots().map((s) => s.docs.map(Soal.dariDok).toList()..sort((a, b) => a.urutan.compareTo(b.urutan)));
+      pantauKueri(_soal(ujianId)).map((s) => s.docs.map(Soal.dariDok).toList()..sort((a, b) => a.urutan.compareTo(b.urutan)));
 
   Future<Soal?> ambilSoal(String ujianId, String soalId) async {
     final d = await _soal(ujianId).doc(soalId).get();
@@ -148,7 +147,7 @@ class Repo {
   }
 
   Stream<List<Stimulus>> pantauStimulus(String ujianId) =>
-      _stimulus(ujianId).snapshots().map((s) => s.docs.map(Stimulus.dariDok).toList()..sort((a, b) => a.judul.compareTo(b.judul)));
+      pantauKueri(_stimulus(ujianId)).map((s) => s.docs.map(Stimulus.dariDok).toList()..sort((a, b) => a.judul.compareTo(b.judul)));
 
   Future<String> simpanStimulus(String ujianId, Stimulus s) async {
     if (s.id.isEmpty) return (await _stimulus(ujianId).add(s.keMap())).id;
@@ -161,12 +160,9 @@ class Repo {
   // Sesi dan jawaban
 
   Stream<List<Sesi>> pantauSesiSaya(String uid) =>
-      _db.collection('sesi').where('uid', isEqualTo: uid).snapshots().map((s) => s.docs.map(Sesi.dariDok).toList());
+      pantauKueri(_db.collection('sesi').where('uid', isEqualTo: uid)).map((s) => s.docs.map(Sesi.dariDok).toList());
 
-  Stream<List<Sesi>> pantauSesiUjian(String ujianId) => _db
-      .collection('sesi')
-      .where('ujianId', isEqualTo: ujianId)
-      .snapshots()
+  Stream<List<Sesi>> pantauSesiUjian(String ujianId) => pantauKueri(_db.collection('sesi').where('ujianId', isEqualTo: ujianId))
       .map((s) => s.docs.map(Sesi.dariDok).where((s) => !s.uji).toList());
 
   DocumentReference<Json> _pengerjaan(String ujianId, String uid, String subtesId) => _db.doc('sesi/${ujianId}_$uid/pengerjaan/$subtesId');
@@ -216,15 +212,13 @@ class Repo {
 
   CollectionReference<Json> get _program => _db.collection('program');
 
-  Stream<List<Program>> pantauProgramTerbit() => _program
-      .where('status', isEqualTo: 'terbit')
-      .snapshots()
+  Stream<List<Program>> pantauProgramTerbit() => pantauKueri(_program.where('status', isEqualTo: 'terbit'))
       .map((s) => s.docs.map(Program.dariDok).toList()..sort((a, b) => b.buka.compareTo(a.buka)));
 
   Stream<List<Program>> pantauSemuaProgram() =>
-      _program.snapshots().map((s) => s.docs.map(Program.dariDok).toList()..sort((a, b) => b.buka.compareTo(a.buka)));
+      pantauKueri(_program).map((s) => s.docs.map(Program.dariDok).toList()..sort((a, b) => b.buka.compareTo(a.buka)));
 
-  Stream<Program?> pantauProgram(String id) => _program.doc(id).snapshots().map((d) => d.exists ? Program.dariDok(d) : null);
+  Stream<Program?> pantauProgram(String id) => pantauDokumen(_program.doc(id)).map((d) => d.exists ? Program.dariDok(d) : null);
 
   Future<String> buatProgram({required JenisProgram jenis, required String judul, required String uid}) async {
     final buka = DateTime.now();
@@ -260,7 +254,7 @@ class Repo {
   }
 
   Stream<List<Pendaftar>> pantauPendaftar(String programId) =>
-      _program.doc(programId).collection('pendaftar').snapshots().map((s) => s.docs.map(Pendaftar.dariDok).toList());
+      pantauKueri(_program.doc(programId).collection('pendaftar')).map((s) => s.docs.map(Pendaftar.dariDok).toList());
 
   Future<void> aturPendaftar(String programId, String uid, {required StatusPendaftar status, String? kelas, String? catatanAdmin}) =>
       _program.doc(programId).collection('pendaftar').doc(uid).update({
@@ -287,12 +281,9 @@ class Repo {
   }
 
   Stream<List<Pendaftar>> pantauPendaftaranSaya(String uid) =>
-      _db.collectionGroup('pendaftar').where('uid', isEqualTo: uid).snapshots().map((s) => s.docs.map(Pendaftar.dariDok).toList());
+      pantauKueri(_db.collectionGroup('pendaftar').where('uid', isEqualTo: uid)).map((s) => s.docs.map(Pendaftar.dariDok).toList());
 
-  Stream<List<Jadwal>> pantauJadwal(String programId) => _program
-      .doc(programId)
-      .collection('jadwal')
-      .snapshots()
+  Stream<List<Jadwal>> pantauJadwal(String programId) => pantauKueri(_program.doc(programId).collection('jadwal'))
       .map((s) => s.docs.map(Jadwal.dariDok).toList()..sort((a, b) => a.mulai.compareTo(b.mulai)));
 
   Future<void> simpanJadwal(String programId, Jadwal j) async {

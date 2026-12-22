@@ -181,7 +181,9 @@ void main() {
     await ketuk(tester, find.text('Buat kabar'));
     await isi(tester, find.widgetWithText(TextField, 'Judul'), 'ab');
     await ketuk(tester, find.text('Simpan'));
-    expect(find.textContaining('Judul kabar minimal 3 karakter.'), findsOneWidget);
+    // Di daftar galat pada dasar formulir, dan sebagai pesan: tombol Simpan ada di puncak, jauh dari daftar itu.
+    expect(find.textContaining('Judul kabar minimal 3 karakter.'), findsNWidgets(2));
+    expect(find.text('Kabar belum bisa disimpan. Judul kabar minimal 3 karakter.'), findsOneWidget);
     expect(fungsi.panggilan, isEmpty);
   });
 

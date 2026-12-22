@@ -135,10 +135,10 @@ void main() {
       await ketuk(tester, find.text('Batalkan pendaftaran'));
       expect(find.text('Batalkan pendaftaran?'), findsOneWidget);
       // Batal pada dialog: tidak memanggil fungsi.
-      await ketuk(tester, find.text('Batal'));
+      await ketuk(tester, find.text('Tidak'));
       expect(fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram), isEmpty);
       await ketuk(tester, find.text('Batalkan pendaftaran'));
-      await ketuk(tester, find.text('Batalkan').last);
+      await ketuk(tester, find.text('Ya, batalkan'));
       final panggilan = fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram);
       expect(panggilan, hasLength(1));
       expect(panggilan.single.data, {'programId': _pid});
@@ -151,7 +151,7 @@ void main() {
         ..aturGalat(Kontrak.callableBatalDaftarProgram, const GalatBimbel(kode: 'failed-precondition', pesan: 'Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan.'));
       await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar(), saya: pendaftarStatus('menunggu')), fungsi: fungsi);
       await ketuk(tester, find.text('Batalkan pendaftaran'));
-      await ketuk(tester, find.text('Batalkan').last);
+      await ketuk(tester, find.text('Ya, batalkan'));
       expect(find.text('Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan.'), findsOneWidget);
     });
 

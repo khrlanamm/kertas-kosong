@@ -73,9 +73,9 @@ void main() {
     expect(jendelaMeetSebelum, const Duration(minutes: 15));
   });
 
-  test('tautan kosong tetap didahulukan atas jendela (keterangan "Tautan Meet belum diisi")', () {
+  test('tautan kosong didahulukan atas jendela, kecuali pertemuannya sudah selesai', () {
     final p = _p(mulai: _mulai, selesai: _selesai);
     expect(aksesMeet(p, null, _mulai), AksesMeet.tautanKosong);
-    expect(aksesMeet(p, const Meet(id: 'A_pu_1'), _selesai.add(const Duration(minutes: 30))), AksesMeet.tautanKosong);
+    expect(aksesMeet(p, const Meet(id: 'A_pu_1'), _selesai.add(const Duration(minutes: 30))), AksesMeet.selesai);
   });
 }

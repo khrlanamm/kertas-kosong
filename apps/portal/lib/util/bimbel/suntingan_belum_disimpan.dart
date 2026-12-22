@@ -48,14 +48,44 @@ class PenandaSuntingan {
 
 final suntinganBelumDisimpanProvider = Provider<PenandaSuntingan>((ref) => PenandaSuntingan());
 
+/// Seperti [suntinganBelumDisimpanProvider], untuk subtes tryout yang sedang dikerjakan ([tanyaTinggalkanPengerjaan]).
+final pengerjaanBerjalanProvider = Provider<PenandaSuntingan>((ref) => PenandaSuntingan());
+
 /// `GoRoute.onExit` rute editor. Mengembalikan false (navigasi dibatalkan) bila ada perubahan belum disimpan milik rute
 /// yang ditinggalkan ([PenandaSuntingan.adaDi]) dan pengguna memilih tetap di halaman.
 ///
 /// Pengalihan gerbang tidak ditahan: bila pengalihan tingkat atas router sendiri menolak alamat editor ini (keluar akun,
 /// email belum terverifikasi, profil atau keanggotaan hilang), pengguna memang tidak boleh lagi di sini, jadi keluar tanpa
 /// dialog. Tombol kembali editor sudah bertanya sendiri dan melepas tandanya sebelum bernavigasi, jadi tidak ada dialog ganda.
-Future<bool> tanyaBuangSuntingan(BuildContext context, GoRouterState state) async {
-  final penanda = ProviderScope.containerOf(context, listen: false).read(suntinganBelumDisimpanProvider);
+Future<bool> tanyaBuangSuntingan(BuildContext context, GoRouterState state) => _tanya(
+  context,
+  state,
+  suntinganBelumDisimpanProvider,
+  judul: 'Buang perubahan?',
+  isi: 'Perubahan yang belum disimpan akan hilang.',
+  ya: 'Buang',
+);
+
+/// `GoRoute.onExit` pengerjaan subtes: Back peramban atau usapan kembali tidak boleh diam-diam mengeluarkan peserta selagi
+/// waktunya berjalan. Aturan pengalihannya sama dengan [tanyaBuangSuntingan].
+Future<bool> tanyaTinggalkanPengerjaan(BuildContext context, GoRouterState state) => _tanya(
+  context,
+  state,
+  pengerjaanBerjalanProvider,
+  judul: 'Tinggalkan pengerjaan?',
+  isi: 'Waktu subtes tetap berjalan. Jawaban yang sudah tersimpan tidak hilang, dan kamu bisa melanjutkan selama waktunya masih ada.',
+  ya: 'Tinggalkan',
+);
+
+Future<bool> _tanya(
+  BuildContext context,
+  GoRouterState state,
+  Provider<PenandaSuntingan> sumber, {
+  required String judul,
+  required String isi,
+  required String ya,
+}) async {
+  final penanda = ProviderScope.containerOf(context, listen: false).read(sumber);
   if (!penanda.adaDi(state.matchedLocation)) return true;
   final router = GoRouter.maybeOf(context);
   if (router != null) {
@@ -66,13 +96,7 @@ Future<bool> tanyaBuangSuntingan(BuildContext context, GoRouterState state) asyn
   if (penanda._bertanya) return false;
   penanda._bertanya = true;
   try {
-    return await konfirmasi(
-      context,
-      judul: 'Buang perubahan?',
-      isi: 'Perubahan yang belum disimpan akan hilang.',
-      ya: 'Buang',
-      bahaya: true,
-    );
+    return await konfirmasi(context, judul: judul, isi: isi, ya: ya, bahaya: true);
   } finally {
     penanda._bertanya = false;
   }

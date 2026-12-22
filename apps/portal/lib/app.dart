@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'data/providers.dart';
 import 'halaman/kabar/penjaga_kabar.dart';
 import 'rute.dart';
 import 'rute_bimbel/rute_path.dart';
@@ -68,6 +69,13 @@ class _PortalAppState extends ConsumerState<PortalApp> {
   Widget build(BuildContext context) {
     final router = ref.watch(ruteProvider);
     _pantau(router);
+    // Profil gagal dibaca: router menahan di /memuat, yang menampilkan galat dan "Coba lagi". Layar muat HTML harus menyingkir.
+    ref.listen(penggunaProvider, (_, p) {
+      if (_sudahSiap || !p.hasError || p.hasValue || p.isLoading) return;
+      _sudahSiap = true;
+      _lepas();
+      unawaited(_kirimSiap());
+    });
     return MaterialApp.router(
       title: 'Portal Bimbel Ayo Kuliah',
       debugShowCheckedModeBanner: false,

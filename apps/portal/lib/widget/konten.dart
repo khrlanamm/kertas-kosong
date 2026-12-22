@@ -182,6 +182,18 @@ class Konten extends StatelessWidget {
     );
   }
 
+  /// Paket rumus merekam gambar tiap rumus lebih dulu. Di peramban, rekaman yang hanya berisi satu goresan ("\$x\$", "\$1\$")
+  /// sering dibuang saat pemangkasan, jadi simbolnya tidak tampil: pilihan jawaban terlihat kosong. Garis 0,01 em yang tak
+  /// kasatmata menjadikannya selalu dua goresan. Hanya terlihat di peramban, tidak di `flutter test`.
+  @visibleForTesting
+  static String rumusSelaluTampil(String tex) => tex.trim().isEmpty || tex.trimRight().endsWith(r'\') ? tex : '$tex\\rule{0.01em}{0.01em}';
+
+  static const _gayaMarkdown = GptMarkdownStyleSheet(
+    // Rumus tidak bisa dilipat: di ponsel rumus lebar digeser ke samping, bukan terpotong.
+    latex: LatexStyle(scrollBlockHorizontally: true),
+    table: TableStyle(borderColor: Warna.garisTegas, headerBackground: Warna.tinta50),
+  );
+
   @override
   Widget build(BuildContext context) {
     final gaya = style ?? Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.6);
@@ -190,6 +202,8 @@ class Konten extends StatelessWidget {
       _potong(teks),
       style: gaya,
       useDollarSignsForLatex: true,
+      latexWorkaround: rumusSelaluTampil,
+      styleSheet: _gayaMarkdown,
       // HTML mentah tidak ditafsirkan: tampil sebagai teks.
       html: false,
       onLinkTap: (url, judul) => _bukaTautan(url),

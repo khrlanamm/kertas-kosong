@@ -108,6 +108,13 @@ class AnggotaShell extends ConsumerWidget {
           position: DecorationPosition.foreground,
           decoration: const BoxDecoration(border: Border(top: BorderSide(color: Warna.garis))),
           child: NavigationBar(
+            // Label terpanjang ("Perpustakaan") pas selebar 390 dp; di layar yang lebih sempit hurufnya ikut mengecil, bukan patah.
+            labelTextStyle: lebarLayar >= 390
+                ? null
+                : WidgetStateProperty.resolveWith((s) {
+                    final gaya = Theme.of(context).navigationBarTheme.labelTextStyle?.resolve(s);
+                    return gaya?.copyWith(fontSize: (gaya.fontSize ?? 11.5) * lebarLayar / 390);
+                  }),
             selectedIndex: terpilih,
             onDestinationSelected: pilih,
             destinations: [

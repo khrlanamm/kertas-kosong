@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../data/bimbel/kontrak.dart';
 import '../../data/model.dart' show Json;
+import '../aliran_dokumen.dart';
 import 'galat_bimbel.dart';
 
 // SATU-SATUNYA tempat pemanggilan Firestore `.where(` dan `.orderBy(` fitur bimbel. Semua kueri klien berasal dari registri
@@ -196,7 +197,7 @@ class PelaksanaKueri {
     T Function(QueryDocumentSnapshot<Json> dok) ubah, {
     Map<String, String> parameter = const {},
     List<Object?> nilai = const [],
-  }) => bangun(kueri, parameter: parameter, nilai: nilai).snapshots().map((s) => [for (final d in s.docs) ubah(d)]);
+  }) => pantauKueri(bangun(kueri, parameter: parameter, nilai: nilai)).map((s) => [for (final d in s.docs) ubah(d)]);
 
   /// Ambil hasil kueri collection group [kueri] satu kali: `kueri.jalur` adalah id koleksi (mis. `pendaftar`), bukan jalur.
   /// Hanya untuk entri registri yang ditandai collection group (`pendaftarSemuaAdmin`).

@@ -15,6 +15,7 @@ import 'package:portal/halaman/siswa/pengerjaan.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/fungsi.dart';
 import 'package:portal/layanan/repo.dart';
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show tanyaTinggalkanPengerjaan;
 
 // Halaman tryout siswa: galat ramah dengan Coba lagi, subtes tanpa soal yang punya jalan kembali, Kumpulkan dari daftar soal,
 // dan penanda gagal simpan yang ringkas di ponsel.
@@ -26,12 +27,14 @@ class _Fungsi implements LayananFungsi {
 
   DataPengerjaan data;
   final List<String> dikumpulkan = [];
+  bool gagalKumpul = false;
 
   @override
   Future<DataPengerjaan> mulaiSubtes(String ujianId, String subtesId) async => data;
 
   @override
   Future<({bool semuaSelesai, int? benar, int? jumlah})> kumpulkanSubtes(String ujianId, String subtesId) async {
+    if (gagalKumpul) throw const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
     dikumpulkan.add(subtesId);
     return (semuaSelesai: false, benar: null, jumlah: null);
   }
@@ -44,13 +47,22 @@ class _Repo implements Repo {
   bool gagalSimpan = false;
   final List<String> disimpan = [];
 
+  /// Nilai yang sampai ke server, sesuai urutan.
+  final List<Object?> nilai = [];
+
+  /// Bila diisi, penyimpanan menunggu ini dulu: seperti tulisan Firestore saat luring atau koneksi lambat.
+  Completer<void>? tahan;
+  final StreamController<DateTime?> batas = StreamController<DateTime?>();
+
   @override
-  Stream<DateTime?> pantauBatas(String ujianId, String uid, String subtesId) => StreamController<DateTime?>().stream;
+  Stream<DateTime?> pantauBatas(String ujianId, String uid, String subtesId) => batas.stream;
 
   @override
   Future<void> simpanJawaban(String ujianId, String uid, String subtesId, String soalId, Object? jawaban) async {
     if (gagalSimpan) throw FirebaseException(plugin: 'cloud_firestore', code: _galatFirestore);
+    await tahan?.future;
     disimpan.add(soalId);
+    nilai.add(jawaban);
   }
 
   @override
@@ -60,12 +72,13 @@ class _Repo implements Repo {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-DataPengerjaan _data({int jumlahSoal = 3}) => DataPengerjaan(
+DataPengerjaan _data({int jumlahSoal = 3, Duration sisa = const Duration(hours: 1), bool isian = false}) => DataPengerjaan(
   status: 'baru',
   sekarang: DateTime.now(),
-  batas: DateTime.now().add(const Duration(hours: 1)),
+  batas: DateTime.now().add(sisa),
   namaSubtes: 'Penalaran Umum',
   soal: [
+    if (isian) const SoalPeserta(id: 'isi', tipe: TipeSoal.isian, teks: 'Soal isian', isianAngka: true),
     for (var i = 1; i <= jumlahSoal; i++)
       SoalPeserta(id: 's$i', tipe: TipeSoal.pg, teks: 'Soal nomor $i', opsi: [for (final k in ['A', 'B']) Opsi(k, 'Pilihan $k')]),
   ],
@@ -91,6 +104,7 @@ Future<GoRouter> _pasang(
   _Repo? repo,
   Stream<List<Ujian>>? daftar,
   Stream<Ujian?>? ujian,
+  Stream<List<Sesi>>? sesi,
   double lebar = 390,
 }) async {
   tester.view.physicalSize = Size(lebar, 844);
@@ -103,6 +117,7 @@ Future<GoRouter> _pasang(
       GoRoute(path: '/ujian/:id', builder: (context, state) => HalamanDetailUjian(ujianId: state.pathParameters['id']!)),
       GoRoute(
         path: '/ujian/:id/kerjakan/:subtes',
+        onExit: tanyaTinggalkanPengerjaan,
         builder: (context, state) => HalamanPengerjaan(ujianId: state.pathParameters['id']!, subtesId: state.pathParameters['subtes']!),
       ),
     ],
@@ -114,7 +129,7 @@ Future<GoRouter> _pasang(
       overrides: [
         authProvider.overrideWith((ref) => Stream.value(null)),
         penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(null)),
-        sesiSayaProvider.overrideWith((ref) => Stream.value(const <Sesi>[])),
+        sesiSayaProvider.overrideWith((ref) => sesi ?? Stream.value(const <Sesi>[])),
         konteksSayaProvider.overrideWithValue(const AsyncData<KonteksSaya?>(null)),
         detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 6, 1))),
         ujianTerbitProvider.overrideWith((ref) => daftar ?? Stream.value(const <Ujian>[])),
@@ -148,6 +163,27 @@ void main() {
       expect(find.text(GalatBimbel.pesanPerKode[_galatFirestore] ?? GalatBimbel.pesanUmum), findsOneWidget);
       expect(find.textContaining('cloud_firestore'), findsNothing);
       expect(find.text('Coba lagi'), findsOneWidget);
+    });
+  });
+
+  // Tanpa sesi, tryout yang sudah selesai tampil dengan tombol Mulai.
+  group('sesi peserta belum terbaca', () {
+    testWidgets('gagal: galat dengan Coba lagi, bukan tombol Mulai', (tester) async {
+      for (final lokasi in ['/ujian', '/ujian/u1']) {
+        await _pasang(tester, lokasi: lokasi, daftar: Stream.value([_ujian]), sesi: _gagal());
+        expect(find.text('Coba lagi'), findsOneWidget, reason: lokasi);
+        expect(find.text('Mulai'), findsNothing, reason: lokasi);
+        expect(find.text('Tryout Contoh'), findsNothing, reason: lokasi);
+      }
+    });
+
+    testWidgets('tryout draf ditolak rules: dibaca "tidak ditemukan"', (tester) async {
+      await _pasang(
+        tester,
+        lokasi: '/ujian/draf',
+        ujian: Stream.error(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')),
+      );
+      expect(find.text('Tryout tidak ditemukan atau belum dibuka.'), findsOneWidget);
     });
   });
 
@@ -227,4 +263,122 @@ void main() {
       expect(find.text('Gagal menyimpan. Coba lagi'), findsOneWidget);
     });
   });
+
+  group('jawaban tidak hilang diam-diam', () {
+    final spanduk = find.byKey(const ValueKey('koneksi-terputus'));
+
+    Future<void> kumpulkan(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('kumpulkan-dari-daftar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Kumpulkan').last);
+      await tester.pump();
+    }
+
+    testWidgets('ketikan yang lebih baru tetap terkirim walau penyimpanan lama baru selesai', (tester) async {
+      final repo = _Repo()..tahan = Completer<void>();
+      final fungsi = _Fungsi(_data(isian: true));
+      await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', repo: repo, fungsi: fungsi, lebar: 1280);
+      await tester.enterText(find.byType(TextField), '1');
+      await tester.pump(const Duration(milliseconds: 800)); // penyimpanan "1" berjalan
+      await tester.enterText(find.byType(TextField), '12');
+      repo.tahan!.complete(); // "1" selesai saat "12" masih menunggu jeda ketik
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(repo.nilai, ['1']);
+      await kumpulkan(tester);
+      await tester.pumpAndSettle();
+      expect(repo.nilai.last, '12');
+      expect(fungsi.dikumpulkan, ['pu']);
+    });
+
+    testWidgets('luring: peserta diberi tahu, Kumpulkan ditahan, dan semuanya pulih saat tersambung', (tester) async {
+      final repo = _Repo()..tahan = Completer<void>();
+      final fungsi = _Fungsi(_data());
+      final router = await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', repo: repo, fungsi: fungsi, lebar: 1280);
+      await tester.tap(find.text('Pilihan A'));
+      await tester.pump(const Duration(seconds: 2));
+      expect(spanduk, findsNothing, reason: 'jeda pendek belum dianggap putus');
+      await tester.pump(const Duration(seconds: 7));
+      expect(spanduk, findsOneWidget);
+
+      await kumpulkan(tester);
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(fungsi.dikumpulkan, isEmpty);
+      expect(find.textContaining('Subtes belum dikumpulkan: 1 jawaban belum terkirim'), findsOneWidget);
+      expect(find.text('Soal nomor 1'), findsOneWidget, reason: 'kembali ke soal, tidak membeku');
+
+      repo.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(spanduk, findsNothing);
+      await kumpulkan(tester);
+      await tester.pumpAndSettle();
+      expect(fungsi.dikumpulkan, ['pu']);
+      expect(router.state.uri.path, '/ujian/u1');
+    });
+
+    testWidgets('waktu habis saat luring: dicoba lagi, dan waktu tambahan dari panitia membatalkannya', (tester) async {
+      final repo = _Repo();
+      final fungsi = _Fungsi(_data(sisa: Duration.zero))..gagalKumpul = true;
+      await _pasangTanpaTunggu(tester, repo: repo, fungsi: fungsi);
+      expect(find.textContaining('Pengumpulan dicoba lagi otomatis'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.textContaining('Pengumpulan dicoba lagi otomatis'), findsOneWidget);
+
+      repo.batas.add(DateTime.now().add(const Duration(minutes: 10)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Soal nomor 1'), findsOneWidget);
+      fungsi.gagalKumpul = false;
+      await tester.pump(const Duration(seconds: 5));
+      expect(fungsi.dikumpulkan, isEmpty, reason: 'waktunya masih ada');
+    });
+
+    testWidgets('Back peramban bertanya dulu; Batal tetap di soal', (tester) async {
+      final router = await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu');
+      router.go('/ujian');
+      await tester.pumpAndSettle();
+      expect(find.text('Tinggalkan pengerjaan?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/ujian/u1/kerjakan/pu');
+      router.go('/ujian');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggalkan'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/ujian');
+    });
+  });
+
+  testWidgets('daftar soal: status tiap nomor terbaca pembaca layar', (tester) async {
+    final pegangan = tester.ensureSemantics();
+    await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', lebar: 1280);
+    await tester.tap(find.text('Pilihan A'));
+    await tester.tap(find.widgetWithText(FilterChip, 'Ragu-ragu'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Soal 1, terjawab, ragu-ragu'), findsOneWidget);
+    expect(find.bySemanticsLabel('Soal 2, belum dijawab'), findsOneWidget);
+    pegangan.dispose();
+  });
+}
+
+/// Seperti [_pasang] tanpa `pumpAndSettle`: layar menunggu memuat cincin yang tidak pernah diam.
+Future<void> _pasangTanpaTunggu(WidgetTester tester, {required _Repo repo, required _Fungsi fungsi}) async {
+  tester.view.physicalSize = const Size(1280, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        authProvider.overrideWith((ref) => Stream.value(null)),
+        penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(null)),
+        fungsiProvider.overrideWithValue(fungsi),
+        repoProvider.overrideWithValue(repo),
+      ],
+      child: const MaterialApp(home: HalamanPengerjaan(ujianId: 'u1', subtesId: 'pu')),
+    ),
+  );
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }

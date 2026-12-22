@@ -52,6 +52,7 @@ import 'rute_bimbel/tentukan_redirect.dart';
 import 'tema.dart';
 import 'util/profil.dart';
 import 'util/bimbel/suntingan_belum_disimpan.dart';
+import 'util/tutup_popup.dart';
 import 'widget/umum.dart';
 
 /// Router portal. Keputusan pengalihan ada di `tentukanRedirect` (fungsi murni); di sini keadaan provider hanya diubah menjadi
@@ -90,6 +91,8 @@ final ruteProvider = Provider<GoRouter>((ref) {
       final pengguna = ref.read(penggunaProvider);
       final statusProfil = pengguna.isLoading
           ? StatusProfil.memuat
+          : pengguna.hasError && !pengguna.hasValue
+          ? StatusProfil.gagal
           : pengguna.value == null
           ? StatusProfil.tidakAda
           : StatusProfil.ada(admin: pengguna.value!.admin, lengkap: periksaProfil(pengguna.value!.isiProfil, ref.read(jamServerProvider).sekarang()).isEmpty);
@@ -120,6 +123,7 @@ final ruteProvider = Provider<GoRouter>((ref) {
     errorBuilder: (context, state) => const _HalamanTidakDitemukan(),
   );
   // Urutan: router dilepas dari notifier dulu, baru notifier dibuang.
+  ref.onDispose(tutupPopupSaatPindah(router));
   ref.onDispose(router.dispose);
   ref.onDispose(segarkan.dispose);
   return router;
@@ -180,7 +184,12 @@ List<RouteBase> tabelRute() => [
         path: 'qr',
         // Bonus yang belum disimpan: Back peramban dan go() dari menu tidak lewat PopScope layar QR.
         onExit: tanyaBuangSuntingan,
-        builder: (context, state) => HalamanQrAbsen(programId: state.pathParameters['programId']!, pertemuanId: state.pathParameters['id']!),
+        // Kunci: berpindah dari QR satu pertemuan ke pertemuan lain harus membuat layar baru, bukan memakai sumber QR yang lama.
+        builder: (context, state) => HalamanQrAbsen(
+          key: ValueKey(state.uri.path),
+          programId: state.pathParameters['programId']!,
+          pertemuanId: state.pathParameters['id']!,
+        ),
       ),
     ],
   ),
@@ -214,6 +223,7 @@ List<RouteBase> tabelRute() => [
     routes: [
       GoRoute(
         path: 'kerjakan/:subtes',
+        onExit: tanyaTinggalkanPengerjaan,
         builder: (context, state) => HalamanPengerjaan(ujianId: state.pathParameters['id']!, subtesId: state.pathParameters['subtes']!),
       ),
       GoRoute(path: 'pembahasan', builder: (context, state) => HalamanPembahasan(ujianId: state.pathParameters['id']!)),

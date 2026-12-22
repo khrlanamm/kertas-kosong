@@ -416,8 +416,10 @@ class _FormProfilState extends ConsumerState<FormProfil> {
                       child: RadioListTile<String>(
                         key: ValueKey('profil-jenis-kelamin-$j'),
                         value: j,
-                        title: Text(labelJenisKelamin[j]!),
+                        title: Text(labelJenisKelamin[j]!, softWrap: false),
                         contentPadding: EdgeInsets.zero,
+                        // Jarak bawaan 16 mematahkan "Perempuan" di layar 360.
+                        horizontalTitleGap: Jarak.s1,
                       ),
                     ),
                 ],

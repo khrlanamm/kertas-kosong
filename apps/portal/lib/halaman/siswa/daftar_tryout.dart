@@ -20,7 +20,8 @@ class HalamanDaftarTryout extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ujian = ref.watch(ujianTerbitProvider);
-    final sesi = ref.watch(sesiSayaProvider).value ?? const [];
+    final sesiAsync = ref.watch(sesiSayaProvider);
+    final sesi = sesiAsync.value ?? const [];
     final konteks = ref.watch(konteksSayaProvider).value;
     final sekarang = ref.watch(detakProvider).value ?? DateTime.now();
 
@@ -44,6 +45,12 @@ class HalamanDaftarTryout extends ConsumerWidget {
                 loading: () => const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat()),
                 error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(ujianTerbitProvider)),
                 data: (semua) {
+                  // Tanpa sesi, tryout yang sudah selesai tampil seolah belum dikerjakan.
+                  if (!sesiAsync.hasValue) {
+                    return sesiAsync.hasError
+                        ? PesanGalat(GalatBimbel.dari(sesiAsync.error!).pesan, ulangi: () => ref.invalidate(sesiSayaProvider))
+                        : const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat());
+                  }
                   final daftar = semua.where((u) => u.programId == null || u.programId == programDiterima).toList();
                   return daftar.isEmpty
                       ? const Kosong(

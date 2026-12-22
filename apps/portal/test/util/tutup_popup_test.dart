@@ -1,0 +1,54 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/util/tutup_popup.dart';
+
+// Back peramban saat dialog terbuka: dialog tidak boleh tertinggal di atas halaman lain dalam kerangka yang sama.
+
+void main() {
+  Future<GoRouter> pasang(WidgetTester tester) async {
+    final router = GoRouter(
+      initialLocation: '/a',
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => Scaffold(body: child),
+          routes: [
+            for (final p in ['a', 'b'])
+              GoRoute(
+                path: '/$p',
+                builder: (context, state) => TextButton(
+                  onPressed: () => showDialog<void>(context: context, builder: (_) => const AlertDialog(title: Text('Dialog'))),
+                  child: Text('Halaman $p'),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    addTearDown(tutupPopupSaatPindah(router));
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    return router;
+  }
+
+  testWidgets('pindah halaman menutup dialog', (tester) async {
+    final router = await pasang(tester);
+    await tester.tap(find.text('Halaman a'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dialog'), findsOneWidget);
+    router.go('/b');
+    await tester.pumpAndSettle();
+    expect(find.text('Halaman b'), findsOneWidget);
+    expect(find.text('Dialog'), findsNothing);
+  });
+
+  testWidgets('perubahan query tidak menutup dialog', (tester) async {
+    final router = await pasang(tester);
+    await tester.tap(find.text('Halaman a'));
+    await tester.pumpAndSettle();
+    router.go('/a?tab=info');
+    await tester.pumpAndSettle();
+    expect(find.text('Dialog'), findsOneWidget);
+  });
+}

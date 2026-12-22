@@ -8,9 +8,11 @@ enum StatusAuth { memuat, belumMasuk, masuk }
 /// menampilkan galatnya dengan tombol "Coba lagi", daripada router menahan pengguna di layar memuat atau melemparnya ke `/daftar`.
 enum StatusKonteks { memuat, tidakAda, ada }
 
-enum JenisProfil { memuat, tidakAda, ada }
+/// [JenisProfil.gagal]: profil tidak terbaca (jaringan, rules). Bukan [JenisProfil.tidakAda]: pengguna lama tidak boleh dibawa ke
+/// formulir profil kosong seolah akunnya baru. Layar memuat menampilkan galatnya dengan "Coba lagi".
+enum JenisProfil { memuat, gagal, tidakAda, ada }
 
-/// Keadaan profil akun (`penggunaProvider`). Pakai [StatusProfil.memuat], [StatusProfil.tidakAda], atau
+/// Keadaan profil akun (`penggunaProvider`). Pakai [StatusProfil.memuat], [StatusProfil.gagal], [StatusProfil.tidakAda], atau
 /// `StatusProfil.ada(admin: ..., lengkap: ...)`.
 class StatusProfil {
   const StatusProfil._(this.jenis, this.admin, this.lengkap);
@@ -18,6 +20,7 @@ class StatusProfil {
   const StatusProfil.ada({required bool admin, bool lengkap = true}) : this._(JenisProfil.ada, admin, lengkap);
 
   static const memuat = StatusProfil._(JenisProfil.memuat, false, false);
+  static const gagal = StatusProfil._(JenisProfil.gagal, false, false);
   static const tidakAda = StatusProfil._(JenisProfil.tidakAda, false, false);
 
   final JenisProfil jenis;
@@ -119,7 +122,7 @@ String? tentukanRedirect({
   // Dari halaman gerbang yang diingat adalah tujuan aslinya, bukan halaman gerbang itu sendiri.
   final tujuan = gerbang ? ke : lokasi.toString();
 
-  if (auth == StatusAuth.memuat || (auth == StatusAuth.masuk && profil.jenis == JenisProfil.memuat)) {
+  if (auth == StatusAuth.memuat || (auth == StatusAuth.masuk && (profil.jenis == JenisProfil.memuat || profil.jenis == JenisProfil.gagal))) {
     return di == '/memuat' ? null : '/memuat?ke=${Uri.encodeComponent(layak(tujuan) ? tujuan! : '/')}';
   }
 

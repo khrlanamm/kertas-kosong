@@ -57,6 +57,8 @@ class GalatBimbel implements Exception {
     if (e is FirebaseFunctionsException) {
       final details = e.details;
       final sisa = details is Map && details['sisaDetik'] is num ? (details['sisaDetik'] as num).round() : null;
+      // Kode `unavailable`, bukan `internal`: pengirim ulang otomatis (absen QR) mengenali jaringan putus dari kodenya.
+      if (_tanpaSambungan(e)) return const GalatBimbel(kode: 'unavailable', pesan: pesanTakTerjangkau);
       return GalatBimbel(
         kode: e.code,
         pesan: _pesanServerAtauKode(e.code, tanpaStatusHttp(e.message)),
@@ -74,14 +76,18 @@ class GalatBimbel implements Exception {
     return const GalatBimbel(kode: 'unknown', pesan: pesanUmum);
   }
 
-  static final RegExp _statusHttp = RegExp(r'\s*\[\d{3}\]\s*$');
+  static final RegExp _statusHttp = RegExp(r'\s*\[(\d+)\]\s*$');
 
   /// Buang status HTTP yang ditempelkan SDK JavaScript Firebase di akhir pesan callable: "Kelas penuh. [400]" menjadi
   /// "Kelas penuh.". Tanpa ini kodenya tampil ke pengguna, dan perbandingan dengan teks persis dari server tidak pernah cocok.
   static String? tanpaStatusHttp(String? pesan) => pesan?.replaceFirst(_statusHttp, '');
 
+  /// Permintaan tidak pernah sampai ke server: SDK JavaScript melaporkannya sebagai `internal` dengan status 0 ("internal [0]").
+  static bool _tanpaSambungan(FirebaseFunctionsException e) => e.code == 'internal' && _statusHttp.firstMatch(e.message ?? '')?.group(1) == '0';
+
   static String _pesanServerAtauKode(String kode, String? pesanServer) {
-    if (pesanIndonesiaPendek(pesanServer)) return pesanServer!.trim();
+    // Pesan yang hanya mengulang kode galat ("internal") bukan pesan untuk pengguna.
+    if (pesanServer?.trim().toLowerCase() != kode && pesanIndonesiaPendek(pesanServer)) return pesanServer!.trim();
     return pesanPerKode[kode] ?? pesanUmum;
   }
 

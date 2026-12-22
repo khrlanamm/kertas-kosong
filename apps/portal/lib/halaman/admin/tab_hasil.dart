@@ -326,15 +326,24 @@ class _TabHasilState extends ConsumerState<TabHasil> {
   Future<void> _rincian(Sesi sesi) async {
     final u = widget.ujian;
     final namaSubtes = {for (final s in u.subtes) s.id: s.singkatan.isEmpty ? s.nama : s.singkatan};
+    // Dibuat di luar builder: dialog yang dibangun ulang tidak boleh membaca ulang.
+    var jejakSesi = ref.read(repoProvider).ambilJejak(sesi.id);
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Catatan pengawasan: ${sesi.nama}'),
         content: SizedBox(
           width: 520,
-          child: FutureBuilder(
-            future: ref.read(repoProvider).ambilJejak(sesi.id),
+          child: StatefulBuilder(
+            builder: (context, segarkan) => FutureBuilder(
+            future: jejakSesi,
             builder: (context, snap) {
+              if (snap.hasError) {
+                return PesanGalat(
+                  GalatBimbel.dari(snap.error!).pesan,
+                  ulangi: () => segarkan(() => jejakSesi = ref.read(repoProvider).ambilJejak(sesi.id)),
+                );
+              }
               if (!snap.hasData) return const SizedBox(height: 120, child: Memuat());
               final jejak = snap.data!;
               if (jejak.isEmpty) return const Text('Tidak ada catatan.');
@@ -351,6 +360,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                 ],
               );
             },
+            ),
           ),
         ),
         actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup'))],

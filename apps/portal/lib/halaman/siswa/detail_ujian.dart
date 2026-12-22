@@ -21,7 +21,7 @@ class HalamanDetailUjian extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ujian = ref.watch(ujianProvider(ujianId));
-    final sesi = ref.watch(sesiProvider(ujianId)).value;
+    final sesi = ref.watch(sesiProvider(ujianId));
     final pengguna = ref.watch(penggunaProvider).value;
     final sekarang = ref.watch(detakProvider).value ?? DateTime.now();
 
@@ -33,10 +33,18 @@ class HalamanDetailUjian extends ConsumerWidget {
       ),
       body: ujian.when(
         loading: () => const Memuat(),
-        error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(ujianProvider(ujianId))),
+        // Tryout draf atau alamat yang salah ketik ditolak rules; bagi peserta keduanya berarti "tidak ada".
+        error: (e, _) => GalatBimbel.dari(e).kode == 'permission-denied'
+            ? const PesanGalat('Tryout tidak ditemukan atau belum dibuka.')
+            : PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(ujianProvider(ujianId))),
         data: (u) => u == null
             ? const PesanGalat('Tryout tidak ditemukan atau belum dibuka.')
-            : _Isi(ujian: u, sesi: sesi, sekarang: sekarang, admin: pengguna?.admin ?? false),
+            : !sesi.hasValue
+            // Tanpa sesi, subtes yang sudah selesai tampil dengan tombol Mulai.
+            ? sesi.hasError
+                  ? PesanGalat(GalatBimbel.dari(sesi.error!).pesan, ulangi: () => ref.invalidate(sesiSayaProvider))
+                  : const Memuat()
+            : _Isi(ujian: u, sesi: sesi.value, sekarang: sekarang, admin: pengguna?.admin ?? false),
       ),
     );
   }
@@ -220,7 +228,7 @@ class _KartuSubtes extends StatelessWidget {
             ? const Label('Selesai', nada: Nada.sukses)
             : Label(
                 hasil!.skor != null ? 'Skor ${formatAngka(hasil!.skor!, desimal: 0)}' : '${hasil!.benar}/${hasil!.jumlah} benar',
-                nada: Nada.sukses,
+                nada: Nada.info,
               ),
       _StatusSubtes.aktif => FilledButton(onPressed: bisa ? () => onMulai(true) : null, child: const Text('Lanjutkan')),
       _StatusSubtes.berikutnya ||

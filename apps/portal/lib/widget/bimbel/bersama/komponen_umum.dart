@@ -236,7 +236,9 @@ enum AksesMeet { tidakDijadwalkan, tautanKosong, belumDibuka, aktif, selesai }
 /// absen dibuka lagi atau tidak.
 AksesMeet aksesMeet(Pertemuan p, Meet? meet, DateTime sekarang) {
   final jendela = jendelaMeet(p, sekarang);
-  if (jendela != JendelaMeet.tanpaJadwal && (meet == null || !meet.ada || !tautanMeetValid(meet.tautan))) return AksesMeet.tautanKosong;
+  // Pertemuan yang sudah selesai tidak memerlukan tautan lagi, jadi "belum diisi" hanya untuk yang belum selesai.
+  final masihPerlu = jendela != JendelaMeet.tanpaJadwal && jendela != JendelaMeet.selesai;
+  if (masihPerlu && (meet == null || !meet.ada || !tautanMeetValid(meet.tautan))) return AksesMeet.tautanKosong;
   return switch (jendela) {
     JendelaMeet.tanpaJadwal => AksesMeet.tidakDijadwalkan,
     JendelaMeet.belumDibuka => AksesMeet.belumDibuka,

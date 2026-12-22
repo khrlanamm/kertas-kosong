@@ -120,6 +120,8 @@ class _Isi extends ConsumerWidget {
       // Galat dibedakan dari "belum diisi": tautan yang gagal dimuat bukan tautan yang belum dipasang fasilitator.
       meetBagian = meet.hasError
           ? GalatSebaris('Tautan Meet belum bisa dimuat.', ulangi: () => ref.invalidate(meetPertemuanProvider(kunciMeet)))
+          : !meet.hasValue
+          ? const SizedBox.shrink()
           : TombolMeet(pertemuan: p, meet: meet.value, sekarang: sekarang);
     } else {
       meetBagian = const SizedBox.shrink();

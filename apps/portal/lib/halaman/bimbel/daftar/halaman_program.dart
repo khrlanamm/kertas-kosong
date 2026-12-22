@@ -49,7 +49,8 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
       context,
       judul: 'Batalkan pendaftaran?',
       isi: 'Pendaftaranmu di program ini akan dihapus. Kamu bisa mendaftar lagi selama pendaftaran masih dibuka.',
-      ya: 'Batalkan',
+      ya: 'Ya, batalkan',
+      tidak: 'Tidak',
       bahaya: true,
     );
     if (!ya || !mounted) return;

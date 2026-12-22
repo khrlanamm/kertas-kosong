@@ -71,7 +71,9 @@ class PesanGalat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
+    // Bisa digulir: di layar pendek tombol "Coba lagi" tidak boleh terpotong.
+    child: SingleChildScrollView(
+      primary: false,
       padding: const EdgeInsets.all(Jarak.s6),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -320,7 +322,8 @@ class _DialogKetikState extends State<_DialogKetik> {
   );
 }
 
-Future<bool> konfirmasi(BuildContext context, {required String judul, required String isi, String ya = 'Ya', bool bahaya = false}) async {
+/// [tidak] diganti bila tindakannya sendiri berbunyi "Batalkan", supaya tidak bersebelahan dengan "Batal".
+Future<bool> konfirmasi(BuildContext context, {required String judul, required String isi, String ya = 'Ya', String tidak = 'Batal', bool bahaya = false}) async {
   final hasil = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -328,7 +331,7 @@ Future<bool> konfirmasi(BuildContext context, {required String judul, required S
       title: Text(judul),
       content: Text(isi),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tidak)),
         FilledButton(
           style: bahaya ? FilledButton.styleFrom(backgroundColor: Warna.salah) : null,
           onPressed: () => Navigator.pop(context, true),

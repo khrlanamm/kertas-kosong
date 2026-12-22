@@ -156,10 +156,23 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     return g;
   }
 
+  /// True bila isiannya sah. Bila tidak, galat pertama tampil sebagai pesan: daftar lengkapnya ada di dasar formulir, di luar
+  /// layar, sedangkan tombol Simpan dan Terbitkan ada di puncak.
+  bool _periksa() {
+    final galat = _galat();
+    if (galat.isEmpty) return true;
+    setState(() {
+      _dicoba = true;
+      _tabHasil = false;
+    });
+    tampilkanPesan(context, 'Kabar belum bisa disimpan. ${galat.first}', galat: true);
+    return false;
+  }
+
   /// Simpan ke server. True bila berhasil (atau tidak ada yang perlu disimpan).
   Future<bool> _simpan({bool tanpaPesan = false}) async {
     setState(() => _dicoba = true);
-    if (_galat().isNotEmpty) return false;
+    if (!_periksa()) return false;
     setState(() => _sibuk = true);
     try {
       await ref.read(fungsiBimbelProvider).simpanKabar(
@@ -190,6 +203,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   }
 
   Future<void> _tekanSimpan() async {
+    if (!_periksa()) return;
     if (_status == StatusKabar.terbit) {
       final ya = await konfirmasi(
         context,
@@ -203,6 +217,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   }
 
   Future<void> _terbitkan() async {
+    if ((_berubah || !_tersimpan) && !_periksa()) return;
     final siapa = _umum ? 'semua akun portal' : 'anggota sasaran';
     final popup = _popup ? ', dan muncul sebagai popup' : '';
     final simpan = _berubah || !_tersimpan ? ' Perubahan yang belum disimpan ikut disimpan.' : '';

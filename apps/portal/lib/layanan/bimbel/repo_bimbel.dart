@@ -12,6 +12,7 @@ import '../../data/bimbel/model_presensi.dart';
 import '../../data/bimbel/model_program.dart';
 import '../../data/model.dart' show Json, Pengguna;
 import '../../util/bimbel/kabar.dart' show rapikanDikonfirmasi;
+import '../aliran_dokumen.dart';
 import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
 
@@ -54,7 +55,7 @@ class RepoBimbel {
   DocumentReference<Json> _dokumenAnak(String pid, String koleksi, String id) => _kueri.dokumen(_anak(koleksi), id, {'pid': pid});
 
   Stream<T?> _pantauDokumen<T>(DocumentReference<Json> ref, T Function(DocumentSnapshot<Json> d) ubah) =>
-      ref.snapshots().map((d) => d.exists ? ubah(d) : null);
+      pantauDokumen(ref).map((d) => d.exists ? ubah(d) : null);
 
   Future<T?> _ambilDokumen<T>(DocumentReference<Json> ref, T Function(DocumentSnapshot<Json> d) ubah) async {
     final d = await ref.get();
@@ -302,10 +303,8 @@ class RepoBimbel {
       _pantauDokumen(_dokumenAnak(pid, Kontrak.koleksiCatatanInternal, uid), CatatanInternal.dariDok);
 
   /// Semua catatan internal program (hanya admin; tidak lebih banyak dari jumlah pendaftar).
-  Stream<List<CatatanInternal>> pantauSemuaCatatanInternal(String pid) => _kueri
-      .koleksi(_anak(Kontrak.koleksiCatatanInternal), {'pid': pid})
-      .snapshots()
-      .map((s) => [for (final d in s.docs) CatatanInternal.dariDok(d)]);
+  Stream<List<CatatanInternal>> pantauSemuaCatatanInternal(String pid) =>
+      pantauKueri(_kueri.koleksi(_anak(Kontrak.koleksiCatatanInternal), {'pid': pid})).map((s) => [for (final d in s.docs) CatatanInternal.dariDok(d)]);
 
   /// Tulis `catatanAdmin` pendaftar (terlihat pendaftar; maks. 500 karakter). Rules: hanya kunci `catatanAdmin` dan
   /// `diperbarui`, dan `diperbarui` harus waktu server.

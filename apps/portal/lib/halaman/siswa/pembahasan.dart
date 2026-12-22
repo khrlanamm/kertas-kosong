@@ -27,20 +27,30 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
 
   @override
   Widget build(BuildContext context) {
-    final ujian = ref.watch(ujianProvider(widget.ujianId)).value;
+    final ujianAsync = ref.watch(ujianProvider(widget.ujianId));
+    final ujian = ujianAsync.value;
     final data = ref.watch(_pembahasanProvider(widget.ujianId));
     final sesi = ref.watch(sesiProvider(widget.ujianId)).value;
 
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.canPop() ? context.pop() : context.go('/ujian/${widget.ujianId}')),
-        title: Text('Pembahasan ${ujian?.judul ?? ''}'),
+        title: const Text('Pembahasan'),
       ),
       body: data.when(
         loading: () => const Memuat(pesan: 'Memuat pembahasan...'),
         error: (e, _) => PesanGalat(pesanGalat(e), ulangi: () => ref.invalidate(_pembahasanProvider(widget.ujianId))),
         data: (d) {
-          final subtes = ujian?.subtes ?? const <Subtes>[];
+          // Daftar subtes berasal dari dokumen tryout; tanpanya halaman tampak kosong.
+          if (ujian == null) {
+            return ujianAsync.isLoading
+                ? const Memuat(pesan: 'Memuat pembahasan...')
+                : PesanGalat(
+                    ujianAsync.hasError ? pesanGalat(ujianAsync.error!) : 'Tryout tidak ditemukan.',
+                    ulangi: () => ref.invalidate(ujianProvider(widget.ujianId)),
+                  );
+          }
+          final subtes = ujian.subtes;
           final pilihan = _subtes ?? (subtes.isNotEmpty ? subtes.first.id : null);
           final daftar = d.soal.where((s) => s.subtesId == pilihan && (!_hanyaSalah || !s.benar)).toList();
           final semuaDiSubtes = d.soal.where((s) => s.subtesId == pilihan).toList();
@@ -51,6 +61,8 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Text(ujian.judul, style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: Jarak.s3),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -76,7 +88,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
                         if (hasil != null)
                           Label(
                             '${hasil.benar} dari ${hasil.jumlah} benar${hasil.skor != null ? ' · skor ${hasil.skor!.toStringAsFixed(0)}' : ''}',
-                            nada: Nada.sukses,
+                            nada: Nada.info,
                           ),
                         FilterChip(
                           label: const Text('Hanya yang salah'),
@@ -86,7 +98,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
                       ],
                     ),
                     const SizedBox(height: Jarak.s4),
-                    if (daftar.isEmpty) const Kosong(ikon: Icons.check_circle_outline, judul: 'Tidak ada soal untuk ditampilkan.'),
+                    if (daftar.isEmpty) const Kosong(ikon: Icons.check_circle_outline, judul: 'Tidak ada soal untuk ditampilkan'),
                     for (final s in daftar)
                       Padding(
                         padding: const EdgeInsets.only(bottom: Jarak.s4),
@@ -123,13 +135,14 @@ class _KartuPembahasan extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: Jarak.s3,
+              runSpacing: Jarak.s1,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Semantics(header: true, child: Text('Soal $nomor', style: tema.textTheme.titleMedium)),
-                const SizedBox(width: Jarak.s3),
                 _LabelHasil(benar: data.benar, dijawab: data.jawaban != null),
-                const SizedBox(width: Jarak.s3),
-                Expanded(child: Text(data.soal.tipe.label, textAlign: TextAlign.end, style: tema.textTheme.bodySmall)),
+                Text(data.soal.tipe.label, style: tema.textTheme.bodySmall),
               ],
             ),
             if (stimulus != null) ...[

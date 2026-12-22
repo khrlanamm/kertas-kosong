@@ -136,64 +136,100 @@ class _PotongFotoState extends State<PotongFoto> {
     final tema = Theme.of(context).textTheme;
     final hasil = sisiHasilPersegi((_p.sisi * _sumberTerpendek).round());
     final bisaPerbesar = _perbesaranMaks > 1.001;
+    const judul = 'Potong foto';
+    final petunjuk = Text(
+      'Geser dan perbesar foto. Wajah kira-kira di dalam garis bulat; sisakan ruang di atas kepala dan bahu.',
+      style: tema.bodySmall,
+    );
+    final kendali = <Widget>[
+      Row(
+        children: [
+          const Icon(Icons.zoom_out, size: 20),
+          Expanded(
+            child: Slider(
+              key: const ValueKey('perbesar-potong-foto'),
+              value: (1 / _p.sisi).clamp(1.0, _perbesaranMaks),
+              min: 1,
+              max: bisaPerbesar ? _perbesaranMaks : 1.001,
+              semanticFormatterCallback: (v) => 'Perbesar ${v.toStringAsFixed(1)} kali',
+              onChanged: bisaPerbesar ? (v) => setState(() => _ubahSisi(1 / v)) : null,
+            ),
+          ),
+          const Icon(Icons.zoom_in, size: 20),
+        ],
+      ),
+      Text('Hasil: $hasil x $hasil piksel', key: const ValueKey('hasil-potong-foto'), style: tema.bodySmall),
+      if (hasil < sisiHasilLayak) ...[
+        const SizedBox(height: Jarak.s1),
+        Text(
+          'Foto ini kecil, hasilnya bisa kurang tajam untuk diposting. Pakai foto yang lebih besar bila ada.',
+          key: const ValueKey('peringatan-foto-kecil'),
+          style: tema.bodySmall?.copyWith(color: Warna.raguTeks),
+        ),
+      ],
+    ];
+    final tombol = Wrap(
+      alignment: WrapAlignment.end,
+      spacing: Jarak.s2,
+      runSpacing: Jarak.s2,
+      children: [
+        TextButton(key: const ValueKey('batal-potong-foto'), onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+        FilledButton(key: const ValueKey('pakai-potong-foto'), onPressed: () => Navigator.pop(context, _p), child: const Text('Pakai foto')),
+      ],
+    );
+    final layar = MediaQuery.sizeOf(context);
+    // Ponsel mendatar: area potong di kiri, kendali di kanan. Bersusun ke bawah, tombolnya berada di luar layar.
+    final mendatar = layar.height < 520 && layar.width > layar.height;
     return Dialog(
+      insetPadding: mendatar ? const EdgeInsets.all(Jarak.s3) : null,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
+        constraints: BoxConstraints(maxWidth: mendatar ? 680 : 440),
         child: Padding(
-          padding: const EdgeInsets.all(Jarak.s5),
+          padding: EdgeInsets.all(mendatar ? Jarak.s4 : Jarak.s5),
           child: LayoutBuilder(
             builder: (context, batas) {
+              if (mendatar) {
+                final kotak = math.max(160.0, math.min(batas.maxWidth / 2, batas.maxHeight)).floorToDouble();
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _area(kotak),
+                    const SizedBox(width: Jarak.s4),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(judul, style: tema.titleLarge),
+                            const SizedBox(height: Jarak.s1),
+                            petunjuk,
+                            ...kendali,
+                            const SizedBox(height: Jarak.s2),
+                            tombol,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }
               // Kotak sebesar mungkin, tetapi seluruh dialog tetap muat di layar tanpa digulir (gulir bertabrakan dengan seret).
-              final sisaTinggi = MediaQuery.sizeOf(context).height - 360;
+              final sisaTinggi = layar.height - 360;
               final kotak = math.max(160.0, math.min(batas.maxWidth, sisaTinggi)).floorToDouble();
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Potong foto', style: tema.titleLarge),
+                  Text(judul, style: tema.titleLarge),
                   const SizedBox(height: Jarak.s2),
-                  Text(
-                    'Geser dan perbesar foto. Wajah kira-kira di dalam garis bulat; sisakan ruang di atas kepala dan bahu.',
-                    style: tema.bodySmall,
-                  ),
+                  petunjuk,
                   const SizedBox(height: Jarak.s3),
                   Center(child: _area(kotak)),
                   const SizedBox(height: Jarak.s2),
-                  Row(
-                    children: [
-                      const Icon(Icons.zoom_out, size: 20),
-                      Expanded(
-                        child: Slider(
-                          key: const ValueKey('perbesar-potong-foto'),
-                          value: (1 / _p.sisi).clamp(1.0, _perbesaranMaks),
-                          min: 1,
-                          max: bisaPerbesar ? _perbesaranMaks : 1.001,
-                          semanticFormatterCallback: (v) => 'Perbesar ${v.toStringAsFixed(1)} kali',
-                          onChanged: bisaPerbesar ? (v) => setState(() => _ubahSisi(1 / v)) : null,
-                        ),
-                      ),
-                      const Icon(Icons.zoom_in, size: 20),
-                    ],
-                  ),
-                  Text('Hasil: $hasil x $hasil piksel', key: const ValueKey('hasil-potong-foto'), style: tema.bodySmall),
-                  if (hasil < sisiHasilLayak) ...[
-                    const SizedBox(height: Jarak.s1),
-                    Text(
-                      'Foto ini kecil, hasilnya bisa kurang tajam untuk diposting. Pakai foto yang lebih besar bila ada.',
-                      key: const ValueKey('peringatan-foto-kecil'),
-                      style: tema.bodySmall?.copyWith(color: Warna.raguTeks),
-                    ),
-                  ],
+                  ...kendali,
                   const SizedBox(height: Jarak.s4),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: Jarak.s2,
-                    runSpacing: Jarak.s2,
-                    children: [
-                      TextButton(key: const ValueKey('batal-potong-foto'), onPressed: () => Navigator.pop(context), child: const Text('Batal')),
-                      FilledButton(key: const ValueKey('pakai-potong-foto'), onPressed: () => Navigator.pop(context, _p), child: const Text('Pakai foto')),
-                    ],
-                  ),
+                  tombol,
                 ],
               );
             },

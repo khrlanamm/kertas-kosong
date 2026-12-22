@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/model.dart';
 import '../tema.dart';
+import '../util/angka_isian.dart';
 import '../util/template.dart';
 import 'konten.dart';
 
@@ -118,9 +119,9 @@ class _KartuOpsi extends StatelessWidget {
       null => dipilih ? Warna.tinta : Warna.tintaMuda,
     };
     return Semantics(
-      button: true,
+      button: onTap != null,
       selected: dipilih,
-      label: 'Pilihan $huruf',
+      label: 'Pilihan $huruf${status == null ? '' : status! ? ', jawaban benar' : ', jawabanmu salah'}',
       child: Material(
         color: dipilih ? Warna.tintaMuda.withValues(alpha: 0.6) : Colors.white,
         shape: RoundedRectangleBorder(
@@ -145,12 +146,15 @@ class _KartuOpsi extends StatelessWidget {
                     borderRadius: jamak ? Sudut.rKecil : null,
                     border: Border.all(color: dipilih ? Warna.tinta : Warna.garisTegas),
                   ),
-                  child: jamak && dipilih
+                  // Hurufnya sudah disebut di label.
+                  child: ExcludeSemantics(
+                    child: jamak && dipilih
                       ? const Icon(Icons.check, size: 18, color: Colors.white)
                       : Text(
                           huruf,
                           style: TextStyle(fontWeight: FontWeight.w700, color: dipilih ? Colors.white : Warna.tintaTua),
                         ),
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -186,7 +190,7 @@ class _TabelBs extends StatelessWidget {
     final isi = _isi;
     final kunciBs = _kunci;
     final tema = Theme.of(context);
-    final kolom = MediaQuery.sizeOf(context).width < 520 ? 76.0 : 104.0;
+    final kolom = MediaQuery.sizeOf(context).width < 520 ? 88.0 : 104.0;
     return Card(
       child: Column(
         children: [
@@ -210,7 +214,7 @@ class _TabelBs extends StatelessWidget {
           for (var i = 0; i < soal.pernyataan.length; i++) ...[
             if (i > 0) const Divider(height: 1),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Row(
                 children: [
                   Expanded(child: Konten(soal.pernyataan[i].teks)),
@@ -259,23 +263,38 @@ class _PilihBs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tepi = kunci == true ? Warna.benar : (dipilih ? Warna.tinta : Warna.garisTegas);
+    final keliru = dipilih && kunci == false;
+    final tepi = kunci == true ? Warna.benar : (keliru ? Warna.salah : (dipilih ? Warna.tinta : Warna.garisTegas));
+    final keterangan = kunci == true ? ', jawaban benar' : (keliru ? ', jawabanmu salah' : '');
     return Semantics(
-      button: true,
+      button: onTap != null,
       selected: dipilih,
-      label: label,
+      label: '$label$keterangan',
       child: InkResponse(
         onTap: onTap,
         radius: 24,
-        child: Container(
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: dipilih ? (kunci == false ? Warna.salah : Warna.tinta) : Colors.white,
-            border: Border.all(color: tepi, width: kunci == true ? 3 : 2),
+        // Daerah sentuh 48 x 48; lingkarannya sendiri tetap 28.
+        child: SizedBox.square(
+          dimension: 48,
+          child: Center(
+            child: Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: dipilih ? (keliru ? Warna.salah : (kunci == true ? Warna.benar : Warna.tinta)) : Colors.white,
+                border: Border.all(color: tepi, width: kunci == true ? 3 : 2),
+              ),
+              // Pembahasan tidak boleh mengandalkan warna: jawaban keliru bertanda silang, kunci yang tidak dipilih bertanda centang.
+              child: keliru
+                  ? const Icon(Icons.close, size: 16, color: Colors.white)
+                  : dipilih
+                  ? const Icon(Icons.check, size: 16, color: Colors.white)
+                  : kunci == true
+                  ? const Icon(Icons.check, size: 16, color: Warna.benar)
+                  : null,
+            ),
           ),
-          child: dipilih ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
         ),
       ),
     );
@@ -315,19 +334,27 @@ class _IsianState extends State<_Isian> {
             controller: _c,
             readOnly: widget.onUbah == null,
             maxLength: 100,
-            keyboardType: widget.soal.isianAngka ? const TextInputType.numberWithOptions(decimal: true, signed: true) : TextInputType.text,
+            // Bukan papan angka: di iPhone papan angka tidak punya minus dan garis miring, jadi "-3" dan "3/4" tidak bisa diketik.
+            keyboardType: TextInputType.text,
+            autocorrect: !widget.soal.isianAngka,
+            enableSuggestions: !widget.soal.isianAngka,
             decoration: InputDecoration(
               labelText: 'Jawaban',
               hintText: widget.soal.isianAngka ? 'Contoh: 12, 2,5, atau 3/4' : 'Ketik jawaban singkat',
               counterText: '',
+              helperText: widget.soal.isianAngka && widget.onUbah != null ? keteranganAngka(_c.text) : null,
+              helperMaxLines: 2,
             ),
-            onChanged: (v) => widget.onUbah?.call(v.trim().isEmpty ? null : v),
+            onChanged: (v) {
+              if (widget.soal.isianAngka) setState(() {});
+              widget.onUbah?.call(v.trim().isEmpty ? null : v);
+            },
           ),
         ),
         if (kunci != null) ...[
           const SizedBox(height: 10),
           Text(
-            'Jawaban yang diterima: ${kunci.jawaban.join(' / ')}${kunci.numerik && kunci.toleransi > 0 ? ' (toleransi ±${kunci.toleransi})' : ''}',
+            'Jawaban yang diterima: ${kunci.jawaban.join(' / ')}${kunci.numerik && kunci.toleransi > 0 ? ' (toleransi ±${tulisAngkaRingkas(kunci.toleransi)})' : ''}',
             style: const TextStyle(color: Warna.benar, fontWeight: FontWeight.w600),
           ),
         ],

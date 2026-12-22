@@ -85,6 +85,13 @@ void main() {
       expect(_r('/beranda', auth: StatusAuth.belumMasuk, profil: StatusProfil.memuat), '/masuk?ke=%2Fberanda');
     });
 
+    test('profil gagal dibaca: ditahan di layar memuat, bukan formulir akun baru', () {
+      expect(_r('/beranda', profil: StatusProfil.gagal), '/memuat?ke=%2Fberanda');
+      expect(_r('/lengkapi-profil?ke=%2Fjadwal', profil: StatusProfil.gagal), '/memuat?ke=%2Fjadwal');
+      expect(_r('/memuat?ke=%2Fberanda', profil: StatusProfil.gagal), isNull);
+      expect(_r('/v/ABC', profil: StatusProfil.gagal), isNull);
+    });
+
     test('konteks memuat: non-admin menunggu, admin tidak', () {
       expect(_r('/beranda', konteks: StatusKonteks.memuat), '/memuat?ke=%2Fberanda');
       expect(_r('/', konteks: StatusKonteks.memuat), '/memuat?ke=%2F');

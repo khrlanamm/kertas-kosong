@@ -73,6 +73,15 @@ void main() {
       expect(GalatBimbel.dari(_GalatFungsi('internal', 'INTERNAL [500]')).pesan, 'Terjadi kesalahan di server. Coba lagi.');
     });
 
+    test('permintaan yang tidak sampai ke server dibaca sebagai koneksi terputus', () {
+      final putus = GalatBimbel.dari(_GalatFungsi('internal', 'internal [0]'));
+      expect(putus.pesan, GalatBimbel.pesanTakTerjangkau);
+      expect(putus.kode, 'unavailable', reason: 'absen QR mengulang sendiri hanya untuk kode jaringan');
+      expect(pesanGalat(_GalatFungsi('unavailable', 'unavailable [503]')), GalatBimbel.pesanTakTerjangkau);
+      expect(pesanGalat(_GalatFungsi('resource-exhausted', 'resource-exhausted [429]')), 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.');
+      expect(pesanGalat(_GalatFungsi('internal', 'internal')), 'Terjadi kesalahan di server. Coba lagi.');
+    });
+
     test('angka dalam kurung siku di tengah pesan dibiarkan', () {
       expect(GalatBimbel.dari(_GalatFungsi('aborted', 'Soal [123] sudah dipakai.')).pesan, 'Soal [123] sudah dipakai.');
     });

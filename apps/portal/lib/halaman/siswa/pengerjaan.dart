@@ -8,13 +8,15 @@ import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/fungsi.dart';
 import '../../tema.dart';
+import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/pengawas.dart';
 import '../../util/waktu.dart';
 import '../../widget/jawaban.dart';
 import '../../widget/konten.dart';
+import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
 
-enum _StatusSimpan { tersimpan, menyimpan, gagal }
+enum _StatusSimpan { tersimpan, menyimpan, terputus, gagal }
 
 /// Halaman pengerjaan satu subtes, mirip tampilan CBT UTBK.
 class HalamanPengerjaan extends ConsumerStatefulWidget {
@@ -44,10 +46,37 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   /// Batas waktu terbaru. Bisa berubah saat admin menambah waktu.
   DateTime? _batas;
   StreamSubscription<DateTime?>? _pantauBatas;
+
+  /// Lama satu penyimpanan sebelum koneksi dianggap terputus. Tulisan Firestore tidak pernah gagal saat luring: Future-nya
+  /// menunggu sampai tersambung lagi, jadi tanpa batas ini peserta hanya melihat cincin "menyimpan" yang tidak selesai.
+  static const Duration _batasSimpan = Duration(seconds: 8);
+
   final Map<String, Timer> _tunda = {};
+
+  /// Soal yang jawaban terbarunya belum dipastikan tersimpan.
   final Set<String> _antrean = {};
-  _StatusSimpan _simpan = _StatusSimpan.tersimpan;
+
+  /// Soal yang penyimpanan terakhirnya ditolak server.
+  final Set<String> _gagal = {};
+
+  /// Nomor suntingan per soal: penyimpanan lama yang baru selesai tidak boleh menghapus antrean suntingan yang lebih baru.
+  final Map<String, int> _versi = {};
+  final Set<Timer> _penjaga = {};
+  bool _terputus = false;
   bool _mengumpulkan = false;
+
+  /// Pengumpulan otomatis gagal terkirim dan sedang dicoba lagi berkala.
+  bool _kumpulTertunda = false;
+  Timer? _ulangKumpul;
+
+  /// Disimpan sejak awal: `ref` tidak boleh dipakai lagi di [dispose].
+  late final PenandaSuntingan _penandaPengerjaan;
+
+  _StatusSimpan get _simpan {
+    if (_antrean.isEmpty) return _StatusSimpan.tersimpan;
+    if (_gagal.isNotEmpty) return _StatusSimpan.gagal;
+    return _terputus ? _StatusSimpan.terputus : _StatusSimpan.menyimpan;
+  }
 
   // Pengawasan
   Pengawas? _pengawas;
@@ -62,16 +91,19 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   @override
   void initState() {
     super.initState();
+    _penandaPengerjaan = ref.read(pengerjaanBerjalanProvider);
     _muat();
   }
 
   @override
   void dispose() {
     _detik?.cancel();
+    _ulangKumpul?.cancel();
     _pantauBatas?.cancel();
-    for (final t in _tunda.values) {
+    for (final t in [..._tunda.values, ..._penjaga]) {
       t.cancel();
     }
+    _penandaPengerjaan.lepas(this);
     _hentikanPengawasan();
     super.dispose();
   }
@@ -91,7 +123,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   }
 
   void _ubahFokus(bool fokus) {
-    if (!fokus && mounted && !_mengumpulkan) setState(() => _tertutup = true);
+    if (fokus || !mounted || _mengumpulkan) return;
+    _kunciRangka.currentState?.closeEndDrawer();
+    setState(() => _tertutup = true);
   }
 
   void _catatPelanggaran(String jenis) {
@@ -153,6 +187,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
           ..clear()
           ..addAll(data.ragu);
       });
+      if (data.soal.isNotEmpty) _penandaPengerjaan.atur(this, true);
       _batas = data.batas;
       _pantauBatas = ref.read(repoProvider).pantauBatas(widget.ujianId, _uid, widget.subtesId).listen(_ubahBatas, onError: (_) {});
       _perbaruiSisa();
@@ -163,15 +198,31 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   }
 
   void _ubahBatas(DateTime? baru) {
-    if (!mounted || _mengumpulkan) return;
+    if (!mounted) return;
     if (baru == null) {
+      if (_mengumpulkan && !_kumpulTertunda) return;
       _detik?.cancel();
+      _ulangKumpul?.cancel();
       _selesai(pesan: 'Panitia mengatur ulang subtes ini. Mulai lagi dari halaman tryout.');
       return;
     }
     final lama = _batas;
     _batas = baru;
-    if (lama != null && baru.isAfter(lama)) tampilkanPesan(context, 'Panitia menambah waktu subtes ini.');
+    if (lama == null || !baru.isAfter(lama)) return;
+    // Waktu ditambah saat pengumpulan otomatis masih menunggu koneksi: kembali mengerjakan, jangan kumpulkan.
+    if (_kumpulTertunda && _adaWaktu) {
+      _ulangKumpul?.cancel();
+      setState(() {
+        _kumpulTertunda = false;
+        _mengumpulkan = false;
+      });
+    }
+    if (!_mengumpulkan) tampilkanPesan(context, 'Panitia menambah waktu subtes ini.');
+  }
+
+  bool get _adaWaktu {
+    final batas = _batas;
+    return batas != null && batas.isAfter(DateTime.now().add(_selisih));
   }
 
   void _perbaruiSisa() {
@@ -196,29 +247,51 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
 
   void _jadwalkanSimpan(String soalId, Duration jeda) {
     _tunda[soalId]?.cancel();
-    _antrean.add(soalId);
-    setState(() => _simpan = _StatusSimpan.menyimpan);
+    _versi[soalId] = (_versi[soalId] ?? 0) + 1;
+    setState(() {
+      _antrean.add(soalId);
+      _gagal.remove(soalId);
+    });
     _tunda[soalId] = Timer(jeda, () => _simpanSatu(soalId));
   }
 
   Future<void> _simpanSatu(String soalId) async {
-    _tunda.remove(soalId);
+    _tunda.remove(soalId)?.cancel();
+    final versi = _versi[soalId];
+    final penjaga = Timer(_batasSimpan, () {
+      if (mounted) setState(() => _terputus = true);
+    });
+    _penjaga.add(penjaga);
+    var ditolak = false;
     try {
       await ref.read(repoProvider).simpanJawaban(widget.ujianId, _uid, widget.subtesId, soalId, _jawaban[soalId]);
-      _antrean.remove(soalId);
-      if (mounted && _antrean.isEmpty) setState(() => _simpan = _StatusSimpan.tersimpan);
     } catch (_) {
-      if (mounted) setState(() => _simpan = _StatusSimpan.gagal);
+      ditolak = true;
     }
+    penjaga.cancel();
+    _penjaga.remove(penjaga);
+    // Ada jawaban dari server, entah diterima atau ditolak: koneksinya hidup.
+    _terputus = false;
+    // Sudah disunting lagi selagi disimpan: suntingan baru itu punya penyimpanannya sendiri.
+    if (_versi[soalId] == versi) {
+      if (ditolak) {
+        _gagal.add(soalId);
+      } else {
+        _antrean.remove(soalId);
+        _gagal.remove(soalId);
+      }
+    }
+    if (mounted) setState(() {});
   }
 
-  /// Simpan semua jawaban yang masih tertunda sebelum dikumpulkan.
-  Future<void> _simpanSemua() async {
+  /// Simpan semua jawaban yang masih tertunda sebelum dikumpulkan. False bila ada yang belum sampai ke server.
+  Future<bool> _simpanSemua() async {
     for (final t in _tunda.values) {
       t.cancel();
     }
     _tunda.clear();
-    await Future.wait(_antrean.toList().map(_simpanSatu));
+    await Future.wait(_antrean.toList().map(_simpanSatu)).timeout(_batasSimpan, onTimeout: () => const []);
+    return _antrean.isEmpty;
   }
 
   Future<void> _ubahRagu(String soalId) async {
@@ -250,15 +323,19 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
         ].join('\n'),
         ya: 'Kumpulkan',
       );
-      if (!ya) return;
+      // Waktu bisa habis selagi dialog terbuka: pengumpulan otomatis sudah mengambil alih.
+      if (!ya || !mounted || _mengumpulkan) return;
     }
     setState(() => _mengumpulkan = true);
-    _detik?.cancel();
-    try {
-      await _simpanSemua();
-    } catch (_) {
-      // Jawaban yang sudah tersimpan tetap dinilai.
+    final lengkap = await _simpanSemua();
+    if (!mounted) return;
+    if (!lengkap && !otomatis) {
+      // Dikumpulkan sekarang berarti jawaban yang belum terkirim hilang untuk selamanya. Selama masih ada waktu, tahan dulu.
+      setState(() => _mengumpulkan = false);
+      tampilkanPesan(context, 'Subtes belum dikumpulkan: ${_antrean.length} jawaban belum terkirim. Periksa koneksi, lalu coba lagi.', galat: true);
+      return;
     }
+    final tertinggal = _antrean.length;
     try {
       final hasil = await ref.read(fungsiProvider).kumpulkanSubtes(widget.ujianId, widget.subtesId);
       final teksHasil = hasil.benar != null ? ' Hasil: ${hasil.benar} dari ${hasil.jumlah} benar.' : '';
@@ -267,21 +344,33 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
           : sebab == 'pelanggaran'
           ? 'Subtes dikumpulkan otomatis karena catatan pelanggaran mencapai batas.'
           : 'Waktu habis. Jawabanmu sudah dikumpulkan otomatis.';
-      await _selesai(pesan: '$pesan$teksHasil');
+      final teksTertinggal = tertinggal > 0 ? ' $tertinggal jawaban terakhir tidak sempat terkirim karena koneksi terputus.' : '';
+      await _selesai(pesan: '$pesan$teksTertinggal$teksHasil');
     } catch (e) {
       if (!mounted) return;
-      setState(() => _mengumpulkan = false);
-      tampilkanPesan(context, '${pesanGalat(e)}${otomatis ? ' Mencoba lagi...' : ''}', galat: true);
-      if (otomatis) {
-        // Waktu sudah habis: terus coba kumpulkan sampai berhasil.
-        Timer(const Duration(seconds: 3), () => _kumpulkan(otomatis: true, sebab: sebab));
-      } else {
-        _detik = Timer.periodic(const Duration(seconds: 1), (_) => _perbaruiSisa());
+      if (!otomatis) {
+        setState(() => _mengumpulkan = false);
+        tampilkanPesan(context, pesanGalat(e), galat: true);
+        return;
       }
+      // Terus coba kumpulkan sampai berhasil. Soal tetap tertutup selama menunggu.
+      setState(() => _kumpulTertunda = true);
+      _ulangKumpul = Timer(const Duration(seconds: 3), () {
+        if (!mounted) return;
+        _mengumpulkan = false;
+        // Panitia menambah waktu selagi menunggu: lanjut mengerjakan.
+        if (sebab == 'waktu' && _adaWaktu) {
+          setState(() => _kumpulTertunda = false);
+          return;
+        }
+        _kumpulkan(otomatis: true, sebab: sebab);
+      });
     }
   }
 
   Future<void> _selesai({required String pesan}) async {
+    _detik?.cancel();
+    _penandaPengerjaan.lepas(this);
     _hentikanPengawasan();
     if (!mounted) return;
     tampilkanPesan(context, pesan);
@@ -307,6 +396,8 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
 
     final lebar = MediaQuery.sizeOf(context).width >= 1000;
     final soal = data.soal[_indeks];
+    // Soal ditutup pengawasan: tombol pindah soal, daftar soal, dan pembaca layar ikut tertutup.
+    final tertutupi = data.pengawasan && (_tertutup || _menungguLayarPenuh);
     final navigasi = _Navigasi(
       soal: data.soal,
       indeks: _indeks,
@@ -333,12 +424,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
         appBar: AppBar(
           automaticallyImplyLeading: false,
           titleSpacing: 16,
-          title: Text(data.namaSubtes, overflow: TextOverflow.ellipsis),
+          title: JudulBilah(data.namaSubtes),
           actions: [
             if (data.pengawasan && _pelanggaran > 0)
               Tooltip(
                 message: 'Catatan pengawasan: $_pelanggaran${data.batasPelanggaran > 0 ? ' dari batas ${data.batasPelanggaran}' : ''}',
-                child: Label('$_pelanggaran pelanggaran', warna: Warna.salah),
+                child: Label(lebar ? '$_pelanggaran pelanggaran' : '$_pelanggaran', nada: Nada.bahaya, ikon: Icons.gpp_maybe_outlined),
               ),
             const SizedBox(width: Jarak.s2),
             _IndikatorSimpan(status: _simpan, ringkas: !lebar, ulangi: () => Future.wait(_antrean.toList().map(_simpanSatu))),
@@ -350,7 +441,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                 builder: (context) => IconButton(
                   tooltip: 'Daftar soal',
                   icon: const Icon(Icons.grid_view_rounded),
-                  onPressed: () => Scaffold.of(context).openEndDrawer(),
+                  onPressed: tertutupi || _mengumpulkan ? null : () => Scaffold.of(context).openEndDrawer(),
                 ),
               ),
             const SizedBox(width: Jarak.s2),
@@ -358,7 +449,11 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
         ),
         endDrawer: lebar ? null : Drawer(child: SafeArea(child: navigasi)),
         body: _mengumpulkan
-            ? const Memuat(pesan: 'Mengumpulkan jawaban...')
+            ? Memuat(
+                pesan: _kumpulTertunda
+                    ? 'Belum tersambung ke server. Pengumpulan dicoba lagi otomatis. Jangan tutup halaman ini.'
+                    : 'Mengumpulkan jawaban...',
+              )
             : _BingkaiPengawasan(
                 aktif: data.pengawasan,
                 tandaAir: _tandaAir(),
@@ -370,15 +465,32 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(
-                      child: _TampilanSoal(
-                        key: ValueKey(soal.id),
-                        nomor: _indeks + 1,
-                        jumlah: data.soal.length,
-                        soal: soal,
-                        stimulus: soal.stimulusId == null ? null : data.stimulus[soal.stimulusId],
-                        jawaban: _jawaban[soal.id],
-                        lebar: lebar,
-                        onUbah: (v) => _ubahJawaban(soal, v),
+                      child: Column(
+                        children: [
+                          if (_simpan == _StatusSimpan.terputus)
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, 0),
+                              child: Spanduk(
+                                key: ValueKey('koneksi-terputus'),
+                                nada: Nada.peringatan,
+                                ikon: Icons.cloud_off,
+                                pesan: 'Koneksi terputus. Tetap kerjakan: jawabanmu terkirim sendiri begitu tersambung. Jangan tutup atau muat ulang halaman ini.',
+                                umumkan: true,
+                              ),
+                            ),
+                          Expanded(
+                            child: _TampilanSoal(
+                              key: ValueKey(soal.id),
+                              nomor: _indeks + 1,
+                              jumlah: data.soal.length,
+                              soal: soal,
+                              stimulus: soal.stimulusId == null ? null : data.stimulus[soal.stimulusId],
+                              jawaban: _jawaban[soal.id],
+                              lebar: lebar,
+                              onUbah: (v) => _ubahJawaban(soal, v),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     if (lebar)
@@ -389,7 +501,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                   ],
                 ),
               ),
-        bottomNavigationBar: _mengumpulkan
+        bottomNavigationBar: _mengumpulkan || tertutupi
             ? null
             : SafeArea(
                 child: Container(
@@ -429,6 +541,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                           : lebar
                           ? FilledButton.icon(
                               onPressed: () => setState(() => _indeks++),
+                              iconAlignment: IconAlignment.end,
                               icon: const Icon(Icons.chevron_right),
                               label: const Text('Berikutnya'),
                             )
@@ -594,7 +707,16 @@ class _KotakNomor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final latar = ragu ? Warna.ragu : (terisi ? Warna.tinta : Colors.white);
-    return Material(
+    // Angka putih di atas kuning ragu-ragu sulit dibaca, jadi memakai tinta gelap.
+    final warnaTeks = ragu ? Warna.tinta950 : (terisi ? Colors.white : Warna.tintaTua);
+    return Semantics(
+      container: true,
+      button: true,
+      selected: aktif,
+      label: 'Soal $nomor, ${terisi ? 'terjawab' : 'belum dijawab'}${ragu ? ', ragu-ragu' : ''}',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
       color: latar,
       shape: RoundedRectangleBorder(
         borderRadius: Sudut.rKecil,
@@ -606,13 +728,19 @@ class _KotakNomor extends StatelessWidget {
         child: SizedBox(
           width: 42,
           height: 42,
-          child: Center(
-            child: Text(
-              '$nomor',
-              style: TextStyle(fontWeight: FontWeight.w700, color: terisi || ragu ? Colors.white : Warna.tintaTua),
-            ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Text(
+                '$nomor',
+                style: TextStyle(fontWeight: FontWeight.w700, color: warnaTeks),
+              ),
+              // Ragu-ragu tetapi sudah dijawab: centang kecil, karena warna kuning menutupi tanda terjawab.
+              if (ragu && terisi) const Positioned(top: 2, right: 2, child: Icon(Icons.check, size: 12, color: Warna.tinta950)),
+            ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -696,6 +824,10 @@ class _IndikatorSimpan extends StatelessWidget {
       message: 'Menyimpan jawaban...',
       child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
     ),
+    _StatusSimpan.terputus => const Tooltip(
+      message: 'Koneksi terputus. Menunggu tersambung lagi.',
+      child: Icon(Icons.cloud_off, color: Warna.raguTeks),
+    ),
     _StatusSimpan.gagal when ringkas => IconButton(
       key: const ValueKey('gagal-simpan'),
       tooltip: 'Gagal menyimpan. Coba lagi',
@@ -748,7 +880,8 @@ class _BingkaiPengawasan extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
-            child: Padding(
+            // Bisa digulir: di ponsel mendatar tombolnya berada di bawah tepi layar.
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -774,7 +907,12 @@ class _BingkaiPengawasan extends StatelessWidget {
 
     return Stack(
       children: [
-        Positioned.fill(child: child),
+        Positioned.fill(
+          child: ExcludeFocus(
+            excluding: tertutup || menungguLayarPenuh,
+            child: ExcludeSemantics(excluding: tertutup || menungguLayarPenuh, child: child),
+          ),
+        ),
         Positioned.fill(
           child: IgnorePointer(child: CustomPaint(painter: _PelukisTandaAir(tandaAir))),
         ),
