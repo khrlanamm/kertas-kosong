@@ -196,7 +196,7 @@ Untuk isian teks, huruf besar/kecil dan spasi berlebih diabaikan.
 
 Seperti UTBK, setiap soal bernilai 1 atau 0 tanpa nilai minus.
 
-Template UTBK-SNBT 2026 (160 soal, 195 menit, tanpa jeda):
+Template UTBK-SNBT 2027 (150 soal, 195 menit, tanpa jeda). Literasi Ilmu Pengetahuan menggantikan Literasi dalam Bahasa Indonesia (id subtes tetap `lbi`). SNPMB belum mengumumkan waktu per subtes, jadi pembagian waktu 2026 masih dipakai:
 
 | Subtes | Soal | Waktu |
 |---|---|---|
@@ -204,7 +204,7 @@ Template UTBK-SNBT 2026 (160 soal, 195 menit, tanpa jeda):
 | Pengetahuan dan Pemahaman Umum (PPU) | 20 | 15 menit |
 | Pemahaman Bacaan dan Menulis (PBM) | 20 | 25 menit |
 | Pengetahuan Kuantitatif (PK) | 20 | 20 menit |
-| Literasi dalam Bahasa Indonesia | 30 | 42,5 menit |
+| Literasi Ilmu Pengetahuan (LIP) | 20 | 42,5 menit |
 | Literasi dalam Bahasa Inggris | 20 | 20 menit |
 | Penalaran Matematika | 20 | 42,5 menit |
 

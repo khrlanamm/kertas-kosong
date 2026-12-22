@@ -24,7 +24,7 @@ Istilah yang dipakai:
 |---|---|
 | Program | Satu angkatan kegiatan. Jenisnya Bimbel atau Seminar. |
 | Kelas | Rombongan belajar di dalam program bimbel, misalnya A dan B. Bukan kelas di sekolah. |
-| Mapel | Mata pelajaran. Bawaannya tujuh mapel UTBK: PU, PPU, PBM, PK, LBI, LBE, dan PM. |
+| Mapel | Mata pelajaran. Bawaannya tujuh mapel UTBK: PU, PPU, PBM, PK, LIP, LBE, dan PM. |
 | Fase | Rentang tanggal tempat satu sesi untuk semua mapel dijadwalkan. Fase ke-n berisi pertemuan ke-n semua mapel. |
 | Pertemuan | Satu sesi untuk satu kelas, satu mapel, dan satu fase. Rencana awal: 2 kelas x 7 mapel x 3 fase = 42 pertemuan. |
 | Slot | Pasangan kelas dan mapel yang punya tentor dan fasilitator. Rencana awal: 14 slot. |

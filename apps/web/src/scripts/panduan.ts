@@ -65,8 +65,7 @@ async function jalankan(akar: HTMLElement) {
     bingkai.dataset.nomor = String(n);
     bingkai.setAttribute("role", "img");
     bingkai.setAttribute("aria-label", `Halaman ${n} dari ${pdf.numPages}`);
-    const kanvas = document.createElement("canvas");
-    kanvas.className = "absolute inset-0 h-full w-full";
+    const kanvas = kanvasKosong();
     bingkai.append(kanvas);
     akar.append(bingkai);
     halaman.push({ nomor: n, bingkai, kanvas, lebarTergambar: 0, sedangGambar: false });
@@ -89,6 +88,7 @@ async function jalankan(akar: HTMLElement) {
       baru.height = Math.floor(vp.height);
       await page.render({ canvas: baru, canvasContext: baru.getContext("2d")!, viewport: vp }).promise;
       h.kanvas.replaceWith(baru);
+      lepas(h.kanvas);
       h.kanvas = baru;
       h.lebarTergambar = lebar;
     } finally {
@@ -107,6 +107,25 @@ async function jalankan(akar: HTMLElement) {
     { rootMargin: "150% 0px" },
   );
   halaman.forEach((h) => dekat.observe(h.bingkai));
+
+  // Safari iOS membatasi total memori kanvas per tab. Kanvas halaman yang sudah jauh dari layar dilepas,
+  // lalu digambar lagi oleh pengamat di atas saat halaman itu didekati kembali.
+  const jauh = new IntersectionObserver(
+    (entri) => {
+      for (const e of entri) {
+        if (e.isIntersecting) continue;
+        const h = halaman[Number((e.target as HTMLElement).dataset.nomor) - 1];
+        if (!h.lebarTergambar || h.sedangGambar) continue;
+        const kosong = kanvasKosong();
+        h.kanvas.replaceWith(kosong);
+        lepas(h.kanvas);
+        h.kanvas = kosong;
+        h.lebarTergambar = 0;
+      }
+    },
+    { rootMargin: "400% 0px" },
+  );
+  halaman.forEach((h) => jauh.observe(h.bingkai));
 
   // Penanda halaman: halaman yang paling banyak terlihat.
   const terlihat = new Map<number, number>();
@@ -136,6 +155,20 @@ async function jalankan(akar: HTMLElement) {
       }
     }, 200);
   });
+}
+
+/** Kanvas penampung tanpa piksel (bawaan browser 300 x 150) untuk halaman yang belum atau tidak lagi digambar. */
+function kanvasKosong() {
+  const kanvas = document.createElement("canvas");
+  kanvas.className = "absolute inset-0 h-full w-full";
+  lepas(kanvas);
+  return kanvas;
+}
+
+/** Kosongkan kanvas yang tidak dipakai lagi: Safari baru melepas memorinya bila ukurannya dinolkan. */
+function lepas(kanvas: HTMLCanvasElement) {
+  kanvas.width = 0;
+  kanvas.height = 0;
 }
 
 /** Pasang tautan PDF sebagai <a> berposisi persen di atas kanvas. */

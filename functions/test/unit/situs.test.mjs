@@ -18,9 +18,9 @@ const firebase = JSON.parse(baca("firebase.json"));
 
 /** Tiga tautan pendaftaran portal: nama properti di `site.links` dan jalur tujuannya di portal. */
 const TAUTAN_DAFTAR = [
-  { nama: "pendaftaranPeserta", jalur: "/daftar/peserta" },
-  { nama: "pendaftaranTentor", jalur: "/daftar/tentor" },
-  { nama: "pendaftaranFasilitator", jalur: "/daftar/fasilitator" },
+  { nama: "pendaftaranPeserta", jalur: "/program/bimbel-ayo-kuliah-2027/daftar/peserta" },
+  { nama: "pendaftaranTentor", jalur: "/program/bimbel-ayo-kuliah-2027/daftar/tentor" },
+  { nama: "pendaftaranFasilitator", jalur: "/program/bimbel-ayo-kuliah-2027/daftar/fasilitator" },
 ];
 
 /** Tautan portal di site.ts, yaitu `const portal = "https://..."` atau `portal: "https://..."` di dalam `links`. */

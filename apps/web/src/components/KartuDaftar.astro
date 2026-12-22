@@ -1,4 +1,5 @@
 ---
+import { panduanRelawan } from "../data/panduan";
 import { pendaftaran } from "../data/pendaftaran";
 import Icon from "./Icon.astro";
 
@@ -52,3 +53,31 @@ const { latar = "terang" } = Astro.props;
     ))
   }
 </ul>
+
+<div
+  data-muncul
+  class:list={[
+    "mt-4 flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between",
+    latar === "gelap" ? "border border-white/15 bg-white/10 text-white" : "border border-tinta-100 bg-tinta-50",
+  ]}
+>
+  <div class="flex items-start gap-4">
+    <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-stabilo text-tinta-900">
+      <Icon name="BookOpen" class="size-5" />
+    </span>
+    <div>
+      <p class:list={["text-lg font-extrabold leading-snug", latar === "gelap" ? "text-white" : "text-slate-900"]}>
+        Panduan Relawan untuk tentor dan fasilitator
+      </p>
+      <p class:list={["mt-1 text-sm leading-relaxed", latar === "gelap" ? "text-tinta-100" : "text-slate-600"]}>
+        Baca dulu tugas, timeline, beban mengajar, dan cara mendaftar sebelum mengisi formulir. Bisa dibaca langsung di browser.
+      </p>
+    </div>
+  </div>
+  <div class="flex shrink-0 flex-wrap gap-2">
+    <a href={panduanRelawan.alamat} class="tombol-utama">Baca panduan <Icon name="ArrowRight" class="size-4" /></a>
+    <a href={panduanRelawan.berkas} download={panduanRelawan.namaUnduhan} class="tombol-kedua">
+      <Icon name="Download" class="size-4" /> Unduh PDF
+    </a>
+  </div>
+</div>
