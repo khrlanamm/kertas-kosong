@@ -43,7 +43,7 @@ export const pendaftaran = [
     judul: "Fasilitator kelas",
     untuk: "Alumni dan relawan yang siap mendampingi kelas",
     ringkas: "Menjaga kelas daring berjalan lancar: tautan Meet, absen QR, dan mendampingi tentor.",
-    tanggalDaftar: "31 Des 2026 - 31 Jan 2027",
+    tanggalDaftar: "10 Des 2026 - 18 Jan 2027",
     ikon: "Users",
     href: "/daftar/fasilitator",
     panduan: "/panduan-relawan",

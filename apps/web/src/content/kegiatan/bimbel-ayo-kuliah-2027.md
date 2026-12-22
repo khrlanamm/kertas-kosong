@@ -2,7 +2,7 @@
 judul: Bimbel Ayo Kuliah 2027
 jenis: bimbel
 tanggal: 2027-02-14
-tanggalSelesai: 2027-04-19
+tanggalSelesai: 2027-04-17
 lokasi: Daring (Portal Ayo Kuliah)
 ringkasan: Bimbel gratis persiapan UTBK-SNBT 2027 untuk tujuh mapel, bersama tentor relawan dari berbagai kampus. Pendaftaran peserta 31 Desember 2026 sampai 31 Januari 2027.
 poster: ../../assets/foto/bimbel/bimbel-2024-offline-foto-bersama.jpg
@@ -21,11 +21,11 @@ Bimbel Ayo Kuliah 2027 adalah bimbel gratis persiapan UTBK-SNBT. Kelas berlangsu
 ## Rencana alur
 
 - Technical meeting relawan pada 7 Februari 2027.
-- Pembukaan pertengahan Februari 2027, lalu Tryout 1.
-- Kelas Fase 1 sampai Fase 3, akhir Februari sampai pertengahan April, dengan jeda kelas saat libur akhir Idul Fitri.
-- Tryout 2 dan Graduation pada April 2027.
+- Pembukaan 14 Februari 2027, lalu Tryout 1 pada 20 atau 21 Februari.
+- Kelas Fase 1 (22 Februari sampai 7 Maret), Fase 2 (15 sampai 28 Maret), dan Fase 3 (29 Maret sampai 11 April). Tiap fase berjalan Senin sampai Minggu, dengan jeda kelas 8 sampai 14 Maret saat libur akhir Idul Fitri.
+- Tryout 2 pada 12 sampai 16 April, lalu Graduation & Gear Up pada 17 April 2027.
 
-Tanggal pasti setiap fase diumumkan di portal. Selengkapnya tentang program ini ada di halaman [Bimbel Ayo Kuliah](/bimbel).
+Tanggal dan jam tiap pertemuan diumumkan di portal. Selengkapnya tentang program ini ada di halaman [Bimbel Ayo Kuliah](/bimbel).
 
 ## Tiga tahun terakhir
 
