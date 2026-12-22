@@ -135,7 +135,7 @@ class PanelBerhasilAbsen extends StatelessWidget {
               spacing: Jarak.s2,
               runSpacing: Jarak.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
-              children: [Label('lintas kelas', nada: Nada.info), Text('Kamu absen di kelas lain. Poinnya tetap masuk.', textAlign: TextAlign.center)],
+              children: [Label('Lintas kelas', nada: Nada.info), Text('Kamu absen di kelas lain. Poinnya tetap masuk.', textAlign: TextAlign.center)],
             ),
           ),
         const SizedBox(height: Jarak.s5),

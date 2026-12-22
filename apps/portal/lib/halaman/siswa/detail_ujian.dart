@@ -105,7 +105,7 @@ class _Isi extends StatelessWidget {
                 spacing: Jarak.s4,
                 runSpacing: 6,
                 children: [
-                  _Info(Icons.event, '${formatTanggalJam(ujian.buka)} sampai ${formatTanggalJam(ujian.tutup)}'),
+                  _Info(Icons.event, formatRentang(ujian.buka, ujian.tutup)),
                   _Info(Icons.quiz_outlined, '${ujian.subtes.length} subtes · ${ujian.totalSoal} soal'),
                   _Info(Icons.timer_outlined, formatDurasi(ujian.totalDetik)),
                 ],

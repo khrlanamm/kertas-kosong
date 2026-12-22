@@ -732,7 +732,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       child: Scaffold(
         appBar: AppBar(
           leading: BackButton(onPressed: _kembali),
-          title: Text(p.judul.isEmpty ? '(tanpa judul)' : p.judul, overflow: TextOverflow.ellipsis),
+          title: JudulBilah(p.judul.isEmpty ? '(tanpa judul)' : p.judul),
           actions: [
             IconButton(
               tooltip: 'Lihat sebagai siswa',

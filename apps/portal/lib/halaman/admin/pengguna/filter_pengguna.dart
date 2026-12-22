@@ -57,7 +57,8 @@ class BarisFilterPengguna extends StatelessWidget {
     return Wrap(
       key: const ValueKey('filter-pengguna'),
       spacing: Jarak.s2,
-      runSpacing: Jarak.s2,
+      // Sasaran sentuh chip sudah memberi 8 dp di atas dan bawahnya.
+      runSpacing: 0,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         _ChipFilter(

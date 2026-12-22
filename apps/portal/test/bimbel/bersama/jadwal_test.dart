@@ -125,7 +125,7 @@ void main() {
       await _pasang(tester, pertemuan: daftar, lebar: 1280, tinggi: 2400);
       await _lihatSemua(tester);
       expect(find.text('Jadwal digeser'), findsOneWidget);
-      expect(find.text('Semula Senin, 1 Maret 2027, 10.00 WIB sampai 11.30 WIB.'), findsOneWidget);
+      expect(find.text('Semula Senin, 1 Maret 2027, 10.00 sampai 11.30 WIB.'), findsOneWidget);
       expect(find.text('Alasan: Bentrok dengan ujian sekolah.'), findsOneWidget);
       expect(find.byKey(const ValueKey('jadwal-digeser-A_pu_1')), findsOneWidget);
       expect(find.byKey(const ValueKey('jadwal-digeser-B_pu_1')), findsNothing);
@@ -133,8 +133,8 @@ void main() {
 
     testWidgets('jam ditampilkan dalam WIB', (tester) async {
       await _pasang(tester);
-      // A_pu_2 mulai 05.30 UTC = 12.30 WIB sampai 14.00 WIB.
-      expect(find.textContaining('12.30 WIB - 14.00 WIB'), findsOneWidget);
+      // A_pu_2 mulai 05.30 UTC = 12.30 sampai 14.00 WIB.
+      expect(find.textContaining('12.30 sampai 14.00 WIB'), findsOneWidget);
     });
 
     testWidgets('kelas sendiri disorot dan kelas lain berlabel lintas kelas', (tester) async {
@@ -176,15 +176,15 @@ void main() {
       await _pasang(tester, meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 14));
       expect(find.text('Meet aktif pukul 12.15 WIB'), findsOneWidget);
       expect(tester.widget<ButtonStyleButton>(tombol('Meet aktif pukul 12.15 WIB')).onPressed, isNull);
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
     });
 
     testWidgets('mulai 15 menit sebelum: tombol aktif membuka tautan', (tester) async {
       final l = await _pasang(tester, meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 15));
-      expect(find.text('Gabung Meet'), findsOneWidget);
-      await tester.ensureVisible(find.text('Gabung Meet'));
+      expect(find.text('Buka Google Meet'), findsOneWidget);
+      await tester.ensureVisible(find.text('Buka Google Meet'));
       await tester.pump();
-      await tester.tap(find.text('Gabung Meet'));
+      await tester.tap(find.text('Buka Google Meet'));
       await tester.pump();
       expect(l.dibuka, [tautanMeet]);
     });
@@ -193,29 +193,29 @@ void main() {
       await _pasang(tester, meet: const []);
       // A_pu_2, B_pu_2, A_pk_2, B_pk_2 dan sebagainya yang belum selesai dan terjadwal.
       expect(find.text('Tautan Meet belum diisi'), findsWidgets);
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
     });
 
     testWidgets('pertemuan selesai tidak punya tombol Meet', (tester) async {
       await _pasang(tester, meet: [_meet('A_pu_1'), _meet('B_pu_1')]);
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
     });
 
     testWidgets('anggota yang masih menunggu tidak melihat Meet sama sekali', (tester) async {
       await _pasang(tester, anggota: anggotaUji(PeranProgram.peserta, diterima: false), meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 20));
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
       expect(find.textContaining('Meet aktif'), findsNothing);
       expect(find.text('Tautan Meet belum diisi'), findsNothing);
     });
 
     testWidgets('tautan Meet yang tidak sah tidak dibuka', (tester) async {
       await _pasang(tester, meet: [const Meet(id: 'A_pu_2', tautan: 'http://evil.example.com/x')], sekarang: DateTime.utc(2027, 3, 15, 5, 20));
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
     });
 
     testWidgets('admin melihat tombol Meet', (tester) async {
       await _pasang(tester, admin: true, meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 20));
-      expect(find.text('Gabung Meet'), findsOneWidget);
+      expect(find.text('Buka Google Meet'), findsOneWidget);
     });
   });
 
@@ -382,7 +382,7 @@ void main() {
         ],
         sekarang: DateTime.utc(2027, 3, 15, 5, 20),
       );
-      expect(find.text('Gabung Meet'), findsOneWidget);
+      expect(find.text('Buka Google Meet'), findsOneWidget);
     });
 
     testWidgets('admin tanpa keanggotaan: pemilih program, semua kelas, tanpa sorotan', (tester) async {
@@ -416,7 +416,7 @@ void main() {
           await tester.pump();
 // Telusuri seluruh jadwal bertahap supaya setiap baris dibangun dan diukur, lalu tegaskan isinya memang ada.
           final h = await telusuriSemua(tester);
-          expect(h.teks, containsAll(['Fase 1', 'Sesi PU A fase 1', 'Sesi PK A fase 1', 'Kelasmu', 'Lintas kelas — boleh ikut', 'Fase 2', 'Gabung Meet', 'Absen terbuka', 'Sesi PK B fase 2']));
+          expect(h.teks, containsAll(['Fase 1', 'Sesi PU A fase 1', 'Sesi PK A fase 1', 'Kelasmu', 'Lintas kelas — boleh ikut', 'Fase 2', 'Buka Google Meet', 'Absen terbuka', 'Sesi PK B fase 2']));
           expect(h.posisiAkhir, h.maksimum);
         });
       }

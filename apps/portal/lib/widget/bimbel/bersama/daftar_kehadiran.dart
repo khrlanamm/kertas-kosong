@@ -51,10 +51,13 @@ String teksJumlahHadir(List<Absen> daftar) {
 /// Daftar hadir satu pertemuan: nama tampil, kelas asal, penanda lintas kelas, dan waktu. Nama diambil dari skor semua
 /// peserta (absen tidak menyimpan nama) dan dibentuk menurut `program.tampilNama`. Paling banyak [batasBarisKehadiran] baris.
 class DaftarKehadiran extends ConsumerWidget {
-  const DaftarKehadiran({super.key, required this.program, required this.pertemuanId, required this.uidSaya});
+  const DaftarKehadiran({super.key, required this.program, required this.pertemuanId, required this.uidSaya, this.mulai});
 
   final ProgramBimbel program;
   final String pertemuanId;
+
+  /// Mulai pertemuan. Kehadiran yang dicatat di hari lain (WIB) ditulis dengan tanggalnya, bukan hanya jamnya.
+  final DateTime? mulai;
 
   /// Baris milik akun ini diberi penanda "Kamu".
   final String uidSaya;
@@ -91,7 +94,7 @@ class DaftarKehadiran extends ConsumerWidget {
             const SizedBox(height: Jarak.s2),
             for (var i = 0; i < tampil.length; i++) ...[
               if (i > 0) const Divider(height: 1),
-              _BarisHadir(absen: tampil[i], nama: _namaTampil(nama[tampil[i].uid]), saya: tampil[i].uid == uidSaya),
+              _BarisHadir(absen: tampil[i], nama: _namaTampil(nama[tampil[i].uid]), saya: tampil[i].uid == uidSaya, mulai: mulai),
             ],
             if (daftar.length > tampil.length)
               Padding(
@@ -108,15 +111,17 @@ class DaftarKehadiran extends ConsumerWidget {
 }
 
 class _BarisHadir extends StatelessWidget {
-  const _BarisHadir({required this.absen, required this.nama, required this.saya});
+  const _BarisHadir({required this.absen, required this.nama, required this.saya, required this.mulai});
 
   final Absen absen;
   final String nama;
   final bool saya;
+  final DateTime? mulai;
 
   @override
   Widget build(BuildContext context) {
     final waktu = absen.waktu;
+    final hariLain = waktu != null && mulai != null && formatTanggal(waktu) != formatTanggal(mulai!);
     final redup = Theme.of(context).textTheme.bodySmall;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
@@ -140,7 +145,7 @@ class _BarisHadir extends StatelessWidget {
             ),
             if (waktu != null) ...[
               const SizedBox(width: Jarak.s2),
-              Text(formatJam(waktu), style: redup?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+              Text(hariLain ? formatTanggalSingkat(waktu) : formatJam(waktu), style: redup?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
             ],
           ],
         ),

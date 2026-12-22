@@ -4,7 +4,7 @@ import '../tema.dart';
 
 /// Latar bergaris seperti buku tulis, sama dengan bagian hero situs. Garis tipis tiap [jarak] dp di belakang [child].
 class LatarGarisBuku extends StatelessWidget {
-  const LatarGarisBuku({super.key, required this.child, this.jarak = 36, this.warna});
+  const LatarGarisBuku({super.key, required this.child, this.jarak = 36, this.warna, this.tinggi});
 
   final Widget child;
   final double jarak;
@@ -12,31 +12,36 @@ class LatarGarisBuku extends StatelessWidget {
   /// Warna garis; bawaannya tinta300 tembus 22% (lebih samar dari situs karena ada teks di atasnya). Di atas latar gelap, berikan warna terang yang tembus.
   final Color? warna;
 
+  /// Tinggi pita bergaris dari atas; null = seluruh tinggi [child]. Isi pita supaya garis tidak menembus teks di bawahnya.
+  final double? tinggi;
+
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _PelukisGarisBuku(jarak: jarak, warna: warna ?? Warna.tinta300.withValues(alpha: 0.22)),
+    painter: _PelukisGarisBuku(jarak: jarak, warna: warna ?? Warna.tinta300.withValues(alpha: 0.22), tinggi: tinggi),
     child: child,
   );
 }
 
 class _PelukisGarisBuku extends CustomPainter {
-  _PelukisGarisBuku({required this.jarak, required this.warna});
+  _PelukisGarisBuku({required this.jarak, required this.warna, required this.tinggi});
 
   final double jarak;
   final Color warna;
+  final double? tinggi;
 
   @override
   void paint(Canvas canvas, Size size) {
     final kuas = Paint()
       ..color = warna
       ..strokeWidth = 1;
-    for (var y = jarak - 0.5; y < size.height; y += jarak) {
+    final batas = tinggi == null || tinggi! > size.height ? size.height : tinggi!;
+    for (var y = jarak - 0.5; y < batas; y += jarak) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), kuas);
     }
   }
 
   @override
-  bool shouldRepaint(_PelukisGarisBuku lama) => lama.jarak != jarak || lama.warna != warna;
+  bool shouldRepaint(_PelukisGarisBuku lama) => lama.jarak != jarak || lama.warna != warna || lama.tinggi != tinggi;
 }
 
 /// Teks dengan coretan stabilo di belakang bagian bawah tiap barisnya, seperti kata penting di situs. Teksnya tetap

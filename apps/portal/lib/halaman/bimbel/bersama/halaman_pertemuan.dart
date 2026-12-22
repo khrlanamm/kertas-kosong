@@ -201,7 +201,7 @@ class _Isi extends ConsumerWidget {
               KartuBagian(
                 judul: 'Kehadiran',
                 ikon: Icons.groups_outlined,
-                child: DaftarKehadiran(program: program, pertemuanId: p.id, uidSaya: tampil.uid),
+                child: DaftarKehadiran(program: program, pertemuanId: p.id, uidSaya: tampil.uid, mulai: p.mulai),
               ),
               const SizedBox(height: Jarak.s6),
             ],

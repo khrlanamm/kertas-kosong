@@ -120,7 +120,7 @@ class KartuPertemuan extends ConsumerWidget {
                       StatusPertemuan.selesai => Label(status.label, warna: Warna.teksRedup),
                     },
                     Text(
-                      p.terjadwal && p.selesai != null ? '${formatTanggalJam(p.mulai!)} sampai ${formatJam(p.selesai!)}' : 'Jadwal belum diatur admin',
+                      p.terjadwal && p.selesai != null ? formatRentang(p.mulai!, p.selesai!) : 'Jadwal belum diatur admin',
                       style: tema.textTheme.bodyMedium,
                     ),
                   ],

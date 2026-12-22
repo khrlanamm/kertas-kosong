@@ -89,7 +89,7 @@ void main() {
       expect(find.text('Kelas A'), findsOneWidget);
       expect(find.text('Fase 1'), findsWidgets);
       expect(find.text('Selesai'), findsOneWidget);
-      expect(find.text('2 Maret 2027, 10.00 WIB - 11.30 WIB'), findsOneWidget);
+      expect(find.text('2 Maret 2027, 10.00 sampai 11.30 WIB'), findsOneWidget);
       expect(find.textContaining('1 Maret 2027 sampai 14 Maret 2027'), findsOneWidget);
       expect(find.text('Catatan'), findsOneWidget);
       expect(find.textContaining('kalkulator', findRichText: true), findsOneWidget);
@@ -342,15 +342,15 @@ void main() {
 
     testWidgets('peserta diterima mendapat tombol Meet', (tester) async {
       final l = await _pasang(tester, pertemuanId: 'A_pu_2', meet: meet, sekarang: sekarang);
-      expect(find.text('Gabung Meet'), findsOneWidget);
-      await tester.tap(find.text('Gabung Meet'));
+      expect(find.text('Buka Google Meet'), findsOneWidget);
+      await tester.tap(find.text('Buka Google Meet'));
       await tester.pump();
       expect(l.dibuka, [tautanMeet]);
     });
 
     testWidgets('anggota yang menunggu tidak melihat Meet', (tester) async {
       await _pasang(tester, pertemuanId: 'A_pu_2', anggota: anggotaUji(PeranProgram.peserta, diterima: false), meet: meet, sekarang: sekarang);
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
       expect(find.textContaining('Meet'), findsNothing);
     });
 
@@ -363,13 +363,13 @@ void main() {
         sekarang: sekarang,
         tambahan: (r) => r.isiProgram(idProgramContoh, programUji()),
       );
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
       expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
     });
 
     testWidgets('admin mendapat Meet dan tombol layar QR', (tester) async {
       await _pasang(tester, pertemuanId: 'A_pu_2', admin: true, meet: meet, sekarang: sekarang);
-      expect(find.text('Gabung Meet'), findsOneWidget);
+      expect(find.text('Buka Google Meet'), findsOneWidget);
       expect(find.text('Buka layar QR absen'), findsOneWidget);
     });
 
@@ -382,7 +382,7 @@ void main() {
         meet: meet,
         sekarang: sekarang,
       );
-      expect(find.text('Gabung Meet'), findsOneWidget);
+      expect(find.text('Buka Google Meet'), findsOneWidget);
       await tester.tap(find.text('Buka layar QR absen'));
       await tester.pumpAndSettle();
       expect(l.lokasi, '/pertemuan/$idProgramContoh/A_pu_2/qr');

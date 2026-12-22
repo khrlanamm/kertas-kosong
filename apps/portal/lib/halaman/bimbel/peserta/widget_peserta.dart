@@ -159,7 +159,7 @@ String teksJadwal(Pertemuan p) {
   final a = p.mulai;
   if (a == null) return 'Belum dijadwalkan';
   final b = p.selesai;
-  return b == null ? formatTanggalJam(a) : '${formatTanggalJam(a)} sampai ${formatJam(b)}';
+  return b == null ? formatTanggalJam(a) : formatRentang(a, b);
 }
 
 /// Nama mapel dan nomor fase, mis. "Penalaran Umum, Fase 1".

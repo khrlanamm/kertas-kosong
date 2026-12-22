@@ -5,6 +5,13 @@ import '../../data/bimbel/model_presensi.dart';
 // plus ringkasan per sumber dan per mapel. Semua fungsi murni. Jumlah semua entri sama dengan `skor.poin` selama skor
 // konsisten dengan sumbernya (rumus `poin = Σ poinDasar + bonus + abstrak + hadiah + koreksi`).
 
+/// Judul pertemuan sudah menyebut fase dan kelasnya ("LBE Fase 1 Kelas A"), jadi keduanya tidak perlu ditulis lagi.
+bool judulMemuatTempat(String judul, {required int? fase, required String? kelas}) {
+  if (fase == null || kelas == null || kelas.isEmpty) return false;
+  final j = judul.toLowerCase();
+  return RegExp('\\bfase $fase\\b').hasMatch(j) && RegExp('\\bkelas ${RegExp.escape(kelas.toLowerCase())}\\b').hasMatch(j);
+}
+
 /// Asal satu entri poin.
 enum JenisPoin {
   hadir('Kehadiran'),
@@ -56,7 +63,7 @@ class EntriPoin {
   final String? judulPertemuan;
   final bool lintasKelas;
 
-  /// Kehadiran dicatat fasilitator.
+  /// Kehadiran dicatat manual oleh fasilitator atau admin, bukan lewat QR atau kode.
   final bool manual;
   final int poinDasar;
   final int poinBonus;

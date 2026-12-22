@@ -262,22 +262,32 @@ class _KartuSertifikatState extends ConsumerState<KartuSertifikat> {
               ],
             ),
             const SizedBox(height: Jarak.s4),
-            Wrap(
-              spacing: Jarak.s5,
-              runSpacing: Jarak.s2,
-              children: [
-                for (final (label, isi) in baris)
-                  MergeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(label, style: tema.labelSmall?.copyWith(color: Warna.teksRedup)),
-                        Text(isi, style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                      ],
+            LayoutBuilder(
+              builder: (context, batas) => Wrap(
+                spacing: Jarak.s5,
+                runSpacing: Jarak.s3,
+                children: [
+                  for (final (label, isi) in baris)
+                    SizedBox(
+                      // Kartu sempit: dua kolom sama lebar supaya isinya sejajar. Kartu lebar: selebar isinya, satu baris.
+                      width: batas.maxWidth >= 560
+                          ? null
+                          : label == 'Keterangan'
+                          ? batas.maxWidth
+                          : (batas.maxWidth - Jarak.s5) / 2,
+                      child: MergeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(label, style: tema.labelSmall?.copyWith(color: Warna.teksRedup)),
+                            Text(isi, style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             if (kunci != null && kunci != KunciSertifikat.survei) ...[
               const SizedBox(height: Jarak.s4),

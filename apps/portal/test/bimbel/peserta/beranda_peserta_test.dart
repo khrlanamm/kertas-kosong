@@ -96,7 +96,7 @@ void main() {
     // A_pu_1 di kartu utama, A_ppu_1 di jadwal terdekat.
     expect(find.byKey(const ValueKey('jadwal-digeser-A_pu_1')), findsOneWidget);
     expect(find.byKey(const ValueKey('jadwal-digeser-A_ppu_1')), findsOneWidget);
-    expect(find.text('Semula Senin, 1 Maret 2027, 09.00 WIB sampai 10.30 WIB.'), findsOneWidget);
+    expect(find.text('Semula Senin, 1 Maret 2027, 09.00 sampai 10.30 WIB.'), findsOneWidget);
     expect(find.text('Alasan: Bentrok dengan ujian sekolah.'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
@@ -106,7 +106,7 @@ void main() {
     isiBeranda(repo);
     await pasangBeranda(tester, repo: repo);
     expect(find.text('Halo, Rani!'), findsOneWidget);
-    expect(find.textContaining('Selasa, 2 Maret 2027, 09.00 WIB sampai 10.30 WIB'), findsWidgets);
+    expect(find.textContaining('Selasa, 2 Maret 2027, 09.00 sampai 10.30 WIB'), findsWidgets);
     // 08.00 WIB menuju 09.00 WIB: tepat satu jam.
     expect(find.text('Mulai dalam 1:00:00'), findsOneWidget);
     expect(_aktif(tester, _tombol('Buka Google Meet')), isFalse);
@@ -208,7 +208,7 @@ void main() {
     expect(find.text('Penalaran Umum · Kelas B'), findsNothing);
     await ketuk(tester, find.text('Kelas lain sedang berlangsung'));
     expect(find.text('Penalaran Umum · Kelas B'), findsOneWidget);
-    expect(find.text('lintas kelas'), findsWidgets);
+    expect(find.text('Lintas kelas'), findsWidgets);
     expect(_aktif(tester, _tombol('Ikut kelas ini')), isTrue);
     await ketuk(tester, _tombol('Ikut kelas ini'));
     expect(perekam.dibuka.single.toString(), meetB);
@@ -601,7 +601,7 @@ void main() {
     final repo = FakeRepoBimbel();
     isiBeranda(repo, absen: [absenUji('ppu', 1, 'B', lintas: true, dasar: 10)]);
     await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
-    expect(find.text('lintas kelas'), findsWidgets);
+    expect(find.text('Lintas kelas'), findsWidgets);
     expect(find.text('Fase 1 · Kelas B'), findsOneWidget);
     expect(find.byType(Label), findsWidgets);
   });

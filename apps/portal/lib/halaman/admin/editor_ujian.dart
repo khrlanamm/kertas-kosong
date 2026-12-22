@@ -85,7 +85,7 @@ class _HalamanEditorUjianState extends ConsumerState<HalamanEditorUjian> with Si
         return Scaffold(
           appBar: AppBar(
             leading: BackButton(onPressed: _keDaftar),
-            title: Text(u.judul, overflow: TextOverflow.ellipsis),
+            title: JudulBilah(u.judul),
             actions: [
               if (sempit)
                 IconButton(onPressed: coba, tooltip: 'Coba sebagai peserta', icon: const Icon(Icons.play_circle_outline))

@@ -37,7 +37,7 @@ String teksJadwal(Pertemuan p) {
   final mulai = p.mulai;
   if (mulai == null) return 'Belum dijadwalkan';
   final selesai = p.selesai;
-  return selesai == null ? formatTanggalSingkat(mulai) : '${formatTanggalSingkat(mulai)} sampai ${formatJam(selesai)}';
+  return selesai == null ? formatTanggalSingkat(mulai) : formatRentangSingkat(mulai, selesai);
 }
 
 /// CSV satu baris per pertemuan. [hitungan] memuat hitungan yang sudah dibaca; pertemuan yang belum dibaca dikosongkan.

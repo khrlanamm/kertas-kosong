@@ -191,7 +191,7 @@ class _KartuUjianAdmin extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${formatTanggalSingkat(ujian.buka)} - ${formatTanggalSingkat(ujian.tutup)}'),
+              Text(formatRentangSingkat(ujian.buka, ujian.tutup)),
               Text(
                 '${ujian.subtes.length} subtes · ${ujian.totalSoal}${target > 0 ? '/$target' : ''} soal · ${formatDurasi(ujian.totalDetik)}',
               ),

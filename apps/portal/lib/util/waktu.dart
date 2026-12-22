@@ -15,6 +15,24 @@ String formatTanggal(DateTime t) => DateFormat('d MMMM y', 'id_ID').format(keWib
 String formatTanggalSingkat(DateTime t) => '${DateFormat('d MMM y, HH.mm', 'id_ID').format(keWib(t))} WIB';
 String formatJam(DateTime t) => '${DateFormat('HH.mm', 'id_ID').format(keWib(t))} WIB';
 
+/// Rentang waktu dengan satu "WIB" di akhir: "Senin, 1 Maret 2027, 08.00 sampai 10.00 WIB". Bila berakhir di hari lain (WIB),
+/// tanggal akhirnya ikut ditulis.
+String formatRentang(DateTime mulai, DateTime selesai) => _rentang('EEEE, d MMMM y', mulai, selesai);
+
+/// Seperti [formatRentang] tanpa nama hari: "1 Maret 2027, 08.00 sampai 10.00 WIB".
+String formatRentangTanggal(DateTime mulai, DateTime selesai) => _rentang('d MMMM y', mulai, selesai);
+
+/// Seperti [formatRentang] dengan bulan disingkat: "1 Mar 2027, 08.00 sampai 10.00 WIB".
+String formatRentangSingkat(DateTime mulai, DateTime selesai) => _rentang('d MMM y', mulai, selesai);
+
+String _rentang(String polaTanggal, DateTime mulai, DateTime selesai) {
+  final a = keWib(mulai);
+  final b = keWib(selesai);
+  final lengkap = DateFormat('$polaTanggal, HH.mm', 'id_ID');
+  final sehari = a.year == b.year && a.month == b.month && a.day == b.day;
+  return '${lengkap.format(a)} sampai ${(sehari ? DateFormat('HH.mm', 'id_ID') : lengkap).format(b)} WIB';
+}
+
 /// Contoh: "30 menit", "42,5 menit", "1 jam 15 menit".
 String formatDurasi(int detik) {
   if (detik < 3600) {

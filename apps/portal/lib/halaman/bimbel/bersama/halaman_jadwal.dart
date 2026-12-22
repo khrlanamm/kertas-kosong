@@ -108,7 +108,13 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
     ];
 
     final anak = <Widget>[
-      const KepalaHalaman(judul: 'Jadwal', keterangan: 'Jadwal semua kelas per fase. Kamu boleh ikut kelas lain; kehadiranmu tetap dihitung.', jarakBawah: Jarak.s4),
+      KepalaHalaman(
+        judul: 'Jadwal',
+        keterangan: tampil.peserta
+            ? 'Jadwal semua kelas per fase. Kamu boleh ikut kelas lain; kehadiranmu tetap dihitung.'
+            : 'Jadwal semua kelas per fase. Kelas yang kamu ampu diberi tanda.',
+        jarakBawah: Jarak.s4,
+      ),
       BarisFilter(
         rapat: true,
         anak: [

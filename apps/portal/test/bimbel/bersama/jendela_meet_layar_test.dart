@@ -80,12 +80,12 @@ void main() {
 
     testWidgets('jadwal', (tester) async {
       await _pasangJadwal(tester, _sebelumSelesai);
-      expect(find.text('Gabung Meet'), findsOneWidget);
+      expect(find.text('Buka Google Meet'), findsOneWidget);
     });
 
     testWidgets('halaman pertemuan', (tester) async {
       await _pasangPertemuan(tester, _sebelumSelesai);
-      expect(find.text('Gabung Meet'), findsOneWidget);
+      expect(find.text('Buka Google Meet'), findsOneWidget);
     });
   });
 
@@ -98,15 +98,15 @@ void main() {
       expect(_tombol('Absen'), findsWidgets);
     });
 
-    testWidgets('jadwal: tidak ada tombol Gabung Meet', (tester) async {
+    testWidgets('jadwal: tidak ada tombol Buka Google Meet', (tester) async {
       await _pasangJadwal(tester, _sesudahSelesai);
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
       expect(find.text('Absen terbuka'), findsOneWidget, reason: 'syarat tes: pertemuan ini absen terbuka sesudah selesai');
     });
 
-    testWidgets('halaman pertemuan: tidak ada tombol Gabung Meet', (tester) async {
+    testWidgets('halaman pertemuan: tidak ada tombol Buka Google Meet', (tester) async {
       await _pasangPertemuan(tester, _sesudahSelesai);
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
       expect(find.text('Absen terbuka'), findsOneWidget, reason: 'syarat tes: pertemuan ini absen terbuka sesudah selesai');
     });
   });

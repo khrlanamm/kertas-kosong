@@ -291,7 +291,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
               if (p.waktuAcara.isNotEmpty) _Baris(Icons.event_outlined, p.waktuAcara),
               if (p.tempat.isNotEmpty) _Baris(Icons.place_outlined, p.tempat),
               if (aturan.periodeDiatur)
-                _Baris(Icons.how_to_reg_outlined, 'Pendaftaran ${formatTanggalSingkat(aturan.buka!)} sampai ${formatTanggalSingkat(aturan.tutup!)}'),
+                _Baris(Icons.how_to_reg_outlined, 'Pendaftaran ${formatRentangSingkat(aturan.buka!, aturan.tutup!)}'),
               if (kuota.isNotEmpty) _Baris(Icons.groups_outlined, kuota),
             ],
           ),
@@ -522,18 +522,19 @@ class _Struktur extends StatelessWidget {
       padding: const EdgeInsets.only(top: Jarak.s4, bottom: Jarak.s2),
       child: Text(teks, style: tema.titleSmall),
     );
-    Widget chip(String teks) => Chip(label: Text(teks), visualDensity: VisualDensity.compact);
+    // Label, bukan Chip: hanya keterangan, tidak bisa ditekan, dan tidak terbaca sebagai kotak centang.
+    Widget chip(String teks) => Label(teks, nada: Nada.info);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (ringkasanStruktur(p).isNotEmpty) Text(ringkasanStruktur(p), style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
         if (p.kelas.isNotEmpty) ...[
           sub('Kelas'),
-          Wrap(spacing: Jarak.s2, runSpacing: Jarak.s1, children: [for (final k in p.kelas) chip('Kelas $k')]),
+          Wrap(spacing: Jarak.s2, runSpacing: Jarak.s2, children: [for (final k in p.kelas) chip('Kelas $k')]),
         ],
         if (p.mapel.isNotEmpty) ...[
           sub('Mapel'),
-          Wrap(spacing: Jarak.s2, runSpacing: Jarak.s1, children: [for (final m in p.mapel) chip(m.nama)]),
+          Wrap(spacing: Jarak.s2, runSpacing: Jarak.s2, children: [for (final m in p.mapel) chip(m.nama)]),
         ],
         if (p.fase.isNotEmpty) ...[
           sub('Fase'),

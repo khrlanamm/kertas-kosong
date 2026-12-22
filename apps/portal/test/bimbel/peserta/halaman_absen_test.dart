@@ -31,7 +31,7 @@ void main() {
       expect(find.text('52'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
       expect(find.textContaining('2 Mar 2027, 08.05 WIB'), findsOneWidget);
-      expect(find.text('lintas kelas'), findsNothing);
+      expect(find.text('Lintas kelas'), findsNothing);
       expect(find.text('Ke beranda'), findsOneWidget);
       // Token tidak pernah tampil.
       expect(find.textContaining(tokenUji), findsNothing);
@@ -40,7 +40,7 @@ void main() {
     testWidgets('berhasil lintas kelas diberi keterangan', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAbsen, jawabanAbsen(lintas: true));
       await pasangAbsen(tester, lokasi: lokasiAbsenToken, fungsi: fungsi);
-      expect(find.text('lintas kelas'), findsOneWidget);
+      expect(find.text('Lintas kelas'), findsOneWidget);
       expect(find.textContaining('Kamu absen di kelas lain'), findsOneWidget);
     });
 
@@ -412,7 +412,7 @@ void main() {
       await ketuk(tester, _kirim());
       expect(fungsi.panggilanUntuk(Kontrak.callableAbsen).single.data, {'programId': idProgramContoh, 'pertemuanId': 'B_ppu_1', 'kode': '123456'});
       expect(find.text('Absen berhasil'), findsOneWidget);
-      expect(find.text('lintas kelas'), findsOneWidget);
+      expect(find.text('Lintas kelas'), findsOneWidget);
     });
 
     testWidgets('satu pertemuan terbuka dipilih otomatis', (tester) async {

@@ -47,14 +47,16 @@ class Memuat extends StatelessWidget {
 class _IkonBulat extends StatelessWidget {
   const _IkonBulat(this.ikon, {required this.latar, required this.warna});
 
+  static const double ukuran = 64;
+
   final IconData ikon;
   final Color latar;
   final Color warna;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 64,
-    height: 64,
+    width: ukuran,
+    height: ukuran,
     decoration: BoxDecoration(color: latar, shape: BoxShape.circle),
     alignment: Alignment.center,
     child: Icon(ikon, size: 32, color: warna),
@@ -87,7 +89,32 @@ class PesanGalat extends StatelessWidget {
   );
 }
 
-/// Keadaan kosong: kartu bergaris buku dengan ikon, judul, kalimat, dan aksi opsional.
+/// Judul bilah atas yang panjang (judul program, "Daftar sebagai Fasilitator"): satu baris bila muat; di ponsel yang sempit
+/// menjadi dua baris berhuruf lebih kecil, bukan terpotong setelah satu dua kata.
+class JudulBilah extends StatelessWidget {
+  const JudulBilah(this.teks, {super.key});
+
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, batas) {
+      final gaya = DefaultTextStyle.of(context).style;
+      final pelukis = TextPainter(
+        text: TextSpan(text: teks, style: gaya),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout(maxWidth: batas.maxWidth);
+      final muat = !pelukis.didExceedMaxLines;
+      pelukis.dispose();
+      if (muat) return Text(teks);
+      return Text(teks, maxLines: 2, softWrap: true, overflow: TextOverflow.ellipsis, style: gaya.copyWith(fontSize: 14, height: 1.2));
+    },
+  );
+}
+
+/// Keadaan kosong: kartu setinggi isinya dengan ikon, judul, kalimat, dan aksi opsional. Garis buku hanya di belakang ikon.
 class Kosong extends StatelessWidget {
   const Kosong({super.key, required this.ikon, required this.judul, this.pesan, this.aksi});
 
@@ -102,9 +129,11 @@ class Kosong extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: LatarGarisBuku(
+        tinggi: Jarak.s10 + _IkonBulat.ukuran,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Jarak.s6, vertical: Jarak.s10),
           child: Center(
+            heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Column(

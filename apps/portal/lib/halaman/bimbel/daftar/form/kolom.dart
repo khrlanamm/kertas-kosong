@@ -213,7 +213,8 @@ class KotakSetuju extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FormField<bool>(
     initialValue: nilai,
-    validator: (_) => wajib && !nilai ? pesanGalat : null,
+    // Pakai nilai FormField, bukan [nilai]: Form memvalidasi ulang sebelum widget ini dibangun dengan nilai baru.
+    validator: (v) => wajib && !(v ?? nilai) ? pesanGalat : null,
     builder: (f) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

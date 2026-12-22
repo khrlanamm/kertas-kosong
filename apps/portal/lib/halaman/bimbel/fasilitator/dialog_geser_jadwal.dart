@@ -252,7 +252,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_p.mulai != null && _p.selesai != null)
-            Text('Jadwal sekarang: ${formatTanggalJam(_p.mulai!)} sampai ${formatJam(_p.selesai!)}', key: const Key('geser-jadwal-sekarang')),
+            Text('Jadwal sekarang: ${formatRentang(_p.mulai!, _p.selesai!)}', key: const Key('geser-jadwal-sekarang')),
           if (fase != null) ...[
             const SizedBox(height: Jarak.s1),
             Text('Jadwal baru harus di dalam ${fase.nama}: ${teksRentangFase(fase)}.', key: const Key('geser-rentang-fase'), style: tema.bodySmall),
@@ -344,7 +344,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (m != null && s != null) Text('Jadwal baru: ${formatTanggalJam(m)} sampai ${formatJam(s)}'),
+          if (m != null && s != null) Text('Jadwal baru: ${formatRentang(m, s)}'),
           if (hasil.sudahAdaAbsen) ...[
             const SizedBox(height: Jarak.s3),
             const Spanduk(

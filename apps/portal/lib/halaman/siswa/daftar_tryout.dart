@@ -34,7 +34,12 @@ class HalamanDaftarTryout extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const KepalaHalaman(judul: 'Tryout', keterangan: 'Semangat, adik pejuang. Kerjakan tryout di sini.'),
+              KepalaHalaman(
+                judul: 'Tryout',
+                keterangan: konteks?.stafDiterima ?? false
+                    ? 'Tryout yang sedang dan akan dikerjakan peserta.'
+                    : 'Semangat, adik pejuang. Kerjakan tryout di sini.',
+              ),
               ujian.when(
                 loading: () => const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat()),
                 error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(ujianTerbitProvider)),
@@ -98,7 +103,7 @@ class _KartuUjian extends StatelessWidget {
                   children: [
                     Text(ujian.judul, style: tema.titleMedium),
                     const SizedBox(height: Jarak.s1),
-                    Text('${formatTanggalSingkat(ujian.buka)} - ${formatTanggalSingkat(ujian.tutup)}', style: tema.bodySmall),
+                    Text(formatRentangSingkat(ujian.buka, ujian.tutup), style: tema.bodySmall),
                     Text('${ujian.subtes.length} subtes · ${ujian.totalSoal} soal · ${formatDurasi(ujian.totalDetik)}', style: tema.bodySmall),
                     const SizedBox(height: Jarak.s2),
                     nada == null ? Label(label, warna: Warna.teksRedup) : Label(label, nada: nada),

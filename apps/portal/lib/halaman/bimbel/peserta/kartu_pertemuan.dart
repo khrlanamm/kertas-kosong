@@ -8,6 +8,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/jendela_meet.dart' show meetAktif;
+import '../../../util/bimbel/riwayat_poin.dart' show judulMemuatTempat;
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/baris_jadwal.dart' show TandaJadwalDigeser;
 import '../../../widget/kartu_bagian.dart';
@@ -105,7 +106,9 @@ class _IsiPertemuanBerikutnya extends StatelessWidget {
       children: [
         TeksStabilo(program.namaMapel(p.mapel), style: tema.headlineSmall),
         const SizedBox(height: Jarak.s1),
-        Text('Fase ${p.fase}${p.judul.isEmpty ? '' : ': ${p.judul}'} · Kelas ${p.kelas}', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+        Text(
+          judulMemuatTempat(p.judul, fase: p.fase, kelas: p.kelas) ? p.judul : 'Fase ${p.fase}${p.judul.isEmpty ? '' : ': ${p.judul}'} · Kelas ${p.kelas}',
+          style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
         const SizedBox(height: Jarak.s3),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,7 +211,7 @@ class _IsiKelasLain extends ConsumerWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('${program.namaMapel(p.mapel)} · Kelas ${p.kelas}', style: tema.titleSmall),
-                  const Label('lintas kelas', nada: Nada.info),
+                  const Label('Lintas kelas', nada: Nada.info),
                   _labelStatus(p, sekarang),
                 ],
               ),

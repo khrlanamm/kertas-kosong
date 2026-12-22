@@ -356,11 +356,14 @@ class _BarisHadirSeminar extends StatelessWidget {
         // Cukup lebar: nama di kiri dan tombol di kanan. Sempit atau huruf besar: tombol turun ke bawah nama.
         child: LayoutBuilder(
           builder: (context, box) {
-            if (aksi == null) return info;
+            if (aksi == null) return SizedBox(width: double.infinity, child: info);
             if (box.maxWidth >= MediaQuery.textScalerOf(context).scale(420)) {
               return Row(children: [Expanded(child: info), const SizedBox(width: Jarak.s3), aksi]);
             }
-            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [info, const SizedBox(height: Jarak.s2), aksi]);
+            return SizedBox(
+              width: double.infinity,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [info, const SizedBox(height: Jarak.s2), aksi]),
+            );
           },
         ),
       ),

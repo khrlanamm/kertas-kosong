@@ -1,3 +1,4 @@
+import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Warna dari logo Komunitas Kertas Kosong. Skala `tinta50` sampai `tinta950` sama dengan situs (`apps/web`, global.css), jadi
@@ -380,5 +381,30 @@ ThemeData buatTema() {
       dividerThickness: 1,
     ),
     dividerTheme: const DividerThemeData(color: Warna.garis, thickness: 1),
+    datePickerTheme: const DatePickerThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: Sudut.rDialog),
+    ),
+    timePickerTheme: const TimePickerThemeData(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: Sudut.rDialog),
+    ),
+    extensions: [
+      // Isi Markdown (materi, kabar, soal, panduan): judulnya tidak boleh lebih besar daripada judul halaman, dan tautannya
+      // berkontras >= 4,5:1 di atas putih dan kertas (bawaan paket: 57 sp dan biru muda).
+      GptMarkdownThemeData(
+        brightness: Brightness.light,
+        h1: teks.titleLarge?.copyWith(fontSize: 20),
+        h2: teks.titleLarge?.copyWith(fontSize: 18),
+        h3: teks.titleMedium,
+        h4: teks.titleMedium,
+        h5: teks.titleSmall,
+        h6: teks.titleSmall,
+        hrLineColor: Warna.garis,
+        linkColor: Warna.tinta600,
+        linkHoverColor: Warna.tinta800,
+      ),
+    ],
   );
 }

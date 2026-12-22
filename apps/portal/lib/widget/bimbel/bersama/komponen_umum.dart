@@ -35,7 +35,9 @@ class BarisFilter extends StatelessWidget {
       final maks = c.maxWidth.isFinite ? c.maxWidth : 600.0;
       final teksBesar = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
       final duaDiPonsel = rapat && maks < 600 && maks >= 300 && !teksBesar && anak.length > 1;
-      final kolom = duaDiPonsel ? 2 : ((maks + _jarak) / (_lebarMin + _jarak)).floor().clamp(1, anak.isEmpty ? 1 : anak.length).toInt();
+      var kolom = duaDiPonsel ? 2 : ((maks + _jarak) / (_lebarMin + _jarak)).floor().clamp(1, anak.isEmpty ? 1 : anak.length).toInt();
+      // Jangan sisakan satu filter sendirian di baris terakhir: 4 filter tampil 2 + 2, bukan 3 + 1.
+      if (kolom > 2 && anak.length % kolom == 1) kolom--;
       final lebar = (maks - _jarak * (kolom - 1)) / kolom;
       return Wrap(
         spacing: _jarak,
@@ -147,12 +149,12 @@ String rentangFase(Fase f) {
   return '${formatTanggal(a)} sampai ${formatTanggal(akhir)}';
 }
 
-/// Waktu pertemuan: "15 Maret 2027, 10.00 WIB - 11.30 WIB", atau "Jadwal belum ditentukan".
+/// Waktu pertemuan: "15 Maret 2027, 10.00 sampai 11.30 WIB", atau "Jadwal belum ditentukan".
 String teksWaktuPertemuan(Pertemuan p) {
   final a = p.mulai;
   if (a == null) return 'Jadwal belum ditentukan';
   final b = p.selesai;
-  return b == null ? formatTanggalJam(a) : '${formatTanggal(a)}, ${formatJam(a)} - ${formatJam(b)}';
+  return b == null ? formatTanggalJam(a) : formatRentangTanggal(a, b);
 }
 
 /// Judul pertemuan untuk daftar: judul bila ada, selain itu "Mapel, Kelas X".
@@ -286,7 +288,7 @@ class TombolMeet extends ConsumerWidget {
             }
           },
           icon: const Icon(Icons.videocam),
-          label: const Text('Gabung Meet'),
+          label: const Text('Buka Google Meet'),
         );
     }
   }

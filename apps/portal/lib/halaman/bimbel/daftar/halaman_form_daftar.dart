@@ -54,7 +54,7 @@ class HalamanFormDaftar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    AppBar bar(String judul) => AppBar(leading: BackButton(onPressed: () => _kembali(context)), title: Text(judul), actions: const [MenuAkun()]);
+    AppBar bar(String judul) => AppBar(leading: BackButton(onPressed: () => _kembali(context)), title: JudulBilah(judul), actions: const [MenuAkun()]);
     Widget halaman(String judul, Widget isi) => Scaffold(appBar: bar(judul), body: isi);
     Widget kartu(Widget kosong) => ListView(children: [Lebar(maks: 640, child: kosong)]);
 
@@ -341,7 +341,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   void _kembali() => context.canPop() ? context.pop() : context.go(Rute.program(_program.id));
 
   Widget _kerangka(String judul, Widget isi) => Scaffold(
-    appBar: AppBar(leading: BackButton(onPressed: _kembali), title: Text(judul), actions: const [MenuAkun()]),
+    appBar: AppBar(leading: BackButton(onPressed: _kembali), title: JudulBilah(judul), actions: const [MenuAkun()]),
     body: isi,
   );
 

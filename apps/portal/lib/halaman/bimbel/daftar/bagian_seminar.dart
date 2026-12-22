@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
-import '../../../data/model.dart' show StatusPendaftar;
+import '../../../data/model.dart' show Pendaftar, StatusPendaftar;
 import '../../../data/providers.dart' show penggunaProvider;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
@@ -46,10 +46,15 @@ class BagianSeminar extends ConsumerWidget {
     final admin = ref.watch(penggunaProvider).value?.admin ?? false;
     final seminar = ref.watch(seminarRumahProvider);
     final milik = {for (final s in seminar.daftar) if (s.status != null) s.program.id};
+    // Yang sudah tercatat hadir tidak diajak absen lagi.
+    final hadir = {
+      for (final d in ref.watch(pendaftaranKabarSayaProvider).value ?? const <Pendaftar>[])
+        if (d.sudahHadir) d.programId,
+    };
     // Spanduk seminar uji coba hanya untuk admin dan untuk yang sudah mendaftar di sana.
     final absen = [
       for (final p in seminarAbsenDibuka(semua, sekarang, sertakanUji: true))
-        if (admin || !p.uji || milik.contains(p.id)) p,
+        if (!hadir.contains(p.id) && (admin || !p.uji || milik.contains(p.id))) p,
     ];
     final isi = <Widget>[
       if (spanduk && absen.length == 1) _SpandukAbsenSeminar(program: absen.single),

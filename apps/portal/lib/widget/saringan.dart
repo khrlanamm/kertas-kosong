@@ -27,7 +27,8 @@ class ChipSaring<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: Jarak.s2,
-    runSpacing: Jarak.s1,
+    // Sasaran sentuh chip sudah memberi 8 dp di atas dan bawahnya.
+    runSpacing: 0,
     children: [
       for (final p in pilihan)
         ChoiceChip(

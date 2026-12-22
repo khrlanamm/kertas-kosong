@@ -731,7 +731,7 @@ void main() {
       await ketuk(tester, find.byKey(const Key('geser-dengan-alasan')));
 
       expect(find.text('Geser jadwal'), findsWidgets);
-      expect(find.text('Jadwal sekarang: Rabu, 3 Maret 2027, 08.00 WIB sampai 10.00 WIB'), findsOneWidget);
+      expect(find.text('Jadwal sekarang: Rabu, 3 Maret 2027, 08.00 sampai 10.00 WIB'), findsOneWidget);
       await ketuk(tester, find.text('Tanggal baru'));
       await ketuk(tester, find.text('Jam mulai (WIB)'));
       await ketuk(tester, find.text('Jam selesai (WIB)'));

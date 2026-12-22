@@ -913,6 +913,7 @@ class Pendaftar {
     this.dibuat,
     this.catatanAdmin = '',
     this.peran = '',
+    this.sudahHadir = false,
   });
 
   final String uid;
@@ -926,6 +927,9 @@ class Pendaftar {
 
   /// Teks `peran` pendaftar program bimbel atau seminar apa adanya; kosong bila tidak ada (dibaca peserta, kontrak 4.2).
   final String peran;
+
+  /// Kehadiran seminar sudah tercatat (`hadir` terisi, hanya ditulis server).
+  final bool sudahHadir;
 
   factory Pendaftar.dariDok(DocumentSnapshot<Json> d) {
     final m = d.data() ?? const {};
@@ -941,6 +945,7 @@ class Pendaftar {
       dibuat: _waktu(m['dibuat']),
       catatanAdmin: m['catatanAdmin'] as String? ?? '',
       peran: m['peran'] is String ? m['peran'] as String : '',
+      sudahHadir: m['hadir'] is Map,
     );
   }
 }

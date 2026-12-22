@@ -34,8 +34,8 @@ class TandaJadwalDigeser extends StatelessWidget {
   /// Jarak di atas tanda bila tampil (tanpa ruang kosong bila tidak tampil).
   final double jarakAtas;
 
-  /// "Senin, 1 Maret 2027, 08.00 WIB sampai 10.00 WIB".
-  static String teksSemula(GeserJadwal g) => '${formatTanggalJam(g.mulaiLama!)} sampai ${formatJam(g.selesaiLama!)}';
+  /// "Senin, 1 Maret 2027, 08.00 sampai 10.00 WIB".
+  static String teksSemula(GeserJadwal g) => formatRentang(g.mulaiLama!, g.selesaiLama!);
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +114,7 @@ class BarisJadwal extends StatelessWidget {
           borderRadius: Sudut.rSedang,
           onTap: padaBuka,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, Jarak.s1),
+            padding: EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, tampil.bolehMeet ? Jarak.s3 : Jarak.s1),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

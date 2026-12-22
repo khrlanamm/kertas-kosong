@@ -560,6 +560,9 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
                     floatingLabelBehavior: FloatingLabelBehavior.always,
                   ),
                   validator: pesanKodeAbsen,
+                  onChanged: (_) {
+                    if (_galat != null && _terkunciSampai == null) setState(() => _galat = null);
+                  },
                   onFieldSubmitted: (_) => _kirimForm(),
                 ),
                 const SizedBox(height: Jarak.s4),

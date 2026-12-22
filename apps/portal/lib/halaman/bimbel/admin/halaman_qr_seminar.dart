@@ -137,7 +137,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
         title: const Text('Layar QR seminar'),
         actions: const [MenuAkun()],
       ),
-      body: LatarGarisBuku(child: badan),
+      body: badan,
     );
   }
 

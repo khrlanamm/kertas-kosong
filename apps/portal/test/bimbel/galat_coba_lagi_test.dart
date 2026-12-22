@@ -66,7 +66,7 @@ void main() {
       final repo = RepoHitung();
       await pasang(tester, repo, peran: PeranProgram.peserta, gagal: (r) => r.gagal(KunciRepo.meetPertemuan(_pid, 'A_pu_2'), _tidakTerjangkau()));
       expect(find.text('Tautan Meet belum diisi'), findsNothing, reason: 'galat tidak boleh tampak seperti tautan yang belum diisi fasilitator');
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
       expect(find.text('Tautan Meet belum bisa dimuat.'), findsOneWidget);
       expect(_coba(), findsOneWidget);
       expect(repo.hitung(KunciRepo.meetPertemuan(_pid, 'A_pu_2')), 1);
@@ -76,7 +76,7 @@ void main() {
 
       repo.isiMeetPertemuan(_pid, 'A_pu_2', _meetA);
       await tester.pumpAndSettle();
-      expect(find.text('Gabung Meet'), findsOneWidget);
+      expect(find.text('Buka Google Meet'), findsOneWidget);
       expect(find.text('Tautan Meet belum bisa dimuat.'), findsNothing);
     });
 
@@ -103,7 +103,7 @@ void main() {
       await pasang(tester, repo, peran: PeranProgram.peserta, gagal: (r) => r.gagal(KunciRepo.keanggotaan(uidPesertaContoh), _tidakTerjangkau()));
       expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
       expect(_coba(), findsOneWidget);
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
       expect(find.text('Tautan Meet belum diisi'), findsNothing);
       final awal = repo.hitung(KunciRepo.keanggotaan(uidPesertaContoh));
 
@@ -113,7 +113,7 @@ void main() {
       repo.isiKeanggotaan(uidPesertaContoh, bersama.anggotaUji(PeranProgram.peserta));
       repo.isiMeetPertemuan(_pid, 'A_pu_2', _meetA);
       await tester.pumpAndSettle();
-      expect(find.text('Gabung Meet'), findsOneWidget);
+      expect(find.text('Buka Google Meet'), findsOneWidget);
     });
   });
 
@@ -136,7 +136,7 @@ void main() {
       expect(find.text('Tautan Meet belum bisa dimuat.'), findsOneWidget);
       expect(_coba(), findsOneWidget);
       expect(find.text('Tautan Meet belum diisi'), findsNothing, reason: 'tiap baris menyatakan tautan belum diisi padahal hanya gagal dimuat');
-      expect(find.text('Gabung Meet'), findsNothing);
+      expect(find.text('Buka Google Meet'), findsNothing);
       expect(repo.hitung(KunciRepo.meet(_pid)), 1);
 
       await _ketuk(tester, _coba());
@@ -144,7 +144,7 @@ void main() {
 
       repo.isiMeet(_pid, [_meetA]);
       await tester.pumpAndSettle();
-      expect(find.text('Gabung Meet'), findsOneWidget);
+      expect(find.text('Buka Google Meet'), findsOneWidget);
       expect(find.text('Tautan Meet belum bisa dimuat.'), findsNothing);
     });
 

@@ -122,6 +122,8 @@ class KartuKabar extends StatelessWidget {
     final sampai = k.sampai;
     final formulir = k.jenis == JenisKabar.formulir;
     final terbuka = formulir && formulirTerbuka(k, sekarang);
+    // Pesan penerimaan tanpa pertanyaan (A-183): cukup satu tombol konfirmasi, jadi tidak disebut formulir.
+    final konfirmasi = formulir && (k.formulir?.konfirmasiSaja ?? false);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -134,8 +136,11 @@ class KartuKabar extends StatelessWidget {
               runSpacing: Jarak.s2,
               children: [
                 LabelProgramKabar(programId: k.programId),
-                if (formulir) const Label('Formulir', ikon: Icons.assignment_outlined),
-                if (baru) const Label('Baru', nada: Nada.sorot, ikon: Icons.fiber_new_outlined),
+                if (konfirmasi)
+                  const Label('Konfirmasi', ikon: Icons.task_alt)
+                else if (formulir)
+                  const Label('Formulir', ikon: Icons.assignment_outlined),
+                if (baru) const Label('Baru', nada: Nada.sorot),
               ],
             ),
             const SizedBox(height: Jarak.s3),
@@ -155,8 +160,16 @@ class KartuKabar extends StatelessWidget {
                 runSpacing: Jarak.s2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (butir.sudahDiisi) const Label('Sudah diisi', nada: Nada.sukses, ikon: Icons.check_circle_outline),
-                  if (terbuka && butir.sudahDiisi)
+                  if (butir.sudahDiisi) Label(konfirmasi ? 'Sudah dikonfirmasi' : 'Sudah diisi', nada: Nada.sukses, ikon: Icons.check_circle_outline),
+                  if (terbuka && konfirmasi && !butir.sudahDiisi)
+                    FilledButton.icon(
+                      onPressed: () => unawaited(bukaFormulirKabar(context, butir)),
+                      icon: const Icon(Icons.task_alt),
+                      label: const Text('Buka konfirmasi'),
+                    )
+                  else if (terbuka && konfirmasi)
+                    const SizedBox.shrink()
+                  else if (terbuka && butir.sudahDiisi)
                     OutlinedButton.icon(
                       onPressed: () => unawaited(bukaFormulirKabar(context, butir)),
                       icon: const Icon(Icons.edit_outlined),
@@ -169,7 +182,7 @@ class KartuKabar extends StatelessWidget {
                       label: const Text('Isi formulir'),
                     )
                   else if (!butir.sudahDiisi)
-                    Text('Formulir ini sudah ditutup.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+                    Text(konfirmasi ? 'Konfirmasi ini sudah ditutup.' : 'Formulir ini sudah ditutup.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
                 ],
               ),
             ],

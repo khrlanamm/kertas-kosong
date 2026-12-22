@@ -190,9 +190,16 @@ class _TabHasilState extends ConsumerState<TabHasil> {
               runSpacing: 12,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Label('${daftar.length} peserta', warna: Warna.tinta),
-                Label('$selesai selesai', warna: Warna.benar),
-                if (u.skorDihitung != null) Label('Skor dihitung ${formatTanggalSingkat(u.skorDihitung!)}', nada: Nada.info),
+                // Satu kelompok supaya di ponsel label tidak sebaris dengan tombol yang jauh lebih tinggi.
+                Wrap(
+                  spacing: Jarak.s2,
+                  runSpacing: Jarak.s2,
+                  children: [
+                    Label('${daftar.length} peserta', warna: Warna.tinta),
+                    Label('$selesai selesai', warna: Warna.benar),
+                    if (u.skorDihitung != null) Label('Skor dihitung ${formatTanggalSingkat(u.skorDihitung!)}', nada: Nada.info),
+                  ],
+                ),
                 Tooltip(
                   message: tutup ? '' : 'Bisa dihitung setelah tryout ditutup (${formatTanggalSingkat(u.tutup)}).',
                   child: FilledButton.icon(

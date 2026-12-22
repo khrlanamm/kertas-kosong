@@ -92,7 +92,7 @@ void main() {
       );
       await env.pasang(tester, lokasi: '/beranda', lebar: 1280, tinggi: 800);
 
-      expect(find.textContaining('Senin, 1 Maret 2027, 08.00 WIB sampai 10.00 WIB'), findsWidgets);
+      expect(find.textContaining('Senin, 1 Maret 2027, 08.00 sampai 10.00 WIB'), findsWidgets);
       expect(find.text('Absen terbuka'), findsOneWidget);
       expect(find.textContaining('Sudah dipasang (meet.google.com)'), findsOneWidget);
       expect(find.textContaining('Sudah dipasang (youtu.be)'), findsOneWidget);

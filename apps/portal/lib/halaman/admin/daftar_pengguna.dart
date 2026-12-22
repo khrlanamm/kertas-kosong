@@ -271,12 +271,34 @@ class _KartuPengguna extends StatelessWidget {
     final profil = gabung([labelJenjang[p.jenjang], instansi(p.isiProfil), if (p.kelas.isNotEmpty) 'Kelas ${p.kelas}', tempat]);
     final tampil = pendaftaran.take(3).toList();
     final sisa = pendaftaran.length - tampil.length;
+    final pilihanPeran = DropdownButton<Peran>(
+      style: Theme.of(context).textTheme.bodyLarge,
+      value: p.peran,
+      underline: const SizedBox.shrink(),
+      items: const [
+        DropdownMenuItem(value: Peran.siswa, child: Text('Siswa')),
+        DropdownMenuItem(value: Peran.admin, child: Text('Admin')),
+      ],
+      onChanged: (v) {
+        if (v != null) padaUbahPeran(v);
+      },
+    );
+    // Di ponsel pilihan peran naik ke baris nama, supaya email dan data profil memakai seluruh lebar kartu.
+    final sempit = MediaQuery.sizeOf(context).width < 600;
     return Card(
       child: ListTile(
         onTap: padaBuka,
         isThreeLine: kontak.isNotEmpty && profil.isNotEmpty,
         leading: AvatarPengguna(pengguna: p),
-        title: Text(p.nama),
+        title: sempit
+            ? Row(
+                children: [
+                  Expanded(child: Text(p.nama)),
+                  const SizedBox(width: Jarak.s2),
+                  pilihanPeran,
+                ],
+              )
+            : Text(p.nama),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -295,18 +317,7 @@ class _KartuPengguna extends StatelessWidget {
             ],
           ],
         ),
-        trailing: DropdownButton<Peran>(
-          style: Theme.of(context).textTheme.bodyLarge,
-          value: p.peran,
-          underline: const SizedBox.shrink(),
-          items: const [
-            DropdownMenuItem(value: Peran.siswa, child: Text('Siswa')),
-            DropdownMenuItem(value: Peran.admin, child: Text('Admin')),
-          ],
-          onChanged: (v) {
-            if (v != null) padaUbahPeran(v);
-          },
-        ),
+        trailing: sempit ? null : pilihanPeran,
       ),
     );
   }

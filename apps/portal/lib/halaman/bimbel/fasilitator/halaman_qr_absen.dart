@@ -191,7 +191,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('Layar QR absen'), actions: const [MenuAkun()]),
-        body: LatarGarisBuku(child: badan),
+        body: badan,
         // Hanya selama ada bonus yang diubah: bilah ini tidak boleh menutupi kartu QR tanpa alasan.
         bottomNavigationBar: berubah == 0 && !_bonus.sibuk
             ? null
@@ -346,7 +346,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             children: [
               const ExcludeSemantics(child: Icon(Icons.event_outlined, size: 16, color: Warna.tinta500)),
               const SizedBox(width: Jarak.s2),
-              Expanded(child: Text('${formatTanggalJam(p.mulai!)} sampai ${formatJam(p.selesai!)}', style: tema.bodySmall)),
+              Expanded(child: Text(formatRentang(p.mulai!, p.selesai!), style: tema.bodySmall)),
             ],
           ),
         ],
