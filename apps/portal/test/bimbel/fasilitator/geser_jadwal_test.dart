@@ -131,7 +131,7 @@ void main() {
       await ketuk(tester, tombolGeser('A_pu_1'));
 
       expect(find.text('Geser jadwal'), findsWidgets);
-      expect(find.text('Jadwal sekarang: Senin, 1 Maret 2027, 08.00 sampai 10.00 WIB'), findsOneWidget);
+      expect(find.text('Jadwal sekarang: Senin, 1 Maret 2027, 08.00 sampai 10.00\u00a0WIB'), findsOneWidget);
       expect(find.text('Jadwal baru harus di dalam Fase 1: 1 Maret 2027 sampai 14 Maret 2027.'), findsOneWidget);
       expect(find.textContaining('bisa dibaca semua akun portal yang sudah terverifikasi, termasuk peserta'), findsOneWidget);
       // Isian awal = jadwal sekarang: belum ada galat merah, tetapi belum bisa disimpan.
@@ -226,7 +226,7 @@ void main() {
       await ketuk(tester, tombolSimpan);
 
       expect(find.text('Jadwal digeser'), findsOneWidget);
-      expect(find.text('Jadwal baru: Rabu, 3 Maret 2027, 13.00 sampai 15.00 WIB'), findsOneWidget);
+      expect(find.text('Jadwal baru: Rabu, 3 Maret 2027, 13.00 sampai 15.00\u00a0WIB'), findsOneWidget);
       expect(find.text('Jadwal baru bertabrakan'), findsOneWidget);
       expect(find.text('Dewi Contoh mengajar di Kelas A, Penalaran Umum, Fase 1 dan Kelas B, Penalaran Umum, Fase 1 pada waktu yang sama.'), findsOneWidget);
       expect(find.byKey(const Key('geser-sudah-ada-absen')), findsNothing);
@@ -280,7 +280,7 @@ void main() {
       );
       await env.pasang(tester, lokasi: '/beranda', lebar: 1280, tinggi: 1600);
       expect(find.text('Jadwal digeser'), findsOneWidget);
-      expect(find.text('Semula Minggu, 28 Februari 2027, 08.00 sampai 10.00 WIB.'), findsOneWidget);
+      expect(find.text('Semula Minggu, 28 Februari 2027, 08.00 sampai 10.00\u00a0WIB.'), findsOneWidget);
       expect(find.text('Alasan: Bentrok dengan ujian sekolah.'), findsOneWidget);
       expect(find.byKey(const ValueKey('jadwal-digeser-A_pu_1')), findsOneWidget);
       expect(find.byKey(const ValueKey('jadwal-digeser-B_pu_1')), findsNothing);

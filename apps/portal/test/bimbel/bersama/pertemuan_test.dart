@@ -89,7 +89,7 @@ void main() {
       expect(find.text('Kelas A'), findsOneWidget);
       expect(find.text('Fase 1'), findsWidgets);
       expect(find.text('Selesai'), findsOneWidget);
-      expect(find.text('2 Maret 2027, 10.00 sampai 11.30 WIB'), findsOneWidget);
+      expect(find.text('2 Maret 2027, 10.00 sampai 11.30\u00a0WIB'), findsOneWidget);
       expect(find.textContaining('1 Maret 2027 sampai 14 Maret 2027'), findsOneWidget);
       expect(find.text('Catatan'), findsOneWidget);
       expect(find.textContaining('kalkulator', findRichText: true), findsOneWidget);
@@ -404,7 +404,7 @@ void main() {
     });
 
     testWidgets('peserta: absen terbuka memberi tombol Absen yang membuka halaman absen', (tester) async {
-      // B_pk_2 absen terbuka sampai 13.00 WIB; peserta kelas A boleh absen lintas kelas.
+      // B_pk_2 absen terbuka sampai 13.00\u00a0WIB; peserta kelas A boleh absen lintas kelas.
       final l = await _pasang(tester, pertemuanId: 'B_pk_2', sekarang: sekarang);
       final tombol = find.widgetWithText(FilledButton, 'Absen');
       expect(tombol, findsOneWidget);

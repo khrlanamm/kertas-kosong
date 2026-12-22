@@ -15,7 +15,7 @@ import 'bantu_bersama.dart' as bersama;
 
 const String _meetUrl = 'https://meet.google.com/abc-defg-hij';
 
-// Pertemuan kelas A: 12.30 sampai 14.00 WIB pada 15 Maret 2027, absen dibuka lagi sampai 17.00 WIB.
+// Pertemuan kelas A: 12.30 sampai 14.00\u00a0WIB pada 15 Maret 2027, absen dibuka lagi sampai 17.00\u00a0WIB.
 final DateTime _mulai = DateTime.utc(2027, 3, 15, 5, 30);
 final DateTime _selesai = DateTime.utc(2027, 3, 15, 7);
 

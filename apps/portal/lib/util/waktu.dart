@@ -25,12 +25,13 @@ String formatRentangTanggal(DateTime mulai, DateTime selesai) => _rentang('d MMM
 /// Seperti [formatRentang] dengan bulan disingkat: "1 Mar 2027, 08.00 sampai 10.00 WIB".
 String formatRentangSingkat(DateTime mulai, DateTime selesai) => _rentang('d MMM y', mulai, selesai);
 
+/// Jam akhir dan "WIB" diikat spasi tak-putus supaya "WIB" tidak turun sendirian ke baris berikutnya di layar sempit.
 String _rentang(String polaTanggal, DateTime mulai, DateTime selesai) {
   final a = keWib(mulai);
   final b = keWib(selesai);
   final lengkap = DateFormat('$polaTanggal, HH.mm', 'id_ID');
   final sehari = a.year == b.year && a.month == b.month && a.day == b.day;
-  return '${lengkap.format(a)} sampai ${(sehari ? DateFormat('HH.mm', 'id_ID') : lengkap).format(b)} WIB';
+  return '${lengkap.format(a)} sampai ${(sehari ? DateFormat('HH.mm', 'id_ID') : lengkap).format(b)}\u00a0WIB';
 }
 
 /// Contoh: "30 menit", "42,5 menit", "1 jam 15 menit".

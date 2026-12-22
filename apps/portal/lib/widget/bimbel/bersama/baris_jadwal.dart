@@ -102,6 +102,8 @@ class BarisJadwal extends StatelessWidget {
     final status = statusTampil(pertemuan, sekarang);
     final judul = pertemuan.judul.trim();
     final tema = Theme.of(context).textTheme;
+    // Tombol Meet berbingkai perlu jarak bawah penuh; "Lihat detail" saja sudah punya ruang di sasaran sentuhnya.
+    final adaMeet = tampil.bolehMeet && !const {AksesMeet.tidakDijadwalkan, AksesMeet.selesai}.contains(aksesMeet(pertemuan, meet, sekarang));
     return Semantics(
       container: true,
       child: Material(
@@ -114,7 +116,7 @@ class BarisJadwal extends StatelessWidget {
           borderRadius: Sudut.rSedang,
           onTap: padaBuka,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, tampil.bolehMeet ? Jarak.s3 : Jarak.s1),
+            padding: EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, adaMeet ? Jarak.s3 : Jarak.s1),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -146,7 +148,7 @@ class BarisJadwal extends StatelessWidget {
                   runSpacing: Jarak.s1,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (tampil.bolehMeet) TombolMeet(pertemuan: pertemuan, meet: meet, sekarang: sekarang),
+                    if (adaMeet) TombolMeet(pertemuan: pertemuan, meet: meet, sekarang: sekarang),
                     TextButton.icon(
                       style: TextButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
                       onPressed: padaBuka,

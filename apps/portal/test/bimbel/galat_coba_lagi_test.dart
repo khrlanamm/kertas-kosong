@@ -30,7 +30,7 @@ const String _pid = idProgramContoh;
 
 FirebaseException _tidakTerjangkau() => FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
 
-/// 12.20 WIB pada 15 Maret 2027: A_pu_2 (12.30 sampai 14.00 WIB) sudah dalam jendela Meet.
+/// 12.20 WIB pada 15 Maret 2027: A_pu_2 (12.30 sampai 14.00\u00a0WIB) sudah dalam jendela Meet.
 final DateTime _jendelaMeet = DateTime.utc(2027, 3, 15, 5, 20);
 
 const Meet _meetA = Meet(id: 'A_pu_2', tautan: bersama.tautanMeet);
@@ -209,7 +209,7 @@ void main() {
       final repo = RepoHitung();
       peserta.isiBeranda(repo);
       repo.gagal(KunciRepo.meet(_pid), _tidakTerjangkau());
-      // 09.30 WIB: A_pu_1 (09.00 sampai 10.30 WIB) sedang berlangsung, jadi Meet seharusnya aktif.
+      // 09.30 WIB: A_pu_1 (09.00 sampai 10.30\u00a0WIB) sedang berlangsung, jadi Meet seharusnya aktif.
       await peserta.pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 2, 30));
       expect(find.text('Tautan Meet belum bisa dimuat.'), findsOneWidget);
       expect(find.text('Tautan belum dipasang fasilitator'), findsNothing);

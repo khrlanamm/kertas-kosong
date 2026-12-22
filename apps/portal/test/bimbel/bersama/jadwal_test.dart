@@ -125,7 +125,7 @@ void main() {
       await _pasang(tester, pertemuan: daftar, lebar: 1280, tinggi: 2400);
       await _lihatSemua(tester);
       expect(find.text('Jadwal digeser'), findsOneWidget);
-      expect(find.text('Semula Senin, 1 Maret 2027, 10.00 sampai 11.30 WIB.'), findsOneWidget);
+      expect(find.text('Semula Senin, 1 Maret 2027, 10.00 sampai 11.30\u00a0WIB.'), findsOneWidget);
       expect(find.text('Alasan: Bentrok dengan ujian sekolah.'), findsOneWidget);
       expect(find.byKey(const ValueKey('jadwal-digeser-A_pu_1')), findsOneWidget);
       expect(find.byKey(const ValueKey('jadwal-digeser-B_pu_1')), findsNothing);
@@ -133,8 +133,8 @@ void main() {
 
     testWidgets('jam ditampilkan dalam WIB', (tester) async {
       await _pasang(tester);
-      // A_pu_2 mulai 05.30 UTC = 12.30 sampai 14.00 WIB.
-      expect(find.textContaining('12.30 sampai 14.00 WIB'), findsOneWidget);
+      // A_pu_2 mulai 05.30 UTC = 12.30 sampai 14.00\u00a0WIB.
+      expect(find.textContaining('12.30 sampai 14.00\u00a0WIB'), findsOneWidget);
     });
 
     testWidgets('kelas sendiri disorot dan kelas lain berlabel lintas kelas', (tester) async {
