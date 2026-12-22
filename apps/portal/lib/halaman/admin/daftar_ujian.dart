@@ -31,8 +31,8 @@ enum _StatusTryout {
   Nada? get nada => switch (this) {
     draf => null,
     belumDibuka => Nada.info,
-    berlangsung => Nada.peringatan,
-    ditutup => Nada.sukses,
+    berlangsung => Nada.sukses,
+    ditutup => null,
   };
 }
 
@@ -114,7 +114,7 @@ class _HalamanDaftarUjianState extends ConsumerState<HalamanDaftarUjian> {
             child: Kosong(
               ikon: Icons.edit_note,
               judul: 'Belum ada tryout',
-              pesan: 'Buat tryout pertama dengan template UTBK-SNBT: 7 subtes, 160 soal, 195 menit.',
+              pesan: 'Buat tryout pertama dengan templat UTBK-SNBT: 7 subtes, 160 soal, 195 menit.',
               aksi: FilledButton(onPressed: _buat, child: const Text('Buat tryout')),
             ),
           ),
@@ -216,6 +216,7 @@ class _DialogBuat extends StatefulWidget {
 class _DialogBuatState extends State<_DialogBuat> {
   final _judul = TextEditingController(text: 'Tryout ');
   bool _template = true;
+  bool _dicoba = false;
 
   @override
   void dispose() {
@@ -223,8 +224,18 @@ class _DialogBuatState extends State<_DialogBuat> {
     super.dispose();
   }
 
+  void _buat() {
+    final judul = _judul.text.trim();
+    if (judul.isEmpty) {
+      setState(() => _dicoba = true);
+      return;
+    }
+    Navigator.pop(context, (judul: judul, template: _template));
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('Buat tryout'),
     content: SizedBox(
       width: 440,
@@ -235,7 +246,13 @@ class _DialogBuatState extends State<_DialogBuat> {
           TextField(
             controller: _judul,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Judul', hintText: 'Contoh: Tryout 1 Bimbel Ayo Kuliah 2027'),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _buat(),
+            decoration: InputDecoration(
+              labelText: 'Judul',
+              hintText: 'Contoh: Tryout 1 Bimbel Ayo Kuliah 2027',
+              errorText: _dicoba && _judul.text.trim().isEmpty ? 'Judul tryout wajib diisi.' : null,
+            ),
           ),
           const SizedBox(height: 16),
           RadioGroup<bool>(
@@ -245,7 +262,7 @@ class _DialogBuatState extends State<_DialogBuat> {
               children: [
                 RadioListTile(
                   value: true,
-                  title: Text('Template UTBK-SNBT'),
+                  title: Text('Templat UTBK-SNBT'),
                   subtitle: Text('PU, PPU, PBM, PK, Literasi Indonesia, Literasi Inggris, Penalaran Matematika'),
                 ),
                 RadioListTile(value: false, title: Text('Kosong'), subtitle: Text('Atur subtes sendiri')),
@@ -258,11 +275,7 @@ class _DialogBuatState extends State<_DialogBuat> {
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
       FilledButton(
-        onPressed: () {
-          final judul = _judul.text.trim();
-          if (judul.isEmpty) return;
-          Navigator.pop(context, (judul: judul, template: _template));
-        },
+        onPressed: _buat,
         child: const Text('Buat'),
       ),
     ],

@@ -228,17 +228,20 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
         // Sisi QR: di layar lebar menurut tinggi (kartu QR dan kode muat tanpa digulir), di ponsel menurut lebar layar
         // dikurangi jarak tepi dan bingkai kartu.
         final ruangKartu = lebarKartuKode(0);
-        final ukuranQr = lebar
+        final mendatar = _bersama && layarBersamaMendatar(box);
+        final ukuranQr = mendatar
+            ? ukuranQrMendatar(box)
+            : lebar
             ? (box.maxHeight - (_bersama ? 390 : 300)).clamp(240.0, 480.0)
             : (box.maxWidth - 2 * Jarak.s4 - ruangKartu).clamp(180.0, 300.0);
-        final kode = _bagianKode(context, program, p, keadaan, berakhir, ukuranQr);
+        final kode = _bagianKode(context, program, p, keadaan, berakhir, ukuranQr, mendatar: mendatar);
 
         if (_bersama) {
           return Stack(
             children: [
               Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s5, Jarak.s4, Jarak.s5),
+                  padding: EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: mendatar ? Jarak.s2 : Jarak.s5),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -248,7 +251,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                         padding: box.maxWidth < 600 ? const EdgeInsets.only(top: Jarak.s10) : const EdgeInsets.symmetric(horizontal: Jarak.s10),
                         child: _kepala(context, program, p, tengah: true),
                       ),
-                      const SizedBox(height: Jarak.s5),
+                      SizedBox(height: mendatar ? Jarak.s2 : Jarak.s5),
                       kode,
                     ],
                   ),
@@ -358,7 +361,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     );
   }
 
-  Widget _bagianKode(BuildContext context, ProgramBimbel program, Pertemuan p, ({bool terbuka, int bukaKe}) keadaan, bool berakhir, double ukuranQr) {
+  Widget _bagianKode(BuildContext context, ProgramBimbel program, Pertemuan p, ({bool terbuka, int bukaKe}) keadaan, bool berakhir, double ukuranQr, {bool mendatar = false}) {
     if (!p.terjadwal) {
       return _kartuPesan(
         ukuranQr,
@@ -382,7 +385,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             : 'Tekan "${pernah ? 'Buka absensi lagi' : 'Buka absensi'}" untuk menampilkan QR dan kode.',
       );
     }
-    return kartuKodeTerbuka(keadaan, ukuranQr);
+    return kartuKodeTerbuka(keadaan, ukuranQr, mendatar: mendatar);
   }
 
   /// Mengapa fasilitator belum atau tidak lagi bisa membuka absensi (jendela kontrak, juga ditegakkan server); null bila bisa.

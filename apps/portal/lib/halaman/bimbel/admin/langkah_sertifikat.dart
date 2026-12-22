@@ -167,7 +167,8 @@ class _LangkahSertifikatState extends ConsumerState<LangkahSertifikat> {
               ] else
                 pengaturan,
               const SizedBox(height: Jarak.s4),
-              BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: _bacaSaja, padaSimpan: _simpan),
+              // Tab lain punya tombolnya sendiri: "Tersimpan" di bawahnya terbaca seolah pilihan penerima sudah tersimpan.
+              BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: _bacaSaja || (_tab != 0 && !_berubah), padaSimpan: _simpan),
               if (_p.status == StatusProgram.draf) ...[
                 const SizedBox(height: Jarak.s5),
                 const Spanduk(nada: Nada.info, pesan: 'Sertifikat bisa disiapkan setelah program terbit.'),

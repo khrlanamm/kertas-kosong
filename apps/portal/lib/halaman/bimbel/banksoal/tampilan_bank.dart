@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_bank.dart';
 import '../../../tema.dart';
+import '../../../util/teks_soal.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart' show Label;
 
-/// Potongan teks soal untuk daftar: gambar Markdown menjadi "[gambar]", spasi dan baris baru dirapatkan, lalu dipotong.
+/// Potongan teks soal untuk daftar: gambar Markdown menjadi "[gambar]", tanda Markdown dan rumus dibuang, spasi dan baris baru
+/// dirapatkan, lalu dipotong.
 String potonganSoal(String teks, {int maks = 110}) {
-  final rapi = teks.replaceAll(RegExp(r'!\[[^\]]*\]\([^)]*\)'), '[gambar]').replaceAll(RegExp(r'\s+'), ' ').trim();
+  final rapi = polosSoal(teks);
   if (rapi.isEmpty) return '(teks kosong)';
   return rapi.length <= maks ? rapi : '${rapi.substring(0, maks).trimRight()}…';
 }

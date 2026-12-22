@@ -190,11 +190,11 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   /// Kartu kode untuk keadaan terbuka: QR dan kode bila daftar sah sudah ada, galat dengan "Coba lagi", atau memuat.
-  Widget kartuKodeTerbuka(({bool terbuka, int bukaKe}) k, double ukuranQr) {
+  Widget kartuKodeTerbuka(({bool terbuka, int bukaKe}) k, double ukuranQr, {bool mendatar = false}) {
     final kode = kodeAbsen;
     final sah = kode != null && kode.bukaKe >= k.bukaKe ? kode : null;
     if (sah != null) {
-      return PanelKode(programId: sumberAbsen.programId, pertemuanId: sumberAbsen.pertemuanId, kode: sah, ukuranQr: ukuranQr);
+      return PanelKode(programId: sumberAbsen.programId, pertemuanId: sumberAbsen.pertemuanId, kode: sah, ukuranQr: ukuranQr, mendatar: mendatar);
     }
     if (galatKode != null) {
       return SizedBox(

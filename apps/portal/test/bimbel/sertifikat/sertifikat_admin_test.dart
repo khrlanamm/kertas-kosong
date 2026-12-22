@@ -244,15 +244,14 @@ void main() {
       await isi(tester, _kolom('Minimal hadir'), '10');
       await ketuk(tester, _tombol('Periksa nomor'));
       // 001 sampai 003 sudah dipakai (termasuk yang dicabut).
-      expect(find.text('004/KK/2027  Ani Lestari'), findsOneWidget);
-      expect(find.text('005/KK/2027  Dodi Saputra'), findsOneWidget);
-      expect(find.text('Tentor'), findsOneWidget);
+      expect(find.textContaining('004/KK/2027 · '), findsOneWidget);
+      expect(find.text('005/KK/2027 · Tentor'), findsOneWidget);
 
       await ketuk(tester, find.byTooltip('Ubah baris').last);
       await isi(tester, find.descendant(of: find.byType(AlertDialog), matching: _kolom('Peran di sertifikat')), 'Tentor Penalaran Umum');
       await isi(tester, find.descendant(of: find.byType(AlertDialog), matching: _kolom('Keterangan (boleh kosong)')), 'Mengajar 8 pertemuan');
       await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Simpan')));
-      expect(find.text('Tentor Penalaran Umum, Mengajar 8 pertemuan'), findsOneWidget);
+      expect(find.text('005/KK/2027 · Tentor Penalaran Umum · Mengajar 8 pertemuan'), findsOneWidget);
 
       await ketuk(tester, _tombol('Siapkan'));
       final p = f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatSiapkan).single.data;

@@ -8,6 +8,7 @@ import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../tema.dart';
 import '../../util/template.dart';
 import '../../util/waktu.dart';
+import '../../util/teks_soal.dart';
 import '../../widget/umum.dart';
 import 'dialog_stimulus.dart';
 
@@ -123,7 +124,12 @@ class _TabSoalState extends ConsumerState<TabSoal> {
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(soalProvider(_u.id))),
       data: (semua) {
         if (terpilih == null) {
-          return const Kosong(ikon: Icons.view_list, judul: 'Belum ada subtes', pesan: 'Tambahkan subtes terlebih dahulu.');
+          return Kosong(
+            ikon: Icons.view_list,
+            judul: 'Belum ada subtes',
+            pesan: 'Soal dikelompokkan per subtes. Tambahkan subtes pertama dulu.',
+            aksi: FilledButton.icon(onPressed: () => _editSubtes(), icon: const Icon(Icons.add), label: const Text('Tambah subtes')),
+          );
         }
         final subtes = _u.subtes.firstWhere((s) => s.id == terpilih);
         return _DaftarSoal(
@@ -382,12 +388,7 @@ class _DaftarSoal extends ConsumerWidget {
   }
 
   String _cuplikan(String teks) {
-    final polos = teks
-        .replaceAll(RegExp(r'!\[[^\]]*\]\([^)]*\)'), '[gambar]')
-        .replaceAll(RegExp(r'[#*_>`|$\\]'), '')
-        .replaceAll(RegExp(r'-{3,}'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+    final polos = polosSoal(teks);
     return polos.length > 140 ? '${polos.substring(0, 140)}...' : polos;
   }
 

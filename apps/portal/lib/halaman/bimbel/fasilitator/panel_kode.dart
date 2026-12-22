@@ -15,16 +15,26 @@ const double padKartuKode = Jarak.s4;
 /// Lebar kartu kode untuk QR bersisi [ukuranQr]: QR, jarak dalam, dan garis kartu.
 double lebarKartuKode(double ukuranQr) => ukuranQr + 2 * padKartuKode + 2;
 
+/// Lebar kolom kode di samping QR (tata letak mendatar).
+const double _lebarKolomKode = 280;
+
+/// Layar bersama yang pendek dan lebar (ponsel lanskap): QR dan kode bersebelahan supaya keduanya terlihat tanpa menggulir.
+bool layarBersamaMendatar(BoxConstraints box) => box.maxHeight < 560 && box.maxWidth >= 600 && box.maxWidth > box.maxHeight;
+
+/// Sisi QR untuk tata letak mendatar, disisakan ruang untuk judul dan [bawah] (mis. jumlah hadir).
+double ukuranQrMendatar(BoxConstraints box, {double bawah = 0}) => (box.maxHeight - 130 - bawah).clamp(150.0, 360.0);
+
 /// Kartu putih bersudut lebar tempat QR, kode, dan keadaan memuat tampil, supaya ukurannya tidak melompat.
 class KartuKode extends StatelessWidget {
-  const KartuKode({super.key, required this.ukuranQr, required this.child});
+  const KartuKode({super.key, required this.ukuranQr, required this.child, this.mendatar = false});
 
   final double ukuranQr;
+  final bool mendatar;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: lebarKartuKode(ukuranQr),
+    width: lebarKartuKode(ukuranQr) + (mendatar ? Jarak.s5 + _lebarKolomKode : 0),
     padding: const EdgeInsets.all(padKartuKode),
     decoration: BoxDecoration(
       color: Colors.white,
@@ -39,7 +49,7 @@ class KartuKode extends StatelessWidget {
 /// jam server tiap detik tanpa memanggil server; daftar kodenya diambil layar induk. Tidak memuat nama atau data peserta, jadi
 /// aman dibagikan lewat Meet.
 class PanelKode extends ConsumerWidget {
-  const PanelKode({super.key, required this.programId, this.pertemuanId, required this.kode, required this.ukuranQr});
+  const PanelKode({super.key, required this.programId, this.pertemuanId, required this.kode, required this.ukuranQr, this.mendatar = false});
 
   final String programId;
 
@@ -49,6 +59,9 @@ class PanelKode extends ConsumerWidget {
 
   /// Sisi kotak QR (piksel logis).
   final double ukuranQr;
+
+  /// Kode di samping QR, bukan di bawahnya.
+  final bool mendatar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -73,24 +86,22 @@ class PanelKode extends ConsumerWidget {
       url = '';
     }
 
-    final ukuranKode = (ukuranQr / 6.2).clamp(36.0, 84.0);
+    final lebarKode = mendatar ? _lebarKolomKode : ukuranQr;
+    final ukuranKode = (lebarKode / 6.2).clamp(36.0, 84.0);
     // Sepuluh detik terakhir: bilah dan hitungan berwarna peringatan (dengan kata yang sama, jadi tidak hanya warna).
     final hampir = tampil.sisaDetik <= 10;
     final nadaWaktu = hampir ? Nada.peringatan : Nada.info;
-    return KartuKode(
-      ukuranQr: ukuranQr,
-      child: Column(
+    final qr = KodeQr(data: url, ukuran: ukuranQr, labelSemantik: 'Kode QR absen untuk dipindai peserta');
+    final kolomKode = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          KodeQr(data: url, ukuran: ukuranQr, labelSemantik: 'Kode QR absen untuk dipindai peserta'),
-          const Divider(height: Jarak.s5),
           Text('Atau ketik kode ini', textAlign: TextAlign.center, style: tema.labelLarge?.copyWith(color: Warna.teksRedup)),
           const SizedBox(height: Jarak.s1),
           Semantics(
             label: 'Kode absen ${tampil.jendela.kode.split('').join(' ')}',
             child: ExcludeSemantics(
               child: SizedBox(
-                width: ukuranQr,
+                width: lebarKode,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -134,7 +145,13 @@ class PanelKode extends ConsumerWidget {
             ),
           ),
         ],
-      ),
+    );
+    return KartuKode(
+      ukuranQr: ukuranQr,
+      mendatar: mendatar,
+      child: mendatar
+          ? Row(children: [qr, const SizedBox(width: Jarak.s5), Expanded(child: kolomKode)])
+          : Column(mainAxisSize: MainAxisSize.min, children: [qr, const Divider(height: Jarak.s5), kolomKode]),
     );
   }
 }

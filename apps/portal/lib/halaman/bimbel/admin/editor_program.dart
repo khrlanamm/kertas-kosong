@@ -727,9 +727,13 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     // Chip aktif di ponsel digulir ke tengah saat editor dibuka dan setiap kali langkah berganti.
     if (lebar) {
       _chipTengah = null;
-    } else if (_chipTengah != aktif) {
-      _tengahkanChip(aktif, animasi: _chipTengah != null);
-      _chipTengah = aktif;
+    } else {
+      // Lebar yang berubah (putar layar) dan pindah program juga menggeser chip aktif keluar dari layar.
+      final kunci = '${p.id}/$aktif/${ukuran.width}';
+      if (_chipTengah != kunci) {
+        _tengahkanChip(aktif, animasi: _chipTengah != null);
+        _chipTengah = kunci;
+      }
     }
     return PopScope(
       canPop: !_berubah,

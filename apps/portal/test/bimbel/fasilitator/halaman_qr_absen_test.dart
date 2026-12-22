@@ -365,6 +365,18 @@ void main() {
       expect(find.text('Siti A.'), findsOneWidget);
     });
 
+    testWidgets('ponsel lanskap di mode layar bersama: QR dan kode bersebelahan, terlihat tanpa menggulir', (tester) async {
+      final env = _terbuka();
+      await env.pasang(tester, lebar: 844, tinggi: 390);
+      await ketuk(tester, find.text('Mode layar bersama'));
+      final qr = tester.getRect(find.byType(KodeQr));
+      final hitung = tester.getRect(find.textContaining('Kode berganti dalam'));
+      expect(hitung.left, greaterThan(qr.right));
+      expect(qr.bottom, lessThan(390));
+      expect(hitung.bottom, lessThan(390));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('kode tetap berputar di mode layar bersama', (tester) async {
       final env = _terbuka();
       await env.pasang(tester);

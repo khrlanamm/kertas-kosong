@@ -148,17 +148,20 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
         final lebar = box.maxWidth >= lebarDuaKolomQr;
         // Sisi QR: di layar lebar menurut tinggi (kartu QR, kode, dan angka hadir muat tanpa digulir), di ponsel menurut
         // lebar layar dikurangi jarak tepi dan bingkai kartu.
-        final ukuranQr = lebar
+        final mendatar = _bersama && layarBersamaMendatar(box);
+        final ukuranQr = mendatar
+            ? ukuranQrMendatar(box, bawah: 70)
+            : lebar
             ? (box.maxHeight - (_bersama ? 460 : 300)).clamp(240.0, 480.0)
             : (box.maxWidth - 2 * Jarak.s4 - lebarKartuKode(0)).clamp(180.0, 300.0);
-        final kode = _bagianKode(p, k, ukuranQr);
+        final kode = _bagianKode(p, k, ukuranQr, mendatar: mendatar);
 
         if (_bersama) {
           return Stack(
             children: [
               Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s5, Jarak.s4, Jarak.s5),
+                  padding: EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: mendatar ? Jarak.s2 : Jarak.s5),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -166,9 +169,9 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
                         padding: box.maxWidth < 600 ? const EdgeInsets.only(top: Jarak.s10) : const EdgeInsets.symmetric(horizontal: Jarak.s10),
                         child: _kepala(context, p, tengah: true),
                       ),
-                      const SizedBox(height: Jarak.s5),
+                      SizedBox(height: mendatar ? Jarak.s2 : Jarak.s5),
                       kode,
-                      const SizedBox(height: Jarak.s5),
+                      SizedBox(height: mendatar ? Jarak.s2 : Jarak.s5),
                       _HadirProyektor(programId: p.id),
                     ],
                   ),
@@ -245,7 +248,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
     );
   }
 
-  Widget _bagianKode(ProgramBimbel p, ({bool terbuka, int bukaKe}) k, double ukuranQr) {
+  Widget _bagianKode(ProgramBimbel p, ({bool terbuka, int bukaKe}) k, double ukuranQr, {bool mendatar = false}) {
     if (!k.terbuka) {
       final pernah = k.bukaKe > 0;
       final pesan = p.status == StatusProgram.draf
@@ -260,7 +263,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
         child: Kosong(ikon: pernah ? Icons.lock_clock_outlined : Icons.qr_code_2, judul: pernah ? 'Absen ditutup' : 'Absen belum dibuka', pesan: pesan),
       );
     }
-    return kartuKodeTerbuka(k, ukuranQr);
+    return kartuKodeTerbuka(k, ukuranQr, mendatar: mendatar);
   }
 
   static const _penjelasanLayarBersama =
@@ -272,7 +275,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
     builder: (context) => AlertDialog(
       scrollable: true,
       title: const Text('Mode layar bersama'),
-      content: const Text(_penjelasanLayarBersama),
+      content: const SizedBox(width: 440, child: Text(_penjelasanLayarBersama)),
       actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup'))],
     ),
   );

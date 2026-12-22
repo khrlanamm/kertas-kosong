@@ -285,8 +285,8 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
           ListTile(
             key: ValueKey('isian-${isian[i].uid}'),
             contentPadding: EdgeInsets.zero,
-            title: Text('${isian[i].nomor}  ${isian[i].nama}'),
-            subtitle: Text([isian[i].peranLabel, if (isian[i].keterangan.isNotEmpty) isian[i].keterangan].join(', ')),
+            title: Text(isian[i].nama),
+            subtitle: Text([isian[i].nomor, isian[i].peranLabel, if (isian[i].keterangan.isNotEmpty) isian[i].keterangan].join(' · ')),
             trailing: IconButton(tooltip: 'Ubah baris', onPressed: aktif ? () => _ubahBaris(i) : null, icon: const Icon(Icons.edit_outlined)),
           ),
         if (galat.isNotEmpty) ...[const SizedBox(height: Jarak.s3), DaftarGalat(galat)],
