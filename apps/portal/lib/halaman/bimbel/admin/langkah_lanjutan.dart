@@ -265,7 +265,8 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     );
   }
 
-  Widget _kartuAksi() {
+  /// Null bila tidak ada aksi yang bisa dipakai (seminar yang bukan uji coba).
+  Widget? _kartuAksi() {
     final p = _p;
     final bacaSaja = widget.konteks.bacaSaja;
     final dihapus = p.status == StatusProgram.dihapus;
@@ -295,6 +296,7 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
           tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _turunkanRekaman, icon: const Icon(Icons.videocam_off_outlined), label: const Text('Turunkan rekaman')),
         ),
     ];
+    if (blok.isEmpty) return null;
     return KartuBagian(
       judul: 'Aksi lain',
       ikon: Icons.build_outlined,
@@ -339,8 +341,7 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
             if (_sibuk) ...[const LinearProgressIndicator(semanticsLabel: 'Sedang memproses'), const SizedBox(height: Jarak.s3)],
             _kartuStatus(),
             const SizedBox(height: Jarak.s4),
-            _kartuAksi(),
-            const SizedBox(height: Jarak.s4),
+            if (_kartuAksi() case final aksi?) ...[aksi, const SizedBox(height: Jarak.s4)],
             _kartuHapus(),
             const SizedBox(height: Jarak.s10),
           ],

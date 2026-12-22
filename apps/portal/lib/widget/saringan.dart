@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
-import 'umum.dart' show Kosong;
+import 'umum.dart' show Kosong, LabelKolom;
 
 /// Satu pilihan saringan: nilai, label, dan jumlah butir yang cocok (null = tanpa hitungan). [kunci] membentuk Key chip
 /// (`'$awalanKunci-$kunci'`); null memakai `'$nilai'`.
@@ -58,7 +58,7 @@ class KolomCari extends StatelessWidget {
     builder: (context, _) => TextField(
       controller: controller,
       decoration: InputDecoration(
-        labelText: label,
+        label: LabelKolom(label),
         prefixIcon: const Icon(Icons.search),
         suffixIcon: controller.text.isEmpty
             ? null

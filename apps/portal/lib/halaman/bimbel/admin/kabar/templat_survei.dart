@@ -93,7 +93,7 @@ final _pesertaBimbel = TemplatSurvei(
   peran: [Kontrak.peranPeserta],
   pertanyaan: [
     _skala('puas', 'Secara keseluruhan, bagaimana pengalamanmu ikut bimbel ini?'),
-    _skala('materi', 'Bagaimana kejelasan materi yang diajarkan?', keterangan: 'Apakah materinya mudah dipahami.'),
+    _skala('materi', 'Bagaimana kejelasan materi yang diajarkan?', keterangan: 'Apakah materinya mudah dipahami?'),
     _skala('tentor', 'Bagaimana cara tentor menjelaskan materi?'),
     _skala('fasil', 'Bagaimana bantuan fasilitator dalam menjaga kelas tetap lancar?', keterangan: 'Misalnya absen, pengingat, dan tautan Meet.'),
     _skala('jadwal', 'Bagaimana kecocokan jadwal dan durasi kelas?'),
@@ -153,7 +153,7 @@ final _seminar = TemplatSurvei(
   pertanyaan: [
     _skala('puas', 'Secara keseluruhan, bagaimana seminar ini menurutmu?'),
     _skala('materi', 'Bagaimana relevansi materi dengan kebutuhanmu?'),
-    _skala('pembicara', 'Bagaimana cara pembicara menyampaikan materi?', keterangan: 'Apakah menarik, jelas, dan mudah diikuti.'),
+    _skala('pembicara', 'Bagaimana cara pembicara menyampaikan materi?', keterangan: 'Apakah menarik, jelas, dan mudah diikuti?'),
     _skala('waktu', 'Bagaimana kecocokan durasi dan waktu acara?'),
     _skala('teknis', 'Bagaimana kelancaran teknis acara?', keterangan: 'Misalnya pendaftaran, absen, suara, dan tampilan.'),
     _yaMungkinTidak('rekomen', 'Apakah kamu akan merekomendasikan seminar Kertas Kosong ke teman?'),

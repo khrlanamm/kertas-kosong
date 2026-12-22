@@ -244,6 +244,17 @@ String? galatKetikan(String ketikan, String kata) {
   return 'Belum sama dengan "$tujuan". Periksa lagi ketikanmu.';
 }
 
+/// Label kolom isian yang bisa lebih panjang daripada kolomnya, dipakai sebagai `InputDecoration.label`. `labelText` memaksa tinggi
+/// baris 1, dan label yang dipotong elipsis dipangkas pada kotak setinggi itu, jadi ekor huruf p dan g hilang.
+class LabelKolom extends StatelessWidget {
+  const LabelKolom(this.teks, {super.key});
+
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) => Text(teks, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(height: 1.3));
+}
+
 /// Kolom ketik untuk konfirmasi tindakan yang tidak bisa dibatalkan: petunjuk "Ketik [kata] untuk melanjutkan", huruf besar atau
 /// kecil sama saja, dan pesan bila ketikan menyimpang. Keyboard ponsel memakai huruf besar bila [kata] berhuruf besar semua
 /// (HAPUS, KELUAR); judul campuran huruf dibiarkan apa adanya. [ketikan] = isi kolom saat ini, dipegang oleh dialog pemakai.
@@ -264,7 +275,7 @@ class KolomKetikKonfirmasi extends StatelessWidget {
       autofocus: true,
       textCapitalization: tujuan == tujuan.toUpperCase() ? TextCapitalization.characters : TextCapitalization.none,
       decoration: InputDecoration(
-        labelText: label ?? 'Ketik $tujuan untuk melanjutkan',
+        label: LabelKolom(label ?? 'Ketik $tujuan untuk melanjutkan'),
         helperText: 'Huruf besar atau kecil sama saja.',
         errorText: galatKetikan(ketikan, kata),
         errorMaxLines: 6,

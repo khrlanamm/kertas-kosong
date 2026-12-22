@@ -74,6 +74,7 @@ class DetailPengguna extends ConsumerWidget {
                 if (baris.pendaftaran.isEmpty) const Text('Belum pernah mendaftar program.'),
                 for (final d in baris.pendaftaran)
                   Card(
+                    margin: const EdgeInsets.only(bottom: Jarak.s2),
                     child: ListTile(
                       title: Text(d.judul),
                       subtitle: Text(

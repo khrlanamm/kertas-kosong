@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
+import '../../../../widget/umum.dart' show LabelKolom;
 
 /// Pembantu tampilan formulir pendaftaran: kolom teks, kotak centang persetujuan, dan judul bagian.
 
@@ -31,7 +32,7 @@ Widget kolomTeks({
   maxLength: batas,
   autofillHints: isiOtomatis,
   decoration: InputDecoration(
-    labelText: label,
+    label: LabelKolom(label),
     hintText: petunjuk,
     helperText: bantuan,
     helperMaxLines: 3,

@@ -150,8 +150,8 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
                 title: Text('${c.peringkat}. ${c.sesi.nama.isEmpty ? 'Tanpa nama' : c.sesi.nama}'),
                 subtitle: Text(
                   c.peserta
-                      ? 'Skor ${c.sesi.skorRata!.toStringAsFixed(2)}${c.kelas == null ? '' : ' · Kelas ${c.kelas}'}'
-                      : 'Skor ${c.sesi.skorRata!.toStringAsFixed(2)} · Bukan peserta program',
+                      ? 'Skor ${c.sesi.skorRata!.toStringAsFixed(2).replaceAll('.', ',')}${c.kelas == null ? '' : ' · Kelas ${c.kelas}'}'
+                      : 'Skor ${c.sesi.skorRata!.toStringAsFixed(2).replaceAll('.', ',')} · Bukan peserta program',
                 ),
               ),
             if (calon.length > tampil.length) Text('Hanya $_barisMaks teratas yang ditampilkan.', style: tema.bodySmall),

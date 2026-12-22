@@ -17,6 +17,7 @@ import '../util/bimbel/jam_server.dart' show jamServerProvider;
 import '../util/bimbel/validasi.dart' show rapiTeks;
 import '../util/profil.dart';
 import 'bimbel/foto_akun.dart';
+import 'umum.dart' show LabelKolom;
 import 'pilih_negara.dart';
 
 /// Teks persetujuan penyimpanan data di formulir profil.
@@ -347,7 +348,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       maxLines: maksBaris,
       minLines: 1,
       keyboardType: jenis ?? (maksBaris > 1 ? TextInputType.multiline : null),
-      decoration: InputDecoration(labelText: label, hintText: petunjuk, helperText: bantuan, helperMaxLines: 3, errorMaxLines: 3, counterText: ''),
+      decoration: InputDecoration(label: LabelKolom(label), hintText: petunjuk, helperText: bantuan, helperMaxLines: 3, errorMaxLines: 3, counterText: ''),
       validator: validator,
     ),
   );
@@ -365,7 +366,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       key: key,
       style: Theme.of(context).textTheme.bodyLarge,
       initialValue: daftar.contains(nilai) ? nilai : null,
-      decoration: InputDecoration(labelText: label, errorMaxLines: 3),
+      decoration: InputDecoration(label: LabelKolom(label), errorMaxLines: 3),
       // Nama panjang dipotong di kolom, tetap utuh di daftar pilihan.
       isExpanded: true,
       menuMaxHeight: 360,

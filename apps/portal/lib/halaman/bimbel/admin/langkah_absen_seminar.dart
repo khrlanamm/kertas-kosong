@@ -68,7 +68,7 @@ class _LangkahAbsenSeminarState extends ConsumerState<LangkahAbsenSeminar> {
     final ya = await konfirmasi(
       context,
       judul: 'Putar ulang kode?',
-      isi: 'Kode yang sekarang tampil langsung mati. Peserta yang belum absen harus memindai kode yang baru. Yang sudah absen tidak terpengaruh.',
+      isi: 'Kode yang sekarang tampil langsung mati. Peserta yang belum absen harus memindai kode yang baru. Yang sudah absen tidak terpengaruh. Batas waktu absen dihitung ulang dari sekarang.',
       ya: 'Putar ulang',
       bahaya: true,
     );

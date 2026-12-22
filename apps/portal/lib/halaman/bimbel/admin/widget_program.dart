@@ -584,7 +584,7 @@ class KolomAngka extends StatelessWidget {
     enabled: aktif,
     keyboardType: TextInputType.number,
     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-    decoration: InputDecoration(labelText: label, errorText: galat, helperText: bantuan, helperMaxLines: 3, errorMaxLines: 3),
+    decoration: InputDecoration(label: LabelKolom(label), errorText: galat, helperText: bantuan, helperMaxLines: 3, errorMaxLines: 3),
     onChanged: (_) => padaUbah?.call(),
   );
 }
@@ -631,7 +631,7 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
             minLines: widget.minBaris,
             maxLines: 14,
             maxLength: widget.maks,
-            decoration: InputDecoration(labelText: widget.label, helperText: 'Mendukung Markdown', alignLabelWithHint: true),
+            decoration: InputDecoration(label: LabelKolom(widget.label), helperText: 'Mendukung Markdown', alignLabelWithHint: true),
             onChanged: (_) {
               widget.padaUbah?.call();
               setState(() {});

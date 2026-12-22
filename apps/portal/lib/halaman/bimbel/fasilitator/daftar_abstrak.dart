@@ -285,7 +285,7 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
                 minLines: 1,
                 maxLines: 4,
                 maxLength: Kontrak.batasCatatanAbstrakMaks,
-                decoration: InputDecoration(labelText: 'Catatan untuk ${widget.nama} (boleh kosong)'),
+                decoration: InputDecoration(label: LabelKolom('Catatan untuk ${widget.nama} (boleh kosong)')),
               ),
               const SizedBox(height: Jarak.s1),
               if (_sudahDitinjau)

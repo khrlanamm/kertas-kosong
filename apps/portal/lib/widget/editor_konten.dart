@@ -132,7 +132,7 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
       controller: widget.controller,
       minLines: widget.minBaris,
       maxLines: widget.ringkas ? 6 : 24,
-      decoration: InputDecoration(labelText: widget.label, alignLabelWithHint: true),
+      decoration: InputDecoration(label: LabelKolom(widget.label), alignLabelWithHint: true),
       onChanged: (_) {
         widget.onChanged?.call();
         if (_pratinjau) setState(() {});
