@@ -519,7 +519,7 @@ abstract final class Kontrak {
     (id: r'ppu', nama: r'Pengetahuan dan Pemahaman Umum', singkatan: r'PPU'),
     (id: r'pbm', nama: r'Pemahaman Bacaan dan Menulis', singkatan: r'PBM'),
     (id: r'pk', nama: r'Pengetahuan Kuantitatif', singkatan: r'PK'),
-    (id: r'lbi', nama: r'Literasi dalam Bahasa Indonesia', singkatan: r'LBI'),
+    (id: r'lbi', nama: r'Literasi Ilmu Pengetahuan', singkatan: r'LIP'),
     (id: r'lbe', nama: r'Literasi dalam Bahasa Inggris', singkatan: r'LBE'),
     (id: r'pm', nama: r'Penalaran Matematika', singkatan: r'PM'),
   ];

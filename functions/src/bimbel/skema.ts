@@ -592,7 +592,7 @@ export const MAPEL_BAWAAN: readonly Mapel[] = [
   { id: "ppu", nama: "Pengetahuan dan Pemahaman Umum", singkatan: "PPU" },
   { id: "pbm", nama: "Pemahaman Bacaan dan Menulis", singkatan: "PBM" },
   { id: "pk", nama: "Pengetahuan Kuantitatif", singkatan: "PK" },
-  { id: "lbi", nama: "Literasi dalam Bahasa Indonesia", singkatan: "LBI" },
+  { id: "lbi", nama: "Literasi Ilmu Pengetahuan", singkatan: "LIP" },
   { id: "lbe", nama: "Literasi dalam Bahasa Inggris", singkatan: "LBE" },
   { id: "pm", nama: "Penalaran Matematika", singkatan: "PM" },
 ];
