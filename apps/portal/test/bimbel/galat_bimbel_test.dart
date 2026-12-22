@@ -4,7 +4,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
+import 'package:portal/halaman/bimbel/admin/widget_program.dart' show galatKonflik, pesanKonflikSimpan;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/layanan/fungsi.dart' show pesanGalat;
 
 /// Konstruktor `FirebaseFunctionsException` bertanda protected; subkelas tes boleh memakainya.
 class _GalatFungsi extends FirebaseFunctionsException {
@@ -50,6 +52,29 @@ void main() {
 
     test('peta mencakup semua kode yang disebut kontrak', () {
       expect(GalatBimbel.pesanPerKode.keys, containsAll(harapan.keys));
+    });
+  });
+
+  // SDK JavaScript Firebase 13 menempelkan status HTTP ke pesan callable. Yang diterima portal di peramban bukan pesan server
+  // apa adanya, jadi akhirannya dibuang sebelum ditampilkan atau dibandingkan.
+  group('akhiran status HTTP dari SDK web', () {
+    test('dibuang dari pesan yang ditampilkan', () {
+      for (final (kode, status) in [('failed-precondition', 400), ('permission-denied', 403), ('aborted', 409)]) {
+        expect(GalatBimbel.dari(_GalatFungsi(kode, 'Kuota pendaftaran sudah penuh. [$status]')).pesan, 'Kuota pendaftaran sudah penuh.');
+        expect(pesanGalat(_GalatFungsi(kode, 'Kuota pendaftaran sudah penuh. [$status]')), 'Kuota pendaftaran sudah penuh.');
+      }
+    });
+
+    test('pesan konflik simpan tetap dikenali', () {
+      expect(galatKonflik(_GalatFungsi('aborted', '$pesanKonflikSimpan [409]')), isTrue);
+    });
+
+    test('kode huruf besar berakhiran status tidak lolos ke pengguna', () {
+      expect(GalatBimbel.dari(_GalatFungsi('internal', 'INTERNAL [500]')).pesan, 'Terjadi kesalahan di server. Coba lagi.');
+    });
+
+    test('angka dalam kurung siku di tengah pesan dibiarkan', () {
+      expect(GalatBimbel.dari(_GalatFungsi('aborted', 'Soal [123] sudah dipakai.')).pesan, 'Soal [123] sudah dipakai.');
     });
   });
 

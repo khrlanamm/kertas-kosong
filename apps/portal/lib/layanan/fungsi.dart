@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../data/model.dart';
+import 'bimbel/galat_bimbel.dart';
 
 class LayananFungsi {
   LayananFungsi(this._f);
@@ -72,11 +73,5 @@ class LayananFungsi {
   }
 }
 
-/// Pesan galat Cloud Functions untuk ditampilkan ke pengguna.
-String pesanGalat(Object e) {
-  if (e is FirebaseFunctionsException) {
-    if (e.code == 'unavailable' || e.code == 'deadline-exceeded') return 'Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.';
-    return e.message ?? 'Terjadi kesalahan (${e.code}).';
-  }
-  return 'Terjadi kesalahan: $e';
-}
+/// Pesan galat untuk ditampilkan ke pengguna. Satu aturan dengan fitur bimbel: [GalatBimbel.dari].
+String pesanGalat(Object e) => GalatBimbel.dari(e).pesan;

@@ -135,6 +135,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// Kunci chip langkah di ponsel, supaya chip aktif bisa digulir ke tengah deretan.
   final Map<String, GlobalKey> _kunciChip = {};
 
+  /// Isi langkah berpindah tempat di pohon widget saat lebar layar melewati 900 (tablet diputar, jendela diubah ukurannya).
+  /// Kunci ini memindahkan State-nya ikut serta, jadi isian yang belum disimpan tidak hilang.
+  final GlobalKey _kunciIsi = GlobalKey(debugLabel: 'isi-langkah');
+
   /// Langkah yang chipnya terakhir digulir ke tengah; null = belum, atau baru kembali dari layar lebar.
   String? _chipTengah;
 
@@ -713,6 +717,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     final tinggiHeaderPenuh = (ukuran.height - keyboard) * (lebar ? 0.55 : 0.4);
     final tinggiHeaderMaks = ringkas ? (ukuran.height - keyboard) * 0.2 : tinggiHeaderPenuh;
     final isi = NotificationListener<ScrollUpdateNotification>(
+      key: _kunciIsi,
       onNotification: (n) => !lebar && _pantauGulir(n, tinggiHeaderPenuh),
       child: _isi(p, aktif),
     );

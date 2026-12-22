@@ -74,6 +74,24 @@ void keyboardTerbuka(WidgetTester tester, double tinggi) {
 void main() {
   setUpAll(siapkanLokal);
 
+  // Editor memakai tata letak lain mulai lebar 900. Memutar tablet atau mengubah ukuran jendela tidak boleh membuang isian.
+  for (final shell in [false, true]) {
+    testWidgets('isian yang belum disimpan bertahan saat lebar melewati 900 (${shell ? 'dengan' : 'tanpa'} kerangka admin)', (tester) async {
+      await _buka(tester, lebar: 768, tinggi: 1024, shell: shell);
+      await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Judul yang belum disimpan');
+      expect(find.text('Belum disimpan'), findsWidgets);
+
+      for (final ukuran in const [Size(1024, 768), Size(768, 1024)]) {
+        tester.view.physicalSize = ukuran;
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextField, 'Judul yang belum disimpan'), findsOneWidget, reason: '$ukuran');
+        expect(find.text('Tersimpan'), findsNothing, reason: '$ukuran');
+        expect(find.text('Pindah langkah?'), findsNothing, reason: '$ukuran');
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   group('ponsel 360 x 640 dengan keyboard terbuka', () {
     testWidgets('header tertinggi: tanpa overflow dan area isi paling sedikit 150 dp', (tester) async {
       await _buka(tester, tab: 'poin');

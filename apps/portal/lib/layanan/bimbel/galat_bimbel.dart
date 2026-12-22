@@ -59,7 +59,7 @@ class GalatBimbel implements Exception {
       final sisa = details is Map && details['sisaDetik'] is num ? (details['sisaDetik'] as num).round() : null;
       return GalatBimbel(
         kode: e.code,
-        pesan: _pesanServerAtauKode(e.code, e.message),
+        pesan: _pesanServerAtauKode(e.code, tanpaStatusHttp(e.message)),
         alasan: AlasanAbsen.dari(details),
         sisaDetik: sisa,
         rincian: details is Map ? {for (final r in details.entries) '${r.key}': r.value} : const {},
@@ -73,6 +73,12 @@ class GalatBimbel implements Exception {
     }
     return const GalatBimbel(kode: 'unknown', pesan: pesanUmum);
   }
+
+  static final RegExp _statusHttp = RegExp(r'\s*\[\d{3}\]\s*$');
+
+  /// Buang status HTTP yang ditempelkan SDK JavaScript Firebase di akhir pesan callable: "Kelas penuh. [400]" menjadi
+  /// "Kelas penuh.". Tanpa ini kodenya tampil ke pengguna, dan perbandingan dengan teks persis dari server tidak pernah cocok.
+  static String? tanpaStatusHttp(String? pesan) => pesan?.replaceFirst(_statusHttp, '');
 
   static String _pesanServerAtauKode(String kode, String? pesanServer) {
     if (pesanIndonesiaPendek(pesanServer)) return pesanServer!.trim();
