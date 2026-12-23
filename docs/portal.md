@@ -85,7 +85,7 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
   - acak urutan pilihan jawaban;
   - urutan subtes tetap atau bebas;
   - hasil langsung tampil, atau baru ada setelah tryout ditutup dan skor dihitung;
-  - pembahasan dibuka setelah tryout ditutup.
+  - kunci dan pembahasan tidak pernah terbuka sendiri: admin merilisnya dengan tombol **Rilis pembahasan** di tab Hasil setelah tryout ditutup, dan bisa menariknya lagi.
 - Membatasi siapa yang boleh mengerjakan: semua siswa yang punya akun, atau hanya peserta yang diterima di satu program (diperiksa di server; tentor dan fasilitator tidak ikut sebagai siswa).
 - Tab **Pengaturan** punya tombol **Simpan perubahan** yang menempel di bawah layar, dengan keterangan "Ada perubahan yang belum disimpan." atau "Semua perubahan tersimpan.". Perubahan yang belum disimpan tetap ada saat pindah tab atau membuka editor soal. Meninggalkan editor tryout atau editor soal lewat menu, tombol kembali, atau alamat yang diketik saat masih ada perubahan memunculkan dialog **Buang perubahan?**.
 - Mengelola subtes: nama, durasi (boleh desimal, misalnya 42,5 menit), target jumlah soal, dan urutan. Di ponsel, subtes tampil sebagai deretan chip di atas daftar soal (misalnya "PU 20/20", dengan ikon peringatan bila jumlah soal belum sesuai target); tombol **Kelola subtes** membuka daftar subtes lengkap untuk menambah, mengubah, mengurutkan, atau menghapus.
@@ -234,7 +234,7 @@ Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak di
   - pengumpulan otomatis saat waktu habis.
 - Galat memuat daftar atau detail tryout tampil sebagai pesan Indonesia dengan **Coba lagi**; subtes tanpa soal punya tombol kembali ke detail tryout.
 - Subtes dikerjakan berurutan. Jika koneksi putus, peserta bisa melanjutkan dengan sisa waktu yang tetap berjalan.
-- Hasil per subtes dan halaman pembahasan: jawaban peserta, kunci, dan penjelasan.
+- Hasil per subtes, dan halaman pembahasan (jawaban peserta, kunci, dan penjelasan) setelah dirilis admin. Sebelum itu halaman tryout menulis "Kunci dan pembahasan belum dirilis panitia."
 
 ### Bantuan saat tryout berjalan
 

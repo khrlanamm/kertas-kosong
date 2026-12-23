@@ -166,6 +166,23 @@ void main() {
     });
   });
 
+  testWidgets('tryout ditutup: pembahasan hanya bisa dibuka setelah dirilis admin', (tester) async {
+    for (final dirilis in [false, true]) {
+      final ujian = Ujian(
+        id: 'u1',
+        judul: 'Tryout Contoh',
+        terbit: true,
+        buka: DateTime.utc(2027, 1, 1),
+        tutup: DateTime.utc(2027, 2, 1),
+        pengaturan: PengaturanUjian(tampilkanPembahasan: dirilis),
+      );
+      await _pasang(tester, lokasi: '/ujian/u1', ujian: Stream.value(ujian), sesi: Stream.value(const [Sesi(id: 'u1_x', uid: 'x', ujianId: 'u1', selesai: true)]));
+      expect(find.text('Lihat pembahasan'), dirilis ? findsOneWidget : findsNothing);
+      expect(find.text('Kunci dan pembahasan belum dirilis panitia.'), dirilis ? findsNothing : findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   // Tanpa sesi, tryout yang sudah selesai tampil dengan tombol Mulai.
   group('sesi peserta belum terbaca', () {
     testWidgets('gagal: galat dengan Coba lagi, bukan tombol Mulai', (tester) async {

@@ -258,7 +258,7 @@ class PengaturanUjian {
     this.acakOpsi = false,
     this.urutanBebas = false,
     this.hasilSegera = false,
-    this.tampilkanPembahasan = true,
+    this.tampilkanPembahasan = false,
     this.pengawasan = true,
     this.batasPelanggaran = 0,
     this.layarPenuh = false,
@@ -276,7 +276,7 @@ class PengaturanUjian {
   /// Jumlah benar langsung ditampilkan setelah subtes dikumpulkan.
   final bool hasilSegera;
 
-  /// Pembahasan dibuka untuk peserta setelah ujian ditutup.
+  /// Kunci dan pembahasan sudah dirilis admin (tab Hasil). Peserta melihatnya hanya bila ini benar DAN ujian sudah ditutup.
   final bool tampilkanPembahasan;
 
   /// Pengawasan: tanda air, blokir salin/klik kanan/cetak, dan catat keluar dari halaman.
@@ -299,7 +299,7 @@ class PengaturanUjian {
       acakOpsi: m['acakOpsi'] == true,
       urutanBebas: m['urutanBebas'] == true,
       hasilSegera: m['tampilkanHasil'] == 'segera',
-      tampilkanPembahasan: m['tampilkanPembahasan'] != false,
+      tampilkanPembahasan: m['tampilkanPembahasan'] == true,
     );
   }
 

@@ -95,6 +95,11 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       tampilkanPesan(context, 'Waktu tutup harus setelah waktu buka.', galat: true);
       return;
     }
+    // Rilis pembahasan diatur di tab Hasil. Tryout yang (kembali) terbuka menarik rilisnya: tanpa ini kunci terbuka sendiri begitu
+    // waktu tutup yang baru lewat.
+    final dirilis = widget.ujian.pengaturan.tampilkanPembahasan;
+    final sekarang = ref.read(detakProvider).value ?? DateTime.now();
+    final tetapDirilis = dirilis && !_tutup.isAfter(sekarang);
     setState(() => _sibuk = true);
     try {
       await ref.read(repoProvider).perbaruiUjian(widget.ujian.id, {
@@ -102,12 +107,15 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         'deskripsi': _deskripsi.text.trim(),
         'buka': Timestamp.fromDate(_buka),
         'tutup': Timestamp.fromDate(_tutup),
-        'pengaturan': _atur.keMap(),
+        'pengaturan': _atur.salin(tampilkanPembahasan: tetapDirilis).keMap(),
         'programId': _programId,
       });
       if (mounted) {
         setState(() => _aturBerubah(false));
-        tampilkanPesan(context, 'Pengaturan tersimpan.');
+        tampilkanPesan(
+          context,
+          dirilis && !tetapDirilis ? 'Pengaturan tersimpan. Pembahasan ditarik karena tryout belum ditutup.' : 'Pengaturan tersimpan.',
+        );
       }
     } catch (e) {
       if (mounted) tampilkanPesan(context, 'Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
@@ -360,11 +368,9 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                       value: _atur.hasilSegera,
                       onChanged: (v) => _tandai(() => _atur = _atur.salin(hasilSegera: v)),
                     ),
-                    SwitchListTile(
-                      title: const Text('Buka pembahasan setelah ditutup'),
-                      subtitle: const Text('Peserta bisa melihat kunci, jawabannya, dan pembahasan.'),
-                      value: _atur.tampilkanPembahasan,
-                      onChanged: (v) => _tandai(() => _atur = _atur.salin(tampilkanPembahasan: v)),
+                    const ListTile(
+                      title: Text('Kunci dan pembahasan'),
+                      subtitle: Text('Peserta baru bisa melihatnya setelah kamu merilisnya di tab Hasil, sesudah tryout ditutup.'),
                     ),
                   ],
                 ),

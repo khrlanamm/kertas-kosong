@@ -139,6 +139,8 @@ class _Isi extends StatelessWidget {
               if (selesaiSemua) _Pemberitahuan(Icons.verified, 'Kamu sudah menyelesaikan semua subtes. Terima kasih!', nada: Nada.sukses),
               if (sesi != null && tutup && !ujian.pengaturan.hasilSegera && ujian.skorDihitung == null)
                 _Pemberitahuan(Icons.hourglass_top, 'Hasil tryout sedang diproses panitia.'),
+              if (sesi != null && tutup && !admin && !ujian.pengaturan.tampilkanPembahasan)
+                const _Pemberitahuan(Icons.menu_book_outlined, 'Kunci dan pembahasan belum dirilis panitia.'),
               if (sesi != null && tutup && ujian.pengaturan.tampilkanPembahasan) ...[
                 const SizedBox(height: Jarak.s3),
                 FilledButton.icon(

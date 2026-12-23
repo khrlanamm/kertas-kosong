@@ -364,7 +364,7 @@ void main() {
             await _pasang(tester, id, lebar: l, tinggi: t, skala: skala);
             // Telusuri editor dan pratinjaunya bertahap; isi khas tiap tipe soal harus tampil.
             final h = await telusuriSemua(tester);
-            expect(h.teks, containsAll(['Tipe soal', 'Pertanyaan', 'Pembahasan (dibuka setelah tryout ditutup)', 'Simpan', 'Pratinjau (seperti dilihat peserta, dengan kunci)', ...isiTipe[id]!]), reason: id);
+            expect(h.teks, containsAll(['Tipe soal', 'Pertanyaan', 'Pembahasan (tampil setelah dirilis)', 'Simpan', 'Pratinjau (seperti dilihat peserta, dengan kunci)', ...isiTipe[id]!]), reason: id);
           });
         }
       }
