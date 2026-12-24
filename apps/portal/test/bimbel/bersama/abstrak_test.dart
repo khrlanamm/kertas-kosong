@@ -225,7 +225,7 @@ void main() {
         'teks': _teks(120),
         'tautan': 'https://contoh.org/ringkasan',
       });
-      expect(find.text('Abstrak terkirim. Panitia akan meninjaunya.'), findsOneWidget);
+      expect(find.text('Abstrak terkirim. Fasilitator kelasmu akan meninjaunya.'), findsOneWidget);
     });
 
     testWidgets('tautan kosong tidak dikirim sebagai kunci', (tester) async {

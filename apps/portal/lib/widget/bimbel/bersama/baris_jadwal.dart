@@ -10,7 +10,7 @@ import 'komponen_umum.dart';
 import 'provider_bersama.dart';
 
 /// Label kelas lain untuk peserta: boleh ikut, poin tetap dihitung.
-const String labelLintasKelas = 'Lintas kelas — boleh ikut';
+const String labelLintasKelas = 'Lintas kelas, boleh ikut';
 
 /// Penanda kecil dengan ikon dan teks, berwarna menurut [nada].
 class _Penanda extends StatelessWidget {

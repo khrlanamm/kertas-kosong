@@ -351,7 +351,7 @@ void main() {
         }
         await _pasang(tester, programSeminar(), lebar: lebar, tinggi: tinggi, skala: skala);
         final s = await telusuriSemua(tester);
-        expect(s.teks, containsAll(['Pendaftaran Peserta', 'Siswa yang ikut acara.', 'Kuota peserta', 'Salin tautan peserta', 'Simpan']));
+        expect(s.teks, containsAll(['Pendaftaran Peserta', 'Orang yang ikut acara.', 'Kuota peserta', 'Salin tautan peserta', 'Simpan']));
         expect(s.ada('Pendaftaran Tentor'), isFalse, reason: 'seminar hanya menerima peserta');
       });
     }

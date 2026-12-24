@@ -18,7 +18,7 @@ import '../../../widget/saringan.dart';
 import '../../../widget/umum.dart';
 
 /// Jadwal program (`/jadwal`): pertemuan KEDUA kelas per fase, lalu per mapel. Kelas sendiri disorot, kelas lain berlabel
-/// "Lintas kelas — boleh ikut". Filter kelas (peserta mulai dari kelasnya sendiri), mapel, dan chip fase (mulai dari fase
+/// "Lintas kelas, boleh ikut". Filter kelas (peserta mulai dari kelasnya sendiri), mapel, dan chip fase (mulai dari fase
 /// yang sedang berjalan). Tombol Meet untuk anggota diterima dan admin (aktif 15 menit
 /// sebelum mulai). Tanpa Scaffold sendiri: bilah atas dan menu disediakan `AnggotaShell`. Admin tanpa keanggotaan
 /// memilih program lewat pemilih di atas layar dan melihat semua kelas.

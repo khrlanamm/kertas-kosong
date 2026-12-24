@@ -121,6 +121,6 @@ List<Lencana> hitungLencana(
     _bertahap(KodeLencana.penjelajah, 'Penjelajah', 'Hadir di setiap mapel yang diajarkan.', jelajahAda, jelajahTuntut),
     _biner(KodeLencana.lintasKelas, 'Lintas kelas', 'Hadir di pertemuan kelas lain.', hadir.any((a) => a.lintas)),
     _biner(KodeLencana.dapatBonus, 'Dapat bonus', 'Mendapat poin bonus dari fasilitator.', hadir.any((a) => a.bonus > 0)),
-    _biner(KodeLencana.abstrakDiterima, 'Abstrak diterima', 'Abstrakmu diterima tim pengajar.', abstrakDiterima > 0),
+    _biner(KodeLencana.abstrakDiterima, 'Abstrak diterima', 'Abstrakmu diterima fasilitator.', abstrakDiterima > 0),
   ];
 }

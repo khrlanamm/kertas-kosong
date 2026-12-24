@@ -409,7 +409,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
         PeranProgram.fasilitator => Icons.support_agent_outlined,
       },
       keterangan: switch (peran) {
-        PeranProgram.peserta => _p.bimbel ? 'Siswa yang ikut kelas bimbel.' : 'Siswa yang ikut acara.',
+        PeranProgram.peserta => _p.bimbel ? 'Siswa yang ikut kelas bimbel.' : 'Orang yang ikut acara.',
         PeranProgram.tentor => 'Pengajar mapel. Dipilih dan ditempatkan oleh panitia.',
         PeranProgram.fasilitator => 'Pendamping kelas yang membuka absen. Dipilih dan ditempatkan oleh panitia.',
       },

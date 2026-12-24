@@ -500,7 +500,7 @@ enum AlasanAbsen {
   belumDapatKelas(Kontrak.alasanAbsenBelumDapatKelas, 'Kelasmu belum ditentukan panitia.'),
   absenTutup(Kontrak.alasanAbsenAbsenTutup, 'Absen belum dibuka atau sudah ditutup.'),
   terlaluBanyak(Kontrak.alasanAbsenTerlaluBanyak, 'Terlalu banyak percobaan. Minta fasilitator membuka ulang absen.'),
-  terkunci(Kontrak.alasanAbsenTerkunci, 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.'),
+  terkunci(Kontrak.alasanAbsenTerkunci, 'Terlalu banyak percobaan. Coba lagi dalam beberapa menit.'),
   kodeTidakValid(Kontrak.alasanAbsenKodeTidakValid, 'Kode tidak valid atau sudah kedaluwarsa.'),
 
   /// Abstrak peserta untuk pertemuan ini sudah diterima (A-108: satu pertemuan, satu jenis poin). Tidak bisa dicoba lagi.

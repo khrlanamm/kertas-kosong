@@ -82,7 +82,7 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
                 ),
                 const SizedBox(height: Jarak.s4),
                 if (menunggu.isEmpty)
-                  const Kosong(ikon: Icons.task_alt_outlined, judul: 'Tidak ada abstrak menunggu', pesan: 'Abstrak yang dikirim peserta tidak hadir akan muncul di sini.')
+                  const Kosong(ikon: Icons.task_alt_outlined, judul: 'Tidak ada abstrak menunggu', pesan: 'Abstrak dari peserta yang tidak hadir akan muncul di sini.')
                 else
                   for (final a in menunggu)
                     Padding(

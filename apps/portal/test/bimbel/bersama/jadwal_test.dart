@@ -5,6 +5,7 @@ import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_jadwal.dart';
+import 'package:portal/widget/bimbel/bersama/baris_jadwal.dart' show labelLintasKelas;
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -142,7 +143,7 @@ void main() {
       await _lihatSemua(tester);
       // Empat pertemuan kelas A (satu belum dijadwalkan) dan empat kelas B.
       expect(find.text('Kelasmu'), findsNWidgets(4));
-      expect(find.text('Lintas kelas — boleh ikut'), findsNWidgets(4));
+      expect(find.text(labelLintasKelas), findsNWidgets(4));
     });
 
     testWidgets('kelas sendiri ditempatkan lebih dulu dalam kartu mapel', (tester) async {
@@ -156,7 +157,7 @@ void main() {
     testWidgets('peserta menunggu dan tanpa kelas tidak mendapat sorotan atau label lintas', (tester) async {
       await _pasang(tester, anggota: anggotaUji(PeranProgram.peserta, tanpaKelas: true));
       expect(find.text('Kelasmu'), findsNothing);
-      expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
+      expect(find.text(labelLintasKelas), findsNothing);
     });
 
     testWidgets('ketuk Lihat detail membuka halaman pertemuan', (tester) async {
@@ -229,7 +230,7 @@ void main() {
       expect(find.text('Sesi PK A fase 2'), findsOneWidget);
       expect(find.text('Sesi PU A fase 1'), findsNothing);
       expect(find.text('Sesi PU B fase 2'), findsNothing);
-      expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
+      expect(find.text(labelLintasKelas), findsNothing);
     });
 
     testWidgets('chip fase berpindah fase, Semua fase menampilkan semuanya', (tester) async {
@@ -248,7 +249,7 @@ void main() {
       await _pasang(tester);
       await _lihatSemua(tester);
       expect(find.text('Sesi PU B fase 2'), findsOneWidget);
-      expect(find.text('Lintas kelas — boleh ikut'), findsNWidgets(4));
+      expect(find.text(labelLintasKelas), findsNWidgets(4));
     });
 
     testWidgets('di luar semua fase: mulai dari Semua fase', (tester) async {
@@ -272,7 +273,7 @@ void main() {
       await _lihatSemua(tester);
       await pilih(tester, 'Semua kelas', 'Kelas B');
       expect(find.text('Kelasmu'), findsNothing);
-      expect(find.text('Lintas kelas — boleh ikut'), findsNWidgets(4));
+      expect(find.text(labelLintasKelas), findsNWidgets(4));
     });
 
     testWidgets('filter mapel menyisakan satu mapel', (tester) async {
@@ -369,7 +370,7 @@ void main() {
       await _lihatSemua(tester);
       expect(find.text('Kelas yang kamu ampu'), findsNWidgets(2));
       expect(find.text('Kelasmu'), findsNothing);
-      expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
+      expect(find.text(labelLintasKelas), findsNothing);
     });
 
     testWidgets('fasilitator melihat tombol Meet', (tester) async {
@@ -392,7 +393,7 @@ void main() {
       // Admin tanpa kelas: semua kelas sejak awal.
       expect(find.widgetWithText(DropdownButtonFormField<String>, 'Semua kelas'), findsOneWidget);
       expect(find.text('Kelasmu'), findsNothing);
-      expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
+      expect(find.text(labelLintasKelas), findsNothing);
       expect(find.text('Kelas A'), findsWidgets);
       expect(find.text('Kelas B'), findsWidgets);
     });
@@ -416,7 +417,7 @@ void main() {
           await tester.pump();
 // Telusuri seluruh jadwal bertahap supaya setiap baris dibangun dan diukur, lalu tegaskan isinya memang ada.
           final h = await telusuriSemua(tester);
-          expect(h.teks, containsAll(['Fase 1', 'Sesi PU A fase 1', 'Sesi PK A fase 1', 'Kelasmu', 'Lintas kelas — boleh ikut', 'Fase 2', 'Buka Google Meet', 'Absen terbuka', 'Sesi PK B fase 2']));
+          expect(h.teks, containsAll(['Fase 1', 'Sesi PU A fase 1', 'Sesi PK A fase 1', 'Kelasmu', labelLintasKelas, 'Fase 2', 'Buka Google Meet', 'Absen terbuka', 'Sesi PK B fase 2']));
           expect(h.posisiAkhir, h.maksimum);
         });
       }

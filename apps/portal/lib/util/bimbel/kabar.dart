@@ -357,7 +357,7 @@ List<String> galatFormulirEditor(FormulirKabar f) {
     if (p.keterangan.trim().length > Kontrak.batasKabarKeteranganMaks) g.add('$nama: keterangan paling banyak ${Kontrak.batasKabarKeteranganMaks} karakter.');
     if (p.jenis == JenisPertanyaan.pilihan) {
       if (p.opsi.length < Kontrak.batasKabarOpsiMin || p.opsi.length > Kontrak.batasKabarOpsiMaks) {
-        g.add('$nama: Pertanyaan pilihan butuh ${Kontrak.batasKabarOpsiMin} sampai ${Kontrak.batasKabarOpsiMaks} opsi.');
+        g.add('$nama: pilihan butuh ${Kontrak.batasKabarOpsiMin} sampai ${Kontrak.batasKabarOpsiMaks} opsi.');
       }
       for (final o in p.opsi) {
         if (o.label.trim().isEmpty) {
@@ -378,7 +378,7 @@ List<String> galatFormulirEditor(FormulirKabar f) {
     if (t != null) {
       final rujukan = sebelumnya[t.id];
       if (rujukan == null || rujukan.jenis != JenisPertanyaan.pilihan || rujukan.bersyarat) {
-        g.add('$nama: Pertanyaan bersyarat hanya boleh merujuk pertanyaan pilihan sebelumnya yang tidak bersyarat.');
+        g.add('$nama: syarat tampil hanya boleh merujuk pertanyaan pilihan sebelumnya yang tidak bersyarat.');
       } else if (!rujukan.opsi.any((o) => o.id == t.nilai)) {
         g.add('$nama: pilih jawaban yang membuat pertanyaan ini tampil.');
       }

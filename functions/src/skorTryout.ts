@@ -267,7 +267,7 @@ async function hitungIrt(db: Firestore, ujianId: string, ujian: Ujian, oleh: str
   const matriks = await bacaMatriks(db, ujianId, ujian, Date.now());
   if (matriks.berjalanSampai !== null) {
     const menit = Math.max(1, Math.ceil((matriks.berjalanSampai - Date.now()) / 60_000));
-    throw new HttpsError("failed-precondition", `Masih ada peserta yang mengerjakan. Coba lagi sekitar ${menit} menit lagi.`);
+    throw new HttpsError("failed-precondition", `Masih ada peserta yang mengerjakan. Coba lagi dalam sekitar ${menit} menit.`);
   }
   if (matriks.peserta.every((p) => Object.keys(p.pola).length === 0)) throw new HttpsError("failed-precondition", "Belum ada peserta yang mengerjakan tryout ini.");
   if (matriks.peserta.length > PESERTA_MAKS) {

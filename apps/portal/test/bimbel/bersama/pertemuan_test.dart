@@ -9,6 +9,7 @@ import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
+import 'package:portal/widget/bimbel/bersama/baris_jadwal.dart' show labelLintasKelas;
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -113,7 +114,7 @@ void main() {
 
     testWidgets('peserta kelas lain diberi label lintas kelas', (tester) async {
       await _pasang(tester, anggota: anggotaUji(PeranProgram.peserta, kelas: 'B'));
-      expect(find.text('Lintas kelas — boleh ikut'), findsOneWidget);
+      expect(find.text(labelLintasKelas), findsOneWidget);
     });
 
     testWidgets('tidak ditemukan: kosong ramah dan tombol ke jadwal', (tester) async {
@@ -364,7 +365,7 @@ void main() {
         tambahan: (r) => r.isiProgram(idProgramContoh, programUji()),
       );
       expect(find.text('Buka Google Meet'), findsNothing);
-      expect(find.text('Lintas kelas — boleh ikut'), findsNothing);
+      expect(find.text(labelLintasKelas), findsNothing);
     });
 
     testWidgets('admin mendapat Meet dan tombol layar QR', (tester) async {

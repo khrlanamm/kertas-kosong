@@ -23,11 +23,11 @@ import 'pilih_negara.dart';
 
 /// Teks persetujuan penyimpanan data di formulir profil.
 const String teksSetujuProfil =
-    'Saya setuju data ini digunakan Komunitas Kertas Kosong untuk keperluan bimbel, tryout, dan kegiatan komunitas, sesuai '
+    'Aku setuju data ini digunakan Komunitas Kertas Kosong untuk keperluan bimbel, tryout, dan kegiatan komunitas, sesuai '
     'kebijakan privasi.';
 
 /// Teks izin orang tua di formulir profil, hanya untuk pemilik akun di bawah 18 tahun.
-const String teksIzinWaliProfil = 'Usia saya di bawah 18 tahun dan orang tua atau wali saya sudah mengizinkan.';
+const String teksIzinWaliProfil = 'Usiaku di bawah 18 tahun dan orang tua atau waliku sudah mengizinkan.';
 
 /// Penyimpanan ditahan karena domisili belum bisa dipilih.
 const String pesanWilayahBelumDimuat = 'Domisili belum bisa dipilih karena daftar wilayah belum termuat. Tunggu sebentar atau tekan Coba lagi.';

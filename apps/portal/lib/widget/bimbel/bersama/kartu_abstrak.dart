@@ -345,7 +345,7 @@ class _FormAbstrakState extends ConsumerState<FormAbstrak> {
       _aturMenulis(false);
       tampilkanPesan(
         context,
-        status == StatusAbstrak.diterima ? 'Abstrakmu diterima.' : 'Abstrak terkirim. Panitia akan meninjaunya.',
+        status == StatusAbstrak.diterima ? 'Abstrakmu diterima.' : 'Abstrak terkirim. Fasilitator kelasmu akan meninjaunya.',
       );
       widget.padaSelesai();
     } catch (e) {
