@@ -21,7 +21,9 @@ final bankSoalSayaProvider = StreamProvider<List<SoalBank>>((ref) async* {
   yield* ref.watch(repoBimbelProvider).pantauBankSoalSaya(user.uid);
 }, retry: _tanpaUlang);
 
-/// Semua butir (admin), terbaru dulu, paling banyak 300. Dilepas saat layarnya ditutup dan dibangun ulang saat akun berganti.
+/// Semua butir (admin), terbaru dulu, paling banyak `Kontrak.batasLimitBankSoal`. Satu-satunya sumber layar bank soal admin
+/// (nomor, jumlah, dan filter dihitung di klien, lihat modul_bank.dart). Dilepas saat layarnya ditutup dan dibangun ulang saat
+/// akun berganti.
 final bankSoalSemuaProvider = StreamProvider.autoDispose<List<SoalBank>>(
   (ref) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauBankSoalSemua()),
   retry: _tanpaUlang,
@@ -32,37 +34,6 @@ final bankSoalSatuProvider = StreamProvider.autoDispose.family<SoalBank?, String
   (ref, id) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauBankSoalSatu(id)),
   retry: _tanpaUlang,
 );
-
-/// Saringan antrean admin. [status] null berarti semua status; [mapel] null berarti semua mapel.
-class SaringanBank {
-  const SaringanBank({this.status, this.mapel});
-
-  final StatusBank? status;
-  final String? mapel;
-
-  @override
-  bool operator ==(Object other) => other is SaringanBank && other.status == status && other.mapel == mapel;
-
-  @override
-  int get hashCode => Object.hash(status, mapel);
-}
-
-/// Daftar antrean admin menurut [SaringanBank]. Memakai kueri registri yang cocok: status saja, mapel dan status, atau semua.
-/// Mapel tanpa status (tab Semua) disaring di klien karena registri tidak punya kueri itu.
-///
-/// `autoDispose`: tiap kombinasi saringan punya pendengar sendiri, jadi pendengar kombinasi yang sudah ditinggalkan admin harus
-/// dilepas (bukan menumpuk sampai tab ditutup). Dibangun ulang saat akun berganti.
-final bankSoalAntreanProvider = StreamProvider.autoDispose.family<List<SoalBank>, SaringanBank>((ref, f) {
-  return alirAkun(ref, () {
-    final repo = ref.watch(repoBimbelProvider);
-    final status = f.status;
-    final mapel = f.mapel;
-    if (status != null && mapel != null) return repo.pantauBankSoalMapelStatus(mapel, status);
-    if (status != null) return repo.pantauBankSoalStatus(status);
-    if (mapel != null) return repo.pantauBankSoalSemua().map((d) => [for (final s in d) if (s.mapel == mapel) s]);
-    return repo.pantauBankSoalSemua();
-  });
-}, retry: _tanpaUlang);
 
 /// Pemilih gambar pengganti untuk tes (null memakai dialog berkas sistem).
 final pemilihGambarBankProvider = Provider<PemilihGambar?>((ref) => null);
@@ -75,6 +46,14 @@ String namaMapelBank(String id, [Iterable<ProgramBimbel> program = const []]) {
   }
   for (final m in Mapel.bawaan) {
     if (m.id == id) return m.nama;
+  }
+  return id;
+}
+
+/// Singkatan mapel untuk ruang sempit (mis. "PU"), atau namanya bila tidak punya singkatan.
+String singkatanMapelBank(String id, [Iterable<ProgramBimbel> program = const []]) {
+  for (final m in [for (final p in program) ?p.mapelId(id), ...Mapel.bawaan]) {
+    if (m.id == id && m.tampil.isNotEmpty) return m.tampil;
   }
   return id;
 }

@@ -218,6 +218,9 @@ void main() {
       expect(Rute.ujianKerjakan('u1', 'pu'), '/ujian/u1/kerjakan/pu');
       expect(Rute.ujianPembahasan('u1'), '/ujian/u1/pembahasan');
       expect(Rute.adminBankSoalDetail('s1'), '/admin/bank-soal/s1');
+      expect(Rute.adminBankSoalDetail('s1', status: 'draf', pakai: 'belum'), '/admin/bank-soal/s1?status=draf&pakai=belum');
+      expect(Rute.adminBankSoalDetail('baru', mapel: 'pu'), '/admin/bank-soal/baru?mapel=pu');
+      expect(Rute.adminBankSoalMapel('pu'), '/admin/bank-soal?mapel=pu');
       expect(Rute.adminProgramEditor('p1'), '/admin/program/p1');
       expect(Rute.adminProgramEditor('p1', langkah: 'jadwal'), '/admin/program/p1?tab=jadwal');
       expect(Rute.adminProgramEditor('p1', langkah: ''), '/admin/program/p1');

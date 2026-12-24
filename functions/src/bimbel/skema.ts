@@ -447,6 +447,8 @@ export const BATAS = {
   alumniFotoMaksByte: 1 * MiB,
   alumniFotoSisiMaks: 1080, // sisi foto persegi hasil potong di klien; server tidak memakainya
   limitAlumni: 300,
+  // Seluruh bank soal di layar admin (A-188): nomor, jumlah per status, dan filter dihitung di klien dari satu kueri.
+  limitBankSoal: 1000,
   // Kabar dan formulir (A-130)
   kabarJudulMin: 3,
   kabarJudulMaks: 120,
@@ -4885,7 +4887,7 @@ export const KUERI_KLIEN: readonly KueriKlien[] = [
     limit: BATAS.limitDaftar300,
     indeks: "penulisUid:ASC,diperbarui:DESC",
   },
-  { id: "bankSoalSemua", jalur: "bank_soal", filter: [], urutan: ["diperbarui desc"], limit: BATAS.limitDaftar300, indeks: "" },
+  { id: "bankSoalSemua", jalur: "bank_soal", filter: [], urutan: ["diperbarui desc"], limit: BATAS.limitBankSoal, indeks: "" },
   {
     id: "bankSoalStatus",
     jalur: "bank_soal",

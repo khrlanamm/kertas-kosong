@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart';
+import 'package:portal/halaman/bimbel/banksoal/modul_bank.dart';
 import 'package:portal/halaman/bimbel/banksoal/penyedia_bank.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
@@ -32,7 +32,7 @@ Future<void> tunggu() async {
 
 /// Satu provider data yang diuji: cara membacanya, cara mengisi sumbernya, dan apakah harus dilepas saat tak ditonton.
 class _Kasus {
-  _Kasus(this.nama, this.provider, this.isi, {this.dilepas = true});
+  _Kasus(this.nama, this.provider, this.isi, {this.dilepas = true, this.pendengar = 1});
 
   final String nama;
   final ProviderListenable<AsyncValue<Object?>> Function() provider;
@@ -40,6 +40,9 @@ class _Kasus {
 
   /// `autoDispose`: pendengarnya harus dilepas begitu tidak ada yang menonton.
   final bool dilepas;
+
+  /// Pendengar Firestore yang dibuka selama provider ditonton.
+  final int pendengar;
 }
 
 const _pid = 'p1';
@@ -55,17 +58,8 @@ List<_Kasus> _semuaKasus() => [
   // Daftar program terbit dipakai bergantian oleh halaman daftar dan halaman daftar peran: tidak perlu dilepas.
   _Kasus('programTerbitBimbelProvider', () => programTerbitBimbelProvider, (d) => d.repo.isiProgramTerbit([programContoh()]), dilepas: false),
   _Kasus('bankSoalSemuaProvider', () => bankSoalSemuaProvider, (d) => d.repo.isiBankSoalSemua([soalBankContoh()])),
-  _Kasus(
-    'bankSoalAntreanProvider (status)',
-    () => bankSoalAntreanProvider(const SaringanBank(status: StatusBank.diajukan)),
-    (d) => d.repo.isiBankSoalStatus(StatusBank.diajukan, [soalBankContoh()]),
-  ),
-  _Kasus(
-    'bankSoalAntreanProvider (mapel dan status)',
-    () => bankSoalAntreanProvider(const SaringanBank(status: StatusBank.diajukan, mapel: 'pk')),
-    (d) => d.repo.isiBankSoalMapelStatus('pk', StatusBank.diajukan, [soalBankContoh()]),
-  ),
-  _Kasus('bankSoalAntreanProvider (mapel saja)', () => bankSoalAntreanProvider(const SaringanBank(mapel: 'pk')), (d) => d.repo.isiBankSoalSemua([soalBankContoh()])),
+  // Bank soal dan daftar program (urutan mapel).
+  _Kasus('susunanBankProvider', () => susunanBankProvider, (d) => d.repo.isiBankSoalSemua([soalBankContoh()]), pendengar: 2),
 ];
 
 (DuniaAkun, ProviderContainer) _siapkan(_Kasus kasus) {
@@ -139,7 +133,7 @@ void main() {
           dunia.masuk('uid-a');
           final p = _pantau(c, kasus.provider());
           await tunggu();
-          expect(dunia.penjaga.aktif, 1, reason: 'syarat tes: pendengar hidup selama ditonton');
+          expect(dunia.penjaga.aktif, kasus.pendengar, reason: 'syarat tes: pendengar hidup selama ditonton');
           p.tutup();
           await tunggu();
           expect(dunia.penjaga.aktif, 0, reason: 'pendengar menumpuk walau layarnya sudah ditutup');

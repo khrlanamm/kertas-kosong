@@ -8,12 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart' show Keanggotaan;
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/model.dart' show Subtes, Ujian;
-import 'package:portal/data/providers.dart' show semuaUjianProvider;
+import 'package:portal/data/model.dart' show Soal, Subtes, Ujian;
+import 'package:portal/data/providers.dart' show semuaUjianProvider, soalProvider;
 import 'package:portal/halaman/bimbel/admin/halaman_bank_soal.dart';
 import 'package:portal/halaman/bimbel/admin/halaman_tinjau_soal.dart';
 import 'package:portal/halaman/bimbel/banksoal/halaman_editor_soal_saya.dart';
 import 'package:portal/halaman/bimbel/banksoal/halaman_soal_saya.dart';
+import 'package:portal/halaman/bimbel/banksoal/modul_bank.dart';
 import 'package:portal/halaman/bimbel/banksoal/penyedia_bank.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_bank.dart';
@@ -172,18 +173,23 @@ GoRouter routerBank({required String awal}) => GoRouter(
     GoRoute(path: '/soal-saya', builder: (context, state) => const Scaffold(body: HalamanSoalSaya())),
     GoRoute(
       path: '/admin/bank-soal',
-      builder: (context, state) => const HalamanBankSoalAdmin(),
+      builder: (context, state) => HalamanBankSoalAdmin(mapel: state.uri.queryParameters['mapel']),
       routes: [
         GoRoute(
           path: ':soalId',
           onExit: tanyaBuangSuntingan,
           builder: (context, state) => HalamanTinjauSoal(
-            key: ValueKey(state.pathParameters['soalId']),
             soalId: state.pathParameters['soalId']!,
             mapel: state.uri.queryParameters['mapel'],
+            filter: FilterBank.dariQuery(state.uri.queryParameters),
           ),
         ),
       ],
+    ),
+    // Editor tryout palsu: tujuan ketukan "Dipakai di".
+    GoRoute(
+      path: '/admin/ujian/:id/soal/:soal',
+      builder: (context, state) => Scaffold(body: Text('editor ${state.pathParameters['id']} ${state.pathParameters['soal']}')),
     ),
   ],
 );
@@ -199,6 +205,7 @@ Future<HasilPasang> pasangBank(
   FakeFungsiBimbel? fungsi,
   FakeTulisBank? tulis,
   List<Ujian>? ujian,
+  Map<String, List<Soal>> soalUjian = const {},
   PemilihGambar? pemilih,
   double lebar = 390,
   double tinggi = 844,
@@ -226,6 +233,8 @@ Future<HasilPasang> pasangBank(
     penggunaPalsu(penggunaContoh(admin: admin, uid: uid, nama: anggota?.nama ?? 'Admin Contoh')),
     tulisBankProvider.overrideWithValue(t),
     semuaUjianProvider.overrideWith((ref) => Stream.value(ujian ?? [ujianContoh()])),
+    // Tryout tanpa isi di sini gagal dimuat, seperti saat jaringan putus: letak soal tidak diketahui.
+    soalProvider.overrideWith((ref, id) => soalUjian[id] == null ? Stream.error(StateError('soal $id tidak disiapkan')) : Stream.value(soalUjian[id]!)),
     if (pemilih != null) pemilihGambarBankProvider.overrideWithValue(pemilih),
   ];
   await pasangRouter(tester, router, override, lebar: lebar, tinggi: tinggi, skala: skala, tunggu: tunggu);

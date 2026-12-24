@@ -21,6 +21,7 @@ import 'halaman/bimbel/admin/halaman_tinjau_soal.dart';
 import 'halaman/bimbel/anggota_shell.dart';
 import 'halaman/bimbel/banksoal/halaman_editor_soal_saya.dart';
 import 'halaman/bimbel/banksoal/halaman_soal_saya.dart';
+import 'halaman/bimbel/banksoal/modul_bank.dart' show FilterBank;
 import 'halaman/bimbel/bersama/halaman_jadwal.dart';
 import 'halaman/bimbel/bersama/halaman_perpustakaan.dart';
 import 'halaman/bimbel/bersama/halaman_peringkat.dart';
@@ -284,16 +285,17 @@ List<RouteBase> tabelRute() => [
       ),
       GoRoute(
         path: Rute.adminBankSoal,
-        builder: (context, state) => const HalamanBankSoalAdmin(),
+        builder: (context, state) => HalamanBankSoalAdmin(mapel: state.uri.queryParameters['mapel']),
         routes: [
           GoRoute(
             path: ':soalId',
             // Termasuk soal baru buatan admin: perubahan belum disimpan tidak hilang tanpa konfirmasi.
             onExit: tanyaBuangSuntingan,
+            // Tanpa key per soal: halaman yang sama dipakai saat berpindah nomor, jadi panel nomornya tidak ikut dibangun ulang.
             builder: (context, state) => HalamanTinjauSoal(
-              key: ValueKey(state.pathParameters['soalId']),
               soalId: state.pathParameters['soalId']!,
               mapel: state.uri.queryParameters['mapel'],
+              filter: FilterBank.dariQuery(state.uri.queryParameters),
             ),
           ),
         ],

@@ -220,15 +220,23 @@ class UbinIkon extends StatelessWidget {
   );
 }
 
-void tampilkanPesan(BuildContext context, String pesan, {bool galat = false}) =>
-    tampilkanPesanDi(ScaffoldMessenger.of(context), pesan, galat: galat);
+void tampilkanPesan(BuildContext context, String pesan, {bool galat = false, double diAtas = 0}) =>
+    tampilkanPesanDi(ScaffoldMessenger.of(context), pesan, galat: galat, diAtas: diAtas);
 
 /// Seperti [tampilkanPesan], untuk aksi yang halamannya bisa sudah dilepas saat hasilnya datang: ambil [penyampai] sebelum
-/// menunggu.
-void tampilkanPesanDi(ScaffoldMessengerState penyampai, String pesan, {bool galat = false}) {
+/// menunggu. [diAtas]: tinggi bilah tombol di dasar halaman, supaya pesan tampil di atasnya dan tombolnya tetap bisa ditekan.
+void tampilkanPesanDi(ScaffoldMessengerState penyampai, String pesan, {bool galat = false, double diAtas = 0}) {
   penyampai
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(pesan), backgroundColor: galat ? Warna.salah : null, behavior: SnackBarBehavior.floating));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(pesan),
+        backgroundColor: galat ? Warna.salah : null,
+        behavior: SnackBarBehavior.floating,
+        // Jarak bawaan pesan mengambang (15, 5, 15, 10) ditambah tinggi bilah.
+        margin: diAtas > 0 ? EdgeInsets.fromLTRB(15, 5, 15, 10 + diAtas) : null,
+      ),
+    );
 }
 
 /// Ketikan konfirmasi cocok dengan [kata]: spasi di tepi dan huruf besar atau kecil diabaikan. Dipakai semua dialog

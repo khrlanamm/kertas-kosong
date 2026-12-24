@@ -1,10 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
+import 'package:portal/data/model.dart' show Soal, Subtes, TipeSoal, Ujian;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/editor_konten.dart';
+import 'package:portal/widget/kotak_nomor.dart';
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -24,13 +27,13 @@ Future<HasilPasang> _pasang(
   String id, {
   List<SoalBank>? soal,
   FakeTulisBank? tulis,
-  double lebar = 390,
-  double tinggi = 844,
+  double lebar = 1280,
+  double tinggi = 800,
   double skala = 1.0,
   bool tunggu = true,
   PemilihGambar? pemilih,
-  List<SoalBank>? antrean,
-  Map<String, List<SoalBank>> antreanMapel = const {},
+  List<Ujian>? ujian,
+  Map<String, List<Soal>> soalUjian = const {},
 }) => pasangBank(
   tester,
   awal: '/admin/bank-soal/$id',
@@ -41,17 +44,39 @@ Future<HasilPasang> _pasang(
   tinggi: tinggi,
   skala: skala,
   tunggu: tunggu,
+  ujian: ujian,
+  soalUjian: soalUjian,
   isi: (r) {
     if (soal != null) r.isiBankSoalSemua(soal);
-    for (final s in StatusBank.values) {
-      r.isiBankSoalStatus(s, const []);
-    }
-    if (antrean != null) r.isiBankSoalStatus(StatusBank.diajukan, antrean);
-    for (final MapEntry(key: mapel, value: daftar) in antreanMapel.entries) {
-      r.isiBankSoalMapelStatus(mapel, StatusBank.diajukan, daftar);
-    }
   },
 );
+
+/// Soal lengkap bernomor: [menit] menentukan urutannya di mapel.
+SoalBank _n(String id, StatusBank status, int menit, {String mapel = 'pk', bool admin = true, List<String> dipakai = const []}) => butirLengkap(
+  id,
+  status,
+  teks: 'Isi soal $id',
+  timpa: {
+    'mapel': mapel,
+    'dibuat': Timestamp.fromDate(DateTime.utc(2027, 1, 1, 0, menit)),
+    if (admin) 'programId': null,
+    'dipakaiDi': [
+      for (final u in dipakai) {'ujianId': u, 'soalId': 'b-$id'},
+    ],
+  },
+);
+
+/// PK: 1 n1 draf, 2 n2 disetujui, 3 n3 draf, 4 n4 draf tentor. PM: 1 m1 diajukan, 2 m2 disetujui.
+List<SoalBank> _bernomor() => [
+  _n('n1', StatusBank.draf, 1),
+  _n('n2', StatusBank.disetujui, 2),
+  _n('n3', StatusBank.draf, 3),
+  _n('n4', StatusBank.draf, 4, admin: false),
+  _n('m1', StatusBank.diajukan, 1, mapel: 'pm', admin: false),
+  _n('m2', StatusBank.disetujui, 2, mapel: 'pm'),
+];
+
+Finder _nomor(String id) => find.byKey(ValueKey('nomor-$id'));
 
 final _semua = [_diajukan(), _diajukanTanpaKunci(), _revisi(), _disetujui(), _draf(), _drafAdmin()];
 
@@ -78,8 +103,8 @@ void main() {
     testWidgets('soal diajukan: pratinjau seperti peserta dengan kunci dan pembahasan', (tester) async {
       await _pasang(tester, 'd1', soal: _semua);
       expect(find.text('Tinjau soal'), findsOneWidget);
-      expect(find.text('Diajukan'), findsOneWidget);
-      expect(find.text('Pengetahuan Kuantitatif'), findsOneWidget);
+      expect(find.text('Diajukan'), findsWidgets);
+      expect(find.text('Pengetahuan Kuantitatif'), findsWidgets);
       expect(find.text('Penulis: Budi Contoh'), findsOneWidget);
       expect(find.text('Tampilan peserta (dengan kunci dan pembahasan)'), findsOneWidget);
       expect(find.text('Berapakah hasil 6 kali 7?'), findsOneWidget);
@@ -93,15 +118,16 @@ void main() {
 
     testWidgets('soal disetujui menampilkan bacaan, kelompok, tingkat, dan pemakaian di tryout', (tester) async {
       await _pasang(tester, 's5', soal: _semua);
-      expect(find.text('Disetujui'), findsOneWidget);
+      expect(find.text('Disetujui'), findsWidgets);
       expect(find.text('Bacaan'), findsOneWidget);
       expect(find.text('Kelompok: g1 · Tingkat: sedang'), findsOneWidget);
-      expect(find.textContaining('Sudah dipakai di 1 tryout: Tryout UTBK 1'), findsOneWidget);
+      expect(find.text('Dipakai di 1 tryout'), findsOneWidget);
+      expect(find.text('Tryout UTBK 1'), findsOneWidget);
     });
 
     testWidgets('perlu revisi menampilkan catatan admin', (tester) async {
       await _pasang(tester, 'r1', soal: _semua);
-      expect(find.text('Perlu revisi'), findsOneWidget);
+      expect(find.text('Perlu revisi'), findsWidgets);
       expect(find.text('Kunci jawaban keliru.'), findsOneWidget);
     });
 
@@ -128,7 +154,7 @@ void main() {
       expect(find.text('Soal tidak ditemukan.'), findsOneWidget);
     });
 
-    testWidgets('butir lama di luar 300 terbaru dibaca sendiri', (tester) async {
+    testWidgets('butir di luar batas muat dibaca sendiri', (tester) async {
       final h = await _pasang(tester, 'lama', soal: _semua, tunggu: false);
       h.repo.isiBankSoalSatu('lama', butirLengkap('lama', StatusBank.diajukan, teks: 'Soal lama di luar daftar'));
       await tester.pumpAndSettle();
@@ -136,7 +162,7 @@ void main() {
       expect(find.text('Soal tidak ditemukan.'), findsNothing);
     });
 
-    testWidgets('tombol kembali menuju antrean', (tester) async {
+    testWidgets('tombol kembali menuju bank soal', (tester) async {
       final h = await _pasang(tester, 'd1', soal: _semua);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -175,9 +201,9 @@ void main() {
       expect(t.payload['ditinjauOleh'], uidAdminContoh);
       expect(t.payload['ditinjauPada'], isA<FieldValue>());
       expect(t.payload['diperbarui'], isA<FieldValue>());
-      // Antrean Diajukan contoh kosong: tidak ada soal berikutnya, jadi kembali ke daftar.
-      expect(find.text('Soal disetujui. Antrean sudah habis.'), findsOneWidget);
-      expect(h.lokasi, '/admin/bank-soal');
+      // Masih ada soal lain yang menunggu: tetap di halaman.
+      expect(find.text('Soal disetujui.'), findsOneWidget);
+      expect(h.lokasi, '/admin/bank-soal/d1');
     });
 
     testWidgets('soal yang belum lengkap tidak disetujui', (tester) async {
@@ -199,62 +225,241 @@ void main() {
   });
 
   group('setujui & berikutnya', () {
-    SoalBank diajukan(String id, String teks, {String mapel = 'pk'}) =>
-        butirBank('pilihan ganda draf', id: id, timpa: {'status': 'diajukan', 'teks': teks, 'mapel': mapel});
-    final d3 = diajukan('d3', 'Soal antrean ketiga');
-    final dPm = diajukan('d-pm', 'Soal antrean penalaran', mapel: 'pm');
-
-    testWidgets('soal berikutnya di antrean: setujui lalu pindah ke soal itu', (tester) async {
-      final h = await _pasang(tester, 'd1', soal: [..._semua, d3, dPm], antrean: [_diajukan(), dPm, d3]);
-      expect(tombolBank('Setujui'), findsOneWidget);
-      expect(tombolBank('Setujui & berikutnya'), findsOneWidget);
+    testWidgets('draf admin: setujui lalu pindah ke nomor berikutnya yang menunggu', (tester) async {
+      final h = await _pasang(tester, 'n1', soal: _bernomor());
       await tester.tap(tombolBank('Setujui & berikutnya'));
       await tester.pumpAndSettle();
       expect(h.tulis.tulisan.single.aksi, 'setujui');
-      expect(h.tulis.tulisan.single.id, 'd1');
-      expect(h.lokasi, '/admin/bank-soal/d-pm');
-      expect(find.text('Soal antrean penalaran'), findsOneWidget);
+      expect(h.tulis.tulisan.single.id, 'n1');
+      expect(h.lokasi, '/admin/bank-soal/n3', reason: 'n2 sudah disetujui, dilewati');
+      expect(find.text('Isi soal n3'), findsOneWidget);
       expect(find.text('Soal disetujui.'), findsOneWidget);
-    });
-
-    testWidgets('saringan mapel dari daftar dipakai: urutan antrean mapel itu', (tester) async {
-      final h = await _pasang(tester, 'd1?mapel=pk', soal: [..._semua, d3, dPm], antrean: [_diajukan(), dPm, d3], antreanMapel: {'pk': [_diajukan(), d3]});
+      // Dari n3: draf tentor n4 dilewati, lanjut ke soal diajukan di mapel berikutnya.
+      // Pesan "Soal disetujui." masih tampil dan tidak menutupi tombol.
       await tester.tap(tombolBank('Setujui & berikutnya'));
       await tester.pumpAndSettle();
-      expect(h.lokasi, '/admin/bank-soal/d3?mapel=pk');
-      expect(find.text('Soal antrean ketiga'), findsOneWidget);
+      expect(h.lokasi, '/admin/bank-soal/m1');
     });
 
-    testWidgets('soal terakhir di antrean: berikutnya diambil dari awal antrean', (tester) async {
-      final h = await _pasang(tester, 'd1', soal: [..._semua, d3], antrean: [d3, _diajukan()]);
+    testWidgets('filter dari halaman asal dipakai dan dibawa terus', (tester) async {
+      final h = await _pasang(tester, 'n3?status=draf&pakai=belum', soal: _bernomor());
+      expect(find.text('Filter: Draf, belum dipakai'), findsOneWidget);
       await tester.tap(tombolBank('Setujui & berikutnya'));
       await tester.pumpAndSettle();
-      expect(h.lokasi, '/admin/bank-soal/d3');
+      expect(h.lokasi, '/admin/bank-soal/n1?status=draf&pakai=belum', reason: 'm1 berstatus diajukan, di luar filter');
     });
 
-    testWidgets('setujui biasa saat masih ada antrean: tetap di halaman', (tester) async {
-      final h = await _pasang(tester, 'd1', soal: [..._semua, d3], antrean: [_diajukan(), d3]);
+    testWidgets('setujui biasa saat masih ada yang menunggu: tetap di halaman', (tester) async {
+      final h = await _pasang(tester, 'n1', soal: _bernomor());
       await tester.tap(tombolBank('Setujui'));
       await tester.pumpAndSettle();
-      expect(h.tulis.tulisan.single.id, 'd1');
-      expect(h.lokasi, '/admin/bank-soal/d1');
-      expect(find.text('Soal disetujui.'), findsOneWidget);
+      expect(h.tulis.tulisan.single.id, 'n1');
+      expect(h.lokasi, '/admin/bank-soal/n1');
     });
 
-    testWidgets('satu-satunya di antrean: hanya Setujui, lalu kembali dengan pesan antrean habis', (tester) async {
-      final h = await _pasang(tester, 'd1', soal: _semua, antrean: [_diajukan()]);
+    testWidgets('satu-satunya yang menunggu: hanya Setujui, lalu kembali ke bank soal', (tester) async {
+      final h = await _pasang(tester, 'd1', soal: [_diajukan()]);
       expect(tombolBank('Setujui & berikutnya'), findsNothing);
       await tester.tap(tombolBank('Setujui'));
       await tester.pumpAndSettle();
       expect(h.tulis.tulisan.single.id, 'd1');
-      expect(find.text('Soal disetujui. Antrean sudah habis.'), findsOneWidget);
+      expect(find.text('Soal disetujui. Tidak ada lagi soal yang menunggu.'), findsOneWidget);
       expect(h.lokasi, '/admin/bank-soal');
     });
 
-    testWidgets('soal yang tidak diajukan tidak punya Setujui & berikutnya', (tester) async {
-      await _pasang(tester, 'a1', soal: _semua, antrean: [_diajukan(), d3]);
-      expect(tombolBank('Setujui'), findsOneWidget);
-      expect(tombolBank('Setujui & berikutnya'), findsNothing);
+    testWidgets('yang terakhir di filter: pesannya menyebut filter', (tester) async {
+      await _pasang(tester, 'm1?status=diajukan', soal: _bernomor());
+      await tester.tap(tombolBank('Setujui'));
+      await tester.pumpAndSettle();
+      expect(find.text('Soal disetujui. Tidak ada lagi soal yang menunggu di filter ini.'), findsOneWidget);
+    });
+
+    testWidgets('soal yang tidak menunggu tidak punya tombol Setujui', (tester) async {
+      for (final id in ['n2', 'n4']) {
+        await _pasang(tester, id, soal: _bernomor());
+        expect(tombolBank('Setujui'), findsNothing, reason: id);
+        expect(tombolBank('Setujui & berikutnya'), findsNothing, reason: id);
+      }
+    });
+  });
+
+  group('pindah nomor', () {
+    testWidgets('letak soal, Sebelumnya dan Berikutnya, melewati batas mapel', (tester) async {
+      final h = await _pasang(tester, 'n4', soal: _bernomor());
+      expect(find.text('Pengetahuan Kuantitatif, nomor 4 dari 4'), findsOneWidget);
+      await tester.tap(tombolBank('Berikutnya'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/m1');
+      expect(find.text('Penalaran Matematika, nomor 1 dari 2'), findsOneWidget);
+      expect(find.text('Isi soal m1'), findsOneWidget);
+      await tester.tap(tombolBank('Sebelumnya'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n4');
+      // Kembali menuju bank soal, bukan ke soal yang dibuka sebelumnya.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal');
+    });
+
+    testWidgets('soal pertama dan terakhir: tombol ke arah itu mati', (tester) async {
+      await _pasang(tester, 'n1', soal: _bernomor());
+      expect(tester.widget<ButtonStyleButton>(tombolBank('Sebelumnya')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(tombolBank('Berikutnya')).onPressed, isNotNull);
+      await _pasang(tester, 'm2', soal: _bernomor());
+      expect(tester.widget<ButtonStyleButton>(tombolBank('Berikutnya')).onPressed, isNull);
+    });
+
+    testWidgets('panah keyboard pindah soal, termasuk setelah pindah', (tester) async {
+      final h = await _pasang(tester, 'n1', soal: _bernomor());
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n3');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n2');
+    });
+
+    testWidgets('panel samping: nomor mapel ini, nomor aktif ditandai, ketuk untuk pindah', (tester) async {
+      final h = await _pasang(tester, 'n1', soal: _bernomor());
+      expect(find.byKey(const ValueKey('buka-panel-nomor')), findsNothing);
+      expect(find.byType(KotakNomor), findsNWidgets(4), reason: 'hanya nomor mapel soal ini');
+      expect(tester.widget<KotakNomor>(find.descendant(of: _nomor('n1'), matching: find.byType(KotakNomor))).aktif, isTrue);
+      await tester.tap(_nomor('n3'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n3');
+      expect(tester.widget<KotakNomor>(find.descendant(of: _nomor('n3'), matching: find.byType(KotakNomor))).aktif, isTrue);
+    });
+
+    testWidgets('perubahan yang belum disimpan ditanyakan dulu', (tester) async {
+      final h = await _pasang(tester, 'n1', soal: _bernomor());
+      await tester.tap(tombolBank('Ubah isi'));
+      await tester.pumpAndSettle();
+      await isiKolom(tester, 'Pertanyaan', 'Diubah sebentar');
+      await tester.tap(tombolBank('Berikutnya'));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Batal').last);
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n1');
+      expect(find.text('Diubah sebentar'), findsWidgets);
+      await tester.tap(tombolBank('Berikutnya'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n2');
+      expect(find.text('Isi soal n2'), findsOneWidget);
+      expect(find.text('Simpan draf'), findsNothing, reason: 'mode ubah soal sebelumnya tidak terbawa');
+      expect(h.tulis.tulisan, isEmpty);
+    });
+
+    testWidgets('panah keyboard tidak memindahkan soal selama mengubah isi', (tester) async {
+      final h = await _pasang(tester, 'n1', soal: _bernomor());
+      await tester.tap(tombolBank('Ubah isi'));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n1');
+      expect(find.byType(KotakNomor), findsNothing, reason: 'panel samping disembunyikan');
+    });
+  });
+
+  group('ponsel', () {
+    testWidgets('panel nomor dibuka lewat tombol; pilih nomor menutup panel dan pindah', (tester) async {
+      final h = await _pasang(tester, 'n1', soal: _bernomor(), lebar: 390, tinggi: 844);
+      expect(find.text('PK 1 dari 4'), findsOneWidget);
+      expect(find.byType(KotakNomor), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('buka-panel-nomor')));
+      await tester.pumpAndSettle();
+      expect(find.byType(KotakNomor), findsNWidgets(4));
+      await tester.tap(_nomor('n3'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n3');
+      expect(find.byType(KotakNomor), findsNothing);
+      await tester.tap(find.byTooltip('Soal sebelumnya'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n2');
+    });
+
+    testWidgets('satu tombol utama; tindakan lain di menu', (tester) async {
+      final h = await _pasang(tester, 'm1', soal: _bernomor(), lebar: 390, tinggi: 844);
+      expect(tombolBank('Setujui & berikutnya'), findsOneWidget);
+      expect(find.byTooltip('Ubah isi'), findsOneWidget);
+      expect(find.text('Minta revisi'), findsNothing);
+      await tester.tap(find.byTooltip('Tindakan lain'));
+      await tester.pumpAndSettle();
+      expect(find.text('Setujui'), findsOneWidget);
+      await tester.tap(find.text('Minta revisi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Catatan revisi'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Perjelas pembahasan.');
+      await tester.tap(tombolBank('Kirim revisi'));
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan.single.aksi, 'mintaRevisi');
+    });
+
+    testWidgets('soal disetujui: Ubah isi menjadi tombol utama', (tester) async {
+      await _pasang(tester, 'm2', soal: _bernomor(), lebar: 390, tinggi: 844);
+      expect(tombolBank('Ubah isi'), findsOneWidget);
+      await tester.tap(find.byTooltip('Tindakan lain'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kembalikan ke diajukan'), findsOneWidget);
+    });
+  });
+
+  group('dipakai di', () {
+    Ujian u(String id, String judul, {bool terbit = false}) => Ujian(
+      id: id,
+      judul: judul,
+      terbit: terbit,
+      buka: DateTime.utc(2027, 5, 1),
+      tutup: DateTime.utc(2027, 5, 2),
+      subtes: const [Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200)],
+    );
+    Soal isi(String id) => Soal(id: id, subtesId: 'pk', urutan: 0, tipe: TipeSoal.pg, teks: id);
+    final soal = [_n('n1', StatusBank.disetujui, 1, dipakai: ['u1', 'u2', 'hilang']), _n('n2', StatusBank.disetujui, 2)];
+
+    testWidgets('tryout, subtes, nomor, dan status; ketuk membuka soal di editor tryout', (tester) async {
+      final h = await _pasang(
+        tester,
+        'n1',
+        soal: soal,
+        ujian: [u('u1', 'Tryout Satu'), u('u2', 'Tryout Dua', terbit: true)],
+        soalUjian: {
+          'u1': [isi('lain'), isi('b-n1')],
+          'u2': [isi('b-n1')],
+        },
+      );
+      expect(find.text('Dipakai di 2 tryout'), findsOneWidget, reason: 'tryout yang sudah dihapus tidak dihitung');
+      expect(find.text('Tryout Satu'), findsOneWidget);
+      expect(find.text('PK nomor 2'), findsOneWidget);
+      expect(find.text('PK nomor 1'), findsOneWidget);
+      expect(find.text('Draf'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('pemakaian-u1')));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/ujian/u1/soal/b-n1');
+    });
+
+    testWidgets('soal yang sudah dikeluarkan dari tryout tidak ditampilkan', (tester) async {
+      await _pasang(
+        tester,
+        'n1',
+        soal: soal,
+        ujian: [u('u1', 'Tryout Satu'), u('u2', 'Tryout Dua')],
+        soalUjian: {
+          'u1': [isi('lain')],
+          'u2': [isi('b-n1')],
+        },
+      );
+      expect(find.text('Dipakai di 1 tryout'), findsOneWidget);
+      expect(find.text('Tryout Satu'), findsNothing);
+    });
+
+    testWidgets('belum dipakai; asal impor ditulis', (tester) async {
+      await _pasang(tester, 'to1-pk-05', soal: [_n('to1-pk-05', StatusBank.draf, 1)]);
+      expect(find.text('Belum dipakai di tryout mana pun.'), findsOneWidget);
+      expect(find.text('Asal: Tryout 1 tahun lalu, nomor 5'), findsOneWidget);
     });
   });
 
@@ -397,8 +602,8 @@ void main() {
       expect(pratinjau.dx, greaterThan(tester.getTopLeft(find.text('Tipe soal')).dx + 400));
       expect(pratinjau.dy, lessThan(200), reason: 'pratinjau di atas, sejajar formulir');
 
-      await _pasang(tester, 'd1', soal: _semua);
-      await tester.tap(tombolBank('Ubah isi'));
+      await _pasang(tester, 'd1', soal: _semua, lebar: 390, tinggi: 844);
+      await tester.tap(find.byTooltip('Ubah isi'));
       await tester.pumpAndSettle();
       expect(find.byType(VerticalDivider), findsNothing);
     });
@@ -436,7 +641,7 @@ void main() {
     });
 
     testWidgets('draf setengah jadi tersimpan tanpa program dan tanpa peninjau', (tester) async {
-      final h = await _pasang(tester, 'baru');
+      final h = await _pasang(tester, 'baru', soal: const []);
       await _pilihMapel(tester, 'Pengetahuan Kuantitatif');
       await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 3?');
       await ketuk(tester, tombolBank('Simpan draf'));
@@ -449,7 +654,7 @@ void main() {
       expect(t.payload['penulisNama'], 'Admin Contoh');
       expect(t.payload.containsKey('ditinjauOleh'), isFalse);
       expect(h.lokasi, '/admin/bank-soal');
-      expect(find.text('Draf tersimpan. Lihat di tab Draf.'), findsOneWidget);
+      expect(find.text('Draf tersimpan di bank soal.'), findsOneWidget);
     });
 
     testWidgets('soal belum lengkap tidak bisa disetujui', (tester) async {
@@ -462,7 +667,7 @@ void main() {
     });
 
     testWidgets('simpan dan setujui: satu tulisan dengan jejak peninjau', (tester) async {
-      final h = await _pasang(tester, 'baru');
+      final h = await _pasang(tester, 'baru', soal: const []);
       await _pilihMapel(tester, 'Pengetahuan Kuantitatif');
       await _isiLengkap(tester);
       await ketuk(tester, tombolBank('Simpan dan setujui'));
@@ -477,7 +682,7 @@ void main() {
     });
 
     testWidgets('kembali dengan perubahan meminta konfirmasi', (tester) async {
-      final h = await _pasang(tester, 'baru');
+      final h = await _pasang(tester, 'baru', soal: const []);
       await isiKolom(tester, 'Pertanyaan', 'Belum selesai');
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -517,9 +722,6 @@ void main() {
       expect(h.tulis.tulisan.single.aksi, 'ubahAdmin');
       expect(h.tulis.tulisan.single.payload.containsKey('status'), isFalse);
 
-      // Pesan sukses menutupi bilah aksi sampai hilang.
-      await tester.pump(const Duration(seconds: 10));
-      await tester.pumpAndSettle();
       await tester.tap(tombolBank('Ubah isi'));
       await tester.pumpAndSettle();
       await ketuk(tester, tombolBank('Simpan dan setujui'));
@@ -557,11 +759,23 @@ void main() {
       }
     }
 
+    /// Buka tindakan [teks]: tombol di bilah, ikon, atau menu "Tindakan lain" di ponsel.
+    Future<void> tindakan(WidgetTester tester, String teks) async {
+      if (tombolBank(teks).evaluate().isEmpty && find.byTooltip(teks).evaluate().isEmpty) {
+        await tester.tap(find.byTooltip('Tindakan lain'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(teks));
+      } else {
+        await tester.tap(tombolBank(teks).evaluate().isEmpty ? find.byTooltip(teks) : tombolBank(teks));
+      }
+      await tester.pumpAndSettle();
+    }
+
     // Isi khas tiap soal contoh: d1 diajukan, s5 disetujui dan sudah dipakai, r1 perlu revisi.
     const isiStatus = <String, List<String>>{
-      'd1': ['Diajukan', 'Berapakah hasil 6 kali 7?', 'Enam kali tujuh sama dengan empat puluh dua.', 'Minta revisi', 'Setujui'],
-      's5': ['Disetujui', 'Sudah dipakai di 1 tryout: Tryout UTBK 1', 'Berapakah 2 + 2?', 'Kembalikan ke diajukan', 'Minta revisi'],
-      'r1': ['Perlu revisi', 'Catatan dari admin', 'Kunci jawaban keliru.', 'Berapakah 2 + 2?', 'Kembalikan ke diajukan'],
+      'd1': ['Diajukan', 'Berapakah hasil 6 kali 7?', 'Enam kali tujuh sama dengan empat puluh dua.', 'Setujui & berikutnya'],
+      's5': ['Disetujui', 'Dipakai di 1 tryout', 'Tryout UTBK 1', 'Berapakah 2 + 2?'],
+      'r1': ['Perlu revisi', 'Catatan dari admin', 'Kunci jawaban keliru.', 'Berapakah 2 + 2?'],
     };
     for (final (l, t) in ukuranLayar) {
       for (final skala in skalaTeks) {
@@ -570,13 +784,12 @@ void main() {
             await _pasang(tester, id, soal: _semua, lebar: l, tinggi: t, skala: skala);
             // Telusuri halaman tinjau bertahap: kepala, tampilan peserta, dan tombol keputusan yang sesuai statusnya.
             final h = await telusuriSemua(tester);
-            expect(h.teks, containsAll(['Tinjau soal', 'Penulis: Budi Contoh', 'Tampilan peserta (dengan kunci dan pembahasan)', 'Pembahasan', 'Ubah isi', ...isiStatus[id]!]), reason: id);
+            expect(h.teks, containsAll(['Tinjau soal', 'Penulis: Budi Contoh', 'Tampilan peserta (dengan kunci dan pembahasan)', 'Pembahasan', ...isiStatus[id]!]), reason: id);
           });
         }
         testWidgets('ubah isi ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, 's5', soal: _semua, lebar: l, tinggi: t, skala: skala);
-          await tester.tap(tombolBank('Ubah isi'));
-          await tester.pumpAndSettle();
+          await tindakan(tester, 'Ubah isi');
           final h = await telusuriSemua(tester);
           expect(h.teks, containsAll([
             'Tipe soal',
@@ -590,10 +803,19 @@ void main() {
             'Simpan perubahan',
           ]));
         });
+        testWidgets('panel nomor ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
+          await _pasang(tester, 'n1', soal: _bernomor(), lebar: l, tinggi: t, skala: skala);
+          final buka = find.byKey(const ValueKey('buka-panel-nomor'));
+          if (buka.evaluate().isNotEmpty) {
+            await tester.tap(buka);
+            await tester.pumpAndSettle();
+          }
+          expect(find.byType(KotakNomor), findsNWidgets(4));
+          expect(tester.takeException(), isNull);
+        });
         testWidgets('dialog revisi ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
           await _pasang(tester, 'd1', soal: _semua, lebar: l, tinggi: t, skala: skala);
-          await tester.tap(tombolBank('Minta revisi'));
-          await tester.pumpAndSettle();
+          await tindakan(tester, 'Minta revisi');
           final h = await telusuriSemua(tester);
           expect(h.teks, containsAll([
             'Tulis bagian yang perlu diperbaiki. Penulis akan membaca catatan ini.',

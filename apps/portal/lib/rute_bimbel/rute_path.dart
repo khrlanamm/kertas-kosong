@@ -119,10 +119,20 @@ abstract final class Rute {
   /// Layar QR absen seminar layar penuh (admin), di luar kerangka admin.
   static String adminProgramQr(String id) => '$adminProgram/${_k(id)}/qr';
 
-  /// Tinjau satu butir bank soal. [mapel] (query `mapel`) = saringan mapel antrean asal, supaya "Setujui & berikutnya" memakai
-  /// urutan antrean yang sama dengan tab Diajukan.
-  static String adminBankSoalDetail(String id, {String? mapel}) =>
-      mapel == null || mapel.isEmpty ? '$adminBankSoal/${_k(id)}' : '$adminBankSoal/${_k(id)}?mapel=${Uri.encodeQueryComponent(mapel)}';
+  /// Daftar soal satu mapel di bank soal (halaman yang sama dengan kartu modul, query `mapel`).
+  static String adminBankSoalMapel(String mapel) => '$adminBankSoal?mapel=${Uri.encodeQueryComponent(mapel)}';
+
+  /// Satu butir bank soal, atau soal baru (id `baru`) dengan [mapel] yang sudah terpilih. [status] dan [pakai] = filter nomor
+  /// (`FilterBank`), supaya Sebelumnya, Berikutnya, dan "Setujui & berikutnya" mengikuti filter yang sama dengan daftar asal.
+  static String adminBankSoalDetail(String id, {String? mapel, String? status, String? pakai}) {
+    final query = <String, String>{
+      if (mapel != null && mapel.isNotEmpty) 'mapel': mapel,
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (pakai != null && pakai.isNotEmpty) 'pakai': pakai,
+    };
+    final dasar = '$adminBankSoal/${_k(id)}';
+    return query.isEmpty ? dasar : Uri.parse(dasar).replace(queryParameters: query).toString();
+  }
 
   static String adminUjianDetail(String id, {String? tab, String? subtes}) {
     final query = <String, String>{

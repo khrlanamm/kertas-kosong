@@ -12,37 +12,7 @@ import '../../util/waktu.dart';
 import '../../widget/bilah_atas.dart';
 import '../../widget/saringan.dart';
 import '../../widget/umum.dart';
-
-/// Status tryout untuk saringan dan label kartu. Diturunkan dari terbit, waktu buka, dan waktu tutup.
-enum _StatusTryout {
-  draf('Draf', 'Draf'),
-  belumDibuka('Belum dibuka', 'Terbit · belum dibuka'),
-  berlangsung('Berlangsung', 'Sedang berlangsung'),
-  ditutup('Ditutup', 'Ditutup');
-
-  const _StatusTryout(this.labelChip, this.labelKartu);
-
-  /// Label chip saringan (pendek).
-  final String labelChip;
-
-  /// Label status di kartu tryout.
-  final String labelKartu;
-
-  Nada? get nada => switch (this) {
-    draf => null,
-    belumDibuka => Nada.info,
-    berlangsung => Nada.sukses,
-    ditutup => null,
-  };
-}
-
-_StatusTryout _statusTryout(Ujian u, DateTime sekarang) => !u.terbit
-    ? _StatusTryout.draf
-    : u.belumDibuka(sekarang)
-    ? _StatusTryout.belumDibuka
-    : u.sedangBuka(sekarang)
-    ? _StatusTryout.berlangsung
-    : _StatusTryout.ditutup;
+import 'status_tryout.dart';
 
 /// Daftar semua tryout (rute /admin/ujian): cari judul, saring menurut status, buka, dan buat tryout baru.
 class HalamanDaftarUjian extends ConsumerStatefulWidget {
@@ -56,7 +26,7 @@ class _HalamanDaftarUjianState extends ConsumerState<HalamanDaftarUjian> {
   final _cari = TextEditingController();
 
   /// Status terpilih; null = semua.
-  _StatusTryout? _status;
+  StatusTryout? _status;
 
   @override
   void dispose() {
@@ -122,7 +92,7 @@ class _HalamanDaftarUjianState extends ConsumerState<HalamanDaftarUjian> {
       );
     }
     final tepi = Jarak.tepi(context);
-    final status = {for (final u in daftar) u.id: _statusTryout(u, sekarang)};
+    final status = {for (final u in daftar) u.id: statusTryout(u, sekarang)};
     final cocok = [
       for (final u in daftar)
         if (cocokCari([u.judul], _cari.text)) u,
@@ -136,13 +106,13 @@ class _HalamanDaftarUjianState extends ConsumerState<HalamanDaftarUjian> {
       children: [
         KolomCari(key: const ValueKey('cari-tryout'), controller: _cari, label: 'Cari judul tryout', padaUbah: () => setState(() {})),
         const SizedBox(height: Jarak.s3),
-        ChipSaring<_StatusTryout?>(
+        ChipSaring<StatusTryout?>(
           awalanKunci: 'saring-tryout',
           terpilih: _status,
           padaPilih: (v) => setState(() => _status = v),
           pilihan: [
             PilihanSaring(null, 'Semua', jumlah: cocok.length, kunci: 'semua'),
-            for (final s in _StatusTryout.values)
+            for (final s in StatusTryout.values)
               PilihanSaring(s, s.labelChip, jumlah: cocok.where((u) => status[u.id] == s).length, kunci: s.name),
           ],
         ),
@@ -172,7 +142,7 @@ class _KartuUjianAdmin extends StatelessWidget {
   const _KartuUjianAdmin({required this.ujian, required this.status});
 
   final Ujian ujian;
-  final _StatusTryout status;
+  final StatusTryout status;
 
   @override
   Widget build(BuildContext context) {
