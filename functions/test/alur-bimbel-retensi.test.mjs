@@ -1337,7 +1337,7 @@ describe("pengendali terjadwal", () => {
       catatan.map((c) => [c.aras, c.pesan]),
       [["error", "retensi: penanda akun terhapus gagal disapu"], ["info", "retensi: selesai"]],
     );
-    assert.deepEqual(catatan[0].data, { pesan: "Gagal menyapu penanda akun terhapus (kode 14)." });
+    assert.deepEqual(catatan[0].data, { kode: "14" });
     assert.ok(!JSON.stringify(catatan).includes(RAHASIA));
   });
 });

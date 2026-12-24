@@ -1,5 +1,6 @@
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
+import { kodeGalat } from "../daftar/bersihkan.js";
 import type { Bucket } from "../kaskadeUid.js";
 import type { HasilRetensi } from "./jalankan.js";
 
@@ -28,7 +29,7 @@ export interface OpsiPengendaliRetensi {
  */
 export async function pengendali(opsi: OpsiPengendaliRetensi = {}): Promise<HasilRetensi> {
   const { db, sekarangMs, log, ...opsiJalankan } = opsi;
-  const [{ jalankanRetensi, pesanGalat }, { sapuPenandaAkun }] = await Promise.all([import("./jalankan.js"), import("./penandaAkun.js")]);
+  const [{ jalankanRetensi }, { sapuPenandaAkun }] = await Promise.all([import("./jalankan.js"), import("./penandaAkun.js")]);
   const pencatat: PencatatRetensi = log ?? logger;
   const pangkalan = db ?? getFirestore();
   const jam = sekarangMs ?? Date.now();
@@ -38,7 +39,7 @@ export async function pengendali(opsi: OpsiPengendaliRetensi = {}): Promise<Hasi
   try {
     penandaAkun = await sapuPenandaAkun(pangkalan, jam);
   } catch (galat) {
-    pencatat.error("retensi: penanda akun terhapus gagal disapu", { pesan: pesanGalat("menyapu penanda akun terhapus", galat) });
+    pencatat.error("retensi: penanda akun terhapus gagal disapu", { kode: kodeGalat(galat) });
   }
   pencatat.info("retensi: selesai", {
     diperiksa: hasil.diperiksa,

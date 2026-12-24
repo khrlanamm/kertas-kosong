@@ -764,14 +764,14 @@ describe("peringatanBentrokAman: pembacaan peringatan yang gagal tidak menggagal
     }),
   });
 
-  test("galat baca: daftar kosong, tidak melempar, dicatat tanpa data pribadi (hanya id program, kode, dan pesan)", async () => {
+  test("galat baca: daftar kosong, tidak melempar, dicatat tanpa data pribadi (hanya id program dan kode)", async () => {
     const catatan = [];
-    const galat = Object.assign(new Error("Layanan tidak tersedia"), { code: 14 });
+    const galat = Object.assign(new Error("Layanan tidak tersedia untuk program/prog-1/slot/uid-rahasia"), { code: 14 });
     const hasil = await Jadwal.peringatanBentrokAman(dbGagal(galat), "prog-1", (pesan, data) => catatan.push({ pesan, data }));
     assert.deepEqual(hasil, []);
     assert.equal(catatan.length, 1);
     assert.match(catatan[0].pesan, /peringatan bentrok/);
-    assert.deepEqual(catatan[0].data, { programId: "prog-1", kode: 14, pesan: "Layanan tidak tersedia" });
+    assert.deepEqual(catatan[0].data, { programId: "prog-1", kode: "14" });
   });
 
   test("galat yang bukan Error (teks atau objek polos) tetap tidak melempar", async () => {
@@ -779,8 +779,7 @@ describe("peringatanBentrokAman: pembacaan peringatan yang gagal tidak menggagal
     assert.deepEqual(await Jadwal.peringatanBentrokAman(dbGagal("mati"), "prog-1", (p, d) => catatan.push(d)), []);
     assert.deepEqual(await Jadwal.peringatanBentrokAman(dbGagal({ code: "unavailable" }), "prog-1", (p, d) => catatan.push(d)), []);
     assert.equal(catatan.length, 2);
-    assert.equal(catatan[0].pesan, "mati");
-    assert.equal(catatan[1].kode, "unavailable");
+    assert.deepEqual(catatan.map((d) => d.kode), ["tidak-dikenal", "unavailable"]);
   });
 
   test("baca berhasil: hasilnya sama dengan hitungPeringatanBentrok dan tidak ada catatan", async () => {
@@ -811,11 +810,11 @@ describe("bersihkanProgramSetengahJadi: kegagalan pembersihan tidak menutupi gal
 
   test("pembersihan gagal: tidak melempar, dicatat tanpa data pribadi", async () => {
     const catatan = [];
-    const galat = Object.assign(new Error("Penghapusan ditolak"), { code: 7 });
+    const galat = Object.assign(new Error("Penghapusan ditolak: program/prog-salin-1/slot/A_pu"), { code: 7 });
     await Sinkron.bersihkanProgramSetengahJadi({ recursiveDelete: async () => Promise.reject(galat) }, ref, (pesan, data) => catatan.push({ pesan, data }));
     assert.equal(catatan.length, 1);
     assert.match(catatan[0].pesan, /setengah jadi/);
-    assert.deepEqual(catatan[0].data, { programId: "prog-salin-1", kode: 7, pesan: "Penghapusan ditolak" });
+    assert.deepEqual(catatan[0].data, { programId: "prog-salin-1", kode: "7" });
   });
 
   test("galat sinkron dari recursiveDelete (bukan janji) juga tidak melempar", async () => {
@@ -829,7 +828,6 @@ describe("bersihkanProgramSetengahJadi: kegagalan pembersihan tidak menutupi gal
       ref,
       (p, d) => catatan.push(d),
     );
-    assert.equal(catatan.length, 1);
-    assert.equal(catatan[0].pesan, "langsung gagal");
+    assert.deepEqual(catatan, [{ programId: "prog-salin-1", kode: "Error" }]);
   });
 });
