@@ -679,6 +679,14 @@ describe("istilah baku", () => {
     assert.deepEqual(berkas.flatMap((b) => periksaIstilah(b.teks, ISTILAH_LAMA_SERVER).map((g) => `${b.jalur}:${g}`)), []);
   });
 
+  test("pesan galat tryout memakai kata tryout, seperti di layar", () => {
+    for (const jalur of ["functions/src/ujian.ts", "functions/src/skorTryout.ts"]) {
+      const galat = baca(jalur).match(/HttpsError\([^)]*\)/g) ?? [];
+      assert.ok(galat.length >= 5, `${jalur}: hanya ${galat.length} HttpsError terbaca`);
+      assert.deepEqual(galat.filter((g) => /\bujian\b/i.test(g)), [], jalur);
+    }
+  });
+
   for (const jalur of [...SEMUA_DOKUMEN, KONTRAK]) {
     test(`${jalur}: tanpa kata lama`, () => {
       const teks = jalur === DOKUMEN.portal ? tanpaBagian(TEKS.portal, /istilah baku/i) : baca(jalur);

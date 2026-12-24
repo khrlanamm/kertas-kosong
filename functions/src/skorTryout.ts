@@ -438,7 +438,7 @@ export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, asyn
 
   const sisa = ujian.tutup.toMillis() - Date.now();
   if (sisa > 0) {
-    throw new HttpsError("failed-precondition", "Skor dihitung setelah ujian ditutup, supaya peserta yang masih mengerjakan tidak terganggu.");
+    throw new HttpsError("failed-precondition", "Skor dihitung setelah tryout ditutup, supaya peserta yang masih mengerjakan tidak terganggu.");
   }
   if (aksi === "terbitkan") return terkunci(() => terbitkan(db(), ujianId, ujian, req.data?.versi, req.data?.paksa === true, namaAdmin));
   if (aksi === "matriks") {

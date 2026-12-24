@@ -4,12 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
-import '../../layanan/fungsi.dart';
+import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../tema.dart';
 import '../../widget/jawaban.dart';
 import '../../widget/konten.dart';
 import '../../widget/kotak_nomor.dart';
 import '../../widget/umum.dart';
+import 'galat_tryout.dart';
 
 final _pembahasanProvider = FutureProvider.autoDispose.family((ref, String ujianId) => ref.watch(fungsiProvider).pembahasan(ujianId));
 
@@ -71,14 +72,15 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
       ),
       body: data.when(
         loading: () => const Memuat(pesan: 'Memuat pembahasan...'),
-        error: (e, _) => PesanGalat(pesanGalat(e), ulangi: () => ref.invalidate(_pembahasanProvider(widget.ujianId))),
+        error: (e, _) => GalatTryout(e, ujianId: widget.ujianId, ulangi: () => ref.invalidate(_pembahasanProvider(widget.ujianId))),
         data: (d) {
           // Daftar subtes berasal dari dokumen tryout; tanpanya halaman tampak kosong.
           if (ujian == null) {
             return ujianAsync.isLoading
                 ? const Memuat(pesan: 'Memuat pembahasan...')
-                : PesanGalat(
-                    ujianAsync.hasError ? pesanGalat(ujianAsync.error!) : 'Tryout tidak ditemukan.',
+                : GalatTryout(
+                    ujianAsync.error ?? const GalatBimbel(kode: 'not-found', pesan: 'Tryout tidak ditemukan.'),
+                    ujianId: widget.ujianId,
                     ulangi: () => ref.invalidate(ujianProvider(widget.ujianId)),
                   );
           }

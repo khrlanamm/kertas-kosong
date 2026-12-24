@@ -64,10 +64,11 @@ class _IkonBulat extends StatelessWidget {
 }
 
 class PesanGalat extends StatelessWidget {
-  const PesanGalat(this.pesan, {super.key, this.ulangi});
+  const PesanGalat(this.pesan, {super.key, this.ulangi, this.labelUlangi = 'Coba lagi'});
 
   final String pesan;
   final VoidCallback? ulangi;
+  final String labelUlangi;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -83,7 +84,7 @@ class PesanGalat extends StatelessWidget {
             _IkonBulat(Icons.error_outline, latar: Nada.bahaya.latar, warna: Warna.salah),
             const SizedBox(height: Jarak.s3),
             Text(pesan, textAlign: TextAlign.center),
-            if (ulangi != null) ...[const SizedBox(height: Jarak.s4), OutlinedButton(onPressed: ulangi, child: const Text('Coba lagi'))],
+            if (ulangi != null) ...[const SizedBox(height: Jarak.s4), OutlinedButton(onPressed: ulangi, child: Text(labelUlangi))],
           ],
         ),
       ),

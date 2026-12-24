@@ -11,6 +11,7 @@ import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/siswa/daftar_tryout.dart';
 import 'package:portal/halaman/siswa/detail_ujian.dart';
+import 'package:portal/halaman/siswa/pembahasan.dart';
 import 'package:portal/halaman/siswa/pengerjaan.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/fungsi.dart';
@@ -29,11 +30,23 @@ class _Fungsi implements LayananFungsi {
   final List<String> dikumpulkan = [];
   bool gagalKumpul = false;
 
+  /// Penolakan server atas [mulaiSubtes] dan [pembahasan]; null = berhasil.
+  GalatBimbel? galat;
+
   /// Jumlah yang dikirim server saat hasil segera tampil; null = tidak dikirim.
   ({int benar, int jumlah, int? kosong})? hasil;
 
   @override
-  Future<DataPengerjaan> mulaiSubtes(String ujianId, String subtesId) async => data;
+  Future<DataPengerjaan> mulaiSubtes(String ujianId, String subtesId) async {
+    if (galat case final g?) throw g;
+    return data;
+  }
+
+  @override
+  Future<({List<SoalPembahasan> soal, Map<String, StimulusPeserta> stimulus})> pembahasan(String ujianId) async {
+    if (galat case final g?) throw g;
+    return (soal: const <SoalPembahasan>[], stimulus: const <String, StimulusPeserta>{});
+  }
 
   @override
   Future<({bool semuaSelesai, int? benar, int? jumlah, int? kosong})> kumpulkanSubtes(String ujianId, String subtesId) async {
@@ -123,6 +136,7 @@ Future<GoRouter> _pasang(
         onExit: tanyaTinggalkanPengerjaan,
         builder: (context, state) => HalamanPengerjaan(ujianId: state.pathParameters['id']!, subtesId: state.pathParameters['subtes']!),
       ),
+      GoRoute(path: '/ujian/:id/pembahasan', builder: (context, state) => HalamanPembahasan(ujianId: state.pathParameters['id']!)),
     ],
   );
   addTearDown(router.dispose);
@@ -311,6 +325,44 @@ void main() {
         ujian: Stream.error(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')),
       );
       expect(find.text('Tryout tidak ditemukan atau belum dibuka.'), findsOneWidget);
+    });
+  });
+
+  // Mengulang permintaan yang ditolak server tidak menolong; halaman tryout menjelaskan keadaannya.
+  group('ditolak server', () {
+    for (final (nama, lokasi) in [('pengerjaan', '/ujian/u1/kerjakan/pu'), ('pembahasan', '/ujian/u1/pembahasan')]) {
+      testWidgets('$nama: tombol ke halaman tryout, bukan Coba lagi', (tester) async {
+        for (final kode in ['failed-precondition', 'permission-denied', 'not-found']) {
+          final router = await _pasang(tester, lokasi: lokasi, fungsi: _Fungsi(_data())..galat = GalatBimbel(kode: kode, pesan: 'Tryout ini belum dibuka.'));
+          expect(find.text('Tryout ini belum dibuka.'), findsOneWidget, reason: kode);
+          expect(find.text('Coba lagi'), findsNothing, reason: kode);
+          await tester.tap(find.text('Ke halaman tryout'));
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/ujian/u1', reason: kode);
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+
+      testWidgets('$nama: gangguan jaringan bisa dicoba lagi', (tester) async {
+        final fungsi = _Fungsi(_data())..galat = const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+        final router = await _pasang(tester, lokasi: lokasi, fungsi: fungsi);
+        expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+        expect(find.text('Ke halaman tryout'), findsNothing);
+        fungsi.galat = null;
+        await tester.tap(find.text('Coba lagi'));
+        await tester.pumpAndSettle();
+        expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
+        expect(router.state.uri.path, lokasi);
+      });
+    }
+
+    testWidgets('pembahasan tryout yang dokumennya tidak ada: tombol ke halaman tryout', (tester) async {
+      final router = await _pasang(tester, lokasi: '/ujian/u1/pembahasan', ujian: Stream.value(null));
+      expect(find.text('Tryout tidak ditemukan.'), findsOneWidget);
+      expect(find.text('Coba lagi'), findsNothing);
+      await tester.tap(find.text('Ke halaman tryout'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/ujian/u1');
     });
   });
 

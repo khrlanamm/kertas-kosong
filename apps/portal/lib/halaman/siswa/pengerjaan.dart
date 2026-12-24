@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/fungsi.dart';
 import '../../tema.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
@@ -15,6 +16,7 @@ import '../../widget/jawaban.dart';
 import '../../widget/konten.dart';
 import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
+import 'galat_tryout.dart';
 
 enum _StatusSimpan { tersimpan, menyimpan, terputus, gagal }
 
@@ -33,7 +35,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   /// Untuk menutup laci daftar soal di ponsel. `Navigator.maybePop` tidak bisa: PopScope halaman ini menahan semua pop.
   final GlobalKey<ScaffoldState> _kunciRangka = GlobalKey();
   DataPengerjaan? _data;
-  String? _galat;
+  GalatBimbel? _galat;
   int _indeks = 0;
   final Map<String, Object?> _jawaban = {};
   final Map<String, bool> _ragu = {};
@@ -193,7 +195,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       _perbaruiSisa();
       _detik = Timer.periodic(const Duration(seconds: 1), (_) => _perbaruiSisa());
     } catch (e) {
-      if (mounted) setState(() => _galat = pesanGalat(e));
+      if (mounted) setState(() => _galat = GalatBimbel.dari(e));
     }
   }
 
@@ -393,13 +395,13 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     ref.watch(ujianProvider(widget.ujianId).select((u) => u.value?.pengaturan.metodeSkor));
     final data = _data;
     // Galat dan subtes tanpa soal: bilah atas dengan tombol kembali ke detail tryout, bukan layar buntu.
-    Widget buntu(String pesan, {VoidCallback? ulangi}) => Scaffold(
+    Widget buntu(Widget isi) => Scaffold(
       appBar: AppBar(leading: BackButton(onPressed: () => context.go('/ujian/${widget.ujianId}'))),
-      body: PesanGalat(pesan, ulangi: ulangi),
+      body: isi,
     );
-    if (_galat != null) return buntu(_galat!, ulangi: _muat);
+    if (_galat case final galat?) return buntu(GalatTryout(galat, ujianId: widget.ujianId, ulangi: _muat));
     if (data == null) return const Scaffold(body: Memuat(pesan: 'Menyiapkan soal...'));
-    if (data.soal.isEmpty) return buntu('Subtes ini belum memiliki soal.');
+    if (data.soal.isEmpty) return buntu(const PesanGalat('Subtes ini belum memiliki soal.'));
 
     final lebar = MediaQuery.sizeOf(context).width >= 1000;
     final soal = data.soal[_indeks];

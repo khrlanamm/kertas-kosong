@@ -99,7 +99,7 @@ test("peserta langsung mendapat jumlah benar dan kosong, tanpa skor", async () =
   // Subtes kedua dibiarkan berjalan sampai tryout ditutup.
   await siswa.panggil("mulaiSubtes", { ujianId: "irt", subtesId: "ppu" });
   await updateDoc(doc(siswa.db, `sesi/irt_${uidSiswa}/pengerjaan/ppu`), { "jawaban.ppu1": "a" });
-  await assert.rejects(skor(), /setelah ujian ditutup/);
+  await assert.rejects(skor(), /setelah tryout ditutup/);
   await assert.rejects(siswa.panggil("hitungSkor", { ujianId: "irt" }), /admin/);
 });
 

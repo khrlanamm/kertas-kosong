@@ -193,7 +193,7 @@ export function pesertaTryoutProgram(status: unknown, peran: unknown): boolean {
 
 export async function bacaUjian(ujianId: string): Promise<Ujian> {
   const snap = await db().doc(`ujian/${ujianId}`).get();
-  if (!snap.exists) throw new HttpsError("not-found", "Ujian tidak ditemukan.");
+  if (!snap.exists) throw new HttpsError("not-found", "Tryout tidak ditemukan.");
   return snap.data() as Ujian;
 }
 
@@ -213,15 +213,15 @@ export const mulaiSubtes = onCall(async (req) => {
   const sekarang = Timestamp.now();
 
   if (!admin) {
-    if (ujian.status !== "terbit") throw new HttpsError("failed-precondition", "Ujian ini belum dibuka.");
+    if (ujian.status !== "terbit") throw new HttpsError("failed-precondition", "Tryout ini belum dibuka.");
     if (ujian.programId) {
       const pendaftar = await db().doc(`program/${ujian.programId}/pendaftar/${uid}`).get();
       if (!pendaftar.exists || !pesertaTryoutProgram(pendaftar.get("status"), pendaftar.get("peran"))) {
         throw new HttpsError("permission-denied", "Tryout ini khusus peserta bimbel yang sudah diterima.");
       }
     }
-    if (sekarang.toMillis() < ujian.buka.toMillis()) throw new HttpsError("failed-precondition", "Ujian ini belum dimulai.");
-    if (sekarang.toMillis() >= ujian.tutup.toMillis()) throw new HttpsError("failed-precondition", "Waktu ujian ini sudah berakhir.");
+    if (sekarang.toMillis() < ujian.buka.toMillis()) throw new HttpsError("failed-precondition", "Tryout ini belum dimulai.");
+    if (sekarang.toMillis() >= ujian.tutup.toMillis()) throw new HttpsError("failed-precondition", "Waktu tryout ini sudah berakhir.");
   }
 
   const indeks = ujian.subtes.findIndex((s) => s.id === subtesId);
@@ -405,8 +405,8 @@ export const pembahasan = onCall(async (req) => {
   const admin = pengguna.peran === "admin";
 
   if (!admin) {
-    if (Date.now() < ujian.tutup.toMillis()) throw new HttpsError("failed-precondition", "Pembahasan tersedia setelah ujian ditutup.");
-    if (!ujian.pengaturan?.tampilkanPembahasan) throw new HttpsError("permission-denied", "Pembahasan ujian ini tidak dibuka.");
+    if (Date.now() < ujian.tutup.toMillis()) throw new HttpsError("failed-precondition", "Kunci dan pembahasan baru bisa dibuka setelah tryout ditutup.");
+    if (!ujian.pengaturan?.tampilkanPembahasan) throw new HttpsError("permission-denied", "Kunci dan pembahasan belum dirilis panitia.");
   }
 
   const refSesiUjian = refSesi(ujianId, uid);
@@ -415,7 +415,7 @@ export const pembahasan = onCall(async (req) => {
     db().collection(`ujian/${ujianId}/stimulus`).get(),
     refSesiUjian.collection("pengerjaan").get(),
   ]);
-  if (!admin && snapKerja.empty) throw new HttpsError("permission-denied", "Kamu belum mengikuti ujian ini.");
+  if (!admin && snapKerja.empty) throw new HttpsError("permission-denied", "Kamu belum mengikuti tryout ini.");
 
   const jawaban: Record<string, unknown> = {};
   for (const d of snapKerja.docs) Object.assign(jawaban, (d.data() as Pengerjaan).jawaban ?? {});

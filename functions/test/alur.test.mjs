@@ -138,8 +138,8 @@ test("peserta mengerjakan ujian dari awal sampai selesai", async () => {
 });
 
 test("pembahasan dan skor tersedia setelah ujian ditutup", async () => {
-  await assert.rejects(siswa.panggil("pembahasan", { ujianId: "to1" }), /setelah ujian ditutup/);
-  await assert.rejects(admin.panggil("hitungSkor", { ujianId: "to1" }), /setelah ujian ditutup/);
+  await assert.rejects(siswa.panggil("pembahasan", { ujianId: "to1" }), /setelah tryout ditutup/);
+  await assert.rejects(admin.panggil("hitungSkor", { ujianId: "to1" }), /setelah tryout ditutup/);
   await assert.rejects(siswa.panggil("hitungSkor", { ujianId: "to1" }), /admin/);
 
   const { Timestamp } = await import("firebase/firestore");

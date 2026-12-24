@@ -293,6 +293,7 @@ Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak di
   - jawaban tersimpan otomatis; bila gagal, di ponsel tampil ikon awan bertooltip **Gagal menyimpan. Coba lagi** yang mencoba ulang saat diketuk;
   - pengumpulan otomatis saat waktu habis.
 - Galat memuat daftar atau detail tryout tampil sebagai pesan Indonesia dengan **Coba lagi**; subtes tanpa soal punya tombol kembali ke detail tryout.
+- Bila server menolak membuka subtes atau pembahasan (belum dibuka, sudah ditutup, belum dirilis, atau tidak ada), tombolnya **Ke halaman tryout**, tempat keadaannya dijelaskan. **Coba lagi** hanya untuk gangguan jaringan atau server.
 - Subtes dikerjakan berurutan. Jika koneksi putus, peserta bisa melanjutkan dengan sisa waktu yang tetap berjalan.
 - Hasil per subtes, dan halaman pembahasan (jawaban peserta, kunci, dan penjelasan) setelah dirilis admin. Sebelum itu halaman tryout menulis "Kunci dan pembahasan belum dirilis panitia." Halaman pembahasan menampilkan kotak nomor per subtes bertanda benar, salah, atau tidak dijawab; mengetuk nomor menggulir ke pembahasannya, dan **Hanya yang salah** menyembunyikan soal yang benar.
 
