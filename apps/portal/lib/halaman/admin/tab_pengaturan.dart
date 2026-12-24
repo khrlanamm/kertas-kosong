@@ -389,7 +389,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
               const SizedBox(height: 6),
               Text(
                 'Peserta bisa mulai kapan saja di antara kedua waktu ini. Subtes yang dimulai mendekati waktu tutup '
-                'akan berakhir saat tryout ditutup.',
+                'akan berakhir saat tryout ditutup. Memajukan waktu tutup tidak memotong subtes yang sudah berjalan.',
                 style: tema.textTheme.bodySmall,
               ),
               const SizedBox(height: 20),

@@ -400,7 +400,8 @@ export const kumpulkanSubtes = onCall(async (req) => {
 
 /**
  * Soal lengkap dengan kunci, pembahasan, dan jawaban peserta.
- * Untuk peserta: hanya setelah ujian ditutup dan pembahasan diizinkan. Admin selalu boleh.
+ * Untuk peserta: hanya setelah tryout ditutup, pembahasannya dirilis, dan tidak ada subtesnya yang masih berjalan. Admin selalu
+ * boleh.
  */
 export const pembahasan = onCall(async (req) => {
   const uid = wajibMasuk(req);
@@ -421,10 +422,17 @@ export const pembahasan = onCall(async (req) => {
     db().collection(`ujian/${ujianId}/stimulus`).get(),
     refSesiUjian.collection("pengerjaan").get(),
   ]);
-  if (!admin && snapKerja.empty) throw new HttpsError("permission-denied", "Kamu belum mengikuti tryout ini.");
+  const kerja = snapKerja.docs.map((d) => d.data() as Pengerjaan);
+  if (!admin) {
+    if (kerja.length === 0) throw new HttpsError("permission-denied", "Kamu belum mengikuti tryout ini.");
+    // Subtes bisa masih berjalan sesudah tryout ditutup, bila waktu tutupnya dimajukan (A-220).
+    if (kerja.some((k) => !k.selesai && k.batas.toMillis() + TENGGANG_MS > Date.now())) {
+      throw new HttpsError("failed-precondition", "Selesaikan dulu subtes yang sedang berjalan.");
+    }
+  }
 
   const jawaban: Record<string, unknown> = {};
-  for (const d of snapKerja.docs) Object.assign(jawaban, (d.data() as Pengerjaan).jawaban ?? {});
+  for (const k of kerja) Object.assign(jawaban, k.jawaban ?? {});
 
   const semuaSoal = bacaSoal(snapSoal);
   const urutanSubtes = new Map(ujian.subtes.map((s, i) => [s.id, i]));

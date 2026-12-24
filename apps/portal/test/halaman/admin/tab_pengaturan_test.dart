@@ -207,6 +207,17 @@ void main() {
     });
   });
 
+  testWidgets('jadwal menjelaskan akibat waktu tutup bagi subtes yang sedang berjalan', (tester) async {
+    await _pasang(tester, ValueNotifier(_ujianLain()));
+    expect(
+      find.text(
+        'Peserta bisa mulai kapan saja di antara kedua waktu ini. Subtes yang dimulai mendekati waktu tutup akan berakhir saat '
+        'tryout ditutup. Memajukan waktu tutup tidak memotong subtes yang sudah berjalan.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('membuka lagi tryout yang sudah berskor: pesan simpan menyebut skornya disembunyikan dan perlu dihitung ulang', (tester) async {
     const pesan = 'Skor yang sudah dihitung disembunyikan selama tryout dibuka lagi. Sesudah ditutup, tekan Hitung ulang skor di tab Hasil.';
     final repo = await _pasang(tester, ValueNotifier(_ujianLain(terbit: true, skorDihitung: DateTime.utc(2027, 5, 2, 1))));

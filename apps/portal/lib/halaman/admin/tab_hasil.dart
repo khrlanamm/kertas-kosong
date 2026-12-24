@@ -197,6 +197,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
         final terurut = urutkanSesiTryout(daftar);
         final peringkat = {for (final (i, s) in terurut.indexed) s.id: i + 1};
         final selesai = daftar.where((s) => s.selesai).length;
+        final mengerjakan = daftar.where((s) => s.subtesAktif != null).length;
         final cocok = [
           for (final s in terurut)
             if (cocokCari([s.nama, s.sekolah], _cari.text)) s,
@@ -271,7 +272,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
               alignment: Alignment.centerLeft,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
-                child: SizedBox(width: double.infinity, child: KartuPembahasan(ujian: u, tutup: tutup)),
+                child: SizedBox(width: double.infinity, child: KartuPembahasan(ujian: u, tutup: tutup, mengerjakan: mengerjakan)),
               ),
             ),
             const SizedBox(height: 16),

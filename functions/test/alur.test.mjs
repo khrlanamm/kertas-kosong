@@ -252,6 +252,23 @@ test("waktu tutup dimajukan: yang sedang mengerjakan tetap melanjutkan sampai ba
   assert.ok(s.skorRata >= 200);
 });
 
+test("pembahasan yang sudah dirilis menunggu subtes peserta yang masih berjalan (A-220)", async () => {
+  await semaiTryout("kunci", { tampilkanPembahasan: true });
+  const [selesai, berjalan] = [await peserta("kunci", "selesai"), await peserta("kunci", "berjalan")];
+  await selesai.mulai("pu");
+  await selesai.kumpul("pu");
+  await berjalan.mulai("pu");
+  await admin.panggil("mulaiSubtes", { ujianId: "kunci", subtesId: "pu" });
+  await tutupTryout("kunci");
+
+  const buka = async (p) => (await p.panggil("pembahasan", { ujianId: "kunci" })).soal.length;
+  await assert.rejects(buka(berjalan), /Selesaikan dulu subtes yang sedang berjalan/);
+  assert.equal(await buka(selesai), 2);
+  assert.equal(await buka(admin), 2, "admin selalu boleh, juga selagi mencoba tryoutnya");
+  await berjalan.kumpul("pu");
+  assert.equal(await buka(berjalan), 2);
+});
+
 test("tryout dibuka lagi: skor rata-rata lama hilang begitu subtes lain dikerjakan (A-220)", async () => {
   await semaiTryout("lagi");
   const p = await peserta("lagi", "peserta");

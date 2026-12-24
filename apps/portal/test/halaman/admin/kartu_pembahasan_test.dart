@@ -87,6 +87,23 @@ void main() {
     expect(find.text('Pembahasan dirilis.'), findsOneWidget);
   });
 
+  testWidgets('rilis selagi ada yang tercatat mengerjakan: diperingatkan, tetapi tetap bisa', (tester) async {
+    final peringatan = find.textContaining('masih tercatat mengerjakan');
+    await _pasang(tester, KartuPembahasan(ujian: _ujian(dirilis: false), tutup: true));
+    await tester.tap(_rilis);
+    await tester.pumpAndSettle();
+    expect(peringatan, findsNothing);
+
+    final repo = await _pasang(tester, KartuPembahasan(ujian: _ujian(dirilis: false), tutup: true, mengerjakan: 2));
+    await tester.tap(_rilis);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 peserta masih tercatat mengerjakan. Bila waktunya belum habis, kuncinya bisa sampai kepada mereka.'), findsOneWidget);
+    expect(find.textContaining('Hitung skor dulu: portal menolak selama masih ada yang mengerjakan.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Rilis'));
+    await tester.pumpAndSettle();
+    expect(repo.pembaruan, hasLength(1));
+  });
+
   testWidgets('sudah dirilis: bisa ditarik; tryout lama yang akan terbuka otomatis diberi tahu', (tester) async {
     final repo = await _pasang(tester, KartuPembahasan(ujian: _ujian(dirilis: true), tutup: true));
     expect(find.text('Sudah dirilis'), findsOneWidget);
