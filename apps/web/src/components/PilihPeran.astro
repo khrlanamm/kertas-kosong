@@ -1,11 +1,11 @@
 ---
-import { site } from "../config/site";
 import { pesertaBimbel } from "../data/bimbel";
 import { panduanRelawan } from "../data/panduan";
 import { donasi, fasilitator, kolaborasi, tentor } from "../data/terlibat";
 import Foto from "./Foto.astro";
 import Icon from "./Icon.astro";
 import SocialLinks from "./SocialLinks.astro";
+import TombolDaftar from "./TombolDaftar.astro";
 
 const peran = [
   { id: "siswa", label: "Aku siswa", ikon: "GraduationCap" },
@@ -47,18 +47,9 @@ const peran = [
         </ol>
         <p class="mt-4 text-slate-600">{pesertaBimbel.seleksi}</p>
         <p class="mt-2 text-slate-600">{pesertaBimbel.jadwal}</p>
-        <div class="mt-6 flex flex-wrap gap-3">
-          {
-            site.links.pendaftaranPeserta && (
-              <a href={site.links.pendaftaranPeserta} class="tombol-utama">
-                Daftar jadi peserta <Icon name="ArrowRight" class="size-4" />
-              </a>
-            )
-          }
-          <a href="/bimbel#daftar" class:list={[site.links.pendaftaranPeserta ? "tombol-kedua" : "tombol-utama"]}>
-            Syarat dan pendaftaran <Icon name="ArrowRight" class="size-4" />
-          </a>
-        </div>
+        <TombolDaftar peran="peserta" ajakan="Daftar jadi peserta" class="mt-6">
+          <a href="/bimbel" class="tombol-kedua">Tentang bimbel</a>
+        </TombolDaftar>
       </div>
       <div class="bingkai-foto selotip relative self-start rotate-1">
         <Foto src="bimbel/bimbel-2024-peserta-menyimak.jpg" alt="Peserta mengikuti pembahasan soal di kelas luring" widths={[400, 800]} sizes="(min-width: 1024px) 35vw, 100vw" class="aspect-[4/3] w-full object-cover" />
@@ -102,18 +93,11 @@ const peran = [
           <p class="mt-3 text-sm text-slate-600">{tentor.jadwal}</p>
         </div>
       </div>
-      <div class="mt-6 flex flex-wrap gap-3">
-        {
-          site.links.pendaftaranTentor && (
-            <a href={site.links.pendaftaranTentor} class="tombol-utama">
-              Daftar jadi tentor <Icon name="ArrowRight" class="size-4" />
-            </a>
-          )
-        }
+      <TombolDaftar peran="tentor" ajakan="Daftar jadi tentor" class="mt-6">
         <a href={panduanRelawan.alamat} class="tombol-kedua">
           <Icon name="BookOpen" class="size-4" /> Baca panduan tentor
         </a>
-      </div>
+      </TombolDaftar>
     </div>
     <div id="fasilitator" class="mt-10 scroll-mt-52 border-t border-tinta-100 pt-8">
       <div class="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
@@ -153,18 +137,11 @@ const peran = [
           <p class="mt-3 text-sm text-slate-600">{fasilitator.jadwal}</p>
         </div>
       </div>
-      <div class="mt-6 flex flex-wrap gap-3">
-        {
-          site.links.pendaftaranFasilitator && (
-            <a href={site.links.pendaftaranFasilitator} class="tombol-utama">
-              Daftar jadi fasilitator <Icon name="ArrowRight" class="size-4" />
-            </a>
-          )
-        }
+      <TombolDaftar peran="fasilitator" class="mt-6">
         <a href={panduanRelawan.alamat} class="tombol-kedua">
           <Icon name="BookOpen" class="size-4" /> Baca panduan fasilitator
         </a>
-      </div>
+      </TombolDaftar>
     </div>
   </div>
 

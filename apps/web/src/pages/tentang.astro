@@ -4,12 +4,14 @@ import Foto from "../components/Foto.astro";
 import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
 import SectionHeading from "../components/SectionHeading.astro";
-import { site } from "../config/site";
 import { hambatan, identitas, misi, nilai, penggerak, sapaan, visi } from "../data/tentang";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="Tentang Kami" description={site.description}>
+<BaseLayout
+  title="Tentang Kami"
+  description="Komunitas Kertas Kosong (K3) dibentuk 8 Juli 2016 di Lamongan. Relawannya mendampingi siswa yang terkendala ekonomi sampai kuliah, lewat literasi, seminar, dan bimbel gratis."
+>
   <PageHero
     eyebrow="Tentang Kami"
     title="Apa itu Komunitas Kertas Kosong"
@@ -17,7 +19,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     fotoAlt="Anggota Komunitas Kertas Kosong selepas rapat evaluasi, Mei 2025"
   >
     <p>
-      Komunitas Kertas Kosong (K3) adalah gerakan sosial pendidikan yang lahir sejak 2016 untuk memutus rantai
+      Komunitas Kertas Kosong (K3) adalah gerakan sosial pendidikan yang berdiri sejak 2016 untuk memutus rantai
       kemiskinan melalui akses pendidikan tinggi. Kami mendampingi siswa berprestasi yang terkendala ekonomi melalui
       program literasi, kepenulisan, dan pendampingan kuliah serta beasiswa yang sistematis.
     </p>

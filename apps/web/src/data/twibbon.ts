@@ -15,7 +15,7 @@ export interface Twibbon {
   /** Ukuran asli bingkai dalam piksel; hasil unduhan memakai ukuran ini. */
   lebar: number;
   tinggi: number;
-  /** Gambar pratinjau link (og:image), path di public/. */
+  /** Gambar pratinjau link (og:image) 1200 x 630, path di public/. */
   pratinjau: string;
   /** Langkah-langkah. Boleh memuat tautan HTML sederhana. */
   instruksi: string[];
@@ -33,7 +33,7 @@ export const daftarTwibbon: Twibbon[] = [
     bingkai: "/twibbon/ayo-kuliah-2027.png",
     lebar: 1080,
     tinggi: 1440,
-    pratinjau: "/twibbon/ayo-kuliah-2027-contoh.jpg",
+    pratinjau: "/twibbon/ayo-kuliah-2027-bagikan.jpg",
     instruksi: [
       "Tekan <strong>Unggah foto</strong> dan pilih foto terbaikmu.",
       "Geser foto supaya pas di bingkai. Perbesar dengan dua jari, roda mouse, atau penggeser ukuran.",

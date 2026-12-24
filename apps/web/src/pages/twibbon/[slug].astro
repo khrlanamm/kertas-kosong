@@ -10,7 +10,14 @@ export function getStaticPaths() {
 const { twibbon } = Astro.props as { twibbon: Twibbon };
 ---
 
-<BaseLayout title={twibbon.judul} description={twibbon.deskripsi} image={twibbon.pratinjau}>
+<BaseLayout
+  title={twibbon.judul}
+  description={twibbon.deskripsi}
+  image={twibbon.pratinjau}
+  imageWidth={1200}
+  imageHeight={630}
+  imageAlt={`Contoh ${twibbon.judul}`}
+>
   <section class="garis-buku border-b border-tinta-100">
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
       <p class="text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">Twibbon</p>

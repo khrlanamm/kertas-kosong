@@ -1,54 +1,78 @@
 ---
+import { site } from "../config/site";
 import { panduanRelawan } from "../data/panduan";
-import { pendaftaran } from "../data/pendaftaran";
+import { atributDaftar, pendaftaran } from "../data/pendaftaran";
+import { rentangPendek, statusDaftar, tampilanDaftar } from "../lib/daftar";
 import Icon from "./Icon.astro";
 
 interface Props {
   /** Warna latar di sekitar kartu: `gelap` (kartu putih tanpa garis) atau `terang` (kartu bergaris tepi). */
   latar?: "gelap" | "terang";
+  /** Tingkat judul kartu, mengikuti judul bagian di atasnya. */
+  tingkat?: 2 | 3;
 }
 
-const { latar = "terang" } = Astro.props;
+const { latar = "terang", tingkat = 3 } = Astro.props;
+const Judul = `h${tingkat}` as "h2" | "h3";
+const kini = Date.now();
+
+const kartu = pendaftaran
+  .filter((p) => p.href)
+  .map((p) => {
+    const status = statusDaftar(p, kini);
+    return { p, status, t: tampilanDaftar(status, p, p.ajakan) };
+  });
 ---
+
+<!-- Google menolak login dari browser bawaan aplikasi. Kotak ini dibuka skrip di bawah hanya bila halaman dibuka dari sana. -->
+<div data-dalam-aplikasi hidden class="mb-4 rounded-2xl bg-stabilo p-5 text-slate-900">
+  <p class="font-bold">Kamu membuka halaman ini dari dalam aplikasi.</p>
+  <p class="mt-1 text-sm leading-relaxed">
+    Untuk masuk dengan Google, buka lewat Chrome atau Safari. Daftar dengan email tetap bisa dari sini.
+  </p>
+  <button type="button" class="tombol-kedua mt-3" data-salin-alamat={new URL("/daftar", Astro.site).href}>
+    <Icon name="Copy" class="size-4" /> <span data-salin-teks aria-live="polite">Salin tautan</span>
+  </button>
+</div>
 
 <ul data-urut class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
   {
-    pendaftaran.map((p) => (
-      <li id={`daftar-${p.id}`} class="flex scroll-mt-24 flex-col">
-        <a
-          href={p.href}
+    kartu.map(({ p, status, t }) => (
+      <li id={`daftar-${p.id}`} class="flex scroll-mt-24">
+        <div
+          {...atributDaftar(p, status)}
           class:list={[
-            "kartu-angkat flex flex-1 flex-col rounded-2xl p-5 text-slate-900",
-            latar === "gelap" ? "bg-white" : "border border-tinta-100 bg-white",
+            "kartu-daftar kartu-angkat relative flex flex-1 flex-col rounded-2xl bg-white p-5 text-slate-900",
+            latar === "terang" && "border border-tinta-100",
           ]}
         >
-          <span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-tinta-600">
+          <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-tinta-600">
             <Icon name={p.ikon} class="size-4 shrink-0" />
             {p.peran}
-          </span>
-          <span class="mt-2 text-xl font-extrabold leading-snug">{p.judul}</span>
-          <span class="mt-1 text-sm font-medium text-slate-700">{p.untuk}</span>
-          <span class="mt-3 text-sm leading-relaxed text-slate-600">{p.ringkas}</span>
-          <span class="mt-auto pt-4">
-            <span class="block text-sm font-semibold text-slate-800">Daftar {p.tanggalDaftar}</span>
-            <span class="tombol-utama mt-3 w-full">
-              Daftar <Icon name="ArrowRight" class="size-4" />
+          </p>
+          <Judul class="mt-2 text-xl font-extrabold leading-snug">
+            <a href={t.tujuan === "portal" ? site.links.portal : p.href} data-daftar-tautan class="after:absolute after:inset-0 after:rounded-2xl">
+              {p.judul}
+              <span class="sr-only">
+                , <span data-daftar-teks>{t.tombol}</span>
+              </span>
+            </a>
+          </Judul>
+          <p class="mt-1 text-sm font-medium text-slate-700">{p.untuk}</p>
+          <p class="mt-3 text-sm leading-relaxed text-slate-600">{p.ringkas}</p>
+          <div class="mt-auto pt-4">
+            <p class="lencana-daftar" data-daftar-lencana>
+              {t.lencana}
+            </p>
+            <p class="mt-1.5 text-sm font-semibold text-slate-800">Pendaftaran {rentangPendek(p)}</p>
+            <span class:list={[t.utama ? "tombol-utama" : "tombol-kedua", "mt-3 w-full"]} data-daftar-tombol aria-hidden="true">
+              <span data-daftar-teks>{t.tombol}</span> <Icon name="ArrowRight" class="size-4" />
             </span>
-          </span>
-        </a>
-        {"panduan" in p ? (
-          <a
-            href={p.panduan}
-            class:list={[
-              "mt-2 inline-flex items-center justify-center gap-1.5 text-sm font-semibold underline-offset-2 hover:underline",
-              latar === "gelap" ? "text-white" : "text-tinta-700",
-            ]}
-          >
-            <Icon name="BookOpen" class="size-4" /> Baca panduan {p.id}
-          </a>
-        ) : (
-          <span class="mt-2 hidden h-5 sm:block" aria-hidden="true" />
-        )}
+            <a href={p.info.href} class="relative z-10 mt-2 flex items-center justify-center gap-1.5 rounded-full py-1.5 text-sm font-semibold text-tinta-700 underline-offset-2 hover:underline">
+              {p.info.label}
+            </a>
+          </div>
+        </div>
       </li>
     ))
   }
@@ -70,14 +94,70 @@ const { latar = "terang" } = Astro.props;
         Panduan Relawan untuk tentor dan fasilitator
       </p>
       <p class:list={["mt-1 text-sm leading-relaxed", latar === "gelap" ? "text-tinta-100" : "text-slate-600"]}>
-        Baca dulu tugas, timeline, beban mengajar, dan cara mendaftar sebelum mengisi formulir. Bisa dibaca langsung di browser.
+        Baca dulu tugas, jadwal, beban mengajar, dan cara mendaftar sebelum mengisi formulir. Bisa dibaca langsung di browser.
       </p>
     </div>
   </div>
   <div class="flex shrink-0 flex-wrap gap-2">
-    <a href={panduanRelawan.alamat} class="tombol-utama">Baca panduan <Icon name="ArrowRight" class="size-4" /></a>
-    <a href={panduanRelawan.berkas} download={panduanRelawan.namaUnduhan} class="tombol-kedua">
+    <a href={panduanRelawan.alamat} class={latar === "gelap" ? "tombol bg-white text-tinta-800 hover:bg-tinta-50" : "tombol-utama"}>
+      Baca panduan <Icon name="ArrowRight" class="size-4" />
+    </a>
+    <a
+      href={panduanRelawan.berkas}
+      download={panduanRelawan.namaUnduhan}
+      class={latar === "gelap" ? "tombol border border-white/30 text-white hover:bg-white/10" : "tombol-kedua"}
+    >
       <Icon name="Download" class="size-4" /> Unduh PDF
     </a>
   </div>
 </div>
+
+<style>
+  .lencana-daftar {
+    display: inline-block;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-stabilo) 70%, white);
+    color: var(--color-amber-950);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.65rem;
+  }
+  .kartu-daftar[data-status="dibuka"] .lencana-daftar,
+  .kartu-daftar[data-status="lokasi"] .lencana-daftar {
+    background: var(--color-emerald-100);
+    color: var(--color-emerald-800);
+  }
+  .kartu-daftar[data-status="ditutup"] .lencana-daftar {
+    background: var(--color-slate-100);
+    color: var(--color-slate-600);
+  }
+  /* Tautan judul menutup seluruh kartu, jadi garis fokusnya juga mengelilingi kartu. */
+  .kartu-daftar [data-daftar-tautan]:focus-visible {
+    outline: none;
+  }
+  .kartu-daftar [data-daftar-tautan]:focus-visible::after {
+    outline: 3px solid var(--color-tinta-500);
+    outline-offset: 2px;
+  }
+</style>
+
+<script>
+  // Sama dengan aturan di portal (apps/portal/lib/util/peramban.dart).
+  const dalamAplikasi = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|TikTok|musical_ly|BytedanceWebview|Snapchat|; wv\)/.test(navigator.userAgent);
+  document.querySelectorAll<HTMLElement>("[data-dalam-aplikasi]").forEach((kotak) => {
+    if (!dalamAplikasi) return;
+    kotak.hidden = false;
+    const tombol = kotak.querySelector<HTMLButtonElement>("[data-salin-alamat]");
+    const teks = kotak.querySelector("[data-salin-teks]");
+    tombol?.addEventListener("click", async () => {
+      const alamat = tombol.dataset.salinAlamat ?? "";
+      try {
+        await navigator.clipboard.writeText(alamat);
+        if (teks) teks.textContent = "Tautan tersalin";
+      } catch {
+        // Sebagian browser bawaan aplikasi menolak menyalin, jadi alamatnya ditulis supaya bisa diketik.
+        if (teks) teks.textContent = alamat.replace("https://", "");
+      }
+    });
+  });
+</script>

@@ -28,7 +28,7 @@ export const dampakBimbel = {
     { tahun: "2026", isi: "171 peserta dari 50 sekolah di 15 kota · 14 tentor · 14 fasilitator · 70 sesi, 105 jam" },
   ],
   negara: [
-    { negara: "Indonesia", isi: "Tentor dari 36 kampus di Sumatra, Jawa, Bali, Kalimantan, dan Sulawesi" },
+    { negara: "Indonesia", isi: "Tentor dari 34 kampus di Sumatra, Jawa, Bali, Kalimantan, dan Sulawesi" },
     { negara: "Kanada", isi: "Tentor S1 University of British Columbia, 2024" },
     { negara: "Turki", isi: "Tentor S2 Pamukkale University, 2026" },
   ],

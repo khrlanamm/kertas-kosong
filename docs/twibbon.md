@@ -9,9 +9,10 @@ Twibbon pertama: `/twibbon/ayo-kuliah-2027` (opsi 1 "Buku Catatan" versi 3:4, 10
 ## Menambah twibbon (saat ini lewat Claude atau developer)
 
 1. Siapkan bingkai PNG. Area foto harus transparan (alpha di bawah 128). Halaman mencari kotak terkecil yang memuat semua piksel transparan, lalu menutup kotak itu dengan foto. Jangan ada piksel transparan lain di luar area foto, misalnya di pinggir bingkai.
-2. Simpan PNG ke `apps/web/public/twibbon/<slug>.png`. Simpan juga gambar contoh terisi sebagai pratinjau link, misalnya `<slug>-contoh.jpg`.
-3. Tambahkan satu entri di `apps/web/src/data/twibbon.ts`: judul, deskripsi, ukuran bingkai, instruksi, caption, dan nama file unduhan.
-4. Build dan deploy website seperti biasa. Halaman baru otomatis masuk sitemap. Halaman tidak muncul di menu.
+2. Simpan PNG ke `apps/web/public/twibbon/<slug>.png`. Simpan juga gambar contoh terisi, misalnya `<slug>-contoh.jpg`.
+3. Buat gambar pratinjau link 1200 × 630. Salin `apps/web/pratinjau/twibbon-ayo-kuliah-2027.html`, ganti judul dan gambar contohnya, buka di Chrome, ambil gambar layar 1200 × 630, lalu simpan ke `apps/web/public/twibbon/<slug>-bagikan.jpg`. Contoh diletakkan di tengah karena sebagian aplikasi memotong gambar menjadi persegi.
+4. Tambahkan satu entri di `apps/web/src/data/twibbon.ts`: judul, deskripsi, ukuran bingkai, gambar pratinjau, instruksi, caption, dan nama file unduhan.
+5. Build dan deploy website seperti biasa. Halaman baru otomatis masuk sitemap. Halaman tidak muncul di menu.
 
 Kode: halaman `apps/web/src/pages/twibbon/[slug].astro`, editor `apps/web/src/scripts/twibbon.ts`.
 

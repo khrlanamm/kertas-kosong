@@ -2,88 +2,202 @@
 import type { GetStaticPaths } from "astro";
 import { getImage, Image } from "astro:assets";
 import { render } from "astro:content";
+import Breadcrumb from "../../components/Breadcrumb.astro";
 import Icon from "../../components/Icon.astro";
 import StatusKegiatan from "../../components/StatusKegiatan.astro";
+import TombolDaftar from "../../components/TombolDaftar.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { formatWaktuLengkap, getKegiatan, labelJenis, rentangKegiatan, type Kegiatan } from "../../lib/kegiatan";
+import { formatTanggal, formatWaktuLengkap, getKegiatan, labelJenis, rentangKegiatan, tautanKalender, type Kegiatan } from "../../lib/kegiatan";
+import { saat } from "../../lib/waktu";
 
 export const getStaticPaths = (async () => {
   const semua = await getKegiatan();
-  return semua.map((kegiatan) => ({ params: { id: kegiatan.id }, props: { kegiatan } }));
+  return semua.map((kegiatan) => ({
+    params: { id: kegiatan.id },
+    props: { kegiatan, lain: semua.filter((k) => k.id !== kegiatan.id) },
+  }));
 }) satisfies GetStaticPaths;
 
 interface Props {
   kegiatan: Kegiatan;
+  lain: Kegiatan[];
 }
 
-const { kegiatan } = Astro.props;
-const { judul, jenis, lokasi, ringkasan, poster, pendaftaran } = kegiatan.data;
+const { kegiatan, lain } = Astro.props;
+const { judul, judulSeo, jenis, lokasi, peta, ringkasan, deskripsi, poster, posterAlt, posterKet, posterUtuh, foto, daftarSebagai, pendaftaran, tanggalSelesai } =
+  kegiatan.data;
 const { mulai, akhir } = rentangKegiatan(kegiatan);
 const { Content } = await render(kegiatan);
-const ogImage = poster ? (await getImage({ src: poster, width: 1200, format: "jpeg" })).src : undefined;
+
+// Pratinjau link hanya memakai poster mendatar. Poster tegak akan terpotong, jadi halaman itu memakai gambar umum situs.
+const pratinjau =
+  poster && poster.width > poster.height
+    ? await getImage(
+        posterUtuh || poster.width < 1200
+          ? { src: poster, width: Math.min(1200, poster.width), format: "jpeg" }
+          : { src: poster, width: 1200, height: 630, fit: "cover", format: "jpeg" },
+      )
+    : undefined;
+
+const alamat = new URL(`/kegiatan/${kegiatan.id}`, Astro.site).href;
+const bagikan = `https://wa.me/?text=${encodeURIComponent(`${judul}\n\n${deskripsi ?? ringkasan}\n\n${alamat}`)}`;
+
+const selesai = (k: Kegiatan) => rentangKegiatan(k).akhir;
+// Setelah kegiatan ini selesai, arahkan pembaca ke kegiatan yang masih akan datang.
+const berikutnya = lain.filter((k) => selesai(k) > akhir && selesai(k).getTime() > Date.now());
+const terakhir = berikutnya.map(selesai).sort((a, b) => b.getTime() - a.getTime())[0];
+const tahunLain = jenis === "lainnya" ? [] : lain.filter((k) => k.data.jenis === jenis).sort((a, b) => b.data.tanggal.getTime() - a.data.tanggal.getTime());
 ---
 
-<BaseLayout title={judul} description={ringkasan} image={ogImage} type="article">
-  <article class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-    <a href="/kegiatan" class="inline-flex items-center gap-1.5 text-sm font-semibold text-tinta-700 hover:text-tinta-900">
-      <Icon name="ArrowLeft" class="size-4" /> Semua kegiatan
-    </a>
+<BaseLayout
+  title={judul}
+  judulSeo={judulSeo}
+  description={deskripsi ?? ringkasan}
+  image={pratinjau?.src}
+  imageWidth={pratinjau?.attributes.width}
+  imageHeight={pratinjau?.attributes.height}
+  imageAlt={posterAlt ?? judul}
+  type="article"
+>
+  <article class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+    <Breadcrumb induk={[{ href: "/kegiatan", label: "Kegiatan" }]} ini={judul} />
 
-    <div class:list={["mt-6 grid gap-10", poster && "md:grid-cols-[1fr_1.2fr]"]}>
-      {
-        poster && (
-          <Image src={poster} alt={judul} widths={[480, 800]} sizes="(min-width: 768px) 45vw, 100vw" class="h-auto w-full rounded-2xl border border-tinta-100 shadow-sm" />
-        )
-      }
-      <div>
+    <!-- Urutan di HP: judul dan tombol, foto, lalu isi. Di layar lebar foto pindah ke kolom kiri. -->
+    <div class:list={["mt-6 grid gap-x-10 gap-y-8", poster && "md:grid-cols-[1fr_1.2fr] md:grid-rows-[auto_1fr]"]}>
+      <header class:list={[poster && "md:col-start-2 md:row-start-1"]}>
         <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span class="rounded-full bg-tinta-100 px-2.5 py-1 text-tinta-800">{labelJenis[jenis]}</span>
           <StatusKegiatan mulai={mulai} akhir={akhir} />
         </div>
         <h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{judul}</h1>
 
-        <dl class="mt-6 space-y-3 rounded-2xl border border-tinta-100 bg-white p-5 text-sm">
+        <dl class="mt-5 space-y-3 rounded-2xl border border-tinta-100 bg-white p-5 text-sm">
           <div class="flex gap-3">
-            <Icon name="CalendarDays" class="size-5 shrink-0 text-tinta-500" />
-            <div>
-              <dt class="sr-only">Waktu</dt>
-              <dd class="font-medium text-slate-800">{formatWaktuLengkap(kegiatan)}</dd>
-            </div>
+            <dt class="contents">
+              <Icon name="CalendarDays" class="size-5 shrink-0 text-tinta-500" />
+              <span class="sr-only">Waktu</span>
+            </dt>
+            <dd class="font-medium text-slate-800">{formatWaktuLengkap(kegiatan)}</dd>
           </div>
           <div class="flex gap-3">
-            <Icon name="MapPin" class="size-5 shrink-0 text-tinta-500" />
-            <div>
-              <dt class="sr-only">Lokasi</dt>
-              <dd class="font-medium text-slate-800">{lokasi}</dd>
-            </div>
+            <dt class="contents">
+              <Icon name="MapPin" class="size-5 shrink-0 text-tinta-500" />
+              <span class="sr-only">Lokasi</span>
+            </dt>
+            <dd class="font-medium text-slate-800">
+              {lokasi}
+              {
+                peta && (
+                  <a href={peta} target="_blank" rel="noopener noreferrer" class="mt-0.5 block font-semibold text-tinta-700 underline underline-offset-2">
+                    Buka di Google Maps
+                  </a>
+                )
+              }
+            </dd>
           </div>
         </dl>
 
-        {
-          pendaftaran && (
-            <a
-              href={pendaftaran}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="tombol-utama mt-6"
-              data-tutup-setelah={akhir.toISOString()}
-            >
-              Daftar sekarang <Icon name="ExternalLink" class="size-4" />
+        <div {...saat({ sampai: akhir.toISOString() })}>
+          {daftarSebagai && <TombolDaftar peran={daftarSebagai} ajakan="Daftar sekarang" class="mt-5" />}
+          {
+            !daftarSebagai && pendaftaran && (
+              <a href={pendaftaran} class="tombol-utama mt-5">
+                Daftar sekarang <Icon name="ArrowRight" class="size-4" />
+              </a>
+            )
+          }
+          <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-tinta-700">
+            <a href={bagikan} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 py-1 underline-offset-2 hover:underline">
+              <Icon name="Share2" class="size-4" /> Bagikan ke WhatsApp
             </a>
+            {
+              !tanggalSelesai && (
+                <a
+                  href={tautanKalender(kegiatan, alamat)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1.5 py-1 underline-offset-2 hover:underline"
+                  {...saat({ sampai: mulai.toISOString() })}
+                >
+                  <Icon name="CalendarPlus" class="size-4" /> Simpan ke Google Kalender
+                </a>
+              )
+            }
+          </div>
+        </div>
+
+        {
+          terakhir && (
+            <div {...saat({ mulai: akhir.toISOString(), sampai: terakhir.toISOString() })} class="mt-5 rounded-2xl bg-tinta-50 p-5">
+              <p class="text-sm font-bold uppercase tracking-wider text-tinta-700">Berikutnya</p>
+              <ul class="mt-2 space-y-3">
+                {berikutnya.map((k) => (
+                  <li {...saat({ sampai: selesai(k).toISOString() })}>
+                    <a href={`/kegiatan/${k.id}`} class="font-bold text-tinta-900 underline underline-offset-2">
+                      {k.data.judul}
+                    </a>
+                    <p class="text-sm text-slate-600">
+                      {formatWaktuLengkap(k)}, {k.data.lokasi}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )
         }
+      </header>
 
-        <div class="isi-artikel mt-8 text-slate-700">
+      {
+        poster && (
+          <figure class="md:sticky md:top-24 md:col-start-1 md:row-span-2 md:row-start-1 md:self-start">
+            <Image
+              src={poster}
+              alt={posterAlt ?? judul}
+              widths={[480, 800]}
+              sizes="(min-width: 768px) 45vw, 100vw"
+              loading="eager"
+              class="h-auto w-full rounded-2xl border border-tinta-100 shadow-sm"
+            />
+            {posterKet && <figcaption class="mt-2 text-xs text-slate-500">{posterKet}</figcaption>}
+          </figure>
+        )
+      }
+
+      <div class:list={[poster && "md:col-start-2 md:row-start-2"]}>
+        <div class="isi-artikel text-slate-700">
           <Content />
         </div>
+        {
+          foto.length > 0 && (
+            <ul class="mt-8 grid grid-cols-2 gap-3">
+              {foto.map(({ src, alt }) => (
+                <li class="first:col-span-full">
+                  <Image src={src} alt={alt} widths={[360, 640]} sizes="(min-width: 768px) 27vw, 50vw" class="aspect-[4/3] w-full rounded-xl object-cover" />
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        {
+          tahunLain.length > 0 && (
+            <div class="mt-10 border-t border-tinta-100 pt-6">
+              <h2 class="text-lg font-bold text-tinta-950">{labelJenis[jenis]} tahun lain</h2>
+              <ul class="mt-3 space-y-2">
+                {tahunLain.map((k) => (
+                  <li>
+                    <a href={`/kegiatan/${k.id}`} class="font-semibold text-tinta-700 underline underline-offset-2">
+                      {k.data.judul}
+                    </a>
+                    <span class="block text-sm text-slate-600">
+                      {formatTanggal(k)}, {k.data.lokasi}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
       </div>
     </div>
   </article>
 </BaseLayout>
-
-<script>
-  // Sembunyikan tombol daftar bila kegiatan sudah lewat, walau situs belum di-build ulang.
-  document.querySelectorAll<HTMLElement>("[data-tutup-setelah]").forEach((el) => {
-    if (Date.now() > Date.parse(el.dataset.tutupSetelah ?? "")) el.remove();
-  });
-</script>

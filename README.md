@@ -64,7 +64,8 @@ Setelah menambah atau mengganti foto, unggah dengan `npm run media:dorong` di `a
 
 | Yang diubah | Tempatnya |
 |---|---|
-| Nama, slogan, angkatan bimbel, tautan pendaftaran, tautan portal, media sosial, email | `apps/web/src/config/site.ts` |
+| Nama, slogan, angkatan bimbel, tautan pendaftaran, tautan portal, media sosial, email, menu, dan footer | `apps/web/src/config/site.ts` |
+| Tanggal buka dan tutup pendaftaran tiap peran, isi kartu daftar | `apps/web/src/data/pendaftaran.ts` |
 | Tentang Kami: visi, misi, nilai, hambatan, sapaan | `apps/web/src/data/tentang.ts` |
 | Garis waktu Perjalanan | `apps/web/src/data/perjalanan.ts` |
 | Program #4AYO, Seminar Ayo Kuliah, Ayo Berbagi, grid 1000 baju, alur lima langkah | `apps/web/src/data/program.ts` |
@@ -77,6 +78,10 @@ Setelah menambah atau mengganti foto, unggah dengan `npm run media:dorong` di `a
 
 Tautan di `site.ts` yang dibiarkan kosong tidak ditampilkan, misalnya WhatsApp, YouTube, dan formulir pendaftaran.
 
+**Yang berubah menurut tanggal:** tombol daftar, label kegiatan ("Akan datang", "Hari ini", "Selesai"), urutan kartu kegiatan, dan blok pendaftaran di Beranda dihitung ulang di browser oleh `apps/web/src/scripts/waktu.ts`. Tanggalnya cukup ditulis sekali di `data/pendaftaran.ts` atau di frontmatter kegiatan, dan website tidak perlu di-deploy ulang saat pendaftaran dibuka atau ditutup. Pakai komponen `TombolDaftar` untuk tombol daftar baru, dan `saat({ mulai, sampai })` dari `lib/waktu.ts` untuk blok yang hanya tampil pada rentang waktu tertentu.
+
+**Gambar pratinjau link:** halaman tanpa gambar sendiri memakai `public/og.jpg`. Untuk memakai foto dari `assets`, pakai `pratinjauFoto` dari `lib/pratinjau.ts`. Gambar yang berisi tulisan (halaman Daftar dan twibbon) dibuat dari berkas HTML di `apps/web/pratinjau/`; cara membuatnya tertulis di dalam berkas itu.
+
 **Kegiatan baru:** salin `contoh-seminar.md`, ganti isinya, lalu hapus `draft: true`. Nama file menjadi alamat halaman, misalnya `seminar-ayo-kuliah-2027.md` menjadi `/kegiatan/seminar-ayo-kuliah-2027`. Kegiatan dengan `draft: true` hanya muncul saat `npm run dev`.
 
 **Gerak dan interaksi:** efek umum ada di `apps/web/src/scripts/gerak.ts`. Tambahkan `data-muncul` supaya elemen masuk saat terlihat, `data-urut` supaya anak-anaknya masuk bergantian, dan `data-hitung="171"` supaya angka menghitung naik. Tab memakai `apps/web/src/scripts/tab.ts`. Semua efek otomatis mati kalau pengunjung meminta gerak dikurangi, dan seluruh isi tetap tampil tanpa JavaScript.
@@ -87,7 +92,8 @@ Tautan di `site.ts` yang dibiarkan kosong tidak ditampilkan, misalnya WhatsApp, 
 
 | URL | Isi |
 |---|---|
-| `/` | Beranda: slogan, angka singkat, mengapa kami ada, #4AYO, bimbel, kegiatan terbaru |
+| `/` | Beranda: slogan, pendaftaran, angka singkat, mengapa kami ada, #4AYO, bimbel, kegiatan terdekat |
+| `/daftar` | Empat kartu pendaftaran Ayo Kuliah 2027 dan cara mendaftar |
 | `/tentang` | Tentang Kami: makna nama, hambatan, visi, misi, nilai, siklus alumni |
 | `/perjalanan` | Garis waktu sejak 2016 |
 | `/program` | Gerakan #4AYO |

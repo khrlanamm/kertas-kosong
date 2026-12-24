@@ -41,7 +41,7 @@
         },
         {
           "source": "/daftar/seminar",
-          "destination": "https://portal.kertaskosong.id/program/seminar-ayo-kuliah-2027",
+          "destination": "/kegiatan/seminar-ayo-kuliah-2027",
           "type": 302
         },
         {
@@ -58,12 +58,76 @@
           "source": "/daftar/fasilitator",
           "destination": "https://portal.kertaskosong.id/program/bimbel-ayo-kuliah-2027/daftar/fasilitator",
           "type": 302
+        },
+        {
+          "source": "/Daftar",
+          "destination": "/daftar",
+          "type": 302
+        },
+        {
+          "source": "/pendaftaran",
+          "destination": "/daftar",
+          "type": 302
+        },
+        {
+          "source": "/seminar",
+          "destination": "/kegiatan/seminar-ayo-kuliah-2027",
+          "type": 302
+        },
+        {
+          "source": "/program/seminar-ayo-kuliah-2027",
+          "destination": "https://portal.kertaskosong.id/program/seminar-ayo-kuliah-2027",
+          "type": 302
+        },
+        {
+          "source": "/program/bimbel-ayo-kuliah-2027",
+          "destination": "https://portal.kertaskosong.id/program/bimbel-ayo-kuliah-2027",
+          "type": 302
+        },
+        {
+          "source": "/portal",
+          "destination": "https://portal.kertaskosong.id",
+          "type": 302
+        },
+        {
+          "source": "/masuk",
+          "destination": "https://portal.kertaskosong.id",
+          "type": 302
+        },
+        {
+          "source": "/pengumuman",
+          "destination": "https://portal.kertaskosong.id",
+          "type": 302
+        },
+        {
+          "source": "/verifikasi",
+          "destination": "https://portal.kertaskosong.id/v",
+          "type": 302
+        },
+        {
+          "source": "/donasi",
+          "destination": "/ayo-terlibat#donasi",
+          "type": 302
+        },
+        {
+          "source": "/twibbon",
+          "destination": "/twibbon/ayo-kuliah-2027",
+          "type": 302
+        },
+        {
+          "source": "/Panduan-relawan",
+          "destination": "/panduan-relawan",
+          "type": 302
         }
       ],
       "headers": [
         {
           "source": "**",
           "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            },
             {
               "key": "X-Frame-Options",
               "value": "SAMEORIGIN"
@@ -75,6 +139,23 @@
             {
               "key": "Referrer-Policy",
               "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Permissions-Policy",
+              "value": "camera=(), microphone=(), geolocation=(), payment=()"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'"
+            }
+          ]
+        },
+        {
+          "source": "**/*.@(png|jpg|webp|pdf)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=86400"
             }
           ]
         },

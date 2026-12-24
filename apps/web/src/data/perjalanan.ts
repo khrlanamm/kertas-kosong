@@ -61,17 +61,17 @@ export const perjalanan: Peristiwa[] = [
   },
   {
     tahun: "2024",
-    isi: "Seminar Ayo Kuliah 7 Januari. Bimbel SNBT 18 Maret - 27 April. Ayo Berbagi menyalurkan 123 baju untuk 104 anak. Webinar \"Kiat Mudah Tembus SKD CPNS\" 13 Oktober.",
+    isi: "Seminar Ayo Kuliah 7 Januari. Bimbel SNBT 18 Maret sampai 27 April. Ayo Berbagi menyalurkan 123 baju untuk 104 anak. Webinar \"Kiat Mudah Tembus SKD CPNS\" 13 Oktober.",
     foto: "seminar/seminar-2024-foto-bersama.jpg",
   },
   {
     tahun: "2025",
-    isi: "Seminar Ayo Kuliah 25 Januari. Bimbel UTBK-SNBT 10 Maret - 20 April untuk 74 peserta. Graduation & Gear Up 21 April. 137 baju lebaran tersalurkan. Aplikasi Mandu dirilis.",
+    isi: "Seminar Ayo Kuliah 25 Januari. Bimbel UTBK-SNBT 10 Maret sampai 20 April untuk 74 peserta. Graduation & Gear Up 21 April. 137 baju lebaran tersalurkan. Aplikasi Mandu dirilis.",
     foto: "seminar/seminar-2025-panitia-di-depan-panggung.jpg",
   },
   {
     tahun: "2026",
-    isi: "Seminar Ayo Kuliah 24 Januari di SMAN 1 Dukun, Gresik. Bimbel Ayo Kuliah 2 Maret - 12 April menjangkau 171 siswa dari 50 sekolah dan 15 kota. Portal Bimbel dan tryout daring digunakan.",
+    isi: "Seminar Ayo Kuliah 24 Januari di SMAN 1 Dukun, Gresik. Bimbel Ayo Kuliah 2 Maret sampai 12 April menjangkau 171 siswa dari 50 sekolah dan 15 kota. Portal Ayo Kuliah dan tryout daring digunakan.",
     foto: "seminar/seminar-2026-foto-bersama-aula.jpg",
   },
 ];

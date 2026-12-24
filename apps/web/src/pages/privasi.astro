@@ -4,8 +4,8 @@ import { site } from "../config/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="Kebijakan Privasi" description={`Kebijakan privasi website dan Portal Bimbel ${site.name}.`}>
-  <PageHero eyebrow="Kebijakan Privasi" title="Privasi di website dan Portal Bimbel">
+<BaseLayout title="Kebijakan Privasi" description={`Kebijakan privasi website dan ${site.portalNama} ${site.name}.`}>
+  <PageHero eyebrow="Kebijakan Privasi" title={`Privasi di website dan ${site.portalNama}`}>
     <p>Terakhir diperbarui 8 Desember 2026. Versi persetujuan: 2026-12-08.</p>
   </PageHero>
 
@@ -13,14 +13,14 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <div class="isi-artikel text-lg text-slate-700">
       <h2>Siapa kami</h2>
       <p>
-        Website ini dan Portal Bimbel dikelola oleh {site.name}. Untuk pertanyaan atau permintaan soal data pribadi, kirim
+        Website ini dan {site.portalNama} dikelola oleh {site.name}. Untuk pertanyaan atau permintaan soal data pribadi, kirim
         email ke <a href={`mailto:${site.social.email}`}>{site.social.email}</a>.
       </p>
 
       <h2>Website</h2>
       <p>
         Website ini adalah halaman informasi. Website tidak memiliki formulir, tidak meminta data pribadi, dan tidak memakai
-        cookie pelacak atau iklan. Pendaftaran program dilakukan di Portal Bimbel, bukan di website. Website di-hosting di
+        cookie pelacak atau iklan. Pendaftaran program dilakukan di {site.portalNama}, bukan di website. Website di-hosting di
         Firebase Hosting milik Google, yang dapat mencatat data teknis standar seperti alamat IP untuk keperluan keamanan dan
         operasional server.
       </p>
@@ -29,7 +29,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         tidak dikirim ke server, tidak disimpan, dan hilang saat halaman ditutup.
       </p>
 
-      <h2>Data yang dikumpulkan Portal Bimbel</h2>
+      <h2>Data yang dikumpulkan {site.portalNama}</h2>
       <p>Portal meminta data yang berbeda untuk tiap peran. Berikut semuanya.</p>
 
       <h3>Akun dan profil</h3>

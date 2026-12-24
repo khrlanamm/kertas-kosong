@@ -1,14 +1,16 @@
 ---
 import { siInstagram, siTiktok, siWhatsapp, siYoutube } from "simple-icons";
-import { site } from "../config/site";
+import { site, waDengan } from "../config/site";
 import Icon from "./Icon.astro";
 
 interface Props {
   class?: string;
+  /** true bila alamat email sudah tertulis di dekatnya, supaya tidak tampil dua kali. */
+  tanpaEmail?: boolean;
 }
 
-const { class: className = "" } = Astro.props;
-const { instagram, linkedin, youtube, tiktok, whatsapp, email } = site.social;
+const { class: className = "", tanpaEmail = false } = Astro.props;
+const { instagram, linkedin, youtube, tiktok, email } = site.social;
 
 const bulat =
   "grid size-10 place-items-center rounded-full border border-tinta-100 bg-white text-tinta-700 transition-colors hover:border-tinta-300 hover:text-tinta-900";
@@ -17,7 +19,7 @@ const brands = [
   { href: instagram, label: "Instagram", path: siInstagram.path },
   { href: youtube, label: "YouTube", path: siYoutube.path },
   { href: tiktok, label: "TikTok", path: siTiktok.path },
-  { href: whatsapp, label: "WhatsApp", path: siWhatsapp.path },
+  { href: waDengan("Halo K3, saya ingin bertanya tentang "), label: "WhatsApp", path: siWhatsapp.path },
 ].filter((item) => item.href);
 ---
 
@@ -43,7 +45,7 @@ const brands = [
     )
   }
   {
-    email && (
+    email && !tanpaEmail && (
       <li>
         <a href={`mailto:${email}`} aria-label="Email" class={bulat}>
           <Icon name="Mail" class="size-4" />

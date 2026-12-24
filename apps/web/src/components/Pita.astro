@@ -1,17 +1,22 @@
 ---
 interface Props {
   items: readonly string[];
+  /** Berapa kali isi diulang. Naikkan bila isinya pendek, supaya pita tetap penuh di layar lebar. */
+  salinan?: number;
   class?: string;
 }
 
-const { items, class: className } = Astro.props;
+const { items, salinan = 2, class: className } = Astro.props;
 ---
 
 <div class:list={["pita", className]}>
-  <ul class="pita-isi">
-    {items.map((t) => <li class="whitespace-nowrap">{t}</li>)}
-  </ul>
-  <ul class="pita-isi" aria-hidden="true">
-    {items.map((t) => <li class="whitespace-nowrap">{t}</li>)}
-  </ul>
+  {
+    Array.from({ length: salinan }, (_, i) => (
+      <ul class="pita-isi" aria-hidden={i === 0 ? undefined : "true"}>
+        {items.map((t) => (
+          <li class="whitespace-nowrap">{t}</li>
+        ))}
+      </ul>
+    ))
+  }
 </div>

@@ -7,7 +7,7 @@ import PortalSegera from "../components/PortalSegera.astro";
 import { site } from "../config/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
-/** Fitur Portal Bimbel. Tangkapan layar portal akan menyusul, jadi sementara berupa daftar fitur. */
+/** Fitur Portal Ayo Kuliah. Tangkapan layar portal akan menyusul, jadi sementara berupa daftar fitur. */
 const fiturPortal = [
   {
     ikon: "ClipboardCheck",
@@ -27,7 +27,7 @@ const fiturPortal = [
   {
     ikon: "Trophy",
     judul: "Poin dan papan peringkat",
-    isi: "Setiap hadir memberi poin. Papan peringkat menampilkan nama depan dan inisial peserta.",
+    isi: "Setiap kehadiran memberi poin. Papan peringkat menampilkan nama depan dan inisial peserta.",
   },
   {
     ikon: "Library",
@@ -42,18 +42,18 @@ const fiturPortal = [
 ] as const;
 ---
 
-<BaseLayout title="Karya Digital" description="Aplikasi yang dibangun Komunitas Kertas Kosong: Portal Bimbel Ayo Kuliah, Mandu (Teman Ngadu), dan Sabu Saku.">
+<BaseLayout title="Karya Digital" description="Aplikasi yang dibangun Komunitas Kertas Kosong: Portal Ayo Kuliah, Mandu (Teman Ngadu), dan Sabu Saku.">
   <PageHero eyebrow="Karya Digital" title="Teknologi untuk menjangkau lebih banyak siswa">
     <p>Selain kegiatan langsung, K3 membangun aplikasi untuk mendukung belajar, membaca, dan keamanan siswa di sekolah.</p>
   </PageHero>
 
-  <!-- Portal Bimbel -->
+  <!-- Portal Ayo Kuliah -->
   <section id="portal-bimbel" class="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
     <div>
-      <p class="text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">Portal Bimbel Ayo Kuliah</p>
+      <p class="text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">{site.portalNama}</p>
       <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Satu portal untuk seluruh program bimbel</h2>
       <p class="mt-4 text-lg leading-relaxed text-slate-600">
-        Portal Bimbel Ayo Kuliah mengurus program bimbel dari pendaftaran sampai penutupan. Peserta, tentor, dan
+        {site.portalNama} mengurus program bimbel dari pendaftaran sampai penutupan. Peserta, tentor, dan
         fasilitator masuk dengan akun Google atau email yang sudah diverifikasi, lalu mendapat dashboard sendiri berisi
         jadwal tiga fase, tautan Google Meet, rekaman, dan materi.
       </p>

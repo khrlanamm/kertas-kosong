@@ -1,0 +1,91 @@
+// Tes perhitungan tanggal di website: status pendaftaran, blok berjadwal, status kegiatan, dan urutan kartu.
+// Modulnya TypeScript biasa tanpa impor lain, jadi Node bisa langsung membacanya (Node 22.18 ke atas).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, test } from "node:test";
+import { rentangPanjang, rentangPendek, statusDaftar, tampilanDaftar } from "../../../apps/web/src/lib/daftar.ts";
+import { bandingkanKegiatan, sedangTampil, statusKegiatan } from "../../../apps/web/src/lib/waktu.ts";
+
+const pada = (iso) => Date.parse(iso);
+const seminar = {
+  buka: "2026-12-31T00:00:00+07:00",
+  tutup: "2027-01-16T00:00:00+07:00",
+  lokasiSampai: "2027-01-17T00:00:00+07:00",
+};
+const peserta = { buka: "2026-12-31T00:00:00+07:00", tutup: "2027-02-01T00:00:00+07:00" };
+
+describe("statusDaftar", () => {
+  for (const [waktu, harap] of [
+    ["2026-12-30T23:59:59+07:00", "belum"],
+    ["2026-12-31T00:00:00+07:00", "dibuka"],
+    ["2027-01-15T23:59:59+07:00", "dibuka"],
+    ["2027-01-16T00:00:00+07:00", "lokasi"],
+    ["2027-01-16T23:59:59+07:00", "lokasi"],
+    ["2027-01-17T00:00:00+07:00", "ditutup"],
+  ]) {
+    test(`seminar pada ${waktu}: ${harap}`, () => assert.equal(statusDaftar(seminar, pada(waktu)), harap));
+  }
+
+  test("peserta bimbel tidak punya status lokasi", () => {
+    assert.equal(statusDaftar(peserta, pada("2027-01-31T23:59:59+07:00")), "dibuka");
+    assert.equal(statusDaftar(peserta, pada("2027-02-01T00:00:00+07:00")), "ditutup");
+  });
+});
+
+describe("teks pendaftaran", () => {
+  test("rentang memakai hari terakhir, bukan hari berikutnya", () => {
+    assert.equal(rentangPendek(seminar), "31 Des - 15 Jan 2027");
+    assert.equal(rentangPanjang(seminar), "31 Desember 2026 sampai 15 Januari 2027");
+    assert.equal(rentangPanjang(peserta), "31 Desember 2026 sampai 31 Januari 2027");
+  });
+
+  test("tombol mengikuti status", () => {
+    const t = (status) => tampilanDaftar(status, seminar, "Daftar jadi peserta");
+    assert.deepEqual([t("belum").tombol, t("belum").lencana, t("belum").utama], ["Siapkan akun dulu", "Dibuka 31 Des", false]);
+    assert.deepEqual([t("dibuka").tombol, t("dibuka").utama, t("dibuka").tujuan], ["Daftar jadi peserta", true, "formulir"]);
+    assert.match(t("lokasi").catatan, /^Hari ini, 16 Januari,/);
+    assert.deepEqual([t("ditutup").tombol, t("ditutup").utama, t("ditutup").tujuan], ["Cek status di portal", false, "portal"]);
+  });
+});
+
+describe("blok dan kegiatan menurut tanggal", () => {
+  test("sedangTampil: batas awal ikut, batas akhir tidak", () => {
+    const r = { mulai: "2027-02-01T00:00:00+07:00", sampai: "2027-04-18T00:00:00+07:00" };
+    assert.equal(sedangTampil(r, pada("2027-01-31T23:59:59+07:00")), false);
+    assert.equal(sedangTampil(r, pada("2027-02-01T00:00:00+07:00")), true);
+    assert.equal(sedangTampil(r, pada("2027-04-18T00:00:00+07:00")), false);
+    assert.equal(sedangTampil({}, 0), true);
+  });
+
+  const hari = (mulai, akhir = mulai) => ({ mulai: pada(`${mulai}T00:00:00+07:00`), akhir: pada(`${akhir}T00:00:00+07:00`) + 864e5 });
+  const s27 = hari("2027-01-16");
+  const b27 = hari("2027-02-14", "2027-04-17");
+  const b26 = hari("2026-03-02", "2026-04-12");
+  const s26 = hari("2026-01-24");
+
+  test("statusKegiatan: satu hari disebut hari ini, lebih dari sehari disebut berlangsung", () => {
+    assert.equal(statusKegiatan(s27.mulai, s27.akhir, s27.mulai - 1), "akan");
+    assert.equal(statusKegiatan(s27.mulai, s27.akhir, s27.mulai), "hariIni");
+    assert.equal(statusKegiatan(b27.mulai, b27.akhir, b27.mulai), "berlangsung");
+    assert.equal(statusKegiatan(b27.mulai, b27.akhir, b27.akhir), "selesai");
+  });
+
+  test("urutan: yang terdekat dulu, lalu yang selesai dari yang terbaru", () => {
+    const nama = new Map([[s27, "s27"], [b27, "b27"], [b26, "b26"], [s26, "s26"]]);
+    const urut = (kini) => [s26, b26, b27, s27].sort((a, b) => bandingkanKegiatan(a, b, pada(kini))).map((x) => nama.get(x));
+    assert.deepEqual(urut("2026-12-25T10:00:00+07:00"), ["s27", "b27", "b26", "s26"]);
+    assert.deepEqual(urut("2027-01-20T10:00:00+07:00"), ["b27", "s27", "b26", "s26"]);
+    assert.deepEqual(urut("2027-05-01T10:00:00+07:00"), ["b27", "s27", "b26", "s26"]);
+  });
+});
+
+test("tanggal di data/pendaftaran.ts berzona WIB dan berurutan", () => {
+  const teks = readFileSync(new URL("../../../apps/web/src/data/pendaftaran.ts", import.meta.url), "utf8");
+  const nilai = (kunci) => [...teks.matchAll(new RegExp(`^    ${kunci}: "([^"]+)"`, "gm"))].map(([, v]) => v);
+  const buka = nilai("buka");
+  const tutup = nilai("tutup");
+  assert.equal(buka.length, 4);
+  assert.equal(tutup.length, 4);
+  for (const v of [...buka, ...tutup, ...nilai("lokasiSampai")]) assert.match(v, /^\d{4}-\d{2}-\d{2}T00:00:00\+07:00$/);
+  buka.forEach((b, i) => assert.ok(pada(b) < pada(tutup[i]), `peran ke-${i + 1}: buka harus sebelum tutup`));
+});

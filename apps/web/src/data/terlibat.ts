@@ -1,18 +1,12 @@
 /** Isi halaman Ayo Terlibat. */
 
 import { faqCaraDaftar, faqGratis, faqHapusData, faqRekaman, faqSatuPeran, faqSeleksi, faqSiapaBoleh } from "./bimbel";
-
-/** Alur yang sama untuk tentor dan fasilitator. Seleksi staf selalu dilakukan panitia. */
-const alurRelawan = ["Daftar di portal", "Seleksi panitia", "Pengumuman", "Technical meeting"];
-
-/** Jadwal rekrutmen ditetapkan per angkatan, jadi tidak ada tanggal atau tahun di sini. */
-const jadwalRelawan =
-  "Tanggal buka dan tutup pendaftaran ditetapkan panitia untuk tiap angkatan dan diumumkan lewat Instagram @komunitaskertaskosong dan di portal.";
+import { kapanDaftar, pengumumanBimbel } from "./pendaftaran";
 
 export const tentor = {
   kutipan: "Satu Langkah Kecil untuk Pendidikan, Sejuta Harapan untuk Masa Depan.",
   ajakan:
-    "Bantu adik-adik pejuang SNBT dari seluruh Indonesia mendapatkan akses bimbingan belajar yang layak dan berkualitas.",
+    "Bantu adik-adik pejuang SNBT dari berbagai kota mendapatkan bimbingan belajar gratis yang layak dan berkualitas.",
   posisi: [
     "Tes Potensi Skolastik (PU, PPU, PBM, PK)",
     "Penalaran Matematika",
@@ -20,24 +14,26 @@ export const tentor = {
     "Literasi dalam Bahasa Inggris",
   ],
   syarat: [
-    "Menguasai minimal satu mapel UTBK-SNBT. Saat mendaftar, kamu memilih satu sampai tiga mapel.",
+    "Mahasiswa atau lulusan perguruan tinggi (D3, D4, S1, atau S2) yang menguasai minimal satu mapel UTBK-SNBT.",
+    "Saat mendaftar, kamu memilih satu sampai tiga mapel menurut prioritas, lalu panitia menempatkanmu di satu mapel.",
     "Memiliki semangat berbagi dan jiwa kerelawanan.",
-    "Bersedia mengikuti seluruh rangkaian program, dari fase pertama sampai terakhir.",
+    "Punya laptop atau komputer dan internet yang stabil.",
+    "Bersedia mengikuti seluruh rangkaian program, dari technical meeting dan Pembukaan sampai Fase 3 selesai.",
     "Bersedia mengajar secara daring lewat Google Meet dan tampil di rekaman kelas.",
     "Melengkapi profil di portal: data diri, alamat, nomor HP, pendidikan, dan foto profil.",
   ],
   didapat:
     "Sertifikat relawan, pengalaman mengajar, jejaring, dan merchandise. Tentor didampingi fasilitator di setiap kelas dan bisa menulis soal ke bank soal. Panitia meninjau soal itu, lalu soal yang disetujui bisa dipakai di tryout.",
-  alur: alurRelawan,
-  jadwal: jadwalRelawan,
+  alur: ["Daftar di portal", "Seleksi berkas dan wawancara", "Pengumuman", "Technical meeting"],
+  jadwal: `Pendaftaran angkatan 2027: ${kapanDaftar("tentor")}. Wawancara dan seleksi berkas 24-31 Januari, pengumuman ${pengumumanBimbel}, technical meeting 7 Februari 2027.`,
 };
 
 export const fasilitator = {
   ajakan:
-    "Fasilitator menjaga kelas daring berjalan lancar: memasang tautan Google Meet, menampilkan kode QR absen, dan mendampingi tentor. Posisi ini banyak diisi alumni.",
+    "Fasilitator menjaga kelas daring berjalan lancar: memasang tautan Google Meet, menampilkan kode QR absen, dan mendampingi tentor. Posisi ini diisi anggota Divisi Acara dan Fasilitator K3. Dari luar divisi? Daftar jadi tentor.",
   tugas: [
     "Memasang tautan Google Meet dan tautan rekaman untuk setiap pertemuan.",
-    "Membuka absensi dan menampilkan kode QR di layar kelas, lengkap dengan kode 6 digit untuk peserta yang tidak bisa memindai.",
+    "Membuka absen dan menampilkan kode QR di layar kelas, lengkap dengan kode 6 digit untuk peserta yang tidak bisa memindai.",
     "Menambah atau menghapus kehadiran secara manual bila perlu, dan memberi poin bonus.",
     "Meninjau abstrak peserta yang tidak hadir.",
     "Mendampingi tentor dan memastikan rekaman serta materi bisa dibuka peserta.",
@@ -49,8 +45,8 @@ export const fasilitator = {
     "Melengkapi profil di portal: data diri, alamat, nomor HP, pendidikan, dan foto profil, serta memilih mapel yang ingin didampingi.",
   ],
   didapat: "Sertifikat relawan, pengalaman mengelola kelas daring, dan grup untuk saling membantu.",
-  alur: alurRelawan,
-  jadwal: jadwalRelawan,
+  alur: ["Daftar di portal", "Seleksi panitia", "Pengumuman", "Technical meeting"],
+  jadwal: `Pendaftaran angkatan 2027: ${kapanDaftar("fasilitator")}. Pengumuman ${pengumumanBimbel}, technical meeting 7 Februari 2027.`,
 };
 
 export const donasi = {
@@ -65,7 +61,7 @@ export const faqTerlibat = [
   faqGratis,
   faqSiapaBoleh,
   {
-    q: "Apakah saya harus alumni untuk jadi relawan?",
+    q: "Apakah saya harus alumni K3 untuk jadi relawan?",
     a: "Tidak. Tentor berasal dari berbagai kampus dan daerah di Indonesia.",
   },
   faqCaraDaftar,
