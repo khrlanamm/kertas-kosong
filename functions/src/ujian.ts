@@ -378,23 +378,22 @@ export const kumpulkanSubtes = onCall(async (req) => {
   const refSesiUjian = refSesi(ujianId, uid);
   const refKerja = refSesiUjian.collection("pengerjaan").doc(subtesId);
 
-  const hasil = await db().runTransaction(async (tx) => {
+  const { semuaSelesai, hasil } = await db().runTransaction(async (tx) => {
     const [snapSesi, snapKerja] = await Promise.all([tx.get(refSesiUjian), tx.get(refKerja)]);
     if (!snapSesi.exists || !snapKerja.exists) throw new HttpsError("not-found", "Pengerjaan tidak ditemukan.");
     const sesi = snapSesi.data() as Sesi;
     const kerja = snapKerja.data() as Pengerjaan;
-    if (kerja.selesai) {
-      const h = sesi.hasil?.[subtesId];
-      return { benar: h?.benar ?? 0, jumlah: h?.jumlah ?? 0, kosong: h?.kosong ?? 0, semuaSelesai: sesi.status === "selesai" };
-    }
+    // Hasil subtes yang dikumpulkan sebelum jumlah benarnya boleh tampil tidak tersimpan di sesi, jadi tidak disebut (A-220).
+    if (kerja.selesai) return { semuaSelesai: sesi.status === "selesai", hasil: sesi.hasil?.[subtesId] };
     const soal = bacaSoal(await tx.get(soalSubtes(ujianId, subtesId)));
-    return tutupPengerjaan(tx, refKerja, kerja, soal, refSesiUjian, sesi, ujian);
+    const { semuaSelesai, ...hasil } = tutupPengerjaan(tx, refKerja, kerja, soal, refSesiUjian, sesi, ujian);
+    return { semuaSelesai, hasil };
   });
 
   const tampilkan = ujian.pengaturan?.tampilkanHasil === "segera";
   return {
-    semuaSelesai: hasil.semuaSelesai,
-    ...(tampilkan ? { benar: hasil.benar, jumlah: hasil.jumlah, kosong: hasil.kosong } : {}),
+    semuaSelesai,
+    ...(tampilkan && hasil ? { benar: hasil.benar, jumlah: hasil.jumlah, kosong: hasil.kosong ?? 0 } : {}),
   };
 });
 

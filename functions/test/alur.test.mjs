@@ -292,3 +292,19 @@ test("tryout dibuka lagi: skor rata-rata lama hilang begitu subtes lain dikerjak
   await admin.panggil("hitungSkor", { ujianId: "lagi" });
   assert.equal((await p.sesi()).skorRata, 1000);
 });
+
+test("mengumpulkan ulang subtes yang selesai hanya menyebut jumlah benar yang memang tersimpan (A-220)", async () => {
+  await semaiTryout("ulang", { tampilkanHasil: "setelahTutup" });
+  const p = await peserta("ulang", "peserta");
+  await p.mulai("pu");
+  await p.jawab("pu", "a");
+  assert.deepEqual(await p.kumpul("pu"), { semuaSelesai: false });
+  await ubahTryout("ulang", { "pengaturan.tampilkanHasil": "segera" });
+  assert.deepEqual(await p.kumpul("pu"), { semuaSelesai: false });
+
+  await p.mulai("pm");
+  await p.jawab("pm", "a");
+  const hasil = { semuaSelesai: true, benar: 1, jumlah: 1, kosong: 0 };
+  assert.deepEqual(await p.kumpul("pm"), hasil);
+  assert.deepEqual(await p.kumpul("pm"), hasil);
+});
