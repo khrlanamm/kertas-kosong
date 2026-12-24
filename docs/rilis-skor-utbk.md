@@ -1,8 +1,8 @@
-# Rilis: skor estimasi UTBK dan pratinjau skor ([ISI: tanggal deploy])
+# Rilis: skor estimasi UTBK dan pratinjau skor (24 Desember 2026)
 
 - Isi: A-189 di [program-bimbel.md](program-bimbel.md). Cara hitungnya dijelaskan di [portal.md](portal.md), bagian Skor.
-- Commit terakhir yang di-deploy: [ISI: sha]. Tag: [ISI: tag].
-- Deploy, dengan urutan ini: `firestore:rules`, lalu fungsi `hitungSkor`, `kumpulkanSubtes`, `mulaiSubtes`, `aturPengerjaan`, `pembahasan`, `hapusAkunSaya`, `hapusPendaftarProgram`, dan `retensi`, lalu `hosting:kertas-kosong-portal` (`VERSI_PORTAL=`[ISI: versi]). Tidak ada fungsi baru, indeks baru, atau perubahan website dan `storage.rules`.
+- Commit terakhir yang di-deploy: `0a13f36`. Tag: `rilis-skor-utbk-2026-12-24`.
+- Deploy 24 Desember 2026 pukul 18.49 sampai 19.00 WIB, dengan urutan ini: `firestore:rules`, lalu fungsi `hitungSkor`, `kumpulkanSubtes`, `mulaiSubtes`, `aturPengerjaan`, `pembahasan`, `hapusAkunSaya`, `hapusPendaftarProgram`, dan `retensi`, lalu `hosting:kertas-kosong-portal` (`VERSI_PORTAL=2026-12-24-1859-0a13f36`). Tidak ada fungsi baru, indeks baru, atau perubahan website dan `storage.rules`. Fungsi di-deploy satu per satu karena kuota CPU. Sesudahnya `periksa-fungsi-publik.mjs` menyatakan 22 callable publik, dan versi portal terbaca di `main.dart.js` yang tayang.
 - Tes: unit functions 2.920 lulus, emulator 5.221 lulus (termasuk alur penuh dengan 150 peserta tiruan dan 160 soal), portal 4.478 lulus, dan `flutter analyze` bersih. Belum dicoba di browser atau HP sungguhan.
 - Panduan: [panduan admin](panduan-admin-bimbel.md), bagian 15.5.
 
