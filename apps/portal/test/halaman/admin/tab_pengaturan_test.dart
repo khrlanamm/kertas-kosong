@@ -36,7 +36,7 @@ final _petunjuk = find.widgetWithText(TextField, 'Petunjuk tambahan (opsional)')
 
 /// Tab Pengaturan di layar tinggi, jadi semua isiannya terlihat tanpa menggulir. [ujian] yang diganti sesudahnya sampai ke tab
 /// seperti tryout yang berubah di server. [sesi] null: belum terbaca.
-Future<RepoTryoutPalsu> _pasang(WidgetTester tester, ValueNotifier<Ujian> ujian, {DateTime? sekarang, List<Sesi>? sesi = const []}) async {
+Future<RepoTryoutPalsu> _pasang(WidgetTester tester, ValueNotifier<Ujian> ujian, {DateTime? sekarang, List<Sesi>? sesi = const [], List<Program>? program}) async {
   final repo = RepoTryoutPalsu(const [])..sesi = sesi;
   addTearDown(repo.tutup);
   aturLayar(tester, 1280, 3000);
@@ -46,7 +46,7 @@ Future<RepoTryoutPalsu> _pasang(WidgetTester tester, ValueNotifier<Ujian> ujian,
       retry: (_, _) => null,
       overrides: [
         repoProvider.overrideWithValue(repo),
-        semuaProgramProvider.overrideWith((ref) => Stream.value(_program)),
+        semuaProgramProvider.overrideWith((ref) => Stream.value(program ?? _program)),
         jamTetap(sekarang ?? DateTime.utc(2027, 5, 3)),
       ],
       child: MaterialApp(
@@ -273,6 +273,13 @@ void main() {
       expect(find.text('• Waktu tutup sudah lewat. Ubah jadwalnya, lalu simpan.'), findsOneWidget);
       await tester.tap(find.text('Mengerti'));
       await tester.pumpAndSettle();
+      expect(repo.pembaruan, isEmpty);
+    });
+
+    testWidgets('durasi subtes yang tidak masuk akal ditolak', (tester) async {
+      final repo = await _pasang(tester, ValueNotifier(_ujianLain(durasiMenit: [0, 30, 241])), sekarang: DateTime.utc(2027, 4, 20));
+      await tekanTerbitkan(tester);
+      expect(find.text('• Durasi Subtes 1 harus 1 sampai 240 menit.\n• Durasi Subtes 3 harus 1 sampai 240 menit.'), findsOneWidget);
       expect(repo.pembaruan, isEmpty);
     });
 

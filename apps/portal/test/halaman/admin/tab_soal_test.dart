@@ -120,6 +120,59 @@ void main() {
     expect(find.text('2 soal · 50 menit'), findsOneWidget);
   });
 
+  group('dialog subtes', () {
+    final durasi = find.widgetWithText(TextFormField, 'Durasi (menit)');
+    final target = find.widgetWithText(TextFormField, 'Target jumlah soal');
+    Future<void> simpan(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('durasi dan target yang tidak masuk akal ditolak dengan alasannya', (tester) async {
+      final repo = RepoTryoutPalsu(const [], ujian: _ujian);
+      await _pasang(tester, repo: repo, lebar: 1280);
+      await tester.tap(find.text('Tambah'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextFormField, 'Nama subtes'), 'Literasi');
+      for (final (menit, soal) in [('1.000', '-3'), ('0,001', '201'), ('Infinity', '')]) {
+        await tester.enterText(durasi, menit);
+        await tester.enterText(target, soal);
+        await simpan(tester);
+        expect(tester.takeException(), isNull, reason: menit);
+        expect(find.text('Isi 1 sampai 240 menit, misalnya 42,5.'), findsOneWidget, reason: menit);
+        expect(find.text('Isi angka 0 sampai 200.'), findsOneWidget, reason: soal);
+      }
+      expect(tester.getTopLeft(durasi).dy, tester.getTopLeft(target).dy);
+      expect(repo.subtesDisimpan, isEmpty);
+
+      await tester.enterText(durasi, '42.5');
+      await tester.enterText(target, '0');
+      await simpan(tester);
+      final baru = repo.subtesDisimpan.single.last;
+      expect((baru.nama, baru.durasiDetik, baru.targetSoal), ('Literasi', 2550, 0));
+    });
+
+    testWidgets('durasi lama yang tidak bulat bisa disimpan ulang tanpa berubah', (tester) async {
+      final lama = Ujian(
+        id: 'u1',
+        judul: 'Tryout Contoh',
+        terbit: false,
+        buka: DateTime.utc(2027, 5, 1),
+        tutup: DateTime.utc(2027, 5, 2),
+        subtes: const [Subtes(id: 'pu', nama: 'Penalaran Umum', durasiDetik: 2555)],
+      );
+      final repo = RepoTryoutPalsu(const [], ujian: lama);
+      await _pasang(tester, repo: repo, ujian: lama, lebar: 1280);
+      await tester.tap(find.byTooltip('Aksi subtes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ubah'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.descendant(of: durasi, matching: find.byType(TextField))).controller!.text, '42,58');
+      await simpan(tester);
+      expect(repo.subtesDisimpan.single.single.durasiDetik, 2555);
+    });
+  });
+
   testWidgets('galat memuat soal: pesan ramah dan Coba lagi', (tester) async {
     final repo = _RepoGagal([_soal('s-pu', 'pu', 'Soal penalaran umum')], ujian: _ujian);
     await _pasang(tester, repo: repo);

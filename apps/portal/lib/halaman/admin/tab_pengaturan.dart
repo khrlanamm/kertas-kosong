@@ -212,6 +212,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       if (u.subtes.isEmpty) 'Belum ada subtes.',
       for (final s in u.subtes)
         if ((u.jumlahSoal[s.id] ?? 0) == 0) '${s.nama} belum memiliki soal.',
+      for (final s in u.subtes)
+        if (!durasiSubtesSah(s.durasiDetik)) 'Durasi ${s.nama} harus 1 sampai 240 menit.',
       if (!u.tutup.isAfter(u.buka))
         'Waktu tutup harus setelah waktu buka.'
       else if (!u.tutup.isAfter(_sekarang))

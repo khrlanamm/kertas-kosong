@@ -78,6 +78,12 @@ class RepoTryoutPalsu implements Repo {
     await jawabanPerbarui;
   }
 
+  /// Daftar subtes yang disimpan lewat [simpanSubtes].
+  final List<List<Subtes>> subtesDisimpan = [];
+
+  @override
+  Future<void> simpanSubtes(String id, List<Subtes> subtes) async => subtesDisimpan.add(subtes);
+
   /// Tryout yang dibuat lewat [buatUjian].
   final List<({String judul, List<Subtes> subtes, PengaturanUjian pengaturan})> dibuat = [];
 

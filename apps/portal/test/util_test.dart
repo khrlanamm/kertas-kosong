@@ -51,4 +51,18 @@ void main() {
     expect(formatJendela(const Duration(hours: 23, minutes: 59)), '23 jam 59 menit');
     expect(formatJendela(const Duration(minutes: 10)), '10 menit');
   });
+
+  test('durasi subtes yang diketik: 1 sampai 240 menit, dengan koma atau titik; selain itu ditolak', () {
+    for (final (teks, detik) in [('42,5', 2550), ('42.5', 2550), (' 30 ', 1800), ('240', 14400), ('1', 60)]) {
+      expect(detikDariMenit(teks), detik, reason: teks);
+    }
+    for (final teks in ['0,001', '0,5', '0,99', '1.000', '241', '240,01', '-3', '1e3', 'Infinity', 'NaN', '30 menit', '']) {
+      expect(detikDariMenit(teks), isNull, reason: teks);
+    }
+  });
+
+  test('durasi subtes yang tersimpan kembali ke detik yang sama dari teks kolomnya', () {
+    expect([1800, 2550, 6000, 2555].map(menitDariDetik), ['30', '42,5', '100', '42,58']);
+    expect([for (var d = 60; d <= 14400; d++) if (detikDariMenit(menitDariDetik(d)) != d) d], isEmpty);
+  });
 }
