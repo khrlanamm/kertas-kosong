@@ -50,8 +50,8 @@ class _Daftar implements QuerySnapshot<Json> {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Koleksi `sesi` palsu untuk [Repo.adaPeserta]: menyaring `isEqualTo` seperti Firestore. Saat [luring], SDK web menjawab daftar
-/// kosong bertanda cache, atau galat bila yang diminta jawaban server.
+// Koleksi `sesi` palsu untuk `Repo.adaPeserta`: menyaring `isEqualTo` seperti Firestore. Saat luring, SDK web menjawab daftar
+// kosong bertanda cache, atau galat bila yang diminta jawaban server.
 // ignore: subtype_of_sealed_class
 class _Sesi implements CollectionReference<Json> {
   _Sesi(this.isi, {this.luring = false});
