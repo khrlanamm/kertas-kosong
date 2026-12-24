@@ -598,7 +598,7 @@ class _DialogSubtesState extends State<_DialogSubtes> {
               ),
               const SizedBox(height: 12),
               // Bersebelahan di layar sempit atau dengan teks besar, nama kedua kolomnya terpotong.
-              if (MediaQuery.sizeOf(context).width < 360 * MediaQuery.textScalerOf(context).scale(1)) ...[
+              if (MediaQuery.sizeOf(context).width < 380 * MediaQuery.textScalerOf(context).scale(1)) ...[
                 durasi,
                 const SizedBox(height: 12),
                 target,
