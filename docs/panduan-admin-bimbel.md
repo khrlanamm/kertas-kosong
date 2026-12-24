@@ -370,7 +370,7 @@ Poin hadiah hanya bisa positif. Untuk memotong poin, pakai **Koreksi poin** (bag
 
 Syaratnya: program berstatus Terbit dan sudah melewati akhir fase terakhir. Program uji coba boleh ditutup kapan saja. Bila terlalu awal, tombolnya mati dan alasannya ditulis di bawahnya; ubah tanggal fase atau tanggal berakhir bila memang ingin menutup lebih awal.
 
-Program selesai tidak bisa diubah atau dibuka lagi, dan semua isian menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir dan perpustakaan. Yang masih bisa dilakukan admin sesudah selesai: koreksi poin, kampanye poin, hitung ulang peringkat, reset kunci percobaan, mengunduh CSV, dan menurunkan rekaman.
+Program selesai tidak bisa diubah atau dibuka lagi, dan semua isian menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir dan perpustakaan. Yang masih bisa dilakukan admin sesudah selesai: sertifikat (bagian 21), koreksi poin, kampanye poin, hitung ulang peringkat, reset kunci percobaan, daftar hadir seminar (bagian 9.6), menghapus pendaftar (bagian 12), mengunduh CSV, dan menurunkan rekaman.
 
 ### 11.2 Menurunkan rekaman
 

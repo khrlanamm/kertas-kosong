@@ -579,7 +579,11 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
         const SizedBox(height: Jarak.s3),
         Spanduk(
           ikon: Icons.lock_outline,
-          pesan: selesai ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Semua isian hanya bisa dibaca, kecuali langkah Sertifikat.' : 'Program sedang dihapus. Isian tidak bisa diubah.',
+          pesan: dihapus
+              ? 'Program sedang dihapus. Isian tidak bisa diubah.'
+              : p.bimbel
+              ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Yang masih bisa: sertifikat, koreksi dan hadiah poin, hitung ulang peringkat, dan menurunkan rekaman.'
+              : 'Program ini sudah selesai dan tidak bisa diubah lagi. Yang masih bisa: sertifikat dan daftar hadir.',
         ),
       ],
       // Selama dihapus, dokumennya berubah oleh penghapusan itu sendiri.
