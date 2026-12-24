@@ -109,7 +109,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
   void _saran(List<SlotPenempatan> urut, List<KandidatPenempatan> kandidat) {
     final hasil = saranPenempatan(urut, kandidat);
     if (hasil.terisi == 0) {
-      setState(() => _infoSaran = 'Belum ada saran: tidak ada kandidat diterima yang cocok dengan sel yang masih kosong.');
+      setState(() => _infoSaran = 'Belum ada saran: tidak ada orang yang belum ditempatkan dan memilih mapel sel yang masih kosong.');
       return;
     }
     final isian = [

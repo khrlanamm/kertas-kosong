@@ -651,6 +651,15 @@ void main() {
       expect(find.textContaining('Belum ada saran'), findsNothing);
     });
 
+    testWidgets('yang memilih mapel sel kosong sudah ditempatkan semua: tidak dipakai lagi, dan pesannya menyebut sebabnya', (tester) async {
+      final citra = [for (final d in stafContoh()) if (d.uid == 'citra') d];
+      await pasang(tester, _widget, siapkan: isi(pendaftar: citra), tinggi: 3000);
+      await pilihOrang(tester, 'A_pu', 'citra');
+      await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
+      expect(find.byKey(const ValueKey('orang-B_pu-citra')), findsNothing);
+      expect(find.text('Belum ada saran: tidak ada orang yang belum ditempatkan dan memilih mapel sel yang masih kosong.'), findsOneWidget);
+    });
+
     testWidgets('Tutup catatan saran tidak membuang saran yang sudah diterapkan', (tester) async {
       await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
       await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
