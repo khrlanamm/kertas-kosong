@@ -82,7 +82,8 @@ final ruteProvider = Provider<GoRouter>((ref) {
         : StatusAuth.masuk;
 
     final pengguna = ref.read(penggunaProvider);
-    final statusProfil = pengguna.isLoading
+    // Memuat ulang profil akun yang sama (tombol "Coba lagi") memakai nilai lamanya, supaya orang tidak terlempar ke /memuat.
+    final statusProfil = pengguna.isLoading && !pengguna.isRefreshing
         ? StatusProfil.memuat
         : pengguna.hasError && !pengguna.hasValue
         ? StatusProfil.gagal

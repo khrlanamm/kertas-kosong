@@ -115,7 +115,8 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
     }
   }
 
-  /// Satu bagian dengan keadaan memuat, galat, dan data sendiri.
+  /// Satu bagian dengan keadaan memuat, galat, dan data sendiri. Sesudah "Coba lagi", bagian yang gagal menampilkan tanda memuat
+  /// dan bagian yang sudah berisi tetap menampilkan isinya.
   Widget _bagian<T>(DataSaya d, AsyncValue<T> nilai, {required String judul, required IconData ikon, String? keterangan, Key? kunci, required Widget Function(T) isi}) {
     return KartuBagian(
       key: kunci,
@@ -123,6 +124,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
       ikon: ikon,
       keterangan: keterangan,
       child: nilai.when(
+        skipLoadingOnRefresh: !nilai.hasError,
         loading: () => const MemuatBagian(),
         error: (e, st) => PesanGalat('Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.', ulangi: () => muatUlangDataSaya(ref, d)),
         data: isi,
@@ -361,6 +363,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
   }
 
   Widget _fotoIsi(DataSaya d, String pid) => d.pendaftar.when(
+    skipLoadingOnRefresh: !d.pendaftar.hasError,
     loading: () => const MemuatBagian(),
     error: (e, st) => PesanGalat('Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.', ulangi: () => muatUlangDataSaya(ref, d)),
     data: (p) => FotoSaya(programId: pid, ada: p != null && p.fotoPath.isNotEmpty),

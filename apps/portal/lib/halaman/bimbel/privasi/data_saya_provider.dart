@@ -234,6 +234,7 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
   final semua = ref.watch(pendaftaranSayaProvider);
   final programLain = <String, ProgramBimbel>{};
   final AsyncValue<List<PendaftarProgram>> lain = semua.when(
+    skipLoadingOnRefresh: !semua.hasError,
     loading: () => const AsyncLoading<List<PendaftarProgram>>(),
     error: (e, st) => AsyncError<List<PendaftarProgram>>(e, st),
     data: (daftar) {
@@ -250,11 +251,12 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
         final pr = ref.watch(programBimbelProvider(id)).value;
         if (pr != null) programLain[id] = pr;
         final v = ref.watch(pendaftarProgramSayaProvider((pid: id, uid: uid)));
-        if (v.hasError) {
+        // Belum ada isinya: dimuat pertama kali, atau dimuat ulang sesudah gagal ("Coba lagi").
+        if (v.isLoading && !v.hasValue) {
+          memuat = true;
+        } else if (v.hasError) {
           galat ??= v.error;
           jejak ??= v.stackTrace;
-        } else if (v.isLoading) {
-          memuat = true;
         } else if (v.value != null) {
           hasil.add(v.value!);
         }
@@ -268,6 +270,7 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
   // Jawaban formulir kabar: semua program tempat saya pernah mendaftar (rules mengizinkan pemilik membaca jawabannya
   // sendiri apa pun statusnya). Kabarnya hanya dibaca di program tempat saya diterima, karena hanya itu yang boleh dibaca.
   final AsyncValue<List<JawabanKabarSaya>> jawabanKabar = semua.when(
+    skipLoadingOnRefresh: !semua.hasError,
     loading: () => const AsyncLoading<List<JawabanKabarSaya>>(),
     error: (e, st) => AsyncError<List<JawabanKabarSaya>>(e, st),
     data: (daftar) {
@@ -288,13 +291,13 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
       var memuat = false;
       for (final id in idProgram) {
         final v = ref.watch(jawabanKabarProgramSayaProvider((pid: id, uid: uid)));
+        if (v.isLoading && !v.hasValue) {
+          memuat = true;
+          continue;
+        }
         if (v.hasError) {
           galat ??= v.error;
           jejak ??= v.stackTrace;
-          continue;
-        }
-        if (v.isLoading) {
-          memuat = true;
           continue;
         }
         final jawaban = v.value ?? const <JawabanKabar>[];
@@ -349,9 +352,10 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
 /// Baca ulang daftar skor program [pid] untuk menghitung peringkat (dipakai tombol "Perbarui peringkat").
 void muatUlangPeringkat(WidgetRef ref, String pid) => ref.invalidate(peringkatProgramProvider(pid));
 
-/// Muat ulang semua bagian (dipakai tombol "Coba lagi").
+/// Muat ulang semua bagian (dipakai tombol "Coba lagi"). Profil hanya dibaca ulang bila ia sendiri yang gagal: gerbang ikut
+/// menunggu pembacaannya.
 void muatUlangDataSaya(WidgetRef ref, DataSaya d) {
-  ref.invalidate(penggunaProvider);
+  if (d.pengguna.hasError) ref.invalidate(penggunaProvider);
   ref.invalidate(keanggotaanSayaProvider);
   ref.invalidate(sesiSayaProvider);
   ref.invalidate(pendaftaranSayaProvider);
@@ -359,7 +363,6 @@ void muatUlangDataSaya(WidgetRef ref, DataSaya d) {
   final pid = d.anggota?.programId;
   if (id != null && pid != null && pid.isNotEmpty) {
     final c = (pid: pid, uid: id);
-    ref.invalidate(pendaftarProgramSayaProvider(c));
     ref.invalidate(skorProgramSayaProvider(c));
     ref.invalidate(absenProgramSayaProvider(c));
     ref.invalidate(koreksiProgramSayaProvider(c));
@@ -371,9 +374,8 @@ void muatUlangDataSaya(WidgetRef ref, DataSaya d) {
   if (id != null) {
     // Admin menulis soal tanpa keanggotaan program, jadi tidak bergantung pada [pid].
     ref.invalidate(bankSoalSayaProvider);
-    for (final p in d.pendaftaranLain.value ?? const <PendaftarProgram>[]) {
-      ref.invalidate(pendaftarProgramSayaProvider((pid: p.programId, uid: id)));
-    }
+    // Semua program sekaligus: bila pendaftaran di program lain gagal dimuat, daftar programnya tidak ada di [d].
+    ref.invalidate(pendaftarProgramSayaProvider);
     ref.invalidate(jawabanKabarProgramSayaProvider);
     ref.invalidate(kabarProgramSayaProvider);
     ref.invalidate(bacaanKabarSayaProvider(id));

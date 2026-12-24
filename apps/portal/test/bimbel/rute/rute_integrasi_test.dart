@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
+import 'package:portal/data/bimbel/model_presensi.dart' show Absen;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
@@ -19,6 +20,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_penempatan.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/halaman/bimbel/anggota_shell.dart';
+import 'package:portal/widget/kartu_bagian.dart';
 import 'package:portal/widget/merek.dart';
 import 'package:portal/halaman/siswa/daftar_tryout.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_peringkat.dart';
@@ -27,7 +29,9 @@ import 'package:portal/halaman/bimbel/daftar/halaman_form_daftar.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_program.dart';
 import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
 import 'package:portal/halaman/bimbel/peserta/halaman_absen.dart';
+import 'package:portal/halaman/bimbel/privasi/halaman_data_saya.dart';
 import 'package:portal/halaman/bimbel/tentor/beranda_tentor.dart';
+import 'package:portal/halaman/memuat.dart';
 import 'package:portal/layanan/auth.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute.dart';
@@ -713,6 +717,67 @@ void main() {
       await tester.pumpAndSettle();
       expect(_lokasi(tester), '/beranda');
       expect(riwayat.alamat, ['/beranda']);
+    });
+  });
+
+  group('profil dimuat ulang', () {
+    testWidgets('"Coba lagi" di Data saya: bagian yang gagal dimuat ulang di tempat, profil yang sudah terbaca tidak dibaca ulang', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      final kunci = KunciRepo.absenSaya(idProgramContoh, uidPesertaContoh);
+      dunia.repo.gagal(kunci, FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'));
+      unawaited(_router(tester).push('/data-saya'));
+      await tester.pumpAndSettle();
+      final cobaLagi = find.descendant(of: find.byWidgetPredicate((w) => w is KartuBagian && w.judul == 'Riwayat hadir'), matching: find.text('Coba lagi'));
+      expect(cobaLagi, findsOneWidget);
+
+      dunia
+        ..tahanProfil = Completer<void>()
+        ..repo.isi(kunci, const <Absen>[]);
+      await tester.ensureVisible(cobaLagi);
+      await tester.tap(cobaLagi);
+      await tester.pumpAndSettle();
+      expect(_wadah(tester).read(penggunaProvider).isLoading, isFalse);
+      expect(_lokasi(tester), '/data-saya');
+      expect(cobaLagi, findsNothing);
+    });
+
+    testWidgets('profil akun yang sama dibaca ulang: halaman yang terbuka tetap terbuka', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      unawaited(_router(tester).push('/data-saya'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HalamanDataSaya), findsOneWidget);
+
+      final tahan = dunia.tahanProfil = Completer<void>();
+      _wadah(tester).invalidate(penggunaProvider);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_wadah(tester).read(penggunaProvider).isLoading, isTrue, reason: 'server belum menjawab');
+      expect(_lokasi(tester), '/data-saya');
+      expect(find.byType(HalamanMemuat), findsNothing);
+      expect(find.byType(HalamanDataSaya), findsOneWidget);
+
+      tahan.complete();
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/data-saya');
+    });
+
+    testWidgets('akun berganti: profil akun yang baru tetap ditunggu di /memuat, bukan dikira belum punya profil', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.keluarLewatTombol();
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/masuk');
+
+      final tahan = dunia.tahanProfil = Completer<void>();
+      dunia.siapkan(_tentor, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh));
+      dunia.masuk(_tentor);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(_jalur(tester), '/memuat');
+      expect(find.byType(HalamanMemuat), findsOneWidget);
+      tahan.complete();
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/beranda');
     });
   });
 
