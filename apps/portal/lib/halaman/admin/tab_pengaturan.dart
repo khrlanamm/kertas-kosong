@@ -36,6 +36,12 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
   bool _berubah = false;
   late final PenandaSuntingan _penanda;
 
+  /// Bilah Simpan di dasar tab. Pesan dari tab ini tampil di atasnya, jadi tombolnya tetap bisa ditekan.
+  final GlobalKey _kunciBilah = GlobalKey(debugLabel: 'bilah-simpan');
+
+  void _pesan(String teks, {bool galat = false}) =>
+      tampilkanPesan(context, teks, galat: galat, diAtas: _kunciBilah.currentContext?.size?.height ?? 0);
+
   @override
   bool get wantKeepAlive => true;
 
@@ -88,11 +94,11 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
 
   Future<void> _simpan() async {
     if (_judul.text.trim().isEmpty) {
-      tampilkanPesan(context, 'Judul tidak boleh kosong.', galat: true);
+      _pesan('Judul tidak boleh kosong.', galat: true);
       return;
     }
     if (!_tutup.isAfter(_buka)) {
-      tampilkanPesan(context, 'Waktu tutup harus setelah waktu buka.', galat: true);
+      _pesan('Waktu tutup harus setelah waktu buka.', galat: true);
       return;
     }
     // Rilis pembahasan diatur di tab Hasil. Tryout yang (kembali) terbuka menarik rilisnya: tanpa ini kunci terbuka sendiri begitu
@@ -112,13 +118,10 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       });
       if (mounted) {
         setState(() => _aturBerubah(false));
-        tampilkanPesan(
-          context,
-          dirilis && !tetapDirilis ? 'Pengaturan tersimpan. Pembahasan ditarik karena tryout belum ditutup.' : 'Pengaturan tersimpan.',
-        );
+        _pesan(dirilis && !tetapDirilis ? 'Pengaturan tersimpan. Pembahasan ditarik karena tryout belum ditutup.' : 'Pengaturan tersimpan.');
       }
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) _pesan('Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -173,7 +176,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       try {
         ada = await repo.adaPeserta(u.id);
       } catch (e) {
-        if (mounted) tampilkanPesan(context, 'Belum bisa memeriksa peserta. ${GalatBimbel.dari(e).pesan}', galat: true);
+        if (mounted) _pesan('Belum bisa memeriksa peserta. ${GalatBimbel.dari(e).pesan}', galat: true);
         return;
       }
       if (!mounted) return;
@@ -190,9 +193,9 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     }
     try {
       await repo.perbaruiUjian(u.id, {'status': terbit ? 'terbit' : 'draf'});
-      if (mounted) tampilkanPesan(context, terbit ? 'Tryout diterbitkan.' : 'Tryout dijadikan draf.');
+      if (mounted) _pesan(terbit ? 'Tryout diterbitkan.' : 'Tryout dijadikan draf.');
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) _pesan('Gagal: ${GalatBimbel.dari(e).pesan}', galat: true);
     }
   }
 
@@ -202,11 +205,11 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     try {
       ada = await repo.adaPeserta(widget.ujian.id);
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Belum bisa memeriksa peserta. ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) _pesan('Belum bisa memeriksa peserta. ${GalatBimbel.dari(e).pesan}', galat: true);
       return;
     }
     if (ada) {
-      if (mounted) tampilkanPesan(context, 'Tryout yang sudah dikerjakan peserta tidak bisa dihapus.', galat: true);
+      if (mounted) _pesan('Tryout yang sudah dikerjakan peserta tidak bisa dihapus.', galat: true);
       return;
     }
     if (!mounted) return;
@@ -225,7 +228,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     try {
       await repo.hapusUjian(id);
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal menghapus: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) _pesan('Gagal menghapus: ${GalatBimbel.dari(e).pesan}', galat: true);
       return;
     }
     // Tryout sudah dihapus: suntingannya tidak perlu ditanyakan lagi saat keluar.
@@ -245,6 +248,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       children: [
         Expanded(child: _isi(tema, u)),
         BilahAksi(
+          key: _kunciBilah,
           keterangan: Text(
             _berubah ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan tersimpan.',
             style: tema.textTheme.bodySmall,

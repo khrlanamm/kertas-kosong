@@ -521,8 +521,8 @@ Semua layar memakai pembantu yang sama, sebagian besar di `apps/portal/lib/widge
 
 | Keadaan | Yang dilihat pengguna | Pembantu |
 |---|---|---|
-| Tombol selesai bekerja atau gagal | Pesan di bawah layar: 4 detik, atau 6 sampai 15 detik dengan tombol tutup untuk galat. Di editor program pesannya di atas bilah **Simpan**; halaman lain dengan bilah tombol sendiri memakai pembantu yang sama | `tampilkanPesan`, `PijakanPesan` |
-| Halaman atau bagian masih memuat | Kalimat tentang apa yang dimuat. Sesudah 10 detik ditambah "Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung." | `Memuat` |
+| Tombol selesai bekerja atau gagal | Pesan di bawah layar: 4 detik, atau 6 sampai 15 detik dengan tombol tutup untuk galat. Di halaman dengan bilah tombol sendiri di bawah, pesannya tampil di atas bilah itu, misalnya bilah **Simpan** di editor program dan di tab **Pengaturan** tryout | `tampilkanPesan` (`diAtas`), `PijakanPesan` |
+| Halaman atau bagian masih memuat | Kalimat tentang apa yang dimuat. Sesudah 10 detik ditambah "Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung." Isi yang dimuat lewat panggilan fungsi tidak lanjut sendiri, jadi keterangannya cukup bilah di baris berikut | `Memuat`; `lambat: false` untuk panggilan fungsi |
 | Panggilan fungsi belum dijawab dalam 15 detik | Bilah di atas layar: "Server belum menjawab. Masih menunggu..." | `pantauPanggilan`, `PenandaLambat` |
 | Simpanan langsung ke Firestore belum dijawab dalam 12 detik | "Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi." Hasilnya dikabarkan di halaman mana pun begitu server menjawab | `batasiTulis`, `PenjagaTulis` |
 | Pindah ke soal, isian, atau bagian lain di halaman yang sama | Halaman menggulir ke sana; tanpa animasi bila gerak dikurangi atau pembaca layar menyala | `tunjukkanDiLayar` |

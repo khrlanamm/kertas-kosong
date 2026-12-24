@@ -139,6 +139,11 @@ void main() {
         ('putuskan', (f) => f.putuskan('p', [const KeputusanPendaftar.terima('u')])),
         ('daftarProgram', (f) => f.daftarProgram(programId: 'p', peran: PeranProgram.peserta, data: {})),
         ('simpanFotoAkun', (f) => f.simpanFotoAkun(foto)),
+        ('ambilBerkasPendaftaran', (f) => f.ambilBerkasPendaftaran('p', 'q1')),
+        ('ambilBerkasJawabanKabar', (f) => f.ambilBerkasJawabanKabar(programId: 'p', id: 'k', uid: 'u', qid: 'q1')),
+        ('hasilKabar', (f) => f.hasilKabar('p', 'k')),
+        ('sertifikatCalon', (f) => f.sertifikatCalon('p')),
+        ('sertifikatDaftar', (f) => f.sertifikatDaftar('p')),
       ]) {
         expect(await lambatBimbel(tester, panggil), 1, reason: nama);
       }
@@ -150,7 +155,6 @@ void main() {
         ('kodeAbsen', (f) => f.kodeAbsen('p', 'A_pu_1')),
         ('absen', (f) => f.absen(programId: 'p', pertemuanId: 'A_pu_1', kode: '123456')),
         ('ambilFoto', (f) => f.ambilFoto('p')),
-        ('ambilBerkasPendaftaran', (f) => f.ambilBerkasPendaftaran('p', 'q1')),
         ('ambilFotoAkun', (f) => f.ambilFotoAkun()),
         ('ambilFotoAkunAdmin', (f) => f.ambilFotoAkunAdmin(['u'])),
         (
@@ -168,6 +172,9 @@ void main() {
       final kumpul = _Functions();
       expect(await lambat(tester, kumpul.jawab, LayananFungsi(kumpul).kumpulkanSubtes('u1', 'pu')), 1);
       expect(kumpul.batas, {'kumpulkanSubtes': const Duration(seconds: 30)});
+
+      final bahas = _Functions();
+      expect(await lambat(tester, bahas.jawab, LayananFungsi(bahas).pembahasan('u1')), 1);
 
       // Tambah waktu tidak aman diulang, jadi batasnya tetap sama dengan sebelumnya.
       final atur = _Functions();
