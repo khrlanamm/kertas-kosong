@@ -76,6 +76,17 @@ Future<void> _pasang(WidgetTester tester, {RepoTryoutPalsu? repo, Ujian? ujian, 
 
 Finder _chip(String id) => find.byKey(ValueKey('chip-subtes-$id'));
 
+/// Buka dialog "Tambah subtes" dari daftar subtes lengkap di ponsel.
+Future<void> _bukaTambahSubtes(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Kelola subtes'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Tambah'));
+  await tester.pumpAndSettle();
+  expect(find.text('Tambah subtes'), findsOneWidget);
+}
+
+Finder _kolom(String label) => find.widgetWithText(TextFormField, label);
+
 void main() {
   testWidgets('ponsel: strip chip subtes, soal subtes pertama langsung terlihat', (tester) async {
     await _pasang(tester);
@@ -178,6 +189,46 @@ void main() {
     expect(find.text('Tryout ini sudah terbit'), findsNothing);
     await bukaHapus();
     expect(find.text('Soal ini akan dihapus permanen.'), findsOneWidget);
+  });
+
+  group('dialog subtes di layar pendek dan sempit', () {
+    // Papan ketik ponsel menyisakan kurang dari separuh layar; ponsel mendatar juga pendek.
+    for (final (nama, lebar, tinggi, papanKetik) in const [('papan ketik terbuka', 360.0, 740.0, 410.0), ('ponsel mendatar', 844.0, 390.0, 0.0)]) {
+      testWidgets('$nama: isinya bergulir sampai Target, dan Simpan tetap bisa ditekan', (tester) async {
+        final repo = RepoTryoutPalsu([_soal('s-pu', 'pu', 'Soal satu')], ujian: _ujian);
+        await _pasang(tester, repo: repo, lebar: lebar, tinggi: tinggi);
+        await _bukaTambahSubtes(tester);
+        tester.view.viewInsets = FakeViewPadding(bottom: papanKetik);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tester.enterText(_kolom('Nama subtes'), 'Literasi');
+        await tester.ensureVisible(_kolom('Target jumlah soal'));
+        await tester.pumpAndSettle();
+        expect(_kolom('Target jumlah soal').hitTestable(), findsOneWidget);
+        await tester.enterText(_kolom('Target jumlah soal'), '25');
+        await tester.tap(find.text('Simpan'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final baru = repo.subtesDisimpan.single.last;
+        expect((baru.nama, baru.durasiDetik, baru.targetSoal), ('Literasi', 1800, 25));
+      });
+    }
+
+    for (final (lebar, skala, bersusun) in const [(390.0, 1.0, false), (320.0, 1.0, true), (390.0, 2.0, true)]) {
+      testWidgets('lebar $lebar, skala teks $skala: Durasi dan Target ${bersusun ? 'bersusun supaya namanya utuh' : 'bersebelahan'}', (tester) async {
+        await _pasang(tester, lebar: lebar, skala: skala);
+        await _bukaTambahSubtes(tester);
+        final durasi = tester.getRect(_kolom('Durasi (menit)')), target = tester.getRect(_kolom('Target jumlah soal'));
+        if (bersusun) {
+          expect(target.top, greaterThanOrEqualTo(durasi.bottom));
+          expect(target.width, durasi.width);
+        } else {
+          expect(target.top, durasi.top);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   for (final (lebar, tinggi) in ukuranLayar) {

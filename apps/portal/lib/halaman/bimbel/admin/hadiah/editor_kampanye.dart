@@ -582,6 +582,7 @@ class _DialogPoinSamaState extends State<_DialogPoinSama> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     constraints: batasDialog,
+    scrollable: true,
     title: const Text('Isi poin sama'),
     content: TextField(
       controller: _poin,
