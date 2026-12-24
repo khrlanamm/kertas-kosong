@@ -102,11 +102,12 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
       );
       if (!ya || !mounted) return;
     }
+    final HasilEditorSel(:aksi, :mulai, :selesai, :judul) = hasil;
     setState(() {
-      _setUbahan(id, switch (hasil.aksi) {
-        AksiSel.pakaiTerbaru => pakaiYangTerbaru(lama!, asli),
-        AksiSel.tetapIsian => tetapPakaiIsian(lama!, asli),
-        _ => terapkanIsian(asli, lama, mulai: hasil.mulai, selesai: hasil.selesai, judul: hasil.judul),
+      _setUbahan(id, switch (aksi) {
+        AksiSel.pakaiTerbaru => pakaiYangTerbaru(asli, lama!, mulai: mulai, selesai: selesai, judul: judul),
+        AksiSel.tetapIsian => tetapPakaiIsian(asli, mulai: mulai, selesai: selesai, judul: judul),
+        _ => terapkanIsian(asli, lama, mulai: mulai, selesai: selesai, judul: judul),
       });
       _peringatanServer = const [];
     });

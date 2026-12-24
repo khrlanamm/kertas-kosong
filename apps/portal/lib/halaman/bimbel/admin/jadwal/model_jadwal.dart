@@ -49,6 +49,8 @@ class KeadaanSel {
     this.selesai,
     this.judul = '',
     this.berubah = false,
+    this.waktuBentrok = false,
+    this.judulBentrok = false,
     this.bentrok = const [],
     this.digeser,
   });
@@ -64,8 +66,12 @@ class KeadaanSel {
   /// Ada perubahan lokal yang belum disimpan.
   final bool berubah;
 
-  /// Kalimat perubahan orang lain pada kolom yang juga diubah di layar ini, mis. "Diubah orang lain menjadi Kam 7 Jan
-  /// 19.00-21.00". Kosong bila tidak ada. Selama berisi, Simpan ditahan sampai admin memilih isinya.
+  /// Jam (atau judul) yang diubah di layar ini juga sudah diubah orang lain menjadi isi yang berbeda.
+  final bool waktuBentrok;
+  final bool judulBentrok;
+
+  /// Kalimat untuk [waktuBentrok] dan [judulBentrok], mis. "Diubah orang lain menjadi Kam 7 Jan 19.00-21.00". Kosong bila
+  /// tidak ada. Selama berisi, Simpan ditahan sampai admin memilih isinya.
   final List<String> bentrok;
 
   /// Geser dengan alasan yang menghasilkan jam sel ini. Null selama jamnya sedang diubah di layar.
@@ -83,6 +89,8 @@ KeadaanSel keadaanSel(String id, Pertemuan? server, UbahanSel? ubahan) {
   }
   final waktuBeda = ubahan.waktuDiubah && !(samaWaktu(ubahan.mulai, server.mulai) && samaWaktu(ubahan.selesai, server.selesai));
   final judulBeda = ubahan.judulDiubah && ubahan.judul != server.judul;
+  final waktuBentrok = !ubahan.tersimpan && waktuBeda && ubahan.waktuBasi(server);
+  final judulBentrok = !ubahan.tersimpan && judulBeda && ubahan.judulBasi(server);
   return KeadaanSel(
     id: id,
     ada: true,
@@ -90,12 +98,11 @@ KeadaanSel keadaanSel(String id, Pertemuan? server, UbahanSel? ubahan) {
     selesai: ubahan.waktuDiubah ? ubahan.selesai : server.selesai,
     judul: ubahan.judulDiubah ? ubahan.judul : server.judul,
     berubah: !ubahan.tersimpan && (waktuBeda || judulBeda),
+    waktuBentrok: waktuBentrok,
+    judulBentrok: judulBentrok,
     bentrok: [
-      if (!ubahan.tersimpan) ...[
-        if (waktuBeda && ubahan.waktuBasi(server)) _teksWaktuOrangLain(server),
-        if (judulBeda && ubahan.judulBasi(server))
-          server.judul.isEmpty ? 'Judulnya dihapus orang lain' : 'Judul diubah orang lain menjadi "${server.judul}"',
-      ],
+      if (waktuBentrok) _teksWaktuOrangLain(server),
+      if (judulBentrok) server.judul.isEmpty ? 'Judulnya dihapus orang lain' : 'Judul diubah orang lain menjadi "${server.judul}"',
     ],
     digeser: ubahan.waktuDiubah ? null : server.geserTerakhir,
   );
@@ -134,31 +141,21 @@ UbahanSel? terapkanIsian(Pertemuan server, UbahanSel? lama, {required DateTime? 
   ));
 }
 
-/// "Pakai yang terbaru": kolom yang sudah diubah orang lain mengikuti [server] lagi; ubahan lain di sel itu tetap.
-UbahanSel? pakaiYangTerbaru(UbahanSel u, Pertemuan server) {
-  final waktu = u.waktuBasi(server);
-  final judul = u.judulBasi(server);
-  return _atauNull((
-    mulai: waktu ? server.mulai : u.mulai,
-    selesai: waktu ? server.selesai : u.selesai,
-    judul: judul ? server.judul : u.judul,
-    dasarMulai: waktu ? server.mulai : u.dasarMulai,
-    dasarSelesai: waktu ? server.selesai : u.dasarSelesai,
-    dasarJudul: judul ? server.judul : u.dasarJudul,
-    tersimpan: false,
-  ));
+/// "Pakai yang terbaru" di dialog sel: kolom yang bentrok mengikuti [server] lagi, kolom lain memakai isian.
+UbahanSel? pakaiYangTerbaru(Pertemuan server, UbahanSel lama, {required DateTime? mulai, required DateTime? selesai, required String judul}) {
+  final k = keadaanSel(server.id, server, lama);
+  return terapkanIsian(
+    server,
+    lama,
+    mulai: k.waktuBentrok ? server.mulai : mulai,
+    selesai: k.waktuBentrok ? server.selesai : selesai,
+    judul: k.judulBentrok ? server.judul : judul,
+  );
 }
 
-/// "Tetap pakai isianku": isian tetap, dan isi [server] yang baru dilihat admin menjadi dasarnya.
-UbahanSel tetapPakaiIsian(UbahanSel u, Pertemuan server) => (
-  mulai: u.mulai,
-  selesai: u.selesai,
-  judul: u.judul,
-  dasarMulai: u.waktuDiubah ? server.mulai : u.dasarMulai,
-  dasarSelesai: u.waktuDiubah ? server.selesai : u.dasarSelesai,
-  dasarJudul: u.judulDiubah ? server.judul : u.dasarJudul,
-  tersimpan: false,
-);
+/// "Tetap pakai isianku" di dialog sel: semua isian dipakai, dan isi [server] yang baru dilihat admin menjadi dasarnya.
+UbahanSel? tetapPakaiIsian(Pertemuan server, {required DateTime? mulai, required DateTime? selesai, required String judul}) =>
+    terapkanIsian(server, null, mulai: mulai, selesai: selesai, judul: judul);
 
 UbahanSel? _atauNull(UbahanSel u) => u.waktuDiubah || u.judulDiubah ? u : null;
 
