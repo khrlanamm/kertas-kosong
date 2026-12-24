@@ -1,5 +1,5 @@
-// Pembantu murni langkah Penempatan: mengubah slot dan pendaftar menjadi masukan util/bimbel/penempatan.dart, mengubah isi
-// sel, mencari slot yang berubah, dan menyusun saran penempatan dari preferensi mapel. Tanpa Flutter dan tanpa jam.
+// Pembantu murni langkah Penempatan: mengubah slot dan pendaftar menjadi masukan util/bimbel/penempatan.dart, menyimpan isian
+// yang sedang disunting di atas isi server, dan menyusun saran penempatan dari preferensi mapel. Tanpa Flutter dan tanpa jam.
 
 import '../../../../data/bimbel/kontrak.dart';
 import '../../../../data/bimbel/model_anggota.dart';
@@ -38,26 +38,116 @@ List<KandidatPenempatan> kandidatDari(List<PendaftarProgram> pendaftar, List<Slo
 
 bool samaIsi(List<String> a, List<String> b) => a.length == b.length && a.toSet().length == b.toSet().length && a.toSet().containsAll(b);
 
-bool samaSlot(SlotPenempatan a, SlotPenempatan b) => samaIsi(a.tentor, b.tentor) && samaIsi(a.fasilitator, b.fasilitator);
+const List<String> peranStaf = [Kontrak.peranTentor, Kontrak.peranFasilitator];
 
-/// Id slot yang isinya berbeda antara [lokal] dan [dasar] (urutan mengikuti [lokal]).
-List<String> slotBerubah(Iterable<SlotPenempatan> lokal, Map<String, SlotPenempatan> dasar) => [
-  for (final s in lokal)
-    if (dasar[s.id] == null || !samaSlot(s, dasar[s.id]!)) s.id,
-];
+/// Uid pemegang [peran] di [s].
+List<String> isiPeran(SlotPenempatan s, String peran) => peran == Kontrak.peranTentor ? s.tentor : s.fasilitator;
+
+/// Salinan [s] dengan isi [peran] diganti [uid].
+SlotPenempatan gantiPeran(SlotPenempatan s, String peran, List<String> uid) => peran == Kontrak.peranTentor
+    ? (id: s.id, kelas: s.kelas, mapel: s.mapel, tentor: [...uid], fasilitator: s.fasilitator)
+    : (id: s.id, kelas: s.kelas, mapel: s.mapel, tentor: s.tentor, fasilitator: [...uid]);
 
 /// Salinan [slot] dengan isi [peran] di slot [slotIds] diganti [uid].
 List<SlotPenempatan> aturSel(List<SlotPenempatan> slot, {required String peran, required Iterable<String> slotIds, required List<String> uid}) {
   final ids = slotIds.toSet();
-  return [
-    for (final s in slot)
-      if (!ids.contains(s.id))
-        s
-      else if (peran == Kontrak.peranTentor)
-        (id: s.id, kelas: s.kelas, mapel: s.mapel, tentor: [...uid], fasilitator: s.fasilitator)
-      else
-        (id: s.id, kelas: s.kelas, mapel: s.mapel, tentor: s.tentor, fasilitator: [...uid]),
-  ];
+  return [for (final s in slot) ids.contains(s.id) ? gantiPeran(s, peran, uid) : s];
+}
+
+/// Papan yang sedang disunting: isian admin ini di atas isi server, dibandingkan per peran di tiap slot (A-208). Peran yang
+/// tidak ia ubah selalu mengikuti server, jadi pekerjaan admin lain langsung tampil dan tidak tertimpa.
+class PapanPenempatan {
+  Map<String, SlotPenempatan> _isi = const {};
+  Map<String, SlotPenempatan> _dasar = const {};
+  Map<String, SlotPenempatan> _server = const {};
+
+  /// Yang tampil di layar, per id slot.
+  Map<String, SlotPenempatan> get isi => _isi;
+
+  /// Isi server yang dilihat admin saat mulai mengubah tiap peran. Peran yang tidak diubah: isi server terbaru.
+  Map<String, SlotPenempatan> get dasar => _dasar;
+
+  /// Isian admin ini belum tersimpan.
+  bool berubah(String slotId, String peran) => _beda(_isi[slotId], _dasar[slotId], peran);
+
+  /// Isian yang belum tersimpan itu juga sudah diubah orang lain di server menjadi isi yang berbeda.
+  bool bentrok(String slotId, String peran) => berubah(slotId, peran) && _beda(_server[slotId], _dasar[slotId], peran);
+
+  static bool _beda(SlotPenempatan? a, SlotPenempatan? b, String peran) => a != null && b != null && !samaIsi(isiPeran(a, peran), isiPeran(b, peran));
+
+  bool selBerubah(SelMatriks s) => s.slotIds.any((id) => berubah(id, s.jenis));
+  bool selBentrok(SelMatriks s) => s.slotIds.any((id) => bentrok(id, s.jenis));
+
+  /// Orang di sel [s] menurut server.
+  List<String> isiServer(SelMatriks s) => {for (final id in s.slotIds) ...isiPeran(_server[id]!, s.jenis)}.toList();
+
+  void sinkron(List<Slot> slot) {
+    _server = {for (final s in slotPenempatanDari(slot)) s.id: s};
+    _selaraskan();
+  }
+
+  /// Ganti isi [peran] di [slotIds]. [dasar]: isi [PapanPenempatan.dasar] saat admin mulai memilih, bila isi server bisa berganti
+  /// sebelum pilihannya jadi. Slot yang sudah tidak ada dilewati.
+  void atur(Iterable<String> slotIds, String peran, List<String> uid, {Map<String, SlotPenempatan>? dasar}) {
+    for (final id in slotIds) {
+      _isi = _ganti(_isi, id, peran, uid);
+      if (dasar?[id] case final lama?) _dasar = _ganti(_dasar, id, peran, isiPeran(lama, peran));
+    }
+    _selaraskan();
+  }
+
+  /// "Pakai yang terbaru": isian [peran] di [slotIds] dibuang.
+  void pakaiServer(Iterable<String> slotIds, String peran) {
+    for (final id in slotIds) {
+      if (_server[id] case final s?) _isi = _ganti(_isi, id, peran, isiPeran(s, peran));
+    }
+    _selaraskan();
+  }
+
+  /// "Tetap pakai isianku": isian tetap, dan isi server yang baru dilihat admin menjadi dasarnya.
+  void tetapPakaiIsian(Iterable<String> slotIds, String peran) {
+    for (final id in slotIds) {
+      if (_server[id] case final s?) _dasar = _ganti(_dasar, id, peran, isiPeran(s, peran));
+    }
+    _selaraskan();
+  }
+
+  /// Perubahan di [slotIds] sudah diterima server. Isi server yang sudah berbeda dari dasarnya lebih baru daripada kiriman
+  /// itu (server menolak kiriman yang dasarnya basi), jadi isi itulah yang dipakai.
+  void tersimpan(Iterable<String> slotIds) {
+    for (final id in slotIds) {
+      for (final peran in peranStaf) {
+        if (berubah(id, peran) && !bentrok(id, peran)) _server = _ganti(_server, id, peran, isiPeran(_isi[id]!, peran));
+        pakaiServer([id], peran);
+      }
+    }
+  }
+
+  void buang() {
+    _isi = _server;
+    _selaraskan();
+  }
+
+  static Map<String, SlotPenempatan> _ganti(Map<String, SlotPenempatan> m, String id, String peran, List<String> uid) =>
+      m[id] == null ? m : {...m, id: gantiPeran(m[id]!, peran, uid)};
+
+  /// Peran yang belum diubah, dan yang isiannya sudah sama dengan isi server, mengikuti server. Sisanya tetap beserta dasarnya.
+  void _selaraskan() {
+    final isi = <String, SlotPenempatan>{};
+    final dasar = <String, SlotPenempatan>{};
+    for (final s in _server.values) {
+      var (i, d) = (_isi[s.id] ?? s, _dasar[s.id] ?? s);
+      for (final peran in peranStaf) {
+        if (_beda(i, d, peran) && _beda(i, s, peran)) continue;
+        i = gantiPeran(i, peran, isiPeran(s, peran));
+        d = gantiPeran(d, peran, isiPeran(s, peran));
+      }
+      isi[s.id] = i;
+      dasar[s.id] = d;
+    }
+    _isi = isi;
+    _dasar = dasar;
+  }
 }
 
 /// Mapel unik menurut urutan kemunculan.

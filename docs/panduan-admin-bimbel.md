@@ -199,8 +199,9 @@ Buka langkah **Penempatan**. Langkah ini baru terisi setelah pertemuan dibuat.
 
 - Tabelnya berisi satu kartu per mapel dengan sel "Tentor kelas A", "Tentor kelas B", dan **Fasilitator**. Fasilitator berlaku untuk semua kelas pada mapel itu. Hitungan di atas menunjukkan kemajuan, misalnya "Tentor 14/14" dan "Fasilitator 7/7".
 - Tekan **Pilih** (atau **Ganti**, **Tambah**) pada satu sel, lalu pilih orangnya dari daftar. Daftar hanya memuat tentor atau fasilitator yang sudah diterima dan belum ditempatkan di tempat lain. Tiap nama diberi tanda "Pilihan 1", "Pilihan 2", atau "Pilihan 3" bila mapel itu termasuk pilihan mapelnya (nomor menurut prioritas pendaftar), atau "Bukan pilihan mapel ini". Yang menaruh mapel itu sebagai pilihan 1 tampil paling atas.
-- **Saran penempatan** mengisi sel kosong dengan kandidat yang cocok, mendahulukan orang yang menaruh mapel sel itu di nomor pilihan lebih kecil. Periksa hasilnya; **Batalkan saran** mengembalikan isiannya.
-- Tekan **Simpan penempatan**. Semua perubahan disimpan sekaligus: bila ada yang gagal, tidak ada yang tersimpan. **Buang perubahan** mengembalikan ke yang tersimpan.
+- **Saran penempatan** mengisi sel kosong dengan kandidat yang cocok, mendahulukan orang yang menaruh mapel sel itu di nomor pilihan lebih kecil. Periksa hasilnya; **Batalkan saran** mengosongkan lagi sel yang diisinya.
+- Tekan **Simpan penempatan**. Semua perubahan disimpan sekaligus: bila ada yang gagal, tidak ada yang tersimpan. Sel yang kamu ubah bertanda "Belum disimpan" sampai tersimpan, dan jumlahnya tampil di dekat tombol. **Buang perubahan** bertanya dulu, lalu mengembalikan ke yang tersimpan.
+- Dua admin bisa menempatkan orang bersamaan, misalnya satu mengisi tentor dan satu mengisi fasilitator. Yang disimpan admin lain langsung tampil di layarmu. Bila sel yang juga sedang kamu ubah diubah orang lain, selnya bertanda "Diubah orang lain menjadi ..." dan **Simpan penempatan** menunggu. Pilih **Pakai yang terbaru** untuk membuang isianmu, atau **Tetap pakai isianku** untuk mempertahankannya.
 - Peringatan keras (misalnya orang yang belum diterima, atau nama ganda di satu slot) harus dibereskan sebelum menyimpan. Peringatan lunak hanya saran: tentor di lebih dari satu slot, fasilitator memegang lebih dari satu mapel, slot tanpa tentor, atau mapel yang bukan pilihan orangnya.
 - Nama mereka terlihat semua akun portal: nama lengkap bila mengizinkan tampil di tim pengajar, selain itu nama depan dan inisial. Izin itu bisa mereka ubah lewat **Ubah data** selama pendaftaran perannya masih dibuka, dan namanya langsung menyesuaikan tanpa menyimpan penempatan lagi. Bila pendaftarannya sudah ditutup, buka lagi sebentar supaya orangnya bisa mengubahnya.
 - Kelas atau mapel yang sudah dihapus dari **Struktur** tidak ada di tabel. Bila masih berisi orang, kartunya tampil di atas tabel dengan catatan "Tidak ada lagi di struktur, keluarkan orangnya." Hapus orangnya, tekan **Simpan penempatan**, lalu tekan **Selaraskan pertemuan** di langkah **Struktur**.
@@ -606,7 +607,7 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 ### Lain-lain
 
 - "Data sudah diubah orang lain. Muat ulang.": tekan **Muat ulang** di editor.
-- Tombol **Simpan penempatan** mati: masih ada peringatan keras di langkah **Penempatan**.
+- Tombol **Simpan penempatan** mati: masih ada peringatan keras di langkah **Penempatan**, atau ada sel yang juga diubah orang lain dan belum kamu pilih isinya.
 - Tombol **Buat pertemuan** mati: simpan struktur dulu dan pastikan kelas, mapel, dan fase terisi.
 - Tombol **Tandai selesai** mati: program belum melewati fase terakhir.
 - Nama di peringkat belum sesuai pengaturan: tekan **Hitung ulang peringkat**.
