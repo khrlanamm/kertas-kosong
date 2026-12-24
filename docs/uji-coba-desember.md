@@ -595,7 +595,7 @@ Jalan `beban-20261203-135649` di produksi: 150 akun, ketiga skenario, sebaran 10
 
 ### Gladi resik dengan orang sungguhan
 
-Alat di atas tidak mewakili ponsel dan jaringan peserta yang beragam. Untuk itu kumpulkan sebanyak mungkin relawan (paling sedikit 30), minta masuk lebih dulu, dan terima mereka sebagai peserta uji berkelas di program "[UJI]". Fasilitator membuka absen dan membagikan QR lewat **Mode layar bersama**; semua memindai bersamaan setelah hitungan mundur. Dari layar peserta, catat berapa yang melihat "Server sedang sibuk. Coba lagi." atau percobaan ulang. Dari **Ekspor kehadiran**, catat selisih waktu hadir pertama dan terakhir dan jumlah yang tercatat.
+Alat di atas tidak mewakili ponsel dan jaringan peserta yang beragam. Untuk itu kumpulkan sebanyak mungkin relawan (paling sedikit 30), minta masuk lebih dulu, dan terima mereka sebagai peserta uji berkelas di program "[UJI]". Fasilitator membuka absen dan membagikan QR lewat **Mode layar bersama**; semua memindai bersamaan setelah hitungan mundur. Dari layar peserta, catat berapa yang melihat "Server sedang sibuk. Coba lagi." atau percobaan ulang. Dari berkas **Unduh CSV kehadiran**, catat selisih waktu hadir pertama dan terakhir dan jumlah yang tercatat.
 
 Catat hasil dan kondisinya (jumlah perangkat atau akun, jaringan, nilai `MIN_ABSEN`) di lembar hasil.
 

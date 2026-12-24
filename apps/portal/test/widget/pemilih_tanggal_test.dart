@@ -1,27 +1,18 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
-import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show pilihTanggalWib;
 import 'package:portal/tema.dart';
 
+import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
+
 // Pemilih tanggal bawaan memperbesar angkanya sampai dua kali, sedangkan lebar selnya mengikuti layar: di ponsel dengan teks
 // besar tanggal 20 sampai 31 terpotong menjadi "2" atau "3".
 
-/// Font portal asli, supaya lebar angka terukur seperti di browser (font bawaan tes selebar 1 em per huruf).
-Future<void> _muatFont() async {
-  final pemuat = FontLoader(keluargaFont);
-  for (final berkas in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
-    pemuat.addFont(File('assets/fonts/PlusJakartaSans-$berkas.ttf').readAsBytes().then(ByteData.sublistView));
-  }
-  await pemuat.load();
-}
-
 void main() {
-  setUpAll(_muatFont);
+  setUpAll(muatFontPortal);
 
   for (final (lebar, tinggi) in const [(360.0, 740.0), (320.0, 640.0)]) {
     testWidgets('$lebar x $tinggi dengan teks dua kali: tanggal dua angka utuh dalam satu baris', (tester) async {

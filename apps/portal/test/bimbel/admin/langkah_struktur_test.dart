@@ -130,6 +130,9 @@ void main() {
     // Sudah terisi: ada konfirmasi; Batal tidak mengubah apa pun.
     await ketuk(tester, find.text('Pakai 7 mapel UTBK'));
     expect(find.text('Ganti dengan 7 mapel UTBK?'), findsOneWidget);
+    for (final m in Kontrak.mapelBawaan) {
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(m.nama)), findsOneWidget, reason: m.nama);
+    }
     await ketuk(tester, find.text('Batal'));
     expect(find.text('Ganti dengan 7 mapel UTBK?'), findsNothing);
     await ketuk(tester, find.byTooltip('Hapus mapel 7'));

@@ -505,14 +505,18 @@ Satu hal punya satu nama di semua teks yang dibaca pengguna: layar portal, pesan
 | Latihan UTBK di portal | "tryout" | "ujian" |
 | Kunci dan pembahasan yang sudah boleh dilihat peserta | "dirilis" | "dibuka", "tersedia" |
 | Siswa SMA, Gap Year, S1, atau S2 di profil | "status pendidikan" | "jenjang" |
+| Foto akun yang dipakai di semua pendaftaran | "foto profil", dengan huruf besar hanya di awal kalimat | "Foto Profil" |
+| Tombol yang mengunduh tabel | "Unduh CSV", ditambah isinya bila ada dua tombol | "Ekspor CSV" |
+| Cara menulis teks tebal, daftar, dan tautan | kalimat `bantuanMarkdown` (`apps/portal/lib/widget/konten.dart`) di bawah kolomnya | "Markdown" |
 
 Pengecualian:
 
 - "Sedang berjalan" tetap dipakai untuk fase dan program menurut rentang tanggalnya. Pilihan filter tryout di panel admin memakai bentuk pendek **Berlangsung**.
 - "Admin" tetap dipakai untuk panel admin, peran akun, dan teks yang hanya dibaca admin.
+- Tombol **Ekspor** di menu Pengguna tetap, karena berkasnya ZIP berisi Excel dan foto.
 - Isian profil berlabel "Nomor WhatsApp", sedangkan teks persetujuan dan kebijakan privasi menyebutnya "nomor HP".
 - Nama di kode (koleksi, kolom, rute, callable) tidak ikut berganti, misalnya `/ujian`, `kelolaPresensi`, dan `jenjang`.
-- Dokumen untuk pengembang dan penguji, termasuk dokumen ini, boleh memakai "login" dan "peramban".
+- Dokumen untuk pengembang dan penguji, termasuk dokumen ini, boleh memakai "login", "peramban", dan "Markdown". Dokumen juga boleh menulis Foto Profil dengan huruf besar sebagai nama fitur.
 - Dua teks website memakai kata lama: kebijakan privasi ("peramban", "tanpa login") mengikuti inventaris data di `functions/src/bimbel/skema.ts`, dan keterangan sumber angka dampak menyebut catatan kehadiran tahun-tahun lalu sebagai "absensi".
 
 ## 14. Pesan, keadaan memuat, dan dialog

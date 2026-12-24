@@ -175,7 +175,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       final ya = await konfirmasi(
         context,
         judul: 'Ganti dengan 7 mapel UTBK?',
-        isi: 'Daftar mapel sekarang akan diganti dengan Penalaran Umum, PPU, PBM, Pengetahuan Kuantitatif, Literasi Ilmu Pengetahuan, LBE, dan Penalaran Matematika.',
+        isi: 'Daftar mapel sekarang akan diganti dengan: ${Mapel.bawaan.map((m) => m.nama).join(', ')}.',
         ya: 'Ganti',
       );
       if (!ya || !mounted) return;

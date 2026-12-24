@@ -117,7 +117,7 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
 
   Future<void> _ekspor(ProgramBimbel program, List<BarisPapan> papan) async {
     if (papan.isEmpty) {
-      tampilkanPesan(context, 'Belum ada peringkat untuk diekspor.', galat: true);
+      tampilkanPesan(context, 'Belum ada peringkat untuk diunduh.', galat: true);
       return;
     }
     await unduhCsv(context, ref, 'peringkat-${namaBerkasAman(program.judul)}.csv', csvPeringkat(papan));
@@ -158,7 +158,7 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
             OutlinedButton.icon(
               onPressed: _sibuk || skor == null ? null : () => _ekspor(program, papan),
               icon: const Icon(Icons.download),
-              label: const Text('Ekspor CSV'),
+              label: const Text('Unduh CSV'),
             ),
             OutlinedButton.icon(onPressed: _sibuk ? null : _segarkan, icon: const Icon(Icons.refresh), label: const Text('Segarkan')),
           ],

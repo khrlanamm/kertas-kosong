@@ -84,6 +84,13 @@ abstract final class KebijakanKonten {
   }
 }
 
+/// Keterangan di bawah kolom yang isinya ditampilkan dengan [Konten]. Penulisnya panitia dan relawan yang belum tentu mengenal
+/// kata "Markdown", jadi yang ditulis cara memakainya.
+const String bantuanMarkdown = 'Tebal: **teks**. Daftar: awali baris dengan "- ". Tautan harus diawali https://.';
+
+/// `helperMaxLines` untuk [bantuanMarkdown]: di layar 320 px dengan teks dua kali, kalimatnya perlu lebih dari tiga baris bawaan tema.
+const int barisBantuanMarkdown = 12;
+
 /// Menampilkan teks soal, bacaan, atau pembahasan: Markdown, tabel, gambar, dan rumus LaTeX.
 ///
 /// Rumus ditulis di antara tanda dolar: `$\frac{a}{b}$` untuk rumus dalam kalimat,

@@ -229,14 +229,14 @@ class _DialogBuatState extends State<_DialogBuat> {
           RadioGroup<bool>(
             groupValue: _template,
             onChanged: (v) => setState(() => _template = v ?? true),
-            child: const Column(
+            child: Column(
               children: [
                 RadioListTile(
                   value: true,
-                  title: Text('Templat UTBK-SNBT'),
-                  subtitle: Text('PU, PPU, PBM, PK, Literasi Ilmu Pengetahuan, Literasi Inggris, Penalaran Matematika'),
+                  title: const Text('Templat UTBK-SNBT'),
+                  subtitle: Text(templateUtbk.map((s) => s.nama).join(', ')),
                 ),
-                RadioListTile(value: false, title: Text('Kosong'), subtitle: Text('Atur subtes sendiri')),
+                const RadioListTile(value: false, title: Text('Kosong'), subtitle: Text('Atur subtes sendiri')),
               ],
             ),
           ),

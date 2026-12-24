@@ -2,18 +2,23 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_info.dart';
+import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/jadwal_grid.dart' show awalHariWib;
 import 'package:portal/util/waktu.dart';
 import 'package:portal/widget/konten.dart';
 
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
+import '../bantu/fixture_bimbel.dart' show muatFontPortal, temaUji;
 
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
 
 void main() {
-  setUpAll(siapkanLokal);
+  setUpAll(() async {
+    await siapkanLokal();
+    await muatFontPortal();
+  });
 
   testWidgets('bimbel: menampilkan isian, nama tampil, dan batas berakhir', (tester) async {
     await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
@@ -150,6 +155,16 @@ void main() {
     expect(find.textContaining('Berakhir: 25 April 2027'), findsOneWidget);
     expect(formatTanggal(awalHariWib('2027-04-25')), '25 April 2027');
   });
+
+  for (final (lebar, skala) in const [(320.0, 1.0), (320.0, 2.0), (390.0, 1.0)]) {
+    testWidgets('cara menulis di bawah kolom deskripsi terbaca utuh pada lebar $lebar, skala $skala', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      await pasangLangkah(tester, lebar: lebar, tinggi: 844, skala: skala, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
+      final bantuan = tester.renderObject<RenderParagraph>(find.descendant(of: find.text(bantuanMarkdown), matching: find.byType(RichText)));
+      expect(bantuan.didExceedMaxLines, isFalse);
+    });
+  }
 
   testWidgets('pratinjau Markdown memakai widget Konten', (tester) async {
     await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));

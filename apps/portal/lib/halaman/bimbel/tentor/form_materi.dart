@@ -285,10 +285,11 @@ class _FormMateriState extends ConsumerState<FormMateri> {
                   minLines: 5,
                   maxLines: 10,
                   decoration: InputDecoration(
-                    labelText: 'Catatan (Markdown)',
+                    labelText: 'Catatan',
                     alignLabelWithHint: true,
                     errorText: tampilSalah ? _salahIsi : null,
-                    helperText: '${hitungKarakterTeks(_isi.text)}/${Kontrak.batasMateriTeksMaks} karakter',
+                    helperText: '$bantuanMarkdown\n${hitungKarakterTeks(_isi.text)}/${Kontrak.batasMateriTeksMaks} karakter',
+                    helperMaxLines: barisBantuanMarkdown,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),

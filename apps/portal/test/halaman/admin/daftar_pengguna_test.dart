@@ -243,7 +243,7 @@ void main() {
     final panggil = p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin);
     expect(panggil.length, 1);
     expect(panggil.single.data['uids'], ['s2']);
-    expect(find.bySemanticsLabel('Foto Profil Citra Siswa'), findsOneWidget);
+    expect(find.bySemanticsLabel('Foto profil Citra Siswa'), findsOneWidget);
     expect(find.text('Bimbel UTBK 2027 · Fasilitator · Diterima'), findsOneWidget);
     expect(find.text('Seminar Ayo Kuliah · Seminar · Diterima'), findsOneWidget);
     expect(find.text('Bimbel UTBK 2027 · Peserta · Menunggu verifikasi'), findsOneWidget);
@@ -301,7 +301,7 @@ void main() {
   testWidgets('filter akun: pendidikan, jenis kelamin, foto', (tester) async {
     await _pasang(tester);
     await _pilih(tester, 'foto', 'filter-foto-ada');
-    expect(_label(tester, 'foto'), 'Foto Profil: ada');
+    expect(_label(tester, 'foto'), 'Foto profil: ada');
     expect(find.text('Citra Siswa'), findsOneWidget);
     expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
     await _pilih(tester, 'jenjang', 'filter-jenjang-sma');
@@ -315,7 +315,7 @@ void main() {
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.text('Pendaftaran (2)'), findsOneWidget);
     expect(find.text('SMA Contoh 1'), findsWidgets);
-    expect(find.text('Belum ada Foto Profil'), findsOneWidget);
+    expect(find.text('Belum ada foto profil'), findsOneWidget);
     await tester.tap(find.byTooltip('Tutup'));
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsNothing);

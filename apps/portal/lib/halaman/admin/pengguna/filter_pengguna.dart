@@ -156,10 +156,10 @@ class BarisFilterPengguna extends StatelessWidget {
         ),
         _ChipFilter(
           kunci: 'foto',
-          label: 'Foto Profil',
+          label: 'Foto profil',
           aktif: switch (f.adaFoto) {
-            true => 'Foto Profil: ada',
-            false => 'Foto Profil: belum ada',
+            true => 'Foto profil: ada',
+            false => 'Foto profil: belum ada',
             null => null,
           },
           padaHapus: () => padaUbah(f.denganAdaFoto(null)),

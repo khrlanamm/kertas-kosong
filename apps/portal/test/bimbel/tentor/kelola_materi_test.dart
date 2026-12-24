@@ -9,6 +9,7 @@ import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/halaman/bimbel/tentor/form_materi.dart';
 import 'package:portal/halaman/bimbel/tentor/providers_tentor.dart' show PemilihBerkas;
 import 'package:portal/layanan/bimbel/tulis_materi.dart';
+import 'package:portal/widget/konten.dart' show bantuanMarkdown;
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -252,7 +253,8 @@ void main() {
       final u = await _buka(tester, awal: const []);
       await _bukaForm(tester, 'Tambah catatan');
       await _isi(tester, 'Judul materi', 'Ringkasan');
-      await _isi(tester, 'Catatan (Markdown)', 'Rumus **penting** dan ![x](https://tracker.evil.com/p.gif)');
+      expect(find.text('$bantuanMarkdown\n0/5000 karakter'), findsOneWidget);
+      await _isi(tester, 'Catatan', 'Rumus **penting** dan ![x](https://tracker.evil.com/p.gif)');
       await sentuh(tester, find.text('Pratinjau'));
       expect(find.text('Gambar dari situs luar tidak ditampilkan'), findsOneWidget);
       await sentuh(tester, _simpan);
@@ -268,7 +270,7 @@ void main() {
       await _bukaForm(tester, 'Tambah catatan');
       await _isi(tester, 'Judul materi', 'Ringkasan');
       for (final t in ['Gabung https://meet.google.com/abc-defg-hij', 'https://us02web.zoom.us/j/123456', 'zoom.us/wc/9', 'zoom.us/my/nama']) {
-        await _isi(tester, 'Catatan (Markdown)', t);
+        await _isi(tester, 'Catatan', t);
         expect(find.textContaining('tidak boleh memuat tautan rapat'), findsWidgets, reason: t);
         await sentuh(tester, _simpan);
         expect(find.textContaining('tidak boleh memuat tautan rapat'), findsWidgets);
@@ -280,7 +282,7 @@ void main() {
       final u = await _buka(tester, awal: const []);
       await _bukaForm(tester, 'Tambah catatan');
       await _isi(tester, 'Judul materi', 'Panjang');
-      await _isi(tester, 'Catatan (Markdown)', 'a' * 5001);
+      await _isi(tester, 'Catatan', 'a' * 5001);
       await sentuh(tester, _simpan);
       expect(find.textContaining('maksimal 5000'), findsWidgets);
       expect(u.penyimpan.log.where((l) => l.startsWith('buat')), isEmpty);
@@ -521,7 +523,7 @@ void main() {
           expect(tester.takeException(), isNull);
           await _batalBuang(tester);
           await _bukaForm(tester, 'Tambah catatan');
-          await _isi(tester, 'Catatan (Markdown)', 'Gabung https://meet.google.com/abc-defg-hij');
+          await _isi(tester, 'Catatan', 'Gabung https://meet.google.com/abc-defg-hij');
           expect(tester.takeException(), isNull);
           await _batalBuang(tester);
           await _bukaForm(tester, 'Unggah berkas');

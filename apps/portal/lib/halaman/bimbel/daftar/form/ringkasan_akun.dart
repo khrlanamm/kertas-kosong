@@ -61,7 +61,7 @@ class BagianDataAkun extends StatelessWidget {
                 for (final b in baris)
                   if (!kunciDataStatus(b.kunci)) satu(b),
                 const SizedBox(height: Jarak.s2),
-                Text('Foto Profil', style: tema.labelMedium?.copyWith(color: Warna.teksRedup)),
+                Text('Foto profil', style: tema.labelMedium?.copyWith(color: Warna.teksRedup)),
                 const SizedBox(height: Jarak.s1),
                 const FotoAkunFormulir(),
               ],

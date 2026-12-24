@@ -55,9 +55,14 @@ Map<String, Object?> hasilPeringatan() => {
   'peringatan': [butir('jadwalFase1Kosong', 'Ada pertemuan Fase 1 yang belum berjadwal.', 'jadwal')],
 };
 
-ProgramBimbel programContohPanel({JenisProgram jenis = JenisProgram.bimbel, List<String> jenjang = const ['sma']}) => ProgramBimbel(
+ProgramBimbel programContohPanel({
+  JenisProgram jenis = JenisProgram.bimbel,
+  List<String> jenjang = const ['sma'],
+  StatusProgram status = StatusProgram.draf,
+}) => ProgramBimbel(
   id: pid,
   jenis: jenis,
+  status: status,
   judul: 'Program Uji',
   pertemuanDibuat: true,
   aturanPerPeran: {PeranProgram.peserta: AturanPeran(jenjang: jenjang)},
@@ -72,10 +77,15 @@ class Suasana {
   int get jumlahPanggilan => fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramKesiapan).length;
 }
 
-Suasana siapkan(Map<String, Object?>? hasil, {JenisProgram jenis = JenisProgram.bimbel, List<String> jenjang = const ['sma']}) {
+Suasana siapkan(
+  Map<String, Object?>? hasil, {
+  JenisProgram jenis = JenisProgram.bimbel,
+  List<String> jenjang = const ['sma'],
+  StatusProgram status = StatusProgram.draf,
+}) {
   final repo = FakeRepoBimbel();
   addTearDown(repo.tutup);
-  repo.isiProgram(pid, programContohPanel(jenis: jenis, jenjang: jenjang));
+  repo.isiProgram(pid, programContohPanel(jenis: jenis, jenjang: jenjang, status: status));
   repo.isiPertemuan(pid, const []);
   final fungsi = FakeFungsiBimbel();
   if (hasil != null) fungsi.atur(Kontrak.callableKelolaProgram, hasil, aksi: Kontrak.aksiKelolaProgramKesiapan);
@@ -210,6 +220,26 @@ void main() {
       expect(find.textContaining('Sebaiknya diperbaiki: Ada pertemuan Fase 1'), findsOneWidget);
       expect(find.byKey(const Key('segarkan-kesiapan')), findsOneWidget);
     });
+
+    for (final (hasil, status, kaki) in [
+      (hasilSiap(), 'Tidak ada masalah', 'Semua pemeriksaan sudah terpenuhi.'),
+      (hasilPeringatan(), 'Ada peringatan', 'Tahap berikutnya: Siap memulai kelas'),
+      (hasilBlokir(), 'Ada yang perlu diperbaiki', 'Program sudah terbit.'),
+    ]) {
+      testWidgets('program yang sudah terbit tidak disebut siap terbit: $status', (tester) async {
+        final s = siapkan(hasil, status: StatusProgram.terbit);
+        await tampil(tester, s);
+        await tester.pumpAndSettle();
+        if (find.byKey(const Key('segarkan-kesiapan')).evaluate().isEmpty) {
+          await tester.tap(lipat);
+          await tester.pumpAndSettle();
+        }
+        expect(find.text(status), findsOneWidget);
+        expect(find.text(kaki), findsOneWidget);
+        expect(find.textContaining('Siap terbit'), findsNothing);
+        expect(find.textContaining('iap diterbitkan'), findsNothing);
+      });
+    }
 
     testWidgets('memuat: pesan kecil tanpa memblokir', (tester) async {
       final s = siapkan(null);

@@ -12,6 +12,7 @@ import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/waktu.dart';
 import '../../widget/bilah_aksi.dart';
 import '../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
+import '../../widget/konten.dart' show bantuanMarkdown, barisBantuanMarkdown;
 import '../../widget/umum.dart';
 
 class TabPengaturan extends ConsumerStatefulWidget {
@@ -299,7 +300,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                 maxLines: 8,
                 decoration: const InputDecoration(
                   labelText: 'Petunjuk tambahan (opsional)',
-                  helperText: 'Mendukung Markdown',
+                  helperText: bantuanMarkdown,
+                  helperMaxLines: barisBantuanMarkdown,
                   alignLabelWithHint: true,
                 ),
                 onChanged: (_) => _tandai(),

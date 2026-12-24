@@ -348,7 +348,7 @@ void main() {
     testWidgets('CSV pertemuan: satu baris per pertemuan dengan hitungan', (tester) async {
       final unduh = _Unduhan();
       await _pasang(tester, repo: _repo(), unduhan: unduh);
-      await ketuk(tester, _tombol('Ekspor CSV pertemuan'));
+      await ketuk(tester, _tombol('Unduh CSV pertemuan'));
       expect(unduh.berkas, hasLength(1));
       expect(unduh.berkas.single.nama, 'pertemuan-Bimbel-UTBK-Angkatan-Contoh.csv');
       expect(unduh.berkas.single.mime, 'text/csv');
@@ -368,17 +368,17 @@ void main() {
       await ketuk(tester, find.byKey(const ValueKey('saring-fase-null')));
       await tester.tap(find.text('Fase 2').last);
       await tester.pumpAndSettle();
-      await ketuk(tester, _tombol('Ekspor CSV pertemuan'));
+      await ketuk(tester, _tombol('Unduh CSV pertemuan'));
       expect(unduh.baris(0), hasLength(3));
       expect(unduh.baris(0).skip(1).every((b) => b.contains(';2;')), isTrue);
     });
 
-    testWidgets('Ekspor kehadiran: per peserta per pertemuan dengan nama tampil dan sel berbahaya diberi tanda petik', (tester) async {
+    testWidgets('Unduh CSV kehadiran: per peserta per pertemuan dengan nama tampil dan sel berbahaya diberi tanda petik', (tester) async {
       final unduh = _Unduhan();
       final repo = _repo()
         ..isiPeringkat(_pid, [_skor('u1', 'Siti A.', 30), _skor('u2', '=HYPERLINK("x")', 20)]);
       await _pasang(tester, repo: repo, unduhan: unduh);
-      await ketuk(tester, _tombol('Ekspor kehadiran'));
+      await ketuk(tester, _tombol('Unduh CSV kehadiran'));
       expect(unduh.berkas.single.nama, 'kehadiran-Bimbel-UTBK-Angkatan-Contoh.csv');
       final baris = unduh.baris(0);
       expect(baris.first, 'Kelas pertemuan;Mapel;Fase;Nama;Kelas peserta;Lintas kelas;Cara hadir;Waktu hadir;Poin dasar;Bonus');
@@ -391,19 +391,19 @@ void main() {
       expect(baris.join('\n'), isNot(contains('uid')), reason: 'uid tidak ikut diekspor');
     });
 
-    testWidgets('Ekspor kehadiran tanpa satu pun absen tidak mengunduh', (tester) async {
+    testWidgets('Unduh CSV kehadiran tanpa satu pun absen tidak mengunduh', (tester) async {
       final unduh = _Unduhan();
       final repo = _repo(pertemuan: [_pt('A', 'pu', 1)], isiAbsen: false)..isiAbsenPertemuan(_pid, 'A_pu_1', const []);
       await _pasang(tester, repo: repo, unduhan: unduh);
-      await ketuk(tester, _tombol('Ekspor kehadiran'));
+      await ketuk(tester, _tombol('Unduh CSV kehadiran'));
       expect(unduh.berkas, isEmpty);
-      expect(find.text('Belum ada kehadiran untuk diekspor.'), findsOneWidget);
+      expect(find.text('Belum ada kehadiran untuk diunduh.'), findsOneWidget);
     });
 
     testWidgets('unduh yang tidak didukung menampilkan pesan, bukan crash', (tester) async {
       // Tanpa override pengunduh: di tes (bukan web) fungsi asli melempar UnsupportedError.
       await _pasang(tester, repo: _repo());
-      await ketuk(tester, _tombol('Ekspor CSV pertemuan'));
+      await ketuk(tester, _tombol('Unduh CSV pertemuan'));
       expect(find.text('Unduh berkas hanya tersedia di versi web.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -532,8 +532,8 @@ void main() {
           'Pertemuan terjadwal',
           'Kehadiran per pertemuan',
           'Muat hitungan',
-          'Ekspor CSV pertemuan',
-          'Ekspor kehadiran',
+          'Unduh CSV pertemuan',
+          'Unduh CSV kehadiran',
           'Kelas A · Penalaran Umum · Fase 1',
           'Kelas B · Pengetahuan dan Pemahaman Umum · Fase 1',
           'Kelas B · Penalaran Umum · Fase 2',
@@ -550,7 +550,7 @@ void main() {
         await ketuk(tester, find.text('Reset kunci percobaan').first);
         expect(tester.takeException(), isNull);
         await ketuk(tester, find.text('Batal'));
-        await ketuk(tester, _tombol('Ekspor kehadiran'));
+        await ketuk(tester, _tombol('Unduh CSV kehadiran'));
         expect(unduh.berkas, isNotEmpty);
         expect(tester.takeException(), isNull);
       });
@@ -559,7 +559,7 @@ void main() {
 
   testWidgets('sasaran sentuh tombol aksi minimal 48 dp', (tester) async {
     await _pasang(tester, repo: _repo());
-    for (final teks in ['Muat hitungan', 'Ekspor CSV pertemuan', 'Ekspor kehadiran']) {
+    for (final teks in ['Muat hitungan', 'Unduh CSV pertemuan', 'Unduh CSV kehadiran']) {
       final ukuran = tester.getSize(_tombol(teks));
       expect(ukuran.height, greaterThanOrEqualTo(48), reason: teks);
     }

@@ -209,7 +209,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
               jarak,
               _bagian<Object?>(d, d.pengguna, kunci: _kunci['profil'], judul: 'Profil', ikon: Icons.person_outline, keterangan: 'Data akunmu. Ubah lewat halaman Profil.', isi: (p) => IsiProfil(d.pengguna.value)),
               jarak,
-              const KartuBagian(judul: 'Foto Profil', ikon: Icons.portrait_outlined, child: FotoAkunSaya()),
+              const KartuBagian(judul: 'Foto profil', ikon: Icons.portrait_outlined, child: FotoAkunSaya()),
               jarak,
               _bagian<Object?>(
                 d,

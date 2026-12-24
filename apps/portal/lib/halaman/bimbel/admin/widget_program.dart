@@ -657,7 +657,7 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
             minLines: widget.minBaris,
             maxLines: 14,
             maxLength: widget.maks,
-            decoration: InputDecoration(label: LabelKolom(widget.label), helperText: 'Mendukung Markdown', alignLabelWithHint: true),
+            decoration: InputDecoration(label: LabelKolom(widget.label), helperText: bantuanMarkdown, helperMaxLines: barisBantuanMarkdown, alignLabelWithHint: true),
             onChanged: (_) {
               widget.padaUbah?.call();
               setState(() {});

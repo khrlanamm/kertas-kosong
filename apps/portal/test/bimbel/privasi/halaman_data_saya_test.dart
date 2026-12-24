@@ -268,7 +268,7 @@ void main() {
   group('foto profil', () {
     testWidgets('dimuat hanya saat tombol ditekan lewat ambilFoto aksi akun, lalu tampil dan bisa disembunyikan', (tester) async {
       final h = await pasangDataSaya(tester, isi: isiLengkap);
-      expect(find.text('Foto Profil'), findsOneWidget);
+      expect(find.text('Foto profil'), findsOneWidget);
       expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto), isEmpty);
       await _tekan(tester, find.text('Tampilkan foto profil'));
       expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkun).single.data, {'aksi': Kontrak.aksiAmbilFotoAkun});
