@@ -203,7 +203,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
               nilai: _terbit,
               aktif: aktif,
               padaPilih: () async {
-                final t = await pilihTanggalWib(context, awal: _terbit, bantuan: 'Tanggal terbit sertifikat');
+                final t = await pilihTanggalWib(context, awal: _terbit, bantuan: 'Tanggal terbit');
                 if (t != null && mounted) setState(() => _terbit = t);
               },
             ),

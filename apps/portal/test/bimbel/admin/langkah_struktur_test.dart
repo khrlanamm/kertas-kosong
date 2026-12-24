@@ -173,7 +173,7 @@ void main() {
   testWidgets('tanggal fase dipilih lewat pemilih tanggal dan dikirim', (tester) async {
     final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
     await ketuk(tester, find.textContaining('Mulai: 1 Maret 2027'));
-    expect(find.text('Tanggal mulai fase (WIB)'), findsOneWidget);
+    expect(find.text('Mulai fase'), findsOneWidget);
     await tester.tap(find.text('5'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));

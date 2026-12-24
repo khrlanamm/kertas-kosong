@@ -164,9 +164,15 @@ DateTime? batasBerakhirMinimal(List<Fase> fase, int abstrakHari) {
   return akhir.add(Duration(days: hari));
 }
 
+/// Huruf terbanyak untuk judul pemilih tanggal. Di layar mendatar kepala pemilihnya selebar 152 piksel dan judulnya satu baris
+/// (120 piksel), jadi judul yang lebih panjang terpotong: "Tanggal progra...". Pemilih jam lebih lebar dan tidak terkena.
+const int hurufJudulTanggalMaks = 14;
+
 /// Pilih tanggal kalender (WIB). Mengembalikan `YYYY-MM-DD` atau null bila dibatalkan. [minimal] dan [maksimal] (`YYYY-MM-DD`)
-/// membatasi tanggal yang bisa dipilih; teks kosong atau tidak sah berarti tanpa batas.
-Future<String?> pilihTanggalWib(BuildContext context, {String? awal, String? minimal, String? maksimal, String bantuan = 'Pilih tanggal (WIB)'}) async {
+/// membatasi tanggal yang bisa dipilih; teks kosong atau tidak sah berarti tanpa batas. [bantuan] = judul pemilihnya, paling
+/// banyak [hurufJudulTanggalMaks] huruf.
+Future<String?> pilihTanggalWib(BuildContext context, {String? awal, String? minimal, String? maksimal, String bantuan = 'Pilih tanggal'}) async {
+  assert(bantuan.length <= hurufJudulTanggalMaks, 'Judul pemilih tanggal terpotong di desktop: "$bantuan"');
   DateTime? hari(String? teks) {
     final t = teks == null ? null : Fase.tanggal(teks);
     return t == null ? null : DateTime(t.year, t.month, t.day);
@@ -200,7 +206,7 @@ Future<DateTime?> pilihWaktuWib(BuildContext context, DateTime? awal) async {
     initialDate: DateTime(wib.year, wib.month, wib.day).isBefore(DateTime(2024)) ? DateTime(2024) : DateTime(wib.year, wib.month, wib.day),
     firstDate: DateTime(2024),
     lastDate: DateTime(2035, 12, 31),
-    helpText: 'Pilih tanggal (WIB)',
+    helpText: 'Pilih tanggal',
   );
   if (tanggal == null || !context.mounted) return null;
   final jam = await showTimePicker(
@@ -737,7 +743,7 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
             nilai: _mulai,
             aktif: !_sibuk,
             padaPilih: () async {
-              final t = await pilihTanggalWib(context, awal: _mulai, bantuan: 'Mulai fase 1 yang baru (WIB)');
+              final t = await pilihTanggalWib(context, awal: _mulai, bantuan: 'Mulai fase 1');
               if (t != null && mounted) setState(() => _mulai = t);
             },
           ),

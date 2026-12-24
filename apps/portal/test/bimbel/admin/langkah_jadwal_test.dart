@@ -12,7 +12,7 @@ import 'package:portal/halaman/bimbel/admin/jadwal/kerangka_dialog.dart' show To
 import 'package:portal/halaman/bimbel/admin/jadwal/pemilih_waktu.dart';
 import 'package:portal/halaman/bimbel/admin/jadwal/pindah_langkah.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_jadwal.dart';
-import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah;
+import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah, hurufJudulTanggalMaks;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart';
 import 'package:portal/util/bimbel/jadwal_grid.dart';
@@ -77,7 +77,10 @@ PemilihWaktu pemilihPalsu({List<DateTime?> tanggal = const [], List<TimeOfDay?> 
   final t = [...tanggal];
   final j = [...jam];
   return PemilihWaktu(
-    pilihTanggal: (context, {required pertama, required terakhir, required awal, bantuan}) async => t.isEmpty ? null : t.removeAt(0),
+    pilihTanggal: (context, {required pertama, required terakhir, required awal, bantuan}) async {
+      expect(bantuan!.length, lessThanOrEqualTo(hurufJudulTanggalMaks), reason: bantuan);
+      return t.isEmpty ? null : t.removeAt(0);
+    },
     pilihJam: (context, {required awal, bantuan}) async => j.isEmpty ? null : j.removeAt(0),
   );
 }

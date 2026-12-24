@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widget_program.dart' show hurufJudulTanggalMaks;
+
 /// Memilih satu tanggal kalender. Semua tanggal di sini adalah tanggal WIB yang diwakili `DateTime.utc(y, m, d)`
-/// (sama dengan pembantu `jadwal_grid.dart`). Null bila dibatalkan.
+/// (sama dengan pembantu `jadwal_grid.dart`). Null bila dibatalkan. `bantuan` = judul pemilihnya, paling banyak
+/// [hurufJudulTanggalMaks] huruf.
 typedef PilihTanggal =
     Future<DateTime?> Function(
       BuildContext context, {
@@ -35,6 +38,7 @@ Future<DateTime?> pilihTanggalBawaan(
   required DateTime awal,
   String? bantuan,
 }) async {
+  assert(bantuan == null || bantuan.length <= hurufJudulTanggalMaks, 'Judul pemilih tanggal terpotong di desktop: "$bantuan"');
   final awalAman = awal.isBefore(pertama)
       ? pertama
       : awal.isAfter(terakhir)

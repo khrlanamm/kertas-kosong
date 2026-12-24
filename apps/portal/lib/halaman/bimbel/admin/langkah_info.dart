@@ -214,7 +214,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                             nilai: _berakhir == null ? null : teksTanggalWib(keWib(_berakhir!)),
                             aktif: _aktif,
                             padaPilih: () async {
-                              final t = await pilihTanggalWib(context, awal: _berakhir == null ? null : teksTanggalWib(keWib(_berakhir!)), bantuan: 'Tanggal program berakhir (WIB)');
+                              final t = await pilihTanggalWib(context, awal: _berakhir == null ? null : teksTanggalWib(keWib(_berakhir!)), bantuan: 'Berakhir');
                               if (t == null || !mounted) return;
                               _berakhir = dariWib(Fase.tanggal(t)!, const TimeOfDay(hour: 23, minute: 59));
                               _tandai();

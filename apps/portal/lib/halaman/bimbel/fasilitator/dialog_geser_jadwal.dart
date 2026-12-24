@@ -155,7 +155,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
       pertama: pertama,
       terakhir: terakhir,
       awal: _tanggal ?? pertama,
-      bantuan: 'Tanggal baru (${f.nama})',
+      bantuan: 'Tanggal baru',
     );
     if (t != null && mounted) {
       setState(() {

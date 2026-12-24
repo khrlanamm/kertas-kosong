@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/halaman/bimbel/admin/jadwal/pemilih_waktu.dart';
+import 'package:portal/halaman/bimbel/admin/widget_program.dart' show hurufJudulTanggalMaks;
 import 'package:portal/halaman/bimbel/fasilitator/dialog_geser_jadwal.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart';
@@ -24,7 +25,10 @@ PemilihWaktu pemilihPalsu({List<DateTime?> tanggal = const [], List<TimeOfDay?> 
   final t = [...tanggal];
   final j = [...jam];
   return PemilihWaktu(
-    pilihTanggal: (context, {required pertama, required terakhir, required awal, bantuan}) async => t.isEmpty ? null : t.removeAt(0),
+    pilihTanggal: (context, {required pertama, required terakhir, required awal, bantuan}) async {
+      expect(bantuan!.length, lessThanOrEqualTo(hurufJudulTanggalMaks), reason: bantuan);
+      return t.isEmpty ? null : t.removeAt(0);
+    },
     pilihJam: (context, {required awal, bantuan}) async => j.isEmpty ? null : j.removeAt(0),
   );
 }

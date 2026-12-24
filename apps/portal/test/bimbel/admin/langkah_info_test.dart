@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_info.dart';
@@ -101,6 +102,15 @@ void main() {
     expect(find.text('• Tanggal berakhir harus minimal 2027-04-25.'), findsNothing);
     await ketuk(tester, _simpan);
     expect(r.panggilan.single.perubahan['berakhir'], program.fase.last.akhir!.add(const Duration(days: 14)).millisecondsSinceEpoch);
+  });
+
+  testWidgets('di desktop judul pemilih tanggalnya terbaca utuh', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())), lebar: 1440, tinggi: 900);
+    await ketuk(tester, find.textContaining('Berakhir: 26 April 2027'));
+    final judul = find.descendant(of: find.byType(DatePickerDialog), matching: find.text('Berakhir'));
+    expect(judul, findsOneWidget);
+    // Kepala pemilih tanggal mendatar hanya selebar 152 piksel, satu baris.
+    expect(tester.renderObject<RenderParagraph>(find.descendant(of: judul, matching: find.byType(RichText))).didExceedMaxLines, isFalse);
   });
 
   testWidgets('berakhir kosong memakai bawaan terhitung', (tester) async {

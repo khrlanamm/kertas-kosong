@@ -107,7 +107,7 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
       pertama: tanggalDariTeks(f.mulai),
       terakhir: tanggalDariTeks(f.selesai),
       awal: _tanggal ?? tanggalDariTeks(f.mulai),
-      bantuan: 'Tanggal pertemuan (${f.nama})',
+      bantuan: 'Pilih tanggal',
     );
     if (t != null && mounted) setState(() => _tanggal = t);
   }
