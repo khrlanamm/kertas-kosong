@@ -9,7 +9,7 @@ import 'package:archive/archive.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, programAdminProvider;
+import 'package:portal/data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, programAdminProvider, repoBimbelProvider;
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/daftar_pengguna.dart';
@@ -22,7 +22,7 @@ import '../../bimbel/admin/pendaftar/bantu_seleksi.dart' show pngKecilBase64;
 import '../../bimbel/bantu/bantu_telusur.dart' show paragraf;
 import '../../bimbel/bantu/fake_fungsi_bimbel.dart';
 import '../../bimbel/bantu/fake_repo_bimbel.dart';
-import '../../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal, temaUji;
+import '../../bimbel/bantu/fixture_bimbel.dart' show authPalsu, muatFontPortal, temaUji;
 import '../../bimbel/rute/bantu_rute.dart';
 
 // Daftar pengguna admin: cari, chip peran berhitungan, ringkasan "Menampilkan X dari Y pengguna." yang mengikuti filter,
@@ -94,7 +94,8 @@ Map<String, Object?> _jawabFoto(Map<String, Object?> data) => {
   ],
 };
 
-/// [repoProgram]: daftar program dibaca lewat repo palsu ini, seperti di portal. Bawaannya [_program] apa adanya.
+/// [repoProgram]: daftar program dibaca lewat repo palsu ini dan `programAdminProvider` yang asli, seperti di portal. Bawaannya
+/// [_program] apa adanya.
 Future<_Pasang> _pasang(
   WidgetTester tester, {
   List<Override> sumber = const [],
@@ -114,9 +115,14 @@ Future<_Pasang> _pasang(
       overrides: [
         repoProvider.overrideWithValue(repo),
         penggunaPalsu(null),
-        authProvider.overrideWith((ref) => Stream.value(null)),
         fungsiBimbelProvider.overrideWithValue(fungsi),
-        programAdminProvider.overrideWith((ref) => repoProgram?.pantauProgramAdmin() ?? Stream.value(_program)),
+        if (repoProgram == null) ...[
+          authPalsu(null),
+          programAdminProvider.overrideWith((ref) => Stream.value(_program)),
+        ] else ...[
+          authPalsu('a1'),
+          repoBimbelProvider.overrideWithValue(repoProgram),
+        ],
         semuaPendaftaranAdminProvider.overrideWith((ref) async => _pendaftaran),
         pengunduhByteProvider.overrideWithValue((nama, data, {mime = 'application/octet-stream'}) async => unduhan.add((nama, data))),
         if (sumber.isEmpty) semuaPenggunaProvider.overrideWith((ref) => Stream.value(_tiga)),
