@@ -498,8 +498,8 @@ enum AlasanAbsen {
   bukanAnggota(Kontrak.alasanAbsenBukanAnggota, 'Hanya peserta program ini yang bisa absen.'),
   bukanPeserta(Kontrak.alasanAbsenBukanPeserta, 'Hanya peserta program ini yang bisa absen.'),
   belumDapatKelas(Kontrak.alasanAbsenBelumDapatKelas, 'Kelasmu belum ditentukan panitia.'),
-  absenTutup(Kontrak.alasanAbsenAbsenTutup, 'Absensi belum dibuka atau sudah ditutup.'),
-  terlaluBanyak(Kontrak.alasanAbsenTerlaluBanyak, 'Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.'),
+  absenTutup(Kontrak.alasanAbsenAbsenTutup, 'Absen belum dibuka atau sudah ditutup.'),
+  terlaluBanyak(Kontrak.alasanAbsenTerlaluBanyak, 'Terlalu banyak percobaan. Minta fasilitator membuka ulang absen.'),
   terkunci(Kontrak.alasanAbsenTerkunci, 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.'),
   kodeTidakValid(Kontrak.alasanAbsenKodeTidakValid, 'Kode tidak valid atau sudah kedaluwarsa.'),
 
@@ -529,7 +529,7 @@ enum AlasanAbsen {
   }
 
   /// Peserta dikunci sementara karena terlalu banyak tebakan; pesan server memuat lama tunggunya ("... dalam {n} menit.")
-  /// dan `details.sisaDetik`. `terlaluBanyak` menetap sampai fasilitator membuka ulang absensi atau admin mereset.
+  /// dan `details.sisaDetik`. `terlaluBanyak` menetap sampai fasilitator membuka ulang absen atau admin mereset.
   bool get perluTunggu => this == terkunci;
 }
 
@@ -537,7 +537,7 @@ enum AlasanAbsen {
 enum CaraHadir {
   qr(Kontrak.caraHadirQr, 'QR'),
   kode(Kontrak.caraHadirKode, 'Kode'),
-  manual(Kontrak.caraHadirManual, 'Dicatat admin');
+  manual(Kontrak.caraHadirManual, 'Dicatat panitia');
 
   const CaraHadir(this.nilai, this.label);
 

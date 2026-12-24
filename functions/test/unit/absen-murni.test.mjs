@@ -121,7 +121,7 @@ describe("katalog galat absen", () => {
     assert.equal(M.PESAN_ABSEN.bukanAnggota, "Hanya peserta program ini yang bisa absen.");
     assert.equal(M.PESAN_ABSEN.bukanPeserta, "Hanya peserta program ini yang bisa absen.");
     assert.equal(M.PESAN_ABSEN.belumDapatKelas, "Kelasmu belum ditentukan panitia.");
-    assert.equal(M.PESAN_ABSEN.absenTutup, "Absensi belum dibuka atau sudah ditutup.");
+    assert.equal(M.PESAN_ABSEN.absenTutup, "Absen belum dibuka atau sudah ditutup.");
     assert.equal(M.PESAN_ABSEN.kodeTidakValid, "Kode tidak valid atau sudah kedaluwarsa.");
     // A-108: nilai baru; failed-precondition seperti kodeTidakValid, pesan persis kontrak.
     assert.equal(M.PESAN_ABSEN.abstrakDiterima, "Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.");
@@ -132,7 +132,7 @@ describe("katalog galat absen", () => {
     assert.equal(M.KODE_GALAT_ABSEN.belumDaftar, "failed-precondition");
     assert.equal(M.KODE_GALAT_ABSEN.belumDiterima, "failed-precondition");
     assert.ok(S.ENUM.alasanAbsen.includes("abstrakDiterima"));
-    assert.equal(M.PESAN_ABSEN.terlaluBanyak, "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.");
+    assert.equal(M.PESAN_ABSEN.terlaluBanyak, "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen.");
     assert.equal(M.PESAN_ABSEN.programTidakAktif, "Program ini sudah tidak aktif.");
   });
 
@@ -163,7 +163,7 @@ describe("katalog galat absen", () => {
   test("keHttpsError: details {alasan} (+ sisaDetik) bila ada alasan, selain itu tanpa details", () => {
     const e1 = G.keHttpsError(M.galatAbsen("absenTutup"));
     assert.equal(e1.code, "failed-precondition");
-    assert.equal(e1.message, "Absensi belum dibuka atau sudah ditutup.");
+    assert.equal(e1.message, "Absen belum dibuka atau sudah ditutup.");
     assert.deepEqual(e1.details, { alasan: "absenTutup" });
     const e2 = G.keHttpsError(M.galatTerkunci(90));
     assert.equal(e2.code, "resource-exhausted");
@@ -737,7 +737,7 @@ describe("periksaKonteksStaf", () => {
         assert.equal(g.alasan, undefined);
       }
     }
-    assert.equal(P.PESAN_BUKAN_STAF.buka, "Hanya fasilitator kelas ini yang bisa membuka absensi.");
+    assert.equal(P.PESAN_BUKAN_STAF.buka, "Hanya fasilitator kelas ini yang bisa membuka absen.");
   });
 
   test("urutan: program ada, bimbel, aktif; lalu pertemuan ada", () => {
@@ -814,11 +814,11 @@ describe("putuskanBuka", () => {
     assert.equal(di(T0 + 60 * MENIT, T0 + 60 * MENIT + durasi).jenis, "buka", "tepat 60 menit sebelum mulai");
     const awal = di(T0 + 60 * MENIT + 1, T0 + 60 * MENIT + 1 + durasi);
     assert.equal(awal.jenis, "tolak");
-    assert.deepEqual(awal.galat, { kode: "failed-precondition", pesan: "Absensi baru bisa dibuka 60 menit sebelum kelas." });
+    assert.deepEqual(awal.galat, { kode: "failed-precondition", pesan: "Absen baru bisa dibuka 60 menit sebelum kelas." });
     assert.equal(di(T0 - durasi - 180 * MENIT, T0 - 180 * MENIT).jenis, "buka", "tepat selesai+180 menit");
     const akhir = di(T0 - durasi - 180 * MENIT - 1, T0 - 180 * MENIT - 1);
     assert.equal(akhir.jenis, "tolak");
-    assert.deepEqual(akhir.galat, { kode: "failed-precondition", pesan: "Waktu untuk membuka absensi sudah lewat." });
+    assert.deepEqual(akhir.galat, { kode: "failed-precondition", pesan: "Waktu untuk membuka absen sudah lewat." });
   });
 
   test("admin bebas jendela, tetapi pertemuan tanpa jadwal ditolak untuk semua", () => {
@@ -831,7 +831,7 @@ describe("putuskanBuka", () => {
     for (const admin of [false, true]) {
       const k = buka({ admin, fasilitator: !admin, pertemuan: tanpaJadwal });
       assert.equal(k.jenis, "tolak");
-      assert.deepEqual(k.galat, { kode: "failed-precondition", pesan: "Jadwal pertemuan belum diatur admin." });
+      assert.deepEqual(k.galat, { kode: "failed-precondition", pesan: "Jadwal pertemuan belum diatur panitia." });
     }
   });
 
@@ -867,7 +867,7 @@ describe("putuskanTutup", () => {
     assert.equal(P.putuskanTutup(staf({ admin: true, fasilitator: false })).jenis, "tutup");
     const luar = P.putuskanTutup(staf({ fasilitator: false }));
     assert.equal(luar.galat.kode, "permission-denied");
-    assert.equal(luar.galat.pesan, "Hanya fasilitator kelas ini yang bisa menutup absensi.");
+    assert.equal(luar.galat.pesan, "Hanya fasilitator kelas ini yang bisa menutup absen.");
     assert.equal(P.putuskanTutup(staf({ program: program({ status: "selesai" }) })).galat.alasan, "programTidakAktif");
     assert.equal(P.putuskanTutup(staf({ pertemuan: null })).galat.kode, "not-found");
   });
@@ -914,7 +914,7 @@ describe("siapkanKodeAbsen", () => {
   });
 
   test("absen tertutup atau kedaluwarsa atau rahasia tidak sah: failed-precondition absenTutup", () => {
-    const tutupGalat = { kode: "failed-precondition", pesan: "Absensi belum dibuka atau sudah ditutup.", alasan: "absenTutup" };
+    const tutupGalat = { kode: "failed-precondition", pesan: "Absen belum dibuka atau sudah ditutup.", alasan: "absenTutup" };
     for (const u of [
       { pertemuan: pertemuan({ absenDibuka: false }) },
       { pertemuan: pertemuan({ absenSampai: stempel(T0) }) },
@@ -928,7 +928,7 @@ describe("siapkanKodeAbsen", () => {
   });
 
   test("bukan staf, program tidak aktif, pertemuan hilang: galat konteks", () => {
-    assert.equal(siap({ admin: false, fasilitator: false }).galat.pesan, "Hanya fasilitator kelas ini yang bisa menampilkan kode absensi.");
+    assert.equal(siap({ admin: false, fasilitator: false }).galat.pesan, "Hanya fasilitator kelas ini yang bisa menampilkan kode absen.");
     assert.equal(siap({ program: program({ status: "selesai" }) }).galat.alasan, "programTidakAktif");
     assert.equal(siap({ pertemuan: null }).galat.kode, "not-found");
     assert.equal(siap({ admin: true, fasilitator: false }).jenis, "ok");

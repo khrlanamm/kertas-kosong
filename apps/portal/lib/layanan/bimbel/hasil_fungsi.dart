@@ -141,7 +141,7 @@ class HasilGeserJadwal {
   final DateTime? selesai;
   final List<Bentrok> peringatan;
 
-  /// Hanya admin: pertemuan ini sudah punya absen atau absensinya pernah dibuka (jadwal tetap tersimpan).
+  /// Hanya admin: pertemuan ini sudah punya absen atau absennya pernah dibuka (jadwal tetap tersimpan).
   final bool sudahAdaAbsen;
 
   factory HasilGeserJadwal.dariMap(Object? v) {

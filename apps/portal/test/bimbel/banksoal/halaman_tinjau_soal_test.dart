@@ -888,7 +888,7 @@ void main() {
     const isiStatus = <String, List<String>>{
       'd1': ['Diajukan', 'Berapakah hasil 6 kali 7?', 'Enam kali tujuh sama dengan empat puluh dua.', 'Setujui & berikutnya'],
       's5': ['Disetujui', 'Dipakai di 1 tryout', 'Tryout UTBK 1', 'Berapakah 2 + 2?'],
-      'r1': ['Perlu revisi', 'Catatan dari admin', 'Kunci jawaban keliru.', 'Berapakah 2 + 2?'],
+      'r1': ['Perlu revisi', 'Catatan dari panitia', 'Kunci jawaban keliru.', 'Berapakah 2 + 2?'],
     };
     for (final (l, t) in ukuranLayar) {
       for (final skala in skalaTeks) {

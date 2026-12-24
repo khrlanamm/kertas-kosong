@@ -169,10 +169,10 @@ void main() {
 
     test('terlalu banyak percobaan: alasan dan pesan menetap', () {
       final g = GalatBimbel.dari(
-        _GalatFungsi('resource-exhausted', 'Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.', details: {'alasan': 'terlaluBanyak'}),
+        _GalatFungsi('resource-exhausted', 'Terlalu banyak percobaan. Minta fasilitator membuka ulang absen.', details: {'alasan': 'terlaluBanyak'}),
       );
       expect(g.alasan, AlasanAbsen.terlaluBanyak);
-      expect(g.pesan, 'Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.');
+      expect(g.pesan, 'Terlalu banyak percobaan. Minta fasilitator membuka ulang absen.');
       expect(g.terkunciSementara, isFalse);
     });
 

@@ -91,7 +91,7 @@ class _Isi extends StatelessWidget {
             children: [
               KepalaHalaman(
                 judul: 'Soal saya',
-                keterangan: 'Soal yang kamu tulis diperiksa admin dulu sebelum masuk ke bank soal tryout.',
+                keterangan: 'Soal yang kamu tulis diperiksa panitia dulu sebelum masuk ke bank soal tryout.',
                 jarakBawah: Jarak.s4,
                 aksi: [
                   FilledButton.icon(

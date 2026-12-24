@@ -114,7 +114,7 @@ describe("wajibJendelaManual", () => {
   const pertemuan = { mulai: stempel(MULAI), selesai: stempel(SELESAI) };
   const belumMulai = galatHttps("failed-precondition", "Kehadiran baru bisa diubah setelah kelas dimulai.");
   const lewat = galatHttps("failed-precondition", "Batas waktu mengubah kehadiran sudah lewat.");
-  const tanpaJadwal = galatHttps("failed-precondition", "Jadwal pertemuan belum diatur admin.");
+  const tanpaJadwal = galatHttps("failed-precondition", "Jadwal pertemuan belum diatur panitia.");
 
   test("fasilitator: tidak sebelum mulai, boleh tepat saat mulai, sampai selesai + abstrakHari hari (inklusif)", () => {
     assert.throws(() => U.wajibJendelaManual(pertemuan, program(), MULAI - 1, false), belumMulai);

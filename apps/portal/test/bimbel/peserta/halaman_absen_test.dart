@@ -97,7 +97,7 @@ void main() {
         expect(find.textContaining(tokenUji), findsNothing);
         switch (alasan) {
           case AlasanAbsen.absenTutup:
-            expect(find.textContaining('Absensi belum dibuka atau sudah ditutup'), findsOneWidget);
+            expect(find.textContaining('Absen belum dibuka atau sudah ditutup'), findsOneWidget);
             expect(find.text('Coba lagi'), findsOneWidget);
           case AlasanAbsen.kodeTidakValid:
             expect(find.textContaining('Pindai ulang kode di layar'), findsOneWidget);
@@ -118,7 +118,7 @@ void main() {
             // Dikunci: tombol Coba lagi nonaktif selama hitung mundur.
             expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Coba lagi')).onPressed, isNull);
           case AlasanAbsen.terlaluBanyak:
-            expect(find.textContaining('Minta fasilitator membuka ulang absensi'), findsOneWidget);
+            expect(find.textContaining('Minta fasilitator membuka ulang absen'), findsOneWidget);
             expect(find.text('Coba lagi'), findsNothing);
             expect(find.text('Ke beranda'), findsOneWidget);
           case AlasanAbsen.programTidakAktif:
@@ -382,7 +382,7 @@ void main() {
       await pasangAbsen(tester, lokasi: lokasiAbsenKode, fungsi: fungsi);
       await tester.enterText(find.byType(TextFormField), '123456');
       await ketuk(tester, _kirim());
-      expect(find.textContaining('Minta fasilitator membuka ulang absensi'), findsOneWidget);
+      expect(find.textContaining('Minta fasilitator membuka ulang absen'), findsOneWidget);
     });
 
     testWidgets('tanpa p dan s: pilih dari pertemuan yang absennya terbuka (program dari keanggotaan)', (tester) async {
@@ -427,18 +427,18 @@ void main() {
       expect(fungsi.panggilanUntuk(Kontrak.callableAbsen).single.data['pertemuanId'], 'A_pu_1');
     });
 
-    testWidgets('tidak ada absensi yang dibuka: pesan dan muat ulang', (tester) async {
+    testWidgets('tidak ada absen yang dibuka: pesan dan muat ulang', (tester) async {
       final repo = FakeRepoBimbel()
         ..isiKeanggotaan(uidPesertaContoh, konteksUji().keanggotaan)
         ..isiProgram(idProgramContoh, programContoh())
         ..isiPertemuan(idProgramContoh, [pertemuanHari('A', 'pu', 1, 0)]);
       await pasangAbsen(tester, lokasi: '/absen', repo: repo, sekarang: DateTime.utc(2027, 3, 2, 2, 30));
-      expect(find.textContaining('Belum ada absensi yang dibuka'), findsOneWidget);
+      expect(find.textContaining('Belum ada absen yang dibuka'), findsOneWidget);
       expect(find.text('Muat ulang'), findsOneWidget);
       await ketuk(tester, find.text('Muat ulang'));
       repo.isiPertemuan(idProgramContoh, [pertemuanHari('A', 'pu', 1, 0, absenDibuka: true)]);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Belum ada absensi yang dibuka'), findsNothing);
+      expect(find.textContaining('Belum ada absen yang dibuka'), findsNothing);
       expect(find.text('Penalaran Umum, Fase 1, Kelas A'), findsOneWidget);
     });
 
@@ -454,7 +454,7 @@ void main() {
     testWidgets('memuat daftar pertemuan', (tester) async {
       final repo = FakeRepoBimbel()..isiKeanggotaan(uidPesertaContoh, konteksUji().keanggotaan);
       await pasangAbsen(tester, lokasi: '/absen', repo: repo, tunggu: false);
-      expect(find.text('Memuat absensi yang dibuka'), findsOneWidget);
+      expect(find.text('Memuat absen yang dibuka'), findsOneWidget);
     });
 
     testWidgets('tanpa p dan tanpa keanggotaan: arahkan ke daftar program', (tester) async {
@@ -476,20 +476,20 @@ void main() {
     ]) {
       testWidgets('peringatan untuk $agen', (tester) async {
         await pasangAbsen(tester, lokasi: lokasiAbsenKode, agen: agen);
-        expect(find.text('Buka di Chrome/Safari bila login gagal'), findsOneWidget);
+        expect(find.text('Buka di Chrome atau Safari bila gagal masuk'), findsOneWidget);
       });
     }
 
     testWidgets('tanpa peringatan di Chrome biasa', (tester) async {
       await pasangAbsen(tester, lokasi: lokasiAbsenKode, agen: 'Mozilla/5.0 (Linux; Android 14) Chrome/120.0 Mobile Safari/537.36');
-      expect(find.text('Buka di Chrome/Safari bila login gagal'), findsNothing);
+      expect(find.text('Buka di Chrome atau Safari bila gagal masuk'), findsNothing);
     });
 
     testWidgets('peringatan hilang setelah absen berhasil', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAbsen, jawabanAbsen());
       await pasangAbsen(tester, lokasi: lokasiAbsenToken, fungsi: fungsi, agen: 'Instagram');
       expect(find.text('Absen berhasil'), findsOneWidget);
-      expect(find.text('Buka di Chrome/Safari bila login gagal'), findsNothing);
+      expect(find.text('Buka di Chrome atau Safari bila gagal masuk'), findsNothing);
     });
   });
 

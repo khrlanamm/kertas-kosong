@@ -163,7 +163,7 @@ void main() {
       expect(find.text('2 belum hadir'), findsOneWidget);
       expect(find.text('QR 1'), findsOneWidget);
       expect(find.text('Kode 0'), findsOneWidget);
-      expect(find.text('Dicatat admin 1'), findsOneWidget);
+      expect(find.text('Dicatat panitia 1'), findsOneWidget);
       expect(find.text('1 menunggu keputusan'), findsOneWidget);
       expect(find.text('Citra Dewi'), findsOneWidget);
       expect(find.text('Dodi Pratama'), findsOneWidget);
@@ -183,7 +183,7 @@ void main() {
       expect(find.text('Hadir 08.10 WIB'), findsOneWidget);
       expect(tester.getTopLeft(find.text('Budi Santoso')).dy, lessThan(tester.getTopLeft(find.text('Ani Lestari')).dy));
       expect(find.text('QR'), findsOneWidget);
-      expect(find.text('Dicatat admin'), findsOneWidget);
+      expect(find.text('Dicatat panitia'), findsOneWidget);
       expect(_tombol('Hapus hadir'), findsNWidgets(2));
     });
 

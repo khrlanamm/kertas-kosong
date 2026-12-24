@@ -36,16 +36,16 @@ export function kunciRahasiaBaru(acak: PembangkitAcak = randomBytes): string {
 
 /** Pesan untuk yang bukan fasilitator slot dan bukan admin. `buka` persis kontrak 8.6; dua lainnya mengikuti. */
 export const PESAN_BUKAN_STAF: Readonly<Record<AksiStaf, string>> = {
-  buka: "Hanya fasilitator kelas ini yang bisa membuka absensi.",
-  tutup: "Hanya fasilitator kelas ini yang bisa menutup absensi.",
-  kodeAbsen: "Hanya fasilitator kelas ini yang bisa menampilkan kode absensi.",
+  buka: "Hanya fasilitator kelas ini yang bisa membuka absen.",
+  tutup: "Hanya fasilitator kelas ini yang bisa menutup absen.",
+  kodeAbsen: "Hanya fasilitator kelas ini yang bisa menampilkan kode absen.",
 };
 
 /** Sama dengan pesan `wajibBimbel` di program/umum.ts (diuji sama). */
 export const PESAN_HANYA_BIMBEL = "Fitur ini hanya untuk program bimbel.";
 export const PESAN_PROGRAM_TIDAK_ADA = "Program tidak ditemukan.";
 export const PESAN_PERTEMUAN_TIDAK_ADA = "Pertemuan tidak ditemukan.";
-export const PESAN_PERTEMUAN_BELUM_BERJADWAL = "Jadwal pertemuan belum diatur admin.";
+export const PESAN_PERTEMUAN_BELUM_BERJADWAL = "Jadwal pertemuan belum diatur panitia.";
 
 export interface GalatStaf {
   kode: "permission-denied" | "not-found" | "failed-precondition";

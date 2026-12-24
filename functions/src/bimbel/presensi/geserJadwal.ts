@@ -25,7 +25,7 @@ function galatMasukan(galat: string, data: unknown): string {
  *
  * Satu transaksi membaca program (bimbel, bukan `selesai`/`dihapus`; fasilitator juga program aktif), slot (fasilitator,
  * diperiksa ulang), pertemuan (harus ada di struktur sekarang), dan satu `absen` pertemuan itu, lalu memutuskan lewat
- * `putuskanGeser` (murni). Batas fasilitator: pertemuan terjadwal, absensi belum pernah dibuka, belum ada absen, mulai baru
+ * `putuskanGeser` (murni). Batas fasilitator: pertemuan terjadwal, absen belum pernah dibuka, belum ada absen, mulai baru
  * setelah sekarang, berbeda dari jadwal sekarang, riwayat < 20. Admin hanya kena syarat waktu sah, terjadwal, dan berbeda;
  * absen yang sudah ada menjadi peringatan `sudahAdaAbsen`. Menulis `mulai`, `selesai`, `diperbarui`, `diperbaruiOleh`, dan satu
  * entri `riwayatJadwal` (peran pelaku, bukan uid; `pada` jam fungsi karena stempel server tidak boleh di dalam larik).

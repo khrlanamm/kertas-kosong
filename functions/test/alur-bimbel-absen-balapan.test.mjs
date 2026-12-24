@@ -454,7 +454,7 @@ test("balapan: 40 tebakan salah serentak sampai batas: dari keadaan dua kunci te
   assert.equal(menetap.length, 35);
   for (const h of menetap) {
     assert.equal(h.galat.code, "resource-exhausted");
-    assert.equal(h.galat.message, "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.");
+    assert.equal(h.galat.message, "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen.");
   }
   assert.equal((await baca.absenSemua(P)).length, 0);
 });

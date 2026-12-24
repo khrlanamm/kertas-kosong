@@ -235,7 +235,7 @@ class _DialogCabutState extends State<_DialogCabut> {
   }
 }
 
-/// Dialog **Tempel link**: tempelan `nomor-atau-kode,url` per baris, pratinjau cocok dan tidak cocok, lalu kembalikan
+/// Dialog **Tempel tautan**: tempelan `nomor-atau-kode,url` per baris, pratinjau cocok dan tidak cocok, lalu kembalikan
 /// pasangan yang cocok. Null bila dibatalkan.
 Future<List<TautanCocok>?> bukaDialogTempelTautan(BuildContext context, List<SertifikatAdmin> daftar) =>
     showDialog<List<TautanCocok>>(context: context, barrierDismissible: false, builder: (context) => _DialogTempel(daftar: daftar));
@@ -267,7 +267,7 @@ class _DialogTempelState extends State<_DialogTempel> {
     final h = _hasil;
     return AlertDialog(
       scrollable: true,
-      title: const Text('Tempel link berkas'),
+      title: const Text('Tempel tautan berkas'),
       content: SizedBox(
         width: 560,
         child: Column(

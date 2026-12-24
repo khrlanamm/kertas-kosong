@@ -119,8 +119,6 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
   }
 
-  String get _kataBesar => '${sumberAbsen.kata[0].toUpperCase()}${sumberAbsen.kata.substring(1)}';
-
   Future<void> bukaAbsen({bool rotasi = false}) async {
     setState(() {
       sibukAksi = true;
@@ -137,7 +135,7 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         galatKode = null;
         sibukAksi = false;
       });
-      tampilkanPesan(context, rotasi ? 'Kode diputar ulang. Kode lama tidak berlaku lagi.' : '$_kataBesar dibuka.');
+      tampilkanPesan(context, rotasi ? 'Kode diputar ulang. Kode lama tidak berlaku lagi.' : 'Absen dibuka.');
       await ambilKode(h.bukaKe);
     } on GalatBimbel catch (e) {
       if (!mounted) return;
@@ -149,12 +147,11 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   Future<void> tutupAbsen() async {
-    final kata = sumberAbsen.kata;
     final ya = await konfirmasi(
       context,
-      judul: 'Tutup $kata?',
+      judul: 'Tutup absen?',
       isi: 'Peserta tidak bisa lagi absen sampai kamu membukanya kembali. Yang sudah absen tetap tercatat.',
-      ya: 'Tutup $kata',
+      ya: 'Tutup absen',
     );
     if (!ya || !mounted) return;
     setState(() {
@@ -167,7 +164,7 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       await sumberAbsen.tutup(ref.read(fungsiBimbelProvider));
       if (!mounted) return;
       setState(() => _lokal = AbsenLokal(bukaKe: bukaKe, terbuka: false));
-      tampilkanPesan(context, '$_kataBesar ditutup.');
+      tampilkanPesan(context, 'Absen ditutup.');
     } on GalatBimbel catch (e) {
       if (!mounted) return;
       setState(() => galatAksi = e.pesan);

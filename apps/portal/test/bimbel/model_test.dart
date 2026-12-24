@@ -1094,7 +1094,7 @@ void main() {
       expect(AlasanAbsen.dari(42), isNull);
       expect(AlasanAbsen.kodeTidakValid.pesan, 'Kode tidak valid atau sudah kedaluwarsa.');
       expect(AlasanAbsen.belumDapatKelas.pesan, 'Kelasmu belum ditentukan panitia.');
-      expect(AlasanAbsen.absenTutup.pesan, 'Absensi belum dibuka atau sudah ditutup.');
+      expect(AlasanAbsen.absenTutup.pesan, 'Absen belum dibuka atau sudah ditutup.');
       expect(AlasanAbsen.bukanPeserta.pesan, 'Hanya peserta program ini yang bisa absen.');
       // A-108: nilai baru dari server, ejaan dan pesannya persis kontrak.
       expect(AlasanAbsen.dari({'alasan': 'abstrakDiterima'}), AlasanAbsen.abstrakDiterima);

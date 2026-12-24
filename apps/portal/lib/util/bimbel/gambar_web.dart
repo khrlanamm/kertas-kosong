@@ -67,7 +67,7 @@ web.HTMLCanvasElement _kanvasPutih(int lebar, int tinggi) {
 
 web.CanvasRenderingContext2D _konteks(web.HTMLCanvasElement kanvas) {
   final ctx = kanvas.getContext('2d') as web.CanvasRenderingContext2D?;
-  if (ctx == null) throw const FormatException('Peramban tidak mendukung pengolahan gambar.');
+  if (ctx == null) throw const FormatException('Browser ini tidak mendukung pengolahan gambar.');
   return ctx;
 }
 

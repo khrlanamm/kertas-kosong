@@ -187,9 +187,9 @@ class PanelCaraAbsen extends StatelessWidget {
   static const List<String> langkah = [
     'Buka portal ini dan masuk ke akunmu sebelum kelas dimulai.',
     'Saat fasilitator membuka absen, kode QR tampil di layar Google Meet atau layar kelas.',
-    'Scan QR itu dengan kamera ponsel. Kamu langsung diarahkan ke halaman absen dan absenmu tercatat otomatis.',
+    'Pindai QR itu dengan kamera ponsel. Kamu langsung diarahkan ke halaman absen dan absenmu tercatat otomatis.',
     'Kalau Meet dibuka di ponsel yang sama atau QR sulit dipindai, tekan tombol Absen di beranda lalu ketik kode 6 digit yang tampil di layar fasilitator.',
-    'Kode berganti tiap sebentar. Kalau gagal karena kedaluwarsa, scan atau ketik kode yang terbaru.',
+    'Kode berganti tiap sebentar. Kalau gagal karena kedaluwarsa, pindai atau ketik kode yang terbaru.',
   ];
 
   @override

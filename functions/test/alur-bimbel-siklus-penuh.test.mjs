@@ -687,12 +687,12 @@ test("4. fasilitator memasang Meet dan linkRekaman lewat klien beraturan; hak ba
 test("5. hari kelas A_pu_1: buka, kodeAbsen, absen, kunci percobaan, tutup dan buka ulang, bonus, manual, hapusHadir, skor, hitungUlangSkor", async () => {
   const T = "A_pu_1";
   const TIDAK_SAH = "Kode tidak valid atau sudah kedaluwarsa.";
-  const TUTUP = "Absensi belum dibuka atau sudah ditutup.";
+  const TUTUP = "Absen belum dibuka atau sudah ditutup.";
 
   // Sebelum dibuka.
   await harusGagal(absen(a1, T, { token: "A".repeat(16) }), "failed-precondition", TUTUP, "sebelum dibuka", "absenTutup");
-  await harusGagal(presensi(tentorA, "buka", T), "permission-denied", "Hanya fasilitator kelas ini yang bisa membuka absensi.", "tentor membuka");
-  await harusGagal(presensi(fasilB, "buka", T), "permission-denied", "Hanya fasilitator kelas ini yang bisa membuka absensi.", "fasilitator kelas lain membuka");
+  await harusGagal(presensi(tentorA, "buka", T), "permission-denied", "Hanya fasilitator kelas ini yang bisa membuka absen.", "tentor membuka");
+  await harusGagal(presensi(fasilB, "buka", T), "permission-denied", "Hanya fasilitator kelas ini yang bisa membuka absen.", "fasilitator kelas lain membuka");
 
   // Buka (kelas baru selesai 5 menit lalu: masih di dalam jendela selesai + 180 menit) dan klik ganda.
   const buka = await presensi(fasilA, "buka", T);
@@ -709,7 +709,7 @@ test("5. hari kelas A_pu_1: buka, kodeAbsen, absen, kunci percobaan, tutup dan b
   assert.deepEqual([ka.periodeDetik, ka.bukaKe, ka.absenSampaiMs, ka.daftar.length], [POIN.kodeDetik, 1, buka.absenSampaiMs, 6]);
   const w0 = KJ.nomorJendela(ka.daftar[0].mulaiMs, ka.periodeDetik);
   assert.deepEqual(KJ.turunkanKode(rahasia1.kunci, T, 1, w0), { token: ka.daftar[0].token, kode: ka.daftar[0].kode }, "kode layar = turunan rahasia (protokol bagian 9)");
-  await harusGagal(kodeAbsen(a1, T), "permission-denied", "Hanya fasilitator kelas ini yang bisa menampilkan kode absensi.", "peserta meminta kode");
+  await harusGagal(kodeAbsen(a1, T), "permission-denied", "Hanya fasilitator kelas ini yang bisa menampilkan kode absen.", "peserta meminta kode");
 
   // Absen dengan token: poin hadir.
   const h1 = await absen(a1, T, { token: (await kodeKini(fasilA, T)).token });
@@ -769,7 +769,7 @@ test("5. hari kelas A_pu_1: buka, kodeAbsen, absen, kunci percobaan, tutup dan b
 
   // Tutup: token yang masih sah ditolak absenTutup.
   const tokenBuka1 = (await kodeKini(fasilA, T)).token;
-  await harusGagal(presensi(tentorA, "tutup", T), "permission-denied", "Hanya fasilitator kelas ini yang bisa menutup absensi.", "tentor menutup");
+  await harusGagal(presensi(tentorA, "tutup", T), "permission-denied", "Hanya fasilitator kelas ini yang bisa menutup absen.", "tentor menutup");
   assert.deepEqual(await presensi(fasilA, "tutup", T), { ditutup: true });
   assert.equal((await baca(P(`pertemuan/${T}`))).absenDibuka, false);
   await harusGagal(absen(a3, T, { token: tokenBuka1 }), "failed-precondition", TUTUP, "setelah ditutup", "absenTutup");

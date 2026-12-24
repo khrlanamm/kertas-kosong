@@ -157,7 +157,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             child: Kosong(
               ikon: Icons.lock_outline,
               judul: 'Hanya fasilitator kelas ini',
-              pesan: 'Layar QR absen hanya bisa dibuka oleh fasilitator kelas ini dan admin.',
+              pesan: 'Layar QR absen hanya bisa dibuka oleh fasilitator kelas ini dan panitia.',
             ),
           );
           _diizinkan = false;
@@ -366,8 +366,8 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
       return _kartuPesan(
         ukuranQr,
         Icons.event_busy_outlined,
-        'Jadwal belum diatur admin',
-        'Absensi baru bisa dibuka setelah admin mengisi jadwal pertemuan ini.',
+        'Jadwal belum diatur panitia',
+        'Absen baru bisa dibuka setelah panitia mengisi jadwal pertemuan ini.',
       );
     }
     if (!keadaan.terbuka) {
@@ -375,20 +375,20 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
       return _kartuPesan(
         ukuranQr,
         pernah ? Icons.lock_clock_outlined : Icons.qr_code_2,
-        pernah ? 'Absensi ditutup' : 'Absensi belum dibuka',
+        pernah ? 'Absen ditutup' : 'Absen belum dibuka',
         berakhir
             ? 'Program sudah berakhir.'
             : _bersama
             ? 'Kode QR tidak tampil.'
             : _alasanBelumBisaBuka(p) != null
-            ? 'QR dan kode tampil di sini selama absensi dibuka.'
-            : 'Tekan "${pernah ? 'Buka absensi lagi' : 'Buka absensi'}" untuk menampilkan QR dan kode.',
+            ? 'QR dan kode tampil di sini selama absen dibuka.'
+            : 'Tekan "${pernah ? 'Buka absen lagi' : 'Buka absen'}" untuk menampilkan QR dan kode.',
       );
     }
     return kartuKodeTerbuka(keadaan, ukuranQr, mendatar: mendatar);
   }
 
-  /// Mengapa fasilitator belum atau tidak lagi bisa membuka absensi (jendela kontrak, juga ditegakkan server); null bila bisa.
+  /// Mengapa fasilitator belum atau tidak lagi bisa membuka absen (jendela kontrak, juga ditegakkan server); null bila bisa.
   /// Admin tidak dibatasi.
   String? _alasanBelumBisaBuka(Pertemuan p) {
     if (ref.watch(penggunaProvider).value?.admin ?? false) return null;
@@ -396,8 +396,8 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     if (mulai == null || p.dalamJendelaBukaAbsen(sekarangServer)) return null;
     final awal = mulai.subtract(const Duration(minutes: Kontrak.batasBukaAbsenSebelumMenit));
     return sekarangServer.isBefore(awal)
-        ? 'Absensi bisa dibuka mulai ${formatTanggalSingkat(awal)}.'
-        : 'Batas waktu membuka absensi pertemuan ini sudah lewat. Minta admin bila kehadirannya masih perlu dicatat.';
+        ? 'Absen bisa dibuka mulai ${formatTanggalSingkat(awal)}.'
+        : 'Batas waktu membuka absen pertemuan ini sudah lewat. Hubungi panitia bila kehadirannya masih perlu dicatat.';
   }
 
   /// Pengganti kartu QR saat kode tidak tampil, selebar kartu QR supaya tata letaknya tidak melompat.
@@ -414,11 +414,11 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     final kabar = berakhir
         ? 'Program sudah berakhir. Layar ini hanya untuk dilihat.'
         : keadaan.terbuka
-        ? 'Absensi terbuka${sampai == null ? '' : ' sampai ${formatJam(sampai)}'}.'
+        ? 'Absen terbuka${sampai == null ? '' : ' sampai ${formatJam(sampai)}'}.'
         : keadaan.bukaKe > 0
-        ? 'Absensi ditutup.'
-        : 'Absensi belum dibuka.';
-    // Kendali absensi dikelompokkan dalam satu kartu: keadaan, tombol, galat, dan catatan mode layar bersama.
+        ? 'Absen ditutup.'
+        : 'Absen belum dibuka.';
+    // Kendali absen dikelompokkan dalam satu kartu: keadaan, tombol, galat, dan catatan mode layar bersama.
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(Jarak.s4),
@@ -449,7 +449,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                       icon: sibukAksi
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.lock_open_outlined),
-                      label: Text(keadaan.bukaKe > 0 ? 'Buka absensi lagi' : 'Buka absensi'),
+                      label: Text(keadaan.bukaKe > 0 ? 'Buka absen lagi' : 'Buka absen'),
                     )
                   else ...[
                     FilledButton.icon(
@@ -465,7 +465,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                     OutlinedButton.icon(
                       onPressed: sibukAksi ? null : tutupAbsen,
                       icon: const Icon(Icons.lock_outline),
-                      label: const Text('Tutup absensi'),
+                      label: const Text('Tutup absen'),
                     ),
                   ],
                 ],

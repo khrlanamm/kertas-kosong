@@ -46,7 +46,7 @@ void main() {
       await ketuk(tester, find.text('Coba lagi'));
       expect(find.text('Coba lagi'), findsNothing);
       expect(find.byType(KodeQr), findsOneWidget);
-      expect(find.text('Tutup absensi'), findsOneWidget);
+      expect(find.text('Tutup absen'), findsOneWidget);
     });
 
     testWidgets('galat slot yang bertahan: Coba lagi tetap menampilkan galat dan tidak macet', (tester) async {
@@ -114,20 +114,20 @@ void main() {
       await env.pasang(tester, tunggu: false);
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('Memeriksa akses...'), findsOneWidget);
-      expect(find.text('Buka absensi'), findsNothing);
+      expect(find.text('Buka absen'), findsNothing);
       expect(env.layar.dinyalakan, 0);
 
       env.repo.isiKeanggotaan(uidFasilitatorContoh, keanggotaanFasilitator());
       env.repo.isiSlot(idProgramContoh, [buatSlot()]);
       await tester.pumpAndSettle();
       expect(find.text('Memeriksa akses...'), findsNothing);
-      expect(find.text('Buka absensi'), findsOneWidget);
+      expect(find.text('Buka absen'), findsOneWidget);
       expect(env.layar.dinyalakan, 1);
     });
   });
 
   group('hasil buka dan tutup lokal tidak basi', () {
-    testWidgets('dibuka lokal lalu ditutup dari perangkat lain: Absensi ditutup tanpa QR', (tester) async {
+    testWidgets('dibuka lokal lalu ditutup dari perangkat lain: Absen ditutup tanpa QR', (tester) async {
       final env = _terbuka();
       env.fungsi.atur(Kontrak.callableKelolaPresensi, {
         'absenDibuka': true,
@@ -150,9 +150,9 @@ void main() {
       env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(absenDibuka: false, absenSampai: mulaiUji, bukaKe: 2)]);
       await tester.pumpAndSettle();
       expect(find.byType(KodeQr), findsNothing);
-      expect(find.text('Absensi ditutup'), findsWidgets);
-      expect(find.text('Buka absensi lagi'), findsOneWidget);
-      expect(find.text('Tutup absensi'), findsNothing);
+      expect(find.text('Absen ditutup'), findsWidgets);
+      expect(find.text('Buka absen lagi'), findsOneWidget);
+      expect(find.text('Tutup absen'), findsNothing);
       expect(find.text('Terbuka'), findsNothing);
     });
 
@@ -174,15 +174,15 @@ void main() {
       env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(absenDibuka: false, absenSampai: mulaiUji, bukaKe: 2)]);
       await tester.pumpAndSettle();
       expect(find.byType(KodeQr), findsNothing);
-      expect(find.text('Absensi ditutup'), findsWidgets);
+      expect(find.text('Absen ditutup'), findsWidgets);
     });
 
     testWidgets('tutup lokal: tetap tertutup selama dokumen belum menyusul, lalu mengikuti dokumen (dibuka lagi dari luar)', (tester) async {
       final env = _terbuka();
       env.fungsi.atur(Kontrak.callableKelolaPresensi, {'ditutup': true}, aksi: Kontrak.aksiKelolaPresensiTutup);
       await env.pasang(tester);
-      await ketuk(tester, find.text('Tutup absensi'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Tutup absensi'));
+      await ketuk(tester, find.text('Tutup absen'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Tutup absen'));
       await tester.pumpAndSettle();
       expect(find.byType(KodeQr), findsNothing);
 
@@ -190,7 +190,7 @@ void main() {
       env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(absenDibuka: true, absenSampai: selesaiUji, bukaKe: 1)]);
       await tester.pumpAndSettle();
       expect(find.byType(KodeQr), findsNothing);
-      expect(find.text('Buka absensi lagi'), findsOneWidget);
+      expect(find.text('Buka absen lagi'), findsOneWidget);
 
       // Dokumen menyusul.
       env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(absenDibuka: false, absenSampai: mulaiUji, bukaKe: 1)]);

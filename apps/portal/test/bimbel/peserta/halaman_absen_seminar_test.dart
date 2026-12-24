@@ -297,9 +297,9 @@ void main() {
         ..isiPertemuan(idProgramContoh, [])
         ..isiProgramTerbit([seminarContoh()]);
       await _pasang(tester, lokasi: '/absen', repo: repo);
-      expect(find.textContaining('Belum ada absensi yang dibuka'), findsOneWidget);
+      expect(find.textContaining('Belum ada absen yang dibuka'), findsOneWidget);
       expect(find.text('Absen seminar'), findsOneWidget);
-      expect(tester.getTopLeft(find.text('Absen seminar')).dy, greaterThan(tester.getTopLeft(find.textContaining('Belum ada absensi yang dibuka')).dy));
+      expect(tester.getTopLeft(find.text('Absen seminar')).dy, greaterThan(tester.getTopLeft(find.textContaining('Belum ada absen yang dibuka')).dy));
     });
   });
 

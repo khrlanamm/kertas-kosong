@@ -52,7 +52,7 @@ void main() {
       await _pasang(tester, _seminar(hadir: _hadirManual));
       expect(find.text('Hadir di seminar'), findsOneWidget);
       expect(find.textContaining('09.00'), findsOneWidget);
-      expect(find.textContaining('(Dicatat admin)'), findsOneWidget);
+      expect(find.textContaining('(Dicatat panitia)'), findsOneWidget);
     });
 
     testWidgets('seminar belum hadir', (tester) async {

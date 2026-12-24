@@ -71,7 +71,7 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | **Peringkat** | papan peringkat (dengan kolom Hadiah), koreksi poin, hitung ulang |
 | **Hadiah** | kampanye poin: penerima dan poinnya, isi dari peringkat tryout, ubah, batalkan |
 | **Kabar** | kabar program dan formulir, difilter menurut status dan jenis: info atau formulir, popup, waktu tayang, sasaran peran dan kelas, penyusun pertanyaan yang bisa diciutkan (termasuk skala 1-5), templat survei menurut jenis program, syarat sertifikat (`formulir.syaratSertifikat`), sisipkan peringkat tryout, terbitkan, tarik, hapus, tab **Hasil** dengan ringkasan pilihan dan rata-rata skala, berkas jawaban, CSV |
-| **Sertifikat** | tab **Pengaturan**, **Siapkan**, **Tambahan**, dan **Daftar**: templat nomor dan sakelar **Sertifikat bisa dibuka** (juga untuk program selesai), pilih penerima dengan **Minimal hadir**, cari nama, dan filter peran, **Periksa nomor**, **Siapkan**, **Unduh CSV**, **Unduh QR (ZIP)**, **Tempel link**, filter daftar (tanpa berkas, berisi berkas, tambahan, dicabut), ubah, cabut |
+| **Sertifikat** | tab **Pengaturan**, **Siapkan**, **Tambahan**, dan **Daftar**: templat nomor dan sakelar **Sertifikat bisa dibuka** (juga untuk program selesai), pilih penerima dengan **Minimal hadir**, cari nama, dan filter peran, **Periksa nomor**, **Siapkan**, **Unduh CSV**, **Unduh QR (ZIP)**, **Tempel tautan**, filter daftar (tanpa berkas, berisi berkas, tambahan, dicabut), ubah, cabut |
 | **Lanjutan** | terbitkan, kembalikan ke draf, tandai selesai, salin, isi data contoh, turunkan rekaman, hapus |
 
 Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih kurang sebelum terbit, dan ikon untuk melihat halaman program seperti yang dilihat siswa. Panel bisa dilipat; butirnya dikelompokkan per langkah dan punya tombol yang membuka langkah itu, atau langsung tab perannya di langkah Pendaftaran. Tombol **Simpan** langkah ada di bilah yang menempel di bawah editor. Perubahan yang belum disimpan memunculkan peringatan saat pindah langkah atau keluar, juga di Jadwal, Penempatan, Hadiah, dan Kabar. Editor satu kabar dan satu kampanye hadiah punya bilah aksi sendiri di atas (kembali, **Simpan**, terbitkan atau batalkan). Penjelasan langkah demi langkah ada di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
@@ -138,7 +138,7 @@ Beranda anggota (`/beranda`) bergantung pada keadaan akun: belum terdaftar, menu
 - Absen seminar yang sedang dibuka tampil sebagai spanduk tepat di bawah kepala setiap beranda (peserta, tentor, fasilitator, dan `/beranda` tanpa keanggotaan lengkap). Bila beberapa seminar dibuka bersamaan, spanduknya digabung dengan satu tombol **Absen** per seminar.
 - Peserta: pertemuan berikutnya (hitung mundur dan tombol **Buka Google Meet** yang aktif 15 menit sebelum mulai), kartu **Konsultasi Jurusan** bila ada, baris **Kelas lain sedang berlangsung** yang terlipat (boleh ikut dan absen, ditandai lintas kelas; ringkasannya menyebut bila absen terbuka), satu kartu **Poin dan peringkat** (ubin poin dan hadir, posisi dan urutan kelas sendiri, tujuh ikon **Lencana** dengan jumlah yang diraih dan lencana yang paling dekat, lalu tiga **Poin terbaru**; klasemen kelas, deskripsi lencana, dan ringkasan per sumber ada di `/peringkat` dan `/peringkat/riwayat`), jadwal terdekat, tim pengajar, rekaman terbaru, cara absen, dan panduan program. Peserta juga mengirim abstrak bila tidak sempat hadir.
 - Tentor: slot mengajar dengan pertemuan per fase, **Kelola materi** (tautan, catatan Markdown, atau berkas), ringkasan soal, dan panduan tentor (terlipat, dibuka dengan ketukan).
-- Fasilitator: kepala beranda berjudul nama program, daftar periksa per pertemuan (jadwal, tautan Meet, rekaman, absen, bonus, abstrak menunggu), tombol **Buka layar QR**, tombol **Geser jadwal** (selama absensi pertemuan itu belum pernah dibuka dan belum ada absen), dan panduan fasilitator.
+- Fasilitator: kepala beranda berjudul nama program, daftar periksa per pertemuan (jadwal, tautan Meet, rekaman, absen, bonus, abstrak menunggu), tombol **Buka layar QR**, tombol **Geser jadwal** (selama absen pertemuan itu belum pernah dibuka dan belum ada absen), dan panduan fasilitator.
 
 Bila program mencentang Konsultasi Jurusan, ketiga beranda menampilkan kartu **Konsultasi Jurusan** yang membuka `/konsultasi`: konselor jurusan di atas, alumni di bawah, dengan pencarian dan filter kampus serta jurusan. Tiap kontak yang diisi admin menjadi tombol: **Chat WhatsApp** membuka `wa.me` dengan pesan pembuka yang masih bisa diubah, **Email** membuka aplikasi email dengan pesan yang sama, **Instagram** dan **TikTok** membuka halaman profilnya. Tanpa kontak, kartu menulis "Kontak belum tersedia." (A-180).
 
@@ -485,3 +485,28 @@ Fasilitator membuka absen di layar QR; QR berganti tiap 60 detik (bawaan, diatur
 3. Notifikasi email atau WhatsApp saat pendaftaran diterima.
 4. Versi Android, notifikasi FCM (pengingat tryout), dan `FLAG_SECURE` di layar tryout.
 5. Tegakkan App Check dan CSP setelah uji coba.
+
+## 13. Istilah baku di layar
+
+Satu hal punya satu nama di semua teks yang dibaca pengguna: layar portal, pesan server, panduan, dan website. Kata di kolom terakhir tidak dipakai untuk hal itu. Tes `functions/test/unit/dokumen.test.mjs` menolak kata lama yang paling sering kembali di teks layar portal, pesan server, dan dokumen.
+
+| Hal | Pakai | Jangan pakai |
+|---|---|---|
+| Kehadiran yang dicatat lewat QR, kode, atau manual | "absen" | "absensi", "presensi" |
+| Status kelas, seminar, atau tryout yang jamnya sedang jalan | "Sedang berlangsung" | "berlangsung" saja, "sedang berjalan" |
+| Membaca kode QR dengan kamera | "pindai" | "scan" |
+| Masuk ke akun | "masuk" | "login" |
+| Aplikasi untuk membuka portal | "browser" | "peramban" |
+| Alamat yang bisa dibuka | "tautan" | "link" |
+| Pengurus, di teks untuk peserta, tentor, dan fasilitator | "panitia" | "admin" |
+| Pilihan untuk menampilkan sebagian daftar | "filter" | "saringan" |
+| Latihan UTBK di portal | "tryout" | "ujian" |
+| Kunci dan pembahasan yang sudah boleh dilihat peserta | "dirilis" | "dibuka", "tersedia" |
+| Siswa SMA, Gap Year, S1, atau S2 di profil | "status pendidikan" | "jenjang" |
+
+Pengecualian:
+
+- "Sedang berjalan" tetap dipakai untuk fase dan program menurut rentang tanggalnya. Pilihan filter tryout di panel admin memakai bentuk pendek **Berlangsung**.
+- "Admin" tetap dipakai untuk panel admin, peran akun, dan teks yang hanya dibaca admin.
+- Isian profil berlabel "Nomor WhatsApp", sedangkan teks persetujuan dan kebijakan privasi menyebutnya "nomor HP".
+- Nama di kode (koleksi, kolom, rute, callable) tidak ikut berganti, misalnya `/ujian`, `kelolaPresensi`, dan `jenjang`.

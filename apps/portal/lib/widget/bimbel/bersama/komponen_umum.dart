@@ -167,7 +167,7 @@ String judulPertemuan(ProgramBimbel program, Pertemuan p) {
 enum StatusTampil {
   belumDijadwalkan('Belum dijadwalkan', Icons.event_busy_outlined, Warna.teksRedup),
   terjadwal('Terjadwal', Icons.schedule, Warna.tinta),
-  berlangsung('Berlangsung', Icons.play_circle_outline, Warna.benar),
+  berlangsung('Sedang berlangsung', Icons.play_circle_outline, Warna.benar),
   absenTerbuka('Absen terbuka', Icons.how_to_reg_outlined, Warna.benar),
   selesai('Selesai', Icons.check_circle_outline, Warna.tinta800);
 

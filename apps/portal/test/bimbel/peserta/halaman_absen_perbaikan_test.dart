@@ -272,7 +272,7 @@ void main() {
 
       // Daftar tetap mengikuti waktu: begitu batas absen lewat, pertemuan hilang dari daftar.
       await jam.maju(tester, const Duration(hours: 3));
-      expect(find.textContaining('Belum ada absensi yang dibuka'), findsOneWidget);
+      expect(find.textContaining('Belum ada absen yang dibuka'), findsOneWidget);
       expect(bangunHalaman, sebelum);
     });
 

@@ -331,12 +331,12 @@ test("buka: jendela fasilitator (60 menit sebelum mulai sampai 180 menit sesudah
     rahasia: {},
     slot: { A_pu: { fasilitator: [fasilitator.uid] }, A_pk: { fasilitator: [fasilitator.uid] }, B_pu: { fasilitator: [fasilitator.uid] } },
   });
-  harusGalat(await galatDari(presensi(fasilitator, "buka", P, {}, "A_pu_1")), { code: "failed-precondition", pesan: "Absensi baru bisa dibuka 60 menit sebelum kelas.", ket: "terlalu awal" });
+  harusGalat(await galatDari(presensi(fasilitator, "buka", P, {}, "A_pu_1")), { code: "failed-precondition", pesan: "Absen baru bisa dibuka 60 menit sebelum kelas.", ket: "terlalu awal" });
   assert.equal((await presensi(fasilitator, "buka", P, {}, "A_pu_2")).bukaKe, 1);
-  harusGalat(await galatDari(presensi(fasilitator, "buka", P, {}, "A_pk_1")), { code: "failed-precondition", pesan: "Waktu untuk membuka absensi sudah lewat.", ket: "terlambat" });
+  harusGalat(await galatDari(presensi(fasilitator, "buka", P, {}, "A_pk_1")), { code: "failed-precondition", pesan: "Waktu untuk membuka absen sudah lewat.", ket: "terlambat" });
   assert.equal((await presensi(fasilitator, "buka", P, {}, "A_pk_2")).bukaKe, 1);
-  harusGalat(await galatDari(presensi(fasilitator, "buka", P, {}, "B_pu_1")), { code: "failed-precondition", pesan: "Absensi baru bisa dibuka 60 menit sebelum kelas.", ket: "sebulan lagi" });
-  harusGalat(await galatDari(presensi(fasilitator, "buka", P, {}, "B_pu_2")), { code: "failed-precondition", pesan: "Waktu untuk membuka absensi sudah lewat.", ket: "sebulan lalu" });
+  harusGalat(await galatDari(presensi(fasilitator, "buka", P, {}, "B_pu_1")), { code: "failed-precondition", pesan: "Absen baru bisa dibuka 60 menit sebelum kelas.", ket: "sebulan lagi" });
+  harusGalat(await galatDari(presensi(fasilitator, "buka", P, {}, "B_pu_2")), { code: "failed-precondition", pesan: "Waktu untuk membuka absen sudah lewat.", ket: "sebulan lalu" });
   for (const id of ["A_pu_1", "A_pk_1", "B_pu_1", "B_pu_2"]) {
     const r = await presensi(admin, "buka", P, {}, id);
     assert.equal(r.bukaKe, 1, `admin membuka ${id}`);
@@ -354,7 +354,7 @@ test("buka: pertemuan belum berjadwal ditolak, juga untuk admin", async () => {
   const P = "ab-buka-tanpa-jadwal";
   await semai(P, { pertemuan: { A_pu_1: { mulai: null, selesai: null } }, rahasia: {}, slot: { A_pu: { fasilitator: [fasilitator.uid] } } });
   for (const akun of [fasilitator, admin]) {
-    harusGalat(await galatDari(presensi(akun, "buka", P)), { code: "failed-precondition", pesan: "Jadwal pertemuan belum diatur admin.", ket: akun.nama });
+    harusGalat(await galatDari(presensi(akun, "buka", P)), { code: "failed-precondition", pesan: "Jadwal pertemuan belum diatur panitia.", ket: akun.nama });
   }
   assert.equal(await baca.rahasia(P), undefined, "tidak ada rahasia dibuat");
   assert.equal((await baca.pertemuan(P)).absenDibuka, false);
@@ -369,7 +369,7 @@ test("buka: setiap aktor non-staf ditolak (peserta, orang biasa, tentor slot ini
     slot: { A_pu: { fasilitator: [fasilitator.uid], tentor: [tentor.uid] }, A_pk: { fasilitator: [fasilitatorLain.uid] } },
     anggota: [{ uid: peserta.uid }, { uid: tentor.uid, peran: "tentor" }],
   });
-  const pesan = "Hanya fasilitator kelas ini yang bisa membuka absensi.";
+  const pesan = "Hanya fasilitator kelas ini yang bisa membuka absen.";
   for (const [nama, akun] of [["peserta", peserta], ["orang biasa", biasa], ["tentor slot ini", tentor], ["fasilitator slot lain", fasilitatorLain]]) {
     harusGalat(await galatDari(presensi(akun, "buka", P)), { code: "permission-denied", pesan, ket: nama });
   }
@@ -477,13 +477,13 @@ test("tutup: absen yang ditutup menolak peserta (absenTutup) dan kodeAbsen; dibu
   await presensi(fasilitator, "tutup", P);
   harusGalat(await galatDari(absen(peserta, P, { token: (await kode()).token })), {
     code: "failed-precondition",
-    pesan: "Absensi belum dibuka atau sudah ditutup.",
+    pesan: "Absen belum dibuka atau sudah ditutup.",
     alasan: "absenTutup",
     ket: "absen sesudah tutup",
   });
   harusGalat(await galatDari(kodeAbsen(fasilitator, P)), {
     code: "failed-precondition",
-    pesan: "Absensi belum dibuka atau sudah ditutup.",
+    pesan: "Absen belum dibuka atau sudah ditutup.",
     alasan: "absenTutup",
     ket: "kodeAbsen sesudah tutup",
   });
@@ -518,7 +518,7 @@ test("tutup: non-staf ditolak, belum verifikasi dan tamu ditolak, program selesa
     anggota: [{ uid: peserta.uid }, { uid: tentor.uid, peran: "tentor" }],
   });
   for (const [nama, akun] of [["peserta", peserta], ["orang biasa", biasa], ["tentor", tentor], ["fasilitator lain", fasilitatorLain]]) {
-    harusGalat(await galatDari(presensi(akun, "tutup", P)), { code: "permission-denied", pesan: "Hanya fasilitator kelas ini yang bisa menutup absensi.", ket: nama });
+    harusGalat(await galatDari(presensi(akun, "tutup", P)), { code: "permission-denied", pesan: "Hanya fasilitator kelas ini yang bisa menutup absen.", ket: nama });
   }
   assert.equal((await galatDari(presensi(belumVerifikasi, "tutup", P)))?.code, "failed-precondition");
   assert.equal((await galatDari(presensi(tamu, "tutup", P)))?.code, "unauthenticated");
@@ -609,7 +609,7 @@ test("kodeAbsen: ditolak saat tertutup, kedaluwarsa, belum pernah dibuka, atau r
     for (const akun of [fasilitator, admin]) {
       harusGalat(await galatDari(kodeAbsen(akun, P)), {
         code: "failed-precondition",
-        pesan: "Absensi belum dibuka atau sudah ditutup.",
+        pesan: "Absen belum dibuka atau sudah ditutup.",
         alasan: "absenTutup",
         ket: `${nama} ${akun.nama}`,
       });
@@ -627,7 +627,7 @@ test("kodeAbsen: non-staf ditolak (peserta, tentor, fasilitator slot lain, orang
   for (const [nama, akun] of [["peserta", peserta], ["tentor", tentor], ["fasilitator lain", fasilitatorLain], ["orang biasa", biasa]]) {
     const g = await galatDari(kodeAbsen(akun, P));
     assert.equal(g?.code, "permission-denied", nama);
-    assert.equal(g.message, "Hanya fasilitator kelas ini yang bisa menampilkan kode absensi.", nama);
+    assert.equal(g.message, "Hanya fasilitator kelas ini yang bisa menampilkan kode absen.", nama);
     assert.equal(JSON.stringify(g).includes(RAHASIA), false);
   }
   assert.equal((await galatDari(kodeAbsen(belumVerifikasi, P)))?.code, "failed-precondition");
@@ -1222,7 +1222,7 @@ test("absenTutup: absen tertutup, kedaluwarsa, pertemuan atau rahasia tidak ada,
     const P = `ab-tutup-${nama}`;
     await semai(P, { ...data, anggota: [{ uid: peserta.uid }] });
     for (const bentuk of [{ token: (await kode()).token }, { kode: await kodeSalah() }]) {
-      harusGalat(await galatDari(absen(peserta, P, bentuk)), { code: "failed-precondition", pesan: "Absensi belum dibuka atau sudah ditutup.", alasan: "absenTutup", ket: nama });
+      harusGalat(await galatDari(absen(peserta, P, bentuk)), { code: "failed-precondition", pesan: "Absen belum dibuka atau sudah ditutup.", alasan: "absenTutup", ket: nama });
     }
     assert.equal(await baca.coba(P, peserta.uid), undefined, `${nama}: kode salah pada absen tertutup tidak dihitung`);
     assert.equal(await baca.absen(P, peserta.uid), undefined);
@@ -1263,7 +1263,7 @@ test("urutan pemeriksaan: programTidakAktif, lalu pemanggil, lalu absenTutup, la
   harusGalat(await galatDari(absen(luar, "ab-urut-2", { token: "AAAAAAAAAAAAAAAA" })), { code: "permission-denied", pesan: "Hanya peserta program ini yang bisa absen.", alasan: "bukanAnggota", ket: "luar+tertutup" });
   // anggota terkunci tetapi absen tertutup: absenTutup (mendahului kunci)
   await semai("ab-urut-3", { pertemuan: { A_pu_1: terbuka({ absenDibuka: false }) }, anggota: [{ uid: anggota.uid }], coba: [dikunci] });
-  harusGalat(await galatDari(absen(anggota, "ab-urut-3", { token: (await kode()).token })), { code: "failed-precondition", pesan: "Absensi belum dibuka atau sudah ditutup.", alasan: "absenTutup", ket: "terkunci+tertutup" });
+  harusGalat(await galatDari(absen(anggota, "ab-urut-3", { token: (await kode()).token })), { code: "failed-precondition", pesan: "Absen belum dibuka atau sudah ditutup.", alasan: "absenTutup", ket: "terkunci+tertutup" });
   // anggota terkunci dan absen terbuka: terkunci (mendahului kode), untuk token benar maupun kode benar
   await semai("ab-urut-4", { anggota: [{ uid: anggota.uid }], coba: [dikunci] });
   for (const bentuk of [{ token: (await kode()).token }, { kode: (await kode()).kode }, { token: "AAAAAAAAAAAAAAAA" }, { kode: await kodeSalah() }]) {
@@ -1289,7 +1289,7 @@ test("terlaluBanyak: 15 tebakan atau tiga kunci; menetap, mendahului terkunci, b
     for (const bentuk of [{ token: (await kode()).token }, { kode: (await kode()).kode }, { kode: await kodeSalah() }]) {
       harusGalat(await galatDari(absen(peserta, P, bentuk)), {
         code: "resource-exhausted",
-        pesan: "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.",
+        pesan: "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen.",
         alasan: "terlaluBanyak",
         ket: nama,
       });
@@ -1376,7 +1376,7 @@ test("kunci kedua dan ketiga: kunci ketiga menetap (terlaluBanyak) dan tebakan k
   assert.equal(c.jumlahKunci, 3);
   harusGalat(await galatDari(absen(peserta, P, { token: (await kode()).token })), {
     code: "resource-exhausted",
-    pesan: "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.",
+    pesan: "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen.",
     alasan: "terlaluBanyak",
     ket: "menetap",
   });
@@ -1417,7 +1417,7 @@ test("pembukaan ulang (bukaKe baru) mereset penghitung coba: menetap sebelumnya,
   await tulis([[`program/${P}/pertemuan/A_pu_1/coba/${peserta.uid}`, dokCoba(peserta.uid, { bukaKe: 1, totalTebakan: 15, jumlahKunci: 3 })]]);
   harusGalat(await galatDari(absen(peserta, P, { token: turunan(1, k1.kunci).token })), {
     code: "resource-exhausted",
-    pesan: "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.",
+    pesan: "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen.",
     alasan: "terlaluBanyak",
     ket: "pembukaan 1",
   });
@@ -1483,6 +1483,6 @@ test("alur utuh: fasilitator buka, kodeAbsen, peserta absen dengan token dan kod
   harusGalat(await galatDari(absen(tiga, P, { token: layar.daftar[1].token })), { code: "failed-precondition", pesan: "Kode tidak valid atau sudah kedaluwarsa.", alasan: "kodeTidakValid", ket: "jendela depan" });
   assert.equal((await baca.absenSemua(P)).length, 2);
   await presensi(fasilitator, "tutup", P);
-  harusGalat(await galatDari(absen(tiga, P, { token: tampil.token })), { code: "failed-precondition", pesan: "Absensi belum dibuka atau sudah ditutup.", alasan: "absenTutup", ket: "sesudah tutup" });
+  harusGalat(await galatDari(absen(tiga, P, { token: tampil.token })), { code: "failed-precondition", pesan: "Absen belum dibuka atau sudah ditutup.", alasan: "absenTutup", ket: "sesudah tutup" });
   assert.equal((await absen(satu, P, { token: tampil.token }).catch((e) => e.code)), "functions/failed-precondition", "sudah absen pun mendapat absenTutup setelah ditutup (pemeriksaan buka mendahului)");
 });

@@ -544,8 +544,8 @@ test("jendela waktu: fasilitator hanya dari mulai sampai selesai + abstrakHari h
     ["A_pu_2", "admin", null],
     ["A_pu_3", "fasilitator", "Batas waktu mengubah kehadiran sudah lewat."],
     ["A_pu_3", "admin", null],
-    ["A_pu_4", "fasilitator", "Jadwal pertemuan belum diatur admin."],
-    ["A_pu_4", "admin", "Jadwal pertemuan belum diatur admin."],
+    ["A_pu_4", "fasilitator", "Jadwal pertemuan belum diatur panitia."],
+    ["A_pu_4", "admin", "Jadwal pertemuan belum diatur panitia."],
     ["A_pu_5", "fasilitator", null],
     ["A_pu_5", "admin", null],
   ];

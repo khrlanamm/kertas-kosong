@@ -29,9 +29,9 @@ import 'tambahan_sertifikat.dart' show bukaDialogPilihAkun;
 final akunTersambungProvider = StreamProvider.autoDispose.family<Pengguna?, String>((ref, uid) => ref.watch(repoProvider).pantauPengguna(uid));
 
 /// Bagian "Sertifikat yang sudah disiapkan" langkah Sertifikat (`sertifikatDaftar`): ringkasan, **Unduh CSV** untuk Canva
-/// Bulk Create, **Unduh QR (ZIP)**, **Tempel link** berkas, dan per baris **Ubah** atau **Cabut**. Sertifikat tambahan
+/// Bulk Create, **Unduh QR (ZIP)**, **Tempel tautan** berkas, dan per baris **Ubah** atau **Cabut**. Sertifikat tambahan
 /// (A-157) mendapat lencana "Tambahan", **Sambungkan ke akun**, dan **Hapus**. Baris bisa disaring menurut keadaan berkas,
-/// tambahan, dan dicabut; daftar panjang tampil [barisPerHalaman] baris dulu. Unduhan dan Tempel link tetap untuk semua.
+/// tambahan, dan dicabut; daftar panjang tampil [barisPerHalaman] baris dulu. Unduhan dan Tempel tautan tetap untuk semua.
 class PanelDaftarSertifikat extends ConsumerStatefulWidget {
   const PanelDaftarSertifikat({super.key, required this.program, this.aktif = true});
 
@@ -223,7 +223,7 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
           children: [
             OutlinedButton.icon(onPressed: aktif && sah.isNotEmpty ? () => _unduhCsv(daftar) : null, icon: const Icon(Icons.table_view_outlined), label: const Text('Unduh CSV')),
             OutlinedButton.icon(onPressed: aktif && sah.isNotEmpty ? () => _unduhQr(daftar) : null, icon: const Icon(Icons.qr_code_2), label: const Text('Unduh QR (ZIP)')),
-            FilledButton.tonalIcon(onPressed: aktif && sah.isNotEmpty ? () => _tempel(daftar) : null, icon: const Icon(Icons.add_link), label: const Text('Tempel link')),
+            FilledButton.tonalIcon(onPressed: aktif && sah.isNotEmpty ? () => _tempel(daftar) : null, icon: const Icon(Icons.add_link), label: const Text('Tempel tautan')),
             if (_sibuk) const Padding(padding: EdgeInsets.all(Jarak.s2), child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))),
           ],
         ),

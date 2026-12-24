@@ -348,7 +348,7 @@ class _DialogProgramBaruState extends ConsumerState<_DialogProgramBaru> {
                   value: JenisProgram.bimbel,
                   enabled: !_sibuk,
                   title: const Text('Bimbel'),
-                  subtitle: const Text('Beberapa kelas, mapel, dan fase dengan presensi QR'),
+                  subtitle: const Text('Beberapa kelas, mapel, dan fase dengan absen QR'),
                 ),
                 RadioListTile<JenisProgram>(
                   value: JenisProgram.seminar,

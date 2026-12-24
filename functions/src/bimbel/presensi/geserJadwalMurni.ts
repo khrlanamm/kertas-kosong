@@ -9,12 +9,12 @@ import { BATAS, bukanTautanRapat, type EntriRiwayatJadwal, type Fase, type OlehP
 export const GALAT_GESER = {
   alasanPendek: `Alasan minimal ${BATAS.geserAlasanMin} karakter.`,
   alasanTautanRapat: "Alasan tidak boleh memuat tautan rapat.",
-  belumTerjadwal: "Jadwal pertemuan belum diatur admin.",
+  belumTerjadwal: "Jadwal pertemuan belum diatur panitia.",
   sama: "Jadwal baru sama dengan jadwal sekarang.",
-  sudahDibuka: "Absensi pertemuan ini sudah pernah dibuka. Hubungi admin.",
-  sudahAdaAbsen: "Pertemuan ini sudah punya absen. Hubungi admin.",
+  sudahDibuka: "Absen pertemuan ini sudah pernah dibuka. Hubungi panitia.",
+  sudahAdaAbsen: "Pertemuan ini sudah punya absen. Hubungi panitia.",
   lampau: "Jadwal baru harus setelah sekarang.",
-  riwayatPenuh: `Jadwal pertemuan ini sudah digeser ${BATAS.riwayatJadwalMaks} kali. Hubungi admin.`,
+  riwayatPenuh: `Jadwal pertemuan ini sudah digeser ${BATAS.riwayatJadwalMaks} kali. Hubungi panitia.`,
 } as const;
 
 /** Galat skema pada `alasan` (`masukan.alasan: panjang harus 5..200`), yang diganti pesan kontrak bila terlalu pendek. */
@@ -59,7 +59,7 @@ export type KeputusanGeser =
       jenis: "geser";
       /** Entri riwayat tertua yang dibuang supaya panjangnya tetap <= `riwayatJadwalMaks` (hanya admin). */
       buang: number;
-      /** Peringatan untuk admin: pertemuan sudah punya absen atau absensinya pernah dibuka. Selalu false untuk fasilitator. */
+      /** Peringatan untuk admin: pertemuan sudah punya absen atau absennya pernah dibuka. Selalu false untuk fasilitator. */
       sudahAdaAbsen: boolean;
     };
 
@@ -69,7 +69,7 @@ const tolak = (kode: "invalid-argument" | "failed-precondition", pesan: string):
  * Putuskan geser satu pertemuan. Urutan:
  * 1. Waktu baru sah terhadap fase (`periksaWaktuPertemuan`: selesai setelah mulai, di dalam rentang fase, 15 menit..6 jam).
  * 2. Pertemuan sudah terjadwal dan waktu baru berbeda dari waktu sekarang (semua pelaku: geser bukan mengisi jadwal kosong).
- * 3. Fasilitator saja: absensi belum pernah dibuka (`bukaKe == 0` dan tidak terbuka), belum ada `absen`, mulai baru setelah
+ * 3. Fasilitator saja: absen belum pernah dibuka (`bukaKe == 0` dan tidak terbuka), belum ada `absen`, mulai baru setelah
  *    sekarang, dan riwayat kurang dari `riwayatJadwalMaks`.
  * Admin tidak kena butir 3: absen yang sudah ada atau pernah dibuka menjadi peringatan `sudahAdaAbsen`, dan riwayat yang
  * penuh membuang entri tertua.

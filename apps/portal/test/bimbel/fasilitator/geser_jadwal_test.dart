@@ -90,7 +90,7 @@ void main() {
       expect(find.widgetWithText(OutlinedButton, 'Geser jadwal'), findsNWidgets(2));
     });
 
-    testWidgets('tidak tampil bila absensi pernah dibuka, sedang terbuka, atau sudah ada absen', (tester) async {
+    testWidgets('tidak tampil bila absen pernah dibuka, sedang terbuka, atau sudah ada absen', (tester) async {
       final env = dasar(
         pertemuan: [
           buatPertemuan(bukaKe: 1),
@@ -239,7 +239,7 @@ void main() {
       final env = dasar();
       env.fungsi.aturGalat(
         Kontrak.callableKelolaPresensi,
-        const GalatBimbel(kode: 'failed-precondition', pesan: 'Pertemuan ini sudah punya absen. Hubungi admin.'),
+        const GalatBimbel(kode: 'failed-precondition', pesan: 'Pertemuan ini sudah punya absen. Hubungi panitia.'),
         aksi: Kontrak.aksiKelolaPresensiGeserJadwal,
       );
       env.tambahan.addAll(pemilih(tanggal: [DateTime.utc(2027, 3, 3)]));
@@ -248,7 +248,7 @@ void main() {
       await ketuk(tester, find.text('Tanggal baru'));
       await isiTeks(tester, find.byKey(const Key('geser-alasan')), 'Bentrok dengan ujian sekolah.');
       await ketuk(tester, tombolSimpan);
-      expect(find.text('Pertemuan ini sudah punya absen. Hubungi admin.'), findsOneWidget);
+      expect(find.text('Pertemuan ini sudah punya absen. Hubungi panitia.'), findsOneWidget);
       expect(find.byType(Dialog), findsOneWidget);
       expect(find.text('Rabu, 3 Maret 2027'), findsOneWidget);
       expect(aktif(tester, tombolSimpan), isTrue);
@@ -259,7 +259,7 @@ void main() {
       final env = dasar(pertemuan: [penuh, buatPertemuan(kelas: 'B')]);
       await env.pasang(tester, lokasi: '/beranda');
       await ketuk(tester, tombolGeser('A_pu_1'));
-      expect(find.text('Jadwal pertemuan ini sudah digeser 20 kali. Hubungi admin.'), findsOneWidget);
+      expect(find.text('Jadwal pertemuan ini sudah digeser 20 kali. Hubungi panitia.'), findsOneWidget);
       expect(aktif(tester, tombolSimpan), isFalse);
       final isian = find.descendant(of: find.byType(Dialog), matching: find.byType(OutlinedButton));
       expect(isian, findsNWidgets(3));

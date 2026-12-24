@@ -315,11 +315,11 @@ void main() {
       expect([for (final f in arsip.files) f.name], ['001_KK_2027.png', '002_KK_2027.png']);
     });
 
-    testWidgets('Tempel link: pratinjau cocok dan tidak cocok, lalu sertifikatTautan hanya untuk yang cocok', (tester) async {
+    testWidgets('Tempel tautan: pratinjau cocok dan tidak cocok, lalu sertifikatTautan hanya untuk yang cocok', (tester) async {
       final f = _fungsi()..atur(Kontrak.callableKelolaKabar, {'disimpan': 1, 'dilewati': <Object?>[]}, aksi: Kontrak.aksiKelolaKabarSertifikatTautan);
       await _pasang(tester, _program(), fungsi: f);
       await _bukaTab(tester, 'daftar');
-      await ketuk(tester, _tombol('Tempel link'));
+      await ketuk(tester, _tombol('Tempel tautan'));
       await tester.enterText(
         find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)),
         '0a1b-2c3d-4e5f,https://drive.google.com/file/d/B/view\n003/KK/2027,https://drive.google.com/file/d/C/view',

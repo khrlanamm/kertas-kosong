@@ -34,7 +34,7 @@ class HitunganHadirSeminar {
   final int qr;
   final int kode;
 
-  /// Dicatat admin.
+  /// Dicatat panitia.
   final int manual;
 
   /// Pendaftar yang masih menunggu keputusan (belum bisa ditandai hadir).

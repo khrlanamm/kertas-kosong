@@ -115,7 +115,7 @@ void main() {
       final env = _dasar();
       env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(jadwal: false)]);
       await env.pasang(tester, lokasi: '/beranda');
-      expect(find.text('Jadwal belum diatur admin'), findsOneWidget);
+      expect(find.text('Jadwal belum diatur panitia'), findsOneWidget);
       expect(find.text('Belum dijadwalkan'), findsOneWidget);
     });
 
@@ -211,7 +211,7 @@ void main() {
       await tester.pumpAndSettle();
       await ketuk(tester, find.widgetWithText(FilledButton, 'Buka layar QR').first);
       expect(find.byType(HalamanQrAbsen), findsOneWidget);
-      expect(find.text('Absensi belum dibuka'), findsOneWidget);
+      expect(find.text('Absen belum dibuka'), findsOneWidget);
       expect(find.byType(KodeQr), findsNothing);
     });
   });

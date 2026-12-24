@@ -11,7 +11,8 @@
 //   (d) skrip npm yang disebut ada di package.json yang dimaksud;
 //   (e) tidak ada rahasia atau data pribadi asli.
 // Tambahan: tautan antardokumen, label tombol tebal terhadap sumber Dart, tabel konfigurasi fungsi, aksi, indeks, dan
-// poin terhadap kode, angka batas, klaim status retensi, dan klaim tentang functions/scripts/periksa-produksi.mjs.
+// poin terhadap kode, angka batas, klaim status retensi, klaim tentang functions/scripts/periksa-produksi.mjs, dan istilah
+// baku (docs/portal.md bagian 13) di teks layar portal, pesan server, dan dokumen.
 //
 // Konvensi tulisan yang dipegang tes ini:
 //   - Teks tebal (**...**) di docs/panduan-admin-bimbel.md, docs/uji-coba-desember.md, dan docs/portal.md hanya untuk
@@ -40,6 +41,7 @@ const DOKUMEN = {
   rilis: "docs/rilis-bimbel.md",
 };
 const SEMUA_DOKUMEN = Object.values(DOKUMEN);
+const KONTRAK = "docs/program-bimbel.md";
 const TEKS = Object.fromEntries(Object.entries(DOKUMEN).map(([kunci, jalur]) => [kunci, baca(jalur)]));
 
 const skema = await import("../../lib/bimbel/skema.js");
@@ -448,24 +450,58 @@ function periksaTautan(teks, jalurDokumen) {
   return galat;
 }
 
-function sumberDart() {
-  const bagian = [];
-  const telusuri = (dir) => {
-    for (const nama of readdirSync(dir)) {
-      const jalur = join(dir, nama);
-      if (statSync(jalur).isDirectory()) telusuri(jalur);
-      else if (nama.endsWith(".dart")) bagian.push(readFileSync(jalur, "utf8"));
-    }
-  };
-  telusuri(join(AKAR, "apps/portal/lib"));
-  return bagian.join("\n");
+/** Isi semua berkas berakhiran [akhiran] di bawah [dir]: pasangan jalur repo dan teksnya. */
+function berkasSumber(dir, akhiran) {
+  return readdirSync(join(AKAR, dir), { withFileTypes: true }).flatMap((e) => {
+    const jalur = `${dir}/${e.name}`;
+    if (e.isDirectory()) return berkasSumber(jalur, akhiran);
+    return e.name.endsWith(akhiran) ? [{ jalur, teks: baca(jalur) }] : [];
+  });
 }
+
+const sumberDart = () =>
+  berkasSumber("apps/portal/lib", ".dart")
+    .map((b) => b.teks)
+    .join("\n");
 
 /** Galat untuk teks tebal yang tidak ditemukan sebagai potongan teks di sumber Dart. */
 function periksaLabelTebal(teks, sumber) {
   return uraiMarkdown(teks)
     .tebal.filter((t) => !sumber.includes(t.isi))
     .map((t) => `baris ${t.baris}: teks tebal "${t.isi}" tidak ada di kode Dart portal (nama tombol atau langkah berubah?)`);
+}
+
+/** Kata lama yang tidak boleh kembali ke teks layar; padanannya ada di docs/portal.md bagian 13. */
+const ISTILAH_LAMA = /\b(absensi(nya)?|presensi|scan|peramban|log ?in|link|saringan)\b/i;
+/** Pesan server: teks inventaris privasi di skema.ts memang menulis "peramban" dan "login", jadi hanya satu kata ini. */
+const ISTILAH_LAMA_SERVER = /\babsensi/i;
+/** Dokumen aktif. Kata lain di atas boleh ada di sana karena dokumen juga membahas kode. */
+const ISTILAH_LAMA_DOKUMEN = /\babsensi(nya)?\b/i;
+
+/** Galat untuk literal teks satu baris yang memuat kata lama. Komentar, import, export, dan part bukan teks layar. */
+function periksaIstilah(teks, pola = ISTILAH_LAMA) {
+  const galat = [];
+  teks.split("\n").forEach((baris, i) => {
+    const b = baris.trim();
+    if (/^(\/\/|\*|\/\*|import |export |part )/.test(b)) return;
+    for (const m of b.replace(/\s\/\/.*$/, "").matchAll(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g)) {
+      if (pola.test(m[0])) galat.push(`${i + 1}: ${m[0]}`);
+    }
+  });
+  return galat;
+}
+
+/** [teks] tanpa bagian `##` yang judulnya cocok dengan [polaJudul] (nomor baris tidak dipertahankan). */
+function tanpaBagian(teks, polaJudul) {
+  const bagian = teks.split(/^(?=## )/m);
+  const sisa = bagian.filter((b) => !polaJudul.test(b.split("\n", 1)[0]));
+  if (sisa.length !== bagian.length - 1) throw new Error(`bagian tidak ditemukan tepat sekali: ${polaJudul}`);
+  return sisa.join("");
+}
+
+/** Galat untuk baris dokumen yang memuat [pola]. */
+function periksaKata(teks, pola) {
+  return teks.split("\n").flatMap((b) => (pola.test(b) ? [`${b.match(pola)[0]}: ${b.trim().slice(0, 80)}`] : []));
 }
 
 const nilaiSel = (sel) => (sel.startsWith("bawaan") ? null : Number(sel.replace(/\D+$/, "")));
@@ -627,6 +663,34 @@ describe("label tebal sama dengan tulisan di layar", () => {
   test("panduan dan rencana uji memakai teks tebal untuk nama tombol (bukan kosong)", () => {
     assert.ok(uraiMarkdown(TEKS.panduan).tebal.length >= 80);
     assert.ok(uraiMarkdown(TEKS.uji).tebal.length >= 40);
+  });
+});
+
+describe("istilah baku", () => {
+  test("teks layar portal tidak memakai kata lama", () => {
+    const berkas = berkasSumber("apps/portal/lib", ".dart");
+    assert.ok(berkas.length >= 150, `hanya ${berkas.length} berkas Dart terbaca`);
+    assert.deepEqual(berkas.flatMap((b) => periksaIstilah(b.teks).map((g) => `${b.jalur}:${g}`)), []);
+  });
+
+  test("pesan server tidak memakai kata lama", () => {
+    const berkas = berkasSumber("functions/src", ".ts");
+    assert.ok(berkas.length >= 50, `hanya ${berkas.length} berkas TypeScript terbaca`);
+    assert.deepEqual(berkas.flatMap((b) => periksaIstilah(b.teks, ISTILAH_LAMA_SERVER).map((g) => `${b.jalur}:${g}`)), []);
+  });
+
+  for (const jalur of [...SEMUA_DOKUMEN, KONTRAK]) {
+    test(`${jalur}: tanpa kata lama`, () => {
+      const teks = jalur === DOKUMEN.portal ? tanpaBagian(TEKS.portal, /istilah baku/i) : baca(jalur);
+      assert.deepEqual(periksaKata(teks, ISTILAH_LAMA_DOKUMEN), []);
+    });
+  }
+
+  test("portal.md bagian istilah baku menyebut semua kata lama yang ditolak di layar", () => {
+    const { kepala, isi } = uraiTabel(TEKS.portal, /istilah baku/i);
+    assert.deepEqual(kepala, ["Hal", "Pakai", "Jangan pakai"]);
+    const jangan = isi.map((b) => b[2]).join(" ");
+    for (const kata of ["absensi", "presensi", "scan", "peramban", "login", "link", "saringan"]) assert.ok(jangan.includes(`"${kata}"`), `tabel istilah tidak menyebut "${kata}"`);
   });
 });
 
@@ -944,6 +1008,19 @@ describe("tes meta: pemeriksa menolak klaim yang salah", () => {
     assert.deepEqual(periksaLabelTebal("Tekan **Simpan** lalu **Buat pertemuan**.", sumberDart()), []);
     assert.equal(periksaLabelTebal("Tekan **Tombol Yang Tidak Ada**.", sumberDart()).length, 1);
     assert.deepEqual(periksaLabelTebal("Kode `**bukan label**` tidak dihitung.", sumberDart()), []);
+  });
+
+  test("istilah baku", () => {
+    assert.deepEqual(periksaIstilah("Text('Buka absen')"), []);
+    assert.deepEqual(periksaIstilah("Text('Buka absensi')"), ["1: 'Buka absensi'"]);
+    assert.equal(periksaIstilah('pesan: "Coba lewat Peramban.",').length, 1);
+    assert.equal(periksaIstilah("final a = 'Tempel link', b = 'tanpa login';").length, 2);
+    assert.deepEqual(periksaIstilah("import '../util/peramban.dart';\n/// Tempel 'link' berkas\nfinal saringan = 'Kelas'; // 'absensi'"), []);
+    assert.deepEqual(periksaIstilah("'linkRekaman'"), []);
+    assert.equal(periksaIstilah('"Absensi ditutup."', ISTILAH_LAMA_SERVER).length, 1);
+    assert.equal(periksaKata("Tekan Buka absen.\nDaftar absensinya.", ISTILAH_LAMA_DOKUMEN).length, 1);
+    assert.equal(tanpaBagian("## 1. A\nx\n## 2. Istilah baku\ny\n## 3. C\nz", /istilah baku/i), "## 1. A\nx\n## 3. C\nz");
+    assert.throws(() => tanpaBagian("## 1. A\nx", /istilah baku/i), /tidak ditemukan/);
   });
 
   test("tabel runtime, aksi, dan indeks", () => {

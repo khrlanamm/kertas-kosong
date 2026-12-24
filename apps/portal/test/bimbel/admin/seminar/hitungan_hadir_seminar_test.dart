@@ -63,7 +63,7 @@ void main() {
       expect(baris[1], startsWith('Ani Lestari;u-ani@contoh.id;SMA Negeri 1;Diterima;Ya;'));
       expect(baris[1], contains('08.10'));
       expect(baris[1], endsWith(';QR'));
-      expect(baris[2], endsWith(';Dicatat admin'));
+      expect(baris[2], endsWith(';Dicatat panitia'));
       expect(baris[3], 'Citra Dewi;u-citra@contoh.id;SMA Negeri 3;Diterima;Tidak;;');
       expect(baris[5], 'Eka Putri;u-eka@contoh.id;SMK Contoh;Menunggu verifikasi;Tidak;;');
       expect(csv, isNot(contains('081234567890')));

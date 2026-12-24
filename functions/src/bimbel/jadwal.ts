@@ -105,13 +105,13 @@ export function cariTumpangTindih(
  * `selesai + 180 menit`, kedua ujung inklusif. Admin: kapan saja selama terjadwal.
  */
 export function jendelaBukaAbsen(pertemuan: WaktuPertemuan, sekarangMs: number, admin: boolean): KeputusanJendela {
-  if (!terjadwal(pertemuan)) return { boleh: false, alasan: "Jadwal pertemuan belum diatur admin." };
+  if (!terjadwal(pertemuan)) return { boleh: false, alasan: "Jadwal pertemuan belum diatur panitia." };
   if (admin) return { boleh: true };
   if (sekarangMs < pertemuan.mulaiMs - BATAS.bukaAbsenSebelumMenit * MS_MENIT) {
-    return { boleh: false, alasan: `Absensi baru bisa dibuka ${BATAS.bukaAbsenSebelumMenit} menit sebelum kelas.` };
+    return { boleh: false, alasan: `Absen baru bisa dibuka ${BATAS.bukaAbsenSebelumMenit} menit sebelum kelas.` };
   }
   if (sekarangMs > pertemuan.selesaiMs + BATAS.bukaAbsenSesudahMenit * MS_MENIT) {
-    return { boleh: false, alasan: "Waktu untuk membuka absensi sudah lewat." };
+    return { boleh: false, alasan: "Waktu untuk membuka absen sudah lewat." };
   }
   return { boleh: true };
 }
@@ -127,7 +127,7 @@ export function jendelaManual(
   admin: boolean,
   abstrakHari: number = POIN_BAWAAN.abstrakHari,
 ): KeputusanJendela {
-  if (!terjadwal(pertemuan)) return { boleh: false, alasan: "Jadwal pertemuan belum diatur admin." };
+  if (!terjadwal(pertemuan)) return { boleh: false, alasan: "Jadwal pertemuan belum diatur panitia." };
   if (admin) return { boleh: true };
   const [hariMin, hariMaks] = POIN_RENTANG.abstrakHari;
   const hari = Number.isInteger(abstrakHari) && abstrakHari >= hariMin && abstrakHari <= hariMaks ? abstrakHari : POIN_BAWAAN.abstrakHari;

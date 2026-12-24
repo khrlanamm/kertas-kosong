@@ -71,9 +71,6 @@ sealed class SumberAbsen {
   /// Pertemuan; null untuk seminar (URL QR tanpa `s`).
   String? get pertemuanId;
 
-  /// Kata untuk teks layar: "absensi" (pertemuan bimbel) atau "absen" (seminar), mis. "Tutup absensi?".
-  String get kata;
-
   /// Daftar kode QR dan 6 digit untuk jendela sekarang dan berikutnya.
   Future<KodeAbsen> ambilKode(FungsiBimbel f) => f.kodeAbsen(programId, pertemuanId);
 
@@ -91,9 +88,6 @@ class SumberAbsenPertemuan extends SumberAbsen {
   final String pertemuanId;
 
   @override
-  String get kata => 'absensi';
-
-  @override
   Future<HasilBukaAbsen> buka(FungsiBimbel f, {required bool rotasi}) => f.bukaAbsen(programId, pertemuanId, rotasi: rotasi ? true : null);
 
   @override
@@ -105,9 +99,6 @@ class SumberAbsenSeminar extends SumberAbsen {
 
   @override
   String? get pertemuanId => null;
-
-  @override
-  String get kata => 'absen';
 
   @override
   Future<HasilBukaAbsen> buka(FungsiBimbel f, {required bool rotasi}) => f.bukaAbsenSeminar(programId: programId, rotasi: rotasi ? true : null);

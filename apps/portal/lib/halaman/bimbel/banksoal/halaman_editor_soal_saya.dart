@@ -117,7 +117,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       final ya = await konfirmasi(
         context,
         judul: 'Ajukan soal ini?',
-        isi: 'Setelah diajukan, soal tidak bisa diubah sampai admin selesai memeriksanya.',
+        isi: 'Setelah diajukan, soal tidak bisa diubah sampai panitia selesai memeriksanya.',
         ya: 'Ajukan',
       );
       if (!ya || !mounted) return;
@@ -135,7 +135,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       if (!mounted) return;
       _kontrol.soal.berubah = false;
       _penanda.lepas(this);
-      tampilkanPesan(context, ajukan ? 'Soal diajukan ke admin.' : 'Draf tersimpan.');
+      tampilkanPesan(context, ajukan ? 'Soal diajukan ke panitia.' : 'Draf tersimpan.');
       context.go(Rute.soalSaya);
     } catch (e) {
       if (!mounted) return;
@@ -262,8 +262,8 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
           lama.bisaDiubahPenulis
               ? 'Program sudah selesai, jadi soal ini tidak bisa diubah lagi.'
               : lama.status == StatusBank.disetujui
-              ? 'Soal ini sudah disetujui admin dan tidak bisa diubah.'
-              : 'Soal ini sedang diperiksa admin dan tidak bisa diubah dulu.',
+              ? 'Soal ini sudah disetujui panitia dan tidak bisa diubah.'
+              : 'Soal ini sedang diperiksa panitia dan tidak bisa diubah dulu.',
         ),
       ],
       if (lama == null && !akses.bisaMenulis) ...[

@@ -37,7 +37,7 @@ export const fasilitator = {
     "Fasilitator menjaga kelas daring berjalan lancar: memasang tautan Google Meet, menampilkan kode QR absen, dan mendampingi tentor. Posisi ini banyak diisi alumni.",
   tugas: [
     "Memasang tautan Google Meet dan tautan rekaman untuk setiap pertemuan.",
-    "Membuka absensi dan menampilkan kode QR di layar kelas, lengkap dengan kode 6 digit untuk peserta yang tidak bisa memindai.",
+    "Membuka absen dan menampilkan kode QR di layar kelas, lengkap dengan kode 6 digit untuk peserta yang tidak bisa memindai.",
     "Menambah atau menghapus kehadiran secara manual bila perlu, dan memberi poin bonus.",
     "Meninjau abstrak peserta yang tidak hadir.",
     "Mendampingi tentor dan memastikan rekaman serta materi bisa dibuka peserta.",

@@ -30,9 +30,9 @@ const tolak = (kode, pesan) => ({ jenis: "tolak", kode, pesan });
 describe("pesan galat", () => {
   test("angka mengikuti BATAS", () => {
     assert.equal(G.GALAT_GESER.alasanPendek, "Alasan minimal 5 karakter.");
-    assert.equal(G.GALAT_GESER.riwayatPenuh, "Jadwal pertemuan ini sudah digeser 20 kali. Hubungi admin.");
-    assert.equal(G.GALAT_GESER.belumTerjadwal, "Jadwal pertemuan belum diatur admin.");
-    assert.equal(G.GALAT_GESER.sudahAdaAbsen, "Pertemuan ini sudah punya absen. Hubungi admin.");
+    assert.equal(G.GALAT_GESER.riwayatPenuh, "Jadwal pertemuan ini sudah digeser 20 kali. Hubungi panitia.");
+    assert.equal(G.GALAT_GESER.belumTerjadwal, "Jadwal pertemuan belum diatur panitia.");
+    assert.equal(G.GALAT_GESER.sudahAdaAbsen, "Pertemuan ini sudah punya absen. Hubungi panitia.");
     assert.equal(G.GALAT_GESER.lampau, "Jadwal baru harus setelah sekarang.");
   });
 });
@@ -108,7 +108,7 @@ describe("putuskanGeser: syarat semua pelaku", () => {
 });
 
 describe("putuskanGeser: batas fasilitator", () => {
-  test("absensi pernah dibuka (bukaKe > 0) atau sedang terbuka ditolak", () => {
+  test("absen pernah dibuka (bukaKe > 0) atau sedang terbuka ditolak", () => {
     assert.deepEqual(G.putuskanGeser(masukan({}, { bukaKe: 1 })), tolak("failed-precondition", G.GALAT_GESER.sudahDibuka));
     assert.deepEqual(G.putuskanGeser(masukan({}, { absenDibuka: true })), tolak("failed-precondition", G.GALAT_GESER.sudahDibuka));
   });

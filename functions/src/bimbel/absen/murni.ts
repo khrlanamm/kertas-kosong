@@ -46,8 +46,8 @@ export const PESAN_ABSEN: Readonly<Record<AlasanTetap, string>> = {
   bukanAnggota: "Hanya peserta program ini yang bisa absen.",
   bukanPeserta: "Hanya peserta program ini yang bisa absen.",
   belumDapatKelas: "Kelasmu belum ditentukan panitia.",
-  absenTutup: "Absensi belum dibuka atau sudah ditutup.",
-  terlaluBanyak: "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi.",
+  absenTutup: "Absen belum dibuka atau sudah ditutup.",
+  terlaluBanyak: "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen.",
   kodeTidakValid: "Kode tidak valid atau sudah kedaluwarsa.",
   abstrakDiterima: "Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.",
   // Absen seminar: belum ada pendaftar, atau pendaftarnya masih `menunggu` (`ditolak` memakai `bukanAnggota`).

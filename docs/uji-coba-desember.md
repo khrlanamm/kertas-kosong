@@ -214,7 +214,7 @@ Centang:
 
 ### S6. Absen QR
 
-Pertemuan yang dipakai adalah yang berlangsung sekarang (S4 langkah 5). Fasilitator membuka `/pertemuan/<id-program>/<id-pertemuan>/qr` lewat **Buka layar QR** lalu menekan **Buka absensi**, dan layarnya dibagikan ke laptop atau proyektor.
+Pertemuan yang dipakai adalah yang berlangsung sekarang (S4 langkah 5). Fasilitator membuka `/pertemuan/<id-program>/<id-pertemuan>/qr` lewat **Buka layar QR** lalu menekan **Buka absen**, dan layarnya dibagikan ke laptop atau proyektor.
 
 Langkah dan hasil:
 
@@ -222,13 +222,13 @@ Langkah dan hasil:
 |---|---|---|
 | Kamera ponsel, sudah login | Peserta memindai QR dengan kamera bawaan ponsel | Halaman absen terbuka dan langsung mengirim: "Absen berhasil", poin bertambah sebanyak poin hadir, dan peringkat tampil. Memindai lagi menghasilkan "Kamu sudah absen". |
 | Belum login | Buka tautan QR di peramban baru tanpa sesi login | Diarahkan ke halaman masuk. Setelah masuk, kembali ke halaman absen dan absen terkirim otomatis. |
-| Browser dalam aplikasi | Kirim tautan absen ke diri sendiri lewat Instagram atau WhatsApp, lalu buka di dalam aplikasi | Muncul peringatan "Buka di Chrome/Safari bila login gagal". Setelah tautan disalin dan dibuka di Chrome atau Safari, absen berhasil. |
+| Browser dalam aplikasi | Kirim tautan absen ke diri sendiri lewat Instagram atau WhatsApp, lalu buka di dalam aplikasi | Muncul peringatan "Buka di Chrome atau Safari bila gagal masuk". Setelah tautan disalin dan dibuka di Chrome atau Safari, absen berhasil. |
 | Kode 6 digit | Peserta membuka tombol **Absen** di berandanya (atau `/absen`), memilih pertemuan, dan mengetik kode dengan spasi atau strip | Absen berhasil. |
 | Kode kedaluwarsa | Simpan tangkapan layar kode, tunggu lebih dari 2 menit, lalu pindai atau ketik | "Kode tidak valid atau sudah kedaluwarsa." |
-| Absen ditutup | Fasilitator menekan **Tutup absensi**; peserta lain mencoba | "Absensi belum dibuka atau sudah ditutup." Setelah **Buka absensi lagi**, peserta lain bisa absen. |
+| Absen ditutup | Fasilitator menekan **Tutup absen**; peserta lain mencoba | "Absen belum dibuka atau sudah ditutup." Setelah **Buka absen lagi**, peserta lain bisa absen. |
 | Lintas kelas | Peserta kelas A memindai pertemuan kelas B | Berhasil, ditandai "lintas kelas", poin sebesar poin hadir ditambah tambahan lintas kelas, dan lencana Lintas kelas terbuka. |
 | Kunci percobaan | Ketik 5 kode 6 digit yang salah berturut-turut | "Terlalu banyak percobaan. Coba lagi dalam 5 menit." Kode yang benar pun ditolak selama kunci. Admin menekan **Reset kunci percobaan** (kolom ID dikosongkan) di langkah **Pemantauan**, dan peserta bisa absen lagi. |
-| Kunci menetap | Ulangi 5 tebakan salah sebanyak tiga kali pada satu pembukaan, menunggu tiap jeda kunci 5 menit (sekitar 10 menit) | "Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi." Fasilitator menekan **Putar ulang kode**, dan peserta bisa absen lagi. |
+| Kunci menetap | Ulangi 5 tebakan salah sebanyak tiga kali pada satu pembukaan, menunggu tiap jeda kunci 5 menit (sekitar 10 menit) | "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen." Fasilitator menekan **Putar ulang kode**, dan peserta bisa absen lagi. |
 | Bukan peserta | Akun tentor atau fasilitator, atau akun tanpa kelas, mencoba absen | "Hanya peserta program ini yang bisa absen." dan "Kelasmu belum ditentukan panitia." |
 | Mode layar bersama | Fasilitator menekan **Mode layar bersama** dan berbagi layar di Meet | Layar hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol. |
 
@@ -402,7 +402,7 @@ Jalankan sesudah S6 dan sebelum S12, selagi program uji masih ada. Cara pakainya
 
 Langkah:
 
-1. Fasilitator membuka `/beranda`, memilih pertemuan berjadwal yang absensinya belum pernah dibuka, lalu menekan **Geser jadwal**. Periksa bahwa dialog menampilkan jadwal sekarang, rentang fase, dan catatan bahwa alasan bisa dibaca semua akun yang sudah terverifikasi.
+1. Fasilitator membuka `/beranda`, memilih pertemuan berjadwal yang absennya belum pernah dibuka, lalu menekan **Geser jadwal**. Periksa bahwa dialog menampilkan jadwal sekarang, rentang fase, dan catatan bahwa alasan bisa dibaca semua akun yang sudah terverifikasi.
 2. Pilih **Tanggal baru** besok (masih di fase yang sama), **Jam mulai (WIB)**, dan **Jam selesai (WIB)**, isi **Alasan (wajib)** "Bentrok dengan ujian sekolah.", lalu tekan **Geser jadwal**.
 3. Peserta kelas itu dan tentornya membuka `/beranda` dan `/jadwal`.
 4. Fasilitator mencoba kasus negatif di dialog yang sama: alasan "Izin", alasan berisi `meet.google.com/abc-defg-hij`, jam mulai sebelum sekarang, tanggal di fase lain, dan jadwal yang sama dengan jadwal sekarang.
@@ -424,7 +424,7 @@ Centang:
 
 - [ ] Fasilitator menggeser dengan alasan, tanda tampil untuk peserta dan tentor
 - [ ] Penolakan alasan dan waktu benar
-- [ ] Tombol tidak ada untuk pertemuan yang absensinya pernah dibuka
+- [ ] Tombol tidak ada untuk pertemuan yang absennya pernah dibuka
 - [ ] Peringatan bentrok tampil dan tidak memblokir
 - [ ] Admin menggeser pertemuan berabsen dengan peringatan
 - [ ] Tanda hilang setelah jadwal diubah lewat **Simpan**
@@ -474,14 +474,14 @@ Langkah:
 
 1. Admin membuat formulir kabar survei untuk peserta dengan **Wajib diisi sebelum sertifikat dibuka**, lalu menerbitkannya.
 2. Admin membuka langkah **Sertifikat**, mengisi **Templat nomor** `{n}/UJI/2026`, menekan **Simpan**, mengisi **Minimal hadir** 1, menekan **Periksa nomor**, mengubah satu baris lewat **Ubah baris**, lalu menekan **Siapkan**.
-3. Admin menekan **Unduh CSV** dan **Unduh QR (ZIP)**, lalu menekan **Tempel link** dan menempel nomor peserta pertama dengan tautan PDF contoh.
+3. Admin menekan **Unduh CSV** dan **Unduh QR (ZIP)**, lalu menekan **Tempel tautan** dan menempel nomor peserta pertama dengan tautan PDF contoh.
 4. Peserta pertama membuka menu akun **Sertifikat saya** sebelum **Sertifikat bisa dibuka** dinyalakan.
 5. Admin menyalakan **Sertifikat bisa dibuka** dan menekan **Simpan**. Peserta pertama menekan **Isi survei dulu**, mengirim survei, lalu menekan **Buka sertifikat**.
 6. Di ponsel yang belum login, pindai salah satu gambar QR dari berkas ZIP dengan kamera.
 7. Di ponsel itu, buka `/v`, ketik kode sertifikat dengan huruf kecil dan spasi, lalu tekan **Periksa**. Ulangi dengan kode yang diubah satu hurufnya.
 8. Admin menekan **Cabut** pada sertifikat peserta kedua dengan alasan, lalu memindai QR peserta kedua lagi.
 9. Admin menekan **Tambah sertifikat tambahan**, mengisi nama pemateri contoh, memilih **Pemateri**, menekan **Simpan** tanpa mencentang persetujuan, lalu mencentang **Orang ini setuju namanya tampil di halaman verifikasi** dan menekan **Simpan dan tambah lagi**. Di dialog berikutnya, admin mengisi nama MC contoh, menekan **Sambungkan ke akun**, memilih akun uji yang tidak terdaftar di program, mencentang persetujuan, lalu menekan **Simpan**.
-10. Admin menempel tautan PDF contoh untuk nomor MC lewat **Tempel link**. Akun uji itu membuka **Sertifikat saya**, lalu menekan **Buka sertifikat**.
+10. Admin menempel tautan PDF contoh untuk nomor MC lewat **Tempel tautan**. Akun uji itu membuka **Sertifikat saya**, lalu menekan **Buka sertifikat**.
 11. Di ponsel yang belum login, buka `/v/<kode>` sertifikat pemateri. Admin lalu menekan **Hapus** pada sertifikat pemateri, dan halaman yang sama dimuat ulang.
 
 Hasil yang diharapkan:
@@ -593,7 +593,7 @@ Jalan `beban-20261203-135649` di produksi: 150 akun, ketiga skenario, sebaran 10
 
 ### Gladi resik dengan orang sungguhan
 
-Alat di atas tidak mewakili ponsel dan jaringan peserta yang beragam. Untuk itu kumpulkan sebanyak mungkin relawan (paling sedikit 30), minta masuk lebih dulu, dan terima mereka sebagai peserta uji berkelas di program "[UJI]". Fasilitator membuka absensi dan membagikan QR lewat **Mode layar bersama**; semua memindai bersamaan setelah hitungan mundur. Dari layar peserta, catat berapa yang melihat "Server sedang sibuk. Coba lagi." atau percobaan ulang. Dari **Ekspor kehadiran**, catat selisih waktu hadir pertama dan terakhir dan jumlah yang tercatat.
+Alat di atas tidak mewakili ponsel dan jaringan peserta yang beragam. Untuk itu kumpulkan sebanyak mungkin relawan (paling sedikit 30), minta masuk lebih dulu, dan terima mereka sebagai peserta uji berkelas di program "[UJI]". Fasilitator membuka absen dan membagikan QR lewat **Mode layar bersama**; semua memindai bersamaan setelah hitungan mundur. Dari layar peserta, catat berapa yang melihat "Server sedang sibuk. Coba lagi." atau percobaan ulang. Dari **Ekspor kehadiran**, catat selisih waktu hadir pertama dan terakhir dan jumlah yang tercatat.
 
 Catat hasil dan kondisinya (jumlah perangkat atau akun, jaringan, nilai `MIN_ABSEN`) di lembar hasil.
 

@@ -23,8 +23,8 @@ class PeringatanBrowser extends StatelessWidget {
     child: Spanduk(
       nada: Nada.sorot,
       ikon: Icons.warning_amber_rounded,
-      judul: 'Buka di Chrome/Safari bila login gagal',
-      pesan: 'Kamu membuka halaman ini dari dalam aplikasi lain. Login sering gagal di sini. Salin tautan halaman ini lalu buka di Chrome atau Safari.',
+      judul: 'Buka di Chrome atau Safari bila gagal masuk',
+      pesan: 'Kamu membuka halaman ini dari dalam aplikasi lain. Masuk dengan Google sering gagal di sini. Salin tautan halaman ini lalu buka di Chrome atau Safari.',
     ),
   );
 }
@@ -241,7 +241,7 @@ class PanelGalatAbsen extends StatelessWidget {
       case AlasanAbsen.absenTutup:
         return seminar
             ? (judul: 'Absen seminar belum dibuka', pesan: 'Absen seminar ini belum dibuka atau sudah ditutup. Tunggu panitia membukanya.')
-            : (judul: 'Absensi belum dibuka', pesan: '${a!.pesan} Tunggu fasilitator membukanya.');
+            : (judul: 'Absen belum dibuka', pesan: '${a!.pesan} Tunggu fasilitator membukanya.');
       case AlasanAbsen.kodeTidakValid:
         return dariToken && !dalamForm
             ? (judul: 'Kode di layar sudah berganti', pesan: 'Pindai ulang kode di layar. Kode berganti tiap sebentar, jadi pindai yang terbaru.')

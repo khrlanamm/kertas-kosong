@@ -26,10 +26,10 @@ const String pesanGeserAlasanPendek = 'Alasan minimal ${Kontrak.batasGeserAlasan
 const String pesanGeserTautanRapat = 'Alasan tidak boleh memuat tautan rapat.';
 const String pesanGeserSama = 'Jadwal baru sama dengan jadwal sekarang.';
 const String pesanGeserLampau = 'Jadwal baru harus setelah sekarang.';
-const String pesanGeserRiwayatPenuh = 'Jadwal pertemuan ini sudah digeser ${Kontrak.batasRiwayatJadwalMaks} kali. Hubungi admin.';
+const String pesanGeserRiwayatPenuh = 'Jadwal pertemuan ini sudah digeser ${Kontrak.batasRiwayatJadwalMaks} kali. Hubungi panitia.';
 
 /// Tombol "Geser jadwal" tampil untuk fasilitator (cermin batas server): program belum berakhir, pertemuan terjadwal,
-/// absensinya belum pernah dibuka, belum ada absen ([jumlahAbsen] 0; null = belum dimuat), dan fase pertemuan belum lewat.
+/// absennya belum pernah dibuka, belum ada absen ([jumlahAbsen] 0; null = belum dimuat), dan fase pertemuan belum lewat.
 bool bolehGeserFasilitator(ProgramBimbel program, Pertemuan p, DateTime sekarang, {required int? jumlahAbsen}) {
   if (!program.aktif(sekarang) || !p.terjadwal || p.selesai == null) return false;
   if (p.bukaKe > 0 || p.absenDibuka || jumlahAbsen != 0) return false;
@@ -263,7 +263,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
           ] else
             const Padding(
               padding: EdgeInsets.only(top: Jarak.s2),
-              child: Spanduk(nada: Nada.bahaya, pesan: 'Fase pertemuan ini tidak ditemukan di program. Hubungi admin.'),
+              child: Spanduk(nada: Nada.bahaya, pesan: 'Fase pertemuan ini tidak ditemukan di program. Hubungi panitia.'),
             ),
           if (_riwayatPenuh) const Padding(padding: EdgeInsets.only(top: Jarak.s3), child: Spanduk(nada: Nada.peringatan, pesan: pesanGeserRiwayatPenuh)),
           const SizedBox(height: Jarak.s4),
@@ -354,7 +354,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
             const Spanduk(
               key: Key('geser-sudah-ada-absen'),
               nada: Nada.peringatan,
-              pesan: 'Pertemuan ini sudah punya absen atau absensinya pernah dibuka. Absen yang sudah masuk tidak berubah; periksa lagi bila perlu.',
+              pesan: 'Pertemuan ini sudah punya absen atau absennya pernah dibuka. Absen yang sudah masuk tidak berubah; periksa lagi bila perlu.',
             ),
           ],
           if (hasil.peringatan.isNotEmpty) ...[
@@ -369,7 +369,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
                   for (final b in hasil.peringatan)
                     Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text(teksBentrok(b, widget.program, slot))),
                   const SizedBox(height: Jarak.s2),
-                  const Text('Jadwal tetap tersimpan. Geser lagi atau hubungi admin bila tabrakan ini perlu dibereskan.'),
+                  const Text('Jadwal tetap tersimpan. Geser lagi atau hubungi panitia bila tabrakan ini perlu dibereskan.'),
                 ],
               ),
             ),

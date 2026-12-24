@@ -1713,7 +1713,7 @@ export interface KeluaranPresensiGeserJadwal {
   selesaiMs: number;
   /** Bentrok yang melibatkan pertemuan ini sesudah digeser (tidak memblokir). */
   peringatan: PeringatanBentrok[];
-  /** Hanya untuk admin: pertemuan ini sudah punya absen atau absensinya pernah dibuka (penggeseran tetap disimpan). */
+  /** Hanya untuk admin: pertemuan ini sudah punya absen atau absennya pernah dibuka (penggeseran tetap disimpan). */
   sudahAdaAbsen: boolean;
 }
 

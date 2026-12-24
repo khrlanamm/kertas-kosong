@@ -276,7 +276,7 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 
 ### Hari kelas
 
-1. Admin mengisi jadwal (`aturJadwal`). Fasilitator slot (sebelum absensi pernah dibuka) atau admin menggeser satu pertemuan dengan alasan (`kelolaPresensi.geserJadwal`); riwayatnya tersimpan di pertemuan. Fasilitator memasang tautan Meet (`meet`) dan, sesudah kelas, rekaman (`pertemuan.linkRekaman`).
+1. Admin mengisi jadwal (`aturJadwal`). Fasilitator slot (sebelum absen pernah dibuka) atau admin menggeser satu pertemuan dengan alasan (`kelolaPresensi.geserJadwal`); riwayatnya tersimpan di pertemuan. Fasilitator memasang tautan Meet (`meet`) dan, sesudah kelas, rekaman (`pertemuan.linkRekaman`).
 2. Fasilitator memanggil `kelolaPresensi` dengan aksi `buka`: server membuat rahasia acak baru di `rahasia/kunci`.
 3. Layar QR memanggil `kodeAbsen` dan memutar kode secara lokal menurut jam server.
 4. Peserta memindai QR atau mengetik kode 6 digit; `absen` memeriksa pemanggil, jendela waktu, dan kode, lalu satu transaksi membuat catatan hadir dan menambah skor.

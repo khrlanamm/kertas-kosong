@@ -241,7 +241,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       await ref.read(unduhTeksProvider)(namaBerkasCsv(p.judul, p.bimbel ? peran.label : null), csvPendaftar(daftar, program: p, peran: peran), mime: 'text/csv');
       if (mounted) tampilkanPesan(context, 'Berkas CSV diunduh (${daftar.length} baris).');
     } catch (_) {
-      if (mounted) tampilkanPesan(context, 'Berkas CSV belum bisa diunduh di perangkat ini. Coba dari peramban web.', galat: true);
+      if (mounted) tampilkanPesan(context, 'Berkas CSV belum bisa diunduh di perangkat ini. Coba lewat browser.', galat: true);
     }
   }
 

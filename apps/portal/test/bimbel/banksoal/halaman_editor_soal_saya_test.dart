@@ -188,7 +188,7 @@ void main() {
       expect(t.payload['pembahasan'], '3 + 4 = 7');
       expect(((t.payload['opsi'] as List).map((o) => (o as Map)['teks'])), ['5', '6', '7', '8', '9']);
       expect(h.lokasi, '/soal-saya');
-      expect(find.text('Soal diajukan ke admin.'), findsOneWidget);
+      expect(find.text('Soal diajukan ke panitia.'), findsOneWidget);
     });
 
     testWidgets('bacaan diisi menjadi stimulus {judul, teks}', (tester) async {
@@ -282,8 +282,8 @@ void main() {
     });
 
     for (final (nama, butir, pesan) in [
-      ('diajukan', _diajukan, 'Soal ini sedang diperiksa admin dan tidak bisa diubah dulu.'),
-      ('disetujui', _disetujui, 'Soal ini sudah disetujui admin dan tidak bisa diubah.'),
+      ('diajukan', _diajukan, 'Soal ini sedang diperiksa panitia dan tidak bisa diubah dulu.'),
+      ('disetujui', _disetujui, 'Soal ini sudah disetujui panitia dan tidak bisa diubah.'),
     ]) {
       testWidgets('$nama: hanya baca, tanpa tombol simpan, ajukan, dan hapus', (tester) async {
         final b = butir();
@@ -541,7 +541,7 @@ void main() {
           final h = await telusuriSemua(tester);
           expect(h.teks, containsAll([
             'Disetujui',
-            'Soal ini sudah disetujui admin dan tidak bisa diubah.',
+            'Soal ini sudah disetujui panitia dan tidak bisa diubah.',
             'Pratinjau (seperti dilihat peserta, dengan kunci)',
             'Berapakah 2 + 2?',
             'Dua ditambah dua sama dengan empat.',

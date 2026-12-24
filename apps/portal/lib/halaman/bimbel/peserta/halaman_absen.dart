@@ -53,7 +53,7 @@ String _labelPertemuan(ProgramBimbel? program, String id) {
 
 /// Halaman absen (`/absen?p&s&k`). Bila p, s, dan k ada dan pengguna sudah masuk, absen dikirim OTOMATIS satu kali
 /// (percobaan ulang 3x untuk galat sementara; "sudah absen" dianggap sukses). Tanpa k, peserta mengetik kode 6 digit
-/// dengan pertemuan dari parameter s atau dipilih dari absensi yang sedang dibuka. Token tidak pernah ditampilkan,
+/// dengan pertemuan dari parameter s atau dipilih dari absen yang sedang dibuka. Token tidak pernah ditampilkan,
 /// dicatat, atau disimpan: begitu terbaca ke memori, alamat diganti menjadi `/absen?p&s` tanpa k (juga di riwayat peramban).
 ///
 /// Absen seminar memakai alamat tanpa s (`/absen?p&k` dari QR, `/absen?p` untuk kode 6 digit). Jenis program baru
@@ -666,7 +666,7 @@ class _DaftarPertemuanTerbuka extends ConsumerWidget {
       skipLoadingOnReload: true,
       loading: () {
         padaEfektif(dipilih);
-        return const Memuat(pesan: 'Memuat absensi yang dibuka');
+        return const Memuat(pesan: 'Memuat absen yang dibuka');
       },
       error: (e, _) {
         padaEfektif(dipilih);
@@ -687,7 +687,7 @@ class _DaftarPertemuanTerbuka extends ConsumerWidget {
         padaEfektif(terpilih);
         if (terbuka.isEmpty) {
           return Spanduk(
-            pesan: 'Belum ada absensi yang dibuka. Tunggu fasilitator membuka absen, lalu muat ulang daftar ini.',
+            pesan: 'Belum ada absen yang dibuka. Tunggu fasilitator membukanya, lalu muat ulang daftar ini.',
             ikon: Icons.hourglass_empty_rounded,
             aksi: OutlinedButton.icon(onPressed: () => ref.invalidate(pertemuanProgramProvider(programId)), icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
           );

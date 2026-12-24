@@ -875,7 +875,7 @@ void main() {
       final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
       p.unduh.galat = UnsupportedError('hanya web');
       await ketukDi(tester, find.text('Unduh CSV (3)'));
-      expect(find.text('Berkas CSV belum bisa diunduh di perangkat ini. Coba dari peramban web.'), findsOneWidget);
+      expect(find.text('Berkas CSV belum bisa diunduh di perangkat ini. Coba lewat browser.'), findsOneWidget);
     });
   });
 

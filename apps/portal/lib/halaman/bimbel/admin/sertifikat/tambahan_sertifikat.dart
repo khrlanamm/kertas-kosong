@@ -23,7 +23,7 @@ const pesanSetujuTampil = 'Centang persetujuan bahwa orang ini setuju namanya ta
 
 /// Bagian "Sertifikat tambahan" langkah Sertifikat (A-157): sertifikat untuk orang yang tidak mendaftar di program, misalnya
 /// pemateri, MC, moderator, atau panitia. Satu orang per simpan (`sertifikatTambahan`), nomor dari templat program yang
-/// sama. Hasilnya ikut daftar sertifikat di bawahnya (CSV, QR, tempel link, ubah, cabut, hapus).
+/// sama. Hasilnya ikut daftar sertifikat di bawahnya (CSV, QR, tempel tautan, ubah, cabut, hapus).
 class PanelSertifikatTambahan extends ConsumerStatefulWidget {
   const PanelSertifikatTambahan({super.key, required this.program, required this.templat, this.aktif = true});
 
@@ -308,7 +308,7 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
               title: const Text('Orang ini setuju namanya tampil di halaman verifikasi'),
               subtitle: _dicoba && !_setuju
                   ? Text(pesanSetujuTampil, style: tema.bodySmall?.copyWith(color: Warna.salah))
-                  : const Text('Halaman verifikasi bisa dibuka siapa pun yang memindai QR sertifikat, tanpa login.'),
+                  : const Text('Halaman verifikasi bisa dibuka siapa pun yang memindai QR sertifikat, tanpa perlu masuk.'),
             ),
           ],
         ),

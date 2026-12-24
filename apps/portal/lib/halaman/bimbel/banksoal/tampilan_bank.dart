@@ -51,5 +51,5 @@ class KotakCatatanAdmin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Spanduk(nada: Nada.bahaya, ikon: Icons.rate_review_outlined, judul: 'Catatan dari admin', pesan: catatan);
+      Spanduk(nada: Nada.bahaya, ikon: Icons.rate_review_outlined, judul: 'Catatan dari panitia', pesan: catatan);
 }

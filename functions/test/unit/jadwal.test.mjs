@@ -210,7 +210,7 @@ describe("jendelaBukaAbsen", () => {
     assert.deepEqual(jendelaBukaAbsen(pt, mulai - sebelum, false), { boleh: true });
     const h = jendelaBukaAbsen(pt, mulai - sebelum - 1, false);
     assert.equal(h.boleh, false);
-    assert.equal(h.alasan, "Absensi baru bisa dibuka 60 menit sebelum kelas.");
+    assert.equal(h.alasan, "Absen baru bisa dibuka 60 menit sebelum kelas.");
   });
 
   test("fasilitator: di tengah kelas boleh; tepat selesai + 180 menit boleh, 1 ms sesudahnya tidak", () => {
@@ -236,7 +236,7 @@ describe("jendelaBukaAbsen", () => {
       ]) {
         const h = jendelaBukaAbsen(tanpa, mulai, admin);
         assert.equal(h.boleh, false);
-        assert.equal(h.alasan, "Jadwal pertemuan belum diatur admin.");
+        assert.equal(h.alasan, "Jadwal pertemuan belum diatur panitia.");
       }
     }
   });
@@ -296,7 +296,7 @@ describe("jendelaManual", () => {
     for (const admin of [true, false]) {
       const h = jendelaManual({ mulaiMs: null, selesaiMs: null }, mulai, admin, hari);
       assert.equal(h.boleh, false);
-      assert.equal(h.alasan, "Jadwal pertemuan belum diatur admin.");
+      assert.equal(h.alasan, "Jadwal pertemuan belum diatur panitia.");
     }
   });
 });

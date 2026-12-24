@@ -154,7 +154,7 @@ describe("tanpaGalatMentah: galat di luar kontrak tidak sampai ke log kerangka d
 
   test("HttpsError (galat kontrak) diteruskan apa adanya tanpa log; hasil sukses diteruskan", async (t) => {
     const catat = t.mock.method(logger, "error", () => undefined);
-    const kontrak = new HttpsError("failed-precondition", "Absensi belum dibuka atau sudah ditutup.", { alasan: "absenTutup" });
+    const kontrak = new HttpsError("failed-precondition", "Absen belum dibuka atau sudah ditutup.", { alasan: "absenTutup" });
     await assert.rejects(
       G.tanpaGalatMentah("absen", async () => {
         throw kontrak;

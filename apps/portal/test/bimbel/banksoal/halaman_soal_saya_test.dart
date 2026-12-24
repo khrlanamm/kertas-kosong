@@ -95,7 +95,7 @@ void main() {
       expect(find.text('Pengetahuan Kuantitatif'), findsNWidgets(3));
       expect(find.text('Penalaran Matematika'), findsWidgets);
       expect(find.text('· Pilihan ganda'), findsNWidgets(4));
-      expect(find.text('Catatan dari admin'), findsOneWidget);
+      expect(find.text('Catatan dari panitia'), findsOneWidget);
       expect(find.text('Kunci jawaban keliru, periksa lagi.'), findsOneWidget);
       // Terbaru dulu.
       final y = [for (final t in ['pecahan', 'aljabar', 'geometri', 'statistika']) tester.getTopLeft(find.textContaining(t)).dy];
@@ -175,7 +175,7 @@ void main() {
             'Soal draf tentang pecahan',
             'Soal diajukan tentang aljabar',
             'Soal revisi tentang geometri',
-            'Catatan dari admin',
+            'Catatan dari panitia',
             'Kunci jawaban keliru, periksa lagi.',
             'Soal disetujui tentang statistika',
           ]));

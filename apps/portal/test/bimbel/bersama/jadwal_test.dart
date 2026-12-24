@@ -92,7 +92,7 @@ void main() {
     testWidgets('semua status tampil dengan teks', (tester) async {
       await _pasang(tester);
       await _lihatSemua(tester);
-      for (final s in ['Belum dijadwalkan', 'Terjadwal', 'Berlangsung', 'Absen terbuka', 'Selesai']) {
+      for (final s in ['Belum dijadwalkan', 'Terjadwal', 'Sedang berlangsung', 'Absen terbuka', 'Selesai']) {
         expect(find.text(s), findsWidgets, reason: s);
       }
       expect(find.text('Jadwal belum ditentukan'), findsOneWidget);

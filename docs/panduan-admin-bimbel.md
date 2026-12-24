@@ -231,12 +231,12 @@ Alasan dan jadwal semula bisa dibaca semua akun portal yang sudah terverifikasi,
 
 Fasilitator menggeser dari **Beranda fasilitator**:
 
-1. Di kartu pertemuan tekan **Geser jadwal**. Tombol ini hanya ada selama pertemuan sudah berjadwal, absensinya belum pernah dibuka, belum ada absen, fasenya belum lewat, dan program belum berakhir.
+1. Di kartu pertemuan tekan **Geser jadwal**. Tombol ini hanya ada selama pertemuan sudah berjadwal, absennya belum pernah dibuka, belum ada absen, fasenya belum lewat, dan program belum berakhir.
 2. Pilih **Tanggal baru**, **Jam mulai (WIB)**, dan **Jam selesai (WIB)**. Jadwal baru harus di dalam rentang fase pertemuan itu, lamanya 15 menit sampai 6 jam, mulai setelah sekarang, dan berbeda dari jadwal sekarang.
 3. Isi **Alasan (wajib)**, minimal 5 karakter.
-4. Tekan **Geser jadwal**. Bila jadwal baru bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jadwal baru bertabrakan". Jadwalnya tetap tersimpan; geser lagi atau hubungi admin.
+4. Tekan **Geser jadwal**. Bila jadwal baru bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jadwal baru bertabrakan". Jadwalnya tetap tersimpan; geser lagi atau hubungi panitia.
 
-Riwayat geser satu pertemuan menyimpan paling banyak 20 geser (dari fasilitator dan admin). Bila riwayatnya sudah 20, atau absensinya sudah pernah dibuka, fasilitator diminta menghubungi admin.
+Riwayat geser satu pertemuan menyimpan paling banyak 20 geser (dari fasilitator dan admin). Bila riwayatnya sudah 20, atau absennya sudah pernah dibuka, fasilitator diminta menghubungi panitia.
 
 Admin menggeser dari langkah **Jadwal**: ketuk sel yang sudah berjadwal dan belum diubah di layar, lalu tekan **Geser dengan alasan**. Isiannya sama, tetapi admin boleh memilih waktu yang sudah lewat (misalnya untuk mencatat jam kelas yang sebenarnya) dan boleh menggeser pertemuan yang sudah punya absen. Untuk pertemuan seperti itu layar mengingatkan bahwa absennya sudah ada; absen yang sudah masuk tidak berubah. Bila riwayatnya sudah 20, geser admin membuang geser yang paling lama.
 
@@ -257,12 +257,12 @@ Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan taut
 ### 9.3 Absen QR
 
 1. Di kartu pertemuan tekan **Buka layar QR**. Admin bisa membukanya dari langkah **Pemantauan**.
-2. Tekan **Buka absensi** (setelah ditutup: **Buka absensi lagi**). Fasilitator bisa membukanya mulai 60 menit sebelum kelas dimulai sampai 3 jam setelah kelas selesai; admin tanpa batas waktu. Pertemuan yang belum berjadwal tidak bisa dibuka.
+2. Tekan **Buka absen** (setelah ditutup: **Buka absen lagi**). Fasilitator bisa membukanya mulai 60 menit sebelum kelas dimulai sampai 3 jam setelah kelas selesai; admin tanpa batas waktu. Pertemuan yang belum berjadwal tidak bisa dibuka.
 3. Layar menampilkan kode QR besar, kode 6 digit di bawahnya ("Atau ketik kode ini"), dan hitung mundur pergantian kode. Kode berganti tiap 60 detik (bawaan, bisa diubah di langkah **Poin**). Absen tetap terbuka 120 menit sejak dibuka (bawaan).
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen lalu mengetik kode 6 digit.
 5. **Mode layar bersama** hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol, jadi aman dibagikan lewat layar Meet. Keluar dengan ikon di pojok kanan atas ("Keluar dari mode layar bersama").
 6. **Putar ulang kode** mematikan kode yang sedang tampil. Pakai bila kode bocor atau peserta terkunci karena terlalu banyak percobaan. Yang sudah absen tidak terpengaruh.
-7. **Tutup absensi** menghentikan absen. Yang sudah absen tetap tercatat.
+7. **Tutup absen** menghentikan absen. Yang sudah absen tetap tercatat.
 
 ### 9.4 Daftar hadir, bonus, dan hadir manual
 
@@ -293,7 +293,7 @@ Di hari acara:
 
 1. Buka langkah **Absen**, lalu tekan **Buka absen**. Absen terbuka 4 jam sejak dibuka. Baris keadaan di atas tombol menunjukkan sampai jam berapa.
 2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Ikon info di samping tombol itu menjelaskan mode ini. Keluar dengan ikon di pojok kanan atas. Di ponsel, tombol **Buka absen** dan **Tutup absen** ada di atas QR, jadi bisa ditekan tanpa menggulir.
-3. Di perangkat kedua, buka langkah **Absen** (atau **Buka layar QR** tanpa mode layar bersama). Angka "X dari Y peserta sudah hadir", rincian cara hadir (QR, kode, dicatat admin), dan daftar **Belum hadir** berubah sendiri setiap ada yang absen.
+3. Di perangkat kedua, buka langkah **Absen** (atau **Buka layar QR** tanpa mode layar bersama). Angka "X dari Y peserta sudah hadir", rincian cara hadir (QR, kode, dicatat panitia), dan daftar **Belum hadir** berubah sendiri setiap ada yang absen.
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen di portal dan mengetik kode 6 digit dari layar.
 5. Peserta yang tidak bisa memindai: cari namanya di kolom pencarian, lalu tekan **Tandai hadir**. Pendaftar yang masih menunggu tampil dengan petunjuk "Terima dulu di langkah Pendaftar" dan belum bisa ditandai.
 6. Hadir yang salah: buka filter **Sudah hadir**, lalu tekan **Hapus hadir** pada nama itu dan konfirmasi.
@@ -514,7 +514,7 @@ Absen QR dirancang supaya sulit disalahgunakan, tetapi tidak bisa menutup semua 
 
 - Peserta yang sedang hadir selalu bisa meneruskan tangkapan layar atau membacakan kode kepada temannya selama kodenya masih berlaku. Ini tidak bisa dicegah sepenuhnya.
 - Yang dilakukan sistem: kode berganti tiap 60 detik (bawaan) dan hanya berlaku sekitar 1 sampai 2 menit sejak tampil; kode tiap pembukaan berbeda dan tidak bisa dipakai di pertemuan lain; setelah 5 kali salah kode 6 digit berturut-turut, peserta dikunci 5 menit, dan paling banyak 15 tebakan per pembukaan; hanya peserta diterima berkelas yang bisa absen. Salah memindai QR (token) tidak dihitung sebagai tebakan.
-- Yang bisa dilakukan panitia: **Putar ulang kode**, **Tutup absensi**, **Tambah hadir manual**, **Hapus hadir**, dan memeriksa waktu absen di **Ekspor kehadiran** untuk mencari yang janggal.
+- Yang bisa dilakukan panitia: **Putar ulang kode**, **Tutup absen**, **Tambah hadir manual**, **Hapus hadir**, dan memeriksa waktu absen di **Ekspor kehadiran** untuk mencari yang janggal.
 - Peserta yang belum login akan diminta masuk dulu, lalu otomatis kembali ke halaman absen. Minta peserta membuka portal dan masuk sebelum kelas dimulai.
 - Browser di dalam aplikasi lain (misalnya Instagram, TikTok, atau WhatsApp) sering menolak login Google. Bila itu terjadi, salin tautan halaman lalu buka di Chrome atau Safari. Portal tidak punya pemindai kamera di dalam aplikasi: pakai kamera ponsel bawaan.
 - Peserta yang mengikuti Meet dari ponsel yang sama tidak bisa memindai layar yang sama. Mereka memakai tombol **Absen** di berandanya dan mengetik kode 6 digit yang dibacakan atau ditampilkan di Meet.
@@ -527,10 +527,10 @@ Lihat pesan yang tampil di layar peserta:
 
 | Pesan | Penyebab dan tindakan |
 |---|---|
-| Absensi belum dibuka atau sudah ditutup. | Fasilitator belum membuka, sudah menutup, atau waktu absen sudah habis. Buka lewat **Buka absensi** atau **Buka absensi lagi**. |
+| Absen belum dibuka atau sudah ditutup. | Fasilitator belum membuka, sudah menutup, atau waktu absen sudah habis. Buka lewat **Buka absen** atau **Buka absen lagi**. |
 | Kode tidak valid atau sudah kedaluwarsa. | Kode sudah berganti, tangkapan layar lama (lebih dari 2 menit), atau salah ketik. Pindai atau ketik kode yang sedang tampil. |
 | Terlalu banyak percobaan. Coba lagi dalam N menit. | Kunci sementara 5 menit setelah 5 kali salah. Tunggu, atau reset lewat **Reset kunci percobaan** di langkah **Pemantauan**. |
-| Terlalu banyak percobaan. Minta fasilitator membuka ulang absensi. | Kunci menetap. Fasilitator menekan **Putar ulang kode**, atau admin reset di langkah **Pemantauan**. |
+| Terlalu banyak percobaan. Minta fasilitator membuka ulang absen. | Kunci menetap. Fasilitator menekan **Putar ulang kode**, atau admin reset di langkah **Pemantauan**. |
 | Hanya peserta program ini yang bisa absen. | Akun bukan peserta yang diterima di program ini: belum diterima, di program lain, atau tentor atau fasilitator. |
 | Kelasmu belum ditentukan panitia. | Peserta sudah diterima tetapi belum punya kelas. Atur kelas di langkah **Pendaftar** (**Bagi kelas otomatis** atau **Simpan kelas**). |
 | Program ini sudah tidak aktif. | Program sudah selesai atau melewati tanggal berakhir. |
@@ -594,7 +594,7 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 1. Masalah operasional harian (pendaftar, jadwal, tautan, absen): panitia program lebih dulu, memakai panduan ini.
 2. Masalah yang tidak terpecahkan: kirim laporan ke pemilik portal atau pengembang dengan format di bagian akhir [uji-coba-desember.md](uji-coba-desember.md) (judul, langkah, harapan, kenyataan, perangkat, jam, tangkapan layar tanpa data pribadi). Sebutkan program, pertemuan, jam kejadian (WIB), dan pesan galat yang tampil.
 3. Permintaan peserta atau wali (salinan data, koreksi, penghapusan, penurunan rekaman, atau penarikan izin foto), atau alumni dan konselor jurusan yang ingin datanya di Konsultasi Jurusan diubah atau dihapus: terima lewat email komunitas yang tercantum di halaman Kontak website (diatur di `apps/web/src/config/site.ts`), catat program dan pertemuannya, lalu tindak lanjuti dengan bagian 11 dan 12. Satu pengurus yang ditunjuk mengecek email ini setiap hari, karena kebijakan privasi di halaman `/privasi` menjanjikan tindak lanjut paling lambat 3 × 24 jam setelah email diterima. Bila izin foto ditarik, turunkan unggahan di media sosial komunitas dalam batas waktu yang sama.
-4. Dugaan kebocoran data atau penyalahgunaan akun: hentikan dulu aksesnya (**Tutup absensi**, **Turunkan rekaman**, atau kembalikan pendaftar ke menunggu), lalu segera hubungi pemilik portal.
+4. Dugaan kebocoran data atau penyalahgunaan akun: hentikan dulu aksesnya (**Tutup absen**, **Turunkan rekaman**, atau kembalikan pendaftar ke menunggu), lalu segera hubungi pemilik portal.
 
 ## 19. Konsultasi Jurusan
 
@@ -691,7 +691,7 @@ Langkah kerja:
 7. Tekan **Unduh QR (ZIP)**. Isinya satu gambar QR per sertifikat (PNG, paling kecil 600 piksel, dengan tepi putih), dinamai dari nomor sertifikatnya.
 8. Di Canva, buat desain sertifikat lalu pakai fitur "Bulk create" dengan berkas CSV tadi: hubungkan kolom nama, nomor, peran, keterangan, periode, dan tanggal ke teks di desain, dan pasang gambar QR yang namanya sama dengan nomornya. Unduh hasilnya sebagai PDF per orang.
 9. Unggah PDF ke satu folder Google Drive. Atur aksesnya "Siapa saja yang memiliki link" sebagai Pelihat, supaya pemegang bisa membukanya tanpa meminta akses.
-10. Tekan **Tempel link**. Tempel satu baris per sertifikat: nomor atau kode, lalu tautan berkasnya, dipisah koma, titik koma, atau tab (dua kolom yang disalin dari Google Sheets bisa langsung ditempel). Baris judul kolom dilewati. Portal menampilkan berapa baris yang cocok dan alasan baris yang tidak cocok sebelum disimpan. Tautan harus diawali `https://`.
+10. Tekan **Tempel tautan**. Tempel satu baris per sertifikat: nomor atau kode, lalu tautan berkasnya, dipisah koma, titik koma, atau tab (dua kolom yang disalin dari Google Sheets bisa langsung ditempel). Baris judul kolom dilewati. Portal menampilkan berapa baris yang cocok dan alasan baris yang tidak cocok sebelum disimpan. Tautan harus diawali `https://`.
 11. Setelah semua tautan ditempel, nyalakan **Sertifikat bisa dibuka** lalu tekan **Simpan**.
 
 Memperbaiki dan mencabut:
@@ -708,7 +708,7 @@ Sertifikat tambahan (untuk orang yang tidak mendaftar):
 4. Tanyakan dulu kepada orang itu, lalu centang **Orang ini setuju namanya tampil di halaman verifikasi**. Tanpa centang, sertifikat tidak bisa disimpan.
 5. Tekan **Simpan**, atau **Simpan dan tambah lagi** untuk langsung mengisi orang berikutnya.
 
-Sertifikat tambahan tampil di **Sertifikat yang sudah disiapkan** dengan label **Tambahan**, dan ikut CSV, QR (ZIP), **Tempel link**, **Ubah**, dan **Cabut** seperti sertifikat lain. Yang berbeda:
+Sertifikat tambahan tampil di **Sertifikat yang sudah disiapkan** dengan label **Tambahan**, dan ikut CSV, QR (ZIP), **Tempel tautan**, **Ubah**, dan **Cabut** seperti sertifikat lain. Yang berbeda:
 
 - Tidak ada survei wajib. **Sertifikat bisa dibuka** dan tautan berkas tetap berlaku untuk yang tersambung ke akun.
 - Ikon akun di barisnya menyambungkan ke akun lain atau memutuskan sambungan.

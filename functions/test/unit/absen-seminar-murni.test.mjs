@@ -109,7 +109,7 @@ describe("periksaPrasyaratSeminar (langkah 3 sampai 6, cermin program)", () => {
     ]) {
       const g = prasyarat({ program: program(u) });
       galatAlasan(g, "absenTutup");
-      assert.equal(g.pesan, "Absensi belum dibuka atau sudah ditutup.", JSON.stringify(u));
+      assert.equal(g.pesan, "Absen belum dibuka atau sudah ditutup.", JSON.stringify(u));
     }
     assert.equal(prasyarat({ program: program({ absenSampai: stempel(T0 + 1) }) }), null, "satu milidetik sebelum batas masih terbuka");
   });
@@ -448,7 +448,7 @@ describe("siapkanKodeAbsenSeminar", () => {
       assert.deepEqual(siapkan({ program: p, rahasia: null }).galat, { kode: "failed-precondition", pesan: "Program ini sudah tidak aktif.", alasan: "programTidakAktif" });
     }
     for (const r of [null, rahasia({ dibuka: false }), rahasia({ absenSampai: stempel(T0) }), rahasia({ bukaKe: 0 })]) {
-      assert.deepEqual(siapkan({ rahasia: r }).galat, { kode: "failed-precondition", pesan: "Absensi belum dibuka atau sudah ditutup.", alasan: "absenTutup" });
+      assert.deepEqual(siapkan({ rahasia: r }).galat, { kode: "failed-precondition", pesan: "Absen belum dibuka atau sudah ditutup.", alasan: "absenTutup" });
     }
   });
 });
