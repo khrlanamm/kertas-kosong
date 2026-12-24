@@ -169,13 +169,14 @@ Centang:
 Langkah:
 
 1. Langkah **Jadwal**: tekan **Isian cepat**, pilih **Berurutan** untuk fase 1 (tanggal awal, jam mulai, durasi), **Lihat pratinjau**, **Terapkan**, lalu **Simpan**.
-2. Isi fase 2 dan 3 dengan **Salin dari fase lain**, dan coba **Samakan kelas**.
+2. Isi fase 2 dan 3 dengan **Salin dari fase lain**, dan coba **Samakan kelas**: selisih bawaannya selama satu pertemuan. Ganti menjadi 0, tekan **Lihat pratinjau**, lalu tekan **Batal**.
 3. Pastikan ringkasan menunjukkan "42 dari 42 pertemuan sudah berjadwal".
 4. Buat bentrok sengaja: jadwalkan mapel yang sama di kelas A dan kelas B pada jam yang sama, lalu dua mapel di kelas yang sama bersamaan. Tekan **Simpan**.
 5. Atur satu pertemuan fase 1 pada waktu sekarang (mulai sedikit lebih awal dari sekarang dan selesai beberapa jam lagi) untuk S5 sampai S7.
 
 Hasil yang diharapkan:
 
+- Pratinjau dengan selisih 0 menulis "Ada N jadwal yang bertabrakan bila diterapkan." bila fasilitator mapelnya sama, dan **Terapkan** tetap bisa ditekan.
 - Muncul "Ada N jadwal yang bertabrakan" dengan dua jenis kalimat: kelas yang sama punya dua pertemuan bersamaan, dan seorang pengajar mengajar dua pertemuan pada waktu yang sama. Penyimpanan tetap berhasil dan mengetuk barisnya menyorot sel terkait.
 - Negatif: tanggal di luar rentang fase ditolak dengan "Waktu di luar rentang <nama fase>."; jam selesai sebelum jam mulai ditolak dengan "Jam selesai harus setelah jam mulai."; durasi di bawah 15 menit atau di atas 6 jam ditolak dengan "Durasi pertemuan harus 15 menit sampai 6 jam."
 - Mengubah tanggal fase sehingga pertemuan terjadwal keluar rentang menghasilkan catatan "Tersimpan, dengan catatan dari server" dan jadwal tidak berubah otomatis.

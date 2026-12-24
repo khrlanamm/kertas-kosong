@@ -153,6 +153,12 @@ Finder sel(String id) => find.byKey(Key('sel-$id'));
 List<Object?> itemTerkirim(FakeFungsiBimbel f) =>
     f.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramAturJadwal).last.data['pertemuan']! as List<Object?>;
 
+/// Slot Mapel PU kelas A dan B dengan fasilitator yang sama.
+final slotSefasilitator = [
+  for (final k in ['A', 'B'])
+    Slot(id: '${k}_pu', kelas: k, mapel: 'pu', fasilitator: const [Orang(uid: 'f1', nama: 'Bu Rina')], fasilitatorUid: const ['f1']),
+];
+
 /// Satu jadwal dua jam dari jam 8 pada tanggal [hari] Maret.
 (DateTime, DateTime) duaJam(int hari, {int jam = 8}) => (wib(3, hari, jam), wib(3, hari, jam + 2));
 
@@ -957,6 +963,30 @@ void main() {
       expect(find.byKey(const Key('ringkasan-pratinjau')), findsNothing);
     });
 
+    testWidgets('berurutan: jam mulai yang membuat kelas terakhir lewat tengah malam ditolak sampai dimajukan (A-207)', (tester) async {
+      final s = siapkan(
+        pemilih: pemilihPalsu(jam: [const TimeOfDay(hour: 22, minute: 30), const TimeOfDay(hour: 19, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.byType(TombolIsian).at(1));
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      expect(
+        tester.widget<Text>(find.byKey(const Key('galat-isian'))).data,
+        '2 kelas x 120 menit mulai 22.30 selesai lewat tengah malam. Majukan jam mulai atau kurangi durasinya.',
+      );
+      expect(find.byKey(const Key('ringkasan-pratinjau')), findsNothing);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Terapkan')).onPressed, isNull);
+
+      await ketuk(tester, find.byType(TombolIsian).at(1));
+      expect(find.byKey(const Key('galat-isian')), findsNothing);
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      expect(find.text('14 pertemuan akan diisi.'), findsOneWidget);
+      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 21.00-23.00 WIB'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Terapkan')).onPressed, isNotNull);
+    });
+
     testWidgets('salin dari fase lain bergeser 14 hari dan menampilkan pratinjau', (tester) async {
       final s = siapkan(daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : (id == 'B_pu_1' ? duaJam(2, jam: 13) : null)));
       await tampil(tester, s);
@@ -997,7 +1027,7 @@ void main() {
       await ketuk(tester, find.text('Samakan kelas'));
       await ketuk(tester, find.text('Lihat pratinjau'));
       expect(find.text('2 pertemuan akan diisi.'), findsOneWidget);
-      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 08.00-10.00 WIB'), findsOneWidget);
+      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 10.00-12.00 WIB'), findsOneWidget);
       await ketuk(tester, find.widgetWithText(FilledButton, 'Terapkan'));
       expect(find.text('Simpan (2 perubahan)'), findsOneWidget);
       expect(find.descendant(of: sel('B_ppu_1'), matching: find.text('Sel, 2 Mar 2027')), findsOneWidget);
@@ -1009,11 +1039,100 @@ void main() {
       await tester.pumpAndSettle();
       await ketuk(tester, find.byKey(const Key('isian-cepat')));
       await ketuk(tester, find.text('Samakan kelas'));
-      await tester.enterText(find.widgetWithText(TextField, '0'), '120');
+      await tester.enterText(find.widgetWithText(TextField, '120'), '180');
       await tester.pumpAndSettle();
       await ketuk(tester, find.text('Lihat pratinjau'));
       expect(find.text('1 pertemuan akan diisi (1 menggantikan jadwal yang ada).'), findsOneWidget);
-      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 10.00-12.00 WIB'), findsOneWidget);
+      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 11.00-13.00 WIB'), findsOneWidget);
+    });
+
+    testWidgets('samakan kelas: selisih bawaannya lama satu pertemuan, jadi fasilitator kedua kelas tidak bentrok (A-207)', (tester) async {
+      final s = siapkan(slot: slotSefasilitator, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? (wib(3, 1, 8), wib(3, 1, 9, 30)) : null));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Samakan kelas'));
+      expect(
+        find.text('Bawaan: lama satu pertemuan, supaya fasilitator yang memegang kedua kelas tidak bentrok. 0 = jam sama.'),
+        findsOneWidget,
+      );
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 09.30-11.00 WIB'), findsOneWidget);
+      expect(find.textContaining('bertabrakan bila diterapkan'), findsNothing);
+    });
+
+    testWidgets('samakan kelas: selisih dihitung ulang saat kelas sumber diganti, kecuali angkanya sudah diketik (A-207)', (tester) async {
+      final s = siapkan(
+        daftar: semuaPertemuan(
+          isi: (id) => switch (id) {
+            // Pertemuan pertama kelas A menurut waktunya, bukan urutan mapelnya.
+            'A_pu_1' => duaJam(3),
+            'A_ppu_1' => (wib(3, 1, 8), wib(3, 1, 9, 30)),
+            'B_pu_1' => (wib(3, 1, 13), wib(3, 1, 14)),
+            _ => null,
+          },
+        ),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Samakan kelas'));
+      Future<void> pilihSumber(String kelas) async {
+        await ketuk(tester, find.byType(DropdownButtonFormField<String>));
+        await tester.tap(find.text('Kelas $kelas').last);
+        await tester.pumpAndSettle();
+      }
+
+      String selisih() => tester.widget<TextField>(find.byType(TextField)).controller!.text;
+      expect(selisih(), '90');
+      await pilihSumber('B');
+      expect(selisih(), '60');
+      await tester.enterText(find.byType(TextField), '0');
+      await tester.pumpAndSettle();
+      await pilihSumber('A');
+      expect(selisih(), '0');
+    });
+
+    testWidgets('samakan kelas: kelas sumber yang belum berjadwal berselisih 0 (A-207)', (tester) async {
+      final s = siapkan();
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Samakan kelas'));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '0');
+    });
+
+    testWidgets('samakan kelas: jam yang sama untuk fasilitator yang sama disebut di pratinjau, Terapkan tetap bisa (A-207)', (tester) async {
+      final s = siapkan(slot: slotSefasilitator, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' || id == 'A_ppu_1' ? duaJam(id == 'A_pu_1' ? 1 : 2) : null));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Samakan kelas'));
+      await tester.enterText(find.byType(TextField), '0');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      expect(find.text('Ada 1 jadwal yang bertabrakan bila diterapkan.'), findsOneWidget);
+      expect(
+        find.text('Bu Rina bertugas di Kelas A, Mapel PU, Fase 1 dan Kelas B, Mapel PU, Fase 1 pada waktu yang sama.'),
+        findsOneWidget,
+      );
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Terapkan'));
+      expect(find.text('Simpan (2 perubahan)'), findsOneWidget);
+    });
+
+    testWidgets('pratinjau menyebut semua bentrok usulannya dengan paling banyak tiga baris, bukan bentrok lain (A-207)', (tester) async {
+      // Empat mapel kelas A di fase 1 pada jam yang sama: 6 pasangan. Salinannya di fase 2 juga 6, dan hanya itu yang disebut.
+      final s = siapkan(daftar: semuaPertemuan(isi: (id) => const ['A_pu_1', 'A_ppu_1', 'A_pbm_1', 'A_pk_1'].contains(id) ? duaJam(1) : null));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('fase-2')));
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Salin dari fase lain'));
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      expect(find.text('Ada 6 jadwal yang bertabrakan bila diterapkan.'), findsOneWidget);
+      Finder baris(String teks) => find.descendant(of: find.byType(Dialog), matching: find.textContaining(teks));
+      expect(baris('Kelas yang sama punya dua pertemuan bersamaan'), findsNWidgets(3));
+      expect(baris('Kelas A, Mapel PU, Fase 1'), findsNothing);
     });
 
     testWidgets('batal pada isian cepat tidak mengubah apa pun', (tester) async {
@@ -1302,7 +1421,7 @@ expect(h.teks, containsAll([
         });
 
         testWidgets('dialog editor sel dan isian cepat, ${lebar.toInt()}x${tinggi.toInt()}, skala $skala', (tester) async {
-          final s = siapkan(daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null));
+          final s = siapkan(slot: slotSefasilitator, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null));
           await tampil(tester, s, lebar: lebar, tinggi: tinggi, skala: skala);
           await tester.pumpAndSettle();
           await ketuk(tester, sel('A_pu_1'));
@@ -1313,6 +1432,13 @@ expect(h.teks, containsAll([
           await ketuk(tester, find.byKey(const Key('isian-cepat')));
           await ketuk(tester, find.text('Lihat pratinjau'));
           expect(find.byKey(const Key('ringkasan-pratinjau')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await ketuk(tester, find.text('Samakan kelas'));
+          await tester.ensureVisible(find.byType(TextField));
+          await tester.enterText(find.byType(TextField), '0');
+          await tester.pumpAndSettle();
+          await ketuk(tester, find.text('Lihat pratinjau'));
+          expect(find.text('Ada 1 jadwal yang bertabrakan bila diterapkan.'), findsOneWidget);
           expect(tester.takeException(), isNull);
         });
 

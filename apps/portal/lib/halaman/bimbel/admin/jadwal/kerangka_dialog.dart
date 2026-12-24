@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/bimbel/model_anggota.dart' show Slot;
+import '../../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../../tema.dart';
+import '../../../../util/bimbel/jadwal_grid.dart' show PeringatanBentrok;
 import '../../../../widget/umum.dart' show NamaDialog;
+import 'model_jadwal.dart' show teksBentrok;
 
 /// Kerangka dialog yang aman di ponsel dan pada skala teks besar: judul dan isi bisa digulir bersama, tombol aksi tetap
 /// di bawah dan turun baris bila sempit.
@@ -50,6 +54,27 @@ class KerangkaDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Kalimat tiap bentrok (paling banyak [maks] bila diisi), lalu [penutup]. Isi spanduk peringatan di dialog jadwal.
+class DaftarBentrok extends StatelessWidget {
+  const DaftarBentrok(this.bentrok, {super.key, required this.program, required this.slot, this.maks, this.penutup});
+
+  final List<PeringatanBentrok> bentrok;
+  final ProgramBimbel program;
+  final List<Slot> slot;
+  final int? maks;
+  final String? penutup;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final b in bentrok.take(maks ?? bentrok.length))
+        Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text(teksBentrok(b, program, slot))),
+      if (penutup != null) ...[const SizedBox(height: Jarak.s2), Text(penutup!)],
+    ],
+  );
 }
 
 /// Tombol isian dengan nilai di dalamnya (tanggal atau jam), tinggi minimal 48 dp.

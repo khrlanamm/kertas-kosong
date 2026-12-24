@@ -19,7 +19,7 @@ import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart' show konfirmasi;
 import '../admin/jadwal/kerangka_dialog.dart';
 import '../admin/jadwal/model_jadwal.dart'
-    show bentrokUsulan, faseJadwal, jadwalEfektif, samaWaktu, tanggalDariTeks, teksBentrok, teksRentangFase, teksTanggalKalender;
+    show bentrokUsulan, faseJadwal, jadwalEfektif, samaWaktu, tanggalDariTeks, teksRentangFase, teksTanggalKalender;
 import '../admin/jadwal/pemilih_waktu.dart';
 
 // Dialog "Geser jadwal" satu pertemuan (kontrak 8.6 `kelolaPresensi.geserJadwal`, A-122): fasilitator slot dari beranda
@@ -360,7 +360,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
               nada: Nada.peringatan,
               umumkan: true,
               judul: 'Jam ini bertabrakan',
-              isi: _DaftarBentrok(
+              isi: DaftarBentrok(
                 bentrok,
                 program: widget.program,
                 slot: slot,
@@ -442,7 +442,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
               key: const Key('geser-peringatan-bentrok'),
               nada: Nada.peringatan,
               judul: 'Jadwal baru bertabrakan',
-              isi: _DaftarBentrok(
+              isi: DaftarBentrok(
                 hasil.peringatan,
                 program: widget.program,
                 slot: slot,
@@ -458,26 +458,6 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
       ],
     );
   }
-}
-
-/// Kalimat tiap bentrok, lalu [penutup].
-class _DaftarBentrok extends StatelessWidget {
-  const _DaftarBentrok(this.bentrok, {required this.program, required this.slot, required this.penutup});
-
-  final List<PeringatanBentrok> bentrok;
-  final ProgramBimbel program;
-  final List<Slot> slot;
-  final String penutup;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      for (final b in bentrok) Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text(teksBentrok(b, program, slot))),
-      const SizedBox(height: Jarak.s2),
-      Text(penutup),
-    ],
-  );
 }
 
 class _BarisGalat extends StatelessWidget {

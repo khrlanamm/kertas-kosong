@@ -119,7 +119,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     tampilkanPesan(context, hasil.peringatan.isEmpty ? 'Jadwal digeser.' : 'Jadwal digeser. Periksa peringatan jadwal bertabrakan.');
   }
 
-  Future<void> _isianCepat(ProgramBimbel program, Fase fase, Map<String, Pertemuan> server) async {
+  Future<void> _isianCepat(ProgramBimbel program, Fase fase, Map<String, Pertemuan> server, List<Slot> slot) async {
     final jadwal = jadwalEfektif(server, {for (final e in _ubahan.entries) e.key: e.value});
     final usulan = await tampilkanIsianCepat(
       context,
@@ -127,6 +127,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
       fase: faseJadwal(fase),
       jadwal: jadwal,
       idAda: server.keys.toSet(),
+      slot: slot,
     );
     if (usulan == null || usulan.isEmpty || !mounted) return;
     setState(() {
@@ -349,7 +350,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
           menyimpan: _menyimpan,
           padaSimpan: () => _simpan(p, server),
           padaBuang: () => _buang(berubah.length),
-          padaIsianCepat: () => _isianCepat(p, fase, server),
+          padaIsianCepat: () => _isianCepat(p, fase, server, slot),
         ),
       if (!hanyaBaca) const SizedBox(height: Jarak.s3),
       if (slotAsync.hasError) ...[

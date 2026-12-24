@@ -118,7 +118,8 @@ HasilUsulan _pilah(List<UsulanJadwal> semua, RentangFase? rentang) {
 /// Usulan jadwal berurutan: satu mapel per hari mulai [tanggalAwal], tiap hari kelas pertama lalu kelas berikutnya
 /// (kelas berikutnya mulai tepat saat kelas sebelumnya selesai). Tanggal di [hariLibur] (`YYYY-MM-DD`) dilewati.
 /// Pertemuan yang keluar rentang fase dikembalikan terpisah di `diLuarRentang`.
-/// Melempar [ArgumentError] bila [durasiMenit] di luar 15..360 atau tanggal tidak sah.
+/// Melempar [ArgumentError] bila [durasiMenit] di luar 15..360 atau tanggal tidak sah, dan [FormatException] berisi pesan
+/// untuk admin bila kelas terakhir selesai lewat tengah malam (A-207).
 HasilUsulan usulanBerurutan({
   required FaseJadwal fase,
   required List<String> mapelUrut,
@@ -130,6 +131,12 @@ HasilUsulan usulanBerurutan({
 }) {
   if (durasiMenit < Kontrak.batasDurasiPertemuanMinMenit || durasiMenit > Kontrak.batasDurasiPertemuanMaksMenit) {
     throw ArgumentError.value(durasiMenit, 'durasiMenit', 'harus 15..360');
+  }
+  if (selesaiMengikuti(mulai: jamMulai, lama: Duration(minutes: durasiMenit * kelasUrut.length)) == null) {
+    final jam = '${jamMulai.hour.toString().padLeft(2, '0')}.${jamMulai.minute.toString().padLeft(2, '0')}';
+    throw FormatException(
+      '${kelasUrut.length} kelas x $durasiMenit menit mulai $jam selesai lewat tengah malam. Majukan jam mulai atau kurangi durasinya.',
+    );
   }
   final libur = hariLibur.toSet();
   final rentang = batasFase(fase);
