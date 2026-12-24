@@ -457,6 +457,15 @@ void main() {
     }
   });
 
+  test('Chip, ActionChip, dan InputChip tidak dipakai: di web pembaca layar menyebutnya kotak centang', () {
+    // Keterangan memakai Label; tindakan memakai tombol. ChoiceChip dan FilterChip memang pilihan.
+    final chip = RegExp(r'(?<![A-Za-z0-9_])(Action|Input)?Chip\(');
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      final isi = f.readAsLinesSync().where((b) => !b.trimLeft().startsWith('//')).join('\n');
+      expect(chip.hasMatch(isi), isFalse, reason: f.path);
+    }
+  });
+
   group('lebar dialog', () {
     // 160 huruf, seperti kalimat konfirmasi menerima pendaftar.
     final panjang = List.filled(20, 'delapan').join(' ').padRight(160, 'x');

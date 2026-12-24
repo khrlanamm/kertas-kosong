@@ -621,7 +621,7 @@ void main() {
   });
 
   group('daftar lompat', () {
-    testWidgets('chip di atas membawa ke bagian yang dipilih', (tester) async {
+    testWidgets('tombol di atas membawa ke bagian yang dipilih', (tester) async {
       await _pasangLengkap(tester);
       final lompat = find.byKey(const ValueKey('data-saya-lompat'));
       expect(lompat, findsOneWidget);
@@ -636,7 +636,7 @@ void main() {
       expect(find.text('Hapus akun saya'), findsWidgets);
     });
 
-    testWidgets('hanya bagian yang tampil yang punya chip', (tester) async {
+    testWidgets('hanya bagian yang tampil yang punya tombol', (tester) async {
       await _pasangLengkap(tester);
       expect(find.byKey(const ValueKey('lompat-poin')), findsOneWidget);
       expect(find.byKey(const ValueKey('lompat-staf')), findsNothing);
@@ -644,7 +644,7 @@ void main() {
       expect(tester.getTopLeft(find.text('Sertifikat')).dy, inInclusiveRange(0, 844 - 48));
     });
 
-    testWidgets('chip memenuhi sasaran sentuh 48 dp', (tester) async {
+    testWidgets('tombol memenuhi sasaran sentuh 48 dp', (tester) async {
       await _pasangLengkap(tester);
       for (final id in ['profil', 'keanggotaan', 'tryout', 'kelola']) {
         expect(tester.getSize(find.byKey(ValueKey('lompat-$id'))).height, greaterThanOrEqualTo(48), reason: id);

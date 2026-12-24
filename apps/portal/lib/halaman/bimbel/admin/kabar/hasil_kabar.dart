@@ -236,9 +236,10 @@ class _HasilKabarAdminState extends ConsumerState<HasilKabarAdmin> {
               runSpacing: Jarak.s2,
               children: [
                 for (final b in h.belum)
-                  Chip(
+                  Label(
+                    [b.nama.isEmpty ? '(tanpa nama)' : b.nama, labelPeranKabar(b.peran), ?b.kelas].where((s) => s.isNotEmpty).join(' · '),
                     key: ValueKey('belum-${b.uid}'),
-                    label: Text([b.nama.isEmpty ? '(tanpa nama)' : b.nama, labelPeranKabar(b.peran), ?b.kelas].where((s) => s.isNotEmpty).join(' · ')),
+                    nada: Nada.info,
                   ),
               ],
             ),

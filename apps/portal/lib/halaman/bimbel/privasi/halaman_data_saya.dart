@@ -75,15 +75,10 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
         const SizedBox(height: Jarak.s2),
         Wrap(
           spacing: Jarak.s2,
-          runSpacing: Jarak.s1,
+          runSpacing: Jarak.s2,
           children: [
             for (final (id, label) in bagian)
-              ActionChip(
-                key: ValueKey('lompat-$id'),
-                label: Text(label),
-                materialTapTargetSize: MaterialTapTargetSize.padded,
-                onPressed: () => _lompat(id),
-              ),
+              OutlinedButton(key: ValueKey('lompat-$id'), onPressed: () => _lompat(id), child: Text(label)),
           ],
         ),
       ],

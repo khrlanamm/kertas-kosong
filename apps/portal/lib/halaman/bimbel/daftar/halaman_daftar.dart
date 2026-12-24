@@ -107,8 +107,8 @@ class _KartuProgram extends ConsumerWidget {
               const SizedBox(height: Jarak.s2),
               Wrap(
                 spacing: Jarak.s2,
-                runSpacing: Jarak.s1,
-                children: [for (final f in program.fase) Chip(label: Text(f.nama.isEmpty ? 'Fase ${f.no}' : f.nama), visualDensity: VisualDensity.compact)],
+                runSpacing: Jarak.s2,
+                children: [for (final f in program.fase) Label(f.nama.isEmpty ? 'Fase ${f.no}' : f.nama, nada: Nada.info)],
               ),
             ],
             const SizedBox(height: Jarak.s4),
