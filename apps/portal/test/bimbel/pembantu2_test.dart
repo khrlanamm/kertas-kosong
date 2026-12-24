@@ -560,6 +560,26 @@ void main() {
       expect(jenis(h).contains(JenisPeringatanPenempatan.tidakCocokPreferensi), isFalse);
     });
 
+    test('yang ditolak atau tidak terdaftar lagi diminta dihapus; yang menunggu disebut belum diterima', () {
+      final h = periksaPenempatan(
+        slot: [s('A', 'pu', ['t5'], ['f3']), s('B', 'pu', ['t4'], ['f4'])],
+        kandidat: [
+          ...kandidat,
+          k('t4', 'tentor', ['pu'], status: 'ditolak'),
+          k('t5', 'tentor', [], status: 'tidakAda'),
+          k('f4', 'fasilitator', [], status: 'tidakAda'),
+        ],
+      );
+      expect(jenis(h), {JenisPeringatanPenempatan.belumDiterima});
+      expect(h.peringatan.every((p) => !p.lunak), isTrue);
+      expect(h.peringatan.map((p) => p.pesan), [
+        'Nama t5 tidak lagi diterima sebagai tentor. Hapus dari slot A_pu.',
+        'Nama f3 belum diterima sebagai fasilitator, jadi belum bisa ditempatkan di slot A_pu.',
+        'Nama t4 tidak lagi diterima sebagai tentor. Hapus dari slot B_pu.',
+        'Nama f4 tidak lagi diterima sebagai fasilitator. Hapus dari slot B_pu.',
+      ]);
+    });
+
     test('tidak cocok preferensi bersifat lunak', () {
       final h = periksaPenempatan(slot: [s('A', 'pk', ['t1'], ['f1'])], kandidat: kandidat);
       final p = h.peringatan.where((e) => e.jenis == JenisPeringatanPenempatan.tidakCocokPreferensi).toList();

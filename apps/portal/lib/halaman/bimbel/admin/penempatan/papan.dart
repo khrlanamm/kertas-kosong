@@ -11,25 +11,40 @@ List<SlotPenempatan> slotPenempatanDari(List<Slot> slot) => [
   for (final s in slot) (id: s.id, kelas: s.kelas, mapel: s.mapel, tentor: [...s.tentorUid], fasilitator: [...s.fasilitatorUid]),
 ];
 
-/// Kandidat staf dari semua pendaftar staf (semua status, supaya peringatan "belum diterima" tahu namanya). Uid yang
-/// tercantum di slot tetapi tidak punya pendaftar ikut sebagai kandidat berstatus `tidakAda`, memakai nama dari dokumen slot.
-List<KandidatPenempatan> kandidatDari(List<PendaftarProgram> pendaftar, List<Slot> slot) {
+/// Sebutan orang yang namanya tidak diketahui lagi. Uid tidak pernah tampil di layar.
+const String orangTidakTerdaftar = 'Seseorang yang tidak lagi terdaftar';
+
+/// Kandidat staf: pendaftar staf yang dibaca layar (menunggu dan diterima, A-84), lalu orang di [slot] atau di isian [lokal] yang
+/// tidak ada di antaranya, berstatus `tidakAda`. Nama mereka dari [namaDikenal] (nama lengkap dari pendaftarannya), dokumen slot
+/// (bisa nama singkat), atau [orangTidakTerdaftar].
+List<KandidatPenempatan> kandidatDari(
+  List<PendaftarProgram> pendaftar,
+  List<Slot> slot, {
+  Iterable<SlotPenempatan> lokal = const [],
+  Map<String, String> namaDikenal = const {},
+}) {
   final hasil = <KandidatPenempatan>[
     for (final d in pendaftar)
       if (d.peran.staf)
         (
           uid: d.uid,
-          nama: d.nama.isEmpty ? d.uid : d.nama,
+          nama: d.nama.isEmpty ? '(tanpa nama)' : d.nama,
           peran: d.peran.nilai,
           status: d.status.name,
           pilihanMapel: d.data.pilihanMapel,
         ),
   ];
   final ada = {for (final k in hasil) k.uid};
-  for (final s in slot) {
-    for (final (peran, tim) in [(Kontrak.peranTentor, s.tentor), (Kontrak.peranFasilitator, s.fasilitator)]) {
-      for (final o in tim) {
-        if (ada.add(o.uid)) hasil.add((uid: o.uid, nama: o.nama.isEmpty ? o.uid : o.nama, peran: peran, status: 'tidakAda', pilihanMapel: const <String>[]));
+  final namaSlot = {
+    for (final s in slot)
+      for (final o in [...s.tentor, ...s.fasilitator])
+        if (o.nama.isNotEmpty) o.uid: o.nama,
+  };
+  for (final s in [...slotPenempatanDari(slot), ...lokal]) {
+    for (final peran in peranStaf) {
+      for (final uid in isiPeran(s, peran)) {
+        if (!ada.add(uid)) continue;
+        hasil.add((uid: uid, nama: namaDikenal[uid] ?? namaSlot[uid] ?? orangTidakTerdaftar, peran: peran, status: 'tidakAda', pilihanMapel: const <String>[]));
       }
     }
   }

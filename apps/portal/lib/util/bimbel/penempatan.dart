@@ -9,7 +9,8 @@ import '../../data/bimbel/kontrak.dart';
 typedef SlotPenempatan = ({String id, String kelas, String mapel, List<String> tentor, List<String> fasilitator});
 
 /// Kandidat staf. `peran` = `Kontrak.peranTentor` atau `Kontrak.peranFasilitator`; `status` = `menunggu`,
-/// `diterima`, atau `ditolak` (status pendaftar). `pilihanMapel` berisi id mapel pilihan (1..3).
+/// `diterima`, atau `ditolak` (status pendaftar), atau `tidakAda` bila tidak ada lagi di daftar pendaftar. `pilihanMapel`
+/// berisi id mapel pilihan (1..3).
 typedef KandidatPenempatan = ({String uid, String nama, String peran, String status, List<String> pilihanMapel});
 
 /// Peringatan penempatan. `lunak` true berarti hanya saran (server tetap menerima); false berarti server menolak
@@ -108,9 +109,11 @@ HasilPenempatan periksaPenempatan({
         final k = cari(uid, peran);
         if (k == null || k.status != 'diterima') {
           if (sudahDilaporkan.add('terima|${s.id}|$peran|$uid')) {
-            peringatan.add(_p(JenisPeringatanPenempatan.belumDiterima,
-                '${sebut(uid)} belum diterima sebagai $peran, jadi belum bisa ditempatkan di slot ${s.id}.',
-                lunak: false, slotId: s.id, uid: uid));
+            final pesan = switch (k?.status) {
+              'ditolak' || 'tidakAda' => '${sebut(uid)} tidak lagi diterima sebagai $peran. Hapus dari slot ${s.id}.',
+              _ => '${sebut(uid)} belum diterima sebagai $peran, jadi belum bisa ditempatkan di slot ${s.id}.',
+            };
+            peringatan.add(_p(JenisPeringatanPenempatan.belumDiterima, pesan, lunak: false, slotId: s.id, uid: uid));
           }
         } else if (!cocokPreferensi(k, s.mapel) && sudahDilaporkan.add('cocok|${s.id}|$peran|$uid')) {
           peringatan.add(_p(JenisPeringatanPenempatan.tidakCocokPreferensi,

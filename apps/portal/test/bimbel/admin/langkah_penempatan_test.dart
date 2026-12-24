@@ -180,6 +180,17 @@ void main() {
       expect(k.last.status, 'tidakAda');
       expect(k.last.nama, 'Orang Hilang');
     });
+
+    test('kandidatDari: isian yang belum tersimpan ikut, dan nama yang sudah dikenal didahulukan', () {
+      final slot = [buatSlot('A', 'pk', tentor: [('hilang', 'Orang H.')])];
+      final lokal = [(id: 'A_pk', kelas: 'A', mapel: 'pk', tentor: ['hilang', 'baru'], fasilitator: ['entah'])];
+      final k = kandidatDari(const [], slot, lokal: lokal, namaDikenal: const {'hilang': 'Orang Hilang', 'baru': 'Orang Baru'});
+      expect([for (final x in k) (x.nama, x.peran, x.status)], [
+        ('Orang Hilang', Kontrak.peranTentor, 'tidakAda'),
+        ('Orang Baru', Kontrak.peranTentor, 'tidakAda'),
+        (orangTidakTerdaftar, Kontrak.peranFasilitator, 'tidakAda'),
+      ]);
+    });
   });
 
   group('keadaan dasar', () {
@@ -511,6 +522,66 @@ void main() {
       await ketukDi(tester, find.byKey(const ValueKey('hapus-A_pu-gita')));
       expect(find.byKey(const ValueKey('peringatan-keras')), findsNothing);
       expect(aktif(tester, 'Simpan penempatan'), isTrue);
+    });
+  });
+
+  group('orang yang tidak lagi terdaftar', () {
+    const takDikenal = 'Seseorang yang tidak lagi terdaftar';
+    List<PendaftarProgram> tanpaDedi() => [for (final d in stafContoh()) if (d.uid != 'dedi') d];
+
+    testWidgets('yang baru dipilih lalu ditolak admin lain tetap bernama, disebut di peringatan, dan bisa dihapus', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
+      await pilihOrang(tester, 'A_pk', 'dedi');
+      p.repo.isiPendaftarProgram(pid, tanpaDedi());
+      await tester.pumpAndSettle();
+      final baris = find.byKey(const ValueKey('orang-A_pk-dedi'));
+      expect(find.descendant(of: baris, matching: find.text('Dedi Contoh')), findsOneWidget);
+      expect(find.textContaining('Dedi Contoh tidak lagi diterima sebagai tentor. Hapus dari kelas A, PK.'), findsOneWidget);
+      expect(find.textContaining('dedi'), findsNothing, reason: 'uid tidak pernah tampil');
+      expect(aktif(tester, 'Simpan penempatan'), isFalse);
+      await ketukDi(tester, find.byKey(const ValueKey('hapus-A_pk-dedi')));
+      expect(baris, findsNothing);
+      expect(find.byKey(const ValueKey('peringatan-keras')), findsNothing);
+      // Tidak ditawarkan dan tidak dipakai saran lagi.
+      await ketukDi(tester, pilihSel('A_pk'));
+      expect(kandidat('budi'), findsOneWidget);
+      expect(kandidat('dedi'), findsNothing);
+      await ketukDi(tester, find.text('Batal'));
+      await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
+      expect(find.text('Dedi Contoh'), findsNothing);
+    });
+
+    testWidgets('ditolak selagi pemilih terbuka lalu dipilih: tetap bernama', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
+      await ketukDi(tester, pilihSel('A_pk'));
+      p.repo.isiPendaftarProgram(pid, tanpaDedi());
+      await tester.pumpAndSettle();
+      await tester.tap(kandidat('dedi'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Dedi Contoh tidak lagi diterima sebagai tentor.'), findsOneWidget);
+      expect(find.textContaining('dedi'), findsNothing);
+    });
+
+    testWidgets('namanya tidak pernah dikenal: disebut umum, uid tidak tampil', (tester) async {
+      final slot = [
+        for (final s in semuaSlot())
+          if (s.id == 'A_pk')
+            const Slot(id: 'A_pk', kelas: 'A', mapel: 'pk', tentorUid: ['acak-tentor'], fasilitator: [Orang(uid: 'acak-fasil', nama: '')], fasilitatorUid: ['acak-fasil'])
+          else
+            s,
+        // Kelas C sudah dihapus dari struktur.
+        const Slot(id: 'C_pk', kelas: 'C', mapel: 'pk', tentorUid: ['acak-luar']),
+      ];
+      final p = await pasang(tester, _widget, siapkan: isi(slot: slot), tinggi: 3000);
+      expect(find.text(takDikenal), findsNWidgets(3));
+      expect(find.textContaining('$takDikenal tidak lagi diterima sebagai tentor. Hapus dari kelas A, PK.'), findsOneWidget);
+      expect(find.textContaining('acak'), findsNothing);
+      // Sel yang bentrok dengan orang tak dikenal juga tidak menyebut uid.
+      await pilihOrang(tester, 'B_pk', 'dedi');
+      p.repo.isiSlot(pid, [for (final s in slot) s.id == 'B_pk' ? const Slot(id: 'B_pk', kelas: 'B', mapel: 'pk', tentorUid: ['acak-lain']) : s]);
+      await tester.pumpAndSettle();
+      expect(find.text('Diubah orang lain menjadi $takDikenal.'), findsOneWidget);
+      expect(find.textContaining('acak'), findsNothing);
     });
   });
 
