@@ -512,3 +512,20 @@ Pengecualian:
 - "Admin" tetap dipakai untuk panel admin, peran akun, dan teks yang hanya dibaca admin.
 - Isian profil berlabel "Nomor WhatsApp", sedangkan teks persetujuan dan kebijakan privasi menyebutnya "nomor HP".
 - Nama di kode (koleksi, kolom, rute, callable) tidak ikut berganti, misalnya `/ujian`, `kelolaPresensi`, dan `jenjang`.
+- Dokumen untuk pengembang dan penguji, termasuk dokumen ini, boleh memakai "login" dan "peramban".
+- Dua teks website memakai kata lama: kebijakan privasi ("peramban", "tanpa login") mengikuti inventaris data di `functions/src/bimbel/skema.ts`, dan keterangan sumber angka dampak menyebut catatan kehadiran tahun-tahun lalu sebagai "absensi".
+
+## 14. Pesan, keadaan memuat, dan dialog
+
+Semua layar memakai pembantu yang sama, sebagian besar di `apps/portal/lib/widget/umum.dart`. Layar baru memakainya juga, tidak membuat versi sendiri.
+
+| Keadaan | Yang dilihat pengguna | Pembantu |
+|---|---|---|
+| Tombol selesai bekerja atau gagal | Pesan di bawah layar: 4 detik, atau 6 sampai 15 detik dengan tombol tutup untuk galat. Di editor program pesannya di atas bilah **Simpan**; halaman lain dengan bilah tombol sendiri memakai pembantu yang sama | `tampilkanPesan`, `PijakanPesan` |
+| Halaman atau bagian masih memuat | Kalimat tentang apa yang dimuat. Sesudah 10 detik ditambah "Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung." | `Memuat` |
+| Panggilan fungsi belum dijawab dalam 15 detik | Bilah di atas layar: "Server belum menjawab. Masih menunggu..." | `pantauPanggilan`, `PenandaLambat` |
+| Simpanan langsung ke Firestore belum dijawab dalam 12 detik | "Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi." Hasilnya dikabarkan di halaman mana pun begitu server menjawab | `batasiTulis`, `PenjagaTulis` |
+| Pindah ke soal, isian, atau bagian lain di halaman yang sama | Halaman menggulir ke sana; tanpa animasi bila gerak dikurangi atau pembaca layar menyala | `tunjukkanDiLayar` |
+| Dialog | Lebar paling besar 560, bernama untuk pembaca layar. Dialog konfirmasi mulai di tombol **Batal** | `konfirmasi`, `NamaDialog`, `batasDialog`, `IsiDialogBergulir` |
+
+Formulir memakai `tunjukkanDiLayar` untuk isian pertama yang salah, `periksaUlangIsian` sesudah kiriman pertama ditolak, dan parameter `salah` di `BlokPertanyaan` untuk menandai pertanyaannya.

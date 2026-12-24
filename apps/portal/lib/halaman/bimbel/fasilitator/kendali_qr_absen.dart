@@ -222,7 +222,9 @@ class MemuatDiam extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: Semantics(
       liveRegion: true,
-      child: Padding(
+      // Bisa digulir: di ponsel mendatar keterangan koneksi yang muncul belakangan tidak boleh meluap.
+      child: SingleChildScrollView(
+        primary: false,
         padding: const EdgeInsets.all(Jarak.s6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -230,6 +232,7 @@ class MemuatDiam extends StatelessWidget {
             const Icon(Icons.hourglass_empty, size: 36, color: Warna.tinta600),
             const SizedBox(height: Jarak.s3),
             Text(pesan, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+            const KeteranganLambat(),
           ],
         ),
       ),

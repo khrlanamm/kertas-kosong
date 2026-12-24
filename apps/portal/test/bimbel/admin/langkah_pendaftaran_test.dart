@@ -5,6 +5,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftaran.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show PermintaanBagian;
+import 'package:portal/tema.dart' show Warna;
 
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
@@ -184,6 +185,24 @@ void main() {
     expect(r2.panggilan.single.perubahan['kuota'], 0);
   });
 
+  testWidgets('kuota dan tanggal yang salah ditandai di kolomnya, bukan hanya di daftar galat di dasar kartu', (tester) async {
+    final kuota = _kolom('Kuota peserta (1 sampai 300)');
+    String? galatKuota() => tester.widget<TextField>(kuota).decoration!.errorText;
+    final waktu = find.text('Isi tanggal buka dan tanggal tutup sekaligus.');
+    await _pasang(tester, programUbah());
+    expect(galatKuota(), isNull);
+    await isi(tester, kuota, '0');
+    expect(galatKuota(), 'Kuota harus 1 sampai 300.');
+    await ketuk(tester, find.byTooltip('Kosongkan Tutup').first);
+    expect(waktu, findsOneWidget);
+    expect(tester.widget<Text>(waktu).style!.color, Warna.salah);
+    expect(tester.getTopLeft(waktu).dy, lessThan(tester.getTopLeft(kuota).dy), reason: 'di bawah tombol Buka dan Tutup');
+    await isi(tester, kuota, '150');
+    expect(galatKuota(), isNull);
+    await ketuk(tester, find.byTooltip('Kosongkan Buka').first);
+    expect(waktu, findsNothing);
+  });
+
   testWidgets('tutup harus setelah buka, dan buka-tutup harus terisi sekaligus', (tester) async {
     final terbalik = programUbah(timpa: {'buka': ts(DateTime.utc(2027, 2, 1)), 'tutup': ts(DateTime.utc(2027, 1, 1))});
     final r = await _pasang(tester, terbalik);
@@ -209,9 +228,8 @@ void main() {
     expect(find.textContaining('Pertanyaan 2: tulis pertanyaannya'), findsOneWidget);
     await ketuk(tester, _simpan);
     expect(r.panggilan, isEmpty);
-    // Tunggu pesan galat di bawah layar hilang supaya tidak menutupi tombol Simpan.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
+    // Pesan galat di bawah layar menutupi tombol Simpan: di sini langkahnya dipasang tanpa kerangka editor.
+    await tutupPesan(tester);
     await isi(tester, _kolom('Pertanyaan peserta 2'), 'Kelas berapa kamu?');
     await isi(tester, _kolom('Batas karakter (pertanyaan 2)'), '5000');
     expect(find.textContaining('Pertanyaan 2: panjang jawaban 1 sampai ${Kontrak.batasPendaftaranTeksMaks} karakter.'), findsOneWidget);

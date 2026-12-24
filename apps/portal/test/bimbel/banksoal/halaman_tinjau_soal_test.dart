@@ -96,7 +96,7 @@ Future<void> _isiLengkap(WidgetTester tester) async {
   for (final (i, huruf) in ['A', 'B', 'C', 'D', 'E'].indexed) {
     await isiKolom(tester, 'Pilihan $huruf', '${i + 4}');
   }
-  await ketuk(tester, find.byTooltip('Jadikan kunci').at(2));
+  await ketuk(tester, find.byTooltip('Jadikan pilihan C kunci'));
 }
 
 void main() {

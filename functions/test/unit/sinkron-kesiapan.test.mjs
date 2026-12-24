@@ -263,7 +263,7 @@ describe("peringatanTertahan dan batasiPeringatanTeks", () => {
     assert.equal(banyak[198], "p198");
     assert.equal(banyak[199], "Dan 51 peringatan lainnya.");
     assert.equal(batasiPeringatanTeks(Array.from({ length: 200 }, (_, i) => `p${i}`)).length, 200);
-    assert.deepEqual(periksaKeluaran("kelolaProgram", { dibuat: 0, ada: 0, peringatan: banyak }, "buatPertemuan"), []);
+    assert.deepEqual(periksaKeluaran("kelolaProgram", { dibuat: 0, ada: 0, dihapus: 0, peringatan: banyak }, "buatPertemuan"), []);
   });
 });
 
@@ -519,9 +519,21 @@ describe("bangunMasukanKesiapan: pemetaan program", () => {
 });
 
 describe("bangunMasukanKesiapan: slot, pertemuan, pendaftar", () => {
+  // Hanya dokumen yang ada di rencana struktur yang dihitung (A-206), jadi program contoh ini punya struktur.
+  const BERSTRUKTUR = {
+    jenis: "bimbel",
+    kelas: ["A"],
+    mapel: ["pu", "ppu", "pbm", "pk"].map((id) => ({ id, nama: `Mapel ${id}`, singkatan: id.toUpperCase() })),
+    fase: [
+      { no: 1, nama: "Fase 1", mulai: "2027-03-01", selesai: "2027-03-14" },
+      { no: 2, nama: "Fase 2", mulai: "2027-03-15", selesai: "2027-03-28" },
+      { no: 3, nama: "Fase 3", mulai: "2027-03-29", selesai: "2027-04-11" },
+    ],
+  };
+
   test("jumlah tentor dan fasilitator dari larik uid; larik nama sebagai cadangan; kosong nol", () => {
     const { slot } = bangunMasukanKesiapan(
-      { jenis: "bimbel" },
+      BERSTRUKTUR,
       [
         { id: "A_pu", data: { tentorUid: ["t1", "t2"], fasilitatorUid: ["f1"] } },
         { id: "A_ppu", data: { tentor: [{ uid: "t1", nama: "Budi" }], fasilitator: [] } },
@@ -544,13 +556,12 @@ describe("bangunMasukanKesiapan: slot, pertemuan, pendaftar", () => {
     const mulai = stempel("2027-03-01T01:00:00Z");
     const selesai = stempel("2027-03-01T03:00:00Z");
     const { pertemuan } = bangunMasukanKesiapan(
-      { jenis: "bimbel" },
+      BERSTRUKTUR,
       [],
       [
         { id: "A_pu_1", data: { fase: 1, mulai, selesai } },
         { id: "A_pu_2", data: { mulai: null, selesai: null } },
         { id: "A_pu_3", data: { fase: 3, mulai, selesai: null } },
-        { id: "aneh", data: {} },
       ],
       ["A_pu_1", "Z_pu_1"],
       [],
@@ -559,8 +570,31 @@ describe("bangunMasukanKesiapan: slot, pertemuan, pendaftar", () => {
       { id: "A_pu_1", fase: 1, mulaiMs: Date.parse("2027-03-01T01:00:00Z"), selesaiMs: Date.parse("2027-03-01T03:00:00Z"), adaMeet: true },
       { id: "A_pu_2", fase: 2, mulaiMs: null, selesaiMs: null, adaMeet: false },
       { id: "A_pu_3", fase: 3, mulaiMs: Date.parse("2027-03-01T01:00:00Z"), selesaiMs: null, adaMeet: false },
-      { id: "aneh", fase: 0, mulaiMs: null, selesaiMs: null, adaMeet: false },
     ]);
+  });
+
+  test("slot dan pertemuan di luar struktur sekarang tidak dihitung; struktur yang belum sah: semua dihitung apa adanya", () => {
+    const slotDocs = ["A_pu", "B_pu", "A_lbe"].map((id) => ({ id, data: { tentorUid: [], fasilitatorUid: [] } }));
+    const pertemuanDocs = [
+      { id: "A_pu_1", data: { fase: 1 } },
+      { id: "B_pu_1", data: { fase: 1 } },
+      { id: "A_lbe_1", data: { fase: 1 } },
+      { id: "A_pu_4", data: { fase: 4 } },
+      { id: "aneh", data: {} },
+    ];
+    const sah = bangunMasukanKesiapan(BERSTRUKTUR, slotDocs, pertemuanDocs, [], []);
+    assert.deepEqual(sah.slot.map((s) => s.id), ["A_pu"]);
+    assert.deepEqual(sah.pertemuan.map((p) => p.id), ["A_pu_1"]);
+
+    // Butir "belum punya tentor", "belum berjadwal", dan seterusnya mengikuti: kelas dan mapel yang sudah dihapus tidak disebut.
+    const pesan = hitungKesiapan(sah).peringatan.map((b) => b.pesan).join(" ");
+    assert.match(pesan, /1 slot belum punya tentor: A_pu\./);
+    assert.match(pesan, /1 pertemuan fase 1 belum punya tautan Meet: A_pu_1\./);
+    assert.doesNotMatch(pesan, /B_pu|A_lbe/);
+
+    const rusak = bangunMasukanKesiapan({ ...BERSTRUKTUR, kelas: ["A", "A"] }, slotDocs, pertemuanDocs, [], []);
+    assert.deepEqual(rusak.slot.map((s) => s.id), ["A_pu", "B_pu", "A_lbe"]);
+    assert.deepEqual(rusak.pertemuan.map((p) => [p.id, p.fase]), [["A_pu_1", 1], ["B_pu_1", 1], ["A_lbe_1", 1], ["A_pu_4", 4], ["aneh", 0]]);
   });
 
   test("jumlah pendaftar: menunggu dari semua peran; tanpa kelas hanya peserta diterima", () => {

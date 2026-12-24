@@ -73,7 +73,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       initialDate: DateTime(wib.year, wib.month, wib.day),
       firstDate: DateTime(2024),
       lastDate: DateTime(2035),
-      helpText: 'Pilih tanggal (WIB)',
+      helpText: 'Pilih tanggal',
     );
     if (tanggal == null || !mounted) return null;
     final jam = await showTimePicker(
@@ -144,6 +144,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         await showDialog<void>(
           context: context,
           builder: (context) => AlertDialog(
+            constraints: batasDialog,
+            scrollable: true,
             title: const Text('Belum bisa diterbitkan'),
             content: Text(masalah.map((m) => '• $m').join('\n')),
             actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Mengerti'))],

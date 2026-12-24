@@ -101,9 +101,19 @@ void main() {
       final env = LingkunganQrKhusus();
       await env.pasang(tester, tunggu: false);
       expect(find.text('Memuat pertemuan...'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 11));
+      expect(find.textContaining('Belum tersambung ke server.'), findsOneWidget);
       expect(find.byType(KodeQr), findsNothing);
       expect(env.fungsi.panggilan, isEmpty);
       expect(env.layar.dinyalakan, 0, reason: 'wake lock hanya setelah akses terbukti');
+    });
+
+    testWidgets('ponsel mendatar dengan teks besar: keterangan koneksi tidak meluap', (tester) async {
+      final env = LingkunganQrKhusus();
+      await env.pasang(tester, tunggu: false, lebar: 640, tinggi: 360, skala: 2);
+      await tester.pump(const Duration(seconds: 11));
+      expect(find.textContaining('Belum tersambung ke server.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('akses belum terbukti: Memeriksa akses, lalu layar terbuka setelah sumbernya terisi', (tester) async {

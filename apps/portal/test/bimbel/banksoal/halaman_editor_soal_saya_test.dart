@@ -168,7 +168,7 @@ void main() {
       await _isiPilihan(tester, ['5', '6', '7', '8', '9']);
       await isiKolom(tester, 'Pembahasan', '3 + 4 = 7');
       await isiKolom(tester, 'Kelompok (opsional)', 'aritmetika');
-      await ketuk(tester, find.byTooltip('Jadikan kunci').at(2));
+      await ketuk(tester, find.byTooltip('Jadikan pilihan C kunci'));
       await ketuk(tester, tombolBank('Ajukan'));
       expect(find.text('Ajukan soal ini?'), findsOneWidget);
       expect(h.tulis.tulisan, isEmpty, reason: 'belum menulis sebelum dikonfirmasi');

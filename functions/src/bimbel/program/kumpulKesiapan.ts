@@ -10,6 +10,7 @@ import {
   type MasukanKesiapan,
 } from "../kesiapan.js";
 import { KOLEKSI, POIN_BAWAAN, uraiIdPertemuan, type Fase, type Mapel } from "../skema.js";
+import { periksaStruktur, rencanaPertemuan } from "../struktur.js";
 import type { DokumenPlain } from "./jadwalPembantu.js";
 import { ms, refProgram } from "./umum.js";
 
@@ -47,7 +48,9 @@ function nomorFase(d: DokumenPlain): number {
  * tautannya terisi. Kolom yang hilang atau salah bentuk dibaca sebagai kosong, tidak melempar galat.
  *
  * Pendaftar `menunggu` dihitung dari SEMUA peran; "tanpa kelas" hanya peserta (peran kosong = peserta) berstatus
- * `diterima` yang `kelas`-nya null. Slot dan pertemuan dipetakan apa adanya (termasuk yang yatim).
+ * `diterima` yang `kelas`-nya null. Slot dan pertemuan di luar struktur program sekarang (belum diselaraskan) tidak dihitung
+ * (A-206), supaya kelas atau mapel yang sudah dihapus tidak disebut; struktur yang belum sah tidak punya rencana, jadi semuanya
+ * dipetakan apa adanya.
  */
 export function bangunMasukanKesiapan(
   program: DocumentData,
@@ -75,14 +78,22 @@ export function bangunMasukanKesiapan(
     panduan: { peserta: teksAtauKosong(panduan.peserta), tentor: teksAtauKosong(panduan.tentor), fasilitator: teksAtauKosong(panduan.fasilitator) },
   };
 
-  const slot: KesiapanSlot[] = slotDocs.map((d) => ({
+  const struktur = periksaStruktur({ kelas: kesiapanProgram.kelas, mapel: kesiapanProgram.mapel, fase: kesiapanProgram.fase });
+  const rencana = struktur.ok ? rencanaPertemuan(struktur.data) : null;
+  const diRencana = (docs: readonly DokumenPlain[], kunci: "id" | "slotId"): readonly DokumenPlain[] => {
+    if (rencana === null) return docs;
+    const ids = new Set(rencana.map((p) => p[kunci]));
+    return docs.filter((d) => ids.has(d.id));
+  };
+
+  const slot: KesiapanSlot[] = diRencana(slotDocs, "slotId").map((d) => ({
     id: d.id,
     jumlahTentor: jumlahOrang(d.data.tentorUid, d.data.tentor),
     jumlahFasilitator: jumlahOrang(d.data.fasilitatorUid, d.data.fasilitator),
   }));
 
   const punyaMeet = new Set(idMeet);
-  const pertemuan: KesiapanPertemuan[] = pertemuanDocs.map((d) => ({
+  const pertemuan: KesiapanPertemuan[] = diRencana(pertemuanDocs, "id").map((d) => ({
     id: d.id,
     fase: nomorFase(d),
     mulaiMs: ms(d.data.mulai),

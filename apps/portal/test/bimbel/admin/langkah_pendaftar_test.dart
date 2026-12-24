@@ -25,12 +25,6 @@ import '../bantu/bantu_telusur.dart';
 
 const _widget = LangkahPendaftar(programId: pid);
 
-/// Tutup pesan bawah yang sedang tampil: pesan mengambang menutupi bilah aksi massal di tepi bawah.
-Future<void> _tutupPesan(WidgetTester tester) async {
-  ScaffoldMessenger.of(tester.element(find.byType(LangkahPendaftar))).removeCurrentSnackBar();
-  await tester.pumpAndSettle();
-}
-
 List<PendaftarProgram> dasar() => [
   buatPeserta('p1', nama: 'Siti Aminah', menit: 0),
   buatPeserta('p2', nama: 'Rudi Hartono', menit: 1, status: 'diterima', kelas: 'A', sekolah: 'SMA Harapan'),
@@ -755,7 +749,6 @@ void main() {
       await ketukDi(tester, find.text('Tentukan kelas'));
       expect(find.text('Kelas hanya bisa ditentukan untuk peserta yang sudah diterima.'), findsOneWidget);
       expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar), isEmpty);
-      await _tutupPesan(tester);
 
       await ketukDi(tester, pilih('p2'));
       await ketukDi(tester, find.text('Tentukan kelas'));
@@ -792,7 +785,6 @@ void main() {
       await ketukDi(tester, find.byKey(const ValueKey('pilih-semua')));
       expect(find.text('300 dipilih'), findsOneWidget);
       expect(find.text('Yang dipilih hanya 300 pertama, batas sekali proses.'), findsOneWidget);
-      await _tutupPesan(tester);
       await ketukDi(tester, find.text('Kosongkan pilihan'));
       expect(find.text('300 dipilih'), findsNothing);
     });
@@ -807,6 +799,7 @@ void main() {
       await tester.tap(pilih(belum));
       await tester.pumpAndSettle();
       expect(find.text('Paling banyak 300 pendaftar sekali proses.'), findsOneWidget);
+      expect(kotakPesan(tester).bottom, lessThanOrEqualTo(tester.getTopLeft(find.byKey(const ValueKey('batang-massal'))).dy), reason: 'bilah pilihan tidak tertutup');
       expect(tester.widget<Checkbox>(find.descendant(of: pilih(belum), matching: find.byType(Checkbox))).value, isFalse);
     });
 

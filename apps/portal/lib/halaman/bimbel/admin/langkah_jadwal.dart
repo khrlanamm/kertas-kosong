@@ -205,7 +205,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
       for (final id in b.ids) {
         final ctx = _kunci[id]?.currentContext;
         if (ctx != null && ctx.mounted) {
-          Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 250), alignment: 0.3);
+          tunjukkanDiLayar(ctx, posisi: 0.3);
           break;
         }
       }

@@ -1,0 +1,512 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:portal/layanan/batas_tulis.dart';
+import 'package:portal/tema.dart';
+import 'package:portal/widget/pertanyaan.dart';
+import 'package:portal/widget/spanduk.dart';
+import 'package:portal/widget/umum.dart';
+
+// Widget dan fungsi bersama di lib/widget/umum.dart yang dipakai hampir semua halaman.
+
+void _aturLayar(WidgetTester tester, {double lebar = 390, double tinggi = 844}) {
+  tester.view.physicalSize = Size(lebar, tinggi);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _pasang(WidgetTester tester, Widget isi, {double lebar = 390, double tinggi = 844, double skala = 1}) async {
+  _aturLayar(tester, lebar: lebar, tinggi: tinggi);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buatTema(),
+      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
+      home: Scaffold(body: isi),
+    ),
+  );
+}
+
+/// Kolom isian dan tombol "Simpan" yang bertanya lewat [konfirmasi] dulu, seperti editor kabar. [matikan]: kolomnya mati begitu
+/// dijawab ya (sedang menyimpan).
+class _FormulirBertanya extends StatefulWidget {
+  const _FormulirBertanya({required this.fokusKolom, required this.fokusTombol, required this.matikan});
+
+  final FocusNode fokusKolom;
+  final FocusNode fokusTombol;
+  final bool matikan;
+
+  @override
+  State<_FormulirBertanya> createState() => _FormulirBertanyaState();
+}
+
+class _FormulirBertanyaState extends State<_FormulirBertanya> {
+  bool _sibuk = false;
+  bool? jawaban;
+
+  Future<void> _simpan() async {
+    final ya = await konfirmasi(context, judul: 'Simpan perubahan?', isi: 'Kabar ini sudah terbit.', ya: 'Simpan');
+    setState(() {
+      jawaban = ya;
+      _sibuk = ya && widget.matikan;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      TextField(focusNode: widget.fokusKolom, enabled: !_sibuk, decoration: const InputDecoration(labelText: 'Judul')),
+      TextButton(focusNode: widget.fokusTombol, onPressed: _sibuk ? null : _simpan, child: const Text('Simpan kabar')),
+    ],
+  );
+}
+
+void main() {
+  group('konfirmasi: fokus', () {
+    late FocusNode kolom;
+    late FocusNode tombol;
+    setUp(() {
+      kolom = FocusNode();
+      tombol = FocusNode();
+      addTearDown(kolom.dispose);
+      addTearDown(tombol.dispose);
+    });
+
+    Future<_FormulirBertanyaState> buka(WidgetTester tester, {required bool dariKolom, bool matikan = false}) async {
+      await _pasang(tester, _FormulirBertanya(fokusKolom: kolom, fokusTombol: tombol, matikan: matikan));
+      if (dariKolom) {
+        await tester.enterText(find.byType(TextField), 'Judul baru');
+        await tester.pump();
+        expect(kolom.hasPrimaryFocus, isTrue);
+        // Ketukan pembaca layar datang tanpa peristiwa sentuh, jadi kolomnya tetap memegang fokus halaman.
+        tester.semantics.tap(find.semantics.byLabel('Simpan kabar'));
+      } else {
+        tombol.requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Simpan perubahan?'), findsOneWidget);
+      return tester.state<_FormulirBertanyaState>(find.byType(_FormulirBertanya));
+    }
+
+    bool terfokus(WidgetTester tester, String teksTombol) => Focus.of(tester.element(find.text(teksTombol))).hasPrimaryFocus;
+
+    testWidgets('fokus awal di Batal: Enter yang tidak sengaja tidak menjalankan tindakannya', (tester) async {
+      final s = await buka(tester, dariKolom: false);
+      expect(terfokus(tester, 'Batal'), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(s.jawaban, isFalse);
+      expect(tombol.hasPrimaryFocus, isTrue, reason: 'pemakai papan ketik kembali ke tombol yang tadi ditekan');
+    });
+
+    testWidgets('Tab lalu Enter menjawab ya', (tester) async {
+      final s = await buka(tester, dariKolom: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(terfokus(tester, 'Simpan'), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(s.jawaban, isTrue);
+    });
+
+    testWidgets('Escape menutup dialog tanpa menjalankan tindakannya', (tester) async {
+      final s = await buka(tester, dariKolom: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Simpan perubahan?'), findsNothing);
+      expect(s.jawaban, isFalse);
+    });
+
+    testWidgets('dijawab ya: kolom yang tadi diketik tidak mendapat fokus lagi', (tester) async {
+      final s = await buka(tester, dariKolom: true);
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      expect(s.jawaban, isTrue);
+      expect(kolom.hasFocus, isFalse);
+    });
+
+    testWidgets('dijawab ya lalu kolomnya dimatikan: tidak pernah sempat berfokus lagi, dan isinya tetap', (tester) async {
+      final s = await buka(tester, dariKolom: true, matikan: true);
+      var berfokus = false;
+      kolom.addListener(() => berfokus = berfokus || kolom.hasFocus);
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      expect(s.jawaban, isTrue);
+      expect(berfokus, isFalse, reason: 'mesin teks web gagal menyunting kolom yang fokusnya dipulihkan tepat saat dimatikan');
+      expect(tester.takeException(), isNull);
+      expect(find.text('Judul baru'), findsOneWidget);
+    });
+
+    testWidgets('dijawab Batal: kolom yang tadi diketik mendapat fokusnya lagi', (tester) async {
+      final s = await buka(tester, dariKolom: true);
+      expect(kolom.hasFocus, isFalse, reason: 'keyboard ponsel tertutup selama dialog terbuka');
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(s.jawaban, isFalse);
+      expect(kolom.hasPrimaryFocus, isTrue);
+    });
+  });
+
+  group('pesan bawah', () {
+    Future<void> tampilkan(WidgetTester tester, String pesan, {bool galat = false, Duration? lama}) async {
+      await _pasang(tester, Builder(builder: (c) => TextButton(onPressed: () => tampilkanPesan(c, pesan, galat: galat, lama: lama), child: const Text('tampilkan'))));
+      await tester.tap(find.text('tampilkan'));
+      await tester.pumpAndSettle();
+      expect(find.text(pesan), findsOneWidget);
+    }
+
+    /// Majukan jam, lalu selesaikan gerak menutup bila waktunya habis.
+    Future<void> maju(WidgetTester tester, Duration lama) async {
+      await tester.pump(lama);
+      await tester.pumpAndSettle();
+    }
+
+    final tutup = find.descendant(of: find.byType(SnackBar), matching: find.byIcon(Icons.close));
+
+    testWidgets('pesan galat yang panjang masih terbaca pada detik ke-10, lalu hilang sendiri', (tester) async {
+      final pesan = galatTulisTertunda.pesan;
+      expect(pesan.length, greaterThan(100));
+      await tampilkan(tester, pesan, galat: true);
+      await maju(tester, const Duration(seconds: 10));
+      expect(find.text(pesan), findsOneWidget);
+      await maju(tester, const Duration(seconds: 5));
+      expect(find.text(pesan), findsNothing);
+    });
+
+    testWidgets('pesan galat yang pendek tampil enam detik dan bisa ditutup lewat ikonnya', (tester) async {
+      await tampilkan(tester, 'Judul tidak boleh kosong.', galat: true);
+      await maju(tester, const Duration(seconds: 5));
+      expect(find.text('Judul tidak boleh kosong.'), findsOneWidget);
+      expect(tester.widget<Icon>(tutup).color ?? IconTheme.of(tester.element(tutup)).color, Colors.white, reason: 'terbaca di latar merah');
+      await tester.tap(tutup);
+      await tester.pumpAndSettle();
+      expect(find.text('Judul tidak boleh kosong.'), findsNothing);
+    });
+
+    testWidgets('pesan biasa tetap empat detik, tanpa ikon tutup', (tester) async {
+      await tampilkan(tester, 'Perubahan disimpan.');
+      expect(tutup, findsNothing);
+      await maju(tester, const Duration(seconds: 4));
+      expect(find.text('Perubahan disimpan.'), findsNothing);
+    });
+
+    testWidgets('lama yang diminta dihormati, juga untuk galat', (tester) async {
+      await tampilkan(tester, galatTulisTertunda.pesan, galat: true, lama: const Duration(seconds: 4));
+      await maju(tester, const Duration(seconds: 3));
+      expect(find.text(galatTulisTertunda.pesan), findsOneWidget);
+      await maju(tester, const Duration(seconds: 1));
+      expect(find.text(galatTulisTertunda.pesan), findsNothing);
+    });
+
+    test('pesan galat dibuat lewat tampilkanPesan, jadi lamanya sama di semua halaman', () {
+      final galatSendiri = RegExp(r'(?<![A-Za-z0-9_])SnackBar\([^;]*Warna\.salah');
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart') && !f.path.endsWith('widget/umum.dart'))) {
+        expect(galatSendiri.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+      }
+    });
+  });
+
+  group('tunjukkanDiLayar', () {
+    final kunci = GlobalKey();
+    late FocusNode fokus;
+    setUp(() {
+      fokus = FocusNode();
+      addTearDown(fokus.dispose);
+    });
+
+    /// Daftar setinggi 3000 dengan sasaran di 1500.
+    Future<ScrollPosition> pasang(WidgetTester tester) async {
+      await _pasang(
+        tester,
+        SingleChildScrollView(
+          child: Column(
+            children: [
+              const SizedBox(height: 1500),
+              Focus(focusNode: fokus, child: SizedBox(key: kunci, height: 40, width: 40)),
+              const SizedBox(height: 1460),
+            ],
+          ),
+        ),
+      );
+      return tester.state<ScrollableState>(find.byType(Scrollable)).position;
+    }
+
+    testWidgets('pembaca layar menyala: langsung sampai tanpa gerak, tepi atasnya di 10% layar, lalu fokus pindah', (tester) async {
+      final posisi = await pasang(tester);
+      final selesai = tunjukkanDiLayar(kunci.currentContext, fokus: fokus);
+      expect(posisi.pixels, closeTo(1500 - 0.1 * (844 - 40), 0.1));
+      await selesai;
+      await tester.pump();
+      expect(fokus.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('gerakan dikurangi: langsung sampai, di posisi yang diminta', semanticsEnabled: false, (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final posisi = await pasang(tester);
+      await tunjukkanDiLayar(kunci.currentContext, posisi: 0);
+      expect(posisi.pixels, 1500);
+      expect(fokus.hasFocus, isFalse, reason: 'fokus hanya pindah bila diminta');
+    });
+
+    testWidgets('selain itu bergeser halus, dan fokus baru pindah sesudah sampai', semanticsEnabled: false, (tester) async {
+      final posisi = await pasang(tester);
+      unawaited(tunjukkanDiLayar(kunci.currentContext, posisi: 0, fokus: fokus));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(posisi.pixels, inExclusiveRange(0, 1500));
+      expect(fokus.hasFocus, isFalse);
+      await tester.pumpAndSettle();
+      expect(posisi.pixels, 1500);
+      expect(fokus.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('sasaran yang tidak ada atau sudah dilepas: tidak melakukan apa pun', (tester) async {
+      await tunjukkanDiLayar(null, fokus: fokus);
+      await pasang(tester);
+      final lama = kunci.currentContext!;
+      await tester.pumpWidget(const SizedBox());
+      await tunjukkanDiLayar(lama, fokus: fokus);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('periksaUlangIsian', () {
+    final form = GlobalKey<FormState>();
+    String? wajib(String? v) => (v ?? '').isEmpty ? 'wajib diisi' : null;
+
+    Widget isian({required bool kedua}) => Form(
+      key: form,
+      child: Column(
+        children: [
+          TextFormField(key: const Key('satu'), validator: wajib, decoration: const InputDecoration(labelText: 'Satu')),
+          if (kedua) TextFormField(key: const Key('dua'), validator: wajib, decoration: const InputDecoration(labelText: 'Dua')),
+        ],
+      ),
+    );
+
+    testWidgets('memeriksa semua kolom sesudah frame, termasuk yang baru muncul; yang dilepas tidak ikut', (tester) async {
+      await _pasang(tester, isian(kedua: false));
+      expect(find.text('wajib diisi'), findsNothing);
+
+      // Kolom kedua muncul di frame yang sama.
+      periksaUlangIsian(form);
+      await _pasang(tester, isian(kedua: true));
+      await tester.pump();
+      expect(find.text('wajib diisi'), findsNWidgets(2));
+
+      await tester.enterText(find.byKey(const Key('satu')), 'isi');
+      periksaUlangIsian(form);
+      await tester.pump();
+      await tester.pump();
+      expect(find.descendant(of: find.byKey(const Key('satu')), matching: find.text('wajib diisi')), findsNothing);
+      expect(find.descendant(of: find.byKey(const Key('dua')), matching: find.text('wajib diisi')), findsOneWidget);
+
+      periksaUlangIsian(form);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tidak mengumumkan galat ke pembaca layar, tidak seperti memvalidasi seluruh Form', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(supportsAnnounce: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await _pasang(tester, isian(kedua: true));
+      form.currentState!.validate();
+      expect(tester.takeAnnouncements(), hasLength(1), reason: 'pembanding: kiriman pertama dibacakan satu kali');
+      periksaUlangIsian(form);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('wajib diisi'), findsNWidgets(2));
+      expect(tester.takeAnnouncements(), isEmpty);
+    });
+  });
+
+  group('BlokPertanyaan', () {
+    Widget blok({required bool salah}) => BlokPertanyaan(label: 'Asal sekolah', wajib: true, salah: salah, child: const Text('isian'));
+    Color? warna(WidgetTester tester) => tester.widget<Text>(find.text('Asal sekolah *')).style?.color;
+
+    testWidgets('salah: labelnya merah dengan ikon galat; ikonnya tidak dibacakan', (tester) async {
+      await _pasang(tester, blok(salah: true));
+      expect(warna(tester), Warna.salah);
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      expect(tester.getTopLeft(find.byIcon(Icons.error_outline)).dx, lessThan(tester.getTopLeft(find.text('Asal sekolah *')).dx));
+      expect(find.semantics.byLabel(RegExp('^Asal sekolah \\*')), findsOne);
+    });
+
+    testWidgets('bawaan: tanpa tanda', (tester) async {
+      await _pasang(tester, const BlokPertanyaan(label: 'Asal sekolah', wajib: true, child: Text('isian')));
+      expect(warna(tester), isNot(Warna.salah));
+      expect(find.byIcon(Icons.error_outline), findsNothing);
+    });
+
+    testWidgets('label panjang yang salah membungkus di ponsel dengan teks besar', (tester) async {
+      await _pasang(tester, BlokPertanyaan(label: 'Ceritakan pengalamanmu ' * 6, wajib: true, salah: true, child: const Text('isian')), lebar: 360, skala: 2);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Memuat', () {
+    final kalimat = find.text('Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung.');
+
+    testWidgets('sesudah sepuluh detik koneksinya disebut dan dibacakan', (tester) async {
+      await _pasang(tester, const Memuat(pesan: 'Memuat tryout'));
+      expect(find.text('Memuat tryout'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 9));
+      expect(kalimat, findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+      expect(kalimat, findsOneWidget);
+      expect(find.text('Memuat tryout'), findsOneWidget);
+      expect(find.semantics.byPredicate((n) => n.label.startsWith('Belum tersambung') && n.flagsCollection.isLiveRegion), findsOne);
+    });
+
+    testWidgets('halaman yang dibangun ulang tidak mengulang hitungannya', (tester) async {
+      await _pasang(tester, const Memuat(pesan: 'Memuat tryout'));
+      await tester.pump(const Duration(seconds: 5));
+      await _pasang(tester, const Memuat(pesan: 'Memuat hasil'));
+      expect(find.text('Memuat hasil'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      expect(kalimat, findsOneWidget);
+    });
+
+    testWidgets('datanya datang lebih dulu: tidak ada yang tertinggal', (tester) async {
+      await _pasang(tester, const Memuat(pesan: 'Memuat tryout'));
+      await tester.pump(const Duration(seconds: 5));
+      await _pasang(tester, const Text('datanya'));
+      await tester.pump(const Duration(seconds: 6));
+      expect(kalimat, findsNothing);
+    });
+
+    testWidgets('lambat: false untuk layar yang sudah punya kalimat koneksi sendiri', (tester) async {
+      await _pasang(tester, const Memuat(pesan: 'Koneksi terganggu. Mencoba lagi (1 dari 5)', lambat: false));
+      await tester.pump(const Duration(minutes: 1));
+      expect(kalimat, findsNothing);
+    });
+
+    testWidgets('muat di kotak pendek dan di dialog, layar 320 dengan teks besar', (tester) async {
+      await _pasang(tester, const SizedBox(height: 120, child: Memuat(pesan: 'Memuat catatan')), lebar: 320, tinggi: 568, skala: 2);
+      await tester.pump(const Duration(seconds: 11));
+      expect(kalimat, findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await _pasang(tester, const AlertDialog(content: Memuat(pesan: 'Memuat berkas')), lebar: 320, tinggi: 568, skala: 2);
+      await tester.pump(const Duration(seconds: 11));
+      expect(kalimat, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('IsiDialogBergulir', () {
+    const duaKalimat = 'Koneksi terputus, jadi jawabanmu belum terkirim. Periksa internetmu, lalu tekan Kirim jawaban lagi.';
+
+    Future<void> buka(WidgetTester tester, {String? galat, String? judul, double lebar = 390, double tinggi = 844, double skala = 1, int baris = 60}) async {
+      await _pasang(
+        tester,
+        Builder(
+          builder: (c) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: c,
+              builder: (_) => AlertDialog(
+                title: judul == null ? null : Text(judul),
+                content: IsiDialogBergulir(lebar: 560, galat: galat, child: Column(children: [for (var i = 1; i <= baris; i++) Text('Baris $i')])),
+                actions: [TextButton(onPressed: () {}, child: const Text('Kirim'))],
+              ),
+            ),
+            child: const Text('buka'),
+          ),
+        ),
+        lebar: lebar,
+        tinggi: tinggi,
+      );
+      if (skala != 1) await _pasang(tester, tester.widget<Scaffold>(find.byType(Scaffold)).body!, lebar: lebar, tinggi: tinggi, skala: skala);
+      await tester.tap(find.text('buka'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('pesan galat terlihat tepat di atas tombol walau isinya panjang dan masih di atas', (tester) async {
+      await buka(tester, galat: duaKalimat);
+      final pesan = tester.getRect(find.byType(Spanduk));
+      final tombol = tester.getRect(find.text('Kirim'));
+      expect(find.text('Baris 1').hitTestable(), findsOneWidget, reason: 'belum digulir');
+      expect(pesan.bottom, lessThanOrEqualTo(tombol.top));
+      expect(tombol.top - pesan.bottom, lessThan(60));
+      expect(find.text(duaKalimat).hitTestable(), findsOneWidget);
+      expect(find.semantics.byPredicate((n) => n.label == duaKalimat && n.flagsCollection.isLiveRegion), findsOne, reason: 'dibacakan saat muncul');
+
+      await tester.dragUntilVisible(find.text('Baris 60'), find.byType(SingleChildScrollView).first, const Offset(0, -300));
+      expect(tester.getRect(find.byType(Spanduk)), pesan, reason: 'tidak ikut tergulir');
+    });
+
+    testWidgets('tanpa galat: hanya isinya, selebar yang diminta', (tester) async {
+      await buka(tester, lebar: 1280, tinggi: 800, baris: 3);
+      expect(find.byType(Spanduk), findsNothing);
+      expect(tester.getSize(find.byType(IsiDialogBergulir)).width, 560);
+      expect(tester.getSize(find.byType(IsiDialogBergulir)).height, lessThan(100), reason: 'setinggi isinya');
+    });
+
+    for (final judul in [null, 'Survei']) {
+      testWidgets('layar 360 x 380 dengan teks besar${judul == null ? '' : ' dan judul'}: tidak meluap', (tester) async {
+        await buka(tester, galat: duaKalimat, judul: judul, lebar: 360, tinggi: 380, skala: 2);
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(find.text('Kirim')).bottom, lessThan(380));
+      });
+    }
+  });
+
+  group('lebar dialog', () {
+    // 160 huruf, seperti kalimat konfirmasi menerima pendaftar.
+    final panjang = List.filled(20, 'delapan').join(' ').padRight(160, 'x');
+    double lebarDialog(WidgetTester tester) =>
+        tester.getSize(find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first).width;
+
+    final buka = <String, void Function(BuildContext)>{
+      'konfirmasi': (c) => konfirmasi(c, judul: 'Terima 12 pendaftar?', isi: panjang, ya: 'Terima'),
+      'konfirmasiKetik': (c) => konfirmasiKetik(c, judul: 'Hapus program?', isi: panjang, ya: 'Hapus'),
+    };
+
+    for (final e in buka.entries) {
+      Future<void> tampilkan(WidgetTester tester, {required double lebar, required double tinggi}) async {
+        await _pasang(tester, Builder(builder: (c) => TextButton(onPressed: () => e.value(c), child: const Text('buka'))), lebar: lebar, tinggi: tinggi);
+        await tester.tap(find.text('buka'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('${e.key}: di layar lebar teksnya membungkus, paling lebar 560', (tester) async {
+        await tampilkan(tester, lebar: 1280, tinggi: 800);
+        expect(lebarDialog(tester), 560);
+      });
+
+      testWidgets('${e.key}: di ponsel tetap selebar layar dikurangi jarak tepi', (tester) async {
+        await tampilkan(tester, lebar: 390, tinggi: 844);
+        expect(lebarDialog(tester), 390 - 2 * 16);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    test('setiap AlertDialog di lib punya batas lebar', () {
+      // `constraints: batasDialog`, atau isi yang lebarnya sudah ditentukan. Tanpa itu satu kalimat panjang melebar sampai tepi layar.
+      final batas = RegExp(r'constraints:|\bwidth: \d{3}|IsiDialogBergulir\(');
+      final pemakaian = RegExp(r'(?<![A-Za-z0-9_])AlertDialog\(');
+      var jumlah = 0;
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+        final isi = f.readAsLinesSync().where((b) => !b.trimLeft().startsWith('//')).join('\n');
+        for (final m in pemakaian.allMatches(isi)) {
+          jumlah++;
+          var dalam = 1;
+          var i = m.end;
+          while (dalam > 0 && i < isi.length) {
+            if (isi[i] == '(') dalam++;
+            if (isi[i] == ')') dalam--;
+            i++;
+          }
+          expect(isi.substring(m.start, i), contains(batas), reason: f.path);
+        }
+      }
+      expect(jumlah, greaterThan(40));
+    });
+  });
+}

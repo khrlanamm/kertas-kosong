@@ -243,6 +243,23 @@ export function rentangFaseMs(fase: Pick<Fase, "mulai" | "selesai">): { dariMs: 
 }
 
 /**
+ * Nomor terkecil yang terlibat bila ada fase yang pindah nomor antara struktur lama dan baru, atau null. Fase dikenali dari
+ * nama dan kedua tanggalnya (memundurkan semua fase sepekan bukan pindah nomor karena namanya tetap di tempat). Dokumen
+ * pertemuan, materi, dan absen menempel pada NOMOR fase, jadi menghapus atau menyisipkan fase sebelum fase terakhir membuat isi
+ * fase sesudahnya menjadi milik fase lain. Jumlah fase tidak dijadikan syarat: hapus lalu tambah menjaga jumlahnya.
+ */
+export function faseBergeserDari(lama: readonly Fase[], baru: readonly Fase[]): number | null {
+  let dari: number | null = null;
+  for (const l of lama) {
+    for (const b of baru) {
+      if (l.no === b.no || l.nama !== b.nama || l.mulai !== b.mulai || l.selesai !== b.selesai) continue;
+      dari = Math.min(dari ?? l.no, l.no, b.no);
+    }
+  }
+  return dari;
+}
+
+/**
  * Bandingkan struktur lama dan baru (keduanya sudah lolos `periksaStruktur`). Penambahan selalu boleh. Penghapusan
  * kelas, mapel, atau fase hanya bila SEMUA pertemuan yang ikut hilang "kosong" (kontrak 4.6, dinilai oleh
  * `pertemuanKosong`); selain itu `ok` false dan tidak ada yang boleh diterapkan (`tambah` dan `hapus` dikosongkan).

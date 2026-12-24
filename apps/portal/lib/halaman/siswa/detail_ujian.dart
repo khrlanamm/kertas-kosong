@@ -42,7 +42,7 @@ class HalamanDetailUjian extends ConsumerWidget {
         actions: const [MenuAkun()],
       ),
       body: ujian.when(
-        loading: () => const Memuat(),
+        loading: () => const Memuat(pesan: 'Memuat tryout'),
         // Tryout draf atau alamat yang salah ketik ditolak rules; bagi peserta keduanya berarti "tidak ada".
         error: (e, _) => GalatBimbel.dari(e).kode == 'permission-denied'
             ? const PesanGalat('Tryout tidak ditemukan atau belum dibuka.')
@@ -53,7 +53,7 @@ class HalamanDetailUjian extends ConsumerWidget {
             // Tanpa sesi, subtes yang sudah selesai tampil dengan tombol Mulai.
             ? sesi.hasError
                   ? PesanGalat(GalatBimbel.dari(sesi.error!).pesan, ulangi: () => ref.invalidate(sesiSayaProvider))
-                  : const Memuat()
+                  : const Memuat(pesan: 'Memuat tryout')
             : _Isi(ujian: u, sesi: sesi.value, sekarang: sekarang, admin: pengguna?.admin ?? false, khususPeserta: khususPeserta(u)),
       ),
     );

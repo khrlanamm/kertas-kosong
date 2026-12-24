@@ -499,3 +499,48 @@ describe("perubahanStruktur", () => {
     assert.equal(h.ok, false);
   });
 });
+
+// Fungsi baru diakses lewat namespace supaya fungsi yang belum ada hanya menggagalkan tesnya sendiri.
+const StrukturModul = await import("../../lib/bimbel/struktur.js");
+
+describe("faseBergeserDari (A-206: isi pertemuan menempel pada nomor fase)", () => {
+  const f = (nama, mulai, selesai) => ({ nama, mulai, selesai });
+  const nomori = (...fase) => fase.map((x, i) => ({ no: i + 1, ...x }));
+  const KENAL = f("Pengenalan", "2027-03-01", "2027-03-07");
+  const DALAM = f("Pendalaman", "2027-03-08", "2027-03-14");
+  const MANTAP = f("Pemantapan", "2027-03-22", "2027-03-28");
+  const lama = nomori(KENAL, DALAM, MANTAP);
+  const dari = (...baru) => StrukturModul.faseBergeserDari(lama, nomori(...baru));
+
+  test("fase di tengah atau di depan dihapus: nomor fase yang dihapus", () => {
+    assert.equal(dari(KENAL, MANTAP), 2);
+    assert.equal(dari(DALAM, MANTAP), 1);
+    assert.equal(dari(MANTAP), 1);
+  });
+
+  test("fase di tengah dihapus lalu fase baru ditambah: jumlah fase tetap, tetap dikenali", () => {
+    assert.equal(dari(KENAL, MANTAP, f("Simulasi", "2027-03-29", "2027-04-04")), 2);
+  });
+
+  test("fase disisipkan di tengah: nomor fase lama yang terdorong", () => {
+    assert.equal(dari(KENAL, DALAM, f("Sisipan", "2027-03-15", "2027-03-21"), MANTAP), 3);
+    assert.equal(dari(f("Pembuka", "2027-02-22", "2027-02-28"), KENAL, DALAM, MANTAP), 1);
+  });
+
+  test("tidak ada yang berpindah: tanpa perubahan, fase terakhir dihapus, fase ditambah di belakang", () => {
+    assert.equal(dari(KENAL, DALAM, MANTAP), null);
+    assert.equal(dari(KENAL, DALAM), null);
+    assert.equal(dari(KENAL, DALAM, MANTAP, f("Simulasi", "2027-03-29", "2027-04-04")), null);
+    assert.equal(dari(), null);
+  });
+
+  test("semua fase digeser sepekan atau diganti nama di tempatnya: bukan pindah nomor", () => {
+    const pekanan = faseN(3);
+    const mundur = faseN(4)
+      .slice(1)
+      .map((x, i) => ({ ...x, no: i + 1, nama: `Fase ${i + 1}` }));
+    assert.equal(mundur[0].mulai, pekanan[1].mulai, "tanggal fase 1 yang baru sama dengan fase 2 yang lama");
+    assert.equal(StrukturModul.faseBergeserDari(pekanan, mundur), null);
+    assert.equal(dari({ ...KENAL, nama: "Pendalaman" }, { ...DALAM, nama: "Pemantapan" }, { ...MANTAP, nama: "Simulasi" }), null);
+  });
+});

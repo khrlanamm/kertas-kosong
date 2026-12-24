@@ -156,6 +156,25 @@ void main() {
       }
     });
 
+    testWidgets('pertanyaan dan opsi yang ditempel tidak dipotong: kolomnya menulis kelebihannya dan Simpan ditahan', (tester) async {
+      final r = await _pasang(tester, _tanpaJenjang(status: Kontrak.statusProgramDraf));
+      await _tambahPertanyaan(tester);
+      await _pilihJenis(tester, 'Pilihan');
+      for (final (label, maks) in [('Pertanyaan peserta 1', Kontrak.batasKabarLabelMaks), ('Opsi 1 pertanyaan 1', Kontrak.batasKabarOpsiLabelMaks)]) {
+        TextField kolom() => tester.widget<TextField>(_kolom(label));
+        await isi(tester, _kolom(label), 'x' * (maks + 100));
+        expect(kolom().controller!.text, hasLength(maks + 100), reason: label);
+        expect(kolom().decoration!.errorText, 'Kelebihan 100 karakter. Paling banyak $maks.', reason: label);
+        expect(kolom().decoration!.errorMaxLines, 3, reason: label);
+      }
+      expect(find.text('• Pertanyaan 1: tulis pertanyaannya, paling banyak ${Kontrak.batasKabarLabelMaks} karakter.'), findsOneWidget);
+      expect(find.text('• Pertanyaan 1: opsi 1 paling banyak ${Kontrak.batasKabarOpsiLabelMaks} karakter.'), findsOneWidget);
+      await ketuk(tester, _simpan);
+      expect(r.panggilan, isEmpty);
+      await isi(tester, _kolom('Pertanyaan peserta 1'), 'x' * Kontrak.batasKabarLabelMaks);
+      expect(tester.widget<TextField>(_kolom('Pertanyaan peserta 1')).decoration!.errorText, isNull);
+    });
+
     testWidgets('urutan bisa dinaikkan dan diturunkan, isian ikut pindah', (tester) async {
       final r = await _pasang(tester, _tanpaJenjang(status: Kontrak.statusProgramDraf));
       await _tambahPertanyaan(tester);

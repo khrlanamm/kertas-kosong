@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -104,6 +106,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(_nomor('pk1')).dy, inInclusiveRange(0, 844));
     expect(find.byTooltip('Ke daftar nomor'), findsNothing);
+  });
+
+  group('gulir ke soal', () {
+    double letak(WidgetTester tester) => tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+
+    testWidgets('pembaca layar menyala: satu ketukan langsung sampai, dan pembacaan lanjut dari judul soalnya', (tester) async {
+      await _pasang(tester);
+      // Ketukan pembaca layar datang tanpa peristiwa sentuh, jadi tidak ada riak tombol yang meminta frame.
+      tester.semantics.tap(find.semantics.byLabel('Soal 3, benar'));
+      expect(tester.binding.hasScheduledFrame, isTrue, reason: 'tanpa frame baru gulirannya tidak pernah mulai');
+      await tester.pump();
+      await tester.pump();
+      final judul = find.text('Soal 3');
+      expect(tester.getTopLeft(judul).dy, inInclusiveRange(kToolbarHeight, 200), reason: 'tanpa menunggu gerak');
+      final fokus = FocusManager.instance.primaryFocus!.context!;
+      expect(find.descendant(of: find.byElementPredicate((e) => e == fokus), matching: judul), findsOneWidget);
+      expect(find.descendant(of: find.byElementPredicate((e) => e == fokus), matching: find.textContaining('Pertanyaan pk', findRichText: true)), findsNothing, reason: 'fokus di judulnya, bukan di halaman');
+      expect(find.semantics.byPredicate((n) => n.label == 'Soal 3' && n.flagsCollection.isHeader && n.flagsCollection.isFocused == Tristate.isTrue), findsOne);
+
+      // Tombol naik juga langsung.
+      expect(letak(tester), greaterThan(600));
+      tester.semantics.tap(find.semantics.byPredicate((n) => n.tooltip == 'Ke daftar nomor'));
+      await tester.pump();
+      expect(letak(tester), 0);
+
+      // Nomor berikutnya: fokusnya ikut pindah ke judul yang baru.
+      tester.semantics.tap(find.semantics.byLabel('Soal 9, benar'));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Soal 9')).dy, inInclusiveRange(kToolbarHeight, 200));
+      expect(find.semantics.byPredicate((n) => n.label == 'Soal 9' && n.flagsCollection.isFocused == Tristate.isTrue), findsOne);
+    });
+
+    testWidgets('tanpa pembaca layar: isi bergeser halus ke soalnya dan kembali', semanticsEnabled: false, (tester) async {
+      await _pasang(tester);
+      await tester.tap(_nomor('pk9'));
+      // Frame pertama memulai geseran, frame kedua mencatat waktu mulainya.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final tengah = letak(tester);
+      await tester.pumpAndSettle();
+      final ujung = letak(tester);
+      expect(tengah, inExclusiveRange(0, ujung), reason: 'masih bergeser pada 100 ms');
+      expect(tester.getTopLeft(_isi(9).first).dy, inInclusiveRange(0, 400));
+
+      await tester.tap(find.byTooltip('Ke daftar nomor'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(letak(tester), inExclusiveRange(0, ujung));
+      await tester.pumpAndSettle();
+      expect(letak(tester), 0);
+    });
+
+    testWidgets('gerakan dikurangi: langsung sampai, juga tanpa pembaca layar', semanticsEnabled: false, (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await _pasang(tester);
+      await tester.tap(_nomor('pk9'));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getTopLeft(_isi(9).first).dy, inInclusiveRange(0, 400));
+    });
   });
 
   testWidgets('Hanya yang salah: nomor benar diredupkan; mengetuknya menampilkan semua soal lagi', (tester) async {

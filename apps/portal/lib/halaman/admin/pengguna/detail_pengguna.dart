@@ -14,9 +14,18 @@ import 'penyedia_pengguna.dart';
 /// layar penuh di ponsel.
 Future<void> tampilkanDetailPengguna(BuildContext context, BarisPengguna baris) {
   final sempit = MediaQuery.sizeOf(context).width < 600;
+  final nama = baris.pengguna.nama;
+  final judul = nama.isEmpty ? 'Detail pengguna' : nama;
   return showDialog<void>(
     context: context,
-    builder: (_) => sempit ? Dialog.fullscreen(child: DetailPengguna(baris: baris)) : Dialog(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640, maxHeight: 760), child: DetailPengguna(baris: baris))),
+    builder: (_) => sempit
+        ? Dialog.fullscreen(child: NamaDialog(judul: judul, child: DetailPengguna(baris: baris)))
+        : Dialog(
+            child: NamaDialog(
+              judul: judul,
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640, maxHeight: 760), child: DetailPengguna(baris: baris)),
+            ),
+          ),
   );
 }
 
@@ -111,17 +120,20 @@ class _Baris extends StatelessWidget {
   final String isi;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Jarak.s3),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: Warna.teksRedup)),
-        const SizedBox(height: 2),
-        SelectableText(isi.trim().isEmpty ? '-' : isi, style: Theme.of(context).textTheme.bodyMedium),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final teks = isi.trim().isEmpty ? '-' : isi;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Jarak.s3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: Warna.teksRedup)),
+          const SizedBox(height: 2),
+          SelectableText(teks, semanticsLabel: teks, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
 }
 
 /// Avatar akun: Foto Profil terbaru dari [fotoPenggunaProvider] (dimuat saat pertama tampil, hanya bila `adaFoto`), atau

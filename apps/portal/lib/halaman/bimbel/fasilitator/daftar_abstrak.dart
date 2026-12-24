@@ -258,7 +258,7 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
             Container(
               padding: const EdgeInsets.all(Jarak.s3),
               decoration: const BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang),
-              child: SelectableText(a.teks, style: tema.textTheme.bodyMedium),
+              child: SelectableText(a.teks, semanticsLabel: a.teks, style: tema.textTheme.bodyMedium),
             ),
             if (a.tautan.isNotEmpty) ...[
               const SizedBox(height: Jarak.s2),

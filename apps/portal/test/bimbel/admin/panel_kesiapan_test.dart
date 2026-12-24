@@ -549,10 +549,13 @@ void main() {
 
         testWidgets('memuat, $nama', (tester) async {
           final s = siapkan(null);
-          s.fungsi.tahan(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramKesiapan);
+          final tahan = s.fungsi.tahan(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramKesiapan);
           await tampil(tester, s, lebar: lebar, tinggi: tinggi, skala: skala);
           expect(find.text('Memeriksa kesiapan program...'), findsOneWidget);
           expect(tester.takeException(), isNull);
+          // Dijawab, supaya tidak ada panggilan yang masih ditunggu saat tes selesai.
+          tahan.complete(const {});
+          await tester.pumpAndSettle();
         });
       }
     }

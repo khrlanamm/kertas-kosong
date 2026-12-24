@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/penempatan.dart';
+import '../../../../widget/umum.dart' show NamaDialog;
 
 /// Pilih satu kandidat untuk satu sel. [kandidat] sudah disaring ke yang boleh dipilih (diterima, peran cocok, belum dipakai
 /// di tempat lain). Mengembalikan uid yang dipilih, atau null bila dibatalkan.
@@ -127,9 +128,12 @@ class _PemilihOrangState extends State<_PemilihOrang> {
         ),
       ],
     );
-    if (ukuran.width < 600) return Dialog.fullscreen(child: isi);
+    if (ukuran.width < 600) return Dialog.fullscreen(child: NamaDialog(judul: widget.judul, child: isi));
     return Dialog(
-      child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 480, maxHeight: ukuran.height * 0.85), child: isi),
+      child: NamaDialog(
+        judul: widget.judul,
+        child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 480, maxHeight: ukuran.height * 0.85), child: isi),
+      ),
     );
   }
 }

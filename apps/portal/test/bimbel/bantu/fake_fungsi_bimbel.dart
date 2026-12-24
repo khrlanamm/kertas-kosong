@@ -143,7 +143,8 @@ class FakeFungsiBimbel extends FungsiBimbel {
   void aturDengan(String nama, PenangananPanggilan penangan, {String? aksi}) => _k.penanganan[kunciFungsi(nama, aksi)] = penangan;
 
   /// Tahan jawaban sampai [Completer] diselesaikan; dipakai untuk menguji keadaan memuat dan tombol yang dinonaktifkan.
-  /// Selesaikan dengan `completer.complete({...})` atau `completer.completeError(galat)`.
+  /// Selesaikan dengan `completer.complete({...})` atau `completer.completeError(galat)` sebelum tes berakhir: panggilan yang
+  /// masih ditunggu menyisakan pewaktu `pantauPanggilan` ("A Timer is still pending").
   Completer<Map<String, Object?>> tahan(String nama, {String? aksi}) {
     final c = Completer<Map<String, Object?>>();
     _k.penanganan[kunciFungsi(nama, aksi)] = (_) => c.future;

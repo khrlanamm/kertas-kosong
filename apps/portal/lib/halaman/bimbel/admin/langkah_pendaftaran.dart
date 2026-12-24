@@ -16,6 +16,7 @@ import '../../../util/profil.dart' show labelJenjang;
 import '../../../widget/bimbel/foto_akun.dart' show pilihGambar;
 import '../../../widget/data_otomatis.dart';
 import '../../../widget/kartu_bagian.dart';
+import '../../../widget/pertanyaan.dart' show GalatPertanyaan;
 import '../../../widget/spanduk.dart';
 import '../../../widget/tab_bagian.dart';
 import '../../../widget/umum.dart';
@@ -142,23 +143,28 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
 
   _EditPeran _edit(PeranProgram r) => _peran.firstWhere((e) => e.peran == r);
 
-  /// Galat satu peran dalam kalimat Indonesia pendek (aturan: bagian 3 dan 4.1 kontrak).
-  List<String> _galat(_EditPeran e) {
-    final g = <String>[];
+  /// Galat satu peran dalam kalimat Indonesia pendek (aturan: bagian 3 dan 4.1 kontrak). `kunci` menunjuk bagian kartunya:
+  /// `waktu` dan `kuota` juga ditulis di kolomnya, `jenjang` dan `tanya` hanya di daftar galat.
+  List<({String kunci, String pesan})> _galat(_EditPeran e) {
+    final g = <({String kunci, String pesan})>[];
     if ((e.buka == null) != (e.tutup == null)) {
-      g.add('Isi tanggal buka dan tanggal tutup sekaligus.');
+      g.add((kunci: 'waktu', pesan: 'Isi tanggal buka dan tanggal tutup sekaligus.'));
     } else if (e.buka != null && !e.tutup!.isAfter(e.buka!)) {
-      g.add('Tutup harus setelah buka.');
+      g.add((kunci: 'waktu', pesan: 'Tutup harus setelah buka.'));
     }
     final teksKuota = e.kuota.text.trim();
     if (teksKuota.isEmpty) {
-      if (_p.bimbel && _p.status != StatusProgram.draf) g.add('Kuota wajib diisi, ${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks}.');
+      if (_p.bimbel && _p.status != StatusProgram.draf) {
+        g.add((kunci: 'kuota', pesan: 'Kuota wajib diisi, ${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks}.'));
+      }
     } else if (_p.bimbel) {
       final k = int.tryParse(teksKuota);
-      if (k == null || k < Kontrak.batasKuotaMin || k > Kontrak.batasKuotaMaks) g.add('Kuota harus ${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks}.');
+      if (k == null || k < Kontrak.batasKuotaMin || k > Kontrak.batasKuotaMaks) {
+        g.add((kunci: 'kuota', pesan: 'Kuota harus ${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks}.'));
+      }
     }
-    if (_p.status == StatusProgram.terbit && e.jenjang.isEmpty && _jenjangWajib(e)) g.add(pesanJenjangKosong(e.peran.nilai));
-    g.addAll(galatDaftarTanya(e.tanya));
+    if (_p.status == StatusProgram.terbit && e.jenjang.isEmpty && _jenjangWajib(e)) g.add((kunci: 'jenjang', pesan: pesanJenjangKosong(e.peran.nilai)));
+    g.addAll([for (final pesan in galatDaftarTanya(e.tanya)) (kunci: 'tanya', pesan: pesan)]);
     return g;
   }
 
@@ -191,7 +197,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     }
     final semua = [
       for (final e in _peran)
-        for (final g in _galat(e)) _p.bimbel ? '${e.peran.label}: $g' : g,
+        for (final g in _galat(e)) _p.bimbel ? '${e.peran.label}: ${g.pesan}' : g.pesan,
     ];
     if (semua.isNotEmpty) {
       tampilkanPesan(context, semua.first, galat: true);
@@ -226,10 +232,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     final i = _peran.indexWhere((e) => _galat(e).isNotEmpty);
     if (i < 0) return;
     setState(() => _tab = i);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final c = _kunciGalat[_peran[i].peran]?.currentContext;
-      if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.5, duration: const Duration(milliseconds: 250));
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => tunjukkanDiLayar(_kunciGalat[_peran[i].peran]?.currentContext, posisi: 0.5));
   }
 
   /// Lencana tab peran: jumlah galat isian (merah) bila ada perubahan bergalat, atau tanda butir kesiapan dari server.
@@ -382,7 +385,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
         Container(
           padding: const EdgeInsets.all(Jarak.s3),
           decoration: BoxDecoration(color: Warna.tinta50, border: Border.all(color: Warna.garis), borderRadius: Sudut.rSedang),
-          child: SelectableText(teks, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.tinta900)),
+          child: SelectableText(teks, semanticsLabel: teks, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.tinta900)),
         ),
         const SizedBox(height: Jarak.s2),
         Align(
@@ -399,7 +402,8 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
 
   Widget _kartuPeran(_EditPeran e) {
     final peran = e.peran;
-    final galat = _berubah ? _galat(e) : const <String>[];
+    final galat = _berubah ? _galat(e) : const <({String kunci, String pesan})>[];
+    String? galatDi(String kunci) => galat.where((g) => g.kunci == kunci).firstOrNull?.pesan;
     final peserta = peran == PeranProgram.peserta;
     return KartuBagian(
       judul: 'Pendaftaran ${peran.label}',
@@ -442,11 +446,13 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
               ),
             ],
           ),
+          GalatPertanyaan(galatDi('waktu')),
           const SizedBox(height: Jarak.s3),
           KolomAngka(
             controller: e.kuota,
             label: 'Kuota ${peran.label.toLowerCase()}${_p.bimbel ? ' (${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks})' : ''}',
             bantuan: _p.bimbel ? null : 'Kosong atau 0 = tanpa batas',
+            galat: galatDi('kuota'),
             aktif: _aktif,
             padaUbah: _tandai,
           ),
@@ -525,7 +531,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
           _tautan(peran),
           if (galat.isNotEmpty) ...[
             const SizedBox(height: Jarak.s3),
-            DaftarGalat(galat, key: _kunciGalat.putIfAbsent(peran, GlobalKey.new)),
+            DaftarGalat([for (final g in galat) g.pesan], key: _kunciGalat.putIfAbsent(peran, GlobalKey.new)),
           ],
         ],
       ),

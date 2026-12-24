@@ -307,6 +307,7 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
     final r = h as HasilBuatPertemuan;
     expect(r.dibuat, o['dibuat']);
     expect(r.ada, o['ada']);
+    expect(r.dihapus, o['dihapus']);
     expect(r.peringatan, o['peringatan']);
   },
   'kelolaProgram.aturJadwal': (h, o) {
@@ -721,6 +722,7 @@ void main() {
       final f = _fakeLonggar();
       expect((await f.simpanProgram(perubahan: {'judul': 'x'})).perluHitungUlang, isFalse);
       expect((await f.kesiapan('p')).blokir, isEmpty);
+      expect((await f.buatPertemuan('p')).dihapus, 0, reason: 'server lama tidak mengirim `dihapus`');
       expect((await f.absen(programId: 'p', pertemuanId: 'A_pu_1', kode: '123456')).status, StatusAbsen.sudahAbsen);
       expect(await f.daftarProgram(programId: 'p', peran: PeranProgram.peserta, data: {}), StatusPendaftar.menunggu);
       expect((await f.hitungUlangSkor('p')).selesai, isTrue);
@@ -789,8 +791,6 @@ void main() {
       expect(batas[Kontrak.callableKodeAbsen], const Duration(seconds: 15));
       expect(batas[Kontrak.callableWaktuServer], const Duration(seconds: 10));
       expect(batas[Kontrak.callableHapusProgram], const Duration(seconds: 540));
-      expect(batas[Kontrak.callableKelolaProgram], const Duration(seconds: 300));
-      expect(batas[Kontrak.callableKelolaPendaftar], const Duration(seconds: 300));
       for (final n in [
         Kontrak.callableDaftarProgram,
         Kontrak.callableBatalDaftarProgram,
@@ -804,6 +804,46 @@ void main() {
       ]) {
         final b = batas[n]!;
         expect(b >= const Duration(seconds: 60) && b <= const Duration(seconds: 120), isTrue, reason: '$n: $b');
+      }
+    });
+
+    test('kelolaProgram dan kelolaPendaftar: 60 detik untuk aksi singkat yang aman diulang, 300 untuk yang lain', () async {
+      final fake = _fakeLonggar();
+      for (final c in contoh('masukan')) {
+        if (callableLama.contains(c.callable)) continue;
+        await dispatcherMasukan[kunci(c)]!(fake, c.data);
+      }
+      final singkat = {
+        for (final p in fake.panggilan)
+          if ((p.nama == Kontrak.callableKelolaProgram || p.nama == Kontrak.callableKelolaPendaftar) && p.batas == const Duration(seconds: 60)) p.aksi,
+      };
+      final lama = {
+        for (final p in fake.panggilan)
+          if ((p.nama == Kontrak.callableKelolaProgram || p.nama == Kontrak.callableKelolaPendaftar) && p.batas == const Duration(seconds: 300)) p.aksi,
+      };
+      expect(singkat, {
+        Kontrak.aksiKelolaProgramSimpan,
+        Kontrak.aksiKelolaProgramAturJadwal,
+        Kontrak.aksiKelolaProgramPratinjauHapus,
+        Kontrak.aksiKelolaProgramKesiapan,
+        Kontrak.aksiKelolaPendaftarAturSlot,
+        Kontrak.aksiKelolaPendaftarHapus,
+        Kontrak.aksiKelolaPendaftarPutuskan,
+      });
+      expect(lama, {
+        Kontrak.aksiKelolaProgramSalin,
+        Kontrak.aksiKelolaProgramBuatPertemuan,
+        Kontrak.aksiKelolaProgramIsiDataUji,
+        Kontrak.aksiKelolaProgramTurunkanRekaman,
+        Kontrak.aksiKelolaPendaftarBagiKelas,
+      });
+    });
+
+    test('putuskan: sampai 10 orang 60 detik, lebih dari itu 300', () async {
+      final fake = _fakeLonggar();
+      for (final (jumlah, detik) in [(1, 60), (10, 60), (11, 300), (300, 300)]) {
+        await fake.putuskan('p', [for (var i = 0; i < jumlah; i++) KeputusanPendaftar.terima('uid-$i')]);
+        expect(fake.terakhir!.batas, Duration(seconds: detik), reason: '$jumlah orang');
       }
     });
   });

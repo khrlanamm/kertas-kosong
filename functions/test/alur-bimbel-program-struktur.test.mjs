@@ -184,7 +184,7 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
     const id = await semaiProgram(idBaru("bp-baru"));
     const sebelum = await alur.baca(`program/${id}`);
     const r = await aksi(admin, "buatPertemuan", { programId: id });
-    assert.deepEqual(r, { dibuat: 42, ada: 0, peringatan: [] });
+    assert.deepEqual(r, { dibuat: 42, ada: 0, dihapus: 0, peringatan: [] });
     sah("buatPertemuan", r);
 
     const slot = await bacaDok(id, "slot");
@@ -233,7 +233,7 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
 
     for (let i = 0; i < 2; i++) {
       const r = await aksi(admin, "buatPertemuan", { programId: id });
-      assert.deepEqual(r, { dibuat: 0, ada: 42, peringatan: [] });
+      assert.deepEqual(r, { dibuat: 0, ada: 42, dihapus: 0, peringatan: [] });
       sah("buatPertemuan", r);
     }
     assert.deepEqual(await bacaDok(id, "pertemuan"), pertemuanSebelum);
@@ -249,7 +249,7 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
     await semaiProgram(id, { kelas: ["A", "B", "C"], fase: [...dasar.fase, fase4], pertemuanDibuat: true });
 
     const r = await aksi(admin, "buatPertemuan", { programId: id });
-    assert.deepEqual(r, { dibuat: 84 - 42, ada: 42, peringatan: [] });
+    assert.deepEqual(r, { dibuat: 84 - 42, ada: 42, dihapus: 0, peringatan: [] });
     assert.deepEqual(idUrut(await bacaDok(id, "slot")), idSlotRencana(["A", "B", "C"]).sort());
     const pertemuan = await bacaDok(id, "pertemuan");
     assert.deepEqual(idUrut(pertemuan), idPertemuanRencana(["A", "B", "C"], MAPEL, [1, 2, 3, 4]).sort());
@@ -258,20 +258,20 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
     assert.equal(pertemuan.find((p) => p.id === "C_pm_4").judul, "PM Fase 4 Kelas C");
 
     // ulang: stabil
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 84, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 84, dihapus: 0, peringatan: [] });
   });
 
   test("kelas, mapel, dan fase kosong yang dibuang menghapus dokumennya (pertemuan dan slot)", async () => {
     const id = await programSiap("bp-hapus");
     const dasar = dasarProgram();
     await semaiProgram(id, { kelas: ["A"], pertemuanDibuat: true });
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 21, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 21, dihapus: 21, peringatan: [] });
     assert.deepEqual(idUrut(await bacaDok(id, "slot")), idSlotRencana(["A"]).sort());
     assert.deepEqual(idUrut(await bacaDok(id, "pertemuan")), idPertemuanRencana(["A"], MAPEL, [1, 2, 3]).sort());
 
     // buang mapel pm dan fase 3 sekaligus
     await semaiProgram(id, { kelas: ["A"], mapel: dasar.mapel.slice(0, 6), fase: dasar.fase.slice(0, 2), pertemuanDibuat: true });
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 12, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 12, dihapus: 9, peringatan: [] });
     assert.deepEqual(idUrut(await bacaDok(id, "slot")), idSlotRencana(["A"], MAPEL.slice(0, 6)).sort());
     assert.deepEqual(idUrut(await bacaDok(id, "pertemuan")), idPertemuanRencana(["A"], MAPEL.slice(0, 6), [1, 2]).sort());
   });
@@ -306,7 +306,7 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
     await semaiProgram(id, { kelas: ["A"], pertemuanDibuat: true });
     const sebelumA = petaDiperbarui((await bacaDok(id, "pertemuan")).filter((d) => d.kelas === "A"));
     const r = await aksi(admin, "buatPertemuan", { programId: id });
-    assert.deepEqual(r, { dibuat: 0, ada: 21, peringatan: ["Kelas B tidak bisa dihapus karena sudah punya data."] });
+    assert.deepEqual(r, { dibuat: 0, ada: 21, dihapus: 21 - ditahan.length, peringatan: ["Kelas B tidak bisa dihapus karena sudah punya data."] });
     sah("buatPertemuan", r);
 
     const pertemuan = await bacaDok(id, "pertemuan");
@@ -321,8 +321,8 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
     const sesudahA = petaDiperbarui(pertemuan.filter((d) => d.kelas === "A"));
     assert.deepEqual(sesudahA, sebelumA, "pertemuan kelas A tidak ditulis ulang");
 
-    // ulang: hasil dan peringatan sama
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), r);
+    // ulang: hasil dan peringatan sama, tidak ada lagi yang dihapus
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { ...r, dihapus: 0 });
     assert.deepEqual(idUrut(await bacaDok(id, "pertemuan")), idUrut(pertemuan));
 
     // setelah semua isi dikosongkan, sinkronisasi berikutnya menghapus sisanya
@@ -332,7 +332,7 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
     await tulis(p("pertemuan/B_pu_2"), { absenDibuka: false, absenSampai: null, bukaKe: 0 });
     await tulis(p("pertemuan/B_ppu_2"), { bukaKe: 0 });
     await tulis(p("pertemuan/B_pbm_2"), { mulai: null, selesai: null });
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 21, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 21, dihapus: ditahan.length, peringatan: [] });
     assert.deepEqual(idUrut(await bacaDok(id, "pertemuan")), idPertemuanRencana(["A"], MAPEL, [1, 2, 3]).sort());
     assert.deepEqual(idUrut(await bacaDok(id, "slot")), idSlotRencana(["A"]).sort());
   });
@@ -358,7 +358,7 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
     await tulis(`program/${id}/slot/C_pu`, { tentor: [{ uid: "uid-tentor-1", nama: "Budi Contoh" }], tentorUid: ["uid-tentor-1"] });
     await semaiProgram(id, { kelas: ["A", "B"], pertemuanDibuat: true });
     const r = await aksi(admin, "buatPertemuan", { programId: id });
-    assert.deepEqual(r, { dibuat: 0, ada: 42, peringatan: ["Slot C_pu tidak bisa dihapus karena masih punya tentor atau fasilitator."] });
+    assert.deepEqual(r, { dibuat: 0, ada: 42, dihapus: 21, peringatan: ["Slot C_pu tidak bisa dihapus karena masih punya tentor atau fasilitator."] });
     assert.deepEqual(idUrut(await bacaDok(id, "slot")), [...idSlotRencana(["A", "B"]), "C_pu"].sort());
     assert.deepEqual(idUrut(await bacaDok(id, "pertemuan")), idPertemuanRencana(["A", "B"], MAPEL, [1, 2, 3]).sort());
     const slot = await alur.baca(`program/${id}/slot/C_pu`);
@@ -366,7 +366,7 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
 
     // staf dikeluarkan lebih dulu: sinkronisasi berikutnya membersihkan slot
     await tulis(`program/${id}/slot/C_pu`, { tentor: [], tentorUid: [] });
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 42, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 42, dihapus: 0, peringatan: [] });
     assert.deepEqual(idUrut(await bacaDok(id, "slot")), idSlotRencana(["A", "B"]).sort());
   });
 
@@ -469,7 +469,7 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
     assert.deepEqual(idUrut(await bacaDok(id, "pertemuan")), idPertemuanRencana(["A", "B"], MAPEL, [1, 2, 3]).sort());
     assert.equal((await alur.baca(`program/${id}`)).pertemuanDibuat, true);
     // satu panggilan susulan: keadaan stabil
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 42, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 42, dihapus: 0, peringatan: [] });
   });
 
   test("balapan: buatPertemuan serentak dengan penghapusan kelas kosong berakhir konsisten dengan struktur terakhir", async () => {
@@ -480,7 +480,7 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
       if (h.status === "rejected") assert.equal(String(h.reason.code).replace(/^functions\//, ""), "aborted", `galat tak terduga: ${h.reason}`);
     }
     // apa pun yang menang, panggilan susulan menuntaskan: kelas C hilang, A dan B utuh
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 42, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 42, dihapus: 0, peringatan: [] });
     assert.deepEqual(idUrut(await bacaDok(id, "pertemuan")), idPertemuanRencana(["A", "B"], MAPEL, [1, 2, 3]).sort());
     assert.deepEqual(idUrut(await bacaDok(id, "slot")), idSlotRencana(["A", "B"]).sort());
   });
@@ -554,9 +554,9 @@ describe("buatPertemuan: penanda hanya dipasang bila struktur masih sama dengan 
 
   test("buatPertemuan penuh tetap berhasil dan idempoten bila struktur diam", async () => {
     const id = await semaiProgram(idBaru("tp-penuh"));
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 42, ada: 0, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 42, ada: 0, dihapus: 0, peringatan: [] });
     assert.equal((await alur.baca(`program/${id}`)).pertemuanDibuat, true);
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 42, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 42, dihapus: 0, peringatan: [] });
   });
 
   test("kelas ditambah sesudah pertemuan dibuat: kesiapan dan terbit menahan sampai buatPertemuan dijalankan lagi", async () => {
@@ -574,7 +574,7 @@ describe("buatPertemuan: penanda hanya dipasang bila struktur masih sama dengan 
     assert.equal(g.message, `Program belum siap diterbitkan: ${PESAN_BLOKIR}`);
     assert.equal((await alur.baca(`program/${id}`)).status, "draf");
 
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 21, ada: 42, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 21, ada: 42, dihapus: 0, peringatan: [] });
     assert.deepEqual((await aksi(admin, "kesiapan", { programId: id })).blokir, []);
     sah("simpan", await aksi(admin, "simpan", { programId: id, perubahan: { status: "terbit" } }));
     assert.equal((await alur.baca(`program/${id}`)).status, "terbit");
@@ -1041,7 +1041,7 @@ describe("aturJadwal: jam pertemuan di dalam rentang fase", () => {
       berakhir: Timestamp.fromMillis(Date.UTC(2027, 4, 1)),
     });
     const dibuat = await aksi(admin, "buatPertemuan", { programId: id });
-    assert.deepEqual(dibuat, { dibuat: 100, ada: 0, peringatan: [] });
+    assert.deepEqual(dibuat, { dibuat: 100, ada: 0, dihapus: 0, peringatan: [] });
     assert.equal((await bacaDok(id, "slot")).length, 20);
 
     const kelas = ["A", "B", "C", "D"];
@@ -1214,12 +1214,17 @@ describe("kesiapan: blokir dan peringatan program bimbel", () => {
     assert.deepEqual((await aksi(admin, "kesiapan", { programId: id })).blokir, []);
   });
 
-  test("dokumen yatim (kelas dibuang dari struktur tetapi dokumennya masih ada) bukan blokir", async () => {
+  test("dokumen yatim (kelas dibuang dari struktur tetapi dokumennya masih ada) bukan blokir dan tidak disebut di peringatan", async () => {
     const id = await programSiap("ks-yatim");
     await semaiProgram(id, { kelas: ["A"], pertemuanDibuat: true });
     assert.equal((await bacaDok(id, "pertemuan")).length, 42, "dokumen kelas B masih ada sebagai yatim");
     const r = await aksi(admin, "kesiapan", { programId: id });
     assert.deepEqual(r.blokir, []);
+    // Yang dihitung hanya 7 slot dan 7 pertemuan fase 1 kelas A (A-206).
+    const pesan = r.peringatan.map((b) => b.pesan).join(" ");
+    assert.match(pesan, /7 slot belum punya tentor: A_/);
+    assert.match(pesan, /7 pertemuan fase 1 belum berjadwal: A_/);
+    assert.doesNotMatch(pesan, /B_/);
   });
 
   test("program seminar mengembalikan hasil kosong", async () => {

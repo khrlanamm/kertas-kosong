@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_info.dart';
@@ -90,6 +91,36 @@ void main() {
     expect(r.panggilan, isEmpty);
   });
 
+  testWidgets('judul kosong: Simpan dari dasar halaman membawa kolom Judul ke layar dan memberinya fokus', (tester) async {
+    final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
+    final fokusJudul = tester.widget<EditableText>(find.descendant(of: _kolom('Judul'), matching: find.byType(EditableText))).focusNode;
+    await isi(tester, _kolom('Judul'), '');
+    fokusJudul.unfocus();
+    await tester.ensureVisible(_simpan);
+    await tester.pumpAndSettle();
+    expect(_kolom('Judul').hitTestable(), findsNothing, reason: 'kolomnya di luar layar sebelum Simpan ditekan');
+    await tester.tap(_simpan);
+    await tester.pumpAndSettle();
+    expect(r.panggilan, isEmpty);
+    expect(find.descendant(of: find.byType(SnackBar), matching: find.text('Judul wajib diisi.')), findsOneWidget);
+    expect(_kolom('Judul').hitTestable(), findsOneWidget);
+    expect(fokusJudul.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('tanggal berakhir terlalu awal: Simpan membawa kartu Program berakhir ke layar', (tester) async {
+    final program = programDraf(timpa: {'berakhir': ts(DateTime.utc(2027, 3, 1))});
+    // Layar pendek, supaya kartunya di luar layar saat tombol Simpan terlihat.
+    final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(program)), tinggi: 480);
+    await isi(tester, _kolom('Judul'), 'Judul lain');
+    await tester.ensureVisible(_simpan);
+    await tester.pumpAndSettle();
+    expect(find.text('Program berakhir').hitTestable(), findsNothing, reason: 'kartunya di luar layar sebelum Simpan ditekan');
+    await tester.tap(_simpan);
+    await tester.pumpAndSettle();
+    expect(r.panggilan, isEmpty);
+    expect(find.text('Program berakhir').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('berakhir sebelum batas minimal ditolak; Pakai bawaan memulihkannya', (tester) async {
     final program = programDraf(timpa: {'berakhir': ts(DateTime.utc(2027, 3, 1))});
     final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(program)));
@@ -101,6 +132,15 @@ void main() {
     expect(find.text('• Tanggal berakhir harus minimal 2027-04-25.'), findsNothing);
     await ketuk(tester, _simpan);
     expect(r.panggilan.single.perubahan['berakhir'], program.fase.last.akhir!.add(const Duration(days: 14)).millisecondsSinceEpoch);
+  });
+
+  testWidgets('di desktop judul pemilih tanggalnya terbaca utuh', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())), lebar: 1440, tinggi: 900);
+    await ketuk(tester, find.textContaining('Berakhir: 26 April 2027'));
+    final judul = find.descendant(of: find.byType(DatePickerDialog), matching: find.text('Berakhir'));
+    expect(judul, findsOneWidget);
+    // Kepala pemilih tanggal mendatar hanya selebar 152 piksel, satu baris.
+    expect(tester.renderObject<RenderParagraph>(find.descendant(of: judul, matching: find.byType(RichText))).didExceedMaxLines, isFalse);
   });
 
   testWidgets('berakhir kosong memakai bawaan terhitung', (tester) async {

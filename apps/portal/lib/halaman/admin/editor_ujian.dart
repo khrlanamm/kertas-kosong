@@ -67,7 +67,7 @@ class _HalamanEditorUjianState extends ConsumerState<HalamanEditorUjian> with Si
   Widget build(BuildContext context) {
     final ujian = ref.watch(ujianProvider(widget.ujianId));
     return ujian.when(
-      loading: () => const Scaffold(body: Memuat()),
+      loading: () => const Scaffold(body: Memuat(pesan: 'Memuat tryout')),
       error: (e, _) => Scaffold(
         appBar: AppBar(leading: BackButton(onPressed: _keDaftar)),
         body: PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(ujianProvider(widget.ujianId))),

@@ -15,6 +15,7 @@ import '../../util/bimbel/dimensi_gambar.dart' show bacaDimensiGambar;
 import '../../util/bimbel/gambar.dart' show FotoSiap, masukanMaksByte, pesanFotoTerlaluBanyakPiksel, tipeDariBytes;
 import '../../util/bimbel/potong_persegi.dart';
 import '../spanduk.dart';
+import '../umum.dart' show tunjukkanDiLayar;
 import 'panduan_foto.dart';
 import 'potong_foto.dart';
 
@@ -217,10 +218,7 @@ class _KolomFotoProfilState extends ConsumerState<KolomFotoProfil> {
     super.didUpdateWidget(lama);
     final kirim = widget.kirim;
     if (kirim == null || kirim.runtimeType == lama.kirim.runtimeType) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final konteks = _kunciKirim.currentContext;
-      if (konteks != null && konteks.mounted) Scrollable.ensureVisible(konteks, alignment: 0.5, duration: const Duration(milliseconds: 250));
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => tunjukkanDiLayar(_kunciKirim.currentContext, posisi: 0.5));
   }
 
   void _atur(bool memproses) {

@@ -305,6 +305,7 @@ class _BarisRincian extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
+    final teks = isi.isEmpty ? '-' : isi;
     return Padding(
       padding: const EdgeInsets.only(bottom: Jarak.s3),
       child: MergeSemantics(
@@ -313,7 +314,8 @@ class _BarisRincian extends StatelessWidget {
           children: [
             Text(label, style: tema.labelMedium?.copyWith(color: Warna.teksRedup)),
             const SizedBox(height: 2),
-            SelectableText(isi.isEmpty ? '-' : isi, style: tema.bodyLarge?.copyWith(color: Warna.tinta900, fontWeight: FontWeight.w600)),
+            // Tanpa semanticsLabel pembaca layar hanya mendengar labelnya, tidak tahu sertifikat ini milik siapa.
+            SelectableText(teks, semanticsLabel: teks, style: tema.bodyLarge?.copyWith(color: Warna.tinta900, fontWeight: FontWeight.w600)),
           ],
         ),
       ),

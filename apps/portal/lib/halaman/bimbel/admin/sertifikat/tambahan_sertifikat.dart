@@ -273,7 +273,7 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
                 label: 'Tanggal terbit',
                 nilai: _terbit,
                 padaPilih: () async {
-                  final t = await pilihTanggalWib(context, awal: _terbit, bantuan: 'Tanggal terbit sertifikat');
+                  final t = await pilihTanggalWib(context, awal: _terbit, bantuan: 'Tanggal terbit');
                   if (t != null && mounted) setState(() => _terbit = t);
                 },
               ),

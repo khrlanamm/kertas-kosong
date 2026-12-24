@@ -13,6 +13,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_kabar.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_struktur.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/widget/bilah_aksi.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -198,6 +199,27 @@ void main() {
       expect(find.text('Tersimpan'), findsOneWidget);
     });
 
+    for (final (lebar, tinggi) in const [(390.0, 844.0), (1280.0, 800.0)]) {
+      testWidgets('pesan tampil di atas bilah Simpan, bukan menutupinya ($lebar x $tinggi)', (tester) async {
+        final program = programUbah();
+        final fungsi = fungsiEditorSimpan(program.id);
+        await pasangAdmin(tester, repo: _repo(program), fungsi: fungsi, lokasi: '/admin/program/${program.id}?tab=poin', lebar: lebar, tinggi: tinggi, shell: true);
+        double bilah() => tester.getTopLeft(find.byType(BilahAksi)).dy;
+
+        await isi(tester, _kolom('Poin hadir'), '30');
+        await ketuk(tester, _simpan);
+        expect(find.text('Perubahan disimpan.'), findsOneWidget);
+        expect(kotakPesan(tester).bottom, lessThanOrEqualTo(bilah()), reason: 'pesan dari editor');
+
+        // Pesan dari langkahnya sendiri.
+        await isi(tester, _kolom('Poin hadir'), '');
+        await ketuk(tester, _simpan);
+        expect(find.textContaining('Periksa isian: '), findsOneWidget);
+        expect(kotakPesan(tester).bottom, lessThanOrEqualTo(bilah()), reason: 'pesan dari langkah');
+        expect(kotakPesan(tester).bottom, greaterThan(bilah() - 40), reason: 'tepat di atas bilah, bukan di tengah layar');
+      });
+    }
+
     testWidgets('tombol nonaktif tanpa perubahan; hanya ada satu tombol Simpan', (tester) async {
       await _buka(tester, programUbah(), tab: 'poin', lebar: 1280, tinggi: 800);
       expect(tester.widget<FilledButton>(tombol).onPressed, isNull);
@@ -296,9 +318,8 @@ void main() {
     h.repo.isiProgram(program.id, programUbah(timpa: {'diperbarui': ts(DateTime.utc(2027, 1, 2, 4))}));
     await tester.pumpAndSettle();
     expect(find.textContaining('baru saja diubah orang lain'), findsNothing);
-    // Simpan lagi memakai token baru. Tunggu pesan "Perubahan disimpan." hilang: pesan itu menutupi bilah Simpan di bawah.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
+    // Simpan lagi memakai token baru. Pesan "Perubahan disimpan." masih tampil, di atas bilah Simpan.
+    expect(find.text('Perubahan disimpan.'), findsOneWidget);
     await isi(tester, _kolom('Poin hadir'), '31');
     await ketuk(tester, _simpan);
     final panggilan = h.fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan);
@@ -336,6 +357,27 @@ void main() {
     expect(find.textContaining('Pertemuan 3 jatuh di luar rentang fase baru.'), findsOneWidget);
     await ketuk(tester, find.text('Tutup catatan'));
     expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsNothing);
+  });
+
+  testWidgets('catatan "Struktur berubah" hilang sesudah Selaraskan pertemuan berhasil; catatan lain tetap, dan bila gagal tidak ada yang hilang', (tester) async {
+    const sinkron = 'Struktur berubah setelah pertemuan dibuat. Jalankan buat atau sinkron pertemuan agar slot dan pertemuan mengikuti struktur baru.';
+    const lain = 'Pertemuan 3 jatuh di luar rentang fase baru.';
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaProgram, {'programId': idProgramContoh, 'peringatan': [sinkron, lain]}, aksi: Kontrak.aksiKelolaProgramSimpan)
+      ..aturGalat(Kontrak.callableKelolaProgram, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaProgramBuatPertemuan);
+    await _buka(tester, programUbah(), tab: 'struktur', fungsi: fungsi, lebar: 1280, tinggi: 1000);
+    await isi(tester, _kolom('Nama mapel 1'), 'Penalaran');
+    await ketuk(tester, _simpan);
+    expect(find.textContaining(sinkron), findsOneWidget);
+
+    final selaras = find.widgetWithText(FilledButton, 'Selaraskan pertemuan');
+    await ketuk(tester, selaras);
+    expect(find.textContaining(sinkron), findsOneWidget, reason: 'gagal: catatannya masih berlaku');
+
+    fungsi.atur(Kontrak.callableKelolaProgram, {'dibuat': 0, 'ada': 42, 'dihapus': 6, 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaProgramBuatPertemuan);
+    await ketuk(tester, selaras);
+    expect(find.textContaining('Struktur berubah setelah pertemuan dibuat.'), findsNothing);
+    expect(find.textContaining(lain), findsOneWidget);
   });
 
   testWidgets('ganti nama tampil: server meminta hitung ulang, editor memanggil hitungUlangSkor', (tester) async {

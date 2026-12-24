@@ -42,14 +42,14 @@ class HalamanDaftarTryout extends ConsumerWidget {
                     : 'Semangat, adik pejuang. Kerjakan tryout di sini.',
               ),
               ujian.when(
-                loading: () => const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat()),
+                loading: () => const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat(pesan: 'Memuat tryout')),
                 error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(ujianTerbitProvider)),
                 data: (semua) {
                   // Tanpa sesi, tryout yang sudah selesai tampil seolah belum dikerjakan.
                   if (!sesiAsync.hasValue) {
                     return sesiAsync.hasError
                         ? PesanGalat(GalatBimbel.dari(sesiAsync.error!).pesan, ulangi: () => ref.invalidate(sesiSayaProvider))
-                        : const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat());
+                        : const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat(pesan: 'Memuat tryout'));
                   }
                   final daftar = semua.where((u) => u.programId == null || u.programId == programDiterima).toList();
                   return daftar.isEmpty

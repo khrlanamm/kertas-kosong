@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
-import '../../../../widget/umum.dart' show KolomKetikKonfirmasi, ketikanCocok;
+import '../../../../widget/umum.dart' show KolomKetikKonfirmasi, batasDialog, ketikanCocok;
 
 /// Konfirmasi hapus data satu pendaftar: admin harus mengetik [kata] (huruf besar atau kecil sama saja). Isinya bisa
 /// digulir, jadi tetap muat di layar kecil dan pada teks besar. Mengembalikan true bila dikonfirmasi.
@@ -29,6 +29,7 @@ class _DialogHapusState extends State<_DialogHapus> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    constraints: batasDialog,
     scrollable: true,
     title: Text(widget.judul),
     content: Column(

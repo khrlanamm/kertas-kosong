@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io' show File;
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -341,6 +341,16 @@ void main() {
       }
       expect(find.byKey(const ValueKey('kredit-contoh-foto')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('tutup-contoh-foto')));
+      await tester.pumpAndSettle();
+      expect(find.text('Contoh yang pas'), findsNothing);
+    });
+
+    testWidgets('Lihat contoh foto: fokus awal di Mengerti, jadi Escape dari papan ketik menutupnya', (tester) async {
+      await _pasang(tester);
+      await tester.tap(find.byKey(const ValueKey('lihat-contoh-foto')));
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(find.text('Mengerti'))).hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.text('Contoh yang pas'), findsNothing);
     });

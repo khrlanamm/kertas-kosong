@@ -67,6 +67,18 @@ export function rencanaDokumen(struktur: Struktur): RencanaDokumen {
   return { slot: [...slot.values()], pertemuan };
 }
 
+/**
+ * Pertemuan yang ada di struktur lama dan baru tetapi judul bawaannya berganti, karena nama fase atau singkatan mapelnya
+ * diubah. Kosong bila tidak ada nama yang berubah.
+ */
+export function judulBawaanBerubah(lama: Struktur, baru: Struktur): { id: string; lama: string; baru: string }[] {
+  const judulLama = new Map(rencanaDokumen(lama).pertemuan.map((p) => [p.id, p.judul]));
+  return rencanaDokumen(baru).pertemuan.flatMap((p) => {
+    const semula = judulLama.get(p.id);
+    return semula === undefined || semula === p.judul ? [] : [{ id: p.id, lama: semula, baru: p.judul }];
+  });
+}
+
 const tiada = (v: unknown): boolean => v === undefined || v === null;
 const teksKosong = (v: unknown): boolean => tiada(v) || v === "";
 const daftarKosong = (v: unknown): boolean => tiada(v) || (Array.isArray(v) && v.length === 0);

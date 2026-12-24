@@ -353,7 +353,7 @@ test("1. admin: simpan (struktur bawaan), buatPertemuan (42), aturJadwal, kesiap
   await harusGagal(kelolaProgram(p[0], "buatPertemuan"), "permission-denied", "Hanya admin yang boleh melakukan ini.", "buatPertemuan oleh bukan admin");
 
   const bp = await kelolaProgram(admin, "buatPertemuan");
-  assert.deepEqual(bp, { dibuat: 42, ada: 0, peringatan: [] });
+  assert.deepEqual(bp, { dibuat: 42, ada: 0, dihapus: 0, peringatan: [] });
   assert.equal((await koleksi(P("slot"))).length, 14);
   assert.equal((await koleksi(P("pertemuan"))).length, 42);
   assert.equal((await baca(`program/${pid}`)).pertemuanDibuat, true);

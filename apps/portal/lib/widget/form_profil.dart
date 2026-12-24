@@ -18,7 +18,7 @@ import '../util/bimbel/jam_server.dart' show jamServerProvider;
 import '../util/bimbel/validasi.dart' show rapiTeks;
 import '../util/profil.dart';
 import 'bimbel/foto_akun.dart';
-import 'umum.dart' show LabelKolom;
+import 'umum.dart' show LabelKolom, tampilkanPesanDi, tunjukkanDiLayar;
 import 'pilih_negara.dart';
 
 /// Teks persetujuan penyimpanan data di formulir profil.
@@ -285,14 +285,10 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     }
 
     final pertama = salah.reduce((a, b) => atas(a) <= atas(b) ? a : b);
-    Scrollable.ensureVisible(pertama.context, alignment: 0.1, duration: const Duration(milliseconds: 250));
-    _tampilkan(pesan, 'Masih ada isian yang belum lengkap atau belum benar.', galat: true);
+    tunjukkanDiLayar(pertama.context);
+    tampilkanPesanDi(pesan, 'Masih ada isian yang belum lengkap atau belum benar.', galat: true);
     return false;
   }
-
-  static void _tampilkan(ScaffoldMessengerState pesan, String teks, {bool galat = false}) => pesan
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(teks), backgroundColor: galat ? Warna.salah : null, behavior: SnackBarBehavior.floating));
 
   Future<void> _simpan() async {
     if (_menyimpan || _memprosesFoto) return;
@@ -312,7 +308,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       _sudahAda = true;
       _tandaTersimpan = tanda;
     } catch (e) {
-      _tampilkan(pesan, 'Profil belum tersimpan. ${GalatBimbel.dari(e).pesan}', galat: true);
+      tampilkanPesanDi(pesan, 'Profil belum tersimpan. ${GalatBimbel.dari(e).pesan}', galat: true);
       if (mounted) setState(() => _menyimpan = false);
       return;
     }
@@ -339,7 +335,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       final galat = await _kirimDenganUlang(foto);
       if (galat != null) {
         if (!mounted) {
-          _tampilkan(pesan, 'Data profil tersimpan, tetapi foto belum terkirim. ${galat.pesan}', galat: true);
+          tampilkanPesanDi(pesan, 'Data profil tersimpan, tetapi foto belum terkirim. ${galat.pesan}', galat: true);
           return;
         }
         setState(() {
@@ -360,11 +356,11 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       });
       // Isian yang diubah selama atau sesudah penyimpanan belum tersimpan: tetap di halaman ini supaya tidak terbuang.
       final adaPerubahan = _tanda() != _tandaTersimpan;
-      _tampilkan(pesan, adaPerubahan ? 'Foto terkirim. Simpan lagi untuk menyimpan perubahan isianmu.' : 'Profil tersimpan.');
+      tampilkanPesanDi(pesan, adaPerubahan ? 'Foto terkirim. Simpan lagi untuk menyimpan perubahan isianmu.' : 'Profil tersimpan.');
       _laporBerubah();
       if (!adaPerubahan) widget.onTersimpan?.call();
     } else {
-      _tampilkan(pesan, 'Profil tersimpan.');
+      tampilkanPesanDi(pesan, 'Profil tersimpan.');
     }
   }
 

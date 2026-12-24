@@ -1,6 +1,7 @@
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
+import { idMapelProgram } from "../daftar/aturan.js";
 import { refProgram, wajibBimbel, wajibBisaDiubah } from "../program/umum.js";
 import {
   CALLABLE,
@@ -12,7 +13,10 @@ import {
 import {
   bebasDuplikatBila,
   bidangSlot,
+  kelasProgram,
+  kelasSlot,
   koleksiSlot,
+  mapelSlot,
   mapelStaf,
   namaDiSlot,
   namaLengkap,
@@ -36,13 +40,15 @@ const BATAS_TULISAN = 500;
 const MAKS_PERCOBAAN = 8;
 const BATAS_PERINGATAN = 200;
 const PERAN_STAF: readonly PeranStaf[] = ["tentor", "fasilitator"];
+const PESAN_SLOT_DI_LUAR_STRUKTUR = "Slot ini sudah tidak ada di struktur. Tekan Selaraskan pertemuan di langkah Struktur.";
 
 /**
  * `aturSlot` (admin, bimbel): menempatkan tentor dan fasilitator ke slot, semua-atau-tidak (kontrak bagian 8.5, A-65).
  * Satu transaksi membaca program, SEMUA slot program, pendaftar semua uid yang disebut, dan keanggotaan semua staf yang
  * terkena (yang masuk DAN yang keluar dari slot di panggilan ini), lalu menulis slot (larik peta dan `*Uid` dari daftar
  * yang sama) dan menghitung ulang `keanggotaan.mapel` dari gabungan slot hasil akhir. Satu uid tidak sah membatalkan
- * seluruh panggilan. Peringatan lunak tidak memblokir.
+ * seluruh panggilan. Slot yang kelas atau mapelnya sudah tidak ada di struktur (belum diselaraskan) hanya boleh dikosongkan,
+ * tidak menerima orang baru (A-206). Peringatan lunak tidak memblokir.
  */
 export async function aturSlot(req: CallableRequest): Promise<unknown> {
   const uid = wajibMasuk(req);
@@ -83,6 +89,16 @@ export async function aturSlot(req: CallableRequest): Promise<unknown> {
       const slotLama = new Map(snapSlot.docs.map((d) => [d.id, d]));
       for (const s of masukan.slot) {
         if (!slotLama.has(s.slotId)) throw new HttpsError("not-found", "Slot tidak ditemukan.");
+      }
+      const kelasAda = new Set(kelasProgram(program));
+      const mapelAda = new Set(idMapelProgram(program));
+      const diLuarStruktur = new Set<string>();
+      for (const s of masukan.slot) {
+        const data = slotLama.get(s.slotId)!.data();
+        if (kelasAda.has(kelasSlot({ id: s.slotId, data })) && mapelAda.has(mapelSlot({ id: s.slotId, data }))) continue;
+        diLuarStruktur.add(s.slotId);
+        const semula = new Set([...uidDiSlot(data, "tentor"), ...uidDiSlot(data, "fasilitator")]);
+        if ([...s.tentor, ...s.fasilitator].some((u) => !semula.has(u))) throw new HttpsError("failed-precondition", PESAN_SLOT_DI_LUAR_STRUKTUR);
       }
 
       const pendaftar = new Map(uidMasuk.map((u, i) => [u, snapPendaftar[i].exists ? (snapPendaftar[i].data() ?? {}) : undefined]));
@@ -128,7 +144,9 @@ export async function aturSlot(req: CallableRequest): Promise<unknown> {
       }
       for (const u of ubahMapel) tx.update(u.ref, { mapel: u.mapel, diperbarui: FieldValue.serverTimestamp() });
 
-      const peringatan = peringatanPenempatan({ masukan: masukan.slot, slotAkhir, nama: namaLengkapStaf })
+      // Slot di luar struktur memang harus kosong, jadi tidak disebut "belum punya tentor".
+      const masukanStruktur = masukan.slot.filter((s) => !diLuarStruktur.has(s.slotId));
+      const peringatan = peringatanPenempatan({ masukan: masukanStruktur, slotAkhir, nama: namaLengkapStaf })
         .slice(0, BATAS_PERINGATAN)
         .map((p) => potongTeks(p));
       const hasil: KeluaranPendaftarAturSlot = { diperbarui: masukan.slot.length, peringatan };

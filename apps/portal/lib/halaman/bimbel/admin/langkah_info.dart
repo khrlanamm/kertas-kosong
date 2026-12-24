@@ -30,6 +30,12 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
   late TampilNama _tampilNama;
   DateTime? _berakhir;
   late bool _konsultasi;
+
+  /// Tujuan gulir saat Simpan ditolak.
+  final GlobalKey _kunciJudul = GlobalKey();
+  final GlobalKey _kunciBerakhir = GlobalKey();
+  final FocusNode _fokusJudul = FocusNode();
+
   bool _berubah = false;
   bool _sibuk = false;
 
@@ -53,6 +59,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
     for (final c in [_judul, _deskripsi, _waktuAcara, _tempat]) {
       c.dispose();
     }
+    _fokusJudul.dispose();
     super.dispose();
   }
 
@@ -81,10 +88,13 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
   }
 
   Future<void> _simpan() async {
-    final galat = _galatJudul() ?? _galatBerakhir();
+    final galatJudul = _galatJudul();
+    final galat = galatJudul ?? _galatBerakhir();
     if (galat != null) {
       tampilkanPesan(context, galat, galat: true);
-      return;
+      return galatJudul != null
+          ? tunjukkanDiLayar(_kunciJudul.currentContext, fokus: _fokusJudul)
+          : tunjukkanDiLayar(_kunciBerakhir.currentContext);
     }
     setState(() => _sibuk = true);
     final perubahan = <String, Object?>{
@@ -130,7 +140,9 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     TextField(
+                      key: _kunciJudul,
                       controller: _judul,
+                      focusNode: _fokusJudul,
                       enabled: _aktif,
                       maxLength: Kontrak.batasJudulProgramMaks,
                       decoration: InputDecoration(labelText: 'Judul', errorText: galatJudul),
@@ -197,6 +209,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                 ),
                 const SizedBox(height: Jarak.s4),
                 KartuBagian(
+                  key: _kunciBerakhir,
                   judul: 'Program berakhir',
                   ikon: Icons.event_available_outlined,
                   keterangan: batas == null
@@ -214,7 +227,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                             nilai: _berakhir == null ? null : teksTanggalWib(keWib(_berakhir!)),
                             aktif: _aktif,
                             padaPilih: () async {
-                              final t = await pilihTanggalWib(context, awal: _berakhir == null ? null : teksTanggalWib(keWib(_berakhir!)), bantuan: 'Tanggal program berakhir (WIB)');
+                              final t = await pilihTanggalWib(context, awal: _berakhir == null ? null : teksTanggalWib(keWib(_berakhir!)), bantuan: 'Berakhir');
                               if (t == null || !mounted) return;
                               _berakhir = dariWib(Fase.tanggal(t)!, const TimeOfDay(hour: 23, minute: 59));
                               _tandai();

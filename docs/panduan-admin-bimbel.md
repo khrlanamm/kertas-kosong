@@ -63,19 +63,19 @@ Buka langkah **Info** dulu:
 Lalu buka langkah **Struktur**:
 
 1. Kelas: tampil sebagai "Kelas A" dan "Kelas B". Ketik **Id kelas baru** (huruf atau angka, tanpa spasi) lalu tekan **Tambah kelas**. Paling banyak 4 kelas.
-2. Mata pelajaran: tekan **Pakai 7 mapel UTBK** untuk mengisi tujuh mapel bawaan, atau **Tambah mapel** untuk mapel sendiri (isi **Nama mapel**, **Singkatan**, dan **Id** huruf kecil). Paling banyak 10 mapel.
+2. Mata pelajaran: tekan **Pakai 7 mapel UTBK** untuk mengisi tujuh mapel bawaan, atau **Tambah mapel** untuk mapel sendiri (isi **Nama mapel**, **Singkatan**, dan **Id** huruf kecil). Paling banyak 10 mapel. Id yang sudah disimpan tidak bisa diubah lagi. Bila Id salah ketik, hapus mapelnya lalu tambah lagi sebelum pendaftaran dibuka.
 3. Fase: tekan **Tambah fase**, beri nama, lalu pilih tanggal **Mulai** dan **Selesai**. Pemilih tanggal tidak membolehkan **Selesai** sebelum **Mulai**; untuk memundurkan fase melewati tanggal selesainya, ubah **Selesai** dulu. Fase harus berurutan dan tidak boleh tumpang tindih. Fase baru otomatis diisi untuk sepekan, mulai sehari setelah fase sebelumnya selesai. Paling banyak 12 fase.
 4. Periksa ringkasan di bawahnya, misalnya "2 kelas x 7 mapel x 3 fase = 42 pertemuan". Batasnya 100 pertemuan.
-5. Tekan **Simpan**.
+5. Tekan **Simpan**. Bila ada isian yang salah, kolomnya ditandai merah dan layar digulir ke kolom pertama yang salah.
 6. Pada kartu Pertemuan, tekan **Buat pertemuan**. Sistem membuat satu pertemuan untuk setiap kombinasi kelas, mapel, dan fase, juga 14 slot untuk penempatan. Tombol harus ditekan setelah struktur disimpan; sebelum itu tombolnya mati.
 
-Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus.
+Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus. Fase dihapus mulai dari yang terakhir. Mengganti nama fase atau singkatan mapel ikut mengganti judul pertemuannya, kecuali judul yang sudah kamu ubah di langkah **Jadwal**.
 
 ## 4. Pendaftaran: tiga peran
 
 Buka langkah **Pendaftaran**. Tiap peran punya tab sendiri: **Peserta**, **Tentor**, dan **Fasilitator**. Isi tab berupa kartu berjudul "Pendaftaran Peserta", "Pendaftaran Tentor", atau "Pendaftaran Fasilitator". Seminar hanya punya tab peserta.
 
-Tab yang isiannya masih salah diberi lencana merah berisi jumlah galatnya. Tab yang punya butir di panel **Kesiapan program** diberi ikon peringatan. Bila **Simpan** ditolak karena isian salah, tab peran pertama yang salah terbuka sendiri dan galatnya digulir ke tengah layar.
+Tab yang isiannya masih salah diberi lencana merah berisi jumlah galatnya. Tab yang punya butir di panel **Kesiapan program** diberi ikon peringatan. Bila **Simpan** ditolak karena isian salah, tab peran pertama yang salah terbuka sendiri dan galatnya digulir ke tengah layar. Tanggal dan kuota yang salah juga ditandai merah di kolomnya.
 
 | Isian | Keterangan |
 |---|---|
@@ -203,6 +203,7 @@ Buka langkah **Penempatan**. Langkah ini baru terisi setelah pertemuan dibuat.
 - Tekan **Simpan penempatan**. Semua perubahan disimpan sekaligus: bila ada yang gagal, tidak ada yang tersimpan. **Buang perubahan** mengembalikan ke yang tersimpan.
 - Peringatan keras (misalnya orang yang belum diterima, atau nama ganda di satu slot) harus dibereskan sebelum menyimpan. Peringatan lunak hanya saran: tentor di lebih dari satu slot, fasilitator memegang lebih dari satu mapel, slot tanpa tentor, atau mapel yang bukan pilihan orangnya.
 - Nama mereka terlihat semua akun portal: nama lengkap bila mengizinkan tampil di tim pengajar, selain itu nama depan dan inisial. Izin itu bisa mereka ubah lewat **Ubah data** selama pendaftaran perannya masih dibuka, dan namanya langsung menyesuaikan tanpa menyimpan penempatan lagi. Bila pendaftarannya sudah ditutup, buka lagi sebentar supaya orangnya bisa mengubahnya.
+- Kelas atau mapel yang sudah dihapus dari **Struktur** tidak ada di tabel. Bila masih berisi orang, kartunya tampil di atas tabel dengan catatan "Tidak ada lagi di struktur, keluarkan orangnya." Hapus orangnya, tekan **Simpan penempatan**, lalu tekan **Selaraskan pertemuan** di langkah **Struktur**.
 
 Menolak atau mengembalikan ke menunggu tentor atau fasilitator yang sudah ditempatkan otomatis mengeluarkannya dari slot.
 
@@ -419,7 +420,7 @@ Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersi
 
 - **Isi data contoh** (langkah **Lanjutan**): menambah pendaftar, anggota, dan skor palsu tanpa akun, 1 sampai 300 sekaligus, supaya layar admin bisa dicoba. Data contoh tidak bisa dipakai untuk absen karena tidak punya akun.
 - Admin yang sedang masuk boleh absen sendiri di program uji (tanpa kelas) lewat tautan di kode QR, untuk mencoba alurnya. Tombol **Absen** di beranda tidak tersedia bagi admin karena admin tidak punya keanggotaan program.
-- **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus; yang tidak dicentang hanya dilepas dari program. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Akun login peserta uji tidak ikut terhapus.
+- **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus; yang tidak dicentang hanya dilepas dari program. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Akun portal peserta uji tidak ikut terhapus.
 
 ## 15. Bank soal
 
@@ -519,8 +520,8 @@ Absen QR dirancang supaya sulit disalahgunakan, tetapi tidak bisa menutup semua 
 - Peserta yang sedang hadir selalu bisa meneruskan tangkapan layar atau membacakan kode kepada temannya selama kodenya masih berlaku. Ini tidak bisa dicegah sepenuhnya.
 - Yang dilakukan sistem: kode berganti tiap 60 detik (bawaan) dan hanya berlaku sekitar 1 sampai 2 menit sejak tampil; kode tiap pembukaan berbeda dan tidak bisa dipakai di pertemuan lain; setelah 5 kali salah kode 6 digit berturut-turut, peserta dikunci 5 menit, dan paling banyak 15 tebakan per pembukaan; hanya peserta diterima berkelas yang bisa absen. Salah memindai QR (token) tidak dihitung sebagai tebakan.
 - Yang bisa dilakukan panitia: **Putar ulang kode**, **Tutup absen**, **Tambah hadir manual**, **Hapus hadir**, dan memeriksa waktu absen di **Ekspor kehadiran** untuk mencari yang janggal.
-- Peserta yang belum login akan diminta masuk dulu, lalu otomatis kembali ke halaman absen. Minta peserta membuka portal dan masuk sebelum kelas dimulai.
-- Browser di dalam aplikasi lain (misalnya Instagram, TikTok, atau WhatsApp) sering menolak login Google. Bila itu terjadi, salin tautan halaman lalu buka di Chrome atau Safari. Portal tidak punya pemindai kamera di dalam aplikasi: pakai kamera ponsel bawaan.
+- Peserta yang belum masuk diminta masuk dulu, lalu otomatis kembali ke halaman absen. Minta peserta membuka portal dan masuk sebelum kelas dimulai.
+- Browser di dalam aplikasi lain (misalnya Instagram, TikTok, atau WhatsApp) sering menolak masuk dengan Google. Bila itu terjadi, salin tautan halaman lalu buka di Chrome atau Safari. Portal tidak punya pemindai kamera di dalam aplikasi: pakai kamera ponsel bawaan.
 - Peserta yang mengikuti Meet dari ponsel yang sama tidak bisa memindai layar yang sama. Mereka memakai tombol **Absen** di berandanya dan mengetik kode 6 digit yang dibacakan atau ditampilkan di Meet.
 
 ## 17. Pemecahan masalah umum
@@ -542,7 +543,7 @@ Lihat pesan yang tampil di layar peserta:
 | Kamu belum terdaftar di seminar ini. | Absen seminar: akun belum mendaftar. Selama absen dibuka, peserta menekan **Daftar di tempat** (bagian 9.6). |
 | Pendaftaranmu belum diterima panitia. | Absen seminar: pendaftar masih menunggu. Terima di langkah **Pendaftar**, lalu minta peserta absen lagi, atau tekan **Tandai hadir** di langkah **Absen**. |
 
-Bila masalahnya login: periksa apakah peserta membuka dari browser di dalam aplikasi lain (bagian 16), atau belum melengkapi profil. Layar absen mencoba kirim ulang sampai 3 kali bila jaringan terganggu.
+Bila peserta tidak bisa masuk: periksa apakah ia membuka dari browser di dalam aplikasi lain (bagian 16), atau belum melengkapi profil. Layar absen mencoba kirim ulang sampai 3 kali bila jaringan terganggu.
 
 ### Tombol Meet tidak aktif
 
@@ -584,6 +585,15 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 - `tahap`: `pilih` (berkas tidak bisa dipakai), `potong` (foto gagal diolah browser), atau `kirim` (tidak sampai atau ditolak server).
 - `kode` pada tahap `kirim`: `unavailable` atau `deadline-exceeded` berarti koneksi. Pada tahap `pilih`: `format` berarti bukan JPEG, PNG, atau WebP; `terlalu-besar` berarti di atas 20 MB.
 - `tundaMs`: jeda dari kegagalan sampai laporannya terkirim, dalam milidetik. Kurangkan dari `timestamp` untuk waktu kejadiannya.
+
+### Koneksi lambat atau putus
+
+| Pesan | Arti dan tindakan |
+|---|---|
+| Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung. | Halaman belum termuat sesudah 10 detik. Periksa Wi-Fi atau data seluler. Halaman tidak perlu dimuat ulang. |
+| Server belum menjawab. Masih menunggu... | Jawaban server lebih lama dari 15 detik. Tunggu sampai pesan itu hilang; jangan menutup tab. |
+| Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi. | Portal berhenti menunggu. Server mungkin sudah mengerjakannya, jadi lihat dulu hasilnya di layar sebelum mengulang. |
+| Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi. Jangan simpan ulang dan jangan tutup tab ini. | Biarkan tab terbuka sampai muncul "Perubahan yang tadi tertunda sudah tersimpan." Bila yang muncul "Perubahan yang tadi tertunda ditolak server.", buka lagi layarnya, periksa isinya, lalu simpan ulang. |
 
 ### Lain-lain
 
@@ -675,7 +685,7 @@ Batasan saat ini: anggota hanya melihat 100 kabar terbit terbaru per program dan
 
 ## 21. Sertifikat
 
-Sertifikat dibuat di Canva dari data portal, disimpan di Google Drive, lalu tautannya ditempel kembali ke portal. Setiap sertifikat punya kode unik 12 karakter. QR di sertifikat membuka halaman verifikasi `/v/<kode>` yang bisa dibuka siapa pun tanpa login. Pemegang membuka berkasnya dari menu akun **Sertifikat saya**, dari halaman program, atau dari kartu program selesai di beranda.
+Sertifikat dibuat di Canva dari data portal, disimpan di Google Drive, lalu tautannya ditempel kembali ke portal. Setiap sertifikat punya kode unik 12 karakter. QR di sertifikat membuka halaman verifikasi `/v/<kode>` yang bisa dibuka siapa pun tanpa masuk ke akun. Pemegang membuka berkasnya dari menu akun **Sertifikat saya**, dari halaman program, atau dari kartu program selesai di beranda.
 
 Siapa yang bisa menerima:
 
@@ -721,7 +731,7 @@ Sertifikat tambahan tampil di **Sertifikat yang sudah disiapkan** dengan label *
 
 Yang dilihat pemegang:
 
-- **Buka sertifikat** membuka berkas di tab baru. Bila peramban menahan tab baru, pesan di bawah layar punya tombol **Buka lagi**.
+- **Buka sertifikat** membuka berkas di tab baru. Bila browser menahan tab baru, pesan di bawah layar punya tombol **Buka lagi**.
 - Bila survei wajib belum diisi, tombolnya menjadi **Isi survei dulu** dan membuka formulir itu. Setelah terkirim, pemegang menekan **Buka sertifikat** lagi. Setelah sekali lolos, survei tidak diminta lagi.
 - Selama **Sertifikat bisa dibuka** mati atau tautan berkas belum ada, kartu sertifikat menjelaskan bahwa berkasnya belum bisa dibuka. Halaman verifikasi tetap bisa dibuka.
 - **Salin tautan verifikasi** menyalin alamat `/v/<kode>` untuk dibagikan, misalnya ke panitia beasiswa.

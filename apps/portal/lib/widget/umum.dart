@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
 import 'latar.dart';
+import 'spanduk.dart';
 
 /// Lebar konten maksimum supaya nyaman dibaca di layar lebar. Tanpa [padding], jarak tepinya mengikuti layar: 16 di ponsel,
 /// 24 di layar lebar.
@@ -22,25 +26,74 @@ class Lebar extends StatelessWidget {
   );
 }
 
-/// Keadaan memuat: satu lingkaran berputar dan kalimat opsional.
+/// Keadaan memuat: satu lingkaran berputar, kalimat [pesan] tentang apa yang dimuat, dan sesudah sepuluh detik
+/// [KeteranganLambat]. [lambat] false hanya untuk [pesan] yang sudah menyebut keadaan koneksinya sendiri.
 class Memuat extends StatelessWidget {
-  const Memuat({super.key, this.pesan});
+  const Memuat({super.key, required this.pesan, this.lambat = true});
 
-  final String? pesan;
+  final String pesan;
+  final bool lambat;
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 3)),
-        if (pesan != null) ...[
+    // Bisa digulir: di kotak pendek dan dialog, keterangan yang muncul belakangan tidak boleh meluap.
+    child: SingleChildScrollView(
+      primary: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 3)),
           const SizedBox(height: Jarak.s3),
-          Text(pesan!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+          Text(pesan, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+          if (lambat) const KeteranganLambat(),
         ],
-      ],
+      ),
     ),
   );
+}
+
+/// Muncul sendiri bila yang ditunggu belum datang sesudah [batas]. Aliran Firestore menunggu tanpa batas saat luring, jadi
+/// tanpa kalimat ini lingkarannya berputar terus tanpa sebab yang terlihat.
+class KeteranganLambat extends StatefulWidget {
+  const KeteranganLambat({super.key});
+
+  static const Duration batas = Duration(seconds: 10);
+  static const String kalimat = 'Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung.';
+
+  @override
+  State<KeteranganLambat> createState() => _KeteranganLambatState();
+}
+
+class _KeteranganLambatState extends State<KeteranganLambat> {
+  late final Timer _penanda;
+  bool _lambat = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _penanda = Timer(KeteranganLambat.batas, () => setState(() => _lambat = true));
+  }
+
+  @override
+  void dispose() {
+    _penanda.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => !_lambat
+      ? const SizedBox.shrink()
+      : Semantics(
+          container: true,
+          liveRegion: true,
+          child: Padding(
+            padding: const EdgeInsets.only(top: Jarak.s3),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: const Text(KeteranganLambat.kalimat, textAlign: TextAlign.center),
+            ),
+          ),
+        );
 }
 
 /// Lingkaran berwarna berisi ikon, untuk keadaan kosong dan galat.
@@ -221,23 +274,83 @@ class UbinIkon extends StatelessWidget {
   );
 }
 
-void tampilkanPesan(BuildContext context, String pesan, {bool galat = false, double diAtas = 0}) =>
-    tampilkanPesanDi(ScaffoldMessenger.of(context), pesan, galat: galat, diAtas: diAtas);
+/// Tinggi bilah tombol di dasar halaman, untuk isi halaman di atasnya: [tampilkanPesan] dari isi itu menampilkan pesannya di atas
+/// bilah, jadi tombolnya tetap bisa ditekan. [tinggi] dibaca saat pesan ditampilkan; 0 selama bilahnya tidak ada. Tidak diperlukan
+/// untuk bilah di `Scaffold.bottomNavigationBar` milik Scaffold terluar: Scaffold sudah menaruh pesan di atasnya.
+class PijakanPesan extends InheritedWidget {
+  const PijakanPesan({super.key, required this.tinggi, required super.child});
+
+  final double Function() tinggi;
+
+  /// Tinggi bilah di bawah [context], 0 bila tidak ada. [context] tidak ikut dibangun ulang.
+  static double dari(BuildContext context) => context.getInheritedWidgetOfExactType<PijakanPesan>()?.tinggi() ?? 0;
+
+  @override
+  bool updateShouldNotify(PijakanPesan lama) => false;
+}
+
+/// Pesan singkat di bawah layar. [diAtas]: tinggi bilah tombol di dasar halaman; bawaannya dari [PijakanPesan] terdekat. [lama] dan
+/// [menetap]: lihat [tampilkanPesanDi].
+void tampilkanPesan(BuildContext context, String pesan, {bool galat = false, double? diAtas, Duration? lama, bool menetap = false}) =>
+    tampilkanPesanDi(ScaffoldMessenger.of(context), pesan, galat: galat, diAtas: diAtas ?? PijakanPesan.dari(context), lama: lama, menetap: menetap);
 
 /// Seperti [tampilkanPesan], untuk aksi yang halamannya bisa sudah dilepas saat hasilnya datang: ambil [penyampai] sebelum
 /// menunggu. [diAtas]: tinggi bilah tombol di dasar halaman, supaya pesan tampil di atasnya dan tombolnya tetap bisa ditekan.
-void tampilkanPesanDi(ScaffoldMessengerState penyampai, String pesan, {bool galat = false, double diAtas = 0}) {
+///
+/// [lama] tampilnya bawaan 4 detik. Pesan galat 6 sampai 15 detik menurut panjangnya, supaya sempat dibaca utuh, dan bisa ditutup
+/// lebih dulu lewat ikonnya. [menetap]: pesan galat tetap tampil sampai ditutup atau diganti pesan lain.
+void tampilkanPesanDi(
+  ScaffoldMessengerState penyampai,
+  String pesan, {
+  bool galat = false,
+  double diAtas = 0,
+  Duration? lama,
+  bool menetap = false,
+}) {
+  assert(galat || !menetap, 'Hanya pesan galat yang punya ikon tutup');
   penyampai
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(pesan),
+        duration: lama ?? Duration(seconds: galat ? (4 + pesan.length ~/ 15).clamp(6, 15) : 4),
+        persist: menetap,
+        showCloseIcon: galat,
+        closeIconColor: Colors.white,
         backgroundColor: galat ? Warna.salah : null,
         behavior: SnackBarBehavior.floating,
         // Jarak bawaan pesan mengambang (15, 5, 15, 10) ditambah tinggi bilah.
         margin: diAtas > 0 ? EdgeInsets.fromLTRB(15, 5, 15, 10 + diAtas) : null,
       ),
     );
+}
+
+/// Isi layar harus pindah tanpa gerak: pemakai meminta gerakan dikurangi, atau pembaca layar menyala. Di web pembaca layar ikut
+/// mengatur letak gulir, jadi geseran yang masih berjalan sering terhenti sebelum sampai.
+bool tanpaGerak(BuildContext context) => MediaQuery.disableAnimationsOf(context) || SemanticsBinding.instance.semanticsEnabled;
+
+/// Gulir sampai [sasaran] terlihat, lalu pindahkan fokus ke [fokus] bila diisi. [posisi]: letak tepi atasnya di layar gulirnya,
+/// 0 paling atas dan 0.5 di tengah. Tidak melakukan apa pun bila [sasaran] null atau sudah dilepas. Lihat [tanpaGerak].
+Future<void> tunjukkanDiLayar(BuildContext? sasaran, {double posisi = 0.1, FocusNode? fokus}) async {
+  if (sasaran == null || !sasaran.mounted) return;
+  await Scrollable.ensureVisible(sasaran, alignment: posisi, duration: tanpaGerak(sasaran) ? Duration.zero : const Duration(milliseconds: 250));
+  fokus?.requestFocus();
+}
+
+/// Periksa lagi semua kolom [form] setiap kali isiannya berubah, HANYA sesudah kiriman pertama ditolak: tanda merah hilang dari kolom
+/// yang sudah benar dan kembali ke yang rusak lagi.
+///
+/// Ganti untuk `Form.autovalidateMode`, yang memerahkan semua kolom sejak sentuhan pertama, di web membacakan galat pertama di
+/// setiap ketikan, dan memeriksa kolom yang barisnya baru dihapus. `validate()` per kolom tidak membacakan apa pun. Dijalankan
+/// sesudah frame supaya kolom yang baru muncul ikut diperiksa.
+void periksaUlangIsian(GlobalKey<FormState> form) {
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      for (final kolom in [...?form.currentState?.fields]) {
+        kolom.validate();
+      }
+    })
+    ..ensureVisualUpdate();
 }
 
 /// Ketikan konfirmasi cocok dengan [kata]: spasi di tepi dan huruf besar atau kecil diabaikan. Dipakai semua dialog
@@ -294,6 +407,56 @@ class KolomKetikKonfirmasi extends StatelessWidget {
   }
 }
 
+/// Batas lebar AlertDialog yang isinya teks atau kolom tanpa lebar sendiri: `constraints: batasDialog`. Tanpa ini dialog melebar
+/// mengikuti kalimat terpanjangnya, di layar besar sampai satu baris sepanjang 160 huruf. Tidak dipasang lewat tema, karena
+/// dialog yang sengaja lebih lebar ikut menyempit.
+const BoxConstraints batasDialog = BoxConstraints(minWidth: 280, maxWidth: 560);
+
+/// Isi AlertDialog yang bergulir, dengan pesan galat yang tetap terlihat tepat di atas tombol. Pakai dengan `scrollable: false`.
+/// Pesannya paling tinggi seperempat ruang isi, selebihnya bergulir sendiri: di ponsel mendatar dengan teks besar satu pesan bisa
+/// lebih tinggi daripada layarnya.
+class IsiDialogBergulir extends StatelessWidget {
+  const IsiDialogBergulir({super.key, required this.lebar, this.galat, required this.child});
+
+  final double lebar;
+  final String? galat;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: lebar,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(flex: 3, child: SingleChildScrollView(child: child)),
+        if (galat != null) ...[
+          const SizedBox(height: Jarak.s3),
+          Flexible(
+            child: SingleChildScrollView(
+              primary: false,
+              child: Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: galat, umumkan: true),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Anak LANGSUNG setiap `Dialog(` dan `Dialog.fullscreen(`: memberi dialog itu nama untuk pembaca layar, dan membuat tiap teks
+/// di dalamnya terbaca sendiri. Tanpa ini teksnya menyatu ke simpul dialog yang tidak bernama, dan mesin web membuangnya.
+/// AlertDialog tidak memerlukannya karena sudah memasang pembungkus yang sama.
+class NamaDialog extends StatelessWidget {
+  const NamaDialog({super.key, required this.judul, required this.child});
+
+  final String judul;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(scopesRoute: true, namesRoute: true, explicitChildNodes: true, label: judul, child: child);
+}
+
 /// Konfirmasi untuk tindakan yang tidak bisa dibatalkan: pengguna harus mengetik [kata] (huruf besar atau kecil sama saja).
 Future<bool> konfirmasiKetik(
   BuildContext context, {
@@ -328,6 +491,7 @@ class _DialogKetikState extends State<_DialogKetik> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    constraints: batasDialog,
     scrollable: true,
     title: Text(widget.judul),
     content: Column(
@@ -362,15 +526,24 @@ class _DialogKetikState extends State<_DialogKetik> {
 }
 
 /// [tidak] diganti bila tindakannya sendiri berbunyi "Batalkan", supaya tidak bersebelahan dengan "Batal".
+///
+/// Fokus awalnya di tombol [tidak]: Tab dan Escape sampai ke dialog, juga saat pembaca layar menyala, dan Enter yang tidak sengaja
+/// tidak menjalankan tindakannya.
 Future<bool> konfirmasi(BuildContext context, {required String judul, required String isi, String ya = 'Ya', String tidak = 'Batal', bool bahaya = false}) async {
+  // Ketukan pembaca layar tidak melepas fokus kolom yang sedang diketik. Bila dibiarkan, fokus itu dipulihkan saat dialog
+  // tertutup, tepat ketika pemakai mematikan kolomnya untuk menyimpan, dan di web isi kolomnya hilang.
+  final fokus = FocusManager.instance.primaryFocus;
+  final isian = fokus?.context?.findAncestorWidgetOfExactType<EditableText>() == null ? null : fokus;
+  isian?.unfocus();
   final hasil = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
+      constraints: batasDialog,
       scrollable: true,
       title: Text(judul),
       content: Text(isi),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tidak)),
+        TextButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: Text(tidak)),
         FilledButton(
           style: bahaya ? FilledButton.styleFrom(backgroundColor: Warna.salah) : null,
           onPressed: () => Navigator.pop(context, true),
@@ -379,5 +552,7 @@ Future<bool> konfirmasi(BuildContext context, {required String judul, required S
       ],
     ),
   );
-  return hasil ?? false;
+  if (hasil ?? false) return true;
+  if (isian?.context?.mounted ?? false) isian?.requestFocus();
+  return false;
 }

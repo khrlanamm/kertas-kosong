@@ -10,6 +10,7 @@ import '../../tema.dart';
 import '../../util/bimbel/dimensi_gambar.dart' show bacaDimensiGambar;
 import '../../util/bimbel/gambar.dart' show FotoSiap;
 import '../../util/bimbel/potong_persegi.dart';
+import '../umum.dart' show NamaDialog;
 
 // Dialog "Potong foto" (Foto Profil dan foto alumni): pengguna menggeser dan memperbesar foto di kotak persegi. Dialog
 // hanya mengembalikan potongan (pecahan); pemotongan sungguhan dari berkas asli dilakukan `siapkanFotoPersegiProvider`.
@@ -146,13 +147,18 @@ class _PotongFotoState extends State<PotongFoto> {
         children: [
           const Icon(Icons.zoom_out, size: 20),
           Expanded(
-            child: Slider(
-              key: const ValueKey('perbesar-potong-foto'),
-              value: (1 / _p.sisi).clamp(1.0, _perbesaranMaks),
-              min: 1,
-              max: bisaPerbesar ? _perbesaranMaks : 1.001,
-              semanticFormatterCallback: (v) => 'Perbesar ${v.toStringAsFixed(1)} kali',
-              onChanged: bisaPerbesar ? (v) => setState(() => _ubahSisi(1 / v)) : null,
+            child: MergeSemantics(
+              child: Semantics(
+                label: 'Perbesaran foto',
+                child: Slider(
+                  key: const ValueKey('perbesar-potong-foto'),
+                  value: (1 / _p.sisi).clamp(1.0, _perbesaranMaks),
+                  min: 1,
+                  max: bisaPerbesar ? _perbesaranMaks : 1.001,
+                  semanticFormatterCallback: (v) => 'Perbesar ${v.toStringAsFixed(1)} kali',
+                  onChanged: bisaPerbesar ? (v) => setState(() => _ubahSisi(1 / v)) : null,
+                ),
+              ),
             ),
           ),
           const Icon(Icons.zoom_in, size: 20),
@@ -182,57 +188,60 @@ class _PotongFotoState extends State<PotongFoto> {
     final mendatar = layar.height < 520 && layar.width > layar.height;
     return Dialog(
       insetPadding: mendatar ? const EdgeInsets.all(Jarak.s3) : null,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: mendatar ? 680 : 440),
-        child: Padding(
-          padding: EdgeInsets.all(mendatar ? Jarak.s4 : Jarak.s5),
-          child: LayoutBuilder(
-            builder: (context, batas) {
-              if (mendatar) {
-                final kotak = math.max(160.0, math.min(batas.maxWidth / 2, batas.maxHeight)).floorToDouble();
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _area(kotak),
-                    const SizedBox(width: Jarak.s4),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(judul, style: tema.titleLarge),
-                            const SizedBox(height: Jarak.s1),
-                            petunjuk,
-                            ...kendali,
-                            const SizedBox(height: Jarak.s2),
-                            tombol,
-                          ],
+      child: NamaDialog(
+        judul: judul,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: mendatar ? 680 : 440),
+          child: Padding(
+            padding: EdgeInsets.all(mendatar ? Jarak.s4 : Jarak.s5),
+            child: LayoutBuilder(
+              builder: (context, batas) {
+                if (mendatar) {
+                  final kotak = math.max(160.0, math.min(batas.maxWidth / 2, batas.maxHeight)).floorToDouble();
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _area(kotak),
+                      const SizedBox(width: Jarak.s4),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Semantics(header: true, child: Text(judul, style: tema.titleLarge)),
+                              const SizedBox(height: Jarak.s1),
+                              petunjuk,
+                              ...kendali,
+                              const SizedBox(height: Jarak.s2),
+                              tombol,
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                    ],
+                  );
+                }
+                // Kotak sebesar mungkin, tetapi seluruh dialog tetap muat di layar tanpa digulir (gulir bertabrakan dengan seret).
+                final sisaTinggi = layar.height - 360;
+                final kotak = math.max(160.0, math.min(batas.maxWidth, sisaTinggi)).floorToDouble();
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(header: true, child: Text(judul, style: tema.titleLarge)),
+                    const SizedBox(height: Jarak.s2),
+                    petunjuk,
+                    const SizedBox(height: Jarak.s3),
+                    Center(child: _area(kotak)),
+                    const SizedBox(height: Jarak.s2),
+                    ...kendali,
+                    const SizedBox(height: Jarak.s4),
+                    tombol,
                   ],
                 );
-              }
-              // Kotak sebesar mungkin, tetapi seluruh dialog tetap muat di layar tanpa digulir (gulir bertabrakan dengan seret).
-              final sisaTinggi = layar.height - 360;
-              final kotak = math.max(160.0, math.min(batas.maxWidth, sisaTinggi)).floorToDouble();
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(judul, style: tema.titleLarge),
-                  const SizedBox(height: Jarak.s2),
-                  petunjuk,
-                  const SizedBox(height: Jarak.s3),
-                  Center(child: _area(kotak)),
-                  const SizedBox(height: Jarak.s2),
-                  ...kendali,
-                  const SizedBox(height: Jarak.s4),
-                  tombol,
-                ],
-              );
-            },
+              },
+            ),
           ),
         ),
       ),

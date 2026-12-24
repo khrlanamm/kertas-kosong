@@ -145,6 +145,8 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       context,
       'Tercatat: $label${batas > 0 ? ' ($_pelanggaran dari $batas, subtes dikumpulkan otomatis jika mencapai batas)' : ''}.',
       galat: true,
+      // Tidak selama pesan galat lain: waktu mengerjakan terus berjalan selama soal tertutup.
+      lama: const Duration(seconds: 4),
     );
   }
 
@@ -462,6 +464,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                 pesan: _kumpulTertunda
                     ? 'Belum tersambung ke server. Pengumpulan dicoba lagi otomatis. Jangan tutup halaman ini.'
                     : 'Mengumpulkan jawaban...',
+                lambat: false,
               )
             : _BingkaiPengawasan(
                 aktif: data.pengawasan,

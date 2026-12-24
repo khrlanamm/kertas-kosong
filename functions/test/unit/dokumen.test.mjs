@@ -478,15 +478,28 @@ const ISTILAH_LAMA_SERVER = /\babsensi/i;
 /** Dokumen aktif. Kata lain di atas boleh ada di sana karena dokumen juga membahas kode. */
 const ISTILAH_LAMA_DOKUMEN = /\b(absensi(nya)?|saringan)\b/i;
 
-/** Galat untuk literal teks satu baris yang memuat kata lama. Komentar, import, export, dan part bukan teks layar. */
+/** Literal teks di satu baris kode. Interpolasi terdalam diambil lebih dulu: kutip di dalamnya bukan akhir literal di luarnya. */
+function literalDi(baris) {
+  const hasil = [];
+  const ambil = (kode) => kode.match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g) ?? [];
+  let sisa = baris;
+  for (let sebelum = null; sebelum !== sisa; ) {
+    sebelum = sisa;
+    sisa = sisa.replace(/\$\{((?:[^{}]|(?<!\$)\{[^{}]*\})*)\}/g, (_, isi) => {
+      hasil.push(...ambil(isi));
+      return " ";
+    });
+  }
+  return [...hasil, ...ambil(sisa)];
+}
+
+/** Galat untuk literal teks satu baris yang memuat kata lama. Komentar, import, ekspor ulang, dan part bukan teks layar. */
 function periksaIstilah(teks, pola = ISTILAH_LAMA) {
   const galat = [];
   teks.split("\n").forEach((baris, i) => {
     const b = baris.trim();
-    if (/^(\/\/|\*|\/\*|import |export |part )/.test(b)) return;
-    for (const m of b.replace(/\s\/\/.*$/, "").matchAll(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g)) {
-      if (pola.test(m[0])) galat.push(`${i + 1}: ${m[0]}`);
-    }
+    if (/^(\/\/|\*|\/\*|import |part |export ['"{*])/.test(b)) return;
+    for (const literal of literalDi(b.replace(/\s\/\/.*$/, ""))) if (pola.test(literal)) galat.push(`${i + 1}: ${literal}`);
   });
   return galat;
 }
@@ -696,6 +709,10 @@ describe("istilah baku", () => {
 
   test("panduan admin memakai satu sapaan (kamu)", () => {
     assert.deepEqual(periksaKata(TEKS.panduan, /\bAnda\b/), []);
+  });
+
+  test("panduan admin menulis masuk dan browser seperti di layar", () => {
+    assert.deepEqual(periksaKata(TEKS.panduan, /\b(log ?in|peramban)\b/i), []);
   });
 
   test("portal.md bagian istilah baku menyebut semua kata lama yang ditolak di layar", () => {
@@ -1029,6 +1046,14 @@ describe("tes meta: pemeriksa menolak klaim yang salah", () => {
     assert.equal(periksaIstilah("final a = 'Tempel link', b = 'tanpa login';").length, 2);
     assert.deepEqual(periksaIstilah("import '../util/peramban.dart';\n/// Tempel 'link' berkas\nfinal saringan = 'Kelas'; // 'absensi'"), []);
     assert.deepEqual(periksaIstilah("'linkRekaman'"), []);
+    // Konstanta yang diekspor berisi pesan; ekspor ulang hanya berisi nama berkas.
+    assert.equal(periksaIstilah('export const GALAT = "Absensi ditutup.";').length, 1);
+    assert.deepEqual(periksaIstilah("export 'src/absensi.dart';\nexport { absensi } from \"./absensi.js\";\nexport * from './absensi.js';"), []);
+    // Teks bercabang di dalam interpolasi, juga yang bersarang dan yang memakai switch.
+    assert.deepEqual(periksaIstilah("Text('Tekan \"${pernah ? 'Buka absensi lagi' : 'Buka absen'}\" untuk mulai')"), ["1: 'Buka absensi lagi'"]);
+    assert.equal(periksaIstilah("'a ${x ? 'b ${y ? 'tempel link' : ''}' : 'c'} absensi'").length, 2);
+    assert.equal(periksaIstilah("'${switch (x) { 1 => 'scan', _ => 'pindai' }} kode'").length, 1);
+    assert.deepEqual(periksaIstilah("'${absensi ? 'Buka' : 'Tutup'} absen ${saringan.length}'"), [], 'nama variabel di dalam interpolasi bukan teks layar');
     assert.equal(periksaIstilah('"Absensi ditutup."', ISTILAH_LAMA_SERVER).length, 1);
     assert.equal(periksaKata("Tekan Buka absen.\nDaftar absensinya.\nSaringan kelas.", ISTILAH_LAMA_DOKUMEN).length, 2);
     assert.equal(tanpaBagian("## 1. A\nx\n## 2. Istilah baku\ny\n## 3. C\nz", /istilah baku/i), "## 1. A\nx\n## 3. C\nz");

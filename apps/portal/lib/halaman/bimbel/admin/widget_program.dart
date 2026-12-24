@@ -46,6 +46,7 @@ class KonteksLangkah {
     required this.simpan,
     required this.padaBerubah,
     required this.padaTulisSendiri,
+    this.padaPertemuanSelaras,
     this.bagian,
     this.peringatanBagian = const {},
   });
@@ -62,6 +63,10 @@ class KonteksLangkah {
   /// Untuk aksi di luar [simpan] yang membuat server memperbarui dokumen program: `true` sebelum memanggil (versi
   /// berikutnya milik admin ini sendiri), `false` bila aksinya gagal.
   final ValueChanged<bool> padaTulisSendiri;
+
+  /// Dipanggil langkah Struktur sesudah pertemuan berhasil diselaraskan: catatan server yang menyuruh menyelaraskan tidak
+  /// berlaku lagi.
+  final VoidCallback? padaPertemuanSelaras;
 
   /// Bagian langkah yang diminta dibuka (lihat [PermintaanBagian]); null bila tidak ada.
   final PermintaanBagian? bagian;
@@ -164,9 +169,15 @@ DateTime? batasBerakhirMinimal(List<Fase> fase, int abstrakHari) {
   return akhir.add(Duration(days: hari));
 }
 
+/// Huruf terbanyak untuk judul pemilih tanggal. Di layar mendatar kepala pemilihnya selebar 152 piksel dan judulnya satu baris
+/// (120 piksel), jadi judul yang lebih panjang terpotong: "Tanggal progra...". Pemilih jam lebih lebar dan tidak terkena.
+const int hurufJudulTanggalMaks = 14;
+
 /// Pilih tanggal kalender (WIB). Mengembalikan `YYYY-MM-DD` atau null bila dibatalkan. [minimal] dan [maksimal] (`YYYY-MM-DD`)
-/// membatasi tanggal yang bisa dipilih; teks kosong atau tidak sah berarti tanpa batas.
-Future<String?> pilihTanggalWib(BuildContext context, {String? awal, String? minimal, String? maksimal, String bantuan = 'Pilih tanggal (WIB)'}) async {
+/// membatasi tanggal yang bisa dipilih; teks kosong atau tidak sah berarti tanpa batas. [bantuan] = judul pemilihnya, paling
+/// banyak [hurufJudulTanggalMaks] huruf.
+Future<String?> pilihTanggalWib(BuildContext context, {String? awal, String? minimal, String? maksimal, String bantuan = 'Pilih tanggal'}) async {
+  assert(bantuan.length <= hurufJudulTanggalMaks, 'Judul pemilih tanggal terpotong di desktop: "$bantuan"');
   DateTime? hari(String? teks) {
     final t = teks == null ? null : Fase.tanggal(teks);
     return t == null ? null : DateTime(t.year, t.month, t.day);
@@ -200,7 +211,7 @@ Future<DateTime?> pilihWaktuWib(BuildContext context, DateTime? awal) async {
     initialDate: DateTime(wib.year, wib.month, wib.day).isBefore(DateTime(2024)) ? DateTime(2024) : DateTime(wib.year, wib.month, wib.day),
     firstDate: DateTime(2024),
     lastDate: DateTime(2035, 12, 31),
-    helpText: 'Pilih tanggal (WIB)',
+    helpText: 'Pilih tanggal',
   );
   if (tanggal == null || !context.mounted) return null;
   final jam = await showTimePicker(
@@ -567,6 +578,13 @@ class PenandaSimpan extends StatelessWidget {
   );
 }
 
+/// Pesan untuk isian yang melewati [maks] karakter (dihitung sesudah dipangkas, seperti saat disimpan), atau null. Dipakai
+/// sebagai `errorText` kolom pendek dengan `MaxLengthEnforcement.none`: teks yang ditempel tidak dipotong diam-diam.
+String? teksKelebihan(String teks, int maks) {
+  final lebih = teks.trim().length - maks;
+  return lebih > 0 ? 'Kelebihan $lebih karakter. Paling banyak $maks.' : null;
+}
+
 /// Kolom angka bulat (digit saja) dengan label dan keterangan galat.
 class KolomAngka extends StatelessWidget {
   const KolomAngka({super.key, required this.controller, required this.label, this.galat, this.aktif = true, this.padaUbah, this.bantuan});
@@ -737,7 +755,7 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
             nilai: _mulai,
             aktif: !_sibuk,
             padaPilih: () async {
-              final t = await pilihTanggalWib(context, awal: _mulai, bantuan: 'Mulai fase 1 yang baru (WIB)');
+              final t = await pilihTanggalWib(context, awal: _mulai, bantuan: 'Mulai fase 1');
               if (t != null && mounted) setState(() => _mulai = t);
             },
           ),

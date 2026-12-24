@@ -430,7 +430,7 @@ class TulisMateriNyata implements TulisMateri {
         return id;
       } catch (e) {
         // Masih diantre: bukan ditolak dan bukan balapan. Berkasnya jangan dibuang, nomor lain jangan dicoba.
-        if (identical(e, galatTulisTertunda)) rethrow;
+        if (e is GalatTertunda) rethrow;
         Materi? ada;
         try {
           ada = await _simpan.ambil(programId, id);

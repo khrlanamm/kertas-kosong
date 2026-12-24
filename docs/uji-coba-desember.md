@@ -519,6 +519,8 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Mode hemat data (Data Saver di Chrome atau Low Data Mode di iOS): halaman dan foto tetap termuat
 - [ ] Peramban dalam aplikasi (Instagram, TikTok, WhatsApp): peringatan tampil dan jalan keluarnya jelas
 - [ ] Jaringan putus saat absen: layar mencoba kirim ulang sampai 3 kali dengan pesan "Koneksi terganggu. Mencoba lagi (1 dari 3)."
+- [ ] Mode pesawat, lalu buka halaman yang belum pernah dibuka: sesudah 10 detik tampil "Belum tersambung ke server."; sesudah mode pesawat dimatikan, halaman lanjut sendiri
+- [ ] TalkBack atau VoiceOver menyala: nama dan isi dialog terbaca, dan satu ketukan pada nomor di halaman pembahasan menggulir ke soalnya
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 
 ## 4. Uji beban

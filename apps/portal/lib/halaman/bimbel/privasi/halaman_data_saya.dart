@@ -50,11 +50,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
     for (final id in ['profil', 'keanggotaan', 'poin', 'staf', 'soal', 'lain', 'tryout', 'kabar', 'sertifikat', 'kelola', 'hapus-akun']) id: GlobalKey(debugLabel: 'data-saya-$id'),
   };
 
-  void _lompat(String id) {
-    final konteks = _kunci[id]?.currentContext;
-    if (konteks == null) return;
-    Scrollable.ensureVisible(konteks, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
-  }
+  void _lompat(String id) => tunjukkanDiLayar(_kunci[id]?.currentContext, posisi: 0);
 
   /// Daftar lompat: halaman ini panjang, jadi bagian yang dicari (mis. hapus akun) bisa dicapai dengan satu ketukan.
   Widget _daftarLompat(DataSaya d, BuildContext context) {

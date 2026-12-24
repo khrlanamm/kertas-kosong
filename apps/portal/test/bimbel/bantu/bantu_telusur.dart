@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Material, ScaffoldMessenger, ScaffoldMessengerState, SnackBar;
 
 // Penelusuran bertahap untuk tes ukuran layar dan skala teks. Tes yang hanya memasang layar lalu menegaskan
 // `takeException` null tetap hijau pada layar kosong, dan satu lompatan gulir tidak pernah membangun baris tengah dari
@@ -132,4 +133,15 @@ Future<void> gulirKeAwal(WidgetTester tester, {Finder? gulir, double bagian = 0.
     await tester.pump();
   }
   fail('Gulir ke awal tidak selesai.');
+}
+
+/// Kotak pesan bawah (SnackBar) yang terlihat, tanpa jarak di sekelilingnya.
+Rect kotakPesan(WidgetTester tester) => tester.getRect(find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first);
+
+/// Tutup pesan bawah yang sedang tampil. Pesan galat menetap lebih lama daripada pesan biasa, jadi tes tidak menunggunya habis.
+Future<void> tutupPesan(WidgetTester tester) async {
+  for (final p in tester.stateList<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))) {
+    p.removeCurrentSnackBar();
+  }
+  await tester.pumpAndSettle();
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
 import '../util/bimbel/validasi.dart' show rapiTeks;
+import 'umum.dart' show NamaDialog;
 
 /// Bentuk teks untuk mencocokkan pencarian: tanpa beda huruf besar, tanda petik, dan aksen, jadi "cote d'ivoire" menemukan
 /// "Côte d’Ivoire" (satu-satunya nama beraksen di daftar).
@@ -153,10 +154,11 @@ class _DialogNegaraState extends State<_DialogNegara> {
         ),
       ],
     );
-    if (sempit) return Dialog.fullscreen(child: SafeArea(child: isi));
+    const judul = 'Pilih negara';
+    if (sempit) return Dialog.fullscreen(child: NamaDialog(judul: judul, child: SafeArea(child: isi)));
     return Dialog(
       clipBehavior: Clip.antiAlias,
-      child: SizedBox(width: 420, height: 560, child: isi),
+      child: NamaDialog(judul: judul, child: SizedBox(width: 420, height: 560, child: isi)),
     );
   }
 }

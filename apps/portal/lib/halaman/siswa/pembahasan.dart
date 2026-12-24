@@ -31,21 +31,29 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
   /// Kunci kartu per id soal, tujuan gulir saat nomornya diketuk.
   final Map<String, GlobalKey> _kunciKartu = {};
 
+  /// Soal yang nomornya terakhir diketuk. Fokus pindah ke judulnya, supaya pembaca layar melanjutkan dari soal itu.
+  String? _tujuan;
+  final _fokusJudul = FocusNode(debugLabel: 'judul soal tujuan');
+
   @override
   void dispose() {
     _gulir.dispose();
+    _fokusJudul.dispose();
     super.dispose();
   }
 
   /// Gulir ke pembahasan [s]. Soal benar yang sedang disembunyikan "Hanya yang salah" ditampilkan lagi dulu.
+  ///
+  /// setState selalu dipanggil: ketukan pembaca layar tidak meminta frame, dan tanpa frame baru gulirannya tidak pernah mulai.
   void _keSoal(SoalPembahasan s) {
-    if (_hanyaSalah && s.benar) setState(() => _hanyaSalah = false);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final konteks = _kunciKartu[s.soal.id]?.currentContext;
-      if (konteks == null || !konteks.mounted) return;
-      Scrollable.ensureVisible(konteks, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    setState(() {
+      _tujuan = s.soal.id;
+      if (s.benar) _hanyaSalah = false;
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => tunjukkanDiLayar(_kunciKartu[s.soal.id]?.currentContext, posisi: 0, fokus: _fokusJudul));
   }
+
+  void _keDaftarNomor() => tanpaGerak(context) ? _gulir.jumpTo(0) : _gulir.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +73,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
         builder: (context, _) => _gulir.hasClients && _gulir.offset > 600
             ? FloatingActionButton.small(
                 tooltip: 'Ke daftar nomor',
-                onPressed: () => _gulir.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
+                onPressed: _keDaftarNomor,
                 child: const Icon(Icons.arrow_upward),
               )
             : const SizedBox.shrink(),
@@ -169,6 +177,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
                           nomor: semuaDiSubtes.indexOf(s) + 1,
                           data: s,
                           stimulus: s.soal.stimulusId == null ? null : d.stimulus[s.soal.stimulusId],
+                          fokusJudul: s.soal.id == _tujuan ? _fokusJudul : null,
                         ),
                       ),
                   ],
@@ -183,15 +192,19 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
 }
 
 class _KartuPembahasan extends StatelessWidget {
-  const _KartuPembahasan({required this.nomor, required this.data, required this.stimulus});
+  const _KartuPembahasan({required this.nomor, required this.data, required this.stimulus, this.fokusJudul});
 
   final int nomor;
   final SoalPembahasan data;
   final StimulusPeserta? stimulus;
 
+  /// Terpasang di judul soal yang sedang dituju.
+  final FocusNode? fokusJudul;
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final judul = Text('Soal $nomor', style: tema.textTheme.titleMedium);
     return Card(
       child: Padding(
         padding: EdgeInsets.all(MediaQuery.sizeOf(context).width >= 600 ? Jarak.s5 : Jarak.s4),
@@ -203,7 +216,11 @@ class _KartuPembahasan extends StatelessWidget {
               runSpacing: Jarak.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Semantics(header: true, child: Text('Soal $nomor', style: tema.textTheme.titleMedium)),
+                Semantics(
+                  container: true,
+                  header: true,
+                  child: fokusJudul == null ? judul : Focus(focusNode: fokusJudul, skipTraversal: true, child: judul),
+                ),
                 _LabelHasil(_HasilSoal.dari(data)),
                 Text(data.soal.tipe.label, style: tema.textTheme.bodySmall),
               ],

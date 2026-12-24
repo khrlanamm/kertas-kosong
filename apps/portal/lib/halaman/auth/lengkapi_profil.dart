@@ -50,7 +50,7 @@ class _HalamanLengkapiProfilState extends ConsumerState<HalamanLengkapiProfil> {
         ],
       ),
       body: memuat
-          ? const Memuat()
+          ? const Memuat(pesan: 'Memuat profil')
           : KerangkaGerbang(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1365,6 +1365,42 @@ test("aturSlot: pindah dan ganti penempatan menghitung ulang keanggotaan.mapel y
   periksaKonsistensi(k, P);
 });
 
+test("aturSlot: slot kelas atau mapel yang sudah tidak ada di struktur hanya boleh dikosongkan (A-206)", async () => {
+  const P = "sel-slot-yatim";
+  const LUAR = "Slot ini sudah tidak ada di struktur. Tekan Selaraskan pertemuan di langkah Struktur.";
+  const dasar = dokProgram();
+  await semai(P, {
+    program: { kelas: ["A"], mapel: dasar.mapel.filter((m) => m.id !== "pk") },
+    pendaftar: PESERTA_SLOT,
+    slot: { B_pu: { tentor: ["at1", "at2"], fasilitator: ["af1"] } },
+  });
+  const awal = await keadaan(P);
+  for (const [nama, slot] of [
+    ["kelas sudah dihapus", { slotId: "B_ppu", tentor: ["at1"], fasilitator: [] }],
+    ["mapel sudah dihapus", { slotId: "A_pk", tentor: ["at1"], fasilitator: [] }],
+    ["fasilitator", { slotId: "A_pk", tentor: [], fasilitator: ["af1"] }],
+    ["orang baru di samping yang lama", { slotId: "B_pu", tentor: ["at1", "at2"], fasilitator: ["af1", "af2"] }],
+  ]) {
+    const g = await galatDari(aturSlot(P, [{ slotId: "A_pu", tentor: ["at1"], fasilitator: [] }, slot]));
+    assert.equal(g?.code, "failed-precondition", nama);
+    assert.equal(g.message, LUAR, nama);
+    assert.deepEqual(await keadaan(P), awal, `${nama}: tidak ada yang berubah (semua-atau-tidak)`);
+  }
+
+  // Orangnya dikeluarkan satu per satu, lalu slotnya kosong.
+  await aturSlot(P, [{ slotId: "B_pu", tentor: ["at2"], fasilitator: [] }]);
+  assert.deepEqual((await alur.baca(`program/${P}/slot/B_pu`)).tentorUid, ["at2"]);
+  assert.deepEqual((await alur.baca("keanggotaan/at1")).mapel, []);
+  const kosong = await aturSlot(P, [{ slotId: "B_pu", tentor: [], fasilitator: [] }, { slotId: "A_pk", tentor: [], fasilitator: [] }]);
+  assert.deepEqual(kosong, { diperbarui: 2, peringatan: [] }, "slot yang memang harus kosong tidak disebut belum punya tentor");
+  const k = await keadaan(P);
+  assert.deepEqual([k.slot.B_pu.tentorUid, k.slot.B_pu.fasilitatorUid], [[], []]);
+  assert.deepEqual(k.keanggotaan.at2.mapel, []);
+  // Slot di dalam struktur tetap bisa diisi.
+  await aturSlot(P, [{ slotId: "A_pu", tentor: ["at1"], fasilitator: ["af1"] }]);
+  assert.deepEqual((await alur.baca("keanggotaan/at1")).mapel, ["pu"]);
+});
+
 test("aturSlot: staf yang slot lamanya rusak, dan keanggotaan program lain tidak disentuh", async () => {
   const P = "sel-slot-rusak";
   await semai(P, {
