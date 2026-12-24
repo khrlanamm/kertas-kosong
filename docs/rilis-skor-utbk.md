@@ -4,6 +4,7 @@
 - Commit terakhir yang di-deploy: `0a13f36`. Tag: `rilis-skor-utbk-2026-12-24`.
 - Deploy 24 Desember 2026 pukul 18.49 sampai 19.00 WIB, dengan urutan ini: `firestore:rules`, lalu fungsi `hitungSkor`, `kumpulkanSubtes`, `mulaiSubtes`, `aturPengerjaan`, `pembahasan`, `hapusAkunSaya`, `hapusPendaftarProgram`, dan `retensi`, lalu `hosting:kertas-kosong-portal` (`VERSI_PORTAL=2026-12-24-1859-0a13f36`). Tidak ada fungsi baru, indeks baru, atau perubahan website dan `storage.rules`. Fungsi di-deploy satu per satu karena kuota CPU. Sesudahnya `periksa-fungsi-publik.mjs` menyatakan 22 callable publik, dan versi portal terbaca di `main.dart.js` yang tayang.
 - Tes: unit functions 2.920 lulus, emulator 5.221 lulus (termasuk alur penuh dengan 150 peserta tiruan dan 160 soal), portal 4.478 lulus, dan `flutter analyze` bersih. Belum dicoba di browser atau HP sungguhan.
+- Susulan 24 Desember 2026 pukul 19.22 WIB (`8d1685e`, tag `rilis-skor-utbk-1000-2026-12-24`): batas atas skor estimasi naik dari 800 ke 1000, karena skor UTBK asli bisa melewati 800. Yang di-deploy hanya fungsi `hitungSkor` dan portal (`VERSI_PORTAL=2026-12-24-1922-8d1685e`). Pratinjau yang dihitung sebelum susulan ini perlu dihitung ulang supaya memakai batas baru.
 - Panduan: [panduan admin](panduan-admin-bimbel.md), bagian 15.5.
 
 ## Yang berubah
