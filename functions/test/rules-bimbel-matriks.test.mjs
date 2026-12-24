@@ -1142,7 +1142,7 @@ const tunjukBaru = (programId = "progSemK") => ({ programId, diperbarui: stempel
   serangan("collection-group pendaftar: tamu ditolak", "tamu", false, (db) => getDocs(query(collectionGroup(db, "pendaftar"), where("uid", "==", "pesertaA"))), { tulis: false });
   serangan("collection-group pendaftar: admin tanpa saringan diterima", "admin", true, (db) => getDocs(query(collectionGroup(db, "pendaftar"), batas(300))), { tulis: false });
   // `alumni` koleksi akar: rule-nya tanpa wildcard rekursif, jadi query collection-group atasnya ditolak, admin juga.
-  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "hadiah", "kampanye", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni", "kabar", "jawaban", "bacaanKabar", "konsultasiSeminar", "sertifikat", "verifikasi", "berkasSertifikat"]) {
+  for (const nama of ["pertemuan", "materi", "meet", "absen", "skor", "koreksi", "hadiah", "kampanye", "abstrak", "slot", "rahasia", "coba", "catatanInternal", "alumni", "kabar", "jawaban", "bacaanKabar", "konsultasiSeminar", "sertifikat", "verifikasi", "berkasSertifikat", "akunDihapus"]) {
     for (const a of ["peserta", "tentor", "fasilitator", "sahBukanAnggota", "admin"]) {
       serangan(`collection-group ${nama}: tidak ada rule collection-group`, a, false, (db) => getDocs(query(collectionGroup(db, nama), batas(100))), { tulis: false });
     }
@@ -1238,6 +1238,37 @@ serangan("verifikasi: tamu tidak bisa membaca sertifikat lewat kode", "tamu", fa
 serangan("verifikasi: tamu tidak bisa membaca tautan berkas lewat kode", "tamu", false, baca(`berkasSertifikat/${KODE_SERTIFIKAT.pesertaA}`), { tulis: false });
 serangan("verifikasi: tamu tidak bisa menulis status sah", "tamu", false, ubah(`verifikasi/${KODE_SERTIFIKAT.pesertaA}`, { status: "aktif" }));
 serangan("berkasSertifikat: pemilik tidak membaca tautan berkasnya langsung", "peserta", false, baca(`berkasSertifikat/${KODE_SERTIFIKAT.pesertaA}`), { tulis: false });
+
+// ---------------------------------------------------------------------------------------------
+// akunDihapus/{uid} (A-219; MATRIKS_AKSES "akunDihapus/{uid}"): penanda akun yang baru dihapus. Tanpa rule, semua ditolak
+// termasuk pemilik dan admin. Selama penandanya ada, profil akun itu tidak bisa dibuat lagi dengan token yang masih berlaku.
+
+{
+  const K = "akunDihapus";
+  for (const a of SEMUA) {
+    const sendiri = `akunDihapus/${uidIsi(a)}`;
+    kasus(K, a, "get", false, baca(sendiri), { sasaran: "milik sendiri" });
+    kasus(K, a, "list limit 10", false, daftar("akunDihapus", batas(10)));
+    kasus(K, a, "create", false, buat(sendiri, { pada: stempel() }), { tulis: true, sasaran: "milik sendiri" });
+    kasus(K, a, "create", false, buat("akunDihapus/sah2", { pada: stempel() }), { tulis: true, sasaran: "akun lain" });
+    kasus(K, a, "delete", false, hapus(sendiri), { tulis: true, sasaran: "milik sendiri" });
+  }
+
+  const profil = (uid) => ({ ...profilLengkap("sma"), email: `${uid}@contoh.id`, peran: "siswa" });
+  /** Satu tes dengan penanda `akunDihapus/terhapus1` yang sudah ada; `langkah` dijalankan sebagai `uid`. */
+  const uji = (nama, uid, harap, langkah) =>
+    test(`redteam: akun terhapus: ${nama} | keadaan khusus | ${harap ? "boleh" : "ditolak"}`, async () => {
+      kotor = true;
+      await env.withSecurityRulesDisabled((k) => setDoc(doc(k.firestore(), "akunDihapus/terhapus1"), { pada: Timestamp.fromMillis(Date.now() - 60_000) }));
+      const db = sebagai(env, uid);
+      if (harap) await assertSucceeds(langkah(db));
+      else await assertFails(langkah(db));
+    });
+  uji("token yang masih berlaku tidak membuat profil lagi", "terhapus1", false, buat("pengguna/terhapus1", profil("terhapus1")));
+  uji("akun lain tetap bisa membuat profil", "baru1", true, buat("pengguna/baru1", profil("baru1")));
+  uji("penandanya tidak bisa dibaca pemiliknya", "terhapus1", false, baca("akunDihapus/terhapus1"));
+  uji("penandanya tidak bisa dihapus pemiliknya", "terhapus1", false, hapus("akunDihapus/terhapus1"));
+}
 
 // ---------------------------------------------------------------------------------------------
 // Vektor tautan lewat penulisan klien non-admin (dan admin): meet.tautan, pertemuan.linkRekaman, materi.url

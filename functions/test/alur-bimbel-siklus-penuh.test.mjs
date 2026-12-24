@@ -1044,10 +1044,11 @@ test("8. data pribadi: satu peserta keluarProgram, satu peserta hapusAkunSaya; p
   assert.deepEqual(await baca(`pengguna/${a3.uid}`), profilA3Sebelum, "A-148: profil a3, termasuk data pendaftaran di profil, tetap persis");
   assert.equal((await baca(`program/${pid}`)).jumlahPendaftar, 5);
 
-  // b1 menghapus akunnya: tidak ada satu pun jejak uid itu di Firestore dan Storage, dan akun Auth hilang.
+  // b1 menghapus akunnya: tidak ada satu pun jejak uid itu di Firestore dan Storage selain penanda akun terhapus (A-219), dan akun
+  // Auth hilang.
   const hapus = await b1.panggil("hapusAkunSaya", {});
   assert.deepEqual(hapus, { dihapus: true });
-  const sisaB1 = await pindai(b1.uid);
+  const sisaB1 = (await pindai(b1.uid)).filter((h) => h.jalur !== `akunDihapus/${b1.uid}`);
   assert.deepEqual(sisaB1, [], `uid b1 masih tersisa setelah hapus akun: ${JSON.stringify(sisaB1)}`);
   assert.equal(await akunAda(b1.uid), false);
 
@@ -1269,10 +1270,11 @@ test("12. kebersihan akhir: koleksi akar kembali seperti awal, kecuali yang menu
   // Akhir, yang menurut kontrak TETAP:
   // - `pengguna`: berkurang tepat satu, yaitu akun yang memanggil hapusAkunSaya (fase 8). keluarProgram, retensi, dan hapusProgram
   //   tidak menghapus profil atau akun (kontrak 8.2, 8.4, 8.9).
+  // - `akunDihapus`: penanda akun yang dihapus di fase 8, disapu pengendali `retensi` setelah 1 hari (A-219).
   // - `bank_soal`: satu butir `disetujui` dipertahankan dengan programId kosong (8.4); butir draf ikut terhapus.
   // - `ujian`: satu tryout yang tidak disebut di hapusUjianIds dilepas dari program, tidak dihapus (8.4).
   // Yang harus HILANG: `program` (kedua program), `keanggotaan` (retensi dan hapusProgram), dan tidak ada `sesi` yang pernah dibuat.
-  assert.deepEqual(await hitungAkar(dbA), { pengguna: semuaAkun.length - 1, bank_soal: 1, ujian: 1 });
+  assert.deepEqual(await hitungAkar(dbA), { pengguna: semuaAkun.length - 1, akunDihapus: 1, bank_soal: 1, ujian: 1 });
   assert.equal(await baca(`pengguna/${b1.uid}`), undefined);
   // Storage: tidak ada berkas baru yang tersisa (foto dan materi program terhapus; tidak ada gambar bank atau soal). Foto formal
   // akun (`fotoAkun/{uid}/formal`, A-144) milik akun yang masih ada, jadi tetap; milik akun yang dihapus (b1) sudah hilang.

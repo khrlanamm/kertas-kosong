@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { doc, getDoc, setDoc, Timestamp, updateDoc } from "firebase/firestore";
-import { buatKlien, daftarAkun, tandaiTerverifikasi, tutupKlien, unggahFoto } from "./bantu.mjs";
+import { buatKlien, daftarAkun, FOTO, tandaiTerverifikasi, tutupKlien, unggahFoto } from "./bantu.mjs";
 import { pendaftaranTerbuka, profilLengkap, setuju } from "./bantu-profil.mjs";
 
 const PROJECT = "demo-kertas-kosong";
@@ -84,6 +84,32 @@ test("hapus akun menghapus profil, pendaftaran, hasil tryout, dan akun masuk", a
   assert.equal(await baca(`sesi/to_${uid}/pengerjaan/pu`), undefined);
   assert.equal((await baca("program/sem")).jumlahPendaftar, 0);
   await assert.rejects(signInWithEmailAndPassword(k.auth, email, "rahasia123"), /user-not-found|invalid-credential/);
+});
+
+test("sesudah akun dihapus, perangkat lain yang masih masuk tidak bisa membuat lagi profil, foto, atau pendaftaran (A-219)", async () => {
+  const [satu, dua] = [buatKlien(PROJECT, "akun-dua-a", aplikasi), buatKlien(PROJECT, "akun-dua-b", aplikasi)];
+  const email = `akun-d${Date.now()}@contoh.id`;
+  const uid = await daftarAkun(PROJECT, satu, email);
+  await signInWithEmailAndPassword(dua.auth, email, "rahasia123");
+  const program = { ...(await baca("program/sem")), judul: "Seminar dua perangkat", jumlahPendaftar: 0 };
+  await seed((db) => setDoc(doc(db, "program/sem-dua"), program));
+
+  assert.deepEqual(await satu.panggil("hapusAkunSaya", {}), { dihapus: true });
+
+  // Token perangkat kedua masih berlaku: ditolak karena akunnya sudah dihapus, bukan karena tokennya.
+  await assert.rejects(setDoc(doc(dua.db, `pengguna/${uid}`), { ...profil, email, peran: "siswa" }), { code: "permission-denied" });
+  await assert.rejects(dua.panggil("ambilFoto", { aksi: "akunSimpan", foto: FOTO }), /Lengkapi profil terlebih dahulu/);
+  await assert.rejects(dua.panggil("daftarProgram", { programId: "sem-dua", data: dataPendaftaran }), /Lengkapi profil terlebih dahulu/);
+
+  assert.equal(await baca(`pengguna/${uid}`), undefined);
+  assert.deepEqual(await dua.panggil("ambilFoto", { aksi: "akun" }), { ada: false });
+  assert.equal(await baca(`program/sem-dua/pendaftar/${uid}`), undefined);
+  assert.equal((await baca("program/sem-dua")).jumlahPendaftar, 0);
+  assert.deepEqual(Object.keys(await baca(`akunDihapus/${uid}`)), ["pada"], "penanda hanya memuat waktu penghapusan");
+
+  // Orang yang sama boleh mendaftar lagi dengan email yang sama: akunnya baru.
+  const lagi = buatKlien(PROJECT, "akun-dua-c", aplikasi);
+  assert.notEqual(await daftarAkun(PROJECT, lagi, email), uid);
 });
 
 test("akun admin tidak bisa menghapus dirinya sendiri", async () => {

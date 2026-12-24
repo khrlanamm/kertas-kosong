@@ -1235,7 +1235,7 @@ describe("pengendali terjadwal", () => {
     assert.deepEqual(catatan[0], {
       aras: "info",
       pesan: "retensi: selesai",
-      data: { diperiksa: 2, meetDihapus: ["ret-c-b"], rekamanDiturunkan: ["ret-c-a", "ret-c-b"], dataDihapus: ["ret-c-a"], galat: 0 },
+      data: { diperiksa: 2, meetDihapus: ["ret-c-b"], rekamanDiturunkan: ["ret-c-a", "ret-c-b"], dataDihapus: ["ret-c-a"], penandaAkun: 0, galat: 0 },
     });
     const teks = JSON.stringify(catatan);
     assert.ok(!teks.includes("uid"), "log tidak memuat uid");
@@ -1268,7 +1268,7 @@ describe("pengendali terjadwal", () => {
       catatan.map((c) => [c.aras, c.pesan]),
       [["info", "retensi: selesai"], ["error", "retensi: sebagian program gagal diproses"]],
     );
-    assert.deepEqual(catatan[0].data, { diperiksa: 2, meetDihapus: [], rekamanDiturunkan: ["ret-c-gagal", "ret-c-ok"], dataDihapus: ["ret-c-ok"], galat: 1 });
+    assert.deepEqual(catatan[0].data, { diperiksa: 2, meetDihapus: [], rekamanDiturunkan: ["ret-c-gagal", "ret-c-ok"], dataDihapus: ["ret-c-ok"], penandaAkun: 0, galat: 1 });
     assert.deepEqual(catatan[1].data, { galat: [{ programId: "ret-c-gagal", pesan: "Gagal menghapus data peserta (kode 503)." }] });
     const teks = JSON.stringify(catatan);
     assert.ok(!teks.includes("uid") && !teks.includes(RAHASIA) && !teks.includes("contoh.id"), "log tidak memuat uid, pesan asli, atau email");
@@ -1302,6 +1302,42 @@ describe("pengendali terjadwal", () => {
       { programId: "ret-c3", pesan: "Gagal menurunkan rekaman (kode 14)." },
       { programId: "ret-c3", pesan: "Gagal menghapus data peserta (kode 503)." },
     ]);
+    assert.ok(!JSON.stringify(catatan).includes(RAHASIA));
+  });
+
+  test("penanda akun terhapus yang berumur 1 hari atau lebih disapu, yang lebih baru tetap; log hanya jumlahnya (A-219)", async () => {
+    await tulisBanyak([
+      ["akunDihapus/uid-ret-c-dua-hari", { pada: T(SEKARANG - 2 * HARI) }],
+      ["akunDihapus/uid-ret-c-sehari", { pada: T(SEKARANG - HARI) }],
+      ["akunDihapus/uid-ret-c-sejam", { pada: T(SEKARANG - HARI / 24) }],
+    ]);
+    const { catatan, log } = perekam();
+    await P.pengendali({ db: dbA, sekarangMs: SEKARANG, bucket, log });
+    assert.deepEqual((await koleksi("akunDihapus")).map((d) => d.id), ["uid-ret-c-sejam"]);
+    assert.deepEqual(catatan.map((c) => c.data), [{ diperiksa: 0, meetDihapus: [], rekamanDiturunkan: [], dataDihapus: [], penandaAkun: 2, galat: 0 }]);
+  });
+
+  test("sapuan penanda akun yang gagal dicatat sebagai galat tanpa pesan asli, dan tidak membatalkan hasil program", async () => {
+    await tulisBanyak([...opsProgram("ret-c4", { berakhir: T(BERAKHIR_13) }), ["akunDihapus/uid-ret-c4", { pada: T(SEKARANG - 2 * HARI) }]]);
+    const db = new Proxy(dbA, {
+      get(target, prop) {
+        if (prop === "collection") {
+          return (nama) => {
+            if (nama === "akunDihapus") throw Object.assign(new Error(`kueri gagal untuk ${RAHASIA}`), { code: 14 });
+            return target.collection(nama);
+          };
+        }
+        const nilai = Reflect.get(target, prop, target);
+        return typeof nilai === "function" ? nilai.bind(target) : nilai;
+      },
+    });
+    const { catatan, log } = perekam();
+    assert.deepEqual((await P.pengendali({ db, sekarangMs: SEKARANG, bucket, log })).rekamanDiturunkan, ["ret-c4"]);
+    assert.deepEqual(
+      catatan.map((c) => [c.aras, c.pesan]),
+      [["error", "retensi: penanda akun terhapus gagal disapu"], ["info", "retensi: selesai"]],
+    );
+    assert.deepEqual(catatan[0].data, { pesan: "Gagal menyapu penanda akun terhapus (kode 14)." });
     assert.ok(!JSON.stringify(catatan).includes(RAHASIA));
   });
 });

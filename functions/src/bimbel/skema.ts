@@ -139,6 +139,8 @@ export const KOLEKSI = {
   berkasSertifikat: "berkasSertifikat",
   /** Data verifikasi publik `verifikasi/{kode}` (akar; `get` tanpa login, tanpa list; A-149). */
   verifikasi: "verifikasi",
+  /** Penanda akun yang baru dihapus `akunDihapus/{uid}` `{pada}` (akar; tanpa rule, hanya server; A-219). */
+  akunDihapus: "akunDihapus",
   // anak `program/{pid}`
   pendaftar: "pendaftar",
   catatanInternal: "catatanInternal",
@@ -4542,6 +4544,8 @@ export const MATRIKS_AKSES = {
   ),
   // Tautan berkas sertifikat (A-153): tanpa rule; hanya server, diberikan ke pemilik lewat kelolaKabar.sertifikatBuka.
   "berkasSertifikat/{kode}": baris(X, X, X, X, X, X, X, X),
+  // Penanda akun yang baru dihapus (A-219): tanpa rule; hanya dibaca rules `pengguna` create lewat exists().
+  "akunDihapus/{uid}": baris(X, X, X, X, X, X, X, X),
 } as const satisfies Record<string, Record<AktorMatriks, SelMatriks>>;
 export type JalurMatriks = keyof typeof MATRIKS_AKSES;
 

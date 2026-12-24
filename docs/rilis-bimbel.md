@@ -89,7 +89,7 @@ Cara membaca hasilnya:
 - PERINGATAN tentang data program lama: sebelum rilis pertama produksi seharusnya tidak punya dokumen `program` atau pendaftar. Bila ada, putuskan dulu: bersihkan, migrasi manual, atau tunda. Rules baru memblokir tulis program dari klien, dan pendaftar lama tidak punya keanggotaan.
 - PERINGATAN tidak ada admin: jalankan `node functions/scripts/jadikan-admin.mjs <email>` setelah akun itu masuk dan melengkapi profil.
 
-Skrip yang sama dijalankan lagi sesudah uji Desember dan pembersihannya: semua koleksi baru harus kembali 0.
+Skrip yang sama dijalankan lagi sesudah uji Desember dan pembersihannya: semua koleksi baru harus kembali 0. Kecuali `akunDihapus`: penanda akun yang baru dihapus baru hilang setelah `retensi` berjalan, paling lama 2 hari kemudian (A-219).
 
 Lalu uji pembangunan aturan tanpa menerapkannya:
 

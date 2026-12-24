@@ -1542,7 +1542,10 @@ describe("redteam: tidak ada jejak setelah hapus", () => {
     for (const [nama, p] of Object.entries(penyemai)) assert.equal(await p.ada(), false, `jejak ${nama} masih ada setelah hapus akun`);
     assert.equal(await ada(`pengguna/${u.uid}`), false, "profil beserta data pendaftaran di profil terhapus");
 
-    const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))];
+    // Penanda akun terhapus (A-219) hanya memuat waktu penghapusan dan disapu `retensi` setelah 1 hari. Selain itu tidak ada jejak.
+    const penanda = `akunDihapus/${u.uid}`;
+    assert.deepEqual(Object.keys(await baca(penanda)), ["pada"]);
+    const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))].filter((h) => h.jalur !== penanda);
     const liar = sisa.filter((h) => !diizinkan(h));
     assert.deepEqual(liar, [], `uid masih tersisa di luar daftar putih: ${JSON.stringify(liar)}`);
     // Daftar putih tidak kosong semu: keenam jejak pelaku memang masih ada (dokumen milik orang lain tidak dihapus).
@@ -1814,7 +1817,8 @@ describe("skala", () => {
       assert.equal((await baca(`program/${pid}`)).jumlahTentor, 2, pid);
     }
     assert.equal(await akunHilang(u.uid), true);
-    assert.deepEqual(await pindaiFirestore(u.uid), [], "tidak ada jejak uid di seluruh Firestore");
+    const sisa = (await pindaiFirestore(u.uid)).filter((h) => h.jalur !== `akunDihapus/${u.uid}`);
+    assert.deepEqual(sisa, [], "tidak ada jejak uid di seluruh Firestore selain penanda akun terhapus (A-219)");
   });
 });
 
