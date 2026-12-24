@@ -212,7 +212,7 @@ class _HasilKabarAdminState extends ConsumerState<HasilKabarAdmin> {
         if (galat != null)
           Spanduk(nada: Nada.bahaya, pesan: galat)
         else if (h == null)
-          const Memuat(pesan: 'Memuat hasil')
+          const Memuat(pesan: 'Memuat hasil', lambat: false)
         else ...[
           if (h.terpotong)
             const Padding(
@@ -287,7 +287,7 @@ class _DialogBerkasJawabanState extends ConsumerState<DialogBerkasJawaban> {
       if (snap.hasError) {
         isi = Spanduk(nada: Nada.bahaya, pesan: GalatBimbel.dari(snap.error!).pesan);
       } else if (b == null) {
-        isi = const Memuat(pesan: 'Memuat berkas');
+        isi = const Memuat(pesan: 'Memuat berkas', lambat: false);
       } else if (data == null) {
         isi = const Spanduk(nada: Nada.bahaya, pesan: 'Berkas tidak bisa dibaca.');
       } else if (b.gambar) {
