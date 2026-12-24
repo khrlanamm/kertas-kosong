@@ -3,7 +3,7 @@ import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { wajibMasuk } from "../../akses.js";
 import { bacaSlotPertemuan, fasilitatorDiSlot, uraiPertemuanAtauGalat } from "../peranSlot.js";
 import { peringatanBentrokAman } from "../program/jadwalPembantu.js";
-import { strukturProgram } from "../program/sinkron.js";
+import { namaPertemuan, strukturProgram } from "../program/sinkron.js";
 import { ms, muatProgram, wajibBimbel, wajibBisaDiubah } from "../program/umum.js";
 import { rencanaPertemuan } from "../struktur.js";
 import { BATAS, CALLABLE, KOLEKSI, periksaMasukan, type KeluaranPresensiGeserJadwal, type MasukanPresensiGeserJadwal } from "../skema.js";
@@ -105,15 +105,8 @@ export async function geserJadwal(req: CallableRequest): Promise<unknown> {
       riwayatJadwal: susunRiwayat(riwayatLama, putusan.buang, entri),
     });
     // Kabar otomatis untuk kelas pertemuan itu (A-134, A-136), di transaksi yang sama: jadwal dan kabarnya tersimpan bersama.
-    const [kelas, idMapel] = pertemuanId.split("_");
-    const mapelProgram: unknown = program.mapel;
-    const namaMapel = Array.isArray(mapelProgram)
-      ? String((mapelProgram.find((x) => typeof x === "object" && x !== null && (x as { id?: unknown }).id === idMapel) as { nama?: unknown } | undefined)?.nama ?? idMapel)
-      : idMapel;
     const teks = teksKabarGeser({
-      namaMapel,
-      kelas,
-      fase: nomorFase,
+      ...namaPertemuan(struktur, pertemuanId),
       judulPertemuan: typeof data.judul === "string" ? data.judul : "",
       mulaiLamaMs: mulaiLamaMs as number,
       selesaiLamaMs: selesaiLamaMs as number,

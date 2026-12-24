@@ -315,10 +315,20 @@ test("fasilitator menggeser: mulai, selesai, diperbarui, diperbaruiOleh, dan sat
     assert.equal(k.popup, false);
     assert.equal(k.status, "terbit");
     assert.deepEqual(k.sasaran, { peran: [], kelas: ["A"] });
-    assert.match(k.judul, /kelas A digeser$/);
+    assert.match(k.judul, /^Jadwal PU Fase 1 Kelas A digeser ke .+ WIB$/);
     assert.ok(!JSON.stringify(k).includes(fasil.uid), "kabar tidak memuat uid pelaku");
   }
   assert.ok(kabar.some((k) => k.isi.includes("Alasan: Bentrok dengan ujian sekolah.")), "isi memuat alasan");
+  // Pertemuan disebut satu kali; judul yang diubah admin ikut disebut, judul bawaan tidak.
+  assert.ok(
+    kabar.every((k) => k.isi.startsWith("Jadwal Penalaran Umum kelas A, Fase 1 dipindah. Judul pertemuan: Pertemuan A\\_pu\\_1.\n")),
+    kabar.map((k) => k.isi).join("\n---\n"),
+  );
+  const P3 = "pr-geser-judul-bawaan";
+  await semai(P3, { pertemuan: { A_pu_1: { judul: "PU Fase 1 Kelas A" } } });
+  await geser(fasil, P3);
+  const [kabarBawaan] = await alur.bacaKoleksi(`program/${P3}/kabar`);
+  assert.ok(kabarBawaan.isi.startsWith("Jadwal Penalaran Umum kelas A, Fase 1 dipindah.\n"), kabarBawaan.isi);
 });
 
 test("fasilitator: belum terjadwal, absen pernah dibuka atau terbuka, sudah ada absen, dan pertemuan tidak ada ditolak", async () => {

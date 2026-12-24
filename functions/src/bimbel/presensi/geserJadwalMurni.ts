@@ -124,52 +124,70 @@ const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "
 const WIB_MS = 7 * 60 * 60 * 1000;
 const dua = (n: number) => String(n).padStart(2, "0");
 
-/** "Senin, 1 Maret 2027 pukul 19.00 WIB" (WIB tetap UTC+7, tanpa zona waktu peramban atau server). */
-export function teksWaktuWib(ms: number): string {
-  const d = new Date(ms + WIB_MS);
-  return `${HARI[d.getUTCDay()]}, ${d.getUTCDate()} ${BULAN[d.getUTCMonth()]} ${d.getUTCFullYear()} pukul ${dua(d.getUTCHours())}.${dua(d.getUTCMinutes())} WIB`;
-}
+const jamWib = (d: Date): string => `${dua(d.getUTCHours())}.${dua(d.getUTCMinutes())}`;
+/** "Senin, 1 Maret 2027, 19.00" dari tanggal yang komponen UTC-nya sudah jam WIB. */
+const waktuWib = (d: Date): string => `${HARI[d.getUTCDay()]}, ${d.getUTCDate()} ${BULAN[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${jamWib(d)}`;
 
-/** "19.00" WIB. */
-export function teksJamWib(ms: number): string {
-  const d = new Date(ms + WIB_MS);
-  return `${dua(d.getUTCHours())}.${dua(d.getUTCMinutes())}`;
+/**
+ * Rentang waktu dengan satu "WIB" di akhir, sama dengan `formatRentang` di portal (util/waktu.dart): "Senin, 1 Maret 2027, 19.00
+ * sampai 21.00 WIB". Bila berakhir di hari lain, tanggal akhirnya ikut ditulis. WIB tetap UTC+7, tanpa zona waktu server.
+ */
+export function teksRentangWib(mulaiMs: number, selesaiMs: number): string {
+  const a = new Date(mulaiMs + WIB_MS);
+  const b = new Date(selesaiMs + WIB_MS);
+  const sehari = a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10);
+  return `${waktuWib(a)} sampai ${sehari ? jamWib(b) : waktuWib(b)} WIB`;
 }
 
 /**
  * Alasan fasilitator ditampilkan sebagai teks biasa di dalam kabar Markdown: baris baru menjadi spasi dan karakter Markdown
- * (tautan, gambar, penekanan, judul, tabel, HTML) diberi garis miring terbalik supaya tidak menjadi tautan atau gambar.
+ * (tautan, gambar, penekanan, judul, tabel, HTML, rumus) diberi garis miring terbalik supaya tidak menjadi tautan atau gambar.
+ * ( ) dan [ tidak diberi garis miring terbalik: \( dan \[ berarti rumus di portal. Tautan tetap mati karena ] diberi.
  */
 export function amankanMarkdown(teks: string): string {
-  return teks.replace(/\s+/g, " ").replace(/[\\`*_[\]()!<>#|~{}]/g, (c) => `\\${c}`);
+  return teks.replace(/\s+/g, " ").replace(/[\\`*_\]!<>#|~{}$]/g, (c) => `\\${c}`);
 }
 
-/**
- * Judul dan isi kabar otomatis untuk pertemuan yang digeser (A-134, A-136): judul "Jadwal {mapel} kelas {kelas} digeser",
- * isi menyebut pertemuan, waktu lama, waktu baru, dan alasan (alasan sudah terbaca semua akun sah di `riwayatJadwal`).
- */
-export function teksKabarGeser(m: {
+/** Masukan [teksKabarGeser]; nama-nama pertemuan dari `namaPertemuan` (program/sinkron.ts). */
+export interface MasukanTeksKabarGeser {
   namaMapel: string;
+  singkatanMapel: string;
   kelas: string;
-  fase: number;
+  namaFase: string;
   judulPertemuan: string;
+  /** Judul pertemuan bawaan; judul yang sama dengan ini tidak disebut lagi di isi. */
+  judulBawaan: string;
   mulaiLamaMs: number;
   selesaiLamaMs: number;
   mulaiMs: number;
   selesaiMs: number;
   alasan: string;
-}): { judul: string; isi: string } {
-  const mapel = m.namaMapel.trim() || "Pertemuan";
-  const judul = `Jadwal ${mapel} kelas ${m.kelas} digeser`.slice(0, 120);
-  const nama = m.judulPertemuan.trim();
-  const pertemuan = `${mapel} kelas ${m.kelas}, sesi ${m.fase}${nama ? ` (${nama})` : ""}`;
+}
+
+/** "Jadwal {singkatan} {nama fase} Kelas {k} {akhiran}". Bila lebih dari batas judul kabar, yang dipotong nama fasenya. */
+function judulKabar(m: MasukanTeksKabarGeser, akhiran: string): string {
+  const depan = `Jadwal ${m.singkatanMapel.trim() || "Pertemuan"} `;
+  const belakang = ` Kelas ${m.kelas} ${akhiran}`;
+  const fase = m.namaFase.trim();
+  const ruang = BATAS.kabarJudulMaks - depan.length - belakang.length;
+  return `${depan}${fase.length <= ruang ? fase : `${fase.slice(0, ruang - 3).trimEnd()}...`}${belakang}`;
+}
+
+/**
+ * Judul dan isi kabar otomatis untuk pertemuan yang digeser (A-134, A-136, A-207). Judulnya menyebut pertemuan seperti di jadwal
+ * dan waktu barunya, jadi fase dan tanggalnya sudah terbaca di lonceng. Isinya menyebut pertemuan, waktu lama, waktu baru, dan
+ * alasan (alasan sudah terbaca semua akun sah di `riwayatJadwal`).
+ */
+export function teksKabarGeser(m: MasukanTeksKabarGeser): { judul: string; isi: string } {
+  const judul = m.judulPertemuan.trim();
+  const khusus = judul === "" || judul === m.judulBawaan ? "" : ` Judul pertemuan: ${amankanMarkdown(judul)}.`;
   const isi = [
-    `Jadwal pertemuan ${pertemuan} dipindah.`,
+    `Jadwal ${m.namaMapel.trim() || "Pertemuan"} kelas ${m.kelas}, ${m.namaFase.trim()} dipindah.${khusus}`,
     "",
-    `- Semula: ${teksWaktuWib(m.mulaiLamaMs)} sampai ${teksJamWib(m.selesaiLamaMs)}`,
-    `- Menjadi: **${teksWaktuWib(m.mulaiMs)} sampai ${teksJamWib(m.selesaiMs)}**`,
+    `- Semula: ${teksRentangWib(m.mulaiLamaMs, m.selesaiLamaMs)}`,
+    `- Menjadi: **${teksRentangWib(m.mulaiMs, m.selesaiMs)}**`,
     "",
     `Alasan: ${amankanMarkdown(m.alasan)}`,
   ].join("\n");
-  return { judul, isi };
+  return { judul: judulKabar(m, `digeser ke ${waktuWib(new Date(m.mulaiMs + WIB_MS))} WIB`), isi };
 }
