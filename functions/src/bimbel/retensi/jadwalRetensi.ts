@@ -5,6 +5,7 @@
  * Aturan (bagian 8.9): untuk program BUKAN uji dengan tanggal akhir terisi dan status bukan `dihapus`,
  * (a) rekaman diturunkan bila sekarang >= akhir + 12 bulan dan `rekamanDiturunkan` kosong (bimbel saja);
  * (b) data peserta dihapus bila sekarang >= akhir + 24 bulan dan `dataDihapus` kosong (bimbel dan seminar).
+ * Tautan Meet program bimbel dihapus begitu programnya berakhir (`meetJatuhTempo`).
  * Tanggal akhir bimbel adalah `berakhir`. Seminar tidak punya kolom itu: akhirnya yang paling akhir dari `tutup` (pendaftaran)
  * dan `absenSampai` (absen). Status `draf`, `terbit`, dan `selesai` sama-sama diproses: yang menentukan hanya tanggalnya.
  * Angka bulan dari `RETENSI` di `skema.ts`.
@@ -13,6 +14,7 @@
  * bulan tujuan dipangkas ke hari terakhir bulan itu (29 Feb + 12 bulan = 28 Feb), tidak melimpah ke bulan berikutnya;
  * jam dalam hari dipertahankan.
  */
+import { programBerakhir, type ProgramPeran } from "../peran.js";
 import { RETENSI } from "../skema.js";
 
 /** Kolom dokumen program yang dibaca keputusan ini (untuk `select()` pada query pelaksana). */
@@ -79,6 +81,16 @@ function tidakAda(alasan: string): TindakanRetensi {
 function akhirSeminar(program: Readonly<Record<string, unknown>>): number | null {
   const waktu = [waktuMs(program.tutup), waktuMs(program.absenSampai)].filter((w): w is number => w !== null);
   return waktu.length === 0 ? null : Math.max(...waktu);
+}
+
+/**
+ * Apakah tautan Meet program ini sudah waktunya dihapus (kontrak bagian 8.9, A-219)? Ya begitu program bimbel berakhir menurut
+ * bagian 1: status `selesai`, atau `berakhir` sudah lewat. Program uji dan program yang sedang dihapus tidak. Seminar tidak
+ * punya tautan Meet. Tidak pernah melempar galat, juga untuk dokumen rusak.
+ */
+export function meetJatuhTempo({ program, sekarangMs }: MasukanRetensi): boolean {
+  if (program?.jenis !== "bimbel" || program.uji === true || program.status === "dihapus") return false;
+  return programBerakhir({ status: program.status, berakhir: waktuMs(program.berakhir) } as ProgramPeran, sekarangMs);
 }
 
 /**

@@ -33,6 +33,7 @@ export async function pengendali(opsi: OpsiPengendaliRetensi = {}): Promise<Hasi
   const hasil = await jalankanRetensi(db ?? getFirestore(), sekarangMs ?? Date.now(), opsiJalankan);
   pencatat.info("retensi: selesai", {
     diperiksa: hasil.diperiksa,
+    meetDihapus: hasil.meetDihapus,
     rekamanDiturunkan: hasil.rekamanDiturunkan,
     dataDihapus: hasil.dataDihapus,
     galat: hasil.galat.length,

@@ -1,15 +1,16 @@
 /**
- * Pelaksana retensi (kontrak bagian 8.9, 12; amandemen A-08, A-77, A-219): menurunkan rekaman 12 bulan dan menghapus data
- * peserta 24 bulan setelah program berakhir (seminar: hanya data pendaftarnya). Keputusan ada di `jadwalRetensi.ts` (murni);
- * berkas ini membaca program, menjalankan tindakan, dan mengumpulkan hasil. Jam dan `Firestore` disuntik, jadi tes bisa
- * memajukan waktu tanpa menunggu.
+ * Pelaksana retensi (kontrak bagian 8.9, 12; amandemen A-08, A-77, A-219): menghapus tautan Meet begitu program berakhir,
+ * menurunkan rekaman 12 bulan, dan menghapus data peserta 24 bulan setelah program berakhir (seminar: hanya data pendaftarnya).
+ * Keputusan ada di `jadwalRetensi.ts` (murni); berkas ini membaca program, menjalankan tindakan, dan mengumpulkan hasil. Jam dan
+ * `Firestore` disuntik, jadi tes bisa memajukan waktu tanpa menunggu.
  *
  * - Program bimbel dan seminar dibaca 200 per halaman (berhalaman supaya program ke-201 dan seterusnya tidak terlewat
  *   diam-diam), hanya kolom yang dibutuhkan keputusan; semuanya dibaca SEBELUM ada yang ditulis.
+ * - Tautan Meet tidak punya penanda: tiap program yang sudah berakhir dibaca lagi setiap hari (satu pembacaan bila kosong).
  * - Tiap program yang jatuh tempo diproses BERURUTAN. Butir (a) memakai `turunkanRekamanProgram` (kosongkan semua `linkRekaman`,
  *   isi `rekamanDiturunkan`); butir (b) memakai `hapusDataPendaftarProgram`, isi yang sama dengan `hapusPendaftarProgram`
- *   (bimbel: semua entri per-uid `ENTRI_DATA_PESERTA`; seminar: `ENTRI_PII_PENDAFTAR`; foto program, penghitung 0; TIDAK `slot`,
- *   `materi`, `bank_soal`) lalu mengisi `dataDihapus` HANYA setelah semuanya selesai.
+ *   (bimbel: semua entri per-uid `ENTRI_DATA_PESERTA`; seminar: `ENTRI_PII_PENDAFTAR`; foto program, nama di `slot`, penghitung 0;
+ *   TIDAK `materi`, `bank_soal`) lalu mengisi `dataDihapus` HANYA setelah semuanya selesai.
  * - Idempoten: penanda `rekamanDiturunkan` dan `dataDihapus` membuat panggilan berikutnya tidak melakukan apa pun. Galat di
  *   tengah jalan membiarkan penanda kosong, jadi panggilan berikutnya (besok) melanjutkan.
  * - Kegagalan satu program tidak menghentikan program lain: galat dikumpulkan di `galat` dengan pesan TANPA data pribadi
@@ -18,10 +19,10 @@
  */
 import type { DocumentData, DocumentReference, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { hapusDataPendaftarProgram } from "../hapusPendaftar.js";
-import type { Bucket } from "../kaskadeUid.js";
+import { PenulisMassal, type Bucket } from "../kaskadeUid.js";
 import { turunkanRekamanProgram } from "../program/turunkanRekaman.js";
 import { ENUM, KOLEKSI } from "../skema.js";
-import { KOLOM_RETENSI, tentukanTindakanRetensi, type TindakanRetensi } from "./jadwalRetensi.js";
+import { KOLOM_RETENSI, meetJatuhTempo, tentukanTindakanRetensi, type TindakanRetensi } from "./jadwalRetensi.js";
 
 /** Paling banyak program per halaman query. */
 export const HALAMAN_PROGRAM = 200;
@@ -42,6 +43,8 @@ export interface GalatRetensi {
 export interface HasilRetensi {
   /** Jumlah program bimbel dan seminar yang dibaca dan dinilai (termasuk yang tidak jatuh tempo). */
   diperiksa: number;
+  /** Id program yang tautan Meet-nya dihapus pada panggilan ini, urut id. Program tanpa tautan tidak ikut. */
+  meetDihapus: string[];
   /** Id program yang rekamannya diturunkan pada panggilan ini, urut id. */
   rekamanDiturunkan: string[];
   /** Id program yang data pesertanya dihapus pada panggilan ini, urut id. */
@@ -53,6 +56,7 @@ interface Calon {
   ref: DocumentReference<DocumentData>;
   program: DocumentData;
   tindakan: TindakanRetensi;
+  hapusMeet: boolean;
 }
 
 const POLA_KODE = /^[A-Za-z0-9_.-]{1,40}$/;
@@ -89,16 +93,35 @@ async function kumpulkanCalon(db: Firestore, sekarangMs: number, ukuran: number,
       hasil.diperiksa += 1;
       const program = d.data();
       const tindakan = tentukanTindakanRetensi({ program, sekarangMs });
-      if (tindakan.turunkanRekaman || tindakan.hapusDataPeserta) calon.push({ ref: d.ref, program, tindakan });
+      const hapusMeet = meetJatuhTempo({ program, sekarangMs });
+      if (hapusMeet || tindakan.turunkanRekaman || tindakan.hapusDataPeserta) calon.push({ ref: d.ref, program, tindakan, hapusMeet });
     }
     if (halaman.size < ukuran) return calon;
     kursor = halaman.docs[halaman.docs.length - 1];
   }
 }
 
-/** Jalankan tindakan satu program; butir (a) dan (b) masing-masing dicoba walau yang lain gagal. */
+/** Hapus semua tautan Meet satu program. Mengembalikan jumlah dokumen yang dihapus. */
+async function hapusMeetProgram(db: Firestore, ref: DocumentReference<DocumentData>): Promise<number> {
+  const snap = await ref.collection(KOLEKSI.meet).select().get();
+  if (snap.empty) return 0;
+  const penulis = new PenulisMassal(db);
+  for (const d of snap.docs) penulis.hapus(d.ref);
+  await penulis.tutup();
+  return snap.size;
+}
+
+/** Jalankan tindakan satu program; tautan Meet, butir (a), dan butir (b) masing-masing dicoba walau yang lain gagal. */
 async function prosesProgram(db: Firestore, c: Calon, opsi: OpsiRetensi, hasil: HasilRetensi): Promise<void> {
   const id = c.ref.id;
+  if (c.hapusMeet) {
+    try {
+      if ((await hapusMeetProgram(db, c.ref)) > 0) hasil.meetDihapus.push(id);
+    } catch (galat) {
+      if (await programHilang(c.ref)) return;
+      hasil.galat.push({ programId: id, pesan: pesanGalat("menghapus tautan Meet", galat) });
+    }
+  }
   if (c.tindakan.turunkanRekaman) {
     try {
       await turunkanRekamanProgram(db, c.ref, null);
@@ -124,7 +147,7 @@ async function prosesProgram(db: Firestore, c: Calon, opsi: OpsiRetensi, hasil: 
  * `galat` (pemanggil, yaitu pengendali terjadwal, yang memutuskan melempar). Galat membaca daftar program dilempar.
  */
 export async function jalankanRetensi(db: Firestore, sekarangMs: number, opsi: OpsiRetensi = {}): Promise<HasilRetensi> {
-  const hasil: HasilRetensi = { diperiksa: 0, rekamanDiturunkan: [], dataDihapus: [], galat: [] };
+  const hasil: HasilRetensi = { diperiksa: 0, meetDihapus: [], rekamanDiturunkan: [], dataDihapus: [], galat: [] };
   const diminta = opsi.ukuranHalaman;
   const ukuran = diminta !== undefined && Number.isInteger(diminta) && diminta >= 1 ? Math.min(diminta, HALAMAN_PROGRAM) : HALAMAN_PROGRAM;
   const calon = await kumpulkanCalon(db, sekarangMs, ukuran, hasil);

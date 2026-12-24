@@ -40,12 +40,14 @@ class KotakAngka extends StatelessWidget {
 
 /// Hitungan kesiapan operasional: pertemuan terjadwal, ber-Meet, ber-rekaman, dan yang absennya pernah dibuka.
 /// [meet] null berarti tautan Meet belum terbaca (memuat atau galat); tampil "-" supaya angka tidak menyesatkan.
+/// Program yang sudah [berakhir] tidak menampilkan angka Meet: tautannya dihapus otomatis (kontrak bagian 8.9).
 class RingkasanKesiapan extends StatelessWidget {
-  const RingkasanKesiapan({super.key, required this.pertemuan, required this.meet, required this.sekarang});
+  const RingkasanKesiapan({super.key, required this.pertemuan, required this.meet, required this.sekarang, required this.berakhir});
 
   final List<Pertemuan> pertemuan;
   final List<Meet>? meet;
   final DateTime sekarang;
+  final bool berakhir;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +62,7 @@ class RingkasanKesiapan extends StatelessWidget {
       runSpacing: Jarak.s3,
       children: [
         KotakAngka(label: 'Pertemuan terjadwal', nilai: '$terjadwal dari $total'),
-        KotakAngka(label: 'Sudah ada tautan Meet', nilai: adaMeet == null ? '-' : '$adaMeet dari $total'),
+        if (!berakhir) KotakAngka(label: 'Sudah ada tautan Meet', nilai: adaMeet == null ? '-' : '$adaMeet dari $total'),
         KotakAngka(label: 'Sudah ada rekaman', nilai: '$adaRekaman dari $total'),
         KotakAngka(label: 'Absen pernah dibuka', nilai: '$dibuka dari $total'),
         KotakAngka(label: 'Absen terbuka sekarang', nilai: '$terbukaSekarang'),

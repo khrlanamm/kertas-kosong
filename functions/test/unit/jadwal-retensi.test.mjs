@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { KOLOM_RETENSI, tambahMsBulan, tentukanTindakanRetensi } from "../../lib/bimbel/retensi/jadwalRetensi.js";
+import { KOLOM_RETENSI, meetJatuhTempo, tambahMsBulan, tentukanTindakanRetensi } from "../../lib/bimbel/retensi/jadwalRetensi.js";
 import { RETENSI } from "../../lib/bimbel/skema.js";
 
 const utc = (iso) => Date.parse(iso);
@@ -340,6 +340,48 @@ describe("tentukanTindakanRetensi: seminar (A-219)", () => {
     for (const status of ["draf", "terbit", "selesai", undefined]) {
       harapTidakAda(nilai({ status }, BATAS - 1), "belum waktunya");
       assert.deepEqual(nilai({ status }, BATAS), HANYA_DATA, String(status));
+    }
+  });
+});
+
+describe("meetJatuhTempo: tautan Meet dihapus begitu program bimbel berakhir (A-219)", () => {
+  const nilai = (lebih, sekarangMs) => meetJatuhTempo({ program: program(lebih), sekarangMs });
+
+  test("terbit atau draf: tepat pada `berakhir` ya, satu milidetik sebelumnya belum", () => {
+    for (const status of ["terbit", "draf", undefined]) {
+      assert.equal(nilai({ status }, BERAKHIR - 1), false, String(status));
+      assert.equal(nilai({ status }, BERAKHIR), true, String(status));
+      assert.equal(nilai({ status }, BERAKHIR + 3650 * 86_400_000), true, String(status));
+    }
+  });
+
+  test("selesai: ya walau tanggal berakhir belum lewat atau kosong; belum selesai tanpa tanggal yang sah: tidak", () => {
+    assert.equal(nilai({ status: "selesai" }, BERAKHIR - 86_400_000), true);
+    for (const berakhir of [null, undefined, "2027-04-26", Number.NaN, {}, { toMillis: () => { throw new Error("rusak"); } }]) {
+      assert.equal(nilai({ status: "selesai", berakhir }, BERAKHIR), true, String(berakhir));
+      assert.equal(nilai({ status: "terbit", berakhir }, BATAS_DATA), false, String(berakhir));
+    }
+  });
+
+  test("tidak menunggu atau melihat penanda lain", () => {
+    assert.equal(nilai({ rekamanDiturunkan: ts(BATAS_REKAMAN), dataDihapus: ts(BATAS_DATA) }, BATAS_DATA), true);
+  });
+
+  test("program uji, yang sedang dihapus, seminar, jenis lain, dan dokumen kosong: tidak", () => {
+    assert.equal(nilai({ uji: true }, BATAS_DATA), false);
+    assert.equal(nilai({ status: "dihapus" }, BATAS_DATA), false);
+    assert.equal(nilai({ jenis: "seminar", tutup: ts(BERAKHIR) }, BATAS_DATA), false);
+    assert.equal(nilai({ jenis: "lomba" }, BATAS_DATA), false);
+    for (const p of [null, undefined, {}]) assert.equal(meetJatuhTempo({ program: p, sekarangMs: BATAS_DATA }), false);
+  });
+
+  test("cukup dengan KOLOM_RETENSI", () => {
+    for (const lebih of [{}, { status: "terbit" }, { uji: true }, { status: "terbit", berakhir: null }]) {
+      const p = program({ judul: "Bimbel Contoh", ...lebih });
+      const terproyeksi = Object.fromEntries(KOLOM_RETENSI.filter((k) => k in p).map((k) => [k, p[k]]));
+      for (const sekarangMs of [BERAKHIR - 1, BERAKHIR]) {
+        assert.equal(meetJatuhTempo({ program: terproyeksi, sekarangMs }), meetJatuhTempo({ program: p, sekarangMs }), JSON.stringify(lebih));
+      }
     }
   });
 });

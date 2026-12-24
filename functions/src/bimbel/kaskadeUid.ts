@@ -91,9 +91,10 @@ export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan
  * Entri registri untuk menghapus SEMUA data peserta satu program bimbel (`hapusPendaftarProgram` untuk bimbel; sama dengan
  * butir (b) `retensi`, bagian 8.9): pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, jawaban
  * formulir kabar beserta berkasnya, coba, dan foto. Data profil di `pengguna/{uid}` tetap sampai akun dihapus (A-148).
- * Tidak memuat `slot`, `materi.penulisUid`, kolom pelaku `pertemuan`/`meet`/`koreksi.olehUid`/`hadiah.olehUid`/
- * `kampanye.*OlehUid`, dan `bank_soal`: tim pengajar, materi, dokumen pertemuan, dan kampanye (catatan kerja admin) tetap. Yang tidak dihapus di sini tidak akan dibersihkan otomatis:
- * `dataDihapus` yang terisi membuat `retensi` melewati program itu.
+ * Tidak memuat `slot` (dikosongkan sekaligus untuk seluruh program: `kosongkanSlotProgram`), `materi.penulisUid`, kolom pelaku
+ * `pertemuan`/`meet`/`koreksi.olehUid`/`hadiah.olehUid`/`kampanye.*OlehUid`, dan `bank_soal`: materi, dokumen pertemuan, dan
+ * kampanye (catatan kerja admin) tetap. Yang tidak dihapus di sini tidak akan dibersihkan otomatis: `dataDihapus` yang terisi
+ * membuat `retensi` melewati program itu.
  */
 export const ENTRI_DATA_PESERTA = [
   "pendaftar",
@@ -501,6 +502,24 @@ export async function hapusBerkasJawabanProgram(pid: string, bucket?: Bucket): P
 export async function hapusFotoProgram(pid: string, bucket?: Bucket): Promise<number> {
   if (!idDokumenAman(pid)) return 0;
   return hapusBerkasAwalan(bucket ?? (await bucketBawaan()), awalanProgram(entriFoto().jalur, pid));
+}
+
+/** Kolom anggota tim pengajar di dokumen `slot` (bagian 4.5). */
+const KOLOM_TIM_SLOT = ["tentor", "tentorUid", "fasilitator", "fasilitatorUid"] as const;
+
+/**
+ * Kosongkan nama tim pengajar di SEMUA slot satu program (A-219). Dokumen slotnya tetap; slot yang sudah kosong tidak ditulis.
+ * Mengembalikan jumlah slot yang diubah.
+ */
+export async function kosongkanSlotProgram(db: Firestore, pid: string): Promise<number> {
+  const snap = await db.collection(KOLEKSI.program).doc(pid).collection(KOLEKSI.slot).get();
+  const berisi = snap.docs.filter((d) => KOLOM_TIM_SLOT.some((k) => (d.get(k) as unknown[] | undefined)?.length !== 0));
+  const penulis = new PenulisMassal(db);
+  for (const d of berisi) {
+    penulis.perbarui(d.ref, { tentor: [], tentorUid: [], fasilitator: [], fasilitatorUid: [], diperbarui: FieldValue.serverTimestamp() });
+  }
+  await penulis.tutup();
+  return berisi.length;
 }
 
 /**

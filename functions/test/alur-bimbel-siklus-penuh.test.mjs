@@ -1140,7 +1140,7 @@ test("9. program selesai (simpan dengan konfirmasi): aksi staf ditolak, koreksi 
 // 10. Retensi
 // ---------------------------------------------------------------------------------------------
 
-test("10. retensi: 13 bulan setelah berakhir hanya rekaman; 25 bulan data peserta lenyap dan dataDihapus terisi; panggilan kedua tidak mengubah apa pun", async () => {
+test("10. retensi: tautan Meet lenyap setelah selesai; 13 bulan setelah berakhir rekaman; 25 bulan data peserta lenyap dan dataDihapus terisi; panggilan kedua tidak mengubah apa pun", async () => {
   const refProgram = dbA.doc(`program/${pid}`);
   const jalankan = () => R.jalankanRetensi(dbA, Date.now(), { bucket });
   const sisaPeserta = [a1, a2, b2, b3];
@@ -1160,28 +1160,30 @@ test("10. retensi: 13 bulan setelah berakhir hanya rekaman; 25 bulan data pesert
   const sebelum = await hitung();
   assert.deepEqual(sebelum, { pendaftar: 9, absen: 3, skor: 4, abstrak: 1, koreksi: 1, foto: 18, slot: 14, materi: 2, meet: 14, pertemuan: 42 });
 
-  // Belum jatuh tempo (berakhir masih di masa depan): tidak ada yang dilakukan.
-  assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
+  // Berakhir masih di masa depan, tetapi program sudah ditandai selesai (fase 9): hanya tautan Meet yang dihapus (A-219).
+  assert.deepEqual(await jalankan(), { diperiksa: 1, meetDihapus: [pid], rekamanDiturunkan: [], dataDihapus: [], galat: [] });
+  const tanpaMeet = { ...sebelum, meet: 0 };
+  assert.deepEqual(await hitung(), tanpaMeet, "selain Meet belum ada yang disentuh");
 
   // WAKTU BERLALU (Admin SDK): program berakhir 13 bulan lalu. Hanya rekaman yang diturunkan.
   await refProgram.update({ berakhir: StempelAdmin.fromMillis(bulanLalu(13)) });
-  assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [pid], dataDihapus: [], galat: [] });
+  assert.deepEqual(await jalankan(), { diperiksa: 1, meetDihapus: [], rekamanDiturunkan: [pid], dataDihapus: [], galat: [] });
   const tanpaRekaman = await koleksi(P("pertemuan"));
   assert.ok(tanpaRekaman.every((t) => t.linkRekaman === ""), "semua linkRekaman kosong");
   assert.equal(tanpaRekaman.find((t) => t.id === "B_pu_1").diperbaruiOleh, null, "penurunan oleh sistem tidak mencatat uid (A-104)");
   let program = await baca(`program/${pid}`);
   assert.ok(ms(program.rekamanDiturunkan) > STEMPEL);
   assert.equal(program.dataDihapus, undefined);
-  assert.deepEqual(await hitung(), sebelum, "data peserta belum disentuh pada 13 bulan");
+  assert.deepEqual(await hitung(), tanpaMeet, "data peserta belum disentuh pada 13 bulan");
   assert.equal((await baca(`keanggotaan/${a1.uid}`)).programId, pid);
   assert.equal((await baca(P(`pertemuan/A_pu_1/coba/${b2.uid}`))).uid, b2.uid, "penghitung percobaan masih ada pada 13 bulan");
 
-  // WAKTU BERLALU (Admin SDK): program berakhir 25 bulan lalu. Data peserta lenyap; slot, materi, Meet, bank soal, dan profil tetap.
+  // WAKTU BERLALU (Admin SDK): program berakhir 25 bulan lalu. Data peserta lenyap; materi, bank soal, dan profil tetap.
   const profilA1Sebelum = await baca(`pengguna/${a1.uid}`);
   for (const kolom of ["noHp", "alamat", "tanggalLahir", "minat"]) assert.ok(kolom in profilA1Sebelum, `prasyarat: data profil ${kolom} ada`);
   await refProgram.update({ berakhir: StempelAdmin.fromMillis(bulanLalu(25)) });
-  assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [], dataDihapus: [pid], galat: [] });
-  assert.deepEqual(await hitung(), { pendaftar: 0, absen: 0, skor: 0, abstrak: 0, koreksi: 0, foto: 0, slot: 14, materi: 2, meet: 14, pertemuan: 42 });
+  assert.deepEqual(await jalankan(), { diperiksa: 1, meetDihapus: [], rekamanDiturunkan: [], dataDihapus: [pid], galat: [] });
+  assert.deepEqual(await hitung(), { pendaftar: 0, absen: 0, skor: 0, abstrak: 0, koreksi: 0, foto: 0, slot: 14, materi: 2, meet: 0, pertemuan: 42 });
   for (const akun of [...sisaPeserta, p[6], ...staf]) {
     assert.equal(await baca(`keanggotaan/${akun.uid}`), undefined, `keanggotaan ${akun.namaLengkap}`);
     assert.equal(await akunAda(akun.uid), true, "akun Auth tidak dihapus retensi");
@@ -1192,8 +1194,9 @@ test("10. retensi: 13 bulan setelah berakhir hanya rekaman; 25 bulan data pesert
   program = await baca(`program/${pid}`);
   assert.ok(ms(program.dataDihapus) > STEMPEL, "dataDihapus terisi");
   assert.deepEqual([program.jumlahPendaftar, program.jumlahTentor, program.jumlahFasilitator, program.status], [0, 0, 0, "selesai"]);
-  // Yang TIDAK disentuh retensi (A-104): nama tim pengajar di slot, materi beserta berkasnya, Meet, bank soal.
-  assert.deepEqual((await baca(P("slot/A_pu"))).tentor, [{ uid: tentorA.uid, nama: "Tono Pengajar" }]);
+  // Nama tim pengajar di semua slot dikosongkan (A-219); slotnya tetap ada.
+  for (const s of await koleksi(P("slot"))) assert.deepEqual([s.tentor, s.tentorUid, s.fasilitator, s.fasilitatorUid], [[], [], [], []], s.id);
+  // Yang TIDAK disentuh retensi (A-104): materi beserta berkasnya dan bank soal.
   assert.equal((await baca(P("materi/A_pu_1_1"))).penulisUid, tentorA.uid);
   assert.deepEqual(await berkasDi(bucket, `materi/${pid}/`), [`materi/${pid}/A_pu_1/A_pu_1_2.pdf`]);
   assert.deepEqual([(await baca(`bank_soal/${BANK_SETUJU}`)).penulisUid, (await baca(`bank_soal/${BANK_DRAF}`)).status], [tentorA.uid, "draf"]);
@@ -1201,7 +1204,7 @@ test("10. retensi: 13 bulan setelah berakhir hanya rekaman; 25 bulan data pesert
   // Panggilan kedua: tidak ada yang berubah di seluruh Firestore dan Storage.
   const potret = await potretFirestore(dbA);
   const berkas = await berkasDi(bucket);
-  assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
+  assert.deepEqual(await jalankan(), { diperiksa: 1, meetDihapus: [], rekamanDiturunkan: [], dataDihapus: [], galat: [] });
   assert.deepEqual(await potretFirestore(dbA), potret, "panggilan kedua tidak menulis apa pun");
   assert.deepEqual(await berkasDi(bucket), berkas);
 });

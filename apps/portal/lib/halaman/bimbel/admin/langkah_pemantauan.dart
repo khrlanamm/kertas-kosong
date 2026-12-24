@@ -54,7 +54,7 @@ class LangkahPemantauan extends ConsumerWidget {
                   const KepalaLangkah(),
                   Semantics(header: true, child: Text('Kesiapan operasional', style: Theme.of(context).textTheme.titleMedium)),
                   const SizedBox(height: Jarak.s3),
-                  RingkasanKesiapan(pertemuan: daftar, meet: meet, sekarang: sekarang),
+                  RingkasanKesiapan(pertemuan: daftar, meet: meet, sekarang: sekarang, berakhir: p.sudahBerakhir(sekarang)),
                   const SizedBox(height: Jarak.s6),
                   TabelKehadiran(program: p, pertemuan: daftar, sekarang: sekarang),
                 ],

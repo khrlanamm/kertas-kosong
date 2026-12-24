@@ -4651,7 +4651,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "semua akun portal sah",
     kataKunci: ["slot", "tim pengajar"],
     istilahTeks: ["tim pengajar"],
-    retensi: "selama program",
+    retensi: "selama program dan di arsipnya; dihapus bersama data peserta, 2 tahun setelah program berakhir",
     dihapusSaatAkunDihapus: "ya",
   },
   {
@@ -4669,7 +4669,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "admin dan anggota program",
     kataKunci: ["meet", "meet.diperbaruiOleh", "tautan Meet", "pertemuan.diperbaruiOleh"],
     istilahTeks: ["Google Meet"],
-    retensi: "selama program",
+    retensi: "selama program; dihapus otomatis setelah program berakhir",
     dihapusSaatAkunDihapus: "tidakBerlaku",
   },
   {
@@ -4678,7 +4678,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "semua akun portal sah",
     kataKunci: ["materi", "materi.penulisUid", "catatan tentor"],
     istilahTeks: ["catatan tentor", "materi"],
-    retensi: "selama program",
+    retensi: "selama arsip program dibuka; bila akun penulisnya dihapus, isinya tetap tanpa nama penulis",
     dihapusSaatAkunDihapus: "sebagian",
   },
   {

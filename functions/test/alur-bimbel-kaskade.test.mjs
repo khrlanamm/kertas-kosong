@@ -790,7 +790,7 @@ describe("hapusPendaftarProgram", () => {
     periksaKeluaran("hapusPendaftarProgram", hasil);
   });
 
-  test("bimbel setelah berakhir: SEMUA data peserta hilang (retensi butir b); slot, materi, pertemuan, bank soal, dan data profil tetap; penghitung nol", async () => {
+  test("bimbel setelah berakhir: SEMUA data peserta dan nama tim pengajar hilang (retensi butir b); materi, pertemuan, bank soal, dan data profil tetap; penghitung nol", async () => {
     const pid = idBaru("hpp-bimbel");
     const lainProgram = idBaru("hpp-lain");
     const [p1, p2, tentor, fasil, ditolak, di_lain] = await Promise.all(
@@ -803,6 +803,8 @@ describe("hapusPendaftarProgram", () => {
     await semaiStaf(pid, tentor.uid, "tentor");
     await semaiStaf(pid, fasil.uid, "fasilitator");
     await semaiSlot(pid, "A_pu", { tentor: [tentor.uid], fasilitator: [fasil.uid] });
+    await semaiSlot(pid, "B_pu", { tentor: [tentor.uid], fasilitator: [] });
+    await semaiSlot(pid, "B_pk", { tentor: [], fasilitator: [] });
     // Yang BUKAN data peserta dan harus tetap: materi dan tautan Meet tim pengajar, jejak pelaku di pertemuan, butir bank soal.
     await tulis(`program/${pid}/materi/A_pu_1_1`, { ...DASAR.materi, penulisUid: tentor.uid });
     await tulis(`program/${pid}/meet/A_pu_1`, { ...DASAR.meet, diperbaruiOleh: tentor.uid });
@@ -828,7 +830,7 @@ describe("hapusPendaftarProgram", () => {
     await tulis(`program/${pid}/koreksi/k-uid-sisa-koreksi`, { ...DASAR.koreksi, uid: "uid-sisa-koreksi", olehUid: "uid-pengurus-1" });
     await tulis(`program/${pid}/pertemuan/A_pu_2/coba/uid-sisa-coba`, { ...DASAR.coba, uid: "uid-sisa-coba" });
     const jumlahPendaftar = (await koleksi(`program/${pid}/pendaftar`)).length;
-    const slotSebelum = await baca(`program/${pid}/slot/A_pu`);
+    const slotSebelum = await koleksi(`program/${pid}/slot`);
     const materiSebelum = await baca(`program/${pid}/materi/A_pu_1_1`);
     const meetSebelum = await baca(`program/${pid}/meet/A_pu_1`);
     const pertemuanSebelum = await koleksi(`program/${pid}/pertemuan`);
@@ -865,9 +867,15 @@ describe("hapusPendaftarProgram", () => {
       assert.equal(await ada(jalur), false, `sisa kegiatan tanpa pendaftar, catatan, atau keanggotaan ikut dihapus: ${jalur}`);
     }
 
-    // Yang BUKAN data peserta tetap persis: tim pengajar (slot), materi, Meet, dokumen pertemuan, dan bank soal.
-    assert.deepEqual(await baca(`program/${pid}/slot/A_pu`), slotSebelum, "slot (tim pengajar) tidak disentuh");
-    assert.equal((await baca(`program/${pid}/slot/A_pu`)).tentor[0].uid, tentor.uid, "nama tim pengajar tetap");
+    // Nama tim pengajar ikut dihapus dari semua slot (A-219): `retensi` tidak akan memproses program ini lagi. Dokumen slotnya tetap.
+    const slotSesudah = await koleksi(`program/${pid}/slot`);
+    const KOSONG = { tentor: [], tentorUid: [], fasilitator: [], fasilitatorUid: [] };
+    const tanpaJam = ({ diperbarui: _jam, ...sisa }) => sisa;
+    assert.deepEqual(slotSesudah.map(tanpaJam), slotSebelum.map((s) => ({ ...tanpaJam(s), ...KOSONG })), "semua slot kosong, kolom lain tetap");
+    for (const { id, ...s } of slotSesudah) assert.deepEqual(S.periksaBentukDokumen("slot", s, id), [], id);
+    assert.deepEqual(slotSesudah.find((s) => s.id === "B_pk"), slotSebelum.find((s) => s.id === "B_pk"), "slot yang sudah kosong tidak ditulis");
+
+    // Yang BUKAN data peserta tetap persis: materi, Meet, dokumen pertemuan, dan bank soal.
     assert.deepEqual(await baca(`program/${pid}/materi/A_pu_1_1`), materiSebelum, "materi tidak disentuh (penulisUid tetap)");
     assert.equal((await baca(`program/${pid}/materi/A_pu_1_1`)).penulisUid, tentor.uid);
     assert.deepEqual(await baca(`program/${pid}/meet/A_pu_1`), meetSebelum, "tautan Meet tidak disentuh (kolom pelaku tetap)");
@@ -891,7 +899,7 @@ describe("hapusPendaftarProgram", () => {
     assert.equal(programUlang.dataDihapus.toMillis(), pertama);
     assert.deepEqual([programUlang.jumlahPendaftar, programUlang.jumlahTentor, programUlang.jumlahFasilitator], [0, 0, 0]);
     for (const uid of [p1.uid, p2.uid, di_lain.uid]) assert.deepEqual(await jejakPeserta(pid, uid), JEJAK_TIADA, `ulang: ${uid}`);
-    assert.deepEqual(await baca(`program/${pid}/slot/A_pu`), slotSebelum, "ulang: slot tetap");
+    assert.deepEqual(await koleksi(`program/${pid}/slot`), slotSesudah, "ulang: slot tidak ditulis lagi");
     assert.deepEqual(await baca(`program/${pid}/materi/A_pu_1_1`), materiSebelum, "ulang: materi tetap");
     assert.deepEqual(await koleksi(`program/${pid}/pertemuan`), pertemuanSebelum, "ulang: pertemuan tetap");
     assert.equal((await baca(`program/${lainProgram}`)).jumlahPendaftar, 1, "ulang: program lain tidak tersentuh");
