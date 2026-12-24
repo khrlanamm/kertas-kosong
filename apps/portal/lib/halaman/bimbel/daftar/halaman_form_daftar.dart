@@ -428,7 +428,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       pesan: switch (keadaan) {
         KeadaanPeran.dibuka when alasan != null => '$satuPeran. $alasan',
         KeadaanPeran.dibuka when menunggu => '$satuPeran. Untuk ganti peran, batalkan dulu pendaftaran ini, lalu daftar lagi sebagai $nama.',
-        KeadaanPeran.dibuka => '$satuPeran. Untuk ganti peran, keluar dulu dari program lewat Data saya. Semua datamu di program ini ikut terhapus.',
+        KeadaanPeran.dibuka => '$satuPeran. Untuk ganti peran, keluar dulu dari program lewat Data saya, lalu daftar lagi sebagai $nama. Semua datamu di program ini ikut terhapus.',
         KeadaanPeran.penuh => '$satuPeran, dan kuota $nama sudah penuh.',
         _ => '$satuPeran, dan pendaftaran $nama sedang tidak dibuka.',
       },
@@ -438,7 +438,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
         else if (menunggu)
           FilledButton(onPressed: () => context.go(Rute.program(p.id)), child: const Text('Buka pendaftaranku'))
         else ...[
-          // `push`: sesudah keluar, tombol kembali membawa ke formulir peran ini lagi.
+          // `push`: tombol kembali membawa ke sini lagi bila tidak jadi keluar. Sesudah keluar, Data saya membuka daftar program.
           FilledButton(onPressed: () => context.push(Rute.dataSaya), child: const Text('Buka Data saya')),
           OutlinedButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
         ],

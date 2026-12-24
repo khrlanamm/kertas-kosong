@@ -1027,15 +1027,15 @@ void main() {
     testWidgets('sudah diterima: diarahkan keluar lewat Data saya, dengan akibatnya', (tester) async {
       final p = await pasangForm(tester, saya: pendaftarStatus('diterima', peran: 'tentor'));
       tanpaFormulir();
-      expect(find.textContaining('keluar dulu dari program lewat Data saya. Semua datamu di program ini ikut terhapus.'), findsOneWidget);
+      // Sesudah keluar, Data saya membuka daftar program, bukan formulir ini: langkah berikutnya harus sudah tertulis di sini.
+      expect(find.textContaining('keluar dulu dari program lewat Data saya, lalu daftar lagi sebagai peserta. Semua datamu di program ini ikut terhapus.'), findsOneWidget);
       expect(find.text('Ke beranda'), findsOneWidget);
       await ketuk(tester, find.text('Buka Data saya'));
       expect(p.lokasi, '/data-saya');
-      // Sesudah keluar dari program, kembali dari Data saya langsung ke formulir peran yang dituju.
-      p.repo.isiPendaftarSaya(_pid, uidPesertaContoh, null);
+      // Tidak jadi keluar: tombol kembali membawa ke halaman ini lagi.
       p.router.pop();
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('tombol-kirim')), findsOneWidget);
+      tanpaFormulir();
     });
 
     testWidgets('pendaftaran peran tujuan tidak dibuka: tidak disuruh batal atau keluar', (tester) async {
