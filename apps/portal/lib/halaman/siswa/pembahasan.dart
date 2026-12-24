@@ -8,6 +8,7 @@ import '../../layanan/fungsi.dart';
 import '../../tema.dart';
 import '../../widget/jawaban.dart';
 import '../../widget/konten.dart';
+import '../../widget/kotak_nomor.dart';
 import '../../widget/umum.dart';
 
 final _pembahasanProvider = FutureProvider.autoDispose.family((ref, String ujianId) => ref.watch(fungsiProvider).pembahasan(ujianId));
@@ -24,6 +25,26 @@ class HalamanPembahasan extends ConsumerStatefulWidget {
 class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
   String? _subtes;
   bool _hanyaSalah = false;
+  final _gulir = ScrollController();
+
+  /// Kunci kartu per id soal, tujuan gulir saat nomornya diketuk.
+  final Map<String, GlobalKey> _kunciKartu = {};
+
+  @override
+  void dispose() {
+    _gulir.dispose();
+    super.dispose();
+  }
+
+  /// Gulir ke pembahasan [s]. Soal benar yang sedang disembunyikan "Hanya yang salah" ditampilkan lagi dulu.
+  void _keSoal(SoalPembahasan s) {
+    if (_hanyaSalah && s.benar) setState(() => _hanyaSalah = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final konteks = _kunciKartu[s.soal.id]?.currentContext;
+      if (konteks == null || !konteks.mounted) return;
+      Scrollable.ensureVisible(konteks, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +57,16 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.canPop() ? context.pop() : context.go('/ujian/${widget.ujianId}')),
         title: const Text('Pembahasan'),
+      ),
+      floatingActionButton: ListenableBuilder(
+        listenable: _gulir,
+        builder: (context, _) => _gulir.hasClients && _gulir.offset > 600
+            ? FloatingActionButton.small(
+                tooltip: 'Ke daftar nomor',
+                onPressed: () => _gulir.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
+                child: const Icon(Icons.arrow_upward),
+              )
+            : const SizedBox.shrink(),
       ),
       body: data.when(
         loading: () => const Memuat(pesan: 'Memuat pembahasan...'),
@@ -56,6 +87,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
           final semuaDiSubtes = d.soal.where((s) => s.subtesId == pilihan).toList();
           final hasil = pilihan == null ? null : sesi?.hasil[pilihan];
           return ListView(
+            controller: _gulir,
             children: [
               Lebar(
                 child: Column(
@@ -97,10 +129,37 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
                         ),
                       ],
                     ),
+                    if (semuaDiSubtes.isNotEmpty) ...[
+                      const SizedBox(height: Jarak.s4),
+                      KisiNomor(
+                        anak: [
+                          for (final (i, s) in semuaDiSubtes.indexed)
+                            KotakNomor(
+                              key: ValueKey('nomor-${s.soal.id}'),
+                              nomor: i + 1,
+                              keterangan: _HasilSoal.dari(s).teks.toLowerCase(),
+                              nada: _HasilSoal.dari(s).nada,
+                              ikon: _HasilSoal.dari(s).ikon,
+                              redup: _hanyaSalah && s.benar,
+                              onTap: () => _keSoal(s),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: Jarak.s2),
+                      Wrap(
+                        spacing: Jarak.s4,
+                        runSpacing: 6,
+                        children: [
+                          for (final h in _HasilSoal.values)
+                            if (semuaDiSubtes.any((s) => _HasilSoal.dari(s) == h)) KeteranganNomor(teks: h.teks, tanda: Icon(h.ikon, size: 16, color: h.nada.ikon)),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: Jarak.s4),
                     if (daftar.isEmpty) const Kosong(ikon: Icons.check_circle_outline, judul: 'Tidak ada soal untuk ditampilkan'),
                     for (final s in daftar)
                       Padding(
+                        key: _kunciKartu[s.soal.id] ??= GlobalKey(),
                         padding: const EdgeInsets.only(bottom: Jarak.s4),
                         child: _KartuPembahasan(
                           nomor: semuaDiSubtes.indexOf(s) + 1,
@@ -141,7 +200,7 @@ class _KartuPembahasan extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Semantics(header: true, child: Text('Soal $nomor', style: tema.textTheme.titleMedium)),
-                _LabelHasil(benar: data.benar, dijawab: data.jawaban != null),
+                _LabelHasil(_HasilSoal.dari(data)),
                 Text(data.soal.tipe.label, style: tema.textTheme.bodySmall),
               ],
             ),
@@ -189,28 +248,41 @@ class _KartuPembahasan extends StatelessWidget {
 
 /// Hasil satu soal: benar (hijau, centang) atau salah dan tidak dijawab (merah, silang). Arti dibawa ikon dan kata, bukan
 /// warna saja.
-class _LabelHasil extends StatelessWidget {
-  const _LabelHasil({required this.benar, required this.dijawab});
+enum _HasilSoal {
+  benar('Benar', Nada.sukses, Icons.check_circle),
+  salah('Salah', Nada.bahaya, Icons.cancel),
+  tidakDijawab('Tidak dijawab', Nada.bahaya, Icons.remove_circle_outline);
 
-  final bool benar;
-  final bool dijawab;
+  const _HasilSoal(this.teks, this.nada, this.ikon);
+
+  final String teks;
+  final Nada nada;
+  final IconData ikon;
+
+  static _HasilSoal dari(SoalPembahasan s) => s.benar ? benar : (s.jawaban != null ? salah : tidakDijawab);
+}
+
+class _LabelHasil extends StatelessWidget {
+  const _LabelHasil(this.hasil);
+
+  final _HasilSoal hasil;
 
   @override
-  Widget build(BuildContext context) {
-    final nada = benar ? Nada.sukses : Nada.bahaya;
-    final teks = benar ? 'Benar' : (dijawab ? 'Salah' : 'Tidak dijawab');
-    final ikon = benar ? Icons.check_circle : (dijawab ? Icons.cancel : Icons.remove_circle_outline);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
-      decoration: BoxDecoration(color: nada.latar, borderRadius: Sudut.rPil, border: Border.all(color: nada.garis)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(ikon, size: 16, color: nada.ikon),
-          const SizedBox(width: Jarak.s1),
-          Text(teks, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: nada.teks)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
+    decoration: BoxDecoration(color: hasil.nada.latar, borderRadius: Sudut.rPil, border: Border.all(color: hasil.nada.garis)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(hasil.ikon, size: 16, color: hasil.nada.ikon),
+        const SizedBox(width: Jarak.s1),
+        Flexible(
+          child: Text(
+            hasil.teks,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: hasil.nada.teks),
+          ),
+        ),
+      ],
+    ),
+  );
 }
