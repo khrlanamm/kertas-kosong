@@ -107,6 +107,10 @@ class GalatBimbel implements Exception {
     return !_kataInggris.hasMatch(p);
   }
 
+  /// Jawaban server tidak pernah sampai, jadi pekerjaannya mungkin sudah dilakukan. `aborted` tidak termasuk: di situ server sudah
+  /// menjawab bahwa ia membatalkannya.
+  bool get jawabanHilang => kode == 'unavailable' || kode == 'deadline-exceeded';
+
   /// Kunci sementara karena terlalu banyak tebakan kode (tunggu [sisaDetik]).
   bool get terkunciSementara => sisaDetik != null;
 

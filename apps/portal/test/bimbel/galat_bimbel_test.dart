@@ -186,6 +186,21 @@ void main() {
     });
   });
 
+  test('jawabanHilang: panggilannya mungkin sudah dikerjakan server', () {
+    for (final (kode, hilang) in [
+      ('unavailable', true),
+      ('deadline-exceeded', true),
+      // Server sudah menjawab: dibatalkan atau ditolak.
+      ('aborted', false),
+      ('internal', false),
+      ('failed-precondition', false),
+    ]) {
+      expect(GalatBimbel.dari(_GalatFungsi(kode, null)).jawabanHilang, hilang, reason: kode);
+    }
+    expect(GalatBimbel.dari(_GalatFungsi('internal', 'internal [0]')).jawabanHilang, isTrue, reason: 'koneksi putus di SDK web');
+    expect(GalatBimbel.dari(TimeoutException('lama')).jawabanHilang, isTrue);
+  });
+
   group('jenis galat lain', () {
     test('TimeoutException dibaca sebagai server tidak terjangkau', () {
       final g = GalatBimbel.dari(TimeoutException('lama'));
