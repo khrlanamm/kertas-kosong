@@ -69,7 +69,7 @@ Lalu buka langkah **Struktur**:
 5. Tekan **Simpan**. Bila ada isian yang salah, kolomnya ditandai merah dan layar digulir ke kolom pertama yang salah.
 6. Pada kartu Pertemuan, tekan **Buat pertemuan**. Sistem membuat satu pertemuan untuk setiap kombinasi kelas, mapel, dan fase, juga 14 slot untuk penempatan. Tombol harus ditekan setelah struktur disimpan; sebelum itu tombolnya mati.
 
-Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus. Fase dihapus mulai dari yang terakhir. Mengganti nama fase atau singkatan mapel ikut mengganti judul pertemuannya, kecuali judul yang sudah kamu ubah di langkah **Jadwal**.
+Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus. Fase dihapus mulai dari yang terakhir. Tekan **Simpan** dulu sesudah menghapusnya, baru **Tambah fase** lagi. Mengganti nama fase atau singkatan mapel ikut mengganti judul pertemuannya, kecuali judul yang sudah kamu ubah di langkah **Jadwal**.
 
 ## 4. Pendaftaran: tiga peran
 

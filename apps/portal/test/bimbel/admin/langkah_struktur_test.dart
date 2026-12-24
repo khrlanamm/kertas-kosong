@@ -337,6 +337,31 @@ void main() {
     expect(_kolom('Nama fase 3'), findsOneWidget);
   });
 
+  testWidgets('fase tersimpan yang baru dihapus: fase baru menunggu penghapusannya disimpan', (tester) async {
+    const tahan = 'Simpan dulu penghapusan fase, baru tambah fase baru.';
+    final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    await ketuk(tester, find.byTooltip('Hapus fase 3'));
+    await ketuk(tester, _tambahFase);
+    expect(find.text(tahan), findsOneWidget);
+    expect(_kolom('Nama fase 3'), findsNothing, reason: 'baris baru akan memakai nomor 3 beserta jadwal dan materinya');
+
+    // Server menolak (fase 3 sudah punya data): penahannya tetap berlaku.
+    r.hasil = 'Fase 3 tidak bisa dihapus karena sudah punya data.';
+    await ketuk(tester, _simpan);
+    await ketuk(tester, _tambahFase);
+    expect(_kolom('Nama fase 3'), findsNothing);
+
+    r.hasil = null;
+    await ketuk(tester, _simpan);
+    expect([for (final p in r.panggilan) (p.perubahan['fase'] as List).length], [2, 2]);
+    await ketuk(tester, _tambahFase);
+    expect(_kolom('Nama fase 3'), findsOneWidget);
+    // Baris yang belum disimpan boleh dihapus dan ditambah lagi.
+    await ketuk(tester, find.byTooltip('Hapus fase 3'));
+    await ketuk(tester, _tambahFase);
+    expect(_kolom('Nama fase 3'), findsOneWidget);
+  });
+
   testWidgets('hapus fase tengah sebelum pertemuan dibuat: nama bawaan mengikuti nomornya, nama buatan admin tetap; nama kembar ditolak', (tester) async {
     List<String> nama() => [
       for (var n = 1; _kolom('Nama fase $n').evaluate().isNotEmpty; n++) _teks(tester, 'Nama fase $n'),
