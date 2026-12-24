@@ -391,11 +391,14 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   /// Kotak satu butir (mapel, fase) di dalam kartu.
   static final BoxDecoration _kotakButir = BoxDecoration(color: Warna.tinta50, border: Border.all(color: Warna.garis), borderRadius: Sudut.rSedang);
 
-  /// Lebar kotak butir (dibagi skala teks) mulai dari mana mapel dan fase tampil satu baris per butir.
-  static const double _lebarSebaris = 600;
+  /// Lebar kotak butir (dibagi skala teks) mulai dari mana fase tampil satu baris per butir.
+  static const double _lebarSebarisFase = 600;
 
-  /// Mapel dan fase satu baris per butir bila kotaknya cukup lebar untuk teks sebesar ini: tujuh mapel muat di satu layar.
-  bool _sebaris(BoxConstraints c) => c.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= _lebarSebaris;
+  /// Sama untuk mapel. Di bawah lebar ini nama mapel bawaan terpanjang terpotong di kolomnya.
+  static const double _lebarSebarisMapel = 716;
+
+  /// Satu baris per butir bila kotaknya cukup lebar untuk teks sebesar ini: tujuh mapel muat di satu layar.
+  bool _sebaris(BoxConstraints c, double minimal) => c.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= minimal;
 
   /// Beri [isi] kunci kolomnya, tujuan gulir [_gulirKe].
   Widget _berkunci(String kunci, Widget isi) => KeyedSubtree(key: _kunciKolom.putIfAbsent(kunci, GlobalKey.new), child: isi);
@@ -544,16 +547,16 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s1, Jarak.s3),
       decoration: _kotakButir,
       child: LayoutBuilder(
-        builder: (context, c) => _sebaris(c)
+        builder: (context, c) => _sebaris(c, _lebarSebarisMapel)
             ? Padding(
                 padding: const EdgeInsets.only(top: Jarak.s2),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _labelSebaris('Mapel ${i + 1}'),
-                    Expanded(flex: 4, child: nama),
+                    Expanded(flex: 7, child: nama),
                     const SizedBox(width: Jarak.s3),
-                    Expanded(flex: 2, child: singkatan),
+                    Expanded(flex: 3, child: singkatan),
                     const SizedBox(width: Jarak.s3),
                     Expanded(flex: 2, child: id),
                     Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: hapus),
@@ -641,7 +644,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s1, Jarak.s3),
       decoration: _kotakButir,
       child: LayoutBuilder(
-        builder: (context, c) => _sebaris(c)
+        builder: (context, c) => _sebaris(c, _lebarSebarisFase)
             ? Padding(
                 padding: const EdgeInsets.only(top: Jarak.s2),
                 child: Row(
@@ -732,7 +735,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     return ListView(
       children: [
         Lebar(
-          maks: 760,
+          maks: 900,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

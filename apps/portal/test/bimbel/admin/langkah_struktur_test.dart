@@ -1,3 +1,8 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
@@ -7,7 +12,7 @@ import 'package:portal/tema.dart';
 import 'package:portal/widget/spanduk.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
-import '../bantu/fixture_bimbel.dart' show idProgramContoh;
+import '../bantu/fixture_bimbel.dart' show idProgramContoh, temaUji;
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
 
@@ -30,8 +35,20 @@ Future<PerekamSimpan> _pasangMapelBaru(WidgetTester tester) async {
   return r;
 }
 
+/// Font portal asli, supaya lebar teks terukur seperti di browser (font bawaan tes selebar 1 em per huruf).
+Future<void> _muatFont() async {
+  final pemuat = FontLoader(keluargaFont);
+  for (final berkas in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    pemuat.addFont(File('assets/fonts/PlusJakartaSans-$berkas.ttf').readAsBytes().then(ByteData.sublistView));
+  }
+  await pemuat.load();
+}
+
 void main() {
-  setUpAll(siapkanLokal);
+  setUpAll(() async {
+    await siapkanLokal();
+    await _muatFont();
+  });
 
   test('idMapelDari: huruf kecil dan angka saja, paling banyak 12 karakter', () {
     expect(idMapelDari('PU'), 'pu');
@@ -259,6 +276,35 @@ void main() {
     await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
     expect(atas(_kolom('Singkatan 1')), greaterThan(atas(_kolom('Nama mapel 1'))));
     expect(atas(find.textContaining('Mulai: 1 Maret 2027')), greaterThan(atas(_kolom('Nama fase 1'))));
+  });
+
+  testWidgets('layar lebar: nama ketujuh mapel bawaan dan label kolomnya terbaca utuh', (tester) async {
+    temaUji = buatTema();
+    addTearDown(() => temaUji = null);
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())), lebar: 1280, tinggi: 900);
+    for (var i = 0; i < 3; i++) {
+      await ketuk(tester, _tambahMapel);
+    }
+    expect(tester.getTopLeft(_kolom('Singkatan 10')).dy, tester.getTopLeft(_kolom('Nama mapel 10')).dy, reason: 'satu baris per mapel');
+    for (var i = 1; i <= 7; i++) {
+      final teks = tester.state<EditableTextState>(find.descendant(of: _kolom('Nama mapel $i'), matching: find.byType(EditableText))).renderEditable;
+      expect(teks.maxScrollExtent, 0, reason: 'nama mapel $i terpotong');
+    }
+    for (final label in ['Nama mapel 10', 'Singkatan 10', 'Id 10']) {
+      expect(tester.renderObject<RenderParagraph>(find.text(label)).didExceedMaxLines, isFalse, reason: label);
+    }
+    expect(tester.getSize(_kolom('Nama mapel 1')).width, greaterThanOrEqualTo(330));
+
+    // Ambang: kotak mapel yang terlalu sempit untuk nama terpanjang menumpuk kolomnya; baris fase tetap sebaris.
+    double kotak() => tester.getSize(find.ancestor(of: _kolom('Nama mapel 1'), matching: find.byType(LayoutBuilder)).first).width;
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())), lebar: 800, tinggi: 900);
+    final tepi = 800 - kotak();
+    for (final (lebar, sebaris) in [(700, false), (720, true)]) {
+      await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())), lebar: lebar + tepi, tinggi: 900);
+      expect(kotak(), lebar);
+      expect(tester.getTopLeft(_kolom('Singkatan 1')).dy == tester.getTopLeft(_kolom('Nama mapel 1')).dy, sebaris, reason: 'kotak selebar $lebar');
+      expect((tester.getTopLeft(find.textContaining('Mulai: 1 Maret 2027')).dy - tester.getTopLeft(_kolom('Nama fase 1')).dy).abs(), lessThan(24));
+    }
   });
 
   testWidgets('hapus fase sesudah pertemuan dibuat: fase tersimpan hanya dari belakang, baris baru bebas', (tester) async {
