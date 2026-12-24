@@ -476,7 +476,7 @@ const ISTILAH_LAMA = /\b(absensi(nya)?|presensi|scan|peramban|log ?in|link|sarin
 /** Pesan server: teks inventaris privasi di skema.ts memang menulis "peramban" dan "login", jadi hanya satu kata ini. */
 const ISTILAH_LAMA_SERVER = /\babsensi/i;
 /** Dokumen aktif. Kata lain di atas boleh ada di sana karena dokumen juga membahas kode. */
-const ISTILAH_LAMA_DOKUMEN = /\babsensi(nya)?\b/i;
+const ISTILAH_LAMA_DOKUMEN = /\b(absensi(nya)?|saringan)\b/i;
 
 /** Galat untuk literal teks satu baris yang memuat kata lama. Komentar, import, export, dan part bukan teks layar. */
 function periksaIstilah(teks, pola = ISTILAH_LAMA) {
@@ -685,6 +685,10 @@ describe("istilah baku", () => {
       assert.deepEqual(periksaKata(teks, ISTILAH_LAMA_DOKUMEN), []);
     });
   }
+
+  test("panduan admin memakai satu sapaan (kamu)", () => {
+    assert.deepEqual(periksaKata(TEKS.panduan, /\bAnda\b/), []);
+  });
 
   test("portal.md bagian istilah baku menyebut semua kata lama yang ditolak di layar", () => {
     const { kepala, isi } = uraiTabel(TEKS.portal, /istilah baku/i);
@@ -1018,7 +1022,7 @@ describe("tes meta: pemeriksa menolak klaim yang salah", () => {
     assert.deepEqual(periksaIstilah("import '../util/peramban.dart';\n/// Tempel 'link' berkas\nfinal saringan = 'Kelas'; // 'absensi'"), []);
     assert.deepEqual(periksaIstilah("'linkRekaman'"), []);
     assert.equal(periksaIstilah('"Absensi ditutup."', ISTILAH_LAMA_SERVER).length, 1);
-    assert.equal(periksaKata("Tekan Buka absen.\nDaftar absensinya.", ISTILAH_LAMA_DOKUMEN).length, 1);
+    assert.equal(periksaKata("Tekan Buka absen.\nDaftar absensinya.\nSaringan kelas.", ISTILAH_LAMA_DOKUMEN).length, 2);
     assert.equal(tanpaBagian("## 1. A\nx\n## 2. Istilah baku\ny\n## 3. C\nz", /istilah baku/i), "## 1. A\nx\n## 3. C\nz");
     assert.throws(() => tanpaBagian("## 1. A\nx", /istilah baku/i), /tidak ditemukan/);
   });

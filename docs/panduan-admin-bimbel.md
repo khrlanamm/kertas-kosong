@@ -2,7 +2,7 @@
 
 Panduan untuk panitia yang menyiapkan, menjalankan, dan menutup program bimbel (dan seminar) di Portal Bimbel. Tidak perlu paham teknis. Nama tombol, menu, dan langkah ditulis tebal persis seperti di layar; tulisan tebal hanya dipakai untuk itu.
 
-Aturan lengkap sistem ada di [program-bimbel.md](program-bimbel.md), gambaran teknisnya di [architecture.md](architecture.md), urutan rilis untuk pemilik di [rilis-bimbel.md](rilis-bimbel.md), dan rencana uji Desember di [uji-coba-desember.md](uji-coba-desember.md). Panduan ini mengikuti portal pada cabang ini. Hal yang belum bisa dilakukan portal ditulis sebagai "Batasan saat ini".
+Aturan lengkap sistem ada di [program-bimbel.md](program-bimbel.md), gambaran teknisnya di [architecture.md](architecture.md), urutan rilis untuk pemilik di [rilis-bimbel.md](rilis-bimbel.md), dan rencana uji Desember di [uji-coba-desember.md](uji-coba-desember.md). Panduan ini mengikuti portal yang sedang tayang. Hal yang belum bisa dilakukan portal ditulis sebagai "Batasan saat ini".
 
 ## 1. Gambaran singkat
 
@@ -305,7 +305,7 @@ Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa men
 
 Setelah program ditandai selesai, absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
 
-Di beranda siswa, seminar tampil di kartu **Seminar** selama pendaftarannya dibuka atau akan dibuka, dan tetap tampil bagi yang sudah mendaftar sampai Anda menandai program selesai. Seminar uji coba hanya terlihat oleh admin dan oleh yang sudah mendaftar di sana.
+Di beranda siswa, seminar tampil di kartu **Seminar** selama pendaftarannya dibuka atau akan dibuka, dan tetap tampil bagi yang sudah mendaftar sampai program ditandai selesai. Seminar uji coba hanya terlihat oleh admin dan oleh yang sudah mendaftar di sana.
 
 Batasan saat ini: tidak ada pengingat otomatis untuk menutup absen; absen tertutup sendiri setelah 4 jam.
 
@@ -704,7 +704,7 @@ Sertifikat tambahan (untuk orang yang tidak mendaftar):
 
 1. Di langkah **Sertifikat**, tekan **Tambah sertifikat tambahan**. Program draf belum bisa membuatnya.
 2. Isi **Nama di sertifikat**, pilih peran (Pemateri, Narasumber, Moderator, MC, Panitia, Juri) atau ketik peran lain, lalu isi keterangan bila perlu, misalnya judul materi. **Nomor** sudah terisi nomor berikutnya dari templat dan boleh diganti. Nomor yang sudah dipakai sertifikat lain ditolak.
-3. Bila orang itu punya akun portal, tekan **Sambungkan ke akun** lalu cari nama atau emailnya. Sertifikatnya lalu tampil di **Sertifikat saya** orang itu, tanpa mendaftarkannya ke program. Tanpa akun, berkasnya Anda kirim sendiri, misalnya lewat WhatsApp.
+3. Bila orang itu punya akun portal, tekan **Sambungkan ke akun** lalu cari nama atau emailnya. Sertifikatnya lalu tampil di **Sertifikat saya** orang itu, tanpa mendaftarkannya ke program. Tanpa akun, berkasnya dikirim sendiri, misalnya lewat WhatsApp.
 4. Tanyakan dulu kepada orang itu, lalu centang **Orang ini setuju namanya tampil di halaman verifikasi**. Tanpa centang, sertifikat tidak bisa disimpan.
 5. Tekan **Simpan**, atau **Simpan dan tambah lagi** untuk langsung mengisi orang berikutnya.
 
