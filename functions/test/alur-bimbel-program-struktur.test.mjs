@@ -1250,6 +1250,34 @@ describe("kesiapan: blokir dan peringatan program bimbel", () => {
     assert.deepEqual(r, { tahap: "mulaiKelas", blokir: [], peringatan: [] });
   });
 
+  test("jadwal yang bertabrakan dan yang keluar dari fasenya disebut sampai dibereskan, tanpa memblokir (A-207)", async () => {
+    const id = await programSiap("ks-luar-fase");
+    for (const s of ["A_pu", "B_pu"]) await tulis(`program/${id}/slot/${s}`, { fasilitator: [{ uid: "uid-fasil-pu", nama: "Fasilitator Contoh" }], fasilitatorUid: ["uid-fasil-pu"] });
+    await aksi(admin, "aturJadwal", {
+      programId: id,
+      pertemuan: [item("A_pu_2", wib("2027-03-15", 8), wib("2027-03-15", 10)), item("B_pu_2", wib("2027-03-15", 9), wib("2027-03-15", 11))],
+    });
+    const butirJadwal = async () => {
+      const r = await aksi(admin, "kesiapan", { programId: id });
+      sah("kesiapan", r);
+      assert.deepEqual(r.blokir, []);
+      return r.peringatan.filter((b) => ["pertemuanLuarFase", "jadwalBentrok"].includes(b.kode));
+    };
+    const bentrok = { kode: "jadwalBentrok", pesan: "1 jadwal bertabrakan. Periksa di langkah Jadwal.", langkah: "jadwal" };
+    assert.deepEqual(await butirJadwal(), [bentrok]);
+
+    // Fase 2 baru mulai 17 Maret: `simpan` hanya memberi tahu sekali, kesiapan mengingatkan terus.
+    const fase = (await alur.baca(`program/${id}`)).fase.map((f) => (f.no === 2 ? { ...f, mulai: "2027-03-17" } : f));
+    await aksi(admin, "simpan", { programId: id, perubahan: { fase } });
+    const luar = { kode: "pertemuanLuarFase", pesan: "2 pertemuan terjadwal di luar tanggal fasenya: A_pu_2, B_pu_2. Atur ulang di langkah Jadwal.", langkah: "jadwal" };
+    assert.deepEqual(await butirJadwal(), [luar, bentrok]);
+
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("B_pu_2", wib("2027-03-17", 8), wib("2027-03-17", 10))] });
+    assert.deepEqual(await butirJadwal(), [{ ...luar, pesan: "1 pertemuan terjadwal di luar tanggal fasenya: A_pu_2. Atur ulang di langkah Jadwal." }]);
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_pu_2", wib("2027-03-17", 10), wib("2027-03-17", 12))] });
+    assert.deepEqual(await butirJadwal(), []);
+  });
+
   test("pendaftar: peserta diterima tanpa kelas dan pendaftar menunggu menumpuk (lebih dari 10, semua peran) menjadi peringatan", async () => {
     const id = await programSiap("ks-pendaftar");
     const pendaftar = (n, status, peran, kelas) =>

@@ -152,7 +152,7 @@ Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **
 
 Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat; status yang boleh mendaftar belum dicentang (bagian 4.1). Selain itu server menolak terbit bila kuota peserta belum diisi (1 sampai 300), walaupun panel hanya menandainya sebagai peringatan.
 
-Yang hanya peringatan: tanggal buka atau tutup, panduan, atau kuota sebuah peran belum diisi; slot tanpa tentor atau fasilitator; pertemuan fase 1 belum berjadwal atau belum punya tautan Meet; peserta diterima tanpa kelas; lebih dari 10 pendaftar masih menunggu keputusan.
+Yang hanya peringatan: tanggal buka atau tutup, panduan, atau kuota sebuah peran belum diisi; slot tanpa tentor atau fasilitator; pertemuan fase 1 belum berjadwal atau belum punya tautan Meet; pertemuan yang jadwalnya di luar tanggal fasenya; jadwal yang bertabrakan; peserta diterima tanpa kelas; lebih dari 10 pendaftar masih menunggu keputusan.
 
 Untuk menerbitkan:
 
@@ -223,9 +223,9 @@ Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan. Fas
 
 Bila admin lain atau fasilitator mengubah jam yang juga sedang kamu ubah, selnya bertanda "Diubah orang lain menjadi ..." dan **Simpan** menunggu. Buka sel itu, lalu pilih **Pakai yang terbaru** untuk membuang isianmu, atau **Tetap pakai isianku** untuk mempertahankannya. Judul diperiksa dengan cara yang sama. Perubahan mereka pada hal yang tidak kamu ubah langsung tampil di layarmu.
 
-Sistem memberi peringatan "Ada N jadwal yang bertabrakan" bila satu kelas punya dua pertemuan bersamaan atau satu pengajar mengajar dua pertemuan pada waktu yang sama. Perhatikan bahwa fasilitator satu mapel memegang kedua kelas, jadi mapel yang sama di kelas A dan B tidak boleh bersamaan; alat **Berurutan** dan selisih bawaan **Samakan kelas** sudah menghindarinya. Peringatan tidak menghalangi penyimpanan. Ketuk barisnya untuk menyorot sel yang bertabrakan.
+Sistem memberi peringatan "Ada N jadwal yang bertabrakan" bila satu kelas punya dua pertemuan bersamaan atau satu pengajar mengajar dua pertemuan pada waktu yang sama. Perhatikan bahwa fasilitator satu mapel memegang kedua kelas, jadi mapel yang sama di kelas A dan B tidak boleh bersamaan; alat **Berurutan** dan selisih bawaan **Samakan kelas** sudah menghindarinya. Peringatan tidak menghalangi penyimpanan. Sel yang bertabrakan bertanda **Bentrok**, dan tombol fase menyebut jumlahnya, misalnya "Fase 2 (14/14, 3 bentrok)". Ketuk satu baris peringatan untuk menyorot dan membuka selnya.
 
-Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang barunya menghasilkan catatan "Tersimpan, dengan catatan dari server". Jadwal tidak diubah otomatis; atur ulang pertemuan yang disebut.
+Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang barunya menghasilkan catatan "Tersimpan, dengan catatan dari server". Jadwal tidak diubah otomatis. Sampai kamu atur ulang, selnya bertanda **Di luar fase**, tombol fase menyebut jumlahnya, dan panel **Kesiapan program** mengingatkannya.
 
 ### 8.1 Geser jadwal dengan alasan
 

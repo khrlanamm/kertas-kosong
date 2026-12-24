@@ -329,6 +329,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     final keadaan = {for (final s in server.keys) s: keadaanSel(s, server[s], _ubahan[s])};
     final jadwal = jadwalEfektif(server, _ubahan);
     final peringatan = _gabung(peringatanLokal(jadwal, slot), _peringatanServer);
+    final diLuarFase = idDiLuarFase(jadwal, fases);
     final berubah = _idBerubah(server);
     laporBerubah(berubah.isNotEmpty);
     final papanSorot = _sorot.where(server.containsKey).toSet();
@@ -339,6 +340,8 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         fases: fases,
         fase: fase,
         jadwal: jadwal,
+        peringatan: peringatan,
+        diLuarFase: diLuarFase,
         padaFase: (no) => setState(() => _faseNo = no),
       ),
       const SizedBox(height: Jarak.s3),
@@ -380,6 +383,8 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         fase: fase,
         keadaan: keadaan,
         sorot: papanSorot,
+        bertabrakan: {for (final b in peringatan) ...b.ids},
+        diLuarFase: diLuarFase,
         kunciSel: _kunciSel,
         padaSel: (hanyaBaca || _menyimpan) ? null : (sel) => _ubahSel(p, fase, server, sel),
       ),
@@ -396,18 +401,37 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
   }
 }
 
-/// Ringkasan kelengkapan dan pemilih fase.
+/// Ringkasan kelengkapan dan pemilih fase. Tombol fase menyebut jumlah bentrok dan jadwal di luar fasenya, supaya fase yang
+/// sedang tidak dibuka tetap terlihat bermasalah.
 class _Ringkasan extends StatelessWidget {
-  const _Ringkasan({required this.program, required this.fases, required this.fase, required this.jadwal, required this.padaFase});
+  const _Ringkasan({
+    required this.program,
+    required this.fases,
+    required this.fase,
+    required this.jadwal,
+    required this.peringatan,
+    required this.diLuarFase,
+    required this.padaFase,
+  });
 
   final ProgramBimbel program;
   final List<Fase> fases;
   final Fase fase;
   final List<JadwalPertemuan> jadwal;
+  final List<PeringatanBentrok> peringatan;
+  final Set<String> diLuarFase;
   final void Function(int no) padaFase;
 
-  KelengkapanJadwal _hitung(int no) =>
-      ringkasanKelengkapan([for (final j in jadwal) if (uraiPertemuan(j.pertemuanId)?.fase == no) j]);
+  static bool _diFase(String id, int no) => uraiPertemuan(id)?.fase == no;
+
+  KelengkapanJadwal _hitung(int no) => ringkasanKelengkapan([for (final j in jadwal) if (_diFase(j.pertemuanId, no)) j]);
+
+  /// ", 3 bentrok, 2 di luar fase"; kosong bila fase [no] beres.
+  String _masalah(int no) {
+    final bentrok = peringatan.where((b) => b.ids.any((id) => _diFase(id, no))).length;
+    final luar = diLuarFase.where((id) => _diFase(id, no)).length;
+    return '${bentrok > 0 ? ', $bentrok bentrok' : ''}${luar > 0 ? ', $luar di luar fase' : ''}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -449,12 +473,14 @@ class _Ringkasan extends StatelessWidget {
                   Builder(
                     builder: (context) {
                       final k = _hitung(f.no);
+                      final masalah = _masalah(f.no);
                       return ChoiceChip(
                         key: Key('fase-${f.no}'),
                         selected: f.no == fase.no,
                         onSelected: (_) => padaFase(f.no),
-                        label: Text('${f.nama} (${k.terisi}/${k.total})'),
-                        tooltip: 'Buka ${f.nama}: ${k.terisi} dari ${k.total} berjadwal',
+                        // Turun baris di ponsel dengan teks besar: bawaan chip memotong labelnya.
+                        label: Text('${f.nama} (${k.terisi}/${k.total}$masalah)', softWrap: true, maxLines: 5),
+                        tooltip: 'Buka ${f.nama}: ${k.terisi} dari ${k.total} berjadwal$masalah',
                       );
                     },
                   ),

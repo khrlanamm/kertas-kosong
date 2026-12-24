@@ -105,6 +105,9 @@ String? periksaWaktu(FaseJadwal fase, DateTime mulai, DateTime selesai) {
 bool _dalamFase(RentangFase r, DateTime mulai, DateTime selesai) =>
     !mulai.isBefore(r.awal) && !selesai.isAfter(r.akhirEksklusif);
 
+/// Jadwal ini jatuh di luar tanggal [fase]. Terjadi bila tanggal fasenya diubah sesudah jadwalnya terisi (A-207).
+bool diLuarFase(FaseJadwal fase, DateTime mulai, DateTime selesai) => !_dalamFase(batasFase(fase), mulai, selesai);
+
 HasilUsulan _pilah(List<UsulanJadwal> semua, RentangFase? rentang) {
   if (rentang == null) return (usulan: semua, diLuarRentang: const []);
   final dalam = <UsulanJadwal>[];

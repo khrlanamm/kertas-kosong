@@ -196,6 +196,15 @@ List<PeringatanBentrok> bentrokUsulan(List<JadwalPertemuan> jadwal, List<UsulanJ
   ];
 }
 
+/// Id pertemuan terjadwal yang jatuh di luar tanggal fasenya. Jadwal tidak ikut berubah saat tanggal fase diubah (A-207).
+Set<String> idDiLuarFase(List<JadwalPertemuan> jadwal, List<Fase> fases) {
+  final fase = {for (final f in fases) f.no: faseJadwal(f)};
+  return {
+    for (final (:pertemuanId, :mulai, :selesai) in jadwal)
+      if ((fase[uraiPertemuan(pertemuanId)?.fase], mulai, selesai) case (final f?, final m?, final s?) when diLuarFase(f, m, s)) pertemuanId,
+  };
+}
+
 bool _slotSama(List<String> ids) {
   if (ids.length != 2) return false;
   final a = uraiPertemuan(ids[0]);

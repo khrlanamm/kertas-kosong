@@ -65,7 +65,7 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | **Pendaftar** | daftar per peran, Foto Profil terbaru (dengan pilihan foto saat mendaftar), profil saat mendaftar beserta kolom yang diubah sesudahnya (**Profil terbaru**, A-181), jawaban berikut berkasnya, terima, tolak, bagi kelas, catatan, CSV berisi data lengkap, hapus pendaftar; aksi untuk baris terpilih ada di bilah bawah |
 | **Absen** | hanya seminar: buka, tutup, dan putar ulang absen, buka layar QR, daftar hadir langsung, tandai atau hapus hadir, CSV daftar hadir |
 | **Penempatan** | menempatkan tentor dan fasilitator di slot kelas dan mapel, filter mapel (**Belum lengkap**, **Diubah**), peringatan ringan yang dilipat |
-| **Jadwal** | jadwal tiap pertemuan, isian cepat, peringatan bentrok (tiga dulu, sisanya lewat **Lihat semua**), dan **Geser dengan alasan** untuk satu pertemuan berjadwal (selnya bertanda **Digeser**, riwayatnya ada di dialog sel) |
+| **Jadwal** | jadwal tiap pertemuan, isian cepat, peringatan bentrok (tiga dulu, sisanya lewat **Lihat semua**), tanda **Bentrok** dan **Di luar fase** di selnya, dan **Geser dengan alasan** untuk satu pertemuan berjadwal (selnya bertanda **Digeser**, riwayatnya ada di dialog sel) |
 | **Poin** | poin hadir, lintas kelas, bonus, kode QR, lama absen, abstrak |
 | **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan (mulai di fase hari ini), reset kunci percobaan |
 | **Peringkat** | papan peringkat (dengan kolom Hadiah), koreksi poin, hitung ulang |

@@ -88,6 +88,17 @@ void main() {
     });
   });
 
+  test('diLuarFase: tepat di kedua batas masih di dalam, 1 ms sebelum atau sesudahnya di luar (A-207)', () {
+    final f = fase(1, '2027-01-04', '2027-01-10');
+    final (awal, akhir) = (wib('2027-01-04', 0), wib('2027-01-11', 0));
+    const satuMs = Duration(milliseconds: 1);
+    const satuJam = Duration(hours: 1);
+    expect(diLuarFase(f, awal, awal.add(satuJam)), isFalse);
+    expect(diLuarFase(f, akhir.subtract(satuJam), akhir), isFalse);
+    expect(diLuarFase(f, awal.subtract(satuMs), awal.add(satuJam)), isTrue);
+    expect(diLuarFase(f, akhir.subtract(satuJam), akhir.add(satuMs)), isTrue);
+  });
+
   test('selesaiMengikuti: lama pertemuan tetap saat jam mulainya dipindah (A-207)', () {
     const duaJam = Duration(hours: 2);
     ({TimeOfDay jam, bool hariBerikut}) jam(int j, [int m = 0]) => (jam: TimeOfDay(hour: j, minute: m), hariBerikut: false);

@@ -177,9 +177,9 @@ Langkah:
 Hasil yang diharapkan:
 
 - Pratinjau dengan selisih 0 menulis "Ada N jadwal yang bertabrakan bila diterapkan." bila fasilitator mapelnya sama, dan **Terapkan** tetap bisa ditekan.
-- Muncul "Ada N jadwal yang bertabrakan" dengan dua jenis kalimat: kelas yang sama punya dua pertemuan bersamaan, dan seorang pengajar mengajar dua pertemuan pada waktu yang sama. Penyimpanan tetap berhasil dan mengetuk barisnya menyorot sel terkait.
+- Muncul "Ada N jadwal yang bertabrakan" dengan dua jenis kalimat: kelas yang sama punya dua pertemuan bersamaan, dan seorang pengajar mengajar dua pertemuan pada waktu yang sama. Selnya bertanda **Bentrok** dan tombol fase menyebut jumlahnya. Penyimpanan tetap berhasil dan mengetuk barisnya menyorot sel terkait.
 - Negatif: tanggal di luar rentang fase ditolak dengan "Waktu di luar rentang <nama fase>."; jam selesai sebelum jam mulai ditolak dengan "Jam selesai harus setelah jam mulai."; durasi di bawah 15 menit atau di atas 6 jam ditolak dengan "Durasi pertemuan harus 15 menit sampai 6 jam."
-- Mengubah tanggal fase sehingga pertemuan terjadwal keluar rentang menghasilkan catatan "Tersimpan, dengan catatan dari server" dan jadwal tidak berubah otomatis.
+- Mengubah tanggal fase sehingga pertemuan terjadwal keluar rentang menghasilkan catatan "Tersimpan, dengan catatan dari server" dan jadwal tidak berubah otomatis. Selnya di langkah **Jadwal** bertanda **Di luar fase**, dan panel **Kesiapan program** menyebut pertemuannya sesudah **Segarkan** ditekan.
 
 Centang:
 

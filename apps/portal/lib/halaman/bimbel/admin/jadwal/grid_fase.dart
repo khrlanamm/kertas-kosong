@@ -14,6 +14,8 @@ class SelJadwal extends StatelessWidget {
     required this.nama,
     this.judulKelas,
     this.sorot = false,
+    this.bertabrakan = false,
+    this.diLuarFase = false,
     this.padaTekan,
   });
 
@@ -24,7 +26,13 @@ class SelJadwal extends StatelessWidget {
 
   /// Dipakai pada tampilan kartu ponsel: label kelas di atas isi.
   final String? judulKelas;
+
+  /// Sedang ditunjuk (peringatan yang ditekan, atau sel yang menahan Simpan): hanya bingkai dan latarnya.
   final bool sorot;
+
+  /// Waktunya bersamaan dengan jadwal lain di kelas yang sama atau dengan pengajar yang sama.
+  final bool bertabrakan;
+  final bool diLuarFase;
   final VoidCallback? padaTekan;
 
   String get _ringkas {
@@ -43,7 +51,8 @@ class SelJadwal extends StatelessWidget {
       if (k.judul.isNotEmpty) 'judul ${k.judul}',
       if (k.berubah) 'belum disimpan',
       ...k.bentrok,
-      if (sorot) 'terkena peringatan bentrok',
+      if (bertabrakan) 'bentrok dengan jadwal lain',
+      if (diLuarFase) 'di luar fase',
       if (k.digeser != null) 'jadwalnya pernah digeser',
     ].join('. ');
     return Semantics(
@@ -102,15 +111,16 @@ class SelJadwal extends StatelessWidget {
                       padding: const EdgeInsets.only(top: Jarak.s1),
                       child: Text(teks, style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w600)),
                     ),
-                  if (k.berubah || sorot || k.digeser != null)
+                  if (bertabrakan || diLuarFase || k.berubah || k.digeser != null)
                     Padding(
                       padding: const EdgeInsets.only(top: Jarak.s2),
                       child: Wrap(
                         spacing: Jarak.s1,
                         runSpacing: Jarak.s1,
                         children: [
+                          if (bertabrakan) const Label('Bentrok', nada: Nada.bahaya),
+                          if (diLuarFase) const Label('Di luar fase', nada: Nada.bahaya),
                           if (k.berubah) const Label('Belum disimpan', nada: Nada.peringatan),
-                          if (sorot) const Label('Bentrok', nada: Nada.bahaya),
                           if (k.digeser != null) const Label('Digeser', nada: Nada.info, ikon: Icons.update),
                         ],
                       ),
@@ -133,6 +143,8 @@ class GridFase extends StatelessWidget {
     required this.fase,
     required this.keadaan,
     required this.sorot,
+    required this.bertabrakan,
+    required this.diLuarFase,
     required this.kunciSel,
     required this.padaSel,
   });
@@ -143,6 +155,10 @@ class GridFase extends StatelessWidget {
   /// Keadaan per id pertemuan.
   final Map<String, KeadaanSel> keadaan;
   final Set<String> sorot;
+
+  /// Id pertemuan yang selalu diberi label "Bentrok" dan "Di luar fase".
+  final Set<String> bertabrakan;
+  final Set<String> diLuarFase;
 
   /// Kunci per id pertemuan, supaya sel yang disorot bisa digulir ke layar.
   final GlobalKey Function(String id) kunciSel;
@@ -173,6 +189,8 @@ class GridFase extends StatelessWidget {
         nama: namaSel(program, id),
         judulKelas: denganKelas ? 'Kelas $kelas' : null,
         sorot: sorot.contains(id),
+        bertabrakan: bertabrakan.contains(id),
+        diLuarFase: diLuarFase.contains(id),
         padaTekan: (padaSel == null || !k.ada) ? null : () => padaSel!(id),
       ),
     );

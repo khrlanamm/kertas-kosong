@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -52,7 +53,12 @@ List<Pertemuan> semuaPertemuan({(DateTime, DateTime)? Function(String id)? isi, 
         pertemuan(k, m, f, mulai: isi?.call(idPertemuan(k, m, f))?.$1, selesai: isi?.call(idPertemuan(k, m, f))?.$2, judul: judul[idPertemuan(k, m, f)] ?? ''),
 ];
 
-ProgramBimbel program({StatusProgram status = StatusProgram.terbit, bool pertemuanDibuat = true, JenisProgram jenis = JenisProgram.bimbel}) =>
+ProgramBimbel program({
+  StatusProgram status = StatusProgram.terbit,
+  bool pertemuanDibuat = true,
+  JenisProgram jenis = JenisProgram.bimbel,
+  String mulaiFase1 = '2027-03-01',
+}) =>
     ProgramBimbel(
       id: pid,
       jenis: jenis,
@@ -61,10 +67,10 @@ ProgramBimbel program({StatusProgram status = StatusProgram.terbit, bool pertemu
       pertemuanDibuat: pertemuanDibuat,
       kelas: const ['A', 'B'],
       mapel: [for (final m in mapelId) Mapel(id: m, nama: 'Mapel ${m.toUpperCase()}', singkatan: m.toUpperCase())],
-      fase: const [
-        Fase(no: 1, nama: 'Fase 1', mulai: '2027-03-01', selesai: '2027-03-14'),
-        Fase(no: 2, nama: 'Fase 2', mulai: '2027-03-15', selesai: '2027-03-28'),
-        Fase(no: 3, nama: 'Fase 3', mulai: '2027-03-29', selesai: '2027-04-11'),
+      fase: [
+        Fase(no: 1, nama: 'Fase 1', mulai: mulaiFase1, selesai: '2027-03-14'),
+        const Fase(no: 2, nama: 'Fase 2', mulai: '2027-03-15', selesai: '2027-03-28'),
+        const Fase(no: 3, nama: 'Fase 3', mulai: '2027-03-29', selesai: '2027-04-11'),
       ],
     );
 
@@ -148,6 +154,9 @@ Future<void> ketuk(WidgetTester tester, Finder f) async {
 }
 
 Finder sel(String id) => find.byKey(Key('sel-$id'));
+
+/// Label [teks] di sel [id].
+Finder labelSel(String id, String teks) => find.descendant(of: sel(id), matching: find.text(teks));
 
 /// Item yang dikirim panggilan `aturJadwal` terakhir.
 List<Object?> itemTerkirim(FakeFungsiBimbel f) =>
@@ -798,10 +807,82 @@ void main() {
       expect(find.byKey(const Key('judul-peringatan')), findsOneWidget);
       expect(find.text('Ada 1 jadwal yang bertabrakan'), findsOneWidget);
       expect(find.textContaining('Kelas yang sama punya dua pertemuan bersamaan'), findsOneWidget);
-      expect(find.text('Bentrok'), findsNothing);
+      expect(find.text('Bentrok'), findsNWidgets(2), reason: 'kedua selnya bertanda sebelum peringatannya ditekan');
       await ketuk(tester, find.byKey(const Key('peringatan-kelas|A_ppu_1,A_pu_1|')));
       expect(find.descendant(of: sel('A_pu_1'), matching: find.text('Bentrok')), findsOneWidget);
       expect(find.descendant(of: sel('A_ppu_1'), matching: find.text('Bentrok')), findsOneWidget);
+    });
+
+    testWidgets('sel yang bertabrakan selalu berlabel Bentrok dan jumlahnya ada di tombol fase, sampai salah satunya dipindah (A-207)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final s = siapkan(
+        daftar: semuaPertemuan(
+          isi: (id) => switch (id) {
+            'A_pu_1' => duaJam(1),
+            'A_ppu_1' => duaJam(1, jam: 9),
+            'B_pu_1' => duaJam(2),
+            'A_pu_2' || 'A_ppu_2' || 'A_pbm_2' => (wib(3, 15, 8), wib(3, 15, 10)),
+            _ => null,
+          },
+        ),
+        pemilih: pemilihPalsu(jam: [const TimeOfDay(hour: 13, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(labelSel('A_pu_1', 'Bentrok'), findsOneWidget);
+      expect(labelSel('A_ppu_1', 'Bentrok'), findsOneWidget);
+      expect(labelSel('B_pu_1', 'Bentrok'), findsNothing);
+      expect(find.semantics.byLabel(RegExp('^Kelas A, Mapel PPU, Fase 1.*bentrok dengan jadwal lain')), findsOne);
+      expect(find.text('Fase 1 (3/14, 1 bentrok)'), findsOneWidget);
+      expect(find.text('Fase 2 (3/14, 3 bentrok)'), findsOneWidget);
+      expect(find.text('Fase 3 (0/14)'), findsOneWidget);
+
+      await ketuk(tester, sel('A_ppu_1'));
+      await ketuk(tester, find.widgetWithText(TombolIsian, 'Jam mulai (WIB)'));
+      await ketuk(tester, find.text('Terapkan'));
+      expect(labelSel('A_ppu_1', '13.00-15.00 WIB'), findsOneWidget);
+      expect(find.text('Bentrok'), findsNothing);
+      expect(find.text('Fase 1 (3/14)'), findsOneWidget);
+      semantik.dispose();
+    });
+
+    testWidgets('fase yang tanggalnya dimajukan: sel yang tertinggal berlabel Di luar fase dan jumlahnya ada di tombol fase (A-207)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final s = siapkan(daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : (id == 'B_pu_1' ? duaJam(2) : (id == 'A_ppu_1' ? duaJam(3) : null))));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(find.text('Di luar fase'), findsNothing);
+      s.repo!.isiProgram(pid, program(mulaiFase1: '2027-03-03'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fase 1: 3 Maret 2027 sampai 14 Maret 2027'), findsOneWidget);
+      expect(labelSel('A_pu_1', 'Di luar fase'), findsOneWidget);
+      expect(labelSel('B_pu_1', 'Di luar fase'), findsOneWidget);
+      expect(labelSel('A_ppu_1', 'Di luar fase'), findsNothing);
+      expect(find.semantics.byLabel(RegExp('^Kelas A, Mapel PU, Fase 1.*di luar fase')), findsOne);
+      expect(find.text('Fase 1 (3/14, 2 di luar fase)'), findsOneWidget);
+      semantik.dispose();
+    });
+
+    testWidgets('sel yang ditahan saat Simpan karena di luar fase tidak disebut Bentrok (A-207)', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final s = siapkan(
+        fungsi: fungsi,
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 2)], jam: [const TimeOfDay(hour: 8, minute: 0), const TimeOfDay(hour: 10, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      for (final isian in ['Tanggal', 'Jam mulai (WIB)', 'Jam selesai (WIB)']) {
+        await ketuk(tester, find.widgetWithText(TombolIsian, isian));
+      }
+      await ketuk(tester, find.text('Terapkan'));
+      s.repo!.isiProgram(pid, program(mulaiFase1: '2027-03-03'));
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(find.text('Kelas A, Mapel PU, Fase 1: Waktu di luar rentang Fase 1.'), findsOneWidget);
+      expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramAturJadwal), isEmpty);
+      expect(labelSel('A_pu_1', 'Di luar fase'), findsOneWidget);
+      expect(find.text('Bentrok'), findsNothing);
     });
 
     testWidgets('daftar bentrok panjang: tiga baris dulu, Lihat semua membuka sisanya', (tester) async {
@@ -1405,11 +1486,15 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(find.byKey(const Key('ringkasan-jadwal')), findsOneWidget);
+          // Label tombol fase terbaca utuh, tidak dipotong.
+          final labelFase = tester.renderObject<RenderParagraph>(find.text('Fase 1 (3/14, 1 bentrok)'));
+          expect(labelFase.didExceedMaxLines, isFalse);
+          expect(labelFase.softWrap || labelFase.getMaxIntrinsicWidth(double.infinity) <= labelFase.size.width, isTrue);
 // Telusuri seluruh grid bertahap: ringkasan, peringatan tabrakan, baris mapel pertama sampai terakhir.
 final h = await telusuriSemua(tester);
 expect(h.teks, containsAll([
   '3 dari 42 pertemuan sudah berjadwal.',
-  'Fase 1 (3/14)',
+  'Fase 1 (3/14, 1 bentrok)',
   'Isian cepat',
   'Ada 1 jadwal yang bertabrakan',
   'Pertemuan pembuka dengan judul yang cukup panjang untuk menguji pembungkusan teks',
