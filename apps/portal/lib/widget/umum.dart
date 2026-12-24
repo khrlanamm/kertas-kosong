@@ -276,6 +276,22 @@ Future<void> tunjukkanDiLayar(BuildContext? sasaran, {double posisi = 0.1, Focus
   fokus?.requestFocus();
 }
 
+/// Periksa lagi semua kolom [form] setiap kali isiannya berubah, HANYA sesudah kiriman pertama ditolak: tanda merah hilang dari kolom
+/// yang sudah benar dan kembali ke yang rusak lagi.
+///
+/// Ganti untuk `Form.autovalidateMode`, yang memerahkan semua kolom sejak sentuhan pertama, di web membacakan galat pertama di
+/// setiap ketikan, dan memeriksa kolom yang barisnya baru dihapus. `validate()` per kolom tidak membacakan apa pun. Dijalankan
+/// sesudah frame supaya kolom yang baru muncul ikut diperiksa.
+void periksaUlangIsian(GlobalKey<FormState> form) {
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      for (final kolom in [...?form.currentState?.fields]) {
+        kolom.validate();
+      }
+    })
+    ..ensureVisualUpdate();
+}
+
 /// Ketikan konfirmasi cocok dengan [kata]: spasi di tepi dan huruf besar atau kecil diabaikan. Dipakai semua dialog
 /// "ketik kata untuk melanjutkan": orang yang mengetik "hapus" atau " Hapus " jelas bermaksud HAPUS.
 bool ketikanCocok(String ketikan, String kata) => ketikan.trim().toLowerCase() == kata.trim().toLowerCase();

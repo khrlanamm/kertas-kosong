@@ -16,26 +16,43 @@ const int ambangDaftarPilihan = 5;
 
 /// Kepala satu pertanyaan (label dengan tanda wajib, lalu [keterangan]) di atas isiannya.
 class BlokPertanyaan extends StatelessWidget {
-  const BlokPertanyaan({super.key, required this.label, required this.wajib, this.keterangan, required this.child});
+  const BlokPertanyaan({super.key, required this.label, required this.wajib, this.keterangan, this.salah = false, required this.child});
 
   final String label;
   final bool wajib;
   final Widget? keterangan;
+
+  /// Isiannya perlu diperbaiki: labelnya merah dengan ikon galat. Pesan galatnya ada di bawah isian, yang bisa di luar layar.
+  final bool salah;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(wajib ? '$label *' : label, style: Theme.of(context).textTheme.titleSmall),
-        if (keterangan != null) Padding(padding: const EdgeInsets.only(top: 2), child: keterangan),
-        const SizedBox(height: Jarak.s2),
-        child,
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final gaya = Theme.of(context).textTheme.titleSmall;
+    final judul = Text(wajib ? '$label *' : label, style: salah ? gaya?.copyWith(color: Warna.salah) : gaya);
+    return Semantics(
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (salah)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ExcludeSemantics(child: Icon(Icons.error_outline, size: 18, color: Warna.salah)),
+                const SizedBox(width: Jarak.s1),
+                Expanded(child: judul),
+              ],
+            )
+          else
+            judul,
+          if (keterangan != null) Padding(padding: const EdgeInsets.only(top: 2), child: keterangan),
+          const SizedBox(height: Jarak.s2),
+          child,
+        ],
+      ),
+    );
+  }
 }
 
 /// Pesan galat di bawah isian; tidak memakan tempat bila [galat] null.

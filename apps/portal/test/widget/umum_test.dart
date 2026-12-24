@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/layanan/batas_tulis.dart';
 import 'package:portal/tema.dart';
+import 'package:portal/widget/pertanyaan.dart';
 import 'package:portal/widget/umum.dart';
 
 // Widget dan fungsi bersama di lib/widget/umum.dart yang dipakai hampir semua halaman.
@@ -269,6 +270,81 @@ void main() {
       final lama = kunci.currentContext!;
       await tester.pumpWidget(const SizedBox());
       await tunjukkanDiLayar(lama, fokus: fokus);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('periksaUlangIsian', () {
+    final form = GlobalKey<FormState>();
+    String? wajib(String? v) => (v ?? '').isEmpty ? 'wajib diisi' : null;
+
+    Widget isian({required bool kedua}) => Form(
+      key: form,
+      child: Column(
+        children: [
+          TextFormField(key: const Key('satu'), validator: wajib, decoration: const InputDecoration(labelText: 'Satu')),
+          if (kedua) TextFormField(key: const Key('dua'), validator: wajib, decoration: const InputDecoration(labelText: 'Dua')),
+        ],
+      ),
+    );
+
+    testWidgets('memeriksa semua kolom sesudah frame, termasuk yang baru muncul; yang dilepas tidak ikut', (tester) async {
+      await _pasang(tester, isian(kedua: false));
+      expect(find.text('wajib diisi'), findsNothing);
+
+      // Kolom kedua muncul di frame yang sama.
+      periksaUlangIsian(form);
+      await _pasang(tester, isian(kedua: true));
+      await tester.pump();
+      expect(find.text('wajib diisi'), findsNWidgets(2));
+
+      await tester.enterText(find.byKey(const Key('satu')), 'isi');
+      periksaUlangIsian(form);
+      await tester.pump();
+      await tester.pump();
+      expect(find.descendant(of: find.byKey(const Key('satu')), matching: find.text('wajib diisi')), findsNothing);
+      expect(find.descendant(of: find.byKey(const Key('dua')), matching: find.text('wajib diisi')), findsOneWidget);
+
+      periksaUlangIsian(form);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tidak mengumumkan galat ke pembaca layar, tidak seperti memvalidasi seluruh Form', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(supportsAnnounce: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await _pasang(tester, isian(kedua: true));
+      form.currentState!.validate();
+      expect(tester.takeAnnouncements(), hasLength(1), reason: 'pembanding: kiriman pertama dibacakan satu kali');
+      periksaUlangIsian(form);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('wajib diisi'), findsNWidgets(2));
+      expect(tester.takeAnnouncements(), isEmpty);
+    });
+  });
+
+  group('BlokPertanyaan', () {
+    Widget blok({required bool salah}) => BlokPertanyaan(label: 'Asal sekolah', wajib: true, salah: salah, child: const Text('isian'));
+    Color? warna(WidgetTester tester) => tester.widget<Text>(find.text('Asal sekolah *')).style?.color;
+
+    testWidgets('salah: labelnya merah dengan ikon galat; ikonnya tidak dibacakan', (tester) async {
+      await _pasang(tester, blok(salah: true));
+      expect(warna(tester), Warna.salah);
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      expect(tester.getTopLeft(find.byIcon(Icons.error_outline)).dx, lessThan(tester.getTopLeft(find.text('Asal sekolah *')).dx));
+      expect(find.semantics.byLabel(RegExp('^Asal sekolah \\*')), findsOne);
+    });
+
+    testWidgets('bawaan: tanpa tanda', (tester) async {
+      await _pasang(tester, const BlokPertanyaan(label: 'Asal sekolah', wajib: true, child: Text('isian')));
+      expect(warna(tester), isNot(Warna.salah));
+      expect(find.byIcon(Icons.error_outline), findsNothing);
+    });
+
+    testWidgets('label panjang yang salah membungkus di ponsel dengan teks besar', (tester) async {
+      await _pasang(tester, BlokPertanyaan(label: 'Ceritakan pengalamanmu ' * 6, wajib: true, salah: true, child: const Text('isian')), lebar: 360, skala: 2);
       expect(tester.takeException(), isNull);
     });
   });
