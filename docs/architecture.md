@@ -316,7 +316,7 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 
 ### Bank soal ke tryout
 
-Tentor menulis soal (`bank_soal`), mengajukannya, dan admin menyetujui atau meminta revisi; admin juga bisa menulis soal yang langsung disetujui. `kelolaBankSoal` aksi `salinKeTryout` menyalin butir yang disetujui ke `ujian/{ujianId}/soal` (idempoten), menyalin gambar `bank/{uid}/` ke `soal/{ujianId}/`, dan menambah jumlah soal subtes.
+Tentor menulis soal (`bank_soal`), mengajukannya, dan admin menyetujui atau meminta revisi; admin juga bisa menulis soal yang langsung disetujui. `kelolaBankSoal` aksi `salinKeTryout` menyalin butir yang disetujui ke `ujian/{ujianId}/soal` (idempoten), menyalin gambar `bank/{uid}/` ke `soal/{ujianId}/`, menambah jumlah soal subtes, dan mencatat tryout pemakainya di `dipakaiDi`. Klien admin mencabut catatan itu saat soalnya dihapus dari tryout.
 
 ## 11. Keputusan keamanan
 

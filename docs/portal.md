@@ -90,13 +90,23 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
 - Tab **Pengaturan** punya tombol **Simpan perubahan** yang menempel di bawah layar, dengan keterangan "Ada perubahan yang belum disimpan." atau "Semua perubahan tersimpan.". Perubahan yang belum disimpan tetap ada saat pindah tab atau membuka editor soal. Meninggalkan editor tryout atau editor soal lewat menu, tombol kembali, atau alamat yang diketik saat masih ada perubahan memunculkan dialog **Buang perubahan?**.
 - Mengelola subtes: nama, durasi (boleh desimal, misalnya 42,5 menit), target jumlah soal, dan urutan. Di ponsel, subtes tampil sebagai deretan chip di atas daftar soal (misalnya "PU 20/20", dengan ikon peringatan bila jumlah soal belum sesuai target); tombol **Kelola subtes** membuka daftar subtes lengkap untuk menambah, mengubah, mengurutkan, atau menghapus.
 - Menyusun soal dalam empat tipe (lihat bagian 6) dan bacaan atau stimulus yang dipakai beberapa soal.
-- Editor soal mendukung Markdown, tabel, rumus LaTeX, dan unggah gambar, dengan pratinjau langsung beserta kuncinya.
+- Tiap subtes menampilkan kotak nomor soalnya, dengan tanda untuk soal tanpa pembahasan dan soal dari bank soal. **Ambil dari bank soal** menyalin soal yang sudah disetujui langsung ke subtes yang sedang dibuka.
+- Pada tryout yang sudah terbit, tab **Subtes & soal** memperingatkan bahwa perubahan langsung berlaku: soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya tetapi tetap dihitung di nilainya, dan soal yang dihapus tidak ikut dinilai. Menghapus soal dari bank soal di sebuah tryout juga mencabut catatan pemakaiannya di bank soal.
+- Editor soal mendukung Markdown, tabel, rumus LaTeX, dan unggah gambar, dengan pratinjau langsung beserta kuncinya. **Sebelumnya**, **Berikutnya**, daftar nomor, dan **Simpan & berikutnya** membuka soal lain di subtes yang sama tanpa kembali ke daftar.
 - Tab Hasil: jumlah benar per subtes, subtes yang sedang dikerjakan tiap peserta, **Hitung skor** atau **Hitung ulang skor** (setelah kunci diperbaiki), **Unduh CSV**, dan bantuan untuk peserta yang mengalami kendala (bagian 7). Tabel bisa dicari menurut nama atau sekolah, difilter dengan **Belum selesai** atau **Ada pelanggaran**, dan diurutkan dengan mengetuk judul kolom **#**, **Nama**, **Benar**, **Skor**, atau **Pelanggaran**. Kolom **#** selalu menunjukkan peringkat, apa pun urutan tabel. Penjelasan cara skor dihitung ada di balik ikon info **Cara skor dihitung**.
 - **Coba sebagai peserta** kapan saja. Percobaan admin tidak ikut dinilai.
 
 ### Bank soal
 
-Tentor menulis soal untuk mapel slotnya; admin meninjau, meminta revisi, menyetujui, dan menyalin soal yang disetujui ke tryout (gambar ikut disalin otomatis). Admin juga bisa menulis soal sendiri (**Soal baru**); draf buatan admin ada di tab **Draf**. Tab **Diajukan**, **Perlu revisi**, dan **Draf** menampilkan jumlah soalnya ("300+" bila lebih dari batas muat). Kolom cari di samping filter mapel mencocokkan teks soal dan nama penulis. Di halaman **Tinjau soal**, soal yang diajukan bisa disetujui dengan **Setujui & berikutnya** untuk langsung membuka soal berikutnya di antrean yang sama. Detailnya ada di panduan admin.
+Tentor menulis soal untuk mapel slotnya; admin meninjau, meminta revisi, menyetujui, dan menyalin soal yang disetujui ke tryout (gambar ikut disalin otomatis). Admin juga bisa menulis soal sendiri (**Soal baru**).
+
+- Halaman utama berisi satu kartu per mapel dengan kotak bernomor untuk setiap soal, termasuk draf. Warna dan ikon kotak menunjukkan status, dan titik berarti soal sudah dipakai di tryout. Nomor dihitung menurut waktu soal dibuat dan tidak disimpan, jadi bergeser bila soal sebelumnya dihapus.
+- Filter status dan pemakaian memudarkan nomor yang tidak cocok. Kolom cari mencocokkan teks soal dan nama penulis, dan menampilkan hasilnya sebagai daftar dari semua mapel.
+- Judul kartu membuka daftar soal satu mapel (`/admin/bank-soal` dengan query `mapel`), tempat mencentang soal yang disetujui untuk **Salin ke tryout**. Centang tetap ada saat berpindah mapel. Subtes tujuan dipilih otomatis menurut mapel.
+- Halaman **Tinjau soal** punya panel nomor, **Sebelumnya**, **Berikutnya**, dan tombol panah keyboard. **Setujui & berikutnya** membuka soal berikutnya yang masih menunggu keputusan admin dan cocok dengan filter. Bagian "Dipakai di" menyebut tryout, subtes, dan nomor yang memakai soal itu, dan membukanya di editor tryout.
+- Semua nomor, jumlah, dan filter dihitung di peramban dari satu kueri yang memuat paling banyak 1000 soal (A-188).
+
+Detailnya ada di panduan admin bagian 15.
 
 ### Pengguna
 
@@ -234,7 +244,7 @@ Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak di
   - pengumpulan otomatis saat waktu habis.
 - Galat memuat daftar atau detail tryout tampil sebagai pesan Indonesia dengan **Coba lagi**; subtes tanpa soal punya tombol kembali ke detail tryout.
 - Subtes dikerjakan berurutan. Jika koneksi putus, peserta bisa melanjutkan dengan sisa waktu yang tetap berjalan.
-- Hasil per subtes, dan halaman pembahasan (jawaban peserta, kunci, dan penjelasan) setelah dirilis admin. Sebelum itu halaman tryout menulis "Kunci dan pembahasan belum dirilis panitia."
+- Hasil per subtes, dan halaman pembahasan (jawaban peserta, kunci, dan penjelasan) setelah dirilis admin. Sebelum itu halaman tryout menulis "Kunci dan pembahasan belum dirilis panitia." Halaman pembahasan menampilkan kotak nomor per subtes bertanda benar, salah, atau tidak dijawab; mengetuk nomor menggulir ke pembahasannya, dan **Hanya yang salah** menyembunyikan soal yang benar.
 
 ### Bantuan saat tryout berjalan
 

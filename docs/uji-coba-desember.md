@@ -303,9 +303,9 @@ Centang:
 Langkah:
 
 1. Tentor membuka **Soal saya**, menekan **Soal baru**, menulis satu soal pilihan ganda (dengan satu gambar), menekan **Simpan draf**, lalu **Ajukan**.
-2. Admin membuka menu **Bank soal** dan saringan **Diajukan**, membuka **Tinjau soal**, lalu menekan **Minta revisi** dengan catatan.
+2. Admin membuka menu **Bank soal**, memilih filter **Diajukan**, mengetuk nomor soalnya untuk membuka **Tinjau soal**, lalu menekan **Minta revisi** dengan catatan.
 3. Tentor membaca catatannya, memperbaiki, dan menekan **Ajukan** lagi. Admin menekan **Setujui**.
-4. Admin membuat tryout di menu **Tryout** (dengan satu subtes), lalu di **Bank soal** menekan **Pilih yang disetujui** dan **Salin ke tryout**. Pilih **Tryout tujuan** dan **Subtes tujuan**.
+4. Admin membuat tryout di menu **Tryout** (dengan satu subtes), lalu di **Bank soal** membuka **Daftar** mapel soal itu, menekan **Pilih yang disetujui** dan **Salin ke tryout**. Pilih **Tryout tujuan** dan periksa **Subtes tujuan**.
 5. Buka tryout itu: soalnya ada, bergambar, dan kuncinya benar saat dikerjakan sebagai peserta.
 6. Admin menekan **Soal baru** di **Bank soal**, memilih **Mapel soal**, menulis soal bergambar, lalu **Simpan dan setujui**. Salin soal itu ke tryout yang sama.
 

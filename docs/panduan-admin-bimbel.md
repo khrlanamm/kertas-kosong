@@ -421,21 +421,69 @@ Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersi
 
 Tentor menulis soal di menu **Soal saya** (**Soal baru**), menyimpannya sebagai **Simpan draf**, lalu **Ajukan**. Soal yang sudah diajukan tidak bisa diubah sampai admin selesai memeriksanya. Tentor hanya menulis untuk mapel slotnya dan hanya melihat soal buatannya sendiri.
 
-Admin juga bisa menyumbang soal. Di menu **Bank soal**, tekan **Soal baru**, pilih **Mapel soal** (tidak bisa diubah setelah disimpan), isi soalnya, lalu tekan **Simpan draf** atau **Simpan dan setujui**. Soal buatan admin tidak terikat program dan tidak masuk antrean. Draf boleh setengah jadi dan ditemukan di tab **Draf**; buka draf itu untuk **Ubah isi**, **Setujui**, atau **Hapus soal**. Soal yang disetujui harus lengkap.
+Admin juga bisa menyumbang soal. Di menu **Bank soal**, tekan **Soal baru**, pilih **Mapel soal** (tidak bisa diubah setelah disimpan; sudah terisi bila tombolnya ditekan dari daftar satu mapel), isi soalnya, lalu tekan **Simpan draf** atau **Simpan dan setujui**. Soal buatan admin tidak terikat program dan tidak perlu diajukan. Draf boleh setengah jadi; buka draf itu untuk **Ubah isi**, **Setujui**, atau **Hapus soal**. Soal yang disetujui harus lengkap.
 
-Admin memeriksa di menu **Bank soal**:
+### 15.1 Melihat semua soal
 
-1. Pilih tab **Diajukan**, **Perlu revisi**, **Disetujui**, **Draf**, atau **Semua**, lalu filter dengan **Mapel** bila perlu. Tab **Diajukan**, **Perlu revisi**, dan **Draf** menampilkan jumlah soalnya; "300+" berarti lebih dari 300 soal, dan hanya 300 yang terbaru yang dimuat. Untuk mencari soal tertentu, ketik sebagian teks soal atau nama penulis di kolom **Cari teks soal atau penulis**.
-2. Ketuk satu soal untuk membuka **Tinjau soal**. Bagian "Tampilan peserta (dengan kunci dan pembahasan)" menunjukkan soalnya seperti yang dilihat peserta.
-3. Putuskan:
-   - **Setujui**. Soal yang belum lengkap tidak bisa disetujui.
-   - **Setujui & berikutnya** (hanya untuk soal yang diajukan, bila masih ada soal lain di antrean): menyetujui soal ini lalu langsung membuka soal berikutnya di tab **Diajukan**, dengan filter mapel yang sama. Setelah soal terakhir disetujui, halaman kembali ke daftar dengan pesan "Soal disetujui. Antrean sudah habis.".
-   - **Minta revisi**: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya dan bisa mengajukan lagi.
-   - **Ubah isi** lalu **Simpan perubahan**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar. Di layar lebar, formulir dan pratinjau tampil berdampingan.
-   - **Kembalikan ke diajukan** untuk soal yang sudah diputuskan.
-4. Untuk memakai soal di tryout: di daftar, tekan **Pilih yang disetujui** (atau centang satu per satu; bila sedang mencari, yang dipilih hanya soal yang tampil), lalu **Salin ke tryout**. Pilih **Tryout tujuan** dan **Subtes tujuan** (tryout harus sudah dibuat di menu **Tryout**), lalu tekan **Salin ke tryout** lagi. Paling banyak 100 soal sekali salin. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya; gambar pada soal disalin otomatis, dan soal yang gambarnya gagal disalin dilewati. Soal yang sudah pernah disalin ke tryout itu dilewati.
+Menu **Bank soal** menampilkan satu kartu per mapel, juga untuk mapel yang belum punya soal. Tiap kartu berisi jumlah soal per status, garis kemajuan soal yang sudah disetujui, dan kotak bernomor untuk setiap soal, termasuk draf. Ketuk satu nomor untuk membuka soalnya.
 
-Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengubah salinan di tryout.
+- Warna dan ikon kotak menunjukkan status: biru dengan pensil untuk draf, kuning dengan jam pasir untuk diajukan, merah untuk perlu revisi, dan hijau dengan centang untuk disetujui. Draf tentor yang belum diajukan memakai ikon orang; admin belum bisa menyetujuinya.
+- Titik di dalam kotak berarti soal itu sudah dipakai di tryout. Tryout yang sudah dihapus tidak dihitung.
+- Filter ada di atas kartu: status (**Semua status**, **Diajukan**, **Draf**, **Perlu revisi**, **Disetujui**) dan pemakaian (**Semua pemakaian**, **Belum dipakai**, **Sudah dipakai**), masing-masing dengan jumlah soalnya. Pilihan **Draf tentor** hanya muncul bila ada soalnya. Nomor yang tidak cocok dengan filter menjadi pudar, tetapi tetap bisa dibuka.
+- Kolom **Cari teks soal atau penulis** mengganti kartu dengan daftar hasil dari semua mapel. Pencarian mengikuti filter yang sedang dipakai.
+
+Nomor diurutkan menurut waktu soal dibuat dan tidak disimpan di soalnya. Bila sebuah soal dihapus, nomor soal sesudahnya di mapel itu maju satu. Jadi jangan memakai nomor sebagai rujukan tetap di catatan panitia.
+
+Bank soal memuat paling banyak 1000 soal yang terakhir diubah. Bila batas itu tercapai, halaman menampilkan peringatan karena nomor dan jumlahnya belum tentu lengkap.
+
+### 15.2 Memeriksa soal
+
+Halaman **Tinjau soal** menunjukkan soal seperti yang dilihat peserta, ditambah kunci dan pembahasannya. Di atasnya ada status, mapel, penulis, asal soal bila soal itu diimpor dari tryout tahun lalu (misalnya "Tryout 1 tahun lalu, nomor 5"), dan pemakaiannya.
+
+Bagian "Dipakai di" menyebut setiap tryout yang memakai soal ini, beserta subtes, nomor, dan status tryoutnya. Ketuk satu baris untuk membuka soal itu di editor tryout. Bila belum ada, tertulis "Belum dipakai di tryout mana pun."
+
+Berpindah soal:
+
+- Di layar lebar, semua nomor mapel itu ada di panel kiri, lengkap dengan pilihan **Mapel**, **Status**, dan **Pemakaian**. Di ponsel, ketuk letak soal di atas (misalnya "PU 5 dari 60") untuk membuka panel yang sama.
+- Tombol **Sebelumnya** dan **Berikutnya** (di ponsel berupa panah), atau tombol panah kiri dan kanan di keyboard, membuka soal terdekat yang cocok dengan filter. Setelah soal terakhir satu mapel, soal berikutnya diambil dari mapel sesudahnya.
+- Bila ada perubahan yang belum disimpan, halaman bertanya dulu sebelum berpindah. Tombol panah keyboard tidak berlaku selama mengubah isi.
+
+Memutuskan:
+
+- **Setujui**. Soal yang belum lengkap tidak bisa disetujui.
+- **Setujui & berikutnya**, untuk soal yang diajukan dan draf buatan admin: menyetujui soal ini lalu langsung membuka soal berikutnya yang masih menunggu keputusan dan cocok dengan filter, juga di mapel lain. Dari soal terakhir, urutannya kembali ke soal pertama yang masih menunggu. Bila tidak ada lagi, halaman kembali ke bank soal dengan pesan "Soal disetujui. Tidak ada lagi soal yang menunggu."
+- **Minta revisi**, untuk soal yang diajukan atau sudah disetujui: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya dan bisa mengajukan lagi.
+- **Ubah isi**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar, lalu menekan **Simpan perubahan**. Untuk draf buatan admin tombolnya **Simpan draf** dan **Simpan dan setujui**. Di layar lebar, formulir dan pratinjau tampil berdampingan.
+- **Kembalikan ke diajukan** untuk soal yang sudah diputuskan.
+
+Di ponsel hanya tombol utama dan ikon **Ubah isi** yang tampil; sisanya ada di menu **Tindakan lain**.
+
+### 15.3 Menyalin soal ke tryout
+
+Tryout harus sudah dibuat di menu **Tryout**.
+
+1. Di **Bank soal**, ketuk nama mapel atau **Daftar** pada kartunya. Daftar soal mapel itu tampil urut nomor.
+2. Centang soal yang sudah disetujui, atau tekan **Pilih yang disetujui** untuk mencentang semua yang sedang tampil sesudah filter dan pencarian. Filter **Belum dipakai** membantu menghindari soal yang pernah keluar. Centang tetap ada saat membuka mapel lain, jadi soal dari beberapa mapel bisa disalin sekaligus. **Kosongkan** menghapus semua centang.
+3. Tekan **Salin ke tryout**, lalu pilih **Tryout tujuan**. **Subtes tujuan** tiap mapel terisi sendiri bila tryout punya subtes yang sama; ganti bila perlu, atau pilih **Jangan salin mapel ini**. Jendela itu menunjukkan isi subtes sebelum dan sesudah disalin terhadap targetnya, dan memperingatkan bila soal pernah dipakai di tryout lain atau tryoutnya sudah terbit.
+4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis; soal yang gambarnya gagal disalin dilewati. Soal yang sudah ada di tryout itu juga dilewati, jadi mengulang salinan aman.
+
+Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengubah salinan di tryout, dan sebaliknya.
+
+### 15.4 Soal di dalam tryout
+
+Buka tryout di menu **Tryout**, tab **Subtes & soal**, lalu pilih subtesnya. Di atas daftar soal ada kotak nomor semua soal subtes itu: tanda peringatan berarti soal belum punya pembahasan, dan titik berarti soal berasal dari bank soal. Ketuk nomor untuk membuka soalnya di editor.
+
+- **Ambil dari bank soal** membuka nomor-nomor soal yang sudah disetujui dari mapel yang sama dengan subtes itu. Bawaannya hanya menampilkan soal yang belum pernah dipakai; matikan **Hanya yang belum dipakai** untuk melihat semuanya. Ketuk nomor untuk memilih sekaligus melihat cuplikannya, termasuk nomor lain yang memakai bacaan yang sama. Tekan **Lanjut**, lalu **Salin ke tryout**. Soal yang sudah ada di tryout itu tidak ditawarkan lagi.
+- Di editor soal, **Sebelumnya**, **Berikutnya**, dan letak soal di atas (misalnya "Penalaran Umum, nomor 3 dari 35") membuka soal lain di subtes yang sama. **Simpan & berikutnya** menyimpan lalu membuka soal sesudahnya; di ponsel tombol itu ada di akhir formulir.
+- Menghapus soal yang berasal dari bank soal juga menghapus catatan pemakaiannya, sehingga soal itu kembali terhitung belum dipakai bila tidak ada di tryout lain.
+
+Bila tryout sudah terbit, perubahan soal langsung berlaku:
+
+- Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya, tetapi tetap dihitung di nilainya sebagai soal yang tidak dijawab benar. Lengkapi soal sebelum tryout dibuka.
+- Soal yang dihapus hilang dari layar peserta dan tidak ikut dinilai, termasuk bagi yang sudah menjawabnya.
+- Bila skor sudah dihitung, tekan **Hitung ulang skor** di tab **Hasil** supaya perubahan itu masuk ke nilai.
+
+Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan pembahasan untuk peserta. Di halaman itu peserta melihat kotak nomor bertanda benar, salah, atau tidak dijawab, dan mengetuk nomor untuk langsung menuju pembahasannya.
 
 ## 16. Batas dan peringatan absen QR
 
