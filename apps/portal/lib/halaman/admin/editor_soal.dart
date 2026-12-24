@@ -289,7 +289,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
         body: PesanGalat(_galat!, ulangi: _galat == _tidakDitemukan ? null : _muat),
       );
     }
-    if (!_siap) return const Scaffold(body: Memuat());
+    if (!_siap) return const Scaffold(body: Memuat(pesan: 'Memuat soal'));
 
     final ujian = ref.watch(ujianProvider(widget.ujianId)).value;
     final stimulus = (ref.watch(stimulusProvider(widget.ujianId)).value ?? const <Stimulus>[])

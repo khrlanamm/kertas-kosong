@@ -122,6 +122,7 @@ Future<GoRouter> _pasang(
   Stream<Ujian?>? ujian,
   Stream<List<Sesi>>? sesi,
   double lebar = 390,
+  bool tunggu = true,
 }) async {
   tester.view.physicalSize = Size(lebar, 844);
   tester.view.devicePixelRatio = 1;
@@ -157,7 +158,8 @@ Future<GoRouter> _pasang(
       child: MaterialApp.router(routerConfig: router),
     ),
   );
-  await tester.pumpAndSettle();
+  // Lingkaran memuat tidak pernah berhenti berputar.
+  await (tunggu ? tester.pumpAndSettle() : tester.pump());
   return router;
 }
 
@@ -181,6 +183,39 @@ void main() {
       expect(find.textContaining('cloud_firestore'), findsNothing);
       expect(find.text('Coba lagi'), findsOneWidget);
     });
+  });
+
+  testWidgets('daftar dan detail tryout selama luring: apa yang dimuat, lalu koneksinya disebut, lalu datanya', (tester) async {
+    final belumTersambung = find.textContaining('Belum tersambung ke server.');
+    for (final (lokasi, isi) in [('/ujian', 'Tryout Contoh'), ('/ujian/u1', 'Penalaran Umum')]) {
+      final daftar = StreamController<List<Ujian>>();
+      final ujian = StreamController<Ujian?>();
+      final sesi = StreamController<List<Sesi>>();
+      await _pasang(tester, lokasi: lokasi, daftar: daftar.stream, ujian: ujian.stream, sesi: sesi.stream, tunggu: false);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Memuat tryout'), findsOneWidget, reason: lokasi);
+      expect(belumTersambung, findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+      expect(belumTersambung, findsOneWidget, reason: lokasi);
+
+      // Tryoutnya sudah terbaca, sesinya belum: masih memuat hal yang sama.
+      daftar.add([_ujian]);
+      ujian.add(_ujian);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Memuat tryout'), findsOneWidget, reason: lokasi);
+
+      sesi.add(const []);
+      await tester.pumpAndSettle();
+      expect(find.text('Memuat tryout'), findsNothing);
+      expect(belumTersambung, findsNothing);
+      expect(find.textContaining(isi), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+      // Tidak ditunggu: aliran yang tidak pernah didengar halaman ini tidak pernah selesai ditutup.
+      for (final aliran in [daftar, ujian, sesi]) {
+        unawaited(aliran.close());
+      }
+    }
   });
 
   testWidgets('tryout ditutup: pembahasan hanya bisa dibuka setelah dirilis admin', (tester) async {

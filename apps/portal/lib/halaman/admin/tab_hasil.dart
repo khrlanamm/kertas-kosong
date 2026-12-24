@@ -398,7 +398,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                   ulangi: () => segarkan(() => jejakSesi = ref.read(repoProvider).ambilJejak(sesi.id)),
                 );
               }
-              if (!snap.hasData) return const SizedBox(height: 120, child: Memuat());
+              if (!snap.hasData) return const SizedBox(height: 120, child: Memuat(pesan: 'Memuat catatan'));
               final jejak = snap.data!;
               if (jejak.isEmpty) return const Text('Tidak ada catatan.');
               return ListView(

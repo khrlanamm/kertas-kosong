@@ -433,7 +433,7 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
     final g = _galat;
     if (_mengirim || _memeriksaJenis || g == null) {
       final pesan = !_mengirim || _ulangKe == 0 ? 'Mengirim absenmu' : 'Koneksi terganggu. Mencoba lagi ($_ulangKe dari $maksUlangAbsen)';
-      return Padding(padding: const EdgeInsets.symmetric(vertical: 32), child: Memuat(pesan: pesan));
+      return Padding(padding: const EdgeInsets.symmetric(vertical: 32), child: Memuat(pesan: pesan, lambat: false));
     }
     return _DenganSisaKunci(
       sampai: _terkunciSampai,

@@ -350,6 +350,56 @@ void main() {
     });
   });
 
+  group('Memuat', () {
+    final kalimat = find.text('Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung.');
+
+    testWidgets('sesudah sepuluh detik koneksinya disebut dan dibacakan', (tester) async {
+      await _pasang(tester, const Memuat(pesan: 'Memuat tryout'));
+      expect(find.text('Memuat tryout'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 9));
+      expect(kalimat, findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+      expect(kalimat, findsOneWidget);
+      expect(find.text('Memuat tryout'), findsOneWidget);
+      expect(find.semantics.byPredicate((n) => n.label.startsWith('Belum tersambung') && n.flagsCollection.isLiveRegion), findsOne);
+    });
+
+    testWidgets('halaman yang dibangun ulang tidak mengulang hitungannya', (tester) async {
+      await _pasang(tester, const Memuat(pesan: 'Memuat tryout'));
+      await tester.pump(const Duration(seconds: 5));
+      await _pasang(tester, const Memuat(pesan: 'Memuat hasil'));
+      expect(find.text('Memuat hasil'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      expect(kalimat, findsOneWidget);
+    });
+
+    testWidgets('datanya datang lebih dulu: tidak ada yang tertinggal', (tester) async {
+      await _pasang(tester, const Memuat(pesan: 'Memuat tryout'));
+      await tester.pump(const Duration(seconds: 5));
+      await _pasang(tester, const Text('datanya'));
+      await tester.pump(const Duration(seconds: 6));
+      expect(kalimat, findsNothing);
+    });
+
+    testWidgets('lambat: false untuk layar yang sudah punya kalimat koneksi sendiri', (tester) async {
+      await _pasang(tester, const Memuat(pesan: 'Koneksi terganggu. Mencoba lagi (1 dari 5)', lambat: false));
+      await tester.pump(const Duration(minutes: 1));
+      expect(kalimat, findsNothing);
+    });
+
+    testWidgets('muat di kotak pendek dan di dialog, layar 320 dengan teks besar', (tester) async {
+      await _pasang(tester, const SizedBox(height: 120, child: Memuat(pesan: 'Memuat catatan')), lebar: 320, tinggi: 568, skala: 2);
+      await tester.pump(const Duration(seconds: 11));
+      expect(kalimat, findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await _pasang(tester, const AlertDialog(content: Memuat(pesan: 'Memuat berkas')), lebar: 320, tinggi: 568, skala: 2);
+      await tester.pump(const Duration(seconds: 11));
+      expect(kalimat, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('IsiDialogBergulir', () {
     const duaKalimat = 'Koneksi terputus, jadi jawabanmu belum terkirim. Periksa internetmu, lalu tekan Kirim jawaban lagi.';
 

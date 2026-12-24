@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:material_ui/material_ui.dart';
 
@@ -24,25 +26,74 @@ class Lebar extends StatelessWidget {
   );
 }
 
-/// Keadaan memuat: satu lingkaran berputar dan kalimat opsional.
+/// Keadaan memuat: satu lingkaran berputar, kalimat [pesan] tentang apa yang dimuat, dan sesudah sepuluh detik
+/// [KeteranganLambat]. [lambat] false hanya untuk [pesan] yang sudah menyebut keadaan koneksinya sendiri.
 class Memuat extends StatelessWidget {
-  const Memuat({super.key, this.pesan});
+  const Memuat({super.key, required this.pesan, this.lambat = true});
 
-  final String? pesan;
+  final String pesan;
+  final bool lambat;
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 3)),
-        if (pesan != null) ...[
+    // Bisa digulir: di kotak pendek dan dialog, keterangan yang muncul belakangan tidak boleh meluap.
+    child: SingleChildScrollView(
+      primary: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 3)),
           const SizedBox(height: Jarak.s3),
-          Text(pesan!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+          Text(pesan, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+          if (lambat) const KeteranganLambat(),
         ],
-      ],
+      ),
     ),
   );
+}
+
+/// Muncul sendiri bila yang ditunggu belum datang sesudah [batas]. Aliran Firestore menunggu tanpa batas saat luring, jadi
+/// tanpa kalimat ini lingkarannya berputar terus tanpa sebab yang terlihat.
+class KeteranganLambat extends StatefulWidget {
+  const KeteranganLambat({super.key});
+
+  static const Duration batas = Duration(seconds: 10);
+  static const String kalimat = 'Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung.';
+
+  @override
+  State<KeteranganLambat> createState() => _KeteranganLambatState();
+}
+
+class _KeteranganLambatState extends State<KeteranganLambat> {
+  late final Timer _penanda;
+  bool _lambat = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _penanda = Timer(KeteranganLambat.batas, () => setState(() => _lambat = true));
+  }
+
+  @override
+  void dispose() {
+    _penanda.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => !_lambat
+      ? const SizedBox.shrink()
+      : Semantics(
+          container: true,
+          liveRegion: true,
+          child: Padding(
+            padding: const EdgeInsets.only(top: Jarak.s3),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: const Text(KeteranganLambat.kalimat, textAlign: TextAlign.center),
+            ),
+          ),
+        );
 }
 
 /// Lingkaran berwarna berisi ikon, untuk keadaan kosong dan galat.

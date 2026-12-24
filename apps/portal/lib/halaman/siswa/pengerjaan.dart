@@ -464,6 +464,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                 pesan: _kumpulTertunda
                     ? 'Belum tersambung ke server. Pengumpulan dicoba lagi otomatis. Jangan tutup halaman ini.'
                     : 'Mengumpulkan jawaban...',
+                lambat: false,
               )
             : _BingkaiPengawasan(
                 aktif: data.pengawasan,

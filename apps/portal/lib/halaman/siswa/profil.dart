@@ -98,7 +98,7 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
         actions: const [MenuAkun()],
       ),
       body: p == null
-          ? const Memuat()
+          ? const Memuat(pesan: 'Memuat profil')
           : SingleChildScrollView(
               child: Lebar(
                 maks: 600,
