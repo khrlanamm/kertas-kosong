@@ -325,10 +325,14 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
     final d = dAktif ?? _cari(ditolakAsync?.value ?? const <PendaftarProgram>[], _uid);
     final sempit = MediaQuery.sizeOf(context).width < 600;
 
+    const judul = 'Detail pendaftar';
     Widget kerangka(Widget isi) => sempit
-        ? Dialog.fullscreen(child: isi)
+        ? Dialog.fullscreen(child: NamaDialog(judul: judul, child: isi))
         : Dialog(
-            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: isi),
+            child: NamaDialog(
+              judul: judul,
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: isi),
+            ),
           );
 
     if (program == null || d == null) {

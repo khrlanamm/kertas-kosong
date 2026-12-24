@@ -294,6 +294,19 @@ class KolomKetikKonfirmasi extends StatelessWidget {
   }
 }
 
+/// Anak LANGSUNG setiap `Dialog(` dan `Dialog.fullscreen(`: memberi dialog itu nama untuk pembaca layar, dan membuat tiap teks
+/// di dalamnya terbaca sendiri. Tanpa ini teksnya menyatu ke simpul dialog yang tidak bernama, dan mesin web membuangnya.
+/// AlertDialog tidak memerlukannya karena sudah memasang pembungkus yang sama.
+class NamaDialog extends StatelessWidget {
+  const NamaDialog({super.key, required this.judul, required this.child});
+
+  final String judul;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(scopesRoute: true, namesRoute: true, explicitChildNodes: true, label: judul, child: child);
+}
+
 /// Konfirmasi untuk tindakan yang tidak bisa dibatalkan: pengguna harus mengetik [kata] (huruf besar atau kecil sama saja).
 Future<bool> konfirmasiKetik(
   BuildContext context, {

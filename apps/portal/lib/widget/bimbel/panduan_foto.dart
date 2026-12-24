@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../tema.dart';
+import '../umum.dart' show NamaDialog;
 
 // Panduan foto untuk Foto Profil dan foto alumni: poin singkat di formulir dan dialog "Lihat contoh foto" berisi contoh
 // bergambar. Foto contoh berlisensi terbuka (CC0 dan CC BY-SA 4.0) dari Wikimedia Commons; sumber, pembuat, dan
@@ -89,47 +90,51 @@ class DialogPanduanFoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
+    const judul = 'Contoh foto';
     return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s5, Jarak.s5, Jarak.s2),
-              child: Text('Contoh foto', style: tema.titleLarge),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: Jarak.s5),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Foto dipotong persegi saat diunggah. Gaya bebas asal wajah terlihat jelas, dan jangan terlalu dekat supaya masih '
-                      'ada ruang untuk diedit menjadi postingan.',
-                      style: tema.bodySmall,
-                    ),
-                    const SizedBox(height: Jarak.s4),
-                    const _BagianContoh(judul: 'Contoh yang pas', contoh: contohFotoPas, pas: true),
-                    const SizedBox(height: Jarak.s4),
-                    const _BagianContoh(judul: 'Kurang pas', contoh: contohFotoKurang, pas: false),
-                    const SizedBox(height: Jarak.s3),
-                    Text(kreditContohFoto, key: const ValueKey('kredit-contoh-foto'), style: tema.labelSmall?.copyWith(color: Warna.teksRedup)),
-                    const SizedBox(height: Jarak.s3),
-                  ],
+      child: NamaDialog(
+        judul: judul,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s5, Jarak.s5, Jarak.s2),
+                child: Semantics(header: true, child: Text(judul, style: tema.titleLarge)),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: Jarak.s5),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Foto dipotong persegi saat diunggah. Gaya bebas asal wajah terlihat jelas, dan jangan terlalu dekat supaya masih '
+                        'ada ruang untuk diedit menjadi postingan.',
+                        style: tema.bodySmall,
+                      ),
+                      const SizedBox(height: Jarak.s4),
+                      const _BagianContoh(judul: 'Contoh yang pas', contoh: contohFotoPas, pas: true),
+                      const SizedBox(height: Jarak.s4),
+                      const _BagianContoh(judul: 'Kurang pas', contoh: contohFotoKurang, pas: false),
+                      const SizedBox(height: Jarak.s3),
+                      Text(kreditContohFoto, key: const ValueKey('kredit-contoh-foto'), style: tema.labelSmall?.copyWith(color: Warna.teksRedup)),
+                      const SizedBox(height: Jarak.s3),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s2, Jarak.s5, Jarak.s4),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton(key: const ValueKey('tutup-contoh-foto'), onPressed: () => Navigator.pop(context), child: const Text('Mengerti')),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s2, Jarak.s5, Jarak.s4),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(key: const ValueKey('tutup-contoh-foto'), onPressed: () => Navigator.pop(context), child: const Text('Mengerti')),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
