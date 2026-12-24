@@ -12,7 +12,7 @@ import {
   orangPerSlot,
   periksaItemJadwal,
 } from "../../lib/bimbel/program/jadwalPembantu.js";
-import { bangunMasukanKesiapan } from "../../lib/bimbel/program/kumpulKesiapan.js";
+import { bangunMasukanKesiapan, hitungKesiapanProgram } from "../../lib/bimbel/program/kumpulKesiapan.js";
 import {
   batasiPeringatanTeks,
   dataPertemuanBaru,
@@ -701,6 +701,22 @@ describe("bangunMasukanKesiapan dengan hitungKesiapan", () => {
     const h = hitung(program, d);
     assert.deepEqual(kode(h.peringatan), ["pertemuanTanpaMeet"]);
     assert.match(h.peringatan[0].pesan, /^1 pertemuan fase 1 belum punya tautan Meet: B_pm_1\.$/);
+  });
+
+  test("hitungKesiapanProgram: tautan Meet yang hilang tidak disebut lagi sejak program berakhir (A-219)", async () => {
+    const program = fixtureProgram(PROGRAM_LENGKAP);
+    const d = dokumenLengkap(program);
+    const isi = { slot: d.slotDocs, pertemuan: d.pertemuanDocs };
+    // Firestore tiruan: hanya subkoleksi program yang dibaca; `meet` sudah kosong.
+    const kueri = (nama) => ({ select: () => kueri(nama), get: async () => ({ docs: (isi[nama] ?? []).map((x) => ({ id: x.id, data: () => x.data })) }) });
+    const db = { collection: () => ({ doc: () => ({ collection: kueri }) }) };
+    const peringatan = async (isiProgram, sekarangMs) => kode((await hitungKesiapanProgram(db, "p1", isiProgram, sekarangMs)).peringatan);
+
+    const akhir = program.berakhir.toMillis();
+    assert.deepEqual(await peringatan(program, akhir - 1), ["pertemuanTanpaMeet"]);
+    assert.deepEqual(await peringatan(program, akhir), []);
+    assert.deepEqual(await peringatan({ ...program, berakhir: akhir }, akhir), [], "waktu milidetik (keadaan yang akan disimpan)");
+    assert.deepEqual(await peringatan({ ...program, status: "selesai" }, akhir - 1), [], "ditandai selesai lebih awal");
   });
 
   test("peserta tanpa kelas dan pendaftar menunggu menumpuk (lebih dari 10) menjadi peringatan", () => {

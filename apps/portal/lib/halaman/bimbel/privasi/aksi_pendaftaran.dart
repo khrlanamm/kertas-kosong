@@ -8,7 +8,7 @@ import '../../../data/model.dart' show JenisProgram;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
-import '../../../widget/umum.dart' show tampilkanPesan;
+import '../../../widget/umum.dart' show tampilkanPesanDi;
 import 'dialog_ketik.dart';
 
 /// Kata yang harus diketik untuk menghapus satu pendaftaran.
@@ -52,7 +52,9 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
       kata: kataHapusPendaftaran,
     );
     if (!ya || !mounted) return;
-    // Diambil sebelum menunggu: layar ini bisa hilang begitu data di server berubah.
+    // Diambil sebelum menunggu: server menghapus dokumen pendaftar lebih dulu, jadi baris dan tombol ini biasanya sudah hilang
+    // saat ia menjawab. Pesannya tetap harus sampai.
+    final penyampai = ScaffoldMessenger.of(context);
     final fungsi = ref.read(fungsiBimbelProvider);
     final draf = ref.read(penyimpanDrafProvider);
     setState(() => _sibuk = true);
@@ -61,10 +63,13 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
       if (!berhasil) throw const GalatBimbel(kode: 'unknown', pesan: 'Belum berhasil menghapus pendaftaran. Coba lagi.');
       // Draf formulir program ini di browser (semua peran) ikut dihapus: isinya data pribadi yang baru dihapus dari server.
       hapusDrafFormProgram(draf, uid: p.uid, programId: p.programId);
-      if (mounted) tampilkanPesan(context, 'Pendaftaranmu dan datanya di program ini sudah dihapus.');
+      if (penyampai.mounted) tampilkanPesanDi(penyampai, 'Pendaftaranmu dan datanya di program ini sudah dihapus.');
       widget.padaSelesai?.call();
     } catch (e) {
-      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+      final pesan = GalatBimbel.dari(e).pesan;
+      // Tanpa barisnya, tombol untuk mengulang juga tidak ada lagi.
+      final sisa = mounted ? '' : ' Bila pendaftarannya sudah tidak ada di Data saya, hubungi panitia supaya sisa datanya ikut dihapus.';
+      if (penyampai.mounted) tampilkanPesanDi(penyampai, '$pesan$sisa', galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }

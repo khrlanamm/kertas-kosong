@@ -132,6 +132,40 @@ void main() {
       expect(find.text('Tidak ada pendaftaran di program lain.'), findsOneWidget);
     });
 
+    // Server menghapus dokumen pendaftar lebih dulu, jauh sebelum selesai: baris beserta tombolnya sudah hilang saat ia menjawab.
+    Future<void> hapusSampaiBarisHilang(WidgetTester tester, FakeFungsiBimbel fungsi) async {
+      final h = await _pasangDitolak(tester, fungsi: fungsi);
+      await _tekan(tester, _tombol('Hapus pendaftaran ini'));
+      await _isiKonfirmasi(tester, 'HAPUS');
+      await tester.tap(_dialogYa);
+      await tester.pump();
+      h.repo.isiPendaftarSaya(_pidTolak, uidSaya, null);
+      await tester.pumpAndSettle();
+      expect(find.text('Hapus pendaftaran ini'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    }
+
+    testWidgets('barisnya hilang sebelum server menjawab: pesan berhasil tetap tampil', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableKeluarProgram);
+      await hapusSampaiBarisHilang(tester, fungsi);
+      tahan.complete({'keluar': true});
+      await tester.pumpAndSettle();
+      expect(find.text('Pendaftaranmu dan datanya di program ini sudah dihapus.'), findsOneWidget);
+    });
+
+    testWidgets('barisnya hilang lalu server gagal: galatnya tampil dan menyebut apa yang bisa dilakukan tanpa tombolnya', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableKeluarProgram);
+      await hapusSampaiBarisHilang(tester, fungsi);
+      tahan.completeError(const GalatBimbel(kode: 'internal', pesan: 'Server sedang sibuk. Coba lagi.'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Server sedang sibuk. Coba lagi. Bila pendaftarannya sudah tidak ada di Data saya, hubungi panitia supaya sisa datanya ikut dihapus.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('kata yang salah tidak membuka tombol; batal tidak memanggil apa pun', (tester) async {
       final fungsi = FakeFungsiBimbel();
       await _pasangDitolak(tester, fungsi: fungsi);

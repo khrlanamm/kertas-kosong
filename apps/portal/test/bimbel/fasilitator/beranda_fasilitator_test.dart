@@ -205,6 +205,23 @@ void main() {
       expect(find.text('Buka layar QR'), findsWidgets);
     });
 
+    testWidgets('program selesai: tautan Meet yang sudah dihapus otomatis tidak ditulis "Belum dipasang" (A-219)', (tester) async {
+      final env = _dasar(sekarang: DateTime.utc(2027, 6, 1, 5));
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.text('Penalaran Umum, kelas A'), findsOneWidget);
+      expect(find.textContaining('Rekaman: '), findsOneWidget);
+      expect(find.textContaining('Tautan Meet'), findsNothing);
+      expect(find.textContaining('Belum dipasang'), findsNothing);
+    });
+
+    testWidgets('program selesai: galat memuat tautan Meet tidak ditampilkan, karena barisnya tidak ada', (tester) async {
+      final env = _dasar(sekarang: DateTime.utc(2027, 6, 1, 5));
+      env.repo.gagal(KunciRepo.meet(idProgramContoh), const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.textContaining('Program ini sudah selesai'), findsOneWidget);
+      expect(find.textContaining('Tautan Meet'), findsNothing);
+    });
+
     testWidgets('tombol membuka layar QR dan detail', (tester) async {
       final env = _dasar();
       env.programKode(absenSampai: selesaiUji);
