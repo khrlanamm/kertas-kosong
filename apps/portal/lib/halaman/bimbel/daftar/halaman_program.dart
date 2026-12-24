@@ -161,10 +161,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
       if (!bisa) return null;
       return FilledButton.icon(
         key: const ValueKey('aksi-bawah-pilih-peran'),
-        onPressed: () {
-          final tujuan = _kunciPeran.currentContext;
-          if (tujuan != null) Scrollable.ensureVisible(tujuan, duration: const Duration(milliseconds: 300));
-        },
+        onPressed: () => tunjukkanDiLayar(_kunciPeran.currentContext, posisi: 0),
         icon: const Icon(Icons.how_to_reg_outlined),
         label: const Text('Pilih peran'),
       );

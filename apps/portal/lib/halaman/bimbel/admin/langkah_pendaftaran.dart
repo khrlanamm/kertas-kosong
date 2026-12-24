@@ -226,10 +226,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     final i = _peran.indexWhere((e) => _galat(e).isNotEmpty);
     if (i < 0) return;
     setState(() => _tab = i);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final c = _kunciGalat[_peran[i].peran]?.currentContext;
-      if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.5, duration: const Duration(milliseconds: 250));
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => tunjukkanDiLayar(_kunciGalat[_peran[i].peran]?.currentContext, posisi: 0.5));
   }
 
   /// Lencana tab peran: jumlah galat isian (merah) bila ada perubahan bergalat, atau tanda butir kesiapan dari server.

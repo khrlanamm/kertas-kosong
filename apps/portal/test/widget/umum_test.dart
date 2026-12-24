@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -204,6 +205,71 @@ void main() {
       for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart') && !f.path.endsWith('widget/umum.dart'))) {
         expect(galatSendiri.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
       }
+    });
+  });
+
+  group('tunjukkanDiLayar', () {
+    final kunci = GlobalKey();
+    late FocusNode fokus;
+    setUp(() {
+      fokus = FocusNode();
+      addTearDown(fokus.dispose);
+    });
+
+    /// Daftar setinggi 3000 dengan sasaran di 1500.
+    Future<ScrollPosition> pasang(WidgetTester tester) async {
+      await _pasang(
+        tester,
+        SingleChildScrollView(
+          child: Column(
+            children: [
+              const SizedBox(height: 1500),
+              Focus(focusNode: fokus, child: SizedBox(key: kunci, height: 40, width: 40)),
+              const SizedBox(height: 1460),
+            ],
+          ),
+        ),
+      );
+      return tester.state<ScrollableState>(find.byType(Scrollable)).position;
+    }
+
+    testWidgets('pembaca layar menyala: langsung sampai tanpa gerak, tepi atasnya di 10% layar, lalu fokus pindah', (tester) async {
+      final posisi = await pasang(tester);
+      final selesai = tunjukkanDiLayar(kunci.currentContext, fokus: fokus);
+      expect(posisi.pixels, closeTo(1500 - 0.1 * (844 - 40), 0.1));
+      await selesai;
+      await tester.pump();
+      expect(fokus.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('gerakan dikurangi: langsung sampai, di posisi yang diminta', semanticsEnabled: false, (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final posisi = await pasang(tester);
+      await tunjukkanDiLayar(kunci.currentContext, posisi: 0);
+      expect(posisi.pixels, 1500);
+      expect(fokus.hasFocus, isFalse, reason: 'fokus hanya pindah bila diminta');
+    });
+
+    testWidgets('selain itu bergeser halus, dan fokus baru pindah sesudah sampai', semanticsEnabled: false, (tester) async {
+      final posisi = await pasang(tester);
+      unawaited(tunjukkanDiLayar(kunci.currentContext, posisi: 0, fokus: fokus));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(posisi.pixels, inExclusiveRange(0, 1500));
+      expect(fokus.hasFocus, isFalse);
+      await tester.pumpAndSettle();
+      expect(posisi.pixels, 1500);
+      expect(fokus.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('sasaran yang tidak ada atau sudah dilepas: tidak melakukan apa pun', (tester) async {
+      await tunjukkanDiLayar(null, fokus: fokus);
+      await pasang(tester);
+      final lama = kunci.currentContext!;
+      await tester.pumpWidget(const SizedBox());
+      await tunjukkanDiLayar(lama, fokus: fokus);
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -7,6 +7,7 @@ import 'package:portal/halaman/bimbel/admin/panel_kesiapan.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart';
 import 'package:portal/widget/bilah_aksi.dart';
 
+import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -62,6 +63,7 @@ Future<FakeFungsiBimbel> _buka(WidgetTester tester, {String tab = 'info', double
 Future<void> _munculkanSemuaSpanduk(WidgetTester tester) async {
   await isi(tester, find.widgetWithText(TextField, 'Poin hadir'), '30');
   await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+  await tutupPesan(tester); // Di atas bilah Simpan: di layar 360 x 640 dengan teks besar menutupi isi yang digulir.
   await isi(tester, find.widgetWithText(TextField, 'Poin hadir'), '31');
   await tester.drag(find.byType(LangkahPoin), const Offset(0, 3000));
   await tester.pumpAndSettle();

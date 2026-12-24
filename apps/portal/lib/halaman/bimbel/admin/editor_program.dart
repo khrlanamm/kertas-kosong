@@ -419,7 +419,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final c = _kunciChip[id]?.currentContext;
       if (!mounted || c == null) return;
-      Scrollable.ensureVisible(c, alignment: 0.5, duration: animasi ? const Duration(milliseconds: 250) : Duration.zero, curve: Curves.easeOutCubic);
+      animasi ? tunjukkanDiLayar(c, posisi: 0.5) : Scrollable.ensureVisible(c, alignment: 0.5);
     });
   }
 

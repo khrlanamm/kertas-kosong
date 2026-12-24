@@ -18,7 +18,7 @@ import '../util/bimbel/jam_server.dart' show jamServerProvider;
 import '../util/bimbel/validasi.dart' show rapiTeks;
 import '../util/profil.dart';
 import 'bimbel/foto_akun.dart';
-import 'umum.dart' show LabelKolom, tampilkanPesanDi;
+import 'umum.dart' show LabelKolom, tampilkanPesanDi, tunjukkanDiLayar;
 import 'pilih_negara.dart';
 
 /// Teks persetujuan penyimpanan data di formulir profil.
@@ -285,7 +285,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     }
 
     final pertama = salah.reduce((a, b) => atas(a) <= atas(b) ? a : b);
-    Scrollable.ensureVisible(pertama.context, alignment: 0.1, duration: const Duration(milliseconds: 250));
+    tunjukkanDiLayar(pertama.context);
     tampilkanPesanDi(pesan, 'Masih ada isian yang belum lengkap atau belum benar.', galat: true);
     return false;
   }

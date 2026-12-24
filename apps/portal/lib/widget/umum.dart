@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
@@ -261,6 +262,18 @@ void tampilkanPesanDi(ScaffoldMessengerState penyampai, String pesan, {bool gala
         margin: diAtas > 0 ? EdgeInsets.fromLTRB(15, 5, 15, 10 + diAtas) : null,
       ),
     );
+}
+
+/// Isi layar harus pindah tanpa gerak: pemakai meminta gerakan dikurangi, atau pembaca layar menyala. Di web pembaca layar ikut
+/// mengatur letak gulir, jadi geseran yang masih berjalan sering terhenti sebelum sampai.
+bool tanpaGerak(BuildContext context) => MediaQuery.disableAnimationsOf(context) || SemanticsBinding.instance.semanticsEnabled;
+
+/// Gulir sampai [sasaran] terlihat, lalu pindahkan fokus ke [fokus] bila diisi. [posisi]: letak tepi atasnya di layar gulirnya,
+/// 0 paling atas dan 0.5 di tengah. Tidak melakukan apa pun bila [sasaran] null atau sudah dilepas. Lihat [tanpaGerak].
+Future<void> tunjukkanDiLayar(BuildContext? sasaran, {double posisi = 0.1, FocusNode? fokus}) async {
+  if (sasaran == null || !sasaran.mounted) return;
+  await Scrollable.ensureVisible(sasaran, alignment: posisi, duration: tanpaGerak(sasaran) ? Duration.zero : const Duration(milliseconds: 250));
+  fokus?.requestFocus();
 }
 
 /// Ketikan konfirmasi cocok dengan [kata]: spasi di tepi dan huruf besar atau kecil diabaikan. Dipakai semua dialog
