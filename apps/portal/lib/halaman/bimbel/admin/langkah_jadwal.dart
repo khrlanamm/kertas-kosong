@@ -19,7 +19,7 @@ import 'jadwal/grid_fase.dart';
 import 'jadwal/isian_cepat.dart';
 import 'jadwal/model_jadwal.dart';
 import 'jadwal/pindah_langkah.dart';
-import 'widget_program.dart' show KepalaLangkah, LaporBerubah;
+import 'widget_program.dart' show BarisSimpan, KepalaLangkah, LaporBerubah, WadahBilahSimpan;
 
 /// Batas item per panggilan `aturJadwal` (kontrak bagian 8.3).
 const int _batasSekali = 100;
@@ -333,6 +333,9 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     final berubah = _idBerubah(server);
     laporBerubah(berubah.isNotEmpty);
     final papanSorot = _sorot.where(server.containsKey).toSet();
+    // Di dalam editor program, Simpan ada di bilah yang menempel di bawah seperti langkah lain, jadi tetap terlihat saat tabelnya
+    // digulir (A-207).
+    final dalamEditor = WadahBilahSimpan.maybeOf(context) != null;
 
     final isi = <Widget>[
       _Ringkasan(
@@ -351,6 +354,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         _BarisAksi(
           jumlahBerubah: berubah.length,
           menyimpan: _menyimpan,
+          tombolSimpan: !dalamEditor,
           padaSimpan: () => _simpan(p, server),
           padaBuang: () => _buang(berubah.length),
           padaIsianCepat: () => _isianCepat(p, fase, server, slot),
@@ -388,6 +392,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         kunciSel: _kunciSel,
         padaSel: (hanyaBaca || _menyimpan) ? null : (sel) => _ubahSel(p, fase, server, sel),
       ),
+      if (dalamEditor) BarisSimpan(berubah: berubah.isNotEmpty, sibuk: _menyimpan, bacaSaja: hanyaBaca, padaSimpan: () => _simpan(p, server)),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: isi);
   }
@@ -497,6 +502,7 @@ class _BarisAksi extends StatelessWidget {
   const _BarisAksi({
     required this.jumlahBerubah,
     required this.menyimpan,
+    required this.tombolSimpan,
     required this.padaSimpan,
     required this.padaBuang,
     required this.padaIsianCepat,
@@ -504,6 +510,9 @@ class _BarisAksi extends StatelessWidget {
 
   final int jumlahBerubah;
   final bool menyimpan;
+
+  /// False di dalam editor program: tombolnya ada di bilah bawah, dan jumlah perubahannya disebut di label.
+  final bool tombolSimpan;
   final VoidCallback padaSimpan;
   final VoidCallback padaBuang;
   final VoidCallback padaIsianCepat;
@@ -517,15 +526,16 @@ class _BarisAksi extends StatelessWidget {
       runSpacing: Jarak.s2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        FilledButton.icon(
-          key: const Key('simpan-jadwal'),
-          style: FilledButton.styleFrom(minimumSize: minimal),
-          onPressed: (ada && !menyimpan) ? padaSimpan : null,
-          icon: menyimpan
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.save_outlined),
-          label: Text(menyimpan ? 'Menyimpan...' : (ada ? 'Simpan ($jumlahBerubah perubahan)' : 'Simpan')),
-        ),
+        if (tombolSimpan)
+          FilledButton.icon(
+            key: const Key('simpan-jadwal'),
+            style: FilledButton.styleFrom(minimumSize: minimal),
+            onPressed: (ada && !menyimpan) ? padaSimpan : null,
+            icon: menyimpan
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.save_outlined),
+            label: Text(menyimpan ? 'Menyimpan...' : (ada ? 'Simpan ($jumlahBerubah perubahan)' : 'Simpan')),
+          ),
         OutlinedButton.icon(
           key: const Key('isian-cepat'),
           style: OutlinedButton.styleFrom(minimumSize: minimal),
@@ -540,8 +550,7 @@ class _BarisAksi extends StatelessWidget {
             onPressed: menyimpan ? null : padaBuang,
             child: const Text('Buang perubahan'),
           ),
-        if (ada)
-          const Label('Belum disimpan', nada: Nada.peringatan),
+        if (ada) Label(tombolSimpan ? 'Belum disimpan' : '$jumlahBerubah perubahan belum disimpan', nada: Nada.peringatan),
       ],
     );
   }

@@ -219,7 +219,7 @@ Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan. Fas
    - **Samakan kelas**: menyalin jadwal satu kelas ke kelas lain dengan selisih beberapa menit. Bawaannya selama satu pertemuan, supaya fasilitator yang memegang kedua kelas tidak bentrok.
 
    Tekan **Lihat pratinjau**, periksa hasilnya, lalu **Terapkan**. Yang jatuh di luar rentang fase tidak diisi dan dilaporkan. Bila hasilnya bertabrakan dengan jadwal lain, pratinjau menulis "Ada N jadwal yang bertabrakan bila diterapkan."; kamu tetap bisa menerapkannya.
-5. Tekan **Simpan**. Perubahan baru tersimpan setelah tombol ini ditekan, dan hanya yang kamu ubah yang disimpan.
+5. Tekan **Simpan** di bilah bawah editor. Perubahan baru tersimpan setelah tombol ini ditekan, dan hanya yang kamu ubah yang disimpan. **Buang perubahan** di atas tabel membatalkan semua yang belum disimpan.
 
 Bila admin lain atau fasilitator mengubah jam yang juga sedang kamu ubah, selnya bertanda "Diubah orang lain menjadi ..." dan **Simpan** menunggu. Buka sel itu, lalu pilih **Pakai yang terbaru** untuk membuang isianmu, atau **Tetap pakai isianku** untuk mempertahankannya. Judul diperiksa dengan cara yang sama. Perubahan mereka pada hal yang tidak kamu ubah langsung tampil di layarmu.
 
