@@ -162,6 +162,8 @@ void main() {
     await ketuk(tester, _simpan);
     expect(((r.panggilan.single.perubahan['mapel'] as List).last as Map)['id'], 'bio');
     expect(_isian(tester, 'Id 8').enabled, isFalse, reason: 'sesudah disimpan ikut terkunci');
+    await isi(tester, _kolom('Singkatan 8'), 'BIOL');
+    expect(_teks(tester, 'Id 8'), 'bio', reason: 'id yang sudah disimpan tidak lagi mengikuti singkatan');
 
     // Preset di program yang mapelnya sudah tersimpan: id yang sama tetap terkunci.
     await ketuk(tester, find.text('Pakai 7 mapel UTBK'));

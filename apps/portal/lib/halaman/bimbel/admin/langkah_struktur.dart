@@ -204,7 +204,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   }
 
   void _padaSingkatan(_EditMapel m) {
-    if (!m.idManual) m.id.text = idMapelDari(m.singkatan.text.isEmpty ? m.nama.text : m.singkatan.text);
+    if (!m.idManual && !m.idTerkunci) m.id.text = idMapelDari(m.singkatan.text.isEmpty ? m.nama.text : m.singkatan.text);
     _tandai();
   }
 
