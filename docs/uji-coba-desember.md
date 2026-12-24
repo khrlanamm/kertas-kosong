@@ -351,13 +351,14 @@ Langkah:
 
 1. Admin menekan **Hapus pendaftar** pada akun tentor (ketik HAPUS, tekan **Hapus data**).
 2. Peserta membuka `/data-saya`: tekan **Unduh data saya**, lalu **Keluar dari program** (ketik judul program).
-3. Akun lain (peserta kedua atau fasilitator) menekan **Hapus akun saya** (ketik HAPUS).
+3. Akun lain (peserta kedua atau fasilitator) menekan **Hapus akun saya** (ketik HAPUS). Sebelumnya buka portal dengan akun yang sama di perangkat kedua.
 4. Di Firebase Console, buka Storage dan telusuri folder `foto/<id program>/`: folder milik ketiga akun tadi (foto pendaftaran dan berkas jawaban) harus hilang. Cek juga di Firestore bahwa `keanggotaan` dan `skor` milik mereka hilang.
 5. Admin mencoba menghapus akunnya sendiri.
 
 Hasil yang diharapkan:
 
 - Akun yang datanya dihapus kehilangan akses program dan keluar dari peringkat; slotnya kosong; hitungan program berkurang.
+- Perangkat kedua keluar sendiri dalam beberapa detik dan menampilkan "Akun ini sudah dihapus."
 - Foto pendaftaran dan berkas jawaban tidak ada lagi di Storage untuk akun yang dihapus (satu per satu).
 - Yang tetap ada, sesuai kebijakan privasi: rekaman, materi tentor tanpa nama, dan soal bank yang sudah diajukan atau disetujui tanpa nama.
 - Akun admin tidak bisa dihapus dari portal: "Akun admin tidak bisa dihapus. Minta admin lain menurunkan peranmu terlebih dahulu."
@@ -380,7 +381,7 @@ Langkah:
 4. Periksa Storage: folder `foto/<id program>/` dan `materi/<id program>/` hilang.
 5. Bersihkan sisa yang tidak ikut terhapus: tryout uji dari S9 (menu **Tryout**, tab Pengaturan, **Hapus tryout**) bila belum ikut terhapus, dan butir bank soal uji yang sudah diajukan atau disetujui (penghapusan program hanya melepaskannya dari program; hapus lewat Firebase Console, koleksi `bank_soal`).
 6. Hapus akun uji yang tersisa lewat **Hapus akun saya** atau lewat Firebase Console (Authentication).
-7. Jalankan lagi `node functions/scripts/periksa-produksi.mjs --proyek=<id-proyek>` dan bandingkan dengan hasil awal.
+7. Jalankan lagi `node functions/scripts/periksa-produksi.mjs --proyek=<id-proyek>` dan bandingkan dengan hasil awal. `akunDihapus` (penanda akun yang baru dihapus) baru kembali 0 paling lama 2 hari kemudian.
 
 Hasil yang diharapkan:
 

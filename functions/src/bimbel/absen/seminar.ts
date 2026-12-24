@@ -88,6 +88,15 @@ export function cerminSeminarTerbuka(program: Dok, sekarangMs: number): boolean 
   return absenTerbuka({ absenDibuka: program.absenDibuka === true, absenSampai: ms(program.absenSampai) }, sekarangMs);
 }
 
+/**
+ * Ada kode salah yang tercatat pada pembukaan absen yang sedang berjalan (A-219). Hitungannya disimpan di dokumen pendaftar, jadi
+ * selama itu dokumennya tidak bisa dihapus pemiliknya lewat `batalDaftarProgram` atau `keluarProgram`; ia menunggu absen ditutup.
+ */
+export function adaTebakanBerjalan(program: Dok, pendaftar: Dok, sekarangMs: number): boolean {
+  const { coba } = pendaftar;
+  return cerminSeminarTerbuka(program, sekarangMs) && adalahObjek(coba) && coba.bukaKe === program.bukaKe && bulatTakNegatif(coba.totalTebakan) > 0;
+}
+
 /** Program seminar yang menerima absen peserta: seminar, `terbit`, dan data pendaftarnya belum dihapus. */
 export function programSeminarAktif(program: Dok | null): program is Dok {
   return program !== null && program.jenis === "seminar" && program.status === "terbit" && !terisi(program.dataDihapus);

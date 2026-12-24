@@ -77,7 +77,7 @@ describe("registri dibaca dari skema.ts", () => {
     assert.deepEqual(akhir.slice(0, -1), nama.filter((n) => n !== "pendaftar"), "sisanya tetap berurutan seperti registri");
     // Entri PII pendaftar: sisanya dibersihkan SEBELUM pendaftar hilang, supaya proses yang terputus tetap ditemukan lagi.
     const pii = K.urutkanEntri(K.rencanaEntri({ hanya: K.ENTRI_PII_PENDAFTAR, kecuali: ["foto"] }), true).map((e) => e.nama);
-    assert.deepEqual(pii, ["catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "pendaftar"]);
+    assert.deepEqual(pii, ["catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "konsultasiSeminar", "pendaftar"]);
     // Tidak mengubah masukan, dan tanpa entri pendaftar tidak ada yang berubah.
     assert.deepEqual(semua.map((e) => e.nama), nama);
     const tanpa = K.rencanaEntri({ kecuali: ["pendaftar"] });
@@ -93,6 +93,8 @@ describe("registri dibaca dari skema.ts", () => {
     // milik akun, bukan program, jadi tidak ikut.
     for (const n of ["jawaban", "jawabanBerkas"]) assert.ok(K.ENTRI_PII_PENDAFTAR.includes(n), n);
     assert.ok(!K.ENTRI_PII_PENDAFTAR.includes("bacaanKabar"));
+    // Penunjuk Konsultasi Jurusan ke seminar itu ikut (A-219); pelaksana hanya menghapusnya bila `programId`-nya sama.
+    assert.ok(K.ENTRI_PII_PENDAFTAR.includes("konsultasiSeminar"));
   });
 
   test("ENTRI_DATA_PESERTA: seluruh data peserta (butir b retensi), tanpa slot, materi, kolom pelaku, bank soal, dan gambar bank", () => {
@@ -119,8 +121,10 @@ describe("registri dibaca dari skema.ts", () => {
     ]) {
       assert.ok(!K.ENTRI_DATA_PESERTA.includes(n), `${n} tidak boleh ikut: tim pengajar, materi, pertemuan, dan data milik akun tetap`);
     }
-    // Seminar tetap hanya PII pendaftar: ENTRI_PII_PENDAFTAR adalah himpunan bagian dari data peserta.
-    for (const n of K.ENTRI_PII_PENDAFTAR) assert.ok(K.ENTRI_DATA_PESERTA.includes(n), n);
+    // Seminar tetap hanya PII pendaftar: himpunan bagian dari data peserta, ditambah penunjuk Konsultasi Jurusan yang hanya
+    // pernah menunjuk seminar.
+    for (const n of K.ENTRI_PII_PENDAFTAR) if (n !== "konsultasiSeminar") assert.ok(K.ENTRI_DATA_PESERTA.includes(n), n);
+    assert.ok(!K.ENTRI_DATA_PESERTA.includes("konsultasiSeminar"));
     // Urutan eksekusi tetap menaruh pendaftar paling akhir (penghapusan massal yang bisa dilanjutkan).
     const urut = K.urutkanEntri(K.rencanaEntri({ hanya: K.ENTRI_DATA_PESERTA, kecuali: ["foto"] }), true).map((e) => e.nama);
     assert.deepEqual(urut, ["catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba", "pendaftar"]);
@@ -618,8 +622,8 @@ describe("jalankanTransaksi: transaksi yang ditutup karena rebutan diulang", () 
 });
 
 describe("uidDataPendaftar: sumber uid penghapusan massal", () => {
-  /** Firestore palsu: `program/{pid}/pendaftar|catatanInternal|jawaban` dan `keanggotaan where programId`. */
-  function dbPalsu({ pendaftar = [], catatan = [], anggota = [], jawaban = [] }) {
+  /** Firestore palsu: `program/{pid}/pendaftar|catatanInternal|jawaban`, `keanggotaan where programId`, dan `konsultasiSeminar where programId`. */
+  function dbPalsu({ pendaftar = [], catatan = [], anggota = [], jawaban = [], penunjuk = [] }) {
     const hasil = (ids) => ({ docs: ids.map((id) => ({ id })), size: ids.length });
     const kueri = (ids) => ({ select: () => ({ get: async () => hasil(ids) }), where: () => kueri(ids) });
     // Jawaban: id dokumen `{kabarId}_{uid}`, uid dibaca dari kolom `uid`.
@@ -631,7 +635,9 @@ describe("uidDataPendaftar: sumber uid penghapusan massal", () => {
           ? { doc: () => ({ collection: (n) => (n === "jawaban" ? kueriJawaban : n in anak ? kueri(anak[n]) : assert.fail(`subkoleksi tak terduga: ${n}`)) }) }
           : nama === "keanggotaan"
             ? kueri(anggota)
-            : assert.fail(`koleksi tak terduga: ${nama}`),
+            : nama === "konsultasiSeminar"
+              ? { where: (kolom, op, nilai) => (assert.deepEqual([kolom, op, nilai], ["programId", "==", "p1"]), kueri(penunjuk)) }
+              : assert.fail(`koleksi tak terduga: ${nama}`),
     };
   }
 
@@ -653,6 +659,12 @@ describe("uidDataPendaftar: sumber uid penghapusan massal", () => {
     const hasil = await K.uidDataPendaftar(db, "p1", { keanggotaan: false, jawaban: true });
     assert.deepEqual([...hasil.uid].sort(), ["a", "j"]);
     assert.equal(hasil.pendaftar, 1);
+    assert.deepEqual(await K.uidDataPendaftar(db, "p1", { keanggotaan: false }), { uid: ["a"], pendaftar: 1 });
+  });
+
+  test("penunjuk Konsultasi Jurusan (seminar, A-219): orang yang batal lebih dulu ikut ditemukan; tanpa opsi tidak dibaca", async () => {
+    const db = dbPalsu({ pendaftar: ["a"], penunjuk: ["a", "t"] });
+    assert.deepEqual(await K.uidDataPendaftar(db, "p1", { keanggotaan: false, penunjuk: true }), { uid: ["a", "t"], pendaftar: 1 });
     assert.deepEqual(await K.uidDataPendaftar(db, "p1", { keanggotaan: false }), { uid: ["a"], pendaftar: 1 });
   });
 

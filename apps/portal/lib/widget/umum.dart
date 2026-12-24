@@ -27,7 +27,8 @@ class Lebar extends StatelessWidget {
 }
 
 /// Keadaan memuat: satu lingkaran berputar, kalimat [pesan] tentang apa yang dimuat, dan sesudah sepuluh detik
-/// [KeteranganLambat]. [lambat] false hanya untuk [pesan] yang sudah menyebut keadaan koneksinya sendiri.
+/// [KeteranganLambat]. [lambat] false untuk isi yang dimuat lewat panggilan fungsi, karena panggilan tidak lanjut sendiri
+/// sesudah tersambung dan keterangannya bilah `PenandaLambat`; juga untuk [pesan] yang sudah menyebut keadaan koneksinya sendiri.
 class Memuat extends StatelessWidget {
   const Memuat({super.key, required this.pesan, this.lambat = true});
 

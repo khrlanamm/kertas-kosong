@@ -1,5 +1,5 @@
 // `resetCoba`: kegagalan sebagian tidak ditelan dan lognya tanpa pesan mentah Firestore; ditambah penjaga sumber supaya log
-// fungsi absen dan presensi tidak pernah memuat pesan galat (pesan Firestore memuat jalur dokumen yang berisi uid). Tanpa emulator.
+// semua fungsi tidak pernah memuat pesan galat (pesan Firestore dan Storage memuat jalur yang berisi uid). Tanpa emulator.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -182,22 +182,17 @@ describe("tanpaGalatMentah: galat di luar kontrak tidak sampai ke log kerangka d
   });
 });
 
-describe("penjaga sumber: log absen dan presensi tanpa pesan galat mentah", () => {
-  const akar = new URL("../../src/bimbel/", import.meta.url);
-  const berkas = [
-    ...["absen", "presensi", "kodeAbsen"].flatMap((d) => readdirSync(new URL(`${d}/`, akar)).filter((n) => n.endsWith(".ts")).map((n) => `${d}/${n}`)),
-    "absen.ts",
-    "presensi.ts",
-    "kodeAbsen.ts",
-    "kodeJendela.ts",
-    "batasCoba.ts",
-  ];
+describe("penjaga sumber: log server tanpa pesan galat mentah", () => {
+  const akar = new URL("../../src/", import.meta.url);
+  const berkas = readdirSync(akar, { recursive: true }).filter((n) => n.endsWith(".ts"));
+  /** Berkas alur absen: lognya juga tidak boleh memuat uid atau nama. */
+  const BERKAS_ABSEN = /^bimbel\/(?:(?:absen|presensi|kodeAbsen)[/.]|kodeJendela\.|batasCoba\.)/;
   const sumber = (jalur) => readFileSync(new URL(jalur, akar), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
   /** Teks tiap pemanggilan pencatat log (dari nama pencatat sampai kurung tutup yang seimbang). */
   function panggilanLog(teks) {
     const hasil = [];
-    const pola = /\b(?:logger\.(?:debug|info|log|warn|error|write)|catatGalat|console\.(?:log|info|warn|error|debug))\s*\(/g;
+    const pola = /\b(?:(?:logger|pencatat)\.(?:debug|info|log|warn|error|write)|catatGalat|catat|console\.(?:log|info|warn|error|debug))\s*\(/g;
     for (let m = pola.exec(teks); m !== null; m = pola.exec(teks)) {
       let dalam = 1;
       let i = pola.lastIndex;
@@ -216,6 +211,8 @@ describe("penjaga sumber: log absen dan presensi tanpa pesan galat mentah", () =
       'catatGalat("x", { direset, galat: String(g) });',
       'logger.error("x", g);',
       'console.error("x", { tumpukan: e.stack });',
+      'catat("x", { programId, pesan: galat instanceof Error ? galat.message : String(galat) });',
+      'pencatat.error("x", { galat });',
     ];
     for (const b of buruk) {
       const p = panggilanLog(b);
@@ -227,17 +224,21 @@ describe("penjaga sumber: log absen dan presensi tanpa pesan galat mentah", () =
   });
 
   /** Pesan, tumpukan, atau objek galat utuh di argumen log. `kodeGalat(x)` satu-satunya cara galat boleh masuk log. */
-  const POLA_PESAN_MENTAH = /\.message\b|\.stack\b|\.details\b|String\(|JSON\.stringify\(|,\s*(?:galat|g|e|err|error)\s*\)|[{,]\s*(?:galat|g|e|err|error)\s*[,}]/;
+  const POLA_PESAN_MENTAH = /\.message\b|\.stack\b|\.details\b|\bString\(|JSON\.stringify\(|,\s*(?:galat|g|e|err|error)\s*\)|[{,]\s*(?:galat|g|e|err|error)\s*[,}]/;
 
-  test("tidak ada pemanggilan log di absen, presensi, kodeAbsen yang memuat pesan, tumpukan, atau objek galat", () => {
-    let jumlah = 0;
+  test("tidak ada pemanggilan log yang memuat pesan, tumpukan, atau objek galat; log alur absen juga tanpa uid dan nama (A-219)", () => {
+    const pelanggar = [];
+    const jumlah = { semua: 0, absen: 0 };
     for (const b of berkas) {
       for (const p of panggilanLog(sumber(b))) {
-        jumlah += 1;
-        assert.doesNotMatch(p.replace(/kodeGalat\([^)]*\)/g, "KODE"), POLA_PESAN_MENTAH, `${b}: ${p}`);
+        jumlah.semua += 1;
+        if (POLA_PESAN_MENTAH.test(p.replace(/kodeGalat\([^)]*\)/g, "KODE"))) pelanggar.push(`${b}: ${p}`);
+        if (!BERKAS_ABSEN.test(b)) continue;
+        jumlah.absen += 1;
         assert.doesNotMatch(p, /\buid\b|sasaran|nama\b/, `${b}: log tidak memuat uid atau nama: ${p}`);
       }
     }
-    assert.ok(jumlah >= 3, `pemindai menemukan ${jumlah} pemanggilan log (peringkat x2 dan resetCoba); nol berarti polanya rusak`);
+    assert.deepEqual(pelanggar, []);
+    assert.ok(jumlah.absen >= 3 && jumlah.semua >= 20, `pemindai menemukan ${JSON.stringify(jumlah)} pemanggilan log; terlalu sedikit berarti polanya rusak`);
   });
 });

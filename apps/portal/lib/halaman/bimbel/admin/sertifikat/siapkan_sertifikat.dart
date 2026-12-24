@@ -145,7 +145,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
         ),
         (AsyncValue(value: final c?), AsyncValue(value: final a?)) =>
           _isian == null ? _pilihan(c, a.sertifikat) : _pemeriksaan(_isian!),
-        _ => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat calon penerima')),
+        _ => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat calon penerima', lambat: false)),
       },
     );
   }

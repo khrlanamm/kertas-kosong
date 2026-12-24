@@ -92,6 +92,8 @@ void main() {
       expect(find.text('Kelas A, $_mapelPu'), findsOneWidget);
       expect(find.text('Kelas B, $_mapelPk'), findsOneWidget);
       expect(find.textContaining('Tampil sebagai "Tentor Contoh"'), findsNWidgets(2));
+      // Penjelasannya benar juga untuk staf yang tidak mengizinkan nama lengkapnya tampil (A-219).
+      expect(find.textContaining('Nama lengkap hanya tampil bila kamu mengizinkannya'), findsOneWidget);
       // Slot yang bukan miliknya dan nama orang lain tidak tampil.
       expect(find.textContaining('Orang Lain'), findsNothing);
       expect(find.textContaining('Fasilitator Lain'), findsNothing);

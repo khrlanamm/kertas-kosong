@@ -822,6 +822,14 @@ const MUTAN = [
     cari: "&& konsultasiSeminarValid(request.resource.data)\n        && exists(dokPengguna());\n    }",
     ganti: "&& konsultasiSeminarValid(request.resource.data)\n        && exists(dokPengguna());\n      allow delete: if portalSah() && request.auth.uid == uid;\n    }",
   },
+  // --- Firestore: akun yang baru dihapus (A-219)
+  {
+    id: "F102-profil-akun-terhapus",
+    target: "firestore",
+    deskripsi: "pengguna create: penanda akunDihapus tidak diperiksa (token lama membuat lagi profil akun yang sudah dihapus)",
+    cari: "\n        && !exists(/databases/$(database)/documents/akunDihapus/$(uid));",
+    ganti: ";",
+  },
   // --- Storage
   {
     id: "S01-storage-portalSah-tanpa-verifikasi",

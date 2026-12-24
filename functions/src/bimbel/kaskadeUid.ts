@@ -2,15 +2,15 @@
  * Kaskade penghapusan data pribadi per uid (kontrak bagian 8.10 dan 12; amandemen A-06, A-34, A-36, A-56, A-148).
  *
  * SATU pelaksana untuk `kelolaPendaftar.hapus`, `keluarProgram`, `hapusPendaftarProgram`, dan `hapusAkunSaya`, serta
- * `batalDaftarProgram` (hanya sisa catatan internal dan data kegiatan, lihat `daftar/bersihkan.ts`). Daftar
+ * `batalDaftarProgram` (hanya sisa catatan internal, data kegiatan, dan penunjuk seminar, lihat `daftar/bersihkan.ts`). Daftar
  * tempat data pribadi TIDAK ditulis ulang di sini: pelaksana membaca `KOLEKSI_DATA_PER_UID` (skema.ts) dan
  * menjalankan tindakan tiap entri menurut `jangkau`-nya. Entri baru dengan `jangkau` atau `tindakan` yang belum
  * dikenal membuat pelaksana MELEMPAR galat (bukan melewatkannya diam-diam), karena data pribadi tidak boleh tertinggal.
  *
- * Entri tanpa `{pid}` di jalurnya (`keanggotaan`, `bank`, `bank_soal`, `fotoAkun`, `bacaanKabar`, `sertifikat`) jalan sekali
- * setelah semua program. Entri `bank` (gambar soal bank milik akun) hanya jalan untuk hapus akun, tidak untuk keluar dari
- * satu program. Entri `sertifikat` (A-154) untuk satu program hanya menghapus sertifikat anggota program itu; sertifikat
- * tambahan yang disambungkan ke akun hanya ikut terhapus bersama akun (A-158).
+ * Entri tanpa `{pid}` di jalurnya (`keanggotaan`, `bank`, `bank_soal`, `fotoAkun`, `bacaanKabar`, `konsultasiSeminar`,
+ * `sertifikat`) jalan sekali setelah semua program. Entri `bank` (gambar soal bank milik akun) hanya jalan untuk hapus akun,
+ * tidak untuk keluar dari satu program. Entri `sertifikat` (A-154) untuk satu program hanya menghapus sertifikat anggota
+ * program itu; sertifikat tambahan yang disambungkan ke akun hanya ikut terhapus bersama akun (A-158).
  *
  * Profil `pengguna/{uid}` (termasuk data yang diisi di Profil dan ditampilkan formulir pendaftaran: nomor HP, alamat,
  * tanggal lahir, SNBP, minat, wali) BUKAN entri registri (A-148): milik akun, tidak dibersihkan per program atau oleh
@@ -82,17 +82,19 @@ export interface RingkasanHapusUid {
 
 /**
  * Entri registri untuk menghapus PII pendaftar saja (`hapusPendaftarProgram` untuk seminar, bagian 8.11). Jawaban formulir
- * kabar dan berkasnya ikut (A-130): isinya bisa memuat data pribadi apa pun yang ditanyakan admin.
+ * kabar dan berkasnya ikut (A-130): isinya bisa memuat data pribadi apa pun yang ditanyakan admin. Penunjuk Konsultasi Jurusan
+ * ikut bila menunjuk seminar itu (A-219).
  */
-export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "foto"] as const;
+export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "foto", "konsultasiSeminar"] as const;
 
 /**
  * Entri registri untuk menghapus SEMUA data peserta satu program bimbel (`hapusPendaftarProgram` untuk bimbel; sama dengan
  * butir (b) `retensi`, bagian 8.9): pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, jawaban
  * formulir kabar beserta berkasnya, coba, dan foto. Data profil di `pengguna/{uid}` tetap sampai akun dihapus (A-148).
- * Tidak memuat `slot`, `materi.penulisUid`, kolom pelaku `pertemuan`/`meet`/`koreksi.olehUid`/`hadiah.olehUid`/
- * `kampanye.*OlehUid`, dan `bank_soal`: tim pengajar, materi, dokumen pertemuan, dan kampanye (catatan kerja admin) tetap. Yang tidak dihapus di sini tidak akan dibersihkan otomatis:
- * `dataDihapus` yang terisi membuat `retensi` melewati program itu.
+ * Tidak memuat `slot` (dikosongkan sekaligus untuk seluruh program: `kosongkanSlotProgram`), `materi.penulisUid`, kolom pelaku
+ * `pertemuan`/`meet`/`koreksi.olehUid`/`hadiah.olehUid`/`kampanye.*OlehUid`, dan `bank_soal`: materi, dokumen pertemuan, dan
+ * kampanye (catatan kerja admin) tetap. Yang tidak dihapus di sini tidak akan dibersihkan otomatis: `dataDihapus` yang terisi
+ * membuat `retensi` melewati program itu.
  */
 export const ENTRI_DATA_PESERTA = [
   "pendaftar",
@@ -502,6 +504,24 @@ export async function hapusFotoProgram(pid: string, bucket?: Bucket): Promise<nu
   return hapusBerkasAwalan(bucket ?? (await bucketBawaan()), awalanProgram(entriFoto().jalur, pid));
 }
 
+/** Kolom anggota tim pengajar di dokumen `slot` (bagian 4.5). */
+const KOLOM_TIM_SLOT = ["tentor", "tentorUid", "fasilitator", "fasilitatorUid"] as const;
+
+/**
+ * Kosongkan nama tim pengajar di SEMUA slot satu program (A-219). Dokumen slotnya tetap; slot yang sudah kosong tidak ditulis.
+ * Mengembalikan jumlah slot yang diubah.
+ */
+export async function kosongkanSlotProgram(db: Firestore, pid: string): Promise<number> {
+  const snap = await db.collection(KOLEKSI.program).doc(pid).collection(KOLEKSI.slot).get();
+  const berisi = snap.docs.filter((d) => KOLOM_TIM_SLOT.some((k) => (d.get(k) as unknown[] | undefined)?.length !== 0));
+  const penulis = new PenulisMassal(db);
+  for (const d of berisi) {
+    penulis.perbarui(d.ref, { tentor: [], tentorUid: [], fasilitator: [], fasilitatorUid: [], diperbarui: FieldValue.serverTimestamp() });
+  }
+  await penulis.tutup();
+  return berisi.length;
+}
+
 /**
  * Sapu foto milik uid di semua program (`foto/{pid}/{uid}/...`). Dipakai sekali lagi di akhir hapus akun, untuk foto yang
  * terunggah oleh pendaftaran serentak setelah kaskade per program selesai.
@@ -564,26 +584,30 @@ async function uidKegiatanProgram(ref: DocumentReference): Promise<string[]> {
  * `kegiatan` (bimbel, penghapusan SEMUA data peserta) menambah uid dari skor, absen, abstrak, koreksi, hadiah, jawaban, dan coba:
  * orang yang membatalkan pendaftaran atau proses yang terputus bisa meninggalkan data itu tanpa dokumen `pendaftar`, dan karena
  * `dataDihapus` kemudian terisi tidak ada lagi yang membersihkannya. `jawaban` (seminar) menambah uid dari jawaban formulir
- * kabar saja. `pendaftar` adalah jumlah dokumen `pendaftar` (yang dilaporkan sebagai `dihapus`).
+ * kabar saja. `penunjuk` (seminar) menambah pemilik `konsultasiSeminar` yang menunjuk program ini: sebelum A-219 penunjuk itu
+ * tertinggal bila pemiliknya membatalkan pendaftaran. `pendaftar` adalah jumlah dokumen `pendaftar` (yang dilaporkan sebagai
+ * `dihapus`).
  */
 export async function uidDataPendaftar(
   db: Firestore,
   pid: string,
-  opsi: { keanggotaan: boolean; kegiatan?: boolean; jawaban?: boolean },
+  opsi: { keanggotaan: boolean; kegiatan?: boolean; jawaban?: boolean; penunjuk?: boolean },
 ): Promise<{ uid: string[]; pendaftar: number }> {
   if (!segmenAman(pid)) throw new Error("programId tidak valid");
   const ref = db.collection(KOLEKSI.program).doc(pid);
-  const [pendaftar, catatan, anggota, kegiatan, jawaban] = await Promise.all([
+  const [pendaftar, catatan, anggota, kegiatan, jawaban, penunjuk] = await Promise.all([
     ref.collection(KOLEKSI.pendaftar).select().get(),
     ref.collection(KOLEKSI.catatanInternal).select().get(),
     opsi.keanggotaan ? db.collection(KOLEKSI.keanggotaan).where("programId", "==", pid).select().get() : null,
     opsi.kegiatan === true ? uidKegiatanProgram(ref) : [],
     opsi.jawaban === true && opsi.kegiatan !== true ? ref.collection(KOLEKSI.jawaban).select("uid").get() : null,
+    opsi.penunjuk === true ? db.collection(KOLEKSI.konsultasiSeminar).where("programId", "==", pid).select().get() : null,
   ]);
   const uid = new Set<string>();
   for (const d of pendaftar.docs) uid.add(d.id);
   for (const d of catatan.docs) uid.add(d.id);
   for (const d of anggota?.docs ?? []) uid.add(d.id);
+  for (const d of penunjuk?.docs ?? []) uid.add(d.id);
   for (const u of kegiatan) uid.add(u);
   for (const d of jawaban?.docs ?? []) {
     const nilai: unknown = d.get("uid");

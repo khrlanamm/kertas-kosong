@@ -5,18 +5,21 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
+import 'package:portal/halaman/admin/admin_shell.dart';
 import 'package:portal/halaman/admin/editor_soal.dart';
 import 'package:portal/halaman/admin/editor_ujian.dart';
 import 'package:portal/rute.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
+import 'package:portal/widget/bilah_aksi.dart';
 
+import '../../bimbel/bantu/bantu_telusur.dart' show kotakPesan;
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
 
 // Editor tryout admin (Pengaturan, Subtes & soal): suntingan Pengaturan bertahan saat pindah tab dan saat editor soal dibuka,
 // tombol Simpan menempel di bawah, dan rute `/admin/ujian/:id` menahan navigasi yang akan membuang suntingan. Rute diambil
-// dari `tabelRute()` aplikasi (tanpa kerangka admin), jadi `onExit` yang diuji sama dengan yang dipakai.
+// dari `tabelRute()` aplikasi (tanpa kerangka admin kecuali diminta), jadi `onExit` yang diuji sama dengan yang dipakai.
 
 const _judulDialog = 'Buang perubahan?';
 const _editor = '/admin/ujian/u1';
@@ -41,13 +44,20 @@ GoRoute _ruteTryout() => tabelRute()
 
 late GoRouter _router;
 
-Future<RepoTryoutPalsu> _pasang(WidgetTester tester, {double lebar = 1280, double tinggi = 800}) async {
+/// [kerangka]: di dalam [AdminShell] seperti di portal, yang Scaffold-nya menggambar pesan bawah.
+Future<RepoTryoutPalsu> _pasang(WidgetTester tester, {double lebar = 1280, double tinggi = 800, bool kerangka = false}) async {
   final repo = RepoTryoutPalsu([_soal()]);
   addTearDown(repo.tutup);
   _router = GoRouter(
     initialLocation: _editor,
     routes: [
-      _ruteTryout(),
+      if (kerangka)
+        ShellRoute(
+          builder: (context, state, child) => AdminShell(lokasi: state.matchedLocation, child: child),
+          routes: [_ruteTryout()],
+        )
+      else
+        _ruteTryout(),
       GoRoute(path: Rute.adminProgram, builder: (context, state) => const Scaffold(body: Text('daftar program'))),
     ],
   );
@@ -119,6 +129,29 @@ void main() {
     expect(find.textContaining('Exception'), findsNothing);
     expect(_penanda(tester).adaDi(_editor), isTrue);
   });
+
+  for (final (lebar, tinggi) in const [(390.0, 844.0), (1280.0, 800.0)]) {
+    testWidgets('pesan tampil di atas bilah Simpan, bukan menutupinya ($lebar x $tinggi)', (tester) async {
+      final repo = await _pasang(tester, lebar: lebar, tinggi: tinggi, kerangka: true);
+      // Setiap simpanan berikutnya ditekan selama pesan sebelumnya masih tampil.
+      Future<void> simpanLalu(Finder pesan, String sebab) async {
+        await tester.tap(_simpan);
+        await tester.pumpAndSettle();
+        expect(pesan, findsOneWidget);
+        final bilah = tester.getTopLeft(find.byType(BilahAksi)).dy;
+        expect(kotakPesan(tester).bottom, lessThanOrEqualTo(bilah), reason: sebab);
+        expect(kotakPesan(tester).bottom, greaterThan(bilah - 40), reason: '$sebab: tepat di atas bilah, bukan di tengah layar');
+      }
+
+      await _ubahJudul(tester, '');
+      await simpanLalu(find.text('Judul tidak boleh kosong.'), 'isian salah');
+      repo.galatPerbarui = Exception('jaringan putus');
+      await _ubahJudul(tester);
+      await simpanLalu(find.textContaining('Gagal menyimpan: '), 'gagal menyimpan');
+      repo.galatPerbarui = null;
+      await simpanLalu(find.text('Pengaturan tersimpan.'), 'tersimpan');
+    });
+  }
 
   testWidgets('suntingan Pengaturan bertahan saat pindah ke tab lain lalu kembali', (tester) async {
     await _pasang(tester);

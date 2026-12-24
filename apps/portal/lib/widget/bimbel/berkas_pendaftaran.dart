@@ -80,7 +80,7 @@ class _DialogBerkasPendaftaranState extends ConsumerState<DialogBerkasPendaftara
       if (snap.hasError) {
         isi = Spanduk(nada: Nada.bahaya, pesan: GalatBimbel.dari(snap.error!).pesan);
       } else if (b == null) {
-        isi = const Memuat(pesan: 'Memuat berkas');
+        isi = const Memuat(pesan: 'Memuat berkas', lambat: false);
       } else if (data == null) {
         isi = const Spanduk(nada: Nada.bahaya, pesan: 'Berkas tidak bisa dibaca.');
       } else if (b.gambar) {

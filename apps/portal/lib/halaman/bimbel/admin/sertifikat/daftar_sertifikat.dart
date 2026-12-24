@@ -185,7 +185,7 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
       child: switch (data) {
         AsyncValue(:final value?) => _isi(value),
         AsyncValue(:final error?) => PesanGalat(GalatBimbel.dari(error).pesan, ulangi: _muatUlang),
-        _ => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat sertifikat')),
+        _ => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat sertifikat', lambat: false)),
       },
     );
   }

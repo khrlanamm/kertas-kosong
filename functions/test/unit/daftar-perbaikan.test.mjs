@@ -42,7 +42,7 @@ describe("programTersembunyi (batal pada program yang tidak terlihat peserta)", 
 
 describe("ENTRI_SISA_BATAL", () => {
   test("seluruh data peserta program itu selain yang sudah diurus transaksi batal (pendaftar, keanggotaan, penghitung) dan pengendali (foto)", () => {
-    assert.deepEqual([...B.ENTRI_SISA_BATAL], ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba"]);
+    assert.deepEqual([...B.ENTRI_SISA_BATAL], ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba", "konsultasiSeminar"]);
     const nama = new Set(S.KOLEKSI_DATA_PER_UID.map((e) => e.nama));
     for (const n of B.ENTRI_SISA_BATAL) assert.ok(nama.has(n), `${n} tidak ada di registri`);
     // Urutan eksekusi mengikuti registri.
@@ -51,9 +51,9 @@ describe("ENTRI_SISA_BATAL", () => {
     assert.ok(!B.ENTRI_SISA_BATAL.includes("profil"));
   });
 
-  test("sama dengan ENTRI_DATA_PESERTA dikurangi pendaftar, keanggotaan, dan foto (peserta yang diterima otomatis tidak boleh tertinggal di papan)", () => {
+  test("sama dengan ENTRI_DATA_PESERTA dikurangi pendaftar, keanggotaan, dan foto (peserta yang diterima otomatis tidak boleh tertinggal di papan), ditambah penunjuk Konsultasi Jurusan", () => {
     const diurusLain = ["pendaftar", "keanggotaan", "foto"];
-    assert.deepEqual([...B.ENTRI_SISA_BATAL].sort(), K.ENTRI_DATA_PESERTA.filter((n) => !diurusLain.includes(n)).sort());
+    assert.deepEqual([...B.ENTRI_SISA_BATAL].sort(), [...K.ENTRI_DATA_PESERTA.filter((n) => !diurusLain.includes(n)), "konsultasiSeminar"].sort());
     // Papan peringkat dibaca dari `skor`; kegiatan peserta dari absen, abstrak, koreksi, dan kunci percobaan (`coba`).
     for (const n of ["skor", "absen", "abstrak", "koreksi", "coba"]) assert.ok(B.ENTRI_SISA_BATAL.includes(n), n);
   });
@@ -68,7 +68,8 @@ describe("ENTRI_SISA_BATAL", () => {
   test("setiap entri bisa dijalankan pelaksana kaskade (rencanaEntri tidak melempar) dan hanya menyentuh data program itu", () => {
     const rencana = K.rencanaEntri({ hanya: B.ENTRI_SISA_BATAL });
     assert.equal(rencana.length, B.ENTRI_SISA_BATAL.length);
-    for (const e of rencana) assert.ok(K.jalurMemuat(e.jalur, "pid"), `${e.nama} dibatasi ke program itu`);
+    // `konsultasiSeminar/{uid}` satu dokumen per akun: pelaksana menghapusnya hanya bila `programId`-nya program yang dibatalkan.
+    for (const e of rencana) if (e.nama !== "konsultasiSeminar") assert.ok(K.jalurMemuat(e.jalur, "pid"), `${e.nama} dibatasi ke program itu`);
   });
 });
 
@@ -108,7 +109,7 @@ describe("bersihkanSetelahBatal", () => {
     assert.equal(uid, "uid-1");
     assert.deepEqual(
       { ...opsi, hanya: [...opsi.hanya] },
-      { programId: "prog-1", hanya: ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba"], penghitung: false },
+      { programId: "prog-1", hanya: ["catatanInternal", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba", "konsultasiSeminar"], penghitung: false },
     );
   });
 

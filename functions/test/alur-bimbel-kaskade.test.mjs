@@ -523,6 +523,40 @@ describe("keluarProgram", () => {
     assert.equal((await penghitung(pid)).tentor, 3);
   });
 
+  test("seminar: keluar boleh dengan status apa pun, juga setelah hadir (A-219); jawaban, sertifikat, dan penunjuk Konsultasi Jurusan ikut hilang, bimbelnya utuh", async () => {
+    const [seminar, bimbel] = [idBaru("kl-seminar"), idBaru("kl-seminar-bimbel")];
+    const [hadir, ditolak] = [await alur.akun("kl-seminar-hadir"), await alur.akun("kl-seminar-ditolak")];
+    await tulis(`program/${seminar}`, { jenis: "seminar", judul: "Seminar", status: "selesai", buka: T(Date.now() - 9 * HARI), tutup: T(Date.now() - HARI), seleksi: "manual", jumlahPendaftar: 2 });
+    const semai = (uid, isi) => tulis(`program/${seminar}/pendaftar/${uid}`, { ...DASAR.pendaftarSeminar, uid, programId: seminar, ...isi });
+    await semai(hadir.uid, { status: "diterima", hadir: { waktu: T(Date.now() - HARI), cara: "qr", olehUid: null } });
+    await semai(ditolak.uid, { status: "ditolak" });
+    await tulis(`program/${seminar}/jawaban/k-1_${hadir.uid}`, { uid: hadir.uid, kabarId: "k-1", isian: {}, dikirim: T(Date.now()), diperbarui: T(Date.now()) });
+    await unggahJawaban(seminar, hadir.uid, "k-1_bukti");
+    const [kodeSeminar, kodeBimbel] = [kodeSertifikatUji(), kodeSertifikatUji()];
+    await semaiSertifikat(kodeSeminar, hadir.uid, seminar);
+    await semaiSertifikat(kodeBimbel, hadir.uid, bimbel);
+    await tulis(`konsultasiSeminar/${hadir.uid}`, { programId: seminar, diperbarui: T(Date.now()) });
+    await semaiProgram(bimbel, { jumlahPendaftar: 1 });
+    await semaiPeserta(bimbel, hadir.uid);
+
+    assert.deepEqual(await hadir.panggil("keluarProgram", { programId: seminar }), { keluar: true });
+    assert.equal(await ada(`program/${seminar}/pendaftar/${hadir.uid}`), false);
+    assert.equal((await koleksi(`program/${seminar}/jawaban`)).length, 0);
+    assert.equal((await bucket.getFiles({ prefix: `jawaban/${seminar}/` }))[0].length, 0);
+    for (const kol of ["sertifikat", "verifikasi", "berkasSertifikat"]) {
+      assert.equal(await ada(`${kol}/${kodeSeminar}`), false, `${kol} seminar`);
+      assert.equal(await ada(`${kol}/${kodeBimbel}`), true, `${kol} bimbel`);
+    }
+    assert.equal(await ada(`konsultasiSeminar/${hadir.uid}`), false);
+    assert.equal((await baca(`program/${seminar}`)).jumlahPendaftar, 1);
+    assert.deepEqual(await jejakPeserta(bimbel, hadir.uid), JEJAK_ADA, "data bimbel, termasuk keanggotaan, utuh");
+    assert.equal((await penghitung(bimbel)).peserta, 1);
+
+    assert.deepEqual(await ditolak.panggil("keluarProgram", { programId: seminar }), { keluar: true });
+    assert.equal(await ada(`program/${seminar}/pendaftar/${ditolak.uid}`), false);
+    assert.equal((await baca(`program/${seminar}`)).jumlahPendaftar, 1, "yang ditolak tidak ikut dihitung");
+  });
+
   test("tidak terdaftar, atau program tidak ada: berhasil tanpa mengubah atau membuat apa pun", async () => {
     const pid = idBaru("kl-kosong");
     const u = await alur.akun("kl-kosong");
@@ -756,7 +790,7 @@ describe("hapusPendaftarProgram", () => {
     periksaKeluaran("hapusPendaftarProgram", hasil);
   });
 
-  test("bimbel setelah berakhir: SEMUA data peserta hilang (retensi butir b); slot, materi, pertemuan, bank soal, dan data profil tetap; penghitung nol", async () => {
+  test("bimbel setelah berakhir: SEMUA data peserta dan nama tim pengajar hilang (retensi butir b); materi, pertemuan, bank soal, dan data profil tetap; penghitung nol", async () => {
     const pid = idBaru("hpp-bimbel");
     const lainProgram = idBaru("hpp-lain");
     const [p1, p2, tentor, fasil, ditolak, di_lain] = await Promise.all(
@@ -769,6 +803,8 @@ describe("hapusPendaftarProgram", () => {
     await semaiStaf(pid, tentor.uid, "tentor");
     await semaiStaf(pid, fasil.uid, "fasilitator");
     await semaiSlot(pid, "A_pu", { tentor: [tentor.uid], fasilitator: [fasil.uid] });
+    await semaiSlot(pid, "B_pu", { tentor: [tentor.uid], fasilitator: [] });
+    await semaiSlot(pid, "B_pk", { tentor: [], fasilitator: [] });
     // Yang BUKAN data peserta dan harus tetap: materi dan tautan Meet tim pengajar, jejak pelaku di pertemuan, butir bank soal.
     await tulis(`program/${pid}/materi/A_pu_1_1`, { ...DASAR.materi, penulisUid: tentor.uid });
     await tulis(`program/${pid}/meet/A_pu_1`, { ...DASAR.meet, diperbaruiOleh: tentor.uid });
@@ -794,7 +830,7 @@ describe("hapusPendaftarProgram", () => {
     await tulis(`program/${pid}/koreksi/k-uid-sisa-koreksi`, { ...DASAR.koreksi, uid: "uid-sisa-koreksi", olehUid: "uid-pengurus-1" });
     await tulis(`program/${pid}/pertemuan/A_pu_2/coba/uid-sisa-coba`, { ...DASAR.coba, uid: "uid-sisa-coba" });
     const jumlahPendaftar = (await koleksi(`program/${pid}/pendaftar`)).length;
-    const slotSebelum = await baca(`program/${pid}/slot/A_pu`);
+    const slotSebelum = await koleksi(`program/${pid}/slot`);
     const materiSebelum = await baca(`program/${pid}/materi/A_pu_1_1`);
     const meetSebelum = await baca(`program/${pid}/meet/A_pu_1`);
     const pertemuanSebelum = await koleksi(`program/${pid}/pertemuan`);
@@ -831,9 +867,15 @@ describe("hapusPendaftarProgram", () => {
       assert.equal(await ada(jalur), false, `sisa kegiatan tanpa pendaftar, catatan, atau keanggotaan ikut dihapus: ${jalur}`);
     }
 
-    // Yang BUKAN data peserta tetap persis: tim pengajar (slot), materi, Meet, dokumen pertemuan, dan bank soal.
-    assert.deepEqual(await baca(`program/${pid}/slot/A_pu`), slotSebelum, "slot (tim pengajar) tidak disentuh");
-    assert.equal((await baca(`program/${pid}/slot/A_pu`)).tentor[0].uid, tentor.uid, "nama tim pengajar tetap");
+    // Nama tim pengajar ikut dihapus dari semua slot (A-219): `retensi` tidak akan memproses program ini lagi. Dokumen slotnya tetap.
+    const slotSesudah = await koleksi(`program/${pid}/slot`);
+    const KOSONG = { tentor: [], tentorUid: [], fasilitator: [], fasilitatorUid: [] };
+    const tanpaJam = ({ diperbarui: _jam, ...sisa }) => sisa;
+    assert.deepEqual(slotSesudah.map(tanpaJam), slotSebelum.map((s) => ({ ...tanpaJam(s), ...KOSONG })), "semua slot kosong, kolom lain tetap");
+    for (const { id, ...s } of slotSesudah) assert.deepEqual(S.periksaBentukDokumen("slot", s, id), [], id);
+    assert.deepEqual(slotSesudah.find((s) => s.id === "B_pk"), slotSebelum.find((s) => s.id === "B_pk"), "slot yang sudah kosong tidak ditulis");
+
+    // Yang BUKAN data peserta tetap persis: materi, Meet, dokumen pertemuan, dan bank soal.
     assert.deepEqual(await baca(`program/${pid}/materi/A_pu_1_1`), materiSebelum, "materi tidak disentuh (penulisUid tetap)");
     assert.equal((await baca(`program/${pid}/materi/A_pu_1_1`)).penulisUid, tentor.uid);
     assert.deepEqual(await baca(`program/${pid}/meet/A_pu_1`), meetSebelum, "tautan Meet tidak disentuh (kolom pelaku tetap)");
@@ -857,7 +899,7 @@ describe("hapusPendaftarProgram", () => {
     assert.equal(programUlang.dataDihapus.toMillis(), pertama);
     assert.deepEqual([programUlang.jumlahPendaftar, programUlang.jumlahTentor, programUlang.jumlahFasilitator], [0, 0, 0]);
     for (const uid of [p1.uid, p2.uid, di_lain.uid]) assert.deepEqual(await jejakPeserta(pid, uid), JEJAK_TIADA, `ulang: ${uid}`);
-    assert.deepEqual(await baca(`program/${pid}/slot/A_pu`), slotSebelum, "ulang: slot tetap");
+    assert.deepEqual(await koleksi(`program/${pid}/slot`), slotSesudah, "ulang: slot tidak ditulis lagi");
     assert.deepEqual(await baca(`program/${pid}/materi/A_pu_1_1`), materiSebelum, "ulang: materi tetap");
     assert.deepEqual(await koleksi(`program/${pid}/pertemuan`), pertemuanSebelum, "ulang: pertemuan tetap");
     assert.equal((await baca(`program/${lainProgram}`)).jumlahPendaftar, 1, "ulang: program lain tidak tersentuh");
@@ -890,6 +932,7 @@ describe("hapusPendaftarProgram", () => {
     const buka = T(Date.now() - 3 * HARI);
     await tulis(`program/${pid}`, { jenis: "seminar", judul: "Seminar", status: "terbit", buka, tutup: T(Date.now() + HARI), seleksi: "otomatis", jumlahPendaftar: 1 });
     await tulis(`program/${pid}/pendaftar/${u.uid}`, { ...DASAR.pendaftarSeminar, uid: u.uid, programId: pid });
+    await tulis(`konsultasiSeminar/${u.uid}`, { programId: pid, diperbarui: T(Date.now()) });
     await gabung(`pengguna/${u.uid}`, SALINAN_PROFIL);
     const g1 = await galatDari(admin.panggil("hapusPendaftarProgram", { programId: pid }));
     assert.equal(g1?.code, "failed-precondition");
@@ -904,6 +947,7 @@ describe("hapusPendaftarProgram", () => {
     await gabung(`program/${pid}`, { tutup: T(Date.now() - 1000) });
     assert.deepEqual(await admin.panggil("hapusPendaftarProgram", { programId: pid }), { dihapus: 1 });
     assert.equal(await ada(`program/${pid}/pendaftar/${u.uid}`), false);
+    assert.equal(await ada(`konsultasiSeminar/${u.uid}`), false, "penunjuk Konsultasi Jurusan ke seminar ini ikut hilang (A-219)");
     const program = await baca(`program/${pid}`);
     assert.equal(program.jumlahPendaftar, 0);
     assert.ok(program.dataDihapus);
@@ -1498,7 +1542,10 @@ describe("redteam: tidak ada jejak setelah hapus", () => {
     for (const [nama, p] of Object.entries(penyemai)) assert.equal(await p.ada(), false, `jejak ${nama} masih ada setelah hapus akun`);
     assert.equal(await ada(`pengguna/${u.uid}`), false, "profil beserta data pendaftaran di profil terhapus");
 
-    const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))];
+    // Penanda akun terhapus (A-219) hanya memuat waktu penghapusan dan disapu `retensi` setelah 1 hari. Selain itu tidak ada jejak.
+    const penanda = `akunDihapus/${u.uid}`;
+    assert.deepEqual(Object.keys(await baca(penanda)), ["pada"]);
+    const sisa = [...(await pindaiFirestore(u.uid)), ...(await pindaiStorage(u.uid))].filter((h) => h.jalur !== penanda);
     const liar = sisa.filter((h) => !diizinkan(h));
     assert.deepEqual(liar, [], `uid masih tersisa di luar daftar putih: ${JSON.stringify(liar)}`);
     // Daftar putih tidak kosong semu: keenam jejak pelaku memang masih ada (dokumen milik orang lain tidak dihapus).
@@ -1770,7 +1817,8 @@ describe("skala", () => {
       assert.equal((await baca(`program/${pid}`)).jumlahTentor, 2, pid);
     }
     assert.equal(await akunHilang(u.uid), true);
-    assert.deepEqual(await pindaiFirestore(u.uid), [], "tidak ada jejak uid di seluruh Firestore");
+    const sisa = (await pindaiFirestore(u.uid)).filter((h) => h.jalur !== `akunDihapus/${u.uid}`);
+    assert.deepEqual(sisa, [], "tidak ada jejak uid di seluruh Firestore selain penanda akun terhapus (A-219)");
   });
 });
 

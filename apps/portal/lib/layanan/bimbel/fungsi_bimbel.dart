@@ -587,7 +587,6 @@ class FungsiBimbel {
       Kontrak.callableAmbilFoto,
       {'aksi': Kontrak.aksiAmbilFotoJawaban, 'programId': programId, 'uid': ?uid, 'qid': qid},
       BatasWaktu.ambilFoto,
-      diam: true,
     ),
   );
 

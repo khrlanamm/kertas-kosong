@@ -202,6 +202,7 @@ Buka langkah **Penempatan**. Langkah ini baru terisi setelah pertemuan dibuat.
 - **Saran penempatan** mengisi sel kosong dengan kandidat yang cocok, mendahulukan orang yang menaruh mapel sel itu di nomor pilihan lebih kecil. Periksa hasilnya; **Batalkan saran** mengembalikan isiannya.
 - Tekan **Simpan penempatan**. Semua perubahan disimpan sekaligus: bila ada yang gagal, tidak ada yang tersimpan. **Buang perubahan** mengembalikan ke yang tersimpan.
 - Peringatan keras (misalnya orang yang belum diterima, atau nama ganda di satu slot) harus dibereskan sebelum menyimpan. Peringatan lunak hanya saran: tentor di lebih dari satu slot, fasilitator memegang lebih dari satu mapel, slot tanpa tentor, atau mapel yang bukan pilihan orangnya.
+- Nama mereka terlihat semua akun portal: nama lengkap bila mengizinkan tampil di tim pengajar, selain itu nama depan dan inisial. Izin itu bisa mereka ubah lewat **Ubah data** selama pendaftaran perannya masih dibuka, dan namanya langsung menyesuaikan tanpa menyimpan penempatan lagi. Bila pendaftarannya sudah ditutup, buka lagi sebentar supaya orangnya bisa mengubahnya.
 - Kelas atau mapel yang sudah dihapus dari **Struktur** tidak ada di tabel. Bila masih berisi orang, kartunya tampil di atas tabel dengan catatan "Tidak ada lagi di struktur, keluarkan orangnya." Hapus orangnya, tekan **Simpan penempatan**, lalu tekan **Selaraskan pertemuan** di langkah **Struktur**.
 
 Menolak atau mengembalikan ke menunggu tentor atau fasilitator yang sudah ditempatkan otomatis mengeluarkannya dari slot.
@@ -313,6 +314,8 @@ Di hari acara:
 
 Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Syaratnya sama dengan pendaftaran biasa: profil lengkap termasuk Foto Profil, status yang diterima, dan semua pertanyaan wajib. Orang yang belum punya akun perlu membuat akun, memverifikasi email, dan melengkapi profil dulu, jadi minta peserta melakukannya sebelum datang. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
 
+Selama absen dibuka, peserta yang sudah salah memasukkan kode belum bisa membatalkan atau menghapus pendaftarannya. Tombolnya bekerja lagi setelah absen ditutup atau kodenya diputar ulang.
+
 Setelah program ditandai selesai, absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
 
 Di beranda siswa, seminar tampil di kartu **Seminar** selama pendaftarannya dibuka atau akan dibuka, dan tetap tampil bagi yang sudah mendaftar sampai program ditandai selesai. Seminar uji coba hanya terlihat oleh admin dan oleh yang sudah mendaftar di sana.
@@ -323,7 +326,7 @@ Batasan saat ini: tidak ada pengingat otomatis untuk menutup absen; absen tertut
 
 ### 10.1 Pemantauan
 
-Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada tautan Meet, sudah ada rekaman, absen pernah dibuka, dan absen terbuka sekarang. Di bawahnya tabel **Kehadiran per pertemuan**:
+Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada tautan Meet (hanya sampai program berakhir), sudah ada rekaman, absen pernah dibuka, dan absen terbuka sekarang. Di bawahnya tabel **Kehadiran per pertemuan**:
 
 - Filter dengan **Fase**, **Kelas**, dan **Mapel**.
 - Tekan **Muat hitungan** untuk membaca jumlah hadir semua pertemuan yang tampil, atau ketuk satu baris untuk memuat satu pertemuan. Hitungan membaca paling banyak 300 absen per pertemuan.
@@ -394,19 +397,19 @@ Mengosongkan tautan di portal tidak menghapus berkas di sumbernya. Siapa pun yan
 
 Masa simpan rekaman di portal yang dijanjikan kebijakan privasi: 12 bulan setelah program berakhir.
 
-> Penurunan otomatis: fungsi terjadwal `retensi` mengosongkan tautan rekaman setiap hari pukul 03:00 WIB, 12 bulan setelah program berakhir. Tombol **Turunkan rekaman** tetap berguna bila rekaman perlu diturunkan lebih awal, dan berkas di Drive atau YouTube tetap harus dihapus sendiri.
+> Penurunan otomatis: fungsi terjadwal `retensi` mengosongkan tautan rekaman setiap hari pukul 03:00 WIB, 12 bulan setelah program berakhir. Tombol **Turunkan rekaman** tetap berguna bila rekaman perlu diturunkan lebih awal; rekaman yang ditempel sesudahnya tetap ikut penurunan otomatis. Berkas di Drive atau YouTube tetap harus dihapus sendiri.
 
 ## 12. Menghapus data peserta setelah masa simpan
 
-Masa simpan data peserta (foto, data pendaftaran dan jawaban berikut berkasnya, catatan internal, kunci keanggotaan, skor, absen, abstrak, koreksi poin, dan hadiah poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya.
+Masa simpan data peserta (foto, data pendaftaran dan jawaban berikut berkasnya, catatan internal, kunci keanggotaan, skor, absen, abstrak, koreksi poin, dan hadiah poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya dan namanya di daftar tim pengajar. Untuk seminar, 2 tahun dihitung sejak pendaftaran atau absennya ditutup, mana yang lebih akhir.
 
 Cara yang tersedia di portal sekarang:
 
 - Per orang: buka panel detail di langkah **Pendaftar**, tekan **Hapus pendaftar**, ketik HAPUS, lalu tekan **Hapus data**. Seluruh data orang itu di program tersebut terhapus, termasuk foto, absen, dan poin.
-- Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), atau **Hapus akun saya** (ketik HAPUS).
+- Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), **Hapus pendaftaran ini** untuk seminar dan pendaftaran lain dengan status apa pun (ketik HAPUS), atau **Hapus akun saya** (ketik HAPUS). Yang menghapus pendaftaran seminarnya ikut kehilangan catatan hadir dan sertifikatnya.
 - Yang tetap ada setelah itu: profil akun orang itu beserta data yang diisinya di Profil (nomor WhatsApp, username Instagram, jenis kelamin, alamat, tanggal lahir, pendidikan, minat) dan Foto Profil, sampai akunnya dihapus; rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
 
-> Penghapusan otomatis: fungsi `retensi` menghapus data peserta setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi, slot, dan bank soal tetap). Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
+> Penghapusan otomatis: fungsi `retensi` menghapus data peserta bimbel dan data pendaftar seminar setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi dan bank soal tetap; nama tentor dan fasilitator di penempatan ikut dihapus). Fungsi yang sama menghapus tautan Meet begitu program bimbel berakhir. Bila kamu memperpanjang program sesudah tanggal berakhirnya lewat, minta fasilitator memasang lagi tautan Meet untuk pertemuan berikutnya. Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
 
 ## 13. Menyalin program ke tahun berikutnya
 

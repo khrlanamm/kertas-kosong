@@ -175,6 +175,17 @@ void main() {
       expect(find.text('4 dari 6'), findsOneWidget);
       expect(find.byType(BarisPertemuan), findsNWidgets(6));
     });
+
+    testWidgets('program berakhir: hitungan Meet tidak tampil, karena tautannya sudah dihapus otomatis (A-219)', (tester) async {
+      await _pasang(tester, repo: _repo(meet: const []), sekarang: DateTime.utc(2028));
+      expect(find.text('Sudah ada tautan Meet'), findsNothing);
+      expect(find.text('0 dari 6'), findsNothing);
+      expect(find.text('Sudah ada rekaman'), findsOneWidget);
+
+      await _pasang(tester, repo: _repo(meet: const []));
+      expect(find.text('Sudah ada tautan Meet'), findsOneWidget, reason: 'program masih berjalan');
+      expect(find.text('0 dari 6'), findsOneWidget);
+    });
   });
 
   group('tabel kehadiran', () {

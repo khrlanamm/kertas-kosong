@@ -78,6 +78,19 @@ class LayananAuth {
     return !perluVerifikasiEmail(akun);
   }
 
+  /// Akun yang sedang masuk masih ada di Firebase Auth? False hanya bila Auth memastikan akunnya sudah dihapus. Galat lain (mis.
+  /// luring) dianggap masih ada, supaya koneksi buruk tidak mengeluarkan siapa pun.
+  Future<bool> masihAda() async {
+    try {
+      await _auth.currentUser?.reload();
+      return true;
+    } on FirebaseAuthException catch (e) {
+      return !const {'user-not-found', 'user-token-expired'}.contains(e.code);
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<void> aturUlangSandi(String email) => _auth.sendPasswordResetEmail(email: email.trim());
 
   /// Keluar dari akun. Semua draf formulir pendaftaran di browser ini dihapus lebih dulu: isinya data pribadi (nama, nomor

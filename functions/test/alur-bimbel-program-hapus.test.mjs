@@ -1121,7 +1121,7 @@ describe("turunkanRekaman", () => {
     assert.equal(await linkDi(pid, "A_pu_2"), "https://drive.google.com/file/d/xyz");
     assert.equal(await linkDi(pid, "B_pk_3"), "https://us02web.zoom.us/rec/share/abc");
     assert.equal(await linkDi("" + pid + "0", "A_pu_1"), "https://youtu.be/lain", "program lain utuh");
-    assert.equal((await alur.baca(`program/${pid}`)).rekamanDiturunkan, undefined, "penanda program hanya untuk seluruh program");
+    assert.equal((await alur.baca(`program/${pid}`)).rekamanDiturunkan, undefined, "penanda program hanya ditulis retensi");
 
     const sesudah = await alur.baca(`program/${pid}/pertemuan/A_pu_1`);
     const { linkRekaman: _a, diperbarui: _b, diperbaruiOleh: _c, ...tetap } = sesudah;
@@ -1141,32 +1141,34 @@ describe("turunkanRekaman", () => {
     assert.equal((await alur.baca(`program/${pid}/pertemuan/A_pu_1`)).diperbarui.toMillis(), setelahPertama);
   });
 
-  test("seluruh program: semua tautan dikosongkan dan program mencatat rekamanDiturunkan dengan jam server", async () => {
+  test("seluruh program: semua tautan dikosongkan; dokumen program tidak berubah, jadi jadwal 12 bulan retensi tetap berjalan (A-219)", async () => {
     const pid = await programRekaman();
-    const sebelum = Date.now();
+    const sebelum = await alur.baca(`program/${pid}`);
     const r = await turunkan(admin, pid);
     assert.deepEqual(r, { diturunkan: 3 });
     assert.deepEqual(S.periksaKeluaran("kelolaProgram", r, "turunkanRekaman"), []);
     for (const id of ["A_pu_1", "A_pu_2", "B_pu_1", "B_pk_3"]) assert.equal(await linkDi(pid, id), "", id);
+    assert.equal((await alur.baca(`program/${pid}/pertemuan/A_pu_1`)).diperbaruiOleh, admin.uid, "pelaku tercatat di pertemuannya");
     const program = await alur.baca(`program/${pid}`);
-    assert.ok(program.rekamanDiturunkan, "rekamanDiturunkan terisi");
-    assert.ok(Math.abs(program.rekamanDiturunkan.toMillis() - sebelum) < 60_000, "memakai jam server");
-    assert.equal(program.status, "selesai", "status tidak berubah");
+    assert.equal(program.rekamanDiturunkan, undefined, "penanda rekamanDiturunkan hanya ditulis retensi");
+    assert.deepEqual(program, sebelum, "dokumen program tidak berubah");
     assert.equal(await linkDi(pid + "0", "A_pu_1"), "https://youtu.be/lain", "program lain utuh");
-    assert.deepEqual(S.periksaBentukDokumen("program", program, pid), []);
   });
 
-  test("seluruh program diulang: 0 pertemuan berubah dan penanda tetap terisi", async () => {
+  test("seluruh program diulang: 0 pertemuan berubah; rekaman yang ditempel di antaranya ikut diturunkan", async () => {
     const pid = await programRekaman();
     await turunkan(admin, pid);
     assert.deepEqual(await turunkan(admin, pid), { diturunkan: 0 });
-    assert.ok((await alur.baca(`program/${pid}`)).rekamanDiturunkan);
+    await dbAdmin.doc(`program/${pid}/pertemuan/A_pu_2`).update({ linkRekaman: "https://youtu.be/baru" });
+    assert.deepEqual(await turunkan(admin, pid), { diturunkan: 1 });
+    assert.equal(await linkDi(pid, "A_pu_2"), "");
   });
 
-  test("seluruh program tanpa pertemuan: 0 dan tetap mencatat penanda", async () => {
+  test("seluruh program tanpa pertemuan: 0 dan tidak ada yang ditulis", async () => {
     const pid = await programRekaman({ adaPertemuan: false });
+    const sebelum = await alur.baca(`program/${pid}`);
     assert.deepEqual(await turunkan(admin, pid), { diturunkan: 0 });
-    assert.ok((await alur.baca(`program/${pid}`)).rekamanDiturunkan);
+    assert.deepEqual(await alur.baca(`program/${pid}`), sebelum);
   });
 
   test("pertemuan yang tidak ada ditolak not-found tanpa mengubah apa pun", async () => {

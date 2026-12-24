@@ -79,7 +79,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
             : const SizedBox.shrink(),
       ),
       body: data.when(
-        loading: () => const Memuat(pesan: 'Memuat pembahasan...'),
+        loading: () => const Memuat(pesan: 'Memuat pembahasan...', lambat: false),
         error: (e, _) => GalatTryout(e, ujianId: widget.ujianId, ulangi: () => ref.invalidate(_pembahasanProvider(widget.ujianId))),
         data: (d) {
           // Daftar subtes berasal dari dokumen tryout; tanpanya halaman tampak kosong.
