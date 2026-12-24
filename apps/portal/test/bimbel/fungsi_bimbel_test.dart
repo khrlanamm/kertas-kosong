@@ -77,12 +77,15 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
   'kelolaProgram.pratinjauHapus': (f, d) => f.pratinjauHapus(d['programId'] as String),
   'kelolaProgram.buatPertemuan': (f, d) => f.buatPertemuan(d['programId'] as String),
   'kelolaProgram.aturJadwal': (f, d) => f.aturJadwal(d['programId'] as String, [
-    for (final p in d['pertemuan'] as List)
+    for (final p in (d['pertemuan'] as List).cast<Map<Object?, Object?>>())
       ItemJadwal(
-        id: (p as Map)['id'] as String,
-        mulai: p['mulaiMs'] == null ? null : DateTime.fromMillisecondsSinceEpoch(p['mulaiMs'] as int),
-        selesai: p['selesaiMs'] == null ? null : DateTime.fromMillisecondsSinceEpoch(p['selesaiMs'] as int),
+        id: p['id']! as String,
+        waktu: _waktuJadwal(p),
         judul: p['judul'] as String?,
+        dasar: switch (p['dasar']) {
+          final Map<Object?, Object?> x => (waktu: _waktuJadwal(x), judul: x['judul'] as String?),
+          _ => null,
+        },
       ),
   ]),
   'kelolaProgram.kesiapan': (f, d) => f.kesiapan(d['programId'] as String),
@@ -637,6 +640,12 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
   'kelolaKabar.sertifikatHapus': (h, o) => expect(h, o['dihapus']),
 };
 
+/// Jam pada satu item `aturJadwal` (atau `dasar`-nya); null bila tidak dikirim.
+WaktuJadwal? _waktuJadwal(Map<Object?, Object?> p) {
+  DateTime? jam(Object? ms) => ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms as int);
+  return p.containsKey('mulaiMs') ? (mulai: jam(p['mulaiMs']), selesai: jam(p['selesaiMs'])) : null;
+}
+
 /// Argumen sembarang untuk memanggil metode saat yang diuji adalah keluarannya.
 final Map<String, Future<Object?> Function(FungsiBimbel f)> dispatcherSembarang = {
   for (final e in dispatcherMasukan.entries)
@@ -1019,11 +1028,22 @@ void main() {
       expect(const KeputusanPendaftar.menunggu('u').keMap(), {'uid': 'u', 'status': 'menunggu', 'kelas': null});
     });
 
-    test('ItemJadwal mengosongkan jadwal dengan null dan memakai milidetik', () {
-      expect(const ItemJadwal(id: 'A_pu_1').keMap(), {'id': 'A_pu_1', 'mulaiMs': null, 'selesaiMs': null});
-      final m = DateTime.fromMillisecondsSinceEpoch(1803862800000);
-      final s = DateTime.fromMillisecondsSinceEpoch(1803870000000);
-      expect(ItemJadwal(id: 'A_pu_1', mulai: m, selesai: s, judul: 'J').keMap(), {'id': 'A_pu_1', 'mulaiMs': 1803862800000, 'selesaiMs': 1803870000000, 'judul': 'J'});
+    test('ItemJadwal mengirim hanya kolom yang diisi, memakai milidetik, dan mengosongkan jadwal dengan null', () {
+      const kosong = (mulai: null, selesai: null);
+      final penuh = (mulai: DateTime.fromMillisecondsSinceEpoch(1803862800000), selesai: DateTime.fromMillisecondsSinceEpoch(1803870000000));
+      expect(const ItemJadwal(id: 'A_pu_1', waktu: kosong).keMap(), {'id': 'A_pu_1', 'mulaiMs': null, 'selesaiMs': null});
+      expect(ItemJadwal(id: 'A_pu_1', waktu: penuh, judul: 'J').keMap(), {'id': 'A_pu_1', 'mulaiMs': 1803862800000, 'selesaiMs': 1803870000000, 'judul': 'J'});
+      expect(ItemJadwal(id: 'A_pu_1', waktu: penuh, dasar: (waktu: kosong, judul: null)).keMap(), {
+        'id': 'A_pu_1',
+        'mulaiMs': 1803862800000,
+        'selesaiMs': 1803870000000,
+        'dasar': {'mulaiMs': null, 'selesaiMs': null},
+      });
+      expect(const ItemJadwal(id: 'A_pu_1', judul: 'J', dasar: (waktu: null, judul: '')).keMap(), {
+        'id': 'A_pu_1',
+        'judul': 'J',
+        'dasar': {'judul': ''},
+      });
     });
   });
 

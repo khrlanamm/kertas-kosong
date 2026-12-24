@@ -42,6 +42,7 @@ class SelJadwal extends StatelessWidget {
       _ringkas,
       if (k.judul.isNotEmpty) 'judul ${k.judul}',
       if (k.berubah) 'belum disimpan',
+      ...k.bentrok,
       if (sorot) 'terkena peringatan bentrok',
     ].join('. ');
     return Semantics(
@@ -94,6 +95,11 @@ class SelJadwal extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(k.judul, style: tema.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    ),
+                  for (final teks in k.bentrok)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Jarak.s1),
+                      child: Text(teks, style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w600)),
                     ),
                   if (k.berubah || sorot)
                     Padding(

@@ -4,21 +4,36 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/jadwal_grid.dart';
 import '../../../../util/waktu.dart';
+import '../../../../widget/spanduk.dart';
 import 'kerangka_dialog.dart';
 import 'model_jadwal.dart';
 import 'pemilih_waktu.dart';
 
-/// Hasil editor sel. [mulai] dan [selesai] null keduanya = kosongkan jadwal. [geser] true: admin memilih "Geser dengan
-/// alasan" (langsung tersimpan lewat dialog geser, bukan perubahan lokal).
+/// Tombol yang ditekan admin di editor sel.
+enum AksiSel {
+  /// "Terapkan" atau "Kosongkan": isian di [HasilEditorSel] menjadi perubahan lokal.
+  terapkan,
+
+  /// "Geser dengan alasan": langsung tersimpan lewat dialog geser, bukan perubahan lokal.
+  geser,
+
+  /// "Pakai yang terbaru": buang isian yang bentrok dengan perubahan orang lain.
+  pakaiTerbaru,
+
+  /// "Tetap pakai isianku": pertahankan isian di atas perubahan orang lain.
+  tetapIsian,
+}
+
+/// Hasil editor sel. [mulai] dan [selesai] null keduanya = kosongkan jadwal.
 class HasilEditorSel {
-  const HasilEditorSel({this.mulai, this.selesai, this.judul = ''}) : geser = false;
+  const HasilEditorSel({this.mulai, this.selesai, this.judul = ''}) : aksi = AksiSel.terapkan;
 
-  const HasilEditorSel.geser() : mulai = null, selesai = null, judul = '', geser = true;
+  const HasilEditorSel.tombol(this.aksi) : mulai = null, selesai = null, judul = '';
 
+  final AksiSel aksi;
   final DateTime? mulai;
   final DateTime? selesai;
   final String judul;
-  final bool geser;
 }
 
 /// Buka editor satu sel jadwal. Null bila dibatalkan.
@@ -143,6 +158,12 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
     });
   }
 
+  Widget _tombolBentrok(String label, AksiSel aksi) => OutlinedButton(
+    style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+    onPressed: () => Navigator.pop(context, HasilEditorSel.tombol(aksi)),
+    child: Text(label),
+  );
+
   void _kosongkan() => Navigator.pop(context, HasilEditorSel(judul: _judul.text.trim()));
 
   void _simpan() => Navigator.pop(context, HasilEditorSel(mulai: _mulaiDt, selesai: _selesaiDt, judul: _judul.text.trim()));
@@ -161,6 +182,21 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.sel.bentrok.isNotEmpty) ...[
+            Spanduk(
+              nada: Nada.peringatan,
+              pesan: widget.sel.bentrok.join('\n'),
+              aksi: Wrap(
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s2,
+                children: [
+                  _tombolBentrok('Pakai yang terbaru', AksiSel.pakaiTerbaru),
+                  _tombolBentrok('Tetap pakai isianku', AksiSel.tetapIsian),
+                ],
+              ),
+            ),
+            const SizedBox(height: Jarak.s4),
+          ],
           TombolIsian(
             label: 'Tanggal',
             nilai: _tanggal == null ? null : teksTanggalKalender(_tanggal!),
@@ -220,7 +256,7 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
               alignment: AlignmentDirectional.centerStart,
               child: OutlinedButton.icon(
                 key: const Key('geser-dengan-alasan'),
-                onPressed: () => Navigator.pop(context, const HasilEditorSel.geser()),
+                onPressed: () => Navigator.pop(context, const HasilEditorSel.tombol(AksiSel.geser)),
                 icon: const Icon(Icons.edit_calendar_outlined),
                 label: const Text('Geser dengan alasan'),
               ),

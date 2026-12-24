@@ -358,6 +358,44 @@
       }
     },
     {
+      "nama": "atur jadwal dengan dasar: jam saja, judul saja, dan sel yang tadinya kosong",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuan": [
+          {
+            "id": "A_pu_1",
+            "mulaiMs": 1803862800000,
+            "selesaiMs": 1803870000000,
+            "dasar": {
+              "mulaiMs": 1803776400000,
+              "selesaiMs": 1803783600000
+            }
+          },
+          {
+            "id": "B_pu_1",
+            "judul": "Latihan soal",
+            "dasar": {
+              "judul": ""
+            }
+          },
+          {
+            "id": "A_ppu_1",
+            "mulaiMs": 1803949200000,
+            "selesaiMs": 1803956400000,
+            "judul": "Pengantar",
+            "dasar": {
+              "mulaiMs": null,
+              "selesaiMs": null,
+              "judul": "PPU Fase 1 Kelas A"
+            }
+          }
+        ]
+      }
+    },
+    {
       "nama": "kesiapan",
       "callable": "kelolaProgram",
       "arah": "masukan",
@@ -3424,6 +3462,47 @@
             "id": "A_pu_1",
             "mulaiMs": -1,
             "selesaiMs": null
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturJadwal: dasar mulai teks",
+      "galat": "dasar.mulaiMs",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuan": [
+          {
+            "id": "A_pu_1",
+            "mulaiMs": null,
+            "selesaiMs": null,
+            "dasar": {
+              "mulaiMs": "08:00",
+              "selesaiMs": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturJadwal: dasar berkunci tak dikenal",
+      "galat": "dasar.diperbaruiMs",
+      "callable": "kelolaProgram",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuan": [
+          {
+            "id": "A_pu_1",
+            "judul": "Pengantar",
+            "dasar": {
+              "judul": "",
+              "diperbaruiMs": 1
+            }
           }
         ]
       }

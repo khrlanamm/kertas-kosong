@@ -53,25 +53,30 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
 
   Map<String, Pertemuan> _peta(List<Pertemuan> daftar) => {for (final p in daftar) p.id: p};
 
-  /// Buang perubahan yang sudah sama dengan data server (sudah tersimpan atau dikembalikan ke semula).
+  /// Buang perubahan yang sudah sama dengan data server, dan perubahan terkirim yang isi servernya sudah berganti (menjadi
+  /// isian itu, atau diubah orang lain lagi sesudahnya).
   void _pangkas(Map<String, Pertemuan> server) {
     _ubahan.removeWhere((id, u) {
       final p = server[id];
       if (p == null) return true;
-      final sama = samaWaktu(u.mulai, p.mulai) && samaWaktu(u.selesai, p.selesai) && u.judul == p.judul;
-      return sama;
+      return u.tersimpan ? u.waktuBasi(p) || u.judulBasi(p) : !keadaanSel(id, p, u).berubah;
     });
   }
 
   bool _hanyaBaca(ProgramBimbel p) => p.status == StatusProgram.selesai || p.status == StatusProgram.dihapus;
 
-  void _setUbahan(String id, DateTime? mulai, DateTime? selesai, String judul) {
-    _ubahan[id] = (mulai: mulai, selesai: selesai, judul: judul, tersimpan: false);
+  void _setUbahan(String id, UbahanSel? ubahan) {
+    if (ubahan == null) {
+      _ubahan.remove(id);
+    } else {
+      _ubahan[id] = ubahan;
+    }
   }
 
   Future<void> _ubahSel(ProgramBimbel program, Fase fase, Map<String, Pertemuan> server, String id) async {
-    final keadaan = keadaanSel(id, server[id], _ubahan[id]);
-    final asli = server[id];
+    final asli = server[id]!;
+    final lama = _ubahan[id];
+    final keadaan = keadaanSel(id, asli, lama);
     final hasil = await tampilkanEditorSel(
       context,
       judulDialog: namaSel(program, id),
@@ -79,15 +84,16 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
       rentangFase: teksRentangFase(fase),
       sel: keadaan,
       // Geser dengan alasan hanya untuk jadwal yang sudah tersimpan dan belum diubah di layar ini.
-      bolehGeser: asli != null && asli.terjadwal && asli.selesai != null && _ubahan[id] == null,
+      bolehGeser: asli.terjadwal && asli.selesai != null && lama == null,
     );
     if (hasil == null || !mounted) return;
-    if (hasil.geser) {
-      if (asli != null) await _geser(program, asli);
-      return;
-    }
+    if (hasil.aksi == AksiSel.geser) return _geser(program, asli);
     setState(() {
-      _setUbahan(id, hasil.mulai, hasil.selesai, hasil.judul);
+      _setUbahan(id, switch (hasil.aksi) {
+        AksiSel.pakaiTerbaru => pakaiYangTerbaru(lama!, asli),
+        AksiSel.tetapIsian => tetapPakaiIsian(lama!, asli),
+        _ => terapkanIsian(asli, lama, mulai: hasil.mulai, selesai: hasil.selesai, judul: hasil.judul),
+      });
       _peringatanServer = const [];
     });
   }
@@ -111,8 +117,10 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     if (usulan == null || usulan.isEmpty || !mounted) return;
     setState(() {
       for (final u in usulan) {
-        final judul = keadaanSel(u.pertemuanId, server[u.pertemuanId], _ubahan[u.pertemuanId]).judul;
-        _setUbahan(u.pertemuanId, u.mulai, u.selesai, judul);
+        final id = u.pertemuanId;
+        final asli = server[id]!;
+        final lama = _ubahan[id];
+        _setUbahan(id, terapkanIsian(asli, lama, mulai: u.mulai, selesai: u.selesai, judul: keadaanSel(id, asli, lama).judul));
       }
       _peringatanServer = const [];
     });
@@ -127,13 +135,18 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
   Future<void> _simpan(ProgramBimbel program, Map<String, Pertemuan> server) async {
     final ids = _idBerubah(server);
     if (ids.isEmpty || _menyimpan) return;
+    final bentrok = [for (final id in ids) if (keadaanSel(id, server[id], _ubahan[id]).bentrok.isNotEmpty) id];
+    if (bentrok.isNotEmpty) {
+      tampilkanPesan(context, '${bentrok.length} sel baru diubah orang lain. Pilih dulu isinya.', galat: true);
+      _sorotSel(bentrok);
+      return;
+    }
     final item = <ItemJadwal>[];
     for (final id in ids) {
       final u = _ubahan[id]!;
-      final p = server[id]!;
       final mulai = u.mulai;
       final selesai = u.selesai;
-      if (mulai != null && selesai != null) {
+      if (u.waktuDiubah && mulai != null && selesai != null) {
         final u2 = uraiPertemuan(id);
         final fase = u2 == null ? null : program.faseNomor(u2.fase);
         final galat = fase == null ? null : periksaWaktu(faseJadwal(fase), mulai, selesai);
@@ -143,7 +156,17 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
           return;
         }
       }
-      item.add(ItemJadwal(id: id, mulai: mulai, selesai: selesai, judul: u.judul == p.judul ? null : u.judul));
+      item.add(
+        ItemJadwal(
+          id: id,
+          waktu: u.waktuDiubah ? (mulai: mulai, selesai: selesai) : null,
+          judul: u.judulDiubah ? u.judul : null,
+          dasar: (
+            waktu: u.waktuDiubah ? (mulai: u.dasarMulai, selesai: u.dasarSelesai) : null,
+            judul: u.judulDiubah ? u.dasarJudul : null,
+          ),
+        ),
+      );
     }
     setState(() => _menyimpan = true);
     final fungsi = ref.read(fungsiBimbelProvider);
@@ -157,7 +180,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         peringatan.addAll(hasil.peringatan);
         for (final it in potong) {
           final u = _ubahan[it.id];
-          if (u != null) _ubahan[it.id] = (mulai: u.mulai, selesai: u.selesai, judul: u.judul, tersimpan: true);
+          if (u != null) _ubahan[it.id] = u.terkirim;
         }
       }
     } catch (e) {
@@ -194,15 +217,15 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     });
   }
 
-  void _sorotBentrok(PeringatanBentrok b) {
-    final ids = b.ids.toSet();
-    final u = b.ids.isEmpty ? null : uraiPertemuan(b.ids.first);
+  /// Sorot sel [ids], buka fase sel pertamanya, dan gulir ke sana.
+  void _sorotSel(List<String> ids) {
+    final u = ids.isEmpty ? null : uraiPertemuan(ids.first);
     setState(() {
-      _sorot = ids;
+      _sorot = ids.toSet();
       if (u != null) _faseNo = u.fase;
     });
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      for (final id in b.ids) {
+      for (final id in ids) {
         final ctx = _kunci[id]?.currentContext;
         if (ctx != null && ctx.mounted) {
           tunjukkanDiLayar(ctx, posisi: 0.3);
@@ -233,11 +256,8 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     final id = widget.programId;
     ref.listen(pertemuanProgramProvider(id), (_, baru) {
       final data = baru.value;
-      if (data == null) return;
-      final peta = _peta(data);
-      if (_ubahan.entries.any((e) => e.value.tersimpan || peta[e.key] == null)) {
-        setState(() => _pangkas(peta));
-      }
+      if (data == null || _ubahan.isEmpty) return;
+      setState(() => _pangkas(_peta(data)));
     });
     final program = ref.watch(programBimbelProvider(id));
     final pertemuan = ref.watch(pertemuanProgramProvider(id));
@@ -329,7 +349,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         DaftarPeringatan(
           peringatan: peringatan,
           teks: (b) => teksBentrok(b, p, slot),
-          padaTekan: _sorotBentrok,
+          padaTekan: (b) => _sorotSel(b.ids),
           sorot: papanSorot,
         ),
         const SizedBox(height: Jarak.s3),

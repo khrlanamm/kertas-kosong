@@ -68,18 +68,31 @@ class KeputusanPendaftar {
   Map<String, Object?> keMap() => {'uid': uid, 'status': status.name, if (kelas != null || kosongkanKelas) 'kelas': kelas};
 }
 
-/// Satu pertemuan pada `kelolaProgram.aturJadwal`. [mulai] dan [selesai] null keduanya mengosongkan jadwal.
+/// Jam mulai dan selesai satu pertemuan. Null keduanya = jadwalnya kosong.
+typedef WaktuJadwal = ({DateTime? mulai, DateTime? selesai});
+
+/// Satu pertemuan pada `kelolaProgram.aturJadwal`. Hanya yang diisi yang dikirim.
 class ItemJadwal {
-  const ItemJadwal({required this.id, this.mulai, this.selesai, this.judul});
+  const ItemJadwal({required this.id, this.waktu, this.judul, this.dasar});
 
   final String id;
-  final DateTime? mulai;
-  final DateTime? selesai;
+
+  /// Null = jam tidak diubah.
+  final WaktuJadwal? waktu;
 
   /// Null = judul tidak diubah.
   final String? judul;
 
-  Map<String, Object?> keMap() => {'id': id, 'mulaiMs': keMs(mulai), 'selesaiMs': keMs(selesai), if (judul != null) 'judul': judul};
+  /// Nilai lama kolom yang dikirim, seperti yang dilihat admin saat mulai mengubahnya. Server menolak bila orang lain sudah
+  /// mengubahnya sejak itu (A-207).
+  final ({WaktuJadwal? waktu, String? judul})? dasar;
+
+  static Map<String, Object?> _kolom(WaktuJadwal? waktu, String? judul) => {
+    if (waktu != null) ...{'mulaiMs': keMs(waktu.mulai), 'selesaiMs': keMs(waktu.selesai)},
+    'judul': ?judul,
+  };
+
+  Map<String, Object?> keMap() => {'id': id, ..._kolom(waktu, judul), if (dasar case final d?) 'dasar': _kolom(d.waktu, d.judul)};
 }
 
 /// Satu penerima pada `kelolaPresensi.hadiahAtur`. [poin] MUTLAK (bukan tambahan); 0 = keluarkan dari kampanye.
