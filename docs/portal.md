@@ -206,7 +206,7 @@ Untuk isian teks, huruf besar/kecil dan spasi berlebih diabaikan.
 
 Seperti UTBK, setiap soal bernilai 1 atau 0 tanpa nilai minus.
 
-Template UTBK-SNBT 2027 (150 soal, 195 menit, tanpa jeda). Literasi Ilmu Pengetahuan menggantikan Literasi dalam Bahasa Indonesia (id subtes tetap `lbi`). SNPMB belum mengumumkan waktu per subtes, jadi pembagian waktu 2026 masih dipakai:
+Template UTBK-SNBT 2027 (160 soal, 195 menit, tanpa jeda), mengikuti [paparan resmi SNPMB 2027](https://files.snpmb.id/web2027/Informasi%20SNPMB%202027.pdf). Literasi Ilmu Pengetahuan menggantikan Literasi dalam Bahasa Indonesia (id subtes tetap `lbi`). SNPMB belum mengumumkan waktu per subtes, jadi pembagian waktu 2026 masih dipakai:
 
 | Subtes | Soal | Waktu |
 |---|---|---|
@@ -214,7 +214,7 @@ Template UTBK-SNBT 2027 (150 soal, 195 menit, tanpa jeda). Literasi Ilmu Pengeta
 | Pengetahuan dan Pemahaman Umum (PPU) | 20 | 15 menit |
 | Pemahaman Bacaan dan Menulis (PBM) | 20 | 25 menit |
 | Pengetahuan Kuantitatif (PK) | 20 | 20 menit |
-| Literasi Ilmu Pengetahuan (LIP) | 20 | 42,5 menit |
+| Literasi Ilmu Pengetahuan (LIP) | 30 | 42,5 menit |
 | Literasi dalam Bahasa Inggris | 20 | 20 menit |
 | Penalaran Matematika | 20 | 42,5 menit |
 
@@ -222,13 +222,62 @@ Pada 2026, PU dibagi lagi menjadi penalaran induktif, deduktif, dan kuantitatif 
 
 ### Skor
 
-Jika hasil diatur tampil segera, jumlah benar dihitung saat subtes dikumpulkan. Jika tidak, jumlah benar tidak ditulis sama sekali sampai tryout ditutup dan admin menekan **Hitung skor**, karena peserta bisa membaca dokumen sesinya sendiri. Admin pun belum melihat jumlah benar selama tryout berjalan, tetapi tetap melihat progres dan pelanggaran.
+Jika hasil diatur tampil segera, jumlah benar, salah, dan kosong dihitung saat subtes dikumpulkan. Jika tidak, jumlah itu tidak ditulis sama sekali sampai tryout ditutup dan skor dihitung, karena peserta bisa membaca dokumen sesinya sendiri. Admin pun belum melihatnya selama tryout berjalan, tetapi tetap melihat progres dan pelanggaran.
 
-**Hitung skor** menghasilkan skor berbobot pada skala 200-1000.
+Setiap tryout memakai satu dari dua metode, dipilih di tab **Pengaturan**. Tryout dari templat UTBK memakai estimasi skala UTBK. Tryout kosong dan tryout sebelum A-189 memakai bobot kesulitan.
 
-Cara menghitung bobot setiap soal: `bobot = 0,1 + 0,9 × (1 - p)`, dengan `p` adalah proporsi peserta yang menjawab benar. Soal yang jarang dijawab benar bernilai lebih tinggi. Ini perkiraan bergaya IRT, bukan IRT resmi SNPMB.
+#### Estimasi skala UTBK (IRT)
 
-Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak dikerjakan bernilai 200, sama dengan lembar kosong, supaya peserta yang hanya mengerjakan sebagian tidak mengungguli peserta yang mengerjakan semuanya.
+Panitia SBMPTN 2018 menjelaskan penilaian UTBK dalam tiga tahap: jawaban dinilai 1 atau 0, karakteristik soal dianalisis dengan Item Response Theory (IRT) dari jawaban semua peserta, lalu skor dihitung dari karakteristik itu ([pernyataan panitia](https://www.suarasurabaya.net/kelanakota/2018/Sistem-Penilaian-Ujian-Tertulis-SBMPTN-2018-Berbeda/)). Model, parameter soal, dan rumus skalanya tidak dipublikasikan, jadi portal hanya bisa meniru caranya. Skor portal adalah estimasi, bukan skor resmi SNPMB.
+
+Cara portal menghitung satu subtes (`functions/src/irt.ts` dan `olahSkor.ts`):
+
+1. Jawaban semua peserta yang memulai subtes disusun menjadi tabel benar dan salah. Jawaban kosong dihitung salah. Lembar yang kosong seluruhnya tidak ikut kalibrasi dan bernilai 200.
+2. Tingkat kesulitan dan daya beda tiap soal diestimasi bersama-sama (MMLE dengan algoritma EM dan prior Bayesian), lalu kemampuan tiap peserta (EAP).
+3. Kemampuan diskalakan ke rata-rata 500 dan simpangan baku 100, dibatasi 200 sampai 800. Angka 500 dan 100 adalah konvensi, bukan angka resmi.
+
+| Peserta subtes | Model | Akibatnya |
+|---|---|---|
+| 100 atau lebih | IRT dua parameter | jumlah benar yang sama bisa mendapat skor sedikit berbeda |
+| 50 sampai 99 | Rasch (satu parameter) | jumlah benar yang sama mendapat skor yang sama |
+| kurang dari 50 | tanpa skor skala | hanya jumlah benar, dan skor rata-rata tryout tidak dihitung |
+
+Skor rata-rata adalah rata-rata semua subtes; subtes yang tidak dimulai bernilai 200.
+
+Cara membacanya:
+
+- Skor relatif terhadap peserta tryout itu. Skor dua tryout tidak bisa dibandingkan langsung, dan 500 berarti rata-rata peserta tryout itu, bukan rata-rata nasional.
+- Galat satu skor subtes biasanya 40 sampai 70 poin, paling besar pada subtes 20 soal. Selisih kecil antarpeserta tidak bermakna.
+
+**Hitung skor** pada metode ini hanya membuat pratinjau yang dibaca admin (`ujian/{id}/olahan/skor`). Peserta belum melihat apa pun sampai admin menekan **Terbitkan skor**. Pratinjau berstatus:
+
+| Status | Arti |
+|---|---|
+| Hijau | tidak ada peringatan |
+| Kuning | bisa diterbitkan, tetapi baca peringatannya dulu |
+| Merah | ada soal yang kuncinya diduga salah, peserta terlalu sedikit, atau perhitungan bermasalah; menerbitkannya butuh konfirmasi ketik |
+
+Skor tidak bisa diterbitkan bila perhitungannya tidak stabil, atau bila kunci dan jawaban berubah sejak pratinjau dibuat. Skor yang sudah terbit tidak berubah saat admin menghitung ulang; yang berubah hanya pratinjaunya. **Tarik skor** menghapus skor dari peserta dan menyisakan jumlah benar. Poin hadiah dan kabar yang sudah dikirim tidak ikut berubah.
+
+Bila hasilnya meragukan, admin menekan **Tahan untuk developer** dan menulis catatan. Developer mengolahnya di komputer:
+
+```sh
+# Simpan matriks jawaban tanpa nama beserta catatan admin
+node functions/scripts/olah-skor.mjs --ujian=<id> --target=produksi --proyek=<id-proyek> --ambil=matriks.json
+# Anulir soal dan hitung ulang, atau pakai skor hasil olahan sendiri; tambahkan --tulis untuk menulis
+node functions/scripts/olah-skor.mjs --ujian=<id> --target=produksi --proyek=<id-proyek> --tanpa-soal=<id,id> --catatan="..."
+node functions/scripts/olah-skor.mjs --ujian=<id> --target=produksi --proyek=<id-proyek> --masuk=hasil.json --catatan="..."
+```
+
+Jalankan `npm --prefix functions run build` dulu, karena skrip memakai hasil kompilasinya. `--tanpa-soal` selalu menghitung dari jawaban asli, jadi sebutkan semua soal yang dianulir, termasuk yang dianulir sebelumnya. Skrip hanya menulis pratinjau baru. Admin tetap yang memeriksa dan menerbitkan.
+
+Menghitung, menerbitkan, menahan, dan menarik skor satu tryout tidak bisa berjalan bersamaan: selagi satu berjalan, yang lain ditolak lewat kunci `ujian/{id}/olahan/kunci`. Kunci dari proses yang mati lepas sendiri sesudah sekitar lima menit.
+
+#### Bobot kesulitan (cara lama)
+
+**Hitung skor** langsung menulis skor pada skala 200-1000 yang terlihat peserta. Bobot setiap soal: `bobot = 0,1 + 0,9 × (1 - p)`, dengan `p` adalah proporsi peserta yang menjawab benar. Ini bukan IRT. Pada simulasi, cara ini lebih jauh dari kemampuan peserta yang sebenarnya daripada estimasi IRT.
+
+Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak dikerjakan bernilai 200, sama dengan lembar kosong, supaya peserta yang hanya mengerjakan sebagian tidak mengungguli peserta yang mengerjakan semuanya. Bila admin membuka ulang subtes seorang peserta, skor rata-ratanya dihapus sampai skor dihitung ulang.
 
 ## 7. Tryout untuk siswa, bantuan, dan pengawasan
 

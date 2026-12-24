@@ -838,7 +838,7 @@ test("soal salinan dinilai benar oleh alur ujian nyata (mulaiSubtes, kumpulkanSu
   };
 
   const hasilBenar = await kerjakan(peserta.benar, benar);
-  assert.deepEqual(hasilBenar.hasil, { semuaSelesai: true, benar: 6, jumlah: 6 });
+  assert.deepEqual(hasilBenar.hasil, { semuaSelesai: true, benar: 6, jumlah: 6, kosong: 0 });
   assert.deepEqual(hasilBenar.mulai.soal.map((x) => x.id), ids.map((id) => `b-${id}`), "urutan soal mengikuti nomor urut salinan");
 
   // Isi yang dikirim ke peserta: bacaan bersama, gambar tersalin, jenis isian, label tabel.
@@ -857,15 +857,15 @@ test("soal salinan dinilai benar oleh alur ujian nyata (mulaiSubtes, kumpulkanSu
   assert.equal((await fetch(urlDiagram)).status, 200);
 
   const hasilSalah = await kerjakan(peserta.salah, salah);
-  assert.deepEqual(hasilSalah.hasil, { semuaSelesai: true, benar: 0, jumlah: 6 });
+  assert.deepEqual(hasilSalah.hasil, { semuaSelesai: true, benar: 0, jumlah: 6, kosong: 0 });
 
   const hasilCampur = await kerjakan(peserta.campur, campur);
-  assert.deepEqual(hasilCampur.hasil, { semuaSelesai: true, benar: 3, jumlah: 6 }, "pg, bs, dan isian teks benar; pgk, angka, dan gambar salah");
+  assert.deepEqual(hasilCampur.hasil, { semuaSelesai: true, benar: 3, jumlah: 6, kosong: 0 }, "pg, bs, dan isian teks benar; pgk, angka, dan gambar salah");
 
   // Acak soal dan pilihan: soal satu bacaan tetap berdampingan dan jawaban per id pilihan tetap dinilai benar.
   await alur.seed((db) => updateDoc(doc(db, `ujian/${u}`), { "pengaturan.acakSoal": true, "pengaturan.acakOpsi": true }));
   const hasilAcak = await kerjakan(peserta.acak, benar);
-  assert.deepEqual(hasilAcak.hasil, { semuaSelesai: true, benar: 6, jumlah: 6 });
+  assert.deepEqual(hasilAcak.hasil, { semuaSelesai: true, benar: 6, jumlah: 6, kosong: 0 });
   const urutan = hasilAcak.mulai.soal.map((x) => x.id);
   assert.equal(Math.abs(urutan.indexOf("b-nl-pg") - urutan.indexOf("b-nl-pgk")), 1, "soal satu bacaan berdampingan");
   assert.deepEqual([...urutan].sort(), ids.map((id) => `b-${id}`).sort());

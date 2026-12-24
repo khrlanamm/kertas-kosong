@@ -95,6 +95,8 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `pengguna/{uid}` | profil: nama, kontak, tanggal lahir, alamat, jenjang pendidikan dan rinciannya, persetujuan, `adaFoto`, `peran` | pemilik, admin | pemilik (bukan `peran`, `email`, `adaFoto`); admin hanya `peran`; `adaFoto` fungsi |
 | `ujian/{ujianId}` | tryout: subtes, jadwal, aturan, `programId` opsional | admin; akun masuk bila terbit | admin |
 | `ujian/{ujianId}/soal/{soalId}` dan `stimulus/{stimulusId}` | soal, kunci, bacaan | admin | admin |
+| `ujian/{ujianId}/olahan/skor` | pratinjau skor tryout yang belum terbit, memuat nama dan skor semua peserta (A-189) | admin | fungsi |
+| `ujian/{ujianId}/olahan/kunci` | kunci sementara selama skor tryout diproses | admin | fungsi |
 | `sesi/{sesiId}` dan `sesi/{sesiId}/pengerjaan/{subtesId}` | sesi tryout dan jawaban | pemilik, admin | fungsi; pemilik hanya jawaban, tanda ragu, dan catatan pengawasan |
 | `keanggotaan/{uid}` | kunci unik satu orang di satu program: `programId`, `peran`, `status`, `kelas`, `mapel`, `nama` | pemilik, admin | fungsi |
 | `program/{pid}` | satu angkatan: jenis, judul, status, buka dan tutup, kuota, seleksi, struktur (`kelas`, `mapel`, `fase`), `poin`, `tampilNama`, `konsultasi`, `pendaftaran` (jenjang yang diterima dan pertanyaan per peran), `berakhir`, panduan, penghitung; seminar: cermin keadaan absen (`absenDibuka`, `absenSampai`, `bukaKe`) | akun sah bila terbit atau selesai; admin semua | fungsi |
@@ -161,7 +163,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | `hapusAkunSaya` | callable | 300 | bawaan | bawaan | bawaan | 10 | bawaan | pemilik menghapus akun dan seluruh datanya |
 | `hapusPendaftarProgram` | callable | 300 | bawaan | bawaan | bawaan | 10 | bawaan | admin menghapus data pendaftar satu program |
 | `hapusProgram` | callable | 540 | 512MiB | bawaan | 1 | 3 | 0 | admin menghapus program beserta datanya |
-| `hitungSkor` | callable | 300 | 512MiB | bawaan | bawaan | 10 | bawaan | admin menutup pengerjaan tryout dan menghitung skor berbobot |
+| `hitungSkor` | callable | 300 | 512MiB | bawaan | bawaan | 10 | bawaan | admin menghitung skor tryout; pada metode estimasi UTBK juga menerbitkan, menahan, dan menarik skor, serta mengunduh matriks jawaban tanpa nama |
 | `hitungUlangSkor` | callable | 300 | 512MiB | bawaan | 1 | 3 | 0 | admin membangun ulang skor peringkat program (berhalaman) |
 | `kelolaAbstrak` | callable | 60 | 256MiB | 1 | 40 | 10 | 0 | peserta mengirim abstrak, peninjau menilai |
 | `kelolaBankSoal` | callable | 300 | 512MiB | 1 | 10 | 5 | 0 | admin menyalin soal bank yang disetujui ke tryout |

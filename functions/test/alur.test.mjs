@@ -122,14 +122,14 @@ test("peserta mengerjakan ujian dari awal sampai selesai", async () => {
   assert.equal(lanjut.jawaban.pu1, "b");
 
   const hasilPu = await siswa.panggil("kumpulkanSubtes", { ujianId: "to1", subtesId: "pu" });
-  assert.deepEqual(hasilPu, { semuaSelesai: false, benar: 2, jumlah: 3 });
+  assert.deepEqual(hasilPu, { semuaSelesai: false, benar: 2, jumlah: 3, kosong: 0 });
   await assert.rejects(siswa.panggil("mulaiSubtes", { ujianId: "to1", subtesId: "pu" }), /sudah selesai/);
   await assert.rejects(updateDoc(ref, { "jawaban.pu3": { p1: true, p2: false } }));
 
   await siswa.panggil("mulaiSubtes", { ujianId: "to1", subtesId: "pm" });
   await updateDoc(doc(siswa.db, `sesi/to1_${uidSiswa}/pengerjaan/pm`), { "jawaban.pm1": "1/2" });
   const hasilPm = await siswa.panggil("kumpulkanSubtes", { ujianId: "to1", subtesId: "pm" });
-  assert.deepEqual(hasilPm, { semuaSelesai: true, benar: 1, jumlah: 1 });
+  assert.deepEqual(hasilPm, { semuaSelesai: true, benar: 1, jumlah: 1, kosong: 0 });
 
   const sesi = (await getDoc(doc(siswa.db, `sesi/to1_${uidSiswa}`))).data();
   assert.equal(sesi.status, "selesai");

@@ -1,4 +1,4 @@
-import '../../data/model.dart' show Ujian;
+import '../../data/model.dart' show MetodeSkor, Ujian;
 import '../../tema.dart' show Nada;
 
 /// Status tryout untuk saringan dan label kartu. Diturunkan dari terbit, waktu buka, dan waktu tutup.
@@ -35,18 +35,35 @@ StatusTryout statusTryout(Ujian u, DateTime sekarang) => !u.terbit
 /// Judul peringatan untuk tryout yang sudah terbit.
 String judulSudahTerbit(Ujian u, DateTime sekarang) => u.sudahTutup(sekarang) ? 'Tryout ini sudah ditutup' : 'Tryout ini sudah terbit';
 
-/// Akibat menambah atau menghapus soal di tryout yang sudah terbit. Aturannya ada di `functions/src/ujian.ts`: `mulaiSubtes`
-/// menetapkan daftar soal peserta, `hitungSkor` menilai atas semua soal subtes, dan nilai yang tersimpan baru berubah saat skor
-/// dihitung ulang.
+/// Akibat menambah atau menghapus soal di tryout yang sudah terbit. Aturannya ada di `functions/src`: `mulaiSubtes` (ujian.ts)
+/// menetapkan daftar soal peserta, dan nilai yang tersimpan baru berubah saat `hitungSkor` (skorTryout.ts) dijalankan lagi.
+/// Metode bobot menilai atas semua soal subtes; metode IRT hanya atas soal yang disajikan ke peserta itu.
 String akibatUbahSoal(Ujian u, DateTime sekarang, {bool tambah = false, bool hapus = false}) {
   final tutup = u.sudahTutup(sekarang);
+  final irt = u.pengaturan.metodeSkor == MetodeSkor.irt;
   return [
     if (tambah)
-      tutup
-          ? 'Soal tambahan dihitung tidak dijawab bagi semua peserta, sehingga nilainya bisa turun.'
-          : 'Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya, tetapi tetap dihitung di nilainya.',
+      switch ((irt, tutup)) {
+        (false, true) => 'Soal tambahan dihitung tidak dijawab bagi semua peserta, sehingga nilainya bisa turun.',
+        (false, false) => 'Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya, tetapi tetap dihitung di nilainya.',
+        (true, true) => 'Soal tambahan tidak memengaruhi skor, karena tidak pernah tampil ke peserta.',
+        (true, false) => 'Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya, dan tidak dihitung di skor mereka.',
+      },
     if (hapus) 'Soal yang dihapus tidak ikut dinilai saat skor dihitung.',
     if (hapus && !tutup) 'Peserta yang sedang mengerjakan masih melihatnya sampai halamannya dimuat ulang.',
-    if (u.skorDihitung != null) 'Skor sudah dihitung: tekan "Hitung ulang skor" di tab Hasil supaya perubahan ini masuk ke nilai.',
+    if (u.skorDihitung != null)
+      irt
+          ? 'Skor sudah terbit: tekan "Hitung ulang skor" di tab Hasil, lalu terbitkan lagi supaya perubahan ini masuk ke skor peserta.'
+          : 'Skor sudah dihitung: tekan "Hitung ulang skor" di tab Hasil supaya perubahan ini masuk ke nilai.',
   ].join(' ');
+}
+
+/// Langkah berikutnya bila peserta tryout belum punya skor rata-rata (bantuan "dari tryout" di hadiah dan kabar).
+String pesanBelumAdaSkor(Ujian u) {
+  if (u.skorDihitung != null && u.skorMetode == MetodeSkor.irt) {
+    return 'Skor sudah terbit, tetapi tanpa skor rata-rata karena ada subtes yang pesertanya terlalu sedikit.';
+  }
+  return u.pengaturan.metodeSkor == MetodeSkor.irt
+      ? 'Di halaman Hasil tryout, hitung skor dan periksa pratinjaunya, lalu tekan Terbitkan skor.'
+      : 'Hitung skor dulu di halaman Hasil tryout.';
 }

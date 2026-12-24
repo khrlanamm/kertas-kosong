@@ -125,9 +125,18 @@ export function jawabanBenar(soal: Pick<Soal, "tipe" | "kunci" | "pernyataan">, 
   }
 }
 
+/** Apakah peserta tidak mengisi apa pun. Tabel yang baru terisi sebagian bukan kosong, tetapi salah. */
+export function jawabanKosong(jawaban: unknown): boolean {
+  if (jawaban === undefined || jawaban === null) return true;
+  if (typeof jawaban === "string") return jawaban.trim() === "";
+  return typeof jawaban === "object" && Object.keys(jawaban).length === 0;
+}
+
 export interface HasilSubtes {
   benar: number;
   jumlah: number;
+  /** Tidak dijawab. Salah = jumlah - benar - kosong. */
+  kosong: number;
   /** soalId -> benar/salah */
   rincian: Record<string, boolean>;
 }
@@ -135,12 +144,14 @@ export interface HasilSubtes {
 export function nilaiSubtes(soal: Soal[], jawaban: Record<string, unknown>): HasilSubtes {
   const rincian: Record<string, boolean> = {};
   let benar = 0;
+  let kosong = 0;
   for (const s of soal) {
     const ok = jawabanBenar(s, jawaban[s.id]);
     rincian[s.id] = ok;
     if (ok) benar++;
+    else if (jawabanKosong(jawaban[s.id])) kosong++;
   }
-  return { benar, jumlah: soal.length, rincian };
+  return { benar, jumlah: soal.length, kosong, rincian };
 }
 
 /** Skor terendah pada skala UTBK, sama dengan lembar kosong. */

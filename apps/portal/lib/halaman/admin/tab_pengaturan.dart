@@ -361,8 +361,9 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                     ),
                     SwitchListTile(
                       title: const Text('Tampilkan jumlah benar segera'),
-                      subtitle: const Text(
-                        'Jika mati, jumlah benar baru ada setelah tryout ditutup dan admin menekan Hitung skor. '
+                      subtitle: Text(
+                        'Jika mati, jumlah benar baru ada setelah tryout ditutup dan admin '
+                        '${_atur.metodeSkor == MetodeSkor.irt ? 'menerbitkan skor' : 'menekan Hitung skor'}. '
                         'Selama tryout berjalan, admin juga belum melihatnya.',
                       ),
                       value: _atur.hasilSegera,
@@ -375,6 +376,38 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                   ],
                 ),
               ),
+              const SizedBox(height: 20),
+              Text('Metode skor', style: tema.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Card(
+                child: RadioGroup<MetodeSkor>(
+                  groupValue: _atur.metodeSkor,
+                  onChanged: (v) {
+                    if (v != null && v != _atur.metodeSkor) _tandai(() => _atur = _atur.salin(metodeSkor: v));
+                  },
+                  child: Column(
+                    children: [
+                      for (final m in MetodeSkor.values)
+                        RadioListTile<MetodeSkor>(
+                          key: ValueKey('metode-skor-${m.name}'),
+                          value: m,
+                          title: Text(m.label),
+                          subtitle: Text(switch (m) {
+                            MetodeSkor.irt => 'Skala 200-800 seperti UTBK. Kamu memeriksa pratinjau dulu, lalu menerbitkannya. Perlu minimal 50 peserta per subtes.',
+                            MetodeSkor.bobot => 'Skala 200-1000. Soal yang jarang dijawab benar bernilai lebih, dan skor langsung tampil ke peserta.',
+                          }),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (u.skorDihitung != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Skor yang sekarang tampil ke peserta memakai ${u.skorMetode.label}. Perubahan metode berlaku saat kamu menekan Hitung ulang skor di tab Hasil.',
+                  style: tema.textTheme.bodySmall,
+                ),
+              ],
               const SizedBox(height: 20),
               Text('Peserta', style: tema.textTheme.titleMedium),
               const SizedBox(height: 8),

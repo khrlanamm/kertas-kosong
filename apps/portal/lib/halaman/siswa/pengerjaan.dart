@@ -336,9 +336,14 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       return;
     }
     final tertinggal = _antrean.length;
+    // Dibaca sebelum menunggu server: `ref` tidak boleh dipakai lagi bila halaman sudah dilepas.
+    final skorDiproses = ref.read(ujianProvider(widget.ujianId)).value?.pengaturan.metodeSkor == MetodeSkor.irt;
     try {
       final hasil = await ref.read(fungsiProvider).kumpulkanSubtes(widget.ujianId, widget.subtesId);
-      final teksHasil = hasil.benar != null ? ' Hasil: ${hasil.benar} dari ${hasil.jumlah} benar.' : '';
+      final teksHasil = [
+        if (hasil.benar != null) ' Hasil: ${HasilSubtes(benar: hasil.benar!, jumlah: hasil.jumlah ?? 0, kosong: hasil.kosong).rincian}.',
+        if (skorDiproses) ' Skor diproses setelah tryout ditutup.',
+      ].join();
       final pesan = !otomatis
           ? 'Subtes dikumpulkan.'
           : sebab == 'pelanggaran'
@@ -384,6 +389,8 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
 
   @override
   Widget build(BuildContext context) {
+    // Dipantau supaya sudah termuat saat subtes dikumpulkan, juga bila halaman ini dibuka langsung dari alamatnya.
+    ref.watch(ujianProvider(widget.ujianId).select((u) => u.value?.pengaturan.metodeSkor));
     final data = _data;
     // Galat dan subtes tanpa soal: bilah atas dengan tombol kembali ke detail tryout, bukan layar buntu.
     Widget buntu(String pesan, {VoidCallback? ulangi}) => Scaffold(

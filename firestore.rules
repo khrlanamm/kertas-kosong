@@ -392,6 +392,12 @@ service cloud.firestore {
       match /stimulus/{stimulusId} {
         allow read, write: if admin();
       }
+
+      // Pratinjau skor yang belum terbit (A-189): hanya server yang menulis.
+      match /olahan/{olahanId} {
+        allow read: if admin();
+        allow write: if false;
+      }
     }
 
     // Sesi ujian ditulis oleh Cloud Functions. Peserta hanya membaca miliknya sendiri.

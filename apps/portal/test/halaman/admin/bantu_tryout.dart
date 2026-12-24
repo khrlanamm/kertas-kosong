@@ -73,6 +73,22 @@ class RepoTryoutPalsu implements Repo {
     pembaruan.add(data);
   }
 
+  /// Tryout yang dibuat lewat [buatUjian].
+  final List<({String judul, List<Subtes> subtes, PengaturanUjian pengaturan})> dibuat = [];
+
+  @override
+  Future<String> buatUjian({
+    required String judul,
+    required List<Subtes> subtes,
+    required DateTime buka,
+    required DateTime tutup,
+    required String uid,
+    PengaturanUjian pengaturan = const PengaturanUjian(acakOpsi: true),
+  }) async {
+    dibuat.add((judul: judul, subtes: subtes, pengaturan: pengaturan));
+    return 'baru';
+  }
+
   @override
   Future<bool> adaPeserta(String ujianId) async => pesertaAda;
 

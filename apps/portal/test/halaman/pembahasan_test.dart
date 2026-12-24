@@ -38,7 +38,7 @@ class _FungsiPalsu implements LayananFungsi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<void> _pasang(WidgetTester tester, {double lebar = 390, double tinggi = 844, double skala = 1.0}) async {
+Future<void> _pasang(WidgetTester tester, {double lebar = 390, double tinggi = 844, double skala = 1.0, DateTime? skorDihitung, Sesi? sesi}) async {
   aturLayar(tester, lebar, tinggi);
   final ujian = Ujian(
     id: 'u1',
@@ -50,6 +50,8 @@ Future<void> _pasang(WidgetTester tester, {double lebar = 390, double tinggi = 8
       Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200),
       Subtes(id: 'pu', nama: 'Penalaran Umum', singkatan: 'PU', durasiDetik: 1200),
     ],
+    skorDihitung: skorDihitung,
+    skorMetode: MetodeSkor.irt,
   );
   await tester.pumpWidget(
     ProviderScope(
@@ -57,7 +59,8 @@ Future<void> _pasang(WidgetTester tester, {double lebar = 390, double tinggi = 8
       overrides: [
         fungsiProvider.overrideWithValue(_FungsiPalsu()),
         ujianProvider.overrideWith((ref, id) => Stream.value(ujian)),
-        sesiProvider.overrideWith((ref, id) => const AsyncData<Sesi?>(null)),
+        sesiProvider.overrideWith((ref, id) => AsyncData<Sesi?>(sesi)),
+        detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 5, 3))),
       ],
       child: MaterialApp(builder: skalaBuilder(skala), home: const HalamanPembahasan(ujianId: 'u1')),
     ),
@@ -69,6 +72,14 @@ Finder _nomor(String id) => find.byKey(ValueKey('nomor-$id'));
 Finder _isi(int i) => find.textContaining('Pertanyaan pk $i.', findRichText: true);
 
 void main() {
+  testWidgets('hasil subtes: jumlah selalu tampil, skor hanya sesudah terbit', (tester) async {
+    const sesi = Sesi(id: 'u1_x', uid: 'x', ujianId: 'u1', selesai: true, hasil: {'pk': HasilSubtes(benar: 6, jumlah: 12, kosong: 1, skor: 512.3)});
+    await _pasang(tester, sesi: sesi);
+    expect(find.text('6 benar, 5 salah, 1 kosong'), findsOneWidget);
+    await _pasang(tester, sesi: sesi, skorDihitung: DateTime.utc(2027, 5, 2, 4));
+    expect(find.text('6 benar, 5 salah, 1 kosong · skor 512'), findsOneWidget);
+  });
+
   testWidgets('kotak nomor memuat hasil tiap soal di subtes terpilih', (tester) async {
     final semantik = tester.ensureSemantics();
     await _pasang(tester);

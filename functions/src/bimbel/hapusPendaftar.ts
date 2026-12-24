@@ -5,6 +5,7 @@ import type { Bucket } from "./kaskadeUid.js";
 import { programBerakhir, type ProgramPeran } from "./peran.js";
 import { muatProgram, ms } from "./program/umum.js";
 import { periksaMasukan } from "./skema.js";
+import { hapusOlahanProgram } from "../skorTryout.js";
 
 /** Penghapusan data pendaftar ditolak: kode HttpsError dan pesan kontrak. */
 export interface GalatHapusPendaftar {
@@ -47,7 +48,7 @@ export interface OpsiHapusDataPendaftar {
  * (`retensi/jalankan.ts`). Pemanggil WAJIB memeriksa dulu bahwa penghapusan layak (`periksaBolehHapusPendaftar` untuk admin,
  * jadwal `retensi` untuk pekerjaan terjadwal); fungsi ini tidak memeriksa jam atau status.
  *
- * Bimbel: SEMUA data peserta per uid (`ENTRI_DATA_PESERTA`), foto seluruh program (termasuk foto yatim), tiga penghitung diatur
+ * Bimbel: SEMUA data peserta per uid (`ENTRI_DATA_PESERTA`), foto seluruh program (termasuk foto yatim), pratinjau skor tryout program (`hapusOlahanProgram`), tiga penghitung diatur
  * ulang ke 0, lalu `dataDihapus` diisi (nilai pertama dipertahankan bila `program.dataDihapus` sudah terisi). Seminar: hanya
  * PII pendaftar (`ENTRI_PII_PENDAFTAR`, termasuk jawaban formulir kabar), berkas `foto/{pid}/` (berkas jawaban pendaftaran, A-128), dan
  * penghitung pendaftar. Keduanya menyapu seluruh berkas jawaban program (`jawaban/{pid}/`). `program` adalah isi dokumen program yang dibaca pemanggil;
@@ -78,6 +79,9 @@ export async function hapusDataPendaftarProgram(
   await hapusFotoProgram(ref.id, opsi.bucket);
   // Berkas jawaban formulir yang yatim (mis. unggahan yang transaksinya gagal) ikut tersapu, bimbel maupun seminar.
   await hapusBerkasJawabanProgram(ref.id, opsi.bucket);
+
+  // Pratinjau skor tryout menyalin nama dan sekolah peserta (A-189). Tryout juga bisa dikaitkan ke seminar.
+  await hapusOlahanProgram(db, ref.id);
 
   const penghitung: Record<string, number> = bimbel ? { jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0 } : { jumlahPendaftar: 0 };
   await ref.update({ ...penghitung, ...(program.dataDihapus ? {} : { dataDihapus: FieldValue.serverTimestamp() }) });

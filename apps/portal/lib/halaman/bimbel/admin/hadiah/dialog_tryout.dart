@@ -11,6 +11,7 @@ import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/peringkat_tryout.dart';
 import '../../../../widget/umum.dart';
+import '../../../admin/status_tryout.dart' show pesanBelumAdaSkor;
 import 'susunan_hadiah.dart';
 
 /// Hasil bantuan "Ambil dari tryout": tryout asal dan penerima terpilih (poin sama untuk semua, catatan peringkatnya).
@@ -100,7 +101,7 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
       data: (daftar) {
         final calon = calonDariTryout(urutkanSesiTryout(daftar), widget.peserta);
         if (calon.isEmpty) {
-          return const Kosong(ikon: Icons.calculate_outlined, judul: 'Belum ada skor', pesan: 'Hitung skor dulu di halaman Hasil tryout.');
+          return Kosong(ikon: Icons.calculate_outlined, judul: 'Belum ada skor', pesan: pesanBelumAdaSkor(ujian));
         }
         if (_terisiUntuk != ujian.id) {
           _terisiUntuk = ujian.id;

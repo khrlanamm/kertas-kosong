@@ -8,6 +8,7 @@ import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../widget/konten.dart';
 import '../../../../widget/umum.dart';
+import '../../../admin/status_tryout.dart' show pesanBelumAdaSkor;
 import 'susunan_kabar.dart';
 
 /// Dialog **Sisipkan peringkat tryout**: pilih tryout milik program [programId] dan jumlah teratas (bawaan 10), lalu
@@ -85,7 +86,7 @@ class _DialogPeringkatTryoutState extends ConsumerState<_DialogPeringkatTryout> 
           else if (sesi != null && sesi.hasError && !sesi.hasValue)
             PesanGalat(GalatBimbel.dari(sesi.error!).pesan)
           else if (daftar != null && !adaSkor)
-            const Kosong(ikon: Icons.calculate_outlined, judul: 'Belum ada skor', pesan: 'Hitung skor dulu di halaman Hasil tryout.')
+            Kosong(ikon: Icons.calculate_outlined, judul: 'Belum ada skor', pesan: pesanBelumAdaSkor(terpilih!))
           else if (tabel != null)
             Container(
               padding: const EdgeInsets.all(Jarak.s3),

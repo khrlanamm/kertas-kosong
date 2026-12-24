@@ -622,6 +622,15 @@ for (const [K, jalurKoleksi, jalurDok, jalurBaru, dataBaru] of [
   }
 }
 
+// ujian/*/olahan (A-189): pratinjau skor yang belum terbit. Admin membaca; tidak ada klien yang menulis.
+for (const a of SEMUA) {
+  kasus("ujian/olahan", a, "get", admin(a), baca("ujian/u1/olahan/skor"));
+  kasus("ujian/olahan", a, "list limit 300", admin(a), daftar("ujian/u1/olahan", batas(300)));
+  kasus("ujian/olahan", a, "create", false, buat("ujian/u1/olahan/lain", { versi: "x" }), { tulis: true });
+  kasus("ujian/olahan", a, "update", false, ubah("ujian/u1/olahan/skor", { keadaan: "terbit" }), { tulis: true });
+  kasus("ujian/olahan", a, "delete", false, hapus("ujian/u1/olahan/skor"), { tulis: true });
+}
+
 // ---------------------------------------------------------------------------------------------
 // Serangan: pertemuan (kolom terlarang, jam klien, batas fasilitator, program berakhir)
 

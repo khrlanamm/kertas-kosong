@@ -1,7 +1,7 @@
 import { getFirestore, Timestamp, FieldValue, type Transaction, type DocumentReference } from "firebase-admin/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 import { idDokumen, wajibTerverifikasi } from "./akses.js";
-import { acakDaftar, acakSoal, nilaiSubtes, skorBerbobot, skorRataSesi, type Soal } from "./penilaian.js";
+import { acakDaftar, acakSoal, nilaiSubtes, type Soal } from "./penilaian.js";
 import { instansi } from "./profil.js";
 
 const db = () => getFirestore();
@@ -13,7 +13,7 @@ interface Subtes {
   durasiDetik: number;
 }
 
-interface Ujian {
+export interface Ujian {
   judul: string;
   status: "draf" | "terbit";
   buka: Timestamp;
@@ -27,6 +27,8 @@ interface Ujian {
     urutanBebas?: boolean;
     tampilkanHasil?: "segera" | "setelahTutup";
     tampilkanPembahasan?: boolean;
+    /** Kosong = `bobot` (tryout sebelum A-189). */
+    metodeSkor?: "irt" | "bobot";
     pengawasan?: { aktif?: boolean; batasPelanggaran?: number; layarPenuh?: boolean };
   };
 }
@@ -42,7 +44,7 @@ interface Pengguna {
   s2?: unknown;
 }
 
-interface Pengerjaan {
+export interface Pengerjaan {
   uid: string;
   ujianId: string;
   subtesId: string;
@@ -58,9 +60,9 @@ interface Pengerjaan {
   jejak?: string[];
 }
 
-type HasilSesi = { benar: number; jumlah: number; skor?: number; pelanggaran?: number };
+export type HasilSesi = { benar: number; jumlah: number; kosong?: number; skor?: number; pelanggaran?: number };
 
-interface Sesi {
+export interface Sesi {
   uid: string;
   ujianId: string;
   nama: string;
@@ -79,9 +81,9 @@ const AKSI_PENGERJAAN = ["tambahWaktu", "bukaUlang", "ulangAwal"] as const;
 type AksiPengerjaan = (typeof AKSI_PENGERJAAN)[number];
 
 /** Waktu tenggang untuk jawaban yang tersimpan tepat saat waktu habis. */
-const TENGGANG_MS = 5_000;
+export const TENGGANG_MS = 5_000;
 
-function wajibMasuk(req: CallableRequest): string {
+export function wajibMasuk(req: CallableRequest): string {
   if (!req.auth) throw new HttpsError("unauthenticated", "Silakan masuk terlebih dahulu.");
   return req.auth.uid;
 }
@@ -92,7 +94,7 @@ async function ambilPengguna(uid: string): Promise<Pengguna> {
   return snap.data() as Pengguna;
 }
 
-async function wajibAdmin(uid: string): Promise<Pengguna> {
+export async function wajibAdmin(uid: string): Promise<Pengguna> {
   const pengguna = await ambilPengguna(uid);
   if (pengguna.peran !== "admin") throw new HttpsError("permission-denied", "Hanya admin yang boleh melakukan ini.");
   return pengguna;
@@ -110,7 +112,7 @@ function urutkanSoal(soal: Soal[]): Soal[] {
   return [...soal].sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0));
 }
 
-function bacaSoal(snap: FirebaseFirestore.QuerySnapshot): Soal[] {
+export function bacaSoal(snap: FirebaseFirestore.QuerySnapshot): Soal[] {
   return urutkanSoal(snap.docs.map((d) => ({ ...(d.data() as Omit<Soal, "id">), id: d.id })));
 }
 
@@ -133,7 +135,7 @@ function soalUntukPeserta(soal: Soal, urutanOpsi?: string[]) {
 }
 
 /** Field dokumen sesi yang diturunkan dari hasil dan pelanggaran per subtes. */
-function ringkasanSesi(hasil: Record<string, HasilSesi>, pelanggaranSubtes: Record<string, number>) {
+export function ringkasanSesi(hasil: Record<string, HasilSesi>, pelanggaranSubtes: Record<string, number>) {
   return {
     hasil,
     pelanggaranSubtes,
@@ -146,7 +148,7 @@ function ringkasanSesi(hasil: Record<string, HasilSesi>, pelanggaranSubtes: Reco
  * Tutup satu pengerjaan dan catat hasilnya ke dokumen sesi. Dipanggil di dalam transaksi.
  *
  * Peserta bisa membaca dokumen sesi dan pengerjaannya sendiri, jadi hasil yang belum boleh dilihat
- * tidak ditulis sama sekali. `hitungSkor` mengisinya setelah tryout ditutup. Rincian benar/salah per
+ * tidak ditulis sama sekali. `hitungSkor` (skorTryout.ts) mengisinya setelah tryout ditutup. Rincian benar/salah per
  * soal tidak pernah ditulis, karena bisa dipakai menyusun kunci jawaban.
  */
 function tutupPengerjaan(
@@ -166,7 +168,7 @@ function tutupPengerjaan(
   const semuaSelesai = ujian.subtes.every((s) => subtesSelesai.includes(s.id));
   const hasilSesi: Record<string, HasilSesi> =
     ujian.pengaturan?.tampilkanHasil === "segera"
-      ? { ...(sesi.hasil ?? {}), [kerja.subtesId]: { benar: hasil.benar, jumlah: hasil.jumlah, pelanggaran: kerja.pelanggaran ?? 0 } }
+      ? { ...(sesi.hasil ?? {}), [kerja.subtesId]: { benar: hasil.benar, jumlah: hasil.jumlah, kosong: hasil.kosong, pelanggaran: kerja.pelanggaran ?? 0 } }
       : (sesi.hasil ?? {});
   const pelanggaranSubtes = { ...(sesi.pelanggaranSubtes ?? {}), [kerja.subtesId]: kerja.pelanggaran ?? 0 };
   tx.update(refSesiUjian, {
@@ -176,7 +178,7 @@ function tutupPengerjaan(
     status: semuaSelesai ? "selesai" : "berlangsung",
     ...(semuaSelesai ? { selesai: FieldValue.serverTimestamp() } : {}),
   });
-  return { benar: hasil.benar, jumlah: hasil.jumlah, semuaSelesai };
+  return { benar: hasil.benar, jumlah: hasil.jumlah, kosong: hasil.kosong, semuaSelesai };
 }
 
 /**
@@ -189,7 +191,7 @@ export function pesertaTryoutProgram(status: unknown, peran: unknown): boolean {
   return peran === undefined || peran === null || peran === "" || peran === "peserta";
 }
 
-async function bacaUjian(ujianId: string): Promise<Ujian> {
+export async function bacaUjian(ujianId: string): Promise<Ujian> {
   const snap = await db().doc(`ujian/${ujianId}`).get();
   if (!snap.exists) throw new HttpsError("not-found", "Ujian tidak ditemukan.");
   return snap.data() as Ujian;
@@ -377,7 +379,7 @@ export const kumpulkanSubtes = onCall(async (req) => {
     const kerja = snapKerja.data() as Pengerjaan;
     if (kerja.selesai) {
       const h = sesi.hasil?.[subtesId];
-      return { benar: h?.benar ?? 0, jumlah: h?.jumlah ?? 0, semuaSelesai: sesi.status === "selesai" };
+      return { benar: h?.benar ?? 0, jumlah: h?.jumlah ?? 0, kosong: h?.kosong ?? 0, semuaSelesai: sesi.status === "selesai" };
     }
     const soal = bacaSoal(await tx.get(soalSubtes(ujianId, subtesId)));
     return tutupPengerjaan(tx, refKerja, kerja, soal, refSesiUjian, sesi, ujian);
@@ -386,7 +388,7 @@ export const kumpulkanSubtes = onCall(async (req) => {
   const tampilkan = ujian.pengaturan?.tampilkanHasil === "segera";
   return {
     semuaSelesai: hasil.semuaSelesai,
-    ...(tampilkan ? { benar: hasil.benar, jumlah: hasil.jumlah } : {}),
+    ...(tampilkan ? { benar: hasil.benar, jumlah: hasil.jumlah, kosong: hasil.kosong } : {}),
   };
 });
 
@@ -433,85 +435,6 @@ export const pembahasan = onCall(async (req) => {
     })),
     stimulus: Object.fromEntries(snapStimulus.docs.map((d) => [d.id, { judul: d.get("judul") ?? "", teks: d.get("teks") ?? "" }])),
   };
-});
-
-/**
- * Admin: tutup pengerjaan yang waktunya sudah habis, nilai ulang semua jawaban dengan kunci terbaru,
- * lalu hitung skor berbobot (skala 200-1000) per subtes.
- */
-export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, async (req) => {
-  const uid = wajibMasuk(req);
-  await wajibAdmin(uid);
-  const ujianId = idDokumen(req.data?.ujianId, "ujianId");
-  const ujian = await bacaUjian(ujianId);
-  if (Date.now() < ujian.tutup.toMillis()) {
-    throw new HttpsError("failed-precondition", "Skor dihitung setelah ujian ditutup, supaya peserta yang masih mengerjakan tidak terganggu.");
-  }
-
-  const [snapSesi, snapSoal] = await Promise.all([
-    db().collection("sesi").where("ujianId", "==", ujianId).get(),
-    db().collection(`ujian/${ujianId}/soal`).get(),
-  ]);
-  const soal = bacaSoal(snapSoal);
-  const sesiPeserta = snapSesi.docs.filter((d) => d.get("uji") !== true);
-  const sekarang = Date.now();
-
-  const kerjaPerSesi = await Promise.all(sesiPeserta.map((d) => d.ref.collection("pengerjaan").get()));
-
-  // Semua janji BulkWriter ditunggu: penulisan yang gagal harus menggagalkan panggilan, bukan hilang diam-diam.
-  const penulis = db().bulkWriter();
-  const tulisan: Promise<unknown>[] = [];
-  const hasilBaru: Record<string, Record<string, HasilSesi>> = {};
-  const statistik: Record<string, { peserta: number; rataSkor: number }> = {};
-
-  for (const subtes of ujian.subtes) {
-    const soalSubtesIni = soal.filter((s) => s.subtesId === subtes.id);
-    const ids = soalSubtesIni.map((s) => s.id);
-    const peserta: { sesiId: string; rincian: Record<string, boolean>; benar: number; pelanggaran: number }[] = [];
-
-    sesiPeserta.forEach((sesiDoc, i) => {
-      const kerjaDoc = kerjaPerSesi[i].docs.find((d) => d.id === subtes.id);
-      if (!kerjaDoc) return;
-      const kerja = kerjaDoc.data() as Pengerjaan;
-      const sudahHabis = kerja.selesai || kerja.batas.toMillis() + TENGGANG_MS <= sekarang;
-      if (!sudahHabis) return;
-      const hasil = nilaiSubtes(soalSubtesIni.filter((s) => kerja.soalIds.includes(s.id)), kerja.jawaban ?? {});
-      tulisan.push(penulis.update(kerjaDoc.ref, { selesai: true }));
-      peserta.push({ sesiId: sesiDoc.id, rincian: hasil.rincian, benar: hasil.benar, pelanggaran: kerja.pelanggaran ?? 0 });
-    });
-
-    const { skor } = skorBerbobot(peserta.map((p) => p.rincian), ids);
-    peserta.forEach((p, i) => {
-      hasilBaru[p.sesiId] ??= {};
-      hasilBaru[p.sesiId][subtes.id] = { benar: p.benar, jumlah: ids.length, skor: skor[i], pelanggaran: p.pelanggaran };
-    });
-    statistik[subtes.id] = {
-      peserta: peserta.length,
-      rataSkor: skor.length ? Math.round((skor.reduce((a, b) => a + b, 0) / skor.length) * 100) / 100 : 0,
-    };
-  }
-
-  for (const sesiDoc of sesiPeserta) {
-    const hasil = hasilBaru[sesiDoc.id] ?? {};
-    const selesaiSemua = ujian.subtes.every((s) => hasil[s.id]);
-    const pelanggaranSubtes = Object.fromEntries(Object.entries(hasil).map(([id, h]) => [id, h.pelanggaran ?? 0]));
-    tulisan.push(
-      penulis.update(sesiDoc.ref, {
-        ...ringkasanSesi(hasil, pelanggaranSubtes),
-        subtesSelesai: Object.keys(hasil),
-        subtesAktif: null,
-        skorRata: skorRataSesi(ujian.subtes.map((s) => s.id), hasil),
-        status: selesaiSemua ? "selesai" : sesiDoc.get("status"),
-      }),
-    );
-  }
-  tulisan.push(penulis.update(db().doc(`ujian/${ujianId}`), { skorDihitung: FieldValue.serverTimestamp(), statistik }));
-  // `allSettled`: tunggu SEMUA penulisan selesai (juga yang gagal) sebelum melapor, lalu lempar galat pertama.
-  const hasilTulis = await Promise.allSettled([...tulisan, penulis.close()]);
-  const gagal = hasilTulis.find((h): h is PromiseRejectedResult => h.status === "rejected");
-  if (gagal) throw gagal.reason;
-
-  return { peserta: sesiPeserta.length, statistik };
 });
 
 /**
@@ -568,6 +491,8 @@ export const aturPengerjaan = onCall(async (req) => {
       subtesSelesai: (sesi.subtesSelesai ?? []).filter((id) => id !== subtesId),
       status: "berlangsung",
       selesai: FieldValue.delete(),
+      // Rata-rata lama memuat subtes yang sekarang dikerjakan lagi.
+      skorRata: FieldValue.delete(),
       riwayatAdmin: riwayat,
     };
 

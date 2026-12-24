@@ -2,6 +2,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { wajibMasuk } from "./akses.js";
+import { hapusDariOlahan } from "./skorTryout.js";
 
 const db = () => getFirestore();
 
@@ -16,7 +17,7 @@ function akunSudahHilang(galat: unknown): boolean {
  * Urutan: (1) tolak admin; (2) kaskade per-uid untuk SEMUA program dan bagian global (registri 8.10: pendaftar dengan
  * penghitung, keanggotaan, skor, absen, abstrak, koreksi, catatan internal, coba, keluar dari slot, kolom pelaku,
  * bank soal, gambar soal bank `bank/{uid}/` yang tidak lagi dirujuk butir yang dipertahankan, foto pendaftar, foto formal akun
- * `fotoAkun/{uid}/`); (3) `sesi` tryout; (4) profil `pengguna`; (5) akun Auth; (6) sapuan akhir: sisa pendaftar, profil
+ * `fotoAkun/{uid}/`); (3) baris pratinjau skor (`ujian/{id}/olahan/skor`) dan `sesi` tryout; (4) profil `pengguna`; (5) akun Auth; (6) sapuan akhir: sisa pendaftar, profil
  * yang hidup lagi, status baca kabar, `foto/*`, dan `fotoAkun/{uid}/` (A-144). Akun Auth dihapus paling akhir, supaya pengguna masih bisa mengulang bila ada langkah
  * yang gagal.
  *
@@ -37,7 +38,11 @@ export const hapusAkunSaya = onCall({ timeoutSeconds: 300 }, async (req) => {
   await hapusDataUid(db(), uid, { programId: null });
 
   const sesi = await db().collection("sesi").where("uid", "==", uid).get();
+  // Pratinjau skor memuat nama peserta. Dibersihkan sebelum sesinya, supaya panggilan ulang masih tahu tryout mana saja.
+  await Promise.all(sesi.docs.map((d) => hapusDariOlahan(db(), d.get("ujianId"), uid)));
   await Promise.all(sesi.docs.map((d) => db().recursiveDelete(d.ref)));
+  // Sekali lagi: pratinjau yang ditulis di antara dua langkah di atas masih memuat peserta ini.
+  await Promise.all(sesi.docs.map((d) => hapusDariOlahan(db(), d.get("ujianId"), uid)));
   await refPengguna.delete();
 
   try {

@@ -52,6 +52,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
     final ujian = ujianAsync.value;
     final data = ref.watch(_pembahasanProvider(widget.ujianId));
     final sesi = ref.watch(sesiProvider(widget.ujianId)).value;
+    final sekarang = ref.watch(detakProvider).value ?? DateTime.now();
 
     return Scaffold(
       appBar: AppBar(
@@ -86,6 +87,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
           final daftar = d.soal.where((s) => s.subtesId == pilihan && (!_hanyaSalah || !s.benar)).toList();
           final semuaDiSubtes = d.soal.where((s) => s.subtesId == pilihan).toList();
           final hasil = pilihan == null ? null : sesi?.hasil[pilihan];
+          final skor = ujian.skorTampil(sekarang) ? hasil?.skor : null;
           return ListView(
             controller: _gulir,
             children: [
@@ -119,7 +121,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
                       children: [
                         if (hasil != null)
                           Label(
-                            '${hasil.benar} dari ${hasil.jumlah} benar${hasil.skor != null ? ' · skor ${hasil.skor!.toStringAsFixed(0)}' : ''}',
+                            '${hasil.rincian}${skor == null ? '' : ' · skor ${skor.toStringAsFixed(0)}'}',
                             nada: Nada.info,
                           ),
                         FilterChip(

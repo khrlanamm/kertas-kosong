@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../data/model.dart';
+import '../data/olahan_skor.dart';
 import 'aliran_dokumen.dart';
 import 'batas_tulis.dart';
 
@@ -61,12 +62,17 @@ class Repo {
 
   Stream<Ujian?> pantauUjian(String id) => pantauDokumen(_ujian.doc(id)).map((d) => d.exists ? Ujian.dariDok(d) : null);
 
+  /// Pratinjau skor (hanya admin yang boleh membaca); null bila skor belum pernah dihitung dengan metode IRT.
+  Stream<OlahanSkor?> pantauOlahanSkor(String ujianId) =>
+      pantauDokumen(_ujian.doc(ujianId).collection('olahan').doc('skor')).map((d) => d.exists ? OlahanSkor.dariMap(d.data()) : null);
+
   Future<String> buatUjian({
     required String judul,
     required List<Subtes> subtes,
     required DateTime buka,
     required DateTime tutup,
     required String uid,
+    PengaturanUjian pengaturan = const PengaturanUjian(acakOpsi: true),
   }) async {
     final data = {
       'judul': judul,
@@ -75,7 +81,7 @@ class Repo {
       'buka': Timestamp.fromDate(buka),
       'tutup': Timestamp.fromDate(tutup),
       'subtes': subtes.map((s) => s.keMap()).toList(),
-      'pengaturan': const PengaturanUjian(acakOpsi: true).keMap(),
+      'pengaturan': pengaturan.keMap(),
       'jumlahSoal': {for (final s in subtes) s.id: 0},
       'dibuatOleh': uid,
       'dibuat': FieldValue.serverTimestamp(),

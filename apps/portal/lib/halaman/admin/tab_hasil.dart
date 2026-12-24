@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/model.dart';
+import '../../data/olahan_skor.dart';
 import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/fungsi.dart';
@@ -16,6 +17,7 @@ import '../../widget/saringan.dart';
 import '../../widget/umum.dart';
 import 'dialog_darurat.dart';
 import 'kartu_pembahasan.dart';
+import 'olahan_skor/kartu_olahan_skor.dart';
 
 /// Saringan peserta di tabel hasil.
 enum _SaringHasil {
@@ -83,8 +85,19 @@ class _TabHasilState extends ConsumerState<TabHasil> {
     });
   }
 
+  bool get _irt => widget.ujian.pengaturan.metodeSkor == MetodeSkor.irt;
+
   /// Teks penjelasan cara skor dihitung (dialog ikon info).
-  String _penjelasanSkor() =>
+  String _penjelasanSkor() => _irt ? _penjelasanIrt() : _penjelasanBobot();
+
+  String _penjelasanIrt() =>
+      '${widget.ujian.pengaturan.hasilSegera ? 'Sebelum skor terbit, tabel menampilkan jumlah benar.' : 'Jumlah benar baru muncul setelah skor diterbitkan, supaya hasil tidak bisa dibaca peserta.'} '
+      'Skor meniru cara penilaian UTBK (IRT): dihitung dari pola jawaban semua peserta, dengan rata-rata 500 dan rentang 200-800. '
+      'Subtes yang tidak dikerjakan bernilai 200, dan subtes dengan peserta kurang dari 50 tidak mendapat skor.\n\n'
+      'Ini perkiraan, bukan skor resmi SNPMB. Skor membandingkan peserta di tryout ini saja, jadi skor Tryout 1 dan Tryout 2 tidak '
+      'bisa dibandingkan langsung. Selisih skor yang kecil tidak banyak berarti.';
+
+  String _penjelasanBobot() =>
       '${widget.ujian.pengaturan.hasilSegera ? 'Sebelum skor dihitung, tabel menampilkan jumlah benar.' : 'Jumlah benar baru muncul setelah tryout ditutup dan skor dihitung, supaya hasil tidak bisa dibaca peserta.'} '
       'Skor berbobot memberi nilai lebih pada soal yang jarang dijawab benar, dengan skala 200-1000 seperti laporan UTBK. '
       'Subtes yang tidak dikerjakan bernilai 200. Ini perkiraan, bukan IRT resmi.';
@@ -99,20 +112,33 @@ class _TabHasilState extends ConsumerState<TabHasil> {
     ),
   );
 
-  Future<void> _hitung() async {
+  Future<void> _hitung(OlahanSkor? olahan) async {
     final ya = await konfirmasi(
       context,
       judul: 'Hitung skor?',
-      isi:
-          'Semua jawaban dinilai ulang dengan kunci terbaru, lalu skor berbobot (200-1000) dihitung dari tingkat kesulitan '
-          'tiap soal. Proses ini bisa diulang kapan saja, misalnya setelah memperbaiki kunci.',
+      isi: _irt
+          ? [
+              'Semua jawaban dinilai dengan kunci terbaru, lalu pratinjau skornya muncul di halaman ini. Skor peserta tidak berubah '
+                  'sampai kamu menerbitkannya.',
+              if (olahan?.keadaan == KeadaanOlahan.ditahan) 'Pratinjau yang sedang ditahan akan diganti, termasuk catatannya.',
+              if (olahan?.dariDeveloper ?? false) 'Hasil olahan developer akan diganti dengan hitungan portal.',
+            ].join(' ')
+          : 'Semua jawaban dinilai ulang dengan kunci terbaru, lalu skor berbobot (200-1000) dihitung dari tingkat kesulitan '
+                'tiap soal. Proses ini bisa diulang kapan saja, misalnya setelah memperbaiki kunci.',
       ya: 'Hitung',
     );
-    if (!ya) return;
+    if (!ya || !mounted) return;
     setState(() => _menghitung = true);
     try {
-      final n = await ref.read(fungsiProvider).hitungSkor(widget.ujian.id);
-      if (mounted) tampilkanPesan(context, 'Skor $n peserta sudah dihitung.');
+      final hasil = await ref.read(fungsiProvider).hitungSkor(widget.ujian.id);
+      if (mounted) {
+        tampilkanPesan(
+          context,
+          hasil.pratinjau
+              ? 'Pratinjau skor ${hasil.peserta} peserta siap. Periksa dulu, lalu terbitkan.'
+              : 'Skor ${hasil.peserta} peserta sudah dihitung.',
+        );
+      }
     } catch (e) {
       if (mounted) tampilkanPesan(context, pesanGalat(e), galat: true);
     } finally {
@@ -161,6 +187,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
     final sesi = ref.watch(sesiUjianProvider(u.id));
     final sekarang = ref.watch(detakProvider).value ?? DateTime.now();
     final tutup = u.sudahTutup(sekarang);
+    final olahan = _irt ? ref.watch(olahanSkorProvider(u.id)).value : null;
 
     return sesi.when(
       loading: () => const Memuat(pesan: 'Memuat hasil'),
@@ -201,17 +228,21 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                   children: [
                     Label('${daftar.length} peserta', warna: Warna.tinta),
                     Label('$selesai selesai', nada: Nada.sukses),
-                    if (u.skorDihitung != null) Label('Skor dihitung ${formatTanggalSingkat(u.skorDihitung!)}', nada: Nada.info),
+                    if (u.skorDihitung != null)
+                      Label(
+                        'Skor ${u.skorMetode == MetodeSkor.irt ? 'terbit' : 'dihitung'} ${formatTanggalSingkat(u.skorDihitung!)}',
+                        nada: Nada.info,
+                      ),
                   ],
                 ),
                 Tooltip(
                   message: tutup ? '' : 'Bisa dihitung setelah tryout ditutup (${formatTanggalSingkat(u.tutup)}).',
                   child: FilledButton.icon(
-                    onPressed: tutup && !_menghitung && daftar.isNotEmpty ? _hitung : null,
+                    onPressed: tutup && !_menghitung && daftar.isNotEmpty ? () => _hitung(olahan) : null,
                     icon: _menghitung
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.calculate_outlined),
-                    label: Text(u.skorDihitung == null ? 'Hitung skor' : 'Hitung ulang skor'),
+                    label: Text(u.skorDihitung == null && olahan == null ? 'Hitung skor' : 'Hitung ulang skor'),
                   ),
                 ),
                 OutlinedButton.icon(
@@ -225,6 +256,16 @@ class _TabHasilState extends ConsumerState<TabHasil> {
               ],
             ),
             const SizedBox(height: 16),
+            if (_irt && daftar.isNotEmpty) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: SizedBox(width: double.infinity, child: KartuOlahanSkor(ujian: u, tutup: tutup, menghitung: _menghitung)),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             Align(
               alignment: Alignment.centerLeft,
               child: ConstrainedBox(

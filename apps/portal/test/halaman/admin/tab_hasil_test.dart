@@ -4,11 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
+import 'package:portal/data/olahan_skor.dart';
 import 'package:portal/data/providers.dart';
+import 'package:portal/halaman/admin/olahan_skor/kartu_olahan_skor.dart';
 import 'package:portal/halaman/admin/tab_hasil.dart';
 
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
+import 'olahan_contoh.dart';
 
 // Tab Hasil tryout: kolom "#" tetap peringkat walau tabel diurutkan ulang, cari nama atau sekolah, chip "Belum selesai" dan
 // "Ada pelanggaran" berhitungan, penjelasan skor di balik ikon info, dan galat ramah dengan Coba lagi.
@@ -35,7 +38,7 @@ final _tiga = [
   _sesi('s-ani', 'Ani', 'SMA Satu', selesai: true, skor: 700, benar: 15),
 ];
 
-Future<void> _pasang(WidgetTester tester, {List<Override>? sumber, double lebar = 1280, double tinggi = 900, double skala = 1.0}) async {
+Future<void> _pasang(WidgetTester tester, {List<Override>? sumber, Ujian? ujian, double lebar = 1280, double tinggi = 900, double skala = 1.0}) async {
   aturLayar(tester, lebar, tinggi);
   await tester.pumpWidget(
     ProviderScope(
@@ -45,7 +48,7 @@ Future<void> _pasang(WidgetTester tester, {List<Override>? sumber, double lebar 
         detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 5, 3))),
         ...(sumber ?? [sesiUjianProvider.overrideWith((ref, id) => Stream.value(_tiga))]),
       ],
-      child: MaterialApp(builder: skalaBuilder(skala), home: Scaffold(body: TabHasil(ujian: _ujian))),
+      child: MaterialApp(builder: skalaBuilder(skala), home: Scaffold(body: TabHasil(ujian: ujian ?? _ujian))),
     ),
   );
   await tester.pumpAndSettle();
@@ -132,6 +135,90 @@ void main() {
     expect(find.textContaining('Ini perkiraan, bukan IRT resmi.'), findsOneWidget);
     await _ketuk(tester, find.widgetWithText(FilledButton, 'Tutup'));
     expect(find.textContaining('Skor berbobot'), findsNothing);
+  });
+
+  group('metode IRT', () {
+    // Sebelum terbit, sesi hanya memuat jumlah benar.
+    const sesiTanpaSkor = Sesi(
+      id: 's1',
+      uid: 'uid-1',
+      ujianId: 'u1',
+      nama: 'Ani',
+      selesai: true,
+      hasil: {'pu': HasilSubtes(benar: 21, jumlah: 30, kosong: 2), 'pk': HasilSubtes(benar: 9, jumlah: 20, kosong: 0)},
+      totalBenar: 30,
+    );
+
+    Future<FungsiSkorPalsu> pasang(WidgetTester tester, {Map<String, Object?>? olahan, Ujian? ujian}) async {
+      final fungsi = FungsiSkorPalsu();
+      await _pasang(
+        tester,
+        tinggi: 4000,
+        ujian: ujian ?? ujianIrt(),
+        sumber: [
+          sesiUjianProvider.overrideWith((ref, id) => Stream.value(const [sesiTanpaSkor])),
+          olahanSkorProvider.overrideWith((ref, id) => Stream.value(olahan == null ? null : OlahanSkor.dariMap(olahan))),
+          fungsiProvider.overrideWithValue(fungsi),
+        ],
+      );
+      return fungsi;
+    }
+
+    testWidgets('Hitung skor membuat pratinjau dulu; tabel hanya memuat jumlah benar', (tester) async {
+      final fungsi = await pasang(tester);
+      expect(find.byType(KartuOlahanSkor), findsOneWidget);
+      expect(find.text('21/30'), findsOneWidget);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Hitung skor'));
+      expect(find.textContaining('Skor peserta tidak berubah sampai kamu menerbitkannya.'), findsOneWidget);
+      expect(find.textContaining('skor berbobot'), findsNothing);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Hitung'));
+      expect(fungsi.panggilan, ['hitung u1']);
+      expect(find.text('Pratinjau skor 25 peserta siap. Periksa dulu, lalu terbitkan.'), findsOneWidget);
+    });
+
+    testWidgets('penjelasan skor menyebut perkiraan dan perbandingan antartryout', (tester) async {
+      await pasang(tester);
+      await _ketuk(tester, find.byTooltip('Cara skor dihitung'));
+      expect(find.textContaining('bukan skor resmi SNPMB'), findsOneWidget);
+      expect(find.textContaining('skor Tryout 1 dan Tryout 2 tidak bisa dibandingkan langsung'), findsOneWidget);
+      expect(find.textContaining('Skor berbobot'), findsNothing);
+    });
+
+    testWidgets('hitung ulang memperingatkan bila mengganti pratinjau yang ditahan atau olahan developer', (tester) async {
+      await pasang(tester, olahan: olahanContoh(lain: {'keadaan': 'ditahan', 'catatanTahan': 'x'}));
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Hitung ulang skor'));
+      expect(find.textContaining('Pratinjau yang sedang ditahan akan diganti'), findsOneWidget);
+
+      await pasang(tester, olahan: olahanContoh(lain: {'sumber': 'developer'}));
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Hitung ulang skor'));
+      expect(find.textContaining('Hasil olahan developer akan diganti'), findsOneWidget);
+    });
+
+    testWidgets('sudah terbit: labelnya terbit, bukan dihitung', (tester) async {
+      await pasang(
+        tester,
+        ujian: ujianIrt(skorDihitung: DateTime.utc(2027, 5, 2, 4)),
+        olahan: olahanContoh(lain: {'keadaan': 'terbit', 'terbit': {'versi': 'v2'}}),
+      );
+      expect(find.textContaining('Skor terbit 2 Mei 2027'), findsOneWidget);
+      expect(find.textContaining('Skor dihitung 2 Mei'), findsNothing);
+    });
+  });
+
+  testWidgets('metode bobot: tanpa kartu pratinjau, Hitung skor langsung menulis skor', (tester) async {
+    final fungsi = FungsiSkorPalsu()..pratinjau = false;
+    await _pasang(
+      tester,
+      sumber: [
+        sesiUjianProvider.overrideWith((ref, id) => Stream.value(_tiga)),
+        fungsiProvider.overrideWithValue(fungsi),
+      ],
+    );
+    expect(find.byType(KartuOlahanSkor), findsNothing);
+    await _ketuk(tester, find.widgetWithText(FilledButton, 'Hitung skor'));
+    expect(find.textContaining('skor berbobot (200-1000)'), findsOneWidget);
+    await _ketuk(tester, find.widgetWithText(FilledButton, 'Hitung'));
+    expect(find.text('Skor 25 peserta sudah dihitung.'), findsOneWidget);
   });
 
   testWidgets('belum ada peserta: tanpa kolom cari', (tester) async {

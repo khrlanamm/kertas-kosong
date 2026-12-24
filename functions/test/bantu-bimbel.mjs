@@ -481,6 +481,7 @@ export function dokumenSeed() {
   d.push(["ujian/u1", { judul: "Tryout contoh", status: "terbit" }]);
   d.push(["ujian/u1/soal/s1", { subtesId: "pu", urutan: 1, tipe: "pg", teks: "Soal contoh", opsi: [{ id: "A", teks: "Satu" }], kunci: "A" }]);
   d.push(["ujian/u1/stimulus/st1", { subtesId: "pu", judul: "Bacaan", teks: "Teks bacaan contoh" }]);
+  d.push(["ujian/u1/olahan/skor", { versi: "v1", keadaan: "pratinjau", skor: [{ uid: "pesertaA", nama: "Contoh", rata: 500 }] }]);
   return d;
 }
 

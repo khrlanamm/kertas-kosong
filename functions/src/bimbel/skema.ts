@@ -4450,6 +4450,8 @@ export const MATRIKS_AKSES = {
   "program/{pid}/rahasia": baris(X, X, X, X, X, X, X, X),
   bank_soal: baris(X, X, X, X, X, sel("sendiri", "sendiri", "buat dan ubah milik sendiri"), X, sel("semua", "langsung")),
   "ujian/{id}/soal|stimulus": baris(X, X, X, X, X, X, X, sel("semua", "langsung", "tidak berubah dari rules lama")),
+  // Pratinjau skor tryout (A-189): skor yang belum terbit, ditulis hanya oleh hitungSkor.
+  "ujian/{id}/olahan": baris(X, X, X, X, X, X, X, sel("semua")),
   "storage:foto/**": baris(X, X, X, X, X, X, X, X),
   // Foto formal akun (A-141): hanya server (Admin SDK); pemilik membaca dan menggantinya lewat ambilFoto ber-aksi; admin
   // membacanya lewat `akunAdmin` (A-181).

@@ -46,6 +46,7 @@ class _HalamanDaftarUjianState extends ConsumerState<HalamanDaftarUjian> {
           .buatUjian(
             judul: hasil.judul,
             subtes: hasil.template ? templateUtbk : const [],
+            pengaturan: hasil.template ? pengaturanUtbk : const PengaturanUjian(acakOpsi: true),
             buka: buka,
             tutup: buka.add(const Duration(days: 2)),
             uid: uid,
@@ -84,7 +85,7 @@ class _HalamanDaftarUjianState extends ConsumerState<HalamanDaftarUjian> {
             child: Kosong(
               ikon: Icons.edit_note,
               judul: 'Belum ada tryout',
-              pesan: 'Buat tryout pertama dengan templat UTBK-SNBT: 7 subtes, 150 soal, 195 menit.',
+              pesan: 'Buat tryout pertama dengan templat UTBK-SNBT: 7 subtes, 160 soal, 195 menit.',
               aksi: FilledButton(onPressed: _buat, child: const Text('Buat tryout')),
             ),
           ),

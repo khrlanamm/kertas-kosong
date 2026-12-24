@@ -29,14 +29,17 @@ class _Fungsi implements LayananFungsi {
   final List<String> dikumpulkan = [];
   bool gagalKumpul = false;
 
+  /// Jumlah yang dikirim server saat hasil segera tampil; null = tidak dikirim.
+  ({int benar, int jumlah, int? kosong})? hasil;
+
   @override
   Future<DataPengerjaan> mulaiSubtes(String ujianId, String subtesId) async => data;
 
   @override
-  Future<({bool semuaSelesai, int? benar, int? jumlah})> kumpulkanSubtes(String ujianId, String subtesId) async {
+  Future<({bool semuaSelesai, int? benar, int? jumlah, int? kosong})> kumpulkanSubtes(String ujianId, String subtesId) async {
     if (gagalKumpul) throw const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
     dikumpulkan.add(subtesId);
-    return (semuaSelesai: false, benar: null, jumlah: null);
+    return (semuaSelesai: false, benar: hasil?.benar, jumlah: hasil?.jumlah, kosong: hasil?.kosong);
   }
 
   @override
@@ -181,6 +184,113 @@ void main() {
       expect(find.text('Kunci dan pembahasan belum dirilis panitia.'), dirilis ? findsNothing : findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  group('skor dan jumlah benar', () {
+    const tutupLalu = 2;
+    const tutupNanti = 7;
+    const diproses = 'Skor sedang diproses panitia.';
+
+    Ujian tryout({required int bulanTutup, MetodeSkor metode = MetodeSkor.irt, bool terbit = false, bool hasilSegera = true}) => Ujian(
+      id: 'u1',
+      judul: 'Tryout Contoh',
+      terbit: true,
+      buka: DateTime.utc(2027, 1, 1),
+      tutup: DateTime.utc(2027, bulanTutup, 1),
+      subtes: _ujian.subtes,
+      jumlahSoal: const {'pu': 20},
+      pengaturan: PengaturanUjian(hasilSegera: hasilSegera, metodeSkor: metode),
+      skorDihitung: terbit ? DateTime.utc(2027, 2, 2) : null,
+      skorMetode: metode,
+    );
+
+    Sesi sesi({double? skor, double? rata, int? kosong = 3}) => Sesi(
+      id: 'u1_x',
+      uid: 'x',
+      ujianId: 'u1',
+      selesai: true,
+      subtesSelesai: const ['pu'],
+      hasil: {'pu': HasilSubtes(benar: 12, jumlah: 20, kosong: kosong, skor: skor)},
+      totalBenar: 12,
+      skorRata: rata,
+    );
+
+    Future<void> pasang(WidgetTester tester, Ujian u, Sesi s) async {
+      await tester.pumpWidget(const SizedBox());
+      await _pasang(tester, lokasi: '/ujian/u1', ujian: Stream.value(u), sesi: Stream.value([s]));
+    }
+
+    testWidgets('IRT sebelum tutup: jumlah tampil, skor diproses setelah tutup', (tester) async {
+      await pasang(tester, tryout(bulanTutup: tutupNanti), sesi());
+      expect(find.text('12 benar, 5 salah, 3 kosong'), findsOneWidget);
+      expect(find.text('Skor diproses setelah tryout ditutup.'), findsOneWidget);
+      expect(find.text(diproses), findsNothing);
+    });
+
+    testWidgets('IRT sesudah tutup, belum terbit: diproses panitia, juga saat hasil segera tampil', (tester) async {
+      for (final segera in [true, false]) {
+        await pasang(tester, tryout(bulanTutup: tutupLalu, hasilSegera: segera), sesi());
+        expect(find.text(diproses), findsOneWidget);
+        expect(find.textContaining('Skor 6'), findsNothing);
+      }
+    });
+
+    testWidgets('IRT terbit: skor, jumlahnya, dan label estimasi', (tester) async {
+      await pasang(tester, tryout(bulanTutup: tutupLalu, terbit: true), sesi(skor: 612.4, rata: 612.4));
+      expect(find.text('Skor 612'), findsOneWidget);
+      expect(find.text('12 benar, 5 salah, 3 kosong'), findsOneWidget);
+      expect(find.text('Estimasi skala UTBK, bukan skor resmi SNPMB.'), findsOneWidget);
+      expect(find.text(diproses), findsNothing);
+      expect(find.textContaining('berbobot'), findsNothing);
+    });
+
+    testWidgets('IRT terbit tanpa skor rata-rata: dijelaskan', (tester) async {
+      await pasang(tester, tryout(bulanTutup: tutupLalu, terbit: true), sesi());
+      expect(find.textContaining('Skor rata-rata tidak tersedia.'), findsOneWidget);
+      expect(find.text('12/20 benar'), findsOneWidget);
+    });
+
+    testWidgets('tryout dibuka lagi: skor lama tidak tampil, kedua metode', (tester) async {
+      for (final metode in MetodeSkor.values) {
+        await pasang(tester, tryout(bulanTutup: tutupNanti, metode: metode, terbit: true), sesi(skor: 612.4, rata: 612.4));
+        expect(find.textContaining('612'), findsNothing, reason: metode.name);
+        expect(find.text('12/20 benar'), findsOneWidget, reason: metode.name);
+      }
+    });
+
+    testWidgets('bobot: kalimat lama tetap', (tester) async {
+      await pasang(tester, tryout(bulanTutup: tutupLalu, metode: MetodeSkor.bobot, hasilSegera: false), sesi());
+      expect(find.text('Hasil tryout sedang diproses panitia.'), findsOneWidget);
+      await pasang(tester, tryout(bulanTutup: tutupLalu, metode: MetodeSkor.bobot, terbit: true), sesi(skor: 700, rata: 700, kosong: null));
+      expect(find.text('Skor berbobot tingkat kesulitan, skala 200-1000.'), findsOneWidget);
+      expect(find.text('12 dari 20 benar'), findsOneWidget, reason: 'hasil lama tanpa jumlah kosong');
+    });
+
+    testWidgets('pesan sesudah mengumpulkan: benar, salah, kosong, dan kapan skornya diproses', (tester) async {
+      Future<void> kumpulkan(MetodeSkor metode, ({int benar, int jumlah, int? kosong})? hasil) async {
+        await tester.pumpWidget(const SizedBox());
+        await _pasang(
+          tester,
+          lokasi: '/ujian/u1/kerjakan/pu',
+          fungsi: _Fungsi(_data())..hasil = hasil,
+          ujian: Stream.value(tryout(bulanTutup: tutupNanti, metode: metode)),
+          lebar: 1280,
+        );
+        await tester.tap(find.byKey(const ValueKey('kumpulkan-dari-daftar')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Kumpulkan').last);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      await kumpulkan(MetodeSkor.irt, (benar: 12, jumlah: 20, kosong: 3));
+      expect(find.textContaining('Hasil: 12 benar, 5 salah, 3 kosong. Skor diproses setelah tryout ditutup.'), findsOneWidget);
+      await kumpulkan(MetodeSkor.bobot, (benar: 12, jumlah: 20, kosong: 3));
+      expect(find.textContaining('Hasil: 12 benar, 5 salah, 3 kosong.'), findsOneWidget);
+      expect(find.textContaining('Skor diproses setelah'), findsNothing);
+      await kumpulkan(MetodeSkor.irt, null);
+      expect(find.textContaining('Hasil:'), findsNothing);
+    });
   });
 
   // Tanpa sesi, tryout yang sudah selesai tampil dengan tombol Mulai.

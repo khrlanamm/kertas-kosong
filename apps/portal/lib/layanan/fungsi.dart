@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../data/model.dart';
+import '../data/olahan_skor.dart';
 import 'bimbel/galat_bimbel.dart';
 
 class LayananFungsi {
@@ -15,6 +16,10 @@ class LayananFungsi {
   /// program, slot, soal bank, gambar, dan sesi. Dengan batas klien yang lebih pendek, klien menyerah padahal server masih bekerja.
   static const Duration batasHapusAkun = Duration(seconds: 300);
 
+  /// Batas waktu `hitungSkor` untuk semua aksinya: sedikit di atas batas server (300 detik), supaya galat dari server yang tampil,
+  /// bukan "server tidak dapat dihubungi" dari klien yang lebih dulu menyerah.
+  static const Duration batasSkor = Duration(seconds: 310);
+
   Future<Map<Object?, Object?>> _panggil(String nama, Map<String, Object?> data, {Duration batas = batasBiasa}) async {
     final hasil = await _f.httpsCallable(nama, options: HttpsCallableOptions(timeout: batas)).call<Object?>(data);
     final d = hasil.data;
@@ -24,10 +29,15 @@ class LayananFungsi {
   Future<DataPengerjaan> mulaiSubtes(String ujianId, String subtesId) async =>
       DataPengerjaan.dariMap(await _panggil('mulaiSubtes', {'ujianId': ujianId, 'subtesId': subtesId}));
 
-  /// Mengembalikan jumlah benar jika ujian mengizinkan hasil segera.
-  Future<({bool semuaSelesai, int? benar, int? jumlah})> kumpulkanSubtes(String ujianId, String subtesId) async {
+  /// Mengembalikan jumlah benar dan kosong jika ujian mengizinkan hasil segera.
+  Future<({bool semuaSelesai, int? benar, int? jumlah, int? kosong})> kumpulkanSubtes(String ujianId, String subtesId) async {
     final d = await _panggil('kumpulkanSubtes', {'ujianId': ujianId, 'subtesId': subtesId});
-    return (semuaSelesai: d['semuaSelesai'] == true, benar: (d['benar'] as num?)?.round(), jumlah: (d['jumlah'] as num?)?.round());
+    return (
+      semuaSelesai: d['semuaSelesai'] == true,
+      benar: (d['benar'] as num?)?.round(),
+      jumlah: (d['jumlah'] as num?)?.round(),
+      kosong: (d['kosong'] as num?)?.round(),
+    );
   }
 
   Future<({List<SoalPembahasan> soal, Map<String, StimulusPeserta> stimulus})> pembahasan(String ujianId) async {
@@ -67,10 +77,32 @@ class LayananFungsi {
     return (d['dihapus'] as num?)?.round() ?? 0;
   }
 
-  Future<int> hitungSkor(String ujianId) async {
-    final d = await _panggil('hitungSkor', {'ujianId': ujianId});
+  Future<Map<Object?, Object?>> _skor(String ujianId, String aksi, [Map<String, Object?> lain = const {}]) =>
+      _panggil('hitungSkor', {'ujianId': ujianId, 'aksi': aksi, ...lain}, batas: batasSkor);
+
+  /// Hitung skor semua peserta. `pratinjau` true berarti hasilnya baru ditulis ke pratinjau admin (metode IRT), belum ke peserta.
+  Future<({int peserta, bool pratinjau})> hitungSkor(String ujianId) async {
+    final d = await _skor(ujianId, 'hitung');
+    return (peserta: (d['peserta'] as num?)?.round() ?? 0, pratinjau: d['pratinjau'] == true);
+  }
+
+  /// Terbitkan pratinjau [versi] ke peserta. [paksa] wajib bila status pratinjau merah. Mengembalikan jumlah peserta.
+  Future<int> terbitkanSkor(String ujianId, String versi, {bool paksa = false}) async {
+    final d = await _skor(ujianId, 'terbitkan', {'versi': versi, if (paksa) 'paksa': true});
     return (d['peserta'] as num?)?.round() ?? 0;
   }
+
+  /// Tahan pratinjau [versi] untuk diperiksa developer.
+  Future<void> tahanSkor(String ujianId, String versi, String catatan) => _skor(ujianId, 'tahan', {'versi': versi, 'catatan': catatan});
+
+  /// Hapus skor yang sudah terbit dari peserta; jumlah benar tetap. Mengembalikan jumlah peserta.
+  Future<int> tarikSkor(String ujianId) async {
+    final d = await _skor(ujianId, 'tarik');
+    return (d['peserta'] as num?)?.round() ?? 0;
+  }
+
+  /// Jawaban semua peserta per soal, tanpa nama, untuk diperiksa di luar portal.
+  Future<MatriksSkor> matriksSkor(String ujianId, String versi) async => MatriksSkor.dariMap(await _skor(ujianId, 'matriks', {'versi': versi}));
 }
 
 /// Pesan galat untuk ditampilkan ke pengguna. Satu aturan dengan fitur bimbel: [GalatBimbel.dari].

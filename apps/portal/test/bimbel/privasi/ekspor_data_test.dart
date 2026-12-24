@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
+import 'package:portal/data/model.dart' show HasilSubtes, Sesi;
 import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart';
 import 'package:portal/halaman/bimbel/privasi/ekspor_data.dart';
 
@@ -17,6 +18,7 @@ DataSaya _data({
   AsyncValue<List<Koreksi>>? koreksi,
   AsyncValue<PendaftarProgram?>? pendaftar,
   Keanggotaan? anggota,
+  List<Sesi> tryout = const [],
 }) => DataSaya(
   uid: uidSaya,
   pengguna: AsyncData(penggunaContoh()),
@@ -39,7 +41,7 @@ DataSaya _data({
   ]),
   koreksi: koreksi ?? AsyncData([Koreksi(id: 'k1', uid: uidSaya, delta: 3, alasan: 'bagus', olehUid: 'uid-pengurus-rahasia')]),
   abstrak: const AsyncData([]),
-  tryout: const AsyncData([]),
+  tryout: AsyncData(tryout),
   pendaftaranLain: const AsyncData([]),
 );
 
@@ -50,6 +52,17 @@ void main() {
     expect(namaBerkasDataSaya(DateTime.utc(2027, 3, 15, 5)), 'data-saya-2027-03-15.json');
     expect(namaBerkasDataSaya(DateTime.utc(2027, 3, 15, 17, 30)), 'data-saya-2027-03-16.json');
     expect(namaBerkasDataSaya(DateTime.utc(2027, 1, 1, 0)), 'data-saya-2027-01-01.json');
+  });
+
+  test('hasil tryout memuat jumlah benar, kosong, dan skor tiap subtes', () {
+    final berkas = _urai(
+      _data(
+        tryout: const [
+          Sesi(id: 'u1_x', uid: uidSaya, ujianId: 'u1', selesai: true, hasil: {'pu': HasilSubtes(benar: 12, jumlah: 20, kosong: 3, skor: 512.3)}),
+        ],
+      ),
+    );
+    expect(jsonEncode(berkas), contains('"hasilPerSubtes":{"pu":{"benar":12,"kosong":3,"jumlah":20,"skor":512.3}}'));
   });
 
   test('berkas memuat judul, tanggal, versi, dan tidak memuat uid pengurus', () {

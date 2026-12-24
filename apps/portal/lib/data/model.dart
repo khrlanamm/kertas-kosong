@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../util/angka_isian.dart';
@@ -252,6 +254,19 @@ class Subtes {
   );
 }
 
+/// Cara skor tryout dihitung (A-189).
+enum MetodeSkor {
+  irt('Estimasi skala UTBK (IRT)'),
+  bobot('Bobot kesulitan (cara lama)');
+
+  const MetodeSkor(this.label);
+
+  final String label;
+
+  /// Tryout yang dibuat sebelum ada pilihan metode tidak punya kolomnya: tetap memakai [bobot].
+  static MetodeSkor dari(Object? v) => v == irt.name ? irt : bobot;
+}
+
 class PengaturanUjian {
   const PengaturanUjian({
     this.acakSoal = false,
@@ -262,6 +277,7 @@ class PengaturanUjian {
     this.pengawasan = true,
     this.batasPelanggaran = 0,
     this.layarPenuh = false,
+    this.metodeSkor = MetodeSkor.bobot,
   });
 
   /// Acak urutan soal per peserta. Soal satu bacaan tetap berdampingan.
@@ -288,6 +304,9 @@ class PengaturanUjian {
   /// Peserta diminta mengerjakan dalam layar penuh; keluar dari layar penuh dicatat.
   final bool layarPenuh;
 
+  /// Metode untuk Hitung skor berikutnya. Metode skor yang sudah tampil ke peserta ada di [Ujian.skorMetode].
+  final MetodeSkor metodeSkor;
+
   factory PengaturanUjian.dariMap(Object? v) {
     final m = v is Map ? v : const {};
     final awas = m['pengawasan'] is Map ? m['pengawasan'] as Map : const {};
@@ -300,6 +319,7 @@ class PengaturanUjian {
       urutanBebas: m['urutanBebas'] == true,
       hasilSegera: m['tampilkanHasil'] == 'segera',
       tampilkanPembahasan: m['tampilkanPembahasan'] == true,
+      metodeSkor: MetodeSkor.dari(m['metodeSkor']),
     );
   }
 
@@ -309,6 +329,7 @@ class PengaturanUjian {
     'urutanBebas': urutanBebas,
     'tampilkanHasil': hasilSegera ? 'segera' : 'setelahTutup',
     'tampilkanPembahasan': tampilkanPembahasan,
+    'metodeSkor': metodeSkor.name,
     'pengawasan': {'aktif': pengawasan, 'batasPelanggaran': batasPelanggaran, 'layarPenuh': layarPenuh},
   };
 
@@ -321,6 +342,7 @@ class PengaturanUjian {
     bool? pengawasan,
     int? batasPelanggaran,
     bool? layarPenuh,
+    MetodeSkor? metodeSkor,
   }) => PengaturanUjian(
     pengawasan: pengawasan ?? this.pengawasan,
     batasPelanggaran: batasPelanggaran ?? this.batasPelanggaran,
@@ -330,6 +352,7 @@ class PengaturanUjian {
     urutanBebas: urutanBebas ?? this.urutanBebas,
     hasilSegera: hasilSegera ?? this.hasilSegera,
     tampilkanPembahasan: tampilkanPembahasan ?? this.tampilkanPembahasan,
+    metodeSkor: metodeSkor ?? this.metodeSkor,
   );
 }
 
@@ -345,6 +368,7 @@ class Ujian {
     this.pengaturan = const PengaturanUjian(),
     this.jumlahSoal = const {},
     this.skorDihitung,
+    this.skorMetode = MetodeSkor.bobot,
     this.programId,
   });
 
@@ -357,7 +381,13 @@ class Ujian {
   final List<Subtes> subtes;
   final PengaturanUjian pengaturan;
   final Map<String, int> jumlahSoal;
+
+  /// Kapan skor yang bisa dilihat peserta ditulis. Pada metode IRT baru terisi saat admin menerbitkan, dan kosong lagi saat
+  /// skor ditarik.
   final DateTime? skorDihitung;
+
+  /// Metode yang menghasilkan skor yang sekarang tampil ke peserta. Bisa berbeda dari `pengaturan.metodeSkor`.
+  final MetodeSkor skorMetode;
 
   /// Jika diisi, tryout hanya untuk peserta yang diterima di program (bimbel) ini.
   final String? programId;
@@ -368,6 +398,9 @@ class Ujian {
   bool belumDibuka(DateTime sekarang) => sekarang.isBefore(buka);
   bool sedangBuka(DateTime sekarang) => !sekarang.isBefore(buka) && sekarang.isBefore(tutup);
   bool sudahTutup(DateTime sekarang) => !sekarang.isBefore(tutup);
+
+  /// Skor boleh ditampilkan ke peserta. Tryout yang dibuka lagi menyembunyikan skor lamanya: jawaban masih bisa berubah.
+  bool skorTampil(DateTime sekarang) => sudahTutup(sekarang) && skorDihitung != null;
 
   factory Ujian.dariDok(DocumentSnapshot<Json> d) {
     final m = d.data() ?? const {};
@@ -383,6 +416,7 @@ class Ujian {
       pengaturan: PengaturanUjian.dariMap(m['pengaturan']),
       jumlahSoal: jumlah is Map ? jumlah.map((k, v) => MapEntry(k as String, (v as num).round())) : const {},
       skorDihitung: _waktu(m['skorDihitung']),
+      skorMetode: MetodeSkor.dari(m['skorMetode']),
       programId: (m['programId'] as String?)?.isEmpty ?? true ? null : m['programId'] as String,
     );
   }
@@ -572,18 +606,30 @@ class Stimulus {
 }
 
 class HasilSubtes {
-  const HasilSubtes({required this.benar, required this.jumlah, this.skor, this.pelanggaran = 0});
+  const HasilSubtes({required this.benar, required this.jumlah, this.kosong, this.skor, this.pelanggaran = 0});
 
   final int benar;
   final int jumlah;
+
+  /// Soal yang tidak dijawab; null pada hasil yang ditulis sebelum kolom ini ada.
+  final int? kosong;
+
+  /// Null sebelum skor terbit, dan pada subtes tanpa skor skala (peserta kurang dari 50).
   final double? skor;
   final int pelanggaran;
+
+  /// Soal yang dijawab tetapi salah; null bila [kosong] tidak diketahui.
+  int? get salah => kosong == null ? null : max(0, jumlah - benar - kosong!);
+
+  /// "12 benar, 5 salah, 3 kosong", atau "12 dari 20 benar" bila [kosong] tidak diketahui.
+  String get rincian => kosong == null ? '$benar dari $jumlah benar' : '$benar benar, $salah salah, $kosong kosong';
 
   factory HasilSubtes.dariMap(Object? v) {
     final m = v is Map ? v : const {};
     return HasilSubtes(
       benar: (m['benar'] as num?)?.round() ?? 0,
       jumlah: (m['jumlah'] as num?)?.round() ?? 0,
+      kosong: (m['kosong'] as num?)?.round(),
       skor: (m['skor'] as num?)?.toDouble(),
       pelanggaran: (m['pelanggaran'] as num?)?.round() ?? 0,
     );

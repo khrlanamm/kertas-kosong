@@ -10,6 +10,7 @@ import '../layanan/fungsi.dart';
 import '../layanan/repo.dart';
 import '../util/bimbel/jam_server.dart';
 import 'model.dart';
+import 'olahan_skor.dart';
 
 final layananAuthProvider = Provider((ref) => LayananAuth(FirebaseAuth.instance));
 final repoProvider = Provider((ref) => Repo(FirebaseFirestore.instance, FirebaseStorage.instance));
@@ -50,6 +51,7 @@ final ujianProvider = StreamProvider.family<Ujian?, String>((ref, id) => _repoAk
 final soalProvider = StreamProvider.family<List<Soal>, String>((ref, ujianId) => _repoAkun(ref).pantauSoal(ujianId));
 final stimulusProvider = StreamProvider.family<List<Stimulus>, String>((ref, ujianId) => _repoAkun(ref).pantauStimulus(ujianId));
 final sesiUjianProvider = StreamProvider.family<List<Sesi>, String>((ref, ujianId) => _repoAkun(ref).pantauSesiUjian(ujianId));
+final olahanSkorProvider = StreamProvider.family<OlahanSkor?, String>((ref, ujianId) => _repoAkun(ref).pantauOlahanSkor(ujianId));
 final semuaPenggunaProvider = StreamProvider<List<Pengguna>>((ref) => _repoAkun(ref).pantauSemuaPengguna());
 
 final sesiSayaProvider = StreamProvider<List<Sesi>>((ref) {

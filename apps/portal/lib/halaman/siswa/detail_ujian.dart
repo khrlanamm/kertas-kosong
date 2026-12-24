@@ -85,6 +85,27 @@ class _Isi extends StatelessWidget {
     return i == pertamaBelum ? _StatusSubtes.berikutnya : _StatusSubtes.terkunci;
   }
 
+  /// Keterangan skor untuk peserta yang belum (atau tidak) mendapat skor rata-rata, atau null.
+  ({IconData ikon, String teks})? _keteranganSkor() {
+    final s = sesi;
+    if (s == null) return null;
+    final tutup = ujian.sudahTutup(sekarang);
+    if (ujian.skorTampil(sekarang)) {
+      if (admin || ujian.skorMetode != MetodeSkor.irt || s.skorRata != null) return null;
+      return (
+        ikon: Icons.info_outline,
+        teks: 'Skor rata-rata tidak tersedia. Ini terjadi bila ada subtes yang pesertanya terlalu sedikit, atau subtes yang dibuka ulang oleh panitia.',
+      );
+    }
+    if (ujian.pengaturan.metodeSkor == MetodeSkor.bobot) {
+      return tutup && !ujian.pengaturan.hasilSegera ? (ikon: Icons.hourglass_top, teks: 'Hasil tryout sedang diproses panitia.') : null;
+    }
+    // Percobaan admin tidak pernah dinilai.
+    if (admin) return null;
+    if (tutup) return (ikon: Icons.hourglass_top, teks: 'Skor sedang diproses panitia.');
+    return s.subtesSelesai.isEmpty ? null : (ikon: Icons.hourglass_top, teks: 'Skor diproses setelah tryout ditutup.');
+  }
+
   Future<void> _mulai(BuildContext context, Subtes s, {required bool lanjut}) async {
     if (!lanjut) {
       final ya = await konfirmasi(
@@ -106,6 +127,8 @@ class _Isi extends StatelessWidget {
     final tutup = ujian.sudahTutup(sekarang);
     final tampilHasil = ujian.pengaturan.hasilSegera || tutup;
     final selesaiSemua = sesi?.selesai ?? false;
+    final tampilSkor = ujian.skorTampil(sekarang);
+    final keteranganSkor = _keteranganSkor();
 
     return ListView(
       children: [
@@ -137,8 +160,7 @@ class _Isi extends StatelessWidget {
               if (!admin && ujian.belumDibuka(sekarang)) _Pemberitahuan(Icons.schedule, 'Tryout dibuka ${formatTanggalJam(ujian.buka)}.'),
               if (!admin && tutup) _Pemberitahuan(Icons.lock_clock, 'Tryout sudah ditutup.'),
               if (selesaiSemua) _Pemberitahuan(Icons.verified, 'Kamu sudah menyelesaikan semua subtes. Terima kasih!', nada: Nada.sukses),
-              if (sesi != null && tutup && !ujian.pengaturan.hasilSegera && ujian.skorDihitung == null)
-                _Pemberitahuan(Icons.hourglass_top, 'Hasil tryout sedang diproses panitia.'),
+              if (keteranganSkor != null) _Pemberitahuan(keteranganSkor.ikon, keteranganSkor.teks),
               if (sesi != null && tutup && !admin && !ujian.pengaturan.tampilkanPembahasan)
                 const _Pemberitahuan(Icons.menu_book_outlined, 'Kunci dan pembahasan belum dirilis panitia.'),
               if (sesi != null && tutup && ujian.pengaturan.tampilkanPembahasan) ...[
@@ -149,13 +171,17 @@ class _Isi extends StatelessWidget {
                   label: const Text('Lihat pembahasan'),
                 ),
               ],
-              if (sesi != null && tampilHasil && sesi!.skorRata != null) ...[
+              if (sesi != null && tampilSkor && sesi!.skorRata != null) ...[
                 const SizedBox(height: Jarak.s3),
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.emoji_events_outlined, color: Warna.tinta700),
                     title: Text('Skor rata-rata: ${formatAngka(sesi!.skorRata!, desimal: 2)}'),
-                    subtitle: const Text('Skor berbobot tingkat kesulitan, skala 200-1000.'),
+                    subtitle: Text(
+                      ujian.skorMetode == MetodeSkor.irt
+                          ? 'Estimasi skala UTBK, bukan skor resmi SNPMB.'
+                          : 'Skor berbobot tingkat kesulitan, skala 200-1000.',
+                    ),
                   ),
                 ),
               ],
@@ -171,6 +197,7 @@ class _Isi extends StatelessWidget {
                     jumlahSoal: ujian.jumlahSoal[ujian.subtes[i].id] ?? 0,
                     status: _status(i),
                     hasil: tampilHasil ? sesi?.hasil[ujian.subtes[i].id] : null,
+                    tampilSkor: tampilSkor,
                     bisa: _bisaMengerjakan,
                     onMulai: (lanjut) => _mulai(context, ujian.subtes[i], lanjut: lanjut),
                   ),
@@ -223,6 +250,7 @@ class _KartuSubtes extends StatelessWidget {
     required this.jumlahSoal,
     required this.status,
     required this.hasil,
+    required this.tampilSkor,
     required this.bisa,
     required this.onMulai,
   });
@@ -232,18 +260,22 @@ class _KartuSubtes extends StatelessWidget {
   final int jumlahSoal;
   final _StatusSubtes status;
   final HasilSubtes? hasil;
+
+  /// Skor subtes boleh ditampilkan; jumlah benar mengikuti [hasil].
+  final bool tampilSkor;
   final bool bisa;
   final void Function(bool lanjut) onMulai;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final skor = tampilSkor ? hasil?.skor : null;
     final Widget aksi = switch (status) {
       _StatusSubtes.selesai =>
         hasil == null
             ? const Label('Selesai', nada: Nada.sukses)
             : Label(
-                hasil!.skor != null ? 'Skor ${formatAngka(hasil!.skor!, desimal: 0)}' : '${hasil!.benar}/${hasil!.jumlah} benar',
+                skor != null ? 'Skor ${formatAngka(skor, desimal: 0)}' : '${hasil!.benar}/${hasil!.jumlah} benar',
                 nada: Nada.info,
               ),
       _StatusSubtes.aktif => FilledButton(onPressed: bisa ? () => onMulai(true) : null, child: const Text('Lanjutkan')),
@@ -276,6 +308,9 @@ class _KartuSubtes extends StatelessWidget {
                 children: [
                   Text(subtes.label, style: tema.textTheme.titleSmall),
                   Text('$jumlahSoal soal · ${formatDurasi(subtes.durasiDetik)}', style: tema.textTheme.bodySmall),
+                  // Tanpa rincian kosong dan tanpa skor, labelnya sudah memuat jumlah benar.
+                  if (status == _StatusSubtes.selesai && hasil != null && (hasil!.kosong != null || skor != null))
+                    Text(hasil!.rincian, style: tema.textTheme.bodySmall),
                 ],
               ),
             ),

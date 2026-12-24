@@ -230,7 +230,7 @@ Map<String, Object?> _sesi(Sesi s, Map<String, String> judul) => {
   'skorRata': s.skorRata,
   'catatanPengawasan': s.pelanggaran,
   'hasilPerSubtes': {
-    for (final e in s.hasil.entries) e.key: {'benar': e.value.benar, 'jumlah': e.value.jumlah, 'skor': e.value.skor},
+    for (final e in s.hasil.entries) e.key: {'benar': e.value.benar, 'kosong': e.value.kosong, 'jumlah': e.value.jumlah, 'skor': e.value.skor},
   },
 };
 

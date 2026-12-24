@@ -64,7 +64,22 @@ test("nilai subtes menghitung jumlah benar", () => {
   const hasil = nilaiSubtes(soal, { s1: "a", s2: "c", s3: "10,0" });
   assert.equal(hasil.benar, 2);
   assert.equal(hasil.jumlah, 3);
+  assert.equal(hasil.kosong, 0);
   assert.deepEqual(hasil.rincian, { s1: true, s2: false, s3: true });
+});
+
+test("soal kosong: tidak ada jawaban, pilihan tidak dicentang, atau isian hanya spasi", () => {
+  const soal = [
+    { id: "s1", tipe: "pg", kunci: "a" },
+    { id: "s2", tipe: "pgk", kunci: ["a"] },
+    { id: "s3", tipe: "isian", kunci: { jawaban: ["10"], numerik: true } },
+    { id: "s4", tipe: "bs", kunci: { p1: true, p2: false } },
+    { id: "s5", tipe: "pg", kunci: "a" },
+  ];
+  const hasil = nilaiSubtes(soal, { s2: [], s3: "  ", s4: {}, s5: "b" });
+  assert.equal(hasil.kosong, 4);
+  assert.equal(hasil.benar, 0);
+  assert.equal(nilaiSubtes(soal, { s4: { p1: true } }).kosong, 4, "tabel yang terisi sebagian bukan kosong");
 });
 
 test("skor berbobot: skala 200-1000 dan soal sulit lebih berharga", () => {

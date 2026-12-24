@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/daftar_ujian.dart';
+import 'package:portal/util/template.dart';
 
 import '../../bimbel/rute/bantu_rute.dart';
+import 'bantu_tryout.dart';
 
 // Daftar tryout admin: cari judul, chip status berhitungan (Draf, Belum dibuka, Berlangsung, Ditutup) yang memakai aturan
 // yang sama dengan label kartu, keadaan kosong-saring, dan galat ramah dengan Coba lagi.
@@ -81,6 +83,36 @@ void main() {
     await _pasang(tester, [_daftar(const [])]);
     expect(find.text('Belum ada tryout'), findsOneWidget);
     expect(find.byKey(const ValueKey('cari-tryout')), findsNothing);
+  });
+
+  testWidgets('tryout dari templat memakai estimasi UTBK dan jumlah benar segera; tryout kosong memakai bobot', (tester) async {
+    for (final templat in [true, false]) {
+      final repo = RepoTryoutPalsu(const []);
+      addTearDown(repo.tutup);
+      await _pasang(tester, [
+        _daftar(const []),
+        repoProvider.overrideWithValue(repo),
+        authProvider.overrideWith((ref) => Stream.value(null)),
+      ]);
+      expect(find.textContaining('7 subtes, 160 soal, 195 menit'), findsOneWidget);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Buat tryout'));
+      await tester.enterText(find.byType(TextField), 'Tryout Baru');
+      await tester.pumpAndSettle();
+      if (!templat) await _ketuk(tester, find.text('Kosong'));
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Buat'));
+      final (:judul, :subtes, :pengaturan) = repo.dibuat.single;
+      expect(judul, 'Tryout Baru');
+      expect(subtes, hasLength(templat ? 7 : 0));
+      expect(pengaturan.metodeSkor, templat ? MetodeSkor.irt : MetodeSkor.bobot);
+      expect(pengaturan.hasilSegera, templat);
+      expect(pengaturan.acakOpsi, isTrue);
+    }
+  });
+
+  test('templat UTBK: 160 soal, 195 menit, LIP 30 soal', () {
+    expect(templateUtbk.fold(0, (n, s) => n + s.targetSoal), 160);
+    expect(templateUtbk.fold(0, (n, s) => n + s.durasiDetik), 195 * 60);
+    expect(templateUtbk.singleWhere((s) => s.id == 'lbi').targetSoal, 30);
   });
 
   testWidgets('galat: pesan ramah, Coba lagi memuat ulang', (tester) async {
