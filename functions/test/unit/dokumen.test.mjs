@@ -711,6 +711,10 @@ describe("istilah baku", () => {
     assert.deepEqual(periksaKata(TEKS.panduan, /\bAnda\b/), []);
   });
 
+  test("panduan admin menulis masuk dan browser seperti di layar", () => {
+    assert.deepEqual(periksaKata(TEKS.panduan, /\b(log ?in|peramban)\b/i), []);
+  });
+
   test("portal.md bagian istilah baku menyebut semua kata lama yang ditolak di layar", () => {
     const { kepala, isi } = uraiTabel(TEKS.portal, /istilah baku/i);
     assert.deepEqual(kepala, ["Hal", "Pakai", "Jangan pakai"]);

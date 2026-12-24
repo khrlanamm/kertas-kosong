@@ -512,6 +512,8 @@ Pengecualian:
 - "Admin" tetap dipakai untuk panel admin, peran akun, dan teks yang hanya dibaca admin.
 - Isian profil berlabel "Nomor WhatsApp", sedangkan teks persetujuan dan kebijakan privasi menyebutnya "nomor HP".
 - Nama di kode (koleksi, kolom, rute, callable) tidak ikut berganti, misalnya `/ujian`, `kelolaPresensi`, dan `jenjang`.
+- Dokumen untuk pengembang dan penguji, termasuk dokumen ini, boleh memakai "login" dan "peramban".
+- Dua teks website memakai kata lama: kebijakan privasi ("peramban", "tanpa login") mengikuti inventaris data di `functions/src/bimbel/skema.ts`, dan keterangan sumber angka dampak menyebut catatan kehadiran tahun-tahun lalu sebagai "absensi".
 
 ## 14. Pesan, keadaan memuat, dan dialog
 

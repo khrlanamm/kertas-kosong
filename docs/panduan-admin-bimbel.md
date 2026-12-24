@@ -416,7 +416,7 @@ Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersi
 
 - **Isi data contoh** (langkah **Lanjutan**): menambah pendaftar, anggota, dan skor palsu tanpa akun, 1 sampai 300 sekaligus, supaya layar admin bisa dicoba. Data contoh tidak bisa dipakai untuk absen karena tidak punya akun.
 - Admin yang sedang masuk boleh absen sendiri di program uji (tanpa kelas) lewat tautan di kode QR, untuk mencoba alurnya. Tombol **Absen** di beranda tidak tersedia bagi admin karena admin tidak punya keanggotaan program.
-- **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus; yang tidak dicentang hanya dilepas dari program. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Akun login peserta uji tidak ikut terhapus.
+- **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus; yang tidak dicentang hanya dilepas dari program. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Akun portal peserta uji tidak ikut terhapus.
 
 ## 15. Bank soal
 
@@ -516,8 +516,8 @@ Absen QR dirancang supaya sulit disalahgunakan, tetapi tidak bisa menutup semua 
 - Peserta yang sedang hadir selalu bisa meneruskan tangkapan layar atau membacakan kode kepada temannya selama kodenya masih berlaku. Ini tidak bisa dicegah sepenuhnya.
 - Yang dilakukan sistem: kode berganti tiap 60 detik (bawaan) dan hanya berlaku sekitar 1 sampai 2 menit sejak tampil; kode tiap pembukaan berbeda dan tidak bisa dipakai di pertemuan lain; setelah 5 kali salah kode 6 digit berturut-turut, peserta dikunci 5 menit, dan paling banyak 15 tebakan per pembukaan; hanya peserta diterima berkelas yang bisa absen. Salah memindai QR (token) tidak dihitung sebagai tebakan.
 - Yang bisa dilakukan panitia: **Putar ulang kode**, **Tutup absen**, **Tambah hadir manual**, **Hapus hadir**, dan memeriksa waktu absen di **Ekspor kehadiran** untuk mencari yang janggal.
-- Peserta yang belum login akan diminta masuk dulu, lalu otomatis kembali ke halaman absen. Minta peserta membuka portal dan masuk sebelum kelas dimulai.
-- Browser di dalam aplikasi lain (misalnya Instagram, TikTok, atau WhatsApp) sering menolak login Google. Bila itu terjadi, salin tautan halaman lalu buka di Chrome atau Safari. Portal tidak punya pemindai kamera di dalam aplikasi: pakai kamera ponsel bawaan.
+- Peserta yang belum masuk diminta masuk dulu, lalu otomatis kembali ke halaman absen. Minta peserta membuka portal dan masuk sebelum kelas dimulai.
+- Browser di dalam aplikasi lain (misalnya Instagram, TikTok, atau WhatsApp) sering menolak masuk dengan Google. Bila itu terjadi, salin tautan halaman lalu buka di Chrome atau Safari. Portal tidak punya pemindai kamera di dalam aplikasi: pakai kamera ponsel bawaan.
 - Peserta yang mengikuti Meet dari ponsel yang sama tidak bisa memindai layar yang sama. Mereka memakai tombol **Absen** di berandanya dan mengetik kode 6 digit yang dibacakan atau ditampilkan di Meet.
 
 ## 17. Pemecahan masalah umum
@@ -539,7 +539,7 @@ Lihat pesan yang tampil di layar peserta:
 | Kamu belum terdaftar di seminar ini. | Absen seminar: akun belum mendaftar. Selama absen dibuka, peserta menekan **Daftar di tempat** (bagian 9.6). |
 | Pendaftaranmu belum diterima panitia. | Absen seminar: pendaftar masih menunggu. Terima di langkah **Pendaftar**, lalu minta peserta absen lagi, atau tekan **Tandai hadir** di langkah **Absen**. |
 
-Bila masalahnya login: periksa apakah peserta membuka dari browser di dalam aplikasi lain (bagian 16), atau belum melengkapi profil. Layar absen mencoba kirim ulang sampai 3 kali bila jaringan terganggu.
+Bila peserta tidak bisa masuk: periksa apakah ia membuka dari browser di dalam aplikasi lain (bagian 16), atau belum melengkapi profil. Layar absen mencoba kirim ulang sampai 3 kali bila jaringan terganggu.
 
 ### Tombol Meet tidak aktif
 
@@ -681,7 +681,7 @@ Batasan saat ini: anggota hanya melihat 100 kabar terbit terbaru per program dan
 
 ## 21. Sertifikat
 
-Sertifikat dibuat di Canva dari data portal, disimpan di Google Drive, lalu tautannya ditempel kembali ke portal. Setiap sertifikat punya kode unik 12 karakter. QR di sertifikat membuka halaman verifikasi `/v/<kode>` yang bisa dibuka siapa pun tanpa login. Pemegang membuka berkasnya dari menu akun **Sertifikat saya**, dari halaman program, atau dari kartu program selesai di beranda.
+Sertifikat dibuat di Canva dari data portal, disimpan di Google Drive, lalu tautannya ditempel kembali ke portal. Setiap sertifikat punya kode unik 12 karakter. QR di sertifikat membuka halaman verifikasi `/v/<kode>` yang bisa dibuka siapa pun tanpa masuk ke akun. Pemegang membuka berkasnya dari menu akun **Sertifikat saya**, dari halaman program, atau dari kartu program selesai di beranda.
 
 Siapa yang bisa menerima:
 
@@ -727,7 +727,7 @@ Sertifikat tambahan tampil di **Sertifikat yang sudah disiapkan** dengan label *
 
 Yang dilihat pemegang:
 
-- **Buka sertifikat** membuka berkas di tab baru. Bila peramban menahan tab baru, pesan di bawah layar punya tombol **Buka lagi**.
+- **Buka sertifikat** membuka berkas di tab baru. Bila browser menahan tab baru, pesan di bawah layar punya tombol **Buka lagi**.
 - Bila survei wajib belum diisi, tombolnya menjadi **Isi survei dulu** dan membuka formulir itu. Setelah terkirim, pemegang menekan **Buka sertifikat** lagi. Setelah sekali lolos, survei tidak diminta lagi.
 - Selama **Sertifikat bisa dibuka** mati atau tautan berkas belum ada, kartu sertifikat menjelaskan bahwa berkasnya belum bisa dibuka. Halaman verifikasi tetap bisa dibuka.
 - **Salin tautan verifikasi** menyalin alamat `/v/<kode>` untuk dibagikan, misalnya ke panitia beasiswa.
