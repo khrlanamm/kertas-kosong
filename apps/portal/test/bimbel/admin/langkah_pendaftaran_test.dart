@@ -9,6 +9,7 @@ import 'package:portal/tema.dart' show Warna;
 
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
+import '../bantu/fixture_bimbel.dart' show kasusSah;
 
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
@@ -36,6 +37,18 @@ Future<PerekamSimpan> _pasang(
 Future<void> _bukaTab(WidgetTester tester, String peran) async {
   await gulirKeAwal(tester);
   await ketuk(tester, _tab(peran));
+}
+
+/// Program terbit yang kuota tentor dan fasilitatornya kosong; [tanggal] false: tanggal buka dan tutupnya juga kosong.
+ProgramBimbel _stafTanpaKuota({required bool tanggal}) {
+  final asal = kasusSah('program').first.data['pendaftaran'] as Map;
+  return programUbah(timpa: {
+    'pendaftaran': {
+      'peserta': asal['peserta'],
+      for (final peran in ['tentor', 'fasilitator'])
+        peran: {...asal[peran] as Map, 'kuota': null, if (!tanggal) ...{'buka': null, 'tutup': null}},
+    },
+  });
 }
 
 void main() {
@@ -183,6 +196,45 @@ void main() {
     expect(find.textContaining('Kuota wajib diisi'), findsNothing);
     await ketuk(tester, _simpan);
     expect(r2.panggilan.single.perubahan['kuota'], 0);
+  });
+
+  testWidgets('program terbit: kuota staf hanya wajib bila tanggal buka dan tutupnya terisi (A-209)', (tester) async {
+    final r = await _pasang(tester, _stafTanpaKuota(tanggal: false));
+    await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '150');
+    await ketuk(tester, _simpan);
+    final p = r.panggilan.single.perubahan;
+    expect(p['kuota'], 150);
+    for (final peran in ['tentor', 'fasilitator']) {
+      expect(((p['pendaftaran'] as Map)[peran] as Map)['kuota'], isNull, reason: peran);
+    }
+
+    final r2 = await _pasang(tester, _stafTanpaKuota(tanggal: true));
+    await isi(tester, _kolom('Kuota peserta (1 sampai 300)'), '150');
+    await ketuk(tester, _simpan);
+    expect(r2.panggilan, isEmpty);
+    expect(find.text('Pendaftaran Tentor'), findsOneWidget, reason: 'tab yang bergalat dibuka');
+    expect(find.text('• Kuota wajib diisi, 1 sampai 300.'), findsOneWidget);
+  });
+
+  testWidgets('kolom kuota menyebut berapa yang sudah terpakai per peran; tidak ada selama nol (A-209)', (tester) async {
+    String? bantuan(String label) => tester.widget<TextField>(_kolom(label)).decoration!.helperText;
+    await _pasang(tester, programUbah(timpa: {'jumlahPendaftar': 5, 'jumlahTentor': 3, 'jumlahFasilitator': 0}));
+    expect(bantuan('Kuota peserta (1 sampai 300)'), 'Sudah terpakai 5.');
+    await _bukaTab(tester, 'tentor');
+    expect(bantuan('Kuota tentor (1 sampai 300)'), 'Sudah terpakai 3.');
+    await _bukaTab(tester, 'fasilitator');
+    expect(bantuan('Kuota fasilitator (1 sampai 300)'), isNull);
+
+    ProgramBimbel seminar(int terpakai) => programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'jumlahPendaftar': terpakai});
+    await _pasang(tester, seminar(5));
+    expect(bantuan('Kuota peserta'), 'Kosong atau 0 = tanpa batas. Sudah terpakai 5.');
+    await _pasang(tester, seminar(0));
+    expect(bantuan('Kuota peserta'), 'Kosong atau 0 = tanpa batas');
+
+    await _pasang(tester, seminar(5), skala: 2);
+    await tester.ensureVisible(find.text('Kosong atau 0 = tanpa batas. Sudah terpakai 5.'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('kuota dan tanggal yang salah ditandai di kolomnya, bukan hanya di daftar galat di dasar kartu', (tester) async {

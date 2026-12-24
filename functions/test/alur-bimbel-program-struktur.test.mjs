@@ -1183,14 +1183,14 @@ describe("aturJadwal: jam pertemuan di dalam rentang fase", () => {
 // ----------------------------------------------------------------------------- (d) kesiapan
 
 describe("kesiapan: blokir dan peringatan program bimbel", () => {
-  test("program draf kosong punya blokir struktur, berakhir, dan pertemuan; tahap terbit", async () => {
+  test("program draf kosong punya blokir struktur, berakhir, pertemuan, dan kuota peserta; tahap terbit", async () => {
     const id = await semaiProgram(idBaru("ks-kosong"), {}, "bimbel draf kosong");
     const r = await aksi(admin, "kesiapan", { programId: id });
     sah("kesiapan", r);
     assert.equal(r.tahap, "terbit");
-    assert.deepEqual(kode(r.blokir), ["kelasKosong", "mapelKosong", "faseKosong", "berakhirKosong", "pertemuanBelumDibuat"]);
-    assert.ok(r.blokir.every((b) => b.pesan.length > 0 && ["info", "struktur"].includes(b.langkah)));
-    assert.ok(kode(r.peringatan).includes("kuotaPeserta"));
+    assert.deepEqual(kode(r.blokir), ["kelasKosong", "mapelKosong", "faseKosong", "berakhirKosong", "pertemuanBelumDibuat", "kuotaPeserta"]);
+    assert.ok(r.blokir.every((b) => b.pesan.length > 0 && ["info", "struktur", "pendaftaran"].includes(b.langkah)));
+    assert.equal(kode(r.peringatan).includes("kuotaPeserta"), false, "butir yang sama tidak muncul dua kali");
   });
 
   test("setelah struktur lengkap dan buatPertemuan blokir hilang; slot tanpa staf dan jadwal kosong menjadi peringatan", async () => {
@@ -1313,13 +1313,13 @@ describe("kesiapan: blokir dan peringatan program bimbel", () => {
     });
     const r = await aksi(admin, "kesiapan", { programId: id });
     sah("kesiapan", r);
-    assert.deepEqual(kode(r.blokir), ["berakhirTerlaluAwal"]);
+    assert.deepEqual(kode(r.blokir), ["berakhirTerlaluAwal", "kuotaPeserta"]);
     assert.equal(r.blokir[0].pesan, "Tanggal berakhir harus minimal 2027-04-25.");
     assert.equal(r.tahap, "terbit");
     // dokumen sudah ada tetapi masih kosong: peringatan gerbang mulaiKelas ikut muncul di samping peringatan pendaftaran
     assert.deepEqual(
       new Set(kode(r.peringatan)),
-      new Set(["kuotaPeserta", "panduanPeserta", "waktuDaftarTentor", "kuotaTentor", "slotTanpaTentor", "slotTanpaFasilitator", "pertemuanBelumBerjadwal", "pertemuanTanpaMeet"]),
+      new Set(["panduanPeserta", "waktuDaftarTentor", "kuotaTentor", "slotTanpaTentor", "slotTanpaFasilitator", "pertemuanBelumBerjadwal", "pertemuanTanpaMeet"]),
     );
   });
 

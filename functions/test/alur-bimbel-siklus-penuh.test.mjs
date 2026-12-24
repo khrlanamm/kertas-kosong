@@ -345,7 +345,7 @@ test("1. admin: simpan (struktur bawaan), buatPertemuan (42), aturJadwal, kesiap
   const k0 = await kelolaProgram(admin, "kesiapan");
   keluaranSah("kelolaProgram", k0, "kesiapan");
   assert.equal(k0.tahap, "terbit");
-  assert.deepEqual(kode(k0.blokir), ["pertemuanBelumDibuat"]);
+  assert.deepEqual(kode(k0.blokir), ["kuotaPeserta", "pertemuanBelumDibuat"]);
   const tanpaJenjang = { status: "terbit", kuota: 50 };
   await harusGagal(kelolaProgram(admin, "simpan", { perubahan: tanpaJenjang }), "invalid-argument", "Centang status yang boleh mendaftar sebagai peserta sebelum program diterbitkan.", "terbit tanpa jenjang");
   const berjenjang = { ...tanpaJenjang, pendaftaran: { ...draf.pendaftaran, peserta: { ...draf.pendaftaran.peserta, jenjang: ["sma"] } } };
@@ -372,11 +372,11 @@ test("1. admin: simpan (struktur bawaan), buatPertemuan (42), aturJadwal, kesiap
   assert.ok(semuaPertemuan.every((t) => t.mulai !== null && t.selesai !== null), "semua pertemuan berjadwal");
   assert.equal(semuaPertemuan.filter((t) => ms(t.mulai) > Date.now()).length, 40, "40 pertemuan di masa depan");
 
-  // Struktur siap; yang tersisa hanya pengaturan pendaftaran (peringatan, bukan blokir).
+  // Struktur siap; yang tersisa hanya pengaturan pendaftaran. Dari itu hanya kuota peserta yang menahan terbit.
   const k1 = await kelolaProgram(admin, "kesiapan");
-  assert.equal(k1.tahap, "bukaPendaftaran");
-  assert.deepEqual(k1.blokir, []);
-  for (const butir of ["kuotaPeserta", "waktuDaftarTentor", "kuotaTentor", "waktuDaftarFasilitator", "kuotaFasilitator"]) {
+  assert.equal(k1.tahap, "terbit");
+  assert.deepEqual(kode(k1.blokir), ["kuotaPeserta"]);
+  for (const butir of ["waktuDaftarTentor", "kuotaTentor", "waktuDaftarFasilitator", "kuotaFasilitator"]) {
     assert.ok(kode(k1.peringatan).includes(butir), `peringatan ${butir}`);
   }
 

@@ -154,7 +154,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     }
     final teksKuota = e.kuota.text.trim();
     if (teksKuota.isEmpty) {
-      if (_p.bimbel && _p.status != StatusProgram.draf) {
+      if (_p.bimbel && _p.status != StatusProgram.draf && _wajibLengkap(e)) {
         g.add((kunci: 'kuota', pesan: 'Kuota wajib diisi, ${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks}.'));
       }
     } else if (_p.bimbel) {
@@ -163,13 +163,14 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
         g.add((kunci: 'kuota', pesan: 'Kuota harus ${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks}.'));
       }
     }
-    if (_p.status == StatusProgram.terbit && e.jenjang.isEmpty && _jenjangWajib(e)) g.add((kunci: 'jenjang', pesan: pesanJenjangKosong(e.peran.nilai)));
+    if (_p.status == StatusProgram.terbit && e.jenjang.isEmpty && _wajibLengkap(e)) g.add((kunci: 'jenjang', pesan: pesanJenjangKosong(e.peran.nilai)));
     g.addAll([for (final pesan in galatDaftarTanya(e.tanya)) (kunci: 'tanya', pesan: pesan)]);
     return g;
   }
 
-  /// Peran yang tidak boleh kosong jenjangnya di program terbit (cermin server): peserta selalu, staf bimbel bila periodenya diisi.
-  bool _jenjangWajib(_EditPeran e) => e.peran == PeranProgram.peserta || (_p.bimbel && e.buka != null && e.tutup != null);
+  /// Peran yang tidak boleh kosong jenjang dan kuotanya di program terbit (cermin server; kuota hanya di bimbel): peserta
+  /// selalu, staf bimbel bila periodenya diisi.
+  bool _wajibLengkap(_EditPeran e) => e.peran == PeranProgram.peserta || (_p.bimbel && e.buka != null && e.tutup != null);
 
   Map<String, Object?> _isianPeran(_EditPeran e) => {
     'pertanyaan': [for (final q in e.tanya) q.hasil().keMap()],
@@ -184,6 +185,14 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     'info': e.info.text.trim(),
     ..._isianPeran(e),
   };
+
+  /// Keterangan di bawah kolom kuota: arti kuota kosong di seminar, dan berapa yang sudah terpakai (yang ditolak tidak dihitung).
+  String? _bantuanKuota(PeranProgram peran) {
+    final terpakai = _p.penghitung.untuk(peran);
+    final pakai = terpakai > 0 ? 'Sudah terpakai $terpakai.' : null;
+    if (_p.bimbel) return pakai;
+    return 'Kosong atau 0 = tanpa batas${pakai == null ? '' : '. $pakai'}';
+  }
 
   static int? _kuotaStaf(String teks) {
     final n = int.tryParse(teks.trim());
@@ -366,7 +375,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
         Spanduk(
           key: ValueKey('jenjang-kosong-${e.peran.nilai}'),
           nada: Nada.peringatan,
-          pesan: _jenjangWajib(e)
+          pesan: _wajibLengkap(e)
               ? 'Belum ada status yang dipilih. Pendaftaran $nama tertutup, dan program tidak bisa diterbitkan atau disimpan saat terbit.'
               : 'Belum ada status yang dipilih. Pendaftaran $nama tertutup.',
         ),
@@ -451,7 +460,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
           KolomAngka(
             controller: e.kuota,
             label: 'Kuota ${peran.label.toLowerCase()}${_p.bimbel ? ' (${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks})' : ''}',
-            bantuan: _p.bimbel ? null : 'Kosong atau 0 = tanpa batas',
+            bantuan: _bantuanKuota(peran),
             galat: galatDi('kuota'),
             aktif: _aktif,
             padaUbah: _tandai,

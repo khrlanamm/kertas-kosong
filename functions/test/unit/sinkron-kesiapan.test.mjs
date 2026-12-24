@@ -638,10 +638,10 @@ describe("bangunMasukanKesiapan dengan hitungKesiapan", () => {
     assert.deepEqual(hitung(program, d), { tahap: "mulaiKelas", blokir: [], peringatan: [] });
   });
 
-  test("program draf kosong: blokir struktur, berakhir, dan pertemuan belum dibuat; tahap terbit", () => {
+  test("program draf kosong: blokir struktur, berakhir, pertemuan belum dibuat, dan kuota peserta; tahap terbit", () => {
     const h = hitungKesiapan(bangunMasukanKesiapan(fixtureProgram("bimbel draf kosong"), [], [], [], []));
     assert.equal(h.tahap, "terbit");
-    assert.deepEqual(kode(h.blokir), ["kelasKosong", "mapelKosong", "faseKosong", "berakhirKosong", "pertemuanBelumDibuat"]);
+    assert.deepEqual(kode(h.blokir), ["kelasKosong", "mapelKosong", "faseKosong", "berakhirKosong", "pertemuanBelumDibuat", "kuotaPeserta"]);
     assert.deepEqual(periksaKeluaran("kelolaProgram", h, "kesiapan"), []);
   });
 
@@ -720,6 +720,10 @@ describe("bangunMasukanKesiapan dengan hitungKesiapan", () => {
     assert.deepEqual(h.blokir, []);
     assert.deepEqual(new Set(kode(h.peringatan)), new Set(["panduanPeserta", "waktuDaftarTentor", "kuotaTentor"]));
     assert.equal(h.peringatan.length, 3);
+
+    // Begitu tanggal buka dan tutup tentor terisi, kuota yang kosong menahan terbit (A-209).
+    const terbuka = hitung({ ...polos, pendaftaran: { ...polos.pendaftaran, tentor: { ...program.pendaftaran.tentor, kuota: null } } }, d);
+    assert.deepEqual([terbuka.tahap, kode(terbuka.blokir), kode(terbuka.peringatan)], ["terbit", ["kuotaTentor"], ["panduanPeserta"]]);
   });
 
   test("berakhir terlalu awal atau struktur melebihi batas: blokir, tahap terbit", () => {

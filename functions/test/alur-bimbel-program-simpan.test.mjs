@@ -741,6 +741,31 @@ describe("simpan: kuota, tutup, dan berakhir tidak sah ditolak dengan pesan kont
     assert.equal((await bacaProgram(terbit)).kuota, 150);
   });
 
+  test("kuota staf wajib begitu buka dan tutupnya terisi: terbit ditolak, kesiapan menyebutnya sebagai penghalang; tanpa tanggal boleh kosong (A-209)", async () => {
+    const siap = await programSiap("kuota-staf", { kuota: 100 });
+    const tentor = (ubah) => ({ pendaftaran: pendaftaranMs({ tentor: { ...pendaftaranMs().tentor, ...ubah } }) });
+    sah("simpan", await simpan(admin, { programId: siap, perubahan: tentor({ kuota: null }) }));
+    const pesan = "Kuota tentor harus bilangan bulat 1 sampai 300.";
+    const blokir = (await aksi(admin, "kesiapan", { programId: siap })).blokir;
+    assert.deepEqual(blokir, [{ kode: "kuotaTentor", pesan, langkah: "pendaftaran" }]);
+    await harapkan(simpan(admin, { programId: siap, perubahan: { status: "terbit" } }), "invalid-argument", pesan);
+    assert.equal((await bacaProgram(siap)).status, "draf");
+
+    sah("simpan", await simpan(admin, { programId: siap, perubahan: { status: "terbit", ...tentor({ kuota: null, buka: null, tutup: null }) } }));
+    assert.equal((await bacaProgram(siap)).status, "terbit");
+    await harapkan(simpan(admin, { programId: siap, perubahan: tentor({ kuota: null }) }), "invalid-argument", pesan);
+  });
+
+  test("kuota yang diturunkan di bawah jumlah pendaftar tersimpan dengan satu peringatan, dan tidak diulang pada simpanan berikutnya (A-209)", async () => {
+    const terbit = await programSiap("kuota-turun", { status: "terbit", kuota: 30, jumlahPendaftar: 5 });
+    const r = await simpan(admin, { programId: terbit, perubahan: { kuota: 2 } });
+    sah("simpan", r);
+    assert.deepEqual(r.peringatan, ["Kuota peserta 2, padahal sudah ada 5 pendaftar. Pendaftaran peserta tertutup sampai kuotanya dinaikkan."]);
+    assert.equal((await bacaProgram(terbit)).kuota, 2);
+    assert.deepEqual((await simpan(admin, { programId: terbit, perubahan: { deskripsi: "x" } })).peringatan, []);
+    assert.deepEqual((await simpan(admin, { programId: terbit, perubahan: { kuota: 5 } })).peringatan, []);
+  });
+
   test("struktur: batas pertemuan 100 dan fase tumpang tindih ditolak dengan pesan periksaStruktur", async () => {
     const mapel = (n) => Array.from({ length: n }, (_, i) => ({ id: `m${i + 1}`, nama: `Mapel ${i + 1}`, singkatan: `M${i + 1}` }));
     const fase = (n) => Array.from({ length: n }, (_, i) => ({ no: i + 1, nama: `Fase ${i + 1}`, mulai: `2027-0${i + 1}-01`, selesai: `2027-0${i + 1}-10` }));

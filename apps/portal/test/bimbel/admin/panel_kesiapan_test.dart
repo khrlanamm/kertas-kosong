@@ -205,6 +205,21 @@ void main() {
       expect(find.text('Tahap berikutnya: Siap diterbitkan'), findsOneWidget);
     });
 
+    testWidgets('kuota peserta kosong menghalangi terbit: panel tidak menulis "Siap terbit" (A-209)', (tester) async {
+      final r = PerekamLangkah();
+      final s = siapkan({
+        'tahap': Kontrak.tahapKesiapanTerbit,
+        'blokir': [butir('kuotaPeserta', 'Kuota peserta harus bilangan bulat 1 sampai 300.', 'pendaftaran')],
+        'peringatan': <Object?>[],
+      });
+      await tampil(tester, s, padaLangkah: r.call);
+      await tester.pumpAndSettle();
+      expect(find.text('Ada yang perlu diperbaiki'), findsOneWidget);
+      expect(find.textContaining('Siap terbit'), findsNothing);
+      await tester.tap(find.text('Buka tab Peserta'));
+      expect(r.dibuka, [('pendaftaran', 'peserta')]);
+    });
+
     testWidgets('hanya peringatan: terlipat sampai kepalanya diketuk', (tester) async {
       final s = siapkan(hasilPeringatan());
       await tampil(tester, s);

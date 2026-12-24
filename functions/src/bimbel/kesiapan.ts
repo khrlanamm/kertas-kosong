@@ -3,12 +3,13 @@
  *
  * Modul MURNI: pengendali mengisi `MasukanKesiapan` dari Firestore (Timestamp diubah ke milidetik), modul ini hanya
  * menghitung. Tiga gerbang:
- * - `terbit` (blokir): program belum boleh diterbitkan.
+ * - `terbit` (blokir): program belum boleh diterbitkan. Kuotanya memakai aturan yang sama dengan `periksaProgram` (A-209).
  * - `bukaPendaftaran` (peringatan): pendaftaran belum siap dibuka.
  * - `mulaiKelas` (peringatan): kelas belum siap berjalan.
  * Butir `peringatan` berisi gabungan gerbang `bukaPendaftaran` dan `mulaiKelas`, tidak pernah memblokir.
  */
 
+import { kuotaSah, pesanKuota } from "./program/periksaProgram.js";
 import { periksaStrukturPerBagian, rencanaPertemuan, type Struktur } from "./struktur.js";
 import {
   BATAS,
@@ -116,11 +117,17 @@ const kosong = (x: unknown): boolean => !Array.isArray(x) || x.length === 0;
 
 const terjadwal = (p: KesiapanPertemuan): boolean => p.mulaiMs !== null && p.selesaiMs !== null;
 
-const PERAN = [
-  ["peserta", "peserta"],
-  ["tentor", "tentor"],
-  ["fasilitator", "fasilitator"],
-] as const;
+const PERAN = ["peserta", "tentor", "fasilitator"] as const;
+
+const berhurufBesar = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Butir untuk kuota `peran` yang belum sah; null bila sah. */
+const butirKuota = (p: KesiapanProgram, peran: (typeof PERAN)[number]): ButirKesiapan | null =>
+  kuotaSah(p[peran].kuota) ? null : butir(`kuota${berhurufBesar(peran)}`, pesanKuota(peran), "pendaftaran");
+
+/** Kuota yang wajib sah sebelum terbit: peserta selalu, staf bila `buka` dan `tutup`-nya terisi (sama dengan `periksaProgram`). */
+const kuotaWajib = (p: KesiapanProgram, peran: (typeof PERAN)[number]): boolean =>
+  peran === "peserta" || (p[peran].bukaMs !== null && p[peran].tutupMs !== null);
 
 /** Gerbang `terbit`: butir yang memblokir penerbitan. Program non-bimbel tidak punya gerbang ini. */
 export function gerbangTerbit(m: MasukanKesiapan): ButirKesiapan[] {
@@ -165,6 +172,11 @@ export function gerbangTerbit(m: MasukanKesiapan): ButirKesiapan[] {
     // mengubahnya, jadi kesesuaian slot dan pertemuan dengan struktur sekarang dinilai di sini.
     hasil.push(butir("pertemuanTidakSinkron", "Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.", "struktur"));
   }
+
+  for (const peran of PERAN) {
+    const kuota = kuotaWajib(p, peran) ? butirKuota(p, peran) : null;
+    if (kuota !== null) hasil.push(kuota);
+  }
   return hasil;
 }
 
@@ -178,26 +190,21 @@ function dokumenMenutupiRencana(struktur: Struktur, m: MasukanKesiapan): boolean
   return rencanaPertemuan(struktur).every((r) => pertemuanAda.has(r.id) && slotAda.has(r.slotId));
 }
 
-/** Gerbang `bukaPendaftaran`: peringatan sebelum pendaftaran dibuka. */
+/** Gerbang `bukaPendaftaran`: peringatan sebelum pendaftaran dibuka. Kuota yang wajib sebelum terbit ada di `gerbangTerbit`. */
 export function gerbangBukaPendaftaran(m: MasukanKesiapan): ButirKesiapan[] {
   const p = m.program;
   if (p.jenis !== "bimbel") return [];
   const hasil: ButirKesiapan[] = [];
-  const nama = (kunci: string) => kunci.charAt(0).toUpperCase() + kunci.slice(1);
-  for (const [kunci, label] of PERAN) {
-    const d = p[kunci];
+  for (const peran of PERAN) {
+    const d = p[peran];
     if (d.bukaMs === null || d.tutupMs === null) {
-      hasil.push(butir(`waktuDaftar${nama(kunci)}`, `Pendaftaran ${label} belum punya tanggal buka dan tutup.`, "pendaftaran"));
+      hasil.push(butir(`waktuDaftar${berhurufBesar(peran)}`, `Pendaftaran ${peran} belum punya tanggal buka dan tutup.`, "pendaftaran"));
     }
-    if (p.panduan[kunci].trim() === "") {
-      hasil.push(butir(`panduan${nama(kunci)}`, `Panduan untuk ${label} belum diisi.`, "pendaftaran"));
+    if (p.panduan[peran].trim() === "") {
+      hasil.push(butir(`panduan${berhurufBesar(peran)}`, `Panduan untuk ${peran} belum diisi.`, "pendaftaran"));
     }
-    const k = d.kuota;
-    if (k === null || !Number.isInteger(k) || k < BATAS.kuotaMin || k > BATAS.kuotaMaks) {
-      hasil.push(
-        butir(`kuota${nama(kunci)}`, `Kuota ${label} harus bilangan bulat ${BATAS.kuotaMin} sampai ${BATAS.kuotaMaks}.`, "pendaftaran"),
-      );
-    }
+    const kuota = kuotaWajib(p, peran) ? null : butirKuota(p, peran);
+    if (kuota !== null) hasil.push(kuota);
   }
   return hasil;
 }

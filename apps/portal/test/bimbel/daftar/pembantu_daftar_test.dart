@@ -114,6 +114,29 @@ void main() {
       expect(teksKuota(p, PeranProgram.tentor), '');
     });
 
+    test('bimbel tanpa kuota belum dibuka bagi pendaftar baru; di seminar kuota kosong berarti tanpa batas (A-209)', () {
+      final buka = DateTime.utc(2027, 1, 5);
+      final tutup = DateTime.utc(2027, 2, 20);
+      final p = programDaftar(timpa: {
+        'kuota': null,
+        'buka': buka,
+        'tutup': tutup,
+        'pendaftaran': {
+          'peserta': {'jenjang': ['sma']},
+          'tentor': {'buka': buka, 'tutup': tutup, 'kuota': null, 'jenjang': ['s1']},
+        },
+      });
+      for (final peran in [PeranProgram.peserta, PeranProgram.tentor]) {
+        expect(keadaanPeran(p, peran, waktuBuka), KeadaanPeran.belumDiatur, reason: peran.nilai);
+        expect(teksKeadaanPeran(p, peran, waktuBuka), 'Belum dibuka.', reason: peran.nilai);
+        expect(keadaanPeran(p, peran, waktuSesudahTutup), KeadaanPeran.ditutup, reason: peran.nilai);
+        expect(keadaanPeran(p, peran, waktuBuka, baru: false), KeadaanPeran.dibuka, reason: 'yang sudah mendaftar mengikuti periode');
+      }
+      for (final kuota in [null, 0]) {
+        expect(keadaanPeran(seminarDaftar(timpa: {'kuota': kuota, 'buka': buka, 'tutup': tutup}), PeranProgram.peserta, waktuBuka), KeadaanPeran.dibuka);
+      }
+    });
+
     test('teks kuota dan ringkasan struktur', () {
       final p = programDaftar();
       expect(teksKuota(p, PeranProgram.peserta), 'Kuota 200 orang, tersisa 200.');

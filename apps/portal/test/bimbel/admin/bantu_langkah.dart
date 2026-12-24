@@ -11,6 +11,8 @@ import 'package:portal/halaman/admin/admin_shell.dart';
 import 'package:portal/halaman/bimbel/admin/daftar_program.dart';
 import 'package:portal/halaman/bimbel/admin/editor_program.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart';
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show tanyaBuangSuntingan;
+import 'package:portal/util/tutup_popup.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -61,7 +63,8 @@ FakeFungsiBimbel fungsiEditorSimpan([String programId = idProgramContoh]) =>
     fungsiEditor()..atur(Kontrak.callableKelolaProgram, {'programId': programId}, aksi: Kontrak.aksiKelolaProgramSimpan);
 
 /// Aplikasi kecil dengan router: daftar program, editor, dan halaman siswa palsu.
-/// [lokasi] = alamat awal. Mengembalikan router supaya tes bisa memeriksa alamat.
+/// [lokasi] = alamat awal. Mengembalikan router supaya tes bisa memeriksa alamat. Penjaga suntingan dan penutup dialog sama
+/// dengan `rute.dart`.
 GoRouter routerAdmin({String lokasi = '/admin/program', bool shell = false}) {
   final program = GoRoute(
     path: '/admin/program',
@@ -69,6 +72,7 @@ GoRouter routerAdmin({String lokasi = '/admin/program', bool shell = false}) {
     routes: [
       GoRoute(
         path: ':id',
+        onExit: tanyaBuangSuntingan,
         builder: (context, state) =>
             HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab'], bagian: state.uri.queryParameters['bagian']),
       ),
@@ -99,6 +103,7 @@ Future<GoRouter> pasangAdmin(
   aturLayar(tester, lebar, tinggi);
   final router = routerAdmin(lokasi: lokasi, shell: shell);
   addTearDown(router.dispose);
+  addTearDown(tutupPopupSaatPindah(router));
   addTearDown(repo.tutup);
   await tester.pumpWidget(
     ProviderScope(

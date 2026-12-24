@@ -354,20 +354,26 @@ describe("gerbang bukaPendaftaran (peringatan)", () => {
       }
     });
 
-    test(`${peran}: kuota 1..300 sah, di luar itu atau bukan bulat tidak`, () => {
-      for (const sah of [1, 300, 150]) {
-        assert.deepEqual(gerbangBukaPendaftaran(ubah((m) => (m.program[peran].kuota = sah))), []);
-      }
-      for (const buruk of [null, 0, 301, -1, 1.5, NaN]) {
-        const b = gerbangBukaPendaftaran(ubah((m) => (m.program[peran].kuota = buruk)));
-        assert.deepEqual(kode(b), [`kuota${Peran}`], `kuota=${buruk}`);
-        assert.match(b[0].pesan, /1 sampai 300/);
+  }
+
+  for (const [peran, Peran] of [
+    ["tentor", "Tentor"],
+    ["fasilitator", "Fasilitator"],
+  ]) {
+    test(`${peran}: kuota hanya diperingatkan selama tanggalnya belum lengkap`, () => {
+      for (const kolom of ["bukaMs", "tutupMs"]) {
+        const tanpaTanggal = (kuota) => ubah((m) => ((m.program[peran][kolom] = null), (m.program[peran].kuota = kuota)));
+        const b = gerbangBukaPendaftaran(tanpaTanggal(null));
+        assert.deepEqual(b.at(-1), { kode: `kuota${Peran}`, pesan: `Kuota ${peran} harus bilangan bulat 1 sampai 300.`, langkah: "pendaftaran" });
+        assert.deepEqual(kode(b), [`waktuDaftar${Peran}`, `kuota${Peran}`]);
+        assert.deepEqual(kode(gerbangBukaPendaftaran(tanpaTanggal(14))), [`waktuDaftar${Peran}`]);
+        assert.deepEqual(gerbangTerbit(tanpaTanggal(null)), []);
       }
     });
   }
 
-  test("semua peran bermasalah: sembilan butir", () => {
-    const b = gerbangBukaPendaftaran(
+  test("semua peran bermasalah: kuota peserta di gerbang terbit, delapan butir lain di sini, tidak ada yang ganda", () => {
+    const h = hitungKesiapan(
       ubah((m) => {
         for (const peran of ["peserta", "tentor", "fasilitator"]) {
           m.program[peran] = { bukaMs: null, tutupMs: null, kuota: null };
@@ -375,8 +381,49 @@ describe("gerbang bukaPendaftaran (peringatan)", () => {
         }
       }),
     );
-    assert.equal(b.length, 9);
-    assert.equal(new Set(kode(b)).size, 9);
+    assert.deepEqual(kode(h.blokir), ["kuotaPeserta"]);
+    assert.equal(h.peringatan.length, 8);
+    assert.equal(new Set(kode([...h.blokir, ...h.peringatan])).size, 9);
+  });
+});
+
+describe("gerbang terbit: kuota (A-209)", () => {
+  for (const [peran, Peran] of [
+    ["peserta", "Peserta"],
+    ["tentor", "Tentor"],
+    ["fasilitator", "Fasilitator"],
+  ]) {
+    test(`${peran}: kuota di luar 1..300 atau bukan bilangan bulat memblokir terbit, dan hanya disebut sekali`, () => {
+      for (const sah of [1, 300, 150]) {
+        const h = hitungKesiapan(ubah((m) => (m.program[peran].kuota = sah)));
+        assert.deepEqual([h.blokir, h.peringatan], [[], []]);
+      }
+      for (const buruk of [null, 0, 301, -1, 1.5, NaN]) {
+        const h = hitungKesiapan(ubah((m) => (m.program[peran].kuota = buruk)));
+        assert.deepEqual(h, {
+          tahap: "terbit",
+          blokir: [{ kode: `kuota${Peran}`, pesan: `Kuota ${peran} harus bilangan bulat 1 sampai 300.`, langkah: "pendaftaran" }],
+          peringatan: [],
+        }, `kuota=${buruk}`);
+      }
+    });
+  }
+
+  test("peserta: tetap memblokir walau tanggal pendaftarannya kosong", () => {
+    const h = hitungKesiapan(ubah((m) => (m.program.peserta = { bukaMs: null, tutupMs: null, kuota: null })));
+    assert.deepEqual([kode(h.blokir), kode(h.peringatan)], [["kuotaPeserta"], ["waktuDaftarPeserta"]]);
+  });
+
+  test("urutan: sesudah struktur, berakhir, dan pertemuan", () => {
+    const b = gerbangTerbit(
+      ubah((m) => {
+        m.program.fase = [];
+        m.program.berakhirMs = null;
+        m.program.pertemuanDibuat = false;
+        for (const peran of ["peserta", "tentor", "fasilitator"]) m.program[peran].kuota = null;
+      }),
+    );
+    assert.deepEqual(kode(b), ["faseKosong", "berakhirKosong", "pertemuanBelumDibuat", "kuotaPeserta", "kuotaTentor", "kuotaFasilitator"]);
   });
 });
 
@@ -540,11 +587,11 @@ describe("hitungKesiapan: tahap dan gabungan", () => {
   test("peringatan gabungan berurut: pendaftaran dulu, baru kelas", () => {
     const h = hitungKesiapan(
       ubah((m) => {
-        m.program.fasilitator.kuota = null;
+        m.program.fasilitator = { bukaMs: null, tutupMs: null, kuota: null };
         m.jumlah.menunggu = 50;
       }),
     );
-    assert.deepEqual(kode(h.peringatan), ["kuotaFasilitator", "pendaftarMenumpuk"]);
+    assert.deepEqual(kode(h.peringatan), ["waktuDaftarFasilitator", "kuotaFasilitator", "pendaftarMenumpuk"]);
   });
 
   test("kode butir unik dalam satu hasil, dan hasil tidak mengubah masukan", () => {

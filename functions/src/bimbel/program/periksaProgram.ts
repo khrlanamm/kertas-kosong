@@ -17,6 +17,7 @@ import {
   type JenisProgram,
   type MasukanPertanyaanPendaftaran,
 } from "../skema.js";
+import { konfigPeran, type ProgramPeran } from "../peran.js";
 import { periksaStruktur } from "../struktur.js";
 import { WAKTU_MAKS_MS, nilaiAwalProgram, type DokumenProgram } from "./bawaan.js";
 
@@ -64,7 +65,8 @@ export type HasilPeriksaProgram =
 export const PESAN_TUTUP_SETELAH_BUKA = "Tutup harus setelah buka.";
 export const PESAN_BELUM_LEWAT_FASE = "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.";
 export const PESAN_KONSULTASI_BOOL = "Pilihan Konsultasi Jurusan harus true atau false.";
-export const PESAN_KUOTA = `Kuota peserta harus bilangan bulat ${BATAS.kuotaMin} sampai ${BATAS.kuotaMaks}.`;
+export const pesanKuota = (peran: string): string => `Kuota ${peran} harus bilangan bulat ${BATAS.kuotaMin} sampai ${BATAS.kuotaMaks}.`;
+export const PESAN_KUOTA = pesanKuota("peserta");
 /** A-164: pendaftaran peran tanpa jenjang selalu tertutup, jadi program tidak boleh terbit seperti itu. */
 export const pesanJenjangKosong = (peran: string): string =>
   `Centang status yang boleh mendaftar sebagai ${peran} sebelum program diterbitkan.`;
@@ -94,6 +96,9 @@ const KUNCI_DOKUMEN: readonly string[] = [
 ];
 
 const adalahObjek = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Kuota satu peran bimbel: bilangan bulat 1 sampai 300, tidak ada "tanpa batas" (A-04). */
+export const kuotaSah = (k: unknown): k is number => typeof k === "number" && Number.isInteger(k) && k >= BATAS.kuotaMin && k <= BATAS.kuotaMaks;
 
 const gagal = (galat: string, kode: KodeGalatProgram = "invalid-argument"): HasilPeriksaProgram => ({ ok: false, galat, kode });
 
@@ -380,7 +385,7 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     const k = gabung.kuota;
     if (k === null || k === undefined) {
       if (gabung.status === "terbit") return gagal(PESAN_KUOTA);
-    } else if (typeof k !== "number" || !Number.isInteger(k) || k < BATAS.kuotaMin || k > BATAS.kuotaMaks) {
+    } else if (!kuotaSah(k)) {
       return gagal(PESAN_KUOTA);
     }
   }
@@ -389,6 +394,29 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
   if (gabung.status === "terbit") {
     const peran = peranTanpaJenjang(jenis, gabung.pendaftaran);
     if (peran !== null) return gagal(pesanJenjangKosong(peran));
+  }
+
+  // 12c. kuota staf wajib terisi saat terbit bila `buka` dan `tutup`-nya terisi (A-209): `daftarProgram` membaca kuota kosong
+  // sebagai penuh, jadi tanpa ini semua pendaftar peran itu ditolak
+  if (jenis === "bimbel" && gabung.status === "terbit") {
+    const peran = PERAN_STAF.find((r) => {
+      const k = konfigPeran(gabung as ProgramPeran, r);
+      return k.bukaMs !== null && k.tutupMs !== null && !kuotaSah(k.kuota);
+    });
+    if (peran !== undefined) return gagal(pesanKuota(peran));
+  }
+
+  // 12d. kuota baru di bawah jumlah yang sudah mendaftar: boleh (menutup lebih awal), tetapi diberi tahu (A-209). Hanya saat
+  // kuotanya berganti, supaya simpanan berikutnya tidak mengulangnya. Kuota seminar 0 berarti tanpa batas.
+  if (lama !== null) {
+    for (const peran of jenis === "bimbel" ? (["peserta", ...PERAN_STAF] as const) : (["peserta"] as const)) {
+      const { kuota, penghitung } = konfigPeran(gabung as ProgramPeran, peran);
+      if (kuota === null || kuota < 1 || kuota === konfigPeran(lama as ProgramPeran, peran).kuota) continue;
+      const terisi = Number(lama[penghitung] ?? 0);
+      if (terisi > kuota) {
+        peringatan.push(`Kuota ${peran} ${kuota}, padahal sudah ada ${terisi} pendaftar. Pendaftaran ${peran} tertutup sampai kuotanya dinaikkan.`);
+      }
+    }
   }
 
   // 13. batas `berakhir`: akhir fase terakhir + max(7, abstrakHari) hari

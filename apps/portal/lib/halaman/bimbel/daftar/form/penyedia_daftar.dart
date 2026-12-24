@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../data/bimbel/kontrak.dart';
 import '../../../../data/bimbel/model_anggota.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
@@ -33,12 +34,14 @@ bool programTakTerbaca(Object galat) => GalatBimbel.dari(galat).kode == 'permiss
 enum KeadaanPeran { belumDiatur, belumBuka, dibuka, ditutup, penuh }
 
 /// Keadaan pendaftaran [peran] di [program] pada [sekarang] (jam server). Jendela waktu didahulukan; `penuh` hanya bila
-/// jendela sedang dibuka dan penghitung (menunggu + diterima) sudah mencapai kuota. Peran tanpa jenjang yang diterima belum
-/// dibuka bagi pendaftar baru (sama dengan server); [baru] false untuk yang sudah mendaftar.
+/// jendela sedang dibuka dan penghitung (menunggu + diterima) sudah mencapai kuota. Peran tanpa jenjang yang diterima, dan
+/// peran bimbel tanpa kuota (di seminar kuota kosong berarti tanpa batas), belum dibuka bagi pendaftar baru (sama dengan
+/// server); [baru] false untuk yang sudah mendaftar.
 KeadaanPeran keadaanPeran(ProgramBimbel program, PeranProgram peran, DateTime sekarang, {bool baru = true}) {
   final aturan = program.aturan(peran);
   final status = aturan.status(sekarang);
-  if (baru && aturan.jenjang.isEmpty && status != StatusPendaftaran.ditutup) return KeadaanPeran.belumDiatur;
+  final belumLengkap = aturan.jenjang.isEmpty || (program.bimbel && aturan.kuota < Kontrak.batasKuotaMin);
+  if (baru && belumLengkap && status != StatusPendaftaran.ditutup) return KeadaanPeran.belumDiatur;
   return switch (status) {
     StatusPendaftaran.belumDiatur => KeadaanPeran.belumDiatur,
     StatusPendaftaran.belumBuka => KeadaanPeran.belumBuka,

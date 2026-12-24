@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
@@ -6,6 +7,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_lanjutan.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
+import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart' show idProgramContoh;
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
@@ -119,6 +121,87 @@ void main() {
     await ketuk(tester, find.widgetWithText(FilledButton, 'Terbitkan').last);
     expect(find.text('Data sudah diubah orang lain. Muat ulang.'), findsOneWidget);
     expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramKesiapan), isEmpty);
+  });
+
+  group('dialog penolakan terbit di dalam editor (A-209)', () {
+    const kuotaPeserta = 'Kuota peserta harus bilangan bulat 1 sampai 300.';
+    const kuotaTentor = 'Kuota tentor harus bilangan bulat 1 sampai 300.';
+    const jenjangPeserta = 'Centang status yang boleh mendaftar sebagai peserta sebelum program diterbitkan.';
+    final judulDialog = find.text('Program belum bisa diterbitkan');
+
+    /// Editor di dalam AdminShell seperti aplikasi asli: halamannya di navigator bersarang, dialognya di navigator akar.
+    /// [kesiapan] null: panggilan `kesiapan` gagal.
+    Future<GoRouter> tolak(WidgetTester tester, ProgramBimbel p, {required String pesan, List<(String, String)>? kesiapan = const []}) async {
+      final repo = FakeRepoBimbel()
+        ..isiProgram(p.id, p)
+        ..isiProgramAdmin([p])
+        ..isiPertemuan(p.id, const []);
+      final fungsi = fungsiEditor()..aturGalat(Kontrak.callableKelolaProgram, GalatBimbel(kode: 'invalid-argument', pesan: pesan), aksi: Kontrak.aksiKelolaProgramSimpan);
+      if (kesiapan == null) {
+        fungsi.aturGalat(Kontrak.callableKelolaProgram, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaProgramKesiapan);
+      } else {
+        fungsi.atur(Kontrak.callableKelolaProgram, {
+          'tahap': 'terbit',
+          'blokir': [for (final (kode, pesan) in kesiapan) {'kode': kode, 'pesan': pesan, 'langkah': 'pendaftaran'}],
+          'peringatan': [{'kode': 'panduanPeserta', 'pesan': 'Panduan untuk peserta belum diisi.', 'langkah': 'pendaftaran'}],
+        }, aksi: Kontrak.aksiKelolaProgramKesiapan);
+      }
+      final router = await pasangAdmin(tester, repo: repo, fungsi: fungsi, lokasi: '/admin/program/${p.id}?tab=lanjutan', shell: true);
+      await ketuk(tester, _tombol('Terbitkan'));
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Terbitkan').last);
+      expect(judulDialog, findsOneWidget);
+      return router;
+    }
+
+    ProgramBimbel tanpaJenjang() => programDraf(timpa: {
+      'kuota': null,
+      'pendaftaran': {'peserta': {'info': ''}},
+    });
+
+    for (final (jenis, p) in [
+      ('bimbel', programDraf()),
+      ('seminar', programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'status': 'draf'})),
+    ]) {
+      testWidgets('$jenis: Mengerti hanya menutup dialog, editor dan langkahnya tetap terbuka', (tester) async {
+        final router = await tolak(tester, p, pesan: jenjangPeserta);
+        await ketuk(tester, find.text('Mengerti'));
+        expect(judulDialog, findsNothing);
+        expect(router.state.uri.toString(), '/admin/program/${p.id}?tab=lanjutan');
+        expect(find.text('Status program'), findsOneWidget);
+      });
+    }
+
+    testWidgets('memuat semua penghalang seperti di panel, tiap kalimat sekali, tanpa peringatan', (tester) async {
+      await tolak(tester, tanpaJenjang(), pesan: 'Program belum siap diterbitkan: $kuotaPeserta', kesiapan: [('kuotaPeserta', kuotaPeserta)]);
+      Finder diDialog(String teks) => find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(teks));
+      expect(diDialog(kuotaPeserta), findsOneWidget);
+      expect(find.text('• $kuotaPeserta'), findsOneWidget);
+      expect(find.text('• $jenjangPeserta'), findsOneWidget);
+      expect(diDialog('Panduan untuk peserta'), findsNothing);
+      expect(diDialog('Program belum siap diterbitkan'), findsNothing);
+    });
+
+    testWidgets('tombol Buka membuka langkah dan tab penghalang pertama', (tester) async {
+      final p = programDraf();
+      final router = await tolak(tester, p, pesan: kuotaTentor, kesiapan: [('kuotaTentor', kuotaTentor)]);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Buka Pendaftaran'));
+      expect(judulDialog, findsNothing);
+      expect(router.state.uri.queryParameters, {'tab': 'pendaftaran', 'bagian': 'tentor'});
+      expect(find.text('Pendaftaran Tentor'), findsOneWidget);
+    });
+
+    testWidgets('kesiapan gagal diambil: pesan server tetap tampil, jenjang yang kosong tetap disebut', (tester) async {
+      const lain = 'Program belum siap diterbitkan: Pertemuan belum dibuat.';
+      await tolak(tester, programDraf(), pesan: lain, kesiapan: null);
+      expect(find.text(lain), findsOneWidget);
+      expect(find.text('Yang perlu dibereskan dulu:'), findsNothing);
+      expect(find.textContaining('Buka '), findsNothing);
+      await ketuk(tester, find.text('Mengerti'));
+
+      await tolak(tester, tanpaJenjang(), pesan: lain, kesiapan: null);
+      expect(find.text(lain), findsOneWidget);
+      expect(find.text('• $jenjangPeserta'), findsOneWidget);
+    });
   });
 
   testWidgets('terbit dengan pendaftar: tidak bisa kembali ke draf dan alasannya tampil', (tester) async {

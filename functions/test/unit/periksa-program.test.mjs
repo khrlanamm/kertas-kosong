@@ -21,6 +21,7 @@ import {
   berakhirBawaanMs,
   periksaProgram,
   pesanJenjangKosong,
+  pesanKuota,
   peringatanJadwalLuarFase,
   petakanWaktuProgram,
   tanggalWibDariMs,
@@ -730,6 +731,57 @@ describe("periksaProgram: kuota (A-04, A-58)", () => {
       assert.equal(periksa(lama, dengan(peran, 0)).ok, false);
       assert.equal(periksa(lama, dengan(peran, 301)).ok, false);
     }
+  });
+
+  for (const peran of ["tentor", "fasilitator"]) {
+    test(`${peran}: saat terbit kuotanya wajib bila buka dan tutupnya terisi (A-209)`, () => {
+      const dengan = (ubah) => ({ ...pendaftaranMs(), [peran]: { ...pendaftaranMs()[peran], ...ubah } });
+      assert.equal(pesanKuota(peran), `Kuota ${peran} harus bilangan bulat 1 sampai 300.`);
+      const kosong = dengan({ kuota: null });
+      harusGagal(periksa(lamaBimbel(), { status: "terbit", pendaftaran: kosong }), pesanKuota(peran));
+      harusGagal(periksa(lamaBimbel({ status: "terbit" }), { pendaftaran: kosong }), pesanKuota(peran));
+      harusGagal(periksa(lamaBimbel({ status: "terbit", pendaftaran: kosong }), { deskripsi: "x" }), pesanKuota(peran));
+      harusOk(periksa(lamaBimbel(), { pendaftaran: kosong }), "draf");
+      harusOk(periksa(lamaBimbel({ status: "terbit", pendaftaran: kosong }), { status: "draf" }), "kembali ke draf");
+      // Pendaftaran yang memang tidak dibuka tidak perlu kuota.
+      for (const tanpaPeriode of [{ buka: null, tutup: null }, { buka: null }, { tutup: null }]) {
+        harusOk(periksa(lamaBimbel(), { status: "terbit", pendaftaran: dengan({ ...tanpaPeriode, kuota: null }) }), JSON.stringify(tanpaPeriode));
+      }
+    });
+  }
+});
+
+describe("periksaProgram: kuota di bawah jumlah pendaftar yang sudah ada (A-209)", () => {
+  const terbit = (ubah = {}) => lamaBimbel({ status: "terbit", kuota: 30, jumlahPendaftar: 5, jumlahTentor: 0, jumlahFasilitator: 0, ...ubah });
+  const pesan = (peran, kuota, terisi) => `Kuota ${peran} ${kuota}, padahal sudah ada ${terisi} pendaftar. Pendaftaran ${peran} tertutup sampai kuotanya dinaikkan.`;
+
+  test("peserta: tersimpan dengan satu peringatan; tepat sama atau lebih tanpa peringatan", () => {
+    const h = harusOk(periksa(terbit(), { kuota: 2 }));
+    assert.deepEqual(h.peringatan, [pesan("peserta", 2, 5)]);
+    assert.deepEqual(h.tulis, { kuota: 2 });
+    for (const kuota of [5, 6, 300]) assert.deepEqual(harusOk(periksa(terbit(), { kuota })).peringatan, [], String(kuota));
+  });
+
+  test("kuota yang tidak berubah tidak mengulang peringatannya", () => {
+    assert.deepEqual(harusOk(periksa(terbit({ kuota: 2 }), { kuota: 2 })).peringatan, []);
+    assert.deepEqual(harusOk(periksa(terbit({ kuota: 2 }), { deskripsi: "x" })).peringatan, []);
+  });
+
+  for (const [peran, penghitung] of [["tentor", "jumlahTentor"], ["fasilitator", "jumlahFasilitator"]]) {
+    test(`${peran} memakai penghitungnya sendiri`, () => {
+      const pendaftaran = { ...pendaftaranMs(), [peran]: { ...pendaftaranMs()[peran], kuota: 3 } };
+      assert.deepEqual(harusOk(periksa(terbit({ [penghitung]: 4 }), { pendaftaran })).peringatan, [pesan(peran, 3, 4)]);
+      assert.deepEqual(harusOk(periksa(terbit({ jumlahPendaftar: 99 }), { pendaftaran })).peringatan, []);
+    });
+  }
+
+  test("seminar: kuota 0 atau kosong berarti tanpa batas; penghitung yang hilang dibaca 0; program baru tanpa peringatan", () => {
+    const seminar = lamaSeminar({ kuota: 100, jumlahPendaftar: 40 });
+    assert.deepEqual(harusOk(periksa(seminar, { kuota: 0 })).peringatan, []);
+    assert.deepEqual(harusOk(periksa(seminar, { kuota: null })).peringatan, []);
+    assert.deepEqual(harusOk(periksa(seminar, { kuota: 10 })).peringatan, [pesan("peserta", 10, 40)]);
+    assert.deepEqual(harusOk(periksa(terbit({ jumlahPendaftar: undefined }), { kuota: 1 })).peringatan, []);
+    assert.deepEqual(harusOk(buat("bimbel", { judul: "X", kuota: 1 })).peringatan, []);
   });
 });
 

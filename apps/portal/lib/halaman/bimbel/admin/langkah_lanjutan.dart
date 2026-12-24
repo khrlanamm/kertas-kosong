@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
-import '../../../layanan/bimbel/hasil_fungsi.dart' show ButirKesiapan, HasilPratinjauHapus;
+import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilPratinjauHapus;
 import '../../../tema.dart';
+import '../../../util/bimbel/kesiapan_ui.dart';
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import 'jadwal/pindah_langkah.dart';
 import 'widget_program.dart';
 
 /// Aturan layak tombol hapus (kontrak bagian 8.4, A-78): program uji; atau selesai/sedang dihapus dengan data peserta sudah
@@ -79,38 +81,19 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     }
   }
 
-  /// Dialog penolakan terbit: pesan server dan, bila bisa diambil, daftar blokir dari `kesiapan`.
+  /// Dialog penolakan terbit: pesan server dan daftar penghalang yang sama dengan panel kesiapan, lalu membuka langkah yang
+  /// dipilih admin. Kesiapan yang tidak bisa diambil hanya menyisakan jenjang, yang diperiksa portal sendiri.
   Future<void> _dialogDitolak(String pesan) async {
-    var blokir = <ButirKesiapan>[];
+    var butir = const <TombolPerbaiki>[];
     if (pesan != pesanKonflikSimpan) {
-      try {
-        blokir = (await ref.read(fungsiBimbelProvider).kesiapan(_p.id)).blokir;
-      } catch (_) {
-        // Daftar blokir hanya pelengkap; pesan server tetap ditampilkan.
-      }
+      final hasil = await ref.read(fungsiBimbelProvider).kesiapan(_p.id).catchError((_) => hasilKesiapanDariPeta(null));
+      if (!mounted) return;
+      final tampilan = tambahButirJenjang(terjemahkanKesiapan(hasil), [for (final r in _p.peranTanpaJenjang) r.nilai]);
+      butir = [for (final b in tampilan.tombol) if (b.blokir) b];
     }
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        constraints: batasDialog,
-        scrollable: true,
-        title: const Text('Program belum bisa diterbitkan'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(pesan),
-            if (blokir.isNotEmpty) ...[
-              const SizedBox(height: Jarak.s3),
-              const Text('Yang perlu dibereskan dulu:', style: TextStyle(fontWeight: FontWeight.w700)),
-              for (final b in blokir) Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text('• ${b.pesan}')),
-            ],
-          ],
-        ),
-        actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Mengerti'))],
-      ),
-    );
+    final pilihan = await showDialog<TombolPerbaiki>(context: context, builder: (_) => DialogTerbitDitolak(pesan: pesan, butir: butir));
+    if (pilihan == null || !mounted) return;
+    PindahLangkahNotification(pilihan.langkah, bagian: pilihan.bagian).dispatch(context);
   }
 
   Future<void> _kembaliDraf() async {
@@ -352,6 +335,43 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
       ),
     ],
   );
+}
+
+/// Dialog "Program belum bisa diterbitkan": [pesan] server dan [butir] yang menghalangi. Tertutup dengan butir pertama bila
+/// admin memilih membuka langkahnya, atau null.
+class DialogTerbitDitolak extends StatelessWidget {
+  const DialogTerbitDitolak({super.key, required this.pesan, required this.butir});
+
+  final String pesan;
+  final List<TombolPerbaiki> butir;
+
+  @override
+  Widget build(BuildContext context) {
+    final pertama = butir.firstOrNull;
+    // Server menolak dengan kalimat penghalang pertama, kadang dengan awalan. Yang sudah ada di daftar tidak diulang.
+    final sudahDiDaftar = butir.any((b) => pesan.contains(b.pesan));
+    return AlertDialog(
+      constraints: batasDialog,
+      scrollable: true,
+      title: const Text('Program belum bisa diterbitkan'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!sudahDiDaftar) Text(pesan),
+          if (butir.isNotEmpty) ...[
+            if (!sudahDiDaftar) const SizedBox(height: Jarak.s3),
+            const Text('Yang perlu dibereskan dulu:', style: TextStyle(fontWeight: FontWeight.w700)),
+            for (final b in butir) Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text('• ${b.pesan}')),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Mengerti')),
+        if (pertama != null) FilledButton(onPressed: () => Navigator.pop(context, pertama), child: Text('Buka ${labelLangkah(pertama.langkah)}')),
+      ],
+    );
+  }
 }
 
 /// Dialog jumlah data contoh. Mengembalikan jumlah (1..300) atau null bila dibatalkan.
