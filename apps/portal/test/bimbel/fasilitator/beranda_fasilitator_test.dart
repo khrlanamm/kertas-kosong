@@ -9,6 +9,7 @@ import 'package:portal/halaman/bimbel/fasilitator/beranda_fasilitator.dart' show
 import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart';
 import 'package:portal/halaman/bimbel/konsultasi/kartu_konsultasi.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/bimbel/kode_qr.dart';
 
 import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
@@ -37,7 +38,10 @@ LingkunganUji _dasar({List<Meet> meet = const [], DateTime? sekarang}) {
 }
 
 void main() {
-  setUpAll(siapkanLokal);
+  setUpAll(() async {
+    await siapkanLokal();
+    await muatFontPortal();
+  });
 
   group('kartu pertemuan', () {
     testWidgets('hanya pertemuan slot sendiri pada fase berjalan', (tester) async {
@@ -233,6 +237,15 @@ void main() {
       expect(m.tautan.trim(), _meetSah);
       expect(find.text('Tautan Meet disimpan.'), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('360 px dengan teks dua kali: kedua pilihan rapat terbaca utuh di bawah kolom', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda', lebar: 360, tinggi: 740, skala: 2);
+      await ketuk(tester, find.text('Pasang Meet').first);
+      expect(paragraf(tester, find.textContaining('atau Zoom (zoom.us)')).didExceedMaxLines, isFalse);
     });
 
     testWidgets('tautan yang sudah ada terisi di kolom', (tester) async {

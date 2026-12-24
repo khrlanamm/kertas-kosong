@@ -192,7 +192,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
     };
     if (absen.values.every((a) => a.isEmpty)) {
       setState(() => _sibuk = false);
-      tampilkanPesan(context, 'Belum ada kehadiran untuk diekspor.', galat: !lengkap);
+      tampilkanPesan(context, 'Belum ada kehadiran untuk diunduh.', galat: !lengkap);
       return;
     }
     final isi = csvKehadiranPeserta(widget.program, daftar, absen, nama);
@@ -301,12 +301,12 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
             OutlinedButton.icon(
               onPressed: _sibuk || tampil.isEmpty ? null : _eksporPertemuan,
               icon: const Icon(Icons.download),
-              label: const Text('Ekspor CSV pertemuan'),
+              label: const Text('Unduh CSV pertemuan'),
             ),
             OutlinedButton.icon(
               onPressed: _sibuk || tampil.isEmpty ? null : _eksporKehadiran,
               icon: const Icon(Icons.groups_outlined),
-              label: const Text('Ekspor kehadiran'),
+              label: const Text('Unduh CSV kehadiran'),
             ),
           ],
         ),

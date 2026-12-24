@@ -309,7 +309,7 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
             EditorMarkdown(
               key: const ValueKey('isi-penerimaan'),
               controller: _isi,
-              label: 'Isi pesan (mis. tautan grup WhatsApp)',
+              label: 'Isi pesan',
               maks: Kontrak.batasKabarIsiMaks,
               aktif: aktif,
               padaUbah: () => setState(() {}),
@@ -320,6 +320,8 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
             const SizedBox(height: Jarak.s2),
             SegmentedButton<_Mode>(
               key: const ValueKey('mode-penerimaan'),
+              // Bersusun ke bawah di ponsel sempit atau teks besar: berdampingan, "Pengumuman" terbelah dua baris.
+              direction: MediaQuery.sizeOf(context).width < 380 * MediaQuery.textScalerOf(context).scale(1) ? Axis.vertical : Axis.horizontal,
               segments: [
                 ButtonSegment(value: _Mode.pengumuman, label: const Text('Pengumuman'), icon: const Icon(Icons.check_circle_outline), enabled: !_pengumumanTerkunci),
                 const ButtonSegment(value: _Mode.formulir, label: Text('Formulir'), icon: Icon(Icons.assignment_outlined)),

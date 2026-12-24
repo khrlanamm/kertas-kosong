@@ -108,7 +108,8 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> {
             TextField(
               controller: _judul,
               decoration: InputDecoration(
-                labelText: 'Judul (untuk peserta dan admin)',
+                labelText: 'Judul bacaan',
+                helperText: 'Terlihat oleh peserta.',
                 hintText: 'Contoh: Teks 1 - Sampah Plastik',
                 errorText: _dicoba && _judul.text.trim().isEmpty ? 'Judul bacaan wajib diisi.' : null,
               ),

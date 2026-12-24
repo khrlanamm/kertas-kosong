@@ -8,6 +8,7 @@ import '../../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../../tema.dart';
 import '../../../../util/bimbel/jadwal_grid.dart';
 import '../../../../widget/spanduk.dart';
+import '../../../../widget/umum.dart' show Label;
 import 'kerangka_dialog.dart';
 import 'model_jadwal.dart';
 import 'pemilih_waktu.dart';
@@ -338,10 +339,21 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
         Wrap(
           spacing: Jarak.s2,
           runSpacing: Jarak.s1,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             for (final d in _libur)
-              InputChip(label: Text(teksTanggalKalender(d)), onDeleted: () => _ubah(() => _libur.remove(d)), deleteButtonTooltipMessage: 'Hapus hari libur'),
-            ActionChip(avatar: const Icon(Icons.add, size: 18), label: const Text('Tambah hari libur'), onPressed: _tambahLibur),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: Label(teksTanggalKalender(d), nada: Nada.info)),
+                  IconButton(
+                    tooltip: 'Hapus hari libur ${teksTanggalKalender(d)}',
+                    onPressed: () => _ubah(() => _libur.remove(d)),
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
+                ],
+              ),
+            OutlinedButton.icon(onPressed: _tambahLibur, icon: const Icon(Icons.add), label: const Text('Tambah hari libur')),
           ],
         ),
       ],

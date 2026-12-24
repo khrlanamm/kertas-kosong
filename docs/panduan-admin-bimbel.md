@@ -48,7 +48,8 @@ Program baru berstatus Draf dan belum terlihat oleh peserta. Untuk seminar, isi 
 Cara memakai editor:
 
 - Program bimbel punya tiga belas langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, **Hadiah**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Seminar punya tujuh langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Langkah **Kabar** dibahas di bagian 20, langkah **Sertifikat** di bagian 21. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
-- Langkah yang berisi isian punya tombol **Simpan** sendiri. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**.
+- Langkah yang berisi isian punya tombol **Simpan** sendiri. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**. Menekan **Keluar**, memuat ulang halaman, atau menutup tab juga ditanyakan dulu. Pertanyaan saat menutup tab berasal dari browser dan tidak muncul di Safari iPhone, jadi di sana simpan dulu.
+- Judul tab browser menyebut halaman dan langkahnya, misalnya "Admin: Pendaftar" atau "QR seminar", jadi beberapa tab mudah dibedakan di hari acara.
 - Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa.
 - Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang. Di langkah **Jadwal** yang diperiksa tiap selnya (bagian 8), jadi isianmu di sel lain tetap aman.
 
@@ -56,7 +57,7 @@ Cara memakai editor:
 
 Buka langkah **Info** dulu:
 
-- **Judul** dan **Deskripsi dan syarat** (boleh Markdown; ada tab **Tulis** dan **Pratinjau**).
+- **Judul** dan **Deskripsi dan syarat**. Deskripsi boleh memakai teks tebal, daftar, dan tautan; cara menulisnya ada di bawah kolom. Tekan **Pratinjau** untuk melihat hasilnya dan **Tulis** untuk kembali.
 - **Nama di papan peringkat**: **Singkat (Siti A.)** atau **Lengkap**. Mengganti pilihan ini setelah ada skor memerlukan **Hitung ulang peringkat** (bagian 10.2). Tetapkan pilihan ini sebelum pendaftaran dibuka, karena formulir menunjukkan cara nama akan tampil saat pendaftar menyetujui kebijakan. Jangan ganti sesudah pendaftaran dibuka. Bila terpaksa, umumkan dulu di grup WhatsApp program, karena portal tidak mengirim pemberitahuan.
 - **Program berakhir**: tanggal program tidak lagi aktif. Paling cepat sama dengan akhir fase terakhir ditambah masa abstrak (paling sedikit 7 hari). Tekan **Pakai bawaan** untuk tanggal paling cepat itu. Setelah tanggal ini peserta tidak bisa lagi absen atau mendaftar.
 
@@ -148,7 +149,7 @@ Selain data profil, formulir berisi pilihan mapel dan pengalaman (tentor dan fas
 
 Panel **Kesiapan program** di atas editor memeriksa program bimbel dan menunjukkan apa yang masih kurang. Kepalanya selalu terlihat: status, jumlah butir, dan ringkasan per langkah. Ketuk kepala untuk membuka atau melipat panel. Panel terlipat di awal, kecuali ada yang menghalangi terbit; pilihan buka atau lipat diingat selama sesi.
 
-Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **Siap terbit, ada peringatan**. Butir dikelompokkan per langkah; kelompok yang menghalangi terbit ada di atas, dan kelompok langkah yang sedang dibuka diberi label "Sedang dibuka". Tiap kelompok punya tombol **Buka** dengan nama langkahnya, misalnya "Buka Struktur". Tiap butir diawali "Harus diperbaiki" (menghalangi terbit) atau "Sebaiknya diperbaiki" (hanya saran). Butir yang menyangkut satu peran punya tombol seperti **Buka tab Tentor**, yang membuka langkah Pendaftaran langsung di tab peran itu. Di bawah daftar tertulis tahap berikutnya. Tekan **Segarkan** untuk memeriksa ulang.
+Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **Siap terbit, ada peringatan**. Untuk program yang sudah terbit, statusnya **Tidak ada masalah**, **Ada peringatan**, atau **Ada yang perlu diperbaiki**. Butir dikelompokkan per langkah; kelompok yang menghalangi terbit ada di atas, dan kelompok langkah yang sedang dibuka diberi label "Sedang dibuka". Tiap kelompok punya tombol **Buka** dengan nama langkahnya, misalnya "Buka Struktur". Tiap butir diawali "Harus diperbaiki" (menghalangi terbit) atau "Sebaiknya diperbaiki" (hanya saran). Butir yang menyangkut satu peran punya tombol seperti **Buka tab Tentor**, yang membuka langkah Pendaftaran langsung di tab peran itu. Di bawah daftar tertulis tahap berikutnya. Tekan **Segarkan** untuk memeriksa ulang.
 
 Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat; status yang boleh mendaftar belum dicentang (bagian 4.1). Selain itu server menolak terbit bila kuota peserta belum diisi (1 sampai 300), walaupun panel hanya menandainya sebagai peringatan.
 
@@ -331,7 +332,7 @@ Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada taut
 
 - Filter dengan **Fase**, **Kelas**, dan **Mapel**.
 - Tekan **Muat hitungan** untuk membaca jumlah hadir semua pertemuan yang tampil, atau ketuk satu baris untuk memuat satu pertemuan. Hitungan membaca paling banyak 300 absen per pertemuan.
-- **Ekspor CSV pertemuan** dan **Ekspor kehadiran** mengunduh berkas CSV. Ekspor kehadiran memuat waktu absen tiap peserta.
+- **Unduh CSV pertemuan** dan **Unduh CSV kehadiran** mengunduh berkas CSV. Berkas kehadiran memuat waktu absen tiap peserta.
 - Di tiap baris: **Buka layar QR**, **Muat ulang hitungan**, dan **Reset kunci percobaan**. Reset menghapus kunci peserta yang terkunci karena terlalu banyak salah kode. Kolom ID peserta boleh dikosongkan: kosong berarti semua peserta di pertemuan itu.
 
 ### 10.2 Peringkat dan koreksi poin
@@ -340,7 +341,7 @@ Langkah **Peringkat** menampilkan papan peringkat dengan filter **Semua kelas**,
 
 - **Koreksi poin** pada satu peserta: isi **Perubahan poin** (bilangan bulat selain 0, misalnya 5 atau -3, paling banyak 1000) dan **Alasan** (paling sedikit 3 karakter), lalu **Simpan koreksi**. Koreksi tercatat dan terlihat oleh peserta itu. Koreksi tidak boleh membuat poin menjadi negatif.
 - **Hitung ulang peringkat** memeriksa ulang poin semua peserta dari catatan absen, koreksi, abstrak, dan hadiah, memperbaiki yang tidak cocok, dan menyegarkan nama tampil. Pakai setelah mengganti **Nama di papan peringkat** atau bila angka terlihat janggal. Prosesnya bisa memakan beberapa menit; jangan tutup halaman.
-- **Ekspor CSV** dan **Segarkan** ada di atas daftar. Poin yang sama berarti peringkat yang sama. Kolom **Hadiah** berisi poin dari kampanye poin (bagian 10.4).
+- **Unduh CSV** dan **Segarkan** ada di atas daftar. Poin yang sama berarti peringkat yang sama. Kolom **Hadiah** berisi poin dari kampanye poin (bagian 10.4).
 
 ### 10.3 Pengaturan poin
 
@@ -528,7 +529,7 @@ Absen QR dirancang supaya sulit disalahgunakan, tetapi tidak bisa menutup semua 
 
 - Peserta yang sedang hadir selalu bisa meneruskan tangkapan layar atau membacakan kode kepada temannya selama kodenya masih berlaku. Ini tidak bisa dicegah sepenuhnya.
 - Yang dilakukan sistem: kode berganti tiap 60 detik (bawaan) dan hanya berlaku sekitar 1 sampai 2 menit sejak tampil; kode tiap pembukaan berbeda dan tidak bisa dipakai di pertemuan lain; setelah 5 kali salah kode 6 digit berturut-turut, peserta dikunci 5 menit, dan paling banyak 15 tebakan per pembukaan; hanya peserta diterima berkelas yang bisa absen. Salah memindai QR (token) tidak dihitung sebagai tebakan.
-- Yang bisa dilakukan panitia: **Putar ulang kode**, **Tutup absen**, **Tambah hadir manual**, **Hapus hadir**, dan memeriksa waktu absen di **Ekspor kehadiran** untuk mencari yang janggal.
+- Yang bisa dilakukan panitia: **Putar ulang kode**, **Tutup absen**, **Tambah hadir manual**, **Hapus hadir**, dan memeriksa waktu absen di berkas **Unduh CSV kehadiran** untuk mencari yang janggal.
 - Peserta yang belum masuk diminta masuk dulu, lalu otomatis kembali ke halaman absen. Minta peserta membuka portal dan masuk sebelum kelas dimulai.
 - Browser di dalam aplikasi lain (misalnya Instagram, TikTok, atau WhatsApp) sering menolak masuk dengan Google. Bila itu terjadi, salin tautan halaman lalu buka di Chrome atau Safari. Portal tidak punya pemindai kamera di dalam aplikasi: pakai kamera ponsel bawaan.
 - Peserta yang mengikuti Meet dari ponsel yang sama tidak bisa memindai layar yang sama. Mereka memakai tombol **Absen** di berandanya dan mengetik kode 6 digit yang dibacakan atau ditampilkan di Meet.
@@ -602,7 +603,7 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 | Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung. | Halaman belum termuat sesudah 10 detik. Periksa Wi-Fi atau data seluler. Halaman tidak perlu dimuat ulang. |
 | Server belum menjawab. Masih menunggu... | Jawaban server lebih lama dari 15 detik. Tunggu sampai pesan itu hilang; jangan menutup tab. |
 | Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi. | Portal berhenti menunggu. Server mungkin sudah mengerjakannya, jadi lihat dulu hasilnya di layar sebelum mengulang. |
-| Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi. Jangan simpan ulang dan jangan tutup tab ini. | Biarkan tab terbuka sampai muncul "Perubahan yang tadi tertunda sudah tersimpan." Bila yang muncul "Perubahan yang tadi tertunda ditolak server.", buka lagi layarnya, periksa isinya, lalu simpan ulang. |
+| Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi. Jangan simpan ulang dan jangan tutup tab ini. | Biarkan tab terbuka sampai muncul "Perubahan yang tadi tertunda sudah tersimpan." Browser bertanya dulu bila tabnya ditutup sebelum itu. Bila yang muncul "Perubahan yang tadi tertunda ditolak server.", buka lagi layarnya, periksa isinya, lalu simpan ulang. |
 
 ### Lain-lain
 
@@ -753,8 +754,8 @@ Menu **Pengguna** (`/admin/pengguna`) memuat semua akun portal beserta pendaftar
 
 - Setiap kartu menampilkan Foto Profil terbaru (atau inisial bila belum ada), kontak, profil singkat, dan pendaftaran akun itu, misalnya "Bimbel UTBK 2027 · Fasilitator · Diterima". Pendaftaran lebih dari tiga diringkas menjadi "+n lagi". Foto dimuat hanya untuk kartu yang tampil, sepuluh akun per panggilan.
 - Cari menurut nama, email, nomor WhatsApp, Instagram, status, sekolah, kampus, atau kota.
-- Di bawah kolom cari ada satu baris filter: **Peran akun**, **Program**, **Peran di program**, **Status pendaftaran**, **Status pendidikan**, **Jenis kelamin**, dan **Foto Profil**. Ketuk satu filter untuk memilih; tiap pilihan menunjukkan jumlah akun yang cocok dengan filter lain yang sedang dipakai. Filter yang dipakai berubah warna dan menampilkan pilihannya, mis. "Program: Bimbel Ayo Kuliah 2027"; tekan tanda silang untuk menghapusnya, atau **Hapus semua filter**.
-- Jenis program dipilih lewat filter **Program**: **Semua program**, **Belum mendaftar program**, **Semua bimbel**, satu program bimbel, **Semua seminar**, atau satu seminar. Jadi program dan jenisnya tidak bisa bertentangan. Seminar hanya punya peserta, jadi **Peran di program** tidak tampil untuk seminar; memilih peran saat **Semua program** mengubah Program menjadi **Semua bimbel**. **Status pendaftaran** tidak tampil untuk **Belum mendaftar program**.
+- Di bawah kolom cari ada satu baris filter: **Peran akun**, **Program**, **Peran di program**, **Status pendaftaran**, **Status pendidikan**, **Jenis kelamin**, dan **Foto profil**. Ketuk satu filter untuk memilih; tiap pilihan menunjukkan jumlah akun yang cocok dengan filter lain yang sedang dipakai. Filter yang dipakai berubah warna dan menampilkan pilihannya, mis. "Program: Bimbel Ayo Kuliah 2027"; tekan tanda silang untuk menghapusnya, atau **Hapus semua filter**.
+- Jenis program dipilih lewat filter **Program**: **Semua program**, **Belum mendaftar program**, **Semua bimbel**, satu program bimbel, **Semua seminar**, atau satu seminar. Jadi program dan jenisnya tidak bisa bertentangan. Program terbaru ada di atas; yang tidak sedang terbit diberi keterangan, mis. "Bimbel UTBK 2027 (draf)". Seminar hanya punya peserta, jadi **Peran di program** tidak tampil untuk seminar; memilih peran saat **Semua program** mengubah Program menjadi **Semua bimbel**. **Status pendaftaran** tidak tampil untuk **Belum mendaftar program**.
 - Filter program, peran, dan status berlaku bersama pada SATU pendaftaran. Contoh: Program = Bimbel UTBK 2027 dan Peran = Fasilitator menampilkan fasilitator program itu saja, bukan peserta program itu yang pernah menjadi fasilitator di program lain. Label pendaftaran di kartu juga hanya menampilkan pendaftaran yang cocok.
 - Ketuk kartu untuk detail: foto besar, semua isi profil, dan daftar pendaftaran. Ketuk satu pendaftaran untuk membuka tab Pendaftar program itu.
 - **Ekspor** (dengan jumlah, mis. "Ekspor (12)") mengunduh tepat sejumlah akun yang sedang tampil sebagai `data-pengguna-<tanggal>.zip`. Isinya:

@@ -85,14 +85,14 @@ class RepoBimbel {
 
   Future<List<ProgramBimbel>> ambilProgramTerbit() => _kueri.ambil(Kontrak.kueriProgramTerbit, ProgramBimbel.dariDok, nilai: const [_statusTerlihat]);
 
-  /// Semua program termasuk draf (hanya admin), paling banyak 200.
-  Stream<List<ProgramBimbel>> pantauProgramAdmin() => _kueri.pantau(Kontrak.kueriProgramAdmin, ProgramBimbel.dariDok);
+  /// Semua program termasuk draf (hanya admin), paling banyak 200, terbaru dulu.
+  Stream<List<ProgramBimbel>> pantauProgramAdmin() => _kueri.pantau(Kontrak.kueriProgramAdmin, ProgramBimbel.dariDok).map(urutProgram);
 
   /// Semua pendaftaran di semua program (admin, menu Pengguna, A-182): collection group `pendaftar` tanpa saringan, dibaca
   /// sekali, paling banyak `Kontrak.batasPendaftarSemuaMaks`.
   Future<List<PendaftarProgram>> ambilSemuaPendaftaran() => _kueri.ambilGrup(Kontrak.kueriPendaftarSemuaAdmin, PendaftarProgram.dariDok);
 
-  Future<List<ProgramBimbel>> ambilProgramAdmin() => _kueri.ambil(Kontrak.kueriProgramAdmin, ProgramBimbel.dariDok);
+  Future<List<ProgramBimbel>> ambilProgramAdmin() async => urutProgram(await _kueri.ambil(Kontrak.kueriProgramAdmin, ProgramBimbel.dariDok));
 
   /// Satu program; null bila tidak ada. Non-admin hanya boleh membaca yang terbit atau selesai (selain itu galat izin).
   Stream<ProgramBimbel?> pantauProgram(String pid) => _pantauDokumen(_kueri.dokumen(_program, pid), ProgramBimbel.dariDok);

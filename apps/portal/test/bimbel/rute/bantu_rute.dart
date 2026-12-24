@@ -156,7 +156,8 @@ void isiKosongAnggota(FakeRepoBimbel repo, Keanggotaan anggota, {bool slot = tru
 /// Riwayat peramban tiruan: mencatat alamat dan state yang dilaporkan go_router, lalu memutarnya kembali saat Back. State itu
 /// penting: halaman yang dibuka dengan push atau replace dipulihkan darinya, bukan dari alamatnya. Buat sebelum memasang router.
 class RiwayatPeramban {
-  RiwayatPeramban(WidgetTester tester) {
+  /// [padaAlamat] dipanggil dengan setiap alamat yang dilaporkan router, untuk tes yang memeriksa urutannya.
+  RiwayatPeramban(WidgetTester tester, {void Function(String alamat)? padaAlamat}) {
     final pesan = tester.binding.defaultBinaryMessenger;
     pesan.setMockMethodCallHandler(SystemChannels.navigation, (panggilan) async {
       if (panggilan.method != 'routeInformationUpdated') return null;
@@ -164,6 +165,7 @@ class RiwayatPeramban {
       final entri = RouteInformation(uri: Uri.parse(m['uri'] as String), state: m['state']);
       if (m['replace'] == true && _entri.isNotEmpty) _entri.removeLast();
       _entri.add(entri);
+      padaAlamat?.call(entri.uri.toString());
       return null;
     });
     addTearDown(() => pesan.setMockMethodCallHandler(SystemChannels.navigation, null));

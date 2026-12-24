@@ -69,7 +69,7 @@ class DetailPengguna extends ConsumerWidget {
                   alignment: WrapAlignment.center,
                   children: [
                     Label(p.admin ? 'Admin' : 'Siswa', warna: Warna.tintaTua),
-                    if (!p.adaFoto) const Label('Belum ada Foto Profil', warna: Warna.teksRedup),
+                    if (!p.adaFoto) const Label('Belum ada foto profil', warna: Warna.teksRedup),
                   ],
                 ),
                 const SizedBox(height: Jarak.s4),
@@ -164,7 +164,7 @@ class AvatarPengguna extends ConsumerWidget {
         height: ukuran,
         fit: BoxFit.cover,
         cacheWidth: (ukuran * MediaQuery.devicePixelRatioOf(context)).round(),
-        semanticLabel: 'Foto Profil ${p.nama}',
+        semanticLabel: 'Foto profil ${p.nama}',
         errorBuilder: (context, error, stack) => _inisial(),
       );
     } else if (foto?.memuat ?? false) {

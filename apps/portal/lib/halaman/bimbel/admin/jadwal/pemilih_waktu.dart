@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../widget/umum.dart' show pembungkusTanggal;
 import '../widget_program.dart' show hurufJudulTanggalMaks;
 
 /// Memilih satu tanggal kalender. Semua tanggal di sini adalah tanggal WIB yang diwakili `DateTime.utc(y, m, d)`
@@ -52,6 +53,7 @@ Future<DateTime?> pilihTanggalBawaan(
     helpText: bantuan,
     cancelText: 'Batal',
     confirmText: 'Pilih',
+    builder: pembungkusTanggal,
   );
   return t == null ? null : DateTime.utc(t.year, t.month, t.day);
 }

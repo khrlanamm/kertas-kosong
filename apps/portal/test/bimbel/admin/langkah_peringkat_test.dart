@@ -159,6 +159,13 @@ void main() {
       expect(find.byType(BarisPeringkat), findsNWidgets(4));
     });
 
+    testWidgets('kolom cari dibacakan dengan namanya saja', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, repo: _repo());
+      expect(namaKolomTerbaca(tester, _kolom('Cari nama peserta')), 'Cari nama peserta');
+      semantik.dispose();
+    });
+
     testWidgets('memilih kelas membaca papan kelas itu', (tester) async {
       final repo = _repo(perKelas: {'B': [_skor('u-citra', 'Citra R.', 40, kelas: 'B'), _skor('u-dewi', 'Dewi K.', 10, kelas: 'B')]});
       await _pasang(tester, repo: repo);
@@ -368,7 +375,7 @@ void main() {
       expect(find.text('Menghitung ulang: 0 peserta diperiksa (halaman 0).'), findsOneWidget);
       expect(tester.widget<ButtonStyleButton>(_tombol('Hitung ulang peringkat')).onPressed, isNull);
       expect(tester.widget<ButtonStyleButton>(_tombol('Segarkan')).onPressed, isNull);
-      expect(tester.widget<ButtonStyleButton>(_tombol('Ekspor CSV')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Unduh CSV')).onPressed, isNull);
       expect(tester.widget<ButtonStyleButton>(find.ancestor(of: _koreksiUntuk('u-ani'), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton))).onPressed, isNull);
       tahan.complete({'diperiksa': 4, 'diperbaiki': 0});
       await tester.pumpAndSettle();
@@ -418,7 +425,7 @@ void main() {
       final unduh = _Unduhan();
       final repo = _repo(skor: [..._papan(), _skor('u-x', '=SUM(1)', -2, hadir: 0)]);
       await _pasang(tester, repo: repo, unduhan: unduh);
-      await ketuk(tester, _tombol('Ekspor CSV'));
+      await ketuk(tester, _tombol('Unduh CSV'));
       expect(unduh.berkas.single.nama, 'peringkat-Bimbel-UTBK-Angkatan-Contoh.csv');
       expect(unduh.berkas.single.mime, 'text/csv');
       final baris = unduh.berkas.single.isi.split('\n');
@@ -436,7 +443,7 @@ void main() {
       final unduh = _Unduhan();
       await _pasang(tester, repo: _repo(), unduhan: unduh);
       await isi(tester, _kolom('Cari nama peserta'), 'Ani');
-      await ketuk(tester, _tombol('Ekspor CSV'));
+      await ketuk(tester, _tombol('Unduh CSV'));
       expect(unduh.berkas.single.isi.split('\n'), hasLength(5));
     });
   });
@@ -451,7 +458,7 @@ void main() {
       final repo = FakeRepoBimbel()..isiProgram(_pid, programUbah());
       await _pasang(tester, repo: repo, tunggu: false);
       expect(find.text('Memuat peringkat...'), findsOneWidget);
-      expect(tester.widget<ButtonStyleButton>(_tombol('Ekspor CSV')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(_tombol('Unduh CSV')).onPressed, isNull);
     });
 
     testWidgets('galat skor dengan Coba lagi yang memuat ulang', (tester) async {
@@ -520,7 +527,7 @@ void main() {
         expect(h.teks, containsAll([
           'Peringkat peserta',
           'Hitung ulang peringkat',
-          'Ekspor CSV',
+          'Unduh CSV',
           'Menampilkan 5 dari 5 peserta.',
           'Ani P.',
           '55 poin',
@@ -547,7 +554,7 @@ void main() {
 
   testWidgets('sasaran sentuh tombol dan chip minimal 48 dp', (tester) async {
     await _pasang(tester, repo: _repo());
-    for (final teks in ['Hitung ulang peringkat', 'Ekspor CSV', 'Segarkan']) {
+    for (final teks in ['Hitung ulang peringkat', 'Unduh CSV', 'Segarkan']) {
       expect(tester.getSize(_tombol(teks)).height, greaterThanOrEqualTo(48), reason: teks);
     }
     expect(tester.getSize(_koreksiUntuk('u-ani')).height, greaterThan(0));

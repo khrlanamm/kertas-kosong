@@ -72,7 +72,7 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
           tipe = foto.tipe;
         } else if (widget.adaFoto) {
           dariDaftar = true;
-          catatan = 'Foto Profil terbaru belum ada. Yang tampil foto saat mendaftar.';
+          catatan = 'Foto profil terbaru belum ada. Yang tampil foto saat mendaftar.';
         }
       }
       if (dariDaftar) {
@@ -87,7 +87,7 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
         _tipe = tipe;
         _saatDaftar = dariDaftar;
         _catatan = catatan;
-        if (bytes == null) _galat = !dariDaftar && !widget.adaFoto ? 'Akun ini belum punya Foto Profil.' : 'Foto tidak bisa ditampilkan. Coba lagi.';
+        if (bytes == null) _galat = !dariDaftar && !widget.adaFoto ? 'Akun ini belum punya foto profil.' : 'Foto tidak bisa ditampilkan. Coba lagi.';
       });
     } catch (e) {
       if (!mounted) return;
@@ -134,7 +134,7 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
             ),
           ),
           const SizedBox(height: Jarak.s1),
-          Text(_saatDaftar ? 'Foto saat mendaftar' : 'Foto Profil terbaru', style: Theme.of(context).textTheme.bodySmall),
+          Text(_saatDaftar ? 'Foto saat mendaftar' : 'Foto profil terbaru', style: Theme.of(context).textTheme.bodySmall),
           if (_catatan != null) Text(_catatan!, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: Jarak.s2),
           Wrap(
@@ -151,7 +151,7 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
                 TextButton(
                   key: ValueKey('ganti-sumber-foto-${widget.uid}'),
                   onPressed: () => _muat(saatDaftar: !_saatDaftar),
-                  child: Text(_saatDaftar ? 'Lihat Foto Profil terbaru' : 'Lihat foto saat mendaftar'),
+                  child: Text(_saatDaftar ? 'Lihat foto profil terbaru' : 'Lihat foto saat mendaftar'),
                 ),
             ],
           ),

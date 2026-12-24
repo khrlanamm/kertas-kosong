@@ -403,7 +403,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Memuat foto'), findsNothing);
       expect(find.byType(Image), findsOneWidget);
-      expect(find.text('Foto Profil terbaru'), findsOneWidget);
+      expect(find.text('Foto profil terbaru'), findsOneWidget);
       expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).single.data, {'aksi': Kontrak.aksiAmbilFotoAkunAdmin, 'uids': ['p1']});
 
       p.fungsi.atur(Kontrak.callableAmbilFoto, {'tipe': 'image/png', 'base64': pngKecilBase64});
@@ -439,7 +439,7 @@ void main() {
         ],
       });
       await ketukDi(tester, find.text('Tampilkan foto'));
-      expect(find.text('Akun ini belum punya Foto Profil.'), findsOneWidget);
+      expect(find.text('Akun ini belum punya foto profil.'), findsOneWidget);
 
       p.fungsi.atur(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin, {
         'foto': [
@@ -448,7 +448,7 @@ void main() {
       });
       await ketukDi(tester, find.text('Coba lagi'));
       expect(find.byType(Image), findsOneWidget);
-      expect(find.text('Foto Profil terbaru'), findsOneWidget);
+      expect(find.text('Foto profil terbaru'), findsOneWidget);
       expect(find.text('Lihat foto saat mendaftar'), findsNothing, reason: 'tanpa salinan foto di pendaftaran');
       expect(p.fungsi.panggilan.where((x) => x.aksi == null && x.nama == Kontrak.callableAmbilFoto), isEmpty);
     });

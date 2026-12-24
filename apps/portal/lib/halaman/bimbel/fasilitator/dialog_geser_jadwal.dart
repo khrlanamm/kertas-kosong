@@ -381,7 +381,6 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
               labelText: 'Alasan (wajib)',
               hintText: 'Contoh: bentrok dengan ujian sekolah.',
               helperText: 'Minimal ${Kontrak.batasGeserAlasanMin} karakter.',
-              helperMaxLines: 2,
               errorText: galatAlasan,
               errorMaxLines: 3,
             ),

@@ -46,12 +46,16 @@ class FungsiLamaPalsu implements LayananFungsi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Pengganti `LayananAuth`: mencatat `keluar`.
+/// Pengganti `LayananAuth`: mencatat `keluar` dan `keluarTetapKeTujuan`.
 class AuthLayananPalsu implements LayananAuth {
   int keluarDipanggil = 0;
+  int keluarTetapDipanggil = 0;
 
   @override
   Future<void> keluar() async => keluarDipanggil++;
+
+  @override
+  Future<void> keluarTetapKeTujuan() async => keluarTetapDipanggil++;
 
   @override
   bool get baruKeluar => false;

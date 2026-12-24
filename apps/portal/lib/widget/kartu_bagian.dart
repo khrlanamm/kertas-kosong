@@ -59,9 +59,12 @@ class KartuBagian extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Simpul sendiri supaya label judul tidak bercampur dengan keterangan di bawahnya.
+                    // Simpul sendiri supaya judul, keterangan, dan kolom isian di dalam kartu tidak dibacakan sebagai satu label.
                     Semantics(header: true, container: true, child: Text(judul, style: tema.titleMedium)),
-                    if (keterangan != null) ...[const SizedBox(height: 2), Text(keterangan!, style: tema.bodySmall)],
+                    if (keterangan != null) ...[
+                      const SizedBox(height: 2),
+                      Semantics(container: true, child: Text(keterangan!, style: tema.bodySmall)),
+                    ],
                   ],
                 ),
                 ?aksi,

@@ -428,6 +428,16 @@ void main() {
   });
 
   group('tentor dan fasilitator', () {
+    testWidgets('kolom pengalaman dibacakan dengan namanya saja, tanpa petunjuk memilih mapel di atasnya', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await pasangForm(tester, peran: 'tentor');
+      final kolom = find.descendant(of: find.byKey(const ValueKey('isian-pengalaman')), matching: find.byType(TextField));
+      await tester.ensureVisible(kolom);
+      await tester.pumpAndSettle();
+      expect(namaKolomTerbaca(tester, kolom), startsWith('Pengalaman mengajar (tidak wajib)'));
+      semantik.dispose();
+    });
+
     testWidgets('tentor: persetujuan, mapel, pengalaman, dan kesanggupan; data kuliah dari profil', (tester) async {
       final p = await pasangForm(tester, peran: 'tentor');
       expect(find.text('Daftar sebagai Tentor'), findsOneWidget);

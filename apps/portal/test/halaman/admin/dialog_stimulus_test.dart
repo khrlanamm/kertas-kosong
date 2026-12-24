@@ -32,6 +32,8 @@ Future<void> _buka(WidgetTester tester) async {
 void main() {
   testWidgets('simpan kosong: galat tampil di dalam dialog, bukan snackbar di belakangnya', (tester) async {
     await _buka(tester);
+    expect(find.text('Judul bacaan'), findsOneWidget);
+    expect(find.text('Terlihat oleh peserta.'), findsOneWidget);
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
     expect(find.text('Judul bacaan wajib diisi.'), findsOneWidget);

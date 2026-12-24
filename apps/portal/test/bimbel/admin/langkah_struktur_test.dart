@@ -104,6 +104,14 @@ void main() {
     expect(find.text('Kelas ips'), findsOneWidget, reason: 'lebih dari satu huruf disimpan seperti diketik');
   });
 
+  testWidgets('kolom Id kelas baru dibacakan dengan namanya saja, terpisah dari keterangan dan daftar kelas', (tester) async {
+    final semantik = tester.ensureSemantics();
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    expect(namaKolomTerbaca(tester, _kolom('Id kelas baru')), 'Id kelas baru');
+    expect(find.semantics.byLabel('Rombongan belajar, mis. A dan B. Paling banyak 4 kelas.'), findsOne);
+    semantik.dispose();
+  });
+
   testWidgets('hapus kelas memperbarui ringkasan dan menandai perubahan', (tester) async {
     await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
     await ketuk(tester, find.byTooltip('Hapus kelas B'));
@@ -122,6 +130,9 @@ void main() {
     // Sudah terisi: ada konfirmasi; Batal tidak mengubah apa pun.
     await ketuk(tester, find.text('Pakai 7 mapel UTBK'));
     expect(find.text('Ganti dengan 7 mapel UTBK?'), findsOneWidget);
+    for (final m in Kontrak.mapelBawaan) {
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(m.nama)), findsOneWidget, reason: m.nama);
+    }
     await ketuk(tester, find.text('Batal'));
     expect(find.text('Ganti dengan 7 mapel UTBK?'), findsNothing);
     await ketuk(tester, find.byTooltip('Hapus mapel 7'));

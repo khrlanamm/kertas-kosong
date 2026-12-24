@@ -181,6 +181,14 @@ ThemeData buatTema() {
   bool terpilih(Set<WidgetState> s) => s.contains(WidgetState.selected);
   bool nonaktif(Set<WidgetState> s) => s.contains(WidgetState.disabled);
 
+  // Penanda fokus untuk pemakai papan ketik (Tab). Digambar di luar tepi tombol, karena di atas warna tombol utama garis segelap apa
+  // pun kurang kontras. Hanya saat papan ketik atau tetikus dipakai: fokus juga menyala di layar sentuh, misalnya di tombol Batal
+  // dialog konfirmasi. ListTile dan kartu yang bisa diketuk tetap memakai penanda bawaan Material.
+  const garisFokus = BorderSide(color: Warna.tinta950, width: 3, strokeAlign: BorderSide.strokeAlignOutside);
+  bool fokus(Set<WidgetState> s) =>
+      s.contains(WidgetState.focused) && FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+  final sisiFokus = WidgetStateProperty.resolveWith<BorderSide?>((s) => fokus(s) ? garisFokus : null);
+
   OutlineInputBorder garisIsian(Color warna, [double tebal = 1]) =>
       OutlineInputBorder(borderRadius: Sudut.rSedang, borderSide: BorderSide(color: warna, width: tebal));
 
@@ -257,7 +265,7 @@ ThemeData buatTema() {
         shape: const StadiumBorder(),
         textStyle: gayaLabelTombol,
         tapTargetSize: MaterialTapTargetSize.padded,
-      ),
+      ).copyWith(side: sisiFokus),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -266,7 +274,7 @@ ThemeData buatTema() {
         shape: const StadiumBorder(),
         textStyle: gayaLabelTombol,
         tapTargetSize: MaterialTapTargetSize.padded,
-      ),
+      ).copyWith(side: sisiFokus),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style:
@@ -278,7 +286,7 @@ ThemeData buatTema() {
             textStyle: gayaLabelTombol,
             tapTargetSize: MaterialTapTargetSize.padded,
           ).copyWith(
-            side: WidgetStateProperty.resolveWith((s) => BorderSide(color: nonaktif(s) ? Warna.tinta100 : Warna.tinta300)),
+            side: WidgetStateProperty.resolveWith((s) => fokus(s) ? garisFokus : BorderSide(color: nonaktif(s) ? Warna.tinta100 : Warna.tinta300)),
           ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -288,8 +296,9 @@ ThemeData buatTema() {
         foregroundColor: Warna.tinta700,
         textStyle: gayaLabelTombol,
         tapTargetSize: MaterialTapTargetSize.padded,
-      ),
+      ).copyWith(side: sisiFokus),
     ),
+    iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: sisiFokus)),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         selectedBackgroundColor: Warna.tinta100,
@@ -302,7 +311,7 @@ ThemeData buatTema() {
     ),
     chipTheme: dasar.chipTheme.copyWith(
       shape: const StadiumBorder(),
-      side: const BorderSide(color: Warna.tinta200),
+      side: WidgetStateBorderSide.resolveWith((s) => fokus(s) ? garisFokus : const BorderSide(color: Warna.tinta200)),
       color: WidgetStateProperty.resolveWith(
         (s) => terpilih(s)
             ? Warna.tinta100

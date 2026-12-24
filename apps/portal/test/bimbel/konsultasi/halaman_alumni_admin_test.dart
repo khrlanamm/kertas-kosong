@@ -201,6 +201,13 @@ void main() {
       expect(inisialAlumni(''), '?');
     });
 
+    testWidgets('kolom cari dibacakan dengan namanya saja', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester);
+      expect(namaKolomTerbaca(tester, find.byType(TextField)), 'Cari nama, kampus, jurusan, atau label');
+      semantik.dispose();
+    });
+
     testWidgets('cari dan saringan konselor atau alumni', (tester) async {
       await _pasang(tester);
       await isi(tester, find.widgetWithText(TextField, 'Cari nama, kampus, jurusan, atau label'), 'kedokteran');

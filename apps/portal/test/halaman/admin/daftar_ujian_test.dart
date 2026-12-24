@@ -96,6 +96,7 @@ void main() {
       ]);
       expect(find.textContaining('7 subtes, 160 soal, 195 menit'), findsOneWidget);
       await _ketuk(tester, find.widgetWithText(FilledButton, 'Buat tryout'));
+      expect(find.text(templateUtbk.map((s) => s.nama).join(', ')), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Tryout Baru');
       await tester.pumpAndSettle();
       if (!templat) await _ketuk(tester, find.text('Kosong'));

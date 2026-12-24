@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
+import 'package:portal/data/bimbel/model_presensi.dart' show Absen;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
@@ -19,6 +21,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_penempatan.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/halaman/bimbel/anggota_shell.dart';
+import 'package:portal/widget/kartu_bagian.dart';
 import 'package:portal/widget/merek.dart';
 import 'package:portal/halaman/siswa/daftar_tryout.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_peringkat.dart';
@@ -27,7 +30,9 @@ import 'package:portal/halaman/bimbel/daftar/halaman_form_daftar.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_program.dart';
 import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
 import 'package:portal/halaman/bimbel/peserta/halaman_absen.dart';
+import 'package:portal/halaman/bimbel/privasi/halaman_data_saya.dart';
 import 'package:portal/halaman/bimbel/tentor/beranda_tentor.dart';
+import 'package:portal/halaman/memuat.dart';
 import 'package:portal/layanan/auth.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute.dart';
@@ -55,6 +60,9 @@ class _UserBelumVerifikasi implements User {
 
   @override
   String? get email => 'baru@contoh.id';
+
+  @override
+  String? get displayName => null;
 
   @override
   bool get emailVerified => false;
@@ -116,6 +124,9 @@ class _Dunia {
   bool tandaKeluar = false;
   Pengguna? profil;
 
+  /// Bila diisi, pembacaan profil berikutnya baru dijawab sesudah ini selesai, seperti di koneksi lambat.
+  Completer<void>? tahanProfil;
+
   List<Override> get overrides => [
     ...overrideBimbel(repo: repo, fungsi: fungsi, akun: false, sekarang: waktuAktif),
     authProvider.overrideWith((ref) async* {
@@ -124,7 +135,9 @@ class _Dunia {
     }),
     penggunaProvider.overrideWith((ref) {
       final u = ref.watch(authProvider).value;
-      return Stream<Pengguna?>.value(u == null ? null : profil);
+      final nilai = u == null ? null : profil;
+      final tahan = tahanProfil;
+      return tahan == null ? Stream<Pengguna?>.value(nilai) : Stream<Pengguna?>.fromFuture(tahan.future.then((_) => nilai));
     }),
     layananAuthProvider.overrideWithValue(_LayananAuthPalsu(this)),
   ];
@@ -422,6 +435,25 @@ void main() {
       expect(_lokasi(tester), '/daftar/tentor');
     });
 
+    testWidgets('akun tanpa profil: hapus akun terbuka langsung dari gerbang, tautan ke sana juga, dan halaman lain tetap ditahan', (tester) async {
+      final dunia = await _mulai(tester);
+      dunia.siapkan(_peserta, punyaProfil: false);
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/lengkapi-profil');
+      final tombol = find.byKey(const ValueKey('gerbang-data-saya'));
+      await tester.ensureVisible(tombol);
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      expect(tester.widget<HalamanDataSaya>(find.byType(HalamanDataSaya)).bagian, 'hapus-akun');
+
+      await _ke(tester, '/data-saya?bagian=hapus-akun');
+      expect(find.byType(HalamanDataSaya), findsOneWidget);
+      expect(find.textContaining('Profil belum dibuat'), findsOneWidget);
+      await _ke(tester, '/profil');
+      expect(_jalur(tester), '/lengkapi-profil');
+    });
+
     testWidgets('verifikasi email: ke terbawa dan dipakai setelah terverifikasi', (tester) async {
       final dunia = await _mulai(tester);
       dunia.repo.isiProgram(idProgramContoh, null);
@@ -637,6 +669,156 @@ void main() {
         });
       }
     }
+  });
+
+  group('riwayat browser: gerbang mengganti alamatnya, bukan menambah', () {
+    final anggota = anggotaDiterima(PeranProgram.peserta);
+
+    testWidgets('tautan yang dibuka langsung: hanya alamat tujuannya, jadi satu Kembali meninggalkan portal', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = '/jadwal';
+      addTearDown(tester.binding.platformDispatcher.clearDefaultRouteNameTestValue);
+      await _mulai(tester, user: _peserta, anggota: anggota);
+      expect(_lokasi(tester), '/jadwal');
+      expect(riwayat.alamat, ['/jadwal']);
+    });
+
+    testWidgets('masuk dari /masuk: halaman masuk dan layar memuat tidak tertinggal', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      final dunia = await _mulai(tester);
+      expect(riwayat.alamat, ['/masuk']);
+      final tahan = dunia.tahanProfil = Completer<void>();
+      dunia.siapkan(_peserta, anggota: anggota);
+      dunia.masuk(_peserta);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(riwayat.alamat, ['/memuat?ke=%2F'], reason: 'profil belum terbaca');
+      tahan.complete();
+      await tester.pumpAndSettle();
+      expect(riwayat.alamat, ['/beranda']);
+    });
+
+    testWidgets('akun baru lewat verifikasi email dan lengkapi profil: yang tersisa hanya tujuan akhirnya', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      final dunia = await _mulai(tester);
+      final belum = _UserBelumVerifikasi(uidPesertaContoh);
+      dunia.siapkan(belum, punyaProfil: false);
+      dunia.masuk(belum);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/verifikasi-email');
+      dunia.akun = _AkunUji(uidPesertaContoh);
+      _wadah(tester).read(verifikasiEmailProvider.notifier).naik();
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/lengkapi-profil');
+      dunia.profil = penggunaContoh();
+      _wadah(tester).invalidate(penggunaProvider);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/daftar');
+      expect(riwayat.alamat, ['/daftar']);
+    });
+
+    testWidgets('pindah halaman biasa, juga tepat sesudah pengalihan gerbang, tetap menambah satu alamat', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      final dunia = await _mulai(tester);
+      dunia.siapkan(_peserta, anggota: anggota);
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      await _ke(tester, '/jadwal');
+      expect(riwayat.alamat, ['/beranda', '/jadwal']);
+      unawaited(_router(tester).push('/data-saya'));
+      await tester.pumpAndSettle();
+      expect(riwayat.alamat, hasLength(3));
+
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/jadwal');
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/beranda');
+      expect(riwayat.alamat, ['/beranda']);
+    });
+  });
+
+  testWidgets('judul tab browser menyebut halaman yang tampil', (tester) async {
+    final judul = <String>[];
+    final pesan = tester.binding.defaultBinaryMessenger;
+    pesan.setMockMethodCallHandler(SystemChannels.platform, (panggilan) async {
+      if (panggilan.method == 'SystemChrome.setApplicationSwitcherDescription') judul.add((panggilan.arguments as Map)['label'] as String);
+      return null;
+    });
+    addTearDown(() => pesan.setMockMethodCallHandler(SystemChannels.platform, null));
+    await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+    expect(judul.last, 'Beranda | Portal Bimbel Ayo Kuliah');
+    unawaited(_router(tester).push('/data-saya'));
+    await tester.pumpAndSettle();
+    expect(judul.last, 'Data saya | Portal Bimbel Ayo Kuliah');
+    _router(tester).pop();
+    await tester.pumpAndSettle();
+    expect(judul.last, 'Beranda | Portal Bimbel Ayo Kuliah');
+    await _ke(tester, '/tidak-ada');
+    expect(judul.last, 'Portal Bimbel Ayo Kuliah');
+  });
+
+  group('profil dimuat ulang', () {
+    testWidgets('"Coba lagi" di Data saya: bagian yang gagal dimuat ulang di tempat, profil yang sudah terbaca tidak dibaca ulang', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      final kunci = KunciRepo.absenSaya(idProgramContoh, uidPesertaContoh);
+      dunia.repo.gagal(kunci, FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'));
+      unawaited(_router(tester).push('/data-saya'));
+      await tester.pumpAndSettle();
+      final cobaLagi = find.descendant(of: find.byWidgetPredicate((w) => w is KartuBagian && w.judul == 'Riwayat hadir'), matching: find.text('Coba lagi'));
+      expect(cobaLagi, findsOneWidget);
+
+      dunia
+        ..tahanProfil = Completer<void>()
+        ..repo.isi(kunci, const <Absen>[]);
+      await tester.ensureVisible(cobaLagi);
+      await tester.tap(cobaLagi);
+      await tester.pumpAndSettle();
+      expect(_wadah(tester).read(penggunaProvider).isLoading, isFalse);
+      expect(_lokasi(tester), '/data-saya');
+      expect(cobaLagi, findsNothing);
+    });
+
+    testWidgets('profil akun yang sama dibaca ulang: halaman yang terbuka tetap terbuka', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      unawaited(_router(tester).push('/data-saya'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HalamanDataSaya), findsOneWidget);
+
+      final tahan = dunia.tahanProfil = Completer<void>();
+      _wadah(tester).invalidate(penggunaProvider);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_wadah(tester).read(penggunaProvider).isLoading, isTrue, reason: 'server belum menjawab');
+      expect(_lokasi(tester), '/data-saya');
+      expect(find.byType(HalamanMemuat), findsNothing);
+      expect(find.byType(HalamanDataSaya), findsOneWidget);
+
+      tahan.complete();
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/data-saya');
+    });
+
+    testWidgets('akun berganti: profil akun yang baru tetap ditunggu di /memuat, bukan dikira belum punya profil', (tester) async {
+      final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.keluarLewatTombol();
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/masuk');
+
+      final tahan = dunia.tahanProfil = Completer<void>();
+      dunia.siapkan(_tentor, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidTentorContoh));
+      dunia.masuk(_tentor);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(_jalur(tester), '/memuat');
+      expect(find.byType(HalamanMemuat), findsOneWidget);
+      tahan.complete();
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/beranda');
+    });
   });
 
   group('router tidak membocorkan pendengar', () {

@@ -253,7 +253,6 @@ class KartuTanya extends StatelessWidget {
                       labelText: 'Keterangan $peran $nomor (opsional)',
                       alignLabelWithHint: true,
                       helperText: 'Alamat web di sini bisa diketuk pendaftar.',
-                      helperMaxLines: 2,
                     ),
                     onChanged: (_) => padaUbah(),
                   ),

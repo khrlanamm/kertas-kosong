@@ -174,6 +174,14 @@ Future<void> _simpanSampaiGagal(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Pilih [butir] di menu Akun.
+Future<void> _menuAkun(WidgetTester tester, String butir) async {
+  await tester.tap(find.byTooltip('Akun'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.descendant(of: find.byType(PopupMenuItem<String>), matching: find.text(butir)));
+  await tester.pumpAndSettle();
+}
+
 List<PanggilanFungsi> _kirimanFoto(_Pasangan h) => h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
 
 List<Map<String, Object?>> _laporan(_Pasangan h) => [
@@ -260,6 +268,49 @@ void main() {
       expect(find.text('Buang perubahan?'), findsNothing);
       expect(h.router.state.uri.path, '/beranda');
     });
+  });
+
+  group('tombol Keluar', () {
+    final tombol = <String, Future<void> Function(WidgetTester)>{
+      'di menu Akun': (t) => _menuAkun(t, 'Keluar'),
+      'di bawah formulir': (t) => _ketuk(t, find.widgetWithText(OutlinedButton, 'Keluar')),
+    };
+    for (final MapEntry(key: nama, value: tekan) in tombol.entries) {
+      testWidgets('$nama dengan perubahan: bertanya; Batal membiarkan isian, Keluar mengeluarkan akun sekali', (tester) async {
+        final h = await _pasang(tester);
+        await _isi(tester, 'profil-instagram', 'akun.baru');
+        await tekan(tester);
+        expect(find.text('Keluar tanpa menyimpan?'), findsOneWidget);
+        await tester.tap(find.text('Batal'));
+        await tester.pumpAndSettle();
+        expect(h.auth.keluarDipanggil, 0);
+        expect(find.text('akun.baru'), findsOneWidget);
+
+        await tekan(tester);
+        await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
+        await tester.pumpAndSettle();
+        expect(h.auth.keluarDipanggil, 1);
+      });
+
+      testWidgets('$nama tanpa perubahan: langsung keluar', (tester) async {
+        final h = await _pasang(tester);
+        await tekan(tester);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(h.auth.keluarDipanggil, 1);
+      });
+    }
+  });
+
+  testWidgets('menu Akun > Profil di halaman Profil: tidak membuka halaman kedua, isian tetap', (tester) async {
+    final h = await _pasang(tester);
+    await _isi(tester, 'profil-instagram', 'akun.baru');
+    await _menuAkun(tester, 'Profil');
+    expect(h.router.routerDelegate.currentConfiguration.matches, hasLength(1));
+    expect(find.text('akun.baru'), findsOneWidget);
+
+    await _menuAkun(tester, 'Data saya');
+    expect(_lokasi(h.router), '/data-saya');
+    expect(h.router.routerDelegate.currentConfiguration.matches, hasLength(2));
   });
 
   testWidgets('hapus akun membuka blok Hapus akun saya di Data saya, tanpa dialog dan tanpa memanggil fungsi', (tester) async {

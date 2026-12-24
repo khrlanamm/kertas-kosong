@@ -261,7 +261,6 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
               decoration: InputDecoration(
                 labelText: 'Nomor',
                 helperText: widget.nomor.isEmpty ? 'Isi templat nomor di Pengaturan sertifikat supaya nomor terisi sendiri.' : 'Nomor berikutnya dari templat.',
-                helperMaxLines: 2,
                 errorText: galat(!nomorSertifikatSah(isi.nomor), pesanNomorSertifikat),
                 errorMaxLines: 3,
               ),

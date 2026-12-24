@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart' show ThemeData;
 import 'package:portal/data/wilayah.dart';
@@ -17,6 +19,7 @@ import 'package:portal/data/bimbel/providers_sertifikat.dart' show repoSertifika
 import 'package:portal/data/model.dart' show Pendaftar;
 import 'package:portal/data/providers.dart' show authProvider;
 import 'package:portal/layanan/bimbel/repo_bimbel.dart';
+import 'package:portal/tema.dart' show keluargaFont;
 
 import 'fake_fungsi_bimbel.dart';
 import 'fake_repo_bimbel.dart';
@@ -188,6 +191,17 @@ Override detakTetap(DateTime sekarang) => detakDetikProvider.overrideWith((ref) 
 /// Tema aplikasi untuk layar yang dipasang lewat pembantu tes (`pasang*`). Null (bawaan) memakai tema bawaan Flutter seperti
 /// sebelumnya; alat potret layar lokal mengisinya dengan `buatTema()` supaya gambar sama dengan portal asli.
 ThemeData? temaUji;
+
+/// Memuat font portal asli untuk tes yang mengukur teks: lebarnya menjadi seperti di browser (font bawaan tes selebar 1 em
+/// per huruf). Hanya dipakai layar bertema `buatTema()`. Panggil di `setUpAll`: di dalam `testWidgets` pembacaan berkasnya
+/// tidak pernah selesai.
+Future<void> muatFontPortal() async {
+  final pemuat = FontLoader(keluargaFont);
+  for (final berkas in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    pemuat.addFont(File('assets/fonts/PlusJakartaSans-$berkas.ttf').readAsBytes().then(ByteData.sublistView));
+  }
+  await pemuat.load();
+}
 
 /// Kumpulan override standar untuk tes layar bimbel. Semua bagian opsional; yang tidak diberikan memakai nilai asli,
 /// jadi berikan minimal [repo] dan [fungsi] agar tidak menyentuh Firebase.

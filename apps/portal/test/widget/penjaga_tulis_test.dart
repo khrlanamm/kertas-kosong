@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/layanan/batas_tulis.dart';
 import 'package:portal/tema.dart';
+import 'package:portal/util/tahan_tutup.dart';
 import 'package:portal/widget/penjaga_tulis.dart';
 
 import '../bimbel/bantu/bantu_portal.dart';
@@ -79,6 +80,23 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('browser bertanya sebelum tab ditutup selama masih ada tulisan yang tertunda', (tester) async {
+      final pertanyaan = <bool>[];
+      final asli = aturPertanyaanPeramban;
+      aturPertanyaanPeramban = pertanyaan.add;
+      addTearDown(() => aturPertanyaanPeramban = asli);
+      await pasang(tester);
+      expect(pertanyaan, isEmpty);
+      final server = await _tertunda(tester, 2);
+      expect(pertanyaan, [true]);
+      server.first.complete();
+      await tester.pumpAndSettle();
+      expect(pertanyaan, [true], reason: 'masih ada yang ditunggu');
+      server.last.complete();
+      await tester.pumpAndSettle();
+      expect(pertanyaan, [true, false]);
     });
 
     testWidgets('tulisan yang dijawab tepat waktu tidak menampilkan apa pun', (tester) async {

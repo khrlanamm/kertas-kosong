@@ -343,7 +343,6 @@ class _IsianState extends State<_Isian> {
               hintText: widget.soal.isianAngka ? 'Contoh: 12, 2,5, atau 3/4' : 'Ketik jawaban singkat',
               counterText: '',
               helperText: widget.soal.isianAngka && widget.onUbah != null ? keteranganAngka(_c.text) : null,
-              helperMaxLines: 2,
             ),
             onChanged: (v) {
               if (widget.soal.isianAngka) setState(() {});

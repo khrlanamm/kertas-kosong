@@ -155,11 +155,14 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   bool _isiDigulir = false;
   String? _langkahDigulir;
 
+  /// Langkah yang ditunjuk alamat. Alamat pertama editor tidak memuat `tab`; Back browser ke sana berarti kembali ke Info.
+  static String _tabAlamat(HalamanEditorProgram w) => w.tab ?? 'info';
+
   @override
   void initState() {
     super.initState();
     _penanda = ref.read(suntinganBelumDisimpanProvider);
-    _langkah = widget.tab ?? 'info';
+    _langkah = _tabAlamat(widget);
     _bagian = _mintaBagian(widget.bagian);
     WidgetsBinding.instance.addObserver(this);
   }
@@ -206,6 +209,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   @override
   void didUpdateWidget(HalamanEditorProgram lama) {
     super.didUpdateWidget(lama);
+    final tab = _tabAlamat(widget);
     if (lama.programId != widget.programId) {
       _berubah = false;
       _versi = 0;
@@ -213,17 +217,16 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _adopsi = false;
       _konflik = false;
       _peringatan = const [];
-      _langkah = widget.tab ?? 'info';
+      _langkah = tab;
       _bagian = _mintaBagian(widget.bagian);
-    } else if (lama.tab != widget.tab && widget.tab != null && widget.tab != _langkah) {
+    } else if (_tabAlamat(lama) != tab && tab != _langkah) {
       if (_berubah) {
         // Alamat berganti langkah (Back peramban, tautan) padahal ada perubahan: tanya dulu, langkah belum diganti.
-        final tujuan = widget.tab!;
         final bagian = widget.bagian;
         final bagianLama = lama.bagian;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _pindahDariAlamat(tujuan, bagian, bagianLama));
+        WidgetsBinding.instance.addPostFrameCallback((_) => _pindahDariAlamat(tab, bagian, bagianLama));
       } else {
-        _langkah = widget.tab!;
+        _langkah = tab;
         _bagian = _mintaBagian(widget.bagian);
       }
     } else if (lama.bagian != widget.bagian && widget.bagian != null && widget.bagian != _bagian?.bagian) {

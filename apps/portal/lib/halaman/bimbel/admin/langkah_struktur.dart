@@ -178,7 +178,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       final ya = await konfirmasi(
         context,
         judul: 'Ganti dengan 7 mapel UTBK?',
-        isi: 'Daftar mapel sekarang akan diganti dengan Penalaran Umum, PPU, PBM, Pengetahuan Kuantitatif, Literasi Ilmu Pengetahuan, LBE, dan Penalaran Matematika.',
+        isi: 'Daftar mapel sekarang akan diganti dengan: ${Mapel.bawaan.map((m) => m.nama).join(', ')}.',
         ya: 'Ganti',
       );
       if (!ya || !mounted) return;
@@ -473,14 +473,18 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
           ],
         ),
         const SizedBox(height: Jarak.s4),
-        TextField(
-          controller: _kelasBaru,
-          enabled: _aktif && _kelas.length < Kontrak.batasKelasMaks,
-          maxLength: Kontrak.batasIdKelasMaks,
-          maxLengthEnforcement: MaxLengthEnforcement.none,
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(labelText: 'Id kelas baru', hintText: 'A', errorText: _galatKelasBaru, errorMaxLines: 3, counterText: ''),
-          onSubmitted: (_) => _tambahKelas(),
+        // Simpul sendiri supaya nama kelas di atasnya tidak ikut dibacakan sebagai nama kolom.
+        Semantics(
+          container: true,
+          child: TextField(
+            controller: _kelasBaru,
+            enabled: _aktif && _kelas.length < Kontrak.batasKelasMaks,
+            maxLength: Kontrak.batasIdKelasMaks,
+            maxLengthEnforcement: MaxLengthEnforcement.none,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(labelText: 'Id kelas baru', hintText: 'A', errorText: _galatKelasBaru, errorMaxLines: 3, counterText: ''),
+            onSubmitted: (_) => _tambahKelas(),
+          ),
         ),
         const SizedBox(height: Jarak.s2),
         Align(

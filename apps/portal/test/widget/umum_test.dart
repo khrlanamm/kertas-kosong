@@ -457,6 +457,21 @@ void main() {
     }
   });
 
+  test('Chip, ActionChip, dan InputChip tidak dipakai: di web pembaca layar menyebutnya kotak centang', () {
+    // Keterangan memakai Label; tindakan memakai tombol. ChoiceChip dan FilterChip memang pilihan.
+    final chip = RegExp(r'(?<![A-Za-z0-9_])(Action|Input)?Chip\(');
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      final isi = f.readAsLinesSync().where((b) => !b.trimLeft().startsWith('//')).join('\n');
+      expect(chip.hasMatch(isi), isFalse, reason: f.path);
+    }
+  });
+
+  test('teks bantuan kolom tidak dibatasi kurang dari tiga baris bawaan tema: di ponsel sempit akhirnya terpotong', () {
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      expect(RegExp(r'helperMaxLines: [12]\b(?!\d)').hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+    }
+  });
+
   group('lebar dialog', () {
     // 160 huruf, seperti kalimat konfirmasi menerima pendaftar.
     final panjang = List.filled(20, 'delapan').join(' ').padRight(160, 'x');
@@ -487,15 +502,13 @@ void main() {
       });
     }
 
-    test('setiap AlertDialog di lib punya batas lebar', () {
-      // `constraints: batasDialog`, atau isi yang lebarnya sudah ditentukan. Tanpa itu satu kalimat panjang melebar sampai tepi layar.
-      final batas = RegExp(r'constraints:|\bwidth: \d{3}|IsiDialogBergulir\(');
+    /// Tiap `AlertDialog(` di lib: jalur berkasnya dan argumennya.
+    List<(String, String)> semuaAlertDialog() {
       final pemakaian = RegExp(r'(?<![A-Za-z0-9_])AlertDialog\(');
-      var jumlah = 0;
+      final hasil = <(String, String)>[];
       for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
         final isi = f.readAsLinesSync().where((b) => !b.trimLeft().startsWith('//')).join('\n');
         for (final m in pemakaian.allMatches(isi)) {
-          jumlah++;
           var dalam = 1;
           var i = m.end;
           while (dalam > 0 && i < isi.length) {
@@ -503,10 +516,27 @@ void main() {
             if (isi[i] == ')') dalam--;
             i++;
           }
-          expect(isi.substring(m.start, i), contains(batas), reason: f.path);
+          hasil.add((f.path, isi.substring(m.start, i)));
         }
       }
-      expect(jumlah, greaterThan(40));
+      expect(hasil.length, greaterThan(40));
+      return hasil;
+    }
+
+    test('setiap AlertDialog di lib punya batas lebar', () {
+      // `constraints: batasDialog`, atau isi yang lebarnya sudah ditentukan. Tanpa itu satu kalimat panjang melebar sampai tepi layar.
+      final batas = RegExp(r'constraints:|\bwidth: \d{3}|IsiDialogBergulir\(');
+      for (final (berkas, isi) in semuaAlertDialog()) {
+        expect(isi, contains(batas), reason: berkas);
+      }
+    });
+
+    test('isi setiap AlertDialog di lib bisa digulir', () {
+      // Tanpa itu isinya meluap menimpa tombol saat papan ketik ponsel terbuka atau ponsel diputar mendatar.
+      final gulir = RegExp(r'scrollable: true|IsiDialogBergulir\(|(SingleChildScrollView|CustomScrollView|ListView)[.(]');
+      for (final (berkas, isi) in semuaAlertDialog()) {
+        expect(isi, contains(gulir), reason: berkas);
+      }
     });
   });
 }

@@ -1155,6 +1155,21 @@ void main() {
       expect(find.textContaining('Kelas A, Mapel PPU, Fase 1: Rab, 3 Mar 2027'), findsOneWidget);
     });
 
+    testWidgets('berurutan: tombol hapus tiap hari libur menyebut tanggalnya', (tester) async {
+      final s = siapkan(
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 2), DateTime.utc(2027, 3, 12)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Tambah hari libur'));
+      await ketuk(tester, find.text('Tambah hari libur'));
+      expect(find.text('Selasa, 2 Maret 2027'), findsOneWidget);
+      await ketuk(tester, find.byTooltip('Hapus hari libur Selasa, 2 Maret 2027'));
+      expect(find.text('Selasa, 2 Maret 2027'), findsNothing);
+      expect(find.text('Jumat, 12 Maret 2027'), findsOneWidget);
+    });
+
     testWidgets('berurutan: tanggal awal terlalu akhir menghasilkan sel yang dilaporkan di luar rentang', (tester) async {
       final s = siapkan(pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 11)]));
       await tampil(tester, s);
