@@ -376,6 +376,12 @@ Setelah itu admin lain bisa diatur dari menu **Pengguna** di portal.
 
 `storage.rules` membaca peran admin dan keanggotaan dari Firestore, jadi service agent Storage butuh peran `roles/firebaserules.firestoreServiceAgent`. Tanpa peran itu, unggah gambar soal dan berkas materi gagal.
 
+Memasukkan banyak soal sekaligus ke bank soal dilakukan dengan `functions/scripts/impor-bank-soal.mjs`. Repo ini publik, jadi naskah soal, kunci, dan gambarnya disimpan di luar repo dan diberikan lewat opsi. Tanpa `--tulis` skrip hanya memeriksa. Skrip aman diulang dan tidak menimpa soal yang sudah disunting di portal:
+
+```sh
+node functions/scripts/impor-bank-soal.mjs --naskah=<bank.json> --gambar=<folder> --penulis=<email admin> --target=produksi --proyek=kertas-kosong
+```
+
 Jika gambar soal tidak tampil, portal memuatnya lewat elemen `<img>` sebagai cadangan. Untuk performa terbaik, atur CORS bucket Storage seperti dijelaskan di [dokumentasi Firebase](https://firebase.google.com/docs/storage/web/download-files#cors_configuration).
 
 ### Versi portal
