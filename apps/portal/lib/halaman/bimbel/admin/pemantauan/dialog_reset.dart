@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
+import '../../../../widget/umum.dart' show batasDialog;
 
 /// Dialog "Reset kunci percobaan" satu pertemuan. Mengembalikan null bila dibatalkan; selain itu uid peserta yang diisi
 /// (teks kosong berarti semua peserta di pertemuan itu).
@@ -27,6 +28,7 @@ class _DialogResetState extends State<_DialogReset> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    constraints: batasDialog,
     title: const Text('Reset kunci percobaan'),
     scrollable: true,
     content: Column(

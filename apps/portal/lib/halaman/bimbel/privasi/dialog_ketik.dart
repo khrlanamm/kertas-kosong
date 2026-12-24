@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../tema.dart';
-import '../../../widget/umum.dart' show KolomKetikKonfirmasi, ketikanCocok;
+import '../../../widget/umum.dart' show KolomKetikKonfirmasi, batasDialog, ketikanCocok;
 
 /// Konfirmasi tindakan yang tidak bisa dibatalkan: pengguna harus mengetik [kata] (huruf besar atau kecil sama saja,
 /// spasi di tepi diabaikan).
@@ -40,6 +40,7 @@ class _DialogKetikGulirState extends State<_DialogKetikGulir> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    constraints: batasDialog,
     scrollable: true,
     title: Text(widget.judul),
     content: Column(

@@ -9,6 +9,7 @@ import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/peringkat.dart' show labelNama;
+import '../../../../widget/umum.dart' show batasDialog;
 import '../pemantauan/penyedia.dart';
 
 /// Dialog "Koreksi poin" satu peserta. Memanggil `koreksiPoin` sendiri dan tetap terbuka bila gagal, supaya admin bisa
@@ -107,6 +108,7 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
     return PopScope(
       canPop: !_sibuk,
       child: AlertDialog(
+        constraints: batasDialog,
         title: const Text('Koreksi poin'),
         scrollable: true,
         content: Column(

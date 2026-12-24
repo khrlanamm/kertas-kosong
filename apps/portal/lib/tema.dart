@@ -330,8 +330,8 @@ ThemeData buatTema() {
       shape: const RoundedRectangleBorder(borderRadius: Sudut.rSedang),
     ),
     dialogTheme: DialogThemeData(
-      // Jarak tepi 16 dp (bawaan 40): di ponsel 390 dp dialog jadi 358 dp, bukan 310 dp. Layar lebar tidak berubah karena
-      // lebar dialog dibatasi isinya.
+      // Jarak tepi 16 dp (bawaan 40): di ponsel 390 dp dialog jadi 358 dp, bukan 310 dp. Di layar lebar tiap dialog membatasi
+      // lebarnya sendiri: `constraints: batasDialog` (widget/umum.dart) atau isi yang lebarnya sudah ditentukan.
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,

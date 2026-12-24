@@ -105,6 +105,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
   Future<void> _jelaskanSkor() => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
+      constraints: batasDialog,
       scrollable: true,
       title: const Text('Cara skor dihitung'),
       content: Text(_penjelasanSkor()),

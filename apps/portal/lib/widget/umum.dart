@@ -294,6 +294,11 @@ class KolomKetikKonfirmasi extends StatelessWidget {
   }
 }
 
+/// Batas lebar AlertDialog yang isinya teks atau kolom tanpa lebar sendiri: `constraints: batasDialog`. Tanpa ini dialog melebar
+/// mengikuti kalimat terpanjangnya, di layar besar sampai satu baris sepanjang 160 huruf. Tidak dipasang lewat tema, karena
+/// dialog yang sengaja lebih lebar ikut menyempit.
+const BoxConstraints batasDialog = BoxConstraints(minWidth: 280, maxWidth: 560);
+
 /// Anak LANGSUNG setiap `Dialog(` dan `Dialog.fullscreen(`: memberi dialog itu nama untuk pembaca layar, dan membuat tiap teks
 /// di dalamnya terbaca sendiri. Tanpa ini teksnya menyatu ke simpul dialog yang tidak bernama, dan mesin web membuangnya.
 /// AlertDialog tidak memerlukannya karena sudah memasang pembungkus yang sama.
@@ -341,6 +346,7 @@ class _DialogKetikState extends State<_DialogKetik> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    constraints: batasDialog,
     scrollable: true,
     title: Text(widget.judul),
     content: Column(
@@ -387,6 +393,7 @@ Future<bool> konfirmasi(BuildContext context, {required String judul, required S
   final hasil = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
+      constraints: batasDialog,
       scrollable: true,
       title: Text(judul),
       content: Text(isi),

@@ -192,6 +192,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
+        constraints: batasDialog,
         title: const Text('Menyiapkan ekspor'),
         content: ValueListenableBuilder<(int, int)>(
           valueListenable: kemajuan,

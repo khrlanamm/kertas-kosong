@@ -91,6 +91,7 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     await showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
+        constraints: batasDialog,
         scrollable: true,
         title: const Text('Program belum bisa diterbitkan'),
         content: Column(
@@ -380,6 +381,7 @@ class _DialogJumlahUjiState extends State<_DialogJumlahUji> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    constraints: batasDialog,
     scrollable: true,
     title: const Text('Isi data contoh'),
     content: Column(

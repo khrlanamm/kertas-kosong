@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -142,6 +144,59 @@ void main() {
       await tester.pumpAndSettle();
       expect(s.jawaban, isFalse);
       expect(kolom.hasPrimaryFocus, isTrue);
+    });
+  });
+
+  group('lebar dialog', () {
+    // 160 huruf, seperti kalimat konfirmasi menerima pendaftar.
+    final panjang = List.filled(20, 'delapan').join(' ').padRight(160, 'x');
+    double lebarDialog(WidgetTester tester) =>
+        tester.getSize(find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first).width;
+
+    final buka = <String, void Function(BuildContext)>{
+      'konfirmasi': (c) => konfirmasi(c, judul: 'Terima 12 pendaftar?', isi: panjang, ya: 'Terima'),
+      'konfirmasiKetik': (c) => konfirmasiKetik(c, judul: 'Hapus program?', isi: panjang, ya: 'Hapus'),
+    };
+
+    for (final e in buka.entries) {
+      Future<void> tampilkan(WidgetTester tester, {required double lebar, required double tinggi}) async {
+        await _pasang(tester, Builder(builder: (c) => TextButton(onPressed: () => e.value(c), child: const Text('buka'))), lebar: lebar, tinggi: tinggi);
+        await tester.tap(find.text('buka'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('${e.key}: di layar lebar teksnya membungkus, paling lebar 560', (tester) async {
+        await tampilkan(tester, lebar: 1280, tinggi: 800);
+        expect(lebarDialog(tester), 560);
+      });
+
+      testWidgets('${e.key}: di ponsel tetap selebar layar dikurangi jarak tepi', (tester) async {
+        await tampilkan(tester, lebar: 390, tinggi: 844);
+        expect(lebarDialog(tester), 390 - 2 * 16);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    test('setiap AlertDialog di lib punya batas lebar', () {
+      // `constraints: batasDialog`, atau isi yang lebarnya sudah ditentukan. Tanpa itu satu kalimat panjang melebar sampai tepi layar.
+      final batas = RegExp(r'constraints:|\bwidth: \d{3}|IsiDialogBergulir\(');
+      final pemakaian = RegExp(r'(?<![A-Za-z0-9_])AlertDialog\(');
+      var jumlah = 0;
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+        final isi = f.readAsLinesSync().where((b) => !b.trimLeft().startsWith('//')).join('\n');
+        for (final m in pemakaian.allMatches(isi)) {
+          jumlah++;
+          var dalam = 1;
+          var i = m.end;
+          while (dalam > 0 && i < isi.length) {
+            if (isi[i] == '(') dalam++;
+            if (isi[i] == ')') dalam--;
+            i++;
+          }
+          expect(isi.substring(m.start, i), contains(batas), reason: f.path);
+        }
+      }
+      expect(jumlah, greaterThan(40));
     });
   });
 }

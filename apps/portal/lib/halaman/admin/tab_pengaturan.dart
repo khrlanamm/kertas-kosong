@@ -144,6 +144,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         await showDialog<void>(
           context: context,
           builder: (context) => AlertDialog(
+            constraints: batasDialog,
+            scrollable: true,
             title: const Text('Belum bisa diterbitkan'),
             content: Text(masalah.map((m) => '• $m').join('\n')),
             actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Mengerti'))],
