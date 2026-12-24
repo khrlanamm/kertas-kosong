@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/bimbel/kontrak.dart';
+import '../../../../data/bimbel/model_anggota.dart' show Slot;
 import '../../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../../tema.dart';
 import '../../../../util/bimbel/jadwal_grid.dart';
+import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart' show Label;
 import 'kerangka_dialog.dart';
 import 'model_jadwal.dart';
@@ -26,25 +28,27 @@ enum AlatCepat {
 /// Buka dialog isian cepat untuk [fase]. Mengembalikan usulan yang diterapkan, atau null bila dibatalkan.
 ///
 /// [jadwal] adalah jadwal efektif semua pertemuan (termasuk perubahan lokal). [idAda] adalah id pertemuan yang
-/// dokumennya ada; usulan untuk id lain dilaporkan dan tidak diterapkan.
+/// dokumennya ada; usulan untuk id lain dilaporkan dan tidak diterapkan. [slot] untuk menyebut bentrok pengajar di pratinjau.
 Future<List<UsulanJadwal>?> tampilkanIsianCepat(
   BuildContext context, {
   required ProgramBimbel program,
   required FaseJadwal fase,
   required List<JadwalPertemuan> jadwal,
   required Set<String> idAda,
+  required List<Slot> slot,
 }) => showDialog<List<UsulanJadwal>>(
   context: context,
-  builder: (_) => _IsianCepat(program: program, fase: fase, jadwal: jadwal, idAda: idAda),
+  builder: (_) => _IsianCepat(program: program, fase: fase, jadwal: jadwal, idAda: idAda, slot: slot),
 );
 
 class _IsianCepat extends ConsumerStatefulWidget {
-  const _IsianCepat({required this.program, required this.fase, required this.jadwal, required this.idAda});
+  const _IsianCepat({required this.program, required this.fase, required this.jadwal, required this.idAda, required this.slot});
 
   final ProgramBimbel program;
   final FaseJadwal fase;
   final List<JadwalPertemuan> jadwal;
   final Set<String> idAda;
+  final List<Slot> slot;
 
   @override
   ConsumerState<_IsianCepat> createState() => _IsianCepatState();
@@ -68,7 +72,10 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
   // Samakan.
   String? _kelasSumber;
   String? _kelasTujuan;
-  final TextEditingController _selisihMenit = TextEditingController(text: '0');
+  final TextEditingController _selisihMenit = TextEditingController();
+
+  /// Selisih sudah diketik admin, jadi tidak lagi mengikuti kelas sumber.
+  bool _selisihDiketik = false;
   bool _semuaFase = false;
 
   List<FaseJadwal> get _semuaFaseJadwal => [for (final f in widget.program.fase) if (f.rentangSah) faseJadwal(f)];
@@ -87,6 +94,22 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
       _kelasSumber = _kelas[0];
       _kelasTujuan = _kelas[1];
     }
+    _selisihMenit.text = '${_selisihBawaan()}';
+  }
+
+  /// Lama (menit) pertemuan pertama kelas sumber di fase ini, atau 0 bila belum ada yang berjadwal. Dengan selisih itu kelas
+  /// tujuan mulai saat kelas sumber selesai, jadi fasilitator yang memegang keduanya tidak bentrok.
+  int _selisihBawaan() {
+    DateTime? pertama;
+    var menit = 0;
+    for (final j in _jadwalFase(widget.fase.no)) {
+      final (mulai, selesai) = (j.mulai, j.selesai);
+      if (mulai == null || selesai == null || uraiPertemuan(j.pertemuanId)?.kelas != _kelasSumber) continue;
+      if (pertama != null && !mulai.isBefore(pertama)) continue;
+      pertama = mulai;
+      menit = selesai.difference(mulai).inMinutes;
+    }
+    return menit;
   }
 
   @override
@@ -272,7 +295,7 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
                 ],
               ),
             ),
-          if (hasil != null) _Pratinjau(program: widget.program, hasil: hasil, jadwal: widget.jadwal, idAda: widget.idAda),
+          if (hasil != null) _Pratinjau(program: widget.program, hasil: hasil, jadwal: widget.jadwal, idAda: widget.idAda, slot: widget.slot),
         ],
       ),
       aksi: [
@@ -382,7 +405,10 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Ikuti jadwal kelas'),
           items: [for (final k in kelas) DropdownMenuItem(value: k, child: Text('Kelas $k'))],
-          onChanged: (v) => _ubah(() => _kelasSumber = v),
+          onChanged: (v) => _ubah(() {
+            _kelasSumber = v;
+            if (!_selisihDiketik) _selisihMenit.text = '${_selisihBawaan()}';
+          }),
         ),
         const SizedBox(height: Jarak.s3),
         DropdownButtonFormField<String>(
@@ -399,8 +425,12 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
           // Papan angka iPhone tidak punya tanda minus.
           keyboardType: TextInputType.text,
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^-?\d*'))],
-          decoration: const InputDecoration(labelText: 'Selisih waktu (menit)', helperText: '0 = jam sama; 120 = dua jam setelahnya'),
-          onChanged: (_) => _ubah(() {}),
+          decoration: const InputDecoration(
+            labelText: 'Selisih waktu (menit)',
+            helperText: 'Bawaan: lama satu pertemuan, supaya fasilitator yang memegang kedua kelas tidak bentrok. 0 = jam sama.',
+            helperMaxLines: 6,
+          ),
+          onChanged: (_) => _ubah(() => _selisihDiketik = true),
         ),
         const SizedBox(height: Jarak.s1),
         SwitchListTile(
@@ -416,12 +446,16 @@ class _IsianCepatState extends ConsumerState<_IsianCepat> {
 }
 
 class _Pratinjau extends StatelessWidget {
-  const _Pratinjau({required this.program, required this.hasil, required this.jadwal, required this.idAda});
+  const _Pratinjau({required this.program, required this.hasil, required this.jadwal, required this.idAda, required this.slot});
 
   final ProgramBimbel program;
   final HasilUsulan hasil;
   final List<JadwalPertemuan> jadwal;
   final Set<String> idAda;
+  final List<Slot> slot;
+
+  /// Baris bentrok yang disebut; sisanya terlihat di daftar peringatan langkah Jadwal sesudah diterapkan.
+  static const int _maksBentrok = 3;
 
   @override
   Widget build(BuildContext context) {
@@ -433,6 +467,7 @@ class _Pratinjau extends StatelessWidget {
       final j = sekarang[u.pertemuanId];
       return j?.mulai != null && !(samaWaktu(j!.mulai, u.mulai) && samaWaktu(j.selesai, u.selesai));
     }).length;
+    final bentrok = bentrokUsulan(jadwal, ada, slot);
     return Padding(
       padding: const EdgeInsets.only(top: Jarak.s4),
       child: Column(
@@ -447,6 +482,16 @@ class _Pratinjau extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Jarak.s2),
+          if (bentrok.isNotEmpty) ...[
+            Spanduk(
+              key: const Key('bentrok-pratinjau'),
+              nada: Nada.peringatan,
+              umumkan: true,
+              judul: 'Ada ${bentrok.length} jadwal yang bertabrakan bila diterapkan.',
+              isi: DaftarBentrok(bentrok, program: program, slot: slot, maks: _maksBentrok),
+            ),
+            const SizedBox(height: Jarak.s2),
+          ],
           for (final u in ada)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Jarak.s1),

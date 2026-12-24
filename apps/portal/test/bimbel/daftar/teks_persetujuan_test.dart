@@ -21,6 +21,8 @@ void main() {
       expect(TeksPersetujuan.stafTampilTimJudul, contains('tidak wajib'));
       expect(TeksPersetujuan.stafTampilTim, contains('Boleh dikosongkan'));
       expect(TeksPersetujuan.stafTampilTim, contains('pendaftaranmu tetap diproses'));
+      // Tanpa izin namanya tidak hilang: yang tampil bentuk singkatnya (A-219).
+      expect(TeksPersetujuan.stafTampilTim, contains('yang tampil hanya nama depan dan inisialmu'));
     });
   });
 

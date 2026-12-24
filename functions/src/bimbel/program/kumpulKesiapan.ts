@@ -11,7 +11,7 @@ import {
 } from "../kesiapan.js";
 import { KOLEKSI, POIN_BAWAAN, uraiIdPertemuan, type Fase, type Mapel } from "../skema.js";
 import { periksaStruktur, rencanaPertemuan } from "../struktur.js";
-import type { DokumenPlain } from "./jadwalPembantu.js";
+import { bangunBentrok, type DokumenPlain } from "./jadwalPembantu.js";
 import { ms, refProgram } from "./umum.js";
 
 /**
@@ -86,14 +86,17 @@ export function bangunMasukanKesiapan(
     return docs.filter((d) => ids.has(d.id));
   };
 
-  const slot: KesiapanSlot[] = diRencana(slotDocs, "slotId").map((d) => ({
+  const slotSekarang = diRencana(slotDocs, "slotId");
+  const pertemuanSekarang = diRencana(pertemuanDocs, "id");
+
+  const slot: KesiapanSlot[] = slotSekarang.map((d) => ({
     id: d.id,
     jumlahTentor: jumlahOrang(d.data.tentorUid, d.data.tentor),
     jumlahFasilitator: jumlahOrang(d.data.fasilitatorUid, d.data.fasilitator),
   }));
 
   const punyaMeet = new Set(idMeet);
-  const pertemuan: KesiapanPertemuan[] = diRencana(pertemuanDocs, "id").map((d) => ({
+  const pertemuan: KesiapanPertemuan[] = pertemuanSekarang.map((d) => ({
     id: d.id,
     fase: nomorFase(d),
     mulaiMs: ms(d.data.mulai),
@@ -113,7 +116,7 @@ export function bangunMasukanKesiapan(
     }
   }
 
-  return { program: kesiapanProgram, slot, pertemuan, jumlah };
+  return { program: kesiapanProgram, slot, pertemuan, jumlah, jumlahBentrok: bangunBentrok(pertemuanSekarang, slotSekarang).length };
 }
 
 /**

@@ -169,16 +169,17 @@ Centang:
 Langkah:
 
 1. Langkah **Jadwal**: tekan **Isian cepat**, pilih **Berurutan** untuk fase 1 (tanggal awal, jam mulai, durasi), **Lihat pratinjau**, **Terapkan**, lalu **Simpan**.
-2. Isi fase 2 dan 3 dengan **Salin dari fase lain**, dan coba **Samakan kelas**.
+2. Isi fase 2 dan 3 dengan **Salin dari fase lain**, dan coba **Samakan kelas**: selisih bawaannya selama satu pertemuan. Ganti menjadi 0, tekan **Lihat pratinjau**, lalu tekan **Batal**.
 3. Pastikan ringkasan menunjukkan "42 dari 42 pertemuan sudah berjadwal".
 4. Buat bentrok sengaja: jadwalkan mapel yang sama di kelas A dan kelas B pada jam yang sama, lalu dua mapel di kelas yang sama bersamaan. Tekan **Simpan**.
 5. Atur satu pertemuan fase 1 pada waktu sekarang (mulai sedikit lebih awal dari sekarang dan selesai beberapa jam lagi) untuk S5 sampai S7.
 
 Hasil yang diharapkan:
 
-- Muncul "Ada N jadwal yang bertabrakan" dengan dua jenis kalimat: kelas yang sama punya dua pertemuan bersamaan, dan seorang pengajar mengajar dua pertemuan pada waktu yang sama. Penyimpanan tetap berhasil dan mengetuk barisnya menyorot sel terkait.
+- Pratinjau dengan selisih 0 menulis "Ada N jadwal yang bertabrakan bila diterapkan." bila fasilitator mapelnya sama, dan **Terapkan** tetap bisa ditekan.
+- Muncul "Ada N jadwal yang bertabrakan" dengan dua jenis kalimat: kelas yang sama punya dua pertemuan bersamaan, dan seorang pengajar mengajar dua pertemuan pada waktu yang sama. Selnya bertanda **Bentrok** dan tombol fase menyebut jumlahnya. Penyimpanan tetap berhasil dan mengetuk barisnya menyorot sel terkait.
 - Negatif: tanggal di luar rentang fase ditolak dengan "Waktu di luar rentang <nama fase>."; jam selesai sebelum jam mulai ditolak dengan "Jam selesai harus setelah jam mulai."; durasi di bawah 15 menit atau di atas 6 jam ditolak dengan "Durasi pertemuan harus 15 menit sampai 6 jam."
-- Mengubah tanggal fase sehingga pertemuan terjadwal keluar rentang menghasilkan catatan "Tersimpan, dengan catatan dari server" dan jadwal tidak berubah otomatis.
+- Mengubah tanggal fase sehingga pertemuan terjadwal keluar rentang menghasilkan catatan "Tersimpan, dengan catatan dari server" dan jadwal tidak berubah otomatis. Selnya di langkah **Jadwal** bertanda **Di luar fase**, dan panel **Kesiapan program** menyebut pertemuannya sesudah **Segarkan** ditekan.
 
 Centang:
 
@@ -350,13 +351,14 @@ Langkah:
 
 1. Admin menekan **Hapus pendaftar** pada akun tentor (ketik HAPUS, tekan **Hapus data**).
 2. Peserta membuka `/data-saya`: tekan **Unduh data saya**, lalu **Keluar dari program** (ketik judul program).
-3. Akun lain (peserta kedua atau fasilitator) menekan **Hapus akun saya** (ketik HAPUS).
+3. Akun lain (peserta kedua atau fasilitator) menekan **Hapus akun saya** (ketik HAPUS). Sebelumnya buka portal dengan akun yang sama di perangkat kedua.
 4. Di Firebase Console, buka Storage dan telusuri folder `foto/<id program>/`: folder milik ketiga akun tadi (foto pendaftaran dan berkas jawaban) harus hilang. Cek juga di Firestore bahwa `keanggotaan` dan `skor` milik mereka hilang.
 5. Admin mencoba menghapus akunnya sendiri.
 
 Hasil yang diharapkan:
 
 - Akun yang datanya dihapus kehilangan akses program dan keluar dari peringkat; slotnya kosong; hitungan program berkurang.
+- Perangkat kedua keluar sendiri dalam beberapa detik dan menampilkan "Akun ini sudah dihapus."
 - Foto pendaftaran dan berkas jawaban tidak ada lagi di Storage untuk akun yang dihapus (satu per satu).
 - Yang tetap ada, sesuai kebijakan privasi: rekaman, materi tentor tanpa nama, dan soal bank yang sudah diajukan atau disetujui tanpa nama.
 - Akun admin tidak bisa dihapus dari portal: "Akun admin tidak bisa dihapus. Minta admin lain menurunkan peranmu terlebih dahulu."
@@ -379,7 +381,7 @@ Langkah:
 4. Periksa Storage: folder `foto/<id program>/` dan `materi/<id program>/` hilang.
 5. Bersihkan sisa yang tidak ikut terhapus: tryout uji dari S9 (menu **Tryout**, tab Pengaturan, **Hapus tryout**) bila belum ikut terhapus, dan butir bank soal uji yang sudah diajukan atau disetujui (penghapusan program hanya melepaskannya dari program; hapus lewat Firebase Console, koleksi `bank_soal`).
 6. Hapus akun uji yang tersisa lewat **Hapus akun saya** atau lewat Firebase Console (Authentication).
-7. Jalankan lagi `node functions/scripts/periksa-produksi.mjs --proyek=<id-proyek>` dan bandingkan dengan hasil awal.
+7. Jalankan lagi `node functions/scripts/periksa-produksi.mjs --proyek=<id-proyek>` dan bandingkan dengan hasil awal. `akunDihapus` (penanda akun yang baru dihapus) baru kembali 0 paling lama 2 hari kemudian.
 
 Hasil yang diharapkan:
 
@@ -416,18 +418,18 @@ Hasil yang diharapkan:
 - Langkah 3: peserta dan tentor melihat tanda yang sama di beranda dan di `/jadwal`. Tombol Meet mengikuti jadwal baru.
 - Langkah 4: berturut-turut "Alasan minimal 5 karakter.", "Alasan tidak boleh memuat tautan rapat.", "Jadwal baru harus setelah sekarang.", "Waktu di luar rentang <nama fase>.", dan tombol simpan tetap mati untuk jadwal yang sama.
 - Kartu pertemuan dari S6 (absen pernah dibuka) tidak menampilkan **Geser jadwal**.
-- Langkah 5: dialog menampilkan "Jadwal baru bertabrakan" dengan kalimat bentrok; jadwal tetap tersimpan.
-- Langkah 6: admin boleh memilih waktu yang sudah lewat; dialog hasil mengingatkan bahwa pertemuan sudah punya absen, dan absen peserta tidak berubah di **Pemantauan**.
-- Langkah 7: tanda **Jadwal digeser** pada pertemuan itu hilang karena jadwalnya diubah tanpa geser.
+- Langkah 5: sebelum disimpan, dialog menampilkan "Jam ini bertabrakan" dengan kalimat bentrok dan tombolnya menjadi **Tetap geser**. Sesudah ditekan, jadwal tetap tersimpan dan "Jadwal baru bertabrakan" tampil; **Geser lagi** bisa mengembalikannya ke jam semula.
+- Langkah 6: admin boleh memilih waktu yang sudah lewat; dialog hasil mengingatkan bahwa pertemuan sudah punya absen, dan absen peserta tidak berubah di **Pemantauan**. Bila jam lama dan jam barunya sudah lewat, lonceng kelas itu tidak mendapat kabar baru.
+- Langkah 7: tanda **Jadwal digeser** pada pertemuan itu hilang karena jadwalnya diubah tanpa geser, dan lonceng kelas itu mendapat kabar dengan jam yang baru.
 
 Centang:
 
 - [ ] Fasilitator menggeser dengan alasan, tanda tampil untuk peserta dan tentor
 - [ ] Penolakan alasan dan waktu benar
 - [ ] Tombol tidak ada untuk pertemuan yang absennya pernah dibuka
-- [ ] Peringatan bentrok tampil dan tidak memblokir
+- [ ] Peringatan bentrok tampil sebelum disimpan dan tidak memblokir
 - [ ] Admin menggeser pertemuan berabsen dengan peringatan
-- [ ] Tanda hilang setelah jadwal diubah lewat **Simpan**
+- [ ] Tanda hilang setelah jadwal diubah lewat **Simpan**, dan kabarnya menyebut jam yang baru
 
 ### S14. Kabar, lonceng, dan popup formulir
 

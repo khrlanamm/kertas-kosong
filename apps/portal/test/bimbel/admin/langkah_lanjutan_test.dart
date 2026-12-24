@@ -53,6 +53,13 @@ void main() {
       expect(alasanBelumLayakDihapus(programUbah()), isNull);
     });
 
+    test('selesai: alasan menyebut dari kapan 24 bulan dihitung, bimbel dari tanggal berakhir dan seminar dari penutupan (A-219)', () {
+      const awal = 'Program sudah selesai, tetapi data pesertanya belum dibersihkan otomatis oleh sistem (sekitar 24 bulan setelah';
+      expect(alasanBelumLayakDihapus(programUbah(timpa: {'uji': false, 'status': 'selesai'})), '$awal berakhir).');
+      final seminar = programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'uji': false, 'status': 'selesai'});
+      expect(alasanBelumLayakDihapus(seminar), '$awal pendaftaran atau absennya ditutup, mana yang lebih akhir).');
+    });
+
     test('draf non-uji: layak hanya selama ketiga penghitung nol (A-78)', () {
       final kosong = programUbah(timpa: {'uji': false, 'status': 'draf', 'jumlahPendaftar': 0, 'jumlahTentor': 0, 'jumlahFasilitator': 0});
       expect(layakDihapus(kosong), isTrue);

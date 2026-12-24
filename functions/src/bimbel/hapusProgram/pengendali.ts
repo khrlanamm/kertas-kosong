@@ -2,6 +2,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, idDokumen, wajibAdmin, wajibMasuk } from "../../akses.js";
+import { kodeGalat } from "../daftar/bersihkan.js";
 import { periksaMasukan, type MasukanHapusProgram } from "../skema.js";
 
 /**
@@ -36,7 +37,7 @@ export async function pengendali(req: CallableRequest): Promise<unknown> {
     return hasil;
   } catch (galatKaskade) {
     if (galatKaskade instanceof HttpsError) throw galatKaskade;
-    logger.error("hapusProgram terhenti", { programId, galat: String(galatKaskade) });
+    logger.error("hapusProgram terhenti", { programId, kode: kodeGalat(galatKaskade) });
     throw new HttpsError("internal", GALAT_HAPUS_TERHENTI);
   }
 }

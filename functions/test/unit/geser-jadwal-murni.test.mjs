@@ -254,59 +254,178 @@ describe("skema pertemuan.riwayatJadwal", () => {
   });
 });
 
-describe("teks kabar geser jadwal (A-136)", () => {
-  test("teksWaktuWib memakai WIB tetap (UTC+7) dan nama hari serta bulan Indonesia", () => {
-    // 2027-03-01 12:00 UTC = Senin 1 Maret 2027 19.00 WIB.
-    assert.equal(G.teksWaktuWib(Date.UTC(2027, 2, 1, 12, 0)), "Senin, 1 Maret 2027 pukul 19.00 WIB");
+describe("teks kabar geser jadwal (A-136, A-207)", () => {
+  // 1 dan 2 Maret 2027 pukul 19.00 sampai 21.00 WIB.
+  const masukanTeks = (ubah = {}) => ({
+    namaMapel: "Penalaran Umum",
+    singkatanMapel: "PU",
+    kelas: "A",
+    namaFase: "Fase 2",
+    judulPertemuan: "PU Fase 2 Kelas A",
+    judulBawaan: "PU Fase 2 Kelas A",
+    mulaiLamaMs: Date.UTC(2027, 2, 1, 12, 0),
+    selesaiLamaMs: Date.UTC(2027, 2, 1, 14, 0),
+    mulaiMs: Date.UTC(2027, 2, 2, 12, 0),
+    selesaiMs: Date.UTC(2027, 2, 2, 14, 0),
+    alasan: "Bentrok dengan ujian sekolah.",
+    ...ubah,
+  });
+
+  test("teksRentangWib sama dengan formatRentang portal: satu WIB di akhir, WIB tetap UTC+7", () => {
+    assert.equal(G.teksRentangWib(Date.UTC(2027, 2, 2, 12, 0), Date.UTC(2027, 2, 2, 14, 0)), "Selasa, 2 Maret 2027, 19.00 sampai 21.00 WIB");
     // 2027-02-28 18:30 UTC = Senin 1 Maret 2027 01.30 WIB (hari berganti karena WIB).
-    assert.equal(G.teksWaktuWib(Date.UTC(2027, 1, 28, 18, 30)), "Senin, 1 Maret 2027 pukul 01.30 WIB");
-    assert.equal(G.teksJamWib(Date.UTC(2027, 2, 1, 14, 5)), "21.05");
+    assert.equal(G.teksRentangWib(Date.UTC(2027, 1, 28, 18, 30), Date.UTC(2027, 1, 28, 20, 5)), "Senin, 1 Maret 2027, 01.30 sampai 03.05 WIB");
   });
-  test("judul dan isi memuat mapel, kelas, waktu lama dan baru, serta alasan; judul lolos skema kabar", () => {
-    const t = G.teksKabarGeser({
-      namaMapel: "Penalaran Umum",
-      kelas: "A",
-      fase: 2,
-      judulPertemuan: "Logika dasar",
-      mulaiLamaMs: Date.UTC(2027, 2, 1, 12, 0),
-      selesaiLamaMs: Date.UTC(2027, 2, 1, 14, 0),
-      mulaiMs: Date.UTC(2027, 2, 2, 12, 0),
-      selesaiMs: Date.UTC(2027, 2, 2, 14, 0),
-      alasan: "Bentrok dengan ujian sekolah.",
-    });
-    assert.equal(t.judul, "Jadwal Penalaran Umum kelas A digeser");
-    assert.match(t.isi, /Penalaran Umum kelas A, sesi 2 \(Logika dasar\)/);
-    assert.match(t.isi, /Semula: Senin, 1 Maret 2027 pukul 19\.00 WIB sampai 21\.00/);
-    assert.match(t.isi, /Menjadi: \*\*Selasa, 2 Maret 2027 pukul 19\.00 WIB sampai 21\.00\*\*/);
-    assert.match(t.isi, /Alasan: Bentrok dengan ujian sekolah\.$/);
-    assert.ok(t.judul.length >= 3 && t.judul.length <= 120);
+  test("teksRentangWib melewati tengah malam menulis tanggal akhirnya", () => {
+    assert.equal(
+      G.teksRentangWib(Date.UTC(2027, 2, 2, 16, 0), Date.UTC(2027, 2, 2, 17, 30)),
+      "Selasa, 2 Maret 2027, 23.00 sampai Rabu, 3 Maret 2027, 00.30 WIB",
+    );
   });
-  test("nama mapel kosong memakai kata Pertemuan; judul pertemuan kosong tidak menambah kurung", () => {
-    const t = G.teksKabarGeser({
-      namaMapel: " ",
-      kelas: "B",
-      fase: 1,
-      judulPertemuan: "",
-      mulaiLamaMs: 0,
-      selesaiLamaMs: 3_600_000,
-      mulaiMs: 86_400_000,
-      selesaiMs: 90_000_000,
-      alasan: "Tentor sakit.",
-    });
-    assert.equal(t.judul, "Jadwal Pertemuan kelas B digeser");
-    assert.ok(!t.isi.includes("()"));
+  test("judul menyebut pertemuan seperti di jadwal dan waktu barunya; isi menyebut pertemuan satu kali", () => {
+    const t = G.teksKabarGeser(masukanTeks());
+    assert.equal(t.judul, "Jadwal PU Fase 2 Kelas A digeser ke Selasa, 2 Maret 2027, 19.00 WIB");
+    assert.equal(
+      t.isi,
+      [
+        "Jadwal Penalaran Umum kelas A, Fase 2 dipindah.",
+        "",
+        "- Semula: Senin, 1 Maret 2027, 19.00 sampai 21.00 WIB",
+        "- Menjadi: **Selasa, 2 Maret 2027, 19.00 sampai 21.00 WIB**",
+        "",
+        "Alasan: Bentrok dengan ujian sekolah.",
+      ].join("\n"),
+    );
+    assert.ok(!t.isi.includes("sesi"), "fase tidak disebut sesi");
+  });
+  test("judul pertemuan khusus disebut satu kali, sebagai teks biasa", () => {
+    const t = G.teksKabarGeser(masukanTeks({ judulPertemuan: " Logika *dasar* " }));
+    assert.equal(t.isi.split("\n")[0], "Jadwal Penalaran Umum kelas A, Fase 2 dipindah. Judul pertemuan: Logika \\*dasar\\*.");
+    assert.equal(t.judul, G.teksKabarGeser(masukanTeks()).judul, "judul kabar tetap nama pertemuan di jadwal");
+  });
+  test("nama mapel kosong memakai kata Pertemuan; judul pertemuan kosong tidak menambah kalimat", () => {
+    const t = G.teksKabarGeser(masukanTeks({ namaMapel: " ", singkatanMapel: "", kelas: "B", judulPertemuan: "" }));
+    assert.equal(t.judul, "Jadwal Pertemuan Fase 2 Kelas B digeser ke Selasa, 2 Maret 2027, 19.00 WIB");
+    assert.equal(t.isi.split("\n")[0], "Jadwal Pertemuan kelas B, Fase 2 dipindah.");
+  });
+  test("dua fase yang digeser ke waktu yang sama tetap berjudul berbeda", () => {
+    assert.notEqual(G.teksKabarGeser(masukanTeks()).judul, G.teksKabarGeser(masukanTeks({ namaFase: "Fase 3" })).judul);
+  });
+  test("judul paling panjang dipotong di nama fase, bukan di waktunya, dan lolos skema kabar", () => {
+    const t = G.teksKabarGeser(
+      masukanTeks({
+        singkatanMapel: "S".repeat(S.BATAS.mapelSingkatanMaks),
+        namaFase: "F".repeat(S.BATAS.faseNamaMaks),
+        kelas: "Kelas10abc",
+        mulaiMs: Date.UTC(2027, 8, 28, 12, 0),
+        selesaiMs: Date.UTC(2027, 8, 28, 14, 0),
+      }),
+    );
+    assert.ok(t.judul.length <= S.BATAS.kabarJudulMaks, `panjang ${t.judul.length}`);
+    assert.ok(t.judul.startsWith(`Jadwal ${"S".repeat(12)} FFF`), t.judul);
+    assert.ok(t.judul.endsWith(" Kelas Kelas10abc digeser ke Selasa, 28 September 2027, 19.00 WIB"), t.judul);
+    assert.match(t.isi, new RegExp(`, ${"F".repeat(60)} dipindah`), "isi memuat nama fase utuh");
   });
 });
 
-describe("alasan di kabar geser jadwal tampil sebagai teks biasa (A-137)", () => {
+describe("kabar untuk jam yang diubah lewat Simpan biasa (A-136, A-207)", () => {
+  const dasar = {
+    namaMapel: "Penalaran Umum",
+    singkatanMapel: "PU",
+    kelas: "A",
+    namaFase: "Fase 2",
+    judulPertemuan: "Latihan soal",
+    judulBawaan: "PU Fase 2 Kelas A",
+    alasan: null,
+  };
+  const SEMULA = { mulaiLamaMs: Date.UTC(2027, 2, 1, 12, 0), selesaiLamaMs: Date.UTC(2027, 2, 1, 14, 0) };
+  const MENJADI = { mulaiMs: Date.UTC(2027, 2, 2, 12, 0), selesaiMs: Date.UTC(2027, 2, 2, 14, 0) };
+
+  test("tanpa alasan: tidak ada baris Alasan", () => {
+    const t = G.teksKabarGeser({ ...dasar, ...SEMULA, ...MENJADI });
+    assert.equal(t.judul, "Jadwal PU Fase 2 Kelas A digeser ke Selasa, 2 Maret 2027, 19.00 WIB");
+    assert.equal(
+      t.isi,
+      [
+        "Jadwal Penalaran Umum kelas A, Fase 2 dipindah. Judul pertemuan: Latihan soal.",
+        "",
+        "- Semula: Senin, 1 Maret 2027, 19.00 sampai 21.00 WIB",
+        "- Menjadi: **Selasa, 2 Maret 2027, 19.00 sampai 21.00 WIB**",
+      ].join("\n"),
+    );
+  });
+  test("jadwal dikosongkan: menunggu waktu baru", () => {
+    const t = G.teksKabarGeser({ ...dasar, ...SEMULA, mulaiMs: null, selesaiMs: null });
+    assert.equal(t.judul, "Jadwal PU Fase 2 Kelas A menunggu waktu baru");
+    assert.equal(t.isi, "Pertemuan Penalaran Umum kelas A, Fase 2 tidak jadi pada Senin, 1 Maret 2027, 19.00 sampai 21.00 WIB. Waktu barunya belum ditentukan.");
+  });
+  test("jadwal kosong yang diisi lagi: tanpa baris Semula", () => {
+    const t = G.teksKabarGeser({ ...dasar, mulaiLamaMs: null, selesaiLamaMs: null, ...MENJADI });
+    assert.equal(t.judul, "Jadwal PU Fase 2 Kelas A digeser ke Selasa, 2 Maret 2027, 19.00 WIB");
+    assert.ok(!t.isi.includes("Semula"), t.isi);
+    assert.ok(t.isi.endsWith("\n\n- Menjadi: **Selasa, 2 Maret 2027, 19.00 sampai 21.00 WIB**"), t.isi);
+  });
+
+  test("perluKabarJadwal: hanya bila jamnya berubah dan jam lama atau jam barunya belum selesai", () => {
+    const jam = (iso) => ({ mulai: wib(iso), selesai: wib(iso) + 2 * JAM });
+    // SEKARANG = 2 Maret 2027 09.00 WIB.
+    const lewat = jam("2027-03-01T08:00:00");
+    const lewatLain = jam("2027-03-01T13:00:00");
+    const depan = jam("2027-03-05T08:00:00");
+    const depanLain = jam("2027-03-06T08:00:00");
+    const berlangsung = jam("2027-03-02T08:00:00");
+    const baruSelesai = jam("2027-03-02T07:00:00");
+    const kosong = { mulai: null, selesai: null };
+    for (const [nama, lama, baru, harap] of [
+      ["jam yang sama", depan, depan, false],
+      ["depan ke depan", depan, depanLain, true],
+      ["hanya jam selesai yang berubah", depan, { ...depan, selesai: depan.selesai + 30 * MENIT }, true],
+      ["lewat ke lewat", lewat, lewatLain, false],
+      ["depan ke lewat: peserta masih menunggu jam lama", depan, lewat, true],
+      ["lewat ke depan", lewat, depan, true],
+      ["sedang berlangsung ke lewat", berlangsung, lewat, true],
+      ["selesai tepat sekarang sudah lewat", baruSelesai, lewat, false],
+      ["kosong ke depan", kosong, depan, true],
+      ["kosong ke lewat", kosong, lewat, false],
+      ["depan ke kosong", depan, kosong, true],
+      ["lewat ke kosong", lewat, kosong, false],
+      ["kosong ke kosong", kosong, kosong, false],
+    ]) {
+      const perlu = G.perluKabarJadwal({ mulaiLamaMs: lama.mulai, selesaiLamaMs: lama.selesai, mulaiMs: baru.mulai, selesaiMs: baru.selesai, sekarangMs: SEKARANG });
+      assert.equal(perlu, harap, nama);
+    }
+  });
+});
+
+describe("alasan di kabar geser jadwal tampil sebagai teks biasa (A-137, A-207)", () => {
   test("tautan, gambar, penekanan, HTML, dan baris baru dinetralkan", () => {
-    assert.equal(G.amankanMarkdown("Lihat [ini](https://x.id) ![g](https://x.id/a.png)"), "Lihat \\[ini\\]\\(https://x.id\\) \\!\\[g\\]\\(https://x.id/a.png\\)");
+    assert.equal(G.amankanMarkdown("Lihat [ini](https://x.id) ![g](https://x.id/a.png)"), "Lihat [ini\\](https://x.id) \\![g\\](https://x.id/a.png)");
     assert.equal(G.amankanMarkdown("**tebal** _miring_ <b>x</b>"), "\\*\\*tebal\\*\\* \\_miring\\_ \\<b\\>x\\</b\\>");
     assert.equal(G.amankanMarkdown("baris satu\n# judul"), "baris satu \\# judul");
     assert.equal(G.amankanMarkdown("Tentor sakit."), "Tentor sakit.");
   });
+  test("tanda kurung tidak menjadi awal rumus, dan tanda dolar tidak menjadi rumus", () => {
+    for (const alasan of ["Tentor sakit (demam tinggi)", "Bentrok [ujian] dan (rapat)"]) {
+      const aman = G.amankanMarkdown(alasan);
+      assert.ok(!aman.includes("\\(") && !aman.includes("\\["), aman);
+    }
+    assert.equal(G.amankanMarkdown("Tentor sakit (demam tinggi)"), "Tentor sakit (demam tinggi)");
+    assert.equal(G.amankanMarkdown("US$ 5 dan US$ 10"), "US\\$ 5 dan US\\$ 10");
+  });
   test("isi kabar memakai alasan yang sudah diamankan", () => {
-    const t = G.teksKabarGeser({ namaMapel: "PU", kelas: "A", fase: 1, judulPertemuan: "", mulaiLamaMs: 0, selesaiLamaMs: 3_600_000, mulaiMs: 86_400_000, selesaiMs: 90_000_000, alasan: "cek [ini](https://x.id)" });
-    assert.match(t.isi, /Alasan: cek \\\[ini\\\]\\\(https:\/\/x\.id\\\)$/);
+    const t = G.teksKabarGeser({
+      namaMapel: "PU",
+      singkatanMapel: "PU",
+      kelas: "A",
+      namaFase: "Fase 1",
+      judulPertemuan: "",
+      judulBawaan: "PU Fase 1 Kelas A",
+      mulaiLamaMs: 0,
+      selesaiLamaMs: 3_600_000,
+      mulaiMs: 86_400_000,
+      selesaiMs: 90_000_000,
+      alasan: "cek [ini](https://x.id)",
+    });
+    assert.ok(t.isi.endsWith("\nAlasan: cek [ini\\](https://x.id)"), t.isi);
   });
 });

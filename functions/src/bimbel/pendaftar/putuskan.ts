@@ -11,6 +11,7 @@ import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { sudahHadirSeminar } from "../absen/seminar.js";
 import { kuotaPenuhBimbel } from "../daftar/aturan.js";
+import { kodeGalat } from "../daftar/bersihkan.js";
 import { muatProgram, refProgram, wajibBisaDiubah } from "../program/umum.js";
 import { konfigPeran, putusanKunci, type KeanggotaanLama, type Putusan, type ProgramPeran } from "../peran.js";
 import { siapkanSkor, terapkanSkor } from "../skor.js";
@@ -60,11 +61,7 @@ type HasilUid = KeluaranPendaftarPutuskan["hasil"][number];
 /** Pesan untuk admin: galat kontrak apa adanya, galat tak terduga dicatat dan diganti pesan umum. */
 function pesanGalat(galat: unknown): string {
   if (galat instanceof HttpsError) return potongTeks(galat.message);
-  const kode = typeof galat === "object" && galat !== null ? (galat as { code?: unknown }).code : undefined;
-  catatGalat("kelolaPendaftar.putuskan: galat tak terduga", {
-    kode: typeof kode === "string" || typeof kode === "number" ? kode : null,
-    pesan: galat instanceof Error ? galat.message : String(galat),
-  });
+  catatGalat("kelolaPendaftar.putuskan: galat tak terduga", { kode: kodeGalat(galat) });
   return "Terjadi kesalahan. Coba lagi.";
 }
 

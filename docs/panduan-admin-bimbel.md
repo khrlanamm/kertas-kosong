@@ -50,7 +50,7 @@ Cara memakai editor:
 - Program bimbel punya tiga belas langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, **Hadiah**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Seminar punya tujuh langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Langkah **Kabar** dibahas di bagian 20, langkah **Sertifikat** di bagian 21. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
 - Langkah yang berisi isian punya tombol **Simpan** sendiri. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**.
 - Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa.
-- Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang.
+- Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang. Di langkah **Jadwal** yang diperiksa tiap selnya (bagian 8), jadi isianmu di sel lain tetap aman.
 
 ## 3. Mengisi Struktur (bimbel)
 
@@ -152,7 +152,7 @@ Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **
 
 Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat; status yang boleh mendaftar belum dicentang (bagian 4.1). Selain itu server menolak terbit bila kuota peserta belum diisi (1 sampai 300), walaupun panel hanya menandainya sebagai peringatan.
 
-Yang hanya peringatan: tanggal buka atau tutup, panduan, atau kuota sebuah peran belum diisi; slot tanpa tentor atau fasilitator; pertemuan fase 1 belum berjadwal atau belum punya tautan Meet; peserta diterima tanpa kelas; lebih dari 10 pendaftar masih menunggu keputusan.
+Yang hanya peringatan: tanggal buka atau tutup, panduan, atau kuota sebuah peran belum diisi; slot tanpa tentor atau fasilitator; pertemuan fase 1 belum berjadwal atau belum punya tautan Meet; pertemuan yang jadwalnya di luar tanggal fasenya; jadwal yang bertabrakan; peserta diterima tanpa kelas; lebih dari 10 pendaftar masih menunggu keputusan.
 
 Untuk menerbitkan:
 
@@ -202,6 +202,7 @@ Buka langkah **Penempatan**. Langkah ini baru terisi setelah pertemuan dibuat.
 - **Saran penempatan** mengisi sel kosong dengan kandidat yang cocok, mendahulukan orang yang menaruh mapel sel itu di nomor pilihan lebih kecil. Periksa hasilnya; **Batalkan saran** mengembalikan isiannya.
 - Tekan **Simpan penempatan**. Semua perubahan disimpan sekaligus: bila ada yang gagal, tidak ada yang tersimpan. **Buang perubahan** mengembalikan ke yang tersimpan.
 - Peringatan keras (misalnya orang yang belum diterima, atau nama ganda di satu slot) harus dibereskan sebelum menyimpan. Peringatan lunak hanya saran: tentor di lebih dari satu slot, fasilitator memegang lebih dari satu mapel, slot tanpa tentor, atau mapel yang bukan pilihan orangnya.
+- Nama mereka terlihat semua akun portal: nama lengkap bila mengizinkan tampil di tim pengajar, selain itu nama depan dan inisial. Izin itu bisa mereka ubah lewat **Ubah data** selama pendaftaran perannya masih dibuka, dan namanya langsung menyesuaikan tanpa menyimpan penempatan lagi. Bila pendaftarannya sudah ditutup, buka lagi sebentar supaya orangnya bisa mengubahnya.
 - Kelas atau mapel yang sudah dihapus dari **Struktur** tidak ada di tabel. Bila masih berisi orang, kartunya tampil di atas tabel dengan catatan "Tidak ada lagi di struktur, keluarkan orangnya." Hapus orangnya, tekan **Simpan penempatan**, lalu tekan **Selaraskan pertemuan** di langkah **Struktur**.
 
 Menolak atau mengembalikan ke menunggu tentor atau fasilitator yang sudah ditempatkan otomatis mengeluarkannya dari slot.
@@ -211,36 +212,44 @@ Menolak atau mengembalikan ke menunggu tentor atau fasilitator yang sudah ditemp
 Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan. Fasilitator hanya bisa menggeser satu pertemuan slotnya dengan alasan (bagian 8.1); ia tidak bisa mengisi jadwal yang masih kosong.
 
 1. Ringkasan di atas menunjukkan berapa pertemuan yang sudah berjadwal, misalnya "30 dari 42 pertemuan sudah berjadwal". Pilih fase dengan tombol di bawahnya.
-2. Satu fase tampil sebagai tabel mapel kali kelas. Ketuk satu sel untuk mengisi **Tanggal**, **Jam mulai (WIB)**, **Jam selesai (WIB)**, dan **Judul pertemuan (opsional)**. Tekan **Terapkan**; **Kosongkan** menghapus jadwal sel itu.
+2. Satu fase tampil sebagai tabel mapel kali kelas. Ketuk satu sel untuk mengisi **Tanggal**, **Jam mulai (WIB)**, **Jam selesai (WIB)**, dan **Judul pertemuan (opsional)**. Bila sel itu sudah berjadwal, jam selesai ikut bergeser saat jam mulainya diganti, sampai kamu memilihnya sendiri. Tekan **Terapkan**; **Kosongkan** menghapus jadwal sel itu. Bila absen pertemuan itu pernah dibuka, layar bertanya dulu, karena selama jadwalnya kosong daftar hadir, bonus, dan abstraknya tidak bisa diubah. Selama absennya masih terbuka, jadwalnya tidak bisa dikosongkan; tutup absennya dulu.
 3. Aturannya: pertemuan harus berada di dalam rentang tanggal fasenya dan lamanya 15 menit sampai 6 jam.
 4. **Isian cepat** mengisi banyak sel sekaligus, dengan tiga alat:
-   - **Berurutan**: satu mapel per hari mulai tanggal awal, kelas berurutan tanpa jeda. Isi **Tanggal awal**, **Jam mulai (WIB)**, **Durasi per pertemuan (menit)**, dan hari libur yang dilewati.
+   - **Berurutan**: satu mapel per hari mulai tanggal awal, kelas berurutan tanpa jeda. Isi **Tanggal awal**, **Jam mulai (WIB)**, **Durasi per pertemuan (menit)**, dan hari libur yang dilewati. Semua kelas harus selesai paling lambat pukul 24.00 di hari yang sama.
    - **Salin dari fase lain**: menyalin jadwal fase lain dengan jam tetap dan tanggal bergeser (bawaannya selisih tanggal mulai kedua fase).
-   - **Samakan kelas**: menyalin jadwal satu kelas ke kelas lain, dengan selisih menit bila perlu.
+   - **Samakan kelas**: menyalin jadwal satu kelas ke kelas lain dengan selisih beberapa menit. Bawaannya selama satu pertemuan, supaya fasilitator yang memegang kedua kelas tidak bentrok.
 
-   Tekan **Lihat pratinjau**, periksa hasilnya, lalu **Terapkan**. Yang jatuh di luar rentang fase tidak diisi dan dilaporkan.
-5. Tekan **Simpan**. Perubahan baru tersimpan setelah tombol ini ditekan.
+   Tekan **Lihat pratinjau**, periksa hasilnya, lalu **Terapkan**. Yang jatuh di luar rentang fase tidak diisi dan dilaporkan. Bila hasilnya bertabrakan dengan jadwal lain, pratinjau menulis "Ada N jadwal yang bertabrakan bila diterapkan."; kamu tetap bisa menerapkannya.
+5. Tekan **Simpan** di bilah bawah editor. Perubahan baru tersimpan setelah tombol ini ditekan, dan hanya yang kamu ubah yang disimpan. **Buang perubahan** di atas tabel membatalkan semua yang belum disimpan.
 
-Sistem memberi peringatan "Ada N jadwal yang bertabrakan" bila satu kelas punya dua pertemuan bersamaan atau satu pengajar mengajar dua pertemuan pada waktu yang sama. Perhatikan bahwa fasilitator satu mapel memegang kedua kelas, jadi mapel yang sama di kelas A dan B tidak boleh bersamaan; alat **Berurutan** sudah menghindarinya. Peringatan tidak menghalangi penyimpanan. Ketuk barisnya untuk menyorot sel yang bertabrakan.
+Bila admin lain atau fasilitator mengubah jam yang juga sedang kamu ubah, selnya bertanda "Diubah orang lain menjadi ..." dan **Simpan** menunggu. Buka sel itu, lalu pilih **Pakai yang terbaru** untuk membuang isianmu, atau **Tetap pakai isianku** untuk mempertahankannya. Judul diperiksa dengan cara yang sama. Perubahan mereka pada hal yang tidak kamu ubah langsung tampil di layarmu.
 
-Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang barunya menghasilkan catatan "Tersimpan, dengan catatan dari server". Jadwal tidak diubah otomatis; atur ulang pertemuan yang disebut.
+Sistem memberi peringatan "Ada N jadwal yang bertabrakan" bila satu kelas punya dua pertemuan bersamaan atau satu pengajar mengajar dua pertemuan pada waktu yang sama. Perhatikan bahwa fasilitator satu mapel memegang kedua kelas, jadi mapel yang sama di kelas A dan B tidak boleh bersamaan; alat **Berurutan** dan selisih bawaan **Samakan kelas** sudah menghindarinya. Peringatan tidak menghalangi penyimpanan. Sel yang bertabrakan bertanda **Bentrok**, dan tombol fase menyebut jumlahnya, misalnya "Fase 2 (14/14, 3 bentrok)". Ketuk satu baris peringatan untuk menyorot dan membuka selnya.
+
+Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang barunya menghasilkan catatan "Tersimpan, dengan catatan dari server". Jadwal tidak diubah otomatis. Sampai kamu atur ulang, selnya bertanda **Di luar fase**, tombol fase menyebut jumlahnya, dan panel **Kesiapan program** mengingatkannya.
 
 ### 8.1 Geser jadwal dengan alasan
 
 Geser jadwal memindahkan satu pertemuan yang sudah berjadwal sambil mencatat alasannya. Peserta, tentor, dan fasilitator lalu melihat tanda **Jadwal digeser** di kartu dan jadwal pertemuan itu, lengkap dengan jadwal semula dan alasannya. Tanda hilang sendiri bila jadwalnya diubah lagi tanpa geser, misalnya lewat **Simpan** di langkah **Jadwal**.
+
+Tiap geser mengirim kabar ke lonceng kelas itu. Karena kabarnya menyebut jam yang baru, pertemuan yang pernah digeser mendapat kabar lagi tiap kali jamnya berubah, juga lewat **Simpan** biasa (tanpa alasan) dan saat jadwalnya dikosongkan. Mengubah pertemuan yang belum pernah digeser tidak mengirim kabar, jadi menyusun jadwal awal tidak memenuhi lonceng siapa pun.
 
 Alasan dan jadwal semula bisa dibaca semua akun portal yang sudah terverifikasi, termasuk peserta. Jangan menulis data pribadi atau tautan rapat; tautan Meet atau Zoom ditolak.
 
 Fasilitator menggeser dari **Beranda fasilitator**:
 
 1. Di kartu pertemuan tekan **Geser jadwal**. Tombol ini hanya ada selama pertemuan sudah berjadwal, absennya belum pernah dibuka, belum ada absen, fasenya belum lewat, dan program belum berakhir.
-2. Pilih **Tanggal baru**, **Jam mulai (WIB)**, dan **Jam selesai (WIB)**. Jadwal baru harus di dalam rentang fase pertemuan itu, lamanya 15 menit sampai 6 jam, mulai setelah sekarang, dan berbeda dari jadwal sekarang.
+2. Pilih **Tanggal baru**, **Jam mulai (WIB)**, dan **Jam selesai (WIB)**. Jam selesai ikut bergeser dengan lama yang sama sampai kamu memilihnya sendiri. Jadwal baru harus di dalam rentang fase pertemuan itu, lamanya 15 menit sampai 6 jam, mulai setelah sekarang, dan berbeda dari jadwal sekarang.
 3. Isi **Alasan (wajib)**, minimal 5 karakter.
-4. Tekan **Geser jadwal**. Bila jadwal baru bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jadwal baru bertabrakan". Jadwalnya tetap tersimpan; geser lagi atau hubungi panitia.
+4. Tekan **Geser jadwal**. Jadwalnya langsung tersimpan dan kabarnya langsung sampai ke kelas itu.
+
+Bila jam yang dipilih bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jam ini bertabrakan" sebelum disimpan. Pilih jam lain, atau tekan **Tetap geser** bila memang disengaja. Sesudah tersimpan peringatannya tampil sekali lagi; **Geser lagi** memindahkan pertemuan itu sekali lagi, juga kembali ke jam semulanya. Menutup dialog selagi ada isian yang belum disimpan akan ditanyakan dulu.
 
 Riwayat geser satu pertemuan menyimpan paling banyak 20 geser (dari fasilitator dan admin). Bila riwayatnya sudah 20, atau absennya sudah pernah dibuka, fasilitator diminta menghubungi panitia.
 
-Admin menggeser dari langkah **Jadwal**: ketuk sel yang sudah berjadwal dan belum diubah di layar, lalu tekan **Geser dengan alasan**. Isiannya sama, tetapi admin boleh memilih waktu yang sudah lewat (misalnya untuk mencatat jam kelas yang sebenarnya) dan boleh menggeser pertemuan yang sudah punya absen. Untuk pertemuan seperti itu layar mengingatkan bahwa absennya sudah ada; absen yang sudah masuk tidak berubah. Bila riwayatnya sudah 20, geser admin membuang geser yang paling lama.
+Admin menggeser dari langkah **Jadwal**: ketuk sel yang sudah berjadwal dan belum diubah di layar, lalu tekan **Geser dengan alasan**. Isiannya sama, tetapi admin boleh memilih waktu yang sudah lewat (misalnya untuk mencatat jam kelas yang sebenarnya; bila jam lama dan jam barunya sudah lewat, kelasnya tidak mendapat kabar) dan boleh menggeser pertemuan yang sudah punya absen. Untuk pertemuan seperti itu layar mengingatkan bahwa absennya sudah ada; absen yang sudah masuk tidak berubah. Bila riwayatnya sudah 20, geser admin membuang geser yang paling lama.
+
+Di tabel langkah **Jadwal**, sel yang jamnya hasil geser bertanda **Digeser**. Buka selnya untuk melihat riwayat dan alasannya; riwayat itu tetap ada walau jamnya sudah diubah lagi. Di langkah **Pemantauan**, jadwal semula dan alasannya tampil saat baris pertemuan itu dibuka.
 
 Geser langsung tersimpan; tidak perlu menekan **Simpan**. Program yang sudah selesai tidak bisa digeser. Salinan program (bagian 13) membawa jadwal pertemuan tetapi tidak membawa riwayat geser.
 
@@ -305,6 +314,8 @@ Di hari acara:
 
 Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Syaratnya sama dengan pendaftaran biasa: profil lengkap termasuk Foto Profil, status yang diterima, dan semua pertanyaan wajib. Orang yang belum punya akun perlu membuat akun, memverifikasi email, dan melengkapi profil dulu, jadi minta peserta melakukannya sebelum datang. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
 
+Selama absen dibuka, peserta yang sudah salah memasukkan kode belum bisa membatalkan atau menghapus pendaftarannya. Tombolnya bekerja lagi setelah absen ditutup atau kodenya diputar ulang.
+
 Setelah program ditandai selesai, absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
 
 Di beranda siswa, seminar tampil di kartu **Seminar** selama pendaftarannya dibuka atau akan dibuka, dan tetap tampil bagi yang sudah mendaftar sampai program ditandai selesai. Seminar uji coba hanya terlihat oleh admin dan oleh yang sudah mendaftar di sana.
@@ -315,7 +326,7 @@ Batasan saat ini: tidak ada pengingat otomatis untuk menutup absen; absen tertut
 
 ### 10.1 Pemantauan
 
-Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada tautan Meet, sudah ada rekaman, absen pernah dibuka, dan absen terbuka sekarang. Di bawahnya tabel **Kehadiran per pertemuan**:
+Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada tautan Meet (hanya sampai program berakhir), sudah ada rekaman, absen pernah dibuka, dan absen terbuka sekarang. Di bawahnya tabel **Kehadiran per pertemuan**:
 
 - Filter dengan **Fase**, **Kelas**, dan **Mapel**.
 - Tekan **Muat hitungan** untuk membaca jumlah hadir semua pertemuan yang tampil, atau ketuk satu baris untuk memuat satu pertemuan. Hitungan membaca paling banyak 300 absen per pertemuan.
@@ -386,19 +397,19 @@ Mengosongkan tautan di portal tidak menghapus berkas di sumbernya. Siapa pun yan
 
 Masa simpan rekaman di portal yang dijanjikan kebijakan privasi: 12 bulan setelah program berakhir.
 
-> Penurunan otomatis: fungsi terjadwal `retensi` mengosongkan tautan rekaman setiap hari pukul 03:00 WIB, 12 bulan setelah program berakhir. Tombol **Turunkan rekaman** tetap berguna bila rekaman perlu diturunkan lebih awal, dan berkas di Drive atau YouTube tetap harus dihapus sendiri.
+> Penurunan otomatis: fungsi terjadwal `retensi` mengosongkan tautan rekaman setiap hari pukul 03:00 WIB, 12 bulan setelah program berakhir. Tombol **Turunkan rekaman** tetap berguna bila rekaman perlu diturunkan lebih awal; rekaman yang ditempel sesudahnya tetap ikut penurunan otomatis. Berkas di Drive atau YouTube tetap harus dihapus sendiri.
 
 ## 12. Menghapus data peserta setelah masa simpan
 
-Masa simpan data peserta (foto, data pendaftaran dan jawaban berikut berkasnya, catatan internal, kunci keanggotaan, skor, absen, abstrak, koreksi poin, dan hadiah poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya.
+Masa simpan data peserta (foto, data pendaftaran dan jawaban berikut berkasnya, catatan internal, kunci keanggotaan, skor, absen, abstrak, koreksi poin, dan hadiah poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya dan namanya di daftar tim pengajar. Untuk seminar, 2 tahun dihitung sejak pendaftaran atau absennya ditutup, mana yang lebih akhir.
 
 Cara yang tersedia di portal sekarang:
 
 - Per orang: buka panel detail di langkah **Pendaftar**, tekan **Hapus pendaftar**, ketik HAPUS, lalu tekan **Hapus data**. Seluruh data orang itu di program tersebut terhapus, termasuk foto, absen, dan poin.
-- Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), atau **Hapus akun saya** (ketik HAPUS).
+- Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), **Hapus pendaftaran ini** untuk seminar dan pendaftaran lain dengan status apa pun (ketik HAPUS), atau **Hapus akun saya** (ketik HAPUS). Yang menghapus pendaftaran seminarnya ikut kehilangan catatan hadir dan sertifikatnya.
 - Yang tetap ada setelah itu: profil akun orang itu beserta data yang diisinya di Profil (nomor WhatsApp, username Instagram, jenis kelamin, alamat, tanggal lahir, pendidikan, minat) dan Foto Profil, sampai akunnya dihapus; rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
 
-> Penghapusan otomatis: fungsi `retensi` menghapus data peserta setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi, slot, dan bank soal tetap). Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
+> Penghapusan otomatis: fungsi `retensi` menghapus data peserta bimbel dan data pendaftar seminar setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi dan bank soal tetap; nama tentor dan fasilitator di penempatan ikut dihapus). Fungsi yang sama menghapus tautan Meet begitu program bimbel berakhir. Bila kamu memperpanjang program sesudah tanggal berakhirnya lewat, minta fasilitator memasang lagi tautan Meet untuk pertemuan berikutnya. Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
 
 ## 13. Menyalin program ke tahun berikutnya
 
@@ -676,7 +687,7 @@ Melihat hasil: buka kabarnya lalu pilih tab **Hasil** (berisi jumlah jawaban). T
 
 Menarik dan menghapus: **Tarik** menyembunyikan kabar dari anggota dan menutup formulirnya. Jawaban yang sudah masuk tetap tersimpan, dan kabar bisa diterbitkan lagi. **Hapus** hanya bisa dipakai untuk kabar yang belum punya jawaban; kabar yang sudah dijawab cukup ditarik.
 
-Kabar otomatis: menggeser jadwal (bagian 8.1) menerbitkan kabar info untuk kelas pertemuan itu, tanpa popup. Kabar ini bertanda "Otomatis dari jadwal" di daftar kabar.
+Kabar otomatis: menggeser jadwal (bagian 8.1) menerbitkan kabar info untuk kelas pertemuan itu, tanpa popup. Begitu juga mengubah jam pertemuan yang pernah digeser lewat **Simpan** di langkah **Jadwal**. Kabar ini bertanda "Otomatis dari jadwal" di daftar kabar.
 
 Batasan saat ini: anggota hanya melihat 100 kabar terbit terbaru per program dan 100 kabar umum terbaru. Hasil formulir dan unduhan berkas hanya untuk admin. Anggota melihat jawaban formulirnya sendiri, beserta tombol unduh berkasnya, di **Data saya**.
 

@@ -12,9 +12,9 @@ import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_privasi.dart';
 
-// Pendaftar yang ditolak tidak punya keanggotaan, jadi tombol "Keluar dari program" tidak ada untuknya. Padahal datanya
-// (foto wajah, alamat, tanggal lahir, jawaban) tetap tersimpan sampai retensi 2 tahun. Tiap pendaftaran di "Pendaftaran di
-// program lain" kini punya tombol "Hapus pendaftaran ini" (kontrak 8.2, A-76).
+// Pendaftar yang ditolak dan peserta seminar tidak punya keanggotaan, jadi tombol "Keluar dari program" tidak ada untuknya.
+// Padahal datanya (foto wajah, alamat, tanggal lahir, jawaban) tetap tersimpan sampai retensi 2 tahun. Tiap pendaftaran di
+// "Pendaftaran di program lain" kini punya tombol "Hapus pendaftaran ini" (kontrak 8.2, A-76, A-219).
 
 const String _pidTolak = 'prog-tolak';
 const String _pidSeminar = 'seminar-1';
@@ -195,35 +195,69 @@ void main() {
       fungsi: fungsi,
     );
 
-    testWidgets('seminar yang masih menunggu memakai batalDaftarProgram, bimbel memakai keluarProgram', (tester) async {
-      final fungsi = FakeFungsiBimbel()
-        ..atur(Kontrak.callableBatalDaftarProgram, {'dibatalkan': true})
-        ..atur(Kontrak.callableKeluarProgram, {'keluar': true});
-      final h = await pasangBanyak(tester, fungsi);
-      expect(find.text('Hapus pendaftaran ini'), findsNWidgets(2));
+    // Status apa pun, termasuk yang sudah diterima (juga sesudah hadir) dan yang tidak diterima (A-219).
+    for (final status in StatusPendaftar.values) {
+      testWidgets('seminar berstatus ${status.name} punya tombol hapus dan memakai keluarProgram, sama dengan bimbel', (tester) async {
+        final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKeluarProgram, {'keluar': true});
+        final h = await pasangBanyak(tester, fungsi, statusSeminar: status);
+        expect(find.text('Hapus pendaftaran ini'), findsNWidgets(2));
 
-      // Urutan daftar menurut id program: prog-tolak lalu seminar-1.
+        // Urutan daftar menurut id program: prog-tolak lalu seminar-1.
+        await _tekan(tester, _tombol('Hapus pendaftaran ini').last);
+        await _isiKonfirmasi(tester, 'HAPUS');
+        await tester.tap(_dialogYa);
+        await tester.pumpAndSettle();
+        expect(fungsi.panggilanUntuk(Kontrak.callableKeluarProgram).single.data, {'programId': _pidSeminar});
+        expect(find.text('Pendaftaranmu dan datanya di program ini sudah dihapus.'), findsOneWidget);
+
+        await _tekan(tester, _tombol('Hapus pendaftaran ini').first);
+        await _isiKonfirmasi(tester, 'HAPUS');
+        await tester.tap(_dialogYa);
+        await tester.pumpAndSettle();
+        expect(fungsi.panggilanUntuk(Kontrak.callableKeluarProgram).last.data, {'programId': _pidTolak});
+        expect(fungsi.kunciPanggilan, [Kontrak.callableKeluarProgram, Kontrak.callableKeluarProgram], reason: 'hanya keluarProgram');
+        expect(h.lama.hapusDipanggil, 0);
+        expect(h.auth.keluarDipanggil, 0);
+      });
+    }
+
+    testWidgets('dialog seminar menyebut catatan hadir dan sertifikat yang ikut hilang; dialog bimbel tidak berubah', (tester) async {
+      await pasangBanyak(tester, FakeFungsiBimbel(), statusSeminar: StatusPendaftar.diterima);
+      final judulSeminar = programContoh(nama: 'seminar lama dengan kuota besar', id: _pidSeminar).judul;
+
       await _tekan(tester, _tombol('Hapus pendaftaran ini').last);
-      await _isiKonfirmasi(tester, 'HAPUS');
-      await tester.tap(_dialogYa);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.textContaining(
+            'Pendaftaranmu di $judulSeminar dan semua datanya di seminar itu (data pendaftaran, jawaban dan berkas yang kamu unggah, '
+            'catatan hadir, jawaban formulir kabar, dan sertifikat) dihapus permanen dan tidak bisa dikembalikan. Sertifikat yang '
+            'terhapus tidak bisa dibuka atau diverifikasi lagi. Akunmu dan data di profilmu tetap ada.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
-      expect(fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram).single.data, {'programId': _pidSeminar});
-      expect(fungsi.panggilanUntuk(Kontrak.callableKeluarProgram), isEmpty);
 
       await _tekan(tester, _tombol('Hapus pendaftaran ini').first);
-      await _isiKonfirmasi(tester, 'HAPUS');
-      await tester.tap(_dialogYa);
-      await tester.pumpAndSettle();
-      expect(fungsi.panggilanUntuk(Kontrak.callableKeluarProgram).single.data, {'programId': _pidTolak});
-      expect(fungsi.panggilanUntuk(Kontrak.callableBatalDaftarProgram), hasLength(1));
-      expect(fungsi.kunciPanggilan, [Kontrak.callableBatalDaftarProgram, Kontrak.callableKeluarProgram]);
-      expect(h.lama.hapusDipanggil, 0);
-      expect(h.auth.keluarDipanggil, 0);
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('dan semua datanya di program itu (foto, alamat,')), findsOneWidget);
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('catatan hadir')), findsNothing);
     });
 
-    testWidgets('seminar yang sudah diputuskan panitia tidak punya tombol hapus', (tester) async {
-      await pasangBanyak(tester, FakeFungsiBimbel(), statusSeminar: StatusPendaftar.diterima);
-      expect(find.text('Hapus pendaftaran ini'), findsOneWidget);
+    testWidgets('dialog seminar muat di layar terkecil dengan teks terbesar', (tester) async {
+      await pasangDataSaya(
+        tester,
+        isi: (repo) => isiBanyak(repo, statusSeminar: StatusPendaftar.diterima),
+        pendaftaranLama: [pendaftarLama(_pidTolak), pendaftarLama(_pidSeminar)],
+        lebar: 360,
+        tinggi: 640,
+        skala: 2.0,
+      );
+      await _tekan(tester, _tombol('Hapus pendaftaran ini').last);
+      await _isiKonfirmasi(tester, 'salah');
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

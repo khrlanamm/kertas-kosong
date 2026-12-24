@@ -83,6 +83,15 @@ bool durasiPertemuanValid(DateTime mulai, DateTime selesai) {
   return menit >= Kontrak.batasDurasiPertemuanMinMenit && menit <= Kontrak.batasDurasiPertemuanMaksMenit;
 }
 
+/// Jam selesai pertemuan selama [lama] yang mulai pukul [mulai]. `hariBerikut` benar bila selesainya tepat tengah malam di akhir
+/// hari itu (00.00). Null bila pertemuannya melewati tengah malam.
+({TimeOfDay jam, bool hariBerikut})? selesaiMengikuti({required TimeOfDay mulai, required Duration lama}) {
+  const sehari = 24 * 60;
+  final selesai = mulai.hour * 60 + mulai.minute + lama.inMinutes;
+  if (selesai > sehari) return null;
+  return (jam: TimeOfDay(hour: selesai ~/ 60 % 24, minute: selesai % 60), hariBerikut: selesai == sehari);
+}
+
 /// Cermin pemeriksaan `aturJadwal`. Null bila sah, selain itu pesan yang sama dengan server.
 /// Urutan: selesai setelah mulai, di dalam rentang fase, lalu durasi.
 String? periksaWaktu(FaseJadwal fase, DateTime mulai, DateTime selesai) {
@@ -95,6 +104,9 @@ String? periksaWaktu(FaseJadwal fase, DateTime mulai, DateTime selesai) {
 
 bool _dalamFase(RentangFase r, DateTime mulai, DateTime selesai) =>
     !mulai.isBefore(r.awal) && !selesai.isAfter(r.akhirEksklusif);
+
+/// Jadwal ini jatuh di luar tanggal [fase]. Terjadi bila tanggal fasenya diubah sesudah jadwalnya terisi (A-207).
+bool diLuarFase(FaseJadwal fase, DateTime mulai, DateTime selesai) => !_dalamFase(batasFase(fase), mulai, selesai);
 
 HasilUsulan _pilah(List<UsulanJadwal> semua, RentangFase? rentang) {
   if (rentang == null) return (usulan: semua, diLuarRentang: const []);
@@ -109,7 +121,8 @@ HasilUsulan _pilah(List<UsulanJadwal> semua, RentangFase? rentang) {
 /// Usulan jadwal berurutan: satu mapel per hari mulai [tanggalAwal], tiap hari kelas pertama lalu kelas berikutnya
 /// (kelas berikutnya mulai tepat saat kelas sebelumnya selesai). Tanggal di [hariLibur] (`YYYY-MM-DD`) dilewati.
 /// Pertemuan yang keluar rentang fase dikembalikan terpisah di `diLuarRentang`.
-/// Melempar [ArgumentError] bila [durasiMenit] di luar 15..360 atau tanggal tidak sah.
+/// Melempar [ArgumentError] bila [durasiMenit] di luar 15..360 atau tanggal tidak sah, dan [FormatException] berisi pesan
+/// untuk admin bila kelas terakhir selesai lewat tengah malam (A-207).
 HasilUsulan usulanBerurutan({
   required FaseJadwal fase,
   required List<String> mapelUrut,
@@ -121,6 +134,12 @@ HasilUsulan usulanBerurutan({
 }) {
   if (durasiMenit < Kontrak.batasDurasiPertemuanMinMenit || durasiMenit > Kontrak.batasDurasiPertemuanMaksMenit) {
     throw ArgumentError.value(durasiMenit, 'durasiMenit', 'harus 15..360');
+  }
+  if (selesaiMengikuti(mulai: jamMulai, lama: Duration(minutes: durasiMenit * kelasUrut.length)) == null) {
+    final jam = '${jamMulai.hour.toString().padLeft(2, '0')}.${jamMulai.minute.toString().padLeft(2, '0')}';
+    throw FormatException(
+      '${kelasUrut.length} kelas x $durasiMenit menit mulai $jam selesai lewat tengah malam. Majukan jam mulai atau kurangi durasinya.',
+    );
   }
   final libur = hariLibur.toSet();
   final rentang = batasFase(fase);

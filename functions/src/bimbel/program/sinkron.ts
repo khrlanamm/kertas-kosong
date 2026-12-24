@@ -2,6 +2,7 @@ import { FieldValue, Timestamp, type DocumentData, type DocumentReference, type 
 import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi } from "../../akses.js";
+import { kodeGalat } from "../daftar/bersihkan.js";
 import { KOLEKSI, idSlot, uraiIdPertemuan } from "../skema.js";
 import { periksaStruktur, rencanaPertemuan, type Struktur } from "../struktur.js";
 import { refProgram } from "./umum.js";
@@ -52,6 +53,24 @@ const KODE_SUDAH_ADA = 6;
 /** Judul bawaan pertemuan: "{singkatan mapel} {nama fase} Kelas {kelas}", mis. "PU Fase 1 Kelas A". */
 export function judulPertemuan(singkatanMapel: string, namaFase: string, kelas: string): string {
   return `${singkatanMapel} ${namaFase} Kelas ${kelas}`;
+}
+
+/** Nama-nama satu pertemuan, untuk kabar otomatis dan pesan galat. */
+export interface NamaPertemuan {
+  kelas: string;
+  namaMapel: string;
+  singkatanMapel: string;
+  namaFase: string;
+  judulBawaan: string;
+}
+
+/** Nama-nama pertemuan [pertemuanId] dari struktur program. Mapel atau fase di luar struktur memakai id dan nomornya. */
+export function namaPertemuan(struktur: Struktur, pertemuanId: string): NamaPertemuan {
+  const [kelas, idMapel, nomor] = pertemuanId.split("_");
+  const mapel = struktur.mapel.find((m) => m.id === idMapel);
+  const singkatanMapel = mapel?.singkatan ?? idMapel;
+  const namaFase = struktur.fase.find((f) => f.no === Number(nomor))?.nama ?? `Fase ${nomor}`;
+  return { kelas, namaMapel: mapel?.nama ?? idMapel, singkatanMapel, namaFase, judulBawaan: judulPertemuan(singkatanMapel, namaFase, kelas) };
 }
 
 /** Slot dan pertemuan yang harus ada untuk struktur ini, terurut kelas x mapel x fase. Slot unik per kelas x mapel. */
@@ -203,7 +222,7 @@ export type CatatPeringatan = (pesan: string, data: Record<string, unknown>) => 
 /**
  * Hapus program setengah jadi (hasil `salin` yang gagal di tengah jalan) beserta seluruh isinya. Kegagalan pembersihan tidak
  * boleh menutupi galat asli pemanggil, jadi tidak dilempar; tetapi tidak boleh diam: dicatat tanpa data pribadi (hanya id
- * program, kode, dan pesan galat) supaya program sisa bisa dicari dan dihapus admin.
+ * program dan kode galat) supaya program sisa bisa dicari dan dihapus admin.
  */
 export async function bersihkanProgramSetengahJadi(
   db: Pick<Firestore, "recursiveDelete">,
@@ -213,12 +232,7 @@ export async function bersihkanProgramSetengahJadi(
   try {
     await db.recursiveDelete(ref as DocumentReference);
   } catch (galat) {
-    const kode: unknown = typeof galat === "object" && galat !== null ? (galat as { code?: unknown }).code : undefined;
-    catat("salin: program setengah jadi gagal dibersihkan; hapus lewat hapusProgram.", {
-      programId: ref.id,
-      kode: typeof kode === "string" || typeof kode === "number" ? kode : null,
-      pesan: galat instanceof Error ? galat.message : String(galat),
-    });
+    catat("salin: program setengah jadi gagal dibersihkan; hapus lewat hapusProgram.", { programId: ref.id, kode: kodeGalat(galat) });
   }
 }
 

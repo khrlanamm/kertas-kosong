@@ -965,8 +965,8 @@ describe("MATRIKS_AKSES mengikuti bagian 6", () => {
     assert.deepEqual({ ...kueri, filter: [...kueri.filter], urutan: [...kueri.urutan] }, { id: "sertifikatSaya", jalur: "sertifikat", filter: ["uid =="], urutan: [], limit: 50, indeks: "" });
   });
 
-  test("rahasia, coba, dan foto tertutup untuk semua termasuk admin", () => {
-    for (const j of ["program/{pid}/pertemuan/{id}/rahasia|coba", "program/{pid}/rahasia", "storage:foto/**", "storage:fotoAkun/**"]) {
+  test("rahasia, coba, foto, dan penanda akun terhapus tertutup untuk semua termasuk admin", () => {
+    for (const j of ["program/{pid}/pertemuan/{id}/rahasia|coba", "program/{pid}/rahasia", "akunDihapus/{uid}", "storage:foto/**", "storage:fotoAkun/**"]) {
       for (const [aktor, sel] of Object.entries(M[j])) assert.deepEqual([sel.baca, sel.tulis], ["tidak", "tidak"], `${j}: ${aktor}`);
     }
     assert.equal(M["program/{pid}/catatanInternal/{uid}"].peserta.baca, "tidak");

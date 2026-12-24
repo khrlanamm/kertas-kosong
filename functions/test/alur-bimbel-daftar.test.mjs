@@ -1127,6 +1127,56 @@ describe("kirim ulang dan penolakan", () => {
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
   });
 
+  test("staf diterima: nama di slot langsung mengikuti izin tampil di tim dan nama terbaru saat kirim ulang (A-219)", async () => {
+    const pid = await semaiProgram();
+    const a = await alur.akun("ulang-tampil-tim");
+    await ubahProfil(a.uid, { nama: "Rangga Saputra" });
+    await daftarStaf(a, pid, "tentor");
+    const [lain, fasil] = [{ uid: "tentor-lain", nama: "Orang Lain" }, { uid: "fasil-lain", nama: "Fasil L." }];
+    const slot = (kelas, mapel, tentor) => ({
+      kelas,
+      mapel,
+      tentor,
+      tentorUid: tentor.map((o) => o.uid),
+      fasilitator: [fasil],
+      fasilitatorUid: [fasil.uid],
+      diperbarui: waktu(-HARI),
+    });
+    const saya = { uid: a.uid, nama: "Rangga Saputra" };
+    const awal = { A_pk: slot("A", "pk", [lain, saya]), B_pm: slot("B", "pm", [saya]), A_pm: slot("A", "pm", [lain]) };
+    await alur.seed(async (db) => {
+      await updateDoc(doc(db, `program/${pid}/pendaftar/${a.uid}`), { status: "diterima" });
+      await updateDoc(doc(db, `keanggotaan/${a.uid}`), { status: "diterima", mapel: ["pk", "pm"] });
+      for (const [id, isi] of Object.entries(awal)) await setDoc(doc(db, `program/${pid}/slot/${id}`), isi);
+    });
+    const bacaSlot = async () => Object.fromEntries(await Promise.all(Object.keys(awal).map(async (id) => [id, await alur.baca(`program/${pid}/slot/${id}`)])));
+    const kirim = (tampilTim) => daftarStaf(a, pid, "tentor", { data: dataStaf({ setuju: setuju("tentor", { tampilTim }) }) });
+
+    // Izin dicabut: nama depan dan inisial di semua slotnya, tanpa menunggu admin menyimpan penempatan lagi.
+    assert.deepEqual(await kirim(false), { status: "diterima" });
+    const dicabut = await bacaSlot();
+    for (const id of ["A_pk", "B_pm"]) {
+      const { tentor, diperbarui, ...sisa } = dicabut[id];
+      const { tentor: tentorAwal, diperbarui: lama, ...sisaAwal } = awal[id];
+      assert.deepEqual(tentor, tentorAwal.map((o) => (o.uid === a.uid ? { uid: a.uid, nama: "Rangga S." } : o)), id);
+      assert.deepEqual(sisa, sisaAwal, `${id}: urutan, uid, dan fasilitator tetap`);
+      assert.ok(ms(diperbarui) > ms(lama), id);
+    }
+    assert.equal(ms(dicabut.A_pm.diperbarui), ms(awal.A_pm.diperbarui), "slot orang lain tidak ditulis");
+
+    // Kirim ulang tanpa perubahan nama tidak menulis slot.
+    await kirim(false);
+    const tetap = await bacaSlot();
+    for (const id of Object.keys(awal)) assert.equal(ms(tetap[id].diperbarui), ms(dicabut[id].diperbarui), id);
+
+    // Izin diberikan lagi, dan nama di profil sudah diperbaiki: nama lengkap yang baru.
+    await ubahProfil(a.uid, { nama: "Rangga Putra Saputra" });
+    await kirim(true);
+    const lagi = await bacaSlot();
+    assert.deepEqual(lagi.A_pk.tentor, [lain, { uid: a.uid, nama: "Rangga Putra Saputra" }]);
+    assert.deepEqual(lagi.B_pm.tentor, [{ uid: a.uid, nama: "Rangga Putra Saputra" }]);
+  });
+
   test("ditolak bersifat lengket per program; foto kiriman tidak ditulis; bebas di program lain", async () => {
     const pid = await semaiProgram();
     const lain = await semaiProgram();
@@ -1626,7 +1676,7 @@ describe("batalDaftarProgram", () => {
     assert.equal(await adaFoto(pid, lain.uid), true);
   });
 
-  test("seminar: semantik lama (periode buka; menunggu atau diterima otomatis); keanggotaan tidak disentuh", async () => {
+  test("seminar selama periode buka: menunggu atau diterima otomatis boleh batal, yang diputuskan panitia ditolak; keanggotaan tidak disentuh", async () => {
     const otomatis = await semaiSeminar();
     const manual = await semaiSeminar({ seleksi: "manual" });
     const bimbel = await semaiProgram();
@@ -1645,11 +1695,49 @@ describe("batalDaftarProgram", () => {
     const refManual = (db) => doc(db, `program/${manual}/pendaftar/${a.uid}`);
     await alur.seed((db) => updateDoc(refManual(db), { status: "diterima" }));
     await harapGalat(batal(a, manual), "failed-precondition", PESAN_DIPUTUSKAN, "diterima panitia");
-    await alur.seed((db) => updateDoc(refManual(db), { status: "menunggu" }));
-    await ubahProgram(manual, { tutup: waktu(-MENIT) });
-    await harapGalat(batal(a, manual), "failed-precondition", "Pendaftaran sudah ditutup.", "setelah tutup");
     assert.ok(await bacaPendaftar(manual, a.uid));
     assert.equal((await bacaProgram(manual)).jumlahPendaftar, 1);
+  });
+
+  test("seminar setelah periode tutup (A-219): yang menunggu tetap boleh batal, yang diterima otomatis tidak; program yang tidak terbit disembunyikan", async () => {
+    const manual = await semaiSeminar({ seleksi: "manual" });
+    const otomatis = await semaiSeminar();
+    const selesai = await semaiSeminar({ seleksi: "manual" });
+    const a = await alur.akun("batal-seminar-tutup");
+    for (const pid of [manual, otomatis, selesai]) await daftarSeminar(a, pid);
+    for (const pid of [manual, otomatis, selesai]) await ubahProgram(pid, { tutup: waktu(-MENIT) });
+    await ubahProgram(selesai, { status: "selesai" });
+
+    assert.equal((await bacaPendaftar(manual, a.uid)).status, "menunggu", "prasyarat");
+    assert.deepEqual(await batal(a, manual), { dibatalkan: true });
+    assert.equal(await bacaPendaftar(manual, a.uid), undefined);
+    assert.equal((await bacaProgram(manual)).jumlahPendaftar, 0);
+    await harapGalat(batal(a, manual), "not-found", "Kamu belum terdaftar di program ini.", "sudah batal");
+
+    assert.equal((await bacaPendaftar(otomatis, a.uid)).status, "diterima", "prasyarat");
+    await harapGalat(batal(a, otomatis), "failed-precondition", "Pendaftaran sudah ditutup.", "diterima otomatis");
+    assert.ok(await bacaPendaftar(otomatis, a.uid));
+    assert.equal((await bacaProgram(otomatis)).jumlahPendaftar, 1);
+
+    assert.equal((await bacaPendaftar(selesai, a.uid)).status, "menunggu", "prasyarat");
+    await harapGalat(batal(a, selesai), "not-found", "Program tidak ditemukan.", "seminar yang tidak terbit");
+    assert.ok(await bacaPendaftar(selesai, a.uid));
+  });
+
+  test("seminar: batal menghapus penunjuk Konsultasi Jurusan ke seminar itu; penunjuk ke seminar lain tetap (A-219)", async () => {
+    const dituju = await semaiSeminar();
+    const lain = await semaiSeminar();
+    const [a, b] = [await alur.akun("batal-konsultasi"), await alur.akun("batal-konsultasi-lain")];
+    for (const akun of [a, b]) await daftarSeminar(akun, dituju);
+    const penunjuk = (akun) => `konsultasiSeminar/${akun.uid}`;
+    await alur.seed(async (db) => {
+      await setDoc(doc(db, penunjuk(a)), { programId: dituju, diperbarui: waktu(-MENIT) });
+      await setDoc(doc(db, penunjuk(b)), { programId: lain, diperbarui: waktu(-MENIT) });
+    });
+
+    for (const akun of [a, b]) assert.deepEqual(await batal(akun, dituju), { dibatalkan: true });
+    assert.equal(await alur.baca(penunjuk(a)), undefined, "penunjuk ke seminar yang dibatalkan hilang");
+    assert.equal((await alur.baca(penunjuk(b)))?.programId, lain, "penunjuk ke seminar lain tidak tersentuh");
   });
 });
 

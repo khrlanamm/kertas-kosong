@@ -139,6 +139,8 @@ export const KOLEKSI = {
   berkasSertifikat: "berkasSertifikat",
   /** Data verifikasi publik `verifikasi/{kode}` (akar; `get` tanpa login, tanpa list; A-149). */
   verifikasi: "verifikasi",
+  /** Penanda akun yang baru dihapus `akunDihapus/{uid}` `{pada}` (akar; tanpa rule, hanya server; A-219). */
+  akunDihapus: "akunDihapus",
   // anak `program/{pid}`
   pendaftar: "pendaftar",
   catatanInternal: "catatanInternal",
@@ -1407,11 +1409,16 @@ export interface MasukanProgramBuatPertemuan {
   aksi: "buatPertemuan";
   programId: string;
 }
-export interface ItemJadwal {
-  id: string;
-  mulaiMs: number | null;
-  selesaiMs: number | null;
+/** Kolom yang bisa diubah di satu pertemuan. Yang tidak dikirim tidak diubah; `mulaiMs` dan `selesaiMs` selalu berdua. */
+export interface KolomItemJadwal {
+  mulaiMs?: number | null;
+  selesaiMs?: number | null;
   judul?: string;
+}
+export interface ItemJadwal extends KolomItemJadwal {
+  id: string;
+  /** Nilai lama kolom yang dikirim, seperti yang dilihat admin saat mulai mengubahnya (A-207). */
+  dasar?: KolomItemJadwal;
 }
 export interface MasukanProgramAturJadwal {
   aksi: "aturJadwal";
@@ -3505,12 +3512,12 @@ export function periksaBentukDokumen(nama: NamaDokumen, data: unknown, id?: stri
 // --- masukan dan keluaran callable ---
 
 const tPid = tId;
-const spekItemJadwal = objek({
-  id: tId,
-  mulaiMs: atauNull(ms),
-  selesaiMs: atauNull(ms),
+const kolomItemJadwal = {
+  mulaiMs: opsi(atauNull(ms)),
+  selesaiMs: opsi(atauNull(ms)),
   judul: opsi(teks(0, BATAS.judulPertemuanMaks)),
-});
+};
+const spekItemJadwal = objek({ id: tId, ...kolomItemJadwal, dasar: opsi(objek(kolomItemJadwal)) });
 const spekPeringatanTeks = larik(teks(0, 500), 0, 200);
 /** Peringatan bentrok jadwal (`aturJadwal`, `geserJadwal`): tidak pernah memblokir. */
 const spekPeringatanBentrok = larik(objek({ jenis: pilihan(ENUM.jenisBentrok), ids: larik(tId, 2, 2), uid: opsi(tId) }), 0, 1000);
@@ -4315,7 +4322,8 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "fotoAkun", jangkau: "prefixStorage", jalur: "fotoAkun/{uid}/", tindakan: "hapus" },
   // Status baca kabar milik AKUN (tanpa `programId`): `keluarProgram` tidak menyentuhnya; hanya hapus akun yang menghapusnya.
   { nama: "bacaanKabar", jangkau: "dokumenUid", jalur: "bacaanKabar/{uid}", tindakan: "hapus" },
-  // Penunjuk seminar Konsultasi Jurusan milik AKUN (A-179): sama seperti `bacaanKabar`, hanya hapus akun yang menghapusnya.
+  // Penunjuk seminar Konsultasi Jurusan (A-179): satu dokumen per akun berisi `programId`, jadi seperti `keanggotaan` ia ikut
+  // terhapus saat orang itu batal, keluar, atau dihapus dari seminar yang ditunjuknya (A-219), dan selalu saat akun dihapus.
   { nama: "konsultasiSeminar", jangkau: "dokumenUid", jalur: "konsultasiSeminar/{uid}", tindakan: "hapus" },
   // Sertifikat (A-154): `sertifikat/{kode}` milik uid beserta `verifikasi/{kode}` dan `berkasSertifikat/{kode}` (urutan hapus:
   // verifikasi, berkas, lalu sertifikat). Satu program: hanya sertifikat program itu (keluar program, hapus dari program).
@@ -4543,6 +4551,8 @@ export const MATRIKS_AKSES = {
   ),
   // Tautan berkas sertifikat (A-153): tanpa rule; hanya server, diberikan ke pemilik lewat kelolaKabar.sertifikatBuka.
   "berkasSertifikat/{kode}": baris(X, X, X, X, X, X, X, X),
+  // Penanda akun yang baru dihapus (A-219): tanpa rule; hanya dibaca rules `pengguna` create lewat exists().
+  "akunDihapus/{uid}": baris(X, X, X, X, X, X, X, X),
 } as const satisfies Record<string, Record<AktorMatriks, SelMatriks>>;
 export type JalurMatriks = keyof typeof MATRIKS_AKSES;
 
@@ -4558,6 +4568,7 @@ export interface BarisInventaris {
   dihapusSaatAkunDihapus: "ya" | "tidak" | "sebagian" | "tidakBerlaku";
 }
 
+/** Untuk seminar, "program berakhir" berarti saat pendaftaran atau absennya ditutup, mana yang lebih akhir (8.9, A-219). */
 const DUA_TAHUN = "2 tahun setelah program berakhir";
 
 /** Inventaris data dan retensi (bagian 12); sumber kebijakan privasi. */
@@ -4597,7 +4608,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "pemilik, admin",
     kataKunci: ["jawaban pendaftaran"],
     istilahTeks: ["jawaban pendaftaran", "surat motivasi"],
-    retensi: "bimbel: 2 tahun setelah program berakhir; seminar: selama pendaftaran seminar ada",
+    retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
   {
@@ -4651,7 +4662,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "semua akun portal sah",
     kataKunci: ["slot", "tim pengajar"],
     istilahTeks: ["tim pengajar"],
-    retensi: "selama program",
+    retensi: "selama program dan di arsipnya; dihapus bersama data peserta, 2 tahun setelah program berakhir",
     dihapusSaatAkunDihapus: "ya",
   },
   {
@@ -4669,7 +4680,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "admin dan anggota program",
     kataKunci: ["meet", "meet.diperbaruiOleh", "tautan Meet", "pertemuan.diperbaruiOleh"],
     istilahTeks: ["Google Meet"],
-    retensi: "selama program",
+    retensi: "selama program; dihapus otomatis setelah program berakhir",
     dihapusSaatAkunDihapus: "tidakBerlaku",
   },
   {
@@ -4678,7 +4689,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "semua akun portal sah",
     kataKunci: ["materi", "materi.penulisUid", "catatan tentor"],
     istilahTeks: ["catatan tentor", "materi"],
-    retensi: "selama program",
+    retensi: "selama arsip program dibuka; bila akun penulisnya dihapus, isinya tetap tanpa nama penulis",
     dihapusSaatAkunDihapus: "sebagian",
   },
   {
@@ -4715,7 +4726,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "pemilik, admin",
     kataKunci: ["hadir seminar", "pendaftar.hadir", "pendaftar.coba", "kehadiran seminar"],
     istilahTeks: ["kehadiran seminar", "pendaftaran seminar", "percobaan kode"],
-    retensi: "selama pendaftaran seminar ada; ikut terhapus bersama pendaftaran",
+    retensi: `${DUA_TAHUN}; ikut terhapus bersama pendaftaran`,
     dihapusSaatAkunDihapus: "ya",
   },
   {
@@ -4762,7 +4773,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "pemilik, admin",
     kataKunci: ["jawaban", "jawabanBerkas", "jawaban formulir"],
     istilahTeks: ["jawaban formulir", "berkas yang kamu unggah"],
-    retensi: "bimbel: 2 tahun setelah program berakhir; seminar: selama pendaftaran seminar ada",
+    retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
   // Sertifikat terverifikasi (A-155): tidak ikut retensi 2 tahun.
@@ -4809,7 +4820,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "pemilik",
     kataKunci: ["konsultasiSeminar", "seminar Konsultasi Jurusan"],
     istilahTeks: ["seminar yang membuka Konsultasi Jurusan", "catatan seminar Konsultasi Jurusan"],
-    retensi: "sampai akun dihapus, keluar dari seminar itu, atau dihapus panitia dari seminar itu",
+    retensi: `sampai akun dihapus, batal atau keluar dari seminar itu, dihapus panitia dari seminar itu, atau ${DUA_TAHUN}`,
     dihapusSaatAkunDihapus: "ya",
   },
   // Bukan data di server: draf isian formulir pendaftaran di peramban perangkat (localStorage), dihapus oleh klien. Umur 7 hari =

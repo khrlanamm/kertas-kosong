@@ -23,6 +23,9 @@ export const GALAT_SEMINAR_PERAN = "Seminar hanya untuk peserta.";
 export const GALAT_PROGRAM_TIDAK_AKTIF = "Program sudah tidak aktif. Pendaftaran tidak bisa dibatalkan.";
 /** Kontrak 8.2 (A-114): pendaftar seminar yang sudah tercatat hadir tidak bisa membatalkan sendiri. */
 export const GALAT_BATAL_SUDAH_HADIR = "Kamu sudah tercatat hadir di seminar ini. Pendaftaran tidak bisa dibatalkan.";
+/** Kontrak 8.2 (A-219): `batalDaftarProgram` dan `keluarProgram` seminar selama absen dibuka, bila sudah ada kode salah. */
+export const GALAT_BATAL_ABSEN_DIBUKA = "Absen sedang dibuka. Batalkan pendaftaran setelah absen ditutup.";
+export const GALAT_KELUAR_ABSEN_DIBUKA = "Absen sedang dibuka. Hapus pendaftaran ini setelah absen ditutup.";
 
 /** Kontrak 8.1 (A-142): akun belum punya foto profil. Foto hanya bisa ditambahkan dari halaman Profil. */
 export const GALAT_FOTO_AKUN_BELUM = "Foto profil belum ada. Unggah di halaman Profil lebih dulu.";
@@ -138,8 +141,8 @@ export type PutusanBatal = "boleh" | "diputuskan";
 
 /**
  * Boleh batal sendiri bila `menunggu`, atau peserta yang diterima otomatis selama periode pendaftaran masih buka.
- * Selain itu (diterima oleh panitia, atau otomatis di luar periode, atau status lain) sudah diputuskan. Untuk seminar
- * pemanggil sudah menolak jendela yang tidak buka sebelum sampai sini (semantik lama).
+ * Selain itu (diterima oleh panitia, atau otomatis di luar periode, atau status lain) sudah diputuskan. Seminar: `menunggu`
+ * boleh batal kapan saja selama program terbit; untuk status lain pemanggil sudah menolak jendela yang tidak buka lebih dulu.
  */
 export function putusanBatal(p: {
   status: unknown;

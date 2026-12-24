@@ -1,24 +1,40 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/bimbel/model_kelas.dart' show GeserJadwal;
 import '../../../../tema.dart';
 import '../../../../util/bimbel/jadwal_grid.dart';
 import '../../../../util/waktu.dart';
+import '../../../../widget/spanduk.dart';
 import 'kerangka_dialog.dart';
 import 'model_jadwal.dart';
 import 'pemilih_waktu.dart';
 
-/// Hasil editor sel. [mulai] dan [selesai] null keduanya = kosongkan jadwal. [geser] true: admin memilih "Geser dengan
-/// alasan" (langsung tersimpan lewat dialog geser, bukan perubahan lokal).
+/// Tombol yang ditekan admin di editor sel.
+enum AksiSel {
+  /// "Terapkan" atau "Kosongkan": isian di [HasilEditorSel] menjadi perubahan lokal.
+  terapkan,
+
+  /// "Geser dengan alasan": langsung tersimpan lewat dialog geser, bukan perubahan lokal.
+  geser,
+
+  /// "Pakai yang terbaru": buang isian yang bentrok dengan perubahan orang lain.
+  pakaiTerbaru,
+
+  /// "Tetap pakai isianku": pertahankan isian di atas perubahan orang lain.
+  tetapIsian,
+}
+
+/// Hasil editor sel. [mulai] dan [selesai] null keduanya = kosongkan jadwal.
 class HasilEditorSel {
-  const HasilEditorSel({this.mulai, this.selesai, this.judul = ''}) : geser = false;
+  const HasilEditorSel({this.mulai, this.selesai, this.judul = ''}) : aksi = AksiSel.terapkan;
 
-  const HasilEditorSel.geser() : mulai = null, selesai = null, judul = '', geser = true;
+  const HasilEditorSel.tombol(this.aksi) : mulai = null, selesai = null, judul = '';
 
+  final AksiSel aksi;
   final DateTime? mulai;
   final DateTime? selesai;
   final String judul;
-  final bool geser;
 }
 
 /// Buka editor satu sel jadwal. Null bila dibatalkan.
@@ -29,13 +45,21 @@ Future<HasilEditorSel?> tampilkanEditorSel(
   required String rentangFase,
   required KeadaanSel sel,
   bool bolehGeser = false,
+  List<GeserJadwal> riwayat = const [],
 }) => showDialog<HasilEditorSel>(
   context: context,
-  builder: (_) => _EditorSel(judulDialog: judulDialog, fase: fase, rentangFase: rentangFase, sel: sel, bolehGeser: bolehGeser),
+  builder: (_) => _EditorSel(judulDialog: judulDialog, fase: fase, rentangFase: rentangFase, sel: sel, bolehGeser: bolehGeser, riwayat: riwayat),
 );
 
 class _EditorSel extends ConsumerStatefulWidget {
-  const _EditorSel({required this.judulDialog, required this.fase, required this.rentangFase, required this.sel, this.bolehGeser = false});
+  const _EditorSel({
+    required this.judulDialog,
+    required this.fase,
+    required this.rentangFase,
+    required this.sel,
+    required this.bolehGeser,
+    required this.riwayat,
+  });
 
   final String judulDialog;
   final FaseJadwal fase;
@@ -44,6 +68,9 @@ class _EditorSel extends ConsumerStatefulWidget {
 
   /// Tampilkan "Geser dengan alasan": sel sudah berjadwal di server dan belum diubah di layar.
   final bool bolehGeser;
+
+  /// Riwayat geser pertemuan ini, urut dari yang tertua.
+  final List<GeserJadwal> riwayat;
 
   @override
   ConsumerState<_EditorSel> createState() => _EditorSelState();
@@ -57,6 +84,9 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
 
   /// Jam selesai jatuh pada 00:00 hari berikutnya (batas akhir hari terakhir fase yang masih sah).
   bool _hariBerikut = false;
+
+  /// Jam selesai sudah dipilih sendiri, jadi tidak lagi mengikuti jam mulai.
+  bool _selesaiDipilih = false;
 
   @override
   void initState() {
@@ -121,7 +151,15 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
     if (j != null && mounted) {
       setState(() {
         _jamMulai = j;
-        if (_jamSelesai?.hour == 0 && _jamSelesai?.minute == 0) _hariBerikut = _tengahMalam(_jamSelesai);
+        final (mulai, selesai) = (widget.sel.mulai, widget.sel.selesai);
+        // Memindahkan pertemuan: lamanya tetap, jadi jam selesai ikut bergeser.
+        final ikut = _selesaiDipilih || mulai == null || selesai == null ? null : selesaiMengikuti(mulai: j, lama: selesai.difference(mulai));
+        if (ikut != null) {
+          _jamSelesai = ikut.jam;
+          _hariBerikut = ikut.hariBerikut;
+        } else if (_jamSelesai?.hour == 0 && _jamSelesai?.minute == 0) {
+          _hariBerikut = _tengahMalam(_jamSelesai);
+        }
       });
     }
   }
@@ -138,10 +176,17 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
     if (j == null || !mounted) return;
     setState(() {
       _jamSelesai = j;
+      _selesaiDipilih = true;
       // 00.00 berarti tengah malam di akhir hari itu; jam lain di hari yang sama.
       _hariBerikut = _tengahMalam(j);
     });
   }
+
+  Widget _tombolBentrok(String label, AksiSel aksi) => OutlinedButton(
+    style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+    onPressed: () => Navigator.pop(context, HasilEditorSel.tombol(aksi)),
+    child: Text(label),
+  );
 
   void _kosongkan() => Navigator.pop(context, HasilEditorSel(judul: _judul.text.trim()));
 
@@ -161,6 +206,21 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.sel.bentrok.isNotEmpty) ...[
+            Spanduk(
+              nada: Nada.peringatan,
+              pesan: widget.sel.bentrok.join('\n'),
+              aksi: Wrap(
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s2,
+                children: [
+                  _tombolBentrok('Pakai yang terbaru', AksiSel.pakaiTerbaru),
+                  _tombolBentrok('Tetap pakai isianku', AksiSel.tetapIsian),
+                ],
+              ),
+            ),
+            const SizedBox(height: Jarak.s4),
+          ],
           TombolIsian(
             label: 'Tanggal',
             nilai: _tanggal == null ? null : teksTanggalKalender(_tanggal!),
@@ -211,8 +271,9 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
           if (widget.bolehGeser) ...[
             const Divider(height: Jarak.s6),
             Text(
-              'Perlu memindahkan pertemuan ini dan memberi tahu alasannya? "Geser dengan alasan" langsung menyimpan jadwal '
-              'baru dan menampilkan tanda "Jadwal digeser" kepada peserta dan pengajar.',
+              'Kalau peserta sudah melihat jadwal ini, pakai "Geser dengan alasan": jadwal baru langsung tersimpan, dan peserta '
+              'serta pengajar mendapat kabar beserta alasannya. "Terapkan" lalu "Simpan" tidak memberi tahu siapa pun, kecuali '
+              'pertemuan ini sudah pernah digeser.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: Jarak.s2),
@@ -220,18 +281,55 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
               alignment: AlignmentDirectional.centerStart,
               child: OutlinedButton.icon(
                 key: const Key('geser-dengan-alasan'),
-                onPressed: () => Navigator.pop(context, const HasilEditorSel.geser()),
+                onPressed: () => Navigator.pop(context, const HasilEditorSel.tombol(AksiSel.geser)),
                 icon: const Icon(Icons.edit_calendar_outlined),
                 label: const Text('Geser dengan alasan'),
               ),
             ),
           ],
+          if (widget.riwayat.isNotEmpty) _RiwayatGeser(widget.riwayat),
         ],
       ),
       aksi: [
         if (!_kosongSemua || widget.sel.terjadwal) TextButton(onPressed: _kosongkan, child: const Text('Kosongkan')),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
         FilledButton(onPressed: bolehSimpan ? _simpan : null, child: const Text('Terapkan')),
+      ],
+    );
+  }
+}
+
+/// Riwayat geser satu pertemuan, terbaru di atas. Tertutup sampai dibuka.
+class _RiwayatGeser extends StatelessWidget {
+  const _RiwayatGeser(this.riwayat);
+
+  final List<GeserJadwal> riwayat;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    return ExpansionTile(
+      key: const Key('riwayat-geser'),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: EdgeInsets.zero,
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      title: Text('Riwayat geser (${riwayat.length})', style: tema.titleSmall),
+      children: [
+        for (final g in riwayat.reversed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Jarak.s3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text([if (g.pada != null) formatTanggalSingkat(g.pada!), g.olehAdmin ? 'Admin' : 'Fasilitator'].join(' · '), style: tema.labelLarge),
+                if (g case GeserJadwal(:final mulaiLama?, :final selesaiLama?, :final mulaiBaru?, :final selesaiBaru?))
+                  Text('${formatRentangSingkat(mulaiLama, selesaiLama)} menjadi ${formatRentangSingkat(mulaiBaru, selesaiBaru)}', style: tema.bodySmall),
+                Text('Alasan: ${g.alasan}', style: tema.bodySmall),
+              ],
+            ),
+          ),
       ],
     );
   }

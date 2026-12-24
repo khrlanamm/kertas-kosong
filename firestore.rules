@@ -366,7 +366,10 @@ service cloud.firestore {
         && request.resource.data.peran == 'siswa'
         && request.resource.data.email == request.auth.token.email
         && !('adaFoto' in request.resource.data)
-        && profilValid(request.resource.data);
+        && profilValid(request.resource.data)
+        // Akun yang baru dihapus (A-219): token di perangkat lain masih berlaku sampai sekitar satu jam. Penandanya ditulis
+        // `hapusAkunSaya`, disapu `retensi` setelah 1 hari, dan sengaja tanpa rule sendiri.
+        && !exists(/databases/$(database)/documents/akunDihapus/$(uid));
 
       // Pengguna mengubah profilnya sendiri (bukan peran, email, atau penanda foto), atau admin mengubah peran.
       allow update: if masuk() && (

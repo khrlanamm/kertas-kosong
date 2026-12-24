@@ -165,11 +165,12 @@ export const daftarProgram = onCall({ timeoutSeconds: 120, memory: "1GiB", cpu: 
 });
 
 /**
- * Batalkan pendaftaran sendiri. Kontrak 8.2. Bimbel: `menunggu` boleh batal kapan saja selama program aktif; peserta
- * yang diterima otomatis hanya selama periode buka. Seminar: semantik lama. Menghapus pendaftar, mengurangi penghitung,
+ * Batalkan pendaftaran sendiri. Kontrak 8.2. `menunggu` boleh batal kapan saja selama program aktif (seminar: selama terbit);
+ * peserta yang diterima otomatis hanya selama periode buka. Menghapus pendaftar, mengurangi penghitung,
  * menghapus keanggotaan (bila menunjuk program ini) dan berkas pendaftar (foto dan berkas jawaban, juga seminar),
- * lalu membersihkan catatan internal dan data kegiatan di program itu (kaskade per-uid, `ENTRI_SISA_BATAL`). Profil tidak disentuh
- * (A-148). Program draf atau dihapus dijawab "Program tidak ditemukan." seperti id yang tidak ada.
+ * lalu membersihkan catatan internal, data kegiatan, dan penunjuk Konsultasi Jurusan di program itu (kaskade per-uid,
+ * `ENTRI_SISA_BATAL`). Profil tidak disentuh (A-148). Program draf atau dihapus dijawab "Program tidak ditemukan." seperti id
+ * yang tidak ada.
  */
 export const batalDaftarProgram = onCall({ timeoutSeconds: 60, memory: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10 }, async (req) => {
   const uid = wajibMasuk(req);

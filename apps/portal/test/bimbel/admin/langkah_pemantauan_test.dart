@@ -175,6 +175,17 @@ void main() {
       expect(find.text('4 dari 6'), findsOneWidget);
       expect(find.byType(BarisPertemuan), findsNWidgets(6));
     });
+
+    testWidgets('program berakhir: hitungan Meet tidak tampil, karena tautannya sudah dihapus otomatis (A-219)', (tester) async {
+      await _pasang(tester, repo: _repo(meet: const []), sekarang: DateTime.utc(2028));
+      expect(find.text('Sudah ada tautan Meet'), findsNothing);
+      expect(find.text('0 dari 6'), findsNothing);
+      expect(find.text('Sudah ada rekaman'), findsOneWidget);
+
+      await _pasang(tester, repo: _repo(meet: const []));
+      expect(find.text('Sudah ada tautan Meet'), findsOneWidget, reason: 'program masih berjalan');
+      expect(find.text('0 dari 6'), findsOneWidget);
+    });
   });
 
   group('tabel kehadiran', () {
@@ -199,6 +210,37 @@ void main() {
       expect(find.text('Hadir 3 · Lintas kelas 1 · Manual 1'), findsOneWidget);
       expect(find.text('Dicatat manual'), findsOneWidget);
       expect(find.text('Hitungan belum dimuat'), findsNWidgets(5));
+    });
+
+    testWidgets('rincian baris pertemuan yang digeser memuat jadwal semula dan alasannya (A-207)', (tester) async {
+      final mulai = _sekarang.add(const Duration(days: 3));
+      final semula = _sekarang.add(const Duration(days: 1));
+      final digeser = Pertemuan.dariMap('A_pu_1', {
+        'kelas': 'A',
+        'mapel': 'pu',
+        'fase': 1,
+        'mulai': ts(mulai),
+        'selesai': ts(mulai.add(const Duration(hours: 2))),
+        'riwayatJadwal': [
+          {
+            'mulaiLama': ts(semula),
+            'selesaiLama': ts(semula.add(const Duration(hours: 2))),
+            'mulaiBaru': ts(mulai),
+            'selesaiBaru': ts(mulai.add(const Duration(hours: 2))),
+            'alasan': 'Tentor sakit.',
+            'olehPeran': 'fasilitator',
+            'pada': ts(_sekarang),
+          },
+        ],
+      });
+      await _pasang(tester, repo: _repo(pertemuan: [digeser, _pt('B', 'pu', 1)]));
+      await _buka(tester, 'A_pu_1');
+      Finder diBaris(String id, String teks) => find.descendant(of: _baris(id), matching: find.textContaining(teks));
+      expect(diBaris('A_pu_1', 'Jadwal digeser'), findsOneWidget);
+      expect(diBaris('A_pu_1', 'Semula Selasa, 2 Maret 2027, 12.00 sampai 14.00'), findsOneWidget);
+      expect(diBaris('A_pu_1', 'Alasan: Tentor sakit.'), findsOneWidget);
+      await _buka(tester, 'B_pu_1');
+      expect(diBaris('B_pu_1', 'Jadwal digeser'), findsNothing);
     });
 
     testWidgets('Muat hitungan membaca semua pertemuan berurutan dengan kemajuan; yang macet kena batas waktu', (tester) async {

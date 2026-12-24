@@ -9,10 +9,10 @@ import {
   gerbangTerbit,
   hitungKesiapan,
 } from "../../lib/bimbel/kesiapan.js";
-import { ENUM, batasBerakhirMinimalMs, geserTanggal } from "../../lib/bimbel/skema.js";
+import { ENUM, awalHariWibMs, batasBerakhirMinimalMs, geserTanggal } from "../../lib/bimbel/skema.js";
 import { rencanaPertemuan } from "../../lib/bimbel/struktur.js";
 
-const HARI = 24 * 3600_000;
+const JAM = 3600_000;
 const LANGKAH = ["info", "struktur", "pendaftaran", "pendaftar", "penempatan", "jadwal", "poin"];
 
 const MAPEL_7 = ["pu", "ppu", "pbm", "pk", "lbi", "lbe", "pm"].map((id) => ({ id, nama: `Mapel ${id}`, singkatan: id.toUpperCase() }));
@@ -42,13 +42,11 @@ function siap() {
   };
   const rencana = rencanaPertemuan({ kelas: program.kelas, mapel: program.mapel, fase: program.fase });
   const slot = [...new Set(rencana.map((p) => p.slotId))].map((id) => ({ id, jumlahTentor: 1, jumlahFasilitator: 1 }));
-  const pertemuan = rencana.map((p, i) => ({
-    id: p.id,
-    fase: p.fase,
-    mulaiMs: 1_800_000_000_000 + i * HARI,
-    selesaiMs: 1_800_000_000_000 + i * HARI + 3600_000,
-    adaMeet: true,
-  }));
+  // Setiap pertemuan di dalam fasenya sendiri, satu jam berurutan sejak hari pertama fase itu.
+  const pertemuan = rencana.map((p, i) => {
+    const mulaiMs = awalHariWibMs(program.fase[p.fase - 1].mulai) + i * JAM;
+    return { id: p.id, fase: p.fase, mulaiMs, selesaiMs: mulaiMs + JAM, adaMeet: true };
+  });
   return { program, slot, pertemuan, jumlah: { menunggu: 0, diterima: 20, ditolak: 1, pesertaDiterimaTanpaKelas: 0 } };
 }
 const ubah = (f) => {
@@ -441,6 +439,54 @@ describe("gerbang mulaiKelas (peringatan)", () => {
       }),
     );
     assert.deepEqual(b, []);
+  });
+
+  describe("jadwal di luar fase dan jadwal yang bertabrakan (A-207)", () => {
+    const awal = (no) => awalHariWibMs(FASE_3[no - 1].mulai);
+    const akhir = (no) => awalHariWibMs(geserTanggal(FASE_3[no - 1].selesai, 1));
+    const atur = (m, id, mulaiMs, selesaiMs) => Object.assign(m.pertemuan.find((p) => p.id === id), { mulaiMs, selesaiMs });
+
+    test("pertemuanLuarFase menilai semua fase: 1 ms di luar disebut, tepat di kedua batas tidak", () => {
+      const b = gerbangMulaiKelas(
+        ubah((m) => {
+          atur(m, "A_pu_2", awal(2), awal(2) + JAM);
+          atur(m, "A_ppu_2", akhir(2) - JAM, akhir(2));
+          atur(m, "A_pbm_2", awal(2) - 1, awal(2) + JAM);
+          atur(m, "B_pm_3", akhir(3) - JAM, akhir(3) + 1);
+        }),
+      );
+      assert.deepEqual(kode(b), ["pertemuanLuarFase"]);
+      assert.equal(b[0].pesan, "2 pertemuan terjadwal di luar tanggal fasenya: A_pbm_2, B_pm_3. Atur ulang di langkah Jadwal.");
+      assert.equal(b[0].langkah, "jadwal");
+    });
+
+    test("pertemuanLuarFase melewati yang belum berjadwal, yang fasenya sudah tidak ada, dan struktur yang belum sah", () => {
+      const lewat = gerbangMulaiKelas(
+        ubah((m) => {
+          atur(m, "A_pu_2", null, null);
+          atur(m, "A_ppu_2", awal(1), null);
+          m.pertemuan.push({ id: "A_pu_4", fase: 4, mulaiMs: awal(1), selesaiMs: awal(1) + JAM, adaMeet: true });
+        }),
+      );
+      assert.deepEqual(lewat, []);
+      // Tanggal fase yang tidak ada di kalender sudah menjadi blokir `faseTidakSah`; menilainya di sini tidak boleh melempar galat.
+      for (const mulai of ["2027-02-30", "", undefined]) {
+        const h = hitungKesiapan(ubah((m) => ((m.program.fase[1].mulai = mulai), atur(m, "A_pu_2", awal(1), awal(1) + JAM))));
+        assert.deepEqual([kode(h.blokir), h.peringatan], [["faseTidakSah"], []], String(mulai));
+      }
+    });
+
+    test("jadwalBentrok menyebut jumlahnya; 0 atau tidak dihitung berarti tanpa butir", () => {
+      const b = gerbangMulaiKelas(ubah((m) => (m.jumlahBentrok = 2)));
+      assert.deepEqual(b, [{ kode: "jadwalBentrok", pesan: "2 jadwal bertabrakan. Periksa di langkah Jadwal.", langkah: "jadwal" }]);
+      assert.deepEqual(gerbangMulaiKelas(ubah((m) => (m.jumlahBentrok = 0))), []);
+      assert.deepEqual(gerbangMulaiKelas(ubah((m) => (m.jumlahBentrok = undefined))), []);
+    });
+
+    test("keduanya hanya peringatan: tahap tetap mulaiKelas dan tidak memblokir terbit", () => {
+      const h = hitungKesiapan(ubah((m) => ((m.jumlahBentrok = 1), atur(m, "A_pu_3", awal(1), awal(1) + JAM))));
+      assert.deepEqual([h.tahap, h.blokir, kode(h.peringatan)], ["mulaiKelas", [], ["pertemuanLuarFase", "jadwalBentrok"]]);
+    });
   });
 
   test("pesertaTanpaKelas", () => {

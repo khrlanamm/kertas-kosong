@@ -33,11 +33,13 @@ async function kosongkanPertemuan(db: Firestore, refs: DocumentReference<Documen
 }
 
 /**
- * Turunkan rekaman SELURUH program: kosongkan `linkRekaman` semua pertemuannya (potongan 200 per transaksi) lalu isi
- * `program.rekamanDiturunkan` dengan jam server, di dalam transaksi yang memeriksa program masih ada dan bukan `dihapus`
- * (galat `not-found` atau `failed-precondition`). Dipakai oleh aksi `turunkanRekaman` (admin, `oleh` = uid admin) dan oleh
- * `retensi` (terjadwal, `oleh` = null). Mengembalikan jumlah pertemuan yang tautannya benar-benar dikosongkan; panggilan
- * ulang menghasilkan 0 (idempoten) dan hanya memperbarui penanda program.
+ * Turunkan rekaman SELURUH program: kosongkan `linkRekaman` semua pertemuannya (potongan 200 per transaksi), lalu periksa
+ * bahwa program masih ada dan bukan `dihapus` (galat `not-found` atau `failed-precondition`). Dipakai oleh aksi
+ * `turunkanRekaman` (admin, `oleh` = uid admin) dan oleh `retensi` (terjadwal, `oleh` = null). Mengembalikan jumlah pertemuan
+ * yang tautannya benar-benar dikosongkan; panggilan ulang menghasilkan 0 (idempoten).
+ *
+ * `program.rekamanDiturunkan` (jam server) hanya diisi untuk `retensi`: artinya jadwal 12 bulan sudah dilaksanakan (A-219).
+ * Penurunan manual tidak mengisinya, supaya rekaman yang ditempel sesudahnya tetap diturunkan pada waktunya.
  */
 export async function turunkanRekamanProgram(db: Firestore, ref: DocumentReference<DocumentData>, oleh: string | null): Promise<number> {
   const semua = await ref.collection(KOLEKSI.pertemuan).select().get();
@@ -54,7 +56,7 @@ export async function turunkanRekamanProgram(db: Firestore, ref: DocumentReferen
       const snap = await tx.get(ref);
       if (!snap.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
       if (snap.get("status") === "dihapus") throw new HttpsError("failed-precondition", "Program sedang dihapus.");
-      tx.update(ref, { rekamanDiturunkan: FieldValue.serverTimestamp() });
+      if (oleh === null) tx.update(ref, { rekamanDiturunkan: FieldValue.serverTimestamp() });
     }),
   );
   return diturunkan;
@@ -62,8 +64,8 @@ export async function turunkanRekamanProgram(db: Firestore, ref: DocumentReferen
 
 /**
  * Admin: turunkan rekaman dari portal (kontrak bagian 8.3). Mengosongkan `linkRekaman` satu pertemuan (`pertemuanId`) atau
- * semua pertemuan program; untuk seluruh program juga mengisi `program.rekamanDiturunkan` dengan jam server. Keluaran
- * `{diturunkan}` = jumlah pertemuan yang tautannya benar-benar dikosongkan, jadi panggilan ulang menghasilkan 0 (idempoten).
+ * semua pertemuan program. Jadwal 12 bulan `retensi` tetap berjalan sesudahnya (A-219). Keluaran `{diturunkan}` = jumlah
+ * pertemuan yang tautannya benar-benar dikosongkan, jadi panggilan ulang menghasilkan 0 (idempoten).
  * Boleh pada program `selesai` (kasus pemakaiannya); program `dihapus` ditolak.
  */
 export async function turunkanRekaman(req: CallableRequest): Promise<unknown> {

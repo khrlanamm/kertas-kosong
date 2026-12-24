@@ -416,7 +416,7 @@ describe("orangPerSlot dan bangunBentrok (kontrak 8.3)", () => {
   });
 });
 
-/** Dokumen pendukung kesiapan dari struktur: slot dan pertemuan hasil rencana. */
+/** Dokumen pendukung kesiapan dari struktur: slot dan pertemuan hasil rencana. Jadwalnya di dalam fase 1 dan tidak bertabrakan. */
 function dokumenLengkap(program, { staf = true, jadwalFase1 = true, meet = true } = {}) {
   const rencana = rencanaDokumen(strukturDari(program));
   const slotDocs = rencana.slot.map((s) => ({
@@ -424,7 +424,7 @@ function dokumenLengkap(program, { staf = true, jadwalFase1 = true, meet = true 
     data: { kelas: s.kelas, mapel: s.mapel, tentor: [], fasilitator: [], tentorUid: staf ? ["t"] : [], fasilitatorUid: staf ? ["f"] : [] },
   }));
   const pertemuanDocs = rencana.pertemuan.map((p, i) => {
-    const mulai = Date.UTC(2027, 2, 1, 2, 0, 0) + i * 24 * JAM;
+    const mulai = Date.UTC(2027, 2, 1, 2, 0, 0) + i * 2 * JAM;
     const terjadwal = jadwalFase1 && p.fase === 1;
     return {
       id: p.id,
@@ -674,6 +674,26 @@ describe("bangunMasukanKesiapan dengan hitungKesiapan", () => {
     assert.match(h.peringatan[0].pesan, /^1 pertemuan fase 1 belum berjadwal: A_pu_1\.$/);
   });
 
+  test("jadwal yang bertabrakan dihitung dari semua fase di struktur sekarang, kelas dan mapelnya dari id (A-207)", () => {
+    const program = fixtureProgram(PROGRAM_LENGKAP);
+    const d = dokumenLengkap(program);
+    // `hitungKesiapanProgram` hanya membaca kolom ini dari pertemuan.
+    d.pertemuanDocs = d.pertemuanDocs.map(({ id, data: { fase, mulai, selesai } }) => ({ id, data: { fase, mulai, selesai } }));
+    const bersamaan = { mulai: stempel("2027-03-16T01:00:00Z"), selesai: stempel("2027-03-16T03:00:00Z") };
+    for (const id of ["A_pu_2", "B_pu_2"]) Object.assign(d.pertemuanDocs.find((p) => p.id === id).data, bersamaan);
+    const h = hitung(program, d);
+    assert.deepEqual(h.blokir, []);
+    assert.deepEqual(h.peringatan, [
+      { kode: "jadwalBentrok", pesan: "2 jadwal bertabrakan. Periksa di langkah Jadwal.", langkah: "jadwal" },
+    ], "tentor dan fasilitator kedua kelas orang yang sama");
+    assert.deepEqual(periksaKeluaran("kelolaProgram", h, "kesiapan"), []);
+
+    // Kelas C sudah dihapus dari struktur tetapi dokumennya belum diselaraskan: bentroknya tidak disebut.
+    d.slotDocs.push({ id: "C_pu", data: { tentorUid: ["t"], fasilitatorUid: ["f"] } });
+    d.pertemuanDocs.push({ id: "C_pu_2", data: { fase: 2, ...bersamaan } });
+    assert.equal(hitung(program, d).peringatan[0].pesan, "2 jadwal bertabrakan. Periksa di langkah Jadwal.");
+  });
+
   test("Meet hanya untuk sebagian pertemuan fase 1: sisanya dilaporkan", () => {
     const program = fixtureProgram(PROGRAM_LENGKAP);
     const d = dokumenLengkap(program);
@@ -798,14 +818,14 @@ describe("peringatanBentrokAman: pembacaan peringatan yang gagal tidak menggagal
     }),
   });
 
-  test("galat baca: daftar kosong, tidak melempar, dicatat tanpa data pribadi (hanya id program, kode, dan pesan)", async () => {
+  test("galat baca: daftar kosong, tidak melempar, dicatat tanpa data pribadi (hanya id program dan kode)", async () => {
     const catatan = [];
-    const galat = Object.assign(new Error("Layanan tidak tersedia"), { code: 14 });
+    const galat = Object.assign(new Error("Layanan tidak tersedia untuk program/prog-1/slot/uid-rahasia"), { code: 14 });
     const hasil = await Jadwal.peringatanBentrokAman(dbGagal(galat), "prog-1", (pesan, data) => catatan.push({ pesan, data }));
     assert.deepEqual(hasil, []);
     assert.equal(catatan.length, 1);
     assert.match(catatan[0].pesan, /peringatan bentrok/);
-    assert.deepEqual(catatan[0].data, { programId: "prog-1", kode: 14, pesan: "Layanan tidak tersedia" });
+    assert.deepEqual(catatan[0].data, { programId: "prog-1", kode: "14" });
   });
 
   test("galat yang bukan Error (teks atau objek polos) tetap tidak melempar", async () => {
@@ -813,8 +833,7 @@ describe("peringatanBentrokAman: pembacaan peringatan yang gagal tidak menggagal
     assert.deepEqual(await Jadwal.peringatanBentrokAman(dbGagal("mati"), "prog-1", (p, d) => catatan.push(d)), []);
     assert.deepEqual(await Jadwal.peringatanBentrokAman(dbGagal({ code: "unavailable" }), "prog-1", (p, d) => catatan.push(d)), []);
     assert.equal(catatan.length, 2);
-    assert.equal(catatan[0].pesan, "mati");
-    assert.equal(catatan[1].kode, "unavailable");
+    assert.deepEqual(catatan.map((d) => d.kode), ["tidak-dikenal", "unavailable"]);
   });
 
   test("baca berhasil: hasilnya sama dengan hitungPeringatanBentrok dan tidak ada catatan", async () => {
@@ -845,11 +864,11 @@ describe("bersihkanProgramSetengahJadi: kegagalan pembersihan tidak menutupi gal
 
   test("pembersihan gagal: tidak melempar, dicatat tanpa data pribadi", async () => {
     const catatan = [];
-    const galat = Object.assign(new Error("Penghapusan ditolak"), { code: 7 });
+    const galat = Object.assign(new Error("Penghapusan ditolak: program/prog-salin-1/slot/A_pu"), { code: 7 });
     await Sinkron.bersihkanProgramSetengahJadi({ recursiveDelete: async () => Promise.reject(galat) }, ref, (pesan, data) => catatan.push({ pesan, data }));
     assert.equal(catatan.length, 1);
     assert.match(catatan[0].pesan, /setengah jadi/);
-    assert.deepEqual(catatan[0].data, { programId: "prog-salin-1", kode: 7, pesan: "Penghapusan ditolak" });
+    assert.deepEqual(catatan[0].data, { programId: "prog-salin-1", kode: "7" });
   });
 
   test("galat sinkron dari recursiveDelete (bukan janji) juga tidak melempar", async () => {
@@ -863,7 +882,6 @@ describe("bersihkanProgramSetengahJadi: kegagalan pembersihan tidak menutupi gal
       ref,
       (p, d) => catatan.push(d),
     );
-    assert.equal(catatan.length, 1);
-    assert.equal(catatan[0].pesan, "langsung gagal");
+    assert.deepEqual(catatan, [{ programId: "prog-salin-1", kode: "Error" }]);
   });
 });

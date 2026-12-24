@@ -12,6 +12,7 @@ import 'rute_bimbel/rute_path.dart';
 import 'tema.dart';
 import 'util/siap.dart';
 import 'widget/penanda_lambat.dart';
+import 'widget/penjaga_akun.dart';
 import 'widget/penjaga_keyboard.dart';
 import 'widget/penjaga_tulis.dart';
 
@@ -91,9 +92,11 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       // Penjaga untuk semua halaman, dipasang di atas navigator (kegunaannya di kelas masing-masing). Popup kabar juga di sini supaya
       // berlaku untuk seminar, yang tidak memakai AnggotaShell.
       builder: (context, child) => PenjagaKeyboard(
-        child: PenjagaTulis(
-          child: PenandaLambat(
-            child: PenjagaKabar(router: router, child: child ?? const SizedBox.shrink()),
+        child: PenjagaAkun(
+          child: PenjagaTulis(
+            child: PenandaLambat(
+              child: PenjagaKabar(router: router, child: child ?? const SizedBox.shrink()),
+            ),
           ),
         ),
       ),
