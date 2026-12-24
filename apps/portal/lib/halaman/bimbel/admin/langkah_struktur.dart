@@ -432,7 +432,8 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
         helperText: bantuan,
         counterText: '',
         errorText: teksKelebihan(controller.text, maks) ?? galat[kunci],
-        errorMaxLines: 3,
+        // Kolom Singkatan dan Id sempit: pesannya butuh banyak baris, dan angka batasnya ada di ujung.
+        errorMaxLines: 10,
       ),
       onChanged: (_) => padaUbah(),
     ),

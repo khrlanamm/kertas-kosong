@@ -233,7 +233,6 @@ void main() {
       await isi(tester, _kolom(label), 'x' * (maks + 20));
       expect(_teks(tester, label), hasLength(maks + 20), reason: label);
       expect(_galat(tester, label), 'Kelebihan 20 karakter. Paling banyak $maks.', reason: label);
-      expect(_isian(tester, label).decoration!.errorMaxLines, 3, reason: label);
     }
     await ketuk(tester, _simpan);
     expect(r.panggilan, isEmpty);
@@ -249,6 +248,44 @@ void main() {
     await ketuk(tester, _tambahKelas);
     expect(find.textContaining('Id kelas 1 sampai 10 huruf atau angka'), findsOneWidget);
   });
+
+  for (final lebar in [320.0, 390.0, 768.0, 1280.0]) {
+    for (final skala in skalaTeks) {
+      testWidgets('pesan merah di kolom mapel dan fase terbaca utuh pada lebar $lebar, skala teks $skala', (tester) async {
+        temaUji = buatTema();
+        addTearDown(() => temaUji = null);
+        await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf(timpa: {'mapel': <Object?>[]}))), lebar: lebar, tinggi: 900, skala: skala);
+        void utuh(String label) {
+          final pesan = _galat(tester, label)!;
+          final teks = find.descendant(of: _kolom(label), matching: find.text(pesan));
+          expect(tester.renderObject<RenderParagraph>(find.descendant(of: teks, matching: find.byType(RichText))).didExceedMaxLines, isFalse, reason: '$label: $pesan');
+        }
+
+        await ketuk(tester, _tambahMapel);
+        await isi(tester, _kolom('Nama mapel 1'), 'x' * 130);
+        await isi(tester, _kolom('Singkatan 1'), 'x' * 130);
+        await isi(tester, _kolom('Id 1'), 'x' * 130);
+        for (final label in ['Nama mapel 1', 'Singkatan 1', 'Id 1']) {
+          expect(_galat(tester, label), startsWith('Kelebihan'));
+          utuh(label);
+        }
+        await isi(tester, _kolom('Nama mapel 1'), '');
+        await isi(tester, _kolom('Singkatan 1'), '');
+        await isi(tester, _kolom('Id 1'), 'PU!');
+        await isi(tester, _kolom('Nama fase 1'), '');
+        await ketuk(tester, _simpan);
+        for (final (label, pesan) in [
+          ('Nama mapel 1', 'Nama wajib diisi, paling banyak 100 karakter.'),
+          ('Singkatan 1', 'Singkatan wajib diisi, paling banyak 12 karakter.'),
+          ('Id 1', 'Id 1 sampai 12 huruf kecil atau angka, tanpa spasi.'),
+          ('Nama fase 1', 'Nama wajib diisi, paling banyak 60 karakter.'),
+        ]) {
+          expect(_galat(tester, label), pesan);
+          utuh(label);
+        }
+      });
+    }
+  }
 
   testWidgets('galat lebih dari lima: lima dulu, Lihat semua membuka sisanya', (tester) async {
     await _pasangMapelBaru(tester);
