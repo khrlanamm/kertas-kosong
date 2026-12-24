@@ -17,12 +17,14 @@ import 'tampilan_bank.dart';
 /// "Ambil dari bank soal" di tab Subtes & soal: pilih nomor soal yang sudah disetujui, lalu salin ke [subtes] lewat dialog
 /// salin yang sama dengan bank soal.
 Future<void> bukaAmbilBank(BuildContext context, {required Ujian ujian, required Subtes subtes}) async {
+  // Tab soal berganti susunan saat jendela melebar atau layar diputar, dan [context] pembukanya ikut dilepas. Navigator tetap ada.
+  final navigator = Navigator.of(context, rootNavigator: true);
   final soal = await showDialog<List<SoalBernomor>>(
     context: context,
     builder: (_) => _DialogAmbil(ujian: ujian, subtes: subtes),
   );
-  if (soal == null || soal.isEmpty || !context.mounted) return;
-  await bukaDialogSalin(context, soal, tujuan: (ujian: ujian, subtes: subtes));
+  if (soal == null || soal.isEmpty || !navigator.mounted) return;
+  await bukaDialogSalin(navigator.context, soal, tujuan: (ujian: ujian, subtes: subtes));
 }
 
 class _DialogAmbil extends ConsumerStatefulWidget {
@@ -43,7 +45,8 @@ class _DialogAmbilState extends ConsumerState<_DialogAmbil> {
   /// Soal yang terakhir diketuk, untuk pratinjau.
   String? _lihat;
 
-  bool _sudahDiSini(SoalBernomor s) => s.dipakai.any((p) => p.ujianId == widget.ujian.id);
+  /// Tryout lain yang mencatat pernah memakai [s]. Catatan untuk tryout ini sendiri diabaikan: isinya dibaca langsung.
+  int _dipakaiLain(SoalBernomor s) => s.dipakai.where((p) => p.ujianId != widget.ujian.id).length;
 
   /// Mapel awal: yang subtesnya sama dengan subtes tujuan, selain itu mapel pertama yang punya soal disetujui.
   String? _mapelAwal(SusunanBank susunan, List<ProgramBimbel> program) {
@@ -78,14 +81,17 @@ class _DialogAmbilState extends ConsumerState<_DialogAmbil> {
               const SizedBox(height: Jarak.s1),
               Text('Satu bacaan dengan nomor ${sebacaan.join(', ')}.', style: tema.bodySmall),
             ],
-            if (s.sudahDipakai) ...[const SizedBox(height: Jarak.s1), Text('Sudah dipakai di ${s.dipakai.length} tryout.', style: tema.bodySmall)],
+            if (_dipakaiLain(s) case final n when n > 0) ...[
+              const SizedBox(height: Jarak.s1),
+              Text('Sudah dipakai di $n tryout lain.', style: tema.bodySmall),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _isi(SusunanBank susunan, List<ProgramBimbel> program) {
+  Widget _isi(SusunanBank susunan, List<ProgramBimbel> program, bool Function(SoalBernomor) sudahDiSini) {
     final tema = Theme.of(context).textTheme;
     final mapel = _mapel ?? _mapelAwal(susunan, program);
     final modul = mapel == null ? null : susunan.modulMapel(mapel);
@@ -96,9 +102,9 @@ class _DialogAmbilState extends ConsumerState<_DialogAmbil> {
     ];
     final tampil = [
       for (final s in disetujui)
-        if (!_sudahDiSini(s) && (!_hanyaBelum || !s.sudahDipakai || _terpilih.contains(s.id))) s,
+        if (!sudahDiSini(s) && (!_hanyaBelum || _dipakaiLain(s) == 0 || _terpilih.contains(s.id))) s,
     ];
-    final diSini = disetujui.where(_sudahDiSini).length;
+    final diSini = disetujui.where(sudahDiSini).length;
     final lihat = tampil.where((s) => s.id == _lihat).firstOrNull;
     final kini = widget.ujian.jumlahSoal[widget.subtes.id] ?? 0;
     return Column(
@@ -131,7 +137,7 @@ class _DialogAmbilState extends ConsumerState<_DialogAmbil> {
           spacing: Jarak.s2,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            FilterChip(label: const Text('Hanya yang belum dipakai'), selected: _hanyaBelum, onSelected: (v) => setState(() => _hanyaBelum = v)),
+            FilterChip(label: const Text('Belum dipakai'), selected: _hanyaBelum, onSelected: (v) => setState(() => _hanyaBelum = v)),
             if (tampil.isNotEmpty)
               TextButton(
                 onPressed: () => setState(() => _terpilih.addAll([for (final s in tampil) s.id])),
@@ -174,9 +180,12 @@ class _DialogAmbilState extends ConsumerState<_DialogAmbil> {
   Widget build(BuildContext context) {
     final program = ref.watch(programAdminProvider).value ?? const <ProgramBimbel>[];
     final data = ref.watch(susunanBankProvider);
+    final isi = ref.watch(bankDiTryoutProvider(widget.ujian.id));
+    bool sudahDiSini(SoalBernomor s) => s.adaDi(widget.ujian.id, isi);
+    // Status soal bisa berubah selagi jendela ini terbuka. Server menolak seluruh kiriman bila satu soal belum disetujui.
     final dipilih = [
       for (final s in data.value?.semua ?? const <SoalBernomor>[])
-        if (_terpilih.contains(s.id)) s,
+        if (_terpilih.contains(s.id) && s.jenis == JenisSoal.disetujui && !sudahDiSini(s)) s,
     ];
     return AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s6),
@@ -190,7 +199,7 @@ class _DialogAmbilState extends ConsumerState<_DialogAmbil> {
               child: Memuat(pesan: 'Memuat soal'),
             ),
             error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(bankSoalSemuaProvider)),
-            data: (susunan) => _isi(susunan, program),
+            data: (susunan) => _isi(susunan, program, sudahDiSini),
           ),
         ),
       ),

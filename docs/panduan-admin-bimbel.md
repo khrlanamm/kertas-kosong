@@ -473,14 +473,14 @@ Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengu
 
 Buka tryout di menu **Tryout**, tab **Subtes & soal**, lalu pilih subtesnya. Di atas daftar soal ada kotak nomor semua soal subtes itu: tanda peringatan berarti soal belum punya pembahasan, dan titik berarti soal berasal dari bank soal. Ketuk nomor untuk membuka soalnya di editor.
 
-- **Ambil dari bank soal** membuka nomor-nomor soal yang sudah disetujui dari mapel yang sama dengan subtes itu. Bawaannya hanya menampilkan soal yang belum pernah dipakai; matikan **Hanya yang belum dipakai** untuk melihat semuanya. Ketuk nomor untuk memilih sekaligus melihat cuplikannya, termasuk nomor lain yang memakai bacaan yang sama. Tekan **Lanjut**, lalu **Salin ke tryout**. Soal yang sudah ada di tryout itu tidak ditawarkan lagi.
+- **Ambil dari bank soal** membuka nomor-nomor soal yang sudah disetujui dari mapel yang sama dengan subtes itu. Bawaannya hanya menampilkan soal yang belum pernah dipakai; matikan **Belum dipakai** untuk melihat semuanya. Ketuk nomor untuk memilih sekaligus melihat cuplikannya, termasuk nomor lain yang memakai bacaan yang sama. Tekan **Lanjut**, lalu **Salin ke tryout**. Soal yang sudah ada di tryout itu tidak ditawarkan lagi.
 - Di editor soal, **Sebelumnya**, **Berikutnya**, dan letak soal di atas (misalnya "Penalaran Umum, nomor 3 dari 35") membuka soal lain di subtes yang sama. **Simpan & berikutnya** menyimpan lalu membuka soal sesudahnya; di ponsel tombol itu ada di akhir formulir.
 - Menghapus soal yang berasal dari bank soal juga menghapus catatan pemakaiannya, sehingga soal itu kembali terhitung belum dipakai bila tidak ada di tryout lain.
 
-Bila tryout sudah terbit, perubahan soal langsung berlaku:
+Mengubah soal di tryout yang sudah terbit berakibat ke peserta. Tab ini, konfirmasi hapus, dan jendela salin mengingatkannya:
 
-- Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya, tetapi tetap dihitung di nilainya sebagai soal yang tidak dijawab benar. Lengkapi soal sebelum tryout dibuka.
-- Soal yang dihapus hilang dari layar peserta dan tidak ikut dinilai, termasuk bagi yang sudah menjawabnya.
+- Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya, tetapi tetap dihitung di nilainya sebagai soal yang tidak dijawab benar. Lengkapi soal sebelum tryout dibuka. Bila tryout sudah ditutup, soal tambahan dihitung tidak dijawab bagi semua peserta, sehingga nilainya bisa turun.
+- Soal yang dihapus tidak ikut dinilai saat skor dihitung, termasuk bagi yang sudah menjawabnya. Peserta yang sedang mengerjakan masih melihatnya sampai halamannya dimuat ulang.
 - Bila skor sudah dihitung, tekan **Hitung ulang skor** di tab **Hasil** supaya perubahan itu masuk ke nilai.
 
 Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan pembahasan untuk peserta. Di halaman itu peserta melihat kotak nomor bertanda benar, salah, atau tidak dijawab, dan mengetuk nomor untuk langsung menuju pembahasannya.

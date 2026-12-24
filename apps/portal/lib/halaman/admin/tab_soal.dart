@@ -15,6 +15,7 @@ import '../../rute_bimbel/rute_path.dart';
 import '../bimbel/banksoal/dialog_ambil.dart';
 import 'dialog_stimulus.dart';
 import 'kisi_soal_tryout.dart';
+import 'status_tryout.dart';
 
 /// Kelola subtes, soal, dan bacaan satu tryout. Layar lebar (>= 1100): daftar subtes di kiri, soal di kanan. Layar sempit:
 /// strip chip subtes di atas (jumlah soal/target, ikon bila target belum terpenuhi) dan tombol "Kelola subtes" yang membuka
@@ -363,32 +364,36 @@ class _DaftarSoal extends ConsumerWidget {
     await _coba(context, () => ref.read(repoProvider).aturUrutanSoal(ujianId, daftar), 'Urutan belum tersimpan.');
   }
 
-  /// Kegagalan tanpa pesan terlihat seperti tombol yang rusak.
-  Future<void> _coba(BuildContext context, Future<void> Function() aksi, String gagal) async {
+  /// Kegagalan tanpa pesan terlihat seperti tombol yang rusak. Mengembalikan true bila [aksi] berhasil.
+  Future<bool> _coba(BuildContext context, Future<void> Function() aksi, String gagal) async {
     try {
       await aksi();
+      return true;
     } catch (e) {
       if (context.mounted) tampilkanPesan(context, '$gagal ${GalatBimbel.dari(e).pesan}', galat: true);
+      return false;
     }
   }
 
   Future<void> _hapus(BuildContext context, WidgetRef ref, Soal s, int nomor) async {
+    final sekarang = ref.read(detakProvider).value ?? DateTime.now();
     final ya = await konfirmasi(
       context,
       judul: 'Hapus soal $nomor?',
       isi: ujian.terbit
-          ? 'Tryout ini sudah terbit. Soal hilang dari layar peserta dan tidak ikut dinilai, termasuk bagi yang sudah menjawabnya. '
-                'Soal ini akan dihapus permanen.'
+          ? '${judulSudahTerbit(ujian, sekarang)}. ${akibatUbahSoal(ujian, sekarang, hapus: true)} Soal ini akan dihapus permanen.'
           : 'Soal ini akan dihapus permanen.',
       ya: 'Hapus',
       bahaya: true,
     );
     if (!ya || !context.mounted) return;
     final repo = ref.read(repoProvider);
-    await _coba(context, () async {
-      await repo.hapusSoal(ujianId, s.id);
-      await repo.aturUrutanSoal(ujianId, soal.where((x) => x.id != s.id).toList());
-    }, 'Soal belum terhapus.');
+    if (!await _coba(context, () => repo.hapusSoal(ujianId, s.id), 'Soal belum terhapus.') || !context.mounted) return;
+    await _coba(
+      context,
+      () => repo.aturUrutanSoal(ujianId, soal.where((x) => x.id != s.id).toList()),
+      'Soal terhapus, tetapi urutan soal lain belum dirapikan.',
+    );
   }
 
   Future<void> _hapusStimulus(BuildContext context, WidgetRef ref, Stimulus st) async {
@@ -411,6 +416,7 @@ class _DaftarSoal extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final namaStimulus = {for (final s in stimulus) s.id: s.judul};
+    final sekarang = ujian.terbit ? ref.watch(detakProvider).value ?? DateTime.now() : DateTime.now();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -439,11 +445,10 @@ class _DaftarSoal extends ConsumerWidget {
         ),
         if (ujian.terbit) ...[
           const SizedBox(height: 16),
-          const Spanduk(
+          Spanduk(
             nada: Nada.peringatan,
-            judul: 'Tryout ini sudah terbit',
-            pesan: 'Perubahan soal langsung berlaku. Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya, '
-                'tetapi tetap dihitung di nilainya. Soal yang dihapus tidak ikut dinilai.',
+            judul: judulSudahTerbit(ujian, sekarang),
+            pesan: akibatUbahSoal(ujian, sekarang, tambah: true, hapus: true),
           ),
         ],
         if (soal.isNotEmpty) ...[

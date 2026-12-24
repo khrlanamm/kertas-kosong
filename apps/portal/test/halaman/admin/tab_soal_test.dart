@@ -15,12 +15,13 @@ import 'bantu_tryout.dart';
 
 final _ujian = _buatUjian();
 
-Ujian _buatUjian({bool terbit = false}) => Ujian(
+Ujian _buatUjian({bool terbit = false, bool ditutup = false, DateTime? skorDihitung}) => Ujian(
   id: 'u1',
   judul: 'Tryout Contoh',
   terbit: terbit,
-  buka: DateTime.utc(2027, 5, 1),
-  tutup: DateTime.utc(2027, 5, 2),
+  buka: DateTime.utc(2020, 5, 1),
+  tutup: DateTime.utc(ditutup ? 2021 : 2090, 5, 2),
+  skorDihitung: skorDihitung,
   subtes: const [
     Subtes(id: 'pu', nama: 'Penalaran Umum', singkatan: 'PU', durasiDetik: 1800, targetSoal: 1),
     Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200, targetSoal: 20),
@@ -158,7 +159,20 @@ void main() {
     await _pasang(tester, ujian: terbit, repo: RepoTryoutPalsu([_soal('s-pu', 'pu', 'Soal satu')], ujian: terbit), lebar: 1280, tinggi: 800);
     expect(find.text('Tryout ini sudah terbit'), findsOneWidget);
     await bukaHapus();
-    expect(find.textContaining('Tryout ini sudah terbit. Soal hilang dari layar peserta'), findsOneWidget);
+    expect(
+      find.text(
+        'Tryout ini sudah terbit. Soal yang dihapus tidak ikut dinilai saat skor dihitung. '
+        'Peserta yang sedang mengerjakan masih melihatnya sampai halamannya dimuat ulang. Soal ini akan dihapus permanen.',
+      ),
+      findsOneWidget,
+    );
+
+    final selesai = _buatUjian(terbit: true, ditutup: true, skorDihitung: DateTime.utc(2021, 5, 3));
+    await _pasang(tester, ujian: selesai, repo: RepoTryoutPalsu([_soal('s-pu', 'pu', 'Soal satu')], ujian: selesai), lebar: 1280, tinggi: 800);
+    expect(find.text('Tryout ini sudah ditutup'), findsOneWidget);
+    expect(find.textContaining('Soal tambahan dihitung tidak dijawab bagi semua peserta'), findsOneWidget);
+    expect(find.textContaining('tekan "Hitung ulang skor" di tab Hasil'), findsOneWidget);
+    expect(find.textContaining('sedang mengerjakan'), findsNothing);
 
     await _pasang(tester, lebar: 1280, tinggi: 800);
     expect(find.text('Tryout ini sudah terbit'), findsNothing);

@@ -216,7 +216,12 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
       _penanda.lepas(this);
       tampilkanPesan(context, 'Soal tersimpan.');
       if (lanjut) {
-        context.go('/admin/ujian/${widget.ujianId}/soal/baru?subtes=$_subtesId&n=${DateTime.now().millisecondsSinceEpoch}');
+        // Tanpa entri riwayat baru: Back dari formulir berikutnya menuju daftar soal, sehingga penjaga rute sempat bertanya. Antara
+        // dua alamat `soal/baru`, go_router tidak memanggil onExit dan isian hilang tanpa pertanyaan.
+        Router.neglect(
+          context,
+          () => context.go('/admin/ujian/${widget.ujianId}/soal/baru?subtes=$_subtesId&n=${DateTime.now().millisecondsSinceEpoch}'),
+        );
       } else if (keSoal != null) {
         context.go(Rute.adminUjianSoal(widget.ujianId, keSoal));
       } else {
@@ -291,7 +296,8 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
         .toList();
     final subtes = ujian?.subtes.where((s) => s.id == _subtesId).firstOrNull;
     final lebar = MediaQuery.sizeOf(context).width >= 1200;
-    final ponsel = MediaQuery.sizeOf(context).width < 600;
+    // Teks besar membuat bilah atas lebih cepat penuh, jadi batasnya ikut membesar.
+    final ponsel = MediaQuery.sizeOf(context).width < 600 * MediaQuery.textScalerOf(context).scale(14) / 14;
 
     // Soal lain di subtes yang sama, untuk berpindah tanpa kembali ke daftar.
     final sesubtes = [

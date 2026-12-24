@@ -53,6 +53,10 @@ class SoalBernomor {
   JenisSoal get jenis => JenisSoal.dari(butir);
   bool get sudahDipakai => dipakai.isNotEmpty;
 
+  /// Apakah soal ini ada di tryout [ujianId]. [isi] adalah isi tryout itu menurut `bankDiTryoutProvider`; selagi null, catatan
+  /// pemakaian yang dipakai.
+  bool adaDi(String ujianId, Set<String>? isi) => isi?.contains(id) ?? dipakai.any((p) => p.ujianId == ujianId);
+
   /// Kata untuk kotak nomor, mis. "Draf, belum dipakai".
   String get keterangan => '${jenis.label}, ${sudahDipakai ? 'sudah dipakai' : 'belum dipakai'}';
 }

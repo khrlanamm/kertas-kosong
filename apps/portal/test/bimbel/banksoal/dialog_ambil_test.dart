@@ -5,8 +5,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
-import 'package:portal/data/model.dart' show Subtes, Ujian;
-import 'package:portal/data/providers.dart' show semuaUjianProvider;
+import 'package:portal/data/model.dart' show Soal, Subtes, TipeSoal, Ujian;
+import 'package:portal/data/providers.dart' show semuaUjianProvider, soalProvider;
 import 'package:portal/halaman/bimbel/banksoal/dialog_ambil.dart';
 import 'package:portal/widget/kotak_nomor.dart';
 
@@ -52,8 +52,21 @@ Ujian _u(String id) => Ujian(
   jumlahSoal: const {'pk': 1},
 );
 
-Future<FakeFungsiBimbel> _buka(WidgetTester tester, {List<SoalBank>? soal, double lebar = 390, double tinggi = 844, double skala = 1.0}) async {
-  final repo = FakeRepoBimbel()
+/// Repo terakhir yang dipasang [_buka].
+late FakeRepoBimbel _repo;
+
+/// [isi] adalah id soal yang benar-benar ada di tryout u1; null berarti gagal dimuat. [susunan] berganti seperti tab soal yang
+/// melepas isinya saat lebar layar berubah.
+Future<FakeFungsiBimbel> _buka(
+  WidgetTester tester, {
+  List<SoalBank>? soal,
+  List<String>? isi,
+  ValueNotifier<int>? susunan,
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1.0,
+}) async {
+  final repo = _repo = FakeRepoBimbel()
     ..isiProgramAdmin([programContoh()])
     ..isiBankSoalSemua(soal ?? _soal);
   addTearDown(repo.tutup);
@@ -65,7 +78,16 @@ Future<FakeFungsiBimbel> _buka(WidgetTester tester, {List<SoalBank>? soal, doubl
         path: '/',
         builder: (context, state) => Scaffold(
           body: Center(
-            child: TextButton(onPressed: () => bukaAmbilBank(context, ujian: ujian, subtes: ujian.subtes.single), child: const Text('buka')),
+            child: ValueListenableBuilder(
+              valueListenable: susunan ?? ValueNotifier(0),
+              builder: (_, n, _) => Builder(
+                key: ValueKey(n),
+                builder: (context) => TextButton(
+                  onPressed: () => bukaAmbilBank(context, ujian: ujian, subtes: ujian.subtes.single),
+                  child: const Text('buka'),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -74,6 +96,11 @@ Future<FakeFungsiBimbel> _buka(WidgetTester tester, {List<SoalBank>? soal, doubl
   await pasangRouter(tester, router, [
     ...overrideBimbel(repo: repo, fungsi: fungsi, uid: uidAdminContoh, sekarang: waktuAktif),
     semuaUjianProvider.overrideWith((ref) => Stream.value([ujian, _u('lain')])),
+    soalProvider.overrideWith(
+      (ref, id) => isi == null
+          ? Stream.error(StateError('tidak disiapkan'))
+          : Stream.value([for (final x in isi) Soal(id: x, subtesId: 'pk', urutan: 1, tipe: TipeSoal.pg, teks: x)]),
+    ),
   ], lebar: lebar, tinggi: tinggi, skala: skala);
   await tester.tap(find.text('buka'));
   await tester.pumpAndSettle();
@@ -93,7 +120,7 @@ void main() {
     expect(_kotak('a'), findsOneWidget);
     expect(_kotak('e'), findsOneWidget);
     expect(find.text('1 soal mapel ini sudah ada di tryout ini.'), findsOneWidget);
-    await tester.tap(find.text('Hanya yang belum dipakai'));
+    await tester.tap(find.text('Belum dipakai'));
     await tester.pumpAndSettle();
     expect(_kotak('c'), findsOneWidget);
     expect(_kotak('d'), findsNothing, reason: 'sudah ada di tryout ini');
@@ -119,6 +146,43 @@ void main() {
     expect((p.data['ujianId'], p.data['subtesId']), ('u1', 'pk'));
     expect(p.data['soalIds'], ['a', 'e']);
     expect(find.text('2 soal disalin ke Tryout Contoh.'), findsOneWidget);
+  });
+
+  testWidgets('isi tryout menentukan, bukan catatan pemakaian yang tertinggal', (tester) async {
+    // d tercatat dipakai di u1 tetapi sudah dihapus dari sana; a ada di u1 walau tidak tercatat.
+    await _buka(tester, isi: ['b-a', 'soal-lain']);
+    expect(_kotak('d'), findsOneWidget);
+    expect(_kotak('a'), findsNothing);
+    expect(find.text('1 soal mapel ini sudah ada di tryout ini.'), findsOneWidget);
+    await tester.tap(_kotak('d'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sudah dipakai di'), findsNothing);
+    await tester.tap(tombolBank('Lanjut (1 soal)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Isi subtes: 1 menjadi 2 dari target 4 soal.'), findsOneWidget);
+    expect(find.textContaining('akan dilewati'), findsNothing);
+  });
+
+  testWidgets('soal yang batal disetujui selagi jendela terbuka tidak ikut dikirim', (tester) async {
+    await _buka(tester);
+    await tester.tap(find.text('Pilih semua (2)'));
+    await tester.pumpAndSettle();
+    _repo.isiBankSoalSemua([_s('a', StatusBank.perluRevisi, 1), ..._soal.skip(1)]);
+    await tester.pumpAndSettle();
+    expect(tombolBank('Lanjut (1 soal)'), findsOneWidget);
+  });
+
+  testWidgets('pembuka dilepas selagi memilih (layar diputar): Lanjut tetap membuka dialog salin', (tester) async {
+    final susunan = ValueNotifier(0);
+    addTearDown(susunan.dispose);
+    await _buka(tester, susunan: susunan);
+    await tester.tap(_kotak('a'));
+    await tester.pumpAndSettle();
+    susunan.value = 1;
+    await tester.pumpAndSettle();
+    await tester.tap(tombolBank('Lanjut (1 soal)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Subtes tujuan: Pengetahuan Kuantitatif (PK)'), findsOneWidget);
   });
 
   testWidgets('pilihan bertahan saat mapel diganti', (tester) async {

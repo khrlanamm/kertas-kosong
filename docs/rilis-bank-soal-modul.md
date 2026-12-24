@@ -19,7 +19,7 @@
 ## Batas yang diketahui
 
 - Nomor soal dihitung dari urutan waktu dibuat, jadi bergeser bila soal sebelumnya dihapus.
-- Soal yang dihapus dari tryout sebelum rilis ini, dan soal yang catatannya gagal dicabut, tetap bertitik di kartu mapel dan terhitung sudah dipakai. Halaman soalnya menampilkan pemakaian yang benar.
+- Soal yang dihapus dari tryout sebelum rilis ini, dan soal yang catatannya gagal dicabut, tetap bertitik di kartu mapel dan terhitung sudah dipakai. Halaman soalnya, **Ambil dari bank soal**, dan jendela salin membaca isi tryout langsung, jadi soal itu tetap bisa disalin lagi.
 - Tryout lama yang belum ditutup dan `pengaturan.tampilkanPembahasan`-nya sudah `true` tetap terbuka sendiri saat ditutup. Tab **Hasil** menandainya "Terbuka otomatis"; tekan **Tarik pembahasan** bila tidak diinginkan.
 
 ## Pemeriksaan manual sesudah deploy

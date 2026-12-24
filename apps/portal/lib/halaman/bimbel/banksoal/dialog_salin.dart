@@ -9,8 +9,10 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../tema.dart';
 import '../../../util/saring.dart' show normalCari;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import '../../admin/status_tryout.dart';
 import 'modul_bank.dart';
 import 'penyedia_bank.dart';
 import 'tampilan_bank.dart';
@@ -24,11 +26,6 @@ Subtes? subtesUntukMapel(Ujian ujian, String mapel, String namaMapel) {
   final nama = normalCari(namaMapel);
   return ujian.subtes.where((s) => s.id == mapel).firstOrNull ?? ujian.subtes.where((s) => normalCari(s.nama) == nama).firstOrNull;
 }
-
-/// Akibat menambah soal ke tryout yang sudah terbit. Daftar soal peserta tetap sejak subtesnya dimulai, tetapi nilai dihitung
-/// atas semua soal subtes itu (`functions/src/ujian.ts`).
-const String pesanTambahSaatTerbit =
-    'Tryout ini sudah terbit. Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya, tetapi tetap dihitung di nilainya.';
 
 /// Dialog "Salin ke tryout": pilih tryout, periksa subtes tujuan tiap mapel (terisi otomatis), panggil `salinKeTryout` per
 /// subtes, lalu tampilkan hasilnya (jumlah disalin dan soal yang dilewati beserta alasannya). [tujuan] mengunci tryout dan
@@ -77,8 +74,11 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
 
   String? _subtesMapel(Ujian u, String mapel) => widget.tujuan?.subtes.id ?? _subtes[mapel] ?? subtesUntukMapel(u, mapel, _namaMapel(mapel))?.id;
 
-  /// Soal yang belum ada di tryout [u]; sisanya dilewati server.
-  static Iterable<SoalBernomor> _belumAda(Ujian u, List<SoalBernomor> soal) => soal.where((s) => !s.dipakai.any((p) => p.ujianId == u.id));
+  /// Soal yang belum ada di tryout [u]; sisanya dilewati server. Hanya dipanggil dari `build`.
+  Iterable<SoalBernomor> _belumAda(Ujian u, List<SoalBernomor> soal) {
+    final isi = ref.watch(bankDiTryoutProvider(u.id));
+    return soal.where((s) => !s.adaDi(u.id, isi));
+  }
 
   Future<void> _salin(Ujian u) async {
     setState(() {
@@ -199,6 +199,7 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
     if (hasil != null) return _tampilHasil(context, hasil);
     ref.watch(programAdminProvider);
 
+    final sekarang = ref.watch(sekarangMenitProvider);
     final ujian = ref.watch(semuaUjianProvider);
     final daftar = ujian.value ?? const <Ujian>[];
     final tujuan = daftar.where((x) => x.id == _ujianId).firstOrNull ?? widget.tujuan?.ujian;
@@ -250,7 +251,10 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
               ],
               if (tujuan != null) ...[
                 for (final MapEntry(key: mapel, value: soal) in _perMapel.entries) _barisMapel(tujuan, mapel, soal),
-                if (tujuan.terbit) ...[const SizedBox(height: Jarak.s4), const _Peringatan(pesanTambahSaatTerbit)],
+                if (tujuan.terbit) ...[
+                  const SizedBox(height: Jarak.s4),
+                  _Peringatan('${judulSudahTerbit(tujuan, sekarang)}. ${akibatUbahSoal(tujuan, sekarang, tambah: true)}'),
+                ],
               ],
               if (pernah.isNotEmpty) ...[
                 const SizedBox(height: Jarak.s4),

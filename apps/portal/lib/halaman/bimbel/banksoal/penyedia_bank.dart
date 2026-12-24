@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_program.dart' show Mapel, PeranProgram, ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
-import '../../../data/providers.dart' show authProvider;
+import '../../../data/providers.dart' show authProvider, soalProvider;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/editor_konten.dart' show PemilihGambar;
 
@@ -34,6 +34,17 @@ final bankSoalSatuProvider = StreamProvider.autoDispose.family<SoalBank?, String
   (ref, id) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauBankSoalSatu(id)),
   retry: _tanpaUlang,
 );
+
+/// Id butir bank yang salinannya (`b-{id}`) ada di sebuah tryout, dibaca dari soal tryout itu sendiri. Null selagi dimuat atau
+/// bila gagal dimuat. Server juga memutuskan dari dokumen soal, bukan dari `dipakaiDi`, yang bisa tertinggal.
+final bankDiTryoutProvider = Provider.autoDispose.family<Set<String>?, String>((ref, ujianId) {
+  final soal = ref.watch(soalProvider(ujianId)).value;
+  if (soal == null) return null;
+  return {
+    for (final s in soal)
+      if (s.id.startsWith('b-')) s.id.substring(2),
+  };
+});
 
 /// Pemilih gambar pengganti untuk tes (null memakai dialog berkas sistem).
 final pemilihGambarBankProvider = Provider<PemilihGambar?>((ref) => null);

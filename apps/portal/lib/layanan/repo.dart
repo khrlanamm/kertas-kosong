@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -125,13 +126,13 @@ class Repo {
 
   Future<void> hapusSoal(String ujianId, String soalId) async {
     await batasiTulis(_soal(ujianId).doc(soalId).delete());
+    unawaited(_cabutPemakaian(ujianId, soalId));
     await sinkronJumlahSoal(ujianId);
-    await _cabutPemakaian(ujianId, soalId);
   }
 
   /// Soal `b-{id}` disalin dari bank soal, yang mencatat tryout pemakainya di `dipakaiDi`. Cabut catatannya saat soal dihapus
-  /// dari tryout (A-188). Soal sudah terhapus di titik ini, jadi kegagalan di sini tidak dilaporkan sebagai gagal hapus: butir
-  /// banknya mungkin sudah tidak ada, dan halaman bank soal menyembunyikan catatan yang soalnya tidak ditemukan.
+  /// dari tryout (A-188). Soal sudah terhapus di titik ini, jadi pemanggil tidak menunggu dan kegagalan tidak dilaporkan: butir
+  /// banknya mungkin sudah tidak ada. Catatan yang tertinggal disembunyikan di "Dipakai di" dan diabaikan saat menyalin.
   Future<void> _cabutPemakaian(String ujianId, String soalId) async {
     if (!soalId.startsWith('b-')) return;
     try {
