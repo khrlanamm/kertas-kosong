@@ -185,7 +185,7 @@ Catatan konfigurasi:
 - `hapusProgram` dan `hitungUlangSkor` fungsi tersendiri dengan concurrency 1 supaya pemindaian dan penghapusan besar tidak mengganggu jalur absen yang panas.
 - Kombinasi `cpu: 1` dengan concurrency lebih dari 1 belum pernah diverifikasi lewat deploy sungguhan; bila CLI menolak, turunkan concurrency fungsi itu ke 1 (lihat [rilis-bimbel.md](rilis-bimbel.md)).
 - Modul berat (tryout, kaskade hapus, bank soal) diimpor malas di dalam pengendali yang membutuhkannya, supaya cold start tetap ringan.
-- `retensi` (terjadwal harian 03:00 WIB, `Asia/Jakarta`): 12 bulan setelah `berakhir` mengosongkan semua `linkRekaman` program dan mengisi `rekamanDiturunkan`; 24 bulan setelah `berakhir` menghapus data peserta lewat registri per-uid (pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, jawaban formulir kabar beserta berkasnya, kunci percobaan, foto) dan mengisi `dataDihapus`. Slot, materi, Meet, bank soal, sertifikat, dan profil `pengguna` (data pendaftaran di profil tetap sampai akun dihapus) tidak disentuh. Program uji dan seminar dilewati, dan fungsi ini idempoten. Galat satu program tidak menghentikan program lain: galat dikumpulkan lalu dilempar di akhir supaya muncul di pemantauan, tanpa data pribadi di log.
+- `retensi` (terjadwal harian 03:00 WIB, `Asia/Jakarta`): 12 bulan setelah `berakhir` mengosongkan semua `linkRekaman` program bimbel dan mengisi `rekamanDiturunkan`; 24 bulan setelah `berakhir` menghapus data peserta lewat registri per-uid (pendaftar, catatan internal, keanggotaan, skor, absen, abstrak, koreksi, hadiah, jawaban formulir kabar beserta berkasnya, kunci percobaan, foto) dan mengisi `dataDihapus`. Data pendaftar seminar (pendaftar beserta catatan hadir, catatan internal, jawaban formulir dan berkasnya, penunjuk Konsultasi Jurusan) dihapus 24 bulan setelah pendaftaran atau absennya ditutup, mana yang lebih akhir (A-219). Slot, materi, Meet, bank soal, sertifikat, dan profil `pengguna` (data pendaftaran di profil tetap sampai akun dihapus) tidak disentuh. Program uji dilewati, dan fungsi ini idempoten. Galat satu program tidak menghentikan program lain: galat dikumpulkan lalu dilempar di akhir supaya muncul di pemantauan, tanpa data pribadi di log.
 
 ### 6.2 Callable berparameter aksi
 
@@ -294,7 +294,7 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 
 1. Admin menandai program selesai lewat `kelolaProgram` (aksi `simpan`, dengan konfirmasi judul): program menjadi beku, keanggotaan tetap, dan peserta masih melihat peringkat akhir.
 2. Rekaman diturunkan lewat aksi `turunkanRekaman`; berkas di Drive atau YouTube dihapus manual.
-3. Data pendaftar dan data peserta dibersihkan sesuai masa simpan: 2 tahun setelah program berakhir, dan rekaman di portal 12 bulan. Penegakan otomatisnya adalah tugas `retensi` (harian); penghapusan manual per orang (`kelolaPendaftar` aksi `hapus`) atau oleh pemilik data (`keluarProgram`, `hapusAkunSaya`) tetap tersedia kapan saja.
+3. Data pendaftar dan data peserta dibersihkan sesuai masa simpan: 2 tahun setelah program berakhir (seminar: setelah pendaftaran atau absennya ditutup, mana yang lebih akhir), dan rekaman di portal 12 bulan. Penegakan otomatisnya adalah tugas `retensi` (harian); penghapusan manual per orang (`kelolaPendaftar` aksi `hapus`) atau oleh pemilik data (`keluarProgram`, `hapusAkunSaya`) tetap tersedia kapan saja.
 
 ### Tahun berikutnya
 

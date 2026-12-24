@@ -565,26 +565,30 @@ async function uidKegiatanProgram(ref: DocumentReference): Promise<string[]> {
  * `kegiatan` (bimbel, penghapusan SEMUA data peserta) menambah uid dari skor, absen, abstrak, koreksi, hadiah, jawaban, dan coba:
  * orang yang membatalkan pendaftaran atau proses yang terputus bisa meninggalkan data itu tanpa dokumen `pendaftar`, dan karena
  * `dataDihapus` kemudian terisi tidak ada lagi yang membersihkannya. `jawaban` (seminar) menambah uid dari jawaban formulir
- * kabar saja. `pendaftar` adalah jumlah dokumen `pendaftar` (yang dilaporkan sebagai `dihapus`).
+ * kabar saja. `penunjuk` (seminar) menambah pemilik `konsultasiSeminar` yang menunjuk program ini: sebelum A-219 penunjuk itu
+ * tertinggal bila pemiliknya membatalkan pendaftaran. `pendaftar` adalah jumlah dokumen `pendaftar` (yang dilaporkan sebagai
+ * `dihapus`).
  */
 export async function uidDataPendaftar(
   db: Firestore,
   pid: string,
-  opsi: { keanggotaan: boolean; kegiatan?: boolean; jawaban?: boolean },
+  opsi: { keanggotaan: boolean; kegiatan?: boolean; jawaban?: boolean; penunjuk?: boolean },
 ): Promise<{ uid: string[]; pendaftar: number }> {
   if (!segmenAman(pid)) throw new Error("programId tidak valid");
   const ref = db.collection(KOLEKSI.program).doc(pid);
-  const [pendaftar, catatan, anggota, kegiatan, jawaban] = await Promise.all([
+  const [pendaftar, catatan, anggota, kegiatan, jawaban, penunjuk] = await Promise.all([
     ref.collection(KOLEKSI.pendaftar).select().get(),
     ref.collection(KOLEKSI.catatanInternal).select().get(),
     opsi.keanggotaan ? db.collection(KOLEKSI.keanggotaan).where("programId", "==", pid).select().get() : null,
     opsi.kegiatan === true ? uidKegiatanProgram(ref) : [],
     opsi.jawaban === true && opsi.kegiatan !== true ? ref.collection(KOLEKSI.jawaban).select("uid").get() : null,
+    opsi.penunjuk === true ? db.collection(KOLEKSI.konsultasiSeminar).where("programId", "==", pid).select().get() : null,
   ]);
   const uid = new Set<string>();
   for (const d of pendaftar.docs) uid.add(d.id);
   for (const d of catatan.docs) uid.add(d.id);
   for (const d of anggota?.docs ?? []) uid.add(d.id);
+  for (const d of penunjuk?.docs ?? []) uid.add(d.id);
   for (const u of kegiatan) uid.add(u);
   for (const d of jawaban?.docs ?? []) {
     const nilai: unknown = d.get("uid");

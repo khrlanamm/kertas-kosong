@@ -1,4 +1,4 @@
-// Tes murni keputusan retensi (kontrak bagian 3, 8.9, 12; amandemen A-08, A-77). Tanpa emulator dan tanpa Firebase; jam disuntik.
+// Tes murni keputusan retensi (kontrak bagian 3, 8.9, 12; amandemen A-08, A-77, A-219). Tanpa emulator dan tanpa Firebase; jam disuntik.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -237,6 +237,7 @@ describe("tentukanTindakanRetensi: tahun kabisat dan akhir bulan", () => {
 
 describe("tentukanTindakanRetensi: program yang tidak diproses", () => {
   const LAMA = BATAS_DATA + 86_400_000;
+  const BUKAN_PROGRAM = "bukan program bimbel atau seminar";
 
   test("program uji tidak diproses walau sudah lama berakhir", () => {
     harapTidakAda(tindakan({ uji: true }, LAMA), "program uji");
@@ -249,17 +250,17 @@ describe("tentukanTindakanRetensi: program yang tidak diproses", () => {
     }
   });
 
-  test("seminar dan jenis lain tidak diproses (tetap manual lewat hapusPendaftarProgram)", () => {
-    for (const jenis of ["seminar", "", "Bimbel", "BIMBEL", undefined, null, 1, true, ["bimbel"]]) {
-      harapTidakAda(tindakan({ jenis }, LAMA), "bukan program bimbel");
+  test("jenis selain bimbel dan seminar tidak diproses", () => {
+    for (const jenis of ["", "Bimbel", "BIMBEL", "Seminar", undefined, null, 1, true, ["bimbel"], ["seminar"]]) {
+      harapTidakAda(tindakan({ jenis, tutup: ts(BERAKHIR) }, LAMA), BUKAN_PROGRAM);
     }
-    harapTidakAda(tentukanTindakanRetensi({ program: { status: "selesai", berakhir: ts(BERAKHIR) }, sekarangMs: LAMA }), "bukan program bimbel");
+    harapTidakAda(tentukanTindakanRetensi({ program: { status: "selesai", berakhir: ts(BERAKHIR) }, sekarangMs: LAMA }), BUKAN_PROGRAM);
   });
 
   test("program kosong atau hilang tidak diproses", () => {
-    harapTidakAda(tentukanTindakanRetensi({ program: null, sekarangMs: LAMA }), "bukan program bimbel");
-    harapTidakAda(tentukanTindakanRetensi({ program: undefined, sekarangMs: LAMA }), "bukan program bimbel");
-    harapTidakAda(tentukanTindakanRetensi({ program: {}, sekarangMs: LAMA }), "bukan program bimbel");
+    harapTidakAda(tentukanTindakanRetensi({ program: null, sekarangMs: LAMA }), BUKAN_PROGRAM);
+    harapTidakAda(tentukanTindakanRetensi({ program: undefined, sekarangMs: LAMA }), BUKAN_PROGRAM);
+    harapTidakAda(tentukanTindakanRetensi({ program: {}, sekarangMs: LAMA }), BUKAN_PROGRAM);
   });
 
   test("status dihapus tidak diproses (kaskade hapusProgram yang mengurus)", () => {
@@ -279,6 +280,67 @@ describe("tentukanTindakanRetensi: program yang tidak diproses", () => {
 
   test("selesai tidak mempercepat: yang dihitung berakhir, bukan status", () => {
     harapTidakAda(tindakan({ status: "selesai", berakhir: ts(LAMA + 400 * 86_400_000) }, LAMA), "belum waktunya");
+  });
+});
+
+describe("tentukanTindakanRetensi: seminar (A-219)", () => {
+  const TUTUP = utc("2027-01-20T16:59:59.000Z");
+  const BATAS = utc("2029-01-20T16:59:59.000Z"); // tutup + 24 bulan
+  const seminar = (lebih = {}) => ({ jenis: "seminar", uji: false, status: "selesai", tutup: ts(TUTUP), ...lebih });
+  const nilai = (lebih, sekarangMs) => tentukanTindakanRetensi({ program: seminar(lebih), sekarangMs });
+
+  test("dihitung dari tutup pendaftaran: satu milidetik sebelum 24 bulan belum, tepat dan sesudahnya data dihapus", () => {
+    harapTidakAda(nilai({}, TUTUP), "belum waktunya");
+    harapTidakAda(nilai({}, BATAS - 1), "belum waktunya");
+    assert.deepEqual(nilai({}, BATAS), HANYA_DATA);
+    assert.deepEqual(nilai({}, BATAS + 3650 * 86_400_000), HANYA_DATA, "sepuluh tahun kemudian tetap sah");
+  });
+
+  test("tutup dan absenSampai: yang lebih akhir yang dihitung; salah satu kosong memakai yang lain", () => {
+    const absen = utc("2027-02-06T09:00:00.000Z");
+    const batasAbsen = utc("2029-02-06T09:00:00.000Z");
+    harapTidakAda(nilai({ absenSampai: ts(absen) }, BATAS), "belum waktunya");
+    harapTidakAda(nilai({ absenSampai: ts(absen) }, batasAbsen - 1), "belum waktunya");
+    assert.deepEqual(nilai({ absenSampai: ts(absen) }, batasAbsen), HANYA_DATA);
+    // Pendaftaran yang ditutup sesudah absen (mis. absen latihan sebelum acara): tetap yang lebih akhir.
+    harapTidakAda(nilai({ absenSampai: ts(TUTUP - 86_400_000) }, BATAS - 1), "belum waktunya");
+    assert.deepEqual(nilai({ absenSampai: ts(TUTUP - 86_400_000) }, BATAS), HANYA_DATA);
+    for (const kosong of [undefined, null, "2027-02-06", Number.NaN, {}]) {
+      assert.deepEqual(nilai({ absenSampai: kosong }, BATAS), HANYA_DATA, `absenSampai ${String(kosong)}`);
+      harapTidakAda(nilai({ tutup: kosong, absenSampai: ts(absen) }, batasAbsen - 1), "belum waktunya");
+      assert.deepEqual(nilai({ tutup: kosong, absenSampai: ts(absen) }, batasAbsen), HANYA_DATA, `tutup ${String(kosong)}`);
+    }
+  });
+
+  test("tutup dan absenSampai kosong atau tidak sah: tidak diproses", () => {
+    for (const kosong of [undefined, null, "", "2027-01-20", true, {}, Number.NaN]) {
+      harapTidakAda(nilai({ tutup: kosong, absenSampai: kosong }, BATAS + 86_400_000), "tanpa tanggal akhir");
+    }
+    harapTidakAda(nilai({ tutup: ts(8.64e15 - 1) }, Number.MAX_SAFE_INTEGER), "tanpa tanggal akhir");
+  });
+
+  test("`berakhir` hanya milik bimbel: diabaikan untuk seminar", () => {
+    harapTidakAda(nilai({ berakhir: ts(TUTUP - 3650 * 86_400_000) }, BATAS - 1), "belum waktunya");
+    assert.deepEqual(nilai({ berakhir: ts(BATAS + 86_400_000) }, BATAS), HANYA_DATA);
+    harapTidakAda(nilai({ tutup: null, berakhir: ts(TUTUP) }, BATAS + 1), "tanpa tanggal akhir");
+  });
+
+  test("rekaman tidak pernah diturunkan untuk seminar", () => {
+    for (const sekarangMs of [TUTUP, utc("2028-01-20T16:59:59.000Z"), BATAS - 1, BATAS, BATAS + 3650 * 86_400_000]) {
+      for (const lebih of [{}, { rekamanDiturunkan: null }, { dataDihapus: ts(BATAS) }, { absenSampai: ts(TUTUP + 1) }]) {
+        assert.equal(nilai(lebih, sekarangMs).turunkanRekaman, false, `${JSON.stringify(lebih)} @ ${iso(sekarangMs)}`);
+      }
+    }
+  });
+
+  test("data sudah dihapus, seminar uji, dan yang sedang dihapus dilewati; status lain menurut tanggalnya", () => {
+    harapTidakAda(nilai({ dataDihapus: ts(TUTUP + 1) }, BATAS), "sudah dilaksanakan");
+    harapTidakAda(nilai({ uji: true }, BATAS), "program uji");
+    harapTidakAda(nilai({ status: "dihapus" }, BATAS), "program sedang dihapus");
+    for (const status of ["draf", "terbit", "selesai", undefined]) {
+      harapTidakAda(nilai({ status }, BATAS - 1), "belum waktunya");
+      assert.deepEqual(nilai({ status }, BATAS), HANYA_DATA, String(status));
+    }
   });
 });
 
@@ -389,13 +451,15 @@ describe("tentukanTindakanRetensi: kemurnian", () => {
   });
 
   test("KOLOM_RETENSI memuat semua kolom yang dibaca: dokumen yang hanya berisi kolom itu memberi keputusan yang sama", () => {
-    assert.deepEqual([...KOLOM_RETENSI].sort(), ["berakhir", "dataDihapus", "jenis", "rekamanDiturunkan", "status", "uji"]);
+    assert.deepEqual([...KOLOM_RETENSI].sort(), ["absenSampai", "berakhir", "dataDihapus", "jenis", "rekamanDiturunkan", "status", "tutup", "uji"]);
     const penuh = [
       program({ judul: "Bimbel Contoh", kuota: 100, pendaftaran: { peserta: {} }, jumlahPendaftar: 7 }),
       program({ uji: true, judul: "Uji" }),
       program({ status: "dihapus" }),
       program({ rekamanDiturunkan: ts(BATAS_REKAMAN), dataDihapus: ts(BATAS_DATA) }),
       program({ jenis: "seminar" }),
+      program({ jenis: "seminar", tutup: ts(BERAKHIR), judul: "Seminar Contoh" }),
+      program({ jenis: "seminar", tutup: ts(BERAKHIR - 1), absenSampai: ts(BERAKHIR), berakhir: undefined }),
       program({ berakhir: "rusak" }),
     ];
     for (const p of penuh) {

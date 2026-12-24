@@ -4557,6 +4557,7 @@ export interface BarisInventaris {
   dihapusSaatAkunDihapus: "ya" | "tidak" | "sebagian" | "tidakBerlaku";
 }
 
+/** Untuk seminar, "program berakhir" berarti saat pendaftaran atau absennya ditutup, mana yang lebih akhir (8.9, A-219). */
 const DUA_TAHUN = "2 tahun setelah program berakhir";
 
 /** Inventaris data dan retensi (bagian 12); sumber kebijakan privasi. */
@@ -4596,7 +4597,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "pemilik, admin",
     kataKunci: ["jawaban pendaftaran"],
     istilahTeks: ["jawaban pendaftaran", "surat motivasi"],
-    retensi: "bimbel: 2 tahun setelah program berakhir; seminar: selama pendaftaran seminar ada",
+    retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
   {
@@ -4714,7 +4715,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "pemilik, admin",
     kataKunci: ["hadir seminar", "pendaftar.hadir", "pendaftar.coba", "kehadiran seminar"],
     istilahTeks: ["kehadiran seminar", "pendaftaran seminar", "percobaan kode"],
-    retensi: "selama pendaftaran seminar ada; ikut terhapus bersama pendaftaran",
+    retensi: `${DUA_TAHUN}; ikut terhapus bersama pendaftaran`,
     dihapusSaatAkunDihapus: "ya",
   },
   {
@@ -4761,7 +4762,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "pemilik, admin",
     kataKunci: ["jawaban", "jawabanBerkas", "jawaban formulir"],
     istilahTeks: ["jawaban formulir", "berkas yang kamu unggah"],
-    retensi: "bimbel: 2 tahun setelah program berakhir; seminar: selama pendaftaran seminar ada",
+    retensi: DUA_TAHUN,
     dihapusSaatAkunDihapus: "ya",
   },
   // Sertifikat terverifikasi (A-155): tidak ikut retensi 2 tahun.
@@ -4808,7 +4809,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     siapaMelihat: "pemilik",
     kataKunci: ["konsultasiSeminar", "seminar Konsultasi Jurusan"],
     istilahTeks: ["seminar yang membuka Konsultasi Jurusan", "catatan seminar Konsultasi Jurusan"],
-    retensi: "sampai akun dihapus, keluar dari seminar itu, atau dihapus panitia dari seminar itu",
+    retensi: `sampai akun dihapus, batal atau keluar dari seminar itu, dihapus panitia dari seminar itu, atau ${DUA_TAHUN}`,
     dihapusSaatAkunDihapus: "ya",
   },
   // Bukan data di server: draf isian formulir pendaftaran di peramban perangkat (localStorage), dihapus oleh klien. Umur 7 hari =

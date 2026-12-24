@@ -391,7 +391,7 @@ Masa simpan rekaman di portal yang dijanjikan kebijakan privasi: 12 bulan setela
 
 ## 12. Menghapus data peserta setelah masa simpan
 
-Masa simpan data peserta (foto, data pendaftaran dan jawaban berikut berkasnya, catatan internal, kunci keanggotaan, skor, absen, abstrak, koreksi poin, dan hadiah poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya.
+Masa simpan data peserta (foto, data pendaftaran dan jawaban berikut berkasnya, catatan internal, kunci keanggotaan, skor, absen, abstrak, koreksi poin, dan hadiah poin) adalah 2 tahun setelah program berakhir. Tentor dan fasilitator ikut aturan yang sama untuk data pendaftarannya. Untuk seminar, 2 tahun dihitung sejak pendaftaran atau absennya ditutup, mana yang lebih akhir.
 
 Cara yang tersedia di portal sekarang:
 
@@ -399,7 +399,7 @@ Cara yang tersedia di portal sekarang:
 - Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), **Hapus pendaftaran ini** untuk seminar dan pendaftaran lain dengan status apa pun (ketik HAPUS), atau **Hapus akun saya** (ketik HAPUS). Yang menghapus pendaftaran seminarnya ikut kehilangan catatan hadir dan sertifikatnya.
 - Yang tetap ada setelah itu: profil akun orang itu beserta data yang diisinya di Profil (nomor WhatsApp, username Instagram, jenis kelamin, alamat, tanggal lahir, pendidikan, minat) dan Foto Profil, sampai akunnya dihapus; rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
 
-> Penghapusan otomatis: fungsi `retensi` menghapus data peserta setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi, slot, dan bank soal tetap). Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
+> Penghapusan otomatis: fungsi `retensi` menghapus data peserta bimbel dan data pendaftar seminar setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi, slot, dan bank soal tetap). Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
 
 ## 13. Menyalin program ke tahun berikutnya
 

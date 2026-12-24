@@ -50,8 +50,9 @@ export interface OpsiHapusDataPendaftar {
  *
  * Bimbel: SEMUA data peserta per uid (`ENTRI_DATA_PESERTA`), foto seluruh program (termasuk foto yatim), pratinjau skor tryout program (`hapusOlahanProgram`), tiga penghitung diatur
  * ulang ke 0, lalu `dataDihapus` diisi (nilai pertama dipertahankan bila `program.dataDihapus` sudah terisi). Seminar: hanya
- * PII pendaftar (`ENTRI_PII_PENDAFTAR`, termasuk jawaban formulir kabar), berkas `foto/{pid}/` (berkas jawaban pendaftaran, A-128), dan
- * penghitung pendaftar. Keduanya menyapu seluruh berkas jawaban program (`jawaban/{pid}/`). `program` adalah isi dokumen program yang dibaca pemanggil;
+ * PII pendaftar (`ENTRI_PII_PENDAFTAR`, termasuk jawaban formulir kabar dan penunjuk Konsultasi Jurusan), berkas `foto/{pid}/`
+ * (berkas jawaban pendaftaran, A-128), dan penghitung pendaftar. Keduanya menyapu seluruh berkas jawaban program
+ * (`jawaban/{pid}/`). `program` adalah isi dokumen program yang dibaca pemanggil;
  * hanya `jenis` dan `dataDihapus` yang dipakai. Galat di tengah jalan dilempar tanpa mengisi `dataDihapus`, jadi panggilan
  * ulang melanjutkan. Aman diulang. Mengembalikan jumlah dokumen `pendaftar` (nilai `dihapus` keluaran callable).
  */
@@ -64,7 +65,7 @@ export async function hapusDataPendaftarProgram(
   const bimbel = program.jenis === "bimbel";
   const { hapusBerkasJawabanProgram, hapusDataUid, hapusFotoProgram, jalankanBerbatas, uidDataPendaftar, ENTRI_DATA_PESERTA, ENTRI_PII_PENDAFTAR } =
     await import("./kaskadeUid.js");
-  const { uid: uids, pendaftar } = await uidDataPendaftar(db, ref.id, { keanggotaan: bimbel, kegiatan: bimbel, jawaban: true });
+  const { uid: uids, pendaftar } = await uidDataPendaftar(db, ref.id, { keanggotaan: bimbel, kegiatan: bimbel, jawaban: true, penunjuk: !bimbel });
   const entri = bimbel ? ENTRI_DATA_PESERTA : ENTRI_PII_PENDAFTAR;
   const bucket = opsi.bucket === undefined ? {} : { bucket: opsi.bucket };
 
@@ -94,9 +95,9 @@ export async function hapusDataPendaftarProgram(
  * Bimbel: SEMUA data peserta per uid, sama dengan butir (b) `retensi`: `pendaftar`, `catatanInternal`, `keanggotaan` (bila
  * menunjuk program ini), `skor`, `absen`, `abstrak`, `koreksi`, `hadiah`, jawaban formulir, `coba`, dan foto. Tim pengajar
  * (`slot`), materi, bank soal, kolom pelaku, dan dokumen pertemuan tidak disentuh. Alasannya: `dataDihapus` yang terisi membuat
- * `retensi` melewati program ini, jadi data yang tidak dihapus di sini tidak akan pernah dibersihkan otomatis. Seminar: semantik
- * lama, hanya PII pendaftar (`pendaftar`, `catatanInternal`, foto, `keanggotaan`, jawaban formulir). Profil `pengguna/{uid}` milik
- * akun dan tidak disentuh (A-148).
+ * `retensi` melewati program ini, jadi data yang tidak dihapus di sini tidak akan pernah dibersihkan otomatis. Seminar: hanya
+ * PII pendaftar (`pendaftar`, `catatanInternal`, foto, `keanggotaan`, jawaban formulir, penunjuk Konsultasi Jurusan), sama dengan
+ * `retensi` (A-219). Profil `pengguna/{uid}` milik akun dan tidak disentuh (A-148).
  *
  * Penghitung program diatur ulang ke 0 dan `dataDihapus` diisi HANYA setelah semua uid selesai (nilai pertama dipertahankan
  * bila panggilan diulang); galat di tengah jalan melempar dan panggilan ulang melanjutkan. Pengguna yang sudah hilang tidak

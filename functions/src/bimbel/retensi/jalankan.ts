@@ -1,14 +1,15 @@
 /**
- * Pelaksana retensi (kontrak bagian 8.9, 12; amandemen A-08, A-77): menurunkan rekaman 12 bulan dan menghapus data peserta 24
- * bulan setelah program bimbel berakhir. Keputusan ada di `jadwalRetensi.ts` (murni); berkas ini membaca program, menjalankan
- * tindakan, dan mengumpulkan hasil. Jam dan `Firestore` disuntik, jadi tes bisa memajukan waktu tanpa menunggu.
+ * Pelaksana retensi (kontrak bagian 8.9, 12; amandemen A-08, A-77, A-219): menurunkan rekaman 12 bulan dan menghapus data
+ * peserta 24 bulan setelah program berakhir (seminar: hanya data pendaftarnya). Keputusan ada di `jadwalRetensi.ts` (murni);
+ * berkas ini membaca program, menjalankan tindakan, dan mengumpulkan hasil. Jam dan `Firestore` disuntik, jadi tes bisa
+ * memajukan waktu tanpa menunggu.
  *
- * - Program dibaca dengan query `jenis == 'bimbel'`, 200 per halaman (berhalaman supaya program ke-201 dan seterusnya tidak
- *   terlewat diam-diam), hanya kolom yang dibutuhkan keputusan; semuanya dibaca SEBELUM ada yang ditulis.
+ * - Program bimbel dan seminar dibaca 200 per halaman (berhalaman supaya program ke-201 dan seterusnya tidak terlewat
+ *   diam-diam), hanya kolom yang dibutuhkan keputusan; semuanya dibaca SEBELUM ada yang ditulis.
  * - Tiap program yang jatuh tempo diproses BERURUTAN. Butir (a) memakai `turunkanRekamanProgram` (kosongkan semua `linkRekaman`,
  *   isi `rekamanDiturunkan`); butir (b) memakai `hapusDataPendaftarProgram`, isi yang sama dengan `hapusPendaftarProgram`
- *   (semua entri per-uid `ENTRI_DATA_PESERTA` dan foto program, penghitung 0; TIDAK `slot`, `materi`, `bank_soal`) lalu mengisi
- *   `dataDihapus` HANYA setelah semuanya selesai.
+ *   (bimbel: semua entri per-uid `ENTRI_DATA_PESERTA`; seminar: `ENTRI_PII_PENDAFTAR`; foto program, penghitung 0; TIDAK `slot`,
+ *   `materi`, `bank_soal`) lalu mengisi `dataDihapus` HANYA setelah semuanya selesai.
  * - Idempoten: penanda `rekamanDiturunkan` dan `dataDihapus` membuat panggilan berikutnya tidak melakukan apa pun. Galat di
  *   tengah jalan membiarkan penanda kosong, jadi panggilan berikutnya (besok) melanjutkan.
  * - Kegagalan satu program tidak menghentikan program lain: galat dikumpulkan di `galat` dengan pesan TANPA data pribadi
@@ -19,7 +20,7 @@ import type { DocumentData, DocumentReference, Firestore, QueryDocumentSnapshot 
 import { hapusDataPendaftarProgram } from "../hapusPendaftar.js";
 import type { Bucket } from "../kaskadeUid.js";
 import { turunkanRekamanProgram } from "../program/turunkanRekaman.js";
-import { KOLEKSI } from "../skema.js";
+import { ENUM, KOLEKSI } from "../skema.js";
 import { KOLOM_RETENSI, tentukanTindakanRetensi, type TindakanRetensi } from "./jadwalRetensi.js";
 
 /** Paling banyak program per halaman query. */
@@ -39,7 +40,7 @@ export interface GalatRetensi {
 }
 
 export interface HasilRetensi {
-  /** Jumlah program bimbel yang dibaca dan dinilai (termasuk yang tidak jatuh tempo). */
+  /** Jumlah program bimbel dan seminar yang dibaca dan dinilai (termasuk yang tidak jatuh tempo). */
   diperiksa: number;
   /** Id program yang rekamannya diturunkan pada panggilan ini, urut id. */
   rekamanDiturunkan: string[];
@@ -76,12 +77,12 @@ async function programHilang(ref: DocumentReference<DocumentData>): Promise<bool
   }
 }
 
-/** Baca semua program bimbel (berhalaman) dan simpan yang jatuh tempo. Tidak menulis apa pun. */
+/** Baca semua program bimbel dan seminar (berhalaman) dan simpan yang jatuh tempo. Tidak menulis apa pun. */
 async function kumpulkanCalon(db: Firestore, sekarangMs: number, ukuran: number, hasil: HasilRetensi): Promise<Calon[]> {
   const calon: Calon[] = [];
   let kursor: QueryDocumentSnapshot<DocumentData> | undefined;
   for (;;) {
-    let kueri = db.collection(KOLEKSI.program).where("jenis", "==", "bimbel").select(...KOLOM_RETENSI).limit(ukuran);
+    let kueri = db.collection(KOLEKSI.program).where("jenis", "in", [...ENUM.jenisProgram]).select(...KOLOM_RETENSI).limit(ukuran);
     if (kursor !== undefined) kueri = kueri.startAfter(kursor);
     const halaman = await kueri.get();
     for (const d of halaman.docs) {

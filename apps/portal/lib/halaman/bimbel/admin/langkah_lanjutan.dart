@@ -29,7 +29,9 @@ String? alasanBelumLayakDihapus(ProgramBimbel p) {
   if (p.status != StatusProgram.selesai) {
     return 'Program yang bukan uji coba atau draf kosong hanya bisa dihapus setelah selesai dan datanya dibersihkan otomatis oleh sistem.';
   }
-  return 'Program sudah selesai, tetapi data pesertanya belum dibersihkan otomatis oleh sistem (sekitar ${Kontrak.retensiDataPesertaBulan} bulan setelah berakhir).';
+  // Seminar tidak punya tanggal berakhir; masa simpannya dihitung dari penutupan yang paling akhir (kontrak 8.9, A-219).
+  final sejak = p.bimbel ? 'berakhir' : 'pendaftaran atau absennya ditutup, mana yang lebih akhir';
+  return 'Program sudah selesai, tetapi data pesertanya belum dibersihkan otomatis oleh sistem (sekitar ${Kontrak.retensiDataPesertaBulan} bulan setelah $sejak).';
 }
 
 /// Langkah "Lanjutan": terbitkan, selesai, salin, data contoh, turunkan rekaman, dan hapus program.

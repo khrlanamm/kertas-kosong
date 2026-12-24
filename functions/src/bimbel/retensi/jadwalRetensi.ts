@@ -1,12 +1,13 @@
 /**
- * Keputusan retensi program bimbel (kontrak bagian 3, 8.9, 12; amandemen A-08, A-77). Modul MURNI: tanpa Firebase dan
+ * Keputusan retensi program (kontrak bagian 3, 8.9, 12; amandemen A-08, A-77, A-219). Modul MURNI: tanpa Firebase dan
  * tanpa jam global; waktu sekarang selalu disuntik lewat `sekarangMs`.
  *
- * Aturan (bagian 8.9): untuk program bimbel BUKAN uji dengan `berakhir` terisi dan status bukan `dihapus`,
- * (a) rekaman diturunkan bila sekarang >= `berakhir` + 12 bulan dan `rekamanDiturunkan` kosong;
- * (b) data peserta dihapus bila sekarang >= `berakhir` + 24 bulan dan `dataDihapus` kosong.
- * Status `draf`, `terbit`, dan `selesai` sama-sama diproses: yang menentukan hanya `berakhir`. Seminar tidak diproses
- * (tetap manual lewat `hapusPendaftarProgram`). Angka bulan dari `RETENSI` di `skema.ts`.
+ * Aturan (bagian 8.9): untuk program BUKAN uji dengan tanggal akhir terisi dan status bukan `dihapus`,
+ * (a) rekaman diturunkan bila sekarang >= akhir + 12 bulan dan `rekamanDiturunkan` kosong (bimbel saja);
+ * (b) data peserta dihapus bila sekarang >= akhir + 24 bulan dan `dataDihapus` kosong (bimbel dan seminar).
+ * Tanggal akhir bimbel adalah `berakhir`. Seminar tidak punya kolom itu: akhirnya yang paling akhir dari `tutup` (pendaftaran)
+ * dan `absenSampai` (absen). Status `draf`, `terbit`, dan `selesai` sama-sama diproses: yang menentukan hanya tanggalnya.
+ * Angka bulan dari `RETENSI` di `skema.ts`.
  *
  * Bulan dihitung menurut kalender UTC (bukan WIB; selisihnya paling banyak 7 jam di batas hari). Hari yang tidak ada di
  * bulan tujuan dipangkas ke hari terakhir bulan itu (29 Feb + 12 bulan = 28 Feb), tidak melimpah ke bulan berikutnya;
@@ -15,7 +16,7 @@
 import { RETENSI } from "../skema.js";
 
 /** Kolom dokumen program yang dibaca keputusan ini (untuk `select()` pada query pelaksana). */
-export const KOLOM_RETENSI = ["jenis", "uji", "status", "berakhir", "rekamanDiturunkan", "dataDihapus"] as const;
+export const KOLOM_RETENSI = ["jenis", "uji", "status", "berakhir", "tutup", "absenSampai", "rekamanDiturunkan", "dataDihapus"] as const;
 
 export interface MasukanRetensi {
   /** Isi dokumen program (boleh longgar atau rusak; tidak pernah melempar galat). */
@@ -74,23 +75,31 @@ function tidakAda(alasan: string): TindakanRetensi {
   return { turunkanRekaman: false, hapusDataPeserta: false, alasan };
 }
 
+/** Akhir seminar: yang paling akhir dari `tutup` dan `absenSampai`; null bila keduanya kosong atau tidak sah. */
+function akhirSeminar(program: Readonly<Record<string, unknown>>): number | null {
+  const waktu = [waktuMs(program.tutup), waktuMs(program.absenSampai)].filter((w): w is number => w !== null);
+  return waktu.length === 0 ? null : Math.max(...waktu);
+}
+
 /**
  * Tindakan retensi untuk satu program pada waktu `sekarangMs` (kontrak bagian 8.9). Tidak membaca jam global dan tidak pernah
  * melempar galat, juga untuk dokumen rusak (yang rusak dianggap tidak memenuhi syarat dan mendapat `alasan`).
  */
 export function tentukanTindakanRetensi({ program, sekarangMs }: MasukanRetensi): TindakanRetensi {
-  if (program === null || program === undefined || program.jenis !== "bimbel") return tidakAda("bukan program bimbel");
+  const bimbel = program?.jenis === "bimbel";
+  if (program === null || program === undefined || (!bimbel && program.jenis !== "seminar")) return tidakAda("bukan program bimbel atau seminar");
   if (program.uji === true) return tidakAda("program uji");
   if (program.status === "dihapus") return tidakAda("program sedang dihapus");
-  const berakhir = waktuMs(program.berakhir);
-  if (berakhir === null) return tidakAda("berakhir kosong atau tidak sah");
+  const akhir = bimbel ? waktuMs(program.berakhir) : akhirSeminar(program);
+  const tanpaAkhir = bimbel ? "berakhir kosong atau tidak sah" : "tanpa tanggal akhir";
+  if (akhir === null) return tidakAda(tanpaAkhir);
   if (!Number.isFinite(sekarangMs)) return tidakAda("waktu sekarang tidak sah");
 
-  const batasRekaman = tambahMsBulan(berakhir, RETENSI.rekamanBulan);
-  const batasData = tambahMsBulan(berakhir, RETENSI.dataPesertaBulan);
-  if (!Number.isFinite(batasRekaman) || !Number.isFinite(batasData)) return tidakAda("berakhir kosong atau tidak sah");
+  const batasRekaman = tambahMsBulan(akhir, RETENSI.rekamanBulan);
+  const batasData = tambahMsBulan(akhir, RETENSI.dataPesertaBulan);
+  if (!Number.isFinite(batasRekaman) || !Number.isFinite(batasData)) return tidakAda(tanpaAkhir);
 
-  const turunkanRekaman = sekarangMs >= batasRekaman && !terisi(program.rekamanDiturunkan);
+  const turunkanRekaman = bimbel && sekarangMs >= batasRekaman && !terisi(program.rekamanDiturunkan);
   const hapusDataPeserta = sekarangMs >= batasData && !terisi(program.dataDihapus);
   if (turunkanRekaman || hapusDataPeserta) return { turunkanRekaman, hapusDataPeserta };
   // Tidak ada yang jatuh tempo: yang tersisa belum waktunya, atau semuanya sudah dilaksanakan.

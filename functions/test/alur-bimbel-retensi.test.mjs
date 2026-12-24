@@ -1,4 +1,4 @@
-// Tes alur retensi (kontrak bagian 3, 8.0, 8.3, 8.9, 8.10, 8.11, 12; amandemen A-08, A-56, A-77): pelaksana `jalankanRetensi`
+// Tes alur retensi (kontrak bagian 3, 8.0, 8.3, 8.9, 8.10, 8.11, 12; amandemen A-08, A-56, A-77, A-219): pelaksana `jalankanRetensi`
 // dan pengendali `pengendali` dipanggil langsung dengan jam disuntik (tanpa menunggu 12 atau 24 bulan) dan Admin SDK yang
 // terhubung ke emulator Firestore dan Storage. Butuh emulator auth, firestore, functions, dan storage:
 //   npm run build && firebase emulators:exec --project demo-kertas-kosong --only auth,firestore,functions,storage \
@@ -25,6 +25,7 @@ const BUCKET = `${PROYEK}.appspot.com`;
 const SEKARANG = Date.parse("2029-06-15T03:00:00.000Z");
 const BERAKHIR_11 = Date.parse("2028-07-15T00:00:00.000Z"); // 11 bulan sebelum SEKARANG: belum 12 bulan
 const BERAKHIR_13 = Date.parse("2028-05-15T00:00:00.000Z"); // 13 bulan: rekaman saja
+const BERAKHIR_23 = Date.parse("2027-07-15T00:00:00.000Z"); // 23 bulan: data peserta belum
 const BERAKHIR_25 = Date.parse("2027-05-15T00:00:00.000Z"); // 25 bulan: rekaman dan data peserta
 const BERAKHIR_30 = Date.parse("2026-12-15T00:00:00.000Z"); // 30 bulan
 
@@ -722,6 +723,84 @@ describe("butir (b): data peserta dihapus 24 bulan setelah program berakhir", ()
 });
 
 // ---------------------------------------------------------------------------------------------
+// Butir (b) untuk seminar
+// ---------------------------------------------------------------------------------------------
+
+/** Seminar contoh: selesai, tidak uji, pendaftarannya ditutup 25 bulan sebelum SEKARANG. */
+const dokSeminar = (patch = {}) => ({ jenis: "seminar", judul: "Seminar Contoh", status: "selesai", uji: false, tutup: T(BERAKHIR_25), jumlahPendaftar: 2, ...patch });
+
+/** Pendaftar seminar dengan semua yang bisa menempel padanya: pendaftar (beserta hadir), catatan internal, jawaban formulir, dan penunjuk Konsultasi Jurusan. */
+const opsPendaftarSeminar = (pid, uid) => [
+  [`program/${pid}/pendaftar/${uid}`, { ...dokPendaftar(pid, uid), jenis: "seminar", kelas: null, hadir: { pada: T(BERAKHIR_25), cara: "qr", olehUid: null } }],
+  [`program/${pid}/catatanInternal/${uid}`, { ...DASAR.catatan, uid }],
+  [`program/${pid}/jawaban/f_${uid}`, { uid, kabarId: "f", isian: { asal: { teks: "Jawaban contoh" } }, dikirim: T(BERAKHIR_25), diperbarui: T(BERAKHIR_25) }],
+  [`konsultasiSeminar/${uid}`, { programId: pid, diperbarui: T(BERAKHIR_25) }],
+];
+
+describe("butir (b) seminar: data pendaftar dihapus 24 bulan setelah pendaftaran atau absennya ditutup (A-219)", () => {
+  test("seminar 25 bulan: semua data pendaftarnya hilang; seminar yang belum 24 bulan dan data bimbel orang yang sama utuh", async () => {
+    const [lama, baru, bimbel] = ["ret-m-lama", "ret-m-baru", "ret-m-bimbel"];
+    const [a, b] = ["uid-ret-m-a", "uid-ret-m-b"];
+    await tulisBanyak([
+      [`program/${lama}`, dokSeminar()],
+      // Pendaftarannya ditutup 25 bulan lalu, tetapi absennya baru ditutup 23 bulan lalu.
+      [`program/${baru}`, dokSeminar({ absenSampai: T(BERAKHIR_23), absenDibuka: false, bukaKe: 1 })],
+      ...opsProgram(bimbel, { status: "terbit", berakhir: T(SEKARANG + 30 * HARI), jumlahPendaftar: 1 }),
+      ...opsPeserta(bimbel, a),
+      ...opsPendaftarSeminar(lama, a),
+      ...opsPendaftarSeminar(baru, a),
+      ...opsPendaftarSeminar(lama, b),
+      // Penunjuk `a` menunjuk seminar yang belum jatuh tempo (terakhir menang), penunjuk `b` seminar yang jatuh tempo.
+      [`konsultasiSeminar/${a}`, { programId: baru, diperbarui: T(BERAKHIR_23) }],
+      // Penunjuk milik orang yang sudah membatalkan pendaftarannya (tanpa pendaftar).
+      ["konsultasiSeminar/uid-ret-m-batal", { programId: lama, diperbarui: T(BERAKHIR_25) }],
+      [`pengguna/${b}`, { ...PROFIL, ...SALINAN_PROFIL }],
+    ]);
+    await Promise.all([unggahFoto(bimbel, a), unggahFoto(lama, a), unggahFoto(lama, b), unggahFoto(lama, "uid-ret-m-yatim"), unggahFoto(baru, a)]);
+    const sebelum = await potretSemua();
+
+    const hasil = await jalankan();
+    assert.deepEqual(hasil, { diperiksa: 3, rekamanDiturunkan: [], dataDihapus: [lama], galat: [] });
+
+    for (const nama of ["pendaftar", "catatanInternal", "jawaban"]) assert.deepEqual(await koleksi(`program/${lama}/${nama}`), [], `${nama} seminar lama`);
+    assert.equal(await jumlahFoto(lama), 0, "berkas jawaban pendaftaran ikut hilang, termasuk yang yatim");
+    const program = await baca(`program/${lama}`);
+    assert.ok(program.dataDihapus, "dataDihapus terisi");
+    assert.equal(program.jumlahPendaftar, 0);
+    assert.equal(program.rekamanDiturunkan, undefined, "seminar tidak punya rekaman");
+    assert.equal("jumlahTentor" in program, false, "seminar tidak mendapat penghitung bimbel");
+    assert.equal(program.status, "selesai", "status tidak berubah");
+
+    // Yang berubah hanya milik seminar lama dan penunjuk yang menunjuknya.
+    const berubah = selisih(sebelum, await potretSemua());
+    const penunjukLama = [`konsultasiSeminar/${b}`, "konsultasiSeminar/uid-ret-m-batal"];
+    const milikLama = (j) => j === `program/${lama}` || j.startsWith(`program/${lama}/`) || j.startsWith(`storage:foto/${lama}/`) || penunjukLama.includes(j);
+    assert.deepEqual(berubah.filter((j) => !milikLama(j)), [], "tidak ada data lain yang tersentuh");
+    for (const jalur of penunjukLama) assert.equal(await ada(jalur), false, `penunjuk ke seminar lama ikut hilang: ${jalur}`);
+    assert.deepEqual(await jejakPeserta(bimbel, a), JEJAK_ADA, "keanggotaan dan data bimbel orang yang sama utuh");
+
+    // Panggilan kedua tidak menulis apa pun.
+    const potret = await potretSemua();
+    assert.deepEqual(await jalankan(), { diperiksa: 3, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
+    assert.deepEqual(await potretSemua(), potret);
+  });
+
+  test("seminar uji, sedang dihapus, dan tanpa tanggal akhir tidak disentuh walau sudah lama", async () => {
+    const id = ["ret-m-uji", "ret-m-dihapus", "ret-m-kosong"];
+    await tulisBanyak([
+      [`program/${id[0]}`, dokSeminar({ uji: true, tutup: T(BERAKHIR_30) })],
+      [`program/${id[1]}`, dokSeminar({ status: "dihapus", tutup: T(BERAKHIR_30) })],
+      // `berakhir` bukan kolom seminar: tidak dipakai sebagai pengganti.
+      [`program/${id[2]}`, dokSeminar({ tutup: null, berakhir: T(BERAKHIR_30) })],
+      ...id.flatMap((pid, i) => opsPendaftarSeminar(pid, `uid-ret-m-lewat-${i}`)),
+    ]);
+    const sebelum = await potretSemua();
+    assert.deepEqual(await jalankan(), { diperiksa: 3, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
+    assert.deepEqual(await potretSemua(), sebelum);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
 // Program yang tidak disentuh
 // ---------------------------------------------------------------------------------------------
 
@@ -735,14 +814,10 @@ describe("program yang tidak disentuh", () => {
     assert.deepEqual(await potretSemua(), sebelum, "seluruh Firestore dan Storage tidak berubah");
   });
 
-  test("program uji, seminar, program sedang dihapus, dan berakhir kosong atau tidak sah: tidak ada yang berubah walau sudah 30 bulan", async () => {
-    const seminar = { jenis: "seminar", judul: "Seminar Contoh", status: "selesai", uji: false, tutup: T(BERAKHIR_30), berakhir: T(BERAKHIR_30), jumlahPendaftar: 1 };
+  test("program uji, program sedang dihapus, dan berakhir kosong atau tidak sah: tidak ada yang berubah walau sudah 30 bulan", async () => {
     await tulisBanyak([
       ...opsProgram("ret-n-uji", { uji: true, berakhir: T(BERAKHIR_30), status: "terbit" }),
       ...opsPeserta("ret-n-uji", "uid-ret-n-uji"),
-      ["program/ret-n-seminar", seminar],
-      ["program/ret-n-seminar/pendaftar/uid-ret-n-seminar", { ...DASAR.pendaftarPeserta, uid: "uid-ret-n-seminar", programId: "ret-n-seminar", jenis: "seminar" }],
-      ["pengguna/uid-ret-n-seminar", { ...PROFIL, ...SALINAN_PROFIL }],
       ...opsProgram("ret-n-dihapus", { status: "dihapus", berakhir: T(BERAKHIR_30) }),
       ...opsPeserta("ret-n-dihapus", "uid-ret-n-dihapus"),
       ...opsProgram("ret-n-kosong", { berakhir: null }),
@@ -752,12 +827,11 @@ describe("program yang tidak disentuh", () => {
       ...opsProgram("ret-n-nan", { berakhir: Number.NaN }),
     ]);
     await unggahFoto("ret-n-uji", "uid-ret-n-uji");
-    await unggahFoto("ret-n-seminar", "uid-ret-n-seminar");
     await unggahFoto("ret-n-dihapus", "uid-ret-n-dihapus");
     const sebelum = await potretSemua();
 
     const hasil = await jalankan();
-    // Query hanya mengambil jenis bimbel: seminar tidak ikut diperiksa; tujuh program bimbel lainnya diperiksa dan dilewati.
+    // Ketujuh program diperiksa dan dilewati.
     assert.deepEqual(hasil, { diperiksa: 7, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
     assert.deepEqual(await potretSemua(), sebelum, "seluruh Firestore dan Storage tidak berubah");
   });
@@ -979,6 +1053,18 @@ describe("halaman query program", () => {
     assert.deepEqual(await jalankan({ ukuranHalaman: 1 }), { diperiksa: 3, rekamanDiturunkan: [id[2]], dataDihapus: [id[2]], galat: [] });
   });
 
+  test("bimbel dan seminar bercampur: tiap program dibaca tepat sekali pada ukuran halaman apa pun; jenis lain tidak dibaca", async () => {
+    // Id berselang-seling supaya batas halaman jatuh di antara dua jenis.
+    const id = Array.from({ length: 7 }, (_, i) => `ret-h3-${i + 1}`);
+    const jatuhTempo = id.filter((_, i) => i % 2 === 1);
+    await tulisBanyak([
+      ...id.flatMap((pid, i) => (i % 2 === 0 ? opsProgram(pid, { berakhir: T(BERAKHIR_11) }, { pertemuan: false }) : [[`program/${pid}`, dokSeminar()]])),
+      ["program/ret-h3-lain", { jenis: "lomba", status: "selesai", tutup: T(BERAKHIR_30), berakhir: T(BERAKHIR_30) }],
+    ]);
+    assert.deepEqual(await jalankan({ ukuranHalaman: 2 }), { diperiksa: 7, rekamanDiturunkan: [], dataDihapus: jatuhTempo, galat: [] });
+    for (const ukuran of [1, 3, 6, 7, 8]) assert.equal((await jalankan({ ukuranHalaman: ukuran })).diperiksa, 7, `ukuran ${ukuran}`);
+  });
+
   test("tanpa program sama sekali: hasil kosong", async () => {
     assert.deepEqual(await jalankan(), { diperiksa: 0, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
   });
@@ -1167,9 +1253,9 @@ describe("skala", () => {
     t.diagnostic(`30 program diproses dalam ${detik.toFixed(1)} detik`);
 
     assert.deepEqual(hasil, {
-      diperiksa: 28,
+      diperiksa: 30,
       rekamanDiturunkan: idUrut(...hanyaRekaman, ...rekamanDanData),
-      dataDihapus: idUrut(...rekamanDanData),
+      dataDihapus: idUrut(...rekamanDanData, ...seminar),
       galat: [],
     });
     assert.ok(detik < 180, `30 program harus selesai dalam waktu wajar, bukan ${detik.toFixed(1)} detik`);
@@ -1188,10 +1274,10 @@ describe("skala", () => {
       assert.deepEqual(await jejakPeserta(pid, `uid-${pid}`), { ...JEJAK_ADA, foto: false }, `${pid} tidak disentuh`);
       assert.equal((await baca(`program/${pid}/pertemuan/A_pu_1`)).linkRekaman, LINK.A_pu_1, `${pid} rekaman tetap`);
     }
-    assert.equal((await koleksi("program")).filter((d) => d.dataDihapus !== undefined).length, 10);
+    assert.equal((await koleksi("program")).filter((d) => d.dataDihapus !== undefined).length, 12);
     assert.equal((await koleksi("program")).filter((d) => d.rekamanDiturunkan !== undefined).length, 20);
 
     // Ulang: tidak ada yang tersisa.
-    assert.deepEqual(await jalankan(), { diperiksa: 28, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
+    assert.deepEqual(await jalankan(), { diperiksa: 30, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
   });
 });
