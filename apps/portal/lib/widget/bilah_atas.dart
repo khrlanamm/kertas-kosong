@@ -21,6 +21,13 @@ Widget? tombolBerandaBilaPerlu(BuildContext context, {String tujuan = Rute.beran
 class MenuAkun extends ConsumerWidget {
   const MenuAkun({super.key});
 
+  /// Buka halaman akun di atas halaman ini, kecuali halaman itu sendiri yang sedang tampil: halaman kedua yang sama menutupi isian
+  /// yang belum disimpan dan membuat Kembali harus ditekan dua kali.
+  static void _buka(BuildContext context, String rute) {
+    final router = GoRouter.of(context);
+    if (router.state.uri.path != rute) router.push(rute);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => Row(mainAxisSize: MainAxisSize.min, children: [const LoncengKabar(), _menu(context, ref)]);
 
@@ -37,11 +44,11 @@ class MenuAkun extends ConsumerWidget {
           case 'tryout':
             context.go(Rute.ujian);
           case 'profil':
-            context.push(Rute.profil);
+            _buka(context, Rute.profil);
           case 'sertifikat':
-            context.push(Rute.sertifikat);
+            _buka(context, Rute.sertifikat);
           case 'dataSaya':
-            context.push(Rute.dataSaya);
+            _buka(context, Rute.dataSaya);
           case 'admin':
             context.go(Rute.adminProgram);
           case 'keluar':

@@ -301,6 +301,18 @@ void main() {
     }
   });
 
+  testWidgets('menu Akun > Profil di halaman Profil: tidak membuka halaman kedua, isian tetap', (tester) async {
+    final h = await _pasang(tester);
+    await _isi(tester, 'profil-instagram', 'akun.baru');
+    await _menuAkun(tester, 'Profil');
+    expect(h.router.routerDelegate.currentConfiguration.matches, hasLength(1));
+    expect(find.text('akun.baru'), findsOneWidget);
+
+    await _menuAkun(tester, 'Data saya');
+    expect(_lokasi(h.router), '/data-saya');
+    expect(h.router.routerDelegate.currentConfiguration.matches, hasLength(2));
+  });
+
   testWidgets('hapus akun membuka blok Hapus akun saya di Data saya, tanpa dialog dan tanpa memanggil fungsi', (tester) async {
     final h = await _pasang(tester);
     expect(find.textContaining('Penghapusannya ada di halaman Data saya'), findsOneWidget);
