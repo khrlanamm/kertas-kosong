@@ -423,6 +423,27 @@ void main() {
       expect(h.sertifikat.verifikasiDibaca, [_kode]);
     });
 
+    testWidgets('pembaca layar: tiap baris satu simpul berisi label dan isinya, bukan kolom isian kosong', (tester) async {
+      await _pasang(tester, awal: '/v/$_kode', masuk: false, verifikasi: {_kode: _verifikasiSah}, tinggi: 1600);
+      final terbaca = [
+        for (final n in find.semantics.byPredicate((n) => !n.isMergedIntoParent).evaluate())
+          if (n.getSemanticsData() case final d when !d.flagsCollection.isTextField) d.label,
+      ];
+      expect(
+        terbaca,
+        containsAll([
+          'Nomor\n001/KK/2027',
+          'Nama\nSiti Aminah',
+          'Peran\nPeserta',
+          'Program\nBimbel Ayo Kuliah 2027',
+          'Periode\n1 Februari 2027 – 30 April 2027',
+          'Keterangan\nKehadiran 12 pertemuan',
+          'Tanggal terbit\n3 Mei 2027',
+          'Kode\n7K3M-9QX2-HC5V',
+        ]),
+      );
+    });
+
     testWidgets('dicabut: status dan tanggal dicabut, tanpa alasan', (tester) async {
       const dicabut = Verifikasi(kode: _kode, nomor: '001/KK/2027', nama: 'Siti Aminah', terbit: '2027-05-03', status: StatusSertifikat.dicabut);
       await _pasang(tester, awal: '/v/$_kode', masuk: false, verifikasi: {_kode: dicabut.salinDicabut(DateTime.utc(2027, 5, 6, 2))});

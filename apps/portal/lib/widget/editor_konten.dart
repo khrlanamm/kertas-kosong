@@ -223,6 +223,21 @@ class _Alat extends StatelessWidget {
   );
 }
 
+const String _teksBantuanFormat =
+    'Tebal: **teks**\n'
+    'Miring: *teks*\n'
+    'Daftar: baris diawali "- " atau "1. "\n'
+    'Baris baru: tekan Enter dua kali untuk paragraf baru.\n\n'
+    'Rumus dalam kalimat: \$\\frac{3}{4}\$, \$x^2\$, \$\\sqrt{2}\$, \$\\pi r^2\$\n'
+    'Rumus di baris sendiri: \$\$x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}\$\$\n'
+    'Pangkat dan indeks: \$a^{n+1}\$, \$x_1\$\n'
+    'Lainnya: \\times \\div \\leq \\geq \\neq \\cdot \\angle \\degree\n\n'
+    'Tabel:\n'
+    '| Tahun | Jumlah |\n'
+    '|---|---|\n'
+    '| 2024 | 120 |\n\n'
+    'Gambar (grafik, diagram): tekan tombol Gambar. Ukuran maksimal 2 MB.';
+
 Future<void> bantuanFormat(BuildContext context) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
@@ -230,21 +245,8 @@ Future<void> bantuanFormat(BuildContext context) => showDialog<void>(
     content: const SizedBox(
       width: 520,
       child: SingleChildScrollView(
-        child: SelectableText(
-          'Tebal: **teks**\n'
-          'Miring: *teks*\n'
-          'Daftar: baris diawali "- " atau "1. "\n'
-          'Baris baru: tekan Enter dua kali untuk paragraf baru.\n\n'
-          'Rumus dalam kalimat: \$\\frac{3}{4}\$, \$x^2\$, \$\\sqrt{2}\$, \$\\pi r^2\$\n'
-          'Rumus di baris sendiri: \$\$x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}\$\$\n'
-          'Pangkat dan indeks: \$a^{n+1}\$, \$x_1\$\n'
-          'Lainnya: \\times \\div \\leq \\geq \\neq \\cdot \\angle \\degree\n\n'
-          'Tabel:\n'
-          '| Tahun | Jumlah |\n'
-          '|---|---|\n'
-          '| 2024 | 120 |\n\n'
-          'Gambar (grafik, diagram): tekan tombol Gambar. Ukuran maksimal 2 MB.',
-        ),
+        // semanticsLabel: di web, SelectableText tanpa itu tidak terbaca pembaca layar.
+        child: SelectableText(_teksBantuanFormat, semanticsLabel: _teksBantuanFormat),
       ),
     ),
     actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup'))],

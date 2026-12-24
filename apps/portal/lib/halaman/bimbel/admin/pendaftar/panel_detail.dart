@@ -301,7 +301,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
               children: [
                 Text(r.label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: Warna.teksRedup)),
                 const SizedBox(height: 2),
-                SelectableText(r.isi, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teks)),
+                SelectableText(r.isi, semanticsLabel: r.isi, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teks)),
                 if (r.berkas != null) ...[
                   const SizedBox(height: Jarak.s1),
                   TombolBerkasPendaftaran(programId: widget.programId, qid: r.berkas!, uid: uid, judul: r.label),

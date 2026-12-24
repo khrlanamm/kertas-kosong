@@ -158,6 +158,11 @@ void main() {
     });
   }
 
+  testWidgets('konfirmasiKetikGulir: pembaca layar membacakan kata yang harus diketik', (tester) async {
+    await _bukaDialog(tester, _kasus.first.buka, []);
+    expect(find.semantics.byLabel('Ketik KELUAR untuk melanjutkan.'), findsOne);
+  });
+
   group('konfirmasiKetik dengan judul program sebagai kata', () {
     const judul = 'Bimbel UTBK Angkatan Contoh';
     Future<bool> buka(BuildContext c) => konfirmasiKetik(c, judul: 'Hapus program?', isi: 'Isi dialog.', ya: 'Hapus program', kata: judul);

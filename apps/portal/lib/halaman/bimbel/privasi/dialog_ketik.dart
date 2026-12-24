@@ -48,7 +48,8 @@ class _DialogKetikGulirState extends State<_DialogKetikGulir> {
       children: [
         Text(widget.isi),
         const SizedBox(height: Jarak.s4),
-        SelectableText.rich(
+        // Bukan SelectableText: kata ini harus diketik, dan di web teks yang bisa dipilih tidak terbaca pembaca layar.
+        Text.rich(
           TextSpan(
             children: [
               const TextSpan(text: 'Ketik '),

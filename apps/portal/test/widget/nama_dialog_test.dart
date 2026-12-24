@@ -81,7 +81,8 @@ void main() {
       const orang = Pengguna(uid: 's1', nama: 'Budi Siswa', email: 'budi@contoh.id', peran: Peran.siswa);
       await _pasang(tester, (c) => tampilkanDetailPengguna(c, const BarisPengguna(pengguna: orang)), ponsel: ponsel);
       expect(_dialogBernama('Budi Siswa'), findsOne);
-      expect(find.semantics.byLabel('Belum pernah mendaftar program.'), findsOne);
+      expect(find.semantics.byLabel('Email'), findsOne);
+      expect(find.semantics.byLabel('budi@contoh.id'), findsOne);
     });
 
     testWidgets('pemilih orang memakai judulnya ($layar)', (tester) async {

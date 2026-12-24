@@ -120,17 +120,20 @@ class _Baris extends StatelessWidget {
   final String isi;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Jarak.s3),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: Warna.teksRedup)),
-        const SizedBox(height: 2),
-        SelectableText(isi.trim().isEmpty ? '-' : isi, style: Theme.of(context).textTheme.bodyMedium),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final teks = isi.trim().isEmpty ? '-' : isi;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Jarak.s3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: Warna.teksRedup)),
+          const SizedBox(height: 2),
+          SelectableText(teks, semanticsLabel: teks, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
 }
 
 /// Avatar akun: Foto Profil terbaru dari [fotoPenggunaProvider] (dimuat saat pertama tampil, hanya bila `adaFoto`), atau

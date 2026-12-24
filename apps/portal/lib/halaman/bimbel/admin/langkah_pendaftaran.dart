@@ -382,7 +382,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
         Container(
           padding: const EdgeInsets.all(Jarak.s3),
           decoration: BoxDecoration(color: Warna.tinta50, border: Border.all(color: Warna.garis), borderRadius: Sudut.rSedang),
-          child: SelectableText(teks, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.tinta900)),
+          child: SelectableText(teks, semanticsLabel: teks, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.tinta900)),
         ),
         const SizedBox(height: Jarak.s2),
         Align(
