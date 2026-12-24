@@ -65,28 +65,33 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     if (router != null) router.go(Rute.adminProgramEditor(widget.programId, langkah: 'struktur'));
   }
 
+  /// [sebutan] sel di judul pemilih, mis. "tentor kelas A, Penalaran Umum".
   Future<void> _pilih(
     ProgramBimbel p,
     SelMatriks sel,
     String mapelId,
-    String judul,
+    String sebutan,
     List<SlotPenempatan> urut,
     List<KandidatPenempatan> kandidat,
     List<PendaftarProgram> pendaftar,
   ) async {
     if (sel.slotIds.isEmpty) return;
     final dasar = _papan.dasar; // Isi server bisa berganti selagi pemilih terbuka.
-    final tersedia = kandidatTersedia(urut, kandidat, (slotId: sel.slotIds.first, peran: sel.jenis));
-    final calon = [for (final k in tersedia) if (!sel.uid.contains(k.uid)) k];
+    final target = (slotId: sel.slotIds.first, peran: sel.jenis);
+    // Fasilitator yang baru memegang sebagian kelas mapelnya boleh dipilih lagi untuk semua kelasnya.
+    final sudahDiSel = !sel.seragam && sel.uid.length == 1 ? const <String>[] : sel.uid;
+    final calon = [for (final k in kandidatTersedia(urut, kandidat, target)) if (!sudahDiSel.contains(k.uid)) k];
     final menunggu = pendaftar.where((d) => d.peran.nilai == sel.jenis && d.status == StatusPendaftar.menunggu).length;
-    final peranLabel = PeranProgram.dari(sel.jenis).label;
+    final peran = PeranProgram.dari(sel.jenis).label.toLowerCase();
+    final adaDiterima = kandidat.any((k) => k.peran == sel.jenis && k.status == 'diterima');
     final uid = await pilihOrangPenempatan(
       context,
-      judul: sel.uid.length > 1 ? 'Tambah $peranLabel untuk $judul' : 'Pilih $peranLabel untuk $judul',
+      judul: '${sel.uid.length > 1 ? 'Tambah' : 'Pilih'} $sebutan',
       mapelId: mapelId,
       program: p,
       kandidat: calon,
-      peranLabel: peranLabel,
+      sudahDitempatkan: kandidatSudahDitempatkan(urut, kandidat, target),
+      pesanKosong: adaDiterima ? 'Semua $peran yang diterima sudah ditempatkan.' : 'Belum ada $peran yang diterima. Terima pendaftarnya di langkah Pendaftar.',
       jumlahMenunggu: menunggu,
     );
     if (uid == null || !mounted) return;
@@ -193,8 +198,11 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     ],
   );
 
-  /// Baris mapel yang masih punya sel kosong (slot ada, belum ada orang).
-  static bool _kosong(BarisMatriks b) => b.sel.any((s) => s.slotIds.isNotEmpty && s.uid.isEmpty);
+  /// Sel yang semua slotnya sudah punya orang.
+  bool _terisi(SelMatriks s) => s.slotIds.isNotEmpty && s.slotIds.every((id) => isiPeran(_papan.isi[id]!, s.jenis).isNotEmpty);
+
+  /// Baris mapel yang masih punya sel belum terisi. Sel tanpa slot tidak dihitung.
+  bool _kosong(BarisMatriks b) => b.sel.any((s) => s.slotIds.isNotEmpty && !_terisi(s));
 
   /// Baris mapel yang punya sel belum disimpan.
   bool _diubah(BarisMatriks b) => b.sel.any(_papan.selBerubah);
@@ -211,8 +219,12 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     );
   }
 
-  Widget _hitungan(HasilPenempatan hasil, int targetTentor, int targetFasilitator) {
-    Widget chip(String teks, bool lengkap) {
+  /// Yang dihitung sel yang terisi, bukan orang: satu orang boleh memegang beberapa sel (A-65).
+  Widget _hitungan(List<BarisMatriks> baris) {
+    Widget chip(String label, String peran) {
+      final sel = [for (final b in baris) for (final s in b.sel) if (s.jenis == peran && s.slotIds.isNotEmpty) s];
+      final terisi = sel.where(_terisi).length;
+      final lengkap = terisi == sel.length;
       final nada = lengkap ? Nada.sukses : Nada.peringatan;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: Jarak.s2),
@@ -222,7 +234,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
           children: [
             Icon(lengkap ? Icons.check_circle_outline : Icons.pending_outlined, size: 18, color: nada.ikon),
             const SizedBox(width: Jarak.s2),
-            Flexible(child: Text(teks, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: nada.teks, fontWeight: FontWeight.w700))),
+            Flexible(child: Text('$label $terisi/${sel.length}', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: nada.teks, fontWeight: FontWeight.w700))),
           ],
         ),
       );
@@ -232,8 +244,8 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
       spacing: Jarak.s2,
       runSpacing: Jarak.s2,
       children: [
-        chip('Tentor ${hasil.hitungTentor}/$targetTentor', hasil.hitungTentor == targetTentor),
-        chip('Fasilitator ${hasil.hitungFasilitator}/$targetFasilitator', hasil.hitungFasilitator == targetFasilitator),
+        chip('Tentor', Kontrak.peranTentor),
+        chip('Fasilitator', Kontrak.peranFasilitator),
       ],
     );
   }
@@ -273,7 +285,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
               nomor: peta[uid] == null ? null : nomorPilihan(peta[uid]!, mapel),
             ),
         ],
-        padaPilih: () => _pilih(p, s, mapel, '$judul, $namaMapel', urut, kandidat, pendaftar),
+        padaPilih: () => _pilih(p, s, mapel, tentor ? 'tentor kelas ${s.kelas}, $namaMapel' : 'fasilitator $namaMapel', urut, kandidat, pendaftar),
         padaHapus: (uid) => _hapus(s, uid),
       );
     }
@@ -407,9 +419,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     final kandidat = kandidatDari(pendaftar, slot);
     final nama = {for (final k in kandidat) k.uid: k.nama};
     final bacaSaja = programBacaSaja(p);
-    final targetTentor = urut.length;
-    final targetFasilitator = mapelUnik(urut).length;
-    final hasil = periksaPenempatan(slot: urut, kandidat: kandidat, targetTentor: targetTentor, targetFasilitator: targetFasilitator);
+    final hasil = periksaPenempatan(slot: urut, kandidat: kandidat);
     final adaKeras = hasil.peringatan.any((x) => !x.lunak);
     final aktif = !bacaSaja && !_sibuk;
     final matriksBaris = matriks(urut, kelasUrut: kelasUrut, mapelUrut: mapelUrut);
@@ -445,7 +455,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
                 const Spanduk(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Penempatan hanya bisa dibaca.'),
                 const SizedBox(height: Jarak.s4),
               ],
-              _hitungan(hasil, targetTentor, targetFasilitator),
+              _hitungan(matriksBaris),
               const SizedBox(height: Jarak.s4),
               PanelPeringatanPenempatan(peringatan: hasil.peringatan, ramah: ramah),
               const SizedBox(height: Jarak.s4),

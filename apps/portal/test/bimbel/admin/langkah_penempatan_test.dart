@@ -298,7 +298,8 @@ void main() {
     testWidgets('pemilih menampilkan kandidat diterima, cocok preferensi dulu, dan bisa dicari', (tester) async {
       await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
       await ketukDi(tester, pilihSel('A_pk'));
-      expect(dalamDialog(find.text('Pilih Tentor untuk Tentor kelas A, Pengetahuan Kuantitatif')), findsOneWidget);
+      expect(dalamDialog(find.text('Pilih tentor kelas A, Pengetahuan Kuantitatif')), findsOneWidget);
+      expect(find.text('Sudah ditempatkan'), findsNothing, reason: 'belum ada yang ditempatkan');
       expect(kandidat('budi'), findsOneWidget);
       expect(kandidat('dedi'), findsOneWidget);
       expect(kandidat('citra'), findsOneWidget);
@@ -322,7 +323,7 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
     });
 
-    testWidgets('memilih tentor menandai sel, menaikkan penghitung, dan mengunci orang itu di slot lain', (tester) async {
+    testWidgets('memilih tentor menandai sel dan menaikkan penghitung; untuk sel lain orang itu terpisah di bawah', (tester) async {
       await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
       await pilihOrang(tester, 'A_pk', 'dedi');
       expect(find.byKey(const ValueKey('orang-A_pk-dedi')), findsOneWidget);
@@ -330,11 +331,105 @@ void main() {
       expect(find.text('Belum disimpan'), findsOneWidget, reason: 'hanya sel yang diubah yang bertanda');
       expect(find.text('Belum disimpan (1 sel)'), findsOneWidget);
       expect(aktif(tester, 'Simpan penempatan'), isTrue);
-      // Tombol sel berubah menjadi Ganti, dan Dedi tidak lagi ditawarkan untuk slot lain.
+      // Tombol sel berubah menjadi Ganti. Untuk slot lain, Dedi tidak lagi bercampur dengan yang belum ditempatkan.
       expect(find.descendant(of: pilihSel('A_pk'), matching: find.text('Ganti')), findsOneWidget);
       await ketukDi(tester, pilihSel('B_pk'));
+      final letak = [for (final f in [kandidat('budi'), kandidat('citra'), find.text('Sudah ditempatkan'), kandidat('dedi')]) tester.getTopLeft(f).dy];
+      expect(letak, [...letak]..sort());
+      expect(find.text('Memilihnya menambah tugas, bukan memindahkan.'), findsOneWidget);
+      expect(find.descendant(of: kandidat('dedi'), matching: find.text('Sudah di PK kelas A')), findsOneWidget);
+      expect(find.textContaining('Sudah di '), findsOneWidget);
+    });
+
+    testWidgets('orang yang sudah ditempatkan bisa memegang sel lagi: sel lamanya tetap, peringatannya lunak, dan keduanya tersimpan', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
+      p.fungsi.atur(Kontrak.callableKelolaPendaftar, {'diperbarui': 2, 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+      await pilihOrang(tester, 'A_pk', 'dedi');
+      await pilihOrang(tester, 'B_pk', 'dedi');
+      expect(find.byKey(const ValueKey('orang-A_pk-dedi')), findsOneWidget);
+      expect(find.byKey(const ValueKey('orang-B_pk-dedi')), findsOneWidget);
+      expect(find.text('Tentor 2/14'), findsOneWidget, reason: 'yang dihitung sel yang terisi, bukan orang');
+      await ketukDi(tester, find.byKey(const ValueKey('lipat-peringatan-lunak')));
+      expect(find.textContaining('Dedi Contoh ditempatkan di 2 slot'), findsOneWidget);
+      expect(find.textContaining('target'), findsNothing);
+      expect(find.byKey(const ValueKey('peringatan-keras')), findsNothing);
+      await ketukDi(tester, find.text('Simpan penempatan'));
+      expect(aturSlot(p.fungsi).data['slot'], [
+        for (final id in ['A_pk', 'B_pk']) {'slotId': id, 'tentor': ['dedi'], 'dasar': {'tentor': <String>[]}},
+      ]);
+    });
+
+    testWidgets('satu orang di dua slot: penghitung penuh bila semua sel terisi', (tester) async {
+      final d = penempatanPenuh();
+      final slot = [for (final s in d.slot) s.id == 'B_pm' ? buatSlot('B', 'pm', tentor: [('t06', 'Tentor 06')], fasilitator: [('f6', 'Fasil 6')]) : s];
+      await pasang(tester, _widget, siapkan: isi(slot: slot, pendaftar: d.pendaftar), tinggi: 3000);
+      expect(find.text('Tentor 14/14'), findsOneWidget);
+      expect(find.text('Fasilitator 7/7'), findsOneWidget);
+      expect(find.text('Belum lengkap (0)'), findsOneWidget);
+      await ketukDi(tester, find.byKey(const ValueKey('lipat-peringatan-lunak')));
+      expect(find.textContaining('Tentor 06 ditempatkan di 2 slot'), findsOneWidget);
+      expect(find.textContaining('target'), findsNothing);
+    });
+
+    testWidgets('mapel yang baru satu kelasnya berfasilitator belum lengkap, dan orang yang sama bisa dipilih untuk semua kelasnya', (tester) async {
+      final d = penempatanPenuh();
+      final slot = [for (final s in d.slot) s.id == 'B_pm' ? buatSlot('B', 'pm', tentor: [('t13', 'Tentor 13')]) : s];
+      final p = await pasang(tester, _widget, siapkan: isi(slot: slot, pendaftar: d.pendaftar), tinggi: 3000);
+      p.fungsi.atur(Kontrak.callableKelolaPendaftar, {'diperbarui': 1, 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+      expect(find.text('Fasilitator 6/7'), findsOneWidget);
+      expect(find.text('Belum lengkap (1)'), findsOneWidget);
+      final uid = [for (final s in slot) if (s.id == 'A_pm') s.fasilitatorUid.single].single;
+      await pilihOrang(tester, 'fasilitator_pm', uid);
+      expect(find.text('Fasilitator 7/7'), findsOneWidget);
+      expect(find.text('Belum lengkap (0)'), findsOneWidget);
+      await ketukDi(tester, find.text('Simpan penempatan'));
+      expect(aturSlot(p.fungsi).data['slot'], [
+        {'slotId': 'B_pm', 'fasilitator': [uid], 'dasar': {'fasilitator': <String>[]}},
+      ]);
+    });
+
+    testWidgets('pencarian mencakup yang sudah ditempatkan, dan daftar kosong menyebut sebabnya', (tester) async {
+      const terima = 'Belum ada fasilitator yang diterima. Terima pendaftarnya di langkah Pendaftar.';
+      const semua = 'Semua tentor yang diterima sudah ditempatkan.';
+      final tentor = [for (final d in stafContoh()) if (d.peran.nilai == Kontrak.peranTentor && d.uid != 'budi') d];
+      await pasang(tester, _widget, siapkan: isi(pendaftar: tentor), tinggi: 3000);
+      final cari = find.widgetWithText(TextField, 'Cari nama');
+      await ketukDi(tester, pilihSel('fasilitator_pk'));
+      expect(find.text(terima), findsOneWidget);
+      await ketukDi(tester, find.text('Batal'));
+
+      await pilihOrang(tester, 'A_pk', 'dedi');
+      await ketukDi(tester, pilihSel('B_pk'));
+      await tester.enterText(cari, 'ded');
+      await tester.pumpAndSettle();
+      expect(kandidat('dedi'), findsOneWidget);
+      expect(kandidat('citra'), findsNothing);
+      expect(find.text(semua), findsNothing, reason: 'masih ada yang belum ditempatkan');
+      await tester.enterText(cari, 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada nama yang cocok dengan pencarian.'), findsOneWidget);
+      expect(find.text('Sudah ditempatkan'), findsNothing);
+      await ketukDi(tester, find.text('Batal'));
+
+      await pilihOrang(tester, 'A_pu', 'citra');
+      await ketukDi(tester, pilihSel('B_pk'));
+      expect(find.text(semua), findsOneWidget);
+      expect(kandidat('dedi'), findsOneWidget);
+      expect(kandidat('citra'), findsOneWidget);
+      await tester.enterText(cari, 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada nama yang cocok dengan pencarian.'), findsOneWidget);
+      expect(find.text(semua), findsNothing);
+    });
+
+    testWidgets('satu-satunya tentor yang diterima sudah di sel itu: sebabnya sudah ditempatkan, bukan belum diterima', (tester) async {
+      final dedi = [for (final d in stafContoh()) if (d.uid == 'dedi') d];
+      await pasang(tester, _widget, siapkan: isi(pendaftar: dedi), tinggi: 3000);
+      await pilihOrang(tester, 'A_pk', 'dedi');
+      await ketukDi(tester, pilihSel('A_pk'));
+      expect(find.text('Semua tentor yang diterima sudah ditempatkan.'), findsOneWidget);
       expect(kandidat('dedi'), findsNothing);
-      expect(kandidat('budi'), findsOneWidget);
+      expect(find.text('Sudah ditempatkan'), findsNothing);
     });
 
     testWidgets('menghapus orang dari sel', (tester) async {
@@ -350,6 +445,7 @@ void main() {
     testWidgets('fasilitator berlaku untuk semua kelas pada mapel itu', (tester) async {
       final p = await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
       await ketukDi(tester, pilihSel('fasilitator_pk'));
+      expect(dalamDialog(find.text('Pilih fasilitator Pengetahuan Kuantitatif')), findsOneWidget);
       expect(kandidat('fani'), findsOneWidget);
       expect(kandidat('eka'), findsOneWidget);
       expect(kandidat('budi'), findsNothing);
@@ -368,10 +464,15 @@ void main() {
           {'slotId': 'B_pk', 'fasilitator': ['fani'], 'dasar': {'fasilitator': <String>[]}},
         ],
       });
-      // Fani sudah memegang pk: tidak ditawarkan untuk mapel lain.
+      // Fani sudah memegang pk: untuk mapel lain ia tampil di bawah yang belum ditempatkan.
       await ketukDi(tester, pilihSel('fasilitator_pm'));
-      expect(kandidat('fani'), findsNothing);
-      expect(kandidat('eka'), findsOneWidget);
+      expect(find.descendant(of: kandidat('fani'), matching: find.text('Sudah memegang PK')), findsOneWidget);
+      expect(tester.getTopLeft(kandidat('eka')).dy, lessThan(tester.getTopLeft(find.text('Sudah ditempatkan')).dy));
+      await tester.tap(kandidat('fani'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('orang-fasilitator_pk-fani')), findsOneWidget);
+      expect(find.byKey(const ValueKey('orang-fasilitator_pm-fani')), findsOneWidget);
+      expect(find.text('Fasilitator 2/7'), findsOneWidget);
     });
 
     testWidgets('fasilitator yang tidak seragam antar kelas diberi peringatan', (tester) async {

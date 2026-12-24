@@ -22,6 +22,9 @@ typedef HasilPenempatan = ({int hitungTentor, int hitungFasilitator, List<Pering
 /// Letak satu sel yang sedang diisi: slot dan peran (`tentor` atau `fasilitator`).
 typedef SelTarget = ({String slotId, String peran});
 
+/// Kandidat yang sudah memegang sel lain, beserta semua slotnya.
+typedef KandidatDitempatkan = ({KandidatPenempatan kandidat, List<SlotPenempatan> slot});
+
 /// Satu sel matriks. Sel tentor milik satu slot; sel fasilitator menggabungkan semua slot satu mapel
 /// (fasilitator lazimnya memegang satu mapel di semua kelas). `seragam` false bila slot-slot itu punya fasilitator berbeda.
 typedef SelMatriks = ({String jenis, String? kelas, List<String> slotIds, List<String> uid, bool seragam});
@@ -230,11 +233,34 @@ List<KandidatPenempatan> kandidatTersedia(
       .where((k) => k.peran == slotTarget.peran && k.status == 'diterima')
       .where((k) => menempati.contains(k.uid) || !terpakaiLain.contains(k.uid))
       .toList();
-  hasil.sort((a, b) {
-    final ca = nomorPilihan(a, target.mapel) ?? Kontrak.batasPilihanMapelMaks + 1;
-    final cb = nomorPilihan(b, target.mapel) ?? Kontrak.batasPilihanMapelMaks + 1;
-    if (ca != cb) return ca.compareTo(cb);
-    return a.nama.toLowerCase().compareTo(b.nama.toLowerCase());
-  });
-  return hasil;
+  return hasil..sort(_menurutPilihan(target.mapel));
 }
+
+/// Kandidat yang sudah memegang sel lain tetapi masih boleh ditambahkan ke sel [slotTarget] (A-65): peran cocok, sudah
+/// `diterima`, dan belum ada di sel itu. Sel fasilitator mencakup semua slot mapelnya. Urutannya sama dengan [kandidatTersedia].
+List<KandidatDitempatkan> kandidatSudahDitempatkan(
+  List<SlotPenempatan> slot,
+  List<KandidatPenempatan> kandidat,
+  SelTarget slotTarget,
+) {
+  final target = slot.where((s) => s.id == slotTarget.slotId).firstOrNull;
+  if (target == null) return const [];
+  final tentor = slotTarget.peran == Kontrak.peranTentor;
+  final hasil = <KandidatDitempatkan>[];
+  for (final k in kandidat) {
+    if (k.peran != slotTarget.peran || k.status != 'diterima') continue;
+    final dipegang = [for (final s in slot) if ((tentor ? s.tentor : s.fasilitator).contains(k.uid)) s];
+    if (dipegang.isEmpty || dipegang.any((s) => tentor ? s.id == target.id : s.mapel == target.mapel)) continue;
+    hasil.add((kandidat: k, slot: dipegang));
+  }
+  final urutan = _menurutPilihan(target.mapel);
+  return hasil..sort((a, b) => urutan(a.kandidat, b.kandidat));
+}
+
+/// Urutan kandidat untuk satu mapel: nomor pilihannya (yang tidak memilihnya paling akhir), lalu nama.
+int Function(KandidatPenempatan, KandidatPenempatan) _menurutPilihan(String mapel) => (a, b) {
+  final ca = nomorPilihan(a, mapel) ?? Kontrak.batasPilihanMapelMaks + 1;
+  final cb = nomorPilihan(b, mapel) ?? Kontrak.batasPilihanMapelMaks + 1;
+  if (ca != cb) return ca.compareTo(cb);
+  return a.nama.toLowerCase().compareTo(b.nama.toLowerCase());
+};
