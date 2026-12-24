@@ -159,6 +159,13 @@ void main() {
       expect(find.byType(BarisPeringkat), findsNWidgets(4));
     });
 
+    testWidgets('kolom cari dibacakan dengan namanya saja', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, repo: _repo());
+      expect(namaKolomTerbaca(tester, _kolom('Cari nama peserta')), 'Cari nama peserta');
+      semantik.dispose();
+    });
+
     testWidgets('memilih kelas membaca papan kelas itu', (tester) async {
       final repo = _repo(perKelas: {'B': [_skor('u-citra', 'Citra R.', 40, kelas: 'B'), _skor('u-dewi', 'Dewi K.', 10, kelas: 'B')]});
       await _pasang(tester, repo: repo);

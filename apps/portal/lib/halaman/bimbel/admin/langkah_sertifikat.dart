@@ -97,20 +97,24 @@ class _LangkahSertifikatState extends ConsumerState<LangkahSertifikat> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            controller: _templat,
-            enabled: _aktif,
-            maxLength: Kontrak.batasSertifikatTemplatMaks,
-            onChanged: (_) => _tandai(),
-            decoration: InputDecoration(
-              labelText: 'Templat nomor',
-              hintText: '{n}/KK/UTBK/2027',
-              helperText: contoh == null
-                  ? 'Tulis {n} di tempat nomor urut; portal mengisinya 001, 002, dan seterusnya.'
-                  : 'Nomor pertama: $contoh',
-              helperMaxLines: 2,
-              errorText: _dicoba || (_berubah && _templat.text.trim().isNotEmpty) ? _galatTemplat : null,
-              errorMaxLines: 4,
+          // Simpul sendiri: tanpa ini kotak kolomnya selebar kartu untuk pembaca layar dan kontrol suara.
+          Semantics(
+            container: true,
+            child: TextField(
+              controller: _templat,
+              enabled: _aktif,
+              maxLength: Kontrak.batasSertifikatTemplatMaks,
+              onChanged: (_) => _tandai(),
+              decoration: InputDecoration(
+                labelText: 'Templat nomor',
+                hintText: '{n}/KK/UTBK/2027',
+                helperText: contoh == null
+                    ? 'Tulis {n} di tempat nomor urut; portal mengisinya 001, 002, dan seterusnya.'
+                    : 'Nomor pertama: $contoh',
+                helperMaxLines: 2,
+                errorText: _dicoba || (_berubah && _templat.text.trim().isNotEmpty) ? _galatTemplat : null,
+                errorMaxLines: 4,
+              ),
             ),
           ),
           const SizedBox(height: Jarak.s2),

@@ -462,14 +462,18 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
           ],
         ),
         const SizedBox(height: Jarak.s4),
-        TextField(
-          controller: _kelasBaru,
-          enabled: _aktif && _kelas.length < Kontrak.batasKelasMaks,
-          maxLength: Kontrak.batasIdKelasMaks,
-          maxLengthEnforcement: MaxLengthEnforcement.none,
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(labelText: 'Id kelas baru', hintText: 'A', errorText: _galatKelasBaru, errorMaxLines: 3, counterText: ''),
-          onSubmitted: (_) => _tambahKelas(),
+        // Simpul sendiri supaya nama kelas di atasnya tidak ikut dibacakan sebagai nama kolom.
+        Semantics(
+          container: true,
+          child: TextField(
+            controller: _kelasBaru,
+            enabled: _aktif && _kelas.length < Kontrak.batasKelasMaks,
+            maxLength: Kontrak.batasIdKelasMaks,
+            maxLengthEnforcement: MaxLengthEnforcement.none,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(labelText: 'Id kelas baru', hintText: 'A', errorText: _galatKelasBaru, errorMaxLines: 3, counterText: ''),
+            onSubmitted: (_) => _tambahKelas(),
+          ),
         ),
         const SizedBox(height: Jarak.s2),
         Align(

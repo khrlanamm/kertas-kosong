@@ -20,27 +20,31 @@ Widget kolomTeks({
   Iterable<String>? isiOtomatis,
   bool aktif = true,
   bool galatLangsung = false,
-}) => TextFormField(
-  key: kunci,
-  controller: controller,
-  enabled: aktif,
-  // Nilai awal yang tidak sah (mis. nomor HP profil lama): galatnya langsung terlihat, tanpa menunggu diketik.
-  autovalidateMode: galatLangsung ? AutovalidateMode.always : null,
-  keyboardType: jenis ?? (maksBaris > 1 ? TextInputType.multiline : TextInputType.text),
-  minLines: minBaris,
-  maxLines: maksBaris,
-  maxLength: batas,
-  autofillHints: isiOtomatis,
-  decoration: InputDecoration(
-    label: LabelKolom(label),
-    hintText: petunjuk,
-    helperText: bantuan,
-    helperMaxLines: 3,
-    errorMaxLines: 3,
-    counterText: '',
-    alignLabelWithHint: maksBaris > 1,
+}) => Semantics(
+  // Simpul sendiri supaya petunjuk di atas kolom tidak ikut dibacakan sebagai namanya.
+  container: true,
+  child: TextFormField(
+    key: kunci,
+    controller: controller,
+    enabled: aktif,
+    // Nilai awal yang tidak sah (mis. nomor HP profil lama): galatnya langsung terlihat, tanpa menunggu diketik.
+    autovalidateMode: galatLangsung ? AutovalidateMode.always : null,
+    keyboardType: jenis ?? (maksBaris > 1 ? TextInputType.multiline : TextInputType.text),
+    minLines: minBaris,
+    maxLines: maksBaris,
+    maxLength: batas,
+    autofillHints: isiOtomatis,
+    decoration: InputDecoration(
+      label: LabelKolom(label),
+      hintText: petunjuk,
+      helperText: bantuan,
+      helperMaxLines: 3,
+      errorMaxLines: 3,
+      counterText: '',
+      alignLabelWithHint: maksBaris > 1,
+    ),
+    validator: validator,
   ),
-  validator: validator,
 );
 
 /// Gaya teks galat di bawah isian yang bukan kolom teks (kotak centang, pilihan, foto, mapel): sama dengan galat kolom isian.

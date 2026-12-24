@@ -11,6 +11,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/peringkat.dart' show labelNama;
+import '../../../widget/saringan.dart' show KolomCari;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'pemantauan/penyedia.dart';
@@ -211,21 +212,7 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
           ],
         ),
         const SizedBox(height: Jarak.s3),
-        TextField(
-          controller: _cari,
-          decoration: InputDecoration(
-            labelText: 'Cari nama peserta',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _cari.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Hapus pencarian',
-                    icon: const Icon(Icons.clear),
-                    onPressed: () => setState(_cari.clear),
-                  ),
-          ),
-          onChanged: (_) => setState(() {}),
-        ),
+        KolomCari(controller: _cari, label: 'Cari nama peserta', padaUbah: () => setState(() {})),
       ],
     );
   }

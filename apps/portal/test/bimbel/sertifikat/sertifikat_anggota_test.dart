@@ -20,6 +20,7 @@ import 'package:portal/widget/bilah_atas.dart';
 import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import 'package:portal/widget/merek.dart';
 
+import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fake_repo_sertifikat.dart';
@@ -361,6 +362,13 @@ void main() {
   });
 
   group('/v verifikasi publik', () {
+    testWidgets('kolom Kode dokumen dibacakan dengan namanya saja', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, awal: Rute.verifikasi, masuk: false);
+      expect(namaKolomTerbaca(tester, find.byType(TextField)), 'Kode dokumen');
+      semantik.dispose();
+    });
+
     testWidgets('merek di atas membuka situs komunitas, bukan beranda portal', (tester) async {
       final h = await _pasang(tester, awal: '/v/$_kode', masuk: false, verifikasi: {_kode: _verifikasiSah});
       expect(find.byTooltip('Buka situs Kertas Kosong'), findsOneWidget);

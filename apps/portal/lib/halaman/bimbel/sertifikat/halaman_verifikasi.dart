@@ -145,14 +145,18 @@ class _FormKodeState extends State<_FormKode> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.pesan != null) ...[Text(widget.pesan!), const SizedBox(height: Jarak.s4)],
-          TextField(
-            controller: _kode,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            enableSuggestions: false,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _periksa(),
-            decoration: InputDecoration(labelText: 'Kode dokumen', hintText: 'XXXX-XXXX-XXXX', errorText: _galat, errorMaxLines: 3),
+          // Simpul sendiri supaya penjelasan di atasnya tidak ikut dibacakan sebagai nama kolom.
+          Semantics(
+            container: true,
+            child: TextField(
+              controller: _kode,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _periksa(),
+              decoration: InputDecoration(labelText: 'Kode dokumen', hintText: 'XXXX-XXXX-XXXX', errorText: _galat, errorMaxLines: 3),
+            ),
           ),
           const SizedBox(height: Jarak.s4),
           Align(

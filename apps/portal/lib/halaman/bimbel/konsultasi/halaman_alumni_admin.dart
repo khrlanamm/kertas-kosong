@@ -10,6 +10,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/saring_alumni.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/kepala_halaman.dart';
+import '../../../widget/saringan.dart' show KolomCari;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'avatar_alumni.dart';
@@ -146,17 +147,7 @@ class _HalamanAlumniAdminState extends ConsumerState<HalamanAlumniAdmin> {
             aksi: tombolTambah,
           )
         else ...[
-          TextField(
-            controller: _cari,
-            decoration: InputDecoration(
-              labelText: 'Cari nama, kampus, jurusan, atau label',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _cari.text.isEmpty
-                  ? null
-                  : IconButton(tooltip: 'Hapus pencarian', icon: const Icon(Icons.clear), onPressed: () => setState(_cari.clear)),
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
+          KolomCari(controller: _cari, label: 'Cari nama, kampus, jurusan, atau label', padaUbah: () => setState(() {})),
           const SizedBox(height: Jarak.s3),
           Wrap(
             spacing: Jarak.s2,

@@ -43,6 +43,9 @@ class ChipSaring<T> extends StatelessWidget {
 }
 
 /// Kolom cari dengan ikon kaca pembesar dan tombol hapus yang muncul saat kolom berisi.
+///
+/// Simpul semantik sendiri: kolom isian yang sendirian di dalam kartu menyatu dengan teks di sekitarnya, sehingga pembaca layar
+/// membacakan ringkasan daftar sebagai nama kolom dan kotaknya menutupi filter di bawahnya.
 class KolomCari extends StatelessWidget {
   const KolomCari({super.key, required this.controller, required this.label, required this.padaUbah});
 
@@ -55,23 +58,26 @@ class KolomCari extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
-    builder: (context, _) => TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        label: LabelKolom(label),
-        prefixIcon: const Icon(Icons.search),
-        suffixIcon: controller.text.isEmpty
-            ? null
-            : IconButton(
-                tooltip: 'Hapus pencarian',
-                icon: const Icon(Icons.clear),
-                onPressed: () {
-                  controller.clear();
-                  padaUbah();
-                },
-              ),
+    builder: (context, _) => Semantics(
+      container: true,
+      child: TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          label: LabelKolom(label),
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: controller.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Hapus pencarian',
+                  icon: const Icon(Icons.clear),
+                  onPressed: () {
+                    controller.clear();
+                    padaUbah();
+                  },
+                ),
+        ),
+        onChanged: (_) => padaUbah(),
       ),
-      onChanged: (_) => padaUbah(),
     ),
   );
 }
@@ -85,7 +91,10 @@ class RingkasanSaring extends StatelessWidget {
   final String satuan;
 
   @override
-  Widget build(BuildContext context) => Text('Menampilkan $tampil dari $total $satuan.', style: Theme.of(context).textTheme.bodySmall);
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: Text('Menampilkan $tampil dari $total $satuan.', style: Theme.of(context).textTheme.bodySmall),
+  );
 }
 
 /// Keadaan kosong saat saringan atau pencarian tidak menemukan apa pun, dengan tombol kembali ke semua.
