@@ -208,6 +208,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
 
   List<String> _masalahTerbit() {
     final u = widget.ujian;
+    final program = ref.read(semuaProgramProvider).value?.where((p) => p.id == u.programId).firstOrNull;
     return [
       if (u.subtes.isEmpty) 'Belum ada subtes.',
       for (final s in u.subtes)
@@ -218,6 +219,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         'Waktu tutup harus setelah waktu buka.'
       else if (!u.tutup.isAfter(_sekarang))
         'Waktu tutup sudah lewat. Ubah jadwalnya, lalu simpan.',
+      if (program != null && program.jenis != JenisProgram.bimbel)
+        'Tryout khusus program hanya untuk program bimbel. Ganti pilihannya di bagian Peserta.',
       if (_berubah) 'Simpan perubahan pengaturan terlebih dahulu.',
     ];
   }
@@ -616,7 +619,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
   }
 }
 
-/// Pilihan peserta tryout: semua siswa, atau hanya peserta yang diterima di salah satu program.
+/// Pilihan peserta tryout: semua siswa, atau hanya peserta yang diterima di salah satu program bimbel. Halaman tryout peserta
+/// hanya mengenal keanggotaan bimbel, jadi program seminar tidak ditawarkan (A-220).
 class _PilihProgram extends ConsumerWidget {
   const _PilihProgram({required this.nilai, required this.onUbah});
 
@@ -636,18 +640,31 @@ class _PilihProgram extends ConsumerWidget {
       );
     }
     final program = programAsync.requireValue;
-    final ada = nilai == null || program.any((p) => p.id == nilai);
-    // isExpanded + ellipsis: judul program panjang tidak boleh melebarkan kolom melewati layar ponsel.
+    final bimbel = program.where((p) => p.jenis == JenisProgram.bimbel);
+    final diLuarDaftar = nilai != null && !bimbel.any((p) => p.id == nilai);
+    final lain = diLuarDaftar ? program.where((p) => p.id == nilai).firstOrNull : null;
+    final pilihan = <String?, String>{
+      null: 'Semua siswa yang punya akun',
+      if (diLuarDaftar) nilai: lain == null ? 'Program yang sudah dihapus' : 'Tidak didukung: ${lain.judul}',
+      for (final p in bimbel) p.id: 'Hanya peserta diterima: ${p.judul}${p.terbit ? '' : ' (belum terbit atau sudah selesai)'}',
+    };
+    // Judul program panjang: satu baris berelipsis di kolomnya supaya tidak melebar melewati layar ponsel, utuh di daftarnya.
     return DropdownButtonFormField<String?>(
       isExpanded: true,
+      itemHeight: null,
       style: Theme.of(context).textTheme.bodyLarge,
       initialValue: nilai,
-      decoration: const InputDecoration(labelText: 'Siapa yang boleh mengerjakan'),
+      decoration: InputDecoration(
+        labelText: 'Siapa yang boleh mengerjakan',
+        errorText: lain == null ? null : 'Peserta seminar tidak bisa melihat tryout khusus program. Pilih program bimbel atau semua siswa.',
+      ),
+      selectedItemBuilder: (context) => [for (final teks in pilihan.values) Text(teks, maxLines: 1, overflow: TextOverflow.ellipsis)],
       items: [
-        const DropdownMenuItem<String?>(value: null, child: Text('Semua siswa yang punya akun', overflow: TextOverflow.ellipsis)),
-        if (!ada) DropdownMenuItem<String?>(value: nilai, child: const Text('Program yang sudah dihapus', overflow: TextOverflow.ellipsis)),
-        for (final p in program)
-          DropdownMenuItem<String?>(value: p.id, child: Text('Hanya peserta diterima: ${p.judul}', overflow: TextOverflow.ellipsis)),
+        for (final MapEntry(key: id, value: teks) in pilihan.entries)
+          DropdownMenuItem<String?>(
+            value: id,
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: Jarak.s2), child: Text(teks)),
+          ),
       ],
       onChanged: onUbah,
     );

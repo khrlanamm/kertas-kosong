@@ -396,6 +396,63 @@ void main() {
     });
   });
 
+  group('siapa yang boleh mengerjakan', () {
+    Program program(String id, JenisProgram jenis, String judul, {bool terbit = true}) =>
+        Program(id: id, jenis: jenis, judul: judul, terbit: terbit, buka: DateTime.utc(2027), tutup: DateTime.utc(2027, 2));
+    final daftar = [
+      program('aktif', JenisProgram.bimbel, 'Bimbel 2027'),
+      program('draf', JenisProgram.bimbel, 'Bimbel 2028', terbit: false),
+      program('seminar', JenisProgram.seminar, 'Seminar 2027'),
+    ];
+    final pilihan = find.byType(DropdownButtonFormField<String?>);
+
+    testWidgets('hanya program bimbel yang ditawarkan, dan yang tidak sedang terbit ditandai', (tester) async {
+      final repo = await _pasang(tester, ValueNotifier(_ujianLain(programId: null)), program: daftar);
+      await tester.tap(pilihan);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Seminar 2027'), findsNothing);
+      expect(find.text('Hanya peserta diterima: Bimbel 2028 (belum terbit atau sudah selesai)'), findsOneWidget);
+      await tester.tap(find.text('Hanya peserta diterima: Bimbel 2027').last);
+      await tester.pumpAndSettle();
+      await tester.tap(_simpan);
+      await tester.pumpAndSettle();
+      expect(repo.pembaruan, [
+        {'programId': 'aktif'},
+      ]);
+    });
+
+    testWidgets('tryout yang terlanjur dibatasi ke seminar: terlihat tidak didukung dan tidak bisa diterbitkan', (tester) async {
+      final repo = await _pasang(
+        tester,
+        ValueNotifier(_ujianLain(programId: 'seminar', durasiMenit: [30])),
+        program: daftar,
+        sekarang: DateTime.utc(2027, 4, 20),
+      );
+      expect(find.text('Tidak didukung: Seminar 2027'), findsOneWidget);
+      expect(
+        find.text('Peserta seminar tidak bisa melihat tryout khusus program. Pilih program bimbel atau semua siswa.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Terbitkan'));
+      await tester.pumpAndSettle();
+      expect(find.text('• Tryout khusus program hanya untuk program bimbel. Ganti pilihannya di bagian Peserta.'), findsOneWidget);
+      await tester.tap(find.text('Mengerti'));
+      await tester.pumpAndSettle();
+      expect(repo.pembaruan, isEmpty);
+
+      await tester.tap(pilihan);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semua siswa yang punya akun').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Peserta seminar tidak bisa melihat'), findsNothing);
+      await tester.tap(_simpan);
+      await tester.pumpAndSettle();
+      expect(repo.pembaruan, [
+        {'programId': null},
+      ]);
+    });
+  });
+
   testWidgets('status tryout memakai kata peserta', (tester) async {
     final repo = await _pasang(tester, ValueNotifier(_ujianLain(terbit: true)));
     expect(find.text('Peserta bisa melihat tryout ini.'), findsOneWidget);

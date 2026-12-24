@@ -86,7 +86,7 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
   - urutan subtes tetap atau bebas;
   - hasil langsung tampil, atau baru ada setelah tryout ditutup dan skor dihitung;
   - kunci dan pembahasan tidak pernah terbuka sendiri: admin merilisnya dengan tombol **Rilis pembahasan** di tab Hasil setelah tryout ditutup, dan bisa menariknya lagi.
-- Membatasi siapa yang boleh mengerjakan: semua siswa yang punya akun, atau hanya peserta yang diterima di satu program (diperiksa di server; tentor dan fasilitator tidak ikut sebagai siswa).
+- Membatasi siapa yang boleh mengerjakan: semua siswa yang punya akun, atau hanya peserta yang diterima di satu program bimbel (diperiksa di server; tentor dan fasilitator tidak ikut sebagai siswa). Program seminar tidak ditawarkan: untuk peserta seminar, buka tryoutnya untuk semua siswa.
 - Tab **Pengaturan** punya tombol **Simpan perubahan** yang menempel di bawah layar, dengan keterangan "Ada perubahan yang belum disimpan." atau "Semua perubahan tersimpan.". Perubahan yang belum disimpan tetap ada saat pindah tab atau membuka editor soal. Meninggalkan editor tryout atau editor soal lewat menu, tombol kembali, atau alamat yang diketik saat masih ada perubahan memunculkan dialog **Buang perubahan?**.
 - Mengelola subtes: nama, durasi (boleh desimal, misalnya 42,5 menit), target jumlah soal, dan urutan. Di ponsel, subtes tampil sebagai deretan chip di atas daftar soal (misalnya "PU 20/20", dengan ikon peringatan bila jumlah soal belum sesuai target); tombol **Kelola subtes** membuka daftar subtes lengkap untuk menambah, mengubah, mengurutkan, atau menghapus.
 - Menyusun soal dalam empat tipe (lihat bagian 6) dan bacaan atau stimulus yang dipakai beberapa soal.
