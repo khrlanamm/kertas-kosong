@@ -52,7 +52,7 @@ void main() {
       expect(o.dibuat!.toUtc(), DateTime.utc(2027, 5, 2, 3));
       expect(o.peringatan.map((p) => p.pesan), ['merah', 'kuning dulu'], reason: 'merah lebih dulu, menurut tingkat dan bukan kode');
       expect(o.subtes.first.model, ModelSubtes.duaParameter);
-      expect(o.subtes.first.skor!.histogram, hasLength(12));
+      expect(o.subtes.first.skor!.histogram, hasLength(16));
       expect(o.skor.first.hasil['pu']!.skor, 709.0);
       expect(o.skor.first.hasil.containsKey('pk'), isFalse);
       expect(o.terbitVersiLain, isFalse);
@@ -66,7 +66,7 @@ void main() {
       ]) {
         final o = OlahanSkor.dariMap(isi);
         expect((o.status, o.bisaTerbit, o.keadaan), (TingkatSkor.merah, false, KeadaanOlahan.pratinjau));
-        expect(o.gabungan.histogram, hasLength(12));
+        expect(o.gabungan.histogram, hasLength(16));
         expect(o.terbit, isNull);
       }
     });

@@ -27,7 +27,7 @@ Map<String, Object?> ringkasanContoh({int peserta = 120}) => {
   'sd': 99.8,
   'min': 231.5,
   'maks': 783.2,
-  'histogram': [1, 3, 8, 14, 20, 24, 22, 14, 8, 4, 1, 1],
+  'histogram': [1, 3, 8, 14, 20, 24, 22, 14, 8, 4, 1, 1, 0, 0, 0, 0],
 };
 
 Map<String, Object?> soalContoh(String id, int nomor, {double benar = 0.6, double? dayaBeda = 0.4, int disajikan = 120, String tanda = 'hijau'}) => {

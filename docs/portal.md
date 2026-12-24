@@ -234,7 +234,7 @@ Cara portal menghitung satu subtes (`functions/src/irt.ts` dan `olahSkor.ts`):
 
 1. Jawaban semua peserta yang memulai subtes disusun menjadi tabel benar dan salah. Jawaban kosong dihitung salah. Lembar yang kosong seluruhnya tidak ikut kalibrasi dan bernilai 200.
 2. Tingkat kesulitan dan daya beda tiap soal diestimasi bersama-sama (MMLE dengan algoritma EM dan prior Bayesian), lalu kemampuan tiap peserta (EAP).
-3. Kemampuan diskalakan ke rata-rata 500 dan simpangan baku 100, dibatasi 200 sampai 800. Angka 500 dan 100 adalah konvensi, bukan angka resmi.
+3. Kemampuan diskalakan ke rata-rata 500 dan simpangan baku 100, dibatasi 200 sampai 1000. Angka-angka ini konvensi, bukan ketentuan resmi.
 
 | Peserta subtes | Model | Akibatnya |
 |---|---|---|
@@ -247,6 +247,7 @@ Skor rata-rata adalah rata-rata semua subtes; subtes yang tidak dimulai bernilai
 Cara membacanya:
 
 - Skor relatif terhadap peserta tryout itu. Skor dua tryout tidak bisa dibandingkan langsung, dan 500 berarti rata-rata peserta tryout itu, bukan rata-rata nasional.
+- Skor tertinggi di tryout biasanya jauh di bawah 1000. Pada simulasi dengan 150 peserta, benar semua di satu subtes biasanya bernilai 740 sampai 790, karena soal dan pesertanya terlalu sedikit untuk membuktikan kemampuan yang lebih tinggi. Di UTBK 2025, skor tertinggi jenjang S1 adalah [819,85](https://momsmoney.kontan.co.id/news/skor-utbk-2025-tertinggi-81985-harapan-dan-peluang-masih-terbuka-lebar).
 - Galat satu skor subtes biasanya 40 sampai 70 poin, paling besar pada subtes 20 soal. Selisih kecil antarpeserta tidak bermakna.
 
 **Hitung skor** pada metode ini hanya membuat pratinjau yang dibaca admin (`ujian/{id}/olahan/skor`). Peserta belum melihat apa pun sampai admin menekan **Terbitkan skor**. Pratinjau berstatus:

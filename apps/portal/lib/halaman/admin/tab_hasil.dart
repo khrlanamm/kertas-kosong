@@ -92,7 +92,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
 
   String _penjelasanIrt() =>
       '${widget.ujian.pengaturan.hasilSegera ? 'Sebelum skor terbit, tabel menampilkan jumlah benar.' : 'Jumlah benar baru muncul setelah skor diterbitkan, supaya hasil tidak bisa dibaca peserta.'} '
-      'Skor meniru cara penilaian UTBK (IRT): dihitung dari pola jawaban semua peserta, dengan rata-rata 500 dan rentang 200-800. '
+      'Skor meniru cara penilaian UTBK (IRT): dihitung dari pola jawaban semua peserta, dengan rata-rata 500 dan rentang 200-1000. '
       'Subtes yang tidak dikerjakan bernilai 200, dan subtes dengan peserta kurang dari 50 tidak mendapat skor.\n\n'
       'Ini perkiraan, bukan skor resmi SNPMB. Skor membandingkan peserta di tryout ini saja, jadi skor Tryout 1 dan Tryout 2 tidak '
       'bisa dibandingkan langsung. Selisih skor yang kecil tidak banyak berarti.';

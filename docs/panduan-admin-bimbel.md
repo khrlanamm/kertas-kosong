@@ -489,7 +489,7 @@ Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan 
 
 Pilih metodenya di tab **Pengaturan** tryout, bagian **Metode skor**, sebelum tryout dibuka:
 
-- **Estimasi skala UTBK (IRT)**: skor meniru cara penilaian UTBK, dengan rata-rata 500 dan rentang 200 sampai 800. Ini bawaan untuk tryout dari templat UTBK. Skor diperiksa admin dulu sebelum terlihat peserta.
+- **Estimasi skala UTBK (IRT)**: skor meniru cara penilaian UTBK, dengan rata-rata 500 dan rentang 200 sampai 1000. Skor tertinggi biasanya jauh di bawah 1000, juga untuk peserta yang benar semua. Ini bawaan untuk tryout dari templat UTBK. Skor diperiksa admin dulu sebelum terlihat peserta.
 - **Bobot kesulitan (cara lama)**: skor 200 sampai 1000 yang langsung terlihat peserta begitu dihitung.
 
 Pada metode estimasi, urutannya seperti ini:

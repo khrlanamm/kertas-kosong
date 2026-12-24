@@ -5,14 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/olahan_skor.dart';
 import '../../../tema.dart';
 
-/// Rentang skor kotak ke-[i]: "200-249", dan kotak terakhir "750-800".
+/// Rentang skor kotak ke-[i]: "200-249", dan kotak terakhir "950-1000".
 String rentangKotak(int i, {String pemisah = '-'}) {
   final awal = RingkasanSkor.skalaMin + i * RingkasanSkor.lebarKotak;
   final akhir = i == RingkasanSkor.jumlahKotak - 1 ? RingkasanSkor.skalaMaks : awal + RingkasanSkor.lebarKotak - 1;
   return '$awal$pemisah$akhir';
 }
 
-/// Grafik batang sebaran skor: 12 kotak selebar 50 poin. Jumlah tiap kotak muncul saat batangnya diketuk atau ditunjuk; pembaca
+/// Grafik batang sebaran skor: 16 kotak selebar 50 poin. Jumlah tiap kotak muncul saat batangnya diketuk atau ditunjuk; pembaca
 /// layar mendapat semua jumlahnya sekaligus.
 class HistogramSkor extends StatefulWidget {
   const HistogramSkor({super.key, required this.judul, required this.kotak});
@@ -104,7 +104,7 @@ class _TataGrafik {
     bawah = atas + _tinggiBatang;
     tinggi = bawah + Jarak.s1 + angkaX.height;
     // Angka di sumbu skor dijarangkan sampai tidak saling menempel (layar sempit, teks besar).
-    jarakAngkaX = const [2, 4].firstWhere((n) => n * lebarKotak >= angkaX.width + Jarak.s2, orElse: () => RingkasanSkor.jumlahKotak);
+    jarakAngkaX = const [2, 4, 8].firstWhere((n) => n * lebarKotak >= angkaX.width + Jarak.s2, orElse: () => RingkasanSkor.jumlahKotak);
   }
 
   static const double _tinggiBatang = 120;

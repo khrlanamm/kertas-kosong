@@ -393,7 +393,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                           value: m,
                           title: Text(m.label),
                           subtitle: Text(switch (m) {
-                            MetodeSkor.irt => 'Skala 200-800 seperti UTBK. Kamu memeriksa pratinjau dulu, lalu menerbitkannya. Perlu minimal 50 peserta per subtes.',
+                            MetodeSkor.irt => 'Meniru penilaian UTBK: rata-rata 500, rentang 200-1000. Kamu memeriksa pratinjau dulu, lalu menerbitkannya. Perlu minimal 50 peserta per subtes.',
                             MetodeSkor.bobot => 'Skala 200-1000. Soal yang jarang dijawab benar bernilai lebih, dan skor langsung tampil ke peserta.',
                           }),
                         ),

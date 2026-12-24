@@ -72,7 +72,7 @@ class RingkasanSkor {
 
   /// Skala skor dan lebar satu kotak histogram.
   static const int skalaMin = 200;
-  static const int skalaMaks = 800;
+  static const int skalaMaks = 1000;
   static const int lebarKotak = 50;
   static const int jumlahKotak = (skalaMaks - skalaMin) ~/ lebarKotak;
 

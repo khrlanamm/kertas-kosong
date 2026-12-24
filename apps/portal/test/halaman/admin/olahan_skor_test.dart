@@ -417,7 +417,7 @@ void main() {
   });
 
   group('histogram', () {
-    const kotak = [1, 3, 8, 14, 20, 24, 22, 14, 8, 4, 1, 0];
+    const kotak = [1, 3, 8, 14, 20, 24, 22, 14, 8, 4, 1, 0, 0, 0, 0, 0];
 
     Future<void> pasang(WidgetTester tester, {double lebar = 390, double skala = 1.0, List<int> isi = kotak}) async {
       aturLayar(tester, lebar, 844);
@@ -434,7 +434,7 @@ void main() {
     Finder grafik() => find.descendant(of: find.byType(HistogramSkor), matching: find.byType(CustomPaint));
 
     test('rentang kotak', () {
-      expect((rentangKotak(0), rentangKotak(5), rentangKotak(11)), ('200-249', '450-499', '750-800'));
+      expect((rentangKotak(0), rentangKotak(5), rentangKotak(15)), ('200-249', '450-499', '950-1000'));
     });
 
     testWidgets('ketuk dan tunjuk menampilkan jumlah satu kotak', (tester) async {
@@ -443,7 +443,7 @@ void main() {
       final kotakGrafik = tester.getRect(grafik());
       await tester.tapAt(kotakGrafik.centerRight - const Offset(16, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Skor 750-800: 0 peserta'), findsOneWidget);
+      expect(find.text('Skor 950-1000: 0 peserta'), findsOneWidget);
 
       final tetikus = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(tetikus.removePointer);
@@ -457,7 +457,7 @@ void main() {
       final semantik = tester.ensureSemantics();
       await pasang(tester);
       expect(find.bySemanticsLabel(RegExp(r'Sebaran skor\. skor 200 sampai 249: 1 peserta, .*skor 700 sampai 749: 1 peserta\.$')), findsOneWidget);
-      await pasang(tester, isi: List.filled(12, 0));
+      await pasang(tester, isi: List.filled(16, 0));
       expect(find.bySemanticsLabel('Sebaran skor. Belum ada peserta.'), findsOneWidget);
       semantik.dispose();
     });
@@ -465,7 +465,7 @@ void main() {
     for (final lebar in [320.0, 390.0, 1280.0]) {
       for (final skala in [1.0, 2.0, 3.0]) {
         testWidgets('tanpa galat pada lebar $lebar, skala teks $skala', (tester) async {
-          for (final isi in [kotak, List.filled(12, 0), List.filled(12, 1500)]) {
+          for (final isi in [kotak, List.filled(16, 0), List.filled(16, 1500)]) {
             await pasang(tester, lebar: lebar, skala: skala, isi: isi);
             await tester.tapAt(tester.getRect(grafik()).center);
             await tester.pumpAndSettle();

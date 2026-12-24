@@ -10,7 +10,11 @@ import { BENAR, SALAH, TIDAK_DISAJIKAN, kalibrasi, type HasilKalibrasi } from ".
 
 export const POLA = { benar: "1", salah: "0", kosong: "k", tidakDisajikan: "-" } as const;
 
-export const SKALA = { rata: 500, sd: 100, min: 200, maks: 800, lebarKotak: 50 } as const;
+/**
+ * Batas atasnya longgar: skor UTBK asli bisa melewati 800, sedangkan pada tryout ratusan peserta, benar semua pun biasanya hanya
+ * mencapai 740 sampai 790.
+ */
+export const SKALA = { rata: 500, sd: 100, min: 200, maks: 1000, lebarKotak: 50 } as const;
 /** Skor subtes yang tidak dikerjakan atau dikumpulkan kosong. */
 export const SKOR_KOSONG = SKALA.min;
 
@@ -40,7 +44,7 @@ export interface Ringkasan {
   sd: number;
   min: number;
   maks: number;
-  /** Jumlah peserta per kotak selebar 50 poin, dari 200 sampai 800. */
+  /** Jumlah peserta per kotak selebar 50 poin, dari 200 sampai 1000. */
   histogram: number[];
 }
 

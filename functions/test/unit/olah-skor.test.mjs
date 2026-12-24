@@ -33,22 +33,22 @@ test("model mengikuti jumlah peserta: 2PL mulai 100, Rasch 50-99, di bawahnya ta
   assert.ok(kode(kurang).includes("peserta-kurang"));
 });
 
-test("skor berskala rata-rata 500 dan simpangan baku 100, dalam batas 200-800", () => {
+test("skor berskala rata-rata 500 dan simpangan baku 100, dalam batas 200-1000", () => {
   const { ringkasan, skor } = olahSubtes({ id: "pu", soal: idSoal(30) }, data(2, 200, 30));
   assert.ok(Math.abs(ringkasan.skor.rata - 500) < 1);
   assert.ok(Math.abs(ringkasan.skor.sd - 100) < 1);
-  assert.ok(skor.every((s) => s >= 200 && s <= 800));
-  assert.equal(ringkasan.skor.histogram.length, 12);
+  assert.ok(skor.every((s) => s >= 200 && s <= 1000));
+  assert.equal(ringkasan.skor.histogram.length, 16);
   assert.equal(ringkasan.skor.histogram.reduce((a, b) => a + b), 200);
   assert.ok(ringkasan.konvergen);
   assert.ok(ringkasan.korelasiMentah > 0.98);
   assert.ok(ringkasan.galat > 20 && ringkasan.galat < 70);
 });
 
-test("histogram: tepi 200 dan 800 masuk kotak pertama dan terakhir", () => {
-  const r = ringkas([200, 249.99, 250, 799, 800]);
-  assert.deepEqual([r.histogram[0], r.histogram[1], r.histogram[11]], [2, 1, 2]);
-  assert.deepEqual(ringkas([]), { peserta: 0, rata: 0, sd: 0, min: 0, maks: 0, histogram: new Array(12).fill(0) });
+test("histogram: tepi 200 dan 1000 masuk kotak pertama dan terakhir", () => {
+  const r = ringkas([200, 249.99, 250, 799, 800, 999, 1000]);
+  assert.deepEqual([r.histogram[0], r.histogram[1], r.histogram[11], r.histogram[12], r.histogram[15]], [2, 1, 1, 1, 2]);
+  assert.deepEqual(ringkas([]), { peserta: 0, rata: 0, sd: 0, min: 0, maks: 0, histogram: new Array(16).fill(0) });
 });
 
 test("lembar tanpa jawaban bernilai 200 dan tidak menggeser skor peserta lain", () => {
@@ -154,7 +154,7 @@ test("hasil olahan developer yang tidak lengkap atau di luar skala ditolak", () 
   const o = tryout(data(31, 60, 20), data(32, 60, 20));
   const lengkap = Object.fromEntries(o.skor.map((p) => [p.kode, 500]));
   assert.throws(() => pakaiSkorLuar(o, { xx: lengkap }), /xx tidak ada/);
-  assert.throws(() => pakaiSkorLuar(o, { pm: { ...lengkap, P001: 900 } }), /P001/);
+  assert.throws(() => pakaiSkorLuar(o, { pm: { ...lengkap, P001: 1100 } }), /P001/);
   assert.throws(() => pakaiSkorLuar(o, { pm: { ...lengkap, P999: 500 } }), /P999/);
   const { P002: _, ...kurang } = lengkap;
   assert.throws(() => pakaiSkorLuar(o, { pm: kurang }), /P002/);
