@@ -575,6 +575,39 @@ void main() {
       ]);
     });
 
+    testWidgets('judul diganti orang lain selagi jamnya diisi: judul baru tampil dan hanya jam yang dikirim', (tester) async {
+      // Judul bawaan ikut berganti saat admin lain mengganti nama fase di langkah Struktur (A-206).
+      List<Pertemuan> berjudul(String fase) => semuaPertemuan(judul: {'A_pu_1': 'PU $fase Kelas A', 'A_ppu_1': 'PPU $fase Kelas A'});
+      final fungsi = fungsiSimpan();
+      final s = siapkan(
+        fungsi: fungsi,
+        daftar: berjudul('Fase 1'),
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 5)], jam: [const TimeOfDay(hour: 10, minute: 0), const TimeOfDay(hour: 12, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Terapkan'));
+      await ketuk(tester, sel('A_pu_1'));
+      for (var i = 0; i < 3; i++) {
+        await ketuk(tester, find.byType(TombolIsian).at(i));
+      }
+      await ketuk(tester, find.text('Terapkan'));
+
+      s.repo!.isiPertemuan(pid, berjudul('Pendalaman'));
+      await tester.pumpAndSettle();
+      expect(diSel('PU Pendalaman Kelas A'), findsOneWidget);
+      expect(labelSel('A_ppu_1', 'PPU Pendalaman Kelas A'), findsOneWidget);
+      expect(find.textContaining('diubah orang lain'), findsNothing);
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(itemTerkirim(fungsi), hasLength(14));
+      for (final item in itemTerkirim(fungsi).cast<Map<Object?, Object?>>()) {
+        expect(item.keys, unorderedEquals(['id', 'mulaiMs', 'selesaiMs', 'dasar']), reason: '${item['id']}');
+        expect(item['dasar'], {'mulaiMs': null, 'selesaiMs': null}, reason: '${item['id']}');
+      }
+    });
+
     testWidgets('jam yang sama diubah orang lain: sel bertanda dan Simpan ditahan', (tester) async {
       final fungsi = FakeFungsiBimbel();
       final s = await ubahJam(tester, fungsi: fungsi, awal: duaJam(5));
