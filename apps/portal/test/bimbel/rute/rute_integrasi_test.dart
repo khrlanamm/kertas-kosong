@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -737,6 +738,26 @@ void main() {
       expect(_lokasi(tester), '/beranda');
       expect(riwayat.alamat, ['/beranda']);
     });
+  });
+
+  testWidgets('judul tab browser menyebut halaman yang tampil', (tester) async {
+    final judul = <String>[];
+    final pesan = tester.binding.defaultBinaryMessenger;
+    pesan.setMockMethodCallHandler(SystemChannels.platform, (panggilan) async {
+      if (panggilan.method == 'SystemChrome.setApplicationSwitcherDescription') judul.add((panggilan.arguments as Map)['label'] as String);
+      return null;
+    });
+    addTearDown(() => pesan.setMockMethodCallHandler(SystemChannels.platform, null));
+    await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+    expect(judul.last, 'Beranda | Portal Bimbel Ayo Kuliah');
+    unawaited(_router(tester).push('/data-saya'));
+    await tester.pumpAndSettle();
+    expect(judul.last, 'Data saya | Portal Bimbel Ayo Kuliah');
+    _router(tester).pop();
+    await tester.pumpAndSettle();
+    expect(judul.last, 'Beranda | Portal Bimbel Ayo Kuliah');
+    await _ke(tester, '/tidak-ada');
+    expect(judul.last, 'Portal Bimbel Ayo Kuliah');
   });
 
   group('profil dimuat ulang', () {

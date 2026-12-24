@@ -1,0 +1,103 @@
+import 'dart:async' show unawaited;
+
+import 'package:flutter/services.dart' show ApplicationSwitcherDescription, SystemChrome;
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../tema.dart' show Warna;
+
+const String namaPortal = 'Portal Bimbel Ayo Kuliah';
+
+/// Judul tab browser untuk [alamat], mis. "Jadwal | Portal Bimbel Ayo Kuliah". Sengaja tanpa nama program, tryout, atau orang:
+/// judul tersimpan di riwayat browser, dan harus tampil tanpa menunggu data.
+String judulTab(Uri alamat) {
+  final nama = _namaHalaman(alamat.pathSegments, alamat.queryParameters['tab']);
+  return nama == null ? namaPortal : '$nama | $namaPortal';
+}
+
+/// Null (hanya nama portal) untuk `/`, `/memuat`, dan alamat yang tidak dikenal.
+String? _namaHalaman(List<String> potongan, String? tab) => switch (potongan) {
+  ['masuk'] => 'Masuk',
+  ['verifikasi-email'] => 'Verifikasi email',
+  ['lengkapi-profil'] => 'Lengkapi profil',
+  ['beranda'] => 'Beranda',
+  ['jadwal'] => 'Jadwal',
+  ['perpustakaan'] => 'Perpustakaan',
+  ['peringkat'] => 'Peringkat',
+  ['peringkat', 'riwayat'] => 'Riwayat poin',
+  ['soal-saya'] || ['soal-saya', _] => 'Soal saya',
+  ['konsultasi'] => 'Konsultasi Jurusan',
+  ['daftar'] || ['daftar', _] || ['program', _, 'daftar', _] => 'Pendaftaran',
+  ['program', _] => 'Program',
+  ['absen'] => 'Absen',
+  ['pertemuan', _, _] => 'Pertemuan',
+  ['pertemuan', _, _, 'qr'] => 'QR absen',
+  ['ujian'] || ['ujian', _] => 'Tryout',
+  ['ujian', _, 'kerjakan', _] => 'Mengerjakan tryout',
+  ['ujian', _, 'pembahasan'] => 'Pembahasan tryout',
+  ['profil'] => 'Profil',
+  ['data-saya'] => 'Data saya',
+  ['kabar'] => 'Kabar',
+  ['sertifikat'] => 'Sertifikat',
+  ['v'] || ['v', _] => 'Verifikasi sertifikat',
+  ['admin', 'program'] => 'Admin: Program',
+  ['admin', 'program', _] => 'Admin: ${_langkahProgram[tab] ?? 'Program'}',
+  ['admin', 'program', _, 'qr'] => 'QR seminar',
+  // Tab editor tryout tidak disebut: alamatnya tidak ikut berganti saat tab diketuk, jadi judulnya bisa salah.
+  ['admin', 'ujian'] || ['admin', 'ujian', _] => 'Admin: Tryout',
+  ['admin', 'ujian', _, 'soal', _] => 'Admin: Soal tryout',
+  ['admin', 'bank-soal'] || ['admin', 'bank-soal', _] => 'Admin: Bank soal',
+  ['admin', 'pengguna'] => 'Admin: Pengguna',
+  ['admin', 'alumni'] => 'Admin: Alumni',
+  ['admin', 'kabar'] => 'Admin: Kabar',
+  _ => null,
+};
+
+/// Id langkah editor program (query `tab`) dan labelnya. Dijaga sama dengan `editor_program.dart` oleh tesnya.
+const Map<String, String> _langkahProgram = {
+  'info': 'Info',
+  'struktur': 'Struktur',
+  'pendaftaran': 'Pendaftaran',
+  'pendaftar': 'Pendaftar',
+  'absen': 'Absen',
+  'penempatan': 'Penempatan',
+  'jadwal': 'Jadwal',
+  'poin': 'Poin',
+  'pemantauan': 'Pemantauan',
+  'peringkat': 'Peringkat',
+  'hadiah': 'Hadiah',
+  'kabar': 'Kabar',
+  'sertifikat': 'Sertifikat',
+  'lanjutan': 'Lanjutan',
+};
+
+/// Ganti judul tab browser setiap kali halaman teratas [router] berganti. Mengembalikan pelepas pendengar.
+VoidCallback ikutiJudulTab(GoRouter router) {
+  final delegasi = router.routerDelegate;
+  var judul = namaPortal;
+  var hidup = true;
+
+  void pasang() {
+    if (!hidup) return;
+    // Halaman yang dibuka dengan push hanya terlihat di `router.state`, bukan di alamat dasar.
+    final baru = delegasi.currentConfiguration.isEmpty ? namaPortal : judulTab(router.state.uri);
+    if (baru == judul) return;
+    judul = baru;
+    // Panggilan yang sama mengisi warna bilah browser, jadi warnanya harus tetap warna utama tema.
+    unawaited(SystemChrome.setApplicationSwitcherDescription(ApplicationSwitcherDescription(label: baru, primaryColor: Warna.tinta600.toARGB32())));
+  }
+
+  // Dua frame: alamat baru dikirim ke browser sesudah frame pertama, dan browser memberi judul ke entri riwayat yang sedang
+  // aktif. Judul yang dipasang lebih awal akan menempel ke halaman sebelumnya.
+  void jadwalkan() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => pasang())
+      ..scheduleFrame();
+  });
+
+  delegasi.addListener(jadwalkan);
+  return () {
+    hidup = false;
+    delegasi.removeListener(jadwalkan);
+  };
+}

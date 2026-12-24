@@ -53,6 +53,7 @@ import 'rute_bimbel/tentukan_redirect.dart';
 import 'tema.dart';
 import 'util/profil.dart';
 import 'util/bimbel/suntingan_belum_disimpan.dart';
+import 'util/judul_tab.dart';
 import 'util/tutup_popup.dart';
 import 'widget/umum.dart';
 
@@ -139,6 +140,7 @@ final ruteProvider = Provider<GoRouter>((ref) {
     ..listen(verifikasiEmailProvider, (_, _) => periksaGerbang())
     ..listen(konteksSayaProvider, (_, _) => periksaGerbang());
   ref.onDispose(tutupPopupSaatPindah(router));
+  ref.onDispose(ikutiJudulTab(router));
   ref.onDispose(router.dispose);
   return router;
 });
