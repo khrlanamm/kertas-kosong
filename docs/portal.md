@@ -532,7 +532,7 @@ Semua layar memakai pembantu yang sama, sebagian besar di `apps/portal/lib/widge
 | Pindah ke soal, isian, atau bagian lain di halaman yang sama | Halaman menggulir ke sana; tanpa animasi bila gerak dikurangi atau pembaca layar menyala | `tunjukkanDiLayar` |
 | Dialog | Lebar paling besar 560, bernama untuk pembaca layar, dan isinya bisa digulir di layar pendek. Dialog konfirmasi mulai di tombol **Batal** | `konfirmasi`, `NamaDialog`, `batasDialog`, `IsiDialogBergulir` |
 | Pemilih tanggal | Angkanya diperbesar paling banyak 1,3 kali, supaya tanggal dua angka tidak terpotong | `pembungkusTanggal` |
-| Berpindah dengan papan ketik | Tombol dan chip yang sedang mendapat fokus bergaris tepi tegas | tema (`apps/portal/lib/tema.dart`) |
+| Berpindah dengan papan ketik | Tombol dan chip yang sedang mendapat fokus bergaris tepi tegas. Kecuali butir menu, yang fokusnya mengikuti tetikus (cukup latarnya), dan **Buka lagi** di pesan bawah, yang garisnya tidak bisa diatur | tema; tombol di latar gelap memakai `sisiFokus(Colors.white)` (`apps/portal/lib/tema.dart`) |
 
 Formulir memakai `tunjukkanDiLayar` untuk isian pertama yang salah, `periksaUlangIsian` sesudah kiriman pertama ditolak, dan parameter `salah` di `BlokPertanyaan` untuk menandai pertanyaannya.
 

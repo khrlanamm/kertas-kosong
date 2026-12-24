@@ -184,7 +184,11 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
                   onPressed: () => setState(() => _bersama = false),
                   icon: const Icon(Icons.close_fullscreen),
                   tooltip: 'Keluar dari mode layar bersama',
-                  style: IconButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: Colors.white, backgroundColor: Colors.white.withValues(alpha: 0.1)),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.1),
+                  ).copyWith(side: sisiFokus(Colors.white)),
                 ),
               ),
             ],

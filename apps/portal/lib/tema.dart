@@ -122,6 +122,18 @@ const List<FontFeature> fiturTeks = [FontFeature.disable('calt')];
 
 TextStyle? _tanpaCalt(TextStyle? s) => s?.copyWith(fontFeatures: fiturTeks);
 
+/// Garis tepi penanda fokus untuk pemakai papan ketik (Tab), dipakai tema untuk tombol dan chip. Digambar di luar tepi tombol,
+/// karena di atas warna tombol utama garis segelap apa pun kurang kontras. Hanya saat papan ketik atau tetikus dipakai: fokus juga
+/// menyala di layar sentuh, misalnya di tombol Batal dialog konfirmasi. ListTile dan kartu yang bisa diketuk tetap memakai penanda
+/// bawaan Material. Tombol di atas latar gelap (mode layar bersama) memakai [warna] putih.
+WidgetStateProperty<BorderSide?> sisiFokus([Color warna = Warna.tinta950]) =>
+    WidgetStateProperty.resolveWith((s) => _fokusPapanKetik(s) ? _garisFokus(warna) : null);
+
+BorderSide _garisFokus(Color warna) => BorderSide(color: warna, width: 3, strokeAlign: BorderSide.strokeAlignOutside);
+
+bool _fokusPapanKetik(Set<WidgetState> s) =>
+    s.contains(WidgetState.focused) && FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
 /// Keluarga font portal (Plus Jakarta Sans, dibundel di assets/fonts). Tiap ketebalan punya berkasnya sendiri, jadi
 /// `copyWith(fontWeight: ...)` di layar mana pun memakai huruf tebal yang asli.
 const keluargaFont = 'PlusJakartaSans';
@@ -180,14 +192,6 @@ ThemeData buatTema() {
   final gayaLabelTombol = teks.labelLarge?.copyWith(fontWeight: FontWeight.w600);
   bool terpilih(Set<WidgetState> s) => s.contains(WidgetState.selected);
   bool nonaktif(Set<WidgetState> s) => s.contains(WidgetState.disabled);
-
-  // Penanda fokus untuk pemakai papan ketik (Tab). Digambar di luar tepi tombol, karena di atas warna tombol utama garis segelap apa
-  // pun kurang kontras. Hanya saat papan ketik atau tetikus dipakai: fokus juga menyala di layar sentuh, misalnya di tombol Batal
-  // dialog konfirmasi. ListTile dan kartu yang bisa diketuk tetap memakai penanda bawaan Material.
-  const garisFokus = BorderSide(color: Warna.tinta950, width: 3, strokeAlign: BorderSide.strokeAlignOutside);
-  bool fokus(Set<WidgetState> s) =>
-      s.contains(WidgetState.focused) && FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
-  final sisiFokus = WidgetStateProperty.resolveWith<BorderSide?>((s) => fokus(s) ? garisFokus : null);
 
   OutlineInputBorder garisIsian(Color warna, [double tebal = 1]) =>
       OutlineInputBorder(borderRadius: Sudut.rSedang, borderSide: BorderSide(color: warna, width: tebal));
@@ -265,7 +269,7 @@ ThemeData buatTema() {
         shape: const StadiumBorder(),
         textStyle: gayaLabelTombol,
         tapTargetSize: MaterialTapTargetSize.padded,
-      ).copyWith(side: sisiFokus),
+      ).copyWith(side: sisiFokus()),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -274,7 +278,7 @@ ThemeData buatTema() {
         shape: const StadiumBorder(),
         textStyle: gayaLabelTombol,
         tapTargetSize: MaterialTapTargetSize.padded,
-      ).copyWith(side: sisiFokus),
+      ).copyWith(side: sisiFokus()),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style:
@@ -286,7 +290,7 @@ ThemeData buatTema() {
             textStyle: gayaLabelTombol,
             tapTargetSize: MaterialTapTargetSize.padded,
           ).copyWith(
-            side: WidgetStateProperty.resolveWith((s) => fokus(s) ? garisFokus : BorderSide(color: nonaktif(s) ? Warna.tinta100 : Warna.tinta300)),
+            side: WidgetStateProperty.resolveWith((s) => _fokusPapanKetik(s) ? _garisFokus(Warna.tinta950) : BorderSide(color: nonaktif(s) ? Warna.tinta100 : Warna.tinta300)),
           ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -296,9 +300,11 @@ ThemeData buatTema() {
         foregroundColor: Warna.tinta700,
         textStyle: gayaLabelTombol,
         tapTargetSize: MaterialTapTargetSize.padded,
-      ).copyWith(side: sisiFokus),
+      ).copyWith(side: sisiFokus()),
     ),
-    iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: sisiFokus)),
+    iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: sisiFokus())),
+    // Butir menu dibangun dari tombol teks, tetapi fokusnya mengikuti tetikus: penandanya cukup latar bawaannya, tanpa garis tebal.
+    menuButtonTheme: const MenuButtonThemeData(style: ButtonStyle(side: WidgetStatePropertyAll(BorderSide.none))),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         selectedBackgroundColor: Warna.tinta100,
@@ -311,7 +317,7 @@ ThemeData buatTema() {
     ),
     chipTheme: dasar.chipTheme.copyWith(
       shape: const StadiumBorder(),
-      side: WidgetStateBorderSide.resolveWith((s) => fokus(s) ? garisFokus : const BorderSide(color: Warna.tinta200)),
+      side: WidgetStateBorderSide.resolveWith((s) => _fokusPapanKetik(s) ? _garisFokus(Warna.tinta950) : const BorderSide(color: Warna.tinta200)),
       color: WidgetStateProperty.resolveWith(
         (s) => terpilih(s)
             ? Warna.tinta100
