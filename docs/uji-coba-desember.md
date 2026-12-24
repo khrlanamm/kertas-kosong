@@ -305,7 +305,7 @@ Langkah:
 1. Tentor membuka **Soal saya**, menekan **Soal baru**, menulis satu soal pilihan ganda (dengan satu gambar), menekan **Simpan draf**, lalu **Ajukan**.
 2. Admin membuka menu **Bank soal**, memilih filter **Diajukan**, mengetuk nomor soalnya untuk membuka **Tinjau soal**, lalu menekan **Minta revisi** dengan catatan.
 3. Tentor membaca catatannya, memperbaiki, dan menekan **Ajukan** lagi. Admin menekan **Setujui**.
-4. Admin membuat tryout di menu **Tryout** (dengan satu subtes), lalu di **Bank soal** membuka **Daftar** mapel soal itu, menekan **Pilih yang disetujui** dan **Salin ke tryout**. Pilih **Tryout tujuan** dan periksa **Subtes tujuan**.
+4. Admin membuat tryout di menu **Tryout** (dengan satu subtes) dan memilih program uji di tab Pengaturan, **Siapa yang boleh mengerjakan**, supaya tryout ini bisa ikut dihapus di S12. Lalu di **Bank soal** membuka **Daftar** mapel soal itu, menekan **Pilih yang disetujui** dan **Salin ke tryout**. Pilih **Tryout tujuan** dan periksa **Subtes tujuan**.
 5. Buka tryout itu: soalnya ada, bergambar, dan kuncinya benar saat dikerjakan sebagai peserta.
 6. Admin menekan **Soal baru** di **Bank soal**, memilih **Mapel soal**, menulis soal bergambar, lalu **Simpan dan setujui**. Salin soal itu ke tryout yang sama.
 
@@ -378,7 +378,7 @@ Langkah:
 2. Buka salinannya: periksa fase, tanggal buka dan tutup, tanggal berakhir, dan jadwal yang bergeser; pertemuan 42 dan slot ada; tidak ada pendaftar, penempatan, materi, tautan Meet, atau absen.
 3. Hapus kedua program uji: di langkah **Lanjutan** tekan **Hapus program**, baca "Yang ikut terhapus", centang tryout uji bila ada, ketik judul, dan tekan **Hapus program**.
 4. Periksa Storage: folder `foto/<id program>/` dan `materi/<id program>/` hilang.
-5. Bersihkan sisa yang tidak ikut terhapus: tryout uji dari S9 (menu **Tryout**, tab Pengaturan, **Hapus tryout**) bila belum ikut terhapus, dan butir bank soal uji yang sudah diajukan atau disetujui (penghapusan program hanya melepaskannya dari program; hapus lewat Firebase Console, koleksi `bank_soal`).
+5. Bersihkan sisa yang tidak ikut terhapus: tryout uji dari S9 bila tidak dicentang di langkah 3 (menu **Tryout**, tab Pengaturan, **Hapus tryout**; tryout yang sudah dikerjakan peserta baru bisa dihapus di sana setelah akun pesertanya dihapus lewat **Hapus akun saya**), dan butir bank soal uji yang sudah diajukan atau disetujui (penghapusan program hanya melepaskannya dari program; hapus lewat Firebase Console, koleksi `bank_soal`).
 6. Hapus akun uji yang tersisa lewat **Hapus akun saya** atau lewat Firebase Console (Authentication).
 7. Jalankan lagi `node functions/scripts/periksa-produksi.mjs --proyek=<id-proyek>` dan bandingkan dengan hasil awal. `akunDihapus` (penanda akun yang baru dihapus) baru kembali 0 paling lama 2 hari kemudian.
 

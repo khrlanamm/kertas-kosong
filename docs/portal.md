@@ -87,8 +87,13 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
   - hasil langsung tampil, atau baru ada setelah tryout ditutup dan skor dihitung;
   - kunci dan pembahasan tidak pernah terbuka sendiri: admin merilisnya dengan tombol **Rilis pembahasan** di tab Hasil setelah tryout ditutup, dan bisa menariknya lagi.
 - Membatasi siapa yang boleh mengerjakan: semua siswa yang punya akun, atau hanya peserta yang diterima di satu program bimbel (diperiksa di server; tentor dan fasilitator tidak ikut sebagai siswa). Program seminar tidak ditawarkan: untuk peserta seminar, buka tryoutnya untuk semua siswa.
-- Tab **Pengaturan** punya tombol **Simpan perubahan** yang menempel di bawah layar, dengan keterangan "Ada perubahan yang belum disimpan." atau "Semua perubahan tersimpan.". Perubahan yang belum disimpan tetap ada saat pindah tab atau membuka editor soal. Meninggalkan editor tryout atau editor soal lewat menu, tombol kembali, atau alamat yang diketik saat masih ada perubahan memunculkan dialog **Buang perubahan?**.
-- Mengelola subtes: nama, durasi (boleh desimal, misalnya 42,5 menit), target jumlah soal, dan urutan. Di ponsel, subtes tampil sebagai deretan chip di atas daftar soal (misalnya "PU 20/20", dengan ikon peringatan bila jumlah soal belum sesuai target); tombol **Kelola subtes** membuka daftar subtes lengkap untuk menambah, mengubah, mengurutkan, atau menghapus.
+- Tab **Pengaturan** punya tombol **Simpan perubahan** yang menempel di bawah layar, dengan keterangan "Ada perubahan yang belum disimpan." atau "Semua perubahan tersimpan.". Perubahan yang belum disimpan tetap ada saat pindah tab atau membuka editor soal. Meninggalkan editor tryout atau editor soal lewat menu, tombol kembali, atau alamat yang diketik saat masih ada perubahan memunculkan dialog **Buang perubahan?**. Yang disimpan hanya isian yang kamu ubah; isian lain mengikuti tryout di server, jadi dua admin yang membuka tryout yang sama tidak saling mengembalikan perubahan.
+- **Terbitkan** menolak tryout tanpa subtes, dengan subtes yang belum memiliki soal atau durasinya di luar 1 sampai 240 menit, yang waktu tutupnya sudah lewat, yang dibatasi ke program seminar, atau yang perubahannya belum disimpan. Bagian Jadwal membandingkan jendela tryout dengan total durasi subtes dan memperingatkan bila subtes terakhir akan terpotong.
+- Mengubah waktu tutup tryout yang sudah terbit:
+  - menutup tryout yang sedang buka meminta konfirmasi yang menyebut jumlah peserta yang sedang mengerjakan. Subtes yang sudah berjalan tidak terpotong: pesertanya tetap mendapat sisa waktunya, juga setelah memuat ulang halaman;
+  - memperpanjang waktu tutup tidak menambah waktu subtes yang sedang berjalan. Tambah waktunya lewat bantuan (bagian 7);
+  - membuka lagi tryout yang sudah ditutup menarik pembahasannya dan menyembunyikan skor yang sudah dihitung. Sesudah ditutup, tekan **Hitung ulang skor**.
+- Mengelola subtes: nama, durasi (1 sampai 240 menit, boleh desimal, misalnya 42,5 menit), target jumlah soal (0 sampai 200; 0 berarti tanpa target), dan urutan. Di ponsel, subtes tampil sebagai deretan chip di atas daftar soal (misalnya "PU 20/20", dengan ikon peringatan bila jumlah soal belum sesuai target); tombol **Kelola subtes** membuka daftar subtes lengkap untuk menambah, mengubah, mengurutkan, atau menghapus.
 - Menyusun soal dalam empat tipe (lihat bagian 6) dan bacaan atau stimulus yang dipakai beberapa soal.
 - Tiap subtes menampilkan kotak nomor soalnya, dengan tanda untuk soal tanpa pembahasan dan soal dari bank soal. **Ambil dari bank soal** menyalin soal yang sudah disetujui langsung ke subtes yang sedang dibuka.
 - Pada tryout yang sudah terbit, tab **Subtes & soal** memperingatkan akibatnya: soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya tetapi tetap dihitung di nilainya, soal yang dihapus tidak ikut dinilai, dan skor yang sudah dihitung harus dihitung ulang. Menghapus soal dari bank soal di sebuah tryout juga mencabut catatan pemakaiannya di bank soal.
@@ -226,6 +231,8 @@ Pada 2026, PU dibagi lagi menjadi penalaran induktif, deduktif, dan kuantitatif 
 
 Jika hasil diatur tampil segera, jumlah benar, salah, dan kosong dihitung saat subtes dikumpulkan. Jika tidak, jumlah itu tidak ditulis sama sekali sampai tryout ditutup dan skor dihitung, karena peserta bisa membaca dokumen sesinya sendiri. Admin pun belum melihatnya selama tryout berjalan, tetapi tetap melihat progres dan pelanggaran.
 
+Pada kedua metode, **Hitung skor** baru bisa ditekan setelah tryout ditutup. Bila masih ada peserta yang mengerjakan, misalnya karena waktu tutupnya dimajukan, server menolak dan menyebut perkiraan berapa menit lagi.
+
 Setiap tryout memakai satu dari dua metode, dipilih di tab **Pengaturan**. Tryout dari templat UTBK memakai estimasi skala UTBK. Tryout kosong dan tryout sebelum A-189 memakai bobot kesulitan.
 
 #### Estimasi skala UTBK (IRT)
@@ -280,7 +287,7 @@ Menghitung, menerbitkan, menahan, dan menarik skor satu tryout tidak bisa berjal
 
 **Hitung skor** langsung menulis skor pada skala 200-1000 yang terlihat peserta. Bobot setiap soal: `bobot = 0,1 + 0,9 × (1 - p)`, dengan `p` adalah proporsi peserta yang menjawab benar. Ini bukan IRT. Pada simulasi, cara ini lebih jauh dari kemampuan peserta yang sebenarnya daripada estimasi IRT.
 
-Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak dikerjakan bernilai 200, sama dengan lembar kosong, supaya peserta yang hanya mengerjakan sebagian tidak mengungguli peserta yang mengerjakan semuanya. Bila admin membuka ulang subtes seorang peserta, skor rata-ratanya dihapus sampai skor dihitung ulang.
+Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak dikerjakan bernilai 200, sama dengan lembar kosong, supaya peserta yang hanya mengerjakan sebagian tidak mengungguli peserta yang mengerjakan semuanya. Bila admin membuka ulang subtes seorang peserta, atau peserta memulai subtes lain di tryout yang dibuka lagi, skor rata-ratanya dihapus sampai skor dihitung ulang. Halaman tryout menjelaskan kenapa skor rata-ratanya tidak ada. Ini berlaku juga pada estimasi skala UTBK.
 
 ## 7. Tryout untuk siswa, bantuan, dan pengawasan
 
@@ -306,10 +313,10 @@ Tombol bantuan di tab Hasil menjalankan Cloud Function `aturPengerjaan`, hanya u
 | Tindakan | Untuk | Efek |
 |---|---|---|
 | Tambah waktu | Subtes yang sedang berjalan | Hitung mundur peserta langsung berubah |
-| Buka ulang | Subtes yang selesai atau habis waktunya | Jawaban tetap ada, peserta menekan Lanjutkan |
+| Buka ulang | Subtes yang selesai atau habis waktunya | Jawaban tetap ada, peserta menekan Lanjutkan. Hitungan pelanggaran menuju batas dimulai lagi dari nol |
 | Ulang dari awal | Subtes mana pun yang sudah dimulai | Jawaban dihapus, peserta mengulang dengan waktu penuh |
 
-Waktu tidak bisa melewati waktu tutup tryout. Jika tryout sudah tutup, perpanjang waktu tutupnya dulu di tab Pengaturan. Setiap tindakan dicatat di `sesi.riwayatAdmin` dan terlihat di dialog bantuan. Setelah membuka ulang subtes pada tryout yang skornya sudah dihitung, tekan **Hitung ulang skor**.
+Waktu tidak bisa melewati waktu tutup tryout. Bila tambahannya terpotong karena itu, pesan dan riwayatnya menyebut menit yang benar-benar didapat peserta. Jika tryout sudah tutup, dialog hanya menampilkan riwayat; perpanjang waktu tutupnya dulu di tab Pengaturan. Setiap tindakan dicatat di `sesi.riwayatAdmin` dan terlihat di dialog bantuan. Yang tersimpan kode akun admin, bukan namanya, karena peserta bisa membaca dokumen sesinya sendiri. Setelah membuka ulang subtes pada tryout yang skornya sudah dihitung, tekan **Hitung ulang skor**.
 
 ### Pengawasan saat mengerjakan tryout (bisa diatur per tryout)
 
@@ -325,7 +332,7 @@ Waktu tidak bisa melewati waktu tutup tryout. Jika tryout sudah tutup, perpanjan
   - menekan tombol Print Screen (clipboard juga dikosongkan, jika browser mengizinkan);
   - membuka alat pengembang;
   - keluar dari layar penuh (jika layar penuh diwajibkan).
-- Opsi wajib layar penuh, dan kumpulkan otomatis setelah 3, 5, atau 10 pelanggaran.
+- Opsi wajib layar penuh, dan kumpulkan otomatis setelah 3, 5, atau 10 pelanggaran. Bila kiriman browser peserta tidak sampai, server mengumpulkannya saat subtes itu dibuka lagi. Subtes yang dibuka ulang admin menghitung dari nol lagi, sedangkan jumlah di tab Hasil tetap lengkap.
 - Admin melihat jumlah pelanggaran setiap peserta di tab Hasil (juga di CSV), beserta rincian jenis dan waktu tiap kejadian.
 - Catatan tidak bisa dihapus peserta: rules hanya mengizinkan jumlahnya bertambah.
 
@@ -337,7 +344,7 @@ Gambaran lengkap ada di [architecture.md](architecture.md), bagian Keputusan kea
 
 - Soal, kunci, dan bacaan tryout hanya bisa dibaca admin (`firestore.rules`). Peserta menerima soal tanpa kunci lewat Cloud Function `mulaiSubtes`, dan hanya saat subtesnya berjalan.
 - Waktu mulai dan batas waktu ditentukan server. Rules menolak jawaban setelah batas waktu (dengan tenggang 5 detik) dan menolak jawaban untuk soal di luar sesinya.
-- Jawaban dinilai di server (`kumpulkanSubtes`, `hitungSkor`). Kunci baru dikirim ke peserta lewat `pembahasan` setelah tryout ditutup, dan hanya jika admin mengizinkan. Rincian benar/salah per soal tidak disimpan di dokumen yang bisa dibaca peserta.
+- Jawaban dinilai di server (`kumpulkanSubtes`, `hitungSkor`). Kunci baru dikirim ke peserta lewat `pembahasan` setelah tryout ditutup dan dirilis admin, dan tidak selama subtes peserta itu sendiri masih berjalan. Rincian benar/salah per soal tidak disimpan di dokumen yang bisa dibaca peserta.
 - Data program (program, pendaftar, slot, pertemuan, absen, skor, keanggotaan) hanya ditulis lewat Cloud Function. Admin hanya menulis langsung catatan, tautan Meet, rekaman, dan konten sejenis.
 - Foto dan berkas jawaban pendaftaran (`foto/{pid}/{uid}/`) dan Foto Profil (`fotoAkun/{uid}/formal`) hanya ditulis dan dibaca server; tidak ada akses langsung dari klien. Gambar penjelas pertanyaan (`pertanyaan/{pid}/`) ditulis admin dan dibaca akun yang sudah masuk.
 - Admin ditentukan oleh dokumen `pengguna/{uid}.peran`, bukan custom claim.
