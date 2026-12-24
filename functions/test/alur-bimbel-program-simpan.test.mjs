@@ -995,6 +995,35 @@ describe("simpan: struktur sesudah pertemuan dibuat", () => {
     assert.equal((await bacaProgram(id)).mapel.length, 7);
   });
 
+  test("kelas yang slotnya masih berstaf tidak bisa dihapus (tentor atau fasilitator); slotnya kosong boleh; urutan: kelas berpenghuni, kelas berstaf, mapel berstaf", async () => {
+    const PESAN_KELAS_STAF = "Kelas B tidak bisa dihapus karena sudah punya tim pengajar.";
+    const id = await programSiap("struktur-kelas-staf");
+    const hapusB = (lain = {}) => simpan(admin, { programId: id, perubahan: { kelas: ["A"], ...lain } });
+    for (const [bidang, bidangUid] of [["tentor", "tentorUid"], ["fasilitator", "fasilitatorUid"]]) {
+      await tulis(`program/${id}/slot/B_pu`, { [bidang]: [{ uid: "uid-staf-4", nama: "Staf Contoh" }], [bidangUid]: ["uid-staf-4"] });
+      const sebelum = await bacaProgram(id);
+      await harapkan(hapusB(), "failed-precondition", PESAN_KELAS_STAF, bidang);
+      assert.deepEqual(await bacaProgram(id), sebelum, `${bidang}: program tidak berubah`);
+      await tulis(`program/${id}/slot/B_pu`, KOSONGKAN_SLOT);
+    }
+
+    // Slot lama tanpa kolom kelas dan mapel: keduanya dibaca dari id slot.
+    await tulis(`program/${id}/slot/B_pk`, { ...KOSONGKAN_SLOT, tentor: [{ uid: "uid-staf-5", nama: "Staf Contoh" }], tentorUid: ["uid-staf-5"] }, false);
+    const mapelBaru = await tanpaMapel(id, "pk");
+    await harapkan(simpan(admin, { programId: id, perubahan: { mapel: mapelBaru } }), "failed-precondition", PESAN_MAPEL_PK);
+    await harapkan(hapusB({ mapel: mapelBaru }), "failed-precondition", PESAN_KELAS_STAF, "kelas berstaf sebelum mapel berstaf");
+    const [jalur, isi] = ORANG_KELAS_B.pendaftar(`uid-b-staf-${id}`, id);
+    await tulis(jalur, isi);
+    await harapkan(hapusB({ mapel: mapelBaru }), "failed-precondition", PESAN_KELAS_B, "kelas berpenghuni paling dulu");
+
+    // Orang dan stafnya pergi; staf di kelas lain tidak menahan.
+    await hapus(jalur);
+    await tulis(`program/${id}/slot/B_pk`, KOSONGKAN_SLOT);
+    await tulis(`program/${id}/slot/A_pu`, { tentor: [{ uid: "uid-staf-6", nama: "Staf Contoh" }], tentorUid: ["uid-staf-6"] });
+    sah("simpan", await hapusB());
+    assert.deepEqual((await bacaProgram(id)).kelas, ["A"]);
+  });
+
   test("mapel yang dibuang tetapi masih dipilih pendaftar: tersimpan dengan peringatan, sebelum dan sesudah pertemuan dibuat; tanpa pemilih tanpa peringatan", async () => {
     const PILIHAN = (m) => `Mapel ${m} masih dipilih sebagian pendaftar. Pilihan mereka tidak dikenali lagi.`;
     const id = await semaiProgram(idBaru("struktur-pilihan"));

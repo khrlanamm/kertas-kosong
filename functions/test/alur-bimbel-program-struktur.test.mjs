@@ -1214,12 +1214,17 @@ describe("kesiapan: blokir dan peringatan program bimbel", () => {
     assert.deepEqual((await aksi(admin, "kesiapan", { programId: id })).blokir, []);
   });
 
-  test("dokumen yatim (kelas dibuang dari struktur tetapi dokumennya masih ada) bukan blokir", async () => {
+  test("dokumen yatim (kelas dibuang dari struktur tetapi dokumennya masih ada) bukan blokir dan tidak disebut di peringatan", async () => {
     const id = await programSiap("ks-yatim");
     await semaiProgram(id, { kelas: ["A"], pertemuanDibuat: true });
     assert.equal((await bacaDok(id, "pertemuan")).length, 42, "dokumen kelas B masih ada sebagai yatim");
     const r = await aksi(admin, "kesiapan", { programId: id });
     assert.deepEqual(r.blokir, []);
+    // Yang dihitung hanya 7 slot dan 7 pertemuan fase 1 kelas A (A-206).
+    const pesan = r.peringatan.map((b) => b.pesan).join(" ");
+    assert.match(pesan, /7 slot belum punya tentor: A_/);
+    assert.match(pesan, /7 pertemuan fase 1 belum berjadwal: A_/);
+    assert.doesNotMatch(pesan, /B_/);
   });
 
   test("program seminar mengembalikan hasil kosong", async () => {

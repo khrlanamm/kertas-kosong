@@ -3,7 +3,7 @@ import { FieldValue, Timestamp, getFirestore, type DocumentData, type DocumentRe
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { KOLEKSI, periksaMasukan, type KeluaranProgramSimpan, type MasukanProgramSimpan } from "../skema.js";
-import { mapelSlot, petakanTransaksiTertutup } from "../pendaftar/umum.js";
+import { kelasSlot, mapelSlot, petakanTransaksiTertutup } from "../pendaftar/umum.js";
 import { faseBergeserDari, perubahanStruktur, rencanaPertemuan } from "../struktur.js";
 import { buatKonteksGambar } from "../banksoal/salin/gambar.js";
 import { GALAT_ILUSTRASI, ilustrasiPendaftaranSah } from "./ilustrasi.js";
@@ -117,18 +117,11 @@ async function kelasBerpenghuni(tx: Transaction, ref: DocumentReference, kelas: 
   return berpenghuni;
 }
 
-/** Mapel (dari `mapel`) yang slotnya masih punya tentor atau fasilitator. Satu pembacaan koleksi `slot` (paling banyak 40 dokumen). */
-async function mapelBerstaf(tx: Transaction, ref: DocumentReference, mapel: readonly string[]): Promise<Set<string>> {
-  const berstaf = new Set<string>();
-  if (mapel.length === 0) return berstaf;
-  const hilang = new Set(mapel);
+/** Kelas dan mapel yang slotnya masih punya tentor atau fasilitator. Satu pembacaan koleksi `slot` (paling banyak 40 dokumen). */
+async function slotBerstaf(tx: Transaction, ref: DocumentReference): Promise<{ kelas: Set<string>; mapel: Set<string> }> {
   const snap = await tx.get(ref.collection(KOLEKSI.slot));
-  for (const d of snap.docs) {
-    const data = d.data();
-    const id = mapelSlot({ id: d.id, data });
-    if (hilang.has(id) && !slotKosong(data)) berstaf.add(id);
-  }
-  return berstaf;
+  const slot = snap.docs.map((d) => ({ id: d.id, data: d.data() })).filter((s) => !slotKosong(s.data));
+  return { kelas: new Set(slot.map(kelasSlot)), mapel: new Set(slot.map(mapelSlot)) };
 }
 
 /** Mapel (dari `mapel`) yang masih dipilih seorang pendaftar (query `limit(1)` per mapel). */
@@ -143,8 +136,8 @@ async function mapelDipilih(tx: Transaction, ref: DocumentReference, mapel: read
  *
  * Berlaku SELALU (juga sebelum `pertemuanDibuat`, karena kelas bisa dibagi dan staf ditempatkan pada dokumen sisa
  * sinkronisasi yang belum ditandai): kelas yang dibuang tidak boleh masih punya pendaftar, keanggotaan, atau skor
- * ("Kelas {k} tidak bisa dihapus karena sudah punya data."), dan mapel yang dibuang tidak boleh masih punya slot berstaf
- * ("Mapel {m} tidak bisa dihapus karena sudah punya tim pengajar."). Kelas dilaporkan lebih dulu daripada mapel. Mapel yang
+ * ("Kelas {k} tidak bisa dihapus karena sudah punya data."), dan kelas atau mapel yang dibuang tidak boleh masih punya slot
+ * berstaf ("... tidak bisa dihapus karena sudah punya tim pengajar."). Kelas dilaporkan lebih dulu daripada mapel. Mapel yang
  * dibuang tetapi masih dipilih pendaftar hanya diperingatkan: panitia boleh membatalkan satu mapel.
  *
  * Setelah `pertemuanDibuat`, struktur juga hanya boleh bertambah, kecuali kelas, mapel, atau fase yang semua pertemuannya
@@ -154,16 +147,20 @@ async function mapelDipilih(tx: Transaction, ref: DocumentReference, mapel: read
  */
 async function jagaStruktur(tx: Transaction, ref: DocumentReference, lama: DocumentData, baru: DokumenProgram, peringatan: string[]): Promise<void> {
   const hilang = dimensiHilang(lama, baru);
-  const [kelasAda, mapelAda, dipilih] = await Promise.all([
-    kelasBerpenghuni(tx, ref, hilang.kelas),
-    mapelBerstaf(tx, ref, hilang.mapel),
-    mapelDipilih(tx, ref, hilang.mapel),
-  ]);
-  const kelasTertahan = hilang.kelas.find((k) => kelasAda.has(k));
-  if (kelasTertahan !== undefined) throw new HttpsError("failed-precondition", `Kelas ${kelasTertahan} tidak bisa dihapus karena sudah punya data.`);
-  const mapelTertahan = hilang.mapel.find((m) => mapelAda.has(m));
-  if (mapelTertahan !== undefined) throw new HttpsError("failed-precondition", `Mapel ${mapelTertahan} tidak bisa dihapus karena sudah punya tim pengajar.`);
-  for (const m of dipilih) peringatan.push(`Mapel ${m} masih dipilih sebagian pendaftar. Pilihan mereka tidak dikenali lagi.`);
+  if (hilang.kelas.length > 0 || hilang.mapel.length > 0) {
+    const [kelasAda, berstaf, dipilih] = await Promise.all([
+      kelasBerpenghuni(tx, ref, hilang.kelas),
+      slotBerstaf(tx, ref),
+      mapelDipilih(tx, ref, hilang.mapel),
+    ]);
+    const kelasTertahan = hilang.kelas.find((k) => kelasAda.has(k));
+    if (kelasTertahan !== undefined) throw new HttpsError("failed-precondition", `Kelas ${kelasTertahan} tidak bisa dihapus karena sudah punya data.`);
+    const kelasBerstaf = hilang.kelas.find((k) => berstaf.kelas.has(k));
+    if (kelasBerstaf !== undefined) throw new HttpsError("failed-precondition", `Kelas ${kelasBerstaf} tidak bisa dihapus karena sudah punya tim pengajar.`);
+    const mapelTertahan = hilang.mapel.find((m) => berstaf.mapel.has(m));
+    if (mapelTertahan !== undefined) throw new HttpsError("failed-precondition", `Mapel ${mapelTertahan} tidak bisa dihapus karena sudah punya tim pengajar.`);
+    for (const m of dipilih) peringatan.push(`Mapel ${m} masih dipilih sebagian pendaftar. Pilihan mereka tidak dikenali lagi.`);
+  }
 
   if (lama.pertemuanDibuat !== true) return;
   const sebelum = strukturProgram(lama);
