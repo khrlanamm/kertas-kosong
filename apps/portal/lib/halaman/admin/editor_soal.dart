@@ -531,7 +531,7 @@ class FormulirSoal extends StatelessWidget {
       }),
     );
     final hapus = IconButton(
-      tooltip: 'Hapus pernyataan',
+      tooltip: 'Hapus pernyataan ${i + 1}',
       icon: const Icon(Icons.close),
       onPressed: k.pernyataan.length <= 1
           ? null
@@ -603,11 +603,13 @@ class FormulirSoal extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 6),
                     child: jamak
                         ? Checkbox(
+                            semanticLabel: 'Pilihan ${hurufOpsi(i)} benar',
                             value: k.kunciPgk.contains(k.opsi[i].id),
                             onChanged: (v) => k.ubah(() => v == true ? k.kunciPgk.add(k.opsi[i].id) : k.kunciPgk.remove(k.opsi[i].id)),
                           )
                         : IconButton(
-                            tooltip: 'Jadikan kunci',
+                            // Keadaan terpilih ikut di namanya, supaya terbaca sama di semua pembaca layar.
+                            tooltip: k.kunciPg == k.opsi[i].id ? 'Pilihan ${hurufOpsi(i)} adalah kunci' : 'Jadikan pilihan ${hurufOpsi(i)} kunci',
                             icon: Icon(
                               k.kunciPg == k.opsi[i].id ? Icons.radio_button_checked : Icons.radio_button_off,
                               color: k.kunciPg == k.opsi[i].id ? Warna.benar : null,
@@ -621,7 +623,7 @@ class FormulirSoal extends StatelessWidget {
                   ),
                   Expanded(child: _editor(k.opsi[i].c, 'Pilihan ${hurufOpsi(i)}', 1, ringkas: true)),
                   IconButton(
-                    tooltip: 'Hapus pilihan',
+                    tooltip: 'Hapus pilihan ${hurufOpsi(i)}',
                     icon: const Icon(Icons.close),
                     onPressed: k.opsi.length <= 2
                         ? null

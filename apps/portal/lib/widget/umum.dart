@@ -375,7 +375,15 @@ class _DialogKetikState extends State<_DialogKetik> {
 }
 
 /// [tidak] diganti bila tindakannya sendiri berbunyi "Batalkan", supaya tidak bersebelahan dengan "Batal".
+///
+/// Fokus awalnya di tombol [tidak]: Tab dan Escape sampai ke dialog, juga saat pembaca layar menyala, dan Enter yang tidak sengaja
+/// tidak menjalankan tindakannya.
 Future<bool> konfirmasi(BuildContext context, {required String judul, required String isi, String ya = 'Ya', String tidak = 'Batal', bool bahaya = false}) async {
+  // Ketukan pembaca layar tidak melepas fokus kolom yang sedang diketik. Bila dibiarkan, fokus itu dipulihkan saat dialog
+  // tertutup, tepat ketika pemakai mematikan kolomnya untuk menyimpan, dan di web isi kolomnya hilang.
+  final fokus = FocusManager.instance.primaryFocus;
+  final isian = fokus?.context?.findAncestorWidgetOfExactType<EditableText>() == null ? null : fokus;
+  isian?.unfocus();
   final hasil = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -383,7 +391,7 @@ Future<bool> konfirmasi(BuildContext context, {required String judul, required S
       title: Text(judul),
       content: Text(isi),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tidak)),
+        TextButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: Text(tidak)),
         FilledButton(
           style: bahaya ? FilledButton.styleFrom(backgroundColor: Warna.salah) : null,
           onPressed: () => Navigator.pop(context, true),
@@ -392,5 +400,7 @@ Future<bool> konfirmasi(BuildContext context, {required String judul, required S
       ],
     ),
   );
-  return hasil ?? false;
+  if (hasil ?? false) return true;
+  if (isian?.context?.mounted ?? false) isian?.requestFocus();
+  return false;
 }

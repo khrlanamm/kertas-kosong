@@ -142,7 +142,7 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await _isi(tester, 'Pilihan ${String.fromCharCode(65 + i)}', '${8 + i}');
       }
-      await _ketuk(tester, find.byTooltip('Jadikan kunci').at(2));
+      await _ketuk(tester, find.byTooltip('Jadikan pilihan C kunci'));
       await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
       final s = repo.disimpan.single;
       expect(s.id, '');
@@ -262,6 +262,35 @@ void main() {
       await _pasang(tester, 'hilang');
       expect(find.text('Soal tidak ditemukan.'), findsOneWidget);
       expect(find.text('Coba lagi'), findsNothing, reason: 'memuat ulang tidak mengubah apa pun');
+    });
+  });
+
+  group('nama tombol untuk pembaca layar', () {
+    /// Keterangan tombol menurut pohon semantik, sesuai urutan di layar.
+    List<String> bernama(Pattern pola) => [
+      for (final n in find.semantics.byPredicate((n) => n.tooltip.contains(pola)).evaluate()) n.tooltip,
+    ];
+
+    testWidgets('pilihan ganda: tiap tombol menyebut hurufnya, dan yang terpilih disebut kunci', (tester) async {
+      await _pasang(tester, 'baru', soal: const []);
+      expect(bernama('kunci'), [for (final h in ['A', 'B', 'C', 'D', 'E']) 'Jadikan pilihan $h kunci']);
+      expect(bernama('Hapus pilihan'), [for (final h in ['A', 'B', 'C', 'D', 'E']) 'Hapus pilihan $h']);
+      await _ketuk(tester, find.byTooltip('Jadikan pilihan B kunci'));
+      expect(bernama('kunci'), ['Jadikan pilihan A kunci', 'Pilihan B adalah kunci', for (final h in ['C', 'D', 'E']) 'Jadikan pilihan $h kunci']);
+    });
+
+    testWidgets('pilihan ganda kompleks: kotak centang menyebut pilihannya', (tester) async {
+      await _pasang(tester, 'baru', soal: const []);
+      await _ketuk(tester, find.text('Pilihan ganda'));
+      await _ketuk(tester, find.text('Pilihan ganda kompleks').last);
+      for (final h in ['A', 'B', 'C', 'D', 'E']) {
+        expect(find.semantics.byLabel('Pilihan $h benar'), findsOne, reason: h);
+      }
+    });
+
+    testWidgets('benar atau salah: tombol hapus menyebut nomor pernyataannya', (tester) async {
+      await _pasang(tester, 's2');
+      expect(bernama('Hapus pernyataan'), ['Hapus pernyataan 1', 'Hapus pernyataan 2']);
     });
   });
 
