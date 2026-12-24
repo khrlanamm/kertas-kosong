@@ -211,7 +211,7 @@ Menolak atau mengembalikan ke menunggu tentor atau fasilitator yang sudah ditemp
 Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan. Fasilitator hanya bisa menggeser satu pertemuan slotnya dengan alasan (bagian 8.1); ia tidak bisa mengisi jadwal yang masih kosong.
 
 1. Ringkasan di atas menunjukkan berapa pertemuan yang sudah berjadwal, misalnya "30 dari 42 pertemuan sudah berjadwal". Pilih fase dengan tombol di bawahnya.
-2. Satu fase tampil sebagai tabel mapel kali kelas. Ketuk satu sel untuk mengisi **Tanggal**, **Jam mulai (WIB)**, **Jam selesai (WIB)**, dan **Judul pertemuan (opsional)**. Tekan **Terapkan**; **Kosongkan** menghapus jadwal sel itu.
+2. Satu fase tampil sebagai tabel mapel kali kelas. Ketuk satu sel untuk mengisi **Tanggal**, **Jam mulai (WIB)**, **Jam selesai (WIB)**, dan **Judul pertemuan (opsional)**. Tekan **Terapkan**; **Kosongkan** menghapus jadwal sel itu. Bila absen pertemuan itu pernah dibuka, layar bertanya dulu, karena selama jadwalnya kosong daftar hadir, bonus, dan abstraknya tidak bisa diubah. Selama absennya masih terbuka, jadwalnya tidak bisa dikosongkan; tutup absennya dulu.
 3. Aturannya: pertemuan harus berada di dalam rentang tanggal fasenya dan lamanya 15 menit sampai 6 jam.
 4. **Isian cepat** mengisi banyak sel sekaligus, dengan tiga alat:
    - **Berurutan**: satu mapel per hari mulai tanggal awal, kelas berurutan tanpa jeda. Isi **Tanggal awal**, **Jam mulai (WIB)**, **Durasi per pertemuan (menit)**, dan hari libur yang dilewati.

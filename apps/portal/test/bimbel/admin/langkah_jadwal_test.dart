@@ -28,15 +28,18 @@ const pid = idProgramContoh;
 /// 2027-03-01 adalah hari Senin; jam WIB.
 DateTime wib(int bulan, int hari, int jam, [int menit = 0]) => dariWib(DateTime.utc(2027, bulan, hari), TimeOfDay(hour: jam, minute: menit));
 
-Pertemuan pertemuan(String kelas, String mapel, int fase, {DateTime? mulai, DateTime? selesai, String judul = ''}) => Pertemuan(
-  id: idPertemuan(kelas, mapel, fase),
-  kelas: kelas,
-  mapel: mapel,
-  fase: fase,
-  mulai: mulai,
-  selesai: selesai,
-  judul: judul,
-);
+Pertemuan pertemuan(String kelas, String mapel, int fase, {DateTime? mulai, DateTime? selesai, String judul = '', int bukaKe = 0, bool absenDibuka = false}) =>
+    Pertemuan(
+      id: idPertemuan(kelas, mapel, fase),
+      kelas: kelas,
+      mapel: mapel,
+      fase: fase,
+      mulai: mulai,
+      selesai: selesai,
+      judul: judul,
+      bukaKe: bukaKe,
+      absenDibuka: absenDibuka,
+    );
 
 const mapelId = ['pu', 'ppu', 'pbm', 'pk', 'lbi', 'lbe', 'pm'];
 
@@ -336,6 +339,43 @@ void main() {
       await tester.tap(isian.at(2));
       await tester.pumpAndSettle();
       expect(find.text('Durasi pertemuan harus 15 menit sampai 6 jam.'), findsOneWidget);
+    });
+
+    testWidgets('Kosongkan pada pertemuan yang absennya pernah dibuka bertanya dulu (A-207)', (tester) async {
+      for (final (bukaKe, absenDibuka) in [(2, false), (0, true)]) {
+        final s = siapkan(
+          daftar: [pertemuan('A', 'pu', 1, mulai: wib(3, 1, 8), selesai: wib(3, 1, 10), bukaKe: bukaKe, absenDibuka: absenDibuka)],
+        );
+        await tampil(tester, s);
+        await tester.pumpAndSettle();
+        Future<void> kosongkan(String jawab) async {
+          await ketuk(tester, sel('A_pu_1'));
+          await ketuk(tester, find.text('Kosongkan'));
+          expect(find.text('Kosongkan jadwal?'), findsOneWidget);
+          expect(
+            find.text(
+              'Absen pertemuan ini pernah dibuka. Selama jadwalnya kosong, daftar hadir, bonus, dan abstraknya tidak bisa diubah. '
+              'Poin yang sudah diberikan tidak berubah.',
+            ),
+            findsOneWidget,
+          );
+          await ketuk(tester, find.text(jawab));
+          expect(find.text('Kosongkan jadwal?'), findsNothing);
+        }
+
+        await kosongkan('Batal');
+        expect(find.descendant(of: sel('A_pu_1'), matching: find.text('08.00-10.00 WIB')), findsOneWidget);
+        expect(find.text('Belum disimpan'), findsNothing);
+        await kosongkan('Kosongkan');
+        expect(find.descendant(of: sel('A_pu_1'), matching: find.text('Belum dijadwalkan')), findsOneWidget);
+        // Sel yang sudah kosong di layar tidak ditanya lagi.
+        await ketuk(tester, sel('A_pu_1'));
+        await tester.enterText(find.byType(TextField), 'Latihan soal');
+        await ketuk(tester, find.text('Terapkan'));
+        expect(find.text('Kosongkan jadwal?'), findsNothing);
+        expect(find.descendant(of: sel('A_pu_1'), matching: find.text('Latihan soal')), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('Kosongkan mengirim mulai dan selesai null', (tester) async {

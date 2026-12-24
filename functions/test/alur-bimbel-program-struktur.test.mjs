@@ -914,6 +914,31 @@ describe("aturJadwal: jam pertemuan di dalam rentang fase", () => {
     assert.equal((await alur.baca(`program/${id}/pertemuan/A_ppu_1`)).mulai, null);
   });
 
+  test("mengosongkan jadwal ditolak selama absennya terbuka; mengubah jamnya, dan mengosongkan sesudah absen ditutup, tetap boleh (A-207)", async () => {
+    const id = await programSiap("aj-absen-terbuka");
+    const jalur = `program/${id}/pertemuan/A_pu_1`;
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_pu_1", T1, T1 + 2 * JAM)] });
+    const absen = (absenDibuka, sampaiMs) => tulis(jalur, { absenDibuka, absenSampai: Timestamp.fromMillis(sampaiMs), bukaKe: 1 });
+    const kosongkan = () => aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_ppu_1", T1 + 3 * JAM, T1 + 5 * JAM), item("A_pu_1", null, null)] });
+
+    await absen(true, Date.now() + JAM);
+    const g = await galat(kosongkan());
+    assert.equal(g?.code, "failed-precondition");
+    assert.equal(g.message, "Absen Penalaran Umum kelas A Fase 1 sedang dibuka. Tutup absennya dulu sebelum mengosongkan jadwalnya.");
+    assert.equal((await alur.baca(jalur)).mulai.toMillis(), T1, "jadwalnya tetap");
+    assert.equal((await alur.baca(`program/${id}/pertemuan/A_ppu_1`)).mulai, null, "item lain di simpanan itu ikut batal");
+    assert.equal((await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_pu_1", T1 + JAM, T1 + 3 * JAM)] })).diterapkan, 1, "mengubah jam tetap boleh");
+    assert.equal((await aksi(admin, "aturJadwal", { programId: id, pertemuan: [{ id: "A_pu_1", judul: "Pengantar" }] })).diterapkan, 1, "judul saja tetap boleh");
+
+    // Lewat batas waktunya berarti sudah tertutup walau `absenDibuka` masih true.
+    await absen(true, Date.now() - MENIT);
+    assert.equal((await kosongkan()).diterapkan, 2);
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_pu_1", T1, T1 + 2 * JAM)] });
+    await absen(false, Date.now() + JAM);
+    assert.equal((await kosongkan()).diterapkan, 2);
+    assert.equal((await alur.baca(jalur)).mulai, null);
+  });
+
   test("id ganda ditolak sebelum menulis apa pun", async () => {
     const id = await programSiap("aj-ganda");
     const g = await galat(

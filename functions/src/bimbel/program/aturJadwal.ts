@@ -2,6 +2,7 @@ import { FieldValue, Timestamp, getFirestore, type DocumentData, type DocumentRe
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, idDokumen, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { wajibDasarCocok } from "../dasar.js";
+import { absenTerbuka } from "../jadwal.js";
 import {
   KOLEKSI,
   periksaMasukan,
@@ -68,6 +69,7 @@ export async function aturJadwal(req: CallableRequest): Promise<unknown> {
   const db = getFirestore();
   await bungkusTransaksi(() =>
     db.runTransaction(async (tx) => {
+      const sekarangMs = Date.now();
       const { ref, data: program } = await muatProgram(db, programId, tx);
       wajibBimbel(program);
       wajibBisaDiubah(program);
@@ -89,6 +91,13 @@ export async function aturJadwal(req: CallableRequest): Promise<unknown> {
         if (item.mulaiMs !== undefined && item.selesaiMs !== undefined) {
           const galatWaktu = periksaItemJadwal(fase, item.mulaiMs, item.selesaiMs);
           if (galatWaktu !== null) throw new HttpsError("invalid-argument", galatWaktu);
+          // Tanpa jadwal, absen yang terbuka tidak bisa ditutup dan kehadirannya tidak bisa diperbaiki, sedangkan peserta masih bisa absen.
+          if (item.mulaiMs === null && absenTerbuka({ absenDibuka: lama.absenDibuka === true, absenSampai: ms(lama.absenSampai) }, sekarangMs)) {
+            throw new HttpsError(
+              "failed-precondition",
+              `Absen ${nama.namaMapel} kelas ${nama.kelas} ${nama.namaFase} sedang dibuka. Tutup absennya dulu sebelum mengosongkan jadwalnya.`,
+            );
+          }
           data.mulai = item.mulaiMs === null ? null : Timestamp.fromMillis(item.mulaiMs);
           data.selesai = item.selesaiMs === null ? null : Timestamp.fromMillis(item.selesaiMs);
         }

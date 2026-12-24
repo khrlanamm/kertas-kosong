@@ -88,6 +88,19 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     );
     if (hasil == null || !mounted) return;
     if (hasil.aksi == AksiSel.geser) return _geser(program, asli);
+    final dikosongkan = hasil.aksi == AksiSel.terapkan && hasil.mulai == null && keadaan.mulai != null;
+    if (dikosongkan && asli.terjadwal && (asli.bukaKe > 0 || asli.absenDibuka)) {
+      final ya = await konfirmasi(
+        context,
+        judul: 'Kosongkan jadwal?',
+        isi:
+            'Absen pertemuan ini pernah dibuka. Selama jadwalnya kosong, daftar hadir, bonus, dan abstraknya tidak bisa diubah. '
+            'Poin yang sudah diberikan tidak berubah.',
+        ya: 'Kosongkan',
+        bahaya: true,
+      );
+      if (!ya || !mounted) return;
+    }
     setState(() {
       _setUbahan(id, switch (hasil.aksi) {
         AksiSel.pakaiTerbaru => pakaiYangTerbaru(lama!, asli),
