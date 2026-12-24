@@ -728,6 +728,59 @@ test("batal setelah hadir ditolak; setelah hadir dihapus, batal boleh lagi", asy
   assert.equal(await baca.pendaftar(P, a.uid), undefined);
 });
 
+test("batal dan keluar menunggu absen ditutup bila sudah ada kode salah (A-219); tanpa kode salah tetap boleh; hitungan tidak hilang", async () => {
+  const P = "sa-batal-tebakan";
+  const [a, b, tenang] = [await alur.akun("sem-tebak-batal"), await alur.akun("sem-tebak-keluar"), await alur.akun("sem-tanpa-tebakan")];
+  await semai(P);
+  for (const akun of [a, b, tenang]) assert.deepEqual(await daftar(akun, P), { status: "diterima" });
+  const batalkan = (akun) => akun.panggil("batalDaftarProgram", { programId: P });
+  const keluar = (akun) => akun.panggil("keluarProgram", { programId: P });
+
+  // Satu kode salah sudah cukup, juga sebelum terkunci.
+  await harusAlasan(absen(b, P, { kode: kodeSalah() }), "kodeTidakValid");
+  for (let i = 0; i < 5; i++) await harusAlasan(absen(a, P, { kode: kodeSalah() }), "kodeTidakValid", `ke-${i + 1}`);
+  assert.equal((await galatDari(absen(a, P, { kode: kodeSalah() })))?.details?.alasan, "terkunci", "prasyarat: terkunci");
+  const sebelum = await baca.pendaftar(P, a.uid);
+
+  for (const akun of [a, b]) {
+    harusGalat(await galatDari(batalkan(akun)), { code: "failed-precondition", pesan: "Absen sedang dibuka. Batalkan pendaftaran setelah absen ditutup.", ket: "batal" });
+    harusGalat(await galatDari(keluar(akun)), { code: "failed-precondition", pesan: "Absen sedang dibuka. Hapus pendaftaran ini setelah absen ditutup.", ket: "keluar" });
+  }
+  assert.deepEqual(await baca.pendaftar(P, a.uid), sebelum, "pendaftar dan hitungan kode salah tetap");
+  assert.equal((await baca.program(P)).jumlahPendaftar, 3, "penghitung tidak berubah");
+
+  // Orang tanpa kode salah tidak terpengaruh.
+  assert.deepEqual(await batalkan(tenang), { dibatalkan: true });
+  assert.deepEqual(await daftar(tenang, P), { status: "diterima" });
+  assert.deepEqual(await keluar(tenang), { keluar: true });
+  assert.equal(await baca.pendaftar(P, tenang.uid), undefined);
+
+  // Kode baru dari panitia (rotasi) memulai hitungan baru, jadi hitungan pembukaan lama tidak menahan siapa pun.
+  await tulis([[`program/${P}`, { ...(await baca.program(P)), bukaKe: 2 }]]);
+  assert.deepEqual(await keluar(b), { keluar: true }, "hitungan dari pembukaan lama");
+  await tulis([[`program/${P}`, { ...(await baca.program(P)), bukaKe: 1 }]]);
+
+  await presensi(admin, "tutupSeminar", P);
+  assert.deepEqual(await batalkan(a), { dibatalkan: true });
+  assert.equal(await baca.pendaftar(P, a.uid), undefined);
+  assert.equal((await baca.program(P)).jumlahPendaftar, 0);
+});
+
+test("keluarProgram setelah absen seminar ditutup boleh walau ada kode salah; hapusAkunSaya tidak menunggu absen ditutup (A-219)", async () => {
+  const P = "sa-keluar-tebakan";
+  const [a, pergi] = [await alur.akun("sem-keluar-tutup"), await alur.akun("sem-hapus-akun-tebak")];
+  const coba = { bukaKe: 1, gagalBeruntun: 5, totalTebakan: 5, jumlahKunci: 1, sampai: ts(Date.now() + 5 * MENIT), terakhir: ts(Date.now()) };
+  await semai(P, { pendaftar: [{ uid: a.uid, coba }, { uid: pergi.uid, coba }] });
+  assert.deepEqual(await pergi.panggil("hapusAkunSaya", {}), { dihapus: true });
+  assert.equal(await baca.pendaftar(P, pergi.uid), undefined);
+
+  assert.equal((await galatDari(a.panggil("keluarProgram", { programId: P })))?.code, "failed-precondition", "selama absen dibuka");
+  await presensi(admin, "tutupSeminar", P);
+  assert.deepEqual(await a.panggil("keluarProgram", { programId: P }), { keluar: true });
+  assert.equal(await baca.pendaftar(P, a.uid), undefined);
+  assert.equal((await baca.program(P)).jumlahPendaftar, 0);
+});
+
 test("putuskan: hadir tetap saat pendaftar keluar dari diterima, dan admin mendapat peringatan yang sama dengan bimbel", async () => {
   const P = "sa-putuskan";
   const [p1, p2] = [await akunKe(1), await akunKe(2)];

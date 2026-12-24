@@ -524,6 +524,30 @@ describe("galatJendelaSeminar (daftar di tempat, A-113)", () => {
   });
 });
 
+describe("adaTebakanBerjalan (batal dan keluar menunggu absen ditutup, A-219)", () => {
+  const coba = (u = {}) => ({ bukaKe: 1, gagalBeruntun: 1, totalTebakan: 1, jumlahKunci: 0, sampai: null, terakhir: stempel(T0 - MENIT), ...u });
+  const ada = (p, u) => SM.adaTebakanBerjalan(program(p), pendaftar(u), T0);
+
+  test("benar bila absen terbuka dan ada kode salah pada pembukaan ini", () => {
+    assert.equal(ada({}, { coba: coba() }), true);
+    assert.equal(ada({}, { coba: coba({ totalTebakan: 15, gagalBeruntun: 0, jumlahKunci: 3 }) }), true);
+  });
+
+  test("salah bila absen tertutup, kode salahnya dari pembukaan lama, atau belum ada kode salah", () => {
+    assert.equal(ada({ absenDibuka: false }, { coba: coba() }), false, "sudah ditutup");
+    assert.equal(ada({ absenSampai: stempel(T0) }, { coba: coba() }), false, "waktunya sudah lewat");
+    assert.equal(ada({ bukaKe: 2 }, { coba: coba() }), false, "dibuka lagi dengan kode baru");
+    assert.equal(ada({}, { coba: coba({ totalTebakan: 0 }) }), false);
+    for (const nilai of [undefined, null, "teks", [], {}]) assert.equal(ada({}, { coba: nilai }), false, String(nilai));
+    assert.equal(SM.adaTebakanBerjalan({ jenis: "bimbel" }, pendaftar({ coba: coba() }), T0), false, "program tanpa absen seminar");
+  });
+
+  test("pesan persis kontrak", () => {
+    assert.equal(A.GALAT_BATAL_ABSEN_DIBUKA, "Absen sedang dibuka. Batalkan pendaftaran setelah absen ditutup.");
+    assert.equal(A.GALAT_KELUAR_ABSEN_DIBUKA, "Absen sedang dibuka. Hapus pendaftaran ini setelah absen ditutup.");
+  });
+});
+
 // ---------------------------------------------------------------------------------------------
 // Lapisan transaksi dengan Firestore palsu
 // ---------------------------------------------------------------------------------------------

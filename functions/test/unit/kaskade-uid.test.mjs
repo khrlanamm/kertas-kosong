@@ -77,7 +77,7 @@ describe("registri dibaca dari skema.ts", () => {
     assert.deepEqual(akhir.slice(0, -1), nama.filter((n) => n !== "pendaftar"), "sisanya tetap berurutan seperti registri");
     // Entri PII pendaftar: sisanya dibersihkan SEBELUM pendaftar hilang, supaya proses yang terputus tetap ditemukan lagi.
     const pii = K.urutkanEntri(K.rencanaEntri({ hanya: K.ENTRI_PII_PENDAFTAR, kecuali: ["foto"] }), true).map((e) => e.nama);
-    assert.deepEqual(pii, ["catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "pendaftar"]);
+    assert.deepEqual(pii, ["catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "konsultasiSeminar", "pendaftar"]);
     // Tidak mengubah masukan, dan tanpa entri pendaftar tidak ada yang berubah.
     assert.deepEqual(semua.map((e) => e.nama), nama);
     const tanpa = K.rencanaEntri({ kecuali: ["pendaftar"] });
@@ -93,6 +93,8 @@ describe("registri dibaca dari skema.ts", () => {
     // milik akun, bukan program, jadi tidak ikut.
     for (const n of ["jawaban", "jawabanBerkas"]) assert.ok(K.ENTRI_PII_PENDAFTAR.includes(n), n);
     assert.ok(!K.ENTRI_PII_PENDAFTAR.includes("bacaanKabar"));
+    // Penunjuk Konsultasi Jurusan ke seminar itu ikut (A-219); pelaksana hanya menghapusnya bila `programId`-nya sama.
+    assert.ok(K.ENTRI_PII_PENDAFTAR.includes("konsultasiSeminar"));
   });
 
   test("ENTRI_DATA_PESERTA: seluruh data peserta (butir b retensi), tanpa slot, materi, kolom pelaku, bank soal, dan gambar bank", () => {
@@ -119,8 +121,10 @@ describe("registri dibaca dari skema.ts", () => {
     ]) {
       assert.ok(!K.ENTRI_DATA_PESERTA.includes(n), `${n} tidak boleh ikut: tim pengajar, materi, pertemuan, dan data milik akun tetap`);
     }
-    // Seminar tetap hanya PII pendaftar: ENTRI_PII_PENDAFTAR adalah himpunan bagian dari data peserta.
-    for (const n of K.ENTRI_PII_PENDAFTAR) assert.ok(K.ENTRI_DATA_PESERTA.includes(n), n);
+    // Seminar tetap hanya PII pendaftar: himpunan bagian dari data peserta, ditambah penunjuk Konsultasi Jurusan yang hanya
+    // pernah menunjuk seminar.
+    for (const n of K.ENTRI_PII_PENDAFTAR) if (n !== "konsultasiSeminar") assert.ok(K.ENTRI_DATA_PESERTA.includes(n), n);
+    assert.ok(!K.ENTRI_DATA_PESERTA.includes("konsultasiSeminar"));
     // Urutan eksekusi tetap menaruh pendaftar paling akhir (penghapusan massal yang bisa dilanjutkan).
     const urut = K.urutkanEntri(K.rencanaEntri({ hanya: K.ENTRI_DATA_PESERTA, kecuali: ["foto"] }), true).map((e) => e.nama);
     assert.deepEqual(urut, ["catatanInternal", "keanggotaan", "skor", "absen", "abstrak", "koreksi", "hadiah", "jawaban", "jawabanBerkas", "coba", "pendaftar"]);

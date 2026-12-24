@@ -304,6 +304,8 @@ Di hari acara:
 
 Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Syaratnya sama dengan pendaftaran biasa: profil lengkap termasuk Foto Profil, status yang diterima, dan semua pertanyaan wajib. Orang yang belum punya akun perlu membuat akun, memverifikasi email, dan melengkapi profil dulu, jadi minta peserta melakukannya sebelum datang. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
 
+Selama absen dibuka, peserta yang sudah salah memasukkan kode belum bisa membatalkan atau menghapus pendaftarannya. Tombolnya bekerja lagi setelah absen ditutup atau kodenya diputar ulang.
+
 Setelah program ditandai selesai, absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
 
 Di beranda siswa, seminar tampil di kartu **Seminar** selama pendaftarannya dibuka atau akan dibuka, dan tetap tampil bagi yang sudah mendaftar sampai program ditandai selesai. Seminar uji coba hanya terlihat oleh admin dan oleh yang sudah mendaftar di sana.
@@ -394,7 +396,7 @@ Masa simpan data peserta (foto, data pendaftaran dan jawaban berikut berkasnya, 
 Cara yang tersedia di portal sekarang:
 
 - Per orang: buka panel detail di langkah **Pendaftar**, tekan **Hapus pendaftar**, ketik HAPUS, lalu tekan **Hapus data**. Seluruh data orang itu di program tersebut terhapus, termasuk foto, absen, dan poin.
-- Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), atau **Hapus akun saya** (ketik HAPUS).
+- Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), **Hapus pendaftaran ini** untuk seminar dan pendaftaran lain dengan status apa pun (ketik HAPUS), atau **Hapus akun saya** (ketik HAPUS). Yang menghapus pendaftaran seminarnya ikut kehilangan catatan hadir dan sertifikatnya.
 - Yang tetap ada setelah itu: profil akun orang itu beserta data yang diisinya di Profil (nomor WhatsApp, username Instagram, jenis kelamin, alamat, tanggal lahir, pendidikan, minat) dan Foto Profil, sampai akunnya dihapus; rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
 
 > Penghapusan otomatis: fungsi `retensi` menghapus data peserta setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi, slot, dan bank soal tetap). Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.

@@ -4313,7 +4313,8 @@ export const KOLEKSI_DATA_PER_UID: readonly EntriDataPerUid[] = [
   { nama: "fotoAkun", jangkau: "prefixStorage", jalur: "fotoAkun/{uid}/", tindakan: "hapus" },
   // Status baca kabar milik AKUN (tanpa `programId`): `keluarProgram` tidak menyentuhnya; hanya hapus akun yang menghapusnya.
   { nama: "bacaanKabar", jangkau: "dokumenUid", jalur: "bacaanKabar/{uid}", tindakan: "hapus" },
-  // Penunjuk seminar Konsultasi Jurusan milik AKUN (A-179): sama seperti `bacaanKabar`, hanya hapus akun yang menghapusnya.
+  // Penunjuk seminar Konsultasi Jurusan (A-179): satu dokumen per akun berisi `programId`, jadi seperti `keanggotaan` ia ikut
+  // terhapus saat orang itu batal, keluar, atau dihapus dari seminar yang ditunjuknya (A-219), dan selalu saat akun dihapus.
   { nama: "konsultasiSeminar", jangkau: "dokumenUid", jalur: "konsultasiSeminar/{uid}", tindakan: "hapus" },
   // Sertifikat (A-154): `sertifikat/{kode}` milik uid beserta `verifikasi/{kode}` dan `berkasSertifikat/{kode}` (urutan hapus:
   // verifikasi, berkas, lalu sertifikat). Satu program: hanya sertifikat program itu (keluar program, hapus dari program).

@@ -2,15 +2,15 @@
  * Kaskade penghapusan data pribadi per uid (kontrak bagian 8.10 dan 12; amandemen A-06, A-34, A-36, A-56, A-148).
  *
  * SATU pelaksana untuk `kelolaPendaftar.hapus`, `keluarProgram`, `hapusPendaftarProgram`, dan `hapusAkunSaya`, serta
- * `batalDaftarProgram` (hanya sisa catatan internal dan data kegiatan, lihat `daftar/bersihkan.ts`). Daftar
+ * `batalDaftarProgram` (hanya sisa catatan internal, data kegiatan, dan penunjuk seminar, lihat `daftar/bersihkan.ts`). Daftar
  * tempat data pribadi TIDAK ditulis ulang di sini: pelaksana membaca `KOLEKSI_DATA_PER_UID` (skema.ts) dan
  * menjalankan tindakan tiap entri menurut `jangkau`-nya. Entri baru dengan `jangkau` atau `tindakan` yang belum
  * dikenal membuat pelaksana MELEMPAR galat (bukan melewatkannya diam-diam), karena data pribadi tidak boleh tertinggal.
  *
- * Entri tanpa `{pid}` di jalurnya (`keanggotaan`, `bank`, `bank_soal`, `fotoAkun`, `bacaanKabar`, `sertifikat`) jalan sekali
- * setelah semua program. Entri `bank` (gambar soal bank milik akun) hanya jalan untuk hapus akun, tidak untuk keluar dari
- * satu program. Entri `sertifikat` (A-154) untuk satu program hanya menghapus sertifikat anggota program itu; sertifikat
- * tambahan yang disambungkan ke akun hanya ikut terhapus bersama akun (A-158).
+ * Entri tanpa `{pid}` di jalurnya (`keanggotaan`, `bank`, `bank_soal`, `fotoAkun`, `bacaanKabar`, `konsultasiSeminar`,
+ * `sertifikat`) jalan sekali setelah semua program. Entri `bank` (gambar soal bank milik akun) hanya jalan untuk hapus akun,
+ * tidak untuk keluar dari satu program. Entri `sertifikat` (A-154) untuk satu program hanya menghapus sertifikat anggota
+ * program itu; sertifikat tambahan yang disambungkan ke akun hanya ikut terhapus bersama akun (A-158).
  *
  * Profil `pengguna/{uid}` (termasuk data yang diisi di Profil dan ditampilkan formulir pendaftaran: nomor HP, alamat,
  * tanggal lahir, SNBP, minat, wali) BUKAN entri registri (A-148): milik akun, tidak dibersihkan per program atau oleh
@@ -82,9 +82,10 @@ export interface RingkasanHapusUid {
 
 /**
  * Entri registri untuk menghapus PII pendaftar saja (`hapusPendaftarProgram` untuk seminar, bagian 8.11). Jawaban formulir
- * kabar dan berkasnya ikut (A-130): isinya bisa memuat data pribadi apa pun yang ditanyakan admin.
+ * kabar dan berkasnya ikut (A-130): isinya bisa memuat data pribadi apa pun yang ditanyakan admin. Penunjuk Konsultasi Jurusan
+ * ikut bila menunjuk seminar itu (A-219).
  */
-export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "foto"] as const;
+export const ENTRI_PII_PENDAFTAR = ["pendaftar", "catatanInternal", "keanggotaan", "jawaban", "jawabanBerkas", "foto", "konsultasiSeminar"] as const;
 
 /**
  * Entri registri untuk menghapus SEMUA data peserta satu program bimbel (`hapusPendaftarProgram` untuk bimbel; sama dengan

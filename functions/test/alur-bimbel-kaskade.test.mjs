@@ -523,6 +523,40 @@ describe("keluarProgram", () => {
     assert.equal((await penghitung(pid)).tentor, 3);
   });
 
+  test("seminar: keluar boleh dengan status apa pun, juga setelah hadir (A-219); jawaban, sertifikat, dan penunjuk Konsultasi Jurusan ikut hilang, bimbelnya utuh", async () => {
+    const [seminar, bimbel] = [idBaru("kl-seminar"), idBaru("kl-seminar-bimbel")];
+    const [hadir, ditolak] = [await alur.akun("kl-seminar-hadir"), await alur.akun("kl-seminar-ditolak")];
+    await tulis(`program/${seminar}`, { jenis: "seminar", judul: "Seminar", status: "selesai", buka: T(Date.now() - 9 * HARI), tutup: T(Date.now() - HARI), seleksi: "manual", jumlahPendaftar: 2 });
+    const semai = (uid, isi) => tulis(`program/${seminar}/pendaftar/${uid}`, { ...DASAR.pendaftarSeminar, uid, programId: seminar, ...isi });
+    await semai(hadir.uid, { status: "diterima", hadir: { waktu: T(Date.now() - HARI), cara: "qr", olehUid: null } });
+    await semai(ditolak.uid, { status: "ditolak" });
+    await tulis(`program/${seminar}/jawaban/k-1_${hadir.uid}`, { uid: hadir.uid, kabarId: "k-1", isian: {}, dikirim: T(Date.now()), diperbarui: T(Date.now()) });
+    await unggahJawaban(seminar, hadir.uid, "k-1_bukti");
+    const [kodeSeminar, kodeBimbel] = [kodeSertifikatUji(), kodeSertifikatUji()];
+    await semaiSertifikat(kodeSeminar, hadir.uid, seminar);
+    await semaiSertifikat(kodeBimbel, hadir.uid, bimbel);
+    await tulis(`konsultasiSeminar/${hadir.uid}`, { programId: seminar, diperbarui: T(Date.now()) });
+    await semaiProgram(bimbel, { jumlahPendaftar: 1 });
+    await semaiPeserta(bimbel, hadir.uid);
+
+    assert.deepEqual(await hadir.panggil("keluarProgram", { programId: seminar }), { keluar: true });
+    assert.equal(await ada(`program/${seminar}/pendaftar/${hadir.uid}`), false);
+    assert.equal((await koleksi(`program/${seminar}/jawaban`)).length, 0);
+    assert.equal((await bucket.getFiles({ prefix: `jawaban/${seminar}/` }))[0].length, 0);
+    for (const kol of ["sertifikat", "verifikasi", "berkasSertifikat"]) {
+      assert.equal(await ada(`${kol}/${kodeSeminar}`), false, `${kol} seminar`);
+      assert.equal(await ada(`${kol}/${kodeBimbel}`), true, `${kol} bimbel`);
+    }
+    assert.equal(await ada(`konsultasiSeminar/${hadir.uid}`), false);
+    assert.equal((await baca(`program/${seminar}`)).jumlahPendaftar, 1);
+    assert.deepEqual(await jejakPeserta(bimbel, hadir.uid), JEJAK_ADA, "data bimbel, termasuk keanggotaan, utuh");
+    assert.equal((await penghitung(bimbel)).peserta, 1);
+
+    assert.deepEqual(await ditolak.panggil("keluarProgram", { programId: seminar }), { keluar: true });
+    assert.equal(await ada(`program/${seminar}/pendaftar/${ditolak.uid}`), false);
+    assert.equal((await baca(`program/${seminar}`)).jumlahPendaftar, 1, "yang ditolak tidak ikut dihitung");
+  });
+
   test("tidak terdaftar, atau program tidak ada: berhasil tanpa mengubah atau membuat apa pun", async () => {
     const pid = idBaru("kl-kosong");
     const u = await alur.akun("kl-kosong");
@@ -890,6 +924,7 @@ describe("hapusPendaftarProgram", () => {
     const buka = T(Date.now() - 3 * HARI);
     await tulis(`program/${pid}`, { jenis: "seminar", judul: "Seminar", status: "terbit", buka, tutup: T(Date.now() + HARI), seleksi: "otomatis", jumlahPendaftar: 1 });
     await tulis(`program/${pid}/pendaftar/${u.uid}`, { ...DASAR.pendaftarSeminar, uid: u.uid, programId: pid });
+    await tulis(`konsultasiSeminar/${u.uid}`, { programId: pid, diperbarui: T(Date.now()) });
     await gabung(`pengguna/${u.uid}`, SALINAN_PROFIL);
     const g1 = await galatDari(admin.panggil("hapusPendaftarProgram", { programId: pid }));
     assert.equal(g1?.code, "failed-precondition");
@@ -904,6 +939,7 @@ describe("hapusPendaftarProgram", () => {
     await gabung(`program/${pid}`, { tutup: T(Date.now() - 1000) });
     assert.deepEqual(await admin.panggil("hapusPendaftarProgram", { programId: pid }), { dihapus: 1 });
     assert.equal(await ada(`program/${pid}/pendaftar/${u.uid}`), false);
+    assert.equal(await ada(`konsultasiSeminar/${u.uid}`), false, "penunjuk Konsultasi Jurusan ke seminar ini ikut hilang (A-219)");
     const program = await baca(`program/${pid}`);
     assert.equal(program.jumlahPendaftar, 0);
     assert.ok(program.dataDihapus);

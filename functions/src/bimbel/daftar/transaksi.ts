@@ -1,7 +1,7 @@
 import { FieldValue, Timestamp, type DocumentData, type DocumentSnapshot, type Firestore } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi } from "../../akses.js";
-import { cerminSeminarTerbuka, sudahHadirSeminar } from "../absen/seminar.js";
+import { adaTebakanBerjalan, cerminSeminarTerbuka, sudahHadirSeminar } from "../absen/seminar.js";
 import { jalurFoto } from "../berkasFoto.js";
 import { jendelaDaftar, konfigPeran, programAktif, putusanKunci, type KeanggotaanLama } from "../peran.js";
 import { idDokumenAman, KOLEKSI, type JenisProgram, type Peran } from "../skema.js";
@@ -11,6 +11,7 @@ import {
   galatPendaftarLama,
   galatProgramBerakhir,
   galatProgramLain,
+  GALAT_BATAL_ABSEN_DIBUKA,
   GALAT_BATAL_SUDAH_HADIR,
   GALAT_BELUM_TERDAFTAR,
   GALAT_DIPUTUSKAN,
@@ -265,8 +266,9 @@ export interface MasukanBatal {
 /**
  * Batalkan pendaftaran sendiri: hapus pendaftar, kurangi penghitung peran (tidak di bawah 0), dan untuk bimbel hapus
  * keanggotaan bila menunjuk program ini. Foto Storage dihapus pemanggil setelah transaksi selesai. Mengembalikan jenis
- * program. Seminar: semantik lama (program terbit dan periode masih buka), dan pendaftar yang sudah tercatat `hadir` ditolak
- * (A-114). Bimbel: `menunggu` boleh batal kapan saja selama program aktif; peserta otomatis hanya selama periode buka.
+ * program. Seminar: `menunggu` boleh batal kapan saja selama program terbit; yang diterima otomatis hanya selama periode buka
+ * (A-219). Pendaftar yang sudah tercatat `hadir` ditolak (A-114), dan selama absen dibuka begitu juga yang sudah salah memasukkan
+ * kode (A-219). Bimbel: `menunggu` boleh batal kapan saja selama program aktif; peserta otomatis hanya selama periode buka.
  */
 export async function batalkanPendaftaran(m: MasukanBatal): Promise<{ jenis: JenisProgram }> {
   const { db, uid, programId } = m;
@@ -284,8 +286,6 @@ export async function batalkanPendaftaran(m: MasukanBatal): Promise<{ jenis: Jen
       const seminar = program.jenis === "seminar";
       if (seminar) {
         if (program.status !== "terbit") throw new HttpsError("not-found", GALAT_PROGRAM_TIDAK_ADA);
-        const galatWaktu = galatJendela(jendelaDaftar(konfigPeran(program, "peserta"), sekarangMs), null);
-        if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
       } else {
         // Draf dan dihapus tidak terlihat oleh peserta: tak bisa dibedakan dari id yang tidak ada (tidak membocorkan keberadaannya).
         if (programTersembunyi(program.status)) throw new HttpsError("not-found", GALAT_PROGRAM_TIDAK_ADA);
@@ -296,14 +296,13 @@ export async function batalkanPendaftaran(m: MasukanBatal): Promise<{ jenis: Jen
       const lama = sPendaftar.data() ?? {};
       // Seminar (A-114): kehadiran yang sudah tercatat mengunci pendaftaran, apa pun statusnya (diperiksa sebelum `putusanBatal`).
       if (seminar && sudahHadirSeminar(lama.hadir)) throw new HttpsError("failed-precondition", GALAT_BATAL_SUDAH_HADIR);
+      if (seminar && adaTebakanBerjalan(program, lama, sekarangMs)) throw new HttpsError("failed-precondition", GALAT_BATAL_ABSEN_DIBUKA);
       const peran = peranPendaftar(lama);
       const konfig = konfigPeran(program, peran);
-      const putusan = putusanBatal({
-        status: lama.status,
-        peran,
-        seleksi: konfig.seleksi,
-        jendela: jendelaDaftar(konfig, sekarangMs),
-      });
+      const jendela = jendelaDaftar(konfig, sekarangMs);
+      const galatWaktu = seminar && lama.status !== "menunggu" ? galatJendela(jendela, null) : null;
+      if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
+      const putusan = putusanBatal({ status: lama.status, peran, seleksi: konfig.seleksi, jendela });
       if (putusan !== "boleh") throw new HttpsError("failed-precondition", GALAT_DIPUTUSKAN);
 
       tx.delete(refPendaftar);
