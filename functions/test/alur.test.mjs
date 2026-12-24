@@ -251,3 +251,27 @@ test("waktu tutup dimajukan: yang sedang mengerjakan tetap melanjutkan sampai ba
   assert.equal(s.hasil.pu.benar, 1);
   assert.ok(s.skorRata >= 200);
 });
+
+test("tryout dibuka lagi: skor rata-rata lama hilang begitu subtes lain dikerjakan (A-220)", async () => {
+  await semaiTryout("lagi");
+  const p = await peserta("lagi", "peserta");
+  await p.mulai("pu");
+  await p.jawab("pu", "a");
+  await p.kumpul("pu");
+  await tutupTryout("lagi");
+  await admin.panggil("hitungSkor", { ujianId: "lagi" });
+  assert.equal((await p.sesi()).skorRata, 600, "subtes PM yang tidak dikerjakan bernilai 200");
+
+  await ubahTryout("lagi", { tutup: Timestamp.fromMillis(Date.now() + jam) });
+  await p.mulai("pm");
+  const s = await p.sesi();
+  assert.equal(s.skorRata, undefined, "rata-rata lama menghitung PM tidak dikerjakan, juga bila PM tidak pernah dikumpulkan");
+  assert.equal(s.hasil.pu.skor, 1000);
+  await p.jawab("pm", "a");
+  await p.kumpul("pm");
+  assert.equal((await p.sesi()).skorRata, undefined);
+
+  await tutupTryout("lagi");
+  await admin.panggil("hitungSkor", { ujianId: "lagi" });
+  assert.equal((await p.sesi()).skorRata, 1000);
+});

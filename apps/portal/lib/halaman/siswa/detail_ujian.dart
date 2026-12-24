@@ -91,10 +91,13 @@ class _Isi extends StatelessWidget {
     if (s == null) return null;
     final tutup = ujian.sudahTutup(sekarang);
     if (ujian.skorTampil(sekarang)) {
-      if (admin || ujian.skorMetode != MetodeSkor.irt || s.skorRata != null) return null;
+      if (admin || s.skorRata != null) return null;
       return (
         ikon: Icons.info_outline,
-        teks: 'Skor rata-rata tidak tersedia. Ini terjadi bila ada subtes yang pesertanya terlalu sedikit, atau subtes yang dibuka ulang oleh panitia.',
+        teks: ujian.skorMetode == MetodeSkor.irt
+            ? 'Skor rata-rata tidak tersedia. Ini terjadi bila ada subtes yang pesertanya terlalu sedikit, atau bila ada subtes yang '
+                  'kamu kerjakan sesudah skor dihitung dan panitia belum menghitungnya lagi.'
+            : 'Skor rata-rata tidak tersedia. Ada subtes yang kamu kerjakan sesudah skor dihitung, dan panitia belum menghitungnya lagi.',
       );
     }
     if (ujian.pengaturan.metodeSkor == MetodeSkor.bobot) {

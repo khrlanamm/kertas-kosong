@@ -324,7 +324,8 @@ export const mulaiSubtes = onCall(async (req) => {
       uji: admin,
     };
     tx.set(refKerja, kerjaBaru);
-    tx.update(refSesiUjian, { subtesAktif: subtesId });
+    // Tryout yang dibuka lagi sesudah skornya dihitung: rata-rata lama menghitung subtes ini tidak dikerjakan (A-220).
+    tx.update(refSesiUjian, { subtesAktif: subtesId, skorRata: FieldValue.delete() });
     return "baru" as const;
   });
 

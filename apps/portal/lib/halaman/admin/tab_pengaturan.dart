@@ -46,8 +46,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
   /// Bilah Simpan di dasar tab. Pesan dari tab ini tampil di atasnya, jadi tombolnya tetap bisa ditekan.
   final GlobalKey _kunciBilah = GlobalKey(debugLabel: 'bilah-simpan');
 
-  void _pesan(String teks, {bool galat = false}) =>
-      tampilkanPesan(context, teks, galat: galat, diAtas: _kunciBilah.currentContext?.size?.height ?? 0);
+  void _pesan(String teks, {bool galat = false, Duration? lama}) =>
+      tampilkanPesan(context, teks, galat: galat, lama: lama, diAtas: _kunciBilah.currentContext?.size?.height ?? 0);
 
   @override
   bool get wantKeepAlive => true;
@@ -145,15 +145,23 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       _pesan('Waktu tutup harus setelah waktu buka.', galat: true);
       return;
     }
+    final u = widget.ujian;
+    final sekarang = ref.read(detakProvider).value ?? DateTime.now();
+    final masihBuka = _tutup.isAfter(sekarang);
     // Rilis pembahasan diatur di tab Hasil. Tryout yang (kembali) terbuka menarik rilisnya: tanpa ini kunci terbuka sendiri begitu
     // waktu tutup yang baru lewat.
-    final sekarang = ref.read(detakProvider).value ?? DateTime.now();
-    final tarikRilis = widget.ujian.pengaturan.tampilkanPembahasan && _tutup.isAfter(sekarang);
+    final tarikRilis = u.pengaturan.tampilkanPembahasan && masihBuka;
     final isian = _isian;
     final kiriman = {for (final kolom in _diubah) kolom: isian[kolom]};
+    // Disusun sebelum menyimpan: sesudahnya [widget.ujian] sudah berisi jadwal yang baru.
+    final akibat = [
+      if (tarikRilis) 'Pembahasan ditarik karena tryout belum ditutup.',
+      if (kiriman.containsKey('tutup') && masihBuka && u.skorDihitung != null)
+        'Skor yang sudah dihitung disembunyikan selama tryout dibuka lagi. Sesudah ditutup, tekan Hitung ulang skor di tab Hasil.',
+    ];
     setState(() => _sibuk = true);
     try {
-      await ref.read(repoProvider).perbaruiUjian(widget.ujian.id, {...kiriman, if (tarikRilis) 'pengaturan.tampilkanPembahasan': false});
+      await ref.read(repoProvider).perbaruiUjian(u.id, {...kiriman, if (tarikRilis) 'pengaturan.tampilkanPembahasan': false});
       if (mounted) {
         setState(() {
           // Yang disunting lagi selagi menyimpan tetap belum tersimpan.
@@ -161,7 +169,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
           _diubah.removeWhere((kolom) => kiriman.containsKey(kolom) && samaIsi(kini[kolom], kiriman[kolom]));
           _laporkan();
         });
-        _pesan(tarikRilis ? 'Pengaturan tersimpan. Pembahasan ditarik karena tryout belum ditutup.' : 'Pengaturan tersimpan.');
+        _pesan(['Pengaturan tersimpan.', ...akibat].join(' '), lama: akibat.isEmpty ? null : const Duration(seconds: 10));
       }
     } catch (e) {
       if (mounted) _pesan('Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);

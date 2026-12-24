@@ -295,8 +295,23 @@ void main() {
 
     testWidgets('IRT terbit tanpa skor rata-rata: dijelaskan', (tester) async {
       await pasang(tester, tryout(bulanTutup: tutupLalu, terbit: true), sesi());
-      expect(find.textContaining('Skor rata-rata tidak tersedia.'), findsOneWidget);
+      expect(
+        find.text(
+          'Skor rata-rata tidak tersedia. Ini terjadi bila ada subtes yang pesertanya terlalu sedikit, atau bila ada subtes yang '
+          'kamu kerjakan sesudah skor dihitung dan panitia belum menghitungnya lagi.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('12/20 benar'), findsOneWidget);
+    });
+
+    testWidgets('bobot tanpa skor rata-rata, karena ada subtes yang dikerjakan sesudah skor dihitung: dijelaskan', (tester) async {
+      await pasang(tester, tryout(bulanTutup: tutupLalu, metode: MetodeSkor.bobot, terbit: true), sesi(skor: 700));
+      expect(
+        find.text('Skor rata-rata tidak tersedia. Ada subtes yang kamu kerjakan sesudah skor dihitung, dan panitia belum menghitungnya lagi.'),
+        findsOneWidget,
+      );
+      expect(find.text('Skor 700'), findsOneWidget);
     });
 
     testWidgets('tryout dibuka lagi: skor lama tidak tampil, kedua metode', (tester) async {

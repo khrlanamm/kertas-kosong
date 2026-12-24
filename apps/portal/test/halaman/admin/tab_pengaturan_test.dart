@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException, Timestamp;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -65,16 +65,31 @@ Ujian _ujianLain({
   DateTime? tutup,
   String? programId = 'p1',
   PengaturanUjian pengaturan = const PengaturanUjian(),
+  bool terbit = false,
+  DateTime? skorDihitung,
 }) => Ujian(
   id: 'u1',
   judul: judul,
   deskripsi: deskripsi,
-  terbit: false,
+  terbit: terbit,
   buka: DateTime.utc(2027, 5, 1),
   tutup: tutup ?? DateTime.utc(2027, 5, 2),
   programId: programId,
   pengaturan: pengaturan,
+  skorDihitung: skorDihitung,
 );
+
+/// Ganti tanggal di baris [baris] ("Dibuka" atau "Ditutup") ke [tanggal] bulan yang sama, dengan jam yang tetap.
+Future<void> _pilihTanggal(WidgetTester tester, String baris, int tanggal) async {
+  await tester.tap(find.widgetWithText(ListTile, baris));
+  await tester.pumpAndSettle();
+  await tester.tap(find.descendant(of: find.byType(DatePickerDialog), matching: find.text('$tanggal')));
+  await tester.pumpAndSettle();
+  for (final dialog in [DatePickerDialog, TimePickerDialog]) {
+    await tester.tap(find.descendant(of: find.byType(dialog), matching: find.text('OK')));
+    await tester.pumpAndSettle();
+  }
+}
 
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
@@ -190,6 +205,22 @@ void main() {
       expect(find.text('Semua perubahan tersimpan.'), findsOneWidget);
       expect(tester.widget<FilledButton>(_simpan).onPressed, isNull);
     });
+  });
+
+  testWidgets('membuka lagi tryout yang sudah berskor: pesan simpan menyebut skornya disembunyikan dan perlu dihitung ulang', (tester) async {
+    const pesan = 'Skor yang sudah dihitung disembunyikan selama tryout dibuka lagi. Sesudah ditutup, tekan Hitung ulang skor di tab Hasil.';
+    final repo = await _pasang(tester, ValueNotifier(_ujianLain(terbit: true, skorDihitung: DateTime.utc(2027, 5, 2, 1))));
+    await tester.enterText(_petunjuk, 'Siapkan kertas.');
+    await tester.pumpAndSettle();
+    await tester.tap(_simpan);
+    await tester.pumpAndSettle();
+    expect(find.text('Pengaturan tersimpan.'), findsOneWidget, reason: 'waktu tutupnya tidak diubah');
+
+    await _pilihTanggal(tester, 'Ditutup', 4);
+    await tester.tap(_simpan);
+    await tester.pumpAndSettle();
+    expect(repo.pembaruan.last, {'tutup': Timestamp.fromDate(DateTime.utc(2027, 5, 4))});
+    expect(find.text('Pengaturan tersimpan. $pesan'), findsOneWidget);
   });
 
   group('metode skor', () {
