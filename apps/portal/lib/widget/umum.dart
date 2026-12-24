@@ -236,18 +236,25 @@ class PijakanPesan extends InheritedWidget {
   bool updateShouldNotify(PijakanPesan lama) => false;
 }
 
-/// Pesan singkat di bawah layar. [diAtas]: tinggi bilah tombol di dasar halaman; bawaannya dari [PijakanPesan] terdekat.
-void tampilkanPesan(BuildContext context, String pesan, {bool galat = false, double? diAtas}) =>
-    tampilkanPesanDi(ScaffoldMessenger.of(context), pesan, galat: galat, diAtas: diAtas ?? PijakanPesan.dari(context));
+/// Pesan singkat di bawah layar. [diAtas]: tinggi bilah tombol di dasar halaman; bawaannya dari [PijakanPesan] terdekat. [lama]:
+/// lihat [tampilkanPesanDi].
+void tampilkanPesan(BuildContext context, String pesan, {bool galat = false, double? diAtas, Duration? lama}) =>
+    tampilkanPesanDi(ScaffoldMessenger.of(context), pesan, galat: galat, diAtas: diAtas ?? PijakanPesan.dari(context), lama: lama);
 
 /// Seperti [tampilkanPesan], untuk aksi yang halamannya bisa sudah dilepas saat hasilnya datang: ambil [penyampai] sebelum
 /// menunggu. [diAtas]: tinggi bilah tombol di dasar halaman, supaya pesan tampil di atasnya dan tombolnya tetap bisa ditekan.
-void tampilkanPesanDi(ScaffoldMessengerState penyampai, String pesan, {bool galat = false, double diAtas = 0}) {
+///
+/// [lama] tampilnya bawaan 4 detik. Pesan galat 6 sampai 15 detik menurut panjangnya, supaya sempat dibaca utuh, dan bisa ditutup
+/// lebih dulu lewat ikonnya.
+void tampilkanPesanDi(ScaffoldMessengerState penyampai, String pesan, {bool galat = false, double diAtas = 0, Duration? lama}) {
   penyampai
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(pesan),
+        duration: lama ?? Duration(seconds: galat ? (4 + pesan.length ~/ 15).clamp(6, 15) : 4),
+        showCloseIcon: galat,
+        closeIconColor: Colors.white,
         backgroundColor: galat ? Warna.salah : null,
         behavior: SnackBarBehavior.floating,
         // Jarak bawaan pesan mengambang (15, 5, 15, 10) ditambah tinggi bilah.

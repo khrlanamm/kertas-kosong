@@ -35,12 +35,6 @@ const String _pid = idProgramContoh;
 const String _kasusDewasa = 'peserta dewasa gap year, diterima berkelas';
 const String _s1 = Kontrak.jenjangS1;
 
-/// Tunggu snackbar bawaan hilang supaya tidak menutupi tombol di bawah layar.
-Future<void> _tutupSnack(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 6));
-  await tester.pumpAndSettle();
-}
-
 /// Pasang formulir [peran] program contoh. Bawaan profil: [penggunaLengkap] dengan jenjang yang diterima peran itu.
 Future<Pasangan> pasangForm(
   WidgetTester tester, {
@@ -675,9 +669,8 @@ void main() {
 
       selesai.complete((bytes: jpegKecil, lebar: 720, tinggi: 960, tipe: 'image/jpeg'));
       await tester.pumpAndSettle();
-      // Tunggu pesan tadi hilang; selama tampil ia menutupi tombol kirim.
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
+      // Selama tampil, pesan tadi menutupi tombol kirim.
+      await tutupPesan(tester);
       await kirim(tester);
       expect((_payload(p)['berkas'] as Map).keys, ['layar']);
     });
@@ -847,7 +840,7 @@ void main() {
       await kirim(tester);
       expect(find.byKey(const ValueKey('galat-server')), findsOneWidget);
       expect(find.text('Kirim pendaftaran'), findsOneWidget);
-      await _tutupSnack(tester);
+      await tutupPesan(tester);
       p.repo.isiProgramTerbit([]);
       await ketuk(tester, find.text('Lihat program lain'));
       expect(p.lokasi, '/daftar');
@@ -857,7 +850,7 @@ void main() {
       final p = await pasangForm(tester, fungsi: gagal('Lengkapi profil terlebih dahulu.'));
       await _lengkapiPeserta(tester);
       await kirim(tester);
-      await _tutupSnack(tester);
+      await tutupPesan(tester);
       await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('galat-server')), matching: find.text('Buka profil')));
       expect(p.lokasi, '/profil');
     });
@@ -866,7 +859,7 @@ void main() {
       final p = await pasangForm(tester, fungsi: gagal('Kamu masih terdaftar di program lain: Bimbel Lama.'));
       await _lengkapiPeserta(tester);
       await kirim(tester);
-      await _tutupSnack(tester);
+      await tutupPesan(tester);
       await ketuk(tester, find.text('Ke beranda'));
       expect(p.lokasi, '/beranda');
     });

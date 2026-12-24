@@ -209,9 +209,8 @@ void main() {
     expect(find.textContaining('Pertanyaan 2: tulis pertanyaannya'), findsOneWidget);
     await ketuk(tester, _simpan);
     expect(r.panggilan, isEmpty);
-    // Tunggu pesan galat di bawah layar hilang supaya tidak menutupi tombol Simpan.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
+    // Pesan galat di bawah layar menutupi tombol Simpan: di sini langkahnya dipasang tanpa kerangka editor.
+    await tutupPesan(tester);
     await isi(tester, _kolom('Pertanyaan peserta 2'), 'Kelas berapa kamu?');
     await isi(tester, _kolom('Batas karakter (pertanyaan 2)'), '5000');
     expect(find.textContaining('Pertanyaan 2: panjang jawaban 1 sampai ${Kontrak.batasPendaftaranTeksMaks} karakter.'), findsOneWidget);

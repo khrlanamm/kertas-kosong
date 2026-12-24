@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/layanan/batas_tulis.dart';
 import 'package:portal/tema.dart';
 import 'package:portal/widget/umum.dart';
 
@@ -144,6 +145,65 @@ void main() {
       await tester.pumpAndSettle();
       expect(s.jawaban, isFalse);
       expect(kolom.hasPrimaryFocus, isTrue);
+    });
+  });
+
+  group('pesan bawah', () {
+    Future<void> tampilkan(WidgetTester tester, String pesan, {bool galat = false, Duration? lama}) async {
+      await _pasang(tester, Builder(builder: (c) => TextButton(onPressed: () => tampilkanPesan(c, pesan, galat: galat, lama: lama), child: const Text('tampilkan'))));
+      await tester.tap(find.text('tampilkan'));
+      await tester.pumpAndSettle();
+      expect(find.text(pesan), findsOneWidget);
+    }
+
+    /// Majukan jam, lalu selesaikan gerak menutup bila waktunya habis.
+    Future<void> maju(WidgetTester tester, Duration lama) async {
+      await tester.pump(lama);
+      await tester.pumpAndSettle();
+    }
+
+    final tutup = find.descendant(of: find.byType(SnackBar), matching: find.byIcon(Icons.close));
+
+    testWidgets('pesan galat yang panjang masih terbaca pada detik ke-10, lalu hilang sendiri', (tester) async {
+      final pesan = galatTulisTertunda.pesan;
+      expect(pesan.length, greaterThan(100));
+      await tampilkan(tester, pesan, galat: true);
+      await maju(tester, const Duration(seconds: 10));
+      expect(find.text(pesan), findsOneWidget);
+      await maju(tester, const Duration(seconds: 5));
+      expect(find.text(pesan), findsNothing);
+    });
+
+    testWidgets('pesan galat yang pendek tampil enam detik dan bisa ditutup lewat ikonnya', (tester) async {
+      await tampilkan(tester, 'Judul tidak boleh kosong.', galat: true);
+      await maju(tester, const Duration(seconds: 5));
+      expect(find.text('Judul tidak boleh kosong.'), findsOneWidget);
+      expect(tester.widget<Icon>(tutup).color ?? IconTheme.of(tester.element(tutup)).color, Colors.white, reason: 'terbaca di latar merah');
+      await tester.tap(tutup);
+      await tester.pumpAndSettle();
+      expect(find.text('Judul tidak boleh kosong.'), findsNothing);
+    });
+
+    testWidgets('pesan biasa tetap empat detik, tanpa ikon tutup', (tester) async {
+      await tampilkan(tester, 'Perubahan disimpan.');
+      expect(tutup, findsNothing);
+      await maju(tester, const Duration(seconds: 4));
+      expect(find.text('Perubahan disimpan.'), findsNothing);
+    });
+
+    testWidgets('lama yang diminta dihormati, juga untuk galat', (tester) async {
+      await tampilkan(tester, galatTulisTertunda.pesan, galat: true, lama: const Duration(seconds: 4));
+      await maju(tester, const Duration(seconds: 3));
+      expect(find.text(galatTulisTertunda.pesan), findsOneWidget);
+      await maju(tester, const Duration(seconds: 1));
+      expect(find.text(galatTulisTertunda.pesan), findsNothing);
+    });
+
+    test('pesan galat dibuat lewat tampilkanPesan, jadi lamanya sama di semua halaman', () {
+      final galatSendiri = RegExp(r'(?<![A-Za-z0-9_])SnackBar\([^;]*Warna\.salah');
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart') && !f.path.endsWith('widget/umum.dart'))) {
+        expect(galatSendiri.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+      }
     });
   });
 
