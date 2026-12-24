@@ -32,6 +32,7 @@ String? _namaHalaman(List<String> potongan, String? tab) => switch (potongan) {
   ['absen'] => 'Absen',
   ['pertemuan', _, _] => 'Pertemuan',
   ['pertemuan', _, _, 'qr'] => 'QR absen',
+  ['pertemuan', _, _, 'materi'] => 'Kelola materi',
   ['ujian'] || ['ujian', _] => 'Tryout',
   ['ujian', _, 'kerjakan', _] => 'Mengerjakan tryout',
   ['ujian', _, 'pembahasan'] => 'Pembahasan tryout',

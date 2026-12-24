@@ -6,8 +6,10 @@ import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/model_presensi.dart';
+import '../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/tulis_materi.dart';
+import '../fasilitator/penyedia_fasilitator.dart' show KunciSlot, aksesSlot;
 
 // Provider milik layar tentor. Semuanya dapat di-override di tes: `materiTentorProvider` dan `hadirTentorProvider` ikut
 // `repoBimbelProvider`; pemilih berkas dan pembuka tautan berdiri sendiri supaya tes tidak membuka dialog atau tab sungguhan.
@@ -16,6 +18,11 @@ import '../../../layanan/bimbel/tulis_materi.dart';
 typedef KunciPertemuan = ({String programId, String pertemuanId});
 
 Duration? _tanpaUlang(int percobaan, Object galat) => null;
+
+/// Hak mengelola materi satu slot: admin, atau tentor diterima yang tercatat di slot itu.
+final aksesMateriProvider = Provider.autoDispose.family<AsyncValue<bool>, KunciSlot>(
+  (ref, k) => aksesSlot(ref, k, PeranProgram.tentor, (slot, uid) => slot.tentornya(uid)),
+);
 
 /// Materi satu pertemuan, diurutkan menurut waktu dibuat (yang belum punya waktu server paling akhir), lalu nomor.
 final materiTentorProvider = StreamProvider.autoDispose.family<List<Materi>, KunciPertemuan>(

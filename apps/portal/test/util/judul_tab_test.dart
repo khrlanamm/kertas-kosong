@@ -41,6 +41,7 @@ final Map<String, String?> _tabel = {
   Rute.absen(programId: _id, pertemuanId: _id, token: _id): 'Absen',
   Rute.pertemuan(_id, _id): 'Pertemuan',
   Rute.qrAbsen(_id, _id): 'QR absen',
+  Rute.kelolaMateri(_id, _id): 'Kelola materi',
   Rute.ujian: 'Tryout',
   Rute.ujianDetail(_id): 'Tryout',
   Rute.ujianKerjakan(_id, _id): 'Mengerjakan tryout',

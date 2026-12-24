@@ -50,12 +50,12 @@ void main() {
   testWidgets('pindah halaman menutup halaman penuh yang dibuka tanpa alamat', (tester) async {
     final router = await pasang(tester);
     final konteks = tester.element(find.text('Halaman a'));
-    unawaited(Navigator.of(konteks, rootNavigator: true).push<void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Kelola materi')))));
+    unawaited(Navigator.of(konteks, rootNavigator: true).push<void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Tanpa alamat')))));
     await tester.pumpAndSettle();
-    expect(find.text('Kelola materi'), findsOneWidget);
+    expect(find.text('Tanpa alamat'), findsOneWidget);
     router.go('/b');
     await tester.pumpAndSettle();
-    expect(find.text('Kelola materi'), findsNothing);
+    expect(find.text('Tanpa alamat'), findsNothing);
     expect(find.text('Halaman b'), findsOneWidget);
   });
 

@@ -86,7 +86,10 @@ final pengerjaanBerjalanProvider = Provider<PenandaSuntingan>((ref) => PenandaSu
 /// dialog. Tombol kembali editor sudah bertanya sendiri dan melepas tandanya sebelum bernavigasi, jadi tidak ada dialog ganda.
 ///
 /// Halaman yang tetap terbuka di tujuan juga tidak bertanya ([_tetapTerbuka]).
-Future<bool> tanyaBuangSuntingan(BuildContext context, GoRouterState state) => _tanya(
+///
+/// Tanpa perubahan jawabannya langsung `true`, bukan Future: go_router menunda pindah halaman selama menunggu Future, dan pindah
+/// menu yang biasa tidak boleh ikut tertunda.
+FutureOr<bool> tanyaBuangSuntingan(BuildContext context, GoRouterState state) => _tanya(
   context,
   state,
   suntinganBelumDisimpanProvider,
@@ -97,7 +100,7 @@ Future<bool> tanyaBuangSuntingan(BuildContext context, GoRouterState state) => _
 
 /// `GoRoute.onExit` pengerjaan subtes: Back peramban atau usapan kembali tidak boleh diam-diam mengeluarkan peserta selagi
 /// waktunya berjalan. Aturan pengalihannya sama dengan [tanyaBuangSuntingan].
-Future<bool> tanyaTinggalkanPengerjaan(BuildContext context, GoRouterState state) => _tanya(
+FutureOr<bool> tanyaTinggalkanPengerjaan(BuildContext context, GoRouterState state) => _tanya(
   context,
   state,
   pengerjaanBerjalanProvider,
@@ -106,16 +109,27 @@ Future<bool> tanyaTinggalkanPengerjaan(BuildContext context, GoRouterState state
   ya: 'Tinggalkan',
 );
 
-Future<bool> _tanya(
+FutureOr<bool> _tanya(
   BuildContext context,
   GoRouterState state,
   Provider<PenandaSuntingan> sumber, {
   required String judul,
   required String isi,
   required String ya,
-}) async {
+}) {
   final penanda = ProviderScope.containerOf(context, listen: false).read(sumber);
   if (!penanda.adaDi(state.matchedLocation)) return true;
+  return _tahan(context, state, penanda, judul: judul, isi: isi, ya: ya);
+}
+
+Future<bool> _tahan(
+  BuildContext context,
+  GoRouterState state,
+  PenandaSuntingan penanda, {
+  required String judul,
+  required String isi,
+  required String ya,
+}) async {
   final router = GoRouter.maybeOf(context);
   if (router != null) {
     if (_tetapTerbuka(router, state)) return true;
@@ -146,3 +160,36 @@ List<(String, String)> _halamanPush(Object? keadaan) => [
     for (final halaman in daftar)
       if (halaman case {'pageKey': final String kunci, 'location': final String alamat}) (kunci, alamat),
 ];
+
+/// Dialog berisian yang melapor ke penjaga rute, supaya Back peramban dan menu bertanya dulu seperti tombol **Batal** dialog itu.
+///
+/// Pemakainya memanggil [laporIsian] dari pendengar kolomnya setiap kali isiannya berubah, dan `laporIsian(false)` tepat sebelum
+/// menutup dirinya. Jangan melapor dari `build`: dialog masih dibangun selama animasi tutupnya, dan tandanya akan terpasang lagi.
+mixin LaporIsianDialog<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  late final PenandaSuntingan _penanda;
+
+  /// Rute halaman di belakang dialog, dibaca sekali saat dialog dibuka. Null (berlaku di rute mana pun) bila tanpa router.
+  late final String? _lingkup;
+
+  /// Lingkup tandanya (`matchedLocation`). Ganti bila isian ini bagian dari halaman yang alamatnya sudah diketahui.
+  String? get lingkupIsian => _lingkup;
+
+  @override
+  void initState() {
+    super.initState();
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
+    _lingkup = GoRouter.maybeOf(context)?.state.matchedLocation;
+  }
+
+  void laporIsian(bool berubah) => _penanda.atur(this, berubah, lingkup: lingkupIsian);
+
+  /// Pertanyaan tombol tutup dialog. Tidak bertumpuk dengan pertanyaan penjaga rute ([PenandaSuntingan.tanya]).
+  Future<bool> tanyaBuangIsian({String judul = 'Buang perubahan?', String isi = 'Isian yang belum disimpan akan hilang.', String ya = 'Buang'}) =>
+      _penanda.tanya(() => konfirmasi(context, judul: judul, isi: isi, ya: ya, bahaya: true));
+
+  @override
+  void dispose() {
+    _penanda.lepas(this);
+    super.dispose();
+  }
+}

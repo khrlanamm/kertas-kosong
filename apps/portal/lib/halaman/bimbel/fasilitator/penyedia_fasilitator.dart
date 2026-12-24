@@ -50,9 +50,17 @@ final layarNyalaProvider = Provider<LayarNyala>((ref) => buatLayarNyala());
 /// Akun ini admin. Memuat selama profil belum terbaca.
 final adminSayaProvider = Provider<AsyncValue<bool>>((ref) => ref.watch(penggunaProvider).whenData((p) => p?.admin ?? false));
 
-/// Hak membuka layar fasilitator untuk satu slot ([slotId] = `{kelas}_{mapel}`): admin, atau fasilitator diterima yang
-/// tercatat di slot itu pada program yang sama. Memuat selama ada sumber yang belum siap.
-final aksesFasilitatorProvider = Provider.autoDispose.family<AsyncValue<bool>, ({String programId, String slotId})>((ref, k) {
+/// Satu slot sebagai kunci provider ([slotId] = `{kelas}_{mapel}`).
+typedef KunciSlot = ({String programId, String slotId});
+
+/// Hak membuka layar fasilitator untuk satu slot: admin, atau fasilitator diterima yang tercatat di slot itu.
+final aksesFasilitatorProvider = Provider.autoDispose.family<AsyncValue<bool>, KunciSlot>(
+  (ref, k) => aksesSlot(ref, k, PeranProgram.fasilitator, (slot, uid) => slot.fasilitatornya(uid)),
+);
+
+/// Hak membuka layar tim untuk slot [k]: admin, atau anggota diterima berperan [peran] di program yang sama yang tercatat di
+/// slot itu ([tercatat]). Memuat selama ada sumber yang belum siap.
+AsyncValue<bool> aksesSlot(Ref ref, KunciSlot k, PeranProgram peran, bool Function(Slot slot, String uid) tercatat) {
   final admin = ref.watch(adminSayaProvider);
   if (admin.hasError) return AsyncError<bool>(admin.error!, admin.stackTrace ?? StackTrace.current);
   if (admin.value == true) return const AsyncData(true);
@@ -62,13 +70,13 @@ final aksesFasilitatorProvider = Provider.autoDispose.family<AsyncValue<bool>, (
     loading: () => const AsyncLoading<bool>(),
     error: (e, st) => AsyncError<bool>(e, st),
     data: (c) {
-      if (c == null || c.programId != k.programId || c.peran != PeranProgram.fasilitator || !c.diterima) {
+      if (c == null || c.programId != k.programId || c.peran != peran || !c.diterima) {
         return const AsyncData(false);
       }
-      return ref.watch(slotSayaProvider).whenData((slot) => [for (final Slot s in slot) if (s.id == k.slotId && s.fasilitatorUid.contains(c.keanggotaan.uid)) s].isNotEmpty);
+      return ref.watch(slotSayaProvider).whenData((slot) => slot.any((s) => s.id == k.slotId && tercatat(s, c.keanggotaan.uid)));
     },
   );
-});
+}
 
 /// Id slot sebuah pertemuan.
 String slotDari(Pertemuan p) => Slot.buatId(p.kelas, p.mapel);

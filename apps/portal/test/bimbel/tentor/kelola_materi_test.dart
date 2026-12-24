@@ -4,11 +4,13 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/model_anggota.dart' show Keanggotaan, Orang, Slot;
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/halaman/bimbel/tentor/form_materi.dart';
 import 'package:portal/halaman/bimbel/tentor/providers_tentor.dart' show PemilihBerkas;
 import 'package:portal/layanan/bimbel/tulis_materi.dart';
+import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/widget/konten.dart' show bantuanMarkdown;
 
 import '../bantu/fake_repo_bimbel.dart';
@@ -492,6 +494,84 @@ void main() {
       expect(find.widgetWithText(TextButton, 'Hapus'), findsNothing);
       expect(find.text('Buka tautan'), findsOneWidget);
       expect(find.text('Unduh'), findsOneWidget);
+    });
+  });
+
+  // Halaman ini punya alamat sendiri, jadi bisa dibuka siapa pun yang mengetik atau menerima alamatnya.
+  group('alamatnya dibuka langsung', () {
+    Future<_Uji> langsung(
+      WidgetTester tester, {
+      Keanggotaan? anggota,
+      bool admin = false,
+      ProgramBimbel? program,
+      List<Slot>? slot,
+      String pertemuanId = 'A_pk_1',
+    }) async {
+      final repo = FakeRepoBimbel();
+      isiDasbor(repo, program: program, slot: slot);
+      isiMateriKosong(repo);
+      final uid = admin ? 'uid-admin' : (anggota?.uid ?? uidTentorContoh);
+      if (admin || anggota != null) repo.isiKeanggotaan(uid, anggota);
+      repo.isiBankSoalSaya(uidTentorContoh, const []);
+      final penyimpan = PenyimpanPalsu(repo: repo);
+      isiMateriAwal(penyimpan, _awal());
+      final router = await pasangBeranda(tester, repo: repo, konteks: konteksUji(program: program), penyimpan: penyimpan, uid: uid, admin: admin);
+      router.go(Rute.kelolaMateri(_pid, pertemuanId));
+      await tunggu(tester, 8);
+      return _Uji(repo, penyimpan, PembukaPalsu());
+    }
+
+    void ditolak() {
+      expect(find.text('Hanya tentor kelas ini'), findsOneWidget);
+      expect(find.text('Tambah catatan'), findsNothing);
+      expect(find.text('Tautan saya'), findsNothing);
+    }
+
+    testWidgets('tentor slotnya mengelola materi, lengkap dengan judul kelas dan nama penulis', (tester) async {
+      await langsung(tester);
+      expect(find.text('Kelas A · Pengetahuan Kuantitatif · Fase 1'), findsOneWidget);
+      expect(find.text('oleh Budi Contoh'), findsNWidgets(2));
+      expect(find.widgetWithText(FilledButton, 'Tambah catatan'), findsOneWidget);
+    });
+
+    testWidgets('tentor yang tidak tercatat di slot itu: penjelasan dan jalan ke halaman pertemuan', (tester) async {
+      await langsung(tester, slot: [slotUji(tentor: const [Orang(uid: 'uid-tentor-lain', nama: 'Tentor Lain')])]);
+      ditolak();
+      await sentuh(tester, find.widgetWithText(FilledButton, 'Buka pertemuan'));
+      await tunggu(tester, 6);
+      expect(find.text('Halaman pertemuan'), findsOneWidget);
+    });
+
+    testWidgets('peserta tidak bisa mengelola materi', (tester) async {
+      await langsung(tester, anggota: keanggotaanPesertaContoh());
+      ditolak();
+    });
+
+    testWidgets('admin mengelola materi tanpa terdaftar di program', (tester) async {
+      await langsung(tester, admin: true);
+      expect(find.widgetWithText(FilledButton, 'Tambah catatan'), findsOneWidget);
+      expect(find.text('Tautan saya'), findsOneWidget);
+    });
+
+    testWidgets('program yang sudah selesai: baca saja', (tester) async {
+      await langsung(tester, program: programSelesaiUji());
+      expect(find.textContaining('hanya bisa dilihat'), findsOneWidget);
+      expect(find.text('Tambah catatan'), findsNothing);
+    });
+
+    testWidgets('pertemuan yang tidak ada', (tester) async {
+      await langsung(tester, pertemuanId: 'Z_pk_1');
+      expect(find.text('Pertemuan tidak ditemukan'), findsOneWidget);
+      expect(find.text('Tambah catatan'), findsNothing);
+    });
+
+    testWidgets('baru dicatat sebagai tentor slotnya: halaman terbuka sendiri', (tester) async {
+      final u = await langsung(tester, slot: const []);
+      ditolak();
+      u.repo.isiSlot(_pid, [slotUji()]);
+      await tunggu(tester, 4);
+      expect(find.text('Hanya tentor kelas ini'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Tambah catatan'), findsOneWidget);
     });
   });
 

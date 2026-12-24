@@ -39,6 +39,7 @@ import 'halaman/bimbel/peserta/halaman_absen.dart';
 import 'halaman/bimbel/privasi/halaman_data_saya.dart';
 import 'halaman/bimbel/sertifikat/halaman_sertifikat.dart';
 import 'halaman/bimbel/sertifikat/halaman_verifikasi.dart';
+import 'halaman/bimbel/tentor/halaman_kelola_materi.dart';
 import 'halaman/kabar/halaman_kabar.dart';
 import 'halaman/memuat.dart';
 import 'halaman/siswa/daftar_tryout.dart';
@@ -65,8 +66,8 @@ import 'widget/umum.dart';
 /// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
 /// - Publik tanpa login (tidak pernah dialihkan): `/v` dan `/v/:kode` (verifikasi sertifikat dari QR).
 /// - Tanpa shell: `/profil` (query `ke`), `/data-saya`, `/kabar`, `/sertifikat`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
-///   `ke`), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` dan `.../qr`, `/admin/program/:id/qr` (layar QR
-///   seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
+///   `ke`), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` beserta `.../qr` dan `.../materi` (Kelola materi),
+///   `/admin/program/:id/qr` (layar QR seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
 ///   penuh, jadi di luar shell), serta tryout `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`.
 /// - `AnggotaShell`: `/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/soal-saya`, `/konsultasi`, dan daftar tryout
 ///   `/ujian`. Akun tanpa program juga membuka `/ujian`; cangkangnya lalu hanya memuat Beranda (`/daftar`) dan Tryout.
@@ -204,6 +205,16 @@ List<RouteBase> tabelRute() => [
         onExit: tanyaBuangSuntingan,
         // Kunci: berpindah dari QR satu pertemuan ke pertemuan lain harus membuat layar baru, bukan memakai sumber QR yang lama.
         builder: (context, state) => HalamanQrAbsen(
+          key: ValueKey(state.uri.path),
+          programId: state.pathParameters['programId']!,
+          pertemuanId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: 'materi',
+        // Isian materi yang belum disimpan.
+        onExit: tanyaBuangSuntingan,
+        builder: (context, state) => HalamanMateriPertemuan(
           key: ValueKey(state.uri.path),
           programId: state.pathParameters['programId']!,
           pertemuanId: state.pathParameters['id']!,

@@ -1,45 +1,106 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_kelas.dart';
+import '../../../data/bimbel/model_program.dart' show Fase, ProgramBimbel;
+import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_materi.dart';
+import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart' show formatTanggalSingkat;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import '../fasilitator/kendali_qr_absen.dart' show MemuatDiam;
+import '../fasilitator/penyedia_fasilitator.dart' show slotDari;
 import 'form_materi.dart';
 import 'providers_tentor.dart';
 
-/// Buka layar kelola materi satu pertemuan (layar penuh). [penulis] memetakan uid ke nama dari `slot`.
-Future<void> bukaKelolaMateri(
-  BuildContext context, {
-  required String programId,
-  required String pertemuanId,
-  required String judulPertemuan,
-  required String uid,
-  Map<String, String> penulis = const {},
-  bool bacaSaja = false,
-}) =>
-    // Navigator akar: di navigator bersarang bilah menu tetap terlihat, tetapi menekan "Beranda" tidak berbuat apa-apa karena
-    // alamatnya sudah beranda.
-    Navigator.of(context, rootNavigator: true).push<void>(
-  MaterialPageRoute<void>(
-    fullscreenDialog: true,
-    builder: (_) => HalamanKelolaMateri(
+/// `/pertemuan/<programId>/<id>/materi`: [HalamanKelolaMateri] untuk tentor slot pertemuan itu dan admin. Akun lain, juga yang
+/// membuka alamatnya langsung, diarahkan ke halaman pertemuan.
+class HalamanMateriPertemuan extends ConsumerWidget {
+  const HalamanMateriPertemuan({super.key, required this.programId, required this.pertemuanId});
+
+  final String programId;
+  final String pertemuanId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final semua = ref.watch(pertemuanProgramProvider(programId));
+    final program = ref.watch(programBimbelProvider(programId));
+
+    final Widget badan;
+    if (semua.hasError) {
+      badan = PesanGalat(GalatBimbel.dari(semua.error!).pesan, ulangi: () => ref.invalidate(pertemuanProgramProvider(programId)));
+    } else if (program.hasError) {
+      badan = PesanGalat(GalatBimbel.dari(program.error!).pesan, ulangi: () => ref.invalidate(programBimbelProvider(programId)));
+    } else if (!semua.hasValue || !program.hasValue) {
+      badan = const MemuatDiam('Memuat pertemuan...');
+    } else {
+      final p = semua.requireValue.where((x) => x.id == pertemuanId).firstOrNull;
+      final pr = program.value;
+      if (p == null || pr == null) {
+        badan = const _Pengganti(
+          Kosong(ikon: Icons.event_busy_outlined, judul: 'Pertemuan tidak ditemukan', pesan: 'Periksa kembali alamat halaman atau kembali ke beranda.'),
+        );
+      } else {
+        final akses = ref.watch(aksesMateriProvider((programId: programId, slotId: slotDari(p))));
+        if (akses.hasError) {
+          badan = PesanGalat(
+            GalatBimbel.dari(akses.error!).pesan,
+            ulangi: () {
+              ref.invalidate(keanggotaanSayaProvider);
+              ref.invalidate(programBimbelProvider(programId));
+              ref.invalidate(slotProgramProvider(programId));
+            },
+          );
+        } else if (!akses.hasValue) {
+          badan = const MemuatDiam('Memeriksa akses...');
+        } else if (!akses.requireValue) {
+          badan = _Pengganti(
+            Kosong(
+              ikon: Icons.lock_outline,
+              judul: 'Hanya tentor kelas ini',
+              pesan: 'Materi pertemuan ini dikelola tentornya. Kamu bisa membacanya di halaman pertemuan.',
+              aksi: FilledButton(onPressed: () => context.go(Rute.pertemuan(programId, pertemuanId)), child: const Text('Buka pertemuan')),
+            ),
+          );
+        } else {
+          return _kelola(ref, pr, p);
+        }
+      }
+    }
+    return Scaffold(appBar: AppBar(title: const Text('Kelola materi')), body: badan);
+  }
+
+  Widget _kelola(WidgetRef ref, ProgramBimbel program, Pertemuan p) {
+    final slot = ref.watch(slotProgramProvider(programId)).value?.where((s) => s.id == slotDari(p)).firstOrNull;
+    return HalamanKelolaMateri(
       programId: programId,
       pertemuanId: pertemuanId,
-      judulPertemuan: judulPertemuan,
-      uid: uid,
-      penulis: penulis,
-      bacaSaja: bacaSaja,
-    ),
-  ),
-);
+      judulPertemuan: 'Kelas ${p.kelas} · ${program.namaMapel(p.mapel)} · ${Fase.label(p.fase, program.faseNomor(p.fase)?.nama ?? '')}',
+      uid: ref.watch(uidAktifProvider) ?? '',
+      penulis: penulisDariSlot(slot),
+      bacaSaja: program.sudahBerakhir(ref.watch(sekarangMenitProvider)),
+    );
+  }
+}
+
+/// Pengganti isi halaman; bisa digulir di layar pendek.
+class _Pengganti extends StatelessWidget {
+  const _Pengganti(this.isi);
+
+  final Widget isi;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(padding: const EdgeInsets.all(Jarak.s5), child: isi);
+}
 
 /// Nama penulis materi dari daftar tim slot; tanpa nama (akun sudah dihapus atau bukan tim) memakai kata umum.
 Map<String, String> penulisDariSlot(Slot? slot) => {

@@ -22,7 +22,6 @@ import '../../../widget/umum.dart';
 import '../daftar/bagian_seminar.dart';
 import '../../kabar/kartu_kabar_terbaru.dart';
 import '../konsultasi/kartu_konsultasi.dart';
-import 'halaman_kelola_materi.dart';
 import 'providers_tentor.dart';
 
 /// Lebar mulai dari mana kartu slot tampil dua kolom.
@@ -165,7 +164,6 @@ class _KartuSlot extends StatelessWidget {
                   _BarisPertemuan(
                     konteks: konteks,
                     slot: slot,
-                    judulSlot: 'Kelas ${slot.kelas} · $_namaMapel',
                     fase: f,
                     pertemuan: pertemuan?[Pertemuan.buatId(slot.kelas, slot.mapel, f.no)],
                     memuat: pertemuan == null,
@@ -189,7 +187,6 @@ class _BarisPertemuan extends ConsumerWidget {
   const _BarisPertemuan({
     required this.konteks,
     required this.slot,
-    required this.judulSlot,
     required this.fase,
     required this.pertemuan,
     required this.memuat,
@@ -201,7 +198,6 @@ class _BarisPertemuan extends ConsumerWidget {
 
   final KonteksSaya konteks;
   final Slot slot;
-  final String judulSlot;
   final Fase fase;
   final Pertemuan? pertemuan;
 
@@ -271,15 +267,7 @@ class _BarisPertemuan extends ConsumerWidget {
             child: FilledButton.tonalIcon(
               onPressed: p == null
                   ? null
-                  : () => bukaKelolaMateri(
-                      context,
-                      programId: konteks.programId,
-                      pertemuanId: id,
-                      judulPertemuan: '$judulSlot · $namaFase',
-                      uid: konteks.keanggotaan.uid,
-                      penulis: penulisDariSlot(slot),
-                      bacaSaja: bacaSaja,
-                    ),
+                  : () => context.push(Rute.kelolaMateri(konteks.programId, id)),
               icon: const Icon(Icons.folder_copy_outlined),
               label: Text(bacaSaja ? 'Lihat materi' : 'Kelola materi'),
             ),
