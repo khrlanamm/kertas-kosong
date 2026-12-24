@@ -4,7 +4,7 @@ import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { KOLEKSI, periksaMasukan, type KeluaranProgramSimpan, type MasukanProgramSimpan } from "../skema.js";
 import { mapelSlot, petakanTransaksiTertutup } from "../pendaftar/umum.js";
-import { perubahanStruktur, rencanaPertemuan } from "../struktur.js";
+import { faseBergeserDari, perubahanStruktur, rencanaPertemuan } from "../struktur.js";
 import { buatKonteksGambar } from "../banksoal/salin/gambar.js";
 import { GALAT_ILUSTRASI, ilustrasiPendaftaranSah } from "./ilustrasi.js";
 import { hitungKesiapanProgram } from "./kumpulKesiapan.js";
@@ -84,6 +84,15 @@ async function petaKosong(tx: Transaction, program: DocumentReference, ids: read
   return hasil;
 }
 
+/** Apakah ada pertemuan dari `ids` yang sudah berisi (kontrak 4.6). Berhenti di kelompok pertama yang berisi. */
+async function adaBerisi(tx: Transaction, program: DocumentReference, ids: readonly string[]): Promise<boolean> {
+  for (let i = 0; i < ids.length; i += KELOMPOK_BACA) {
+    const kosong = await Promise.all(ids.slice(i, i + KELOMPOK_BACA).map((id) => kosongSatu(tx, program, id)));
+    if (kosong.includes(false)) return true;
+  }
+  return false;
+}
+
 /**
  * Kelas (dari `kelas`) yang masih punya orang: ada pendaftar program ini, keanggotaan ber-`programId` ini, atau skor yang
  * ber-kelas itu (query `limit(1)` di dalam transaksi). Kelas dibagi sebelum jadwal diisi, jadi pemeriksaan "pertemuan
@@ -131,8 +140,9 @@ async function mapelBerstaf(tx: Transaction, ref: DocumentReference, mapel: read
  * ("Mapel {m} tidak bisa dihapus karena sudah punya tim pengajar."). Kelas dilaporkan lebih dulu daripada mapel.
  *
  * Setelah `pertemuanDibuat`, struktur juga hanya boleh bertambah, kecuali kelas, mapel, atau fase yang semua pertemuannya
- * kosong (kontrak 8.3). Dokumen pertemuan dan slot TIDAK diubah di sini: admin menyelaraskannya lewat `buatPertemuan`,
- * jadi struktur yang berubah menghasilkan peringatan.
+ * kosong (kontrak 8.3). Fase yang pindah nomor (fase sebelum fase terakhir dihapus) menuntut semua pertemuan mulai nomor itu
+ * kosong, karena isinya menempel pada nomor fase. Dokumen pertemuan dan slot TIDAK dibuat atau dihapus di sini: admin
+ * menyelaraskannya lewat `buatPertemuan`, jadi struktur yang berubah menghasilkan peringatan.
  */
 async function jagaStruktur(tx: Transaction, ref: DocumentReference, lama: DocumentData, baru: DokumenProgram, peringatan: string[]): Promise<void> {
   const hilang = dimensiHilang(lama, baru);
@@ -145,10 +155,13 @@ async function jagaStruktur(tx: Transaction, ref: DocumentReference, lama: Docum
   if (lama.pertemuanDibuat !== true) return;
   const sebelum = strukturProgram(lama);
   const sesudah = strukturProgram(baru);
+  const rencanaLama = rencanaPertemuan(sebelum);
+  const dari = faseBergeserDari(sebelum.fase, sesudah.fase);
+  if (dari !== null && (await adaBerisi(tx, ref, rencanaLama.filter((p) => p.fase >= dari).map((p) => p.id)))) {
+    throw new HttpsError("failed-precondition", `Fase ${dari} tidak bisa dihapus atau dipindah karena fase itu atau sesudahnya sudah punya data.`);
+  }
   const idBaru = new Set(rencanaPertemuan(sesudah).map((p) => p.id));
-  const idHilang = rencanaPertemuan(sebelum)
-    .map((p) => p.id)
-    .filter((id) => !idBaru.has(id));
+  const idHilang = rencanaLama.map((p) => p.id).filter((id) => !idBaru.has(id));
   const kosong = await petaKosong(tx, ref, idHilang);
   const beda = perubahanStruktur(sebelum, sesudah, (id) => kosong.get(id) === true);
   if (!beda.ok) throw new HttpsError("failed-precondition", beda.galat?.[0] ?? "Struktur tidak bisa diubah karena sudah punya data.");

@@ -855,6 +855,34 @@ describe("simpan: struktur sesudah pertemuan dibuat", () => {
     assert.equal(data.berakhir, null);
   });
 
+  test("fase di tengah: isi fase itu atau sesudahnya menahan penghapusannya dan pesannya menyebut fase yang dihapus; semua kosong boleh", async () => {
+    const PESAN = "Fase 2 tidak bisa dihapus atau dipindah karena fase itu atau sesudahnya sudah punya data.";
+    const id = await programSiap("struktur-fase-tengah");
+    const tanpaFase2 = [FASE_3[0], { ...FASE_3[2], no: 2 }];
+    const fase4 = { nama: "Fase 4", mulai: "2027-04-12", selesai: "2027-04-18" };
+    const kirim = (fase) => simpan(admin, { programId: id, perubahan: { fase, berakhir: null } });
+    const sebelum = await bacaProgram(id);
+
+    // Fase 2 hanya berisi materi: tanpa jadwal pun tidak boleh menjadi milik fase lain.
+    const materi = `program/${id}/materi/A_pu_2_1`;
+    await tulis(materi, { pertemuanId: "A_pu_2", jenis: "tautan", judul: "Materi", url: "https://contoh.id/a", penulisUid: "uid-tentor-1", dibuat: Timestamp.now(), diperbarui: Timestamp.now() });
+    await harapkan(kirim(tanpaFase2), "failed-precondition", PESAN, "fase 2 berisi materi");
+    await harapkan(kirim([...tanpaFase2, { no: 3, ...fase4 }]), "failed-precondition", PESAN, "hapus lalu tambah: jumlah fase tetap");
+    await hapus(materi);
+
+    // Fase 2 kosong tetapi fase 3 berjadwal.
+    await tulis(`program/${id}/pertemuan/B_pu_3`, { mulai: Timestamp.fromMillis(wib("2027-04-01", 8)), selesai: Timestamp.fromMillis(wib("2027-04-01", 10)) });
+    await harapkan(kirim(tanpaFase2), "failed-precondition", PESAN, "fase 3 berjadwal");
+    assert.deepEqual(await bacaProgram(id), sebelum, "program tidak berubah");
+
+    // Isi fase 1 tidak menahan: hanya fase yang dihapus dan sesudahnya yang diperiksa.
+    await tulis(`program/${id}/pertemuan/B_pu_3`, { mulai: null, selesai: null });
+    await tulis(`program/${id}/pertemuan/A_pu_1`, { catatan: "Catatan tentor" });
+    const r = await kirim(tanpaFase2);
+    sah("simpan", r);
+    assert.deepEqual((await bacaProgram(id)).fase, tanpaFase2);
+  });
+
   test("sebelum pertemuanDibuat struktur bebas berubah", async () => {
     const id = await semaiProgram(idBaru("struktur-bebas"));
     await tulis(`program/${id}/pertemuan/B_pu_1`, { catatan: "ada isi tetapi belum ditandai" });

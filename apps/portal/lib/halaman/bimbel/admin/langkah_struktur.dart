@@ -39,11 +39,14 @@ class _EditMapel {
 }
 
 class _EditFase {
-  _EditFase({String nama = '', this.mulai = '', this.selesai = ''}) : nama = TextEditingController(text: nama);
+  _EditFase({String nama = '', this.mulai = '', this.selesai = '', this.tersimpan = false}) : nama = TextEditingController(text: nama);
 
   final TextEditingController nama;
   String mulai;
   String selesai;
+
+  /// Sudah tersimpan di program dengan nomor urutnya, jadi jadwal, materi, dan absen bisa menempel pada nomor itu.
+  bool tersimpan;
 
   void dispose() => nama.dispose();
 }
@@ -92,7 +95,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     super.initState();
     _kelas = [..._p.kelas];
     _mapel = [for (final m in _p.mapel) _EditMapel(id: m.id, nama: m.nama, singkatan: m.singkatan)];
-    _fase = [for (final f in _p.fase) _EditFase(nama: f.nama, mulai: f.mulai, selesai: f.selesai)];
+    _fase = [for (final f in _p.fase) _EditFase(nama: f.nama, mulai: f.mulai, selesai: f.selesai, tersimpan: true)];
   }
 
   @override
@@ -209,7 +212,22 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   }
 
   void _hapusFase(int i) {
-    setState(() => _buang([_fase.removeAt(i).dispose]));
+    // Baris sesudahnya mengambil alih nomor fase yang dihapus beserta jadwal, materi, dan absennya.
+    if (_p.pertemuanDibuat && _fase[i].tersimpan && i < _fase.length - 1) {
+      tampilkanPesan(
+        context,
+        'Fase ${i + 1} belum bisa dihapus. Jadwal, materi, dan absen tersimpan menurut nomor fase, jadi hapus mulai dari fase terakhir.',
+        galat: true,
+      );
+      return;
+    }
+    setState(() {
+      _buang([_fase.removeAt(i).dispose]);
+      // Nama bawaan mengikuti nomor barunya; nama buatan admin tidak disentuh.
+      for (var j = i; j < _fase.length; j++) {
+        if (_fase[j].nama.text == 'Fase ${j + 2}') _fase[j].nama.text = 'Fase ${j + 1}';
+      }
+    });
     _tandai();
   }
 
@@ -259,6 +277,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
         mapel(n, 'id', 'id $id dipakai dua kali.');
       }
     }
+    final namaDipakai = <String, int>{};
     String? akhirSebelumnya;
     for (var i = 0; i < _fase.length; i++) {
       final f = _fase[i];
@@ -266,6 +285,10 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       final nama = f.nama.text.trim();
       if (nama.isEmpty || nama.length > Kontrak.batasFaseNamaMaks) {
         fase(n, 'nama', 'nama wajib diisi, paling banyak ${Kontrak.batasFaseNamaMaks} karakter.');
+      } else {
+        // Nama fase adalah satu-satunya label di pilihan fase langkah Jadwal dan di judul bawaan pertemuan.
+        final m = namaDipakai.putIfAbsent(nama.toLowerCase(), () => n);
+        if (m != n) fase(n, 'nama', 'nama sama dengan fase $m.');
       }
       final a = Fase.tanggal(f.mulai);
       final b = Fase.tanggal(f.selesai);
@@ -325,6 +348,9 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       if (hasil == null) {
         _berubah = false;
         _dicoba = false;
+        for (final f in _fase) {
+          f.tersimpan = true;
+        }
       }
     });
     if (hasil == null) widget.konteks.padaBerubah(false);

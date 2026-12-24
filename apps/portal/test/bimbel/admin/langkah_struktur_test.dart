@@ -213,6 +213,59 @@ void main() {
     expect(atas(find.textContaining('Mulai: 1 Maret 2027')), greaterThan(atas(_kolom('Nama fase 1'))));
   });
 
+  testWidgets('hapus fase sesudah pertemuan dibuat: fase tersimpan hanya dari belakang, baris baru bebas', (tester) async {
+    String belum(int n) => 'Fase $n belum bisa dihapus. Jadwal, materi, dan absen tersimpan menurut nomor fase, jadi hapus mulai dari fase terakhir.';
+    final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    await ketuk(tester, find.byTooltip('Hapus fase 2'));
+    expect(find.text(belum(2)), findsOneWidget);
+    expect([for (var n = 1; n <= 3; n++) _teks(tester, 'Nama fase $n')], ['Fase 1', 'Fase 2', 'Fase 3']);
+    expect(r.perubahanBerganti, isEmpty, reason: 'tidak ada yang berubah');
+
+    // Baris baru di belakang fase tersimpan: nomornya akan diambil alih, jadi baris baru dihapus dulu.
+    await ketuk(tester, _tambahFase);
+    await ketuk(tester, find.byTooltip('Hapus fase 3'));
+    expect(find.text(belum(3)), findsOneWidget);
+    expect(_kolom('Nama fase 4'), findsOneWidget);
+    await ketuk(tester, find.byTooltip('Hapus fase 4'));
+    expect(_kolom('Nama fase 4'), findsNothing);
+    await ketuk(tester, find.byTooltip('Hapus fase 3'));
+    await ketuk(tester, find.byTooltip('Hapus fase 2'));
+    expect(_kolom('Nama fase 2'), findsNothing);
+    await ketuk(tester, _simpan);
+    expect(r.panggilan.single.perubahan['fase'], hasLength(1));
+
+    // Fase yang baru saja disimpan ikut dijaga.
+    await ketuk(tester, _tambahFase);
+    await ketuk(tester, _tambahFase);
+    await ketuk(tester, _simpan);
+    await ketuk(tester, find.byTooltip('Hapus fase 2'));
+    expect(find.text(belum(2)), findsOneWidget);
+    expect(_kolom('Nama fase 3'), findsOneWidget);
+  });
+
+  testWidgets('hapus fase tengah sebelum pertemuan dibuat: nama bawaan mengikuti nomornya, nama buatan admin tetap; nama kembar ditolak', (tester) async {
+    List<String> nama() => [
+      for (var n = 1; _kolom('Nama fase $n').evaluate().isNotEmpty; n++) _teks(tester, 'Nama fase $n'),
+    ];
+    final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf(timpa: {'pertemuanDibuat': false}))));
+    await ketuk(tester, find.byTooltip('Hapus fase 2'));
+    expect(nama(), ['Fase 1', 'Fase 2']);
+    await ketuk(tester, _tambahFase);
+    expect(nama(), ['Fase 1', 'Fase 2', 'Fase 3']);
+    await isi(tester, _kolom('Nama fase 2'), 'Pemantapan');
+    await ketuk(tester, find.byTooltip('Hapus fase 1'));
+    expect(nama(), ['Pemantapan', 'Fase 2']);
+
+    await isi(tester, _kolom('Nama fase 2'), ' pemantapan ');
+    expect(find.text('• Fase 2: nama sama dengan fase 1.'), findsOneWidget);
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, isEmpty);
+    expect(_galat(tester, 'Nama fase 2'), 'Nama sama dengan fase 1.');
+    await isi(tester, _kolom('Nama fase 2'), 'Simulasi');
+    await ketuk(tester, _simpan);
+    expect([for (final f in r.panggilan.single.perubahan['fase'] as List) (f as Map)['nama']], ['Pemantapan', 'Simulasi']);
+  });
+
   testWidgets('fase: tambah fase, tumpang tindih, dan batas pertemuan 100', (tester) async {
     final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
     await ketuk(tester, find.widgetWithText(OutlinedButton, 'Tambah fase'));
@@ -361,6 +414,7 @@ void main() {
         await ketuk(tester, _tambahFase);
         await ketuk(tester, _tambahMapel);
         await isi(tester, _kolom('Id 8'), 'PU!');
+        await isi(tester, _kolom('Nama fase 2'), 'Fase 1');
         // Simpan ditolak, jadi pesan di bawah kolom ikut terukur.
         await ketuk(tester, _simpan);
         await gulirKeAwal(tester);
@@ -377,6 +431,7 @@ void main() {
           '2 kelas x 8 mapel x 4 fase = 64 pertemuan',
           'Nama wajib diisi, paling banyak 100 karakter.',
           'Id 1 sampai 12 huruf kecil atau angka, tanpa spasi.',
+          'Nama sama dengan fase 1.',
           '• Mapel 8: id 1 sampai 12 huruf kecil atau angka, tanpa spasi.',
           'Belum disimpan',
           'Selaraskan pertemuan',
