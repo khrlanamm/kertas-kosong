@@ -125,7 +125,11 @@ final ruteProvider = Provider<GoRouter>((ref) {
   // router disegarkan hanya bila gerbang menolak halaman dasarnya (sebelum halaman pertama ada, alamatnya kosong dan dibaca
   // sebagai `/`, yang selalu dialihkan).
   void periksaGerbang() {
-    if (putuskan(router.routerDelegate.currentConfiguration.uri) != null) router.refresh();
+    if (putuskan(router.routerDelegate.currentConfiguration.uri) == null) return;
+    // `Router.neglect`: gerbang mengganti alamat di riwayat browser. Tanpa ini /memuat dan /masuk tertinggal di sana, dan tombol
+    // Kembali dari halaman tujuan mendarat di gerbang yang langsung melempar ke halaman yang sama lagi.
+    final konteks = router.routerDelegate.navigatorKey.currentContext;
+    konteks == null ? router.refresh() : Router.neglect(konteks, router.refresh);
   }
 
   ref

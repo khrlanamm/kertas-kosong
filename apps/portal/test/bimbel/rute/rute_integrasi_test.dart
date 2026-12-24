@@ -57,6 +57,9 @@ class _UserBelumVerifikasi implements User {
   String? get email => 'baru@contoh.id';
 
   @override
+  String? get displayName => null;
+
+  @override
   bool get emailVerified => false;
 
   @override
@@ -116,6 +119,9 @@ class _Dunia {
   bool tandaKeluar = false;
   Pengguna? profil;
 
+  /// Bila diisi, pembacaan profil berikutnya baru dijawab sesudah ini selesai, seperti di koneksi lambat.
+  Completer<void>? tahanProfil;
+
   List<Override> get overrides => [
     ...overrideBimbel(repo: repo, fungsi: fungsi, akun: false, sekarang: waktuAktif),
     authProvider.overrideWith((ref) async* {
@@ -124,7 +130,9 @@ class _Dunia {
     }),
     penggunaProvider.overrideWith((ref) {
       final u = ref.watch(authProvider).value;
-      return Stream<Pengguna?>.value(u == null ? null : profil);
+      final nilai = u == null ? null : profil;
+      final tahan = tahanProfil;
+      return tahan == null ? Stream<Pengguna?>.value(nilai) : Stream<Pengguna?>.fromFuture(tahan.future.then((_) => nilai));
     }),
     layananAuthProvider.overrideWithValue(_LayananAuthPalsu(this)),
   ];
@@ -637,6 +645,75 @@ void main() {
         });
       }
     }
+  });
+
+  group('riwayat browser: gerbang mengganti alamatnya, bukan menambah', () {
+    final anggota = anggotaDiterima(PeranProgram.peserta);
+
+    testWidgets('tautan yang dibuka langsung: hanya alamat tujuannya, jadi satu Kembali meninggalkan portal', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = '/jadwal';
+      addTearDown(tester.binding.platformDispatcher.clearDefaultRouteNameTestValue);
+      await _mulai(tester, user: _peserta, anggota: anggota);
+      expect(_lokasi(tester), '/jadwal');
+      expect(riwayat.alamat, ['/jadwal']);
+    });
+
+    testWidgets('masuk dari /masuk: halaman masuk dan layar memuat tidak tertinggal', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      final dunia = await _mulai(tester);
+      expect(riwayat.alamat, ['/masuk']);
+      final tahan = dunia.tahanProfil = Completer<void>();
+      dunia.siapkan(_peserta, anggota: anggota);
+      dunia.masuk(_peserta);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(riwayat.alamat, ['/memuat?ke=%2F'], reason: 'profil belum terbaca');
+      tahan.complete();
+      await tester.pumpAndSettle();
+      expect(riwayat.alamat, ['/beranda']);
+    });
+
+    testWidgets('akun baru lewat verifikasi email dan lengkapi profil: yang tersisa hanya tujuan akhirnya', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      final dunia = await _mulai(tester);
+      final belum = _UserBelumVerifikasi(uidPesertaContoh);
+      dunia.siapkan(belum, punyaProfil: false);
+      dunia.masuk(belum);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/verifikasi-email');
+      dunia.akun = _AkunUji(uidPesertaContoh);
+      _wadah(tester).read(verifikasiEmailProvider.notifier).naik();
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/lengkapi-profil');
+      dunia.profil = penggunaContoh();
+      _wadah(tester).invalidate(penggunaProvider);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/daftar');
+      expect(riwayat.alamat, ['/daftar']);
+    });
+
+    testWidgets('pindah halaman biasa, juga tepat sesudah pengalihan gerbang, tetap menambah satu alamat', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      final dunia = await _mulai(tester);
+      dunia.siapkan(_peserta, anggota: anggota);
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      await _ke(tester, '/jadwal');
+      expect(riwayat.alamat, ['/beranda', '/jadwal']);
+      unawaited(_router(tester).push('/data-saya'));
+      await tester.pumpAndSettle();
+      expect(riwayat.alamat, hasLength(3));
+
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/jadwal');
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/beranda');
+      expect(riwayat.alamat, ['/beranda']);
+    });
   });
 
   group('router tidak membocorkan pendengar', () {
