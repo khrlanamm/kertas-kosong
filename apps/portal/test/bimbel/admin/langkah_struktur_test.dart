@@ -4,6 +4,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_struktur.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart';
+import 'package:portal/widget/spanduk.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fixture_bimbel.dart' show idProgramContoh;
@@ -418,6 +419,27 @@ void main() {
     expect(panggilan.single.data['programId'], idProgramContoh);
     expect(find.textContaining('42 pertemuan dibuat, 0 sudah ada.'), findsOneWidget);
     expect(find.textContaining('Kelas C tidak punya pertemuan.'), findsOneWidget);
+  });
+
+  testWidgets('hasil Selaraskan: menyebut yang dihapus, bernada peringatan bila ada catatan, dan hilang sesudah struktur disimpan lagi', (tester) async {
+    Future<void> selaras(Map<String, Object?> keluaran) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, keluaran, aksi: Kontrak.aksiKelolaProgramBuatPertemuan);
+      await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())), fungsi: fungsi);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Selaraskan pertemuan'));
+    }
+
+    Spanduk hasil() => tester.widget<Spanduk>(find.byType(Spanduk));
+    await selaras({'dibuat': 0, 'ada': 42, 'dihapus': 6, 'peringatan': <Object?>[]});
+    expect(hasil().pesan, '0 pertemuan dibuat, 42 sudah ada, 6 dihapus.');
+    expect(hasil().nada, Nada.sukses);
+    // Hasil lama tidak tampil di samping struktur yang baru disimpan.
+    await isi(tester, _kolom('Nama mapel 1'), 'Penalaran');
+    await ketuk(tester, _simpan);
+    expect(find.byType(Spanduk), findsNothing);
+
+    await selaras({'dibuat': 0, 'ada': 42, 'dihapus': 0, 'peringatan': ['Kelas B tidak bisa dihapus karena sudah punya data.']});
+    expect(hasil().pesan, '0 pertemuan dibuat, 42 sudah ada.\nKelas B tidak bisa dihapus karena sudah punya data.');
+    expect(hasil().nada, Nada.peringatan);
   });
 
   testWidgets('Buat pertemuan gagal: pesan galat Indonesia tampil', (tester) async {

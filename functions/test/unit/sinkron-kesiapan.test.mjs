@@ -263,7 +263,7 @@ describe("peringatanTertahan dan batasiPeringatanTeks", () => {
     assert.equal(banyak[198], "p198");
     assert.equal(banyak[199], "Dan 51 peringatan lainnya.");
     assert.equal(batasiPeringatanTeks(Array.from({ length: 200 }, (_, i) => `p${i}`)).length, 200);
-    assert.deepEqual(periksaKeluaran("kelolaProgram", { dibuat: 0, ada: 0, peringatan: banyak }, "buatPertemuan"), []);
+    assert.deepEqual(periksaKeluaran("kelolaProgram", { dibuat: 0, ada: 0, dihapus: 0, peringatan: banyak }, "buatPertemuan"), []);
   });
 });
 

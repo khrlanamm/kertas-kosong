@@ -1460,6 +1460,8 @@ export interface KeluaranProgramPratinjauHapus {
 export interface KeluaranProgramBuatPertemuan {
   dibuat: number;
   ada: number;
+  /** Pertemuan kosong yang dihapus karena kelas, mapel, atau fasenya sudah tidak ada di struktur (A-206). */
+  dihapus: number;
   peringatan: string[];
 }
 export interface PeringatanBentrok {
@@ -3691,7 +3693,7 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
   },
   "kelolaProgram.buatPertemuan": {
     masukan: objek({ aksi: aksiLiteral("buatPertemuan"), programId: tPid }),
-    keluaran: objek({ dibuat: nol, ada: nol, peringatan: spekPeringatanTeks }),
+    keluaran: objek({ dibuat: nol, ada: nol, dihapus: nol, peringatan: spekPeringatanTeks }),
   },
   "kelolaProgram.aturJadwal": {
     masukan: objek({

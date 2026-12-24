@@ -364,6 +364,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       padaTulisSendiri: (akan) {
         if (mounted) setState(() => _adopsi = akan);
       },
+      // Awal kalimat PESAN_SINKRON di functions/src/bimbel/program/simpan.ts. Catatan lain tetap tampil.
+      padaPertemuanSelaras: () {
+        if (mounted) setState(() => _peringatan = [for (final p in _peringatan) if (!p.startsWith('Struktur berubah setelah pertemuan dibuat.')) p]);
+      },
       bagian: _bagian,
     );
     final kunci = ValueKey('$id-$_versi');

@@ -106,17 +106,25 @@ class HasilPratinjauHapus {
 
 /// Keluaran `kelolaProgram.buatPertemuan`.
 class HasilBuatPertemuan {
-  const HasilBuatPertemuan({this.dibuat = 0, this.ada = 0, this.peringatan = const []});
+  const HasilBuatPertemuan({this.dibuat = 0, this.ada = 0, this.dihapus = 0, this.peringatan = const []});
 
   final int dibuat;
 
   /// Pertemuan yang sudah ada dan dipertahankan.
   final int ada;
+
+  /// Pertemuan kosong yang dihapus karena sudah tidak ada di struktur (A-206). Server lama tidak mengirimnya: 0.
+  final int dihapus;
   final List<String> peringatan;
 
   factory HasilBuatPertemuan.dariMap(Object? v) {
     final m = petaDari(v);
-    return HasilBuatPertemuan(dibuat: intDari(m['dibuat']), ada: intDari(m['ada']), peringatan: daftarTeks(m['peringatan']));
+    return HasilBuatPertemuan(
+      dibuat: intDari(m['dibuat']),
+      ada: intDari(m['ada']),
+      dihapus: intDari(m['dihapus']),
+      peringatan: daftarTeks(m['peringatan']),
+    );
   }
 }
 

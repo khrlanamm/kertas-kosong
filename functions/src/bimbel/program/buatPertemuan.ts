@@ -58,6 +58,6 @@ export async function buatPertemuan(req: CallableRequest): Promise<unknown> {
   // Tandai di akhir, hanya bila struktur belum berubah sejak disinkronkan.
   await tandaiPertemuanDibuat(db, programId, uid, new Set(rencanaPertemuan(struktur).map((p) => p.id)));
 
-  const keluaran: KeluaranProgramBuatPertemuan = { dibuat: hasil.dibuat, ada: hasil.ada, peringatan: hasil.peringatan };
+  const keluaran: KeluaranProgramBuatPertemuan = { dibuat: hasil.dibuat, ada: hasil.ada, dihapus: hasil.dihapus, peringatan: hasil.peringatan };
   return keluaran;
 }

@@ -307,6 +307,7 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
     final r = h as HasilBuatPertemuan;
     expect(r.dibuat, o['dibuat']);
     expect(r.ada, o['ada']);
+    expect(r.dihapus, o['dihapus']);
     expect(r.peringatan, o['peringatan']);
   },
   'kelolaProgram.aturJadwal': (h, o) {
@@ -721,6 +722,7 @@ void main() {
       final f = _fakeLonggar();
       expect((await f.simpanProgram(perubahan: {'judul': 'x'})).perluHitungUlang, isFalse);
       expect((await f.kesiapan('p')).blokir, isEmpty);
+      expect((await f.buatPertemuan('p')).dihapus, 0, reason: 'server lama tidak mengirim `dihapus`');
       expect((await f.absen(programId: 'p', pertemuanId: 'A_pu_1', kode: '123456')).status, StatusAbsen.sudahAbsen);
       expect(await f.daftarProgram(programId: 'p', peran: PeranProgram.peserta, data: {}), StatusPendaftar.menunggu);
       expect((await f.hitungUlangSkor('p')).selesai, isTrue);

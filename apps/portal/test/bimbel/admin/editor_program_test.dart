@@ -338,6 +338,27 @@ void main() {
     expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsNothing);
   });
 
+  testWidgets('catatan "Struktur berubah" hilang sesudah Selaraskan pertemuan berhasil; catatan lain tetap, dan bila gagal tidak ada yang hilang', (tester) async {
+    const sinkron = 'Struktur berubah setelah pertemuan dibuat. Jalankan buat atau sinkron pertemuan agar slot dan pertemuan mengikuti struktur baru.';
+    const lain = 'Pertemuan 3 jatuh di luar rentang fase baru.';
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaProgram, {'programId': idProgramContoh, 'peringatan': [sinkron, lain]}, aksi: Kontrak.aksiKelolaProgramSimpan)
+      ..aturGalat(Kontrak.callableKelolaProgram, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaProgramBuatPertemuan);
+    await _buka(tester, programUbah(), tab: 'struktur', fungsi: fungsi, lebar: 1280, tinggi: 1000);
+    await isi(tester, _kolom('Nama mapel 1'), 'Penalaran');
+    await ketuk(tester, _simpan);
+    expect(find.textContaining(sinkron), findsOneWidget);
+
+    final selaras = find.widgetWithText(FilledButton, 'Selaraskan pertemuan');
+    await ketuk(tester, selaras);
+    expect(find.textContaining(sinkron), findsOneWidget, reason: 'gagal: catatannya masih berlaku');
+
+    fungsi.atur(Kontrak.callableKelolaProgram, {'dibuat': 0, 'ada': 42, 'dihapus': 6, 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaProgramBuatPertemuan);
+    await ketuk(tester, selaras);
+    expect(find.textContaining('Struktur berubah setelah pertemuan dibuat.'), findsNothing);
+    expect(find.textContaining(lain), findsOneWidget);
+  });
+
   testWidgets('ganti nama tampil: server meminta hitung ulang, editor memanggil hitungUlangSkor', (tester) async {
     final fungsi = FakeFungsiBimbel()
       ..atur(Kontrak.callableKelolaProgram, {'programId': idProgramContoh, 'perluHitungUlang': true}, aksi: Kontrak.aksiKelolaProgramSimpan)

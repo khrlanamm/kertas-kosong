@@ -809,7 +809,7 @@ describe("simpan: struktur sesudah pertemuan dibuat", () => {
     assert.equal((await bacaDok(id, "pertemuan")).length, 42, "pertemuan tidak dihapus otomatis");
     assert.equal((await bacaProgram(id)).pertemuanDibuat, true, "penanda tidak disentuh");
 
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 21, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 21, dihapus: 21, peringatan: [] });
     assert.equal((await bacaDok(id, "pertemuan")).length, 21);
     assert.equal((await bacaDok(id, "slot")).length, 7);
   });
@@ -823,7 +823,7 @@ describe("simpan: struktur sesudah pertemuan dibuat", () => {
     const data = await bacaProgram(id);
     assert.deepEqual(data.kelas, ["A", "B", "C"]);
     assert.equal(data.fase.length, 4);
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 84 - 42, ada: 42, peringatan: [] });
+    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 84 - 42, ada: 42, dihapus: 0, peringatan: [] });
   });
 
   test("mapel dan fase yang sudah punya data tidak bisa dihapus (pesan menyebut mapel atau fase)", async () => {

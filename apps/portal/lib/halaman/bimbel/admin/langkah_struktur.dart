@@ -354,6 +354,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       if (hasil == null) {
         _berubah = false;
         _dicoba = false;
+        _hasilBuat = null;
         for (final m in _mapel) {
           m.idTerkunci = true;
         }
@@ -378,6 +379,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       _membuat = false;
       if (hasil != null) _hasilBuat = hasil;
     });
+    if (hasil != null) widget.konteks.padaPertemuanSelaras?.call();
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -707,8 +709,11 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
           if (h != null) ...[
             const SizedBox(height: Jarak.s3),
             Spanduk(
-              nada: Nada.sukses,
-              pesan: '${h.dibuat} pertemuan dibuat, ${h.ada} sudah ada.${h.peringatan.isEmpty ? '' : '\n${h.peringatan.join('\n')}'}',
+              nada: h.peringatan.isEmpty ? Nada.sukses : Nada.peringatan,
+              pesan: [
+                '${h.dibuat} pertemuan dibuat, ${h.ada} sudah ada${h.dihapus > 0 ? ', ${h.dihapus} dihapus' : ''}.',
+                ...h.peringatan,
+              ].join('\n'),
             ),
           ],
         ],
