@@ -221,7 +221,6 @@ export const mulaiSubtes = onCall(async (req) => {
       }
     }
     if (sekarang.toMillis() < ujian.buka.toMillis()) throw new HttpsError("failed-precondition", "Tryout ini belum dimulai.");
-    if (sekarang.toMillis() >= ujian.tutup.toMillis()) throw new HttpsError("failed-precondition", "Waktu tryout ini sudah berakhir.");
   }
 
   const indeks = ujian.subtes.findIndex((s) => s.id === subtesId);
@@ -254,6 +253,12 @@ export const mulaiSubtes = onCall(async (req) => {
       const soal = bacaSoal(await tx.get(soalSubtes(ujianId, subtesId)));
       tutupPengerjaan(tx, refKerja, kerja, soal, refSesiUjian, sesi, ujian);
       return "waktuHabis" as const;
+    }
+
+    // Waktu tutup hanya menolak subtes yang baru dimulai. Subtes yang sudah berjalan saat waktu tutup dimajukan dilanjutkan
+    // sampai batasnya sendiri; Hitung skor menunggunya (A-220).
+    if (!admin && sekarang.toMillis() >= ujian.tutup.toMillis()) {
+      throw new HttpsError("failed-precondition", "Waktu tryout ini sudah berakhir.");
     }
 
     // Subtes lain yang masih aktif: tolak jika waktunya masih ada, tutup jika sudah habis.

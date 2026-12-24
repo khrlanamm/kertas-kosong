@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { initializeApp, deleteApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
-import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc, updateDoc } from "firebase/firestore";
+import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
@@ -62,7 +62,6 @@ before(async () => {
   uidSiswa = await daftar(siswa, `siswa${Date.now()}@contoh.id`, "Adik Pejuang");
   uidAdmin = await daftar(admin, `admin${Date.now()}@contoh.id`, "Kakak Admin");
 
-  const { Timestamp } = await import("firebase/firestore");
   await seed(async (db) => {
     await setDoc(doc(db, `pengguna/${uidAdmin}`), { peran: "admin" }, { merge: true });
     await setDoc(doc(db, "ujian/to1"), {
@@ -142,7 +141,6 @@ test("pembahasan dan skor tersedia setelah ujian ditutup", async () => {
   await assert.rejects(admin.panggil("hitungSkor", { ujianId: "to1" }), /setelah tryout ditutup/);
   await assert.rejects(siswa.panggil("hitungSkor", { ujianId: "to1" }), /admin/);
 
-  const { Timestamp } = await import("firebase/firestore");
   await seed((db) => updateDoc(doc(db, "ujian/to1"), { tutup: Timestamp.fromMillis(Date.now() - 1000) }));
 
   const skor = await admin.panggil("hitungSkor", { ujianId: "to1" });
@@ -184,4 +182,72 @@ test("id ujian dan subtes yang tidak aman ditolak sebelum menyentuh data", async
     await assert.rejects(siswa.panggil("kumpulkanSubtes", { ujianId: id, subtesId: "pu" }), /Parameter ujianId tidak valid/);
     await assert.rejects(siswa.panggil("pembahasan", { ujianId: id }), /Parameter ujianId tidak valid/);
   }
+});
+
+// Waktu tutup, kunci, dan skor selama masih ada yang mengerjakan (A-220). Tiap tes memakai tryout dan akunnya sendiri.
+
+/** Tryout terbit dua subtes (`pu`, `pm`), satu soal berkunci "a" tiap subtes, terbuka sejam lalu sampai sejam lagi. */
+async function semaiTryout(id, pengaturan = {}) {
+  const opsi = ["a", "b"].map((o) => ({ id: o, teks: o.toUpperCase() }));
+  await seed(async (db) => {
+    await setDoc(doc(db, `ujian/${id}`), {
+      judul: `Tryout ${id}`,
+      status: "terbit",
+      buka: Timestamp.fromMillis(Date.now() - jam),
+      tutup: Timestamp.fromMillis(Date.now() + jam),
+      subtes: [
+        { id: "pu", nama: "Penalaran Umum", durasiDetik: 1800 },
+        { id: "pm", nama: "Penalaran Matematika", durasiDetik: 1800 },
+      ],
+      pengaturan: { tampilkanHasil: "segera", ...pengaturan },
+    });
+    for (const s of ["pu", "pm"]) {
+      await setDoc(doc(db, `ujian/${id}/soal/${s}1`), { subtesId: s, urutan: 1, tipe: "pg", teks: "?", opsi, kunci: "a" });
+    }
+  });
+}
+
+const ubahTryout = (id, data) => seed((db) => updateDoc(doc(db, `ujian/${id}`), data));
+/** Ditutup lebih lama dari tenggang, supaya Hitung skor tidak menunggu. */
+const tutupTryout = (id) => ubahTryout(id, { tutup: Timestamp.fromMillis(Date.now() - 10_000) });
+
+/** Peserta baru di tryout [id], dengan `mulai`, `jawab`, dan `kumpul` untuk satu subtes. */
+async function peserta(id, nama) {
+  const k = klien(`${id}-${nama}`);
+  const uid = await daftar(k, `${id}-${nama}-${Date.now()}@contoh.id`, nama);
+  return {
+    panggil: k.panggil,
+    mulai: (subtesId) => k.panggil("mulaiSubtes", { ujianId: id, subtesId }),
+    jawab: (subtesId, pilihan) => updateDoc(doc(k.db, `sesi/${id}_${uid}/pengerjaan/${subtesId}`), { [`jawaban.${subtesId}1`]: pilihan }),
+    kumpul: (subtesId) => k.panggil("kumpulkanSubtes", { ujianId: id, subtesId }),
+    sesi: async () => (await getDoc(doc(k.db, `sesi/${id}_${uid}`))).data(),
+  };
+}
+
+test("waktu tutup dimajukan: yang sedang mengerjakan tetap melanjutkan sampai batasnya, dan skor menunggu mereka (A-220)", async () => {
+  await semaiTryout("maju");
+  const [satu, dua, akhir] = [await peserta("maju", "satu"), await peserta("maju", "dua"), await peserta("maju", "akhir")];
+  for (const [p, pilihan] of [[satu, "a"], [dua, "b"]]) {
+    await p.mulai("pu");
+    await p.jawab("pu", pilihan);
+    await p.kumpul("pu");
+  }
+  const mulai = await akhir.mulai("pu");
+  await tutupTryout("maju");
+
+  const sebelum = await akhir.sesi();
+  await assert.rejects(admin.panggil("hitungSkor", { ujianId: "maju" }), /Masih ada peserta yang mengerjakan/);
+  assert.deepEqual(await akhir.sesi(), sebelum, "sesi yang sedang berjalan tidak disentuh");
+
+  const lanjut = await akhir.mulai("pu");
+  assert.equal(lanjut.status, "lanjut");
+  assert.equal(lanjut.batas, mulai.batas);
+  await akhir.jawab("pu", "a");
+  await akhir.kumpul("pu");
+  await assert.rejects(akhir.mulai("pm"), /sudah berakhir/, "waktu tutup tetap menolak subtes yang baru dimulai");
+
+  assert.equal((await admin.panggil("hitungSkor", { ujianId: "maju" })).peserta, 3);
+  const s = await akhir.sesi();
+  assert.equal(s.hasil.pu.benar, 1);
+  assert.ok(s.skorRata >= 200);
 });
