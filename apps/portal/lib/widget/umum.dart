@@ -221,8 +221,24 @@ class UbinIkon extends StatelessWidget {
   );
 }
 
-void tampilkanPesan(BuildContext context, String pesan, {bool galat = false, double diAtas = 0}) =>
-    tampilkanPesanDi(ScaffoldMessenger.of(context), pesan, galat: galat, diAtas: diAtas);
+/// Tinggi bilah tombol di dasar halaman, untuk isi halaman di atasnya: [tampilkanPesan] dari isi itu menampilkan pesannya di atas
+/// bilah, jadi tombolnya tetap bisa ditekan. [tinggi] dibaca saat pesan ditampilkan; 0 selama bilahnya tidak ada. Tidak diperlukan
+/// untuk bilah di `Scaffold.bottomNavigationBar` milik Scaffold terluar: Scaffold sudah menaruh pesan di atasnya.
+class PijakanPesan extends InheritedWidget {
+  const PijakanPesan({super.key, required this.tinggi, required super.child});
+
+  final double Function() tinggi;
+
+  /// Tinggi bilah di bawah [context], 0 bila tidak ada. [context] tidak ikut dibangun ulang.
+  static double dari(BuildContext context) => context.getInheritedWidgetOfExactType<PijakanPesan>()?.tinggi() ?? 0;
+
+  @override
+  bool updateShouldNotify(PijakanPesan lama) => false;
+}
+
+/// Pesan singkat di bawah layar. [diAtas]: tinggi bilah tombol di dasar halaman; bawaannya dari [PijakanPesan] terdekat.
+void tampilkanPesan(BuildContext context, String pesan, {bool galat = false, double? diAtas}) =>
+    tampilkanPesanDi(ScaffoldMessenger.of(context), pesan, galat: galat, diAtas: diAtas ?? PijakanPesan.dari(context));
 
 /// Seperti [tampilkanPesan], untuk aksi yang halamannya bisa sudah dilepas saat hasilnya datang: ambil [penyampai] sebelum
 /// menunggu. [diAtas]: tinggi bilah tombol di dasar halaman, supaya pesan tampil di atasnya dan tombolnya tetap bisa ditekan.

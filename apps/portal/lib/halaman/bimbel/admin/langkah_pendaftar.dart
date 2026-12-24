@@ -49,10 +49,23 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
   String? _kabar;
   bool _kabarGalat = false;
 
+  /// Bilah aksi massal di layar.
+  final GlobalKey _kunciMassal = GlobalKey(debugLabel: 'bilah-massal');
+
   @override
   void dispose() {
     _cariCtl.dispose();
     super.dispose();
+  }
+
+  /// Pesan di atas bilah aksi massal, supaya tombolnya tetap bisa ditekan. Ditampilkan sesudah frame: pilihan yang baru berubah
+  /// memunculkan atau menghilangkan bilahnya dulu.
+  void _pesan(String teks, {bool galat = false}) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted) tampilkanPesan(context, teks, galat: galat, diAtas: _kunciMassal.currentContext?.size?.height ?? 0);
+      })
+      ..ensureVisualUpdate();
   }
 
   void _pilihPeran(PeranProgram p) {
@@ -72,7 +85,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       return;
     }
     if (_dipilih.length >= Kontrak.batasPutuskanMaks) {
-      tampilkanPesan(context, 'Paling banyak ${Kontrak.batasPutuskanMaks} pendaftar sekali proses.', galat: true);
+      _pesan('Paling banyak ${Kontrak.batasPutuskanMaks} pendaftar sekali proses.', galat: true);
       return;
     }
     setState(() => _dipilih.add(uid));
@@ -90,7 +103,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       }
     });
     if (semua && daftar.length > Kontrak.batasPutuskanMaks) {
-      tampilkanPesan(context, 'Yang dipilih hanya ${Kontrak.batasPutuskanMaks} pertama, batas sekali proses.');
+      _pesan('Yang dipilih hanya ${Kontrak.batasPutuskanMaks} pertama, batas sekali proses.');
     }
   }
 
@@ -118,14 +131,14 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
           ..clear()
           ..addAll(r.uidGalat);
       });
-      tampilkanPesan(context, r.kalimat, galat: !r.semuaBerhasil);
+      _pesan(r.kalimat, galat: !r.semuaBerhasil);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _kabar = GalatBimbel.dari(e).pesan;
         _kabarGalat = true;
       });
-      tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+      _pesan(GalatBimbel.dari(e).pesan, galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -134,7 +147,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
   Future<void> _terimaMassal(List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
     final sasaran = [for (final d in sasaranTampil) if (d.status != StatusPendaftar.diterima) d];
     if (sasaran.isEmpty) {
-      tampilkanPesan(context, 'Semua yang dipilih sudah diterima.');
+      _pesan('Semua yang dipilih sudah diterima.');
       return;
     }
     final ya = await konfirmasi(
@@ -150,7 +163,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
   Future<void> _tolakMassal(List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
     final sasaran = [for (final d in sasaranTampil) if (d.status != StatusPendaftar.ditolak) d];
     if (sasaran.isEmpty) {
-      tampilkanPesan(context, 'Semua yang dipilih sudah ditolak.');
+      _pesan('Semua yang dipilih sudah ditolak.');
       return;
     }
     final ya = await konfirmasi(
@@ -167,7 +180,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
   Future<void> _kelasMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
     final sasaran = [for (final d in sasaranTampil) if (d.status == StatusPendaftar.diterima && d.peran == PeranProgram.peserta) d];
     if (sasaran.isEmpty) {
-      tampilkanPesan(context, 'Kelas hanya bisa ditentukan untuk peserta yang sudah diterima.', galat: true);
+      _pesan('Kelas hanya bisa ditentukan untuk peserta yang sudah diterima.', galat: true);
       return;
     }
     final kelas = await showDialog<String>(
@@ -191,12 +204,12 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
 
   Future<void> _bagiKelas(ProgramBimbel p, List<PendaftarProgram> semua) async {
     if (p.kelas.isEmpty) {
-      tampilkanPesan(context, 'Tambahkan kelas di langkah Struktur terlebih dahulu.', galat: true);
+      _pesan('Tambahkan kelas di langkah Struktur terlebih dahulu.', galat: true);
       return;
     }
     final belum = [for (final d in semua) if (d.peran == PeranProgram.peserta && d.status == StatusPendaftar.diterima && d.kelas == null) d];
     if (belum.isEmpty) {
-      tampilkanPesan(context, 'Semua peserta yang diterima sudah punya kelas.');
+      _pesan('Semua peserta yang diterima sudah punya kelas.');
       return;
     }
     final ya = await konfirmasi(
@@ -221,7 +234,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
         _kabar = pesan;
         _kabarGalat = false;
       });
-      tampilkanPesan(context, pesan);
+      _pesan(pesan);
     } catch (e) {
       if (!mounted) return;
       final pesan = GalatBimbel.dari(e).pesan;
@@ -229,7 +242,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
         _kabar = pesan;
         _kabarGalat = true;
       });
-      tampilkanPesan(context, pesan, galat: true);
+      _pesan(pesan, galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -239,9 +252,9 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     try {
       final peran = p.bimbel ? _peran : PeranProgram.peserta;
       await ref.read(unduhTeksProvider)(namaBerkasCsv(p.judul, p.bimbel ? peran.label : null), csvPendaftar(daftar, program: p, peran: peran), mime: 'text/csv');
-      if (mounted) tampilkanPesan(context, 'Berkas CSV diunduh (${daftar.length} baris).');
+      if (mounted) _pesan('Berkas CSV diunduh (${daftar.length} baris).');
     } catch (_) {
-      if (mounted) tampilkanPesan(context, 'Berkas CSV belum bisa diunduh di perangkat ini. Coba lewat browser.', galat: true);
+      if (mounted) _pesan('Berkas CSV belum bisa diunduh di perangkat ini. Coba lewat browser.', galat: true);
     }
   }
 
@@ -599,7 +612,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     return Column(
       children: [
         Expanded(child: isi),
-        if (sasaran.isNotEmpty) _bilahMassal(p, bacaan.dibaca, sasaran),
+        if (sasaran.isNotEmpty) KeyedSubtree(key: _kunciMassal, child: _bilahMassal(p, bacaan.dibaca, sasaran)),
       ],
     );
   }

@@ -132,6 +132,14 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// Tombol Simpan langkah yang sedang dibuka (lewat [BarisSimpan] langkahnya), ditampilkan di bilah yang menempel di bawah.
   final PengendaliBilahSimpan _bilahSimpan = PengendaliBilahSimpan();
 
+  /// Bilah Simpan itu di layar. Pesan tampil di atasnya, supaya sesudah satu simpanan tombolnya langsung bisa ditekan lagi.
+  final GlobalKey _kunciBilah = GlobalKey(debugLabel: 'bilah-simpan');
+
+  double _tinggiBilah() => _kunciBilah.currentContext?.size?.height ?? 0;
+
+  /// Pesan dari editor sendiri; pesan dari langkahnya memakai [PijakanPesan] di [_isi].
+  void _pesan(String teks, {bool galat = false}) => tampilkanPesan(context, teks, galat: galat, diAtas: _tinggiBilah());
+
   /// Kunci chip langkah di ponsel, supaya chip aktif bisa digulir ke tengah deretan.
   final Map<String, GlobalKey> _kunciChip = {};
 
@@ -311,14 +319,14 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
         _konflik = false;
         _peringatan = hasil.peringatan;
       });
-      if (!diam) tampilkanPesan(context, 'Perubahan disimpan.');
+      if (!diam) _pesan('Perubahan disimpan.');
       if (hasil.perluHitungUlang) _hitungUlang();
       return null;
     } catch (e) {
       final pesan = GalatBimbel.dari(e).pesan;
       if (mounted) {
         if (pesan == pesanKonflikSimpan) setState(() => _konflik = true);
-        if (!diam) tampilkanPesan(context, pesan, galat: true);
+        if (!diam) _pesan(pesan, galat: true);
       }
       return pesan;
     }
@@ -326,12 +334,12 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
 
   /// Nama tampil berubah: hitung ulang skor sampai selesai (kontrak bagian 8.3).
   Future<void> _hitungUlang() async {
-    if (mounted) tampilkanPesan(context, 'Perubahan disimpan. Menghitung ulang nama di peringkat.');
+    if (mounted) _pesan('Perubahan disimpan. Menghitung ulang nama di peringkat.');
     try {
       await ref.read(fungsiBimbelProvider).hitungUlangSkorSemua(widget.programId);
-      if (mounted) tampilkanPesan(context, 'Nama di peringkat sudah diperbarui.');
+      if (mounted) _pesan('Nama di peringkat sudah diperbarui.');
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Perubahan tersimpan, tetapi peringkat belum dihitung ulang: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) _pesan('Perubahan tersimpan, tetapi peringkat belum dihitung ulang: ${GalatBimbel.dari(e).pesan}', galat: true);
     }
   }
 
@@ -397,7 +405,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
         },
         child: SaluranBerubah(
           padaBerubah: konteks.padaBerubah,
-          child: WadahBilahSimpan(pengendali: _bilahSimpan, child: langkah),
+          child: PijakanPesan(
+            tinggi: _tinggiBilah,
+            child: WadahBilahSimpan(pengendali: _bilahSimpan, child: langkah),
+          ),
         ),
       ),
     );
@@ -679,6 +690,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       if (!_bilahSimpan.aktif || ringkas) return const SizedBox.shrink();
       final (:berubah, :sibuk) = _bilahSimpan.keadaan;
       return BilahAksi(
+        key: _kunciBilah,
         keterangan: PenandaSimpan(berubah: berubah),
         aksi: [
           FilledButton(
